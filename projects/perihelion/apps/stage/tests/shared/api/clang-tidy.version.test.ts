@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { failingFileSystem, printing, signalled } from '@microeinhundert/test-kit';
+import { failingFileSystem, printing, signalled, UNSTARTABLE } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Effect, FileSystem, String } from 'effect';
+import { Array, Effect, FileSystem } from 'effect';
 
 import { ClangTidyNotRunnable, ClangTidyUnsearchable } from '#src/shared/model/lint-failures.ts';
-import { brewNaming, homebrewAnswers, homebrewWithLlvm, located, PINNED_LLVM, unstartableWhere } from '#tests/helpers/homebrew-fixtures.ts';
+import { brewNaming, homebrewAnswers, homebrewWithLlvm, located, PINNED_LLVM } from '#tests/helpers/homebrew-fixtures.ts';
 import { PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -55,7 +55,7 @@ layer(NodeServices.layer)('clang-tidy version', (it) => {
   it.effect("fails with ClangTidyNotRunnable, keeping the platform's reason, where clang-tidy cannot be started for its version", () => {
     return Effect.gen(function* () {
       const root = yield* homebrewWithLlvm;
-      const { result } = yield* withScriptedProcesses(located([]).pipe(unstartableWhere(String.endsWith('clang-tidy --version'))), homebrewAnswers(brewNaming(root), printing(PINNED_LLVM)));
+      const { result } = yield* withScriptedProcesses(located([]), homebrewAnswers(brewNaming(root), UNSTARTABLE));
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(

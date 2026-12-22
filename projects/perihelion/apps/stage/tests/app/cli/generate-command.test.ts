@@ -1,24 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { missingAt } from '@microeinhundert/perihelion-remote-control/testing';
+import { missingAt } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, Predicate, String } from 'effect';
 
 import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
-import { CLEAN_RESULT_TEXT, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
-import { type GeneratedContent, GENERATOR_SWITCH, REMOVED, withGeneratedContent } from '#tests/helpers/generated-content.ts';
-import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
-
-/**
- * A stand-in engine whose runs of the Generator save the given files into `Content/`, run by run, and end cleanly.
- */
-const generatingCleanly = (runs: readonly [GeneratedContent, ...GeneratedContent[]]): EngineWrites => {
-  return (effect) => {
-    return withGeneratedContent(runs)(withEngineResult(CLEAN_RESULT_TEXT)(effect));
-  };
-};
+import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
+import { GENERATOR_SWITCH, REMOVED } from '#tests/helpers/generated-content.ts';
+import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
+import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
  * Whether a line the stand-in engine was run with is a run of the Generator.
@@ -52,10 +43,10 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
   it.effect('generate --only runs only the Generator steps named', () => {
     return Effect.gen(function* () {
-      const { lines, result } = yield* runStage(['generate', '--only', 'Materials,Map'], withEngineResult(CLEAN_RESULT_TEXT));
+      const { lines, result } = yield* runStage(['generate', '--only', 'Materials,StageMap'], generatingCleanly([{}]));
 
       assertSuccess(result, undefined);
-      assert.include(lastLine(lines), `${GENERATOR_SWITCH} -Only=Materials,Map -AgentMode`);
+      assert.include(lastLine(lines), `${GENERATOR_SWITCH} -Only=Materials,StageMap -AgentMode`);
     });
   });
 
@@ -73,9 +64,9 @@ layer(NodeServices.layer)('Generate command', (it) => {
     });
   });
 
-  it.effect('generate --twice fails with ContentNotReproducible, naming every file the second run saved otherwise or added, where the first run left the rest in place', () => {
+  it.effect('generate --twice fails with ContentNotReproducible, naming every file the second run saved otherwise, added or did not save', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(
+      const { project, result } = yield* runStage(
         ['generate', '--twice'],
         generatingCleanly([
           {
@@ -97,18 +88,16 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ContentNotReproducible.make({
-            message: 'A second run of the Generator saved 3 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset',
-          }),
-        ),
+        ContentNotReproducible.make({
+          message: `A second run of the Generator saved 4 files of Content/ otherwise than the first (ADR 0034): Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset, Generated/Textures/T_New.uasset, Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+        }),
       );
     });
   });
 
   it.effect('generate --twice fails with ContentNotReproducible, naming the one file the second run removed', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(
+      const { project, result } = yield* runStage(
         ['generate', '--twice'],
         generatingCleanly([
           {
@@ -126,18 +115,42 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ContentNotReproducible.make({
-            message: 'A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Textures/T_Old.uasset',
-          }),
-        ),
+        ContentNotReproducible.make({
+          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Textures/T_Old.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+        }),
+      );
+    });
+  });
+
+  it.effect("generate --twice fails with ContentNotReproducible, naming a file only the first run saved, though the second leaves the first run's copy in Content/", () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(
+        ['generate', '--twice', '--only', 'Materials'],
+        generatingCleanly([
+          {
+            'Generated/Materials/M_Brass.uasset': 'brass',
+            'Generated/Materials/M_Steel.uasset': 'steel',
+          },
+          {
+            'Generated/Materials/M_Steel.uasset': 'steel',
+          },
+        ]),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        ContentNotReproducible.make({
+          message: `A second run of the Generator saved 1 file of Content/ otherwise than the first (ADR 0034): Generated/Materials/M_Brass.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+        }),
       );
     });
   });
 
   it.effect('generate --twice fails with ContentNotReproducible, naming every file only the first run saved, where the second run leaves Content/ empty', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runStage(
+      const { project, result } = yield* runStage(
         ['generate', '--twice'],
         generatingCleanly([
           {
@@ -155,11 +168,9 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ContentNotReproducible.make({
-            message: 'A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset',
-          }),
-        ),
+        ContentNotReproducible.make({
+          message: `A second run of the Generator saved no file of Content/, where the first saved 2 files (ADR 0034): only the first run saved Generated/Maps/Stage.umap, Generated/Meshes/SM_Truss.uasset; the first run's Content/ is kept in ${project}/Saved/Generator/FirstRun`,
+        }),
       );
     });
   });
@@ -172,11 +183,9 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ContentNotSaved.make({
-            message: `The Generator saved no file into ${path.join(project, 'Content')} to set beside a second run's: a run that saves nothing would pass as one that saves the same twice, so read the run's log for why it saved nothing.`,
-          }),
-        ),
+        ContentNotSaved.make({
+          message: `The Generator saved no file into ${path.join(project, 'Content')} to set beside a second run's: a run that saves nothing would pass as one that saves the same twice, so read the run's log for why it saved nothing.`,
+        }),
       );
       assert.lengthOf(generatorRuns(lines), 1);
     });
@@ -188,12 +197,12 @@ layer(NodeServices.layer)('Generate command', (it) => {
         'Generated/Maps/Stage.umap': 'map',
       };
 
-      const once = yield* runStage(['generate', '--only', 'Materials,Map'], generatingCleanly([content]));
-      const twice = yield* runStage(['generate', '--twice', '--only', 'Materials,Map'], generatingCleanly([content, content]));
+      const once = yield* runStage(['generate', '--only', 'Materials,StageMap'], generatingCleanly([content]));
+      const twice = yield* runStage(['generate', '--twice', '--only', 'Materials,StageMap'], generatingCleanly([content, content]));
 
       assertSuccess(once.result, undefined);
       assertSuccess(twice.result, undefined);
-      assert.deepStrictEqual(Array.map(generatorRuns(twice.lines), String.includes(`${GENERATOR_SWITCH} -Only=Materials,Map -AgentMode`)), [true, true]);
+      assert.deepStrictEqual(Array.map(generatorRuns(twice.lines), String.includes(`${GENERATOR_SWITCH} -Only=Materials,StageMap -AgentMode`)), [true, true]);
       assert.lengthOf(otherRuns(twice.lines), otherRuns(once.lines).length);
     });
   });
@@ -205,11 +214,9 @@ layer(NodeServices.layer)('Generate command', (it) => {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: 'The Generator logged 1 error (LogPerihelionGenerate 1), though it ended with 0: LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface.',
-          }),
-        ),
+        EngineRunUnclean.make({
+          message: 'The Generator logged 1 error (LogPerihelionGenerate 1), though it ended with 0: LogPerihelionGenerate: The Generator failed: The engine could not save /Game/Generated/Materials/Surface.',
+        }),
       );
     });
   });
@@ -218,14 +225,13 @@ layer(NodeServices.layer)('Generate command', (it) => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(['generate']);
       const failure = yield* Effect.flip(Effect.fromResult(result));
+      const stem = yield* runFilesStem(project, 'generator');
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineResultUnreadable.make({
-            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: NotFound: FileSystem.readFile (${project}/Saved/Logs/PerihelionEditor/UnrealEditor-Cmd-1.result.json)`,
-          }),
-        ),
+        EngineResultUnreadable.make({
+          message: `The engine left no readable result file ${stem}.result.json: NotFound: FileSystem.readFile (${stem}.result.json)`,
+        }),
       );
     });
   });
@@ -234,14 +240,13 @@ layer(NodeServices.layer)('Generate command', (it) => {
     return Effect.gen(function* () {
       const { project, result } = yield* runStage(['generate'], withEngineResult('{"schema": 1, "reason": "ok"}'));
       const failure = yield* Effect.flip(Effect.fromResult(result));
+      const stem = yield* runFilesStem(project, 'generator');
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineResultUnreadable.make({
-            message: `The engine left no readable result file UnrealEditor-Cmd-1.result.json in ${project}/Saved/Logs/PerihelionEditor: ${missingAt(['log'])}`,
-          }),
-        ),
+        EngineResultUnreadable.make({
+          message: `The engine left no readable result file ${stem}.result.json: ${missingAt(['log'])}`,
+        }),
       );
     });
   });
@@ -255,7 +260,7 @@ layer(NodeServices.layer)('Generate command', (it) => {
       deepStrictEqual(
         failure,
         flagRefused(['stage', 'generate'], {
-          expected: 'Expected step names joined by commas, such as Materials,Map',
+          expected: 'Expected step names joined by commas, such as Materials,StageMap',
           option: 'only',
           value: 'Map;Crowd',
         }),

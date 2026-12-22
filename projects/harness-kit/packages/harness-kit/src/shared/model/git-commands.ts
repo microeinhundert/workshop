@@ -1,5 +1,5 @@
 import { type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Chunk, Function, Match, Option, pipe, Record, Result, String } from 'effect';
+import { Array, Chunk, Function, Match, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
@@ -59,13 +59,40 @@ const optionValues = (invocation: GitInvocation, name: string) => {
 };
 
 /**
+ * Whether a path still holds what the shell replaces (`$X`, `$(…)`, a backtick, a leading `~`) once the values the
+ * parser knows stand in its words: one whose value it could not know. A path that holds a `$` of its own (`'$x'`) reads
+ * as unknown too.
+ */
+const unknownPath = (path: string) => {
+  if (pipe(path, String.startsWith('~'))) {
+    return true;
+  }
+
+  return pipe(path, String.includes('$')) || pipe(path, String.includes('`'));
+};
+
+/**
+ * The words of a command with the value the parser knows in place of each word, else as written: what reads where a
+ * command works, as the shell would see it.
+ */
+const locatedWords = (command: ScreenedCommand) => {
+  return Array.map(command.words, (text, index) => {
+    return pipe(Array.get(command.values, index), Option.flatten, Option.getOrElse(Function.constant(text)));
+  });
+};
+
+/**
  * The folder a git command runs in: its shell folder moved by each `-C`; an absolute `-C` places a command whose shell
- * folder is unknown.
+ * folder is unknown, and one whose value cannot be known ({@link unknownPath}) leaves it unplaced.
  */
 const gitFolder = (cwd: Option.Option<string>, invocation: GitInvocation) => {
   return Array.reduce(optionValues(invocation, '-C'), cwd, (folder, target) => {
     if (String.isEmpty(target)) {
       return folder;
+    }
+
+    if (unknownPath(target)) {
+      return Option.none();
     }
 
     if (pipe(target, String.startsWith('/'))) {
@@ -79,15 +106,30 @@ const gitFolder = (cwd: Option.Option<string>, invocation: GitInvocation) => {
 };
 
 /**
+ * The git invocation of a command as the shell would see its words: the values the parser knows in place of them.
+ */
+const locatedInvocation = (command: ScreenedCommand) => {
+  return gitInvocation(Array.drop(locatedWords(command), 1));
+};
+
+/**
+ * The folder a git command of a screened line runs in, its `-C` read through the values the parser knows.
+ */
+export const gitCommandFolder = (command: ScreenedCommand) => {
+  return gitFolder(command.cwd, locatedInvocation(command));
+};
+
+/**
  * The path a git option (`--git-dir`) or, without one, a variable of the command (`GIT_DIR`) gives, against the
- * command's folder; an absolute one stands even where the folder is unknown.
+ * command's folder; an absolute one stands even where the folder is unknown, and none stands whose value cannot be
+ * known.
  */
 const pointedPath = (command: GitCommandParts, option: string, variable: string) => {
   const given = Option.orElse(Array.last(optionValues(command.invocation, option)), () => {
     return Record.get(command.command.environment, variable);
   });
 
-  return Option.flatMap(given, (path) => {
+  return Option.flatMap(Option.filter(given, Predicate.not(unknownPath)), (path) => {
     if (pipe(path, String.startsWith('/'))) {
       return Option.some(resolvedPath('/', path));
     }
@@ -99,7 +141,7 @@ const pointedPath = (command: GitCommandParts, option: string, variable: string)
 };
 
 /**
- * What locating a git command reads: the command, its invocation and its folder.
+ * What locating a git command reads: the command, its invocation with the values the parser knows and its folder.
  */
 interface GitCommandParts {
   readonly command: ScreenedCommand;
@@ -137,16 +179,15 @@ export const gitCommands = (commandLine: string, start: Location): readonly GitC
       return Result.failVoid;
     }
 
-    const invocation = gitInvocation(Array.drop(command.words, 1));
-    const folder = gitFolder(command.cwd, invocation);
+    const located = locatedInvocation(command);
 
     return Result.succeed<GitCommand>({
       command,
-      invocation,
+      invocation: gitInvocation(Array.drop(command.words, 1)),
       location: gitLocation({
         command,
-        folder,
-        invocation,
+        folder: gitFolder(command.cwd, located),
+        invocation: located,
       }),
     });
   });

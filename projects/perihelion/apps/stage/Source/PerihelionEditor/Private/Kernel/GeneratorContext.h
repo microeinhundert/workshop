@@ -40,6 +40,18 @@ namespace Perihelion
 		/** Creates an empty, non-partitioned map at a package path such as `/Game/Maps/Stage`, to be saved with the run. */
 		UWorld& NewMap(const FString& PackageName);
 
+		/**
+		 * Starts watching what a step of the Generator reads, until `EndStep`: every asset a step reads is one the run wrote, by the step or by a step it needs, so an asset it loads from
+		 * `Content/` is one an earlier run left there, which the step would build on as it stands.
+		 */
+		void BeginStep(const FString& Name);
+
+		/**
+		 * Stops watching the step `BeginStep` named. Fails, naming the step and each package below `/Game` it loaded from `Content/` meanwhile, where it loaded any: the step needs the step
+		 * that writes it (`FGeneratorStep::Needs`), which then runs before it in every run that runs it.
+		 */
+		TValueOrError<void, FString> EndStep();
+
 		/** The asset of a class at a package path: the run's own, else the one saved under `Content/`; null where there is neither. */
 		template <typename TAsset> TAsset* Find(const FString& PackageName)
 		{
@@ -57,12 +69,32 @@ namespace Perihelion
 
 		/**
 		 * Saves every asset the run created since the last call, once every shader and mesh build they wait on has finished, and deletes the run's maps. Fails, saying why and saving none of them,
-		 * where a material or a material instance's own permutation does not compile, and at a package the engine cannot write.
+		 * where a material or a material instance's own permutation does not compile for the stage's platform (`MaterialAssetWriter::Compile`, naming the material, the platform and the
+		 * compiler's words), and at a package the engine cannot write.
 		 */
 		TValueOrError<void, FString> SaveAll();
 
-		/** Deletes every package file under the content folders (such as `/Game/Generated`) that the run has not saved: what an earlier run wrote and this one no longer does. Fails, naming the file, where one cannot be deleted. */
-		TValueOrError<void, FString> RemoveUnsaved(TConstArrayView<const TCHAR*> Folders) const;
+		/**
+		 * Adds the files the run has saved under a content folder (such as `/Game/Generated`) to the folder's manifest, the record of the files the Generator's runs saved there, keeping what
+		 * it records already. Fails, naming the manifest, where it cannot be written.
+		 */
+		TValueOrError<void, FString> RecordSaved(const TCHAR* Folder) const;
+
+		/**
+		 * Deletes every file the manifest of a content folder (such as `/Game/Generated`) records that the run has not saved: what an earlier run wrote and this one no longer does. A file the
+		 * manifest does not name (one put there by hand or by a tool) is kept, as is one it names outside the folder. The manifest then names the files the run saved there. Fails, naming the
+		 * file, where one cannot be deleted, and naming the manifest where it cannot be written.
+		 */
+		TValueOrError<void, FString> RemoveUnsaved(const TCHAR* Folder) const;
+
+		/**
+		 * Writes the files the run has saved under `Content/` to a file, one on each line by its path below `Content/` (`Generated/Meshes/SM_Truss.uasset`) and in their sorted order: what
+		 * `unreal:generate -- --twice` compares of two runs. Fails, naming the file, where it cannot be written.
+		 */
+		TValueOrError<void, FString> WriteSavedList(const FString& File) const;
+
+		/** The manifest of a content folder: a dot file in the folder (which neither the engine nor `unreal:generate -- --twice` reads as content) naming a file on each line by its path below the folder. */
+		static FString ManifestOf(const TCHAR* Folder);
 
 		/** A GUID that a key always gives, for the identities the engine would otherwise draw at random (packages, parameters, materials' states), so the same run writes the same bytes. */
 		static FGuid StableGuid(FStringView Key);
@@ -92,6 +124,18 @@ namespace Perihelion
 		/** Saves an asset's package to its file under `Content/`, replacing the earlier run's. */
 		TValueOrError<void, FString> Save(UObject& Asset);
 
+		/** The full path on disk of a content folder, ending in a slash. */
+		static FString DiskFolderOf(const TCHAR* Folder);
+
+		/** The files the run has saved under a content folder, by their paths below it. */
+		TSet<FString> SavedBelow(const TCHAR* Folder) const;
+
+		/** The files a content folder's manifest records, by their paths below the folder; none where it has no manifest. */
+		static TSet<FString> ReadManifest(const TCHAR* Folder);
+
+		/** Writes the paths given to a file, one on each line in their sorted order. Fails, naming the file, where it cannot be written. */
+		static TValueOrError<void, FString> WriteList(const FString& File, const TSet<FString>& Paths);
+
 		/** The run's assets, kept from the garbage collector until the run ends. */
 		TArray<TStrongObjectPtr<UObject>> Assets;
 
@@ -103,5 +147,14 @@ namespace Perihelion
 
 		/** The full paths of the files the run has saved, which `RemoveUnsaved` keeps. */
 		TSet<FString> SavedFiles;
+
+		/** The step `BeginStep` named, empty outside a step. */
+		FString Step;
+
+		/** The packages below `/Game` the step has loaded from `Content/`, in the order it loaded them. */
+		TArray<FString> LoadedFromContent;
+
+		/** The engine's notice of each package load, which fills `LoadedFromContent` during a step. */
+		FDelegateHandle PackageLoads;
 	};
 }

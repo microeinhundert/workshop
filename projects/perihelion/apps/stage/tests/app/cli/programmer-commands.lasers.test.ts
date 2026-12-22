@@ -5,7 +5,6 @@ import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelio
 import { Array, Effect } from 'effect';
 
 import { ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { againstStage } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
@@ -34,11 +33,9 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(flown.bodies, [stageCallOf('SetTrusses', expected)]);
       deepStrictEqual(
         failure,
-        asPrinted(
-          ProgrammerTargetUnnamed.make({
-            message: 'Name the truss to program: --rail <0 to 6> or --flown <0 to 19>',
-          }),
-        ),
+        ProgrammerTargetUnnamed.make({
+          message: 'Name the truss to program: --rail <0 to 6> or --flown <0 to 19>',
+        }),
       );
       assert.deepStrictEqual(both.bodies, []);
     });
@@ -51,11 +48,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RailTravelRefused.make({
-            message: 'A Rail stands on the deck and travels nowhere: --travel moves a Flown batten (--flown <0 to 19>)',
-          }),
-        ),
+        RailTravelRefused.make({
+          message: 'A Rail stands on the deck and travels nowhere: --travel moves a Flown batten (--flown <0 to 19>)',
+        }),
       );
       assert.deepStrictEqual(bodies, []);
     });
@@ -104,11 +99,9 @@ layer(NodeServices.layer, {
         },
       );
 
-      const expected = asPrinted(
-        ProgrammerTargetUnnamed.make({
-          message: 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both',
-        }),
-      );
+      const expected = ProgrammerTargetUnnamed.make({
+        message: 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both',
+      });
 
       deepStrictEqual(failures, [expected, expected]);
       assert.deepStrictEqual([...unnamed.bodies, ...twice.bodies], []);

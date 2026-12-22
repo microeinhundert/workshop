@@ -57,6 +57,7 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
     shellWrites: true,
   }),
   quiet('keep-awake'),
+  quiet('main-checkout-commands'),
   quietWith('new-file', {
     glob: 'db/migrate/*.rb',
     nameRegex: String.raw`^(\d{14})_`,
@@ -77,6 +78,7 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
     },
     starts: [],
   },
+  quiet('shell-edits'),
   quietWith('status-sync', {
     roles: [
       {

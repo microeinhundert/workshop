@@ -25,9 +25,9 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
     title: 'New files',
   },
   {
-    guards: 'edited files left unformatted',
+    guards: 'edited files left unformatted, or edited past the Edit and Write tools',
     guide: 'policies/formatting',
-    policies: ['format-on-edit'],
+    policies: ['format-on-edit', 'shell-edits'],
     title: 'Formatting',
   },
   {
@@ -41,6 +41,12 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
     guide: 'policies/session-start',
     policies: ['codegraph', 'workspace-links', 'worktree-health'],
     title: 'Session start',
+  },
+  {
+    guards: 'commands that run in the main checkout while the agent works in a worktree',
+    guide: 'policies/worktrees',
+    policies: ['main-checkout-commands'],
+    title: 'Worktrees',
   },
   {
     guards: 'the machine sleeping while the agent works',

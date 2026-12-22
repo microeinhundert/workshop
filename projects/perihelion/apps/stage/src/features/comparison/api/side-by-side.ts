@@ -1,7 +1,8 @@
-import { Effect, type Function, Number, Predicate } from 'effect';
+import { Effect, type Function, Number } from 'effect';
 import sharp, { type OverlayOptions } from 'sharp';
 
 import { SideBySideFailed } from '#src/features/comparison/model/comparison-failures.ts';
+import { rejectionReason } from '#src/shared/model/rejection-reason.ts';
 
 /**
  * How wide the divider between the two frames is, in pixels.
@@ -38,17 +39,6 @@ interface FrameSize {
 }
 
 /**
- * What a rejection says: an error's message, or the value as text.
- */
-const reasonOf = (cause: unknown) => {
-  if (Predicate.isError(cause)) {
-    return cause.message;
-  }
-
-  return globalThis.String(cause);
-};
-
-/**
  * Runs one of sharp's steps for a shot; fails with `SideBySideFailed`, naming the shot and sharp's reason, where it
  * rejects.
  */
@@ -56,7 +46,7 @@ const step = <Value>(shot: string, run: Function.LazyArg<Promise<Value>>) => {
   return Effect.tryPromise({
     catch: (cause) => {
       return SideBySideFailed.make({
-        message: `The frames of ${shot} could not be set side by side: ${reasonOf(cause)}`,
+        message: `The frames of ${shot} could not be set side by side: ${rejectionReason(cause)}`,
       });
     },
     try: run,

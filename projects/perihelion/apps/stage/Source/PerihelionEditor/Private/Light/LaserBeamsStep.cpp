@@ -111,7 +111,7 @@ namespace Perihelion::LaserBeamAssets
 }
 
 // The lasers' beam: its material and its rod.
-PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes)
+PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes, ShowCollection)
 {
 	return Perihelion::LaserBeamAssets::Write(Context);
 }

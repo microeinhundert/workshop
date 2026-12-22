@@ -1,9 +1,13 @@
 #include "Misc/AutomationTest.h"
 
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+#include "UObject/Package.h"
 
+#include "Air/AirPart.h"
 #include "PerihelionStage.h"
 #include "Score.h"
 #include "StagePart.h"
@@ -92,6 +96,19 @@ void TestInstanceAt(const TCHAR* Name, const int32 Instance, const FVector& Plan
 	}
 }
 
+/** Ticks the stage's air parts once, as the world would, so they take the haze's share; answers how many there are. */
+int32 TickAirParts() const
+{
+	const TInlineComponentArray<UPerihelionAirPart*> Parts(Stage);
+
+	for (UPerihelionAirPart* const Part : Parts)
+	{
+		Part->TickComponent(0.0f, LEVELTICK_All, nullptr);
+	}
+
+	return Parts.Num();
+}
+
 END_DEFINE_SPEC(FStagePartsSpec)
 
 void FStagePartsSpec::Define()
@@ -120,7 +137,7 @@ void FStagePartsSpec::Define()
 				return;
 			}
 
-			// Rail 1 stands 20 m stage left, 1.75 m behind the centre rail's z of 2.4 for each step out; flown batten 13 is the third bank's stage-right 15 m one, at z 8 + 2 × 18.
+			// Rail 1 stands 20 m house left, 1.75 m behind the centre rail's z of 2.4 for each step out; flown batten 13 is the third bank's house-right 15 m one, at z 8 + 2 × 18.
 			const FVector2D Rail1(-20.0, 2.4 - 2.0 * 1.75);
 			const FVector2D Flown13(15.0, 8.0 + 2.0 * 18.0);
 			const TArray<DesignSample::FMoment> Moments = Sample.GetValue().Moments.FilterByPredicate([](const DesignSample::FMoment& Moment) {
@@ -186,13 +203,64 @@ void FStagePartsSpec::Define()
 			TestInstanceAt(TEXT("BasePads"), 0, FVector(-38.4, 2.025 - 0.568, 5.0));
 			TestInstanceAt(TEXT("StageClamps"), 0, FVector(-38.4, 18.19, -8.0));
 
-			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m stage left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.
+			// Rail 0's first head hangs 83 cm under the rail, 3 × 1.29 m house left of its centre: the rail at rest, 17.6 m up, is level at the show's first frame.
 			const FTrussState Rail0 = Score::FrameAt(0.0, false).Rails[0];
 			TestInstanceAt(TEXT("PropsRail0Clamps"), 0,
 				FVector(-30.0 - 3.0 * 1.29 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)) + 0.83 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)),
 					Rail0.Height - 3.0 * 1.29 * FMath::Sin(FMath::DegreesToRadians(Rail0.Tilt)) - 0.83 * FMath::Cos(FMath::DegreesToRadians(Rail0.Tilt)), -2.85));
 			TestInstanceAt(TEXT("PyroJets"), 9, FVector(25.2, 1.63, 5.3));
 			TestInstanceAt(TEXT("LaserProjectors"), 0, FVector(-8.4, 4.7, 1.8));
+		});
+	});
+
+	Describe(TEXT("A stage the map loaded"), [this]() {
+		It(TEXT("builds a part again as it begins play, so a game shows what the code builds now rather than what the map saved"), [this]() {
+			UPerihelionStagePart* const Venue = Find<UPerihelionStagePart>(TEXT("PerihelionVenuePart"));
+			USceneComponent* const Saved = Find<USceneComponent>(TEXT("Rail1Truss"));
+
+			if (!TestNotNull(TEXT("The venue part"), Venue) || !TestNotNull(TEXT("Rail1Truss as built"), Saved))
+			{
+				return;
+			}
+
+			// A map saved before the piece existed: the part's last build left no such piece.
+			Saved->DestroyComponent();
+			Saved->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional | REN_DoNotDirty);
+			TestNull(TEXT("Rail1Truss before play"), Find<USceneComponent>(TEXT("Rail1Truss")));
+
+			Venue->SetFlags(RF_WasLoaded);
+			Venue->BeginPlay();
+
+			const USceneComponent* const Built = Find<USceneComponent>(TEXT("Rail1Truss"));
+			TestTrue(TEXT("Rail1Truss built again as the part begins play"), IsValid(Built));
+		});
+	});
+
+	Describe(TEXT("The air"), [this]() {
+		It(TEXT("clears the haze at a share of 0 and keeps the volumetric fog pass, so a frame without haze is drawn by the same pipeline"), [this]() {
+			IConsoleVariable* const Haze = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Air.Haze"));
+
+			if (!TestNotNull(TEXT("Perihelion.Air.Haze"), Haze))
+			{
+				return;
+			}
+
+			const FString Before = Haze->GetString();
+			Haze->Set(TEXT("0"), ECVF_SetByConsole);
+			Show(10.0);
+
+			const int32 AirParts = TickAirParts();
+			const UExponentialHeightFogComponent* const Fog = Find<UExponentialHeightFogComponent>(TEXT("Haze"));
+			const UStaticMeshComponent* const Band = Find<UStaticMeshComponent>(TEXT("HazeBand"));
+
+			if (TestEqual(TEXT("Air parts"), AirParts, 1) && TestNotNull(TEXT("The height fog"), Fog) && TestNotNull(TEXT("The haze's band (the Generator wrote its material)"), Band))
+			{
+				TestTrue(TEXT("The height fog keeps a density, without which the engine leaves out the volumetric fog"), Fog->FogDensity > 0.0f);
+				TestTrue(TEXT("The volumetric fog stays on"), Fog->bEnableVolumetricFog);
+				TestTrue(TEXT("The band is still drawn"), Band->IsVisible());
+			}
+
+			Haze->Set(*Before, ECVF_SetByConsole);
 		});
 	});
 }

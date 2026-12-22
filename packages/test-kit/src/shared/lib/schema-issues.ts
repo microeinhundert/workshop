@@ -24,7 +24,7 @@ export const refusalAt = (path: readonly PropertyKey[], message: string) => {
 };
 
 /**
- * A value at a path outside what a check expects, as the check states it (`0 to 1`).
+ * A value at a path outside what a check expects, as the check states it (`a value between 0 and 1`).
  */
 export const unexpectedAt = (path: readonly PropertyKey[], expected: string) => {
   return effectWorded(

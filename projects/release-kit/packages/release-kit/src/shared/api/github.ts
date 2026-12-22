@@ -178,15 +178,16 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * GitHub, as the repository's tags, Releases and Deployments. `GitHub.layer` is its REST API with the workflow token
- * (`src/shared/api/github-live.ts`), over the HTTP client and file system it is given; tests run against its fake over
- * the in-memory world (`tests/helpers/fake-github.ts`), and the contract suite runs both.
+ * GitHub, as the repository's tags, Releases and Deployments. `GitHub.layerNoDeps` is its REST API with the workflow
+ * token (`src/shared/api/github-live.ts`), over the HTTP client, file system and process spawner it is given; tests run
+ * against its fake over the in-memory world (`tests/helpers/fake-github.ts`), and the contract suite runs both.
  */
 export class GitHub extends Context.Service<GitHub, GitHubPort>()('@microeinhundert/release-kit/shared/api/github', {
   make,
 }) {
   /**
-   * GitHub's REST API, over the HTTP client and file system the layer is given.
+   * GitHub's REST API, over the HTTP client, file system and process spawner the layer is given; the spawner runs `gh`
+   * and `git` on a maintainer's machine.
    */
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layerNoDeps = Layer.effect(this, this.make);
 }

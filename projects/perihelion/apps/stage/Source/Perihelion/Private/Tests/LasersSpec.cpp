@@ -78,6 +78,18 @@ void FLasersSpec::Define()
 		}
 	});
 
+	It(TEXT("keeps every laser dark at 66 s, as the design does: act 4 plays no laser pattern, and its answer cue, fully up, has no laser look (#2458)"), [this]() {
+		const FShowFrame Frame = Score::FrameAt(66.0, false);
+
+		for (int32 Index = 0; Index < Frame.Lasers.Num(); ++Index)
+		{
+			const FLaserState& Laser = Frame.Lasers[Index];
+			TestTrue(FString::Printf(TEXT("Projector %d's cue has no laser look (look %d)"), Index, static_cast<int32>(Laser.Cue)), Laser.Cue == ELaserCue::Off);
+			TestEqual(FString::Printf(TEXT("Projector %d's cue level"), Index), Laser.CueLevel, 1.0, 1e-3);
+			TestEqual(FString::Printf(TEXT("Projector %d's level"), Index), Laser.Level, 0.0);
+		}
+	});
+
 	It(TEXT("runs the orbit on the low pair at the height of its cue"), [this]() {
 		// Phrase 5 answers with the orbit: at its beat 12 (beat 92, 43.125 s) the cue is fully up.
 		const FShowFrame Frame = Score::FrameAt(43.125, false);

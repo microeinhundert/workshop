@@ -7,7 +7,6 @@ import { Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
 /**
@@ -89,7 +88,7 @@ layer(NodeServices.layer, {
       const { printed } = yield* againstStage(['get-state'], 200, session.firstState);
 
       assert.deepStrictEqual(printed, [
-        '{"act":0,"beat":6.619482650756836,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.1028824925422667,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
+        '{"act":0,"beat":6.551899979909261,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.071203115582466,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
       ]);
     });
   });
@@ -104,11 +103,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RemoteRequestFailed.make({
-            message: 'Remote Control refused NextAct with 400: Function NextAct was not found.',
-          }),
-        ),
+        RemoteRequestFailed.make({
+          message: 'Remote Control refused NextAct with 400: Function NextAct was not found.',
+        }),
       );
     });
   });
@@ -155,7 +152,7 @@ layer(NodeServices.layer, {
           commandPath: ['remote', 'get-property'],
           errors: [
             CliError.InvalidValue.make({
-              expected: '"Seconds" | "View" | "ControlSource"',
+              expected: 'Expected Seconds, View or ControlSource',
               kind: 'flag',
               option: 'property',
               value: 'bHidden',
@@ -190,19 +187,20 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403, as the documented session refused one', () => {
+  it.effect('fails with RemoteRequestFailed naming the field where the stage refuses one with 403, the field as its own key as the guard writes it', () => {
     return Effect.gen(function* () {
-      const session = yield* sessionQuotes;
-      const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, session.fixtureIndexRefused);
+      const { result } = yield* againstStage(['set-fixtures', '--id', '3', '--dimmer', '1'], 403, {
+        errorMessage: 'Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        field: 'Command.Fixtures[1].Index',
+      });
+
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RemoteRequestFailed.make({
-            message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
-          }),
-        ),
+        RemoteRequestFailed.make({
+          message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        }),
       );
     });
   });
@@ -248,7 +246,7 @@ layer(NodeServices.layer, {
         message: 'Remote Control at 127.0.0.1:1 could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?',
       });
 
-      deepStrictEqual([info, watched], [asPrinted(unreachable), asPrinted(unreachable)]);
+      deepStrictEqual([info, watched], [unreachable, unreachable]);
     });
   });
 });

@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
+import { missingAt } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, String } from 'effect';
 
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
-import { missingAt } from '#tests/helpers/schema-issues.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
@@ -33,14 +33,14 @@ describe('Stage remote reads', () => {
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('GetState', {})]);
       assert.deepStrictEqual(result, {
         act: 0,
-        beat: 6.619482650756836,
+        beat: 6.551899979909261,
         controlSource: 'playback',
         fixturesSource: 'playback',
         isPlaying: true,
         lasersSource: 'playback',
         pitch: 0,
         rate: 1,
-        seconds: 3.1028824925422667,
+        seconds: 3.071203115582466,
         showSource: 'playback',
         tempo: 128,
         trussesSource: 'playback',
@@ -98,7 +98,7 @@ describe('Stage remote reads', () => {
     });
   });
 
-  it.effect('fails with RemoteCommandRefused naming the field where the stage’s guard refuses a field of the command with 403, as the documented session refused one', () => {
+  it.effect('fails with RemoteCommandRefused naming the field the stage’s guard gives as its own key where it refuses a field of the command with 403, as the documented session refused one', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
 
@@ -116,6 +116,57 @@ describe('Stage remote reads', () => {
         RemoteCommandRefused.make({
           field: 'Command.Fixtures[1].Index',
           message: 'The stage refused this NextAct: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        }),
+      );
+    });
+  });
+
+  it.effect('takes the field from its key alone, never from the reason’s words: a 403 without the key, as the stage answered before it wrote the key, refuses no field', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* againstRemote(nextActResult, () => {
+        return answered(403, {
+          errorMessage: 'Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        });
+      });
+
+      const reworded = yield* againstRemote(nextActResult, () => {
+        return answered(403, {
+          errorMessage: 'The head Command.Fixtures[1].Index is past the last.',
+          field: 'Command.Fixtures[1].Index',
+        });
+      });
+
+      assertFailure(
+        result,
+        RemoteCallRefused.make({
+          message: 'Remote Control refused NextAct with 403: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+          status: 403,
+        }),
+      );
+      assertFailure(
+        reworded.result,
+        RemoteCommandRefused.make({
+          field: 'Command.Fixtures[1].Index',
+          message: 'The stage refused this NextAct: The head Command.Fixtures[1].Index is past the last.',
+        }),
+      );
+    });
+  });
+
+  it.effect('fails with RemoteCallRefused where a field comes with another status than 403, which only the guard answers', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* againstRemote(nextActResult, () => {
+        return answered(400, {
+          errorMessage: 'Command.Seconds is out of range.',
+          field: 'Command.Seconds',
+        });
+      });
+
+      assertFailure(
+        result,
+        RemoteCallRefused.make({
+          message: 'Remote Control refused NextAct with 400: Command.Seconds is out of range.',
+          status: 400,
         }),
       );
     });

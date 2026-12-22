@@ -1,6 +1,7 @@
 import { HOUSE_COVERAGE, packageConfig } from '@microeinhundert/oxlint-config/package-config';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
+import { configDefaults } from 'vite-plus/test/config';
 
 export default defineConfig(
   packageConfig({
@@ -16,6 +17,8 @@ export default defineConfig(
         ...HOUSE_COVERAGE,
         exclude: ['src/app/cli.ts'],
       },
+      // The model checks run in a task of their own, `test:models`.
+      exclude: [...configDefaults.exclude, 'tests/**/*.model.test.ts'],
     },
   }),
 );

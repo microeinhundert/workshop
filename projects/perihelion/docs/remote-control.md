@@ -37,7 +37,7 @@ Every call names the stage actor's object path and passes its struct as the para
 ### Optional fields
 
 Every field of the programmer's commands is optional (a `TOptional` in C++), and Remote Control reads an optional only as an object that repeats the field's name: `{"Dimmer": {"Dimmer": 1}}` programs the dimmer, `{"Dimmer": {}}` or no `Dimmer` leaves it out. A bare value (`{"Dimmer": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}; a bare value is not read.`). The engine's 5.9 source decides this form:
-`FStructDeserializer::Deserialize` (`Engine/Source/Runtime/Serialization/Private/StructDeserializer.cpp`) hands a bare value for an optional to the JSON backend's `ReadProperty` (`Backends/JsonStructDeserializerBackend.cpp`, and Remote Control's `FRCJsonStructDeserializerBackend::ReadProperty`), which has no case for an optional, fails and logs only at the `Verbose` level, so the value is dropped silently.
+`FStructDeserializer::Deserialize` (`Engine/Source/Runtime/Serialization/Private/StructDeserializer.cpp`) reads a bare value as a scalar (lines 299 to 315) and hands it, with the optional as its property, to the backend's `ReadProperty`: Remote Control's `FRCJsonStructDeserializerBackend::ReadProperty` (`Plugins/VirtualProduction/RemoteControl/Source/WebRemoteControl/Private/Serialization/RCJsonStructDeserializerBackend.cpp`, line 141), which passes what it does not handle to the JSON backend's (line 203, `Backends/JsonStructDeserializerBackend.cpp`). Neither has a case for an optional, so the read fails, is logged only at the `Verbose` level (line 313) and the value is dropped silently.
 
 An object opens the optional (lines 436 to 441, which mark it unset) and reads its one value into it whatever that value is named (lines 288 to 298), so the guard holds the strictest reading of the one form the engine takes and refuses any other inner name (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}, not {"Value": ...}.`); the case of the name is free.
 
@@ -248,7 +248,9 @@ A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"
 
 ## The client
 
-`@microeinhundert/perihelion-remote-control` ([`packages/remote-control/`](../packages/remote-control/README.md)) is the typed client of these functions, and `npm run unreal:remote -- <command>` in `apps/stage/` its command line (`-- <command> --help` lists a command's flags, one for each field above). The client checks every value against the ranges above before it sends anything and fails with `RemoteCommandInvalid` where one is outside, and it turns the guard's 403 to a command into `RemoteCommandRefused`, with the field's path and the reason. A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define) and fails where a schema of the client takes another range, so the two change together. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
+`@microeinhundert/perihelion-remote-control` ([`packages/remote-control/`](../packages/remote-control/README.md)) is the typed client of these functions, and `npm run unreal:remote -- <command>` in `apps/stage/` its command line (`-- <command> --help` lists a command's flags, one for each field above). The client checks every value against the ranges above before it sends anything and fails with `RemoteCommandInvalid` where one is outside, and it turns the guard's 403 to a command into `RemoteCommandRefused`, with the field's path from the answer's `field` key and the reason.
+
+A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define) and fails where a schema of the client takes another range, and another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others, so the two change together. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
 
 ## Command line
 
@@ -267,20 +269,20 @@ Three captures of one frozen moment, each 30 frames after the agent capture's ba
 
 ## A session with the stage
 
-Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 20 December 2026). Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; the answers are condensed.
+Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 21 December 2026), in the order below, in one run. Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. The answers are pasted as the stage sent them, with their whitespace taken out.
 
-`GET /remote/info` answers 200 with the routes (`/remote/object/call`, `/remote/object/property`, `/remote/batch`, the preset routes and others; the guard refuses all but the first two) and `"ActivePreset": {"Name": "None"}`.
+`GET /remote/info` answers 200 with the HTTP routes (`/remote/object/call`, `/remote/object/property`, `/remote/batch`, the preset routes and others, 36 in all; the guard refuses all but the first two) and `"ActivePreset": {"Name": "None", "ID": "", "Path": "None"}`. It lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.
 
 `GetState`, a third of a second after the start:
 
 ```json
 {
   "ReturnValue": {
-    "Seconds": 3.1028824925422667,
+    "Seconds": 3.0712031155824659,
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 6.6194826507568356,
+    "Beat": 6.551899979909261,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -295,70 +297,80 @@ Real requests and answers, sent from Node to a game started with `-game -RCWebCo
 }
 ```
 
-Then every function in turn (the answers' `ReturnValue` cut to what changed):
+Then every function in turn, each with its answer:
 
 ```json
-SetTransport {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}}  → 200 {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}}
-SetView      {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}}  → 200 {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}}
-SetShow      {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}}}
-SetFixtures  {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}}}]}}
-SetTrusses   {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}}
-SetLasers    {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Comb"}, "Level": {"Level": 0.5}}}]}}
-GetState     → "Seconds": 16.25, "bIsPlaying": false, "Beat": 34.666666666666664, "Act": 4, "View": "Crane", "Zoom": 1.5,
-               "ControlSource": "Programmer", "ShowSource": "Programmer", "FixturesSource": "Programmer", "TrussesSource": "Programmer", "LasersSource": "Programmer"
-Release      {"Command": {"Channels": ["Fixtures"]}}  → 200 {"Command": {"Channels": ["Fixtures"]}}
-NextAct      {"Command": {}}  → 200 {"Command": {}}
-Release      {"Command": {}}  → 200 {"Command": {"Channels": []}}
-GetState     → "Seconds": 31.25, "Beat": 66.666666666666671, "Act": 2, every source "Playback"
+SetTransport {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}}
+→ 200 {"Command":{"Seconds":16.25,"bIsPlaying":false,"Rate":1}}
+SetView {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}}
+→ 200 {"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}}
+SetShow {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}}}
+→ 200 {"Command":{"Clock":{"Seconds":{},"Tempo":{},"Beat":{},"Pulse":{},"Bar":{},"Phrase":{},"PhraseBeat":{},"Act":{"Act":4}},"Palette":{"Primary":{"Primary":{"R":1,"G":0.1,"B":0.05,"A":1}},"Secondary":{}},"Cue":{"Cue":{"Focus":{},"Motif":{},"BackdropLevel":{},"Laser":{},"Gel":{}},"Level":{},"Beat":{}},"Screens":{"Look":{},"Motif":{},"MotifLevel":{},"BackdropLevel":{},"WallLevel":{}},"Effects":{"Flames":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Sparks":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"FlameLevel":{},"Jets":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"JetMask":{}},"bAreBafflesFlownIn":{}}}
+SetFixtures {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}}}]}}
+→ 200 {"Command":{"Fixtures":[{"Id":{},"Group":{"Group":"Rails"},"Index":{"Index":3},"Parameters":{"Pan":{"Pan":30},"Tilt":{"Tilt":45},"MoveSpeed":{},"Dimmer":{"Dimmer":1},"Shutter":{},"ShutterMode":{},"StrobeRate":{},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{},"Cto":{},"ColorWheel":{},"Zoom":{},"FocusDistance":{},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{},"RotatingGoboAngle":{},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]}}
+SetTrusses {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}}
+→ 200 {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}}
+SetLasers {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Comb"}, "Level": {"Level": 0.5}}}]}}
+→ 200 {"Command":{"Lasers":[{"Index":1,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Comb"},"Phase":{},"Color":{},"Level":{"Level":0.5},"bIsCued":{},"CueLevel":{},"Cue":{},"CuePhase":{}}}]}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":16.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":34.666666666666664,"Act":4,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Programmer","ShowSource":"Programmer","FixturesSource":"Programmer","TrussesSource":"Programmer","LasersSource":"Programmer"}}
+Release {"Command": {"Channels": ["Fixtures"]}}
+→ 200 {"Command":{"Channels":["Fixtures"]}}
+NextAct {"Command": {}}
+→ 200 {"Command":{}}
+Release {"Command": {}}
+→ 200 {"Command":{"Channels":[]}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
 ```
 
-Each answer echoes the whole `Command`, every optional either `{}` or holding what the stage took: the `SetTrusses` above answered `{"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}, "Travel": {}}}], "Flown": []}}`. Reading `Seconds` (`PUT /remote/object/property`, `"access": "READ_ACCESS"`) answered 200 `{"Seconds": 31.25}`.
+Each answer echoes the whole `Command`, every optional either `{}` or holding what the stage took. Reading `Seconds` (`PUT /remote/object/property`, `"access": "READ_ACCESS"`) then answered 200 `{"Seconds":31.25}`.
 
-What is refused, in the same run, each with 403 unless marked. These answers are quoted as the stage gave them then, before a refusal of one field also carried it as `field` (#2443), and before the heads' pan reached ±270°:
+What is refused, in the same run, each with 403 unless marked; a refused value names its field twice, in the sentence and as `field`, and a refused function, property write or route concerns the request as a whole:
 
 ```json
 SetFixtures {"Command": {"Fixtures": [{}, {}, {}, {"Parameters": {"Pan": {"Pan": 400}}}]}}
-→ {"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -180 to 180."}
+→ {"errorMessage":"Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.","field":"Command.Fixtures[3].Parameters.Pan"}
 SetFixtures {"Command": {"Fixtures": [{"Parameters": {"Dimmer": 1}}]}}
-→ {"errorMessage": "Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {\"Dimmer\": <value>}; a bare value is not read."}
+→ {"errorMessage":"Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {\"Dimmer\": <value>}; a bare value is not read.","field":"Command.Fixtures[0].Parameters.Dimmer"}
 SetView {"Command": {"View": "Crane", "Zoom": 0.5}}
-→ {"errorMessage": "Command.Zoom is 0.5, outside 1 to 7."}
+→ {"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}
 SetTransport {"Command": {"Seconds": 1e999}}
-→ {"errorMessage": "Command.Seconds is not a finite number."}
-K2_DestroyActor {} (and SetActorHiddenInGame, SetActorTickEnabled), on the stage actor
-→ {"errorMessage": "K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."}
-ExecuteConsoleCommand on /Script/Engine.Default__KismetSystemLibrary
-→ {"errorMessage": "ExecuteConsoleCommand on /Script/Engine.Default__KismetSystemLibrary is not a function of the stage actor; only the stage actor's own functions are called."}
+→ {"errorMessage":"Command.Seconds is not a finite number.","field":"Command.Seconds"}
+K2_DestroyActor {} (and SetActorHiddenInGame, SetActorTickEnabled, each named in its answer), on the stage actor
+→ {"errorMessage":"K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."}
+ExecuteConsoleCommand {"Command": "stat fps"} on /Script/Engine.Default__KismetSystemLibrary
+→ {"errorMessage":"ExecuteConsoleCommand on /Script/Engine.Default__KismetSystemLibrary is not a function of the stage actor; only the stage actor's own functions are called."}
 PUT /remote/object/property {"propertyName": "bHidden", "access": "WRITE_ACCESS", "propertyValue": {"bHidden": true}, …}
-→ {"errorMessage": "A property is only read through Remote Control: the stage is driven by its functions."}
+→ {"errorMessage":"A property is only read through Remote Control: the stage is driven by its functions."}
 PUT /remote/batch {"Requests": []}
-→ {"errorMessage": "/remote/batch is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."}
-OPTIONS /remote/object/call, Origin: https://example.com  → 401
-→ {"errorMessage": "Client origin https://example.com does not respect the allowed origin set in Remote Control Settings."}
-GetState, Origin: https://example.com  → 401, the same answer
+→ {"errorMessage":"/remote/batch is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."}
+OPTIONS /remote/object/call, Origin: https://example.com → 401
+→ {"errorMessage":"Client origin https://example.com does not respect the allowed origin set in Remote Control Settings."}
+GetState, Origin: https://example.com → 401, the same answer
 ```
 
-The CORS preflight from the Director's own origin, `http://127.0.0.1:5173`, answers 200 with `Access-Control-Allow-Origin: http://127.0.0.1:5173`. The stage answered `GetState` after all of it: nothing was destroyed, hidden or stopped.
+The CORS preflight from the Director's own origin, `http://127.0.0.1:5173`, answers 200 with `Access-Control-Allow-Origin: http://127.0.0.1:5173`. The stage answered `GetState` after all of it, as before it: nothing was destroyed, hidden or stopped.
 
-The WebSocket, in the same run, in order: the client sent `stage.subscribe` and received the push at once; then an `http` message with `SetTransport` (46.25 s, playing), one with `SetView` at zoom 0.5, and an `object.call` message with `K2_DestroyActor`; then, 1.5 s later, `stage.unsubscribe`:
+The WebSocket, in the same run, in order: the client sent `stage.subscribe`; 0.3 s later an `http` message with `SetTransport` (46.25 s, playing), 0.1 s later one with `SetView` at zoom 0.5, and 0.1 s later an `object.call` message with `K2_DestroyActor`; then, 1.5 s later, `stage.unsubscribe`. It received, in order, the first six messages:
 
 ```json
 {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
-{"RequestId": 1, "ResponseCode": 200, "ResponseBody": {"Command": {"Seconds": 46.25, "bIsPlaying": true, "Rate": 1}}}
-{"RequestId": 2, "ResponseCode": 403, "ResponseBody": {"errorMessage":"Command.Zoom is 0.5, outside 1 to 7."}}
-{"Type":"StageStateChanged","State":{"Seconds":46.359859872609377,"bIsPlaying":true,…,"Act":3,…,"TrussesSource":"Playback","LasersSource":"Playback"}}
+{"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
+{"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":46.25,"bIsPlaying":true,"Rate":1}}}
+{"Type":"StageStateChanged","State":{"Seconds":46.321419253945351,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":98.819027741750077,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
+{"RequestId":2,"ResponseCode":403,"ResponseBody":{"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}}
+{"Type":"StageStateChanged","State":{"Seconds":46.439281839877367,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":99.070467925071711,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
 ```
 
-The `object.call` message is unbound and went unanswered; twelve more pushes followed, about ten a second (`Seconds` from 46.47 to 47.69), until `stage.unsubscribe`.
+The first push came 0.15 s after `stage.subscribe`, and the same state a second time 0.07 s later, though nothing had changed. The `object.call` message is unbound and went unanswered. Fifteen pushes in all followed the `SetTransport`, about nine a second (`Seconds` from 46.32 to 47.89), until `stage.unsubscribe`, and none after it.
 
-`/remote/info` lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.
-
-A later run (`-PerihelionView=Floor -PerihelionTime=2.8`, 20 December 2026) read the stage actor's state and tried reads of anything else (each `PUT /remote/object/property` with `"access": "READ_ACCESS"`; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`), then an `Index` at and past its group's last head:
+Last, in the same run, the stage actor's state was read, then reads of anything else were tried (each `PUT /remote/object/property` with `"access": "READ_ACCESS"`), then an `Index` at and past its group's last head:
 
 ```json
-READ PerihelionStage "Seconds"        → 200 {"Seconds": 3.2000000059604643}
-READ PerihelionStage "View"           → 200 {"View": "Floor"}
-READ PerihelionStage "ControlSource"  → 200 {"ControlSource": "Playback"}
+READ PerihelionStage "Seconds"        → 200 {"Seconds":48.953146211802959}
+READ PerihelionStage "View"           → 200 {"View":"Crane"}
+READ PerihelionStage "ControlSource"  → 200 {"ControlSource":"Playback"}
 READ PerihelionStage "bHidden"        → 403 {"errorMessage":"bHidden of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
 READ PerihelionStage "RootComponent"  → 403 {"errorMessage":"RootComponent of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
 READ PerihelionStage ""               → 403 {"errorMessage":"Every property of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
@@ -368,5 +380,5 @@ READ /Game/Maps/Stage.Stage:PersistentLevel.WorldSettings "KillZ"
 → 403 {"errorMessage":"KillZ of /Game/Maps/Stage.Stage:PersistentLevel.WorldSettings is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."}
 SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Ladders"},"Index":{"Index":25},"Parameters":{"Dimmer":{"Dimmer":1}}}]}}  → 200, the last of the Ladders' 26
 SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"Index":{"Index":55},"Parameters":{"Dimmer":{"Dimmer":1}}}]}}
-→ 403 {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54."}
+→ 403 {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.","field":"Command.Fixtures[1].Index"}
 ```

@@ -1,10 +1,11 @@
 import { absentWhenUnreadable, matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { Array, Clock, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
-import { takeMark, writtenSince } from '#src/features/format/api/shell-writes.ts';
+import { writtenSince } from '#src/features/format/api/shell-writes.ts';
 import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/formatter-run.ts';
+import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/formatter.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -187,18 +188,6 @@ const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration
 };
 
 /**
- * The id Claude Code gives a tool call, if it sends one; none for any other call.
- */
-const toolUseOf = (input: HookInput) => {
-  return pipe(
-    Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])),
-    Option.flatMap((call) => {
-      return call.toolUseId;
-    }),
-  );
-};
-
-/**
  * Formats the files a `Bash` call wrote (`writtenSince`): none past `shellWritesLimit`, where a note names the count.
  */
 const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
@@ -223,29 +212,6 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
     }
 
     yield* formatAll(taken, root, deadline);
-  });
-};
-
-/**
- * Marks the working copy before a `Bash` call, for the files it writes to be told after it; not for a call the
- * Verdict refuses, which never runs. A call the Verdict asks the user about is marked, since it runs once they allow
- * it; the mark of one they decline is dropped by a later call (`takeMark`).
- */
-const markWorkingCopy = (entry: ConstructedEntry) => {
-  return Effect.fnUntraced(function* (input: HookInput, verdict: Verdict) {
-    if (Option.isSome(verdict.denial)) {
-      return;
-    }
-
-    const { root } = yield* PolicyRoot;
-    const time = yield* Clock.currentTimeMillis;
-
-    yield* takeMark(input, {
-      folder: root,
-      policy: entry.id,
-      time,
-      toolUse: toolUseOf(input),
-    });
   });
 };
 

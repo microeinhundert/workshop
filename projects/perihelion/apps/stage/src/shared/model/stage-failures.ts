@@ -245,9 +245,8 @@ export class EngineRunUnclean extends Schema.TaggedError<
 }
 
 /**
- * An agent-mode run of the engine left nothing the stage can judge it by: no result file or one that is not a result,
- * or, for a capture, no log in its log folder that is its own run's alone (none whose command line and seed are the
- * run's, more than one, or a log that cannot be read).
+ * An agent-mode run of the engine left nothing the stage can judge it by where the stage asked for it: no result file
+ * or one that is not a result, or, for a capture, no log that can be read.
  */
 export class EngineResultUnreadable extends Schema.TaggedError<
   EngineResultUnreadable,
@@ -259,6 +258,26 @@ export class EngineResultUnreadable extends Schema.TaggedError<
 }) {
   /**
    * What a person reads when the command stops: the message, which names the file and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The folder of the checkout in which an agent-mode run of the engine is to write its own log and result file could
+ * not be made, so the run does not start.
+ */
+export class RunFilesUnwritable extends Schema.TaggedError<
+  RunFilesUnwritable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('RunFilesUnwritable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and why.
    */
   override get [CliError.userMessage]() {
     return this.message;
@@ -299,46 +318,6 @@ export class SourcesUnformatted extends Schema.TaggedError<
 }) {
   /**
    * What a person reads when the check fails: the message, which lists the files and names the fix.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
- * A capture ended without every file it should have written, though the engine exited 0, as a run that quit before its
- * frame or whose capture failed leaves it: the files missing from the captures folder.
- */
-export class CaptureIncomplete extends Schema.TaggedError<
-  CaptureIncomplete,
-  {
-    readonly brand: unique symbol;
-  }
->()('CaptureIncomplete', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the files missing.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
- * A capture places a camera by hand with half of what it needs: a place without the target it looks at, or a target or
- * focal length without the place, which the stage would pass over in silence.
- */
-export class CameraUnplaced extends Schema.TaggedError<
-  CameraUnplaced,
-  {
-    readonly brand: unique symbol;
-  }
->()('CameraUnplaced', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the flag missing.
    */
   override get [CliError.userMessage]() {
     return this.message;

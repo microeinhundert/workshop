@@ -3,7 +3,8 @@ import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import { nextAct, releaseOn, setFixturesOn, setLasersOn, setShowOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { accepted, readAnswer, sendCommand, stageCall } from '#src/shared/api/stage-calls.ts';
-import { UnrealView, WireControlSource, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireControlSource, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
 import { ShowSeconds } from '#src/shared/model/show-measures.ts';

@@ -1,11 +1,11 @@
 import { Function, Schema, SchemaTransformation, Struct } from 'effect';
 
+import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import { LaserCue } from '#src/shared/model/lasers-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import { StageState } from '#src/shared/model/stage-state.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
-import { StageView } from '#src/shared/model/stage-view.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
 /**
@@ -44,12 +44,6 @@ export const WireColour = Schema.Struct({
     }),
   ),
 );
-
-/**
- * `EPerihelionView` by the names Remote Control and the stage's command line read and write (each enumerator's display
- * name is its name), decoded to the View it names.
- */
-export const UnrealView = Schema.Literals(['Floor', 'InCrowd', 'Crane', 'Booth', 'Solo', 'Stage', 'Hall', 'FrontRow']).transform(StageView.literals);
 
 /**
  * `EPerihelionControlSource` by the names Remote Control reads and writes.

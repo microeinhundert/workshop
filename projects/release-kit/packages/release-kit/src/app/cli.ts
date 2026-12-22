@@ -28,7 +28,7 @@ Command.run(releaseKitCommand, {
 }).pipe(
   withFailureAnnotation,
   withFailureReport,
-  Effect.provide(Layer.mergeAll(Runner.layer, Changesets.layer, GitHub.layer, Npm.layer, Git.layer, Site.layer).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, FetchHttpClient.layer)), withLayerFailureReport)),
+  Effect.provide(Layer.mergeAll(Runner.layerNoDeps, Changesets.layerNoDeps, GitHub.layerNoDeps, Npm.layerNoDeps, Git.layerNoDeps, Site.layerNoDeps).pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, FetchHttpClient.layer)), withLayerFailureReport)),
   NodeRuntime.runMain({
     disableErrorReporting: true,
     teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess),

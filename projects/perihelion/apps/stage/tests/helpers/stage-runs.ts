@@ -1,4 +1,4 @@
-import { type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
+import { commandRuns, type ProcessAnswer, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, type FileSystem, Function, Option, type Path, pipe, type PlatformError } from 'effect';
 import { CliError } from 'effect/cli';
 import type { ChildProcessSpawner } from 'effect/process';
@@ -6,14 +6,14 @@ import type { ChildProcessSpawner } from 'effect/process';
 import { stageCommand } from '#src/app/cli/stage-command.ts';
 import { ReferenceBrowser } from '#src/features/reference/api/reference-browser.ts';
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
+import type { StageProject } from '#src/shared/api/stage-project.ts';
 import type { ClangTidyPort } from '#src/shared/model/clang-tidy-port.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withAutomationReport, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
 /**
  * The `stage` command line as it parses arguments.
  */
-const runStageCommand = runsOf(stageCommand);
+const runStageCommand = commandRuns(stageCommand);
 
 /**
  * A reference browser for the commands that open none: opening a page is a defect of the test.
@@ -40,12 +40,13 @@ export const stage = (args: readonly string[], clangTidy: ClangTidyPort = NO_CLA
 };
 
 /**
- * What the stand-in engine writes as it runs: nothing by default, the report of its Automation tests where a case gives
- * one.
+ * What the stand-in engine writes as it runs, and what the stand-in project holds beside what every one holds: nothing
+ * by default, the report of its Automation tests where a case gives one, the Generator's sources where a case reads
+ * them.
  */
 export type EngineWrites = <Value, Failure, Requirements>(
   effect: Effect.Effect<Value, Failure, Requirements>,
-) => Effect.Effect<Value, Failure | PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | Requirements>;
+) => Effect.Effect<Value, Failure | PlatformError.PlatformError, ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | Requirements | StageProject>;
 
 /**
  * A stand-in engine that writes the report of a run in which the one Automation test passed.

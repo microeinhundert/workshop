@@ -2,6 +2,7 @@ import type { Check, CheckConstructor } from '@microeinhundert/workspace-checks'
 import { Array, Result } from 'effect';
 
 import { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
+import { ADR_NUMBERS_CONSTRUCTOR } from '#src/features/docs/lib/adr-numbers-constructor.ts';
 import { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
 import { LONG_LINES_CONSTRUCTOR } from '#src/features/docs/lib/long-lines-constructor.ts';
 import { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-citations-constructor.ts';
@@ -34,6 +35,7 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   SPACED_YIELDS_CONSTRUCTOR,
   SECTION_CITATIONS_CONSTRUCTOR,
   LONG_LINES_CONSTRUCTOR,
+  ADR_NUMBERS_CONSTRUCTOR,
   WILDCARD_EXPORTS_CONSTRUCTOR,
   EXPORT_TARGETS_CONSTRUCTOR,
   WORKSPACE_READMES_CONSTRUCTOR,

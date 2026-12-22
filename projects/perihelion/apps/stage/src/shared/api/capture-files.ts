@@ -1,9 +1,16 @@
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { absentWhenMissing } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 
-import { CaptureIncomplete } from '#src/shared/model/stage-failures.ts';
+import { CaptureIncomplete } from '#src/shared/model/capture-failures.ts';
 
 /**
- * Removes the files of an earlier capture under the same names, so that what the next capture leaves is its own.
+ * How the engine begins the name of each frame of a sequence, before its number.
+ */
+const SEQUENCE_FRAME_NAME = 'MovieFrame';
+
+/**
+ * Removes the files and folders of an earlier capture under the same names, so that what the next capture leaves is its
+ * own.
  */
 export const clearCaptureFiles = Effect.fn('clearCaptureFiles')(function* (folder: string, files: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -14,6 +21,7 @@ export const clearCaptureFiles = Effect.fn('clearCaptureFiles')(function* (folde
     (file) => {
       return fileSystem.remove(path.join(folder, file), {
         force: true,
+        recursive: true,
       });
     },
     {
@@ -47,6 +55,24 @@ export const verifyCaptureFiles = Effect.fn('verifyCaptureFiles')(function* (fol
   if (Array.isReadonlyArrayNonEmpty(missing)) {
     return yield* CaptureIncomplete.make({
       message: `The capture ended without writing every file into ${folder}; missing: ${Array.join(missing, ', ')}`,
+    });
+  }
+});
+
+/**
+ * The verdict of a sequence whose run exited with zero, from the frames it left in its folder: fails with
+ * `CaptureIncomplete`, saying how many of them were written and where, where any is missing, since the change from
+ * frame to frame would then be measured over a gap.
+ */
+export const verifySequence = Effect.fn('verifySequence')(function* (folder: string, frames: number) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const files = yield* absentWhenMissing(fileSystem.readDirectory(folder));
+
+  const written = pipe(files, Option.getOrElse(Function.constant(Array.empty<string>())), Array.countBy(String.startsWith(SEQUENCE_FRAME_NAME)));
+
+  if (written < frames) {
+    return yield* CaptureIncomplete.make({
+      message: `The capture wrote ${written} of the ${frames} frames of its sequence into ${folder}.`,
     });
   }
 });

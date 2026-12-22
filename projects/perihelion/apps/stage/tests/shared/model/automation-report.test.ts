@@ -1,5 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { Option } from 'effect';
 
 import { type AutomationReport, requireTestsPassed } from '#src/shared/model/automation-report.ts';
 import { AutomationTestsFailed } from '#src/shared/model/stage-failures.ts';
@@ -15,7 +16,7 @@ const PASSED: AutomationReport = {
   succeededWithWarnings: 1,
   tests: [
     {
-      fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+      fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
       state: 'Success',
     },
     {
@@ -27,7 +28,7 @@ const PASSED: AutomationReport = {
 
 describe('Automation report', () => {
   it('requireTestsPassed counts the tests that passed, with warnings or without', () => {
-    assertSuccess(requireTestsPassed(PASSED), 2);
+    assertSuccess(requireTestsPassed(PASSED, Option.none()), 2);
   });
 
   it('requireTestsPassed counts a run of one test in the singular', () => {
@@ -38,16 +39,16 @@ describe('Automation report', () => {
       succeededWithWarnings: 0,
       tests: [
         {
-          fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'Fail',
         },
       ],
     };
 
     assertFailure(
-      requireTestsPassed(report),
+      requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
-        message: '1 of 1 Automation test did not pass: Perihelion.StageSpace.Position.keeps stage right of the audience at +Y (Fail).',
+        message: '1 of 1 Automation test did not pass: Perihelion.StageSpace.Position.keeps the audience’s right at +Y (Fail).',
       }),
     );
   });
@@ -59,7 +60,7 @@ describe('Automation report', () => {
       succeededWithWarnings: 0,
       tests: [
         {
-          fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'Success',
         },
         {
@@ -70,7 +71,7 @@ describe('Automation report', () => {
     };
 
     assertFailure(
-      requireTestsPassed(report),
+      requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
         message: '1 of 2 Automation tests did not pass: Perihelion.StageSpace.Position.places the stage upstage of the audience, along +X (Fail).',
       }),
@@ -90,16 +91,16 @@ describe('Automation report', () => {
           state: 'NotRun',
         },
         {
-          fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'InProcess',
         },
       ],
     };
 
     assertFailure(
-      requireTestsPassed(report),
+      requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
-        message: '2 of 2 Automation tests did not pass: Perihelion.StageSpace.Direction.keeps a direction’s length (NotRun), Perihelion.StageSpace.Position.keeps stage right of the audience at +Y (InProcess).',
+        message: '2 of 2 Automation tests did not pass: Perihelion.StageSpace.Direction.keeps a direction’s length (NotRun), Perihelion.StageSpace.Position.keeps the audience’s right at +Y (InProcess).',
       }),
     );
   });
@@ -115,7 +116,7 @@ describe('Automation report', () => {
     };
 
     assertFailure(
-      requireTestsPassed(report),
+      requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
         message: 'No Automation test ran: the engine found no test named Perihelion.*.',
       }),

@@ -1,6 +1,7 @@
-import { Array, pipe, Predicate, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Record, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
 
 import { counted } from '#src/shared/model/counted.ts';
+import type { EngineResult } from '#src/shared/model/engine-result.ts';
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 
 /**
@@ -38,19 +39,67 @@ const UsageFallbackLine = Schema.String.pipe(
 const decodeUsageFallbackLine = Schema.decodeOption(UsageFallbackLine);
 
 /**
+ * The engine's warning that it could not cache a material's shaders for a platform, so that the renderer draws its
+ * default material in its place, as an asset's warning (`Material.cpp`): `LogMaterial: Warning: [AssetLog] <asset>:
+ * Failed to compile Material for platform <platform>, Default Material will be used in game.`, the asset by its file.
+ */
+const AssetCompileFallbackLine = Schema.String.pipe(
+  Schema.decodeTo(
+    Schema.TemplateLiteralParser([Schema.String, 'LogMaterial: Warning: [AssetLog] ', Schema.String, ': Failed to compile Material for platform ', Schema.String, ', Default Material will be used in game.']),
+    SchemaTransformation.passthroughSupertype(),
+  ),
+);
+
+/**
+ * Reads a line as the warning of a material whose shaders could not be cached, none where it is not that line.
+ */
+const decodeAssetCompileFallbackLine = Schema.decodeOption(AssetCompileFallbackLine);
+
+/**
+ * The engine's warning that it could not cache a material instance's shaders for a platform, as an asset's warning
+ * (`MaterialInstance.cpp`): `LogMaterial: Warning: [AssetLog] <asset>: Failed to compile Material Instance with Base
+ * <material> for platform <platform>, Default Material will be used in game.`, the parent by its name alone.
+ */
+const AssetInstanceFallbackLine = Schema.String.pipe(
+  Schema.decodeTo(
+    Schema.TemplateLiteralParser([Schema.String, 'LogMaterial: Warning: [AssetLog] ', Schema.String, ': Failed to compile Material Instance with Base ', Schema.String, ' for platform ', Schema.String, ', Default Material will be used in game.']),
+    SchemaTransformation.passthroughSupertype(),
+  ),
+);
+
+/**
+ * Reads a line as the warning of a material instance whose shaders could not be cached, none where it is not that
+ * line.
+ */
+const decodeAssetInstanceFallbackLine = Schema.decodeOption(AssetInstanceFallbackLine);
+
+/**
+ * The material a line warns did not compile, in any of the engine's three wordings, named as the line names it, an
+ * instance named by its asset with its parent after; none where the line is no such warning.
+ */
+const uncompiledOf = (line: string) => {
+  return pipe(
+    Option.map(decodeCompileFallbackLine(line), (parts) => {
+      return Tuple.get(parts, 2);
+    }),
+    Option.orElse(() => {
+      return Option.map(decodeAssetCompileFallbackLine(line), (parts) => {
+        return Tuple.get(parts, 2);
+      });
+    }),
+    Option.orElse(() => {
+      return Option.map(decodeAssetInstanceFallbackLine(line), (parts) => {
+        return `${Tuple.get(parts, 2)} (an instance of ${Tuple.get(parts, 4)})`;
+      });
+    }),
+  );
+};
+
+/**
  * The materials a log warns failed to compile, each once, in the order first warned of.
  */
 const uncompiledMaterials = (lines: readonly string[]) => {
-  return pipe(
-    Array.map(lines, (line) => {
-      return decodeCompileFallbackLine(line);
-    }),
-    Array.getSomes,
-    Array.map((parts) => {
-      return Tuple.get(parts, 2);
-    }),
-    Array.dedupe,
-  );
+  return pipe(lines, Array.map(uncompiledOf), Array.getSomes, Array.dedupe);
 };
 
 /**
@@ -123,13 +172,54 @@ const usagePart = (fallbacks: readonly UsageFallback[]) => {
 };
 
 /**
- * The verdict of a run of the game, titled as its message names it, from the log it wrote: fails with
- * `EngineRunUnclean` where the engine drew its grey default material in place of one, which it warns of but does not
- * count as an error, naming each material that did not compile and each that misses a usage flag with its usages.
+ * A fallback the result file records, `<subject>: <reason>`, in words: `<subject> (<reason>)`.
  */
-export const requireOwnMaterials = (title: string, log: string): Result.Result<void, EngineRunUnclean> => {
+const fallbackInWords = (entry: string) => {
+  return pipe(
+    entry,
+    String.indexOf(': '),
+    Option.match({
+      onNone: Function.constant(entry),
+      onSome: (at) => {
+        return `${pipe(entry, String.slice(0, at))} (${pipe(entry, String.slice(at + 2))})`;
+      },
+    }),
+  );
+};
+
+/**
+ * The fallbacks to the default material the result file records, in words, the first it lists by name and the rest
+ * counted: `3 materials its result file records: <a> (<reason>), <b> (<reason>) and 1 more`; none where it records
+ * none, as the log names what the engine compiles while it plays, but only the result file what it caches when it
+ * loads.
+ */
+const recordedPart = ({ fallbacks }: EngineResult) => {
+  const recorded = Record.get(fallbacks, 'default_material');
+
+  if (Option.isNone(recorded) || recorded.value.count === 0) {
+    return [];
+  }
+
+  const { count, first } = recorded.value;
+  const named = Array.join(Array.map(first, fallbackInWords), ', ');
+  const rest = count - first.length;
+
+  if (rest > 0) {
+    return [`${counted(count, 'material')} its result file records: ${named} and ${rest} more`];
+  }
+
+  return [`${counted(count, 'material')} its result file records: ${named}`];
+};
+
+/**
+ * The verdict of a run of the game, titled as its message names it, from the log it wrote and its result file: fails
+ * with `EngineRunUnclean` where the engine drew its grey default material in place of one, which it warns of but does
+ * not count as an error, naming each material that did not compile and each that misses a usage flag with its usages,
+ * and the fallbacks to it the result file records.
+ */
+export const requireOwnMaterials = (title: string, log: string, result: EngineResult): Result.Result<void, EngineRunUnclean> => {
   const lines = String.split(log, '\n');
-  const parts = [...uncompiledPart(uncompiledMaterials(lines)), ...usagePart(usageFallbacks(lines))];
+  const parts = [...uncompiledPart(uncompiledMaterials(lines)), ...usagePart(usageFallbacks(lines)), ...recordedPart(result)];
 
   if (Array.isReadonlyArrayEmpty(parts)) {
     return Result.void;

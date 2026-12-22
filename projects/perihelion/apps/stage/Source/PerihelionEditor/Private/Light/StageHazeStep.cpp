@@ -35,7 +35,7 @@ namespace Perihelion::StageHazeAssets
 }
 
 // The hall's haze: its volume material.
-PERIHELION_GENERATOR_STEP(StageHaze, Perihelion::StepOrder::Materials)
+PERIHELION_GENERATOR_STEP(StageHaze, Perihelion::StepOrder::Materials, ShowCollection)
 {
 	const Perihelion::FMaterialSettings Settings = {.Domain = MD_Volume, .Blend = BLEND_Additive, .ShadingModel = MSM_DefaultLit};
 	const TValueOrError<UMaterial*, FString> Material = Perihelion::MaterialAssetWriter::WriteGraphMaterial(Context, Perihelion::StageHaze::HazeMaterial, Settings, &Perihelion::StageHazeAssets::BuildHaze);

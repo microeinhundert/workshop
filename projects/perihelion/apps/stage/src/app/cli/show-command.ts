@@ -5,6 +5,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { colourFlag } from '#src/app/cli/colour-flag.ts';
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { wordFlag } from '#src/app/cli/word-flag.ts';
 
 /**
  * A field of the show's state as a flag gives it, none where the flag is not given.
@@ -179,8 +180,8 @@ export const showCommand = Command.make(
     flamesAt: firedAtFlag('flames-at', 'flame units'),
     jetMask: schemaFlag(Primitive.Int, 'jet-mask', JetMask).pipe(Flag.optional, Flag.withDescription('Which CO2 jets blast, bit j for jet j, 0 to 63: 0 to 2 left from the centre out, 3 to 5 right')),
     jetsAt: firedAtFlag('jets-at', 'CO2 jets'),
-    look: Flag.Literals('look', ScreenLook.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s look')),
-    motif: Flag.Literals('motif', ScreenMotif.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s graphic over the look')),
+    look: wordFlag('look', ScreenLook.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s look')),
+    motif: wordFlag('motif', ScreenMotif.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s graphic over the look')),
     motifLevel: schemaFlag(Primitive.Finite, 'motif-level', Level).pipe(Flag.optional, Flag.withDescription('How strongly the graphic shows, 0 to 1')),
     primary: colourFlag('primary', 'The key colour: the apron, the Rails, the screens’ highlights'),
     secondary: colourFlag('secondary', 'The accent colour: the rear truss, the ladders, the back row, the screens’ depths'),

@@ -1,4 +1,4 @@
-import { type ProcessLost, type ProcessNotStarted, type ProcessRun, type ProcessUnfinished, runBoundedProcess, runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { type ProcessLost, type ProcessNotStarted, type ProcessRun, type ProcessUnfinished, runBoundedProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Function, Match, Option, pipe, PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -38,12 +38,25 @@ const endedRun = (run: EngineRun) => {
 };
 
 /**
+ * What a signal that ended an engine run says of the cause, after its name: for `SIGKILL`, which no one sends an engine
+ * run by hand in the normal course, the likely cause (macOS ends the largest process when the host runs out of memory,
+ * and an engine run takes many gigabytes) and what to do; nothing for another signal.
+ */
+const signalCause = (signal: string) => {
+  if (signal !== 'SIGKILL') {
+    return '';
+  }
+
+  return ', which the system sends to the largest process when it runs out of memory: run it again with no other engine run, build or test beside it';
+};
+
+/**
  * The failure of a signal that ended an engine run.
  */
 const signalledRun = (run: EngineRun) => {
   return ({ signal }: { readonly signal: string }) => {
     return EngineRunSignalled.make({
-      message: `${run.title} was ended by ${signal}.`,
+      message: `${run.title} was ended by ${signal}${signalCause(signal)}.`,
       signal,
     });
   };
@@ -82,40 +95,6 @@ const platformReason = ({ reason }: PlatformError.PlatformError) => {
 };
 
 /**
- * The failure of an engine run the platform could not start or follow to its end, naming the run and the platform's
- * reason.
- */
-const unobservedRun = (run: EngineRun) => {
-  return (reason: string) => {
-    return EngineRunUnfinished.make({
-      message: `${run.title} could not be run, or its end could not be observed: ${reason}.`,
-    });
-  };
-};
-
-/**
- * Runs an engine program in the terminal, its output passed through, to its end. Fails with `EngineRunFailed`, which
- * carries the program's exit code, where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a
- * signal ends it, and with `EngineRunUnfinished`, naming the platform's reason, where it cannot be started or its end
- * cannot be observed; stopping the command stops the program. Answers the program's process id, which names the result
- * file of an agent-mode run.
- */
-export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
-  const ended = yield* runProcess(engineCommand(run)).pipe(
-    Effect.catchTags({
-      PlatformError: (error) => {
-        return Effect.fail(unobservedRun(run)(platformReason(error)));
-      },
-      ProcessSignalled: (signalled) => {
-        return Effect.fail(signalledRun(run)(signalled));
-      },
-    }),
-  );
-
-  return yield* endedRun(run)(ended);
-});
-
-/**
  * The platform's reason a run could not be started or followed to its end, worded as {@link platformReason} words it.
  * The kit keeps the platform's failure only as the untyped `cause` of `ProcessNotStarted` and `ProcessLost`, so it is
  * read back through `PlatformError.isPlatformError`; a reason that kept none is told in the kit's own words.
@@ -133,8 +112,8 @@ const unfinishedReason = ({ cause, message }: ProcessLost | ProcessNotStarted) =
 
 /**
  * The failure of an engine run that did not run to an exit code within its deadline: `EngineRunSignalled` where a
- * signal ended it, `EngineRunTimedOut` where the deadline passed, `EngineRunUnfinished` where it could not be started
- * or its end could not be observed, worded as {@link runEngine} words it.
+ * signal ended it, `EngineRunTimedOut` where the deadline passed, `EngineRunUnfinished`, naming the platform's reason,
+ * where it could not be started, or where it started and its end could not be observed, so that it may still run.
  */
 const unfinishedRun = (run: EngineRun) => {
   return ({ reason }: ProcessUnfinished) => {
@@ -145,8 +124,15 @@ const unfinishedRun = (run: EngineRun) => {
           message: `${run.title} had not finished after ${Duration.format(after)}, and was stopped.`,
         });
       }),
-      Match.tag('ProcessLost', 'ProcessNotStarted', (unstarted) => {
-        return unobservedRun(run)(unfinishedReason(unstarted));
+      Match.tag('ProcessLost', (lost) => {
+        return EngineRunUnfinished.make({
+          message: `${run.title} started, but its end could not be observed, so it may still run: ${unfinishedReason(lost)}.`,
+        });
+      }),
+      Match.tag('ProcessNotStarted', (unstarted) => {
+        return EngineRunUnfinished.make({
+          message: `${run.title} could not be started: ${unfinishedReason(unstarted)}.`,
+        });
       }),
       Match.exhaustive,
     );
@@ -154,12 +140,15 @@ const unfinishedRun = (run: EngineRun) => {
 };
 
 /**
- * Runs an engine program as {@link runEngine} does, for a program that has no deadline of its own (the build tool,
- * where the engine's agent mode bounds the editor's runs): one still running at the deadline is stopped, and fails with
- * `EngineRunTimedOut`; one that cannot be started fails with `EngineRunUnfinished`.
+ * Runs an engine program in the terminal, its output passed through, to its end. Fails with `EngineRunFailed`, which
+ * carries the program's exit code, where it does not end with 0, with `EngineRunSignalled`, naming the signal, where a
+ * signal ends it, with `EngineRunTimedOut` where it still runs at the run's deadline and is stopped, and with
+ * `EngineRunUnfinished`, naming the platform's reason, where it cannot be started or its end cannot be observed;
+ * stopping the command stops the program. Answers the program's process id, which names the result file of an
+ * agent-mode run.
  */
-export const runEngineWithin = Effect.fn('runEngineWithin')(function* (run: EngineRun, deadline: Duration.Duration) {
-  const ended = yield* runBoundedProcess(engineCommand(run), deadline).pipe(Effect.mapError(unfinishedRun(run)));
+export const runEngine = Effect.fn('runEngine')(function* (run: EngineRun) {
+  const ended = yield* runBoundedProcess(engineCommand(run), run.deadline).pipe(Effect.mapError(unfinishedRun(run)));
 
   return yield* endedRun(run)(ended);
 });

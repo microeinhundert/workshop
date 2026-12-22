@@ -22,8 +22,9 @@ export class ContentNotReproducible extends Schema.TaggedError<
 }
 
 /**
- * The files of `Content/` could not be listed or read to compare two runs of the Generator: a folder in the way of a
- * file, a file the system refuses to read, or one that went away between the listing and the reading.
+ * The files a run of the Generator saved could not be read to compare two runs: its list of them missing or unreadable
+ * (as where the run wrote none), a file it names the system refuses to read or that went away, or an earlier run's list
+ * that could not be removed before the run.
  */
 export class ContentUnreadable extends Schema.TaggedError<
   ContentUnreadable,
@@ -31,6 +32,65 @@ export class ContentUnreadable extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('ContentUnreadable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and the cause.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The first run of the Generator's `Content/` could not be copied aside for `--twice` to keep: a file in the way of the
+ * folder it goes to, or a folder the system refuses to write.
+ */
+export class ContentNotKept extends Schema.TaggedError<
+  ContentNotKept,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ContentNotKept', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and the cause.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * A step named for the Generator to run is none it registers: the name, and the steps there are.
+ */
+export class GeneratorStepUnknown extends Schema.TaggedError<
+  GeneratorStepUnknown,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GeneratorStepUnknown', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the steps there are.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * The Generator's sources could not be read for the steps they register: the editor module's folder is missing, or a
+ * source the system refuses to read.
+ */
+export class GeneratorSourceUnreadable extends Schema.TaggedError<
+  GeneratorSourceUnreadable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GeneratorSourceUnreadable', {
   message: Schema.String,
 }) {
   /**

@@ -91,7 +91,7 @@ namespace Perihelion::VenueModels
 	/** One crossed pair of roof braces spanning the 6 m between two girders, centred. */
 	FPlanModel RoofBrace();
 
-	/** One stage-right wall column at z 0, with its corbel under the roof, its base and its lit exit sign; mirrored for stage left. */
+	/** One house-right wall column at z 0, with its corbel under the roof, its base and its lit exit sign; mirrored for house left. */
 	FPlanModel WallColumn();
 
 	/** The three wing baffles: slatted panels on vertical frames, drawn with one material, id 0. */

@@ -6,7 +6,7 @@
 #include "ShowFrame.h"
 
 /**
- * The venue's design sheet: where the hall's large rigid structure stands and how large it is, in the stage plan's frame (metres; x across the stage toward stage right, y up, z toward the
+ * The venue's design sheet: where the hall's large rigid structure stands and how large it is, in the stage plan's frame (metres; x across the stage toward house right, y up, z toward the
  * audience; angles in degrees), measured from the Perihelion design reference (`reference/Perihelion.html` and its frames). The Generator builds the meshes from it and the venue part places
  * them by it, so the two cannot disagree; everything crosses into Unreal's world through `StageSpace`. The rails and flown battens stand where the lighting plot (`RigLayout`) puts them.
  */
@@ -56,14 +56,6 @@ namespace Perihelion::VenueLayout
 	inline constexpr int32 BalconyCount = 3;
 	inline constexpr double FirstBalconyHeight = 4.0;
 	inline constexpr double BalconySpacing = 4.0;
-
-	/** The LED strip on the rail's front: its screen 8.95 by .8 m, its centre .72 m above the rail and 30 cm in front of it. */
-	inline const FVector RailScreenCentre(0.0, 0.72, 0.3);
-	inline const FVector2D RailScreenSize(8.95, 0.8);
-
-	/** The two screens on each batten, back to back: 8.96 by .98 m, 15 cm above its centre line and 56 cm either side of it. */
-	inline const FVector BattenScreenCentre(0.0, 0.15, 0.56);
-	inline const FVector2D BattenScreenSize(8.96, 0.98);
 
 	/** The back wall's balconies run 88 m across, into the side walls' balconies. */
 	inline constexpr double BackBalconyWidth = 88.0;
@@ -263,7 +255,7 @@ namespace Perihelion::VenueLayout
 	/** The LED wall's screen, 26 by 17 m, its centre `ScreenCentreHeight` up at z -16.9. */
 	PERIHELION_API FPanel LedWall();
 
-	/** The ten LED wing screens (`Backdrop.h`), five per side, each a gap and its own width further out, 2.35 m further downstage and a metre shorter than the one inside it; stage left first, inside out. */
+	/** The ten LED wing screens (`Backdrop.h`), five per side, each a gap and its own width further out, 2.35 m further downstage and a metre shorter than the one inside it; house left first, inside out. */
 	PERIHELION_API TConstArrayView<FPanel> Wings();
 
 	/** How far behind its wing's face a wing's tower truss stands, metres. */
@@ -288,10 +280,10 @@ namespace Perihelion::VenueLayout
 	/** The height of a rail screen's bottom edge over its truss's axis, metres, as the design has it. */
 	inline constexpr double RailScreenBottom = 0.32;
 
-	/** A rail's LED screen in front of its truss, in the rail's frame. */
+	/** A rail's LED screen in front of its truss, in the rail's frame: its bottom `RailScreenBottom` over the truss's axis, 30 cm in front of it. */
 	PERIHELION_API FPanel RailScreen();
 
-	/** A flown batten's screen facing the audience, in the batten's frame; the other faces the stage at the mirrored depth. */
+	/** A flown batten's screen facing the audience, in the batten's frame, its centre 15 cm over the batten's axis and 56 cm in front of it; the other faces the stage at the mirrored depth. */
 	PERIHELION_API FPanel BattenScreen();
 
 	/** The hang bars: two over the stage, then the three that carry the wing baffles. */
@@ -306,7 +298,7 @@ namespace Perihelion::VenueLayout
 	/** The `HoistCount` hoists: each rail's and flown batten's two pins, 4 m either side of its centre, rails first. */
 	PERIHELION_API TConstArrayView<FHoist> Hoists();
 
-	/** The x of the PA's four arrays: stage left at 13.35 and 28.5 m, then stage right. */
+	/** The x of the PA's four arrays: house left at -13.35 and -28.5 m, then house right at 13.35 and 28.5 m. */
 	PERIHELION_API TConstArrayView<double> PaArrays();
 
 	/** The 60 PA cabinets, array by array, top to bottom: 15 per array from y 17 at z 3, each 60.3 cm below the last along its tilt, tilting down to 38.4 degrees as the cube of its place. */

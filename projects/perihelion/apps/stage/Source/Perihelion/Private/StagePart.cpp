@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Actor.h"
+#include "HAL/PlatformTime.h"
 #include "Logging/StructuredLog.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectGlobals.h"
@@ -26,6 +27,18 @@ void UPerihelionStagePart::Assemble()
 
 	Pieces.Reset();
 	Build();
+}
+
+void UPerihelionStagePart::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (HasAnyFlags(RF_WasLoaded))
+	{
+		const double Started = FPlatformTime::Seconds();
+		Assemble();
+		UE_LOGFMT(LogPerihelionStagePart, Log, "{Part} built its pieces again from the code in {Milliseconds} ms, in place of those the map saved.", GetName(), FMath::RoundToInt((FPlatformTime::Seconds() - Started) * 1000.0));
+	}
 }
 
 void UPerihelionStagePart::ShowFrame(const Perihelion::FShowFrame& Frame)

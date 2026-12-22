@@ -1,7 +1,7 @@
-import { Effect, FileSystem, Path, Schema } from 'effect';
-import type { ChildProcessSpawner } from 'effect/process';
+import { Effect, FileSystem, Schema } from 'effect';
 
 import { runEngine } from '#src/shared/api/engine-process.ts';
+import { dropMarkers, runFilesOf, writingInto } from '#src/shared/api/run-files.ts';
 import { EngineResult, requireCleanRun } from '#src/shared/model/engine-result.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
@@ -12,52 +12,43 @@ import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
 const decodeResult = Schema.decodeEffect(Schema.fromJsonString(EngineResult));
 
 /**
- * The name of the result file an agent-mode run writes, `<program>-<pid>.result.json` after the file name of the
- * program it ran and its process id: `UnrealEditor-Cmd-<pid>.result.json` for a commandlet or the tests,
- * `UnrealEditor-<pid>.result.json` for the game.
+ * The result file an agent-mode run of the engine wrote where it was asked to. Fails with `EngineResultUnreadable`,
+ * naming the file and the cause, where there is none or it is not a result.
  */
-const resultFileName = (path: Path.Path, run: EngineRun, pid: ChildProcessSpawner.ProcessId) => {
-  return `${path.basename(run.command)}-${pid}.result.json`;
-};
-
-/**
- * Reads and decodes a result file.
- */
-const readResultFile = Effect.fnUntraced(function* (file: string) {
+const readEngineResult = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* fileSystem.readFileString(file);
 
-  return yield* decodeResult(text);
+  /**
+   * The failure that names the file and why it is no result.
+   */
+  const unreadable = (cause: { readonly message: string }) => {
+    return EngineResultUnreadable.make({
+      message: `The engine left no readable result file ${file}: ${cause.message}`,
+    });
+  };
+
+  const text = yield* fileSystem.readFileString(file).pipe(Effect.mapError(unreadable));
+
+  return yield* decodeResult(text).pipe(Effect.mapError(unreadable));
 });
 
 /**
- * The result file an agent-mode run of the engine wrote into the log folder, by its program and process id. Fails with
- * `EngineResultUnreadable`, naming the file and the cause, where there is none or it is not a result.
+ * Runs an agent-mode run of the engine, whose turn it is, with a log and a result file of its own, and passes on the
+ * result and where its log is, since a run that exits with 0 may still have failed: succeeds with them, and fails with
+ * `EngineRunUnclean` where the engine does not call the run ok, naming the reason, or it logged an error, naming the
+ * count of each category and the first errors. Leaves the result file without its markers, which only the log keeps.
  */
-const readEngineResult = Effect.fnUntraced(function* (folder: string, run: EngineRun, pid: ChildProcessSpawner.ProcessId) {
-  const path = yield* Path.Path;
-  const file = resultFileName(path, run, pid);
+export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: EngineRun) {
+  const files = yield* runFilesOf(run);
 
-  return yield* readResultFile(path.join(folder, file)).pipe(
-    Effect.mapError((cause) => {
-      return EngineResultUnreadable.make({
-        message: `The engine left no readable result file ${file} in ${folder}: ${cause.message}`,
-      });
-    }),
-  );
-});
+  yield* runEngine(writingInto(run, files));
+  const result = yield* readEngineResult(files.result);
 
-/**
- * Runs an agent-mode run of the engine and passes on the result file it wrote into the log folder, since a run that
- * exits with 0 may still have failed: succeeds with the result, and fails with `EngineRunUnclean` where the engine does
- * not call the run ok, naming the reason, or it logged an error, naming the count of each category and the first
- * errors.
- */
-export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: EngineRun, logs: string) {
-  const pid = yield* runEngine(run);
-  const result = yield* readEngineResult(logs, run, pid);
-
+  yield* dropMarkers(files.result);
   yield* Effect.fromResult(requireCleanRun(run.title, result));
 
-  return result;
+  return {
+    log: files.log,
+    result,
+  };
 });

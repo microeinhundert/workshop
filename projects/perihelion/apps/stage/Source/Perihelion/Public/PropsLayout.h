@@ -7,7 +7,7 @@
 
 /**
  * The props' design sheet: where the stage's hardware stands (the fixtures' mounts, the front of the stage, the booth set, the effect devices and the solo set) and the measurements that shape
- * it, in the stage plan's frame (metres; x across the stage toward stage right of the audience, y up, z toward the audience) with angles in degrees. The measurements are read from the design
+ * it, in the stage plan's frame (metres; x across the stage toward house right, y up, z toward the audience) with angles in degrees. The measurements are read from the design
  * reference (`reference/Perihelion.html` and its frames). A placement is a transform in that frame, which `StageSpace::Transform` carries into Unreal; the props' part places the meshes by
  * them and the Generator's props step shapes the meshes by them, so both read one sheet. What the editor module reads carries `PERIHELION_API`.
  */
@@ -113,10 +113,10 @@ namespace Perihelion::PropsLayout
 	/** The 54 barricade sections in front of the pit, their feet's centres. */
 	PERIHELION_API TArray<FVector> Barricades();
 
-	/** The six CO2 nozzles on the apron's front edge, their feet's centres, stage left first. */
+	/** The six CO2 nozzles on the apron's front edge, their feet's centres, house left first. */
 	PERIHELION_API TArray<FVector> Co2Nozzles();
 
-	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, stage left first. */
+	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, house left first. */
 	PERIHELION_API TArray<FVector> PyroJets();
 
 	/** The laser projectors, in `RigLayout::LaserProjectors` order, their housings' centres. */
@@ -128,10 +128,10 @@ namespace Perihelion::PropsLayout
 	/** The three rear riser tiers, front to back. */
 	PERIHELION_API TArray<FRiserTier> RiserTiers();
 
-	/** Where the stair of side -1 (stage left) or +1 stands, from the deck up to the booth's platform: its frame's origin, on the hall floor under the stair's centre line, which its heights are measured from. */
+	/** Where the stair of side -1 (house left) or +1 (house right) stands, from the deck up to the booth's platform: its frame's origin, on the hall floor under the stair's centre line, which its heights are measured from. */
 	PERIHELION_API FVector Stair(int32 Side);
 
-	/** The four players on the booth's desk, from stage left; the outer two wear red side rails. */
+	/** The four players on the booth's desk, from house left; the outer two wear red side rails. */
 	PERIHELION_API TArray<FTransform> BoothPlayers();
 
 	/** Whether a player of `BoothPlayers` is one of the outer pair. */
@@ -143,10 +143,10 @@ namespace Perihelion::PropsLayout
 	/** Where the performer's head is while they play: over the booth's decks, a standing performer's 1.55 m above the riser. */
 	PERIHELION_API FVector PerformerHead();
 
-	/** One near-field monitor stack, side -1 (stage left) or +1. */
+	/** One near-field monitor stack, side -1 (house left) or +1 (house right). */
 	PERIHELION_API FMonitorStack MonitorStack(int32 Side);
 
-	/** The six near-field cabinets, three per stack from the bottom, stage left first. */
+	/** The six near-field cabinets, three per stack from the bottom, house left first. */
 	PERIHELION_API TArray<FTransform> MonitorCabinets();
 
 	/** The booth's riser behind the block, from the deck up to where the performer stands (`VenueLayout::BoothRiserTop`). */

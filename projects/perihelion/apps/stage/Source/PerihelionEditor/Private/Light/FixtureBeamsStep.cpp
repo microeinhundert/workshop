@@ -142,7 +142,7 @@ namespace Perihelion::FixtureBeamAssets
 }
 
 // The moving heads' beams in the haze: their material and their cone.
-PERIHELION_GENERATOR_STEP(FixtureBeams, Perihelion::StepOrder::Meshes)
+PERIHELION_GENERATOR_STEP(FixtureBeams, Perihelion::StepOrder::Meshes, ShowCollection)
 {
 	return Perihelion::FixtureBeamAssets::Write(Context);
 }
