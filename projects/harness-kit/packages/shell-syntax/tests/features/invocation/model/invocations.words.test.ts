@@ -54,8 +54,8 @@ describe('the words of an invocation', () => {
     ]);
   });
 
-  it('are read past any number of options of a wrapper', () => {
-    const commands = summarize(`env ${pipe('-i ', String.repeat(20_000))}git push`);
+  it('are read past any number of options of a wrapper, and past the double dash that ends them', () => {
+    const commands = summarize(`env ${pipe('-i ', String.repeat(20_000))}-- git push`);
 
     assert.deepStrictEqual(Array.map(commands, Struct.get('command')), ['git push']);
   });
