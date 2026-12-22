@@ -26,10 +26,11 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 
 ### Folder walks
 
-- `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it.
+- `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it. An entry that is gone since its folder was listed counts as not there.
+- `filesAndLinksBelow(folder, isWalked?)` gives the symbolic links too, each by its own path, for a caller that clears a folder.
 - `folderEntries(folder, isListed?)` lists one folder with the own type of each entry. The platform's `readDirectoryEntries` may answer `Unknown`; here no entry is.
 
-Both work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
+All three work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
 
 ### LookupTable
 
