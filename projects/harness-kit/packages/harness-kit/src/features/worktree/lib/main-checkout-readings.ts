@@ -1,23 +1,24 @@
 import { engineLimit, type ParseStop } from '@microeinhundert/harness-kit-shell-syntax';
 import { causeProblem } from '@microeinhundert/kit-foundation';
-import { Array, Effect, Function, Option, pipe, type PlatformError, Ref, Result, Schema } from 'effect';
+import { Array, Effect, Function, Option, pipe, type PlatformError, Ref, Result } from 'effect';
 import { CommandLine } from 'effect/process';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { engineLimitMet, limitRefusal, meterLimit, parseLimit } from '#src/features/worktree/lib/main-checkout-limits.ts';
 import { type Judging, type LineScope, type Placed, placedCommands, reachingMainCheckout } from '#src/features/worktree/lib/main-checkout-reaching.ts';
 import { mainCheckoutDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
-import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
+import { LineReadFailed, LineTooDeep } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { commandIn } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { Unjudged, unjudgedDecision } from '#src/features/worktree/model/main-checkout-unjudged.ts';
 import type { LineReading, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
- * A line a reading gives, with its judged commands placed.
+ * A line, the reading that gives it, and its judged commands placed.
  */
 interface PlacedLine {
   readonly commands: readonly Placed[];
   readonly line: ScreenedLine;
+  readonly reading: LineReading;
 }
 
 /**
@@ -59,32 +60,43 @@ const unjudgedOf = ({ commands, line }: PlacedLine, worktree: string): Option.Op
 };
 
 /**
- * Whether a defect is the reading of a line that stopped ({@link placedLine}).
+ * Why a reading stopped, from what was thrown: a limit of the engine the line exceeds, or a defect of the parser.
  */
-const isReadFailure = Schema.is(LineReadFailed);
+const readingStopped = (cause: unknown) => {
+  return Option.match(engineLimit(cause), {
+    onNone: () => {
+      return LineReadFailed.make({
+        cause,
+        message: `The parser stopped on ${causeProblem(cause)}`,
+      });
+    },
+    onSome: (problem) => {
+      return LineTooDeep.make({
+        message: `The line exceeds what the engine holds: ${problem}`,
+        problem,
+      });
+    },
+  });
+};
 
 /**
- * The line a reading gives, its commands placed: the words of a command nest the reading of its options as deeply as a
- * line nests its walk, so both may exceed what the call stack holds. An error a reading stops on is no failure a retry
- * of the call clears, so the Policy dies of it, and its fail mode answers and names it.
+ * The line a reading gives, its commands placed: both may exceed what the call stack holds, which fails with
+ * `LineTooDeep`. Any other error a reading stops on is no failure a retry of the call clears, so the Policy dies of it,
+ * and its fail mode answers and names it.
  */
 const placedLine = (reading: LineReading, { meter }: Judging) => {
   return Effect.try({
-    catch: (thrown) => {
-      return LineReadFailed.make({
-        cause: thrown,
-        message: `The parser stopped on ${causeProblem(thrown)}`,
-      });
-    },
+    catch: readingStopped,
     try: (): PlacedLine => {
       const line = reading.read();
 
       return {
         commands: placedCommands(line, meter),
         line,
+        reading,
       };
     },
-  }).pipe(Effect.orDie);
+  }).pipe(Effect.catchTag('LineReadFailed', Effect.die));
 };
 
 /**
@@ -127,11 +139,11 @@ const parseFailed = ({ problem }: ParseStop, reading: LineReading) => {
  * cannot judge in it. A line the parser stopped on by a defect of its own is one it reads in part, which this refuses;
  * where `unknown` lets that through the Policy dies of the defect, so that its fail mode answers and names it.
  */
-const unjudgedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, reading: LineReading, { checkouts, options }: Judging) {
+const unjudgedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, { checkouts, options }: Judging) {
   const failure = yield* pipe(
     Array.head(placed.line.stops),
     Option.map((stop) => {
-      return parseFailed(stop, reading);
+      return parseFailed(stop, placed.reading);
     }),
     Effect.transposeOption,
   );
@@ -160,47 +172,63 @@ const unjudgedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, reading
  * nothing and reached a bound did not look everywhere, and what the text of a script does that the parser could not
  * hold (`stops`) was not seen at all; else for what the Policy cannot judge in it.
  */
-const unreachedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, reading: LineReading, judging: Judging) {
+const unreachedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, judging: Judging) {
   const limit = Option.orElse(meterLimit(judging.meter), () => {
     return parseLimit(placed.line.stops);
   });
 
   if (Option.isSome(limit)) {
-    return yield* limitRefusal(reading, limit.value, judging);
+    return yield* limitRefusal(placed.reading, limit.value, judging);
   }
 
-  return yield* unjudgedRefusal(placed, reading, judging);
+  return yield* unjudgedRefusal(placed, judging);
 });
 
 /**
- * The refusal of a line one reading of it gives, if it does. What a reading found before it reached a bound of the
- * meter shows nothing, since placing it takes from the same meter, which gives no more: such a line is refused as one
- * past the bound ({@link unreachedRefusal}). So is a line that exceeds what the engine holds (`engineLimit`) while it
- * is walked or judged, the fix of a command already found in the main checkout included, which reads the command's
- * words again; one that did so while it was parsed is judged by what the parser read of it first. Any other defect
- * stays one.
+ * The refusal of a line the judgement of one reading of it gives, if it does. A line that exceeds what the engine holds
+ * meanwhile, the fix of a command already found in the main checkout included, which reads the command's words again,
+ * is refused as one past a bound. The engine throws that from no place of its own, so it is told from the defect it
+ * comes as; any other defect stays one.
  */
-const refusalOf = Effect.fnUntraced(
-  function* (reading: LineReading, judging: Judging) {
-    const placed = yield* placedLine(reading, judging);
+const judgedRefusal = Effect.fnUntraced(
+  function* (placed: PlacedLine, judging: Judging) {
     const refusal = yield* reachingRefusal(placed, judging);
 
     if (Option.isSome(refusal)) {
       return refusal;
     }
 
-    return yield* unreachedRefusal(placed, reading, judging);
+    return yield* unreachedRefusal(placed, judging);
   },
-  (refusal, reading, judging) => {
+  (refusal, { reading }, judging) => {
     return Effect.catchDefect(refusal, (defect) => {
       return Option.match(engineLimit(defect), {
         onNone: () => {
           return Effect.die(defect);
         },
         onSome: (problem) => {
-          return limitRefusal(reading, engineLimitMet(problem, isReadFailure(defect) ? 'walking' : 'judging'), judging);
+          return limitRefusal(reading, engineLimitMet(problem, 'judging'), judging);
         },
       });
+    });
+  },
+);
+
+/**
+ * The refusal of a line one reading of it gives, if it does. What a reading found before it reached a bound of the
+ * meter shows nothing, since placing it takes from the same meter, which gives no more: such a line is refused as one
+ * past the bound ({@link unreachedRefusal}). So is a line that exceeds what the engine holds while it is walked; one
+ * that did so while it was parsed is judged by what the parser read of it first.
+ */
+const refusalOf = Effect.fnUntraced(
+  function* (reading: LineReading, judging: Judging) {
+    const placed = yield* placedLine(reading, judging);
+
+    return yield* judgedRefusal(placed, judging);
+  },
+  (refusal, reading, judging) => {
+    return Effect.catchTag(refusal, 'LineTooDeep', ({ problem }) => {
+      return limitRefusal(reading, engineLimitMet(problem, 'walking'), judging);
     });
   },
 );
