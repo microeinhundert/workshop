@@ -22,6 +22,10 @@ describe('invocations: the wrappers a command hides behind', () => {
       source: 'sudo -u root git push',
     },
     {
+      expected: ['git push <- command: sudo -u root --'],
+      source: 'sudo -u root -- git push',
+    },
+    {
       expected: ['git push <- command: time -p'],
       source: 'time -p git push',
     },

@@ -46,7 +46,11 @@ Its entry names the whole public API; the types give the signatures. The exports
 
 ### Unreadable text gives a partial result, never a throw
 
-Text the parser cannot read completely (an unterminated quote, a `$(` or `if` never closed, a `)` with no `(`) gives `Partial` with what it recovered, the raw text and the failures, so a guard can fall back to the raw text and say so. Text nested too deeply for the stack gives `Partial` with an empty script, and so does any other error thrown while the parser runs, named with its message.
+Text the parser cannot read completely (an unterminated quote, a `$(` or `if` never closed, a `)` with no `(`) gives `Partial` with what it recovered, the raw text and the failures, so a guard can fall back to the raw text and say so.
+
+A parse that stops on an error thrown while it runs gives `Partial` too, with an empty script whatever the text runs, and says so in its `stop` (none where the parser read to the end): a `limit` of the engine, where the text nests too deeply for the call stack or holds a heredoc delimiter too long for a pattern, or a `defect` of the parser, with the error as `problem`. `commandLineWalk` and `possibleWalk` give the `stops` of the scripts a line runs here. A guard refuses a line with a stop it finds nothing else in: it reads as one that runs nothing.
+
+Words part at a space and a tab, as bash parts them, and at a carriage return, which bash keeps in the word, so that a text with such line ends is judged by its words. Every other character that shows as a gap (a no-break space, a form feed, U+3000) is a part of its word.
 
 ### A command matches only where a command starts
 
@@ -88,9 +92,10 @@ A short line may cost any amount to read: a variable that doubles, a script nest
 - **Two bounds.** The `work` a reading may cost, which is the same on every machine, and `isTimeUp`, which the caller answers from its clock and the meter asks as the work is done: the backstop where something costs more than it was counted for.
 - **Past a bound** the lexer is at the end of its text and the walks leave out what they have not walked, so all of them end at once. What they give is then only a part, and only the meter says so (`limitReached`: which bound, and what was being done): a guard refuses such a line, whatever was found in it, and never reads it as one that runs nothing.
 - **Without a meter** a line is read whatever it costs.
-- **What is new here keeps to it.** Code that reads a text or a list of the line's own size takes its length from the meter first (`spend`, `affords…`), and does not look through one list for every element of another. `invocations.budget.test.ts` holds a line for each cost found so far.
+- **What is new here keeps to it.** Code that reads a text or a list of the line's own size takes its length from the meter first (`spend`, `affords…`), and does not look through one list for every element of another. What each of several shells reads is taken as its turn comes, not for all at once, since the time is looked at only where work is taken. `invocations.budget.test.ts` holds a line for each cost found so far, and `invocations.steps.test.ts` the longest step.
+- **No list is read with a call inside a call.** A line may hold a hundred thousand words, options or tokens, which overflow the call stack where each is read by a function that calls itself for the next.
 
-A walk, unlike a parse, throws where a line exceeds what the call stack or a string holds: a `RangeError`, which `exceedsLimits(cause)` tells from a defect of the parser. `invocations`, `fileRedirections`, `commandLineWalk` and `possibleWalk` all do, so that no caller takes a walk that stopped for a line that runs nothing.
+A walk, unlike a parse, throws where a line exceeds what the engine holds: the call stack, a string or a pattern, which `engineLimit(cause)` names and tells from a defect of the parser, also behind an error that has it as its cause. `invocations`, `fileRedirections`, `commandLineWalk` and `possibleWalk` all do, so that no caller takes a walk that stopped for a line that runs nothing.
 
 ### Wrappers
 

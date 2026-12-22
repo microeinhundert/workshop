@@ -121,11 +121,21 @@ const longestStep = (line: string) => {
 
 describe('The steps of a reading', () => {
   it.each(LONG_COMMANDS)('takes what each shell reads of a command, part by part: $kind', ({ line }) => {
-    const alone = meteredReading(String.concat(SIXTEEN_SHELLS, line(1000)), PLENTY).spent;
-    const twice = meteredReading(String.concat(SIXTEEN_SHELLS, line(2000)), PLENTY).spent;
+    const oneShell = meteredReading(line(1000), PLENTY).spent;
+    const sixteenShells = meteredReading(String.concat(SIXTEEN_SHELLS, line(1000)), PLENTY).spent;
 
-    // A part takes one shell about two microseconds, fifty units and more, in the second reading's sixteen shells.
-    assert.isAbove((twice - alone) / 1000, 16 * 50);
+    // A part takes a shell about two microseconds, fifty units and more; the parse and the line as it is written take
+    // what they take from one shell.
+    assert.isAbove((sixteenShells - oneShell) / 1000, 15 * 50);
+  });
+
+  it('takes what a shell reads of a command once more, for the script the command gives the shell it is piped into', () => {
+    const word = `"${pipe('$q', String.repeat(1000))}"`;
+
+    const piped = meteredReading(`${SIXTEEN_SHELLS}cat ${word} | wc`, PLENTY).spent;
+    const fed = meteredReading(`${SIXTEEN_SHELLS}cat ${word} | sh`, PLENTY).spent;
+
+    assert.isAbove((fed - piped) / 1000, 16 * 50);
   });
 
   it.each(LONG_COMMANDS)('looks at the time between two shells a command is walked from: $kind', ({ line }) => {

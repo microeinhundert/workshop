@@ -55,10 +55,10 @@ describe('parse: array values and select', () => {
   });
 
   it('parts the elements of an array value at the blanks bash parts them at, a no-break space not among them', () => {
-    const declared = Array.filter(commandsOf(parse('declare x=(a\u00A0b c\td\r\ne)').script), Schema.is(SimpleCommand));
+    const declared = Array.filter(commandsOf(parse('declare x=(a\u00A0b c \u00A0\td\r\ne)').script), Schema.is(SimpleCommand));
     const words = Array.flatMap(declared, Struct.get('words'));
 
-    assert.deepStrictEqual(Array.flatMap(words, elementTexts), ['a\u00A0b', 'c', 'd', 'e']);
+    assert.deepStrictEqual(Array.flatMap(words, elementTexts), ['a\u00A0b', 'c', '\u00A0', 'd', 'e']);
   });
 
   it('reads element assignments, a[0]=x, a[$i]+=y, m["k k"]=$z and b[c[1]]=2, with the subscript as a word of its own', () => {
