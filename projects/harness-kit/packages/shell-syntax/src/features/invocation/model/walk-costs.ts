@@ -1,34 +1,11 @@
-import { Array, Function, HashMap, HashSet, Match, Number, Option, pipe, String } from 'effect';
+import { Array, Function, HashMap, HashSet, Number, Option, String } from 'effect';
 
+import { compoundCost, redirectionsCost, simpleCommandCost } from '#src/features/invocation/model/command-costs.ts';
 import type { Walk } from '#src/features/invocation/model/reading.ts';
 import { type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
-import type { Span } from '#src/features/syntax/model/span.ts';
-import type { AnyRedirection, Command, Pipeline } from '#src/features/syntax/model/syntax-tree.ts';
-import { commandScripts, commandWords } from '#src/features/syntax/model/traverse.ts';
+import type { AnyRedirection, Command, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { spend } from '#src/features/syntax/model/work-meter.ts';
-
-/**
- * What walking a command from one shell costs beside its text, in the units of the walk's meter.
- */
-const COMMAND_COST = 300;
-
-/**
- * What a word, an assignment or a redirection of a command costs beside its characters: read as a text and as a value,
- * taken apart and kept.
- */
-const WORD_COST = 100;
-
-/**
- * What a character of a command costs, which each shell reads again: its words are made, joined and tested.
- */
-const TEXT_COST = 3;
-
-/**
- * What a character of a function's body costs its definition, which looks through every command of the body, those of
- * the definitions it nests included, for one that moves the shell.
- */
-const DEFINED_COST = 12;
 
 /**
  * What a derived script costs beside its text: a parser and a walk of its own.
@@ -36,81 +13,22 @@ const DEFINED_COST = 12;
 const SCRIPT_COST = 1000;
 
 /**
+ * What a character of a variable's value costs a word that reads it.
+ */
+const VALUE_COST = 3;
+
+/**
  * What telling two shells apart costs for each thing they hold beside its characters, hashed and compared.
  */
 const HELD_COST = 25;
 
 /**
- * Whether the walk may go on after the given work; every charge of a walk is made here, before the work is done.
+ * Whether the walk may go on after the given work; every charge of a walk is made here, before the work is done. A
+ * charge is also where the time is looked at, so what each shell reads is charged shell by shell, never for all at
+ * once.
  */
 const affords = ({ meter }: Walk, work: number) => {
   return spend(meter, work, 'walking');
-};
-
-/**
- * The number of characters a span holds.
- */
-const lengthOf = ({ end, start }: Span) => {
-  return end - start;
-};
-
-/**
- * The spans a redirection stands in: its own, and that of the body of a heredoc.
- */
-const redirectionSpans = (redirection: AnyRedirection): readonly Span[] => {
-  return Match.valueTags(redirection, {
-    Heredoc: ({ bodySpan, span }) => {
-      return [span, ...Option.toArray(bodySpan)];
-    },
-    HereString: ({ span }) => {
-      return [span];
-    },
-    Redirection: ({ span }) => {
-      return [span];
-    },
-  });
-};
-
-/**
- * The number of characters the redirections of a command hold.
- */
-const redirectionsLength = (redirections: readonly AnyRedirection[]) => {
-  return pipe(redirections, Array.flatMap(redirectionSpans), Array.map(lengthOf), Number.sumAll);
-};
-
-/**
- * The number of characters the words a compound command holds itself have: the items of a `for`, the patterns of a
- * `case`.
- */
-const wordsLength = (command: Command) => {
-  return pipe(
-    commandWords(command),
-    Array.map(({ span }) => {
-      return lengthOf(span);
-    }),
-    Number.sumAll,
-  );
-};
-
-/**
- * What walking a command from one shell costs beside the commands it nests, which cost their own: its text, or, for a
- * compound command, its own words, its redirections and each script it may run.
- */
-const commandCost = (command: Command): number => {
-  return Match.value(command).pipe(
-    Match.tag('FunctionDefinition', ({ span }) => {
-      return COMMAND_COST + DEFINED_COST * lengthOf(span);
-    }),
-    Match.tag('SimpleCommand', ({ assignments, redirections, span, words }) => {
-      const parts = assignments.length + redirections.length + words.length;
-
-      return COMMAND_COST + WORD_COST * parts + TEXT_COST * (lengthOf(span) + redirectionsLength(redirections));
-    }),
-    Match.tag('ArithmeticCommand', 'ArithmeticFor', 'Case', 'For', 'Group', 'If', 'Loop', 'Subshell', (compound) => {
-      return COMMAND_COST * (1 + commandScripts(compound).length) + TEXT_COST * (wordsLength(compound) + redirectionsLength(compound.redirections));
-    }),
-    Match.exhaustive,
-  );
 };
 
 /**
@@ -196,14 +114,24 @@ export const affordsJoining = (walk: Walk, shells: readonly Shell[]) => {
 };
 
 /**
- * Whether the walk may walk a pipeline from the given shells: each reads the text of the pipeline's commands, and each
- * command what the shell holds and the wrappers it stands behind.
+ * What a simple command costs each shell it is walked from: the function takes one shell after another, and tells
+ * whether the walk may go on with it. A shell reads all of the command's text, and the command what the shell holds and
+ * the wrappers it stands behind.
  */
-export const affordsPipeline = (walk: Walk, { commands }: Pipeline, shells: readonly Shell[]) => {
-  const text = Number.sumAll(Array.map(commands, commandCost)) + commands.length * walk.wrappers.length;
-  const held = Number.sumAll(Array.map(shells, readByCommand));
+export const affordingShell = (walk: Walk, command: SimpleCommand) => {
+  const cost = simpleCommandCost(command) + walk.wrappers.length;
 
-  return affords(walk, shells.length * text + commands.length * held);
+  return (shell: Shell) => {
+    return affords(walk, cost + readByCommand(shell));
+  };
+};
+
+/**
+ * Whether the walk may walk a compound command, beside the commands it nests and what each shell reads of it, which
+ * cost their own.
+ */
+export const affordsCompound = (walk: Walk, command: Exclude<Command, SimpleCommand>) => {
+  return affords(walk, compoundCost(command) + walk.wrappers.length);
 };
 
 /**
@@ -211,6 +139,20 @@ export const affordsPipeline = (walk: Walk, { commands }: Pipeline, shells: read
  */
 export const affordsDefinition = (walk: Walk, shells: readonly Shell[]) => {
   return affords(walk, Number.sumAll(Array.map(shells, moversCost)));
+};
+
+/**
+ * Whether a shell may read the redirections of a compound command.
+ */
+export const affordsRedirections = (walk: Walk, redirections: readonly AnyRedirection[]) => {
+  return affords(walk, redirectionsCost(redirections));
+};
+
+/**
+ * Whether the walk may read a command once more in a shell, for the text it writes to the shell it is piped into.
+ */
+export const affordsFeeding = (walk: Walk, command: SimpleCommand) => {
+  return affords(walk, simpleCommandCost(command));
 };
 
 /**
@@ -236,7 +178,7 @@ export const walkLookup = (walk: Walk, shell: Shell): VariableLookup => {
 
   return (name) => {
     return Option.filter(lookup(name), (value) => {
-      return affords(walk, HELD_COST + TEXT_COST * value.length);
+      return affords(walk, HELD_COST + VALUE_COST * value.length);
     });
   };
 };

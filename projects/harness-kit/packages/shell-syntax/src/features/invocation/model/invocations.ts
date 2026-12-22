@@ -8,13 +8,13 @@ import { type Given, type Outcome, type Reading, settled, type TextReader, type 
 import { makeShell, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, stageless, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emitEach, emitPipe } from '#src/features/invocation/model/stage-emission.ts';
-import { affordsPipeline, walkLookup } from '#src/features/invocation/model/walk-costs.ts';
+import { affordsCompound, affordsFeeding, affordsRedirections, walkLookup } from '#src/features/invocation/model/walk-costs.ts';
 import { recordRedirections, type Stage, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { WRITTEN_READING } from '#src/features/invocation/model/written-reading.ts';
 import type { ParseStop } from '#src/features/syntax/model/parse-result.ts';
-import { type Command, type Pipeline, type Script, SimpleCommand, type Statement } from '#src/features/syntax/model/syntax-tree.ts';
+import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand, type Statement } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
-import { type Meter, unboundedMeter } from '#src/features/syntax/model/work-meter.ts';
+import { isSpent, type Meter, unboundedMeter } from '#src/features/syntax/model/work-meter.ts';
 
 /**
  * A command of a pipeline as the walk found it: what walking it gave, and where it stands in the pipeline.
@@ -25,24 +25,47 @@ interface PipelineStep {
 }
 
 /**
- * Records the file redirections of a compound command, then walks the scripts it runs, from the shells it starts in, as
- * the walk's reading takes them, or apart from those shells for a subshell and a function body.
+ * Records the file redirections of a compound command from each of the shells it starts in, as far as the walk may go.
  */
-const walkCompound = (command: Exclude<Command, SimpleCommand>, shells: readonly Shell[], walk: Walk): Outcome => {
-  walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shells);
-
-  if (Predicate.isTagged(command, 'FunctionDefinition')) {
-    walkApart(walk, [command.body], shells);
-
-    return settled(afterDefinition(command, shells, walk));
-  }
-
+const recordCompoundRedirections = (walk: Walk, { redirections }: Exclude<Command, FunctionDefinition | SimpleCommand>, shells: readonly Shell[]) => {
   Array.forEach(shells, (shell) => {
-    recordRedirections(walk, command.redirections, {
+    if (!affordsRedirections(walk, redirections)) {
+      return;
+    }
+
+    recordRedirections(walk, redirections, {
       lookup: walkLookup(walk, shell),
       shell,
     });
   });
+};
+
+/**
+ * Walks the body of a function definition apart from the shells it stands in, and gives them with the function noted.
+ */
+const walkDefinition = (command: FunctionDefinition, shells: readonly Shell[], walk: Walk) => {
+  walkApart(walk, [command.body], shells);
+
+  return settled(afterDefinition(command, shells, walk));
+};
+
+/**
+ * Records the file redirections of a compound command, then walks the scripts it runs, from the shells it starts in, as
+ * the walk's reading takes them, or apart from those shells for a subshell and a function body. One past what the walk
+ * may cost is left out.
+ */
+const walkCompound = (command: Exclude<Command, SimpleCommand>, shells: readonly Shell[], walk: Walk): Outcome => {
+  if (!affordsCompound(walk, command)) {
+    return settled(shells);
+  }
+
+  walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shells);
+
+  if (Predicate.isTagged(command, 'FunctionDefinition')) {
+    return walkDefinition(command, shells, walk);
+  }
+
+  recordCompoundRedirections(walk, command, shells);
 
   if (Predicate.isTagged(command, 'Subshell')) {
     walkApart(walk, [command.body], shells);
@@ -103,24 +126,36 @@ interface PipeWalk {
 }
 
 /**
- * The stage of a pipeline's command, or nothing when the command is a shell the previous command's output gives a
- * script (`echo … | sh`), which is walked as a script of its own instead.
+ * The script a pipeline's command reads from the one before it, where it is a shell without a script of its own and the
+ * line holds what the one before it writes, which that is read once more for.
  */
-const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, { reader, walk }: PipeWalk) => {
-  const fed = pipe(
+const fedText = ({ commands }: Pipeline, { index, outcome }: PipelineStep, { reader, walk }: PipeWalk) => {
+  return pipe(
     Option.liftPredicate(outcome, ({ readsInput }) => {
       return readsInput;
     }),
     Option.flatMap(() => {
-      return Array.get(pipeline.commands, index - 1);
+      return Array.get(commands, index - 1);
     }),
     Option.filter(Schema.is(SimpleCommand)),
+    Option.filter((command) => {
+      return affordsFeeding(walk, command);
+    }),
     Option.flatMap((command) => {
       return producedText(command, reader);
     }),
   );
+};
 
-  return Option.match(fed, {
+/**
+ * The stage of a pipeline's command, or nothing when the command is a shell the previous command's output gives a
+ * script (`echo … | sh`), which is walked as a script of its own instead.
+ */
+const fedStage = (pipeline: Pipeline, step: PipelineStep, pipeWalk: PipeWalk) => {
+  const { outcome } = step;
+  const { walk } = pipeWalk;
+
+  return Option.match(fedText(pipeline, step, pipeWalk), {
     onNone: () => {
       return outcome.stage;
     },
@@ -195,12 +230,12 @@ const loneOutcome = (pipeline: Pipeline, outcomes: readonly SimpleOutcome[], wal
 
 /**
  * Walks a pipeline: a lone command runs in the current shell, which its `cd` moves; several run as a pipe. One no shell
- * reaches, or past what the walk may cost, is left out.
+ * reaches is left out, and so is one that comes once the walk may not go on.
  */
 const walkPipeline = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk): Outcome => {
   const { commands } = pipeline;
 
-  if (!Array.isReadonlyArrayNonEmpty(shells) || !affordsPipeline(walk, pipeline, shells)) {
+  if (!Array.isReadonlyArrayNonEmpty(shells) || isSpent(walk.meter)) {
     return settled(shells);
   }
 

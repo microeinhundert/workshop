@@ -7,7 +7,7 @@ import type { Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { moved, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
 import { assignVariables, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import { walkLookup } from '#src/features/invocation/model/walk-costs.ts';
+import { affordingShell, walkLookup } from '#src/features/invocation/model/walk-costs.ts';
 import { recordRedirections, type Stage, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { unwrap } from '#src/features/invocation/model/wrappers.ts';
 import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -214,11 +214,18 @@ const walkInShell = (command: SimpleCommand, scope: Scope): SimpleOutcome => {
 /**
  * Walks a simple command from each of the shells it may run in: the substitutions in its words, once for all of them,
  * so that nested ones cost no more than their size, then the command itself, whose outcome stands at its shell's place.
+ * From a shell past what the walk may cost it is left out.
  */
 export const walkSimpleCommand = (command: SimpleCommand, shells: readonly Shell[], walk: Walk): readonly SimpleOutcome[] => {
   walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shells);
 
+  const affords = affordingShell(walk, command);
+
   return Array.map(shells, (shell) => {
+    if (!affords(shell)) {
+      return stageless(settled([shell]));
+    }
+
     return walkInShell(command, scopeIn(command, shell, walk));
   });
 };

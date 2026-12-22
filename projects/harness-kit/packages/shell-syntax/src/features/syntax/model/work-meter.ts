@@ -26,10 +26,12 @@ interface MeterBounds {
  * The bound over everything the reading of one line does: the parser, every walk and what judges their result take from
  * one meter, so that no part of it is outside the bound.
  *
- * Work is counted in units of about 30 ns: a character read, copied, joined or hashed costs one, and what is made of
- * characters (a token, a node, a command walked from a shell) the units its making takes ({@link NODE_COST} and the
- * walk's own). Whatever reads a text or a list of the line's own size takes its length before it reads it. Past either
- * bound {@link spend} answers no for good: a lexer is then at the end of its text and a walk leaves out what it has not
+ * Work is counted in units of about 30 ns, up to twice that on the worst lines found: a character read, copied, joined
+ * or hashed costs one, and what is made of characters (a token, a node, a command walked from a shell) the units its
+ * making takes ({@link NODE_COST} and the walk's own). Whatever reads a text or a list of the line's own size takes its
+ * length before it reads it, and what several shells read is taken for one after another, since the time is looked at
+ * only where work is taken: a step taken as one is as long as the reading may go past its deadline. Past either bound
+ * {@link spend} answers no for good: a lexer is then at the end of its text and a walk leaves out what it has not
  * walked, so that both end at once, and what they give is only a part, which a caller with a bound does not use.
  */
 export interface Meter {
