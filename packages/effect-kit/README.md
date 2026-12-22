@@ -29,7 +29,7 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 - `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it.
 - `folderEntries(folder, isListed?)` lists one folder with the own type of each entry. The platform's `readDirectoryEntries` may answer `Unknown`; here no entry is.
 
-Both belong to the Node entry; `house/no-untyped-folder-walk` asks for them.
+Both work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
 
 ### LookupTable
 

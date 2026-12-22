@@ -1,4 +1,3 @@
-// @node-only: Tools walk folders of the local file system.
 import { Array, Effect, FileSystem, Function, Path, type PlatformError, type Predicate, String } from 'effect';
 
 /**
