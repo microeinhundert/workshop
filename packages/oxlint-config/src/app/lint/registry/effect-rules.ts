@@ -11,6 +11,7 @@ import { requireChildProcessExtendEnv } from '../require-child-process-extend-en
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
 import { requireProcessGraceConstant } from '../require-process-grace-constant.ts';
+import { requirePubsubShutdown } from '../require-pubsub-shutdown.ts';
 import { requireServiceOf } from '../require-service-of.ts';
 import { resultFunctionName } from '../result-function-name.ts';
 import { serviceBindingName } from '../service-binding-name.ts';
@@ -70,6 +71,11 @@ export const effectRules: RuleTable = {
     level: 'off',
     note: "Enabled for source, tests, tooling and scripts below; `@microeinhundert/oxlint-config`, which effect-kit's lint configuration comes from, cannot import effect-kit and exempts its own scripts and tests.",
     rule: requireProcessGraceConstant,
+  },
+  'require-pubsub-shutdown': {
+    level: 'off',
+    note: 'Enabled for source below; a test makes a PubSub for one case, which ends with it.',
+    rule: requirePubsubShutdown,
   },
   'require-service-of': {
     level: 'error',
