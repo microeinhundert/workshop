@@ -158,7 +158,6 @@ ruleTester.run('house/prefer-predicate-callback', preferPredicateCallback, {
     "import { Array, Predicate } from 'effect';\nconst found = Array.some(values, Predicate.isTruthy);",
     "import { Array, Predicate } from 'effect';\nconst found = Array.some([a, b], Predicate.isString);",
     "import { Array } from 'other';\nimport { Predicate } from 'effect';\nconst found = Array.some([a, b], Predicate.isTruthy);",
-    'const found = Array.some([a, b], Predicate.isTruthy);',
     'const flag = Boolean(value);',
     'const kept = values.filter(Predicate.isTruthy);',
     'const Boolean = String;\nconst kept = values.map(Boolean);',

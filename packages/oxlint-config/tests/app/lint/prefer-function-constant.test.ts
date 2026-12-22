@@ -35,7 +35,7 @@ ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
     // A handler of a call that is no file system call, and a later step beside the swallowing one, still count.
     rejected("import { Effect } from 'effect';\nconst text = read.pipe(Effect.orElseSucceed(() => ''));", 'Function.constant(value)', "import { Effect, Function } from 'effect';\nconst text = read.pipe(Effect.orElseSucceed(Function.constant('')));"),
     rejected(
-      "import { Effect } from 'effect';\nconst text = fileSystem.readFileString(file).pipe(Effect.orElseSucceed(Function.constant('')), Effect.map(() => ''));",
+      "import { Effect, Function } from 'effect';\nconst text = fileSystem.readFileString(file).pipe(Effect.orElseSucceed(Function.constant('')), Effect.map(() => ''));",
       'Function.constant(value)',
       "import { Effect, Function } from 'effect';\nconst text = fileSystem.readFileString(file).pipe(Effect.orElseSucceed(Function.constant('')), Effect.map(Function.constant('')));",
     ),
@@ -59,7 +59,7 @@ ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
     rejected('const f = () => -1;', 'Function.constant(value)', `${FUNCTION_IMPORT}const f = Function.constant(-1);`),
     rejected('const f = () => +2n;', 'Function.constant(value)', `${FUNCTION_IMPORT}const f = Function.constant(+2n);`),
     rejected('const f = function () { return true; };', 'Function.constTrue', `${FUNCTION_IMPORT}const f = Function.constTrue;`),
-    rejected('xs.pipe(Option.getOrElse(function () { return -1; }));', 'Function.constant(value)', `${FUNCTION_IMPORT}xs.pipe(Option.getOrElse(Function.constant(-1)));`),
+    rejected("import { Option } from 'effect';\nxs.pipe(Option.getOrElse(function () { return -1; }));", 'Function.constant(value)', "import { Function, Option } from 'effect';\nxs.pipe(Option.getOrElse(Function.constant(-1)));"),
     rejected('const f = function () {};', 'Function.constVoid', `${FUNCTION_IMPORT}const f = Function.constVoid;`),
     rejected("import { Result } from 'effect';\nconst f = () => { return Result.failVoid; };", 'Function.constant(value)', "import { Function, Result } from 'effect';\nconst f = Function.constant(Result.failVoid);"),
     rejected("import { Effect } from 'effect';\nconst f = () => Effect.void;", 'Function.constant(value)', "import { Effect, Function } from 'effect';\nconst f = Function.constant(Effect.void);"),

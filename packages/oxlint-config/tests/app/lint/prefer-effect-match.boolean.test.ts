@@ -35,6 +35,6 @@ ruleTester.run('house/prefer-effect-match', preferEffectMatch, {
     "import { Match } from 'effect';\nconst pick = Match.value(kind).pipe(Match.when('a', () => first), Match.orElse(() => second));",
     "import { Match } from 'effect';\nconst pick = Match.value(value).pipe(Match.when(Predicate.isString, () => first), Match.orElse(() => second));",
     "import { Match } from 'effect';\nconst pick = Match.value(isReady(call)).pipe(Match.when(true, () => first), Match.when(false, () => second), Match.exhaustive);",
-    'const pick = Match.value(isReady(call)).pipe(Match.when(true, () => first), Match.orElse(() => second));',
+    "import { Match } from 'other';\nconst pick = Match.value(isReady(call)).pipe(Match.when(true, () => first), Match.orElse(() => second));",
   ],
 });

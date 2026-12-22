@@ -54,7 +54,7 @@ ruleTester.run('house/prefer-string-match', preferStringMatch, {
       name: 'an exec property that is not called',
     },
     {
-      code: 'const match = Option.fromNullOr(PATTERN.exec(text));',
+      code: "import { Option } from 'other'; const match = Option.fromNullOr(PATTERN.exec(text));",
       name: 'an Option that is not the one of effect',
     },
   ],

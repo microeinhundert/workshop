@@ -122,11 +122,11 @@ const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
- * The one module that reads Effect's modules by the names a rule quotes (`Effect.timeoutTo`) imports `effect` as a
- * namespace, since a named import cannot be looked up by a name read at run time.
+ * The modules that read Effect's modules by the names a rule quotes (`Effect.timeoutTo`) or a case of its suite uses
+ * import `effect` and its subpaths as namespaces, since a named import cannot be looked up by a name read at run time.
  */
 const NAMESPACE_IMPORT_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/effect-member-names.ts'],
+  files: ['src/shared/lib/case-imports.ts', 'src/shared/lib/effect-member-names.ts'],
   rules: {
     'import/namespace': 'off',
     'import/no-namespace': 'off',
