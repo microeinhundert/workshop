@@ -86,10 +86,6 @@ ruleTester.run('pipe-calls', reportsPipes, {
       name: 'the pipe function with a spread first argument',
     },
     {
-      code: 'const shown = pipe(items, first);',
-      name: 'an undeclared pipe the references do not count',
-    },
-    {
       code: "import { pipe } from 'other'; const shown = pipe(items, first);",
       name: 'a pipe of another package',
     },

@@ -124,6 +124,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
     - The seam Effect documents for this output is `CliOutput.Presenter` ("suppress, redirect, or replace that output"): its `InvalidInvocation` event carries the help document and the errors as data. A command line that answers JSON replaces it to print a refusal on standard error whole (above); none replaces it to word one. One message for the case would take a presenter of `@microeinhundert/kit-foundation` that folds an `InvalidValue` with an empty `value` and the `UnrecognizedOption`s after it into one line naming `--<flag>=<value>` and leaves every other event to `CliOutput.defaultPresenter`, provided by every entry point and by each package's shared test runner; it would not see the `h` and `v` case, which arrives as a `Help` or `Version` event.
   - A failure a person or agent should read exposes `[CliError.userMessage]`, so `Command.run` prints it once with the CLI formatter and fails with the same tag (a command line whose caller reads the message as written, such as a hook refusal that Claude Code passes to the agent, installs its own `CliOutput.Formatter`, which prints that failure as its message alone); nothing prints a failure by hand or sets `Runtime.errorReported` itself.
   - Four kinds of exit are the exceptions, each printing its own report and failing with an error that carries `Runtime.errorReported = false` and its code as `Runtime.errorExitCode`: a command whose exit code is a verdict and which printed its own report (a refusal), a command that ends with a child's exit code, a run that answered nothing (`NoVerdict`, printed by `AnswerRecord`'s check, below) and a pass-through wrapper (`house-lint`, `packages/oxlint-config/src/app/cli.ts`, every package's `lint` script).
+    - A failure that `Command.run` prints may carry an exit code of its own as well, without `Runtime.errorReported`: `LintRunFailed` of `packages/oxlint-config` ends `lint:fix` and `lint:rule` with 2, so that a lint that could not run is told from problems left, which end with 1.
     - The wrapper hands its arguments to Oxlint as they are, so it reads them raw from `Stdio.args` and builds no `Command`: an `effect/cli` `Command` rejects every flag it does not define, such as the `--fix` of `npm run lint -- --fix`.
   - An entry point whose exit code is a protocol passes its own `Runtime.Teardown` (`failClosedTeardown`: 0 on success, 2 otherwise, because `defaultTeardown` exits 0 for a bare `ShowHelp`).
     - `Command.run` itself ends as a success for the built-in flags `--help`, `--version` and `--completions` before any handler runs (and for `--wizard` when the user declines to run the command it built), which the teardown cannot tell from a pass.
@@ -488,7 +489,10 @@ Lint-clean forms for new Effect code (each form was linted once as a real file; 
 
   `Match.discriminator('type')` needs a union of object types, one member per tag; a single interface with a literal-union field is a type error. A result that is a constant is `Function.constant(x)`, not `() => x` (`house/prefer-function-constant`).
 
-- **`Effect.filter` and `Effect.forEach`** each take an explicit `concurrency`. `effecttsgo/missing-concurrency-option` checks `Effect.forEach` and `Effect.all`, and `house/require-iteration-concurrency` checks `Effect.filter`, `filterMapEffect`, `partition` and `validate` (its fix writes the default out, one at a time):
+- **`Effect.filter` and `Effect.forEach`** each take an explicit `concurrency`, as every function of `Effect` does that runs an effect per element:
+  - `effecttsgo/missing-concurrency-option` checks `Effect.forEach` and `Effect.all`, and `house/require-iteration-concurrency` checks `Effect.filter`, `filterMapEffect`, `partition`, `validate` and `replicateEffect`. Its fix writes the default out, one at a time. It reports only what the file shows: an imported predicate of `Effect.filter`, or two names in a call that is neither yielded nor piped, are yours to give a `concurrency`.
+  - `Effect.filter` with a predicate that returns a plain boolean runs no effect and takes no options: use `Array.filter`.
+  - `Effect.filterMapEffect` collects its results in the order they complete once more than one runs at a time.
 
   ```ts
   Effect.gen(function* () {
@@ -515,7 +519,7 @@ The mechanically detectable ones are enforced by house lint rules
 `no-silent-command-failure`,
 `require-user-scoped-sql`
 (a statement is scoped by `user_id` in its `WHERE`, `ON CONFLICT` target or insert columns, by `this.userId` in an interpolation, or by `helper(this, …)`/`this.method(…)` naming `user_id` or listed in the rule's option),
-`prefer-record-is-empty`, `no-manual-semaphore-permits`, `no-semaphore-in-workers`, `require-child-process-force-kill`, `require-process-grace-constant`, `require-pubsub-shutdown`, `require-child-process-extend-env`, `no-raw-child-process-spawn`, `no-raw-git-command`, `prefer-run-bounded-process`, `require-child-process-stdin`, `effect-ui-test-file-kind`, `no-effect-run-in-components`, `test-host-beneath-app-layers`, `no-immediate-data-last-call`, `no-unchecked-number-text`, `no-untyped-folder-walk`, `no-stale-file-system-stand-in`, `no-copied-check-id`, `no-module-scope-failure`, `prefer-pipe`, `prefer-tap-error`, `pick-captured-context`); this table records the documentation behind each one.
+`prefer-record-is-empty`, `no-manual-semaphore-permits`, `no-semaphore-in-workers`, `require-child-process-force-kill`, `require-process-grace-constant`, `require-pubsub-shutdown`, `require-child-process-extend-env`, `no-raw-child-process-spawn`, `no-raw-git-command`, `prefer-run-bounded-process`, `require-child-process-stdin`, `effect-ui-test-file-kind`, `no-effect-run-in-components`, `test-host-beneath-app-layers`, `no-immediate-data-last-call`, `no-unchecked-number-text`, `no-untyped-folder-walk`, `no-stale-file-system-stand-in`, `no-copied-check-id`, `no-module-scope-failure`, `prefer-pipe`, `prefer-tap-cause`, `pick-captured-context`); this table records the documentation behind each one.
 
 - **A failure's `cause` never crosses a wire**
   - Effect documentation: `Schema.Defect`: an `Error` encodes to `name`, `message` and optional `cause`
@@ -537,6 +541,8 @@ The mechanically detectable ones are enforced by house lint rules
   - Effect documentation: Schema basics: reuse parsers instead of rebuilding them for every request
 - **No background fiber in the shared runtime**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: prefer request-local work over indefinite background execution
+  - A method of a service that a layer makes may fork with `Effect.forkChild`, whose fiber ends with the caller's fiber, with `Effect.forkScoped`, whose fiber ends with the scope the caller runs the method in and may outlive the call, or with `Effect.forkIn` into a scope the caller passes or one the method opens and closes (`house/no-fork-in-layer` lets all three, whether the method is written in the service's object or named there, `Jobs.of({ start })`)
+  - It may not where the method provides the layer's scope or its captured context, a scope it makes and never closes or one it forks from either, or where the layer calls the method itself: the fiber then lives as long as the runtime, as one of `forkDetach`, of `forkIn` into the layer's scope or of a run of a fiber collection does there too
 - **Bound waits on shared work**
   - Effect documentation: `HttpRouter.toWebHandler` Gotchas: bound waits for shared work with request-local timeouts
 - **`provide` keeps a dependency private, `provideMerge` exposes it**
@@ -606,6 +612,26 @@ The mechanically detectable ones are enforced by house lint rules
     - `tests/shared/lib/effect-helper-names.test.ts` fails when the installed Effect and the tables differ, naming the stale tables and the entries added and removed across them
     - `tests/shared/lib/effect-helpers.test.ts` probes the installed runtime independently of the parser (each listed dual returns a function from one argument fewer; every dual of the pure data modules is listed)
     - The configured-dual probe only checks the listed members (each returns a function, and that a function again) except the two `SCHEMA_CONFIGURED` ones, which need a schema to build, so it finds a false member but no missing one, and a builder whose result is callable passes it: `OVERLOADED_ONLY` keeps the six known plain overloads out
+- **Check a text before a number is read from it (`house/no-unchecked-number-text`)**
+  - Effect documentation: `SchemaTransformation.numberFromString`: decoding "coerces the string to a number like `Number(s)`", so blank text is 0 and `0x10` is 16; `Schema.isStringFinite` or a `Schema.isPattern` on the text goes before it
+  - Digits alone (a count, a process id, a time a program printed) are read with `DigitsNumberSchema` of `@microeinhundert/effect-kit`
+  - Known gap: `Number.parse` coerces the same way and is for text a pattern has matched already; no rule sees whether one has, since the match is mostly in another expression, so a review checks it (`docs/conventions.md`)
+- **Walk a folder by the own type of each entry (`house/no-untyped-folder-walk`)**
+  - Effect documentation: `FileSystem.readDirectoryEntries`: "Types describe entries, not symlink targets", and `"Unknown"` "is allowed when the listing cannot determine the type"
+  - Where the house rule applies it: `filesBelow`, `filesAndLinksBelow` and `folderEntries` of `@microeinhundert/effect-kit` (`packages/effect-kit/src/shared/lib/folder-walk.ts`), which look at an `Unknown` entry with one `lstat`
+- **A stand-in file system rebuilds the methods derived from the one it replaces (`house/no-stale-file-system-stand-in`)**
+  - Effect documentation: `FileSystem.make`: it derives `exists`, `glob`, `readFileString`, `stream`, `sink` and `writeFileString` from the core methods it is given, so a spread of a file system keeps the six on the methods of the one it copies
+  - Where the house rule applies it: `overridingFileSystem` of `@microeinhundert/test-kit`
+- **The id of a check comes from its reviver (`house/no-copied-check-id`)**
+  - Effect documentation: `SchemaRepresentation.isIntReviver`: the reviver for persisted `isInt` checks, one per check of `Schema`, whose `id` is the check's id in a document; a copy written by hand is tied to nothing, so a rename fails in silence
+- **A failure is built where a run fails (`house/no-module-scope-failure`)**
+  - Effect documentation: `Effect.failSync`: "The error-producing function is evaluated each time the effect is executed", where `Effect.fail(error)` in a module constant fails every run with the one object, whose stack names the load of the module
+  - Known gap: the rule follows a call to a function of the same file that builds one whatever its input, itself or through another, not to a helper of another module
+- **An effect on a failure that is handed on is a tap (`house/prefer-tap-cause`)**
+  - Effect documentation: `Effect.tapCause`: "Use this to log or inspect typed failures, defects, and interruptions"; a branch on `Exit.isFailure` runs for a defect too, so `Effect.tapError`, which sees only the typed failure, is a narrower choice and not the same program; `Effect.onError` runs for an interruption as well
+- **A `PubSub` ends with what made it (`house/require-pubsub-shutdown`)**
+  - Effect documentation: `PubSub.shutdown`: interrupts suspended publishers and subscribers and finalizes active subscriptions; `PubSub.end` delivers a final message to them. No constructor takes a scope, so without either a stream over a subscription waits on after its layer is gone
+  - Known gap: a release in another file than the constructor is not seen ([the accepted gaps](../../../packages/oxlint-config/docs/accepted-gaps.md))
 
 Telemetry leaves the Worker through its logs: ChatGPT Sites exposes Worker logs only, and Cloudflare's tracing and OTLP export are configured on the Cloudflare account, which the platform owns. Each measured call therefore logs an event with its outcome and `durationMs` when it ends, next to its `Metric` update. A Worker that exports beyond its logs builds the exporters per request, never at global scope: an exporter's layer built into the request's `Scope`, which flushes it when the request ends, with an `ErrorReporter` beside it for defects. For Sentry that layer is `layer` of the shared package `@microeinhundert/sentry` (its Tracer, Logger and `ErrorReporter`); for another OTLP backend, `OtlpTracer.layer` and `OtlpLogger.layer` (`effect/observability`). A project's own skill names its exemplar. A new measurement follows the same shape: one log line per finished call, written by the request that made it.
 

@@ -53,6 +53,16 @@ const refusingTagsRegistry = (documentStatus: number) => {
   });
 };
 
+/**
+ * The failure of a read of `@acme/widgets`'s dist-tags whose last try the registry answered with 503.
+ */
+const unansweredTags = () => {
+  return NpmCommandFailed.make({
+    fix: 'Rerun the job once the registry answers again.',
+    message: 'The registry answered 503, reading the dist-tags of @acme/widgets; the registry still did not answer after up to 5 tries.',
+  });
+};
+
 layer(NodeServices.layer)('npm registry reads', (it) => {
   it.effect('reads no dist-tags of a scoped package the registry refuses them for and has no document of', () => {
     return Effect.gen(function* () {
@@ -95,7 +105,7 @@ layer(NodeServices.layer)('npm registry reads', (it) => {
 
       const run = yield* overScriptedNpm(quietNpm, fetch, readTags);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assertSome(Exit.findErrorOption(run.exit), unansweredTags());
       assert.deepStrictEqual(secondsFromFirst(run.sentAt), TRANSIENT_TRY_SECONDS);
     });
   });
@@ -108,7 +118,7 @@ layer(NodeServices.layer)('npm registry reads', (it) => {
 
       const run = yield* overScriptedNpm(quietNpm, fetch, readTags);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assertSome(Exit.findErrorOption(run.exit), unansweredTags());
       assert.strictEqual(run.sentAt.length, 5);
     });
   });

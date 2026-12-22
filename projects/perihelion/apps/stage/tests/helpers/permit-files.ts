@@ -1,5 +1,8 @@
-import { Clock, Effect, FileSystem, Path, Schema, String } from 'effect';
+import { ownProcessId } from '@microeinhundert/effect-kit';
+import { Clock, Effect, FileSystem, Number, Path, pipe, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
+
+import { processList } from '#src/shared/api/process-list.ts';
 
 /**
  * A process id no process has: above the highest id the system gives.
@@ -7,9 +10,20 @@ import { TestClock } from 'effect/testing';
 export const GONE_PROCESS = 2_147_483_646;
 
 /**
- * The id of the process every host has as long as it runs.
+ * The id of the process every host has as long as it runs, which no request on the line can have.
  */
 export const HOST_PROCESS = 1;
+
+/**
+ * The id of a process that lives as long as the tests do and is not theirs: the one that started them, as the host's
+ * process list names it.
+ */
+export const livingProcess = Effect.gen(function* () {
+  const own = yield* ownProcessId;
+  const printed = yield* processList(['-o', 'ppid=', '-p', `${own}`]);
+
+  return yield* pipe(printed, String.trim, Number.parse, Effect.fromOption);
+}).pipe(Effect.orDie);
 
 /**
  * Writes a request's record as a process on the line writes it.

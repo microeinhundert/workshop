@@ -145,7 +145,7 @@ layer(NodeServices.layer)('Whether a process lives since a moment', (it) => {
           group: true,
           id,
           signal: 'SIGKILL',
-        }).pipe(Effect.andThen(Effect.orDie(ended)), Effect.andThen(scriptedSpawner(started, Function.constant(failing(''))).spawn(command)));
+        }).pipe(Effect.andThen(ended), Effect.orDie, Effect.andThen(scriptedSpawner(started, Function.constant(failing(''))).spawn(command)));
       });
 
       const lives = yield* livesSince(id, MOMENT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));

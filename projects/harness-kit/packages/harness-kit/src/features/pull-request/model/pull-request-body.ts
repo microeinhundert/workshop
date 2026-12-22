@@ -2,6 +2,7 @@ import { Array, Function, Number, Option, pipe, RegExp, String } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -91,7 +92,7 @@ const expectedLink = (pullRequest: PullRequest, capabilities: TrackerCapabilitie
   return Option.match(key, {
     onNone: Function.constant('its issue’s URL (the title names no key to guess it from)'),
     onSome: (found) => {
-      return pipe(capabilities.issueUrlTemplate, String.replaceAll('{key}', found));
+      return pipe(capabilities.issueUrlTemplate, String.replaceAll('{key}', shownName(found)));
     },
   });
 };

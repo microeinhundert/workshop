@@ -10,6 +10,7 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
 import { HOOK_INPUT_DEADLINE, hookInput } from '#src/shared/lib/hook-input.ts';
 import { HookInputInvalid } from '#src/shared/model/hook-failures.ts';
+import { shownLines } from '#src/shared/model/printed-text.ts';
 
 /**
  * The failure with the given message: the hook's payload is unusable.
@@ -132,7 +133,7 @@ const answer = Effect.fn('answer')(function* (event: HookEvent) {
  * the session's context.
  */
 const sessionStartNotice = (cause: unknown) => {
-  return Console.log(`harness-kit could not check the session start: ${causeProblem(cause)}`);
+  return Console.log(`harness-kit could not check the session start: ${shownLines(causeProblem(cause))}`);
 };
 
 /**

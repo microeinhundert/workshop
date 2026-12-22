@@ -1922,7 +1922,7 @@
           "id": "core-hooks/check-pr-current/9",
           "fingerprint": "21c71e855a50",
           "coverage": {
-            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > hostile data: a fork’s pull request is ignored; a control character in a path is stripped and a URL off the forge dropped"]
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > hostile data: a fork’s pull request is ignored; a control character in a path is marked and a URL off the forge dropped"]
           }
         },
         {

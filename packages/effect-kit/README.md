@@ -24,12 +24,17 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 
 `changedSource(built, current)` returns the first added, removed or edited path in lexical order, or `Option.none()` when the records agree. Both functions belong to the Node entry.
 
+### DigitsNumberSchema
+
+A whole number of at least 0 written as decimal digits, as a program prints a count, a process id or a time: `Schema.decodeOption(DigitsNumberSchema)('42')` is `Option.some(42)`. `Number.parse` and `Schema.FiniteFromString` read their text as `Number()` does and take `0x2A`, `4.2e1` and `42.` for the same number; here only digits pass, up to the largest number that is exact. It is in both entries.
+
 ### Folder walks
 
-- `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it.
+- `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it. An entry that is gone since its folder was listed counts as not there.
+- `filesAndLinksBelow(folder, isWalked?)` gives the symbolic links too, each by its own path, for a caller that clears a folder.
 - `folderEntries(folder, isListed?)` lists one folder with the own type of each entry. The platform's `readDirectoryEntries` may answer `Unknown`; here no entry is.
 
-Both work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
+All three work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
 
 ### LookupTable
 
@@ -113,7 +118,7 @@ const lines = streamProcessLines(command, (pid) => record(pid));
 
 ### signalProcess
 
-Signals a process, or the process group it leads (`group: true`), with `'SIGKILL'`, `'SIGTERM'` or `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It never fails and returns `'delivered'`, `'gone'` (no such process or group) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive).
+Signals a process, or the process group it leads (`group: true`), with `'SIGKILL'`, `'SIGTERM'` or `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It returns `'delivered'`, `'gone'` (no such process or group) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive). It fails with `ProcessIdRefused`, signalling nothing, for an id the system would take for another target: 0 or less, or 1 for a group, by which it means the caller's own group or every process the caller may signal.
 
 ### ownProcessId
 

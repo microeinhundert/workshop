@@ -48,7 +48,7 @@ ruleTester.run('house/no-structural-node-compare', noStructuralNodeCompare, {
       name: 'a type that is no syntax-tree node',
     },
     {
-      code: 'const same = (found: Option.Option<ESTree.Node>, owner: ESTree.Node) => Option.contains(found, owner);',
+      code: "import { Option } from 'other'; const same = (found: Option.Option<ESTree.Node>, owner: ESTree.Node) => Option.contains(found, owner);",
       name: 'an Option that is not the import of effect',
     },
   ],

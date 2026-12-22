@@ -1,0 +1,14 @@
+{
+  "MessageName": "http",
+  "Parameters": {
+    "RequestId": 1,
+    "URL": "/remote/object/call",
+    "Verb": "PUT",
+    "Body": {
+      "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+      "functionName": "SetTransport",
+      "parameters": { "Command": { "Seconds": 46.25, "bIsPlaying": true, "Rate": 1 } },
+      "generateTransaction": false
+    }
+  }
+}

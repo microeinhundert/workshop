@@ -3,6 +3,8 @@ import { Array, Data, Function, Option, pipe, String } from 'effect';
 import type { PrExistsOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import type { Objection } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
+import { printedMerge, printedPush } from '#src/shared/model/printed-push.ts';
+import { codeSpan, isInertName, UNNAMABLE } from '#src/shared/model/printed-text.ts';
 
 /**
  * What a touched branch without a pull request owes, at its tip: `Open` one against its base, or, as a worktree copy
@@ -23,31 +25,73 @@ export type OwedRequest = Data.TaggedEnum<{
 }>;
 
 /**
+ * A pull request a branch owes against its base.
+ */
+type OpenRequest = Data.TaggedEnum.Value<OwedRequest, 'Open'>;
+
+/**
+ * The push a worktree copy owes the branch it copies.
+ */
+type SiblingRequest = Data.TaggedEnum.Value<OwedRequest, 'Sibling'>;
+
+/**
  * Builds and matches what a branch owes.
  */
 export const OwedRequest = Data.taggedEnum<OwedRequest>();
 
 /**
- * A base name a command may hold: letters, digits, `.`, `_`, `/` and `-`.
- */
-const SAFE_BASE = /^[A-Za-z0-9._/-]+$/u;
-
-/**
- * The base the message names when the branch's base cannot be written safely.
+ * The base the message names when the branch's base is not known or cannot stand in the `createHint`.
  */
 const UNKNOWN_BASE = '<the branch this one was cut from>';
 
 /**
- * The base a message may name: the branch's base when it is safe to put into a command.
+ * What stands for the branch in the `createHint` when its name cannot.
+ */
+const UNSAFE_BRANCH = '<this branch>';
+
+/**
+ * The base a message may name: the branch's base when it may stand in the `createHint`, however that quotes it
+ * ({@link isInertName}).
  */
 export const safeBase = (base: Option.Option<string>) => {
-  return pipe(
-    base,
-    Option.filter((name) => {
-      return SAFE_BASE.test(name);
-    }),
-    Option.getOrElse(Function.constant(UNKNOWN_BASE)),
-  );
+  return pipe(base, Option.filter(isInertName), Option.getOrElse(Function.constant(UNKNOWN_BASE)));
+};
+
+/**
+ * The lines that push a branch and open its pull request.
+ */
+const openSteps = ({ createHint, remote }: PrExistsOptions, owed: OpenRequest) => {
+  const branch = isInertName(owed.touch.branch) ? owed.touch.branch : UNSAFE_BRANCH;
+
+  const push = printedPush({
+    remote,
+    source: Option.none(),
+    target: Option.none(),
+    tracks: true,
+  });
+
+  return [...Option.toArray(push), pipe(createHint, String.replaceAll('{base}', owed.base), String.replaceAll('{branch}', branch))];
+};
+
+/**
+ * The lines that bring a copy's commits to its sibling, merging that first when the copy is behind it, or what to do
+ * where no command can name the sibling.
+ */
+const siblingSteps = (remote: string, { behind, sibling }: SiblingRequest) => {
+  const push = printedPush({
+    remote,
+    source: Option.none(),
+    target: Option.some(sibling),
+    tracks: false,
+  });
+
+  const merge = Option.filter(printedMerge(remote, sibling), Function.constant(behind));
+
+  if (Option.isNone(push)) {
+    return [`its name ${UNNAMABLE}: push \`HEAD\` to it by hand${behind ? ', once you merged it' : ''}.`];
+  }
+
+  return [...Option.toArray(merge), push.value];
 };
 
 /**
@@ -56,14 +100,10 @@ export const safeBase = (base: Option.Option<string>) => {
 const owedFix = (options: PrExistsOptions) => {
   return OwedRequest.$match({
     Open: (owed) => {
-      const create = pipe(options.createHint, String.replaceAll('{base}', owed.base), String.replaceAll('{branch}', owed.touch.branch));
-
-      return `Push it and open a draft pull request against ${owed.base}:\ngit push -u ${options.remote} HEAD\n${create}`;
+      return Array.join([`Push it and open a draft pull request against ${owed.base}:`, ...openSteps(options, owed)], '\n');
     },
     Sibling: (owed) => {
-      const merge = owed.behind ? `git merge ${options.remote}/${owed.sibling}\n` : '';
-
-      return `Push to the sibling branch ${owed.sibling}, which has the pull request; open no new one:\n${merge}git push ${options.remote} HEAD:${owed.sibling}`;
+      return Array.join([`Push to the sibling branch ${codeSpan(owed.sibling)}, which has the pull request; open no new one:`, ...siblingSteps(options.remote, owed)], '\n');
     },
   });
 };
@@ -85,7 +125,7 @@ const owedState = OwedRequest.$match({
  */
 export const owedRequestObjection = (owed: readonly [OwedRequest, ...OwedRequest[]], options: PrExistsOptions): Objection => {
   const branches = Array.map(owed, (one) => {
-    return one.touch.branch;
+    return codeSpan(one.touch.branch);
   });
 
   return {

@@ -58,6 +58,6 @@ ruleTester.run('house/prefer-run-bounded-process', preferRunBoundedProcess, {
     `${IMPORTS} const run = Effect.timeout(read(command), deadline);`,
     `${IMPORTS} const run = pipe(read(command), Effect.timeout(deadline));`,
     "import { runProcess } from 'other'; import { Effect } from 'effect'; const run = runProcess(command).pipe(Effect.timeout(deadline));",
-    "import { runProcess } from '@microeinhundert/effect-kit'; const run = runProcess(command).pipe(Effect.timeout(deadline));",
+    "import { runProcess } from '@microeinhundert/effect-kit'; import { Effect } from 'other'; const run = runProcess(command).pipe(Effect.timeout(deadline));",
   ],
 });

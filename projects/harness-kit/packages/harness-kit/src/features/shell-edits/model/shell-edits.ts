@@ -1,6 +1,8 @@
 import { programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe } from 'effect';
 
+import { codeSpan } from '#src/shared/model/printed-text.ts';
+
 /**
  * What the Policy reads of a Bash line: the words of each command it runs, the program first, and the files its
  * redirections open, by absolute path.
@@ -68,13 +70,7 @@ const NAMED_FILES = 10;
  * The files a note names: the first {@link NAMED_FILES}, then how many more.
  */
 const fileList = (files: readonly string[]) => {
-  const named = pipe(
-    Array.take(files, NAMED_FILES),
-    Array.map((file) => {
-      return `\`${file}\``;
-    }),
-    Array.join(', '),
-  );
+  const named = pipe(Array.take(files, NAMED_FILES), Array.map(codeSpan), Array.join(', '));
 
   const rest = files.length - NAMED_FILES;
 

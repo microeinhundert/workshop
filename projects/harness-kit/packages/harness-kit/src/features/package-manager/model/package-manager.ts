@@ -3,6 +3,7 @@ import { Array, Option, pipe, Result, Schema, String } from 'effect';
 
 import { PackageManagerConflict, type PackageManagerFailure, PackageManagerUnsupported } from '#src/features/package-manager/model/package-manager-failures.ts';
 import { type ProjectPackageManager, type SupportedPackageManager, SupportedPackageManagerSchema } from '#src/features/package-manager/model/package-manager-layout.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * What each manager the kit runs under means for a checkout (see `ProjectPackageManager`).
@@ -98,7 +99,7 @@ const requireSupported = (name: string, source: string): Result.Result<ProjectPa
     PackageManagerUnsupported.make({
       fix: "Use npm, pnpm or bun, or name one of them in the harness configuration's `packageManager`.",
       manager: name,
-      message: `${source} names the package manager ${name}, which harness-kit does not run under.`,
+      message: `${source} names the package manager ${shownName(name)}, which harness-kit does not run under.`,
     }),
   );
 };
@@ -123,13 +124,13 @@ const requireLockfileManager = ({ folder, lockfiles }: ManagerFacts): Result.Res
     },
     onNonEmpty: (found): Result.Result<ProjectPackageManager, PackageManagerFailure> => {
       if (Array.isReadonlyArrayEmpty(Array.tailNonEmpty(found))) {
-        return requireSupported(Array.headNonEmpty(found), `The lockfile of ${folder}`);
+        return requireSupported(Array.headNonEmpty(found), `The lockfile of ${shownName(folder)}`);
       }
 
       return Result.fail(
         PackageManagerConflict.make({
-          fix: `Remove the lockfiles of the managers the project does not use, or name its manager in the \`packageManager\` field of ${folder}/package.json (\`"packageManager": "pnpm@9.12.0"\`) or of the harness configuration.`,
-          message: `${folder} holds the lockfiles of several package managers (${Array.join(lockfiles, ', ')}), so harness-kit cannot tell which one the project uses.`,
+          fix: `Remove the lockfiles of the managers the project does not use, or name its manager in the \`packageManager\` field of ${shownName(folder)}/package.json (\`"packageManager": "pnpm@9.12.0"\`) or of the harness configuration.`,
+          message: `${shownName(folder)} holds the lockfiles of several package managers (${Array.join(lockfiles, ', ')}), so harness-kit cannot tell which one the project uses.`,
         }),
       );
     },
@@ -156,7 +157,7 @@ export const requirePackageManager = (facts: Option.Option<ManagerFacts>, overri
       return requireLockfileManager(facts.value);
     },
     onSome: (field) => {
-      return requireSupported(pipe(field, String.split('@'), Array.headNonEmpty), `The \`packageManager\` field of ${facts.value.folder}/package.json`);
+      return requireSupported(pipe(field, String.split('@'), Array.headNonEmpty), `The \`packageManager\` field of ${shownName(facts.value.folder)}/package.json`);
     },
   });
 };

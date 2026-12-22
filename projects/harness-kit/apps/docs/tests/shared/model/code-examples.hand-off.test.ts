@@ -94,7 +94,7 @@ const handOffMessages = Effect.fn('handOffMessages')(function* () {
       {
         commits: ['Add the setup guide'],
         steps: [edited('docs/setup.md'), STOP],
-        text: 'No pull request carries the commits of feat/12-docs.\nFix: Push it and open a draft pull request against main:\ngit push -u origin HEAD\ngh pr create --draft --base main --title "<the issue’s title>" --body-file <file>\nIf the work rightly stays without a pull request, say why in your hand-off and end the turn again.',
+        text: 'No pull request carries the commits of `feat/12-docs`.\nFix: Push it and open a draft pull request against main:\ngit push -u origin HEAD\ngh pr create --draft --base main --title "<the issue’s title>" --body-file <file>\nIf the work rightly stays without a pull request, say why in your hand-off and end the turn again.',
       },
     ),
     handOffMessage(

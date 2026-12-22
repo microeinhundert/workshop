@@ -4,6 +4,7 @@ import { Effect, Equivalence, FileSystem, Function, Option, Path, type PlatformE
 import { type SettingsFile, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
 import { orderedLike } from '#src/features/settings/model/key-order.ts';
 import { SettingsChangedMeanwhile, SettingsUnreadable } from '#src/features/settings/model/settings-failures.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A settings file's JSON text as the JSON it holds, its keys in the file's order, written two spaces deep as Claude
@@ -51,7 +52,7 @@ export interface SettingsRead {
 const unreadable = (file: string, problem: string) => {
   return SettingsUnreadable.make({
     file,
-    message: `The settings file ${file} cannot be used: ${problem}. Correct it by hand, then run \`harness-kit settings sync\` again.`,
+    message: `The settings file ${shownName(file)} cannot be used: ${problem}. Correct it by hand, then run \`harness-kit settings sync\` again.`,
   });
 };
 
@@ -151,7 +152,7 @@ export const writeSettings = Effect.fn('writeSettings')(function* (file: string,
   if (!sameText(current, previous.text)) {
     return yield* SettingsChangedMeanwhile.make({
       file,
-      message: `The settings file ${file} changed while harness-kit synced it, so it was not written over. Run \`harness-kit settings sync\` again.`,
+      message: `The settings file ${shownName(file)} changed while harness-kit synced it, so it was not written over. Run \`harness-kit settings sync\` again.`,
     });
   }
 

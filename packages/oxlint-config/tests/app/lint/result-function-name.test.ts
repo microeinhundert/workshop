@@ -207,7 +207,7 @@ ruleTester.run('house/result-function-name', resultFunctionName, {
     `${RESULT}const requireValue = (value: string) => Result.succeed(value);`,
     `${RESULT}class Composition { requireRevision(value: string) { return Result.gen(function* () { return yield* check(value); }); } }`,
     {
-      code: 'const violation = (rule: string): Result => { return build(rule); };',
+      code: "import type { Result } from './result.ts'; const violation = (rule: string): Result => { return build(rule); };",
       name: 'an unrelated type that is called Result',
     },
     {

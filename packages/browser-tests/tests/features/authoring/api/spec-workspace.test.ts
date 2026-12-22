@@ -152,11 +152,12 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
 
       const killed = path.join(generated, `run-${ended}-killed`);
       const legacy = path.join(generated, 'run-legacy');
+      const impossible = path.join(generated, 'run-0-of-no-process');
       const running = path.join(generated, `run-${own}-running`);
       const other = path.join(generated, `kept-${ended}`);
 
       yield* Effect.forEach(
-        [killed, legacy, running, other],
+        [killed, legacy, impossible, running, other],
         (folder) => {
           return fileSystem.makeDirectory(path.join(folder, 'inner'), {
             recursive: true,
@@ -169,7 +170,7 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
 
       const fresh = yield* Effect.scoped(specWorkspace(CHECKOUT));
 
-      const present = yield* Effect.forEach([killed, legacy, running, other, live.folder, fresh.folder], fileSystem.exists, {
+      const present = yield* Effect.forEach([killed, legacy, impossible, running, other, live.folder, fresh.folder], fileSystem.exists, {
         concurrency: 1,
       });
 
@@ -186,7 +187,7 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
         },
       );
 
-      assert.deepStrictEqual(present, [false, false, true, true, true, false]);
+      assert.deepStrictEqual(present, [false, false, false, true, true, true, false]);
     });
   });
 });

@@ -1,10 +1,9 @@
-import { DETACHED_START_SCRIPT, PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
+import { DETACHED_START_SCRIPT, DigitsNumberSchema, PROCESS_GRACE, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Array, Context, Effect, Layer, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { KeepAwakeCommand, ProcessInfo } from '#src/features/power/model/keep-awake.ts';
 import { KeepAwakeFailed } from '#src/features/power/model/power-failures.ts';
-import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 import { PidSchema } from '#src/shared/model/pid.ts';
 
 /**

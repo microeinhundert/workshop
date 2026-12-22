@@ -8,7 +8,7 @@ import { TestClock, TestConsole } from 'effect/testing';
 
 import { noteProgram, type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { ProcessListUnanswered } from '#src/shared/model/engine-line-failures.ts';
-import { arrivingNow, GONE_PROCESS, HOST_PROCESS, leavePermit } from '#tests/helpers/permit-files.ts';
+import { arrivingNow, GONE_PROCESS, leavePermit, livingProcess } from '#tests/helpers/permit-files.ts';
 import { busyWith, filesIn, lineIn, requestOf } from '#tests/helpers/permit-requests.ts';
 
 /**
@@ -199,7 +199,7 @@ layer(Layer.merge(NodeServices.layer, structuredLogs), {
       yield* leavePermit(line.folder, {
         holder: 'the capture',
         name,
-        process: HOST_PROCESS,
+        process: yield* livingProcess,
       });
 
       const next = yield* waitingOn(line).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, Function.constant(failing('')))));

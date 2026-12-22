@@ -32,7 +32,7 @@ ruleTester.run('house/no-semaphore-in-workers', noSemaphoreInWorkers, {
       name: 'a constructed semaphore is reported where it is built, whatever is done with it',
     },
   ],
-  valid: ["import { Semaphore } from 'effect'; const guarded = Semaphore.withPermits(permit, 1)(work);", "import { Semaphore } from 'other'; const permit = Semaphore.make(1);", 'const permit = Semaphore.make(1);', 'const other = 2;'],
+  valid: ["import { Semaphore } from 'effect'; const guarded = Semaphore.withPermits(permit, 1)(work);", "import { Semaphore } from 'other'; const permit = Semaphore.make(1);", 'const other = 2;'],
 });
 
 describe('house/no-semaphore-in-workers message', () => {

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { git } from '@microeinhundert/git/testing';
 import { printedBy, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
@@ -73,7 +73,7 @@ layer(NodeServices.layer, {
 
       const text = yield* fileSystem.readFileString(path.join(elsewhere, 'Bars.h'));
 
-      assert.deepStrictEqual(refusals, [refusal, refusal, refusal]);
+      deepStrictEqual(refusals, [refusal, refusal, refusal]);
       assert.strictEqual(text, CARELESS);
     });
   });

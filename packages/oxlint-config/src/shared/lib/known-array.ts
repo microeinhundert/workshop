@@ -144,7 +144,7 @@ const NODE_ARRAY_PROPERTIES = HashSet.make('arguments', 'params');
 /**
  * Whether a type annotation denotes an array or tuple, possibly readonly or parenthesized.
  */
-const isArrayAnnotation = (type: ESTree.TSType): boolean => {
+export const isArrayAnnotation = (type: ESTree.TSType): boolean => {
   return Match.value(type).pipe(
     Match.discriminator('type')('TSArrayType', 'TSTupleType', Function.constTrue),
     Match.discriminator('type')('TSParenthesizedType', ({ typeAnnotation }) => {

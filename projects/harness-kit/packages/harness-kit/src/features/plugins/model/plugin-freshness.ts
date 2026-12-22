@@ -3,6 +3,7 @@
 import { Array, type Duration, Function, Match, Option, Schema } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { codeSpan, commandSpan, shellWord, UNNAMABLE } from '#src/shared/model/printed-text.ts';
 
 /**
  * The options of the plugin-freshness Policy, as a configuration writes them. Each option's meaning and default are on
@@ -93,5 +94,12 @@ const placeOf = (source: NewerSource): string => {
  * The note for a stale plugin: the plugin, both versions, where the newer one is, and the command that updates it.
  */
 export const staleNote = ({ installed, newer, ref, source }: StalePlugin): string => {
-  return `The plugin \`${ref.name}\` of the marketplace \`${ref.marketplace}\` runs version ${installed}, but ${newer} is available ${placeOf(source)}. Update it with \`claude plugin update ${ref.name}@${ref.marketplace}\`, then restart Claude Code.`;
+  const update = Option.match(shellWord(`${ref.name}@${ref.marketplace}`), {
+    onNone: Function.constant(`Its name ${UNNAMABLE}: update it from the \`/plugin\` menu`),
+    onSome: (word) => {
+      return `Update it with ${commandSpan(`claude plugin update ${word}`)}`;
+    },
+  });
+
+  return `The plugin ${codeSpan(ref.name)} of the marketplace ${codeSpan(ref.marketplace)} runs version ${installed}, but ${newer} is available ${placeOf(source)}. ${update}, then restart Claude Code.`;
 };

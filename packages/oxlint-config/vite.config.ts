@@ -104,11 +104,12 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
- * The module that finds the unresolved names in a relayed report of Oxlint reads it without its colours through
- * `node:util`'s `stripVTControlCharacters`, which Effect has no counterpart of, as browser-tests' spec outcomes do.
+ * The modules that find the unresolved names in a relayed report of Oxlint and count its problems read it without its
+ * colours through `node:util`'s `stripVTControlCharacters`, which Effect has no counterpart of, as browser-tests' spec
+ * outcomes do.
  */
 const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/unresolved-names.ts'],
+  files: ['src/shared/lib/problem-count.ts', 'src/shared/lib/unresolved-names.ts'],
   rules: {
     'effecttsgo/node-builtin-import': 'off',
     'import/no-nodejs-modules': [
@@ -121,11 +122,11 @@ const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
- * The one module that reads Effect's modules by the names a rule quotes (`Effect.timeoutTo`) imports `effect` as a
- * namespace, since a named import cannot be looked up by a name read at run time.
+ * The modules that read Effect's modules by the names a rule quotes (`Effect.timeoutTo`) or a case of its suite uses
+ * import `effect` and its subpaths as namespaces, since a named import cannot be looked up by a name read at run time.
  */
 const NAMESPACE_IMPORT_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/effect-member-names.ts'],
+  files: ['src/shared/lib/case-imports.ts', 'src/shared/lib/effect-member-names.ts'],
   rules: {
     'import/namespace': 'off',
     'import/no-namespace': 'off',

@@ -1,0 +1,18 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetLasers",
+  "parameters": {
+    "Command": {
+      "Lasers": [
+        {
+          "Index": 1,
+          "Parameters": {
+            "Pattern": { "Pattern": "Circle" },
+            "Level": { "Level": 0.5 }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

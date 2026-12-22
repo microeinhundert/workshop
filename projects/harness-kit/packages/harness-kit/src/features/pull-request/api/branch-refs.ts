@@ -1,8 +1,10 @@
-import { Array, Effect, Function, Number, Option, pipe, String } from 'effect';
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
+import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { defaultBranch, sharedBranches } from '#src/features/git/lib/git-facts.ts';
+import { gitReadFailed } from '#src/features/git/model/git-failures.ts';
 
 /**
  * The output of a git read in a working copy; none when git refused it (an unknown revision, a ref that is missing).
@@ -64,12 +66,35 @@ export const commitBeyond = Effect.fnUntraced(function* (root: string, tip: stri
 });
 
 /**
- * How many commits the tip has that the base lacks; 0 when either is unknown.
+ * Reads the count `git rev-list --count` prints.
+ */
+const decodeCount = Schema.decodeOption(DigitsNumberSchema);
+
+/**
+ * How many commits the tip has that the base lacks, both known to git ({@link commitOf}). Fails with `GitReadFailed`
+ * where git refuses or answers with anything but a count, which says nothing about the two.
  */
 export const countBeyond = Effect.fnUntraced(function* (root: string, base: string, tip: string) {
-  const output = yield* gitRead(root, ['rev-list', '--count', `${base}..${tip}`, '--']);
+  const args = ['rev-list', '--count', `${base}..${tip}`, '--'];
+  const output = yield* gitRead(root, args);
+  const count = Option.flatMap(output, decodeCount);
 
-  return pipe(output, Option.flatMap(Number.parse), Option.getOrElse(Function.constant(0)));
+  if (Option.isSome(count)) {
+    return count.value;
+  }
+
+  const problem = Option.match(output, {
+    onNone: Function.constant('it ended with an error'),
+    onSome: (printed) => {
+      return `it printed no count: "${printed}"`;
+    },
+  });
+
+  return yield* gitReadFailed({
+    args,
+    folder: root,
+    problem,
+  });
 });
 
 /**

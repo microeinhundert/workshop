@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Path, type PlatformError, type Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, type PlatformError, type Predicate, String } from 'effect';
 
 /**
  * How many folders are listed, and how many entries of a folder looked at, at once.
@@ -7,30 +7,32 @@ const READS_AT_ONCE = 8;
 
 /**
  * An entry of a folder with its own type: the listing's, and where the listing cannot tell (`Unknown`), that of one
- * `lstat`.
+ * `lstat`. None where the entry is gone by then.
  */
 const typedEntry = Effect.fnUntraced(function* (folder: string, entry: FileSystem.DirectoryEntry) {
   if (entry.type !== 'Unknown') {
-    return entry;
+    return Option.some(entry);
   }
 
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const { type } = yield* fileSystem.lstat(path.join(folder, entry.name));
 
-  const typed: FileSystem.DirectoryEntry = {
-    name: entry.name,
-    type,
-  };
+  const looked = yield* fileSystem.lstat(path.join(folder, entry.name)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
 
-  return typed;
+  return Option.map(looked, ({ type }): FileSystem.DirectoryEntry => {
+    return {
+      name: entry.name,
+      type,
+    };
+  });
 });
 
 /**
  * The entries of a folder whose name is listed, every one by default, each with its own type, in no particular order: a
  * symbolic link is a `SymbolicLink`, neither the file nor the folder it names, so a dangling one does not fail the
  * listing. The platform's `readDirectoryEntries` may answer `Unknown` for an entry; here it is looked at itself,
- * without following it, so no entry is `Unknown`. Fails with the platform's error where the folder cannot be listed.
+ * without following it, so no entry is `Unknown`, and one that is gone by then is left out. Fails with the platform's
+ * error where the folder cannot be listed.
  */
 export const folderEntries = Effect.fn('folderEntries')(function* (folder: string, isListed: Predicate.Predicate<string> = Function.constTrue) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -40,7 +42,7 @@ export const folderEntries = Effect.fn('folderEntries')(function* (folder: strin
     return isListed(name);
   });
 
-  return yield* Effect.forEach(
+  const typed = yield* Effect.forEach(
     listed,
     (entry) => {
       return typedEntry(folder, entry);
@@ -49,39 +51,63 @@ export const folderEntries = Effect.fn('folderEntries')(function* (folder: strin
       concurrency: READS_AT_ONCE,
     },
   );
+
+  return Array.getSomes(typed);
 });
 
 /**
- * The entries of one type below the folder at a path from the root of a walk, by path from the root.
+ * A walk: the folder it starts from, the types of the entries it finds, and the names it reads.
  */
-const pathsOfType = (at: string, entries: readonly FileSystem.DirectoryEntry[], type: FileSystem.File.Type): readonly string[] => {
-  const ofType = Array.filter(entries, (entry) => {
-    return entry.type === type;
+interface Walk {
+  readonly found: readonly FileSystem.File.Type[];
+  readonly isWalked: Predicate.Predicate<string>;
+  readonly root: string;
+}
+
+/**
+ * The entries of the given types below the folder at a path from the root of a walk, by path from the root.
+ */
+const pathsOfTypes = (at: string, entries: readonly FileSystem.DirectoryEntry[], types: readonly FileSystem.File.Type[]): readonly string[] => {
+  const ofTypes = Array.filter(entries, (entry) => {
+    return Array.contains(types, entry.type);
   });
 
-  return Array.map(ofType, ({ name }) => {
+  return Array.map(ofTypes, ({ name }) => {
     return String.concat(at, name);
   });
 };
 
 /**
- * The files below the folders at the given paths from a root (`''` for the root itself, `nested/` for one below it), a
- * level of folders at a time.
+ * The entries of the folder at a path from the root of a walk. A folder below the root that is gone since its parent
+ * was listed holds none; the root itself has to be there.
  */
-const filesOfLevel = Effect.fnUntraced(function* (root: string, folders: readonly string[], isWalked: Predicate.Predicate<string>): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
+const walkedEntries = Effect.fnUntraced(function* ({ isWalked, root }: Walk, at: string) {
+  const path = yield* Path.Path;
+  const entries = folderEntries(path.join(root, at), isWalked);
+
+  if (String.isEmpty(at)) {
+    return yield* entries;
+  }
+
+  return yield* Effect.catchReason(entries, 'PlatformError', 'NotFound', Function.constant(Effect.succeed(Array.empty<FileSystem.DirectoryEntry>())));
+});
+
+/**
+ * What a walk finds below the folders at the given paths from its root (`''` for the root itself, `nested/` for one
+ * below it), a level of folders at a time.
+ */
+const foundBelow = Effect.fnUntraced(function* (walk: Walk, folders: readonly string[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
   if (Array.isReadonlyArrayEmpty(folders)) {
     return [];
   }
 
-  const path = yield* Path.Path;
-
   const levels = yield* Effect.forEach(
     folders,
     (at) => {
-      return Effect.map(folderEntries(path.join(root, at), isWalked), (entries) => {
+      return Effect.map(walkedEntries(walk, at), (entries) => {
         return {
-          files: pathsOfType(at, entries, 'File'),
-          folders: pathsOfType(at, entries, 'Directory'),
+          folders: pathsOfTypes(at, entries, ['Directory']),
+          found: pathsOfTypes(at, entries, walk.found),
         };
       });
     },
@@ -90,8 +116,8 @@ const filesOfLevel = Effect.fnUntraced(function* (root: string, folders: readonl
     },
   );
 
-  const files = Array.flatMap(levels, (level) => {
-    return level.files;
+  const found = Array.flatMap(levels, (level) => {
+    return level.found;
   });
 
   const deeper = Array.flatMap(levels, (level) => {
@@ -100,18 +126,44 @@ const filesOfLevel = Effect.fnUntraced(function* (root: string, folders: readonl
     });
   });
 
-  const below = yield* filesOfLevel(root, deeper, isWalked);
+  const below = yield* foundBelow(walk, deeper);
 
-  return Array.appendAll(files, below);
+  return Array.appendAll(found, below);
 });
 
 /**
  * The files below a folder, however deep, by their path from it with `/` between its parts, whatever the platform; the
  * files of a level come before those below it, in no other order. An entry whose name `isWalked` refuses (a
  * `node_modules` folder, a hidden file) is passed over and never read, so a tool that writes there while the walk runs
- * cannot fail it. No symbolic link is followed or found, whatever it names, so the walk stays in the folder and never
- * loops. Fails with the platform's error where a folder cannot be listed.
+ * cannot fail it.
+ *
+ * A symbolic link is neither followed nor found, whatever it names: a file a link names is missing here, a dangling
+ * link fails nothing, and the walk stays in the folder and never loops. {@link filesAndLinksBelow} finds the links too.
+ *
+ * An entry that is gone since its folder was listed counts as not there. Fails with the platform's error where the
+ * folder itself is not there, or one cannot be listed.
  */
-export const filesBelow = Effect.fn('filesBelow')(function* (folder: string, isWalked: Predicate.Predicate<string> = Function.constTrue) {
-  return yield* filesOfLevel(folder, [''], isWalked);
+export const filesBelow = Effect.fn('filesBelow')((folder: string, isWalked: Predicate.Predicate<string> = Function.constTrue) => {
+  const walk: Walk = {
+    found: ['File'],
+    isWalked,
+    root: folder,
+  };
+
+  return foundBelow(walk, ['']);
+});
+
+/**
+ * The files and the symbolic links below a folder, as {@link filesBelow} finds the files: a link by its own path,
+ * whether it names a file, a folder or nothing, and never what is behind it. For a caller that clears a folder, where a
+ * link that is left counts as much as a file.
+ */
+export const filesAndLinksBelow = Effect.fn('filesAndLinksBelow')((folder: string, isWalked: Predicate.Predicate<string> = Function.constTrue) => {
+  const walk: Walk = {
+    found: ['File', 'SymbolicLink'],
+    isWalked,
+    root: folder,
+  };
+
+  return foundBelow(walk, ['']);
 });

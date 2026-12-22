@@ -10,6 +10,7 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/file-write.ts';
 import { matchesGlob } from '#src/shared/model/glob-match.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -97,7 +98,7 @@ const timestampRefusal = (options: NewFileOptions, { now, text, write }: Stamped
       fix: Option.getOrElse(Option.fromUndefinedOr(options.hint), () => {
         return `Name the file with the current UTC time (\`date -u +%Y%m%d%H%M%S\` prints it, ${current}) and write it again.`;
       }),
-      reason: `The new file ${write.path} ${problem}.`,
+      reason: `The new file ${shownName(write.path)} ${problem}.`,
     }),
   );
 };

@@ -1,0 +1,68 @@
+---
+title: Fly the trusses
+description: Raise, lower and tilt the Rails and the Flown battens, with the heads they carry.
+---
+
+Two kinds of truss move: the seven **Rails** over the Stage and the twenty **Flown battens** over the audience. `SetTrusses` takes a list for each.
+
+## Lower a Rail and tilt it
+
+Index 3 is the Rail in the middle. This brings its centre to 12 metres and raises its right end by 10°:
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-trusses.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-trusses --rail 3 --height 12 --tilt 10
+```
+
+</Tab>
+</Tabs>
+
+Write `Index` plain, not as an object that repeats its name.
+
+<Callout title="Always give the Index" type="warn">
+  The Stage does not miss it. An entry without one moves the first truss, on the audience's left.
+</Callout>
+
+## Bring a batten down over the crowd
+
+A Flown batten also takes `Travel`, how far it has come down toward the audience:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/fly-a-batten.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fly-a-batten.ts"'>../../../../examples/client/fly-a-batten.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-trusses --flown 0 --height 14 --tilt 10 --travel 0.2
+```
+
+</Tab>
+</Tabs>
+
+A Rail refuses `Travel`: it moves up and down and tilts, and goes nowhere else.
+
+## Give it time
+
+The trusses hang on chain hoists that move at most 0.467 metres a second, so 6 metres take 13 seconds. Send the request that long before you need the picture. A released truss rides back into the Show at the same speed.
+
+When you jump the transport, every truss is at its place at once.
+
+## Related
+
+- [SetTrusses in the API reference](/docs/reference/set-trusses)
+- [Program the moving heads](/docs/lights/heads), to aim what the truss carries

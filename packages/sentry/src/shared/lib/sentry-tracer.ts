@@ -1,4 +1,4 @@
-import { Context, Function, Match, MutableRef, Number, Option, type Random, Struct, Tracer } from 'effect';
+import { Context, Function, Match, MutableRef, Option, type Random, Schema, SchemaTransformation, Struct, Tracer } from 'effect';
 
 import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import type { SentrySamplingContext } from '#src/shared/lib/sentry-options.ts';
@@ -55,16 +55,30 @@ interface SentryTracerOptions {
 type SpanOptions = Parameters<Tracer.Tracer['span']>[0];
 
 /**
- * A draw in `[0, 1)` from the sampling context a service before it fixed, when it names a valid one.
+ * A draw in `[0, 1)`.
+ */
+const SampleRand = Schema.Finite.check(
+  Schema.isBetween({
+    exclusiveMaximum: true,
+    maximum: 1,
+    minimum: 0,
+  }),
+);
+
+/**
+ * Reads a draw from the text of a header: a decimal number, never `0x0`.
+ */
+const decodeSampleRand = Schema.decodeOption(Schema.String.check(Schema.isStringFinite()).pipe(Schema.decodeTo(SampleRand, SchemaTransformation.numberFromString)));
+
+/**
+ * The draw from the sampling context a service before it fixed, when it names a valid one.
  */
 const incomingSampleRandOf = (incoming: Option.Option<DynamicSamplingContext>) => {
   return incoming.pipe(
     Option.flatMap((context) => {
       return Option.fromUndefinedOr(context.sampleRand);
     }),
-    Option.flatMap(Number.parse),
-    Option.filter(Number.isGreaterThanOrEqualTo(0)),
-    Option.filter(Number.isLessThan(1)),
+    Option.flatMap(decodeSampleRand),
   );
 };
 

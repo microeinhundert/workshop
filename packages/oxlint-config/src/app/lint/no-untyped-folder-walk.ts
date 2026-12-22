@@ -107,13 +107,13 @@ export const noUntypedFolderWalk = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow a stat per entry of a listing for its type, and a listing whose entries may be Unknown; effect-kit’s folderEntries and filesBelow type every entry.',
+      description: 'Disallow a stat per entry of a listing for its type, and a listing whose entries may be Unknown; effect-kit’s folderEntries, filesBelow and filesAndLinksBelow type every entry.',
     },
     messages: {
       rawEntries:
-        '`readDirectoryEntries` may type an entry `Unknown`, where the file system does not say what it is, and a match on the types then drops the entry. List the folder with `folderEntries(folder)` of `@microeinhundert/effect-kit`, which looks at such an entry itself, or walk it with `filesBelow(folder)`.',
+        '`readDirectoryEntries` may type an entry `Unknown`, where the file system does not say what it is, and a match on the types then drops the entry. List the folder with `folderEntries(folder)` of `@microeinhundert/effect-kit`, which looks at such an entry itself, or walk it with `filesBelow(folder)`, or with `filesAndLinksBelow(folder)` where the symbolic links count too, as for a caller that clears the folder.',
       statPerEntry:
-        'This asks `stat` for the type of each entry of a listing. `stat` follows a symbolic link, so it fails on a dangling one, leaves the folder through a link and loops on a link to a folder above. `folderEntries(folder)` of `@microeinhundert/effect-kit` lists each entry with its own type, and `filesBelow(folder)` lists the files below a folder.',
+        'This asks `stat` for the type of each entry of a listing. `stat` follows a symbolic link, so it fails on a dangling one, leaves the folder through a link and loops on a link to a folder above. `folderEntries(folder)` of `@microeinhundert/effect-kit` lists each entry with its own type, `filesBelow(folder)` lists the files below a folder, and `filesAndLinksBelow(folder)` the links too, for a caller that clears the folder.',
     },
     type: 'problem',
   },
