@@ -43,11 +43,6 @@ namespace
 	 */
 	constexpr float LastStepSeconds = 1.0f / 60.0f;
 
-	/**
-	 * How much of the effects' light may change from one frame to the next for the haze it lights to count as steady: a hundredth, under what an eye tells.
-	 */
-	constexpr double SteadyShare = 0.01;
-
 	/** How far the effects' lights reach, metres: a flame lights the whole hall faintly, a fountain the front of it. */
 	constexpr double FlameLightReach = 60.0;
 	constexpr double SparkLightReach = 25.0;
@@ -381,39 +376,33 @@ void UPerihelionEffectsPart::ShowDevices()
 			Lumens += Light->IsVisible() ? Light->Intensity : 0.0;
 		}
 	}
-	KeepFogWhileSteady(Lumens);
-}
 
-void UPerihelionEffectsPart::KeepFogWhileSteady(const double Lumens)
-{
-	const bool bIsSteady = !FogFollows.GetValueOnGameThread() || FMath::Abs(Lumens - FogLumens) <= SteadyShare * FMath::Max(Lumens, FogLumens);
-	FogLumens = Lumens;
-	IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
-
-	// A weight set at the console or on the command line is someone's measure, and stays.
-	if (!Weight || bIsSteady != SettledFogWeight.IsSet() || (Weight->GetFlags() & ECVF_SetByMask) > ECVF_SetByCode)
+	if (FogFollows.GetValueOnGameThread())
 	{
-		return;
-	}
-
-	if (bIsSteady)
-	{
-		Weight->Set(*SettledFogWeight, ECVF_SetByCode);
-		SettledFogWeight.Reset();
+		FogHistory.Follow(Lumens);
 	}
 	else
 	{
-		SettledFogWeight = Weight->GetFloat();
-		Weight->Set(0.0f, ECVF_SetByCode);
+		FogHistory.Release();
 	}
 }
 
-void UPerihelionEffectsPart::EndPlay(const EEndPlayReason::Type Reason)
+UPerihelionEffectsPart::UPerihelionEffectsPart()
 {
-	// The weight is the engine's, not this world's: it goes back as it was.
-	KeepFogWhileSteady(0.0);
-	KeepFogWhileSteady(0.0);
-	Super::EndPlay(Reason);
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bTickEvenWhenPaused = true;
+}
+
+void UPerihelionEffectsPart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	FogHistory.ReleaseWhereIdle();
+}
+
+void UPerihelionEffectsPart::OnUnregister()
+{
+	FogHistory.Release();
+	Super::OnUnregister();
 }
 
 void UPerihelionEffectsPart::WritePlumes(const Perihelion::FEffectDevicesState& Devices)

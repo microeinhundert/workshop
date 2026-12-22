@@ -6,6 +6,7 @@
 #include "NiagaraComponent.h"
 
 #include "EffectDevices.h"
+#include "Effects/EffectsPart.h"
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
 #include "Score.h"
@@ -608,6 +609,55 @@ void FEffectsSpec::Define()
 			Show(FrameWith(FEffectDevicesState()));
 			Show(FrameWith(FEffectDevicesState()));
 			TestEqual(TEXT("the weight once all is dark"), Weight->GetFloat(), Settled);
+		});
+
+		It(TEXT("give the fog its history back on every way out of a burst, and leave a weight set for the run alone"), [this]() {
+			IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+			IConsoleVariable* const Follows = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Effects.FogFollows"));
+			UActorComponent* const Part = Stage->FindComponentByClass<UPerihelionEffectsPart>();
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight) || !TestNotNull(TEXT("the stage's setting"), Follows) || !TestNotNull(TEXT("the effects' part"), Part))
+			{
+				return;
+			}
+
+			const float Found = Weight->GetFloat();
+			TestTrue(TEXT("the engine keeps a history"), Found > 0.5f);
+
+			// The flame rises: each frame is brighter than the last.
+			double Since = 0.02;
+			const auto Rise = [this, &Since]() {
+				FEffectDevicesState Devices;
+				Devices.FlameUnits[0] = FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(Since, 0.55)};
+				Since += 0.02;
+				Show(FrameWith(Devices));
+			};
+
+			Rise();
+			TestEqual(TEXT("the weight as a flame rises"), Weight->GetFloat(), 0.0f);
+
+			Follows->Set(false, ECVF_SetByConsole);
+			Rise();
+			TestEqual(TEXT("the weight once the stage's setting is off"), Weight->GetFloat(), Found);
+			Follows->Set(true, ECVF_SetByConsole);
+
+			Rise();
+			TestEqual(TEXT("dropped again"), Weight->GetFloat(), 0.0f);
+			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter + 2);
+			Part->TickComponent(0.0f, LEVELTICK_PauseTick, nullptr);
+			TestEqual(TEXT("the weight in a world that stands still"), Weight->GetFloat(), Found);
+
+			// A capture's `--set` is a line of the engine's console variables.
+			Weight->Set(0.5f, ECVF_SetByConsoleVariablesIni);
+			Rise();
+			TestEqual(TEXT("a weight a capture set, as the flame rises"), Weight->GetFloat(), 0.5f);
+			Weight->Unset(ECVF_SetByConsoleVariablesIni);
+			TestEqual(TEXT("the weight without it"), Weight->GetFloat(), Found);
+
+			Rise();
+			TestEqual(TEXT("dropped once more"), Weight->GetFloat(), 0.0f);
+			Part->DestroyComponent();
+			TestEqual(TEXT("the weight once the part is gone"), Weight->GetFloat(), Found);
 		});
 
 		It(TEXT("carry each fountain's light up with its granules"), [this]() {

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Effects/FogHistory.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -29,9 +30,16 @@ public:
 	void BeginPlay() override;
 
 	/**
-	 * Gives the fog back its history (`KeepFogWhileSteady`).
+	 * Ticks, in a paused world too, only to give the fog its history back where no frame of the show is shown any more.
 	 */
-	void EndPlay(EEndPlayReason::Type Reason) override;
+	UPerihelionEffectsPart();
+
+	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	/**
+	 * Gives the fog its history back as the part leaves its world, however it does.
+	 */
+	void OnUnregister() override;
 
 	/** Reads `Show.Effects.Devices` and `Show.bIsSolo`. */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
@@ -97,18 +105,9 @@ private:
 	void ShowDevices();
 
 	/**
-	 * Keeps the volumetric fog's history only while the effects' light, lumens, holds steady. The engine blends each frame's lit haze from nine tenths of the last frame's
-	 * (`r.VolumetricFog.HistoryWeight`), which smooths its noise but leaves a third of a flame's glow in the air ten frames after the flame is out and comes as late to its flash. In a frame whose
-	 * light changes the haze is lit afresh, with more samples to a cell (`r.VolumetricFog.HistoryMissSupersampleCount`); in every other the engine's weight stands, so a hall without a burst looks
-	 * and costs what it did.
+	 * The volumetric fog's history, dropped while the flames' and the fountains' light changes.
 	 */
-	void KeepFogWhileSteady(double Lumens);
-
-	/**
-	 * The effects' light in the last frame, lumens, and the fog's own weight while its history is dropped.
-	 */
-	double FogLumens = 0.0;
-	TOptional<float> SettledFogWeight;
+	FFogHistory FogHistory;
 
 	/**
 	 * Writes the plumes that stand in the air where the beams' materials read them (`PlumeBlock`), unless none stands and none stood.
