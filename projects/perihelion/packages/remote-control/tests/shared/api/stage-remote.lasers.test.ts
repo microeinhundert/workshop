@@ -53,7 +53,14 @@ describe('Stage remote laser commands', () => {
           {
             bank: 'low',
             parameters: {
-              pattern: 'sway',
+              beams: 0,
+              fill: 0.5,
+              height: 5,
+              pan: -25,
+              pattern: 'line',
+              roll: 90,
+              tilt: 25,
+              width: 50,
             },
           },
           {
@@ -66,7 +73,8 @@ describe('Stage remote laser commands', () => {
           {
             gap: 0,
             parameters: {
-              isCued: true,
+              beams: 48,
+              pattern: 'circle',
             },
           },
         ],
@@ -78,9 +86,12 @@ describe('Stage remote laser commands', () => {
 
       const expected = yield* readJson(`{"Command": {"Lasers": [
         {"Index": 25, "Parameters": {"Level": {"Level": 1}}},
-        {"Bank": {"Bank": "Low"}, "Parameters": {"Pattern": {"Pattern": "Sway"}}},
+        {"Bank": {"Bank": "Low"}, "Parameters": {
+          "Beams": {"Beams": 0}, "Fill": {"Fill": 0.5}, "Height": {"Height": 5}, "Pan": {"Pan": -25}, "Pattern": {"Pattern": "Line"},
+          "Roll": {"Roll": 90}, "Tilt": {"Tilt": 25}, "Width": {"Width": 50}
+        }},
         {"Bank": {"Bank": "Gaps"}, "Gap": {"Gap": 9}, "Parameters": {"Phase": {"Phase": 90}}},
-        {"Gap": {"Gap": 0}, "Parameters": {"bIsCued": {"bIsCued": true}}}
+        {"Gap": {"Gap": 0}, "Parameters": {"Beams": {"Beams": 48}, "Pattern": {"Pattern": "Circle"}}}
       ]}}`);
 
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetLasers', expected)]);

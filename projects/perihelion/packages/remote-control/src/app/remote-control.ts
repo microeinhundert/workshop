@@ -29,7 +29,7 @@ export {
   TiltDegrees,
 } from '#src/shared/model/head-measures.ts';
 
-export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserCue, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand } from '#src/shared/model/lasers-command.ts';
+export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserBeamCount, LaserCue, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand, ScanOffset, ScanSize } from '#src/shared/model/lasers-command.ts';
 
 export { LightColour } from '#src/shared/model/light-colour.ts';
 

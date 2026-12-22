@@ -23,11 +23,12 @@ const GUARD = 'CommandRanges.cpp';
 /**
  * The files the check reads constants from, as a failure lists them where it finds a name in none.
  */
-const CONSTANT_FILES = 'Score.h, Backdrop.h, ShowFrame.h, CommandRanges.cpp, FixturePersonality.h';
+const CONSTANT_FILES = 'Score.h, Backdrop.h, ShowFrame.h, LaserBeams.h, LaserPersonality.h, CommandRanges.cpp, FixturePersonality.h';
 
 /**
  * Changes of the guard's ranges and the constants they name that the check cannot read, one for each way it reads
- * them: a body, the moving head, a helper's parameter, a text of a path and each way an expression fails.
+ * them: a body, the moving head, the laser projector, a helper's parameter, a text of a path and each way an expression
+ * fails.
  */
 const UNREADABLE_RANGES: readonly Unreadable[] = [
   {
@@ -52,6 +53,18 @@ const UNREADABLE_RANGES: readonly Unreadable[] = [
       file: 'FixturePersonality.h',
       found: 'no inline constexpr FFixturePersonality Profile',
       sought: 'inline constexpr FFixturePersonality Profile with its body in braces',
+    }),
+  },
+  {
+    change: {
+      file: 'laserPersonality',
+      from: 'inline constexpr FLaserPersonality ShowLaser',
+      to: 'inline constexpr FLaserPersonality ClubLaser',
+    },
+    failure: cppUnreadable({
+      file: 'LaserPersonality.h',
+      found: 'no inline constexpr FLaserPersonality ShowLaser',
+      sought: 'inline constexpr FLaserPersonality ShowLaser with its body in braces',
     }),
   },
   {

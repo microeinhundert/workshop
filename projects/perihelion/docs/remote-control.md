@@ -73,7 +73,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `bIsPlaying` | bool   | whether it plays on from there                                                         | true    |
 | `Rate`       | number | a multiple of real time, 0 to 8: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
 
-Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing, spinning and scanning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a laser's fan keeps flickering. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
+Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing and spinning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a flame burns out; a laser's figure stands, since the eye sees the mean of its scans. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
 
 ### NextAct
 
@@ -180,9 +180,9 @@ The stage also draws three values of each head that its mechanics report and no 
 
 ### SetLasers
 
-`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). An entry that names no projector is refused, since its plain `Index` would default to projector 0 (`Command.Lasers[0] names no projector: it gives an Index, a Bank or a Gap.`), and so is an `Index` beside a `Bank` or a `Gap`, which would be passed over (`Command.Lasers[0].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other.`). The projectors' beams follow their look.
+`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). An entry that names no projector is refused, since its plain `Index` would default to projector 0 (`Command.Lasers[0] names no projector: it gives an Index, a Bank or a Gap.`), and so is an `Index` beside a `Bank` or a `Gap`, which would be passed over (`Command.Lasers[0].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other.`).
 
-Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3): it draws its fan as one beam its scanners carry from ray to ray, so the rays share the projector's light, and a fan of many rays flickers on camera, a frame showing only the rays the scanners passed in its exposure of 1/200 s. A ray outside the projector's scan field (50°, about its bank's aim) is not drawn, and a ray that would cross the audience less than 3 m over the floor is blanked by the projector's safety zone, as a real projector's stored zones do in every mode: the desk takes any look, and the stage shows what the projector would.
+Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3) with one beam, which its scanners carry along a figure in a box the desk places in the scan field, 25° either side of the projector's axis. Scanned whole, a line is a sheet of light and a circle a tunnel; drawn as beams, a line is a fan and a circle a cone. Whatever it draws shares the one beam's light, so a single beam is the strongest and a wide sheet the faintest. The stage shows the mean of the scans, a steady figure, as an eye sees it. What lies outside the scan field is not drawn, and light that would cross the audience less than 3 m over the floor is blanked by the projector's safety zone, as a real projector's stored zones do in every mode: the desk takes any look, and the stage shows what the projector would.
 
 | Entry field  | Type   | Range                                                                                                                                                                                                                   |
 | ------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -191,16 +191,21 @@ Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-
 | `Gap`        | int    | the gap column, 0 to 9 from the audience's left: its projectors are 6 + 2 `Gap` and 7 + 2 `Gap`                                                                                                                         |
 | `Parameters` | object | `FPerihelionLaserParameters` (`FLaserState`), below                                                                                                                                                                     |
 
-| Parameter  | Type   | Range and unit                                                                                      |
-| ---------- | ------ | --------------------------------------------------------------------------------------------------- |
-| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each bank drawing it its own way                     |
-| `Phase`    | number | the pattern's movement, degrees (playback turns it once every 16 beats)                             |
-| `Color`    | colour | each channel the modulation of the red (638 nm), green (520 nm) or blue (450 nm) diode line, 0 to 1 |
-| `Level`    | number | the output, 0 to 1, scaling every line                                                              |
-| `bIsCued`  | bool   | whether the answer Cue's laser look runs on this projector                                          |
-| `CueLevel` | number | how far the Cue's look has taken over the beams, 0 to 1                                             |
-| `Cue`      | enum   | the Cue's look, `Sheet`, `Split`, `Off` or `Orbit`                                                  |
-| `CuePhase` | number | the Cue look's movement, degrees (playback turns it once every 8 beats)                             |
+| Parameter | Type   | Range and unit                                                                                                                                                 |
+| --------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Pattern` | enum   | the figure: `Line`, from the box's left edge to its right, or `Circle`, the ellipse that fills the box                                                         |
+| `Beams`   | int    | how many separate beams the figure is drawn as, spread evenly along it, 1 to 48; 0 scans it whole                                                              |
+| `Pan`     | number | where the figure's centre lies across the scan field, degrees off the projector's axis, −25 to 25: positive to the audience's right                            |
+| `Tilt`    | number | where it lies up the scan field, −25 to 25: positive up                                                                                                        |
+| `Width`   | number | the box's width, degrees, 0 to 50                                                                                                                              |
+| `Height`  | number | the box's height, degrees, 0 to 50; it bends a line into a wave of one and a half lengths                                                                      |
+| `Roll`    | number | the figure's turn about its centre, degrees: positive raises its end on the audience's right, and 90 stands a sheet upright                                    |
+| `Fill`    | number | the share of the figure lit at once, 0 to 1: under 1 a lit stretch runs along it with the phase, a chase where it is drawn as beams                            |
+| `Phase`   | number | the figure's movement, degrees: a turn sends a wave on by its length, a circle round once and a lit stretch once along the figure                              |
+| `Color`   | colour | each channel the modulation of the red (638 nm), green (520 nm) or blue (450 nm) diode line, 0 to 1; at like power the green line looks five times the red one |
+| `Level`   | number | the output, 0 to 1, scaling every line                                                                                                                         |
+
+A look nothing sets but its colour and level is one beam along the projector's axis.
 
 ### Release
 
@@ -256,7 +261,7 @@ A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/P
 
 A run holds a View and moment from the start, so a capture shows the same picture every time: `-PerihelionView=<View>` (its name, or in kebab case, `in-crowd`), `-PerihelionTime=<seconds>` and `-PerihelionPaused`. A value the stage cannot read is logged (`LogPerihelionStage`) and ignored.
 
-`-PerihelionPaused` is a capture's hold, not a desk's: it freezes the moment with every device in it (`FDesk::Freeze`), so a strobe stands at its phase at that moment, a gobo and the animation wheel at the angle they reach there and a laser's scanners on the rays they pass then, however long the engine takes to load before the frame is written; a command lands the heads as a jump to the moment would, and `SetTransport` ends the freeze.
+`-PerihelionPaused` is a capture's hold, not a desk's: it freezes the moment with every device in it (`FDesk::Freeze`), so a strobe stands at its phase at that moment and a gobo and the animation wheel at the angle they reach there, however long the engine takes to load before the frame is written; a command lands the heads as a jump to the moment would, and `SetTransport` ends the freeze.
 
 Three captures of one frozen moment, each 30 frames after the agent capture's barrier, differ by 0.03 to 0.12/255 on average, and by 0.11 to 0.25/255 on the LED wall (Floor at 61 s, 21 December 2026), what is left being the renderer's history (temporal upscaling, MegaLights, the volumetric fog), which keeps converging over more frames.
 
@@ -310,8 +315,8 @@ SetFixtures {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"I
 → 200 {"Command":{"Fixtures":[{"Id":{},"Group":{"Group":"Rails"},"Index":{"Index":3},"Parameters":{"Pan":{"Pan":30},"Tilt":{"Tilt":45},"MoveSpeed":{},"Dimmer":{"Dimmer":1},"Shutter":{},"ShutterMode":{},"StrobeRate":{},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{},"Cto":{},"ColorWheel":{},"Zoom":{},"FocusDistance":{},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{},"RotatingGoboAngle":{},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]}}
 SetTrusses {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}}
 → 200 {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}}
-SetLasers {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Comb"}, "Level": {"Level": 0.5}}}]}}
-→ 200 {"Command":{"Lasers":[{"Index":1,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Comb"},"Phase":{},"Color":{},"Level":{"Level":0.5},"bIsCued":{},"CueLevel":{},"Cue":{},"CuePhase":{}}}]}}
+SetLasers {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Circle"}, "Level": {"Level": 0.5}}}]}}
+→ 200 {"Command":{"Lasers":[{"Index":1,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Circle"},"Beams":{},"Pan":{},"Tilt":{},"Width":{},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{},"Level":{"Level":0.5}}}]}}
 GetState {}
 → 200 {"ReturnValue":{"Seconds":16.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":34.666666666666664,"Act":4,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Programmer","ShowSource":"Programmer","FixturesSource":"Programmer","TrussesSource":"Programmer","LasersSource":"Programmer"}}
 Release {"Command": {"Channels": ["Fixtures"]}}

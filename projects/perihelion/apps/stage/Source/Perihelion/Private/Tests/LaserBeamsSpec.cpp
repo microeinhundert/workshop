@@ -7,6 +7,7 @@
 #include "LaserBeams.h"
 #include "PerihelionStage.h"
 #include "RigLayout.h"
+#include "RigSolids.h"
 #include "Score.h"
 #include "Stage/Desk.h"
 #include "StagePart.h"
@@ -26,85 +27,104 @@ UWorld* World = nullptr;
 /** The stage, built from the Generator's meshes. */
 APerihelionStage* Stage = nullptr;
 
-/** The angle between two directions, degrees. */
-static double DegreesBetween(const FVector& A, const FVector& B)
-{
-	return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(A.GetSafeNormal().Dot(B.GetSafeNormal()), -1.0, 1.0)));
-}
-
-/** How far a point of the stage plan lies from the nearest surface of the hall a beam can end on, metres. */
-static double FromHallSurface(const FVector& Point)
-{
-	using namespace Perihelion::VenueLayout;
-
-	const double Ground = Point.Z < RakeStart ? 0.0 : (Point.Z - RakeStart) * RakeSlope;
-	const bool bOverDeck = FMath::Abs(Point.X) <= PlatformWidth / 2.0 && FMath::Abs(Point.Z - PlatformCentreZ) <= PlatformDepth / 2.0;
-
-	const double Distances[] = {FMath::Abs(FMath::Abs(Point.X) - SideWall), FMath::Abs(Point.Y - CeilingHeight), FMath::Abs(Point.Z - BackWall), FMath::Abs(Point.Z - UpstageEnd), FMath::Abs(Point.Y - Ground)};
-	double Nearest = TNumericLimits<double>::Max();
-
-	for (const double Distance : Distances)
-	{
-		Nearest = FMath::Min(Nearest, Distance);
-	}
-
-	if (bOverDeck)
-	{
-		Nearest = FMath::Min(Nearest, FMath::Abs(Point.Y - DeckTop));
-	}
-
-	return Nearest;
-}
-
-/** Whether a point of the stage plan lies inside the hall, with a millimetre's give. */
-static bool IsInHall(const FVector& Point)
-{
-	using namespace Perihelion::VenueLayout;
-
-	return FMath::Abs(Point.X) <= SideWall + Millimetre && Point.Y >= -Millimetre && Point.Y <= CeilingHeight + Millimetre && Point.Z >= UpstageEnd - Millimetre && Point.Z <= BackWall + Millimetre;
-}
-
-/** The direction a beam's pan and tilt name: pan about the up axis from the audience (+z) toward +x, then tilt up from level. */
-static FVector Named(const double Pan, const double Tilt)
-{
-	// Level, the bearing is (sin pan, 0, cos pan); the tilt raises it by tan tilt per unit of level run.
-	return FVector(FMath::Sin(FMath::DegreesToRadians(Pan)), FMath::Tan(FMath::DegreesToRadians(Tilt)), FMath::Cos(FMath::DegreesToRadians(Pan))).GetSafeNormal();
-}
-
 /** A colour's luminance, its lumens where it is a flux: the Y row of the sRGB primaries (Rec. 709, D65). */
 static double Luminance(const FLinearColor& Color)
 {
 	return 0.2126729 * Color.R + 0.7151522 * Color.G + 0.0721750 * Color.B;
 }
 
-/** A frame of 20 s in which one projector lights its first rays green at full, a spacing apart in pan about its aim, and every other ray of the rig is dark. */
-static Perihelion::FShowFrame Fan(const Perihelion::FLaserProjector& Projector, const int32 Rays, const double SpacingDegrees)
+/**
+ * A line of a width across the scan field's middle, scanned whole.
+ */
+static Perihelion::FLaserState Sheet(const double Width)
+{
+	return {.Beams = 0, .Width = Width, .Color = FLinearColor::Green, .Level = 1.0};
+}
+
+/**
+ * The share of a pass the beam is on.
+ */
+static double OnShare(const Perihelion::LaserBeams::FScan& Scan)
+{
+	double Share = 0.0;
+
+	for (const Perihelion::LaserBeams::FStretch& Stretch : Scan.Stretches)
+	{
+		Share += Stretch.Share;
+	}
+
+	return Share;
+}
+
+/**
+ * The share of a pass spent between two pans, held beams and running ones alike.
+ */
+static double ShareBetween(const Perihelion::LaserBeams::FScan& Scan, const double Least, const double Most)
+{
+	double Share = 0.0;
+
+	for (const Perihelion::LaserBeams::FStretch& Stretch : Scan.Stretches)
+	{
+		const double Middle = (Stretch.From.X + Stretch.To.X) / 2.0;
+		Share += Middle >= Least && Middle <= Most ? Stretch.Share : 0.0;
+	}
+
+	return Share;
+}
+
+/**
+ * The lines of a frame among the rig as it hangs in it.
+ */
+static TArray<Perihelion::LaserBeams::FBeamLine> LinesIn(const Perihelion::FShowFrame& Frame)
 {
 	using namespace Perihelion;
 
-	FShowFrame Frame;
-	Frame.Show.Clock.Seconds = 20.0;
-	Frame.DeviceSeconds = 20.0;
-	Frame.Lasers[Projector.Index].Color = FLinearColor::Green;
-	Frame.Lasers[Projector.Index].Level = 1.0;
+	FRigSolids Solids;
+	Solids.Pose(Frame);
+	TArray<LaserBeams::FBeamLine> Lines;
+	LaserBeams::LinesOf(Frame, Solids, Lines);
 
-	const LaserBeams::FScanAim Aim = LaserBeams::AimOf(Projector);
+	return Lines;
+}
 
-	for (int32 Ray = 0; Ray < Rays; ++Ray)
+/**
+ * How far light runs from a point before it meets the hall or the first of the rig's solids, metres, each of them asked.
+ */
+static double FirstInTheWay(const Perihelion::FRigSolids& Solids, const FVector& Start, const FVector& Along)
+{
+	double Reach = Perihelion::LaserBeams::ReachInHall(Start, Along);
+
+	for (const Perihelion::FRigSolid& Solid : Solids.All())
 	{
-		FLaserBeam& Beam = Frame.LaserBeams[Projector.FirstBeam + Ray];
-		Beam.Pan = Projector.Side * Aim.Bearing + (Ray - (Rays - 1) / 2.0) * SpacingDegrees;
-		Beam.Tilt = Aim.Elevation;
-		Beam.Level = 1.0;
+		Reach = FMath::Min(Reach, Solid.DistanceAlong(Start, Along).Get(Reach));
 	}
+
+	return Reach;
+}
+
+/**
+ * A frame at a moment of the score in which one projector alone shows a look.
+ */
+static Perihelion::FShowFrame Alone(const int32 Projector, const Perihelion::FLaserState& Look)
+{
+	using namespace Perihelion;
+
+	FShowFrame Frame = Score::FrameAt(20.0, false);
+
+	for (FLaserState& Laser : Frame.Lasers)
+	{
+		Laser = FLaserState();
+	}
+
+	Frame.Lasers[Projector] = Look;
 
 	return Frame;
 }
 
 /** The lasers' instances of a stage: each instance's transform, and every instance's custom data. */
-static TPair<TArray<FTransform>, TArray<float>> LaserInstances(APerihelionStage& Shown)
+static TPair<TArray<FTransform>, TArray<float>> LaserInstances(const APerihelionStage& Shown)
 {
-	const UInstancedStaticMeshComponent* const Beams = FindObjectFast<UInstancedStaticMeshComponent>(&Shown, FName(TEXT("LaserBeams")));
+	const UInstancedStaticMeshComponent* const Beams = FindObjectFast<UInstancedStaticMeshComponent>(const_cast<APerihelionStage*>(&Shown), FName(TEXT("LaserBeams")));
 	TPair<TArray<FTransform>, TArray<float>> Instances;
 
 	if (!Beams)
@@ -118,6 +138,54 @@ static TPair<TArray<FTransform>, TArray<float>> LaserInstances(APerihelionStage&
 	}
 
 	Instances.Value = Beams->PerInstanceSMCustomData;
+
+	return Instances;
+}
+
+/**
+ * How a world comes to a held moment: where its show plays from, at what rate and for how many frames, and how many it is then held for.
+ */
+struct FApproach
+{
+	double StartSeconds = 0.0;
+	float FrameRate = 60.0f;
+	int32 PlayedFrames = 0;
+	int32 HeldFrames = 0;
+};
+
+/**
+ * The lasers' instances of a stage in a world of its own that plays up to a moment and holds it, as a capture does.
+ */
+static TPair<TArray<FTransform>, TArray<float>> InstancesHeldAt(const double Seconds, const FApproach& Approach)
+{
+	UWorld* const Held = UWorld::CreateWorld(EWorldType::Game, false);
+	GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(Held);
+	APerihelionStage* const Shown = Held->SpawnActor<APerihelionStage>();
+
+	FPerihelionTransport Transport;
+	Transport.Seconds = Approach.StartSeconds;
+	Transport.bIsPlaying = true;
+	Shown->SetTransport(Transport);
+
+	for (int32 Frame = 0; Frame < Approach.PlayedFrames; ++Frame)
+	{
+		Shown->Tick(1.0f / Approach.FrameRate);
+	}
+
+	Transport.Seconds = Seconds;
+	Transport.bIsPlaying = false;
+	Shown->SetTransport(Transport);
+	// A capture's hold, which freezes the devices with the moment.
+	Shown->Freeze();
+
+	for (int32 Frame = 0; Frame < Approach.HeldFrames; ++Frame)
+	{
+		Shown->Tick(1.0f / 60.0f);
+	}
+
+	TPair<TArray<FTransform>, TArray<float>> Instances = LaserInstances(*Shown);
+	GEngine->DestroyWorldContext(Held);
+	Held->DestroyWorld(false);
 
 	return Instances;
 }
@@ -154,94 +222,180 @@ void FLaserBeamsSpec::Define()
 		});
 	});
 
-	Describe(TEXT("Direction"), [this]() {
-		It(TEXT("points at the audience at pan 0, toward +x at positive pan and up at positive tilt"), [this]() {
-			FLaserBeam Beam;
-			TestTrue(TEXT("pan 0, tilt 0 is +z"), LaserBeams::Direction(Beam).Equals(FVector(0.0, 0.0, 1.0), 1e-9));
-			Beam.Pan = 90.0;
-			TestTrue(TEXT("pan 90 is +x"), LaserBeams::Direction(Beam).Equals(FVector(1.0, 0.0, 0.0), 1e-9));
-			Beam.Pan = 0.0;
-			Beam.Tilt = 30.0;
-			TestTrue(TEXT("tilt 30 rises at 30 degrees"), FMath::IsNearlyEqual(FMath::RadiansToDegrees(FMath::Asin(LaserBeams::Direction(Beam).Y)), 30.0, 1e-6));
+	Describe(TEXT("The scan field"), [this]() {
+		It(TEXT("lies about the projector's axis, pan to the audience's right and tilt up"), [this]() {
+			for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
+			{
+				const FVector Axis = LaserBeams::Direction(Projector, FVector2D::ZeroVector);
+				const FVector Right = LaserBeams::Direction(Projector, FVector2D(10.0, 0.0));
+				const FVector Up = LaserBeams::Direction(Projector, FVector2D(0.0, 10.0));
+				TestTrue(FString::Printf(TEXT("Projector %d looks where its housing does"), Projector.Index), Axis.Equals((Projector.Aperture() - Projector.Housing).GetSafeNormal(), 1e-6));
+				TestTrue(FString::Printf(TEXT("Projector %d pans right"), Projector.Index), Right.X > Axis.X);
+				TestTrue(FString::Printf(TEXT("Projector %d tilts up"), Projector.Index), Up.Y > Axis.Y);
+				TestEqual(FString::Printf(TEXT("Projector %d's 10 degrees"), Projector.Index), FMath::RadiansToDegrees(FMath::Acos(Axis.Dot(Right))), 10.0, 1e-6);
+			}
+		});
+
+		It(TEXT("turns a straight line of the field into a flat sheet of the hall"), [this]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FVector Left = LaserBeams::Direction(Projector, FVector2D(-22.0, -9.0));
+			const FVector Middle = LaserBeams::Direction(Projector, FVector2D(4.0, -9.0));
+			const FVector Right = LaserBeams::Direction(Projector, FVector2D(22.0, -9.0));
+			// Three edges from one aperture lie in one plane where the volume they span is nothing: here, under a millimetre off at 40 m.
+			TestEqual(TEXT("Off the plane at 40 m, metres"), 40.0 * Left.Cross(Right).GetSafeNormal().Dot(Middle), 0.0, Millimetre);
+		});
+
+		It(TEXT("gives the point of the field a direction lies at"), [this]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[2];
+			const FVector2D Angles = LaserBeams::AnglesTo(Projector, LaserBeams::Direction(Projector, FVector2D(-17.0, 6.0)));
+			TestEqual(TEXT("Pan"), Angles.X, -17.0, 1e-6);
+			TestEqual(TEXT("Tilt"), Angles.Y, 6.0, 1e-6);
+		});
+
+		It(TEXT("ends 25 degrees off the axis"), [this]() {
+			TestTrue(TEXT("In its corner"), LaserBeams::IsInField(FVector2D(24.9, -24.9)));
+			TestFalse(TEXT("Past its side"), LaserBeams::IsInField(FVector2D(25.1, 0.0)));
+			TestFalse(TEXT("Past its top"), LaserBeams::IsInField(FVector2D(0.0, 25.1)));
 		});
 	});
 
-	Describe(TEXT("The lasers' beams"), [this]() {
-		BeforeEach([this]() {
-			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("LaserBeamsSpec"));
-			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
-			Stage = World->SpawnActor<APerihelionStage>();
+	Describe(TEXT("A pass of the scanners"), [this]() {
+		It(TEXT("holds one beam along the axis with all of its light for a look nothing else sets"), [this]() {
+			const LaserBeams::FScan Scan = LaserBeams::ScanOf(FLaserState());
+
+			if (TestEqual(TEXT("Stretches"), Scan.Stretches.Num(), 1))
+			{
+				TestTrue(TEXT("Held on the axis"), Scan.Stretches[0].From.IsZero() && Scan.Stretches[0].To.IsZero());
+				TestEqual(TEXT("Its share"), Scan.Stretches[0].Share, 1.0, 1e-9);
+			}
 		});
 
-		AfterEach([this]() {
-			GEngine->DestroyWorldContext(World);
-			World->DestroyWorld(false);
-			World = nullptr;
-			Stage = nullptr;
-		});
+		It(TEXT("shares one beam evenly among the beams of a fan, losing the blanked jumps between them"), [this]() {
+			const LaserBeams::FScan Scan = LaserBeams::ScanOf({.Beams = 9, .Width = 40.0});
 
-		It(TEXT("draw one instance per beam the frame shows, from its projector's aperture along its pan and tilt to the hall's first surface"), [this]() {
-			UInstancedStaticMeshComponent* const Beams = FindObjectFast<UInstancedStaticMeshComponent>(Stage, TEXT("LaserBeams"));
-
-			if (!TestNotNull(TEXT("the beams' instances"), Beams))
+			if (!TestEqual(TEXT("Beams"), Scan.Stretches.Num(), 9))
 			{
 				return;
 			}
 
-			TestEqual(TEXT("instances: a beam and its landing spot each"), Beams->GetInstanceCount(), 2 * LaserBeamCount);
-
-			for (const double Seconds : {32.109375, 41.75, 82.0})
+			for (int32 Beam = 0; Beam < 9; ++Beam)
 			{
-				const FShowFrame Frame = Score::FrameAt(Seconds, false);
-
-				for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
-				{
-					Part->ShowFrame(Frame);
-				}
-
-				int32 Lit = 0;
-				int32 Dark = 0;
-
-				for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
-				{
-					for (int32 Index = Projector.FirstBeam; Index < Projector.FirstBeam + Projector.Beams; ++Index)
-					{
-						const FLaserBeam& Beam = Frame.LaserBeams[Index];
-						FTransform Instance;
-						Beams->GetInstanceTransform(Index, Instance, false);
-						const FString Where = FString::Printf(TEXT("beam %d at %.3f s"), Index, Seconds);
-
-						// A ray the projector leaves out, masks or did not pass in the exposure is hidden, as an unlit one is.
-						if (!LaserBeams::LineOf(Frame, Index).bIsLit)
-						{
-							Dark += Beam.Level >= LaserBeams::DarkLevel ? 1 : 0;
-							FTransform Spot;
-							Beams->GetInstanceTransform(LaserBeamCount + Index, Spot, false);
-							TestTrue(*FString::Printf(TEXT("%s and its spot are hidden"), *Where), Instance.GetScale3D().IsNearlyZero() && Spot.GetScale3D().IsNearlyZero());
-							continue;
-						}
-
-						++Lit;
-						const FVector Start = StageSpace::Position(Projector.Aperture);
-						const FVector Axis = Instance.TransformVectorNoScale(StageSpace::Direction(FVector(0.0, 0.0, 1.0)));
-						const FVector End = Instance.TransformPosition(StageSpace::Position(FVector(0.0, 0.0, 1.0)));
-						const FVector PlanEnd = FVector(End.Y, End.Z, -End.X) / StageSpace::CentimetresPerMetre;
-
-						TestTrue(*FString::Printf(TEXT("%s leaves its aperture within a millimetre"), *Where), Instance.GetLocation().Equals(Start, 0.1));
-						TestTrue(*FString::Printf(TEXT("%s runs along its pan and tilt within 0.1 degrees"), *Where), DegreesBetween(Axis, StageSpace::Direction(Named(Beam.Pan, Beam.Tilt))) <= 0.1);
-						TestTrue(*FString::Printf(TEXT("%s ends inside the hall"), *Where), IsInHall(PlanEnd));
-						TestTrue(*FString::Printf(TEXT("%s ends on a surface of the hall within a millimetre"), *Where), FromHallSurface(PlanEnd) <= Millimetre);
-
-						// The landing spot is a drum centred where the beam meets the hall.
-						FTransform Spot;
-						Beams->GetInstanceTransform(LaserBeamCount + Index, Spot, false);
-						const FVector SpotCentre = Spot.TransformPosition(StageSpace::Position(FVector(0.0, 0.0, 0.5)));
-						TestTrue(*FString::Printf(TEXT("%s lands its spot where it ends, within a millimetre"), *Where), SpotCentre.Equals(End, 0.1));
-					}
-				}
-
-				AddInfo(FString::Printf(TEXT("%d beams shown at %.3f s, %d more programmed but not in the frame"), Lit, Seconds, Dark));
+				TestEqual(FString::Printf(TEXT("Beam %d's pan"), Beam), Scan.Stretches[Beam].From.X, -20.0 + 5.0 * Beam, 1e-9);
+				TestTrue(FString::Printf(TEXT("Beam %d is held"), Beam), Scan.Stretches[Beam].From == Scan.Stretches[Beam].To);
+				TestEqual(FString::Printf(TEXT("Beam %d's share"), Beam), Scan.Stretches[Beam].Share, Scan.Stretches[0].Share, 1e-9);
 			}
+
+			AddInfo(FString::Printf(TEXT("Nine beams 5 degrees apart: a pass of %.3f ms, the beam on for %.1f %% of it"), Scan.PassSeconds * 1000.0, OnShare(Scan) * 100.0));
+			TestTrue(TEXT("The jumps blank part of the pass"), OnShare(Scan) > 0.3 && OnShare(Scan) < 0.8);
+			TestTrue(TEXT("A pass is every dwell and every jump"), Scan.PassSeconds > 9 * LaserBeams::Personality.DwellPoints / LaserBeams::Personality.PointsPerSecond);
+		});
+
+		It(TEXT("scans a sheet unbroken from edge to edge, its light even but for the brighter edges the controller holds the beam at"), [this]() {
+			const LaserBeams::FScan Scan = LaserBeams::ScanOf(Sheet(40.0));
+			double Reached = -20.0;
+			double Points = 0.0;
+
+			for (const LaserBeams::FStretch& Stretch : Scan.Stretches)
+			{
+				TestEqual(TEXT("Each stretch starts where the last ended"), Stretch.From.X, Reached, 1e-9);
+				TestEqual(TEXT("And at the point the last ended at, so the sheet's rays run on across the seam"), Stretch.FirstPoint, Points, 1e-9);
+				TestEqual(TEXT("On the line"), Stretch.To.Y, 0.0, 1e-9);
+				Reached = Stretch.To.X;
+				Points = Stretch.LastPoint;
+			}
+
+			TestEqual(TEXT("The far edge"), Reached, 20.0, 1e-9);
+			TestEqual(TEXT("Two points a degree"), Points, 80.0, 1e-9);
+
+			const double Edge = ShareBetween(Scan, -20.0, -19.0);
+			const double Middle = ShareBetween(Scan, -0.99, 0.01);
+			AddInfo(FString::Printf(TEXT("A 40 degree sheet: the edge's degree %.1f times the middle's, a pass of %.3f ms"), Edge / Middle, Scan.PassSeconds * 1000.0));
+			TestTrue(TEXT("The edge's degree is over twice as bright as the middle's"), Edge > 2.0 * Middle && Middle > 0.0);
+			TestEqual(TEXT("Both edges alike"), ShareBetween(Scan, 19.0, 20.0), Edge, 1e-9);
+			TestEqual(TEXT("Even between them"), ShareBetween(Scan, 9.01, 10.0), Middle, 0.05 * Middle);
+		});
+	});
+
+	Describe(TEXT("A figure in the scan field"), [this]() {
+		It(TEXT("bends a line with a height into a wave that runs with the phase"), [this]() {
+			FLaserState Wave = Sheet(30.0);
+			Wave.Height = 8.0;
+			double Highest = -90.0;
+			double Lowest = 90.0;
+
+			for (const LaserBeams::FStretch& Stretch : LaserBeams::ScanOf(Wave).Stretches)
+			{
+				Highest = FMath::Max(Highest, Stretch.To.Y);
+				Lowest = FMath::Min(Lowest, Stretch.To.Y);
+			}
+
+			TestEqual(TEXT("Its crest, degrees"), Highest, 4.0, 0.05);
+			TestEqual(TEXT("Its trough, degrees"), Lowest, -4.0, 0.05);
+
+			const LaserBeams::FScan Before = LaserBeams::ScanOf(Wave);
+			Wave.Phase = 90.0;
+			const LaserBeams::FScan After = LaserBeams::ScanOf(Wave);
+
+			if (TestTrue(TEXT("Drawn at either phase"), !Before.Stretches.IsEmpty() && !After.Stretches.IsEmpty()))
+			{
+				TestTrue(TEXT("Its end rises or falls as it runs"), FMath::Abs(After.Stretches[0].From.Y - Before.Stretches[0].From.Y) > 2.0);
+			}
+		});
+
+		It(TEXT("closes a circle with the beam never off, no point of it brighter than the rest"), [this]() {
+			const LaserBeams::FScan Scan = LaserBeams::ScanOf({.Pattern = ELaserPattern::Circle, .Beams = 0, .Pan = 3.0, .Tilt = 5.0, .Width = 20.0, .Height = 20.0});
+
+			if (!TestTrue(TEXT("Stretches"), Scan.Stretches.Num() >= 48))
+			{
+				return;
+			}
+
+			for (const LaserBeams::FStretch& Stretch : Scan.Stretches)
+			{
+				TestEqual(TEXT("10 degrees off its centre"), FVector2D::Distance(Stretch.From, FVector2D(3.0, 5.0)), 10.0, 1e-6);
+				TestEqual(TEXT("An even share"), Stretch.Share, 1.0 / Scan.Stretches.Num(), 1e-6);
+			}
+
+			TestTrue(TEXT("Closed"), Scan.Stretches[0].From.Equals(Scan.Stretches.Last().To, 1e-6));
+			TestEqual(TEXT("The beam is on for the whole pass"), OnShare(Scan), 1.0, 1e-6);
+		});
+
+		It(TEXT("turns a figure about its centre"), [this]() {
+			const LaserBeams::FScan Scan = LaserBeams::ScanOf({.Beams = 2, .Pan = 5.0, .Tilt = -5.0, .Width = 20.0, .Roll = 30.0});
+
+			if (TestEqual(TEXT("Beams"), Scan.Stretches.Num(), 2))
+			{
+				TestTrue(TEXT("The right end is raised"), Scan.Stretches[1].From.Equals(FVector2D(5.0 + 10.0 * UE_DOUBLE_SQRT_3 / 2.0, 0.0), 1e-6));
+				TestTrue(TEXT("The left end is lowered"), Scan.Stretches[0].From.Equals(FVector2D(5.0 - 10.0 * UE_DOUBLE_SQRT_3 / 2.0, -10.0), 1e-6));
+			}
+		});
+
+		It(TEXT("lights only the filled share of a figure, and runs it along with the phase"), [this]() {
+			FLaserState Chase = {.Beams = 8, .Width = 35.0, .Fill = 0.25};
+			const LaserBeams::FScan First = LaserBeams::ScanOf(Chase);
+			Chase.Phase = 90.0;
+			const LaserBeams::FScan Next = LaserBeams::ScanOf(Chase);
+
+			if (TestEqual(TEXT("Beams lit"), First.Stretches.Num(), 2) && TestEqual(TEXT("Beams lit a quarter turn on"), Next.Stretches.Num(), 2))
+			{
+				TestEqual(TEXT("The first pair"), First.Stretches[0].From.X, -17.5, 1e-9);
+				TestEqual(TEXT("The next pair"), Next.Stretches[0].From.X, -7.5, 1e-9);
+			}
+
+			TestEqual(TEXT("Nothing filled, nothing drawn"), LaserBeams::ScanOf({.Beams = 0, .Width = 30.0, .Fill = 0.0}).Stretches.Num(), 0);
+		});
+
+		It(TEXT("leaves out what lies past the scan field"), [this]() {
+			const LaserBeams::FScan Cut = LaserBeams::ScanOf({.Beams = 0, .Pan = 20.0, .Width = 20.0});
+			TestTrue(TEXT("Something is left"), Cut.Stretches.Num() > 0);
+
+			for (const LaserBeams::FStretch& Stretch : Cut.Stretches)
+			{
+				TestTrue(FString::Printf(TEXT("%g degrees is in the field"), Stretch.To.X), Stretch.To.X <= 25.0 + 1e-9);
+			}
+
+			// The fan's beams stand at 8, 14, 20, 26 and 32 degrees.
+			TestEqual(TEXT("Beams of a fan past its edge"), LaserBeams::ScanOf({.Beams = 5, .Pan = 20.0, .Width = 24.0}).Stretches.Num(), 3);
 		});
 	});
 
@@ -265,177 +419,247 @@ void FLaserBeamsSpec::Define()
 				TestTrue(*FString::Printf(TEXT("A spectral line shown within the screen's gamut: %s"), *Line.ToString()), Line.R >= 0.0f && Line.G >= 0.0f && Line.B >= 0.0f);
 			}
 		});
+	});
 
-		It(TEXT("shares one beam among the rays it draws, losing the blanked jumps between them"), [this]() {
-			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
-			const FLinearColor Drawn = LaserBeams::DrawnFlux(FLinearColor::Green);
+	Describe(TEXT("The light in the hall"), [this]() {
+		It(TEXT("carries a sheet's light on, less what the scanners blank, whatever the sheet is cut into"), [this]() {
+			const TArray<LaserBeams::FBeamLine> Lines = LinesIn(Alone(1, Sheet(40.0)));
+			const double Full = Luminance(LaserBeams::DrawnFlux(FLinearColor::Green));
+			double Lumens = 0.0;
 
-			const FShowFrame Single = Fan(Projector, 1, 5.0);
-			TestEqual(TEXT("One ray takes the whole beam, with no jump"), LaserBeams::ScanOf(Single, Projector).OnShare, 1.0);
-			TestNearlyEqual(TEXT("One ray's lumens"), Luminance(LaserBeams::LineOf(Single, Projector.FirstBeam).MeanFlux), Luminance(Drawn), 1e-3 * Luminance(Drawn));
-
-			const FShowFrame Nine = Fan(Projector, 9, 5.0);
-			const LaserBeams::FScan Scan = LaserBeams::ScanOf(Nine, Projector);
-			double Shared = 0.0;
-
-			for (int32 Ray = 0; Ray < 9; ++Ray)
+			for (const LaserBeams::FBeamLine& Line : Lines)
 			{
-				Shared += Luminance(LaserBeams::LineOf(Nine, Projector.FirstBeam + Ray).MeanFlux);
+				Lumens += Luminance(Line.Flux);
+				TestTrue(TEXT("Leaves the aperture"), Line.Start.Equals(RigLayout::LaserProjectors()[1].Aperture(), Millimetre));
 			}
 
-			AddInfo(FString::Printf(TEXT("Nine rays 5 degrees apart: a pass of %.3f ms, the beam on for %.1f %% of it"), Scan.PassSeconds * 1000.0, Scan.OnShare * 100.0));
-			TestEqual(TEXT("Rays drawn"), Scan.Drawn, 9);
-			TestTrue(TEXT("The jumps blank part of the pass"), Scan.OnShare > 0.3 && Scan.OnShare < 1.0);
-			TestTrue(TEXT("A pass is every dwell and every jump"), Scan.PassSeconds > 9 * LaserBeams::Personality.DwellPoints / LaserBeams::Personality.PointsPerSecond);
-			TestNearlyEqual(TEXT("The rays share the beam's light, less the blanking"), Shared, Luminance(Drawn) * Scan.OnShare, 1e-3 * Luminance(Drawn));
+			TestEqual(TEXT("Lumens"), Lumens, Full * OnShare(LaserBeams::ScanOf(Sheet(40.0))), 1e-3 * Full);
 		});
+	});
 
-		It(TEXT("shows the camera the rays its scanners pass in the exposure, which average to what the eye sees"), [this]() {
-			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
-			FShowFrame Many = Fan(Projector, Projector.Beams, 1.5);
-			const LaserBeams::FScan Scan = LaserBeams::ScanOf(Many, Projector);
-			AddInfo(FString::Printf(TEXT("%d rays 1.5 degrees apart: a pass of %.2f ms against the exposure's 5 ms"), Scan.Drawn, Scan.PassSeconds * 1000.0));
+	Describe(TEXT("The light's way"), [this]() {
+		It(TEXT("ends a beam on a flown batten in its way, and lets it on once the batten is gone"), [this]() {
+			// The low right projector aims at the front bank's batten at x 5, z 8, half of its 9 m to either side, flown down to 8 m: its face is 56 cm this side of the batten's axis.
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FVector Target(8.0, 8.15, 7.44);
+			const FVector2D Aim = LaserBeams::AnglesTo(Projector, Target - Projector.Aperture());
+			FShowFrame Frame = Alone(1, {.Pan = Aim.X, .Tilt = Aim.Y, .Color = FLinearColor::Green, .Level = 1.0});
+			Frame.Flown[1].Height = 8.0;
+			Frame.Flown[1].Tilt = 0.0;
+			const TArray<LaserBeams::FBeamLine> Stopped = LinesIn(Frame);
+			Frame.Flown[1].Height = 15.0;
+			const TArray<LaserBeams::FBeamLine> Free = LinesIn(Frame);
 
-			TestTrue(TEXT("A pass outlasts the exposure"), Scan.PassSeconds > LaserBeams::ExposureSeconds);
-
-			constexpr int32 Moments = 1000;
-			TArray<double> Recorded;
-			Recorded.SetNumZeroed(Projector.Beams);
-			int32 FewestShown = Projector.Beams;
-			int32 MostShown = 0;
-
-			for (int32 Moment = 0; Moment < Moments; ++Moment)
+			if (TestEqual(TEXT("Lines at the batten"), Stopped.Num(), 1) && TestEqual(TEXT("Lines past it"), Free.Num(), 1))
 			{
-				Many.DeviceSeconds = 20.0 + Moment * 0.0031;
-				int32 Shown = 0;
-
-				for (int32 Ray = 0; Ray < Projector.Beams; ++Ray)
-				{
-					const LaserBeams::FBeamLine Line = LaserBeams::LineOf(Many, Projector.FirstBeam + Ray);
-					Shown += Line.bIsLit ? 1 : 0;
-					Recorded[Ray] += Luminance(Line.Flux) / Moments;
-				}
-
-				FewestShown = FMath::Min(FewestShown, Shown);
-				MostShown = FMath::Max(MostShown, Shown);
-			}
-
-			AddInfo(FString::Printf(TEXT("Rays a frame shows: %d to %d of %d"), FewestShown, MostShown, Projector.Beams));
-			TestTrue(TEXT("No frame shows every ray"), MostShown < Projector.Beams);
-			TestTrue(TEXT("Every frame shows some"), FewestShown > 0);
-
-			for (int32 Ray = 0; Ray < Projector.Beams; ++Ray)
-			{
-				const double Mean = Luminance(LaserBeams::LineOf(Many, Projector.FirstBeam + Ray).MeanFlux);
-				TestNearlyEqual(*FString::Printf(TEXT("Ray %d's light over many frames, what the eye sees"), Ray), Recorded[Ray], Mean, 0.05 * Mean);
-			}
-
-			const FShowFrame Few = Fan(Projector, 3, 1.5);
-			TestTrue(TEXT("A short pass fits in the exposure"), LaserBeams::ScanOf(Few, Projector).PassSeconds < LaserBeams::ExposureSeconds);
-
-			for (int32 Ray = 0; Ray < 3; ++Ray)
-			{
-				TestTrue(*FString::Printf(TEXT("A short pass shows ray %d in the frame"), Ray), LaserBeams::LineOf(Few, Projector.FirstBeam + Ray).bIsLit);
+				TestTrue(FString::Printf(TEXT("Ends on the batten: %s"), *Stopped[0].FromEnd.ToString()), Stopped[0].FromEnd.Equals(Target, 0.1));
+				TestTrue(FString::Printf(TEXT("Runs on behind it: %s"), *Free[0].FromEnd.ToString()), FVector::Distance(Free[0].FromEnd, Projector.Aperture()) > 20.0);
 			}
 		});
 
-		It(TEXT("blanks a ray that would cross the audience less than 3 m over the floor, and leaves out a ray outside its scan field"), [this]() {
-			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
-			const LaserBeams::FScanAim Aim = LaserBeams::AimOf(Projector);
-			FShowFrame Frame = Fan(Projector, 3, 5.0);
-			Frame.LaserBeams[Projector.FirstBeam].Tilt = -8.0;
-			Frame.LaserBeams[Projector.FirstBeam + 2].Pan = Projector.Side * Aim.Bearing + LaserBeams::Personality.ScanDegrees / 2.0 + 1.0;
+		It(TEXT("ends every stretch of the show at the first thing in its way, as asking every solid for it does"), [this]() {
+			int32 OnRig = 0;
+			int32 Wrong = 0;
 
-			const LaserBeams::FBeamLine Low = LaserBeams::LineOf(Frame, Projector.FirstBeam);
-			const LaserBeams::FBeamLine Wide = LaserBeams::LineOf(Frame, Projector.FirstBeam + 2);
-			const TOptional<double> Clearance = LaserBeams::AudienceClearance(Low.Start, Low.End);
-
-			TestTrue(TEXT("The low ray crosses the audience under 3 m"), Clearance.IsSet() && *Clearance < 3.0);
-			TestTrue(TEXT("The low ray is masked"), Low.Dark == LaserBeams::EBeamDark::Masked && !Low.bIsLit);
-			TestTrue(TEXT("The wide ray is out of the scan field"), Wide.Dark == LaserBeams::EBeamDark::OutOfScan && !Wide.bIsLit);
-			TestEqual(TEXT("The projector draws the masked ray and the middle one, not the wide one"), LaserBeams::ScanOf(Frame, Projector).Drawn, 2);
-			TestTrue(TEXT("The middle ray shows"), LaserBeams::LineOf(Frame, Projector.FirstBeam + 1).bIsLit);
-
-			const TOptional<double> Middle = LaserBeams::AudienceClearance(LaserBeams::LineOf(Frame, Projector.FirstBeam + 1).Start, LaserBeams::LineOf(Frame, Projector.FirstBeam + 1).End);
-			TestTrue(TEXT("The middle ray keeps 3 m over the audience"), !Middle.IsSet() || *Middle >= 3.0);
-		});
-
-		It(TEXT("keeps every ray of the score at least 3 m over the audience wherever it shows"), [this]() {
-			int32 Masked = 0;
-			int32 OutOfScan = 0;
-
-			for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 0.25)
+			for (const double Seconds : {5.6, 9.4, 30.5, 43.1, 80.6})
 			{
 				const FShowFrame Frame = Score::FrameAt(Seconds, false);
-				TArray<LaserBeams::FBeamLine> Lines;
-				Lines.SetNum(LaserBeamCount);
-				LaserBeams::LinesOf(Frame, Lines);
+				FRigSolids Solids;
+				Solids.Pose(Frame);
 
-				for (const LaserBeams::FBeamLine& Line : Lines)
+				for (const LaserBeams::FBeamLine& Line : LinesIn(Frame))
 				{
-					Masked += Line.Dark == LaserBeams::EBeamDark::Masked ? 1 : 0;
-					OutOfScan += Line.Dark == LaserBeams::EBeamDark::OutOfScan ? 1 : 0;
-
-					if (Line.bIsLit)
-					{
-						const TOptional<double> Clearance = LaserBeams::AudienceClearance(Line.Start, Line.End);
-
-						if (Clearance && *Clearance < LaserBeams::Personality.AudienceClearanceMetres)
-						{
-							AddError(FString::Printf(TEXT("A ray at %.2f s shows %.2f m over the audience"), Seconds, *Clearance));
-							return;
-						}
-					}
+					const FVector Along = (Line.FromEnd - Line.Start).GetSafeNormal();
+					const double Reach = FirstInTheWay(Solids, Line.Start, Along);
+					OnRig += Reach < LaserBeams::ReachInHall(Line.Start, Along) ? 1 : 0;
+					Wrong += FMath::IsNearlyEqual(FVector::Distance(Line.Start, Line.FromEnd), Reach, 1e-6) ? 0 : 1;
 				}
 			}
 
-			AddInfo(FString::Printf(TEXT("Over the loop at 4 frames a second: %d rays masked by the safety zone, %d outside the scan field"), Masked, OutOfScan));
+			AddInfo(FString::Printf(TEXT("%d stretches end on the rig"), OnRig));
+			TestTrue(TEXT("Some end on the rig"), OnRig > 10);
+			TestEqual(TEXT("Stretches that end elsewhere"), Wrong, 0);
 		});
 
-		It(TEXT("costs the game thread little for every beam of the rig"), [this]() {
-			const FShowFrame Frame = Score::FrameAt(41.75, false);
-			TArray<LaserBeams::FBeamLine> Lines;
-			Lines.SetNum(LaserBeamCount);
+		It(TEXT("cuts a batten's shadow out of a sheet and leaves the sheet whole beside it"), [this]() {
+			// Aimed close to the batten's right end at x 9.5, so the sheet's right edge passes it.
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FVector2D Aim = LaserBeams::AnglesTo(Projector, FVector(9.0, 8.15, 7.44) - Projector.Aperture());
+			FLaserState Look = Sheet(2.0 * (25.0 - FMath::Abs(Aim.X)));
+			Look.Pan = Aim.X;
+			Look.Tilt = Aim.Y;
+			FShowFrame Frame = Alone(1, Look);
+			Frame.Flown[1].Height = 8.0;
+			Frame.Flown[1].Tilt = 0.0;
+			int32 Short = 0;
+			int32 Long = 0;
 
-			constexpr int32 Frames = 300;
+			for (const LaserBeams::FBeamLine& Line : LinesIn(Frame))
+			{
+				const double Reach = FVector::Distance(Line.FromEnd, Line.Start);
+				Short += Reach < 14.0 ? 1 : 0;
+				Long += Reach > 20.0 ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("%d stretches end on the batten and %d run past it"), Short, Long), Short > 0 && Long > 0);
+		});
+
+		It(TEXT("blanks what would cross the audience less than 3 m over the floor, and draws the rest"), [this]() {
+			// The low pair stands 4.7 m up at the stage's front: level it clears the audience, 8 degrees down it does not.
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
+			const auto Aimed = [&Projector](const double Elevation) {
+				const double Radians = FMath::DegreesToRadians(Elevation);
+				const FVector2D Angles = LaserBeams::AnglesTo(Projector, FVector(0.0, FMath::Sin(Radians), FMath::Cos(Radians)));
+				return LinesIn(Alone(0, {.Pan = Angles.X, .Tilt = Angles.Y, .Color = FLinearColor::Green, .Level = 1.0}));
+			};
+
+			TestEqual(TEXT("Lines 8 degrees down"), Aimed(-8.0).Num(), 0);
+			const TArray<LaserBeams::FBeamLine> Up = Aimed(1.0);
+
+			if (TestEqual(TEXT("Lines a degree up"), Up.Num(), 1))
+			{
+				TestTrue(TEXT("Its clearance"), LaserBeams::AudienceClearance(Up[0].Start, Up[0].FromEnd).Get(0.0) >= 3.0);
+			}
+		});
+	});
+
+	Describe(TEXT("The light of a frame"), [this]() {
+		It(TEXT("holds still while the devices' clock runs: an eye sees the mean of the passes, not the pass"), [this]() {
+			FShowFrame Frame = Alone(1, {.Beams = 26, .Width = 40.0, .Height = 6.0, .Color = FLinearColor::Green, .Level = 1.0});
+			const TArray<LaserBeams::FBeamLine> Now = LinesIn(Frame);
+			Frame.DeviceSeconds += 0.0031;
+			const TArray<LaserBeams::FBeamLine> Later = LinesIn(Frame);
+
+			if (TestEqual(TEXT("Every beam of the fan, now"), Now.Num(), 26) && TestEqual(TEXT("And 3.1 ms later"), Later.Num(), 26))
+			{
+				for (int32 Line = 0; Line < Now.Num(); ++Line)
+				{
+					TestTrue(FString::Printf(TEXT("Line %d"), Line), Now[Line].Flux == Later[Line].Flux && Now[Line].FromEnd == Later[Line].FromEnd);
+				}
+			}
+		});
+
+		It(TEXT("shows none of it in the solo view"), [this]() {
+			FShowFrame Frame = Alone(1, Sheet(40.0));
+			TestTrue(TEXT("Shown on the stage"), LinesIn(Frame).Num() > 0);
+			Frame.Show.bIsSolo = true;
+			TestEqual(TEXT("Shown in the solo view"), LinesIn(Frame).Num(), 0);
+		});
+
+		It(TEXT("costs the game thread little at the score's fullest moment"), [this]() {
+			FRigSolids Solids;
+			TArray<LaserBeams::FBeamLine> Lines;
+			FShowFrame Fullest;
+			int32 Most = 0;
+
+			for (int32 Half = 0; Half < FMath::FloorToInt32(2.0 * Score::LoopSeconds); ++Half)
+			{
+				const FShowFrame Frame = Score::FrameAt(0.5 * Half, false);
+				Solids.Pose(Frame);
+				LaserBeams::LinesOf(Frame, Solids, Lines);
+
+				if (Lines.Num() > Most)
+				{
+					Most = Lines.Num();
+					Fullest = Frame;
+				}
+			}
+
+			constexpr int32 Frames = 200;
 			const double Start = FPlatformTime::Seconds();
 
 			for (int32 Each = 0; Each < Frames; ++Each)
 			{
-				LaserBeams::LinesOf(Frame, Lines);
+				Solids.Pose(Fullest);
+				LaserBeams::LinesOf(Fullest, Solids, Lines);
 			}
 
 			const double Milliseconds = (FPlatformTime::Seconds() - Start) * 1000.0 / Frames;
-			AddInfo(FString::Printf(TEXT("The %d beams of a frame as drawn: %.3f ms"), LaserBeamCount, Milliseconds));
-			TestTrue(FString::Printf(TEXT("%.3f ms a frame"), Milliseconds), Milliseconds < 0.5);
+			AddInfo(FString::Printf(TEXT("%d stretches of light at %.2f s: %.3f ms"), Most, Fullest.Show.Clock.Seconds, Milliseconds));
+			TestTrue(TEXT("Something to draw"), Most > 0);
+			TestTrue(FString::Printf(TEXT("%.3f ms a frame"), Milliseconds), Milliseconds < 1.5);
+		});
+	});
+
+	Describe(TEXT("The lasers on the stage"), [this]() {
+		BeforeEach([this]() {
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("LaserBeamsSpec"));
+			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			Stage = World->SpawnActor<APerihelionStage>();
+		});
+
+		AfterEach([this]() {
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+			World = nullptr;
+			Stage = nullptr;
+		});
+
+		It(TEXT("draw one instance per stretch of light, in a box that holds it, and hide the rest"), [this]() {
+			if (!TestNotNull(TEXT("The beams' instances"), FindObjectFast<UInstancedStaticMeshComponent>(Stage, TEXT("LaserBeams"))))
+			{
+				return;
+			}
+
+			// A moment with many stretches, then one with few, so the second must hide what the first showed.
+			for (const double Seconds : {5.5, 9.0, 41.75, 22.5})
+			{
+				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const TArray<LaserBeams::FBeamLine> Lines = LinesIn(Frame);
+
+				for (UPerihelionStagePart* const Part : TInlineComponentArray<UPerihelionStagePart*>(Stage))
+				{
+					Part->ShowFrame(Frame);
+				}
+
+				const TPair<TArray<FTransform>, TArray<float>> Instances = LaserInstances(*Stage);
+				int32 Shown = 0;
+
+				for (int32 Index = 0; Index < Instances.Key.Num(); ++Index)
+				{
+					const FTransform& Box = Instances.Key[Index];
+
+					if (Box.GetScale3D().IsNearlyZero())
+					{
+						continue;
+					}
+
+					++Shown;
+
+					if (!Lines.IsValidIndex(Index))
+					{
+						continue;
+					}
+
+					const LaserBeams::FBeamLine& Line = Lines[Index];
+					const TConstArrayView<float> Data = TConstArrayView<float>(Instances.Value).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats);
+					const FVector Aperture = StageSpace::Position(Line.Start);
+					const FVector From = Aperture + FVector(Data[3], Data[4], Data[5]) * Data[9];
+					const FVector To = Aperture + FVector(Data[6], Data[7], Data[8]) * Data[10];
+					TestTrue(FString::Printf(TEXT("Instance %d at %.2f s leaves the aperture"), Index, Seconds), FVector(Data[0], Data[1], Data[2]).Equals(Aperture, 0.1));
+					TestTrue(FString::Printf(TEXT("Instance %d at %.2f s ends where its line does"), Index, Seconds), From.Equals(StageSpace::Position(Line.FromEnd), 0.5) && To.Equals(StageSpace::Position(Line.ToEnd), 0.5));
+
+					// The mesh spans -1 to 1 m across and up and 0 to 1 m along the plan's +z, Unreal's -x.
+					const FBox Mesh(FVector(-100.0, -100.0, -100.0), FVector(0.0, 100.0, 100.0));
+
+					for (const FVector& Point : {Aperture, From, To})
+					{
+						TestTrue(FString::Printf(TEXT("Instance %d at %.2f s holds its light"), Index, Seconds), Mesh.IsInsideOrOn(Box.InverseTransformPosition(Point)));
+					}
+				}
+
+				AddInfo(FString::Printf(TEXT("%d stretches of light at %.2f s"), Shown, Seconds));
+				TestEqual(FString::Printf(TEXT("Instances shown at %.2f s"), Seconds), Shown, Lines.Num());
+			}
 		});
 	});
 
 	Describe(TEXT("A held moment"), [this]() {
-		It(TEXT("runs its scanners on the devices' clock, so a fan flickers on while the desk holds the show"), [this]() {
-			const FLaserProjector& Projector = RigLayout::LaserProjectors()[0];
-			const FShowFrame Many = Fan(Projector, Projector.Beams, 1.5);
-			FShowFrame Later = Many;
-			Later.DeviceSeconds += 0.0031;
-			FShowFrame OtherShow = Many;
-			OtherShow.Show.Clock.Seconds += 0.0031;
-			int32 ChangedWithDevices = 0;
-			int32 ChangedWithShow = 0;
-
-			for (int32 Ray = 0; Ray < Projector.Beams; ++Ray)
-			{
-				const LaserBeams::FBeamLine Line = LaserBeams::LineOf(Many, Projector.FirstBeam + Ray);
-				ChangedWithDevices += Line.Flux == LaserBeams::LineOf(Later, Projector.FirstBeam + Ray).Flux ? 0 : 1;
-				ChangedWithShow += Line.Flux == LaserBeams::LineOf(OtherShow, Projector.FirstBeam + Ray).Flux ? 0 : 1;
-			}
-
-			TestTrue(TEXT("Rays the devices' clock changes"), ChangedWithDevices > 0);
-			TestEqual(TEXT("Rays the show's clock alone changes"), ChangedWithShow, 0);
-
-			// The desk holds 50.5 s, in act 3, whose lasers are lit, and every head comes to rest; the scanners still change what the stage shows.
+		It(TEXT("shows nothing new while the desk holds lit lasers and every head rests"), [this]() {
+			// 12 s, in act 0's sheet, whose lasers are lit.
 			FDesk Desk;
 			FPerihelionTransport Transport;
-			Transport.Seconds = 50.5;
+			Transport.Seconds = 12.0;
 			Transport.bIsPlaying = false;
 			Desk.SetTransport(Transport);
 
@@ -444,69 +668,36 @@ void FLaserBeamsSpec::Define()
 				Desk.Advance(1.0 / 60.0);
 			}
 
-			const double Before = Desk.Frame().DeviceSeconds;
 			const uint64 Revision = Desk.Revision();
 			Desk.Advance(1.0 / 60.0);
-
-			TestNearlyEqual(TEXT("The devices' clock ran on with the world's time"), Desk.Frame().DeviceSeconds - Before, 1.0 / 60.0, 1e-9);
-			TestTrue(TEXT("The desk shows something new while it holds lit lasers"), Desk.Revision() > Revision);
-			TestEqual(TEXT("The transport held"), Desk.Seconds(), 50.5);
+			TestTrue(TEXT("Lasers are lit"), LinesIn(Desk.Frame()).Num() > 0);
+			TestEqual(TEXT("Revision"), Desk.Revision(), Revision);
 		});
 
 		It(TEXT("lays the same beams in two worlds, whatever frames led each there (#2423)"), [this]() {
-			TPair<TArray<FTransform>, TArray<float>> Runs[2];
-
-			for (int32 Run = 0; Run < 2; ++Run)
-			{
-				UWorld* const Held = UWorld::CreateWorld(EWorldType::Game, false, *FString::Printf(TEXT("LaserBeamsSpecHeld%d"), Run));
-				GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(Held);
-				APerihelionStage* const Shown = Held->SpawnActor<APerihelionStage>();
-
-				// The first world plays up to the moment at 60 frames a second, the second from further back at 24, and each then holds it for a different number of frames.
-				FPerihelionTransport Transport;
-				Transport.Seconds = Run == 0 ? 40.0 : 12.0;
-				Transport.bIsPlaying = true;
-				Shown->SetTransport(Transport);
-
-				for (int32 Frame = 0; Frame < (Run == 0 ? 105 : 30); ++Frame)
-				{
-					Shown->Tick(Run == 0 ? 1.0f / 60.0f : 1.0f / 24.0f);
-				}
-
-				Transport.Seconds = 41.75;
-				Transport.bIsPlaying = false;
-				Shown->SetTransport(Transport);
-				// A capture's hold, which freezes the scanners with the moment.
-				Shown->Freeze();
-
-				for (int32 Frame = 0; Frame < (Run == 0 ? 10 : 37); ++Frame)
-				{
-					Shown->Tick(1.0f / 60.0f);
-				}
-
-				Runs[Run] = LaserInstances(*Shown);
-				GEngine->DestroyWorldContext(Held);
-				Held->DestroyWorld(false);
-			}
-
-			if (!TestEqual(TEXT("Instances in the first world"), Runs[0].Key.Num(), 2 * LaserBeamCount) || !TestEqual(TEXT("Instances in the second world"), Runs[1].Key.Num(), 2 * LaserBeamCount))
-			{
-				return;
-			}
-
+			// The first world plays up to the moment at 60 frames a second, the second from further back at 24, and each then holds it for a different number of frames.
+			const TPair<TArray<FTransform>, TArray<float>> Runs[] = {
+				InstancesHeldAt(41.75, {.StartSeconds = 40.0, .FrameRate = 60.0f, .PlayedFrames = 105, .HeldFrames = 10}),
+				InstancesHeldAt(41.75, {.StartSeconds = 12.0, .FrameRate = 24.0f, .PlayedFrames = 30, .HeldFrames = 37}),
+			};
 			int32 Differing = 0;
 			int32 Shown = 0;
 
-			for (int32 Instance = 0; Instance < Runs[0].Key.Num(); ++Instance)
+			for (int32 Instance = 0; Instance < FMath::Min(Runs[0].Key.Num(), Runs[1].Key.Num()); ++Instance)
 			{
+				const bool bIsHidden = Runs[0].Key[Instance].GetScale3D().IsNearlyZero();
 				Differing += Runs[0].Key[Instance].Equals(Runs[1].Key[Instance], 0.0) ? 0 : 1;
-				Shown += Runs[0].Key[Instance].GetScale3D().IsNearlyZero() ? 0 : 1;
+				Shown += bIsHidden ? 0 : 1;
+
+				for (int32 Float = 0; !bIsHidden && Float < LaserBeams::InstanceDataFloats; ++Float)
+				{
+					Differing += Runs[0].Value[Instance * LaserBeams::InstanceDataFloats + Float] == Runs[1].Value[Instance * LaserBeams::InstanceDataFloats + Float] ? 0 : 1;
+				}
 			}
 
 			AddInfo(FString::Printf(TEXT("Instances shown at the held moment: %d"), Shown));
-			TestTrue(TEXT("Some beams show at the held moment"), Shown > 0);
-			TestEqual(TEXT("Instances placed otherwise in the two worlds"), Differing, 0);
-			TestTrue(TEXT("Every instance's custom data the same in the two worlds"), Runs[0].Value == Runs[1].Value);
+			TestTrue(TEXT("Some light shows at the held moment"), Shown > 0);
+			TestEqual(TEXT("Transforms and floats that differ in the two worlds"), Differing, 0);
 		});
 	});
 }

@@ -15,7 +15,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
       const trusses = yield* againstStage(['set-trusses', '--rail', '3', '--height', '12', '--tilt', '10'], 200, {});
-      const lasers = yield* againstStage(['set-lasers', '--index', '1', '--pattern', 'comb', '--level', '0.5'], 200, {});
+      const lasers = yield* againstStage(['set-lasers', '--index', '1', '--pattern', 'circle', '--level', '0.5'], 200, {});
 
       assert.deepStrictEqual(trusses.bodies, [stageCallOf('SetTrusses', session.setTrusses)]);
       assert.deepStrictEqual(lasers.bodies, [stageCallOf('SetLasers', session.setLasers)]);
@@ -59,13 +59,13 @@ layer(NodeServices.layer, {
   it.effect('set-lasers programs a bank, a gap column, or a gap column’s projectors by their bank', () => {
     return Effect.gen(function* () {
       const bank = yield* againstStage(['set-lasers', '--bank', 'wing', '--level', '1'], 200, {});
-      const gap = yield* againstStage(['set-lasers', '--gap', '4', '--pattern', 'ladder'], 200, {});
+      const gap = yield* againstStage(['set-lasers', '--gap', '4', '--pattern', 'line'], 200, {});
       const both = yield* againstStage(['set-lasers', '--bank', 'gaps', '--gap', '9', '--phase', '90'], 200, {});
 
       const expected = yield* Effect.forEach(
         [
           '{"Command": {"Lasers": [{"Bank": {"Bank": "Wing"}, "Parameters": {"Level": {"Level": 1}}}]}}',
-          '{"Command": {"Lasers": [{"Gap": {"Gap": 4}, "Parameters": {"Pattern": {"Pattern": "Ladder"}}}]}}',
+          '{"Command": {"Lasers": [{"Gap": {"Gap": 4}, "Parameters": {"Pattern": {"Pattern": "Line"}}}]}}',
           '{"Command": {"Lasers": [{"Bank": {"Bank": "Gaps"}, "Gap": {"Gap": 9}, "Parameters": {"Phase": {"Phase": 90}}}]}}',
         ],
         readJson,
@@ -108,13 +108,13 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('set-lasers programs the answer Cue’s look and its switch', () => {
+  it.effect('set-lasers places, sizes, turns and moves a figure, and says how it is drawn', () => {
     return Effect.gen(function* () {
-      const { bodies } = yield* againstStage(['set-lasers', '--index', '2', '--cue', 'sheet', '--cue-level', '1', '--no-cued', '--cue-phase', '90', '--phase', '-45', '--color', '0,1,0.5'], 200, {});
+      const { bodies } = yield* againstStage(['set-lasers', '--index', '2', '--beams', '12', '--pan', '-10', '--tilt', '5', '--width', '40', '--height', '8', '--roll', '90', '--fill', '0.25', '--phase', '-45', '--color', '0,1,0.5'], 200, {});
 
       const expected = yield* readJson(
-        '{"Command": {"Lasers": [{"Index": 2, "Parameters": {"Cue": {"Cue": "Sheet"}, "CueLevel": {"CueLevel": 1}, "bIsCued": {"bIsCued": false}, ' +
-          '"CuePhase": {"CuePhase": 90}, "Phase": {"Phase": -45}, "Color": {"Color": {"R": 0, "G": 1, "B": 0.5, "A": 1}}}}]}}',
+        '{"Command": {"Lasers": [{"Index": 2, "Parameters": {"Beams": {"Beams": 12}, "Pan": {"Pan": -10}, "Tilt": {"Tilt": 5}, "Width": {"Width": 40}, "Height": {"Height": 8}, ' +
+          '"Roll": {"Roll": 90}, "Fill": {"Fill": 0.25}, "Phase": {"Phase": -45}, "Color": {"Color": {"R": 0, "G": 1, "B": 0.5, "A": 1}}}}]}}',
       );
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetLasers', expected)]);

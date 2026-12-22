@@ -1,7 +1,7 @@
 import { Function, Schema, Struct } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireColour, WireLaserCue } from '#src/shared/api/stage-wire.ts';
+import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { Degrees, Level, TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
 import { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMode } from '#src/shared/model/fixture-parameters.ts';
 import { FixtureEntry, FixtureGroup, FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
@@ -21,7 +21,7 @@ import {
   StrobeRate,
   TiltDegrees,
 } from '#src/shared/model/head-measures.ts';
-import { GapColumn, LaserBank, LaserEntry, LaserParameters, LaserPattern } from '#src/shared/model/lasers-command.ts';
+import { GapColumn, LaserBank, LaserBeamCount, LaserEntry, LaserParameters, LaserPattern, ScanOffset, ScanSize } from '#src/shared/model/lasers-command.ts';
 import { FlownEntry, FlownParameters, RailEntry, RailParameters } from '#src/shared/model/trusses-command.ts';
 
 /**
@@ -42,7 +42,7 @@ const WirePrism = Schema.Literals(['None', 'Circular', 'Linear']).transform(Pris
 /**
  * `EPerihelionLaserPattern` by the names Remote Control reads and writes.
  */
-const WireLaserPattern = Schema.Literals(['Sway', 'Comb', 'Tunnel', 'Ladder']).transform(LaserPattern.literals);
+const WireLaserPattern = Schema.Literals(['Line', 'Circle']).transform(LaserPattern.literals);
 
 /**
  * `EPerihelionLaserBank` by the names Remote Control reads and writes.
@@ -240,25 +240,31 @@ export const WireTrusses = Schema.Struct({
  */
 const WireLaserParameters = LaserParameters.mapFields(
   Struct.evolve({
+    beams: Function.constant(deskOptional('Beams', LaserBeamCount)),
     color: Function.constant(deskOptional('Color', WireColour)),
-    cue: Function.constant(deskOptional('Cue', WireLaserCue)),
-    cueLevel: Function.constant(deskOptional('CueLevel', Level)),
-    cuePhase: Function.constant(deskOptional('CuePhase', Degrees)),
-    isCued: Function.constant(deskOptional('bIsCued', Schema.Boolean)),
+    fill: Function.constant(deskOptional('Fill', Level)),
+    height: Function.constant(deskOptional('Height', ScanSize)),
     level: Function.constant(deskOptional('Level', Level)),
+    pan: Function.constant(deskOptional('Pan', ScanOffset)),
     pattern: Function.constant(deskOptional('Pattern', WireLaserPattern)),
     phase: Function.constant(deskOptional('Phase', Degrees)),
+    roll: Function.constant(deskOptional('Roll', Degrees)),
+    tilt: Function.constant(deskOptional('Tilt', ScanOffset)),
+    width: Function.constant(deskOptional('Width', ScanSize)),
   }),
 ).pipe(
   Schema.encodeKeys({
+    beams: 'Beams',
     color: 'Color',
-    cue: 'Cue',
-    cueLevel: 'CueLevel',
-    cuePhase: 'CuePhase',
-    isCued: 'bIsCued',
+    fill: 'Fill',
+    height: 'Height',
     level: 'Level',
+    pan: 'Pan',
     pattern: 'Pattern',
     phase: 'Phase',
+    roll: 'Roll',
+    tilt: 'Tilt',
+    width: 'Width',
   }),
 );
 

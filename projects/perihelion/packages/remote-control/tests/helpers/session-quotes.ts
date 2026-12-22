@@ -27,7 +27,7 @@ const SESSION_TEXT = unindent`
     "releaseAllAnswer": {"Command":{"Channels":[]}},
     "releaseFixtures": {"Command": {"Channels": ["Fixtures"]}},
     "setFixtures": {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}}}]}},
-    "setLasers": {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Comb"}, "Level": {"Level": 0.5}}}]}},
+    "setLasers": {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Circle"}, "Level": {"Level": 0.5}}}]}},
     "setShow": {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}}},
     "setTransport": {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}},
     "setTrusses": {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}},

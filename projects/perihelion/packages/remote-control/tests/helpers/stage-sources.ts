@@ -22,6 +22,7 @@ export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionShutterMode.h', name: 'EPerihelionShutterMode', path: 'SetFixtures.Command.Fixtures[].Parameters.ShutterMode' },
   { header: 'PerihelionPrism.h', name: 'EPerihelionPrism', path: 'SetFixtures.Command.Fixtures[].Parameters.Prism' },
   { header: 'PerihelionLaserBank.h', name: 'EPerihelionLaserBank', path: 'SetLasers.Command.Lasers[].Bank' },
+  { header: 'PerihelionLaserPattern.h', name: 'EPerihelionLaserPattern', path: 'SetLasers.Command.Lasers[].Parameters.Pattern' },
 ];
 
 /**
@@ -53,6 +54,8 @@ export const stageSources = Effect.gen(function* () {
     {
       backdrop: readModule('Public', 'Backdrop.h'),
       commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
+      laserBeams: readModule('Public', 'LaserBeams.h'),
+      laserPersonality: readModule('Public', 'LaserPersonality.h'),
       personality: readModule('Public', 'FixturePersonality.h'),
       score: readModule('Public', 'Score.h'),
       showFrame: readModule('Public', 'ShowFrame.h'),

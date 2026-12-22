@@ -11,14 +11,14 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       const { sources } = yield* stageSources;
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
 
-      // Declare()'s 31 declarations, three effects' 9 fields, five colours' 20 channels, a head's 28 channels and two
+      // Declare()'s 36 declarations, three effects' 9 fields, five colours' 20 channels, a head's 28 channels and two
       // trusses' 6 fields: a reading of the C++ that misses some reads fewer.
-      assert.strictEqual(count, 94);
+      assert.strictEqual(count, 99);
       assert.deepStrictEqual(differences, []);
     });
   });
 
-  it.effect('names every group, bank, prism and shutter mode as the stage’s enums do', () => {
+  it.effect('names every group, bank, pattern, prism and shutter mode as the stage’s enums do', () => {
     return Effect.gen(function* () {
       const { headers } = yield* stageSources;
       const differences = yield* Effect.fromResult(requireEnumDifferences(headers));

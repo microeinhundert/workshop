@@ -118,9 +118,6 @@ namespace Perihelion
 		/** Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds` before, then run up to it. */
 		void PreRoll();
 
-		/** Takes whether any laser projector is lit at the transport's moment. */
-		void RelightLasers();
-
 		/**
 		 * Takes the effect devices' shots at the transport's moment and records their firings on the devices' clock (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and
 		 * once the show has moved, the record is rebuilt from the score as playing up to the moment fires the devices, so one moment has one record however it was reached; while the
@@ -148,9 +145,6 @@ namespace Perihelion
 
 		/** Whether the moment is frozen, as a capture holds it (`Freeze`). */
 		bool bIsFrozen = false;
-
-		/** Whether any laser projector is lit at the transport's moment, so its scanners change what the stage shows while the desk holds; as of the last command or jump. */
-		bool bAreLasersLit = false;
 
 		/** The effect devices at the transport's moment and the moment they were taken at, as of the last command or jump (`TakeShots`), and their firings, in `ShotsOf`'s order. */
 		FEffectDevicesState MomentDevices;
