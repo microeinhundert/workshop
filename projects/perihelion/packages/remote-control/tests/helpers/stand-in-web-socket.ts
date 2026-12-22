@@ -69,6 +69,24 @@ const answerFor = Effect.fnUntraced(function* (text: string) {
 });
 
 /**
+ * The answer to a wrapped request, whatever it asks, that a stage of an API version gives to `GetApi`.
+ */
+export const versionAnswerFor = Effect.fnUntraced(function* (text: string, version: number) {
+  const { Parameters } = yield* decodeRequest(text);
+
+  return yield* encodeAnswer({
+    RequestId: Parameters.RequestId,
+    ResponseBody: {
+      ReturnValue: {
+        Version: version,
+        WebSocketMessages: [],
+      },
+    },
+    ResponseCode: 200,
+  });
+});
+
+/**
  * Runs a stand-in's handler on each message a connection receives, until it closes.
  */
 export const eachMessage = Effect.fnUntraced(function* (socket: Socket.Socket, handle: (text: string, writer: Socket.Writer) => Effect.Effect<void, Schema.SchemaError | Socket.SocketError>) {

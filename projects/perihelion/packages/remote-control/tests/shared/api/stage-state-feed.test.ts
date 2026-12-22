@@ -61,7 +61,7 @@ describe('The stage’s state feed', () => {
   it.live('sends a reader that joins while the last one leaves its subscribe after that unsubscribe, and stays subscribed', () => {
     return Effect.gen(function* () {
       const connection = yield* gatedPushes;
-      const stageStateFeed = yield* stageStateFeedOf(connection.remoteControlPushes);
+      const stageStateFeed = yield* stageStateFeedOf(connection.remoteControlPushes, Effect.void);
       const leaving = yield* stageStateFeed.states.pipe(Stream.runDrain, Effect.forkChild);
 
       yield* postedCount(connection.posted, 1);

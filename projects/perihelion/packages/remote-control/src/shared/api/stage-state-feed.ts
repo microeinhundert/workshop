@@ -1,6 +1,6 @@
 import { Context, Effect, Filter, Function, Option, Schema, Stream, SubscriptionRef, SynchronizedRef } from 'effect';
 
-import type { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
+import type { StageRequestFailure } from '#src/shared/api/stage-calls.ts';
 import type { RemoteControlPushes } from '#src/shared/model/remote-control-pushes.ts';
 import { STATE_PUSH_TYPE, SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE } from '#src/shared/model/stage-object.ts';
 
@@ -23,9 +23,10 @@ interface StageStateFeedPort {
   /**
    * The state the stage pushed last, as JSON: at once where a push has come and otherwise with the first, then each
    * later one, the newest next for a reader that falls behind. Fails with `RemoteControlUnreachable` once the
-   * connection closes, or where it closed before the read began.
+   * connection closes, or where it closed before the read began, and as the check of the stage's version does, before
+   * anything is subscribed.
    */
-  readonly states: Stream.Stream<Schema.Json, RemoteControlUnreachable>;
+  readonly states: Stream.Stream<Schema.Json, StageRequestFailure>;
 }
 
 /**
@@ -37,12 +38,13 @@ export class StageStateFeed extends Context.Service<StageStateFeed, StageStateFe
 
 /**
  * What a connection's feed holds: its messages to the stage, the state of the latest push (none before the first push
- * of a subscription), and how many readers it has.
+ * of a subscription), how many readers it has, and the check that the stage speaks the client's version.
  */
 interface Feed {
   readonly latest: SubscriptionRef.SubscriptionRef<Option.Option<Schema.Json>>;
   readonly readers: SynchronizedRef.SynchronizedRef<number>;
   readonly remoteControlPushes: RemoteControlPushes['Service'];
+  readonly versionCheck: Effect.Effect<void, StageRequestFailure>;
 }
 
 /**
@@ -76,12 +78,17 @@ const leave = (feed: Feed) => {
 
 /**
  * The state a reader of the feed reads: the latest at once where one has come, then each later one; a reader that falls
- * behind gets the newest next, not the states it missed. It fails once the connection closes.
+ * behind gets the newest next, not the states it missed. It subscribes only to a stage of the client's version, and
+ * fails once the connection closes.
  */
 const statesOf = (feed: Feed) => {
-  return Effect.acquireRelease(join(feed), () => {
+  const joined = Effect.acquireRelease(join(feed), () => {
     return leave(feed);
-  }).pipe(
+  });
+
+  // A connection that closed fails at once, for the reason it closed.
+  return Effect.raceFirst(feed.remoteControlPushes.closed, feed.versionCheck).pipe(
+    Effect.andThen(joined),
     Effect.as(
       SubscriptionRef.changes(feed.latest).pipe(
         Stream.filterMap(Filter.fromPredicateOption(Function.identity)),
@@ -99,15 +106,16 @@ const statesOf = (feed: Feed) => {
 
 /**
  * The feed of a connection for the scope of its layer: it keeps the state of every push of the stage, and shares one
- * subscription among its readers.
+ * subscription among its readers, each of which runs the check of the stage's version first.
  */
-export const stageStateFeedOf = Effect.fnUntraced(function* (remoteControlPushes: RemoteControlPushes['Service']) {
+export const stageStateFeedOf = Effect.fnUntraced(function* (remoteControlPushes: RemoteControlPushes['Service'], versionCheck: Feed['versionCheck']) {
   const messages = yield* remoteControlPushes.subscribe;
 
   const feed: Feed = {
     latest: yield* SubscriptionRef.make(Option.none<Schema.Json>()),
     readers: yield* SynchronizedRef.make(0),
     remoteControlPushes,
+    versionCheck,
   };
 
   yield* Stream.fromSubscription(messages).pipe(

@@ -8,14 +8,14 @@ import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE } from '#src/shared/model/stage-object.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
+import { againstAnyStage } from '#tests/helpers/stage-remote-fixtures.ts';
 
 describe('Stage remote API', () => {
   it.effect('reads the API’s version and the stage’s own WebSocket messages from the return value of GetApi, as the documented session answered it, a version the client is built for', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
 
-      const { requests, result } = yield* againstRemote(
+      const { requests, result } = yield* againstAnyStage(
         (stageRemote) => {
           return stageRemote.api;
         },
@@ -34,7 +34,7 @@ describe('Stage remote API', () => {
 
   it.effect('fails with RemoteAnswerUnreadable where the API’s version is no whole number from 1', () => {
     return Effect.gen(function* () {
-      const { result } = yield* againstRemote(
+      const { result } = yield* againstAnyStage(
         (stageRemote) => {
           return Effect.result(stageRemote.api);
         },

@@ -10,6 +10,7 @@ import {
   StageEndpoint,
   StageRemote,
   StageState,
+  type StageVersionUnsupported,
   webSocketRemoteControlLayer,
 } from '@microeinhundert/perihelion-remote-control';
 import { Console, Effect, Layer, Schema } from 'effect';
@@ -38,9 +39,9 @@ export interface ConnectionFlags {
 
 /**
  * A failure of the stage's client: nothing listened, a refusal of the call or of a field of its command, an unreadable
- * answer or a command the stage cannot take.
+ * answer, a command the stage cannot take or a stage of another version.
  */
-type ClientFailure = RemoteAnswerUnreadable | RemoteCallRefused | RemoteCommandInvalid | RemoteCommandRefused | RemoteControlUnreachable;
+type ClientFailure = RemoteAnswerUnreadable | RemoteCallRefused | RemoteCommandInvalid | RemoteCommandRefused | RemoteControlUnreachable | StageVersionUnsupported;
 
 /**
  * The connection over WebSocket to the endpoint: its requests and the messages it pushes.
