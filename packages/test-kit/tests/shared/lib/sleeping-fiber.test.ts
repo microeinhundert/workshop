@@ -5,7 +5,9 @@ import { TestClock } from 'effect/testing';
 import { forkUntilSleeping, untilSleeping } from '#src/shared/lib/sleeping-fiber.ts';
 
 /**
- * Work on the real clock, as real file-system or process work takes: the test clock does not move it on.
+ * Work on the real clock, as real file-system or process work takes.
+ *
+ * Live clock: the cases are about work the test clock does not move on, which only a wait on real time stands in for.
  */
 const realWork = Duration.millis(20).pipe(Effect.sleep, TestClock.withLive);
 
