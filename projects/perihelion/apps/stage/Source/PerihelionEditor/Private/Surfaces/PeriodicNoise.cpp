@@ -28,19 +28,60 @@ namespace Perihelion::PeriodicNoise
 		return FMath::Lerp(Top, Bottom, static_cast<float>(Within.Y));
 	}
 
-	float Fractal(const FVector2D Point, const FIntPoint Period, const int32 Octaves, const uint32 Seed)
+	namespace
 	{
-		float Sum = 0.0f;
-		float Weight = 1.0f;
-		float Weights = 0.0f;
-
-		for (int32 Octave = 0; Octave < Octaves; ++Octave)
+		/**
+		 * One octave of the billows: a dome over the nearest of the points scattered one to a cell, 1 at the point and falling with the square of the distance to it.
+		 */
+		float Domes(const FVector2D Point, const FIntPoint Period, const uint32 Seed)
 		{
-			Sum += Value(Point, Period * (1 << Octave), Seed + Octave) * Weight;
-			Weights += Weight;
-			Weight *= 0.5f;
+			const FVector2D Scaled(Point.X * Period.X, Point.Y * Period.Y);
+			const FIntPoint Cell(FMath::FloorToInt32(Scaled.X), FMath::FloorToInt32(Scaled.Y));
+			double Nearest = 2.0;
+
+			for (int32 OffsetY = -1; OffsetY <= 1; ++OffsetY)
+			{
+				for (int32 OffsetX = -1; OffsetX <= 1; ++OffsetX)
+				{
+					const FIntPoint Neighbour(Cell.X + OffsetX, Cell.Y + OffsetY);
+					const FIntPoint Wrapped((Neighbour.X % Period.X + Period.X) % Period.X, (Neighbour.Y % Period.Y + Period.Y) % Period.Y);
+					const FVector2D Scattered = FVector2D(Neighbour) + FVector2D(Hash(Wrapped, Seed), Hash(Wrapped, Seed + 0x5BD1u));
+					Nearest = FMath::Min(Nearest, FVector2D::DistSquared(Scaled, Scattered));
+				}
+			}
+
+			return static_cast<float>(FMath::Max(0.0, 1.0 - Nearest));
 		}
 
-		return Sum / Weights;
+		/**
+		 * Octaves of a noise, each with twice the cells and half the weight of the last, normalised to 0 to 1.
+		 */
+		float SumOctaves(float (*Noise)(FVector2D, FIntPoint, uint32), const FVector2D Point, const FIntPoint Period, const int32 Octaves, const uint32 Seed)
+		{
+			FIntPoint Cells = Period;
+			float Sum = 0.0f;
+			float Weight = 1.0f;
+			float Weights = 0.0f;
+
+			for (int32 Octave = 0; Octave < Octaves; ++Octave)
+			{
+				Sum += Noise(Point, Cells, Seed + Octave) * Weight;
+				Cells *= 2;
+				Weights += Weight;
+				Weight *= 0.5f;
+			}
+
+			return Sum / Weights;
+		}
+	}
+
+	float Fractal(const FVector2D Point, const FIntPoint Period, const int32 Octaves, const uint32 Seed)
+	{
+		return SumOctaves(&Value, Point, Period, Octaves, Seed);
+	}
+
+	float Billows(const FVector2D Point, const FIntPoint Period, const int32 Octaves, const uint32 Seed)
+	{
+		return SumOctaves(&Domes, Point, Period, Octaves, Seed);
 	}
 }
