@@ -4,9 +4,10 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { DUAL_THRESHOLDS, UNARY_STEPS } from './effect-helpers.ts';
 import { fileSystemCallee } from './file-system-calls.ts';
+import { isMemberNamed } from './member-name.ts';
 import { containsNode, isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipeCall, pipedSteps } from './pipe-calls.ts';
-import { isReferenceStartingWith, referencePath, type References } from './references.ts';
+import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
@@ -69,13 +70,19 @@ const startsWithEffect = (path: string, passed: number): boolean => {
 };
 
 /**
- * Whether a step of a pipe is a function of `Effect`, or a call of one: `Effect.runPromise`, `Effect.map(f)`.
+ * The functions of `Effect` that make an effect of any value, a function included.
+ */
+const LIFTS = ['Effect.die', 'Effect.fail', 'Effect.succeed', 'Effect.succeedSome'];
+
+/**
+ * Whether a step of a pipe is a function of `Effect` that takes an effect, or a call of one: `Effect.runPromise`,
+ * `Effect.map(f)`.
  */
 const isEffectStep = (references: References, step: ESTree.Node): boolean => {
   const node = unwrapSyntax(step);
 
   if (node.type !== 'CallExpression') {
-    return isReferenceStartingWith(references, node, 'Effect.');
+    return isReferenceStartingWith(references, node, 'Effect.') && !isReferenceTo(references, node, LIFTS);
   }
 
   return isReferenceStartingWith(references, node.callee, 'Effect.');
@@ -93,8 +100,8 @@ export const isUsedAsEffect = (references: References, call: ESTree.CallExpressi
     Match.discriminator('type')('YieldExpression', ({ delegate }) => {
       return delegate;
     }),
-    Match.discriminator('type')('MemberExpression', ({ object }) => {
-      return object === call;
+    Match.discriminator('type')('MemberExpression', (member) => {
+      return member.object === call && isMemberNamed(member, 'pipe');
     }),
     Match.discriminator('type')('CallExpression', (outer) => {
       const step = Option.flatMap(pipeCall(references, outer), ({ steps, value }) => {

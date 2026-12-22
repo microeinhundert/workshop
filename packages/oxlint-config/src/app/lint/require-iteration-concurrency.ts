@@ -58,6 +58,11 @@ const PRIMITIVE_EXPRESSIONS: HashSet.HashSet<string> = HashSet.make('BinaryExpre
 const precedesOptions = (references: References, argument: ESTree.Node): boolean => {
   const value = writtenValue(references.sourceCode, argument);
 
+  // `void 0` is `undefined`, which stands for options that are left out.
+  if (value.type === 'UnaryExpression' && value.operator === 'void') {
+    return false;
+  }
+
   if (isRuntimeFunction(value) || HashSet.has(PRIMITIVE_EXPRESSIONS, value.type)) {
     return true;
   }

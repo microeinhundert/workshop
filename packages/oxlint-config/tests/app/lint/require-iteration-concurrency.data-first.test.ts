@@ -84,6 +84,18 @@ ruleTester.run('house/require-iteration-concurrency', requireIterationConcurrenc
       name: 'the data-last form handed on as a function, its options a name',
     },
     {
+      code: "import { Effect, pipe } from 'effect'; const reader = pipe(Effect.partition(readFile, options), Effect.succeed);",
+      name: 'the data-last form that pipe makes the value of an effect',
+    },
+    {
+      code: `${IMPORT}const parameters = Effect.partition(readFile, options).length;`,
+      name: 'a property of the data-last form, which is a function',
+    },
+    {
+      code: `${IMPORT}const thrice = Effect.replicateEffect(3, void 0);`,
+      name: 'the data-last form of a replication without options, written out as void',
+    },
+    {
       code: `import { readFile } from './files.ts'; ${IMPORT}const readAll = (files) => Effect.partition(files, readFile);`,
       name: 'a gap on purpose: two names the file does not show, which may be the function and its options',
     },
