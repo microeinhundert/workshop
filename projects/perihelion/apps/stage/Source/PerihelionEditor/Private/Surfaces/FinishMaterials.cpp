@@ -41,12 +41,24 @@ namespace Perihelion::FinishMaterials
 			const FVector PlanAxes[] = {StageSpace::Direction(FVector::XAxisVector), StageSpace::Direction(FVector::YAxisVector), StageSpace::Direction(FVector::ZAxisVector)};
 			const FGraphValue Local = Graph.LocalPosition();
 			const FGraphValue Camera = Graph.CameraVector();
+
+			/**
+			 * A direction as a constant of the graph.
+			 */
 			const auto Vector = [&Graph](const FVector& Axis) {
 				return Graph.Constant(FLinearColor(static_cast<float>(Axis.X), static_cast<float>(Axis.Y), static_cast<float>(Axis.Z)));
 			};
+
+			/**
+			 * How far the point of the glass lies along one of the plan's axes from the head's pivot, centimetres.
+			 */
 			const auto Across = [&Graph, &Local, &PlanAxes, &Vector](const int32 Axis) {
 				return Graph.Dot(Local, Vector(PlanAxes[Axis]));
 			};
+
+			/**
+			 * How much of the way to the viewer runs along one of the plan's axes as the head has turned it.
+			 */
 			const auto Toward = [&Graph, &Camera, &PlanAxes, &Vector](const int32 Axis) {
 				return Graph.Dot(Camera, Graph.InstanceToWorld(Vector(PlanAxes[Axis])));
 			};

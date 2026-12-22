@@ -24,11 +24,18 @@ namespace Perihelion::SurfaceMaterials
 		constexpr const TCHAR* SurfaceTextureNames[] = {SurfaceTextures::Grain, SurfaceTextures::Smudge, SurfaceTextures::DeckPanel, SurfaceTextures::DeckPanelRelief, SurfaceTextures::DeckWear, SurfaceTextures::WeaveRelief};
 
 		/**
-		 * A surface of the stage and the hall: its instance's name and values.
+		 * A surface of the stage or the hall.
 		 */
 		struct FSurface
 		{
+			/**
+			 * Its material instance's name, one of `StageAssets`.
+			 */
 			const TCHAR* Name;
+
+			/**
+			 * The values its instance sets on the surface master.
+			 */
 			FMaterialInstanceSpec Spec;
 		};
 

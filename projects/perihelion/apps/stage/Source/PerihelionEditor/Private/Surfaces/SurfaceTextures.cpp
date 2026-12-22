@@ -47,14 +47,33 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * A line segment on a wrapping tile, in the tile's units, with a width and a strength.
+		 * A line segment on a wrapping tile, in the tile's units.
 		 */
 		struct FSegment
 		{
+			/**
+			 * Where it starts.
+			 */
 			FVector2D Start;
+
+			/**
+			 * The direction it runs in, of length 1.
+			 */
 			FVector2D Direction;
+
+			/**
+			 * How long it is.
+			 */
 			double Length;
+
+			/**
+			 * Half its width; it fades out from half as far off its line to twice as far.
+			 */
 			double HalfWidth;
+
+			/**
+			 * How strongly it shows, 0 to 1.
+			 */
 			float Strength;
 		};
 
@@ -233,12 +252,23 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * A rectangle of tape on the wrapping tile: centre, half size and heading, in metres.
+		 * A rectangle of tape on the wrapping tile, in metres.
 		 */
 		struct FTape
 		{
+			/**
+			 * Its middle.
+			 */
 			FVector2D Centre;
+
+			/**
+			 * Half its length and half its width.
+			 */
 			FVector2D HalfSize;
+
+			/**
+			 * The angle it is laid at, radians.
+			 */
 			double Heading;
 		};
 
@@ -316,9 +346,13 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * The gap between wall panels in millimetres from the panel's edge, and the frame's width inside it.
+		 * How far in from a wall panel's edge the gap to its neighbour reaches, millimetres.
 		 */
 		constexpr double WallGap = 6.0;
+
+		/**
+		 * How wide the panel's frame is inside that gap, millimetres.
+		 */
 		constexpr double WallFrame = 40.0;
 
 		/**

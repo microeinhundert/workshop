@@ -95,6 +95,9 @@ namespace Perihelion
 		 */
 		TArray<uint8> ReliefTexels(const FTexturePattern& Pattern, const TConstArrayView<FLinearColor> Heights)
 		{
+			/**
+			 * The relief's height at a texel, millimetres, wrapped over the texture's edges.
+			 */
 			const auto Height = [&Pattern, Heights](const int32 X, const int32 Y) {
 				return Heights[(Y + Pattern.Height) % Pattern.Height * Pattern.Width + (X + Pattern.Width) % Pattern.Width].R;
 			};
@@ -146,11 +149,26 @@ namespace Perihelion
 		 */
 		struct FStorage
 		{
+			/**
+			 * The format of the texels the asset keeps as its source.
+			 */
 			ETextureSourceFormat SourceFormat;
+
+			/**
+			 * How the texels are compressed for the GPU.
+			 */
 			TextureCompressionSettings Compression;
+
+			/**
+			 * The group whose filtering and mips the texture takes.
+			 */
 			TextureGroup Group;
 		};
 
+		/**
+		 * Stores one channel uncompressed, masks in BC7, fields that would band under it uncompressed, and a relief as
+		 * a normal map.
+		 */
 		FStorage StorageOf(const ETextureContent Content)
 		{
 			switch (Content)

@@ -17,6 +17,9 @@ namespace Perihelion::PeriodicNoise
 		const FIntPoint Cell(FMath::FloorToInt(Scaled.X), FMath::FloorToInt(Scaled.Y));
 		const FVector2D Within(FMath::SmoothStep(0.0, 1.0, Scaled.X - Cell.X), FMath::SmoothStep(0.0, 1.0, Scaled.Y - Cell.Y));
 
+		/**
+		 * The value at a corner of the point's cell, wrapped into the period.
+		 */
 		const auto Corner = [Period, Seed, Cell](const int32 OffsetX, const int32 OffsetY) {
 			const FIntPoint Wrapped(((Cell.X + OffsetX) % Period.X + Period.X) % Period.X, ((Cell.Y + OffsetY) % Period.Y + Period.Y) % Period.Y);
 

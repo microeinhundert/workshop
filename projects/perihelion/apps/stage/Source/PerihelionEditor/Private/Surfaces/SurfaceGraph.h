@@ -40,12 +40,23 @@ namespace Perihelion
 		TValueOrError<TArray<UTexture*>, FString> FindTextures(FGeneratorContext& Context, TConstArrayView<const TCHAR*> Names);
 
 		/**
-		 * A surface's look before and after its life on the road: its colour, roughness and metal.
+		 * A surface's look, before its life on the road or after it.
 		 */
 		struct FSurfaceLook
 		{
+			/**
+			 * Its colour, linear, float3.
+			 */
 			FGraphValue BaseColor;
+
+			/**
+			 * Its roughness, 0 to 1.
+			 */
 			FGraphValue Roughness;
+
+			/**
+			 * How much of it is bare metal, 0 to 1.
+			 */
 			FGraphValue Metallic;
 		};
 

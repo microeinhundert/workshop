@@ -16,19 +16,40 @@ namespace Perihelion::ScreenMaterials
 	{
 		/**
 		 * The LED wall's panel, the one product of every LED wall surface (the wall, the wings, the booth's front, the
-		 * rail's and the battens' screens): a coarse-pitch creative LED panel with diodes you can see, as the design
-		 * draws it, 22 diodes across each 0.5 m tile (22.7 mm pitch, 44 a metre), so a tile's edge falls between two
-		 * diodes; each diode a three-in-one SMD package under a small lens, on a black carrier. The lengths are metres:
-		 * the lens's radius, the die's image in it and the flare the lens spreads around it, and how far apart the red,
-		 * green and blue dies sit.
+		 * rail's and the battens' screens): a coarse-pitch creative LED panel with diodes you can see, each a
+		 * three-in-one SMD package under a small lens, on a black carrier.
 		 */
 		namespace WallPanel
 		{
+			/**
+			 * How wide and high a tile is, metres.
+			 */
 			constexpr double Tile = 0.5;
+
+			/**
+			 * How far apart the diodes sit, metres: 22 across a tile (22.7 mm, 44 a metre), so a tile's edge falls
+			 * between two diodes.
+			 */
 			constexpr double Pitch = Tile / 22.0;
+
+			/**
+			 * The radius of a diode's lens, metres.
+			 */
 			constexpr double LensRadius = 0.003;
+
+			/**
+			 * The radius of a die's image in the lens, metres.
+			 */
 			constexpr double CoreRadius = 0.0006;
+
+			/**
+			 * The radius of the flare the lens spreads around that image, metres.
+			 */
 			constexpr double FlareRadius = 0.0018;
+
+			/**
+			 * How far apart the red, green and blue dies sit, metres.
+			 */
 			constexpr double DieSpacing = 0.0009;
 		}
 
@@ -218,11 +239,18 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * A screen material's name and the function that builds it.
+		 * A light source drawn as a screen.
 		 */
 		struct FScreen
 		{
+			/**
+			 * Its material's name, one of `StageAssets`.
+			 */
 			const TCHAR* Name;
+
+			/**
+			 * Builds the material's graph, failing with the reason.
+			 */
 			TFunction<TValueOrError<void, FString>(FMaterialGraph&)> Build;
 		};
 	}
