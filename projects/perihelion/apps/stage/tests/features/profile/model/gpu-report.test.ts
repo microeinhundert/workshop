@@ -3,26 +3,7 @@ import { Array, Effect, Struct } from 'effect';
 
 import { requireCsvProfile } from '#src/features/profile/model/csv-profile.ts';
 import { gpuReport } from '#src/features/profile/model/gpu-report.ts';
-import { type ProfiledRow, profileText } from '#tests/helpers/gpu-profiles.ts';
-
-/**
- * The mark `Perihelion.Alternate` leaves in the profile as it switches to a variant, after the variant's own command.
- */
-const switchTo = (variant: number) => {
-  return `Cmd: r.MegaLights ${variant}##1.5;PerihelionBench/Variant ${variant}##1.5`;
-};
-
-/**
- * A frame of the GPU total given, its frame time 5 ms over it, with an event where one is given.
- */
-const frameOf = (gpu: number, event = ''): ProfiledRow => {
-  return {
-    event,
-    frame: gpu + 5,
-    gpu,
-    passes: [gpu - 10, 10],
-  };
-};
+import { frameOf, type ProfiledRow, profileText, switchTo } from '#tests/helpers/gpu-profiles.ts';
 
 /**
  * The report of a profile of the rows, its passes left out.

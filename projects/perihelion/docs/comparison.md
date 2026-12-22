@@ -21,6 +21,8 @@ npm run reference:bench                                      # the original's fr
 npm run unreal:capture -- --view crane --playing --perf 20 --name crane_bench
 ```
 
+What a setting of the stage costs is measured in one run, never between two: `npm run unreal:bench -- --time 40 --variant base --variant Perihelion.Crowd.Show=0` alternates the variants round after round and prints the median frame and GPU times of each with what its rounds lie between.
+
 `compare:frames` writes each pair to `Saved/Comparison/frames/<shot>.png` and lists every shot, with a side that is missing, in `Saved/Comparison/manifest.json`. `reference:bench` waits for the GPU to fall below 5 % before each View, and stops after five minutes of another program keeping it busy.
 
 ## Frames
@@ -48,7 +50,7 @@ Filled once the stage plays the Score from `unreal:capture -- --playing`, from o
 
 ### The parts' game-thread steps
 
-Each part's step of a frame is a timer of the CSV profile, `PerihelionParts/GameThread/<part>`, written by a `-game` run with `-csvGpuStats` (`AGENTS.md`, "Alternate in one run"). Four runs of Floor at 40 s, 20 s each at 1920×1080, alternated in one sitting (22 December 2026, #2422), the show playing and held (`-PerihelionPaused`); medians over the frames after the first 60, in milliseconds:
+Each part's step of a frame is a timer of the CSV profile, `PerihelionParts/GameThread/<part>`, written by a `-game` run with `-csvGpuStats` (`AGENTS.md`, "Alternate other commands"). Four runs of Floor at 40 s, 20 s each at 1920×1080, alternated in one sitting (22 December 2026, #2422), the show playing and held (`-PerihelionPaused`); medians over the frames after the first 60, in milliseconds:
 
 | Run       | RigLights | Lasers | Effects | Air   | Game thread |
 | --------- | --------- | ------ | ------- | ----- | ----------- |

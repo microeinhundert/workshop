@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { assertFailure, assertSome, assertSuccess } from '@effect/vitest/utils';
 import { Option, Result } from 'effect';
 
 import { CameraUnplaced, CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
-import { type CameraFlags, type CaptureRequest, captureSwitches, placementSwitches, requireCameraPlacement } from '#src/shared/model/capture-request.ts';
+import { capturePlacement, type CaptureRequest, captureSwitches } from '#src/shared/model/capture-request.ts';
 import { requireSequence } from '#src/shared/model/capture-sequence.ts';
+import { type CameraFlags, requireCameraPlacement } from '#src/shared/model/stage-placement.ts';
 
 /**
  * Flags that place a camera without the point it looks at.
@@ -65,23 +66,23 @@ describe('Capture request', () => {
     assert.include(switches, '-csvExecCmds=1:Agent.WaitForAsyncWork,34:r.DumpingMovie 60,94:Agent.Capture floor 1');
   });
 
-  it('placementSwitches starts a playing sequence as long before its moment as the image settles, so that its first frame shows the moment', () => {
-    const switches = placementSwitches({
+  it('capturePlacement starts a playing sequence as long before its moment as the image settles, so that its first frame shows the moment', () => {
+    const { seconds } = capturePlacement({
       ...SEQUENCE,
       isPlaying: true,
     });
 
-    assert.deepStrictEqual(switches, ['-PerihelionTime=15.083333']);
+    assertSome(seconds, 15.083333);
   });
 
-  it('placementSwitches starts a playing sequence of an early moment at the end of the Score, which loops into its start', () => {
-    const switches = placementSwitches({
+  it('capturePlacement starts a playing sequence of an early moment at the end of the Score, which loops into its start', () => {
+    const { seconds } = capturePlacement({
       ...SEQUENCE,
       isPlaying: true,
       seconds: Option.none(),
     });
 
-    assert.deepStrictEqual(switches, ['-PerihelionTime=88.833333']);
+    assertSome(seconds, 88.833333);
   });
 
   it('requireSequence refuses frame times beside a sequence, and a frame rate without one', () => {
