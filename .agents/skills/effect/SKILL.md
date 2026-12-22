@@ -505,7 +505,7 @@ The mechanically detectable ones are enforced by house lint rules
 `no-silent-command-failure`,
 `require-user-scoped-sql`
 (a statement is scoped by `user_id` in its `WHERE`, `ON CONFLICT` target or insert columns, by `this.userId` in an interpolation, or by `helper(this, …)`/`this.method(…)` naming `user_id` or listed in the rule's option),
-`prefer-record-is-empty`, `no-manual-semaphore-permits`, `no-semaphore-in-workers`, `require-child-process-force-kill`, `require-process-grace-constant`, `require-child-process-extend-env`, `no-raw-child-process-spawn`, `no-raw-git-command`, `prefer-run-bounded-process`, `require-child-process-stdin`, `effect-ui-test-file-kind`, `no-effect-run-in-components`, `test-host-beneath-app-layers`, `no-immediate-data-last-call`, `prefer-pipe`, `pick-captured-context`); this table records the documentation behind each one.
+`prefer-record-is-empty`, `no-manual-semaphore-permits`, `no-semaphore-in-workers`, `require-child-process-force-kill`, `require-process-grace-constant`, `require-child-process-extend-env`, `no-raw-child-process-spawn`, `no-raw-git-command`, `prefer-run-bounded-process`, `require-child-process-stdin`, `effect-ui-test-file-kind`, `no-effect-run-in-components`, `test-host-beneath-app-layers`, `no-immediate-data-last-call`, `prefer-pipe`, `prefer-tap-error`, `pick-captured-context`); this table records the documentation behind each one.
 
 - **A failure's `cause` never crosses a wire**
   - Effect documentation: `Schema.Defect`: an `Error` encodes to `name`, `message` and optional `cause`

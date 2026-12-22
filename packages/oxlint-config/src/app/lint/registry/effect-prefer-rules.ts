@@ -23,6 +23,7 @@ import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferStringReplaceAll } from '../prefer-string-replace-all.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
+import { preferTapError } from '../prefer-tap-error.ts';
 import { preferUnionMatchDataFirst } from '../prefer-union-match-data-first.ts';
 
 /**
@@ -124,6 +125,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-tagged-enum': {
     level: 'error',
     rule: preferTaggedEnum,
+  },
+  'prefer-tap-error': {
+    level: 'error',
+    rule: preferTapError,
   },
   'prefer-union-match-data-first': {
     level: 'error',
