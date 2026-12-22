@@ -2,13 +2,17 @@
 #include "Materials/Material.h"
 
 #include "EffectDevices.h"
+#include "Effects/JetFogMaterial.h"
 #include "Effects/ParticleExpressions.h"
+#include "JetFog.h"
 #include "Kernel/CollectionWriter.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
 #include "PlumeBlock.h"
 #include "Surfaces/PeriodicNoise.h"
+#include "Surfaces/SurfaceGraph.h"
+#include "Surfaces/SurfaceTextures.h"
 #include "Surfaces/TextureBaker.h"
 
 namespace Perihelion::EffectMaterials
@@ -268,7 +272,7 @@ namespace Perihelion::EffectMaterials
 }
 
 // The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection of the plumes that stand in the air, which the beams' materials read.
-PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection)
+PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, Textures)
 {
 	using namespace Perihelion;
 
@@ -282,7 +286,7 @@ PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, Sho
 		}
 	}
 
-	CollectionWriter::Write(Context, PlumeBlock::Collection, {{.Name = PlumeBlock::Count}}, PlumeVectors);
+	UMaterialParameterCollection& Plumes = CollectionWriter::Write(Context, PlumeBlock::Collection, {{.Name = PlumeBlock::Count}}, PlumeVectors);
 
 	const TValueOrError<UTexture2D*, FString> Relief = TextureBaker::Bake(Context, EffectMaterials::ShimmerRelief);
 	const TValueOrError<UTexture2D*, FString> Billows = TextureBaker::Bake(Context, EffectMaterials::Billows);
@@ -293,6 +297,14 @@ PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, Sho
 		{
 			return MakeError(Baked->GetError());
 		}
+	}
+
+	const TCHAR* const PictureNames[] = {SurfaceTextures::Turbulence};
+	const TValueOrError<TArray<UTexture*>, FString> Pictures = SurfaceGraph::FindTextures(Context, PictureNames);
+
+	if (Pictures.HasError())
+	{
+		return MakeError(Pictures.GetError());
 	}
 
 	const TArray<EMaterialUsage> Sprites = {MATUSAGE_NiagaraSprites};
@@ -318,6 +330,10 @@ PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, Sho
 		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::HeatShimmerMaterial, Shimmer,
 			[&Relief](FMaterialGraph& Graph) {
 		return EffectMaterials::BuildHeatShimmer(Graph, *Relief.GetValue());
+	}),
+		MaterialAssetWriter::WriteGraphMaterial(Context, JetFog::Material, JetFogMaterial::Settings(),
+			[&Plumes, &Pictures](FMaterialGraph& Graph) {
+		return JetFogMaterial::Build(Graph, Plumes, *Pictures.GetValue()[0]);
 	}),
 	};
 

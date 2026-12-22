@@ -536,7 +536,7 @@ namespace
 	}
 
 	/**
-	 * How many heads light a CO2 jet's plume from behind at a moment: lit to a sixth of full or more, upstage of
+	 * How many heads light a CO2 jet's plume from behind at a moment: lit to a twelfth of full or more, upstage of
 	 * it, their beams through the middle of its 6 to 7 m to within a stem's radius. The snow throws light forward,
 	 * so it is a beam from upstage that a watcher sees it by.
 	 */
@@ -553,7 +553,7 @@ namespace
 			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLights::CarrierState(Frame, Fixture));
 			const FVector ToMiddle = Middle - Pose.Pivot;
 			const bool bIsThrough = (ToMiddle | Pose.Beam) > 0.0 && (ToMiddle - Pose.Beam * (ToMiddle | Pose.Beam)).Size() < 0.8;
-			Heads += bIsThrough && ToMiddle.Z > 3.0 && RigLights::Output(Frame.Fixtures[Head]) >= 1.0 / 6.0 ? 1 : 0;
+			Heads += bIsThrough && ToMiddle.Z > 3.0 && RigLights::Output(Frame.Fixtures[Head]) >= 1.0 / 12.0 ? 1 : 0;
 		}
 
 		return Heads;

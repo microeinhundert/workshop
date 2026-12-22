@@ -79,10 +79,10 @@ namespace Perihelion::Co2Plume
 	};
 
 	/**
-	 * The ages between which the stem's puffs hand their snow to the head's, seconds: from a third of the way up, where the column's edge begins to roll up into lumps of its own, until the air
-	 * has all but stopped it.
+	 * The ages between which the column's fog hands its snow to the head's, seconds: from where the air has taken two
+	 * thirds of its speed until it has taken all but a fifteenth.
 	 */
-	inline constexpr FShareRange StallingSeconds = {.Low = 0.12, .High = 0.55};
+	inline constexpr FShareRange StallingSeconds = {.Low = 0.2, .High = 0.45};
 
 	/**
 	 * The column's puffs.
@@ -90,7 +90,7 @@ namespace Perihelion::Co2Plume
 	inline constexpr FPuffStream Stem = {
 		.PuffsPerSecond = 300.0,
 		.ConeDegrees = EffectDevices::Co2Jet.StemConeDegrees,
-		.SpeedShares = {.Low = 0.6, .High = 1.05},
+		.SpeedShares = {.Low = 0.7, .High = 1.05},
 		.LifeSeconds = StallingSeconds.High,
 		.NozzleStretch = 2.6,
 		.bIsHead = false,
@@ -102,7 +102,7 @@ namespace Perihelion::Co2Plume
 	inline constexpr FPuffStream Head = {
 		.PuffsPerSecond = 60.0,
 		.ConeDegrees = EffectDevices::Co2Jet.HeadConeDegrees,
-		.SpeedShares = {.Low = 0.4, .High = 1.05},
+		.SpeedShares = {.Low = 0.55, .High = 1.05},
 		.LifeSeconds = EffectDevices::Co2Jet.LingerSeconds,
 		.NozzleStretch = 1.0,
 		.bIsHead = true,
