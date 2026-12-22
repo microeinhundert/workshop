@@ -7,7 +7,7 @@ import { PROFILE } from '#src/shared/model/profile.ts';
 /**
  * What the social card shows, for a reader who cannot see it.
  */
-export const SOCIAL_CARD_ALT = `${PROFILE.title}: two sheets of cyan laser light over a dark concert crowd, and the words "Program a concert stage"`;
+export const SOCIAL_CARD_ALT = `${PROFILE.title}: a concert stage in magenta, its beams spread like wings over the crowd, and the words "Program a concert stage"`;
 
 /**
  * The card's picture, written into the card as data, which only the build's server half reads: the browser's half holds

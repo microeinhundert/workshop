@@ -14,15 +14,18 @@ interface StopProps {
 }
 
 /**
- * The tab of one stop, with a bar in the accent over the one selected.
+ * The tab of one stop, with a rule over it, in the accent for the one selected. The ring of the keyboard's focus marks
+ * the title, clear of that rule.
  */
 const DemoTab = ({ stop }: StopProps): ReactElement => {
   return (
     <TabsTrigger
-      className="border-t-2 border-b-0 border-fd-border px-0 pt-3 pb-2 text-start outline-fd-ring duration-300 hover:border-fd-muted-foreground hover:text-fd-foreground focus-visible:outline-2 focus-visible:outline-offset-2 data-[state=active]:border-fd-primary data-[state=active]:text-fd-foreground"
+      className="border-t-2 border-b-0 border-fd-border px-0 pt-3 pb-2 text-start duration-300 hover:border-fd-muted-foreground hover:text-fd-foreground data-[state=active]:border-fd-primary data-[state=active]:text-fd-foreground"
       value={stop.capture}
     >
-      {stop.title}
+      <span className="-mx-1.5 rounded-md px-1.5" data-focus-part="">
+        {stop.title}
+      </span>
     </TabsTrigger>
   );
 };
@@ -34,7 +37,7 @@ const DemoRequests = ({ stop }: StopProps): ReactElement => {
   return (
     <div className="grid content-start gap-3 border-t p-4 sm:p-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
       <p className="text-sm text-pretty text-fd-muted-foreground">{stop.says}</p>
-      <div aria-label={`Requests: ${stop.title}`} className="flex flex-col gap-1 overflow-x-auto font-mono text-[0.8125rem] leading-relaxed whitespace-pre text-fd-foreground" role="group" tabIndex={0}>
+      <div aria-label={`Requests: ${stop.title}`} className="-m-3 flex flex-col gap-1 overflow-x-auto rounded-xl p-3 font-mono text-[0.8125rem] leading-relaxed whitespace-pre text-fd-foreground focus-inset" role="group" tabIndex={0}>
         {Array.map(stop.requests, ({ functionName, parameters }) => {
           return (
             <code key={functionName}>

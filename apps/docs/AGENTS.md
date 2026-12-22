@@ -18,6 +18,13 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 - **The fumadocs-mdx macro** reads `dir` and `async` of `defineDocs` from the source text and rejects a spread; the fixture shows the call.
 - **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/`, `src/app/contribution.ts` and `react-router.config.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
 
+## The focus ring
+
+- `src/app/app.css` defines the one focus style of every page: a ring in the project's `--color-fd-ring`, outside what it marks by `--focus-offset`. A component writes no `focus-visible:outline-*` or `ring-*` of its own.
+- What fills a box that clips takes the class `focus-inset`; a control whose edge says something else, as a tab's rule does, puts `data-focus-part` on the child that carries the ring.
+- A component of fumadocs that clips its ring gets its rule in `app.css`, found by `keyboardFocusSuite`.
+- The ring is for the keyboard alone: `PointerMark` marks the document after a press of a pointer, since `:focus-visible` also matches what a script focuses at that press, as the tabs do.
+
 ## Tests
 
 The suites run against the fixture project and the fixture base, so they need no project's build; `tests/app/cli/assemble.test.ts` writes fixture workspaces in a temporary folder to prove that the assembler lists a second project without a change to the shell. `vite.config.ts` points the test run at the fixture with `docsSiteConfig({ framework: false, … })`. The suites of a built sub-site run in each project's own tests and need Chromium.

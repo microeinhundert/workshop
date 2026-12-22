@@ -42,6 +42,7 @@ The project's rule is that [the docs follow the stage](../../AGENTS.md#gates). W
    ```
 
    - A picture beside a request is taken of a stage that was sent that request ([Show what Remote Control changed](../../AGENTS.md#engine-runs)).
+   - The opening's picture (`floor-wings.webp`, the Floor at 42 s) is captured at 2560 by 1440. The landing page shows it across the whole opening with the words in its crowd, so a new one needs a dark lower quarter; the words keep 4.5:1 on it (3:1 the headline), which no check measures.
    - The opening's picture is 2560 px wide, the Views' 800, the heads' 640, all of them under 300 KB; `social-card.jpg` is the opening's, 1200 by 630.
    - Its alt text in `captures.ts` says what the new picture shows, and its caption the second it was taken at. `rig-places.ts` places the numbers on the picture of the Rig.
 

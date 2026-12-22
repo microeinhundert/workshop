@@ -1,8 +1,8 @@
 import CRANE_CROWN from '#src/shared/assets/captures/crane-crown.webp';
 import FLAMES from '#src/shared/assets/captures/flames.webp';
 import FLOOR_RISE from '#src/shared/assets/captures/floor-rise.webp';
-import FLOOR_SHEETS from '#src/shared/assets/captures/floor-sheets.webp';
 import FLOOR_TUNNELS from '#src/shared/assets/captures/floor-tunnels.webp';
+import FLOOR_WINGS from '#src/shared/assets/captures/floor-wings.webp';
 import HEAD_ANIMATION from '#src/shared/assets/captures/head-animation.webp';
 import HEAD_BLADES from '#src/shared/assets/captures/head-blades.webp';
 import HEAD_COLOUR_SPLIT from '#src/shared/assets/captures/head-colour-split.webp';
@@ -39,13 +39,13 @@ export const CAPTURES = {
     alt: 'The Stage from the floor: green laser fans, violet and blue beams and the lit heads of the Rig round a dark ring on the LED wall.',
     source: FLOOR_RISE,
   },
-  'floor-sheets': {
-    alt: 'Two sheets of cyan laser light open from the Stage over the crowd, the haze moving through them.',
-    source: FLOOR_SHEETS,
-  },
   'floor-tunnels': {
     alt: 'The Stage from the floor: two wide laser tunnels in green and cyan on either side of the booth, violet light over it.',
     source: FLOOR_TUNNELS,
+  },
+  'floor-wings': {
+    alt: 'The whole Stage from the floor in magenta: rows of beams spread like wings from a white-hot centre over the raised hands of the crowd, between two sheets of laser light.',
+    source: FLOOR_WINGS,
   },
   'head-animation': {
     alt: 'The pool of light on the deck, cut by the ragged edges of the animation wheel.',

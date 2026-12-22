@@ -76,6 +76,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['tests/helpers/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
+      // The same rule holds a function's helpers inside it, so it cannot be split into smaller ones.
+      'eslint/max-lines-per-function': 'off',
+      'eslint/max-statements': 'off',
       'house/no-import-in-page-function': [
         'error',
         {
@@ -83,6 +86,14 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
         },
       ],
       'unicorn/consistent-function-scoping': 'off',
+    },
+  },
+  {
+    // The pages are React, which has no mounts of the UI kit: the one component that listens to the whole document, for
+    // how the reader points, reaches it in an effect.
+    files: ['src/shared/ui/pointer-mark.tsx'],
+    rules: {
+      'house/no-dom-outside-primitives': 'off',
     },
   },
 ];

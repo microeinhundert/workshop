@@ -66,3 +66,119 @@ code.language-text .line {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/**
+ * How far the focus ring lies outside the edge of what it marks; inside it where negative.
+ */
+@property --focus-offset {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 3px;
+}
+
+/**
+ * How thick the ring is: nothing after a press of a pointer (`PointerMark`), since it is for the keyboard alone.
+ */
+:root {
+  --focus-width: 2px;
+}
+
+:root[data-pointer] {
+  --focus-width: 0px;
+}
+
+/**
+ * The corners of what the ring marks where it has none of its own, and the ring's colour, so that it never eases in
+ * from the colour of the text.
+ */
+@layer base {
+  *,
+  ::after {
+    outline-color: var(--color-fd-ring);
+  }
+
+  :focus-visible:not([role='tab']) {
+    border-radius: 0.375rem;
+  }
+}
+
+/**
+ * The one focus style of the site, for whatever the keyboard is on: a ring in the project's accent, clear of the edge
+ * and round as it is, in place of the browser's outline and of the shadow fumadocs draws on some components. It is
+ * outside the layers, so no class of a component replaces it. A text field keeps its caret as its mark.
+ */
+:focus-visible:not(input) {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-inset-ring-shadow: 0 0 #0000;
+  outline: var(--focus-width) solid var(--color-fd-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/**
+ * The ring inside the edge, for what fills a box that clips or touches its neighbours.
+ */
+@utility focus-inset {
+  --focus-offset: -4px;
+}
+
+/**
+ * The entries of the sidebar and of the table of contents lie edge to edge in a box that scrolls.
+ */
+a[data-active] {
+  --focus-offset: -2px;
+}
+
+/**
+ * The code of a block and the titles of an accordion fill a box that clips.
+ */
+:is(.fd-scroll-container, [data-accordion-value] > [aria-expanded]) {
+  --focus-offset: -4px;
+
+  &:focus-visible {
+    border-radius: 0.75rem;
+  }
+}
+
+/**
+ * The theme switch of the sidebar has square corners by a class of its own.
+ */
+#nd-sidebar [data-theme-toggle]:focus-visible {
+  border-radius: 0.625rem;
+}
+
+/**
+ * A control whose edge says something else, as a tab's rule says it is selected, names the child that carries the ring
+ * with `data-focus-part`.
+ */
+:focus-visible:has(> [data-focus-part]) {
+  outline-style: none;
+}
+
+:focus-visible > [data-focus-part] {
+  outline: var(--focus-width) solid var(--color-fd-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/**
+ * The tabs and panels fumadocs renders take no such child, so a box over them carries the ring: over a tab's title,
+ * clear of its rule, and over the code that fills a panel.
+ */
+:is([role='tab'], [role='tabpanel']):not(:has(> [data-focus-part])):focus-visible {
+  position: relative;
+  outline-style: none;
+
+  &::after {
+    position: absolute;
+    inset: 5px;
+    z-index: 1;
+    border-radius: 0.375rem;
+    outline: var(--focus-width) solid var(--color-fd-ring);
+    pointer-events: none;
+    content: '';
+  }
+
+  /* A tab with its rule below is as wide as its title, so its ring reaches beyond it. */
+  &.border-b::after {
+    inset: 5px -5px;
+  }
+}

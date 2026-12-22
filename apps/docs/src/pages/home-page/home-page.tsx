@@ -39,15 +39,12 @@ const ForwardArrow = (): ReactElement => {
 
 /**
  * One of the other main ways into the docs, as a cell of the directory panel: its title, its description and an
- * arrow, as one link. On hover or focus an accent line draws across the cell's top edge.
+ * arrow, as one link. On hover an accent line draws across the cell's top edge.
  */
 const DirectoryEntry = ({ description, title, to }: DocsLink): ReactElement => {
   return (
-    <Link className="group relative flex h-full flex-col gap-2 p-5 text-start transition-colors outline-fd-ring hover:bg-fd-accent focus-visible:outline-2 focus-visible:-outline-offset-2 sm:p-6" to={to}>
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-fd-primary transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
-      />
+    <Link className="group relative flex h-full flex-col gap-2 p-5 text-start transition-colors focus-inset hover:bg-fd-accent focus-visible:rounded-2xl sm:p-6" to={to}>
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-fd-primary transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 motion-reduce:transition-none" />
       <span className="text-lg font-semibold tracking-[-0.015em] text-balance text-fd-foreground">{title}</span>
       <span className="flex-1 text-sm text-pretty text-fd-muted-foreground">{description}</span>
       <span className="pt-3">
@@ -109,7 +106,7 @@ const ReadingPathStop = ({ last, page, place, recommended }: ReadingPathStopProp
           className={`absolute top-12 -bottom-3 left-[1.6875rem] w-1.5 border-x md:top-[1.6875rem] md:-right-9 md:bottom-auto md:left-12 md:h-1.5 md:w-auto md:border-x-0 md:border-y ${recommended ? 'border-fd-primary/55' : 'border-fd-muted-foreground/30'}`}
         />
       )}
-      <Link className="group flex h-full gap-4 rounded-xl p-3 text-start transition-colors outline-fd-ring hover:bg-fd-accent focus-visible:outline-2 focus-visible:outline-offset-2 md:flex-col" to={page.to}>
+      <Link className="group flex h-full gap-4 rounded-xl p-3 text-start transition-colors hover:bg-fd-accent md:flex-col" to={page.to}>
         <span
           aria-hidden="true"
           className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-transform duration-300 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none ${recommended ? 'bg-fd-primary text-fd-primary-foreground shadow-sm' : 'border border-fd-muted-foreground/40 bg-fd-background text-fd-muted-foreground group-hover:border-fd-primary group-hover:text-fd-primary'}`}
@@ -196,23 +193,32 @@ const InstallCommand = (): ReactElement => {
 };
 
 /**
- * The words of the opening: the headline, the pitch, the command to start with and the two links into the docs.
+ * The headline of the opening.
  */
-const HeroWords = (): ReactElement => {
+const HeroHeadline = (): ReactElement => {
+  return <h1 className="text-[clamp(2.5rem,7vw,4rem)] leading-[1] font-semibold tracking-[-0.035em] text-balance">{headline}</h1>;
+};
+
+/**
+ * What the project is, below the headline.
+ */
+const HeroPitch = (): ReactElement => {
+  return <p className="max-w-[60ch] text-lg text-pretty text-fd-muted-foreground">{pitch}</p>;
+};
+
+/**
+ * The two links of the opening into the docs.
+ */
+const HeroActions = (): ReactElement => {
   return (
-    <header className="flex max-w-[34rem] flex-col items-start gap-6 text-start">
-      <h1 className="text-[clamp(2.5rem,7vw,4.25rem)] leading-[1] font-semibold tracking-[-0.035em] text-balance">{headline}</h1>
-      <p className="max-w-[44ch] text-lg text-pretty text-fd-muted-foreground">{pitch}</p>
-      <InstallCommand />
-      <div className="flex flex-wrap gap-3">
-        <Link className="rounded-full bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90" to={primaryAction.to}>
-          {primaryAction.label}
-        </Link>
-        <Link className="rounded-full border bg-fd-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent" to={DOCS_ROUTE}>
-          Read the docs
-        </Link>
-      </div>
-    </header>
+    <div className="flex flex-wrap gap-3">
+      <Link className="rounded-full bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90" to={primaryAction.to}>
+        {primaryAction.label}
+      </Link>
+      <Link className="rounded-full border bg-fd-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent" to={DOCS_ROUTE}>
+        Read the docs
+      </Link>
+    </div>
   );
 };
 
@@ -225,24 +231,40 @@ const HeroBeside = (): ReactElement => {
       <div aria-hidden="true" className="pointer-events-none relative -z-10 -mx-5 h-72 sm:h-80 lg:absolute lg:inset-y-[-3rem] lg:right-[-6rem] lg:mx-0 lg:h-auto lg:w-[44rem]">
         <Backdrop />
       </div>
-      <HeroWords />
+      <header className="flex max-w-[34rem] flex-col items-start gap-6 text-start">
+        <HeroHeadline />
+        <div className="max-w-[44ch] text-lg">
+          <HeroPitch />
+        </div>
+        <InstallCommand />
+        <HeroActions />
+      </header>
     </section>
   );
 };
 
 /**
- * The opening with the project's backdrop behind its words, across the whole screen from the navigation bar down. It is
- * in the dark theme whatever the reader's, since the words stand on a picture.
+ * The opening with the project's backdrop behind its words, across the whole screen from the navigation bar down: the
+ * picture has the room above, and the words stand at its foot, on a wide screen the headline over what the project is
+ * and the command to start with side by side. It is in the dark theme whatever the reader's, since the words stand on a
+ * picture.
  */
 const HeroBehind = (): ReactElement => {
   return (
-    <section className="dark relative isolate mx-[calc(50%-50vw)] -mt-4 flex flex-col justify-end bg-fd-background text-fd-foreground lg:-mt-10">
+    <section className="dark relative isolate mx-[calc(50%-50vw)] -mt-4 flex flex-col justify-end bg-fd-background text-fd-foreground lg:-mt-10 lg:min-h-[min(100svh-3.5rem,72rem)]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <Backdrop />
       </div>
-      <div className="mx-auto w-full max-w-6xl px-5 pt-72 pb-12 sm:px-8 sm:pt-80 lg:flex lg:min-h-[min(46rem,85vh)] lg:flex-col lg:justify-end lg:pt-24 lg:pb-16">
-        <HeroWords />
-      </div>
+      <header className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-5 pt-72 pb-12 text-start sm:px-8 sm:pt-80 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-x-12 lg:pt-80">
+        <div className="lg:col-span-2">
+          <HeroHeadline />
+        </div>
+        <div className="flex flex-col gap-6">
+          <HeroPitch />
+          <HeroActions />
+        </div>
+        <InstallCommand />
+      </header>
     </section>
   );
 };

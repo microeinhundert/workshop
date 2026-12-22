@@ -4,6 +4,10 @@ export { builtSiteOf } from '#tests/helpers/built-site.ts';
 
 export { CONTENT_FOLDER, contentPages, guideText, pagesWithReadme, PRINT_TIMEOUT, printedReferenceLayer, type WrittenPage } from '#tests/helpers/content-pages.ts';
 
+export { innerEdge, ringProblems } from '#tests/helpers/focus-ring.ts';
+
+export { measureFocus } from '#tests/helpers/in-page.ts';
+
 export { internalMentionsIn } from '#tests/helpers/internal-names.ts';
 
 export { llmsFullLoader } from '#tests/helpers/loaders/llms-full.ts';
@@ -27,5 +31,7 @@ export { accessibilitySuite } from '#tests/suites/accessibility-suite.ts';
 export { contributionSuite } from '#tests/suites/contribution-suite.ts';
 
 export { copyMarkdownSuite } from '#tests/suites/copy-markdown-suite.ts';
+
+export { keyboardFocusSuite } from '#tests/suites/keyboard-focus-suite.ts';
 
 export { phoneWidthSuite } from '#tests/suites/phone-width-suite.ts';
