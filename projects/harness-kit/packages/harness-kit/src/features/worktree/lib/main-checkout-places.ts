@@ -15,7 +15,7 @@ export interface Placing {
 /**
  * What asking the file system for a path costs beside the path's own characters, in the units of a line's meter.
  */
-const LOOKUP_COST = 5000;
+const LOOKUP_COST = 10_000;
 
 /**
  * A path with its symbolic links resolved, as git names the checkouts; the path itself where it cannot be resolved: it
