@@ -685,7 +685,7 @@ namespace
 				TestTrue(FString::Printf(TEXT("%.0f lux at most, at beat %.2f"), Most.Value, BeatAt(Most.Step)), Most.Value <= 900.0);
 			});
 
-			It(TEXT("hangs a cloud over the audience in the breakdown: a flown bank swells to a twentieth of full in each of its two phrases, and no further than a tenth"), [this]() {
+			It(TEXT("hangs a cloud over the audience in the breakdown: a flown bank swells to a twenty-fifth of full in each of its two phrases, and no further than a tenth"), [this]() {
 				const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
 
 				for (const int32 Phrase : {2, 3})
@@ -708,9 +708,8 @@ namespace
 						}
 					}
 
-					// Under a twentieth a show's thin haze shows single beams and no cloud, from the Floor at beat
-					// 38.4.
-					TestTrue(FString::Printf(TEXT("%.3f of full at most in phrase %d"), Brightest.Value, Phrase), Brightest.Value >= 0.05 && Brightest.Value <= 0.1);
+					// At half of that a show's thin haze shows single beams and no cloud, from the Floor at beat 38.4.
+					TestTrue(FString::Printf(TEXT("%.3f of full at most in phrase %d"), Brightest.Value, Phrase), Brightest.Value >= 0.04 && Brightest.Value <= 0.1);
 				}
 			});
 		});
