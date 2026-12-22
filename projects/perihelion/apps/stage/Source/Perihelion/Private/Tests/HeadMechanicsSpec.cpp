@@ -99,7 +99,7 @@ namespace
 			}
 		}
 
-	private:
+		/** The frames seen, and each head's last four aims, the latest last. */
 		int32 Frames = 0;
 		TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount> Aims = TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount>(InPlace, TStaticArray<FVector2D, 4>(InPlace, FVector2D::ZeroVector));
 	};
@@ -159,8 +159,9 @@ void FHeadMechanicsSpec::Define()
 			{
 				FDesk Played;
 				FDesk Jumped;
-				Played.SetTransport(TransportAt(Moment - 9.0, true));
-				Play(Played, 9.0, 1.0 / 60.0);
+				// From a moment on none of the desk's own steps.
+				Played.SetTransport(TransportAt(Moment - 9.01, true));
+				Play(Played, 9.01, 1.0 / 60.0);
 				Jumped.SetTransport(TransportAt(Moment, true));
 
 				const FShowFrame PlayedFrame = Played.Frame();
@@ -175,7 +176,7 @@ void FHeadMechanicsSpec::Define()
 					Level = FMath::Max(Level, FMath::Abs(PlayedFrame.Fixtures[Id].Dimmer - JumpedFrame.Fixtures[Id].Dimmer));
 				}
 
-				TestTrue(FString::Printf(TEXT("At %.2f s the aims differ by %.4f°"), Moment, Aim), Aim < 0.5);
+				TestTrue(FString::Printf(TEXT("At %.2f s the aims differ by %.4f°"), Moment, Aim), Aim < 0.01);
 				TestTrue(FString::Printf(TEXT("At %.2f s the dimmers differ by %.4f"), Moment, Level), Level < 0.01);
 			}
 		});
@@ -288,22 +289,18 @@ void FHeadMechanicsSpec::Define()
 		});
 
 		It(TEXT("goes to the pan it is asked for, not to the same aim a turn away, wherever it was"), [this]() {
-			for (const double Rest : {170.0, -170.0, 0.0})
-			{
-				for (const double Asked : {-170.0, 190.0})
-				{
-					FDesk Desk;
-					Desk.SetTransport(TransportAt(1.0, false));
-					FPerihelionFixtureParameters Parameters;
-					Parameters.Pan = Rest;
-					Desk.SetFixtures(Programming(ApronHead, Parameters));
-					Play(Desk, 5.0, 1.0 / 60.0);
-					Parameters.Pan = Asked;
-					Desk.SetFixtures(Programming(ApronHead, Parameters));
-					Play(Desk, 5.0, 1.0 / 60.0);
+			// -170° and 190° point it alike: from either side and from home.
+			FDesk Desk;
+			Desk.SetTransport(TransportAt(1.0, false));
 
-					TestEqual(*FString::Printf(TEXT("From %.0f° to %.0f°"), Rest, Asked), Desk.Frame().Fixtures[ApronHead].Pan, Asked, 1e-6);
-				}
+			for (const double Asked : {170.0, 190.0, 170.0, -170.0, 190.0, 0.0, 190.0, -170.0})
+			{
+				FPerihelionFixtureParameters Parameters;
+				Parameters.Pan = Asked;
+				Desk.SetFixtures(Programming(ApronHead, Parameters));
+				Play(Desk, 5.0, 1.0 / 60.0);
+
+				TestEqual(*FString::Printf(TEXT("Asked for %.0f°"), Asked), Desk.Frame().Fixtures[ApronHead].Pan, Asked, 1e-6);
 			}
 		});
 

@@ -19,8 +19,9 @@ namespace Perihelion::Mechanics
 	class FSmoothedMotion
 	{
 	public:
-		/** The desk's step the motion runs in, seconds: a DMX frame at 44 Hz. */
-		static constexpr double StepSeconds = 1.0 / 44.0;
+		/** The desk's steps the motion runs in, a second, and how long one is, seconds: DMX frames at 44 Hz. */
+		static constexpr double StepsASecond = 44.0;
+		static constexpr double StepSeconds = 1.0 / StepsASecond;
 
 		/** The steps the move is averaged over. */
 		static constexpr int32 WindowSteps = 4;
