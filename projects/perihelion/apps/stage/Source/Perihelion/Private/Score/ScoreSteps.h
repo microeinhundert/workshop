@@ -26,6 +26,14 @@ namespace Perihelion::Score
 	 */
 	double BafflesDownAt(double Beat);
 
+	/**
+	 * The dimmer, 0 to 1, for a level of a head's full light in a colour: the flags make the colour's hue and the
+	 * dimmer its brightness. A level the head cannot give in that colour asks for all it has. The looks, the cues
+	 * and the accents all say how much light they want, so this is the one place that knows the heads' dimmer
+	 * curve: they give their light in proportion to their dimmer.
+	 */
+	double DimmerFor(double Level, const FLinearColor& Color);
+
 	/** A head's channels for a show state, on its carrier as it hangs now (nullptr for a fixed head). */
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier);
 
