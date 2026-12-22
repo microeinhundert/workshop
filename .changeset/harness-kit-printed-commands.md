@@ -7,4 +7,5 @@ A command the kit prints for the agent to run holds a branch, a remote, a plugin
 - A printed push or merge that names a branch names it in full, `refs/heads/<branch>:refs/heads/<branch>`, since git reads a branch named `@`, `tag`, `heads/main` or `--mirror` as something else. `git push` and `git push -u origin HEAD` print as before.
 - A name with a character that cannot be printed (a control character, a line separator, a change of direction) gets no command: the message says what to do without it.
 - A `createHint` is not filled with a name that holds shell syntax, starts with `-` or `+`, or is `@`.
+- A configuration whose `remote` for `work-saved` or `pull-request` is empty, starts with a dash or holds such a character is refused, naming the option: git reads `--mirror` in its place as an option.
 - Branch names in the messages of `work-saved` and `pull-request` stand in backticks.

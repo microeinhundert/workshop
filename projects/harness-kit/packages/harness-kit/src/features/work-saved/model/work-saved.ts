@@ -4,6 +4,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, Result, Schema } from 'effect';
 
 import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
+import { RemoteNameSchema } from '#src/features/git/model/remote-name.ts';
 
 /**
  * What a branch must be at turn end: `committed` (no changed or untracked file in its working copy) and `pushed` (no
@@ -36,7 +37,7 @@ export const WorkSavedOptionsSchema = Schema.Struct({
     })
     .pipe(Schema.optionalKey),
   remote: Schema.optionalKey(
-    Schema.String.annotate({
+    RemoteNameSchema.annotate({
       description: 'The remote a branch that was never pushed is pushed to; `origin` when absent.',
       examples: ['origin'],
     }),

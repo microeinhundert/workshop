@@ -3,6 +3,7 @@
 import { Effect, pipe, Schema, String } from 'effect';
 
 import { branchListOf, BranchListSchema, type Copies, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
+import { RemoteNameSchema } from '#src/features/git/model/remote-name.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
@@ -198,7 +199,7 @@ export const PullRequestOptionsSchema = Schema.Struct({
       description: "The shared branches, which are never judged; the repository's default branch when absent.",
     }),
   ),
-  remote: Schema.NonEmptyString.annotate({
+  remote: RemoteNameSchema.annotate({
     description: 'The remote the branches are pushed to.',
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
 });

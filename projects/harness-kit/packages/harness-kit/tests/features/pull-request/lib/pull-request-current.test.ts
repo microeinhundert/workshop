@@ -181,7 +181,7 @@ layer(SESSION_STATE_LAYER)('pull request current', (it) => {
   );
 
   it.effect(
-    'hostile data: a fork’s pull request is ignored; a control character in a path is marked, and a URL off the forge or with a change of direction in it dropped',
+    'hostile data: a fork’s pull request is ignored; a control character in a path is marked and a URL off the forge dropped',
     () => {
       return Effect.gen(function* () {
         const { head, root } = yield* pushedWork();
