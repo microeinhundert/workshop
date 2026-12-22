@@ -36,9 +36,9 @@ const unsupported = () => {
 };
 
 /**
- * A stage that answers `GetApi` with the value and every other request with an empty body.
+ * A stage that answers `GetApi` with the value and every other request with a body, an empty one where none is given.
  */
-const stageOf = (api: Schema.Json) => {
+const stageOf = (api: Schema.Json, other: Schema.Json = {}) => {
   return (request: RemoteRequest) => {
     if (isVersionRequest(request)) {
       return answered(200, {
@@ -46,7 +46,7 @@ const stageOf = (api: Schema.Json) => {
       });
     }
 
-    return answered(200, {});
+    return answered(200, other);
   };
 };
 
@@ -165,17 +165,26 @@ layer(NodeServices.layer, {
         (stageRemote) => {
           return stageRemote.info;
         },
-        () => {
-          return answered(200, {
+        stageOf(
+          {
+            Version: NEWER,
+            WebSocketMessages: [],
+          },
+          {
             HttpRoutes: [],
-          });
-        },
+          },
+        ),
       );
+
+      const routes = Array.map(info.requests, ({ route }) => {
+        return route;
+      });
 
       assert.strictEqual(result.version, NEWER);
       assert.deepStrictEqual(info.result, {
         routes: [],
       });
+      assert.deepStrictEqual(routes, ['/remote/info']);
     });
   });
 

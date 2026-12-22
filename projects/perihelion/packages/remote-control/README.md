@@ -73,7 +73,7 @@ Each operation fails with one of:
 
 The client is built for one version, `STAGE_API_VERSION`, and takes no other, a higher one neither: the stage raises its version with every change a client would see, whether it adds, removes or renames, so no number says that a stage only adds to what the client knows.
 
-- It asks (`GetApi`) once per connection, before the first operation that needs it, and never per call: once for the operations of a `StageRemote`, and once for `stateChanges` before its first subscription. A question that failed is asked again by the next operation.
+- It asks (`GetApi`) before the first operation that needs it, and never per call: once for the operations of a `StageRemote`, and once for `stateChanges` before its first subscription. A WebSocket connection that does both asks twice, which costs it one short request. A question that failed is asked again by the next operation.
 - `api` and `info` ask nothing first, so a program can say which stage it met.
 - Over HTTP a client that already asked does not notice a stage that is restarted in another version; build a new layer to ask again. Over WebSocket the connection ends with the stage.
 
