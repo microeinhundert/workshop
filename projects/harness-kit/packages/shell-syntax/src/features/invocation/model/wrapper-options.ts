@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, pipe, Predicate, String } from 'effect';
+import { Array, Number, Option, pipe, Predicate, String } from 'effect';
 
 /**
  * How a program's options read: what counts as an option, and the options that take the next word as their value.
@@ -52,21 +52,28 @@ const optionLength = (grammar: OptionGrammar, word: string) => {
 /**
  * How many of a program's words after its name are options and their values; a `--` ends them and counts.
  */
-export const optionCount = (words: readonly string[], grammar: OptionGrammar, counted = 0): number => {
-  return Option.match(Array.get(words, counted), {
-    onNone: Function.constant(counted),
-    onSome: (word) => {
-      if (word === END_OF_OPTIONS) {
-        return Number.increment(counted);
-      }
+export const optionCount = (words: readonly string[], grammar: OptionGrammar) => {
+  const lengths = Array.unfold(0, (index) => {
+    return pipe(
+      Array.get(words, index),
+      Option.filter((word) => {
+        return word !== END_OF_OPTIONS && grammar.isOption(word);
+      }),
+      Option.map((word): readonly [number, number] => {
+        const length = optionLength(grammar, word);
 
-      if (!grammar.isOption(word)) {
-        return counted;
-      }
-
-      return optionCount(words, grammar, counted + optionLength(grammar, word));
-    },
+        return [length, index + length];
+      }),
+    );
   });
+
+  const counted = Number.sumAll(lengths);
+
+  if (Option.contains(Array.get(words, counted), END_OF_OPTIONS)) {
+    return Number.increment(counted);
+  }
+
+  return counted;
 };
 
 /**
