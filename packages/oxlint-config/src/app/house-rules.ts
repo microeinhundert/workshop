@@ -48,6 +48,8 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-scene-start': 'error',
       'house/no-shared-console-reads': 'error',
       'house/no-try-catch-in-tests': 'error',
+      // A test reads a number from the text it wrote itself, and one of a codec's own behaviour names the codec.
+      'house/no-unchecked-number-text': 'off',
       'house/no-vitest-spies': 'error',
       // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
       'house/one-component-per-file': 'off',

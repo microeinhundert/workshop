@@ -22,6 +22,7 @@ import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
 import { noStructAssignExtraArgument } from '../no-struct-assign-extra-argument.ts';
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
+import { noUncheckedNumberText } from '../no-unchecked-number-text.ts';
 import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
@@ -128,6 +129,10 @@ export const effectBanApiRules: RuleTable = {
     level: 'off',
     note: 'Enabled for source below; a test builds a pattern from its own data, and a bad one fails the test, not a user.',
     rule: noUncheckedDynamicRegexp,
+  },
+  'no-unchecked-number-text': {
+    level: 'error',
+    rule: noUncheckedNumberText,
   },
   'no-unit-named-span-constant': {
     level: 'error',
