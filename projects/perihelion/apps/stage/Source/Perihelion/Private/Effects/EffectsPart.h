@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Effects/FogHistory.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -27,6 +28,18 @@ public:
 	 * Builds the devices again, as every part does, and has the engine compile what draws them before the show fires one.
 	 */
 	void BeginPlay() override;
+
+	/**
+	 * Ticks, in a paused world too, only to give the fog its history back where no frame of the show is shown any more.
+	 */
+	UPerihelionEffectsPart();
+
+	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	/**
+	 * Gives the fog its history back as the part leaves its world, however it does.
+	 */
+	void OnUnregister() override;
 
 	/** Reads `Show.Effects.Devices` and `Show.bIsSolo`. */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
@@ -90,6 +103,11 @@ private:
 
 	/** Shows the last frame's devices under the console settings. */
 	void ShowDevices();
+
+	/**
+	 * The volumetric fog's history, dropped while the flames' and the fountains' light changes.
+	 */
+	FFogHistory FogHistory;
 
 	/**
 	 * Writes the plumes that stand in the air where the beams' materials read them (`PlumeBlock`), unless none stands and none stood.

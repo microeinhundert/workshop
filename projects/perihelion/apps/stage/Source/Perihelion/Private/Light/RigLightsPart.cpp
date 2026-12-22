@@ -42,7 +42,13 @@ namespace
 		TEXT("For captures and measurements only: puts one optical function into every lit head over what the show programs. 1 a rotating gobo, 2 the static wheel between two gobos, 3 the colour wheel "
 			 "split, 4 the iris closed down, 5 the heavy frost, 6 the circular prism over a rotating gobo, 7 the linear prism, 8 the framing blades, 9 the animation wheel, 10 a 10 Hz strobe, 11 the "
 			 "focus pulled to 3 m, 12 every head lit with a rotating gobo and the circular prism, 13 every head lit with an open gate (the discs the images are measured against), 14 as 12 with the gobo turned "
-			 "to as many angles as the atlas has tiles (every slot of the light function atlas the heads may take); 0 the show as programmed."));
+			 "to as many angles as the atlas has tiles (every slot of the light function atlas the heads may take), 15 the middle apron head alone, straight up and open, 16 as 15 through a rotating gobo and "
+			 "the circular prism (the pair `npm run compare:shafts` measures); 0, the default, the show as programmed."));
+
+	/** The showcases of one head alone, whatever the show plays, and that head: the apron's middle one, whose beam rises before the dark sides of the hall. */
+	constexpr int32 LoneShaftOpen = 15;
+	constexpr int32 LoneShaftThroughImages = 16;
+	constexpr int32 LoneShaftHead = 27;
 
 	TAutoConsoleVariable<int32> ExportImages(TEXT("Perihelion.RigLights.ExportImages"), 0, TEXT("Writes the heads' images' atlas to Saved/Agent/FixtureImages.hdr each time the rig draws into it, to look at."));
 
@@ -135,6 +141,23 @@ namespace
 				for (FFramingBlade& Blade : State.Framing)
 				{
 					Blade.Insertion = 0.0;
+				}
+
+				break;
+
+			case LoneShaftOpen:
+			case LoneShaftThroughImages:
+				// Whatever the show plays: white, straight up from the middle of the stage's lip, the rest of the rig dark. The narrowest beam is the slowest to take its image's shape, so it shows
+				// the most of the shaft near the lens; at a tenth of its light no picture of it clips.
+				State = FFixtureState();
+				State.Dimmer = Index == LoneShaftHead ? 0.1 : 0.0;
+				State.Zoom = Personalities::Profile.NarrowestZoom;
+
+				if (Function == LoneShaftThroughImages)
+				{
+					State.RotatingGobo = 2;
+					State.Prism = EPrism::Circular;
+					State.PrismInsertion = 1.0;
 				}
 
 				break;

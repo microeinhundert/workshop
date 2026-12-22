@@ -5,6 +5,7 @@
 #include "Components/SpotLightComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 
 #include "FixtureAim.h"
 #include "FixtureColor.h"
@@ -443,6 +444,31 @@ void FRigLightsSpec::Define()
 			});
 
 			TestEqual(TEXT("Movable MegaLights spot lights"), Lights, FixtureCount);
+		});
+
+		It(TEXT("shine as the score sets them unless a capture asks for a showcase, which lights one head alone and leaves nothing behind"), [this]() {
+			IConsoleVariable* const Optics = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.RigLights.Optics"));
+
+			if (!TestNotNull(TEXT("The showcase's variable"), Optics))
+			{
+				return;
+			}
+
+			TestEqual(TEXT("The variable's default"), Optics->GetInt(), 0);
+			TestLightsShow(41.75);
+
+			const auto Lit = [this]() {
+				return CountLights([](const USpotLightComponent& Light) {
+					return Light.IsVisible();
+				});
+			};
+			Optics->Set(15, ECVF_SetByCode);
+			Show(Score::FrameAt(41.75, false));
+			TestEqual(TEXT("Heads lit in the showcase of one"), Lit(), 1);
+			TestTrue(TEXT("The apron's middle head is that one"), Find<USpotLightComponent>(TEXT("FixtureLight027"))->IsVisible());
+
+			Optics->Set(0, ECVF_SetByCode);
+			TestLightsShow(41.75);
 		});
 
 		It(TEXT("leave the shaft in the haze to the beams: no light scatters into the volumetric fog as well"), [this]() {

@@ -165,6 +165,16 @@ namespace Perihelion::EffectDevices
 		 */
 		double DieSeconds = 0.0;
 
+		/**
+		 * The slowest gas's speed at the burner, as a share of the fastest's, which reaches the flame's height: the rest leaves at every speed between.
+		 */
+		double SlowestLaunchShare = 0.0;
+
+		/**
+		 * The share of `DieSeconds` the gas burns whole for; from there it burns out, to nothing at its end.
+		 */
+		double BurningShare = 0.0;
+
 		/** The shortest flame the valve gives, seconds: a shorter shot burns this long. */
 		double MinimumBurnSeconds = 0.0;
 
@@ -212,6 +222,8 @@ namespace Perihelion::EffectDevices
 		.Drag = 8.0,
 		.RiseSeconds = 0.19,
 		.DieSeconds = 0.45,
+		.SlowestLaunchShare = 0.72,
+		.BurningShare = 0.45,
 		.MinimumBurnSeconds = 0.1,
 		.SootKelvin = 1650.0,
 		.TipKelvin = 1400.0,
@@ -363,8 +375,16 @@ namespace Perihelion::EffectDevices
 		/** How far the flame stands, 0 (out) to 1 (its full height). */
 		double Level = 0.0;
 
-		/** Its height above the outlet, metres. */
+		/**
+		 * Its foot and its top above the outlet, metres: it stands on the outlet while the valve is open, then its last gas climbs away from it while the ball at its top hangs.
+		 */
+		double FootMetres = 0.0;
 		double HeightMetres = 0.0;
+
+		/**
+		 * The middle of the gas that burns, above the outlet, metres, where its light shines from.
+		 */
+		double MiddleMetres = 0.0;
 
 		/** The luminous flux its glowing body throws, lumens: the share of its heat it radiates, as light at the soot's temperature. */
 		double LuminousFlux = 0.0;

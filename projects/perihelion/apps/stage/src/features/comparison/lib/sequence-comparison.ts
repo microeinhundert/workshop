@@ -1,6 +1,6 @@
 import { Array, Console, Effect, FileSystem, Number, Order, Path, pipe, Ref, Schema, String } from 'effect';
 
-import { readRawImage } from '#src/features/comparison/api/raw-image.ts';
+import { decodeImage } from '#src/features/comparison/api/raw-image.ts';
 import { SequenceTooShort } from '#src/features/comparison/model/comparison-failures.ts';
 import { frameBrightness, type FrameStep, SequenceChange, sequenceChange } from '#src/features/comparison/model/frame-steps.ts';
 import { imageDifference, type ReadImage, requireImagePair } from '#src/features/comparison/model/image-difference.ts';
@@ -75,18 +75,6 @@ const framesIn = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * A frame's file and its pixels.
- */
-const readFrame = Effect.fnUntraced(function* (file: string) {
-  const read: ReadImage = {
-    file,
-    image: yield* readRawImage(file),
-  };
-
-  return read;
-});
-
-/**
  * The step from one frame to the next, measured in a grid of regions. Fails with `ImagesUnlike` where the two are not
  * of one size.
  */
@@ -123,7 +111,7 @@ const stepsThrough = Effect.fnUntraced(function* (first: ReadImage, rest: readon
   return yield* Effect.forEach(
     rest,
     Effect.fnUntraced(function* (file) {
-      const after = yield* readFrame(file);
+      const after = yield* decodeImage(file);
       const before = yield* Ref.getAndSet(latest, after);
 
       return yield* stepBetween(before, after, grid);
@@ -151,7 +139,7 @@ interface SequenceComparison {
  */
 export const compareSequence = Effect.fn('compareSequence')(function* ({ folder, grid }: SequenceComparison) {
   const frames = yield* framesIn(folder);
-  const first = yield* readFrame(frames.first);
+  const first = yield* decodeImage(frames.first);
   const steps = yield* stepsThrough(first, frames.rest, grid);
 
   const change = sequenceChange(
