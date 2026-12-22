@@ -3,7 +3,7 @@ import { Function, MutableRef, Option } from 'effect';
 /**
  * What was being done when a reading reached a bound: the text parsed, the tree walked, or what the walk found judged.
  */
-export type MeteredStage = 'judging' | 'parsing' | 'walking';
+type MeteredStage = 'judging' | 'parsing' | 'walking';
 
 /**
  * The bound a reading reached, the work it may do or the time it may take, and what was being done then.
@@ -17,7 +17,7 @@ export interface LimitReached {
  * The bounds of a reading: the work it may do, and whether its time is up, which the caller tells, since the parser
  * reads no clock.
  */
-export interface MeterBounds {
+interface MeterBounds {
   readonly isTimeUp: Function.LazyArg<boolean>;
   readonly work: number;
 }
