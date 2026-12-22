@@ -5,7 +5,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 import { resolutionFlag } from '#src/app/cli/resolution-flag.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { clearCaptureFiles, verifyCaptureFiles } from '#src/shared/api/capture-files.ts';
-import { recordSettings } from '#src/shared/api/capture-record.ts';
+import { completeRecord } from '#src/shared/api/capture-record.ts';
 import { readRunLog } from '#src/shared/api/engine-log.ts';
 import { runEngineCleanly } from '#src/shared/api/engine-result.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
@@ -82,13 +82,15 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
  * may still have failed: fails as `generate` does with `EngineRunUnclean` where the engine does not call the run ok or
  * it logged an error, such as the stage's for a material that did not compile, and also where its result file records
  * or its log warns that the engine drew its grey default material in place of one that did not compile or that misses
- * a usage flag.
+ * a usage flag. Gives the run's log, which names the size the stage's view rendered at.
  */
 const runCaptureCleanly = Effect.fn('runCaptureCleanly')(function* (run: EngineRun) {
   const { log, result } = yield* runEngineCleanly(run);
   const logged = yield* readRunLog(log);
 
   yield* Effect.fromResult(requireOwnMaterials(run.title, logged, result));
+
+  return logged;
 });
 
 /**
@@ -106,7 +108,8 @@ const printCaptured = Effect.fn('printCaptured')(function* (captures: string, re
 
 /**
  * Captures one settled frame of the built stage and, where asked, its frame times, records in the frame's record the
- * console variables the run set, and prints the files written once the run is clean and every one is there.
+ * console variables the run set and the internal resolution it rendered at, and prints the files written once the run
+ * is clean and every one is there.
  */
 const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const path = yield* Path.Path;
@@ -115,9 +118,9 @@ const capture = Effect.fn('capture')(function* (flags: CaptureFlags) {
   const files = captureFiles(request);
 
   yield* clearCaptureFiles(stage.captures, files);
-  yield* runCaptureCleanly(captureRun(engine, stage, request));
+  const logged = yield* runCaptureCleanly(captureRun(engine, stage, request));
   yield* verifyCaptureFiles(stage.captures, files);
-  yield* recordSettings(path.join(stage.captures, `${request.name}.json`), request.settings);
+  yield* completeRecord(path.join(stage.captures, `${request.name}.json`), request.settings, logged);
   yield* printCaptured(stage.captures, request);
 });
 

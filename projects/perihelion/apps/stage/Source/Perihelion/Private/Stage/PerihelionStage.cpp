@@ -12,7 +12,9 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/RunResult.h"
+#include "SceneViewExtension.h"
 
+#include "Capture/RenderedSize.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
@@ -170,12 +172,16 @@ void APerihelionStage::BeginPlay()
 		return WeakStage.IsValid() ? WeakStage->GetState() : FPerihelionStageState();
 	});
 
+	RenderedSizeLog = FRenderedSize::Start();
+
 	ShowFrame();
 	PlaceCamera();
 }
 
 void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 {
+	RenderedSizeLog.Reset();
+
 	if (Subscriptions)
 	{
 		Subscriptions->Stop();

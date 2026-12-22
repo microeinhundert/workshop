@@ -108,10 +108,13 @@ export const runFilesStem = Effect.fnUntraced(function* (project: string, kind: 
 });
 
 /**
- * The log of a run of the game whose materials all compiled, as the engine writes its lines.
+ * The log of a run of the game whose materials all compiled, as the engine writes its lines, with the size the stage's
+ * view rendered at: first at a scale it gave up, then at the one the frame was taken at.
  */
 export const CLEAN_GAME_LOG = unindent`
   [2026.12.21-09.14.02:118][  0]LogInit: Display: Running engine for game: Perihelion
+  [2026.12.21-09.14.09:204][  1]LogPerihelionStage: Display: The view renders at 1280x720 and is upscaled to 1280x720.
+  [2026.12.21-09.14.10:871][  3]LogPerihelionStage: Display: The view renders at 1172x660 and is upscaled to 1920x1080.
   [2026.12.21-09.14.31:540][412]LogAgentCapture: Display: Wrote /stage/Saved/Agent/front.png
 `;
 

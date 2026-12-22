@@ -20,6 +20,7 @@
 #include "PerihelionStage.generated.h"
 
 class ACineCameraActor;
+class ISceneViewExtension;
 class UMaterialParameterCollectionInstance;
 class UPerihelionStagePart;
 
@@ -183,4 +184,7 @@ private:
 
 	/** The WebSocket clients the stage pushes its state to. */
 	TSharedPtr<Perihelion::FStateSubscriptions> Subscriptions;
+
+	/** What logs the size the view renders at while the stage plays, for a capture's record (`Perihelion::FRenderedSize`). */
+	TSharedPtr<ISceneViewExtension, ESPMode::ThreadSafe> RenderedSizeLog;
 };

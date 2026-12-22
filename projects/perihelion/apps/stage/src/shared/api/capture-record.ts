@@ -2,6 +2,7 @@ import { Array, Effect, FileSystem, Record, Schema, Tuple } from 'effect';
 
 import { CaptureRecordUnreadable } from '#src/shared/model/capture-failures.ts';
 import type { ConsoleSetting } from '#src/shared/model/console-setting.ts';
+import { requireInternalResolution } from '#src/shared/model/internal-resolution.ts';
 
 /**
  * The record the engine's agent capture writes beside a frame (`<name>.json`): a JSON object of the frame's size, the
@@ -27,12 +28,20 @@ const encodeRecord = Schema.encodeEffect(CaptureRecord);
 const SET_CVARS = 'set_cvars';
 
 /**
- * Adds to the record of a capture the console variables its command line set, so that a frame says what it was taken
- * with. Fails with `CaptureRecordUnreadable`, naming the record, where it cannot be read as a JSON object or written
- * back.
+ * The key of a capture's record that holds the frame's internal resolution, `[width, height]`: the size the stage's
+ * view rendered at before the upscaler brought it to `back_buffer`, which `cvars`' `r.ScreenPercentage` of 0 (the
+ * engine's "decide by the display") does not say.
  */
-export const recordSettings = Effect.fn('recordSettings')(function* (record: string, settings: readonly ConsoleSetting[]) {
+const INTERNAL_RESOLUTION = 'internal_resolution';
+
+/**
+ * Adds to the record of a capture the console variables its command line set and the internal resolution its run's log
+ * names, so that a frame says what it was taken with and at. Fails with `CaptureRecordUnreadable`, naming the record,
+ * where it cannot be read as a JSON object or written back, or where the log names no internal resolution.
+ */
+export const completeRecord = Effect.fn('completeRecord')(function* (record: string, settings: readonly ConsoleSetting[], logged: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const internalResolution = yield* Effect.fromResult(requireInternalResolution(logged, record));
 
   const set = Record.fromEntries(
     Array.map(settings, ({ name, value }) => {
@@ -46,6 +55,7 @@ export const recordSettings = Effect.fn('recordSettings')(function* (record: str
 
     const recorded = yield* encodeRecord({
       ...fields,
+      [INTERNAL_RESOLUTION]: internalResolution,
       [SET_CVARS]: set,
     });
 
