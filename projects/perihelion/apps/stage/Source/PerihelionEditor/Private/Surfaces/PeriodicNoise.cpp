@@ -45,7 +45,7 @@ namespace Perihelion::PeriodicNoise
 				{
 					const FIntPoint Neighbour(Cell.X + OffsetX, Cell.Y + OffsetY);
 					const FIntPoint Wrapped((Neighbour.X % Period.X + Period.X) % Period.X, (Neighbour.Y % Period.Y + Period.Y) % Period.Y);
-					const FVector2D Scattered(Neighbour.X + Hash(Wrapped, Seed), Neighbour.Y + Hash(Wrapped, Seed + 0x5BD1u));
+					const FVector2D Scattered = FVector2D(Neighbour) + FVector2D(Hash(Wrapped, Seed), Hash(Wrapped, Seed + 0x5BD1u));
 					Nearest = FMath::Min(Nearest, FVector2D::DistSquared(Scaled, Scattered));
 				}
 			}
@@ -58,13 +58,15 @@ namespace Perihelion::PeriodicNoise
 		 */
 		float SumOctaves(float (*Noise)(FVector2D, FIntPoint, uint32), const FVector2D Point, const FIntPoint Period, const int32 Octaves, const uint32 Seed)
 		{
+			FIntPoint Cells = Period;
 			float Sum = 0.0f;
 			float Weight = 1.0f;
 			float Weights = 0.0f;
 
 			for (int32 Octave = 0; Octave < Octaves; ++Octave)
 			{
-				Sum += Noise(Point, Period * (1 << Octave), Seed + Octave) * Weight;
+				Sum += Noise(Point, Cells, Seed + Octave) * Weight;
+				Cells *= 2;
 				Weights += Weight;
 				Weight *= 0.5f;
 			}
