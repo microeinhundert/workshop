@@ -100,7 +100,7 @@ void FPropsLayoutSpec::Define()
 	});
 
 	Describe(TEXT("The booth and the lasers"), [this]() {
-		It(TEXT("places the reference's six laser projectors in mirrored pairs first, then the gap columns' twenty"), [this]() {
+		It(TEXT("places the six laser projectors outside the gap columns in mirrored pairs first, then the gap columns' twenty"), [this]() {
 			const TArray<FTransform> Projectors = LaserProjectors();
 			TestEqual(TEXT("Projectors"), Projectors.Num(), LaserProjectorCount);
 			TestEqual(TEXT("The gap columns'"), Projectors.Num() - ReferenceLaserProjectorCount, 20);
