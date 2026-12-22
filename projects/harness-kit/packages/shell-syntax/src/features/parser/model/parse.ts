@@ -175,10 +175,12 @@ const stopped = (source: string, stop: ParseStop) => {
 
 /**
  * Parses shell text into its syntax tree. Text the parser cannot read completely, such as an unterminated quote or an
- * `if` without `fi`, gives a `Partial` result with what it recovered and the raw text. Parsing never throws: a text
- * nested too deeply for the call stack, or any error thrown while the parser runs, gives a `Partial` result that says
- * so in its `stop`, and that no caller may take for a text that runs nothing. A parse that reaches a bound of its
- * `meter` ends there, with what it read so far, and the meter tells (`limitReached`).
+ * `if` without `fi`, gives a `Partial` result with what it recovered and the raw text. A text nested too deeply
+ * for the call stack, or any error thrown while the parser runs, gives a `Partial` result that says so in its `stop`,
+ * and that no caller may take for a text that runs nothing. It throws only where the stack ends before the stop can be
+ * told, for a parse started with next to nothing left of it: that of a script deep in a walk, whose own caller catches
+ * it as a limit of the walk. A parse that reaches a bound of its `meter` ends there, with what it read so far, and the
+ * meter tells (`limitReached`).
  */
 export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): ParseResult => {
   const failures = MutableList.make<SyntaxFailure>();

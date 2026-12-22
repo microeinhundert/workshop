@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { limitReached, spend } from '@microeinhundert/harness-kit-shell-syntax';
-import { Clock, Duration, Effect, MutableRef, Option } from 'effect';
+import { Clock, Duration, Effect, Function, MutableRef, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
@@ -15,11 +15,6 @@ const NOON = Duration.toMillis(Duration.hours(12));
  * An hour, by which a machine sets its time of day anew here, in milliseconds.
  */
 const AN_HOUR = Duration.toMillis(Duration.hours(1));
-
-/**
- * The time a reading may take, in nanoseconds.
- */
-const THREE_SECONDS = 3_000_000_000n;
 
 describe('readingMeter', () => {
   it.effect('ends a reading at its deadline by the clock, however little work it did', () => {
@@ -39,15 +34,12 @@ describe('readingMeter', () => {
     });
   });
 
-  it.effect('measures the time that went by, not the time of day, which a machine may set anew meanwhile', () => {
+  it.effect('reads on where a machine sets its time of day forward meanwhile', () => {
     return Effect.gen(function* () {
-      const gone = MutableRef.make(0n);
       const timeOfDay = MutableRef.make(NOON);
 
       const clock = steppedClock({
-        monotonic: () => {
-          return MutableRef.get(gone);
-        },
+        monotonic: Function.constant(0n),
         wall: () => {
           return MutableRef.get(timeOfDay);
         },
@@ -57,9 +49,17 @@ describe('readingMeter', () => {
 
       MutableRef.set(timeOfDay, NOON + AN_HOUR);
       assert.isTrue(spend(meter, 20_000, 'walking'));
+    });
+  });
 
-      MutableRef.set(timeOfDay, NOON - AN_HOUR);
-      MutableRef.set(gone, THREE_SECONDS);
+  it.effect('ends a reading at its deadline though a machine sets its time of day back meanwhile', () => {
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(NOON);
+
+      const meter = yield* readingMeter;
+
+      yield* TestClock.adjust(Duration.seconds(3));
+      yield* TestClock.setTime(NOON - AN_HOUR);
       assert.isFalse(spend(meter, 20_000, 'walking'));
     });
   });

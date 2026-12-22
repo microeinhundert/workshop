@@ -44,11 +44,11 @@ Its entry names the whole public API; the types give the signatures. The exports
 - `displayCommand(command)` writes a command's words for a message, quoted with `CommandLine.display`, which never fails: redacted words read `<redacted>` and control characters are escaped. It shows what runs, not where: no folder or environment.
 - `SHELLS` lists the shells whose `-c` and input the walk reads, and `isParallelSource(word)` tells the words (`:::`, `::::`, `:::+`, `::::+`) after which `parallel` takes the arguments it hands its command.
 
-### Unreadable text gives a partial result, never a throw
+### Unreadable text gives a partial result, not a throw
 
 Text the parser cannot read completely (an unterminated quote, a `$(` or `if` never closed, a `)` with no `(`) gives `Partial` with what it recovered, the raw text and the failures, so a guard can fall back to the raw text and say so.
 
-A parse that stops on an error thrown while it runs gives `Partial` too, with an empty script whatever the text runs, and says so in its `stop` (none where the parser read to the end): a `limit` of the engine, where the text nests too deeply for the call stack or holds a heredoc delimiter too long for a pattern, or a `defect` of the parser, with the error as `problem`. `commandLineWalk` and `possibleWalk` give the `stops` of the scripts a line runs here. A guard refuses a line with a stop it finds nothing else in: it reads as one that runs nothing.
+A parse that stops on an error thrown while it runs gives `Partial` too, with an empty script whatever the text runs, and says so in its `stop` (none where the parser read to the end): a `limit` of the engine, where the text nests too deeply for the call stack or holds a heredoc delimiter too long for a pattern, or a `defect` of the parser, with the error as `problem`. `commandLineWalk` and `possibleWalk` give the `stops` of the scripts a line runs here. A guard refuses a line with a stop it finds nothing else in: it reads as one that runs nothing. One parse can still throw: that of a script deep in a walk, where the call stack has no room left to tell of the stop either; the walk then throws, as below.
 
 Words part at a space and a tab, as bash parts them, and at a carriage return, which bash keeps in the word, so that a text with such line ends is judged by its words. Every other character that shows as a gap (a no-break space, a form feed, U+3000) is a part of its word.
 
@@ -95,7 +95,7 @@ A short line may cost any amount to read: a variable that doubles, a script nest
 - **What is new here keeps to it.** Code that reads a text or a list of the line's own size takes its length from the meter first (`spend`, `affords…`), and does not look through one list for every element of another. What each of several shells reads is taken as its turn comes, not for all at once, since the time is looked at only where work is taken. `invocations.budget.test.ts` holds a line for each cost found so far, and `invocations.steps.test.ts` the longest step.
 - **No list is read with a call inside a call.** A line may hold a hundred thousand words, options or tokens, which overflow the call stack where each is read by a function that calls itself for the next.
 
-A walk, unlike a parse, throws where a line exceeds what the engine holds: the call stack, a string or a pattern, which `engineLimit(cause)` names and tells from a defect of the parser, also behind an error that has it as its cause. `invocations`, `fileRedirections`, `commandLineWalk` and `possibleWalk` all do, so that no caller takes a walk that stopped for a line that runs nothing.
+A walk, unlike a parse, throws where a line exceeds what the engine holds: the call stack, a string or a pattern, which `engineLimit(cause)` names and tells from a defect of the parser. It looks behind the error thrown, through an error's `cause` and through an Effect `Cause`, which is where a Schema's call leaves what the engine threw inside it. `thrownProblem(cause)` tells any thrown error by the one at the bottom. `invocations`, `fileRedirections`, `commandLineWalk` and `possibleWalk` all do, so that no caller takes a walk that stopped for a line that runs nothing.
 
 ### Wrappers
 

@@ -15,8 +15,9 @@ interface ClockReadings {
 }
 
 /**
- * A clock that reads what the given functions say, for a test in which the time of day and the time that goes by part,
- * which `TestClock` moves together, or in which time goes by as it is read. Nothing that sleeps on it wakes.
+ * A clock that reads what the given functions say, for a test in which the time of day jumps forward and no time goes
+ * by, or in which time goes by as it is read. `TestClock` does neither: it moves both readings forward together, and
+ * only a step back (`TestClock.setTime`) moves the time of day alone. Nothing that sleeps on this clock wakes.
  */
 export const steppedClock = ({ monotonic, wall }: ClockReadings): Clock.Clock => {
   /**
