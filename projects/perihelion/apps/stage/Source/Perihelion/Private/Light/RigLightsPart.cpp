@@ -325,11 +325,11 @@ namespace
 	}
 }
 
-UInstancedStaticMeshComponent* UPerihelionRigLightsPart::NewHeadsPiece(const FName Name, const FStringView Mesh, const int32 CustomDataFloats)
+UInstancedStaticMeshComponent* UPerihelionRigLightsPart::NewHeadsPiece(const FName Name, const FStringView Mesh, const int32 CustomDataFloats, const FTransform& Start)
 {
-	TArray<FTransform> AtOrigin;
-	AtOrigin.Init(FTransform::Identity, FixtureCount);
-	UInstancedStaticMeshComponent* const Piece = NewInstancedPiece(Name, *this, Mesh, AtOrigin);
+	TArray<FTransform> Starts;
+	Starts.Init(Start, FixtureCount);
+	UInstancedStaticMeshComponent* const Piece = NewInstancedPiece(Name, *this, Mesh, Starts);
 
 	if (Piece)
 	{
@@ -351,10 +351,11 @@ void UPerihelionRigLightsPart::Build()
 	BeamMaterial = nullptr;
 	bTriedImages = false;
 
-	Bases = NewHeadsPiece(TEXT("FixtureBases"), StageAssets::FixtureBaseMesh, 0);
-	Yokes = NewHeadsPiece(TEXT("FixtureYokes"), StageAssets::FixtureForkMesh, 0);
-	Heads = NewHeadsPiece(TEXT("FixtureHeads"), StageAssets::FixtureBodyMesh, RigLights::LensDataFloats);
-	Beams = NewHeadsPiece(TEXT("FixtureBeams"), RigLights::BeamMesh, RigLights::BeamDataFloats);
+	Bases = NewHeadsPiece(TEXT("FixtureBases"), StageAssets::FixtureBaseMesh, 0, FTransform::Identity);
+	Yokes = NewHeadsPiece(TEXT("FixtureYokes"), StageAssets::FixtureForkMesh, 0, FTransform::Identity);
+	Heads = NewHeadsPiece(TEXT("FixtureHeads"), StageAssets::FixtureBodyMesh, RigLights::LensDataFloats, FTransform::Identity);
+	// Every beam starts hidden, as the rig remembers it (`PrepareCaches`), so a head that is dark from the first frame on, whose beam never changes, has none.
+	Beams = NewHeadsPiece(TEXT("FixtureBeams"), RigLights::BeamMesh, RigLights::BeamDataFloats, Hidden);
 
 	if (Beams)
 	{
