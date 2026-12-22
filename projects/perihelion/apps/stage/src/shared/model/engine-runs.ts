@@ -22,6 +22,20 @@ const EDITOR_TARGET = 'PerihelionEditor';
 const UNATTENDED_BOUNDS = ['-ExitTimeout=3600', '-NoProgressTimeout=600'];
 
 /**
+ * How long an unattended run may take before it is stopped from outside: past the hour the engine gives itself
+ * ({@link UNATTENDED_BOUNDS}) and the two minutes it then takes at most to end. The engine keeps its bounds in a
+ * thread of its own process (`FWatchdog`, `RunResult.cpp`), so a process that hangs as it crashes may outlive them, and
+ * would hold the host's engine line.
+ */
+const UNATTENDED_DEADLINE = Duration.minutes(65);
+
+/**
+ * How long the build tool may take to write the compile database before it is stopped: it takes about a minute, but
+ * with `-WaitMutex` it first waits for another build tool of the machine to finish, such as a full build.
+ */
+const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
+
+/**
  * The switches every run of the engine takes: `-notraceserver` keeps the engine from starting Unreal Insights' trace
  * server, which listens on every interface (ports 1981 and 1989) and which nothing here reads, and `-culture=en` writes
  * the engine's messages in English whatever the Mac's language, so a log reads, and is searched, the same on every
@@ -56,6 +70,7 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =>
     args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-WaitMutex', '-UBADisableRemote'],
     command: engine.buildScript,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The build',
   };
@@ -71,6 +86,7 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): En
     args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-Mode=GenerateClangDatabase', `-OutputDir=${stage.lintDatabase}`, '-WaitMutex'],
     command: engine.buildScript,
     cwd: stage.root,
+    deadline: COMPILE_DATABASE_DEADLINE,
     environment: INHERITED,
     title: 'The compile database',
   };
@@ -100,6 +116,7 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
     ],
     command: engine.editorCommandLine,
     cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
     environment: UNATTENDED,
     title: 'The Generator',
   };
@@ -129,6 +146,7 @@ export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option
     args: [stage.project, ...ENGINE_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
     environment: UNATTENDED,
     title: 'The Automation tests',
   };
@@ -142,6 +160,7 @@ export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =
     args: [stage.project, ...ENGINE_SWITCHES, ...EDITOR_MCP_SWITCHES],
     command: engine.editor,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The editor',
   };
@@ -156,6 +175,7 @@ export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun 
     args: ['-I', engine.mcpClient, 'wait', '--port', `${EDITOR_MCP_PORT}`, '--seconds', `${Duration.toSeconds(EDITOR_MCP_WAIT)}`],
     command: engine.python,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The wait for the MCP server',
   };
@@ -178,6 +198,7 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
     args: ['-I', engine.mcpClient, 'live', '--port', `${EDITOR_MCP_PORT}`, ...callSwitches],
     command: engine.python,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The MCP client',
   };
@@ -192,6 +213,7 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
     args: [stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
     command: engine.editor,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: UNATTENDED,
     title: 'The game',
   };
@@ -208,6 +230,7 @@ export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: Ca
     args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
     environment: UNATTENDED,
     title: 'The capture',
   };
@@ -232,6 +255,7 @@ export const benchRun = (engine: UnrealEngine, stage: StageLayout, { commands, p
     args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
     environment: UNATTENDED,
     title: 'The bench',
   };

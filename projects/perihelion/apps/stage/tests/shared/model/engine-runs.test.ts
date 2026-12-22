@@ -1,9 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe, Predicate, String } from 'effect';
+import { Array, Duration, Function, Option, pipe, Predicate, String } from 'effect';
 
 import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { screenPercentageSetting } from '#src/shared/model/console-setting.ts';
-import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import { benchRun, buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -66,12 +67,20 @@ const placementBeforeCapture = (args: readonly string[]) => {
   );
 };
 
+/**
+ * How long a run may take.
+ */
+const deadlineOf = ({ deadline }: EngineRun) => {
+  return deadline;
+};
+
 describe('Engine runs', () => {
   it('buildRun builds the editor target for the Mac with the project, in the project, without the build accelerator’s server for remote helpers', () => {
     assert.deepStrictEqual(buildRun(STAND_IN_ENGINE, STAGE), {
       args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-WaitMutex', '-UBADisableRemote'],
       command: STAND_IN_ENGINE.buildScript,
       cwd: '/stage',
+      deadline: Duration.infinity,
       environment: {},
       title: 'The build',
     });
@@ -82,6 +91,7 @@ describe('Engine runs', () => {
       args: ['PerihelionEditor', 'Mac', 'Development', '-Project=/stage/Perihelion.uproject', '-Mode=GenerateClangDatabase', '-OutputDir=/stage/Intermediate/Lint', '-WaitMutex'],
       command: STAND_IN_ENGINE.buildScript,
       cwd: '/stage',
+      deadline: Duration.minutes(30),
       environment: {},
       title: 'The compile database',
     });
@@ -125,9 +135,27 @@ describe('Engine runs', () => {
       args: ['-I', STAND_IN_ENGINE.mcpClient, 'wait', '--port', '8111', '--seconds', '900'],
       command: STAND_IN_ENGINE.python,
       cwd: '/stage',
+      deadline: Duration.infinity,
       environment: {},
       title: 'The wait for the MCP server',
     });
+  });
+
+  it('every unattended run is stopped from outside once it outlived the hour the engine gives itself and its last minutes, and a run a person ends never is', () => {
+    const unattended = [
+      generateRun(STAND_IN_ENGINE, STAGE, Option.none()),
+      testRun(STAND_IN_ENGINE, STAGE, Option.none()),
+      captureRun(STAND_IN_ENGINE, STAGE, FRONT),
+      benchRun(STAND_IN_ENGINE, STAGE, {
+        commands: [],
+        placement: FRONT,
+        resolution: QHD,
+      }),
+    ];
+
+    const attended = [editorRun(STAND_IN_ENGINE, STAGE), gameRun(STAND_IN_ENGINE, STAGE, QHD)];
+
+    assert.deepStrictEqual(Array.map([...unattended, ...attended], deadlineOf), [...Array.makeBy(4, Function.constant(Duration.minutes(65))), Duration.infinity, Duration.infinity]);
   });
 
   it("mcpListRun lists the editor's tools", () => {
