@@ -140,13 +140,14 @@ private:
 				TestEqual(TEXT("Rays"), Alike.Rays, Fan.Size.X);
 				TestEqual(TEXT("The same where they are the same"), Alike.Same, Fan.Size.X);
 
-				// Twenty centimetres off, as rays from a start beside theirs would end, and one that runs through the
-				// wall.
+				// Twenty centimetres off, as rays from a start beside theirs would end, one that runs through the wall,
+				// and one that stops two metres before it, in the air.
 				Reaches[First] += 20.0f;
 				Reaches[First + 1] = LightReachLayout::NothingMet;
+				Reaches[First + 2] -= 200.0f;
 				const LightReachCheck::FFindings Parted = LightReachCheck::Compare(MakeArrayView(&Fan, 1), Reaches, Stops);
-				TestEqual(TEXT("Apart"), Parted.Apart, 2);
-				TestEqual(TEXT("Named"), Parted.Named.Num(), 2);
+				TestEqual(TEXT("Apart"), Parted.Apart, 3);
+				TestEqual(TEXT("Named"), Parted.Named.Num(), 3);
 				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
 			});
 

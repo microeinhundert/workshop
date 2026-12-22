@@ -24,9 +24,17 @@ namespace Perihelion::LightReachCheck
 	inline constexpr double Tolerance = 0.1;
 
 	/**
-	 * How far beside a ray an edge may lie that it grazes, metres: what the simplified copy may take off an edge.
+	 * How far beside a ray an edge may lie that it grazes, metres: what the simplified copy may take off an edge. The
+	 * rays over a head's beam stand farther apart than that, and there it is half the way to the next one: its shaft
+	 * reads each of them for all of that way.
 	 */
 	inline constexpr double GrazeMetres = 0.02;
+
+	/**
+	 * How far a small part may stand off the simplified copy's faces, metres: a handrail, a balcony's strip, a cable on
+	 * the deck. A ray that ends on one ends that near a face of the copy.
+	 */
+	inline constexpr double DetailMetres = 0.06;
 
 	/**
 	 * What a comparison found.
@@ -39,7 +47,8 @@ namespace Perihelion::LightReachCheck
 		int32 Rays = 0;
 
 		/**
-		 * How many ended in the same place, within the tolerance, or on a posed body (`FLightStops::IsOnBody`).
+		 * How many ended in the same place, within the tolerance, on a posed body (`FLightStops::IsOnBody`) or on a
+		 * small part of a face the copy has there (`DetailMetres`).
 		 */
 		int32 Same = 0;
 

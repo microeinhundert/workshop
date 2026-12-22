@@ -36,7 +36,9 @@ static const int LaserSamples = 64;
 static const int HeadRows = 128;
 
 /**
- * How many rays a moving head's tile has across and up.
+ * How many rays a moving head's tile has across and up. They stand a fifteenth of the beam apart, 15 cm for a beam 9
+ * degrees wide at 15 m, over which its shaft's samples soften an edge; four times as many show nothing more from any
+ * View.
  */
 static const int HeadSamples = 16;
 

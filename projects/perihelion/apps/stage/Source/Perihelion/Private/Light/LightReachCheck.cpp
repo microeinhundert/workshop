@@ -53,6 +53,41 @@ namespace
 	}
 
 	/**
+	 * Whether the graphics card's end of a ray that fell short of the triangles' lies on something the copy of the mesh
+	 * leaves out: a posed body, or a small part of a face that is near.
+	 */
+	bool EndsOnDetail(const FLightStops& Stops, const FVector& End)
+	{
+		if (Stops.IsOnBody(End))
+		{
+			return true;
+		}
+
+		for (int32 Axis = 0; Axis < 3; ++Axis)
+		{
+			FVector Across = FVector::ZeroVector;
+			Across[Axis] = 1.0;
+
+			if (Stops.First(End - LightReachCheck::DetailMetres * Across, Across, 2.0 * LightReachCheck::DetailMetres))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * How far beside one of a light's rays an edge may lie that it grazes, at a distance along it, metres.
+	 */
+	double GrazeAt(const FLightRays& Light, const double Distance)
+	{
+		const double Between = FMath::Max(Light.Across.Size() / FMath::Max(Light.Size.X - 1, 1), Light.Up.Size() / FMath::Max(Light.Size.Y - 1, 1));
+
+		return FMath::Max(LightReachCheck::GrazeMetres, 0.5 * Between * Distance);
+	}
+
+	/**
 	 * Whether a ray beside this one ends where the graphics card says this one does: one that passes it a quarter, a
 	 * half or all of the grazing distance off at the nearer of its two ends, where the edge would be.
 	 */
@@ -68,7 +103,8 @@ namespace
 			for (int32 Turn = 0; Turn < Beside; ++Turn)
 			{
 				const double Round = UE_DOUBLE_TWO_PI * Turn / Beside;
-				const double Off = Share * LightReachCheck::GrazeMetres / FMath::Max(FMath::Min(Traced, Own), 0.1);
+				const double Nearer = FMath::Max(FMath::Min(Traced, Own), 0.1);
+				const double Off = Share * GrazeAt(Light, Nearer) / Nearer;
 
 				if (IsSame(ReachOf(Stops, Light, (Along + Off * (FMath::Cos(Round) * Right + FMath::Sin(Round) * Up)).GetSafeNormal()), Traced))
 				{
@@ -176,7 +212,7 @@ namespace Perihelion::LightReachCheck
 				const double Own = ReachOf(Stops, Light, Along);
 				++Found.Rays;
 
-				if (IsSame(Traced, Own) || (Traced < Own && Stops.IsOnBody(Light.Start + Traced * Along)))
+				if (IsSame(Traced, Own) || (Traced < Own && EndsOnDetail(Stops, Light.Start + Traced * Along)))
 				{
 					++Found.Same;
 				}
