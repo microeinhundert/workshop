@@ -1,4 +1,6 @@
-import { Array, Data, Duration, Number, Option, Order, pipe, String } from 'effect';
+import { Array, Data, Duration, Number, Option, Order, pipe, Schema, String } from 'effect';
+
+import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 
 /**
  * The file a CodeGraph index lives in, relative to the checkout's root; a checkout without it has no index, which
@@ -125,6 +127,11 @@ export type IndexBuild = Data.TaggedEnum<{
 export const IndexBuild = Data.taggedEnum<IndexBuild>();
 
 /**
+ * Reads an exit code as the shell writes it: decimal digits alone.
+ */
+const decodeExitCode = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * The exit code the last end line of a log names, if it has one.
  */
 const endedWith = (log: string) => {
@@ -133,7 +140,7 @@ const endedWith = (log: string) => {
     Array.map(String.trim),
     Array.findLast(String.startsWith(END_PREFIX)),
     Option.flatMap((line) => {
-      return pipe(line, String.slice(END_PREFIX.length), Number.parse);
+      return pipe(line, String.slice(END_PREFIX.length), decodeExitCode);
     }),
   );
 };

@@ -40,8 +40,39 @@ ruleTester.run('house/no-unchecked-number-text', noUncheckedNumberText, {
       errors: [ERROR],
       name: 'a check of the number, which comes after the text was read',
     },
+    {
+      code: "import { Schema } from 'effect'; const Named = Schema.Struct({ name: Schema.String.check(Schema.isPattern(/^a/u)) }).pipe(Schema.decodeTo(Schema.Struct({ count: Schema.FiniteFromString })));",
+      errors: [ERROR],
+      name: 'a pattern on another key of the schema the pipe starts from',
+    },
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; const Text = Schema.String.check(Schema.isNonEmpty()); const Port = Text.pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString));",
+      errors: [ERROR],
+      name: 'a constant that holds text without a check of its form',
+    },
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; const Port = Schema.String.pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString), Schema.check(Schema.isStringFinite()));",
+      errors: [ERROR],
+      name: 'a check in a step after the coercion',
+    },
   ],
   valid: [
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; const Digits = Schema.String.check(Schema.isPattern(/^\\d+$/u)); const Port = Digits.pipe(Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));",
+      name: 'a constant that carries the pattern',
+    },
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; const DIGITS = Schema.isPattern(/^\\d+$/u); const Digits = Schema.String.check(DIGITS).annotate({ expected: 'digits' }); const Port = Digits.pipe(Schema.brand('Port'), Schema.decodeTo(Schema.Int, SchemaTransformation.numberFromString));",
+      name: 'a constant check, an annotation and a brand on the way',
+    },
+    {
+      code: "import { Schema, SchemaTransformation } from 'effect'; const Port = Schema.String.pipe(Schema.check(Schema.isStringFinite()), Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString));",
+      name: 'a check in a step before the coercion',
+    },
+    {
+      code: "import { Schema } from 'effect'; import { Digits } from './digits.ts'; const Port = Digits.pipe(Schema.decodeTo(Schema.FiniteFromString));",
+      name: 'the text of another module, whose check the file does not show',
+    },
     {
       code: "import { Schema, SchemaTransformation } from 'effect'; const Port = Schema.String.check(Schema.isPattern(/^[0-9]+$/u)).pipe(Schema.decodeTo(Schema.Finite, SchemaTransformation.numberFromString));",
       name: 'the transformation on text with a pattern',
