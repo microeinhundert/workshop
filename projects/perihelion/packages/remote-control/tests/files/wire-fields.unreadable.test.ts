@@ -20,6 +20,7 @@ const fieldsOf = (field: Schema.Top) => {
  * A number of the probe's field that no check bounds.
  */
 const ANY_NUMBER: WireField = {
+  isWhole: false,
   kind: 'number',
   path: 'Probe.Command.Value',
   range: Option.none(),
@@ -84,6 +85,7 @@ describe('The client’s side of the drift check, where it cannot read a check',
             what: 'an object with an index signature',
           },
           {
+            isWhole: false,
             kind: 'number',
             path: 'Probe.Command.Value.Value',
             range: Option.none(),
@@ -101,6 +103,7 @@ describe('The client’s side of the drift check, where it cannot read a check',
         path: 'Probe.Command.Value',
       },
       {
+        isWhole: true,
         kind: 'number',
         path: 'Probe.Command.Value',
         range: Option.some({

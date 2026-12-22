@@ -43,7 +43,7 @@ The stage plays like a lighting desk: playback plays the built-in Score from the
 | `setShow(parameters)`                        | Programs the show's state beside the Rig: the clock (Act, tempo, beat …), the palette, the answer Cue, the screens and wall, effects, baffles. |
 | `setFixtures({ fixtures })`                  | Programs moving heads, each entry by `id` (0 to 497), or by `group` with or without `index`, with any of a head's channels (below).            |
 | `setTrusses({ rails, flown })`               | Programs where the Rails (0 to 6) and Flown battens (0 to 19) hang: height in metres and tilt in degrees; a Flown batten's travel 0 to 1.      |
-| `setLasers({ lasers })`                      | Programs the projectors by `index` (0 to 25), `bank` or gap column (`gap` 0 to 9 in the bank `gaps`): pattern, phase, colour, level, Cue.      |
+| `setLasers({ lasers })`                      | Programs the projectors by `index` (0 to 25), `bank` or gap column (`gap` 0 to 9 in the bank `gaps`), with any of a laser's channels (below).  |
 | `release({ channels })`                      | Releases the channels listed, or every channel where none is, so playback plays them again.                                                    |
 | `state`                                      | Reads the transport, the tempo, beat and Act, the View, and where each channel's values come from (`playback` or `programmer`).                |
 | `stateChanges`                               | A `Stream` of the state, the latest at once and then at most ten a second while it changes; one subscription per connection (WebSocket).       |
@@ -51,6 +51,8 @@ The stage plays like a lighting desk: playback plays the built-in Score from the
 | `info`                                       | Lists the routes Remote Control serves.                                                                                                        |
 
 A head's channels are its position (`pan`, `tilt`, `moveSpeed`), its light (`dimmer`, `shutter`, `shutterMode`, `strobeRate`), its colour (`color` as a shorthand, or `cyan`, `magenta`, `yellow`, `cto` and `colorWheel`), its beam (`zoom`, `focusDistance`, `iris`, `lightFrost`, `heavyFrost`), its gobos (`rotatingGobo`, `rotatingGoboAngle`, `rotatingGoboSpeed`, `staticGobo`, `staticGoboSpeed`, `animationWheel`, `animationWheelSpeed`), its prism (`prism`, `prismAngle`, `prismSpeed`) and its four framing blades (`framing`, each with `insertion` and `angle`, and `framingRotation`). The Rig's ten groups hold 498 heads (`FIXTURE_GROUP_SIZES`), the last 114 on the gap columns; an `id` wins over a `group`, and an `index` needs a `group` (or an `id`) and stays below the group's size.
+
+A laser's channels are its figure (`pattern`, a `line` or a `circle`) and how many `beams` it is drawn as (0 scans it whole, a sheet or a tunnel), its place in the scan field (`pan`, `tilt`), its size (`width`, `height`) and turn (`roll`), the share of it lit at once (`fill`) and its movement (`phase`), all in degrees but the share, and its light (`color`, `level`).
 
 Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Dimmer": {"Dimmer": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given.
 

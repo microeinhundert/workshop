@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Duration, Effect, Result, Schema, Stream } from 'effect';
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
@@ -25,13 +25,18 @@ const SETTLING = Duration.seconds(3);
 const NEWER = STAGE_API_VERSION + 1;
 
 /**
- * The failure of a client that met a stage of the version after its own.
+ * The version before the client's.
  */
-const unsupported = () => {
+const OLDER = STAGE_API_VERSION - 1;
+
+/**
+ * The failure of a client that met a stage of another version.
+ */
+const unsupported = (stageVersion: number) => {
   return StageVersionUnsupported.make({
     clientVersion: STAGE_API_VERSION,
-    message: `The stage speaks version ${NEWER} of its Remote Control API and this client version ${STAGE_API_VERSION}. Bring both to one version: build the stage again (npm run unreal:build) and restart it, or update the client.`,
-    stageVersion: NEWER,
+    message: `The stage speaks version ${stageVersion} of its Remote Control API and this client version ${STAGE_API_VERSION}. Bring both to one version: build the stage again (npm run unreal:build) and restart it, or update the client.`,
+    stageVersion,
   });
 };
 
@@ -54,21 +59,37 @@ const stageOf = (api: Schema.Json, other: Schema.Json = {}) => {
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('The version of the stage’s API', (it) => {
-  it.effect('fails a call to a stage of another version with StageVersionUnsupported, naming both, and sends it nothing but GetApi', () => {
+  it.effect('fails a call to a stage of a newer or an older version with StageVersionUnsupported, naming both, and sends it nothing but GetApi', () => {
     return Effect.gen(function* () {
-      const { requests, result } = yield* againstAnyStage(
-        (stageRemote) => {
-          return Effect.result(stageRemote.nextAct);
+      const runs = yield* Effect.forEach(
+        [NEWER, OLDER],
+        (version) => {
+          return againstAnyStage(
+            (stageRemote) => {
+              return Effect.result(stageRemote.nextAct);
+            },
+            // Another version may answer the rest of `GetApi` in another shape.
+            stageOf({
+              Version: version,
+              WebSocketMessages: 'renamed',
+            }),
+          );
         },
-        // Another version may answer the rest of `GetApi` in another shape.
-        stageOf({
-          Version: NEWER,
-          WebSocketMessages: 'renamed',
-        }),
+        {
+          concurrency: 1,
+        },
       );
 
-      assertFailure(result, unsupported());
-      assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('GetApi', {})]);
+      const results = Array.map(runs, ({ result }) => {
+        return result;
+      });
+
+      const bodies = Array.map(runs, ({ requests }) => {
+        return bodiesOf(requests);
+      });
+
+      deepStrictEqual(results, [Result.fail(unsupported(NEWER)), Result.fail(unsupported(OLDER))]);
+      assert.deepStrictEqual(bodies, [[stageCallOf('GetApi', {})], [stageCallOf('GetApi', {})]]);
     });
   });
 
@@ -197,7 +218,7 @@ layer(NodeServices.layer, {
       const failure = yield* stateChanges.pipe(Stream.runCollect, Effect.provideContext(services), Effect.flip, Effect.timeout(SETTLING));
       const received = yield* standIn.received;
 
-      deepStrictEqual(failure, unsupported());
+      deepStrictEqual(failure, unsupported(NEWER));
       assert.deepStrictEqual(received, []);
     });
   });
