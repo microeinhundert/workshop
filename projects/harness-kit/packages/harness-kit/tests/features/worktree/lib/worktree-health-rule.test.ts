@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
-import { dyingFileSystem, forkUntilSleeping, hangingSpawner, signalledSpawner, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Function, Option, pipe, Result, String } from 'effect';
+import { dyingFileSystem, forkUntilSleeping, hangingSpawner, mistypedAt, signalledSpawner, temporaryDirectory, unexpectedAt } from '@microeinhundert/test-kit';
+import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Function, Option, pipe, Result, Schema, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -26,6 +26,16 @@ const NO_LIMIT: WrittenWorktreeHealthOptions = {
 const ALWAYS_LOW: WrittenWorktreeHealthOptions = {
   lowDisk: '1 EiB',
 };
+
+/**
+ * Reads the free-space limit alone, as Effect reads a size with its unit: what it says of a text it refuses is what the
+ * Policy passes on.
+ */
+const requireSizeOption = Schema.decodeUnknownResult(
+  Schema.Struct({
+    lowDisk: Schema.ByteSizeFromString,
+  }),
+);
 
 /**
  * The first characters of a commit, as git abbreviates it.
@@ -311,7 +321,15 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
         });
       });
 
-      assert.deepStrictEqual(refusals, ['Expected a size of at least one byte\n  at ["lowDisk"]', 'Expected string\n  at ["lowDisk"]', 'Expected a valid ByteSize string\n  at ["lowDisk"]']);
+      // Effect's own refusal of the unit, at the option.
+      const ambiguousUnit = Result.match(requireSizeOption(written[2]), {
+        onFailure: ({ message }) => {
+          return message;
+        },
+        onSuccess: Function.constant('a size'),
+      });
+
+      assert.deepStrictEqual(refusals, [unexpectedAt(['lowDisk'], 'a size of at least one byte'), mistypedAt(['lowDisk'], Schema.String.ast), ambiguousUnit]);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSuccess, assertTrue } from '@effect/vitest/utils';
+import { mistypedAt } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, Result, Schema } from 'effect';
 
 import { entryConstructor, undecodableOptions } from '#src/features/config/model/entry-constructor.ts';
@@ -125,7 +126,7 @@ describe('Entry constructor', () => {
     );
 
     assertTrue(Result.isFailure(loosenings));
-    assert.strictEqual(loosenings.failure.message, 'Expected array\n  at ["allow"]');
+    assert.strictEqual(loosenings.failure.message, mistypedAt(['allow'], Schema.Array(Schema.String).ast));
   });
 
   it('accepts options written the same way from a constructor that cannot compare them', () => {

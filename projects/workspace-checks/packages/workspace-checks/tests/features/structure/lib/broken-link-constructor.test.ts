@@ -1,11 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ConfigLoosened } from '@microeinhundert/kit-foundation';
-import { Effect, FileSystem, Path, type Schema } from 'effect';
+import { Effect, FileSystem, Path, Schema } from 'effect';
 
 import { runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
 import { builtInRun, foundSubjects, plainViolations } from '#tests/helpers/built-in-runs.ts';
+
+/**
+ * Reads any JSON text, as Effect does: what it says of a text that is none is what the Check passes on.
+ */
+const decodeJsonText = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
  * A repository (git lists its paths in byte order, so `README.md` before `generated/`) whose README links a missing
@@ -185,8 +190,9 @@ layer(NodeServices.layer)('the broken-link Check', (it) => {
       yield* fileSystem.writeFileString(path.join(root, 'skills.lock'), '{');
 
       const failure = yield* Effect.flip(runConfig(root));
+      const noJson = yield* Effect.flip(decodeJsonText('{'));
 
-      assert.strictEqual(failure.message, 'Expected a valid JSON string');
+      assert.strictEqual(failure.message, noJson.message);
     });
   });
 
