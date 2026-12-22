@@ -15,8 +15,8 @@ class UStaticMeshComponent;
 
 /**
  * The venue: the hall, its roof and its rig's structure, placed from the design sheet (`VenueLayout`). Everything stands still but the trusses, frames and screens of the seven rails and the 20
- * flown battens, which hang from the carriers the stage moves, the hoist cables, which follow the carriers from their pins to their anchors, and the wing baffles, which show only while the show
- * flies them in.
+ * flown battens, which hang from the carriers the stage moves, the hoist cables, which follow the carriers from their pins to their anchors, and the wing baffles, which the show lowers like
+ * blinds from their top edges.
  */
 UCLASS()
 class UPerihelionVenuePart : public UPerihelionStagePart
@@ -25,7 +25,7 @@ class UPerihelionVenuePart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Reads `Rails`, `Flown`, `Show.bAreBafflesFlownIn` and `Show.bIsSolo`; moves the cables only when a carrier moved, and has Lumen capture the screens' light again only when the frame changed
+	 * Reads `Rails`, `Flown`, `Show.BafflesDown` and `Show.bIsSolo`; moves the cables only when a carrier moved and the baffles only when they did, and has Lumen capture the screens' light again only when the frame changed
 	 * their picture (the clock, the screens' state or the palette).
 	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
@@ -66,9 +66,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Cables;
 
-	/** The wing baffles. */
+	/** The wing baffles, one instance each in `VenueLayout::Baffles()` order. */
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> Baffles;
+	TObjectPtr<UInstancedStaticMeshComponent> Baffles;
 
 	/** The cables' transforms, a buffer of the design's fixed size, so showing a frame allocates nothing and needs nothing a build made. */
 	TStaticArray<FTransform, Perihelion::VenueLayout::HoistCount> CableTransforms;
@@ -83,6 +83,8 @@ private:
 	/** Whether the solo view was shown at the last frame, so a frame changes the venue's visibility only when the show does; none before the first frame. */
 	TOptional<bool> bIsSoloShown;
 
-	/** Whether the baffles showed at the last frame; none before the first frame and after a change of the solo view. */
-	TOptional<bool> bAreBafflesShown;
+	/**
+	 * How far down the baffles hung at the last frame, 0 to 1; none before the first frame and after a change of the solo view.
+	 */
+	TOptional<double> BafflesShown;
 };

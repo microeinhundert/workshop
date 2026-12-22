@@ -1,7 +1,9 @@
 #include "Misc/AutomationTest.h"
 
+#include "FixtureAim.h"
 #include "FixtureColor.h"
 #include "RigLayout.h"
+#include "RigLights.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
 #include "Stage/Desk.h"
@@ -204,6 +206,52 @@ void FDeskSpec::Define()
 
 			TestEqual(TEXT("Act"), Desk.Targets().Show.Clock.Act, 4);
 			TestEqual(TEXT("Reported act"), Desk.State().Act, 4);
+		});
+
+		It(TEXT("crosses into the next act over an act's last bar, but plays an act programmed without its beat on"), [this]() {
+			// Beat 63.8: the breakdown leaves the back row out, the build it crosses into opens on it.
+			constexpr double LastBeat = 29.90625;
+			const auto BrightestOfBackRow = [](const FDesk& Desk) {
+				const FShowFrame Frame = Desk.Targets();
+				double Brightest = 0.0;
+
+				for (int32 Id = 195; Id < 224; ++Id)
+				{
+					Brightest = FMath::Max(Brightest, RigLights::Output(Frame.Fixtures[Id]));
+				}
+
+				return Brightest;
+			};
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(LastBeat));
+			TestTrue(FString::Printf(TEXT("Crossing, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.015);
+
+			FPerihelionShowParameters Show;
+			Show.Clock.Act = 1;
+			Desk.SetShow(Show);
+			TestEqual(TEXT("The act held"), BrightestOfBackRow(Desk), 0.0);
+
+			Show.Clock.Beat = 63.8;
+			Desk.SetShow(Show);
+			TestTrue(FString::Printf(TEXT("The act and its beat programmed, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.015);
+		});
+
+		It(TEXT("opens a cue the Director levels by hand at once, its heads lit and in the cue's position, where the score's own cue is still marking them in the dark"), [this]() {
+			// Beat 4, four beats before the opening's first cue: the apron is dark and on its way.
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(1.875));
+			TestEqual(TEXT("An apron head marking"), Desk.Targets().Fixtures[27].Dimmer, 0.0, Millisecond);
+
+			FPerihelionShowParameters Show;
+			Show.Cue.Cue.Focus = EPerihelionCueFocus::Blade;
+			Show.Cue.Level = 1.0;
+			Desk.SetShow(Show);
+
+			// The blade stands at the start of its cut, at house left.
+			const FFixtureState Head = Desk.Targets().Fixtures[27];
+			const FVector Aim = FixtureAim::Direction(EMounting::Upright, 0.0, {Head.Pan, Head.Tilt});
+			TestTrue(FString::Printf(TEXT("Lit at %.3f"), RigLights::Output(Head)), RigLights::Output(Head) > 0.1);
+			TestTrue(FString::Printf(TEXT("Aimed at %s"), *Aim.ToString()), Aim.Equals(FVector(-0.62, 1.0, 0.8).GetSafeNormal(), 0.002));
 		});
 
 		It(TEXT("runs the LED walls at their show level until the Director sets their master level"), [this]() {
