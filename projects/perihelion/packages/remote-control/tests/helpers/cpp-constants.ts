@@ -5,14 +5,22 @@ import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.t
 import { type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/cpp-text.ts';
 
 /**
- * The texts of the stage's C++ the check reads: the guard's ranges and the headers whose constants they name.
+ * The texts of the stage's C++ the check reads: the guard's ranges, the headers whose constants they name and the
+ * commands' structs.
  */
 export interface StageSources {
   readonly backdrop: string;
   readonly commandRanges: string;
+  /**
+   * The headers of the stage actor and of its commands' structs, as one text.
+   */
+  readonly commandStructs: string;
+  readonly laserBeams: string;
+  readonly laserPersonality: string;
   readonly personality: string;
   readonly score: string;
   readonly showFrame: string;
+  readonly stageActor: string;
 }
 
 /**
@@ -24,6 +32,11 @@ export const COMMAND_RANGES_FILE = 'CommandRanges.cpp';
  * The file of the moving head the guard ranges a head's channels by.
  */
 const PERSONALITY_FILE = 'FixturePersonality.h';
+
+/**
+ * The file of the laser projector the guard ranges a laser's figure by.
+ */
+const LASER_PERSONALITY_FILE = 'LaserPersonality.h';
 
 /**
  * A file of the stage's C++ the check reads its constants from, by its name and the source that holds its text.
@@ -40,6 +53,12 @@ const SOURCE_FILES: readonly SourceFile[] = [
   { file: 'Score.h', source: 'score' },
   { file: 'Backdrop.h', source: 'backdrop' },
   { file: 'ShowFrame.h', source: 'showFrame' },
+  { file: 'PerihelionStage.h', source: 'stageActor' },
+  { file: 'LaserBeams.h', source: 'laserBeams' },
+  {
+    file: LASER_PERSONALITY_FILE,
+    source: 'laserPersonality',
+  },
   {
     file: COMMAND_RANGES_FILE,
     source: 'commandRanges',
@@ -184,7 +203,18 @@ const requireHead = (text: string, arrays: Dictionary<ArrayDefinition>) => {
 };
 
 /**
- * Everything the stage's C++ defines that the guard's ranges name, failing where the moving head is not found.
+ * The numbers of `LaserPersonalities::ShowLaser`, the laser projector the guard ranges a laser's figure by, from
+ * `LaserPersonality.h`.
+ */
+const requireLaser = (text: string) => {
+  return Result.map(requireBody(LASER_PERSONALITY_FILE, text, 'inline constexpr FLaserPersonality ShowLaser'), (laser) => {
+    return pairsOf(laser, /\.(?<name>\w+)\s*=\s*(?<value>-?[\d.]+)\s*,/gu, 'ShowLaser.');
+  });
+};
+
+/**
+ * Everything the stage's C++ defines that the guard's ranges name, failing where the moving head or the laser projector
+ * is not found.
  */
 export const requireDefinitions = (sources: StageSources) => {
   const arrays = merged(
@@ -198,14 +228,14 @@ export const requireDefinitions = (sources: StageSources) => {
     }),
   );
 
-  return Result.map(requireHead(sources.personality, arrays), (head): Definitions => {
+  return Result.map(Result.all([requireHead(sources.personality, arrays), requireLaser(sources.laserPersonality)]), ([head, laser]): Definitions => {
     const defined = Array.map(SOURCE_FILES, ({ file, source }) => {
       return heldIn(file, Struct.assign(scalarsOf(sources[source]), sumsOf(sources[source], arrays)));
     });
 
     return {
       arrays,
-      names: merged([...defined, heldIn('Backdrop.h', PINNED), heldIn(PERSONALITY_FILE, head)]),
+      names: merged([...defined, heldIn('Backdrop.h', PINNED), heldIn(PERSONALITY_FILE, head), heldIn(LASER_PERSONALITY_FILE, laser)]),
     };
   });
 };

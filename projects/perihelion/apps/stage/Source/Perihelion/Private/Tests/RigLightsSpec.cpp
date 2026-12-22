@@ -15,6 +15,7 @@
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Stage/Desk.h"
 #include "StageHaze.h"
 #include "StagePart.h"
 #include "StageSpace.h"
@@ -461,6 +462,41 @@ void FRigLightsSpec::Define()
 			if (TestNotNull(TEXT("The beams (the Generator wrote their mesh)"), Beams) && TestEqual(TEXT("Beams"), Beams->GetInstanceCount(), FixtureCount))
 			{
 				TestBeamsDraw(Frame, *Beams);
+			}
+		});
+
+		It(TEXT("hide the beams of whole rows that are dark from the first frame on, and show them once they light"), [this]() {
+			// The rows at both ends of the rig, held dark at the desk before the stage shows anything: every head that lights stands between them.
+			FPerihelionFixtures Dark;
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				const EFixtureGroup Group = RigLayout::Fixtures()[Index].Group;
+
+				if (Group == EFixtureGroup::Apron || Group == EFixtureGroup::GapColumns)
+				{
+					FPerihelionFixture& Head = Dark.Fixtures.AddDefaulted_GetRef();
+					Head.Id = Index;
+					Head.Parameters.Dimmer = 0.0;
+				}
+			}
+
+			FPerihelionTransport Held;
+			Held.Seconds = 41.75;
+			Held.bIsPlaying = false;
+			FDesk Desk;
+			Desk.SetFixtures(Dark);
+			Desk.SetTransport(Held);
+			Show(Desk.Frame());
+
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (TestNotNull(TEXT("The beams (the Generator wrote their mesh)"), Beams))
+			{
+				TestBeamsDraw(Desk.Frame(), *Beams);
+				const FShowFrame Lit = Score::FrameAt(41.75, false);
+				Show(Lit);
+				TestBeamsDraw(Lit, *Beams);
 			}
 		});
 

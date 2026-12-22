@@ -69,6 +69,10 @@ namespace Perihelion::ShowParameters
 					return State.Cue.Level;
 				case EShowScalar::ScreenLook:
 					return static_cast<double>(State.Screens.Look);
+				case EShowScalar::NextScreenLook:
+					return static_cast<double>(State.Screens.NextLook);
+				case EShowScalar::ActCross:
+					return State.Screens.ActCross;
 				case EShowScalar::ScreenMotif:
 					return static_cast<double>(State.Screens.Motif);
 				case EShowScalar::MotifLevel:

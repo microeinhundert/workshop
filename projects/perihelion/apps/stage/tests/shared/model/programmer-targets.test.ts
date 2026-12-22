@@ -4,7 +4,7 @@ import { GapColumn, LaserIndex, Level, RailIndex } from '@microeinhundert/perihe
 import { Option, Result } from 'effect';
 
 import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaserEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
-import { ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
+import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
 
 /**
  * The flags of a `set-lasers` that names no projector.
@@ -121,6 +121,22 @@ describe('Programmer targets', () => {
       ),
       ProgrammerTargetUnnamed.make({
         message,
+      }),
+    );
+  });
+
+  it('requireLaserEntry fails with GapColumnMisplaced, in the words of the flags, where they name a gap column in a bank that holds none', () => {
+    assertFailure(
+      requireLaserEntry(
+        {
+          ...NO_LASER,
+          bank: Option.some('upper'),
+          gap: Option.some(GapColumn.make(3)),
+        },
+        {},
+      ),
+      GapColumnMisplaced.make({
+        message: 'The gap columns’ projectors are in the bank gaps: give --gap 3 alone or with --bank gaps, not with --bank upper',
       }),
     );
   });

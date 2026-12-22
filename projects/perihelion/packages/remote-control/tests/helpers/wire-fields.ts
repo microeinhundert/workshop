@@ -5,18 +5,20 @@ import { checksRead, endAt, type Range } from '#tests/helpers/wire-ranges.ts';
 /**
  * A field of a command as the client writes it, by its path from the function's name, an optional field's repeated
  * name taken once (`SetFixtures.Command.Fixtures[].Parameters.Pan`): a number with the range its checks give, none
- * where it takes any finite number, one of a set of names, or a node that could hold a number the check cannot read.
+ * where it takes any finite number, and whether it takes whole numbers alone, one of a set of names, or a node that
+ * could hold a number the check cannot read.
  */
 export type WireField =
+  | {
+      readonly isWhole: boolean;
+      readonly kind: 'number';
+      readonly path: string;
+      readonly range: Option.Option<Range>;
+    }
   | {
       readonly kind: 'literals';
       readonly literals: readonly string[];
       readonly path: string;
-    }
-  | {
-      readonly kind: 'number';
-      readonly path: string;
-      readonly range: Option.Option<Range>;
     }
   | {
       readonly kind: 'unreadable';
@@ -138,6 +140,7 @@ const literalField = (ast: SchemaAST.Literal, place: Place): readonly WireField[
 
   return [
     {
+      isWhole: Number.isInteger(ast.literal),
       kind: 'number',
       path: place.path,
       range: Option.some({
@@ -149,13 +152,15 @@ const literalField = (ast: SchemaAST.Literal, place: Place): readonly WireField[
 };
 
 /**
- * A number as a field, with the range its checks bound it within, and each of its checks the check cannot read.
+ * A number as a field, with the range its checks bound it within and whether they take whole numbers alone, and each of
+ * its checks the check cannot read.
  */
 const numberField = (ast: SchemaAST.Number, place: Place): readonly WireField[] => {
-  const { range, unread } = checksRead(ast.checks ?? []);
+  const { isWhole, range, unread } = checksRead(ast.checks ?? []);
 
   return [
     {
+      isWhole,
       kind: 'number',
       path: place.path,
       range,

@@ -28,6 +28,7 @@ describe('The client’s side of the drift check', () => {
 
     assert.deepStrictEqual(fieldsOf(narrowed), [
       {
+        isWhole: false,
         kind: 'number',
         path: 'Probe.Command.Value',
         range: Option.some({
@@ -60,6 +61,7 @@ describe('The client’s side of the drift check', () => {
       [
         [
           {
+            isWhole: false,
             kind: 'number',
             path: 'Probe.Command.Value',
             range: Option.some({
@@ -76,6 +78,7 @@ describe('The client’s side of the drift check', () => {
         ],
         [
           {
+            isWhole: false,
             kind: 'number',
             path: 'Probe.Command.Value',
             range: Option.some({
@@ -97,9 +100,32 @@ describe('The client’s side of the drift check', () => {
   it('reads the elements of a tuple by their index, and a number with no bounding check as any number', () => {
     assert.deepStrictEqual(fieldsOf(Schema.Tuple([Schema.Finite, Schema.String])), [
       {
+        isWhole: false,
         kind: 'number',
         path: 'Probe.Command.Value[0]',
         range: Option.none(),
+      },
+    ]);
+  });
+
+  it('reads a number that refuses a fraction as whole, its range checks beside it', () => {
+    const whole = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+    assert.deepStrictEqual(fieldsOf(whole), [
+      {
+        isWhole: true,
+        kind: 'number',
+        path: 'Probe.Command.Value',
+        range: Option.some({
+          highest: {
+            exclusive: false,
+            value: Number.POSITIVE_INFINITY,
+          },
+          lowest: {
+            exclusive: false,
+            value: 0,
+          },
+        }),
       },
     ]);
   });

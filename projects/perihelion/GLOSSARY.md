@@ -106,6 +106,14 @@ _Avoid_: State, frame, preset
 A stored **Look** the **Score** fades into at a set beat and out of again: in each **Phrase**, where the **Fixtures** aim, the LED motif, the backdrop's level, the laser pattern and the gel.
 _Avoid_: Preset, scene, answer
 
+**Mark**:
+The position a **Fixture** moves to in the dark before its **Cue** opens it, so the audience sees the light come on where it belongs and never the head turning.
+_Avoid_: Pre-position, preset, move in black (as a noun)
+
+**Accent**:
+A strike of light the **Score** places on one beat of the music and lets ring out: the few moments a **Show** may jump instead of fade.
+_Avoid_: Hit (outside the code), pulse, flash, strobe
+
 **Director**:
 What plays a **Show**: it follows the music, chooses the **Score** and sends the **Stage** each **Cue** as it falls due. It runs in the browser, where the track is chosen.
 _Avoid_: Controller, console, operator
