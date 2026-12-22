@@ -57,7 +57,7 @@ void FStateSubscriptionsSpec::Define()
 		TestTrue(TEXT("Fixtures source"), ReadBack.FixturesSource == EPerihelionControlSource::Programmer);
 	});
 
-	It(TEXT("pushes a client that subscribes the state once, and again only when the state changed from what that client was pushed last (#2484)"), [this]() {
+	It(TEXT("pushes a client that subscribes the state once, and again only when the state changed from what that client was pushed last"), [this]() {
 		FPerihelionStageState Current;
 		Current.Seconds = 3.0;
 		TMap<FGuid, int32> Pushes;

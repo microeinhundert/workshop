@@ -475,7 +475,7 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("A route's"), RemoteControlGuard::BodyOf({TEXT("The body is not a JSON object."), {}}), FString(TEXT("{\"errorMessage\":\"The body is not a JSON object.\"}")));
 		});
 
-		It(TEXT("carries the CORS headers of the engine's own answers to a page of the allowed origin and to a client that sends no origin, and none to a page of another origin (#2483)"), [this]() {
+		It(TEXT("carries the CORS headers of the engine's own answers to a page of the allowed origin and to a client that sends no origin, and none to a page of another origin"), [this]() {
 			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
 			TestTrue(TEXT("The engine checks a request's origin"), Settings.bRestrictServerAccess);
 

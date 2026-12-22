@@ -241,7 +241,7 @@ void FPerihelionStageSpec::Define()
 			TestAnswers(TEXT("GetState"), *FPerihelionStageState::StaticStruct());
 		});
 
-		It(TEXT("answers GetApi with the API's version and the stage's own WebSocket messages, taking nothing (#2384)"), [this]() {
+		It(TEXT("answers GetApi with the API's version and the stage's own WebSocket messages, taking nothing"), [this]() {
 			TestAnswers(TEXT("GetApi"), *FPerihelionApi::StaticStruct());
 
 			const FPerihelionApi Api = GetDefault<APerihelionStage>()->GetApi();
@@ -249,7 +249,7 @@ void FPerihelionStageSpec::Define()
 			TestEqual(TEXT("WebSocket messages"), FString::Join(Api.WebSocketMessages, TEXT(", ")), FString(TEXT("stage.subscribe, stage.unsubscribe")));
 		});
 
-		It(TEXT("raises the API's version with every change a client would see, which changes the API's fingerprint (#2384)"), [this]() {
+		It(TEXT("raises the API's version with every change a client would see, which changes the API's fingerprint"), [this]() {
 			if (const TOptional<FString> Error = ApiFingerprintError())
 			{
 				AddError(*Error);
