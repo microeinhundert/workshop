@@ -8,7 +8,9 @@ export { configFlag, rootFlag } from '#src/app/cli/config-flags.ts';
 
 export { isUnreportedFailure, LOGS_ON_STANDARD_ERROR, withFailureReport, withLayerFailureReport, withMessageReport, writeUnreportedCause } from '#src/app/cli/failure-report.ts';
 
-export { exitingTeardown, type ExitProcess, exitProcess } from '#src/app/process-exit.ts';
+export type { ExitProcess } from '#src/app/ending-process.ts';
+
+export { exitingTeardown, exitProcess } from '#src/app/process-exit.ts';
 
 export { configModule } from '#src/features/config/api/config-module.ts';
 
