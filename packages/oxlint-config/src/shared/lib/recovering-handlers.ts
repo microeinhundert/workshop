@@ -7,6 +7,7 @@ import { givesFailure, isConstruction } from './failure-constructions.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
+import { effectsRunBy, isUnseenEffect } from './run-effects.ts';
 import { readsNoParameter } from './unread-parameters.ts';
 
 /**
@@ -26,11 +27,21 @@ const HELPER_LIMIT = 4;
 
 /**
  * Whether a returned expression may fail again: it holds a failing constructor (`Effect.fail`, `Effect.failSync`,
- * `Effect.failCause`, `Effect.die`, …), builds a failure, or calls a function of the file that does. So
- * `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers only some reasons.
+ * `Effect.failCause`, `Effect.die`, …), builds a failure, calls a function of the file that does, or runs an effect the
+ * file does not show ({@link isUnseenEffect}), such as the error itself (`return yield* error`) or what an imported
+ * function makes. So `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers only some
+ * reasons.
  */
 const mayFailAgain = (references: References, returned: ESTree.Node, helpers = 0): boolean => {
   const { sourceCode } = references;
+
+  const runsUnseen = Array.some(effectsRunBy(references, returned), (effect) => {
+    return isUnseenEffect(references, effect);
+  });
+
+  if (runsUnseen) {
+    return true;
+  }
 
   return holdsNode(writtenValue(sourceCode, returned), sourceCode.visitorKeys, (node) => {
     if (isReferenceTo(references, node, FAILING_CONSTRUCTORS) || (isConstruction(node) && givesFailure(references, node))) {
@@ -91,19 +102,26 @@ export const recovers = (references: References, handler: ESTree.Node): boolean 
 };
 
 /**
- * Whether a handler recovers without ever looking at the error: a function that reads no parameter, or a constant one
+ * Whether a handler never looks at the error: a function that reads no parameter, or a constant one
  * (`Function.constFalse`, `Function.constant(…)`).
  */
-export const recoversBlind = (references: References, handler: ESTree.Node): boolean => {
+export const isBlind = (references: References, handler: ESTree.Node): boolean => {
   const written = writtenValue(references.sourceCode, handler);
 
-  if (isReferenceTo(references, written, CONSTANT_FUNCTIONS)) {
+  if (isRuntimeFunction(written)) {
+    return readsNoParameter(references.sourceCode, written);
+  }
+
+  return isReferenceTo(references, written, CONSTANT_FUNCTIONS) || Option.isSome(constantValue(references, written));
+};
+
+/**
+ * Whether a handler recovers ({@link recovers}) without ever looking at the error ({@link isBlind}).
+ */
+export const recoversBlind = (references: References, handler: ESTree.Node): boolean => {
+  if (isReferenceTo(references, writtenValue(references.sourceCode, handler), CONSTANT_FUNCTIONS)) {
     return true;
   }
 
-  if (isRuntimeFunction(written) && !readsNoParameter(references.sourceCode, written)) {
-    return false;
-  }
-
-  return recovers(references, written);
+  return isBlind(references, handler) && recovers(references, handler);
 };

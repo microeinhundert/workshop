@@ -12,10 +12,10 @@ import { swallowedFileSystemCall } from '../../shared/lib/swallowed-file-system-
  * called data-first on it:
  * - `Effect.orElseSucceed`, `Effect.option`, `Effect.ignore`, `Effect.ignoreCause`.
  * - `Effect.catch` (`catchEager`) with a function none of whose returned branches fails again (`Effect.fail`,
- *   `failSync`, `failCause`, `failCauseSync`, `die`, a failure built there), or a `Function.constant(…)` of an effect
- *   that does not fail.
- * - `Effect.match`, `matchEffect` and `matchEager` whose `onFailure` is a function that reads no parameter or a
- *   constant function (`Function.constFalse`, `Function.constant(…)`).
+ *   `failSync`, `failCause`, `failCauseSync`, `die`, a failure built there) or runs an effect the file does not show
+ *   (the error itself, what an imported function makes), or a `Function.constant(…)` of an effect that does not fail.
+ * - `Effect.match` and `matchEager` whose `onFailure` is a function that reads no parameter or a constant function
+ *   (`Function.constFalse`, `Function.constant(…)`), and `matchEffect` where such a one does not fail again.
  * - `Effect.catchTag('PlatformError', …)` and `Effect.catchTags({ PlatformError: … })` with such a handler.
  * - `Effect.catchReason('PlatformError', 'Unknown', …)` and `Effect.catchReasons('PlatformError', { Unknown: … })` with
  *   such a handler.

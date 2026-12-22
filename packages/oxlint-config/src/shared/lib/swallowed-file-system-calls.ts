@@ -6,7 +6,7 @@ import { fileSystemCallee } from './file-system-calls.ts';
 import { isNodeOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { propertyValue } from './property-value.ts';
-import { recovers, recoversBlind } from './recovering-handlers.ts';
+import { isBlind, recovers, recoversBlind } from './recovering-handlers.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { staticString } from './static-name.ts';
 
@@ -95,9 +95,18 @@ const judgeCatch: Judge = (references, [handler]) => {
 };
 
 /**
- * Whether a `match` (or `matchEffect`, `matchEager`) has a blind `onFailure`.
+ * Whether a `match` (or `matchEager`) has a blind `onFailure`, which gives a value and cannot fail.
  */
 const judgeMatch: Judge = (references, [options]) => {
+  return Option.exists(Option.fromNullishOr(valueNamed(options, 'onFailure')), (handler) => {
+    return isBlind(references, handler);
+  });
+};
+
+/**
+ * Whether a `matchEffect` has a blind `onFailure` that does not fail again.
+ */
+const judgeMatchEffect: Judge = (references, [options]) => {
   return Option.exists(Option.fromNullishOr(valueNamed(options, 'onFailure')), (handler) => {
     return recoversBlind(references, handler);
   });
@@ -149,7 +158,7 @@ const JUDGES = {
   },
   'Effect.match': judgeMatch,
   'Effect.matchEager': judgeMatch,
-  'Effect.matchEffect': judgeMatch,
+  'Effect.matchEffect': judgeMatchEffect,
 } as const satisfies Judges;
 
 /**
