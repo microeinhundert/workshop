@@ -13,54 +13,108 @@ namespace Perihelion::EffectDevices
 {
 	/**
 	 * A CO2 jet: the class of the MagicFX CO2 Jet and PsyCO2Jet. Liquid CO2 from a dip-tube cylinder (57 bar, its vapour pressure at 20 °C) flashes through the nozzle into a dense white plume
-	 * of dry-ice snow and condensed water that shoots up, slows as it entrains the air, spreads, and sinks back as cold, heavy fog before it thins away.
+	 * of dry-ice snow and condensed water that shoots up, slows as it entrains the air, stalls and mushrooms into a head, and hangs there sinking until it has thinned away.
 	 * - Effect height "up to 8 m (depending on humidity)", liquid CO2 "up to 0.5 kg/s" (Thomann's data for the MagicFX CO2 Jet I, thomann.co.uk/magic_fx_co2_jet_i.htm, read 2026-12-20).
 	 * - A safety DMX address that enables the jet only between 100 and 155 (MagicFX PsyCO2Jet user manual, section 1.7), modelled as `FCo2JetState::bIsArmed`.
-	 * The exit speed, the plume's growth, its extinction and how fast it thins are estimates from the physics of a turbulent jet (its width grows with distance and its concentration falls with it),
-	 * set so the plume reaches the indoor height and reads as dense as a jet seen at arena shows; no manufacturer publishes them.
+	 *
+	 * How much it hides follows from the snow it carries.
+	 * - Snow. Liquid at 20 °C (255.9 kJ/kg) that flashes to the air's pressure leaves vapour at the snow's 194.7 K (422.6 kJ/kg) and snow 573 kJ/kg below it (the heat of sublimation), so
+	 *   (422.6 - 255.9) / 573 = 29 % of it freezes. The same balance gives 46 % for liquid stored at -18 °C, against the "theoretical maximum of 47 percent" the makers of dry ice work with
+	 *   (US patent 4,415,346, read 2026-12-22).
+	 * - Extinction. A grain that is large against light blocks twice its cross-section: 3 / (ρ d) of its mass, 640 m²/kg for dry ice (1,560 kg/m³) in grains of 3 µm, a size taken as an
+	 *   estimate. So a full jet lets out 0.5 × 0.29 × 640 = 93 m² of white a second, and the column it stands in, some two metres wide at its top, is opaque all the way up.
+	 *
+	 * How it moves is read from the maker's own film of the jet (MagicFX, magicfx.com/products/co2jet-ii, seen 2026-12-22) and set so the plume stands at the published height. A white point at the
+	 * nozzle opens into a ragged cone whose edges lean 10 to 15° out, lumps as large as a fifth of its width rolling up along them, and its top breaks into a loose, thinning head. The fog is
+	 * colder than the air by some degrees and heavier by a few per cent, which sinks it at a bit under a metre a second (an estimate), and it is gone two to three seconds after the valve closes,
+	 * as its snow sublimes and its droplets dry.
 	 */
 	struct FCo2JetPersonality
 	{
-		/** How high the plume reaches indoors, metres: the published 8 m less the hall's warmth and dryness. */
+		/**
+		 * How high the plume reaches indoors, metres: the published 8 m less the hall's warmth and dryness.
+		 */
 		double PlumeHeightMetres = 0.0;
 
-		/** The speed the snow and vapour leave the nozzle, metres a second. */
+		/**
+		 * The speed the snow and vapour leave the nozzle, metres a second.
+		 */
 		double ExitSpeed = 0.0;
 
-		/** How fast the air slows the plume, per second: the entrainment of a turbulent jet as a linear drag, so the plume reaches `ExitSpeed / Drag`. */
+		/**
+		 * How fast the air slows the plume, per second: the entrainment of a turbulent jet as a linear drag, so the plume reaches `ExitSpeed / Drag`.
+		 */
 		double Drag = 0.0;
 
-		/** How fast the cold, heavy fog sinks once the jet has spent its push, metres a second squared: gravity times the share by which the fog outweighs the air. */
-		double Sinking = 0.0;
+		/**
+		 * How fast the cold, heavy fog sinks once the jet has spent its push, metres a second.
+		 */
+		double SinkSpeed = 0.0;
 
-		/** The plume's radius at the nozzle and once it hangs, metres. */
+		/**
+		 * The full angle of the cone the column's fog leaves the nozzle in, and of the wider one the head's spreads over, degrees.
+		 */
+		double StemConeDegrees = 0.0;
+		double HeadConeDegrees = 0.0;
+
+		/**
+		 * The radius of a puff of the plume at the nozzle and where the air has stopped it, metres, and how fast it still spreads as it hangs, metres a second.
+		 */
 		double NozzleRadiusMetres = 0.0;
-		double HangingRadiusMetres = 0.0;
+		double StalledRadiusMetres = 0.0;
+		double HangingSpreadSpeed = 0.0;
 
-		/** The plume's extinction at the nozzle, per metre: nearly opaque white. */
-		double NozzleExtinction = 0.0;
+		/**
+		 * The liquid the open valve lets out, kilograms a second.
+		 */
+		double LiquidKilogramsPerSecond = 0.0;
 
-		/** How long the fog takes to thin to a third once mixed, seconds: the snow sublimes and the droplets evaporate. */
+		/**
+		 * The share of the liquid that freezes to snow as it flashes to the air's pressure.
+		 */
+		double SnowShare = 0.0;
+
+		/**
+		 * How much a kilogram of the snow hides, square metres.
+		 */
+		double SnowExtinctionSquareMetresPerKilogram = 0.0;
+
+		/**
+		 * How long the fog keeps all its white after it left the nozzle, and how long it then takes to thin to a third, seconds.
+		 */
+		double MixingSeconds = 0.0;
 		double ThinningSeconds = 0.0;
 
-		/** How long a puff of fog lives from the nozzle until it has thinned away, seconds. */
+		/**
+		 * How long the fog can be seen after it left the nozzle, seconds.
+		 */
 		double LingerSeconds = 0.0;
 
-		/** The nozzle's outlet over its foot, metres. */
+		/**
+		 * The nozzle's outlet over its foot, metres.
+		 */
 		double OutletHeightMetres = 0.0;
 	};
 
-	/** The CO2 jets of the design. */
+	/**
+	 * The CO2 jets of the design.
+	 */
 	inline constexpr FCo2JetPersonality Co2Jet = {
 		.PlumeHeightMetres = 7.0,
-		.ExitSpeed = 40.0,
-		.Drag = 40.0 / 7.0,
-		.Sinking = 1.6,
-		.NozzleRadiusMetres = 0.07,
-		.HangingRadiusMetres = 1.4,
-		.NozzleExtinction = 8.0,
-		.ThinningSeconds = 2.5,
-		.LingerSeconds = 4.5,
+		.ExitSpeed = 28.0,
+		.Drag = 4.0,
+		.SinkSpeed = 0.7,
+		.StemConeDegrees = 17.0,
+		.HeadConeDegrees = 22.0,
+		.NozzleRadiusMetres = 0.06,
+		.StalledRadiusMetres = 0.45,
+		.HangingSpreadSpeed = 0.15,
+		.LiquidKilogramsPerSecond = 0.5,
+		.SnowShare = 0.29,
+		.SnowExtinctionSquareMetresPerKilogram = 640.0,
+		.MixingSeconds = 0.7,
+		.ThinningSeconds = 0.7,
+		.LingerSeconds = 3.3,
 		.OutletHeightMetres = 0.341,
 	};
 
@@ -304,6 +358,7 @@ namespace Perihelion::EffectDevices
 	inline constexpr const TCHAR* FlameMaterial = TEXT("M_Flame");
 	inline constexpr const TCHAR* HeatShimmerMaterial = TEXT("M_HeatShimmer");
 	inline constexpr const TCHAR* SparkMaterial = TEXT("M_Spark");
+	inline constexpr const TCHAR* BillowsTexture = TEXT("T_Billows");
 	inline constexpr const TCHAR* FlameNoiseTexture = TEXT("T_FlameNoise");
 	inline constexpr const TCHAR* ShimmerReliefTexture = TEXT("T_HeatShimmer");
 

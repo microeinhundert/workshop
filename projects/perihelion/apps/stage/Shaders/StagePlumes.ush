@@ -1,0 +1,70 @@
+#pragma once
+
+// The plumes that stand in the air, the CO2 jets' fog and the flames' smoke, as a beam's material reads them from `MPC_Plumes`. `Source/Perihelion/Public/PlumeBlock.h` says what each vector holds
+// and how a plume's density runs; the editor module's `PlumeExpressions` fills this struct. Positions are on the stage plan, metres (`StageHazePlanFromWorld`), extinctions per metre.
+
+// How many plumes the block holds at most, and how many vectors each (`PlumeBlock::Capacity`, `PlumeBlock::VectorsPerPlume`).
+#define STAGE_PLUME_CAPACITY 16
+#define STAGE_PLUME_VECTORS 4
+
+struct FStagePlumes
+{
+	// How many plumes show, from the first.
+	int Count;
+
+	// Their vectors.
+	float4 Vectors[STAGE_PLUME_CAPACITY * STAGE_PLUME_VECTORS];
+};
+
+// What a plume does to light at a point.
+struct FStagePlumeSample
+{
+	// How much of the light it stops, per metre.
+	float Extinction;
+
+	// How much of it it scatters on, per metre: its extinction times its albedo.
+	float Scattering;
+
+	// How far forward it scatters, Henyey and Greenstein's g.
+	float Anisotropy;
+};
+
+// The extinction of a plume's stem at a point: a Gaussian across a column that widens as it rises and thickens again as the air slows it.
+float StagePlumeStem(float3 Point, float4 Foot, float4 Stem)
+{
+	const float Height = Point.y - Foot.y;
+
+	if (Stem.z <= 0.0 || Height < 0.0 || Height > Stem.y)
+	{
+		return 0.0;
+	}
+
+	const float Radius = Foot.w + Stem.x * Height;
+	const float2 Across = (Point.xz - Foot.xz) / Radius;
+	const float Widened = Foot.w / Radius;
+	return Stem.z * Widened * Widened / (1.0 - Height / Stem.w) * exp(-2.0 * dot(Across, Across));
+}
+
+// The extinction of a plume's cap at a point: a Gaussian ellipsoid.
+float StagePlumeCap(float3 Point, float4 Centre, float4 Cap)
+{
+	if (Cap.y <= 0.0)
+	{
+		return 0.0;
+	}
+
+	const float3 Away = (Point - Centre.xyz) / float3(Centre.w, Cap.x, Centre.w);
+	return Cap.y * exp(-2.0 * dot(Away, Away));
+}
+
+// One plume at a point of the stage plan.
+FStagePlumeSample StagePlumeAt(FStagePlumes Plumes, int Plume, float3 Point)
+{
+	const float4 Cap = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 3];
+
+	FStagePlumeSample Sample;
+	Sample.Extinction = StagePlumeStem(Point, Plumes.Vectors[Plume * STAGE_PLUME_VECTORS], Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 1]) + StagePlumeCap(Point, Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 2], Cap);
+	Sample.Scattering = Sample.Extinction * Cap.z;
+	Sample.Anisotropy = Cap.w;
+	return Sample;
+}

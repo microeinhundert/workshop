@@ -261,7 +261,7 @@ namespace Perihelion::EffectDevices
 
 	double Co2VisibleSeconds(const FDeviceShot& Shot)
 	{
-		return Shot.DurationSeconds + Co2Jet.LingerSeconds * 1.06;
+		return Shot.DurationSeconds + Co2Jet.LingerSeconds;
 	}
 
 	double FlameVisibleSeconds(const FDeviceShot& Shot)

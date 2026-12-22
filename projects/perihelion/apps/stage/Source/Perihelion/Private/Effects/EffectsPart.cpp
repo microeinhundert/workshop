@@ -4,11 +4,13 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "UObject/UObjectIterator.h"
 
 #include "EffectDevices.h"
+#include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
@@ -117,8 +119,12 @@ void UPerihelionEffectsPart::Build()
 
 	for (int32 Jet = 0; Jet < Nozzles.Num(); ++Jet)
 	{
-		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0), Jet));
+		JetOutlets[Jet] = Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0);
+		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, JetOutlets[Jet], Jet));
 	}
+
+	Plumes = PlumeBlock::FindCollection(*GetWorld());
+	WrittenPlumes.Reset();
 
 	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
 	{
@@ -156,6 +162,8 @@ void UPerihelionEffectsPart::Build()
 		Spot.InnerConeAngle = 12.0f;
 		Spot.AttenuationRadius = 6000.0f;
 		Spot.bAllowMegaLights = true;
+		// What is judged is how the light falls on the effects, which its own shaft through the haze would hide.
+		Spot.SetVolumetricScatteringIntensity(0.0f);
 		Spot.SetVisibility(false);
 		Spot.MarkRenderStateDirty();
 		JudgingLights.Add(&Spot);
@@ -298,5 +306,23 @@ void UPerihelionEffectsPart::ShowDevices()
 		Draw(*SparkMachines[Machine], DrawnSparks[Machine], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), EffectDevices::SystemParameters::LaunchSpeed, Speed, EffectDevices::SystemParameters::GranuleRate,
 			static_cast<float>(EffectDevices::GranuleRate(State)));
 		Shine(*SparkLights[Machine], bIsShown ? EffectDevices::FountainFluxAt(State) : 0.0);
+	}
+
+	WritePlumes(bIsShown ? Devices : FEffectDevicesState());
+}
+
+void UPerihelionEffectsPart::WritePlumes(const Perihelion::FEffectDevicesState& Devices)
+{
+	if (!Plumes)
+	{
+		return;
+	}
+
+	const Perihelion::PlumeBlock::FBlock Block = Perihelion::PlumeBlock::BlockOf(Devices, JetOutlets);
+
+	if (Block.Count > 0 || WrittenPlumes != 0)
+	{
+		Perihelion::PlumeBlock::Write(*Plumes, Block);
+		WrittenPlumes = Block.Count;
 	}
 }

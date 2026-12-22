@@ -2,11 +2,17 @@
 
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraSystem.h"
+#include "Stateless/Modules/NiagaraStatelessModule_AddVelocity.h"
+#include "Stateless/Modules/NiagaraStatelessModule_Drag.h"
+#include "Stateless/Modules/NiagaraStatelessModule_GravityForce.h"
 #include "Stateless/Modules/NiagaraStatelessModule_InitializeParticle.h"
+#include "Stateless/Modules/NiagaraStatelessModule_ScaleColor.h"
+#include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSize.h"
 #include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSizeBySpeed.h"
 #include "Stateless/NiagaraStatelessEmitter.h"
 #include "UObject/UnrealType.h"
 
+#include "Co2Plume.h"
 #include "EffectDevices.h"
 #include "Kernel/GeneratorContext.h"
 #include "StageAssets.h"
@@ -121,6 +127,52 @@ void FEffectSystemsSpec::Define()
 				const FGuid Id = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/%s"), *Path, *Handle.GetName().ToString()));
 				TestEqual(*FString::Printf(TEXT("%s's %s id"), *System->GetName(), *Handle.GetName().ToString()), Handle.GetId(), Id);
 				TestEqual(*FString::Printf(TEXT("%s's %s id name"), *System->GetName(), *Handle.GetName().ToString()), Handle.GetIdName(), FName(*Id.ToString()));
+			}
+		}
+	});
+
+	It(TEXT("draw a jet's puffs as the plume the beams read is made of, so a beam lights the fog the jet shows"), [this]() {
+		const UNiagaraSystem* const System = Systems()[0];
+		if (!TestNotNull(TEXT("the jet's system"), System))
+		{
+			return;
+		}
+
+		for (const TPair<const TCHAR*, Co2Plume::FPuffStream>& Named : {MakeTuple(TEXT("Stem"), Co2Plume::Stem), MakeTuple(TEXT("Head"), Co2Plume::Head)})
+		{
+			const Co2Plume::FPuffStream& Stream = Named.Value;
+			const UNiagaraStatelessEmitter* const Emitter = EmitterOf(*System, Named.Key);
+			if (!TestNotNull(*FString::Printf(TEXT("the jet's %s"), Named.Key), Emitter))
+			{
+				continue;
+			}
+
+			const auto* const Initial = ModuleOf<UNiagaraStatelessModule_InitializeParticle>(*Emitter);
+			const auto* const Launch = ModuleOf<UNiagaraStatelessModule_AddVelocity>(*Emitter);
+			const auto* const Drag = ModuleOf<UNiagaraStatelessModule_Drag>(*Emitter);
+			const auto* const Weight = ModuleOf<UNiagaraStatelessModule_GravityForce>(*Emitter);
+			const auto* const Growth = ModuleOf<UNiagaraStatelessModule_ScaleSpriteSize>(*Emitter);
+			const auto* const Thinning = ModuleOf<UNiagaraStatelessModule_ScaleColor>(*Emitter);
+			const TArray<FNiagaraStatelessSpawnInfo>& Spawns = Hidden<TArray<FNiagaraStatelessSpawnInfo>>(*UNiagaraStatelessEmitter::StaticClass(), Emitter, TEXT("SpawnInfos"));
+
+			TestEqual(*FString::Printf(TEXT("%s: puffs a second"), Named.Key), static_cast<double>(Spawns[0].Rate.Min), Stream.PuffsPerSecond, 1e-3);
+			TestEqual(*FString::Printf(TEXT("%s: a puff's life, s"), Named.Key), static_cast<double>(Initial->LifetimeDistribution.Max), Stream.LifeSeconds, 1e-4);
+			TestEqual(*FString::Printf(TEXT("%s: its size at the nozzle, cm"), Named.Key), static_cast<double>(Initial->SpriteSizeDistribution.Max.X), 12.0, 1e-3);
+			TestEqual(*FString::Printf(TEXT("%s: its slowest launch, cm/s for each m/s"), Named.Key), static_cast<double>(Launch->ConeVelocityScale.Min), Stream.SpeedShares.Low * 100.0, 1e-3);
+			TestEqual(*FString::Printf(TEXT("%s: its fastest"), Named.Key), static_cast<double>(Launch->ConeVelocityScale.Max), Stream.SpeedShares.High * 100.0, 1e-3);
+			TestEqual(*FString::Printf(TEXT("%s: its drag, per s"), Named.Key), static_cast<double>(Drag->DragDistribution.Max), 4.0, 1e-4);
+			TestEqual(*FString::Printf(TEXT("%s: the speed its weight sinks it at against its drag, cm/s"), Named.Key), static_cast<double>(Weight->GravityDistribution.Min.Z) / 4.0, -70.0, 1e-2);
+
+			for (int32 Sample = 1; Sample < 32; ++Sample)
+			{
+				const float Age = static_cast<float>(Sample) / 32.0f;
+				const Co2Plume::FPuff Puff = Co2Plume::PuffAt(Stream, Age * Stream.LifeSeconds);
+				const double Width = 12.0 * Growth->ScaleDistribution.ChannelCurves[0].Eval(Age);
+				const double Length = 12.0 * Growth->ScaleDistribution.ChannelCurves[1].Eval(Age);
+
+				TestEqual(*FString::Printf(TEXT("%s: a puff's width at %.2f of its life, cm"), Named.Key, Age), Width, 200.0 * Puff.RadiusMetres, 0.5);
+				TestEqual(*FString::Printf(TEXT("%s: its length, cm"), Named.Key), Length, 200.0 * Puff.RadiusMetres * Puff.Stretch, 1.0);
+				TestEqual(*FString::Printf(TEXT("%s: its extinction, per m"), Named.Key), static_cast<double>(Thinning->ScaleDistribution.ChannelCurves[3].Eval(Age)), Puff.Extinction, FMath::Max(Puff.Extinction * 0.03, 1e-3));
 			}
 		}
 	});

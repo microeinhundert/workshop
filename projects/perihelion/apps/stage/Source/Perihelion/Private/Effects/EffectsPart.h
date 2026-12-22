@@ -7,6 +7,7 @@
 
 #include "EffectsPart.generated.h"
 
+class UMaterialParameterCollectionInstance;
 class UNiagaraComponent;
 class UNiagaraSystem;
 class UPointLightComponent;
@@ -79,6 +80,27 @@ private:
 
 	/** Shows the last frame's devices under the console settings. */
 	void ShowDevices();
+
+	/**
+	 * Writes the plumes that stand in the air where the beams' materials read them (`PlumeBlock`), unless none stands and none stood.
+	 */
+	void WritePlumes(const Perihelion::FEffectDevicesState& Devices);
+
+	/**
+	 * The world's plumes as the materials read them, null where the Generator has not written their collection.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialParameterCollectionInstance> Plumes;
+
+	/**
+	 * How many plumes the collection holds, as last written; none known before the first write.
+	 */
+	TOptional<int32> WrittenPlumes;
+
+	/**
+	 * Each jet's outlet, metres in the stage plan, which its plume stands on.
+	 */
+	TStaticArray<FVector, Perihelion::JetCount> JetOutlets;
 
 	/** The devices of the last frame shown, and whether it was the solo View's. */
 	Perihelion::FEffectDevicesState ShownDevices;

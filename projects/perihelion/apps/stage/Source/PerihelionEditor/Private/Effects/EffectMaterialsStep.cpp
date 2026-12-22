@@ -3,9 +3,11 @@
 
 #include "EffectDevices.h"
 #include "Effects/ParticleExpressions.h"
+#include "Kernel/CollectionWriter.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "PlumeBlock.h"
 #include "Surfaces/PeriodicNoise.h"
 #include "Surfaces/TextureBaker.h"
 
@@ -55,22 +57,75 @@ namespace Perihelion::EffectMaterials
 		}
 
 		/**
-		 * The CO2 fog's volume material, which every particle of a jet draws into the volumetric fog: a ball of white droplets and snow round the particle's centre, its edge softened and its
-		 * body broken by turbulence that travels with it, and its extinction the jet's at that point of the plume (the particle's alpha) times the nozzle's. The fog scatters every light that
-		 * crosses it, the beams' and the wall's colours included, and hides what stands behind it.
+		 * How steep the billows' slopes get, in heights a tile: what a full channel of their texture stands for.
 		 */
-		TValueOrError<void, FString> BuildCo2Fog(FMaterialGraph& Graph)
-		{
-			const FGraphValue Particle = ParticleExpressions::Color(Graph);
-			const FGraphValue Offset = Graph.WorldPosition() - ParticleExpressions::Position(Graph);
-			const FGraphValue Radius = ParticleExpressions::Radius(Graph);
-			const FGraphValue Ball = Graph.Saturate(1.0 - Graph.Dot(Offset, Offset) / (Radius * Radius));
-			const FGraphValue Turbulence = ParticleExpressions::Noise(Graph, Offset + ParticleExpressions::Random(Graph) * 1000.0, 0.012f, 4);
-			const FGraphValue Body = Ball * Ball * (0.3 + Turbulence * 1.4);
-			const FGraphValue Extinction = Body * Particle.Channel(TextureChannel::Alpha) * Graph.Scalar(TEXT("NozzleExtinction"), static_cast<float>(EffectDevices::Co2Jet.NozzleExtinction));
+		constexpr float BillowSlopeRange = 14.0f;
 
-			Graph.Connect(MP_BaseColor, Graph.Constant(FLinearColor::White));
-			Graph.Connect(MP_SubsurfaceColor, Extinction);
+		/**
+		 * The billows of a cloud's surface, as a plume's puffs are carved with them (`Shaders/StagePuff.ush`): their height in red, and its slopes across and down the tile in green and blue, as
+		 * shares of `BillowSlopeRange` about a half.
+		 */
+		const FTexturePattern Billows = {
+			.Name = EffectDevices::BillowsTexture,
+			.Width = 256,
+			.Height = 256,
+			.Content = ETextureContent::Fields,
+			.Value =
+				[](const FVector2D Point) {
+			const auto Height = [](const FVector2D At) {
+				return PeriodicNoise::Billows(FVector2D(FMath::Frac(At.X), FMath::Frac(At.Y)), FIntPoint(5, 5), 4, 71);
+			};
+			constexpr double Step = 0.5 / 256.0;
+			const float Across = (Height(Point + FVector2D(Step, 0.0)) - Height(Point - FVector2D(Step, 0.0))) / static_cast<float>(2.0 * Step);
+			const float Down = (Height(Point + FVector2D(0.0, Step)) - Height(Point - FVector2D(0.0, Step))) / static_cast<float>(2.0 * Step);
+			return FLinearColor(Height(Point), 0.5f + 0.5f * Across / BillowSlopeRange, 0.5f + 0.5f * Down / BillowSlopeRange, 1.0f);
+		},
+		};
+
+		/**
+		 * How deep the creases between a puff's billows cut into it, as a share of its radius squared.
+		 */
+		constexpr double CreaseDepth = 0.55;
+
+		/**
+		 * How many puffs' worth of fog the light crosses behind the one it falls on, for what shines through a plume lit from behind.
+		 */
+		constexpr double PuffsBehind = 4.0;
+
+		/**
+		 * The CO2 fog's material, which each puff of a jet's plume (`Co2Plume`) draws on its sprite: a billowing ball of white, lit as a surface by every light that falls on it and by the wall's
+		 * light in the hall, letting through where it is thin the light that falls on its back, as opaque as its extinction (the particle's alpha, per metre) makes it, and as deep as it is wide.
+		 */
+		TValueOrError<void, FString> BuildCo2Fog(FMaterialGraph& Graph, UTexture& BillowsTexture)
+		{
+			const FGraphValue RadiusMetres = ParticleExpressions::Size(Graph).X() * 0.005;
+			const TArray<TPair<FName, FGraphValue>> Inputs = {
+				{TEXT("Coordinates"), Graph.TextureCoordinate(0)},
+				{TEXT("Random"), ParticleExpressions::Random(Graph)},
+				{TEXT("Extinction"), ParticleExpressions::Color(Graph).Channel(TextureChannel::Alpha)},
+				{TEXT("RadiusMetres"), RadiusMetres},
+				{TEXT("Billows"), Graph.TextureObject(BillowsTexture)},
+				{TEXT("SlopeRange"), Graph.Constant(BillowSlopeRange)},
+				{TEXT("CreaseDepth"), Graph.Constant(CreaseDepth)},
+				{TEXT("PuffsBehind"), Graph.Constant(PuffsBehind)},
+				{TEXT("Anisotropy"), Graph.Constant(PlumeBlock::FogAnisotropy)},
+			};
+			const TArray<FString> Include = {TEXT("StagePuff.ush")};
+
+			// Each property's shader keeps only what it reads of the puff.
+			const auto OfPuff = [&Graph, &Inputs, &Include](const TCHAR* const Description, const ECustomMaterialOutputType Type, const TCHAR* const Returned) {
+				const FString Body = FString::Printf(TEXT("const FStagePuff Puff = StagePuff(Coordinates, Random, Billows, BillowsSampler, SlopeRange, CreaseDepth);\nreturn %s;"), Returned);
+				return Graph.Custom(Description, Type, Body, Inputs, Include);
+			};
+			const FGraphValue Transmission = OfPuff(TEXT("Transmission"), CMOT_Float1, TEXT("StagePuffTransmission(StagePuffDepth(Puff.Body, Extinction, RadiusMetres) * PuffsBehind, Anisotropy)"));
+
+			Graph.Connect(MP_BaseColor, (1.0 - Transmission) * Graph.Constant(FLinearColor::White));
+			Graph.Connect(MP_SubsurfaceColor, Transmission * Graph.Constant(FLinearColor::White));
+			Graph.Connect(MP_Specular, Graph.Constant(0.0));
+			Graph.Connect(MP_Roughness, Graph.Constant(1.0));
+			Graph.Connect(MP_Normal, OfPuff(TEXT("Normal"), CMOT_Float3, TEXT("Puff.Normal")));
+			Graph.Connect(MP_OpacityMask, OfPuff(TEXT("Mask"), CMOT_Float1, TEXT("StagePuffMask(StagePuffDepth(Puff.Body, Extinction, RadiusMetres), Parameters.SvPosition.xy, Random)")));
+			Graph.Connect(MP_PixelDepthOffset, OfPuff(TEXT("Depth"), CMOT_Float1, TEXT("RadiusMetres * 100.0 * (1.0 - sqrt(saturate(Puff.Body)))")));
 
 			return MakeValue();
 		}
@@ -131,26 +186,45 @@ namespace Perihelion::EffectMaterials
 	}
 }
 
-// The effects' textures and materials: the CO2 fog, the flames, their shimmer and the sparks.
+// The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection of the plumes that stand in the air, which the beams' materials read.
 PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection)
 {
 	using namespace Perihelion;
 
+	TArray<FName> PlumeVectors;
+
+	for (int32 Plume = 0; Plume < PlumeBlock::Capacity; ++Plume)
+	{
+		for (int32 Vector = 0; Vector < PlumeBlock::VectorsPerPlume; ++Vector)
+		{
+			PlumeVectors.Add(FName(PlumeBlock::VectorName(Plume, Vector)));
+		}
+	}
+
+	CollectionWriter::Write(Context, PlumeBlock::Collection, {{.Name = PlumeBlock::Count}}, PlumeVectors);
+
 	const TValueOrError<UTexture2D*, FString> Noise = TextureBaker::Bake(Context, EffectMaterials::FlameNoise);
 	const TValueOrError<UTexture2D*, FString> Relief = TextureBaker::Bake(Context, EffectMaterials::ShimmerRelief);
+	const TValueOrError<UTexture2D*, FString> Billows = TextureBaker::Bake(Context, EffectMaterials::Billows);
 
-	if (Noise.HasError() || Relief.HasError())
+	for (const TValueOrError<UTexture2D*, FString>* const Baked : {&Noise, &Relief, &Billows})
 	{
-		return MakeError(Noise.HasError() ? Noise.GetError() : Relief.GetError());
+		if (Baked->HasError())
+		{
+			return MakeError(Baked->GetError());
+		}
 	}
 
 	const TArray<EMaterialUsage> Sprites = {MATUSAGE_NiagaraSprites};
-	const FMaterialSettings Fog = {.Domain = MD_Volume, .Blend = BLEND_Additive, .ShadingModel = MSM_DefaultLit, .Usages = Sprites};
+	const FMaterialSettings Fog = {.Domain = MD_Surface, .Blend = BLEND_Masked, .ShadingModel = MSM_TwoSidedFoliage, .Usages = Sprites};
 	const FMaterialSettings Glow = {.Domain = MD_Surface, .Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = Sprites};
 	const FMaterialSettings Shimmer = {.Domain = MD_Surface, .Blend = BLEND_Translucent, .ShadingModel = MSM_Unlit, .Usages = Sprites};
 
 	const TValueOrError<UMaterial*, FString> Written[] = {
-		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::Co2FogMaterial, Fog, &EffectMaterials::BuildCo2Fog),
+		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::Co2FogMaterial, Fog,
+			[&Billows](FMaterialGraph& Graph) {
+		return EffectMaterials::BuildCo2Fog(Graph, *Billows.GetValue());
+	}),
 		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::FlameMaterial, Glow,
 			[&Noise](FMaterialGraph& Graph) {
 		return EffectMaterials::BuildFlame(Graph, *Noise.GetValue());

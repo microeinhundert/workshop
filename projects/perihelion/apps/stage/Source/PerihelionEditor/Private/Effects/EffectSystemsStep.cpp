@@ -13,6 +13,7 @@
 #include "Stateless/Modules/NiagaraStatelessModule_ShapeLocation.h"
 #include "Stateless/Modules/NiagaraStatelessModule_SpriteRotationRate.h"
 
+#include "Co2Plume.h"
 #include "EffectDevices.h"
 #include "Effects/StatelessEmitters.h"
 #include "Kernel/GeneratorContext.h"
@@ -141,16 +142,49 @@ namespace Perihelion::EffectSystems
 			return FMath::SmoothStep(Edge0, Edge1, X);
 		}
 
-		/** The distance a particle launched at a speed travels against a linear drag in a time, metres. */
-		double Travel(const double Speed, const double Drag, const double Seconds)
+		/**
+		 * The jet's exit speed, metres a second, which its two streams' launches read.
+		 */
+		constexpr const TCHAR* ExitSpeed = TEXT("User.ExitSpeed");
+
+		/**
+		 * One of the CO2 jet's streams of puffs (`Co2Plume`): launched at the exit speed into the stream's cone, slowed by the air they entrain and sinking once spent, each as large, as drawn out
+		 * and as dense at each age as the model says. A puff's alpha is its extinction at its centre, per metre, which the fog's material turns into what it hides.
+		 */
+		void AddPuffs(UNiagaraSystem& System, const TCHAR* Name, UMaterialInterface& Material, const Co2Plume::FPuffStream& Stream, const int32 Seed, const FBox& Bounds)
 		{
-			return Speed / Drag * (1.0 - FMath::Exp(-Drag * Seconds));
+			UNiagaraStatelessEmitter& Puffs =
+				StatelessEmitters::AddEmitter(System, Name, Material, Stream.bIsHead ? ENiagaraSpriteAlignment::Unaligned : ENiagaraSpriteAlignment::VelocityAligned, FNiagaraDistributionRangeFloat(Stream.PuffsPerSecond), Bound(SystemParameters::ValveSeconds));
+			const float Life = static_cast<float>(Stream.LifeSeconds);
+			const float Width = static_cast<float>(2.0 * Co2Jet.NozzleRadiusMetres * Centimetres);
+			const float Drag = static_cast<float>(Co2Jet.Drag);
+
+			Initialize(Puffs, 2.0f, FVector2f(Life), FVector2f(Width), FVector2f(Width), Stream.bIsHead);
+			Launch(Puffs, ExitSpeed, static_cast<float>(Stream.ConeDegrees), FVector2f(Stream.SpeedShares.Low, Stream.SpeedShares.High), FVector2f(Drag));
+			Push(Puffs, static_cast<float>(-Co2Jet.SinkSpeed * Co2Jet.Drag));
+
+			auto& Growth = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleSpriteSize>(Puffs);
+			StatelessEmitters::Curve(Growth.ScaleDistribution, 2, 65, [&Stream](const float Age, TArray<float>& Values) {
+				const Co2Plume::FPuff Puff = Co2Plume::PuffAt(Stream, Age * Stream.LifeSeconds);
+				const double Grown = Puff.RadiusMetres / Co2Jet.NozzleRadiusMetres;
+				Values.Append({static_cast<float>(Grown), static_cast<float>(Grown * Puff.Stretch)});
+			});
+
+			auto& Thinning = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleColor>(Puffs);
+			StatelessEmitters::Curve(Thinning.ScaleDistribution, 4, 129, [&Stream](const float Age, TArray<float>& Values) {
+				Values.Append({1.0f, 1.0f, 1.0f, static_cast<float>(Co2Plume::PuffAt(Stream, Age * Stream.LifeSeconds).Extinction)});
+			});
+
+			if (Stream.bIsHead)
+			{
+				Stir(Puffs, 45.0f, 40.0f);
+			}
+
+			StatelessEmitters::Settle(Puffs, Seed, Bounds);
 		}
 
 		/**
-		 * The CO2 jet: one emitter of puffs of fog, launched at the exit speed into a narrow cone, slowed by the air they entrain and sinking under their own weight once spent. Each puff grows as
-		 * the jet spreads (about a fifth of the distance it has come, the spread of a turbulent jet) and thins as it dilutes and as its snow sublimes; its alpha is its extinction over the
-		 * nozzle's, which the fog material scales.
+		 * The CO2 jet: the two streams of its plume, the hard white column and the head it blooms into, which hangs once the valve has closed.
 		 */
 		TValueOrError<void, FString> BuildCo2Jet(FGeneratorContext& Context)
 		{
@@ -161,31 +195,10 @@ namespace Perihelion::EffectSystems
 			}
 
 			UNiagaraSystem& System = NewSystem(Context, Co2JetSystem);
+			StatelessEmitters::AddUserFloat(System, ExitSpeed, Co2Jet.ExitSpeed);
 			const FBox Bounds(FVector(-450.0, -450.0, -200.0), FVector(450.0, 450.0, 900.0));
-
-			UNiagaraStatelessEmitter& Fog = StatelessEmitters::AddEmitter(System, TEXT("Fog"), *Material.GetValue(), ENiagaraSpriteAlignment::Unaligned, FNiagaraDistributionRangeFloat(450.0f), Bound(SystemParameters::ValveSeconds));
-			const double Life = Co2Jet.LingerSeconds;
-			const double Reach = Co2Jet.ExitSpeed / Co2Jet.Drag;
-			const auto Radius = [Life, Reach](const float Age) {
-				const double Seconds = Age * Life;
-				return Co2Jet.NozzleRadiusMetres + (Co2Jet.HangingRadiusMetres - Co2Jet.NozzleRadiusMetres) * Travel(Co2Jet.ExitSpeed, Co2Jet.Drag, Seconds) / Reach + 0.06 * Seconds;
-			};
-
-			Initialize(Fog, 3.0f, FVector2f(Life * 0.92, Life * 1.06), FVector2f(2.0f * Co2Jet.NozzleRadiusMetres * Centimetres), FVector2f(2.0f * Co2Jet.NozzleRadiusMetres * Centimetres), true);
-			StatelessEmitters::AddUserFloat(System, TEXT("User.ExitSpeed"), Co2Jet.ExitSpeed);
-			Launch(Fog, TEXT("User.ExitSpeed"), 3.0f, FVector2f(0.9f, 1.05f), FVector2f(Co2Jet.Drag * 0.9, Co2Jet.Drag * 1.1));
-			Push(Fog, -Co2Jet.Sinking);
-			Stir(Fog, 90.0f, 40.0f);
-			Grow(Fog, [&Radius](const float Age) {
-				return static_cast<float>(Radius(Age) / Co2Jet.NozzleRadiusMetres);
-			});
-			Paint(Fog, [Life, &Radius](const float Age) {
-				const double Seconds = Age * Life;
-				const double Dilution = FMath::Pow(Co2Jet.NozzleRadiusMetres / Radius(Age), 1.5);
-				const double Thinning = FMath::Exp(-FMath::Max(0.0, Seconds - 1.0) / Co2Jet.ThinningSeconds);
-				return FLinearColor(1.0f, 1.0f, 1.0f, static_cast<float>(Dilution * Thinning) * (1.0f - Smooth(0.85f, 1.0f, Age)));
-			});
-			StatelessEmitters::Settle(Fog, 11, Bounds);
+			AddPuffs(System, TEXT("Stem"), *Material.GetValue(), Co2Plume::Stem, 11, Bounds);
+			AddPuffs(System, TEXT("Head"), *Material.GetValue(), Co2Plume::Head, 12, Bounds);
 
 			return StatelessEmitters::Finish(System, Bounds);
 		}
