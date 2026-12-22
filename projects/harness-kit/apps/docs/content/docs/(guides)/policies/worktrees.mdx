@@ -35,7 +35,10 @@ Set `unknown` to `refuse` and it answers those commands as `decision` says, with
 
 A command on a remote host (`ssh host …`) runs in no folder here and is never refused for it. A local entry may not loosen a central `refuse` to `allow`.
 
-A line nested hundreds of levels deep is refused whatever `unknown` says, since the parser cannot follow it.
+Two kinds of line go past what the parser holds:
+
+- **Nested too deeply to read** (about 150 command substitutions or 600 groups inside one another): it counts as read in part, so `refuse` refuses it and the default lets it through.
+- **Read, but too large to follow** (a command behind thousands of wrappers, a variable that doubles until no string holds it): it is refused whatever `unknown` says.
 
 ## What it does not follow
 
