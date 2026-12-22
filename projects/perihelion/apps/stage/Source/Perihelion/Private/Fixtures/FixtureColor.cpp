@@ -4,18 +4,25 @@ namespace Perihelion::FixtureColor
 {
 	namespace
 	{
-		/** The Rec. 709 luminance weights of red, green and blue. */
+		/**
+		 * The Rec. 709 luminance weights of red, green and blue.
+		 */
 		constexpr double RedWeight = 0.2126;
 		constexpr double GreenWeight = 0.7152;
 		constexpr double BlueWeight = 0.0722;
 
-		/** The share of its band a flag passes at a setting: all of it out, its leak fully in. */
+		/**
+		 * The share of its band a flag passes at a setting: all of it out, its leak fully in.
+		 */
 		float FlagPass(const double Flag, const double Leak)
 		{
 			return static_cast<float>(1.0 - FMath::Clamp(Flag, 0.0, 1.0) * (1.0 - Leak));
 		}
 
-		/** What a colour wheel passes at a position in slots: its slot's filter, or between two slots a split of both by the share of each in the beam. */
+		/**
+		 * What a colour wheel passes at a position in slots: its slot's filter, or between two slots a split of both by
+		 * the share of each in the beam.
+		 */
 		FLinearColor WheelPass(const FFixturePersonality& Personality, const double Position)
 		{
 			const TPair<int32, double> Slots = WheelSlots(Personality, Position);
@@ -63,7 +70,9 @@ namespace Perihelion::FixtureColor
 			return {};
 		}
 
-		// A flag passes 1 - Flag * (1 - Leak) of its band; the band wanted is its share of the brightest.
+		/**
+		 * A flag passes 1 - Flag * (1 - Leak) of its band; the band wanted is its share of the brightest.
+		 */
 		const auto FlagFor = [&Personality, Brightest](const float Band) {
 			return FMath::Clamp((1.0 - FMath::Max(Band, 0.0f) / Brightest) / (1.0 - Personality.FlagLeak), 0.0, 1.0);
 		};

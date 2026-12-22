@@ -12,12 +12,14 @@ namespace Perihelion
 		using Personalities::HoistReach;
 
 		/**
-		 * The share of its acceleration a hoist plans to brake with, so it still has some in hand where the height it is after moves.
+		 * The share of its acceleration a hoist plans to brake with, so it still has some in hand where the height it
+		 * is after moves.
 		 */
 		constexpr double BrakingShare = 0.5;
 
 		/**
-		 * How near its height a hoist counts as there and stops, metres: a millionth of a millimetre, the rounding of a step.
+		 * How near its height a hoist counts as there and stops, metres: a millionth of a millimetre, the rounding of a
+		 * step.
 		 */
 		constexpr double RestingOffset = 1e-9;
 
@@ -36,9 +38,10 @@ namespace Perihelion
 		}
 
 		/**
-		 * A hoist's motion one step on, after a height that has moved from where it was asked before: where the step left it, and the speed it takes over the next one, so what hangs from it is drawn
-		 * on its real way between two steps. It lands on the height where a step takes it there at about the height's own speed, and otherwise closes in at the most speed it can still brake from,
-		 * on top of the height's.
+		 * A hoist's motion one step on, after a height that has moved from where it was asked before: where the step
+		 * left it, and the speed it takes over the next one, so what hangs from it is drawn on its real way between two
+		 * steps. It lands on the height where a step takes it there at about the height's own speed, and otherwise
+		 * closes in at the most speed it can still brake from, on top of the height's.
 		 */
 		FMotion Following(const FMotion& Motion, const double Before, const double Asked, const double StepSeconds)
 		{
