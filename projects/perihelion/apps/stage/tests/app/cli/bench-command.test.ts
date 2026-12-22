@@ -104,11 +104,11 @@ layer(NodeServices.layer, {
         profile: path.join(project, 'Saved/Profiling/CSV/haze.csv'),
         variants: [
           {
-            frameMs: 25,
+            frameMs: 26,
             frames: 4,
-            gpuMs: 20,
+            gpuMs: 21,
             passesMs: {
-              MegaLights: 10,
+              MegaLights: 11,
               ShadowDepths: 0,
               Unaccounted: 10,
             },
@@ -126,11 +126,11 @@ layer(NodeServices.layer, {
             settings: 'base',
           },
           {
-            frameMs: 35,
+            frameMs: 36,
             frames: 4,
-            gpuMs: 30,
+            gpuMs: 31,
             passesMs: {
-              MegaLights: 20,
+              MegaLights: 21,
               ShadowDepths: 0,
               Unaccounted: 10,
             },

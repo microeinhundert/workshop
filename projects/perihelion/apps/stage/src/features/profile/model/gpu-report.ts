@@ -1,7 +1,7 @@
 import { Array, Function, Number, Option, Order, pipe, Predicate, Record, Result, Schema, String, Tuple } from 'effect';
 
 import type { CsvProfile, ProfiledFrame } from '#src/features/profile/model/csv-profile.ts';
-import { percentile } from '#src/shared/model/percentile.ts';
+import { median } from '#src/shared/model/percentile.ts';
 
 /**
  * The places a time in milliseconds is given to: a microsecond.
@@ -150,17 +150,10 @@ const roundsOf = (frames: readonly ProfiledFrame[]) => {
 };
 
 /**
- * The median of the values, 0 for none.
- */
-const medianOf = (values: readonly number[]) => {
-  return pipe(percentile(Array.sort(values, Order.Number), 50), Option.getOrElse(Function.constant(0)), Number.round(PLACES));
-};
-
-/**
  * The median of what the frames took.
  */
 const medianBy = (frames: readonly ProfiledFrame[], timeOf: (frame: ProfiledFrame) => number) => {
-  return medianOf(Array.map(frames, timeOf));
+  return Number.round(median(Array.map(frames, timeOf)), PLACES);
 };
 
 /**
@@ -196,11 +189,11 @@ const spreadOf = (rounds: readonly [Round, ...Round[]], timeOf: (frame: Profiled
  */
 const passMedians = (passes: readonly string[], frames: readonly ProfiledFrame[]) => {
   const medians = Array.map(passes, (pass, index) => {
-    const median = medianBy(frames, ({ passesMs }) => {
+    const passMs = medianBy(frames, ({ passesMs }) => {
       return passesMs[index] ?? 0;
     });
 
-    return Tuple.make(pass, median);
+    return Tuple.make(pass, passMs);
   });
 
   return Record.fromEntries(Array.sortWith(medians, Tuple.get(1), Order.flip(Order.Number)));

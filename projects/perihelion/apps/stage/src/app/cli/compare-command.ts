@@ -6,6 +6,7 @@ import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { compareFrames } from '#src/features/comparison/lib/frame-comparison.ts';
 import { compareImages } from '#src/features/comparison/lib/image-comparison.ts';
 import { compareSequence } from '#src/features/comparison/lib/sequence-comparison.ts';
+import { compareShafts } from '#src/features/comparison/lib/shaft-comparison.ts';
 
 /**
  * The difference of a channel, in 255ths, a pixel must pass to count as changed where none is given: well above the
@@ -67,9 +68,35 @@ const compareSequenceCommand = Command.make(
 );
 
 /**
- * `compare`: the stage set beside the Original, two images set beside each other, and a sequence of frames.
+ * `compare shafts`: whether the haze shows the heads' beams through their images, measured against an open beam.
+ */
+const compareShaftsCommand = Command.make(
+  'shafts',
+  {
+    open: Argument.File('open', {
+      mustExist: true,
+    }).pipe(Argument.withDescription('The capture of a beam through an open gate, crossing the middle of the picture before a dark part of the hall')),
+    throughImages: Argument.File('through-images', {
+      mustExist: true,
+    }).pipe(
+      Argument.withDescription('Captures of the same beam through a gobo, a prism or another function, from the same place'),
+      Argument.variadic({
+        min: 1,
+      }),
+    ),
+  },
+  compareShafts,
+).pipe(
+  Command.withDescription(
+    "Print, as JSON, how bright each shaft is against the open one in nine places from the top of its picture to its foot, and fail where one goes dark along the beam: the tests render nothing, so only a capture shows that the heads' images reach the haze",
+  ),
+);
+
+/**
+ * `compare`: the stage set beside the Original, two images set beside each other, a sequence of frames, and the heads'
+ * shafts.
  */
 export const compareCommand = Command.make('compare').pipe(
-  Command.withDescription('Compare the stage with the Original (reference/Perihelion.html), two images with each other, or each frame of a sequence with the next'),
-  Command.withSubcommands([compareFramesCommand, compareImagesCommand, compareSequenceCommand]),
+  Command.withDescription('Compare the stage with the Original (reference/Perihelion.html), two images with each other, each frame of a sequence with the next, or shaped shafts with an open one'),
+  Command.withSubcommands([compareFramesCommand, compareImagesCommand, compareSequenceCommand, compareShaftsCommand]),
 );
