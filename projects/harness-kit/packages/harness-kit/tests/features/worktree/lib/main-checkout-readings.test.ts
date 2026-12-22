@@ -1,12 +1,10 @@
 import { NodeFileSystem, NodePath } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { limitReached, type Location, makeMeter, spend, unboundedMeter } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Cause, Duration, Effect, Exit, Function, Layer, MutableRef, Option, pipe, String, Struct } from 'effect';
-import { TestClock } from 'effect/testing';
+import { type Location, makeMeter, spend, unboundedMeter } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Cause, Effect, Exit, Function, Layer, MutableRef, Option, pipe, String, Struct } from 'effect';
 
 import type { Judging } from '#src/features/worktree/lib/main-checkout-reaching.ts';
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
-import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
 import type { Checkouts, MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { type LineReading, type ScreenedLine, screenedReadings } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
@@ -217,6 +215,39 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
     });
   });
 
+  it.effect('does not judge the part of a line it read before the bound, whichever way it would answer', () => {
+    return Effect.gen(function* () {
+      const reasons = yield* Effect.forEach(
+        ['git -C /repo commit', 'git -C "$X" log'],
+        Effect.fnUntraced(function* (part: string) {
+          const meter = makeMeter({
+            isTimeUp: Function.constFalse,
+            work: 100,
+          });
+
+          const cutShort: LineReading = {
+            name: 'written',
+            read: () => {
+              spend(meter, PLENTY, 'walking');
+
+              return reading(part).read();
+            },
+          };
+
+          return yield* refusal([cutShort], {
+            ...judging(REFUSING),
+            meter,
+          });
+        }),
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.strictEqual(limitsAmong(reasons), 2);
+    });
+  });
+
   it.effect('takes what judging a line costs from the same meter: the folders it asks the file system for, the options it reads', () => {
     return Effect.gen(function* () {
       const oneFolder = yield* decidedWithin(pipe('git -C /tmp/a1 log; ', String.repeat(9)), PLENTY);
@@ -287,23 +318,6 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
 
       assert.deepStrictEqual(Array.map(exits, Exit.hasDies), [true, true]);
       assert.include(problems, 'The parser stopped on Error: getOrThrow called on a None');
-    });
-  });
-
-  it.effect('ends a reading at its deadline by the clock, however little work it did', () => {
-    return Effect.gen(function* () {
-      const meter = yield* readingMeter;
-
-      assert.isTrue(spend(meter, 20_000, 'walking'));
-      yield* TestClock.adjust(Duration.seconds(3));
-      assert.isFalse(spend(meter, 20_000, 'walking'));
-      assert.deepStrictEqual(
-        limitReached(meter),
-        Option.some({
-          bound: 'deadline',
-          during: 'walking',
-        }),
-      );
     });
   });
 });

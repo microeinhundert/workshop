@@ -46,29 +46,6 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
     });
   });
 
-  it.effect('does not judge the part of a line it read before the bound, whichever way it would answer', () => {
-    return Effect.gen(function* () {
-      const { main, worktree } = yield* repositoryWithTwoWorktrees();
-      const costly = `A='ls;'; ${pipe('A=$A$A; ', String.repeat(18))}eval "$A"`;
-
-      const decisions = yield* Effect.forEach(
-        [`git -C ${main} commit; ${costly}`, `git -C "$X" log; ${costly}`],
-        (line) => {
-          return decide(worktree, line, REFUSE);
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      const limited = Array.filter(decisions, (decision) => {
-        return pipe(Option.getOrThrow(denial(decision)).reason, String.startsWith('This command line costs too much to read'));
-      });
-
-      assert.strictEqual(limited.length, 2);
-    });
-  });
-
   it.effect('names the line, not a command, when it leaves the shell in the main checkout', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithTwoWorktrees();
