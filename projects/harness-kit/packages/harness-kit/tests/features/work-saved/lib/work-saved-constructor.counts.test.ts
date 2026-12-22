@@ -1,12 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { failing, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
-import { Effect } from 'effect';
+import { Duration, Effect } from 'effect';
 
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
-import { BANNER, withUnreadCount } from '#tests/helpers/unread-counts.ts';
+import { BANNER, withHangingCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
 import { stopOutside, touchedFeatureBranch, workSavedAnswer } from '#tests/helpers/work-saved-world.ts';
 
 layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed commits', (it) => {
@@ -52,6 +52,17 @@ layer(SESSION_STATE_LAYER)('work-saved where git gives no count of the unpushed 
 
       assert.include(blockText(decision), "Cannot tell whether `feature/login`'s commits are pushed");
       assert.include(blockText(decision), 'fatal: bad object');
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('objects the same where the count does not end', () => {
+    return Effect.gen(function* () {
+      const { root } = yield* touchedFeatureBranch;
+
+      const decision = yield* workSavedAnswer(root).pipe(withHangingCount(Duration.seconds(10)));
+
+      assert.include(blockText(decision), "Cannot tell whether `feature/login`'s commits are pushed: git rev-list --count ");
+      assert.include(blockText(decision), 'had not finished after 10s');
     }).pipe(withEnvironment({}));
   });
 

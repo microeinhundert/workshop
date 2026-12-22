@@ -74,11 +74,16 @@ describe('the commits a tip has beyond a base', () => {
     });
   });
 
-  it.effect('are 0 where git knows one of the two not', () => {
+  it.effect('are not known where git refuses the count, and the read fails, naming it', () => {
     return Effect.gen(function* () {
-      const count = yield* countedFrom({});
+      const failure = yield* Effect.flip(countedFrom({}));
 
-      assert.strictEqual(count, 0);
+      deepStrictEqual(
+        failure,
+        GitReadFailed.make({
+          message: 'git rev-list --count main..feature -- in /work/repository gave no answer: it ended with an error',
+        }),
+      );
     });
   });
 });

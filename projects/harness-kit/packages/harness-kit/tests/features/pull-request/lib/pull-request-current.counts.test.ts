@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { withEnvironment } from '@microeinhundert/test-kit';
-import { Effect, Option } from 'effect';
+import { failing, withEnvironment } from '@microeinhundert/test-kit';
+import { Duration, Effect, Option } from 'effect';
 
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { commitOn, CURRENT, currentAnswer, currentAnswerUnder, currentRequest, pushedWork } from '#tests/helpers/pull-request-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
-import { BANNER, withUnreadCount } from '#tests/helpers/unread-counts.ts';
+import { BANNER, withHangingCount, withUnreadCount } from '#tests/helpers/unread-counts.ts';
 
 layer(SESSION_STATE_LAYER)('pull request current where git gives no count of the commits it lacks', (it) => {
   it.effect(
@@ -23,6 +23,36 @@ layer(SESSION_STATE_LAYER)('pull request current where git gives no count of the
         assert.include(blockText(answer.decision), `"${BANNER}"`);
         assert.include(blockText(answer.decision), 'git push origin HEAD:feature/hap-1-x');
         assert.strictEqual(again._tag, 'Allow');
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'objects the same where git refuses the count',
+    () => {
+      return Effect.gen(function* () {
+        const { head, root } = yield* pushedWork();
+
+        const answer = yield* currentAnswer(root, Option.some(currentRequest(head))).pipe(withUnreadCount(failing('fatal: bad object')));
+
+        assert.include(blockText(answer.decision), "Cannot tell whether `feature/hap-1-x`'s commits are pushed to pull request #7: git rev-list --count ");
+        assert.include(blockText(answer.decision), 'it ended with an error');
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'objects the same where the count does not end',
+    () => {
+      return Effect.gen(function* () {
+        const { head, root } = yield* pushedWork();
+
+        const answer = yield* currentAnswer(root, Option.some(currentRequest(head))).pipe(withHangingCount(Duration.seconds(5)));
+
+        assert.include(blockText(answer.decision), "Cannot tell whether `feature/hap-1-x`'s commits are pushed to pull request #7: git rev-list --count ");
+        assert.include(blockText(answer.decision), 'had not finished after 5s');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
