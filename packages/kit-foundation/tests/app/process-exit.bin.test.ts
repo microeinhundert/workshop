@@ -100,4 +100,41 @@ layer(NodeServices.layer)('Process exit', (it) => {
       assert.deepStrictEqual(words(run.stdout), ['1', '1', `${OUTPUT_LENGTH}`]);
     });
   });
+
+  it.effect.each([
+    {
+      code: 0,
+      thrown: "new Error('too late')",
+    },
+    {
+      code: 2,
+      thrown: "'too late'",
+    },
+  ])('keeps the code $code where an exception nothing catches comes while the outputs flush: $thrown', ({ code, thrown }) => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const folder = yield* temporaryDirectory({
+        'late.mjs': unindent`
+          import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';
+
+          queueMicrotask(() => {
+            throw ${thrown};
+          });
+
+          exitProcess(${code});
+        `,
+      });
+
+      const run = yield* runProcess(
+        ChildProcess.make('node', [path.join(folder, 'late.mjs')], {
+          forceKillAfter: WRITE_GRACE,
+          stdin: 'ignore',
+        }),
+      );
+
+      assert.strictEqual(run.exitCode, code);
+      assert.include(run.stderr, 'too late');
+    });
+  });
 });
