@@ -1,5 +1,5 @@
 import { ownProcessId, unindent } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Option, Path, pipe, String, Tuple } from 'effect';
+import { Array, Effect, Function, Number, Option, Path, pipe, String, Tuple } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { argumentsOf, withWrittenFiles, type WrittenFile } from '#tests/helpers/stage-fixtures.ts';
@@ -153,9 +153,15 @@ export const UNCLEAN_RESULT_TEXT = unindent`
 `;
 
 /**
- * The switch that names a capture.
+ * The name a command line gives its capture: by the switch that takes one frame, or by the console command that takes
+ * the settled frame of a sequence.
  */
-const CAPTURE_SWITCH = '-AgentCapture=';
+const CAPTURE_NAMED = /-AgentCapture=(\S+)|Agent\.Capture (\S+)/u;
+
+/**
+ * How many frames of a sequence a command line has the engine write, and the folder it writes them into.
+ */
+const SEQUENCE_WRITTEN = /GameScreenshotSaveDirectory=\(Path="([^"]+)"\).*r\.DumpingMovie (\d+)/u;
 
 /**
  * What the engine's agent capture writes for a capture of the name, by the end of each file's name: the frame, its
@@ -172,10 +178,18 @@ const captureFilesOf = (endings: readonly string[]) => {
     const args = argumentsOf(command);
     const measures = Array.some(args, String.startsWith('-AgentPerf='));
 
-    return Option.all([Array.head(args), Array.findFirst(args, String.startsWith(CAPTURE_SWITCH))]).pipe(
-      Option.map(([project, capture]) => {
+    const named = pipe(
+      args,
+      Array.join(' '),
+      String.match(CAPTURE_NAMED),
+      Option.flatMap(([, taken, settled]) => {
+        return Option.fromUndefinedOr(taken ?? settled);
+      }),
+    );
+
+    return Option.all([Array.head(args), named]).pipe(
+      Option.map(([project, name]) => {
         const folder = pipe(project, String.replace(/[^/]+$/u, 'Saved/Agent'));
-        const name = pipe(capture, String.slice(CAPTURE_SWITCH.length));
 
         const written = Array.filter(endings, (ending) => {
           return ending !== '.perf.json' || measures;
@@ -211,10 +225,33 @@ export const withCaptureFiles = (endings: readonly string[] = CAPTURE_FILE_ENDIN
 };
 
 /**
- * What a run of the game leaves for a capture: the files of the capture, the result file and its log.
+ * The frames of a sequence a run of the game writes, `MovieFrame00000.png` and on, in the folder its command line
+ * names: as many as it asks for, or the given number at most; none for a run that writes no sequence.
+ */
+const sequenceFilesOf = (most: number) => {
+  return (command: ChildProcess.Command): readonly WrittenFile[] => {
+    return pipe(
+      String.match(Array.join(argumentsOf(command), ' '), SEQUENCE_WRITTEN),
+      Option.flatMap((groups) => {
+        return Option.all([Option.fromUndefinedOr(groups[1]), Option.flatMap(Option.fromUndefinedOr(groups[2]), Number.parse)]);
+      }),
+      Option.map(([folder, count]) => {
+        return Array.makeBy(Number.min(count, most), (index) => {
+          return Tuple.make(folder, `MovieFrame${String.padStart(`${index}`, 5, '0')}.png`);
+        });
+      }),
+      Option.getOrElse(Function.constant([])),
+    );
+  };
+};
+
+/**
+ * What a run of the game leaves for a capture: the files of the capture, the frames of its sequence at most, the
+ * result file and its log.
  */
 interface CaptureLeavings {
   readonly endings?: readonly string[];
+  readonly frames?: number;
   readonly log?: string;
   readonly record?: string;
   readonly result?: string;
@@ -223,11 +260,15 @@ interface CaptureLeavings {
 /**
  * Runs an effect whose runs of the game leave a capture as the engine does: the files of the capture (those of the
  * endings given, every one by default, holding the record's text given, a record of the engine's shape by default),
- * the result file (a clean one by default) and the log (of materials that all compiled by default), each where the
- * command line names it; for an effect run under `withScriptedProcesses`.
+ * the frames of its sequence (as many as asked for, or the number given at most), the result file (a clean one by
+ * default) and the log (of materials that all compiled by default), each where the command line names it; for an effect
+ * run under `withScriptedProcesses`.
  */
-export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, log = CLEAN_GAME_LOG, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
+export const withCapture = ({ endings = CAPTURE_FILE_ENDINGS, frames = Infinity, log = CLEAN_GAME_LOG, record = CAPTURE_RECORD_TEXT, result = CLEAN_RESULT_TEXT }: CaptureLeavings = {}) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
-    return withCaptureFiles(endings, record)(withEngineResult(result)(withRunLog(log)(effect)));
+    return withWrittenFiles(withCaptureFiles(endings, record)(withEngineResult(result)(withRunLog(log)(effect))), {
+      filesOf: sequenceFilesOf(frames),
+      text: '',
+    });
   };
 };

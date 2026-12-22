@@ -13,6 +13,6 @@ namespace Perihelion::DeviceMeshes
 	/** A CO2 nozzle: a finned cylinder on a base, standing on the origin. */
 	FPlanModel Co2Nozzle();
 
-	/** A pyro jet: a flame-head box with vented cheeks, centred on the origin, its nozzle up. */
+	/** A pyro jet: a flame-head box with vented cheeks, its body centred on the origin, its side rails standing on the deck with it and its nozzle up. */
 	FPlanModel PyroJet();
 }

@@ -1,6 +1,6 @@
 import { Array, Duration, Function, Option } from 'effect';
 
-import { type CaptureRequest, placementSwitches } from '#src/shared/model/capture-request.ts';
+import { type CaptureRequest, captureSwitches, placementSwitches } from '#src/shared/model/capture-request.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/shared/model/editor-mcp.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import type { McpCall } from '#src/shared/model/mcp-call.ts';
@@ -94,7 +94,9 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): En
 
 /**
  * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit codes and a
- * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac).
+ * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac). It lists the
+ * files it saved below `Content/` in the stage's saved list (`-SavedList=`), which a result file cannot hold: the
+ * engine keeps no more than 200 of a run's records in it.
  */
 export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): EngineRun => {
   return {
@@ -110,6 +112,7 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
       }),
       '-AgentMode',
       ...UNATTENDED_BOUNDS,
+      `-SavedList=${stage.savedList}`,
     ],
     command: engine.editorCommandLine,
     cwd: stage.root,
@@ -213,24 +216,12 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
 /**
  * The game in agent mode, capturing one frame settled for the frames asked (`-AgentCaptureFrames=`) as
  * `Saved/Agent/<name>.png` (with its `.json`) and, where asked, frame times as `Saved/Agent/<name>.perf.json`, then
- * quitting: exit 0 once the frame is written, 1 where it is not.
+ * quitting: exit 0 once the frame is written, 1 where it is not. A sequence's frames go into
+ * `Saved/Agent/<name>.frames`.
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
-  const perf = Option.match(request.perfSeconds, {
-    onNone: Function.constant<readonly string[]>([]),
-    onSome: (seconds) => {
-      return [`-AgentPerf=${seconds}`];
-    },
-  });
-
   return {
-    args: Array.flatten([
-      [stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)],
-      placementSwitches(request),
-      ['-AgentMode', `-AgentCapture=${request.name}`, `-AgentCaptureFrames=${request.frames}`],
-      perf,
-      ['-AgentCaptureExit', ...UNATTENDED_BOUNDS],
-    ]),
+    args: Array.flatten([[stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(request), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     environment: UNATTENDED,

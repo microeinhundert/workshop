@@ -1,6 +1,7 @@
 import { Array, Number, Option, Order } from 'effect';
 
 import type { FrameTimeStatistics } from '#src/features/reference/model/frame-time-statistics.ts';
+import { percentile } from '#src/shared/model/percentile.ts';
 
 /**
  * The time each frame took, in the unit of the timestamps: the interval from each frame's timestamp to the next one's,
@@ -8,14 +9,6 @@ import type { FrameTimeStatistics } from '#src/features/reference/model/frame-ti
  */
 export const frameIntervals = (timestamps: readonly number[]) => {
   return Array.zipWith(Array.drop(timestamps, 1), timestamps, Number.subtract);
-};
-
-/**
- * The frame time below which the given percent of the sorted frame times lie, by nearest rank: the time of the frame
- * at rank ⌈percent · count / 100⌉, so the 99th percentile of 100 frames is the 99th fastest; none for no frames.
- */
-const percentile = (sorted: readonly number[], percent: number) => {
-  return Array.get(sorted, Math.ceil((percent * sorted.length) / 100) - 1);
 };
 
 /**

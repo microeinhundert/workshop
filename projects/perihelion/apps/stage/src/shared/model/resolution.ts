@@ -1,4 +1,4 @@
-import { atLeast } from '@microeinhundert/perihelion-remote-control';
+import { atLeast } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Schema, SchemaTransformation, Tuple } from 'effect';
 
 import { refusedAsForm } from '#src/shared/model/text-form.ts';

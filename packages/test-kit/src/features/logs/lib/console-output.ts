@@ -3,7 +3,8 @@ import { TestConsole } from 'effect/testing';
 
 /**
  * What an effect printed to the test console while it ran, oldest first, beside the value it gave: the lines as the
- * console keeps them and each stream as text, one line per call.
+ * console keeps them and each stream as text. The console keeps one line per argument of a call and not which call an
+ * argument came from, so `Console.log('a', 'b')` gives the lines `a` and `b`, where a real console prints `a b`.
  */
 interface Printed<Value> {
   readonly errorLines: readonly unknown[];

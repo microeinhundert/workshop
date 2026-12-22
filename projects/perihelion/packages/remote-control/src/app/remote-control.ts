@@ -4,8 +4,6 @@ export { StageRemote } from '#src/shared/api/stage-remote.ts';
 
 export { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 
-export { UnrealView } from '#src/shared/api/stage-wire.ts';
-
 export { webSocketRemoteControlLayer } from '#src/shared/api/web-socket-remote-control.ts';
 
 export { Degrees, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';

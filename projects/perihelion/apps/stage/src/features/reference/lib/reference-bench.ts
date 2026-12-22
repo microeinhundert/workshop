@@ -1,4 +1,4 @@
-import type { StageView } from '@microeinhundert/perihelion-remote-control';
+import type { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Console, Duration, Effect, FileSystem, Number, Path, Schema } from 'effect';
 
 import { frameIntervals, frameTimeStatistics } from '#src/features/reference/lib/frame-times.ts';

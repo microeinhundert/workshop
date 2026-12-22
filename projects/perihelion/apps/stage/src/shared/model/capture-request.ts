@@ -1,6 +1,7 @@
 import { Array, Function, Option, Result } from 'effect';
 
 import { CameraUnplaced } from '#src/shared/model/capture-failures.ts';
+import { type FrameSequence, playedInFrom, sequenceSwitches } from '#src/shared/model/capture-sequence.ts';
 import { type ConsoleSetting, settingSwitch } from '#src/shared/model/console-setting.ts';
 import { type PlanPoint, planPointText } from '#src/shared/model/plan-point.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
@@ -60,8 +61,9 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
  * measures after the frame; where it is watched from (the View of the stage's camera, `PerihelionCamera`, by its
  * `EPerihelionView` name, `Floor` where none is given, or a camera placed by hand, which the frame is taken through
  * whatever the View), the moment of the Score it starts at, held there unless it plays on, the console variables it
- * sets for its run alone (the screen percentage it renders at among them), and how many frames the image settles for
- * before it is written, which quiets the temporal history the more there are.
+ * sets for its run alone (the screen percentage it renders at among them), how many frames the image settles for before
+ * it is written, which quiets the temporal history the more there are, and, where given, the sequence of frames it
+ * writes beside the settled one.
  */
 export interface CaptureRequest {
   readonly camera: Option.Option<CameraPlacement>;
@@ -71,6 +73,7 @@ export interface CaptureRequest {
   readonly perfSeconds: Option.Option<number>;
   readonly resolution: Resolution;
   readonly seconds: Option.Option<number>;
+  readonly sequence: Option.Option<FrameSequence>;
   readonly settings: readonly ConsoleSetting[];
   readonly viewName: Option.Option<string>;
 }
@@ -81,6 +84,19 @@ export interface CaptureRequest {
  */
 const cameraSwitches = ({ focalLength, position, target }: CameraPlacement): readonly string[] => {
   return [`-PerihelionCamera=${planPointText(position)}`, `-PerihelionTarget=${planPointText(target)}`, `-PerihelionFocalLength=${focalLength}`];
+};
+
+/**
+ * The moment of the Score a capture's run starts at, none where it names none: the moment asked, but for a sequence
+ * that plays on, which starts earlier, so that its first frame shows the moment asked, the start of the Score where
+ * none is.
+ */
+const startOf = ({ frames, isPlaying, seconds, sequence }: CaptureRequest) => {
+  if (!isPlaying || Option.isNone(sequence)) {
+    return seconds;
+  }
+
+  return Option.some(playedInFrom(Option.getOrElse(seconds, Function.constant(0)), frames, sequence.value));
 };
 
 /**
@@ -100,13 +116,40 @@ export const placementSwitches = (request: CaptureRequest): readonly string[] =>
     Option.map(request.viewName, (viewName) => {
       return `-PerihelionView=${viewName}`;
     }),
-    Option.map(request.seconds, (seconds) => {
+    Option.map(startOf(request), (seconds) => {
       return `-PerihelionTime=${seconds}`;
     }),
     Option.as(held, '-PerihelionPaused'),
   ]);
 
   return Array.flatten([stage, Array.map(request.settings, settingSwitch), camera]);
+};
+
+/**
+ * The switches of the capture itself: one frame settled for the frames asked (`-AgentCaptureFrames=`) and, where asked,
+ * the frame times after it (`-AgentPerf=`), then the end of the run; or, for a sequence, those that write its frames
+ * into the captures folder too ({@link sequenceSwitches}).
+ */
+export const captureSwitches = (request: CaptureRequest, captures: string): readonly string[] => {
+  const { frames, isPlaying, name, perfSeconds, sequence } = request;
+
+  if (Option.isSome(sequence)) {
+    return sequenceSwitches(
+      {
+        captures,
+        isPlaying,
+        name,
+        settleFrames: frames,
+      },
+      sequence.value,
+    );
+  }
+
+  const perf = Option.map(perfSeconds, (seconds) => {
+    return `-AgentPerf=${seconds}`;
+  });
+
+  return [`-AgentCapture=${name}`, `-AgentCaptureFrames=${frames}`, ...Option.toArray(perf), '-AgentCaptureExit'];
 };
 
 /**

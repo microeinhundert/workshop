@@ -1,5 +1,7 @@
 #include "Props/DeviceMeshes.h"
 
+#include "PropsLayout.h"
+
 namespace Perihelion::DeviceMeshes
 {
 	namespace
@@ -61,12 +63,15 @@ namespace Perihelion::DeviceMeshes
 
 	FPlanModel PyroJet()
 	{
+		// The side rails are taller than the body: they stand on the deck beside it and rise above its top.
+		constexpr double RailHeight = 0.336;
+
 		FPlanModel Model = FPlanModel::ForProp();
-		Model.Block(FVector::ZeroVector, FVector(0.46, 0.32, 0.38), 0.03, Body);
+		Model.Block(FVector::ZeroVector, FVector(0.46, PropsLayout::PyroJetHeight, 0.38), 0.03, Body);
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			Model.Block(FVector(0.207 * Side, 0.0, 0.0), FVector(0.048, 0.336, 0.401), 0.015, Body);
+			Model.Block(FVector(0.207 * Side, (RailHeight - PropsLayout::PyroJetHeight) / 2.0, 0.0), FVector(0.048, RailHeight, 0.401), 0.015, Body);
 
 			for (int32 Vent = 0; Vent < 5; ++Vent)
 			{

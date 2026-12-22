@@ -44,7 +44,7 @@ A generator, a script or a heredoc writes files the edit tools never see. Set `s
 - A file that was already changed before the call and the call did not touch is left alone, and so is a file git ignores.
 - Nothing is formatted while a merge, a rebase or a cherry-pick is in progress.
 - At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted and a note names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
-- The mark is kept in the session's state, one per session and Policy, so two `Bash` calls running at once in one session share it. Outside a git working copy nothing is marked or formatted.
+- The mark is kept in the session's state, one per Policy and tool call, so `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark. Outside a git working copy nothing is marked or formatted.
 
 ## Turn it off
 

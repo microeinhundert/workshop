@@ -5,9 +5,10 @@ import { spokenList } from '#src/shared/model/spoken-list.ts';
 
 /**
  * The line of a step's C++ source that registers it with the Generator (`Kernel/GeneratorStep.h`):
- * `PERIHELION_GENERATOR_STEP(<name>, <order>)`, at the start of the line, followed by the step's body.
+ * `PERIHELION_GENERATOR_STEP(<name>, <order>)`, or `PERIHELION_GENERATOR_STEP(<name>, <order>, <need>, …)` with the
+ * steps it needs, at the start of the line, followed by the step's body; its arguments as one text.
  */
-const StepRegistrationLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser(['PERIHELION_GENERATOR_STEP(', Schema.String, ', ', Schema.String, ')']), SchemaTransformation.passthroughSupertype()));
+const StepRegistrationLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser(['PERIHELION_GENERATOR_STEP(', Schema.String, ')']), SchemaTransformation.passthroughSupertype()));
 
 /**
  * Reads a line as a step's registration, none where it is not one.
@@ -26,7 +27,7 @@ export const registeredSteps = (sources: readonly string[]) => {
     }),
     Array.getSomes,
     Array.map((parts) => {
-      return Tuple.get(parts, 1);
+      return Array.headNonEmpty(String.split(Tuple.get(parts, 1), ', '));
     }),
     Array.sort(String.Order),
   );

@@ -1,7 +1,7 @@
 import { ownProcessId } from '@microeinhundert/effect-kit';
 import { DateTime, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
 
-import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
+import { runEngine } from '#src/shared/api/engine-process.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineResult, requireCleanRun } from '#src/shared/model/engine-result.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
@@ -38,7 +38,7 @@ const stampOf = (moment: DateTime.Utc) => {
 
 /**
  * The log and the result file a run gives itself in the checkout's `Saved/Logs/Runs`, named after its kind, the moment
- * it asks for its turn and the process of the command line that starts it (`capture-2026.12.22-00.36.12-4711.log`,
+ * it starts and the process of the command line that starts it (`capture-2026.12.22-00.36.12-4711.log`,
  * with `.result.json` beside it), so that no other run writes them, whichever checkout started it, and the commands
  * read the run's own rather than the last one in the engine's shared log folders, which every checkout's runs write to
  * and which the engine rotates as a run starts. Makes the folder first, since the engine writes a crash's result file
@@ -104,7 +104,7 @@ const readEngineResult = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * Runs an agent-mode run of the engine once it is its turn, with a log and a result file of its own, and passes on the
+ * Runs an agent-mode run of the engine, whose turn it is, with a log and a result file of its own, and passes on the
  * result and where its log is, since a run that exits with 0 may still have failed: succeeds with them, and fails with
  * `EngineRunUnclean` where the engine does not call the run ok, naming the reason, or it logged an error, naming the
  * count of each category and the first errors.
@@ -112,7 +112,7 @@ const readEngineResult = Effect.fnUntraced(function* (file: string) {
 export const runEngineCleanly = Effect.fn('runEngineCleanly')(function* (run: EngineRun) {
   const files = yield* runFilesOf(run);
 
-  yield* runEngineInTurn(writingInto(run, files));
+  yield* runEngine(writingInto(run, files));
   const result = yield* readEngineResult(files.result);
 
   yield* Effect.fromResult(requireCleanRun(run.title, result));
