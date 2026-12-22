@@ -7,28 +7,41 @@ namespace Perihelion::VenueLayout
 {
 	namespace
 	{
-		/** The hoists' pins: 4 m either side of a root's centre, 26 cm behind it, 1.22 m above a rail's and 78 cm above a flown batten's. */
+		/**
+		 * The hoists' pins: 4 m either side of a root's centre, 26 cm behind it, 1.22 m above a rail's and 78 cm above
+		 * a flown batten's.
+		 */
 		constexpr double PinOffset = 4.0;
 		constexpr double PinDepth = -0.26;
 		constexpr double RailPinHeight = 1.22;
 		constexpr double FlownPinHeight = 0.78;
 
-		/** The rails' and the flown battens' trusses. */
+		/**
+		 * The rails' and the flown battens' trusses.
+		 */
 		constexpr double RootTrussLength = 9.0;
 
-		/** Where a rail or flown batten stands at rest in the stage plan. */
+		/**
+		 * Where a rail or flown batten stands at rest in the stage plan.
+		 */
 		FVector CarrierRest(const ECarrier Carrier, const int32 Index)
 		{
 			return RigLayout::CarrierTransform(Carrier, Index, RigLayout::RestState(Carrier, Index)).GetTranslation();
 		}
 
-		/** The baffles stand on a hang bar 1.6 m below their centre, just under their lower edge. */
+		/**
+		 * The baffles stand on a hang bar 1.6 m below their centre, just under their lower edge.
+		 */
 		constexpr double BaffleBarDrop = 1.6;
 
-		/** The washes' trusses ride 35 cm above their canopy beams. */
+		/**
+		 * The washes' trusses ride 35 cm above their canopy beams.
+		 */
 		constexpr double WashTrussRise = 0.35;
 
-		/** A wing screen, five per side, `Out` 0 innermost. */
+		/**
+		 * A wing screen, five per side, `Out` 0 innermost.
+		 */
 		FPanel Wing(const double Side, const int32 Out)
 		{
 			return {.Centre = FVector(Side * Backdrop::WingOffset(Out), ScreenCentreHeight, Backdrop::WingZ(Out)), .Width = Backdrop::WingWidth, .Height = Backdrop::WingHeight(Out)};
@@ -105,7 +118,8 @@ namespace Perihelion::VenueLayout
 
 	FPanel RailScreen()
 	{
-		// Its bottom edge where the design has it, just over the truss's top chords, so the taller tiles rise rather than reach into the truss.
+		// Its bottom edge where the design has it, just over the truss's top chords, so the taller tiles rise rather
+		// than reach into the truss.
 		constexpr double Height = CarrierScreenTilesHigh * Backdrop::TileSize;
 		return {.Centre = FVector(0.0, RailScreenBottom + Height / 2.0, 0.3), .Width = CarrierScreenTilesAcross * Backdrop::TileSize, .Height = Height};
 	}
