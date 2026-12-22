@@ -1,4 +1,4 @@
-import { Array, Cause, Formatter, Option, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+import { Array, Cause, Formatter, Option, pipe, Predicate, Record, Result, Schema, SchemaIssue, String } from 'effect';
 
 /**
  * The properties of an error its name and message already say, or that a message leaves out: its tag, its stack and
@@ -33,36 +33,50 @@ const ownFields = (error: Error) => {
 };
 
 /**
- * The error an error holds in an Effect `Cause`, as `cause=<name>: <message>`: a Schema's call without an Effect throws
- * one that names only itself where a check or the engine threw inside it ("Constructor adapter can only throw schema
- * issues"), and the `Cause` alone says what. Any other cause is left out, since a failure's own message speaks for it.
+ * A thrown value in its own words: an error's name and message, or the formatted value of anything else.
  */
-const heldDefect = ({ cause }: Error) => {
-  return pipe(
-    Option.liftPredicate(cause, Cause.isCause),
-    Option.flatMap((held) => {
-      return Result.getSuccess(Cause.findDefect(held));
-    }),
-    Option.filter(Predicate.isError),
-    Option.map(({ message, name }) => {
-      return `cause=${name}: ${message}`;
-    }),
-    Option.toArray,
-  );
+const wordsOf = (cause: unknown) => {
+  if (Predicate.isError(cause)) {
+    return `${cause.name}: ${cause.message}`;
+  }
+
+  return Formatter.format(cause);
+};
+
+/**
+ * The defects an error holds in an Effect `Cause`, each as `cause=<its words>`: a Schema's call without an Effect
+ * throws an error that names only itself where a check or the engine threw inside it ("Constructor adapter can only
+ * throw schema issues"), and the `Cause` alone says what. All of them, since Effect makes a defect of a failure it puts
+ * before one; but no issue of a Schema, which would write out the Schema and the value it refused. Any other cause is
+ * left out, since a failure's own message speaks for it.
+ */
+const heldDefects = ({ cause }: Error) => {
+  if (!Cause.isCause(cause)) {
+    return [];
+  }
+
+  return Array.filterMap(cause.reasons, (reason) => {
+    if (!Cause.isDieReason(reason) || SchemaIssue.isIssue(reason.defect)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(`cause=${wordsOf(reason.defect)}`);
+  });
 };
 
 /**
  * What went wrong, in a few words for a message, from the error or defect that caused it: the name and message of an
- * `Error`, then the defect a `Cause` in it holds and its own fields (a tagged failure's `kind`, say) in parentheses,
+ * `Error`, then the defects a `Cause` in it holds and its own fields (a tagged failure's `kind`, say) in parentheses,
  * or the formatted value of anything else.
  */
 export const causeProblem = (cause: unknown) => {
+  const named = wordsOf(cause);
+
   if (!Predicate.isError(cause)) {
-    return Formatter.format(cause);
+    return named;
   }
 
-  const named = `${cause.name}: ${cause.message}`;
-  const fields = [...heldDefect(cause), ...ownFields(cause)];
+  const fields = [...heldDefects(cause), ...ownFields(cause)];
 
   if (Array.isReadonlyArrayEmpty(fields)) {
     return named;

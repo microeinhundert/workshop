@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Cause, Effect, PlatformError, Result, Schema } from 'effect';
+import { Cause, Effect, PlatformError, Result, Schema, SchemaParser } from 'effect';
 
 import { causeProblem } from '#src/shared/model/cause-problem.ts';
-import { CallRefused, CallStopped, ServiceRefused } from '#tests/helpers/stand-in-failures.ts';
+import { CallRefused, CallStopped, ServiceRefused, StepFailed } from '#tests/helpers/stand-in-failures.ts';
 
 /**
  * A failure with a field of its own, stopped by the given cause.
@@ -58,6 +58,26 @@ describe('Cause problem', () => {
 
   it('names a held defect before the own fields of a failure', () => {
     assert.strictEqual(causeProblem(stoppedBy(Cause.die(new TypeError('left is not a function')))), 'CallStopped: the call stopped (cause=TypeError: left is not a function, status=503)');
+  });
+
+  it('formats a held defect that is no error', () => {
+    assert.strictEqual(causeProblem(stoppedBy(Cause.die('no left side'))), 'CallStopped: the call stopped (cause="no left side", status=503)');
+  });
+
+  it.effect('names every held defect, a failure Effect made one of before what threw, and leaves out an issue of a Schema', () => {
+    return Effect.gen(function* () {
+      const defect = Effect.die(new TypeError('left is not a function'));
+      const failure = StepFailed.make({
+        message: 'a refusal',
+      });
+
+      const refused = yield* Effect.fail(failure).pipe(Effect.ensuring(defect), Effect.sandbox, Effect.flip);
+      const issue = yield* Effect.flip(SchemaParser.decodeUnknownEffect(Schema.Finite)('a secret'));
+      const invalid = yield* Effect.fail(issue).pipe(Effect.ensuring(defect), Effect.sandbox, Effect.flip);
+
+      assert.strictEqual(causeProblem(stoppedBy(refused)), 'CallStopped: the call stopped (cause=StepFailed: a refusal, cause=TypeError: left is not a function, status=503)');
+      assert.strictEqual(causeProblem(stoppedBy(invalid)), 'CallStopped: the call stopped (cause=TypeError: left is not a function, status=503)');
+    });
   });
 
   it('leaves out a cause that is no defect: the error a system failure has, or a failure', () => {

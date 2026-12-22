@@ -1,4 +1,4 @@
-import { Array, Cause, Function, Match, Option, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
+import { Array, Cause, Formatter, Function, Match, Option, pipe, Predicate, Result, Schema, SchemaIssue, String, Struct } from 'effect';
 
 import { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 
@@ -71,19 +71,33 @@ const causesOf = (cause: unknown) => {
 };
 
 /**
- * What was thrown, for a person who looks for its reason: the error at the bottom of its causes, and the one it was
+ * A thrown value or a cause in its own words: an error's, or the formatted value of anything else. None for a `Cause`,
+ * whose defects speak for it, and for an issue of a Schema, which would write out the Schema and the text it refused.
+ */
+const wordsOf = (cause: unknown) => {
+  if (Cause.isCause(cause) || SchemaIssue.isIssue(cause)) {
+    return Option.none();
+  }
+
+  return Option.orElseSome(errorText(cause), () => {
+    return Formatter.format(cause);
+  });
+};
+
+/**
+ * What was thrown, for a person who looks for its reason: what stands at the bottom of its causes, and the error it was
  * thrown as where that is another. A Schema's call names itself alone ("Constructor adapter can only throw schema
  * issues") where a check or the engine threw inside it.
  */
 export const thrownProblem = (cause: unknown) => {
-  const errors = Array.getSomes(Array.map(causesOf(cause), errorText));
+  const words = Array.getSomes(Array.map(causesOf(cause), wordsOf));
 
-  if (!Array.isReadonlyArrayNonEmpty(errors)) {
-    return 'a value that is no error';
+  if (!Array.isReadonlyArrayNonEmpty(words)) {
+    return 'a value that says nothing';
   }
 
-  const thrown = Array.headNonEmpty(errors);
-  const bottom = Array.lastNonEmpty(errors);
+  const thrown = Array.headNonEmpty(words);
+  const bottom = Array.lastNonEmpty(words);
 
   if (bottom === thrown) {
     return thrown;

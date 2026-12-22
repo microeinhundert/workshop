@@ -126,28 +126,43 @@ const SCHEMA_CALLS: readonly {
 ];
 
 describe('A thrown error', () => {
-  it('is told by the error at its bottom, with the one it was thrown as', () => {
+  it('is told by what stands at its bottom, with the error it was thrown as', () => {
     const defect = new TypeError('left is not a function');
 
-    const inSchema = Result.try(() => {
-      return Schema.is(
-        Schema.String.pipe(
-          Schema.check(
-            Schema.makeFilter(() => {
-              return Effect.runSync(Effect.die(defect));
-            }),
+    const inSchema = Array.map([defect, 'no left side'], (thrown) => {
+      return Result.try(() => {
+        return Schema.is(
+          Schema.String.pipe(
+            Schema.check(
+              Schema.makeFilter(() => {
+                return Effect.runSync(Effect.die(thrown));
+              }),
+            ),
           ),
-        ),
-      )('a');
+        )('a');
+      });
     });
 
-    assert.deepStrictEqual(Result.mapError(inSchema, thrownProblem), Result.fail('TypeError: left is not a function (thrown as Error: Type guard adapter can only return false for schema issues)'));
-    assert.deepStrictEqual(Array.map([defect, because(because(defect)), cyclic(), 'a text'], thrownProblem), [
+    assert.deepStrictEqual(Array.map(inSchema, Result.mapError(thrownProblem)), [
+      Result.fail('TypeError: left is not a function (thrown as Error: Type guard adapter can only return false for schema issues)'),
+      Result.fail('"no left side" (thrown as Error: Type guard adapter can only return false for schema issues)'),
+    ]);
+    assert.deepStrictEqual(Array.map([defect, because(because(defect)), cyclic(), 'a text', undefined, Cause.empty], thrownProblem), [
       'TypeError: left is not a function',
       'TypeError: left is not a function (thrown as Error: a check stopped)',
       'Error: a defect that names itself',
-      'a value that is no error',
+      '"a text"',
+      'undefined',
+      'a value that says nothing',
     ]);
+  });
+
+  it('leaves out the issue of a Schema, whose text is the tree of the Schema and the value', () => {
+    const invalid = Result.try(() => {
+      return Schema.NonEmptyString.make('');
+    });
+
+    assert.deepStrictEqual(Result.mapError(invalid, thrownProblem), Result.fail('Error: Schema validation failed'));
   });
 
   it.each(SCHEMA_CALLS)('finds the end of the call stack behind what a Schema throws for it: $call', ({ ask }) => {
