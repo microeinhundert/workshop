@@ -1,81 +1,87 @@
-import { Array, Function, HashSet, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { calledDefinition, namedDefinition } from './called-definition.ts';
+import { fileSystemCallee } from './file-system-calls.ts';
+import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipedSteps } from './pipe-calls.ts';
-import { isReferenceStartingWith, referencePath, type References } from './references.ts';
+import { referencePath, type References } from './references.ts';
+import { returnedExpressions } from './result-functions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * The prefix of every function of `Effect`.
+ * A function of `Effect` that gives an effect: all of them but the guard `isEffect`, the runs (`runSync`, `runPromise`,
+ * …), which give what the effect does, and the few that give a list or a function. `Effect.isSuccess` and
+ * `Effect.isFailure` answer with an effect.
  */
-const EFFECT = 'Effect.';
+const GIVES_EFFECT = /^Effect\.(?!(?:effectify|isEffect|replicate|requestUnsafe|run[A-Z]\w*|satisfies\w*|TypeId)$)/u;
 
 /**
- * The modules of `effect` whose questions run no effect. `Option.match` or `Option.getOrElse` may give one back, so
- * only a function named as a question ({@link QUESTION}) counts.
- */
-const PURE_MODULES = HashSet.make('Array', 'Chunk', 'Equal', 'HashMap', 'HashSet', 'Option', 'Predicate', 'Record', 'Result', 'String');
-
-/**
- * The name of a function that answers with a boolean: `isSome`, `has`, `hasProperty`, `contains`, `some`, …
- */
-const QUESTION = /^(?:contains|endsWith|equals|every|exists|has|includes|some|startsWith)$|^(?:has|is)[A-Z]/u;
-
-/**
- * Whether a callee asks a question of a pure module of `effect` (`String.isNonEmpty`, `HashSet.has`), in the data-last
- * form too (`Array.contains(value)`).
- */
-const isPureQuestion = (references: References, callee: ESTree.Node): boolean => {
-  if (callee.type !== 'CallExpression') {
-    return pipe(
-      referencePath(references, callee),
-      Option.map(String.split('.')),
-      Option.exists((path) => {
-        return HashSet.has(PURE_MODULES, Array.headNonEmpty(path)) && QUESTION.test(Array.lastNonEmpty(path));
-      }),
-    );
-  }
-
-  return isPureQuestion(references, callee.callee);
-};
-
-/**
- * Whether an expression cannot be an effect, by its syntax alone: a literal, a comparison, a negation, a function, a
- * question of a pure module of `effect`, or a choice between such expressions. Any other call or name may be one.
- */
-export const isNoEffect = (references: References, expression: ESTree.Node): boolean => {
-  return Match.value(unwrapSyntax(expression)).pipe(
-    Match.discriminator('type')('ArrayExpression', 'ArrowFunctionExpression', 'BinaryExpression', 'FunctionExpression', 'Literal', 'ObjectExpression', 'TemplateLiteral', 'UnaryExpression', Function.constTrue),
-    Match.discriminator('type')('LogicalExpression', ({ left, right }) => {
-      return isNoEffect(references, left) && isNoEffect(references, right);
-    }),
-    Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
-      return isNoEffect(references, consequent) && isNoEffect(references, alternate);
-    }),
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return isPureQuestion(references, callee);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether an expression is an effect, or a function that returns one, for sure: a call of a function of `Effect`
- * (`Effect.succeed(…)`, `Effect.fn('name')(…)`), or a pipe whose last step is one.
+ * Whether an expression is an effect, or a function that gives one, by its own syntax: a function of `Effect`
+ * ({@link GIVES_EFFECT}), a call of one (`Effect.succeed(…)`, `Effect.fn('name')(…)`), a pipe whose last step is one,
+ * or a call of the `fileSystem` service.
  */
 export const isSurelyEffect = (references: References, expression: ESTree.Node): boolean => {
   const node = unwrapSyntax(expression);
 
   if (node.type !== 'CallExpression') {
-    return isReferenceStartingWith(references, node, EFFECT);
+    return Option.exists(referencePath(references, node), (path) => {
+      return GIVES_EFFECT.test(path);
+    });
   }
 
   return Option.match(Array.last(pipedSteps(references, node)), {
     onNone: () => {
-      return isSurelyEffect(references, node.callee);
+      return Option.isSome(fileSystemCallee(node)) || isSurelyEffect(references, node.callee);
     },
     onSome: (step) => {
       return isSurelyEffect(references, step);
     },
   });
+};
+
+/**
+ * Whether a function written out returns an effect: it is a function of `Effect`, or one of its returns is an effect by
+ * its own syntax. The call of a generator gives no effect.
+ */
+const givesEffect = (references: References, definition: ESTree.Node): boolean => {
+  if (!isRuntimeFunction(definition)) {
+    return isSurelyEffect(references, definition);
+  }
+
+  return (
+    !definition.generator &&
+    Array.some(returnedExpressions(references.sourceCode, definition), (value) => {
+      return isSurelyEffect(references, value);
+    })
+  );
+};
+
+/**
+ * Whether a function returns an effect, as far as the file shows it: written out or held by a `const`, it returns an
+ * effect by its own syntax or by a call of such a function of the file. An imported function, a parameter and a method
+ * show nothing.
+ */
+export const isEffectful = (references: References, fn: ESTree.Node): boolean => {
+  const definition = Option.getOrElse(namedDefinition(references.sourceCode, fn), () => {
+    return unwrapSyntax(fn);
+  });
+
+  if (givesEffect(references, definition)) {
+    return true;
+  }
+
+  return pipe(
+    Option.liftPredicate(definition, isRuntimeFunction),
+    Option.map((written) => {
+      return returnedExpressions(references.sourceCode, written);
+    }),
+    Option.getOrElse(Function.constant(Array.empty<ESTree.Node>())),
+    Array.filter(isNodeOfType('CallExpression')),
+    Array.some((call) => {
+      return Option.exists(calledDefinition(references.sourceCode, call), (called) => {
+        return givesEffect(references, called);
+      });
+    }),
+  );
 };

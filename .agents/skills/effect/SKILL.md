@@ -489,7 +489,7 @@ Lint-clean forms for new Effect code (each form was linted once as a real file; 
   `Match.discriminator('type')` needs a union of object types, one member per tag; a single interface with a literal-union field is a type error. A result that is a constant is `Function.constant(x)`, not `() => x` (`house/prefer-function-constant`).
 
 - **`Effect.filter` and `Effect.forEach`** each take an explicit `concurrency`, as every function of `Effect` does that runs an effect per element:
-  - `effecttsgo/missing-concurrency-option` checks `Effect.forEach` and `Effect.all`, and `house/require-iteration-concurrency` checks `Effect.filter`, `filterMapEffect`, `partition`, `validate` and `replicateEffect`. Its fix writes the default out, one at a time, where the syntax tells that the options go after the last argument.
+  - `effecttsgo/missing-concurrency-option` checks `Effect.forEach` and `Effect.all`, and `house/require-iteration-concurrency` checks `Effect.filter`, `filterMapEffect`, `partition`, `validate` and `replicateEffect`. Its fix writes the default out, one at a time. It reports only what the file shows: an imported predicate of `Effect.filter`, or two names in a call that is neither yielded nor piped, are yours to give a `concurrency`.
   - `Effect.filter` with a predicate that returns a plain boolean runs no effect and takes no options: use `Array.filter`.
   - `Effect.filterMapEffect` collects its results in the order they complete once more than one runs at a time.
 
