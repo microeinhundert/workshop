@@ -3,6 +3,10 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "HAL/FileManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "NiagaraComponent.h"
 
 #include "EffectDevices.h"
@@ -56,6 +60,17 @@ static Perihelion::FShowFrame FrameWith(const Perihelion::FEffectDevicesState& D
 static Perihelion::FDeviceShot ShotOf(const double SinceFiredSeconds, const double DurationSeconds)
 {
 	return Perihelion::FDeviceShot{.bHasFired = true, .SinceFiredSeconds = SinceFiredSeconds, .DurationSeconds = DurationSeconds};
+}
+
+/**
+ * Shows a flame a fiftieth of a second further up than the last, so each frame is brighter than the one before.
+ */
+void ShowRisingFlame(double& SinceFiredSeconds) const
+{
+	Perihelion::FEffectDevicesState Devices;
+	Devices.FlameUnits[0] = Perihelion::FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(SinceFiredSeconds, 0.55)};
+	SinceFiredSeconds += 0.02;
+	Show(FrameWith(Devices));
 }
 
 /** The highest point a granule thrown straight up at a speed reaches against gravity and a linear drag, metres, integrated in steps of a tenth of a millisecond. */
@@ -621,16 +636,14 @@ void FEffectsSpec::Define()
 				return;
 			}
 
-			const float Found = Weight->GetFloat();
-			TestTrue(TEXT("the engine keeps a history"), Found > 0.5f);
+			TestTrue(TEXT("no earlier world has left the history dropped"), Weight->GetFloat() > 0.5f);
 
-			// The flame rises: each frame is brighter than the last.
+			// From a weight of its own, so each way out is judged by itself.
+			constexpr float Found = 0.8f;
+			Weight->Set(Found, ECVF_SetByProjectSetting);
 			double Since = 0.02;
 			const auto Rise = [this, &Since]() {
-				FEffectDevicesState Devices;
-				Devices.FlameUnits[0] = FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(Since, 0.55)};
-				Since += 0.02;
-				Show(FrameWith(Devices));
+				ShowRisingFlame(Since);
 			};
 
 			Rise();
@@ -647,17 +660,66 @@ void FEffectsSpec::Define()
 			Part->TickComponent(0.0f, LEVELTICK_PauseTick, nullptr);
 			TestEqual(TEXT("the weight in a world that stands still"), Weight->GetFloat(), Found);
 
-			// A capture's `--set` is a line of the engine's console variables.
-			Weight->Set(0.5f, ECVF_SetByConsoleVariablesIni);
-			Rise();
-			TestEqual(TEXT("a weight a capture set, as the flame rises"), Weight->GetFloat(), 0.5f);
-			Weight->Unset(ECVF_SetByConsoleVariablesIni);
-			TestEqual(TEXT("the weight without it"), Weight->GetFloat(), Found);
-
 			Rise();
 			TestEqual(TEXT("dropped once more"), Weight->GetFloat(), 0.0f);
 			Part->DestroyComponent();
 			TestEqual(TEXT("the weight once the part is gone"), Weight->GetFloat(), Found);
+
+			Weight->Unset(ECVF_SetByProjectSetting);
+		});
+
+		It(TEXT("leave the fog's weight to a capture that sets it, and say as an error where a line of the settings keeps the glow"), [this]() {
+			IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight))
+			{
+				return;
+			}
+
+			// A capture's `--set` is this switch, and the engine applies its line at this priority (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
+			const FString CommandLine = FCommandLine::Get();
+			FCommandLine::Set(*(CommandLine + TEXT(" -ini:Engine:[ConsoleVariables]:r.VolumetricFog.HistoryWeight=0.5")));
+			Weight->Set(0.5f, ECVF_SetBySystemSettingsIni);
+			double Since = 0.02;
+			ShowRisingFlame(Since);
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the weight a capture set, as a flame rises"), Weight->GetFloat(), 0.5f);
+			FCommandLine::Set(*CommandLine);
+
+			// The same line in a settings file, which nobody chose for this run: said once, however many frames it holds for.
+			AddExpectedErrorPlain(TEXT("A flame's glow stays in the haze after the flame"), EAutomationExpectedErrorFlags::Contains, 1);
+			ShowRisingFlame(Since);
+			ShowRisingFlame(Since);
+			Weight->Unset(ECVF_SetBySystemSettingsIni);
+		});
+
+		It(TEXT("find no line in the project's settings that sets the fog's weight above them, which would keep a flame's glow in the haze"), [this]() {
+			TArray<FString> Files;
+			IFileManager::Get().FindFilesRecursive(Files, *FPaths::ProjectConfigDir(), TEXT("*.ini"), true, false);
+			TestTrue(TEXT("the project has settings"), Files.Num() > 0);
+
+			for (const FString& File : Files)
+			{
+				TArray<FString> Lines;
+				FFileHelper::LoadFileToStringArray(Lines, *File);
+				FString Section;
+
+				for (const FString& Line : Lines)
+				{
+					const FString Said = Line.TrimStart();
+
+					if (Said.StartsWith(TEXT("[")))
+					{
+						Section = Said;
+					}
+
+					// The renderer's own settings are applied at the effects' priority, so a weight there is the one they give back.
+					if (!Said.StartsWith(TEXT(";")) && Said.Contains(TEXT("r.VolumetricFog.HistoryWeight")) && !Section.StartsWith(TEXT("[/Script/Engine.RendererSettings]")))
+					{
+						AddError(FString::Printf(TEXT("%s sets it in %s: %s. Set it in [/Script/Engine.RendererSettings] or not at all."), *FPaths::GetCleanFilename(File), *Section, *Said));
+					}
+				}
+			}
 		});
 
 		It(TEXT("carry each fountain's light up with its granules"), [this]() {
