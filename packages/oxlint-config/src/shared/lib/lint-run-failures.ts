@@ -1,4 +1,4 @@
-import { Inspectable, pipe, Predicate, Schema } from 'effect';
+import { Inspectable, pipe, Predicate, Runtime, Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { DiagnosticSchema } from './lint-diagnostic.ts';
@@ -22,6 +22,12 @@ export class LintRunFailed extends Schema.TaggedError<
   exitCode: Schema.optionalKey(Schema.Int),
   message: Schema.String,
 }) {
+  /**
+   * The exit code a script ends with (`lint:fix`, `lint:rule`): 2, so that a lint that could not run is told from one
+   * that found problems, which ends with 1.
+   */
+  override readonly [Runtime.errorExitCode] = 2;
+
   /**
    * What the command line prints for the failure: its message, and after it what the wrapped error says, if it wraps
    * one (an error's message, any other value as `Inspectable.toStringUnknown` renders it).

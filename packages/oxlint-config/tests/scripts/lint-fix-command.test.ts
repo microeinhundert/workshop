@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Exit, Inspectable, Option, Predicate, Ref, String, Struct } from 'effect';
+import { Array, Effect, Exit, Inspectable, Option, Predicate, Ref, Runtime, String, Struct } from 'effect';
 import { CliError, CliOutput, Command } from 'effect/cli';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
@@ -129,6 +129,7 @@ layer(NodeServices.layer, {
       const lines = yield* TestConsole.logLines;
 
       assert.strictEqual(failure._tag, 'ProblemsLeft');
+      assert.strictEqual(Runtime.getErrorExitCode(failure), 1);
       assert.include(failure.message, '@microeinhundert/effect-kit');
       assert.deepStrictEqual(lines, ['--- still reported in @microeinhundert/effect-kit ---\nsrc/a.ts:1:1: error house(no-loops): No loops.']);
     });
@@ -169,13 +170,14 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with a pass that could not run, instead of formatting what it left', () => {
+  it.effect('fails with a pass that could not run, instead of formatting what it left, with an exit code that is not that of problems left', () => {
     return Effect.gen(function* () {
       const turns = yield* Ref.make(0);
       const failure = yield* runLintFix(['@microeinhundert/effect-kit']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingAfter(turns, [reportOf()])), Effect.flip);
       const started = yield* Ref.get(turns);
 
       assert.include(failure.message, 'the tool could not be started');
+      assert.strictEqual(Runtime.getErrorExitCode(failure), 2);
       assert.strictEqual(started, 2);
     });
   });
