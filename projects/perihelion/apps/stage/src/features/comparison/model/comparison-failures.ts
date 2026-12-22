@@ -2,25 +2,6 @@ import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
 /**
- * No reference frame has an Unreal capture of the same shot, so there is nothing to set side by side.
- */
-export class NothingPaired extends Schema.TaggedError<
-  NothingPaired,
-  {
-    readonly brand: unique symbol;
-  }
->()('NothingPaired', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the commands that capture both sides.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
  * An image to compare could not be read: no image sharp reads.
  */
 export class ImageUnreadable extends Schema.TaggedError<
@@ -167,26 +148,6 @@ export class ShaftsDark extends Schema.TaggedError<
 }) {
   /**
    * What a person reads when the command stops: the message, which names each dark picture and its share.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
- * A pair of frames could not be set side by side: a frame is no image sharp reads, or the comparison could not be
- * written.
- */
-export class SideBySideFailed extends Schema.TaggedError<
-  SideBySideFailed,
-  {
-    readonly brand: unique symbol;
-  }
->()('SideBySideFailed', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the shot and why.
    */
   override get [CliError.userMessage]() {
     return this.message;

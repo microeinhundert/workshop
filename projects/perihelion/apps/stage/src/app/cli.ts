@@ -4,7 +4,6 @@ import { Effect, Layer, Runtime } from 'effect';
 
 import { REFUSALS_ON_STANDARD_ERROR } from '#src/app/cli/refusal-presenter.ts';
 import { runStageCommand } from '#src/app/cli/run-stage-command.ts';
-import { ReferenceBrowser } from '#src/features/reference/api/reference-browser.ts';
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
@@ -20,7 +19,7 @@ import { StageProject } from '#src/shared/api/stage-project.ts';
  */
 runStageCommand.pipe(
   withFailureReport,
-  Effect.provide(Layer.mergeAll(StageProject.layerNoDeps, ReferenceBrowser.layer, ClangTidy.layerNoDeps).pipe(withLayerFailureReport, Layer.provideMerge(Layer.mergeAll(NodeServices.layer, LOGS_ON_STANDARD_ERROR, REFUSALS_ON_STANDARD_ERROR)))),
+  Effect.provide(Layer.mergeAll(StageProject.layerNoDeps, ClangTidy.layerNoDeps).pipe(withLayerFailureReport, Layer.provideMerge(Layer.mergeAll(NodeServices.layer, LOGS_ON_STANDARD_ERROR, REFUSALS_ON_STANDARD_ERROR)))),
   NodeRuntime.runMain({
     disableErrorReporting: true,
     teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess),
