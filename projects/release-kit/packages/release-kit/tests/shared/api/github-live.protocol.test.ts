@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { answerNext, type FetchStub, respondWith } from '@microeinhundert/test-kit';
-import { Array, Clock, Effect, Ref } from 'effect';
+import { Array, Clock, Effect, Ref, String } from 'effect';
 
 import { answerOutagesAlternating } from '#tests/helpers/alternating-outages.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS, withRetriesElapsed } from '#tests/helpers/elapsed-retries.ts';
@@ -108,7 +108,7 @@ layer(NodeServices.layer)('GitHub over REST: the retry protocol', (it) => {
 
       answerNextWith(fetch, 403, {
         'x-ratelimit-remaining': '0',
-        'x-ratelimit-reset': String(Math.floor(now / 1000) + 20),
+        'x-ratelimit-reset': `${Math.floor(now / 1000) + 20}`,
       });
 
       const branch = yield* withRetriesElapsed(readBranch.pipe(overScriptedHttp(fetch, JOB_ENVIRONMENT, sentAt)));
@@ -141,7 +141,7 @@ layer(NodeServices.layer)('GitHub over REST: the retry protocol', (it) => {
 
       answerNextWith(fetch, 403, {
         'x-ratelimit-remaining': '0',
-        'x-ratelimit-reset': `${Math.floor(now / 1000) + 20}${after}`,
+        'x-ratelimit-reset': String.concat(`${Math.floor(now / 1000) + 20}`, after),
       });
 
       yield* withRetriesElapsed(readBranch.pipe(overScriptedHttp(fetch, JOB_ENVIRONMENT, sentAt)));
