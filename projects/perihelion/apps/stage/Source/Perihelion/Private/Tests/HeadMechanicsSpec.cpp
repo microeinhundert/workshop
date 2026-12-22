@@ -52,6 +52,12 @@ namespace
 	/** An apron head, which stands on the deck, so no carrier moves it. */
 	constexpr int32 ApronHead = 3;
 
+	/** Whether a value lies in a range, its lower end included and its upper end not. */
+	bool IsWithin(const double Value, const double From, const double To)
+	{
+		return Value >= From && Value < To;
+	}
+
 	/** How far the heads of two frames differ at most, over their aims, dimmers, zooms and flags. */
 	double FurthestApart(const Perihelion::FShowFrame& First, const Perihelion::FShowFrame& Second)
 	{
@@ -338,7 +344,7 @@ void FHeadMechanicsSpec::Define()
 			{
 				Desk.Advance(1.0 / 120.0);
 				const double Wheel = Desk.Frame().Fixtures[ApronHead].ColorWheel;
-				bPassedThird |= Wheel > 2.5 && Wheel < 3.5;
+				bPassedThird |= IsWithin(Wheel, 2.5, 3.5);
 			}
 
 			TestTrue(TEXT("The wheel passed slot 3"), bPassedThird);
@@ -360,7 +366,7 @@ void FHeadMechanicsSpec::Define()
 			Play(Desk, Seconds, 1.0 / 60.0);
 			const double After = Desk.Frame().Fixtures[ApronHead].AnimationWheelAngle;
 
-			TestTrue(FString::Printf(TEXT("The angle %.3f° within a turn"), After), After >= 0.0 && After < 360.0);
+			TestTrue(FString::Printf(TEXT("The angle %.3f° within a turn"), After), IsWithin(After, 0.0, 360.0));
 			TestEqual(TEXT("It turned its speed times the time"), FMath::Fmod(After - Before + 360.0, 360.0), FMath::Fmod(Speed * Seconds, 360.0), 1e-6);
 		});
 
