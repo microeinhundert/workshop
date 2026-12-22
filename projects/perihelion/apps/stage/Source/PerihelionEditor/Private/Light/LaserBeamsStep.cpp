@@ -140,12 +140,13 @@ namespace Perihelion::LaserBeamAssets
 			Corner.Add({TEXT("Local"), Graph.LocalPosition()});
 			Graph.Connect(MP_WorldPositionOffset, Graph.Custom(TEXT("CornerOffset"), CMOT_Float3, CornerOffset, Corner, {TEXT("StageLaser.ush")}));
 
+			const FGraphValue Haze = Graph.ShowScalar(ShowParameters::Haze);
 			Stretch.Append({
 				{TEXT("Flux"), Graph.PerInstanceCustomData3(11, FLinearColor::Black)},
 				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
-				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
-				{TEXT("Air"), Graph.Constant(FLinearColor(static_cast<float>(StageHaze::ForwardScattering), static_cast<float>(StageHaze::BeamExtinction), SurfaceReflectance))},
+				{TEXT("Densities"), Graph.Constant(StageHaze::Densities) * Haze},
+				{TEXT("Air"), Graph.Append(Graph.Append(Graph.Constant(static_cast<float>(StageHaze::ForwardScattering)), Haze * StageHaze::BeamExtinction), Graph.Constant(SurfaceReflectance))},
 				{TEXT("Window"), Graph.Constant(Window)},
 				{TEXT("Points"), Graph.Append(Graph.PerInstanceCustomData(14, 0.0f), Graph.PerInstanceCustomData(15, 0.0f))},
 				{TEXT("Smoke"), Graph.TextureObject(Smoke)},

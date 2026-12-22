@@ -5,11 +5,14 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "UObject/Package.h"
 
 #include "Air/AirPart.h"
 #include "PerihelionStage.h"
 #include "Score.h"
+#include "ShowParameters.h"
 #include "StagePart.h"
 #include "StageSpace.h"
 
@@ -106,6 +109,47 @@ int32 TickAirParts() const
 	}
 
 	return Parts.Num();
+}
+
+/**
+ * What the materials read of a field of the show's collection in the stage's world; -1 where it has none.
+ */
+float ReadField(const TCHAR* const Field) const
+{
+	float Value = -1.0f;
+
+	if (UMaterialParameterCollection* const Collection = Perihelion::ShowParameters::FindCollection())
+	{
+		World->GetParameterCollectionInstance(Collection)->GetScalarParameterValue(Field, Value);
+	}
+
+	return Value;
+}
+
+/**
+ * Tests that a console switch of the air reaches the field the materials read it from within a tick, and that the field
+ * is as designed before and after.
+ */
+void TestAirSwitch(const TCHAR* const Switch, const TCHAR* const Field)
+{
+	IConsoleVariable* const Variable = IConsoleManager::Get().FindConsoleVariable(Switch);
+
+	if (!TestNotNull(Switch, Variable))
+	{
+		return;
+	}
+
+	const FString Before = Variable->GetString();
+	TickAirParts();
+	TestEqual(FString::Printf(TEXT("%s as designed"), Field), ReadField(Field), 1.0f);
+
+	Variable->Set(TEXT("0.25"), ECVF_SetByConsole);
+	TickAirParts();
+	TestEqual(FString::Printf(TEXT("%s at a quarter"), Field), ReadField(Field), 0.25f);
+
+	Variable->Set(*Before, ECVF_SetByConsole);
+	TickAirParts();
+	TestEqual(FString::Printf(TEXT("%s given back"), Field), ReadField(Field), 1.0f);
 }
 
 END_DEFINE_SPEC(FStagePartsSpec)
@@ -247,6 +291,11 @@ void FStagePartsSpec::Define()
 			}
 
 			Haze->Set(*Before, ECVF_SetByConsole);
+		});
+
+		It(TEXT("thins the haze and evens the mist for every beam that reads the air, as the console says, and gives both back"), [this]() {
+			TestAirSwitch(TEXT("Perihelion.Air.Haze"), ShowParameters::Haze);
+			TestAirSwitch(TEXT("Perihelion.Air.Mist"), ShowParameters::Mist);
 		});
 	});
 }
