@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Option, pipe, type Predicate } from 'effect';
 import type { ESTree, Variable } from 'vite-plus/lint/plugins';
 
 import { writtenValue } from './called-definition.ts';
@@ -113,20 +113,58 @@ const comesFromOutside = (references: References, fn: ESTree.Node, value: ESTree
 const SCOPE_MAKERS = ['Scope.make', 'Scope.makeUnsafe'];
 
 /**
- * The functions of Effect that a scope is only lent to: none of them closes it.
+ * The functions of Effect that make a scope inside another one, given first, which closes it at the latest when it is
+ * closed itself.
  */
-const SCOPE_BORROWERS = ['Context.make', 'Effect.forkIn', 'Effect.provideService', 'Scope.provide'];
+const SCOPE_FORKS = ['Scope.fork', 'Scope.forkUnsafe'];
 
 /**
- * Whether a value is a scope that the code makes and never closes: a binding of a `Scope.make()` that is given to
- * nothing but the {@link SCOPE_BORROWERS}. One that is closed, returned or handed to any other function may end.
+ * The functions of Effect that close a scope, or are given what does.
  */
-const isNeverClosed = (references: References, value: ESTree.Node): boolean => {
+const SCOPE_CLOSERS = ['Effect.acquireRelease', 'Scope.close', 'Scope.closeUnsafe'];
+
+/**
+ * The functions of Effect that a scope is only lent to: none of them closes it.
+ */
+const SCOPE_BORROWERS = ['Context.make', 'Effect.forkIn', 'Effect.provideService', 'Scope.fork', 'Scope.forkUnsafe', 'Scope.provide'];
+
+/**
+ * Whether an initializer makes a scope that nothing in it closes: with `Scope.make()`, or with `Scope.fork(scope)` of a
+ * scope that lasts.
+ */
+const makesOpenScope = (references: References, initializer: ESTree.Node, lasts: Predicate.Predicate<ESTree.Node>): boolean => {
+  const { visitorKeys } = references.sourceCode;
+
+  const isClosed = holdsNode(initializer, visitorKeys, (node) => {
+    return isReferenceTo(references, node, SCOPE_CLOSERS);
+  });
+
+  if (isClosed) {
+    return false;
+  }
+
+  return holdsNode(initializer, visitorKeys, (node) => {
+    if (node.type !== 'CallExpression') {
+      return false;
+    }
+
+    if (isReferenceTo(references, node.callee, SCOPE_FORKS)) {
+      return Option.exists(Array.head(node.arguments), lasts);
+    }
+
+    return isReferenceTo(references, node.callee, SCOPE_MAKERS);
+  });
+};
+
+/**
+ * Whether a value is a scope that the code makes and never closes ({@link makesOpenScope}): a binding of one that is
+ * given to nothing but the {@link SCOPE_BORROWERS}. One that is closed, returned or handed to any other function may
+ * end.
+ */
+const isNeverClosed = (references: References, value: ESTree.Node, lasts: Predicate.Predicate<ESTree.Node>): boolean => {
   return Option.exists(readVariable(references, value), (variable) => {
     const isMade = Option.exists(initializerOf(variable), (initializer) => {
-      return holdsNode(initializer, references.sourceCode.visitorKeys, (node) => {
-        return isReferenceTo(references, node, SCOPE_MAKERS);
-      });
+      return makesOpenScope(references, initializer, lasts);
     });
 
     if (!isMade) {
@@ -143,11 +181,27 @@ const isNeverClosed = (references: References, value: ESTree.Node): boolean => {
 
 /**
  * Whether a scope outlives every call of a function that forks into it: it comes from outside the function, as that of
- * the layer that makes the service, or nothing closes it. A scope the function takes as a parameter ends with its
- * caller's, and one it opens and closes itself with the call.
+ * the layer that makes the service, or nothing closes it, or only such a scope that it is forked from does. A scope the
+ * function takes as a parameter ends with its caller's, and one it opens and closes itself with the call.
  */
 export const isLastingScope = (references: References, fn: ESTree.Node, scope: ESTree.Node): boolean => {
-  return comesFromOutside(references, fn, scope) || isNeverClosed(references, scope);
+  /**
+   * Whether a scope outlives the calls, forked from a number of scopes already.
+   */
+  const lasts = (value: ESTree.Node, forks: number): boolean => {
+    if (comesFromOutside(references, fn, value)) {
+      return true;
+    }
+
+    return (
+      forks <= NAME_LIMIT &&
+      isNeverClosed(references, value, (parent) => {
+        return lasts(parent, forks + 1);
+      })
+    );
+  };
+
+  return lasts(scope, 0);
 };
 
 /**

@@ -4,6 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { isInLayer } from '../../shared/lib/layer-constructions.ts';
 import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
 import { isLastingScope, providesLastingScope, readIdentifier } from '../../shared/lib/outer-scopes.ts';
+import { previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { callersFunctionAround } from '../../shared/lib/service-methods.ts';
 
@@ -38,16 +39,23 @@ const isFork = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * The scope a call of `Effect.forkIn` names: the argument before its options, or the last one without them.
+ * The scope a call of `Effect.forkIn` names: the first argument of a pipe step, else the argument before its options,
+ * or the last one without them.
  */
-const scopeOfFork = ({ arguments: args }: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+const scopeOfFork = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  const { arguments: args } = call;
+
   if (Predicate.isTupleOfAtLeast(args, 3)) {
     return Array.get(args, 1);
   }
 
   const isBeforeOptions = Option.exists(Array.last(args), isNodeOfType('ObjectExpression'));
 
-  return Array.get(args, isBeforeOptions ? 0 : args.length - 1);
+  if (isBeforeOptions || Option.isSome(previousStep(references, call))) {
+    return Array.head(args);
+  }
+
+  return Array.last(args);
 };
 
 /**
@@ -61,7 +69,9 @@ const forksIntoPassingScope = (references: References, fork: ESTree.Node, fn: ES
 
   return pipe(
     parentOfType(fork, 'CallExpression'),
-    Option.flatMap(scopeOfFork),
+    Option.flatMap((call) => {
+      return scopeOfFork(references, call);
+    }),
     Option.exists((scope) => {
       return Option.isSome(readIdentifier(scope)) && !isLastingScope(references, fn, scope);
     }),
@@ -98,12 +108,15 @@ const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean 
  * and with `Effect.forkIn` into a scope its caller passes or one it opens and closes. The method is written in the
  * object of the service or named there (`Jobs.of({ start })`), and a function of the layer that only its methods call
  * is as good as one. It may not where the scope is the layer's, also under a name of the method or in the captured
- * context, where it is one the method makes and never closes, or where the layer calls the method itself.
- * `Effect.forkDetach` and a run of a fiber collection leave the fiber in the runtime there too.
+ * context, where it is one the method makes and never closes, or forks from one that lasts, or where the layer calls
+ * the method itself. `Effect.forkDetach` and a run of a fiber collection leave the fiber in the runtime there too.
  *
  * Not followed, on purpose: a function taken out of its object (`const { onChange } = …`), a step that provides the
- * scope under a name of its own (`const lasting = Scope.provide(scope)`), and what becomes of a scope that the method
- * opens and hands to another function.
+ * scope under a name of its own (`const lasting = Scope.provide(scope)`) or that forks into it there with options that
+ * are a name too (`const start = Effect.forkIn(scope, options)`), a scope kept in a `Ref`, what becomes of a scope that
+ * the method opens and hands to another function (`Scope.addFinalizer(scope, …)`), and whether the release of an
+ * `Effect.acquireRelease` closes the scope it is given. A fork into a scope that is no name (`Effect.forkIn(job,
+ * Context.get(callers, Scope.Scope))`) is reported whoever's it is: bind the scope first.
  */
 export const noForkInLayer = defineRule({
   create: (context) => {
