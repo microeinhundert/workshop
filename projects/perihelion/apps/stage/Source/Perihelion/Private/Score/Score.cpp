@@ -190,13 +190,7 @@ namespace Perihelion::Score
 
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			const FLaserState Laser = LaserAt(State, Projector);
-			Frame.Lasers[Projector.Index] = Laser;
-
-			for (int32 Beam = 0; Beam < Projector.Beams; ++Beam)
-			{
-				Frame.LaserBeams[Projector.FirstBeam + Beam] = LaserBeamAt(Laser, Projector, Beam);
-			}
+			Frame.Lasers[Projector.Index] = LaserAt(State, Projector);
 		}
 
 		return Frame;

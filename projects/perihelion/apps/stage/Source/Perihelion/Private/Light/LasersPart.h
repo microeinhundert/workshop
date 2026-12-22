@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 #include "LaserBeams.h"
+#include "RigSolids.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -11,10 +12,10 @@
 class UInstancedStaticMeshComponent;
 
 /**
- * The lasers' beams: one instanced component of the beam's rod holding every beam of `FShowFrame::LaserBeams` (from its projector's aperture to where it meets the hall) and, after them, every
- * beam's landing spot, each with its flux, direction and kind as custom data for the beam's material. A dark beam's instances shrink to nothing (an instance has no visibility of its own). A frame
- * sets only what changed, in one batch, with the render state marked dirty once, and allocates nothing. Game thread per frame, measured with the show playing at 2560 x 1440
- * (`PerihelionParts/Lasers` of a CSV profile, 1,146 frames): 0.007 ms median, 0.009 ms at the 99th percentile.
+ * The lasers' light: one instanced component of the beam's box, one instance for every stretch of light the projectors draw
+ * (`LaserBeams::LinesOf`), each with its edges, their reach and its flux as custom data for the material that integrates it. The instances
+ * past those in use shrink to nothing (an instance has no visibility of its own). A frame sets only what changed, in one batch, with the
+ * render state marked dirty once, and allocates nothing.
  */
 UCLASS()
 class UPerihelionLasersPart : public UPerihelionStagePart
@@ -22,25 +23,52 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
-	/** Reads `Lasers`, `LaserBeams`, `DeviceSeconds` (the scanners' clock) and `Show.bIsSolo`. */
+	/**
+	 * Reads `Lasers`, `Rails`, `Flown`, `Show.bAreBafflesFlownIn` and `Show.bIsSolo`.
+	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
+	/**
+	 * Shows or hides the lasers as the console says (`Perihelion.Lasers.Show`).
+	 */
+	void ApplySwitch();
+
 protected:
-	/** Makes the beams' instanced mesh, every instance hidden until a frame shows it. */
+	/**
+	 * Makes the instanced mesh, every instance hidden until a frame shows it.
+	 */
 	virtual void Build() override;
 
 private:
-	/** The instances: the beams, then their landing spots. */
-	static constexpr int32 InstanceCount = 2 * Perihelion::LaserBeamCount;
+	/**
+	 * Room for every projector's most stretches of light.
+	 */
+	static constexpr int32 InstanceCount = Perihelion::LaserProjectorCount * Perihelion::LaserBeams::MaximumStretches;
 
-	/** The beams and their spots, in `FShowFrame::LaserBeams` order; null where the Generator has not written the beam mesh. */
+	/**
+	 * The stretches of light; null where the Generator has not written the beam mesh.
+	 */
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Beams;
 
-	/** The instances' transforms and custom data as last set, kept so a frame allocates nothing and sets only what changed. */
+	/**
+	 * The instances' transforms and custom data as last set, kept so a frame allocates nothing and sets only what changed.
+	 */
 	TArray<FTransform> InstanceTransforms;
 	TArray<float> InstanceData;
 
-	/** The beams as the frame draws them, one per beam, filled anew each frame. */
+	/**
+	 * How many instances the last frame showed, from the first on.
+	 */
+	int32 ShownCount = 0;
+
+	/**
+	 * What stops the beams, posed anew each frame.
+	 */
+	Perihelion::FRigSolids Solids;
+
+	/**
+	 * The frame's stretches of light, filled anew each frame.
+	 */
 	TArray<Perihelion::LaserBeams::FBeamLine> Lines;
 };

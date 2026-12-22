@@ -94,7 +94,6 @@ void FGapColumnsSpec::Define()
 			TestEqual(TEXT("Column heads"), ColumnHeads().Num(), 114);
 			TestEqual(TEXT("Heads"), FixtureCount, 498);
 			TestEqual(TEXT("Projectors"), LaserProjectorCount, 26);
-			TestEqual(TEXT("Beams"), LaserBeamCount, 268);
 		});
 
 		It(TEXT("keeps every place's whole pan sweep a hand clear of the screens' edges either side, and the column a hand inside the shorter screen's top and bottom"), [this]() {
@@ -164,7 +163,7 @@ void FGapColumnsSpec::Define()
 	});
 
 	Describe(TEXT("the programme"), [this]() {
-		It(TEXT("keeps every column head's channels and every gap projector's beams in range through the whole score"), [this]() {
+		It(TEXT("keeps every column head's channels in range through the whole score"), [this]() {
 			const TArray<const FRigFixture*> Heads = ColumnHeads();
 			const int32 FirstId = ReferenceFixtureCount;
 			int32 Faults = 0;
@@ -182,17 +181,6 @@ void FGapColumnsSpec::Define()
 					if (!bIsInRange)
 					{
 						AddError(FString::Printf(TEXT("Head %d at %.2f s: pan %g, tilt %g, dimmer %g, zoom %g, shutter %g"), FirstId + Head, Seconds, State.Pan, State.Tilt, State.Dimmer, State.Zoom, State.Shutter));
-						++Faults;
-					}
-				}
-
-				for (int32 Beam = ReferenceLaserBeamCount; Beam < LaserBeamCount; ++Beam)
-				{
-					const FLaserBeam& State = Frame.LaserBeams[Beam];
-
-					if (!FMath::IsWithinInclusive(State.Level, 0.0, 1.0) || !FMath::IsFinite(State.Pan) || !FMath::IsWithinInclusive(State.Tilt, -90.0, 90.0))
-					{
-						AddError(FString::Printf(TEXT("Beam %d at %.2f s: pan %g, tilt %g, level %g"), Beam, Seconds, State.Pan, State.Tilt, State.Level));
 						++Faults;
 					}
 				}
@@ -283,7 +271,7 @@ void FGapColumnsSpec::Define()
 			TestTrue(FString::Printf(TEXT("%d heads the chase leaves lit at the hit"), Chased), Chased > 0);
 		});
 
-		It(TEXT("joins every laser cue with the gap projectors, the lower ones in the sheet, the upper ones in the split and all of them in the orbit"), [this]() {
+		It(TEXT("joins every laser cue with the gap projectors, every other column's lower one in the sheet, the upper ones in the split and the innermost upper ones in the orbit"), [this]() {
 			for (const ELaserCue Cue : {ELaserCue::Sheet, ELaserCue::Split, ELaserCue::Orbit})
 			{
 				FShowState State = Score::StateAt(20.0, false);
@@ -298,10 +286,11 @@ void FGapColumnsSpec::Define()
 					}
 
 					const bool bIsUpper = (Projector.Index - ReferenceLaserProjectorCount) % 2 == 1;
-					const bool bShouldJoin = Cue == ELaserCue::Orbit || (Cue == ELaserCue::Sheet) != bIsUpper;
-					const FLaserState Laser = Score::LaserAt(State, Projector);
-					TestEqual(FString::Printf(TEXT("Projector %d in cue %d"), Projector.Index, static_cast<int32>(Cue)), Laser.bIsCued, bShouldJoin);
-					TestEqual(FString::Printf(TEXT("Projector %d level in cue %d"), Projector.Index, static_cast<int32>(Cue)), Laser.Level, bShouldJoin ? 1.95 / 2.1 : 0.0, 1e-9);
+					const int32 Out = RigLayout::GapColumns()[Projector.Gap.Get(0)].Out;
+					const bool bIsInSheet = !bIsUpper && Out % 2 == 0;
+					const bool bIsInFans = bIsUpper && (Cue == ELaserCue::Split || Out == 0);
+					const bool bShouldJoin = Cue == ELaserCue::Sheet ? bIsInSheet : bIsInFans;
+					TestEqual(FString::Printf(TEXT("Projector %d lit in cue %d"), Projector.Index, static_cast<int32>(Cue)), Score::LaserAt(State, Projector).Level > 0.0, bShouldJoin);
 				}
 			}
 		});

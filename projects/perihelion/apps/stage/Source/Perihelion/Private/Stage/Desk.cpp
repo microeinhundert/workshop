@@ -1,9 +1,5 @@
 #include "Stage/Desk.h"
 
-#include "Algo/AnyOf.h"
-
-#include "LaserBeams.h"
-
 namespace Perihelion
 {
 	namespace
@@ -20,6 +16,12 @@ namespace Perihelion
 			const double Wrapped = FMath::Fmod(Seconds, Score::LoopSeconds);
 
 			return Wrapped < 0.0 ? Wrapped + Score::LoopSeconds : Wrapped;
+		}
+
+		/** The moment of a step of the show, counted from its start: the show is cut into the mechanics' steps, so every way to a moment samples the heads' targets at the same ones. */
+		double MomentOf(const int32 Step)
+		{
+			return Step / FDesk::MechanicsStepsASecond;
 		}
 
 		/** How far before a shot's start the record looks for the shot before it, seconds. */
@@ -101,7 +103,6 @@ namespace Perihelion
 	void FDesk::SetLasers(const FPerihelionLasers& Command)
 	{
 		Programmer.Program(Command);
-		RelightLasers();
 		++Changes;
 	}
 
@@ -150,18 +151,19 @@ namespace Perihelion
 			++Changes;
 		}
 
-		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's heads do not depend on the frames that led to it.
+		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's heads do not depend on the frames that led to it. The show is sampled at its own steps, so a cue
+		// on one of them starts there whatever rounding the frames before it left; a hold that ends between two leaves the mechanics out of step with the show, and each takes its nearest.
 		SinceStep += bIsShowMoving ? World * Transport.Rate : World;
 
 		while (SinceStep >= MechanicsStepSeconds)
 		{
-			bAreHeadsMoving = Heads.Run(HeadTargets, MechanicsStepSeconds);
+			bAreHeadsMoving = Heads.Run(HeadTargets);
 			SinceStep -= MechanicsStepSeconds;
-			TargetHeadsAt(bIsShowMoving ? Wrapped(Transport.Seconds - SinceStep) : Transport.Seconds, HeadTargets);
+			TargetHeadsAt(bIsShowMoving ? Wrapped(MomentOf(FMath::RoundToInt32((Transport.Seconds - SinceStep) * MechanicsStepsASecond))) : Transport.Seconds, HeadTargets);
 		}
 
-		// Held by the desk, the devices run on: a moving or strobing head, a lit laser's scanners, and a shot an effect device fired, change what the stage shows.
-		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving || bAreLasersLit || bWereDevicesShowing))
+		// Held by the desk, the devices run on: a moving or strobing head and a shot an effect device fired change what the stage shows.
+		if (!bIsShowMoving && World > 0.0 && (bWereHeadsMoving || bAreHeadsMoving || bWereDevicesShowing))
 		{
 			++Changes;
 		}
@@ -272,21 +274,10 @@ namespace Perihelion
 			return;
 		}
 
-		Heads.Run(HeadTargets, SinceStep);
-		SinceStep = 0.0;
-		TargetHeadsAt(Transport.Seconds, HeadTargets);
-		// A run of no time moves nothing and says whether any head has somewhere to go.
-		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
-		RelightLasers();
+		// The heads take their new targets with the desk's next frame, as real ones do: where a head is and how fast it moves carries on through a command. Until that step runs, it counts as
+		// moving.
+		bAreHeadsMoving = true;
 		TakeShots(!TakenSeconds.IsSet() || *TakenSeconds != Transport.Seconds);
-	}
-
-	void FDesk::RelightLasers()
-	{
-		const FShowFrame Asked = Targets();
-		bAreLasersLit = Algo::AnyOf(Asked.Lasers, [](const FLaserState& Laser) {
-			return Laser.Level >= LaserBeams::DarkLevel;
-		});
 	}
 
 	void FDesk::TakeShots(const bool bIsJump)
@@ -369,22 +360,22 @@ namespace Perihelion
 
 	void FDesk::PreRoll()
 	{
-		const int32 Steps = FMath::RoundToInt32(PreRollSeconds / MechanicsStepSeconds);
-		const double Start = Transport.Seconds - Steps * MechanicsStepSeconds;
+		// The run ends on the show's last step before the moment, and the moment stands the rest of a step after it, as playing up to it leaves them.
+		const int32 Last = FMath::FloorToInt32(Transport.Seconds * MechanicsStepsASecond);
+		const int32 First = Last - FMath::RoundToInt32(PreRollSeconds * MechanicsStepsASecond);
 
-		TargetHeadsAt(Wrapped(Start), HeadTargets);
+		TargetHeadsAt(Wrapped(MomentOf(First)), HeadTargets);
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
-		Heads.Settle(HeadTargets, Start);
+		Heads.Settle(HeadTargets, MomentOf(First));
 
-		for (int32 Step = 1; Step <= Steps; ++Step)
+		for (int32 Step = First + 1; Step <= Last; ++Step)
 		{
-			Heads.Run(HeadTargets, MechanicsStepSeconds);
-			TargetHeadsAt(Step == Steps ? Transport.Seconds : Wrapped(Start + Step * MechanicsStepSeconds), HeadTargets);
+			Heads.Run(HeadTargets);
+			TargetHeadsAt(Wrapped(MomentOf(Step)), HeadTargets);
 		}
 
-		SinceStep = 0.0;
-		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
-		RelightLasers();
+		SinceStep = Transport.Seconds - MomentOf(Last);
+		bAreHeadsMoving = true;
 		TakeShots(true);
 	}
 }

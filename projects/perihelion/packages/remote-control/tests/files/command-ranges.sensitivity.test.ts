@@ -2,7 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, String } from 'effect';
 
-import { type Change, changed, requireCountDifferences, requireEnumDifferences, requireRangeDifferences } from '#tests/helpers/stage-drift.ts';
+import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
+import { type Change, changed, requireCountDifferences, requireEnumDifferences, requireRangeDifferences, requireWholeDifferences } from '#tests/helpers/stage-drift.ts';
 import { stageSources } from '#tests/helpers/stage-sources.ts';
 
 /**
@@ -24,6 +25,16 @@ const RANGE_CHANGES: readonly Change[] = [
   },
   { file: 'commandRanges', from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)', to: 'Wrapped(TEXT("SetShow.Command.Screens.WallLevel"))' },
   { file: 'commandRanges', from: 'Table.Add(Ranged(Path + Channel, 0.0, 1.0));', to: 'Table.Add(Ranged(Path + Channel, 0.0, 2.0));' },
+];
+
+/**
+ * Changes of the types of the commands' fields: an integer into a fraction, a fraction into an integer, and a field
+ * renamed.
+ */
+const TYPE_CHANGES: readonly Change[] = [
+  { file: 'commandStructs', from: 'TOptional<int32> Beams;', to: 'TOptional<double> Beams;' },
+  { file: 'commandStructs', from: 'TOptional<double> Cto;', to: 'TOptional<int32> Cto;' },
+  { file: 'commandStructs', from: 'TOptional<double> PhraseBeat;', to: 'TOptional<double> BeatOfPhrase;' },
 ];
 
 /**
@@ -70,6 +81,48 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
       const differences = yield* Effect.fromResult(requireCountDifferences(changed(sources, GROWN_APRON)));
 
       assert.deepStrictEqual(differences, ['FixtureGroupSizes: the stage 56, 65, 49, 26, 29, 48, 32, 48, 32, 114, the client 55, 65, 49, 26, 29, 48, 32, 48, 32, 114', 'FixtureCount: the stage 499, the client 498']);
+    });
+  });
+
+  it.effect('reads an integer field that takes fractions, one that takes none any more and one renamed as differences', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+
+      const differences = yield* Effect.forEach(
+        TYPE_CHANGES,
+        (change) => {
+          return Effect.map(Effect.fromResult(requireWholeDifferences(changed(sources, change))), ({ differences: found }) => {
+            return found;
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(differences, [
+        ['SetLasers.Command.Lasers[].Parameters.Beams: the stage takes fractions too, the client whole numbers alone'],
+        ['SetFixtures.Command.Fixtures[].Parameters.Cto: the stage takes whole numbers alone, the client fractions too'],
+        ['SetShow.Command.Clock.PhraseBeat: the stage takes no number, the client fractions too'],
+      ]);
+    });
+  });
+
+  it.effect('reads another version of the stage’s API as a difference', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+
+      const differences = yield* Effect.fromResult(
+        requireCountDifferences(
+          changed(sources, {
+            file: 'stageActor',
+            from: 'ApiVersion = ',
+            to: 'ApiVersion = 1 + ',
+          }),
+        ),
+      );
+
+      assert.deepStrictEqual(differences, [`APerihelionStage::ApiVersion: the stage ${STAGE_API_VERSION + 1}, the client ${STAGE_API_VERSION}`]);
     });
   });
 

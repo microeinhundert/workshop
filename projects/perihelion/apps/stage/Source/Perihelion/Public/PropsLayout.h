@@ -119,10 +119,14 @@ namespace Perihelion::PropsLayout
 	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, house left first. */
 	PERIHELION_API TArray<FVector> PyroJets();
 
-	/** The laser projectors, in `RigLayout::LaserProjectors` order, their housings' centres. */
-	PERIHELION_API TArray<FVector> LaserProjectors();
+	/**
+	 * The laser projectors' housings, in `RigLayout::LaserProjectors` order, each turned on its mount about its centre.
+	 */
+	PERIHELION_API TArray<FTransform> LaserProjectors();
 
-	/** The steel base under a laser projector, its centre: .355 m below the housing's. */
+	/**
+	 * The steel base under a laser projector, its centre: .38 m below the housing's, clear of a housing tilted on its mount.
+	 */
 	PERIHELION_API FVector LaserBase(const FVector& Projector);
 
 	/** The three rear riser tiers, front to back. */

@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 
 import { JetMask, Level } from '#src/shared/model/desk-measures.ts';
-import { LaserCue } from '#src/shared/model/lasers-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
 
@@ -9,6 +8,12 @@ import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex,
  * How an answer Cue refocuses the stage's heads.
  */
 export const CueFocus = Schema.Literals(['open', 'cross', 'halo', 'relay', 'blade', 'iris']);
+
+/**
+ * The laser look an answer Cue calls: a ceiling of sheets over the audience, fans that part from the centre line, none,
+ * or tunnels toward the audience.
+ */
+export const LaserCue = Schema.Literals(['sheet', 'split', 'off', 'orbit']);
 
 /**
  * The LED wall's look for an Act.

@@ -78,7 +78,7 @@ describe('Stage remote commands', () => {
                 index: LaserIndex.make(1),
                 parameters: {
                   level: Level.make(0.5),
-                  pattern: 'comb',
+                  pattern: 'circle',
                 },
               },
             ],

@@ -86,6 +86,14 @@ namespace Perihelion::StatelessEmitters
 		Spawn.Type = ENiagaraStatelessSpawnInfoType::Rate;
 		Spawn.Rate = SpawnRate;
 
+		// The engine drops an emitter's spawning where the rate's own range is zero, without a word and without looking whether a parameter gives the rate, so a bound rate holds a range as well,
+		// which nothing reads.
+		if (SpawnRate.IsBinding())
+		{
+			Spawn.Rate.Min = 1.0f;
+			Spawn.Rate.Max = 1.0f;
+		}
+
 		const UClass* Template = FindObject<UClass>(nullptr, TEXT("/Script/Niagara.NiagaraStatelessEmitterDefault"));
 		checkf(Template != nullptr, TEXT("Niagara has no default lightweight emitter template"));
 		Emitter.SetEmitterTemplate(CastChecked<UNiagaraStatelessEmitterTemplate>(Template->GetDefaultObject()));

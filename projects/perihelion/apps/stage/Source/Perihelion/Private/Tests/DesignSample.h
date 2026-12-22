@@ -77,14 +77,6 @@ namespace Perihelion::DesignSample
 		FLinearColor Color;
 	};
 
-	/** A laser beam. */
-	struct FBeamRow
-	{
-		double Pan = 0.0;
-		double Tilt = 0.0;
-		double Level = 0.0;
-	};
-
 	/** Everything sampled at one time; a solo moment holds its state only. */
 	struct FMoment
 	{
@@ -95,7 +87,6 @@ namespace Perihelion::DesignSample
 		TArray<FTrussRow> Flown;
 		TArray<FFixtureRow> Fixtures;
 		TArray<FProjectorRow> Projectors;
-		TArray<FBeamRow> Beams;
 	};
 
 	/** The whole sample. */

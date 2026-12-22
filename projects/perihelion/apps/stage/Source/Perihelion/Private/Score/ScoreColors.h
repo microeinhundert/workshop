@@ -28,7 +28,10 @@ namespace Perihelion::ScoreColors
 	/** The violet of the rails' centre washes in acts 0 and 1 and of the flown washes in act 4. */
 	inline constexpr uint32 WashViolet = 0x9940ff;
 
-	/** The lasers' colour in act 0 (green), act 2 (red) and the others (orange); the wing and upper pairs mix in 35 % of the act's key colour. */
+	/**
+	 * The lasers' colour in act 0 (green), act 2 (red) and the others (orange), of the low pair and the gap columns; the wing and the upper
+	 * pair play the act's key colour.
+	 */
 	inline constexpr uint32 LaserGreen = 0x00ffac;
 	inline constexpr uint32 LaserRed = 0xff1221;
 	inline constexpr uint32 LaserOrange = 0xff8709;
