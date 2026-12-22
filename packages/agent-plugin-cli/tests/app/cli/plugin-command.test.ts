@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Inspectable, Option, Path, pipe, Schema, String } from 'effect';
-import { Command } from 'effect/cli';
+import { CliError, Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { pluginCommand } from '#src/app/cli/plugin-command.ts';
@@ -218,7 +219,17 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runPlugin(['validate']));
 
-      assert.strictEqual(failure._tag, 'ShowHelp');
+      deepStrictEqual(
+        failure,
+        CliError.ShowHelp.make({
+          commandPath: ['agent-plugin', 'validate'],
+          errors: [
+            CliError.MissingArgument.make({
+              argument: 'plugin',
+            }),
+          ],
+        }),
+      );
     });
   });
 

@@ -43,7 +43,7 @@ describe('encoded text', () => {
   });
 
   it('refuses YAML with invalid syntax or a value JSON cannot hold', () => {
-    assert.isTrue(Result.isFailure(requireYaml('first: [1\n')));
-    assert.isTrue(Result.isFailure(requireYaml('first: !!timestamp 2020-01-01\n')));
+    assert.deepStrictEqual(requireYaml('first: [1\n'), Result.fail("Expected ',' at flow offset 3"));
+    assert.deepStrictEqual(requireYaml('first: !!timestamp 2020-01-01\n'), Result.fail("Unsupported YAML tag '!!timestamp', only the core tags !!str, !!int, !!float, !!bool, !!null, !!seq, !!map are supported"));
   });
 });
