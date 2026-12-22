@@ -12,8 +12,8 @@ const CASE_TIMEOUT = 120_000;
 /**
  * How many processes read a line at each of the two depths next to the edge. Where exactly the call stack ends differs
  * from one process to the next, so that one run is a coin: a hook that took an end inside a Schema for a defect let
- * 103 of 768 such runs through, and never fewer than 18 of the 192 one run of this suite makes. A line by itself may
- * miss it (3 in 32 did); all eight together miss it less than once in a million.
+ * 103 of 768 such runs through in four rounds, and never fewer than 18 of the 192 a round makes. A line by itself may
+ * miss it (4 in 32 did); that all eight miss it at once is, by these counts, rarer than once in ten thousand.
  */
 const RUNS = 12;
 
