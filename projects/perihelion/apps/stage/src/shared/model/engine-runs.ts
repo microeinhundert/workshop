@@ -246,7 +246,7 @@ interface BenchedRun {
  */
 export const benchRun = (engine: UnrealEngine, stage: StageLayout, { commands, placement, resolution }: BenchedRun): EngineRun => {
   return {
-    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
+    args: Array.flatten([[stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     environment: UNATTENDED,

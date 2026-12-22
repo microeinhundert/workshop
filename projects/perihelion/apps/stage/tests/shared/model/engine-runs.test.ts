@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, pipe, Predicate, String } from 'effect';
 
-import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
+import { capturePlacement, type CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { screenPercentageSetting } from '#src/shared/model/console-setting.ts';
-import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { benchRun, buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
@@ -26,6 +26,7 @@ const STAGE: StageLayout = {
   firstRunContent: '/stage/Saved/Generator/FirstRun',
   lintDatabase: '/stage/Intermediate/Lint',
   mcpRecord: '/stage/Saved/Mcp',
+  profiles: '/stage/Saved/Profiling/CSV',
   project: '/stage/Perihelion.uproject',
   root: '/stage',
   runFiles: '/stage/Saved/Logs/Runs',
@@ -127,7 +128,17 @@ describe('Engine runs', () => {
   });
 
   it('every unattended run of the engine keeps off the internet, while the editor a person opens keeps the owner’s own settings (#2491)', () => {
-    const unattended = [generateRun(STAND_IN_ENGINE, STAGE, Option.none()), testRun(STAND_IN_ENGINE, STAGE, Option.none()), gameRun(STAND_IN_ENGINE, STAGE, QHD), captureRun(STAND_IN_ENGINE, STAGE, FRONT)];
+    const unattended = [
+      generateRun(STAND_IN_ENGINE, STAGE, Option.none()),
+      testRun(STAND_IN_ENGINE, STAGE, Option.none()),
+      gameRun(STAND_IN_ENGINE, STAGE, QHD),
+      captureRun(STAND_IN_ENGINE, STAGE, FRONT),
+      benchRun(STAND_IN_ENGINE, STAGE, {
+        commands: ['csvprofile start'],
+        placement: capturePlacement(FRONT),
+        resolution: QHD,
+      }),
+    ];
 
     Array.forEach(unattended, (run) => {
       assert.includeMembers([...run.args], OFFLINE, run.title);
