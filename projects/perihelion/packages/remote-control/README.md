@@ -32,7 +32,9 @@ const watchTheStage = stateChanges.pipe(Stream.runForEach(Console.log));
 
 ## Documentation
 
-What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, the most elements of a list, and the words of a set. Anything else a field's schema says fails the docs' build until the reader tells it: a check of another kind (a least length, a pattern, a `Schema.makeFilter`), a union, a record, a value written in another form. A check of a whole command, entry or group of fields (an `index` without a `group`, a `bank` beside an `index`) is the one thing the build passes over: the fields' descriptions say it in words.
+What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, the most elements of a list, and the words of a set. Anything else a field's schema says fails the docs' build until the reader tells it: a check of another kind (a least length, a pattern, a `Schema.makeFilter`), a union, a record, a value written in another form.
+
+The build passes over two things: a check of a whole command, entry or group of fields (an `index` without a `group`, a `bank` beside an `index`), which the fields' descriptions say in words, and a check whose `toJsonSchema` annotation answers a bare `{}`, which says that it constrains nothing.
 
 ## Reference
 

@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, type JsonSchema, Option, Predicate, SchemaAST, String } from 'effect';
+import { Array, HashSet, type JsonSchema, Option, Predicate, SchemaAST, String } from 'effect';
 
 /**
  * The JSON type of the kinds of schema whose checks say something else for another type.
@@ -21,9 +21,15 @@ interface NamedAst {
 /**
  * Whether the JSON Schema document of a node says all of a check of it. A check says what it writes there in its
  * `toJsonSchema` annotation, with a mark (`[…, true]`) where that takes more than the check does; one without the
- * annotation (`Schema.makeFilter`) writes nothing, and a group without it writes what its checks do.
+ * annotation (`Schema.makeFilter`) writes nothing, and a group without it writes what its checks do. One with schemas
+ * of its own for the annotation to compile (`Schema.isPropertyNames`) is not asked, since only the document's compiler
+ * has them. An annotation that answers a bare `{}` says that the check constrains nothing, and is taken at its word.
  */
 const isWritten = (check: SchemaAST.Check<never>, type: JsonSchema.Type | undefined): boolean => {
+  if (Array.isReadonlyArrayNonEmpty(check.annotations?.representation?.schemas ?? [])) {
+    return false;
+  }
+
   const written = check.annotations?.toJsonSchema?.({
     schemas: [],
     type,
@@ -42,12 +48,28 @@ const isWritten = (check: SchemaAST.Check<never>, type: JsonSchema.Type | undefi
 };
 
 /**
- * Whether the JSON Schema document of a node says what the node takes: it says a type of its own (`Schema.URL`) and a
- * value decoded from another form (`Schema.FiniteFromString`) as the plain value they are written as. A check of a
- * whole object is let through, since its fields' descriptions tell it.
+ * Whether a list or a union has checks of the form it is written in (`Schema.flip` moves a list's checks there), which
+ * its document leaves out.
+ */
+const hasEncodingChecks = (ast: SchemaAST.AST) => {
+  if (SchemaAST.isArrays(ast) || SchemaAST.isUnion(ast)) {
+    return Predicate.isNotUndefined(ast.encodingChecks);
+  }
+
+  return false;
+};
+
+/**
+ * Whether the JSON Schema document of a node says what the node takes. It does not say a type of its own
+ * (`Schema.URL`), nor a value decoded from another form (`Schema.FiniteFromString`): it writes each as the plain value
+ * of that form. Of the checks, those of a whole object are let through, since its fields' descriptions tell them.
  */
 const isTold = (ast: SchemaAST.AST) => {
-  if (SchemaAST.isDeclaration(ast) || Predicate.isNotUndefined(ast.encoding)) {
+  if (SchemaAST.isDeclaration(ast)) {
+    return false;
+  }
+
+  if (Predicate.isNotUndefined(ast.encoding) || hasEncodingChecks(ast)) {
     return false;
   }
 
@@ -62,16 +84,22 @@ const isTold = (ast: SchemaAST.AST) => {
 };
 
 /**
- * The nodes a node holds: the elements of a list, and the fields of an object by their names.
+ * The nodes a node holds: the elements of a list, the fields of an object by their names, the members of a union and
+ * the node a suspended schema stands for, each but a field by the name of the node that holds it.
  */
 const heldBy = ({ ast, name }: NamedAst): readonly NamedAst[] => {
+  /**
+   * A node held under the name of the one that holds it.
+   */
+  const named = (held: SchemaAST.AST): NamedAst => {
+    return {
+      ast: held,
+      name,
+    };
+  };
+
   if (SchemaAST.isArrays(ast)) {
-    return Array.map([...ast.elements, ...ast.rest], (element) => {
-      return {
-        ast: element,
-        name,
-      };
-    });
+    return Array.map([...ast.elements, ...ast.rest], named);
   }
 
   if (SchemaAST.isObjects(ast)) {
@@ -83,14 +111,32 @@ const heldBy = ({ ast, name }: NamedAst): readonly NamedAst[] => {
     });
   }
 
+  if (SchemaAST.isUnion(ast)) {
+    return Array.map(ast.types, named);
+  }
+
+  if (SchemaAST.isSuspend(ast)) {
+    return [named(ast.thunk())];
+  }
+
   return [];
 };
 
 /**
  * The names of the fields at a node and below it of whose values the JSON Schema document says less than the schema.
+ * `above` holds the nodes on the way down to this one, so that a schema that holds itself is walked once.
  */
-export const untoldFields = (node: NamedAst): readonly string[] => {
-  const own = isTold(node.ast) ? [] : [node.name];
+export const untoldFields = (node: NamedAst, above = HashSet.empty<SchemaAST.AST>()): readonly string[] => {
+  if (HashSet.has(above, node.ast)) {
+    return [];
+  }
 
-  return [...own, ...Array.flatMap(heldBy(node), untoldFields)];
+  const own = isTold(node.ast) ? [] : [node.name];
+  const within = HashSet.add(above, node.ast);
+
+  const below = Array.flatMap(heldBy(node), (held) => {
+    return untoldFields(held, within);
+  });
+
+  return [...own, ...below];
 };
