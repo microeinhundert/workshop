@@ -1,13 +1,16 @@
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Match, Option, pipe } from 'effect';
 import type { Definition, ESTree, Variable } from 'vite-plus/lint/plugins';
 
-import { isAssertion, memberReadFrom } from './assertion-calls.ts';
+import { memberReadFrom } from './assertion-calls.ts';
+import { readsOf } from './declared-reads.ts';
 import { isMemberNamed, memberName } from './member-name.ts';
-import { type IdentifierNode, parentOfType } from './node-types.ts';
-import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
+import { containsNode, type IdentifierNode, parentOfType } from './node-types.ts';
+import { pipeCall } from './pipe-calls.ts';
+import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
+import { reachesAssertion } from './value-flow.ts';
 
 /**
  * The members of a narrowed value that say which failure it is: the cause of an `Exit`, the failure of a `Result`, the
@@ -16,14 +19,14 @@ import { unwrapSyntax } from './typed-wrappers.ts';
 const FAILURE_MEMBERS = ['cause', 'errors', 'failure', 'message'];
 
 /**
- * The owners and prefixes of the functions that only print what they are given.
+ * The functions of `effect` that read which failure an `Exit` or a `Result` holds.
  */
-const PRINTERS = ['console.', 'Console.', 'Effect.log'];
+const FAILURE_READERS = ['Exit.findDefect', 'Exit.findError', 'Exit.findErrorOption', 'Exit.getCause', 'Result.getFailure'];
 
 /**
- * How many names a value is followed through, which ends a constant that reads itself.
+ * The assertions of `@effect/vitest/utils` that compare the failure of an `Exit` or a `Result` with the one expected.
  */
-const NAME_LIMIT = 5;
+const FAILURE_ASSERTIONS = ['assertExitFailure', 'assertFailure'];
 
 /**
  * A value read from a binding: the binding's name, then the members read from it in order (`run.exit`).
@@ -73,74 +76,6 @@ const readAlong = (use: ESTree.Node, members: readonly string[]): Option.Option<
 };
 
 /**
- * Whether a callee only prints what it is given.
- */
-const isPrinter = (references: References, callee: ESTree.Node): boolean => {
-  return Array.some(PRINTERS, (prefix) => {
-    return isReferenceStartingWith(references, callee, prefix);
-  });
-};
-
-/**
- * Whether a callee may assert what it is given: an assertion, or a function named on its own, as a helper of the test
- * and those of `@effect/vitest/utils` are.
- */
-const mayAssert = (references: References, callee: ESTree.Node): boolean => {
-  if (isAssertion(references, callee)) {
-    return true;
-  }
-
-  return callee.type === 'Identifier' && !isReferenceTo(references, callee, ['pipe']);
-};
-
-/**
- * The places that read one of some bindings.
- */
-const readsOf = (variables: readonly Variable[]): readonly ESTree.Node[] => {
-  return Array.flatMap(variables, (variable) => {
-    return Array.flatMap(variable.references, (reference) => {
-      if (!reference.isRead()) {
-        return [];
-      }
-
-      return [reference.identifier];
-    });
-  });
-};
-
-/**
- * Whether the value of an expression reaches an assertion, itself or through constants of the test, a condition the
- * test branches on, or the caller of the function that returns it. What is only printed or dropped reaches none.
- */
-const reachesAssertion = (references: References, node: ESTree.Node, names = 0): boolean => {
-  const { parent } = node;
-
-  if (Predicate.isNullish(parent) || names > NAME_LIMIT) {
-    return false;
-  }
-
-  return Match.value(parent).pipe(
-    Match.discriminator('type')('CallExpression', (call) => {
-      if (isPrinter(references, call.callee)) {
-        return false;
-      }
-
-      return mayAssert(references, call.callee) || reachesAssertion(references, call, names);
-    }),
-    Match.discriminator('type')('VariableDeclarator', (declarator) => {
-      return Array.some(readsOf(references.sourceCode.getDeclaredVariables(declarator)), (read) => {
-        return reachesAssertion(references, read, names + 1);
-      });
-    }),
-    Match.discriminator('type')('ArrowFunctionExpression', 'AssignmentExpression', 'IfStatement', 'ReturnStatement', 'SwitchStatement', Function.constTrue),
-    Match.discriminator('type')('BlockStatement', 'ExpressionStatement', 'Program', Function.constFalse),
-    Match.orElse((outer) => {
-      return reachesAssertion(references, outer, names);
-    }),
-  );
-};
-
-/**
  * Whether a definition takes one of the {@link FAILURE_MEMBERS} out of the value it destructures.
  */
 const takesFailure = ({ name: local }: Definition): boolean => {
@@ -169,17 +104,61 @@ const failureBindings = ({ sourceCode }: References, value: ESTree.Node): readon
 };
 
 /**
+ * The call that reads which failure a value holds, given the value as its first argument
+ * (`Exit.findErrorOption(exit)`) or as the first step of its pipe (`exit.pipe(Exit.findErrorOption, …)`).
+ */
+const failureReader = (references: References, value: ESTree.Node): Option.Option<ESTree.CallExpression> => {
+  const piped = Option.flatMap(memberReadFrom(value), (method) => {
+    return parentOfType(method, 'CallExpression');
+  });
+
+  return pipe(
+    Option.orElse(piped, () => {
+      return parentOfType(value, 'CallExpression');
+    }),
+    Option.filter((call) => {
+      const reader = Option.match(pipeCall(references, call), {
+        onNone: () => {
+          return Option.some<ESTree.Node>(call.callee);
+        },
+        onSome: ({ steps }) => {
+          return Array.head(steps);
+        },
+      });
+
+      return Option.exists(reader, (callee) => {
+        return isReferenceTo(references, callee, FAILURE_READERS);
+      });
+    }),
+  );
+};
+
+/**
+ * Whether a value is given to one of the {@link FAILURE_ASSERTIONS} as what it checks.
+ */
+const isAssertedWhole = (references: References, value: ESTree.Node): boolean => {
+  return Option.exists(parentOfType(value, 'CallExpression'), (call) => {
+    return containsNode(Array.head(call.arguments), value) && isReferenceTo(references, call.callee, FAILURE_ASSERTIONS);
+  });
+};
+
+/**
  * Whether the test goes on to assert which failure a value read once is: it reads one of the {@link FAILURE_MEMBERS} of
- * it into an assertion.
+ * it, or what one of the {@link FAILURE_READERS} finds in it, into an assertion, or asserts it whole
+ * ({@link isAssertedWhole}).
  */
 const assertsFailureOf = (references: References, value: ESTree.Node): boolean => {
+  if (isAssertedWhole(references, value)) {
+    return true;
+  }
+
   const member = Option.filter(memberReadFrom(value), (read) => {
     return Option.exists(memberName(read), (name) => {
       return Array.contains(FAILURE_MEMBERS, name);
     });
   });
 
-  return Array.some([...Option.toArray(member), ...readsOf(failureBindings(references, value))], (read) => {
+  return Array.some([...Option.toArray(member), ...Option.toArray(failureReader(references, value)), ...readsOf(failureBindings(references, value))], (read) => {
     return reachesAssertion(references, read);
   });
 };

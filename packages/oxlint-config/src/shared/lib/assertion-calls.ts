@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { writtenValue } from './called-definition.ts';
 import { isMemberNamed, memberName } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
@@ -170,7 +171,7 @@ const expectsFalsy = (call: ESTree.CallExpression): boolean => {
  */
 export const assertsFalse = (references: References, call: ESTree.CallExpression): boolean => {
   const comparison = Option.flatMap(assertedComparison(references, call), ({ equal, expected }) => {
-    return Option.map(literalBoolean(expected), (value) => {
+    return Option.map(literalBoolean(writtenValue(references.sourceCode, expected)), (value) => {
       return value !== equal;
     });
   });

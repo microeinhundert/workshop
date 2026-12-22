@@ -6,7 +6,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 /**
  * The imports of a test file.
  */
-const IMPORTS = "import { assert, expect } from '@effect/vitest';\nimport { deepStrictEqual } from '@effect/vitest/utils';\nimport { Array, Cause, Console, Effect, Exit, Option, Predicate, Result } from 'effect';\n";
+const IMPORTS = "import { assert, expect } from '@effect/vitest';\nimport { assertExitFailure, assertFailure, deepStrictEqual } from '@effect/vitest/utils';\nimport { Array, Cause, Console, Effect, Exit, Option, Predicate, Result, Struct } from 'effect';\n";
 
 /**
  * One rejected case per piece of code, each with the message it earns.
@@ -49,7 +49,8 @@ ruleTester.run('house/no-exit-failure-assertion', noExitFailureAssertion, {
     ...rejected('showHelpAssertion', [
       "expect(failure._tag).toBe('ShowHelp')",
       "assert.propertyVal(failure, '_tag', 'ShowHelp')",
-      "assert.deepStrictEqual(tag, Option.some('ShowHelp'))",
+      "const tag = Option.map(Exit.findErrorOption(exit), Struct.get('_tag')); assert.deepStrictEqual(tag, Option.some('ShowHelp'))",
+      "const tagOf = (exit) => Option.map(Exit.findErrorOption(exit), ({ _tag }) => _tag); assert.deepStrictEqual(tagOf(exit), Option.some('ShowHelp'))",
       "assert.isTrue(failure._tag === 'ShowHelp')",
       "assert.isTrue(Predicate.isTagged(failure, 'ShowHelp'))",
     ]),
@@ -60,6 +61,8 @@ ruleTester.run('house/no-exit-failure-assertion', noExitFailureAssertion, {
       'assert.strictEqual(Exit.isSuccess(exit), false)',
       'expect(Exit.isSuccess(exit)).toBe(false)',
       'expect(Exit.isFailure(exit)).not.toBe(false)',
+      'const expected = true; assert.strictEqual(Exit.isFailure(exit), expected)',
+      'const expected = false; assert.strictEqual(Exit.isSuccess(exit), expected)',
       'assert.isFalse(Array.every(exits, Exit.isSuccess))',
     ]),
     ...rejected('resultFailureAssertion', ['assert.isFalse(Result.isSuccess(read))']),
@@ -92,7 +95,16 @@ ruleTester.run('house/no-exit-failure-assertion', noExitFailureAssertion, {
       'assert.isTrue(!Exit.isFailure(exit))',
       "assert.strictEqual(word, 'Failure')",
       "assert.include(output, 'ShowHelp')",
+      "assert.strictEqual(word, 'ShowHelp')",
     ]),
+    {
+      code: `${IMPORTS}assert.strictEqual(Exit.isFailure(exit), row.fails); expect(Result.isFailure(read)).toBe(row.fails);`,
+      name: 'a gap on purpose: a kind compared with what a row of a table expects, which may be a success',
+    },
+    {
+      code: `${IMPORTS}import { failureTag } from '#tests/helpers/failures.ts'; assert.deepStrictEqual(failureTag(exit), Option.some('ShowHelp'));`,
+      name: 'a gap on purpose: a tag an imported function reads, which may be any word',
+    },
     {
       code: `${IMPORTS}let failed = Exit.isFailure(exit); assert.isTrue(failed);`,
       name: 'a gap on purpose: a test of a kind held by a let, which may hold another by then',
@@ -110,20 +122,52 @@ ruleTester.run('house/no-exit-failure-assertion', noExitFailureAssertion, {
 
 // The kinds that only narrow a value, for an assertion of its failure or for none.
 ruleTester.run('house/no-exit-failure-assertion', noExitFailureAssertion, {
-  invalid: rejected('exitFailureAssertion', Array.map(['console.log(exit.cause)', 'Console.log(exit.cause)', 'yield* Effect.logDebug(exit.cause)', 'const { cause } = exit', 'const seen = exit.cause; console.log(seen)', 'exit.cause'], narrowing)),
+  invalid: rejected(
+    'exitFailureAssertion',
+    Array.map(
+      [
+        'console.log(exit.cause)',
+        'Console.log(exit.cause)',
+        'yield* Effect.logDebug(exit.cause)',
+        'const { cause } = exit',
+        'const seen = exit.cause; console.log(seen)',
+        'exit.cause',
+        'String(exit.cause)',
+        'process.stdout.write(String(exit.cause))',
+        'const later = () => exit.cause',
+        'const later = () => exit.cause; later()',
+        'const later = () => { return exit.cause; }; console.log(later())',
+        'return exit.cause',
+        'console.log(Exit.findErrorOption(exit))',
+        'Array.forEach(exit.cause.reasons, (reason) => { console.log(reason); })',
+      ],
+      narrowing,
+    ),
+  ),
   valid: accepted([
     ...Array.map(
       [
         'const cause = exit.cause; const died = Cause.hasDies(cause); assert.isTrue(died)',
         'const { cause } = exit; assert.isTrue(Cause.hasDies(cause))',
-        'expectDefect(exit.cause)',
-        'return exit.cause',
+        'const expectDefect = (cause) => { assert.isTrue(Cause.hasDies(cause)); }; expectDefect(exit.cause)',
+        'const later = () => exit.cause; assert.isTrue(Cause.hasDies(later()))',
+        'function later() { return exit.cause; } assert.isTrue(Cause.hasDies(later()))',
+        'Array.forEach(exit.cause.reasons, (reason) => { assert.isTrue(Cause.isDieReason(reason)); })',
+        'exit.cause.reasons.forEach((reason) => { assert.isTrue(Cause.isDieReason(reason)); })',
+        'deepStrictEqual(Exit.findErrorOption(exit), Option.some(refused))',
+        'const failure = exit.pipe(Exit.findErrorOption, Option.getOrThrow); assert.include(failure.message, name)',
+        'assertExitFailure(exit, Cause.die(1))',
         'assert.isTrue(Array.every(exit.cause.reasons, Cause.isDieReason))',
         'deepStrictEqual(exit.cause, Cause.die(1))',
       ],
       narrowing,
     ),
     'const run = start(); assert(Exit.isFailure(run.exit)); assert.isTrue(Cause.hasDies(run.exit.cause))',
+    'const causeOf = Effect.fnUntraced(function* (program) { const exit = yield* program; assert(Exit.isFailure(exit)); return exit.cause; }); const test = function* () { assert.isTrue(Cause.hasDies(yield* causeOf(first))); }',
+    'export const causeOf = Effect.fnUntraced(function* (program) { const exit = yield* program; assert(Exit.isFailure(exit)); return exit.cause; })',
+    'export function causeOf(exit) { assert(Exit.isFailure(exit)); return exit.cause; }',
+    'const read = decode(1); assert.isTrue(Result.isFailure(read)); deepStrictEqual(Result.getFailure(read), Option.some(refused))',
+    'const read = decode(1); assert.isTrue(Result.isFailure(read)); assertFailure(read, refused)',
     "const exit = run(program); assert.strictEqual(exit._tag, 'Failure'); assert.isTrue(Cause.hasDies(exit.cause))",
     "const failure = refused(); assert.strictEqual(failure._tag, 'ShowHelp'); assert.deepStrictEqual(failure.errors, [])",
   ]),

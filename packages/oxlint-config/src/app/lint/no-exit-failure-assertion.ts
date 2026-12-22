@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { assertsFalse, isAssertion, literalBoolean } from '../../shared/lib/assertion-calls.ts';
+import { assertedComparison, assertsFalse, isAssertion, literalBoolean } from '../../shared/lib/assertion-calls.ts';
 import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
 import { isNarrowedForAssertion } from '../../shared/lib/failure-reads.ts';
@@ -54,7 +54,7 @@ interface Claim {
  * The message a comparison with a tag earns: one that says a value is tagged `ShowHelp`, or `Failure`, or not
  * `Success`. A value the test goes on to assert the failure of is only narrowed.
  */
-const taggedKind = (references: References, { equal, owner, tag }: TagComparison): Option.Option<string> => {
+const taggedKind = (references: References, { equal, owner, readsTag, tag }: TagComparison): Option.Option<string> => {
   const isNarrowed = Option.exists(owner, (value) => {
     return isNarrowedForAssertion(references, value);
   });
@@ -64,7 +64,7 @@ const taggedKind = (references: References, { equal, owner, tag }: TagComparison
   }
 
   if (tag === SHOW_HELP) {
-    return Option.liftPredicate('showHelpAssertion', Function.constant(equal));
+    return Option.liftPredicate('showHelpAssertion', Function.constant(equal && readsTag));
   }
 
   return Option.liftPredicate('failureTagAssertion', () => {
@@ -134,6 +134,16 @@ const claimedKind = (references: References, { condition, holds }: Claim): Optio
 };
 
 /**
+ * Whether an assertion compares its value with one the file does not write out as `true` or `false`, such as what a row
+ * of a table expects (`row.fails`), which may be a success.
+ */
+const expectsEither = (references: References, call: ESTree.CallExpression): boolean => {
+  return Option.exists(assertedComparison(references, call), ({ expected }) => {
+    return Option.isNone(literalBoolean(writtenValue(references.sourceCode, expected)));
+  });
+};
+
+/**
  * The message an assertion earns; none for one that says which failure it means, or that asserts a success.
  */
 const assertedKind = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
@@ -147,6 +157,10 @@ const assertedKind = (references: References, call: ESTree.CallExpression): Opti
       return taggedKind(references, comparison);
     }),
     Option.orElse(() => {
+      if (expectsEither(references, call)) {
+        return Option.none();
+      }
+
       return Option.flatMap(Array.head(call.arguments), (condition) => {
         return claimedKind(references, {
           condition,
@@ -186,10 +200,12 @@ const assertsAnySchemaError = (context: Context, references: References, call: E
  *
  * Not reported: an assertion of a success; `Exit.isFailure` combined with a test of the cause (`Exit.isFailure(exit) &&
  * Cause.hasDies(exit.cause)`), which says what the failure is; a test of a kind that narrows a value whose cause,
- * failure, message or errors the test then asserts, which printing them does not; and every use outside an assertion.
+ * failure, message or errors the test then asserts, as members or read with `Exit.findErrorOption` and its kin, which
+ * printing or dropping them does not; and every use outside an assertion.
  *
  * Left out on purpose: a test held by a `let`, which may hold another by then, a tag taken out of its value
- * (`const { _tag } = exit`), and `assert.fail` in a branch on the kind.
+ * (`const { _tag } = exit`) or read by an imported function, a kind compared with what the file does not write out
+ * (`row.fails` of a table, whose rows may expect a success), and `assert.fail` in a branch on the kind.
  */
 export const noExitFailureAssertion = defineRule({
   create: (context) => {

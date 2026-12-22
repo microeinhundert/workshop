@@ -1,6 +1,7 @@
 import { Array, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { readsOfDeclared } from './declared-reads.ts';
 import { isEffectFnCall } from './effect-fn-body.ts';
 import { ancestorsInLayer } from './layer-constructions.ts';
 import { isNodeOfType, isRuntimeFunction, listContainsNode, parentOfType, type PropertyNode } from './node-types.ts';
@@ -64,30 +65,6 @@ const isNamedFunction = (references: References, node: ESTree.Node): boolean => 
 };
 
 /**
- * The places that read what a declaration names, not the parameters of a function it declares.
- */
-const usesOf = (references: References, declaration: ESTree.Node): readonly ESTree.Node[] => {
-  return pipe(
-    references.sourceCode.getDeclaredVariables(declaration),
-    Array.filter(({ defs }) => {
-      return Array.some(defs, ({ type }) => {
-        return type === 'FunctionName' || type === 'Variable';
-      });
-    }),
-    Array.flatMap((variable) => {
-      return variable.references;
-    }),
-    Array.flatMap((reference) => {
-      if (!reference.isRead()) {
-        return [];
-      }
-
-      return [reference.identifier];
-    }),
-  );
-};
-
-/**
  * Whether a method or a function is run where it is read: it is called, or handed to a function of Effect that runs it.
  */
 const isRunThere = (references: References, read: ESTree.Node): boolean => {
@@ -118,7 +95,7 @@ const membersOf = (references: References, property: PropertyNode): readonly EST
   return pipe(
     Option.toArray(objectDeclarator(property)),
     Array.flatMap((declarator) => {
-      return usesOf(references, declarator);
+      return readsOfDeclared(references.sourceCode, declarator);
     }),
     Array.flatMap((use) => {
       return Option.toArray(parentOfType(use, 'MemberExpression'));
@@ -169,7 +146,7 @@ const isRunByCallers = (references: References, node: ESTree.Node, uses = 0): bo
     return isFunctionValue(references, node.value) && isLeftToCallers(references, node, isInside);
   }
 
-  const places = isNamedFunction(references, node) ? usesOf(references, node) : [];
+  const places = isNamedFunction(references, node) ? readsOfDeclared(references.sourceCode, node) : [];
 
   if (Array.isReadonlyArrayEmpty(places)) {
     return false;

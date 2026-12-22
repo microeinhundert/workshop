@@ -1,20 +1,25 @@
-import { Array, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { assertedComparison } from './assertion-calls.ts';
-import { writtenValue } from './called-definition.ts';
+import { calledDefinition, writtenValue } from './called-definition.ts';
+import { holdsNode } from './child-nodes.ts';
+import { identifierName } from './effect-source-scope.ts';
 import { isMemberNamed } from './member-name.ts';
+import { isNodeOfType } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { staticString } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * A comparison of a value with a tag written out: the tag, whether they are said to be equal, and the value whose
- * `_tag` is read, where the file shows it.
+ * A comparison of a value with a tag written out: the tag, whether they are said to be equal, whether the file shows
+ * that a `_tag` is read for it, also by a function of the file, and the value it is read from, where it is written
+ * there.
  */
 export interface TagComparison {
   readonly equal: boolean;
   readonly owner: Option.Option<ESTree.Node>;
+  readonly readsTag: boolean;
   readonly tag: string;
 }
 
@@ -54,6 +59,24 @@ const tagOwner = (references: References, side: ESTree.Node): Option.Option<ESTr
 };
 
 /**
+ * Whether a side reads a `_tag`: it names the member, in place, in the `const` it names or in the function of the file
+ * it calls (`Option.map(failure, Struct.get('_tag'))`, `({ _tag }) => _tag`).
+ */
+const isReadOfTag = ({ sourceCode }: References, side: ESTree.Node): boolean => {
+  const read = writtenValue(sourceCode, side);
+
+  const called = Option.flatMap(Option.liftPredicate(read, isNodeOfType('CallExpression')), (call) => {
+    return calledDefinition(sourceCode, call);
+  });
+
+  return Array.some([read, ...Option.toArray(called)], (code) => {
+    return holdsNode(code, sourceCode.visitorKeys, (node) => {
+      return Option.contains(Option.orElse(identifierName(node), Function.constant(staticString(node))), '_tag');
+    });
+  });
+};
+
+/**
  * The comparison of two sides, when one of them spells a tag.
  */
 const comparisonOf = (references: References, { equal, left, right }: Sides): Option.Option<TagComparison> => {
@@ -65,6 +88,7 @@ const comparisonOf = (references: References, { equal, left, right }: Sides): Op
       return {
         equal,
         owner: tagOwner(references, other),
+        readsTag: isReadOfTag(references, other),
         tag,
       };
     });
@@ -92,6 +116,7 @@ const propertyComparison = (references: References, call: ESTree.CallExpression)
       {
         equal: isReferenceTo(references, call.callee, ['assert.propertyVal']),
         owner: Option.some<ESTree.Node>(owner),
+        readsTag: true,
         tag,
       },
       () => {
@@ -148,6 +173,7 @@ export const conditionTag = (references: References, condition: ESTree.Node): Op
         return {
           equal: true,
           owner: Option.some(owner),
+          readsTag: true,
           tag,
         };
       });

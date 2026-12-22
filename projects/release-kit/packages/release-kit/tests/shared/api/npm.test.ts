@@ -7,7 +7,6 @@ import { Array, Effect, Exit, Option, pipe, String } from 'effect';
 import { DIST_TAG_FIX } from '#src/shared/api/npm-staging.ts';
 import { NpmCommandFailed } from '#src/shared/model/npm-failures.ts';
 import type { RegistryVersion } from '#src/shared/model/npm-records.ts';
-import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { secondsFromFirst, TRANSIENT_TRY_SECONDS } from '#tests/helpers/elapsed-retries.ts';
 import { jsonResponse } from '#tests/helpers/json-response.ts';
 import { emptyRegistry, linesStarting, overScriptedNpm, withNpmVersion } from '#tests/helpers/scripted-npm.ts';
@@ -132,7 +131,13 @@ layer(NodeServices.layer)('npm over its command line and registry', (it) => {
         return pipe(process.line, String.startsWith('npm dist-tag'));
       });
 
-      assert.deepStrictEqual(failureTag(run.exit), Option.some('NpmCommandFailed'));
+      assertSome(
+        Exit.findErrorOption(run.exit),
+        NpmCommandFailed.make({
+          fix: 'Rerun the job once the registry answers again.',
+          message: 'npm failed moving the dist-tag latest of @acme/widgets to 1.2.0 (E503): npm error code E503\nnpm error 503 Service Unavailable; the registry still did not answer after 5 tries.',
+        }),
+      );
       assert.deepStrictEqual(
         secondsFromFirst(
           Array.map(tries, (process) => {
