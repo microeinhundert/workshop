@@ -71,6 +71,9 @@ const syncedIn = Effect.fnUntraced(function* (times: number, options: Omit<RunOp
       },
     ),
     times,
+    {
+      concurrency: 1,
+    },
   );
 
   return syncs;

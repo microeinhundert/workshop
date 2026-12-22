@@ -71,7 +71,9 @@ layer(NodeServices.layer)('The declaration emit of the build', (it) => {
           },
         );
 
-        const runs = yield* Effect.replicateEffect(emit, EMITS);
+        const runs = yield* Effect.replicateEffect(emit, EMITS, {
+          concurrency: 1,
+        });
 
         const [first, ...others] = runs;
 

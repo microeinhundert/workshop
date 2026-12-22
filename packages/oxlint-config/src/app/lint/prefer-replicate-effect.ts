@@ -183,7 +183,7 @@ export const preferReplicateEffect = defineRule({
     },
     messages: {
       replicateEffect:
-        'Run one effect a number of times with `Effect.replicateEffect(effect, count)` (sequential by default; `{ concurrency }` and `{ discard: true }` as options), not `Effect.forEach` over `Array.from({ length: count })`, `Array.range(1, count)` or `Array.makeBy(count, () => …)` with a callback that ignores its element. `Array.range` and `Array.makeBy` run at least once, where `replicateEffect` runs zero times for a count below 1: guard a count that may be below 1. `replicateEffect` builds the effect once and runs that value each time: wrap a callback that computes a value before it returns its effect in `Effect.suspend(() => …)` first, or every run repeats the first value.',
+        'Run one effect a number of times with `Effect.replicateEffect(effect, count, { concurrency: 1 })` (`{ discard: true }` beside it drops the results), not `Effect.forEach` over `Array.from({ length: count })`, `Array.range(1, count)` or `Array.makeBy(count, () => …)` with a callback that ignores its element. `Array.range` and `Array.makeBy` run at least once, where `replicateEffect` runs zero times for a count below 1: guard a count that may be below 1. `replicateEffect` builds the effect once and runs that value each time: wrap a callback that computes a value before it returns its effect in `Effect.suspend(() => …)` first, or every run repeats the first value.',
     },
     type: 'suggestion',
   },

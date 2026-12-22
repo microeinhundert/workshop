@@ -273,7 +273,9 @@ describe('sentry tracing', () => {
   describe('the transactions', () => {
     it.effect('keeps at most 1000 child spans of a transaction', () => {
       return Effect.gen(function* () {
-        const steps = Effect.replicateEffect(Effect.withSpan(Effect.void, 'step'), 1001);
+        const steps = Effect.replicateEffect(Effect.withSpan(Effect.void, 'step'), 1001, {
+          concurrency: 1,
+        });
 
         const { sent } = yield* runWithSentry(Effect.withSpan(steps, 'import'), {
           tracesSampleRate: 1,

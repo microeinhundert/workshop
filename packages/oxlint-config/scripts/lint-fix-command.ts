@@ -55,6 +55,7 @@ const fixPasses = Effect.fn('fixPasses')((directory: string, name: string) => {
  */
 export const fixAndFormat = <Failure, Context>(fix: Effect.Effect<unknown, Failure, Context>, format: Effect.Effect<unknown, Failure, Context>) => {
   return Effect.replicateEffect(Effect.andThen(fix, format), FIX_FORMAT_ROUNDS, {
+    concurrency: 1,
     discard: true,
   });
 };
