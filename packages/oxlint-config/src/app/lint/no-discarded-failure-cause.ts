@@ -281,10 +281,9 @@ const discardsFailure = (handling: HandlerCall, handler: ESTree.Node): boolean =
  * Only the handler's own returned expressions are looked at. Left alone on purpose: a failure built in a nested or an
  * imported function, held by a name (`() => failure`), written as a cause (`Effect.failCause(…)`) or yielded by a
  * generator, an effect that the file shows to be no failure where the handler returns it itself, not given to
- * `Effect.fail` (`PubSub.make({ … })`), and the handlers of failures that
- * carry nothing (those of the tags `NoSuchElementError` and `TimeoutError`, one or a list of them, and a handler
- * mapping the failure of an effect built directly with `Effect.fromNullishOr` or `fromOption`, called or passed as the
- * pipe step before it).
+ * `Effect.fail` (`PubSub.make({ … })`), and the handlers of failures that carry nothing (those of the tags
+ * `NoSuchElementError` and `TimeoutError`, one or a list of them, and a handler mapping the failure of an effect built
+ * directly with `Effect.fromNullishOr` or `fromOption`, called or passed as the pipe step before it).
  *
  * It also rejects an `onFailure` of a `Result.match` over a `Result.try` that reads no parameter, whatever it returns
  * ({@link droppedThrow}): `Result.try` catches everything the call throws, a bug's throw too, and the match drops it

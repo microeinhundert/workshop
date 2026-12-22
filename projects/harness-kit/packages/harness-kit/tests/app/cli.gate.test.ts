@@ -13,9 +13,10 @@ import { binEnvironment, freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 const SCENARIO_TIMEOUT = Duration.seconds(60);
 
 /**
- * Starts an exclusive run as gate `holder` of a command that runs until the file `released` is there, a minute at most,
- * and goes on once that command runs and the runner printed where its record is, or once the runner ended before. A
- * fixed wait would be over before that on a busy machine.
+ * Starts an exclusive run as gate `holder` of a command that runs until the file `released` is there, or gives up after
+ * 600 looks at it a tenth of a second apart (a minute at least, longer on a busy machine), and goes on once that
+ * command runs and the runner printed where its record is, or once the runner ended before. A fixed wait would be over
+ * before that on a busy machine.
  */
 const STARTED_HOLDER = unindent`
   node "$1" gate run --exclusive holder -- sh -c 'touch "$1/started"; i=0; until [ -e "$1/released" ] || [ "$i" -ge 600 ]; do sleep 0.1; i=$((i + 1)); done' held "$2" > "$2/holder.out" 2>&1 &
