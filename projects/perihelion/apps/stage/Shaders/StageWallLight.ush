@@ -1,0 +1,33 @@
+#pragma once
+
+/**
+ * The light the LED wall throws on a place in the hall, from the picture its screens show in this very frame: the
+ * picture's own content (`StageLed.ush`), read at a few points of each screen as coarse as they stand apart.
+ */
+
+#include "/Project/Perihelion/StageLed.ush"
+
+/**
+ * The light of one screen at `Point` as an average over all directions, relative to the light of a full white. The
+ * screen hangs upright from `Low` to `High`, across from the centre line and up, at `Depth` on the plan, all in the
+ * plan's metres, and is read at `Reads` points across and up.
+ */
+float3 StageScreenLight(float3 Point, float2 Low, float2 High, float Depth, int2 Reads, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	const float2 Cell = (High - Low) / Reads;
+	float3 Sum = 0.0;
+
+	for (int Across = 0; Across < Reads.x; Across++)
+	{
+		for (int Up = 0; Up < Reads.y; Up++)
+		{
+			const float2 Read = Low + (float2(Across, Up) + 0.5) * Cell;
+			const float3 Way = float3(Read, Depth) - Point;
+			const float Squared = dot(Way, Way);
+			const float Directions = Cell.x * Cell.y * abs(Way.z) / (4.0 * PI * Squared * sqrt(Squared));
+			Sum += saturate(StageLedContentWithin(Read, Cell, Turbulence, TurbulenceSampler, Show)) * Directions;
+		}
+	}
+
+	return Sum;
+}

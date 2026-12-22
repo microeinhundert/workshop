@@ -125,9 +125,9 @@ namespace Perihelion::PropsLayout
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			for (const double X : {3.65, 8.35, 16.3})
+			for (const double Slot : Co2NozzleSlots)
 			{
-				Nozzles.Add(FVector(Side * X, DeckTop, 5.14));
+				Nozzles.Add(FVector(Side * Slot * ApronPitch, DeckTop, 5.14));
 			}
 		}
 

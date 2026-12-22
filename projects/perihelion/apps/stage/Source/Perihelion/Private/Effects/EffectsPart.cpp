@@ -5,12 +5,14 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "UObject/UObjectIterator.h"
 
 #include "EffectDevices.h"
+#include "Effects/EffectSettings.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "RigLights.h"
@@ -49,16 +51,11 @@ namespace
 	constexpr double FlameLightReach = 60.0;
 	constexpr double SparkLightReach = 25.0;
 
-	TAutoConsoleVariable<bool> EffectsShown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them as the solo View does."));
-
 	/**
 	 * What it costs and shows is measured by turning it off (#2538).
 	 */
 	TAutoConsoleVariable<bool> FogFollows(TEXT("Perihelion.Effects.FogFollows"), true,
 		TEXT("Whether the haze is lit afresh in a frame in which the effects' light changes, so a flame's glow goes out with it; 0 blends every frame from the last as the engine does, which leaves the glow behind."));
-
-	TAutoConsoleVariable<float> JudgingLumens(TEXT("Perihelion.Effects.JudgingLumens"), 0.0f,
-		TEXT("The output of two spots, lumens, that light the apron from the front of house and from behind for judging the effects under real fixture output (a flagship head gives about 50,000); 0 leaves them off."));
 
 	/**
 	 * Off by default: in one alternated run at 7.8 s, the ten shadowed flames cost 11.5 to 15.5 ms more a frame than unshadowed ones (Lumen's scene lighting 6.9 to 8 ms, MegaLights 4.2 to 7.5 ms) at
@@ -66,17 +63,44 @@ namespace
 	 */
 	TAutoConsoleVariable<bool> FlameShadows(TEXT("Perihelion.Effects.FlameShadows"), false, TEXT("Whether the flames' lights cast shadows: the trusses, the heads and the players throw them across the deck and the haze."));
 
-	/** A held stage shows no new frame, so a change to the settings above shows the last frame again with them. */
+	/**
+	 * Whether the fountains' lights cast shadows, to measure what they cost beside the flames'.
+	 */
+	TAutoConsoleVariable<bool> SparkShadows(TEXT("Perihelion.Effects.SparkShadows"), false, TEXT("Whether the spark fountains' lights cast shadows, on surfaces and in the haze."));
+
+	/**
+	 * Has a light cast shadows or none.
+	 */
+	void Shadow(UPointLightComponent& Light, const bool bCastsShadows)
+	{
+		if ((Light.CastShadows != 0) != bCastsShadows)
+		{
+			Light.SetCastShadows(bCastsShadows);
+		}
+	}
+
+	/**
+	 * Shows the devices again where a setting they read changes.
+	 */
 	const FAutoConsoleVariableSink EffectsSettingsSink(FConsoleCommandDelegate::CreateLambda([]() {
 		static bool bIsShownSetting = true;
+		static bool bMarchedSetting = true;
 		static float JudgingSetting = 0.0f;
 		static bool bShadowSetting = false;
+		static bool bSparkShadowSetting = false;
+		const bool bIsShown = EffectSettings::AreShown();
+		const bool bIsMarched = EffectSettings::AreJetsMarched();
+		const float Judging = EffectSettings::JudgingLumens();
+		const bool bCastsShadows = FlameShadows.GetValueOnGameThread();
+		const bool bSparksCastShadows = SparkShadows.GetValueOnGameThread();
 
-		if (bIsShownSetting != EffectsShown.GetValueOnGameThread() || JudgingSetting != JudgingLumens.GetValueOnGameThread() || bShadowSetting != FlameShadows.GetValueOnGameThread())
+		if (bIsShownSetting != bIsShown || bMarchedSetting != bIsMarched || JudgingSetting != Judging || bShadowSetting != bCastsShadows || bSparkShadowSetting != bSparksCastShadows)
 		{
-			bIsShownSetting = EffectsShown.GetValueOnGameThread();
-			JudgingSetting = JudgingLumens.GetValueOnGameThread();
-			bShadowSetting = FlameShadows.GetValueOnGameThread();
+			bSparkShadowSetting = bSparksCastShadows;
+			bIsShownSetting = bIsShown;
+			bMarchedSetting = bIsMarched;
+			JudgingSetting = Judging;
+			bShadowSetting = bCastsShadows;
 			UPerihelionEffectsPart::ShowSettings();
 		}
 	}));
@@ -173,19 +197,17 @@ void UPerihelionEffectsPart::Build()
 		SparkLights.Add(&Sparks);
 	}
 
-	// The judging lights: a flagship head's output from the front of house and from behind, to judge the effects under real fixture output while the rig is not yet there.
-	const FVector Target(0.0, 3.5, 5.2);
-	const FVector Mounts[] = {FVector(0.0, 9.0, 24.0), FVector(-3.0, 11.0, -3.0)};
-	for (int32 Mount = 0; Mount < UE_ARRAY_COUNT(Mounts); ++Mount)
+	for (int32 Mount = 0; Mount < EffectSettings::JudgingMounts.Num(); ++Mount)
 	{
+		const FVector Hung = StageSpace::Position(EffectSettings::JudgingMounts[Mount]);
 		USpotLightComponent& Spot = NewPiece<USpotLightComponent>(*FString::Printf(TEXT("EffectsJudgingLight%d"), Mount), *this);
-		Spot.SetRelativeLocation(StageSpace::Position(Mounts[Mount]));
-		Spot.SetRelativeRotation((StageSpace::Position(Target) - StageSpace::Position(Mounts[Mount])).Rotation());
+		Spot.SetRelativeLocation(Hung);
+		Spot.SetRelativeRotation((StageSpace::Position(EffectSettings::JudgingTarget) - Hung).Rotation());
 		Spot.SetIntensityUnits(ELightUnits::Lumens);
 		Spot.bUseTemperature = true;
 		Spot.Temperature = Mount == 0 ? 6500.0f : 8000.0f;
-		Spot.OuterConeAngle = 18.0f;
-		Spot.InnerConeAngle = 12.0f;
+		Spot.OuterConeAngle = static_cast<float>(EffectSettings::JudgingConeDegrees);
+		Spot.InnerConeAngle = static_cast<float>(EffectSettings::JudgingFlatDegrees);
 		Spot.AttenuationRadius = 6000.0f;
 		Spot.bAllowMegaLights = true;
 		// What is judged is how the light falls on the effects, which its own shaft through the haze would hide.
@@ -256,6 +278,15 @@ void UPerihelionEffectsPart::BeginPlay()
 		{
 			if (Device->GetAsset())
 			{
+				TArray<UMaterialInterface*> Materials;
+				Device->GetUsedMaterials(Materials);
+
+				// Until a material's shaders are compiled the engine draws its grey default in its place.
+				for (UMaterialInterface* const Material : Materials)
+				{
+					Material->EnsureIsComplete();
+				}
+
 				Device->InitializeSystem();
 				Device->PrecachePSOs();
 			}
@@ -312,18 +343,19 @@ void UPerihelionEffectsPart::ShowDevices()
 	using namespace Perihelion;
 
 	const FEffectDevicesState& Devices = ShownDevices;
-	const bool bIsShown = !bIsShownSolo && EffectsShown.GetValueOnGameThread();
+	const bool bIsShown = !bIsShownSolo && EffectSettings::AreShown();
+	const bool bHasPuffs = bIsShown && !EffectSettings::AreJetsMarched();
 	const bool bCastsShadows = FlameShadows.GetValueOnGameThread();
 
 	for (UPointLightComponent* const Spot : JudgingLights)
 	{
-		Shine(*Spot, JudgingLumens.GetValueOnGameThread());
+		Shine(*Spot, EffectSettings::JudgingLumens());
 	}
 
 	for (int32 Jet = 0; Jet < Co2Jets.Num() && Jet < JetCount; ++Jet)
 	{
 		const FCo2JetState& State = Devices.Co2Jets[Jet];
-		const bool bIsDrawn = bIsShown && EffectDevices::IsShowing(State.Shot, EffectDevices::Co2VisibleSeconds(State.Shot));
+		const bool bIsDrawn = bHasPuffs && EffectDevices::IsShowing(State.Shot, EffectDevices::Co2VisibleSeconds(State.Shot));
 		Draw(*Co2Jets[Jet], DrawnJets[Jet], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), nullptr, -1.0f, nullptr, -1.0f);
 	}
 
@@ -339,10 +371,7 @@ void UPerihelionEffectsPart::ShowDevices()
 		UPointLightComponent& Light = *FlameLights[Unit];
 		Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
 
-		if ((Light.CastShadows != 0) != bCastsShadows)
-		{
-			Light.SetCastShadows(bCastsShadows);
-		}
+		Shadow(Light, bCastsShadows);
 
 		if (Light.IsVisible())
 		{
@@ -371,6 +400,7 @@ void UPerihelionEffectsPart::ShowDevices()
 
 		UPointLightComponent& Light = *SparkLights[Machine];
 		Shine(Light, bIsShown ? EffectDevices::FountainFluxAt(State) : 0.0);
+		Shadow(Light, SparkShadows.GetValueOnGameThread());
 
 		if (Light.IsVisible())
 		{

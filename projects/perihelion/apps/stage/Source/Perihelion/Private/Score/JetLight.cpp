@@ -12,7 +12,7 @@ namespace Perihelion::Score
 		 * The level a plume is lit at, 0 to 1 of a head's full output, the seconds the light takes to rise with the blast, and those it takes to go with the cloud that hangs once the valve
 		 * has closed.
 		 */
-		constexpr double PlumeLevel = 0.35;
+		constexpr double PlumeLevel = 0.1;
 		constexpr double RiseSeconds = 0.3;
 		constexpr double HangSeconds = 2.4;
 
