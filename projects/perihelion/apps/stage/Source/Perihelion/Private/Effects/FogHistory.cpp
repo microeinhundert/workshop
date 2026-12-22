@@ -2,56 +2,25 @@
 
 #include "HAL/IConsoleManager.h"
 #include "Logging/StructuredLog.h"
-#include "Misc/CommandLine.h"
 
+/**
+ * What the effects say of the fog's history.
+ */
 DEFINE_LOG_CATEGORY_STATIC(LogPerihelionFogHistory, Log, All);
 
 namespace
 {
 	/**
-	 * How much of the light may change from one frame to the next for the haze to count as steady: a hundredth, under what an eye tells.
+	 * How much of the light may change from one frame to the next for the haze to count as steady: a hundredth, under
+	 * what an eye tells.
 	 */
 	constexpr double SteadyShare = 0.01;
 
 	/**
-	 * The priority the weight is written at: the last below a run's own settings. A capture's `--set` is a line of the engine settings' `[ConsoleVariables]`, which the engine applies at
-	 * `ECVF_SetBySystemSettingsIni` (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
+	 * How many frames the sample count is raised for at the start of a run. One draws with every pipeline; two more
+	 * leave room for a first frame the renderer drops.
 	 */
-	constexpr EConsoleVariableFlags Priority = ECVF_SetByProjectSetting;
-
-	constexpr const TCHAR* WeightName = TEXT("r.VolumetricFog.HistoryWeight");
-
-	/**
-	 * The fog's weight, null where the renderer has none.
-	 */
-	IConsoleVariable* Weight()
-	{
-		return IConsoleManager::Get().FindConsoleVariable(WeightName);
-	}
-
-	/**
-	 * The priority a variable was last set at.
-	 */
-	uint32 PriorityOf(const IConsoleVariable& Variable)
-	{
-		return static_cast<uint32>(Variable.GetFlags() & ECVF_SetByMask);
-	}
-
-	/**
-	 * Whether the weight is set above the effects' own priority, where they leave it as it is.
-	 */
-	bool IsSetAbove(const IConsoleVariable& Variable)
-	{
-		return PriorityOf(Variable) > static_cast<uint32>(Priority);
-	}
-
-	/**
-	 * Whether whoever runs this game chose the weight: at the console, as a bench's variant does, or on the command line, as a capture's `--set` does.
-	 */
-	bool IsChosenForRun(const IConsoleVariable& Variable)
-	{
-		return PriorityOf(Variable) == static_cast<uint32>(ECVF_SetByConsole) || FCString::Stristr(FCommandLine::Get(), WeightName) != nullptr;
-	}
+	constexpr uint64 WarmFrames = 3;
 }
 
 FFogHistory::~FFogHistory()
@@ -67,50 +36,62 @@ void FFogHistory::Follow(const double Lumens)
 
 	if (bIsSteady)
 	{
-		Release();
-		return;
+		Settle();
 	}
-
-	IConsoleVariable* const Variable = Weight();
-
-	if (!Variable || Found)
+	else if (Weight.Hold())
 	{
-		return;
+		Samples.Hold();
 	}
-
-	if (!IsSetAbove(*Variable))
+	else
 	{
-		Found = Variable->GetFloat();
-		Variable->Set(0.0f, Priority);
+		Samples.Release();
+		SayWhereKept();
 	}
-	else if (!IsChosenForRun(*Variable) && !bHasSaidSet)
+}
+
+void FFogHistory::Warm()
+{
+	if (!WarmUntil)
 	{
-		UE_LOGFMT(LogPerihelionFogHistory, Error, "A flame's glow stays in the haze after the flame: {Variable} is set by {Setter}, above the effects, which drop it while their light changes. Take the line out of the settings.", WeightName,
-			GetConsoleVariableSetByName(Variable->GetFlags()));
-		bHasSaidSet = true;
+		WarmUntil = GFrameCounter + WarmFrames;
+		Samples.Hold();
 	}
 }
 
 void FFogHistory::Release()
 {
-	if (!Found)
-	{
-		return;
-	}
-
-	// A setting made for the run since the history was dropped stands.
-	if (IConsoleVariable* const Variable = Weight(); Variable && !IsSetAbove(*Variable))
-	{
-		Variable->Set(*Found, Priority);
-	}
-
-	Found.Reset();
+	Weight.Release();
+	Samples.Release();
 }
 
 void FFogHistory::ReleaseWhereIdle()
 {
 	if (GFrameCounter > FollowedFrame + 1)
 	{
-		Release();
+		Settle();
 	}
+}
+
+void FFogHistory::Settle()
+{
+	Weight.Release();
+
+	if (GFrameCounter >= WarmUntil.Get(0))
+	{
+		Samples.Release();
+	}
+}
+
+void FFogHistory::SayWhereKept()
+{
+	const IConsoleVariable* const Variable = Weight.Variable();
+
+	if (!Variable || Weight.IsChosenForRun() || bHasSaidSet)
+	{
+		return;
+	}
+
+	UE_LOGFMT(LogPerihelionFogHistory, Error, "A flame's glow stays in the haze after the flame: {Variable} is set by {Setter}, above the effects, which drop it while their light changes. Take the line out of the settings.", Weight.GetName(),
+		GetConsoleVariableSetByName(Variable->GetFlags()));
+	bHasSaidSet = true;
 }

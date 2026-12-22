@@ -1,6 +1,8 @@
 using UnrealBuildTool;
 
-/// <summary>The editor module: the Generator, which builds the stage's meshes, materials, textures and map from code.</summary>
+/**
+ * The editor module: the Generator, which builds the stage's meshes, materials, textures and map from code.
+ */
 public class PerihelionEditor : ModuleRules
 {
 	public PerihelionEditor(ReadOnlyTargetRules Target) : base(Target)
@@ -10,8 +12,8 @@ public class PerihelionEditor : ModuleRules
 			new string[] { "AnimationCore", "AssetRegistry", "Core",          "CoreUObject", "DynamicMesh", "Engine", "GeometryCore",          "GeometryFramework", "GeometryScriptingCore", "MaterialEditor", "MeshConversion", "MeshDescription", "Niagara",
 						   "NiagaraCore",   "NiagaraEditor", "NiagaraShader", "Perihelion",  "RenderCore",  "RHI",    "StaticMeshDescription", "UnrealEd" });
 
-		// The effects' lightweight (stateless) Niagara emitters are declared only in Niagara's Internal headers (their modules' shader parameters in NiagaraShader's), which UnrealBuildTool
-		// shares with engine modules alone.
+		// The effects' lightweight (stateless) Niagara emitters are declared only in Niagara's Internal headers (their
+		// modules' shader parameters in NiagaraShader's), which UnrealBuildTool shares with engine modules alone.
 		PrivateIncludePaths.Add(System.IO.Path.Combine(EngineDirectory, "Plugins", "FX", "Niagara", "Source", "Niagara", "Internal"));
 		PrivateIncludePaths.Add(System.IO.Path.Combine(EngineDirectory, "Plugins", "FX", "Niagara", "Source", "NiagaraShader", "Internal"));
 	}
