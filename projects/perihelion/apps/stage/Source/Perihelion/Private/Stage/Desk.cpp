@@ -4,13 +4,19 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** How far into the next act a jump lands, seconds. */
+		/**
+		 * How far into the next act a jump lands, seconds.
+		 */
 		constexpr double NextActEntrySeconds = 1.25;
 
-		/** Every channel, in the order `Release` lists them. */
+		/**
+		 * Every channel, in the order `Release` lists them.
+		 */
 		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers};
 
-		/** A moment wrapped into the score's loop. */
+		/**
+		 * A moment wrapped into the score's loop.
+		 */
 		double Wrapped(const double Seconds)
 		{
 			const double Wrapped = FMath::Fmod(Seconds, Score::LoopSeconds);
@@ -18,19 +24,28 @@ namespace Perihelion
 			return Wrapped < 0.0 ? Wrapped + Score::LoopSeconds : Wrapped;
 		}
 
-		/** The moment of a step of the show, counted from its start: the show is cut into the mechanics' steps, so every way to a moment samples the heads' targets at the same ones. */
+		/**
+		 * The moment of a step of the show, counted from its start: the show is cut into the mechanics' steps, so every
+		 * way to a moment samples the heads' targets at the same ones.
+		 */
 		double MomentOf(const int32 Step)
 		{
 			return Step / FDesk::MechanicsStepsASecond;
 		}
 
-		/** How far before a shot's start the record looks for the shot before it, seconds. */
+		/**
+		 * How far before a shot's start the record looks for the shot before it, seconds.
+		 */
 		constexpr double ShotGapSeconds = 1e-6;
 
-		/** The most shots before the latest the record looks back over: more than any device fires in the score's loop. */
+		/**
+		 * The most shots before the latest the record looks back over: more than any device fires in the score's loop.
+		 */
 		constexpr int32 MostEarlierShots = 64;
 
-		/** The source a channel's values come from, by whether the programmer holds any of them. */
+		/**
+		 * The source a channel's values come from, by whether the programmer holds any of them.
+		 */
 		EPerihelionControlSource SourceOf(const bool bIsAnyHeld)
 		{
 			return bIsAnyHeld ? EPerihelionControlSource::Programmer : EPerihelionControlSource::Playback;
@@ -135,7 +150,8 @@ namespace Perihelion
 
 	void FDesk::Advance(const double WorldSeconds)
 	{
-		// Frozen, nothing runs: the heads stay where the moment's pre-roll landed them, so a capture reads the same frame however long loading and shaders took.
+		// Frozen, nothing runs: the heads stay where the moment's pre-roll landed them, so a capture reads the same
+		// frame however long loading and shaders took.
 		if (bIsFrozen)
 		{
 			return;
@@ -152,8 +168,10 @@ namespace Perihelion
 			++Changes;
 		}
 
-		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's heads do not depend on the frames that led to it. The show is sampled at its own steps, so a cue
-		// on one of them starts there whatever rounding the frames before it left; a hold that ends between two leaves the mechanics out of step with the show, and each takes its nearest.
+		// The mechanics run in whole steps, each to the targets sampled at its start, so a moment's heads do not depend
+		// on the frames that led to it. The show is sampled at its own steps, so a cue on one of them starts there
+		// whatever rounding the frames before it left; a hold that ends between two leaves the mechanics out of step
+		// with the show, and each takes its nearest.
 		SinceStep += bIsShowMoving ? World * Transport.Rate : World;
 
 		while (SinceStep >= MechanicsStepSeconds)
@@ -166,7 +184,8 @@ namespace Perihelion
 			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving;
 		}
 
-		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way and a shot an effect device fired change what the stage shows.
+		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way and a shot an effect
+		// device fired change what the stage shows.
 		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bWereDevicesShowing))
 		{
 			++Changes;
@@ -273,15 +292,16 @@ namespace Perihelion
 
 	void FDesk::Retarget()
 	{
-		// Frozen, the heads and the trusses land on the new targets as a jump to the moment would, which no time between commands changes.
+		// Frozen, the heads and the trusses land on the new targets as a jump to the moment would, which no time
+		// between commands changes.
 		if (bIsFrozen)
 		{
 			PreRoll();
 			return;
 		}
 
-		// The heads and the hoists take their new targets with the desk's next frame, as real ones do: where one is and how fast it moves carries on through a command. Until that step runs, it
-		// counts as moving.
+		// The heads and the hoists take their new targets with the desk's next frame, as real ones do: where one is and
+		// how fast it moves carries on through a command. Until that step runs, it counts as moving.
 		bIsRigMoving = true;
 		TakeShots(!TakenSeconds.IsSet() || *TakenSeconds != Transport.Seconds);
 	}
@@ -296,7 +316,8 @@ namespace Perihelion
 		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
 		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
 
-		// Rebuilt, each device's shots back to the show's start, as playing up to the moment fires them: the shot before one is the device's shot just before it started.
+		// Rebuilt, each device's shots back to the show's start, as playing up to the moment fires them: the shot
+		// before one is the device's shot just before it started.
 		TArray<TPair<double, FEffectDevicesState>> Sampled;
 		const auto DevicesAt = [this, &Sampled](const double Seconds) -> const FEffectDevicesState& {
 			const TPair<double, FEffectDevicesState>* const Known = Sampled.FindByPredicate([Seconds](const TPair<double, FEffectDevicesState>& Sample) {
@@ -347,7 +368,8 @@ namespace Perihelion
 		const TStaticArray<FDeviceShot*, EffectDevices::ShotCount> Shots = EffectDevices::ShotsOf(Devices);
 		const TStaticArray<const FDeviceShot*, EffectDevices::ShotCount> Held = EffectDevices::ShotsOf(MomentDevices);
 
-		// A shot the moment still holds runs on the devices' clock from when it fired; one the show or a later command changed waits for `TakeShots`.
+		// A shot the moment still holds runs on the devices' clock from when it fired; one the show or a later command
+		// changed waits for `TakeShots`.
 		for (int32 Shot = 0; Shot < EffectDevices::ShotCount; ++Shot)
 		{
 			if (Shots[Shot]->bHasFired && EffectDevices::IsSameShot(*Shots[Shot], *Held[Shot]))
@@ -366,7 +388,8 @@ namespace Perihelion
 
 	void FDesk::PreRoll()
 	{
-		// The run ends on the show's last step before the moment, and the moment stands the rest of a step after it, as playing up to it leaves them.
+		// The run ends on the show's last step before the moment, and the moment stands the rest of a step after it, as
+		// playing up to it leaves them.
 		const int32 Last = FMath::FloorToInt32(Transport.Seconds * MechanicsStepsASecond);
 		const int32 First = Last - FMath::RoundToInt32(PreRollSeconds * MechanicsStepsASecond);
 
@@ -382,8 +405,9 @@ namespace Perihelion
 			TargetAt(Wrapped(MomentOf(Step)));
 		}
 
-		// The trusses hang where they are asked to at once, moving on with a show that plays: a hoist takes longer to a mark than any run-up lasts. In a show that stands they stand where the moment
-		// has them, between two steps too.
+		// The trusses hang where they are asked to at once, moving on with a show that plays: a hoist takes longer to a
+		// mark than any run-up lasts. In a show that stands they stand where the moment has them, between two steps
+		// too.
 		if (IsShowMoving())
 		{
 			Hoists.Settle(HeightsBefore, HoistHeights, MechanicsStepSeconds);

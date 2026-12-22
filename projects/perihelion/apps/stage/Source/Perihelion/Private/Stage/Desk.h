@@ -18,94 +18,149 @@
 namespace Perihelion
 {
 	/**
-	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the programmer the Director's values go into, and the View. Everything it shows follows from the commands
-	 * and the time advanced alone, never from the wall clock, so the same commands always give the same show. It takes commands as their boundary checked them, every number finite and in
-	 * its range: Remote Control's (`RemoteControlGuard`) and the command line's (`FLaunchSwitches`).
+	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the programmer the Director's
+	 * values go into, and the View. Everything it shows follows from the commands and the time advanced alone, never
+	 * from the wall clock, so the same commands always give the same show. It takes commands as their boundary checked
+	 * them, every number finite and in its range: Remote Control's (`RemoteControlGuard`) and the command line's
+	 * (`FLaunchSwitches`).
 	 */
 	class FDesk
 	{
 	public:
-		/** How long one act lasts, seconds. */
+		/**
+		 * How long one act lasts, seconds.
+		 */
 		static constexpr double ActSeconds = Score::LoopSeconds / ActCount;
 
-		/** The longest step one advance takes on the timeline, seconds, so a hitch of the game thread does not jump the show. */
+		/**
+		 * The longest step one advance takes on the timeline, seconds, so a hitch of the game thread does not jump the
+		 * show.
+		 */
 		static constexpr double LongestStepSeconds = 0.5;
 
-		/** Moves the transport to a moment and sets whether and how fast it plays. */
+		/**
+		 * Moves the transport to a moment and sets whether and how fast it plays.
+		 */
 		void SetTransport(const FPerihelionTransport& Command);
 
-		/** Clears what the programmer holds on channels, so playback takes them over again. */
+		/**
+		 * Clears what the programmer holds on channels, so playback takes them over again.
+		 */
 		void Release(const FPerihelionRelease& Command);
 
-		/** Programs the fields of the show's state the command sets. */
+		/**
+		 * Programs the fields of the show's state the command sets.
+		 */
 		void SetShow(const FPerihelionShowParameters& Command);
 
-		/** Programs the heads the command names, entry by entry. */
+		/**
+		 * Programs the heads the command names, entry by entry.
+		 */
 		void SetFixtures(const FPerihelionFixtures& Command);
 
-		/** Programs the rails and flown battens the command names, entry by entry. */
+		/**
+		 * Programs the rails and flown battens the command names, entry by entry.
+		 */
 		void SetTrusses(const FPerihelionTrusses& Command);
 
-		/** Programs the laser projectors the command names, entry by entry. */
+		/**
+		 * Programs the laser projectors the command names, entry by entry.
+		 */
 		void SetLasers(const FPerihelionLasers& Command);
 
-		/** Changes the View. */
+		/**
+		 * Changes the View.
+		 */
 		void SetView(const FPerihelionViewCommand& Command);
 
-		/** Jumps to 1.25 s into the next act. */
+		/**
+		 * Jumps to 1.25 s into the next act.
+		 */
 		void NextAct();
 
 		/**
-		 * Holds the transport's moment frozen, as a capture holds it (the command line's `-PerihelionPaused`): the transport stops, and the heads stand where a jump to the moment lands them,
-		 * their mechanics and their clock still, however long the world runs; a command lands them again as a jump to the moment would. Setting the transport ends the freeze. A desk's own
-		 * hold (`SetTransport`, not playing) is another state: the rig's devices run on in the world's time there, as a real rig strobes and spins with its timecode stopped.
+		 * Holds the transport's moment frozen, as a capture holds it (the command line's `-PerihelionPaused`): the
+		 * transport stops, and the heads stand where a jump to the moment lands them, their mechanics and their clock
+		 * still, however long the world runs; a command lands them again as a jump to the moment would. Setting the
+		 * transport ends the freeze. A desk's own hold (`SetTransport`, not playing) is another state: the rig's
+		 * devices run on in the world's time there, as a real rig strobes and spins with its timecode stopped.
 		 */
 		void Freeze();
 
 		/**
-		 * Advances by a span of the world's time, seconds, at most `LongestStepSeconds`: the transport moves on by it times the rate, and the heads' mechanics with the show while it plays at a rate
-		 * above 0, with the world's time otherwise, in whole steps of `MechanicsStepSeconds`. Frozen (`Freeze`), nothing moves.
+		 * Advances by a span of the world's time, seconds, at most `LongestStepSeconds`: the transport moves on by it
+		 * times the rate, and the heads' mechanics with the show while it plays at a rate above 0, with the world's
+		 * time otherwise, in whole steps of `MechanicsStepSeconds`. Frozen (`Freeze`), nothing moves.
 		 */
 		void Advance(double WorldSeconds);
 
 		/**
-		 * A count that changes whenever what the desk shows may have changed: with every command and every advance that moves the transport or a head. An unchanged count means an unchanged `Frame`.
+		 * A count that changes whenever what the desk shows may have changed: with every command and every advance that
+		 * moves the transport or a head. An unchanged count means an unchanged `Frame`.
 		 */
 		uint64 Revision() const;
 
-		/** The transport's moment, seconds, from 0 up to the score's 90. */
+		/**
+		 * The transport's moment, seconds, from 0 up to the score's 90.
+		 */
 		double Seconds() const;
 
-		/** The View, with the watcher's turn, tilt and zoom. */
+		/**
+		 * The View, with the watcher's turn, tilt and zoom.
+		 */
 		const FPerihelionViewCommand& View() const;
 
-		/** What the stage shows now: the score's frame at the transport's moment, for the View's set, with the programmer over it, and every head and truss where its mechanics have it. */
+		/**
+		 * What the stage shows now: the score's frame at the transport's moment, for the View's set, with the
+		 * programmer over it, and every head and truss where its mechanics have it.
+		 */
 		FShowFrame Frame() const;
 
-		/** What the desk asks of the stage now: `Frame` with every head's and truss's targets, before their mechanics. */
+		/**
+		 * What the desk asks of the stage now: `Frame` with every head's and truss's targets, before their mechanics.
+		 */
 		FShowFrame Targets() const;
 
-		/** Each effect device's firings since the show's start, in `EffectDevices::ShotsOf`'s order, as of the last command or jump. */
+		/**
+		 * Each effect device's firings since the show's start, in `EffectDevices::ShotsOf`'s order, as of the last
+		 * command or jump.
+		 */
 		const TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount>& DeviceFirings() const;
 
-		/** What the stage reports of itself, computing the show's state. */
+		/**
+		 * What the stage reports of itself, computing the show's state.
+		 */
 		FPerihelionStageState State() const;
 
-		/** What the stage reports of itself while it shows a frame of this desk, so a tick that has the frame computes nothing again. */
+		/**
+		 * What the stage reports of itself while it shows a frame of this desk, so a tick that has the frame computes
+		 * nothing again.
+		 */
 		FPerihelionStageState StateOf(const FShowFrame& Shown) const;
 
-		/** How many steps of the heads' mechanics a second holds, and how long one lasts, seconds: the targets are sampled at this rate, as a desk sends DMX. The show's loop holds a whole number. */
+		/**
+		 * How many steps of the heads' mechanics a second holds, and how long one lasts, seconds: the targets are
+		 * sampled at this rate, as a desk sends DMX. The show's loop holds a whole number.
+		 */
 		static constexpr double MechanicsStepsASecond = Mechanics::FSmoothedMotion::StepsASecond;
 		static constexpr double MechanicsStepSeconds = FRigMechanics::StepSeconds;
 
-		/** How long a jump's heads run up to the moment, seconds, from where they rest at the moment this long before it: longer than the longest move a head makes (its whole pan, 4.5 s). */
+		/**
+		 * How long a jump's heads run up to the moment, seconds, from where they rest at the moment this long before
+		 * it: longer than the longest move a head makes (its whole pan, 4.5 s).
+		 */
 		static constexpr double PreRollSeconds = 6.0;
 
-		/** Sets up the desk at the score's start, its heads at rest on their targets there. */
+		/**
+		 * Sets up the desk at the score's start, its heads at rest on their targets there.
+		 */
 		FDesk();
 
 	private:
-		/** The show state the stage plays at a moment: the score's, its tempo times the rate, with the programmer's fields over it. */
+		/**
+		 * The show state the stage plays at a moment: the score's, its tempo times the rate, with the programmer's
+		 * fields over it.
+		 */
 		FShowState ShowStateAt(double Seconds) const;
 
 		/**
@@ -113,32 +168,51 @@ namespace Perihelion
 		 */
 		void TargetAt(double Seconds);
 
-		/** Whether the show's moment moves with the mechanics' time: playing at a rate above 0. */
+		/**
+		 * Whether the show's moment moves with the mechanics' time: playing at a rate above 0.
+		 */
 		bool IsShowMoving() const;
 
-		/** Has what the stage shows follow a command: the heads and hoists take its targets with the mechanics' next step, so a programmed value moves from where one is and how it moves. */
+		/**
+		 * Has what the stage shows follow a command: the heads and hoists take its targets with the mechanics' next
+		 * step, so a programmed value moves from where one is and how it moves.
+		 */
 		void Retarget();
 
-		/** Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds` before, then run up to it through the same steps of the show. */
+		/**
+		 * Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds`
+		 * before, then run up to it through the same steps of the show.
+		 */
 		void PreRoll();
 
 		/**
-		 * Takes the effect devices' shots at the transport's moment and records their firings on the devices' clock (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and
-		 * once the show has moved, the record is rebuilt from the score as playing up to the moment fires the devices, so one moment has one record however it was reached; while the
-		 * moment stands it is carried on, so a cue the desk fires in its hold starts there while the shots before it burn on.
+		 * Takes the effect devices' shots at the transport's moment and records their firings on the devices' clock
+		 * (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and once the show has moved, the record is
+		 * rebuilt from the score as playing up to the moment fires the devices, so one moment has one record however it
+		 * was reached; while the moment stands it is carried on, so a cue the desk fires in its hold starts there while
+		 * the shots before it burn on.
 		 */
 		void TakeShots(bool bIsJump);
 
-		/** The devices with each shot the transport's moment holds aged to a reading of the devices' clock, seconds: running on while the desk holds, standing under a capture's hold. */
+		/**
+		 * The devices with each shot the transport's moment holds aged to a reading of the devices' clock, seconds:
+		 * running on while the desk holds, standing under a capture's hold.
+		 */
 		FEffectDevicesState AgedDevices(FEffectDevicesState Devices, double DeviceSeconds) const;
 
-		/** The transport. */
+		/**
+		 * The transport.
+		 */
 		FPerihelionTransport Transport;
 
-		/** Where the heads really are. */
+		/**
+		 * Where the heads really are.
+		 */
 		FRigMechanics Heads;
 
-		/** The heads' targets over the current step of the mechanics, sampled at its start; allocated once. */
+		/**
+		 * The heads' targets over the current step of the mechanics, sampled at its start; allocated once.
+		 */
 		TArray<FFixtureState> HeadTargets;
 
 		/**
@@ -151,7 +225,9 @@ namespace Perihelion
 		 */
 		FHoistMechanics::FHeights HoistHeights;
 
-		/** The mechanics' time since the current step started, seconds, under `MechanicsStepSeconds`. */
+		/**
+		 * The mechanics' time since the current step started, seconds, under `MechanicsStepSeconds`.
+		 */
 		double SinceStep = 0.0;
 
 		/**
@@ -159,21 +235,32 @@ namespace Perihelion
 		 */
 		bool bIsRigMoving = false;
 
-		/** Whether the moment is frozen, as a capture holds it (`Freeze`). */
+		/**
+		 * Whether the moment is frozen, as a capture holds it (`Freeze`).
+		 */
 		bool bIsFrozen = false;
 
-		/** The effect devices at the transport's moment and the moment they were taken at, as of the last command or jump (`TakeShots`), and their firings, in `ShotsOf`'s order. */
+		/**
+		 * The effect devices at the transport's moment and the moment they were taken at, as of the last command or
+		 * jump (`TakeShots`), and their firings, in `ShotsOf`'s order.
+		 */
 		FEffectDevicesState MomentDevices;
 		TOptional<double> TakenSeconds;
 		TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount> Firings;
 
-		/** The View. */
+		/**
+		 * The View.
+		 */
 		FPerihelionViewCommand ViewCommand;
 
-		/** The programmer. */
+		/**
+		 * The programmer.
+		 */
 		FProgrammer Programmer;
 
-		/** The count `Revision` reports. */
+		/**
+		 * The count `Revision` reports.
+		 */
 		uint64 Changes = 0;
 	};
 }

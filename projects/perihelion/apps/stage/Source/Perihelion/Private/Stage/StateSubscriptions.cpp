@@ -39,7 +39,8 @@ namespace Perihelion
 			return;
 		}
 
-		// Bound to the subscriptions' shared owner, so a message that arrives after the stage let them go calls nothing.
+		// Bound to the subscriptions' shared owner, so a message that arrives after the stage let them go calls
+		// nothing.
 		Module->RegisterWebsocketRoute({TEXT("Pushes the stage's state to this client whenever it changes."), SubscribeMessage, FWebSocketMessageDelegate::CreateSPLambda(this, [this](const FRemoteControlWebSocketMessage& Message) {
 			Subscribe(Message.ClientId);
 		})});

@@ -12,48 +12,72 @@ class UFunction;
 struct FHttpServerResponse;
 
 /**
- * What Remote Control lets through to the stage, decided before the engine reads a request: a request preprocessor on Remote Control's router, which every HTTP request, every request a
- * WebSocket `http` message wraps and every entry of a batch passes. It answers 403 with `{"errorMessage": "<why>", "field": "<path>"}` (`field` only where one field is refused) to:
+ * What Remote Control lets through to the stage, decided before the engine reads a request: a request preprocessor on
+ * Remote Control's router, which every HTTP request, every request a WebSocket `http` message wraps and every entry of
+ * a batch passes. It answers 403 with `{"errorMessage": "<why>", "field": "<path>"}` (`field` only where one field is
+ * refused) to:
  *
- * - every route but `/remote/info`, `/remote/object/call` and `/remote/object/property`, and the CORS preflight of those (the engine's origin check answers that one);
- * - a property request that writes (sends `propertyValue`, asks for `WRITE_ACCESS` or `WRITE_TRANSACTION_ACCESS`, or resets to the default), and a read of anything but the stage actor's own
- *   state (a property it declares read-only: `Seconds`, `View`, `ControlSource`), named one at a time;
+ * - every route but `/remote/info`, `/remote/object/call` and `/remote/object/property`, and the CORS preflight of
+ *   those (the engine's origin check answers that one);
+ * - a property request that writes (sends `propertyValue`, asks for `WRITE_ACCESS` or `WRITE_TRANSACTION_ACCESS`, or
+ *   resets to the default), and a read of anything but the stage actor's own state (a property it declares read-only:
+ *   `Seconds`, `View`, `ControlSource`), named one at a time;
  * - a call of anything but one of the stage actor's own functions on the stage actor;
- * - a call whose parameters hold a field the function does not take, an optional field as a bare value, a value of the wrong kind, an enumerator the enum does not name, a fraction for an
- *   integer, a number that is not finite, or a number outside the range `CommandRanges` declares for its field, and a `SetFixtures` entry whose index lies past its group's last head. The
- *   answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`.
+ * - a call whose parameters hold a field the function does not take, an optional field as a bare value, a value of the
+ *   wrong kind, an enumerator the enum does not name, a fraction for an integer, a number that is not finite, or a
+ *   number outside the range `CommandRanges` declares for its field, and a `SetFixtures` entry whose index lies past
+ *   its group's last head. The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`.
  *
- * At its start it also empties the engine's own list of functions any client may call (`URemoteControlSettings::AllowedRemoteFunctionCalls`, filled in its constructor with functions of
- * `AActor` and `USceneComponent` such as `K2_DestroyActor`), so the project's list (`Config/DefaultRemoteControl.ini`) is the only one, and it unbinds the WebSocket messages that reach objects
- * without the router (`object.call`, `preset.property.modify`, the presets' and actors' subscriptions, the editor's transactions).
+ * At its start it also empties the engine's own list of functions any client may call
+ * (`URemoteControlSettings::AllowedRemoteFunctionCalls`, filled in its constructor with functions of `AActor` and
+ * `USceneComponent` such as `K2_DestroyActor`), so the project's list (`Config/DefaultRemoteControl.ini`) is the only
+ * one, and it unbinds the WebSocket messages that reach objects without the router (`object.call`,
+ * `preset.property.modify`, the presets' and actors' subscriptions, the editor's transactions).
  */
 namespace Perihelion::RemoteControlGuard
 {
-	/** Why a request may not go on, and the field it refuses by its path where it refuses one (`Command.Fixtures[3].Parameters.Pan`), which the message then starts with. */
+	/**
+	 * Why a request may not go on, and the field it refuses by its path where it refuses one
+	 * (`Command.Fixtures[3].Parameters.Pan`), which the message then starts with.
+	 */
 	struct FRefusal
 	{
 		FString Message;
 		TOptional<FString> Field;
 	};
 
-	/** Why a request to a route of Remote Control may not go on, none where it may; the body is the request's JSON text, decoded as the engine decodes it. */
+	/**
+	 * Why a request to a route of Remote Control may not go on, none where it may; the body is the request's JSON text,
+	 * decoded as the engine decodes it.
+	 */
 	TOptional<FRefusal> RefusalOf(FStringView Route, EHttpServerRequestVerbs Verb, FStringView Body);
 
-	/** Why the parameters of a call of a function of the stage actor may not reach it, naming the field; none where they may. */
+	/**
+	 * Why the parameters of a call of a function of the stage actor may not reach it, naming the field; none where they
+	 * may.
+	 */
 	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters);
 
-	/** The body of the 403 a refusal answers with: Remote Control's own `errorMessage`, and `field` where the refusal names one. */
+	/**
+	 * The body of the 403 a refusal answers with: Remote Control's own `errorMessage`, and `field` where the refusal
+	 * names one.
+	 */
 	FString BodyOf(const FRefusal& Refusal);
 
 	/**
-	 * The answer to a refused request: 403 with `BodyOf`'s body and, where the request's origin is one the engine's origin check lets through (none, or the allowed origin), the CORS headers
-	 * the engine's own answers carry, so a page of the allowed origin reads why it was refused and a page of another origin reads nothing.
+	 * The answer to a refused request: 403 with `BodyOf`'s body and, where the request's origin is one the engine's
+	 * origin check lets through (none, or the allowed origin), the CORS headers the engine's own answers carry, so a
+	 * page of the allowed origin reads why it was refused and a page of another origin reads nothing.
 	 */
 	TUniquePtr<FHttpServerResponse> AnswerOf(const FRefusal& Refusal, const FHttpServerRequest& Request);
 
-	/** Starts guarding Remote Control, where its web module serves. */
+	/**
+	 * Starts guarding Remote Control, where its web module serves.
+	 */
 	void Start();
 
-	/** Stops guarding Remote Control. */
+	/**
+	 * Stops guarding Remote Control.
+	 */
 	void Stop();
 }

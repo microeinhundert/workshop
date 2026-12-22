@@ -9,7 +9,9 @@ namespace Perihelion::CommandRanges
 {
 	namespace
 	{
-		/** The ranges, as the command headers document them. */
+		/**
+		 * The ranges, as the command headers document them.
+		 */
 		constexpr double FastestRate = 8.0;
 		constexpr double FastestTempo = 300.0;
 		constexpr double LowestPitch = -75.0;
@@ -25,31 +27,41 @@ namespace Perihelion::CommandRanges
 		constexpr double ScanField = LaserPersonalities::ShowLaser.ScanDegrees;
 		constexpr uint32 AllJets = (1U << JetCount) - 1U;
 
-		/** A field's declaration with a range. */
+		/**
+		 * A field's declaration with a range.
+		 */
 		FDeclared Ranged(const FString& Pattern, const double Lowest, const double Highest)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRange>(), FRange{Lowest, Highest})};
 		}
 
-		/** A field's declaration that takes any finite number. */
+		/**
+		 * A field's declaration that takes any finite number.
+		 */
 		FDeclared Wrapped(const FString& Pattern)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FWrapped>())};
 		}
 
-		/** A head's index within the group its entry names. */
+		/**
+		 * A head's index within the group its entry names.
+		 */
 		FDeclared GroupIndex(const FString& Pattern)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FGroupIndex>())};
 		}
 
-		/** A field the stage takes no number for, and why. */
+		/**
+		 * A field the stage takes no number for, and why.
+		 */
 		FDeclared Refused(const FString& Pattern, const TCHAR* const Reason)
 		{
 			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRefused>(), FRefused{Reason})};
 		}
 
-		/** The fields of an effect cue under a path. */
+		/**
+		 * The fields of an effect cue under a path.
+		 */
 		void AddEffect(TArray<FDeclared>& Table, const FString& Path)
 		{
 			Table.Add(Ranged(Path + TEXT(".StartSeconds"), 0.0, Score::LoopSeconds));
@@ -57,7 +69,10 @@ namespace Perihelion::CommandRanges
 			Table.Add(Ranged(Path + TEXT(".Elapsed"), 0.0, Score::LoopSeconds));
 		}
 
-		/** The channels of a moving head under a path, each over the range the state documents (`FFixtureState`) and the head's personality reaches. */
+		/**
+		 * The channels of a moving head under a path, each over the range the state documents (`FFixtureState`) and the
+		 * head's personality reaches.
+		 */
 		void AddHead(TArray<FDeclared>& Table, const FString& Path, const FFixturePersonality& Head)
 		{
 			const FFixtureSpeeds& Speeds = Head.Speeds;
@@ -88,7 +103,10 @@ namespace Perihelion::CommandRanges
 			}
 		}
 
-		/** The channels of a colour under a path: red, green and blue each 0 to 1, and alpha, which the stage ignores, any finite number. */
+		/**
+		 * The channels of a colour under a path: red, green and blue each 0 to 1, and alpha, which the stage ignores,
+		 * any finite number.
+		 */
 		void AddColor(TArray<FDeclared>& Table, const FString& Path)
 		{
 			for (const TCHAR* const Channel : {TEXT(".R"), TEXT(".G"), TEXT(".B")})
@@ -99,7 +117,9 @@ namespace Perihelion::CommandRanges
 			Table.Add(Wrapped(Path + TEXT(".A")));
 		}
 
-		/** The fields of a truss entry under a path, with how many trusses its index counts and the bound of its travel. */
+		/**
+		 * The fields of a truss entry under a path, with how many trusses its index counts and the bound of its travel.
+		 */
 		void AddTruss(TArray<FDeclared>& Table, const FString& Path, const int32 Count, FDeclared Travel)
 		{
 			Table.Add(Ranged(Path + TEXT(".Index"), 0.0, Count - 1.0));

@@ -28,12 +28,17 @@ namespace Perihelion::RemoteControlGuard
 {
 	namespace
 	{
-		/** The routes a client may reach. */
+		/**
+		 * The routes a client may reach.
+		 */
 		const FStringView InfoRoute = TEXTVIEW("/remote/info");
 		const FStringView CallRoute = TEXTVIEW("/remote/object/call");
 		const FStringView PropertyRoute = TEXTVIEW("/remote/object/property");
 
-		/** The WebSocket messages that reach objects without passing Remote Control's router (`WebSocketMessageHandler.cpp`, `RegisterRoutes`). */
+		/**
+		 * The WebSocket messages that reach objects without passing Remote Control's router
+		 * (`WebSocketMessageHandler.cpp`, `RegisterRoutes`).
+		 */
 		constexpr const TCHAR* UnroutedMessages[] = {
 			TEXT("object.call"),
 			TEXT("preset.property.modify"),
@@ -46,13 +51,20 @@ namespace Perihelion::RemoteControlGuard
 			TEXT("transaction.end"),
 		};
 
-		/** The header Remote Control marks a request with that a WebSocket message or a batch wraps (WebRemoteControlInternalUtils.h). */
+		/**
+		 * The header Remote Control marks a request with that a WebSocket message or a batch wraps
+		 * (WebRemoteControlInternalUtils.h).
+		 */
 		const FString WrappedRequestHeader = TEXT("UE-Wrapped-Request");
 
-		/** The handle of the preprocessor while it is registered. */
+		/**
+		 * The handle of the preprocessor while it is registered.
+		 */
 		FDelegateHandle PreprocessorHandle;
 
-		/** A JSON value's kind, as an answer names it. */
+		/**
+		 * A JSON value's kind, as an answer names it.
+		 */
 		const TCHAR* KindOf(const FJsonValue& Value)
 		{
 			switch (Value.Type)
@@ -72,7 +84,9 @@ namespace Perihelion::RemoteControlGuard
 			}
 		}
 
-		/** The field of a struct a JSON key names, compared as Remote Control does, without regard to case. */
+		/**
+		 * The field of a struct a JSON key names, compared as Remote Control does, without regard to case.
+		 */
 		const FProperty* FieldOf(const UStruct& Struct, const FString& Key)
 		{
 			for (TFieldIterator<FProperty> Field(&Struct); Field; ++Field)
@@ -86,13 +100,18 @@ namespace Perihelion::RemoteControlGuard
 			return nullptr;
 		}
 
-		/** A refusal of one field: the message starts with the field's path, and the rest says why (` is 400, outside -270 to 270.`). */
+		/**
+		 * A refusal of one field: the message starts with the field's path, and the rest says why
+		 * (` is 400, outside -270 to 270.`).
+		 */
 		FRefusal Refused(const FString& Field, const FString& Why)
 		{
 			return {Field + Why, Field};
 		}
 
-		/** A refusal of the request as a whole, of no one field. */
+		/**
+		 * A refusal of the request as a whole, of no one field.
+		 */
 		FRefusal Refused(FString Message)
 		{
 			return {MoveTemp(Message), {}};
@@ -100,7 +119,10 @@ namespace Perihelion::RemoteControlGuard
 
 		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern);
 
-		/** Why an object may not stand for a struct: a key that names no field, or a field's value that may not stand for it. */
+		/**
+		 * Why an object may not stand for a struct: a key that names no field, or a field's value that may not stand
+		 * for it.
+		 */
 		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
 		{
 			for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Object.Values)
@@ -121,7 +143,10 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
-		/** Why a colour may not be taken: each channel is R, G, B or A, a finite number within the bound its pattern declares (`CommandRanges`, `<colour's pattern>.R`). */
+		/**
+		 * Why a colour may not be taken: each channel is R, G, B or A, a finite number within the bound its pattern
+		 * declares (`CommandRanges`, `<colour's pattern>.R`).
+		 */
 		TOptional<FRefusal> RefusalOfColor(const FJsonObject& Color, const FString& Path, const FString& Pattern)
 		{
 			for (const TPair<FString, TSharedPtr<FJsonValue>>& Channel : Color.Values)
@@ -161,8 +186,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a number may not stand for a numeric field: it is not finite, a fraction for an integer, outside the integer's type, outside its declared range, refused by its declaration, or declared
-		 * nowhere. A head's index within its group is bounded by `RefusalOfFixtureIndices`, which knows the group.
+		 * Why a number may not stand for a numeric field: it is not finite, a fraction for an integer, outside the
+		 * integer's type, outside its declared range, refused by its declaration, or declared nowhere. A head's index
+		 * within its group is bounded by `RefusalOfFixtureIndices`, which knows the group.
 		 */
 		TOptional<FRefusal> RefusalOfNumber(const FNumericProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
 		{
@@ -212,7 +238,9 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
-		/** Why a JSON value may not stand for a field, naming the field by its path. */
+		/**
+		 * Why a JSON value may not stand for a field, naming the field by its path.
+		 */
 		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
 		{
 			if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
@@ -299,7 +327,9 @@ namespace Perihelion::RemoteControlGuard
 			return Refused(Path, TEXT(" is a field the stage takes no value for."));
 		}
 
-		/** A request's body as a JSON object, none where it is not one. */
+		/**
+		 * A request's body as a JSON object, none where it is not one.
+		 */
 		TSharedPtr<FJsonObject> ObjectOf(const FStringView Body)
 		{
 			TSharedPtr<FJsonObject> Object;
@@ -308,13 +338,18 @@ namespace Perihelion::RemoteControlGuard
 			return Object;
 		}
 
-		/** Whether a property is part of the stage actor's own state: declared on the stage actor itself and readable, never writable, from outside. */
+		/**
+		 * Whether a property is part of the stage actor's own state: declared on the stage actor itself and readable,
+		 * never writable, from outside.
+		 */
 		bool IsStageState(const FProperty& Property)
 		{
 			return Property.GetOwnerClass() == APerihelionStage::StaticClass() && Property.HasAllPropertyFlags(CPF_BlueprintVisible | CPF_BlueprintReadOnly);
 		}
 
-		/** The names of the stage actor's state, as a refusal lists them: `Seconds, View and ControlSource`. */
+		/**
+		 * The names of the stage actor's state, as a refusal lists them: `Seconds, View and ControlSource`.
+		 */
 		FString StageStateNames()
 		{
 			TArray<FString> Names;
@@ -332,7 +367,9 @@ namespace Perihelion::RemoteControlGuard
 			return Last.IsEmpty() ? FString::Join(Names, TEXT(", ")) : FString::Join(Names, TEXT(", ")) + TEXT(" and ") + Last;
 		}
 
-		/** Why a property request may not go on: it writes, or it reads anything but the stage actor's own state. */
+		/**
+		 * Why a property request may not go on: it writes, or it reads anything but the stage actor's own state.
+		 */
 		TOptional<FRefusal> RefusalOfProperty(const FJsonObject& Request)
 		{
 			FString Access;
@@ -359,7 +396,10 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
-		/** An optional field's value in a command's JSON, none where the field is left out or `{}`; the command has passed the field checks, so the field is `{"<name>": <value>}` where it is set. */
+		/**
+		 * An optional field's value in a command's JSON, none where the field is left out or `{}`; the command has
+		 * passed the field checks, so the field is `{"<name>": <value>}` where it is set.
+		 */
 		TSharedPtr<FJsonValue> HeldValueOf(const FJsonObject& Object, const TCHAR* const Field)
 		{
 			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
@@ -374,12 +414,16 @@ namespace Perihelion::RemoteControlGuard
 			return Held ? *Held : nullptr;
 		}
 
-		/** The framing blades of a head, as `FFixtureState::Framing` holds them. */
+		/**
+		 * The framing blades of a head, as `FFixtureState::Framing` holds them.
+		 */
 		constexpr int32 FramingBladeCount = static_cast<int32>(sizeof(FFixtureState::Framing) / sizeof(FFramingBlade));
 
 		/**
-		 * Why a `SetFixtures` command may not reach the desk: an entry lists more framing blades than a head has, or its index lies outside the heads of its group, or comes without a group to count
-		 * in and without an id that names the head. The one place that bounds a head's index (`CommandRanges::FGroupIndex`); checked after the field checks, so every group and index here is well formed.
+		 * Why a `SetFixtures` command may not reach the desk: an entry lists more framing blades than a head has, or
+		 * its index lies outside the heads of its group, or comes without a group to count in and without an id that
+		 * names the head. The one place that bounds a head's index (`CommandRanges::FGroupIndex`); checked after the
+		 * field checks, so every group and index here is well formed.
 		 */
 		TOptional<FRefusal> RefusalOfFixtureIndices(const FJsonObject& Parameters)
 		{
@@ -451,9 +495,10 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a `SetLasers` command may not reach the desk, checked after the field checks: an entry names no projector (no `Index`, and neither `Bank` nor `Gap` set), which the desk would read as
-		 * projector 0, the plain `Index`'s default; it gives an `Index` beside a set `Bank` or `Gap`, which the desk would pass over; or it names a gap column with a bank other than the gap
-		 * columns', which holds no projector.
+		 * Why a `SetLasers` command may not reach the desk, checked after the field checks: an entry names no projector
+		 * (no `Index`, and neither `Bank` nor `Gap` set), which the desk would read as projector 0, the plain `Index`'s
+		 * default; it gives an `Index` beside a set `Bank` or `Gap`, which the desk would pass over; or it names a gap
+		 * column with a bank other than the gap columns', which holds no projector.
 		 */
 		TOptional<FRefusal> RefusalOfLaserEntries(const FJsonObject& Parameters)
 		{
@@ -501,7 +546,10 @@ namespace Perihelion::RemoteControlGuard
 			return {};
 		}
 
-		/** Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its parameters may not reach it. */
+		/**
+		 * Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its
+		 * parameters may not reach it.
+		 */
 		TOptional<FRefusal> RefusalOfCall(const FJsonObject& Request)
 		{
 			FString ObjectPath;
@@ -531,7 +579,10 @@ namespace Perihelion::RemoteControlGuard
 			return RefusalOf(*Function, **Parameters);
 		}
 
-		/** An origin as the engine's origin check compares it: without its scheme, a leading `www.` and a trailing slash. */
+		/**
+		 * An origin as the engine's origin check compares it: without its scheme, a leading `www.` and a trailing
+		 * slash.
+		 */
 		FString SimplifiedOrigin(FString Origin)
 		{
 			for (const TCHAR* const Prefix : {TEXT("https://www."), TEXT("http://www."), TEXT("https://"), TEXT("http://")})
@@ -545,8 +596,9 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Whether a request's origin passes the engine's origin check (RemoteControlDefaultPreprocessors.cpp, IPValidationPreprocessor): a request without one, or with one that matches the
-		 * allowed origin, or any where the engine checks none.
+		 * Whether a request's origin passes the engine's origin check (RemoteControlDefaultPreprocessors.cpp,
+		 * IPValidationPreprocessor): a request without one, or with one that matches the allowed origin, or any where
+		 * the engine checks none.
 		 */
 		bool IsOriginAllowed(const FHttpServerRequest& Request)
 		{
@@ -573,12 +625,15 @@ namespace Perihelion::RemoteControlGuard
 			return Settings.AllowedOrigin == TEXT("*") || FWildcardString(SimplifiedOrigin(Settings.AllowedOrigin)).IsMatch(SimplifiedOrigin(Origin));
 		}
 
-		/** Answers a request the guard refuses, and lets every other one go on to the engine. */
+		/**
+		 * Answers a request the guard refuses, and lets every other one go on to the engine.
+		 */
 		bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
 		{
 			TOptional<FRefusal> Refusal;
 
-			// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
+			// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every
+			// other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
 			if (Request.Headers.Contains(WrappedRequestHeader))
 			{
 				const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / sizeof(TCHAR));
@@ -625,7 +680,8 @@ namespace Perihelion::RemoteControlGuard
 
 		if (IsOriginAllowed(Request))
 		{
-			// The headers the engine's own answers carry (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the module keeps private.
+			// The headers the engine's own answers carry (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the
+			// module keeps private.
 			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
 			Answer->Headers.Add(TEXT("Access-Control-Allow-Origin"), {Settings.bRestrictServerAccess ? Settings.AllowedOrigin : FString(TEXT("*"))});
 			Answer->Headers.Add(TEXT("Access-Control-Allow-Methods"), {TEXT("PUT, POST, GET, OPTIONS")});
@@ -638,7 +694,8 @@ namespace Perihelion::RemoteControlGuard
 
 	TOptional<FRefusal> RefusalOf(FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
 	{
-		// The engine's own handler answers a preflight with the CORS headers only, after its origin check refused a foreign origin.
+		// The engine's own handler answers a preflight with the CORS headers only, after its origin check refused a
+		// foreign origin.
 		if (Verb == EHttpServerRequestVerbs::VERB_OPTIONS)
 		{
 			return {};
@@ -700,8 +757,10 @@ namespace Perihelion::RemoteControlGuard
 
 	void Start()
 	{
-		// The engine's list of functions any client may call, filled in the settings' constructor (RemoteControlCommon/Private/RemoteControlSettings.cpp) and read from the class default
-		// object by every call's check (WebRemoteControlInternalUtils.cpp, ValidateFunctionCall): emptied, so the project's list is the only one.
+		// The engine's list of functions any client may call, filled in the settings' constructor
+		// (RemoteControlCommon/Private/RemoteControlSettings.cpp) and read from the class default object by every
+		// call's check (WebRemoteControlInternalUtils.cpp, ValidateFunctionCall): emptied, so the project's list is the
+		// only one.
 		GetMutableDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Reset();
 
 		IWebRemoteControlModule* const Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));
