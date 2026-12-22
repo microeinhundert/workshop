@@ -15,7 +15,8 @@ import { swallowedFileSystemCall } from '../../shared/lib/swallowed-file-system-
  *   `failSync`, `failCause`, `failCauseSync`, `die`, a failure built there), or a `Function.constant(…)` of an effect
  *   that does not fail. A function that looks at the error may also end with an effect the file does not show, which
  *   counts as failing again: its own parameter (`return yield* error`), or what an imported function makes
- *   (`refuse(file, error)`), not one it only runs before it ends with something else.
+ *   (`refuse(file, error)`), in a case of a `Match` or an `Option.match` too, not one it only runs before it ends with
+ *   something else.
  * - `Effect.match` and `matchEager` whose `onFailure` is a function that reads no parameter or a constant function
  *   (`Function.constFalse`, `Function.constant(…)`), and `matchEffect` where such a one does not fail again.
  * - `Effect.catchTag('PlatformError', …)` and `Effect.catchTags({ PlatformError: … })` with such a handler.

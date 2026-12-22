@@ -1,12 +1,13 @@
 import { Array, Option, pipe, Predicate, Record } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { isBlind } from './blind-functions.ts';
 import { writtenValue } from './called-definition.ts';
 import { fileSystemCallee } from './file-system-calls.ts';
 import { isNodeOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { propertyValue } from './property-value.ts';
-import { isBlind, recovers, recoversBlind } from './recovering-handlers.ts';
+import { recovers, recoversBlind } from './recovering-handlers.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { staticString } from './static-name.ts';
 

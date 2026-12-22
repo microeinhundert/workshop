@@ -1,6 +1,7 @@
 import { Array, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { constantValue, isBlind, isConstantFunction } from './blind-functions.ts';
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
 import { givesFailure, isConstruction, isReadForField } from './failure-constructions.ts';
@@ -9,11 +10,6 @@ import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { readsNoParameter } from './unread-parameters.ts';
-
-/**
- * The functions that are a constant function themselves; `Function.constant(value)` makes one.
- */
-const CONSTANT_FUNCTIONS = ['Function.constFalse', 'Function.constNull', 'Function.constTrue', 'Function.constUndefined', 'Function.constVoid'];
 
 /**
  * The constructors of an effect that fails, which a handler returns to fail again.
@@ -68,21 +64,6 @@ const holdsFailing = (references: References, returned: ESTree.Node, helpers = 0
 };
 
 /**
- * The value a call of `Function.constant(value)` gives whatever it is given.
- */
-const constantValue = (references: References, handler: ESTree.Node): Option.Option<ESTree.Node> => {
-  return pipe(
-    Option.liftPredicate(handler, isNodeOfType('CallExpression')),
-    Option.filter(({ callee }) => {
-      return isReferenceTo(references, callee, ['Function.constant']);
-    }),
-    Option.flatMap((call) => {
-      return Array.head(call.arguments);
-    }),
-  );
-};
-
-/**
  * Whether a handler recovers: nothing it returns can fail again. A returned expression may where it holds what fails
  * ({@link holdsFailing}), so `(error) => isMissing(error) ? Effect.succeed(fallback) : Effect.fail(error)` recovers
  * only some reasons, or where it ends with an effect the file does not show ({@link endsUnseen}), unless the handler
@@ -124,24 +105,10 @@ export const recovers = (references: References, handler: ESTree.Node): boolean 
 };
 
 /**
- * Whether a handler never looks at the error: a function that reads no parameter, or a constant one
- * (`Function.constFalse`, `Function.constant(…)`).
- */
-export const isBlind = (references: References, handler: ESTree.Node): boolean => {
-  const written = writtenValue(references.sourceCode, handler);
-
-  if (isRuntimeFunction(written)) {
-    return readsNoParameter(references.sourceCode, written);
-  }
-
-  return isReferenceTo(references, written, CONSTANT_FUNCTIONS) || Option.isSome(constantValue(references, written));
-};
-
-/**
  * Whether a handler recovers ({@link recovers}) without ever looking at the error ({@link isBlind}).
  */
 export const recoversBlind = (references: References, handler: ESTree.Node): boolean => {
-  if (isReferenceTo(references, writtenValue(references.sourceCode, handler), CONSTANT_FUNCTIONS)) {
+  if (isConstantFunction(references, handler)) {
     return true;
   }
 

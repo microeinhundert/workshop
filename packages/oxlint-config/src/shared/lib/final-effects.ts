@@ -1,6 +1,8 @@
 import { Array, Function, Option, pipe } from 'effect';
 import type { Definition, ESTree } from 'vite-plus/lint/plugins';
 
+import { isBlind } from './blind-functions.ts';
+import { branchEnds, type End, endWith } from './branch-ends.ts';
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
 import { alternativesOf } from './held-values.ts';
@@ -19,8 +21,14 @@ const CONTINUING = ['Effect.andThen', 'Effect.flatMap'];
 
 /**
  * The functions of `Effect` that end an effect with a value of their own, or with what a handler makes of its failure.
+ * `Effect.map` with a function that reads nothing gives a value of its own too ({@link givesValue}).
  */
-const VALUE_STEP = /^Effect\.(?:as|asVoid|catch\w*|exit|ignore|ignoreCause|map|match\w*|option|orElseSucceed|result)$/u;
+const VALUE_STEP = /^Effect\.(?:as|catch\w*|exit|ignore|ignoreCause|match\w*|option|orElseSucceed|result)$/u;
+
+/**
+ * The functions of `Effect` that, called data-first, fail where the effect they are given first does.
+ */
+const KEEPING = ['Effect.asVoid', 'Effect.map', 'Effect.tap'];
 
 /**
  * How many expressions deep an effect is followed, which ends a constant that names itself.
@@ -33,30 +41,12 @@ const DEPTH_LIMIT = 10;
 const HELPER_LIMIT = 4;
 
 /**
- * What an effect ends with: an expression, or a function that a pipe calls with what comes before it.
- */
-interface End {
-  readonly isCalled: boolean;
-  readonly node: ESTree.Node;
-}
-
-/**
  * What a handler returns, with the handler.
  */
 interface Returned {
   readonly handler: ESTree.Node;
   readonly returned: ESTree.Node;
 }
-
-/**
- * An expression as an end.
- */
-const endWith = (node: ESTree.Node): End => {
-  return {
-    isCalled: false,
-    node,
-  };
-};
 
 /**
  * What a {@link CONTINUING} function goes on with, given its arguments: what the function given last returns, or the
@@ -117,31 +107,47 @@ const calleeOf = (step: ESTree.Node): ESTree.Node => {
 };
 
 /**
- * What a pipe ends with after a step, given what it ended with before: what a {@link CONTINUING} function goes on with,
- * nothing after a {@link VALUE_STEP}, what a function that is not of `Effect` makes, and the same as before after any
- * other function of `Effect` (`Effect.withSpan`, `Effect.tap`).
+ * Whether a function of `Effect` ends the effect it is given with a value of its own: a {@link VALUE_STEP}, or an
+ * `Effect.map` with a function that never looks at the value (`Effect.map(() => '')`).
  */
-const endsAfter = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
+const givesValue = (references: References, step: ESTree.Node): boolean => {
   const callee = calleeOf(step);
 
-  if (!isReferenceStartingWith(references, callee, 'Effect.')) {
-    return [
-      {
-        isCalled: true,
-        node: step,
-      },
-    ];
-  }
-
-  if (step.type === 'CallExpression' && isReferenceTo(references, callee, CONTINUING)) {
-    return continuation(references, step.arguments);
-  }
-
-  const endsInValue = Option.exists(referencePath(references, callee), (path) => {
+  const isValueStep = Option.exists(referencePath(references, callee), (path) => {
     return VALUE_STEP.test(path);
   });
 
-  if (endsInValue) {
+  if (isValueStep || step.type !== 'CallExpression' || !isReferenceTo(references, callee, ['Effect.map'])) {
+    return isValueStep;
+  }
+
+  return Option.exists(Array.last(step.arguments), (mapper) => {
+    return isBlind(references, mapper);
+  });
+};
+
+/**
+ * What a pipe ends with after a step of a `Match`: what it ended with before and what the case ends with that the step
+ * adds ({@link branchEnds}), and nothing yet after `Match.value`, whose value is no effect.
+ */
+const endsAfterCase = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
+  if (isReferenceTo(references, step, ['Match.value'])) {
+    return [];
+  }
+
+  return Array.appendAll(ends, Option.getOrElse(branchEnds(references, step), Array.empty<End>));
+};
+
+/**
+ * What a pipe ends with after a step of `Effect`: what a {@link CONTINUING} function goes on with, nothing after one
+ * that gives a value ({@link givesValue}), and the same as before after any other (`Effect.withSpan`, `Effect.tap`).
+ */
+const endsAfterEffect = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
+  if (step.type === 'CallExpression' && isReferenceTo(references, step.callee, CONTINUING)) {
+    return continuation(references, step.arguments);
+  }
+
+  if (givesValue(references, step)) {
     return [];
   }
 
@@ -149,9 +155,55 @@ const endsAfter = (references: References, ends: readonly End[], step: ESTree.No
 };
 
 /**
- * What a call ends with, one level down: what its pipe ends with after each step, what an `Effect.gen` yields to as it
- * returns, what a {@link CONTINUING} function goes on with, and the first argument of `Effect.tap`. None for any other
- * node, which is an effect of its own.
+ * What a pipe ends with after a step, given what it ended with before: the cases of a `Match`
+ * ({@link endsAfterCase}), what a step of `Effect` leaves ({@link endsAfterEffect}), the branches of another match
+ * (`Option.match`), or what any other function makes.
+ */
+const endsAfter = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
+  const callee = calleeOf(step);
+
+  if (isReferenceStartingWith(references, calleeOf(callee), 'Match.')) {
+    return endsAfterCase(references, ends, step);
+  }
+
+  if (isReferenceStartingWith(references, callee, 'Effect.')) {
+    return endsAfterEffect(references, ends, step);
+  }
+
+  return Option.getOrElse(branchEnds(references, step), () => {
+    return [
+      {
+        isCalled: true,
+        node: step,
+      },
+    ];
+  });
+};
+
+/**
+ * What a call that is no pipe ends with: what an `Effect.gen` yields to as it returns, the first argument of a
+ * {@link KEEPING} function, unless that gives a value, what a {@link CONTINUING} one goes on with, and the branches of
+ * a match ({@link branchEnds}). None for a call of any other function.
+ */
+const endsOfCall = (references: References, call: ESTree.CallExpression): Option.Option<readonly End[]> => {
+  if (isReferenceTo(references, call.callee, ['Effect.gen'])) {
+    return Option.some(yieldedAtReturn(references, call));
+  }
+
+  if (isReferenceTo(references, call.callee, KEEPING)) {
+    return pipe(Array.take(call.arguments, givesValue(references, call) ? 0 : 1), Array.map(endWith), Option.some);
+  }
+
+  if (isReferenceTo(references, call.callee, CONTINUING)) {
+    return Option.some(continuation(references, call.arguments));
+  }
+
+  return branchEnds(references, call);
+};
+
+/**
+ * What a call ends with, one level down: what its pipe ends with after each step, or what {@link endsOfCall} says of
+ * any other. None for any other node, which is an effect of its own.
  */
 const endsOf = (references: References, node: ESTree.Node): Option.Option<readonly End[]> => {
   if (node.type !== 'CallExpression') {
@@ -166,20 +218,8 @@ const endsOf = (references: References, node: ESTree.Node): Option.Option<readon
     });
   });
 
-  if (Option.isSome(piped)) {
-    return piped;
-  }
-
-  if (isReferenceTo(references, node.callee, ['Effect.gen'])) {
-    return Option.some(yieldedAtReturn(references, node));
-  }
-
-  if (isReferenceTo(references, node.callee, ['Effect.tap'])) {
-    return pipe(node.arguments, Array.take(1), Array.map(endWith), Option.some);
-  }
-
-  return Option.liftPredicate(continuation(references, node.arguments), () => {
-    return isReferenceTo(references, node.callee, CONTINUING);
+  return Option.orElse(piped, () => {
+    return endsOfCall(references, node);
   });
 };
 
