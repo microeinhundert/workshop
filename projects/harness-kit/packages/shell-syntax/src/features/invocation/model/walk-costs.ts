@@ -25,6 +25,12 @@ const WORD_COST = 100;
 const TEXT_COST = 3;
 
 /**
+ * What a character of a function's body costs its definition, which looks through every command of the body, those of
+ * the definitions it nests included, for one that moves the shell.
+ */
+const DEFINED_COST = 12;
+
+/**
  * What a derived script costs beside its text: a parser and a walk of its own.
  */
 const SCRIPT_COST = 1000;
@@ -93,7 +99,7 @@ const wordsLength = (command: Command) => {
 const commandCost = (command: Command): number => {
   return Match.value(command).pipe(
     Match.tag('FunctionDefinition', ({ span }) => {
-      return COMMAND_COST + TEXT_COST * lengthOf(span);
+      return COMMAND_COST + DEFINED_COST * lengthOf(span);
     }),
     Match.tag('SimpleCommand', ({ assignments, redirections, span, words }) => {
       const parts = assignments.length + redirections.length + words.length;
@@ -125,10 +131,16 @@ const moversCost = ({ movers }: Shell) => {
 };
 
 /**
- * What a shell holds that every command may read: its folders and the functions that move it.
+ * How many characters of a folder a unit copies or tests at once: whole, by the engine, not one by one.
  */
-const readByCommand = (shell: Shell) => {
-  return knownLength(shell.cwd) + knownLength(shell.previous) + shell.stack.length + moversCost(shell);
+const COPIED_AT_ONCE = 8;
+
+/**
+ * What a shell holds that every command may read: its folders, and the names of the functions that move it, which a
+ * program is only looked up among.
+ */
+const readByCommand = ({ cwd, movers, previous, stack }: Shell) => {
+  return (knownLength(cwd) + knownLength(previous)) / COPIED_AT_ONCE + stack.length + movers.length;
 };
 
 /**
@@ -150,7 +162,7 @@ const heldBy = (shell: Shell) => {
     }),
   );
 
-  return HELD_COST + readByCommand(shell) + variables + locked + stack;
+  return HELD_COST + knownLength(shell.cwd) + knownLength(shell.previous) + moversCost(shell) + variables + locked + stack;
 };
 
 /**

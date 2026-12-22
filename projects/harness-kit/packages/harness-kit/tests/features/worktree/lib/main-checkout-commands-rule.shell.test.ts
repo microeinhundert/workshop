@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, pipe, Struct } from 'effect';
+import { Array, Effect, Option, pipe, String, Struct } from 'effect';
 
 import { decide, denial, type MainCheckoutOptions, repositoryWithTwoWorktrees } from '#tests/helpers/main-checkout-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -32,6 +32,40 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
         }),
         Array.replicate(`cd ${worktree}`, 4),
       );
+    });
+  });
+
+  it.effect('judges the line as it is written first: names the command it runs, not what the shells it may leave cost to follow', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+      const costly = `A='ls;'; ${pipe('A=$A$A; ', String.repeat(18))}sh -c "$A"`;
+
+      const found = yield* decide(worktree, `${costly}; git -C ${main} commit`);
+
+      assert.include(Option.getOrThrow(denial(found)).reason, `\`git -C ${main} commit\` runs in the main checkout`);
+    });
+  });
+
+  it.effect('does not judge the part of a line it read before the bound, whichever way it would answer', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+      const costly = `A='ls;'; ${pipe('A=$A$A; ', String.repeat(18))}eval "$A"`;
+
+      const decisions = yield* Effect.forEach(
+        [`git -C ${main} commit; ${costly}`, `git -C "$X" log; ${costly}`],
+        (line) => {
+          return decide(worktree, line, REFUSE);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const limited = Array.filter(decisions, (decision) => {
+        return pipe(Option.getOrThrow(denial(decision)).reason, String.startsWith('This command line costs too much to read'));
+      });
+
+      assert.strictEqual(limited.length, 2);
     });
   });
 

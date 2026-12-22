@@ -68,10 +68,13 @@ export interface Placed {
 const PLACING_COST = 100;
 
 /**
- * What placing a command costs: git's options are read one by one, each time with a copy of the words after it.
+ * What placing a command costs: git's options are read one by one, each time with a copy of the words after it, and its
+ * `-C` is resolved from the shell's folder.
  */
-const placingCost = ({ words }: ScreenedCommand) => {
-  return PLACING_COST + words.length * (1 + Array.countBy(words, String.startsWith('-')));
+const placingCost = ({ cwd, words }: ScreenedCommand) => {
+  const folder = Option.getOrElse(cwd, Function.constant(''));
+
+  return PLACING_COST + folder.length + words.length * (1 + Array.countBy(words, String.startsWith('-')));
 };
 
 /**

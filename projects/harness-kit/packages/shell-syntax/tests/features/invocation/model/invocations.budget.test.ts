@@ -123,6 +123,32 @@ const COSTLY: readonly {
     )}`,
   },
   {
+    kind: 'hundreds of variables, held by shells told apart at every part that may not run',
+    line: `${parts(
+      400,
+      (index) => {
+        return `V${index}=v${index}`;
+      },
+      ' ',
+    )}; ${forks(0)}; ${parts(80, (index) => {
+      return `x && W=${index}`;
+    })}`,
+  },
+  {
+    kind: 'functions defined in functions, each looked through for what moves the shell',
+    line: `${parts(
+      300,
+      (index) => {
+        return `f${index}() {`;
+      },
+      ' ',
+    )} ls${pipe('; }', String.repeat(300))}`,
+  },
+  {
+    kind: 'a value of thousands of characters, read by one command after another',
+    line: doubled('x', 14, pipe('ls "$A"; ', String.repeat(1000))),
+  },
+  {
     kind: 'heredocs in substitutions on the line that opens them, each read ahead',
     line: `${pipe('cat <<A $(', String.repeat(24))}ls${pipe(')', String.repeat(24))}`,
   },

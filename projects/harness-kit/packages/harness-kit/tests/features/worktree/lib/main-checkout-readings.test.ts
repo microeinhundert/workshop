@@ -118,6 +118,11 @@ const limitsAmong = (reasons: readonly string[]) => {
 };
 
 /**
+ * Work no line of these tests spends.
+ */
+const PLENTY = 100_000_000;
+
+/**
  * A line read and judged under the default options with the given work to spend: the Decision, and the work it took.
  */
 const decidedWithin = Effect.fnUntraced(function* (line: string, work: number) {
@@ -190,7 +195,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
   it.effect('refuses a harmless line whose bound falls anywhere in it: the parse, either walk or the judgement', () => {
     return Effect.gen(function* () {
       const line = 'git -C /tmp/a log; git -C /tmp/b log; x && cd /tmp/c; git log';
-      const { answer, spent } = yield* decidedWithin(line, 1_000_000);
+      const { answer, spent } = yield* decidedWithin(line, PLENTY);
 
       const cutShort = yield* Effect.forEach(
         Array.makeBy(40, (step) => {
@@ -209,6 +214,30 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
       assert.strictEqual(answer, 'Allow');
       assert.strictEqual(whole.answer, 'Allow');
       assert.deepStrictEqual(cutShort, Array.replicate('Deny', 40));
+    });
+  });
+
+  it.effect('takes what judging a line costs from the same meter: the folders it asks the file system for, the options it reads', () => {
+    return Effect.gen(function* () {
+      const oneFolder = yield* decidedWithin(pipe('git -C /tmp/a1 log; ', String.repeat(9)), PLENTY);
+
+      const nineFolders = yield* decidedWithin(
+        pipe(
+          Array.range(1, 9),
+          Array.map((index) => {
+            return `git -C /tmp/a${index} log; `;
+          }),
+          Array.join(''),
+        ),
+        PLENTY,
+      );
+
+      const words = yield* decidedWithin(`git log ${pipe('.C a ', String.repeat(500))}`, PLENTY);
+      const options = yield* decidedWithin(`git log ${pipe('-C a ', String.repeat(500))}`, PLENTY);
+
+      // In both readings: eight more folders at a few thousand units each, and 500 options with 1000 words after them.
+      assert.isAbove(nineFolders.spent - oneFolder.spent, 2 * 8 * 1000);
+      assert.isAbove(options.spent - words.spent, 2 * 500 * 500);
     });
   });
 

@@ -16,4 +16,10 @@ describe('Path resolution', () => {
     assert.deepStrictEqual(resolveFrom(Option.none(), '/srv'), Option.some('/srv'));
     assert.deepStrictEqual(resolveFrom(Option.none(), 'app'), Option.none());
   });
+
+  it('climbs out of what a path went down into after its first `..`, and then out of the folder before it', () => {
+    const paths = ['/srv/app/../lib/../x', '/srv/app/../lib/../../x', '/srv/../a/b/../../../../c', '/a/b/../c/d/..'];
+
+    assert.deepStrictEqual(Array.map(paths, normalizePath), ['/srv/x', '/x', '/c', '/a/c']);
+  });
 });

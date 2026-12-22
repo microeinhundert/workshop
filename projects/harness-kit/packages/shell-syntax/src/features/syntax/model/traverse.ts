@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
+import { Array, Function, Match, MutableList, Option, Predicate, Struct } from 'effect';
 
 import { type AnyRedirection, type ArithmeticPart, type Command, DoubleQuoted, type DoubleQuotedPart, type Heredoc, type Pipeline, type Script, Word, type WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
@@ -145,12 +145,29 @@ export const nestedScripts = (command: Command) => {
 };
 
 /**
- * Every pipeline of a script and of the scripts it nests, in the order they appear.
+ * Adds every pipeline of a script and of the scripts it nests to those found.
  */
-export const allPipelines = (script: Script): readonly Pipeline[] => {
-  return Array.flatMap(script.statements, ({ body }) => {
-    return Array.flatMap(body.pipelines, (pipeline) => {
-      return [pipeline, ...Array.flatMap(Array.flatMap(pipeline.commands, nestedScripts), allPipelines)];
+const collectPipelines = ({ statements }: Script, found: MutableList.MutableList<Pipeline>) => {
+  const pipelines = Array.flatMap(statements, ({ body }) => {
+    return body.pipelines;
+  });
+
+  Array.forEach(pipelines, (pipeline) => {
+    MutableList.append(found, pipeline);
+    Array.forEach(Array.flatMap(pipeline.commands, nestedScripts), (script) => {
+      collectPipelines(script, found);
     });
   });
+};
+
+/**
+ * Every pipeline of a script and of the scripts it nests, in the order they appear. They are collected in one list, so
+ * that a script nested deeply is not copied once for each level.
+ */
+export const allPipelines = (script: Script): readonly Pipeline[] => {
+  const found = MutableList.make<Pipeline>();
+
+  collectPipelines(script, found);
+
+  return MutableList.toArray(found);
 };
