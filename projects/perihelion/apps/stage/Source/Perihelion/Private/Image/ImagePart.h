@@ -21,10 +21,14 @@ class UPerihelionImagePart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
+	/**
+	 * Lets the part tick: a View changes with no frame of the show.
+	 */
 	UPerihelionImagePart();
 
 	/**
-	 * Reads `Show.Effects.FlameLevel`.
+	 * Takes a quarter of the bloom away at the fireballs' height (`Show.Effects.FlameLevel`) and gives it back as they
+	 * die.
 	 */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
