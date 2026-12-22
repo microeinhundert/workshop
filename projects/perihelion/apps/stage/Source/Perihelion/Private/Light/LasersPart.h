@@ -24,9 +24,9 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Reads `Lasers`, `Rails`, `Flown`, `Show.BafflesDown` and `Show.bIsSolo`.
+	 * Reads `Lasers`, `Rails`, `Flown`, `Show.BafflesDown`, `Show.bIsSolo` and `Cameras`.
 	 */
-	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/**
 	 * Shows or hides the lasers as the console says (`Perihelion.Lasers.Show`).
@@ -37,7 +37,7 @@ protected:
 	/**
 	 * Makes the instanced mesh, every instance hidden until a frame shows it.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**
