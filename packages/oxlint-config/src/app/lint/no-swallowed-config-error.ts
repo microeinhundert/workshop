@@ -229,7 +229,7 @@ const isCatchTagOfConfigError = (references: References, call: ESTree.CallExpres
 
   const fromTag = Array.drop(call.arguments, tagIndex.value);
 
-  return Option.exists(Array.head(fromTag), namesConfigError) || fromTag.length > 2;
+  return Option.exists(Array.head(fromTag), namesConfigError) || Predicate.isTupleOfAtLeast(fromTag, 3);
 };
 
 /**
@@ -264,7 +264,7 @@ const isCatchTagsOfConfigError = (references: References, call: ESTree.CallExpre
 
   const fromHandlers = Array.drop(call.arguments, handlersIndex.value);
 
-  return Option.exists(Array.head(fromHandlers), hasConfigErrorHandler) || fromHandlers.length > 1;
+  return Option.exists(Array.head(fromHandlers), hasConfigErrorHandler) || Predicate.isTupleOfAtLeast(fromHandlers, 2);
 };
 
 /**
