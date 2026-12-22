@@ -15,11 +15,16 @@ namespace Perihelion::Score
 		using FixtureAim::FPanTilt;
 
 		/**
-		 * The level the gap columns strike to at a hit, 0 to 1 of full output, and the radius of the spot they open to, metres at 40 m: ten times their rest and hardly wider,
-		 * since brighter or broader the hundred beams would fill the haze until none stood out in it.
+		 * The level the gap columns strike to at a hit, 0 to 1 of full output, and the radius of the spot they open to, metres at 40 m: every second head at five times its rest and hardly wider,
+		 * since brighter, broader or closer together the beams would fill the haze until none stood out in it.
 		 */
 		constexpr double HitLevel = 0.4;
-		constexpr double HitSpread = 1.6;
+		constexpr double HitSpread = 1.2;
+
+		/**
+		 * The first act of the finale.
+		 */
+		constexpr int32 FinaleAct = 4;
 
 		/**
 		 * The radius of the spot a head lights its jet's plume with, metres at the plume: the width of the plume's head.
@@ -57,7 +62,8 @@ namespace Perihelion::Score
 		{
 			FBeamLook Look = To;
 			Look.Level = FMath::Lerp(From.Level, To.Level, Share);
-			Look.CueShare = FMath::Lerp(From.CueShare, To.CueShare, Share);
+			// The act's last cue is the act's to the end: a head it leaves out would flash up in it as the next act came in, so a share eases out with the act but comes in only once it has gone.
+			Look.CueShare = Share < 1.0 ? FMath::Min(From.CueShare, FMath::Lerp(From.CueShare, To.CueShare, Share)) : To.CueShare;
 			Look.Color = FMath::Lerp(From.Color, To.Color, static_cast<float>(Share));
 			Look.Spread = FMath::Lerp(From.Spread, To.Spread, Share);
 			Look.Throw = FMath::Lerp(From.Throw, To.Throw, Share);
@@ -99,6 +105,12 @@ namespace Perihelion::Score
 		{
 			const FBeamLook Leaving = ActLook(State, Change.Leaving, Fixture, Travel);
 			Look = Crossed(Leaving, Entering, Change.Light);
+
+			// Into the finale the columns turn from the audience to the booth, across the watchers: their picked heads find the booth in the dark.
+			if (Fixture.Group == EFixtureGroup::GapColumns && Change.Leaving < FinaleAct && Change.Entering >= FinaleAct)
+			{
+				Look.Level = Leaving.Level * (1.0 - Change.Light) + Entering.Level * Envelope::SoftFade(Change.Aim, 0.9, 1.0);
+			}
 			Aim = Between(PositionOf(Leaving.Focus), Aim, Change.Aim);
 		}
 
@@ -127,7 +139,7 @@ namespace Perihelion::Score
 		// The stage takes most of the gel, the flown banks about half.
 		Look.Color = FMath::Lerp(Look.Color, Cue.Cue.Gel, static_cast<float>(Cue.Level * (RigLayout::FlownBank(Fixture.Group).IsSet() ? 0.55 : 0.83)));
 
-		if (Fixture.Group == EFixtureGroup::GapColumns)
+		if (Fixture.Group == EFixtureGroup::GapColumns && FMath::RoundToInt32(Fixture.Cell) % 2 == 0)
 		{
 			const double Hit = HitAt(State.Clock.Beat);
 			Look.Level = FMath::Lerp(Look.Level, HitLevel, Hit);

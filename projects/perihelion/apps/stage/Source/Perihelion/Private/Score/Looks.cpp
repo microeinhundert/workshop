@@ -21,11 +21,11 @@ namespace Perihelion::Score
 		 * The ladders wait for their cues, and the breakdown leaves the floor out too.
 		 */
 		constexpr double RowLevels[][FullActCount] = {
-			{0.14, 0.0, 0.14, 0.16},
-			{0.08, 0.025, 0.07, 0.1},
-			{0.09, 0.02, 0.09, 0.11},
+			{0.14, 0.0, 0.14, 0.22},
+			{0.08, 0.025, 0.07, 0.14},
+			{0.09, 0.02, 0.09, 0.15},
 			{0.0, 0.0, 0.0, 0.0},
-			{0.13, 0.0, 0.12, 0.14},
+			{0.13, 0.0, 0.12, 0.19},
 		};
 
 		/**
@@ -165,7 +165,7 @@ namespace Perihelion::Score
 						return FBeamLook{.Focus = Focus, .Level = WashLevels[Act], .Color = Color, .Spread = 5.1 + 0.73 * FMath::Cos(Drift), .Throw = 23.0};
 					}
 
-					return FBeamLook{.Focus = FVector(Side * 0.53 * FMath::Cos(Drift) + Cell * 0.094, -0.29 + 0.09 * Sweep, 1.0), .Level = Level, .Color = State.Palette.Primary, .Spread = 1.75, .Throw = 39.0};
+					return FBeamLook{.Focus = FVector(Side * 0.53 * FMath::Cos(Drift) + Cell * 0.094, -0.1 + 0.07 * Sweep, 1.0), .Level = Level, .Color = State.Palette.Primary, .Spread = 1.75, .Throw = 39.0};
 
 				case EFixtureGroup::Ladders:
 					// Across the stage from the sides, the ladder fanning up and down once a phrase.
@@ -280,7 +280,7 @@ namespace Perihelion::Score
 			else
 			{
 				const double Fan = Act == 2 ? 0.07 : 0.19 + 0.09 * Swing;
-				Look.Focus = FVector(-Side * (0.38 + 0.39 * Swing) + Cell * Fan, -0.39 - 0.16 * FMath::Sin(Phase + FMath::Abs(X) * 0.1), Throw);
+				Look.Focus = FVector(-Side * (0.38 + 0.39 * Swing) + Cell * Fan, -0.14 - 0.08 * FMath::Sin(Phase + FMath::Abs(X) * 0.1), Throw);
 				Look.Throw = 40.0;
 				Look.Spread = Act == 2 ? 0.69 : 1.04 + 0.28 * Swing;
 				Look.Level = 0.05 * Swell * Circuit;
