@@ -33,6 +33,14 @@ export const HOUSE_COVERAGE = {
 } as const satisfies TestSettings['coverage'];
 
 /**
+ * How Chai words a failed assertion: the compared values whole, where it cuts each at 40 characters by default, so that
+ * the message, all that the agents' reporters and the JSON report print of a failure, says what differed.
+ */
+export const HOUSE_CHAI_CONFIG = {
+  truncateThreshold: 0,
+} as const satisfies TestSettings['chaiConfig'];
+
+/**
  * A package's lint configuration: the preset (the house preset, or one with a project's rule plugins added), the
  * package's exemptions after the preset's own overrides, and the files it leaves out of lint (`ignorePatterns`, globs
  * from the package's folder) beside those the preset leaves out.
@@ -55,10 +63,11 @@ export const houseLint = (exemptions: Exemptions = [], preset: OxlintConfig = HO
 
 /**
  * A package's test settings: the suites of `tests/` in one shared module graph, mocks and stubbed globals restored
- * after each test, with {@link HOUSE_COVERAGE}; the package's own settings replace these.
+ * after each test, with {@link HOUSE_COVERAGE} and {@link HOUSE_CHAI_CONFIG}; the package's own settings replace these.
  */
 export const houseTest = (settings: TestSettings = {}): TestSettings => {
   return {
+    chaiConfig: HOUSE_CHAI_CONFIG,
     coverage: HOUSE_COVERAGE,
     include: ['tests/**/*.test.ts'],
     isolate: false,

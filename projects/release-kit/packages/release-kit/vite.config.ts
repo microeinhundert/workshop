@@ -1,4 +1,4 @@
-import { type Exemptions, HOUSE_COVERAGE, houseLint } from '@microeinhundert/oxlint-config/package-config';
+import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, houseLint } from '@microeinhundert/oxlint-config/package-config';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
@@ -67,6 +67,7 @@ export default defineConfig({
     platform: 'node',
   },
   test: {
+    chaiConfig: HOUSE_CHAI_CONFIG,
     // The bin's entry modules run only in the bin (`tests/app/cli.test.ts` runs it). The settings are the house ones
     // but `include`, which each project names below.
     coverage: {

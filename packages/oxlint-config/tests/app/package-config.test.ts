@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { type Exemptions, HOUSE_COVERAGE, houseLint, houseTest, packageConfig } from '#src/app/package-config.ts';
+import { type Exemptions, HOUSE_CHAI_CONFIG, HOUSE_COVERAGE, houseLint, houseTest, packageConfig } from '#src/app/package-config.ts';
 import { HOUSE_PRESET } from '#src/app/preset.ts';
 
 /**
@@ -47,6 +47,7 @@ describe('the package configuration', () => {
         testTimeout: 30_000,
       }),
       {
+        chaiConfig: HOUSE_CHAI_CONFIG,
         coverage: HOUSE_COVERAGE,
         include: ['tests/**/*.test.ts'],
         isolate: false,
@@ -55,6 +56,14 @@ describe('the package configuration', () => {
         unstubGlobals: true,
       },
     );
+  });
+
+  it('shows the compared values whole in the message of a failed assertion', () => {
+    const actual = 'The configuration names a rule that no plugin of the package registers.';
+
+    assert.throws(() => {
+      assert.strictEqual(actual, 'another message');
+    }, `expected '${actual}' to equal 'another message'`);
   });
 
   it('assembles the lint, the test settings and the other Vite settings of a package', () => {
