@@ -75,7 +75,7 @@ const parseHeredoc = (parser: Parser, operator: Token, descriptor: Option.Option
       quoted,
       stripTabs,
     },
-    nextLineStart(parser.lexer),
+    nextLineStart,
   );
 
   return Heredoc.make({

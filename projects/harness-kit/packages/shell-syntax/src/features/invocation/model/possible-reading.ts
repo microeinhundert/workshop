@@ -6,7 +6,7 @@ import { expandedParts, expandedWord } from '#src/features/invocation/model/expa
 import { afterPossibleCompound } from '#src/features/invocation/model/possible-compounds.ts';
 import { afterPossibleList } from '#src/features/invocation/model/possible-lists.ts';
 import { maybeForgetful } from '#src/features/invocation/model/possible-shells.ts';
-import type { GivenEnvironment, Reading, TextReader } from '#src/features/invocation/model/reading.ts';
+import type { Given, Reading, TextReader } from '#src/features/invocation/model/reading.ts';
 import { changeDirectory, lostShell, type Shell, withVariable } from '#src/features/invocation/model/shell-state.ts';
 import { shellAfterExpansions, shellsAfterChange } from '#src/features/invocation/model/variable-changes.ts';
 import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
@@ -17,18 +17,11 @@ import type { VariableLookup } from '#src/features/invocation/model/word-value.t
 const ENDING = ['exit', 'return'];
 
 /**
- * The work a walk of the shells a line may leave may do. The hook runs on every Bash call, and a script nested in
- * scripts is walked from sixteen shells a level, so a line of a few hundred characters could take minutes without a
- * bound.
- */
-const BUDGET = 1_000_000;
-
-/**
  * The shell with what a command hands a script it runs: its `NAME=value` prefixes, then the environment its wrappers
  * set.
  */
-const startingShell = (shell: Shell, given: GivenEnvironment) => {
-  return Array.reduce(Record.toEntries(given), shell, (current, [name, value]) => {
+const startingShell = (shell: Shell, given: Given) => {
+  return Array.reduce(Record.toEntries(given()), shell, (current, [name, value]) => {
     return withVariable(current, name, value);
   });
 };
@@ -80,10 +73,9 @@ export const POSSIBLE_READING: Reading = {
   },
   afterCompound: afterPossibleCompound,
   afterList: afterPossibleList,
-  afterUnread: (shell) => {
-    return maybeForgetful(lostShell(shell));
+  afterUnread: (shell, walk) => {
+    return maybeForgetful(walk, lostShell(shell));
   },
-  budget: BUDGET,
   childShell: startingShell,
   endsShell: (program) => {
     return Array.contains(ENDING, program);

@@ -5,6 +5,7 @@ import { lexExpansion } from '#src/features/lexer/model/expansions.ts';
 import { advance, collectUntilNone, consume, escapedText, isAt, isAtEnd, type Lexer, position, reportFailure, rest, spanFrom } from '#src/features/lexer/model/lexer.ts';
 import { DoubleQuoted, type DoubleQuotedPart } from '#src/features/syntax/model/syntax-tree.ts';
 import { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
+import { spend } from '#src/features/syntax/model/work-meter.ts';
 
 /**
  * A closed single-quoted string.
@@ -15,6 +16,11 @@ const SINGLE_QUOTED = /^'([^']*)'/u;
  * A closed ANSI-C quoted string; a backslash escapes the quote.
  */
 const ANSI_C_QUOTED = /^\$'((?:[^'\\]|\\[\s\S])*)'/u;
+
+/**
+ * What decoding a character of an ANSI-C quoted string costs, as many of whose characters as not may be escapes.
+ */
+const DECODING_COST = 32;
 
 /**
  * Text in double quotes up to the next quote, backslash, dollar sign or backtick.
@@ -121,6 +127,8 @@ export const lexAnsiCQuoted = (lexer: Lexer) => {
       return pipe(unterminated(lexer, start, 'ANSI-C'), String.slice(2));
     }),
   );
+
+  spend(lexer.meter, text.length * DECODING_COST, 'parsing');
 
   return AnsiCQuoted.make({
     span: spanFrom(lexer, start),

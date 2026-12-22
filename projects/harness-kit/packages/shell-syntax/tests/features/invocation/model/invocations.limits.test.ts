@@ -78,16 +78,27 @@ describe('A walk of a line past a limit', () => {
     assert.deepStrictEqual(stopped, [true, true, true, true]);
   });
 
-  it('tells a value that grows past what a string holds from a defect, too', () => {
-    const { script } = parse(`A=xxxxxxxxxxxxxxxx; ${pipe('A=$A$A; ', String.repeat(40))}ls`);
-
-    assert.isTrue(
-      stopsOnLimit(() => {
-        return commandLineWalk(script, TEST_LOCATION);
+  it('tells a text that grows past what a string holds from a defect, too, also behind an error that names it as its cause', () => {
+    // The engine refuses a length past a string's before it makes one, so nothing is built here.
+    const tooLong = Result.match(
+      Result.try(() => {
+        return pipe('x', String.repeat(2 ** 30));
       }),
+      {
+        onFailure: Function.identity,
+        onSuccess: Function.identity,
+      },
     );
-    assert.isFalse(exceedsLimits(new Error('a defect')));
-    assert.isFalse(exceedsLimits('a text'));
+
+    const wrapped = new Error('a check overflowed', {
+      cause: tooLong,
+    });
+
+    const defect = new Error('a defect', {
+      cause: new Error('another'),
+    });
+
+    assert.deepStrictEqual(Array.map([tooLong, wrapped, defect, 'a text'], exceedsLimits), [true, true, false, false]);
   });
 
   it('finds what a line nests as deeply as the walk it replaced did', () => {

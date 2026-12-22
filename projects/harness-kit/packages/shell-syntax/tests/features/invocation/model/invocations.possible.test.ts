@@ -146,6 +146,28 @@ describe('possibleWalk', () => {
     assert.deepStrictEqual(lsFolders(`go() { cd /srv; }; ${SIXTEEN_SHELLS} e && unset -f go; go; ls`), [TEST_LOCATION.cwd, UNKNOWN]);
     assert.deepStrictEqual(lsFolders(`F=/srv; ${SIXTEEN_SHELLS} e && readonly F; export F=/tmp; cd "$F"; ls`), ['/srv', '/tmp', UNKNOWN]);
     assert.deepStrictEqual(lsFolders(`cd /srv; cd /var; ${SIXTEEN_SHELLS} e && cd /tmp && cd /var; cd -; ls`), ['/tmp', UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`pushd /srv; pushd /tmp; ${SIXTEEN_SHELLS} e || { popd; popd; pushd /var; pushd /tmp; }; popd; ls`), ['/srv', UNKNOWN]);
+    assert.deepStrictEqual(lsFolders(`F=/srv; ${SIXTEEN_SHELLS} e || readonly F; export F=/tmp; cd "$F"; ls`), ['/tmp', UNKNOWN]);
+  });
+
+  it('settles the folder again with a move to one it knows, after what it cannot read', () => {
+    assert.deepStrictEqual(endsOf('source env.sh && cd /srv && ls'), ['/srv']);
+    assert.deepStrictEqual(endsOf('eval "$(pick)" && cd /srv && ls'), ['/srv']);
+    assert.deepStrictEqual(endsOf('go() { cd "$1"; }; go x && cd /srv && ls'), ['/srv']);
+    assert.deepStrictEqual(endsOf('source env.sh || cd /srv'), ['/srv', UNKNOWN]);
+    assert.deepStrictEqual(endsOf('source env.sh && ls'), [UNKNOWN]);
+  });
+
+  it('places a command in the folder a wrapper names, a home folder expanded only where the shell expands it', () => {
+    assert.deepStrictEqual(lsFolders('env -C ~/app ls'), [`${TEST_LOCATION.environment.HOME}/app`]);
+    assert.deepStrictEqual(lsFolders('sudo -D ~/app ls'), [`${TEST_LOCATION.environment.HOME}/app`]);
+    assert.deepStrictEqual(lsFolders('env -C ~/app ls', HOMELESS), [UNKNOWN]);
+    assert.deepStrictEqual(lsFolders('env -C "~/app" ls'), [`${TEST_LOCATION.cwd}/~/app`]);
+    assert.deepStrictEqual(lsFolders('env -C "$UNSET" ls'), [UNKNOWN]);
+  });
+
+  it('runs on after an exit behind a wrapper, which ends no shell of the line', () => {
+    assert.deepStrictEqual(lsFolders('env exit 0; ls'), [TEST_LOCATION.cwd]);
   });
 
   it('takes only an unquoted * of a case for one that matches every word', () => {
@@ -153,6 +175,7 @@ describe('possibleWalk', () => {
     assert.deepStrictEqual(lsFolders('F=/srv; case $X in \'*\') F=/tmp;; esac; cd "$F"; ls'), ['/srv', '/tmp']);
     assert.deepStrictEqual(lsFolders('F=/srv; case $X in \\*) F=/tmp;; esac; cd "$F"; ls'), ['/srv', '/tmp']);
     assert.deepStrictEqual(lsFolders('F=/srv; case $X in a|*) F=/tmp;; esac; cd "$F"; ls'), ['/tmp']);
+    assert.deepStrictEqual(lsFolders('F=/srv; case $X in a*) F=/tmp;; esac; cd "$F"; ls'), ['/srv', '/tmp']);
   });
 
   it('hands a child shell a value it cannot know as unknown, whatever its text holds', () => {
@@ -171,5 +194,11 @@ describe('possibleWalk', () => {
     assert.deepStrictEqual(lsFolders(`env F=~/app sh -c 'cd "$F"; ls'`), [`${TEST_LOCATION.environment.HOME}/app`]);
     assert.deepStrictEqual(lsFolders(`F=/srv; G=$F env H=$F sh -c 'cd "$G"; ls; cd "$H"; ls'`), ['/srv']);
     assert.deepStrictEqual(lsFolders(`echo 'cd "$F"; ls' | env F=/srv sh`), ['/srv']);
+  });
+
+  it('hands a child shell the last of the values env gives a variable', () => {
+    assert.deepStrictEqual(lsFolders(`env F=/srv F=/tmp sh -c 'cd "$F"; ls'`), ['/tmp']);
+    assert.deepStrictEqual(lsFolders(`env F="~/app" F=~/app sh -c 'cd "$F"; ls'`), [`${TEST_LOCATION.environment.HOME}/app`]);
+    assert.deepStrictEqual(lsFolders(`env F=~/app F="~/app" sh -c 'cd "$F"; ls'`), [`${TEST_LOCATION.cwd}/~/app`]);
   });
 });

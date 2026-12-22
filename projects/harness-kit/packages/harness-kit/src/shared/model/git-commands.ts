@@ -1,5 +1,5 @@
-import { type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Chunk, Function, Match, Option, pipe, Predicate, Record, Result, String } from 'effect';
+import { type Location, normalizePath, programName } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
@@ -28,21 +28,11 @@ interface GitCommand {
  * A path made absolute against a folder and normalised: `.` and empty segments dropped, `..` climbing one folder.
  */
 export const resolvedPath = (folder: string, path: string) => {
-  const joined = pipe(path, String.startsWith('/')) ? path : `${folder}/${path}`;
+  if (pipe(path, String.startsWith('/'))) {
+    return normalizePath(path);
+  }
 
-  const segments = Array.reduce(String.split(joined, '/'), Chunk.empty<string>(), (kept, segment) => {
-    return Match.value(segment).pipe(
-      Match.when('..', () => {
-        return Chunk.dropRight(kept, 1);
-      }),
-      Match.whenOr('', '.', Function.constant(kept)),
-      Match.orElse(() => {
-        return Chunk.append(kept, segment);
-      }),
-    );
-  });
-
-  return String.concat('/', Array.join(segments, '/'));
+  return normalizePath(`${folder}/${path}`);
 };
 
 /**
@@ -83,25 +73,32 @@ const locatedWords = (command: ScreenedCommand) => {
 
 /**
  * The folder a git command runs in: its shell folder moved by each `-C`; an absolute `-C` places a command whose shell
- * folder is unknown, and one whose value cannot be known ({@link unknownPath}) leaves it unplaced.
+ * folder is unknown, and one whose value cannot be known ({@link unknownPath}) leaves it unplaced. The path is
+ * normalised once, after every move: a `..` climbs the same folder then.
  */
 const gitFolder = (cwd: Option.Option<string>, invocation: GitInvocation) => {
-  return Array.reduce(optionValues(invocation, '-C'), cwd, (folder, target) => {
-    if (String.isEmpty(target)) {
-      return folder;
-    }
+  const targets = Array.filter(optionValues(invocation, '-C'), String.isNonEmpty);
 
+  if (Array.isReadonlyArrayEmpty(targets)) {
+    return cwd;
+  }
+
+  const written = Array.reduce(targets, cwd, (folder, target) => {
     if (unknownPath(target)) {
       return Option.none();
     }
 
     if (pipe(target, String.startsWith('/'))) {
-      return Option.some(resolvedPath('/', target));
+      return Option.some(target);
     }
 
     return Option.map(folder, (known) => {
-      return resolvedPath(known, target);
+      return `${known}/${target}`;
     });
+  });
+
+  return Option.map(written, (path) => {
+    return resolvedPath('/', path);
   });
 };
 

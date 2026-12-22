@@ -25,7 +25,7 @@ Set `decision` to `ask` and the user confirms the command instead of the agent b
 
 ## Refuse what it cannot judge
 
-The Policy follows a folder the line writes out, a variable the line itself sets, also with `export` or `declare` (in `cd` and in `git -C` alike), a `~`, a move behind `eval`, `command` or `builtin`, and what the line hands a child shell (`sh -c "git -C $DIR log"`). Where a part of the line may not run, it judges the line with and without it: `D=/repo; [ -n "$X" ] && D=/tmp; git -C "$D" commit` may commit in `/repo`, so it is refused. It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -` or `git -C "$X"`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. By default it lets such a command through.
+The Policy follows a folder the line writes out, a variable the line itself sets, also with `export` or `declare` (in `cd` and in `git -C` alike), a `~`, a move behind `eval`, `command` or `builtin`, and what the line hands a child shell (`sh -c "git -C $DIR log"`). Where a part of the line may not run, it judges the line with and without it: `D=/repo; [ -n "$X" ] && D=/tmp; git -C "$D" commit` may commit in `/repo`, so it is refused. It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -` or `git -C "$X"`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. A `cd` to a folder it knows settles the matter again: `source env.sh && cd <worktree> && pytest` is judged in the worktree. By default it lets a command in an unknown folder through.
 
 Set `unknown` to `refuse` and it answers those commands as `decision` says, with a fix that names a form it can follow, so the agent rewrites the command and tries again:
 
@@ -35,10 +35,13 @@ Set `unknown` to `refuse` and it answers those commands as `decision` says, with
 
 A command on a remote host (`ssh host …`) runs in no folder here and is never refused for it. A local entry may not loosen a central `refuse` to `allow`.
 
-Two kinds of line go past what the parser holds:
+## Lines that cost too much to read
 
-- **Nested too deeply to read** (about 150 command substitutions or 600 groups inside one another): it counts as read in part, so `refuse` refuses it and the default lets it through.
-- **Read, but too large to follow** (a command behind thousands of wrappers, a variable that doubles until no string holds it): it is refused whatever `unknown` says.
+A short line can take any amount of work to read: `A=$A$A` written twenty times, a script in a script in a script. The Policy gives one line about a second and a half of work and at most three seconds, so that neither it nor any other Policy runs out of time. Three kinds of line go past what the parser holds:
+
+- **Past that bound**: refused whatever `unknown` says, even where nothing in it reaches the main checkout, since the Policy did not see all of it. The refusal says that the line costs too much to read, and to put it in a file or split it.
+- **Too large to follow** (a command behind thousands of wrappers, a variable that doubles until no string holds it): refused the same way.
+- **Nested too deeply to parse** (more than about 135 command substitutions in quotes, 145 without, 360 function bodies, 475 subshells or 560 groups inside one another): it counts as read in part, so `refuse` refuses it and the default lets it through.
 
 ## What it does not follow
 
@@ -46,9 +49,10 @@ Two kinds of line go past what the parser holds:
 
 - **A program's own moves**: a program the command runs (`bash setup.sh`, `npm run build`) can change folder inside its own process, and a path a command is given is judged only with `paths` (below).
 - **A move the parser does not know as one**: `time cd /repo`, a command or option held in a variable (`$GO`, `git $IN_REPO log`), and zsh's own forms (`chdir`, `noglob cd`, `cd -q`, `cd old new`, a `cd` at the end of a pipe such as `true | cd /repo`). A function or alias the agent's shell brings along (a tool that redefines `cd`, for one) is invisible to it too.
-- **A script or folder the parser does not read**: the script of a `trap` or of `find -exec`, one a command substitution prints, and a folder a placeholder stands for (`xargs -I{} git -C {} log`).
+- **A script the parser does not read**: that of a `trap` or of `find -exec`, one a command substitution prints, one fed to a shell that also has an operand (`bash -s x <<'E'`, `bash - <<'E'`) or through a further pipe (`cat <<E | tee x | sh`), and one `printf` writes behind a format (`printf '%s\n' 'git -C /repo log' | sh`).
+- **A folder the parser does not read**: one a placeholder stands for (`xargs -I{} git -C {} log`), one from a glob or braces (`cd /rep*`, `cd {/repo,}`), and one a wrapper sets for a script or attached to its option (`env -C /repo sh -c 'git log'`, `env --chdir=/repo git log`).
 - **What a function the line defines does beside moving**: a variable it sets, or a function it defines.
-- **A few ways a folder changes**: the second run of a loop, a `cd` that fails before a `;`, `HOME=/repo cd`, an assignment to `PWD` or `CDPATH`, and the numbered entries of `pushd`.
+- **A few ways a folder changes**: the second run of a loop, a `cd` that fails before a `;`, `HOME=/repo cd`, an assignment to `PWD` or `CDPATH`, the numbered entries of `pushd`, and a group that never runs because its own redirection fails (`D=/repo; { D=/tmp; } < /missing; git -C "$D" log`).
 
 Only a restriction of the folders the agent's process may write to, below the shell, closes those.
 

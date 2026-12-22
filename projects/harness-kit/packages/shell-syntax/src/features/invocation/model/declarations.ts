@@ -1,7 +1,7 @@
 import { Array, Function, HashSet, Option, pipe, Predicate, String, Struct } from 'effect';
 
 import { anyOf, maybeForgetful } from '#src/features/invocation/model/possible-shells.ts';
-import type { BuiltinCall } from '#src/features/invocation/model/reading.ts';
+import type { BuiltinCall, Walk } from '#src/features/invocation/model/reading.ts';
 import { type Shell, withVariable } from '#src/features/invocation/model/shell-state.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { Word } from '#src/features/syntax/model/syntax-tree.ts';
@@ -122,12 +122,13 @@ export const givenValue = (word: Word, text: string, lookup: VariableLookup) => 
 
 /**
  * What the options of a declaration say of its operands: whether it surely assigns them, and whether it makes them
- * read-only.
+ * read-only; and how the variables read there, and the walk that came to it.
  */
 interface DeclarationKind {
   readonly certain: boolean;
   readonly locks: boolean;
   readonly lookup: VariableLookup;
+  readonly walk: Walk;
 }
 
 /**
@@ -175,14 +176,14 @@ const declared = (shell: Shell, operands: readonly Operand[], kind: DeclarationK
     return [assigned];
   }
 
-  return anyOf([kept, assigned, withValues(kept, assigning, Option.none)]);
+  return anyOf(kind.walk, [kept, assigned, withValues(kept, assigning, Option.none)]);
 };
 
 /**
  * What a declaration's builtin and options say of its operands. A `local` outside a function, which bash refuses, may
  * leave the variable as it was.
  */
-const declarationKind = ({ lookup, program }: BuiltinCall, options: readonly string[]): DeclarationKind => {
+const declarationKind = ({ lookup, program, walk }: BuiltinCall, options: readonly string[]): DeclarationKind => {
   const plain = Array.every(options, (option) => {
     return ASSIGNING_OPTION.test(option);
   });
@@ -195,6 +196,7 @@ const declarationKind = ({ lookup, program }: BuiltinCall, options: readonly str
     certain: plain && program !== 'local',
     locks: locking || program === 'readonly',
     lookup,
+    walk,
   };
 };
 
@@ -213,7 +215,12 @@ const afterOperands = (shell: Shell, operands: readonly Operand[], kind: Declara
     return shells;
   }
 
-  return anyOf(Array.flatMap(shells, maybeForgetful));
+  return anyOf(
+    kind.walk,
+    Array.flatMap(shells, (declaring) => {
+      return maybeForgetful(kind.walk, declaring);
+    }),
+  );
 };
 
 /**

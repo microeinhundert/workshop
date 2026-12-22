@@ -160,6 +160,33 @@ const NOW_REFUSED: readonly LineTable[] = [
     kind: 'a line that may leave the shell in a folder it cannot know, where only a later one of its ends is unknown',
     lines: ['D="$(pick)"; [ -n "$X" ] && D=WORKTREE; cd "$D"'],
   },
+  {
+    answer: 'refused',
+    kind: 'a folder below the home folder that a wrapper names',
+    lines: ['env -C ~/MAIN git commit -am x', 'sudo -D ~/MAIN git commit -am x', 'env --chdir ~/MAIN git commit -am x'],
+  },
+  {
+    answer: 'refused',
+    kind: 'a command after one in a folder no file system holds',
+    lines: [`git -C /${pipe('x', String.repeat(300))} log; git -C MAIN commit -am x`, "git -C $'/a\\x00b' log; git -C MAIN commit -am x"],
+  },
+];
+
+/**
+ * Lines that lose the shell's folder where the walk cannot read them (a script they source, an `eval` of a text it does
+ * not know, a function that moves) and then name a folder again, as the Policy's fix for such a line says to.
+ */
+const SETTLED: readonly LineTable[] = [
+  {
+    answer: 'allowed',
+    kind: 'a move to a folder it knows, after what may have moved the shell anywhere',
+    lines: ['source .venv/bin/activate && cd WORKTREE && pytest', '. ./env.sh && cd WORKTREE && npm test', 'eval "$(fnm env)" && cd WORKTREE && npm test', 'go() { cd "$1"; }; go x && cd WORKTREE && ls', 'source .venv/bin/activate; cd WORKTREE && pytest'],
+  },
+  {
+    answer: 'refused as unknown',
+    kind: 'a command where a script it sources, or one it did not finish, may have left it',
+    lines: ['source a && ls', 'source a || ls', 'source a && cd WORKTREE || ls', '[ -n "$X" ] && source a; ls', 'source a && cd sub && ls'],
+  },
 ];
 
 /**
@@ -170,26 +197,16 @@ const nestedCommit = (depth: number, open: string, close: string) => {
 };
 
 /**
- * Lines that cost a walk of every shell far more than their length, or nest close to what the call stack holds, each
- * with a command in the main checkout the line as written shows.
+ * Lines that nest close to what the call stack holds, each with a command in the main checkout the line as written
+ * shows; what costs too much to read at all is judged through the bundled bin (`cli.main-checkout.test.ts`).
  */
-const COSTLY: readonly LineTable[] = [
+const NESTED: readonly LineTable[] = [
   {
     answer: 'refused',
     kind: 'a command below hundreds of nested parts',
     lines: Array.flatMap([300, 320, 400], (depth) => {
       return [nestedCommit(depth, '{ ', '; }'), nestedCommit(depth, 'for x in a; do ', '; done'), nestedCommit(depth, 'case x in a) ', ';; esac'), nestedCommit(depth, 'a | { ', '; }')];
     }),
-  },
-  {
-    answer: 'refused',
-    kind: 'a command after text that doubles until it is a script of its own',
-    lines: [`A='ls;'; ${pipe('A=$A$A; ', String.repeat(16))}sh -c "$A"; git -C MAIN commit -am x`],
-  },
-  {
-    answer: 'refused',
-    kind: 'a command after a thousand parts that may not run',
-    lines: [`${pipe('[ -f f ] && X=$(cat f)\n', String.repeat(1000))}git -C MAIN commit -am x`],
   },
 ];
 
@@ -254,7 +271,7 @@ const ALLOWED: readonly LineTable[] = [
 ];
 
 layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shells a line may leave, under both values of unknown', (it) => {
-  it.effect.each([...STILL_REFUSED, ...NOW_REFUSED, ...STILL_UNKNOWN, ...COSTLY, ...REFUSED_THOUGH_HARMLESS, ...ALLOWED])('answers $answer: $kind', ({ answer, lines }) => {
+  it.effect.each([...STILL_REFUSED, ...NOW_REFUSED, ...STILL_UNKNOWN, ...SETTLED, ...NESTED, ...REFUSED_THOUGH_HARMLESS, ...ALLOWED])('answers $answer: $kind', ({ answer, lines }) => {
     return Effect.gen(function* () {
       const answers = yield* answersFor(lines);
 

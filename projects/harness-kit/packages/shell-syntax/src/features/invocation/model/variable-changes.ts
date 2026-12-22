@@ -27,7 +27,7 @@ const namesAmong = (texts: readonly string[]) => {
  * The shells after a builtin gave each of the named variables a value (none for an unknown one), and, where one of its
  * words is unknown, may have done so to any variable.
  */
-const withNamed = (shell: Shell, texts: readonly string[], value: Option.Option<string>) => {
+const withNamed = (shell: Shell, { texts, walk }: Pick<BuiltinCall, 'texts' | 'walk'>, value: Option.Option<string>) => {
   const changed = Array.reduce(namesAmong(texts), shell, (current, name) => {
     return withVariable(current, name, value);
   });
@@ -36,7 +36,7 @@ const withNamed = (shell: Shell, texts: readonly string[], value: Option.Option<
     return [changed];
   }
 
-  return maybeForgetful(changed);
+  return maybeForgetful(walk, changed);
 };
 
 /**
@@ -54,16 +54,23 @@ const printedNames = (texts: readonly string[]) => {
  * The shells after `unset` removes variables, which then read as empty, or after a builtin sets variables to what the
  * walk cannot know (`read`, `mapfile`, `printf -v`); the shell alone after any other command.
  */
-export const shellsAfterChange = (shell: Shell, { program, texts }: BuiltinCall): readonly Shell[] => {
-  return Match.value(program).pipe(
+export const shellsAfterChange = (shell: Shell, call: BuiltinCall): readonly Shell[] => {
+  return Match.value(call.program).pipe(
     Match.when('unset', () => {
-      return withNamed(shell, texts, Option.some(''));
+      return withNamed(shell, call, Option.some(''));
     }),
     Match.whenOr('getopts', 'mapfile', 'read', 'readarray', 'vared', () => {
-      return withNamed(shell, texts, Option.none());
+      return withNamed(shell, call, Option.none());
     }),
     Match.when('printf', () => {
-      return withNamed(shell, printedNames(texts), Option.none());
+      return withNamed(
+        shell,
+        {
+          texts: printedNames(call.texts),
+          walk: call.walk,
+        },
+        Option.none(),
+      );
     }),
     Match.orElse(() => {
       return [shell];

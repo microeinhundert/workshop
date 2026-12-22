@@ -1,4 +1,4 @@
-import { Array, Function, MutableRef, Number, Option, pipe } from 'effect';
+import { Array, Function, MutableList, MutableRef, Number, Option, pipe } from 'effect';
 
 import { skipHeldBodies } from '#src/features/lexer/model/heredoc-reader.ts';
 import { advance, consume, isAt, isAtEnd, type Lexer, position, spanFrom } from '#src/features/lexer/model/lexer.ts';
@@ -121,7 +121,7 @@ export const nextLineStart = (lexer: Lexer): Option.Option<number> => {
   const ahead: Lexer = {
     ...lexer,
     cursor: MutableRef.make(position(lexer)),
-    failures: MutableRef.make([]),
+    failures: MutableList.make(),
     heredocLine: MutableRef.make(Option.none()),
   };
 

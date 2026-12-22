@@ -117,7 +117,8 @@ export interface CommandLineWalk {
   readonly invocations: readonly Invocation[];
   /**
    * Whether the walk read the line only in part: it holds a script a wrapper runs here (`sh -c`, `eval`, a heredoc into
-   * a shell), not on a remote host, that the parser reads only in part, or it cost more than the walk's budget.
+   * a shell), not on a remote host, that the parser reads only in part. A walk that reached a bound of its meter does
+   * not say so here: the meter does (`limitReached`).
    */
   readonly partial: boolean;
   readonly redirections: readonly FileRedirection[];

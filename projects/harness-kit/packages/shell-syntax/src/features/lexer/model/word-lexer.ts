@@ -100,11 +100,15 @@ const lexQuoted = (lexer: Lexer): Option.Option<WordPart> => {
 const lexWordPart = (lexer: Lexer): Option.Option<WordPart> => {
   const start = position(lexer);
 
+  if (isAtEnd(lexer)) {
+    return Option.none();
+  }
+
   if (isAt(lexer, '<(') || isAt(lexer, '>(')) {
     return Option.some(lexProcessSubstitution(lexer));
   }
 
-  if (isAtEnd(lexer) || WORD_END.test(pipe(lexer.source, String.slice(start, start + 1)))) {
+  if (WORD_END.test(pipe(lexer.source, String.slice(start, start + 1)))) {
     return Option.none();
   }
 
@@ -191,7 +195,10 @@ const subscriptEnd = (lexer: Lexer, depth: number) => {
   const text = pipe(lexer.source, String.slice(position(lexer)));
 
   return pipe(
-    closingIndex(text, '[]', depth),
+    closingIndex(lexer, text, {
+      brackets: '[]',
+      depth,
+    }),
     Option.filter((index) => {
       return !pipe(text, String.slice(0, index), String.includes('\n')) && ELEMENT_OPERATOR.test(pipe(text, String.slice(index + 1)));
     }),
@@ -207,7 +214,7 @@ const subscriptEnd = (lexer: Lexer, depth: number) => {
  */
 const lexPartsThrough = (lexer: Lexer, end: number) => {
   const runs = collectUntilNone((): Option.Option<readonly WordPart[]> => {
-    if (position(lexer) >= end) {
+    if (position(lexer) >= end || isAtEnd(lexer)) {
       return Option.none();
     }
 

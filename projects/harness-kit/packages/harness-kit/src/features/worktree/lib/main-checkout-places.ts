@@ -1,48 +1,58 @@
+import { type Meter, spend } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
 
 import { type Checkouts, inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
- * The folder or file with its symbolic links resolved, as git names the checkouts; itself where it does not exist.
+ * What placing a path reads: the checkouts, and what judging the line may still cost.
  */
-export const realFolder = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
+export interface Placing {
+  readonly checkouts: Checkouts;
+  readonly meter: Meter;
+}
 
-  return yield* fileSystem.realPath(folder).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed(folder);
+/**
+ * What asking the file system for a path costs beside the path's own characters, in the units of a line's meter.
+ */
+const LOOKUP_COST = 5000;
+
+/**
+ * A path with its symbolic links resolved, as git names the checkouts; the path itself where it cannot be resolved: it
+ * does not exist, a file stands where a folder would, it cannot be read, or no file system holds it (a name past 255
+ * characters, which Node reports as an unknown error, or a NUL byte, which it refuses). A command may still create or
+ * name it, and one path that resolves nowhere may not keep the others from being judged.
+ */
+export const realPathOf = Effect.fnUntraced(function* (path: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const unresolved = Function.constant(Effect.succeed(path));
+
+  return yield* fileSystem.realPath(path).pipe(
+    Effect.catchReasons('PlatformError', {
+      BadArgument: unresolved,
+      BadResource: unresolved,
+      NotFound: unresolved,
+      PermissionDenied: unresolved,
+      Unknown: unresolved,
     }),
   );
 });
 
 /**
- * A folder, resolved, where it lies in the main checkout's own files.
+ * A folder, resolved, where it lies in the main checkout's own files; none once judging the line reached a bound.
  */
-export const inMainCheckoutAt = Effect.fnUntraced(function* (checkouts: Checkouts, folder: string) {
+export const inMainCheckoutAt = Effect.fnUntraced(function* ({ checkouts, meter }: Placing, folder: string) {
   const path = yield* Path.Path;
-  const real = yield* realFolder(folder);
+
+  if (!spend(meter, LOOKUP_COST + folder.length, 'judging')) {
+    return Option.none<string>();
+  }
+
+  const real = yield* realPathOf(folder);
 
   return Option.liftPredicate(real, (resolved) => {
     return inMainCheckout(path, resolved, checkouts);
   });
-});
-
-/**
- * A path a command names with its symbolic links resolved; the path itself where it cannot be resolved (it does not
- * exist, a file stands where a folder would, or it cannot be read), since a command may still create or name it.
- */
-const resolvedFile = Effect.fnUntraced(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const unresolved = Function.constant(Effect.succeed(file));
-
-  return yield* fileSystem.realPath(file).pipe(
-    Effect.catchReasons('PlatformError', {
-      BadResource: unresolved,
-      NotFound: unresolved,
-      PermissionDenied: unresolved,
-    }),
-  );
 });
 
 /**
@@ -64,18 +74,15 @@ const sharedFolders = (path: Path.Path, { mainRoot, worktree }: Checkouts) => {
 
 /**
  * A path a command names, resolved, where it lies in the main checkout's own files, outside its
- * {@link sharedFolders}.
+ * {@link sharedFolders}; none once judging the line reached a bound.
  */
-export const ownFileAt = Effect.fnUntraced(function* (checkouts: Checkouts, file: string) {
+export const ownFileAt = Effect.fnUntraced(function* (placing: Placing, file: string) {
   const path = yield* Path.Path;
-  const real = yield* resolvedFile(file);
+  const inside = yield* inMainCheckoutAt(placing, file);
 
-  return Option.liftPredicate(real, (resolved) => {
-    return (
-      inMainCheckout(path, resolved, checkouts) &&
-      !Array.some(sharedFolders(path, checkouts), (shared) => {
-        return liesWithin(path, resolved, shared);
-      })
-    );
+  return Option.filter(inside, (resolved) => {
+    return !Array.some(sharedFolders(path, placing.checkouts), (shared) => {
+      return liesWithin(path, resolved, shared);
+    });
   });
 });

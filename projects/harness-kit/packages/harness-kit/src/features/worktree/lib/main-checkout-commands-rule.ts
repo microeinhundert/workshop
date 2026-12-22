@@ -7,8 +7,9 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { directoriesOf } from '#src/features/worktree/api/checkout-heads.ts';
 import { worktreeList } from '#src/features/worktree/api/worktree-list.ts';
-import { realFolder } from '#src/features/worktree/lib/main-checkout-places.ts';
+import { realPathOf } from '#src/features/worktree/lib/main-checkout-places.ts';
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
+import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
 import type { Checkouts, MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 import { screenedReadings } from '#src/shared/model/screened-commands.ts';
@@ -37,12 +38,12 @@ const checkoutsOf = Effect.fnUntraced(function* (cwd: string) {
   }
 
   const checkouts: Checkouts = {
-    mainRoot: yield* realFolder(main.value.folder),
-    worktree: yield* realFolder(top.value),
+    mainRoot: yield* realPathOf(main.value.folder),
+    worktree: yield* realPathOf(top.value),
     worktrees: yield* Effect.forEach(
       Array.drop(listed.value, 1),
       ({ folder }) => {
-        return realFolder(folder);
+        return realPathOf(folder);
       },
       {
         concurrency: 1,
@@ -66,7 +67,7 @@ const commandLineOf = (input: HookInput) => {
  * The rule of `main-checkout-commands` (`main-checkout-commands-constructor.ts`): decides a Bash call from a linked
  * worktree by the folders its commands run in. It judges the line as it is written, then through the shells it may
  * leave, and refuses what either reading finds (`lineDecision`), so that following more of the shell never lets a
- * refused line pass.
+ * refused line pass. Everything it does with the line takes from one meter, and a line past a bound of it is refused.
  */
 export const mainCheckoutCommandsRule = (options: MainCheckoutCommandsOptions): RuleRun => {
   return Effect.fn('mainCheckoutCommandsRule')(function* (input) {
@@ -78,8 +79,13 @@ export const mainCheckoutCommandsRule = (options: MainCheckoutCommandsOptions): 
     }
 
     const start = yield* commandStart(input.cwd);
-    const { possible, written } = screenedReadings(line.value, start);
+    const meter = yield* readingMeter;
+    const { possible, written } = screenedReadings(line.value, start, meter);
 
-    return yield* lineDecision([written, possible], checkouts.value, options);
+    return yield* lineDecision([written, possible], {
+      checkouts: checkouts.value,
+      meter,
+      options,
+    });
   });
 };

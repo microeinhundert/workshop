@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
-import { type Shell, withFunction } from '#src/features/invocation/model/shell-state.ts';
+import { type Shell, withoutFunctions } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -102,12 +102,7 @@ export const shellAfterUnset = (shell: Shell, { program, texts }: { readonly pro
         return !pipe(text, String.startsWith('-'));
       });
 
-      return Array.reduce(names, shell, (current, name) => {
-        return withFunction(current, {
-          moves: false,
-          name,
-        });
-      });
+      return withoutFunctions(shell, names);
     }),
   );
 };

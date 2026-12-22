@@ -1,19 +1,29 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, String } from 'effect';
 
-import { walked } from '#tests/helpers/possible-folders.ts';
-
-/**
- * How long a walk may take before its test fails: far above the walk's own bound, so that a busy machine does not fail
- * it, and far below what a walk without one takes on these lines.
- */
-const PATIENCE = 5000;
+import { meteredReading } from '#tests/helpers/metered-walks.ts';
 
 /**
- * The parts of a line joined by `; `, each made from its index.
+ * How long a reading may take before its test fails: far above what its bound allows, so that a busy machine does not
+ * fail it, and far below what one without a bound takes on these lines.
  */
-const parts = (count: number, part: (index: number) => string) => {
-  return pipe(Array.range(0, count - 1), Array.map(part), Array.join('; '));
+const PATIENCE = 20_000;
+
+/**
+ * The work a costly line may take here: a third of what the Policy gives a line, which each of them costs many times.
+ */
+const BOUND = 10_000_000;
+
+/**
+ * Work no line of these tests spends.
+ */
+const PLENTY = 1_000_000_000;
+
+/**
+ * The parts of a line joined by a separator, `; ` unless given, each made from its index.
+ */
+const parts = (count: number, part: (index: number) => string, separator = '; ') => {
+  return pipe(Array.range(0, count - 1), Array.map(part), Array.join(separator));
 };
 
 /**
@@ -43,8 +53,14 @@ const quoted = (script: string) => {
 };
 
 /**
- * Lines that cost far more than their length: scripts nested in scripts, each walked from sixteen shells, many parts
- * that may not run, and text that doubles.
+ * A variable set to a text and doubled the given number of times, then used.
+ */
+const doubled = (text: string, times: number, use: string) => {
+  return `A='${text}'; ${pipe('A=$A$A; ', String.repeat(times))}${use}`;
+};
+
+/**
+ * Lines that cost far more than their length, by what costs it.
  */
 const COSTLY: readonly {
   readonly kind: string;
@@ -63,7 +79,7 @@ const COSTLY: readonly {
     }),
   },
   {
-    kind: 'nested heredocs',
+    kind: 'nested heredocs into a shell',
     line: nested(8, (script, level) => {
       return `\nsh <<'E${level}'\n${script}\nE${level}\n`;
     }),
@@ -81,57 +97,152 @@ const COSTLY: readonly {
     }),
   },
   {
-    kind: 'thousands of commands in one derived script',
-    line: `${forks(0)}; sh -c '${parts(20_000, (index) => {
-      return `ls ${index}`;
-    })}'`,
+    kind: 'an eval of a text that doubles, which the line as written runs',
+    line: doubled('ls;', 18, 'eval "$A"'),
   },
   {
-    kind: 'a variable that doubles, handed to a child shell',
-    line: `A='ls;'; ${parts(40, Function.constant('A=$A$A'))}; sh -c "$A"`,
+    kind: 'a script that doubles, handed to a child shell',
+    line: doubled('ls;', 18, 'sh -c "$A"'),
   },
   {
-    kind: 'thousands of arms, whose shells together hold thousands of variables',
-    line: `case $X in ${pipe(
-      Array.range(1, 4000),
-      Array.map((index) => {
-        return `a${index}) V${index}=1;;`;
-      }),
-      Array.join(' '),
-    )} esac`,
+    kind: 'a script of failures alone',
+    line: doubled(')', 17, 'sh -c "$A"'),
+  },
+  {
+    kind: 'redirections from a folder thousands of segments deep',
+    line: `${doubled('a/', 12, 'export B=$A;')} R='>a '; ${pipe('R=$R$R; ', String.repeat(13))}cd "$B"; sh -c "$R"`,
+  },
+  {
+    kind: 'a variable whose name is thousands of characters long, in shells told apart',
+    line: `N=x; ${pipe('N=$N$N; ', String.repeat(16))}export "$N=1"; ${parts(
+      8,
+      (index) => {
+        return `local A${index}=1`;
+      },
+      ' && ',
+    )}`,
+  },
+  {
+    kind: 'heredocs in substitutions on the line that opens them, each read ahead',
+    line: `${pipe('cat <<A $(', String.repeat(24))}ls${pipe(')', String.repeat(24))}`,
+  },
+  {
+    kind: 'heredocs that never close',
+    line: `cat ${pipe('<<A ', String.repeat(1000))}`,
+  },
+  {
+    kind: 'brackets that never close',
+    line: pipe('((;', String.repeat(5000)),
   },
 ];
 
-describe('possibleWalk and its budget', () => {
+/**
+ * Lines whose cost grows with their length, each made for a count, that a reading which looks through a list for every
+ * element of another, or copies a text for every part of it, makes grow with the square of it.
+ */
+const PROPORTIONAL: readonly {
+  readonly kind: string;
+  readonly line: (count: number) => string;
+}[] = [
+  {
+    kind: 'variables env sets for a command',
+    line: (count) => {
+      return `env ${parts(
+        count,
+        (index) => {
+          return `A${index}=1`;
+        },
+        ' ',
+      )} git log`;
+    },
+  },
+  {
+    kind: 'variables env sets for a script',
+    line: (count) => {
+      return `env ${parts(
+        count,
+        (index) => {
+          return `A${index}=1`;
+        },
+        ' ',
+      )} sh -c 'git log'`;
+    },
+  },
+  {
+    kind: 'braced expansions',
+    line: (count) => {
+      return `echo ${pipe(`\${a} `, String.repeat(count))}`;
+    },
+  },
+  {
+    kind: 'heredocs one line opens',
+    line: (count) => {
+      return `cat ${pipe('<<A ', String.repeat(count / 20))}\n${pipe('A\n', String.repeat(count / 20))}`;
+    },
+  },
+];
+
+describe('A reading and the work it may cost', () => {
   it.each(COSTLY)(
-    'stops, and says it read the line in part: $kind',
+    'stops at its bound: $kind',
     ({ line }) => {
-      assert.isTrue(walked(line).partial);
+      assert.deepStrictEqual(
+        Option.map(meteredReading(line, BOUND).limit, ({ bound }) => {
+          return bound;
+        }),
+        Option.some('work'),
+      );
     },
     PATIENCE,
   );
 
-  it('leaves a script unparsed whose text alone costs more than the budget has left', () => {
-    const doubled = parts(16, Function.constant('A=$A$A'));
-    const { derived, partial } = walked(`A='ls;'; ${doubled}; sh -c "$A"`);
+  it.each(PROPORTIONAL)('costs about twice as much for twice as many: $kind', ({ line }) => {
+    const one = meteredReading(line(2000), PLENTY).spent;
+    const two = meteredReading(line(4000), PLENTY).spent;
 
-    assert.strictEqual(derived.length, 0);
-    assert.isTrue(partial);
+    assert.isBelow(two / one, 2.5);
   });
 
-  it('reads whole what a line an agent writes costs: a long script, a few parts that may not run, scripts in scripts', () => {
+  it('costs each shell the text of a command it is walked from', () => {
+    const text = parts(200, (index) => {
+      return `npm run step-${index}`;
+    });
+
+    const alone = meteredReading(text, PLENTY).spent;
+    const shells = meteredReading(`${forks(0)}; ${text}`, PLENTY).spent;
+
+    // Two of the readings' three parts, the parse and the line as written, take what they take from one shell.
+    assert.isAbove(shells / alone, 5);
+  });
+
+  it('leaves out what it has not walked once it stops', () => {
+    const line = 'ls; ls; ls; ls';
+    const { spent, written } = meteredReading(line, PLENTY);
+
+    assert.strictEqual(written.invocations.length, 4);
+    assert.isBelow(meteredReading(line, spent / 2).written.invocations.length, 4);
+    assert.isTrue(Option.isNone(meteredReading(line, spent).limit));
+  });
+
+  it('reads whole what a line an agent writes costs, many times over: a long script, a few parts that may not run, a long heredoc', () => {
     const script = parts(400, (index) => {
       return `npm run step-${index} --silent`;
     });
 
-    assert.isFalse(walked(script).partial);
-    assert.isFalse(walked(`${forks(0)}; ${script}`).partial);
-    assert.isFalse(
-      walked(
-        nested(2, (inner) => {
-          return `sh -c "${quoted(inner)}"`;
-        }),
-      ).partial,
+    const lines = [
+      script,
+      `${forks(0)}; ${script}`,
+      nested(2, (inner) => {
+        return `sh -c "${quoted(inner)}"`;
+      }),
+      `cat > notes.ts <<'EOF'\n${pipe(`const a = \`\${b}\`; // (x) {y} "z"\n`, String.repeat(6000))}EOF`,
+    ];
+
+    assert.deepStrictEqual(
+      Array.map(lines, (line) => {
+        return Option.isNone(meteredReading(line, BOUND).limit);
+      }),
+      Array.map(lines, Function.constTrue),
     );
   });
 
@@ -140,9 +251,9 @@ describe('possibleWalk and its budget', () => {
       return `${forks(level)}; echo $(${inner})`;
     });
 
-    const { invocations, partial } = walked(line);
+    const { limit, possible } = meteredReading(line, BOUND);
 
-    assert.isFalse(partial);
-    assert.isAtMost(invocations.length, 13 * 16);
+    assert.isTrue(Option.isNone(limit));
+    assert.isAtMost(possible.invocations.length, 13 * 16);
   });
 });

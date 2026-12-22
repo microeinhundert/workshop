@@ -64,7 +64,7 @@ One traversal walks a line under one of two readings.
 
 - **As it is written** (`invocations`, `fileRedirections`, `commandLineWalk`): one shell, in which every part of the line runs, one after another. A variable holds what a plain assignment gave it, `export` and `declare` set nothing, and a child shell sees every variable and no function. `D=/srv; false || D=/tmp; ls "$D"` reads `/tmp`.
 - **The shells it may leave** (`possibleWalk`): up to sixteen shells at once, past which the rest are followed as one that knows only what they agree on.
-  - A part that may not run (after `&&` or `||`, a branch, an arm, a loop's body) leaves the shell with and without it, and nothing runs after `exit`. A move is taken to succeed, but for the `||` that catches its failure.
+  - A part that may not run (after `&&` or `||`, a branch, an arm, a loop's body) leaves the shell with and without it, and nothing runs after `exit`. A move is taken to succeed, but for the `||` that catches its failure; so is a script it sources, an `eval` of a text it does not know and a function that moves, after which `&& cd /srv` settles the folder again.
   - `export`, `declare`, `typeset`, `local` and `readonly` set the variables they assign, a `~` after the `=` expanded. Where one may not assign (a read-only name, a `local`, an option such as `-p`), the value before stays possible too.
   - A value is also unknown once the line may have changed it out of sight (`source`, a function that moves, `read`, `printf -v`, a `for` over the name, a name behind an expansion), and empty after `unset`.
   - A child shell sees every variable and every function that moves, exported or not, with the command's `NAME=value` prefixes and those of `env`. Whether a name is exported cannot be told from the line alone (the session's environment, `setopt allexport`, an `export` inside a function), so none is read as missing.
@@ -77,9 +77,18 @@ The second reading is no complete account of what a shell may do. It does not fo
 - what a call of a function does beside moving the shell: a variable it sets, a function it defines, a call of one defined after it that moves;
 - a second run of a loop's body, a move that fails before `;`, `HOME=/srv cd`, an assignment to `PWD` or `CDPATH`, the numbered entries of `pushd`, and an assignment that reads another of the same command (`A=/srv B=$A`).
 
-A walk of the shells a line may leave has a budget of work (`walk-budget.ts`), since a script nested in scripts multiplies by sixteen a level: past it, the walk stops, and `partial` says that it read the line only in part.
+Nor does it follow a script fed to a shell that also has an operand (`bash -s x <<'E'`, `bash - <<'E'`) or comes through more than one pipe (`cat <<E | tee x | sh`), one `printf` writes behind a format (`printf '%s\n' 'git log' | sh`), a folder from a glob or braces (`cd /sr*`, `cd {/srv,}`), a group whose own redirection fails, and the folder of a wrapper that is attached to its option (`env --chdir=/srv`) or that runs a script (`env -C /srv sh -c '…'`).
 
-A guard that must not miss a command refuses what either reading finds. The second reading may know less than the first (a folder both of two shells give up), so read alone it could let a command pass; read beside it, it can only add refusals. It judges the first reading before it asks for the second, so that a costly line never holds up a refusal.
+A guard that must not miss a command refuses what either reading finds. The second reading may know less than the first (a folder both of two shells give up), so read alone it could let a command pass; read beside it, it can only add refusals.
+
+### What a line may cost
+
+A short line may cost any amount to read: a variable that doubles, a script nested in scripts (sixteen times as much a level), heredocs in substitutions, each read ahead by the one before it. A caller that must answer in time gives `parse`, `commandLineWalk`, `possibleWalk` and `unwrap` one **meter** (`makeMeter`, `work-meter.ts`), from which everything done with the line takes: a unit for a character read, copied or compared, more for a node made or a command walked (`walk-costs.ts`).
+
+- **Two bounds.** The `work` a reading may cost, which is the same on every machine, and `isTimeUp`, which the caller answers from its clock and the meter asks as the work is done: the backstop where something costs more than it was counted for.
+- **Past a bound** the lexer is at the end of its text and the walks leave out what they have not walked, so all of them end at once. What they give is then only a part, and only the meter says so (`limitReached`: which bound, and what was being done): a guard refuses such a line, whatever was found in it, and never reads it as one that runs nothing.
+- **Without a meter** a line is read whatever it costs.
+- **What is new here keeps to it.** Code that reads a text or a list of the line's own size takes its length from the meter first (`spend`, `affords…`), and does not look through one list for every element of another. `invocations.budget.test.ts` holds a line for each cost found so far.
 
 A walk, unlike a parse, throws where a line exceeds what the call stack or a string holds: a `RangeError`, which `exceedsLimits(cause)` tells from a defect of the parser. `invocations`, `fileRedirections`, `commandLineWalk` and `possibleWalk` all do, so that no caller takes a walk that stopped for a line that runs nothing.
 

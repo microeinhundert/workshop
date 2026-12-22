@@ -50,7 +50,6 @@ export const WRITTEN_READING: Reading = {
   afterUnread: (shell) => {
     return [lostShell(shell)];
   },
-  budget: Number.POSITIVE_INFINITY,
   childShell,
   endsShell: Function.constFalse,
   evalShell: Function.identity,

@@ -171,7 +171,8 @@ export const mainCheckoutDecision = (decision: MainCheckoutCommandsOptions['deci
 
 /**
  * What the Policy cannot judge in a line: a command whose folder it cannot follow, with the same command in the
- * worktree's root; a line that leaves the shell in a folder it cannot follow; or a line the parser reads only in part.
+ * worktree's root; a line that leaves the shell in a folder it cannot follow; a line the parser reads only in part; or
+ * one that costs more to read than a reading may.
  */
 export type Unjudged = Data.TaggedEnum<{
   readonly End: {
@@ -183,7 +184,8 @@ export type Unjudged = Data.TaggedEnum<{
     readonly worktree: string;
   };
   /**
-   * A line that nests, or whose text grows, past what a reading of it holds.
+   * A line that reaches a bound of its reading, the work it may cost or the time it may take, or that nests or grows
+   * past what the call stack or a string holds. No answer was found in time, so none may be taken for an Allow.
    */
   readonly Limit: {
     readonly worktree: string;
@@ -227,7 +229,7 @@ export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision
       );
     },
     Limit: () => {
-      return answered(decision, `This command line is nested too deeply or grows too long to read, ${cannot}`, SIMPLER_LINE);
+      return answered(decision, `This command line costs too much to read (it runs too much, grows too long or nests too deeply), ${cannot}`, SIMPLER_LINE);
     },
     Partial: () => {
       return answered(decision, `The parser reads only part of this command line, ${cannot}`, SIMPLER_LINE);

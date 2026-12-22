@@ -1,8 +1,8 @@
-import { Array, Equal, HashMap, HashSet, Option, pipe } from 'effect';
+import { Array, Equal, HashMap, HashSet, Option } from 'effect';
 
 import type { Walk } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
-import { affordsShells } from '#src/features/invocation/model/walk-budget.ts';
+import { affordsJoining, affordsTelling } from '#src/features/invocation/model/walk-costs.ts';
 
 /**
  * The most shells the walk follows at once: each part of a line that may not run can double them, and past this many
@@ -46,29 +46,29 @@ const joined = (left: Shell, right: Shell): Shell => {
 };
 
 /**
- * The shells of every list, each once and at most {@link MOST_SHELLS}.
+ * The shells of every list, each once and at most {@link MOST_SHELLS}. Telling them apart reads all they hold, which
+ * grows with the line, so it is a cost of the walk; where the walk may not go on the first stands for all, since shells
+ * no one tells apart would double with every part of the line still to come.
  */
-export const anyOf = (...lists: readonly (readonly Shell[])[]): readonly Shell[] => {
-  const shells = Array.dedupe(Array.flatten(lists));
+export const anyOf = (walk: Walk, ...lists: readonly (readonly Shell[])[]): readonly Shell[] => {
+  const given = Array.flatten(lists);
+
+  if (Array.isReadonlyArrayEmpty(Array.drop(given, 1))) {
+    return given;
+  }
+
+  if (!affordsTelling(walk, given)) {
+    return Array.take(given, 1);
+  }
+
+  const shells = Array.dedupe(given);
   const [followed, rest] = Array.splitAt(shells, MOST_SHELLS - 1);
 
-  if (!Array.isReadonlyArrayNonEmpty(rest)) {
-    return shells;
+  if (!Array.isReadonlyArrayNonEmpty(rest) || !affordsJoining(walk, rest)) {
+    return Array.take(shells, MOST_SHELLS);
   }
 
   return Array.append(followed, Array.reduce(Array.tailNonEmpty(rest), Array.headNonEmpty(rest), joined));
-};
-
-/**
- * The shells of every list, as {@link anyOf} gives them, where a walk gathers what the parts of a line leave: what it
- * keeps grows with the line, so it costs the walk's budget, and past it the shells of the first list stand for all.
- */
-export const gathered = (walk: Walk, first: readonly Shell[], ...others: readonly (readonly Shell[])[]): readonly Shell[] => {
-  if (!affordsShells(walk, Array.flatten([first, ...others]))) {
-    return first;
-  }
-
-  return anyOf(first, ...others);
 };
 
 /**
@@ -87,6 +87,6 @@ const forgetful = (shell: Shell): Shell => {
  * The shell as it was, or with every variable the line set unknown: after a change to a variable whose name the walk
  * cannot read.
  */
-export const maybeForgetful = (shell: Shell) => {
-  return pipe([shell, forgetful(shell)], anyOf);
+export const maybeForgetful = (walk: Walk, shell: Shell) => {
+  return anyOf(walk, [shell, forgetful(shell)]);
 };

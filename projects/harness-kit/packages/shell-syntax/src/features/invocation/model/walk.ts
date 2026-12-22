@@ -2,9 +2,10 @@ import { Array, Function, MutableList, MutableRef, Option, Predicate, Result, Sc
 import type { ChildProcess } from 'effect/process';
 
 import type { FileRedirection, WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
-import { type GivenEnvironment, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
-import { resolveFrom, type Shell } from '#src/features/invocation/model/shell-state.ts';
-import { affordsText } from '#src/features/invocation/model/walk-budget.ts';
+import { resolveFrom } from '#src/features/invocation/model/path-resolution.ts';
+import { type Given, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
+import type { Shell } from '#src/features/invocation/model/shell-state.ts';
+import { affordsPaths, affordsScript } from '#src/features/invocation/model/walk-costs.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
@@ -20,7 +21,7 @@ export interface Stage {
   /**
    * What the command gives a script it runs from its input (`echo … | D=/srv sh`).
    */
-  readonly given: GivenEnvironment;
+  readonly given: Given;
   /**
    * The values of `argv`, where the walk knows them.
    */
@@ -78,14 +79,18 @@ export const walkApart = (walk: Walk, scripts: readonly Script[], shells: readon
 /**
  * Walks a script a wrapper runs from a string or its input, parsed again, behind the wrappers that led to it and with
  * the segment of the command that holds it; gives the shells after it, which the caller keeps for a script that runs in
- * the current shell (`eval`). A script the walk's budget does not cover is left unread.
+ * the current shell (`eval`). Its parse takes from the walk's meter, past which it is left unread.
  */
 export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation): Outcome => {
-  if (!affordsText(walk, text)) {
+  if (!affordsScript(walk)) {
     return settled([shell]);
   }
 
-  const parsed = parse(text);
+  const parsed = parse(text, {
+    backticks: 'substitution',
+    meter: walk.meter,
+  });
+
   const script = parsed.script;
 
   const derivedWrappers = [...walk.wrappers, ...wrappers];
@@ -140,6 +145,10 @@ const redirectedFile = (redirection: Redirection, folder: Option.Option<string>,
  * from the shell's folder; on a remote host none names a file here.
  */
 export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirection[], { lookup, shell }: { readonly lookup: VariableLookup; readonly shell: Shell }) => {
+  if (!affordsPaths(walk, shell, redirections.length)) {
+    return;
+  }
+
   const folder = walk.remote ? Option.none<string>() : shell.cwd;
 
   const found = Array.filterMap(redirections, (redirection) => {

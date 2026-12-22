@@ -1,6 +1,6 @@
 import { Array, Function, Match, Option } from 'effect';
 
-import { gathered } from '#src/features/invocation/model/possible-shells.ts';
+import { anyOf } from '#src/features/invocation/model/possible-shells.ts';
 import { type CurrentShellCompound, type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
 import { type Shell, withVariable } from '#src/features/invocation/model/shell-state.ts';
 import type { Case, For, If, Loop, Word } from '#src/features/syntax/model/syntax-tree.ts';
@@ -29,7 +29,7 @@ const afterIf = ({ branches, otherwise }: If, shells: readonly Shell[], walk: Wa
 
     return {
       entering: tested.failed,
-      left: gathered(walk, state.left, walk.walkScript(body, tested.succeeded, walk).after),
+      left: anyOf(walk, state.left, walk.walkScript(body, tested.succeeded, walk).after),
     };
   });
 
@@ -40,7 +40,7 @@ const afterIf = ({ branches, otherwise }: If, shells: readonly Shell[], walk: Wa
     },
   });
 
-  return gathered(walk, left, last);
+  return anyOf(walk, left, last);
 };
 
 /**
@@ -59,7 +59,7 @@ const afterCase = ({ arms }: Case, shells: readonly Shell[], walk: Walk) => {
   });
 
   return Array.reduce(arms, exhaustive ? [] : shells, (left: readonly Shell[], { body }) => {
-    return gathered(walk, left, walk.walkScript(body, shells, walk).after);
+    return anyOf(walk, left, walk.walkScript(body, shells, walk).after);
   });
 };
 
@@ -71,10 +71,10 @@ const afterLoop = ({ body, condition, keyword }: Loop, shells: readonly Shell[],
   const { failed, succeeded } = walk.walkScript(condition, shells, walk);
 
   if (keyword !== 'until') {
-    return gathered(walk, failed, walk.walkScript(body, succeeded, walk).after);
+    return anyOf(walk, failed, walk.walkScript(body, succeeded, walk).after);
   }
 
-  return gathered(walk, succeeded, walk.walkScript(body, failed, walk).after);
+  return anyOf(walk, succeeded, walk.walkScript(body, failed, walk).after);
 };
 
 /**
@@ -86,7 +86,7 @@ const afterFor = ({ body, variable }: For, shells: readonly Shell[], walk: Walk)
     return withVariable(shell, variable, Option.none());
   });
 
-  return gathered(walk, shells, walk.walkScript(body, entering, walk).after);
+  return anyOf(walk, shells, walk.walkScript(body, entering, walk).after);
 };
 
 /**
@@ -110,7 +110,7 @@ export const afterPossibleCompound = (command: CurrentShellCompound, shells: rea
       return settled(afterFor(found, shells, walk));
     }),
     Match.tag('ArithmeticFor', ({ body }) => {
-      return settled(gathered(walk, shells, walk.walkScript(body, shells, walk).after));
+      return settled(anyOf(walk, shells, walk.walkScript(body, shells, walk).after));
     }),
     Match.tag('ArithmeticCommand', () => {
       return settled(shells);

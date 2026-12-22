@@ -1,20 +1,19 @@
 import { Array, Option } from 'effect';
 
-import { gathered } from '#src/features/invocation/model/possible-shells.ts';
+import { anyOf } from '#src/features/invocation/model/possible-shells.ts';
 import { type Outcome, settled, type Walk } from '#src/features/invocation/model/reading.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { AndOr, Pipeline } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * The shells of an `&&`/`||` list as far as it ran: where the last pipeline succeeded, where one failed, which a `||`
- * runs in, those the last pipeline failed in though it changed nothing, which an `&&` after it leaves as they are, and
- * those an `&&` before it left so.
+ * runs in, those an `&&` after the last pipeline leaves as they are, and those an `&&` before it left so.
  */
 interface ListState {
   readonly failed: readonly Shell[];
   readonly skipped: readonly Shell[];
+  readonly skipping: readonly Shell[];
   readonly succeeded: readonly Shell[];
-  readonly unchanged: readonly Shell[];
 }
 
 /**
@@ -28,20 +27,20 @@ const listed = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk): Outco
     return outcome;
   }
 
-  return settled(gathered(walk, outcome.succeeded, outcome.failed));
+  return settled(anyOf(walk, outcome.succeeded, outcome.failed));
 };
 
 /**
  * The shells of a list after a pipeline that runs where the list succeeded so far: its first, or one after `&&`.
  */
 const afterSuccess = (state: ListState, pipeline: Pipeline, walk: Walk): ListState => {
-  const { failed, succeeded } = listed(pipeline, state.succeeded, walk);
+  const { failed, skipping, succeeded } = listed(pipeline, state.succeeded, walk);
 
   return {
-    failed: gathered(walk, state.failed, failed),
-    skipped: gathered(walk, state.skipped, state.unchanged),
+    failed: anyOf(walk, state.failed, failed),
+    skipped: anyOf(walk, state.skipped, state.skipping),
+    skipping,
     succeeded,
-    unchanged: Array.intersection(failed, succeeded),
   };
 };
 
@@ -49,13 +48,13 @@ const afterSuccess = (state: ListState, pipeline: Pipeline, walk: Walk): ListSta
  * The shells of a list after a pipeline that runs where the list failed: one after `||`.
  */
 const afterFailure = (state: ListState, pipeline: Pipeline, walk: Walk): ListState => {
-  const { failed, succeeded } = listed(pipeline, state.failed, walk);
+  const { failed, skipping, succeeded } = listed(pipeline, state.failed, walk);
 
   return {
     failed,
     skipped: [],
-    succeeded: gathered(walk, state.succeeded, succeeded),
-    unchanged: Array.intersection(failed, succeeded),
+    skipping,
+    succeeded: anyOf(walk, state.succeeded, succeeded),
   };
 };
 
@@ -68,11 +67,11 @@ export const afterPossibleList = ({ operators, pipelines }: AndOr, shells: reado
   const start: ListState = {
     failed: [],
     skipped: [],
+    skipping: [],
     succeeded: shells,
-    unchanged: [],
   };
 
-  const { failed, skipped, succeeded } = Array.reduce(pipelines, start, (state: ListState, pipeline, index) => {
+  const { failed, skipped, skipping, succeeded } = Array.reduce(pipelines, start, (state: ListState, pipeline, index) => {
     if (index > 0 && Option.contains(Array.get(operators, index - 1), '||')) {
       return afterFailure(state, pipeline, walk);
     }
@@ -81,8 +80,9 @@ export const afterPossibleList = ({ operators, pipelines }: AndOr, shells: reado
   });
 
   return {
-    after: gathered(walk, succeeded, skipped),
+    after: anyOf(walk, succeeded, skipped),
     failed,
+    skipping,
     succeeded,
   };
 };

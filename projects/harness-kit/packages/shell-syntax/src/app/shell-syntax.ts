@@ -12,6 +12,8 @@ export { commandLineWalk, fileRedirections, invocations, possibleWalk } from '#s
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 
+export { normalizePath } from '#src/features/invocation/model/path-resolution.ts';
+
 export { isParallelSource } from '#src/features/invocation/model/prefix-wrappers.ts';
 
 export type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
@@ -70,3 +72,5 @@ export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-exp
 export { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
 
 export { wordText } from '#src/features/syntax/model/word-text.ts';
+
+export { type LimitReached, limitReached, makeMeter, type Meter, spend, unboundedMeter } from '#src/features/syntax/model/work-meter.ts';

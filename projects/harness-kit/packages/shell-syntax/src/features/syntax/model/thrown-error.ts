@@ -1,4 +1,4 @@
-import { Function, Match, Option, Schema } from 'effect';
+import { Function, Match, Option, Predicate, Schema } from 'effect';
 
 /**
  * What is read of an error thrown while the parser or a walk ran: its name and message.
@@ -32,11 +32,14 @@ export const parseStopMessage = (cause: unknown) => {
 };
 
 /**
- * Whether a walk stopped because of the line and not of a defect: a `RangeError`, the call stack overflowing on a line
- * nested too deeply, or a text growing past what a string holds.
+ * Whether a walk stopped because of the line and not of a defect: a `RangeError`, which the engine throws where the
+ * call stack overflows on a line nested too deeply, or a text grows past what a string holds; also where one is the
+ * cause of the error thrown, as when it overflows inside a Schema's check. No code of the parser throws one of its own.
  */
-export const exceedsLimits = (cause: unknown) => {
-  return Option.exists(decodeThrownError(cause), ({ name }) => {
-    return name === 'RangeError';
-  });
+export const exceedsLimits = (cause: unknown): boolean => {
+  if (cause instanceof RangeError) {
+    return true;
+  }
+
+  return Predicate.isError(cause) && exceedsLimits(cause.cause);
 };

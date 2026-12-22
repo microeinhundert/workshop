@@ -1,4 +1,4 @@
-import { commandLineWalk, type Invocation, type Location, parse, type PossibleWalk, possibleWalk, type Span, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
+import { commandLineWalk, type Invocation, type Location, type Meter, parse, type PossibleWalk, possibleWalk, type Span, unboundedMeter, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, Predicate, Record, Result } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
@@ -57,12 +57,16 @@ const textEnvironment = (command: ChildProcess.StandardCommand) => {
 };
 
 /**
- * A Bash command line as a guard reads it: the commands it would run, whether the parser read all of it, the folders it
- * may leave the shell in, where the next call starts (none for one the parser cannot follow), and the files its local
- * redirections open, as absolute paths, where the parser knows them.
+ * A Bash command line as a guard reads it: the commands it would run, the folders it may leave the shell in, where the
+ * next call starts (none for one the parser cannot follow), and the files its local redirections open, as absolute
+ * paths, where the parser knows them.
  */
 export interface ScreenedLine {
   readonly commands: readonly ScreenedCommand[];
+  /**
+   * Whether the parser could read all of the line and of the scripts it runs. A line that costs more to read than its
+   * meter allows says so there, not here.
+   */
   readonly complete: boolean;
   readonly ends: readonly Option.Option<string>[];
   readonly files: readonly string[];
@@ -119,10 +123,14 @@ const screenedWalk = (walk: PossibleWalk, parsed: boolean): ScreenedLine => {
 };
 
 /**
- * A reading of a Bash command line, walked when it is asked for. The walk throws where the line exceeds what the call
- * stack or a string holds (`exceedsLimits`).
+ * A reading of a Bash command line by its name, walked when it is asked for. The walk throws where the line exceeds
+ * what the call stack or a string holds (`exceedsLimits`), and stops at a bound of the readings' meter: what it gives
+ * is then only a part, which no guard may take for the line (`limitReached`).
  */
-export type LineReading = Function.LazyArg<ScreenedLine>;
+export interface LineReading {
+  readonly name: 'possible' | 'written';
+  readonly read: Function.LazyArg<ScreenedLine>;
+}
 
 /**
  * The two readings of a Bash command line.
@@ -145,39 +153,48 @@ interface ScreenedReadings {
  * the commands it would run, in the order written, substitutions and the scripts of wrappers (`sh -c`, `eval`, a
  * heredoc into a shell) included, a heredoc's body fed to another program and any quoted text excluded. Backticks read
  * as text, so backticked prose in a commit message stays inert. A line the parser cannot read completely, or that runs
- * a script it can read only in part, gives the commands of what it recovered, and says so.
+ * a script it can read only in part, gives the commands of what it recovered, and says so. The parse and both walks
+ * take their work from the one `meter`.
  */
-export const screenedReadings = (commandLine: string, start: Location): ScreenedReadings => {
+export const screenedReadings = (commandLine: string, start: Location, meter: Meter): ScreenedReadings => {
   const result = parse(commandLine, {
     backticks: 'text',
+    meter,
   });
 
   const parsed = Predicate.isTagged(result, 'Parsed');
 
   return {
-    possible: () => {
-      return screenedWalk(possibleWalk(result.script, start), parsed);
+    possible: {
+      name: 'possible',
+      read: () => {
+        return screenedWalk(possibleWalk(result.script, start, meter), parsed);
+      },
     },
-    written: () => {
-      const { end, ...walk } = commandLineWalk(result.script, start);
+    written: {
+      name: 'written',
+      read: () => {
+        const { end, ...walk } = commandLineWalk(result.script, start, meter);
 
-      return screenedWalk(
-        {
-          ...walk,
-          ends: [end],
-        },
-        parsed,
-      );
+        return screenedWalk(
+          {
+            ...walk,
+            ends: [end],
+          },
+          parsed,
+        );
+      },
     },
   };
 };
 
 /**
- * A Bash command line as it is written, as {@link screenedReadings} reads it. It throws, as every walk does, where the
- * line exceeds a limit: the Policy that reads it then answers by its fail mode, with the error named.
+ * A Bash command line as it is written, as {@link screenedReadings} reads it, whatever that costs. It throws, as every
+ * walk does, where the line exceeds a limit: the Policy that reads it then answers by its fail mode, with the error
+ * named.
  */
 export const screenedLine = (commandLine: string, start: Location): ScreenedLine => {
-  return screenedReadings(commandLine, start).written();
+  return screenedReadings(commandLine, start, unboundedMeter()).written.read();
 };
 
 /**

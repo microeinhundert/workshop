@@ -1,18 +1,21 @@
-import type { MutableList, MutableRef, Option, Predicate } from 'effect';
+import type { Function, MutableList, MutableRef, Option, Predicate } from 'effect';
 
 import type { DerivedScript, FileRedirection, Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import type { Shell } from '#src/features/invocation/model/shell-state.ts';
 import type { VariableLookup } from '#src/features/invocation/model/word-value.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
 import type { AndOr, Command, FunctionDefinition, Heredoc, Pipeline, Script, SimpleCommand, Subshell, Word } from '#src/features/syntax/model/syntax-tree.ts';
+import type { Meter } from '#src/features/syntax/model/work-meter.ts';
 
 /**
  * The shells a part of a line may leave: those where it succeeded and where it failed, which an `&&` and an `||` after
- * it run in, and those the next statement starts from.
+ * it run in, those the next statement starts from, and those an `&&` after it leaves as they are, since the part may
+ * have failed there without a change.
  */
 export interface Outcome {
   readonly after: readonly Shell[];
   readonly failed: readonly Shell[];
+  readonly skipping: readonly Shell[];
   readonly succeeded: readonly Shell[];
 }
 
@@ -23,7 +26,21 @@ export const settled = (shells: readonly Shell[]): Outcome => {
   return {
     after: shells,
     failed: shells,
+    skipping: shells,
     succeeded: shells,
+  };
+};
+
+/**
+ * The outcome of a part that moves the shell, to the shells after it, or fails in the given ones: a line that goes on
+ * with `&&` means it to succeed, so none skips what follows.
+ */
+export const moved = (after: readonly Shell[], failed: readonly Shell[]): Outcome => {
+  return {
+    after,
+    failed,
+    skipping: [],
+    succeeded: after,
   };
 };
 
@@ -33,13 +50,15 @@ export const settled = (shells: readonly Shell[]): Outcome => {
 export type CurrentShellCompound = Exclude<Command, FunctionDefinition | SimpleCommand | Subshell>;
 
 /**
- * A call of a builtin: its name, its argument words, their texts and the variables as they read there.
+ * A call of a builtin: its name, its argument words, their texts, the variables as they read there and the walk that
+ * came to it.
  */
 export interface BuiltinCall {
   readonly args: readonly Word[];
   readonly lookup: VariableLookup;
   readonly program: string;
   readonly texts: readonly string[];
+  readonly walk: Walk;
 }
 
 /**
@@ -49,6 +68,11 @@ export interface BuiltinCall {
 export type GivenEnvironment = {
   readonly [name in string]: Option.Option<string>;
 };
+
+/**
+ * What a command gives the script it runs, read when a reading asks for it: the line as written never does.
+ */
+export type Given = Function.LazyArg<GivenEnvironment>;
 
 /**
  * How the words of a command and the body of a heredoc read as text.
@@ -75,15 +99,11 @@ export interface Reading {
   /**
    * The shells after something the walk cannot read ran in the shell: a script it sources, a function that moves.
    */
-  readonly afterUnread: (shell: Shell) => readonly Shell[];
-  /**
-   * The work a walk may do before it stops, in the units of `walk-budget.ts`.
-   */
-  readonly budget: number;
+  readonly afterUnread: (shell: Shell, walk: Walk) => readonly Shell[];
   /**
    * The shell a child shell (`sh -c`, a script fed to a shell) starts in.
    */
-  readonly childShell: (shell: Shell, given: GivenEnvironment) => Shell;
+  readonly childShell: (shell: Shell, given: Given) => Shell;
   /**
    * Whether a program of the current shell ends it, so that nothing after it runs there.
    */
@@ -91,7 +111,7 @@ export interface Reading {
   /**
    * The shell an `eval` in the current shell runs its script in.
    */
-  readonly evalShell: (shell: Shell, given: GivenEnvironment) => Shell;
+  readonly evalShell: (shell: Shell, given: Given) => Shell;
   /**
    * The shell once it expanded the words of a command, which may assign (`${name:=default}`).
    */
@@ -101,18 +121,18 @@ export interface Reading {
 
 /**
  * The state of a walk through a command line that stays the same as it goes: where the line started, how it reads what
- * the line does to the shell, how to walk a nested script and a pipeline, the work it may still do, what it found so
- * far, and, inside a script a wrapper runs, the wrappers around it, the segment of the original line it comes from and
- * whether it runs on a remote host, where no folder of this one applies.
+ * the line does to the shell, how to walk a nested script and a pipeline, what the reading may still cost, what it
+ * found so far, and, inside a script a wrapper runs, the wrappers around it, the segment of the original line it comes
+ * from and whether it runs on a remote host, where no folder of this one applies.
  */
 export interface Walk {
-  /**
-   * The work the walk may still do (`walk-budget.ts`); below zero once it stopped for want of it.
-   */
-  readonly budget: MutableRef.MutableRef<number>;
   readonly derived: MutableList.MutableList<DerivedScript>;
   readonly found: MutableList.MutableList<Invocation>;
   readonly location: Location;
+  /**
+   * What the reading may still cost (`walk-costs.ts`), the parses of derived scripts included.
+   */
+  readonly meter: Meter;
   /**
    * Whether the parser read a script a wrapper runs here, on no remote host, only in part.
    */
@@ -121,6 +141,10 @@ export interface Walk {
   readonly redirected: MutableList.MutableList<FileRedirection>;
   readonly remote: boolean;
   readonly segment: Option.Option<Span>;
+  /**
+   * The shells the walk told apart from others before, whose hashes stay with them.
+   */
+  readonly told: WeakSet<Shell>;
   readonly walkPipeline: (pipeline: Pipeline, shells: readonly Shell[], walk: Walk) => Outcome;
   readonly walkScript: (script: Script, shells: readonly Shell[], walk: Walk) => Outcome;
   readonly wrappers: readonly Wrapper[];

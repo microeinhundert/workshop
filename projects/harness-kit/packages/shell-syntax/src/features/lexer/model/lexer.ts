@@ -1,8 +1,9 @@
-import { Array, Function, Match, MutableRef, Option, pipe, String } from 'effect';
+import { Array, Function, Match, MutableList, MutableRef, Number, Option, pipe, String } from 'effect';
 
 import { SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
 import { Span } from '#src/features/syntax/model/span.ts';
 import type { Script } from '#src/features/syntax/model/syntax-tree.ts';
+import { isSpent, type Meter, NODE_COST, spend } from '#src/features/syntax/model/work-meter.ts';
 
 /**
  * How a backtick reads: as a command substitution, as a shell reads it, or as plain text, which a caller withholds it
@@ -43,8 +44,13 @@ export interface Lexer {
    */
   readonly callerOffset: (offset: number) => number;
   readonly cursor: MutableRef.MutableRef<number>;
-  readonly failures: MutableRef.MutableRef<readonly SyntaxFailure[]>;
+  readonly failures: MutableList.MutableList<SyntaxFailure>;
   readonly heredocLine: MutableRef.MutableRef<Option.Option<HeredocLine>>;
+  /**
+   * What reading the text may still cost, shared by every lexer of the line: the cursor's way, each node made and every
+   * scan ahead take from it, and past it each lexer is at the end of its text.
+   */
+  readonly meter: Meter;
   readonly parseNested: NestedParser;
   /**
    * The text being read, which may sit inside the text the caller parsed, with escapes removed, as the inside of a
@@ -54,12 +60,13 @@ export interface Lexer {
 }
 
 /**
- * Where a lexer starts reading: its text, where each offset of it sits in the caller's text, and how it reads
- * backticks and parses nested scripts.
+ * Where a lexer starts reading: its text, where each offset of it sits in the caller's text, how it reads backticks and
+ * parses nested scripts, and the meter it takes its work from.
  */
 interface LexerStart {
   readonly backticks: BacktickReading;
   readonly callerOffset: (offset: number) => number;
+  readonly meter: Meter;
   readonly parseNested: NestedParser;
   readonly source: string;
 }
@@ -67,7 +74,7 @@ interface LexerStart {
 /**
  * A lexer at the start of its text, collecting failures into `failures`.
  */
-export const makeLexer = (start: LexerStart, failures: MutableRef.MutableRef<readonly SyntaxFailure[]>): Lexer => {
+export const makeLexer = (start: LexerStart, failures: MutableList.MutableList<SyntaxFailure>): Lexer => {
   return {
     ...start,
     cursor: MutableRef.make(0),
@@ -98,26 +105,25 @@ export const isAt = (lexer: Lexer, prefix: string) => {
 };
 
 /**
- * Whether the cursor is at the end of the text.
+ * Whether the cursor is at the end of the text, or its reading reached a bound, which ends every text at once.
  */
 export const isAtEnd = (lexer: Lexer) => {
-  return position(lexer) >= lexer.source.length;
+  return position(lexer) >= lexer.source.length || isSpent(lexer.meter);
+};
+
+/**
+ * Moves the cursor to an offset of the lexer's own text; the characters it passes cost their number.
+ */
+export const moveTo = (lexer: Lexer, offset: number) => {
+  spend(lexer.meter, Number.max(0, offset - position(lexer)), 'parsing');
+  MutableRef.set(lexer.cursor, offset);
 };
 
 /**
  * Moves the cursor by a number of characters.
  */
 export const advance = (lexer: Lexer, length: number) => {
-  MutableRef.update(lexer.cursor, (cursor) => {
-    return cursor + length;
-  });
-};
-
-/**
- * Moves the cursor to an offset of the lexer's own text.
- */
-export const moveTo = (lexer: Lexer, offset: number) => {
-  MutableRef.set(lexer.cursor, offset);
+  moveTo(lexer, position(lexer) + length);
 };
 
 /**
@@ -137,9 +143,12 @@ export const consume = (lexer: Lexer, pattern: RegExp) => {
 };
 
 /**
- * The span in the caller's text from an offset of the lexer's own text to the cursor.
+ * The span in the caller's text from an offset of the lexer's own text to the cursor. Every token and node the lexer
+ * makes stands in one, so it takes what making them costs.
  */
 export const spanFrom = (lexer: Lexer, start: number) => {
+  spend(lexer.meter, NODE_COST, 'parsing');
+
   return Span.make({
     end: lexer.callerOffset(position(lexer)),
     start: lexer.callerOffset(start),
@@ -150,14 +159,12 @@ export const spanFrom = (lexer: Lexer, start: number) => {
  * Records a failure that spans from an offset of the lexer's own text to the cursor.
  */
 export const reportFailure = (lexer: Lexer, message: string, start: number) => {
-  MutableRef.update(
+  MutableList.append(
     lexer.failures,
-    Array.append(
-      SyntaxFailure.make({
-        message,
-        span: spanFrom(lexer, start),
-      }),
-    ),
+    SyntaxFailure.make({
+      message,
+      span: spanFrom(lexer, start),
+    }),
   );
 };
 
