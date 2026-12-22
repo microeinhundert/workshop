@@ -35,7 +35,7 @@ namespace Perihelion::CanvasMips
 	 * Draws into `Target` through the canvas (`Paint`, with the canvas and the target's size), builds its mips at once, which keeps mip 0 current for what reads it this frame, and notes the draw
 	 * in `Schedule`. Draws nothing where the world cannot render.
 	 */
-	PERIHELION_API void Draw(UObject& WorldContext, UTextureRenderTarget2D& Target, FSchedule& Schedule, TFunctionRef<void(UCanvas& Canvas, const FVector2D& Size)> Paint);
+	PERIHELION_API void Draw(UObject& WorldContext, UTextureRenderTarget2D& Target, FSchedule& Schedule, const TFunctionRef<void(UCanvas& Canvas, const FVector2D& Size)>& Paint);
 
 	/** Builds `Target`'s mips where `Schedule` says they are due in this frame: call it from the owner's tick every frame. */
 	PERIHELION_API void BuildDue(UTextureRenderTarget2D& Target, FSchedule& Schedule);

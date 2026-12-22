@@ -7,27 +7,6 @@
 
 namespace Perihelion
 {
-	namespace
-	{
-		/** How well a tile suits a head's image, the best first: what it costs to show the image from it. */
-		enum class ESuits : uint8
-		{
-			/** Other heads show the image, blurred alike: nothing is set. */
-			AsItIs,
-			/** It holds the image and no head shows it: its blur is set. The head's own first, so a focus pull stays where it is. */
-			OwnReblurred,
-			Reblurred,
-			/** No head shows it: the image is drawn into it. The head's own first, then one that keeps no image another head may come back to. */
-			OwnRedrawn,
-			Empty,
-			Redrawn,
-			/** Other heads show the image, blurred otherwise. */
-			AsOthersHaveIt,
-			/** Other heads show another image in it. */
-			Not
-		};
-	}
-
 	FImageTiles::FImageTiles()
 	{
 		Tiles.SetNum(FixtureOptics::ImageCount);
@@ -36,47 +15,67 @@ namespace Perihelion
 		bReblurred.Init(false, FixtureOptics::ImageCount);
 	}
 
-	int32 FImageTiles::Take(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur)
+	bool FImageTiles::FTile::Holds(const FImage& Image) const
 	{
-		const uint32 Key = FCrc::MemCrc32(Vectors.GetData(), sizeof(Vectors));
-		const int32 Own = HeadTiles[Head];
-		const auto Holds = [&Vectors, Key](const FTile& Tile) {
-			return Tile.bIsHeld && Tile.Key == Key && FMemory::Memcmp(Tile.Vectors.GetData(), Vectors.GetData(), sizeof(Vectors)) == 0;
-		};
+		return bIsHeld && Key == Image.Key && FMemory::Memcmp(Vectors.GetData(), Image.Vectors.GetData(), sizeof(Vectors)) == 0;
+	}
 
-		Release(Head);
+	FImageTiles::ESuits FImageTiles::FTile::Suits(const FImage& Image, const bool bIsOwn) const
+	{
+		const bool bIsShown = Users > 0;
 
-		// The head's own tile stays its own while others show it alike; alone in it, the head sets its blur to the last bit, so its focus pull runs without steps.
-		if (Own != INDEX_NONE && Tiles[Own].Users > 0 && Tiles[Own].Blur.IsLike(Blur) && Holds(Tiles[Own]))
+		if (Holds(Image))
 		{
-			++Tiles[Own].Users;
-			HeadTiles[Head] = Own;
-			return Own;
-		}
-
-		const auto Suits = [this, Own, &Blur, &Holds](const int32 Index) {
-			const FTile& Tile = Tiles[Index];
-			const bool bIsOwn = Index == Own;
-
-			if (Holds(Tile))
+			if (bIsShown)
 			{
-				return Tile.Users == 0 ? (bIsOwn ? ESuits::OwnReblurred : ESuits::Reblurred) : (Tile.Blur.IsLike(Blur) ? ESuits::AsItIs : ESuits::AsOthersHaveIt);
+				return Blur.IsLike(Image.Blur) ? ESuits::AsItIs : ESuits::AsOthersHaveIt;
 			}
 
-			return Tile.Users > 0 ? ESuits::Not : (bIsOwn ? ESuits::OwnRedrawn : (Tile.bIsHeld ? ESuits::Redrawn : ESuits::Empty));
-		};
+			return bIsOwn ? ESuits::OwnReblurred : ESuits::Reblurred;
+		}
+
+		if (bIsShown)
+		{
+			return ESuits::Not;
+		}
+
+		if (bIsOwn)
+		{
+			return ESuits::OwnRedrawn;
+		}
+
+		return bIsHeld ? ESuits::Redrawn : ESuits::Empty;
+	}
+
+	int32 FImageTiles::BestFor(const FImage& Image, const int32 Own) const
+	{
+		// The head's own tile stays its own while others show it alike.
+		if (Own != INDEX_NONE && Tiles[Own].Suits(Image, true) == ESuits::AsItIs)
+		{
+			return Own;
+		}
 
 		int32 Best = INDEX_NONE;
 		ESuits How = ESuits::Not;
 
 		for (int32 Index = 0; Index < Tiles.Num() && How != ESuits::AsItIs; ++Index)
 		{
-			if (const ESuits Suit = Suits(Index); Suit < How)
+			if (const ESuits Suit = Tiles[Index].Suits(Image, Index == Own); Suit < How)
 			{
 				Best = Index;
 				How = Suit;
 			}
 		}
+
+		return Best;
+	}
+
+	int32 FImageTiles::Take(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur)
+	{
+		const FImage Image{.Vectors = Vectors, .Key = FCrc::MemCrc32(Vectors.GetData(), sizeof(Vectors)), .Blur = Blur};
+		const int32 Own = HeadTiles[Head];
+		Release(Head);
+		const int32 Best = BestFor(Image, Own);
 
 		if (Best == INDEX_NONE)
 		{
@@ -85,13 +84,15 @@ namespace Perihelion
 
 		FTile& Taken = Tiles[Best];
 
-		if (How == ESuits::OwnRedrawn || How == ESuits::Empty || How == ESuits::Redrawn)
+		if (!Taken.Holds(Image))
 		{
 			Taken.Vectors = Vectors;
-			Taken.Key = Key;
+			Taken.Key = Image.Key;
 			Taken.bIsHeld = true;
 			bRedrawn[Best] = true;
 		}
+
+		// Alone in its tile, a head sets the blur to the last bit, so its focus pull runs without steps.
 
 		if (Taken.Users == 0 && Taken.Blur != Blur)
 		{

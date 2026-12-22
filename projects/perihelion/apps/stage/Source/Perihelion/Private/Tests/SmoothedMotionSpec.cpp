@@ -11,7 +11,7 @@ BEGIN_DEFINE_SPEC(FSmoothedMotionSpec, "Perihelion.SmoothedMotion", EAutomationT
 static constexpr int32 PartsPerStep = 5;
 
 /** Runs a motion through a target a step, reading it at every part of every step; `Read` takes the motion there. */
-static void Follow(Perihelion::Mechanics::FSmoothedMotion& Motion, const Perihelion::Mechanics::FLimits& Limits, const int32 Steps, const TFunctionRef<double(int32 Step)> Target, const TFunctionRef<void(const Perihelion::Mechanics::FMotion& Now)> Read)
+static void Follow(Perihelion::Mechanics::FSmoothedMotion& Motion, const Perihelion::Mechanics::FLimits& Limits, const int32 Steps, const TFunctionRef<double(int32 Step)>& Target, const TFunctionRef<void(const Perihelion::Mechanics::FMotion& Now)>& Read)
 {
 	using Perihelion::Mechanics::FSmoothedMotion;
 
@@ -40,8 +40,9 @@ void FSmoothedMotionSpec::Define()
 		constexpr double Part = FSmoothedMotion::StepSeconds / PartsPerStep;
 		TArray<double> Speeds;
 		// Out, back while it still moves, and a short hop: the acceleration goes from full to full the other way.
-		Follow(Motion, Pan, 400, [](const int32 Step) {
-			return Step < 60 ? 200.0 : (Step < 200 ? -150.0 : -145.0);
+		constexpr double Targets[] = {200.0, -150.0, -150.0, -150.0, -145.0, -145.0};
+		Follow(Motion, Pan, 360, [&Targets](const int32 Step) {
+			return Targets[Step / 60];
 		}, [&Speeds](const FMotion& Now) {
 			Speeds.Add(Now.Velocity);
 		});

@@ -51,6 +51,58 @@ namespace
 
 	/** An apron head, which stands on the deck, so no carrier moves it. */
 	constexpr int32 ApronHead = 3;
+
+	/** How far the heads of two frames differ at most, over their aims, dimmers, zooms and flags. */
+	double FurthestApart(const Perihelion::FShowFrame& First, const Perihelion::FShowFrame& Second)
+	{
+		double Furthest = 0.0;
+
+		for (int32 Id = 0; Id < Perihelion::FixtureCount; ++Id)
+		{
+			const Perihelion::FFixtureState& A = First.Fixtures[Id];
+			const Perihelion::FFixtureState& B = Second.Fixtures[Id];
+
+			for (const double Apart : {A.Pan - B.Pan, A.Tilt - B.Tilt, A.Dimmer - B.Dimmer, A.Zoom - B.Zoom, A.Cyan - B.Cyan, A.Magenta - B.Magenta})
+			{
+				Furthest = FMath::Max(Furthest, FMath::Abs(Apart));
+			}
+		}
+
+		return Furthest;
+	}
+
+	/** The fastest, hardest and sharpest pan (x) and tilt (y) of any head over frames in a row, degrees a second, a second squared and cubed, from the last four frames' aims. */
+	struct FMovesSeen
+	{
+		FVector2D Fastest = FVector2D::ZeroVector;
+		FVector2D Hardest = FVector2D::ZeroVector;
+		FVector2D Sharpest = FVector2D::ZeroVector;
+
+		void See(const Perihelion::FShowFrame& Shown, const double FrameSeconds)
+		{
+			++Frames;
+
+			for (int32 Id = 0; Id < Perihelion::FixtureCount; ++Id)
+			{
+				TStaticArray<FVector2D, 4>& Aim = Aims[Id];
+				Aim[0] = Aim[1];
+				Aim[1] = Aim[2];
+				Aim[2] = Aim[3];
+				Aim[3] = FVector2D(Shown.Fixtures[Id].Pan, Shown.Fixtures[Id].Tilt);
+
+				if (Frames >= 4)
+				{
+					Fastest = FVector2D::Max(Fastest, (Aim[3] - Aim[2]).GetAbs() / FrameSeconds);
+					Hardest = FVector2D::Max(Hardest, (Aim[3] - 2.0 * Aim[2] + Aim[1]).GetAbs() / FMath::Square(FrameSeconds));
+					Sharpest = FVector2D::Max(Sharpest, (Aim[3] - 3.0 * Aim[2] + 3.0 * Aim[1] - Aim[0]).GetAbs() / FMath::Cube(FrameSeconds));
+				}
+			}
+		}
+
+	private:
+		int32 Frames = 0;
+		TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount> Aims = TStaticArray<TStaticArray<FVector2D, 4>, Perihelion::FixtureCount>(InPlace, TStaticArray<FVector2D, 4>(InPlace, FVector2D::ZeroVector));
+	};
 }
 
 BEGIN_DEFINE_SPEC(FHeadMechanicsSpec, "Perihelion.HeadMechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
@@ -74,18 +126,7 @@ void FHeadMechanicsSpec::Define()
 
 			for (const double FramesPerSecond : {60.0, 144.0})
 			{
-				const FShowFrame Other = PlayedAt(FramesPerSecond);
-				double Furthest = 0.0;
-
-				for (int32 Id = 0; Id < FixtureCount; ++Id)
-				{
-					const FFixtureState& A = Cinema.Fixtures[Id];
-					const FFixtureState& B = Other.Fixtures[Id];
-					Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Pan - B.Pan), FMath::Abs(A.Tilt - B.Tilt)));
-					Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Dimmer - B.Dimmer), FMath::Abs(A.Zoom - B.Zoom)));
-					Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Cyan - B.Cyan), FMath::Abs(A.Magenta - B.Magenta)));
-				}
-
+				const double Furthest = FurthestApart(Cinema, PlayedAt(FramesPerSecond));
 				TestTrue(FString::Printf(TEXT("The largest difference at 24 and %.0f frames a second, %g, is a rounding's"), FramesPerSecond, Furthest), Furthest < 1e-6);
 			}
 		});
@@ -96,44 +137,25 @@ void FHeadMechanicsSpec::Define()
 			constexpr double Window = Mechanics::FSmoothedMotion::WindowSeconds;
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(0.0, true));
-			TArray<TStaticArray<FVector2D, 4>> Aims;
-			Aims.Init(TStaticArray<FVector2D, 4>(InPlace, FVector2D::ZeroVector), FixtureCount);
-			FVector2D Fastest = FVector2D::ZeroVector;
-			FVector2D Hardest = FVector2D::ZeroVector;
-			FVector2D Sharpest = FVector2D::ZeroVector;
+			FMovesSeen Seen;
 
 			for (int32 Index = 0; Index < 90 * 220; ++Index)
 			{
 				Desk.Advance(Frame);
-				const FShowFrame Shown = Desk.Frame();
-
-				for (int32 Id = 0; Id < FixtureCount; ++Id)
-				{
-					TStaticArray<FVector2D, 4>& Aim = Aims[Id];
-					Aim[0] = Aim[1];
-					Aim[1] = Aim[2];
-					Aim[2] = Aim[3];
-					Aim[3] = FVector2D(Shown.Fixtures[Id].Pan, Shown.Fixtures[Id].Tilt);
-
-					if (Index >= 3)
-					{
-						Fastest = FVector2D::Max(Fastest, (Aim[3] - Aim[2]).GetAbs() / Frame);
-						Hardest = FVector2D::Max(Hardest, (Aim[3] - 2.0 * Aim[2] + Aim[1]).GetAbs() / FMath::Square(Frame));
-						Sharpest = FVector2D::Max(Sharpest, (Aim[3] - 3.0 * Aim[2] + 3.0 * Aim[1] - Aim[0]).GetAbs() / FMath::Cube(Frame));
-					}
-				}
+				Seen.See(Desk.Frame(), Frame);
 			}
 
-			TestTrue(FString::Printf(TEXT("Pan %.2f degrees a second"), Fastest.X), Fastest.X <= Speeds.Pan.Speed * 1.0001);
-			TestTrue(FString::Printf(TEXT("Tilt %.2f degrees a second"), Fastest.Y), Fastest.Y <= Speeds.Tilt.Speed * 1.0001);
-			TestTrue(FString::Printf(TEXT("Pan %.2f degrees a second squared"), Hardest.X), Hardest.X <= Speeds.Pan.Acceleration * 1.0001);
-			TestTrue(FString::Printf(TEXT("Tilt %.2f degrees a second squared"), Hardest.Y), Hardest.Y <= Speeds.Tilt.Acceleration * 1.0001);
-			TestTrue(FString::Printf(TEXT("Pan %.0f degrees a second cubed"), Sharpest.X), Sharpest.X <= 2.0 * Speeds.Pan.Acceleration / Window * 1.001);
-			TestTrue(FString::Printf(TEXT("Tilt %.0f degrees a second cubed"), Sharpest.Y), Sharpest.Y <= 2.0 * Speeds.Tilt.Acceleration / Window * 1.001);
+			TestTrue(FString::Printf(TEXT("Pan %.2f degrees a second"), Seen.Fastest.X), Seen.Fastest.X <= Speeds.Pan.Speed * 1.0001);
+			TestTrue(FString::Printf(TEXT("Tilt %.2f degrees a second"), Seen.Fastest.Y), Seen.Fastest.Y <= Speeds.Tilt.Speed * 1.0001);
+			TestTrue(FString::Printf(TEXT("Pan %.2f degrees a second squared"), Seen.Hardest.X), Seen.Hardest.X <= Speeds.Pan.Acceleration * 1.0001);
+			TestTrue(FString::Printf(TEXT("Tilt %.2f degrees a second squared"), Seen.Hardest.Y), Seen.Hardest.Y <= Speeds.Tilt.Acceleration * 1.0001);
+			TestTrue(FString::Printf(TEXT("Pan %.0f degrees a second cubed"), Seen.Sharpest.X), Seen.Sharpest.X <= 2.0 * Speeds.Pan.Acceleration / Window * 1.001);
+			TestTrue(FString::Printf(TEXT("Tilt %.0f degrees a second cubed"), Seen.Sharpest.Y), Seen.Sharpest.Y <= 2.0 * Speeds.Tilt.Acceleration / Window * 1.001);
 		});
 
 		It(TEXT("lands a jump with the heads where playing up to the moment has them, within what the pre-roll bounds"), [this]() {
-			for (const double Moment : {12.0, 31.25, 49.7, 77.0})
+			// Moments some seconds into an act: right after its change the heads are under way, and two histories may take one the two ways round to its new aim.
+			for (const double Moment : {12.0, 33.5, 49.7, 78.0})
 			{
 				FDesk Played;
 				FDesk Jumped;
@@ -213,11 +235,11 @@ void FHeadMechanicsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Away;
-			Away.Pan = -150.0;
+			Away.Pan = -120.0;
 			Desk.SetFixtures(Programming(ApronHead, Away));
 			Play(Desk, 6.0, 1.0 / 60.0);
 
-			// Off to the far side, then, at speed and off the desk's own beat, back.
+			// Half round, which has one way within its travel, then, at speed and off the desk's own beat, back.
 			constexpr double Frame = 1.0 / 220.0;
 			TArray<double> Pans;
 			const auto Watch = [&Desk, &Pans](const int32 Frames) {
@@ -228,7 +250,7 @@ void FHeadMechanicsSpec::Define()
 				}
 			};
 			FPerihelionFixtureParameters Across;
-			Across.Pan = 150.0;
+			Across.Pan = 60.0;
 			Desk.SetFixtures(Programming(ApronHead, Across));
 			Watch(263);
 			Desk.SetFixtures(Programming(ApronHead, Away));

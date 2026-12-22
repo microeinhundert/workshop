@@ -21,7 +21,7 @@ namespace Perihelion::CanvasMips
 		DrawnFrame.Reset();
 	}
 
-	void Draw(UObject& WorldContext, UTextureRenderTarget2D& Target, FSchedule& Schedule, const TFunctionRef<void(UCanvas& Canvas, const FVector2D& Size)> Paint)
+	void Draw(UObject& WorldContext, UTextureRenderTarget2D& Target, FSchedule& Schedule, const TFunctionRef<void(UCanvas& Canvas, const FVector2D& Size)>& Paint)
 	{
 		UCanvas* Canvas = nullptr;
 		FVector2D Size;

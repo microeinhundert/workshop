@@ -101,7 +101,7 @@ namespace Perihelion::FixtureOpticsAssets
 				for (int32 Leaf = 0; Leaf < 46; ++Leaf)
 				{
 					// The golden angle keeps the leaves apart, a little of each at random.
-					const double Radius = FMath::Sqrt((Leaf + LeafStream.FRand()) / 46.0);
+					const double Radius = FMath::Sqrt((Leaf + LeafStream.FRandRange(0.0, 1.0)) / 46.0);
 					const double Angle = Leaf * 2.39996323 + LeafStream.FRandRange(-0.25, 0.25);
 					const double Length = LeafStream.FRandRange(0.11, 0.18);
 					Leaves.Add({FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, FVector2D(Length, Length * LeafStream.FRandRange(0.32, 0.46)), LeafStream.FRandRange(0.0, UE_DOUBLE_TWO_PI)});
