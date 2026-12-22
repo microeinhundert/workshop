@@ -121,6 +121,48 @@ layer(NodeServices.layer)('The command line where the Remote Control client does
     Duration.toMillis(CASE_TIMEOUT),
   );
 
+  it.effect.each([
+    {
+      args: ['generate', '--only', 'Map;Crowd'],
+      error: 'Invalid value for flag --only: "Map;Crowd"',
+      help: 'stage generate',
+      kind: 'a flag',
+    },
+    {
+      args: ['compare', 'nonsense'],
+      error: 'Unknown subcommand "nonsense"',
+      help: 'stage compare <subcommand>',
+      kind: 'a command there is none of',
+    },
+  ])(
+    'refuses $kind on standard error, the help included, since standard output holds an answer alone',
+    ({ args, error, help }) => {
+      return Effect.gen(function* () {
+        const { exitCode, stderr, stdout } = yield* runStage(args);
+
+        assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.strictEqual(stdout, '');
+        assert.include(stderr, help);
+        assert.include(stderr, error);
+      });
+    },
+    Duration.toMillis(CASE_TIMEOUT),
+  );
+
+  it.effect(
+    'answers the help it is asked for on standard output',
+    () => {
+      return Effect.gen(function* () {
+        const { exitCode, stderr, stdout } = yield* runStage(['profile', 'gpu', '--help']);
+
+        assert.strictEqual(exitCode, ChildProcessSpawner.ExitCode(0));
+        assert.strictEqual(stderr, '');
+        assert.include(stdout, 'stage profile gpu');
+      });
+    },
+    Duration.toMillis(CASE_TIMEOUT),
+  );
+
   it.effect(
     'says on standard error why it cannot start, where there is no home folder for the engine line',
     () => {

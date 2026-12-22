@@ -1,4 +1,10 @@
-import { Cause, Console, Effect, Layer, Option, Predicate, Runtime } from 'effect';
+import { Cause, Console, Effect, Layer, Option, Predicate, References, Runtime } from 'effect';
+
+/**
+ * Every log written on standard error, for an entry point whose standard output holds an answer alone. Merged into its
+ * layer with `Layer.provideMerge`, it holds while that layer is built and while the program runs.
+ */
+export const LOGS_ON_STANDARD_ERROR = Layer.succeed(References.LogToStderr, true);
 
 /**
  * Whether a cause ended in something other than an interruption.
