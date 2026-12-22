@@ -18,23 +18,38 @@ namespace Perihelion::CrowdMeshes
 	namespace
 	{
 		/**
-		 * A phone as people hold them: 7.2 cm by 15 cm, 0.8 cm thick, its screen's edge 3 mm in from the body's.
+		 * How wide a phone is across the hand, centimetres.
 		 */
 		constexpr float PhoneWidth = 7.2f;
+
+		/**
+		 * How long it is along the fingers, centimetres.
+		 */
 		constexpr float PhoneLength = 15.0f;
+
+		/**
+		 * How thick it is, centimetres.
+		 */
 		constexpr float PhoneThickness = 0.8f;
 
 		/**
-		 * Where the phone sits in the right hand: along the fingers from the wrist, and off the palm.
+		 * How far along the fingers from the right wrist the phone's middle sits, centimetres.
 		 */
 		constexpr float PhoneAlongFingers = 8.5f;
+
+		/**
+		 * How far off the bones the phone's back lies on the palm's side, centimetres.
+		 */
 		constexpr float PhoneOffPalm = 1.6f;
 
 		/**
-		 * The share of a head's height from its bone to its crown above which the head is hair, and above which the
-		 * back of the head is.
+		 * The share of a head's height from its bone to its crown above which the head is hair.
 		 */
 		constexpr float CrownShare = 0.55f;
+
+		/**
+		 * The share of that height above which the back of the head is hair.
+		 */
 		constexpr float NapeShare = 0.2f;
 
 		/**
@@ -219,6 +234,9 @@ namespace Perihelion::CrowdMeshes
 
 	ERegion RegionOfBone(const FStringView BoneName)
 	{
+		/**
+		 * Whether the bone's name starts with a limb's, whatever the case.
+		 */
 		const auto Starts = [BoneName](const TCHAR* Prefix) {
 			return BoneName.StartsWith(Prefix, ESearchCase::IgnoreCase);
 		};

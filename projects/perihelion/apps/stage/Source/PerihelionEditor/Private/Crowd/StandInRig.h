@@ -19,19 +19,74 @@ namespace Perihelion
 	 */
 	struct FStandInRig
 	{
+		/**
+		 * The pelvis, which carries the whole body.
+		 */
 		int32 Pelvis = INDEX_NONE;
+
+		/**
+		 * The three spine bones a bend of the trunk is spread over, from the hips up.
+		 */
 		int32 Spine[3] = {INDEX_NONE, INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The neck.
+		 */
 		int32 Neck = INDEX_NONE;
+
+		/**
+		 * The head.
+		 */
 		int32 Head = INDEX_NONE;
+
+		/**
+		 * The upper arms, each at its shoulder.
+		 */
 		int32 UpperArm[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The forearms, each at its elbow.
+		 */
 		int32 LowerArm[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The hands, each at its wrist.
+		 */
 		int32 Hand[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The middle fingers' first bones: the fingers point from the wrist to them.
+		 */
 		int32 Knuckle[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The index fingers' first bones, which with the little fingers' say how the palm lies.
+		 */
 		int32 IndexFinger[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The little fingers' first bones.
+		 */
 		int32 LittleFinger[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The thighs, each at its hip.
+		 */
 		int32 Thigh[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The calves, each at its knee.
+		 */
 		int32 Calf[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The feet, each at its ankle.
+		 */
 		int32 Foot[2] = {INDEX_NONE, INDEX_NONE};
+
+		/**
+		 * The balls of the feet: the body faces from the ankle to them.
+		 */
 		int32 Ball[2] = {INDEX_NONE, INDEX_NONE};
 	};
 
@@ -41,13 +96,23 @@ namespace Perihelion
 	TValueOrError<FStandInRig, FString> FindStandInRig(const FReferenceSkeleton& Bones, const FString& Owner);
 
 	/**
-	 * The directions of a stand-in's component space, read from its reference pose: up, the way the body faces, and its
-	 * left.
+	 * The directions of a stand-in's component space, read from its reference pose, each of length 1.
 	 */
 	struct FBodyAxes
 	{
+		/**
+		 * From the feet to the head.
+		 */
 		FVector Up = FVector::UpVector;
+
+		/**
+		 * The way the body faces, level.
+		 */
 		FVector Forward = FVector::ForwardVector;
+
+		/**
+		 * Toward the body's own left hand.
+		 */
 		FVector Left = FVector::RightVector;
 
 		/**
@@ -72,14 +137,28 @@ namespace Perihelion
 	void HandFrames(const FPoseBuilder& Rest, const FStandInRig& Rig, const FBodyAxes& Axes, FQuat (&Out)[2]);
 
 	/**
-	 * Where a hand goes and how it is turned: its target in component space, the elbow's pull, the direction of the
-	 * fingers and of the palm.
+	 * Where a hand goes and how it is turned, in component space, centimetres.
 	 */
 	struct FHandAim
 	{
+		/**
+		 * Where the wrist goes.
+		 */
 		FVector Target = FVector::ZeroVector;
+
+		/**
+		 * The point the elbow is pulled toward.
+		 */
 		FVector Pole = FVector::ZeroVector;
+
+		/**
+		 * The direction the fingers point in, of any length.
+		 */
 		FVector Fingers = FVector::ZeroVector;
+
+		/**
+		 * The direction the palm faces, of any length; what of it runs along the fingers is left out.
+		 */
 		FVector Palm = FVector::ZeroVector;
 	};
 

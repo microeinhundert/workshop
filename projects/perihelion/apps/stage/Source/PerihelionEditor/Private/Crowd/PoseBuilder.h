@@ -51,8 +51,19 @@ namespace Perihelion
 			return Component[Bone].GetLocation();
 		}
 
+		/**
+		 * The skeleton posed, which has to outlive the pose.
+		 */
 		const FReferenceSkeleton& Bones;
+
+		/**
+		 * Each bone's transform in its parent's space, centimetres; after writing one, `Refresh`.
+		 */
 		TArray<FTransform> Local;
+
+		/**
+		 * Each bone's transform in component space, centimetres.
+		 */
 		TArray<FTransform> Component;
 	};
 

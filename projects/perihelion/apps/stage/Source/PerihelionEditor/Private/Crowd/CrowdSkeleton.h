@@ -20,11 +20,18 @@ namespace Perihelion::CrowdSkeleton
 	inline constexpr const TCHAR* ArmsMask = TEXT("Arms");
 
 	/**
-	 * The skeleton and its mirror table, as written.
+	 * The two assets `Write` leaves in the crowd's folder.
 	 */
 	struct FWritten
 	{
+		/**
+		 * The skeleton, with the arm layer's mask on it.
+		 */
 		USkeleton* Skeleton = nullptr;
+
+		/**
+		 * The table that mirrors a motion on it left for right.
+		 */
 		UMirrorDataTable* MirrorTable = nullptr;
 	};
 

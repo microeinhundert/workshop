@@ -67,6 +67,10 @@ namespace Perihelion
 	{
 		FStandInRig Rig;
 		FString Missing;
+
+		/**
+		 * Looks a bone up by its name and keeps the name of the first one missing.
+		 */
 		const auto Find = [&Bones, &Missing](int32& Index, const TCHAR* Name) {
 			Index = Bones.FindBoneIndex(Name);
 			Missing = Index == INDEX_NONE && Missing.IsEmpty() ? FString(Name) : Missing;

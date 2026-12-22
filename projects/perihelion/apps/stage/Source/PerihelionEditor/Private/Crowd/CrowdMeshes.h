@@ -30,6 +30,10 @@ namespace Perihelion::CrowdMeshes
 		 * Face, neck and hands.
 		 */
 		Skin,
+
+		/**
+		 * The crown and the back of the head.
+		 */
 		Hair,
 
 		/**
@@ -56,12 +60,20 @@ namespace Perihelion::CrowdMeshes
 		 * The calves, covered by full-length trousers.
 		 */
 		Calf,
+
+		/**
+		 * The feet.
+		 */
 		Shoes,
 
 		/**
-		 * A held phone's screen and its body.
+		 * A held phone's screen, which glows as the person's look says.
 		 */
 		PhoneScreen,
+
+		/**
+		 * The rest of that phone.
+		 */
 		PhoneBody,
 	};
 

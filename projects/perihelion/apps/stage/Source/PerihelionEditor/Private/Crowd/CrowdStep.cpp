@@ -110,6 +110,11 @@ return Part > 7.5 && Part < 8.5 ? %.1f * L14 * float3(0.86, 0.92, 1.0) : float3(
 	}
 }
 
+/**
+ * Writes the crowd and the performer: the cast's bodies as crowd meshes with their GPU animation, the motions and moves
+ * recorded on the crowd's skeleton, the material that dresses everyone, and the two assets the stage loads them
+ * through.
+ */
 PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
 {
 	using namespace Perihelion;

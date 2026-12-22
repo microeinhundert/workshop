@@ -15,14 +15,19 @@ namespace Perihelion::CrowdCast
 	namespace
 	{
 		/**
-		 * Where the engine keeps the UE5 mannequins: the content of its AnimGenOffline plugin, which the project does
-		 * not enable, mounted here by path for the run.
+		 * The mount point the mannequins' packages name: that of the engine's AnimGenOffline plugin, which the project
+		 * does not enable, so its content is mounted here by path for the run.
 		 */
 		constexpr const TCHAR* MannequinRoot = TEXT("/AnimGenOffline/");
+
+		/**
+		 * Where the engine keeps that content, under its own folder.
+		 */
 		constexpr const TCHAR* MannequinFolder = TEXT("Plugins/Experimental/Animation/AnimGenOffline/Content/");
 
 		/**
-		 * The stand-in bodies: the engine's mannequins, a man's and a woman's build.
+		 * The stand-in bodies, each its name in the cast and its asset: the engine's mannequins, a man's and a woman's
+		 * build.
 		 */
 		constexpr const TCHAR* const MannequinMeshes[][2] = {
 			{TEXT("Manny"), TEXT("/AnimGenOffline/Characters/UE5_Mannequins/Meshes/SKM_Manny.SKM_Manny")},
@@ -30,11 +35,15 @@ namespace Perihelion::CrowdCast
 		};
 
 		/**
-		 * The clip of one motion, pose by pose.
+		 * Poses the crowd's motions on a skeleton, one frame of a clip at a time, the hands and feet placed by the
+		 * engine's two-bone IK.
 		 */
 		class FRepertoireBaker
 		{
 		public:
+			/**
+			 * Measures the skeleton in its reference pose; the skeleton and the rig have to outlive the baker.
+			 */
 			FRepertoireBaker(const FReferenceSkeleton& InBones, const FStandInRig& InRig) : Bones(InBones), Rig(InRig), Rest(InBones), Axes(FBodyAxes::Of(Rest, Rig))
 			{
 				ArmLength = FVector::Distance(Rest.Where(Rig.UpperArm[0]), Rest.Where(Rig.LowerArm[0])) + FVector::Distance(Rest.Where(Rig.LowerArm[0]), Rest.Where(Rig.Hand[0]));
@@ -292,26 +301,60 @@ namespace Perihelion::CrowdCast
 				Perihelion::AimHand(Pose, Rig, Side, Aim, HandRest[Side]);
 			}
 
+			/**
+			 * The skeleton posed.
+			 */
 			const FReferenceSkeleton& Bones;
+
+			/**
+			 * Which of its bones the motions move.
+			 */
 			const FStandInRig& Rig;
+
+			/**
+			 * Its reference pose.
+			 */
 			const FPoseBuilder Rest;
+
+			/**
+			 * The directions of the body in that pose.
+			 */
 			const FBodyAxes Axes;
+
+			/**
+			 * The length of an arm from the shoulder to the wrist, centimetres.
+			 */
 			double ArmLength = 60.0;
 
 			/**
-			 * Each hand's rotation in its own frame (fingers, palm) in the reference pose.
+			 * Each hand's rotation in its own frame (fingers, palm) in the reference pose, left first.
 			 */
 			FQuat HandRest[2];
 		};
 
 		/**
-		 * How a motion's clip sits on the beat: its beats, and whether it moves only the arms.
+		 * How a motion's clip is recorded and played.
 		 */
 		struct FClipShape
 		{
+			/**
+			 * The motion.
+			 */
 			EPerihelionCrowdMotion Motion;
+
+			/**
+			 * Its name in the clip's asset name.
+			 */
 			const TCHAR* Name;
+
+			/**
+			 * The beats the clip lasts, after which it loops.
+			 */
 			int32 Beats;
+
+			/**
+			 * Whether it moves only the arms, over whatever the body does.
+			 */
 			bool bIsArmsOnly;
 		};
 

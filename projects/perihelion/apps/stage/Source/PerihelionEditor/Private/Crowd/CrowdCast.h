@@ -17,8 +17,8 @@ namespace Perihelion
 /**
  * Where the crowd's people come from: a cast of bodies on one skeleton and a repertoire of motions recorded on it. The
  * `Crowd` step turns them into the stage's crowd (instancing meshes, their GPU animation, the material that dresses
- * them) and never sees where they came from. Today both are stand-ins, the engine's mannequins and motions keyed here;
- * the MetaHuman step replaces this file's implementation (`CrowdStandIn.cpp`) and nothing else.
+ * them) and never sees where they came from: another cast replaces this file's implementation and nothing else. The one
+ * behind it (`CrowdStandIn.cpp`) uses the engine's mannequins and motions keyed in code.
  */
 namespace Perihelion::CrowdCast
 {
