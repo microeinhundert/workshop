@@ -5,6 +5,7 @@ import { Effect, FileSystem, Path, Schema } from 'effect';
 
 import { CaptureRecordUnreadable, CaptureSettingRepeated } from '#src/shared/model/capture-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
+import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -111,17 +112,21 @@ layer(NodeServices.layer, {
       const twiceFailure = yield* Effect.flip(Effect.fromResult(twice.result));
       const screenFailure = yield* Effect.flip(Effect.fromResult(screen.result));
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         twiceFailure,
-        CaptureSettingRepeated.make({
-          message: 'The capture sets r.Lumen.Reflections.Allow more than once (--screen-percentage sets r.ScreenPercentage): give each console variable one value.',
-        }),
+        asPrinted(
+          CaptureSettingRepeated.make({
+            message: 'The capture sets r.Lumen.Reflections.Allow more than once (--screen-percentage sets r.ScreenPercentage): give each console variable one value.',
+          }),
+        ),
       );
-      assert.deepStrictEqual(
+      deepStrictEqual(
         screenFailure,
-        CaptureSettingRepeated.make({
-          message: 'The capture sets r.ScreenPercentage more than once (--screen-percentage sets r.ScreenPercentage): give each console variable one value.',
-        }),
+        asPrinted(
+          CaptureSettingRepeated.make({
+            message: 'The capture sets r.ScreenPercentage more than once (--screen-percentage sets r.ScreenPercentage): give each console variable one value.',
+          }),
+        ),
       );
       assert.deepStrictEqual([...twice.lines, ...screen.lines], []);
     });

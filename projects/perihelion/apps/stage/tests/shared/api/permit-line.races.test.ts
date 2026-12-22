@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { ownProcessId } from '@microeinhundert/effect-kit';
 import { overridingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Fiber, FileSystem, Function, Path, pipe, String } from 'effect';
@@ -115,7 +116,7 @@ layer(NodeServices.layer)('A fair permit line when requests race', (it) => {
       const folder = yield* temporaryDirectory();
       const { failure, permit } = yield* runPastWait(folder, 'link');
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         EngineLineBusy.make({
           message: 'quicker',
@@ -133,7 +134,7 @@ layer(NodeServices.layer)('A fair permit line when requests race', (it) => {
 
       const { failure, permit } = yield* runPastWait(folder, 'rename');
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         EngineLineBusy.make({
           message: 'quicker',

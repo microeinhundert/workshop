@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Inspectable, Option, Path, pipe, Schema, String } from 'effect';
-import { CliError, Command } from 'effect/cli';
+import { CliError } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { pluginCommand } from '#src/app/cli/plugin-command.ts';
@@ -14,9 +14,7 @@ import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 /**
  * Runs the actual command tree with test arguments and platform services.
  */
-const runPlugin = Command.runWith(pluginCommand, {
-  version: '0.0.0',
-});
+const runPlugin = commandRuns(pluginCommand);
 
 /**
  * Decodes what `--format json` prints.

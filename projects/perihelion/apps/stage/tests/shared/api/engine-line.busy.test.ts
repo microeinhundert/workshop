@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
 import { ownProcessId } from '@microeinhundert/effect-kit';
 import { scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, Ref } from 'effect';
@@ -45,7 +46,7 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
       const failure = yield* Effect.flip(Fiber.join(waiting));
       const processes = yield* Ref.get(started);
 
-      assert.deepStrictEqual(
+      deepStrictEqual(
         failure,
         EngineLineBusy.make({
           message: `After 3h on the engine line in ${engineLine}, the editor stopped waiting: ahead of it is the capture in /elsewhere. Run it again once they have ended.`,

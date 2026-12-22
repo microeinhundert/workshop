@@ -33,6 +33,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/component-file-kind': 'off',
       'house/component-name-prefix': 'off',
       'house/each-object-rows': 'error',
+      'house/no-chai-failure-comparison': 'error',
       // A test runs foreign callbacks of its stubs itself and awaits the Worker's Promises; a rejection fails the test.
       'house/no-detached-effect-run': 'off',
       // A test reads the markup its view rendered, and a browser suite drives the document it mounts in.
@@ -57,6 +58,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/prefer-lift-throwable': 'off',
       // Test helpers take fixture ids as literals and brand them where they build the value under test.
       'house/require-branded-ids': 'off',
+      'house/require-plain-command-runs': 'error',
       'house/single-top-level-suite': 'error',
     },
   },

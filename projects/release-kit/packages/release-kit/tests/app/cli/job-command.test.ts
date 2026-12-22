@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { ConfigProvider, Effect, Path, Record, Ref, type Schema } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -18,9 +17,7 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 /**
  * The command line, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * A git repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, at 1.0.0, with the
