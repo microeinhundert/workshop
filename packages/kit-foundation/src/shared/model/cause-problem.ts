@@ -1,4 +1,4 @@
-import { Array, Cause, Formatter, Option, pipe, Predicate, Record, Result, Schema, SchemaIssue, String } from 'effect';
+import { Array, Cause, Formatter, Function, Option, pipe, Predicate, Record, Result, Schema, SchemaIssue, String, Struct } from 'effect';
 
 /**
  * The properties of an error its name and message already say, or that a message leaves out: its tag, its stack and
@@ -33,41 +33,74 @@ const ownFields = (error: Error) => {
 };
 
 /**
- * A thrown value in its own words: an error's name and message, or the formatted value of anything else.
+ * The most characters told of an issue of a Schema, which may name as many places as the value has.
+ */
+const LONGEST_VALUE = 300;
+
+/**
+ * An issue of a Schema in Effect's words, on one line: what was expected, and where. The issue formatted as a value
+ * would be the Schema's tree with the code of its checks.
+ */
+const issueText = (issue: SchemaIssue.Issue) => {
+  const text = pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '));
+
+  if (text.length <= LONGEST_VALUE) {
+    return text;
+  }
+
+  return pipe(text, String.takeLeft(LONGEST_VALUE), String.concat('…'));
+};
+
+/**
+ * A thrown value in its own words: an error's name and message, an issue's of a Schema, or the formatted value of
+ * anything else.
  */
 const wordsOf = (cause: unknown) => {
   if (Predicate.isError(cause)) {
     return `${cause.name}: ${cause.message}`;
   }
 
+  if (SchemaIssue.isIssue(cause)) {
+    return issueText(cause);
+  }
+
   return Formatter.format(cause);
 };
 
 /**
- * The defects an error holds in an Effect `Cause`, each as `cause=<its words>`: a Schema's call without an Effect
- * throws an error that names only itself where a check or the engine threw inside it ("Constructor adapter can only
- * throw schema issues"), and the `Cause` alone says what. All of them, since Effect makes a defect of a failure it puts
- * before one; but no issue of a Schema, which would write out the Schema and the value it refused. Any other cause is
- * left out, since a failure's own message speaks for it.
+ * What an error holds that its message does not say: the issue a Schema's `make` throws an error for ("Schema
+ * validation failed"), or the defects of an Effect `Cause`, which a Schema's call without an Effect puts into an error
+ * that names only itself where a check or the engine threw inside it ("Constructor adapter can only throw schema
+ * issues"). All of them, since Effect makes a defect of a failure it puts before one. Any other cause is left out,
+ * since a failure's own message speaks for it.
  */
-const heldDefects = ({ cause }: Error) => {
+const heldCauses = ({ cause }: Error): readonly unknown[] => {
+  if (SchemaIssue.isIssue(cause)) {
+    return [cause];
+  }
+
   if (!Cause.isCause(cause)) {
     return [];
   }
 
   return Array.filterMap(cause.reasons, (reason) => {
-    if (!Cause.isDieReason(reason) || SchemaIssue.isIssue(reason.defect)) {
-      return Result.failVoid;
-    }
+    return Result.map(Result.liftPredicate(reason, Cause.isDieReason, Function.constVoid), Struct.get('defect'));
+  });
+};
 
-    return Result.succeed(`cause=${wordsOf(reason.defect)}`);
+/**
+ * What an error holds ({@link heldCauses}), each as `cause=<its words>`.
+ */
+const causeFields = (error: Error) => {
+  return Array.map(heldCauses(error), (held) => {
+    return `cause=${wordsOf(held)}`;
   });
 };
 
 /**
  * What went wrong, in a few words for a message, from the error or defect that caused it: the name and message of an
- * `Error`, then the defects a `Cause` in it holds and its own fields (a tagged failure's `kind`, say) in parentheses,
- * or the formatted value of anything else.
+ * `Error`, then what it holds that its message does not say and its own fields (a tagged failure's `kind`, say) in
+ * parentheses, or the formatted value of anything else.
  */
 export const causeProblem = (cause: unknown) => {
   const named = wordsOf(cause);
@@ -76,7 +109,7 @@ export const causeProblem = (cause: unknown) => {
     return named;
   }
 
-  const fields = [...heldDefects(cause), ...ownFields(cause)];
+  const fields = [...causeFields(cause), ...ownFields(cause)];
 
   if (Array.isReadonlyArrayEmpty(fields)) {
     return named;

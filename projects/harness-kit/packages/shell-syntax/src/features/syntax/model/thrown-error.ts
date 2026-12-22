@@ -71,12 +71,35 @@ const causesOf = (cause: unknown) => {
 };
 
 /**
- * A thrown value or a cause in its own words: an error's, or the formatted value of anything else. None for a `Cause`,
- * whose defects speak for it, and for an issue of a Schema, which would write out the Schema and the text it refused.
+ * The most characters told of an issue of a Schema, which may name as many places as the value has.
+ */
+const LONGEST_VALUE = 300;
+
+/**
+ * An issue of a Schema in Effect's words, on one line: what was expected, and where. The issue formatted as a value
+ * would be the Schema's tree with the code of its checks.
+ */
+const issueText = (issue: SchemaIssue.Issue) => {
+  const text = pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '));
+
+  if (text.length <= LONGEST_VALUE) {
+    return text;
+  }
+
+  return pipe(text, String.takeLeft(LONGEST_VALUE), String.concat('…'));
+};
+
+/**
+ * A thrown value or a cause in its own words: an error's, an issue's of a Schema, or the formatted value of anything
+ * else. None for a `Cause`, whose defects speak for it.
  */
 const wordsOf = (cause: unknown) => {
-  if (Cause.isCause(cause) || SchemaIssue.isIssue(cause)) {
+  if (Cause.isCause(cause)) {
     return Option.none();
+  }
+
+  if (SchemaIssue.isIssue(cause)) {
+    return Option.some(issueText(cause));
   }
 
   return Option.orElseSome(errorText(cause), () => {

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Effect, Function, MutableRef, Option, pipe, RegExp, Result, Schema, String, Struct } from 'effect';
+import { Array, Cause, Effect, Function, MutableRef, Option, pipe, RegExp, Result, Schema, SchemaParser, String, Struct } from 'effect';
 
 import { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-error.ts';
 import { calledBelow, deepestCall } from '#tests/helpers/stack-edge.ts';
@@ -157,12 +157,19 @@ describe('A thrown error', () => {
     ]);
   });
 
-  it('leaves out the issue of a Schema, whose text is the tree of the Schema and the value', () => {
+  it("tells a Schema's issue by what was expected and where, not by the Schema's tree, and cuts a long one", () => {
     const invalid = Result.try(() => {
       return Schema.NonEmptyString.make('');
     });
 
-    assert.deepStrictEqual(Result.mapError(invalid, thrownProblem), Result.fail('Error: Schema validation failed'));
+    const manyPlaces = SchemaParser.decodeUnknownResult(Schema.Array(Schema.Finite))(Array.replicate('1', 100), {
+      errors: 'all',
+    });
+
+    const long = Option.map(Result.getFailure(manyPlaces), Function.flow(because, thrownProblem));
+
+    assert.deepStrictEqual(Result.mapError(invalid, thrownProblem), Result.fail('Expected a value with a length of at least 1 (thrown as Error: Schema validation failed)'));
+    assert.match(Option.getOrThrow(long), /^Expected number at \[0\] .{250,300}… \(thrown as Error: a check stopped\)$/u);
   });
 
   it.each(SCHEMA_CALLS)('finds the end of the call stack behind what a Schema throws for it: $call', ({ ask }) => {
