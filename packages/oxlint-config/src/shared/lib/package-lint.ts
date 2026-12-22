@@ -157,7 +157,7 @@ const unparsablePlaces = Effect.fn('unparsablePlaces')(function* (args: readonly
  * a fix can orphan an import or unlock another rule's fix, which only the next pass applies; the passes stop earlier
  * once one leaves the report as the one before it. `lint:fix` stops after as many.
  */
-export const MAX_FIX_PASSES = 6;
+const MAX_FIX_PASSES = 6;
 
 /**
  * What the fix passes of a run left: the problems of the last report that could be read ({@link problemLines}), and
@@ -169,12 +169,12 @@ interface FixState {
 }
 
 /**
- * One fix pass with the given arguments, reported as JSON. It settles the state when it leaves no problem or the
- * problems of the pass before. A pass that does not start or prints no report leaves the state as it was: the relayed
- * run after the passes shows why.
+ * The state after a pass that printed the given output: settled when it leaves no problem or the problems of the pass
+ * before, compared in one order ({@link problemLines}), since Oxlint's threads finish the files in any. Output that is
+ * no report leaves the state as it was: the lint after the passes shows why.
  */
-const fixPass = Effect.fn('fixPass')(function* (args: readonly string[], state: FixState) {
-  const report = yield* Effect.option(Effect.flatMap(jsonLint(args), decodeReport));
+const afterPass = Effect.fnUntraced(function* (state: FixState, output: string) {
+  const report = yield* Effect.option(decodeReport(output));
 
   return Option.match(report, {
     onNone: Function.constant(state),
@@ -190,21 +190,33 @@ const fixPass = Effect.fn('fixPass')(function* (args: readonly string[], state: 
 });
 
 /**
- * Applies the fixes, up to {@link MAX_FIX_PASSES} passes, until a pass leaves nothing for the next one to fix.
+ * Repeats a fix pass, which reports as JSON (`-f json`) and gives what it printed, up to {@link MAX_FIX_PASSES} times,
+ * until one leaves nothing for the next one to fix, starting from the problems before the first. It is how both
+ * `house-lint --fix` and `lint:fix` tell that the fixes have settled.
  */
-const fixPasses = Effect.fn('fixPasses')(function* (args: readonly string[], before: readonly string[]) {
+export const settledPasses = <Failure, Requirements>(pass: Effect.Effect<string, Failure, Requirements>, before: readonly string[]) => {
   const initial: FixState = {
     problems: before,
     settled: false,
   };
 
-  return yield* Effect.reduce(Array.range(1, MAX_FIX_PASSES), Function.constant(initial), (state) => {
+  return Effect.reduce(Array.range(1, MAX_FIX_PASSES), Function.constant(initial), (state) => {
     if (state.settled) {
       return Effect.succeed(state);
     }
 
-    return fixPass(args, state);
+    return Effect.flatMap(pass, (output) => {
+      return afterPass(state, output);
+    });
   });
+};
+
+/**
+ * Applies the fixes with the given arguments until they settle ({@link settledPasses}). A pass that does not start
+ * counts as one that printed nothing: the relayed run after the passes shows why.
+ */
+const fixPasses = Effect.fn('fixPasses')((args: readonly string[], before: readonly string[]) => {
+  return settledPasses(Effect.orElseSucceed(jsonLint(args), Function.constant('')), before);
 });
 
 /**

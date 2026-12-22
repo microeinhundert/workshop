@@ -4,7 +4,7 @@ import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect
 import { TestConsole } from 'effect/testing';
 
 import type { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
-import { fixRefused, LINT_PASSED, lintFailed, MAX_FIX_PASSES, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
+import { fixRefused, LINT_PASSED, lintFailed, refuseUnparsable, runPackageLint } from '#src/shared/lib/package-lint.ts';
 import { unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
 import { capturingStdio, finishedHandle, spawnerFailingAfter } from '#tests/helpers/lint-spawner.ts';
 
@@ -121,10 +121,15 @@ const REPORT_OF_THREE =
 const REPORT_OF_ONE = '{ "diagnostics": [{ "code": "house(no-loops)", "message": "No loops.", "severity": "error", "filename": "src/a.ts", "labels": [{ "span": { "offset": 1, "length": 1, "line": 2, "column": 3 } }] }] }';
 
 /**
+ * How many passes a fix run makes at most, as the package's instructions say.
+ */
+const MOST_PASSES = 6;
+
+/**
  * The reports of a lint and of every fix pass after it where two fixes keep undoing each other, so that no pass leaves
  * the report of the one before.
  */
-const ALTERNATING_REPORTS = pipe([REPORT_OF_THREE, REPORT_OF_ONE], Array.replicate(MAX_FIX_PASSES), Array.flatten, Array.take(MAX_FIX_PASSES + 1));
+const ALTERNATING_REPORTS = pipe([REPORT_OF_THREE, REPORT_OF_ONE], Array.replicate(MOST_PASSES), Array.flatten, Array.take(MOST_PASSES + 1));
 
 /**
  * The report of a file with a syntax error: a diagnostic with no rule.
