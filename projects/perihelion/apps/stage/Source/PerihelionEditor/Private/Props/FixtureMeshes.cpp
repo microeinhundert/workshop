@@ -65,7 +65,10 @@ namespace Perihelion::FixtureMeshes
 			Model.Turned(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Dome, FinishMaterialId(EFinish::LensGlass));
 		}
 
-		/** A disc of the motor cover on a yoke arm: its radius, how far out along the tilt axis it sits (metres) and its finish. */
+		/**
+		 * A disc of the motor cover on a yoke arm: its radius, how far out along the tilt axis it sits (metres) and its
+		 * finish.
+		 */
 		struct FCoverDisc
 		{
 			double Radius = 0.0;
@@ -73,7 +76,9 @@ namespace Perihelion::FixtureMeshes
 			EFinish Finish = EFinish::Matte;
 		};
 
-		/** A ring around the head's barrel: its depth along the axis, its radius and its tube's (metres) and its finish. */
+		/**
+		 * A ring around the head's barrel: its depth along the axis, its radius and its tube's (metres) and its finish.
+		 */
 		struct FAccentRing
 		{
 			double Depth = 0.0;
@@ -82,7 +87,10 @@ namespace Perihelion::FixtureMeshes
 			EFinish Finish = EFinish::Matte;
 		};
 
-		/** A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim rounded. */
+		/**
+		 * A thin annular fin around the head's axis at a depth, from inside the barrel out to a radius, its rim
+		 * rounded.
+		 */
 		void AddFin(FPlanModel& Model, const double Z, const double OuterRadius, const double Thickness, const int32 Material)
 		{
 			const double Half = 0.5 * Thickness;
@@ -269,7 +277,8 @@ namespace Perihelion::FixtureMeshes
 				Model.Ring(Jaw, FVector::XAxisVector, 0.045, 0.012, Trim);
 				Model.Rod(FVector(0.22 * Side, -0.516, 0.0), FVector(0.22 * Side, -0.576, 0.265 * Chord), 0.014, Body);
 
-				// The coupler's bolt down through the bar, its hex head on top, and the wing bolt that closes the jaw on the chord's outer side.
+				// The coupler's bolt down through the bar, its hex head on top, and the wing bolt that closes the jaw
+				// on the chord's outer side.
 				Model.Rod(Jaw + FVector(0.0, 0.03, 0.0), Jaw + FVector(0.0, 0.07, 0.0), 0.006, Trim);
 				Model.Drum(Jaw + FVector(0.0, 0.0675, 0.0), FVector::YAxisVector, 0.012, 0.008, 0.0015, Trim);
 				Model.Rod(Jaw + FVector(0.0, -0.035, Chord * 0.03), Jaw + FVector(0.0, -0.035, Chord * 0.085), 0.006, Trim);

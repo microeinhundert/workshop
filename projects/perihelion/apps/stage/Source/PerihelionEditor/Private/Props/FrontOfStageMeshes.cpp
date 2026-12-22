@@ -17,8 +17,10 @@ namespace Perihelion::FrontOfStageMeshes
 		using VenueLayout::DeckTop;
 
 		/**
-		 * The fascia in front of the booth: the booth's LED panel (`VenueLayout::BoothScreen`) in the display frame every LED wall stands in, the trim posts either side of it with their
-		 * brackets and struts back to the shell, the kick rail along the deck and the two rails of the lip over the desk's front edge, clear of the panel's top row.
+		 * The fascia in front of the booth: the booth's LED panel (`VenueLayout::BoothScreen`) in the display frame
+		 * every LED wall stands in, the trim posts either side of it with their brackets and struts back to the shell,
+		 * the kick rail along the deck and the two rails of the lip over the desk's front edge, clear of the panel's
+		 * top row.
 		 */
 		void AddFascia(FPlanModel& Model)
 		{
@@ -49,12 +51,15 @@ namespace Perihelion::FrontOfStageMeshes
 			}
 		}
 
-		/** The looms' radius: 14 mm, a bundle of signal and power lines in a braided sleeve. */
+		/**
+		 * The looms' radius: 14 mm, a bundle of signal and power lines in a braided sleeve.
+		 */
 		constexpr double LoomRadius = 0.014;
 
 		/**
-		 * Four looms laid along the apron, lying on the deck and wandering a few centimetres as a laid cable does, gaffer-taped down across all four every 2.4 m (a 5 cm strip of matte tape, its
-		 * ends pressed onto the deck either side).
+		 * Four looms laid along the apron, lying on the deck and wandering a few centimetres as a laid cable does,
+		 * gaffer-taped down across all four every 2.4 m (a 5 cm strip of matte tape, its ends pressed onto the deck
+		 * either side).
 		 */
 		void AddLooms(FPlanModel& Model)
 		{
@@ -89,7 +94,10 @@ namespace Perihelion::FrontOfStageMeshes
 			}
 		}
 
-		/** One stair from the deck up to the booth's platform: a landing turned toward the centre line, six treads with nosings, stringers, posts and a handrail on the outer side. */
+		/**
+		 * One stair from the deck up to the booth's platform: a landing turned toward the centre line, six treads with
+		 * nosings, stringers, posts and a handrail on the outer side.
+		 */
 		void AddStair(FPlanModel& Model, const int32 Side)
 		{
 			const FVector Origin = PropsLayout::Stair(Side);
@@ -147,7 +155,9 @@ namespace Perihelion::FrontOfStageMeshes
 			Model.Append(Stair, FTransform(Origin));
 		}
 
-		/** The risers' tiers: a matte block each, a nosing rod along its front edge and battens every 1.98 m. */
+		/**
+		 * The risers' tiers: a matte block each, a nosing rod along its front edge and battens every 1.98 m.
+		 */
 		void AddRisers(FPlanModel& Model)
 		{
 			for (const PropsLayout::FRiserTier& Tier : PropsLayout::RiserTiers())
@@ -163,10 +173,13 @@ namespace Perihelion::FrontOfStageMeshes
 			}
 		}
 
-		/** The deck's edge rods along its sides, with tinted markers every 1.61 m. */
+		/**
+		 * The deck's edge rods along its sides, with tinted markers every 1.61 m.
+		 */
 		void AddDeckEdges(FPlanModel& Model)
 		{
-			// The rods lie on the deck, pressed a millimetre into its rubber-backed finish, and the markers clip over them.
+			// The rods lie on the deck, pressed a millimetre into its rubber-backed finish, and the markers clip over
+			// them.
 			const double EdgeRodY = DeckTop + 0.013;
 
 			for (const double Side : {-1.0, 1.0})
