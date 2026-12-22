@@ -12,7 +12,10 @@ namespace
 {
 	using namespace Perihelion;
 
-	/** Reads the rectangle the game's view renders to before depth of field and the upscaler, and logs it with the size the view is shown at whenever either changes. */
+	/**
+	 * Reads the rectangle the game's view renders to before depth of field and the upscaler, and logs it with the size
+	 * the view is shown at whenever either changes.
+	 */
 	class FRenderedSizeLog final : public FSceneViewExtensionBase
 	{
 	public:
@@ -20,7 +23,10 @@ namespace
 		{
 		}
 
-		/** Reads the scene colour before depth of field, which still has the size the view renders at, of the game's own view: not of a scene capture or a reflection. */
+		/**
+		 * Reads the scene colour before depth of field, which still has the size the view renders at, of the game's own
+		 * view: not of a scene capture or a reflection.
+		 */
 		void SubscribeToPostProcessingPass(const EPostProcessingPass Pass, const FSceneView& View, FPostProcessingPassDelegateArray& InOutPassCallbacks, const bool bIsPassEnabled) override
 		{
 			if (Pass == EPostProcessingPass::BeforeDOF && bIsPassEnabled && View.bIsGameView && !View.bIsSceneCapture)
@@ -31,8 +37,9 @@ namespace
 
 	private:
 		/**
-		 * Logs the sizes where they changed and hands the scene colour on as it came: an invalid texture would end the chain with no scene colour, and `CopyFromSlice` copies nothing for the
-		 * plain 2D texture the scene colour is here.
+		 * Logs the sizes where they changed and hands the scene colour on as it came: an invalid texture would end the
+		 * chain with no scene colour, and `CopyFromSlice` copies nothing for the plain 2D texture the scene colour is
+		 * here.
 		 */
 		FScreenPassTexture Read(FRDGBuilder& GraphBuilder, const FSceneView& View, const FPostProcessMaterialInputs& Inputs)
 		{
@@ -46,7 +53,9 @@ namespace
 			return FScreenPassTexture::CopyFromSlice(GraphBuilder, SceneColor);
 		}
 
-		/** The sizes last logged; read and written on the render thread alone. */
+		/**
+		 * The sizes last logged; read and written on the render thread alone.
+		 */
 		FRenderedSize Sizes;
 	};
 }
