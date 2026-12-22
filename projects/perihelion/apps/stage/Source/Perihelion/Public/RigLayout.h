@@ -69,7 +69,7 @@ namespace Perihelion
 	};
 
 	/**
-	 * How a head is mounted, which sets the frame its pan and tilt turn in.
+	 * How a head or a laser projector is mounted, which sets the frame a head's pan and tilt turn in.
 	 */
 	enum class EMounting : uint8
 	{
@@ -213,7 +213,7 @@ namespace Perihelion
 		Wing,
 
 		/**
-		 * The pair hung high over the stage.
+		 * The pair hung under the front hang bar, high over the stage's front.
 		 */
 		Upper,
 
@@ -300,6 +300,12 @@ namespace Perihelion
 		 * The centre of its housing, which the mount turns it about, metres.
 		 */
 		FVector Housing = FVector::ZeroVector;
+
+		/**
+		 * How it is mounted: standing on its base, or upside down under a truss. Its scan field is the same way up in
+		 * both, as a hung projector's settings turn its picture.
+		 */
+		EMounting Mounting = EMounting::Upright;
 
 		/**
 		 * The mount's turn in the stage plan: it takes the plan's axes to the projector's, +z its axis (the middle of

@@ -10,7 +10,9 @@
 #include "Light/LightStops.h"
 #include "LightReach.h"
 #include "PerihelionStage.h"
+#include "PropsLayout.h"
 #include "RigLayout.h"
+#include "Score.h"
 #include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
@@ -34,6 +36,70 @@ private:
 	 * The stage, built from the Generator's meshes.
 	 */
 	APerihelionStage* Stage = nullptr;
+
+	/**
+	 * How far a projector's light runs before it may end on anything, metres: a rigger hangs a projector where nothing
+	 * stands in front of its window.
+	 */
+	static constexpr double ClearWay = 3.0;
+
+	/**
+	 * What ends a projector's light inside its clear way over the show.
+	 */
+	struct FNearEnds
+	{
+		/**
+		 * How many stretches of light it draws at the moments looked at.
+		 */
+		int32 Stretches = 0;
+
+		/**
+		 * How many of them end inside the clear way, by an edge or by their middle.
+		 */
+		int32 Near = 0;
+
+		/**
+		 * The first of those, in words.
+		 */
+		FString First;
+	};
+
+	/**
+	 * Adds what a held moment of the show has every projector's light end on inside its clear way, by the rays the
+	 * lasers ask for and the stage's triangles as they stand in it.
+	 */
+	void AddNearEnds(const double Seconds, const TArrayView<FNearEnds> Projectors)
+	{
+		using namespace Perihelion;
+
+		FPerihelionTransport Transport;
+		Transport.Seconds = Seconds;
+		Transport.bIsPlaying = false;
+		Stage->SetTransport(Transport);
+		Stage->Tick(1.0f / 60.0f);
+		const FLightStops Stops(*Stage);
+
+		for (const FLightRays& Rays : Stage->Reaches().Asked())
+		{
+			if (!Rays.PassedOver.Component.IsValid() || Rays.PassedOver.Component->GetFName() != PropsLayout::LaserProjectorsPiece)
+			{
+				continue;
+			}
+
+			FNearEnds& Projector = Projectors[Rays.PassedOver.Instance];
+			++Projector.Stretches;
+
+			for (const int32 Ray : {0, Rays.Size.X / 2, Rays.Size.X - 1})
+			{
+				if (const TOptional<FLightStop> Stop = Stops.First(Rays.Start, Rays.Direction(FIntPoint(Ray, 0)), ClearWay, Rays.PassedOver))
+				{
+					Projector.First = Projector.Near > 0 ? Projector.First : FString::Printf(TEXT("the first at %.1f s, after %.2f m on %s"), Seconds, Stop->Distance, *Stop->Piece.Component->GetName());
+					++Projector.Near;
+					break;
+				}
+			}
+		}
+	}
 
 	END_DEFINE_SPEC(FLightReachSpec)
 
@@ -148,6 +214,23 @@ private:
 				TestEqual(TEXT("Apart"), Parted.Apart, 2);
 				TestEqual(TEXT("Named"), Parted.Named.Num(), 2);
 				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
+			});
+
+			It(TEXT("stands nowhere in the first 3 m of any projector's light, at every half second of the show"), [this]() {
+				TArray<FNearEnds> Projectors;
+				Projectors.SetNum(LaserProjectorCount);
+
+				for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 0.5)
+				{
+					AddNearEnds(Seconds, Projectors);
+				}
+
+				for (int32 Index = 0; Index < Projectors.Num(); ++Index)
+				{
+					const FNearEnds& Projector = Projectors[Index];
+					TestTrue(FString::Printf(TEXT("Projector %d is lit in the show"), Index), Projector.Stretches > 0);
+					TestEqual(FString::Printf(TEXT("Of %d stretches of projector %d's light those that end within 3 m (%s)"), Projector.Stretches, Index, *Projector.First), Projector.Near, 0);
+				}
 			});
 
 			It(TEXT("stops a ray on the back wall where the drawings have it, and passes over a piece it is told to"), [this]() {

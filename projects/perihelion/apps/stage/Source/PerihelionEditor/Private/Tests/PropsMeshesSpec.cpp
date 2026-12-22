@@ -5,18 +5,20 @@
 
 #include "Props/DeviceMeshes.h"
 #include "Props/FixtureMeshes.h"
+#include "Props/MountMeshes.h"
 #include "Props/PropsMeshes.h"
 #include "PropsLayout.h"
 #include "RigLights.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 #include "Tests/MeshFacts.h"
+#include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The props' meshes against the design sheet: the moving head's parts around its pivot, the pyro jet on the deck, and
- * the catalogue the `Props` step writes.
+ * The props' meshes against the design sheet: the moving head's parts around its pivot, the pyro jet on the deck, the
+ * upper lasers' couplers on their hang bar, and the catalogue the `Props` step writes.
  */
 BEGIN_DEFINE_SPEC(FPropsMeshesSpec, "Perihelion.PropsMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -132,6 +134,29 @@ void FPropsMeshesSpec::Define()
 		It(TEXT("stands its body and its side rails on the deck, which its centre is half its height above"), [this]() {
 			const FBox Box = Bounds(DeviceMeshes::PyroJet());
 			TestEqual(TEXT("The foot"), Box.Min.Y, -PropsLayout::PyroJetHeight / 2.0, 0.0005);
+		});
+	});
+
+	Describe(TEXT("The upper laser projectors"), [this]() {
+		It(TEXT("hang from the front hang bar's bottom chords by a coupler near each corner of their base plates"), [this]() {
+			const FPlanModel Rigging = MountMeshes::Rigging();
+			const VenueLayout::FHangBar& Bar = VenueLayout::HangBars().Last();
+			TestEqual(TEXT("The front bar's height"), Bar.Height, 20.64, 0.001);
+			TestEqual(TEXT("The front bar's depth"), Bar.Z, 1.6, 0.001);
+
+			for (const double Side : {-1.0, 1.0})
+			{
+				for (const double Across : {-1.0, 1.0})
+				{
+					for (const double Chord : {-1.0, 1.0})
+					{
+						// A chord is 72 mm across, so a coupler round it lies between 3.6 and 5.5 cm from its middle.
+						const FVector OnChord(15.0 * Side + 0.25 * Across, 20.38, 1.6 + 0.28 * Chord);
+						const FVector Along(0.03, 0.0, 0.0);
+						TestTrue(FString::Printf(TEXT("A coupler at %s"), *OnChord.ToString()), MeshFacts::VerticesNearLine(Rigging, OnChord - Along, OnChord + Along, 0.055) > 0);
+					}
+				}
+			}
 		});
 	});
 

@@ -86,12 +86,12 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
 - **Ladders**: 2 masts at x ±22.96, fixtures at y = 2.4 + 1.067 i, with shelves.
 - **Laser projectors**, three banks, mirrored about the centre line:
 
-| Bank | x                                                           | y     | z   | Rays per projector | Mount                         |
-| ---- | ----------------------------------------------------------- | ----- | --- | ------------------ | ----------------------------- |
-| 0    | ±8.4                                                        | 4.7   | 1.8 | 26                 | stand truss                   |
-| 1    | ±21.9                                                       | 9.75  | 1   | 9                  | cantilever from the side mast |
-| 2    | ±13.9                                                       | 19.61 | −8  | 9                  | hung (upper)                  |
-| 3    | in each gap column, a third and two thirds up (decision 11) |       |     | (decision 14)      | bracket to the column's mast  |
+| Bank | x                                                           | y    | z   | Rays per projector | Mount                         |
+| ---- | ----------------------------------------------------------- | ---- | --- | ------------------ | ----------------------------- |
+| 0    | ±8.4                                                        | 4.7  | 1.8 | 26                 | stand truss                   |
+| 1    | ±21.9                                                       | 9.75 | 1   | 9                  | cantilever from the side mast |
+| 2    | ±15.0                                                       | 19.9 | 1.6 | 9                  | hung under the front hang bar |
+| 3    | in each gap column, a third and two thirds up (decision 11) |      |     | (decision 14)      | bracket to the column's mast  |
 
 - **PA**: 60 cabinets of 1.52 × .553 × 1.02 m in 4 hung arrays of 15 at x = ±13.35 and ±28.5, top at y 17, z 3.
   - Cabinet i of an array splays by .67 (i / 14)³ rad (up to 38.4°) and sits .603 m below the one above.
@@ -376,6 +376,10 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
       - **Proved by** `Perihelion.LaserBeams` and `Perihelion.LightReach` for what the lights ask, and by `compare:reaches` for what the graphics card answers.
     - **The smoke in a sheet:** a sheet is a slice of the air a few centimetres thick, so it shows what the metres of haze in a head's shaft average out: denser wisps in an even film. They are one field of the hall's air, looked up by where a point stands and carried with the haze's drift, never by the sheet, so two sheets that cross show the same wisp where they meet. A sheet also stands in fine rays, one per point the controller sends, whose strength is read off photographs of scanned sheets.
     - **Scan field and safety zones:** a figure's part outside the 50° scan field about its projector's axis is not drawn, and light that would cross the audience less than 3 m over the floor or rake is blanked, as a real projector's stored safety zones do in every mode; the desk refuses no look for it. Each housing is turned on its mount to where its looks lie, and the Score's looks lie inside both, so nothing of them is lost.
+    - **The upper pair hangs where its light is free (#2676).** The sheet had bank 2 on top of the hang bar at z −8 (±13.9, 19.61, −8), 2.8 m behind the baffles' middle bar (y 18.97, z −5.2), on which 71 % of its light ended. A rigger hangs a projector with nothing in front of its window, so the pair hangs upside down under the baffles' front bar (y 20.64, z 1.6), downstage of the rails:
+      - **The hanger:** a steel base plate under the bar's two bottom chords, a half coupler near each of its corners, bolted through it, and a safety wire round the rear chord. The housing's centre is .48 m under the chords' middles.
+      - **Across:** ±15.0, in the gap between two rails, and far enough out that the fans, which turn in to 27° off the line toward the audience, pass the PA's legs (x ±12.9 to ±13.8, z 3) by half a metre.
+      - **The rule for every projector:** nothing stands in the first 3 m of the light it is programmed to draw, at any moment of the show (`Perihelion.LightReach`).
     - **The cameras' zones:** a beam into a lens damages the sensor and washes out the picture, so no laser shines into a View's camera.
       - **Sourced:** producers of televised shows have camera places avoided (ILDA, [camera sensor damage](https://ilda.com/camera-sensor-damage.htm), which gives no distance), and a projector's attenuation map is the tool: 64 by 64 cells over the scan field, each at a level of its own from 0 to 100 % (Pangolin, BEYOND's manual, [projection zones](https://wiki.pangolin.com/beyond:projection_zones-new)).
       - **The stage's own:** half a cell each way round a camera and 10 cm round its lens are dark, 0.37 m at 40 m, so no light at all enters there, and by the second cell the light is back at its full level. The cell is the map's own grain; the half, the 10 cm and the fade are the stage's choice. A wider dark middle cut a hole into sheets that only pass the Crane, and a harder edge turned a third of its picture black within one frame.

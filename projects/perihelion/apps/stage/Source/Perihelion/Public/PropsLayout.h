@@ -134,14 +134,16 @@ namespace Perihelion::PropsLayout
 	inline constexpr const TCHAR* LaserProjectorsPiece = TEXT("LaserProjectors");
 
 	/**
-	 * The laser projectors' housings, in `RigLayout::LaserProjectors` order, each turned on its mount about its centre.
+	 * The laser projectors' housings, in `RigLayout::LaserProjectors` order, each turned on its mount about its
+	 * centre, a hung one upside down.
 	 */
 	PERIHELION_API TArray<FTransform> LaserProjectors();
 
 	/**
-	 * The steel base under a laser projector, its centre: .38 m below the housing's, clear of a housing tilted on its mount.
+	 * The steel base a laser projector is bolted to, its centre: .38 m below the housing's, clear of a housing tilted
+	 * on its mount, and as far above that of a hung one.
 	 */
-	PERIHELION_API FVector LaserBase(const FVector& Projector);
+	PERIHELION_API FVector LaserBase(const FLaserProjector& Projector);
 
 	/** The three rear riser tiers, front to back. */
 	PERIHELION_API TArray<FRiserTier> RiserTiers();
