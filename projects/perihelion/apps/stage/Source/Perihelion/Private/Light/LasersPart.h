@@ -3,19 +3,19 @@
 #include "CoreMinimal.h"
 
 #include "LaserBeams.h"
-#include "RigSolids.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
 #include "LasersPart.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
 
 /**
- * The lasers' light: one instanced component of the beam's box, one instance for every stretch of light the projectors draw
- * (`LaserBeams::LinesOf`), each with its edges, their reach and its flux as custom data for the material that integrates it. The instances
- * past those in use shrink to nothing (an instance has no visibility of its own). A frame sets only what changed, in one batch, with the
- * render state marked dirty once, and allocates nothing.
+ * The lasers' light: one instanced component of the beam's box, one instance for every stretch of light the projectors
+ * draw (`LaserBeams::LinesOf`), each with its edges, its flux and its place in the reach texture as custom data for the
+ * material that integrates it. The instances past those in use shrink to nothing (an instance has no visibility of its
+ * own). A frame sets only what changed, in one batch, with the render state marked dirty once.
  */
 UCLASS()
 class UPerihelionLasersPart : public UPerihelionStagePart
@@ -24,9 +24,14 @@ class UPerihelionLasersPart : public UPerihelionStagePart
 
 public:
 	/**
-	 * Reads `Lasers`, `Rails`, `Flown`, `Show.BafflesDown` and `Cameras`.
+	 * Reads `Lasers` and `Cameras`.
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+	/**
+	 * Asks for the rays of every stretch the last frame showed, past the housing of the projector it leaves.
+	 */
+	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
 
 	/**
 	 * Shows or hides the lasers as the console says (`Perihelion.Lasers.Show`).
@@ -63,9 +68,10 @@ private:
 	int32 ShownCount = 0;
 
 	/**
-	 * What stops the beams, posed anew each frame.
+	 * The beams' material, which reads how far their light gets; made with the first frame's rays.
 	 */
-	Perihelion::FRigSolids Solids;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Material;
 
 	/**
 	 * The frame's stretches of light, filled anew each frame.

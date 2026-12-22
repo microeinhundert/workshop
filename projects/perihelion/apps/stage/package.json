@@ -10,6 +10,7 @@
   "scripts": {
     "comments": "node src/app/cli.ts comments",
     "compare:images": "node src/app/cli.ts compare images",
+    "compare:reaches": "node src/app/cli.ts compare reaches",
     "compare:sequence": "node src/app/cli.ts compare sequence",
     "compare:shafts": "node src/app/cli.ts compare shafts",
     "fmt": "vp fmt && npm run -s fmt:source",

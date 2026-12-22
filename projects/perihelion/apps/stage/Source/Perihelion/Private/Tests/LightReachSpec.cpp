@@ -1,0 +1,169 @@
+#include "Misc/AutomationTest.h"
+
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+
+#include "LaserBeams.h"
+#include "Light/LightReachCheck.h"
+#include "Light/LightStops.h"
+#include "LightReach.h"
+#include "PerihelionStage.h"
+#include "RigLayout.h"
+#include "VenueLayout.h"
+
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+
+namespace
+{
+
+	/**
+	 * What the lights' reaches rest on without a graphics card: the rays a light asks for, their room in the texture,
+	 * what counts as solid, and what is said where nothing is traced.
+	 */
+	BEGIN_DEFINE_SPEC(FLightReachSpec, "Perihelion.LightReach", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+	/**
+	 * The world the stage stands in while a test runs.
+	 */
+	UWorld* World = nullptr;
+
+	/**
+	 * The stage, built from the Generator's meshes.
+	 */
+	APerihelionStage* Stage = nullptr;
+
+	END_DEFINE_SPEC(FLightReachSpec)
+
+	void FLightReachSpec::Define()
+	{
+		using namespace Perihelion;
+
+		Describe(TEXT("A light's rays"), [this]() {
+			It(TEXT("fan out evenly from the first texel of its rectangle to the last"), [this]() {
+				const FVector Left = FVector(-0.1, 0.2, 1.0).GetSafeNormal();
+				const FVector Right = FVector(0.1, 0.2, 1.0).GetSafeNormal();
+				const FVector Higher = FVector(-0.1, 0.4, 1.0).GetSafeNormal();
+				const FLightRays Rays = {.Size = FIntPoint(5, 3), .First = Left, .Across = Right - Left, .Up = Higher - Left};
+				TestTrue(TEXT("The first"), Rays.Direction(FIntPoint(0, 0)).Equals(Left, 1e-9));
+				TestTrue(TEXT("The last of its row"), Rays.Direction(FIntPoint(4, 0)).Equals(Right, 1e-9));
+				TestTrue(TEXT("The last of its column"), Rays.Direction(FIntPoint(0, 2)).Equals(Higher, 1e-9));
+				TestTrue(TEXT("The row's middle"), Rays.Direction(FIntPoint(2, 0)).Equals(FVector(0.0, 0.2, 1.0).GetSafeNormal(), 1e-9));
+			});
+
+			It(TEXT("is one ray where its rectangle is one texel"), [this]() {
+				const FLightRays Rays = {.First = FVector::ZAxisVector, .Across = FVector::XAxisVector, .Up = FVector::YAxisVector};
+				TestTrue(TEXT("Its direction"), Rays.Direction(FIntPoint::ZeroValue).Equals(FVector::ZAxisVector, 1e-9));
+			});
+		});
+
+		Describe(TEXT("The reach texture"), [this]() {
+			It(TEXT("has room for a run of every stretch the lasers can draw, and below them a tile for every moving head"), [this]() {
+				using namespace LightReachLayout;
+				TestTrue(TEXT("The lasers' runs end above the heads' tiles"), ReachWidth / LaserSamples * HeadRows >= LaserProjectorCount * LaserBeams::MaximumStretches);
+				TestTrue(TEXT("The heads' tiles end in the texture"), ReachWidth / HeadSamples * ((ReachHeight - HeadRows) / HeadSamples) >= RigLayout::Fixtures().Num());
+				TestTrue(TEXT("Nothing met is farther than the hall is long"), NothingMet > 10.0 * 100.0 * VenueLayout::HallLength);
+			});
+		});
+
+		Describe(TEXT("A frame whose rays are not traced"), [this]() {
+			It(TEXT("is named in one line, once"), [this]() {
+				FLightReachWatch Watch;
+				TestFalse(TEXT("No rays, none traced"), Watch.Observe(false, false).IsSet());
+				TestFalse(TEXT("Rays traced"), Watch.Observe(true, true).IsSet());
+				TestTrue(TEXT("Rays, none traced"), Watch.Observe(true, false).Get(FString()).Contains(TEXT("r.RayTracing")));
+				TestFalse(TEXT("The frame after"), Watch.Observe(true, false).IsSet());
+			});
+		});
+
+		Describe(TEXT("What stops light"), [this]() {
+			BeforeEach([this]() {
+				World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("LightReachSpec"));
+				GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+				Stage = World->SpawnActor<APerihelionStage>();
+				Stage->Tick(1.0f / 60.0f);
+			});
+
+			AfterEach([this]() {
+				GEngine->DestroyWorldContext(World);
+				World->DestroyWorld(false);
+				World = nullptr;
+				Stage = nullptr;
+			});
+
+			It(TEXT("is the hall, the rig, the heads and the screens, and none of the light the stage draws as meshes"), [this]() {
+				const TArray<FString> Names = FLightStops(*Stage).Components();
+
+				for (const TCHAR* const Solid : {TEXT("SM_Hall"), TEXT("SM_WallColumn"), TEXT("SM_Screens"), TEXT("SM_PaCabinet"), TEXT("FixtureHeads"), TEXT("FixtureYokes"), TEXT("FixtureBases"), TEXT("LaserProjectors")})
+				{
+					TestTrue(Solid, Names.Contains(Solid));
+				}
+
+				for (const TCHAR* const Light : {TEXT("LaserBeams"), TEXT("FixtureBeams")})
+				{
+					TestFalse(Light, Names.Contains(Light));
+				}
+			});
+
+			It(TEXT("has no masked material, whose holes would stop light too: a new one is decided, not passed over"), [this]() {
+				TestEqual(TEXT("Masked materials"), FString::Join(FLightStops(*Stage).MaskedMaterials(), TEXT(", ")), FString());
+			});
+
+			It(TEXT("leaves the crowd out, whose shadows on the light nobody asked for"), [this]() {
+				// The people themselves stand only in a world that renders; the switch says what they are made as.
+				const IConsoleVariable* const Switch = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Crowd.RayTracing"));
+
+				if (TestNotNull(TEXT("The crowd's switch"), Switch))
+				{
+					TestEqual(TEXT("In ray tracing"), Switch->GetInt(), 0);
+				}
+			});
+
+			It(TEXT("is told apart, ray by ray, from reaches that miss it or end beside it"), [this]() {
+				const FLightStops Stops(*Stage);
+				// A fan over the back wall, from the hall's middle.
+				const FVector Left = FVector(-0.1, 0.0, 1.0).GetSafeNormal();
+				const FLightRays Fan = {.Texel = FIntPoint(64, 3), .Size = FIntPoint(LightReachLayout::LaserSamples, 1), .Start = FVector(2.0, 21.0, 60.0), .First = Left, .Across = FVector(0.1, 0.0, 1.0).GetSafeNormal() - Left};
+				TArray<float> Reaches;
+				Reaches.Init(LightReachLayout::NothingMet, LightReachLayout::ReachWidth * LightReachLayout::ReachHeight);
+				const int32 First = Fan.Texel.Y * LightReachLayout::ReachWidth + Fan.Texel.X;
+
+				for (int32 Ray = 0; Ray < Fan.Size.X; ++Ray)
+				{
+					const TOptional<FLightStop> Stop = Stops.First(Fan.Start, Fan.Direction(FIntPoint(Ray, 0)), 100.0);
+					Reaches[First + Ray] = Stop ? static_cast<float>(100.0 * Stop->Distance) : LightReachLayout::NothingMet;
+				}
+
+				const LightReachCheck::FFindings Alike = LightReachCheck::Compare(MakeArrayView(&Fan, 1), Reaches, Stops);
+				TestEqual(TEXT("Rays"), Alike.Rays, Fan.Size.X);
+				TestEqual(TEXT("The same where they are the same"), Alike.Same, Fan.Size.X);
+
+				// Twenty centimetres off, as rays from a start beside theirs would end, and one that runs through the
+				// wall.
+				Reaches[First] += 20.0f;
+				Reaches[First + 1] = LightReachLayout::NothingMet;
+				const LightReachCheck::FFindings Parted = LightReachCheck::Compare(MakeArrayView(&Fan, 1), Reaches, Stops);
+				TestEqual(TEXT("Apart"), Parted.Apart, 2);
+				TestEqual(TEXT("Named"), Parted.Named.Num(), 2);
+				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
+			});
+
+			It(TEXT("stops a ray on the back wall where the drawings have it, and passes over a piece it is told to"), [this]() {
+				const FLightStops Stops(*Stage);
+				const FVector Start(2.0, 21.0, 60.0);
+				const TOptional<FLightStop> Wall = Stops.First(Start, FVector::ZAxisVector, 100.0);
+
+				if (TestTrue(TEXT("Something is met"), Wall.IsSet()))
+				{
+					TestEqual(TEXT("The back wall, metres"), Wall->Distance, VenueLayout::BackWall - Start.Z, 0.05);
+					TestEqual(TEXT("It is the hall's"), Wall->Piece.Component->GetName(), FString(TEXT("SM_Hall")));
+					TestFalse(TEXT("Met again where it is passed over"), Stops.First(Start, FVector::ZAxisVector, 100.0, Wall->Piece).IsSet());
+				}
+			});
+		});
+	}
+}
+
+#endif

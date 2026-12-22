@@ -3,11 +3,15 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 #include "LaserBeams.h"
+#include "Light/LightStops.h"
+#include "LightReach.h"
 #include "PerihelionStage.h"
+#include "PropsLayout.h"
 #include "RigLayout.h"
-#include "RigSolids.h"
 #include "Score.h"
 #include "Stage/Desk.h"
 #include "StagePart.h"
@@ -74,16 +78,12 @@ static double ShareBetween(const Perihelion::LaserBeams::FScan& Scan, const doub
 }
 
 /**
- * The lines of a frame among the rig as it hangs in it, and among cameras where there are some.
+ * The lines of a frame, among cameras where there are some.
  */
 static TArray<Perihelion::LaserBeams::FBeamLine> LinesIn(const Perihelion::FShowFrame& Frame, const TConstArrayView<FVector> Cameras = {})
 {
-	using namespace Perihelion;
-
-	FRigSolids Solids;
-	Solids.Pose(Frame);
-	TArray<LaserBeams::FBeamLine> Lines;
-	LaserBeams::LinesOf(Frame, Solids, Cameras, Lines);
+	TArray<Perihelion::LaserBeams::FBeamLine> Lines;
+	Perihelion::LaserBeams::LinesOf(Frame, Cameras, Lines);
 
 	return Lines;
 }
@@ -101,21 +101,6 @@ static double FluxOf(const TConstArrayView<Perihelion::LaserBeams::FBeamLine> Li
 	}
 
 	return Flux;
-}
-
-/**
- * How far light runs from a point before it meets the hall or the first of the rig's solids, metres, each of them asked.
- */
-static double FirstInTheWay(const Perihelion::FRigSolids& Solids, const FVector& Start, const FVector& Along)
-{
-	double Reach = Perihelion::LaserBeams::ReachInHall(Start, Along);
-
-	for (const Perihelion::FRigSolid& Solid : Solids.All())
-	{
-		Reach = FMath::Min(Reach, Solid.DistanceAlong(Start, Along).Get(Reach));
-	}
-
-	return Reach;
 }
 
 /**
@@ -200,6 +185,61 @@ static FPerihelionLasers OneBeam(const int32 Projector, const FVector2D& Aim)
 	Parameters.Color = FLinearColor::Green;
 
 	return Command;
+}
+
+/**
+ * How far a stage's lasers light a direction, metres: the ray they ask for nearest to it, ended by the stage's own
+ * triangles in place of the graphics card a spec has not. None where no light runs within a fiftieth of a degree of it.
+ */
+static TOptional<double> ReachToward(const APerihelionStage& Shown, const FVector& Direction)
+{
+	using namespace Perihelion;
+
+	double Nearest = FMath::Cos(FMath::DegreesToRadians(0.02));
+	const FLightRays* Light = nullptr;
+	FVector Along = FVector::ZeroVector;
+
+	for (const FLightRays& Rays : Shown.Reaches().Asked())
+	{
+		for (int32 Ray = 0; Ray < Rays.Size.X; ++Ray)
+		{
+			if (const FVector Ran = Rays.Direction(FIntPoint(Ray, 0)); Ran.Dot(Direction) >= Nearest)
+			{
+				Nearest = Ran.Dot(Direction);
+				Along = Ran;
+				Light = &Rays;
+			}
+		}
+	}
+
+	if (!Light)
+	{
+		return {};
+	}
+
+	const double Hall = LaserBeams::ReachInHall(Light->Start, Along);
+	const TOptional<FLightStop> Stop = FLightStops(Shown).First(Light->Start, Along, Hall + 1.0, Light->PassedOver);
+
+	return Stop ? Stop->Distance : Hall;
+}
+
+/**
+ * How far past the end of its light a laser still lights a surface, metres, read from the beams' shader; none where the
+ * shader names no such depth.
+ */
+static TOptional<double> LandingDepth()
+{
+	FString Shader;
+
+	if (!FFileHelper::LoadFileToString(Shader, *FPaths::Combine(FPaths::ProjectDir(), TEXT("Shaders/StageLaser.ush"))))
+	{
+		return {};
+	}
+
+	const FString Name = TEXT("StageLaserLandingDepth = ");
+	const int32 At = Shader.Find(Name, ESearchCase::CaseSensitive);
+
+	return At == INDEX_NONE ? TOptional<double>() : TOptional<double>(FCString::Atod(*Shader.Mid(At + Name.Len(), 16)));
 }
 
 /**
@@ -498,47 +538,23 @@ void FLaserBeamsSpec::Define()
 	});
 
 	Describe(TEXT("The light's way"), [this]() {
-		It(TEXT("ends a beam on a flown batten in its way, and lets it on once the batten is gone"), [this]() {
-			// The low right projector aims at the front bank's batten at x 5, z 8, half of its 9 m to either side, flown down to 8 m: its face is 56 cm this side of the batten's axis.
-			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
-			const FVector Target(8.0, 8.15, 7.44);
-			const FVector2D Aim = LaserBeams::AnglesTo(Projector, Target - Projector.Aperture());
-			FShowFrame Frame = Alone(1, {.Pan = Aim.X, .Tilt = Aim.Y, .Color = FLinearColor::Green, .Level = 1.0});
-			Frame.Flown[1].Height = 8.0;
-			Frame.Flown[1].Tilt = 0.0;
-			const TArray<LaserBeams::FBeamLine> Stopped = LinesIn(Frame);
-			Frame.Flown[1].Height = 15.0;
-			const TArray<LaserBeams::FBeamLine> Free = LinesIn(Frame);
+		It(TEXT("is asked for in a fan of rays from the aperture, from one edge of a stretch to the other, each in a run of its own"), [this]() {
+			const TArray<LaserBeams::FBeamLine> Lines = LinesIn(Alone(1, Sheet(40.0)));
+			TSet<FIntPoint> Runs;
 
-			if (TestEqual(TEXT("Lines at the batten"), Stopped.Num(), 1) && TestEqual(TEXT("Lines past it"), Free.Num(), 1))
+			for (int32 Place = 0; Place < Lines.Num(); ++Place)
 			{
-				TestTrue(FString::Printf(TEXT("Ends on the batten: %s"), *Stopped[0].FromEnd.ToString()), Stopped[0].FromEnd.Equals(Target, 0.1));
-				TestTrue(FString::Printf(TEXT("Runs on behind it: %s"), *Free[0].FromEnd.ToString()), FVector::Distance(Free[0].FromEnd, Projector.Aperture()) > 20.0);
-			}
-		});
-
-		It(TEXT("ends every stretch of the show at the first thing in its way, as asking every solid for it does"), [this]() {
-			int32 OnRig = 0;
-			int32 Wrong = 0;
-
-			for (const double Seconds : {5.6, 9.4, 30.5, 43.1, 80.6})
-			{
-				const FShowFrame Frame = Score::FrameAt(Seconds);
-				FRigSolids Solids;
-				Solids.Pose(Frame);
-
-				for (const LaserBeams::FBeamLine& Line : LinesIn(Frame))
-				{
-					const FVector Along = (Line.FromEnd - Line.Start).GetSafeNormal();
-					const double Reach = FirstInTheWay(Solids, Line.Start, Along);
-					OnRig += Reach < LaserBeams::ReachInHall(Line.Start, Along) ? 1 : 0;
-					Wrong += FMath::IsNearlyEqual(FVector::Distance(Line.Start, Line.FromEnd), Reach, 1e-6) ? 0 : 1;
-				}
+				const FLightRays Rays = LaserBeams::RaysOf(Lines[Place], Place);
+				Runs.Add(Rays.Texel);
+				TestTrue(TEXT("Leaves the aperture"), Rays.Start.Equals(Lines[Place].Start, Millimetre));
+				TestTrue(TEXT("Its first ray runs along the first edge"), Rays.Direction(FIntPoint::ZeroValue).Equals((Lines[Place].FromEnd - Lines[Place].Start).GetSafeNormal(), 1e-9));
+				TestTrue(TEXT("Its last ray runs along the other"), Rays.Direction(FIntPoint(Rays.Size.X - 1, 0)).Equals((Lines[Place].ToEnd - Lines[Place].Start).GetSafeNormal(), 1e-9));
+				TestTrue(TEXT("Its run lies in the lasers' rows"), Rays.Texel.X + LightReachLayout::LaserSamples <= LightReachLayout::ReachWidth && Rays.Texel.Y < LightReachLayout::HeadRows);
+				TestEqual(TEXT("Its run starts where a run may"), Rays.Texel.X % LightReachLayout::LaserSamples, 0);
 			}
 
-			AddInfo(FString::Printf(TEXT("%d stretches end on the rig"), OnRig));
-			TestTrue(TEXT("Some end on the rig"), OnRig > 10);
-			TestEqual(TEXT("Stretches that end elsewhere"), Wrong, 0);
+			TestEqual(TEXT("Runs"), Runs.Num(), Lines.Num());
+			TestEqual(TEXT("A beam's rays"), LaserBeams::RaysOf(LinesIn(Alone(1, {.Color = FLinearColor::Green, .Level = 1.0}))[0], 0).Size.X, 1);
 		});
 
 		It(TEXT("lets no light within half a cell of its map and 10 cm of a camera, and brings it back by the second cell"), [this]() {
@@ -558,29 +574,6 @@ void FLaserBeamsSpec::Define()
 			TestEqual(TEXT("27 cm off it"), ShareAt(0.2705), 0.5, 0.01);
 			TestEqual(TEXT("27 cm off it, on the other side"), ShareAt(-0.2705), 0.5, 0.01);
 			TestEqual(TEXT("38 cm off it"), ShareAt(0.38), 1.0, 1e-6);
-		});
-
-		It(TEXT("cuts a batten's shadow out of a sheet and leaves the sheet whole beside it"), [this]() {
-			// Aimed close to the batten's right end at x 9.5, so the sheet's right edge passes it.
-			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
-			const FVector2D Aim = LaserBeams::AnglesTo(Projector, FVector(9.0, 8.15, 7.44) - Projector.Aperture());
-			FLaserState Look = Sheet(2.0 * (25.0 - FMath::Abs(Aim.X)));
-			Look.Pan = Aim.X;
-			Look.Tilt = Aim.Y;
-			FShowFrame Frame = Alone(1, Look);
-			Frame.Flown[1].Height = 8.0;
-			Frame.Flown[1].Tilt = 0.0;
-			int32 Short = 0;
-			int32 Long = 0;
-
-			for (const LaserBeams::FBeamLine& Line : LinesIn(Frame))
-			{
-				const double Reach = FVector::Distance(Line.FromEnd, Line.Start);
-				Short += Reach < 14.0 ? 1 : 0;
-				Long += Reach > 20.0 ? 1 : 0;
-			}
-
-			TestTrue(FString::Printf(TEXT("%d stretches end on the batten and %d run past it"), Short, Long), Short > 0 && Long > 0);
 		});
 	});
 
@@ -621,7 +614,6 @@ void FLaserBeamsSpec::Define()
 		});
 
 		It(TEXT("costs the game thread little at the score's fullest moment"), [this]() {
-			FRigSolids Solids;
 			TArray<LaserBeams::FBeamLine> Lines;
 			FShowFrame Fullest;
 			int32 Most = 0;
@@ -629,8 +621,7 @@ void FLaserBeamsSpec::Define()
 			for (int32 Half = 0; Half < FMath::FloorToInt32(2.0 * Score::LoopSeconds); ++Half)
 			{
 				const FShowFrame Frame = Score::FrameAt(0.5 * Half);
-				Solids.Pose(Frame);
-				LaserBeams::LinesOf(Frame, Solids, {}, Lines);
+				LaserBeams::LinesOf(Frame, {}, Lines);
 
 				if (Lines.Num() > Most)
 				{
@@ -639,14 +630,17 @@ void FLaserBeamsSpec::Define()
 				}
 			}
 
-			const auto MillisecondsOf = [&Solids, &Lines, &Fullest](const bool bHasCameras) {
+			/**
+			 * How long the fullest frame's lines take, milliseconds, with the show's cameras to keep clear or with
+			 * none.
+			 */
+			const auto MillisecondsOf = [&Lines, &Fullest](const bool bHasCameras) {
 				constexpr int32 Frames = 200;
 				const double Start = FPlatformTime::Seconds();
 
 				for (int32 Each = 0; Each < Frames; ++Each)
 				{
-					Solids.Pose(Fullest);
-					LaserBeams::LinesOf(Fullest, Solids, bHasCameras ? Views::Places(Fullest.Show.Clock.Act, Fullest.Show.Clock.Seconds) : FCameraPlaces(), Lines);
+					LaserBeams::LinesOf(Fullest, bHasCameras ? Views::Places(Fullest.Show.Clock.Act, Fullest.Show.Clock.Seconds) : FCameraPlaces(), Lines);
 				}
 
 				return (FPlatformTime::Seconds() - Start) * 1000.0 / Frames;
@@ -756,6 +750,133 @@ void FLaserBeamsSpec::Define()
 
 			TestEqual(TEXT("Beams drawn into the crane's lens"), ShownToward(Held), 0);
 			TestEqual(TEXT("Beams drawn to where the programmed clock would have it"), ShownToward(Clocked), 1);
+		});
+	});
+
+	Describe(TEXT("What stands in a laser's way"), [this]() {
+		BeforeEach([this]() {
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("LaserBlockersSpec"));
+			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			Stage = World->SpawnActor<APerihelionStage>();
+
+			// The second bank's inner right batten, level and 14 m up: its screens reach from x 5.5 to 14.5.
+			FPerihelionTrusses Trusses;
+			FPerihelionTruss& Batten = Trusses.Flown.AddDefaulted_GetRef();
+			Batten.Index = 7;
+			Batten.Parameters.Height = 14.0;
+			Batten.Parameters.Tilt = 0.0;
+			Batten.Parameters.Travel = 0.0;
+			Stage->SetTrusses(Trusses);
+			FPerihelionTransport Transport;
+			Transport.Seconds = 9.24;
+			Transport.bIsPlaying = false;
+			Stage->SetTransport(Transport);
+		});
+
+		AfterEach([this]() {
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+			World = nullptr;
+			Stage = nullptr;
+		});
+
+		// The middle of the second wash truss, 22.1 m long, and a point of it no tube comes within 10.5 cm of along the
+		// way from the right low projector, by the tubes the Generator builds the truss from.
+		const FVector Wash(0.0, 15.99, 31.0);
+		const FVector Gap = Wash + FVector(4.28, 0.0, 0.0);
+
+		It(TEXT("lets a beam through a truss where no tube stands, and past it"), [this, Gap]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FVector To = Gap - Projector.Aperture();
+			Stage->SetLasers(OneBeam(Projector.Index, LaserBeams::AnglesTo(Projector, To)));
+			Stage->Tick(1.0f / 60.0f);
+			TestTrue(TEXT("The beam runs on for 5 m and more past the truss"), ReachToward(*Stage, To.GetSafeNormal()).Get(0.0) > To.Size() + 5.0);
+		});
+
+		It(TEXT("ends a beam on a truss's chord"), [this, Gap]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FVector To = Gap + FVector(0.0, -0.26, -0.28) - Projector.Aperture();
+			Stage->SetLasers(OneBeam(Projector.Index, LaserBeams::AnglesTo(Projector, To)));
+			Stage->Tick(1.0f / 60.0f);
+			// The chord is 7.2 cm thick, so its near side lies up to a few centimetres before its middle.
+			TestEqual(TEXT("The beam's end, metres"), ReachToward(*Stage, To.GetSafeNormal()).Get(0.0), To.Size() - 0.04, 0.03);
+		});
+
+		It(TEXT("ends a beam on a moving head"), [this]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			// The batten's fifth head, where its pan and tilt axes meet, inside its body.
+			const FVector To = FVector(10.0 + 0.5 * 1.09, 14.0 - 0.83, 26.0) - Projector.Aperture();
+			Stage->SetLasers(OneBeam(Projector.Index, LaserBeams::AnglesTo(Projector, To)));
+			Stage->Tick(1.0f / 60.0f);
+			const double Reach = ReachToward(*Stage, To.GetSafeNormal()).Get(0.0);
+			TestTrue(FString::Printf(TEXT("The beam ends in the head's body, %.2f m before its axes"), To.Size() - Reach), Reach > To.Size() - 0.5 && Reach < To.Size());
+		});
+
+		It(TEXT("cuts a sheet along the edge it passes"), [this]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FVector2D Edge = LaserBeams::AnglesTo(Projector, FVector(5.5, 14.15, 25.44) - Projector.Aperture());
+			FPerihelionLasers Sheet = OneBeam(Projector.Index, Edge);
+			Sheet.Lasers[Projector.Index].Parameters.Beams = 0;
+			Sheet.Lasers[Projector.Index].Parameters.Width = 14.0;
+			Stage->SetLasers(Sheet);
+			Stage->Tick(1.0f / 60.0f);
+			// 0.15 degrees is 6 cm at the screen's end.
+			const FVector On = LaserBeams::Direction(Projector, Edge + FVector2D(0.15, 0.0));
+			const FVector Past = LaserBeams::Direction(Projector, Edge - FVector2D(0.15, 0.0));
+			TestEqual(TEXT("On the screen's face, metres"), ReachToward(*Stage, On).Get(0.0), (25.44 - Projector.Aperture().Z) / On.Z, 0.15);
+			TestTrue(TEXT("Past its end by 5 m and more"), ReachToward(*Stage, Past).Get(0.0) > (25.44 - Projector.Aperture().Z) / Past.Z + 5.0);
+		});
+
+		It(TEXT("ends a beam on a batten's screen flown into its way, and lets it on once the batten has flown out"), [this]() {
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			// 1.5 m along the screen from its end, on its face.
+			const FVector Target = FVector(7.0, 14.15, 25.44) - Projector.Aperture();
+			Stage->SetLasers(OneBeam(Projector.Index, LaserBeams::AnglesTo(Projector, Target)));
+			Stage->Tick(1.0f / 60.0f);
+			TestEqual(TEXT("With the batten in its way, metres"), ReachToward(*Stage, Target.GetSafeNormal()).Get(0.0), Target.Size(), 0.1);
+
+			FPerihelionTrusses Trusses;
+			FPerihelionTruss& Batten = Trusses.Flown.AddDefaulted_GetRef();
+			Batten.Index = 7;
+			Batten.Parameters.Height = 18.0;
+			Stage->SetTrusses(Trusses);
+			// A jump of the transport lands the batten where it is asked to be.
+			FPerihelionTransport Transport;
+			Transport.Seconds = 9.0;
+			Transport.bIsPlaying = false;
+			Stage->SetTransport(Transport);
+			Stage->Tick(1.0f / 60.0f);
+			TestTrue(TEXT("With the batten 4 m higher it runs on for 5 m and more"), ReachToward(*Stage, Target.GetSafeNormal()).Get(0.0) > Target.Size() + 5.0);
+		});
+
+		It(TEXT("lets the light out of its own projector's housing, and of no other"), [this]() {
+			FPerihelionTransport Transport;
+			Transport.Seconds = 30.5;
+			Transport.bIsPlaying = false;
+			Stage->SetTransport(Transport);
+			Stage->Tick(1.0f / 60.0f);
+			const FLightStops Stops(*Stage);
+			int32 Near = 0;
+			int32 Others = 0;
+
+			for (const FLightRays& Rays : Stage->Reaches().Asked())
+			{
+				const FLaserProjector* const Projector = RigLayout::LaserProjectors().FindByPredicate([&Rays](const FLaserProjector& Candidate) {
+					return Candidate.Aperture().Equals(Rays.Start, Millimetre);
+				});
+				const bool bIsItsOwn = Projector && Rays.PassedOver.Component.IsValid() && Rays.PassedOver.Component->GetFName() == PropsLayout::LaserProjectorsPiece && Rays.PassedOver.Instance == Projector->Index;
+				Others += bIsItsOwn ? 0 : 1;
+				Near += Stops.First(Rays.Start, Rays.Direction(FIntPoint(Rays.Size.X / 2, 0)), 0.5, Rays.PassedOver).IsSet() ? 1 : 0;
+			}
+
+			TestTrue(TEXT("Lights"), Stage->Reaches().Asked().Num() > 100);
+			TestEqual(TEXT("Lights that pass over anything but the housing they leave"), Others, 0);
+			TestEqual(TEXT("Lights that end within half a metre of their aperture"), Near, 0);
+		});
+
+		It(TEXT("lights no surface behind the place its light ends"), [this]() {
+			// Each of the ends above is a surface; a hand's breadth holds a tube's curve and the picture's depth.
+			TestTrue(TEXT("The depth behind a laser's end that is still lit is under 10 cm"), LandingDepth().Get(TNumericLimits<double>::Max()) < 0.1);
 		});
 	});
 

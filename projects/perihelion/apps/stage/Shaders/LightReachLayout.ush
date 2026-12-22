@@ -1,0 +1,45 @@
+#pragma once
+
+/**
+ * Where each light's reach lies in the stage's reach texture, read by the shaders and by the C++ that asks for the rays
+ * (`Perihelion::LightReachLayout`), so the two cannot drift apart.
+ *
+ * A texel is how far one ray of light runs before it meets something, centimetres. Each light holds a rectangle of
+ * texels; its rays start at one point and fan out evenly over the rectangle, the first and the last of a row or a
+ * column along its edges:
+ *
+ * - rows 0 to 127 are the lasers': one stretch of light holds a run of `LaserSamples` texels in one row, 16 runs to a
+ *   row, in the order of the stretches; a beam alone fills only the first texel of its run;
+ * - rows 128 to 255 are free for the moving heads: tiles of `HeadSamples` squared, 64 to a row of tiles, one per head.
+ */
+
+/**
+ * The texture's width, texels.
+ */
+static const int ReachWidth = 1024;
+
+/**
+ * The texture's height, texels.
+ */
+static const int ReachHeight = 256;
+
+/**
+ * How many rays fan out over a stretch of a laser's sheet: a stretch is a degree wide, so they stand a sixtieth of a
+ * degree apart, 8 mm at 30 m, which is finer than a truss's thinnest tube and than the beam there.
+ */
+static const int LaserSamples = 64;
+
+/**
+ * The first row of the moving heads' tiles.
+ */
+static const int HeadRows = 128;
+
+/**
+ * How many rays a moving head's tile has across and up.
+ */
+static const int HeadSamples = 16;
+
+/**
+ * What a texel holds where its ray met nothing, and where no ray was traced: farther than any hall.
+ */
+static const float NothingMet = 1000000.0;

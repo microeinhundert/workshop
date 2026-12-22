@@ -9,6 +9,7 @@
 #include "UObject/Package.h"
 #include "UObject/UObjectGlobals.h"
 
+#include "LightReach.h"
 #include "PerihelionStage.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
@@ -42,6 +43,10 @@ void UPerihelionStagePart::BeginPlay()
 }
 
 void UPerihelionStagePart::ShowFrame(const Perihelion::FShowFrame& Frame)
+{
+}
+
+void UPerihelionStagePart::ShowLight(const Perihelion::FShowFrame& /*Frame*/, UPerihelionLightReach& /*Reach*/)
 {
 }
 

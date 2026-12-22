@@ -3,25 +3,23 @@
 #include "CoreMinimal.h"
 
 #include "LaserPersonality.h"
+#include "LightReach.h"
 #include "RigLayout.h"
 #include "ShowFrame.h"
 
-namespace Perihelion
-{
-	class FRigSolids;
-}
-
 /**
- * The lasers' light as a hall shows it. A projector has one beam, which its scanners carry along the figure of its look (`FLaserState`)
- * hundreds of times a second: where the beam runs on it fills a sheet, a wave or a tunnel with light, and where the controller holds it at
- * a point and blanks the way to the next it stands as a beam. An eye and a show photograph see the mean of those passes, a steady figure
- * ("scanned more than 20 times per second, it appears static to the human eye", Kvant Spectrum manual v181220, p. 5), so each stretch of
- * the figure carries the projector's flux times the share of a pass the beam spends on it: a beam alone carries it all, a sheet spreads it
- * over its angle, and the ends of a line, where the controller holds the beam while it switches, stand brighter than the line between.
+ * The lasers' light as a hall shows it. A projector has one beam, which its scanners carry along the figure of its look
+ * (`FLaserState`) hundreds of times a second: where the beam runs on it fills a sheet, a wave or a tunnel with light,
+ * and where the controller holds it at a point and blanks the way to the next it stands as a beam. An eye and a show
+ * photograph see the mean of those passes, a steady figure ("scanned more than 20 times per second, it appears static
+ * to the human eye", Kvant Spectrum manual v181220, p. 5), so each stretch of the figure carries the projector's flux
+ * times the share of a pass the beam spends on it: a beam alone carries it all, a sheet spreads it over its angle, and
+ * the ends of a line, where the controller holds the beam while it switches, stand brighter than the line between.
  *
- * The light leaves the aperture, stops at the first surface it meets (the hall, or the rig's steel, screens and cabinets), and is seen by
- * what the haze scatters out of it toward the camera, by the spot it lights where it lands, and by the glow of the projector's window. The
- * projector draws only within its scan field, and its safety zone blanks whatever would cross the audience under the clearance.
+ * The light leaves the aperture, stops at the first solid thing in its way (`UPerihelionLightReach`), and is seen by
+ * what the haze scatters out of it toward the camera, by the spot it lights where it lands, and by the glow of the
+ * projector's window. The projector draws only within its scan field, and its safety zone blanks whatever would cross
+ * the audience under the clearance.
  *
  * Positions are metres in the stage plan's frame, angles degrees.
  */
@@ -39,11 +37,17 @@ namespace Perihelion::LaserBeams
 	inline constexpr const TCHAR* BeamMaterial = TEXT("M_LaserBeam");
 
 	/**
-	 * The custom data floats of an instance, in Unreal's world: the aperture (3, centimetres), the unit directions of the stretch's two
-	 * edges (3 each), how far each edge runs (2, centimetres), the flux in linear colour (3, lumens), and the points along the figure its
-	 * edges lie at (2).
+	 * The material's texture that holds how far the lights reach (`UPerihelionLightReach`).
 	 */
-	inline constexpr int32 InstanceDataFloats = 16;
+	inline constexpr const TCHAR* ReachesParameter = TEXT("Reaches");
+
+	/**
+	 * The custom data floats of an instance, in Unreal's world: the aperture (3, centimetres), the unit directions of
+	 * the stretch's two edges (3 each), how far each edge runs to the hall's own surfaces (2, centimetres), the flux in
+	 * linear colour (3, lumens), the points along the figure its edges lie at (2), and the first texel of its run in
+	 * the reach texture (2).
+	 */
+	inline constexpr int32 InstanceDataFloats = 18;
 
 	/**
 	 * How far an instance's box reaches past its stretch of light on every side, metres: room for the soft edge and for the pixels the
@@ -67,8 +71,8 @@ namespace Perihelion::LaserBeams
 	inline constexpr int32 MaximumBeams = 48;
 
 	/**
-	 * How finely a figure that is scanned whole is cut into stretches, degrees along a flat line; a bent one is cut into the most there
-	 * are. A stretch is flat and ends where its two edges land, so this is also how fine the shadow of a truss in a sheet is.
+	 * How finely a figure that is scanned whole is cut into stretches, degrees along a flat line; a bent one is cut
+	 * into the most there are. A stretch is flat, so this is how closely the light follows a curve.
 	 */
 	inline constexpr double StretchDegrees = 1.0;
 
@@ -130,14 +134,23 @@ namespace Perihelion::LaserBeams
 	struct FBeamLine
 	{
 		/**
+		 * The projector it leaves, by its place in `RigLayout::LaserProjectors()`.
+		 */
+		int32 Projector = 0;
+
+		/**
 		 * The aperture it leaves, metres.
 		 */
 		FVector Start = FVector::ZeroVector;
 
 		/**
-		 * Where its two edges end on the hall or the rig, metres.
+		 * Where its first edge meets the hall's own surfaces, metres: as far as its light gets with nothing in its way.
 		 */
 		FVector FromEnd = FVector::ZeroVector;
+
+		/**
+		 * Where its other edge does.
+		 */
 		FVector ToEnd = FVector::ZeroVector;
 
 		/**
@@ -158,11 +171,17 @@ namespace Perihelion::LaserBeams
 	PERIHELION_API FScan ScanOf(const FLaserState& Look);
 
 	/**
-	 * Every stretch of light the lasers draw in a frame, projector by projector, among the rig's solids as the frame
-	 * poses them and the cameras that stand in the hall, metres; what a safety zone blanks is left out and what it dims
-	 * carries less. The lines replace what the array held, whose room is kept.
+	 * Every stretch of light the lasers draw in a frame, projector by projector, among the cameras that stand in the
+	 * hall, metres; what a safety zone blanks is left out and what it dims carries less. The lines replace what the array
+	 * held, whose room is kept.
 	 */
-	PERIHELION_API void LinesOf(const FShowFrame& Frame, const FRigSolids& Solids, TConstArrayView<FVector> Cameras, TArray<FBeamLine>& Lines);
+	PERIHELION_API void LinesOf(const FShowFrame& Frame, TConstArrayView<FVector> Cameras, TArray<FBeamLine>& Lines);
+
+	/**
+	 * The rays that find where a stretch's light ends, by its place among the frame's: they fan out from the aperture
+	 * between its edges, a single one for a beam, into its own run of the reach texture.
+	 */
+	PERIHELION_API FLightRays RaysOf(const FBeamLine& Line, int32 Place);
 
 	/**
 	 * The direction in the stage plan, of unit length, of a point of a projector's scan field: its two angles are projected on a plane across

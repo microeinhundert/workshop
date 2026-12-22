@@ -22,6 +22,7 @@
 
 class ACineCameraActor;
 class UMaterialParameterCollection;
+class UPerihelionLightReach;
 class UPerihelionStagePart;
 
 namespace Perihelion
@@ -71,6 +72,14 @@ public:
 
 	/** The root of what a carrier holds: a rail's or flown batten's, which the stage moves as the show poses it, or the stage's own root for `ECarrier::Fixed`. */
 	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;
+
+	/**
+	 * How far the stage's lights reach before something solid stops them.
+	 */
+	UPerihelionLightReach& Reaches() const
+	{
+		return *LightReach;
+	}
 
 	/** The stage actor's object path, which every Remote Control call names: `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. */
 	static FString ObjectPath();
@@ -139,6 +148,12 @@ private:
 	/** The parts, which the constructor creates. */
 	UPROPERTY(VisibleAnywhere, Category = "Stage")
 	TArray<TObjectPtr<UPerihelionStagePart>> Parts;
+
+	/**
+	 * How far the lights reach, which the parts ask for after they have shown a frame.
+	 */
+	UPROPERTY()
+	TObjectPtr<UPerihelionLightReach> LightReach;
 
 	/** The cine camera the player watches through, which the stage spawns at play and owns. */
 	UPROPERTY(Transient)

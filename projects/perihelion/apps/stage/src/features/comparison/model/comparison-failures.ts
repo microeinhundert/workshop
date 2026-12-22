@@ -136,6 +136,44 @@ export class OpenShaftDark extends Schema.TaggedError<
 }
 
 /**
+ * A run that was to compare how far the lights' rays reach did not log one comparison for each of its moments.
+ */
+export class ReachesIncomplete extends Schema.TaggedError<
+  ReachesIncomplete,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ReachesIncomplete', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which says how many moments of how many were compared.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
+ * A run that was to compare how far the lights' rays reach compared none.
+ */
+export class ReachesUncompared extends Schema.TaggedError<
+  ReachesUncompared,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ReachesUncompared', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which says what the run's log holds.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * The haze does not show a head's beam through one of its images, while it shows the open one.
  */
 export class ShaftsDark extends Schema.TaggedError<

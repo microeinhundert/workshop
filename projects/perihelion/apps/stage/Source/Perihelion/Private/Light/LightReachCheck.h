@@ -1,0 +1,74 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Light/LightStops.h"
+#include "LightReach.h"
+
+#if WITH_EDITOR
+
+/**
+ * Sets the reaches the graphics card traced beside those the stage's own triangles give (`FLightStops`), ray by ray.
+ * The two know the stage from different copies of its meshes, so a ray may end a little apart in them, and one that
+ * grazes an edge may pass it in one and end on it in the other. What neither explains is a piece the one has and the
+ * other has not, or a ray that starts or stands elsewhere: that is what the check is for.
+ */
+namespace Perihelion::LightReachCheck
+{
+	/**
+	 * How far apart the two may end and still have met one surface, metres. The triangles are the engine's simplified
+	 * copy of a mesh (its Nanite fallback at the engine's own error), which lies 1.8 cm behind the face of the hall's
+	 * side wall, where the ray-traced copy lies on it (`RayTracingError` of the Generator's meshes); seen at a slant,
+	 * that grows.
+	 */
+	inline constexpr double Tolerance = 0.1;
+
+	/**
+	 * How far beside a ray an edge may lie that it grazes, metres: what the simplified copy may take off an edge.
+	 */
+	inline constexpr double GrazeMetres = 0.02;
+
+	/**
+	 * What a comparison found.
+	 */
+	struct FFindings
+	{
+		/**
+		 * How many rays were compared.
+		 */
+		int32 Rays = 0;
+
+		/**
+		 * How many ended in the same place, within the tolerance.
+		 */
+		int32 Same = 0;
+
+		/**
+		 * How many ended apart where a ray right beside them ends where the graphics card's did: they graze an edge.
+		 */
+		int32 Grazing = 0;
+
+		/**
+		 * How many ended apart with nothing to explain it.
+		 */
+		int32 Apart = 0;
+
+		/**
+		 * The first of those, in words.
+		 */
+		TArray<FString> Named;
+
+		/**
+		 * The findings in one line.
+		 */
+		FString Line(const FString& Title) const;
+	};
+
+	/**
+	 * Compares every ray the lights asked for with its texel, centimetres, row by row
+	 * (`UPerihelionLightReach::ReadNext`).
+	 */
+	FFindings Compare(TConstArrayView<FLightRays> Lights, TConstArrayView<float> Reaches, const FLightStops& Stops);
+}
+
+#endif

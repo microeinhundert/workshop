@@ -3,7 +3,7 @@ import { DOCS_ROUTE, type DocsBand, type DocsHighlight, type DocsInstall, type D
 /**
  * What the landing page says Perihelion is, as its lead and its description.
  */
-export const PITCH = 'Perihelion is a concert stage rendered in Unreal Engine. Aim its moving heads, draw with its lasers and fire its flames with plain JSON requests, in a lighting desk’s words.';
+export const PITCH = 'Perihelion is a concert stage rendered in Unreal Engine. Aim its lights, draw with its lasers and fire its flames with plain JSON requests.';
 
 /**
  * The landing page's headline: what a reader does with the stage.
