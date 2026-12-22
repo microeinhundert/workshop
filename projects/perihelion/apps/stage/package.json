@@ -16,6 +16,7 @@
     "fmt:source": "node src/app/cli.ts format",
     "fmt:source:check": "node src/app/cli.ts format --check",
     "lint": "house-lint",
+    "profile:gpu": "node src/app/cli.ts profile gpu",
     "reference:bench": "node src/app/cli.ts reference bench",
     "reference:capture": "node src/app/cli.ts reference capture",
     "test": "vp test",
