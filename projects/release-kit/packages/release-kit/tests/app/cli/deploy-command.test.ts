@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { assertSome } from '@effect/vitest/utils';
 import { commandRuns } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Function, Option } from 'effect';
 
@@ -186,7 +187,7 @@ layer(SCENARIO_SERVICES)('release-kit deploy', (it) => {
         }),
       );
 
-      assert.deepStrictEqual(Exit.findErrorOption(exit), Option.some(refused));
+      assertSome(Exit.findErrorOption(exit), refused);
     });
   });
 

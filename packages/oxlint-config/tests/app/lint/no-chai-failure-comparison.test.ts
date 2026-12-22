@@ -1,3 +1,5 @@
+import { Array } from 'effect';
+
 import { noChaiFailureComparison } from '#src/app/lint/no-chai-failure-comparison.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
@@ -54,8 +56,60 @@ ruleTester.run('house/no-chai-failure-comparison', noChaiFailureComparison, {
       errors: [ERROR],
       name: 'a comparison of the members of a list',
     },
+    ...Array.map(['Exit.fail(refused)', 'Option.some(refused)', '{ reason: refused }', '[...all]', '{ ...reasons, count: 1 }', 'renamed', '[renamed]'], (expected) => {
+      return {
+        code: `${IMPORTS}import { Exit, Option } from 'effect'; const refused = LineBusy.make({ message: 'busy' }); const renamed = refused; const all = [refused]; const reasons = { first: refused }; assert.deepStrictEqual(answer, ${expected});`,
+        errors: [ERROR],
+        name: `a failure held by a constant inside another value: ${expected}`,
+      };
+    }),
+    ...Array.map(
+      [
+        "deepInclude(answers, LineBusy.make({ message: 'busy' }))",
+        "deepNestedInclude(answer, { 'line.reason': LineBusy.make({ message: 'busy' }) })",
+        "deepOwnInclude(answer, { reason: LineBusy.make({ message: 'busy' }) })",
+        "deepPropertyVal(answer, 'reason', LineBusy.make({ message: 'busy' }))",
+        "deepOwnPropertyVal(answer, 'reason', LineBusy.make({ message: 'busy' }))",
+        "deepNestedPropertyVal(answer, 'line.reason', LineBusy.make({ message: 'busy' }))",
+        "includeDeepOrderedMembers(answers, [LineBusy.make({ message: 'busy' })])",
+        "hasAllDeepKeys(seen, [LineBusy.make({ message: 'busy' })])",
+        "notDeepPropertyVal(answer, 'reason', LineBusy.make({ message: 'busy' }))",
+      ],
+      (comparison) => {
+        return {
+          code: `${IMPORTS}assert.${comparison};`,
+          errors: [ERROR],
+          name: `a deep comparison of another shape: ${comparison}`,
+        };
+      },
+    ),
+    {
+      code: `${IMPORTS}const refused = LineBusy.make({ message: 'busy' }); assert.deepStrictEqual(refused, sent);`,
+      errors: [ERROR],
+      name: 'a failure on the actual side of an equality',
+    },
   ],
   valid: [
+    {
+      code: `${IMPORTS}assert.deepInclude({ count: 1, reason: LineBusy.make({ message: 'busy' }) }, { count: 1 });`,
+      name: 'a failure on the actual side of an inclusion, which may not be compared',
+    },
+    {
+      code: `${IMPORTS}const refused = LineBusy.make({ message: 'busy' }); assert.deepStrictEqual(fields, { ...refused });`,
+      name: 'the fields of a failure spread into an object, which is no error',
+    },
+    {
+      code: `${IMPORTS}let refused = LineBusy.make({ message: 'busy' }); assert.deepStrictEqual(failure, refused);`,
+      name: 'a gap on purpose: a failure held by a let, which may hold another value by then',
+    },
+    {
+      code: `${IMPORTS}import { REFUSED } from '#tests/helpers/refused.ts'; assert.deepStrictEqual(failure, REFUSED);`,
+      name: 'a gap on purpose: an imported value, which the file does not show',
+    },
+    {
+      code: `import { expect } from 'vitest'; import { LineBusy } from '#src/shared/model/line-failures.ts'; expect(failure).toEqual(LineBusy.make({ message: 'busy' }));`,
+      name: "a gap on purpose: Vitest's expect, whose equality is not Chai's and which the workspace's tests do not write",
+    },
     {
       code: `${IMPORTS}assert.deepStrictEqual(printed, [LineBusy.make({ message: 'busy' }).message, wordsOf(LineBusy.make({ message: 'b' }))]);`,
       name: 'a field of a failure, and what a function makes of one',
