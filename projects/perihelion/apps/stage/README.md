@@ -103,9 +103,9 @@ What a lit head's front lens looks like from outside its beam rests on two estim
 | The group behind the glass                                   | 1,300 to 1,500 |
 | The bright edge of that group                                | 3,100          |
 | The source's image, where it is seen                         | 4,700          |
-| The shaft before all of them (no estimate of the lens in it) | 3,800          |
+| The shaft before all of them (no estimate of the lens in it) | 870            |
 
-The shaft hides much of the glass from there, and by its numbers it should: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.069 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 3,800 nits, some fifty times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that. What would show more of the glass is thinner haze or a darker exposure.
+The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, some eleven times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
 
 A head's housing is lit by the hall and the other heads only: its own shaft is drawn, not a light, so it lights nothing beside it. A real head at full gets a little from its shaft, about 6 of 255 on the arm of its yoke in a capture from 2 m, and at a tenth nothing a viewer could see.
 

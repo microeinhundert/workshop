@@ -17,19 +17,29 @@ namespace Perihelion::StageHaze
 	inline constexpr const TCHAR* AmountParameter = TEXT("Amount");
 
 	/**
-	 * The fill's extinction at the floor, per metre: a meteorological visibility (3.912 over the extinction) of about 100 m, through which the LED wall keeps about a sixth of its light from the
-	 * back of the floor 45 m away; the floor's haze is the thinnest in the hall, since the hazers' warm haze rises.
+	 * The fill's extinction at the floor, per metre: about 2 mg of glycol droplets a cubic metre, at the 4 square
+	 * metres a gram that droplets of about a micrometre scatter (Mie, an efficiency near 2.5), in the range a venue's
+	 * breathing zone measures during a show (0.05 to 17 mg a cubic metre, a mean of 0.7: the SHAPE study of British
+	 * Columbia's entertainment industry, 2003). It is a meteorological visibility (3.912 over the extinction) of about
+	 * 500 m, through which the LED wall keeps 70 % of its light to the back of the floor 45 m away. The floor's haze is
+	 * the thinnest in the hall, since the hazers' warm haze rises.
 	 */
-	inline constexpr double HallExtinction = 0.04;
+	inline constexpr double HallExtinction = 0.008;
 
 	/**
-	 * What the rig's layer adds to the fill from 2 m up to its full under the roof at 16 m, per metre: the rig hangs in a visibility of about 50 m, the dense end of what festival-grade hazers hold
-	 * in a hall (a visibility of 40 to 50 m, an extinction of 0.08 to 0.1 per metre), where a flagship head's narrow shaft reads at tens of nits side-on.
+	 * What the rig's layer adds to the fill from 2 m up to its full under the roof at 16 m, per metre: the rig hangs in
+	 * about 5 mg a cubic metre, a visibility of about 200 m, the haze a beam show keeps among its heads. A theatrical
+	 * fog is the next step up (8 to 24 mg a cubic metre measured in heavy fog, Cohen for ESTA, 1997), in which the wall
+	 * would sink into a glowing cloud. A flagship head's narrow shaft reads at about 8 nits side-on and at hundreds
+	 * looking toward its lens.
 	 */
-	inline constexpr double RigExtinction = 0.04;
+	inline constexpr double RigExtinction = 0.012;
 
-	/** What the bank over the stage adds, per metre: the hazers stand on the deck, so the air over it, up to the rig, is the densest in the hall. */
-	inline constexpr double StageBankExtinction = 0.03;
+	/**
+	 * What the bank over the stage adds, per metre: the hazers stand on the deck, so the air over it, up to the rig, is
+	 * the densest in the hall.
+	 */
+	inline constexpr double StageBankExtinction = 0.008;
 
 	/** The haze's anisotropy: its droplets throw light mostly forward, so a beam glows brightest seen toward its source and thin seen side-on. */
 	inline constexpr double ForwardScattering = 0.7;
