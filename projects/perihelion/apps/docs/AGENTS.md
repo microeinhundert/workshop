@@ -15,5 +15,30 @@ These instructions add to the root [`AGENTS.md`](../../../../AGENTS.md) and the 
 Two tabs, as in every contribution: **Guides** (`content/docs/(guides)/`, hand-written) and **API reference** (generated). A guide teaches one task and links to the reference for ranges.
 
 - **Not built yet.** A feature with an open issue and no code has a short page in the last section of the sidebar: what it will do in two sentences, its issue, and what to do until then. When it lands, write its guide, move the page into its section of `content/docs/(guides)/meta.json`, and its fields come into the reference by themselves. Describe nothing else that does not exist.
-- **A new command or field** needs its `description` in the client, its place in `READING_ORDER` and, for a function, a request in `examples/requests/` and a guide in `function-page.ts`.
-- **Pictures** are captures of the stage, each with what it shows in `src/shared/model/captures.ts`, as WebP under 300 KB. A picture beside a request is taken of a stage that was sent that request.
+
+## Updating the docs with the stage
+
+The project's rule is that [the docs follow the stage](../../AGENTS.md#gates). What a change needs, in this order:
+
+1. **A field or a function.** Say in the client's schema what it is (`description`, and `default` where the stage takes a value for a field left out); its range is read from its check. Give a new field its place in `READING_ORDER`, a new word its meaning in `value-meanings.ts`, and a new function its request in `examples/requests/` and its guide in `function-page.ts`. `npm run build` writes the reference.
+2. **The pages that say it.** Search the guides for the field, the value and the behaviour (`git grep -n "<word>" -- content examples src/shared/model`), since a guide also states numbers in its prose and in `captures.ts` and `landing.ts`. Follow a changed step on a running stage as a reader would.
+3. **An example or an answer.** With `npm run unreal:game` running, send the example as it is written and keep what comes back:
+
+   ```sh
+   curl -s -X PUT http://127.0.0.1:30010/remote/object/call -H 'Content-Type: application/json' --data @examples/lights/red-rails.json
+   ```
+
+   Then record both in [`docs/remote-control.md`](../../docs/remote-control.md), in the last session or one of its own with the day and the API's version: the function with its parameters, and the answer with its white space taken out and every digit as it came. `npx vp test run tests/files/examples.test.ts` names each example the record lacks. An example with a client program beside it changes with it.
+
+4. **A picture.** Capture the View and the second its caption names, look at it, and write it over the old one, in the stage's folder:
+
+   ```sh
+   npm run unreal:capture -- --view floor --time 7.9 --name docs_flames --frames 60 --resolution 1920x1080
+   node --input-type=module -e "import sharp from 'sharp'; await sharp('Saved/Agent/docs_flames.png').resize(1280).webp({ quality: 88 }).toFile('../docs/src/shared/assets/captures/flames.webp')"
+   ```
+
+   - A picture beside a request is taken of a stage that was sent that request ([Show what Remote Control changed](../../AGENTS.md#engine-runs)).
+   - The opening's picture is 2560 px wide, the Views' 800, the heads' 640, all of them under 300 KB; `social-card.jpg` is the opening's, 1200 by 630.
+   - Its alt text in `captures.ts` says what the new picture shows, and its caption the second it was taken at. `rig-places.ts` places the numbers on the picture of the Rig.
+
+5. **The whole.** `npm run build`, then `npm test`, and look at each changed page at a phone's and a desktop's width.
