@@ -6,21 +6,32 @@ namespace Perihelion::EffectDevices
 {
 	namespace
 	{
-		/** The luminous efficacy of radiation at 555 nm, lumens a watt. */
+		/**
+		 * The luminous efficacy of radiation at 555 nm, lumens a watt.
+		 */
 		constexpr double LuminousEfficacy = 683.0;
 
-		/** Gravity, metres a second squared. */
+		/**
+		 * Gravity, metres a second squared.
+		 */
 		constexpr double Gravity = 9.81;
 
-		/** Stefan–Boltzmann's constant, watts a square metre per kelvin to the fourth. */
+		/**
+		 * Stefan–Boltzmann's constant, watts a square metre per kelvin to the fourth.
+		 */
 		constexpr double StefanBoltzmann = 5.670374419e-8;
 
-		/** How long a built-in show's shot keeps each valve open, seconds. */
+		/**
+		 * How long a built-in show's shot keeps each valve open, seconds.
+		 */
 		constexpr double BlastSeconds = 2.0;
 		constexpr double FlameShotSeconds = 0.55;
 		constexpr double SparkShotSeconds = 0.5;
 
-		/** One lobe of the eye's colour matching functions: a Gaussian with a different width on each side of its peak, nanometres. */
+		/**
+		 * One lobe of the eye's colour matching functions: a Gaussian with a different width on each side of its peak,
+		 * nanometres.
+		 */
 		double Lobe(const double Nanometres, const double Peak, const double WidthBelow, const double WidthAbove)
 		{
 			const double Width = Nanometres < Peak ? WidthBelow : WidthAbove;
@@ -28,8 +39,9 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * The CIE 1931 colour matching functions at a wavelength, as the sums of lobes fitted by Wyman, Sloan and Shirley ("Simple Analytic Approximations to the CIE XYZ Color Matching
-		 * Functions", JCGT 2013), within a few per cent of the tables; ȳ is the eye's photopic response V(λ).
+		 * The CIE 1931 colour matching functions at a wavelength, as the sums of lobes fitted by Wyman, Sloan and
+		 * Shirley ("Simple Analytic Approximations to the CIE XYZ Color Matching Functions", JCGT 2013), within a few
+		 * per cent of the tables; ȳ is the eye's photopic response V(λ).
 		 */
 		FVector3d ColorMatching(const double Nanometres)
 		{
@@ -40,7 +52,10 @@ namespace Perihelion::EffectDevices
 			return FVector3d(X, Y, Z);
 		}
 
-		/** A black body's tristimulus values at a temperature, candela per square metre: Planck's spectral radiance weighted by the matching functions over the visible band, in 1 nm steps. */
+		/**
+		 * A black body's tristimulus values at a temperature, candela per square metre: Planck's spectral radiance
+		 * weighted by the matching functions over the visible band, in 1 nm steps.
+		 */
 		FVector3d BlackBodyTristimulus(const double Kelvin)
 		{
 			constexpr double Planck = 6.62607015e-34;
@@ -58,33 +73,46 @@ namespace Perihelion::EffectDevices
 			return Sum * LuminousEfficacy;
 		}
 
-		/** Rises smoothly from 0 to 1 as a share goes from 0 to 1. */
+		/**
+		 * Rises smoothly from 0 to 1 as a share goes from 0 to 1.
+		 */
 		double Ease(const double Share)
 		{
 			const double X = FMath::Clamp(Share, 0.0, 1.0);
 			return X * X * (3.0 - 2.0 * X);
 		}
 
-		/** The heat a flame standing at a height releases, watts: Heskestad's flame height, L = 0.235 Q^(2/5) − 1.02 D (metres, Q in kilowatts), solved for Q. */
+		/**
+		 * The heat a flame standing at a height releases, watts: Heskestad's flame height, L = 0.235 Q^(2/5) − 1.02 D
+		 * (metres, Q in kilowatts), solved for Q.
+		 */
 		double HeatWatts(const double HeightMetres)
 		{
 			return 1000.0 * FMath::Pow((HeightMetres + 1.02 * FlameUnit.NozzleDiameterMetres) / 0.235, 2.5);
 		}
 
-		/** The light the soot's radiation carries, lumens a watt: a black body's luminous exitance over its radiant exitance at the soot's temperature, worked out once. */
+		/**
+		 * The light the soot's radiation carries, lumens a watt: a black body's luminous exitance over its radiant
+		 * exitance at the soot's temperature, worked out once.
+		 */
 		double SootEfficacy()
 		{
 			static const double Efficacy = UE_DOUBLE_PI * BlackBodyLuminance(FlameUnit.SootKelvin) / (StefanBoltzmann * FMath::Pow(FlameUnit.SootKelvin, 4.0));
 			return Efficacy;
 		}
 
-		/** How long a flame unit's valve keeps its gas on: the shot, but never less than the valve's shortest flame. */
+		/**
+		 * How long a flame unit's valve keeps its gas on: the shot, but never less than the valve's shortest flame.
+		 */
 		double BurnSeconds(const FDeviceShot& Shot)
 		{
 			return FMath::Max(Shot.DurationSeconds, FlameUnit.MinimumBurnSeconds);
 		}
 
-		/** The apex a granule launched straight up reaches against a linear drag: its speed over the drag, less what gravity takes back. */
+		/**
+		 * The apex a granule launched straight up reaches against a linear drag: its speed over the drag, less what
+		 * gravity takes back.
+		 */
 		double ApexFor(const double Speed)
 		{
 			const double Drag = SparkMachine.Drag;
@@ -97,8 +125,10 @@ namespace Perihelion::EffectDevices
 		constexpr double AirKelvin = 293.0;
 
 		/**
-		 * The heat the air carries off a sphere a degree hotter than it, watts a square metre per kelvin: Ranz and Marshall's Nusselt number for a sphere in a stream, Nu = 2 + 0.6 Re^(1/2)
-		 * Pr^(1/3), with the air's conductivity and viscosity at the film's temperature (power laws through the tables of air from 273 to 2,500 K, within some ten per cent).
+		 * The heat the air carries off a sphere a degree hotter than it, watts a square metre per kelvin: Ranz and
+		 * Marshall's Nusselt number for a sphere in a stream, Nu = 2 + 0.6 Re^(1/2) Pr^(1/3), with the air's
+		 * conductivity and viscosity at the film's temperature (power laws through the tables of air from 273 to 2,500
+		 * K, within some ten per cent).
 		 */
 		double ConvectionCoefficient(const double DiameterMetres, const double SurfaceKelvin)
 		{
@@ -120,7 +150,8 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * How long a granule of a size burns at its combustion temperature, seconds: the heat of what burns of it over what it radiates and the air carries off a second.
+		 * How long a granule of a size burns at its combustion temperature, seconds: the heat of what burns of it over
+		 * what it radiates and the air carries off a second.
 		 */
 		double GlowSecondsOf(const double DiameterMetres)
 		{
@@ -142,8 +173,8 @@ namespace Perihelion::EffectDevices
 		constexpr int32 GranuleLives = 16;
 
 		/**
-		 * Calls back for each of the granules' lifetimes that has some in the air at a shot's moment, with the ages of the youngest and the oldest of them, seconds: those thrown within that
-		 * lifetime while the valve was open.
+		 * Calls back for each of the granules' lifetimes that has some in the air at a shot's moment, with the ages of
+		 * the youngest and the oldest of them, seconds: those thrown within that lifetime while the valve was open.
 		 */
 		void ForEachAirborne(const FDeviceShot& Shot, TFunctionRef<void(double Youngest, double Oldest)> Visit)
 		{
@@ -161,7 +192,8 @@ namespace Perihelion::EffectDevices
 		}
 
 		/**
-		 * How high a granule launched straight up at a speed stands at an age, metres, slowed by the air and pulled down by gravity.
+		 * How high a granule launched straight up at a speed stands at an age, metres, slowed by the air and pulled
+		 * down by gravity.
 		 */
 		double GranuleHeightAt(const double Speed, const double Seconds)
 		{
@@ -169,7 +201,10 @@ namespace Perihelion::EffectDevices
 			return (Speed + Falling) * (1.0 - FMath::Exp(-SparkMachine.Drag * Seconds)) / SparkMachine.Drag - Falling * Seconds;
 		}
 
-		/** The shot a cue fired: its age since it started and the valve's time, kept once the cue ends; none before it started or where no cue was set. */
+		/**
+		 * The shot a cue fired: its age since it started and the valve's time, kept once the cue ends; none before it
+		 * started or where no cue was set.
+		 */
 		FDeviceShot ShotOf(const FEffectCue& Cue, const double ValveSeconds)
 		{
 			if (Cue.DurationSeconds <= 0.0 || Cue.Elapsed < 0.0)
@@ -180,7 +215,9 @@ namespace Perihelion::EffectDevices
 			return FDeviceShot{.bHasFired = true, .SinceFiredSeconds = Cue.Elapsed, .DurationSeconds = ValveSeconds};
 		}
 
-		/** The devices' shots in `ShotsOf`'s order, as `TShot` (`FDeviceShot`, or `const FDeviceShot` to read them). */
+		/**
+		 * The devices' shots in `ShotsOf`'s order, as `TShot` (`FDeviceShot`, or `const FDeviceShot` to read them).
+		 */
 		template <typename TShot, typename TDevices> TStaticArray<TShot*, ShotCount> ShotsIn(TDevices& Devices)
 		{
 			TStaticArray<TShot*, ShotCount> Shots;
@@ -215,7 +252,8 @@ namespace Perihelion::EffectDevices
 		const FVector3d Tristimulus = BlackBodyTristimulus(Kelvin);
 		const FVector3d Xyz = Tristimulus / Tristimulus.Y;
 
-		// XYZ to linear Rec. 709 (sRGB's primaries, D65); a channel below zero is outside the primaries' gamut and is clipped before the luminance is restored.
+		// XYZ to linear Rec. 709 (sRGB's primaries, D65); a channel below zero is outside the primaries' gamut and is
+		// clipped before the luminance is restored.
 		const double R = FMath::Max(0.0, 3.2404542 * Xyz.X - 1.5371385 * Xyz.Y - 0.4985314 * Xyz.Z);
 		const double G = FMath::Max(0.0, -0.9692660 * Xyz.X + 1.8760108 * Xyz.Y + 0.0415560 * Xyz.Z);
 		const double B = FMath::Max(0.0, 0.0556434 * Xyz.X - 0.2040259 * Xyz.Y + 1.0572252 * Xyz.Z);
@@ -248,7 +286,8 @@ namespace Perihelion::EffectDevices
 			return {};
 		}
 
-		// The gas that burns left the burner while the valve was open and within the time it burns: the last of it as the valve closed.
+		// The gas that burns left the burner while the valve was open and within the time it burns: the last of it as
+		// the valve closed.
 		const double Speed = FlameSpeedFor(FullHeight) * 0.5 * (1.0 + FlameUnit.SlowestLaunchShare);
 		const double Youngest = FMath::Max(0.0, Since - Burn);
 		const double Oldest = FMath::Min(Since, FlameUnit.DieSeconds);
@@ -297,7 +336,8 @@ namespace Perihelion::EffectDevices
 
 	double GranuleDiameterMetres()
 	{
-		// A bigger granule holds more metal for the surface it loses heat through, so it glows longer: halving the bracket closes on the size that glows for the longest glow.
+		// A bigger granule holds more metal for the surface it loses heat through, so it glows longer: halving the
+		// bracket closes on the size that glows for the longest glow.
 		static const double Diameter = [] {
 			double Small = 1.0e-5;
 			double Large = 5.0e-3;
@@ -349,8 +389,9 @@ namespace Perihelion::EffectDevices
 
 	double FountainFlux(const FSparkMachineState& Machine)
 	{
-		// Each granule is a glowing sphere (its flux pi times its luminance times its surface); a full fountain holds every granule of the last lifetime, each at its own share of its life.
-		// The mean over a life is worked out once.
+		// Each granule is a glowing sphere (its flux pi times its luminance times its surface); a full fountain holds
+		// every granule of the last lifetime, each at its own share of its life. The mean over a life is worked out
+		// once.
 		static const double MeanFlux = [] {
 			constexpr int32 Steps = 64;
 			const double Surface = UE_DOUBLE_PI * FMath::Square(GranuleDiameterMetres());
