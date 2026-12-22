@@ -56,22 +56,28 @@ const ownFields = (error: Error) => {
 };
 
 /**
- * The most characters told of an issue of a Schema, which may name as many places as the value has.
+ * The most characters told of a value that is no error, and of an issue of a Schema, which may name as many places as
+ * the value has.
  */
 const LONGEST_VALUE = 300;
+
+/**
+ * A text cut at {@link LONGEST_VALUE}.
+ */
+const cut = (text: string) => {
+  if (text.length <= LONGEST_VALUE) {
+    return text;
+  }
+
+  return pipe(text, String.takeLeft(LONGEST_VALUE), String.concat('…'));
+};
 
 /**
  * An issue of a Schema in Effect's words, on one line: what was expected, and where. The issue formatted as a value
  * would be the Schema's tree with the code of its checks.
  */
 const issueText = (issue: SchemaIssue.Issue) => {
-  const text = pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '));
-
-  if (text.length <= LONGEST_VALUE) {
-    return text;
-  }
-
-  return pipe(text, String.takeLeft(LONGEST_VALUE), String.concat('…'));
+  return pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '), cut);
 };
 
 /**
@@ -87,7 +93,7 @@ const wordsOf = (cause: unknown) => {
     return issueText(cause);
   }
 
-  return Formatter.format(cause);
+  return cut(Formatter.format(cause));
 };
 
 /**
@@ -114,12 +120,25 @@ const heldCauses = (error: Error): readonly unknown[] => {
 };
 
 /**
- * What an error holds ({@link heldCauses}), each as `cause=<its words>`.
+ * The most causes of an error that are told.
+ */
+const MOST_CAUSES = 5;
+
+/**
+ * What an error holds ({@link heldCauses}), each as `cause=<its words>` and once, and how many more there are.
  */
 const causeFields = (error: Error) => {
-  return Array.map(heldCauses(error), (held) => {
-    return `cause=${wordsOf(held)}`;
+  const causes = Array.dedupe(Array.map(heldCauses(error), wordsOf));
+
+  const told = Array.map(Array.take(causes, MOST_CAUSES), (words) => {
+    return `cause=${words}`;
   });
+
+  if (causes.length <= MOST_CAUSES) {
+    return told;
+  }
+
+  return Array.append(told, `and ${causes.length - MOST_CAUSES} more`);
 };
 
 /**

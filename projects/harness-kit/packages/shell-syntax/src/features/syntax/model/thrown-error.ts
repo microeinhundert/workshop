@@ -83,22 +83,28 @@ const causesOf = (cause: unknown) => {
 };
 
 /**
- * The most characters told of an issue of a Schema, which may name as many places as the value has.
+ * The most characters told of a value that is no error, and of an issue of a Schema, which may name as many places as
+ * the value has.
  */
 const LONGEST_VALUE = 300;
+
+/**
+ * A text cut at {@link LONGEST_VALUE}.
+ */
+const cut = (text: string) => {
+  if (text.length <= LONGEST_VALUE) {
+    return text;
+  }
+
+  return pipe(text, String.takeLeft(LONGEST_VALUE), String.concat('…'));
+};
 
 /**
  * An issue of a Schema in Effect's words, on one line: what was expected, and where. The issue formatted as a value
  * would be the Schema's tree with the code of its checks.
  */
 const issueText = (issue: SchemaIssue.Issue) => {
-  const text = pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '));
-
-  if (text.length <= LONGEST_VALUE) {
-    return text;
-  }
-
-  return pipe(text, String.takeLeft(LONGEST_VALUE), String.concat('…'));
+  return pipe(SchemaIssue.makeFormatterDefault()(issue), String.replaceAll(/\s+/gu, ' '), cut);
 };
 
 /**
@@ -115,7 +121,7 @@ const wordsOf = (cause: unknown) => {
   }
 
   return Option.orElseSome(errorText(cause), () => {
-    return Formatter.format(cause);
+    return cut(Formatter.format(cause));
   });
 };
 

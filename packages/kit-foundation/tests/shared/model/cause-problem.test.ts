@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Effect, PlatformError, Result, Schema, SchemaParser } from 'effect';
+import { Array, Cause, Effect, pipe, PlatformError, Result, Schema, SchemaParser, String } from 'effect';
 
 import { causeProblem } from '#src/shared/model/cause-problem.ts';
 import { CallRefused, CallStopped, ServiceRefused, StepFailed } from '#tests/helpers/stand-in-failures.ts';
@@ -113,6 +113,27 @@ describe('Cause problem', () => {
 
       assert.strictEqual(causeProblem(stoppedBy(refused)), 'CallStopped: the call stopped (cause=StepFailed: a refusal, cause=TypeError: left is not a function, status=503)');
     });
+  });
+
+  it('names a defect once that a cause holds twice, and counts those past the fifth', () => {
+    const [twice, seven] = Array.map([Array.replicate('no left side', 2), Array.makeBy(7, globalThis.String)], (defects) => {
+      return causeProblem(stoppedBy(Cause.fromReasons(Array.map(defects, Cause.makeDieReason))));
+    });
+
+    assert.strictEqual(twice, 'CallStopped: the call stopped (cause="no left side", status=503)');
+    assert.strictEqual(seven, 'CallStopped: the call stopped (cause="0", cause="1", cause="2", cause="3", cause="4", and 2 more, status=503)');
+  });
+
+  it('cuts a long value that is no error', () => {
+    const long = pipe('x', String.repeat(1000));
+
+    assert.match(causeProblem(stoppedBy(Cause.die(long))), /^CallStopped: the call stopped \(cause="x{299}…, status=503\)$/u);
+    assert.match(
+      causeProblem({
+        long,
+      }),
+      /^\{"long":"x{291}…$/u,
+    );
   });
 
   it.effect("tells a Schema's issue by what was expected and where, not by the Schema's tree", () => {

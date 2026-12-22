@@ -178,6 +178,10 @@ describe('A thrown error', () => {
     ]);
   });
 
+  it('cuts a long value that is no error', () => {
+    assert.match(thrownProblem(because(Cause.die(pipe('x', String.repeat(1000))))), /^"x{299}… \(thrown as Error: a check stopped\)$/u);
+  });
+
   it("tells a Schema's issue by what was expected and where, not by the Schema's tree, and cuts a long one", () => {
     const invalid = Result.try(() => {
       return Schema.NonEmptyString.make('');
