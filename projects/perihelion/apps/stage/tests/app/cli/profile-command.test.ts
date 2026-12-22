@@ -162,4 +162,45 @@ layer(NodeServices.layer, {
       );
     });
   });
+
+  it.effect.each([
+    {
+      message: 'holds "nan" for GPU/MegaLights in line 3, where the engine writes a time: profile again.',
+      text: 'EVENTS,FrameTime,GPUTime,GPU/MegaLights\n,30,25,5\n,30,25,nan\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
+      what: 'a time is no number, as the engine prints one it could not measure',
+    },
+    {
+      message: 'has no column GPUTime: record the profile with -csvGpuStats.',
+      text: 'EVENTS,FrameTime,GPU/MegaLights\n,30,5\nEVENTS,FrameTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
+      what: 'the column of the GPU total is missing',
+    },
+  ])('profile gpu fails with ProfileUnreadable, naming the column, rather than count 0 ms, where $what', ({ message, text }) => {
+    return Effect.gen(function* () {
+      const { file, result } = yield* profileRun(text);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        ProfileUnreadable.make({
+          message: `${file} ${message}`,
+        }),
+      );
+    });
+  });
+
+  it.effect('profile gpu reads a frame whose event holds a quote as the engine writes it, bare, with no comma in it', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* profileRun('EVENTS,FrameTime,GPUTime,GPU/MegaLights\n"Cmd: say "go,30,25,5\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n');
+      const printed = yield* TestConsole.logLines;
+      const report = yield* decodeReport(Array.join(Array.map(printed, globalThis.String), '\n'));
+
+      assertSuccess(result, undefined);
+      assert.deepStrictEqual(
+        Array.map(report.variants, ({ frameMs, gpuMs }) => {
+          return [frameMs, gpuMs];
+        }),
+        [[30, 25]],
+      );
+    });
+  });
 });

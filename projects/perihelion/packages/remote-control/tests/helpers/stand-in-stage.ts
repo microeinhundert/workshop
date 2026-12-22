@@ -2,7 +2,8 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { Array, Deferred, Effect, Ref, Schema } from 'effect';
 import { Socket } from 'effect/socket';
 
-import { eachMessage, portOf } from '#tests/helpers/stand-in-web-socket.ts';
+import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
+import { eachMessage, portOf, versionAnswerFor } from '#tests/helpers/stand-in-web-socket.ts';
 
 /**
  * A message as the stand-in reads it: only its name.
@@ -28,7 +29,7 @@ const UTF8 = new TextEncoder();
 /**
  * What the stand-in holds, as the stage's `FStateSubscriptions` does: the latest push, the connections subscribed to it
  * (a set, so a second `stage.subscribe` of one connection changes nothing and one `stage.unsubscribe` ends it), every
- * connection that sent a message, and the names of the messages received.
+ * connection that sent a message, the names of the messages received, and the version of its API.
  */
 interface StandInState {
   readonly connections: Ref.Ref<readonly Socket.Writer[]>;
@@ -36,6 +37,7 @@ interface StandInState {
   readonly received: Ref.Ref<readonly string[]>;
   readonly subscribers: Ref.Ref<readonly Socket.Writer[]>;
   readonly unsubscribed: Deferred.Deferred<void>;
+  readonly version: number;
 }
 
 /**
@@ -69,25 +71,40 @@ const sendLatest = Effect.fnUntraced(function* (state: StandInState, writer: Soc
 });
 
 /**
- * Records a message and does what the stage does for it: `stage.subscribe` adds its connection and sends it the latest
- * push, `stage.unsubscribe` removes it.
+ * Records the name of a message to the stage's own routes and does what the stage does for it: `stage.subscribe` adds
+ * its connection and sends it the latest push, `stage.unsubscribe` removes it.
+ */
+const receive = Effect.fnUntraced(function* (state: StandInState, messageName: string, writer: Socket.Writer) {
+  yield* Ref.update(state.received, Array.append(messageName));
+
+  if (messageName === 'stage.subscribe') {
+    yield* Ref.update(state.subscribers, withConnection(writer));
+    yield* sendLatest(state, writer);
+  }
+
+  if (messageName === 'stage.unsubscribe') {
+    yield* Ref.update(state.subscribers, withoutConnection(writer));
+    yield* Deferred.succeed(state.unsubscribed, undefined);
+  }
+});
+
+/**
+ * Handles a message: one to the stage's own routes as {@link receive} does, and a wrapped request, which a client sends
+ * here only to ask for the version of the API, with that version, unrecorded.
  */
 const handleWith = (state: StandInState) => {
   return Effect.fnUntraced(function* (text: string, writer: Socket.Writer) {
     const { MessageName } = yield* decodeMessage(text);
 
-    yield* Ref.update(state.received, Array.append(MessageName));
     yield* Ref.update(state.connections, withConnection(writer));
 
-    if (MessageName === 'stage.subscribe') {
-      yield* Ref.update(state.subscribers, withConnection(writer));
-      yield* sendLatest(state, writer);
+    if (MessageName !== 'http') {
+      return yield* receive(state, MessageName, writer);
     }
 
-    if (MessageName === 'stage.unsubscribe') {
-      yield* Ref.update(state.subscribers, withoutConnection(writer));
-      yield* Deferred.succeed(state.unsubscribed, undefined);
-    }
+    const answer = yield* versionAnswerFor(text, state.version);
+
+    yield* writer.write(UTF8.encode(answer));
   });
 };
 
@@ -137,8 +154,10 @@ const closeAllWith = (state: StandInState) => {
  * `publish` makes to every subscribed connection until it sends `stage.unsubscribe`. `close` closes every connection
  * from the server's side; `received` gives the names of the messages received, `unsubscribed` waits for the first
  * `stage.unsubscribe`.
+ *
+ * It speaks the client's version of the API where none is given.
  */
-export const stageStandIn = Effect.fnUntraced(function* (firstPush: Schema.Json) {
+export const stageStandIn = Effect.fnUntraced(function* (firstPush: Schema.Json, version: number = STAGE_API_VERSION) {
   const server = yield* NodeSocketServer.makeWebSocket({
     host: '127.0.0.1',
     port: 0,
@@ -150,6 +169,7 @@ export const stageStandIn = Effect.fnUntraced(function* (firstPush: Schema.Json)
     received: yield* Ref.make<readonly string[]>([]),
     subscribers: yield* Ref.make<readonly Socket.Writer[]>([]),
     unsubscribed: yield* Deferred.make<void>(),
+    version,
   };
 
   const handle = handleWith(state);

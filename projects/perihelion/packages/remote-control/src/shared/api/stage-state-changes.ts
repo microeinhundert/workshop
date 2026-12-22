@@ -29,7 +29,9 @@ const stateOf = (state: Schema.Json) => {
  * ten times a second while it changes, and a reader that falls behind gets the latest; each push reads as `state` does.
  * The stream fails with `RemoteAnswerUnreadable` on a push it cannot read, and with `RemoteControlUnreachable` once the
  * connection closes, whether the stage closed it or its layer was released under the stream: a reader that outlives its
- * connection ends with a failure it can act on (connect again), never in silence.
+ * connection ends with a failure it can act on (connect again), never in silence. Before the first subscription the
+ * stage is asked once for the version of its API, and the stream fails with `StageVersionUnsupported`, subscribing to
+ * nothing, where that is another than the client's.
  */
 export const stateChanges = Stream.unwrap(
   StageStateFeed.useSync((stageStateFeed) => {

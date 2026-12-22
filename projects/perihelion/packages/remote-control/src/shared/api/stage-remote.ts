@@ -2,7 +2,8 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import { nextAct, releaseOn, setFixturesOn, setLasersOn, setShowOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
-import { accepted, readAnswer, sendCommand, stageCall } from '#src/shared/api/stage-calls.ts';
+import { accepted, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { checkedConnection } from '#src/shared/api/stage-version.ts';
 import { WireControlSource, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
@@ -134,34 +135,34 @@ const encodeViewCommand = Schema.encodeEffect(WireViewCommand);
 /**
  * Moves the transport to a moment of the Score, held or playing (`SetTransport`).
  */
-const setTransportOn = (remoteControl: RemoteControlPort) => {
+const setTransportOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setTransport')(function* (transport: StageTransport) {
-    yield* sendCommand(remoteControl, 'SetTransport', encodeTransport(transport));
+    yield* sendCommand(stageConnection, 'SetTransport', encodeTransport(transport));
   });
 };
 
 /**
  * Shows the stage from a View, turned, tilted and zoomed (`SetView`).
  */
-const setViewOn = (remoteControl: RemoteControlPort) => {
+const setViewOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setView')(function* (view: ViewCommand) {
-    yield* sendCommand(remoteControl, 'SetView', encodeViewCommand(view));
+    yield* sendCommand(stageConnection, 'SetView', encodeViewCommand(view));
   });
 };
 
 /**
  * The stage's state, read from what `GetState` returns.
  */
-const state = Effect.fn('StageRemote.state')(function* (remoteControl: RemoteControlPort) {
-  const body = yield* accepted(remoteControl, 'GetState', stageCall('GetState', {}));
+const state = Effect.fn('StageRemote.state')(function* (stageConnection: StageConnection) {
+  const body = yield* accepted(stageConnection, 'GetState', stageCall('GetState', {}));
   const answer = yield* readAnswer('GetState', decodeState, body);
 
   return answer.ReturnValue;
 });
 
 /**
- * What the stage's API is, read from what `GetApi` returns: its version, which a caller compares with
- * `STAGE_API_VERSION` before it sends anything, and the stage's own WebSocket messages.
+ * What the stage's API is, read from what `GetApi` returns: its version and the stage's own WebSocket messages. A stage
+ * of any version is asked, so a caller can say which one it met.
  */
 const api = Effect.fn('StageRemote.api')(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, 'GetApi', stageCall('GetApi', {}));
@@ -171,7 +172,7 @@ const api = Effect.fn('StageRemote.api')(function* (remoteControl: RemoteControl
 });
 
 /**
- * The routes Remote Control serves, from `/remote/info`.
+ * The routes Remote Control serves, from `/remote/info`: Unreal's own answer, whatever the version of the stage's API.
  */
 const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteControlPort) {
   const body = yield* accepted(remoteControl, '/remote/info', {
@@ -189,9 +190,9 @@ const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteContr
  * no value of it the client can read. The stage's guard reads no other property and writes none, so the client offers
  * neither.
  */
-const readPropertyOn = (remoteControl: RemoteControlPort) => {
+const readPropertyOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.readProperty')(function* <Property extends StageProperty>(property: Property) {
-    const body = yield* accepted(remoteControl, `${STAGE_ACTOR_NAME}.${property}`, propertyRead(property));
+    const body = yield* accepted(stageConnection, `${STAGE_ACTOR_NAME}.${property}`, propertyRead(property));
 
     return yield* readAnswer(property, PROPERTY_DECODERS.get(property), body);
   });
@@ -200,29 +201,33 @@ const readPropertyOn = (remoteControl: RemoteControlPort) => {
 /**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
  * Fixtures, the trusses, the lasers) and their release, the jump to the next Act, its state read back whole or by
- * property, its API's version and messages, and the routes Remote Control serves.
+ * property, its API's version and messages, and the routes Remote Control serves. Every operation but the last two goes
+ * to a stage of the client's own version alone (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
+  const stageConnection = yield* checkedConnection(remoteControl);
 
   return {
     api: api(remoteControl),
     info: info(remoteControl),
-    nextAct: nextAct(remoteControl),
-    readProperty: readPropertyOn(remoteControl),
-    release: releaseOn(remoteControl),
-    setFixtures: setFixturesOn(remoteControl),
-    setLasers: setLasersOn(remoteControl),
-    setShow: setShowOn(remoteControl),
-    setTransport: setTransportOn(remoteControl),
-    setTrusses: setTrussesOn(remoteControl),
-    setView: setViewOn(remoteControl),
-    state: state(remoteControl),
+    nextAct: nextAct(stageConnection),
+    readProperty: readPropertyOn(stageConnection),
+    release: releaseOn(stageConnection),
+    setFixtures: setFixturesOn(stageConnection),
+    setLasers: setLasersOn(stageConnection),
+    setShow: setShowOn(stageConnection),
+    setTransport: setTransportOn(stageConnection),
+    setTrusses: setTrussesOn(stageConnection),
+    setView: setViewOn(stageConnection),
+    state: state(stageConnection),
   };
 });
 
 /**
- * The stage actor over Remote Control, over the `RemoteControl` connection of the context (HTTP or WebSocket).
+ * The stage actor over Remote Control, over the `RemoteControl` connection of the context (HTTP or WebSocket). It asks
+ * the stage once for the version of its API, before the first operation that needs it, and fails every one with
+ * `StageVersionUnsupported` where that is another than the client's (`STAGE_API_VERSION`).
  */
 export class StageRemote extends Context.Service<StageRemote>()('@microeinhundert/perihelion-remote-control/shared/api/stage-remote/StageRemote', {
   make,

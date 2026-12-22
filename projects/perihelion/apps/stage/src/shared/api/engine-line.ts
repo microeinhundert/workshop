@@ -38,7 +38,7 @@ const engineLine = (folder: string): PermitLine => {
  */
 const aheadInWords = (ahead: readonly string[]) => {
   if (!Array.isReadonlyArrayNonEmpty(ahead)) {
-    return 'is an engine run that has just ended';
+    return 'is a run it could not name';
   }
 
   if (Array.isReadonlyArrayNonEmpty(Array.drop(ahead, 1))) {
@@ -46,6 +46,26 @@ const aheadInWords = (ahead: readonly string[]) => {
   }
 
   return `is ${spokenList(ahead)}`;
+};
+
+/**
+ * The failure of a runner whose turn did not come within the maximum wait, with what to do: run it again once the runs
+ * ahead have ended, or, where no look at the line ended, see to what hangs.
+ */
+const busyLine = (folder: string, runner: string) => {
+  return (ahead: readonly string[]) => {
+    const waited = Duration.format(MAXIMUM_WAIT);
+
+    if (!Array.isReadonlyArrayNonEmpty(ahead)) {
+      return EngineLineBusy.make({
+        message: `After ${waited} the first look of ${runner} at the engine line in ${folder} had not ended: the folder or the system’s process list (ps) hangs. Run it again once both answer.`,
+      });
+    }
+
+    return EngineLineBusy.make({
+      message: `After ${waited} on the engine line in ${folder}, ${runner} stopped waiting: ahead of it ${aheadInWords(ahead)}. Run it again once they have ended.`,
+    });
+  };
 };
 
 /**
@@ -75,11 +95,7 @@ export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure,
   const runner = String.uncapitalize(title);
 
   return yield* withPermit(engineLine(stageProject.engineLine), {
-    busy: (ahead) => {
-      return EngineLineBusy.make({
-        message: `After ${Duration.format(MAXIMUM_WAIT)} on the engine line in ${stageProject.engineLine}, ${runner} stopped waiting: ahead of it ${aheadInWords(ahead)}. Run it again once they have ended.`,
-      });
-    },
+    busy: busyLine(stageProject.engineLine, runner),
     holder: `${runner} in ${stageProject.root}`,
     onQueued: (ahead) => {
       return Effect.andThen(

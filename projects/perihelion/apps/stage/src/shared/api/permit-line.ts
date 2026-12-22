@@ -19,11 +19,32 @@ export interface PermitLine extends RequestLine {
 }
 
 /**
- * The name of the request whose turn it is, which its work marks the programs it starts with, so that they can be told
- * to be its own once its process is gone; none for work that waited for no turn.
+ * The turn work runs in: the name of its request, which the work marks the programs it starts with, so that they can be
+ * told to be its own once the request has ended, and whether one of them is out, started without its end seen.
  */
-export const CurrentTurn = Context.Reference<Option.Option<string>>('@microeinhundert/perihelion-stage/shared/api/permit-line/CurrentTurn', {
+interface Turn {
+  readonly isProgramOut: Ref.Ref<boolean>;
+  readonly name: string;
+}
+
+/**
+ * The turn of the running work, none for work that waited for no turn.
+ */
+export const CurrentTurn = Context.Reference<Option.Option<Turn>>('@microeinhundert/perihelion-stage/shared/api/permit-line/CurrentTurn', {
   defaultValue: Option.none,
+});
+
+/**
+ * Notes that the work is about to start a program (`true`) or saw it end (`false`). A turn that ends with a program
+ * out, as one does whose end the system does not tell or whose work was stopped, keeps its place on the line while that
+ * program still runs, so that no other request runs beside it.
+ */
+export const noteProgram = Effect.fnUntraced(function* (isOut: boolean) {
+  const currentTurn = yield* CurrentTurn;
+
+  if (Option.isSome(currentTurn)) {
+    yield* Ref.set(currentTurn.value.isProgramOut, isOut);
+  }
 });
 
 /**
@@ -110,33 +131,39 @@ const checkTurn = Effect.fnUntraced(function* (line: PermitLine, place: Place) {
 });
 
 /**
- * Waits for the request's turn, looking at the line on its interval until it took it. Tells the request it waits, once,
- * and fails with the request's busy failure, given the holders its last look found ahead, where its turn has not come
- * within the line's maximum wait.
+ * Waits for the request's turn, looking at the line at once and then on its interval until it took it. Tells the
+ * request it waits, once, and fails with the request's busy failure, given the holders its last look found ahead, where
+ * its turn has not come within the line's maximum wait: none ahead where no look has ended by then.
  */
 const awaitTurn = Effect.fnUntraced(function* <Busy>(line: PermitLine, place: Place, request: PermitRequest<Busy>) {
-  const first = yield* checkTurn(line, place);
+  const lastAhead = yield* Ref.make<readonly string[]>([]);
 
-  if (first.isTaken) {
-    return;
-  }
+  const look = Effect.tap(checkTurn(line, place), ({ ahead }) => {
+    return Ref.set(lastAhead, ahead);
+  });
 
-  yield* request.onQueued(first.ahead);
+  /**
+   * The looks until the turn is taken, the first at once.
+   */
+  const looks = Effect.gen(function* () {
+    const first = yield* look;
 
-  const lastAhead = yield* Ref.make(first.ahead);
+    if (first.isTaken) {
+      return;
+    }
 
-  const turn = yield* checkTurn(line, place).pipe(
-    Effect.tap(({ ahead }) => {
-      return Ref.set(lastAhead, ahead);
-    }),
-    Effect.delay(line.checkInterval),
-    Effect.repeat({
-      until: ({ isTaken }) => {
-        return isTaken;
-      },
-    }),
-    Effect.timeoutOption(line.maximumWait),
-  );
+    yield* request.onQueued(first.ahead);
+    yield* look.pipe(
+      Effect.delay(line.checkInterval),
+      Effect.repeat({
+        until: ({ isTaken }) => {
+          return isTaken;
+        },
+      }),
+    );
+  });
+
+  const turn = yield* Effect.timeoutOption(looks, line.maximumWait);
 
   if (Option.isNone(turn)) {
     const ahead = yield* Ref.get(lastAhead);
@@ -146,20 +173,54 @@ const awaitTurn = Effect.fnUntraced(function* <Busy>(line: PermitLine, place: Pl
 });
 
 /**
+ * A request's place on the line and the turn its work runs in.
+ */
+interface PlacedTurn {
+  readonly place: Place;
+  readonly turn: Turn;
+}
+
+/**
+ * Ends a request and its turn ({@link leaveLine}). What keeps it from doing so is left to a later request.
+ */
+const leaveTurn = Effect.fnUntraced(function* (line: PermitLine, { place, turn }: PlacedTurn) {
+  const isProgramOut = yield* Ref.get(turn.isProgramOut);
+
+  yield* Effect.ignore(leaveLine(line, place, isProgramOut));
+});
+
+/**
+ * A new place on the line for a request, and the turn its work will run in, with no program out.
+ */
+const requestTurn = Effect.fnUntraced(function* (holder: string) {
+  const place = yield* placeOf(holder);
+
+  const placedTurn: PlacedTurn = {
+    place,
+    turn: {
+      isProgramOut: yield* Ref.make(false),
+      name: place.name,
+    },
+  };
+
+  return placedTurn;
+});
+
+/**
  * Runs the work once it is the request's turn on the line, in order of arrival among the processes of the host, and
- * takes the request off the line however the work ends. The work reads the name of its turn in {@link CurrentTurn}.
- * Fails with the request's busy failure where its turn does not come within the line's maximum wait, and with
- * `EngineLineUnusable` where the line's folder cannot be read or written.
+ * takes the request off the line however the work ends, but where a program of it may still run ({@link noteProgram}).
+ * The work reads its turn in {@link CurrentTurn}. Fails with the request's busy failure where its turn does not come
+ * within the line's maximum wait, and with `EngineLineUnusable` where the line's folder cannot be read or written.
  */
 export const withPermit = <Busy>(line: PermitLine, request: PermitRequest<Busy>) => {
   return <Value, Failure, Requirements>(work: Effect.Effect<Value, Failure, Requirements>) => {
     return Effect.acquireUseRelease(
-      placeOf(request.holder),
-      (place) => {
-        return Effect.andThen(awaitTurn(line, place, request), Effect.provideService(work, CurrentTurn, Option.some(place.name)));
+      requestTurn(request.holder),
+      ({ place, turn }) => {
+        return Effect.andThen(awaitTurn(line, place, request), Effect.provideService(work, CurrentTurn, Option.some(turn)));
       },
-      (place) => {
-        return Effect.ignore(leaveLine(line.folder, place));
+      (placedTurn) => {
+        return leaveTurn(line, placedTurn);
       },
     );
   };

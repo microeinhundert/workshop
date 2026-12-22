@@ -10,8 +10,8 @@ import { ChildProcess } from 'effect/process';
 const MODELS = ['..', '..', '..', 'tooling', 'models'];
 
 /**
- * How long one model check may take: the line's design has about 270 000 states, which take two seconds, longer while
- * other suites run beside it.
+ * How long one model check may take: the line's design has about 700 000 states, which take under ten seconds, longer
+ * while other suites run beside it.
  */
 const CHECK_TIMEOUT = Duration.seconds(120);
 
@@ -45,7 +45,7 @@ layer(NodeServices.layer, {
       line: 'a line of two permits',
     },
   ])(
-    'in every state three requests reach on $line, with one kill, one stop and one refused removal, no more run than it has permits, a killed one’s program included, no live request’s file is taken and none of an ended one stays',
+    'in every state three requests reach on $line, with one kill, one stop, one refused removal and one program whose end is not seen, no more run than it has permits, a program that outlived its request included, no live request’s file is taken and none of an ended one stays without cause',
     ({ configuration }) => {
       return Effect.gen(function* () {
         const run = yield* modelCheck(configuration);
@@ -58,7 +58,7 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'every request that waits gets its turn, though a process ahead of it is killed and its id given to another',
+    'every request that waits gets its turn, though a process ahead of it is killed and its id given to another, and another ends without seeing its program end, where every program ends',
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('PermitLineServed.cfg');
@@ -101,6 +101,19 @@ layer(NodeServices.layer, {
     () => {
       return Effect.gen(function* () {
         const run = yield* modelCheck('PermitLineProcessAlone.cfg');
+
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.include(run.stdout, 'Invariant Exclusive is violated');
+      });
+    },
+    Duration.toMillis(CHECK_TIMEOUT),
+  );
+
+  it.effect(
+    'a request that takes its files with it though it did not see its program end lets another run beside that program',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('PermitLineTakesPlace.cfg');
 
         assert.strictEqual(run.exitCode, 12, run.stdout);
         assert.include(run.stdout, 'Invariant Exclusive is violated');
