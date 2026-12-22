@@ -1,6 +1,6 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { LOGS_ON_STANDARD_ERROR, withFailureReport, withLayerFailureReport } from '@microeinhundert/kit-foundation';
-import { Effect, Layer } from 'effect';
+import { exitProcess, LOGS_ON_STANDARD_ERROR, withFailureReport, withLayerFailureReport } from '@microeinhundert/kit-foundation';
+import { Effect, Layer, Runtime } from 'effect';
 
 import { REFUSALS_ON_STANDARD_ERROR } from '#src/app/cli/refusal-presenter.ts';
 import { runStageCommand } from '#src/app/cli/run-stage-command.ts';
@@ -15,12 +15,16 @@ import { StageProject } from '#src/shared/api/stage-project.ts';
  * What it logs goes to standard error, and so do an invocation it refuses with the help beside it
  * (`REFUSALS_ON_STANDARD_ERROR`), a failure or defect that `Command.run` did not print (`withFailureReport`) and the
  * cause of a layer that could not be built (`withLayerFailureReport`), which `runMain`'s own report would log on
- * standard output.
+ * standard output. The process ends once standard output has flushed, in place of `runMain`'s own exit, which would cut
+ * a long answer off where its reader is slow.
  */
 runStageCommand.pipe(
   withFailureReport,
   Effect.provide(Layer.mergeAll(StageProject.layerNoDeps, ReferenceBrowser.layer, ClangTidy.layerNoDeps).pipe(withLayerFailureReport, Layer.provideMerge(Layer.mergeAll(NodeServices.layer, LOGS_ON_STANDARD_ERROR, REFUSALS_ON_STANDARD_ERROR)))),
   NodeRuntime.runMain({
     disableErrorReporting: true,
+    teardown: (exit) => {
+      Runtime.defaultTeardown(exit, exitProcess);
+    },
   }),
 );
