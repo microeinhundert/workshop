@@ -13,10 +13,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The suite reads a line as the first of its process, many times: it drops the parser's modules from Vitest's
-    // registry (`vi.resetModules`) and imports them anew, so that no pattern is compiled and no Schema built yet. It
-    // puts no double in their place.
-    files: ['tests/features/parser/model/parse.stack-edge.test.ts'],
+    // The helper gives the parser as a process holds it that has parsed nothing: it drops the modules from Vitest's
+    // registry (`vi.resetModules`) and imports them anew. It puts no double in their place and does nothing else.
+    files: ['tests/helpers/fresh-parser.ts'],
     rules: {
       'house/no-vitest-spies': 'off',
     },

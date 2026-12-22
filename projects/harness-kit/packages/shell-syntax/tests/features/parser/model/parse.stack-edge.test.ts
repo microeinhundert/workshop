@@ -1,7 +1,8 @@
-import { assert, describe, it, vi } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Function, Option, Predicate, Result, String } from 'effect';
 
 import type { ParseResult } from '#src/features/syntax/model/parse-result.ts';
+import { freshParser } from '#tests/helpers/fresh-parser.ts';
 import { calledBelow, deepestCall } from '#tests/helpers/stack-edge.ts';
 
 /**
@@ -21,15 +22,6 @@ const PLACES = Array.range(300, 900);
  * How long the test may run: each place loads the parser anew, about seven milliseconds on a calm machine.
  */
 const PATIENCE = 120_000;
-
-/**
- * The parser as a process holds it that has parsed nothing: its patterns not compiled, its Schemas not built.
- */
-const freshParser = Effect.promise(() => {
-  vi.resetModules();
-
-  return Promise.all([import('#src/features/parser/model/parse.ts'), import('#src/features/syntax/model/thrown-error.ts')]);
-});
 
 /**
  * How a parse ended: `read` where it read its text, else the kind of its stop with the problem it names.
