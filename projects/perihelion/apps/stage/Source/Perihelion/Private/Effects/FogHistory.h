@@ -9,7 +9,8 @@
  * weight stands as it was found.
  *
  * The weight is a console variable, since the engine drops the fog's history for a view only together with the upscaler's and Lumen's (the view's camera cut). It is written at a priority
- * below every setting a person makes for a run (`--set` of a capture, the command line, the console, a bench's variant), so theirs stands, and it goes back as this object ends.
+ * below every setting a person makes for a run (`--set` of a capture, the command line, the console, a bench's variant), so theirs stands, and it goes back as this object ends. A line of the
+ * settings files or a device profile would stand as well and keep the glow in the air without a word, so the log says so as an error.
  */
 class FFogHistory
 {
@@ -50,4 +51,9 @@ private:
 	 * The weight as it was found, while the history is dropped.
 	 */
 	TOptional<float> Found;
+
+	/**
+	 * Whether the log has been told that a setting nobody chose for this run keeps the history.
+	 */
+	bool bHasSaidSet = false;
 };

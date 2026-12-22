@@ -1,6 +1,10 @@
 #include "Effects/FogHistory.h"
 
 #include "HAL/IConsoleManager.h"
+#include "Logging/StructuredLog.h"
+#include "Misc/CommandLine.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogPerihelionFogHistory, Log, All);
 
 namespace
 {
@@ -10,24 +14,43 @@ namespace
 	constexpr double SteadyShare = 0.01;
 
 	/**
-	 * The priority the weight is written at: the last below a run's own settings, which the command line gives as lines of the engine's `[ConsoleVariables]`.
+	 * The priority the weight is written at: the last below a run's own settings. A capture's `--set` is a line of the engine settings' `[ConsoleVariables]`, which the engine applies at
+	 * `ECVF_SetBySystemSettingsIni` (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
 	 */
-	constexpr EConsoleVariableFlags Priority = ECVF_SetByGameOverride;
+	constexpr EConsoleVariableFlags Priority = ECVF_SetByProjectSetting;
+
+	constexpr const TCHAR* WeightName = TEXT("r.VolumetricFog.HistoryWeight");
 
 	/**
 	 * The fog's weight, null where the renderer has none.
 	 */
 	IConsoleVariable* Weight()
 	{
-		return IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+		return IConsoleManager::Get().FindConsoleVariable(WeightName);
 	}
 
 	/**
-	 * Whether a person or a tool has set the weight for this run.
+	 * The priority a variable was last set at.
 	 */
-	bool IsSetForRun(const IConsoleVariable& Variable)
+	uint32 PriorityOf(const IConsoleVariable& Variable)
 	{
-		return static_cast<uint32>(Variable.GetFlags() & ECVF_SetByMask) > static_cast<uint32>(Priority);
+		return static_cast<uint32>(Variable.GetFlags() & ECVF_SetByMask);
+	}
+
+	/**
+	 * Whether the weight is set above the effects' own priority, where they leave it as it is.
+	 */
+	bool IsSetAbove(const IConsoleVariable& Variable)
+	{
+		return PriorityOf(Variable) > static_cast<uint32>(Priority);
+	}
+
+	/**
+	 * Whether whoever runs this game chose the weight: at the console, as a bench's variant does, or on the command line, as a capture's `--set` does.
+	 */
+	bool IsChosenForRun(const IConsoleVariable& Variable)
+	{
+		return PriorityOf(Variable) == static_cast<uint32>(ECVF_SetByConsole) || FCString::Stristr(FCommandLine::Get(), WeightName) != nullptr;
 	}
 }
 
@@ -48,10 +71,23 @@ void FFogHistory::Follow(const double Lumens)
 		return;
 	}
 
-	if (IConsoleVariable* const Variable = Weight(); Variable && !Found && !IsSetForRun(*Variable))
+	IConsoleVariable* const Variable = Weight();
+
+	if (!Variable || Found)
+	{
+		return;
+	}
+
+	if (!IsSetAbove(*Variable))
 	{
 		Found = Variable->GetFloat();
 		Variable->Set(0.0f, Priority);
+	}
+	else if (!IsChosenForRun(*Variable) && !bHasSaidSet)
+	{
+		UE_LOGFMT(LogPerihelionFogHistory, Error, "A flame's glow stays in the haze after the flame: {Variable} is set by {Setter}, above the effects, which drop it while their light changes. Take the line out of the settings.", WeightName,
+			GetConsoleVariableSetByName(Variable->GetFlags()));
+		bHasSaidSet = true;
 	}
 }
 
@@ -63,7 +99,7 @@ void FFogHistory::Release()
 	}
 
 	// A setting made for the run since the history was dropped stands.
-	if (IConsoleVariable* const Variable = Weight(); Variable && !IsSetForRun(*Variable))
+	if (IConsoleVariable* const Variable = Weight(); Variable && !IsSetAbove(*Variable))
 	{
 		Variable->Set(*Found, Priority);
 	}
