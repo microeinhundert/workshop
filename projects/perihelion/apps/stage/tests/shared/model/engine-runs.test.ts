@@ -1,64 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Duration, Option, pipe, Predicate, String } from 'effect';
 
-import { capturePlacement, type CaptureRequest } from '#src/shared/model/capture-request.ts';
 import { screenPercentageSetting } from '#src/shared/model/console-setting.ts';
-import type { EngineRun } from '#src/shared/model/engine-run.ts';
-import { benchRun, buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
-import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import { buildRun, captureRun, compileDatabaseRun, editorRun, gameRun, generateRun, mcpListRun, mcpWaitRun, testRun } from '#src/shared/model/engine-runs.ts';
+import { FRONT, OFFLINE, QHD, STAGE } from '#tests/helpers/run-fixtures.ts';
 import { STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
-
-/**
- * The switches that keep one run of the editor binary off the internet, as the engine reads them: the editor's usage
- * data (`UAnalyticsPrivacySettings::bSendUsageData`, read by `UEditorEngine::AreEditorAnalyticsEnabled`), the Fab
- * plugin's sign-in through the EOS SDK, and the home panel's check of the connection.
- */
-const OFFLINE = ['-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
-
-/**
- * A stage project at a fixed folder, for the run builders, which read no file.
- */
-const STAGE: StageLayout = {
-  automationReport: '/stage/Saved/Automation/Report',
-  captures: '/stage/Saved/Agent',
-  content: '/stage/Content',
-  editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
-  engineLine: '/stage/Saved/EngineLine',
-  firstRunContent: '/stage/Saved/Generator/FirstRun',
-  lintDatabase: '/stage/Intermediate/Lint',
-  mcpRecord: '/stage/Saved/Mcp',
-  profiles: '/stage/Saved/Profiling/CSV',
-  project: '/stage/Perihelion.uproject',
-  root: '/stage',
-  runFiles: '/stage/Saved/Logs/Runs',
-  savedList: '/stage/Saved/Generated.txt',
-  sources: '/stage/Source',
-};
-
-/**
- * The resolution of the larger comparison.
- */
-const QHD = {
-  height: 1440,
-  width: 2560,
-};
-
-/**
- * A capture of the map's own view as the Score plays, at the larger comparison's resolution, settled for the engine's
- * own 30 frames.
- */
-const FRONT: CaptureRequest = {
-  camera: Option.none(),
-  frames: 30,
-  isPlaying: false,
-  name: 'front',
-  perfSeconds: Option.none(),
-  resolution: QHD,
-  seconds: Option.none(),
-  sequence: Option.none(),
-  settings: [],
-  viewName: Option.none(),
-};
 
 /**
  * The switches a capture run places the stage and its camera with (`-Perihelion…`, and its console variables as
@@ -76,13 +22,6 @@ const placementBeforeCapture = (args: readonly string[]) => {
       return !OFFLINE.includes(arg);
     }),
   );
-};
-
-/**
- * How long a run may take.
- */
-const deadlineOf = ({ deadline }: EngineRun) => {
-  return deadline;
 };
 
 describe('Engine runs', () => {
@@ -137,26 +76,6 @@ describe('Engine runs', () => {
     ]);
   });
 
-  it('every unattended run of the engine keeps off the internet, while the editor a person opens keeps the owner’s own settings (#2491)', () => {
-    const unattended = [
-      generateRun(STAND_IN_ENGINE, STAGE, Option.none()),
-      testRun(STAND_IN_ENGINE, STAGE, Option.none()),
-      gameRun(STAND_IN_ENGINE, STAGE, QHD),
-      captureRun(STAND_IN_ENGINE, STAGE, FRONT),
-      benchRun(STAND_IN_ENGINE, STAGE, {
-        commands: ['csvprofile start'],
-        placement: capturePlacement(FRONT),
-        resolution: QHD,
-      }),
-    ];
-
-    Array.forEach(unattended, (run) => {
-      assert.includeMembers([...run.args], OFFLINE, run.title);
-    });
-
-    assert.deepStrictEqual(Array.intersection(editorRun(STAND_IN_ENGINE, STAGE).args, OFFLINE), []);
-  });
-
   it("editorRun opens the project in the editor with Epic's MCP server on the port the repository's MCP configuration names", () => {
     assert.deepStrictEqual(editorRun(STAND_IN_ENGINE, STAGE).args, ['/stage/Perihelion.uproject', '-notraceserver', '-culture=en', '-ModelContextProtocolStartServer', '-ModelContextProtocolPort=8111']);
     assert.strictEqual(editorRun(STAND_IN_ENGINE, STAGE).command, STAND_IN_ENGINE.editor);
@@ -171,23 +90,6 @@ describe('Engine runs', () => {
       environment: {},
       title: 'The wait for the MCP server',
     });
-  });
-
-  it('every unattended run is stopped from outside once it outlived the hour the engine gives itself and its last minutes, and a run a person ends never is', () => {
-    const unattended = [
-      generateRun(STAND_IN_ENGINE, STAGE, Option.none()),
-      testRun(STAND_IN_ENGINE, STAGE, Option.none()),
-      captureRun(STAND_IN_ENGINE, STAGE, FRONT),
-      benchRun(STAND_IN_ENGINE, STAGE, {
-        commands: [],
-        placement: FRONT,
-        resolution: QHD,
-      }),
-    ];
-
-    const attended = [editorRun(STAND_IN_ENGINE, STAGE), gameRun(STAND_IN_ENGINE, STAGE, QHD)];
-
-    assert.deepStrictEqual(Array.map([...unattended, ...attended], deadlineOf), [...Array.makeBy(4, Function.constant(Duration.minutes(65))), Duration.infinity, Duration.infinity]);
   });
 
   it("mcpListRun lists the editor's tools", () => {
