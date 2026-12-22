@@ -122,6 +122,27 @@ static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<
 	}
 }
 
+/** The guard's answer to a request it refuses that comes from a page of `Origin`, or from a client that sends no origin where it is null. */
+static TUniquePtr<FHttpServerResponse> RefusalFrom(const TCHAR* const Origin)
+{
+	FHttpServerRequest Request;
+
+	if (Origin)
+	{
+		Request.Headers.Add(TEXT("Origin"), {Origin});
+	}
+
+	return Perihelion::RemoteControlGuard::AnswerOf({TEXT("Command.Zoom is 0.5, outside 1 to 7."), FString(TEXT("Command.Zoom"))}, Request);
+}
+
+/** An answer's values of one header, joined, or `none` where it has none. */
+static FString HeaderOf(const FHttpServerResponse& Answer, const TCHAR* const Header)
+{
+	const TArray<FString>* const Values = Answer.Headers.Find(Header);
+
+	return Values ? FString::Join(*Values, TEXT(", ")) : FString(TEXT("none"));
+}
+
 END_DEFINE_SPEC(FRemoteControlGuardSpec)
 
 void FRemoteControlGuardSpec::Define()
@@ -403,33 +424,21 @@ void FRemoteControlGuardSpec::Define()
 				{TEXT("Access-Control-Allow-Headers"), TEXT("Origin, X-Requested-With, Content-Type, Accept")},
 				{TEXT("Access-Control-Max-Age"), TEXT("600")},
 			};
-			const RemoteControlGuard::FRefusal Refusal{TEXT("Command.Zoom is 0.5, outside 1 to 7."), FString(TEXT("Command.Zoom"))};
-			const auto AnswerTo = [&Refusal](const TCHAR* const Origin) {
-				FHttpServerRequest Request;
-
-				if (Origin)
-				{
-					Request.Headers.Add(TEXT("Origin"), {Origin});
-				}
-
-				return RemoteControlGuard::AnswerOf(Refusal, Request);
-			};
 			const FString Allowed = Settings.AllowedOrigin;
 			const TPair<const TCHAR*, const TCHAR*> Readers[] = {{TEXT("A page of the allowed origin"), *Allowed}, {TEXT("A client that sends no origin"), nullptr}};
 
 			for (const TPair<const TCHAR*, const TCHAR*>& Reader : Readers)
 			{
-				const TUniquePtr<FHttpServerResponse> Answer = AnswerTo(Reader.Value);
+				const TUniquePtr<FHttpServerResponse> Answer = RefusalFrom(Reader.Value);
 				TestEqual(FString::Printf(TEXT("%s is refused with 403"), Reader.Key), static_cast<int32>(Answer->Code), 403);
 
 				for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)
 				{
-					const TArray<FString>* const Values = Answer->Headers.Find(Header.Key);
-					TestEqual(FString::Printf(TEXT("%s reads %s"), Reader.Key, Header.Key), Values ? FString::Join(*Values, TEXT(", ")) : FString(TEXT("none")), Header.Value);
+					TestEqual(FString::Printf(TEXT("%s reads %s"), Reader.Key, Header.Key), HeaderOf(*Answer, Header.Key), Header.Value);
 				}
 			}
 
-			const TUniquePtr<FHttpServerResponse> Foreign = AnswerTo(TEXT("https://example.com"));
+			const TUniquePtr<FHttpServerResponse> Foreign = RefusalFrom(TEXT("https://example.com"));
 			TestEqual(TEXT("A page of another origin is refused with 403"), static_cast<int32>(Foreign->Code), 403);
 
 			for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)

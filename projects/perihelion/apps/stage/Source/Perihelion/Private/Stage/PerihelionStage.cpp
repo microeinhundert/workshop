@@ -308,6 +308,7 @@ FPerihelionStageState APerihelionStage::GetState() const
 	return Desk->State();
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Remote Control calls the stage actor's functions on its object, as it calls the other nine; a static function is the class's, not the actor's.
 FPerihelionApi APerihelionStage::GetApi() const
 {
 	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage}};

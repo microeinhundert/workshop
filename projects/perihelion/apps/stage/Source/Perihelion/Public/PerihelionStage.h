@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "SceneViewExtension.h"
 
 #include "PerihelionApi.h"
 #include "PerihelionFixtures.h"
@@ -20,7 +21,6 @@
 #include "PerihelionStage.generated.h"
 
 class ACineCameraActor;
-class ISceneViewExtension;
 class UMaterialParameterCollectionInstance;
 class UPerihelionStagePart;
 

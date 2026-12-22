@@ -33,6 +33,7 @@ static FString EnumeratorsOf(const UEnum& Enum)
 }
 
 /** What a value of a property is on the wire: an optional's or an array's value, a struct's fields by name, an enum's enumerators, a number's or a text's type. */
+// NOLINTNEXTLINE(misc-no-recursion): a struct's fields and a container's values are properties themselves, read down to their numbers and texts, and the reflected types hold no cycle.
 static FString KindOf(const FProperty& Property)
 {
 	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Property))
@@ -155,6 +156,28 @@ static FString ApiDescription()
 	return FString::Join(Lines, TEXT("\n"));
 }
 
+/** Why the API's fingerprint is not the one set for its version, naming the version to raise to and the fingerprint to add; none where it is. */
+static TOptional<FString> ApiFingerprintError()
+{
+	const FString Description = ApiDescription();
+	const uint32 Fingerprint = FCrc::StrCrc32(*Description);
+
+	// The fingerprint each version was set for: a change to the API raises `APerihelionStage::ApiVersion` and adds its fingerprint here.
+	const TMap<int32, uint32> Fingerprints = {
+		{1, 0x230CBDAEu},
+	};
+
+	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);
+
+	if (Expected && *Expected == Fingerprint)
+	{
+		return {};
+	}
+
+	return FString::Printf(TEXT("The API's fingerprint is 0x%08X, %s version %d: a client would see the change, so raise APerihelionStage::ApiVersion and add {%d, 0x%08Xu} here. The API as described:\n%s"), Fingerprint,
+		Expected ? TEXT("not the one set for") : TEXT("and none is set for"), APerihelionStage::ApiVersion, APerihelionStage::ApiVersion + (Expected ? 1 : 0), Fingerprint, *Description);
+}
+
 END_DEFINE_SPEC(FPerihelionStageSpec)
 
 void FPerihelionStageSpec::Define()
@@ -214,20 +237,9 @@ void FPerihelionStageSpec::Define()
 		});
 
 		It(TEXT("raises the API's version with every change a client would see, which changes the API's fingerprint (#2384)"), [this]() {
-			const FString Description = ApiDescription();
-			const uint32 Fingerprint = FCrc::StrCrc32(*Description);
-
-			// The fingerprint each version was set for: a change to the API raises `APerihelionStage::ApiVersion` and adds its fingerprint here.
-			const TMap<int32, uint32> Fingerprints = {
-				{1, 0x230CBDAEu},
-			};
-
-			const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);
-
-			if (!Expected || *Expected != Fingerprint)
+			if (const TOptional<FString> Error = ApiFingerprintError())
 			{
-				AddError(FString::Printf(TEXT("The API's fingerprint is 0x%08X, %s version %d: a client would see the change, so raise APerihelionStage::ApiVersion and add {%d, 0x%08Xu} here. The API as described:\n%s"), Fingerprint,
-					Expected ? TEXT("not the one set for") : TEXT("and none is set for"), APerihelionStage::ApiVersion, APerihelionStage::ApiVersion + (Expected ? 1 : 0), Fingerprint, *Description));
+				AddError(*Error);
 			}
 		});
 

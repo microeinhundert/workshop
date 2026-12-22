@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-
-class ISceneViewExtension;
+#include "SceneViewExtension.h"
 
 namespace Perihelion
 {

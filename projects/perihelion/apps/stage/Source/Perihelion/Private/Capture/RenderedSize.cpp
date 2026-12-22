@@ -21,7 +21,7 @@ namespace
 		}
 
 		/** Reads the scene colour before depth of field, which still has the size the view renders at, of the game's own view: not of a scene capture or a reflection. */
-		virtual void SubscribeToPostProcessingPass(const EPostProcessingPass Pass, const FSceneView& View, FPostProcessingPassDelegateArray& InOutPassCallbacks, const bool bIsPassEnabled) override
+		void SubscribeToPostProcessingPass(const EPostProcessingPass Pass, const FSceneView& View, FPostProcessingPassDelegateArray& InOutPassCallbacks, const bool bIsPassEnabled) override
 		{
 			if (Pass == EPostProcessingPass::BeforeDOF && bIsPassEnabled && View.bIsGameView && !View.bIsSceneCapture)
 			{
