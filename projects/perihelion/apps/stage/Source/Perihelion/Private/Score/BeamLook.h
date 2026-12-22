@@ -21,7 +21,7 @@ namespace Perihelion::Score
 		double Level = 0.0;
 
 		/**
-		 * How much of an answer cue's light the act gives the head, 0 to 1: all of it but in the finale, which stays nearly dark and picks out a few heads.
+		 * How much of an answer cue's light the act gives the head, 0 to 1: all of it, but none to the heads the finale leaves dark.
 		 */
 		double CueShare = 1.0;
 

@@ -16,10 +16,20 @@ namespace Perihelion::Score
 	struct FCueTiming
 	{
 		/**
-		 * How dark the heads the cue takes have gone to move onto their marks, 0 to 1: they fade out over the first two beats of the phrase, and are back on their look's level by the time the cue
-		 * lets them go.
+		 * How dark the heads the cue takes stand to find their marks, 0 to 1: all through the look before it, until the cue's own light hides that they are back on their look's level.
 		 */
 		double Standby = 0.0;
+
+		/**
+		 * The cue of the phrase after, and how dark its heads have gone for it, 0 to 1: they go out with this cue, so no head comes back for the few beats between two cues.
+		 */
+		ECueFocus Next = ECueFocus::Open;
+		double NextStandby = 0.0;
+
+		/**
+		 * How far the rows the cue does not take have left the stage to it, 0 to 1: from two and a half beats before it, so it opens on black.
+		 */
+		double Clear = 0.0;
 
 		/**
 		 * How far they have moved onto the cue's position, 0 to 1: all the way, in the dark, by its first beat.

@@ -114,9 +114,9 @@ namespace Perihelion::Score
 			Aim = Between(Aim, PositionOf(*Shape.Focus), bIsTaken ? Timing.Aim : Timing.Aim * Envelope::SoftFade(Cue.Beat, ColumnTurnStart, ColumnTurnEnd));
 		}
 
-		// Its light: the look's, dark while a head the cue takes finds its mark, then the cue's.
-		const double Resting = bIsTaken ? Look.Level * (1.0 - Timing.Standby) : Look.Level;
-		Look.Level = FMath::Lerp(Resting, Shape.Level * Look.CueShare, Cue.Level) * BreathBeforeDrop(State.Clock.Beat);
+		// Its light: the look's, dark while a head this cue or the next one takes finds its mark, then the cue's.
+		const double Standby = FMath::Max(bIsTaken ? Timing.Standby : 0.0, IsTaken(Timing.Next, Fixture.Group) ? Timing.NextStandby : 0.0);
+		Look.Level = FMath::Lerp(Look.Level * (1.0 - Standby), Shape.Level * Look.CueShare, bIsTaken ? Cue.Level : FMath::Max(Cue.Level, Timing.Clear)) * BreathBeforeDrop(State.Clock.Beat);
 		Look.Spread = FMath::Lerp(Look.Spread, Shape.Spread.Get(Look.Spread), Cue.Level);
 		// The stage takes most of the gel, the flown banks about half.
 		Look.Color = FMath::Lerp(Look.Color, Cue.Cue.Gel, static_cast<float>(Cue.Level * (RigLayout::FlownBank(Fixture.Group).IsSet() ? 0.55 : 0.83)));

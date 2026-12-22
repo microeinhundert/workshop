@@ -14,10 +14,15 @@ namespace Perihelion::Score
 		constexpr double CueBeats = BeatsPerPhrase / 2.0;
 
 		/**
-		 * The beats the heads a cue takes fade out over at the start of its phrase, and the beats they then have to reach their marks in the dark.
+		 * The beats the heads a cue takes have to reach their marks, in the dark before it.
 		 */
-		constexpr double StandbyBeats = 2.0;
-		constexpr double MarkBeats = BeatsPerPhrase - CueBeats - StandbyBeats;
+		constexpr double MarkBeats = 6.0;
+
+		/**
+		 * The beats from before a cue until just into it that the rows it does not take leave the stage over.
+		 */
+		constexpr double ClearStart = -2.5;
+		constexpr double ClearEnd = 0.5;
 
 		/**
 		 * The beats a cue's heads ease back out of its position over, into the next phrase.
@@ -63,17 +68,22 @@ namespace Perihelion::Score
 
 		if (!Cue.bIsMarked)
 		{
-			return FCueTiming{.Aim = Cue.Level};
+			return FCueTiming{.Clear = Cue.Level, .Aim = Cue.Level};
 		}
 
 		const TConstArrayView<FAnswerCue> Answers = AnswerCues();
-		const double PhraseBeat = State.Clock.PhraseBeat;
+		const int32 Phrase = State.Clock.Phrase;
+		// Under the cue's full light, the heads it took come back onto their look's level and the next one's go off theirs.
+		const double Handover = Envelope::SoftFade(Cue.Beat, BeatsPerBar, CueFadeOutBeat);
 
 		return FCueTiming{
-			.Standby = Envelope::SoftFade(PhraseBeat, 0.0, StandbyBeats) * (1.0 - Envelope::SoftFade(Cue.Beat, BeatsPerBar, CueFadeOutBeat)),
+			.Standby = 1.0 - Handover,
+			.Next = Answers[(Phrase + 1) % Answers.Num()].Focus,
+			.NextStandby = Handover,
+			.Clear = Cue.Beat < CueFadeUpBeats ? Envelope::SoftFade(Cue.Beat, ClearStart, ClearEnd) : 0.0,
 			.Aim = Envelope::SoftFade(Cue.Beat, -MarkBeats, 0.0),
-			.Last = Answers[(State.Clock.Phrase + Answers.Num() - 1) % Answers.Num()].Focus,
-			.LastAim = 1.0 - Envelope::SoftFade(PhraseBeat, 0.0, LeaveBeats),
+			.Last = Answers[(Phrase + Answers.Num() - 1) % Answers.Num()].Focus,
+			.LastAim = 1.0 - Envelope::SoftFade(State.Clock.PhraseBeat, 0.0, LeaveBeats),
 		};
 	}
 

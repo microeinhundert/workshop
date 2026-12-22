@@ -18,24 +18,20 @@ namespace Perihelion::Score
 
 		/**
 		 * How bright each stage row rests in each full act, 0 to 1 of full output, its rows in `EFixtureGroup`'s order: the apron, the rear truss, the rails, the ladders and the back row.
+		 * The ladders wait for their cues, and the breakdown leaves the floor out too.
 		 */
 		constexpr double RowLevels[][FullActCount] = {
-			{0.11, 0.025, 0.11, 0.12},
-			{0.06, 0.014, 0.05, 0.07},
-			{0.07, 0.014, 0.07, 0.08},
-			{0.024, 0.006, 0.02, 0.024},
-			{0.11, 0.02, 0.1, 0.11},
+			{0.14, 0.0, 0.14, 0.16},
+			{0.08, 0.025, 0.07, 0.1},
+			{0.09, 0.02, 0.09, 0.11},
+			{0.0, 0.0, 0.0, 0.0},
+			{0.13, 0.0, 0.12, 0.14},
 		};
 
 		/**
 		 * How bright the rails' centre washes rest in each act.
 		 */
-		constexpr double WashLevels[ActCount] = {0.17, 0.2, 0.16, 0.17, 0.017, 0.0};
-
-		/**
-		 * The share of a cue's light the finale's picked-out heads take.
-		 */
-		constexpr double PickShare = 0.6;
+		constexpr double WashLevels[ActCount] = {0.1, 0.18, 0.09, 0.11, 0.04, 0.0};
 
 		/** Where the gap columns pin the performer: their head, over the booth's decks. */
 		const FVector BoothPoint = PropsLayout::PerformerHead();
@@ -85,6 +81,14 @@ namespace Perihelion::Score
 		}
 
 		/**
+		 * Whether a gap column's head is one of every second that its looks light, so each column stands as beams with dark between them; the hits and the finale take their own.
+		 */
+		double AlternateShare(const FRigFixture& Fixture)
+		{
+			return FMath::RoundToInt32(Fixture.Cell) % 2 == 0 ? 1.0 : 0.0;
+		}
+
+		/**
 		 * The gap columns' look, a wall of light behind the performer: act 0 opens each column's fan over the act, act 1 runs a slow crest up the columns once a phrase, act 2 pins the booth with a
 		 * crest running up, act 3 fans over the audience between its hits, and in the finale the heads in every fourth place, from the third up, hold the booth in a narrow beam.
 		 */
@@ -101,13 +105,13 @@ namespace Perihelion::Score
 				{
 					const double Up = (Position.Y - VenueLayout::ScreenCentreHeight) / (Backdrop::WallHeight / 2.0);
 					const double Open = Envelope::SoftFade(ActBeatOf(State.Clock, Act), 0.0, BeatsPerAct - BeatsPerBar);
-					return FBeamLook{.Focus = FVector(Side * 0.12 * Open, 0.06 + 0.62 * Up * Open, 1.0), .Level = 0.055, .Color = State.Palette.Primary, .Spread = 1.3, .Throw = 40.0};
+					return FBeamLook{.Focus = FVector(Side * 0.12 * Open, 0.06 + 0.62 * Up * Open, 1.0), .Level = 0.08 * AlternateShare(Fixture), .Color = State.Palette.Primary, .Spread = 1.3, .Throw = 40.0};
 				}
 
 				case 1:
 				{
-					const double Crest = FMath::Square(Envelope::Crest(Fixture.Cell * 0.5 - Rise));
-					return FBeamLook{.Focus = FVector(-Side * 0.15, 0.35, 1.0), .Level = 0.012 + 0.05 * Crest, .Color = State.Palette.Secondary, .Spread = 1.6, .Throw = 40.0};
+					const double Crest = FMath::Cube(Envelope::Crest(Fixture.Cell * 0.5 - Rise));
+					return FBeamLook{.Focus = FVector(-Side * 0.15, 0.35, 1.0), .Level = 0.08 * Crest * AlternateShare(Fixture), .Color = State.Palette.Secondary, .Spread = 1.6, .Throw = 40.0};
 				}
 
 				case 2:
@@ -115,16 +119,16 @@ namespace Perihelion::Score
 					// Each column a little behind the one inside it.
 					const double Gap = FMath::Abs(Position.X) / Backdrop::WingPitch;
 					const double Climb = FMath::Square(Envelope::Crest(Fixture.Cell * 0.42 - Rise - Gap * 0.4));
-					return FBeamLook{.Focus = ToBooth, .Level = 0.03 + 0.07 * Climb, .Color = State.Palette.Primary, .Spread = 0.9, .Throw = ToBooth.Size()};
+					return FBeamLook{.Focus = ToBooth, .Level = (0.03 + 0.11 * Climb) * AlternateShare(Fixture), .Color = State.Palette.Primary, .Spread = 0.9, .Throw = ToBooth.Size()};
 				}
 
 				case 3:
-					return FBeamLook{.Focus = FanOverAudience(Fixture), .Level = 0.04, .Color = State.Palette.Secondary, .Spread = 1.2, .Throw = 40.0};
+					return FBeamLook{.Focus = FanOverAudience(Fixture), .Level = 0.05 * AlternateShare(Fixture), .Color = State.Palette.Secondary, .Spread = 1.2, .Throw = 40.0};
 
 				default:
 				{
 					const bool bIsPicked = FMath::RoundToInt32(Fixture.Cell) % 4 == 2;
-					return FBeamLook{.Focus = ToBooth, .Level = bIsPicked ? 0.06 : 0.0, .CueShare = bIsPicked ? PickShare : 0.0, .Color = Act == 4 ? State.Palette.Primary : State.Palette.Secondary, .Spread = 0.6, .Throw = ToBooth.Size()};
+					return FBeamLook{.Focus = ToBooth, .Level = bIsPicked ? 0.12 : 0.0, .CueShare = bIsPicked ? 1.0 : 0.0, .Color = Act == 4 ? State.Palette.Primary : State.Palette.Secondary, .Spread = 0.6, .Throw = ToBooth.Size()};
 				}
 			}
 		}
@@ -190,8 +194,8 @@ namespace Perihelion::Score
 					// Every second head of the back row.
 					if (Cell % 2 == 0)
 					{
-						Look.Level = 0.035;
-						Look.CueShare = PickShare;
+						Look.Level = 0.08;
+						Look.CueShare = 1.0;
 						Look.Color = State.Palette.Primary;
 						Look.Spread = 2.14;
 					}
@@ -201,8 +205,8 @@ namespace Perihelion::Score
 					// Every third head of the apron.
 					if ((Cell % 3 + 3) % 3 == 1)
 					{
-						Look.Level = 0.07;
-						Look.CueShare = PickShare;
+						Look.Level = 0.15;
+						Look.CueShare = 1.0;
 						Look.Color = State.Palette.Secondary;
 						Look.Spread = 1.36;
 					}
@@ -212,7 +216,7 @@ namespace Perihelion::Score
 					// The rails' centre washes, in act 4 only.
 					if (Look.Level > 0.0)
 					{
-						Look.CueShare = PickShare;
+						Look.CueShare = 1.0;
 						Look.Spread = 3.6;
 					}
 					break;
@@ -222,8 +226,8 @@ namespace Perihelion::Score
 					if (Cell % 6 == 0)
 					{
 						Look.Focus = FVector(-Fixture.PlanPosition.X * 0.012, -1.0, 0.49);
-						Look.Level = 0.02;
-						Look.CueShare = PickShare;
+						Look.Level = 0.05;
+						Look.CueShare = 1.0;
 						Look.Color = State.Palette.Primary;
 						Look.Spread = 2.2;
 					}
@@ -236,6 +240,15 @@ namespace Perihelion::Score
 			return Look;
 		}
 
+		/**
+		 * The home pan of a head of the two rear flown banks by its place across the stage, degrees. Their beams swing to and fro across straight upstage, half a turn from where the heads face: a
+		 * home to the side keeps a head from going the whole way round at each crossing.
+		 */
+		double RearBankHome(const double X)
+		{
+			return X < 0.0 ? -FixtureAim::FurthestPanHome : FixtureAim::FurthestPanHome;
+		}
+
 		/** A flown bank's look: beams thrown out over the audience (the rear banks back toward the stage), or a wash down onto it in acts 1, 4 and 5, fanning up into the air as the batten travels down. */
 		FBeamLook FlownLook(const FShowState& State, const int32 Act, const FRigFixture& Fixture, const int32 Bank, const double Travel)
 		{
@@ -245,21 +258,23 @@ namespace Perihelion::Score
 			const double Cell = Fixture.Cell;
 			const double Phase = Envelope::TurnAt(Clock.Beat, BeatsPerPhrase) - Bank * UE_DOUBLE_HALF_PI;
 			const double Swing = FMath::Cos(Phase);
-			// The banks swell one after the other, once a phrase.
-			const double Swell = 0.75 + 0.25 * Swing;
+			// The banks come and go one after the other, once a phrase: about two of the four are lit at a time.
+			const double Swell = Envelope::SoftFade(Envelope::Crest(Phase), 0.4, 1.0);
+			const double Circuit = CircuitShare(Clock.Beat, Fixture);
 			const bool bIsWash = Act == 1 || Act >= 4;
 			const bool bIsRearBank = Bank >= 2;
 			const double Throw = bIsRearBank ? -1.0 : 1.0;
 			const FLinearColor BankColor = Bank % 2 == 1 ? State.Palette.Primary : State.Palette.Secondary;
 
 			FBeamLook Look;
+			Look.PanHome = bIsRearBank ? RearBankHome(X) : 0.0;
 
 			if (bIsWash)
 			{
 				Look.Focus = FVector(-X * 0.029 + Cell * 0.11, -1.0, Throw * (0.42 + 0.18 * Swing));
 				Look.Throw = 25.0;
 				Look.Spread = Act == 1 ? 4.7 : 3.3;
-				Look.Level = (Act == 1 ? 0.014 : 0.012) * Swell;
+				Look.Level = (Act == 1 ? 0.028 : 0.03) * Swell * Circuit;
 				Look.Color = Act == 4 ? ScoreColors::FromHex(ScoreColors::WashViolet) : BankColor;
 			}
 			else
@@ -268,14 +283,8 @@ namespace Perihelion::Score
 				Look.Focus = FVector(-Side * (0.38 + 0.39 * Swing) + Cell * Fan, -0.39 - 0.16 * FMath::Sin(Phase + FMath::Abs(X) * 0.1), Throw);
 				Look.Throw = 40.0;
 				Look.Spread = Act == 2 ? 0.69 : 1.04 + 0.28 * Swing;
-				Look.Level = 0.032 * Swell * CircuitShare(Clock.Beat, Fixture);
+				Look.Level = 0.05 * Swell * Circuit;
 				Look.Color = BankColor;
-			}
-
-			if (bIsRearBank)
-			{
-				// Their beams swing to and fro across straight upstage, half a turn from where the heads face: a home to the side keeps a head from going the whole way round at each crossing.
-				Look.PanHome = X < 0.0 ? -FixtureAim::FurthestPanHome : FixtureAim::FurthestPanHome;
 			}
 
 			// The rear banks' centre pair drops a narrower beam under the batten, kept off the line straight down.
@@ -284,7 +293,7 @@ namespace Perihelion::Score
 				Look.Focus = FVector(-X * 0.032 + Cell * 0.17, -1.0, Throw * (0.5 + 0.25 * Swing));
 				Look.Spread = bIsWash ? 4.25 : 2.72;
 				Look.Throw = 24.0;
-				Look.Level = (bIsWash ? 0.018 : 0.03) * Swell;
+				Look.Level = (bIsWash ? 0.03 : 0.04) * Swell;
 			}
 
 			// Low over the audience, the fan opens up into the air instead of pooling at eye level.
@@ -295,7 +304,7 @@ namespace Perihelion::Score
 				const double Outward = 0.23 + 0.17 * FMath::Sin(Phase + FMath::Abs(X) * 0.06);
 				const FVector Up = FVector(-Side * Outward + Cell * 0.21, 0.48 + 0.24 * FMath::Cos(Phase + Cell * 0.69), Throw).GetSafeNormal();
 				Look.Focus = FMath::Lerp(Look.Focus.GetSafeNormal(), Up, Lift);
-				Look.Level = FMath::Lerp(Look.Level, (bIsWash ? 0.016 : 0.03) * Swell, Lift);
+				Look.Level = FMath::Lerp(Look.Level, (bIsWash ? 0.028 : 0.045) * Swell * Circuit, Lift);
 				Look.Throw = FMath::Lerp(Look.Throw, 26.0, Lift);
 				Look.Spread = FMath::Lerp(Look.Spread, 1.19, Lift);
 			}

@@ -215,13 +215,13 @@ void FDeskSpec::Define()
 		});
 
 		It(TEXT("crosses into the next act over an act's last bar, but plays an act programmed without its beat on"), [this]() {
-			// Beat 63.8: the breakdown's apron rests at a fortieth of full, the build's it crosses into at a twentieth.
+			// Beat 63.8: the breakdown leaves the back row out, the build it crosses into opens on it.
 			constexpr double LastBeat = 29.90625;
-			const auto BrightestOfApron = [](const FDesk& Desk) {
+			const auto BrightestOfBackRow = [](const FDesk& Desk) {
 				const FShowFrame Frame = Desk.Targets();
 				double Brightest = 0.0;
 
-				for (int32 Id = 0; Id < FixtureGroupSizes[0]; ++Id)
+				for (int32 Id = 195; Id < 224; ++Id)
 				{
 					Brightest = FMath::Max(Brightest, RigLights::Output(Frame.Fixtures[Id]));
 				}
@@ -230,16 +230,16 @@ void FDeskSpec::Define()
 			};
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(LastBeat));
-			TestTrue(FString::Printf(TEXT("Crossing, %.4f"), BrightestOfApron(Desk)), BrightestOfApron(Desk) > 0.035);
+			TestTrue(FString::Printf(TEXT("Crossing, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.03);
 
 			FPerihelionShowParameters Show;
 			Show.Clock.Act = 1;
 			Desk.SetShow(Show);
-			TestTrue(FString::Printf(TEXT("The act held, %.4f"), BrightestOfApron(Desk)), BrightestOfApron(Desk) <= 0.025);
+			TestEqual(TEXT("The act held"), BrightestOfBackRow(Desk), 0.0);
 
 			Show.Clock.Beat = 63.8;
 			Desk.SetShow(Show);
-			TestTrue(FString::Printf(TEXT("The act and its beat programmed, %.4f"), BrightestOfApron(Desk)), BrightestOfApron(Desk) > 0.035);
+			TestTrue(FString::Printf(TEXT("The act and its beat programmed, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.03);
 		});
 
 		It(TEXT("opens a cue the Director levels by hand at once, its heads lit and in the cue's position, where the score's own cue is still marking them in the dark"), [this]() {

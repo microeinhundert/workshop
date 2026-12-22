@@ -305,6 +305,72 @@ namespace
 	}
 
 	/**
+	 * The share of the rig's heads that are lit at a step, 0 to 1.
+	 */
+	double LitShareAt(const FPlayedLoop& Loop, const int32 Step)
+	{
+		int32 Lit = 0;
+
+		for (int32 Head = 0; Head < Perihelion::FixtureCount; ++Head)
+		{
+			Lit += Loop.At(Step, Head).Light > Dark ? 1 : 0;
+		}
+
+		return static_cast<double>(Lit) / Perihelion::FixtureCount;
+	}
+
+	/**
+	 * The most of the rig that is lit at once outside the accents, and when.
+	 */
+	FWorst MostLitOf(const FPlayedLoop& Loop)
+	{
+		FWorst Most;
+
+		for (int32 Step = 0; Step < LoopSteps; ++Step)
+		{
+			Most.Take(IsAccented(BeatAt(Step), BeatAt(Step + 1)) ? 0.0 : LitShareAt(Loop, Step), 0, Step);
+		}
+
+		return Most;
+	}
+
+	/**
+	 * The share of the rig that is lit at the median over the loop.
+	 */
+	double MedianLitOf(const FPlayedLoop& Loop)
+	{
+		TArray<double> Shares;
+
+		for (int32 Step = 0; Step < LoopSteps; ++Step)
+		{
+			Shares.Add(LitShareAt(Loop, Step));
+		}
+
+		Shares.Sort();
+
+		return Shares[Shares.Num() / 2];
+	}
+
+	/**
+	 * How far the largest channel of either palette colour moves from a step to the next over the loop, and when.
+	 */
+	FWorst LargestColorStepOf(const FPlayedLoop& Loop)
+	{
+		const auto DifferenceOf = [](const FLinearColor& A, const FLinearColor& B) {
+			return FMath::Max3(FMath::Abs(A.R - B.R), FMath::Abs(A.G - B.G), FMath::Abs(A.B - B.B));
+		};
+		FWorst Largest;
+
+		for (int32 Step = 0; Step < LoopSteps; ++Step)
+		{
+			Largest.Take(DifferenceOf(Loop.Palettes[Step].Primary, Loop.Palettes[Step + 1].Primary), 0, Step);
+			Largest.Take(DifferenceOf(Loop.Palettes[Step].Secondary, Loop.Palettes[Step + 1].Secondary), 0, Step);
+		}
+
+		return Largest;
+	}
+
+	/**
 	 * How far the rig's light rises and falls back, or falls and comes back, within a span of steps: the smaller of its largest rise and its largest fall.
 	 */
 	double ThereAndBack(const TConstArrayView<double> Levels)
@@ -323,14 +389,6 @@ namespace
 		}
 
 		return FMath::Min(Rise, Fall);
-	}
-
-	/**
-	 * The largest channel by which two colours differ.
-	 */
-	double DifferenceOf(const FLinearColor& A, const FLinearColor& B)
-	{
-		return FMath::Max3(FMath::Abs(A.R - B.R), FMath::Abs(A.G - B.G), FMath::Abs(A.B - B.B));
 	}
 
 	/**
@@ -467,6 +525,13 @@ void FProgrammeSpec::Define()
 			TestTrue(FString::Printf(TEXT("%d flashes in five seconds"), InFiveSeconds), InFiveSeconds <= 5);
 		});
 
+		It(TEXT("draws every look on black: at least half the rig is out at every moment but an accent's, and two thirds at the median"), [this]() {
+			const FWorst Most = MostLitOf(PlayedLoop());
+			const double Median = MedianLitOf(PlayedLoop());
+			TestTrue(FString::Printf(TEXT("%.0f%% of the heads lit at most, at beat %.2f"), 100.0 * Most.Value, BeatAt(Most.Step)), Most.Value <= 0.5);
+			TestTrue(FString::Printf(TEXT("%.0f%% of the heads lit at the median"), 100.0 * Median), Median <= 1.0 / 3.0);
+		});
+
 		It(TEXT("breathes over the acts: the breakdown holds under half the light of the opening, and act 2 builds from it to the drop"), [this]() {
 			const FPlayedLoop& Loop = PlayedLoop();
 			const double Opening = MeanOfAct(Loop, 0);
@@ -479,15 +544,7 @@ void FProgrammeSpec::Define()
 		});
 
 		It(TEXT("crosses from one act's colours to the next, and round the loop's end, by a twentieth at most from one desk step to the next"), [this]() {
-			const TConstArrayView<FPlayedPalette> Palettes = PlayedLoop().Palettes;
-			FWorst Largest;
-
-			for (int32 Step = 0; Step < LoopSteps; ++Step)
-			{
-				Largest.Take(DifferenceOf(Palettes[Step].Primary, Palettes[Step + 1].Primary), 0, Step);
-				Largest.Take(DifferenceOf(Palettes[Step].Secondary, Palettes[Step + 1].Secondary), 0, Step);
-			}
-
+			const FWorst Largest = LargestColorStepOf(PlayedLoop());
 			TestTrue(FString::Printf(TEXT("The largest step of a colour, %.3f at beat %.2f"), Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.05);
 		});
 	});
