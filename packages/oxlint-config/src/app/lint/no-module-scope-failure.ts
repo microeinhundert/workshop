@@ -26,7 +26,7 @@ const givesSharedFailure = (references: References, node: Construction): boolean
 
 /**
  * Bans a failure built as a module loads, in a constant or in an effect a constant holds
- * (`const refused = Effect.fail(Refused.make({ … }))`), also through a function of the module that is called there. Its
+ * (`const refused = Effect.fail(Refused.make({ … }))`), also through functions of the module that are called there. Its
  * stack names the load of the module instead of the run that failed, and every run that fails with it shares the one
  * object. A helper of another module, one that fails only for some input, and one that names the failure before it
  * returns it are not followed.

@@ -1,7 +1,7 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { namedDefinition } from '../../shared/lib/called-definition.ts';
+import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { bodyIndex } from '../../shared/lib/effect-fn-body.ts';
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
@@ -182,7 +182,7 @@ const isAnonymousEffectFn = (references: References, call: ESTree.CallExpression
  * span name.
  */
 const isBody = (references: References, argument: ESTree.Node): boolean => {
-  return isRuntimeFunction(Option.getOrElse(namedDefinition(references.sourceCode, argument), Function.constant(argument)));
+  return isRuntimeFunction(writtenValue(references.sourceCode, argument));
 };
 
 /**

@@ -1,7 +1,7 @@
 import { Array, Function, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { calledDefinition, namedDefinition } from './called-definition.ts';
+import { calledDefinition, writtenValue } from './called-definition.ts';
 import { fileSystemCallee } from './file-system-calls.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipedSteps } from './pipe-calls.ts';
@@ -63,9 +63,7 @@ const givesEffect = (references: References, definition: ESTree.Node): boolean =
  * show nothing.
  */
 export const isEffectful = (references: References, fn: ESTree.Node): boolean => {
-  const definition = Option.getOrElse(namedDefinition(references.sourceCode, fn), () => {
-    return unwrapSyntax(fn);
-  });
+  const definition = writtenValue(references.sourceCode, fn);
 
   if (givesEffect(references, definition)) {
     return true;

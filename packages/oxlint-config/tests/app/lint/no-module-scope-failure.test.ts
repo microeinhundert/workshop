@@ -70,8 +70,35 @@ ruleTester.run('house/no-module-scope-failure', noModuleScopeFailure, {
       errors: [ERROR],
       name: 'a helper that puts the one failure into an effect',
     },
+    {
+      code: `${IMPORT}function refusal(name) { return ChecksFailed.make({ message: name }); } const REFUSED = refusal('a');`,
+      errors: [ERROR],
+      name: 'a function declaration that builds one',
+    },
+    {
+      code: `${IMPORT}const refusal = (name) => { return ChecksFailed.make({ message: name }); }; const refused = (name) => { return Effect.fail(refusal(name)); }; const REFUSED = refused('a');`,
+      errors: [ERROR],
+      name: 'a helper that calls another one',
+    },
+    {
+      code: `${IMPORT}const refusals = { mismatch: () => { return ChecksFailed.make({ message: 'new Violations' }); } }; const REFUSED = refusals.mismatch();`,
+      errors: [ERROR],
+      name: 'a function of an object of the module',
+    },
   ],
   valid: [
+    {
+      code: `${IMPORT}const refusal = () => { return refusal(); }; const REFUSED = refusal();`,
+      name: 'a helper that only ever calls itself',
+    },
+    {
+      code: `${IMPORT}const refusal = () => { const failure = ChecksFailed.make({ message: 'a' }); return failure; }; const REFUSED = refusal();`,
+      name: 'a gap on purpose: a helper that names the failure before it returns it',
+    },
+    {
+      code: `${IMPORT}import { refusal } from './refusal.ts'; const REFUSED = refusal('a');`,
+      name: 'a gap on purpose: a helper of another module',
+    },
     {
       code: `import { PlatformError } from 'effect'; const signalledExit = (signal) => { return { exitCode: Effect.failSync(() => { return PlatformError.systemError({ description: signal }); }) }; }; const spawner = standInSpawner(signalledExit('SIGKILL'));`,
       name: 'a helper whose effect builds its failure on every run',

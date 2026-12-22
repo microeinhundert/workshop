@@ -98,48 +98,50 @@ const buildsFailure = (references: References, { callee, type }: Construction): 
 };
 
 /**
- * Whether a function builds a failure each time it is called: whatever it returns holds one that the call itself
- * builds, not a function nested in it. The body of a generator runs later than its call.
+ * How many helpers of the file a call is followed through, which ends one that calls itself.
  */
-const buildsFailureWhenCalled = (references: References, definition: ESTree.Node): boolean => {
-  if (!isRuntimeFunction(definition) || definition.generator) {
-    return false;
-  }
-
-  const returned = returnedExpressions(references.sourceCode, definition);
-
-  /**
-   * Whether a node is a failure the call of the function builds, not a function nested in it.
-   */
-  const isBuiltByCall: Predicate.Predicate<ESTree.Node> = (node) => {
-    if (!isConstruction(node) || !buildsFailure(references, node)) {
-      return false;
-    }
-
-    return containsNode(Option.some(definition), enclosingBoundary(node));
-  };
-
-  return (
-    Array.isReadonlyArrayNonEmpty(returned) &&
-    Array.every(returned, (value) => {
-      return holdsNode(value, references.sourceCode.visitorKeys, isBuiltByCall);
-    })
-  );
-};
+const HELPER_LIMIT = 4;
 
 /**
- * Whether a call or a `new` gives a failure: it builds one itself, or it calls a function of the file that does.
+ * Whether a call or a `new` gives a failure: it builds one itself, or it calls a function of the file that builds one
+ * each time, itself or through another. Such a function returns nothing that does not hold a failure its call builds,
+ * not a function nested in it; the body of a generator runs later than its call.
  */
-export const givesFailure = (references: References, node: Construction): boolean => {
+export const givesFailure = (references: References, node: Construction, helpers = 0): boolean => {
   if (buildsFailure(references, node)) {
     return true;
   }
 
-  if (node.type !== 'CallExpression') {
+  if (node.type !== 'CallExpression' || helpers >= HELPER_LIMIT) {
     return false;
   }
 
-  return Option.exists(calledDefinition(references.sourceCode, node), (definition) => {
-    return buildsFailureWhenCalled(references, definition);
-  });
+  /**
+   * Whether a node is a failure that a call of the given function builds, not one of a function nested in it.
+   */
+  const isBuiltBy = (definition: ESTree.Node): Predicate.Predicate<ESTree.Node> => {
+    return (candidate) => {
+      if (!isConstruction(candidate) || !containsNode(Option.some(definition), enclosingBoundary(candidate))) {
+        return false;
+      }
+
+      return givesFailure(references, candidate, helpers + 1);
+    };
+  };
+
+  return pipe(
+    calledDefinition(references.sourceCode, node),
+    Option.filter(isRuntimeFunction),
+    Option.exists((definition) => {
+      const returned = definition.generator ? [] : returnedExpressions(references.sourceCode, definition);
+
+      if (Array.isReadonlyArrayEmpty(returned)) {
+        return false;
+      }
+
+      return Array.every(returned, (value) => {
+        return holdsNode(value, references.sourceCode.visitorKeys, isBuiltBy(definition));
+      });
+    }),
+  );
 };

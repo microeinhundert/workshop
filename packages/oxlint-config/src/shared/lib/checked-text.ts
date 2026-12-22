@@ -1,7 +1,7 @@
 import { Array, Data, Function, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { namedDefinition } from './called-definition.ts';
+import { namedDefinition, writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
 import { isMemberNamed } from './member-name.ts';
 import { pipeCall } from './pipe-calls.ts';
@@ -58,9 +58,7 @@ const textOf = (schema: ESTree.Node): TextEvidence => {
  */
 const holdsTextCheck = (references: References, checks: readonly ESTree.Node[]): boolean => {
   return Array.some(checks, (check) => {
-    const written = Option.getOrElse(namedDefinition(references.sourceCode, check), Function.constant(check));
-
-    return holdsNode(written, references.sourceCode.visitorKeys, (node) => {
+    return holdsNode(writtenValue(references.sourceCode, check), references.sourceCode.visitorKeys, (node) => {
       return isReferenceTo(references, node, TEXT_CHECKS);
     });
   });

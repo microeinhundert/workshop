@@ -1,14 +1,13 @@
 import { Array, Data, Function, HashMap, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Fix, type Fixer } from 'vite-plus/lint/plugins';
 
-import { namedDefinition } from '../../shared/lib/called-definition.ts';
+import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { mayHoldOption } from '../../shared/lib/child-process-options.ts';
 import { isEffectful, isSurelyEffect } from '../../shared/lib/effect-values.ts';
 import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { pipeCall, previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
-import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The function that also filters with a plain predicate, which runs no effect and takes no options.
@@ -48,15 +47,6 @@ type PassedOptions = Data.TaggedEnum<{
 const { $match: matchPassedOptions, Absent, Unseen, Written } = Data.taggedEnum<PassedOptions>();
 
 /**
- * What an argument stands for: what the `const` of the file it names holds, else itself.
- */
-const written = (references: References, argument: ESTree.Node): ESTree.Node => {
-  return Option.getOrElse(namedDefinition(references.sourceCode, argument), () => {
-    return unwrapSyntax(argument);
-  });
-};
-
-/**
  * Whether a call is used as an effect, which a data-last call, a function, cannot be: it is yielded, or piped.
  */
 const isUsedAsEffect = (references: References, call: ESTree.CallExpression): boolean => {
@@ -83,7 +73,7 @@ const isUsedAsEffect = (references: References, call: ESTree.CallExpression): bo
  * or a count.
  */
 const precedesOptions = (references: References, argument: ESTree.Node): boolean => {
-  const value = written(references, argument);
+  const value = writtenValue(references.sourceCode, argument);
 
   if (isRuntimeFunction(value) || value.type === 'Literal') {
     return true;
@@ -101,7 +91,7 @@ const startsWithSubject = (references: References, call: ESTree.CallExpression, 
     return isKnownArray(references.sourceCode, first, ARRAY_BY_LOCAL_EVIDENCE);
   }
 
-  return isSurelyEffect(references, written(references, first));
+  return isSurelyEffect(references, writtenValue(references.sourceCode, first));
 };
 
 /**
@@ -152,7 +142,7 @@ const passedOptions = (references: References, call: ESTree.CallExpression): Pas
   return Option.match(isSpread ? Option.none<ESTree.Argument>() : Array.last(call.arguments), {
     onNone: Unseen,
     onSome: (last) => {
-      return Match.value(written(references, last)).pipe(
+      return Match.value(writtenValue(references.sourceCode, last)).pipe(
         Match.discriminator('type')('ObjectExpression', (options) => {
           return Written({
             options,
