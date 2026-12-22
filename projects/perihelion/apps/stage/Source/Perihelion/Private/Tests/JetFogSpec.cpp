@@ -208,7 +208,7 @@ void FJetFogSpec::Define()
 
 		It(TEXT("hands each jet its own plume and the heads that cross it"), [this]() {
 			UPerihelionJetFogPart* const Part = Stage->FindComponentByClass<UPerihelionJetFogPart>();
-			UStaticMeshComponent* const Box = FindObjectFast<UStaticMeshComponent>(Stage, TEXT("JetFog4"));
+			const UStaticMeshComponent* const Box = FindObjectFast<UStaticMeshComponent>(Stage, TEXT("JetFog4"));
 
 			if (!TestNotNull(TEXT("the jets' fog"), Part) || !TestNotNull(TEXT("the fifth jet's box"), Box))
 			{
