@@ -1,8 +1,12 @@
+import { Predicate } from 'effect';
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import type { ReactElement, ReactNode } from 'react';
-import { type LinkDescriptor, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+import { isRouteErrorResponse, type LinkDescriptor, Links, Meta, type MetaDescriptor, Outlet, Scripts, ScrollRestoration, useRouteError } from 'react-router';
 import { CONTRIBUTION } from 'virtual:docs-site';
 
+import NotFoundPage from '#src/pages/not-found-page/not-found-page.tsx';
+import { NOT_FOUND_TITLE, NOT_LOADED_TITLE } from '#src/shared/model/page-meta.ts';
+import { MAIN_ACTION, MessagePage } from '#src/shared/ui/message-page.tsx';
 import { PointerMark } from '#src/shared/ui/pointer-mark.tsx';
 import { StaticSearchDialog } from '#src/shared/ui/search-dialog.tsx';
 
@@ -14,6 +18,40 @@ import APP_STYLESHEET from '#src/app/app.css?url';
 interface LayoutProps {
   readonly children: ReactNode;
 }
+
+/**
+ * What the head of a page that failed reads: why it did, none where it did not.
+ */
+interface RootMetaArgs {
+  readonly error?: unknown;
+}
+
+/**
+ * Whether a page failed because its address has none: the browser asks for the data of a docs page, and is answered
+ * that there is no such file.
+ */
+const isMissing = ({ error }: RootMetaArgs) => {
+  return isRouteErrorResponse(error) && error.status === 404;
+};
+
+/**
+ * The title of a page that failed; the page of the current route has its own.
+ */
+export const meta = ({ error }: RootMetaArgs): readonly MetaDescriptor[] => {
+  if (Predicate.isUndefined(error)) {
+    return [];
+  }
+
+  return [
+    {
+      title: isMissing({
+        error,
+      })
+        ? NOT_FOUND_TITLE
+        : NOT_LOADED_TITLE,
+    },
+  ];
+};
 
 /**
  * What every page links: the stylesheet (Tailwind and fumadocs' theme, with the classes the pages use) and the
@@ -58,6 +96,30 @@ export const Layout = ({ children }: LayoutProps): ReactElement => {
         <Scripts />
       </body>
     </html>
+  );
+};
+
+/**
+ * What stands in place of a page that failed: the page for an address without one, or a page that says it did not
+ * load, with the way to try again.
+ */
+export const ErrorBoundary = (): ReactElement => {
+  const error = useRouteError();
+
+  if (
+    isMissing({
+      error,
+    })
+  ) {
+    return <NotFoundPage />;
+  }
+
+  return (
+    <MessagePage text="Your connection may have dropped. Loading the page again usually helps." title="This page did not load">
+      <a className={MAIN_ACTION} href="">
+        Load it again
+      </a>
+    </MessagePage>
   );
 };
 

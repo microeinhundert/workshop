@@ -25,6 +25,10 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 - A component of fumadocs that clips its ring gets its rule in `app.css`, found by `keyboardFocusSuite`.
 - The ring is for the keyboard alone: `PointerMark` marks the document after a press of a pointer, since `:focus-visible` also matches what a script focuses at that press, as the tabs do.
 
+## Tables
+
+A table of three columns or more stands on a phone as a record per row: `app.css` stacks the cells, and `rehypeCellLabels` gives each the head of its column as its label, except the first and a column of sentences (`SENTENCE_HEADS`: add a head whose cells read without it). `phoneWidthSuite` fails on a table that is cut at a phone's or a laptop's width, so a project's stylesheet sets a column's least width only from `40rem` up.
+
 ## Tests
 
 The suites run against the fixture project and the fixture base, so they need no project's build; `tests/app/cli/assemble.test.ts` writes fixture workspaces in a temporary folder to prove that the assembler lists a second project without a change to the shell. `vite.config.ts` points the test run at the fixture with `docsSiteConfig({ framework: false, … })`. The suites of a built sub-site run in each project's own tests and need Chromium.

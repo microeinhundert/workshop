@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, referencedUrls, searchedUrls, servedText } from '@microeinhundert/docs/testing';
-import { Array, Effect, String } from 'effect';
+import { builtSiteLayer, htmlText, referencedUrls, searchedUrls, servedText } from '@microeinhundert/docs/testing';
+import { Array, Effect, pipe, String } from 'effect';
 import { SITE_BASE, SITE_URL } from 'virtual:docs-site';
 
 /**
@@ -10,13 +10,20 @@ const below = (path: string) => {
   return String.concat(SITE_BASE, path);
 };
 
+/**
+ * The text a page shows, without the tags that say where a long word may break.
+ */
+const shownText = (html: string) => {
+  return pipe(htmlText(html), String.replaceAll(/<[^>]*>/gu, ''));
+};
+
 layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
   it.effect('has a landing page with the demo’s requests and links to each main path below the base path', () => {
     return Effect.gen(function* () {
       const html = yield* servedText('');
 
       assert.include(html, '<title>Perihelion</title>');
-      assert.include(html, 'npm run unreal:game --workspace=@microeinhundert/perihelion-stage');
+      assert.include(shownText(html), 'npm run unreal:game --workspace=@microeinhundert/perihelion-stage');
       assert.include(html, 'SetTransport');
       assert.include(html, 'SetFixtures');
       assert.includeMembers(

@@ -31,17 +31,18 @@ const DemoTab = ({ stop }: StopProps): ReactElement => {
 };
 
 /**
- * What one stop does and the requests that do it, each a function's name and its command.
+ * What one stop does and the requests that do it, each a function's name over its command.
  */
 const DemoRequests = ({ stop }: StopProps): ReactElement => {
   return (
-    <div className="grid content-start gap-3 border-t p-4 sm:p-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+    <div className="grid content-start gap-5 border-t p-4 sm:p-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
       <p className="text-sm text-pretty text-fd-muted-foreground">{stop.says}</p>
-      <div aria-label={`Requests: ${stop.title}`} className="-m-3 flex flex-col gap-1 overflow-x-auto rounded-xl p-3 font-mono text-[0.8125rem] leading-relaxed whitespace-pre text-fd-foreground focus-inset" role="group" tabIndex={0}>
+      <div aria-label={`Requests: ${stop.title}`} className="-m-3 flex flex-col gap-3 overflow-x-auto rounded-xl p-3 font-mono text-[0.8125rem] leading-relaxed whitespace-pre text-fd-foreground focus-inset" role="group" tabIndex={0}>
         {Array.map(stop.requests, ({ functionName, parameters }) => {
           return (
             <code key={functionName}>
-              <span className="font-medium text-fd-primary">{functionName}</span> {compactJson(parameters.Command)}
+              <span className="block text-fd-primary">{functionName}</span>
+              {compactJson(parameters.Command)}
             </code>
           );
         })}
@@ -52,19 +53,22 @@ const DemoRequests = ({ stop }: StopProps): ReactElement => {
 
 /**
  * The panel of one stop: the picture and the requests. Every panel lies in the same place and keeps its room while
- * another is shown, so a change fades one into the next and moves nothing on the page.
+ * another is shown, so a change fades one into the next and moves nothing on the page; the picture takes the room that
+ * shorter requests leave.
  */
 const DemoPanel = ({ stop }: StopProps): ReactElement => {
   const { alt, source } = CAPTURES[stop.capture];
 
   return (
     <TabsContent
-      className="col-start-1 row-start-1 min-w-0 rounded-none bg-transparent p-0 transition-[opacity,visibility] duration-500 ease-out data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:opacity-0 motion-reduce:transition-none"
+      className="col-start-1 row-start-1 flex min-w-0 flex-col rounded-none bg-transparent p-0 transition-[opacity,visibility] duration-500 ease-out data-[state=inactive]:invisible data-[state=inactive]:flex data-[state=inactive]:opacity-0 motion-reduce:transition-none"
       forceMount
       tabIndex={-1}
       value={stop.capture}
     >
-      <img alt={alt} className="aspect-video w-full bg-black object-cover" decoding="async" height={720} loading="lazy" src={source} width={1280} />
+      <div className="relative aspect-video w-full grow">
+        <img alt={alt} className="absolute inset-0 size-full bg-black object-cover" decoding="async" height={720} loading="lazy" src={source} width={1280} />
+      </div>
       <DemoRequests stop={stop} />
     </TabsContent>
   );

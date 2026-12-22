@@ -6,7 +6,7 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { selectedPagePaths } from '#tests/helpers/built-site.ts';
-import { PHONE_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
+import { cutOffProblems, DESKTOP_WIDTH, PHONE_WIDTH, PHONE_WIDTHS, scopedWidthContext, widthProblems } from '#tests/helpers/phone-browser.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
@@ -15,8 +15,20 @@ import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
+ * The widths a table is read at: a phone's, where its rows stand as records, and a laptop's.
+ */
+const READING_WIDTHS = [
+  {
+    width: PHONE_WIDTH,
+  },
+  {
+    width: DESKTOP_WIDTH,
+  },
+];
+
+/**
  * Registers the suite that loads every page of the built sub-site at phone width and fails on one that is wider than
- * the viewport: every page the docs source lists must be built.
+ * the viewport, and on a table cut at a phone's or a laptop's width: every page the docs source lists must be built.
  */
 export const phoneWidthSuite = () => {
   // The live clock, so that the caps of the measurements in the page (`withinTime`) run out.
@@ -43,6 +55,31 @@ export const phoneWidthSuite = () => {
           );
 
           assert.isAtLeast(paths.length, complete ? docsSource.getPages().length : 1);
+          assert.deepStrictEqual(Array.flatten(problems), []);
+        });
+      },
+      PAGES_TIMEOUT,
+    );
+
+    it.effect.each(READING_WIDTHS)(
+      'shows every column of every table, and the whole command of the landing page, without scrolling sideways, at $width px',
+      ({ width }) => {
+        return Effect.gen(function* () {
+          const { paths } = yield* selectedPagePaths;
+          const browser = yield* scopedBrowser;
+          const context = yield* scopedWidthContext(browser, width);
+          const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
+
+          const problems = yield* Effect.forEach(
+            paths,
+            (path) => {
+              return cutOffProblems(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)), path);
+            },
+            {
+              concurrency: 4,
+            },
+          );
+
           assert.deepStrictEqual(Array.flatten(problems), []);
         });
       },

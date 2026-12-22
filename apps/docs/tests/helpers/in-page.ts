@@ -82,6 +82,24 @@ export const measureWideElements = (): readonly WideElement[] => {
 };
 
 /**
+ * Every table of the page, and the command the landing page starts with, that is cut at the edge of its own box and
+ * shows the rest only when scrolled sideways, by its first words.
+ */
+export const measureCutOff = (): readonly string[] => {
+  const boxes = [...document.querySelectorAll('.prose table')].map((table) => {
+    return table.parentElement;
+  });
+
+  return [...boxes, document.querySelector('header .fd-scroll-container')].flatMap((box) => {
+    if (box === null || box.scrollWidth <= box.clientWidth) {
+      return [];
+    }
+
+    return [`"${box.textContent.trim().slice(0, 40)}" is ${box.scrollWidth} px wide in ${box.clientWidth} px`];
+  });
+};
+
+/**
  * A box on the screen, by its edges, in CSS pixels.
  */
 export interface ScreenBox {

@@ -2,7 +2,7 @@ import { scopedContext, scopedPage, withinTime } from '@microeinhundert/test-kit
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe } from 'effect';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
-import { measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
+import { measureCutOff, measurePageWidth, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -122,4 +122,23 @@ export const widthProblems = Effect.fn('widthProblems')(function* (context: Brow
   });
 
   return [`/${path}: ${width.scrollWidth} px wide at a ${width.viewportWidth} px viewport; ${widestText(wide)}`];
+}, Effect.scoped);
+
+/**
+ * The tables, and the command of the landing page, that the page at the URL in the context cuts at the edge of their
+ * box, named by its path.
+ */
+export const cutOffProblems = Effect.fn('cutOffProblems')(function* (context: BrowserContext, url: string, path: string) {
+  const page = yield* scopedPage(context, url);
+
+  const cut = yield* measured({
+    awaited: 'what the page cuts off',
+    measure: measureCutOff,
+    page,
+    url,
+  });
+
+  return Array.map(cut, (problem) => {
+    return `/${path}: ${problem}`;
+  });
 }, Effect.scoped);

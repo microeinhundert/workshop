@@ -182,3 +182,151 @@ a[data-active] {
     inset: 5px -5px;
   }
 }
+
+/**
+ * A phone has no room for a table of three columns or more: each row stands as a record of its own, its name first,
+ * then its values, each after the head of its column (`rehypeCellLabels`), then what it says. The heads stay for a
+ * screen reader. A narrower table breaks a long name instead of scrolling sideways.
+ */
+@media (width < 40rem) {
+  .prose table code {
+    overflow-wrap: anywhere;
+  }
+
+  .prose table:has(th:nth-child(3)) {
+    display: block;
+
+    & :is(tbody, tr, td) {
+      display: block;
+    }
+
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    & tr {
+      padding: 0.75rem 1rem;
+    }
+
+    & tr:not(:last-child) {
+      border-bottom: 1px solid var(--color-fd-border);
+    }
+
+    & td {
+      border: 0;
+      padding: 0;
+    }
+
+    & td:first-child {
+      margin-bottom: 0.25rem;
+    }
+
+    & td:last-child:not([data-label]) {
+      color: var(--color-fd-muted-foreground);
+    }
+
+    & td[data-label]::before {
+      margin-inline-end: 0.5rem;
+      color: var(--color-fd-muted-foreground);
+      /* A screen reader reads the head of the column by itself. */
+      content: attr(data-label) / '';
+    }
+  }
+}
+
+/**
+ * On a wider screen a long value breaks inside its column, which keeps the room of a short word, so that no table is
+ * wider than the page.
+ */
+@media (width >= 40rem) {
+  .prose table:has(th:nth-child(3)) {
+    & :is(th, td):not(:first-child) {
+      min-width: 5.5rem;
+    }
+
+    & td:not(:first-child) code {
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+/**
+ * Code in a sentence keeps the sentence's line height.
+ */
+.prose :not(pre) > code:not(.not-prose *) {
+  line-height: 1;
+}
+
+/**
+ * A heading and the table of contents name a field as they name a section: without the box of code in a sentence.
+ */
+:is(.prose :is(h1, h2, h3, h4), a[data-active]) code {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+/**
+ * The table of contents of a narrow screen, open, covers the page below it whole.
+ */
+[data-toc-popover][data-state='open'] > header {
+  background: var(--color-fd-background);
+}
+
+/**
+ * A callout says what it is by its icon and its title; fumadocs adds a bar at its side.
+ */
+[style*='--callout-color'] {
+  padding-inline-start: 0.75rem;
+
+  & > [role='none'] {
+    display: none;
+  }
+}
+
+/**
+ * Code that is wider than its box fades at the edge the rest of it lies beyond, for as long as there is more. A
+ * browser without scroll-driven animations shows it cut, as before.
+ */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .fd-scroll-container:not(:focus-visible) {
+    mask-image: linear-gradient(to right, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+    animation: edge-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@keyframes edge-fade {
+  from {
+    --fade-end: 3rem;
+  }
+
+  12% {
+    --fade-start: 3rem;
+  }
+
+  88% {
+    --fade-end: 3rem;
+  }
+
+  to {
+    --fade-start: 3rem;
+  }
+}

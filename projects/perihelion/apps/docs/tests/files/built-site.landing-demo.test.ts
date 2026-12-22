@@ -1,16 +1,9 @@
 import { assert, layer } from '@effect/vitest';
-import { builtSiteLayer, DESKTOP_WIDTH, innerEdge, measured, measureFocus, PHONE_WIDTH, ringProblems, scopedWidthContext } from '@microeinhundert/docs/testing';
-import { scopedBrowser, scopedPage } from '@microeinhundert/test-kit/browsers';
-import { Array, Duration, Effect, String } from 'effect';
-import { HttpServer } from 'effect/http';
+import { builtSiteLayer, DESKTOP_WIDTH, innerEdge, measured, measureFocus, PHONE_WIDTH, ringProblems } from '@microeinhundert/docs/testing';
+import { Array, Effect } from 'effect';
 import type { Locator, Page } from 'playwright';
-import { SITE_BASE } from 'virtual:docs-site';
 
-/**
- * How long a check of the demo may take: launching Chromium and loading the page once, a few seconds on a quiet machine
- * but more than Vitest's 5 s default on a busy one.
- */
-const DEMO_TIMEOUT = Duration.toMillis(Duration.minutes(1));
+import { DEMO_TIMEOUT, landingPage } from '#tests/helpers/landing-page.ts';
 
 /**
  * The room the ring of a focused tab leaves to the tab's rule above it and to the tab's title inside it, in CSS pixels.
@@ -121,33 +114,6 @@ const demoAfter = Effect.fnUntraced(function* (page: Page, { key, tab }: Press) 
     labelled,
     panels,
   };
-});
-
-/**
- * The landing page of the built site at a viewport width, once its script answers keys, which it does when nothing
- * loads any more, with no fade between two panels.
- */
-const landingPage = Effect.fnUntraced(function* (width: number) {
-  const browser = yield* scopedBrowser;
-  const context = yield* scopedWidthContext(browser, width);
-
-  const url = yield* HttpServer.addressFormattedWith((origin) => {
-    return Effect.succeed(String.concat(origin, SITE_BASE));
-  });
-
-  const page = yield* scopedPage(context, url);
-
-  yield* Effect.promise(() => {
-    return page.emulateMedia({
-      reducedMotion: 'reduce',
-    });
-  });
-
-  yield* Effect.promise(() => {
-    return page.waitForLoadState('networkidle');
-  });
-
-  return page;
 });
 
 // The live clock, so that the page's own timeouts run.

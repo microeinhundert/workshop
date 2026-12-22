@@ -1,19 +1,19 @@
 import { Array } from 'effect';
-import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { ReactElement, ReactNode } from 'react';
 import { Link, type MetaDescriptor } from 'react-router';
 import { CONTRIBUTION, DOCS_TITLE } from 'virtual:docs-site';
 
+import { Hero } from '#src/pages/home-page/hero.tsx';
 import type { DocsHighlight, DocsLink, ReadingPath } from '#src/shared/model/contribution.ts';
 import { pageMeta } from '#src/shared/model/page-meta.ts';
-import { DOCS_ROUTE } from '#src/shared/model/site-paths.ts';
+import { ForwardArrow, LandingText } from '#src/shared/ui/landing-text.tsx';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 
 /**
- * What the project's landing page says it is, as its lead and its description.
+ * What the project's landing page shows below its opening, and the pitch as its description.
  */
-const { backdrop: Backdrop, backdropPlacement = 'beside', demo: Demo, demoBand, headline, highlights, highlightsBand, install, moreLinks, paths, pitch, primaryAction } = CONTRIBUTION.landing;
+const { demo: Demo, demoBand, highlights, highlightsBand, moreLinks, paths, pitch } = CONTRIBUTION.landing;
 
 /**
  * The landing page's title, description and Open Graph tags.
@@ -27,17 +27,6 @@ export const meta = (): readonly MetaDescriptor[] => {
 };
 
 /**
- * An arrow drawn in the text colour, pointing to where a link leads.
- */
-const ForwardArrow = (): ReactElement => {
-  return (
-    <svg aria-hidden="true" className="size-5 shrink-0 text-fd-primary transition-transform duration-300 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none" focusable="false" viewBox="0 0 20 20">
-      <path d="M4 10h11.5M11 5l5 5-5 5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-    </svg>
-  );
-};
-
-/**
  * One of the other main ways into the docs, as a cell of the directory panel: its title, its description and an
  * arrow, as one link. On hover an accent line draws across the cell's top edge.
  */
@@ -45,8 +34,10 @@ const DirectoryEntry = ({ description, title, to }: DocsLink): ReactElement => {
   return (
     <Link className="group relative flex h-full flex-col gap-2 p-5 text-start transition-colors focus-inset hover:bg-fd-accent focus-visible:rounded-2xl sm:p-6" to={to}>
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-fd-primary transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 motion-reduce:transition-none" />
-      <span className="text-lg font-semibold tracking-[-0.015em] text-balance text-fd-foreground">{title}</span>
-      <span className="flex-1 text-sm text-pretty text-fd-muted-foreground">{description}</span>
+      <span className="font-medium tracking-[-0.01em] text-balance text-fd-foreground">{title}</span>
+      <span className="flex-1 text-sm text-pretty text-fd-muted-foreground">
+        <LandingText text={description} />
+      </span>
       <span className="pt-3">
         <ForwardArrow />
       </span>
@@ -74,10 +65,34 @@ const Band = ({ anchor, children, lead, title }: BandProps): ReactElement => {
         <h2 className="text-xl font-semibold tracking-[-0.015em] text-balance" id={anchor}>
           {title}
         </h2>
-        <p className="text-pretty text-fd-muted-foreground">{lead}</p>
+        <p className="text-pretty text-fd-muted-foreground">
+          <LandingText text={lead} />
+        </p>
       </div>
       {children}
     </section>
+  );
+};
+
+/**
+ * Props of {@link StopTitle}: the title of the page.
+ */
+interface StopTitleProps {
+  readonly title: string;
+}
+
+/**
+ * The title of a stop with an arrow after its last word, on whose line it stays: the space between them does not break.
+ */
+const StopTitle = ({ title }: StopTitleProps): ReactElement => {
+  return (
+    <span className="font-medium tracking-[-0.01em] text-balance text-fd-foreground">
+      {title}
+      <span className="whitespace-nowrap">
+        {'\u00A0'}
+        <ForwardArrow />
+      </span>
+    </span>
   );
 };
 
@@ -114,11 +129,10 @@ const ReadingPathStop = ({ last, page, place, recommended }: ReadingPathStopProp
           {place}
         </span>
         <span className="flex min-w-0 flex-col gap-1 pt-1.5 md:pt-0">
-          <span className="flex items-center gap-2 font-medium tracking-[-0.01em] text-fd-foreground">
-            {page.title}
-            <ForwardArrow />
+          <StopTitle title={page.title} />
+          <span className="text-sm text-pretty text-fd-muted-foreground">
+            <LandingText text={page.description} />
           </span>
-          <span className="text-sm text-pretty text-fd-muted-foreground">{page.description}</span>
         </span>
       </Link>
     </li>
@@ -159,7 +173,7 @@ const MoreLinksBand = (): null | ReactElement => {
   }
 
   return (
-    <Band anchor="more-of-the-docs" lead="For a reader who knows what they need." title="More of the docs">
+    <Band anchor="more-of-the-docs" lead="When you know what you need." title="More of the docs">
       <ul className="grid divide-y overflow-hidden rounded-2xl border bg-fd-card md:grid-cols-3 md:divide-x md:divide-y-0">
         {Array.map(moreLinks, (link) => {
           return (
@@ -174,120 +188,15 @@ const MoreLinksBand = (): null | ReactElement => {
 };
 
 /**
- * The command a reader starts with, with a button that copies it, and the guide to read before running it.
- */
-const InstallCommand = (): ReactElement => {
-  return (
-    <div className="flex w-full max-w-xl flex-col gap-2">
-      <CodeBlock className="my-0 shadow-sm" title={install.title}>
-        <Pre>
-          <code className="px-4">{install.command}</code>
-        </Pre>
-      </CodeBlock>
-      <Link className="group inline-flex items-center gap-1.5 self-start text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground" to={install.guide.to}>
-        {install.guide.label}
-        <ForwardArrow />
-      </Link>
-    </div>
-  );
-};
-
-/**
- * The headline of the opening.
- */
-const HeroHeadline = (): ReactElement => {
-  return <h1 className="text-[clamp(2.5rem,7vw,4rem)] leading-[1] font-semibold tracking-[-0.035em] text-balance">{headline}</h1>;
-};
-
-/**
- * What the project is, below the headline.
- */
-const HeroPitch = (): ReactElement => {
-  return <p className="max-w-[60ch] text-lg text-pretty text-fd-muted-foreground">{pitch}</p>;
-};
-
-/**
- * The two links of the opening into the docs.
- */
-const HeroActions = (): ReactElement => {
-  return (
-    <div className="flex flex-wrap gap-3">
-      <Link className="rounded-full border border-transparent bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90" to={primaryAction.to}>
-        {primaryAction.label}
-      </Link>
-      <Link className="rounded-full border bg-fd-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent" to={DOCS_ROUTE}>
-        Read the docs
-      </Link>
-    </div>
-  );
-};
-
-/**
- * The opening with the project's backdrop beside its words on a wide screen, and above them on a narrow one.
- */
-const HeroBeside = (): ReactElement => {
-  return (
-    <section className="relative isolate flex flex-col gap-2 lg:min-h-[36rem] lg:justify-center">
-      <div aria-hidden="true" className="pointer-events-none relative -z-10 -mx-5 h-72 sm:h-80 lg:absolute lg:inset-y-[-3rem] lg:right-[-6rem] lg:mx-0 lg:h-auto lg:w-[44rem]">
-        <Backdrop />
-      </div>
-      <header className="flex max-w-[34rem] flex-col items-start gap-6 text-start">
-        <HeroHeadline />
-        <div className="max-w-[44ch] text-lg">
-          <HeroPitch />
-        </div>
-        <InstallCommand />
-        <HeroActions />
-      </header>
-    </section>
-  );
-};
-
-/**
- * The opening with the project's backdrop behind its words, across the whole screen from the navigation bar down: the
- * picture has the room above, and the words stand at its foot, on a wide screen the headline over what the project is
- * and the command to start with side by side. It is in the dark theme whatever the reader's, since the words stand on a
- * picture.
- */
-const HeroBehind = (): ReactElement => {
-  return (
-    <section className="dark relative isolate mx-[calc(50%-50vw)] -mt-4 flex flex-col justify-end bg-fd-background text-fd-foreground lg:-mt-10 lg:min-h-[min(100svh-3.5rem,72rem)]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <Backdrop />
-      </div>
-      <header className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-5 pt-72 pb-12 text-start sm:px-8 sm:pt-80 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-x-12 lg:pt-80">
-        <div className="lg:col-span-2">
-          <HeroHeadline />
-        </div>
-        <div className="flex flex-col gap-6">
-          <HeroPitch />
-          <HeroActions />
-        </div>
-        <InstallCommand />
-      </header>
-    </section>
-  );
-};
-
-/**
- * The top of the landing page: its words with the project's backdrop where the project places it.
- */
-const Hero = (): ReactElement => {
-  if (backdropPlacement !== 'behind') {
-    return <HeroBeside />;
-  }
-
-  return <HeroBehind />;
-};
-
-/**
  * One reason to use the project, as an entry of a ruled list.
  */
 const Highlight = ({ description, title }: DocsHighlight): ReactElement => {
   return (
     <li className="flex flex-col gap-1.5">
       <h3 className="font-medium tracking-[-0.01em]">{title}</h3>
-      <p className="text-sm text-pretty text-fd-muted-foreground">{description}</p>
+      <p className="text-sm text-pretty text-fd-muted-foreground">
+        <LandingText text={description} />
+      </p>
     </li>
   );
 };
