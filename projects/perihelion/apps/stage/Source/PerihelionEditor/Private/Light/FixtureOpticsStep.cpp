@@ -24,9 +24,19 @@ namespace Perihelion::FixtureOpticsAssets
 		 */
 		struct FWaves
 		{
+			/**
+			 * Each wave's direction times its wave number, radians a gate radius.
+			 */
 			TArray<FVector2D> Directions;
+
+			/**
+			 * Each wave's phase, radians.
+			 */
 			TArray<double> Phases;
 
+			/**
+			 * Draws a number of waves from a seed, their wave numbers between two bounds, radians a gate radius.
+			 */
 			FWaves(const int32 Seed, const int32 Count, const double Lowest, const double Highest)
 			{
 				const FRandomStream Stream(Seed);
@@ -39,6 +49,9 @@ namespace Perihelion::FixtureOpticsAssets
 				}
 			}
 
+			/**
+			 * The noise at a point, gate radii.
+			 */
 			double At(const FVector2D& Point) const
 			{
 				double Sum = 0.0;
@@ -62,12 +75,23 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * A shape strewn over a gobo: its centre, how far it reaches along and across, and its angle.
+		 * A shape strewn over a gobo, in gate radii.
 		 */
 		struct FStrewn
 		{
+			/**
+			 * Its middle.
+			 */
 			FVector2D Centre;
+
+			/**
+			 * How far it reaches from its middle, along and across.
+			 */
 			FVector2D Reach;
+
+			/**
+			 * The angle it lies at, radians.
+			 */
 			double Radians = 0.0;
 
 			/**
@@ -108,6 +132,9 @@ namespace Perihelion::FixtureOpticsAssets
 		class FGobos
 		{
 		public:
+			/**
+			 * Strews the leaves, shards and stars from their seeds: the gobos are the same on every run.
+			 */
 			FGobos() : Tangle(4101, 9, 3.0, 7.0), Water(4106, 12, 2.0, 6.0)
 			{
 				const FRandomStream LeafStream(4103);
@@ -152,6 +179,10 @@ namespace Perihelion::FixtureOpticsAssets
 				}
 
 				const double Angle = FMath::Atan2(Point.Y, Point.X);
+
+				/**
+				 * What etched metal passes: all where it is open, nothing where it is closed.
+				 */
 				const auto Open = [](const bool bIsOpen) {
 					return bIsOpen ? 1.0 : 0.0;
 				};
@@ -244,10 +275,29 @@ namespace Perihelion::FixtureOpticsAssets
 			}
 
 		private:
+			/**
+			 * The noise whose level lines are the Tangle's.
+			 */
 			FWaves Tangle;
+
+			/**
+			 * The noise of the Water glass's ripples.
+			 */
 			FWaves Water;
+
+			/**
+			 * The leaves strewn over the gobo Leaves.
+			 */
 			TArray<FStrewn> Leaves;
+
+			/**
+			 * The middles of the Shards' cells, some past the gate's edge so its cells there look cut off.
+			 */
 			TArray<FVector2D> Shards;
+
+			/**
+			 * The stars strewn over the gobo Stars.
+			 */
 			TArray<FStrewn> Stars;
 		};
 
@@ -383,6 +433,10 @@ namespace Perihelion::FixtureOpticsAssets
 			return MakeValue();
 		}
 
+		/**
+		 * Bakes the three textures, writes the two materials that sample them and compiles both; fails at the first
+		 * that does not.
+		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{
 			TArray<UTexture2D*> Baked;
