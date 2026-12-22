@@ -1,5 +1,4 @@
-import { engineLimit } from '@microeinhundert/harness-kit-shell-syntax';
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { engineLimit, thrownProblem } from '@microeinhundert/harness-kit-shell-syntax';
 import { Effect, Option } from 'effect';
 
 import { noteUnanswered, type Placing } from '#src/features/worktree/lib/main-checkout-places.ts';
@@ -23,7 +22,7 @@ export const readFailed = (problem: string, cause: unknown = problem) => {
 export const readingStopped = (cause: unknown) => {
   return Option.match(engineLimit(cause), {
     onNone: () => {
-      return readFailed(causeProblem(cause), cause);
+      return readFailed(thrownProblem(cause), cause);
     },
     onSome: (problem) => {
       return LineTooDeep.make({

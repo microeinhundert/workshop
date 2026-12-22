@@ -63,7 +63,7 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
-export { engineLimit } from '#src/features/syntax/model/thrown-error.ts';
+export { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-error.ts';
 
 export { allPipelines, commandWords, nestedScripts, redirectionWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 

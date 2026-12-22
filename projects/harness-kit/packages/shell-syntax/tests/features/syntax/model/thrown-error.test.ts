@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Function, MutableRef, Option, pipe, RegExp, Result, Schema, String } from 'effect';
+import { Array, Cause, Effect, Function, MutableRef, Option, pipe, RegExp, Result, Schema, String } from 'effect';
 
-import { engineLimit } from '#src/features/syntax/model/thrown-error.ts';
+import { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-error.ts';
 import { calledBelow, deepestCall } from '#tests/helpers/stack-edge.ts';
 
 /**
@@ -124,7 +124,31 @@ const SCHEMA_CALLS: readonly {
   },
 ];
 
-describe('engineLimit', () => {
+describe('A thrown error', () => {
+  it('is told by the error at its bottom, with the one it was thrown as', () => {
+    const defect = new TypeError('left is not a function');
+
+    const inSchema = Result.try(() => {
+      return Schema.is(
+        Schema.String.pipe(
+          Schema.check(
+            Schema.makeFilter(() => {
+              return Effect.runSync(Effect.die(defect));
+            }),
+          ),
+        ),
+      )('a');
+    });
+
+    assert.deepStrictEqual(Result.mapError(inSchema, thrownProblem), Result.fail('TypeError: left is not a function (thrown as Error: Type guard adapter can only return false for schema issues)'));
+    assert.deepStrictEqual(Array.map([defect, because(because(defect)), cyclic(), 'a text'], thrownProblem), [
+      'TypeError: left is not a function',
+      'TypeError: left is not a function (thrown as Error: a check stopped)',
+      'Error: a defect that names itself',
+      'a value that is no error',
+    ]);
+  });
+
   it.each(SCHEMA_CALLS)('finds the end of the call stack behind what a Schema throws for it: $call', ({ ask }) => {
     assert.deepStrictEqual(limitOf(Result.try(ask)), Option.some('RangeError: Maximum call stack size exceeded'));
   });

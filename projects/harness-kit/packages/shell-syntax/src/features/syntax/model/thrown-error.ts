@@ -16,14 +16,11 @@ const ThrownErrorSchema = Schema.Struct({
 const decodeThrownError = Schema.decodeUnknownOption(ThrownErrorSchema);
 
 /**
- * A thrown value in the words of its error.
+ * An error in its own words; none for a value that is no error.
  */
-const problemOf = (cause: unknown) => {
-  return Option.match(decodeThrownError(cause), {
-    onNone: Function.constant('a value that is no error'),
-    onSome: ({ message, name }) => {
-      return `${name}: ${message}`;
-    },
+const errorText = (cause: unknown) => {
+  return Option.map(decodeThrownError(cause), ({ message, name }) => {
+    return `${name}: ${message}`;
   });
 };
 
@@ -70,11 +67,33 @@ const causesOf = (cause: unknown) => {
 };
 
 /**
+ * What was thrown, for a person who looks for its reason: the error at the bottom of its causes, and the one it was
+ * thrown as where that is another. A Schema's call names itself alone ("Constructor adapter can only throw schema
+ * issues") where a check or the engine threw inside it.
+ */
+export const thrownProblem = (cause: unknown) => {
+  const errors = Array.getSomes(Array.map(causesOf(cause), errorText));
+
+  if (!Array.isReadonlyArrayNonEmpty(errors)) {
+    return 'a value that is no error';
+  }
+
+  const thrown = Array.headNonEmpty(errors);
+  const bottom = Array.lastNonEmpty(errors);
+
+  if (bottom === thrown) {
+    return thrown;
+  }
+
+  return `${bottom} (thrown as ${thrown})`;
+};
+
+/**
  * The limit of the engine an error names itself, not through its cause.
  */
 const ownLimit = (cause: unknown) => {
   if (cause instanceof RangeError) {
-    return Option.some(problemOf(cause));
+    return errorText(cause);
   }
 
   if (!(cause instanceof SyntaxError)) {
@@ -111,7 +130,7 @@ export const parseStop = (cause: unknown) => {
     onNone: () => {
       return ParseStop.make({
         kind: 'defect',
-        problem: problemOf(cause),
+        problem: thrownProblem(cause),
       });
     },
     onSome: (problem) => {
