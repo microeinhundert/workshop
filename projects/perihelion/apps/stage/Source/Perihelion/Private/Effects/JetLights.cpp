@@ -92,6 +92,7 @@ namespace Perihelion::JetLights
 					.Beam = RigLights::BeamFor(Pose, Light, RigLights::Reach),
 					.FlatShare = Light.FlatShare,
 					.Candelas = Light.Color * static_cast<float>(Light.Candelas),
+					.Head = Index,
 				});
 			}
 		}

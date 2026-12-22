@@ -17,8 +17,11 @@
 #include "Misc/App.h"
 #include "UObject/UObjectIterator.h"
 
+#include "BeamCut.h"
+#include "EffectDevices.h"
 #include "FixtureColor.h"
 #include "FixturePersonality.h"
+#include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
 #include "RigLights.h"
@@ -279,44 +282,34 @@ namespace
 	}
 
 	/**
-	 * What the beams' material reads of a head's image.
+	 * The plumes that stand over the CO2 jets in a frame.
 	 */
-	struct FBeamImage
+	TArray<PlumeBlock::FPlume> PlumesOf(const FShowFrame& Frame)
 	{
-		/**
-		 * Its tile in the images' atlas, -1 for a disc.
-		 */
-		int32 Tile = -1;
+		TArray<PlumeBlock::FPlume> Plumes;
+		const TConstArrayView<FVector> Nozzles = PropsLayout::Co2Nozzles();
 
-		/**
-		 * The share of its field's radius a disc is flat over.
-		 */
-		double FlatShare = 0.0;
+		for (int32 Jet = 0; Jet < Nozzles.Num(); ++Jet)
+		{
+			const FVector Outlet = Nozzles[Jet] + FVector(0.0, EffectDevices::Co2Jet.OutletHeightMetres, 0.0);
 
-		/**
-		 * The distance the head is focused at, metres.
-		 */
-		double FocusMetres = 0.0;
+			if (const TOptional<PlumeBlock::FPlume> Plume = PlumeBlock::JetPlumeAt(Frame.Show.Effects.Devices.Co2Jets[Jet].Shot, Outlet))
+			{
+				Plumes.Add(*Plume);
+			}
+		}
 
-		/**
-		 * The share of the light that crosses a frost.
-		 */
-		double FrostShare = 0.0;
-
-		/**
-		 * How far the frosts spread that light, a Gaussian's deviation over the field's radius.
-		 */
-		double FrostSpread = 0.0;
-	};
+		return Plumes;
+	}
 
 	/**
 	 * Writes a head's beam into its instance as the beams' mesh and material take it (`RigLights::BeamDataFloats`),
 	 * where it changed past what the eye sees; says whether the transform and the data did. The cone runs from the apex
 	 * to the beam's end, as wide there as the beam's field; the data is in the world the component stands in.
 	 */
-	TPair<bool, bool> StoreBeam(FTransform& Transform, const TArrayView<float> Data, const FTransform& Component, const RigLights::FHeadLight& Light, const RigLights::FHeadBeam* const Beam, const FVector& Right, const FBeamImage& Image)
+	TPair<bool, bool> StoreBeam(FTransform& Transform, const TArrayView<float> Data, const FTransform& Component, const RigLights::FHeadLight& Light, const RigLights::FHeadBeam* const Beam, const RigLights::FShownImage& Image, const BeamCut::FBeamCut& Cut)
 	{
-		static_assert(RigLights::BeamDataFloats == 20, "A beam is its apex, axis, field's tangent, lens and end distances, intensity, image's right, tile, flat share, focus and frosts.");
+		static_assert(RigLights::BeamDataFloats == 23, "A beam is its apex, axis, field's tangent, lens and end distances, intensity, image's right, tile, flat share, focus, frosts and cut.");
 		constexpr int32 IntensityIndex = 9;
 
 		FTransform Wanted = Hidden;
@@ -329,12 +322,14 @@ namespace
 
 			const FVector Apex = Component.TransformPosition(StageSpace::Position(Beam->Apex));
 			const FVector Axis = Component.TransformVectorNoScale(StageSpace::Direction(Beam->Axis));
-			const FVector ImageRight = Component.TransformVectorNoScale(Right);
+			const FVector ImageRight = Component.TransformVectorNoScale(StageSpace::Direction(Image.Right));
+			// A cut that begins and ends in one place would have no way to fall over.
+			const double CutEnd = FMath::Max(Cut.To, Cut.From + 0.01);
 			const FLinearColor Intensity = Light.Color * static_cast<float>(Light.Candelas);
 			const float Written[RigLights::BeamDataFloats] = {static_cast<float>(Apex.X), static_cast<float>(Apex.Y), static_cast<float>(Apex.Z), static_cast<float>(Axis.X), static_cast<float>(Axis.Y), static_cast<float>(Axis.Z),
 				static_cast<float>(Beam->TanHalfAngle), static_cast<float>(Beam->Start * StageSpace::CentimetresPerMetre), static_cast<float>(Beam->End * StageSpace::CentimetresPerMetre), Intensity.R, Intensity.G, Intensity.B, static_cast<float>(ImageRight.X),
 				static_cast<float>(ImageRight.Y), static_cast<float>(ImageRight.Z), static_cast<float>(Image.Tile), static_cast<float>(Image.FlatShare), static_cast<float>(Image.FocusMetres * StageSpace::CentimetresPerMetre),
-				static_cast<float>(Image.FrostShare), static_cast<float>(Image.FrostSpread)};
+				static_cast<float>(Image.FrostShare), static_cast<float>(Image.FrostSpread), static_cast<float>(Cut.From * StageSpace::CentimetresPerMetre), static_cast<float>(CutEnd * StageSpace::CentimetresPerMetre), static_cast<float>(Cut.Passes)};
 			FMemory::Memcpy(Values, Written, sizeof(Values));
 		}
 
@@ -525,6 +520,16 @@ void UPerihelionRigLightsPart::Build()
 	ShowFrame(FShowFrame());
 }
 
+RigLights::FShownImage UPerihelionRigLightsPart::ShownImage(const int32 Head) const
+{
+	return HeadImages.IsValidIndex(Head) ? HeadImages[Head] : RigLights::FShownImage();
+}
+
+UTextureRenderTarget2D* UPerihelionRigLightsPart::ShownImages() const
+{
+	return Images;
+}
+
 void UPerihelionRigLightsPart::PrepareCaches()
 {
 	if (LastStates.Num() == FixtureCount)
@@ -537,7 +542,7 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	BaseTransforms.Init(FTransform::Identity, FixtureCount);
 	YokeTransforms.Init(FTransform::Identity, FixtureCount);
 	HeadTransforms.Init(FTransform::Identity, FixtureCount);
-	ImageRights.Init(FVector::YAxisVector, FixtureCount);
+	HeadImages.Init(RigLights::FShownImage(), FixtureCount);
 	Tiles = FImageTiles();
 	ProjectedTiles.Init(INDEX_NONE, FixtureCount);
 	BeamTransforms.Init(Hidden, FixtureCount);
@@ -600,6 +605,11 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		bHasShown = false;
 	}
 
+	const TArray<PlumeBlock::FPlume> Plumes = PlumesOf(Frame);
+	// The frame after the last fog gives the beams their whole light back.
+	const bool bHadPlumes = bShowedPlumes || !Plumes.IsEmpty();
+	bShowedPlumes = !Plumes.IsEmpty();
+
 	// The range of heads whose poses, lenses, beams' transforms and beams' data changed, each written as one batch.
 	FInt32Interval Turned(FixtureCount, -1);
 	FInt32Interval Glowing(FixtureCount, -1);
@@ -631,7 +641,10 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		const FTrussState CarrierNow = Carrier ? *Carrier : FTrussState();
 		const bool bCarrierMoved = !IsSame(CarrierNow, LastCarriers[Index]);
 
-		if (bHasShown && !bCarrierMoved && IsSame(State, LastStates[Index]))
+		// A jet's fog moves through a beam that stands still, so while there is some every lit head is worked out.
+		const bool bIsCrossed = bHadPlumes && RigLights::Output(State) >= RigLights::DarkOutput;
+
+		if (bHasShown && !bCarrierMoved && !bIsCrossed && IsSame(State, LastStates[Index]))
 		{
 			continue;
 		}
@@ -650,7 +663,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 			BaseTransforms[Index] = StageSpace::Transform(FTransform(Pose.Base, Pose.Pivot));
 			YokeTransforms[Index] = StageSpace::Transform(FTransform(Pose.Yoke, Pose.Pivot));
 			HeadTransforms[Index] = StageSpace::Transform(FTransform(Pose.Head * LensOntoAxis, Pose.Pivot));
-			ImageRights[Index] = Axes.GetUnitAxis(EAxis::Y);
+			HeadImages[Index].Right = Pose.Beam ^ Pose.Top;
 			Lights[Index]->SetRelativeLocationAndRotation(StageSpace::Position(Pose.Lens), Axes.ToQuat());
 			Widen(Turned, Index);
 		}
@@ -680,7 +693,11 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, Strobe, Throw);
 		const RigLights::FHeadBeam Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light, Throw) : RigLights::FHeadBeam();
-		Shine(*Lights[Index], Light, Light.bIsLit ? RigLights::PoolCandelas(Light, Beam) : 0.0);
+		const BeamCut::FBeamCut Cut = Light.bIsLit ? BeamCut::CutBy(Plumes, Beam) : BeamCut::FBeamCut();
+		// The shaft and the pool lose the same light in the jets' fog, so they stay one beam.
+		Shine(*Lights[Index], Light, Light.bIsLit ? RigLights::PoolCandelas(Light, Beam) * Cut.Passes : 0.0);
+		RigLights::FShownImage& Shown = HeadImages[Index];
+		Shown = {.Tile = Tile, .FlatShare = Light.FlatShare, .FocusMetres = State.FocusDistance, .FrostShare = Image.FrostShare, .FrostSpread = Image.FrostBlur / Image.FieldRadius, .Right = Shown.Right};
 
 		if (StoreGlow(TArrayView<float>(LensData).Slice(Index * RigLights::LensDataFloats, RigLights::LensDataFloats), RigLights::GlowFor(State, Image, Light)))
 		{
@@ -697,9 +714,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		if (Beams)
 		{
-			const FBeamImage BeamImage = {.Tile = Tile, .FlatShare = Light.FlatShare, .FocusMetres = State.FocusDistance, .FrostShare = Image.FrostShare, .FrostSpread = Image.FrostBlur / Image.FieldRadius};
-			const TPair<bool, bool> Stored =
-				StoreBeam(BeamTransforms[Index], TArrayView<float>(BeamData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats), Beams->GetComponentTransform(), Light, Light.bIsLit ? &Beam : nullptr, ImageRights[Index], BeamImage);
+			const TPair<bool, bool> Stored = StoreBeam(BeamTransforms[Index], TArrayView<float>(BeamData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats), Beams->GetComponentTransform(), Light, Light.bIsLit ? &Beam : nullptr, Shown, Cut);
 
 			if (Stored.Key)
 			{

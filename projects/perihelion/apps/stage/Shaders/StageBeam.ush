@@ -212,10 +212,11 @@ float3 StageBeamShaft(Texture2D Images, SamplerState ImagesSampler, FStageBeamIm
  *
  * Each sample reads the air where it lies: its haze (`HazeDensities` and `Anisotropy` are `StageHaze`'s) and the mist
  * in it, `Mist` strong (`StageHazeMist`). The beam's light thins as the haze scatters it out on its way from the lens,
- * at `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`).
+ * at `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`), and once more where a CO2 jet's
+ * fog crosses it: `Cut` is from where to where along the axis the fog takes its light, and the share that passes.
  */
 float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Texture3D Air, SamplerState AirSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
-	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float Anisotropy, float BeamExtinction)
+	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float Anisotropy, float BeamExtinction, float3 Cut)
 {
 	const int Samples = 12;
 	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
@@ -269,7 +270,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		const float Haze = lerp(lerp(Hazes[0], Hazes[1], saturate(Through)), Hazes[2], saturate(Through - 1.0));
 		const float Scattering = Haze * StageHazeMist(Air, AirSampler, StageHazePlanFromWorld(Point), Seconds, Footprint, Mist);
 		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
-		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01);
+		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01) * lerp(1.0, Cut.z, smoothstep(Cut.x, Cut.y, Along));
 
 		Sum += Scattering * Phase * Crossed * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, frac(BlurPoint + Index * float2(0.7548777, 0.5698403)));
 	}

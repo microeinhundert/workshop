@@ -43,9 +43,10 @@ namespace Perihelion::JetFog
 	inline constexpr const TCHAR* LightCountParameter = TEXT("LightCount");
 
 	/**
-	 * How many vectors a head takes: its beam's apex and half angle's tangent; its axis and flat share; its candela.
+	 * How many vectors a head takes: its beam's apex and half angle's tangent; its axis and flat share; its candela and
+	 * focus, metres; its image's right and tile in the images' atlas, -1 for a disc; its frosts' share and spread.
 	 */
-	inline constexpr int32 VectorsPerLight = 3;
+	inline constexpr int32 VectorsPerLight = 5;
 
 	/**
 	 * The box a jet's fog stays in, metres: about its outlet across, and from it up.

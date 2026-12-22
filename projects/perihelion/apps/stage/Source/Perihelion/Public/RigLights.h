@@ -34,10 +34,11 @@ namespace Perihelion::RigLights
 	 * custom data floats, the apex (3), the axis (3), the tangent of the half angle its field fills, the lens's and the
 	 * end's distances from the apex along the axis, the intensity on the axis as linear colour times candela (3), the
 	 * image's right (3; its up is the axis crossed with it), the image's tile in the images' atlas (-1 for a disc,
-	 * `FixtureOptics`), the share of the field a disc is flat over, the focus distance, and the frosts' share and
-	 * spread, a Gaussian's deviation over the field's radius.
+	 * `FixtureOptics`), the share of the field a disc is flat over, the focus distance, the frosts' share and spread, a
+	 * Gaussian's deviation over the field's radius, and where from and to along the axis the jets' fog cuts the beam
+	 * and the share of its light that passes (3, `BeamCut`).
 	 */
-	inline constexpr int32 BeamDataFloats = 20;
+	inline constexpr int32 BeamDataFloats = 23;
 
 	/**
 	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each lens scatters, seen from
@@ -195,6 +196,42 @@ namespace Perihelion::RigLights
 		 * How far along the axis from the apex the beam ends, metres.
 		 */
 		double End = 0.0;
+	};
+
+	/**
+	 * The image a head's beam carries, as what the beam lights reads it: a tile of the images' atlas, or an open disc.
+	 */
+	struct FShownImage
+	{
+		/**
+		 * Its tile in the images' atlas (`FixtureOptics::ImagesParameter`), -1 for a disc.
+		 */
+		int32 Tile = -1;
+
+		/**
+		 * The share of its field's radius a disc is flat over.
+		 */
+		double FlatShare = 0.0;
+
+		/**
+		 * The distance the head is focused at, metres.
+		 */
+		double FocusMetres = 0.0;
+
+		/**
+		 * The share of the light that crosses a frost.
+		 */
+		double FrostShare = 0.0;
+
+		/**
+		 * How far the frosts spread that light, a Gaussian's deviation over the field's radius.
+		 */
+		double FrostSpread = 0.0;
+
+		/**
+		 * The image's right, of unit length and square to the beam, in the stage plan's frame.
+		 */
+		FVector Right = FVector::XAxisVector;
 	};
 
 	/**

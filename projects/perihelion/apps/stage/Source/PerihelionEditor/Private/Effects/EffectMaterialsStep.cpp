@@ -4,6 +4,7 @@
 #include "EffectDevices.h"
 #include "Effects/JetFogMaterial.h"
 #include "Effects/ParticleExpressions.h"
+#include "FixtureOptics.h"
 #include "JetFog.h"
 #include "Kernel/CollectionWriter.h"
 #include "Kernel/GeneratorContext.h"
@@ -271,8 +272,11 @@ namespace Perihelion::EffectMaterials
 	}
 }
 
-// The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection of the plumes that stand in the air, which the beams' materials read.
-PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, Textures)
+/**
+ * The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection of
+ * the plumes that stand in the air, which the jets' fog reads.
+ */
+PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, Textures)
 {
 	using namespace Perihelion;
 
@@ -299,7 +303,7 @@ PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, Sho
 		}
 	}
 
-	const TCHAR* const PictureNames[] = {SurfaceTextures::Turbulence};
+	const TCHAR* const PictureNames[] = {SurfaceTextures::Turbulence, FixtureOptics::BlankImages};
 	const TValueOrError<TArray<UTexture*>, FString> Pictures = SurfaceGraph::FindTextures(Context, PictureNames);
 
 	if (Pictures.HasError())
@@ -333,7 +337,7 @@ PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, Sho
 	}),
 		MaterialAssetWriter::WriteGraphMaterial(Context, JetFog::Material, JetFogMaterial::Settings(),
 			[&Plumes, &Pictures](FMaterialGraph& Graph) {
-		return JetFogMaterial::Build(Graph, Plumes, *Pictures.GetValue()[0]);
+		return JetFogMaterial::Build(Graph, Plumes, *Pictures.GetValue()[0], *Pictures.GetValue()[1]);
 	}),
 	};
 

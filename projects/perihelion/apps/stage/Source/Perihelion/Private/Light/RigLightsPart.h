@@ -5,6 +5,7 @@
 #include "CanvasMips.h"
 #include "FixtureOptics.h"
 #include "Light/ImageTiles.h"
+#include "RigLights.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -61,6 +62,17 @@ public:
 	 * The rig lights the stage: a spot light another actor of the map placed as a stand-in for it is turned off.
 	 */
 	void BeginPlay() override;
+
+	/**
+	 * The image a head's beam carries as last shown, for what the beam lights beside the rig's own shafts and pools; an
+	 * open disc for a head that was never shown.
+	 */
+	Perihelion::RigLights::FShownImage ShownImage(int32 Head) const;
+
+	/**
+	 * The atlas the images' tiles are in; null until play and in a world that draws none.
+	 */
+	UTextureRenderTarget2D* ShownImages() const;
 
 protected:
 	/**
@@ -192,9 +204,14 @@ private:
 	TArray<FTransform> HeadTransforms;
 
 	/**
-	 * Each head's image's right in the part's frame: its light's y axis.
+	 * The image each head's beam carried in the last frame.
 	 */
-	TArray<FVector> ImageRights;
+	TArray<Perihelion::RigLights::FShownImage> HeadImages;
+
+	/**
+	 * Whether a CO2 jet's fog stood in the air in the last frame.
+	 */
+	bool bShowedPlumes = false;
 
 	/**
 	 * The images' atlas; none until play, nor in a world that cannot render.

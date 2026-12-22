@@ -54,7 +54,7 @@ namespace Perihelion::FixtureBeamAssets
 			Image.FrostSpread = FrostSpread;
 			Image.LensRadius = LensRadius;
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
-			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, Anisotropy, BeamExtinction);
+			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, Anisotropy, BeamExtinction, Cut);
 			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image));
 		)");
 
@@ -83,6 +83,7 @@ namespace Perihelion::FixtureBeamAssets
 				{TEXT("Shape"), Graph.PerInstanceCustomData3(15, FLinearColor(-1.0f, RigLights::FlatShare, 2000.0f))},
 				{TEXT("FrostShare"), Graph.PerInstanceCustomData(18, 0.0f)},
 				{TEXT("FrostSpread"), Graph.PerInstanceCustomData(19, 0.0f)},
+				{TEXT("Cut"), Graph.PerInstanceCustomData3(20, FLinearColor(0.0f, 1.0f, 1.0f))},
 				{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},
 				{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre)},
 				{TEXT("Point"), Graph.WorldPosition()},
