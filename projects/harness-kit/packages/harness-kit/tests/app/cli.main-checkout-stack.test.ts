@@ -126,21 +126,27 @@ layer(NodeServices.layer, {
         const hook = yield* bundledHook;
 
         /**
-         * The depths halved once, by what one process answers in the middle.
+         * The depths halved once, by what one process answers in the middle; an answer that is no refusal for either
+         * reason ends the test, as it does at the edge.
          */
         const halved = ([held, lost]: Depths) => {
           const middle = Math.floor((held + lost) / 2);
 
-          return Effect.map(hook(line(middle)), ({ stderr }): Depths => {
-            if (String.includes(stderr, REACHES)) {
+          return Effect.map(hook(line(middle)), (run): Depths => {
+            if (isRefusedFor(REACHES)(run)) {
               return [middle, lost];
             }
+
+            assert.include(run.stderr, NESTS);
 
             return [held, middle];
           });
         };
 
         const [, edge] = yield* Effect.reduce(Array.range(1, HALVINGS), Function.constant(depths), halved);
+
+        // The edge was found: some process could not hold the line there.
+        assert.isBelow(edge, depths[1]);
 
         const runs = yield* Effect.forEach(Array.flatten([Array.replicate(line(edge - 1), RUNS), Array.replicate(line(edge), RUNS)]), hook, {
           concurrency: 4,
@@ -150,8 +156,6 @@ layer(NodeServices.layer, {
         const past = Array.filter(runs, isRefusedFor(NESTS));
 
         assert.deepStrictEqual(Array.difference(runs, [...reached, ...past]), []);
-        // The edge was found: some process could not hold the line.
-        assert.isAbove(past.length, 0);
       });
     },
     CASE_TIMEOUT,
