@@ -1,28 +1,45 @@
 #pragma once
 
-// A puff of dense fog drawn on a particle's sprite as the lit, billowing body it is rather than a flat card: a ball whose surface the billows break (`T_Billows`), with the surface's normal and
-// depth, so the stage's lights fall on it as on any solid thing, its neighbours run into it, and a beam that crosses it lands on it. It is drawn as opaque as its fog is thick: a pixel shows the
-// puff or what stands behind it, by how much the fog hides there against a threshold that differs from pixel to pixel, frame to frame and puff to puff, which the temporal upscaler averages into
-// a cloud. Dense fog comes out solid with a crisp edge, and thinning fog tears and dissolves.
+/**
+ * A puff of dense fog drawn on a particle's sprite as the lit, billowing body it is rather than a flat card: a ball
+ * whose surface the billows break (`T_Billows`), with the surface's normal and depth, so the stage's lights fall on it
+ * as on any solid thing, its neighbours run into it, and a beam that crosses it lands on it. It is drawn as opaque as
+ * its fog is thick: a pixel shows the puff or what stands behind it, by how much the fog hides there against a
+ * threshold that differs from pixel to pixel, frame to frame and puff to puff, which the temporal upscaler averages
+ * into a cloud. Dense fog comes out solid with a crisp edge, and thinning fog tears and dissolves.
+ */
 
-// A puff's body where a pixel looks through it.
+/**
+ * A puff's body where a pixel looks through it.
+ */
 struct FStagePuff
 {
-	// How deep the ray runs through the ball as a share of its middle's, squared: 1 through the middle of a smooth ball, 0 or below past its edge.
+	/**
+	 * How deep the ray runs through the ball as a share of its middle's, squared: 1 through the middle of a smooth
+	 * ball, 0 or below past its edge.
+	 */
 	float Body;
 
-	// How far the pixel lies from the domes' tops down in the creases between them, 0 to 1.
+	/**
+	 * How far the pixel lies from the domes' tops down in the creases between them, 0 to 1.
+	 */
 	float Crease;
 
-	// The surface's normal in the sprite's tangent space.
+	/**
+	 * The surface's normal in the sprite's tangent space.
+	 */
 	float3 Normal;
 };
 
-// The puff's body at a sprite's texture coordinates. `Random` in [0, 1) picks the puff's own billows; `Billows` holds their height in red and its slopes, over the tile, in green and blue as
-// shares of `SlopeRange` about a half; `Roughness` is how deep the creases cut, as a share of the ball's radius squared.
+/**
+ * The puff's body at a sprite's texture coordinates. `Random` in [0, 1) picks the puff's own billows; `Billows` holds
+ * their height in red and its slopes, over the tile, in green and blue as shares of `SlopeRange` about a half;
+ * `Roughness` is how deep the creases cut, as a share of the ball's radius squared.
+ */
 FStagePuff StagePuff(float2 Coordinates, float Random, Texture2D Billows, SamplerState BillowsSampler, float SlopeRange, float Roughness)
 {
-	// How much of the billows' tile a sprite spans to each side of its middle, for the large lobes and the small ones on them, and the share of the relief the small ones hold.
+	// How much of the billows' tile a sprite spans to each side of its middle, for the large lobes and the small ones
+	// on them, and the share of the relief the small ones hold.
 	const float Large = 0.24;
 	const float Small = 0.83;
 	const float SmallShare = 0.42;
@@ -43,17 +60,24 @@ FStagePuff StagePuff(float2 Coordinates, float Random, Texture2D Billows, Sample
 	return Puff;
 }
 
-// The optical depth of the fog a ray crosses in a puff: its extinction at its centre, per metre, falls as (1 - r² / R²)² to its edge, which integrates along the ray to 16/15 of the radius times the
-// body to the power 5/2. As its snow goes (`SnowLeft` from 1 to 0) the creases between its billows dry first, so it tears into shreds rather than fading as one.
+/**
+ * The optical depth of the fog a ray crosses in a puff: its extinction at its centre, per metre, falls as (1 - r² /
+ * R²)² to its edge, which integrates along the ray to 16/15 of the radius times the body to the power 5/2. As its snow
+ * goes (`SnowLeft` from 1 to 0) the creases between its billows dry first, so it tears into shreds rather than fading
+ * as one.
+ */
 float StagePuffDepth(FStagePuff Puff, float Extinction, float RadiusMetres, float SnowLeft)
 {
 	const float Held = saturate(1.0 + (1.0 - SnowLeft) * (1.2 - Puff.Crease * 5.0));
 	return Extinction * RadiusMetres * (16.0 / 15.0) * pow(saturate(Puff.Body), 2.5) * Held;
 }
 
-// 1 where the pixel shows the puff and 0 where it shows what stands behind it, so that the frames' mean is what the fog hides. The threshold is Jimenez's interleaved gradient noise, moved along
-// each frame, offset by the puff's own number so that two puffs one behind the other hide more than one. What the fog hides is steepened about a half, which keeps the pixels that change from
-// frame to frame to a narrow band along its edge.
+/**
+ * 1 where the pixel shows the puff and 0 where it shows what stands behind it, so that the frames' mean is what the fog
+ * hides. The threshold is Jimenez's interleaved gradient noise, moved along each frame, offset by the puff's own number
+ * so that two puffs one behind the other hide more than one. What the fog hides is steepened about a half, which keeps
+ * the pixels that change from frame to frame to a narrow band along its edge.
+ */
 float StagePuffMask(float OpticalDepth, float2 Pixel, float Random)
 {
 	const float2 Moved = Pixel + 5.588238 * float(View.StateFrameIndexMod8);
@@ -63,8 +87,11 @@ float StagePuffMask(float OpticalDepth, float2 Pixel, float Random)
 	return (Hidden - 0.5) * 2.5 + 0.5 > Threshold ? 1.0 : 0.0;
 }
 
-// The share of the light that falls on a cloud which comes out of its far side, by the diffusion of light through a slab that absorbs nothing: the rest is thrown back, which makes a cloud white. A
-// cloud of an optical depth lets through more the further forward it scatters.
+/**
+ * The share of the light that falls on a cloud which comes out of its far side, by the diffusion of light through a
+ * slab that absorbs nothing: the rest is thrown back, which makes a cloud white. A cloud of an optical depth lets
+ * through more the further forward it scatters.
+ */
 float StagePuffTransmission(float OpticalDepth, float Anisotropy)
 {
 	return 1.0 / (1.0 + 0.75 * (1.0 - Anisotropy) * OpticalDepth);

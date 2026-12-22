@@ -1,10 +1,16 @@
 #pragma once
 
-// The content of the small screens among the finishes, as linear colour relative to each screen's full brightness, which the finish material scales to nits. A point of a screen is its
-// mesh's first texture coordinate: u across, v down.
+/**
+ * The content of the small screens among the finishes, as linear colour relative to each screen's full brightness,
+ * which the finish material scales to nits. A point of a screen is its mesh's first texture coordinate: u across, v
+ * down.
+ */
 
-// A waveform screen: the track as thin bars, each its own height with a swell every few bars, blue up to the playhead in the middle and amber after it, scrolling on the beat over a faint
-// grid, with a row of cue marks along its top. Each player plays its own stretch of the track, by where it stands across the booth (`Across`, metres).
+/**
+ * A waveform screen: the track as thin bars, each its own height with a swell every few bars, blue up to the playhead
+ * in the middle and amber after it, scrolling on the beat over a faint grid, with a row of cue marks along its top.
+ * Each player plays its own stretch of the track, by where it stands across the booth (`Across`, metres).
+ */
 float3 StageWaveform(float2 Coordinates, float Across, FPerihelionShow Show)
 {
 	const float Track = Coordinates.x + Show.Beat * 0.041 + floor(Across * 1.72) * 0.375;
@@ -20,7 +26,9 @@ float3 StageWaveform(float2 Coordinates, float Across, FPerihelionShow Show)
 	return float3(0.005, 0.014, 0.025) + float3(0.026, 0.05, 0.08) * Grid + Played * Bars + 0.87 * Playhead + float3(0.15, 0.55, 0.72) * Marks;
 }
 
-// Meter bars: thirteen cyan bars on a deep blue face, each at its own level, which rises and falls over a few bars.
+/**
+ * Meter bars: thirteen cyan bars on a deep blue face, each at its own level, which rises and falls over a few bars.
+ */
 float3 StageMeterBars(float2 Coordinates, FPerihelionShow Show)
 {
 	const float Bar = floor(Coordinates.x * 13.0);

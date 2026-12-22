@@ -1,43 +1,66 @@
 #pragma once
 
-// The LED canvas's content: the act's screen look and the answer cue's motif over it, as linear colour relative to the canvas's full brightness, which each panel's material scales to nits
-// and lays its diodes and modules over. A point of the canvas is in the stage plan's metres, across from the centre line and up from the deck, and the picture is defined over the whole
-// plane, so the wall's panels, its wings' and the trusses' show one picture wherever they hang.
+/**
+ * The LED canvas's content: the act's screen look and the answer cue's motif over it, as linear colour relative to the
+ * canvas's full brightness, which each panel's material scales to nits and lays its diodes and modules over. A point of
+ * the canvas is in the stage plan's metres, across from the centre line and up from the deck, and the picture is
+ * defined over the whole plane, so the wall's panels, its wings' and the trusses' show one picture wherever they hang.
+ */
 
-// The centre of the wall's looks, metres across and up.
+/**
+ * The centre of the wall's looks, metres across and up.
+ */
 static const float2 StageWallCentre = float2(0.0, 10.4);
 
-// The radius the looks are laid out on, metres: the corona's rim sits at about 0.8 of it.
+/**
+ * The radius the looks are laid out on, metres: the corona's rim sits at about 0.8 of it.
+ */
 static const float StageLookRadius = 7.6;
 
-// A movement of the screens' content that turns a whole number of times in the score's 90 s, so it meets itself where the score loops: its angle in radians.
+/**
+ * A movement of the screens' content that turns a whole number of times in the score's 90 s, so it meets itself where
+ * the score loops: its angle in radians.
+ */
 float StageTurns(float Time, float TurnsInLoop)
 {
 	return Time * (2.0 * PI * TurnsInLoop / 90.0);
 }
 
-// How far the looks' noise has drifted, in noise cells: a third of a cell a second, eight of its four-cell tiles in the loop.
+/**
+ * How far the looks' noise has drifted, in noise cells: a third of a cell a second, eight of its four-cell tiles in the
+ * loop.
+ */
 float StageDrift(FPerihelionShow Show)
 {
 	return Show.Time * (32.0 / 90.0);
 }
 
-// Fractal noise at a point of a plane whose unit is one noise cell, from one of the turbulence texture's four fields (each four cells to its tile, five octaves): the screens' content
-// moves slowly across it, so it is read at its finest level.
+/**
+ * Fractal noise at a point of a plane whose unit is one noise cell, from one of the turbulence texture's four fields
+ * (each four cells to its tile, five octaves): the screens' content moves slowly across it, so it is read at its finest
+ * level.
+ */
 float4 StageNoise(Texture2D Turbulence, SamplerState TurbulenceSampler, float2 Point)
 {
 	return Texture2DSampleLevel(Turbulence, TurbulenceSampler, Point * 0.25, 0.0);
 }
 
-// A cosine wave of a phase, faded to its mean where the wave is finer than the pixel can hold, given the phase's change across one pixel.
+/**
+ * A cosine wave of a phase, faded to its mean where the wave is finer than the pixel can hold, given the phase's change
+ * across one pixel.
+ */
 float StageResolvedCos(float Phase, float PhaseFootprint)
 {
 	return cos(Phase) * PerihelionResolved(PhaseFootprint / (2.0 * PI));
 }
 
-// A coarse LED panel's diodes: each channel's light relative to the panel's mean, so a cell's light averages to 1. Each diode is a hot die imaged in its small lens, which flares out around
-// it, with the red, green and blue dies a little apart; between the diodes is the dark carrier. `Cell` is the point in pitches from the grid's origin and `Footprint` the pitches one pixel
-// spans: the dots widen to the pixel, which keeps each one's light, and merge to their mean as the pixel grows past the pitch, the light a camera's pixel gathers there. Lengths in metres.
+/**
+ * A coarse LED panel's diodes: each channel's light relative to the panel's mean, so a cell's light averages to 1. Each
+ * diode is a hot die imaged in its small lens, which flares out around it, with the red, green and blue dies a little
+ * apart; between the diodes is the dark carrier. `Cell` is the point in pitches from the grid's origin and `Footprint`
+ * the pitches one pixel spans: the dots widen to the pixel, which keeps each one's light, and merge to their mean as
+ * the pixel grows past the pitch, the light a camera's pixel gathers there. Lengths in metres.
+ */
 float3 StageDiodes(float2 Cell, float Footprint, float Pitch, float CoreRadius, float FlareRadius, float DieSpacing)
 {
 	// Most of a diode's light comes through as the die's image; the rest the lens spreads into a flare.
@@ -63,7 +86,10 @@ float3 StageDiodes(float2 Cell, float Footprint, float Pitch, float CoreRadius, 
 	return lerp(Light, 1.0, smoothstep(0.35, 1.0, Footprint));
 }
 
-// The corona's measures at a point, in the look's units: its noise fields and the signed distance outside its ragged rim.
+/**
+ * The corona's measures at a point, in the look's units: its noise fields and the signed distance outside its ragged
+ * rim.
+ */
 struct FStageCorona
 {
 	float2 Point;
@@ -87,7 +113,9 @@ FStageCorona StageCoronaAt(float2 WallPoint, Texture2D Turbulence, SamplerState 
 	return Corona;
 }
 
-// The corona's light: a dark disc ringed by a ragged rim of filaments and dust, with streams flowing off it.
+/**
+ * The corona's light: a dark disc ringed by a ragged rim of filaments and dust, with streams flowing off it.
+ */
 float StageCoronaLight(FStageCorona Corona, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
 	const float Drift = StageDrift(Show);
@@ -103,41 +131,56 @@ float StageCoronaLight(FStageCorona Corona, Texture2D Turbulence, SamplerState T
 	return Rim + smoothstep(0.85, 1.6, Corona.Radius) * pow(Stream, 5.0) * 3.4;
 }
 
-// The horizon: one dim band of wisps drifting across a dark wall.
+/**
+ * The horizon: one dim band of wisps drifting across a dark wall.
+ */
 float StageHorizonLight(FStageCorona Corona, FPerihelionShow Show)
 {
 	const float Band = abs(Corona.Point.y + 0.43 * sin(Corona.Point.x * 2.0 + StageTurns(Show.Time, 5.0)) + Corona.Billow - 0.5);
 	return 0.24 * pow(saturate(1.0 - Band), 6.0) * (0.2 + 5.0 * pow(Corona.Swirl, 3.0));
 }
 
-// The rings that pulse out over the corona, disc included, one ring a beat.
+/**
+ * The rings that pulse out over the corona, disc included, one ring a beat.
+ */
 float StageRingsLight(FStageCorona Corona, FPerihelionShow Show)
 {
 	return pow(0.5 + 0.5 * cos(24.0 * Corona.Radius - 2.0 * PI * Show.Beat + Corona.Swirl * 6.0), 12.0) * 0.68;
 }
 
-// The chevron: two ragged lines fanning out from the centre.
+/**
+ * The chevron: two ragged lines fanning out from the centre.
+ */
 float StageChevronLight(FStageCorona Corona)
 {
 	return 0.016 / (0.012 + abs(abs(Corona.Point.y) - 0.45 * abs(Corona.Point.x) + 0.26 * (Corona.Billow - 0.5))) + pow(Corona.Billow, 5.0) * 4.0;
 }
 
-// The colour of the looks drawn in the act's palette: the accent low and the key high, running to white where the light is strongest.
+/**
+ * The colour of the looks drawn in the act's palette: the accent low and the key high, running to white where the light
+ * is strongest.
+ */
 float3 StagePaletteColour(FStageCorona Corona, float Light, FPerihelionShow Show)
 {
 	const float3 Colour = lerp(Show.Secondary, Show.Primary, saturate(Corona.Swirl * 1.8 - 0.4 + Corona.Point.y * 0.23));
 	return Colour * Light + float3(0.55, 0.74, 1.0) * Light * Light * 0.24;
 }
 
-// The brightness of a panel of the stripes' patchwork, dealt anew every bar: each panel fades to its next level over the bar's first two beats and holds it for the others.
+/**
+ * The brightness of a panel of the stripes' patchwork, dealt anew every bar: each panel fades to its next level over
+ * the bar's first two beats and holds it for the others.
+ */
 float StagePatch(float2 Panel, FPerihelionShow Show)
 {
 	const float Bar = Show.Beat * 0.25;
 	return lerp(PerihelionHash(Panel + floor(Bar) - 1.0), PerihelionHash(Panel + floor(Bar)), smoothstep(0.0, 0.5, frac(Bar)));
 }
 
-// The stripes: dense vertical bars over a patchwork of panels that change every bar, with a brightness sweeping across, on the wall's lower half only. `Footprint` is the metres one pixel
-// spans across and up, which fades the bars and rows the pixel cannot hold.
+/**
+ * The stripes: dense vertical bars over a patchwork of panels that change every bar, with a brightness sweeping across,
+ * on the wall's lower half only. `Footprint` is the metres one pixel spans across and up, which fades the bars and rows
+ * the pixel cannot hold.
+ */
 float3 StageStripes(float2 WallPoint, float2 Footprint, FPerihelionShow Show, float3 Colour)
 {
 	const float Phase = WallPoint.x * 13.0 + 0.48 * sin(WallPoint.y * 0.74 + StageTurns(Show.Time, 14.0));
@@ -153,11 +196,15 @@ float3 StageStripes(float2 WallPoint, float2 Footprint, FPerihelionShow Show, fl
 	return WallPoint.y > 10.1 ? float3(0.009, 0.004, 0.002) * Patch : Colour * Level * Lower * Edge;
 }
 
-// The stripes' colours, linear: warm amber, and magenta.
+/**
+ * The stripes' colours, linear: warm amber, and magenta.
+ */
 static const float3 StageAmberStripes = float3(2.08, 0.75, 0.095);
 static const float3 StageMagentaStripes = float3(0.48, 0.045, 0.36);
 
-// One of the acts' screen looks (`EScreenLook`, whose values the Generator defines as `PERIHELION_LOOK_*`).
+/**
+ * One of the acts' screen looks (`EScreenLook`, whose values the Generator defines as `PERIHELION_LOOK_*`).
+ */
 float3 StageScreenLook(int Look, float2 WallPoint, float2 Footprint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
 	if (Look == PERIHELION_LOOK_AMBER_STRIPES || Look == PERIHELION_LOOK_MAGENTA_STRIPES)
@@ -187,8 +234,11 @@ float3 StageScreenLook(int Look, float2 WallPoint, float2 Footprint, Texture2D T
 	return StagePaletteColour(Corona, Light, Show) * 0.81;
 }
 
-// The distance in metres from a point to the answer cue's motif (`EScreenMotif`, defined as `PERIHELION_MOTIF_*`), mirrored about the centre line and moving over the cue's eight beats: lines wiping out, a diamond, a
-// ring, a wave, diagonal stripes, a growing box.
+/**
+ * The distance in metres from a point to the answer cue's motif (`EScreenMotif`, defined as `PERIHELION_MOTIF_*`),
+ * mirrored about the centre line and moving over the cue's eight beats: lines wiping out, a diamond, a ring, a wave,
+ * diagonal stripes, a growing box.
+ */
 float StageMotifDistance(float2 WallPoint, FPerihelionShow Show)
 {
 	const float Beat = Show.PhraseBeat - 8.0;
@@ -212,14 +262,18 @@ float StageMotifDistance(float2 WallPoint, FPerihelionShow Show)
 	}
 }
 
-// The wall's content at a point, sampled where a diode sits: the act's look, falling to the backdrop level under the cue's motif while the cue plays. `PixelPoint` is the point under the
-// pixel, whose change across the pixel tells how fine a pattern the pixel holds.
+/**
+ * The wall's content at a point, sampled where a diode sits: the act's look, falling to the backdrop level under the
+ * cue's motif while the cue plays. `PixelPoint` is the point under the pixel, whose change across the pixel tells how
+ * fine a pattern the pixel holds.
+ */
 float3 StageLedContent(float2 WallPoint, float2 PixelPoint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
 	const float2 Footprint = fwidth(PixelPoint);
 	float3 Look = StageScreenLook((int)round(Show.ScreenLook), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show);
 
-	// Over an act's last bar the next act's look crosses in; the wall draws two pictures then and one the rest of the time.
+	// Over an act's last bar the next act's look crosses in; the wall draws two pictures then and one the rest of the
+	// time.
 	BRANCH
 	if (Show.ActCross > 0.0)
 	{
