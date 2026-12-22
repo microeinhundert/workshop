@@ -170,7 +170,7 @@ void TestAnswers(const TCHAR* const Name, const UScriptStruct& Answer)
 	TestEqual(FString::Printf(TEXT("%s's parameters, its answer alone"), Name), static_cast<int32>(Function->NumParms), 1);
 
 	const FStructProperty* const Return = CastField<FStructProperty>(Function->GetReturnProperty());
-	TestTrue(FString::Printf(TEXT("%s answers %s"), Name, *Answer.GetName()), Return && Return->Struct == &Answer);
+	TestTrue(FString::Printf(TEXT("%s answers %s"), Name, *Answer.GetName()), Return != nullptr && Return->Struct == &Answer);
 }
 
 /** Why the API's fingerprint is not the one set for its version, naming the version to raise to and the fingerprint to add; none where it is. */
