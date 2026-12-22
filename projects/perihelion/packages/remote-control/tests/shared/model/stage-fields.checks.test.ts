@@ -92,20 +92,96 @@ describe('requireStageFields on the checks of a field', () => {
       schema: Schema.String.check(Schema.isMaxLength(8)),
       what: 'a text with a most length',
     },
+    {
+      schema: Schema.Record(Schema.String, Schema.Finite),
+      what: 'an object of any fields',
+    },
+    {
+      schema: Schema.Finite.check(
+        Schema.makeFilter((level) => {
+          return level !== 3;
+        }),
+      ),
+      what: 'a number with a check of its own',
+    },
+    {
+      schema: Schema.Array(
+        Schema.String.check(
+          Schema.makeFilter((text) => {
+            return text !== 'off';
+          }),
+        ),
+      ),
+      what: 'a list whose elements have a check of their own',
+    },
+    {
+      schema: Schema.Finite.check(
+        Schema.makeFilterGroup([
+          Schema.makeFilter((level) => {
+            return level !== 3;
+          }),
+        ]),
+      ),
+      what: 'a check of its own in a group of checks',
+    },
+    {
+      schema: Schema.String.check(Schema.isPattern(/^a/iu)),
+      what: 'a pattern no JSON Schema can write',
+    },
+    {
+      schema: Schema.FiniteFromString,
+      what: 'a number written as a text',
+    },
+    {
+      schema: Schema.URL,
+      what: 'an address, which is written as a text',
+    },
   ])('fails, naming the field, rather than leave out what no reference tells: $what', ({ schema }) => {
     assert.include(unreadMessage(requireLevel(schema)), 'level');
+  });
+
+  it('reads the fields of an object with a check of the whole, which the fields’ descriptions tell', () => {
+    const fields = requireLevel(
+      Schema.Struct({
+        end: Schema.Finite,
+      }).check(
+        Schema.makeFilter(({ end }) => {
+          return end !== 3;
+        }),
+      ),
+    );
+
+    assert.isUndefined(unreadMessage(fields));
+  });
+
+  it.each([
+    {
+      schema: Schema.String,
+      what: 'a text',
+    },
+    {
+      schema: Schema.Never,
+      what: 'nothing at all',
+    },
+  ])('fails where a command is no object: $what', ({ schema }) => {
+    const fields = requireStageFields({
+      client: schema,
+      wire: Schema.Struct({}),
+    });
+
+    assert.include(unreadMessage(fields), 'the whole object');
   });
 
   it('fails, naming the field, where the client has more words than the wire', () => {
     const fields = requireStageFields({
       client: Schema.Struct({
-        mode: Schema.Literals(['slow-fade', 'cut']),
+        mode: Schema.Literals(['slow-fade', 'cut', 'hold']),
       }),
       wire: Schema.Struct({
-        Mode: Schema.Literals(['SlowFade']),
+        Mode: Schema.Literals(['SlowFade', 'Cut']),
       }),
     });
 
-    assert.include(unreadMessage(fields), 'mode');
+    assert.include(unreadMessage(fields), 'The client has 3 words for mode and the wire 2');
   });
 });

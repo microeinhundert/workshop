@@ -1,6 +1,7 @@
-import { Effect, Predicate, Result, Schema } from 'effect';
+import { Array, Effect, Predicate, Result, Schema, SchemaAST } from 'effect';
 
 import { StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
+import { untoldFields } from '#src/shared/model/untold-fields.ts';
 
 /**
  * The words of a node, none where it names none. Every word the stage takes is a text.
@@ -14,11 +15,11 @@ const Properties = Schema.Record(Schema.String, Schema.JsonObject).pipe(Schema.w
 
 /**
  * The keywords of a node of the client's schema, which are those its reference tells, beside the two every object has
- * (`additionalProperties`, `required`). A node with any other is not read: an end of a range or a union passed over
- * would be printed as if it were not there.
+ * (`additionalProperties`, which says of a record what its fields take, and is then not read, and `required`). A node
+ * with any other is not read: an end of a range or a union passed over would be printed as if it were not there.
  */
 const ClientNodeSchema = Schema.Struct({
-  additionalProperties: Schema.optionalKey(Schema.Json),
+  additionalProperties: Schema.optionalKey(Schema.Boolean),
   default: Schema.optionalKey(Schema.Json),
   description: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))),
   enum: Words,
@@ -42,13 +43,16 @@ const WireNodeSchema = Schema.Struct({
   enum: Words,
   items: Schema.optionalKey(Schema.JsonObject),
   properties: Properties,
-  propertyNames: Schema.optionalKey(
-    Schema.Struct({
-      enum: Words,
-    }),
-  ),
+  propertyNames: Schema.Struct({
+    enum: Words,
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   type: Schema.String,
 });
+
+/**
+ * The type of the node that holds the fields of a command or an answer.
+ */
+const ObjectType = Schema.Literal('object');
 
 /**
  * A node of the client's schema.
@@ -68,9 +72,32 @@ const decodeClientNode = Schema.decodeUnknownResult(ClientNodeSchema, {
 });
 
 /**
+ * Reads the node of a whole command or answer of the client's schema, as `decodeClientNode` reads a field's.
+ */
+const decodeClientObject = Schema.decodeUnknownResult(
+  Schema.Struct({
+    ...ClientNodeSchema.fields,
+    type: ObjectType,
+  }),
+  {
+    onExcessProperty: 'error',
+  },
+);
+
+/**
  * Reads a node of the wire's schema.
  */
 const decodeWireNode = Schema.decodeUnknownResult(WireNodeSchema);
+
+/**
+ * Reads the node of a whole command or answer of the wire's schema.
+ */
+const decodeWireObject = Schema.decodeUnknownResult(
+  Schema.Struct({
+    ...WireNodeSchema.fields,
+    type: ObjectType,
+  }),
+);
 
 /**
  * The failure of a node that is not read, by the field it is of and the schema it is in.
@@ -103,13 +130,14 @@ export const requireWireNode = (field: string, node: Schema.Json | undefined) =>
 const WHOLE = 'the whole object';
 
 /**
- * The document of a schema as an object's node. A struct without a field takes anything but nothing (`not`), which is
+ * The document of a schema as an object's node. A struct without a field takes anything but `null` (`not`), which is
  * an object of no field here.
  */
 const objectDocument = (schema: Schema.Top) => {
   const document = Schema.toJsonSchemaDocument(schema).schema;
+  const isStruct = SchemaAST.isObjects(SchemaAST.toEncoded(schema.ast));
 
-  if (Predicate.hasProperty(document, 'not')) {
+  if (isStruct && Predicate.hasProperty(document, 'not')) {
     return {
       type: 'object',
     };
@@ -119,15 +147,29 @@ const objectDocument = (schema: Schema.Top) => {
 };
 
 /**
- * The node of the client's schema of a command or an answer.
+ * The node of the client's schema of a command or an answer. Fails on one that is no object, and on a field of which
+ * the document says less than the schema, since the node would tell a check of it as if it were not there.
  */
 export const requireClientObject = (schema: Schema.Top) => {
-  return Result.mapError(decodeClientNode(objectDocument(schema)), unread(WHOLE, 'client'));
+  const untold = untoldFields({
+    ast: schema.ast,
+    name: WHOLE,
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(untold)) {
+    return Result.fail(
+      StageFieldUnread.make({
+        message: `The client’s schema says more of ${Array.join(untold, ', ')} than a JSON Schema document can, so its reference would leave it out.`,
+      }),
+    );
+  }
+
+  return Result.mapError(decodeClientObject(objectDocument(schema)), unread(WHOLE, 'client'));
 };
 
 /**
  * The node of the wire's schema of a command or an answer.
  */
 export const requireWireObject = (schema: Schema.Top) => {
-  return Result.mapError(decodeWireNode(objectDocument(schema)), unread(WHOLE, 'wire'));
+  return Result.mapError(decodeWireObject(objectDocument(schema)), unread(WHOLE, 'wire'));
 };

@@ -88,7 +88,7 @@ const requireHeldNode = (name: string, wireName: string, holder: WireNode) => {
 const requireWritten = (name: string, wireName: string, holder: WireNode) => {
   return Result.gen(function* () {
     const written = yield* requireHeldNode(name, wireName, holder);
-    const isRepeated = Array.contains(written.propertyNames?.enum ?? [], wireName);
+    const isRepeated = Array.contains(written.propertyNames.enum, wireName);
 
     return {
       isRepeated,
@@ -331,8 +331,10 @@ const requireStageValue: ReadValue = (nodes) => {
  * client writes and reads with, so a reference made of them says what the client does: a number's range, steps and
  * whether it is whole, a list's most elements, and a field's words, default and description. Fails with
  * `StageFieldUnnamed` where the wire has no field of a client's field's name, and with `StageFieldUnread` where a
- * schema says something else, such as a least length or a union, rather than leave it out. A refinement of a whole
- * struct (an index beside a bank) has no form in a JSON Schema and is not seen: the fields' descriptions tell it.
+ * schema says something else, rather than leave it out: a check the document has (a least length, a union), one it
+ * cannot have (a field's own `Schema.makeFilter`, a pattern's flags), an object of any fields, a value written in
+ * another form, or a command that is no object. One thing alone passes: a refinement of a whole struct (an index
+ * beside a bank), which the fields' descriptions tell.
  */
 export const requireStageFields = ({ client, wire }: StageStruct) => {
   return Result.gen(function* () {
