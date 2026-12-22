@@ -174,12 +174,53 @@ export const isReadForField = (node: Construction): boolean => {
 const HELPER_LIMIT = 4;
 
 /**
- * Whether a call or a `new` gives a failure: it builds one itself, or it calls a function of the file that builds one
- * each time, itself or through another. Such a function returns nothing, on either branch of a conditional, that is no
- * failure and holds none ({@link heldBy}): a field of one is not enough. The body of a generator runs later than its
+ * How a function of the file is asked for a failure: whether it has to give one on each of its returns and branches or
+ * on one of them, and how many functions were followed to it.
+ */
+interface Asked {
+  readonly helpers: number;
+  readonly onEach: boolean;
+}
+
+/**
+ * Whether there are nodes, and each of them satisfies a condition.
+ */
+const holdOnEach = (nodes: readonly ESTree.Node[], condition: Predicate.Predicate<ESTree.Node>): boolean => {
+  return Array.isReadonlyArrayNonEmpty(nodes) && Array.every(nodes, condition);
+};
+
+/**
+ * Whether one of some nodes satisfies a condition.
+ */
+const holdOnOne = (nodes: readonly ESTree.Node[], condition: Predicate.Predicate<ESTree.Node>): boolean => {
+  return Array.some(nodes, condition);
+};
+
+/**
+ * What the function of the file that a call calls returns; nothing for a generator, whose body runs later than its
  * call.
  */
-export const givesFailure = (references: References, node: Construction, helpers = 0): boolean => {
+const returnedByCall = ({ sourceCode }: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
+  return pipe(
+    calledDefinition(sourceCode, call),
+    Option.filter(isRuntimeFunction),
+    Option.filter(({ generator }) => {
+      return !generator;
+    }),
+    Option.match({
+      onNone: Array.empty<ESTree.Node>,
+      onSome: (definition) => {
+        return returnedExpressions(sourceCode, definition);
+      },
+    }),
+  );
+};
+
+/**
+ * Whether a call or a `new` gives a failure: it builds one itself, or it calls a function of the file that does, itself
+ * or through another, by returning a failure or what holds one ({@link heldBy}): a field of one is not enough.
+ */
+const isFailureGiven = (references: References, node: Construction, { helpers, onEach }: Asked): boolean => {
   if (buildsFailure(references, node)) {
     return true;
   }
@@ -188,12 +229,19 @@ export const givesFailure = (references: References, node: Construction, helpers
     return false;
   }
 
+  const holds = onEach ? holdOnEach : holdOnOne;
+
   /**
-   * Whether a value is a failure or holds one, each time where it is chosen by a condition.
+   * Whether a value is a failure or holds one.
    */
   const keepsFailure = (value: ESTree.Node): boolean => {
-    return Array.every(alternativesOf(value), (alternative) => {
-      if (isConstruction(alternative) && givesFailure(references, alternative, helpers + 1)) {
+    return holds(alternativesOf(value), (alternative) => {
+      const asked: Asked = {
+        helpers: helpers + 1,
+        onEach,
+      };
+
+      if (isConstruction(alternative) && isFailureGiven(references, alternative, asked)) {
         return true;
       }
 
@@ -201,17 +249,26 @@ export const givesFailure = (references: References, node: Construction, helpers
     });
   };
 
-  return pipe(
-    calledDefinition(references.sourceCode, node),
-    Option.filter(isRuntimeFunction),
-    Option.exists((definition) => {
-      const returned = definition.generator ? [] : returnedExpressions(references.sourceCode, definition);
+  return holds(returnedByCall(references, node), keepsFailure);
+};
 
-      if (Array.isReadonlyArrayEmpty(returned)) {
-        return false;
-      }
+/**
+ * Whether a call or a `new` gives a failure each time it runs ({@link isFailureGiven}): a function of the file that
+ * fails only for some input gives none.
+ */
+export const givesFailure = (references: References, node: Construction): boolean => {
+  return isFailureGiven(references, node, {
+    helpers: 0,
+    onEach: true,
+  });
+};
 
-      return Array.every(returned, keepsFailure);
-    }),
-  );
+/**
+ * Whether a call or a `new` may give a failure ({@link isFailureGiven}), on one return or one branch at least.
+ */
+export const mayGiveFailure = (references: References, node: Construction): boolean => {
+  return isFailureGiven(references, node, {
+    helpers: 0,
+    onEach: false,
+  });
 };

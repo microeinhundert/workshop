@@ -31,7 +31,7 @@ const EQUALITIES = ['assert.deepEqual', 'assert.deepStrictEqual', 'assert.equal'
 /**
  * The assertions that their value does not equal another one.
  */
-const INEQUALITIES = ['assert.notDeepEqual', 'assert.notDeepStrictEqual', 'assert.notEqual', 'assert.notStrictEqual'];
+const INEQUALITIES = ['assert.notDeepEqual', 'assert.notEqual', 'assert.notStrictEqual'];
 
 /**
  * The matchers of `expect` that compare with an expected value.

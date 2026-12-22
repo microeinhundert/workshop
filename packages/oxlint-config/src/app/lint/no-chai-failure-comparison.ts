@@ -1,11 +1,9 @@
-import { Array, Function, HashMap, Option, pipe } from 'effect';
+import { Array, HashMap, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { namedDefinition } from '../../shared/lib/called-definition.ts';
-import { failureReferences, givesFailure, isConstruction } from '../../shared/lib/failure-constructions.ts';
-import { alternativesOf, heldBy } from '../../shared/lib/held-values.ts';
+import { failureReferences } from '../../shared/lib/failure-constructions.ts';
+import { holdsFailure } from '../../shared/lib/held-failures.ts';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
-import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * Both sides of a comparison of whole values, by the places of the arguments.
@@ -59,65 +57,6 @@ const CHAI_COMPARISONS = HashMap.make(
 );
 
 /**
- * How many levels of names, lists, objects and holders a value is followed through, which ends a constant that holds
- * itself.
- */
-const DEPTH_LIMIT = 10;
-
-/**
- * What a value stands for: what the `const` of the file it names holds, through further names, else itself.
- */
-const standsFor = (references: References, value: ESTree.Node, depth = 0): ESTree.Node => {
-  const written = unwrapSyntax(value);
-
-  if (depth > DEPTH_LIMIT) {
-    return written;
-  }
-
-  return Option.match(namedDefinition(references.sourceCode, written), {
-    onNone: Function.constant(written),
-    onSome: (definition) => {
-      return standsFor(references, definition, depth + 1);
-    },
-  });
-};
-
-/**
- * Whether a node builds a failure, in place or by a function of the file.
- */
-const isFailure = (references: References, node: ESTree.Node): boolean => {
-  return isConstruction(node) && givesFailure(references, node);
-};
-
-/**
- * Whether a value is a failure or holds one ({@link heldBy}), on one branch of a conditional at least. A field read
- * from a failure, or what another function makes of one, is none.
- */
-const holdsFailure = (references: References, value: ESTree.Node, depth = 0): boolean => {
-  const written = standsFor(references, value);
-
-  if (isFailure(references, written)) {
-    return true;
-  }
-
-  if (depth > DEPTH_LIMIT) {
-    return false;
-  }
-
-  const held = heldBy(references, written, (spread) => {
-    return standsFor(references, spread);
-  });
-
-  const branches = Array.filter(alternativesOf(written), (alternative) => {
-    return alternative !== written;
-  });
-
-  return Array.some([...held, ...branches], (part) => {
-    return holdsFailure(references, part, depth + 1);
-  });
-};
-
-/**
  * The arguments that a call of a deep comparison of Chai compares, none for any other call.
  */
 const comparedArguments = (assertions: References, call: ESTree.CallExpression): readonly ESTree.Argument[] => {
@@ -136,9 +75,10 @@ const comparedArguments = (assertions: References, call: ESTree.CallExpression):
 
 /**
  * Bans a failure in a deep comparison of Chai (`assert.deepStrictEqual(failure, Refused.make({ … }))`), on the
- * expected side, or on either where whole values are compared, also inside another value or held by a `const` of the
- * file: deep-eql compares an `Error` by its `name`, `message` and `code` alone, where `deepStrictEqual` of
- * `@effect/vitest/utils` compares every field.
+ * expected side, or on either where whole values are compared, also inside another value, held by a `const` or built by
+ * a function of the file, on one branch or in one `return` at least ({@link holdsFailure}): deep-eql compares an
+ * `Error` by its `name`, `message` and `code` alone, where `deepStrictEqual` of `@effect/vitest/utils` compares every
+ * field.
  *
  * Left out on purpose: two values the file builds neither of, a value held by a `let`, which may be another by then,
  * and `expect(…).toEqual(…)` of Vitest, whose equality is not Chai's and which the workspace's tests do not write.

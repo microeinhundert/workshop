@@ -52,6 +52,16 @@ ruleTester.run('house/no-chai-failure-comparison', noChaiFailureComparison, {
       name: 'failures a helper of the test builds, in a list and an object',
     },
     {
+      code: `${IMPORTS}const maybe = (count) => { return count > 1 ? LineBusy.make({ message: 'busy' }) : undefined; }; assert.deepStrictEqual(failure, maybe(2));`,
+      errors: [ERROR],
+      name: 'a helper of the test that builds one on one branch',
+    },
+    {
+      code: `${IMPORTS}const maybe = (count) => { if (count > 1) { return LineBusy.make({ message: 'busy' }); } return undefined; }; assert.deepStrictEqual(failure, Option.some(maybe(2)));`,
+      errors: [ERROR],
+      name: 'a helper of the test that builds one in one of its returns, inside another value',
+    },
+    {
       code: `${IMPORTS}assert.sameDeepMembers(failures, [LineBusy.make({ message: 'busy' })]);`,
       errors: [ERROR],
       name: 'a comparison of the members of a list',
