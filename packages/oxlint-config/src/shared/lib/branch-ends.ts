@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { constantValue } from './blind-functions.ts';
@@ -9,9 +9,15 @@ import { returnedExpressions } from './result-functions.ts';
 
 /**
  * The functions of `effect` that give what one of the functions they are given last returns: the cases of a `Match`,
- * and the `match` of a value with two forms.
+ * and the `match` of a value with a few forms.
  */
-const BRANCHING = /^(?:Match\.(?:discriminator\w*|literals\w*|not|orElse|tag\w*|typeTags|valueTags|when\w*)|(?:Array|Boolean|Exit|Option|Result|UndefinedOr)\.match)$/u;
+const BRANCHING = /^(?:Match\.(?:discriminator\w*|literals\w*|not|orElse|tag\w*|typeTags|valueTags|when\w*)|(?:Array|Boolean|DateTime|Duration|Exit|Option|Ordering|Result|UndefinedOr)\.match)$/u;
+
+/**
+ * The functions of `Match` of which a first call gives the one that takes the cases, as
+ * `Match.discriminator('kind')('a', f)` and `Match.typeTags<Kind>()({ … })` do.
+ */
+const CASES_SECOND = /^Match\.(?:discriminator\w*|typeTags)$/u;
 
 /**
  * What an effect ends with: an expression, or a function that is called with something the end does not say.
@@ -82,14 +88,16 @@ const functionsIn = ({ sourceCode }: References, argument: ESTree.Node): readonl
 };
 
 /**
- * The function a call names, also where a call gives the one that is called (`Match.discriminator('kind')('a', f)`).
+ * The path of the function that a call gives its cases to: the one it names, or the one whose first call gives it
+ * ({@link CASES_SECOND}). Any other curried call, as `Option.match({ … })(value)`, is given a value last, not cases.
  */
-const namedCallee = ({ callee }: ESTree.CallExpression): ESTree.Node => {
-  return Option.match(Option.liftPredicate<ESTree.Node, ESTree.CallExpression>(callee, isNodeOfType('CallExpression')), {
-    onNone: Function.constant(callee),
-    onSome: (outer): ESTree.Node => {
-      return outer.callee;
-    },
+const casesPath = (references: References, { callee }: ESTree.CallExpression): Option.Option<string> => {
+  if (callee.type !== 'CallExpression') {
+    return referencePath(references, callee);
+  }
+
+  return Option.filter(referencePath(references, callee.callee), (path) => {
+    return CASES_SECOND.test(path);
   });
 };
 
@@ -100,7 +108,7 @@ export const branchEnds = (references: References, node: ESTree.Node): Option.Op
   return pipe(
     Option.liftPredicate(node, isNodeOfType('CallExpression')),
     Option.filter((call) => {
-      return Option.exists(referencePath(references, namedCallee(call)), (path) => {
+      return Option.exists(casesPath(references, call), (path) => {
         return BRANCHING.test(path);
       });
     }),

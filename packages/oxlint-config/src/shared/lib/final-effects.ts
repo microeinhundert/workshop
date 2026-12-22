@@ -20,10 +20,16 @@ import { resolveVariable } from './scope.ts';
 const CONTINUING = ['Effect.andThen', 'Effect.flatMap'];
 
 /**
- * The functions of `Effect` that end an effect with a value of their own, or with what a handler makes of its failure.
+ * The functions of `Effect` that end an effect with a value of their own, or with what a handler makes of its failure,
+ * and those that make an effect which cannot fail of the value they are given (`Effect.succeed`, `Effect.logWarning`).
  * `Effect.map` with a function that reads nothing gives a value of its own too ({@link givesValue}).
  */
-const VALUE_STEP = /^Effect\.(?:as|catch\w*|exit|ignore|ignoreCause|match\w*|option|orElseSucceed|result)$/u;
+const VALUE_STEP = /^Effect\.(?:as|catch\w*|exit|ignore|ignoreCause|log\w*|match\w*|option|orElseSucceed|result|succeed\w*)$/u;
+
+/**
+ * The functions of `Match` that a pipe gives the value which is matched, not a matcher.
+ */
+const WHOLE_MATCH = ['Match.typeTags', 'Match.value', 'Match.valueTags'];
 
 /**
  * The functions of `Effect` that, called data-first, fail where the effect they are given first does.
@@ -128,14 +134,17 @@ const givesValue = (references: References, step: ESTree.Node): boolean => {
 
 /**
  * What a pipe ends with after a step of a `Match`: what it ended with before and what the case ends with that the step
- * adds ({@link branchEnds}), and nothing yet after `Match.value`, whose value is no effect.
+ * adds ({@link branchEnds}). A {@link WHOLE_MATCH}, which is given the value itself, leaves nothing of what came before,
+ * which is no effect.
  */
 const endsAfterCase = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
-  if (isReferenceTo(references, step, ['Match.value'])) {
-    return [];
+  const added = Option.getOrElse(branchEnds(references, step), Array.empty<End>);
+
+  if (isReferenceTo(references, calleeOf(calleeOf(step)), WHOLE_MATCH)) {
+    return added;
   }
 
-  return Array.appendAll(ends, Option.getOrElse(branchEnds(references, step), Array.empty<End>));
+  return Array.appendAll(ends, added);
 };
 
 /**
