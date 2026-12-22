@@ -1,6 +1,8 @@
 #include "Misc/AutomationTest.h"
 
 #include "Dom/JsonObject.h"
+#include "HttpServerRequest.h"
+#include "HttpServerResponse.h"
 #include "RCAllowedRemoteFunctionCall.h"
 #include "RCAllowedRemoteFunctionCallUtilities.h"
 #include "RemoteControlSettings.h"
@@ -387,6 +389,52 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("A field's"), RemoteControlGuard::BodyOf({TEXT("Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270."), FString(TEXT("Command.Fixtures[3].Parameters.Pan"))}),
 				FString(TEXT("{\"errorMessage\":\"Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.\",\"field\":\"Command.Fixtures[3].Parameters.Pan\"}")));
 			TestEqual(TEXT("A route's"), RemoteControlGuard::BodyOf({TEXT("The body is not a JSON object."), {}}), FString(TEXT("{\"errorMessage\":\"The body is not a JSON object.\"}")));
+		});
+
+		It(TEXT("carries the CORS headers of the engine's own answers to a page of the allowed origin and to a client that sends no origin, and none to a page of another origin (#2483)"), [this]() {
+			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
+			TestTrue(TEXT("The engine checks a request's origin"), Settings.bRestrictServerAccess);
+
+			// The engine's own answers' headers (WebRemoteControlInternalUtils.cpp, AddCORSHeaders).
+			const TPair<const TCHAR*, FString> EngineHeaders[] = {
+				{TEXT("Access-Control-Allow-Origin"), Settings.AllowedOrigin},
+				{TEXT("Access-Control-Allow-Methods"), TEXT("PUT, POST, GET, OPTIONS")},
+				{TEXT("Access-Control-Allow-Headers"), TEXT("Origin, X-Requested-With, Content-Type, Accept")},
+				{TEXT("Access-Control-Max-Age"), TEXT("600")},
+			};
+			const RemoteControlGuard::FRefusal Refusal{TEXT("Command.Zoom is 0.5, outside 1 to 7."), FString(TEXT("Command.Zoom"))};
+			const auto AnswerTo = [&Refusal](const TCHAR* const Origin) {
+				FHttpServerRequest Request;
+
+				if (Origin)
+				{
+					Request.Headers.Add(TEXT("Origin"), {Origin});
+				}
+
+				return RemoteControlGuard::AnswerOf(Refusal, Request);
+			};
+			const FString Allowed = Settings.AllowedOrigin;
+			const TPair<const TCHAR*, const TCHAR*> Readers[] = {{TEXT("A page of the allowed origin"), *Allowed}, {TEXT("A client that sends no origin"), nullptr}};
+
+			for (const TPair<const TCHAR*, const TCHAR*>& Reader : Readers)
+			{
+				const TUniquePtr<FHttpServerResponse> Answer = AnswerTo(Reader.Value);
+				TestEqual(FString::Printf(TEXT("%s is refused with 403"), Reader.Key), static_cast<int32>(Answer->Code), 403);
+
+				for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)
+				{
+					const TArray<FString>* const Values = Answer->Headers.Find(Header.Key);
+					TestEqual(FString::Printf(TEXT("%s reads %s"), Reader.Key, Header.Key), Values ? FString::Join(*Values, TEXT(", ")) : FString(TEXT("none")), Header.Value);
+				}
+			}
+
+			const TUniquePtr<FHttpServerResponse> Foreign = AnswerTo(TEXT("https://example.com"));
+			TestEqual(TEXT("A page of another origin is refused with 403"), static_cast<int32>(Foreign->Code), 403);
+
+			for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)
+			{
+				TestFalse(FString::Printf(TEXT("A page of another origin reads no %s"), Header.Key), Foreign->Headers.Contains(Header.Key));
+			}
 		});
 	});
 

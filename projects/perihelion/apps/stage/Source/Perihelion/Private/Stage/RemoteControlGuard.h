@@ -5,9 +5,11 @@
 #include "Containers/UnrealString.h"
 #include "HttpServerRequest.h"
 #include "Misc/Optional.h"
+#include "Templates/UniquePtr.h"
 
 class FJsonObject;
 class UFunction;
+struct FHttpServerResponse;
 
 /**
  * What Remote Control lets through to the stage, decided before the engine reads a request: a request preprocessor on Remote Control's router, which every HTTP request, every request a
@@ -42,6 +44,12 @@ namespace Perihelion::RemoteControlGuard
 
 	/** The body of the 403 a refusal answers with: Remote Control's own `errorMessage`, and `field` where the refusal names one. */
 	FString BodyOf(const FRefusal& Refusal);
+
+	/**
+	 * The answer to a refused request: 403 with `BodyOf`'s body and, where the request's origin is one the engine's origin check lets through (none, or the allowed origin), the CORS headers
+	 * the engine's own answers carry, so a page of the allowed origin reads why it was refused and a page of another origin reads nothing.
+	 */
+	TUniquePtr<FHttpServerResponse> AnswerOf(const FRefusal& Refusal, const FHttpServerRequest& Request);
 
 	/** Starts guarding Remote Control, where its web module serves. */
 	void Start();
