@@ -1,11 +1,12 @@
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, String } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { calledDefinition, writtenValue } from './called-definition.ts';
+import { DUAL_THRESHOLDS, UNARY_STEPS } from './effect-helpers.ts';
 import { fileSystemCallee } from './file-system-calls.ts';
-import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
-import { pipedSteps } from './pipe-calls.ts';
-import { referencePath, type References } from './references.ts';
+import { containsNode, isNodeOfType, isRuntimeFunction } from './node-types.ts';
+import { pipeCall, pipedSteps } from './pipe-calls.ts';
+import { isReferenceStartingWith, referencePath, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
@@ -38,6 +39,83 @@ export const isSurelyEffect = (references: References, expression: ESTree.Node):
       return isSurelyEffect(references, step);
     },
   });
+};
+
+/**
+ * A function of `Effect` that runs the effect it is given.
+ */
+const RUNS_EFFECT = /^Effect\.run(?:Callback|Fork|Promise|PromiseExit|Sync|SyncExit)$/u;
+
+/**
+ * Whether a function of `Effect` takes an effect as its first argument when it is called with a number of them: a run,
+ * a function of one effect (`Effect.exit(effect)`), or the data-first form of a dual (`Effect.map(effect, f)`).
+ */
+const startsWithEffect = (path: string, passed: number): boolean => {
+  if (RUNS_EFFECT.test(path)) {
+    return true;
+  }
+
+  if (!pipe(path, String.startsWith('Effect.'))) {
+    return false;
+  }
+
+  if (passed === 1) {
+    return HashSet.has(UNARY_STEPS, path);
+  }
+
+  return Option.exists(HashMap.get(DUAL_THRESHOLDS, path), (threshold) => {
+    return passed >= threshold;
+  });
+};
+
+/**
+ * Whether a step of a pipe is a function of `Effect`, or a call of one: `Effect.runPromise`, `Effect.map(f)`.
+ */
+const isEffectStep = (references: References, step: ESTree.Node): boolean => {
+  const node = unwrapSyntax(step);
+
+  if (node.type !== 'CallExpression') {
+    return isReferenceStartingWith(references, node, 'Effect.');
+  }
+
+  return isReferenceStartingWith(references, node.callee, 'Effect.');
+};
+
+/**
+ * Whether a call is used as an effect: it is yielded, its own `pipe` is called, `pipe` hands it to a step of `Effect`,
+ * or it is the effect a function of `Effect` is given ({@link startsWithEffect}). A call that gives a function is none
+ * of these: `pipe` may hand one on to a function the file does not show.
+ */
+export const isUsedAsEffect = (references: References, call: ESTree.CallExpression): boolean => {
+  const { parent } = call;
+
+  return Match.value(parent).pipe(
+    Match.discriminator('type')('YieldExpression', ({ delegate }) => {
+      return delegate;
+    }),
+    Match.discriminator('type')('MemberExpression', ({ object }) => {
+      return object === call;
+    }),
+    Match.discriminator('type')('CallExpression', (outer) => {
+      const step = Option.flatMap(pipeCall(references, outer), ({ steps, value }) => {
+        return Option.filter(Array.head(steps), () => {
+          return value === call;
+        });
+      });
+
+      if (Option.isSome(step)) {
+        return isEffectStep(references, step.value);
+      }
+
+      return (
+        containsNode(Array.head(outer.arguments), call) &&
+        Option.exists(referencePath(references, outer.callee), (path) => {
+          return startsWithEffect(path, outer.arguments.length);
+        })
+      );
+    }),
+    Match.orElse(Function.constFalse),
+  );
 };
 
 /**

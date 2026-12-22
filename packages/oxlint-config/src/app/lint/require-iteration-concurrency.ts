@@ -1,12 +1,12 @@
-import { Array, Data, Function, HashMap, Match, Option, Predicate } from 'effect';
+import { Array, Data, Function, HashMap, HashSet, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Fix, type Fixer } from 'vite-plus/lint/plugins';
 
 import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { mayHoldOption } from '../../shared/lib/child-process-options.ts';
-import { isEffectful, isSurelyEffect } from '../../shared/lib/effect-values.ts';
-import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
+import { isEffectful, isSurelyEffect, isUsedAsEffect } from '../../shared/lib/effect-values.ts';
+import { ARRAY_BY_LOCAL_EVIDENCE, isArrayAnnotation, isKnownArray } from '../../shared/lib/known-array.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { pipeCall, previousStep } from '../../shared/lib/pipe-calls.ts';
+import { previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -47,35 +47,18 @@ type PassedOptions = Data.TaggedEnum<{
 const { $match: matchPassedOptions, Absent, Unseen, Written } = Data.taggedEnum<PassedOptions>();
 
 /**
- * Whether a call is used as an effect, which a data-last call, a function, cannot be: it is yielded, or piped.
+ * The expressions that give a number, a string or a boolean, never an options object.
  */
-const isUsedAsEffect = (references: References, call: ESTree.CallExpression): boolean => {
-  const { parent } = call;
-
-  return Match.value(parent).pipe(
-    Match.discriminator('type')('YieldExpression', ({ delegate }) => {
-      return delegate;
-    }),
-    Match.discriminator('type')('MemberExpression', ({ object }) => {
-      return object === call;
-    }),
-    Match.discriminator('type')('CallExpression', (outer) => {
-      return Option.exists(pipeCall(references, outer), ({ value }) => {
-        return value === call;
-      });
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
+const PRIMITIVE_EXPRESSIONS: HashSet.HashSet<string> = HashSet.make('BinaryExpression', 'Literal', 'TemplateLiteral', 'UnaryExpression');
 
 /**
  * Whether an argument, by what it stands for, comes right before the options and is none itself: a function, an effect
- * or a count.
+ * or a count, also a computed one.
  */
 const precedesOptions = (references: References, argument: ESTree.Node): boolean => {
   const value = writtenValue(references.sourceCode, argument);
 
-  if (isRuntimeFunction(value) || value.type === 'Literal') {
+  if (isRuntimeFunction(value) || HashSet.has(PRIMITIVE_EXPRESSIONS, value.type)) {
     return true;
   }
 
@@ -83,15 +66,22 @@ const precedesOptions = (references: References, argument: ESTree.Node): boolean
 };
 
 /**
+ * Whether an argument is asserted to be a list: `files as readonly string[]`.
+ */
+const isAssertedArray = (argument: ESTree.Argument): boolean => {
+  return argument.type === 'TSAsExpression' && isArrayAnnotation(argument.typeAnnotation);
+};
+
+/**
  * Whether the file shows that the first argument of a call is what it iterates: a list, or the effect of a replication.
  * An effectful function is no such effect: it comes first in the data-last form.
  */
 const startsWithSubject = (references: References, call: ESTree.CallExpression, first: ESTree.Argument): boolean => {
-  if (!isReferenceTo(references, call.callee, [REPLICATION])) {
-    return isKnownArray(references.sourceCode, first, ARRAY_BY_LOCAL_EVIDENCE);
+  if (isReferenceTo(references, call.callee, [REPLICATION])) {
+    return isSurelyEffect(references, writtenValue(references.sourceCode, first));
   }
 
-  return isSurelyEffect(references, writtenValue(references.sourceCode, first));
+  return isAssertedArray(first) || isKnownArray(references.sourceCode, first, ARRAY_BY_LOCAL_EVIDENCE);
 };
 
 /**
@@ -228,8 +218,9 @@ const messageFor = (path: string): Option.Option<string> => {
  * - `Effect.filter` with a predicate the file does not show, an imported function, a parameter or a method: a predicate
  *   that returns a plain boolean runs no effect. A function of the file and a call of the `fileSystem` service are
  *   followed.
- * - Two arguments the file shows neither of, in a call that is neither yielded nor piped: they may be the function and
- *   the options of the data-last form.
+ * - Two arguments the file shows neither of, in a call the file does not show to be used as an effect (yielded, piped
+ *   through a step of `Effect`, given to a function of `Effect`): they may be the function and the options of the
+ *   data-last form.
  * - An alias or a destructuring of the function, which no rule that resolves names follows; `house/no-rename-alias`
  *   reports a module-level alias itself.
  */

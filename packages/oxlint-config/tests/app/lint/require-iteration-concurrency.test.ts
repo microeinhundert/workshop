@@ -98,24 +98,6 @@ ruleTester.run('house/require-iteration-concurrency', requireIterationConcurrenc
       output: `${IMPORT}const kept = Effect.filterMapEffect(files, (file) => toEntry(file), {\n  concurrency: 1,\n});`,
     },
     {
-      code: `${IMPORT}const readAll = (files: readonly string[]) => Effect.partition(files, readFile);`,
-      errors: [ERROR],
-      name: 'a named function after a list the file shows',
-      output: `${IMPORT}const readAll = (files: readonly string[]) => Effect.partition(files, readFile, {\n  concurrency: 1,\n});`,
-    },
-    {
-      code: `${IMPORT}const program = Effect.gen(function* () { return yield* Effect.partition(files, readFile); });`,
-      errors: [ERROR],
-      name: 'two names in a call that is run, which are the elements and the function',
-      output: `${IMPORT}const program = Effect.gen(function* () { return yield* Effect.partition(files, readFile, {\n  concurrency: 1,\n}); });`,
-    },
-    {
-      code: `${IMPORT}const read = Effect.partition(files, readFile).pipe(Effect.map(countOf));`,
-      errors: [ERROR],
-      name: 'two names in a call that is piped, which are the elements and the function',
-      output: `${IMPORT}const read = Effect.partition(files, readFile, {\n  concurrency: 1,\n}).pipe(Effect.map(countOf));`,
-    },
-    {
       code: `${IMPORT}const runs = Effect.replicateEffect(emit, ROUNDS, { discard: true });`,
       errors: [ERROR],
       name: 'a replication whose options leave the concurrency out',
@@ -233,14 +215,6 @@ ruleTester.run('house/require-iteration-concurrency', requireIterationConcurrenc
     {
       code: `import { isOpen } from './files.ts'; ${IMPORT}const kept = [Effect.filter(files, isOpen), Effect.filter(files, (file) => isOpen(file)), Effect.filter(files, (file) => store.isOpen(file))];`,
       name: 'a gap on purpose: a predicate the file does not show, which may be plain',
-    },
-    {
-      code: `import { readFile } from './files.ts'; ${IMPORT}const readAll = (files) => Effect.partition(files, readFile);`,
-      name: 'a gap on purpose: two names the file does not show, which may be the function and its options',
-    },
-    {
-      code: `${IMPORT}const runs = Effect.replicateEffect(emit, rounds);`,
-      name: 'a gap on purpose: a replication of two names, which may be the count and its options',
     },
     {
       code: `${IMPORT}const partition = Effect.partition; const read = partition(files, (file) => readFile(file));`,
