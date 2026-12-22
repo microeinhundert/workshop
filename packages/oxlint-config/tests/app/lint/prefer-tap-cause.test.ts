@@ -37,8 +37,62 @@ ruleTester.run('house/prefer-tap-cause', preferTapCause, {
       errors: [ERROR],
       name: 'aliased imports and the pipe function',
     },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); if (!Exit.isSuccess(ran)) { yield* release; } return yield* ran;'),
+      errors: [ERROR],
+      name: 'a branch on an exit that is no success',
+    },
+    {
+      code: inGenerator("const ran = yield* Effect.exit(run); if (ran._tag === 'Failure') { yield* release; } return yield* ran;"),
+      errors: [ERROR],
+      name: 'a branch on the tag of the exit',
+    },
+    {
+      code: inGenerator("const ran = yield* Effect.exit(run); if (ran._tag !== 'Success') { yield* release; } return yield* ran;"),
+      errors: [ERROR],
+      name: 'a branch on the other tag of the exit',
+    },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); const failed = Exit.isFailure(ran); if (failed) { yield* release; } return yield* ran;'),
+      errors: [ERROR],
+      name: 'a branch on a constant that holds the test',
+    },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); const name = nameOf(run); if (Exit.isFailure(ran)) { yield* release(name); } return yield* ran;'),
+      errors: [ERROR],
+      name: 'a value between the exit and the branch, which runs no effect',
+    },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); if (Exit.isFailure(ran)) { yield* Effect.forEach(held, (one) => { return release(one); }); } return yield* ran;'),
+      errors: [ERROR],
+      name: 'a return of a function inside the branch',
+    },
   ],
   valid: [
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); yield* tidy; if (Exit.isFailure(ran)) { yield* release; } return yield* ran;'),
+      name: 'an effect between the exit and the branch, which a tap would run after its own',
+    },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); if (Exit.isFailure(ran)) { if (isQuiet) { return; } yield* release; return yield* ran; }'),
+      name: 'a branch that ends early in a success',
+    },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); if (Exit.isFailure(ran)) { if (isQuiet) { return 0; } yield* release; } return yield* ran;'),
+      name: 'a branch that ends early, with the exit returned after it',
+    },
+    {
+      code: inGenerator("const ran = yield* Effect.exit(run); if (ran._tag === 'Success') { yield* release; } return yield* ran;"),
+      name: 'a branch on the tag of a success',
+    },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); if (isVerbose) { if (Exit.isFailure(ran)) { yield* release; return yield* ran; } }'),
+      name: 'a gap on purpose: a branch inside another block, which only some runs reach',
+    },
+    {
+      code: inGenerator('const ran = yield* Effect.exit(run); if (Exit.isFailure(ran) && isVerbose) { yield* release; } return yield* ran;'),
+      name: 'a gap on purpose: a branch with a condition of its own beside the test',
+    },
     {
       code: "import { Effect } from 'effect'; const program = run.pipe(Effect.tapCause(() => release));",
       name: 'the combinator itself',

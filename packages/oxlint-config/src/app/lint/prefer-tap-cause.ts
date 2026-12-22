@@ -1,11 +1,15 @@
-import { Array, Boolean, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { writtenValue } from '../../shared/lib/called-definition.ts';
+import { holdsNode } from '../../shared/lib/child-nodes.ts';
+import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { containsNode, isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { pipedSteps } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
+import { conditionTag } from '../../shared/lib/tag-comparisons.ts';
 
 /**
  * The function that hands over an effect's outcome as a value.
@@ -43,18 +47,34 @@ const isExitOfEffect = (references: References, expression: ESTree.Node): boolea
 };
 
 /**
- * The exit a branch asks about with `Exit.isFailure(exit)`: a `const` of the exit of an effect
+ * The value a condition says has failed, given whether the condition holds: that of `Exit.isFailure(exit)`,
+ * `!Exit.isSuccess(exit)` or `exit._tag === 'Failure'`, also held by a `const` of the file.
+ */
+const failedValue = (references: References, condition: ESTree.Node, holds = true): Option.Option<ESTree.Node> => {
+  const written = writtenValue(references.sourceCode, condition);
+
+  if (written.type === 'UnaryExpression' && written.operator === '!') {
+    return failedValue(references, written.argument, !holds);
+  }
+
+  if (written.type === 'CallExpression' && isReferenceTo(references, written.callee, [holds ? 'Exit.isFailure' : 'Exit.isSuccess'])) {
+    return Array.head(written.arguments);
+  }
+
+  return Option.flatMap(conditionTag(references, written), ({ equal, owner, tag }) => {
+    return Option.filter(owner, () => {
+      return tag === (equal === holds ? 'Failure' : 'Success');
+    });
+  });
+};
+
+/**
+ * The exit a branch says has failed ({@link failedValue}): a `const` of the exit of an effect
  * (`yield* Effect.exit(…)`).
  */
 const failedExit = (references: References, test: ESTree.Expression): Option.Option<Variable> => {
   return pipe(
-    Option.liftPredicate(test, isNodeOfType('CallExpression')),
-    Option.filter(({ callee }) => {
-      return isReferenceTo(references, callee, ['Exit.isFailure']);
-    }),
-    Option.flatMap(({ arguments: passed }) => {
-      return Array.head(passed);
-    }),
+    failedValue(references, test),
     Option.flatMap((exit) => {
       return resolveExpressionBinding(references.sourceCode, exit);
     }),
@@ -104,25 +124,61 @@ const statementsOf = (statement: ESTree.Statement): readonly ESTree.Statement[] 
 };
 
 /**
- * The statement right after a branch in its block.
+ * The statements of the block a branch is in.
  */
-const statementAfter = (branch: ESTree.IfStatement): Option.Option<ESTree.Node> => {
+const statementsAround = ({ parent }: ESTree.IfStatement): readonly ESTree.Node[] => {
   return pipe(
-    Option.liftPredicate(branch.parent, isNodeOfType('BlockStatement')),
-    Option.flatMap(({ body }) => {
-      return pipe(
-        body,
-        Array.dropWhile((statement) => {
-          return !containsNode(Option.some(statement), branch);
-        }),
-        Array.get(1),
-      );
+    Option.liftPredicate(parent, isNodeOfType('BlockStatement')),
+    Option.map(({ body }): readonly ESTree.Node[] => {
+      return body;
     }),
+    Option.getOrElse(Array.empty<ESTree.Node>),
   );
 };
 
 /**
- * Whether a branch on a failed exit does something and then hands the exit on, at its own end or right after itself.
+ * Whether some statements hold a node of a type that belongs to the function a branch is in, not to one nested in them.
+ */
+const holdOwn = (references: References, branch: ESTree.IfStatement, statements: readonly ESTree.Node[]) => {
+  return (type: ESTree.Node['type']): boolean => {
+    return Array.some(statements, (statement) => {
+      return holdsNode(statement, references.sourceCode.visitorKeys, (node) => {
+        return node.type === type && enclosingBoundary(node) === enclosingBoundary(branch);
+      });
+    });
+  };
+};
+
+/**
+ * Whether a branch comes right after its exit in one block, but for statements that run no effect: a tap would run its
+ * own effect before one that stands between them.
+ */
+const followsItsExit = (references: References, exit: Variable, branch: ESTree.IfStatement): boolean => {
+  const before = Array.takeWhile(statementsAround(branch), (statement) => {
+    return statement !== branch;
+  });
+
+  /**
+   * Whether a statement declares the exit.
+   */
+  const isDeclaration = (statement: ESTree.Node): boolean => {
+    return Array.some(exit.defs, ({ node }) => {
+      return node.parent === statement;
+    });
+  };
+
+  if (!Array.some(before, isDeclaration)) {
+    return false;
+  }
+
+  const between = Array.drop(Array.dropWhile(before, Predicate.not(isDeclaration)), 1);
+
+  return !holdOwn(references, branch, between)('YieldExpression');
+};
+
+/**
+ * Whether a branch on a failed exit does something and then hands the exit on, at its own end or right after itself,
+ * and on every way through it.
  */
 const isTapped = (references: References, exit: Variable, branch: ESTree.IfStatement): boolean => {
   const statements = statementsOf(branch.consequent);
@@ -131,19 +187,37 @@ const isTapped = (references: References, exit: Variable, branch: ESTree.IfState
     return handsOn(references, exit, last);
   });
 
-  const handsOnAfter = Option.exists(statementAfter(branch), (after) => {
-    return handsOn(references, exit, after);
-  });
+  const after = Array.get(
+    Array.dropWhile(statementsAround(branch), (statement) => {
+      return statement !== branch;
+    }),
+    1,
+  );
 
-  return Boolean.some([handsOnInside && Predicate.isTupleOfAtLeast(statements, 2), !handsOnInside && handsOnAfter]);
+  const effects = handsOnInside ? Array.dropRight(statements, 1) : statements;
+
+  if (Array.isReadonlyArrayEmpty(effects) || holdOwn(references, branch, effects)('ReturnStatement')) {
+    return false;
+  }
+
+  return (
+    handsOnInside ||
+    Option.exists(after, (statement) => {
+      return handsOn(references, exit, statement);
+    })
+  );
 };
 
 /**
  * Requires `Effect.tapCause` for a branch that rebuilds it: an effect's `Effect.exit` is asked with `Exit.isFailure`,
  * which holds for a defect as well as for a typed failure, an effect runs where it does, and the exit is then yielded
- * again (`return yield* exit`), at the end of the branch or right after it. `Effect.tapError` runs for a typed failure
- * alone, so it is the narrower choice and not the rewrite. A branch that drops the failure, fails with another one or
- * has an `else` is no tap.
+ * again (`return yield* exit`), at the end of the branch or right after it. `!Exit.isSuccess(exit)`, the tag of the
+ * exit and a `const` of the test ask the same. `Effect.tapError` runs for a typed failure alone, so it is the narrower
+ * choice and not the rewrite.
+ *
+ * A branch that drops the failure, fails with another one, ends early or has an `else` is no tap, and neither is one
+ * after another effect, which a tap would run later. Left out on purpose: a branch in a block of its own, or with a
+ * condition of its own beside the test, which only some runs reach.
  */
 export const preferTapCause = defineRule({
   create: (context) => {
@@ -158,7 +232,7 @@ export const preferTapCause = defineRule({
         Option.match(failedExit(references, node.test), {
           onNone: Function.constVoid,
           onSome: (exit) => {
-            if (isTapped(references, exit, node)) {
+            if (followsItsExit(references, exit, node) && isTapped(references, exit, node)) {
               context.report({
                 messageId: 'handBuilt',
                 node,
