@@ -181,7 +181,7 @@ describe('Comment findings', () => {
     ]);
   });
 
-  it('reports a line past 120 columns, a tab counted as four, once for each comment and at its first wide line', () => {
+  it('reports a line past 120 columns, a tab of its indentation counted as four, once for each comment and at its first wide line', () => {
     const words = String.repeat('the stage plan holds metres and the ', 3);
 
     const found = reports(
@@ -205,7 +205,7 @@ describe('Comment findings', () => {
       `,
     );
 
-    assert.deepStrictEqual(found, ['12 comment-width: the comment is wider than 120 columns, a tab as 4: wrap it.']);
+    assert.deepStrictEqual(found, ['12 comment-width: the comment is wider than 120 columns, an indenting tab as 4: wrap it.']);
   });
 
   it('leaves a directive, a commented argument and the text of a string alone', () => {

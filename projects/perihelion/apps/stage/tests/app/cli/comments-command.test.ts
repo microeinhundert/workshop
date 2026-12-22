@@ -16,25 +16,25 @@ import { CARELESS, carelessStage, LAID_OUT, ONE_LINE, runComments, stageReposito
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Comments command', (it) => {
-  it.effect('counts what it finds in Source/ and Shaders/ by rule, without failing while the source is not swept', () => {
+  it.effect('counts what it finds in Source/ and Shaders/ by rule, without failing on it', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
       const result = yield* runComments(root, []);
       const printed = yield* TestConsole.logLines;
 
       assertSuccess(result, undefined);
-      assert.deepStrictEqual(printed, ['comments: 4 problems in 2 of the 4 files of Source/ and Shaders/, reported and not failed on yet; `npm run -s comments -- Source Shaders` lists them:', '  doc-form: 2, 2 of them settled by --fix', '  missing-doc: 2']);
+      assert.deepStrictEqual(printed, ['comments: 4 problems in 2 of the 4 files of Source/ and Shaders/, counted and not failed on; `npm run -s comments -- Source Shaders` lists them:', '  doc-form: 2, 2 of them settled by --fix', '  missing-doc: 2']);
     });
   });
 
-  it.effect('fails on the same source, listing every problem, once the whole source is held to the rules', () => {
+  it.effect('fails on the same source, listing every problem, where the whole source is held to the rules', () => {
     return Effect.gen(function* () {
       const root = yield* carelessStage;
 
       const result = yield* checkComments({
-        holdsWholeSource: true,
         names: [],
         root,
+        shouldFailOnWholeSource: true,
         shouldFix: false,
       }).pipe(hermeticGit, Effect.result);
 

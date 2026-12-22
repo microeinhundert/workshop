@@ -80,7 +80,7 @@ const ruleLine = (rule: string, findings: readonly CommentFinding[]) => {
 };
 
 /**
- * What a check that only reports says of the whole source: how much is wrong, with the command that lists it, and a
+ * What a check that only counts says of the whole source: how much is wrong, with the command that lists it, and a
  * line for each rule, by its name.
  */
 export const summaryLines = (files: readonly CheckedFile[]): readonly string[] => {
@@ -98,8 +98,5 @@ export const summaryLines = (files: readonly CheckedFile[]): readonly string[] =
     Array.sort(String.Order),
   );
 
-  return [
-    `comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/, reported and not failed on yet; \`npm run -s comments -- Source Shaders\` lists them:`,
-    ...rules,
-  ];
+  return [`comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of the ${counted(Array.length(files), 'file')} of Source/ and Shaders/, counted and not failed on; \`npm run -s comments -- Source Shaders\` lists them:`, ...rules];
 };

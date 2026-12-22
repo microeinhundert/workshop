@@ -5,10 +5,10 @@ import { checkComments } from '#src/features/comments/lib/comment-check.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
 /**
- * Whether the check of the whole source, which `fmt:source:check` runs, fails on what it finds: not while the source
- * from before the rules is not swept, so it counts it. The sweep sets this to `true`.
+ * Whether the check of the whole source, which `fmt:source:check` runs, lists what it finds and fails on it, as a check
+ * of named files does, or only counts it.
  */
-const HOLDS_WHOLE_SOURCE = false;
+const SHOULD_FAIL_ON_WHOLE_SOURCE = false;
 
 /**
  * What `comments` is given.
@@ -25,9 +25,9 @@ const comments = Effect.fn('comments')(function* ({ names, shouldFix }: Comments
   const { root } = yield* StageProject;
 
   yield* checkComments({
-    holdsWholeSource: HOLDS_WHOLE_SOURCE,
     names,
     root,
+    shouldFailOnWholeSource: SHOULD_FAIL_ON_WHOLE_SOURCE,
     shouldFix,
   });
 });

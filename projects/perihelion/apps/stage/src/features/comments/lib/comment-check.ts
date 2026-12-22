@@ -14,15 +14,15 @@ import { counted } from '#src/shared/model/counted.ts';
  */
 interface CommentCheck {
   /**
-   * Whether a check of the whole source lists what it finds and fails on it, as a check of named files does, instead of
-   * counting it.
-   */
-  readonly holdsWholeSource: boolean;
-  /**
    * The files and folders to check, the whole source where there is none.
    */
   readonly names: readonly string[];
   readonly root: string;
+  /**
+   * Whether a check of the whole source lists what it finds and fails on it, as a check of named files does, instead of
+   * counting it.
+   */
+  readonly shouldFailOnWholeSource: boolean;
   readonly shouldFix: boolean;
 }
 
@@ -91,14 +91,14 @@ const printLines = Effect.fnUntraced(function* (lines: readonly string[]) {
  * Says what is wrong in the files checked, or that nothing is: lists it and fails with `CommentFindingsReported`, or
  * counts it where the check only reports.
  */
-const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], holds: boolean) {
+const reportFiles = Effect.fnUntraced(function* (files: readonly CheckedFile[], shouldFail: boolean) {
   const findings = allFindings(files);
 
   if (Array.isReadonlyArrayEmpty(findings)) {
     return yield* Console.log(`comments: nothing wrong in ${counted(files.length, 'file')}`);
   }
 
-  if (!holds) {
+  if (!shouldFail) {
     return yield* printLines(summaryLines(files));
   }
 
@@ -136,5 +136,5 @@ export const checkComments = Effect.fn('checkComments')(function* (check: Commen
     concurrency: 1,
   });
 
-  return yield* reportFiles(checked, check.holdsWholeSource || !isWhole);
+  return yield* reportFiles(checked, check.shouldFailOnWholeSource || !isWhole);
 });

@@ -60,7 +60,7 @@ The stage is rebuilt with the engine's own system for each job (ADR 0038); the d
 The comments of the C++, C# and HLSL follow the rules of the repository's TypeScript. `npm run comments -- <files>` holds the files it is given to what a tool can see of them, `--fix` lays them out, and [The lint](#the-lint) names the rule each finding carries:
 
 - **A doc comment on every declaration**, in headers, `.cpp` files, shaders and build files alike: every type, function, method, member, constant, enumerator, alias and macro, a private or file-local one, a specification with its helpers and a lambda held in a named variable included. It stands right above the declaration, above its `UPROPERTY`, `UCLASS` or `template` line where it has one, and the editor shows it as the tooltip. A definition of what a header declares (`FDesk::Advance`, a function of a named namespace in a `.cpp`), a type declared ahead and a friend carry none, since their declaration does.
-- **Always the block form**, with each comment line within 120 columns, a tab counted as four:
+- **Always the block form**, with each comment line within 120 columns, a tab of its indentation counted as four:
 
   ```cpp
   /**

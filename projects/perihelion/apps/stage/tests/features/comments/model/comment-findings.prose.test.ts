@@ -63,12 +63,27 @@ describe('Comment findings in what a comment says', () => {
     assert.deepStrictEqual(found, ['3 inline-comment: the comment labels the declarations below it: remove it, or say it in their doc comments.', '10 inline-comment: the comment labels the declarations below it: remove it, or say it in their doc comments.']);
   });
 
-  it('reports a comment that labels the lines below it, by a name alone, a phase of a test, a rule of dashes or the end of a part', () => {
-    const labels = ['The booth set.', 'An accent ring', 'Act', 'Set up', '---- Lights ----', 'End of the lights.'];
-
-    Array.forEach(labels, (label) => {
-      assert.deepStrictEqual(reports('Plume.cpp', above(label, 'Model.Lift(Height);')), ['3 inline-comment: the comment labels the lines below it: remove it, or name what they do in a function.'], label);
-    });
+  it.each([
+    {
+      label: 'The booth set.',
+    },
+    {
+      label: 'An accent ring',
+    },
+    {
+      label: 'Act',
+    },
+    {
+      label: 'Set up',
+    },
+    {
+      label: '---- Lights ----',
+    },
+    {
+      label: 'End of the lights.',
+    },
+  ])('reports `$label` as a label of the lines below it', ({ label }) => {
+    assert.deepStrictEqual(reports('Plume.cpp', above(label, 'Model.Lift(Height);')), ['3 inline-comment: the comment labels the lines below it: remove it, or name what they do in a function.']);
   });
 
   it('reports a comment that says again what the statement below it says', () => {
@@ -78,30 +93,96 @@ describe('Comment findings in what a comment says', () => {
     assert.deepStrictEqual(reportedRules('Plume.cpp', above('Increment the count', '++Count;')), ['3 inline-comment']);
   });
 
-  it('leaves a comment that gives a reason, a figure or a fact the statement does not show', () => {
-    const reasons = ['The baffles are 2.56 m high.', 'The engine only warns here.', 'Not thread-safe.', 'In the order of `Vectors`.', "The light's intensity is in lumens.", 'Over the looms, then down to the deck at either end.'];
-
-    Array.forEach(reasons, (reason) => {
-      assert.deepStrictEqual(reportedRules('Plume.cpp', above(reason, 'Light.SetIntensity(Flux);')), [], reason);
-    });
-    assert.deepStrictEqual(reportedRules('Plume.cpp', above('The count goes to 8.', '++Count;')), []);
-    assert.deepStrictEqual(reportedRules('Plume.cpp', above('The count is `Count`.', '++Count;')), []);
+  it.each([
+    {
+      reason: 'The baffles are 2.56 m high.',
+      statement: 'Light.SetIntensity(Flux);',
+    },
+    {
+      reason: 'The engine only warns here.',
+      statement: 'Light.SetIntensity(Flux);',
+    },
+    {
+      reason: 'Not thread-safe.',
+      statement: 'Light.SetIntensity(Flux);',
+    },
+    {
+      reason: 'In the order of `Vectors`.',
+      statement: 'Light.SetIntensity(Flux);',
+    },
+    {
+      reason: "The light's intensity is in lumens.",
+      statement: 'Light.SetIntensity(Flux);',
+    },
+    {
+      reason: 'Over the looms, then down to the deck at either end.',
+      statement: 'Light.SetIntensity(Flux);',
+    },
+    {
+      reason: 'The count goes to 8.',
+      statement: '++Count;',
+    },
+    {
+      reason: 'The count is `Count`.',
+      statement: '++Count;',
+    },
+  ])('leaves `$reason` above `$statement`, a reason, a figure or a fact the statement does not show', ({ reason, statement }) => {
+    assert.deepStrictEqual(reportedRules('Plume.cpp', above(reason, statement)), []);
   });
 
   it('reports a comment that tells what the code was, or is labelled by an issue, at the line that says so', () => {
     const found = reports('Plume.h', documenting('How many plumes stand.', 'Previously one for', 'each flame.'));
 
     assert.deepStrictEqual(found, ['3 history: `Previously` tells of another state of the code: say what the thing is now; the change belongs in the commit or an issue.']);
-
-    Array.forEach(['It used to be six.', 'It was renamed for the desk.', 'The old implementation drew six.', 'TODO: count the jets.', '#2448: the count.', 'Fixes #2448.', 'It is no longer needed by the lens.'], (history) => {
-      assert.deepStrictEqual(reportedRules('Plume.h', documenting(history)), ['2 history'], history);
-    });
   });
 
-  it('leaves the present told in words that also tell history, a name in backticks and the issue a reason comes from', () => {
-    Array.forEach(['The files a run no longer writes are deleted.', 'A new shot ends the old one.', 'The mask used to draw the gate.', 'The `TODO` row.', 'Off by decision (#2538): it costs 4 ms.', 'What the pose was before the frame.'], (present) => {
-      assert.deepStrictEqual(reportedRules('Plume.h', documenting(present)), [], present);
-    });
+  it.each([
+    {
+      history: 'It used to be six.',
+    },
+    {
+      history: 'It was renamed for the desk.',
+    },
+    {
+      history: 'The old implementation drew six.',
+    },
+    {
+      history: 'TODO: count the jets.',
+    },
+    {
+      history: '#2448: the count.',
+    },
+    {
+      history: 'Fixes #2448.',
+    },
+    {
+      history: 'It is no longer needed by the lens.',
+    },
+  ])('reports `$history` as history', ({ history }) => {
+    assert.deepStrictEqual(reportedRules('Plume.h', documenting(history)), ['2 history']);
+  });
+
+  it.each([
+    {
+      present: 'The files a run no longer writes are deleted.',
+    },
+    {
+      present: 'A new shot ends the old one.',
+    },
+    {
+      present: 'The mask used to draw the gate.',
+    },
+    {
+      present: 'The `TODO` row.',
+    },
+    {
+      present: 'Off by decision (#2538): it costs 4 ms.',
+    },
+    {
+      present: 'What the pose was before the frame.',
+    },
+  ])('leaves `$present`, the present told in words that also tell history, a name in backticks or the issue a reason comes from', ({ present }) => {
+    assert.deepStrictEqual(reportedRules('Plume.h', documenting(present)), []);
   });
 
   it('reports a section cited by its heading in quotes, and a citation broken over two lines, which no check of anchors can follow', () => {

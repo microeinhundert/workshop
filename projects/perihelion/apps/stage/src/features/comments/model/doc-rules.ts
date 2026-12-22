@@ -174,7 +174,7 @@ export const wideComments = ({ blocks }: CommentedSource): readonly CommentFindi
         return {
           isFixable: canBeWrapped(block),
           line,
-          message: `the comment is wider than ${COMMENT_WIDTH} columns, a tab as 4: wrap it.`,
+          message: `the comment is wider than ${COMMENT_WIDTH} columns, an indenting tab as 4: wrap it.`,
           rule: 'comment-width',
         };
       }),
