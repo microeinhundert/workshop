@@ -6,7 +6,7 @@
 
 /**
  * The solo view's set: the bar's steel in the bar's frame, which `PropsLayout::SoloBar` places, and the deck in the
- * set's frame. Its trusses are package B1's lattice.
+ * set's frame. Its trusses are the venue's meshes.
  */
 namespace Perihelion::SoloSetMeshes
 {

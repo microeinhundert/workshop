@@ -10,8 +10,19 @@ namespace Perihelion::FrontOfStageMeshes
 {
 	namespace
 	{
+		/**
+		 * The material id of the coated steel and housings.
+		 */
 		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+
+		/**
+		 * The material id of the machined metal parts: rails, nosings and screws.
+		 */
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+
+		/**
+		 * The material id of the matte parts: tape, grooves and the risers' fronts.
+		 */
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
 		using VenueLayout::DeckTop;

@@ -13,10 +13,29 @@ namespace Perihelion::BoothMeshes
 {
 	namespace
 	{
+		/**
+		 * The material id of the coated housings.
+		 */
 		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
+
+		/**
+		 * The material id of the machined metal parts: caps, brackets and screws.
+		 */
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
+
+		/**
+		 * The material id of the matte parts: recesses, feet and leads.
+		 */
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
+
+		/**
+		 * The material id of the platters and the monitors' edges, in brushed aluminium.
+		 */
 		constexpr int32 Aluminium = FinishMaterialId(EFinish::BrushedAluminium);
+
+		/**
+		 * The material id of the parts in dark composite, such as the monitors' side plates.
+		 */
 		constexpr int32 Composite = FinishMaterialId(EFinish::DarkComposite);
 
 		using VenueLayout::BoothDeskTop;
