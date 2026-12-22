@@ -28,11 +28,11 @@ import VIEW_STAGE from '#src/shared/assets/captures/view-stage.webp';
  */
 export const CAPTURES = {
   'crane-crown': {
-    alt: 'The hall from the crane: amber laser fans rise from the Stage under tilted screens, red beams beside them.',
+    alt: 'The hall from the crane: amber laser fans rise from the Stage and pale ones from high above it, among tilted screens, with red beams along the floor.',
     source: CRANE_CROWN,
   },
   flames: {
-    alt: 'Ten columns of fire along the front of the Stage light the haze and the raised hands of the crowd in orange, under green laser tunnels.',
+    alt: 'Ten columns of fire along the front of the Stage light the haze and the raised hands of the crowd in orange, before the LED wall and under green laser tunnels.',
     source: FLAMES,
   },
   'floor-rise': {
@@ -96,11 +96,11 @@ export const CAPTURES = {
     source: VIEW_BOOTH,
   },
   'view-crane': {
-    alt: 'The hall from the crane: amber beams from the Stage, white and magenta laser sheets over the crowd.',
+    alt: 'The hall from the crane: the Stage in amber, white and magenta laser sheets over the crowd.',
     source: VIEW_CRANE,
   },
   'view-floor': {
-    alt: 'The Stage from the middle of the floor, two magenta laser sheets on either side.',
+    alt: 'The Stage from the middle of the floor in red and pink, two magenta laser tunnels on either side.',
     source: VIEW_FLOOR,
   },
   'view-front-row': {
@@ -108,11 +108,11 @@ export const CAPTURES = {
     source: VIEW_FRONT_ROW,
   },
   'view-hall': {
-    alt: 'The hall from high in the upstage corner, violet beams crossing the picture.',
+    alt: 'The hall from high in the upstage corner: the booth below, and blue screens and two green laser tunnels over the crowd before it.',
     source: VIEW_HALL,
   },
   'view-in-crowd': {
-    alt: 'Violet laser sheets overhead, seen from among the crowd.',
+    alt: 'Turquoise and violet laser sheets overhead, crossing before the LED wall, seen from among the crowd with its hands up.',
     source: VIEW_IN_CROWD,
   },
   'view-stage': {
