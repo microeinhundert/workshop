@@ -73,6 +73,22 @@ void ShowRisingFlame(double& SinceFiredSeconds) const
 	Show(FrameWith(Devices));
 }
 
+/**
+ * Shows the frames at the start of a run in which the effects draw with the raised sample count, so that what follows
+ * is judged by the flames alone. The test holds the engine's frame counter (`TGuardValue`), which this moves on.
+ */
+void ShowPastTheStart(double& SinceFiredSeconds) const
+{
+	const double Until = SinceFiredSeconds;
+
+	for (int32 Drawn = 0; Drawn < 4; ++Drawn)
+	{
+		SinceFiredSeconds = Until;
+		ShowRisingFlame(SinceFiredSeconds);
+		++GFrameCounter;
+	}
+}
+
 /** The highest point a granule thrown straight up at a speed reaches against gravity and a linear drag, metres, integrated in steps of a tenth of a millisecond. */
 static double Apex(const double Speed, const double Drag)
 {
@@ -691,6 +707,118 @@ void FEffectsSpec::Define()
 			ShowRisingFlame(Since);
 			ShowRisingFlame(Since);
 			Weight->Unset(ECVF_SetBySystemSettingsIni);
+		});
+
+		It(TEXT("light the haze with four samples a cell while its history is dropped, and give the count back on every way out"), [this]() {
+			IConsoleVariable* const Samples = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.Volume.NumSamplesPerVoxel"));
+			IConsoleVariable* const Follows = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Effects.FogFollows"));
+			UActorComponent* const Part = Stage->FindComponentByClass<UPerihelionEffectsPart>();
+
+			if (!TestNotNull(TEXT("the haze's samples a cell"), Samples) || !TestNotNull(TEXT("the stage's setting"), Follows) || !TestNotNull(TEXT("the effects' part"), Part))
+			{
+				return;
+			}
+
+			TestEqual(TEXT("the engine's own count, which no earlier world has left raised"), Samples->GetInt(), 2);
+			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
+			double Since = 0.02;
+			ShowPastTheStart(Since);
+
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the count as a flame rises"), Samples->GetInt(), 4);
+
+			// The flame's light holds between two frames of the same age.
+			Since -= 0.02;
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the count while the light holds"), Samples->GetInt(), 2);
+
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("raised again"), Samples->GetInt(), 4);
+			Follows->Set(false, ECVF_SetByConsole);
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the count once the stage's setting is off"), Samples->GetInt(), 2);
+			Follows->Set(true, ECVF_SetByConsole);
+
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("raised once more"), Samples->GetInt(), 4);
+			GFrameCounter += 2;
+			Part->TickComponent(0.0f, LEVELTICK_PauseTick, nullptr);
+			TestEqual(TEXT("the count in a world that stands still"), Samples->GetInt(), 2);
+
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("and raised a last time"), Samples->GetInt(), 4);
+			Part->DestroyComponent();
+			TestEqual(TEXT("the count once the part is gone"), Samples->GetInt(), 2);
+		});
+
+		It(TEXT("leave the haze's samples to a capture that sets them, and at the engine's count where the capture keeps the history"), [this]() {
+			IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+			IConsoleVariable* const Samples = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.Volume.NumSamplesPerVoxel"));
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight) || !TestNotNull(TEXT("the haze's samples a cell"), Samples))
+			{
+				return;
+			}
+
+			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
+			double Since = 0.02;
+			ShowPastTheStart(Since);
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the count with nothing set"), Samples->GetInt(), 4);
+
+			// The engine applies a capture's `--set` at this priority.
+			Samples->Set(2, ECVF_SetBySystemSettingsIni);
+			ShowRisingFlame(Since);
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the count a capture set, as a flame rises"), Samples->GetInt(), 2);
+			TestEqual(TEXT("the history, dropped all the same"), Weight->GetFloat(), 0.0f);
+			Samples->Unset(ECVF_SetBySystemSettingsIni);
+
+			Show(FrameWith(FEffectDevicesState()));
+			Show(FrameWith(FEffectDevicesState()));
+			const FString CommandLine = FCommandLine::Get();
+			FCommandLine::Set(*(CommandLine + TEXT(" -ini:Engine:[ConsoleVariables]:r.VolumetricFog.HistoryWeight=0.5")));
+			Weight->Set(0.5f, ECVF_SetBySystemSettingsIni);
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the count where a capture keeps the history"), Samples->GetInt(), 2);
+			Weight->Unset(ECVF_SetBySystemSettingsIni);
+			FCommandLine::Set(*CommandLine);
+		});
+
+		It(TEXT("draw with four samples a cell in the first frames in which a head shines, and only there, so no burst waits for the engine to make their pipelines"), [this]() {
+			const IConsoleVariable* const Samples = IConsoleManager::Get().FindConsoleVariable(TEXT("r.MegaLights.Volume.NumSamplesPerVoxel"));
+
+			if (!TestNotNull(TEXT("the haze's samples a cell"), Samples))
+			{
+				return;
+			}
+
+			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter);
+			const FShowFrame Lit = FrameWith(FEffectDevicesState());
+			FShowFrame Dark = Lit;
+
+			for (FFixtureState& State : Dark.Fixtures)
+			{
+				State.Dimmer = 0.0;
+			}
+
+			Show(Dark);
+			TestEqual(TEXT("the count in a dark hall, where the engine lights no haze"), Samples->GetInt(), 2);
+
+			for (int32 Drawn = 0; Drawn < 3; ++Drawn)
+			{
+				Show(Lit);
+				TestEqual(*FString::Printf(TEXT("the count in lit frame %d"), Drawn + 1), Samples->GetInt(), 4);
+				++GFrameCounter;
+			}
+
+			Show(Lit);
+			TestEqual(TEXT("the count from then on"), Samples->GetInt(), 2);
+			++GFrameCounter;
+			Show(Dark);
+			++GFrameCounter;
+			Show(Lit);
+			TestEqual(TEXT("the count as the heads come back"), Samples->GetInt(), 2);
 		});
 
 		It(TEXT("find no line in the project's settings that sets the fog's weight above them, which would keep a flame's glow in the haze"), [this]() {
