@@ -89,6 +89,14 @@ describe('The fields a reference cannot tell', () => {
       schema: Schema.TemplateLiteral(['cue-', Schema.String]),
       what: 'a kind the reader does not name',
     },
+    {
+      schema: Schema.Tuple([Schema.Finite]),
+      what: 'a tuple, which is no list',
+    },
+    {
+      schema: Schema.Union([Schema.Literal('a'), Schema.Finite]),
+      what: 'a union of a word and a number',
+    },
   ])('has the read fail on a value it does not print: $what', ({ schema }) => {
     assert.include(unreadMessage(requireLevel(schema)), 'says more of level than');
   });
@@ -227,6 +235,28 @@ describe('The fields a reference cannot tell', () => {
     },
   ])('has the read fail, naming the field: $what', ({ schema }) => {
     assert.include(unreadMessage(requireLevel(schema)), 'says more of level than');
+  });
+
+  it('names a field once where two words of its set have a check of their own', () => {
+    const word = Schema.makeFilter(Function.constTrue);
+
+    const fields = requireLevel(Schema.Union([Schema.Literal('a').check(word), Schema.Literal('b').check(word)]));
+
+    assert.include(unreadMessage(fields), 'says more of level than');
+  });
+
+  it('names two fields that have one path apart', () => {
+    const fields = requireStageFields({
+      client: Schema.Struct({
+        cue: Schema.Struct({
+          beat: NOT_THREE,
+        }),
+        'cue.beat': NOT_THREE,
+      }),
+      wire: Schema.Struct({}),
+    });
+
+    assert.include(unreadMessage(fields), 'says more of cue.beat, cue.beat than');
   });
 
   it('follows a schema that holds itself to its end', () => {

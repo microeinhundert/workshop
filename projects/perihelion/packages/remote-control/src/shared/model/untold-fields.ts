@@ -81,7 +81,7 @@ const isWord = (ast: SchemaAST.AST) => {
  * Whether a node is a list: any number of elements of one schema, which a tuple is not.
  */
 const isList = ({ elements, rest }: SchemaAST.Arrays) => {
-  return Array.isReadonlyArrayEmpty(elements) && rest.length === 1;
+  return Array.isReadonlyArrayEmpty(elements) && Predicate.isTupleOf(rest, 1);
 };
 
 /**
@@ -223,9 +223,9 @@ const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
 };
 
 /**
- * The paths of the fields at a node and below it of whose values the reference cannot tell all the schema says, each
- * once. What such a node holds is not walked, since its field is already named. `above` holds the nodes on the way down
- * to this one, so that a schema that holds itself is walked once.
+ * The paths of the fields at a node and below it of whose values the reference cannot tell all the schema says. What
+ * such a node holds is not walked, since its field is already named, and the words of a set, which are of one field,
+ * name it once. `above` holds the nodes on the way down to this one, so that a schema that holds itself is walked once.
  */
 export const untoldFields = (node: NamedAst, above: readonly SchemaAST.AST[] = []): readonly string[] => {
   if (isSameNode(above, node.ast)) {
@@ -242,5 +242,9 @@ export const untoldFields = (node: NamedAst, above: readonly SchemaAST.AST[] = [
     return untoldFields(held, within);
   });
 
-  return Array.dedupe(below);
+  if (SchemaAST.isUnion(node.ast)) {
+    return Array.dedupe(below);
+  }
+
+  return below;
 };
