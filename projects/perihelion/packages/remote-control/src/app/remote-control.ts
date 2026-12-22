@@ -29,7 +29,7 @@ export {
   TiltDegrees,
 } from '#src/shared/model/head-measures.ts';
 
-export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserBeamCount, LaserCue, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand, ScanOffset, ScanSize } from '#src/shared/model/lasers-command.ts';
+export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserBeamCount, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand, ScanOffset, ScanSize } from '#src/shared/model/lasers-command.ts';
 
 export { LightColour } from '#src/shared/model/light-colour.ts';
 
@@ -47,7 +47,7 @@ export { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint, STAGE_ENDPOINT, StageEndpo
 
 export { ACT_COUNT, ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TransportSeconds } from '#src/shared/model/show-measures.ts';
 
-export { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
+export { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
 export { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';
 

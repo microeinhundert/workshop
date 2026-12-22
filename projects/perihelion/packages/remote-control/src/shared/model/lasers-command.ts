@@ -38,12 +38,6 @@ export const ScanOffset = Schema.Finite.check(between(-25, 25)).pipe(Schema.bran
 export const ScanSize = Schema.Finite.check(between(0, 50)).pipe(Schema.brand('ScanSize'));
 
 /**
- * The laser look an answer Cue calls: a ceiling of sheets over the audience, fans that part from the centre line, none,
- * or tunnels toward the audience.
- */
-export const LaserCue = Schema.Literals(['sheet', 'split', 'off', 'orbit']);
-
-/**
  * The laser projectors' banks: the low pair, the wing pair, the upper pair and the gap columns' twenty.
  */
 export const LaserBank = Schema.Literals(['low', 'wing', 'upper', 'gaps']);
