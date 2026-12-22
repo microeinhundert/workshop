@@ -93,11 +93,12 @@ namespace Perihelion
 		/** What the stage reports of itself while it shows a frame of this desk, so a tick that has the frame computes nothing again. */
 		FPerihelionStageState StateOf(const FShowFrame& Shown) const;
 
-		/** How long one step of the heads' mechanics lasts, seconds: the targets are sampled at this rate, as a desk sends DMX. */
-		static constexpr double MechanicsStepSeconds = 1.0 / 44.0;
+		/** How many steps of the heads' mechanics a second holds, and how long one lasts, seconds: the targets are sampled at this rate, as a desk sends DMX. The show's loop holds a whole number. */
+		static constexpr double MechanicsStepsASecond = Mechanics::FSmoothedMotion::StepsASecond;
+		static constexpr double MechanicsStepSeconds = FRigMechanics::StepSeconds;
 
-		/** How long a jump's heads run up to the moment, seconds, from where they rest at the moment this long before it. */
-		static constexpr double PreRollSeconds = 4.0;
+		/** How long a jump's heads run up to the moment, seconds, from where they rest at the moment this long before it: longer than the longest move a head makes (its whole pan, 4.5 s). */
+		static constexpr double PreRollSeconds = 6.0;
 
 		/** Sets up the desk at the score's start, its heads at rest on their targets there. */
 		FDesk();
@@ -112,10 +113,10 @@ namespace Perihelion
 		/** Whether the show's moment moves with the mechanics' time: playing at a rate above 0. */
 		bool IsShowMoving() const;
 
-		/** Commits the heads' motion up to now and takes the targets as they stand, so a programmed value moves from where a head is. */
+		/** Has what the stage shows follow a command: the heads take its targets with the mechanics' next step, so a programmed value moves from where a head is and how it moves. */
 		void Retarget();
 
-		/** Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds` before, then run up to it. */
+		/** Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds` before, then run up to it through the same steps of the show. */
 		void PreRoll();
 
 		/** Takes whether any laser projector is lit at the transport's moment. */

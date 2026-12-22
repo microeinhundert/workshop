@@ -1,5 +1,6 @@
 #include "Score.h"
 
+#include "FixtureAim.h"
 #include "PropsLayout.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
@@ -237,6 +238,8 @@ namespace Perihelion::Score
 			if (bIsRearBank)
 			{
 				Look.Intensity *= 1.28;
+				// Their beams swing to and fro across straight upstage, half a turn from where the heads face: a home to the side keeps a head from going the whole way round at each crossing.
+				Look.PanHome = X < 0.0 ? -FixtureAim::FurthestPanHome : FixtureAim::FurthestPanHome;
 
 				// The rear banks' centre pair drops a narrower beam straight under the batten.
 				if (FMath::Abs(Cell) < 1.0)

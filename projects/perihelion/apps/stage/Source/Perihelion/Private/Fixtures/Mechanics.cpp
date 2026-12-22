@@ -15,13 +15,25 @@ namespace Perihelion::Mechanics
 		{
 			return {.Position = Motion.Position + Motion.Velocity * Seconds + 0.5 * Acceleration * Seconds * Seconds, .Velocity = Motion.Velocity + Acceleration * Seconds};
 		}
+
+		/** The position summed over a span at a constant acceleration. */
+		double AreaUnder(const FMotion& Motion, const double Acceleration, const double Seconds)
+		{
+			return Seconds * (Motion.Position + Seconds * (Motion.Velocity / 2.0 + Seconds * Acceleration / 6.0));
+		}
 	}
 
 	FMotion Advance(const FMotion& Motion, const double Target, const FLimits& Limits, const double Seconds)
 	{
+		return Travel(Motion, Target, Limits, Seconds).End;
+	}
+
+	FSpan Travel(const FMotion& Motion, const double Target, const FLimits& Limits, const double Seconds)
+	{
 		const double Top = Limits.Speed;
 		const double Rate = Limits.Acceleration;
 		FMotion Now = Motion;
+		double Area = 0.0;
 		double Left = Seconds;
 
 		// Each pass runs one phase of constant acceleration to its end or to the span's end, so a span ends where the same span cut into any steps ends.
@@ -58,15 +70,15 @@ namespace Perihelion::Mechanics
 			{
 				// On the braking curve: brake at the rate that stops exactly on the target, which is the acceleration but for rounding.
 				Duration = 2.0 * Distance / Closing;
+				Acceleration = -Toward * Closing * Closing / (2.0 * Distance);
 
 				if (Duration <= Left)
 				{
+					Area += AreaUnder(Now, Acceleration, Duration);
 					Now = {.Position = Target, .Velocity = 0.0};
 					Left -= Duration;
 					continue;
 				}
-
-				Acceleration = -Toward * Closing * Closing / (2.0 * Distance);
 			}
 			else if (Closing < Top * (1.0 - OnCurve))
 			{
@@ -81,11 +93,13 @@ namespace Perihelion::Mechanics
 			}
 
 			const double Step = FMath::Min(Duration, Left);
+			Area += AreaUnder(Now, Acceleration, Step);
 			Now = Accelerated(Now, Acceleration, Step);
 			Left -= Step;
 		}
 
-		return Now;
+		// What is left of the span it stands where it came to rest.
+		return {.End = Now, .Area = Area + Left * Now.Position};
 	}
 
 	FMotion Spin(const FMotion& Motion, const double Speed, const FLimits& Limits, const double Seconds)
