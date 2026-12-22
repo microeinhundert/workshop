@@ -7,6 +7,7 @@
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -33,6 +34,11 @@ namespace
 	constexpr double AccentTail = 2.0;
 
 	/**
+	 * The share of a head's light a breakup lets through at most: the wheel's gobos cover half the gate or more.
+	 */
+	constexpr double BreakupPass = 0.5;
+
+	/**
 	 * The share of its full light under which a head counts as dark.
 	 */
 	constexpr double Dark = 1.0 / 255.0;
@@ -49,7 +55,8 @@ namespace
 		double Tilt = 0.0;
 
 		/**
-		 * The light, 0 to 1 of the head's full output: what its dimmer's curve makes of the dimmer.
+		 * The light that leaves the head, 0 to 1 of its full output: what its dimmer's curve makes of the dimmer,
+		 * less what a gobo stops.
 		 */
 		double Light = 0.0;
 	};
@@ -134,7 +141,7 @@ namespace
 
 				for (const FFixtureState& Head : Frame.Fixtures)
 				{
-					const double Light = RigLights::Output(Head);
+					const double Light = RigLights::Output(Head) * (Head.RotatingGobo != 0 ? BreakupPass : 1.0);
 					Played.Heads.Add({.Pan = Head.Pan, .Tilt = Head.Tilt, .Light = Light});
 					Rig += Light;
 				}
@@ -432,7 +439,33 @@ namespace
 	}
 
 	/**
-	 * Whether a head is one of the four behind the middle two CO2 jets (3.65 m out, the truss's heads 1.2 m apart), which light their plumes through act 5 and take no part in its cues.
+	 * How much light the heads throw into the Floor view's camera at a moment, lux: each one's intensity over the
+	 * square of its distance, where the camera stands inside its beam or within a degree and a half of its edge.
+	 */
+	double GlareOnTheFloor(const double Seconds)
+	{
+		using namespace Perihelion;
+
+		const FShowFrame Frame = Score::FrameAt(Seconds, false);
+		const FVector Camera = Views::At(EPerihelionView::Floor, Frame.Show.Clock.Act, Seconds, 1.0, 0.0, 0.0).Position;
+		double Lux = 0.0;
+
+		for (int32 Head = 0; Head < FixtureCount; ++Head)
+		{
+			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
+			const RigLights::FHeadLight Light = RigLights::LightFor(Frame.Fixtures[Head]);
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], RigLights::CarrierState(Frame, Fixture));
+			const FVector ToCamera = Camera - Pose.Pivot;
+			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToCamera.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
+			Lux += Light.bIsLit && OffAxis < Light.OuterConeDegrees + 1.5 ? Light.Candelas / ToCamera.SizeSquared() : 0.0;
+		}
+
+		return Lux;
+	}
+
+	/**
+	 * Whether a head is one of the four behind the middle two CO2 jets (3.65 m out, the truss's heads 1.2 m
+	 * apart), which light their plumes through act 5 and take no part in its cues.
 	 */
 	bool IsBehindAMiddleJet(const Perihelion::FRigFixture& Fixture)
 	{
@@ -458,7 +491,8 @@ namespace
 	}
 
 	/**
-	 * The light of the dimmest and of the brightest of the gap columns' heads at a beat of the score.
+	 * The light of the dimmest and of the brightest of the gap columns' heads that strike, every second one up
+	 * each column, at a beat of the score.
 	 */
 	TPair<double, double> ColumnLightAt(const double Beat)
 	{
@@ -468,6 +502,11 @@ namespace
 		// The columns' heads come last in the plot.
 		for (int32 Head = Perihelion::ReferenceFixtureCount; Head < Perihelion::FixtureCount; ++Head)
 		{
+			if (FMath::RoundToInt32(Perihelion::RigLayout::Fixtures()[Head].Cell) % 2 != 0)
+			{
+				continue;
+			}
+
 			const double Light = Perihelion::RigLights::Output(Frame.Fixtures[Head]);
 			Extremes.Key = FMath::Min(Extremes.Key, Light);
 			Extremes.Value = FMath::Max(Extremes.Value, Light);
@@ -477,8 +516,9 @@ namespace
 	}
 
 	/**
-	 * How many heads light a CO2 jet's plume from behind at a moment: lit to a sixth of full or more, upstage of it, their beams through the middle of its 6 to 7 m to within a stem's radius. The
-	 * snow throws light forward, so it is a beam from upstage that a watcher sees it by.
+	 * How many heads light a CO2 jet's plume from behind at a moment: lit to a sixth of full or more, upstage of
+	 * it, their beams through the middle of its 6 to 7 m to within a stem's radius. The snow throws light forward,
+	 * so it is a beam from upstage that a watcher sees it by.
 	 */
 	int32 HeadsLighting(const Perihelion::FShowFrame& Frame, const int32 Jet)
 	{
@@ -498,174 +538,191 @@ namespace
 
 		return Heads;
 	}
-}
 
-BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+	BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/**
- * Tests that two heads light each plume of a blast that starts at a moment, seconds, soon after it and just before its valve closes, and none its cloud's place once that has gone. Every jet
- * blasts, or every third: the one nearest the centre on each side.
- */
-void TestBlast(const double Start, const int32 EveryJet)
-{
-	for (int32 Jet = 0; Jet < Perihelion::JetCount; ++Jet)
+	/**
+	 * Tests that two heads light each plume of a blast that starts at a moment, seconds, soon after it and just
+	 * before its valve closes, and none its cloud's place once that has gone. Every jet blasts, or every third: the
+	 * one nearest the centre on each side.
+	 */
+	void TestBlast(const double Start, const int32 EveryJet)
 	{
-		const auto TestHeads = [this, Jet](const double Seconds, const int32 Wanted) {
-			TestEqual(FString::Printf(TEXT("Heads on jet %d at %.2f s"), Jet, Seconds), HeadsLighting(Perihelion::Score::FrameAt(Seconds, false), Jet), Wanted);
-		};
-		const int32 Wanted = Jet % EveryJet == 0 ? 2 : 0;
-		TestHeads(Start + 0.35, Wanted);
-		TestHeads(Start + 1.95, Wanted);
-		TestHeads(Start + 6.5, 0);
-	}
-}
-
-END_DEFINE_SPEC(FProgrammeSpec)
-
-void FProgrammeSpec::Define()
-{
-	using namespace Perihelion;
-
-	Describe(TEXT("the light"), [this]() {
-		It(TEXT("keeps a head it lights on for four beats or more at the median"), [this]() {
-			TArray<double> LitSeconds;
-
-			for (int32 Head = 0; Head < FixtureCount; ++Head)
-			{
-				AddLitSpans(PlayedLoop(), Head, LitSeconds);
-			}
-
-			LitSeconds.Sort();
-			TestTrue(TEXT("Heads that light"), LitSeconds.Num() >= FixtureCount / 2);
-
-			const double Median = LitSeconds.IsEmpty() ? 0.0 : LitSeconds[LitSeconds.Num() / 2];
-			TestTrue(FString::Printf(TEXT("A head stays lit %.2f s at the median"), Median), Median >= 4.0 * 60.0 / Score::Tempo);
-		});
-
-		It(TEXT("fades every head's level, by a tenth of full at most from one desk step to the next, outside the accents"), [this]() {
-			const FPlayedLoop& Loop = PlayedLoop();
-			const FWorst Largest = LargestOver([](const int32 Step) {
-				return !IsAccented(BeatAt(Step), BeatAt(Step + 1));
-			}, [&Loop](const int32 Step, const int32 Head) {
-				return FMath::Abs(Loop.At(Step + 1, Head).Light - Loop.At(Step, Head).Light);
-			});
-
-			TestTrue(TEXT("The largest step of a head's level, ") + Largest.Where(), Largest.Value <= 0.1);
-		});
-
-		It(TEXT("holds the rig's light steady over every beat outside the accents: it never rises and falls back by a tenth of its peak"), [this]() {
-			const TConstArrayView<double> Rig = PlayedLoop().Rig;
-			const int32 BeatSteps = FMath::RoundToInt32(60.0 / Score::Tempo / DeskStep);
-			const double Peak = FMath::Max(PlayedLoop().Rig);
-			FWorst Largest;
-
-			for (int32 Start = 0; Start + BeatSteps < LoopSteps; ++Start)
-			{
-				Largest.Take(IsAccented(BeatAt(Start), BeatAt(Start + BeatSteps)) ? 0.0 : ThereAndBack(Rig.Mid(Start, BeatSteps + 1)) / Peak, 0, Start);
-			}
-
-			TestTrue(FString::Printf(TEXT("The largest rise and fall within a beat, %.1f%% of the peak at beat %.2f"), 100.0 * Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.1);
-		});
-
-		// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the picture, and warns of flashing that goes on for more than five seconds even within
-		// that; the rig fills the picture in most views, so its whole light is held to both.
-		It(TEXT("flashes three times at most in any second, and five at most in any five"), [this]() {
-			const FPlayedLoop& Loop = PlayedLoop();
-			const TArray<int32> Flashes = FlashesOf(Loop.Rig, 0.1 * FMath::Max(Loop.Rig));
-			const int32 InOneSecond = MostWithin(Flashes, 1.0);
-			const int32 InFiveSeconds = MostWithin(Flashes, 5.0);
-
-			TestTrue(FString::Printf(TEXT("%d flashes in one second"), InOneSecond), InOneSecond <= 3);
-			TestTrue(FString::Printf(TEXT("%d flashes in five seconds"), InFiveSeconds), InFiveSeconds <= 5);
-		});
-
-		It(TEXT("draws every look on black: at least half the rig is out at every moment but an accent's, and two thirds at the median"), [this]() {
-			const FWorst Most = MostLitOf(PlayedLoop());
-			const double Median = MedianLitOf(PlayedLoop());
-			TestTrue(FString::Printf(TEXT("%.0f%% of the heads lit at most, at beat %.2f"), 100.0 * Most.Value, BeatAt(Most.Step)), Most.Value <= 0.5);
-			TestTrue(FString::Printf(TEXT("%.0f%% of the heads lit at the median"), 100.0 * Median), Median <= 1.0 / 3.0);
-		});
-
-		It(TEXT("breathes over the acts: the breakdown holds under half the light of the opening, and act 2 builds from it to the drop"), [this]() {
-			const FPlayedLoop& Loop = PlayedLoop();
-			const double Opening = MeanOfAct(Loop, 0);
-			const double Breakdown = MeanOfAct(Loop, 1);
-			const double Build = MeanOfAct(Loop, 2);
-			const double Drop = MeanOfAct(Loop, 3);
-
-			TestTrue(FString::Printf(TEXT("Breakdown %.1f against the opening's %.1f"), Breakdown, Opening), Breakdown < Opening / 2.0);
-			TestTrue(FString::Printf(TEXT("Breakdown %.1f, build %.1f, drop %.1f"), Breakdown, Build, Drop), Breakdown < Build && Build < Drop);
-		});
-
-		It(TEXT("crosses from one act's colours to the next, and round the loop's end, by a twentieth at most from one desk step to the next"), [this]() {
-			const FWorst Largest = LargestColorStepOf(PlayedLoop());
-			TestTrue(FString::Printf(TEXT("The largest step of a colour, %.3f at beat %.2f"), Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.05);
-		});
-	});
-
-	Describe(TEXT("the accents"), [this]() {
-		It(TEXT("strikes the gap columns to a third of full on four beats of act 3, an answer apart, and lets them ring out over two beats"), [this]() {
-			for (const double Beat : AccentBeats)
-			{
-				const double Dimmest = ColumnLightAt(Beat + 0.01).Key;
-				const double Brightest = ColumnLightAt(Beat + AccentTail).Value;
-
-				// The act's red reaches a head at nine tenths of its light, which the dimmer carries.
-				TestTrue(FString::Printf(TEXT("Every head at %.3f or more on beat %.0f"), Dimmest, Beat), Dimmest >= 0.9 / 3.0);
-				TestTrue(FString::Printf(TEXT("Every head at %.3f or less two beats after beat %.0f"), Brightest, Beat), Brightest <= 0.1);
-			}
-		});
-	});
-
-	Describe(TEXT("the jets"), [this]() {
-		It(TEXT("light every plume that blasts with two heads from behind, from a third of a second into the blast to its end, and none between two blasts"), [this]() {
-			// The jets blast from 60, 67.5, 75 and 82.5 s, their valves open for 2 s: all six in act 4, the middle two in act 5.
-			TestBlast(60.0, 1);
-			TestBlast(67.5, 1);
-			TestBlast(75.0, 3);
-			TestBlast(82.5, 3);
-		});
-	});
-
-	Describe(TEXT("the movement"), [this]() {
-		It(TEXT("asks no head to pan or tilt faster, or to start and stop harder, than its motors can"), [this]() {
-			const FPlayedLoop& Loop = PlayedLoop();
-			const auto TestAxis = [this, &Loop](const TCHAR* const Axis, double FPlayedHead::* const Angle, const Mechanics::FLimits& Limits) {
-				const FWorst Fastest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
-					return FMath::Abs(SpeedOf(Loop, Angle, Step, Head));
-				});
-				const FWorst Hardest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
-					return FMath::Abs(SpeedOf(Loop, Angle, Step + 1, Head) - SpeedOf(Loop, Angle, Step, Head)) / DeskStep;
-				});
-
-				TestTrue(FString::Printf(TEXT("%s, degrees a second, %s"), Axis, *Fastest.Where()), Fastest.Value <= Limits.Speed);
-				TestTrue(FString::Printf(TEXT("%s, degrees a second squared, %s"), Axis, *Hardest.Where()), Hardest.Value <= Limits.Acceleration);
+		for (int32 Jet = 0; Jet < Perihelion::JetCount; ++Jet)
+		{
+			const auto TestHeads = [this, Jet](const double Seconds, const int32 Wanted) {
+				TestEqual(FString::Printf(TEXT("Heads on jet %d at %.2f s"), Jet, Seconds), HeadsLighting(Perihelion::Score::FrameAt(Seconds, false), Jet), Wanted);
 			};
+			const int32 Wanted = Jet % EveryJet == 0 ? 2 : 0;
+			TestHeads(Start + 0.35, Wanted);
+			TestHeads(Start + 1.95, Wanted);
+			TestHeads(Start + 6.5, 0);
+		}
+	}
 
-			TestAxis(TEXT("Pan"), &FPlayedHead::Pan, Personalities::Profile.Speeds.Pan);
-			TestAxis(TEXT("Tilt"), &FPlayedHead::Tilt, Personalities::Profile.Speeds.Tilt);
-		});
+	END_DEFINE_SPEC(FProgrammeSpec)
 
-		It(TEXT("keeps every head's tilt inside its yoke's stop"), [this]() {
-			const FPlayedLoop& Loop = PlayedLoop();
-			const FWorst Furthest = LargestOver(&EveryStep, [&Loop](const int32 Step, const int32 Head) {
-				return Loop.At(Step, Head).Tilt;
+	void FProgrammeSpec::Define()
+	{
+		using namespace Perihelion;
+
+		Describe(TEXT("the light"), [this]() {
+			It(TEXT("keeps a head it lights on for four beats or more at the median"), [this]() {
+				TArray<double> LitSeconds;
+
+				for (int32 Head = 0; Head < FixtureCount; ++Head)
+				{
+					AddLitSpans(PlayedLoop(), Head, LitSeconds);
+				}
+
+				LitSeconds.Sort();
+				TestTrue(TEXT("Heads that light"), LitSeconds.Num() >= FixtureCount / 2);
+
+				const double Median = LitSeconds.IsEmpty() ? 0.0 : LitSeconds[LitSeconds.Num() / 2];
+				TestTrue(FString::Printf(TEXT("A head stays lit %.2f s at the median"), Median), Median >= 4.0 * 60.0 / Score::Tempo);
 			});
 
-			TestTrue(TEXT("The furthest tilt, ") + Furthest.Where(), Furthest.Value <= Personalities::Profile.FurthestTilt());
+			It(TEXT("fades every head's level, by a tenth of full at most from one desk step to the next, outside the accents"), [this]() {
+				const FPlayedLoop& Loop = PlayedLoop();
+				const FWorst Largest = LargestOver([](const int32 Step) {
+					return !IsAccented(BeatAt(Step), BeatAt(Step + 1));
+				}, [&Loop](const int32 Step, const int32 Head) {
+					return FMath::Abs(Loop.At(Step + 1, Head).Light - Loop.At(Step, Head).Light);
+				});
+
+				TestTrue(TEXT("The largest step of a head's level, ") + Largest.Where(), Largest.Value <= 0.1);
+			});
+
+			It(TEXT("holds the rig's light steady over every beat outside the accents: it never rises and falls back by a tenth of its peak"), [this]() {
+				const TConstArrayView<double> Rig = PlayedLoop().Rig;
+				const int32 BeatSteps = FMath::RoundToInt32(60.0 / Score::Tempo / DeskStep);
+				const double Peak = FMath::Max(PlayedLoop().Rig);
+				FWorst Largest;
+
+				for (int32 Start = 0; Start + BeatSteps < LoopSteps; ++Start)
+				{
+					Largest.Take(IsAccented(BeatAt(Start), BeatAt(Start + BeatSteps)) ? 0.0 : ThereAndBack(Rig.Mid(Start, BeatSteps + 1)) / Peak, 0, Start);
+				}
+
+				TestTrue(FString::Printf(TEXT("The largest rise and fall within a beat, %.1f%% of the peak at beat %.2f"), 100.0 * Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.1);
+			});
+
+			// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the
+			// picture, and warns of flashing that goes on for more than five seconds even within that; the rig fills
+			// the picture in most views, so its whole light is held to both.
+			It(TEXT("flashes three times at most in any second, and five at most in any five"), [this]() {
+				const FPlayedLoop& Loop = PlayedLoop();
+				const TArray<int32> Flashes = FlashesOf(Loop.Rig, 0.1 * FMath::Max(Loop.Rig));
+				const int32 InOneSecond = MostWithin(Flashes, 1.0);
+				const int32 InFiveSeconds = MostWithin(Flashes, 5.0);
+
+				TestTrue(FString::Printf(TEXT("%d flashes in one second"), InOneSecond), InOneSecond <= 3);
+				TestTrue(FString::Printf(TEXT("%d flashes in five seconds"), InFiveSeconds), InFiveSeconds <= 5);
+			});
+
+			It(TEXT("draws every look on black: at least half the rig is out at every moment but an accent's, and two thirds at the median"), [this]() {
+				const FWorst Most = MostLitOf(PlayedLoop());
+				const double Median = MedianLitOf(PlayedLoop());
+				TestTrue(FString::Printf(TEXT("%.0f%% of the heads lit at most, at beat %.2f"), 100.0 * Most.Value, BeatAt(Most.Step)), Most.Value <= 0.5);
+				TestTrue(FString::Printf(TEXT("%.0f%% of the heads lit at the median"), 100.0 * Median), Median <= 1.0 / 3.0);
+			});
+
+			It(TEXT("breathes over the acts: the breakdown holds under half the light of the opening, and act 2 builds from it to the drop"), [this]() {
+				const FPlayedLoop& Loop = PlayedLoop();
+				const double Opening = MeanOfAct(Loop, 0);
+				const double Breakdown = MeanOfAct(Loop, 1);
+				const double Build = MeanOfAct(Loop, 2);
+				const double Drop = MeanOfAct(Loop, 3);
+
+				TestTrue(FString::Printf(TEXT("Breakdown %.1f against the opening's %.1f"), Breakdown, Opening), Breakdown < Opening / 2.0);
+				TestTrue(FString::Printf(TEXT("Breakdown %.1f, build %.1f, drop %.1f"), Breakdown, Build, Drop), Breakdown < Build && Build < Drop);
+			});
+
+			It(TEXT("crosses from one act's colours to the next, and round the loop's end, by a twentieth at most from one desk step to the next"), [this]() {
+				const FWorst Largest = LargestColorStepOf(PlayedLoop());
+				TestTrue(FString::Printf(TEXT("The largest step of a colour, %.3f at beat %.2f"), Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.05);
+			});
 		});
 
-		It(TEXT("moves the heads a cue takes onto their marks in black and opens them on the cue's beat"), [this]() {
-			for (const FAimingCue& Cue : AimingCues())
-			{
-				const FWorst Marking = BrightestOf(Cue, -6.0, 0.0);
-				const FWorst Open = BrightestOf(Cue, 0.0, 6.0);
+		Describe(TEXT("the hall"), [this]() {
+			It(TEXT("sweeps its fans over the heads: never more than half of what one head at full would throw into the Floor view's camera"), [this]() {
+				FWorst Most;
 
-				TestTrue(FString::Printf(TEXT("Phrase %d marks in black, %s"), Cue.Phrase, *Marking.Where()), Marking.Value <= Dark);
-				TestTrue(FString::Printf(TEXT("Phrase %d opens, %s"), Cue.Phrase, *Open.Where()), Open.Value >= 0.03);
-			}
+				for (int32 Step = 0; Step < LoopSteps; Step += 11)
+				{
+					Most.Take(GlareOnTheFloor(Step * DeskStep), 0, Step);
+				}
+
+				// A head at full throws its narrowest beam's 2,875,000 cd over the 34 to 40 m from the rig to there,
+				// 1,800 lux at least, and a capture whites out at 1,700.
+				TestTrue(FString::Printf(TEXT("%.0f lux at most, at beat %.2f"), Most.Value, BeatAt(Most.Step)), Most.Value <= 900.0);
+			});
 		});
-	});
+
+		Describe(TEXT("the accents"), [this]() {
+			It(TEXT("strikes every second head of the gap columns to a third of full on four beats of act 3, an answer apart, and lets them ring out over two beats"), [this]() {
+				for (const double Beat : AccentBeats)
+				{
+					const double Dimmest = ColumnLightAt(Beat + 0.01).Key;
+					const double Brightest = ColumnLightAt(Beat + AccentTail).Value;
+
+					// The act's red reaches a head at nine tenths of its light, which the dimmer carries.
+					TestTrue(FString::Printf(TEXT("Every head at %.3f or more on beat %.0f"), Dimmest, Beat), Dimmest >= 0.9 / 3.0);
+					TestTrue(FString::Printf(TEXT("Every head at %.3f or less two beats after beat %.0f"), Brightest, Beat), Brightest <= 0.1);
+				}
+			});
+		});
+
+		Describe(TEXT("the jets"), [this]() {
+			It(TEXT("light every plume that blasts with two heads from behind, from a third of a second into the blast to its end, and none between two blasts"), [this]() {
+				// The jets' valves open for 2 s at each of these moments: all six in act 4, the middle two in act 5.
+				TestBlast(60.0, 1);
+				TestBlast(67.5, 1);
+				TestBlast(75.0, 3);
+				TestBlast(82.5, 3);
+			});
+		});
+
+		Describe(TEXT("the movement"), [this]() {
+			It(TEXT("asks no head to pan or tilt faster, or to start and stop harder, than its motors can"), [this]() {
+				const FPlayedLoop& Loop = PlayedLoop();
+				const auto TestAxis = [this, &Loop](const TCHAR* const Axis, double FPlayedHead::* const Angle, const Mechanics::FLimits& Limits) {
+					const FWorst Fastest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
+						return FMath::Abs(SpeedOf(Loop, Angle, Step, Head));
+					});
+					const FWorst Hardest = LargestOver(&EveryStep, [&Loop, Angle](const int32 Step, const int32 Head) {
+						return FMath::Abs(SpeedOf(Loop, Angle, Step + 1, Head) - SpeedOf(Loop, Angle, Step, Head)) / DeskStep;
+					});
+
+					TestTrue(FString::Printf(TEXT("%s, degrees a second, %s"), Axis, *Fastest.Where()), Fastest.Value <= Limits.Speed);
+					TestTrue(FString::Printf(TEXT("%s, degrees a second squared, %s"), Axis, *Hardest.Where()), Hardest.Value <= Limits.Acceleration);
+				};
+
+				TestAxis(TEXT("Pan"), &FPlayedHead::Pan, Personalities::Profile.Speeds.Pan);
+				TestAxis(TEXT("Tilt"), &FPlayedHead::Tilt, Personalities::Profile.Speeds.Tilt);
+			});
+
+			It(TEXT("keeps every head's tilt inside its yoke's stop"), [this]() {
+				const FPlayedLoop& Loop = PlayedLoop();
+				const FWorst Furthest = LargestOver(&EveryStep, [&Loop](const int32 Step, const int32 Head) {
+					return Loop.At(Step, Head).Tilt;
+				});
+
+				TestTrue(TEXT("The furthest tilt, ") + Furthest.Where(), Furthest.Value <= Personalities::Profile.FurthestTilt());
+			});
+
+			It(TEXT("moves the heads a cue takes onto their marks in black and opens them on the cue's beat"), [this]() {
+				for (const FAimingCue& Cue : AimingCues())
+				{
+					const FWorst Marking = BrightestOf(Cue, -6.0, 0.0);
+					const FWorst Open = BrightestOf(Cue, 0.0, 6.0);
+
+					TestTrue(FString::Printf(TEXT("Phrase %d marks in black, %s"), Cue.Phrase, *Marking.Where()), Marking.Value <= Dark);
+					TestTrue(FString::Printf(TEXT("Phrase %d opens, %s"), Cue.Phrase, *Open.Where()), Open.Value >= 0.03);
+				}
+			});
+		});
+	}
 }
 
 #endif

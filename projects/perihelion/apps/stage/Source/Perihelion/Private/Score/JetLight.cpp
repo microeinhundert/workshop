@@ -46,16 +46,40 @@ namespace Perihelion::Score
 		 * The jets on each side of the stage, the one nearest the centre first.
 		 */
 		constexpr int32 JetsPerSide = JetCount / 2;
+
+		/**
+		 * The nozzles, metres in the stage plan, in the jets' order.
+		 */
+		const TArray<FVector>& Nozzles()
+		{
+			static const TArray<FVector> Built = PropsLayout::Co2Nozzles();
+
+			return Built;
+		}
+
+		/**
+		 * The jet a head lights, or `INDEX_NONE`.
+		 */
+		int32 JetOf(const FRigFixture& Fixture)
+		{
+			const int32 Nearest = Nozzles().IndexOfByPredicate([&Fixture](const FVector& Nozzle) {
+				return FMath::Abs(Nozzle.X - Fixture.PlanPosition.X) < HeadPitch;
+			});
+
+			return Fixture.Group == EFixtureGroup::RearTruss ? Nearest : INDEX_NONE;
+		}
+	}
+
+	bool LightsAJet(const FRigFixture& Fixture)
+	{
+		return JetOf(Fixture) != INDEX_NONE;
 	}
 
 	FJetLight JetLightAt(const FShowState& State, const FRigFixture& Fixture)
 	{
-		static const TArray<FVector> Nozzles = PropsLayout::Co2Nozzles();
-		const int32 Jet = Nozzles.IndexOfByPredicate([&Fixture](const FVector& Nozzle) {
-			return FMath::Abs(Nozzle.X - Fixture.PlanPosition.X) < HeadPitch;
-		});
+		const int32 Jet = JetOf(Fixture);
 
-		if (Fixture.Group != EFixtureGroup::RearTruss || Jet == INDEX_NONE)
+		if (Jet == INDEX_NONE)
 		{
 			return FJetLight();
 		}
@@ -68,7 +92,7 @@ namespace Perihelion::Score
 		return FJetLight{
 			.Share = Envelope::SoftFade(Beat, MarkBeat, MarkBeat + MarkBeats) * (1.0 - Envelope::SoftFade(Beat, LeaveBeat, LeaveBeat + MarkBeats)),
 			.Level = PlumeLevel * Blast,
-			.Middle = Nozzles[Jet] + FVector(0.0, MiddleHeight, 0.0),
+			.Middle = Nozzles()[Jet] + FVector(0.0, MiddleHeight, 0.0),
 		};
 	}
 }
