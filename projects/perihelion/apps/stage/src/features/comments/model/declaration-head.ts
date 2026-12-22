@@ -86,62 +86,10 @@ const firstOf = (source: SourceText, from: number, texts: readonly string[]): nu
 };
 
 /**
- * Where the reading of a template's argument list stands: how many `<` are open, and the next token.
- */
-interface AngleReading {
-  readonly depth: number;
-  readonly index: number;
-}
-
-/**
- * The tokens that end a statement before its `<` is closed, so it compares.
- */
-const ANGLE_ENDS = ['', ';', '{', '}'];
-
-/**
- * How many more `<` are open after a token than before it.
- */
-const angleStep = (text: string) => {
-  return Match.value(text).pipe(Match.when('<', Function.constant(1)), Match.when('>', Function.constant(-1)), Match.orElse(Function.constant(0)));
-};
-
-/**
  * The index after the template argument list that opens at an index, none where the token there opens none.
  */
 export const afterAngle = (source: SourceText, index: number): Option.Option<number> => {
-  if (tokenAt(source, index).text !== '<') {
-    return Option.none();
-  }
-
-  const start: AngleReading = {
-    depth: 1,
-    index: index + 1,
-  };
-
-  const read = Array.unfold(start, (reading): Option.Option<readonly [AngleReading, AngleReading]> => {
-    const { text } = tokenAt(source, reading.index);
-
-    if (reading.depth === 0 || Array.contains(ANGLE_ENDS, text)) {
-      return Option.none();
-    }
-
-    const next: AngleReading = {
-      depth: reading.depth + angleStep(text),
-      index: afterElement(source, reading.index),
-    };
-
-    return Option.some(Tuple.make(next, next));
-  });
-
-  return pipe(
-    Array.last(read),
-    Option.filter(({ depth }) => {
-      return depth === 0;
-    }),
-    Option.map((last) => {
-      return last.index;
-    }),
-  );
+  return Option.map(HashMap.get(source.angles, index), Number.increment);
 };
 
 /**

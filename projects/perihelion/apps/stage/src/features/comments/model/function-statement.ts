@@ -75,10 +75,13 @@ export const functionStatement = (walk: Walk, reading: Reading, declared: Declar
     }),
   );
 
+  const locals = localsBetween(walk, from + 1, next - 1);
+
   return {
     bodies: [rangeOf(source, from, next)],
-    found: [...functionFound(source, reading, declared), ...localsBetween(walk, from + 1, next - 1)],
+    found: [...functionFound(source, reading, declared), ...locals.found],
     next,
+    unread: locals.unread,
   };
 };
 
@@ -91,9 +94,12 @@ export const variableStatement = (walk: Walk, reading: Reading): Statement => {
   const isProperty = source.language === 'csharp' && opensBlock(source, reading.head);
   const next = isProperty ? afterGroup(source, end) : afterStatement(source, end);
 
+  const locals = localsBetween(walk, end + 1, next - 1);
+
   return {
     bodies: [rangeOf(source, end, next)],
-    found: [...variableFound(reading), ...localsBetween(walk, end + 1, next - 1)],
+    found: [...variableFound(reading), ...locals.found],
     next,
+    unread: locals.unread,
   };
 };

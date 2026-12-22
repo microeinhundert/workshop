@@ -5,7 +5,7 @@ import { macroName } from '#src/features/comments/model/declaration-macros.ts';
 import type { DeclarationPlace, Found, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { localsBetween } from '#src/features/comments/model/local-declarations.ts';
 import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
-import { foundAt, memberScope, rangeOf, readBetween } from '#src/features/comments/model/statement-reading.ts';
+import { foundAt, memberScope, rangeOf } from '#src/features/comments/model/statement-reading.ts';
 
 /**
  * The index of the macro that closes the specification a macro at an index opens, or the end of the code.
@@ -28,7 +28,7 @@ const specificationEnd = ({ code }: SourceText, index: number) => {
 /**
  * A specification declared between its macros, whose helpers and fixtures are its members.
  */
-const specificationStatement = ({ source, statementAt }: Walk, specification: Found, index: number): Statement => {
+const specificationStatement = ({ readBlock, source }: Walk, specification: Found, index: number): Statement => {
   const end = specificationEnd(source, index);
 
   const scope = memberScope({
@@ -36,14 +36,18 @@ const specificationStatement = ({ source, statementAt }: Walk, specification: Fo
     start: specification.first.start,
   });
 
-  const { bodies, found } = readBetween(afterGroup(source, index + 1), end, (member) => {
-    return statementAt(scope, member);
+  const { bodies, found, unread } = readBlock({
+    from: afterGroup(source, index + 1),
+    line: specification.first.line,
+    scope,
+    to: end,
   });
 
   return {
     bodies,
     found: [specification, ...found],
     next: afterGroup(source, end + 1),
+    unread,
   };
 };
 
@@ -74,10 +78,12 @@ export const macroStatement = (walk: Walk, place: DeclarationPlace, index: numbe
   }
 
   const next = afterMacro(source, afterGroup(source, index + 1));
+  const locals = localsBetween(walk, index + 2, next - 1);
 
   return {
     bodies: [rangeOf(source, index, next)],
-    found: [...Option.toArray(named), ...localsBetween(walk, index + 2, next - 1)],
+    found: [...Option.toArray(named), ...locals.found],
     next,
+    unread: locals.unread,
   };
 };

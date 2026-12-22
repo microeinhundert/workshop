@@ -41,6 +41,10 @@ export interface TextRange {
 export interface Outline {
   readonly bodies: readonly TextRange[];
   readonly declarations: readonly Declaration[];
+  /**
+   * The lines of the blocks nested too deep to read, whose declarations are not among these.
+   */
+  readonly unread: readonly number[];
 }
 
 /**
@@ -81,6 +85,7 @@ export interface Statement {
   readonly bodies: readonly TextRange[];
   readonly found: readonly Found[];
   readonly next: number;
+  readonly unread: readonly number[];
 }
 
 /**
@@ -99,10 +104,20 @@ export interface Reading extends DeclarationPlace {
 }
 
 /**
- * The reading of a file: its text, and the reader of the statement at an index of a scope, which the reader of a type
- * calls for its members.
+ * A block of declarations: the scope it opens, its first token's line, and the indexes its statements stand between.
+ */
+interface Block {
+  readonly from: number;
+  readonly line: number;
+  readonly scope: Scope;
+  readonly to: number;
+}
+
+/**
+ * The reading of a file: its text, and the reader of the statements of a block inside the one under way, which the
+ * readers of namespaces and types call.
  */
 export interface Walk {
+  readonly readBlock: (block: Block) => Statement;
   readonly source: SourceText;
-  readonly statementAt: (scope: Scope, index: number) => Statement;
 }

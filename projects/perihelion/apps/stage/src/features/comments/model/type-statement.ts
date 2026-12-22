@@ -5,7 +5,7 @@ import { namesOf } from '#src/features/comments/model/declaration-parts.ts';
 import type { Reading, Scope, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { piecesOf } from '#src/features/comments/model/list-pieces.ts';
 import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
-import { foundAt, memberScope, readBetween } from '#src/features/comments/model/statement-reading.ts';
+import { foundAt, memberScope } from '#src/features/comments/model/statement-reading.ts';
 
 /**
  * The enumerators between the braces of an enum.
@@ -34,19 +34,23 @@ const enumerators = (source: SourceText, open: number, scope: Scope): Statement 
     bodies: [],
     found,
     next,
+    unread: [],
   };
 };
 
 /**
  * What stands between the braces of a type: its enumerators, or its members.
  */
-const membersOf = ({ source, statementAt }: Walk, { head }: Reading, scope: Scope): Statement => {
+const membersOf = ({ readBlock, source }: Walk, { first, head }: Reading, scope: Scope): Statement => {
   if (Array.contains(namesOf(head), 'enum')) {
     return enumerators(source, head.end, scope);
   }
 
-  return readBetween(head.end + 1, afterGroup(source, head.end) - 1, (index) => {
-    return statementAt(scope, index);
+  return readBlock({
+    from: head.end + 1,
+    line: first.line,
+    scope,
+    to: afterGroup(source, head.end) - 1,
   });
 };
 
@@ -87,7 +91,7 @@ export const typeStatement = (walk: Walk, reading: Reading, typeName: string): S
 
   const name = pipe([typeName, variableAfter(source, after), ...namesOf(head)], Array.findFirst(String.isNonEmpty), Option.getOrElse(Function.constant('')));
 
-  const { bodies, found } = membersOf(
+  const { bodies, found, unread } = membersOf(
     walk,
     reading,
     memberScope({
@@ -100,5 +104,6 @@ export const typeStatement = (walk: Walk, reading: Reading, typeName: string): S
     bodies,
     found: [foundAt(reading, name), ...found],
     next: afterType(source, after),
+    unread,
   };
 };

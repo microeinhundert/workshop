@@ -2,6 +2,7 @@ import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, Stri
 
 import { languageOf, type SourceLanguage } from '#src/features/comments/model/source-language.ts';
 import { type SourceToken, tokensIn } from '#src/features/comments/model/source-tokens.ts';
+import { templateAngles } from '#src/features/comments/model/template-angles.ts';
 
 /**
  * A token of the code itself, with the comments that stand between it and the code or directive before it.
@@ -14,6 +15,10 @@ export interface CodeToken extends SourceToken {
  * A source file read into its tokens.
  */
 export interface SourceText {
+  /**
+   * The index in `code` of the `>` that closes the template argument list a `<` at an index opens.
+   */
+  readonly angles: HashMap.HashMap<number, number>;
   /**
    * The index in `code` of the bracket that closes the one at an index, for round, square and curly brackets.
    */
@@ -159,6 +164,7 @@ export const sourceOf = (file: string, text: string): SourceText => {
   const code = Array.filter(read, Predicate.not(isDirective));
 
   return {
+    angles: templateAngles(code),
     closes: bracketPairs(code),
     code,
     comments: Array.filter(tokens, isComment),

@@ -41,6 +41,7 @@ export const undeclaring = (next: number): Statement => {
     bodies: [],
     found: [],
     next,
+    unread: [],
   };
 };
 
@@ -95,5 +96,8 @@ export const readBetween = (from: number, to: number, read: (index: number) => S
       return found;
     }),
     next: to,
+    unread: Array.flatMap(statements, ({ unread }) => {
+      return unread;
+    }),
   };
 };

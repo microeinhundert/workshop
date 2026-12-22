@@ -48,7 +48,7 @@ const HISTORY: Prohibition = {
 const QUOTED_SECTION: Prohibition = {
   isInCode: true,
   message: Function.constant('a section is cited by its heading in quotes: write the path from the repository root with its anchor, `<path>.md#<anchor>`.'),
-  patterns: [/[\w./-]+\.mdx?(?![\w#])`?,?\s+\(?(?:section\s+|under\s+|in\s+)?["“][^"”]+["”]/u, /["“][^"”]+["”]\s+(?:in|of)\s+`?[\w./-]+\.mdx?(?![\w#])/u],
+  patterns: [/(?<![\w./-])[\w./-]+\.mdx?(?![\w#])`?,?\s+\(?(?:section\s+|under\s+|in\s+)?["“][^"“”]+["”]/u, /["“][^"“”]+["”]\s+(?:in|of)\s+`?[\w./-]+\.mdx?(?![\w#])/u],
   rule: 'section-citation',
 };
 
@@ -58,7 +58,7 @@ const QUOTED_SECTION: Prohibition = {
 const BROKEN_PATH: Prohibition = {
   isInCode: true,
   message: Function.constant('the path of a document is broken in two: write it as one word, so the citation can be checked.'),
-  patterns: [/[\w.-]+\/\s[\w./-]+\.mdx?\b/u],
+  patterns: [/(?<![\w./-])[\w./-]*\/\s[\w./-]+\.mdx?\b/u],
   rule: 'section-citation',
 };
 

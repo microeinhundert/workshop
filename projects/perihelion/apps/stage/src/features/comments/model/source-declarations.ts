@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Number, Option, Order, pipe, Predicate, String } from 'effect';
+import { Array, Function, HashSet, Match, Number, Option, Order, pipe, Predicate, String, Tuple } from 'effect';
 
 import { afterAngle, afterGroup, afterStatement, type Head, headAt } from '#src/features/comments/model/declaration-head.ts';
 import { isAnnotation, isLoneMacro, isMacroCall } from '#src/features/comments/model/declaration-macros.ts';
@@ -28,40 +28,53 @@ const namespaceScope = (head: Head, outer: Scope): Scope => {
 /**
  * The statements between the braces of a namespace.
  */
-const namespaceStatement = ({ source, statementAt }: Walk, { head, scope }: Reading): Statement => {
+const namespaceStatement = ({ readBlock, source }: Walk, { first, head, scope }: Reading): Statement => {
   const next = afterGroup(source, head.end);
-  const inner = namespaceScope(head, scope);
+
+  const statements = readBlock({
+    from: head.end + 1,
+    line: first.line,
+    scope: namespaceScope(head, scope),
+    to: next - 1,
+  });
 
   return {
-    ...readBetween(head.end + 1, next - 1, (index) => {
-      return statementAt(inner, index);
-    }),
+    ...statements,
     next,
   };
 };
 
 /**
- * The index of the declaration proper: past the macros, attributes and template parameters before it.
+ * The index after the macro, the attribute or the template parameters at an index, none where a declaration starts
+ * there.
  */
-const afterPrefix = (source: SourceText, index: number): number => {
+const afterPrefix = (source: SourceText, index: number): Option.Option<number> => {
   if (isAnnotation(source, index)) {
-    return afterPrefix(source, afterGroup(source, index + 1));
+    return Option.some(afterGroup(source, index + 1));
   }
 
   return Match.value(tokenAt(source, index).text).pipe(
     Match.when('[', () => {
-      return afterPrefix(source, afterGroup(source, index));
+      return Option.some(afterGroup(source, index));
     }),
     Match.when('template', () => {
-      return Option.match(afterAngle(source, index + 1), {
-        onNone: Function.constant(index),
-        onSome: (after) => {
-          return afterPrefix(source, after);
-        },
-      });
+      return afterAngle(source, index + 1);
     }),
-    Match.orElse(Function.constant(index)),
+    Match.orElse(Option.none<number>),
   );
+};
+
+/**
+ * The index of the declaration proper: past the macros, attributes and template parameters before it.
+ */
+const declarationStart = (source: SourceText, from: number): number => {
+  const passed = Array.unfold(from, (index) => {
+    return Option.map(afterPrefix(source, index), (after) => {
+      return Tuple.make(after, after);
+    });
+  });
+
+  return Option.getOrElse(Array.last(passed), Function.constant(from));
 };
 
 /**
@@ -179,7 +192,7 @@ const readStatement = (walk: Walk, scope: Scope, index: number): Statement => {
     return undeclaring(index + passed);
   }
 
-  const start = afterPrefix(source, index);
+  const start = declarationStart(source, index);
 
   const place = {
     first: tokenAt(source, index),
@@ -197,17 +210,31 @@ const readStatement = (walk: Walk, scope: Scope, index: number): Statement => {
 };
 
 /**
- * The reading of a file.
+ * How many blocks of declarations may lie in one another: far more than a person writes, and few enough for the stack.
  */
-const walkOf = (source: SourceText): Walk => {
-  const walk: Walk = {
-    source,
-    statementAt: (scope, index) => {
-      return readStatement(walk, scope, index);
-    },
-  };
+export const DEEPEST_BLOCK = 64;
 
-  return walk;
+/**
+ * The reading of a file at a depth of blocks. A block too deep is passed over, and its line kept.
+ */
+const walkOf = (source: SourceText, depth: number): Walk => {
+  return {
+    readBlock: ({ from, line, scope, to }) => {
+      if (depth > DEEPEST_BLOCK) {
+        return {
+          ...undeclaring(to),
+          unread: [line],
+        };
+      }
+
+      const walk = walkOf(source, depth + 1);
+
+      return readBetween(from, to, (index) => {
+        return readStatement(walk, scope, index);
+      });
+    },
+    source,
+  };
 };
 
 /**
@@ -279,10 +306,11 @@ const BY_PLACE = Order.mapInput(Number.Order, ({ first }: Found) => {
  * code to run.
  */
 export const outlineOf = (source: SourceText): Outline => {
-  const { statementAt } = walkOf(source);
-
-  const { bodies, found } = readBetween(0, Array.length(source.code), (index) => {
-    return statementAt(FILE_SCOPE, index);
+  const { bodies, found, unread } = walkOf(source, 0).readBlock({
+    from: 0,
+    line: 1,
+    scope: FILE_SCOPE,
+    to: Array.length(source.code),
   });
 
   const defined = HashSet.fromIterable(Array.flatMap(found, definedKey));
@@ -290,5 +318,6 @@ export const outlineOf = (source: SourceText): Outline => {
   return {
     bodies,
     declarations: pipe(Array.appendAll(found, definitions(source)), Array.filter(Predicate.not(isAheadOf(defined))), Array.sort(BY_PLACE)),
+    unread,
   };
 };

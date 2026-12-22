@@ -6,6 +6,7 @@ import { docForms, missingDocs, wideComments } from '#src/features/comments/mode
 import { idleComments } from '#src/features/comments/model/inline-comment-rule.ts';
 import { membersInTypeDocs } from '#src/features/comments/model/member-doc-rule.ts';
 import { prohibitedProse } from '#src/features/comments/model/prose-rules.ts';
+import { DEEPEST_BLOCK } from '#src/features/comments/model/source-declarations.ts';
 import { type SourceText, unpairedBracket } from '#src/features/comments/model/source-text.ts';
 
 /**
@@ -27,9 +28,23 @@ const lostBracket = ({ source }: CommentedSource): readonly CommentFinding[] => 
 };
 
 /**
+ * The blocks nested too deep to read.
+ */
+const deepBlocks = ({ unread }: CommentedSource): readonly CommentFinding[] => {
+  return Array.map(unread, (line) => {
+    return {
+      isFixable: false,
+      line,
+      message: `the code is nested more than ${DEEPEST_BLOCK} blocks deep from here, so what lies in it is not checked.`,
+      rule: 'unreadable',
+    };
+  });
+};
+
+/**
  * The rules, in the order the findings of one line are listed.
  */
-const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, missingDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, wideComments];
+const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, wideComments];
 
 /**
  * Findings in the order of their lines.

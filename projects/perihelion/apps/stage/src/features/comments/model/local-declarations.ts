@@ -77,12 +77,12 @@ const localAt = (walk: Walk, index: number): Statement => {
  * The declarations inside the code to run between two indexes: the types declared in it, with their members, and the
  * functions held in a named variable (`const auto IsLit = [&Look](const int32 Step) { … };`).
  */
-export const localsBetween = (walk: Walk, from: number, to: number): readonly Found[] => {
+export const localsBetween = (walk: Walk, from: number, to: number): Statement => {
   return readBetween(from, to, (index) => {
     if (index !== from && !Array.contains([';', '{', '}'], tokenAt(walk.source, index - 1).text)) {
       return undeclaring(index + 1);
     }
 
     return localAt(walk, index);
-  }).found;
+  });
 };

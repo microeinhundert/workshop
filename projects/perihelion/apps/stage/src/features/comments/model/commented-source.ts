@@ -21,6 +21,7 @@ export interface CommentedSource {
   readonly bodies: Outline['bodies'];
   readonly declarations: readonly DocumentedDeclaration[];
   readonly source: SourceText;
+  readonly unread: Outline['unread'];
 }
 
 /**
@@ -51,7 +52,7 @@ const docOf = ({ text }: SourceText, prose: readonly CommentBlock[], { first }: 
  */
 export const commentedSource = (source: SourceText): CommentedSource => {
   const blocks = commentBlocks(source);
-  const { bodies, declarations } = outlineOf(source);
+  const { bodies, declarations, unread } = outlineOf(source);
 
   const prose = Array.filter(blocks, ({ form }) => {
     return form !== 'directive';
@@ -67,5 +68,6 @@ export const commentedSource = (source: SourceText): CommentedSource => {
       };
     }),
     source,
+    unread,
   };
 };
