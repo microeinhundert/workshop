@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { mistypedAt } from '@microeinhundert/perihelion-remote-control/testing';
-import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
+import { mistypedAt, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Path, Schema } from 'effect';
 
 import { locateEngine } from '#src/shared/api/unreal-install.ts';

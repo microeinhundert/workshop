@@ -7,7 +7,7 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
  * Where the engine runs of every checkout of the host take their turn on the Mac, under the home folder: among the
  * caches, since a line left there by a reset host holds nothing a later run needs.
  */
-const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine';
+const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
 
 /**
  * The layout of the stage's Unreal project in a folder, its runs taking their turn on the engine line in the given
@@ -25,9 +25,11 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
     firstRunContent: path.join(root, 'Saved/Generator/FirstRun'),
     lintDatabase: path.join(root, 'Intermediate/Lint'),
     mcpRecord: path.join(root, 'Saved/Mcp'),
+    profiles: path.join(root, 'Saved/Profiling/CSV'),
     project: path.join(root, 'Perihelion.uproject'),
     root,
     runFiles: path.join(root, 'Saved/Logs/Runs'),
+    savedList: path.join(root, 'Saved/Generated.txt'),
     sources: path.join(root, 'Source'),
   };
 

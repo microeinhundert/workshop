@@ -228,6 +228,14 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 - `MeshAssetFunctions.h:302` declares `CopyMeshToStaticMesh`.
 - The lower-level generators are in `Source/Runtime/GeometryCore/Public/Generators/` (`RevolveGenerator`, `SweepGenerator`, `GridBoxMeshGenerator`, `CapsuleGenerator` and others).
 
+**Geometry Script's traps** (#2379). Each cost a modelling round; the stage's shared mesh helper (`FPlanModel`, `Kernel/PlanModel.cpp`) works around the first three, so a package that models through it cannot meet them.
+
+- **The revolve welds the axis.** `FRevolvePlanarPathGenerator` welds every profile point within 0.1 units of the axis onto it (`RevolveUtil::WeldPointsOnAxis(…, 0.1, …)`, `GeometryCore/Private/Generators/RevolveGenerator.cpp:195`), whatever the model's scale. A model in metres loses every feature under 10 cm of the axis, so `FPlanModel` models in centimetres (`Unit`), the unit these tolerances are made for.
+- **The revolve drops its material id.** `AppendRevolvePath` appends through `AppendPrimitiveMesh` (`GeometryScriptingCore/Private/MeshPrimitiveFunctions.cpp:170`), which applies the transform, the polygroups and the orientation of `FGeometryScriptPrimitiveOptions` but not its `MaterialID`; only the generators appended through `AppendPrimitive` (line 74) get it. `FPlanModel::Revolve` revolves into a mesh of its own, gives every triangle its id there and appends it.
+- **The bevel's corners take id 0.** `ApplyMeshPolygroupBevel` with `bInferMaterialID` colours each strip from the faces beside it, but a corner patch whose neighbours are all new faces falls back to `SetMaterialID`, which defaults to 0 (`DynamicMesh/Private/Operations/MeshBevel.cpp:3949`). `FPlanModel::Block` passes the block's own id as `SetMaterialID`.
+- **The self-union leaves id-0 triangles** where it closes the seams it cuts (met in the foundation rework, not traced in the source). The stage models no self-union; a part that needs one gives its triangles their ids after it.
+- **Errors are silent without a sink.** Every library function reports a failure only to its `UGeometryScriptDebug` argument, and drops it where that is null. `FTransientDynamicMesh::Debug()` is the sink every call of the stage passes, and the writers fail on what it collected.
+
 **Saving and registering.**
 
 - Saving: `UPackage::Save(UPackage*, UObject*, const TCHAR* Filename, const FSavePackageArgs&)` returns `FSavePackageResultStruct`, and `UPackage::SavePackage` returns bool (`Source/Runtime/CoreUObject/Public/UObject/Package.h:1202, 1223`).
@@ -264,6 +272,15 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
   `FMaterialCachedExpressionData::Validate` drops an include it cannot find from the hashed list ("Expression include file path … is invalid"), while the translator still writes the custom node's own `#include`. A failed shader job is never cached, so the same broken HLSL is compiled, and fails, on every run.
 
   So a stale graph run after one of its includes was deleted cached HLSL under today's key, as long as the `StateId` came from the path alone. That is the `M_LaserBeam` case of #2437, where every game in every worktree drew the default material. The Generator therefore derives each `StateId` from the graph (`MaterialAssetWriter`'s `Finish`), and `MaterialAssetWriterSpec` checks the translator's own key for that case.
+
+**Compiling a material without a renderer** (#2377, #2415, #2389). A commandlet and the `-nullrhi` Automation tests render nothing, so the engine compiles no material there: the stage compiles each one itself, in one place, `MaterialAssetWriter::Compile`, which `FGeneratorContext::SaveAll` runs on every material before a run saves anything, and which the specs call. Two obvious ways crash the editor:
+
+- **A standalone `FMaterialResource`** compiled in a spec crashed the editor with `check(NumRefs.load() > 0)` in `FMaterialShaderMap::Release` (`Materials/MaterialShader.cpp:3913`), as the surfaces package met it; the cause was not traced further, since the way below needs none.
+- **Deleting an `FMaterialResourceStats` directly**, once `PrepareDestroy_GameThread()` reports nothing left to release, fails now and then with `check(RenderingThreadCompilingShaderMapId == 0u)` in `FMaterial::~FMaterial` (`MaterialShared.cpp:2805`): an asynchronous compile leaves that id on the render thread's side of the resource, and only a render command clears it.
+
+`MaterialAssetWriter::Compile` takes the way that holds: an `FMaterialResourceStats` per material for `SP_METAL_SM6` (it needs no renderer and keeps its shader map off the render thread), `CacheShaders(EMaterialShaderPrecompileMode::Default)` for all of them at once, `FinishCompilation` on each, and always `PrepareDestroy_GameThread` followed by `FMaterial::DeleteMaterialsOnRenderThread`. A material that does not compile fails the Generator's step, naming the material, the platform and the compiler's words (`GeneratorContextSpec`, "SaveAll … where a material's graph does not compile").
+
+The stage's runtime guard (`Perihelion::MaterialFallbacks`) adds what no compile here can see: a material whose shaders fail in the running game, for the mesh kinds and permutations the scene asks for, where the Generator's compile passed, as a stale cache entry did (#2437). A material drawn with the default one for a missing usage flag compiles fine and passes the guard too; `unreal:capture` fails on the engine's warning for it.
 
 **Per-object and per-instance data.**
 
@@ -393,6 +410,9 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 
 - `UInstancedSkinnedMeshComponent` exists (`Components/InstancedSkinnedMeshComponent.h`) and needs `UAnimBank` assets.
 - `r.RayTracing.Geometry.InstancedSkeletalMeshes` defaults to 1 (`SkeletalMeshSceneProxy.cpp:56`).
+- **(host) A skinned mesh's Nanite data differs from build to build** (#2463). Built twice in one process, a crowd mesh gave the same LOD model to the byte (index buffer, bone lists, vertex maps, streamed LOD 0), but Nanite resources of 2,903,760 and 2,928,055 bytes, the first difference at byte 10. The same with `-onethread` (2,934,005 and 2,927,709 bytes), so no thread race causes it, rather memory or an order the builder does not fix. The skinned attributes are not it: the simplifier weighs bone influences 0 (`NaniteBuilder/Private/Cluster.cpp:1053-1062`) and a new vertex copies its dominant corner's influences whole, zeroing the rest (lines 1435-1442). Static Nanite meshes build the same bytes every time. Nothing on our side reaches it. The engine knows its skeletal mesh build is not consistent yet: it keys the derived data built on arm64 apart, "as x64 and arm64 clang do not generate the same data" (`SkeletalMesh.cpp:6210-6213`).
+  - **What it costs.** The saved packages stay the same bytes (`unreal:generate -- --twice` passes): a mesh's derived data is not saved with it. The Generator builds every crowd mesh on every run anyway, and the shared Zen store keeps the value it first received for the key ("Cache put found non-deterministic value …", logged once per crowd mesh and run), so no cache entry is missed or rebuilt for it, and every later load reads the first build. What is lost is the check: the cache cannot tell a skinned mesh's changed derived data from noise, and those log lines stay in every generate.
+  - Nanite stays on for the crowd: turning it off is decided by a performance capture alone.
 
 **Ray tracing culling.** `r.RayTracing.Culling` defaults to 3 and `r.RayTracing.Culling.Radius` to 30000 (`RayTracingInstanceCulling.cpp:24, 40`).
 
@@ -550,6 +570,8 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 - The watchdogs are `-ExitTimeout=`, `-NoProgressTimeout=` and `-HangTimeout=`.
 - `-UERunMarkerLog=` copies the `UE_RUN` markers to a small file.
 
+**Switches with a list** (#2379). `FParse::Value(Stream, Match, FString& Value, bShouldStopOnSeparator = true)` (`Core/Public/Misc/Parse.h:72`) stops a value at the first comma by default, so `-Only=Materials,Map` silently reads as `Materials`. A switch that takes a list passes `false` (`PerihelionGenerateCommandlet.cpp`, `CaptureCamera.cpp`) and splits the value itself.
+
 **Capture, new in 5.9** (`Source/Runtime/Engine/Private/AgentCapture.cpp:1-15, 306-326`).
 
 - `-AgentCapture=<name>` freezes world time, waits for async work and `-AgentCaptureFrames=<n>` (default 30) stable frames, then writes `<Project>/Saved/Agent/<name>.png` and `.json`.
@@ -559,7 +581,9 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
 
 **Other tools.**
 
-- `HighResShot` is handled in `GameViewportClient.cpp:3574`.
+- `HighResShot` is a command of the game's viewport client (`GameViewportClient.cpp:3574`), which only a local player's `Exec` reaches (`LocalPlayer.cpp:1595`), not `GEngine->Exec`.
+  - From `-ExecCmds` it works in agent mode: `HighResShot 2560x1440 filename=<path>.png` on a held `-game -AgentMode` run at 1920×1080 wrote the picture at that size at frame 5, and the log said `LogClient: High resolution screenshot saved as <path>.png` (22 December 2026, #2427). `UEngine::TickDeferredCommands` hands such commands to the local player.
+  - As a command of a variant of `Perihelion.Alternate` it writes nothing and logs nothing, tried with a file name, without one and with `r.HighResScreenshotDelay 8` in the same sitting: the alternation runs its commands through `GEngine->Exec` (`Alternation.cpp`), which passes over a command it does not know. That is the silence #2427 reported.
 - The CSV profiler writes to `Saved/Profiling/CSV/` (`CsvProfiler.cpp:4747`), with `-csvCaptureFrames=` (line 5055) and `-csvGpuStats` (line 5104).
 
 **Off-screen rendering.**
@@ -607,6 +631,11 @@ The scene sizes the decisions below. They come from `Perihelion.html` lines 11 t
   - The default cache graph (near line 2780) is `ProjectPak, EnginePak, ZenLocal, ZenShared, Cloud`.
 - `UE-LocalDataCachePath` or `-LocalDataCachePath` overrides it.
 - Two concurrent runs on one project need their own `-ZenDataPath=` (`Extras/AgentTools/Skills/unreal-headless-run/SKILL.md`).
+- **A cold run** (#2462). `-ddc=Cold` selects the graph `Cold=(ZenLocal(Sandbox=Cold, Flush=true))` (`BaseEngine.ini`, `[DerivedDataCacheGraphs]`), which replaces the whole default graph with one Zen store of its own:
+  - **What it empties, every run.** `CreateZenCacheStore` (`DerivedDataCache/Private/ZenCacheStore.cpp:2465-2512`) gives a sandbox its own Zen server, one port above the shared one (8559 here), with the shared data path plus `_Cold` (`~/Library/Application Support/Epic/UnrealEngine/Common/Zen/Data_Cold`). With `Flush=true` and no other process of the run (`GetMultiprocessId() == 0`), it stops that server if one still runs and deletes the folder before it starts. Every cache the engine keeps in the derived data cache is in it: the translated HLSL (`MaterialTranslation`), the material shader maps and the single shader jobs (`ShaderCompileJob`, `r.ShaderCompiler.JobCacheDDC`), meshes, Nanite data and textures. **(host)** Two `-ddc=Cold` runs of `Perihelion.SurfaceMaterials` in a row each found 1 entry and missed 677 and 660, and each left the folder at about 90 MB; `-ddc=Warm` (the same sandbox, not flushed) after them found 203.
+  - **What it leaves.** The shared Zen store (`Data`) is neither read nor written, so a cold run warms nothing for later runs. Nothing else the engine keeps between runs takes part in a compile: the Metal shader format deletes its module cache after each job (`MetalShaderFormat.cpp:1298`). Outside the engine, macOS keeps a compiled pipeline cache per user for a run that draws (`$(getconf DARWIN_USER_CACHE_DIR)com.apple.metal`); no engine switch reaches it, and it is shared with every program of the user, so no run here clears it.
+  - **The time is no measure.** A suite's time says little about its cache: the cold runs above took 117 and 96 s, the warm one 120 s, while the first of an earlier series took 4 min 17 s and the next seven about 75 s, all with the sandbox emptied. So a proof "by N cold runs" counts the misses in the run's log (`-LogCmds="LogDerivedDataCache Verbose"`, `Cache miss for …` and `Cache hit for …`), not the seconds.
+  - **One run cold, no flag.** `-ddc=Cold` is that already. A cold run that keeps the shared store untouched needs nothing else; one that must also leave the sandbox of another cold run alone runs alone (the host lock), since every cold run on the machine shares `Data_Cold`.
 
 **Memory.**
 
@@ -728,4 +757,8 @@ Measured on the M2 Max (24 GB GPU memory reported by Metal, macOS 15, Xcode 26.3
 9. **Heterogeneous volume cost.** Open.
 10. **Mac profile overrides.** Open.
 11. **Shader compile time.** The Generator's first run compiles 384 shader jobs in 33.5 s; the first `-game` capture after it finishes its compiles within its 45 s run, and later captures take about 30 s from start to exit. The Zen cache is 295 MB (the derived data cache above).
-12. **What listens.** The editor listens on `127.0.0.1` 30010, 30020 and 8111; a `-game` run opens the MCP plugin's default port `127.0.0.1:8000` while it starts. Without `-notraceserver` the engine starts Insights' trace server on every interface (1981, 1989); without `[Zen.AutoLaunch] RemoteNetworkService=None` zenserver listens on every interface (8558). The trace control port `*:1985` is compiled into the launcher build (`TRACE_PRIVATE_ALLOW_TCP_CONTROL`, `Runtime/TraceLog/Private/Trace/Control.cpp`) and cannot be closed by configuration. UnrealBuildTool's cache server listens on `0.0.0.0:1345` while a build runs.
+12. **What listens.** The editor listens on `127.0.0.1` 30010, 30020 and 8111, and a `-game` run on 30010 and 30020.
+    - The MCP plugin starts its server in every run that is no commandlet where `bAutoStartServer` is on, the engine's base setting, on its default port `127.0.0.1:8000`; the project's `Config/DefaultEditorPerProjectUserSettings.ini` turns it off, and the editor's switches (`-ModelContextProtocolStartServer`, `-ModelContextProtocolPort=`) start it whatever the setting (`ModelContextProtocolSettings.cpp`).
+    - Without `-notraceserver` the engine starts Insights' trace server on every interface (1981, 1989); without `[Zen.AutoLaunch] RemoteNetworkService=None` zenserver listens on every interface (8558).
+    - The trace control port `*:1985` is compiled into the launcher build (`TRACE_PRIVATE_ALLOW_TCP_CONTROL`, `Runtime/TraceLog/Private/Trace/Control.cpp`) and cannot be closed by configuration; where another engine process holds 1985, it binds a port from 32768 up, also on every interface.
+    - UnrealBuildTool's cache server listens on `0.0.0.0:1345` while a build runs.

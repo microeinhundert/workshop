@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
+import { missingAt } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, String } from 'effect';
 
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
-import { missingAt } from '#tests/helpers/schema-issues.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';

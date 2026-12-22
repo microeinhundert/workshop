@@ -1,33 +1,14 @@
-import { NodeHttpServer } from '@effect/platform-node';
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { scriptedFetch, stubClient } from '@microeinhundert/test-kit';
+import { inRealTime, scriptedFetch, stubClient } from '@microeinhundert/test-kit';
 import { Array, Context, Effect, Layer, Option, Ref } from 'effect';
-import { FetchHttpClient, HttpClient, HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
-import { NetAddress } from 'effect/net';
+import { FetchHttpClient, HttpClient, HttpServerResponse } from 'effect/http';
 
 import { httpRemoteControlLayer } from '#src/shared/api/http-remote-control.ts';
 import { RemoteCallRefused } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControl } from '#src/shared/model/remote-control.ts';
 import { STAGE_ENDPOINT } from '#src/shared/model/remote-endpoint.ts';
-
-/**
- * A server of the test's own on a free loopback port, answering every request with the handler; its port.
- */
-const servedOnLoopback = Effect.fnUntraced(function* (handler: (request: HttpServerRequest.HttpServerRequest) => Effect.Effect<HttpServerResponse.HttpServerResponse>) {
-  const services = yield* HttpRouter.serve(HttpRouter.add('*', '/*', handler), {
-    disableListenLog: true,
-    disableLogger: true,
-  }).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.build);
-
-  const { address } = Context.get(services, HttpServer.HttpServer);
-
-  if (!NetAddress.isInetAddress(address)) {
-    return yield* Effect.die(new Error('the test server listens on no TCP port'));
-  }
-
-  return address.port;
-});
+import { servedOnLoopback } from '#tests/helpers/loopback-server.ts';
 
 describe('Remote Control over HTTP, redirected', () => {
   it.effect('follows no redirect, failing with RemoteCallRefused that names it, so the command reaches no other host', () => {
@@ -60,7 +41,7 @@ describe('Remote Control over HTTP, redirected', () => {
           route: '/remote/object/call',
           verb: 'PUT',
         })
-        .pipe(Effect.result);
+        .pipe(inRealTime('The request over loopback'), Effect.result);
 
       assertFailure(
         result,

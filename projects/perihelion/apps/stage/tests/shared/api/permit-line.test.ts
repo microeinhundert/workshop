@@ -1,85 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { ownProcessId } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Deferred, Duration, Effect, Exit, Fiber, FileSystem, Function, Ref } from 'effect';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { forkUntilSleeping, temporaryDirectory, untilSleeping } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Fiber, FileSystem, Path, pipe, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
-import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
-import { GONE_PROCESS, leavePermit, leaveTicket } from '#tests/helpers/permit-files.ts';
-
-/**
- * A line of one permit in a folder, checked every second and waited on for ten seconds at most.
- */
-const lineIn = (folder: string): PermitLine => {
-  return {
-    checkInterval: Duration.seconds(1),
-    folder,
-    maximumWait: Duration.seconds(10),
-    permits: 1,
-  };
-};
-
-/**
- * The busy failure of a test's request: the holders ahead, as its message.
- */
-const busyWith = (ahead: readonly string[]) => {
-  return EngineLineBusy.make({
-    message: Array.join(ahead, ', '),
-  });
-};
-
-/**
- * A request of a holder whose wait is not told and whose busy failure names the holders ahead.
- */
-const requestOf = (holder: string) => {
-  return {
-    busy: busyWith,
-    holder,
-    onQueued: Function.constant(Effect.void),
-  };
-};
-
-/**
- * Lets the forked requests finish the file work the test clock does not wait for.
- */
-const settle = TestClock.withLive(Effect.sleep(Duration.millis(100)));
-
-/**
- * A request of a holder whose work records its start and then holds the permit until released.
- */
-const holding = Effect.fnUntraced(function* (line: PermitLine, holder: string, started: Ref.Ref<readonly string[]>) {
-  const release = yield* Deferred.make<void>();
-
-  const fiber = yield* Effect.forkChild(
-    withPermit(
-      line,
-      requestOf(holder),
-    )(
-      Effect.gen(function* () {
-        yield* Ref.update(started, Array.append(holder));
-        yield* Deferred.await(release);
-      }),
-    ),
-  );
-
-  yield* settle;
-
-  return {
-    fiber,
-    release: Deferred.succeed(release, undefined),
-  };
-});
-
-/**
- * The names of the files in a folder.
- */
-const filesIn = (folder: string) => {
-  return FileSystem.FileSystem.use((fileSystem) => {
-    return fileSystem.readDirectory(folder);
-  });
-};
+import { withPermit } from '#src/shared/api/permit-line.ts';
+import { EngineLineUnusable } from '#src/shared/model/engine-line-failures.ts';
+import { busyWith, filesIn, heldWork, holding, lineIn, requestOf } from '#tests/helpers/permit-requests.ts';
 
 layer(NodeServices.layer)('A fair permit line', (it) => {
   it.effect('runs a lone request at once and leaves no file behind', () => {
@@ -93,7 +21,7 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
     });
   });
 
-  it.effect('lets requests run one at a time in the order they arrived, however they check', () => {
+  it.effect('lets requests run one at a time in the order they arrived', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
       const line = lineIn(folder);
@@ -102,66 +30,58 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
 
       yield* TestClock.adjust(Duration.millis(1));
 
-      const second = yield* holding(line, 'second', started);
+      const second = yield* heldWork('second', started);
+      const secondFiber = yield* forkUntilSleeping(withPermit(line, requestOf('second'))(second.work), line.checkInterval);
 
       yield* TestClock.adjust(Duration.millis(1));
 
-      const third = yield* holding(line, 'third', started);
+      const third = yield* heldWork('third', started);
+      const thirdFiber = yield* forkUntilSleeping(withPermit(line, requestOf('third'))(third.work), line.checkInterval);
       const whileFirst = yield* Ref.get(started);
 
       yield* first.release;
+      yield* Fiber.join(first.fiber);
       yield* TestClock.adjust(Duration.seconds(1));
-      yield* settle;
+      yield* second.begun;
+      yield* untilSleeping(thirdFiber, line.checkInterval);
 
-      const afterFirst = yield* Ref.get(started);
+      const whileSecond = yield* Ref.get(started);
 
       yield* second.release;
+      yield* Fiber.join(secondFiber);
       yield* TestClock.adjust(Duration.seconds(1));
-      yield* settle;
+      yield* third.begun;
       yield* third.release;
-      yield* Fiber.join(third.fiber);
+      yield* Fiber.join(thirdFiber);
 
       const afterAll = yield* Ref.get(started);
       const left = yield* filesIn(folder);
 
-      assert.deepStrictEqual([whileFirst, afterFirst, afterAll], [['first'], ['first', 'second'], ['first', 'second', 'third']]);
+      assert.deepStrictEqual([whileFirst, whileSecond, afterAll], [['first'], ['first', 'second'], ['first', 'second', 'third']]);
       assert.deepStrictEqual(left, []);
     });
   });
 
-  it.effect('passes over and removes the ticket and the permit a process that is gone left behind', () => {
+  it.effect('lets as many requests run at once as the line has permits', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory();
 
-      yield* leaveTicket(folder, 'gone', GONE_PROCESS);
-      yield* leavePermit(folder, 'gone', GONE_PROCESS);
+      const line = {
+        ...lineIn(folder),
+        permits: 2,
+      };
 
-      const ran = yield* withPermit(lineIn(folder), requestOf('next'))(Effect.succeed('ran'));
-      const left = yield* filesIn(folder);
+      const started = yield* Ref.make<readonly string[]>([]);
 
-      assert.strictEqual(ran, 'ran');
-      assert.deepStrictEqual(left, []);
-    });
-  });
+      yield* holding(line, 'first', started);
+      yield* TestClock.adjust(Duration.millis(1));
+      yield* holding(line, 'second', started);
+      yield* TestClock.adjust(Duration.millis(1));
+      yield* forkUntilSleeping(withPermit(line, requestOf('third'))(Ref.update(started, Array.append('third'))), line.checkInterval);
 
-  it.effect('never runs beside a permit a live process holds, even where no ticket is ahead of it', () => {
-    return Effect.gen(function* () {
-      const folder = yield* temporaryDirectory();
-      const process = yield* ownProcessId;
+      const running = yield* Ref.get(started);
 
-      yield* leavePermit(folder, 'elsewhere', process);
-
-      const waiting = yield* Effect.forkChild(withPermit(lineIn(folder), requestOf('next'))(Effect.succeed('ran')));
-
-      yield* settle;
-      yield* TestClock.adjust(Duration.seconds(11));
-      yield* settle;
-
-      const exit = yield* Fiber.await(waiting);
-      const left = yield* filesIn(folder);
-
-      assert.deepStrictEqual(exit, Exit.fail(busyWith(['elsewhere'])));
-      assert.deepStrictEqual(left, ['permit-0']);
+      assert.deepStrictEqual(running, ['first', 'second']);
     });
   });
 
@@ -173,20 +93,19 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
       const queued = yield* Ref.make<readonly (readonly string[])[]>([]);
       const first = yield* holding(line, 'first', started);
 
-      const waiting = yield* Effect.forkChild(
+      const waiting = yield* forkUntilSleeping(
         withPermit(line, {
           ...requestOf('second'),
           onQueued: (ahead) => {
             return Ref.update(queued, Array.append(ahead));
           },
         })(Effect.succeed('ran')),
+        line.checkInterval,
       );
 
-      yield* settle;
-      yield* TestClock.adjust(Duration.seconds(11));
-      yield* settle;
+      yield* TestClock.adjust(line.maximumWait);
 
-      const exit = yield* Fiber.await(waiting);
+      const failure = yield* Effect.flip(Fiber.join(waiting));
 
       yield* first.release;
       yield* Fiber.join(first.fiber);
@@ -194,9 +113,50 @@ layer(NodeServices.layer)('A fair permit line', (it) => {
       const told = yield* Ref.get(queued);
       const left = yield* filesIn(folder);
 
-      assert.deepStrictEqual(exit, Exit.fail(busyWith(['first'])));
+      deepStrictEqual(failure, busyWith(['first']));
       assert.deepStrictEqual(told, [['first']]);
       assert.deepStrictEqual(left, []);
+    });
+  });
+
+  it.effect('names in its busy failure the holders its last look found, though one has ended since, and looks no more', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory();
+
+      const line = {
+        ...lineIn(folder),
+        maximumWait: Duration.millis(1500),
+      };
+
+      const started = yield* Ref.make<readonly string[]>([]);
+      const first = yield* holding(line, 'first', started);
+      const waiting = yield* forkUntilSleeping(withPermit(line, requestOf('second'))(Effect.succeed('ran')), line.checkInterval);
+
+      yield* TestClock.adjust(line.checkInterval);
+      yield* untilSleeping(waiting, line.checkInterval);
+      yield* first.release;
+      yield* Fiber.join(first.fiber);
+      yield* TestClock.adjust(Duration.millis(500));
+
+      const failure = yield* Effect.flip(Fiber.join(waiting));
+
+      deepStrictEqual(failure, busyWith(['first']));
+    });
+  });
+
+  it.effect('fails with EngineLineUnusable, naming the folder, where the line’s folder cannot be made', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const folder = path.join(root, 'file', 'EngineLine');
+
+      yield* fileSystem.writeFileString(path.join(root, 'file'), '');
+
+      const failure = yield* Effect.flip(withPermit(lineIn(folder), requestOf('next'))(Effect.succeed('ran')));
+
+      assert.instanceOf(failure, EngineLineUnusable);
+      assert.isTrue(pipe(failure.message, String.startsWith(`The engine line in ${folder} could not be used: `)));
     });
   });
 });

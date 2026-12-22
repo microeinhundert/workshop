@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { ownProcessId } from '@microeinhundert/effect-kit';
-import { scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
-import { Duration, Effect, Fiber, Ref } from 'effect';
+import { forkUntilSleeping, scriptedSpawner, type StartedProcess } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Fiber, pipe, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -11,22 +10,27 @@ import { runEngineInTurn } from '#src/shared/api/engine-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 import { editorRun } from '#src/shared/model/engine-runs.ts';
-import { leavePermit } from '#tests/helpers/permit-files.ts';
+import { arrivingNow, HOST_PROCESS, leavePermit } from '#tests/helpers/permit-files.ts';
 import { builtStageRoot, inStage, passingTools, STAND_IN_ENGINE } from '#tests/helpers/stage-fixtures.ts';
 
 /**
- * Lets the forked run finish the file work the test clock does not wait for.
+ * How often a run that waits looks at the engine line.
  */
-const settle = TestClock.withLive(Effect.sleep(Duration.millis(100)));
+const CHECK_INTERVAL = Duration.seconds(2);
 
 /**
- * The editor's run of the stage project, once another process holds the engine line's permit.
+ * The editor's run of the stage project, once another process has its turn on the engine line.
  */
 const editorBehindCapture = Effect.gen(function* () {
   const stageProject = yield* StageProject;
-  const process = yield* ownProcessId;
 
-  yield* leavePermit(stageProject.engineLine, 'the capture in /elsewhere', process);
+  const name = yield* arrivingNow;
+
+  yield* leavePermit(stageProject.engineLine, {
+    holder: 'the capture in /elsewhere',
+    name,
+    process: HOST_PROCESS,
+  });
 
   return yield* runEngineInTurn(editorRun(STAND_IN_ENGINE, stageProject));
 });
@@ -37,11 +41,10 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
       const project = yield* builtStageRoot;
       const started = yield* Ref.make<readonly StartedProcess[]>([]);
       const { engineLine } = yield* StageProject.pipe(inStage(project));
-      const waiting = yield* editorBehindCapture.pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, passingTools)), Effect.forkChild);
+      const editor = editorBehindCapture.pipe(inStage(project), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, scriptedSpawner(started, passingTools)));
+      const waiting = yield* forkUntilSleeping(editor, CHECK_INTERVAL);
 
-      yield* settle;
       yield* TestClock.adjust(Duration.hours(3));
-      yield* settle;
 
       const failure = yield* Effect.flip(Fiber.join(waiting));
       const processes = yield* Ref.get(started);
@@ -52,7 +55,12 @@ layer(NodeServices.layer)('An engine run on a busy engine line', (it) => {
           message: `After 3h on the engine line in ${engineLine}, the editor stopped waiting: ahead of it is the capture in /elsewhere. Run it again once they have ended.`,
         }),
       );
-      assert.deepStrictEqual(processes, []);
+      // The looks ask the process list alone.
+      assert.isTrue(
+        Array.every(processes, ({ line }) => {
+          return pipe(line, String.startsWith('ps '));
+        }),
+      );
     });
   });
 });

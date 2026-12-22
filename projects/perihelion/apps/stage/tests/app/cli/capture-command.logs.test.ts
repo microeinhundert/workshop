@@ -5,7 +5,6 @@ import { Effect } from 'effect';
 
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { runFilesStem, withCapture } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -38,11 +37,9 @@ layer(NodeServices.layer)('Capture command, with a log and a result file of its 
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: "The capture drew the engine's grey default material in place of 1 material that did not compile: /Game/Generated/Materials/Laser.Laser.",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message: "The capture drew the engine's grey default material in place of 1 material that did not compile: /Game/Generated/Materials/Laser.Laser.",
+        }),
       );
     });
   });

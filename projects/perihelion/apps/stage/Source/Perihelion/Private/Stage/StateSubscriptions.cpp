@@ -29,14 +29,8 @@ namespace Perihelion
 		return TArray<uint8>(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
 	}
 
-	bool FStateSubscriptions::IsPushDue(const bool bHasSubscribers, const double SecondsSincePush, const TOptional<FPerihelionStageState>& LastPushed, const FPerihelionStageState& State)
-	{
-		return bHasSubscribers && SecondsSincePush >= 1.0 / PushesPerSecond && (!LastPushed.IsSet() || !(*LastPushed == State));
-	}
-
 	void FStateSubscriptions::Start(TFunction<FPerihelionStageState()> InCurrentState)
 	{
-		CurrentState = MoveTemp(InCurrentState);
 		Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));
 
 		if (!Module)
@@ -46,17 +40,32 @@ namespace Perihelion
 		}
 
 		// Bound to the subscriptions' shared owner, so a message that arrives after the stage let them go calls nothing.
-		Module->RegisterWebsocketRoute({TEXT("Pushes the stage's state to this client whenever it changes."), SubscribeMessage, FWebSocketMessageDelegate::CreateSP(this, &FStateSubscriptions::Subscribe)});
-		Module->RegisterWebsocketRoute({TEXT("Stops pushing the stage's state to this client."), UnsubscribeMessage, FWebSocketMessageDelegate::CreateSP(this, &FStateSubscriptions::Unsubscribe)});
+		Module->RegisterWebsocketRoute({TEXT("Pushes the stage's state to this client whenever it changes."), SubscribeMessage, FWebSocketMessageDelegate::CreateSPLambda(this, [this](const FRemoteControlWebSocketMessage& Message) {
+			Subscribe(Message.ClientId);
+		})});
+		Module->RegisterWebsocketRoute({TEXT("Stops pushing the stage's state to this client."), UnsubscribeMessage, FWebSocketMessageDelegate::CreateSPLambda(this, [this](const FRemoteControlWebSocketMessage& Message) {
+			Unsubscribe(Message.ClientId);
+		})});
 		ClosedHandle = Module->OnWebSocketConnectionClosed().AddSPLambda(this, [this](const FGuid Client) {
-			Subscribers.Remove(Client);
+			Unsubscribe(Client);
 		});
+
+		IWebRemoteControlModule* const Server = Module;
+		Serve(MoveTemp(InCurrentState), [Server](const FGuid& Client, const TArray<uint8>& Push) {
+			Server->SendWebsocketMessage(Client, Push);
+		});
+	}
+
+	void FStateSubscriptions::Serve(TFunction<FPerihelionStageState()> InCurrentState, FSend InSend)
+	{
+		CurrentState = MoveTemp(InCurrentState);
+		Send = MoveTemp(InSend);
 	}
 
 	void FStateSubscriptions::Stop()
 	{
 		Subscribers.Empty();
-		LastPushed.Reset();
+		Send = nullptr;
 
 		if (!Module || !FModuleManager::Get().IsModuleLoaded(TEXT("WebRemoteControl")))
 		{
@@ -79,34 +88,49 @@ namespace Perihelion
 	{
 		SecondsSincePush += RealSeconds;
 
-		if (!Module || !IsPushDue(HasSubscribers(), SecondsSincePush, LastPushed, State))
+		if (!Send || SecondsSincePush < 1.0 / PushesPerSecond)
 		{
 			return;
 		}
 
-		const TArray<uint8> Push = PushOf(State);
+		TOptional<TArray<uint8>> Push;
 
-		for (const FGuid& Subscriber : Subscribers)
+		for (TPair<FGuid, FPerihelionStageState>& Subscriber : Subscribers)
 		{
-			Module->SendWebsocketMessage(Subscriber, Push);
+			if (Subscriber.Value == State)
+			{
+				continue;
+			}
+
+			if (!Push)
+			{
+				Push = PushOf(State);
+			}
+
+			Send(Subscriber.Key, *Push);
+			Subscriber.Value = State;
 		}
 
-		LastPushed = State;
-		SecondsSincePush = 0.0;
-	}
-
-	void FStateSubscriptions::Subscribe(const FRemoteControlWebSocketMessage& Message)
-	{
-		Subscribers.Add(Message.ClientId);
-
-		if (Module && CurrentState)
+		if (Push)
 		{
-			Module->SendWebsocketMessage(Message.ClientId, PushOf(CurrentState()));
+			SecondsSincePush = 0.0;
 		}
 	}
 
-	void FStateSubscriptions::Unsubscribe(const FRemoteControlWebSocketMessage& Message)
+	void FStateSubscriptions::Subscribe(const FGuid& Client)
 	{
-		Subscribers.Remove(Message.ClientId);
+		if (!Send || !CurrentState)
+		{
+			return;
+		}
+
+		const FPerihelionStageState State = CurrentState();
+		Send(Client, PushOf(State));
+		Subscribers.Add(Client, State);
+	}
+
+	void FStateSubscriptions::Unsubscribe(const FGuid& Client)
+	{
+		Subscribers.Remove(Client);
 	}
 }

@@ -1,4 +1,4 @@
-import { Array, Record, Result, Schema, String } from 'effect';
+import { Array, Effect, Record, Result, Schema, String } from 'effect';
 
 import { counted } from '#src/shared/model/counted.ts';
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
@@ -32,7 +32,7 @@ const Fallbacks = Schema.Struct({
  * (`ok`, `exit_request`, `fatal_or_crash`, …), the errors it logged and its fallbacks by kind (`default_material`, …).
  */
 export const EngineResult = Schema.Struct({
-  fallbacks: Schema.optionalKey(Schema.Record(Schema.String, Fallbacks)),
+  fallbacks: Schema.Record(Schema.String, Fallbacks).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   log: LoggedErrors,
   reason: Schema.String,
 });

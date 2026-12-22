@@ -6,7 +6,6 @@ import { Effect } from 'effect';
 
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { CLEAN_GAME_LOG, CLEAN_RESULT_TEXT, withCapture } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -113,11 +112,9 @@ layer(NodeServices.layer)('Capture command, where the engine drew its default ma
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: "The capture drew the engine's grey default material in place of 2 materials that did not compile: /Game/Generated/Materials/Laser.Laser, /Game/Generated/Materials/Haze.Haze.",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message: "The capture drew the engine's grey default material in place of 2 materials that did not compile: /Game/Generated/Materials/Laser.Laser, /Game/Generated/Materials/Haze.Haze.",
+        }),
       );
     });
   });
@@ -128,11 +125,9 @@ layer(NodeServices.layer)('Capture command, where the engine drew its default ma
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: "The capture drew the engine's grey default material in place of 1 material that lacks a usage flag: /Game/Generated/Materials/M_Crowd.M_Crowd (SkeletalMesh, MorphTargets).",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message: "The capture drew the engine's grey default material in place of 1 material that lacks a usage flag: /Game/Generated/Materials/M_Crowd.M_Crowd (SkeletalMesh, MorphTargets).",
+        }),
       );
     });
   });
@@ -143,12 +138,10 @@ layer(NodeServices.layer)('Capture command, where the engine drew its default ma
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message:
-              "The capture drew the engine's grey default material in place of 1 material that did not compile: /Game/Generated/Materials/M_Finish.M_Finish (MI:/Game/Generated/Materials/MI_Finish_WaveformScreen.MI_Finish_WaveformScreen); and of 2 materials that lack a usage flag: /Game/Generated/Materials/M_Crowd.M_Crowd (SkeletalMesh), /Game/Generated/Materials/M_Truss.M_Truss (InstancedStaticMeshes).",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message:
+            "The capture drew the engine's grey default material in place of 1 material that did not compile: /Game/Generated/Materials/M_Finish.M_Finish (MI:/Game/Generated/Materials/MI_Finish_WaveformScreen.MI_Finish_WaveformScreen); and of 2 materials that lack a usage flag: /Game/Generated/Materials/M_Crowd.M_Crowd (SkeletalMesh), /Game/Generated/Materials/M_Truss.M_Truss (InstancedStaticMeshes).",
+        }),
       );
     });
   });
@@ -159,12 +152,10 @@ layer(NodeServices.layer)('Capture command, where the engine drew its default ma
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message:
-              "The capture drew the engine's grey default material in place of 2 materials that did not compile: ../../../../Perihelion/Content/Generated/Materials/Laser.uasset, ../../../../Perihelion/Content/Generated/Materials/MI_Finish_Rail.uasset (an instance of M_Finish).",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message:
+            "The capture drew the engine's grey default material in place of 2 materials that did not compile: ../../../../Perihelion/Content/Generated/Materials/Laser.uasset, ../../../../Perihelion/Content/Generated/Materials/MI_Finish_Rail.uasset (an instance of M_Finish).",
+        }),
       );
     });
   });
@@ -175,11 +166,9 @@ layer(NodeServices.layer)('Capture command, where the engine drew its default ma
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: "The capture drew the engine's grey default material in place of 3 materials its result file records: Laser (compile failed), Haze (no cooked shader map) and 1 more.",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message: "The capture drew the engine's grey default material in place of 3 materials its result file records: Laser (compile failed), Haze (no cooked shader map) and 1 more.",
+        }),
       );
     });
   });
@@ -190,11 +179,9 @@ layer(NodeServices.layer)('Capture command, where the engine drew its default ma
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: "The capture drew the engine's grey default material in place of 1 material its result file records: Laser.",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message: "The capture drew the engine's grey default material in place of 1 material its result file records: Laser.",
+        }),
       );
     });
   });

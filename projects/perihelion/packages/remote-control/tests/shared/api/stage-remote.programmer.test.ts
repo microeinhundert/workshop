@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
+import { refusalAt } from '@microeinhundert/test-kit';
 import { Effect, Schema, String } from 'effect';
 
 import { FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
-import { refusalAt } from '#tests/helpers/schema-issues.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';

@@ -1,4 +1,5 @@
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Clock, Effect, FileSystem, Path, Schema, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
 /**
  * A process id no process has: above the highest id the system gives.
@@ -6,9 +7,14 @@ import { Effect, FileSystem, Path, Schema } from 'effect';
 export const GONE_PROCESS = 2_147_483_646;
 
 /**
- * Writes a ticket's record as a process on the line writes it.
+ * The id of the process every host has as long as it runs.
  */
-const encodeTicket = Schema.encodeEffect(
+export const HOST_PROCESS = 1;
+
+/**
+ * Writes a request's record as a process on the line writes it.
+ */
+const encodeRecord = Schema.encodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       holder: Schema.String,
@@ -18,64 +24,60 @@ const encodeTicket = Schema.encodeEffect(
 );
 
 /**
- * Writes a permit's record as a process on the line writes it.
+ * The name of the files a request that arrived at the start of 1970, before every request of a test, left on a line.
  */
-const encodePermit = Schema.encodeEffect(
-  Schema.fromJsonString(
-    Schema.Struct({
-      holder: Schema.String,
-      process: Schema.Int,
-      ticket: Schema.String,
-    }),
-  ),
+const FIRST_ARRIVAL = '000000000000000-1';
+
+/**
+ * The permit a request that arrived at the start of 1970 left on a line.
+ */
+export const LEFT_PERMIT = `${FIRST_ARRIVAL}.permit`;
+
+/**
+ * The name of the files of a request that arrives now, on the real clock, by which every process of the host started.
+ */
+export const arrivingNow = TestClock.withLive(
+  Effect.map(Clock.currentTimeMillis, (now) => {
+    return `${String.padStart(`${now}`, 15, '0')}-1`;
+  }),
 );
 
 /**
- * The ticket another process left on the line in a folder, the first in order of arrival.
+ * A request another process left on the line: who held it, the process, and the name of its files, those of the first
+ * arrival where none is given.
  */
-export const LEFT_TICKET = '000000000000000-1.ticket';
+interface LeftRequest {
+  readonly holder: string;
+  readonly name?: string;
+  readonly process: number;
+}
 
 /**
- * Writes a file of the line in a folder by hand, as another process would have left it.
+ * Writes a file of a request on the line in a folder by hand, as another process would have left it.
  */
-const leave = Effect.fnUntraced(function* (folder: string, name: string, text: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+const leaveFile = (ending: string) => {
+  return Effect.fnUntraced(function* (folder: string, { holder, name = FIRST_ARRIVAL, process }: LeftRequest) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
 
-  yield* fileSystem.makeDirectory(folder, {
-    recursive: true,
-  });
-  yield* fileSystem.writeFileString(path.join(folder, name), text);
-});
+    const text = yield* encodeRecord({
+      holder,
+      process,
+    });
 
-/**
- * Leaves the ticket {@link LEFT_TICKET} of a holder and a process on the line in a folder.
- */
-export const leaveTicket = Effect.fnUntraced(function* (folder: string, holder: string, process: number) {
-  const text = yield* encodeTicket({
-    holder,
-    process,
-  });
-
-  yield* leave(folder, LEFT_TICKET, text);
-});
-
-/**
- * The record of the line's first permit held by a holder and a process, taken with {@link LEFT_TICKET}.
- */
-export const permitText = (holder: string, process: number) => {
-  return encodePermit({
-    holder,
-    process,
-    ticket: LEFT_TICKET,
+    yield* fileSystem.makeDirectory(folder, {
+      recursive: true,
+    });
+    yield* fileSystem.writeFileString(path.join(folder, String.concat(name, ending)), text);
   });
 };
 
 /**
- * Leaves the line's first permit in a folder held by a holder and a process, taken with {@link LEFT_TICKET}.
+ * Leaves the ticket of a request on the line in a folder.
  */
-export const leavePermit = Effect.fnUntraced(function* (folder: string, holder: string, process: number) {
-  const text = yield* permitText(holder, process);
+export const leaveTicket = leaveFile('.ticket');
 
-  yield* leave(folder, 'permit-0', text);
-});
+/**
+ * Leaves the permit of a request on the line in a folder.
+ */
+export const leavePermit = leaveFile('.permit');

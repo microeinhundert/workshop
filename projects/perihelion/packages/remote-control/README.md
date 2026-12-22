@@ -36,6 +36,7 @@ The stage plays like a lighting desk: playback plays the built-in Score from the
 
 | Operation                                    | What it does                                                                                                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`                                        | Reads the API's version and the stage's own WebSocket messages; compare the version with `STAGE_API_VERSION` before anything else is sent.     |
 | `setTransport({ isPlaying, rate, seconds })` | Moves the transport to a moment of the Score (0 to 90 seconds), held or playing at a rate from 0 to 8 (1 plays it at 128 BPM).                 |
 | `setView({ pitch, view, yaw, zoom })`        | Shows the stage from one of the eight Views, turned and tilted in degrees (tilt -75 to 70) and zoomed (1 to 7).                                |
 | `nextAct`                                    | Jumps the transport to the start of the next Act.                                                                                              |
@@ -54,6 +55,8 @@ A head's channels are its position (`pan`, `tilt`, `moveSpeed`), its light (`dim
 Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Dimmer": {"Dimmer": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given.
 
 Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value against the range the stage's guard takes, both ends included; colours are `{ red, green, blue }`, linear from 0 to 1, written with an alpha of 1, which the stage reads and ignores.
+
+`@microeinhundert/perihelion-remote-control/stage-terms` holds what a program needs that names the stage's moments and Views without driving it: `StageView` and `UnrealView` (the names the stage's own command line takes), `ShowSeconds`, `SHOW_LENGTH`, `ACT_COUNT`, and the range checks `between` and `atLeast`. It is an entry of its own so that such a program loads none of the client, and a client that does not load, as in the middle of an edit, does not stop it.
 
 The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's [`docs/remote-control.md`](../../docs/remote-control.md) quotes from a running stage. A test reads the ranges from the guard's table (`CommandRanges.cpp`, a colour's channels included) and compares them with the schemas; what the guard bounds outside the table (an integer's type limits, how many framing blades a command lists, a head's index within its group) it does not compare.
 
@@ -74,4 +77,4 @@ Each operation fails with one of:
 
 ## Development
 
-`npm run test`, `npm run lint`, `npm run typecheck` and `npm run fmt:check` need no engine: the tests run the client against scripted answers and a WebSocket server of their own. `@microeinhundert/perihelion-remote-control/testing` shares with a consumer's tests the requests and answers quoted from a running stage (`sessionQuotes`, `stageCallOf`, `readJson`) and `stageStandIn`, a server that pushes the stage's state as the stage does. It also shares `refusalAt`, `unexpectedAt`, `missingAt` and `mistypedAt`, which word an issue the test expects as Effect words a `SchemaError`: by its kind, its path and the project's own words, so a change to Effect's wording changes no test. [`AGENTS.md`](../../AGENTS.md) of the project says how to work on the project.
+`npm run test`, `npm run lint`, `npm run typecheck` and `npm run fmt:check` need no engine: the tests run the client against scripted answers and a WebSocket server of their own. `@microeinhundert/perihelion-remote-control/testing` shares with a consumer's tests the requests and answers quoted from a running stage (`sessionQuotes`, `stageCallOf`, `readJson`) and `stageStandIn`, a server that pushes the stage's state as the stage does. [`AGENTS.md`](../../AGENTS.md) of the project says how to work on the project.

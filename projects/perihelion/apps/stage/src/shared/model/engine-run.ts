@@ -1,11 +1,15 @@
+import type { Duration } from 'effect';
+
 /**
  * One run of an engine program: what it is called in a message (`The build`), the program, its arguments, the folder it
- * runs in and the variables it adds to the environment it inherits.
+ * runs in, how long it may take before it is stopped (infinite for one that a person or the program itself ends) and
+ * the variables it adds to the environment it inherits.
  */
 export interface EngineRun {
   readonly args: readonly string[];
   readonly command: string;
   readonly cwd: string;
+  readonly deadline: Duration.Duration;
   readonly environment: {
     readonly [Name in string]: string;
   };

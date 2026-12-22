@@ -1,11 +1,12 @@
 import { Array, Duration, Function, Option } from 'effect';
 
-import { type CaptureRequest, placementSwitches } from '#src/shared/model/capture-request.ts';
+import { capturePlacement, type CaptureRequest, captureSwitches } from '#src/shared/model/capture-request.ts';
 import { EDITOR_MCP_PORT, EDITOR_MCP_SWITCHES, EDITOR_MCP_WAIT } from '#src/shared/model/editor-mcp.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import type { McpCall } from '#src/shared/model/mcp-call.ts';
 import { type Resolution, resolutionSwitches } from '#src/shared/model/resolution.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import { placementSwitches, type StagePlacement } from '#src/shared/model/stage-placement.ts';
 import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 
 /**
@@ -21,12 +22,43 @@ const EDITOR_TARGET = 'PerihelionEditor';
 const UNATTENDED_BOUNDS = ['-ExitTimeout=3600', '-NoProgressTimeout=600'];
 
 /**
+ * How long an unattended run may take before it is stopped from outside: past the hour the engine gives itself
+ * ({@link UNATTENDED_BOUNDS}) and the two minutes it then takes at most to end. The engine keeps its bounds in a
+ * thread of its own process (`FWatchdog`, `RunResult.cpp`), so a process that hangs as it crashes may outlive them, and
+ * would hold the host's engine line.
+ */
+const UNATTENDED_DEADLINE = Duration.minutes(65);
+
+/**
+ * How long the build tool may take to write the compile database before it is stopped: it takes about a minute, but
+ * with `-WaitMutex` it first waits for another build tool of the machine to finish, such as a full build.
+ */
+const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
+
+/**
  * The switches every run of the engine takes: `-notraceserver` keeps the engine from starting Unreal Insights' trace
  * server, which listens on every interface (ports 1981 and 1989) and which nothing here reads, and `-culture=en` writes
  * the engine's messages in English whatever the Mac's language, so a log reads, and is searched, the same on every
  * machine.
  */
 const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
+
+/**
+ * The switches of every run no person sits at: those of every run, and, for this run alone, none of the three things
+ * an editor run that is no commandlet reaches the internet for (issue #2491, ADR 0037):
+ *
+ * - The editor's usage data, which it sends to `datarouter.ol.epicgames.com` (`FEngineAnalytics::Initialize`, gated on
+ *   `UEditorEngine::AreEditorAnalyticsEnabled`, which reads `bSendUsageData` of `UAnalyticsPrivacySettings` in
+ *   `EditorSettings.ini`); off, a crash report's client is also started with `-NoAnalytics` (`MacPlatformMisc.cpp`).
+ * - The Fab plugin, which signs in through the EOS SDK as it starts (`FabAuthentication::Init`), fetching the SDK's
+ *   configuration from Epic and starting an EOS analytics session; nothing of the stage uses it.
+ * - The home panel, which asks `www.google.com/generate_204` every few seconds whether the internet answers
+ *   (`SHomeScreen::CheckInternetConnection`), behind the read-only `HomeScreen.EnableHomeScreen`.
+ *
+ * None of them is saved: the editor a person opens keeps the owner's own choices (Editor Preferences, Privacy, Usage
+ * Data; the Fab plugin; the home panel).
+ */
+const UNATTENDED_SWITCHES = [...ENGINE_SWITCHES, '-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
 
 /**
  * The environment of a run that adds nothing to what it inherits.
@@ -55,6 +87,7 @@ export const buildRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =>
     args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-WaitMutex', '-UBADisableRemote'],
     command: engine.buildScript,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The build',
   };
@@ -70,6 +103,7 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): En
     args: [EDITOR_TARGET, 'Mac', 'Development', `-Project=${stage.project}`, '-Mode=GenerateClangDatabase', `-OutputDir=${stage.lintDatabase}`, '-WaitMutex'],
     command: engine.buildScript,
     cwd: stage.root,
+    deadline: COMPILE_DATABASE_DEADLINE,
     environment: INHERITED,
     title: 'The compile database',
   };
@@ -77,13 +111,15 @@ export const compileDatabaseRun = (engine: UnrealEngine, stage: StageLayout): En
 
 /**
  * The Generator (`UPerihelionGenerateCommandlet`), headless, in agent mode: no dialogs, crashes as exit codes and a
- * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac).
+ * result file in the project's log folder (`~/Library/Logs/Unreal Engine/PerihelionEditor/` on the Mac). It lists the
+ * files it saved below `Content/` in the stage's saved list (`-SavedList=`), which a result file cannot hold: the
+ * engine keeps no more than 200 of a run's records in it.
  */
 export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Option.Option<string>): EngineRun => {
   return {
     args: [
       stage.project,
-      ...ENGINE_SWITCHES,
+      ...UNATTENDED_SWITCHES,
       '-run=PerihelionGenerate',
       ...Option.match(steps, {
         onNone: Function.constant([]),
@@ -93,9 +129,11 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
       }),
       '-AgentMode',
       ...UNATTENDED_BOUNDS,
+      `-SavedList=${stage.savedList}`,
     ],
     command: engine.editorCommandLine,
     cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
     environment: UNATTENDED,
     title: 'The Generator',
   };
@@ -122,9 +160,10 @@ const testsMatched = (prefix: Option.Option<string>) => {
  */
 export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option.Option<string>): EngineRun => {
   return {
-    args: [stage.project, ...ENGINE_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
+    args: [stage.project, ...UNATTENDED_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
     environment: UNATTENDED,
     title: 'The Automation tests',
   };
@@ -138,6 +177,7 @@ export const editorRun = (engine: UnrealEngine, stage: StageLayout): EngineRun =
     args: [stage.project, ...ENGINE_SWITCHES, ...EDITOR_MCP_SWITCHES],
     command: engine.editor,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The editor',
   };
@@ -152,6 +192,7 @@ export const mcpWaitRun = (engine: UnrealEngine, stage: StageLayout): EngineRun 
     args: ['-I', engine.mcpClient, 'wait', '--port', `${EDITOR_MCP_PORT}`, '--seconds', `${Duration.toSeconds(EDITOR_MCP_WAIT)}`],
     command: engine.python,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The wait for the MCP server',
   };
@@ -174,6 +215,7 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
     args: ['-I', engine.mcpClient, 'live', '--port', `${EDITOR_MCP_PORT}`, ...callSwitches],
     command: engine.python,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: INHERITED,
     title: 'The MCP client',
   };
@@ -185,9 +227,10 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
  */
 export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Resolution): EngineRun => {
   return {
-    args: [stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
+    args: [stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
     command: engine.editor,
     cwd: stage.root,
+    deadline: Duration.infinity,
     environment: UNATTENDED,
     title: 'The game',
   };
@@ -196,27 +239,41 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
 /**
  * The game in agent mode, capturing one frame settled for the frames asked (`-AgentCaptureFrames=`) as
  * `Saved/Agent/<name>.png` (with its `.json`) and, where asked, frame times as `Saved/Agent/<name>.perf.json`, then
- * quitting: exit 0 once the frame is written, 1 where it is not.
+ * quitting: exit 0 once the frame is written, 1 where it is not. A sequence's frames go into
+ * `Saved/Agent/<name>.frames`.
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
-  const perf = Option.match(request.perfSeconds, {
-    onNone: Function.constant<readonly string[]>([]),
-    onSome: (seconds) => {
-      return [`-AgentPerf=${seconds}`];
-    },
-  });
-
   return {
-    args: Array.flatten([
-      [stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)],
-      placementSwitches(request),
-      ['-AgentMode', `-AgentCapture=${request.name}`, `-AgentCaptureFrames=${request.frames}`],
-      perf,
-      ['-AgentCaptureExit', ...UNATTENDED_BOUNDS],
-    ]),
+    args: Array.flatten([[stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
     environment: UNATTENDED,
     title: 'The capture',
+  };
+};
+
+/**
+ * What a bench's run is made from: where it places the stage, the size of its window and the console commands that
+ * profile it, alternate its variants and end it.
+ */
+interface BenchedRun {
+  readonly commands: readonly string[];
+  readonly placement: StagePlacement;
+  readonly resolution: Resolution;
+}
+
+/**
+ * The game in agent mode, running console commands that profile it into the project's profiles folder with the time of
+ * every GPU pass (`-csvGpuStats`) and quit once they are done.
+ */
+export const benchRun = (engine: UnrealEngine, stage: StageLayout, { commands, placement, resolution }: BenchedRun): EngineRun => {
+  return {
+    args: Array.flatten([[stage.project, ...UNATTENDED_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
+    command: engine.editor,
+    cwd: stage.root,
+    deadline: UNATTENDED_DEADLINE,
+    environment: UNATTENDED,
+    title: 'The bench',
   };
 };

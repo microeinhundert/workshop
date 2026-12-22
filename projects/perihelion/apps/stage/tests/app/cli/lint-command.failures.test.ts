@@ -5,7 +5,6 @@ import { Array, Effect, Function, Option, Ref, String } from 'effect';
 
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
 import { ClangTidyUnusable, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { CUES, LASERS, MISSING_CLANG_TIDY, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 
@@ -102,12 +101,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          LintUnitsFailed.make({
-            files: [`${project}/${CUES}`],
-            message: `clang-tidy did not finish or did not fix 1 of the 1 translation unit of Source/, and found 1 problem, listed above:\n${CUES_REFUSED}`,
-          }),
-        ),
+        LintUnitsFailed.make({
+          files: [`${project}/${CUES}`],
+          message: `clang-tidy did not finish or did not fix 1 of the 1 translation unit of Source/, and found 1 problem, listed above:\n${CUES_REFUSED}`,
+        }),
       );
       assert.deepStrictEqual(printed, [`${CUES}:20:3 modernize-use-nullptr use nullptr`]);
     });
@@ -142,12 +139,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          LintUnitsFailed.make({
-            files: [`${project}/${CUES}`],
-            message: `clang-tidy did not finish or did not fix 1 of the 2 translation units of Source/, and found 1 problem, listed above:\n${CUES_REFUSED}`,
-          }),
-        ),
+        LintUnitsFailed.make({
+          files: [`${project}/${CUES}`],
+          message: `clang-tidy did not finish or did not fix 1 of the 2 translation units of Source/, and found 1 problem, listed above:\n${CUES_REFUSED}`,
+        }),
       );
       assert.deepStrictEqual(fixedFilesOf(asked), [CUES, LASERS]);
       assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:20:3 modernize-use-nullptr use nullptr`]);
@@ -183,12 +178,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          LintUnitsFailed.make({
-            files: [`${project}/${CUES}`],
-            message: `clang-tidy did not finish or did not fix 1 of the 2 translation units of Source/, and found 1 problem, listed above:\n${CUES_REFUSED}`,
-          }),
-        ),
+        LintUnitsFailed.make({
+          files: [`${project}/${CUES}`],
+          message: `clang-tidy did not finish or did not fix 1 of the 2 translation units of Source/, and found 1 problem, listed above:\n${CUES_REFUSED}`,
+        }),
       );
       assert.deepStrictEqual(printed, [`fixed modernize-use-nullptr through ${LASERS}`, `${CUES}:4:10 clang-diagnostic-error 'Missing.h' file not found`]);
     });
@@ -222,12 +215,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          LintUnitsFailed.make({
-            files: [`${project}/${CUES}`],
-            message: `clang-tidy did not finish or did not fix 1 of the 1 translation unit of Source/:\n- clang-tidy ended with exit code 1 on ${CUES} without reporting a finding. The last lines clang-tidy printed:\nerror: unable to handle compilation, expected exactly one compiler job [clang-diagnostic-error]`,
-          }),
-        ),
+        LintUnitsFailed.make({
+          files: [`${project}/${CUES}`],
+          message: `clang-tidy did not finish or did not fix 1 of the 1 translation unit of Source/:\n- clang-tidy ended with exit code 1 on ${CUES} without reporting a finding. The last lines clang-tidy printed:\nerror: unable to handle compilation, expected exactly one compiler job [clang-diagnostic-error]`,
+        }),
       );
       assert.deepStrictEqual(printed, []);
     });
@@ -252,12 +243,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          LintUnitsFailed.make({
-            files: [`${project}/${CUES}`],
-            message: `clang-tidy did not finish or did not fix 1 of the 2 translation units of Source/, and found 1 problem, listed above:\n- clang-tidy ended with exit code 1 on ${CUES} without reporting a finding. The last lines clang-tidy printed:\nerror: no input files [clang-diagnostic-error]`,
-          }),
-        ),
+        LintUnitsFailed.make({
+          files: [`${project}/${CUES}`],
+          message: `clang-tidy did not finish or did not fix 1 of the 2 translation units of Source/, and found 1 problem, listed above:\n- clang-tidy ended with exit code 1 on ${CUES} without reporting a finding. The last lines clang-tidy printed:\nerror: no input files [clang-diagnostic-error]`,
+        }),
       );
       assert.lengthOf(asked, 2);
       assert.deepStrictEqual(printed, [`${LASERS}:3:7 misc-use-internal-linkage function 'Sweep' can be made static or moved into an anonymous namespace`]);
@@ -271,11 +260,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ClangTidyUnusable.make({
-            message: 'The stand-in clang-tidy is not installed.',
-          }),
-        ),
+        ClangTidyUnusable.make({
+          message: 'The stand-in clang-tidy is not installed.',
+        }),
       );
       assert.isFalse(Array.some(lines, String.includes('Build.sh')));
     });

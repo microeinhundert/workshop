@@ -1,5 +1,4 @@
-import { filesBelow } from '@microeinhundert/effect-kit';
-import { Effect, FileSystem, HashMap, Path, pipe, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, HashMap, Path, pipe, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { ContentDigests } from '#src/shared/model/content-digests.ts';
@@ -11,13 +10,14 @@ import { ContentUnreadable } from '#src/shared/model/content-failures.ts';
 const READS_AT_ONCE = 8;
 
 /**
- * Whether an entry of `Content/` is the Generator's: every name but a dot file or dot folder, which the Generator never
- * writes and the system or a tool leaves beside its files (Finder's `.DS_Store`), and which a second run's comparison
- * would otherwise count as content.
+ * The files a run of the Generator lists as saved, by their paths below `Content/`: one on each line of its list.
  */
-const isGenerated = (name: string) => {
-  return !pipe(name, String.startsWith('.'));
-};
+const listedFiles = Effect.fnUntraced(function* (list: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const text = yield* fileSystem.readFileString(list);
+
+  return pipe(String.split(text, '\n'), Array.filter(String.isNonEmpty));
+});
 
 /**
  * The SHA-256 digest of each of the files below a folder, by its path below the folder.
@@ -46,38 +46,46 @@ const digestsOf = Effect.fnUntraced(function* (folder: string, files: readonly s
 });
 
 /**
- * The SHA-256 digest of every file below a folder, by its path below the folder; nothing where there is no folder, as
- * before the Generator's first run.
+ * Removes an earlier run's list of the files it saved, before a run that writes its own: a run that writes none then
+ * fails {@link savedDigests} rather than passing on the earlier run's. Fails with `ContentUnreadable`, naming the list
+ * and the cause, where it is there and cannot be removed.
  */
-const digestFiles = Effect.fnUntraced(function* (folder: string) {
+export const forgetSavedList = Effect.fn('forgetSavedList')(function* (list: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const isThere = yield* fileSystem.exists(folder);
 
-  if (!isThere) {
-    const none: ContentDigests = HashMap.empty();
-
-    return none;
-  }
-
-  const files = yield* filesBelow(folder, isGenerated);
-
-  return yield* digestsOf(folder, files);
+  yield* fileSystem
+    .remove(list, {
+      force: true,
+    })
+    .pipe(
+      Effect.mapError((cause) => {
+        return ContentUnreadable.make({
+          message: `An earlier run's list of the files it saved, ${list}, could not be removed before the run: ${cause.message}`,
+        });
+      }),
+    );
 });
 
 /**
- * The SHA-256 digest of every file the Generator saved below a folder, by its path below the folder: no dot file and
- * nothing behind a symbolic link, and nothing where there is no folder. Fails with `ContentUnreadable`, naming the
- * folder and the cause, where a folder or file cannot be listed or read.
+ * The SHA-256 digest of every file a run of the Generator saved into `Content/`, by its path below the folder, as the
+ * run's list names them (`-SavedList=`): a file an earlier run left there is not among them. Fails with
+ * `ContentUnreadable`, naming the list or the folder and the cause, where the list or a file it names cannot be read,
+ * as where the run wrote no list.
  */
-export const contentDigests = Effect.fn('contentDigests')(
-  function* (folder: string) {
-    return yield* digestFiles(folder);
-  },
-  (effect, folder) => {
-    return Effect.mapError(effect, (cause) => {
+export const savedDigests = Effect.fn('savedDigests')(function* (content: string, list: string) {
+  const files = yield* listedFiles(list).pipe(
+    Effect.mapError((cause) => {
       return ContentUnreadable.make({
-        message: `The content in ${folder} could not be read: ${cause.message}`,
+        message: `The Generator's list of the files it saved, ${list}, could not be read: ${cause.message}`,
       });
-    });
-  },
-);
+    }),
+  );
+
+  return yield* digestsOf(content, files).pipe(
+    Effect.mapError((cause) => {
+      return ContentUnreadable.make({
+        message: `The content in ${content} could not be read: ${cause.message}`,
+      });
+    }),
+  );
+});

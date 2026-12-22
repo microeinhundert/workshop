@@ -39,6 +39,7 @@ import { colourFlag } from '#src/app/cli/colour-flag.ts';
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { showCommand } from '#src/app/cli/show-command.ts';
+import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { type BladeParts, framingOf } from '#src/shared/model/framing-blades.ts';
 import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaserEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
 
@@ -209,7 +210,7 @@ const setFixturesCommand = Command.make(
     dimmer: schemaFlag(Primitive.Finite, 'dimmer', Level).pipe(Flag.optional, Flag.withDescription('The dimmer, 0 (dark) to 1 (full)')),
     focusDistance: schemaFlag(Primitive.Finite, 'focus-distance', FocusDistance).pipe(Flag.optional, Flag.withDescription('The distance the image is sharp at, 2 to 100 metres')),
     framingRotation: schemaFlag(Primitive.Finite, 'framing-rotation', FramingRotation).pipe(Flag.optional, Flag.withDescription('The whole framing module’s rotation, -60 to 60 degrees')),
-    group: Flag.Literals('group', FixtureGroup.literals).pipe(Flag.optional, Flag.withDescription(`The group to program, all of it unless --index names one; its heads: ${GROUP_SIZES}`)),
+    group: wordFlag('group', FixtureGroup.literals).pipe(Flag.optional, Flag.withDescription(`The group to program, all of it unless --index names one; its heads: ${GROUP_SIZES}`)),
     heavyFrost: schemaFlag(Primitive.Finite, 'heavy-frost', Level).pipe(Flag.optional, Flag.withDescription('The heavy frost, 0 (out) to 1 (fully in)')),
     id: schemaFlag(Primitive.Int, 'id', FixtureId).pipe(Flag.optional, Flag.withDescription('The one Fixture to program by its id, 0 to 497')),
     index: schemaFlag(Primitive.Int, 'index', FixtureIndex).pipe(Flag.optional, Flag.withDescription('The Fixture of the --group to program, from 0 to one less than its heads')),
@@ -218,14 +219,14 @@ const setFixturesCommand = Command.make(
     magenta: schemaFlag(Primitive.Finite, 'magenta', Level).pipe(Flag.optional, Flag.withDescription('The magenta flag, 0 (out) to 1 (fully in)')),
     moveSpeed: schemaFlag(Primitive.Finite, 'move-speed', Level).pipe(Flag.optional, Flag.withDescription('How fast pan and tilt move, 0 to 1 of the head’s fastest')),
     pan: schemaFlag(Primitive.Finite, 'pan', PanDegrees).pipe(Flag.optional, Flag.withDescription('The pan, -270 to 270 degrees; 0 faces the audience (join a negative with =, as --pan=-90)')),
-    prism: Flag.Literals('prism', Prism.literals).pipe(Flag.optional, Flag.withDescription('The prism in the beam')),
+    prism: wordFlag('prism', Prism.literals).pipe(Flag.optional, Flag.withDescription('The prism in the beam')),
     prismAngle: schemaFlag(Primitive.Finite, 'prism-angle', Degrees).pipe(Flag.optional, Flag.withDescription('The prism’s index angle, degrees, a turn is 360')),
     prismSpeed: schemaFlag(Primitive.Finite, 'prism-speed', PrismRotationSpeed).pipe(Flag.optional, Flag.withDescription('The prism’s rotation, -600 to 600 degrees a second; 0 holds the index')),
     rotatingGobo: schemaFlag(Primitive.Int, 'rotating-gobo', RotatingGoboSlot).pipe(Flag.optional, Flag.withDescription('The rotating gobo wheel’s slot, 0 (open) to 6')),
     rotatingGoboAngle: schemaFlag(Primitive.Finite, 'rotating-gobo-angle', Degrees).pipe(Flag.optional, Flag.withDescription('The rotating gobo’s index angle, degrees, a turn is 360')),
     rotatingGoboSpeed: schemaFlag(Primitive.Finite, 'rotating-gobo-speed', GoboRotationSpeed).pipe(Flag.optional, Flag.withDescription('The rotating gobo’s rotation, -600 to 600 degrees a second; 0 holds the index')),
     shutter: schemaFlag(Primitive.Finite, 'shutter', Level).pipe(Flag.optional, Flag.withDescription('The shutter, 0 (closed) to 1 (open)')),
-    shutterMode: Flag.Literals('shutter-mode', ShutterMode.literals).pipe(Flag.optional, Flag.withDescription('How the shutter runs')),
+    shutterMode: wordFlag('shutter-mode', ShutterMode.literals).pipe(Flag.optional, Flag.withDescription('How the shutter runs')),
     staticGobo: schemaFlag(Primitive.Finite, 'static-gobo', StaticGoboSlot).pipe(Flag.optional, Flag.withDescription('The static gobo wheel, 0 (open) to 6 slots; a fraction stands between two gobos')),
     staticGoboSpeed: schemaFlag(Primitive.Finite, 'static-gobo-speed', GoboWheelSpeed).pipe(Flag.optional, Flag.withDescription('The static gobo wheel’s rotation, -10 to 10 slots a second')),
     strobeRate: schemaFlag(Primitive.Finite, 'strobe-rate', StrobeRate).pipe(Flag.optional, Flag.withDescription('The strobe rate, 0 to 20 flashes a second, for a strobing --shutter-mode')),
@@ -300,16 +301,16 @@ const setLasers = Effect.fn('setLasers')(function* ({ bank, gap, index, webSocke
 const setLasersCommand = Command.make(
   'set-lasers',
   {
-    bank: Flag.Literals('bank', LaserBank.literals).pipe(Flag.optional, Flag.withDescription('Every projector of a bank: the low pair, the wing pair, the upper pair or the gap columns’ twenty')),
+    bank: wordFlag('bank', LaserBank.literals).pipe(Flag.optional, Flag.withDescription('Every projector of a bank: the low pair, the wing pair, the upper pair or the gap columns’ twenty')),
     color: colourFlag('color', 'The colour'),
-    cue: Flag.Literals('cue', LaserCue.literals).pipe(Flag.optional, Flag.withDescription('The answer Cue’s laser look')),
+    cue: wordFlag('cue', LaserCue.literals).pipe(Flag.optional, Flag.withDescription('The answer Cue’s laser look')),
     cueLevel: schemaFlag(Primitive.Finite, 'cue-level', Level).pipe(Flag.optional, Flag.withDescription('How far the Cue’s look has taken over the beams, 0 to 1')),
     cuePhase: schemaFlag(Primitive.Finite, 'cue-phase', Degrees).pipe(Flag.optional, Flag.withDescription('The Cue look’s movement, degrees')),
     gap: schemaFlag(Primitive.Int, 'gap', GapColumn).pipe(Flag.optional, Flag.withDescription('The two projectors of a gap column, 0 to 9 from the audience’s left (with --bank, only gaps)')),
     index: schemaFlag(Primitive.Int, 'index', LaserIndex).pipe(Flag.optional, Flag.withDescription('The one projector, 0 to 25: the low pair, the wing pair, the upper pair, each left first, then the gap columns’ from the left, lower first')),
     isCued: Flag.Boolean('cued').pipe(Flag.optional, Flag.withDescription('Whether the answer Cue’s look runs on it (--no-cued: not)')),
     level: schemaFlag(Primitive.Finite, 'level', Level).pipe(Flag.optional, Flag.withDescription('The output, 0 to 1')),
-    pattern: Flag.Literals('pattern', LaserPattern.literals).pipe(Flag.optional, Flag.withDescription('The fan it draws')),
+    pattern: wordFlag('pattern', LaserPattern.literals).pipe(Flag.optional, Flag.withDescription('The fan it draws')),
     phase: schemaFlag(Primitive.Finite, 'phase', Degrees).pipe(Flag.optional, Flag.withDescription('The pattern’s movement, degrees')),
     webSocket: webSocketFlag,
   },

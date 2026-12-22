@@ -5,7 +5,7 @@ import { ImagesUnlike } from '#src/features/comparison/model/comparison-failures
 /**
  * The bytes of a pixel: red, green and blue.
  */
-const CHANNELS = 3;
+export const CHANNELS = 3;
 
 /**
  * An image decoded to its pixels, each as its red, green and blue bytes, row by row from the top left.
@@ -19,7 +19,7 @@ export interface RawImage {
 /**
  * An image to compare: its file and its pixels.
  */
-interface ReadImage {
+export interface ReadImage {
   readonly file: string;
   readonly image: RawImage;
 }
@@ -116,7 +116,7 @@ interface RegionSums {
 /**
  * Where the n-th of `grid` parts of a length starts: the parts differ by one at most, and together hold the length.
  */
-const partStart = (length: number, grid: number, part: number) => {
+export const partStart = (length: number, grid: number, part: number) => {
   return Math.floor((part * length) / grid);
 };
 
