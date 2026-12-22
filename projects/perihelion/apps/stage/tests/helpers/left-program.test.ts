@@ -54,11 +54,13 @@ layer(NodeServices.layer, {
 
       // The sleep the shell left behind, which only its group's id reaches.
       yield* Effect.addFinalizer(() => {
-        return signalProcess({
-          group: true,
-          id,
-          signal: 'SIGKILL',
-        });
+        return Effect.orDie(
+          signalProcess({
+            group: true,
+            id,
+            signal: 'SIGKILL',
+          }),
+        );
       });
       yield* signalProcess({
         group: false,

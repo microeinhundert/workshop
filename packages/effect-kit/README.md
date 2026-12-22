@@ -118,7 +118,7 @@ const lines = streamProcessLines(command, (pid) => record(pid));
 
 ### signalProcess
 
-Signals a process, or the process group it leads (`group: true`), with `'SIGKILL'`, `'SIGTERM'` or `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It never fails and returns `'delivered'`, `'gone'` (no such process or group) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive).
+Signals a process, or the process group it leads (`group: true`), with `'SIGKILL'`, `'SIGTERM'` or `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It returns `'delivered'`, `'gone'` (no such process or group) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive). It fails with `ProcessIdRefused`, signalling nothing, for an id the system would take for another target: 0 or less, or 1 for a group, by which it means the caller's own group or every process the caller may signal.
 
 ### ownProcessId
 

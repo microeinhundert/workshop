@@ -131,6 +131,54 @@ layer(NodeServices.layer, {
     });
   });
 
+  // Only ever the probe, which sends nothing, since the system would take each of these ids for other processes.
+  it.effect.each([
+    {
+      group: true,
+      id: 1,
+      meant: 'every process of the person',
+    },
+    {
+      group: true,
+      id: 0,
+      meant: 'the group of the caller',
+    },
+    {
+      group: true,
+      id: -5,
+      meant: 'another process alone',
+    },
+    {
+      group: false,
+      id: 0,
+      meant: 'the group of the caller',
+    },
+    {
+      group: false,
+      id: -1,
+      meant: 'every process of the person',
+    },
+    {
+      group: false,
+      id: 1.5,
+      meant: 'no process',
+    },
+  ])('refuses the id $id (a group: $group), by which the system means $meant', ({ group, id }) => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        signalProcess({
+          group,
+          id,
+          signal: 'probe',
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'ProcessIdRefused');
+      assert.strictEqual(failure.id, id);
+      assert.include(failure.message, `${id}`);
+    });
+  });
+
   it.effect('says gone for a process and a group that do not exist', () => {
     return Effect.gen(function* () {
       const process = yield* signalProcess({

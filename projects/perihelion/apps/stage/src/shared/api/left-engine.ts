@@ -72,18 +72,19 @@ const enginesOf = Effect.fnUntraced(function* (turn: string) {
 });
 
 /**
- * Sends a signal to the group of a program, itself and what it started, and says whether the group is gone.
+ * Sends a signal to the group of a program, itself and what it started, and says whether the group is gone. The id of a
+ * program that was read ({@link decodeProcess}) can lead a group, so one that is refused is a defect.
  */
 const signalGroup = (engine: RunningEngine, signal: 'probe' | 'SIGKILL' | 'SIGTERM') => {
-  return Effect.map(
-    signalProcess({
-      group: true,
-      id: engine.process,
-      signal,
-    }),
-    (outcome) => {
+  return signalProcess({
+    group: true,
+    id: engine.process,
+    signal,
+  }).pipe(
+    Effect.orDie,
+    Effect.map((outcome) => {
       return outcome === 'gone';
-    },
+    }),
   );
 };
 

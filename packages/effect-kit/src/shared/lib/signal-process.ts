@@ -2,6 +2,8 @@
 
 import { Effect, Function, Match, Schema } from 'effect';
 
+import { ProcessIdRefused } from '#src/shared/lib/process-failures.ts';
+
 /**
  * The part of Node's `process` global this module reads. The package's sources are type-checked without Node's types,
  * since all but the modules that run a process also run in a browser or a Worker.
@@ -62,13 +64,17 @@ const signalOf = ({ signal }: ProcessSignalTarget) => {
 };
 
 /**
- * Signals a process or a process group, without a `kill` subprocess. A group is signalled through its negative id, as
- * `kill -- -<id>` does; the leader of a group started by the spawner has the group's id (`ProcessRun.pid`). Never
- * fails: a target that is gone and one that may not be signalled are outcomes the caller decides on, and only `'gone'`
- * says the target does not exist, so a caller that must not act on a live target treats `'refused'` as alive. Like
- * `runProcess` it runs only in Node.js, so the browser entry leaves it out.
+ * Whether an id names what is to be signalled: a whole number above 0 for a process, and above 1 for a group. The
+ * system reads any other as another target ({@link ProcessIdRefused}).
  */
-export const signalProcess = (target: ProcessSignalTarget) => {
+const isTargetId = ({ group, id }: ProcessSignalTarget) => {
+  return Number.isSafeInteger(id) && id > (group ? 1 : 0);
+};
+
+/**
+ * Signals the target, whose id names it ({@link isTargetId}).
+ */
+const signalled = (target: ProcessSignalTarget) => {
   return Effect.try({
     catch: (error) => {
       return Match.value(error).pipe(Match.when(isNoSuchProcess, Function.constant<ProcessSignalOutcome>('gone')), Match.orElse(Function.constant<ProcessSignalOutcome>('refused')));
@@ -83,3 +89,22 @@ export const signalProcess = (target: ProcessSignalTarget) => {
     }),
   );
 };
+
+/**
+ * Signals a process or a process group, without a `kill` subprocess. A group is signalled through its negative id, as
+ * `kill -- -<id>` does; the leader of a group started by the spawner has the group's id (`ProcessRun.pid`). A target
+ * that is gone and one that may not be signalled are outcomes the caller decides on, and only `'gone'` says the target
+ * does not exist, so a caller that must not act on a live target treats `'refused'` as alive. It fails with
+ * `ProcessIdRefused`, and signals nothing, for an id the system would take for another target, such as the caller's own
+ * group. Like `runProcess` it runs only in Node.js, so the browser entry leaves it out.
+ */
+export const signalProcess = Effect.fnUntraced(function* (target: ProcessSignalTarget) {
+  if (!isTargetId(target)) {
+    return yield* ProcessIdRefused.make({
+      id: target.id,
+      message: `${target.id} is the id of no ${target.group ? 'process group' : 'process'} that can be signalled.`,
+    });
+  }
+
+  return yield* signalled(target);
+});
