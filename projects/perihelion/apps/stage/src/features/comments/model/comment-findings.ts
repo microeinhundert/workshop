@@ -17,8 +17,9 @@ const lostBracket = ({ source }: CommentedSource): readonly CommentFinding[] => 
     unpairedBracket(source),
     Option.map(({ line }): CommentFinding => {
       return {
-        isFixable: false,
+        fixable: Option.none(),
         line,
+        lines: [line],
         message: 'this bracket has no pair, so what lies below it is not checked: let both branches of an `#if` open and close what they open.',
         rule: 'unreadable',
       };
@@ -33,8 +34,9 @@ const lostBracket = ({ source }: CommentedSource): readonly CommentFinding[] => 
 const deepBlocks = ({ unread }: CommentedSource): readonly CommentFinding[] => {
   return Array.map(unread, (line) => {
     return {
-      isFixable: false,
+      fixable: Option.none(),
       line,
+      lines: [line],
       message: `the code is nested more than ${DEEPEST_BLOCK} blocks deep from here, so what lies in it is not checked.`,
       rule: 'unreadable',
     };

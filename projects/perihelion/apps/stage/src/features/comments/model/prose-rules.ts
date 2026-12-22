@@ -93,9 +93,12 @@ const prohibitionFinding = ({ line, texts }: CommentBlock, { isInCode, message, 
       const words = String.trimStart(found);
       const before = String.slice(said, 0, index + String.length(found) - String.length(words));
 
+      const at = pipe(before, String.split('\n'), Array.length, Number.sum(line - 1));
+
       return {
-        isFixable: false,
-        line: pipe(before, String.split('\n'), Array.length, Number.sum(line - 1)),
+        fixable: Option.none(),
+        line: at,
+        lines: Array.range(at, at + Array.length(String.split(words, '\n')) - 1),
         message: message(words),
         rule,
       };

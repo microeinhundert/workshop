@@ -1,5 +1,6 @@
 import { Array, Function, Option, pipe, String, Tuple } from 'effect';
 
+import type { LineRange } from '#src/features/comments/model/changed-lines.ts';
 import type { SourceLanguage } from '#src/features/comments/model/source-language.ts';
 import { LINE_BREAK, type SourceText } from '#src/features/comments/model/source-text.ts';
 import type { SourceToken } from '#src/features/comments/model/source-tokens.ts';
@@ -48,6 +49,16 @@ export interface CommentBlock {
    */
   readonly written: readonly string[];
 }
+
+/**
+ * The lines a comment stands on.
+ */
+export const linesOf = ({ line, written }: CommentBlock): LineRange => {
+  return {
+    first: line,
+    last: line + Array.length(written) - 1,
+  };
+};
 
 /**
  * What a line in slashes says to a tool rather than a reader.

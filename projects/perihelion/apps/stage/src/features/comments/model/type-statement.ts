@@ -16,6 +16,7 @@ const enumerators = (source: SourceText, open: number, scope: Scope): Statement 
   const found = Array.flatMap(piecesOf(source, open + 1, next - 1), (piece) => {
     const place = {
       first: tokenAt(source, Array.headNonEmpty(piece)),
+      last: tokenAt(source, Array.lastNonEmpty(piece)),
       scope,
     };
 

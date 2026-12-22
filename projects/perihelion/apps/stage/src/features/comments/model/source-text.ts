@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, HashSet, Match, Option, pipe, Predicate, String, Tuple } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Number, Option, pipe, Predicate, String, Tuple } from 'effect';
 
 import { languageOf, type SourceLanguage } from '#src/features/comments/model/source-language.ts';
 import { type SourceToken, tokensIn } from '#src/features/comments/model/source-tokens.ts';
@@ -57,6 +57,13 @@ const END: CodeToken = {
  */
 export const tokenAt = (source: SourceText, index: number): CodeToken => {
   return Option.getOrElse(Array.get(source.code, index), Function.constant(END));
+};
+
+/**
+ * The token of the code before an index, the last one where the index is past the end.
+ */
+export const tokenBefore = (source: SourceText, index: number): CodeToken => {
+  return tokenAt(source, Number.min(index, Array.length(source.code)) - 1);
 };
 
 /**

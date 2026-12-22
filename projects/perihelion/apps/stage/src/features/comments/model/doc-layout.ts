@@ -144,15 +144,15 @@ const checkedFrame = (block: CommentBlock): Option.Option<string> => {
 };
 
 /**
- * The first line of a comment that is past the width and that a break could shorten, counted in the file; none where
- * there is none, or the comment is one whose width is not checked.
+ * The lines of a comment that are past the width and that a break could shorten, counted in the file; none of a comment
+ * whose width is not checked.
  */
-export const firstWideLine = (block: CommentBlock): Option.Option<number> => {
+export const wideLines = (block: CommentBlock): readonly number[] => {
   return pipe(
     checkedFrame(block),
-    Option.flatMap((frame) => {
-      return Array.head(overWidthLines(framed(block.texts, block.indent, frame)));
+    Option.map((frame) => {
+      return Array.map(overWidthLines(framed(block.texts, block.indent, frame)), Number.sum(block.line));
     }),
-    Option.map(Number.sum(block.line)),
+    Option.getOrElse(Array.empty<number>),
   );
 };

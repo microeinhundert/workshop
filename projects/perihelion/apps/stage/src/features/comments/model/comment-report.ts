@@ -1,4 +1,4 @@
-import { Array, pipe, Record, String } from 'effect';
+import { Array, Option, pipe, Record, String } from 'effect';
 
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -24,8 +24,8 @@ export const allFindings = (files: readonly CheckedFile[]): readonly CommentFind
  * How many findings `--fix` settles.
  */
 const fixableAmong = (findings: readonly CommentFinding[]) => {
-  return Array.countBy(findings, ({ isFixable }) => {
-    return isFixable;
+  return Array.countBy(findings, ({ fixable }) => {
+    return Option.isSome(fixable);
   });
 };
 
@@ -44,16 +44,17 @@ const carelessAmong = (files: readonly CheckedFile[]) => {
  */
 export const findingLines = (files: readonly CheckedFile[]): readonly string[] => {
   return Array.flatMap(files, ({ file, findings }) => {
-    return Array.map(findings, ({ isFixable, line, message, rule }) => {
-      return `${file}:${line} ${rule}: ${message}${isFixable ? ' (--fix)' : ''}`;
+    return Array.map(findings, ({ fixable, line, message, rule }) => {
+      return `${file}:${line} ${rule}: ${message}${Option.isSome(fixable) ? ' (--fix)' : ''}`;
     });
   });
 };
 
 /**
- * The verdict on files that have something wrong: how much, in how many of them, and how much of it `--fix` settles.
+ * The verdict on files that have something wrong: how much, in how many of them, and how much of it `--fix` settles
+ * with the given arguments.
  */
-export const failureMessage = (files: readonly CheckedFile[]) => {
+export const failureMessage = (files: readonly CheckedFile[], fixArguments: string) => {
   const findings = allFindings(files);
   const fixable = fixableAmong(findings);
   const verdict = `comments: ${counted(Array.length(findings), 'problem')} in ${carelessAmong(files)} of ${counted(Array.length(files), 'file')}, listed above`;
@@ -62,7 +63,7 @@ export const failureMessage = (files: readonly CheckedFile[]) => {
     return `${verdict}.`;
   }
 
-  return `${verdict}; \`npm run -s comments -- --fix <files>\` settles ${fixable} of them.`;
+  return `${verdict}; \`npm run -s comments -- --fix ${fixArguments}\` settles ${fixable} of them.`;
 };
 
 /**

@@ -6,7 +6,7 @@ import { functionNameOf, namesOf, typeNameOf } from '#src/features/comments/mode
 import type { Found, Outline, Reading, Scope, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { functionStatement, variableStatement } from '#src/features/comments/model/function-statement.ts';
 import { macroStatement } from '#src/features/comments/model/macro-statement.ts';
-import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt, tokenBefore } from '#src/features/comments/model/source-text.ts';
 import { FILE_SCOPE, foundAt, opensBlock, readBetween, undeclaring } from '#src/features/comments/model/statement-reading.ts';
 import { typeStatement } from '#src/features/comments/model/type-statement.ts';
 
@@ -182,6 +182,23 @@ const passedOver = (source: SourceText, index: number) => {
 };
 
 /**
+ * The declaration that starts at an index of a scope, its macros and attributes included, read up to its body or value;
+ * the arguments of a macro called as a statement are read whole.
+ */
+const readingAt = (source: SourceText, scope: Scope, index: number): Reading => {
+  const start = declarationStart(source, index);
+  const head = headAt(source, start);
+  const end = isMacroCall(source, start) ? afterGroup(source, start + 1) : head.end;
+
+  return {
+    first: tokenAt(source, index),
+    head,
+    last: tokenBefore(source, end),
+    scope,
+  };
+};
+
+/**
  * Reads the statement at an index of a scope.
  */
 const readStatement = (walk: Walk, scope: Scope, index: number): Statement => {
@@ -193,20 +210,13 @@ const readStatement = (walk: Walk, scope: Scope, index: number): Statement => {
   }
 
   const start = declarationStart(source, index);
-
-  const place = {
-    first: tokenAt(source, index),
-    scope,
-  };
+  const reading = readingAt(source, scope, index);
 
   if (isMacroCall(source, start)) {
-    return macroStatement(walk, place, start);
+    return macroStatement(walk, reading, start);
   }
 
-  return declarationStatement(walk, {
-    ...place,
-    head: headAt(source, start),
-  });
+  return declarationStatement(walk, reading);
 };
 
 /**
@@ -249,6 +259,7 @@ const definitions = ({ directives }: SourceText): readonly Found[] => {
   return Array.flatMap(directives, (first) => {
     const place = {
       first,
+      last: first,
       scope: FILE_SCOPE,
     };
 

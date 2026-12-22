@@ -2,10 +2,10 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { COMMENT_WIDTH } from '@microeinhundert/oxlint-config/comment-wrap';
 import { Array, HashMap, Option, pipe, Result, Tuple } from 'effect';
 
-import { type CommentBlock, type CommentForm, isSaying } from '#src/features/comments/model/comment-block.ts';
+import { type CommentBlock, type CommentForm, isSaying, linesOf } from '#src/features/comments/model/comment-block.ts';
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
-import { canBeDoc, canBeWrapped, firstWideLine, isLaidOut } from '#src/features/comments/model/doc-layout.ts';
+import { canBeDoc, canBeWrapped, isLaidOut, wideLines } from '#src/features/comments/model/doc-layout.ts';
 import { fileDescription } from '#src/features/comments/model/file-description.ts';
 
 /**
@@ -24,10 +24,13 @@ export const missingDocs = ({ declarations }: CommentedSource): readonly Comment
       return Result.failVoid;
     }
 
+    const { first, last, name } = declaration;
+
     return Result.succeed<CommentFinding>({
-      isFixable: false,
-      line: declaration.first.line,
-      message: `\`${declaration.name}\` has no doc comment: say what it is or does in a block above it, \`/**\`, \` * …\`, \` */\`.`,
+      fixable: Option.none(),
+      line: first.line,
+      lines: Array.range(first.line, last.line),
+      message: `\`${name}\` has no doc comment: say what it is or does in a block above it, \`/**\`, \` * …\`, \` */\`.`,
       rule: 'missing-doc',
     });
   });
@@ -155,8 +158,11 @@ export const misformedDocs = (commented: CommentedSource): readonly Misformed[] 
 export const docForms = (commented: CommentedSource): readonly CommentFinding[] => {
   return Array.map(misformedDocs(commented), ({ block, message }) => {
     return {
-      isFixable: canBeDoc(block),
+      fixable: Option.liftPredicate(linesOf(block), () => {
+        return canBeDoc(block);
+      }),
       line: block.line,
+      lines: [block.line],
       message,
       rule: 'doc-form',
     };
@@ -168,12 +174,17 @@ export const docForms = (commented: CommentedSource): readonly CommentFinding[] 
  */
 export const wideComments = ({ blocks }: CommentedSource): readonly CommentFinding[] => {
   return Array.flatMap(blocks, (block) => {
+    const lines = wideLines(block);
+
     return pipe(
-      firstWideLine(block),
+      Array.head(lines),
       Option.map((line): CommentFinding => {
         return {
-          isFixable: canBeWrapped(block),
+          fixable: Option.liftPredicate(linesOf(block), () => {
+            return canBeWrapped(block);
+          }),
           line,
+          lines,
           message: `the comment is wider than ${COMMENT_WIDTH} columns, an indenting tab as 4: wrap it.`,
           rule: 'comment-width',
         };

@@ -1,6 +1,6 @@
 import { Array, Function, HashSet, Option, pipe, String } from 'effect';
 
-import type { CommentBlock } from '#src/features/comments/model/comment-block.ts';
+import { type CommentBlock, linesOf } from '#src/features/comments/model/comment-block.ts';
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
 import { fileDescription, STANDS_APART } from '#src/features/comments/model/file-description.ts';
@@ -147,12 +147,15 @@ export const idleComments = (commented: CommentedSource): readonly CommentFindin
       return [];
     }
 
+    const { first, last } = linesOf(block);
+
     return pipe(
       inlineFault(commented, block),
       Option.map((message): CommentFinding => {
         return {
-          isFixable: false,
+          fixable: Option.none(),
           line: block.line,
+          lines: Array.range(first, last),
           message,
           rule: 'inline-comment',
         };

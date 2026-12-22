@@ -4,7 +4,7 @@ import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
 import { hermeticGit } from '@microeinhundert/git/testing';
 import { packageRoot } from '@microeinhundert/workspaces';
-import { Effect, FileSystem, Path, String } from 'effect';
+import { Effect, FileSystem, Option, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
@@ -36,6 +36,7 @@ layer(NodeServices.layer, {
         root,
         shouldFailOnWholeSource: true,
         shouldFix: false,
+        since: Option.none(),
       }).pipe(hermeticGit, Effect.result);
 
       const printed = yield* TestConsole.logLines;

@@ -1,3 +1,7 @@
+import { Array, Option } from 'effect';
+
+import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
+
 /**
  * The rules a comment of the stage's sources keeps, each by the name a finding carries.
  */
@@ -8,13 +12,48 @@ export type CommentRule = 'comment-width' | 'doc-form' | 'history' | 'inline-com
  */
 export interface CommentFinding {
   /**
-   * Whether `--fix` settles it.
+   * The lines of the comment that `--fix` lays out to settle it, none where only a person can.
    */
-  readonly isFixable: boolean;
+  readonly fixable: Option.Option<LineRange>;
   /**
-   * The line it stands on, counted from 1.
+   * The line it is reported at, counted from 1.
    */
   readonly line: number;
+  /**
+   * The lines it stands on, that one among them: a change of any may have made it.
+   */
+  readonly lines: readonly number[];
   readonly message: string;
   readonly rule: CommentRule;
 }
+
+/**
+ * A finding as it concerns some changes of its file, at the first line of it that has changed: none where none has, and
+ * settled by `--fix` only where the whole comment has. A file that cannot be read on concerns every change.
+ */
+export const findingAmong = (changes: readonly LineRange[]) => {
+  return (finding: CommentFinding): Option.Option<CommentFinding> => {
+    const changed = Array.findFirst(finding.lines, (line) => {
+      return haveChanged(changes, {
+        first: line,
+        last: line,
+      });
+    });
+
+    const among = Option.map(changed, (line): CommentFinding => {
+      return {
+        ...finding,
+        fixable: Option.filter(finding.fixable, (comment) => {
+          return haveChanged(changes, comment);
+        }),
+        line,
+      };
+    });
+
+    return Option.orElse(among, () => {
+      return Option.liftPredicate(finding, ({ rule }) => {
+        return rule === 'unreadable';
+      });
+    });
+  };
+};

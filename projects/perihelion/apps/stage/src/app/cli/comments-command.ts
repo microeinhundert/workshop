@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, type Option } from 'effect';
 import { Argument, Command, Flag } from 'effect/cli';
 
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
@@ -16,12 +16,13 @@ const SHOULD_FAIL_ON_WHOLE_SOURCE = false;
 interface CommentsInput {
   readonly names: readonly string[];
   readonly shouldFix: boolean;
+  readonly since: Option.Option<string>;
 }
 
 /**
  * Checks the comments of the files named, or of the project's whole source.
  */
-const comments = Effect.fn('comments')(function* ({ names, shouldFix }: CommentsInput) {
+const comments = Effect.fn('comments')(function* ({ names, shouldFix, since }: CommentsInput) {
   const { root } = yield* StageProject;
 
   yield* checkComments({
@@ -29,6 +30,7 @@ const comments = Effect.fn('comments')(function* ({ names, shouldFix }: Comments
     root,
     shouldFailOnWholeSource: SHOULD_FAIL_ON_WHOLE_SOURCE,
     shouldFix,
+    since,
   });
 });
 
@@ -45,7 +47,8 @@ export const commentsCommand = Command.make(
       ),
       Argument.variadic(),
     ),
-    shouldFix: Flag.Boolean('fix').pipe(Flag.withDefault(false), Flag.withDescription('First lay out the comments of the files named: doc comments as blocks and lines wrapped at the width; the rest is reported')),
+    shouldFix: Flag.Boolean('fix').pipe(Flag.withDefault(false), Flag.withDescription('First lay out the comments of the files named, or changed with --since: doc comments as blocks and lines wrapped at the width; the rest is reported')),
+    since: Flag.String('since').pipe(Flag.optional, Flag.withDescription('Check only the lines changed since this commit, committed or not, and with --fix lay out only the comments that lie wholly on them: what to run before a commit')),
   },
   comments,
 ).pipe(Command.withDescription('Check that every declaration has a doc comment, in the block form, and that comments keep the width and say what the code cannot'));

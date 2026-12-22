@@ -48,9 +48,10 @@ export const undeclaring = (next: number): Statement => {
 /**
  * A declaration found where a reading stands.
  */
-export const foundAt = ({ first, scope }: DeclarationPlace, name: string, signature: Found['signature'] = Option.none()): Found => {
+export const foundAt = ({ first, last, scope }: DeclarationPlace, name: string, signature: Found['signature'] = Option.none()): Found => {
   return {
     first,
+    last,
     name,
     owner: scope.owner,
     signature,

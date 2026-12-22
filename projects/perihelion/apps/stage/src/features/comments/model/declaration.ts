@@ -22,6 +22,10 @@ export interface Declaration {
    * The first token of the declaration, a macro or attribute above it included: its doc comment stands before it.
    */
   readonly first: CodeToken;
+  /**
+   * The last token of the declaration before its body or value.
+   */
+  readonly last: CodeToken;
   readonly name: string;
   readonly owner: Option.Option<OwnerType>;
 }
@@ -89,10 +93,11 @@ export interface Statement {
 }
 
 /**
- * Where a declaration under reading starts, and the scope it stands in.
+ * Where a declaration under reading starts and where its body or value does, and the scope it stands in.
  */
 export interface DeclarationPlace {
   readonly first: CodeToken;
+  readonly last: CodeToken;
   readonly scope: Scope;
 }
 

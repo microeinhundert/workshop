@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import { findingsOf } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
@@ -140,8 +140,8 @@ describe('Comment fixer over any text', () => {
       const text = pipe(joined(lines), String.replaceAll('\n', lineBreak));
       const once = fixed(file, text);
 
-      const left = Array.filter(findingsOf(sourceOf(file, once)), ({ isFixable }) => {
-        return isFixable;
+      const left = Array.filter(findingsOf(sourceOf(file, once)), ({ fixable }) => {
+        return Option.isSome(fixable);
       });
 
       assert.strictEqual(fixed(file, once), once);

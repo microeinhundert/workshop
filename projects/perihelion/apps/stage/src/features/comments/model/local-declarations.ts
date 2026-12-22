@@ -3,7 +3,7 @@ import { Array, Option, pipe } from 'effect';
 import { afterGroup, type Head, headAt } from '#src/features/comments/model/declaration-head.ts';
 import { namesOf, typeNameOf, variableNameOf } from '#src/features/comments/model/declaration-parts.ts';
 import type { Found, Reading, Statement, Walk } from '#src/features/comments/model/declaration.ts';
-import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt, tokenBefore } from '#src/features/comments/model/source-text.ts';
 import { BODY_SCOPE, foundAt, opensBlock, readBetween, undeclaring } from '#src/features/comments/model/statement-reading.ts';
 import { typeStatement } from '#src/features/comments/model/type-statement.ts';
 
@@ -50,13 +50,15 @@ export const variableFound = (reading: Reading): readonly Found[] => {
 const localAt = (walk: Walk, index: number): Statement => {
   const { source } = walk;
 
+  const head = headAt(source, index);
+
   const reading: Reading = {
     first: tokenAt(source, index),
-    head: headAt(source, index),
+    head,
+    last: tokenBefore(source, head.end),
     scope: BODY_SCOPE,
   };
 
-  const { head } = reading;
   const typeName = typeNameOf(head);
 
   if (Option.isSome(typeName) && opensBlock(source, head)) {

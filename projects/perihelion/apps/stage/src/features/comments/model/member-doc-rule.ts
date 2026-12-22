@@ -1,40 +1,63 @@
-import { Array, HashMap, HashSet, Option, pipe, String, Tuple } from 'effect';
+import { Array, HashMap, Option, pipe, String, Tuple } from 'effect';
 
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource, DocumentedDeclaration } from '#src/features/comments/model/commented-source.ts';
+import type { Declaration } from '#src/features/comments/model/declaration.ts';
 
 /**
  * A name in backticks in a comment, as a member (`StemRadius`) or a call of one (`Rise()`).
  */
-const BACKTICKED_NAME = /`(?<name>[A-Za-z_]\w*)(?:\(\))?`/gu;
+const BACKTICKED_NAME = /`([A-Za-z_]\w*)(?:\(\))?`/gu;
 
 /**
- * The names a declaration's own comment spells in backticks.
+ * The names a declaration's own comment spells in backticks, each with a line it stands on.
  */
-const namesInDoc = ({ doc }: DocumentedDeclaration): HashSet.HashSet<string> => {
+const namesInDoc = ({ doc }: DocumentedDeclaration): HashMap.HashMap<string, number> => {
   return pipe(
     doc,
-    Option.map(({ texts }) => {
+    Option.map(({ line, texts }) => {
+      return Array.flatMap(texts, (text, offset) => {
+        return pipe(
+          text,
+          String.matchAll(BACKTICKED_NAME),
+          Array.fromIterable,
+          Array.map((match) => {
+            return Tuple.make(match[1] ?? '', line + offset);
+          }),
+        );
+      });
+    }),
+    Option.getOrElse(Array.empty<readonly [string, number]>),
+    HashMap.fromIterable,
+  );
+};
+
+/**
+ * The line of a type's comment that names a member of it, by the names each comment spells; none for a declaration that
+ * is no member, or a constructor, which goes by its type's name.
+ */
+const namingLine = (named: HashMap.HashMap<number, HashMap.HashMap<string, number>>, { name, owner }: Declaration) => {
+  return pipe(
+    owner,
+    Option.filter((type) => {
+      return type.name !== name;
+    }),
+    Option.flatMap((type) => {
       return pipe(
-        texts,
-        Array.join('\n'),
-        String.matchAll(BACKTICKED_NAME),
-        Array.fromIterable,
-        Array.flatMapNullishOr((match) => {
-          return match.groups?.name;
+        HashMap.get(named, type.start),
+        Option.flatMap(HashMap.get(name)),
+        Option.map((line) => {
+          return Tuple.make(type.name, line);
         }),
-        HashSet.fromIterable,
       );
     }),
-    Option.getOrElse(HashSet.empty<string>),
   );
 };
 
 /**
  * The members that the comment of their own type names in backticks, each at the member, as
  * `house/member-doc-on-member` reports an interface's: a comment that explains a member is out of sight where the
- * member is used, and stays behind when it is renamed. A constructor goes by its type's name, which the type's comment
- * may spell.
+ * member is used, and stays behind when it is renamed.
  */
 export const membersInTypeDocs = ({ declarations }: CommentedSource): readonly CommentFinding[] => {
   const named = HashMap.fromIterable(
@@ -43,20 +66,17 @@ export const membersInTypeDocs = ({ declarations }: CommentedSource): readonly C
     }),
   );
 
-  return Array.flatMap(declarations, ({ declaration: { first, name, owner } }) => {
+  return Array.flatMap(declarations, ({ declaration }) => {
+    const { first, last, name } = declaration;
+
     return pipe(
-      owner,
-      Option.filter((type) => {
-        return type.name !== name;
-      }),
-      Option.filter(({ start }) => {
-        return Option.exists(HashMap.get(named, start), HashSet.has(name));
-      }),
-      Option.map((type): CommentFinding => {
+      namingLine(named, declaration),
+      Option.map(([type, line]): CommentFinding => {
         return {
-          isFixable: false,
+          fixable: Option.none(),
           line: first.line,
-          message: `\`${name}\` is explained in the comment of \`${type.name}\`: say it in the doc comment of \`${name}\`, and keep the type's about the type as a whole.`,
+          lines: [...Array.range(first.line, last.line), line],
+          message: `\`${name}\` is explained in the comment of \`${type}\`: say it in the doc comment of \`${name}\`, and keep the type's about the type as a whole.`,
           rule: 'member-doc',
         };
       }),

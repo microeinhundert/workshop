@@ -1,8 +1,8 @@
-import { Array, HashSet, Option, pipe, String, Tuple } from 'effect';
+import { Array, Function, HashSet, Option, pipe, type Predicate, String, Tuple } from 'effect';
 
 import type { CommentBlock } from '#src/features/comments/model/comment-block.ts';
 import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
-import { canBeDoc, canBeWrapped, docText, firstWideLine, wrappedText } from '#src/features/comments/model/doc-layout.ts';
+import { canBeDoc, canBeWrapped, docText, wideLines, wrappedText } from '#src/features/comments/model/doc-layout.ts';
 import { misformedDocs } from '#src/features/comments/model/doc-rules.ts';
 import type { SourceText } from '#src/features/comments/model/source-text.ts';
 
@@ -30,7 +30,7 @@ const replacement = (block: CommentBlock, toWrite: HashSet.HashSet<number>): Opt
     return Option.some(docText(block));
   }
 
-  if (Option.isNone(firstWideLine(block)) || !canBeWrapped(block)) {
+  if (Array.isReadonlyArrayEmpty(wideLines(block)) || !canBeWrapped(block)) {
     return Option.none();
   }
 
@@ -39,9 +39,10 @@ const replacement = (block: CommentBlock, toWrite: HashSet.HashSet<number>): Opt
 
 /**
  * A file's text with its comments laid out: every comment that documents something as a block of its own, and every
- * wide paragraph wrapped at the width. Nothing but comments and the breaks and indentation inside them changes.
+ * wide paragraph wrapped at the width. Nothing but comments and the breaks and indentation inside them changes. A
+ * comment that is not to be laid out stays as it is.
  */
-export const fixedText = (source: SourceText): string => {
+export const fixedText = (source: SourceText, shouldLayOut: Predicate.Predicate<CommentBlock> = Function.constTrue): string => {
   const commented = commentedSource(source);
   const toWrite = docsToWrite(commented);
 
@@ -52,6 +53,9 @@ export const fixedText = (source: SourceText): string => {
         String.slice(source.text, from, block.start),
         pipe(
           replacement(block, toWrite),
+          Option.filter(() => {
+            return shouldLayOut(block);
+          }),
           Option.getOrElse(() => {
             return String.slice(source.text, block.start, block.end);
           }),
