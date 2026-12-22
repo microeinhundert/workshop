@@ -11,6 +11,7 @@ describe('Percentile', () => {
     assertSome(percentile(sorted, 95), 95);
     assertSome(percentile(sorted, 99), 99);
     assertSome(percentile([12.5], 99), 12.5);
+    assertSome(percentile([10, 20, 30, 40, 50], 24), 20);
   });
 
   it('percentile gives nothing for no values, for 0 percent and for more than 100', () => {
