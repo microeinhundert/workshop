@@ -5,6 +5,38 @@ import { causeProblem } from '#src/shared/model/cause-problem.ts';
 import { CallRefused, CallStopped, ServiceRefused, StepFailed } from '#tests/helpers/stand-in-failures.ts';
 
 /**
+ * What the system said of a call, where it said something.
+ */
+interface SystemCause {
+  readonly cause?: Error;
+}
+
+/**
+ * The failure of a file the system does not find.
+ */
+const notFound = (cause: SystemCause) => {
+  return PlatformError.systemError({
+    _tag: 'NotFound',
+    method: 'open',
+    module: 'FileSystem',
+    pathOrDescriptor: '/config',
+    ...cause,
+  });
+};
+
+/**
+ * The failure of a path no file system takes.
+ */
+const nulByte = (cause: SystemCause) => {
+  return PlatformError.badArgument({
+    description: 'a NUL byte in the path',
+    method: 'open',
+    module: 'FileSystem',
+    ...cause,
+  });
+};
+
+/**
  * A value with a count at a place an issue names.
  */
 const NamedCount = Schema.Struct({
@@ -115,17 +147,48 @@ describe('Cause problem', () => {
     });
   });
 
-  it('leaves out a cause that is no defect: the error a system failure has, or a failure', () => {
-    const notFound = PlatformError.systemError({
-      _tag: 'NotFound',
-      cause: new Error('ENOENT: no such file'),
-      method: 'open',
-      module: 'FileSystem',
-      pathOrDescriptor: '/config',
-    });
+  it.effect("tells an error of Effect without its type's marker, and a Schema's error without the issue its message tells", () => {
+    return Effect.gen(function* () {
+      const error = yield* Effect.flip(
+        Schema.decodeUnknownEffect(NamedCount)({
+          count: '1',
+        }),
+      );
 
-    assert.notInclude(causeProblem(notFound), 'cause=');
-    assert.include(causeProblem(notFound), 'PlatformError: NotFound: FileSystem.open (/config)');
+      assert.strictEqual(causeProblem(error), 'SchemaError: Expected number\n  at ["count"]');
+    });
+  });
+
+  it.each([
+    {
+      failure: notFound({}),
+      problem: 'PlatformError: NotFound: FileSystem.open (/config)',
+      what: 'a system failure',
+    },
+    {
+      failure: notFound({
+        cause: new Error('ENOENT: no such file'),
+      }),
+      problem: 'PlatformError: NotFound: FileSystem.open (/config) (cause=Error: ENOENT: no such file)',
+      what: 'a system failure with its cause',
+    },
+    {
+      failure: nulByte({}),
+      problem: 'PlatformError: FileSystem.open: a NUL byte in the path (reason=BadArgument)',
+      what: 'an argument refused',
+    },
+    {
+      failure: nulByte({
+        cause: new TypeError('an invalid argument'),
+      }),
+      problem: 'PlatformError: FileSystem.open: a NUL byte in the path (cause=TypeError: an invalid argument, reason=BadArgument)',
+      what: 'an argument refused with its cause',
+    },
+  ])('tells a platform failure once, by its reason, its path or method and its cause: $what', ({ failure, problem }) => {
+    assert.strictEqual(causeProblem(failure), problem);
+  });
+
+  it('leaves out a cause that is no defect: a failure, or the error a failure of our own has', () => {
     assert.strictEqual(causeProblem(stoppedBy(Cause.fail(new Error('a refusal')))), 'CallStopped: the call stopped (status=503)');
     assert.strictEqual(causeProblem(stoppedBy(new Error('a socket closed'))), 'CallStopped: the call stopped (status=503)');
   });

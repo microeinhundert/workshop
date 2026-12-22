@@ -12,15 +12,38 @@ const NAMED_PROPERTIES = ['_tag', 'cause', 'message', 'name', 'stack'];
 const decodeFields = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
 
 /**
- * An error's own fields beyond those its name and message say, each as `name=value`; a text field its message already
- * holds (an adapter's call names its adapter and operation) is left out.
+ * Whether a field of an error is told by nothing but its name: one of {@link NAMED_PROPERTIES}, or the marker of a type
+ * of Effect.
+ */
+const isUntold = (key: string) => {
+  return Array.contains(NAMED_PROPERTIES, key) || pipe(key, String.startsWith('~effect/'));
+};
+
+/**
+ * An error's own fields beyond those its name and message say, each as `name=value`. A text field its message already
+ * holds (an adapter's call names its adapter and operation) is left out, and so is an issue of a Schema, which the
+ * message of a `SchemaError` tells; an error whose message it repeats, as the reason of a `PlatformError`, is told by
+ * its tag.
  */
 const ownFields = (error: Error) => {
   return pipe(
     decodeFields(error),
     Option.getOrElse(Record.empty<string, unknown>),
+    Record.map((value) => {
+      return pipe(
+        Option.liftPredicate(value, Predicate.isError),
+        Option.filter(({ message }) => {
+          return pipe(error.message, String.includes(message));
+        }),
+        Option.filter(Predicate.hasProperty('_tag')),
+        Option.match({
+          onNone: Function.constant(value),
+          onSome: Struct.get('_tag'),
+        }),
+      );
+    }),
     Record.filter((value, key) => {
-      if (Array.contains(NAMED_PROPERTIES, key)) {
+      if (isUntold(key) || SchemaIssue.isIssue(value)) {
         return false;
       }
 
@@ -71,11 +94,13 @@ const wordsOf = (cause: unknown) => {
  * What an error holds that its message does not say: the issue a Schema's `make` throws an error for ("Schema
  * validation failed"), or the defects of an Effect `Cause`, which a Schema's call without an Effect puts into an error
  * that names only itself where a check or the engine threw inside it ("Constructor adapter can only throw schema
- * issues"). All of them, since Effect makes a defect of a failure it puts before one. Any other cause is left out,
- * since a failure's own message speaks for it.
+ * issues"), all of them, since Effect makes a defect of a failure it puts before one; or the system's error behind a
+ * `PlatformError`. Any other cause is left out, since a failure's own message speaks for it.
  */
-const heldCauses = ({ cause }: Error): readonly unknown[] => {
-  if (SchemaIssue.isIssue(cause)) {
+const heldCauses = (error: Error): readonly unknown[] => {
+  const { cause } = error;
+
+  if (SchemaIssue.isIssue(cause) || (Predicate.isTagged(error, 'PlatformError') && Predicate.isError(cause))) {
     return [cause];
   }
 
