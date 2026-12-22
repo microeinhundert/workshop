@@ -62,6 +62,28 @@ const INVALID_CODE = [
 ];
 
 /**
+ * Handlers that return an effect that fails with a new failure, one report each.
+ */
+const FAILING_HANDLERS = [
+  'effect.pipe(Effect.catch(() => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.catch(() => Effect.fail(new Failed({ reason }))));',
+  'effect.pipe(Effect.catch(() => Effect.failSync(() => Failed.make({ reason }))));',
+  'effect.pipe(Effect.catchTag("NotFound", () => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.catchTags({ NotFound: () => Effect.fail(Failed.make({ reason })) }));',
+  'effect.pipe(Effect.catchCause(() => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.matchEffect({ onFailure: () => Effect.fail(Failed.make({ reason })), onSuccess: Effect.succeed }));',
+  'const refuse = () => Effect.fail(Failed.make({ reason })); effect.pipe(Effect.catch(refuse));',
+  'effect.pipe(Effect.catch(() => Effect.fail(Report.make({ reason }))));',
+];
+
+/**
+ * Those handlers in a file, once for each way it may import `Effect`, with the imports of the names they build.
+ */
+const IMPORTED_HANDLERS = Array.cartesianWith(["import { Effect } from 'effect';", "import * as Effect from 'effect/Effect';"], FAILING_HANDLERS, (imported, code) => {
+  return `${imported} import { Failed } from './refusal-failures.ts'; import { Report } from './report.ts'; ${code}`;
+});
+
+/**
  * The code that drops what `Result.try` caught in a match of its result, one report each.
  */
 const DROPPED_THROWS = [
@@ -75,7 +97,7 @@ const DROPPED_THROWS = [
 
 ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
   invalid: [
-    ...Array.map(INVALID_CODE, (code) => {
+    ...Array.map([...INVALID_CODE, ...IMPORTED_HANDLERS], (code) => {
       return {
         code,
         errors: [

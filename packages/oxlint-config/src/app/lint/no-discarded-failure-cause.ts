@@ -7,7 +7,7 @@ import { catchesEmptyFailure, isEmptyFailureKey, mapsMissingValue } from '../../
 import { isConstruction, isShownNoFailure } from '../../shared/lib/failure-constructions.ts';
 import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { returnedExpressions } from '../../shared/lib/result-functions.ts';
 import { type Keyed, staticKeyName } from '../../shared/lib/static-name.ts';
@@ -203,12 +203,13 @@ const isConstructionFromObject = (node: ESTree.Node): boolean => {
 /**
  * Whether what a handler returns itself, not given to `Effect.fail`, is an effect that is no failure, as
  * `PubSub.make({ … })`: the handler returns an effect, and a failure is one that fails, but not every value built from
- * an object is a failure.
+ * an object is a failure. What is given to `Effect.fail` is the failure whatever it is built with.
  */
 const isOtherEffect = ({ call, references }: HandlerCall, returned: ESTree.Node): boolean => {
-  const unwrapped = unwrapSyntax(returned);
+  const unwrapped = unwrapSyntax<ESTree.Node>(returned);
+  const isGivenToFail = !listContainsNode(failuresOf(references, returned), unwrapped);
 
-  if (!isReferenceTo(references, call.callee, EFFECT_HANDLERS)) {
+  if (isGivenToFail || !isReferenceTo(references, call.callee, EFFECT_HANDLERS)) {
     return false;
   }
 
@@ -279,7 +280,8 @@ const discardsFailure = (handling: HandlerCall, handler: ESTree.Node): boolean =
  *
  * Only the handler's own returned expressions are looked at. Left alone on purpose: a failure built in a nested or an
  * imported function, held by a name (`() => failure`), written as a cause (`Effect.failCause(…)`) or yielded by a
- * generator, an effect that the file shows to be no failure (`PubSub.make({ … })`), and the handlers of failures that
+ * generator, an effect that the file shows to be no failure where the handler returns it itself, not given to
+ * `Effect.fail` (`PubSub.make({ … })`), and the handlers of failures that
  * carry nothing (those of the tags `NoSuchElementError` and `TimeoutError`, one or a list of them, and a handler
  * mapping the failure of an effect built directly with `Effect.fromNullishOr` or `fromOption`, called or passed as the
  * pipe step before it).
