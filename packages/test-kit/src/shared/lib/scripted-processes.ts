@@ -1,7 +1,7 @@
 import { Array, Clock, type Duration, Effect, Function, Match, Option, PlatformError, Predicate, type Redacted, Ref, Sink, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { exitedWith, lastingExit, signalledExit, type StandInExit, unobservedExit } from '#src/shared/lib/process-exits.ts';
+import { exitedWith, lastingExit, signalledExit, type StandInExit } from '#src/shared/lib/process-exits.ts';
 
 /**
  * What a stand-in process writes: its standard output, its standard error and the two interleaved, which a process that
@@ -72,34 +72,41 @@ export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Arr
 export const hangingSpawner = standInSpawner(lastingExit(Effect.never), Stream.never);
 
 /**
- * The failure of a spawn that cannot start a program, as Node's does for a program that is not there, before anything
- * runs.
+ * A spawn that cannot start a program: it fails as Node's does for a program that is not there, before anything runs.
  */
-const NOT_STARTED = PlatformError.systemError({
-  _tag: 'NotFound',
-  method: 'spawn',
-  module: 'ChildProcess',
+const notStarted = Effect.failSync(() => {
+  return PlatformError.systemError({
+    _tag: 'NotFound',
+    method: 'spawn',
+    module: 'ChildProcess',
+  });
 });
 
 /**
  * A spawner that cannot start a process: its spawn fails as Node's does for a program that is not there, before
  * anything runs.
  */
-export const unspawnableSpawner = ChildProcessSpawner.make(() => {
-  return Effect.fail(NOT_STARTED);
+export const unspawnableSpawner = ChildProcessSpawner.make(Function.constant(notStarted));
+
+/**
+ * A look at the exit of a process the platform lost.
+ */
+const lostChild = Effect.failSync(() => {
+  return PlatformError.systemError({
+    _tag: 'Unknown',
+    description: 'the child was lost',
+    method: 'exitCode',
+    module: 'ChildProcess',
+  });
 });
 
 /**
  * The exit of a process the platform lost: it started, but neither its exit code nor its exit status can be observed.
  */
-const LOST_EXIT = unobservedExit(
-  PlatformError.systemError({
-    _tag: 'Unknown',
-    description: 'the child was lost',
-    method: 'exitCode',
-    module: 'ChildProcess',
-  }),
-);
+const LOST_EXIT: StandInExit = {
+  exitCode: lostChild,
+  exitStatus: lostChild,
+};
 
 /**
  * A spawner whose processes start, but whose exit is never observed, as where the platform loses the child.
@@ -373,7 +380,7 @@ export const scriptedSpawner = (started: Ref.Ref<readonly StartedProcess[]>, ans
       const scripted = answer(process.line);
 
       if (scripted.unstartable === true) {
-        return yield* NOT_STARTED;
+        return yield* notStarted;
       }
 
       return endedHandle(scripted);

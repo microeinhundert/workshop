@@ -11,6 +11,7 @@ import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
 import { noInlineCodec } from '../no-inline-codec.ts';
 import { noInterpolatedJson } from '../no-interpolated-json.ts';
 import { noManualSemaphorePermits } from '../no-manual-semaphore-permits.ts';
+import { noModuleScopeFailure } from '../no-module-scope-failure.ts';
 import { noModuleScopeRun } from '../no-module-scope-run.ts';
 import { noNumberConstructor } from '../no-number-constructor.ts';
 import { noOptionIteration } from '../no-option-iteration.ts';
@@ -83,6 +84,10 @@ export const effectBanApiRules: RuleTable = {
     level: 'off',
     note: 'Enabled for source below; a test may take a permit by hand to hold a semaphore while it checks a waiter.',
     rule: noManualSemaphorePermits,
+  },
+  'no-module-scope-failure': {
+    level: 'error',
+    rule: noModuleScopeFailure,
   },
   'no-module-scope-run': {
     level: 'off',

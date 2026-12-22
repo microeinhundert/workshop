@@ -19,13 +19,13 @@ import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
 const unreadableStdio = Stdio.make({
   args: Effect.succeed([]),
   stderr: Function.constant(Sink.drain),
-  stdin: Stream.fail(
-    PlatformError.badArgument({
+  stdin: Stream.failSync(() => {
+    return PlatformError.badArgument({
       description: 'stdin closed',
       method: 'read',
       module: 'Stdio',
-    }),
-  ),
+    });
+  }),
   stdout: Function.constant(Sink.drain),
 });
 

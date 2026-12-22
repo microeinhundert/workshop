@@ -27,21 +27,21 @@ const failingPlainly = Command.make('plain', {}, () => {
 });
 
 /**
- * What a handler failed on, as the cause of Effect's own error for it.
+ * Effect's own error for a handler's failure.
  */
-const NO_DATABASE = Refused.make({
-  message: 'no database',
-});
+const withoutDatabase = () => {
+  return CliError.UserError.make({
+    cause: Refused.make({
+      message: 'no database',
+    }),
+  });
+};
 
 /**
  * A command that fails with Effect's own error for a handler's failure.
  */
 const failingAsUser = Command.make('user', {}, () => {
-  return Effect.fail(
-    CliError.UserError.make({
-      cause: NO_DATABASE,
-    }),
-  );
+  return Effect.failSync(withoutDatabase);
 });
 
 /**
@@ -112,12 +112,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(commandRuns(failingAsUser)([]));
 
-      deepStrictEqual<unknown>(
-        failure,
-        CliError.UserError.make({
-          cause: NO_DATABASE,
-        }),
-      );
+      deepStrictEqual<unknown>(failure, withoutDatabase());
     });
   });
 

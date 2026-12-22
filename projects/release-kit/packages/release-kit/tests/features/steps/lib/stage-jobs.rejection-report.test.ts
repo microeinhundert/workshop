@@ -19,12 +19,14 @@ const RECORDED_LINE = '## Deployments of widgets\n\n- @acme/widgets 1.3.0: its r
 /**
  * GitHub refusing to delete the draft the rejected version left, which fails the job after it recorded the rejection.
  */
-const DELETE_REFUSED = GitHubRequestFailed.make({
-  fix: 'Rerun the job.',
-  message: 'GitHub refused to delete the release.',
-  reason: GitHubRefused.make({
-    status: 403,
-  }),
+const refusedDelete = Effect.failSync(() => {
+  return GitHubRequestFailed.make({
+    fix: 'Rerun the job.',
+    message: 'GitHub refused to delete the release.',
+    reason: GitHubRefused.make({
+      status: 403,
+    }),
+  });
 });
 
 /**
@@ -90,7 +92,7 @@ layer(SCENARIO_SERVICES)('The deploy job’s report of a recorded rejection', (i
   it.effect('says in its summary that it recorded the rejection though the job then failed to delete the draft', () => {
     return Effect.gen(function* () {
       const { exit, summary } = yield* rejectingDeploy({
-        deleting: DELETE_REFUSED,
+        deleting: refusedDelete,
         summarizing: Option.none(),
       });
 
@@ -115,7 +117,7 @@ layer(SCENARIO_SERVICES)('The deploy job’s report of a recorded rejection', (i
   it.effect('ends with the failure of the job where the summary of the recorded rejection cannot be written', () => {
     return Effect.gen(function* () {
       const { exit, summary } = yield* rejectingDeploy({
-        deleting: DELETE_REFUSED,
+        deleting: refusedDelete,
         summarizing: Option.some(
           RunnerWriteFailed.make({
             fix: 'Rerun the job.',
@@ -132,7 +134,7 @@ layer(SCENARIO_SERVICES)('The deploy job’s report of a recorded rejection', (i
   it.effect('ends with the failure of the job where writing the summary of the recorded rejection dies', () => {
     return Effect.gen(function* () {
       const { exit } = yield* rejectingDeploy({
-        deleting: DELETE_REFUSED,
+        deleting: refusedDelete,
         summarizing: Option.some(Effect.die('The summary died.')),
       });
 
