@@ -144,15 +144,55 @@ float3 StageOpticsTile(Texture2D Images, SamplerState ImagesSampler, float Tile,
 		return 0.0;
 	}
 
-	const float Inset = 0.5 / STAGE_OPTICS_TILE_TEXELS;
+	// Half a texel of the coarser mip read, so a neighbouring tile's light never filters in.
+	const float Level = clamp(Mip, 0.0, STAGE_OPTICS_DEEPEST_MIP);
+	const float Inset = 0.5 * exp2(ceil(Level)) / STAGE_OPTICS_TILE_TEXELS;
 	const float2 InTile = clamp(float2(Field.x, -Field.y) * 0.5 + 0.5, Inset, 1.0 - Inset);
 	const float2 Corner = float2(fmod(Tile, STAGE_OPTICS_ATLAS_TILES), floor(Tile / STAGE_OPTICS_ATLAS_TILES));
-	return Texture2DSampleLevel(Images, ImagesSampler, (Corner + InTile) / STAGE_OPTICS_ATLAS_TILES, clamp(Mip, 0.0, STAGE_OPTICS_DEEPEST_MIP)).rgb;
+	return Texture2DSampleLevel(Images, ImagesSampler, (Corner + InTile) / STAGE_OPTICS_ATLAS_TILES, Level).rgb;
 }
 
-// The mip of a tile that blurs its image by a Gaussian's deviation given as a share of the field's radius (`FixtureOptics::BlurMip`): a mip averages 2^mip texels, whose deviation is about
-// 0.4 of them with the trilinear filter between mips.
-float StageOpticsBlurMip(float FieldShare)
+// The mip at which one of `Taps` reads spread over a disc stands for its share of it: a square texel as wide as the root of that share, the radius a share of the field's.
+float StageOpticsTapMip(float Radius, float Taps)
 {
-	return clamp(log2(max(FieldShare * 0.5 * STAGE_OPTICS_TILE_TEXELS / 0.4, 1.0)), 0.0, STAGE_OPTICS_DEEPEST_MIP);
+	return log2(max(Radius * 0.5 * STAGE_OPTICS_TILE_TEXELS * sqrt(PI / Taps), 1.0));
+}
+
+// Where a read of a blur falls, as a share of the blur's radius: over an out-of-focus lens's even disc, or, for a frost, the points of a Gaussian of deviation 1/2. `Share` in [0, 1) counts the
+// blur's light from its middle out, `Turn` is the read's angle, radians.
+float2 StageOpticsLensPoint(float Share, float Turn)
+{
+	return sqrt(Share) * float2(cos(Turn), sin(Turn));
+}
+
+float2 StageOpticsFrostPoint(float Share, float Turn)
+{
+	return 0.5 * sqrt(-2.0 * log(1.0 - min(Share, 0.995))) * float2(cos(Turn), sin(Turn));
+}
+
+// The reads of a pool's blur: enough that the discs they stand for run together.
+#define STAGE_OPTICS_POOL_TAPS 32
+
+// A head's image as its pool blurs it, for a blur given as its deviation over the field's radius (`FixtureOptics::FPoolBlur`): the image averaged over the lens's disc of light or a frost's Gaussian,
+// whose radius is twice the deviation, by reads spread over it by the golden angle. A blur within half a texel leaves the image as it is.
+float3 StageOpticsBlurred(Texture2D Images, SamplerState ImagesSampler, float Tile, float2 Field, float Deviation, bool bIsFrost)
+{
+	if (Deviation * 0.5 * STAGE_OPTICS_TILE_TEXELS < 0.5)
+	{
+		return StageOpticsTile(Images, ImagesSampler, Tile, Field, 0.0);
+	}
+
+	const float Radius = 2.0 * Deviation;
+	const float Mip = StageOpticsTapMip(Radius, STAGE_OPTICS_POOL_TAPS);
+	float3 Sum = 0.0;
+
+	for (int Tap = 0; Tap < STAGE_OPTICS_POOL_TAPS; Tap++)
+	{
+		const float Share = (Tap + 0.5) / STAGE_OPTICS_POOL_TAPS;
+		const float Turn = Tap * 2.39996323;
+		const float2 Offset = bIsFrost ? StageOpticsFrostPoint(Share, Turn) : StageOpticsLensPoint(Share, Turn);
+		Sum += StageOpticsTile(Images, ImagesSampler, Tile, Field + Radius * Offset, Mip);
+	}
+
+	return Sum / STAGE_OPTICS_POOL_TAPS;
 }

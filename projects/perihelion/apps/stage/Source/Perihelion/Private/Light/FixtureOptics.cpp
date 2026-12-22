@@ -43,6 +43,15 @@ namespace Perihelion::FixtureOptics
 			return static_cast<float>(FMath::RoundToDouble(Value / Step) * Step);
 		}
 
+		/** A blur's spread over the field's radius, rounded to a quarter of a doubling, which the eye does not see in a blur, so heads at like throws share: 0 within half a texel of the tile. */
+		float RoundedSpread(const double Spread)
+		{
+			constexpr double HalfTexel = 1.0 / ImageTileTexels;
+			constexpr double StepsPerDoubling = 4.0;
+
+			return Spread < HalfTexel ? 0.0f : static_cast<float>(FMath::Exp2(FMath::RoundToDouble(FMath::Log2(Spread) * StepsPerDoubling) / StepsPerDoubling));
+		}
+
 		/** The colour of each band as a share of an envelope, 0 where the envelope passes none of it. */
 		FLinearColor ShareOf(const FLinearColor& Color, const FLinearColor& Envelope)
 		{
@@ -364,9 +373,12 @@ namespace Perihelion::FixtureOptics
 		return FMath::RadiansToDegrees(FMath::Atan(Personality.LensRadius() * FMath::Abs(1.0 / FMath::Max(ThrowMetres, 0.01) - 1.0 / FMath::Max(FocusMetres, 0.01))));
 	}
 
-	double BlurMip(const double FieldShare)
+	FPoolBlur PoolBlurFor(const FHeadImage& Image, const FFixtureState& State, const double ThrowMetres, const FFixturePersonality& Personality)
 	{
-		// A mip averages 2^mip texels, whose deviation is about 0.4 of them with the trilinear filter between mips (`StageOpticsBlurMip`).
-		return FMath::Clamp(FMath::Log2(FMath::Max(FieldShare * 0.5 * ImageTileTexels / 0.4, 1.0)), 0.0, DeepestMip);
+		const double TanHalfZoom = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Personality.NarrowestZoom, Personality.WidestZoom) / 2.0));
+		// Out of focus the lens lands each point of the image as an even disc of its own light, whose deviation is half its radius.
+		const double Defocus = 0.5 * FMath::Tan(FMath::DegreesToRadians(DefocusDegrees(ThrowMetres, State.FocusDistance, Personality))) / (TanHalfZoom * Image.FieldRadius);
+
+		return {.Defocus = RoundedSpread(Defocus), .FrostShare = Rounded(Image.FrostShare, 1.0 / 256.0), .FrostSpread = Image.FrostShare > 0.0 ? RoundedSpread(Image.FrostBlur / Image.FieldRadius) : 0.0f};
 	}
 }

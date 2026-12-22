@@ -67,10 +67,10 @@ private:
 	bool PrepareImages();
 
 	/**
-	 * The tile a shaped head's image takes: its own where the image is as before, another head's with the same image, or a free one, drawn this frame and its light function set from this head's
-	 * throw; -1 where every tile is taken, and the head draws a disc.
+	 * The tile a shaped head's image takes, whose light function lands it as blurred as the head's pool is: its own where both are as before, another head's with both the same, or a free one, drawn
+	 * this frame where it holds another image; -1 where every tile is taken, and the head draws a disc.
 	 */
-	int32 TakeTile(int32 Head, const Perihelion::FixtureOptics::FImageVectors& Vectors, const Perihelion::FixtureOptics::FHeadImage& Image, double PoolBlur);
+	int32 TakeTile(int32 Head, const Perihelion::FixtureOptics::FImageVectors& Vectors, const Perihelion::FixtureOptics::FPoolBlur& Blur);
 
 	/** Gives up a head's tile, if it has one. */
 	void ReleaseTile(int32 Head);
@@ -143,9 +143,10 @@ private:
 	/** Whether the images' atlas was tried, so a world that cannot render tries once. */
 	bool bTriedImages = false;
 
-	/** Each tile's image, its checksum, how many heads show it, and whether it holds a drawn image and is to be drawn this frame. */
+	/** Each tile's image, its checksum, the blur its light function lands it with, how many heads show it, and whether it holds a drawn image and is to be drawn this frame. */
 	TArray<Perihelion::FixtureOptics::FImageVectors> TileVectors;
 	TArray<uint32> TileKeys;
+	TArray<Perihelion::FixtureOptics::FPoolBlur> TileBlurs;
 	TArray<int32> TileUsers;
 	TBitArray<> bTileHeld;
 	TBitArray<> bTileStale;

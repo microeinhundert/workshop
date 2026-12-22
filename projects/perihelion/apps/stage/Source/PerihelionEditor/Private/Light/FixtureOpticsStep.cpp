@@ -9,6 +9,7 @@
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
 #include "StageAssets.h"
+#include "Surfaces/PeriodicNoise.h"
 #include "Surfaces/TextureBaker.h"
 
 namespace Perihelion::FixtureOpticsAssets
@@ -48,30 +49,42 @@ namespace Perihelion::FixtureOpticsAssets
 			}
 		};
 
-		/** A hash of a lattice point and a seed, in [0, 1). */
-		double Hash(const int32 X, const int32 Y, const int32 Seed)
+		/** Value noise over a gobo's tile with cells of a pitch, gate radii, in [0, 1). */
+		double DiscNoise(const FVector2D& Point, const double Pitch, const int32 Seed)
 		{
-			return (HashCombineFast(HashCombineFast(GetTypeHash(X), GetTypeHash(Y)), GetTypeHash(Seed)) & 0xFFFFFFu) / static_cast<double>(0x1000000u);
+			const int32 Cells = FMath::RoundToInt32(2.0 * GoboTileReach / Pitch);
+			return PeriodicNoise::Value(Point / (2.0 * GoboTileReach) + FVector2D(0.5), FIntPoint(Cells), Seed);
 		}
 
-		/** Value noise on a lattice of a pitch: the lattice's hashes, smoothly interpolated, in [0, 1). */
-		double ValueNoise(const FVector2D& Point, const double Pitch, const int32 Seed)
-		{
-			const FVector2D Scaled = Point / Pitch;
-			const int32 X = FMath::FloorToInt32(Scaled.X);
-			const int32 Y = FMath::FloorToInt32(Scaled.Y);
-			const double U = FMath::SmoothStep(0.0, 1.0, Scaled.X - X);
-			const double V = FMath::SmoothStep(0.0, 1.0, Scaled.Y - Y);
-			return FMath::Lerp(FMath::Lerp(Hash(X, Y, Seed), Hash(X + 1, Y, Seed), U), FMath::Lerp(Hash(X, Y + 1, Seed), Hash(X + 1, Y + 1, Seed), U), V);
-		}
-
-		/** An ellipse cut in a gobo: its centre, its semi-axes and its angle. */
-		struct FEllipse
+		/** A shape strewn over a gobo: its centre, how far it reaches along and across, and its angle. */
+		struct FStrewn
 		{
 			FVector2D Centre;
-			FVector2D Axes;
+			FVector2D Reach;
 			double Radians = 0.0;
+
+			/** A point of the gobo in the shape's own axes, as shares of its reach. */
+			FVector2D Within(const FVector2D& Point) const
+			{
+				return (Point - Centre).GetRotated(-FMath::RadiansToDegrees(Radians)) / Reach;
+			}
 		};
+
+		/** Whether a leaf covers a point given in its own axes: a blade that swells a third of the way up from its stem and runs out to a tip, its midrib left closed. */
+		bool IsOnLeaf(const FVector2D& Within)
+		{
+			const double Up = (Within.X + 1.0) / 2.0;
+
+			if (Up <= 0.0 || Up >= 1.0)
+			{
+				return false;
+			}
+
+			// Its half width climbs steeply from the stem and falls straight to the tip, 1 at its widest.
+			const double HalfWidth = 2.88 * FMath::Pow(Up, 0.6) * (1.0 - Up);
+			const double Off = FMath::Abs(Within.Y);
+			return Off < HalfWidth && (Off > 0.1 * (1.0 - Up) || Up > 0.8);
+		}
 
 		/**
 		 * The twelve gobos, each a transmission at a point of its disc in gate radii: the rotating wheel's Tangle, Slashes, Leaves, Grain, Shards and Water glass, then the static wheel's Three
@@ -85,11 +98,13 @@ namespace Perihelion::FixtureOpticsAssets
 			{
 				const FRandomStream LeafStream(4103);
 
-				for (int32 Leaf = 0; Leaf < 38; ++Leaf)
+				for (int32 Leaf = 0; Leaf < 46; ++Leaf)
 				{
-					const double Radius = FMath::Sqrt(LeafStream.FRand()) * 0.95;
-					const double Angle = LeafStream.FRandRange(0.0, UE_DOUBLE_TWO_PI);
-					Leaves.Add({FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, FVector2D(LeafStream.FRandRange(0.09, 0.2), LeafStream.FRandRange(0.035, 0.065)), LeafStream.FRandRange(0.0, UE_DOUBLE_PI)});
+					// The golden angle keeps the leaves apart, a little of each at random.
+					const double Radius = FMath::Sqrt((Leaf + LeafStream.FRand()) / 46.0);
+					const double Angle = Leaf * 2.39996323 + LeafStream.FRandRange(-0.25, 0.25);
+					const double Length = LeafStream.FRandRange(0.11, 0.18);
+					Leaves.Add({FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, FVector2D(Length, Length * LeafStream.FRandRange(0.32, 0.46)), LeafStream.FRandRange(0.0, UE_DOUBLE_TWO_PI)});
 				}
 
 				const FRandomStream ShardStream(4105);
@@ -105,7 +120,7 @@ namespace Perihelion::FixtureOpticsAssets
 				{
 					const double Radius = FMath::Sqrt(StarStream.FRand()) * 0.9;
 					const double Angle = StarStream.FRandRange(0.0, UE_DOUBLE_TWO_PI);
-					Stars.Add({FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, FVector2D(StarStream.FRandRange(0.05, 0.12), 0.0), StarStream.FRandRange(0.0, UE_DOUBLE_TWO_PI)});
+					Stars.Add({FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius, FVector2D(StarStream.FRandRange(0.05, 0.12)), StarStream.FRandRange(0.0, UE_DOUBLE_TWO_PI)});
 				}
 			}
 
@@ -136,21 +151,20 @@ namespace Perihelion::FixtureOpticsAssets
 						const FVector2D Turned = Point.GetRotated(35.0);
 						const int32 Row = FMath::FloorToInt32(Turned.Y / 0.17);
 						const double InRow = Turned.Y / 0.17 - Row;
-						const double From = Hash(Row, 0, 4102) * 1.4 - 1.2;
-						const double To = From + 0.4 + Hash(Row, 1, 4102) * 1.2;
+						const double From = PeriodicNoise::Hash(FIntPoint(Row, 0), 4102) * 1.4 - 1.2;
+						const double To = From + 0.4 + PeriodicNoise::Hash(FIntPoint(Row, 1), 4102) * 1.2;
 						return Open(InRow > 0.22 && InRow < 0.72 && Turned.X > From && Turned.X < To);
 					}
 
 					case 2:
 						// Leaves: open leaves strewn over the gate.
-						return Open(Leaves.ContainsByPredicate([&Point](const FEllipse& Leaf) {
-							const FVector2D Local = (Point - Leaf.Centre).GetRotated(-FMath::RadiansToDegrees(Leaf.Radians));
-							return FMath::Square(Local.X / Leaf.Axes.X) + FMath::Square(Local.Y / Leaf.Axes.Y) < 1.0;
+						return Open(Leaves.ContainsByPredicate([&Point](const FStrewn& Leaf) {
+							return IsOnLeaf(Leaf.Within(Point));
 						}));
 
 					case 3:
 						// Grain: a fine speckle of open flecks.
-						return Open(ValueNoise(Point, 0.045, 4104) > 0.6);
+						return Open(DiscNoise(Point, 0.045, 4104) > 0.6);
 
 					case 4:
 					{
@@ -197,15 +211,15 @@ namespace Perihelion::FixtureOpticsAssets
 
 					case 10:
 						// Stars: five-pointed stars strewn over the gate.
-						return Open(Stars.ContainsByPredicate([&Point](const FEllipse& Star) {
-							const FVector2D Local = Point - Star.Centre;
-							const double Arm = FMath::Pow(FMath::Abs(FMath::Cos(2.5 * (FMath::Atan2(Local.Y, Local.X) - Star.Radians))), 4.0);
-							return Local.Size() < Star.Axes.X * (0.4 + 0.6 * Arm);
+						return Open(Stars.ContainsByPredicate([&Point](const FStrewn& Star) {
+							const FVector2D Within = Star.Within(Point);
+							const double Arm = FMath::Pow(FMath::Abs(FMath::Cos(2.5 * FMath::Atan2(Within.Y, Within.X))), 4.0);
+							return Within.Size() < 0.4 + 0.6 * Arm;
 						}));
 
 					case 11:
 						// Gravel: coarse open blobs.
-						return Open(0.65 * ValueNoise(Point, 0.2, 4112) + 0.35 * ValueNoise(Point, 0.08, 4113) > 0.55);
+						return Open(0.65 * DiscNoise(Point, 0.2, 4112) + 0.35 * DiscNoise(Point, 0.08, 4113) > 0.55);
 
 					default:
 						return 1.0;
@@ -215,9 +229,9 @@ namespace Perihelion::FixtureOpticsAssets
 		private:
 			FWaves Tangle;
 			FWaves Water;
-			TArray<FEllipse> Leaves;
+			TArray<FStrewn> Leaves;
 			TArray<FVector2D> Shards;
-			TArray<FEllipse> Stars;
+			TArray<FStrewn> Stars;
 		};
 
 		/** The gobos' texture's pattern: each gobo in its tile, its disc filling the tile's `GoboTileReach`. */
@@ -230,6 +244,7 @@ namespace Perihelion::FixtureOpticsAssets
 			Pattern.Height = GoboAtlasTiles * GoboTileTexels;
 			Pattern.Content = ETextureContent::Mask;
 			Pattern.Supersampling = 3;
+			Pattern.bIsKeptWhole = true;
 			Pattern.Value = [Gobos](const FVector2D Point) {
 				const FVector2D Scaled = Point * GoboAtlasTiles;
 				const int32 Column = FMath::Clamp(FMath::FloorToInt32(Scaled.X), 0, GoboAtlasTiles - 1);
@@ -241,7 +256,10 @@ namespace Perihelion::FixtureOpticsAssets
 			return Pattern;
 		}
 
-		/** The animation wheel's pattern over its angle (across) and its radius (down, hub to rim): open spiral slots, broken by a wave, round a closed hub. */
+		/**
+		 * The animation wheel's pattern over its angle (across) and its radius (down, hub to rim): an aluminium breakup, irregular holes a sixth of the gate wide and longer toward the rim, round a
+		 * closed hub, so the gate shows a dozen of them drifting by as the wheel turns: water, fire or cloud with a gobo behind it.
+		 */
 		FTexturePattern AnimationPattern()
 		{
 			FTexturePattern Pattern;
@@ -250,12 +268,10 @@ namespace Perihelion::FixtureOpticsAssets
 			Pattern.Height = AnimationTexelsOut;
 			Pattern.Content = ETextureContent::Mask;
 			Pattern.Supersampling = 3;
+			Pattern.bIsKeptWhole = true;
 			Pattern.Value = [](const FVector2D Point) {
-				const double Round = Point.X;
-				const double Out = Point.Y;
-				const double Slot = FMath::Frac(14.0 * Round + 2.2 * Out + 0.05 * FMath::Sin(UE_DOUBLE_TWO_PI * (5.0 * Round + 3.0 * Out)));
-				const bool bIsOpen = Out > 0.25 && Slot < 0.42;
-				return FLinearColor(bIsOpen ? 1.0f : 0.0f, 0.0f, 0.0f, 1.0f);
+				const float Holes = PeriodicNoise::Fractal(Point, FIntPoint(116, 16), 2, 4121);
+				return FLinearColor(Point.Y > 0.25 && Holes > 0.5f ? 1.0f : 0.0f, 0.0f, 0.0f, 1.0f);
 			};
 			return Pattern;
 		}
@@ -304,9 +320,9 @@ namespace Perihelion::FixtureOpticsAssets
 		}
 
 		/**
-		 * The light function: the head's tile read at the pool's defocus, mixed with its frosted read, each band a share of the light's own colour (`EnvelopeParameter`), which the light carries:
-		 * the engine's colour atlas (`r.LightFunctionAtlas.Format=1`) holds shares from 0 to 1, and an element of the train only ever takes light, so no band of the image passes its light's. The
-		 * atlas hands a spot light's function its position in the cone as its texture coordinate, up the light's z axis (the gate's top) across and its y axis (the image's right) down.
+		 * The light function: the head's tile as its pool blurs it (`FPoolBlur`), the lens's defocus and the share of the light a frost spreads further. The tile holds each band as a share of the
+		 * light's own colour (`FHeadImage::Envelope`), which the light carries, and an element of the train only ever takes light, so the engine's colour atlas (`r.LightFunctionAtlas.Format=1`),
+		 * which holds shares from 0 to 1, takes it as it is. The atlas hands a spot light's function its position in the cone as its texture coordinate, up the light's z axis (the gate's top) across and its y axis (the image's right) down.
 		 */
 		TValueOrError<void, FString> BuildLightFunction(FMaterialGraph& Graph, UTexture& Blank)
 		{
@@ -319,15 +335,19 @@ namespace Perihelion::FixtureOpticsAssets
 				{TEXT("UV"), Graph.TextureCoordinate(0)},
 				{TEXT("Images"), ImagesObject(Graph, Blank)},
 				{TEXT("Tile"), Graph.Scalar(TileParameter, 0.0f)},
-				{TEXT("PoolBlur"), Graph.Scalar(PoolBlurParameter, 0.0f)},
-				{TEXT("Frost"), Graph.Colour(FrostParameter, FLinearColor::Black)},
-				{TEXT("Envelope"), Graph.Colour(EnvelopeParameter, FLinearColor::White)},
+				{TEXT("Blur"), Graph.Colour(PoolBlurParameter, FLinearColor::Black)},
 			};
 			const TCHAR* const Body = TEXT(R"(
 				const float2 Field = float2(UV.y, UV.x) * 2.0 - 1.0;
-				const float3 Sharp = StageOpticsTile(Images, ImagesSampler, Tile, Field, PoolBlur);
-				const float3 Seen = Frost.x > 0.0 ? lerp(Sharp, StageOpticsTile(Images, ImagesSampler, Tile, Field, max(PoolBlur, Frost.y)), Frost.x) : Sharp;
-				return saturate(Seen / max(Envelope, 1e-4));
+				const float3 Focused = StageOpticsBlurred(Images, ImagesSampler, Tile, Field, Blur.x, false);
+
+				if (Blur.y <= 0.0)
+				{
+					return Focused;
+				}
+
+				// A frost's light is spread by the frost and the lens both: the root of the sum of their deviations' squares.
+				return lerp(Focused, StageOpticsBlurred(Images, ImagesSampler, Tile, Field, length(Blur.xz), true), Blur.y);
 			)");
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Projection"), CMOT_Float3, Body, Inputs, {TEXT("StageOptics.ush")}));
 			return MakeValue();

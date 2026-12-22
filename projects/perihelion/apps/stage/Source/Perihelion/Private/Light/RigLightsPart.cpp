@@ -216,7 +216,7 @@ namespace
 		double FlatShare = 0.0;
 		double FocusMetres = 0.0;
 		double FrostShare = 0.0;
-		double FrostMip = 0.0;
+		double FrostSpread = 0.0;
 	};
 
 	/**
@@ -243,7 +243,7 @@ namespace
 			const float Written[RigLights::BeamDataFloats] = {static_cast<float>(Apex.X), static_cast<float>(Apex.Y), static_cast<float>(Apex.Z), static_cast<float>(Axis.X), static_cast<float>(Axis.Y), static_cast<float>(Axis.Z),
 				static_cast<float>(Beam->TanHalfAngle), static_cast<float>(Beam->Start * StageSpace::CentimetresPerMetre), static_cast<float>(Beam->End * StageSpace::CentimetresPerMetre), Intensity.R, Intensity.G, Intensity.B, static_cast<float>(ImageRight.X),
 				static_cast<float>(ImageRight.Y), static_cast<float>(ImageRight.Z), static_cast<float>(Image.Tile), static_cast<float>(Image.FlatShare), static_cast<float>(Image.FocusMetres * StageSpace::CentimetresPerMetre),
-				static_cast<float>(Image.FrostShare), static_cast<float>(Image.FrostMip)};
+				static_cast<float>(Image.FrostShare), static_cast<float>(Image.FrostSpread)};
 			FMemory::Memcpy(Values, Written, sizeof(Values));
 		}
 
@@ -348,6 +348,11 @@ void UPerihelionRigLightsPart::Build()
 	LastStates.Reset();
 	bWasIsolated.Reset();
 
+	// What draws the heads' images hangs on the beams and the lights a build makes: play makes it for these ones, not for those of a build before.
+	Images = nullptr;
+	BeamMaterial = nullptr;
+	bTriedImages = false;
+
 	Bases = NewHeadsPiece(TEXT("FixtureBases"), StageAssets::FixtureBaseMesh, 0);
 	Yokes = NewHeadsPiece(TEXT("FixtureYokes"), StageAssets::FixtureForkMesh, 0);
 	Heads = NewHeadsPiece(TEXT("FixtureHeads"), StageAssets::FixtureBodyMesh, RigLights::LensDataFloats);
@@ -407,6 +412,7 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	ImageRights.Init(FVector::YAxisVector, FixtureCount);
 	TileVectors.Init(FixtureOptics::FImageVectors(InPlace, FLinearColor::Transparent), FixtureOptics::ImageCount);
 	TileKeys.Init(0, FixtureOptics::ImageCount);
+	TileBlurs.Init(FixtureOptics::FPoolBlur(), FixtureOptics::ImageCount);
 	TileUsers.Init(0, FixtureOptics::ImageCount);
 	bTileHeld.Init(false, FixtureOptics::ImageCount);
 	bTileStale.Init(false, FixtureOptics::ImageCount);
@@ -528,10 +534,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		if (bIsLit && Image.bIsShaped)
 		{
-			// The pool's defocus as a deviation (half a pillbox's radius), in shares of the field.
-			const double TanField = Image.FieldRadius * FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Profile.NarrowestZoom, Profile.WidestZoom) / 2.0));
-			const double PoolBlur = 0.5 * FMath::Tan(FMath::DegreesToRadians(FixtureOptics::DefocusDegrees(Throw, State.FocusDistance, Profile))) / TanField;
-			Tile = TakeTile(Index, FixtureOptics::ImageVectors(Image), Image, FixtureOptics::BlurMip(PoolBlur));
+			Tile = TakeTile(Index, FixtureOptics::ImageVectors(Image), FixtureOptics::PoolBlurFor(Image, State, Throw, Profile));
 			// Past the atlas's last tile the head draws the disc of its gate.
 			Image.bIsShaped = Tile != INDEX_NONE;
 		}
@@ -554,7 +557,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		if (Beams)
 		{
-			const FBeamImage BeamImage = {.Tile = Tile, .FlatShare = Light.FlatShare, .FocusMetres = State.FocusDistance, .FrostShare = Image.FrostShare, .FrostMip = FixtureOptics::BlurMip(Image.FrostBlur / Image.FieldRadius)};
+			const FBeamImage BeamImage = {.Tile = Tile, .FlatShare = Light.FlatShare, .FocusMetres = State.FocusDistance, .FrostShare = Image.FrostShare, .FrostSpread = Image.FrostBlur / Image.FieldRadius};
 			const TPair<bool, bool> Stored =
 				StoreBeam(BeamTransforms[Index], TArrayView<float>(BeamData).Slice(Index * RigLights::BeamDataFloats, RigLights::BeamDataFloats), Beams->GetComponentTransform(), Light, Light.bIsLit ? &Beam : nullptr, ImageRights[Index], BeamImage);
 
@@ -649,7 +652,7 @@ bool UPerihelionRigLightsPart::PrepareImages()
 	ImageParent->EnsureIsComplete();
 
 	// The atlas: half floats, so a filter's shares keep their steps, with mips the shaft and the pools read blurred.
-	UTextureRenderTarget2D* const Atlas = NewObject<UTextureRenderTarget2D>(this, TEXT("FixtureImages"));
+	UTextureRenderTarget2D* const Atlas = NewObject<UTextureRenderTarget2D>(this);
 	Atlas->RenderTargetFormat = RTF_RGBA16f;
 	Atlas->ClearColor = FLinearColor::Black;
 	Atlas->bAutoGenerateMips = true;
@@ -678,10 +681,11 @@ bool UPerihelionRigLightsPart::PrepareImages()
 	// Every head draws its image again, now that there is an atlas to draw it into.
 	bHasShown = false;
 	bTileHeld.SetRange(0, FixtureOptics::ImageCount, false);
+	TileBlurs.Init(FixtureOptics::FPoolBlur(), FixtureOptics::ImageCount);
 	return true;
 }
 
-int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FHeadImage& Image, const double PoolBlur)
+int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur)
 {
 	const uint32 Key = FCrc::MemCrc32(Vectors.GetData(), sizeof(Vectors));
 	const auto Holds = [this, &Vectors, Key](const int32 Tile) {
@@ -690,19 +694,23 @@ int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const FixtureOptics::
 
 	const int32 Own = HeadTiles[Head];
 
-	if (Own != INDEX_NONE && Holds(Own))
+	if (Own != INDEX_NONE && Holds(Own) && TileBlurs[Own] == Blur)
 	{
 		return Own;
 	}
 
 	ReleaseTile(Head);
 
-	// A tile that holds the image already, in use or left by heads that moved on.
-	int32 Found = INDEX_NONE;
+	// A tile that holds the image already: one that lands it as blurred, in use or left by heads that moved on, else one no head shows, whose blur becomes this head's: the one it gave up first, so a
+	// focus pull keeps its tile and draws nothing.
+	int32 Found = Own != INDEX_NONE && Holds(Own) && TileUsers[Own] == 0 ? Own : INDEX_NONE;
 
-	for (int32 Tile = 0; Tile < FixtureOptics::ImageCount && Found == INDEX_NONE; ++Tile)
+	for (const bool bIsSameBlur : {true, false})
 	{
-		Found = Holds(Tile) ? Tile : INDEX_NONE;
+		for (int32 Tile = 0; Tile < FixtureOptics::ImageCount && Found == INDEX_NONE; ++Tile)
+		{
+			Found = Holds(Tile) && (bIsSameBlur ? TileBlurs[Tile] == Blur : TileUsers[Tile] == 0) ? Tile : INDEX_NONE;
+		}
 	}
 
 	if (Found == INDEX_NONE)
@@ -733,13 +741,15 @@ int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const FixtureOptics::
 		TileKeys[Found] = Key;
 		bTileHeld[Found] = true;
 		bTileStale[Found] = true;
+	}
+
+	if (TileBlurs[Found] != Blur)
+	{
+		TileBlurs[Found] = Blur;
 
 		if (LightFunctions.IsValidIndex(Found))
 		{
-			UMaterialInstanceDynamic& Projection = *LightFunctions[Found];
-			Projection.SetScalarParameterValue(FixtureOptics::PoolBlurParameter, static_cast<float>(PoolBlur));
-			Projection.SetVectorParameterValue(FixtureOptics::FrostParameter, FLinearColor(static_cast<float>(Image.FrostShare), static_cast<float>(FixtureOptics::BlurMip(Image.FrostBlur / Image.FieldRadius)), 0.0f));
-			Projection.SetVectorParameterValue(FixtureOptics::EnvelopeParameter, Image.Envelope);
+			LightFunctions[Found]->SetVectorParameterValue(FixtureOptics::PoolBlurParameter, FLinearColor(Blur.Defocus, Blur.FrostShare, Blur.FrostSpread));
 		}
 	}
 

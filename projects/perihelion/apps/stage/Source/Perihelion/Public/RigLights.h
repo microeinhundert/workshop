@@ -25,7 +25,7 @@ namespace Perihelion::RigLights
 	 * The beam as the beams' instances carry it, for their material, in Unreal's world (centimetres): `BeamDataFloats` custom data floats, the apex (3), the axis (3), the tangent of the half
 	 * angle its field fills, the lens's and the end's distances from the apex along the axis, the intensity on the axis as linear colour times candela (3), the image's right (3; its up is the
 	 * axis crossed with it), the image's tile in the images' atlas (-1 for a disc, `FixtureOptics`), the share of the field a disc is flat over, the focus distance, and the frosts' share and
-	 * mip (`FixtureOptics::BlurMip`).
+	 * spread, a Gaussian's deviation over the field's radius.
 	 */
 	inline constexpr int32 BeamDataFloats = 20;
 

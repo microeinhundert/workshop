@@ -23,8 +23,9 @@
  *   point's offset on the lens and the focus pick, so a camera inside the beam at the focus sees the lens evenly lit by the image's point it stands in, and elsewhere a window onto the image.
  * - The disc needs no tile. A head whose train shows only a round gate (open, closed down by the iris, softened by the frosts or the focus) is drawn by its spot light's cones and the beams'
  *   profile, which carry the same disc, so tiles go only to images that need them.
- * - Blur by mips. The frosts and the defocus blur the image where it is read, from the tile's mips: the tile stays sharp, so a frost or a focus fade redraws nothing. The rig builds the mips
- *   again in a frame after a draw (`CanvasMips`).
+ * - Blur where it is read. The frosts and the defocus spread the image as it is read, by reads over the lens's disc or the frost's Gaussian, each at the tile's mip as wide as its share: the
+ *   light function takes them all once a frame, and the shaft one a sample, which its neighbours average. The tile stays sharp, so a frost or a focus fade redraws nothing. The rig builds the
+ *   mips again in a frame after a draw (`CanvasMips`).
  * - No clock of its own. The wheels' and the prism's angles, the prism arm's swing and the strobe's clock are what the heads' mechanics report in the frame (`FFixtureState`), so a held
  *   moment draws one image however long it is held.
  * - Every element takes light and none adds it: a gobo passes its open share, the iris and the blades the share of the gate they leave open, a prism splits the image's flux across its facets
@@ -55,15 +56,9 @@ namespace Perihelion::FixtureOptics
 	/** The texture parameter of the beams' material and the light function that the rig sets to the images' atlas. */
 	inline constexpr const TCHAR* ImagesParameter = TEXT("Images");
 
-	/**
-	 * The light function's parameters: its tile, the mip the pool's defocus asks for, the frost's share and mip, and the colour of the light the tile's transmission is relative to
-	 * (`FHeadImage::Envelope`), which divides each of its bands, so the atlas's colour slot holds the image's colours as shares of the light's own: a colour wheel's split and a dichroic gobo
-	 * fall on a surface in their colours.
-	 */
+	/** The light function's parameters: its tile and how the pool blurs it (`FPoolBlur`: the lens's defocus, the frosts' share and the frosts' spread). */
 	inline constexpr const TCHAR* TileParameter = TEXT("Tile");
 	inline constexpr const TCHAR* PoolBlurParameter = TEXT("PoolBlur");
-	inline constexpr const TCHAR* FrostParameter = TEXT("Frost");
-	inline constexpr const TCHAR* EnvelopeParameter = TEXT("Envelope");
 
 	/** A tile's texels on a side: a gobo's finest bars stay a few texels wide across the field. */
 	inline constexpr int32 ImageTileTexels = 256;
@@ -90,16 +85,13 @@ namespace Perihelion::FixtureOptics
 		inline constexpr int32 Total = Heads + WallRegions;
 	}
 
-	/** The deepest mip a tile is read at: 8 texels across, below which its neighbours bleed in. */
-	inline constexpr double DeepestMip = 5.0;
-
 	/** The gobos' texture's tiles on a side and texels on a tile's side: twelve gobos, the rotating wheel's first. */
 	inline constexpr int32 GoboAtlasTiles = 4;
 	inline constexpr int32 GoboTileTexels = 512;
 
 	/** The animation wheel's texture's texels round the wheel and out from its hub. */
 	inline constexpr int32 AnimationTexelsRound = 2048;
-	inline constexpr int32 AnimationTexelsOut = 256;
+	inline constexpr int32 AnimationTexelsOut = 1024;
 
 	/** How far a gobo's tile reaches from its centre, gate radii: past the gobo's aperture (`GoboAperture`), so the holder round it shows dark. */
 	inline constexpr double GoboTileReach = 1.1;
@@ -240,6 +232,22 @@ namespace Perihelion::FixtureOptics
 	/** The angle the lens's defocus spreads a point of the image over at a throw, degrees: the front lens's radius times how far the throw is from the focus, in reciprocal metres. */
 	PERIHELION_API double DefocusDegrees(double ThrowMetres, double FocusMetres, const FFixturePersonality& Personality);
 
-	/** The mip of a tile that blurs its image by a Gaussian's deviation given as a share of the field's radius: 0 for none, at most `DeepestMip`. */
-	PERIHELION_API double BlurMip(double FieldShare);
+	/**
+	 * How a head's image is blurred where it lands: by the lens's defocus at the throw and by the frosts, each spread as its deviation over the field's radius. The image itself is as before, so
+	 * a focus pull or a frost draws no tile again. Rounded below what the eye tells apart in a blur, so heads whose pools look alike share a light function.
+	 */
+	struct FPoolBlur
+	{
+		/** The defocus's spread: 0 where it falls within a texel of the tile, so the image lands as sharp as it is drawn. */
+		float Defocus = 0.0f;
+
+		/** The share of the light that crosses a frost, and the frosts' spread. */
+		float FrostShare = 0.0f;
+		float FrostSpread = 0.0f;
+
+		bool operator==(const FPoolBlur& Other) const = default;
+	};
+
+	/** The blur of a head's image, from its zoom, its focus distance and how far its beam throws, metres. */
+	PERIHELION_API FPoolBlur PoolBlurFor(const FHeadImage& Image, const FFixtureState& State, double ThrowMetres, const FFixturePersonality& Personality);
 }

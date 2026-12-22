@@ -83,7 +83,8 @@ float StageBeamProfile(float RadiusInGate, float FlatShare)
 }
 
 // A head's image (`FixtureOptics`) as the beam carries it: where the image's tile is in the images' atlas (`Tile`, below 0 for a disc flat over `FlatShare` of the field), its frosts' share
-// and mip, the focus distance in centimetres and the front lens's radius in centimetres, which blur it by the lens's defocus away from the focus.
+// and spread (a Gaussian's deviation over the field's radius), the focus distance in centimetres and the front lens's radius in centimetres, which blur it by the lens's defocus away from the
+// focus.
 struct FStageBeamImage
 {
 	float3 Right;
@@ -91,22 +92,36 @@ struct FStageBeamImage
 	float FlatShare;
 	float Focus;
 	float FrostShare;
-	float FrostMip;
+	float FrostSpread;
 	float LensRadius;
 };
 
-// The share of the beam's axial intensity at a point of its field, red, green and blue: `Field` from (-1, -1) to (1, 1) over the field's radius, x to the image's right and y up; `DefocusShare` the
-// lens's defocus there, as a share of the field's radius.
-float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeamImage Image, float2 Field, float DefocusShare)
+// The reads a blur in the shaft is spread over: the samples of a view ray, its neighbours' and the frames the temporal upscaler averages. Each read is as wide as its share of the blur's disc.
+#define STAGE_BEAM_BLUR_READS 32.0
+
+// The share of the beam's axial intensity at a point of its field, red, green and blue: `Field` from (-1, -1) to (1, 1) over the field's radius, x to the image's right and y up; `Defocus` the
+// radius the lens's defocus spreads each point over there, as a share of the field's radius. `BlurPoint`, two numbers in [0, 1), picks the point of the blur this read takes, so a blur costs one
+// read and the samples beside it average it smooth; 0 for its middle.
+float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeamImage Image, float2 Field, float Defocus, float2 BlurPoint)
 {
 	if (Image.Tile < 0.0)
 	{
 		return StageBeamProfile(length(Field), Image.FlatShare);
 	}
 
-	const float Mip = StageOpticsBlurMip(0.5 * DefocusShare);
-	const float3 Sharp = StageOpticsTile(Images, ImagesSampler, Image.Tile, Field, Mip);
-	return Image.FrostShare > 0.0 ? lerp(Sharp, StageOpticsTile(Images, ImagesSampler, Image.Tile, Field, max(Mip, Image.FrostMip)), Image.FrostShare) : Sharp;
+	const float Turn = 2.0 * PI * BlurPoint.y;
+	const float2 Seen = Field + Defocus * StageOpticsLensPoint(BlurPoint.x, Turn);
+	const float Mip = StageOpticsTapMip(Defocus, STAGE_BEAM_BLUR_READS);
+	const float3 Sharp = StageOpticsTile(Images, ImagesSampler, Image.Tile, Seen, Mip);
+
+	if (Image.FrostShare <= 0.0)
+	{
+		return Sharp;
+	}
+
+	const float Frost = 2.0 * Image.FrostSpread;
+	const float2 Frosted = Seen + Frost * StageOpticsFrostPoint(frac(BlurPoint.x + 0.5), Turn + 2.4);
+	return lerp(Sharp, StageOpticsTile(Images, ImagesSampler, Image.Tile, Frosted, max(Mip, StageOpticsTapMip(Frost, STAGE_BEAM_BLUR_READS))), Image.FrostShare);
 }
 
 // The light leaving the front lens toward the camera where the view ray meets it, nits per candela of the beam's intensity (the caller multiplies by its colour times its candela): the lens is
@@ -139,17 +154,18 @@ float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera
 	const float3 Toward = -Direction;
 	const float2 Seen = float2(dot(Toward, Image.Right), dot(Toward, Up)) / dot(Toward, Axis);
 	const float2 Offset = float2(dot(OnLens, Image.Right), dot(OnLens, Up)) * (1.0 / Image.Focus - 1.0 / Hit);
-	const float3 Pass = StageBeamImageAt(Images, ImagesSampler, Image, (Seen + Offset) / TanField, 0.0);
-	const float3 Mean = StageBeamImageAt(Images, ImagesSampler, Image, 0.0, 4.0);
+	const float3 Pass = StageBeamImageAt(Images, ImagesSampler, Image, (Seen + Offset) / TanField, 0.0, 0.0);
+	const float3 Mean = StageBeamImageAt(Images, ImagesSampler, Image, 0.0, 4.0, 0.0);
 
 	return (Pass + Scatter * TanField * TanField * Mean) / (PI * Image.LensRadius * Image.LensRadius * 1e-4);
 }
 
 // The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller multiplies by its colour times its candela), red, green and blue as its image
-// passes them. The ray starts at the camera and runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples per pixel and frame. The beam's light thins as the haze
-// scatters it out on its way from the lens, at `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`); `HazeDensities` and `Anisotropy` are `StageHaze`'s.
+// passes them. The ray starts at the camera and runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples along the ray and `BlurPoint` their
+// reads of the image's blur, per pixel and frame. The beam's light thins as the haze scatters it out on its way from the lens, at `BeamExtinction` per metre, as its spot light's does
+// (`RigLights::PoolCandelas`); `HazeDensities` and `Anisotropy` are `StageHaze`'s.
 float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
-	FStageBeamImage Image, float Seconds, float Jitter, float3 HazeDensities, float Anisotropy, float BeamExtinction)
+	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Anisotropy, float BeamExtinction)
 {
 	const int Samples = 12;
 	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
@@ -189,7 +205,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, float
 		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
 		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01);
 
-		Sum += Scattering * Phase * Crossed * StageBeamImageAt(Images, ImagesSampler, Image, Field, Defocus);
+		Sum += Scattering * Phase * Crossed * StageBeamImageAt(Images, ImagesSampler, Image, Field, Defocus, frac(BlurPoint + Index * float2(0.7548777, 0.5698403)));
 	}
 
 	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in metres, with the intensity's candela the caller applies, nits.

@@ -158,6 +158,7 @@ namespace Perihelion
 			Texture.MipGenSettings = TMGS_FromTextureGroup;
 			Texture.AddressX = TA_Wrap;
 			Texture.AddressY = TA_Wrap;
+			Texture.NeverStream = Pattern.bIsKeptWhole;
 			Texture.PostEditChange();
 
 			return MakeValue(&Texture);

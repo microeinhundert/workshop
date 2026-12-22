@@ -275,6 +275,35 @@ void FFixtureOpticsSpec::Define()
 			TestEqual(TEXT("Half the focus"), DefocusDegrees(10.0, 20.0, Profile), FMath::RadiansToDegrees(FMath::Atan(0.09 * 0.05)), 1e-6);
 			TestEqual(TEXT("Twice the focus"), DefocusDegrees(40.0, 20.0, Profile), FMath::RadiansToDegrees(FMath::Atan(0.09 * 0.025)), 1e-6);
 		});
+
+		It(TEXT("blur a pool as its lens is focused, sharp to a texel where it is on the surface, and leave the image as it is"), [this]() {
+			FFixtureState State;
+			State.Zoom = 14.0;
+			State.RotatingGobo = 3;
+			State.FocusDistance = 16.7;
+			const FHeadImage Focused = Image(State);
+			TestEqual(TEXT("30 cm short of the surface, the pool's blur"), PoolBlurFor(Focused, State, 16.4, Profile).Defocus, 0.0f);
+
+			State.FocusDistance = 6.0;
+			const FHeadImage Pulled = Image(State);
+			// Half the lens's defocus is its deviation: 9 cm times the difference of the reciprocal distances, over the field's radius at a 14 degree zoom.
+			const double Expected = 0.5 * 0.09 * (1.0 / 6.0 - 1.0 / 16.4) / FMath::Tan(FMath::DegreesToRadians(7.0)) / Pulled.FieldRadius;
+			TestEqual(TEXT("Pulled to 6 m, the pool's blur"), static_cast<double>(PoolBlurFor(Pulled, State, 16.4, Profile).Defocus), Expected, Expected * 0.1);
+			TestTrue(TEXT("The image drawn is the same"), FMemory::Memcmp(ImageVectors(Focused).GetData(), ImageVectors(Pulled).GetData(), sizeof(FImageVectors)) == 0);
+		});
+
+		It(TEXT("blur a pool by the frost's spread and share, in shares of its field"), [this]() {
+			FFixtureState State;
+			State.Zoom = 14.0;
+			State.RotatingGobo = 3;
+			State.HeavyFrost = 0.5;
+			State.FocusDistance = 16.4;
+			const FHeadImage Frosted = Image(State);
+			const FPoolBlur Blur = PoolBlurFor(Frosted, State, 16.4, Profile);
+
+			TestEqual(TEXT("The frosted share"), static_cast<double>(Blur.FrostShare), 0.5, 0.01);
+			TestEqual(TEXT("The frost's spread"), static_cast<double>(Blur.FrostSpread), Frosted.FrostBlur / Frosted.FieldRadius, 0.1 * Frosted.FrostBlur / Frosted.FieldRadius);
+		});
 	});
 
 	Describe(TEXT("The gobo wheels and the animation wheel"), [this]() {

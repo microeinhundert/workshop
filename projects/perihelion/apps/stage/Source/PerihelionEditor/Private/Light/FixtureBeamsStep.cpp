@@ -41,7 +41,9 @@ namespace Perihelion::FixtureBeamAssets
 			const float3 Direction = normalize(ToPixel);
 			const float3 Camera = Point - ToPixel;
 			const float SceneDistance = SceneDepth / max(dot(Direction, ResolvedView.ViewForward), 1e-3);
-			const float Jitter = PerihelionHash(Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8));
+			const float2 Pixel = Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8);
+			const float Jitter = PerihelionHash(Pixel);
+			const float2 BlurPoint = float2(PerihelionHash(Pixel + 113.0), PerihelionHash(Pixel.yx + 271.0));
 			const float3 BeamAxis = normalize(Axis);
 			FStageBeamImage Image;
 			Image.Right = normalize(Right - dot(Right, BeamAxis) * BeamAxis);
@@ -49,9 +51,9 @@ namespace Perihelion::FixtureBeamAssets
 			Image.FlatShare = Shape.y;
 			Image.Focus = Shape.z;
 			Image.FrostShare = FrostShare;
-			Image.FrostMip = FrostMip;
+			Image.FrostSpread = FrostSpread;
 			Image.LensRadius = LensRadius;
-			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, Densities, Anisotropy, BeamExtinction);
+			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Anisotropy, BeamExtinction);
 			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, LensScatter));
 		)");
 
@@ -78,7 +80,7 @@ namespace Perihelion::FixtureBeamAssets
 				{TEXT("Right"), Graph.PerInstanceCustomData3(12, FLinearColor(0.0f, 1.0f, 0.0f))},
 				{TEXT("Shape"), Graph.PerInstanceCustomData3(15, FLinearColor(-1.0f, RigLights::FlatShare, 2000.0f))},
 				{TEXT("FrostShare"), Graph.PerInstanceCustomData(18, 0.0f)},
-				{TEXT("FrostMip"), Graph.PerInstanceCustomData(19, 0.0f)},
+				{TEXT("FrostSpread"), Graph.PerInstanceCustomData(19, 0.0f)},
 				{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},
 				{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre)},
 				{TEXT("LensScatter"), Graph.Constant(static_cast<float>(RigLights::LensScatter))},
