@@ -1,5 +1,6 @@
 #include "Effects/EffectsPart.h"
 
+#include "Algo/AnyOf.h"
 #include "Bench/PartTiming.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -12,6 +13,7 @@
 #include "EffectDevices.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
+#include "RigLights.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 
@@ -281,6 +283,16 @@ void UPerihelionEffectsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	ShownDevices = Frame.Show.Effects.Devices;
 	bIsShownSolo = Frame.Show.bIsSolo;
 	ShowDevices();
+
+	const bool bShines = Algo::AnyOf(Frame.Fixtures, [](const Perihelion::FFixtureState& State) {
+		return Perihelion::RigLights::Output(State) >= Perihelion::RigLights::DarkOutput;
+	});
+
+	// The engine lights the haze, and makes the pipelines for it, only in a frame with a light.
+	if (bShines && FogFollows.GetValueOnGameThread())
+	{
+		FogHistory.Warm();
+	}
 }
 
 void UPerihelionEffectsPart::ShowSettings()
