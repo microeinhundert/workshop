@@ -4,6 +4,7 @@ import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'ef
 import { Digest } from 'effect/crypto';
 
 import { changedSource, hashSources } from '#src/shared/lib/source-hashes.ts';
+import { listingUnknown } from '#tests/helpers/listing-unknown.ts';
 
 /**
  * Whether a path runs through a `node_modules` folder.
@@ -61,39 +62,6 @@ const withoutDependencyReads = Effect.gen(function* () {
 
   return guarded;
 });
-
-/**
- * The file system whose listing cannot tell what an entry is, as some file systems answer: every entry is `Unknown`.
- * The kit's `listingUnknown` of `@microeinhundert/test-kit` is out of this `config` package's reach; built as it is:
- * `glob`, the one derived method that reads the listing, is built again by `FileSystem.make` over the changed listing,
- * and the wrapped system's other methods are kept, where `FileSystem.make` alone would discard an override of one.
- */
-const listingUnknown = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
-  /**
-   * The wrapped system's listing, every entry typed `Unknown`.
-   */
-  const readDirectoryEntries: FileSystem.FileSystem['readDirectoryEntries'] = (folder) => {
-    return fileSystem.readDirectoryEntries(folder).pipe(
-      Effect.map(
-        Array.map(({ name }): FileSystem.DirectoryEntry => {
-          return {
-            name,
-            type: 'Unknown',
-          };
-        }),
-      ),
-    );
-  };
-
-  return FileSystem.FileSystem.of({
-    ...fileSystem,
-    glob: FileSystem.make({
-      ...fileSystem,
-      readDirectoryEntries,
-    }).glob,
-    readDirectoryEntries,
-  });
-};
 
 layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a build records', (it) => {
   it('names the first file, in path order, whose hash differs or that only one side lists, and none when they agree', () => {

@@ -10,6 +10,8 @@ export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
 
 export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 
+export { filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
+
 export { matchesAnyGlob } from '#src/shared/lib/glob-match.ts';
 
 export { LookupTable } from '#src/shared/lib/lookup-table.ts';

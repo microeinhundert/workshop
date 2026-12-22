@@ -25,6 +25,7 @@ import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUncheckedNumberText } from '../no-unchecked-number-text.ts';
 import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
+import { noUntypedFolderWalk } from '../no-untyped-folder-walk.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
 
@@ -147,6 +148,10 @@ export const effectBanApiRules: RuleTable = {
     ],
     note: 'A byte size becomes a number of bytes for an API that takes one (`house/no-byte-arithmetic`); the conversion throws only above `Number.MAX_SAFE_INTEGER` bytes (8 PiB), which a size constant or a size bounded with `ByteSize.min` never reaches. A size read from outside goes through `ByteSize.toNumber`, an `Option`.',
     rule: noUnsafeEffectApis,
+  },
+  'no-untyped-folder-walk': {
+    level: 'error',
+    rule: noUntypedFolderWalk,
   },
   'no-untyped-option-none-fallback': {
     level: 'error',
