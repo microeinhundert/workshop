@@ -28,11 +28,11 @@ namespace Perihelion::PlumeExpressions
 
 	FReader Read(FMaterialGraph& Graph, UMaterialParameterCollection& Collection)
 	{
-		static_assert(PlumeBlock::VectorsPerPlume == 4, "StagePlumes.ush reads a plume from four vectors.");
-
 		FReader Reader;
 		Reader.Inputs.Emplace(TEXT("PlumeCount"), Field(Graph, Collection, PlumeBlock::Count));
-		Reader.Prologue = TEXT("FStagePlumes Plumes;\nPlumes.Count = int(PlumeCount);\n");
+		// The shader's own sizes hold to the header's, or the material does not compile.
+		Reader.Prologue = FString::Printf(TEXT("#if STAGE_PLUME_CAPACITY != %d || STAGE_PLUME_VECTORS != %d\n#error StagePlumes.ush does not hold the plumes PlumeBlock.h describes\n#endif\n"), PlumeBlock::Capacity, PlumeBlock::VectorsPerPlume);
+		Reader.Prologue += TEXT("FStagePlumes Plumes;\nPlumes.Count = int(PlumeCount);\n");
 
 		for (int32 Plume = 0; Plume < PlumeBlock::Capacity; ++Plume)
 		{

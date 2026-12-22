@@ -36,7 +36,7 @@ namespace Perihelion::PeriodicNoise
 		float Domes(const FVector2D Point, const FIntPoint Period, const uint32 Seed)
 		{
 			const FVector2D Scaled(Point.X * Period.X, Point.Y * Period.Y);
-			const FIntPoint Cell(FMath::FloorToInt(Scaled.X), FMath::FloorToInt(Scaled.Y));
+			const FIntPoint Cell(FMath::FloorToInt32(Scaled.X), FMath::FloorToInt32(Scaled.Y));
 			double Nearest = 2.0;
 
 			for (int32 OffsetY = -1; OffsetY <= 1; ++OffsetY)

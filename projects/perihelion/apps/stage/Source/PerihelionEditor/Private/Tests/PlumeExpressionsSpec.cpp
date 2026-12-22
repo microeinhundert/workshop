@@ -29,7 +29,7 @@ void FPlumeExpressionsSpec::Define()
 {
 	using namespace Perihelion;
 
-	It(TEXT("holds a count and four vectors for each of the sixteen devices that make a plume"), [this]() {
+	It(TEXT("holds a count and four vectors for each of the six CO2 jets"), [this]() {
 		const UMaterialParameterCollection* const Plumes = Load(PlumeBlock::Collection);
 
 		if (!TestNotNull(TEXT("the plumes' collection"), Plumes))
@@ -39,12 +39,12 @@ void FPlumeExpressionsSpec::Define()
 
 		TestEqual(TEXT("scalars"), Plumes->ScalarParameters.Num(), 1);
 		TestEqual(TEXT("the first scalar"), Plumes->ScalarParameters[0].ParameterName, FName(TEXT("Count")));
-		TestEqual(TEXT("vectors"), Plumes->VectorParameters.Num(), 64);
+		TestEqual(TEXT("vectors"), Plumes->VectorParameters.Num(), 24);
 		TestEqual(TEXT("the first vector"), Plumes->VectorParameters[0].ParameterName, FName(TEXT("Plume0_0")));
-		TestEqual(TEXT("the last vector"), Plumes->VectorParameters.Last().ParameterName, FName(TEXT("Plume15_3")));
+		TestEqual(TEXT("the last vector"), Plumes->VectorParameters.Last().ParameterName, FName(TEXT("Plume5_3")));
 	});
 
-	It(TEXT("compiles in a material that sums what every plume scatters at a point"), [this]() {
+	It(TEXT("compiles in a material that sums what every plume scatters at a point through the plumes in front of it"), [this]() {
 		UMaterialParameterCollection* const Show = Load(StageAssets::ShowCollection);
 		UMaterialParameterCollection* const Plumes = Load(PlumeBlock::Collection);
 
@@ -58,12 +58,15 @@ void FPlumeExpressionsSpec::Define()
 		PlumeExpressions::FReader Reader = PlumeExpressions::Read(Graph, *Plumes);
 		Reader.Inputs.Emplace(TEXT("Point"), Graph.WorldPosition());
 		const TCHAR* const Body = TEXT(R"(
+			const float3 Here = StageHazePlanFromWorld(Point);
 			float Scattering = 0.0;
+			float Depth = 0.0;
 			for (int Plume = 0; Plume < Plumes.Count; Plume++)
 			{
-				Scattering += StagePlumeAt(Plumes, Plume, StageHazePlanFromWorld(LWCToFloat(Point))).Scattering;
+				Scattering += StagePlumeAt(Plumes, Plume, Here).Scattering;
+				Depth += StagePlumeDepth(Plumes, Plume, float3(0.0, 2.0, 20.0), Here);
 			}
-			return Scattering;
+			return Scattering * exp(-Depth);
 		)");
 		Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Probe"), CMOT_Float1, Reader.Prologue + Body, Reader.Inputs, {TEXT("StageHaze.ush"), TEXT("StagePlumes.ush")}));
 		Material->UpdateCachedExpressionData();

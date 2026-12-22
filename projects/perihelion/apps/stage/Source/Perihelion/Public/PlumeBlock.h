@@ -9,7 +9,8 @@ class UWorld;
 
 /**
  * The plumes that stand in the air, where a beam's material reads them: the parameter collection `MPC_Plumes`, which the effects part writes with every frame that moves a plume. A beam that
- * crosses a CO2 jet's fog or a flame's smoke brightens there, since the plume scatters far more of its light than the haze does. This header is the block's one description;
+ * crosses a CO2 jet's fog brightens there, since the plume scatters far more of its light than the haze does. A flame unit leaves no plume: the gas flame of the maker's film burns without smoke
+ * (docs/research/effect-devices.md). This header is the block's one description;
  * `Shaders/StagePlumes.ush` reads it back, and the editor module's `Effects/PlumeExpressions.h` wires it into a material.
  *
  * The collection holds one scalar, `Count`, and `Capacity` × `VectorsPerPlume` vectors named `Plume<plume>_<vector>`, from `Plume0_0`. The plumes that show come first, `Count` of them; the
@@ -101,9 +102,9 @@ namespace Perihelion::PlumeBlock
 	inline constexpr double FogAnisotropy = 0.8;
 
 	/**
-	 * How many plumes the block can hold: one over every device that makes one, each CO2 jet and each flame unit.
+	 * How many plumes the block can hold: one over each CO2 jet.
 	 */
-	inline constexpr int32 Capacity = JetCount + FlameUnitCount;
+	inline constexpr int32 Capacity = JetCount;
 
 	/**
 	 * How many vectors hold a plume.
@@ -155,7 +156,7 @@ namespace Perihelion::PlumeBlock
 	/**
 	 * The world's instance of the collection, to find once and keep; null, with an error naming the asset, where the Generator has not written it.
 	 */
-	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(UWorld& World);
+	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(const UWorld& World);
 
 	/**
 	 * Writes a block into an instance of the collection: the count and the vectors of the plumes that show, by names made once.

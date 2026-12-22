@@ -38,6 +38,11 @@ namespace Perihelion::Co2Plume
 	};
 
 	/**
+	 * How large a puff is against the mean its stream's model gives: eddies of every size, so no two lumps of a plume are alike.
+	 */
+	inline constexpr FShareRange SizeShares = {.Low = 0.6, .High = 1.4};
+
+	/**
 	 * One of the plume's two streams of puffs.
 	 */
 	struct FPuffStream
@@ -74,9 +79,10 @@ namespace Perihelion::Co2Plume
 	};
 
 	/**
-	 * The ages between which the stem's puffs hand their snow to the head's, seconds: as the air slows the column to a quarter of its speed, until it has all but stopped it.
+	 * The ages between which the stem's puffs hand their snow to the head's, seconds: from a third of the way up, where the column's edge begins to roll up into lumps of its own, until the air
+	 * has all but stopped it.
 	 */
-	inline constexpr FShareRange StallingSeconds = {.Low = 0.3, .High = 0.62};
+	inline constexpr FShareRange StallingSeconds = {.Low = 0.12, .High = 0.55};
 
 	/**
 	 * The column's puffs.
@@ -84,9 +90,9 @@ namespace Perihelion::Co2Plume
 	inline constexpr FPuffStream Stem = {
 		.PuffsPerSecond = 300.0,
 		.ConeDegrees = EffectDevices::Co2Jet.StemConeDegrees,
-		.SpeedShares = {.Low = 0.65, .High = 1.05},
+		.SpeedShares = {.Low = 0.6, .High = 1.05},
 		.LifeSeconds = StallingSeconds.High,
-		.NozzleStretch = 3.0,
+		.NozzleStretch = 2.6,
 		.bIsHead = false,
 	};
 
@@ -94,9 +100,9 @@ namespace Perihelion::Co2Plume
 	 * The head's puffs, and the cloud's once the valve has closed.
 	 */
 	inline constexpr FPuffStream Head = {
-		.PuffsPerSecond = 45.0,
+		.PuffsPerSecond = 60.0,
 		.ConeDegrees = EffectDevices::Co2Jet.HeadConeDegrees,
-		.SpeedShares = {.Low = 0.6, .High = 1.05},
+		.SpeedShares = {.Low = 0.4, .High = 1.05},
 		.LifeSeconds = EffectDevices::Co2Jet.LingerSeconds,
 		.NozzleStretch = 1.0,
 		.bIsHead = true,
@@ -127,6 +133,11 @@ namespace Perihelion::Co2Plume
 		 * How many times as long as it is wide it is.
 		 */
 		double Stretch = 1.0;
+
+		/**
+		 * The share of its snow that has not yet sublimed, 1 to 0: as it falls the puff tears, its thin places drying first.
+		 */
+		double SnowLeft = 1.0;
 
 		/**
 		 * How much it hides in all, square metres: its extinction over its volume, the area its snow blocks.

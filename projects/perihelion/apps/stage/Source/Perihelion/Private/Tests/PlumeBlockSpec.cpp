@@ -109,21 +109,21 @@ void FPlumeBlockSpec::Define()
 
 			TestTrue(TEXT("its foot, on the outlet"), Plume.StemBase.IsNearlyZero(0.01));
 			TestTrue(FString::Printf(TEXT("its radius there, %.3f m, a hand's width"), Plume.StemRadius), Plume.StemRadius > 0.03 && Plume.StemRadius < 0.1);
-			TestTrue(FString::Printf(TEXT("its height, %.2f m"), Plume.StemLength), Plume.StemLength > 5.0 && Plume.StemLength < 6.5);
+			TestTrue(FString::Printf(TEXT("its height, %.2f m"), Plume.StemLength), Plume.StemLength > 3.5 && Plume.StemLength < 5.5);
 			TestTrue(TEXT("it ends before the air would have stopped it"), Plume.StemLength < Plume.StallLength);
 
-			for (const double Height : {0.0, 2.0, 4.0, 5.0})
+			for (const double Height : {0.0, 1.0, 2.0, 3.0, 4.0})
 			{
 				TestTrue(*FString::Printf(TEXT("less than a hundredth shows through at %.0f m: optical depth %.1f"), Height, DepthAcross(Plume, Height)), DepthAcross(Plume, Height) > FMath::Loge(100.0));
 			}
 		});
 
-		It(TEXT("mushrooms over the column into an opaque head some 3 m across, 5 to 7 m up"), [this]() {
+		It(TEXT("breaks up over the column into an opaque head about 2 m across, its top at the 7 m the jet reaches"), [this]() {
 			const PlumeBlock::FPlume Plume = PlumeAt(1.5);
 
-			TestTrue(FString::Printf(TEXT("the head's middle, %.2f m up"), Plume.CapCentre.Y), Plume.CapCentre.Y > 5.0 && Plume.CapCentre.Y < 7.0);
+			TestTrue(FString::Printf(TEXT("the head's top, %.2f m up"), Plume.CapCentre.Y + Plume.CapHalfHeight), Plume.CapCentre.Y + Plume.CapHalfHeight > 6.0 && Plume.CapCentre.Y + Plume.CapHalfHeight < 7.5);
 			TestTrue(TEXT("over the nozzle"), FMath::IsNearlyZero(Plume.CapCentre.X) && FMath::IsNearlyZero(Plume.CapCentre.Z));
-			TestTrue(FString::Printf(TEXT("its radius, %.2f m"), Plume.CapRadius), Plume.CapRadius > 1.0 && Plume.CapRadius < 1.8);
+			TestTrue(FString::Printf(TEXT("its radius, %.2f m"), Plume.CapRadius), Plume.CapRadius > 0.7 && Plume.CapRadius < 1.5);
 			TestTrue(TEXT("opaque through its middle"), Plume.CapExtinction * Plume.CapRadius * FMath::Sqrt(UE_DOUBLE_HALF_PI) > FMath::Loge(100.0));
 		});
 
@@ -132,7 +132,7 @@ void FPlumeBlockSpec::Define()
 			const PlumeBlock::FPlume Hanging = PlumeAt(Valve + 0.6);
 			const PlumeBlock::FPlume Thinning = PlumeAt(Valve + 1.8);
 
-			TestTrue(TEXT("the column's foot rises as its last fog flies up"), Closing.StemExtinction > 0.0 && Closing.StemBase.Y > 2.0);
+			TestTrue(TEXT("the column's foot rises as its last fog flies up"), Closing.StemExtinction > 0.0 && Closing.StemBase.Y > 1.5);
 			TestEqual(TEXT("then the column is gone"), Hanging.StemExtinction, 0.0);
 			TestTrue(TEXT("the cloud hangs"), Hanging.CapExtinction > 0.0);
 			TestTrue(TEXT("and sinks"), Thinning.CapCentre.Y < Hanging.CapCentre.Y - 0.3);
@@ -198,7 +198,7 @@ void FPlumeBlockSpec::Define()
 		});
 
 		It(TEXT("follow the jets frame by frame, and are none once the fog is out and in the solo View"), [this]() {
-			UMaterialParameterCollectionInstance* const Plumes = PlumeBlock::FindCollection(*World);
+			const UMaterialParameterCollectionInstance* const Plumes = PlumeBlock::FindCollection(*World);
 
 			if (!TestNotNull(TEXT("the plumes' collection, as the Generator writes it"), Plumes))
 			{

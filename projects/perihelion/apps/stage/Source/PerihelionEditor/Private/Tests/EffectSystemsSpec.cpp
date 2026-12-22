@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Materials/MaterialInterface.h"
 #include "NiagaraEmitterHandle.h"
 #include "NiagaraSystem.h"
 #include "Stateless/Modules/NiagaraStatelessModule_AddVelocity.h"
@@ -8,8 +9,8 @@
 #include "Stateless/Modules/NiagaraStatelessModule_InitializeParticle.h"
 #include "Stateless/Modules/NiagaraStatelessModule_ScaleColor.h"
 #include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSize.h"
-#include "Stateless/Modules/NiagaraStatelessModule_ScaleSpriteSizeBySpeed.h"
 #include "Stateless/NiagaraStatelessEmitter.h"
+#include "Stateless/NiagaraStatelessEmitterData.h"
 #include "UObject/UnrealType.h"
 
 #include "Co2Plume.h"
@@ -112,6 +113,27 @@ void FEffectSystemsSpec::Define()
 		}
 	});
 
+	It(TEXT("let every emitter out: the engine keeps each one's spawn rate, which it drops where it takes the rate for zero"), [this]() {
+		for (const UNiagaraSystem* const System : Systems())
+		{
+			if (!TestNotNull(TEXT("a device's system"), System))
+			{
+				continue;
+			}
+
+			for (const FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
+			{
+				const UNiagaraStatelessEmitter* const Emitter = Handle.GetStatelessEmitter();
+				const FNiagaraStatelessEmitterDataPtr Built = Emitter ? Emitter->GetEmitterData() : nullptr;
+
+				if (TestTrue(*FString::Printf(TEXT("%s's %s is built"), *System->GetName(), *Handle.GetName().ToString()), Built.IsValid()))
+				{
+					TestEqual(*FString::Printf(TEXT("%s's %s: spawn rates"), *System->GetName(), *Handle.GetName().ToString()), Built->SpawnInfos.Num(), 1);
+				}
+			}
+		}
+	});
+
 	It(TEXT("save the same bytes in every run: each emitter handle's id, which Niagara draws at random, derives from its system's path"), [this]() {
 		for (UNiagaraSystem* const System : Systems())
 		{
@@ -157,7 +179,7 @@ void FEffectSystemsSpec::Define()
 
 			TestEqual(*FString::Printf(TEXT("%s: puffs a second"), Named.Key), static_cast<double>(Spawns[0].Rate.Min), Stream.PuffsPerSecond, 1e-3);
 			TestEqual(*FString::Printf(TEXT("%s: a puff's life, s"), Named.Key), static_cast<double>(Initial->LifetimeDistribution.Max), Stream.LifeSeconds, 1e-4);
-			TestEqual(*FString::Printf(TEXT("%s: its size at the nozzle, cm"), Named.Key), static_cast<double>(Initial->SpriteSizeDistribution.Max.X), 12.0, 1e-3);
+			TestEqual(*FString::Printf(TEXT("%s: its mean size at the nozzle, cm"), Named.Key), static_cast<double>(Initial->SpriteSizeDistribution.Min.X + Initial->SpriteSizeDistribution.Max.X) / 2.0, 12.0, 1e-3);
 			TestEqual(*FString::Printf(TEXT("%s: its slowest launch, cm/s for each m/s"), Named.Key), static_cast<double>(Launch->ConeVelocityScale.Min), Stream.SpeedShares.Low * 100.0, 1e-3);
 			TestEqual(*FString::Printf(TEXT("%s: its fastest"), Named.Key), static_cast<double>(Launch->ConeVelocityScale.Max), Stream.SpeedShares.High * 100.0, 1e-3);
 			TestEqual(*FString::Printf(TEXT("%s: its drag, per s"), Named.Key), static_cast<double>(Drag->DragDistribution.Max), 4.0, 1e-4);
@@ -177,6 +199,25 @@ void FEffectSystemsSpec::Define()
 		}
 	});
 
+	It(TEXT("burn no part of a flame longer than its gas burns: the picture's flame is out when the model's is"), [this]() {
+		const UNiagaraSystem* const System = Systems()[1];
+		if (!TestNotNull(TEXT("the flame unit's system"), System))
+		{
+			return;
+		}
+
+		for (const TCHAR* const Name : {TEXT("Body"), TEXT("Tongues"), TEXT("Foot"), TEXT("Guttering")})
+		{
+			const UNiagaraStatelessEmitter* const Emitter = EmitterOf(*System, Name);
+			const auto* const Initial = Emitter ? ModuleOf<UNiagaraStatelessModule_InitializeParticle>(*Emitter) : nullptr;
+
+			if (TestNotNull(*FString::Printf(TEXT("the flame's %s"), Name), Initial))
+			{
+				TestTrue(*FString::Printf(TEXT("the flame's %s lives %.2f s, its gas burns .45 s"), Name, Initial->LifetimeDistribution.Max), Initial->LifetimeDistribution.Max <= 0.4501f);
+			}
+		}
+	});
+
 	It(TEXT("streak a spark as far as its grain flies while the show's 1/200 s shutter is open"), [this]() {
 		const UNiagaraSystem* const System = Systems()[2];
 		if (!TestNotNull(TEXT("the spark fountain's system"), System))
@@ -190,19 +231,21 @@ void FEffectSystemsSpec::Define()
 			return;
 		}
 
-		const UNiagaraStatelessModule_InitializeParticle* const Initial = ModuleOf<UNiagaraStatelessModule_InitializeParticle>(*Granules);
-		const UNiagaraStatelessModule_ScaleSpriteSizeBySpeed* const Streak = ModuleOf<UNiagaraStatelessModule_ScaleSpriteSizeBySpeed>(*Granules);
-		if (!TestNotNull(TEXT("the granules' size"), Initial) || !TestNotNull(TEXT("the granules' streak"), Streak))
+		const UMaterialInterface* const Material = LoadObject<UMaterialInterface>(nullptr, *StageAssets::ObjectPath(StageAssets::MaterialPath(EffectDevices::SparkMaterial)));
+		const auto* const Initial = ModuleOf<UNiagaraStatelessModule_InitializeParticle>(*Granules);
+		const auto* const Launch = ModuleOf<UNiagaraStatelessModule_AddVelocity>(*Granules);
+		if (!TestNotNull(TEXT("the sparks' material"), Material) || !TestNotNull(TEXT("the granules' size"), Initial) || !TestNotNull(TEXT("the granules' launch"), Launch))
 		{
 			return;
 		}
 
-		// A grain thrown to the fountain's top crosses this many centimetres in 1/200 s; its sprite is a grain wide and stretched to that length at its fastest.
-		const double Flight = EffectDevices::LaunchSpeedFor(EffectDevices::SparkMachine.MaximumHeightMetres) * 100.0 / 200.0;
-		const double Streaked = Initial->SpriteSizeDistribution.Max.Y * Streak->MaxScaleFactor.Max.Y;
+		float Shutter = 0.0f;
+		TestTrue(TEXT("the material draws a streak for a shutter"), Material->GetScalarParameterValue(FMaterialParameterInfo(EffectDevices::ShutterParameter), Shutter));
+		TestEqual(TEXT("the shutter, s"), Shutter, 0.005f, 1e-6f);
 
-		TestEqual(TEXT("the fastest grain's streak, cm"), Streaked, Flight, Flight * 0.02);
-		TestEqual(TEXT("the speed it is streaked at, cm/s"), static_cast<double>(Streak->VelocityThreshold.Max), Flight * 200.0, Flight * 200.0 * 0.02);
+		// The fastest grain of a fountain at its full height crosses this many centimetres in 1/200 s, and its sprite holds them with a few centimetres to spare at each end.
+		const double Longest = EffectDevices::LaunchSpeedFor(5.0) * Launch->ConeVelocityScale.Max / 200.0;
+		TestTrue(*FString::Printf(TEXT("a sprite %.1f cm long holds a streak of %.1f cm"), Initial->SpriteSizeDistribution.Min.Y, Longest), Initial->SpriteSizeDistribution.Min.Y > Longest + 4.0);
 	});
 }
 

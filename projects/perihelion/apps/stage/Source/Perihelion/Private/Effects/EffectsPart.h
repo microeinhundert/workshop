@@ -23,6 +23,11 @@ class UPerihelionEffectsPart : public UPerihelionStagePart
 	GENERATED_BODY()
 
 public:
+	/**
+	 * Builds the devices again, as every part does, and has the engine compile what draws them before the show fires one.
+	 */
+	void BeginPlay() override;
+
 	/** Reads `Show.Effects.Devices` and `Show.bIsSolo`. */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -46,6 +51,11 @@ private:
 		float ValveSeconds = -1.0f;
 		float Speed = -1.0f;
 		float Rate = -1.0f;
+
+		/**
+		 * The shot's age the system was last taken to, seconds.
+		 */
+		float Age = 0.0f;
 	};
 
 	/** Shows a device's system at its shot's age, or hides it: `Speed` and `Rate` go to the system's user parameters (a negative value is none), and a change to them restarts the shot. */

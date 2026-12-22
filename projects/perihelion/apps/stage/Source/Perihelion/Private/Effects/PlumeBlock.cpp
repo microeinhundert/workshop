@@ -174,10 +174,10 @@ namespace Perihelion::PlumeBlock
 		return FString::Printf(TEXT("Plume%d_%d"), Plume, Vector);
 	}
 
-	UMaterialParameterCollectionInstance* FindCollection(UWorld& World)
+	UMaterialParameterCollectionInstance* FindCollection(const UWorld& World)
 	{
 		const FString Path = StageAssets::ObjectPath(StageAssets::MaterialPath(Collection));
-		UMaterialParameterCollection* const Written = LoadObject<UMaterialParameterCollection>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const UMaterialParameterCollection* const Written = LoadObject<UMaterialParameterCollection>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 
 		if (!Written)
 		{

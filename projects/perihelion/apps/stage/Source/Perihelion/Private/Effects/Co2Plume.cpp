@@ -26,7 +26,7 @@ namespace Perihelion::Co2Plume
 		/**
 		 * The share of the snow that is still there at an age: all of it until it has mixed with the air, then less as it sublimes, and none by the end of its life.
 		 */
-		double SnowLeft(const double AgeSeconds)
+		double SnowLeftAt(const double AgeSeconds)
 		{
 			const EffectDevices::FCo2JetPersonality& Jet = EffectDevices::Co2Jet;
 			const double Thinned = FMath::Exp(-FMath::Max(0.0, AgeSeconds - Jet.MixingSeconds) / Jet.ThinningSeconds);
@@ -47,7 +47,8 @@ namespace Perihelion::Co2Plume
 		Puff.RiseSpeed = (ExitSpeed + Jet.SinkSpeed) * Slowed - Jet.SinkSpeed;
 		Puff.RadiusMetres = FMath::Lerp(Jet.NozzleRadiusMetres, Jet.StalledRadiusMetres, Travelled) + Jet.HangingSpreadSpeed * AgeSeconds;
 		Puff.Stretch = FMath::Lerp(1.0, Stream.NozzleStretch, Slowed);
-		Puff.HiddenSquareMetres = HiddenSquareMetresPerSecond() / Stream.PuffsPerSecond * SnowShareOf(Stream, AgeSeconds) * SnowLeft(AgeSeconds);
+		Puff.SnowLeft = SnowLeftAt(AgeSeconds);
+		Puff.HiddenSquareMetres = HiddenSquareMetresPerSecond() / Stream.PuffsPerSecond * SnowShareOf(Stream, AgeSeconds) * Puff.SnowLeft;
 		Puff.Extinction = Puff.HiddenSquareMetres / (BallVolume * FMath::Cube(Puff.RadiusMetres) * Puff.Stretch);
 
 		return Puff;
