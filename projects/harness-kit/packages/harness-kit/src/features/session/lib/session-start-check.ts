@@ -8,6 +8,7 @@ import { paragraphs } from '#src/features/hook/model/verdict.ts';
 import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import type { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
+import { shownLines } from '#src/shared/model/printed-text.ts';
 
 /**
  * The ways a session-start check can fail that it reports as a reason: a file or command that could not be read or
@@ -112,6 +113,7 @@ export const checkWithin = <Value, Requirements>(check: Effect.Effect<Value, Ses
     Effect.catchDefect((defect) => {
       return Effect.succeed(Result.fail(`the check crashed: ${causeProblem(defect)}`));
     }),
+    Effect.map(Result.mapError(shownLines)),
   );
 };
 

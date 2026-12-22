@@ -5,6 +5,7 @@ import { hasOtherManifest, manifestName, readManifest, removeIfEmpty, removeStal
 import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A rule file to write: where it is copied from and its path below the target.
@@ -70,14 +71,14 @@ export const skipReason = Effect.fn('skipReason')(function* (folder: string) {
   const path = yield* Path.Path;
 
   if (!(yield* isFolder(folder))) {
-    return Option.some(`${folder} is not a directory`);
+    return Option.some(`${shownName(folder)} is not a directory`);
   }
 
   const real = yield* realOrGiven(folder);
   const { config, home } = yield* HOME_AND_CONFIG;
 
   if (Option.contains(home, real)) {
-    return Option.some(`${folder} is the home folder`);
+    return Option.some(`${shownName(folder)} is the home folder`);
   }
 
   if (
@@ -85,7 +86,7 @@ export const skipReason = Effect.fn('skipReason')(function* (folder: string) {
       return liesWithin(path, real, found);
     })
   ) {
-    return Option.some(`${folder} is the Claude Code configuration folder or lies inside it`);
+    return Option.some(`${shownName(folder)} is the Claude Code configuration folder or lies inside it`);
   }
 
   return Option.none<string>();

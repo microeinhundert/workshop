@@ -1,6 +1,8 @@
 import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
 import { Array, Data, Duration, Number, Option, Order, pipe, Schema, String } from 'effect';
 
+import { shownName } from '#src/shared/model/printed-text.ts';
+
 /**
  * The file a CodeGraph index lives in, relative to the checkout's root; a checkout without it has no index, which
  * `codegraph sync` refuses to update ("CodeGraph not initialized").
@@ -174,5 +176,5 @@ export const indexBuildOf = (log: string, idle: Duration.Duration): IndexBuild =
  * build once it is older than {@link BUILD_IDLE_LIMIT}.
  */
 export const unbuiltReason = (exitCode: number, log: string) => {
-  return `the background \`codegraph init --yes\` exited with code ${exitCode} and left no index; its output is in ${log}, and a session start or CodeGraph query ${Duration.format(BUILD_IDLE_LIMIT)} after it ended builds again`;
+  return `the background \`codegraph init --yes\` exited with code ${exitCode} and left no index; its output is in ${shownName(log)}, and a session start or CodeGraph query ${Duration.format(BUILD_IDLE_LIMIT)} after it ended builds again`;
 };

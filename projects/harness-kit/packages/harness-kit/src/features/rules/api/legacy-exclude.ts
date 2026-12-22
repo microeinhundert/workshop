@@ -5,6 +5,7 @@ import { Array, Duration, Effect, FileSystem, Option, Path, pipe, Predicate, Str
 
 import { logGitReadFailed } from '#src/shared/api/git-failure-log.ts';
 import { DryRun, reportedDrift } from '#src/shared/lib/dry-run.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * How long the git lookup may take; git answers from the repository's files, far sooner.
@@ -77,13 +78,16 @@ const excludeLines = Effect.fnUntraced(function* (file: string) {
  * reports the line as drift.
  */
 const withoutLine = Effect.fnUntraced(function* (place: LegacyPlace, lines: readonly string[], target: string) {
+  const line = shownName(place.line);
+  const shown = shownName(place.shown);
+
   if (yield* DryRun) {
-    return yield* reportedDrift([`${place.shown} still holds ${place.line}, where harness-kit 1.x put it, so git does not see the rules of ${target}.`]);
+    return yield* reportedDrift([`${shown} still holds ${line}, where harness-kit 1.x put it, so git does not see the rules of ${target}.`]);
   }
 
   yield* writeFileAtomic(place.file, Array.join(Array.filter(lines, Predicate.not(isLine(place.line))), '\n'));
 
-  return [`Removed ${place.line} from ${place.shown}, where harness-kit 1.x put it, so git sees the rules of ${target} again.`];
+  return [`Removed ${line} from ${shown}, where harness-kit 1.x put it, so git sees the rules of ${target} again.`];
 });
 
 /**

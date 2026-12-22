@@ -4,6 +4,7 @@ import { ChildProcess } from 'effect/process';
 
 import type { CommandOutcome } from '#src/features/stop-command/model/check-report.ts';
 import { StopCommandFailed } from '#src/features/stop-command/model/stop-command-failures.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The name `bash` gives a stop command's script as `$0`.
@@ -26,14 +27,14 @@ const runFailures = (root: string) => {
     PlatformError: (error: PlatformError.PlatformError) => {
       return Effect.fail(
         StopCommandFailed.make({
-          message: `bash could not run the stop command in ${root}: ${error.message}`,
+          message: `bash could not run the stop command in ${shownName(root)}: ${error.message}`,
         }),
       );
     },
     ProcessSignalled: (error: ProcessSignalled) => {
       return Effect.fail(
         StopCommandFailed.make({
-          message: `The stop command in ${root} was stopped by ${error.signal}`,
+          message: `The stop command in ${shownName(root)} was stopped by ${error.signal}`,
         }),
       );
     },

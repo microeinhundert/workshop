@@ -18,6 +18,7 @@ import {
   toReviewThread,
   toSummary,
 } from '#src/features/github/model/github-graphql.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 import { ExternalNotFound } from '#src/shared/model/protocol-failures.ts';
 
 /**
@@ -319,7 +320,7 @@ const pullRequestByBranch = Effect.fn('pullRequestByBranch')(function* (config: 
   const pullRequest = yield* Effect.fromOption(Array.head(answer.data.repository.pullRequests.nodes), () => {
     return ExternalNotFound.make({
       adapter: 'gh',
-      message: `gh pr_get: not found: no pull request has the head ${branch}`,
+      message: `gh pr_get: not found: no pull request has the head ${shownName(branch)}`,
       operation: 'pr_get',
     });
   });

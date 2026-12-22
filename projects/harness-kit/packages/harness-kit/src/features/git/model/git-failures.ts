@@ -2,7 +2,7 @@ import { unfinishedReport } from '@microeinhundert/effect-kit';
 import type { GitFailed } from '@microeinhundert/git';
 import { Array, Predicate, Schema, String } from 'effect';
 
-import { printedLine } from '#src/shared/model/printed-text.ts';
+import { printedLine, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A git read that gave no answer: git could not be started, was ended by a signal, ran out of time or printed something
@@ -33,7 +33,7 @@ interface UnansweredRead {
  * The failure of a git read that gave no answer, naming the command, its folder and the problem.
  */
 export const gitReadFailed = ({ args, folder, problem }: UnansweredRead) => {
-  const asked = `git ${Array.join(args, ' ')} in ${folder}`;
+  const asked = shownName(`git ${Array.join(args, ' ')} in ${folder}`);
 
   return GitReadFailed.make({
     asked,

@@ -10,6 +10,12 @@ import { CommandLine } from 'effect/process';
 const LOST = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]|(?![\u200C\u200D])\p{Cf}/gu;
 
 /**
+ * Those of {@link LOST} that a text of several lines may not hold either: all but a tab and what ends a line, a line
+ * feed alone or after a carriage return, as GitHub writes the text of an issue.
+ */
+const LOST_FROM_LINES = /(?!\r\n|[\t\n])(?:[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]|(?![\u200C\u200D])\p{Cf})/gu;
+
+/**
  * What ends a line, for a terminal or a reader of Markdown.
  */
 const LINE_END = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/u;
@@ -130,6 +136,14 @@ export const commandSpan = (shown: string) => {
  */
 export const shownName = (name: string) => {
   return pipe(name, String.replaceAll(LOST, '\uFFFD'));
+};
+
+/**
+ * A text of several lines from outside the kit (what a command, the forge or the tracker wrote) as a message shows it:
+ * its line ends and tabs stay, every other character that would not arrive ({@link LOST_FROM_LINES}) stands as `�`.
+ */
+export const shownLines = (text: string) => {
+  return pipe(text, String.replaceAll(LOST_FROM_LINES, '\uFFFD'));
 };
 
 /**

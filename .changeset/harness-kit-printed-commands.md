@@ -9,3 +9,4 @@ A command the kit prints for the agent to run holds a branch, a remote, a plugin
 - A `createHint` is not filled with a name that holds shell syntax, starts with `-` or `+`, or is `@`.
 - A configuration whose `remote` for `work-saved` or `pull-request` is empty, starts with a dash or holds such a character is refused, naming the option: git reads `--mirror` in its place as an option.
 - Branch names in the messages of `work-saved` and `pull-request` stand in backticks.
+- In every message but those of `main-checkout-paths` and `main-checkout-commands`, such a character of a branch, a path or a text of the forge or the tracker stands as `�`, so a name with a line feed in it adds no line that reads as the kit's own.
