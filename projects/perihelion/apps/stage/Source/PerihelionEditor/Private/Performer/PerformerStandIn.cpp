@@ -14,7 +14,9 @@ namespace Perihelion::PerformerCast
 {
 	namespace
 	{
-		/** How a move's clip sits on the beat: its beats, and whether only the arms take it. */
+		/**
+		 * How a move's clip sits on the beat: its beats, and whether only the arms take it.
+		 */
 		struct FMoveShape
 		{
 			EPerihelionPerformerMove Move;
@@ -23,7 +25,10 @@ namespace Perihelion::PerformerCast
 			bool bIsArmsOnly;
 		};
 
-		/** The moves' clips, in `EPerihelionPerformerMove`'s order: the hands' clips span whole bars, so they loop on a downbeat over the two-beat groove they were recorded on. */
+		/**
+		 * The moves' clips, in `EPerihelionPerformerMove`'s order: the hands' clips span whole bars, so they loop on a
+		 * downbeat over the two-beat groove they were recorded on.
+		 */
 		constexpr FMoveShape Shapes[] = {
 			{EPerihelionPerformerMove::Groove, TEXT("Groove"), 2, false},
 			{EPerihelionPerformerMove::LookUp, TEXT("LookUp"), 2, false},
@@ -33,7 +38,10 @@ namespace Perihelion::PerformerCast
 		};
 		static_assert(UE_ARRAY_COUNT(Shapes) == PerihelionPerformerMoveCount);
 
-		/** The moves' poses, keyed on the body at the performer's place, the hands reaching the controls by the engine's two-bone IK. */
+		/**
+		 * The moves' poses, keyed on the body at the performer's place, the hands reaching the controls by the engine's
+		 * two-bone IK.
+		 */
 		class FMoveBaker
 		{
 		public:
@@ -47,7 +55,9 @@ namespace Perihelion::PerformerCast
 				Crossfader = ComponentPoint(PerformerLayout::Crossfader());
 			}
 
-			/** The pose of a move at a beat of its clip. */
+			/**
+			 * The pose of a move at a beat of its clip.
+			 */
 			TArray<FTransform> PoseAt(const EPerihelionPerformerMove Move, const double Beat) const
 			{
 				FPoseBuilder Pose(Bones);
@@ -75,22 +85,31 @@ namespace Perihelion::PerformerCast
 			}
 
 		private:
-			/** How far the hand moves a fader's cap to and fro as it rides it, centimetres. */
+			/**
+			 * How far the hand moves a fader's cap to and fro as it rides it, centimetres.
+			 */
 			static constexpr double FaderRide = 1.2;
 
-			/** A point of the stage plan, metres, in the body's component space at the performer's place, centimetres. */
+			/**
+			 * A point of the stage plan, metres, in the body's component space at the performer's place, centimetres.
+			 */
 			static FVector ComponentPoint(const FVector& Plan)
 			{
 				return PerformerLayout::Root().InverseTransformPosition(StageSpace::Position(Plan));
 			}
 
-			/** The direction away from the body on a side: left for the left arm. */
+			/**
+			 * The direction away from the body on a side: left for the left arm.
+			 */
 			FVector Out(const int32 Side) const
 			{
 				return Side == 0 ? Axes.Left : -Axes.Left;
 			}
 
-			/** The groove: knees giving on every beat, the trunk leaning over the desk and swaying a little, the head nodding with the beat, down at the decks or up at the crowd. */
+			/**
+			 * The groove: knees giving on every beat, the trunk leaning over the desk and swaying a little, the head
+			 * nodding with the beat, down at the decks or up at the crowd.
+			 */
 			void Groove(FPoseBuilder& Pose, const double Beat, const bool bLooksUp) const
 			{
 				const double Dip = OnBeat(FMath::Frac(Beat));
@@ -109,13 +128,17 @@ namespace Perihelion::PerformerCast
 					Pose.Turn(Bone, FQuat(Axes.BendAxis(), FMath::DegreesToRadians((13.0 + 2.0 * Dip) / 3.0)) * FQuat(Axes.Forward, FMath::DegreesToRadians(1.5 * Sway / 3.0)));
 				}
 
-				// Only the neck and head differ between looking down and up, so the hands' clips land the same over either.
+				// Only the neck and head differ between looking down and up, so the hands' clips land the same over
+				// either.
 				const double Nod = bLooksUp ? -10.0 + 3.0 * Dip : 12.0 + 6.0 * Dip;
 				Pose.Turn(Rig.Neck, FQuat(Axes.BendAxis(), FMath::DegreesToRadians(0.4 * Nod)));
 				Pose.Turn(Rig.Head, FQuat(Axes.BendAxis(), FMath::DegreesToRadians(0.6 * Nod)));
 			}
 
-			/** The left hand on the jog wheel's rim nearest the body, the palm on the platter; nudging, it pushes the rim to and fro on the beat. */
+			/**
+			 * The left hand on the jog wheel's rim nearest the body, the palm on the platter; nudging, it pushes the
+			 * rim to and fro on the beat.
+			 */
 			FHandAim OnJog(const double Beat, const bool bIsNudging) const
 			{
 				const double Nudge = bIsNudging ? 0.2 * FMath::Sin(UE_TWO_PI * Beat / 2.0) : 0.0;
@@ -124,13 +147,18 @@ namespace Perihelion::PerformerCast
 				return {.Target = Rim + Axes.Up * 3.5 - Axes.Forward * 6.5, .Pole = Pole(0), .Fingers = Axes.Forward - 0.35 * Axes.Up + 0.2 * Out(0), .Palm = -Axes.Up};
 			}
 
-			/** The right hand's fingertips on a cap (a fader's or the crossfader's), the cap moved along its track by an offset, centimetres. */
+			/**
+			 * The right hand's fingertips on a cap (a fader's or the crossfader's), the cap moved along its track by an
+			 * offset, centimetres.
+			 */
 			FHandAim OnCap(const FVector& Cap, const double Offset) const
 			{
 				return {.Target = Cap + Axes.Forward * Offset + Axes.Up * 4.0 - Axes.Forward * 8.0, .Pole = Pole(1), .Fingers = Axes.Forward - 0.5 * Axes.Up, .Palm = -Axes.Up};
 			}
 
-			/** The right hand thrown up over the head, pumping on the beat. */
+			/**
+			 * The right hand thrown up over the head, pumping on the beat.
+			 */
 			FHandAim Raised(const FPoseBuilder& Pose, const double Pump) const
 			{
 				const FVector Shoulder = Pose.Where(Rig.UpperArm[1]);
@@ -141,7 +169,9 @@ namespace Perihelion::PerformerCast
 					.Palm = Axes.Forward};
 			}
 
-			/** Where an elbow is pulled working the desk: out to the side, back and down. */
+			/**
+			 * Where an elbow is pulled working the desk: out to the side, back and down.
+			 */
 			FVector Pole(const int32 Side) const
 			{
 				const FVector Shoulder = Rest.Where(Rig.UpperArm[Side]);
@@ -161,7 +191,10 @@ namespace Perihelion::PerformerCast
 			double ArmLength = 60.0;
 			FQuat HandRest[2];
 
-			/** The controls in component space, centimetres: the worked jog wheel's top and radius, the ridden fader's cap, the crossfader's cap. */
+			/**
+			 * The controls in component space, centimetres: the worked jog wheel's top and radius, the ridden fader's
+			 * cap, the crossfader's cap.
+			 */
 			FVector Jog = FVector::ZeroVector;
 			double JogRadius = 15.0;
 			FVector Fader = FVector::ZeroVector;
