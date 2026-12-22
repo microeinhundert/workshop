@@ -42,6 +42,7 @@ The stage is rebuilt with the engine's own system for each job (ADR 0038); the d
 - **`const` wherever nothing changes**: parameters taken by `const&` unless copied, locals `const` unless reassigned, member functions `const` unless they write. It is the repository's immutability rule in the form C++ checks.
 - **No raw `new` or `delete`.** A `UObject` comes from `NewObject` or `CreateDefaultSubobject` and lives under the garbage collector; anything else is a value, a `TUniquePtr` or a `TSharedPtr`. Ownership is then visible in the type.
 - **`TObjectPtr` for every `UObject` member**, always as a `UPROPERTY`, so the garbage collector sees the reference and the editor can resolve it lazily; a raw `UObject*` member is a dangling pointer waiting for a collection.
+- **Keep the asset, never its instance alone.** A `UMaterialParameterCollectionInstance` holds its collection only weakly, so an instance kept without the collection stops the game at the first write after a garbage collection, a minute into a run: hold the `UMaterialParameterCollection` in the `UPROPERTY` and ask the world for its instance at each write (`UWorld::GetParameterCollectionInstance`).
 - **Engine containers and strings** (`TArray`, `TMap`, `FString`, `FName`, `FText`) over the standard library's, since reflection and Remote Control only understand those.
 
 ## Includes
@@ -57,10 +58,27 @@ The stage is rebuilt with the engine's own system for each job (ADR 0038); the d
 
 ## Comments
 
-- **A doc comment on every type, function and constant of a header**, `/** … */` on the line before it, saying what it is or does, as the repository's JSDoc does; the editor shows it as the tooltip.
-- **A comment says what a thing is**, in the design's words (`the LED wall, 26 by 17 m`), never which line of the design reference it came from or that it does what the reference does: a measurement's source is written once, in the design sheet.
-- **An inline comment only for a reason** that the code cannot show, such as a trap in the engine. A function that needs a comment to say what it does needs a better name.
-- **A section is cited as a path with its anchor** (`projects/perihelion/CONVENTIONS.md#layout`), as in the rest of the repository.
+The comments of the C++, C# and HLSL follow the rules of the repository's TypeScript. `npm run comments -- --since <commit>` holds the lines changed since a commit to what a tool can see of them, `npm run comments -- <files>` whole files, `--fix` lays the comments of C++ and HLSL out (those of C# are written by hand), and [The lint](#the-lint) names the rule each finding carries:
+
+- **A doc comment on every declaration**, in headers, `.cpp` files, shaders and build files alike: every type, function, method, member, constant, enumerator, alias and macro, a private or file-local one, a specification with its helpers and a lambda held in a named variable included. It stands right above the declaration, above its `UPROPERTY`, `UCLASS` or `template` line where it has one, and the editor shows it as the tooltip. A definition of what a header declares (`FDesk::Advance`, a function of a named namespace in a `.cpp`), a type declared ahead and a friend carry none, since their declaration does.
+- **Always the block form**, with each comment line within 120 columns, a tab of its indentation counted as four:
+
+  ```cpp
+  /**
+   * The LED wall, 26 by 17 m.
+   */
+  ```
+
+- **A member is documented on the member**: the comment of a class, struct, enum or specification says what the type is as a whole and names none of its own members in backticks.
+- **A comment says what the thing is now**, never what it was or is yet to be, and is not labelled with an issue's number.
+- **A section is cited as a path with its anchor** (`projects/perihelion/CONVENTIONS.md#layout`), the path from the repository's root and in one piece; a document cited as a whole is written the same way, without an anchor.
+
+No tool can judge what a comment says, so a reader holds these:
+
+- **The design's words.** A doc comment says what the thing is or does as the design sheet would (`the LED wall, 26 by 17 m`), and does not repeat its name; where a measurement comes from is written once, in the design sheet.
+- **An inline `//` comment gives a reason the code cannot show**: a trap in the engine, a measured figure's source. The tool finds the plain cases of any other (a label such as `// The booth set.`, a comment that only spells the names of the line below, a comment that heads a group of declarations); one that tells in its own words what the next lines do also goes, and a function that needs one to say what it does needs a better name.
+- **History in plain words.** `now`, `new`, `was` and `no longer` also tell of the show as it is (the new prism swings in, a file a run no longer writes), so the tool leaves them; a comment that means the code by them is rewritten, and an issue's number stands only behind a reason that comes from it.
+- **A comment shared by several declarations**, which documents the first alone: each of the others gets its own.
 
 ## Failures and logs
 
@@ -76,7 +94,7 @@ The stage is rebuilt with the engine's own system for each job (ADR 0038); the d
 ## Tests
 
 - **Automation Specs** (`BEGIN_DEFINE_SPEC`) in `Private/Tests/` of the module they test, one per type, named `<Type>Spec.cpp`, with the test path `Perihelion.<Type>`. `npm run unreal:test` runs every test below `Perihelion`.
-- **Names state behaviour** in the third-person present tense (`"keeps a direction's length"`), as the repository's tests do, and each case reads arrange, act, assert.
+- **Names state behaviour** in the third-person present tense (`"keeps a direction's length"`), as the repository's tests do, with no issue's number in it, and each case reads arrange, act, assert.
 - **Design facts**: a Spec checks the stage against the design sheet's numbers (the LED wall at 16.9 m upstage, 384 fixtures), not against numbers recomputed by the code under test, with a tolerance a viewer could see: millimetres, a tenth of a degree, 1/255 of a colour. No Spec compares vertex counts, index order or bits with the design reference's output.
 
 ## The lint
@@ -103,14 +121,16 @@ What checks which rule of this file:
 | [`const` wherever nothing changes](#types-and-ownership)                                   | `misc-const-correctness`, `readability-make-member-function-const`, `performance-unnecessary-value-param`, `readability-avoid-const-params-in-decls`                                                                                                                                 |
 | [No raw `new` or `delete`](#types-and-ownership)                                           | `cppcoreguidelines-owning-memory` would report every one; proposed instead: a clang-query matcher on `cxxNewExpr` and `cxxDeleteExpr`                                                                                                                                                |
 | [`TObjectPtr` and `UPROPERTY` for every `UObject` member](#types-and-ownership)            | Proposed: a clang-query matcher on a field whose type is a raw pointer to a class derived from `UObject`                                                                                                                                                                             |
+| [The asset, never its instance alone](#types-and-ownership)                                | `Perihelion.StageCollections` for the two collections there are; proposed: a clang-query matcher on a field whose type names `UMaterialParameterCollectionInstance`                                                                                                                  |
 | [Engine containers, strings and maths](#types-and-ownership)                               | Proposed: a clang-query matcher on a use of a type or function of `std` (`isInStdNamespace`)                                                                                                                                                                                         |
 | [Include what you use](#includes), in order                                                | The lint in part, since its compile database has no precompiled header: a file that uses a header only the precompiled header brought fails as `clang-diagnostic-error`; UnrealBuildTool's `-Mode=IWYU` for the rest; the order within a block by clang-format, the blocks by review |
 | [`CoreMinimal.h` only in a public header](#includes)                                       | Proposed: a script over the sources                                                                                                                                                                                                                                                  |
 | [Reflection and Remote Control](#reflection-and-remote-control)                            | Review; a proposed script could refuse a `BlueprintReadWrite` without a comment above it                                                                                                                                                                                             |
-| [A doc comment on every type, function and constant of a header](#comments)                | Proposed: a clang-tidy plugin (no clang-query matcher reads comments)                                                                                                                                                                                                                |
+| [A doc comment on every declaration, in the block form](#comments)                         | `npm run comments` (`missing-doc`, `doc-form`, `comment-width`), a reader of the source text without a compiler; it says where the brackets of an `#if` keep it from reading on (`unreadable`)                                                                                       |
+| [Members on the member, no labels, no history, anchored sections](#comments)               | `npm run comments` (`member-doc`, `inline-comment`, `history`, `section-citation`, and `document-path` for a document the repository does not hold at the path) as far as the words show it; that a cited anchor exists, the `section-citations` Check of `npm run workspace:check`  |
 | [What a comment says](#comments)                                                           | Review                                                                                                                                                                                                                                                                               |
 | [Failures are return values](#failures-and-logs); `check` for invariants                   | `bugprone-assert-side-effect` for what `check` may hold; the rest by review                                                                                                                                                                                                          |
 | [`UE_LOGFMT`](#failures-and-logs), not `UE_LOG`                                            | Proposed: a script over the sources (a macro is gone from the syntax tree)                                                                                                                                                                                                           |
-| [Assets](#assets) and [Tests](#tests)                                                      | Review; a proposed script could check a Spec's file name and test path                                                                                                                                                                                                               |
+| [Assets](#assets) and [Tests](#tests)                                                      | `npm run comments` (`spec-name`) for an issue's number in a Spec's names; the rest by review; a proposed script could check a Spec's file name and test path                                                                                                                         |
 
 A clang-query matcher becomes a check through `.clang-tidy`'s `CustomChecks` (experimental in LLVM 23, `--experimental-custom-checks`), so it runs in the same pass and prints the same findings.

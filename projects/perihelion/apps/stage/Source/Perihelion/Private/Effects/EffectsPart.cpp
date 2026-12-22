@@ -1,10 +1,11 @@
 #include "Effects/EffectsPart.h"
 
+#include "Algo/AnyOf.h"
 #include "Bench/PartTiming.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
-#include "Materials/MaterialParameterCollectionInstance.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "UObject/UObjectIterator.h"
@@ -12,6 +13,7 @@
 #include "EffectDevices.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
+#include "RigLights.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 
@@ -147,7 +149,7 @@ void UPerihelionEffectsPart::Build()
 		Co2Jets.Add(&NewDevice(FString::Printf(TEXT("Co2Jet%d"), Jet), Co2System, JetOutlets[Jet], Jet));
 	}
 
-	Plumes = PlumeBlock::FindCollection(*GetWorld());
+	Plumes = PlumeBlock::FindCollection();
 	WrittenPlumes.Reset();
 
 	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
@@ -281,6 +283,16 @@ void UPerihelionEffectsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	ShownDevices = Frame.Show.Effects.Devices;
 	bIsShownSolo = Frame.Show.bIsSolo;
 	ShowDevices();
+
+	const bool bShines = Algo::AnyOf(Frame.Fixtures, [](const Perihelion::FFixtureState& State) {
+		return Perihelion::RigLights::Output(State) >= Perihelion::RigLights::DarkOutput;
+	});
+
+	// The engine lights the haze, and makes the pipelines for it, only in a frame with a light.
+	if (bShines && FogFollows.GetValueOnGameThread())
+	{
+		FogHistory.Warm();
+	}
 }
 
 void UPerihelionEffectsPart::ShowSettings()
@@ -416,7 +428,7 @@ void UPerihelionEffectsPart::WritePlumes(const Perihelion::FEffectDevicesState& 
 
 	if (Block.Count > 0 || WrittenPlumes != 0)
 	{
-		Perihelion::PlumeBlock::Write(*Plumes, Block);
+		Perihelion::PlumeBlock::Write(*GetWorld(), *Plumes, Block);
 		WrittenPlumes = Block.Count;
 	}
 }

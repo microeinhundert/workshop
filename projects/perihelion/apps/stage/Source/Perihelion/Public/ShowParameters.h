@@ -4,9 +4,9 @@
 
 #include "ShowFrame.h"
 
+class UMaterialParameterCollection;
 class UMaterialParameterCollectionInstance;
 class UPrimitiveComponent;
-class UWorld;
 
 /**
  * The fields of the show's parameter collection (`MPC_Show`): the show state every material reads, through the inputs the Generator gives its custom expressions as the struct `Show` of
@@ -178,8 +178,13 @@ namespace Perihelion::ShowParameters
 	/** The vector fields, in the order the collection holds them. */
 	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
 
-	/** The world's instance of the show's parameter collection, to find once and keep; null, with an error naming the asset, where the Generator has not written the collection. */
-	PERIHELION_API UMaterialParameterCollectionInstance* FindCollection(UWorld& World);
+	/**
+	 * The show's parameter collection, to find once and keep in a property; null, with an error naming the asset, where
+	 * the Generator has not written it. The stage asks the world for its instance as it writes
+	 * (`UWorld::GetParameterCollectionInstance`): an instance holds its collection only weakly, so one kept alone dies
+	 * with it at the next garbage collection.
+	 */
+	PERIHELION_API UMaterialParameterCollection* FindCollection();
 
 	/**
 	 * Writes a show state into an instance of the show's parameter collection, every field but the held ones

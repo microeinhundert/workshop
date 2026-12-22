@@ -1,6 +1,9 @@
 using UnrealBuildTool;
 
-/// <summary>The runtime module: the stage actor and its parts, the show's score and views, the conversion from the stage plan's frame and the stage's HLSL folder.</summary>
+/**
+ * The runtime module: the stage actor and its parts, the show's score and views, the conversion from the stage plan's
+ * frame and the stage's HLSL folder.
+ */
 public class Perihelion : ModuleRules
 {
 	public Perihelion(ReadOnlyTargetRules Target) : base(Target)

@@ -14,6 +14,7 @@
   "exports": {
     "./plugin": "./src/app/plugin.ts",
     "./check-wrapper": "./src/app/check-wrapper.ts",
+    "./comment-wrap": "./src/app/comment-wrap.ts",
     "./package-config": "./src/app/package-config.ts",
     "./performance-kernel": "./src/app/performance-kernel.ts",
     "./pre-effect-module": "./src/app/pre-effect-module.ts",

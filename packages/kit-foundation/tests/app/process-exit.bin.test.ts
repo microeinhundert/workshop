@@ -2,8 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Path } from 'effect';
+import { Array, Effect, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
+
+import { runModule } from '#tests/helpers/ending-module.ts';
 
 /**
  * How much a stand-in bin writes before it ends: more than a pipe holds, so a write that has not flushed when the
@@ -25,6 +27,34 @@ const binModule = (processExit: string) => {
   `;
 };
 
+/**
+ * Runs a shell script in a folder of its own, with the path of a failing program that writes much to each stream in
+ * `PROGRAM`: what it printed.
+ */
+const runScript = Effect.fnUntraced(function* (script: string) {
+  const path = yield* Path.Path;
+  const folder = yield* temporaryDirectory();
+
+  return yield* runProcess(
+    ChildProcess.make('sh', ['-c', script], {
+      cwd: folder,
+      env: {
+        PROGRAM: path.resolve(import.meta.dirname, '../helpers/long-failing-program.ts'),
+      },
+      extendEnv: true,
+      forceKillAfter: WRITE_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+});
+
+/**
+ * The words of a text.
+ */
+const words = (text: string) => {
+  return pipe(text, String.trim, String.split(/\s+/u));
+};
+
 layer(NodeServices.layer)('Process exit', (it) => {
   it.effect('ends the process with its code once standard output has flushed, though a timer still runs', () => {
     return Effect.gen(function* () {
@@ -43,6 +73,178 @@ layer(NodeServices.layer)('Process exit', (it) => {
       );
 
       assert.deepStrictEqual([run.exitCode, run.stdout.length], [3, OUTPUT_LENGTH]);
+    });
+  });
+
+  it.effect('gives a slow reader of each stream all of what a failing program wrote, then ends with its code', () => {
+    return Effect.gen(function* () {
+      const run = yield* runScript(unindent`
+        {
+          { node "$PROGRAM" 2>&3; echo $? > code; } | { sleep 1; wc -c > out; }
+        } 3>&1 | { sleep 1; wc -c > err; }
+        cat code out err
+      `);
+
+      assert.deepStrictEqual(words(run.stdout), ['1', `${OUTPUT_LENGTH}`, `${OUTPUT_LENGTH}`]);
+    });
+  });
+
+  it.effect('ends a failing program with its code and no word of the pipe where the reader of a stream has gone', () => {
+    return Effect.gen(function* () {
+      const run = yield* runScript(unindent`
+        { node "$PROGRAM" 2> err; echo $? > code; } | head -c 1 > /dev/null
+        { node "$PROGRAM" 2>&1 > out; echo $? >> code; } | head -c 1 > /dev/null
+        cat code
+        tr -d 'x\\n' < err
+        wc -c < out
+      `);
+
+      assert.deepStrictEqual(words(run.stdout), ['1', '1', `${OUTPUT_LENGTH}`]);
+    });
+  });
+
+  it.effect.each([
+    {
+      code: 0,
+      thrown: "new Error('too late')",
+    },
+    {
+      code: 2,
+      thrown: "'too late'",
+    },
+  ])('keeps the code $code where an exception nothing catches comes while the outputs flush: $thrown', ({ code, thrown }) => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        queueMicrotask(() => {
+          throw ${thrown};
+        });
+
+        exitProcess(${code});
+      `);
+
+      assert.strictEqual(run.exitCode, code);
+      assert.include(run.stderr, 'too late');
+    });
+  });
+
+  it.effect.each([
+    {
+      code: 0,
+    },
+    {
+      code: 2,
+    },
+  ])('ends with the code $code where its last step throws, and reports what it threw', ({ code }) => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        exitProcess(${code}, () => {
+          throw new Error('no last step');
+        });
+      `);
+
+      assert.strictEqual(run.exitCode, code);
+      assert.include(run.stderr, 'no last step');
+    });
+  });
+
+  it.effect('ends with its code where the process ends of itself, since an output never says it has flushed', () => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        globalThis.process.stdout.write = () => true;
+        exitProcess(2);
+      `);
+
+      assert.strictEqual(run.exitCode, 2);
+    });
+  });
+
+  it.effect('keeps its code where an exception comes that cannot be told, since reading it throws', () => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        queueMicrotask(() => {
+          throw Object.defineProperty(new Error('untold'), 'stack', {
+            get: () => {
+              throw new Error('no stack');
+            },
+          });
+        });
+
+        exitProcess(2);
+      `);
+
+      assert.strictEqual(run.exitCode, 2);
+      assert.include(run.stderr, 'An exception that cannot be read came while the process ended.');
+    });
+  });
+
+  it.effect.each([
+    {
+      code: 0,
+    },
+    {
+      code: 2,
+    },
+  ])('ends with the code $code, whatever still runs, where a listener to the exit throws', ({ code }) => {
+    return Effect.gen(function* () {
+      const run = yield* runModule(unindent`
+        globalThis.process.on('exit', () => {
+          throw new Error('no exit');
+        });
+
+        setTimeout(() => {
+          globalThis.process.stdout.write('still running');
+        }, 1000);
+
+        exitProcess(${code});
+      `);
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [code, '']);
+      assert.include(run.stderr, 'no exit');
+    });
+  });
+
+  it.effect('reports a late exception once where the reader of standard error has gone, while standard output flushes', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const folder = yield* temporaryDirectory({
+        'late.mjs': unindent`
+          import { exitProcess } from '${path.resolve(import.meta.dirname, '../../src/app/process-exit.ts')}';
+
+          const { stderr, stdout } = globalThis.process;
+          const write = stderr.write.bind(stderr);
+          let writes = 0;
+
+          stderr.write = (...said) => {
+            writes += 1;
+
+            return write(...said);
+          };
+
+          setInterval(() => {
+            stdout.write(String(writes) + ' ');
+          }, 100);
+
+          setTimeout(() => {
+            exitProcess(2);
+            throw new Error('too late');
+          }, 300);
+
+          stdout.write('x'.repeat(${OUTPUT_LENGTH}));
+        `,
+      });
+
+      const run = yield* runProcess(
+        ChildProcess.make('sh', ['-c', '{ { node late.mjs 2>&3; echo $? > code; } | { sleep 1; tr -d x; } > writes; } 3>&1 | true; cat code writes'], {
+          cwd: folder,
+          forceKillAfter: WRITE_GRACE,
+          stdin: 'ignore',
+        }),
+      );
+
+      const [code, ...writes] = words(run.stdout);
+
+      assert.deepStrictEqual([code, Array.last(writes)], ['2', Option.some('1')]);
     });
   });
 });

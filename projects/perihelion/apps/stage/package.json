@@ -1,13 +1,14 @@
 {
   "name": "@microeinhundert/perihelion-stage",
   "private": true,
-  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, captures and measures the three.js original to compare it with, and lays out and lints its C++.",
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, captures and measures the three.js original to compare it with, and lays out and lints its C++ and its comments.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
   "scripts": {
+    "comments": "node src/app/cli.ts comments",
     "compare:frames": "node src/app/cli.ts compare frames",
     "compare:images": "node src/app/cli.ts compare images",
     "compare:sequence": "node src/app/cli.ts compare sequence",
@@ -15,7 +16,7 @@
     "fmt": "vp fmt && npm run -s fmt:source",
     "fmt:check": "vp fmt --check && npm run -s fmt:source:check",
     "fmt:source": "node src/app/cli.ts format",
-    "fmt:source:check": "node src/app/cli.ts format --check",
+    "fmt:source:check": "node src/app/cli.ts format --check && npm run -s comments",
     "lint": "house-lint",
     "profile:gpu": "node src/app/cli.ts profile gpu",
     "reference:bench": "node src/app/cli.ts reference bench",
@@ -38,7 +39,9 @@
   "dependencies": {
     "@effect/platform-node": "4.2.1",
     "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
     "@microeinhundert/kit-foundation": "*",
+    "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/perihelion-remote-control": "*",
     "@microeinhundert/workspaces": "*",
     "@wasm-fmt/clang-format": "23.1.7",
@@ -49,7 +52,6 @@
   "devDependencies": {
     "@effect/tsgo": "0.77.1",
     "@effect/vitest": "4.2.1",
-    "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.12",
