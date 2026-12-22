@@ -73,9 +73,10 @@ describe('parse at the end of the call stack', () => {
         });
 
         assert.deepStrictEqual(Array.dedupe(Array.filter(ends, String.startsWith('defect'))), []);
-        // The places tried reach from a stop to a parse that fits.
+        // The places tried reach from a stop to a parse that fits. A single place may miss it, where the engine
+        // compiles the calls anew between measuring the stack and using it.
         assert.isAbove(Array.countBy(ends, String.startsWith('limit: ')), 20);
-        assert.deepStrictEqual(Array.last(ends), Option.some('read'));
+        assert.include(Array.takeRight(ends, 50), 'read');
       });
     },
     PATIENCE,

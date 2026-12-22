@@ -24,6 +24,16 @@ export const calledBelow = <Value>(calls: number, run: Function.LazyArg<Value>):
 };
 
 /**
+ * Calls a function at every call on the way down to the end of the call stack, where the engine throws. It measures no
+ * depth first, which the engine may change by compiling the calls anew meanwhile.
+ */
+export const calledToTheEnd = (run: Function.LazyArg<void>): number => {
+  run();
+
+  return calledToTheEnd(run) + 1;
+};
+
+/**
  * Whether the call stack holds the given number of calls below a function that needs next to nothing of it.
  */
 const holds = (calls: number) => {

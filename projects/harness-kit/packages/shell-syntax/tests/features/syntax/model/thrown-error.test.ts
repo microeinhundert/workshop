@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Effect, Function, MutableRef, Option, pipe, RegExp, Result, Schema, SchemaParser, String, Struct } from 'effect';
+import { Array, Cause, Effect, Function, MutableList, MutableRef, Option, pipe, RegExp, Result, Schema, SchemaParser, String, Struct } from 'effect';
 
 import { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-error.ts';
-import { calledBelow, deepestCall } from '#tests/helpers/stack-edge.ts';
+import { calledToTheEnd } from '#tests/helpers/stack-edge.ts';
 
 /**
  * What the engine throws where a text grows past what a string holds: it refuses the length before it makes one, so
@@ -21,18 +21,28 @@ const tooLargePattern = Result.try(() => {
 
 /**
  * What the engine throws where the call stack ends while it compiles a pattern, which it does as the pattern is first
- * asked: from the end of the stack on, five frames further back each time, each time with another pattern.
+ * asked: each call on the way to the end of the stack asks another pattern, and those of the last hundreds fail.
  */
-const overflownPatterns = Array.map(Array.range(1, 60), (place) => {
-  const pattern = new RegExp.RegExp(`^(?:-S${place}|--split-string=)([\\s\\S]+)$`, 'u');
-  const deepest = deepestCall();
+const overflownPatterns = () => {
+  const thrown = MutableList.make<unknown>();
+  const asked = MutableRef.make(0);
 
-  return Result.try(() => {
-    return calledBelow(deepest - place * 5, () => {
-      return pattern.test('a');
+  const end = Result.try(() => {
+    return calledToTheEnd(() => {
+      const answer = Result.try(() => {
+        return new RegExp.RegExp(`^(?:-S${MutableRef.incrementAndGet(asked)}|--split-string=)([\\s\\S]+)$`, 'u').test('a');
+      });
+
+      if (Result.isFailure(answer)) {
+        MutableList.append(thrown, answer.failure);
+      }
     });
   });
-});
+
+  assert.deepStrictEqual(Option.flatMap(Result.getFailure(end), engineLimit), Option.some('RangeError: Maximum call stack size exceeded'));
+
+  return MutableList.toArray(thrown);
+};
 
 /**
  * The same end of the stack in other words, which Node 26 writes for a few in a hundred patterns that stand in the code
@@ -211,7 +221,7 @@ describe('A thrown error', () => {
   });
 
   it('takes whatever the engine throws for a pattern where the call stack ends for a limit', () => {
-    const thrown = Array.filterMap(overflownPatterns, Result.flip);
+    const thrown = overflownPatterns();
 
     assert.isAbove(thrown.length, 20);
     assert.include(Array.join(Array.map(thrown, globalThis.String), '\n'), ': Stack overflow');
