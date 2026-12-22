@@ -16,10 +16,14 @@ namespace Perihelion::Score
 		using FixtureAim::FPanTilt;
 
 		/**
-		 * The level the gap columns strike to at a hit, 0 to 1 of full output, and the radius of the spot they open to, metres at 40 m: every second head at five times its rest and hardly wider,
-		 * since brighter, broader or closer together the beams would fill the haze until none stood out in it.
+		 * The level every second head of the gap columns strikes to at a hit, 0 to 1 of full output: five times its
+		 * rest. Brighter, broader or closer together the beams would fill the haze until none stood out in it.
 		 */
 		constexpr double HitLevel = 0.4;
+
+		/**
+		 * The radius of the spot those heads open to, metres at 40 m: hardly wider than at rest.
+		 */
 		constexpr double HitSpread = 1.2;
 
 		/**
@@ -63,7 +67,8 @@ namespace Perihelion::Score
 		{
 			FBeamLook Look = To;
 			Look.Level = FMath::Lerp(From.Level, To.Level, Share);
-			// The act's last cue is the act's to the end: a head it leaves out would flash up in it as the next act came in, so a share eases out with the act but comes in only once it has gone.
+			// The act's last cue is the act's to the end: a head it leaves out would flash up in it as the next act
+			// came in, so a share eases out with the act but comes in only once it has gone.
 			Look.CueShare = Share < 1.0 ? FMath::Min(From.CueShare, FMath::Lerp(From.CueShare, To.CueShare, Share)) : To.CueShare;
 			Look.Color = FMath::Lerp(From.Color, To.Color, static_cast<float>(Share));
 			Look.Spread = FMath::Lerp(From.Spread, To.Spread, Share);
@@ -107,7 +112,8 @@ namespace Perihelion::Score
 			const FBeamLook Leaving = ActLook(State, Change.Leaving, Fixture, Travel);
 			Look = Crossed(Leaving, Entering, Change.Light);
 
-			// Into the finale the columns turn from the audience to the booth, across the watchers: their picked heads find the booth in the dark.
+			// Into the finale the columns turn from the audience to the booth, across the watchers: lit on the way,
+			// they would sweep through the eyes of the hall.
 			if (Fixture.Group == EFixtureGroup::GapColumns && Change.Leaving < FinaleAct && Change.Entering >= FinaleAct)
 			{
 				Look.Level = Leaving.Level * (1.0 - Change.Light) + Entering.Level * Envelope::SoftFade(Change.Aim, 0.9, 1.0);

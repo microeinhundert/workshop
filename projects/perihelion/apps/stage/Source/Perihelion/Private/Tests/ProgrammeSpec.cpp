@@ -34,7 +34,7 @@ namespace
 	constexpr double AccentTail = 2.0;
 
 	/**
-	 * The share of a head's light a breakup lets through at most: the wheel's gobos are metal and glass that cover half the gate or more.
+	 * The share of a head's light a breakup lets through at most: the wheel's gobos cover half the gate or more.
 	 */
 	constexpr double BreakupPass = 0.5;
 
@@ -55,7 +55,8 @@ namespace
 		double Tilt = 0.0;
 
 		/**
-		 * The light that leaves the head, 0 to 1 of its full output: what its dimmer's curve makes of the dimmer, less what a gobo stops.
+		 * The light that leaves the head, 0 to 1 of its full output: what its dimmer's curve makes of the dimmer,
+		 * less what a gobo stops.
 		 */
 		double Light = 0.0;
 	};
@@ -438,8 +439,8 @@ namespace
 	}
 
 	/**
-	 * How much light the heads throw into the Floor view's camera at a moment, lux: each one's intensity over the square of its distance, where the camera stands inside its beam or within a degree
-	 * and a half of its edge.
+	 * How much light the heads throw into the Floor view's camera at a moment, lux: each one's intensity over the
+	 * square of its distance, where the camera stands inside its beam or within a degree and a half of its edge.
 	 */
 	double GlareOnTheFloor(const double Seconds)
 	{
@@ -463,7 +464,8 @@ namespace
 	}
 
 	/**
-	 * Whether a head is one of the four behind the middle two CO2 jets (3.65 m out, the truss's heads 1.2 m apart), which light their plumes through act 5 and take no part in its cues.
+	 * Whether a head is one of the four behind the middle two CO2 jets (3.65 m out, the truss's heads 1.2 m
+	 * apart), which light their plumes through act 5 and take no part in its cues.
 	 */
 	bool IsBehindAMiddleJet(const Perihelion::FRigFixture& Fixture)
 	{
@@ -489,7 +491,8 @@ namespace
 	}
 
 	/**
-	 * The light of the dimmest and of the brightest of the gap columns' heads that strike, every second one up each column, at a beat of the score.
+	 * The light of the dimmest and of the brightest of the gap columns' heads that strike, every second one up
+	 * each column, at a beat of the score.
 	 */
 	TPair<double, double> ColumnLightAt(const double Beat)
 	{
@@ -513,8 +516,9 @@ namespace
 	}
 
 	/**
-	 * How many heads light a CO2 jet's plume from behind at a moment: lit to a sixth of full or more, upstage of it, their beams through the middle of its 6 to 7 m to within a stem's radius. The
-	 * snow throws light forward, so it is a beam from upstage that a watcher sees it by.
+	 * How many heads light a CO2 jet's plume from behind at a moment: lit to a sixth of full or more, upstage of
+	 * it, their beams through the middle of its 6 to 7 m to within a stem's radius. The snow throws light forward,
+	 * so it is a beam from upstage that a watcher sees it by.
 	 */
 	int32 HeadsLighting(const Perihelion::FShowFrame& Frame, const int32 Jet)
 	{
@@ -538,9 +542,10 @@ namespace
 	BEGIN_DEFINE_SPEC(FProgrammeSpec, "Perihelion.Programme", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 	/**
- * Tests that two heads light each plume of a blast that starts at a moment, seconds, soon after it and just before its valve closes, and none its cloud's place once that has gone. Every jet
- * blasts, or every third: the one nearest the centre on each side.
- */
+	 * Tests that two heads light each plume of a blast that starts at a moment, seconds, soon after it and just
+	 * before its valve closes, and none its cloud's place once that has gone. Every jet blasts, or every third: the
+	 * one nearest the centre on each side.
+	 */
 	void TestBlast(const double Start, const int32 EveryJet)
 	{
 		for (int32 Jet = 0; Jet < Perihelion::JetCount; ++Jet)
@@ -602,8 +607,9 @@ namespace
 				TestTrue(FString::Printf(TEXT("The largest rise and fall within a beat, %.1f%% of the peak at beat %.2f"), 100.0 * Largest.Value, BeatAt(Largest.Step)), Largest.Value <= 0.1);
 			});
 
-			// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the picture, and warns of flashing that goes on for more than five seconds even within
-			// that; the rig fills the picture in most views, so its whole light is held to both.
+			// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the
+			// picture, and warns of flashing that goes on for more than five seconds even within that; the rig fills
+			// the picture in most views, so its whole light is held to both.
 			It(TEXT("flashes three times at most in any second, and five at most in any five"), [this]() {
 				const FPlayedLoop& Loop = PlayedLoop();
 				const TArray<int32> Flashes = FlashesOf(Loop.Rig, 0.1 * FMath::Max(Loop.Rig));
@@ -647,7 +653,8 @@ namespace
 					Most.Take(GlareOnTheFloor(Step * DeskStep), 0, Step);
 				}
 
-				// A head at full throws its narrowest beam's 2,875,000 cd over the 34 to 40 m from the rig to there: 1,800 lux at least. Two at once white the picture out.
+				// A head at full throws its narrowest beam's 2,875,000 cd over the 34 to 40 m from the rig to there,
+				// 1,800 lux at least, and a capture whites out at 1,700.
 				TestTrue(FString::Printf(TEXT("%.0f lux at most, at beat %.2f"), Most.Value, BeatAt(Most.Step)), Most.Value <= 900.0);
 			});
 		});
@@ -668,7 +675,7 @@ namespace
 
 		Describe(TEXT("the jets"), [this]() {
 			It(TEXT("light every plume that blasts with two heads from behind, from a third of a second into the blast to its end, and none between two blasts"), [this]() {
-				// The jets blast from 60, 67.5, 75 and 82.5 s, their valves open for 2 s: all six in act 4, the middle two in act 5.
+				// The jets' valves open for 2 s at each of these moments: all six in act 4, the middle two in act 5.
 				TestBlast(60.0, 1);
 				TestBlast(67.5, 1);
 				TestBlast(75.0, 3);

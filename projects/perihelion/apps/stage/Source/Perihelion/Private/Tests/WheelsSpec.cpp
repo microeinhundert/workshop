@@ -26,25 +26,39 @@ namespace
 	}
 
 	/**
-	 * What a run of the whole show through the desk, a step of it at a time, found of the heads' wheels as their mechanics have them.
+	 * What a run of the whole show through the desk, a step of it at a time, finds of the heads' wheels as their
+	 * mechanics have them.
 	 */
 	struct FWheelRun
 	{
 		/**
-		 * The steps every head was lit for, summed, and those of them it had a gobo or a prism in.
+		 * The steps every head is lit for, summed.
 		 */
 		int32 LitSteps = 0;
+
+		/**
+		 * The steps of those a head has a gobo or a prism in.
+		 */
 		int32 ShapedSteps = 0;
 
 		/**
-		 * The brightest a head stood while its gobo wheel or its prism's arm was on its way, 0 to 1 of its full output, the head and the moment, seconds.
+		 * The brightest a head stands while its gobo wheel or its prism's arm is on its way, 0 to 1 of its full
+		 * output.
 		 */
 		double BrightestChange = 0.0;
+
+		/**
+		 * The head that stands brightest while it changes.
+		 */
 		int32 ChangingHead = 0;
+
+		/**
+		 * The moment it does, seconds.
+		 */
 		double ChangingSeconds = 0.0;
 
 		/**
-		 * How many heads changed a gobo or a prism over the show.
+		 * The heads that change a gobo or a prism over the show.
 		 */
 		TSet<int32> Changed;
 	};
@@ -94,6 +108,45 @@ namespace
 	}
 
 	/**
+	 * The highest dimmers of the score.
+	 */
+	struct FHighestDimmers
+	{
+		/**
+		 * The highest of a head with an image in its beam, 0 to 1.
+		 */
+		double Shaped = 0.0;
+
+		/**
+		 * The highest of an open head, 0 to 1.
+		 */
+		double Open = 0.0;
+	};
+
+	/**
+	 * Finds the highest dimmers over the whole score, sixty frames a second.
+	 */
+	FHighestDimmers HighestDimmers()
+	{
+		using namespace Perihelion;
+
+		FHighestDimmers Highest;
+
+		for (int32 Moment = 0; Moment < 90 * 60; ++Moment)
+		{
+			const FShowFrame Frame = Score::FrameAt(Moment / 60.0, false);
+
+			for (const FFixtureState& Head : Frame.Fixtures)
+			{
+				double& Most = HasImage(Head) ? Highest.Shaped : Highest.Open;
+				Most = FMath::Max(Most, Head.Dimmer);
+			}
+		}
+
+		return Highest;
+	}
+
+	/**
 	 * How many different images the lit heads of a frame show: each takes a tile of the images' atlas.
 	 */
 	int32 ImagesOf(const Perihelion::FShowFrame& Frame)
@@ -130,7 +183,8 @@ namespace
 		});
 
 		It(TEXT("keeps the opens and the blade, the irises and the hits open and hard"), [this]() {
-			// Three beats into each of those cues, and on the drop's four hits: beats 11, 75, 91, 123, 171 and 187, and 96, 104, 112 and 120 but for the prism of the drop's cross.
+			// The first six beats are three into each of those cues, the last four just after the drop's hits; only
+			// the drop's cross holds its prism over two of those.
 			for (const double Beat : {11.0, 75.0, 91.0, 123.0, 171.0, 187.0, 96.02, 104.02, 112.02, 120.02})
 			{
 				const FShowFrame Frame = Score::FrameAt(Beat * 60.0 / Score::Tempo, false);
@@ -142,6 +196,13 @@ namespace
 					TestTrue(FString::Printf(TEXT("Head %d open at beat %.0f"), Head, Beat), bIsHard);
 				}
 			}
+		});
+
+		It(TEXT("makes up for an image below a head's full output: no dimmer reaches it at any frame of the show"), [this]() {
+			// The score clamps a dimmer to full, so one that stood there would hide a head asked for more than it has.
+			const FHighestDimmers Highest = HighestDimmers();
+			TestTrue(FString::Printf(TEXT("%.3f at most behind an image"), Highest.Shaped), Highest.Shaped > 0.0 && Highest.Shaped < 0.6);
+			TestTrue(FString::Printf(TEXT("%.3f at most in an open head"), Highest.Open), Highest.Open < 1.0);
 		});
 
 		It(TEXT("shows at most half as many images at once as the heads' atlas holds"), [this]() {
