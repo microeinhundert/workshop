@@ -94,8 +94,8 @@ namespace Perihelion::VenueModels
 	/** One house-right wall column at z 0, with its corbel under the roof, its base and its lit exit sign; mirrored for house left. */
 	FPlanModel WallColumn();
 
-	/** The three wing baffles: slatted panels on vertical frames, drawn with one material, id 0. */
-	FPlanModel Baffles();
+	/** One of the three wing baffles: a slatted panel on vertical frames, hanging from the middle of its top edge, drawn with one material, id 0. */
+	FPlanModel Baffle();
 
 	// The emissive faces (ScreenModels.cpp), not Nanite; each face's texture coordinates run from 0 to 1 along its width and across its height.
 

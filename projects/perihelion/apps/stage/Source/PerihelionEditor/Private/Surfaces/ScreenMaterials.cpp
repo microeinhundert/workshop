@@ -173,11 +173,11 @@ namespace Perihelion::ScreenMaterials
 			return MakeValue();
 		}
 
-		/** The LED strips: the act's two colours mixed, pumping with the kick. */
+		/** The LED strips: the act's two colours mixed, lifted by a fifth with every kick. They are the kick's one home on the stage: nothing else follows it. */
 		TValueOrError<void, FString> BuildStrip(FMaterialGraph& Graph)
 		{
 			const FGraphValue Mixed = Graph.ShowColour(ShowParameters::Primary) * 0.32 + Graph.ShowColour(ShowParameters::Secondary) * 0.23;
-			const FGraphValue Pump = Graph.ShowScalar(ShowParameters::Pulse) + 0.35;
+			const FGraphValue Pump = Graph.ShowScalar(ShowParameters::Pulse) * 0.1 + 0.5;
 
 			ConnectFace(Graph, 0.35f);
 			Graph.Connect(MP_EmissiveColor, Mixed * Pump * Graph.Scalar(TEXT("Nits"), ScreenLuminance::Strip));

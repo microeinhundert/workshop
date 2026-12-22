@@ -4,7 +4,6 @@
 #include "PropsLayout.h"
 #include "RigLayout.h"
 #include "Score.h"
-#include "Score/BeamLook.h"
 #include "Score/ScoreSteps.h"
 #include "VenueLayout.h"
 
@@ -20,9 +19,9 @@ namespace
 	/** A millimetre, the tolerance of a placement. */
 	constexpr double Millimetre = 0.001;
 
-	/** The score's length, seconds, and the step the programme is sampled at. */
-	constexpr double ShowSeconds = 90.0;
+	/** The step the programme is sampled at, seconds, and the samples of the score's 90 s. */
 	constexpr double SampleStep = 0.25;
+	constexpr int32 SampleCount = 360;
 
 	/** The screens either side of a column, inner first. */
 	TPair<VenueLayout::FPanel, VenueLayout::FPanel> ScreensBeside(const FGapColumn& Column)
@@ -48,22 +47,6 @@ namespace
 		}
 
 		return Heads;
-	}
-
-	/** The first moment of an act at which a condition holds, sampled every 50 ms. */
-	TOptional<double> FirstMoment(const int32 Act, TFunctionRef<bool(const FShowState&)> Holds)
-	{
-		for (double Seconds = 0.0; Seconds < ShowSeconds; Seconds += 0.05)
-		{
-			const FShowState State = Score::StateAt(Seconds, false);
-
-			if (State.Clock.Act == Act && Holds(State))
-			{
-				return Seconds;
-			}
-		}
-
-		return {};
 	}
 }
 
@@ -168,8 +151,9 @@ void FGapColumnsSpec::Define()
 			const int32 FirstId = ReferenceFixtureCount;
 			int32 Faults = 0;
 
-			for (double Seconds = 0.0; Seconds < ShowSeconds && Faults < 5; Seconds += SampleStep)
+			for (int32 Sample = 0; Sample < SampleCount && Faults < 5; ++Sample)
 			{
+				const double Seconds = Sample * SampleStep;
 				const FShowFrame Frame = Score::FrameAt(Seconds, false);
 
 				for (int32 Head = 0; Head < Heads.Num(); ++Head)
@@ -190,9 +174,9 @@ void FGapColumnsSpec::Define()
 		It(TEXT("lights the columns in every act"), [this]() {
 			double Brightest[ActCount] = {};
 
-			for (double Seconds = 0.0; Seconds < ShowSeconds; Seconds += SampleStep)
+			for (int32 Sample = 0; Sample < SampleCount; ++Sample)
 			{
-				const FShowFrame Frame = Score::FrameAt(Seconds, false);
+				const FShowFrame Frame = Score::FrameAt(Sample * SampleStep, false);
 
 				for (int32 Id = ReferenceFixtureCount; Id < FixtureCount; ++Id)
 				{
@@ -206,17 +190,9 @@ void FGapColumnsSpec::Define()
 			}
 		});
 
-		It(TEXT("pins the booth with every column head in act 2 away from a cue"), [this]() {
-			const TOptional<double> Moment = FirstMoment(2, [](const FShowState& State) {
-				return State.Cue.Level == 0.0;
-			});
-
-			if (!TestTrue(TEXT("A moment of act 2 without a cue"), Moment.IsSet()))
-			{
-				return;
-			}
-
-			const FShowState State = Score::StateAt(*Moment, false);
+		It(TEXT("pins the booth with every column head in act 2, once its first two bars have turned them there"), [this]() {
+			// Beat 72, the first of act 2's third bar.
+			const FShowState State = Score::StateAt(33.75, false);
 			const FVector Booth = PropsLayout::PerformerHead();
 
 			for (const FRigFixture* Head : ColumnHeads())
@@ -229,46 +205,23 @@ void FGapColumnsSpec::Define()
 			}
 		});
 
-		It(TEXT("turns the columns on the audience at a full hit in act 3"), [this]() {
-			// The pulse falls to a third within a fifth of a beat, so the hit is taken on the beat itself: the next whole beat after a moment of act 3 without a cue, a microsecond past it.
-			const TOptional<double> Before = FirstMoment(3, [](const FShowState& State) {
-				return State.Cue.Level == 0.0;
-			});
-
-			if (!TestTrue(TEXT("A moment of act 3 without a cue"), Before.IsSet()))
+		It(TEXT("fans every column over the audience before act 3's first hit strikes, and through the act's others: its lowest heads into the crowd, the ones above higher and higher"), [this]() {
+			// The first beat of each of the act's phrases and of its answer.
+			for (const double Beat : {96.0, 104.0, 112.0, 120.0})
 			{
-				return;
-			}
+				const FShowState State = Score::StateAt(Beat * 60.0 / Score::Tempo, false);
 
-			const FShowClock Clock = Score::StateAt(*Before, false).Clock;
-			const FShowState State = Score::StateAt((FMath::FloorToDouble(Clock.Beat) + 1.0) * 60.0 / Clock.Tempo + 1.0e-6, false);
-
-			if (!TestTrue(TEXT("A full hit in act 3 without a cue"), State.Clock.Act == 3 && State.Cue.Level == 0.0 && State.Clock.Pulse > 0.99))
-			{
-				return;
-			}
-
-			int32 Chased = 0;
-
-			for (const FRigFixture* Head : ColumnHeads())
-			{
-				const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
-				const FVector Aim = FixtureAim::Direction(Head->Mounting, 0.0, {Channels.Pan, Channels.Tilt});
-				const double OffAudience = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Aim.Z, -1.0, 1.0)));
-				TestTrue(FString::Printf(TEXT("Head at %s aims %.1f degrees off the hall's axis"), *Head->PlanPosition.ToString(), OffAudience), OffAudience < 20.0);
-				TestTrue(FString::Printf(TEXT("Head at %s aims down into the audience (%.3f)"), *Head->PlanPosition.ToString(), Aim.Y), Aim.Y < 0.0);
-
-				// The circuit chase runs on the dimmer: a head the chase has dark at the hit is not asked to be bright.
-				const double Chase = Score::CircuitChase(State.Clock.Beat, *Head);
-
-				if (Chase > 0.0)
+				for (const FRigFixture* Head : ColumnHeads())
 				{
-					TestTrue(FString::Printf(TEXT("Head at %s at dimmer %.3f under a chase of %.3f"), *Head->PlanPosition.ToString(), Channels.Dimmer, Chase), Channels.Dimmer > 0.25 * Chase);
-					++Chased;
+					const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
+					const FVector Aim = FixtureAim::Direction(Head->Mounting, 0.0, {Channels.Pan, Channels.Tilt});
+					const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Aim.Z, -1.0, 1.0)));
+					// The fan is level between a column's third and fourth place.
+					const double Rise = FMath::RadiansToDegrees(FMath::Asin(Aim.Y));
+					TestTrue(FString::Printf(TEXT("Beat %.0f: head at %s aims %.1f degrees off the hall's axis"), Beat, *Head->PlanPosition.ToString(), OffAxis), OffAxis < 25.0);
+					TestTrue(FString::Printf(TEXT("Beat %.0f: head at %s aims %.1f degrees up"), Beat, *Head->PlanPosition.ToString(), Rise), Head->Cell < 2.5 ? Rise < 0.0 : Rise > 0.0);
 				}
 			}
-
-			TestTrue(FString::Printf(TEXT("%d heads the chase leaves lit at the hit"), Chased), Chased > 0);
 		});
 
 		It(TEXT("joins every laser cue with the gap projectors, every other column's lower one in the sheet, the upper ones in the split and the innermost upper ones in the orbit"), [this]() {

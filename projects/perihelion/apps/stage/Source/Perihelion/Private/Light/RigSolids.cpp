@@ -140,7 +140,19 @@ namespace Perihelion
 			Solids[StandingCount + Index] = {.Centre = Hung.TransformPosition(Piece.Solid.Centre), .Turn = Hung.GetRotation() * Piece.Solid.Turn, .HalfSize = Piece.Solid.HalfSize};
 		}
 
-		ShownCount = Frame.Show.bAreBafflesFlownIn ? Solids.Num() : StandingCount + Carried.Num();
+		const double Down = Frame.Show.BafflesDown;
+		const TConstArrayView<VenueLayout::FPanel> Baffles = VenueLayout::Baffles();
+
+		for (int32 Index = 0; Index < Baffles.Num(); ++Index)
+		{
+			// A baffle comes down from its top edge, as far as it hangs.
+			FRigSolid Whole = PanelSolid(Baffles[Index]);
+			Whole.Centre.Y += Whole.HalfSize.Y * (1.0 - Down);
+			Whole.HalfSize.Y *= Down;
+			Solids[StandingCount + Carried.Num() + Index] = Whole;
+		}
+
+		ShownCount = Down > 0.0 ? Solids.Num() : StandingCount + Carried.Num();
 	}
 
 	TConstArrayView<FRigSolid> FRigSolids::All() const

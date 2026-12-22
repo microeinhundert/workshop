@@ -71,18 +71,25 @@ namespace
 			TestEqual(TEXT("The screen at 14 m, metres"), FirstHit(Solids, FVector(5.0, 14.15, 20.0), Upstage).Get(0.0), 20.0 - 8.62, 0.1);
 		});
 
-		It(TEXT("stands the baffles in the way only while they are flown in"), [this, Upstage]() {
-			// The downstage baffle is centred 22.24 m up at z 1.6; the hang bar under it lies below the ray.
+		It(TEXT("stands the baffles in the way only as far down as they hang"), [this, Upstage]() {
+			// The downstage baffle, 2.56 m high, is centred 22.24 m up at z 1.6; the hang bar under it lies below the ray.
 			const FVector Origin(4.0, 22.0, 6.0);
 			FShowFrame Frame = Score::FrameAt(40.0, false);
 			FRigSolids Solids;
 			Solids.Pose(Frame);
 			const TOptional<double> Out = FirstHit(Solids, Origin, Upstage);
 
-			Frame.Show.bAreBafflesFlownIn = true;
+			Frame.Show.BafflesDown = 0.5;
 			Solids.Pose(Frame);
-			TestEqual(TEXT("Flown in, metres"), FirstHit(Solids, Origin, Upstage).Get(0.0), 4.4 - 0.06, Centimetre);
-			TestTrue(TEXT("Flown out"), !Out || *Out > 5.0);
+			const TOptional<double> UnderHalf = FirstHit(Solids, Origin, Upstage);
+			// Its edge stands at its centre then, 22.24 m up.
+			TestEqual(TEXT("Halfway down, just over its edge, metres"), FirstHit(Solids, Origin + FVector(0.0, 0.3, 0.0), Upstage).Get(0.0), 4.4 - 0.06, Centimetre);
+
+			Frame.Show.BafflesDown = 1.0;
+			Solids.Pose(Frame);
+			TestEqual(TEXT("All the way down, metres"), FirstHit(Solids, Origin, Upstage).Get(0.0), 4.4 - 0.06, Centimetre);
+			TestTrue(TEXT("Rolled up"), !Out || *Out > 5.0);
+			TestTrue(TEXT("Halfway down, under its edge"), !UnderHalf || *UnderHalf > 5.0);
 		});
 	}
 }

@@ -19,9 +19,44 @@ namespace Perihelion::Envelope
 		return FMath::SmoothStep(Start, End, X);
 	}
 
+	/**
+	 * A move from 0 at `Start` to 1 at `End` at an even speed, which it rises to and falls from smoothly over `Ramp` at either end: a hoist's travel, which goes much further at one top speed
+	 * than a soft fade of the same length.
+	 */
+	inline double EvenMove(const double X, const double Start, const double End, const double Ramp)
+	{
+		const double Length = End - Start;
+		const double At = FMath::Clamp(X - Start, 0.0, Length);
+		const double Speed = 1.0 / (Length - Ramp);
+		// The way a smooth step of the speed covers by a share of its ramp, as a share of the ramp at full speed: a half at its end.
+		const auto RampWay = [](const double Unit) {
+			return Unit * Unit * Unit * (1.0 - 0.5 * Unit);
+		};
+
+		if (At < Ramp)
+		{
+			return Speed * Ramp * RampWay(At / Ramp);
+		}
+
+		if (At > Length - Ramp)
+		{
+			return 1.0 - Speed * Ramp * RampWay((Length - At) / Ramp);
+		}
+
+		return Speed * (At - Ramp / 2.0);
+	}
+
 	/** A raised cosine, 0 to 1, peaking where the angle (radians) is a whole turn. */
 	inline double Crest(const double Angle)
 	{
 		return 0.5 + 0.5 * FMath::Cos(Angle);
+	}
+
+	/**
+	 * The angle, radians, of a movement that turns once in a number of beats. A movement whose period divides the score's 192 beats meets itself where the score loops.
+	 */
+	inline double TurnAt(const double Beat, const double Period)
+	{
+		return Beat * UE_DOUBLE_TWO_PI / Period;
 	}
 }

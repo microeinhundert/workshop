@@ -45,7 +45,7 @@ namespace Perihelion
 		FRigSolids();
 
 		/**
-		 * Hangs the carriers' solids where a frame has them, and flies the baffles in or out. Allocates nothing.
+		 * Hangs the carriers' solids where a frame has them, and the baffles as far down as it lowers them. Allocates nothing.
 		 */
 		void Pose(const FShowFrame& Frame);
 
