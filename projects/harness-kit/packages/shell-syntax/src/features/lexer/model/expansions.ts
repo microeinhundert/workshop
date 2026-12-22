@@ -27,6 +27,24 @@ const BACKTICK_PAIR = /^`((?:[^`\\]|\\[\s\S])*)`/u;
 const BACKTICK_ESCAPE = /\\([`$\\])/gu;
 
 /**
+ * How many of some offsets, in ascending order, lie before another, found by halving the range between `low` and `high`
+ * it may be in: a pair holds as many escapes as characters, and each span asks twice.
+ */
+const countBefore = (offsets: readonly number[], offset: number, [low, high]: readonly [number, number] = [0, offsets.length]): number => {
+  if (low >= high) {
+    return low;
+  }
+
+  const middle = Math.floor((low + high) / 2);
+
+  const isBefore = Option.exists(Array.get(offsets, middle), (candidate) => {
+    return candidate < offset;
+  });
+
+  return countBefore(offsets, offset, isBefore ? [middle + 1, high] : [low, middle]);
+};
+
+/**
  * Where each offset of a backtick pair's text, with its escapes removed, sits in the caller's text: the caller's offset
  * of the text's first character, moved past every backslash removed before it, so that an escaped character's span
  * starts at its backslash.
@@ -42,14 +60,7 @@ const backtickOffsets = (lexer: Lexer, start: number, inner: string) => {
   );
 
   return (offset: number) => {
-    return lexer.callerOffset(
-      start +
-        1 +
-        offset +
-        Array.countBy(removed, (escaped) => {
-          return escaped < offset;
-        }),
-    );
+    return lexer.callerOffset(start + 1 + offset + countBefore(removed, offset));
   };
 };
 
@@ -337,7 +348,10 @@ export const lexArithmeticCommand = (lexer: Lexer): Option.Option<Word> => {
       return isAt(at, '(');
     }),
     Option.flatMap(() => {
-      return closingIndex(inside, '()', 2);
+      return closingIndex(lexer, inside, {
+        brackets: '()',
+        depth: 2,
+      });
     }),
     Option.filter((index) => {
       return pipe(inside, String.charAt(index - 1), Option.contains(')'));

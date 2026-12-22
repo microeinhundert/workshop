@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array } from 'effect';
+import { Array, pipe, String, Struct } from 'effect';
 
 import { invocations } from '#src/features/invocation/model/invocations.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
-import { TEST_LOCATION } from '#tests/helpers/invocation-summary.ts';
+import { summarize, TEST_LOCATION } from '#tests/helpers/invocation-summary.ts';
 
 /**
  * The words of every invocation of a command line, each as its text and whether it expands.
@@ -52,6 +52,12 @@ describe('the words of an invocation', () => {
         ['$A', true],
       ],
     ]);
+  });
+
+  it('are read past any number of options of a wrapper, and past the double dash that ends them', () => {
+    const commands = summarize(`env ${pipe('-i ', String.repeat(20_000))}-- git push`);
+
+    assert.deepStrictEqual(Array.map(commands, Struct.get('command')), ['git push']);
   });
 
   it('are those of the script a wrapper runs, in the invocation of its own', () => {

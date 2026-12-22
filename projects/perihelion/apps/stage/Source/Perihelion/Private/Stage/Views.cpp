@@ -1,6 +1,7 @@
 #include "Views.h"
 
 #include "Math/RotationMatrix.h"
+#include "UObject/Class.h"
 
 #include "PropsLayout.h"
 #include "StageSpace.h"
@@ -164,6 +165,21 @@ namespace Perihelion::Views
 			.Zoom = Zoom,
 			.FocusPoint = View == EPerihelionView::Solo ? SoloSetOrigin + SoloFixture : BoothWorktop,
 		};
+	}
+
+	/**
+	 * Each view's place, as its pose has it with nothing added by the watcher.
+	 */
+	FCameraPlaces Places(const int32 Act, const double Seconds)
+	{
+		FCameraPlaces Cameras;
+
+		for (int32 View = 0; View < ViewCount; ++View)
+		{
+			Cameras.Add(At(static_cast<EPerihelionView>(View), Act, Seconds, 1.0, 0.0, 0.0).Position);
+		}
+
+		return Cameras;
 	}
 
 	FTransform Placement(const FViewPose& Pose)

@@ -13,6 +13,7 @@
 #include "StagePart.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
+#include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -73,18 +74,33 @@ static double ShareBetween(const Perihelion::LaserBeams::FScan& Scan, const doub
 }
 
 /**
- * The lines of a frame among the rig as it hangs in it.
+ * The lines of a frame among the rig as it hangs in it, and among cameras where there are some.
  */
-static TArray<Perihelion::LaserBeams::FBeamLine> LinesIn(const Perihelion::FShowFrame& Frame)
+static TArray<Perihelion::LaserBeams::FBeamLine> LinesIn(const Perihelion::FShowFrame& Frame, const TConstArrayView<FVector> Cameras = {})
 {
 	using namespace Perihelion;
 
 	FRigSolids Solids;
 	Solids.Pose(Frame);
 	TArray<LaserBeams::FBeamLine> Lines;
-	LaserBeams::LinesOf(Frame, Solids, Lines);
+	LaserBeams::LinesOf(Frame, Solids, Cameras, Lines);
 
 	return Lines;
+}
+
+/**
+ * The light a set of lines carries, lumens.
+ */
+static double FluxOf(const TConstArrayView<Perihelion::LaserBeams::FBeamLine> Lines)
+{
+	double Flux = 0.0;
+
+	for (const Perihelion::LaserBeams::FBeamLine& Line : Lines)
+	{
+		Flux += Luminance(Line.Flux);
+	}
+
+	return Flux;
 }
 
 /**
@@ -140,6 +156,50 @@ static TPair<TArray<FTransform>, TArray<float>> LaserInstances(const APerihelion
 	Instances.Value = Beams->PerInstanceSMCustomData;
 
 	return Instances;
+}
+
+/**
+ * How many stretches of light a stage draws.
+ */
+static int32 ShownOn(const APerihelionStage& Shown)
+{
+	int32 Count = 0;
+
+	for (const FTransform& Box : LaserInstances(Shown).Key)
+	{
+		Count += Box.GetScale3D().IsNearlyZero() ? 0 : 1;
+	}
+
+	return Count;
+}
+
+/**
+ * The desk's command that holds one projector's single beam at a point of its scan field and darkens every other
+ * projector.
+ */
+static FPerihelionLasers OneBeam(const int32 Projector, const FVector2D& Aim)
+{
+	FPerihelionLasers Command;
+
+	for (int32 Index = 0; Index < Perihelion::LaserProjectorCount; ++Index)
+	{
+		FPerihelionLaser& Laser = Command.Lasers.AddDefaulted_GetRef();
+		Laser.Index = Index;
+		Laser.Parameters.Level = Index == Projector ? 1.0 : 0.0;
+	}
+
+	FPerihelionLaserParameters& Parameters = Command.Lasers[Projector].Parameters;
+	Parameters.Pattern = EPerihelionLaserPattern::Line;
+	Parameters.Beams = 1;
+	Parameters.Fill = 1.0;
+	Parameters.Phase = 0.0;
+	Parameters.Width = 0.0;
+	Parameters.Height = 0.0;
+	Parameters.Pan = Aim.X;
+	Parameters.Tilt = Aim.Y;
+	Parameters.Color = FLinearColor::Green;
+
+	return Command;
 }
 
 /**
@@ -481,6 +541,25 @@ void FLaserBeamsSpec::Define()
 			TestEqual(TEXT("Stretches that end elsewhere"), Wrong, 0);
 		});
 
+		It(TEXT("lets no light within half a cell of its map and 10 cm of a camera, and brings it back by the second cell"), [this]() {
+			// A cell of a map of 64 across 50 degrees is 0.78125 degrees. Ten metres out the zone is so dark within
+			// 0.1 + 10 tan(0.390625) = 0.168 m of the lens and done from 0.1 + 10 tan(1.5625) = 0.373 m on, and halfway
+			// between, 0.2705 m off, half the light passes.
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const FVector Camera = Projector.Aperture() + 10.0 * LaserBeams::Direction(Projector, FVector2D::ZeroVector);
+			const auto ShareAt = [&Camera](const double Metres) {
+				const FShowFrame Frame = Alone(1, {.Beams = 1, .Pan = FMath::RadiansToDegrees(FMath::Asin(Metres / 10.0)), .Color = FLinearColor::Green, .Level = 1.0});
+
+				return FluxOf(LinesIn(Frame, MakeArrayView(&Camera, 1))) / FluxOf(LinesIn(Frame));
+			};
+
+			TestEqual(TEXT("Into the lens"), ShareAt(0.0), 0.0);
+			TestEqual(TEXT("16 cm off it"), ShareAt(0.16), 0.0);
+			TestEqual(TEXT("27 cm off it"), ShareAt(0.2705), 0.5, 0.01);
+			TestEqual(TEXT("27 cm off it, on the other side"), ShareAt(-0.2705), 0.5, 0.01);
+			TestEqual(TEXT("38 cm off it"), ShareAt(0.38), 1.0, 1e-6);
+		});
+
 		It(TEXT("cuts a batten's shadow out of a sheet and leaves the sheet whole beside it"), [this]() {
 			// Aimed close to the batten's right end at x 9.5, so the sheet's right edge passes it.
 			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
@@ -558,7 +637,7 @@ void FLaserBeamsSpec::Define()
 			{
 				const FShowFrame Frame = Score::FrameAt(0.5 * Half, false);
 				Solids.Pose(Frame);
-				LaserBeams::LinesOf(Frame, Solids, Lines);
+				LaserBeams::LinesOf(Frame, Solids, {}, Lines);
 
 				if (Lines.Num() > Most)
 				{
@@ -567,17 +646,22 @@ void FLaserBeamsSpec::Define()
 				}
 			}
 
-			constexpr int32 Frames = 200;
-			const double Start = FPlatformTime::Seconds();
+			const auto MillisecondsOf = [&Solids, &Lines, &Fullest](const bool bHasCameras) {
+				constexpr int32 Frames = 200;
+				const double Start = FPlatformTime::Seconds();
 
-			for (int32 Each = 0; Each < Frames; ++Each)
-			{
-				Solids.Pose(Fullest);
-				LaserBeams::LinesOf(Fullest, Solids, Lines);
-			}
+				for (int32 Each = 0; Each < Frames; ++Each)
+				{
+					Solids.Pose(Fullest);
+					LaserBeams::LinesOf(Fullest, Solids, bHasCameras ? Views::Places(Fullest.Show.Clock.Act, Fullest.Show.Clock.Seconds) : FCameraPlaces(), Lines);
+				}
 
-			const double Milliseconds = (FPlatformTime::Seconds() - Start) * 1000.0 / Frames;
-			AddInfo(FString::Printf(TEXT("%d stretches of light at %.2f s: %.3f ms"), Most, Fullest.Show.Clock.Seconds, Milliseconds));
+				return (FPlatformTime::Seconds() - Start) * 1000.0 / Frames;
+			};
+
+			const double Without = MillisecondsOf(false);
+			const double Milliseconds = MillisecondsOf(true);
+			AddInfo(FString::Printf(TEXT("%d stretches of light at %.2f s: %.3f ms, %.3f ms with no camera to keep clear"), Most, Fullest.Show.Clock.Seconds, Milliseconds, Without));
 			TestTrue(TEXT("Something to draw"), Most > 0);
 			TestTrue(FString::Printf(TEXT("%.3f ms a frame"), Milliseconds), Milliseconds < 1.5);
 		});
@@ -653,6 +737,32 @@ void FLaserBeamsSpec::Define()
 				AddInfo(FString::Printf(TEXT("%d stretches of light at %.2f s"), Shown, Seconds));
 				TestEqual(FString::Printf(TEXT("Instances shown at %.2f s"), Seconds), Shown, Lines.Num());
 			}
+		});
+
+		It(TEXT("keep out of the crane's lens where the crane stands, not where a clock a console programs would have it"), [this]() {
+			constexpr double Held = 10.0;
+			constexpr double Clocked = 20.0;
+			FPerihelionTransport Transport;
+			Transport.Seconds = Held;
+			Transport.bIsPlaying = false;
+			Stage->SetTransport(Transport);
+			FPerihelionShowParameters Show;
+			Show.Clock.Seconds = Clocked;
+			Stage->SetShow(Show);
+
+			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
+			const auto ShownToward = [this, &Projector](const double CraneSeconds) {
+				const FVector Crane = Views::At(EPerihelionView::Crane, 0, CraneSeconds, 1.0, 0.0, 0.0).Position;
+				const FVector2D Aim = LaserBeams::AnglesTo(Projector, Crane - Projector.Aperture());
+				TestTrue(TEXT("The crane is in the projector's field"), LaserBeams::IsInField(Aim));
+				Stage->SetLasers(OneBeam(Projector.Index, Aim));
+				Stage->Tick(1.0f / 60.0f);
+
+				return ShownOn(*Stage);
+			};
+
+			TestEqual(TEXT("Beams drawn into the crane's lens"), ShownToward(Held), 0);
+			TestEqual(TEXT("Beams drawn to where the programmed clock would have it"), ShownToward(Clocked), 1);
 		});
 	});
 
