@@ -218,7 +218,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
   it.effect('does not judge the part of a line it read before the bound, whichever way it would answer', () => {
     return Effect.gen(function* () {
       const reasons = yield* Effect.forEach(
-        ['git -C /repo commit', 'git -C "$X" log'],
+        ['git -C /repo commit', 'git -C "$X" log', 'cd "$X"', 'if'],
         Effect.fnUntraced(function* (part: string) {
           const meter = makeMeter({
             isTimeUp: Function.constFalse,
@@ -244,7 +244,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision', (it)
         },
       );
 
-      assert.strictEqual(limitsAmong(reasons), 2);
+      assert.strictEqual(limitsAmong(reasons), 4);
     });
   });
 
