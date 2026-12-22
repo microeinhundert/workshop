@@ -11,6 +11,24 @@ const ERROR = {
 ruleTester.run('house/no-option-iteration', noOptionIteration, {
   invalid: [
     {
+      code: "import { Effect, Option } from 'effect'; const sent = Option.fromNullishOr(address).pipe(Effect.forEach(send, { concurrency: 1 }));",
+      errors: [
+        {
+          messageId: 'optionIterated',
+        },
+      ],
+      name: 'the data-last form, piped from an Option',
+    },
+    {
+      code: "import { Array, Effect, pipe } from 'effect'; const sent = pipe(addresses, Array.findFirst(isKnown), Effect.forEach(send));",
+      errors: [
+        {
+          messageId: 'optionIterated',
+        },
+      ],
+      name: 'the data-last form after a step that gives an Option',
+    },
+    {
       code: "import { Effect, Option } from 'effect'; const sent = Effect.forEach(Option.fromNullishOr(address), send, { concurrency: 1 });",
       errors: [
         {
@@ -47,6 +65,10 @@ ruleTester.run('house/no-option-iteration', noOptionIteration, {
     },
   ],
   valid: [
+    {
+      code: "import { Array, Effect, Option } from 'effect'; const sent = Option.fromNullishOr(address).pipe(Option.toArray, Effect.forEach(send)); const all = addresses.pipe(Array.map(normalized), Effect.forEach(send));",
+      name: 'a pipe over the list of an Option, or an array',
+    },
     {
       code: "import { Effect, Option } from 'effect'; const sent = Effect.forEach(Option.toArray(address), send);",
       name: 'the list of an Option, which holds its value or nothing',

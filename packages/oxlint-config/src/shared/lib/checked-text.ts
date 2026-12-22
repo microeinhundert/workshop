@@ -1,13 +1,11 @@
-import { Array, Data, Function, Match, Option, pipe } from 'effect';
+import { Array, Data, Function, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { namedDefinition } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
-import { stableConstInitializer } from './local-definitions.ts';
 import { isMemberNamed } from './member-name.ts';
-import { isNodeOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
-import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
@@ -56,24 +54,11 @@ const textOf = (schema: ESTree.Node): TextEvidence => {
 };
 
 /**
- * What a `const` of the file holds, for an expression that names one.
- */
-const constValue = (references: References, expression: ESTree.Node): Option.Option<ESTree.Node> => {
-  return pipe(
-    Option.liftPredicate(expression, isNodeOfType('Identifier')),
-    Option.flatMap((identifier) => {
-      return resolveVariable(references.sourceCode, identifier);
-    }),
-    Option.flatMap(stableConstInitializer),
-  );
-};
-
-/**
  * Whether one of the checks a schema is given is a check of its text, written out or held by a `const`.
  */
 const holdsTextCheck = (references: References, checks: readonly ESTree.Node[]): boolean => {
   return Array.some(checks, (check) => {
-    const written = Option.getOrElse(constValue(references, check), Function.constant(check));
+    const written = Option.getOrElse(namedDefinition(references.sourceCode, check), Function.constant(check));
 
     return holdsNode(written, references.sourceCode.visitorKeys, (node) => {
       return isReferenceTo(references, node, TEXT_CHECKS);
@@ -160,7 +145,7 @@ const schemaEvidence = (references: References, schema: ESTree.Node): TextEviden
         });
       }
 
-      return Option.match(constValue(references, node), {
+      return Option.match(namedDefinition(references.sourceCode, node), {
         onNone: Function.constant(NOT_UNCHECKED),
         onSome: textOf,
       });

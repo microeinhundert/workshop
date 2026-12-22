@@ -42,6 +42,11 @@ const ASSERTIONS = ['assert', 'assertFalse', 'assertTrue', 'expect'];
 const ASSERT_METHODS = 'assert.';
 
 /**
+ * The prefix of Chai's assertions that a value is not another one (`assert.notStrictEqual`, `assert.notInclude`, …).
+ */
+const NEGATED_METHODS = 'assert.not';
+
+/**
  * The assertions that check their value is false, so that given `Exit.isFailure` they assert a success.
  */
 const FALSITY_ASSERTIONS = ['assert.isFalse', 'assert.isNotTrue', 'assert.notOk', 'assertFalse'];
@@ -167,9 +172,10 @@ const kindTest = (references: References, node: ESTree.Node): Option.Option<stri
 };
 
 /**
- * The members of a narrowed value that say which failure it is: the failure of a `Result`, the message of a failure.
+ * The members of a narrowed value that say which failure it is: the cause of an `Exit`, the failure of a `Result`, the
+ * message of a failure.
  */
-const FAILURE_MEMBERS = ['failure', 'message'];
+const FAILURE_MEMBERS = ['cause', 'failure', 'message'];
 
 /**
  * Whether the file reads from the tested value which failure it is, so the test of its kind only narrows it for that
@@ -213,9 +219,14 @@ const kindTested = (references: References, node: ESTree.Node): Option.Option<st
 };
 
 /**
- * Whether an assertion compares the tag of a failure with `ShowHelp`, the failure of every refused command line.
+ * Whether an assertion says that the tag of a failure is `ShowHelp`, the failure of every refused command line; one
+ * that says it is not (`assert.notStrictEqual`) tells that failure from the one the test means.
  */
-const comparesShowHelp = ({ arguments: args }: ESTree.CallExpression): boolean => {
+const comparesShowHelp = (references: References, { arguments: args, callee }: ESTree.CallExpression): boolean => {
+  if (isReferenceStartingWith(references, callee, NEGATED_METHODS)) {
+    return false;
+  }
+
   return pipe(
     args,
     Array.take(2),
@@ -250,7 +261,7 @@ const assertedKind = (references: References, call: ESTree.CallExpression): Opti
     return Option.none();
   }
 
-  if (comparesShowHelp(call)) {
+  if (comparesShowHelp(references, call)) {
     return Option.some('showHelpAssertion');
   }
 

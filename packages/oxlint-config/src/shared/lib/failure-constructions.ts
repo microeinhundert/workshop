@@ -1,9 +1,14 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, type Predicate, String } from 'effect';
 import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
+import { calledDefinition } from './called-definition.ts';
+import { holdsNode } from './child-nodes.ts';
 import { FAILURES_SUFFIX, isFailureClass } from './failure-classes.ts';
+import { enclosingBoundary } from './function-boundary.ts';
 import { isMemberNamed } from './member-name.ts';
+import { containsNode, isRuntimeFunction } from './node-types.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from './references.ts';
+import { returnedExpressions } from './result-functions.ts';
 import { resolveVariable } from './scope.ts';
 
 /**
@@ -22,7 +27,7 @@ const CLI_FAILURES = 'CliError.';
 export type Construction = ESTree.CallExpression | ESTree.NewExpression;
 
 /**
- * The references a file's failures are read through, which `buildsFailure` takes.
+ * The references a file's failures are read through, which {@link givesFailure} takes.
  */
 export const failureReferences = (sourceCode: SourceCode): References => {
   return packageAndGlobalReferences(sourceCode, 'effect', 'effect/cli');
@@ -76,7 +81,7 @@ export const isConstruction = (node: ESTree.Node): node is Construction => {
  * (`PlatformError.systemError(…)`, `CliError.ShowHelp.make(…)`). A failure class of another package is not told from
  * any other class.
  */
-export const buildsFailure = (references: References, { callee, type }: Construction): boolean => {
+const buildsFailure = (references: References, { callee, type }: Construction): boolean => {
   if (type !== 'CallExpression') {
     return isFailureName(references, callee);
   }
@@ -90,4 +95,51 @@ export const buildsFailure = (references: References, { callee, type }: Construc
   }
 
   return isFailureName(references, callee.object) || isReferenceStartingWith(references, callee, CLI_FAILURES);
+};
+
+/**
+ * Whether a function builds a failure each time it is called: whatever it returns holds one that the call itself
+ * builds, not a function nested in it. The body of a generator runs later than its call.
+ */
+const buildsFailureWhenCalled = (references: References, definition: ESTree.Node): boolean => {
+  if (!isRuntimeFunction(definition) || definition.generator) {
+    return false;
+  }
+
+  const returned = returnedExpressions(references.sourceCode, definition);
+
+  /**
+   * Whether a node is a failure the call of the function builds, not a function nested in it.
+   */
+  const isBuiltByCall: Predicate.Predicate<ESTree.Node> = (node) => {
+    if (!isConstruction(node) || !buildsFailure(references, node)) {
+      return false;
+    }
+
+    return containsNode(Option.some(definition), enclosingBoundary(node));
+  };
+
+  return (
+    Array.isReadonlyArrayNonEmpty(returned) &&
+    Array.every(returned, (value) => {
+      return holdsNode(value, references.sourceCode.visitorKeys, isBuiltByCall);
+    })
+  );
+};
+
+/**
+ * Whether a call or a `new` gives a failure: it builds one itself, or it calls a function of the file that does.
+ */
+export const givesFailure = (references: References, node: Construction): boolean => {
+  if (buildsFailure(references, node)) {
+    return true;
+  }
+
+  if (node.type !== 'CallExpression') {
+    return false;
+  }
+
+  return Option.exists(calledDefinition(references.sourceCode, node), (definition) => {
+    return buildsFailureWhenCalled(references, definition);
+  });
 };

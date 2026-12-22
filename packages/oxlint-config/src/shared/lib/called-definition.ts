@@ -7,17 +7,24 @@ import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * What a call calls, when its callee names a `const` of the file: the `const`'s initializer, without the TypeScript
- * wrappers around it (an arrow function, an `Effect.fn(…)(…)`). None for a member, an import, a parameter and any other
- * callee, whose definition the file does not show.
+ * What an expression that names a `const` of the file holds: the `const`'s initializer, without the TypeScript wrappers
+ * around it. None for a member, an import, a parameter and any other expression, whose value the file does not show.
  */
-export const calledDefinition = (sourceCode: SourceCode, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+export const namedDefinition = (sourceCode: SourceCode, expression: ESTree.Node): Option.Option<ESTree.Node> => {
   return pipe(
-    Option.liftPredicate(unwrapSyntax<ESTree.Node>(call.callee), isNodeOfType('Identifier')),
+    Option.liftPredicate(unwrapSyntax(expression), isNodeOfType('Identifier')),
     Option.flatMap((name) => {
       return resolveVariable(sourceCode, name);
     }),
     Option.flatMap(stableConstInitializer),
     Option.map(unwrapSyntax),
   );
+};
+
+/**
+ * What a call calls, when its callee names a `const` of the file ({@link namedDefinition}): an arrow function, an
+ * `Effect.fn(…)(…)`.
+ */
+export const calledDefinition = (sourceCode: SourceCode, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  return namedDefinition(sourceCode, call.callee);
 };

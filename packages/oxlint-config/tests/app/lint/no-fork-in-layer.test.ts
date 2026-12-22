@@ -11,6 +11,16 @@ const ERROR = {
 ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
   invalid: [
     {
+      code: 'const poller = Layer.effectDiscard(Effect.matchEffect(connect, { onFailure: () => Effect.void, onSuccess: (socket) => Effect.forkScoped(read(socket)) }));',
+      errors: [ERROR],
+      name: 'a handler of an effect the layer runs',
+    },
+    {
+      code: 'const jobs = Layer.succeed(Jobs, Jobs.of({ start: (job) => Effect.forkDetach(job) }));',
+      errors: [ERROR],
+      name: 'a method that leaves its fiber in the runtime',
+    },
+    {
       code: "import { Effect as Fx, Layer as L } from 'effect'; const log = L.effectDiscard(Fx.gen(function* () { yield* Stream.runForEach(events, logEvent).pipe(Fx.forkScoped); }));",
       errors: [ERROR],
       name: 'aliased imports',
@@ -84,6 +94,14 @@ ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
     },
   ],
   valid: [
+    {
+      code: 'const jobs = Layer.succeed(Jobs, Jobs.of({ start: (job) => Effect.forkScoped(job) }));',
+      name: 'a method of the service, which forks in the scope of its caller',
+    },
+    {
+      code: "const jobs = Layer.effect(Jobs, Effect.gen(function* () { const queue = yield* Queues; return Jobs.of({ start: Effect.fn('Jobs.start')(function* (job) { return yield* Effect.forkChild(queue.run(job)); }) }); }));",
+      name: 'a method written as Effect.fn',
+    },
     'const watched = Effect.gen(function* () { const fibers = yield* FiberSet.make(); return yield* FiberSet.run(fibers, watch); });',
     'const started = Effect.forkScoped(Effect.forever(tick)).pipe(Effect.asVoid);',
     'const log = Layer.effectDiscard(Effect.gen(function* () { yield* register(tool); }));',

@@ -1,7 +1,7 @@
 import { Array, Function, HashSet, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { calledDefinition } from '../../shared/lib/called-definition.ts';
+import { calledDefinition, namedDefinition } from '../../shared/lib/called-definition.ts';
 import { droppedThrow } from '../../shared/lib/dropped-throws.ts';
 import { type FunctionLike, isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
@@ -161,46 +161,57 @@ const isFailureProperty = (references: References, call: ESTree.CallExpression, 
 };
 
 /**
- * The function a property of a handler object holds.
+ * The handler a property of a handler object holds.
  */
-const propertyFunction = (references: References, call: ESTree.CallExpression, property: ESTree.Node): Option.Option<FunctionLike> => {
+const propertyHandler = (references: References, call: ESTree.CallExpression, property: ESTree.Node): Option.Option<ESTree.Node> => {
   return pipe(
     Option.liftPredicate(property, isNodeOfType('Property')),
     Option.filter((candidate) => {
       return isFailureProperty(references, call, candidate);
     }),
     Option.map(({ value }) => {
-      return unwrapSyntax(value);
+      return value;
     }),
-    Option.filter(isFunctionLike),
   );
 };
 
 /**
- * The failure handlers a call is given: its function arguments, or for an object-taking function the functions of its
- * object arguments.
+ * The arguments of a call that may be failure handlers: all of them, or for an object-taking function the handlers its
+ * object arguments hold.
  */
-const handlerFunctions = (references: References, call: ESTree.CallExpression): readonly FunctionLike[] => {
-  const isHandlerObject = isReferenceTo(references, call.callee, HANDLER_OBJECTS);
+const possibleHandlers = (references: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
+  if (!isReferenceTo(references, call.callee, HANDLER_OBJECTS)) {
+    return call.arguments;
+  }
 
-  return Array.flatMap(call.arguments, (argument): readonly FunctionLike[] => {
-    const unwrapped = unwrapSyntax(argument);
-
-    if (isHandlerObject) {
-      return Match.value(unwrapped).pipe(
-        Match.discriminator('type')('ObjectExpression', ({ properties }) => {
-          return Array.getSomes(
-            Array.map(properties, (property) => {
-              return propertyFunction(references, call, property);
-            }),
-          );
-        }),
-        Match.orElse(Function.constant([])),
-      );
-    }
-
-    return Array.filter([unwrapped], isFunctionLike);
+  return Array.flatMap(call.arguments, (argument): readonly ESTree.Node[] => {
+    return Match.value(unwrapSyntax<ESTree.Node>(argument)).pipe(
+      Match.discriminator('type')('ObjectExpression', ({ properties }) => {
+        return Array.getSomes(
+          Array.map(properties, (property) => {
+            return propertyHandler(references, call, property);
+          }),
+        );
+      }),
+      Match.orElse(Function.constant([])),
+    );
   });
+};
+
+/**
+ * What a handler written out returns without having seen the failure: the returns of a function that takes no
+ * parameter, and the value of `Function.constant(value)`; nothing for any other expression.
+ */
+const blindReturns = (references: References, handler: ESTree.Node): readonly ESTree.Node[] => {
+  if (handler.type === 'CallExpression' && isReferenceTo(references, handler.callee, ['Function.constant'])) {
+    return handler.arguments;
+  }
+
+  if (!isFunctionLike(handler) || !takesNoParameters(handler)) {
+    return [];
+  }
+
+  return returnedExpressions(references.sourceCode, handler);
 };
 
 /**
@@ -273,15 +284,17 @@ const isFailureOfHelper = (references: References, returned: ESTree.Node): boole
 };
 
 /**
- * Whether a handler takes no parameter and returns a new failure, written in place or built by a helper of the file.
+ * Whether a handler, written out or held by a `const` of the file, returns a new failure without having seen the one it
+ * handles; the new one is written in place or built by a helper of the file.
  */
-const discardsFailure = (references: References, handler: FunctionLike): boolean => {
-  return (
-    takesNoParameters(handler) &&
-    Array.some(returnedExpressions(references.sourceCode, handler), (returned) => {
-      return isNewFailure(references, returned) || isFailureOfHelper(references, returned);
-    })
-  );
+const discardsFailure = (references: References, handler: ESTree.Node): boolean => {
+  const written = Option.getOrElse(namedDefinition(references.sourceCode, handler), () => {
+    return unwrapSyntax(handler);
+  });
+
+  return Array.some(blindReturns(references, written), (returned) => {
+    return isNewFailure(references, returned) || isFailureOfHelper(references, returned);
+  });
 };
 
 /**
@@ -291,8 +304,10 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
  * `Effect.catchFilter`, `Effect.catchTag` and `Effect.catchTags` that takes no parameter and returns a failure built
  * with `X.make({ … })` or `new X({ … })` (directly or as `Effect.fail(…)`), or by a function of the file that returns
  * nothing else (`() => notFound(root)`): the failure it handles is thrown away, so the new one cannot name it as its
- * `cause`. Only the handler's own returned expressions are looked at; a failure built in a nested function, by an
- * imported function or from a handler that takes the failure, is left alone, as are the handlers of failures that
+ * `cause`. A handler may be named (`Effect.mapError(refusal)`, a `const` of the file) or a constant
+ * (`Function.constant(X.make({ … }))`). Only the handler's own returned expressions are looked at; a failure built in a
+ * nested function, by an imported function, held by a name (`() => failure`) or from a handler that takes the failure,
+ * is left alone, as are the handlers of failures that
  * carry nothing (`catchTag` and `catchTags` of `NoSuchElementError` or `TimeoutError`, and a handler mapping the
  * failure of an effect built directly with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`,
  * called or passed as the pipe step before it). It also rejects an `onFailure` of a `Result.match` over a `Result.try`
@@ -320,7 +335,7 @@ export const noDiscardedFailureCause = defineRule({
           return;
         }
 
-        Array.forEach(handlerFunctions(references, node), (handler) => {
+        Array.forEach(possibleHandlers(references, node), (handler) => {
           if (discardsFailure(references, handler)) {
             context.report({
               messageId: 'discardedCause',

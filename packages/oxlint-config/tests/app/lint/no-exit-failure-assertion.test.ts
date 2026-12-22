@@ -123,6 +123,14 @@ describe('house/no-exit-failure-assertion', () => {
     ],
     valid: [
       {
+        code: `${IMPORTS}const exit = run(program); assert(Exit.isFailure(exit)); assert.isTrue(Cause.hasDies(exit.cause));`,
+        name: 'an Exit narrowed to the cause the test then reads',
+      },
+      {
+        code: `${IMPORTS}assert.notStrictEqual(failure._tag, 'ShowHelp');`,
+        name: 'a failure that is no refused command line',
+      },
+      {
         code: `${IMPORTS}assert.isFalse(Exit.isFailure(exit));`,
         name: 'assert.isFalse, which asserts a success',
       },

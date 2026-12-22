@@ -38,6 +38,10 @@ const INVALID_CODE = [
   'const notFound = (root) => Effect.fail(Failed.make({ reason: root })); effect.pipe(Effect.catchTag("NotFound", () => notFound(root)));',
   'const notFound = (root) => Failed.make({ reason: root }); effect.pipe(Effect.catch(() => Effect.fail(notFound(root))));',
   'effect.pipe(Effect.catch(() => { if (isOptional) { return Effect.void; } else { return Failed.make({ reason }); } }));',
+  'const refusal = () => { return Failed.make({ reason }); }; effect.pipe(Effect.mapError(refusal));',
+  'const refusal = () => Failed.make({ reason }); Effect.tryPromise({ try: () => fetch(url), catch: refusal });',
+  'effect.pipe(Effect.mapError(Function.constant(Failed.make({ reason }))));',
+  'effect.pipe(Effect.catchTags({ NotFound: Function.constant(Effect.fail(Failed.make({ reason }))) }));',
 ];
 
 /**
@@ -122,6 +126,9 @@ ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
     'effect.pipe(Effect.catchTag("NotFound", () => Effect.succeed(Fallback.make({ value }))));',
     'effect.pipe(Effect.catch(() => Effect.succeed(Option.none())));',
     'effect.pipe(Effect.mapError(() => failure));',
+    'const refusal = (cause) => Failed.make({ cause }); effect.pipe(Effect.mapError(refusal));',
+    'effect.pipe(Effect.catch(Function.constant(Effect.succeed(0))));',
+    'effect.pipe(Effect.catchTag("TimeoutError", Function.constant(Effect.fail(Failed.make({ reason })))));',
     'effect.pipe(Effect.mapError(() => Failed.make(reason)));',
     'effect.pipe(Effect.mapError(() => build(() => Failed.make({ reason }))));',
     'effect.pipe(Effect.mapBoth({ onFailure: (cause) => Failed.make({ cause }), onSuccess: () => Done.make({ value }) }));',

@@ -1,61 +1,10 @@
-import { Array, Option, pipe, type Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, pipe } from 'effect';
+import { defineRule } from 'vite-plus/lint/plugins';
 
-import { calledDefinition } from '../../shared/lib/called-definition.ts';
-import { holdsNode } from '../../shared/lib/child-nodes.ts';
-import { buildsFailure, type Construction, failureReferences, isConstruction } from '../../shared/lib/failure-constructions.ts';
+import { type Construction, failureReferences, givesFailure, isConstruction } from '../../shared/lib/failure-constructions.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { containsNode, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import type { References } from '../../shared/lib/references.ts';
-import { returnedExpressions } from '../../shared/lib/result-functions.ts';
-
-/**
- * Whether a function builds a failure each time it is called: whatever it returns holds one that the call itself
- * builds, not a function nested in it. The body of a generator runs later than its call.
- */
-const buildsFailureWhenCalled = (references: References, definition: ESTree.Node): boolean => {
-  if (!isRuntimeFunction(definition) || definition.generator) {
-    return false;
-  }
-
-  const returned = returnedExpressions(references.sourceCode, definition);
-
-  /**
-   * Whether a node is a failure the call of the function builds, not a function nested in it.
-   */
-  const isBuiltByCall: Predicate.Predicate<ESTree.Node> = (node) => {
-    if (!isConstruction(node) || !buildsFailure(references, node)) {
-      return false;
-    }
-
-    return containsNode(Option.some(definition), enclosingBoundary(node));
-  };
-
-  return (
-    Array.isReadonlyArrayNonEmpty(returned) &&
-    Array.every(returned, (value) => {
-      return holdsNode(value, references.sourceCode.visitorKeys, isBuiltByCall);
-    })
-  );
-};
-
-/**
- * Whether a call or a `new` gives a failure: it builds one itself, or it calls a function of the module that does.
- */
-const givesFailure = (references: References, node: Construction): boolean => {
-  if (buildsFailure(references, node)) {
-    return true;
-  }
-
-  if (node.type !== 'CallExpression') {
-    return false;
-  }
-
-  return Option.exists(calledDefinition(references.sourceCode, node), (definition) => {
-    return buildsFailureWhenCalled(references, definition);
-  });
-};
 
 /**
  * Whether a call or a `new` gives a failure of its own as the module loads: outside every function, and not inside

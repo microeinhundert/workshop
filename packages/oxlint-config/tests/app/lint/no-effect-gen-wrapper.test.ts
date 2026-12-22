@@ -13,6 +13,15 @@ ruleTester.run('house/no-effect-gen-wrapper', noEffectGenWrapper, {
       name: 'a command handler with a block body',
     },
     {
+      code: "import { Command } from 'effect/cli'; const status = Command.make('status', { root }).pipe(Command.withHandler(({ root }) => Effect.gen(function* () { yield* show(root); })));",
+      errors: [
+        {
+          messageId: 'commandHandler',
+        },
+      ],
+      name: 'a command handler given after the command is made',
+    },
+    {
       code: "import { Command } from 'effect/cli'; const status = Command.make('status', {}, () => Effect.gen(function* () { yield* show(); }).pipe(Effect.scoped));",
       errors: [
         {

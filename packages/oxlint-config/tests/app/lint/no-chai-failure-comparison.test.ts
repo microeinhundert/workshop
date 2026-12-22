@@ -39,8 +39,27 @@ ruleTester.run('house/no-chai-failure-comparison', noChaiFailureComparison, {
       errors: [ERROR],
       name: 'an error of the command line',
     },
+    {
+      code: `${IMPORTS}const expected = LineBusy.make({ message: 'busy' }); assert.deepStrictEqual(failure, expected);`,
+      errors: [ERROR],
+      name: 'a failure held by a constant',
+    },
+    {
+      code: `${IMPORTS}const busy = (message) => { return LineBusy.make({ message }); }; assert.deepStrictEqual(failures, [busy('a'), { reason: busy('b') }]);`,
+      errors: [ERROR],
+      name: 'failures a helper of the test builds, in a list and an object',
+    },
+    {
+      code: `${IMPORTS}assert.sameDeepMembers(failures, [LineBusy.make({ message: 'busy' })]);`,
+      errors: [ERROR],
+      name: 'a comparison of the members of a list',
+    },
   ],
   valid: [
+    {
+      code: `${IMPORTS}assert.deepStrictEqual(printed, [LineBusy.make({ message: 'busy' }).message, wordsOf(LineBusy.make({ message: 'b' }))]);`,
+      name: 'a field of a failure, and what a function makes of one',
+    },
     {
       code: "import { deepStrictEqual } from '@effect/vitest/utils'; import { LineBusy } from '#src/shared/model/line-failures.ts'; deepStrictEqual(failure, LineBusy.make({ message: 'busy' }));",
       name: 'the comparison of every field',
