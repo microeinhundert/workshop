@@ -24,9 +24,13 @@ namespace Perihelion
 		constexpr double RestingOffset = 1e-9;
 
 		/**
-		 * The trusses of the rig, the rails first and then the flown battens, and the baffles' line after theirs.
+		 * The trusses on hoists, the rails first and then the flown battens.
 		 */
 		constexpr int32 TrussCount = RailCount + FlownBattenCount;
+
+		/**
+		 * The index of the baffles' line among the hoists: the one after the trusses' two each.
+		 */
 		constexpr int32 BafflesLine = 2 * TrussCount;
 
 		/**
@@ -112,6 +116,9 @@ namespace Perihelion
 
 	void FHoistMechanics::Show(FShowFrame& Frame, const double Seconds) const
 	{
+		/**
+		 * Where a hoist's end hangs that part of a step after the last one, metres.
+		 */
 		const auto HeightAt = [this, Seconds](const int32 Index) {
 			return Lines[Index].Motion.Position + Lines[Index].Motion.Velocity * Seconds;
 		};

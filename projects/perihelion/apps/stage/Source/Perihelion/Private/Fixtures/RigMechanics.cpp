@@ -129,13 +129,40 @@ namespace Perihelion
 		}
 	}
 
+	/**
+	 * What a head's smoothed motors head for, each in its motor's own unit (`FMotors`), and how fast pan and tilt may
+	 * go there.
+	 */
 	struct FRigMechanics::FMotorTargets
 	{
+		/**
+		 * The pan, degrees, within the head's travel.
+		 */
 		double Pan = 0.0;
+
+		/**
+		 * The tilt, degrees, within the head's travel.
+		 */
 		double Tilt = 0.0;
+
+		/**
+		 * The share of the zoom carriage's travel.
+		 */
 		double Zoom = 0.0;
+
+		/**
+		 * The share of the focus carriage's travel.
+		 */
 		double Focus = 0.0;
+
+		/**
+		 * The pan's limits at the state's move speed.
+		 */
 		FLimits PanLimits;
+
+		/**
+		 * The tilt's limits at the state's move speed.
+		 */
 		FLimits TiltLimits;
 	};
 

@@ -41,6 +41,9 @@ namespace Perihelion::Mechanics
 
 	bool FSmoothedMotion::IsRestingOn(const double Target) const
 	{
+		/**
+		 * Whether a motion stands on the target.
+		 */
 		const auto RestsThere = [Target](const FMotion& Motion) {
 			return Motion.Position == Target && Motion.Velocity == 0.0;
 		};

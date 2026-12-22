@@ -13,8 +13,8 @@ namespace Perihelion
 	 * Where every moving head of the rig really is: each function's motor, lens carriage, flag, wheel and blade moving
 	 * toward the desk's target at the personality's speeds (`FFixturePersonality::Speeds`), so that what the stage
 	 * draws is the head's actual state, never the target. The desk runs it in whole steps of its frames, a target each,
-	 * as a fixture takes a desk's DMX frames, and asks for the state a part of a step later (`Show`), so the state at a
-	 * moment does not depend on the stage's frames that led to it. It allocates once, when it is made.
+	 * as a fixture takes a desk's DMX frames, and asks for the state a part of a step later, so the state at a moment
+	 * does not depend on the stage's frames that led to it. It allocates once, when it is made.
 	 */
 	class FRigMechanics
 	{
@@ -54,9 +54,6 @@ namespace Perihelion
 		double ClockAt(double Seconds) const;
 
 	private:
-		/**
-		 * The targets of a head's smoothed motors, in their own units, and their limits.
-		 */
 		struct FMotorTargets;
 
 		/**
@@ -66,9 +63,13 @@ namespace Perihelion
 		struct FMotors
 		{
 			/**
-			 * Degrees.
+			 * The yoke about the base's axis, degrees.
 			 */
 			Mechanics::FSmoothedMotion Pan;
+
+			/**
+			 * The head in the yoke, degrees from the base's axis.
+			 */
 			Mechanics::FSmoothedMotion Tilt;
 
 			/**
@@ -88,24 +89,99 @@ namespace Perihelion
 		 */
 		struct FParts
 		{
+			/**
+			 * The dimmer, 0 to 1 of full output.
+			 */
 			Mechanics::FMotion Dimmer;
+
+			/**
+			 * The cyan flag, 0 (out) to 1 (fully in).
+			 */
 			Mechanics::FMotion Cyan;
+
+			/**
+			 * The magenta flag, 0 (out) to 1 (fully in).
+			 */
 			Mechanics::FMotion Magenta;
+
+			/**
+			 * The yellow flag, 0 (out) to 1 (fully in).
+			 */
 			Mechanics::FMotion Yellow;
+
+			/**
+			 * The colour correction, 0 (the source's white) to 1 (its warmest).
+			 */
 			Mechanics::FMotion Cto;
+
+			/**
+			 * The colour wheel, slots from its open one.
+			 */
 			Mechanics::FMotion ColorWheel;
+
+			/**
+			 * The iris, 0 (closed to its smallest) to 1 (open).
+			 */
 			Mechanics::FMotion Iris;
+
+			/**
+			 * The light frost, 0 (out) to 1 (fully in).
+			 */
 			Mechanics::FMotion LightFrost;
+
+			/**
+			 * The heavy frost, 0 (out) to 1 (fully in).
+			 */
 			Mechanics::FMotion HeavyFrost;
+
+			/**
+			 * The rotating gobos' wheel, slots from its open one.
+			 */
 			Mechanics::FMotion GoboWheel;
+
+			/**
+			 * The rotating gobo in its slot, degrees within half a turn of 0.
+			 */
 			Mechanics::FMotion GoboAngle;
+
+			/**
+			 * The static gobos' wheel, which may spin, slots within half a turn of its open one.
+			 */
 			Mechanics::FMotion StaticGobo;
+
+			/**
+			 * The animation wheel's arm, 0 (out) to 1 (fully in).
+			 */
 			Mechanics::FMotion AnimationInsertion;
+
+			/**
+			 * The animation wheel, degrees from 0 to 360: it has no index, so it stands wherever it has turned to.
+			 */
 			Mechanics::FMotion AnimationAngle;
+
+			/**
+			 * The prism's arm, 0 (out) to 1 (in).
+			 */
 			Mechanics::FMotion PrismInsertion;
+
+			/**
+			 * The prism on its arm, degrees within half a turn of 0.
+			 */
 			Mechanics::FMotion PrismAngle;
+
+			/**
+			 * The framing blades' travel into the beam, 0 (out) to 1 (past the centre), clockwise from the top.
+			 */
 			Mechanics::FMotion BladeInsertion[4];
+
+			/**
+			 * The framing blades' angles against their own edges of the gate, degrees, in the same order.
+			 */
 			Mechanics::FMotion BladeAngle[4];
+
+			/**
+			 * The whole framing module, degrees.
+			 */
 			Mechanics::FMotion FramingRotation;
 
 			/**
@@ -120,7 +196,14 @@ namespace Perihelion
 		 */
 		struct FHead
 		{
+			/**
+			 * Its smoothed motors.
+			 */
 			FMotors Motors;
+
+			/**
+			 * Its light parts.
+			 */
 			FParts Parts;
 		};
 
