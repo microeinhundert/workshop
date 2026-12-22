@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { unindent } from '@microeinhundert/effect-kit';
 import { writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
@@ -162,6 +163,32 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(bytes, NOT_UTF_8);
       assert.deepStrictEqual(printed, ['left Source/Bars.h as it is: it is not UTF-8, so writing its comments would change its other bytes', `Source/Bars.h:1 ${ONE_LINE}`, `Source/Bars.h:4 ${UNDOCUMENTED}`]);
+    });
+  });
+
+  it.effect('reports the path of a document in a comment that the repository does not hold from its root, and none of a site or a pattern', () => {
+    return Effect.gen(function* () {
+      const root = yield* stageRepository({
+        'docs/haze.md': '# Haze\n',
+        'Source/Haze.h': unindent`
+          /**
+           * The haze (\`apps/stage/docs/haze.md\`), as docs/haze.md
+           * measures it, https://example.com/docs/haze.md and \`<Stage>/docs/*.md\` tell and apps/stage/docs/gone.md told.
+           */
+          constexpr double Haze = 1.0; // Read off haze.md.
+
+        `,
+      });
+
+      yield* runComments(root, ['Source/Haze.h']);
+
+      const printed = yield* TestConsole.logLines;
+
+      assert.deepStrictEqual(printed, [
+        'Source/Haze.h:2 document-path: `docs/haze.md` is no document of the repository: write its path from the repository root.',
+        'Source/Haze.h:3 document-path: `apps/stage/docs/gone.md` is no document of the repository: write its path from the repository root.',
+        'Source/Haze.h:5 document-path: `haze.md` is no document of the repository: write its path from the repository root.',
+      ]);
     });
   });
 });

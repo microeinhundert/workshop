@@ -8,6 +8,7 @@ import { membersInTypeDocs } from '#src/features/comments/model/member-doc-rule.
 import { prohibitedProse } from '#src/features/comments/model/prose-rules.ts';
 import { DEEPEST_BLOCK } from '#src/features/comments/model/source-declarations.ts';
 import { type SourceText, unpairedBracket } from '#src/features/comments/model/source-text.ts';
+import { labelledSpecs } from '#src/features/comments/model/spec-name-rule.ts';
 
 /**
  * The bracket that no other closes or opens, past which the declarations are not to be told from the code.
@@ -46,12 +47,12 @@ const deepBlocks = ({ unread }: CommentedSource): readonly CommentFinding[] => {
 /**
  * The rules, in the order the findings of one line are listed.
  */
-const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, wideComments];
+const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, labelledSpecs, wideComments];
 
 /**
  * Findings in the order of their lines.
  */
-const BY_LINE = Order.mapInput(Number.Order, ({ line }: CommentFinding) => {
+export const BY_LINE = Order.mapInput(Number.Order, ({ line }: CommentFinding) => {
   return line;
 });
 

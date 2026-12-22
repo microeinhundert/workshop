@@ -244,4 +244,35 @@ describe('Comment findings', () => {
 
     assert.deepStrictEqual(found, ['3 unreadable: this bracket has no pair, so what lies below it is not checked: let both branches of an `#if` open and close what they open.']);
   });
+
+  it('reports an issue number in the name of a specification, a group or a case, and none in what a case checks', () => {
+    const found = reports(
+      'DeskSpec.cpp',
+      unindent`
+        /**
+         * The desk.
+         */
+        BEGIN_DEFINE_SPEC(FDeskSpec, "Perihelion.Desk.#2101", EAutomationTestFlags::ProductFilter)
+        END_DEFINE_SPEC(FDeskSpec)
+
+        void FDeskSpec::Define()
+        {
+        \tDescribe(TEXT("a desk (#2384)"), [this]() {
+        \t\tIt(TEXT("holds a cue")
+        \t\t\tTEXT(" once (#2423)"), [this]() {
+        \t\t\tTestEqual(TEXT("The answer names #2458"), Desk.Name(), TEXT("#2458"));
+        \t\t});
+        \t\tIt(TEXT("lights its first of 12 heads"), [this]() {
+        \t\t});
+        \t});
+        }
+      `,
+    );
+
+    assert.deepStrictEqual(found, [
+      '4 spec-name: `#2101` labels a specification: say in its name what the code does now; the issue belongs in the commit.',
+      '9 spec-name: `#2384` labels a specification: say in its name what the code does now; the issue belongs in the commit.',
+      '11 spec-name: `#2423` labels a specification: say in its name what the code does now; the issue belongs in the commit.',
+    ]);
+  });
 });

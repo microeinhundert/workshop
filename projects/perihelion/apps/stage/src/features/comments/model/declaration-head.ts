@@ -1,6 +1,6 @@
 import { Array, Function, HashMap, Match, Number, Option, pipe, String, Tuple } from 'effect';
 
-import { type CodeToken, type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt, tokensBetween } from '#src/features/comments/model/source-text.ts';
 
 /**
  * A part of a declaration before its body or value: a name (a keyword, a type, the declared name, an operator's name),
@@ -211,17 +211,6 @@ const colonPart = (source: SourceText, index: number, hasParameters: boolean): H
  * The marks that make what stands after them in brackets a pointer or a reference.
  */
 const POINTER_MARKS = ['*', '&', '&&'];
-
-/**
- * The tokens between two indexes.
- */
-const tokensBetween = (source: SourceText, from: number, to: number): readonly CodeToken[] => {
-  return Array.unfold(from, (index) => {
-    return Option.liftPredicate(Tuple.make(tokenAt(source, index), index + 1), () => {
-      return index < to;
-    });
-  });
-};
 
 /**
  * The name inside the brackets of a pointer to a function, `(*OnBeat)(…)`, or to a method, `(FDesk::*Reader)(…)`, as

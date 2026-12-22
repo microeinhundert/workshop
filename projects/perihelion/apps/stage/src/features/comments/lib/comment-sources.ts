@@ -1,7 +1,7 @@
-import { gitFind, gitText } from '@microeinhundert/git';
+import { gitFind } from '@microeinhundert/git';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
-import { askGit, GIT_DEADLINE } from '#src/features/comments/lib/comment-git.ts';
+import { askGit, GIT_DEADLINE, repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
 import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
 import { languageOf } from '#src/features/comments/model/source-language.ts';
 
@@ -86,9 +86,9 @@ const placeOf = (folders: readonly string[]) => {
  */
 const placesOf = Effect.fnUntraced(function* (root: string, names: readonly string[]) {
   const path = yield* Path.Path;
-  const up = yield* askGit(gitText(root, ['rev-parse', '--show-cdup'], GIT_DEADLINE));
+  const repository = yield* repositoryFolder(root);
 
-  const found = yield* Effect.forEach(names, placeOf([root, path.resolve(root, up)]), {
+  const found = yield* Effect.forEach(names, placeOf([root, repository]), {
     concurrency: 1,
   });
 

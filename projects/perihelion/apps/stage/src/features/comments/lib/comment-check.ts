@@ -1,16 +1,18 @@
-import { Array, Console, Effect, FileSystem, Function, HashMap, Option, Path, String } from 'effect';
+import { Array, Boolean, Console, Effect, FileSystem, Function, HashMap, Option, Path, pipe, String } from 'effect';
 
 import { type Changes, changesSince } from '#src/features/comments/lib/comment-changes.ts';
+import { repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
 import { namedSources, SOURCE_FOLDERS } from '#src/features/comments/lib/comment-sources.ts';
 import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 import { linesOf } from '#src/features/comments/model/comment-block.ts';
 import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
 import { findingAmong } from '#src/features/comments/model/comment-finding.ts';
-import { findingsOf } from '#src/features/comments/model/comment-findings.ts';
+import { BY_LINE, findingsOf } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
+import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { type FileText, fileText } from '#src/features/comments/model/file-text.ts';
-import { sourceOf } from '#src/features/comments/model/source-text.ts';
+import { sourceOf, type SourceText } from '#src/features/comments/model/source-text.ts';
 import { counted } from '#src/shared/model/counted.ts';
 
 /**
@@ -116,31 +118,63 @@ const fixFiles = Effect.fnUntraced(function* ({ root, shouldFix }: CommentCheck,
 });
 
 /**
+ * The paths of documents in the comments of a file that the repository does not hold.
+ */
+const missingDocuments = Effect.fnUntraced(function* (repository: string, source: SourceText) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const missing = yield* Effect.filter(
+    namedDocuments(source),
+    (document) => {
+      return Effect.map(fileSystem.exists(path.join(repository, document.path)), Boolean.not);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.map(missing, missingDocument);
+});
+
+/**
  * What is wrong in a file on the lines checked.
  */
-const checkedFile = ({ changes, file, held }: ReadFile): CheckedFile => {
-  const findings = findingsOf(sourceOf(file, held.text));
+const checkedFile = (repository: string) => {
+  return Effect.fnUntraced(function* ({ changes, file, held }: ReadFile) {
+    const source = sourceOf(file, held.text);
+    const missing = yield* missingDocuments(repository, source);
+    const findings = pipe(findingsOf(source), Array.appendAll(missing), Array.sort(BY_LINE));
 
-  return {
-    file,
-    findings: Option.match(changes, {
-      onNone: Function.constant(findings),
-      onSome: (lines) => {
-        return Array.getSomes(Array.map(findings, findingAmong(lines)));
-      },
-    }),
-  };
+    const checked: CheckedFile = {
+      file,
+      findings: Option.match(changes, {
+        onNone: Function.constant(findings),
+        onSome: (lines) => {
+          return Array.getSomes(Array.map(findings, findingAmong(lines)));
+        },
+      }),
+    };
+
+    return checked;
+  });
 };
 
 /**
  * What is wrong in each of some files on the lines checked.
  */
 const checkedFiles = Effect.fnUntraced(function* ({ root }: CommentCheck, files: readonly string[], changes: Option.Option<Changes>) {
-  const read = yield* Effect.forEach(files, readFile(root, changes), {
-    concurrency: 1,
-  });
+  const repository = yield* repositoryFolder(root);
 
-  return Array.map(read, checkedFile);
+  return yield* Effect.forEach(
+    files,
+    (file) => {
+      return Effect.flatMap(readFile(root, changes)(file), checkedFile(repository));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 /**

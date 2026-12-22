@@ -67,6 +67,17 @@ export const tokenBefore = (source: SourceText, index: number): CodeToken => {
 };
 
 /**
+ * The tokens between two indexes.
+ */
+export const tokensBetween = (source: SourceText, from: number, to: number): readonly CodeToken[] => {
+  return Array.unfold(from, (index) => {
+    return Option.liftPredicate(Tuple.make(tokenAt(source, index), index + 1), () => {
+      return index < to;
+    });
+  });
+};
+
+/**
  * Whether a token is a comment.
  */
 const isComment = ({ kind }: SourceToken) => {
