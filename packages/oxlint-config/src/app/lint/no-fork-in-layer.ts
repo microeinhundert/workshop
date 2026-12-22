@@ -1,11 +1,11 @@
 import { Array, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
+import { isInLayer } from '../../shared/lib/layer-constructions.ts';
+import { parentOfType } from '../../shared/lib/node-types.ts';
+import { comesFromOutside, providesOuterScope } from '../../shared/lib/outer-scopes.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { providesOuterScope, serviceMethodAround } from '../../shared/lib/service-methods.ts';
+import { callersFunctionAround } from '../../shared/lib/service-methods.ts';
 
 /**
  * The functions that run an effect in a fiber of a fiber collection, which forks it as `Effect.fork*` does, and the
@@ -38,56 +38,37 @@ const isFork = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a node is a call of a function of `Layer`, such as `Layer.effectDiscard(…)`.
+ * Whether a fork of `Effect.forkIn` names a scope that the given function declares, as a parameter or in its body.
  */
-const isLayerCall = (references: References, node: ESTree.Node): boolean => {
-  return node.type === 'CallExpression' && isReferenceStartingWith(references, node.callee, 'Layer.');
-};
+const forksIntoOwnScope = (references: References, fork: ESTree.Node, fn: ESTree.Node): boolean => {
+  if (!isReferenceTo(references, fork, ['Effect.forkIn'])) {
+    return false;
+  }
 
-/**
- * Whether a node reads a function of `Layer` or calls one, as a step of a pipe does: `Layer.effectDiscard` or
- * `Layer.effect(Tag)`.
- */
-const isLayerStep = (references: References, node: ESTree.Node): boolean => {
-  return isReferenceStartingWith(references, node, 'Layer.') || isLayerCall(references, node);
-};
-
-/**
- * Whether a node is a pipe with a `Layer` step, as `Effect.forkScoped(work).pipe(Layer.effectDiscard)` is.
- */
-const isPipeIntoLayer = (references: References, node: ESTree.Node): boolean => {
   return pipe(
-    Option.liftPredicate(node, isNodeOfType('CallExpression')),
-    Option.filter((call) => {
-      return isPipeCall(references, call);
+    parentOfType(fork, 'CallExpression'),
+    Option.flatMap((call) => {
+      return Array.last(call.arguments);
     }),
-    Option.exists((call) => {
-      return Array.some(call.arguments, (argument) => {
-        return isLayerStep(references, argument);
-      });
+    Option.exists((scope) => {
+      return scope.type === 'Identifier' && !comesFromOutside(references, fn, scope);
     }),
   );
 };
 
 /**
- * Whether a node is a call that constructs a layer: `Layer.effectDiscard(…)`, or a pipe with a `Layer` step.
- */
-const isLayerConstruction = (references: References, node: ESTree.Node): boolean => {
-  return isLayerCall(references, node) || isPipeIntoLayer(references, node);
-};
-
-/**
- * Whether the fiber of a fork is its caller's, not the layer's, since a method of the service makes it: one of
- * `Effect.forkChild` ends with the fiber that calls the method, and one of `Effect.forkScoped` with the scope that
- * fiber runs in, unless the method provides another ({@link providesOuterScope}).
+ * Whether the fiber of a fork is its caller's, not the layer's, since a function that the callers of the service run
+ * makes it: one of `Effect.forkChild` ends with the fiber that calls the function, one of `Effect.forkScoped` with the
+ * scope that fiber runs in, unless the function provides another ({@link providesOuterScope}), and one of
+ * `Effect.forkIn` with the scope it names.
  */
 const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean => {
-  return Option.exists(serviceMethodAround(references, fork), (method) => {
-    if (isReferenceTo(references, fork, ['Effect.forkChild'])) {
+  return Option.exists(callersFunctionAround(references, fork), (fn) => {
+    if (isReferenceTo(references, fork, ['Effect.forkChild']) || forksIntoOwnScope(references, fork, fn)) {
       return true;
     }
 
-    return isReferenceTo(references, fork, ['Effect.forkScoped']) && !providesOuterScope(references, method);
+    return isReferenceTo(references, fork, ['Effect.forkScoped']) && !providesOuterScope(references, fn);
   });
 };
 
@@ -101,30 +82,26 @@ const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean 
  * caught in review.
  *
  * A method of the service the layer makes runs in the request that calls it, so it may fork with `Effect.forkChild`,
- * whose fiber ends with the caller's, and with `Effect.forkScoped`, whose fiber ends with the scope the caller runs it
- * in. It may not where the method provides the layer's scope or its captured context, or where the layer calls the
- * method itself. `Effect.forkDetach`, `Effect.forkIn` and a run of a fiber collection leave the fiber in the runtime
- * there too. Not followed, on purpose: a function taken out of its object (`const { onChange } = …`) and a step that
- * provides the scope under a name of its own (`const lasting = Scope.provide(scope)`).
+ * whose fiber ends with the caller's, with `Effect.forkScoped`, whose fiber ends with the scope the caller runs it in,
+ * and with `Effect.forkIn` into a scope it is given or opens. The method is written in the object of the service or
+ * named there (`Jobs.of({ start })`), and a function of the layer that only its methods call is as good as one. It may
+ * not where the method provides the layer's scope or its captured context, or where the layer calls the method itself.
+ * `Effect.forkDetach` and a run of a fiber collection leave the fiber in the runtime there too.
+ *
+ * Not followed, on purpose: a function taken out of its object (`const { onChange } = …`), and a step that provides
+ * the scope under a name of its own (`const lasting = Scope.provide(scope)`).
  */
 export const noForkInLayer = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect');
 
-    /**
-     * Whether a node is a call that constructs a layer.
-     */
-    const constructsLayer = (node: ESTree.Node): boolean => {
-      return isLayerConstruction(references, node);
-    };
-
     return {
       MemberExpression: (node) => {
-        if (!isFork(references, node) || belongsToItsCaller(references, node)) {
+        if (!isFork(references, node) || !isInLayer(references, node)) {
           return;
         }
 
-        if (Array.some(ancestorsBelowProgram(node), constructsLayer)) {
+        if (!belongsToItsCaller(references, node)) {
           context.report({
             messageId: 'forkInLayer',
             node,

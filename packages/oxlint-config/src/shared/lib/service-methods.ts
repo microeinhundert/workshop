@@ -1,20 +1,21 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { holdsNode } from './child-nodes.ts';
 import { isEffectFnCall } from './effect-fn-body.ts';
-import { stableConstInitializer } from './local-definitions.ts';
-import { ancestorsBelowProgram } from './node-ancestors.ts';
-import { type IdentifierNode, isNodeOfType, isRuntimeFunction, listContainsNode, type PropertyNode } from './node-types.ts';
-import { isReferenceTo, referencePath, type References } from './references.ts';
-import { resolveVariable } from './scope.ts';
+import { ancestorsInLayer } from './layer-constructions.ts';
+import { isNodeOfType, isRuntimeFunction, listContainsNode, parentOfType, type PropertyNode } from './node-types.ts';
+import { referencePath, type References } from './references.ts';
 import { staticKeyName } from './static-name.ts';
-import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * The functions of Effect that take a service's value: those of `Layer` and `Context`, and the `of` of a service.
  */
 const SERVICE_TAKER = /^(?:Context|Layer)\.|\.of$/u;
+
+/**
+ * How many functions of the layer a use is followed through, which ends two that call each other.
+ */
+const USE_LIMIT = 4;
 
 /**
  * Whether a call hands its arguments to a function of Effect that runs them, not to one that takes a service's value.
@@ -26,41 +27,81 @@ const runsItsHandlers = (references: References, call: ESTree.CallExpression): b
 };
 
 /**
- * Whether an object literal holds the handlers of a function of Effect that the layer runs
- * (`Effect.matchEffect(effect, { onSuccess })`), not the methods of a service, which a function of `Layer` or
- * `Context`, a service's `of` or a `return` takes.
+ * Whether a node is a property of the object of a service, not of the handlers of a function of Effect that the layer
+ * runs (`Effect.matchEffect(effect, { onSuccess })`). A function of `Layer` or `Context`, a service's `of` or a
+ * `return` takes the object of a service.
  */
-const holdsHandlers = (references: References, { parent }: ESTree.ObjectExpression): boolean => {
-  return parent.type === 'CallExpression' && runsItsHandlers(references, parent);
+const isServiceProperty = (references: References, node: ESTree.Node): node is PropertyNode => {
+  if (node.type !== 'Property' || node.parent.type !== 'ObjectExpression') {
+    return false;
+  }
+
+  const { parent } = node.parent;
+
+  return parent.type !== 'CallExpression' || !runsItsHandlers(references, parent);
 };
 
 /**
- * The property a node is when it is a method: a function, or a call of `Effect.fn`, that an object literal holds, but
- * for the handlers of an effect ({@link holdsHandlers}).
+ * Whether a node is a function or a call of `Effect.fn`, which makes one.
  */
-const asMethod = (references: References, node: ESTree.Node): Option.Option<PropertyNode> => {
-  if (node.type !== 'Property' || node.parent.type !== 'ObjectExpression' || holdsHandlers(references, node.parent)) {
-    return Option.none();
+const isFunctionValue = (references: References, node: ESTree.Node | null): boolean => {
+  if (Predicate.isNull(node)) {
+    return false;
   }
 
-  if (!isRuntimeFunction(node.value) && !isEffectFnCall(references, node.value)) {
-    return Option.none();
-  }
-
-  return Option.some(node);
+  return isRuntimeFunction(node) || isEffectFnCall(references, node);
 };
 
 /**
- * The innermost method of an object that a node is written in ({@link asMethod}).
+ * Whether a node is a function the code names: a function declaration, or a variable that holds a function.
  */
-const enclosingMethod = (references: References, node: ESTree.Node): Option.Option<PropertyNode> => {
-  return Array.findFirst(ancestorsBelowProgram(node), (ancestor) => {
-    return asMethod(references, ancestor);
+const isNamedFunction = (references: References, node: ESTree.Node): boolean => {
+  if (node.type !== 'VariableDeclarator') {
+    return node.type === 'FunctionDeclaration';
+  }
+
+  return node.id.type === 'Identifier' && isFunctionValue(references, node.init);
+};
+
+/**
+ * The places that read what a declaration names, not the parameters of a function it declares.
+ */
+const usesOf = (references: References, declaration: ESTree.Node): readonly ESTree.Node[] => {
+  return pipe(
+    references.sourceCode.getDeclaredVariables(declaration),
+    Array.filter(({ defs }) => {
+      return Array.some(defs, ({ type }) => {
+        return type === 'FunctionName' || type === 'Variable';
+      });
+    }),
+    Array.flatMap((variable) => {
+      return variable.references;
+    }),
+    Array.flatMap((reference) => {
+      if (!reference.isRead()) {
+        return [];
+      }
+
+      return [reference.identifier];
+    }),
+  );
+};
+
+/**
+ * Whether a method or a function is run where it is read: it is called, or handed to a function of Effect that runs it.
+ */
+const isRunThere = (references: References, read: ESTree.Node): boolean => {
+  return Option.exists(parentOfType(read, 'CallExpression'), (call) => {
+    if (call.callee === read) {
+      return true;
+    }
+
+    return listContainsNode(call.arguments, read) && runsItsHandlers(references, call);
   });
 };
 
 /**
- * The `const` that holds the object of a method, written out or given to a call (`const service = Jobs.of({ … })`).
+ * The `const` that holds the object of a property, written out or given to a call (`const service = Jobs.of({ … })`).
  */
 const objectDeclarator = ({ parent: object }: PropertyNode): Option.Option<ESTree.VariableDeclarator> => {
   const { parent } = object;
@@ -70,166 +111,87 @@ const objectDeclarator = ({ parent: object }: PropertyNode): Option.Option<ESTre
 };
 
 /**
- * Whether a member is run where it is read: it is called, or handed to a function of Effect that runs it.
+ * The members of the object of a property that read it: `service.start` for `const service = Jobs.of({ start })`. A
+ * function taken out of its object is not followed.
  */
-const isRunThere = (references: References, member: ESTree.MemberExpression): boolean => {
-  const { parent } = member;
-
-  if (parent.type !== 'CallExpression') {
-    return false;
-  }
-
-  if (parent.callee === member) {
-    return true;
-  }
-
-  return listContainsNode(parent.arguments, member) && runsItsHandlers(references, parent);
-};
-
-/**
- * The member an identifier is read for, when it is one of the method's name: `handlers.onChange` of `handlers`.
- */
-const memberNamedAs = (method: PropertyNode, identifier: ESTree.Node): Option.Option<ESTree.MemberExpression> => {
+const membersOf = (references: References, property: PropertyNode): readonly ESTree.Node[] => {
   return pipe(
-    Option.fromNullishOr(identifier.parent),
-    Option.filter(isNodeOfType('MemberExpression')),
-    Option.filter(({ object }) => {
-      return object === identifier;
+    Option.toArray(objectDeclarator(property)),
+    Array.flatMap((declarator) => {
+      return usesOf(references, declarator);
     }),
-    Option.filter(({ computed, property }) => {
+    Array.flatMap((use) => {
+      return Option.toArray(parentOfType(use, 'MemberExpression'));
+    }),
+    Array.filter((member) => {
       const name = staticKeyName({
-        computed,
-        key: property,
+        computed: member.computed,
+        key: member.property,
       });
 
       return Option.exists(name, (written) => {
-        return Option.contains(staticKeyName(method), written);
+        return Option.contains(staticKeyName(property), written);
       });
     }),
   );
 };
 
 /**
- * Whether the code around an object runs a method of it itself, outside every method: `yield* handlers.onChange(first)`
- * for `const handlers = { onChange }`. A function taken out of its object is not followed.
+ * Whether the code around a service leaves a property of its object to the callers: no member of the object is run
+ * outside what they run, which the given predicate tells of a place.
  */
-const isRunByItsOwner = (references: References, method: PropertyNode): boolean => {
-  return pipe(
-    Option.toArray(objectDeclarator(method)),
-    Array.flatMap((declarator) => {
-      return references.sourceCode.getDeclaredVariables(declarator);
-    }),
-    Array.flatMap((variable) => {
-      return variable.references;
-    }),
-    Array.some(({ identifier }) => {
-      return Option.exists(memberNamedAs(method, identifier), (member) => {
-        return isRunThere(references, member) && Option.isNone(enclosingMethod(references, member));
-      });
-    }),
-  );
-};
-
-/**
- * The method of a service that a node is written in, which runs in the fiber and the scope of its caller; none for a
- * method that the code around its object runs itself ({@link isRunByItsOwner}).
- */
-export const serviceMethodAround = (references: References, node: ESTree.Node): Option.Option<PropertyNode> => {
-  return Option.filter(enclosingMethod(references, node), (method) => {
-    return !isRunByItsOwner(references, method);
+const isLeftToCallers = (references: References, property: PropertyNode, isInside: Predicate.Predicate<ESTree.Node>): boolean => {
+  return !Array.some(membersOf(references, property), (member) => {
+    return isRunThere(references, member) && !isInside(member);
   });
 };
 
 /**
- * The identifier an expression reads its value from: itself, or the owner of a member (`state` of `state.scope`).
+ * Whether the callers of a service run what a node holds, not the code around the service: a method of the object of
+ * the service that this code does not run itself (`yield* handlers.onChange(first)`), or a function it names of which
+ * every use is such a method (`Jobs.of({ start })`, the form Effect documents) or is inside one.
  */
-const readIdentifier = (expression: ESTree.Node): Option.Option<IdentifierNode> => {
-  return Match.value(unwrapSyntax(expression)).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.some<IdentifierNode>(identifier);
-    }),
-    Match.discriminator('type')('MemberExpression', ({ object }) => {
-      return readIdentifier(object);
-    }),
-    Match.orElse(Option.none<IdentifierNode>),
-  );
-};
-
-/**
- * Whether a value is read from a binding that the method does not declare, neither as a parameter nor in its body.
- */
-const comesFromOutside = (references: References, method: PropertyNode, value: ESTree.Node): boolean => {
-  return pipe(
-    readIdentifier(value),
-    Option.flatMap((identifier) => {
-      return resolveVariable(references.sourceCode, identifier);
-    }),
-    Option.exists(({ defs }) => {
-      return !Array.some(defs, ({ name }) => {
-        return listContainsNode(ancestorsBelowProgram(name), method);
-      });
-    }),
-  );
-};
-
-/**
- * Whether a value is a captured context, which holds every service of the fiber it was read in, its scope included: a
- * `const` of an `Effect.context()`, unless `Context.pick` takes services out of it.
- */
-const isCapturedContext = (references: References, value: ESTree.Node): boolean => {
-  const { sourceCode } = references;
-
-  /**
-   * Whether an initializer reads a function of Effect.
-   */
-  const reads = (initializer: ESTree.Node, path: string): boolean => {
-    return holdsNode(initializer, sourceCode.visitorKeys, (node) => {
-      return isReferenceTo(references, node, [path]);
-    });
-  };
-
-  return pipe(
-    readIdentifier(value),
-    Option.flatMap((identifier) => {
-      return resolveVariable(sourceCode, identifier);
-    }),
-    Option.flatMap(stableConstInitializer),
-    Option.exists((initializer) => {
-      return reads(initializer, 'Effect.context') && !reads(initializer, 'Context.pick');
-    }),
-  );
-};
-
-/**
- * Whether a call, given the value it provides, provides a scope: `Scope.provide(scope)`,
- * `Effect.provideService(Scope.Scope, scope)`, or a captured context ({@link isCapturedContext}).
- */
-const providesScope = (references: References, call: ESTree.CallExpression, value: ESTree.Node): boolean => {
-  if (isReferenceTo(references, call.callee, ['Scope.provide'])) {
+const isRunByCallers = (references: References, node: ESTree.Node, uses = 0): boolean => {
+  if (uses > USE_LIMIT) {
     return true;
   }
 
-  if (isReferenceTo(references, call.callee, ['Effect.provideService'])) {
-    return Array.some(call.arguments, (argument) => {
-      return isReferenceTo(references, argument, ['Scope.Scope']);
+  /**
+   * Whether a place is inside something the callers run.
+   */
+  const isInside = (place: ESTree.Node): boolean => {
+    return Array.some(ancestorsInLayer(references, place), (ancestor) => {
+      return isRunByCallers(references, ancestor, uses + 1);
     });
+  };
+
+  if (isServiceProperty(references, node)) {
+    return isFunctionValue(references, node.value) && isLeftToCallers(references, node, isInside);
   }
 
-  return isReferenceTo(references, call.callee, ['Effect.provide', 'Effect.provideContext']) && isCapturedContext(references, value);
+  const places = isNamedFunction(references, node) ? usesOf(references, node) : [];
+
+  if (Array.isReadonlyArrayEmpty(places)) {
+    return false;
+  }
+
+  return Array.every(places, (use) => {
+    const { parent } = use;
+
+    if (Predicate.isNotNullish(parent) && isServiceProperty(references, parent)) {
+      return isLeftToCallers(references, parent, isInside);
+    }
+
+    return isInside(use);
+  });
 };
 
 /**
- * Whether a method provides a scope that is not its caller's: one it reads from outside itself, as that of the layer
- * that makes the service. A scope it opens itself or takes as a parameter is not.
+ * The function that holds a node and that the callers of a service run ({@link isRunByCallers}), in their fiber and
+ * their scope: the innermost one inside the layer that makes the service.
  */
-export const providesOuterScope = (references: References, method: PropertyNode): boolean => {
-  return holdsNode(method, references.sourceCode.visitorKeys, (node) => {
-    if (node.type !== 'CallExpression') {
-      return false;
-    }
-
-    return Option.exists(Array.last(node.arguments), (value) => {
-      return providesScope(references, node, value) && comesFromOutside(references, method, value);
-    });
+export const callersFunctionAround = (references: References, node: ESTree.Node): Option.Option<ESTree.Node> => {
+  return Array.findFirst(ancestorsInLayer(references, node), (ancestor) => {
+    return isRunByCallers(references, ancestor);
   });
 };
