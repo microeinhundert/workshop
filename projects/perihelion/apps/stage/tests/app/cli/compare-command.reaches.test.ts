@@ -1,7 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -23,13 +22,7 @@ const DARK_LINES = Array.map(REACH_MOMENTS, (moment) => {
  * lines.
  */
 const COMPARED_LOG = Array.join(
-  [
-    unindent`
-      [2026.12.22-15.52.11:903][ 40]LogConsoleResponse: Display: Perihelion.Alternate: variant 0 (Perihelion.LightReach.Compare Floor 4 ) in round 0.
-      [2026.12.22-15.52.12:118][ 46]LogPerihelionStage: Display: The lights' reaches at Floor, 4.00 s: of 18704 rays 18703 end where the stage's triangles have it, 1 graze an edge and 0 are apart.
-    `,
-    ...Array.drop(DARK_LINES, 1),
-  ],
+  ["[2026.12.22-15.52.12:118][ 46]LogPerihelionStage: Display: The lights' reaches at Floor, 4.00 s: of 18704 rays 18703 end where the stage's triangles have it, 1 graze an edge and 0 are apart.", ...Array.drop(DARK_LINES, 1)],
   '\n',
 );
 
@@ -52,11 +45,8 @@ layer(NodeServices.layer, {
       );
 
       assertSuccess(result, undefined);
-      assert.include(
-        lastLine(lines),
-        '-game -windowed -ResX=1280 -ResY=720 -PerihelionTime=4 -PerihelionPaused -AgentMode -ExecCmds=Perihelion.Alternate 1.5 1 Perihelion.LightReach.Compare Floor 4 | Perihelion.LightReach.Compare Crane 5.5 | Perihelion.LightReach.Compare Hall 7 | Perihelion.LightReach.Compare Floor 8.5 | ',
-      );
-      assert.include(lastLine(lines), ' | Perihelion.LightReach.Compare Hall 47.5 -');
+      assert.include(lastLine(lines), '-game -windowed -ResX=1280 -ResY=720 -PerihelionTime=4 -PerihelionPaused -AgentMode -ExecCmds=Perihelion.LightReach.Compare Floor 4 Crane 5.5 Hall 7 Floor 8.5 ');
+      assert.include(lastLine(lines), ' Crane 46 Hall 47.5 -');
     });
   });
 

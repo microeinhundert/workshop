@@ -1,5 +1,5 @@
 import type { UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Array, Duration, Number, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import { Array, Number, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
 
 import { ReachesIncomplete, ReachesUncompared } from '#src/features/comparison/model/comparison-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -28,11 +28,6 @@ const MOMENT_SPACING = 1.5;
 const MOMENT_COUNT = 30;
 
 /**
- * How long each comparison has: a few frames for the View to stand and for the answer to come back.
- */
-const COMPARISON = Duration.seconds(1.5);
-
-/**
  * The moments of the show a run compares, each from the next View in turn. The show is held at each, so every run asks
  * for the same rays and every light, head and truss stands still while both sides look at it.
  */
@@ -51,14 +46,15 @@ const REACH_MOMENTS: readonly string[] = Array.map(MOMENTS, ({ seconds, view }) 
 });
 
 /**
- * The console command that compares the reaches at each moment, and quits after the last.
+ * The console command that compares the reaches at each moment, each once the one before has its answer, and quits
+ * after the last.
  */
 export const REACH_COMMANDS: readonly string[] = [
-  `Perihelion.Alternate ${Duration.toSeconds(COMPARISON)} 1 ${Array.join(
+  `Perihelion.LightReach.Compare ${Array.join(
     Array.map(MOMENTS, ({ seconds, view }) => {
-      return `Perihelion.LightReach.Compare ${view} ${seconds}`;
+      return `${view} ${seconds}`;
     }),
-    ' | ',
+    ' ',
   )}`,
 ];
 

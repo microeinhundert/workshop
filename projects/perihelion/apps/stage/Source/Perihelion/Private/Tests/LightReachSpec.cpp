@@ -39,6 +39,18 @@ private:
 	APerihelionStage* Stage = nullptr;
 
 	/**
+	 * Plays the world's frames, as far as the stage and what waits for a frame's end go.
+	 */
+	void PlayFrames(const int32 Frames)
+	{
+		for (int32 Frame = 0; Frame < Frames; ++Frame)
+		{
+			Stage->Tick(1.0f / 60.0f);
+			FWorldDelegates::OnWorldPostActorTick.Broadcast(World, LEVELTICK_All, 1.0f / 60.0f);
+		}
+	}
+
+	/**
 	 * Where every head's body stands, in its component's frame.
 	 */
 	static TArray<FTransform> HeadsOf(APerihelionStage& Shown)
@@ -338,6 +350,21 @@ private:
 				TestTrue(TEXT("Heads"), Before.Num() > 400);
 				TestEqual(TEXT("The moment half a second later, seconds"), Stage->GetState().Seconds, 32.98, 1e-9);
 				TestEqual(TEXT("Heads that moved on"), Moved, 0);
+			});
+
+			It(TEXT("is compared moment by moment, each once the one before has its answer, however long a frame takes"), [this]() {
+				// Every laser is dark at 16.9 s, so nothing has to come back from the graphics card, and lit at 32.98
+				// s, where a run without one never gets its answer.
+				GEngine->Exec(World, TEXT("Perihelion.LightReach.Compare Crane 16.9 Floor 32.98 Hall 40"));
+				PlayFrames(1);
+				TestEqual(TEXT("The first moment, seconds"), Stage->GetState().Seconds, 16.9, 1e-9);
+				PlayFrames(5);
+				TestEqual(TEXT("The second, once the first is compared, seconds"), Stage->GetState().Seconds, 32.98, 1e-9);
+				TestEqual(TEXT("Its View"), Stage->GetState().View, EPerihelionView::Floor);
+				PlayFrames(60);
+				TestEqual(TEXT("Still the second, whose answer is not there, seconds"), Stage->GetState().Seconds, 32.98, 1e-9);
+				PlayFrames(300);
+				TestEqual(TEXT("The third, once the second is given up, seconds"), Stage->GetState().Seconds, 40.0, 1e-9);
 			});
 
 			It(TEXT("stops a ray on the back wall where the drawings have it, and passes over a piece it is told to"), [this]() {
