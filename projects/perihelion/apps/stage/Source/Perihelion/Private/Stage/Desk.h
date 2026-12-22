@@ -139,10 +139,14 @@ namespace Perihelion
 		FPerihelionStageState StateOf(const FShowFrame& Shown) const;
 
 		/**
-		 * How many steps of the heads' mechanics a second holds, and how long one lasts, seconds: the targets are
-		 * sampled at this rate, as a desk sends DMX. The show's loop holds a whole number.
+		 * How many steps of the heads' mechanics a second holds: the targets are sampled at this rate, as a desk sends
+		 * DMX. The show's loop holds a whole number.
 		 */
 		static constexpr double MechanicsStepsASecond = Mechanics::FSmoothedMotion::StepsASecond;
+
+		/**
+		 * How long one of those steps lasts, seconds.
+		 */
 		static constexpr double MechanicsStepSeconds = FRigMechanics::StepSeconds;
 
 		/**
@@ -241,11 +245,18 @@ namespace Perihelion
 		bool bIsFrozen = false;
 
 		/**
-		 * The effect devices at the transport's moment and the moment they were taken at, as of the last command or
-		 * jump (`TakeShots`), and their firings, in `ShotsOf`'s order.
+		 * The effect devices at the transport's moment, as of the last command or jump (`TakeShots`).
 		 */
 		FEffectDevicesState MomentDevices;
+
+		/**
+		 * The moment those devices were taken at, seconds; none before the first command or jump.
+		 */
 		TOptional<double> TakenSeconds;
+
+		/**
+		 * The devices' firings up to then, in `EffectDevices::ShotsOf`'s order.
+		 */
 		TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount> Firings;
 
 		/**

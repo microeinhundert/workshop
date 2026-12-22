@@ -16,14 +16,14 @@ namespace Perihelion
 	 * The WebSocket clients of Remote Control's own server that asked for the stage's state, and the pushes to them. A
 	 * client sends `{"MessageName": "stage.subscribe", "Parameters": {}}` to start and `stage.unsubscribe` to stop; it
 	 * then gets `{"Type": "StageStateChanged", "State": <GetState's answer>}` at once and again whenever the state
-	 * changed from the one it was pushed last, at most `PushesPerSecond` times a second, so no client gets the same
-	 * state twice. The routes take nothing else, change nothing on the stage and answer no other client.
+	 * changed from the one it was pushed last, up to a bound a second, so no client gets the same state twice. The
+	 * routes take nothing else, change nothing on the stage and answer no other client.
 	 */
 	class FStateSubscriptions : public TSharedFromThis<FStateSubscriptions>
 	{
 	public:
 		/**
-		 * The most pushes a second.
+		 * The most pushes a client gets in a second of real time.
 		 */
 		static constexpr double PushesPerSecond = 10.0;
 

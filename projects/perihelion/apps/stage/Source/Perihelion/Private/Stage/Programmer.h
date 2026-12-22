@@ -12,9 +12,9 @@
 namespace Perihelion
 {
 	/**
-	 * A lighting desk's programmer: the values the Director programmed, each clamped into its range, which override
-	 * playback field by field until their channel is released. It lays itself over playback's show state and frame; a
-	 * field it does not hold is playback's.
+	 * A lighting desk's programmer: the values the Director programmed, as Remote Control's guard let them through
+	 * (`CommandRanges`), which override playback field by field until their channel is released. It lays itself over
+	 * playback's show state and frame; a field it does not hold is playback's.
 	 */
 	class FProgrammer
 	{

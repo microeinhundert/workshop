@@ -19,15 +19,29 @@ namespace Perihelion::Views
 		constexpr double SteepestPitch = 89.0;
 
 		/**
-		 * One view as the design sheet gives it, in the stage plan's frame: the camera's place and aim in metres and
-		 * degrees, and the height of its view at zoom 1 on a 16:9 screen. The sheet was measured from the stage's
-		 * reference design (`reference/Perihelion.html`, its camera table).
+		 * One view as the design sheet gives it (`projects/perihelion/docs/rebuild-plan.md`), before the watcher turns,
+		 * tilts or zooms it.
 		 */
 		struct FViewDesign
 		{
+			/**
+			 * The camera's place in the stage plan, metres.
+			 */
 			FVector Position;
+
+			/**
+			 * The turn about the vertical, degrees: 0 looks upstage at the LED wall, positive turns to the left.
+			 */
 			double Yaw;
+
+			/**
+			 * The tilt, degrees: positive looks up.
+			 */
 			double Pitch;
+
+			/**
+			 * The height of the view at zoom 1 on a 16:9 screen, degrees.
+			 */
 			double VerticalFieldOfView;
 		};
 
@@ -58,15 +72,23 @@ namespace Perihelion::Views
 		const FVector CraneBase(0.0, 10.0, 42.0);
 
 		/**
-		 * How far the crane sways across, metres, and in what period, seconds.
+		 * How far the crane sways across either way, metres.
 		 */
 		constexpr double CraneSwayAcross = 13.0;
+
+		/**
+		 * The time one sway across and back takes, seconds.
+		 */
 		constexpr double CraneSwayAcrossPeriod = 36.96;
 
 		/**
-		 * How far the crane rises and falls, metres, and in what period, seconds.
+		 * How far the crane rises and falls either way, metres.
 		 */
 		constexpr double CraneSwayUp = 3.0;
+
+		/**
+		 * The time one rise and fall takes, seconds.
+		 */
 		constexpr double CraneSwayUpPeriod = 27.32;
 
 		/**
@@ -76,10 +98,14 @@ namespace Perihelion::Views
 		constexpr double SoloZoomTilt = 19.54;
 
 		/**
-		 * The tilt the Booth view loses as it zooms all the way in, degrees, in the closed and the open acts: it drops
-		 * from the crowd to the performer's hands.
+		 * The tilt the Booth view loses as it zooms all the way in, degrees: it drops from the crowd to the performer's
+		 * hands.
 		 */
 		constexpr double BoothZoomTilt = 16.33;
+
+		/**
+		 * The tilt the Booth view loses so in the open acts, degrees.
+		 */
 		constexpr double BoothOpenZoomTilt = 21.03;
 
 		/**
@@ -210,9 +236,6 @@ namespace Perihelion::Views
 		};
 	}
 
-	/**
-	 * Each view's place, as its pose has it with nothing added by the watcher.
-	 */
 	FCameraPlaces Places(const int32 Act, const double Seconds)
 	{
 		FCameraPlaces Cameras;

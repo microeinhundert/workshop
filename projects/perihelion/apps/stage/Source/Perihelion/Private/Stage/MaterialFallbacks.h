@@ -13,13 +13,23 @@ class UWorld;
 namespace Perihelion::MaterialFallbacks
 {
 	/**
-	 * Where a material's shaders stand: failed (compiled with errors, so the default material stands in), or anything
-	 * else, compiled or still on its way.
+	 * Where a material's shaders stand.
 	 */
 	enum class ECompile : uint8
 	{
+		/**
+		 * They still compile.
+		 */
 		Pending,
+
+		/**
+		 * They compiled, so the material draws as it is.
+		 */
 		Compiled,
+
+		/**
+		 * They compiled with errors, so the default material stands in.
+		 */
 		Failed,
 	};
 

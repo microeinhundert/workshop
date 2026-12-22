@@ -12,13 +12,19 @@ namespace Perihelion
 	namespace
 	{
 		/**
-		 * The id of each group's first head: the ids run through the groups in their order.
+		 * An id for each fixture group, held in a struct so it can be worked out at compile time.
 		 */
 		struct FGroupFirstIds
 		{
+			/**
+			 * The ids, by `EFixtureGroup`.
+			 */
 			int32 Ids[FixtureGroupCount] = {};
 		};
 
+		/**
+		 * The id of each group's first head: the ids run through the groups in their order.
+		 */
 		constexpr FGroupFirstIds GroupFirstIds = [] {
 			FGroupFirstIds First;
 			int32 Id = 0;
@@ -32,6 +38,9 @@ namespace Perihelion
 			return First;
 		}();
 
+		/**
+		 * The id of a group's first head.
+		 */
 		int32 FirstIdOf(const int32 Group)
 		{
 			return GroupFirstIds.Ids[Group];

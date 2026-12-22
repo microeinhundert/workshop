@@ -10,21 +10,74 @@ namespace Perihelion::CommandRanges
 	namespace
 	{
 		/**
-		 * The ranges, as the command headers document them.
+		 * The fastest the transport plays, a multiple of real time. The command headers document this bound and the
+		 * others here beside the fields they hold for.
 		 */
 		constexpr double FastestRate = 8.0;
+
+		/**
+		 * The fastest tempo the clock is programmed to, beats per minute.
+		 */
 		constexpr double FastestTempo = 300.0;
+
+		/**
+		 * The furthest down a watcher tilts a View, degrees.
+		 */
 		constexpr double LowestPitch = -75.0;
+
+		/**
+		 * The furthest up a watcher tilts a View, degrees.
+		 */
 		constexpr double HighestPitch = 70.0;
+
+		/**
+		 * The closest a watcher zooms, a multiple of the lens's focal length.
+		 */
 		constexpr double ClosestZoom = 7.0;
+
+		/**
+		 * The end of the score, beats from its start.
+		 */
 		constexpr double LastBeat = Score::BeatsPerAct * ActCount;
+
+		/**
+		 * The score's last bar, counted from 0.
+		 */
 		constexpr int32 LastBar = ActCount * Score::BeatsPerAct / Score::BeatsPerBar - 1;
+
+		/**
+		 * The score's last phrase, counted from 0.
+		 */
 		constexpr int32 LastPhrase = ActCount * Score::BeatsPerAct / Score::BeatsPerPhrase - 1;
+
+		/**
+		 * The beats an answer cue lasts, and as many before it that its beat counts back over.
+		 */
 		constexpr double CueBeats = Score::BeatsPerPhrase / 2.0;
+
+		/**
+		 * The furthest a framing blade is asked to turn against its edge either way, degrees.
+		 */
 		constexpr double SteepestBlade = 30.0;
+
+		/**
+		 * The highest a rail or flown batten is asked to hang, metres above the hall's floor.
+		 */
 		constexpr double HighestTruss = 30.0;
+
+		/**
+		 * The furthest a rail or flown batten is asked to tilt either way, degrees.
+		 */
 		constexpr double SteepestTruss = 45.0;
+
+		/**
+		 * The width and height of a laser projector's scan field, degrees.
+		 */
 		constexpr double ScanField = LaserPersonalities::ShowLaser.ScanDegrees;
+
+		/**
+		 * The jet mask with every jet's bit set.
+		 */
 		constexpr uint32 AllJets = (1U << JetCount) - 1U;
 
 		/**
@@ -128,6 +181,9 @@ namespace Perihelion::CommandRanges
 			Table.Add(MoveTemp(Travel));
 		}
 
+		/**
+		 * Declares the bound of every number the stage's functions take, command by command.
+		 */
 		TArray<FDeclared> Declare()
 		{
 			TArray<FDeclared> Table = {
@@ -188,6 +244,9 @@ namespace Perihelion::CommandRanges
 			return Table;
 		}
 
+		/**
+		 * The declarations, made once.
+		 */
 		const TArray<FDeclared>& Table()
 		{
 			static const TArray<FDeclared> Declared = Declare();

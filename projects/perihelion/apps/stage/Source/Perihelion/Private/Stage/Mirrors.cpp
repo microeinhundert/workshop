@@ -78,6 +78,9 @@ namespace Perihelion::Mirrors
 			}
 		}
 
+		/**
+		 * Holds the fields a command sets on an effect's firing.
+		 */
 		void Hold(FPerihelionEffectCueParameters& Held, const FPerihelionEffectCueParameters& Command)
 		{
 			Hold(Held.bIsRunning, Command.bIsRunning);
@@ -86,6 +89,9 @@ namespace Perihelion::Mirrors
 			Hold(Held.Elapsed, Command.Elapsed);
 		}
 
+		/**
+		 * Whether any field of an effect's firing is held.
+		 */
 		bool IsHeld(const FPerihelionEffectCueParameters& Held)
 		{
 			const auto& [bIsRunning, StartSeconds, DurationSeconds, Elapsed] = Held;

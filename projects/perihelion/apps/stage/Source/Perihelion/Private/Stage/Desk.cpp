@@ -316,9 +316,14 @@ namespace Perihelion
 		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
 		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
 
-		// Rebuilt, each device's shots back to the show's start, as playing up to the moment fires them: the shot
-		// before one is the device's shot just before it started.
+		// The record rebuilt at a jump goes from each device's latest shot back to the show's start, as playing up to
+		// the moment fires them: the shot before one is the device's shot just before it started.
 		TArray<TPair<double, FEffectDevicesState>> Sampled;
+
+		/**
+		 * The devices as the show has them at a moment, sampled once: the devices that fire together ask for the same
+		 * moments.
+		 */
 		const auto DevicesAt = [this, &Sampled](const double Seconds) -> const FEffectDevicesState& {
 			const TPair<double, FEffectDevicesState>* const Known = Sampled.FindByPredicate([Seconds](const TPair<double, FEffectDevicesState>& Sample) {
 				return Sample.Key == Seconds;

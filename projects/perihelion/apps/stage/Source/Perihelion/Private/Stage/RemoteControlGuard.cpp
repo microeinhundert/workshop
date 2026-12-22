@@ -29,10 +29,20 @@ namespace Perihelion::RemoteControlGuard
 	namespace
 	{
 		/**
-		 * The routes a client may reach.
+		 * The route that lists Remote Control's routes, which a client may read. Beside this one it reaches only the
+		 * two below.
 		 */
 		const FStringView InfoRoute = TEXTVIEW("/remote/info");
+
+		/**
+		 * The route that calls a function of an object, which a client may use on the stage actor (`RefusalOfCall`).
+		 */
 		const FStringView CallRoute = TEXTVIEW("/remote/object/call");
+
+		/**
+		 * The route that reads a property of an object, which a client may use for the stage's state
+		 * (`RefusalOfProperty`).
+		 */
 		const FStringView PropertyRoute = TEXTVIEW("/remote/object/property");
 
 		/**
