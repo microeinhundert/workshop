@@ -2,8 +2,8 @@ import { ReferenceCommandSchema, ReferenceFlagSchema } from '@microeinhundert/do
 import { Schema } from 'effect';
 
 /**
- * The commands of `unreal:remote` as the stage's `tooling/print-reference.ts` prints them, the root's first, and the
- * global flags each takes. The docs generate their command-line page from them and hold the guides to them.
+ * The commands of `unreal:remote` as the stage's `tooling/reference/print-reference.ts` prints them, the root's first,
+ * and the global flags each takes. The docs generate their command-line page from them and hold the guides to them.
  */
 const CommandLineSchema = Schema.Struct({
   commands: Schema.Array(ReferenceCommandSchema),

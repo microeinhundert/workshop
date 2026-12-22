@@ -1,5 +1,5 @@
 import { inlineCode } from '@microeinhundert/docs/generators';
-import type { StageField, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { heldFields, type RangeEnd, type StageField, StageValue, type StageWord } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
@@ -24,16 +24,56 @@ export const listed = (words: readonly string[], last: 'and' | 'or') => {
 };
 
 /**
+ * The lowest end of a range in words, which says whether the range takes the number itself.
+ */
+const lowestText = ({ isIncluded, value }: RangeEnd) => {
+  if (isIncluded) {
+    return `${value} or more`;
+  }
+
+  return `more than ${value}`;
+};
+
+/**
+ * The highest end of a range in words, which says whether the range takes the number itself.
+ */
+const highestText = ({ isIncluded, value }: RangeEnd) => {
+  if (isIncluded) {
+    return `${value} or less`;
+  }
+
+  return `less than ${value}`;
+};
+
+/**
+ * A range closed at both ends in words: `0 to 8` where it takes both, each end in its own words otherwise.
+ */
+const closedText = (lowest: RangeEnd, highest: RangeEnd) => {
+  if (lowest.isIncluded && highest.isIncluded) {
+    return `${lowest.value} to ${highest.value}`;
+  }
+
+  return `${lowestText(lowest)} and ${highestText(highest)}`;
+};
+
+/**
  * A number's range in words: both ends, the one it has, or any number.
  */
-const rangeText = (lowest: Option.Option<number>, highest: Option.Option<number>) => {
+const rangeText = (lowest: Option.Option<RangeEnd>, highest: Option.Option<RangeEnd>) => {
   return Option.match(lowest, {
-    onNone: Function.constant('any number'),
+    onNone: () => {
+      return Option.match(highest, {
+        onNone: Function.constant('any number'),
+        onSome: highestText,
+      });
+    },
     onSome: (low) => {
       return Option.match(highest, {
-        onNone: Function.constant(`${low} or more`),
+        onNone: () => {
+          return lowestText(low);
+        },
         onSome: (high) => {
-          return `${low} to ${high}`;
+          return closedText(low, high);
         },
       });
     },
@@ -41,47 +81,44 @@ const rangeText = (lowest: Option.Option<number>, highest: Option.Option<number>
 };
 
 /**
+ * What a field that takes a number takes.
+ */
+type NumberValue = Extract<
+  StageValue,
+  {
+    readonly _tag: 'Number';
+  }
+>;
+
+/**
+ * What a number takes in words: whether it is whole, its range, and the steps it goes in.
+ */
+const numberText = ({ highest, isWhole, lowest, step }: NumberValue) => {
+  const whole = isWhole ? 'whole number, ' : '';
+
+  const steps = Option.match(step, {
+    onNone: Function.constant(''),
+    onSome: (size) => {
+      return `, in steps of ${size}`;
+    },
+  });
+
+  return pipe(whole, String.concat(rangeText(lowest, highest)), String.concat(steps));
+};
+
+/**
  * What a set of words takes: a link to the table of its values where there is one, the words themselves otherwise.
  */
-const wordsText = (words: readonly string[], wireName: string) => {
+const wordsText = (words: readonly StageWord[], wireName: string) => {
   if (Option.isSome(valuesTable(words))) {
     return `[a value of ${inlineCode(wireName)}](#values-of-${String.toLowerCase(wireName)})`;
   }
 
-  return listed(Array.map(words, inlineCode), 'or');
-};
+  const names = Array.map(words, (word) => {
+    return inlineCode(word.wireName);
+  });
 
-/**
- * The fields a group holds, or each group in a list, with what a path writes for the list (`[]`).
- */
-interface HeldFields {
-  readonly fields: readonly StageField[];
-  readonly suffix: string;
-}
-
-/**
- * The fields a value holds, none for one that is no group and no list of groups.
- */
-export const heldFields = (value: StageValue): Option.Option<HeldFields> => {
-  return Match.value(value).pipe(
-    Match.discriminators('kind')({
-      group: ({ fields }) => {
-        return Option.some({
-          fields,
-          suffix: '',
-        });
-      },
-      list: ({ element }) => {
-        return Option.map(heldFields(element), ({ fields }) => {
-          return {
-            fields,
-            suffix: '[]',
-          };
-        });
-      },
-    }),
-    Match.orElse(Option.none<HeldFields>),
-  );
+  return listed(names, 'or');
 };
 
 /**
@@ -102,30 +139,21 @@ const listText = (most: Option.Option<number>, elements: string) => {
  */
 export const takesText = (value: StageValue, wireName: string): string => {
   return Match.value(value).pipe(
-    Match.discriminators('kind')({
-      colour: Function.constant('a colour, each of `R`, `G` and `B` 0 to 1'),
-      group: Function.constant('fields of its own, below'),
-      list: ({ element, most }) => {
+    Match.tagsExhaustive({
+      Colour: Function.constant('a colour, each of `R`, `G` and `B` 0 to 1'),
+      Group: Function.constant('fields of its own, below'),
+      List: ({ element, most }) => {
         const isGroup = Option.isSome(heldFields(element));
 
         return listText(most, isGroup ? inlineCode(`${wireName}[]`) : takesText(element, wireName));
       },
-      number: ({ highest, isWhole, lowest }) => {
-        const range = rangeText(lowest, highest);
-
-        if (isWhole) {
-          return `whole number, ${range}`;
-        }
-
-        return range;
-      },
-      switch: Function.constant('`true` or `false`'),
-      text: Function.constant('text'),
-      words: ({ words }) => {
+      Number: numberText,
+      Switch: Function.constant('`true` or `false`'),
+      Text: Function.constant('text'),
+      Words: ({ words }) => {
         return wordsText(words, wireName);
       },
     }),
-    Match.exhaustive,
   );
 };
 
@@ -141,7 +169,7 @@ interface NamedValues {
  * The table of the words a value takes, none for one that takes no words or whose words say all there is to say.
  */
 const tableOf = (value: StageValue): Option.Option<string> => {
-  if (value.kind !== 'words') {
+  if (!StageValue.$is('Words')(value)) {
     return Option.none();
   }
 

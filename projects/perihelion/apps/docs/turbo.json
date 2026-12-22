@@ -4,20 +4,32 @@
   "tags": ["artifact"],
   "tasks": {
     "build": {
-      "description": "Generates the reference pages from the schemas of the stage's Remote Control client and from the commands of the stage's command line (printed by its tooling/print-reference.ts), then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /perihelion/, with dist/project.json beside it for the assembler.",
+      "description": "Generates the reference pages from the schemas of the stage's Remote Control client and from the commands of the stage's command line (printed by its tooling/reference/print-reference.ts), then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /perihelion/, with dist/project.json beside it for the assembler.",
       "env": ["DOCS_BASE_PATH"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/stage/src/**", "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/print-reference.ts"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/stage/src/**", "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/reference/**"]
     },
     "test": {
       "description": "Runs every suite, including the ones that serve the built sub-site from dist/pages below the base path, and the checks of the pages and examples against the client's schemas, the stage's command line and the session recorded with a running stage.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
       "env": ["DOCS_BASE_PATH"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/stage/src/**", "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/print-reference.ts", "$TURBO_ROOT$/projects/perihelion/docs/remote-control.md"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/src/**",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/reference/**",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/package.json",
+        "$TURBO_ROOT$/projects/perihelion/docs/remote-control.md"
+      ]
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
       "env": ["DOCS_BASE_PATH"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/stage/src/**", "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/print-reference.ts", "$TURBO_ROOT$/projects/perihelion/docs/remote-control.md"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/src/**",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/reference/**",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/package.json",
+        "$TURBO_ROOT$/projects/perihelion/docs/remote-control.md"
+      ]
     }
   }
 }

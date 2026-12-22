@@ -1,33 +1,52 @@
-import { Array, Match, type Option, type Schema, String } from 'effect';
+import { Array, Data, Function, Match, Option, type Schema, String } from 'effect';
 
 /**
- * What a field takes: a number with the ends of its range, each none where it is open; one of a few words, as the stage
- * writes them; a yes or no; a colour of four channels; a text; a list of values, at most so many where it is bounded;
- * or a group of fields.
+ * An end of a number's range: its number, and whether the range takes that number itself.
  */
-export type StageValue =
-  | {
-      readonly element: StageValue;
-      readonly kind: 'list';
-      readonly most: Option.Option<number>;
-    }
-  | {
-      readonly fields: readonly StageField[];
-      readonly kind: 'group';
-    }
-  | {
-      readonly highest: Option.Option<number>;
-      readonly isWhole: boolean;
-      readonly kind: 'number';
-      readonly lowest: Option.Option<number>;
-    }
-  | {
-      readonly kind: 'colour' | 'switch' | 'text';
-    }
-  | {
-      readonly kind: 'words';
-      readonly words: readonly string[];
-    };
+export interface RangeEnd {
+  readonly isIncluded: boolean;
+  readonly value: number;
+}
+
+/**
+ * A word a field takes, as the client writes it (`in-crowd`) and as a request does (`InCrowd`).
+ */
+export interface StageWord {
+  readonly name: string;
+  readonly wireName: string;
+}
+
+/**
+ * What a field takes: a colour of four channels; a group of fields; a list of values, at most so many where it is
+ * bounded; a number with the ends of its range, each none where it is open, and the steps it goes in, none where it
+ * takes any number between them; a yes or no; a text; or one of a few words.
+ */
+export type StageValue = Data.TaggedEnum<{
+  readonly Colour: { readonly [Key in never]: never };
+  readonly Group: {
+    readonly fields: readonly StageField[];
+  };
+  readonly List: {
+    readonly element: StageValue;
+    readonly most: Option.Option<number>;
+  };
+  readonly Number: {
+    readonly highest: Option.Option<RangeEnd>;
+    readonly isWhole: boolean;
+    readonly lowest: Option.Option<RangeEnd>;
+    readonly step: Option.Option<number>;
+  };
+  readonly Switch: { readonly [Key in never]: never };
+  readonly Text: { readonly [Key in never]: never };
+  readonly Words: {
+    readonly words: readonly StageWord[];
+  };
+}>;
+
+/**
+ * The constructors of what a field takes.
+ */
+export const StageValue = Data.taggedEnum<StageValue>();
 
 /**
  * A field of a command or an answer.
@@ -65,34 +84,40 @@ export interface PlacedField {
 }
 
 /**
- * The fields a value holds, with the path they lie below.
+ * The fields a group holds, or each group in a list, with what a path writes for the list (`[]`).
  */
 interface HeldFields {
   readonly fields: readonly StageField[];
-  readonly path: string;
+  readonly suffix: string;
 }
 
 /**
- * The fields a value at a path holds, none for a value that holds no field.
+ * The fields a value holds, none for one that is no group and no list of groups.
  */
-const heldFields = (value: StageValue, path: string): HeldFields => {
+export const heldFields = (value: StageValue): Option.Option<HeldFields> => {
+  const holdsNone = Function.constant(Option.none<HeldFields>());
+
   return Match.value(value).pipe(
-    Match.discriminators('kind')({
-      group: ({ fields }) => {
-        return {
+    Match.tagsExhaustive({
+      Colour: holdsNone,
+      Group: ({ fields }) => {
+        return Option.some({
           fields,
-          path,
-        };
+          suffix: '',
+        });
       },
-      list: ({ element }) => {
-        return heldFields(element, String.concat(path, '[]'));
+      List: ({ element }) => {
+        return Option.map(heldFields(element), ({ fields, suffix }) => {
+          return {
+            fields,
+            suffix: String.concat(suffix, '[]'),
+          };
+        });
       },
-    }),
-    Match.orElse(() => {
-      return {
-        fields: [],
-        path,
-      };
+      Number: holdsNone,
+      Switch: holdsNone,
+      Text: holdsNone,
+      Words: holdsNone,
     }),
   );
 };
@@ -103,14 +128,20 @@ const heldFields = (value: StageValue, path: string): HeldFields => {
 export const placedFields = (fields: readonly StageField[], path: string): readonly PlacedField[] => {
   return Array.flatMap(fields, (field) => {
     const own = `${path}.${field.wireName}`;
-    const held = heldFields(field.value, own);
+
+    const below = Option.match(heldFields(field.value), {
+      onNone: Function.constant([]),
+      onSome: (held) => {
+        return placedFields(held.fields, String.concat(own, held.suffix));
+      },
+    });
 
     return [
       {
         field,
         path: own,
       },
-      ...placedFields(held.fields, held.path),
+      ...below,
     ];
   });
 };

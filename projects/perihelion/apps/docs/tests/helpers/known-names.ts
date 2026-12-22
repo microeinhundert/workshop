@@ -17,19 +17,27 @@ const decodeScripts = Schema.decodeEffect(
 );
 
 /**
- * The words a value may be, those of a list's elements included.
+ * The words a value may be, as a request writes them, those of a list's elements included.
  */
 const wordsOf = (value: StageValue): readonly string[] => {
+  const hasNone = Function.constant([]);
+
   return Match.value(value).pipe(
-    Match.discriminators('kind')({
-      list: ({ element }) => {
+    Match.tagsExhaustive({
+      Colour: hasNone,
+      Group: hasNone,
+      List: ({ element }) => {
         return wordsOf(element);
       },
-      words: ({ words }) => {
-        return words;
+      Number: hasNone,
+      Switch: hasNone,
+      Text: hasNone,
+      Words: ({ words }) => {
+        return Array.map(words, ({ wireName }) => {
+          return wireName;
+        });
       },
     }),
-    Match.orElse(Function.constant([])),
   );
 };
 

@@ -21,6 +21,6 @@ const remoteReference = Effect.gen(function* () {
 
 /**
  * Prints the reference the docs generate their page of `unreal:remote` from, as JSON on standard output: their
- * generator runs `node tooling/print-reference.ts` in this workspace and decodes what it prints.
+ * generator runs `node tooling/reference/print-reference.ts` in this workspace and decodes what it prints.
  */
 printJson(remoteReference, NodeServices.layer);

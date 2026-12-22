@@ -1,7 +1,8 @@
 import { inlineCode, table, tableCell } from '@microeinhundert/docs/generators';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { type CueFocus, FIXTURE_GROUP_SIZES, FixtureGroup, type LaserBank, type LaserCue, type LaserPattern, type Prism, type ScreenLook, type ScreenMotif, type ShutterMode, type StageView } from '@microeinhundert/perihelion-remote-control';
-import { Array, Option, pipe, Record, String } from 'effect';
+import { type CueFocus, FIXTURE_GROUP_SIZES, type FixtureGroup, type LaserBank, type LaserCue, type LaserPattern, type Prism, type ScreenLook, type ScreenMotif, type ShutterMode, type StageView } from '@microeinhundert/perihelion-remote-control';
+import type { StageWord } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { Array, Option, Record } from 'effect';
 
 /**
  * What each value of a set of words means, by the client's word, so a word the client adds fails the type check until
@@ -124,60 +125,72 @@ const LASER_BANKS: Meanings<LaserBank> = {
 };
 
 /**
- * A word of the client as the stage writes it: `in-crowd` as `InCrowd`.
+ * What the words of each set mean, by the client's words.
  */
-const stageWord = (word: string) => {
-  return pipe(word, String.kebabToSnake, String.snakeToPascal);
-};
+const MEANINGS: readonly { readonly [Word in string]: string }[] = [VIEWS, SHUTTER_MODES, PRISMS, CUE_FOCUSES, LASER_CUES, SCREEN_LOOKS, SCREEN_MOTIFS, LASER_PATTERNS, LASER_BANKS];
 
 /**
- * What the words of each set mean, by the words as the stage writes them.
+ * The rows of a set of words: each word as a request writes it and what it means, none where the meanings lack one of
+ * them.
  */
-const MEANINGS: readonly { readonly [Word in string]: string }[] = Array.map([VIEWS, SHUTTER_MODES, PRISMS, CUE_FOCUSES, LASER_CUES, SCREEN_LOOKS, SCREEN_MOTIFS, LASER_PATTERNS, LASER_BANKS], Record.mapKeys(stageWord));
+const meaningRows = (words: readonly StageWord[], meanings: { readonly [Word in string]: string }) => {
+  const rows = Array.map(words, ({ name, wireName }) => {
+    return Option.map(Record.get(meanings, name), (meaning) => {
+      return [inlineCode(wireName), tableCell(meaning)];
+    });
+  });
+
+  return Option.all(rows);
+};
 
 /**
  * The values of a set of words as a table: each word and what it means, none for words no set here has, which say all
  * there is to say (`Playback`, `Programmer`).
  */
-const meaningsTable = (words: readonly string[]) => {
-  return pipe(
-    MEANINGS,
-    Array.findFirst((meanings) => {
-      return Array.every(words, (word) => {
-        return Record.has(meanings, word);
-      });
-    }),
-    Option.map((meanings) => {
-      const rows = Array.map(words, (word) => {
-        return [inlineCode(word), tableCell(meanings[word] ?? '')];
-      });
+const meaningsTable = (words: readonly StageWord[]) => {
+  const rows = Array.findFirst(MEANINGS, (meanings) => {
+    return meaningRows(words, meanings);
+  });
 
-      return table(['Value', 'What it is'], rows);
-    }),
-  );
+  return Option.map(rows, (found) => {
+    return table(['Value', 'What it is'], found);
+  });
+};
+
+/**
+ * What the table of the groups says of one: how a request writes it, its heads and where they are.
+ */
+const groupOf = ({ name, wireName }: StageWord) => {
+  return Option.all({
+    heads: FIXTURE_GROUP_SIZES.lookup(name),
+    where: GROUPS.lookup(name),
+    wireName: Option.some(wireName),
+  });
 };
 
 /**
  * The groups of Fixtures as a table: each with its heads, their ids, counted on in the groups' order, and where they
- * are.
+ * are; none for words that are no groups.
  */
-const groupsTable = () => {
-  const [, rows] = Array.mapAccum(FixtureGroup.literals, 0, (first, group) => {
-    const next = first + FIXTURE_GROUP_SIZES.get(group);
+const groupsTable = (words: readonly StageWord[]) => {
+  const found = Option.all(Array.map(words, groupOf));
 
-    return [next, [inlineCode(stageWord(group)), `${next - first}`, `${first} to ${next - 1}`, tableCell(GROUPS.get(group))]];
+  return Option.map(found, (groups) => {
+    const [, rows] = Array.mapAccum(groups, 0, (first, { heads, where, wireName }) => {
+      const next = first + heads;
+
+      return [next, [inlineCode(wireName), `${heads}`, `${first} to ${next - 1}`, tableCell(where)]];
+    });
+
+    return table(['Value', 'Heads', 'Ids', 'Where they are'], rows);
   });
-
-  return table(['Value', 'Heads', 'Ids', 'Where they are'], rows);
 };
 
 /**
  * The table of the values a field's words may be, none for words that say all there is to say.
  */
-export const valuesTable = (words: readonly string[]): Option.Option<string> => {
-  if (Array.contains(words, stageWord(FixtureGroup.literals[0]))) {
-    return Option.some(groupsTable());
-  }
-
-  return meaningsTable(words);
+export const valuesTable = (words: readonly StageWord[]): Option.Option<string> => {
+  return Option.orElse(groupsTable(words), () => {
+    return meaningsTable(words);
+  });
 };

@@ -1,8 +1,8 @@
 import { inlineCode, mdxText, table, tableCell, valueText } from '@microeinhundert/docs/generators';
-import type { StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { heldFields, type StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Equal, Function, Option, pipe, String } from 'effect';
 
-import { heldFields, listed, takesText } from '#src/shared/model/reference/field-values.ts';
+import { listed, takesText } from '#src/shared/model/reference/field-values.ts';
 import { byHeadTopic, inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
 
 /**

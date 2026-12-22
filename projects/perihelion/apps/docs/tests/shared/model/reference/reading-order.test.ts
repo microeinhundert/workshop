@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { placedFields, requireStageFields, STAGE_FUNCTIONS, type StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { placedFields, requireStageFields, STAGE_FUNCTIONS, type StageField, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Effect, Option, pipe, Result } from 'effect';
 
 import { byHeadTopic, inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
@@ -41,12 +41,12 @@ const UNPLACED: StageField = {
   fallback: Option.none(),
   isRepeated: false,
   name: 'unplaced',
-  value: {
-    kind: 'text',
-  },
+  value: StageValue.Text(),
   wireName: 'Unplaced',
 };
 
+// Not held here: which of two placed fields comes first and the topic of a channel no case names, which are a matter of
+// taste, and a name in the order no field has any more, which places nothing.
 describe('the reading order of the reference', () => {
   it.effect('has a place for every field of the stage: one without a place, first in the list, comes last', () => {
     return Effect.gen(function* () {

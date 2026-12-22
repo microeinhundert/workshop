@@ -4,7 +4,9 @@ import { PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
 import { placedFields, requireStageFields, STAGE_FUNCTIONS, type StageField, type StageFunctionReference } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Effect, Option, pipe, Result, String } from 'effect';
 
+import { functionSlug } from '#src/shared/model/reference/function-page.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
+import { isExactly, NUMBER_FIELDS, printedRange } from '#tests/helpers/number-fields.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
 
 /**
@@ -50,7 +52,7 @@ const requireFields = ({ answers, takes }: StageFunctionReference) => {
  * since a cell escapes some characters.
  */
 const hasRowFor = (text: string, { description, wireName }: StageField) => {
-  const [sentence] = String.split(description, /[.:<{|]/u);
+  const sentence = Array.headNonEmpty(String.split(description, /[.:<{|]/u));
 
   return Array.some(rowsOf(text, wireName), (row) => {
     return pipe(row, String.includes(sentence));
@@ -71,6 +73,35 @@ const unwrittenFields = Effect.fnUntraced(function* (pages: readonly GeneratedPa
     }
 
     return [`${stageFunction.name}: ${field.wireName}`];
+  });
+});
+
+/**
+ * The ranges a page prints for the fields of a name, one a row, each read from its cell.
+ */
+const printedRanges = (text: string, wireName: string) => {
+  return Array.getSomes(
+    Array.map(rowsOf(text, wireName), (row) => {
+      return pipe(row, String.split(' | '), Array.get(1), Option.flatMap(printedRange));
+    }),
+  );
+};
+
+/**
+ * Every field that takes a number for which its function's page prints no range its schema's own checks bear out, as
+ * `<function>: <field>`.
+ */
+const misprintedRanges = Effect.fnUntraced(function* (pages: readonly GeneratedPage[], { fields, name }: (typeof NUMBER_FIELDS)[number]) {
+  const text = yield* textOf(pages, `${functionSlug(name)}.mdx`);
+
+  const misprinted = Array.filter(fields, (field) => {
+    return !Array.some(printedRanges(text, field.wireName), (range) => {
+      return isExactly(field, range);
+    });
+  });
+
+  return Array.map(misprinted, ({ wireName }) => {
+    return `${name}: ${wireName}`;
   });
 });
 
@@ -139,6 +170,30 @@ layer(PrintedCommandLine.layer, {
       assert.match(fixtures, /\| `Index` \| whole number, 0 or more \|/u);
       assert.match(fixtures, /\| `Framing` \| list of at most 4 `Framing\[\]` \|/u);
       assert.match(release, /\| `Channels` \| list of `Show`, `Fixtures`, `Trusses` or `Lasers` \|/u);
+    });
+  });
+
+  it.effect('prints for every number of the ten functions the range its schema takes, asked of the schema at each end and past it', () => {
+    return Effect.gen(function* () {
+      const printedCommandLine = yield* PrintedCommandLine;
+      const pages = yield* referencePages(printedCommandLine);
+
+      const misprinted = yield* Effect.forEach(
+        NUMBER_FIELDS,
+        (numberFields) => {
+          return misprintedRanges(pages, numberFields);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const fields = Array.flatMap(NUMBER_FIELDS, (numberFields) => {
+        return numberFields.fields;
+      });
+
+      assert.isAbove(fields.length, 70);
+      assert.deepStrictEqual(Array.flatten(misprinted), []);
     });
   });
 

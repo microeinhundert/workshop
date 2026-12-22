@@ -7,12 +7,33 @@ import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between } from '#src/shared/model/measure-range.ts';
 import { StageFieldUnnamed } from '#src/shared/model/stage-field-failures.ts';
+import { StageValue } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 
 /**
  * A share, 0 to 1.
  */
 const Share = Schema.Finite.check(between(0, 1));
+
+/**
+ * The end of a range that takes its own number.
+ */
+const included = (value: number) => {
+  return Option.some({
+    isIncluded: true,
+    value,
+  });
+};
+
+/**
+ * What a share is read as.
+ */
+const SHARE = StageValue.Number({
+  highest: included(1),
+  isWhole: false,
+  lowest: included(0),
+  step: Option.none(),
+});
 
 describe('requireStageFields', () => {
   it('reads a field with its two names, what it is, its range, the value the stage takes without it and how it is written', () => {
@@ -42,12 +63,7 @@ describe('requireStageFields', () => {
           fallback: Option.some(0.5),
           isRepeated: false,
           name: 'level',
-          value: {
-            highest: Option.some(1),
-            isWhole: false,
-            kind: 'number',
-            lowest: Option.some(0),
-          },
+          value: SHARE,
           wireName: 'Level',
         },
         {
@@ -55,25 +71,27 @@ describe('requireStageFields', () => {
           fallback: Option.none(),
           isRepeated: true,
           name: 'slot',
-          value: {
+          value: StageValue.Number({
             highest: Option.none(),
             isWhole: true,
-            kind: 'number',
             lowest: Option.none(),
-          },
+            step: Option.none(),
+          }),
           wireName: 'Slot',
         },
       ],
     );
   });
 
-  it('reads a yes or no by its C++ name, words as the stage writes them, a colour, a text, a list with its most and a group', () => {
+  it('reads a yes or no by its C++ name, words with the stage’s for each, a colour, a text, a list with its most and a group', () => {
     const client = Schema.Struct({
       blades: Schema.Array(Share).check(Schema.isMaxLength(4)),
       colour: LightColour,
       isOpen: Schema.Boolean,
       look: Schema.Struct({
-        mode: Schema.Literals(['slow-fade', 'cut']),
+        mode: Schema.Literals(['slow-fade', 'cut']).annotate({
+          default: 'slow-fade',
+        }),
       }),
       title: Schema.String,
     });
@@ -103,59 +121,55 @@ describe('requireStageFields', () => {
         {
           ...undescribed,
           name: 'blades',
-          value: {
-            element: {
-              highest: Option.some(1),
-              isWhole: false,
-              kind: 'number',
-              lowest: Option.some(0),
-            },
-            kind: 'list',
+          value: StageValue.List({
+            element: SHARE,
             most: Option.some(4),
-          },
+          }),
           wireName: 'Blades',
         },
         {
           ...undescribed,
           name: 'colour',
-          value: {
-            kind: 'colour',
-          },
+          value: StageValue.Colour(),
           wireName: 'Colour',
         },
         {
           ...undescribed,
           name: 'isOpen',
-          value: {
-            kind: 'switch',
-          },
+          value: StageValue.Switch(),
           wireName: 'bIsOpen',
         },
         {
           ...undescribed,
           name: 'look',
-          value: {
+          value: StageValue.Group({
             fields: [
               {
                 ...undescribed,
+                fallback: Option.some('SlowFade'),
                 name: 'mode',
-                value: {
-                  kind: 'words',
-                  words: ['SlowFade', 'Cut'],
-                },
+                value: StageValue.Words({
+                  words: [
+                    {
+                      name: 'slow-fade',
+                      wireName: 'SlowFade',
+                    },
+                    {
+                      name: 'cut',
+                      wireName: 'Cut',
+                    },
+                  ],
+                }),
                 wireName: 'Mode',
               },
             ],
-            kind: 'group',
-          },
+          }),
           wireName: 'Look',
         },
         {
           ...undescribed,
           name: 'title',
-          value: {
-            kind: 'text',
-          },
+          value: StageValue.Text(),
           wireName: 'Title',
         },
       ],

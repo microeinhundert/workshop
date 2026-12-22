@@ -32,7 +32,7 @@ const watchTheStage = stateChanges.pipe(Stream.runForEach(Console.log));
 
 ## Documentation
 
-What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas: a field's `description`, checks and `default` are what it prints, so say there what a field is.
+What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, the most elements of a list, and the words of a set. A check of another kind on a field (a least length, a pattern, a union) fails the docs' build until the reader tells it. A check of a whole command or entry (an `index` without a `group`, a `bank` beside an `index`) the reader does not see: the fields' descriptions say it in words.
 
 ## Reference
 
@@ -44,7 +44,7 @@ Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` â€
 
 `@microeinhundert/perihelion-remote-control/stage-reference` holds what a reference of the API is made from: `STAGE_FUNCTIONS`, every function of the stage actor with what it does and the schemas of its command and its answer, and `requireStageFields`, the fields of one of them, each with its name in the client and in a request, what it is, its range and what the stage takes without it. It is an entry of its own so that a program that drives the stage loads none of it.
 
-The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's [`docs/remote-control.md`](../../docs/remote-control.md) quotes from a running stage. A test reads the ranges from the guard's table (`CommandRanges.cpp`, a colour's channels included) and compares them with the schemas; what the guard bounds outside the table (an integer's type limits, how many framing blades a command lists, a head's index within its group) it does not compare.
+The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's [`docs/remote-control.md`](../../docs/remote-control.md) quotes from a running stage. A test reads the ranges from the guard's table (`CommandRanges.cpp`, a colour's channels included) and compares them with the schemas; what the guard bounds outside the table (an integer's type limits, how many framing blades a command lists, a head's index within its group) it does not compare. Another (`command-defaults.test.ts`) reads the values the C++ gives a command's fields and compares them with the schemas' `default`s; the `index` of a laser has none, since the guard refuses an entry that names no projector.
 
 The failures an operation has are on the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>). Three hold more than it says:
 

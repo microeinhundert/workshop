@@ -1,4 +1,4 @@
-import { requireStageFields, STAGE_FUNCTIONS, type StageFieldUnnamed, type StageStruct } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { requireStageFields, STAGE_FUNCTIONS, type StageFieldFailure, type StageStruct } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Function, Option, Record, Result, Schema, Tuple } from 'effect';
 
 import { type ExampleCall, isJsonObject } from '#tests/helpers/examples.ts';
@@ -7,7 +7,7 @@ import { type ExampleCall, isJsonObject } from '#tests/helpers/examples.ts';
  * A command with the fields it leaves out at the values the stage takes for them, as the reference lists them. The
  * client writes such a field always, so its schema asks for one a hand-written request may leave out.
  */
-const requireFilled = (struct: StageStruct, command: Schema.Json): Result.Result<Schema.Json, StageFieldUnnamed> => {
+const requireFilled = (struct: StageStruct, command: Schema.Json): Result.Result<Schema.Json, StageFieldFailure> => {
   if (!isJsonObject(command)) {
     return Result.succeed(command);
   }

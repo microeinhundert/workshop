@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Result, String } from 'effect';
 
 import { STAGE_FUNCTIONS, type StageFunctionReference } from '#src/shared/api/stage-functions.ts';
-import { placedFields } from '#src/shared/model/stage-field.ts';
+import { placedFields, StageValue, type StageWord } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 import { groupsOf } from '#tests/helpers/cpp-text.ts';
 
@@ -46,6 +46,34 @@ const requireSilent = ({ answers, description, name, takes }: StageFunctionRefer
   });
 };
 
+/**
+ * The words a value takes, those of a list's elements included.
+ */
+const wordsOf = (value: StageValue): readonly StageWord[] => {
+  if (StageValue.$is('List')(value)) {
+    return wordsOf(value.element);
+  }
+
+  if (StageValue.$is('Words')(value)) {
+    return value.words;
+  }
+
+  return [];
+};
+
+/**
+ * Every word of a function's command and answer, the client's with the wire's its reference sets beside it.
+ */
+const requireWords = ({ answers, takes }: StageFunctionReference) => {
+  const structs = Array.map([...Option.toArray(takes), ...Option.toArray(answers)], requireStageFields);
+
+  return Result.map(Result.all(structs), (fields) => {
+    return Array.flatMap(placedFields(Array.flatten(fields), ''), ({ field }) => {
+      return wordsOf(field.value);
+    });
+  });
+};
+
 layer(NodeServices.layer)('The functions of the stage actor', (it) => {
   it.effect('are the ones the stage’s settings let Remote Control call, each once', () => {
     return Effect.gen(function* () {
@@ -64,6 +92,19 @@ layer(NodeServices.layer)('The functions of the stage actor', (it) => {
       const silent = yield* pipe(Array.map(STAGE_FUNCTIONS, requireSilent), Result.all, Effect.fromResult);
 
       assert.deepStrictEqual(Array.flatten(silent), []);
+    });
+  });
+
+  it.effect('set each word of the client beside the stage’s own for it, though the schemas pair them by place alone', () => {
+    return Effect.gen(function* () {
+      const words = yield* pipe(Array.map(STAGE_FUNCTIONS, requireWords), Result.all, Effect.fromResult);
+
+      const crossed = Array.filter(Array.flatten(words), ({ name, wireName }) => {
+        return pipe(name, String.kebabToSnake, String.snakeToPascal) !== wireName;
+      });
+
+      assert.isAbove(Array.flatten(words).length, 50);
+      assert.deepStrictEqual(crossed, []);
     });
   });
 });
