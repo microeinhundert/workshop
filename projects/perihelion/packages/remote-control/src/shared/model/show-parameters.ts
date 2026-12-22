@@ -141,7 +141,7 @@ export const ScreenState = Schema.Struct({
     description: 'How strongly the graphic shows: 0 is not at all, 1 is full.',
   }).pipe(Schema.optionalKey),
   wallLevel: Level.annotate({
-    description: 'The master level of every LED surface, a share of the panels’ full white. The Show runs at 0.035, which leaves the beams visible in front of the wall.',
+    description: 'The master level of every LED surface, a share of the panels’ full white. The Show runs at 0.12, which leaves the beams visible in front of the wall.',
   }).pipe(Schema.optionalKey),
 });
 

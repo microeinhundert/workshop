@@ -8,8 +8,8 @@ namespace Perihelion::ImageExposure
 		{
 			// Where a concert camera works, ISO 1,600 to 3,200 at f/2.8 and 1/200 s: 77 nits at white, so one flagship
 			// head's narrow shaft reads at a tenth of white side-on and burns toward its lens, and the wall's full
-			// white at its show level (175 nits) sits a stop over white on the tone curve's shoulder, its picture's
-			// mean well inside the curve.
+			// white at its show level (600 nits) sits three stops over white on the tone curve's shoulder, where only
+			// the brightest parts of its picture lie.
 			case EPerihelionView::Floor:
 			case EPerihelionView::InCrowd:
 			case EPerihelionView::Crane:
