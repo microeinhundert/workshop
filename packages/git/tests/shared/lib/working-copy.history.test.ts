@@ -39,6 +39,18 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('verifyCommit gives the commit of a branch whose name starts with a dash', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+      const expected = yield* git(root, ['rev-parse', 'HEAD']);
+      yield* git(root, ['update-ref', 'refs/heads/--all', 'HEAD']);
+
+      const named = yield* verifyCommit(root, '--all', DEADLINE);
+
+      assert.deepStrictEqual(named, Option.some(expected));
+    });
+  });
+
   it.effect('mergeBase gives the fork point, none for histories with no commit in common, and a failure for a revision the repository lacks', () => {
     return Effect.gen(function* () {
       const root = yield* repository();
@@ -106,6 +118,25 @@ layer(NodeServices.layer, {
 
       assert.sameMembers([...all], ['README.md', 'docs/README.md', 'docs/a b.md']);
       assert.sameMembers([...followed], ['docs/README.md', 'docs/a b.md']);
+    });
+  });
+
+  it.effect('changedPaths takes a base that starts with a dash for a revision the repository lacks, never for an option', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+
+      const failure = yield* Effect.flip(
+        changedPaths(
+          root,
+          {
+            base: '--cached',
+          },
+          DEADLINE,
+        ),
+      );
+
+      assert.strictEqual(failure.reason._tag, 'GitRefused');
+      assert.include(failure.message, '--cached');
     });
   });
 

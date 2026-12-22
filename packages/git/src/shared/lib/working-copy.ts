@@ -205,10 +205,11 @@ export const headCommit = (root: string, deadline: Duration.Duration) => {
 };
 
 /**
- * The commit a ref names (a branch, a tag, a commit, `origin/main`), none when it names no commit.
+ * The commit a ref names (a branch, a tag, a commit, `origin/main`), which is one even where it starts with a dash,
+ * never an option; none when it names no commit.
  */
 export const verifyCommit = Effect.fn('verifyCommit')(function* (root: string, ref: string, deadline: Duration.Duration) {
-  const commit = yield* gitRead(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], deadline);
+  const commit = yield* gitRead(root, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`], deadline);
 
   return Option.filter(commit, String.isNonEmpty);
 });
@@ -272,10 +273,21 @@ export interface ChangedPaths {
 
 /**
  * The paths that differ between a commit and another (the working tree, when none is given) as
- * `git diff --name-only -z` lists them, relative to the repository's root unless `relative` is set.
+ * `git diff --name-only -z` lists them, relative to the repository's root unless `relative` is set. A commit that
+ * starts with a dash is one, never an option.
  */
 export const changedPaths = Effect.fn('changedPaths')(function* (root: string, comparison: ChangedPaths, deadline: Duration.Duration) {
-  const args = ['diff', '--name-only', '-z', ...(comparison.followRenames === true ? [] : ['--no-renames']), ...(comparison.relative === true ? ['--relative'] : []), comparison.base, ...Option.toArray(Option.fromUndefinedOr(comparison.to))];
+  const args = [
+    'diff',
+    '--name-only',
+    '-z',
+    ...(comparison.followRenames === true ? [] : ['--no-renames']),
+    ...(comparison.relative === true ? ['--relative'] : []),
+    '--end-of-options',
+    comparison.base,
+    ...Option.toArray(Option.fromUndefinedOr(comparison.to)),
+  ];
+
   const listed = yield* gitStdout(root, args, deadline);
 
   return pipe(String.split(listed, NUL), Array.filter(String.isNonEmpty));
