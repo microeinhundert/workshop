@@ -163,6 +163,16 @@ layer(NodeServices.layer, {
       id: 1.5,
       meant: 'no process',
     },
+    {
+      group: false,
+      id: globalThis.Number.NaN,
+      meant: 'no process',
+    },
+    {
+      group: true,
+      id: globalThis.Number.POSITIVE_INFINITY,
+      meant: 'no process',
+    },
   ])('refuses the id $id (a group: $group), by which the system means $meant', ({ group, id }) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(
@@ -174,7 +184,8 @@ layer(NodeServices.layer, {
       );
 
       assert.strictEqual(failure._tag, 'ProcessIdRefused');
-      assert.strictEqual(failure.id, id);
+      // Deep, since `NaN` strictly equals nothing.
+      assert.deepStrictEqual(failure.id, id);
       assert.include(failure.message, `${id}`);
     });
   });
