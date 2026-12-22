@@ -49,6 +49,12 @@ namespace
 
 	TAutoConsoleVariable<bool> EffectsShown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them as the solo View does."));
 
+	/**
+	 * What it costs and shows is measured by turning it off (#2538).
+	 */
+	TAutoConsoleVariable<bool> FogFollows(TEXT("Perihelion.Effects.FogFollows"), true,
+		TEXT("Whether the haze is lit afresh in a frame in which the effects' light changes, so a flame's glow goes out with it; 0 blends every frame from the last as the engine does, which leaves the glow behind."));
+
 	TAutoConsoleVariable<float> JudgingLumens(TEXT("Perihelion.Effects.JudgingLumens"), 0.0f,
 		TEXT("The output of two spots, lumens, that light the apron from the front of house and from behind for judging the effects under real fixture output (a flagship head gives about 50,000); 0 leaves them off."));
 
@@ -328,8 +334,8 @@ void UPerihelionEffectsPart::ShowDevices()
 
 		if (Light.IsVisible())
 		{
-			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.HeightMetres / 2.0, 0.0));
-			const float Length = static_cast<float>(Burn.HeightMetres * StageSpace::CentimetresPerMetre);
+			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.MiddleMetres, 0.0));
+			const float Length = static_cast<float>((Burn.HeightMetres - Burn.FootMetres) * StageSpace::CentimetresPerMetre);
 
 			if (!Light.GetRelativeLocation().Equals(Middle, 0.01))
 			{
@@ -361,6 +367,42 @@ void UPerihelionEffectsPart::ShowDevices()
 	}
 
 	WritePlumes(bIsShown ? Devices : FEffectDevicesState());
+
+	double Lumens = 0.0;
+	for (const TArray<TObjectPtr<UPointLightComponent>>* const Lights : {&FlameLights, &SparkLights})
+	{
+		for (const UPointLightComponent* const Light : *Lights)
+		{
+			Lumens += Light->IsVisible() ? Light->Intensity : 0.0;
+		}
+	}
+
+	if (FogFollows.GetValueOnGameThread())
+	{
+		FogHistory.Follow(Lumens);
+	}
+	else
+	{
+		FogHistory.Release();
+	}
+}
+
+UPerihelionEffectsPart::UPerihelionEffectsPart()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bTickEvenWhenPaused = true;
+}
+
+void UPerihelionEffectsPart::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	FogHistory.ReleaseWhereIdle();
+}
+
+void UPerihelionEffectsPart::OnUnregister()
+{
+	FogHistory.Release();
+	Super::OnUnregister();
 }
 
 void UPerihelionEffectsPart::WritePlumes(const Perihelion::FEffectDevicesState& Devices)
