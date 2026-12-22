@@ -67,6 +67,7 @@ describe('Cause problem', () => {
   it.effect('names every held defect, a failure Effect made one of before what threw, and leaves out an issue of a Schema', () => {
     return Effect.gen(function* () {
       const defect = Effect.die(new TypeError('left is not a function'));
+
       const failure = StepFailed.make({
         message: 'a refusal',
       });
