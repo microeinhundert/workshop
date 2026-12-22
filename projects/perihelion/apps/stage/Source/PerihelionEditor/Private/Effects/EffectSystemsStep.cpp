@@ -29,6 +29,9 @@ namespace Perihelion::EffectSystems
 	{
 		using namespace EffectDevices;
 
+		/**
+		 * Niagara's centimetres in one of the model's metres.
+		 */
 		constexpr float Centimetres = 100.0f;
 
 		/**
@@ -159,6 +162,9 @@ namespace Perihelion::EffectSystems
 			return System;
 		}
 
+		/**
+		 * A smooth step from 0 at the first edge to 1 at the second.
+		 */
 		float Smooth(const float Edge0, const float Edge1, const float X)
 		{
 			return FMath::SmoothStep(Edge0, Edge1, X);
