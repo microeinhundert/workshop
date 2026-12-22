@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '@microeinhundert/test-kit/browsers';
+import { BROWSER_CASE_TIMEOUT, scopedBlankPage, scopedBrowser } from '@microeinhundert/test-kit/browsers';
 import { Duration, Effect, String } from 'effect';
 
 import { hydrated } from '#tests/helpers/hydrated.ts';
@@ -25,31 +25,14 @@ const SERVER_RENDERED = '<main><button type="button">Copy Markdown</button></mai
  */
 const HYDRATE_BUTTON_LATER = '<script>setTimeout(() => { document.querySelector("button")["__reactProps$test"] = {}; }, 300);</script>';
 
-/**
- * A blank page of a new browser, for the scope.
- */
-const scopedBlankPage = Effect.gen(function* () {
-  const browser = yield* scopedBrowser;
-
-  return yield* Effect.acquireRelease(
-    Effect.promise(() => {
-      return browser.newPage();
-    }),
-    (opened) => {
-      return Effect.promise(() => {
-        return opened.close();
-      });
-    },
-  );
-});
-
 // The file system, where the browser is looked up.
 layer(NodeServices.layer)('hydrated in a browser', (it) => {
   it.effect(
     'fails, naming the page and what it waited for, when React never hydrates the page',
     () => {
       return Effect.gen(function* () {
-        const page = yield* scopedBlankPage;
+        const browser = yield* scopedBrowser;
+        const page = yield* scopedBlankPage(browser);
 
         yield* Effect.promise(() => {
           return page.setContent(SERVER_RENDERED);
@@ -69,7 +52,8 @@ layer(NodeServices.layer)('hydrated in a browser', (it) => {
     'waits until React has put its props on a DOM node of the page',
     () => {
       return Effect.gen(function* () {
-        const page = yield* scopedBlankPage;
+        const browser = yield* scopedBrowser;
+        const page = yield* scopedBlankPage(browser);
 
         yield* Effect.promise(() => {
           return page.setContent(String.concat(SERVER_RENDERED, HYDRATE_BUTTON_LATER));

@@ -84,6 +84,14 @@ export const builtSiteSuite = () => {
       });
     });
 
+    it.effect('shows what the texts of the landing page quote as code, with no backtick left', () => {
+      return Effect.gen(function* () {
+        const html = yield* servedText('');
+
+        assert.notInclude(pipe(html, String.replaceAll(/<script[\s\S]*?<\/script>/gu, '')), '`');
+      });
+    });
+
     it.effect('has the introduction in the docs layout, with the search button and a sidebar that links every page, from the first page of its tab', () => {
       return Effect.gen(function* () {
         const html = yield* servedText('docs/');

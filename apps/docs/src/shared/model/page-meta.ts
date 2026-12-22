@@ -101,6 +101,16 @@ export const pageMeta = (summary: PageSummary): readonly MetaDescriptor[] => {
 };
 
 /**
+ * The title of the page for an address without a page.
+ */
+export const NOT_FOUND_TITLE = `Not found | ${DOCS_TITLE}`;
+
+/**
+ * The title of the page in place of one that failed to load.
+ */
+export const NOT_LOADED_TITLE = `Not loaded | ${DOCS_TITLE}`;
+
+/**
  * The sitemap of the given pages, by their paths below the site's base, for search engines.
  */
 export const sitemap = (paths: readonly string[]) => {

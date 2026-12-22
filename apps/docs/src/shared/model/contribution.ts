@@ -69,9 +69,9 @@ export interface DocsHighlight {
 }
 
 /**
- * What a project's landing page shows: the graphic of its opening, the headline under its name, the pitch (also its
- * description), the command a reader starts with, the label and target of its main button, the reasons to use it, a
- * demo, the ways through the docs and the other main paths.
+ * What a project's landing page shows, a sentence of it quoting code between backticks: the graphic of its opening, the
+ * headline under its name, the pitch (also its description), the command a reader starts with, the label and target of
+ * its main button, the reasons to use it, a demo, the ways through the docs and the other main paths.
  */
 interface DocsLanding {
   readonly backdrop: ComponentType;
