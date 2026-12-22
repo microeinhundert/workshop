@@ -2,6 +2,7 @@ import { Array, Function, MutableRef, Option, Predicate, Result, Schema } from '
 import type { ChildProcess } from 'effect/process';
 
 import type { DerivedScript, FileRedirection, Invocation, Location, WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { type Outcome, type Reading, settled } from '#src/features/invocation/model/reading.ts';
 import { resolveFrom, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
@@ -11,7 +12,8 @@ import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
  * The state of a walk through a command line that stays the same as it goes: where the line started, the invocations,
- * file redirections and derived scripts found so far, how to walk a nested script, and, inside a script a wrapper runs,
+ * file redirections and derived scripts found so far, how it reads what the line does to the shell, how to walk a
+ * nested script, and, inside a script a wrapper runs,
  * the wrappers around it, the segment of the original line it comes from and whether it runs on a remote host, where no
  * folder of this one applies.
  */
@@ -23,10 +25,11 @@ export interface Walk {
    * Whether a script a wrapper runs here, on no remote host, could be read only in part.
    */
   readonly partial: MutableRef.MutableRef<boolean>;
+  readonly reading: Reading;
   readonly redirected: MutableRef.MutableRef<readonly FileRedirection[]>;
   readonly remote: boolean;
   readonly segment: Option.Option<Span>;
-  readonly walkScript: (script: Script, shell: Shell, walk: Walk) => Shell;
+  readonly walkScript: (script: Script, shells: readonly Shell[], walk: Walk) => Outcome;
   readonly wrappers: readonly Wrapper[];
 }
 
@@ -85,20 +88,18 @@ export const emit = (walk: Walk, { command, values, words, wrappers }: Found, sp
 };
 
 /**
- * Walks scripts that run in a subshell of their own, such as substitutions, which leave the shell as it was.
+ * Walks scripts that run in a subshell of their own, such as substitutions, which leave the shells as they were.
  */
-export const walkApart = (walk: Walk, scripts: readonly Script[], shell: Shell) => {
+export const walkApart = (walk: Walk, scripts: readonly Script[], shells: readonly Shell[]) => {
   Array.forEach(scripts, (script) => {
-    walk.walkScript(script, shell, walk);
+    walk.walkScript(script, shells, walk);
   });
 };
 
 /**
- * Walks a script a wrapper runs from a string or its input, parsed again, behind the wrappers that led to it and with
- * the segment of the command that holds it; gives the shell after it, which the caller keeps for a script that runs in
- * the current shell (`eval`).
+ * Walks a script a wrapper runs, parsed again, from the shell it starts in.
  */
-export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation): Shell => {
+const walkParsed = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation): Outcome => {
   const parsed = parse(text);
   const script = parsed.script;
 
@@ -118,7 +119,7 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
     }),
   );
 
-  return walk.walkScript(script, shell, {
+  return walk.walkScript(script, [shell], {
     ...walk,
     remote: derivedRemote,
     segment: Option.orElse(walk.segment, () => {
@@ -126,6 +127,21 @@ export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrap
     }),
     wrappers: derivedWrappers,
   });
+};
+
+/**
+ * Walks a script a wrapper runs from a string or its input, parsed again, behind the wrappers that led to it and with
+ * the segment of the command that holds it; gives the shells after it, which the caller keeps for a script that runs in
+ * the current shell (`eval`). A script past the most commands of the walk's reading is left unread.
+ */
+export const walkDerived = (walk: Walk, shell: Shell, derivation: Derivation): Outcome => {
+  if (MutableRef.get(walk.found).length < walk.reading.mostCommands) {
+    return walkParsed(walk, shell, derivation);
+  }
+
+  MutableRef.set(walk.partial, true);
+
+  return settled([shell]);
 };
 
 /**

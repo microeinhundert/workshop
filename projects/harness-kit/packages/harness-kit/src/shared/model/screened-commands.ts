@@ -1,4 +1,4 @@
-import { commandLineWalk, type Invocation, type Location, parse, type Span, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
+import { commandLineWalk, type Invocation, type Location, parse, type PossibleWalk, possibleWalk, type Span, type Wrapper } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, Predicate, Record, Result } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
@@ -57,14 +57,14 @@ const textEnvironment = (command: ChildProcess.StandardCommand) => {
 };
 
 /**
- * A Bash command line as a guard reads it: the commands it would run, whether the parser read all of it, the folder it
- * leaves the shell in, where the next call starts (none where the parser cannot follow it), and the files its local
+ * A Bash command line as a guard reads it: the commands it would run, whether the parser read all of it, the folders it
+ * may leave the shell in, where the next call starts (none for one the parser cannot follow), and the files its local
  * redirections open, as absolute paths, where the parser knows them.
  */
 export interface ScreenedLine {
   readonly commands: readonly ScreenedCommand[];
   readonly complete: boolean;
-  readonly end: Option.Option<string>;
+  readonly ends: readonly Option.Option<string>[];
   readonly files: readonly string[];
 }
 
@@ -100,23 +100,13 @@ const screenedOf = (invocation: Invocation) => {
 };
 
 /**
- * A Bash command line read by `@microeinhundert/harness-kit-shell-syntax` from the given start: the commands it would
- * run, in the order written, substitutions and the scripts of wrappers (`sh -c`, `eval`, a heredoc into a shell)
- * included, a heredoc's body fed to another program and any quoted text excluded. Backticks read as text, so backticked
- * prose in a commit message stays inert. A line the parser cannot read completely, or that runs a script it can read
- * only in part, gives the commands of what it recovered, and says so.
+ * What one walk of a line found, as a guard reads it; `parsed` tells whether the parser read all of the line itself.
  */
-export const screenedLine = (commandLine: string, start: Location): ScreenedLine => {
-  const result = parse(commandLine, {
-    backticks: 'text',
-  });
-
-  const walk = commandLineWalk(result.script, start);
-
+const screenedWalk = (walk: PossibleWalk, parsed: boolean): ScreenedLine => {
   return {
     commands: Array.flatMap(walk.invocations, screenedOf),
-    complete: Predicate.isTagged(result, 'Parsed') && !walk.partial,
-    end: walk.end,
+    complete: parsed && !walk.partial,
+    ends: walk.ends,
     files: Array.filterMap(walk.redirections, ({ path, remote }) => {
       return Result.fromOption(
         Option.filter(path, () => {
@@ -126,6 +116,47 @@ export const screenedLine = (commandLine: string, start: Location): ScreenedLine
       );
     }),
   };
+};
+
+/**
+ * A Bash command line parsed for a guard. Backticks read as text, so backticked prose in a commit message stays inert.
+ */
+const parsedLine = (commandLine: string) => {
+  return parse(commandLine, {
+    backticks: 'text',
+  });
+};
+
+/**
+ * A Bash command line read by `@microeinhundert/harness-kit-shell-syntax` from the given start: the commands it would
+ * run, in the order written, substitutions and the scripts of wrappers (`sh -c`, `eval`, a heredoc into a shell)
+ * included, a heredoc's body fed to another program and any quoted text excluded. It reads the line as it is written,
+ * every part of it run. A line the parser cannot read completely, or that runs a script it can read only in part, gives
+ * the commands of what it recovered, and says so.
+ */
+export const screenedLine = (commandLine: string, start: Location): ScreenedLine => {
+  const result = parsedLine(commandLine);
+  const { end, ...walk } = commandLineWalk(result.script, start);
+
+  return screenedWalk(
+    {
+      ...walk,
+      ends: [end],
+    },
+    Predicate.isTagged(result, 'Parsed'),
+  );
+};
+
+/**
+ * A Bash command line read through every shell it may leave (`possibleWalk`): where a part of it may not run, a
+ * variable is declared or handed to a child shell, a command counts once for each folder it may run in. A guard that
+ * must not miss a command refuses what {@link screenedLine} finds or this finds: read alone, it may leave out a command
+ * the line as written runs.
+ */
+export const possiblyScreenedLine = (commandLine: string, start: Location): ScreenedLine => {
+  const result = parsedLine(commandLine);
+
+  return screenedWalk(possibleWalk(result.script, start), Predicate.isTagged(result, 'Parsed'));
 };
 
 /**

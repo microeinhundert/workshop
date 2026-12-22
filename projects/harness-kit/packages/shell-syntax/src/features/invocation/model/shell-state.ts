@@ -7,10 +7,14 @@ import type { Assignment, Word } from '#src/features/syntax/model/syntax-tree.ts
 /**
  * What the walk knows of the shell at a point of a command line: its folder (nothing once a `cd` went somewhere it
  * cannot follow), the folder before the last `cd`, the `pushd` stack, the variables the line assigned and the functions
- * it defined that move the shell.
+ * it defined that move the shell, and those it made read-only.
  */
 export interface Shell {
   readonly cwd: Option.Option<string>;
+  /**
+   * The variables the line made read-only, which only the reading of every shell it may leave tells apart.
+   */
+  readonly locked: readonly string[];
   readonly movers: readonly string[];
   readonly previous: Option.Option<string>;
   readonly stack: readonly Option.Option<string>[];
@@ -28,6 +32,7 @@ const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
 export const makeShell = (location: Location): Shell => {
   return {
     cwd: Option.some(location.cwd),
+    locked: [],
     movers: [],
     previous: Record.get(location.environment, 'OLDPWD'),
     stack: [],
@@ -164,19 +169,6 @@ export const withFunction = (shell: Shell, { moves, name }: { readonly moves: bo
 };
 
 /**
- * The shell after a part of the line that may not run (a pipeline after `&&` or `||`, a branch of an `if` or a `case`,
- * the body of a loop): the shell the part left, with every function that moved the shell before it still among the
- * movers, since the walk cannot tell whether a removal or a redefinition there ran. A name stays a mover where any
- * branch leaves it one: a call of it then loses the shell, which only ever judges more of the line as unknown.
- */
-export const mayNotRun = (before: Shell, after: Shell): Shell => {
-  return {
-    ...after,
-    movers: Array.union(before.movers, after.movers),
-  };
-};
-
-/**
  * The shell after it moved to a folder.
  */
 const moveTo = (shell: Shell, cwd: Option.Option<string>): Shell => {
@@ -250,6 +242,16 @@ export const changeDirectory = (shell: Shell, lookup: VariableLookup, { args, pr
       return Option.none<Shell>();
     }),
   );
+};
+
+/**
+ * The shell with a variable set to a value, or known to be unknown with none.
+ */
+export const withVariable = (shell: Shell, name: string, value: Option.Option<string>): Shell => {
+  return {
+    ...shell,
+    variables: HashMap.set(shell.variables, name, value),
+  };
 };
 
 /**

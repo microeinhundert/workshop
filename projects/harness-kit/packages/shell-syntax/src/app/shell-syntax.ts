@@ -6,9 +6,9 @@ export { type ArgumentGrammar, argumentGrammar, optionsNamed, type ParsedArgumen
 
 export { displayCommand, requireCommandLine } from '#src/features/invocation/model/command-rendering.ts';
 
-export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
+export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type PossibleWalk, type WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
 
-export { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
+export { commandLineWalk, fileRedirections, invocations, possibleWalk } from '#src/features/invocation/model/invocations.ts';
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 

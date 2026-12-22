@@ -25,7 +25,7 @@ Set `decision` to `ask` and the user confirms the command instead of the agent b
 
 ## Refuse what it cannot judge
 
-The Policy follows a folder the line writes out, a variable the line itself sets (in `cd` and in `git -C` alike), a `~`, and a move behind `eval`, `command` or `builtin`. It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -` or `git -C "$X"`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. By default it lets such a command through.
+The Policy follows a folder the line writes out, a variable the line itself sets, also with `export` or `declare` (in `cd` and in `git -C` alike), a `~`, a move behind `eval`, `command` or `builtin`, and what the line hands a child shell (`sh -c "git -C $DIR log"`). Where a part of the line may not run, it judges the line with and without it: `D=/repo; [ -n "$X" ] && D=/tmp; git -C "$D" commit` may commit in `/repo`, so it is refused. It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -` or `git -C "$X"`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. By default it lets such a command through.
 
 Set `unknown` to `refuse` and it answers those commands as `decision` says, with a fix that names a form it can follow, so the agent rewrites the command and tries again:
 

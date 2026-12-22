@@ -112,15 +112,13 @@ describe('commandLineWalk', () => {
     assert.deepStrictEqual(endOf('go() { cd /srv; }; { unset -f go; }; go'), Option.some(TEST_LOCATION.cwd));
   });
 
-  it('keeps a function that moves among the movers where a branch that may not run removes or redefines it', () => {
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; true || go() { :; }; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; check && unset -f go; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; if false; then unset -f go; fi; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; if test; then :; else go() { :; }; fi; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; case $X in a) unset -f go;; esac; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; while check; do unset -f go; done; go'), Option.none());
-    assert.deepStrictEqual(endOf('go() { cd /srv; }; for x in $L; do unset -f go; done; go'), Option.none());
+  it('reads every part of the line as run, and a declaration as setting nothing, which possibleWalk follows', () => {
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; true || go() { :; }; go'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; if false; then unset -f go; fi; go'), Option.some(TEST_LOCATION.cwd));
     assert.deepStrictEqual(endOf('true || go() { cd /srv; }; go'), Option.none());
+    assert.deepStrictEqual(endOf('cd /srv; false && cd /tmp'), Option.some('/tmp'));
+    assert.deepStrictEqual(endOf('D=/srv; export D=/tmp; cd "$D"'), Option.some('/srv'));
+    assert.deepStrictEqual(endOf('D=/srv; unset D; cd "$D"'), Option.some('/srv'));
   });
 
   it('keeps the folder in a child shell, which the functions of the parent shell do not reach', () => {

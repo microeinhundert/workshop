@@ -1,13 +1,16 @@
-import { Array, Function, MutableRef, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Array, Function, MutableRef, Option, pipe, Predicate, Record, Result, Schema, String, Struct } from 'effect';
 
-import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type PossibleWalk, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { POSSIBLE_READING } from '#src/features/invocation/model/possible-reading.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
-import { childShell, makeShell, mayNotRun, type Shell, variableLookup, withFunction } from '#src/features/invocation/model/shell-state.ts';
-import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
-import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
+import { type Outcome, type Reading, settled, type TextReader } from '#src/features/invocation/model/reading.ts';
+import { makeShell, type Shell, variableLookup, withFunction } from '#src/features/invocation/model/shell-state.ts';
+import { type SimpleOutcome, stageless, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
+import { emitEach, emitPipe } from '#src/features/invocation/model/stage-emission.ts';
+import { recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
+import { WRITTEN_READING } from '#src/features/invocation/model/written-reading.ts';
 import { type Command, type FunctionDefinition, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
-import { allPipelines, commandScripts, commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
+import { allPipelines, commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
@@ -65,55 +68,52 @@ const definedFunction = (definition: FunctionDefinition, shell: Shell): Shell =>
 };
 
 /**
- * Records the file redirections of a compound command, then walks the scripts it runs one after another, through the
- * same shell (a `cd` in a condition moves the body), or apart from it for a subshell and a function body. Outside a
- * `{ … }` group, a script may not run, so a function it removes or redefines stays a mover (`mayNotRun`).
+ * Records the file redirections of a compound command, then walks the scripts it runs, from the shells it starts in, as
+ * the walk's reading takes them, or apart from those shells for a subshell and a function body.
  */
-const walkCompound = (command: Exclude<Command, SimpleCommand>, shell: Shell, walk: Walk) => {
-  walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shell);
-  recordRedirections(walk, Predicate.isTagged(command, 'FunctionDefinition') ? [] : command.redirections, {
-    lookup: variableLookup(shell, walk.location),
-    shell,
-  });
-
-  const scripts = commandScripts(command);
+const walkCompound = (command: Exclude<Command, SimpleCommand>, shells: readonly Shell[], walk: Walk): Outcome => {
+  walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shells);
 
   if (Predicate.isTagged(command, 'FunctionDefinition')) {
-    walkApart(walk, scripts, shell);
+    walkApart(walk, [command.body], shells);
 
-    return definedFunction(command, shell);
+    return settled(
+      Array.map(shells, (shell) => {
+        return definedFunction(command, shell);
+      }),
+    );
   }
+
+  Array.forEach(shells, (shell) => {
+    recordRedirections(walk, command.redirections, {
+      lookup: variableLookup(shell, walk.location),
+      shell,
+    });
+  });
 
   if (Predicate.isTagged(command, 'Subshell')) {
-    walkApart(walk, scripts, shell);
+    walkApart(walk, [command.body], shells);
 
-    return shell;
+    return settled(shells);
   }
 
-  return Array.reduce(scripts, shell, (current, script) => {
-    const after = walk.walkScript(script, current, walk);
-
-    if (Predicate.isTagged(command, 'Group')) {
-      return after;
-    }
-
-    return mayNotRun(current, after);
+  return walk.reading.afterCompound(command, shells, (script, starting) => {
+    return walk.walkScript(script, starting, walk);
   });
 };
 
 /**
- * Walks one command of a pipeline: a simple command gives its outcome, a compound command emits what it runs.
+ * Walks one command of a pipe from each of the shells the pipe may run in: a simple command gives its outcome at each
+ * shell's place, a compound command emits what it runs and gives none that is a stage.
  */
-const walkStage = (command: Command, shell: Shell, walk: Walk): SimpleOutcome => {
+const walkStage = (command: Command, shells: readonly Shell[], walk: Walk): readonly SimpleOutcome[] => {
   if (Predicate.isTagged(command, 'SimpleCommand')) {
-    return walkSimpleCommand(command, shell, walk);
+    return walkSimpleCommand(command, shells, walk);
   }
 
-  return {
-    readsInput: false,
-    shell: walkCompound(command, shell, walk),
-    stage: Option.none(),
-  };
+  const outcome = walkCompound(command, shells, walk);
+
+  return Array.map(shells, Function.constant(stageless(outcome)));
 };
 
 /**
@@ -132,10 +132,30 @@ const inputWrappers = (stage: Option.Option<Stage>) => {
 };
 
 /**
+ * The text a stage's environment gives each variable: the prefixes of its command and those of its wrappers.
+ */
+const stageEnvironment = ({ stage }: SimpleOutcome) => {
+  return Option.match(stage, {
+    onNone: Function.constant({}),
+    onSome: ({ command }) => {
+      return Record.filter(command.options.env ?? {}, Predicate.isString);
+    },
+  });
+};
+
+/**
+ * What walking a pipe needs beside its pipeline: how its words read in the shell its commands run in, and the walk.
+ */
+interface PipeWalk {
+  readonly reader: TextReader;
+  readonly walk: Walk;
+}
+
+/**
  * The stage of a pipeline's command, or nothing when the command is a shell the previous command's output gives a
  * script (`echo … | sh`), which is walked as a script of its own instead.
  */
-const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, walk: Walk) => {
+const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, { reader, walk }: PipeWalk) => {
   const fed = pipe(
     Option.liftPredicate(outcome, ({ readsInput }) => {
       return readsInput;
@@ -144,7 +164,9 @@ const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, walk: Wa
       return Array.get(pipeline.commands, index - 1);
     }),
     Option.filter(Schema.is(SimpleCommand)),
-    Option.flatMap(producedText),
+    Option.flatMap((command) => {
+      return producedText(command, reader);
+    }),
   );
 
   return Option.match(fed, {
@@ -152,11 +174,13 @@ const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, walk: Wa
       return outcome.stage;
     },
     onSome: (text) => {
-      walkDerived(walk, childShell(outcome.shell), {
-        remote: false,
-        span: pipeline.span,
-        text,
-        wrappers: inputWrappers(outcome.stage),
+      Array.forEach(outcome.after, (shell) => {
+        walkDerived(walk, walk.reading.childShell(shell, stageEnvironment(outcome)), {
+          remote: false,
+          span: pipeline.span,
+          text,
+          wrappers: inputWrappers(outcome.stage),
+        });
       });
 
       return Option.none();
@@ -165,167 +189,181 @@ const fedStage = (pipeline: Pipeline, { index, outcome }: PipelineStep, walk: Wa
 };
 
 /**
- * How a pipe joins two commands: standard error too for `|&`.
+ * Walks a pipeline of several commands from each of the shells it may run in, each command in a subshell of its own,
+ * which leaves those shells as they were.
  */
-const pipeOptions = (operator: Option.Option<'|&' | '|'>): ChildProcess.PipeOptions => {
-  if (Option.contains(operator, '|&')) {
-    return {
-      from: 'all',
-    };
-  }
-
-  return {};
-};
-
-/**
- * The pipe of a pipeline's stages, joined as its operators join them.
- */
-const pipedCommand = (pipeline: Pipeline, stages: readonly [Stage, ...Stage[]]) => {
-  const first: ChildProcess.Command = Array.headNonEmpty(stages).command;
-
-  return Array.reduce(Array.drop(stages, 1), first, (left: ChildProcess.Command, stage, index): ChildProcess.Command => {
-    return ChildProcess.pipeTo(left, stage.command, pipeOptions(Array.get(pipeline.pipes, index)));
-  });
-};
-
-/**
- * A command found on its own, with the values of its words as the one list of its command.
- */
-const singleStage = (stage: Stage) => {
-  return {
-    ...stage,
-    values: [stage.values],
-  };
-};
-
-/**
- * Emits the stages of a pipe: one piped command when every command of the pipeline is one, or one by one otherwise.
- */
-const emitPipe = (walk: Walk, pipeline: Pipeline, stages: readonly Stage[]) => {
-  const whole = Array.isReadonlyArrayNonEmpty(stages) && stages.length === pipeline.commands.length;
-
-  if (whole) {
-    emit(
-      walk,
-      {
-        command: pipedCommand(pipeline, stages),
-        values: Array.map(stages, Struct.get('values')),
-        words: Array.flatMap(stages, Struct.get('words')),
-        wrappers: Array.flatMap(stages, Struct.get('wrappers')),
-      },
-      pipeline.span,
-    );
-
-    return;
-  }
-
-  Array.forEach(stages, (stage) => {
-    emit(walk, singleStage(stage), pipeline.span);
-  });
-};
-
-/**
- * Walks a pipeline of several commands, each in a subshell of its own, which leaves the shell as it was.
- */
-const walkPipe = (pipeline: Pipeline, shell: Shell, walk: Walk) => {
+const walkPipe = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk) => {
   const outcomes = Array.map(pipeline.commands, (command) => {
-    return walkStage(command, shell, walk);
+    return walkStage(command, shells, walk);
   });
 
-  const stages = Array.getSomes(
-    Array.map(outcomes, (outcome, index) => {
-      return fedStage(
-        pipeline,
-        {
-          index,
-          outcome,
-        },
-        walk,
-      );
-    }),
-  );
+  Array.forEach(shells, (shell, place) => {
+    const reader = walk.reading.textReader(variableLookup(shell, walk.location));
 
-  emitPipe(walk, pipeline, stages);
+    const stages = Array.map(outcomes, (perShell, index) => {
+      return Option.flatMap(Array.get(perShell, place), (outcome) => {
+        return fedStage(
+          pipeline,
+          {
+            index,
+            outcome,
+          },
+          {
+            reader,
+            walk,
+          },
+        );
+      });
+    });
 
-  return shell;
+    emitPipe(walk, pipeline, Array.getSomes(stages));
+  });
+};
+
+/**
+ * The stage of an outcome, where it has one.
+ */
+const stagesOf = ({ stage }: SimpleOutcome) => {
+  return Option.toArray(stage);
+};
+
+/**
+ * The outcome of a simple command that is a pipeline of its own: the shells it leaves from any shell it may run in.
+ */
+const loneOutcome = (outcomes: readonly SimpleOutcome[]): Outcome => {
+  return {
+    after: Array.flatMap(outcomes, Struct.get('after')),
+    failed: Array.flatMap(outcomes, Struct.get('failed')),
+    succeeded: Array.flatMap(outcomes, Struct.get('succeeded')),
+  };
 };
 
 /**
  * Walks a pipeline: a lone command runs in the current shell, which its `cd` moves; several run as a pipe.
  */
-const walkPipeline = (pipeline: Pipeline, shell: Shell, walk: Walk) => {
+const walkPipeline = (pipeline: Pipeline, shells: readonly Shell[], walk: Walk): Outcome => {
   const commands = pipeline.commands;
 
   if (!Predicate.isTupleOf(commands, 1)) {
-    return walkPipe(pipeline, shell, walk);
+    walkPipe(pipeline, shells, walk);
+
+    return settled(shells);
   }
 
-  const outcome = walkStage(commands[0], shell, walk);
+  const command = commands[0];
 
-  Option.match(outcome.stage, {
-    onNone: Function.constVoid,
-    onSome: (stage) => {
-      emit(walk, singleStage(stage), pipeline.span);
-    },
-  });
+  if (!Predicate.isTagged(command, 'SimpleCommand')) {
+    return walkCompound(command, shells, walk);
+  }
 
-  return outcome.shell;
+  const outcomes = walkSimpleCommand(command, shells, walk);
+
+  emitEach(walk, pipeline, Array.flatMap(outcomes, stagesOf));
+
+  return loneOutcome(outcomes);
 };
 
 /**
- * Walks a script statement by statement; a statement sent to the background runs in a subshell of its own, and a
- * pipeline after `&&` or `||` may not run, so a function it removes or redefines stays a mover (`mayNotRun`).
+ * Walks a script statement by statement, each from the shells the one before it may leave; a statement sent to the
+ * background runs in a subshell of its own.
  */
-const walkScript = (script: Script, shell: Shell, walk: Walk): Shell => {
-  return Array.reduce(script.statements, shell, (current, statement) => {
-    const after = Array.reduce(statement.body.pipelines, current, (inner, pipeline, index) => {
-      const walked = walkPipeline(pipeline, inner, walk);
-
-      if (index === 0) {
-        return walked;
-      }
-
-      return mayNotRun(inner, walked);
+const walkScript = (script: Script, shells: readonly Shell[], walk: Walk): Outcome => {
+  return Array.reduce(script.statements, settled(shells), ({ after }, statement) => {
+    const outcome = walk.reading.afterList(statement.body, after, (pipeline, starting) => {
+      return walkPipeline(pipeline, starting, walk);
     });
 
     if (statement.background) {
-      return current;
+      return settled(after);
     }
 
-    return after;
+    return outcome;
   });
+};
+
+/**
+ * The folders the shells a walk ends in stand in, each once; none known where the walk stopped on a thrown error, which
+ * marks it as partial: the call stack overflowing on a line nested too deeply, so that a guard never fails open on it.
+ */
+const endFolders = (walk: Walk, walkShells: Function.LazyArg<readonly Shell[]>): readonly Option.Option<string>[] => {
+  return Result.match(Result.try(walkShells), {
+    onFailure: () => {
+      MutableRef.set(walk.partial, true);
+
+      return [Option.none()];
+    },
+    onSuccess: (shells) => {
+      return Array.dedupe(Array.map(shells, Struct.get('cwd')));
+    },
+  });
+};
+
+/**
+ * Walks a parsed command line from `location` once under a reading: what it finds, and the folders the line may leave
+ * the shell in. Walking never throws.
+ */
+const walkLine = (script: Script, location: Location, reading: Reading) => {
+  const derived = MutableRef.make<readonly DerivedScript[]>([]);
+  const found = MutableRef.make<readonly Invocation[]>([]);
+  const partial = MutableRef.make(false);
+  const redirected = MutableRef.make<readonly FileRedirection[]>([]);
+
+  const walk: Walk = {
+    derived,
+    found,
+    location,
+    partial,
+    reading,
+    redirected,
+    remote: false,
+    segment: Option.none(),
+    walkScript,
+    wrappers: [],
+  };
+
+  const ends = endFolders(walk, () => {
+    return walkScript(script, [makeShell(location)], walk).after;
+  });
+
+  return {
+    ends,
+    found: {
+      derived: MutableRef.get(derived),
+      invocations: MutableRef.get(found),
+      partial: MutableRef.get(partial),
+      redirections: MutableRef.get(redirected),
+    },
+  };
 };
 
 /**
  * Walks a parsed command line from `location` once, collecting the commands it would run, the files it redirects and
  * the scripts its wrappers run, parsed again: what `invocations` and `fileRedirections` give, the derived scripts, for
  * a caller that reads their syntax trees too (a guard scanning every script a line runs for text bash evaluates), and
- * the folder the line leaves the shell in.
+ * the folder the line leaves the shell in. It reads the line as it is written, every part of it run
+ * (`WRITTEN_READING`).
  */
 export const commandLineWalk = (script: Script, location: Location): CommandLineWalk => {
-  const derived = MutableRef.make<readonly DerivedScript[]>([]);
-  const found = MutableRef.make<readonly Invocation[]>([]);
-  const partial = MutableRef.make(false);
-  const redirected = MutableRef.make<readonly FileRedirection[]>([]);
-
-  const end = walkScript(script, makeShell(location), {
-    derived,
-    found,
-    location,
-    partial,
-    redirected,
-    remote: false,
-    segment: Option.none(),
-    walkScript,
-    wrappers: [],
-  });
+  const { ends, found } = walkLine(script, location, WRITTEN_READING);
 
   return {
-    derived: MutableRef.get(derived),
-    end: end.cwd,
-    invocations: MutableRef.get(found),
-    partial: MutableRef.get(partial),
-    redirections: MutableRef.get(redirected),
+    ...found,
+    end: Option.flatten(Array.head(ends)),
+  };
+};
+
+/**
+ * Walks a parsed command line from `location` through every shell it may leave (`POSSIBLE_READING`), for a guard that
+ * must not miss a command: a command is given once for each shell it may run in, and `ends` holds every folder the line
+ * may leave the shell in. A guard judges it beside `commandLineWalk`, never in its place, so that following more of the
+ * shell can only add to what it finds.
+ */
+export const possibleWalk = (script: Script, location: Location): PossibleWalk => {
+  const { ends, found } = walkLine(script, location, POSSIBLE_READING);
+
+  return {
+    ...found,
+    ends,
   };
 };
 

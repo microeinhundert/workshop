@@ -1,6 +1,6 @@
 import { gitRead } from '@microeinhundert/git';
 import { programName } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Effect, Function, Option, Path, Result } from 'effect';
+import { Array, Effect, Function, Option, Path, pipe, Result } from 'effect';
 import { CommandLine } from 'effect/process';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -15,7 +15,7 @@ import { type Checkouts, type MainCheckoutCommandsOptions, mainCheckoutDecision,
 import { commandIn, moveTo, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { gitCommandFolder } from '#src/shared/model/git-commands.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
-import { type ScreenedCommand, type ScreenedLine, screenedLine } from '#src/shared/model/screened-commands.ts';
+import { possiblyScreenedLine, type ScreenedCommand, type ScreenedLine, screenedLine } from '#src/shared/model/screened-commands.ts';
 
 /**
  * The checkouts of the repository the linked worktree at `cwd` belongs to, each folder resolved: none for a folder in
@@ -96,7 +96,8 @@ const isJudged = (command: ScreenedCommand) => {
 };
 
 /**
- * A command that runs in the main checkout, with its folder there, resolved.
+ * A command with the folder it runs in: as the parser gives it, or resolved once it is known to lie in the main
+ * checkout.
  */
 interface Found {
   readonly command: ScreenedCommand;
@@ -104,18 +105,30 @@ interface Found {
 }
 
 /**
+ * The first of the judged commands to run in each folder the parser knows, with that folder.
+ */
+const firstInEachFolder = (commands: readonly ScreenedCommand[]) => {
+  const placed = Array.map(commands, (command) => {
+    return Option.map(folderOf(command), (folder): Found => {
+      return {
+        command,
+        folder,
+      };
+    });
+  });
+
+  return Array.dedupeWith(Array.getSomes(placed), (left, right) => {
+    return left.folder === right.folder;
+  });
+};
+
+/**
  * The first of the judged commands of a line that runs in the main checkout's own files; the commands after it are not
  * looked at.
  */
 const firstInMainCheckout = (commands: readonly ScreenedCommand[], checkouts: Checkouts) => {
-  return Effect.findFirstFilter(commands, (command) => {
-    const folder = folderOf(command);
-
-    if (Option.isNone(folder)) {
-      return Effect.succeed(Result.failVoid);
-    }
-
-    const found = Effect.map(inMainCheckoutAt(checkouts, folder.value), (real) => {
+  return Effect.findFirstFilter(firstInEachFolder(commands), ({ command, folder }) => {
+    const found = Effect.map(inMainCheckoutAt(checkouts, folder), (real) => {
       return Option.map(real, (resolved): Found => {
         return {
           command,
@@ -125,6 +138,15 @@ const firstInMainCheckout = (commands: readonly ScreenedCommand[], checkouts: Ch
     });
 
     return Effect.map(found, Result.fromOption(Function.constVoid));
+  });
+};
+
+/**
+ * The first of the folders a line may leave the shell in that lies in the main checkout, resolved.
+ */
+const firstEndInside = (line: ScreenedLine, checkouts: Checkouts) => {
+  return Effect.findFirstFilter(Array.getSomes(line.ends), (folder) => {
+    return Effect.map(inMainCheckoutAt(checkouts, folder), Result.fromOption(Function.constVoid));
   });
 };
 
@@ -157,7 +179,7 @@ const reachingMainCheckout = Effect.fnUntraced(function* (line: ScreenedLine, ch
     return named;
   }
 
-  const ending = Option.isSome(line.end) ? yield* inMainCheckoutAt(checkouts, line.end.value) : Option.none<string>();
+  const ending = yield* firstEndInside(line, checkouts);
 
   return Option.map(ending, (folder): Reaching => {
     return {
@@ -197,25 +219,33 @@ const unjudgedOf = (line: ScreenedLine, worktree: string): Option.Option<Unjudge
     );
   }
 
-  if (Option.isSome(line.end)) {
-    return Option.none();
-  }
-
-  return Option.some(
+  return Option.liftPredicate(
     Unjudged.End({
       worktree,
     }),
+    () => {
+      return Array.some(line.ends, Option.isNone);
+    },
   );
 };
 
 /**
- * The answer for a line that reaches the main checkout nowhere the Policy can see: with `unknown: "refuse"`, the
- * refusal of what it cannot judge in it, else an Allow.
+ * The answer for a line whose readings reach the main checkout nowhere the Policy can see: with `unknown: "refuse"`,
+ * the refusal of the first thing it cannot judge in them, else an Allow.
  */
-const answerUnreached = (options: MainCheckoutCommandsOptions, line: ScreenedLine, worktree: string) => {
-  const unjudged = Option.filter(unjudgedOf(line, worktree), () => {
-    return options.unknown === 'refuse';
-  });
+const answerUnreached = (options: MainCheckoutCommandsOptions, readings: readonly ScreenedLine[], worktree: string) => {
+  const unjudged = pipe(
+    Option.liftPredicate(readings, () => {
+      return options.unknown === 'refuse';
+    }),
+    Option.flatMap((lines) => {
+      return Option.firstSomeOf(
+        Array.map(lines, (line) => {
+          return unjudgedOf(line, worktree);
+        }),
+      );
+    }),
+  );
 
   return Option.match(unjudged, {
     onNone: Function.constant(DecisionSchema.cases.Allow.make({})),
@@ -236,7 +266,8 @@ const commandLineOf = (input: HookInput) => {
 
 /**
  * The rule of `main-checkout-commands` (`main-checkout-commands-constructor.ts`): decides a Bash call from a linked
- * worktree by the folders its commands run in.
+ * worktree by the folders its commands run in. It judges the line as it is written and through every shell it may
+ * leave, and refuses what either reading finds, so that following more of the shell never lets a refused line pass.
  */
 export const mainCheckoutCommandsRule = (options: MainCheckoutCommandsOptions): RuleRun => {
   return Effect.fn('mainCheckoutCommandsRule')(function* (input) {
@@ -248,12 +279,15 @@ export const mainCheckoutCommandsRule = (options: MainCheckoutCommandsOptions): 
     }
 
     const start = yield* commandStart(input.cwd);
-    const screened = screenedLine(line.value, start);
-    const found = yield* reachingMainCheckout(screened, checkouts.value, options);
+    const readings = [screenedLine(line.value, start), possiblyScreenedLine(line.value, start)];
+
+    const found = yield* Effect.findFirstFilter(readings, (reading) => {
+      return Effect.map(reachingMainCheckout(reading, checkouts.value, options), Result.fromOption(Function.constVoid));
+    });
 
     return Option.match(found, {
       onNone: () => {
-        return answerUnreached(options, screened, checkouts.value.worktree);
+        return answerUnreached(options, readings, checkouts.value.worktree);
       },
       onSome: ({ fix, reached }) => {
         return mainCheckoutDecision(options.decision, {
