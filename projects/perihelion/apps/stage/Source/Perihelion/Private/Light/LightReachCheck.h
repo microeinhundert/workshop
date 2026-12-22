@@ -37,6 +37,13 @@ namespace Perihelion::LightReachCheck
 	inline constexpr double DetailMetres = 0.06;
 
 	/**
+	 * The share of the heads' rays that may end apart: they sweep the whole stage, stairs, rails and all, tens of
+	 * thousands of them in a frame, and the simplified copy leaves out what is only a few centimetres thick. One in 600
+	 * is the most seen where nothing is wrong; a head or a screen that is missing takes several times that.
+	 */
+	inline constexpr double HeadsApartShare = 0.003;
+
+	/**
 	 * What a comparison found.
 	 */
 	struct FFindings
@@ -66,6 +73,22 @@ namespace Perihelion::LightReachCheck
 		 * The first of those, in words.
 		 */
 		TArray<FString> Named;
+
+		/**
+		 * How many of the rays were the moving heads'.
+		 */
+		int32 HeadRays = 0;
+
+		/**
+		 * How many of those ended apart.
+		 */
+		int32 HeadsApart = 0;
+
+		/**
+		 * Whether the graphics card has another stage than the triangles: a laser's ray ended apart, or more of the
+		 * heads' than `HeadsApartShare`.
+		 */
+		bool IsWrong() const;
 
 		/**
 		 * The findings in one line.

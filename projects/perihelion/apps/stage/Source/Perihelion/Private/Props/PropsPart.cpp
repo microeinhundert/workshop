@@ -1,6 +1,7 @@
 #include "Props/PropsPart.h"
 
 #include "Components/SpotLightComponent.h"
+#include "Engine/Scene.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 

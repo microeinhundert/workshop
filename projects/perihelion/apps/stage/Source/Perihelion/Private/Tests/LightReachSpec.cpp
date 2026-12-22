@@ -149,6 +149,13 @@ private:
 				TestEqual(TEXT("Apart"), Parted.Apart, 3);
 				TestEqual(TEXT("Named"), Parted.Named.Num(), 3);
 				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
+				TestTrue(TEXT("Wrong with one of a laser's rays apart"), Parted.IsWrong());
+				TestFalse(TEXT("Not wrong where all are the same"), Alike.IsWrong());
+			});
+
+			It(TEXT("may take one ray in a few hundred of the heads' off a rail the simplified copy leaves out, and no more"), [this]() {
+				TestFalse(TEXT("100 of 50,000"), LightReachCheck::FFindings{.Rays = 60000, .Apart = 100, .HeadRays = 50000, .HeadsApart = 100}.IsWrong());
+				TestTrue(TEXT("500 of 50,000"), LightReachCheck::FFindings{.Rays = 60000, .Apart = 500, .HeadRays = 50000, .HeadsApart = 500}.IsWrong());
 			});
 
 			It(TEXT("is what stands past where the light begins, its reach measured from where the ray starts"), [this]() {

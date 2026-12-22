@@ -83,7 +83,7 @@ namespace Perihelion::BeamCut
 				Box += FBox(Plume.CapCentre - Reach, Plume.CapCentre + Reach);
 			}
 
-			return Box.IsValid ? FSphere(Box.GetCenter(), Box.GetExtent().Length()) : FSphere(ForceInit);
+			return Box.IsValid != 0 ? FSphere(Box.GetCenter(), Box.GetExtent().Length()) : FSphere(ForceInit);
 		}
 
 		/**

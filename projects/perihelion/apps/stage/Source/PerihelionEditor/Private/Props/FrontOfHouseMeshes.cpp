@@ -123,7 +123,8 @@ namespace Perihelion::FrontOfHouseMeshes
 			for (int32 Channel = 0; Channel < 36; ++Channel)
 			{
 				// Three banks of twelve faders, each with its keys over it and an encoder.
-				const double X = -0.66 + 0.036 * Channel + 0.02 * (Channel / 12);
+				const int32 Bank = Channel / 12;
+				const double X = -0.66 + 0.036 * Channel + 0.02 * Bank;
 				Surface.Block(FVector(X, 0.076, 0.24), FVector(0.004, 0.003, 0.11), 0.0, Matte);
 				Surface.Block(FVector(X, 0.084, 0.24 + 0.045 * FMath::Sin(1.7 * Channel)), FVector(0.013, 0.016, 0.024), 0.003, Trim);
 				Surface.Block(FVector(X, 0.079, 0.155), FVector(0.013, 0.007, 0.009), 0.0, KeyColours[(Channel / 3) % 3]);
@@ -180,7 +181,8 @@ namespace Perihelion::FrontOfHouseMeshes
 
 			for (int32 Key = 0; Key < 40; ++Key)
 			{
-				Surface.Block(FVector(0.31 + 0.036 * (Key % 8), 0.064, 0.23 - 0.03 * (Key / 8)), FVector(0.026, 0.009, 0.02), 0.003, Key % 11 == 0 ? KeyColours[1] : Matte);
+				const int32 Row = Key / 8;
+				Surface.Block(FVector(0.31 + 0.036 * (Key % 8), 0.064, 0.23 - 0.03 * Row), FVector(0.026, 0.009, 0.02), 0.003, Key % 11 == 0 ? KeyColours[1] : Matte);
 			}
 
 			const FQuat Tilt = FPlanModel::Turn(FVector::XAxisVector, -65.0);
@@ -240,7 +242,8 @@ namespace Perihelion::FrontOfHouseMeshes
 
 			for (int32 Key = 0; Key < 15; ++Key)
 			{
-				Model.Block(FVector(0.235 + 0.0375 * (Key % 5), 0.789, 0.12 + 0.036 * (Key / 5)), FVector(0.026, 0.006, 0.026), 0.002, KeyColours[(2 * Key) % 3]);
+				const int32 Row = Key / 5;
+				Model.Block(FVector(0.235 + 0.0375 * (Key % 5), 0.789, 0.12 + 0.036 * Row), FVector(0.026, 0.006, 0.026), 0.002, KeyColours[(2 * Key) % 3]);
 			}
 
 			return Model;

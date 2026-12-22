@@ -511,7 +511,7 @@ namespace Perihelion::CrowdLayout
 	{
 		check(!BodyHeights.IsEmpty());
 
-		const FRandomStream Stream(HashCombineFast(GetTypeHash(Seed), 0xF0));
+		const FRandomStream Stream(static_cast<int32>(HashCombineFast(GetTypeHash(Seed), 0xF0)));
 		TArray<FPerson> People;
 
 		for (const FrontOfHouse::FCrewMember& Member : FrontOfHouse::Crew())

@@ -68,9 +68,13 @@ namespace
 			FVector Across = FVector::ZeroVector;
 			Across[Axis] = 1.0;
 
-			if (Stops.First(End - LightReachCheck::DetailMetres * Across, Across, 2.0 * LightReachCheck::DetailMetres))
+			// From both sides, since a face is met only from its front.
+			for (const double Side : {-1.0, 1.0})
 			{
-				return true;
+				if (Stops.First(End - Side * LightReachCheck::DetailMetres * Across, Side * Across, 2.0 * LightReachCheck::DetailMetres))
+				{
+					return true;
+				}
 			}
 		}
 
@@ -140,9 +144,12 @@ namespace
 			const LightReachCheck::FFindings Found = LightReachCheck::Compare(Lights, Reaches, *Stops);
 			UE_LOGFMT(LogPerihelionStage, Display, "{Line}", Found.Line(Title));
 
-			for (const FString& Ray : Found.Named)
+			if (Found.IsWrong())
 			{
-				UE_LOGFMT(LogPerihelionStage, Error, "The lights' reaches at {Title}: {Ray}", Title, Ray);
+				for (const FString& Ray : Found.Named)
+				{
+					UE_LOGFMT(LogPerihelionStage, Error, "The lights' reaches at {Title}: {Ray}", Title, Ray);
+				}
 			}
 		});
 	}
@@ -197,12 +204,20 @@ namespace Perihelion::LightReachCheck
 		return FString::Printf(TEXT("The lights' reaches at %s: of %d rays %d end where the stage's triangles have it, %d graze an edge and %d are apart."), *Title, Rays, Same, Grazing, Apart);
 	}
 
+	bool FFindings::IsWrong() const
+	{
+		return Apart > HeadsApart || HeadsApart > HeadsApartShare * HeadRays;
+	}
+
 	FFindings Compare(const TConstArrayView<FLightRays> Lights, const TConstArrayView<float> Reaches, const FLightStops& Stops)
 	{
 		FFindings Found;
 
 		for (const FLightRays& Light : Lights)
 		{
+			const bool bIsHead = Light.Texel.Y >= LightReachLayout::HeadRows;
+			const int32 ApartBefore = Found.Apart;
+
 			for (int32 Ray = 0; Ray < Light.Size.X * Light.Size.Y; ++Ray)
 			{
 				const FIntPoint At(Ray % Light.Size.X, Ray / Light.Size.X);
@@ -225,6 +240,12 @@ namespace Perihelion::LightReachCheck
 					const TOptional<FLightStop> Stop = StopOf(Stops, Light, Along);
 					Found.Named.Add(FString::Printf(TEXT("a ray from %s along %s runs %.2f m, by the triangles %.2f m to %s"), *Light.Start.ToCompactString(), *Along.ToString(), Traced, Own, Stop ? *Stop->Piece.Component->GetName() : TEXT("nothing")));
 				}
+			}
+
+			if (bIsHead)
+			{
+				Found.HeadRays += Light.Size.X * Light.Size.Y;
+				Found.HeadsApart += Found.Apart - ApartBefore;
 			}
 		}
 

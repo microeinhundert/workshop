@@ -32,8 +32,10 @@ void FFrontOfHouseSpec::Define()
 
 		for (int32 Index = 0; Index < ViewCount; ++Index)
 		{
-			for (double Seconds = 0.0; Seconds < 90.0; Seconds += 0.5)
+			for (int32 Moment = 0; Moment < 180; ++Moment)
 			{
+				const double Seconds = 0.5 * Moment;
+
 				for (const int32 Act : {0, 5})
 				{
 					const FVector Camera = Views::At(static_cast<EPerihelionView>(Index), Act, Seconds, 0.0, 0.0, 0.0).Position;
