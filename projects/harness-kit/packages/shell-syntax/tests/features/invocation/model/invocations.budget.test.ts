@@ -123,7 +123,17 @@ const COSTLY: readonly {
     )}`,
   },
   {
-    kind: 'hundreds of variables, held by shells told apart at every part that may not run',
+    kind: 'a thousand variables, held by two shells told apart at every part that may not run',
+    line: `${parts(
+      1000,
+      (index) => {
+        return `V${index}=v${index}`;
+      },
+      ' ',
+    )}; ${pipe('x && W=1; W=0; ', String.repeat(200))}`,
+  },
+  {
+    kind: 'hundreds of variables, held by shells past sixteen joined at every part that may not run',
     line: `${parts(
       400,
       (index) => {
