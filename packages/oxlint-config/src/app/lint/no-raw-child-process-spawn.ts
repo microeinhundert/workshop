@@ -6,6 +6,7 @@ import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
+import { isInTestsFolder } from '../../shared/lib/tests-folder.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -28,11 +29,6 @@ const COMMAND_MAKE = ['ChildProcess.make'];
  * alone, so a failing command shows only a missing substring, without its standard error or exit code.
  */
 const HELPERS_HIDING_FAILURES = ['lines', 'string'];
-
-/**
- * A path inside a package's `tests/` folder.
- */
-const TESTS_PATH = /(?:^|[\\/])tests[\\/]/u;
 
 /**
  * Whether an expression is what a predicate accepts, or a `const` bound to it.
@@ -155,7 +151,7 @@ const isYieldedCommand = (references: References, node: ESTree.YieldExpression):
 export const noRawChildProcessSpawn = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect', 'effect/process');
-    const inTests = TESTS_PATH.test(context.filename);
+    const inTests = isInTestsFolder(context.filename);
 
     return {
       MemberExpression: (node) => {
