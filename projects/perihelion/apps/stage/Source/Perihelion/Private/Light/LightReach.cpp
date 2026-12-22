@@ -96,7 +96,7 @@ namespace
 	 */
 	uint32 Packed(const FIntPoint& Texels)
 	{
-		return static_cast<uint32>(Texels.X) | static_cast<uint32>(Texels.Y) << 16;
+		return static_cast<uint32>(Texels.X) | static_cast<uint32>(Texels.Y) << 16U;
 	}
 
 	/**
@@ -226,7 +226,7 @@ namespace
 			}
 
 			bIsTraced = false;
-			const FRDGTextureRef Reaches = RegisterExternalTexture(GraphBuilder, Texture, TEXT("Perihelion.LightReach"));
+			FRDGTexture* const Reaches = RegisterExternalTexture(GraphBuilder, Texture, TEXT("Perihelion.LightReach"));
 			AddClearUAVPass(GraphBuilder, GraphBuilder.CreateUAV(Reaches), FVector4f(LightReachLayout::NothingMet));
 			GraphBuilder.UseExternalAccessMode(Reaches, ERHIAccess::SRVMask);
 		}
@@ -241,7 +241,7 @@ namespace
 				return;
 			}
 
-			const FRDGBufferSRVRef Solids = UE::FXRenderingUtils::RayTracing::GetRayTracingSceneViewRDG(*View.Family->Scene, View);
+			FRDGBufferSRV* const Solids = UE::FXRenderingUtils::RayTracing::GetRayTracingSceneViewRDG(*View.Family->Scene, View);
 
 			if (!Solids)
 			{
@@ -249,7 +249,7 @@ namespace
 			}
 
 			RDG_EVENT_SCOPE_STAT(GraphBuilder, PerihelionLightReach, "PerihelionLightReach");
-			const FRDGTextureRef Reaches = RegisterExternalTexture(GraphBuilder, Texture, TEXT("Perihelion.LightReach"));
+			FRDGTexture* const Reaches = RegisterExternalTexture(GraphBuilder, Texture, TEXT("Perihelion.LightReach"));
 			GraphBuilder.UseInternalAccessMode(Reaches);
 
 			FLightReachCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FLightReachCS::FParameters>();
@@ -331,7 +331,7 @@ namespace
 		 */
 		static bool IsWatched(const FSceneViewFamily& Family)
 		{
-			return Family.Scene && Family.Views.Num() > 0 && Family.Views[0]->bIsGameView && !Family.Views[0]->bIsSceneCapture;
+			return Family.Scene != nullptr && Family.Views.Num() > 0 && Family.Views[0]->bIsGameView && !Family.Views[0]->bIsSceneCapture;
 		}
 
 		/**
@@ -398,10 +398,10 @@ void UPerihelionLightReach::Forget()
 	Rays.Reset();
 }
 
-void UPerihelionLightReach::Ask(const FLightRays& Asked)
+void UPerihelionLightReach::Ask(const FLightRays& Light)
 {
-	checkf(Asked.Size.X > 0 && Asked.Size.Y > 0 && Asked.Texel.GetMin() >= 0 && Asked.Texel.X + Asked.Size.X <= LightReachLayout::ReachWidth && Asked.Texel.Y + Asked.Size.Y <= LightReachLayout::ReachHeight, TEXT("A light's rays lie in the reach texture."));
-	Rays.Add(Asked);
+	checkf(Light.Size.X > 0 && Light.Size.Y > 0 && Light.Texel.GetMin() >= 0 && Light.Texel.X + Light.Size.X <= LightReachLayout::ReachWidth && Light.Texel.Y + Light.Size.Y <= LightReachLayout::ReachHeight, TEXT("A light's rays lie in the reach texture."));
+	Rays.Add(Light);
 }
 
 void UPerihelionLightReach::Trace()

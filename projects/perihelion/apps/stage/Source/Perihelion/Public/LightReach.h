@@ -131,7 +131,7 @@ public:
 	/**
 	 * Asks for a light's rays, which are traced in every frame until they are forgotten.
 	 */
-	void Ask(const Perihelion::FLightRays& Rays);
+	void Ask(const Perihelion::FLightRays& Light);
 
 	/**
 	 * Hands the rays asked for to the renderer, where there is one.

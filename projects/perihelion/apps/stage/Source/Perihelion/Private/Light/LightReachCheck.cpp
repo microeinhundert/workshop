@@ -106,6 +106,7 @@ namespace
 	/**
 	 * Takes the View the console names and compares a frame of it, once every actor of that frame has moved.
 	 */
+	// NOLINTNEXTLINE(misc-const-correctness): the console's delegate hands its world over as one that may change.
 	void CompareView(const TArray<FString>& Arguments, UWorld* const World)
 	{
 		const int64 View = Arguments.Num() == 1 ? StaticEnum<EPerihelionView>()->GetValueByNameString(Arguments[0]) : INDEX_NONE;
