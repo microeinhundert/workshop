@@ -243,8 +243,34 @@ namespace Perihelion::EffectDevices
 		const double Level = Since <= Burn ? Rise : Rise * (1.0 - Ease((Since - Burn) / FlameUnit.DieSeconds));
 		const double FullHeight = Unit.bIsBigFlame ? FlameUnit.BigFlameHeightMetres : FlameUnit.HeightMetres;
 
-		// The flame burns its full fuel while it stands; rising and dying, its light follows its height.
-		return FFlameBurn{.Level = Level, .HeightMetres = Level * FullHeight, .LuminousFlux = Level * FlameUnit.RadiantFraction * HeatWatts(FullHeight) * SootEfficacy()};
+		if (Level <= 0.0)
+		{
+			return {};
+		}
+
+		// The gas that burns left the burner while the valve was open and within the time it burns: the last of it as the valve closed.
+		const double Speed = FlameSpeedFor(FullHeight) * 0.5 * (1.0 + FlameUnit.SlowestLaunchShare);
+		const double Youngest = FMath::Max(0.0, Since - Burn);
+		const double Oldest = FMath::Min(Since, FlameUnit.DieSeconds);
+		constexpr int32 Ages = 8;
+		double Heights = 0.0;
+		double Burning = 0.0;
+		for (int32 Index = 0; Index < Ages; ++Index)
+		{
+			const double Age = FMath::Lerp(Youngest, Oldest, (Index + 0.5) / Ages);
+			const double Left = 1.0 - Ease((Age / FlameUnit.DieSeconds - FlameUnit.BurningShare) / (1.0 - FlameUnit.BurningShare));
+			Heights += Left * TravelAgainstDrag(Speed, FlameUnit.Drag, Age);
+			Burning += Left;
+		}
+
+		// The flame burns its full fuel while it stands; rising and dying, its light follows how much of it burns.
+		return FFlameBurn{
+			.Level = Level,
+			.FootMetres = TravelAgainstDrag(Speed, FlameUnit.Drag, Youngest),
+			.HeightMetres = Rise * FullHeight,
+			.MiddleMetres = Burning > 0.0 ? Heights / Burning : 0.0,
+			.LuminousFlux = Level * FlameUnit.RadiantFraction * HeatWatts(FullHeight) * SootEfficacy(),
+		};
 	}
 
 	double FuelGramsPerSecond(const double HeightMetres)

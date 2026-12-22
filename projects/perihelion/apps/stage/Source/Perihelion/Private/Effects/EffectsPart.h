@@ -28,6 +28,11 @@ public:
 	 */
 	void BeginPlay() override;
 
+	/**
+	 * Gives the fog back its history (`KeepFogWhileSteady`).
+	 */
+	void EndPlay(EEndPlayReason::Type Reason) override;
+
 	/** Reads `Show.Effects.Devices` and `Show.bIsSolo`. */
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -90,6 +95,20 @@ private:
 
 	/** Shows the last frame's devices under the console settings. */
 	void ShowDevices();
+
+	/**
+	 * Keeps the volumetric fog's history only while the effects' light, lumens, holds steady. The engine blends each frame's lit haze from nine tenths of the last frame's
+	 * (`r.VolumetricFog.HistoryWeight`), which smooths its noise but leaves a third of a flame's glow in the air ten frames after the flame is out and comes as late to its flash. In a frame whose
+	 * light changes the haze is lit afresh, with more samples to a cell (`r.VolumetricFog.HistoryMissSupersampleCount`); in every other the engine's weight stands, so a hall without a burst looks
+	 * and costs what it did.
+	 */
+	void KeepFogWhileSteady(double Lumens);
+
+	/**
+	 * The effects' light in the last frame, lumens, and the fog's own weight while its history is dropped.
+	 */
+	double FogLumens = 0.0;
+	TOptional<float> SettledFogWeight;
 
 	/**
 	 * Writes the plumes that stand in the air where the beams' materials read them (`PlumeBlock`), unless none stands and none stood.

@@ -43,11 +43,22 @@ namespace
 	 */
 	constexpr float LastStepSeconds = 1.0f / 60.0f;
 
+	/**
+	 * How much of the effects' light may change from one frame to the next for the haze it lights to count as steady: a hundredth, under what an eye tells.
+	 */
+	constexpr double SteadyShare = 0.01;
+
 	/** How far the effects' lights reach, metres: a flame lights the whole hall faintly, a fountain the front of it. */
 	constexpr double FlameLightReach = 60.0;
 	constexpr double SparkLightReach = 25.0;
 
 	TAutoConsoleVariable<bool> EffectsShown(TEXT("Perihelion.Effects.Shown"), true, TEXT("Whether the effect devices draw and light at all, to measure what they cost: 0 hides them as the solo View does."));
+
+	/**
+	 * What it costs and shows is measured by turning it off (#2538).
+	 */
+	TAutoConsoleVariable<bool> FogFollows(TEXT("Perihelion.Effects.FogFollows"), true,
+		TEXT("Whether the haze is lit afresh in a frame in which the effects' light changes, so a flame's glow goes out with it; 0 blends every frame from the last as the engine does, which leaves the glow behind."));
 
 	TAutoConsoleVariable<float> JudgingLumens(TEXT("Perihelion.Effects.JudgingLumens"), 0.0f,
 		TEXT("The output of two spots, lumens, that light the apron from the front of house and from behind for judging the effects under real fixture output (a flagship head gives about 50,000); 0 leaves them off."));
@@ -328,8 +339,8 @@ void UPerihelionEffectsPart::ShowDevices()
 
 		if (Light.IsVisible())
 		{
-			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.HeightMetres / 2.0, 0.0));
-			const float Length = static_cast<float>(Burn.HeightMetres * StageSpace::CentimetresPerMetre);
+			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.MiddleMetres, 0.0));
+			const float Length = static_cast<float>((Burn.HeightMetres - Burn.FootMetres) * StageSpace::CentimetresPerMetre);
 
 			if (!Light.GetRelativeLocation().Equals(Middle, 0.01))
 			{
@@ -361,6 +372,48 @@ void UPerihelionEffectsPart::ShowDevices()
 	}
 
 	WritePlumes(bIsShown ? Devices : FEffectDevicesState());
+
+	double Lumens = 0.0;
+	for (const TArray<TObjectPtr<UPointLightComponent>>* const Lights : {&FlameLights, &SparkLights})
+	{
+		for (const UPointLightComponent* const Light : *Lights)
+		{
+			Lumens += Light->IsVisible() ? Light->Intensity : 0.0;
+		}
+	}
+	KeepFogWhileSteady(Lumens);
+}
+
+void UPerihelionEffectsPart::KeepFogWhileSteady(const double Lumens)
+{
+	const bool bIsSteady = !FogFollows.GetValueOnGameThread() || FMath::Abs(Lumens - FogLumens) <= SteadyShare * FMath::Max(Lumens, FogLumens);
+	FogLumens = Lumens;
+	IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+
+	// A weight set at the console or on the command line is someone's measure, and stays.
+	if (!Weight || bIsSteady != SettledFogWeight.IsSet() || (Weight->GetFlags() & ECVF_SetByMask) > ECVF_SetByCode)
+	{
+		return;
+	}
+
+	if (bIsSteady)
+	{
+		Weight->Set(*SettledFogWeight, ECVF_SetByCode);
+		SettledFogWeight.Reset();
+	}
+	else
+	{
+		SettledFogWeight = Weight->GetFloat();
+		Weight->Set(0.0f, ECVF_SetByCode);
+	}
+}
+
+void UPerihelionEffectsPart::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// The weight is the engine's, not this world's: it goes back as it was.
+	KeepFogWhileSteady(0.0);
+	KeepFogWhileSteady(0.0);
+	Super::EndPlay(Reason);
 }
 
 void UPerihelionEffectsPart::WritePlumes(const Perihelion::FEffectDevicesState& Devices)
