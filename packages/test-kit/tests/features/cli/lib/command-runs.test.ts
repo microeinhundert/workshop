@@ -2,11 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { Effect, Runtime } from 'effect';
-import { CliOutput, Command } from 'effect/cli';
+import { CliError, CliOutput, Command } from 'effect/cli';
 
 import { commandRuns } from '#src/features/cli/lib/command-runs.ts';
 import { printedBy } from '#src/features/logs/lib/console-output.ts';
-import { Refused } from '#tests/helpers/command-failures.ts';
+import { PrintedItself, Refused } from '#tests/helpers/command-failures.ts';
 
 /**
  * A command that refuses.
@@ -24,6 +24,35 @@ const refusing = Command.make('refuse', {}, () => {
  */
 const failingPlainly = Command.make('plain', {}, () => {
   return Effect.fail('plain failure');
+});
+
+/**
+ * Effect's own error for a handler's failure.
+ */
+const withoutDatabase = () => {
+  return CliError.UserError.make({
+    cause: Refused.make({
+      message: 'no database',
+    }),
+  });
+};
+
+/**
+ * A command that fails with Effect's own error for a handler's failure.
+ */
+const failingAsUser = Command.make('user', {}, () => {
+  return Effect.failSync(withoutDatabase);
+});
+
+/**
+ * A command that prints its own report, then fails.
+ */
+const failingPrinted = Command.make('printed', {}, () => {
+  return Effect.fail(
+    PrintedItself.make({
+      message: 'reported above',
+    }),
+  );
 });
 
 layer(NodeServices.layer, {
@@ -58,6 +87,45 @@ layer(NodeServices.layer, {
         }),
       );
       assert.instanceOf(failure, Refused);
+    });
+  });
+
+  it.effect('fail with the refusal of an argument the command does not take as a whole instance, equal to one made fresh', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(commandRuns(refusing)(['extra']));
+
+      deepStrictEqual<unknown>(
+        failure,
+        CliError.ShowHelp.make({
+          commandPath: ['refuse'],
+          errors: [
+            CliError.UnexpectedArgument.make({
+              arguments: ['extra'],
+            }),
+          ],
+        }),
+      );
+    });
+  });
+
+  it.effect('fail with a `CliError.UserError` as a whole instance, equal to one made fresh', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(commandRuns(failingAsUser)([]));
+
+      deepStrictEqual<unknown>(failure, withoutDatabase());
+    });
+  });
+
+  it.effect('leave a failure that declares itself reported as a whole instance, equal to one made fresh', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(commandRuns(failingPrinted)([]));
+
+      deepStrictEqual<unknown>(
+        failure,
+        PrintedItself.make({
+          message: 'reported above',
+        }),
+      );
     });
   });
 

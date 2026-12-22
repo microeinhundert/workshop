@@ -1,15 +1,15 @@
-import { repositoryAt, repositoryRoot } from '@microeinhundert/workspaces';
+import { type ManifestFolderMissing, repositoryAt, repositoryRoot } from '@microeinhundert/workspaces';
 import { Effect, Path, Predicate } from 'effect';
 
 import { WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
 
 /**
- * The failure of a lookup that found no `package.json` in a folder or above it.
+ * The failure of a lookup that found no `package.json` in the folder it started from or above it.
  */
-const notFound = (folder: string) => {
+const notFound = ({ from }: ManifestFolderMissing) => {
   return WorkspaceNotFound.make({
-    fix: `Run release-kit in a repository whose root holds a \`package.json\`, with ${folder} inside it.`,
-    message: `No \`package.json\` was found in ${folder} or any folder above it.`,
+    fix: `Run release-kit in a repository whose root holds a \`package.json\`, with ${from} inside it.`,
+    message: `No \`package.json\` was found in ${from} or any folder above it.`,
   });
 };
 
@@ -31,9 +31,7 @@ const unreadable = (error: { readonly message: string }) => {
 export const rootOf = Effect.fn('rootOf')(function* (folder: string, ceiling?: string) {
   return yield* repositoryRoot(folder, ceiling).pipe(
     Effect.catchTags({
-      ManifestFolderMissing: () => {
-        return notFound(folder);
-      },
+      ManifestFolderMissing: notFound,
       PlatformError: unreadable,
     }),
   );
@@ -59,9 +57,7 @@ export const folderRepository = Effect.fn('folderRepository')(function* (folder:
         },
   ).pipe(
     Effect.catchTags({
-      ManifestFolderMissing: () => {
-        return notFound(folder);
-      },
+      ManifestFolderMissing: notFound,
       PlatformError: unreadable,
       SchemaError: unreadable,
       WorkspaceGlobInvalid: unreadable,

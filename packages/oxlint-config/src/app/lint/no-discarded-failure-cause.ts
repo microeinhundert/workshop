@@ -1,11 +1,14 @@
-import { Array, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { calledDefinition } from '../../shared/lib/called-definition.ts';
+import { droppedThrow } from '../../shared/lib/dropped-throws.ts';
 import { type FunctionLike, isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { returnedExpressions } from '../../shared/lib/result-functions.ts';
 import { type Keyed, staticKeyName } from '../../shared/lib/static-name.ts';
 import { BROAD_EFFECT_CATCH_METHODS, isStringLiteral } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -123,33 +126,6 @@ const isMissingValueStep = (references: References, node: ESTree.Node): boolean 
 };
 
 /**
- * The step a pipe runs right before a handler call: the step before it, or the value piped when the handler is the
- * first step. None when the handler is not a step of a `pipe` call.
- */
-const previousStep = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
-  return pipe(
-    Option.liftPredicate(call.parent, isNodeOfType('CallExpression')),
-    Option.flatMap((parent) => {
-      return pipeCall(references, parent);
-    }),
-    Option.flatMap(({ steps, value }) => {
-      return Option.flatMap(
-        Array.findFirstIndex(steps, (step) => {
-          return step === call;
-        }),
-        (index): Option.Option<ESTree.Node> => {
-          if (index === 0) {
-            return Option.some(value);
-          }
-
-          return Array.get(steps, index - 1);
-        },
-      );
-    }),
-  );
-};
-
-/**
  * Whether a handler call maps the failure of such an effect directly: given it as its first argument (data-first), or
  * run as the pipe step right after the effect is made, whether the effect is piped
  * (`Effect.fromOption(option).pipe(…)`) or made by an earlier step (`option.pipe(Effect.fromOption, …)`,
@@ -228,33 +204,6 @@ const handlerFunctions = (references: References, call: ESTree.CallExpression): 
 };
 
 /**
- * The expressions a function hands back: an arrow's expression body, or the argument of each `return` directly in its
- * block, not those of nested functions.
- */
-const returnedExpressions = (handler: FunctionLike): readonly ESTree.Node[] => {
-  const { body } = handler;
-
-  return Match.value(body).pipe(
-    Match.when(Predicate.isNullish, Function.constant([])),
-    Match.discriminator('type')('BlockStatement', (block) => {
-      return Array.getSomes(
-        Array.map(block.body, (statement) => {
-          return pipe(
-            Option.liftPredicate(statement, isNodeOfType('ReturnStatement')),
-            Option.flatMapNullishOr(({ argument }) => {
-              return argument;
-            }),
-          );
-        }),
-      );
-    }),
-    Match.orElse((expression) => {
-      return [expression];
-    }),
-  );
-};
-
-/**
  * The failure a returned expression carries: the argument of `Effect.fail(…)`, or the expression itself.
  */
 const failureOf = (references: References, returned: ESTree.Node): ESTree.Node => {
@@ -294,13 +243,43 @@ const isConstructionFromObject = (node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a handler takes no parameter and builds a failure from an object.
+ * Whether a returned expression is a new failure written in place: `Failure.make({ … })`, `new Failure({ … })` or
+ * `Effect.fail(…)` of either.
+ */
+const isNewFailure = (references: References, returned: ESTree.Node): boolean => {
+  return isConstructionFromObject(failureOf(references, returned));
+};
+
+/**
+ * Whether an expression calls a helper of the file that only ever returns a new failure: a `const` function each of
+ * whose returned expressions is one, as `const notFound = (root) => NotFound.make({ … })`. Only one call is followed.
+ */
+const isFailureOfHelper = (references: References, returned: ESTree.Node): boolean => {
+  return pipe(
+    Option.liftPredicate(failureOf(references, returned), isNodeOfType('CallExpression')),
+    Option.flatMap((call) => {
+      return calledDefinition(references.sourceCode, call);
+    }),
+    Option.map((definition) => {
+      return returnedExpressions(references.sourceCode, definition);
+    }),
+    Option.filter(Array.isReadonlyArrayNonEmpty),
+    Option.exists(
+      Array.every((expression) => {
+        return isNewFailure(references, expression);
+      }),
+    ),
+  );
+};
+
+/**
+ * Whether a handler takes no parameter and returns a new failure, written in place or built by a helper of the file.
  */
 const discardsFailure = (references: References, handler: FunctionLike): boolean => {
   return (
     takesNoParameters(handler) &&
-    Array.some(returnedExpressions(handler), (returned) => {
-      return isConstructionFromObject(failureOf(references, returned));
+    Array.some(returnedExpressions(references.sourceCode, handler), (returned) => {
+      return isNewFailure(references, returned) || isFailureOfHelper(references, returned);
     })
   );
 };
@@ -310,12 +289,15 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
  * (`onFailure`), `Effect.try`, `Effect.tryPromise` and `Result.try` (`catch`), `Stream.fromReadableStream` (`onError`),
  * `Stream.fromAsyncIterable` (its second argument), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`,
  * `Effect.catchFilter`, `Effect.catchTag` and `Effect.catchTags` that takes no parameter and returns a failure built
- * with `X.make({ … })` or `new X({ … })` (directly or as `Effect.fail(…)`): the failure it handles is thrown away, so
- * the new one cannot name it as its `cause`. Only the handler's own returned expressions are looked at; a failure built
- * in a nested function, or from a handler that takes the failure, is left alone, as are the handlers of failures that
+ * with `X.make({ … })` or `new X({ … })` (directly or as `Effect.fail(…)`), or by a function of the file that returns
+ * nothing else (`() => notFound(root)`): the failure it handles is thrown away, so the new one cannot name it as its
+ * `cause`. Only the handler's own returned expressions are looked at; a failure built in a nested function, by an
+ * imported function or from a handler that takes the failure, is left alone, as are the handlers of failures that
  * carry nothing (`catchTag` and `catchTags` of `NoSuchElementError` or `TimeoutError`, and a handler mapping the
  * failure of an effect built directly with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`,
- * called or passed as the pipe step before it).
+ * called or passed as the pipe step before it). It also rejects an `onFailure` of a `Result.match` over a `Result.try`
+ * that takes no parameter, whatever it returns ({@link droppedThrow}): `Result.try` catches everything the call throws,
+ * a bug's throw too, and the match drops it unseen.
  */
 export const noDiscardedFailureCause = defineRule({
   create: (context) => {
@@ -323,6 +305,15 @@ export const noDiscardedFailureCause = defineRule({
 
     return {
       CallExpression: (node) => {
+        const dropped = droppedThrow(references, node);
+
+        if (Option.isSome(dropped)) {
+          context.report({
+            messageId: 'droppedThrow',
+            node: dropped.value,
+          });
+        }
+
         const isHandlerCall = isReferenceTo(references, node.callee, [...FAILURE_HANDLERS, ...HANDLER_OBJECTS]);
 
         if (!isHandlerCall || catchesEmptyFailure(node) || mapsMissingValue(references, node)) {
@@ -346,6 +337,8 @@ export const noDiscardedFailureCause = defineRule({
     },
     messages: {
       discardedCause: 'This failure handler takes no parameter, so the failure it maps is discarded. Take the failure as a parameter and name it in the new failure, as its `cause` or in its message.',
+      droppedThrow:
+        'This handler takes no parameter, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
     },
     type: 'problem',
   },

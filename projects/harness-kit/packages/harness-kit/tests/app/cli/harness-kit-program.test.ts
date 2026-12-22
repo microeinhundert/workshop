@@ -1,11 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Stdio } from 'effect';
+import { Array, Effect, Stdio } from 'effect';
 
 import { harnessKitProgram } from '#src/app/cli/harness-kit-program.ts';
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
 import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
 import { CONFIGURED_SOURCE } from '#tests/helpers/harness-kit-program.ts';
+import { refusalsOf } from '#tests/helpers/refused-command-lines.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -43,7 +44,7 @@ layer(SESSION_STATE_LAYER)('Harness kit program', (it) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runProgram(['hook', 'BeforeLunch']));
 
-      assert.strictEqual(failure._tag, 'ShowHelp');
+      assert.match(Array.join(refusalsOf(failure), '\n'), /^Invalid value for argument <event>: "BeforeLunch"\./u);
     });
   });
 });

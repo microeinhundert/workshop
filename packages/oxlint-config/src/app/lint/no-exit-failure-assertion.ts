@@ -1,15 +1,28 @@
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, HashMap, Match, Option, pipe, Predicate } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { holdsNode } from '../../shared/lib/child-nodes.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The test of an `Exit` that holds for a typed failure, a defect and an interruption alike.
+ * The tests that hold for every failure of their kind, by the message each earns: an `Exit`'s holds for a typed
+ * failure, a defect and an interruption alike, a `Result`'s and a codec's for every refusal.
  */
-const EXIT_IS_FAILURE = ['Exit.isFailure'];
+const KIND_TESTS = HashMap.make(['Exit.isFailure', 'exitFailureAssertion'], ['Result.isFailure', 'resultFailureAssertion'], ['Schema.isSchemaError', 'schemaErrorAssertion']);
+
+/**
+ * The test that holds for every refusal of a codec.
+ */
+const IS_SCHEMA_ERROR = ['Schema.isSchemaError'];
+
+/**
+ * The assertion of `@effect/vitest/utils` that a `Result` failed with a value.
+ */
+const ASSERT_FAILURE = ['assertFailure'];
 
 /**
  * The functions of `Array` that apply a predicate to every element, given it point-free
@@ -145,25 +158,105 @@ const assertsSuccess = (references: References, call: ESTree.CallExpression): bo
 };
 
 /**
- * Whether a checked value is `Exit.isFailure(…)`, or `Exit.isFailure` passed point-free to `Array.every` or
- * `Array.some`.
+ * The message a function earns that holds for every failure of a kind.
  */
-const isExitFailureTest = (references: References, node: ESTree.Node): boolean => {
+const kindTest = (references: References, node: ESTree.Node): Option.Option<string> => {
+  return Option.flatMap(referencePath(references, node), (path) => {
+    return HashMap.get(KIND_TESTS, path);
+  });
+};
+
+/**
+ * The members of a narrowed value that say which failure it is: the failure of a `Result`, the message of a failure.
+ */
+const FAILURE_MEMBERS = ['failure', 'message'];
+
+/**
+ * Whether the file reads from the tested value which failure it is, so the test of its kind only narrows it for that
+ * read (`assertTrue(Result.isFailure(decoded))` before `decoded.failure.message`).
+ */
+const isNarrowedForRead = ({ sourceCode }: References, tested: ESTree.Argument): boolean => {
+  return Option.exists(resolveExpressionBinding(sourceCode, tested), (variable) => {
+    return Array.some(variable.references, ({ identifier }) => {
+      return pipe(
+        memberReadFrom(identifier),
+        Option.flatMap(memberName),
+        Option.exists((name) => {
+          return Array.contains(FAILURE_MEMBERS, name);
+        }),
+      );
+    });
+  });
+};
+
+/**
+ * The message a checked value earns: `Exit.isFailure(…)` or another test of a kind, or one passed point-free to
+ * `Array.every` or `Array.some`.
+ */
+const kindTested = (references: References, node: ESTree.Node): Option.Option<string> => {
   return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('CallExpression', ({ arguments: args, callee }) => {
-      if (isReferenceTo(references, callee, EXIT_IS_FAILURE)) {
-        return true;
+      if (!isReferenceTo(references, callee, ARRAY_QUANTIFIERS)) {
+        return Option.filter(kindTest(references, callee), () => {
+          return !Array.some(args, (tested) => {
+            return isNarrowedForRead(references, tested);
+          });
+        });
       }
 
-      return (
-        isReferenceTo(references, callee, ARRAY_QUANTIFIERS) &&
-        Option.exists(Array.last(args), (predicate) => {
-          return isReferenceTo(references, unwrapSyntax(predicate), EXIT_IS_FAILURE);
-        })
-      );
+      return Option.flatMap(Array.last(args), (predicate) => {
+        return kindTest(references, unwrapSyntax(predicate));
+      });
     }),
-    Match.orElse(Function.constFalse),
+    Match.orElse(Option.none<string>),
   );
+};
+
+/**
+ * Whether an assertion compares the tag of a failure with `ShowHelp`, the failure of every refused command line.
+ */
+const comparesShowHelp = ({ arguments: args }: ESTree.CallExpression): boolean => {
+  return pipe(
+    args,
+    Array.take(2),
+    Array.map(unwrapSyntax),
+    Array.some((argument) => {
+      return argument.type === 'Literal' && argument.value === 'ShowHelp';
+    }),
+  );
+};
+
+/**
+ * Whether a call asserts that a failure is any refusal of a codec: `assertFailure` of a `Result` mapped with
+ * `Schema.isSchemaError`, against `true`.
+ */
+const assertsAnySchemaError = (context: Context, references: References, call: ESTree.CallExpression): boolean => {
+  if (!isReferenceTo(references, call.callee, ASSERT_FAILURE) || !Option.contains(literalBoolean(call.arguments[1]), true)) {
+    return false;
+  }
+
+  return Option.exists(Array.head(call.arguments), (result) => {
+    return holdsNode(result, context.sourceCode.visitorKeys, (node) => {
+      return isReferenceTo(references, node, IS_SCHEMA_ERROR);
+    });
+  });
+};
+
+/**
+ * The message an assertion earns; none for one that says which failure it means, or that asserts a success.
+ */
+const assertedKind = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
+  if (!isAssertion(references, call.callee) || assertsSuccess(references, call)) {
+    return Option.none();
+  }
+
+  if (comparesShowHelp(call)) {
+    return Option.some('showHelpAssertion');
+  }
+
+  return Option.flatMap(Array.head(call.arguments), (checked) => {
+    return kindTested(references, checked);
+  });
 };
 
 /**
@@ -176,6 +269,11 @@ const isExitFailureTest = (references: References, node: ESTree.Node): boolean =
  * `expect(…).toBe(false)`, `.toBeFalsy()`, `.not…`), which asserts a success; `Exit.isFailure` combined with a test of
  * the cause (`Exit.isFailure(exit) && Cause.hasDies(exit.cause)`), which says what the failure is; and every use
  * outside an assertion.
+ *
+ * The same holds for the other assertions that name only a kind, which cannot tell one refusal from another:
+ * `Result.isFailure`, `Schema.isSchemaError` (also as the mapper of `assertFailure(…, true)`), and the tag `ShowHelp`,
+ * the failure of every refused command line. A test of a kind that narrows a value the test then reads the failure of
+ * is left alone.
  */
 export const noExitFailureAssertion = defineRule({
   create: (context) => {
@@ -183,30 +281,32 @@ export const noExitFailureAssertion = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (!isAssertion(references, node.callee) || assertsSuccess(references, node)) {
-          return;
-        }
+        const messageId = assertsAnySchemaError(context, references, node) ? Option.some('schemaErrorAssertion') : assertedKind(references, node);
 
-        const checked = Array.head(node.arguments);
-
-        if (Option.isNone(checked) || !isExitFailureTest(references, checked.value)) {
+        if (Option.isNone(messageId)) {
           return;
         }
 
         context.report({
-          messageId: 'exitFailureAssertion',
-          node: checked.value,
+          messageId: messageId.value,
+          node: node.arguments[0] ?? node,
         });
       },
     };
   },
   meta: {
     docs: {
-      description: 'Disallow asserting `Exit.isFailure`, which a defect or an interruption passes as well as the typed failure meant.',
+      description: 'Disallow asserting only the kind of a failure: `Exit.isFailure`, which a defect passes too, `Result.isFailure`, `Schema.isSchemaError` or the tag `ShowHelp`, which any refusal passes.',
     },
     messages: {
       exitFailureAssertion:
         "`Exit.isFailure` holds for a defect or an interruption too, so this assertion keeps passing after the code throws. For a typed failure, assert the failure's `_tag` read with `Exit.findErrorOption(exit)`, which is `Option.none()` for a defect or an interruption (`Option.map(Exit.findErrorOption(exit), Struct.get('_tag'))`), or run the effect with `.pipe(Effect.flip, Effect.orDie)`; for a defect or an interruption, assert it with `Cause.hasDies` or `Cause.hasInterruptsOnly` of `exit.cause`.",
+      resultFailureAssertion:
+        '`Result.isFailure` holds for every failure, so this assertion cannot tell the refusal meant from another one. Assert the failure itself: `assertFailure(result, expected)` of `@effect/vitest/utils`, or the part of it the test means, read with `Result.getFailure(result)` or, from an effect, `Effect.flip`.',
+      schemaErrorAssertion:
+        '`Schema.isSchemaError` holds for every refusal of every codec, so this assertion cannot tell the refusal meant from another one. Assert what it says: `assert.include(failure.message, …)`, which names the key and what was expected of it.',
+      showHelpAssertion:
+        '`ShowHelp` is the failure of every refused command line, so this assertion cannot tell the refusal meant from another one. Assert its `errors`, or the whole failure with `deepStrictEqual` of `@effect/vitest/utils` against `CliError.ShowHelp.make({ commandPath, errors })`.',
     },
     type: 'problem',
   },

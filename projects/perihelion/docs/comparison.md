@@ -21,6 +21,8 @@ npm run reference:bench                                      # the original's fr
 npm run unreal:capture -- --view crane --playing --perf 20 --name crane_bench
 ```
 
+What a setting of the stage costs is measured in one run, never between two: `npm run unreal:bench -- --time 40 --variant base --variant Perihelion.Crowd.Show=0` alternates the variants round after round and prints the median frame and GPU times of each with what its rounds lie between.
+
 `compare:frames` writes each pair to `Saved/Comparison/frames/<shot>.png` and lists every shot, with a side that is missing, in `Saved/Comparison/manifest.json`. `reference:bench` waits for the GPU to fall below 5 % before each View, and stops after five minutes of another program keeping it busy.
 
 ## Frames
@@ -45,6 +47,19 @@ Filled once the stage plays the Score from `unreal:capture -- --playing`, from o
 | stage     |                   |                   |                |                |
 | hall      |                   |                   |                |                |
 | front-row |                   |                   |                |                |
+
+### The parts' game-thread steps
+
+Each part's step of a frame is a timer of the CSV profile, `PerihelionParts/GameThread/<part>`, written by a `-game` run with `-csvGpuStats` (`AGENTS.md`, "Alternate other commands"). Four runs of Floor at 40 s, 20 s each at 1920×1080, alternated in one sitting (22 December 2026, #2422), the show playing and held (`-PerihelionPaused`); medians over the frames after the first 60, in milliseconds:
+
+| Run       | RigLights | Lasers | Effects | Air   | Game thread |
+| --------- | --------- | ------ | ------- | ----- | ----------- |
+| Playing 1 | 0.479     | 0.064  | 0.005   | 0.000 | 5.84        |
+| Held 1    | none      | none   | none    | none  | 1.06        |
+| Playing 2 | 0.447     | 0.060  | 0.004   | 0.000 | 4.55        |
+| Held 2    | none      | none   | none    | none  | 1.18        |
+
+Held, no part's step runs at all: the stage hands its parts a frame only when the desk's revision has changed since the last (`APerihelionStage::ShowFrame`), so a held moment writes nothing. Playing, the rig's lights take about half a millisecond, a tenth of the game thread's time over a held frame; nearly every head changes every frame while the show plays (chases on the dimmers, moving looks, the pools' reach).
 
 ## What the numbers do not cover
 

@@ -212,7 +212,7 @@ const unknownNamesOfFile = Effect.fnUntraced(function* (root: string, file: stri
   });
 });
 
-layer(Layer.provideMerge(HelperClassifications.layer, NodeServices.layer), {
+layer(Layer.provideMerge(HelperClassifications.layerNoDeps, NodeServices.layer), {
   timeout: PARSE_TIMEOUT,
 })('the Effect helper tables', (it) => {
   it.effect(

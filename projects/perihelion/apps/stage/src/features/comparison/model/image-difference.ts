@@ -5,7 +5,7 @@ import { ImagesUnlike } from '#src/features/comparison/model/comparison-failures
 /**
  * The bytes of a pixel: red, green and blue.
  */
-const CHANNELS = 3;
+export const CHANNELS = 3;
 
 /**
  * An image decoded to its pixels, each as its red, green and blue bytes, row by row from the top left.
@@ -19,7 +19,7 @@ export interface RawImage {
 /**
  * An image to compare: its file and its pixels.
  */
-interface ReadImage {
+export interface ReadImage {
   readonly file: string;
   readonly image: RawImage;
 }
@@ -116,7 +116,7 @@ interface RegionSums {
 /**
  * Where the n-th of `grid` parts of a length starts: the parts differ by one at most, and together hold the length.
  */
-const partStart = (length: number, grid: number, part: number) => {
+export const partStart = (length: number, grid: number, part: number) => {
   return Math.floor((part * length) / grid);
 };
 
@@ -146,10 +146,8 @@ const channelDifferences = (pair: ImagePair, pixel: number) => {
 const regionSums = (pair: ImagePair, { grid, threshold }: DifferenceMeasure, { column, row }: Cell): RegionSums => {
   const columns = partIndices(pair.width, grid, column);
 
-  const pixels = Array.flatMap(partIndices(pair.height, grid, row), (y) => {
-    return Array.map(columns, (x) => {
-      return channelDifferences(pair, y * pair.width + x);
-    });
+  const pixels = Array.cartesianWith(partIndices(pair.height, grid, row), columns, (y, x) => {
+    return channelDifferences(pair, y * pair.width + x);
   });
 
   return {
@@ -199,12 +197,12 @@ const summed = (sums: readonly RegionSums[], key: 'changed' | 'pixels' | 'total'
  * threshold.
  */
 export const imageDifference = (pair: ImagePair, measure: DifferenceMeasure): ImageDifference => {
-  const sums = Array.flatMap(Array.range(0, measure.grid - 1), (row) => {
-    return Array.map(Array.range(0, measure.grid - 1), (column) => {
-      return regionSums(pair, measure, {
-        column,
-        row,
-      });
+  const parts = Array.range(0, measure.grid - 1);
+
+  const sums = Array.cartesianWith(parts, parts, (row, column) => {
+    return regionSums(pair, measure, {
+      column,
+      row,
     });
   });
 

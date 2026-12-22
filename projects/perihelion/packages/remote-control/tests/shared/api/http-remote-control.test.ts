@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
-import { bodyText, firstRequest, neverAnswering, scriptedFetch, stubClient } from '@microeinhundert/test-kit';
+import { bodyText, firstRequest, neverAnswering, scriptedFetch, stubClient, unexpectedAt } from '@microeinhundert/test-kit';
 import { Context, Effect, Fiber, Layer, Option, Schema, String } from 'effect';
 import { HttpClient } from 'effect/http';
 import { TestClock } from 'effect/testing';
@@ -9,7 +9,6 @@ import { httpRemoteControlLayer } from '#src/shared/api/http-remote-control.ts';
 import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControl } from '#src/shared/model/remote-control.ts';
 import { REMOTE_ANSWER_DEADLINE, STAGE_ENDPOINT } from '#src/shared/model/remote-endpoint.ts';
-import { unexpectedAt } from '#tests/helpers/schema-issues.ts';
 
 /**
  * The connection over HTTP, sending through the given `fetch` stub.

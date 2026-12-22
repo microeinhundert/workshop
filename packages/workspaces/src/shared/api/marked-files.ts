@@ -1,5 +1,5 @@
-import { Array, Effect, FileSystem, Match, Path, pipe, String } from 'effect';
-import type { PlatformError } from 'effect/PlatformError';
+import { filesBelow } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { carriesMarker, isMarkerName } from '#src/shared/model/marker.ts';
 import { MarkerNameInvalid } from '#src/shared/model/workspaces-failures.ts';
@@ -14,7 +14,7 @@ interface MarkedFilesOptions {
 }
 
 /**
- * How many entries of a folder are read at once.
+ * How many files are read at once.
  */
 const READS_AT_ONCE = 32;
 
@@ -29,61 +29,6 @@ const INSTALLED = 'node_modules';
 const isSearched = (name: string) => {
   return name !== INSTALLED && !pipe(name, String.startsWith('.'));
 };
-
-/**
- * The type of an entry of a folder as the listing gives it, which is the entry's own, a symbolic link being a link and
- * neither the file nor the folder it names; where the listing cannot tell (`Unknown`), the entry's own type from one
- * `lstat`.
- */
-const typeOf = Effect.fnUntraced(function* (entry: string, listedType: FileSystem.File.Type) {
-  if (listedType !== 'Unknown') {
-    return listedType;
-  }
-
-  const fileSystem = yield* FileSystem.FileSystem;
-  const info = yield* fileSystem.lstat(entry);
-
-  return info.type;
-});
-
-/**
- * The files below a folder, by their path from it with `/` between its parts, whatever the platform.
- */
-const filesBelow = Effect.fnUntraced(function* (folder: string, below: readonly string[]): Effect.fn.Return<readonly string[], PlatformError, FileSystem.FileSystem | Path.Path> {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const entries = yield* fileSystem.readDirectoryEntries(path.join(folder, ...below));
-
-  const searched = Array.filter(entries, ({ name }) => {
-    return isSearched(name);
-  });
-
-  const found = yield* Effect.forEach(
-    searched,
-    Effect.fnUntraced(function* ({ name, type: listedType }) {
-      const entry = [...below, name];
-      const type = yield* typeOf(path.join(folder, ...entry), listedType);
-
-      // The type is the entry's own, so a symbolic link is neither a folder nor a file and is passed over.
-      return yield* Match.value(type).pipe(
-        Match.when('Directory', () => {
-          return filesBelow(folder, entry);
-        }),
-        Match.when('File', () => {
-          return Effect.succeed([Array.join(entry, '/')]);
-        }),
-        Match.orElse(() => {
-          return Effect.succeed([]);
-        }),
-      );
-    }),
-    {
-      concurrency: READS_AT_ONCE,
-    },
-  );
-
-  return Array.flatten(found);
-});
 
 /**
  * The files below a folder that carry a marker: a line that starts `// @<marker>` (`// @node-only: <why>`). A module
@@ -105,7 +50,7 @@ export const markedFiles = Effect.fn('markedFiles')(function* ({ folder, marker 
 
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const files = yield* filesBelow(folder, []);
+  const files = yield* filesBelow(folder, isSearched);
 
   const marked = yield* Effect.filter(
     files,

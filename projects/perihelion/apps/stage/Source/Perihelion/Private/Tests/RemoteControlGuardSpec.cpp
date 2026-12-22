@@ -1,6 +1,8 @@
 #include "Misc/AutomationTest.h"
 
 #include "Dom/JsonObject.h"
+#include "HttpServerRequest.h"
+#include "HttpServerResponse.h"
 #include "RCAllowedRemoteFunctionCall.h"
 #include "RCAllowedRemoteFunctionCallUtilities.h"
 #include "RemoteControlSettings.h"
@@ -120,6 +122,48 @@ static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<
 	}
 }
 
+/** The guard's answer to a request it refuses that comes from a page of `Origin`, or from a client that sends no origin where it is null. */
+static TUniquePtr<FHttpServerResponse> RefusalFrom(const TCHAR* const Origin)
+{
+	FHttpServerRequest Request;
+
+	if (Origin)
+	{
+		Request.Headers.Add(TEXT("Origin"), {Origin});
+	}
+
+	return Perihelion::RemoteControlGuard::AnswerOf({TEXT("Command.Zoom is 0.5, outside 1 to 7."), FString(TEXT("Command.Zoom"))}, Request);
+}
+
+/** An answer's values of one header, joined, or `none` where it has none. */
+static FString HeaderOf(const FHttpServerResponse& Answer, const TCHAR* const Header)
+{
+	const TArray<FString>* const Values = Answer.Headers.Find(Header);
+
+	return Values ? FString::Join(*Values, TEXT(", ")) : FString(TEXT("none"));
+}
+
+/**
+ * Tests that the guard refuses a request from `Origin` (none where null) with 403 and, where `bReadable`, with the CORS headers of the engine's own answers (`AddCORSHeaders` in
+ * `WebRemoteControlInternalUtils.cpp`), so the page can read why; otherwise with none of them.
+ */
+void TestRefusalHeaders(const TCHAR* const Reader, const TCHAR* const Origin, const bool bReadable)
+{
+	const TPair<const TCHAR*, FString> EngineHeaders[] = {
+		{TEXT("Access-Control-Allow-Origin"), GetDefault<URemoteControlSettings>()->AllowedOrigin},
+		{TEXT("Access-Control-Allow-Methods"), TEXT("PUT, POST, GET, OPTIONS")},
+		{TEXT("Access-Control-Allow-Headers"), TEXT("Origin, X-Requested-With, Content-Type, Accept")},
+		{TEXT("Access-Control-Max-Age"), TEXT("600")},
+	};
+	const TUniquePtr<FHttpServerResponse> Answer = RefusalFrom(Origin);
+	TestEqual(FString::Printf(TEXT("%s is refused with 403"), Reader), static_cast<int32>(Answer->Code), 403);
+
+	for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)
+	{
+		TestEqual(FString::Printf(TEXT("%s reads %s"), Reader, Header.Key), HeaderOf(*Answer, Header.Key), bReadable ? Header.Value : FString(TEXT("none")));
+	}
+}
+
 END_DEFINE_SPEC(FRemoteControlGuardSpec)
 
 void FRemoteControlGuardSpec::Define()
@@ -131,7 +175,7 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("The engine's list"), GetDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Num(), 0);
 		});
 
-		It(TEXT("are the stage actor's own nine, and none of what it inherits"), [this]() {
+		It(TEXT("are the stage actor's own ten, and none of what it inherits"), [this]() {
 			const APerihelionStage& Stage = *GetDefault<APerihelionStage>();
 			int32 Own = 0;
 
@@ -144,8 +188,8 @@ void FRemoteControlGuardSpec::Define()
 				}
 			}
 
-			TestEqual(TEXT("The stage's own functions"), Own, 9);
-			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 9);
+			TestEqual(TEXT("The stage's own functions"), Own, 10);
+			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 10);
 
 			for (const TCHAR* const Inherited : {TEXT("K2_DestroyActor"), TEXT("SetActorHiddenInGame"), TEXT("SetActorTickEnabled")})
 			{
@@ -232,11 +276,13 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Act\": 5}}, \"Screens\": {\"Look\": {\"Look\": \"Rings\"}}, \"Effects\": {\"JetMask\": {\"JetMask\": 63}}}}"));
 			TestTaken(TEXT("Release"), TEXT("{\"Command\": {\"Channels\": [\"Fixtures\", \"Lasers\"]}}"));
 			TestTaken(TEXT("GetState"), TEXT("{}"));
+			TestTaken(TEXT("GetApi"), TEXT("{}"));
 		});
 
 		It(TEXT("refuse an optional field as a bare value, the form Remote Control would drop without a word"), [this]() {
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is optional"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Bar\": 4}}}}"), TEXT("Command.Clock.Act is optional"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer"));
 		});
 
 		It(TEXT("refuse an optional field holding its value under another name than its own, which Remote Control would read all the same"), [this]() {
@@ -386,6 +432,15 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("A field's"), RemoteControlGuard::BodyOf({TEXT("Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270."), FString(TEXT("Command.Fixtures[3].Parameters.Pan"))}),
 				FString(TEXT("{\"errorMessage\":\"Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.\",\"field\":\"Command.Fixtures[3].Parameters.Pan\"}")));
 			TestEqual(TEXT("A route's"), RemoteControlGuard::BodyOf({TEXT("The body is not a JSON object."), {}}), FString(TEXT("{\"errorMessage\":\"The body is not a JSON object.\"}")));
+		});
+
+		It(TEXT("carries the CORS headers of the engine's own answers to a page of the allowed origin and to a client that sends no origin, and none to a page of another origin (#2483)"), [this]() {
+			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
+			TestTrue(TEXT("The engine checks a request's origin"), Settings.bRestrictServerAccess);
+
+			TestRefusalHeaders(TEXT("A page of the allowed origin"), *Settings.AllowedOrigin, true);
+			TestRefusalHeaders(TEXT("A client that sends no origin"), nullptr, true);
+			TestRefusalHeaders(TEXT("A page of another origin"), TEXT("https://example.com"), false);
 		});
 	});
 

@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
+import { missingAt } from '@microeinhundert/test-kit';
 import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Option, Result, Scope, Stream, String } from 'effect';
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
 import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
-import { missingAt } from '#tests/helpers/schema-issues.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';

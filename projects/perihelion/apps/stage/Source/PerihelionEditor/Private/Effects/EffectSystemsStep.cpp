@@ -314,8 +314,8 @@ namespace Perihelion::EffectSystems
 	}
 }
 
-// The effect devices' Niagara systems: the CO2 jet, the flame unit and the spark fountain. They name the effects' materials, so they follow them as meshes do.
-PERIHELION_GENERATOR_STEP(EffectSystems, Perihelion::StepOrder::Meshes)
+// The effect devices' Niagara systems: the CO2 jet, the flame unit and the spark fountain. They name the effects' materials, so they need the step that writes them.
+PERIHELION_GENERATOR_STEP(EffectSystems, Perihelion::StepOrder::Meshes, EffectMaterials)
 {
 	using namespace Perihelion::EffectSystems;
 

@@ -3,6 +3,7 @@ import { Console, Effect, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { wordFlag } from '#src/app/cli/word-flag.ts';
 
 /**
  * Writes a JSON value as one line.
@@ -36,7 +37,7 @@ const getProperty = Effect.fn('getProperty')(function* ({ property, webSocket }:
 export const getPropertyCommand = Command.make(
   'get-property',
   {
-    property: Flag.Literals('property', StageProperty.literals).pipe(Flag.withDescription('The property of the stage actor to read: Seconds, View or ControlSource, the only ones the stage answers (get-state prints them all)')),
+    property: wordFlag('property', StageProperty.literals).pipe(Flag.withDescription('The property of the stage actor to read: Seconds, View or ControlSource, the only ones the stage answers (get-state prints them all)')),
     webSocket: webSocketFlag,
   },
   getProperty,

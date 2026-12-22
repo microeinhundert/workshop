@@ -4,43 +4,16 @@ import { assertSuccess } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
-import sharp from 'sharp';
 
 import { ImagesUnlike, ImageUnreadable } from '#src/features/comparison/model/comparison-failures.ts';
 import { ImageDifference } from '#src/features/comparison/model/image-difference.ts';
+import { writeGrey } from '#tests/helpers/grey-images.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
-
-/**
- * A PNG to write: its file, its size and the one grey of all its pixels.
- */
-interface GreyImage {
-  readonly file: string;
-  readonly grey: number;
-  readonly height: number;
-  readonly width: number;
-}
-
-/**
- * Writes a PNG of the given size whose pixels are all of one grey.
- */
-const writeGrey = Effect.fnUntraced(function* ({ file, grey, height, width }: GreyImage) {
-  yield* Effect.promise(() => {
-    return sharp(Uint8Array.from(Array.replicate(grey, width * height * 3)), {
-      raw: {
-        channels: 3,
-        height,
-        width,
-      },
-    })
-      .png()
-      .toFile(file);
-  });
-});
 
 /**
  * Reads what `compare images` printed as the report it is.
  */
-const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(ImageDifference));
+const decodeReport = Schema.decodeEffect(Schema.fromJsonString(ImageDifference));
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {

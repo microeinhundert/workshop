@@ -1,5 +1,5 @@
-import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
-import { Array, Console, Effect, Function } from 'effect';
+import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
+import { Array, Console, Effect, Function, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
@@ -7,6 +7,7 @@ import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
+import { wordFlag } from '#src/app/cli/word-flag.ts';
 
 /**
  * Prints the routes Remote Control serves, one `<verb> <path>` a line.
@@ -62,6 +63,36 @@ const getStateCommand = Command.make(
 ).pipe(Command.withDescription('Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, and where each channel’s values come from'));
 
 /**
+ * Writes what the stage's API is as one line of JSON.
+ */
+const encodeApi = Schema.encodeEffect(Schema.fromJsonString(StageApi));
+
+/**
+ * Prints what the stage's API is, its version and its own WebSocket messages, as one line of JSON in the client's
+ * words.
+ */
+const getApi = Effect.fn('getApi')(function* ({ webSocket }: ConnectionFlags) {
+  const api = yield* onStage(webSocket, (stageRemote) => {
+    return stageRemote.api;
+  });
+
+  const line = yield* encodeApi(api).pipe(Effect.orDie);
+
+  yield* Console.log(line);
+});
+
+/**
+ * `remote get-api`: prints what the stage's API is as JSON.
+ */
+const getApiCommand = Command.make(
+  'get-api',
+  {
+    webSocket: webSocketFlag,
+  },
+  getApi,
+).pipe(Command.withDescription('Print the stage’s API as JSON: its version, which a client compares with the one it was built for, and the stage’s own WebSocket messages'));
+
+/**
  * Shows the stage from a View, turned, tilted and zoomed.
  */
 const setView = Effect.fn('setView')(function* ({ webSocket, ...view }: ConnectionFlags & ViewCommand) {
@@ -78,7 +109,7 @@ const setViewCommand = Command.make(
   'set-view',
   {
     pitch: schemaFlag(Primitive.Finite, 'pitch', PitchDegrees).pipe(Flag.withDefault(PitchDegrees.make(0)), Flag.withDescription('Tilt added to the View, degrees from -75 to 70; positive looks up')),
-    view: Flag.Literals('view', StageView.literals).pipe(Flag.withDescription('The View to watch from')),
+    view: wordFlag('view', StageView.literals).pipe(Flag.withDescription('The View to watch from')),
     webSocket: webSocketFlag,
     yaw: schemaFlag(Primitive.Finite, 'yaw', Degrees).pipe(Flag.withDefault(Degrees.make(0)), Flag.withDescription('Turn added to the View, degrees about the vertical; positive turns left')),
     zoom: schemaFlag(Primitive.Finite, 'zoom', ViewZoom).pipe(Flag.withDefault(ViewZoom.make(1)), Flag.withDescription('The zoom, 1 to 7: it multiplies the focal length, so 2 shows half the height')),
@@ -155,7 +186,7 @@ const release = Effect.fn('release')(function* ({ channels, webSocket }: Release
 const releaseCommand = Command.make(
   'release',
   {
-    channels: Flag.Literals('channel', ProgrammerChannel.literals).pipe(Flag.atLeast(0), Flag.withDescription('A channel to release (show, fixtures, trusses or lasers); repeatable; every channel when none is named')),
+    channels: wordFlag('channel', ProgrammerChannel.literals).pipe(Flag.atLeast(0), Flag.withDescription('A channel to release (show, fixtures, trusses or lasers); repeatable; every channel when none is named')),
     webSocket: webSocketFlag,
   },
   release,
@@ -186,6 +217,6 @@ const nextActCommand = Command.make(
  * `remote`: changes and reads the running stage over Remote Control, in a lighting desk's words and units.
  */
 export const remoteCommand = Command.make('remote').pipe(
-  Command.withSubcommands([infoCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, releaseCommand, getPropertyCommand]),
+  Command.withSubcommands([infoCommand, getApiCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, releaseCommand, getPropertyCommand]),
   Command.withDescription('Change and read the running stage (npm run unreal:game) over Remote Control'),
 );

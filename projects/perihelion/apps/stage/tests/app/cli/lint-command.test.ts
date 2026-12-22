@@ -8,7 +8,6 @@ import { Array, Duration, Effect, Exit, Fiber, Number, Option, Ref, String } fro
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
 import { LintFindingsReported } from '#src/shared/model/lint-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { CUES, LASERS, printingTidy, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, findingNothing, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 
@@ -167,12 +166,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          LintFindingsReported.make({
-            count: 2,
-            message: `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above; \`npm run unreal:lint -- --fix\` fixes 1 of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out.`,
-          }),
-        ),
+        LintFindingsReported.make({
+          count: 2,
+          message: `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above; \`npm run unreal:lint -- --fix\` fixes 1 of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out.`,
+        }),
       );
       assert.deepStrictEqual(printed, [
         `${CUES}:40:9 bugprone-signed-bitwise use of a signed integer operand with a binary bitwise operator`,
@@ -217,12 +214,10 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(fixRequestsOf(asked), [`${CUES} modernize-use-nullptr`]);
       deepStrictEqual(
         failure,
-        asPrinted(
-          LintFindingsReported.make({
-            count: 2,
-            message: `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above.`,
-          }),
-        ),
+        LintFindingsReported.make({
+          count: 2,
+          message: `clang-tidy ${formatter.version} found 2 problems in the C++ of Source/, listed above.`,
+        }),
       );
       assert.deepStrictEqual(printed, [
         `fixed modernize-use-nullptr through ${CUES}`,

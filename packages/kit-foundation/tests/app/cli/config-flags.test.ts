@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, Predicate, Ref } from 'effect';
 import { Command } from 'effect/cli';
 
@@ -46,9 +46,7 @@ const readFlags = Effect.fn('readFlags')(function* (args: readonly string[]) {
 
   const demo = Command.make('demo-kit').pipe(Command.withSubcommands([check]), Command.withGlobalFlags([DemoConfigFlag]));
 
-  yield* Command.runWith(demo, {
-    version: '0.0.0',
-  })(args);
+  yield* commandRuns(demo)(args);
 
   return yield* Ref.get(read);
 });

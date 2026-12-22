@@ -93,6 +93,26 @@ ruleTester.run('house/no-raw-child-process-spawn', noRawChildProcessSpawn, {
       filename: TEST_FILE,
       name: 'the helper lines in a test',
     },
+    {
+      code: withService('yield* spawner.exitCode(command);'),
+      errors: [
+        {
+          message:
+            'The service’s `exitCode` fails with an untyped `PlatformError` when a signal ends the process, so a crashed command reads as one that could not be run. Run it through `runProcess` from `@microeinhundert/effect-kit`, whose result carries the exit code and which fails with `ProcessSignalled` then; its command may pass `stdout` and `stderr` through (`inherit`).',
+        },
+      ],
+      name: 'the helper exitCode, whose failure hides a signal',
+    },
+    {
+      code: withService('yield* spawner.exitCode(command);'),
+      errors: [
+        {
+          messageId: 'untypedSignal',
+        },
+      ],
+      filename: TEST_FILE,
+      name: 'the helper exitCode in a test',
+    },
   ],
   valid: [
     {
@@ -100,8 +120,12 @@ ruleTester.run('house/no-raw-child-process-spawn', noRawChildProcessSpawn, {
       name: 'a command given to the primitive',
     },
     {
-      code: withService('yield* spawner.exitCode(command); yield* spawner.string(command); return spawner.streamLines(command);'),
+      code: withService('yield* spawner.string(command); return spawner.streamLines(command);'),
       name: 'the draining helpers',
+    },
+    {
+      code: withService('const handle = yield* start(command); return yield* handle.exitCode;'),
+      name: 'the exit code of a handle',
     },
     {
       code: withService('return spawner.streamString(command);'),

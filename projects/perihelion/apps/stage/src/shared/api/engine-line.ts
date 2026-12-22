@@ -1,6 +1,7 @@
 import { Array, Clock, Console, Duration, Effect, Option, Ref, String } from 'effect';
 
 import { runEngine } from '#src/shared/api/engine-process.ts';
+import { isEngineLeftBy } from '#src/shared/api/left-engine.ts';
 import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
@@ -26,6 +27,7 @@ const engineLine = (folder: string): PermitLine => {
   return {
     checkInterval: CHECK_INTERVAL,
     folder,
+    isWorkLeft: isEngineLeftBy,
     maximumWait: MAXIMUM_WAIT,
     permits: 1,
   };
@@ -36,7 +38,7 @@ const engineLine = (folder: string): PermitLine => {
  */
 const aheadInWords = (ahead: readonly string[]) => {
   if (!Array.isReadonlyArrayNonEmpty(ahead)) {
-    return 'is an engine run that has just ended';
+    return 'is a run it could not name';
   }
 
   if (Array.isReadonlyArrayNonEmpty(Array.drop(ahead, 1))) {
@@ -47,34 +49,53 @@ const aheadInWords = (ahead: readonly string[]) => {
 };
 
 /**
- * Tells how long the run waited, in whole seconds rounded up, where it waited.
+ * The failure of a runner whose turn did not come within the maximum wait, with what to do: run it again once the runs
+ * ahead have ended, or, where no look at the line ended, see to what hangs.
  */
-const printWaited = Effect.fnUntraced(function* (run: EngineRun, queuedAt: Ref.Ref<Option.Option<number>>) {
+const busyLine = (folder: string, runner: string) => {
+  return (ahead: readonly string[]) => {
+    const waited = Duration.format(MAXIMUM_WAIT);
+
+    if (!Array.isReadonlyArrayNonEmpty(ahead)) {
+      return EngineLineBusy.make({
+        message: `After ${waited} the first look of ${runner} at the engine line in ${folder} had not ended: the folder or the system’s process list (ps) hangs. Run it again once both answer.`,
+      });
+    }
+
+    return EngineLineBusy.make({
+      message: `After ${waited} on the engine line in ${folder}, ${runner} stopped waiting: ahead of it ${aheadInWords(ahead)}. Run it again once they have ended.`,
+    });
+  };
+};
+
+/**
+ * Tells how long the title's runs waited, in whole seconds rounded up, where they waited.
+ */
+const printWaited = Effect.fnUntraced(function* (title: string, queuedAt: Ref.Ref<Option.Option<number>>) {
   const since = yield* Ref.get(queuedAt);
   const now = yield* Clock.currentTimeMillis;
 
   if (Option.isSome(since)) {
-    yield* Console.error(`${run.title} took its turn after ${Duration.format(Duration.seconds(Math.ceil((now - since.value) / 1000)))}.`);
+    yield* Console.error(`${title} took its turn after ${Duration.format(Duration.seconds(Math.ceil((now - since.value) / 1000)))}.`);
   }
 });
 
 /**
- * Runs an engine program as `runEngine` does once it is its turn on the host's engine line, in order of arrival among
- * the engine runs of every checkout of the host, and tells on standard error, where it has to wait, who is ahead of it
- * and how long it waited. Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come within three
- * hours, and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or written.
+ * Does the work of an engine run, titled as the runs behind it read it, once it is its turn on the host's engine line,
+ * in order of arrival among the engine runs of every checkout of the host, and tells on standard error, where it has to
+ * wait, who is ahead of it and how long it waited. The work holds everything that reads or writes a file another run of
+ * the checkout writes too (a report, a capture's files, `Content/`), before the engine starts and after it ended, so
+ * that no other run comes between. Fails with `EngineLineBusy`, naming the runs ahead, where its turn does not come
+ * within three hours, and with `EngineLineUnusable`, naming the line's folder, where the line cannot be read or
+ * written.
  */
-export const runEngineInTurn = Effect.fn('runEngineInTurn')(function* (run: EngineRun) {
+export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure, Requirements>(title: string, work: Effect.Effect<Value, Failure, Requirements>) {
   const stageProject = yield* StageProject;
   const queuedAt = yield* Ref.make(Option.none<number>());
-  const runner = String.uncapitalize(run.title);
+  const runner = String.uncapitalize(title);
 
   return yield* withPermit(engineLine(stageProject.engineLine), {
-    busy: (ahead) => {
-      return EngineLineBusy.make({
-        message: `After ${Duration.format(MAXIMUM_WAIT)} on the engine line in ${stageProject.engineLine}, ${runner} stopped waiting: ahead of it ${aheadInWords(ahead)}. Run it again once they have ended.`,
-      });
-    },
+    busy: busyLine(stageProject.engineLine, runner),
     holder: `${runner} in ${stageProject.root}`,
     onQueued: (ahead) => {
       return Effect.andThen(
@@ -84,5 +105,13 @@ export const runEngineInTurn = Effect.fn('runEngineInTurn')(function* (run: Engi
         Console.error(`Waiting for the engine line, which lets one engine run of the host go at a time: ahead of ${runner} ${aheadInWords(ahead)}.`),
       );
     },
-  })(Effect.andThen(printWaited(run, queuedAt), runEngine(run)));
+  })(Effect.andThen(printWaited(title, queuedAt), work));
 });
+
+/**
+ * Runs an engine program as `runEngine` does, once it is its turn on the host's engine line ({@link inEngineTurn}): a
+ * run that shares no file with another.
+ */
+export const runEngineInTurn = (run: EngineRun) => {
+  return inEngineTurn(run.title, runEngine(run));
+};

@@ -186,9 +186,9 @@ const lengthComparison = (sourceCode: SourceCode, node: ESTree.BinaryExpression)
  * `Array.isReadonlyArrayNonEmpty` for zero, `Predicate.isTupleOf` for an exact count and `Predicate.isTupleOfAtLeast`
  * for a lower bound, which also narrow the array, instead of comparing `.length` (or `Array.length(…)`) with a number
  * literal. The rule sees only the syntax tree, so it reports a receiver that local evidence shows is an array (an array
- * literal, an array builder, a binding annotated as an array, a `const` of one, or a binding destructured from the
- * `arguments` or `params` of an ESTree node); a string, a typed array or a DOM list is never reported, and neither is a
- * receiver whose type the tree does not show.
+ * literal, an array builder, a call of an `Array` function of `effect`, a binding annotated as an array, a `const` of
+ * one, or a binding destructured from the `arguments` or `params` of an ESTree node); a string, a typed array or a DOM
+ * list is never reported, and neither is a receiver whose type the tree does not show.
  */
 export const noArrayLengthComparison = defineRule({
   create: (context) => {

@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { AnswerRecord, unindent } from '@microeinhundert/effect-kit';
-import { printedBy } from '@microeinhundert/test-kit';
+import { commandRuns, printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Layer, Option, Path, pipe, Schema, Struct } from 'effect';
-import { CliError, Command } from 'effect/cli';
+import { CliError } from 'effect/cli';
 
 import { workspaceChecksCommand } from '#src/app/cli/workspace-checks-command.ts';
 import { BASELINE, CLEAN, VIOLATING_REPOSITORY } from '#tests/helpers/bin-repositories.ts';
@@ -12,9 +12,7 @@ import { binRepository } from '#tests/helpers/bundled-bin.ts';
 /**
  * The command tree, run in process on the given arguments.
  */
-const workspaceChecks = Command.runWith(workspaceChecksCommand, {
-  version: '0.0.0',
-});
+const workspaceChecks = commandRuns(workspaceChecksCommand);
 
 /**
  * Runs the command tree on the given arguments against the repository at the given root.

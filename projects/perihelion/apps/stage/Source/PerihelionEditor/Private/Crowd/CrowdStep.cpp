@@ -103,7 +103,7 @@ return Part > 7.5 && Part < 8.5 ? %.1f * L14 * float3(0.86, 0.92, 1.0) : float3(
 	}
 }
 
-PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd)
+PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
 {
 	using namespace Perihelion;
 	using namespace Perihelion::CrowdStep;

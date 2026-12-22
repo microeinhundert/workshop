@@ -51,6 +51,19 @@ const refusalOf = (issue: SchemaIssue.Issue) => {
 };
 
 /**
+ * What a person reads where the text of a flag is not of its kind: the kind in words ({@link KIND_EXPECTED}), else the
+ * primitive's own sentence.
+ */
+const kindRefusal = (typeName: string, problem: string) => {
+  return Option.match(KIND_EXPECTED.lookup(typeName), {
+    onNone: Function.constant(problem),
+    onSome: (expected) => {
+      return `Expected ${expected}`;
+    },
+  });
+};
+
+/**
  * The refusal of a flag's value: `InvalidValue` naming the flag and the text as the person typed it.
  */
 const refused = (name: string, raw: string, expected: string) => {
@@ -77,8 +90,8 @@ export const schemaFlag = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>
     Flag.mapEffect((raw) => {
       return Effect.gen(function* () {
         const parsed = yield* primitive.parse(raw).pipe(
-          Effect.mapError(() => {
-            return refused(name, raw, `Expected ${Option.getOrElse(KIND_EXPECTED.lookup(typeName), Function.constant(typeName))}`);
+          Effect.mapError((problem) => {
+            return refused(name, raw, kindRefusal(typeName, problem));
           }),
         );
 

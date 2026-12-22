@@ -1,3 +1,5 @@
+export { filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
+
 export { matchesAnyGlob } from '#src/shared/lib/glob-match.ts';
 
 export { LookupTable } from '#src/shared/lib/lookup-table.ts';

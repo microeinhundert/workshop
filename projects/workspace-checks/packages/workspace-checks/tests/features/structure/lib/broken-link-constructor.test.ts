@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ConfigLoosened } from '@microeinhundert/kit-foundation';
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 import { runConfig } from '#src/features/testing/lib/check-runs.ts';
 import { temporaryRepository } from '#src/features/testing/lib/temporary-repository.ts';
@@ -186,7 +186,7 @@ layer(NodeServices.layer)('the broken-link Check', (it) => {
 
       const failure = yield* Effect.flip(runConfig(root));
 
-      assert.isTrue(Schema.isSchemaError(failure));
+      assert.strictEqual(failure.message, 'Expected a valid JSON string');
     });
   });
 

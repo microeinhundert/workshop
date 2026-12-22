@@ -171,6 +171,22 @@ layer(NodeServices.layer)('File tools', (it) => {
     });
   });
 
+  it.effect('lists a symbolic link by its bare name, also one that names nothing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folders = yield* makeFolders();
+      const path = yield* Path.Path;
+
+      yield* fileSystem.symlink(path.join(folders.scratch, 'missing.md'), path.join(folders.scratch, 'dangling.md'));
+
+      const listed = yield* callTool(folders, 'list_files', {
+        path: folders.scratch,
+      });
+
+      assert.include(listed.result, 'dangling.md');
+    });
+  });
+
   it.effect('finds the lines that match a pattern, each naming its file relative to the checkout', () => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();

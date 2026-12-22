@@ -23,7 +23,7 @@ namespace
 {
 	using namespace Perihelion;
 
-	TAutoConsoleVariable<float> HazeAmount(TEXT("Perihelion.Air.Haze"), 1.0f, TEXT("How much haze hangs in the hall, as a share of the design's: 0 clears the air, 2 doubles every density."));
+	TAutoConsoleVariable<float> HazeAmount(TEXT("Perihelion.Air.Haze"), 1.0f, TEXT("How much haze hangs in the hall, as a share of the design's: 0 clears the air and keeps the volumetric fog pass, 2 doubles every density."));
 
 	/**
 	 * The height fog's own density, in its unit (thousandths per centimetre): a trace a millionth of the haze's. The haze is the volume material's alone, but the engine leaves a fog of no

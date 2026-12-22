@@ -7,8 +7,7 @@ import { Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
-import { againstStage, remote } from '#tests/helpers/remote-stage.ts';
+import { againstOtherVersion, againstStage, remote } from '#tests/helpers/remote-stage.ts';
 
 /**
  * A stage endpoint where nothing listens.
@@ -89,8 +88,32 @@ layer(NodeServices.layer, {
       const { printed } = yield* againstStage(['get-state'], 200, session.firstState);
 
       assert.deepStrictEqual(printed, [
-        '{"act":0,"beat":6.619482650756836,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.1028824925422667,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
+        '{"act":0,"beat":6.551899979909261,"controlSource":"playback","fixturesSource":"playback","isPlaying":true,"lasersSource":"playback","pitch":0,"rate":1,"seconds":3.071203115582466,"showSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
       ]);
+    });
+  });
+
+  it.effect('get-api prints the API the stage answered to GetApi, its version, another than the client’s too, and its WebSocket messages, as one line of JSON in the client’s words', () => {
+    return Effect.gen(function* () {
+      const { printed, sent } = yield* againstOtherVersion(2, ['get-api']);
+
+      assert.strictEqual(sent, 1);
+      assert.deepStrictEqual(printed, ['{"version":2,"webSocketMessages":["stage.subscribe","stage.unsubscribe"]}']);
+    });
+  });
+
+  it.effect('fails with RemoteRequestFailed, naming both versions, where the stage speaks another version of the API, and sends it no command', () => {
+    return Effect.gen(function* () {
+      const { result, sent } = yield* againstOtherVersion(2, ['set-view', '--view', 'crane']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(sent, 1);
+      deepStrictEqual(
+        failure,
+        RemoteRequestFailed.make({
+          message: 'The stage speaks version 2 of its Remote Control API and this client version 1. Bring both to one version: build the stage again (npm run unreal:build) and restart it, or update the client.',
+        }),
+      );
     });
   });
 
@@ -104,11 +127,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RemoteRequestFailed.make({
-            message: 'Remote Control refused NextAct with 400: Function NextAct was not found.',
-          }),
-        ),
+        RemoteRequestFailed.make({
+          message: 'Remote Control refused NextAct with 400: Function NextAct was not found.',
+        }),
       );
     });
   });
@@ -155,7 +176,7 @@ layer(NodeServices.layer, {
           commandPath: ['remote', 'get-property'],
           errors: [
             CliError.InvalidValue.make({
-              expected: '"Seconds" | "View" | "ControlSource"',
+              expected: 'Expected Seconds, View or ControlSource',
               kind: 'flag',
               option: 'property',
               value: 'bHidden',
@@ -201,11 +222,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RemoteRequestFailed.make({
-            message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
-          }),
-        ),
+        RemoteRequestFailed.make({
+          message: 'The stage refused this SetFixtures: Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.',
+        }),
       );
     });
   });
@@ -251,7 +270,7 @@ layer(NodeServices.layer, {
         message: 'Remote Control at 127.0.0.1:1 could not be reached: SocketOpenError. Is the stage running (npm run unreal:game)?',
       });
 
-      deepStrictEqual([info, watched], [asPrinted(unreachable), asPrinted(unreachable)]);
+      deepStrictEqual([info, watched], [unreachable, unreachable]);
     });
   });
 });

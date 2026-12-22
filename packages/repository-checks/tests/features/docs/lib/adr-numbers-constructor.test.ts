@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { CheckIdSchema } from '@microeinhundert/workspace-checks';
 import { runCheck, temporaryRepository } from '@microeinhundert/workspace-checks/testing';
-import { Effect } from 'effect';
+import { Array, Effect, Struct } from 'effect';
 
 import { ADR_NUMBERS_CONSTRUCTOR } from '#src/features/docs/lib/adr-numbers-constructor.ts';
 import { builtCheck } from '#tests/helpers/built-check.ts';
@@ -34,6 +34,23 @@ layer(NodeServices.layer)('ADR numbers', (it) => {
           subject: 'ADR 0002',
         },
       ]);
+    });
+  });
+
+  it.effect('reports a number that two decisions take', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        'docs/adr/0001-one-monorepo.md': '# One monorepo\n',
+        'package.json': {
+          name: 'root',
+        },
+        'projects/kit/docs/adr/0001-the-kit-is-published.md': '# The kit is published\n',
+      });
+
+      const check = yield* builtCheck(ADR_NUMBERS_CONSTRUCTOR);
+      const run = yield* runCheck(check, root);
+
+      assert.deepStrictEqual(Array.map(run.newViolations, Struct.get('subject')), ['ADR 0001']);
     });
   });
 });

@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { dyingFileSystem, forkUntilSleeping, hangingSpawner, signalledSpawner, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Function, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -302,11 +302,16 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
         },
       ];
 
-      const rules = Array.map(written, (options) => {
-        return WORKTREE_HEALTH_CONSTRUCTOR.requireRule(options);
+      const refusals = Array.map(written, (options) => {
+        return Result.match(WORKTREE_HEALTH_CONSTRUCTOR.requireRule(options), {
+          onFailure: ({ message }) => {
+            return message;
+          },
+          onSuccess: Function.constant('accepted'),
+        });
       });
 
-      assert.isTrue(Array.every(rules, Result.isFailure));
+      assert.deepStrictEqual(refusals, ['Expected a size of at least one byte\n  at ["lowDisk"]', 'Expected string\n  at ["lowDisk"]', 'Expected a valid ByteSize string\n  at ["lowDisk"]']);
     });
   });
 });

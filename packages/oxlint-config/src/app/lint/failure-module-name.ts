@@ -1,13 +1,9 @@
-import { Array, Match, Option, pipe, type Predicate, String } from 'effect';
+import { Array, Match, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { modulePlace } from '../../shared/lib/component-files.ts';
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-
-/**
- * The suffix of the name of a module that declares failure classes.
- */
-const FAILURES_SUFFIX = '-failures';
+import { FAILURES_SUFFIX, isFailureClass } from '../../shared/lib/failure-classes.ts';
+import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**
  * Whether a node is a class declaration.
@@ -35,34 +31,6 @@ const declaration = (statement: ESTree.Node): Option.Option<ESTree.Node> => {
  */
 const declaredClasses = (statement: ESTree.Node): readonly ESTree.Class[] => {
   return pipe(declaration(statement), Option.filter(isClassDeclaration), Option.toArray);
-};
-
-/**
- * The constructors of a failure class: Effect's `Schema` and `Data` error classes, tagged or not.
- */
-const FAILURE_CONSTRUCTORS: readonly string[] = ['Data.Error', 'Data.TaggedError', 'Schema.Error', 'Schema.TaggedError'];
-
-/**
- * Whether a base class is a failure constructor, or a call of one at any depth
- * (`Schema.TaggedError<Self>()('Tag', {})`, `Data.TaggedError('Tag')<{}>`).
- */
-const isFailureBase = (references: References, node: ESTree.Node): boolean => {
-  if (isReferenceTo(references, node, FAILURE_CONSTRUCTORS)) {
-    return true;
-  }
-
-  return node.type === 'CallExpression' && isFailureBase(references, node.callee);
-};
-
-/**
- * Whether a class extends a failure constructor.
- */
-const isFailureClass = (references: References): Predicate.Predicate<ESTree.Class> => {
-  return ({ superClass }) => {
-    return Option.exists(Option.fromNullishOr(superClass), (base) => {
-      return isFailureBase(references, base);
-    });
-  };
 };
 
 /**

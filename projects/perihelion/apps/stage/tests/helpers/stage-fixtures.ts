@@ -120,8 +120,8 @@ export const AUTOMATION_REPORT_TEXT = unindent`
     "comparisonExportDirectory": "",
     "tests": [
       {
-        "testDisplayName": "keeps stage right of the audience at +Y",
-        "fullTestPath": "Perihelion.StageSpace.Position.keeps stage right of the audience at +Y",
+        "testDisplayName": "keeps the audience’s right at +Y",
+        "fullTestPath": "Perihelion.StageSpace.Position.keeps the audience’s right at +Y",
         "state": "Success",
         "errors": 0
       },

@@ -74,12 +74,14 @@ const pullRequestOf = ({ head, number }: OpenPullRequest, base: string): PullReq
 };
 
 /**
- * The failure of a forge whose CLI is missing.
+ * The answer of a forge whose CLI is missing: its failure.
  */
-const NOT_INSTALLED = ExternalSetupFailed.make({
-  adapter: 'gh',
-  message: 'gh pr_list: gh is not installed',
-  operation: 'pr_list',
+const notInstalled = Effect.failSync(() => {
+  return ExternalSetupFailed.make({
+    adapter: 'gh',
+    message: 'gh pr_list: gh is not installed',
+    operation: 'pr_list',
+  });
 });
 
 /**
@@ -92,7 +94,7 @@ export type Listing = 'fails' | readonly OpenPullRequest[];
  */
 const listingAnswer = (listing: Listing) => {
   return Match.value(listing).pipe(
-    Match.when('fails', Function.constant(Effect.fail(NOT_INSTALLED))),
+    Match.when('fails', Function.constant(notInstalled)),
     // The rest is the readonly array of pull requests, which no Match pattern narrows to (`Array.isArray` matches a
     // mutable array only), so it stays the fallback.
     Match.orElse((pullRequests) => {

@@ -21,19 +21,19 @@ const MAC_STAGE = StageProject.layerNoDeps.pipe(
 );
 
 layer(MAC_STAGE)('The stage project', (it) => {
-  it.effect('logs the editor’s runs and the game’s into the home folder’s log folders for the project, apart, as the engine does on the Mac', () => {
+  it.effect('keeps the own log and result file of each run the commands read in the project’s Saved/Logs/Runs, apart from the home folder’s log folders every checkout’s runs share', () => {
     return Effect.gen(function* () {
-      const { editorLogs, gameLogs } = yield* StageProject;
+      const { root, runFiles } = yield* StageProject;
 
-      assert.deepStrictEqual([editorLogs, gameLogs], ['/Users/stand-in/Library/Logs/Unreal Engine/PerihelionEditor', '/Users/stand-in/Library/Logs/Perihelion']);
+      assert.strictEqual(runFiles, `${root}/Saved/Logs/Runs`);
     });
   });
 
-  it.effect('keeps the engine line in the home folder’s caches, where every checkout of the host finds the same line', () => {
+  it.effect('keeps the engine line in the home folder’s caches, where every checkout of the host finds the same line, in a folder of its protocol’s version, so that no checkout of another version reads its files', () => {
     return Effect.gen(function* () {
       const { engineLine } = yield* StageProject;
 
-      assert.strictEqual(engineLine, '/Users/stand-in/Library/Caches/Perihelion/EngineLine');
+      assert.strictEqual(engineLine, '/Users/stand-in/Library/Caches/Perihelion/EngineLine-3');
     });
   });
 });

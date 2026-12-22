@@ -86,11 +86,17 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const lostDescriptions = Effect.fnUntraced(function* (schema: Schema.Top) {
   const document = yield* schema.pipe(standaloneSchema, encodeJson);
 
-  return yield* Effect.filter(astDescriptions(schema.ast), (description) => {
-    return Effect.map(encodeJson(description), (text) => {
-      return !pipe(document, String.includes(`"description":${text}`));
-    });
-  });
+  return yield* Effect.filter(
+    astDescriptions(schema.ast),
+    (description) => {
+      return Effect.map(encodeJson(description), (text) => {
+        return !pipe(document, String.includes(`"description":${text}`));
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 /**

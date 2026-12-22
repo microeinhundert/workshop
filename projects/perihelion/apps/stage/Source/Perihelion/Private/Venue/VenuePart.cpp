@@ -111,7 +111,7 @@ void UPerihelionVenuePart::Build()
 
 	NewInstancedPiece(StageAssets::RoofBraceMesh, *this, StageAssets::RoofBraceMesh, Placements);
 
-	// The columns are modelled on the stage-right wall; stage left's are the same turned about the vertical.
+	// The columns are modelled on the house-right wall; house left's are the same turned about the vertical.
 	Placements.Reset();
 
 	for (const double Z : WallColumns())

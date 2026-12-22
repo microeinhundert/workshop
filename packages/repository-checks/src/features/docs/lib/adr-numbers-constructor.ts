@@ -60,7 +60,7 @@ export const ADR_NUMBERS_CONSTRUCTOR = checkConstructor({
       run: (context) => {
         return Effect.succeed(
           Array.filterMap(decisionsByNumber(context.files), ([number, decisions]) => {
-            if (decisions.length < 2) {
+            if (!Predicate.isTupleOfAtLeast(decisions, 2)) {
               return Result.failVoid;
             }
 

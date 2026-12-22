@@ -29,7 +29,7 @@ const settingsFile = Effect.gen(function* () {
  * way does.
  */
 const cutShort = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     writeFileString: (file, data, options) => {
       return Effect.andThen(
@@ -43,7 +43,7 @@ const cutShort = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
         ),
       );
     },
-  };
+  });
 };
 
 layer(NodeServices.layer)('Settings file', (it) => {

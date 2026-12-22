@@ -4,7 +4,6 @@ import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { Effect } from 'effect';
 
 import { AutomationTestsFailed } from '#src/shared/model/stage-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { withAutomationReport } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -28,11 +27,9 @@ layer(NodeServices.layer)('Test command', (it) => {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          AutomationTestsFailed.make({
-            message: 'No Automation test ran: the engine found no test whose name starts with Perihelion.Nothing.',
-          }),
-        ),
+        AutomationTestsFailed.make({
+          message: 'No Automation test ran: the engine found no test whose name starts with Perihelion.Nothing.',
+        }),
       );
     });
   });

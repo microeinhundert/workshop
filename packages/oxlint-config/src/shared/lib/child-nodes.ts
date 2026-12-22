@@ -46,3 +46,15 @@ export const childNodes = (node: ESTree.Node, visitorKeys: VisitorKeys): readonl
     return nodesInField(node, key);
   });
 };
+
+/**
+ * Whether a node, or any node below it, nested functions included, is what a predicate accepts.
+ */
+export const holdsNode = (node: ESTree.Node, visitorKeys: VisitorKeys, accepts: Predicate.Predicate<ESTree.Node>): boolean => {
+  return (
+    accepts(node) ||
+    Array.some(childNodes(node, visitorKeys), (child) => {
+      return holdsNode(child, visitorKeys, accepts);
+    })
+  );
+};

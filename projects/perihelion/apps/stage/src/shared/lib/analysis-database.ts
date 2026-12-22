@@ -1,6 +1,6 @@
-import { Array, Duration, Effect, FileSystem, Path, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Path, Schema, String } from 'effect';
 
-import { runEngineWithin } from '#src/shared/api/engine-process.ts';
+import { runEngine } from '#src/shared/api/engine-process.ts';
 import { analysedArguments, type AnalysedCommand, AnalysisDatabase, commandWords, type CompileCommand, CompileDatabase, isProjectSource } from '#src/shared/model/compile-database.ts';
 import { compileDatabaseRun } from '#src/shared/model/engine-runs.ts';
 import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/shared/model/lint-failures.ts';
@@ -17,12 +17,6 @@ const DATABASE_FILE = 'compile_commands.json';
  * response files spelled out and the flags the analysis cannot take dropped.
  */
 const ANALYSIS_FOLDER = 'Analysis';
-
-/**
- * How long the build tool may take to write the compile database before it is stopped: it takes about a minute, but
- * with `-WaitMutex` it first waits for another build tool of the machine to finish, such as a full build.
- */
-const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
 
 /**
  * The prefix of a word that names a response file, whose words stand in its place.
@@ -176,7 +170,7 @@ const writeAnalysisDatabase = Effect.fnUntraced(function* (database: string, ana
 });
 
 /**
- * Has the build tool write the compile database of the editor target, within {@link COMPILE_DATABASE_DEADLINE}, into a
+ * Has the build tool write the compile database of the editor target, within the run's deadline, into a
  * folder made first, then writes the analysis's own beside it from the project's translation units: what clang-tidy
  * reads.
  */
@@ -185,7 +179,7 @@ export const analysisUnits = Effect.fn('analysisUnits')(function* (engine: Unrea
   const database = path.join(stage.lintDatabase, ANALYSIS_FOLDER);
 
   yield* makeAnalysisFolder(database);
-  yield* runEngineWithin(compileDatabaseRun(engine, stage), COMPILE_DATABASE_DEADLINE);
+  yield* runEngine(compileDatabaseRun(engine, stage));
 
   const commands = yield* projectCommands(stage);
 

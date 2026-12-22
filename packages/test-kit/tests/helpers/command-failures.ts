@@ -1,5 +1,19 @@
-import { Schema } from 'effect';
+import { Runtime, Schema } from 'effect';
 import { CliError } from 'effect/cli';
+
+/**
+ * The failure of a command that printed its own report, which declares that the runtime must not print it again.
+ */
+export class PrintedItself extends Schema.TaggedError<
+  PrintedItself,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PrintedItself', {
+  message: Schema.String,
+}) {
+  override readonly [Runtime.errorReported] = false;
+}
 
 /**
  * A refusal a command reports to the person who ran it.

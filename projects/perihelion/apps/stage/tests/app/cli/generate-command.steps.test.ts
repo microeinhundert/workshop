@@ -6,7 +6,6 @@ import { TestConsole } from 'effect/testing';
 
 import { GeneratorSourceUnreadable, GeneratorStepUnknown } from '#src/shared/model/content-failures.ts';
 import { CLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { GENERATOR_SWITCH } from '#tests/helpers/generated-content.ts';
 import { withGeneratorSources } from '#tests/helpers/generator-sources.ts';
 import { type EngineWrites, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
@@ -50,11 +49,9 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(lines, []);
       deepStrictEqual(
         failure,
-        asPrinted(
-          GeneratorStepUnknown.make({
-            message: 'The Generator has no step named Map: its steps are EffectSystems, Materials and StageMap (`npm run unreal:generate -- --list`).',
-          }),
-        ),
+        GeneratorStepUnknown.make({
+          message: 'The Generator has no step named Map: its steps are EffectSystems, Materials and StageMap (`npm run unreal:generate -- --list`).',
+        }),
       );
     });
   });
@@ -66,11 +63,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          GeneratorStepUnknown.make({
-            message: 'The Generator has no steps named Meshes and Map: its steps are EffectSystems, Materials and StageMap (`npm run unreal:generate -- --list`).',
-          }),
-        ),
+        GeneratorStepUnknown.make({
+          message: 'The Generator has no steps named Meshes and Map: its steps are EffectSystems, Materials and StageMap (`npm run unreal:generate -- --list`).',
+        }),
       );
     });
   });
@@ -82,11 +77,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          GeneratorSourceUnreadable.make({
-            message: `The Generator's sources in ${project}/Source could not be read: NotFound: FileSystem.readDirectory (${project}/Source)`,
-          }),
-        ),
+        GeneratorSourceUnreadable.make({
+          message: `The Generator's sources in ${project}/Source could not be read: NotFound: FileSystem.readDirectory (${project}/Source)`,
+        }),
       );
     });
   });
@@ -105,11 +98,9 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(lines, []);
       deepStrictEqual(
         failure,
-        asPrinted(
-          GeneratorSourceUnreadable.make({
-            message: `No source in ${project}/Source registers a step of the Generator with PERIHELION_GENERATOR_STEP.`,
-          }),
-        ),
+        GeneratorSourceUnreadable.make({
+          message: `No source in ${project}/Source registers a step of the Generator with PERIHELION_GENERATOR_STEP.`,
+        }),
       );
     });
   });

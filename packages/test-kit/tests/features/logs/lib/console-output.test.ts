@@ -20,7 +20,17 @@ it.effect('gives only the lines an effect printed, not those printed before it, 
   });
 });
 
-it.effect('gives each stream as text, one line per call, a line that is no text as its JSON', () => {
+it.effect('gives each argument of a call a line of its own, as the test console keeps them', () => {
+  return Effect.gen(function* () {
+    const printed = yield* printedBy(Console.log('first', 'second').pipe(Effect.andThen(Console.error('third', 'fourth'))));
+
+    assert.deepStrictEqual(printed.logLines, ['first', 'second']);
+    assert.strictEqual(printed.logText, 'first\nsecond');
+    assert.strictEqual(printed.errorText, 'third\nfourth');
+  });
+});
+
+it.effect('gives each stream as text, one line per printed value, a value that is no text as its JSON', () => {
   return Effect.gen(function* () {
     const printed = yield* printedBy(
       Console.log('first').pipe(

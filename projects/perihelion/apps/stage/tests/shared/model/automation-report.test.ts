@@ -16,7 +16,7 @@ const PASSED: AutomationReport = {
   succeededWithWarnings: 1,
   tests: [
     {
-      fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+      fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
       state: 'Success',
     },
     {
@@ -39,7 +39,7 @@ describe('Automation report', () => {
       succeededWithWarnings: 0,
       tests: [
         {
-          fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'Fail',
         },
       ],
@@ -48,7 +48,7 @@ describe('Automation report', () => {
     assertFailure(
       requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
-        message: '1 of 1 Automation test did not pass: Perihelion.StageSpace.Position.keeps stage right of the audience at +Y (Fail).',
+        message: '1 of 1 Automation test did not pass: Perihelion.StageSpace.Position.keeps the audience’s right at +Y (Fail).',
       }),
     );
   });
@@ -60,7 +60,7 @@ describe('Automation report', () => {
       succeededWithWarnings: 0,
       tests: [
         {
-          fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'Success',
         },
         {
@@ -91,7 +91,7 @@ describe('Automation report', () => {
           state: 'NotRun',
         },
         {
-          fullTestPath: 'Perihelion.StageSpace.Position.keeps stage right of the audience at +Y',
+          fullTestPath: 'Perihelion.StageSpace.Position.keeps the audience’s right at +Y',
           state: 'InProcess',
         },
       ],
@@ -100,7 +100,7 @@ describe('Automation report', () => {
     assertFailure(
       requireTestsPassed(report, Option.none()),
       AutomationTestsFailed.make({
-        message: '2 of 2 Automation tests did not pass: Perihelion.StageSpace.Direction.keeps a direction’s length (NotRun), Perihelion.StageSpace.Position.keeps stage right of the audience at +Y (InProcess).',
+        message: '2 of 2 Automation tests did not pass: Perihelion.StageSpace.Direction.keeps a direction’s length (NotRun), Perihelion.StageSpace.Position.keeps the audience’s right at +Y (InProcess).',
       }),
     );
   });

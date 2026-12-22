@@ -1,7 +1,6 @@
-import { printing, type ProcessAnswer, standInSpawner, type StartedProcess, temporaryDirectory, unobservedExit, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { printing, type ProcessAnswer, type StartedProcess, temporaryDirectory } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Context, Effect, Function, Layer, Match, PlatformError, type Predicate, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Context, Effect, Function, Layer, Match, String } from 'effect';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 
@@ -50,59 +49,4 @@ export const linesOf = (processes: readonly StartedProcess[]) => {
   return Array.map(processes, ({ line }) => {
     return line;
   });
-};
-
-/**
- * The command line of a command, its program and arguments joined with spaces; empty for a pipeline.
- */
-export const lineOf = (command: ChildProcess.Command) => {
-  if (!ChildProcess.isStandardCommand(command)) {
-    return '';
-  }
-
-  return Array.join(Array.map([command.command, ...command.args], globalThis.String), ' ');
-};
-
-/**
- * Runs an effect with its spawner wrapped so that a command whose line passes `isReplaced` is spawned by `replacement`
- * instead; for an effect run under `withScriptedProcesses`.
- */
-const spawnedByWhere = (isReplaced: Predicate.Predicate<string>, replacement: ChildProcessSpawner.ChildProcessSpawner['Service']) => {
-  return Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
-    return ChildProcessSpawner.make((command) => {
-      if (isReplaced(lineOf(command))) {
-        return replacement.spawn(command);
-      }
-
-      return spawner.spawn(command);
-    });
-  });
-};
-
-/**
- * Runs an effect with its spawner wrapped so that a command whose line passes `isUnstartable` cannot be started, as
- * Node's spawn fails for a program that is not there; for an effect run under `withScriptedProcesses`.
- */
-export const unstartableWhere = (isUnstartable: Predicate.Predicate<string>) => {
-  return spawnedByWhere(isUnstartable, unspawnableSpawner);
-};
-
-/**
- * Runs an effect with its spawner wrapped so that a command whose line passes `isLost` starts, but its end cannot be
- * observed, as where the platform loses the child; for an effect run under `withScriptedProcesses`.
- */
-export const lostWhere = (isLost: Predicate.Predicate<string>) => {
-  return spawnedByWhere(
-    isLost,
-    standInSpawner(
-      unobservedExit(
-        PlatformError.systemError({
-          _tag: 'Unknown',
-          description: 'the child was lost',
-          method: 'exitCode',
-          module: 'ChildProcess',
-        }),
-      ),
-    ),
-  );
 };

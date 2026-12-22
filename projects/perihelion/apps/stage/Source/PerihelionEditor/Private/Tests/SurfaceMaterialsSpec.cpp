@@ -133,9 +133,9 @@ static TSet<UMaterialExpression*> Upstream(const FExpressionInput& Input)
 			continue;
 		}
 
-		for (const FExpressionInput* const Next : Expression->GetInputsView())
+		for (FExpressionInputIterator Next{Expression}; Next; ++Next)
 		{
-			if (Next && Next->Expression)
+			if (Next->Expression)
 			{
 				Open.Add(Next->Expression);
 			}

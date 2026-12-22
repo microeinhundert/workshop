@@ -52,7 +52,7 @@ const deployProblems = (inputs: ManualInputs) => {
     return [];
   }
 
-  const verb = missing.length === 1 ? 'is' : 'are';
+  const verb = Predicate.isTupleOf(missing, 1) ? 'is' : 'are';
 
   const named = Array.map(missing, (key) => {
     return `\`${key}\``;

@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { assertTrue } from '@effect/vitest/utils';
 import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Layer, Option, pipe, Result, String } from 'effect';
 
@@ -95,7 +96,8 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER
         command: [],
       });
 
-      assert.isTrue(Result.isFailure(rule));
+      assertTrue(Result.isFailure(rule));
+      assert.strictEqual(rule.failure.message, 'Missing key\n  at ["command"][0]');
     });
   });
 });

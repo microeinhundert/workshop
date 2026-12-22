@@ -70,10 +70,15 @@ const linesOf = (transcript: string) => {
 };
 
 /**
+ * Whether a notice line is one Claude Code queued for the agent.
+ */
+const isQueuedNotice = Schema.is(QueuedNoticeSchema);
+
+/**
  * The text of a notice line.
  */
 const noticeText = (notice: typeof NoticeSchema.Type) => {
-  if (Schema.is(QueuedNoticeSchema)(notice)) {
+  if (isQueuedNotice(notice)) {
     return notice.attachment.prompt;
   }
 

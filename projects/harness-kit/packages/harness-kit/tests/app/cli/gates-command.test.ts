@@ -4,6 +4,7 @@ import { Array, Effect, type Schema } from 'effect';
 
 import { inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
+import { refusalsOf } from '#tests/helpers/refused-command-lines.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -279,7 +280,7 @@ layer(SESSION_STATE_LAYER, {
       const root = yield* repository('api', [], {});
       const failed = yield* runHarnessKit(['gates', 'resolve', '--manifest', 'x'], Effect.succeed('')).pipe(inProject(root), Effect.flip);
 
-      assert.strictEqual(failed._tag, 'ShowHelp');
+      assert.deepStrictEqual(refusalsOf(failed), ['Unrecognized flag: --manifest in command harness-kit gates resolve']);
     });
   });
 

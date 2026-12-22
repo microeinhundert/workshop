@@ -1,23 +1,50 @@
+import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { readJson } from '@microeinhundert/perihelion-remote-control/testing';
-import { bodyText, createRequests, scriptedFetch } from '@microeinhundert/test-kit';
-import { Array, Effect, type Schema } from 'effect';
+import { bodyText, commandRuns, createRequests, scriptedFetch } from '@microeinhundert/test-kit';
+import { Array, Effect, pipe, Predicate, type Schema, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { TestConsole } from 'effect/testing';
 
 import { remoteCommand } from '#src/app/cli/remote-command.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
 
 /**
  * The `remote` command line, run on the given arguments.
  */
-export const remote = runsOf(remoteCommand);
+export const remote = commandRuns(remoteCommand);
 
 /**
- * Runs the command line against a Remote Control over HTTP that answers every request with the status and body, and
- * gives what it sent, printed (to the standard output, and as errors) and ended with.
+ * Whether a request's body asks for the version of the stage's API.
  */
-export const againstStage = Effect.fnUntraced(function* (args: readonly string[], status: number, body: Schema.Json) {
-  const fetch = scriptedFetch(() => {
+const asksForVersion = (init: RequestInit | undefined) => {
+  return pipe(globalThis.String(bodyText(init?.body)), String.includes('"functionName":"GetApi"'));
+};
+
+/**
+ * What a stage answers to every request but the question for its version.
+ */
+interface Answer {
+  readonly body: Schema.Json;
+  readonly status: number;
+}
+
+/**
+ * Runs the command line against a Remote Control over HTTP that answers every request with the status and body but a
+ * call of `GetApi`, which it answers with the version of the stage's API, and gives what it sent, printed (to the
+ * standard output, and as errors) and ended with.
+ */
+const againstVersion = Effect.fnUntraced(function* (version: number, args: readonly string[], { body, status }: Answer) {
+  const fetch = scriptedFetch((_input, init) => {
+    if (asksForVersion(init)) {
+      return Promise.resolve(
+        Response.json({
+          ReturnValue: {
+            Version: version,
+            WebSocketMessages: ['stage.subscribe', 'stage.unsubscribe'],
+          },
+        }),
+      );
+    }
+
     return Promise.resolve(
       Response.json(body, {
         status,
@@ -26,12 +53,54 @@ export const againstStage = Effect.fnUntraced(function* (args: readonly string[]
   });
 
   const result = yield* remote(args).pipe(Effect.provideService(FetchHttpClient.Fetch, fetch.run), Effect.result);
-  const requests = createRequests(fetch)('');
+
+  return {
+    errored: yield* TestConsole.errorLines,
+    printed: yield* TestConsole.logLines,
+    requests: createRequests(fetch)(''),
+    result,
+  };
+});
+
+/**
+ * Runs the command line against a stage of another API version than the client's, which would accept every request, and
+ * gives how many requests it sent, what it printed and ended with.
+ */
+export const againstOtherVersion = Effect.fnUntraced(function* (version: number, args: readonly string[]) {
+  const { printed, requests, result } = yield* againstVersion(version, args, {
+    body: {},
+    status: 200,
+  });
+
+  return {
+    printed,
+    result,
+    sent: requests.length,
+  };
+});
+
+/**
+ * Runs the command line against a stage of the client's API version that answers every request with the status and
+ * body, and gives what it sent, the question for the version left out, printed (to the standard output, and as errors)
+ * and ended with.
+ */
+export const againstStage = Effect.fnUntraced(function* (args: readonly string[], status: number, body: Schema.Json) {
+  const { errored, printed, requests, result } = yield* againstVersion(STAGE_API_VERSION, args, {
+    body,
+    status,
+  });
+
+  const sent = Array.filter(
+    requests,
+    Predicate.not(({ init }) => {
+      return asksForVersion(init);
+    }),
+  );
 
   const bodies = yield* Effect.forEach(
-    requests,
-    (request) => {
-      return readJson(globalThis.String(bodyText(request.init?.body)));
+    sent,
+    ({ init }) => {
+      return readJson(globalThis.String(bodyText(init?.body)));
     },
     {
       concurrency: 'unbounded',
@@ -40,11 +109,11 @@ export const againstStage = Effect.fnUntraced(function* (args: readonly string[]
 
   return {
     bodies,
-    errored: yield* TestConsole.errorLines,
-    printed: yield* TestConsole.logLines,
+    errored,
+    printed,
     result,
-    urls: Array.map(requests, (request) => {
-      return request.url;
+    urls: Array.map(sent, ({ url }) => {
+      return url;
     }),
   };
 });

@@ -18,6 +18,10 @@ _Avoid_: Port source, spec
 The drawing every design measurement is written in: metres, across the **Stage** toward the audience's right, up, and toward the audience, from the centre line at the hall floor, 16.9 m downstage of the LED wall.
 _Avoid_: Original's space, three.js axes, world (for this frame)
 
+**House left**, **House right**:
+The two sides of the **Stage** as the audience sees them: house left is the audience's left, negative x in the **Stage plan**; house right the audience's right, positive x. The performers facing the audience see them the other way round: house left is their right, called stage right in a theatre, and house right their left, stage left.
+_Avoid_: Stage left and stage right (for the audience's sides), left and right alone
+
 **Design sheet**:
 The written record of the design: every measurement, count, colour and motion read from the **Design reference**, in the **Stage plan**, each with where in the **Original** it was read.
 _Avoid_: Inventory, golden values
@@ -124,6 +128,10 @@ _Avoid_: Override, manual mode
 Clearing what the **Programmer** holds on one or more channels, so **Playback** plays them again from the transport's moment.
 _Avoid_: Reset, clear
 
+**API version**:
+The number the **Stage** answers first to a **Director** (`GetApi`), raised by every change a **Director** would see in what it sends to the **Desk** or reads back; a **Director** built for another number sends nothing.
+_Avoid_: Protocol version, build number, revision
+
 **Pan**:
 How far a **Fixture**'s yoke turns about its base's axis: degrees, −270 to 270, 0 facing the audience.
 _Avoid_: Yaw, rotation
@@ -156,6 +164,7 @@ _Avoid_: Importer, builder, baker
 - The **Design sheet** records the **Design reference** in the **Stage plan**; a **Shot** pairs a **Reference frame** with the **Stage**'s capture.
 - A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
 - The **Desk** plays the **Score** as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
+- A **Director** drives a **Stage** only where both hold one **API version**.
 - A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.
 - A **Score** is made of **Acts**, an **Act** of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
 - A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.

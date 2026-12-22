@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { WRITE_GRACE } from '@microeinhundert/effect-kit';
+import { runProcess, WRITE_GRACE } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -15,13 +15,17 @@ interface ContributionProject {
 }
 
 /**
+ * The generator's command, as {@link PagesNotGenerated} names it.
+ */
+const GENERATOR = 'node src/app/cli.ts, which writes the generated pages of content/docs/,';
+
+/**
  * Runs the page generator a contribution's build runs first (`src/app/cli.ts`) in Node, in the contribution's folder,
- * which writes the reference into its `content/docs/`; its report goes to the test run's standard error.
+ * which writes the reference into its `content/docs/`; its report goes to the test run's standard error. Fails with
+ * {@link PagesNotGenerated} when the generator ends with another exit code than 0 or a signal ends it.
  */
 export const generatePages = Effect.fn('generatePages')(function* (directory: string) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-  const exitCode = yield* childProcessSpawner.exitCode(
+  const { exitCode } = yield* runProcess(
     ChildProcess.make('node', ['src/app/cli.ts'], {
       cwd: directory,
       forceKillAfter: WRITE_GRACE,
@@ -29,11 +33,17 @@ export const generatePages = Effect.fn('generatePages')(function* (directory: st
       stdin: 'ignore',
       stdout: 'inherit',
     }),
+  ).pipe(
+    Effect.catchTag('ProcessSignalled', ({ signal }) => {
+      return PagesNotGenerated.make({
+        message: `${GENERATOR} was ended by ${signal}.`,
+      });
+    }),
   );
 
   if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* PagesNotGenerated.make({
-      message: `node src/app/cli.ts, which writes the generated pages of content/docs/, ended with exit code ${exitCode}; its error is above. If it names a missing or half-written file, another test run of this app may be regenerating \`content/docs/\`, \`dist/\` or \`.react-router/\`: wait for it to end and run this one again.`,
+      message: `${GENERATOR} ended with exit code ${exitCode}; its error is above. If it names a missing or half-written file, another test run of this app may be regenerating \`content/docs/\`, \`dist/\` or \`.react-router/\`: wait for it to end and run this one again.`,
     });
   }
 

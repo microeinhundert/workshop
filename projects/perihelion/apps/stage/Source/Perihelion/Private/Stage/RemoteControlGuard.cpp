@@ -6,6 +6,7 @@
 #include "HttpServerResponse.h"
 #include "IWebRemoteControlModule.h"
 #include "Logging/StructuredLog.h"
+#include "Misc/WildcardString.h"
 #include "Modules/ModuleManager.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "RemoteControlSettings.h"
@@ -530,13 +531,46 @@ namespace Perihelion::RemoteControlGuard
 			return RefusalOf(*Function, **Parameters);
 		}
 
-		/** The answer to a refused request: 403 with Remote Control's error body. */
-		TUniquePtr<FHttpServerResponse> RefusalAnswer(const FRefusal& Refusal)
+		/** An origin as the engine's origin check compares it: without its scheme, a leading `www.` and a trailing slash. */
+		FString SimplifiedOrigin(FString Origin)
 		{
-			TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(BodyOf(Refusal), TEXT("application/json"));
-			Answer->Code = EHttpServerResponseCodes::Forbidden;
+			for (const TCHAR* const Prefix : {TEXT("https://www."), TEXT("http://www."), TEXT("https://"), TEXT("http://")})
+			{
+				Origin.RemoveFromStart(Prefix);
+			}
 
-			return Answer;
+			Origin.RemoveFromEnd(TEXT("/"));
+
+			return Origin;
+		}
+
+		/**
+		 * Whether a request's origin passes the engine's origin check (RemoteControlDefaultPreprocessors.cpp, IPValidationPreprocessor): a request without one, or with one that matches the
+		 * allowed origin, or any where the engine checks none.
+		 */
+		bool IsOriginAllowed(const FHttpServerRequest& Request)
+		{
+			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
+			const TArray<FString>* const Origins = Request.Headers.Find(TEXT("Origin"));
+
+			if (!Settings.bRestrictServerAccess || !Origins)
+			{
+				return true;
+			}
+
+			if (Origins->Num() != 1 || (*Origins)[0].Contains(TEXT(",")))
+			{
+				return false;
+			}
+
+			const FString Origin = (*Origins)[0].TrimStartAndEnd();
+
+			if (Origin.IsEmpty() || Origin.Contains(TEXT(" ")) || Origin.Contains(TEXT("\t")))
+			{
+				return false;
+			}
+
+			return Settings.AllowedOrigin == TEXT("*") || FWildcardString(SimplifiedOrigin(Settings.AllowedOrigin)).IsMatch(SimplifiedOrigin(Origin));
 		}
 
 		/** Answers a request the guard refuses, and lets every other one go on to the engine. */
@@ -562,7 +596,7 @@ namespace Perihelion::RemoteControlGuard
 			}
 
 			UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), Refusal->Message);
-			OnComplete(RefusalAnswer(*Refusal));
+			OnComplete(AnswerOf(*Refusal, Request));
 
 			return true;
 		}
@@ -582,6 +616,24 @@ namespace Perihelion::RemoteControlGuard
 		FJsonSerializer::Serialize(Error, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
 
 		return Json;
+	}
+
+	TUniquePtr<FHttpServerResponse> AnswerOf(const FRefusal& Refusal, const FHttpServerRequest& Request)
+	{
+		TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(BodyOf(Refusal), TEXT("application/json"));
+		Answer->Code = EHttpServerResponseCodes::Forbidden;
+
+		if (IsOriginAllowed(Request))
+		{
+			// The headers the engine's own answers carry (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the module keeps private.
+			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
+			Answer->Headers.Add(TEXT("Access-Control-Allow-Origin"), {Settings.bRestrictServerAccess ? Settings.AllowedOrigin : FString(TEXT("*"))});
+			Answer->Headers.Add(TEXT("Access-Control-Allow-Methods"), {TEXT("PUT, POST, GET, OPTIONS")});
+			Answer->Headers.Add(TEXT("Access-Control-Allow-Headers"), {TEXT("Origin, X-Requested-With, Content-Type, Accept")});
+			Answer->Headers.Add(TEXT("Access-Control-Max-Age"), {TEXT("600")});
+		}
+
+		return Answer;
 	}
 
 	TOptional<FRefusal> RefusalOf(FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
