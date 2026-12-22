@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Function, Option, pipe, RegExp, Result, Schema, String } from 'effect';
+import { Array, Cause, Function, MutableRef, Option, pipe, RegExp, Result, Schema, String } from 'effect';
 
 import { engineLimit } from '#src/features/syntax/model/thrown-error.ts';
+import { calledBelow, deepestCall } from '#tests/helpers/stack-edge.ts';
 
 /**
  * What the engine throws where a text grows past what a string holds: it refuses the length before it makes one, so
@@ -19,18 +20,42 @@ const tooLargePattern = Result.try(() => {
 });
 
 /**
- * What the engine throws where the call stack ends while it compiles a pattern, in its own words: no `RangeError`.
+ * What the engine throws where the call stack ends while it compiles a pattern, which it does as the pattern is first
+ * asked: from the end of the stack on, five frames further back each time, each time with another pattern.
  */
-const overflownPattern = new SyntaxError('Invalid regular expression: /^-[LPe@]+$/u: Stack overflow');
+const overflownPatterns = Array.map(Array.range(1, 60), (place) => {
+  const pattern = new RegExp.RegExp(`^(?:-S${place}|--split-string=)([\\s\\S]+)$`, 'u');
+  const deepest = deepestCall();
+
+  return Result.try(() => {
+    return calledBelow(deepest - place * 5, () => {
+      return pattern.test('a');
+    });
+  });
+});
 
 /**
- * An error that is its own cause.
+ * The same end of the stack in other words, which Node 26 writes for a few in a hundred patterns that stand in the code
+ * and are first asked close to it; no test here makes the engine write them.
  */
-const cyclic: Error = Object.defineProperty(new Error('a defect that names itself'), 'cause', {
-  get: () => {
-    return cyclic;
-  },
-});
+const overflownLiteral = new SyntaxError('Invalid regular expression: /^-[LPe@]+: $/u: Maximum call stack size exceeded');
+
+/**
+ * An error that is its own cause, and tells one that asks for it without end.
+ */
+const cyclic = () => {
+  const asked = MutableRef.make(0);
+
+  const error: Error = Object.defineProperty(new Error('a defect that names itself'), 'cause', {
+    get: () => {
+      assert.isBelow(MutableRef.incrementAndGet(asked), 1000, 'the causes of an error are looked through without end');
+
+      return error;
+    },
+  });
+
+  return error;
+};
 
 /**
  * An error that names another as its cause.
@@ -118,22 +143,35 @@ describe('engineLimit', () => {
   });
 
   it('names each limit of the engine a line may exceed: the call stack, a string and a pattern', () => {
-    const limits = [limitOf(Result.fail(new RangeError('Maximum call stack size exceeded'))), limitOf(tooLongString), limitOf(tooLargePattern), engineLimit(overflownPattern)];
+    const limits = [limitOf(Result.try(bottomless)), limitOf(tooLongString), limitOf(tooLargePattern), engineLimit(overflownLiteral)];
 
-    assert.deepStrictEqual(limits, [Option.some('RangeError: Maximum call stack size exceeded'), Option.some('RangeError: Invalid string length'), Option.some('SyntaxError: Regular expression too large'), Option.some('SyntaxError: Stack overflow')]);
+    assert.deepStrictEqual(limits, [
+      Option.some('RangeError: Maximum call stack size exceeded'),
+      Option.some('RangeError: Invalid string length'),
+      Option.some('SyntaxError: Regular expression too large'),
+      Option.some('SyntaxError: Maximum call stack size exceeded'),
+    ]);
+  });
+
+  it('takes whatever the engine throws for a pattern where the call stack ends for a limit', () => {
+    const thrown = Array.filterMap(overflownPatterns, Result.flip);
+
+    assert.isAbove(thrown.length, 20);
+    assert.include(Array.join(Array.map(thrown, globalThis.String), '\n'), ': Stack overflow');
+    assert.strictEqual(Array.getSomes(Array.map(thrown, engineLimit)).length, thrown.length);
   });
 
   it('names the limit, not the error around it, where another names it as its cause', () => {
-    assert.deepStrictEqual(engineLimit(because(because(overflownPattern))), Option.some('SyntaxError: Stack overflow'));
+    assert.deepStrictEqual(engineLimit(because(because(overflownLiteral))), Option.some('SyntaxError: Maximum call stack size exceeded'));
   });
 
-  it('gives none for a defect: another error, one a pattern that does not parse throws, or what is no error', () => {
-    const unparsable = new SyntaxError('Invalid regular expression: /(/u: Unterminated group');
+  it('gives none for a defect: another error, a syntax error of no pattern, or what is no error', () => {
+    const flags = new SyntaxError("Invalid flags supplied to RegExp constructor 'q'");
 
-    assert.deepStrictEqual(Array.map([because(new Error('another')), unparsable, 'RangeError', undefined, 5], engineLimit), Array.replicate(Option.none(), 5));
+    assert.deepStrictEqual(Array.map([because(new Error('another')), flags, 'RangeError', undefined, 5], engineLimit), Array.replicate(Option.none(), 5));
   });
 
   it('ends on an error that is its own cause', () => {
-    assert.deepStrictEqual(Array.map([cyclic, because(cyclic)], engineLimit), [Option.none(), Option.none()]);
+    assert.deepStrictEqual(Array.map([cyclic(), because(cyclic())], engineLimit), [Option.none(), Option.none()]);
   });
 });

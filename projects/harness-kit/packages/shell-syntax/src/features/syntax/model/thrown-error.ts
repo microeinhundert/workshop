@@ -28,11 +28,12 @@ const problemOf = (cause: unknown) => {
 };
 
 /**
- * How the engine ends the message of the `SyntaxError` it throws for a pattern that parses and it still cannot compile:
- * the call stack ended while it compiled the pattern, or the pattern is too long, as one made from a heredoc's
- * delimiter may be. The patterns of the parser all parse, so any other ending is a defect.
+ * How the engine starts the message of the `SyntaxError` it throws for a pattern, before the pattern and why it is
+ * wrong. Every pattern of the parser parses: a literal is checked as its module loads, and the one it builds, of a
+ * heredoc's delimiter, escapes the text it takes. One that is refused as it is asked is therefore one the engine could
+ * not compile there: the call stack ended meanwhile, for which it has several wordings, or the pattern is too long.
  */
-const PATTERN_LIMITS = ['Stack overflow', 'Regular expression too large'];
+const PATTERN_ERROR = 'Invalid regular expression: ';
 
 /**
  * The most causes looked through for a limit: far more than errors name one another through, so that one that names
@@ -81,13 +82,12 @@ const ownLimit = (cause: unknown) => {
   }
 
   return pipe(
-    PATTERN_LIMITS,
-    Array.findFirst((limit) => {
-      return pipe(cause.message, String.endsWith(`: ${limit}`));
-    }),
-    // The pattern the message quotes may hold a text of the line, so only what is wrong with it is told.
-    Option.map((limit) => {
-      return `SyntaxError: ${limit}`;
+    cause.message,
+    Option.liftPredicate(String.startsWith(PATTERN_ERROR)),
+    // The pattern the message quotes may hold a text of the line, so only what stands after it is told.
+    Option.flatMap(String.lastIndexOf(': ')),
+    Option.map((index) => {
+      return `SyntaxError${pipe(cause.message, String.slice(index))}`;
     }),
   );
 };
@@ -95,9 +95,9 @@ const ownLimit = (cause: unknown) => {
 /**
  * The limit of the engine a line exceeded, in the words of the error, where that is why the parser or a walk stopped:
  * a `RangeError`, which the engine throws where the call stack overflows on a line nested too deeply or a text grows
- * past what a string holds, or the `SyntaxError` of a pattern it could not compile for the same reasons
- * ({@link PATTERN_LIMITS}); also where one is the cause of the error thrown, as when it overflows inside a Schema's
- * check. None for a defect: no code of the parser throws an error of its own that is one of these.
+ * past what a string holds, or the `SyntaxError` of a pattern it could not compile ({@link PATTERN_ERROR}); also where
+ * one stands behind the error thrown, as when the stack ends inside a call of a Schema ({@link behind}). None for a
+ * defect: no code of the parser throws an error of its own that is one of these.
  */
 export const engineLimit = (cause: unknown) => {
   return Array.findFirst(causesOf(cause), ownLimit);
