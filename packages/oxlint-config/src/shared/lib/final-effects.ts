@@ -134,8 +134,8 @@ const givesValue = (references: References, step: ESTree.Node): boolean => {
 
 /**
  * What a pipe ends with after a step of a `Match`: what it ended with before and what the case ends with that the step
- * adds ({@link branchEnds}). A {@link WHOLE_MATCH}, which is given the value itself, leaves nothing of what came before,
- * which is no effect.
+ * adds ({@link branchEnds}). A {@link WHOLE_MATCH}, which is given the value itself, leaves nothing of what came
+ * before, which is no effect.
  */
 const endsAfterCase = (references: References, ends: readonly End[], step: ESTree.Node): readonly End[] => {
   const added = Option.getOrElse(branchEnds(references, step), Array.empty<End>);

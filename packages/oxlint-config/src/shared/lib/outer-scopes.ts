@@ -6,7 +6,7 @@ import { holdsNode } from './child-nodes.ts';
 import { readsOf } from './declared-reads.ts';
 import { stableConstInitializer } from './local-definitions.ts';
 import { ancestorsBelowProgram } from './node-ancestors.ts';
-import { type IdentifierNode, isNodeOfType, listContainsNode, parentOfType } from './node-types.ts';
+import { type IdentifierNode, isNodeOfType, isRuntimeFunction, listContainsNode, parentOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
@@ -119,14 +119,38 @@ const SCOPE_MAKERS = ['Scope.make', 'Scope.makeUnsafe'];
 const SCOPE_FORKS = ['Scope.fork', 'Scope.forkUnsafe'];
 
 /**
- * The functions of Effect that close a scope, or are given what does.
+ * The functions of Effect that close a scope.
  */
-const SCOPE_CLOSERS = ['Effect.acquireRelease', 'Scope.close', 'Scope.closeUnsafe'];
+const SCOPE_CLOSERS = ['Scope.close', 'Scope.closeUnsafe'];
 
 /**
  * The functions of Effect that a scope is only lent to: none of them closes it.
  */
 const SCOPE_BORROWERS = ['Context.make', 'Effect.forkIn', 'Effect.provideService', 'Scope.fork', 'Scope.forkUnsafe', 'Scope.provide'];
+
+/**
+ * Whether code closes a scope: it reads one of the {@link SCOPE_CLOSERS}, or gives an `Effect.acquireRelease` a release
+ * that does, or one the file does not show, which may.
+ */
+const closesScope = (references: References, code: ESTree.Node): boolean => {
+  const { sourceCode } = references;
+
+  return holdsNode(code, sourceCode.visitorKeys, (node) => {
+    if (isReferenceTo(references, node, SCOPE_CLOSERS)) {
+      return true;
+    }
+
+    if (node.type !== 'CallExpression' || !isReferenceTo(references, node.callee, ['Effect.acquireRelease'])) {
+      return false;
+    }
+
+    return Option.exists(Array.get(node.arguments, 1), (release) => {
+      const written = writtenValue(sourceCode, release);
+
+      return !isRuntimeFunction(written) || closesScope(references, written);
+    });
+  });
+};
 
 /**
  * Whether an initializer makes a scope that nothing in it closes: with `Scope.make()`, or with `Scope.fork(scope)` of a
@@ -135,11 +159,7 @@ const SCOPE_BORROWERS = ['Context.make', 'Effect.forkIn', 'Effect.provideService
 const makesOpenScope = (references: References, initializer: ESTree.Node, lasts: Predicate.Predicate<ESTree.Node>): boolean => {
   const { visitorKeys } = references.sourceCode;
 
-  const isClosed = holdsNode(initializer, visitorKeys, (node) => {
-    return isReferenceTo(references, node, SCOPE_CLOSERS);
-  });
-
-  if (isClosed) {
+  if (closesScope(references, initializer)) {
     return false;
   }
 

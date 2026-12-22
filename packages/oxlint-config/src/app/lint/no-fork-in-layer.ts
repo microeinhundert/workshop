@@ -114,9 +114,10 @@ const belongsToItsCaller = (references: References, fork: ESTree.Node): boolean 
  * Not followed, on purpose: a function taken out of its object (`const { onChange } = …`), a step that provides the
  * scope under a name of its own (`const lasting = Scope.provide(scope)`) or that forks into it there with options that
  * are a name too (`const start = Effect.forkIn(scope, options)`), a scope kept in a `Ref`, what becomes of a scope that
- * the method opens and hands to another function (`Scope.addFinalizer(scope, …)`), and whether the release of an
- * `Effect.acquireRelease` closes the scope it is given. A fork into a scope that is no name (`Effect.forkIn(job,
- * Context.get(callers, Scope.Scope))`) is reported whoever's it is: bind the scope first.
+ * the method opens and hands to another function (`Scope.addFinalizer(scope, …)`), and when the release of an
+ * `Effect.acquireRelease` runs, which closes a scope only with the layer where the method provides the layer's. A fork
+ * into a scope that is no name (`Effect.forkIn(job, Context.get(callers, Scope.Scope))`) is reported whoever's it is:
+ * bind the scope first.
  */
 export const noForkInLayer = defineRule({
   create: (context) => {

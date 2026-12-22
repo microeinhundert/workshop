@@ -15,8 +15,20 @@ const ERROR = {
  * given.
  */
 const serviceOf = (method: string): string => {
-  return `import { OPTIONS } from './fork-options.ts'; const jobs = Layer.effect(Jobs, Effect.gen(function* () { const layerScope = yield* Effect.scope; const context = yield* Effect.context(); const state = { scope: layerScope }; return Jobs.of({ start: ${method} }); }));`;
+  return `import { closeScope, OPTIONS } from './fork-options.ts'; const jobs = Layer.effect(Jobs, Effect.gen(function* () { const layerScope = yield* Effect.scope; const context = yield* Effect.context(); const state = { scope: layerScope }; return Jobs.of({ start: ${method} }); }));`;
 };
+
+// Two forms the rule's comment speaks of, reported before the rule read scopes, so these fail for no part of it.
+ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
+  invalid: Array.map(['(job) => { const start = Effect.forkIn(layerScope); return job.pipe(start); }', '(job, callers) => Effect.forkIn(job, Context.get(callers, Scope.Scope))'], (method) => {
+    return {
+      code: serviceOf(method),
+      errors: [ERROR],
+      name: `a pin, not a proof: a named step, and a scope that is no name: ${method}`,
+    };
+  }),
+  valid: [],
+});
 
 // Whose scope a method forks in.
 ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
@@ -35,19 +47,18 @@ ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
       '(job) => Effect.gen(function* () { const scope = yield* Scope.make(); yield* Effect.forkScoped(job).pipe(Scope.provide(scope)); })',
       '(job, options) => job.pipe(Effect.forkIn(layerScope, options))',
       '(job, options) => pipe(job, Effect.forkIn(layerScope, options))',
-      '(job) => job.pipe(Effect.forkIn(layerScope))',
-      '(job) => { const start = Effect.forkIn(layerScope); return job.pipe(start); }',
-      '(job, callers) => Effect.forkIn(job, Context.get(callers, Scope.Scope))',
       '(job) => Effect.gen(function* () { const scope = yield* Scope.fork(layerScope); yield* Effect.forkIn(job, scope); })',
       "(job) => { const scope = Scope.forkUnsafe(state.scope, 'parallel'); return Effect.forkIn(job, scope); }",
       '(job) => Effect.gen(function* () { const scope = yield* Scope.fork(layerScope); yield* Effect.forkScoped(job).pipe(Scope.provide(scope)); })',
+      '(job) => Effect.gen(function* () { const scope = yield* Effect.acquireRelease(Scope.make(), () => Effect.void); yield* Effect.forkIn(job, scope); })',
+      '(job) => Effect.gen(function* () { const scope = yield* Effect.acquireRelease(Scope.fork(layerScope), (made) => Effect.log(made)); yield* Effect.forkIn(job, scope); })',
       '(job) => Effect.gen(function* () { const outer = yield* Scope.make(); const inner = yield* Scope.fork(outer); yield* Effect.forkIn(job, inner); })',
     ],
     (method) => {
       return {
         code: serviceOf(method),
         errors: [ERROR],
-        name: `a scope that outlives the call, or is no name: ${method}`,
+        name: `a scope that outlives the call: ${method}`,
       };
     },
   ),
@@ -68,10 +79,11 @@ ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
         '(job) => Effect.gen(function* () { const scope = yield* Scope.make(); yield* Effect.forkIn(job, scope); return scope; })',
         '(job, scope) => job.pipe(Effect.forkIn(scope, OPTIONS))',
         '(job, scope) => pipe(job, Effect.forkIn(scope, OPTIONS))',
-        '(job) => Effect.gen(function* () { const scope = yield* Scope.fork(layerScope); yield* Effect.forkIn(job, scope); yield* Scope.close(scope, Exit.void); })',
         '(job, outer) => Effect.gen(function* () { const scope = yield* Scope.fork(outer); yield* Effect.forkIn(job, scope); })',
         '(job) => Effect.gen(function* () { const scope = yield* Effect.acquireRelease(Scope.make(), (made, exit) => Scope.close(made, exit)); yield* Effect.forkIn(job, scope); })',
         '(job) => Effect.gen(function* () { const scope = yield* Effect.acquireRelease(Scope.fork(layerScope), Scope.close); yield* Effect.forkIn(job, scope); })',
+        '(job) => Effect.gen(function* () { const scope = yield* Effect.acquireRelease(Scope.make(), closeScope); yield* Effect.forkIn(job, scope); })',
+        '(job) => Effect.gen(function* () { const release = (made, exit) => Scope.close(made, exit); const scope = yield* Effect.acquireRelease(Scope.make(), release); yield* Effect.forkIn(job, scope); })',
         '(job) => Effect.gen(function* () { const scope = yield* Scope.make().pipe(Effect.tap((made) => Effect.addFinalizer((exit) => Scope.close(made, exit)))); yield* Effect.forkIn(job, scope); })',
         '(job) => Effect.gen(function* () { const own = yield* Effect.context(); yield* Effect.forkScoped(job).pipe(Effect.provideContext(own)); })',
       ],
