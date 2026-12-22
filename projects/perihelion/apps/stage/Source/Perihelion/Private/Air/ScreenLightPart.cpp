@@ -27,6 +27,11 @@ namespace
 	constexpr double StandOff = 0.02;
 
 	/**
+	 * Whether the screens light the haze: a switch to measure what that costs and what it does to a picture.
+	 */
+	TAutoConsoleVariable<int32> IsLitVariable(TEXT("Perihelion.Air.ScreenLight"), 1, TEXT("1 lights the haze with the screens' picture, 0 leaves it to the heads and the lasers."), ECVF_Default);
+
+	/**
 	 * A generated asset by its package path; null, quietly, where the Generator has not written it.
 	 */
 	template <typename TAsset> TAsset* FindGenerated(const FString& PackagePath)
@@ -108,12 +113,20 @@ void UPerihelionScreenLightPart::TickComponent(const float DeltaTime, const ELev
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, ScreenLight);
 
-	if (bWasSolo.Get(false) || !Sampler || !Row)
+	const bool bIsLit = !bWasSolo.Get(false) && IsLitVariable.GetValueOnGameThread() != 0;
+
+	for (URectLightComponent* const Light : Lights)
 	{
-		return;
+		if (Light)
+		{
+			Light->SetVisibility(bIsLit);
+		}
 	}
 
-	UKismetRenderingLibrary::DrawMaterialToRenderTarget(this, Row, Sampler);
+	if (bIsLit && Sampler && Row)
+	{
+		UKismetRenderingLibrary::DrawMaterialToRenderTarget(this, Row, Sampler);
+	}
 }
 
 void UPerihelionScreenLightPart::ShowFrame(const Perihelion::FShowFrame& Frame)
