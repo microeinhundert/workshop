@@ -47,6 +47,15 @@ The way out is to put the script in a file and run it with one plain command. A 
 
 The bound holds for this Policy. Another one that reads the same line, such as `new-file`, has none yet: beside it, a line that doubles a script nineteen times can keep this Policy, or the whole hook, from answering in time, and the call then goes ahead.
 
+## What changed on purpose
+
+The Policy refuses more than it did. In one case it now allows a command it refused before, because it had placed the command in the wrong folder: a `~` that `env -C` or `sudo -D` enters is your home folder, as it is to the shell, and no longer a folder named `~` in the worktree.
+
+- `env -C ~ git -C ../../.. log` is allowed.
+- `sudo -D ~ git -C ../../.. log` is allowed.
+
+Counted from the worktree, `../../..` led into the main checkout; counted from the home folder, it leads elsewhere. For the same reason `env -C ~/repo git commit` is now refused where `~/repo` is the main checkout.
+
 ## What it does not follow
 
 `refuse` closes what the parser knows it lost, not every way to reach the main checkout. The Policy lets these through, under either value of `unknown`:

@@ -267,6 +267,18 @@ const ALLOWED: readonly LineTable[] = [
       'unset CI; npm test',
     ],
   },
+  {
+    // From a folder named `~` in the worktree, which the Policy took it for, these three steps lead up into the main
+    // checkout; from the home folder they lead out of it.
+    answer: 'allowed',
+    kind: 'a git folder reached from the home folder env enters',
+    lines: ['env -C ~ git -C ../../.. log'],
+  },
+  {
+    answer: 'allowed',
+    kind: 'a git folder reached from the home folder sudo enters',
+    lines: ['sudo -D ~ git -C ../../.. log'],
+  },
 ];
 
 layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shells a line may leave, under both values of unknown', (it) => {
