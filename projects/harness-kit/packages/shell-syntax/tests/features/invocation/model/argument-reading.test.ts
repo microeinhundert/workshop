@@ -115,6 +115,12 @@ describe('readArguments', () => {
     );
   });
 
+  it('reads any number of options and operands', () => {
+    const read = readArguments([...Array.replicate('-C', 100_000), 'dir', ...Array.replicate('file', 100_000)], argumentGrammar([]));
+
+    assert.deepStrictEqual([read.options.length, read.operands.length], [100_000, 100_001]);
+  });
+
   it('names the options given, in the order written', () => {
     const read = readArguments(['-t', 'a', '--target-directory=b', '-v'], argumentGrammar(['-t', '--target-directory']));
 

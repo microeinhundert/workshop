@@ -1,10 +1,11 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Option, pipe, Record } from 'effect';
 
 import { takeCallString } from '#src/features/invocation/model/call-strings.ts';
 import { takePrefix } from '#src/features/invocation/model/prefix-wrappers.ts';
 import { takeWrapper, type Unwrapped, unwrappedNothing } from '#src/features/invocation/model/unwrapped.ts';
 import { programName } from '#src/features/invocation/model/word-value.ts';
 import { optionCount, SHELL_OPTIONS } from '#src/features/invocation/model/wrapper-options.ts';
+import { type Meter, spend, unboundedMeter } from '#src/features/syntax/model/work-meter.ts';
 
 /**
  * The shells whose `-c` runs a script given as a string and that read their script from their input without one.
@@ -106,10 +107,26 @@ const unwrapLast = (unwrapped: Unwrapped, program: string) => {
 };
 
 /**
- * The command after every wrapper is taken off, one at a time from the outside in.
+ * What taking a wrapper off a command costs beside the words it leaves, each of which is copied, in the units of the
+ * reading's meter.
  */
-const unwrapFrom = (unwrapped: Unwrapped): Unwrapped => {
+const WRAPPER_COST = 300;
+
+/**
+ * What a variable the wrappers set costs to copy to the next.
+ */
+const ENVIRONMENT_COST = 8;
+
+/**
+ * The command after every wrapper is taken off, one at a time from the outside in; a reading that reaches a bound
+ * leaves the rest on.
+ */
+const unwrapFrom = (unwrapped: Unwrapped, meter: Meter): Unwrapped => {
   const program = unwrappedProgram(unwrapped);
+
+  if (!spend(meter, WRAPPER_COST + unwrapped.argv.length + ENVIRONMENT_COST * Record.size(unwrapped.env), 'walking')) {
+    return unwrapped;
+  }
 
   return pipe(
     takePrefix(unwrapped, program),
@@ -121,7 +138,7 @@ const unwrapFrom = (unwrapped: Unwrapped): Unwrapped => {
         return Match.value(inner.runs).pipe(
           Match.when('script', Function.constant(inner)),
           Match.whenOr('command', 'input', () => {
-            return unwrapFrom(inner);
+            return unwrapFrom(inner, meter);
           }),
           Match.exhaustive,
         );
@@ -133,8 +150,9 @@ const unwrapFrom = (unwrapped: Unwrapped): Unwrapped => {
 /**
  * The command a command's words run once its wrappers (`sudo`, `env`, `timeout 5`, `xargs`, `ssh host`, `sh -c`,
  * `eval`, …) are taken off, with the wrappers, the environment and folder they set, and whether it runs as a command,
- * as a script given as a string, or as a shell reading its script from its input.
+ * as a script given as a string, or as a shell reading its script from its input. The work is taken from `meter`, where
+ * a reading gives one.
  */
-export const unwrap = (argv: readonly string[]) => {
-  return unwrapFrom(unwrappedNothing(argv));
+export const unwrap = (argv: readonly string[], meter: Meter = unboundedMeter()) => {
+  return unwrapFrom(unwrappedNothing(argv), meter);
 };

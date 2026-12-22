@@ -7,6 +7,7 @@
 #include "Props/FixtureMeshes.h"
 #include "Props/PropsMeshes.h"
 #include "PropsLayout.h"
+#include "RigLights.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 #include "Tests/MeshFacts.h"
@@ -38,6 +39,26 @@ static FVector MeanNormal(const Perihelion::FPlanModel& Model, const int32 Mater
 	}
 
 	return Sum.GetSafeNormal();
+}
+
+/**
+ * The bounds of a model's triangles of a material id, in the plan's metres.
+ */
+static FBox BoundsOf(const Perihelion::FPlanModel& Model, const int32 Material)
+{
+	const UE::Geometry::FDynamicMesh3& Mesh = Model.Mesh();
+	FBox Box(ForceInit);
+
+	for (const int32 Triangle : Mesh.TriangleIndicesItr())
+	{
+		if (Mesh.Attributes()->GetMaterialID()->GetValue(Triangle) == Material)
+		{
+			const UE::Geometry::FAxisAlignedBox3d Corners = Mesh.GetTriBounds(Triangle);
+			Box += FBox(Corners.Min / Perihelion::StageSpace::CentimetresPerMetre, Corners.Max / Perihelion::StageSpace::CentimetresPerMetre);
+		}
+	}
+
+	return Box;
 }
 
 END_DEFINE_SPEC(FPropsMeshesSpec)
@@ -80,6 +101,16 @@ void FPropsMeshesSpec::Define()
 		It(TEXT("turns the lens's glass toward +z, the beam's way at pan 0 and tilt 0"), [this]() {
 			const FVector Lens = MeanNormal(FixtureMeshes::Head(), FinishMaterialId(EFinish::LensGlass));
 			TestTrue(FString::Printf(TEXT("The lens faces %s"), *Lens.ToString()), Lens.Z > 0.9);
+		});
+
+		It(TEXT("sets a front lens of its class's diameter back behind the head's lip, where its light is drawn"), [this]() {
+			const FPlanModel Head = FixtureMeshes::Head();
+			const FBox Lens = BoundsOf(Head, FinishMaterialId(EFinish::LensGlass));
+
+			// The FORTE's front lens is 180 mm across; a few millimetres of glass sit under the ring that holds it.
+			TestEqual(TEXT("The glass's diameter"), Lens.GetSize().X, 0.186, 0.004);
+			TestTrue(FString::Printf(TEXT("The glass's front %.3f m from the pivot, the lip's %.3f"), Lens.Max.Z, Bounds(Head).Max.Z), Lens.Max.Z < Bounds(Head).Max.Z - 0.025);
+			TestTrue(TEXT("The light leaves just before the glass, so the head never stands in it"), Lens.Max.Z < RigLights::LensDistance && Lens.Max.Z > RigLights::LensDistance - 0.005);
 		});
 
 		It(TEXT("faces every triangle of each part the way its normals do"), [this]() {

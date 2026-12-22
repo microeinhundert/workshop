@@ -1,29 +1,21 @@
-import { Array, Chunk, Function, HashMap, Match, Option, pipe, Record, String } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, Record } from 'effect';
 
 import type { Location } from '#src/features/invocation/model/invocation.ts';
+import { resolveFrom } from '#src/features/invocation/model/path-resolution.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { Assignment, Word } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * What the walk knows of the shell at a point of a command line: its folder (nothing once a `cd` went somewhere it
  * cannot follow), the folder before the last `cd`, the `pushd` stack, the variables the line assigned and the functions
- * it defined that move the shell, with what a child shell inherits of them (`child-shell.ts`).
+ * it defined that move the shell, and those it made read-only.
  */
 export interface Shell {
   readonly cwd: Option.Option<string>;
   /**
-   * The variables the line exported (`export`, `declare -x`), which a child shell inherits.
+   * The variables the line made read-only, which only the reading of the shells it may leave tells apart.
    */
-  readonly exported: readonly string[];
-  /**
-   * The functions the line exported (`export -f`, `declare -fx`), which a child shell inherits.
-   */
-  readonly exportedFunctions: readonly string[];
-  /**
-   * Whether the line may have handed a child shell every variable and function: after `set -a`, or after a script or
-   * function the walk cannot read.
-   */
-  readonly exportsAll: boolean;
+  readonly locked: HashSet.HashSet<string>;
   readonly movers: readonly string[];
   readonly previous: Option.Option<string>;
   readonly stack: readonly Option.Option<string>[];
@@ -41,9 +33,7 @@ const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
 export const makeShell = (location: Location): Shell => {
   return {
     cwd: Option.some(location.cwd),
-    exported: [],
-    exportedFunctions: [],
-    exportsAll: false,
+    locked: HashSet.empty(),
     movers: [],
     previous: Record.get(location.environment, 'OLDPWD'),
     stack: [],
@@ -67,40 +57,6 @@ export const variableLookup = (shell: Shell, location: Location): VariableLookup
       }),
     );
   };
-};
-
-/**
- * A path with its `.` and `..` segments resolved and its slashes collapsed.
- */
-const normalize = (path: string) => {
-  const written = pipe(path, String.split('/'));
-
-  const segments = Array.reduce(written, Chunk.empty<string>(), (kept, segment) => {
-    return Match.value(segment).pipe(
-      Match.when('..', () => {
-        return Chunk.dropRight(kept, 1);
-      }),
-      Match.whenOr('', '.', Function.constant(kept)),
-      Match.orElse(() => {
-        return Chunk.append(kept, segment);
-      }),
-    );
-  });
-
-  return String.concat('/', Array.join(segments, '/'));
-};
-
-/**
- * The folder a path names from a folder: an absolute path alone, a relative one below the folder.
- */
-export const resolveFrom = (cwd: Option.Option<string>, path: string) => {
-  if (pipe(path, String.startsWith('/'))) {
-    return Option.some(normalize(path));
-  }
-
-  return Option.map(cwd, (folder) => {
-    return normalize(`${folder}/${path}`);
-  });
 };
 
 /**
@@ -140,13 +96,12 @@ const directoryOperand = (args: readonly Word[], texts: readonly string[]) => {
 
 /**
  * The shell after something the walk cannot read moved it (a script it sources, a function that moves): in no folder it
- * knows, before or behind, and with everything it holds handed to a child shell, since what ran may have exported it.
+ * knows, before or behind.
  */
 export const lostShell = (shell: Shell): Shell => {
   return {
     ...shell,
     cwd: Option.none(),
-    exportsAll: true,
     previous: Option.none(),
     stack: Array.map(shell.stack, () => {
       return Option.none<string>();
@@ -155,29 +110,44 @@ export const lostShell = (shell: Shell): Shell => {
 };
 
 /**
- * The shell with a function defined or removed: its name among the movers when it moves the shell, else not.
+ * The shell a child shell (`sh -c`, a script fed to a shell) starts in: the folder of its parent, without the parent's
+ * functions, so that a name the parent knows as one that moves is a program there. It reads neither `export -f`, which
+ * hands a function down, nor which variables the parent exported: the child keeps them all.
  */
-export const withFunction = (shell: Shell, { moves, name }: { readonly moves: boolean; readonly name: string }): Shell => {
-  const others = Array.filter(shell.movers, (mover) => {
-    return mover !== name;
-  });
-
+export const childShell = (shell: Shell): Shell => {
   return {
     ...shell,
-    movers: moves ? Array.append(others, name) : others,
+    movers: [],
   };
 };
 
 /**
- * The shell after a part of the line that may not run (a pipeline after `&&` or `||`, a branch of an `if` or a `case`,
- * the body of a loop): the shell the part left, with every function that moved the shell before it still among the
- * movers, since the walk cannot tell whether a removal or a redefinition there ran. A name stays a mover where any
- * branch leaves it one: a call of it then loses the shell, which only ever judges more of the line as unknown.
+ * The shell with functions removed, so that their names no longer move it.
  */
-export const mayNotRun = (before: Shell, after: Shell): Shell => {
+export const withoutFunctions = (shell: Shell, names: Iterable<string>): Shell => {
+  const removed = HashSet.fromIterable(names);
+
   return {
-    ...after,
-    movers: Array.union(before.movers, after.movers),
+    ...shell,
+    movers: Array.filter(shell.movers, (mover) => {
+      return !HashSet.has(removed, mover);
+    }),
+  };
+};
+
+/**
+ * The shell with a function defined: its name among the movers when it moves the shell, else not.
+ */
+export const withFunction = (shell: Shell, { moves, name }: { readonly moves: boolean; readonly name: string }): Shell => {
+  const without = withoutFunctions(shell, [name]);
+
+  if (!moves) {
+    return without;
+  }
+
+  return {
+    ...without,
+    movers: Array.append(without.movers, name),
   };
 };
 
@@ -268,7 +238,7 @@ export const withVariable = (shell: Shell, name: string, value: Option.Option<st
 };
 
 /**
- * The shell after assignments to its own variables (`DIR=/tmp` alone, or before a command): a variable whose value the
+ * The shell after assignments to its own variables (`DIR=/tmp` alone, or after `export`): a variable whose value the
  * walk cannot know (an appended or element assignment too) is known to be unknown, so that it no longer reads from the
  * starting environment.
  */

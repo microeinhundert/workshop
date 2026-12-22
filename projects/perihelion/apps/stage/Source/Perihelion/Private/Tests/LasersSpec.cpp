@@ -1,4 +1,5 @@
 #include "Misc/AutomationTest.h"
+#include "UObject/Class.h"
 
 #include "LaserBeams.h"
 #include "RigSolids.h"
@@ -66,6 +67,60 @@ static double MovedBy(const Perihelion::FLaserState& Before, const Perihelion::F
 	return Farthest;
 }
 
+/**
+ * How low over the audience a pass would run with nothing of the rig in its way, metres.
+ */
+static double LowestOverAudience(const Perihelion::FLaserProjector& Projector, const Perihelion::LaserBeams::FScan& Scan)
+{
+	using namespace Perihelion;
+
+	const FVector Aperture = Projector.Aperture();
+	double Lowest = TNumericLimits<double>::Max();
+
+	for (const LaserBeams::FStretch& Stretch : Scan.Stretches)
+	{
+		for (const FVector2D& Point : {Stretch.From, Stretch.To})
+		{
+			const FVector Along = LaserBeams::Direction(Projector, Point);
+			Lowest = FMath::Min(Lowest, LaserBeams::AudienceClearance(Aperture, Aperture + LaserBeams::ReachInHall(Aperture, Along) * Along).Get(Lowest));
+		}
+	}
+
+	return Lowest;
+}
+
+/**
+ * How near any of a frame's light passes to a point, metres: the distance to each stretch's whole wedge, its aperture
+ * and its two ends.
+ */
+static double NearestTo(const FVector& Point, const TConstArrayView<Perihelion::LaserBeams::FBeamLine> Lines)
+{
+	double Nearest = TNumericLimits<double>::Max();
+
+	for (const Perihelion::LaserBeams::FBeamLine& Line : Lines)
+	{
+		const FVector Closest = Line.FromEnd.Equals(Line.ToEnd) ? FMath::ClosestPointOnSegment(Point, Line.Start, Line.FromEnd) : FMath::ClosestPointOnTriangleToPoint(Point, Line.Start, Line.FromEnd, Line.ToEnd);
+		Nearest = FMath::Min(Nearest, FVector::Distance(Point, Closest));
+	}
+
+	return Nearest;
+}
+
+/**
+ * The light a set of lines carries, its three lines' shares added up: a measure to compare, not lumens.
+ */
+static double FluxOf(const TConstArrayView<Perihelion::LaserBeams::FBeamLine> Lines)
+{
+	double Flux = 0.0;
+
+	for (const Perihelion::LaserBeams::FBeamLine& Line : Lines)
+	{
+		Flux += Line.Flux.R + Line.Flux.G + Line.Flux.B;
+	}
+
+	return Flux;
+}
+
 END_DEFINE_SPEC(FLasersSpec)
 
 void FLasersSpec::Define()
@@ -124,8 +179,6 @@ void FLasersSpec::Define()
 	});
 
 	It(TEXT("programs every figure inside its projector's field, over the audience and fast enough to stand still"), [this]() {
-		FRigSolids Solids;
-		TArray<LaserBeams::FBeamLine> Lines;
 		double Slowest = 0.0;
 		double Lowest = TNumericLimits<double>::Max();
 		int32 Faults = 0;
@@ -134,7 +187,6 @@ void FLasersSpec::Define()
 		{
 			const double Seconds = 0.25 * Quarter;
 			const FShowFrame Frame = Score::FrameAt(Seconds, false);
-			int32 Drawn = 0;
 
 			for (int32 Index = 0; Index < LaserProjectorCount; ++Index)
 			{
@@ -150,8 +202,8 @@ void FLasersSpec::Define()
 				Centred.Pan = 0.0;
 				Centred.Tilt = 0.0;
 				const LaserBeams::FScan Scan = LaserBeams::ScanOf(Look);
-				Drawn += Scan.Stretches.Num();
 				Slowest = FMath::Max(Slowest, Scan.PassSeconds);
+				Lowest = FMath::Min(Lowest, LowestOverAudience(RigLayout::LaserProjectors()[Index], Scan));
 
 				if (Scan.Stretches.Num() == 0 || Scan.Stretches.Num() != LaserBeams::ScanOf(Centred).Stretches.Num())
 				{
@@ -159,29 +211,102 @@ void FLasersSpec::Define()
 					++Faults;
 				}
 			}
-
-			Solids.Pose(Frame);
-			LaserBeams::LinesOf(Frame, Solids, Lines);
-
-			if (Lines.Num() != Drawn)
-			{
-				AddError(FString::Printf(TEXT("At %.2f s the safety zones blank %d stretches of light of %d"), Seconds, Drawn - Lines.Num(), Drawn));
-				++Faults;
-			}
-
-			for (const LaserBeams::FBeamLine& Line : Lines)
-			{
-				for (const FVector& End : {Line.FromEnd, Line.ToEnd})
-				{
-					Lowest = FMath::Min(Lowest, LaserBeams::AudienceClearance(Line.Start, End).Get(Lowest));
-				}
-			}
 		}
 
 		AddInfo(FString::Printf(TEXT("The slowest pass %.2f ms, the lowest light %.2f m over the audience"), Slowest * 1000.0, Lowest));
 		TestTrue(TEXT("Something is drawn"), Slowest > 0.0);
 		TestTrue(TEXT("Every pass comes round more than 20 times a second, so the eye sees it stand"), Slowest < 1.0 / 20.0);
-		TestTrue(TEXT("Nothing under 3 m over the audience"), Lowest >= 3.0);
+		TestTrue(TEXT("Nothing under 3 m over the audience, so its safety zone has nothing to blank"), Lowest >= 3.0);
+	});
+
+	It(TEXT("keeps every laser dark within half a cell of its map and 10 cm of every view's lens, at every frame of the show, and takes little of its light for it"), [this]() {
+		/**
+		 * What a view's camera and the lasers have to do with each other over the show.
+		 */
+		struct FPass
+		{
+			/**
+			 * How near the lens the light would pass with no zone to keep it off, metres.
+			 */
+			double Unspared = TNumericLimits<double>::Max();
+
+			/**
+			 * The show's moment of that, seconds.
+			 */
+			double UnsparedSeconds = 0.0;
+
+			/**
+			 * How near the lens the light passes, metres.
+			 */
+			double Spared = TNumericLimits<double>::Max();
+
+			/**
+			 * The light the view's zone takes by itself, added up over the frames.
+			 */
+			double Taken = 0.0;
+		};
+
+		FRigSolids Solids;
+		TArray<LaserBeams::FBeamLine> Whole;
+		TArray<LaserBeams::FBeamLine> Lines;
+		TStaticArray<FPass, ViewCount> Passes;
+		double Total = 0.0;
+		double Taken = 0.0;
+		int32 Inside = 0;
+
+		// Sixty times a second, the frame rate the show plays at: a beam passes a lens in a few frames.
+		for (int32 Sixtieth = 0; Sixtieth < FMath::FloorToInt32(60.0 * Score::LoopSeconds); ++Sixtieth)
+		{
+			const FShowFrame Frame = Score::FrameAt(Sixtieth / 60.0, false);
+			const FCameraPlaces Cameras = Views::Places(Frame.Show.Clock.Act, Frame.Show.Clock.Seconds);
+			Solids.Pose(Frame);
+			LaserBeams::LinesOf(Frame, Solids, {}, Whole);
+			LaserBeams::LinesOf(Frame, Solids, Cameras, Lines);
+			const double Full = FluxOf(Whole);
+			const bool bIsTaken = FluxOf(Lines) < Full;
+			Total += Full;
+			Taken += Full - FluxOf(Lines);
+
+			for (int32 View = 0; View < ViewCount; ++View)
+			{
+				FPass& Pass = Passes[View];
+
+				if (const double Distance = NearestTo(Cameras[View], Whole); Distance < Pass.Unspared)
+				{
+					Pass.Unspared = Distance;
+					Pass.UnsparedSeconds = Frame.Show.Clock.Seconds;
+				}
+
+				for (const LaserBeams::FBeamLine& Line : Lines)
+				{
+					const double Distance = NearestTo(Cameras[View], MakeArrayView(&Line, 1));
+					Pass.Spared = FMath::Min(Pass.Spared, Distance);
+					// Half a cell of a map of 64 across a field of 50 degrees.
+					Inside += Distance < 0.1 + FVector::Distance(Cameras[View], Line.Start) * FMath::Tan(FMath::DegreesToRadians(0.5 * 50.0 / 64.0)) ? 1 : 0;
+				}
+
+				if (bIsTaken)
+				{
+					LaserBeams::LinesOf(Frame, Solids, MakeArrayView(&Cameras[View], 1), Lines);
+					Pass.Taken += Full - FluxOf(Lines);
+					LaserBeams::LinesOf(Frame, Solids, Cameras, Lines);
+				}
+			}
+		}
+
+		for (int32 View = 0; View < ViewCount; ++View)
+		{
+			const FPass& Pass = Passes[View];
+			const FString Name = StaticEnum<EPerihelionView>()->GetNameStringByValue(View);
+			AddInfo(FString::Printf(
+				TEXT("%s: the nearest light would pass %.3f m from its lens, at %.3f s, and passes %.3f m from it; its zone takes %.3f %% of the show's light"), *Name, Pass.Unspared, Pass.UnsparedSeconds, Pass.Spared, 100.0 * Pass.Taken / Total));
+			TestTrue(FString::Printf(TEXT("%s's lens has 10 cm clear"), *Name), Pass.Spared >= 0.1);
+		}
+
+		AddInfo(FString::Printf(TEXT("The zones take %.3f %% of the show's light"), 100.0 * Taken / Total));
+		TestEqual(TEXT("Stretches of light inside a zone"), Inside, 0);
+		TestTrue(TEXT("Light a zone had to take"), Taken > 0.0);
+		TestTrue(TEXT("Under a fiftieth of the show's light taken"), Taken < 0.02 * Total);
 	});
 
 	It(TEXT("changes from one look to the next only in the dark"), [this]() {

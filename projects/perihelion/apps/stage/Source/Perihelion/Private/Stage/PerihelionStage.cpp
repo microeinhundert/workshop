@@ -327,6 +327,8 @@ void APerihelionStage::ShowFrame()
 	const TStaticArray<FTrussState, RailCount> RailsShown = Frame.Rails;
 	const TStaticArray<FTrussState, FlownBattenCount> FlownShown = Frame.Flown;
 	Frame = Desk->Frame();
+	// By the transport, not the show's clock, which a console may program to another moment.
+	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->Seconds());
 	FrameRevision = Revision;
 
 	if (Collection)
@@ -380,7 +382,8 @@ void APerihelionStage::PlaceCamera()
 	}
 
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
-	const FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
+	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
 	const double Aspect = ScreenAspect(*GetWorld());
 
 	if (CameraPlacement.IsSet() && CameraPlacement->Key == Pose && CameraPlacement->Value == Aspect)

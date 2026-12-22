@@ -128,7 +128,7 @@ interface MainCheckoutCommand {
  * The Decision with the given reason and fix: a refusal, or a question with the decision `ask`, which carries the fix
  * in its reason.
  */
-const answered = (decision: MainCheckoutCommandsOptions['decision'], reason: string, fix: string): Decision => {
+export const answered = (decision: MainCheckoutCommandsOptions['decision'], reason: string, fix: string): Decision => {
   if (decision !== 'ask') {
     return DecisionSchema.cases.Deny.make({
       fix,
@@ -167,55 +167,4 @@ export const mainCheckoutDecision = (decision: MainCheckoutCommandsOptions['deci
   const reason = `${reaching(found.reached)} the main checkout (${found.mainRoot}) from the worktree ${found.worktree}, whose files the session and other agents are working on.`;
 
   return answered(decision, reason, found.fix);
-};
-
-/**
- * What the Policy cannot judge in a line: a command whose folder it cannot follow, with the same command in the
- * worktree's root; a line that leaves the shell in a folder it cannot follow; or a line the parser reads only in part.
- */
-export type Unjudged = Data.TaggedEnum<{
-  readonly End: {
-    readonly worktree: string;
-  };
-  readonly Folder: {
-    readonly command: string;
-    readonly fix: string;
-    readonly worktree: string;
-  };
-  readonly Partial: {
-    readonly worktree: string;
-  };
-}>;
-
-/**
- * Builds and matches what the Policy cannot judge.
- */
-export const Unjudged = Data.taggedEnum<Unjudged>();
-
-/**
- * The Decision, with `unknown: "refuse"`, for a line the Policy cannot judge from the worktree: a refusal, or a
- * question with the decision `ask`, whose fix names a form of the line the Policy can follow.
- */
-export const unjudgedDecision = (decision: MainCheckoutCommandsOptions['decision'], unjudged: Unjudged): Decision => {
-  const cannot = `so the Policy cannot tell whether it reaches the main checkout from the worktree ${unjudged.worktree}.`;
-
-  return Unjudged.$match(unjudged, {
-    End: ({ worktree }) => {
-      return answered(
-        decision,
-        `This line leaves the shell in a folder a variable, a command substitution, \`cd -\` or a script it runs names, where the next call starts, ${cannot}`,
-        `write the folder as an absolute path, or end the line with cd ${worktree}`,
-      );
-    },
-    Folder: ({ command, fix }) => {
-      return answered(
-        decision,
-        `\`${command}\` runs in a folder a variable, a command substitution, \`cd -\` or a script it runs names, ${cannot}`,
-        `write the folder as an absolute path, such as ${fix} (after a script the line sources, write that cd after it)`,
-      );
-    },
-    Partial: () => {
-      return answered(decision, `The parser reads only part of this command line, ${cannot}`, 'put the script in a file and run it with one plain command (bash <file>), or split the line into simpler commands');
-    },
-  });
 };

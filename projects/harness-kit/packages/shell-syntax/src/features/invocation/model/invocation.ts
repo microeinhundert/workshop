@@ -1,6 +1,7 @@
 import { type Option, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
+import type { ParseStop } from '#src/features/syntax/model/parse-result.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
 import type { Redirection, Script } from '#src/features/syntax/model/syntax-tree.ts';
 
@@ -116,9 +117,24 @@ export interface CommandLineWalk {
    */
   readonly invocations: readonly Invocation[];
   /**
-   * Whether a script a wrapper runs here (`sh -c`, `eval`, a heredoc into a shell), not on a remote host, could be read
-   * only in part.
+   * Whether the walk read the line only in part: it holds a script a wrapper runs here (`sh -c`, `eval`, a heredoc into
+   * a shell), not on a remote host, that the parser reads only in part. A walk that reached a bound of its meter does
+   * not say so here: the meter does (`limitReached`).
    */
   readonly partial: boolean;
   readonly redirections: readonly FileRedirection[];
+  /**
+   * Why the parse of each such script that stopped before its end did: what the script runs is then not among what the
+   * walk found, though the rest of the line is.
+   */
+  readonly stops: readonly ParseStop[];
+}
+
+/**
+ * What a walk through the shells a command line may leave finds (`possibleWalk`): as `CommandLineWalk`, with a
+ * command, redirection or script given once for each shell it may run in, and the folders the line may leave the shell
+ * in, each once, none for one the walk cannot follow.
+ */
+export interface PossibleWalk extends Omit<CommandLineWalk, 'end'> {
+  readonly ends: readonly Option.Option<string>[];
 }

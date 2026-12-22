@@ -1,6 +1,8 @@
 #include "Props/FixtureMeshes.h"
 
+#include "FixturePersonality.h"
 #include "PropsLayout.h"
+#include "RigLights.h"
 
 namespace Perihelion::FixtureMeshes
 {
@@ -9,6 +11,59 @@ namespace Perihelion::FixtureMeshes
 		constexpr int32 Body = FinishMaterialId(EFinish::CoatedBody);
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
+
+		/**
+		 * How far the front lens's glass reaches under the ring that holds it, metres.
+		 */
+		constexpr double LensSeat = 0.003;
+
+		/**
+		 * How far the glass's dome stands out of that ring, metres.
+		 */
+		constexpr double LensDome = 0.018;
+
+		/**
+		 * How far before the dome the light leaves (`RigLights::LensDistance`), metres.
+		 */
+		constexpr double LensGap = 0.002;
+
+		/**
+		 * The inner edge of the head's lip, where the lens's baffle starts: its radius and its depth along the axis,
+		 * metres.
+		 */
+		const FVector2D LensLip(0.139, 0.29);
+
+		/**
+		 * Adds a head's front lens, set back in its barrel: a shallow dome of glass, the ring that holds it by its
+		 * edge, and the baffle from the head's lip back to it, four matte black steps that keep stray light off it.
+		 */
+		void AddFrontLens(FPlanModel& Model)
+		{
+			constexpr int32 Treads = 4;
+			const double Glass = Personalities::Profile.LensRadius() + LensSeat;
+			const double Seat = RigLights::LensDistance - LensGap - LensDome;
+			TArray<FVector2D> Baffle = {LensLip};
+
+			for (int32 Tread = 1; Tread <= Treads; ++Tread)
+			{
+				const double Along = static_cast<double>(Tread) / Treads;
+				const double Depth = FMath::Lerp(LensLip.Y, Seat, Along);
+				Baffle.Add(FVector2D(Baffle.Last().X, Depth));
+				Baffle.Add(FVector2D(FMath::Lerp(LensLip.X, Glass, Along), Depth));
+			}
+
+			TArray<FVector2D> Dome;
+
+			for (int32 Step = 0; Step <= 24; ++Step)
+			{
+				const double Angle = UE_DOUBLE_HALF_PI * Step / 24.0;
+				Dome.Add(FVector2D(Glass * FMath::Cos(Angle), LensDome * FMath::Sin(Angle)));
+			}
+
+			Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Baffle, Matte);
+			Model.Ring(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Glass, LensSeat, Matte);
+			Model.Turned(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Dome, FinishMaterialId(EFinish::LensGlass));
+		}
 
 		/** A disc of the motor cover on a yoke arm: its radius, how far out along the tilt axis it sits (metres) and its finish. */
 		struct FCoverDisc
@@ -116,7 +171,7 @@ namespace Perihelion::FixtureMeshes
 
 			for (int32 Bolt = 0; Bolt < 6; ++Bolt)
 			{
-				const double Angle = UE_PI * Bolt / 3.0;
+				const double Angle = UE_DOUBLE_PI * Bolt / 3.0;
 				Model.Drum(FVector(0.318 * Side, 0.083 * FMath::Cos(Angle), 0.083 * FMath::Sin(Angle)), FVector::XAxisVector, 0.005, 0.006, 0.0015, Trim);
 			}
 
@@ -141,7 +196,7 @@ namespace Perihelion::FixtureMeshes
 
 		// The barrel's outline from the fan at the back to the lip around the lens, (radius, depth along the axis).
 		const FVector2D Outline[] = {{0.075, -0.28}, {0.127, -0.276}, {0.162, -0.253}, {0.178, -0.214}, {0.186, -0.154}, {0.19, -0.054}, {0.192, -0.01}, {0.184, 0.04}, {0.159, 0.088}, {0.16, 0.155}, {0.166, 0.212}, {0.181, 0.239}, {0.182, 0.271},
-			{0.176, 0.291}, {0.164, 0.3}, {0.142, 0.3}, {0.139, 0.288}, {0.14, 0.256}};
+			{0.176, 0.291}, {0.164, 0.3}, {0.142, 0.3}, {0.139, 0.29}};
 		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Model.SmoothProfile(Outline), Body);
 
 		// The cooling fins around the rear of the barrel.
@@ -153,7 +208,7 @@ namespace Perihelion::FixtureMeshes
 		// The ribs around the waist in front of the trunnions.
 		for (int32 Rib = 0; Rib < 32; ++Rib)
 		{
-			const double Angle = UE_TWO_PI * Rib / 32.0;
+			const double Angle = UE_DOUBLE_TWO_PI * Rib / 32.0;
 			Model.Block(FVector(-0.161 * FMath::Sin(Angle), 0.161 * FMath::Cos(Angle), 0.146), FVector(0.016, 0.006, 0.107), 0.0025, Matte, FQuat(FVector::ZAxisVector, Angle));
 		}
 
@@ -168,33 +223,11 @@ namespace Perihelion::FixtureMeshes
 
 		for (int32 Bolt = 0; Bolt < 8; ++Bolt)
 		{
-			const double Angle = UE_PI * Bolt / 4.0;
+			const double Angle = UE_DOUBLE_PI * Bolt / 4.0;
 			Model.Drum(FVector(0.154 * FMath::Cos(Angle), 0.154 * FMath::Sin(Angle), 0.301), FVector::ZAxisVector, 0.006, 0.005, 0.0015, Trim);
 		}
 
-		// The lens: a shallow dome of glass recessed 4 cm inside the bezel.
-		TArray<FVector2D> Lens;
-
-		for (int32 Step = 0; Step <= 24; ++Step)
-		{
-			const double Angle = UE_HALF_PI * Step / 24.0;
-			Lens.Add(FVector2D(0.139 * FMath::Cos(Angle), 0.033 * FMath::Sin(Angle)));
-		}
-
-		Model.Turned(FVector(0.0, 0.0, 0.257), FVector::ZAxisVector, Lens, FinishMaterialId(EFinish::LensGlass));
-
-		// Behind the glass, what a lens shows through it: a polished reflector bowl narrowing back to the LED engine, a dark board with its yellow phosphor die at the bowl's focus.
-		TArray<FVector2D> Reflector;
-
-		for (int32 Step = 0; Step <= 8; ++Step)
-		{
-			const double Radius = 0.028 + (0.136 - 0.028) * Step / 8.0;
-			Reflector.Add(FVector2D(Radius, 0.14 + 0.113 * FMath::Square((Radius - 0.028) / (0.136 - 0.028))));
-		}
-
-		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Model.SmoothProfile(Reflector), FinishMaterialId(EFinish::MachinedTrim));
-		Model.Drum(FVector(0.0, 0.0, 0.138), FVector::ZAxisVector, 0.03, 0.006, 0.001, Matte);
-		Model.Block(FVector(0.0, 0.0, 0.142), FVector(0.012, 0.012, 0.002), 0.0005, FinishMaterialId(EFinish::Brass));
+		AddFrontLens(Model);
 
 		// The fan grille at the back: a perforated disc, six rings, four spokes and the hub.
 		Model.Drum(FVector(0.0, 0.0, -0.28), FVector::ZAxisVector, 0.116, 0.012, 0.003, FinishMaterialId(EFinish::FineGrille));
@@ -206,7 +239,7 @@ namespace Perihelion::FixtureMeshes
 
 		for (int32 Spoke = 0; Spoke < 4; ++Spoke)
 		{
-			const double Angle = UE_HALF_PI * Spoke;
+			const double Angle = UE_DOUBLE_HALF_PI * Spoke;
 			Model.Rod(FVector(0.0, 0.0, -0.29), FVector(0.111 * FMath::Sin(Angle), 0.111 * FMath::Cos(Angle), -0.29), 0.003, Matte);
 		}
 

@@ -213,24 +213,55 @@ namespace Perihelion::LaserBeams
 		}
 
 		/**
-		 * One edge of a stretch of light in the hall: where it ends, and whether the safety zone lets it through.
+		 * One edge of a stretch of light in the hall.
 		 */
 		struct FEdge
 		{
+			/**
+			 * Where it ends, metres.
+			 */
 			FVector End = FVector::ZeroVector;
+
+			/**
+			 * Where it would end with nothing of the rig in its way, metres.
+			 */
+			FVector InHall = FVector::ZeroVector;
+
+			/**
+			 * Whether the audience's safety zone lets it through.
+			 */
 			bool bIsClear = false;
 		};
 
 		/**
-		 * The solids a projector's light may meet: those that reach into the cone round its figure.
+		 * How far round a camera a part of its zone reaches, metres, at a distance from the projector: the margin round
+		 * the lens, and so many cells of the projector's attenuation map as they spread to there.
+		 */
+		double ZoneRadius(const double Distance, const double Cells)
+		{
+			return Personality.CameraMarginMetres + Distance * FMath::Tan(FMath::DegreesToRadians(Cells * Personality.ScanDegrees / Personality.ZoneMapCells));
+		}
+
+		/**
+		 * What a projector's light may meet: the solids and the cameras that reach into the cone round its figure.
 		 */
 		class FObstacles
 		{
 		public:
-			FObstacles(const FRigSolids& Solids, const FVector& InAperture, const FVector& Middle, const double HalfAngle) : Aperture(InAperture)
+			/**
+			 * Keeps the solids and the cameras that reach into the cone of a half angle round the middle of a figure.
+			 */
+			FObstacles(const FRigSolids& Solids, const TConstArrayView<FVector> AllCameras, const FVector& InAperture, const FVector& Middle, const double HalfAngle) : Aperture(InAperture)
 			{
 				const double Sine = FMath::Sin(HalfAngle);
 				const double Cosine = FMath::Cos(HalfAngle);
+
+				// Inside the cone widened by the angle a sphere fills, whose sine is its radius over its distance: the
+				// comparison is of cosines, by the rule for the cosine of a sum, since every projector looks at
+				// everything.
+				const auto Reaches = [Sine, Cosine, &Middle](const FVector& Away, const double Distance, const double Radius) {
+					return Distance <= Radius || Away.Dot(Middle) >= Cosine * FMath::Sqrt(Distance * Distance - Radius * Radius) - Sine * Radius;
+				};
 
 				for (const FRigSolid& Solid : Solids.All())
 				{
@@ -238,11 +269,21 @@ namespace Perihelion::LaserBeams
 					const double Distance = Away.Size();
 					const double Radius = Solid.HalfSize.Size();
 
-					// Inside the cone widened by the angle the solid's sphere fills, whose sine is its radius over its distance: the comparison is of cosines, by the rule for the cosine of a sum, since
-					// every projector looks at every solid.
-					if (Distance <= Radius || Away.Dot(Middle) >= Cosine * FMath::Sqrt(Distance * Distance - Radius * Radius) - Sine * Radius)
+					if (Reaches(Away, Distance, Radius))
 					{
 						Near.Add({.Solid = &Solid, .Away = Away, .Radius = Radius, .Outside = Distance * Distance - Radius * Radius});
+					}
+				}
+
+				for (const FVector& Position : AllCameras)
+				{
+					const FVector Away = Position - Aperture;
+					const double Distance = Away.Size();
+					const FCamera Camera = {.Position = Position, .DarkWithin = ZoneRadius(Distance, Personality.ZoneDarkCells), .WholeFrom = ZoneRadius(Distance, Personality.ZoneDarkCells + Personality.ZoneFadeCells)};
+
+					if (Reaches(Away, Distance, Camera.WholeFrom))
+					{
+						Cameras.Add(Camera);
 					}
 				}
 			}
@@ -269,10 +310,50 @@ namespace Perihelion::LaserBeams
 					}
 				}
 
-				return {.End = Aperture + Reach * Along, .bIsClear = !Clearance || *Clearance >= Personality.AudienceClearanceMetres};
+				return {.End = Aperture + Reach * Along, .InHall = Aperture + InHall * Along, .bIsClear = !Clearance || *Clearance >= Personality.AudienceClearanceMetres};
+			}
+
+			/**
+			 * The share of the light between two edges that the cameras' zones let through, 0 to 1: none in a zone's
+			 * dark middle, and more of it the farther out it passes, up to all of it past the zone. Judged as the
+			 * audience's zone is, with nothing of the rig in its way.
+			 */
+			double SharePastCameras(const FEdge& From, const FEdge& To) const
+			{
+				double Share = 1.0;
+
+				for (const FCamera& Camera : Cameras)
+				{
+					const bool bIsBeam = From.InHall == To.InHall;
+					const FVector Closest = bIsBeam ? FMath::ClosestPointOnSegment(Camera.Position, Aperture, From.InHall) : FMath::ClosestPointOnTriangleToPoint(Camera.Position, Aperture, From.InHall, To.InHall);
+					Share = FMath::Min(Share, FMath::SmoothStep(Camera.DarkWithin, Camera.WholeFrom, FVector::Distance(Camera.Position, Closest)));
+				}
+
+				return Share;
 			}
 
 		private:
+			/**
+			 * A camera with the zone round it as the aperture has it.
+			 */
+			struct FCamera
+			{
+				/**
+				 * Where it stands, metres.
+				 */
+				FVector Position = FVector::ZeroVector;
+
+				/**
+				 * How near it no light passes, metres.
+				 */
+				double DarkWithin = 0.0;
+
+				/**
+				 * From how far off on all of the light passes, metres.
+				 */
+				double WholeFrom = 0.0;
+			};
+
 			/**
 			 * A solid with the sphere round it as the aperture has it: where its centre lies, its radius, and the square of how far off the
 			 * sphere is along a line that touches it, negative where the aperture is inside it.
@@ -287,12 +368,17 @@ namespace Perihelion::LaserBeams
 
 			FVector Aperture;
 			TArray<FNear, TInlineAllocator<64>> Near;
+
+			/**
+			 * The cameras whose zones reach into the cone.
+			 */
+			TArray<FCamera, TInlineAllocator<ViewCount>> Cameras;
 		};
 
 		/**
 		 * One projector's stretches of light, added to the lines.
 		 */
-		void AddLines(const FLaserProjector& Projector, const FLaserState& Look, const FRigSolids& Solids, TArray<FBeamLine>& Lines)
+		void AddLines(const FLaserProjector& Projector, const FLaserState& Look, const FRigSolids& Solids, const TConstArrayView<FVector> Cameras, TArray<FBeamLine>& Lines)
 		{
 			const FScan Scan = ScanOf(Look);
 			const FVector Aperture = Projector.Aperture();
@@ -304,7 +390,7 @@ namespace Perihelion::LaserBeams
 				Widest = FMath::Min(Widest, Middle.Dot(Direction(Projector, Stretch.To)));
 			}
 
-			const FObstacles Obstacles(Solids, Aperture, Middle, FMath::Acos(FMath::Clamp(Widest, -1.0, 1.0)) + FMath::DegreesToRadians(StretchDegrees));
+			const FObstacles Obstacles(Solids, Cameras, Aperture, Middle, FMath::Acos(FMath::Clamp(Widest, -1.0, 1.0)) + FMath::DegreesToRadians(StretchDegrees));
 			const FLinearColor Full = DrawnFlux(Look.Color) * static_cast<float>(Look.Level);
 			TOptional<FVector2D> LastPoint;
 			FEdge Last;
@@ -324,9 +410,9 @@ namespace Perihelion::LaserBeams
 				const FEdge From = EdgeAt(Stretch.From);
 				const FEdge To = EdgeAt(Stretch.To);
 
-				if (From.bIsClear && To.bIsClear)
+				if (const double Past = From.bIsClear && To.bIsClear ? Obstacles.SharePastCameras(From, To) : 0.0; Past > 0.0)
 				{
-					Lines.Add({.Start = Aperture, .FromEnd = From.End, .ToEnd = To.End, .Flux = Full * static_cast<float>(Stretch.Share), .FirstPoint = Stretch.FirstPoint, .LastPoint = Stretch.LastPoint});
+					Lines.Add({.Start = Aperture, .FromEnd = From.End, .ToEnd = To.End, .Flux = Full * static_cast<float>(Past * Stretch.Share), .FirstPoint = Stretch.FirstPoint, .LastPoint = Stretch.LastPoint});
 				}
 			}
 		}
@@ -337,7 +423,7 @@ namespace Perihelion::LaserBeams
 		return Look.Beams > 0 ? DrawBeams(Look) : DrawWhole(Look);
 	}
 
-	void LinesOf(const FShowFrame& Frame, const FRigSolids& Solids, TArray<FBeamLine>& Lines)
+	void LinesOf(const FShowFrame& Frame, const FRigSolids& Solids, const TConstArrayView<FVector> Cameras, TArray<FBeamLine>& Lines)
 	{
 		Lines.Reset();
 
@@ -350,7 +436,7 @@ namespace Perihelion::LaserBeams
 		{
 			if (const FLaserState& Look = Frame.Lasers[Projector.Index]; Look.Level >= DarkLevel)
 			{
-				AddLines(Projector, Look, Solids, Lines);
+				AddLines(Projector, Look, Solids, Cameras, Lines);
 			}
 		}
 	}

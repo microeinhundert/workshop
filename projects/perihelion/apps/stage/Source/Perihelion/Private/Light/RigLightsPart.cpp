@@ -288,6 +288,29 @@ namespace
 		return {bMoved, bRelit};
 	}
 
+	/**
+	 * Writes a head's lens into its instance as the lens glass takes it (`LensLight`), where it changed past what the
+	 * eye sees; says whether it did.
+	 */
+	bool StoreGlow(const TArrayView<float> Data, const RigLights::FLensGlow& Glow)
+	{
+		static_assert(LensLight::CustomDataCount == 5, "A lens is its scattered light, its beam's half angle and its frost.");
+		const float Values[LensLight::CustomDataCount] = {Glow.Scattered.R, Glow.Scattered.G, Glow.Scattered.B, static_cast<float>(Glow.FieldSine), static_cast<float>(Glow.Frost)};
+		bool bIsOther = false;
+
+		for (int32 Index = 0; Index < LensLight::CustomDataCount; ++Index)
+		{
+			bIsOther |= IsPerceptiblyOther(Values[Index], Data[Index]);
+		}
+
+		if (bIsOther)
+		{
+			FMemory::Memcpy(Data.GetData(), Values, sizeof(Values));
+		}
+
+		return bIsOther;
+	}
+
 	/** Whether a head's channels are the same as before, so nothing of it needs setting. */
 	bool IsSame(const FFixtureState& A, const FFixtureState& B)
 	{
@@ -396,7 +419,7 @@ void UPerihelionRigLightsPart::Build()
 		Lights.Add(&Light);
 	}
 
-	// The solo head hangs from its bar pointing down; its spot leaves its lens .3 m below its pivot.
+	// The solo head hangs from its bar pointing down; its spot leaves its lens .27 m below its pivot.
 	const FTransform SoloHead = PropsLayout::SoloFixture() * FTransform(PropsLayout::SoloSetOrigin);
 	const FVector SoloLens = SoloHead.TransformPosition(FVector(0.0, RigLights::LensDistance, 0.0));
 	const FVector SoloBeam = SoloHead.TransformVectorNoScale(FVector::YAxisVector);
@@ -436,6 +459,7 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	ProjectedTiles.Init(INDEX_NONE, FixtureCount);
 	BeamTransforms.Init(Hidden, FixtureCount);
 	BeamData.Init(0.0f, FixtureCount * RigLights::BeamDataFloats);
+	LensData.Init(0.0f, FixtureCount * RigLights::LensDataFloats);
 	NearestLit.Reserve(FixtureCount);
 	bWereShadowed.Init(false, FixtureCount);
 	bShadowedNow.Init(false, FixtureCount);
@@ -493,8 +517,9 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		bHasShown = false;
 	}
 
-	// The range of heads whose poses, beams' transforms and beams' data changed, each written as one batch.
+	// The range of heads whose poses, lenses, beams' transforms and beams' data changed, each written as one batch.
 	FInt32Interval Turned(FixtureCount, -1);
+	FInt32Interval Glowing(FixtureCount, -1);
 	FInt32Interval Moved(FixtureCount, -1);
 	FInt32Interval Relit(FixtureCount, -1);
 	const auto Widen = [](FInt32Interval& Range, const int32 Index) {
@@ -569,6 +594,11 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		const RigLights::FHeadBeam Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light, Throw) : RigLights::FHeadBeam();
 		Shine(*Lights[Index], Light, Light.bIsLit ? RigLights::PoolCandelas(Light, Beam) : 0.0);
 
+		if (StoreGlow(TArrayView<float>(LensData).Slice(Index * RigLights::LensDataFloats, RigLights::LensDataFloats), RigLights::GlowFor(State, Image, Light)))
+		{
+			Widen(Glowing, Index);
+		}
+
 		const int32 Projected = bDrawsImages ? Tile : INDEX_NONE;
 
 		if (ProjectedTiles[Index] != Projected)
@@ -610,6 +640,11 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 				Piece->UpdateBounds();
 			}
 		}
+	}
+
+	if (Glowing.IsValid() && Heads)
+	{
+		Heads->SetCustomData(Glowing.Min, Glowing.Max, MakeArrayView(LensData).Slice(Glowing.Min * RigLights::LensDataFloats, (Glowing.Size() + 1) * RigLights::LensDataFloats), true);
 	}
 
 	if (Moved.IsValid() && Beams)

@@ -1,6 +1,5 @@
 #include "Misc/AutomationTest.h"
 
-#include "Algo/Count.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/Engine.h"
@@ -194,6 +193,46 @@ void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 	TestTrue(TEXT("Some beams drawn"), Lit > 0);
 }
 
+/**
+ * A light's brightest band: 0 for none. The engine's own `FLinearColor::GetMax` counts the opacity, which is 1 for
+ * black, so it never says that a light is dark.
+ */
+static float BrightestBand(const FLinearColor& Light)
+{
+	return FMath::Max3(Light.R, Light.G, Light.B);
+}
+
+/**
+ * Tests every head's lens against the design of a frame: a lit head's with its light's colour and more than none, a
+ * dark head's all zero.
+ */
+void TestLensesGlow(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Heads)
+{
+	using namespace Perihelion;
+
+	int32 Glowing = 0;
+	int32 Lit = 0;
+
+	for (int32 Index = 0; Index < FixtureCount; ++Index)
+	{
+		const RigLights::FHeadLight Light = Design(Frame, Index);
+		const float* const Data = &Heads.PerInstanceSMCustomData[Index * RigLights::LensDataFloats];
+		const FLinearColor Scattered(Data[LensLight::ScatteredIndex], Data[LensLight::ScatteredIndex + 1], Data[LensLight::ScatteredIndex + 2]);
+		const bool bIsLit = Light.bIsLit && Light.Candelas > 0.0;
+		Lit += bIsLit ? 1 : 0;
+		const float Brightest = BrightestBand(Scattered);
+		Glowing += Brightest > 0.0f ? 1 : 0;
+		TestEqual(FString::Printf(TEXT("Head %d's lens glows"), Index), Brightest > 0.0f, bIsLit);
+
+		// Every head of the score's own cues is open, so its glow has its light's hue.
+		const FLinearColor Hue = bIsLit ? Light.Color / BrightestBand(Light.Color) - Scattered / Brightest : FLinearColor::Black;
+		TestTrue(FString::Printf(TEXT("Head %d's lens has its beam's hue"), Index), FMath::Max3(FMath::Abs(Hue.R), FMath::Abs(Hue.G), FMath::Abs(Hue.B)) < 0.02f);
+	}
+
+	TestEqual(TEXT("Lenses that glow"), Glowing, Lit);
+	TestTrue(TEXT("Some do"), Glowing > 0);
+}
+
 /** Tests some heads of every group against the design of a frame: each at its fixture's pivot, its lens looking along its beam. */
 void TestHeadsTurn(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Heads)
 {
@@ -279,9 +318,77 @@ void TestLightsShow(const double Seconds)
 	TestTrue(FString::Printf(TEXT("At %.2f s some heads shine"), Seconds), Lit > 0);
 }
 
+/**
+ * Tests that the showcase of one head lights the apron's middle head alone, that it is off by default, and that the rig
+ * shines as the score sets it before and after.
+ */
+void TestShowcaseOfOne(IConsoleVariable& Optics)
+{
+	TestEqual(TEXT("The variable's default"), Optics.GetInt(), 0);
+	TestLightsShow(41.75);
+
+	Optics.Set(15, ECVF_SetByCode);
+	Show(Perihelion::Score::FrameAt(41.75, false));
+	const int32 Lit = CountLights([](const USpotLightComponent& Light) {
+		return Light.IsVisible();
+	});
+	TestEqual(TEXT("Heads lit in the showcase of one"), Lit, 1);
+	TestTrue(TEXT("The apron's middle head is that one"), Find<USpotLightComponent>(TEXT("FixtureLight027"))->IsVisible());
+
+	Optics.Set(0, ECVF_SetByCode);
+	TestLightsShow(41.75);
+}
+
+/**
+ * The show at a busy moment with the rows at both ends of the rig held dark at the desk: every head that lights stands
+ * between them.
+ */
+static Perihelion::FShowFrame OuterRowsDarkFrame()
+{
+	using namespace Perihelion;
+
+	FPerihelionFixtures Dark;
+
+	for (int32 Index = 0; Index < FixtureCount; ++Index)
+	{
+		const EFixtureGroup Group = RigLayout::Fixtures()[Index].Group;
+
+		if (Group == EFixtureGroup::Apron || Group == EFixtureGroup::GapColumns)
+		{
+			FPerihelionFixture& Head = Dark.Fixtures.AddDefaulted_GetRef();
+			Head.Id = Index;
+			Head.Parameters.Dimmer = 0.0;
+		}
+	}
+
+	FPerihelionTransport Held;
+	Held.Seconds = 41.75;
+	Held.bIsPlaying = false;
+	FDesk Desk;
+	Desk.SetFixtures(Dark);
+	Desk.SetTransport(Held);
+	return Desk.Frame();
+}
+
+/**
+ * What the design says of one head: its light, its lens's glow, its pose and its beam.
+ */
+void DescribeHead();
+
+/**
+ * What the rig's part makes of a frame: its lights, beams and lenses on the stage.
+ */
+void DescribeRig();
+
 END_DEFINE_SPEC(FRigLightsSpec)
 
 void FRigLightsSpec::Define()
+{
+	DescribeHead();
+	DescribeRig();
+}
+
+void FRigLightsSpec::DescribeHead()
 {
 	using namespace Perihelion;
 
@@ -378,8 +485,44 @@ void FRigLightsSpec::Define()
 		});
 	});
 
+	Describe(TEXT("GlowFor"), [this]() {
+		const auto Glow = [](const FFixtureState& State) {
+			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
+			return RigLights::GlowFor(State, Image, RigLights::LightFor(State, Image, 1.0, State.FocusDistance));
+		};
+
+		It(TEXT("spreads the share of the beam's flux the optics scatter over the front lens"), [this, Glow]() {
+			FFixtureState Open;
+			Open.Dimmer = 1.0;
+			Open.Zoom = 5.0;
+			// 2,875,000 cd over a cone of 5 degrees is 17,192 lm; .003 of it over an 18 cm lens is 2,027 lm/m2.
+			TestEqual(TEXT("Open white at 5 degrees"), static_cast<double>(Glow(Open).Scattered.G), 2027.0, 21.0);
+			TestEqual(TEXT("The beam's half angle's sine"), Glow(Open).FieldSine, 0.04362, 1e-4);
+
+			Open.Iris = 0.0;
+			TestTrue(TEXT("The iris closed passes a hundredth of it"), Glow(Open).Scattered.G < 0.02 * 2027.0);
+			Open.Dimmer = 0.0;
+			TestEqual(TEXT("A dark head"), BrightestBand(Glow(Open).Scattered), 0.0f);
+		});
+
+		It(TEXT("mixes the two filters of a split colour wheel, and says how much of the light is frosted"), [this, Glow]() {
+			FFixtureState Split;
+			Split.Dimmer = 1.0;
+			Split.ColorWheel = 1.5;
+			Split.HeavyFrost = 0.6;
+			const FLinearColor One = FixtureColor::SlotFilter(Personalities::Profile, 1);
+			const FLinearColor Two = FixtureColor::SlotFilter(Personalities::Profile, 2);
+			const FLinearColor Seen = Glow(Split).Scattered;
+			const FLinearColor Mixed = 0.5f * (One + Two);
+			const FLinearColor SeenHue = (Seen / BrightestBand(Seen)).CopyWithNewOpacity(1.0f);
+			const FLinearColor MixedHue = (Mixed / BrightestBand(Mixed)).CopyWithNewOpacity(1.0f);
+			TestTrue(FString::Printf(TEXT("%s has the hue of %s"), *SeenHue.ToString(), *MixedHue.ToString()), SeenHue.Equals(MixedHue, 0.01f));
+			TestEqual(TEXT("Frosted"), Glow(Split).Frost, 0.6, 1e-9);
+		});
+	});
+
 	Describe(TEXT("PoseFor"), [this]() {
-		It(TEXT("puts the lens .3 m out along the beam from the pivot"), [this]() {
+		It(TEXT("puts the lens .27 m out along the beam from the pivot"), [this]() {
 			const FRigFixture& Apron = RigLayout::Fixtures()[0];
 			FFixtureState State = Head(1.0, 1.0, 6.0);
 			State.Pan = 30.0;
@@ -390,7 +533,7 @@ void FRigLightsSpec::Define()
 
 			TestEqual(TEXT("Pivot"), Pose.Pivot, Apron.PlanPosition, 1e-6);
 			TestEqual(TEXT("Beam"), Pose.Beam, Beam, 1e-9);
-			TestEqual(TEXT("Lens"), Pose.Lens, Apron.PlanPosition + 0.3 * Beam, 1e-6);
+			TestEqual(TEXT("Lens"), Pose.Lens, Apron.PlanPosition + 0.27 * Beam, 1e-6);
 		});
 	});
 
@@ -423,6 +566,11 @@ void FRigLightsSpec::Define()
 			TestEqual(TEXT("The beam's radius at the lens, metres"), Beam.Start * Beam.TanHalfAngle, 0.09, 1e-9);
 		});
 	});
+}
+
+void FRigLightsSpec::DescribeRig()
+{
+	using namespace Perihelion;
 
 	Describe(TEXT("The rig's lights"), [this]() {
 		BeforeEach([this]() {
@@ -447,28 +595,10 @@ void FRigLightsSpec::Define()
 		});
 
 		It(TEXT("shine as the score sets them unless a capture asks for a showcase, which lights one head alone and leaves nothing behind"), [this]() {
-			IConsoleVariable* const Optics = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.RigLights.Optics"));
-
-			if (!TestNotNull(TEXT("The showcase's variable"), Optics))
+			if (IConsoleVariable* const Optics = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.RigLights.Optics")); TestNotNull(TEXT("The showcase's variable"), Optics))
 			{
-				return;
+				TestShowcaseOfOne(*Optics);
 			}
-
-			TestEqual(TEXT("The variable's default"), Optics->GetInt(), 0);
-			TestLightsShow(41.75);
-
-			const auto Lit = [this]() {
-				return CountLights([](const USpotLightComponent& Light) {
-					return Light.IsVisible();
-				});
-			};
-			Optics->Set(15, ECVF_SetByCode);
-			Show(Score::FrameAt(41.75, false));
-			TestEqual(TEXT("Heads lit in the showcase of one"), Lit(), 1);
-			TestTrue(TEXT("The apron's middle head is that one"), Find<USpotLightComponent>(TEXT("FixtureLight027"))->IsVisible());
-
-			Optics->Set(0, ECVF_SetByCode);
-			TestLightsShow(41.75);
 		});
 
 		It(TEXT("leave the shaft in the haze to the beams: no light scatters into the volumetric fog as well"), [this]() {
@@ -492,34 +622,14 @@ void FRigLightsSpec::Define()
 		});
 
 		It(TEXT("hide the beams of whole rows that are dark from the first frame on, and show them once they light"), [this]() {
-			// The rows at both ends of the rig, held dark at the desk before the stage shows anything: every head that lights stands between them.
-			FPerihelionFixtures Dark;
-
-			for (int32 Index = 0; Index < FixtureCount; ++Index)
-			{
-				const EFixtureGroup Group = RigLayout::Fixtures()[Index].Group;
-
-				if (Group == EFixtureGroup::Apron || Group == EFixtureGroup::GapColumns)
-				{
-					FPerihelionFixture& Head = Dark.Fixtures.AddDefaulted_GetRef();
-					Head.Id = Index;
-					Head.Parameters.Dimmer = 0.0;
-				}
-			}
-
-			FPerihelionTransport Held;
-			Held.Seconds = 41.75;
-			Held.bIsPlaying = false;
-			FDesk Desk;
-			Desk.SetFixtures(Dark);
-			Desk.SetTransport(Held);
-			Show(Desk.Frame());
+			const FShowFrame Dark = OuterRowsDarkFrame();
+			Show(Dark);
 
 			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
 
 			if (TestNotNull(TEXT("The beams (the Generator wrote their mesh)"), Beams))
 			{
-				TestBeamsDraw(Desk.Frame(), *Beams);
+				TestBeamsDraw(Dark, *Beams);
 				const FShowFrame Lit = Score::FrameAt(41.75, false);
 				Show(Lit);
 				TestBeamsDraw(Lit, *Beams);
@@ -531,16 +641,16 @@ void FRigLightsSpec::Define()
 			TestLightsShow(82.0);
 		});
 
-		It(TEXT("leave each head's lens glass dark, the beams drawing the light that leaves the lens"), [this]() {
-			Show(Score::FrameAt(41.75, false));
+		It(TEXT("light each lit head's lens glass with the light its optics scatter, and leave a dark head's dark"), [this]() {
+			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			Show(Frame);
 
 			const UInstancedStaticMeshComponent* const Heads = Find<UInstancedStaticMeshComponent>(TEXT("FixtureHeads"));
 
 			if (TestNotNull(TEXT("The heads (the Generator wrote their mesh)"), Heads) && TestEqual(TEXT("Heads"), Heads->GetInstanceCount(), FixtureCount))
 			{
-				const TArray<float>& Lenses = Heads->PerInstanceSMCustomData;
 				TestEqual(TEXT("The heads carry the lens's custom data"), Heads->NumCustomDataFloats, LensLight::CustomDataCount);
-				TestEqual(TEXT("Lens values written"), Lenses.Num() - static_cast<int32>(Algo::Count(Lenses, 0.0f)), 0);
+				TestLensesGlow(Frame, *Heads);
 			}
 		});
 

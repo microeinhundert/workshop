@@ -81,10 +81,25 @@ npm run compare:shafts -- Saved/Agent/shafts_open.png Saved/Agent/shafts_images.
 
 It takes any captures of one place, the open one first, then as many through other images as there are, and measures the shaft in the middle ninth of the picture's width, less the hall behind it (the median of the other eight, the mean of the two in their middle). An image takes the same share of its beam's light at every distance, so that share stays even along the shaft. The JSON holds the verdict on each shaft, and the command fails:
 
-- with `ShaftsDark`, naming the picture, its darkest place and what should show there, where a shaft's share falls under 63 % of its own upper quartile, where every image measured keeps at least 78 %, or under 8 % of the open shaft, where the darkest gobo of the heads' wheels leaves 10 % (a closed iris leaves 2 %, so the check does not take one);
+- with `ShaftsDark`, naming the picture, its darkest place and what should show there, where a shaft's share falls under 63 % of its own upper quartile, where every image measured keeps at least 79 %, or under 8 % of the open shaft, where the darkest gobo of the heads' wheels leaves 10 % (a closed iris leaves 2 %, so the check does not take one);
 - with `OpenShaftDark` where the open shaft shows less than 5/255 at a place, and with `OpenShaftOffCentre` where something beside it is more than half as bright: either way the picture shows no shaft to measure against;
 - with `ShaftBrighterThanOpen` where a shaft is more than a twentieth brighter than the open one, as two pictures given the wrong way round show it;
 - with `ImagesUnlike` where the pictures are not of one size, with `ShaftPictureTooSmall` where they have fewer than nine pixels a side, and with `ImageUnreadable` where a file is no image.
+
+What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.3 %) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
+
+| Part                                                         | Nits           |
+| ------------------------------------------------------------ | -------------- |
+| Rim of the glass                                             | 24             |
+| Middle of the glass                                          | 460            |
+| The tube's inner wall                                        | 400            |
+| The group behind the glass                                   | 1,100 to 1,800 |
+| The source's image, where it is seen                         | 6,700          |
+| The shaft before all of them (no estimate of the lens in it) | 3,800          |
+
+The shaft hides much of the glass from there, and by its numbers it should: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.069 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 3,800 nits, some fifty times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that. What would show more of the glass is thinner haze or a darker exposure.
+
+A head's housing is lit by the hall and the other heads only: its own shaft is drawn, not a light, so it lights nothing beside it. A real head at full gets a little from its shaft, about 6 of 255 on the arm of its yoke in a capture from 2 m, and at a tenth nothing a viewer could see.
 
 `unreal:bench` places the stage by the same flags and judges the run the same way, but writes no picture. The GPU's times drift by up to two times between runs minutes apart, so it compares within one run:
 
@@ -112,6 +127,8 @@ It takes any captures of one place, the open one first, then as many through oth
 | `release`       | Releases the programmer's values on the `--channel` named (repeatable), or on every channel.                                                                                                                                                |
 | `get-property`  | Prints the stage actor's `--property` (`Seconds`, `View` or `ControlSource`) as JSON, in the words `get-state` prints it in (`"floor"`), the three the stage's guard lets a client read.                                                    |
 | `info`          | Lists the routes Remote Control serves.                                                                                                                                                                                                     |
+
+A laser shows what a real projector would, whatever `set-lasers` asks for: light that would cross the audience under 3 m is blanked, and so is light into the camera of any View. A camera's zone is counted in cells of the projector's attenuation map, 64 by 64 over its scan field, the grain a real one has. That half a cell each way and 10 cm round the lens lie dark is this stage's own choice (decision 14 of the [rebuild plan](../../docs/rebuild-plan.md)), and takes 0.46 % of the show's laser light. So a sheet that sweeps across a View's lens dims over its last metre there, where the light of an unguarded one would flood the picture and be gone: it shows a projector that keeps out of the camera, not what a camera would record of one that does not.
 
 What the stage serves, on this machine only:
 
