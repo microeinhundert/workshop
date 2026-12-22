@@ -74,7 +74,7 @@ Every command struct mirrors a type of the show model (`Source/Perihelion/Public
 | `bIsPlaying` | bool   | whether it plays on from there                                                         | true    |
 | `Rate`       | number | a multiple of real time, 0 to 8: 1 is the Score's 128 BPM, 120/128 plays it at 120 BPM | 1       |
 
-Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing, spinning and scanning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a laser's fan keeps flickering. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
+Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing and spinning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a flame burns out; a laser's figure stands, since the eye sees the mean of its scans. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
 
 ### NextAct
 
@@ -181,9 +181,9 @@ The stage also draws three values of each head that its mechanics report and no 
 
 ### SetLasers
 
-`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). An entry that names no projector is refused, since its plain `Index` would default to projector 0 (`Command.Lasers[0] names no projector: it gives an Index, a Bank or a Gap.`), and so is an `Index` beside a `Bank` or a `Gap`, which would be passed over (`Command.Lasers[0].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other.`). The projectors' beams follow their look.
+`Command`: `FPerihelionLasers`, `{"Lasers": [entry, …]}`. Entries apply in order; a later entry wins where two name the same projector. An entry names one projector by `Index` (plain, `{"Index": 1}`), or, where the optional `Bank` or `Gap` is set, in their place a whole `Bank`, one gap column's two projectors by `Gap`, or one bank's projectors in one gap by both; a `Gap` with a bank other than `Gaps` is refused (`Command.Lasers[1].Gap names a gap column, whose projectors are in the bank Gaps, not Upper.`). An entry that names no projector is refused, since its plain `Index` would default to projector 0 (`Command.Lasers[0] names no projector: it gives an Index, a Bank or a Gap.`), and so is an `Index` beside a `Bank` or a `Gap`, which would be passed over (`Command.Lasers[0].Index is not read beside a Bank or a Gap: the entry names its projectors by one or the other.`).
 
-Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3): it draws its fan as one beam its scanners carry from ray to ray, so the rays share the projector's light, and a fan of many rays flickers on camera, a frame showing only the rays the scanners passed in its exposure of 1/200 s. A ray outside the projector's scan field (50°, about its bank's aim) is not drawn, and a ray that would cross the audience less than 3 m over the floor is blanked by the projector's safety zone, as a real projector's stored zones do in every mode: the desk takes any look, and the stage shows what the projector would.
+Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-30.000RGB MK3) with one beam, which its scanners carry along a figure in a box the desk places in the scan field, 25° either side of the projector's axis. Scanned whole, a line is a sheet of light and a circle a tunnel; drawn as beams, a line is a fan and a circle a cone. Whatever it draws shares the one beam's light, so a single beam is the strongest and a wide sheet the faintest. The stage shows the mean of the scans, a steady figure, as an eye sees it. What lies outside the scan field is not drawn, and light that would cross the audience less than 3 m over the floor is blanked by the projector's safety zone, as a real projector's stored zones do in every mode: the desk takes any look, and the stage shows what the projector would.
 
 | Entry field  | Type   | Range                                                                                                                                                                                                                   |
 | ------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -192,16 +192,21 @@ Every projector is a 30 W RGB show laser (`LaserPersonality.h`, Laserworld's PL-
 | `Gap`        | int    | the gap column, 0 to 9 from the audience's left: its projectors are 6 + 2 `Gap` and 7 + 2 `Gap`                                                                                                                         |
 | `Parameters` | object | `FPerihelionLaserParameters` (`FLaserState`), below                                                                                                                                                                     |
 
-| Parameter  | Type   | Range and unit                                                                                      |
-| ---------- | ------ | --------------------------------------------------------------------------------------------------- |
-| `Pattern`  | enum   | the fan, `Sway`, `Comb`, `Tunnel` or `Ladder`, each bank drawing it its own way                     |
-| `Phase`    | number | the pattern's movement, degrees (playback turns it once every 16 beats)                             |
-| `Color`    | colour | each channel the modulation of the red (638 nm), green (520 nm) or blue (450 nm) diode line, 0 to 1 |
-| `Level`    | number | the output, 0 to 1, scaling every line                                                              |
-| `bIsCued`  | bool   | whether the answer Cue's laser look runs on this projector                                          |
-| `CueLevel` | number | how far the Cue's look has taken over the beams, 0 to 1                                             |
-| `Cue`      | enum   | the Cue's look, `Sheet`, `Split`, `Off` or `Orbit`                                                  |
-| `CuePhase` | number | the Cue look's movement, degrees (playback turns it once every 8 beats)                             |
+| Parameter | Type   | Range and unit                                                                                                                                                 |
+| --------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Pattern` | enum   | the figure: `Line`, from the box's left edge to its right, or `Circle`, the ellipse that fills the box                                                         |
+| `Beams`   | int    | how many separate beams the figure is drawn as, spread evenly along it, 1 to 48; 0 scans it whole                                                              |
+| `Pan`     | number | where the figure's centre lies across the scan field, degrees off the projector's axis, −25 to 25: positive to the audience's right                            |
+| `Tilt`    | number | where it lies up the scan field, −25 to 25: positive up                                                                                                        |
+| `Width`   | number | the box's width, degrees, 0 to 50                                                                                                                              |
+| `Height`  | number | the box's height, degrees, 0 to 50; it bends a line into a wave of one and a half lengths                                                                      |
+| `Roll`    | number | the figure's turn about its centre, degrees: positive raises its end on the audience's right, and 90 stands a sheet upright                                    |
+| `Fill`    | number | the share of the figure lit at once, 0 to 1: under 1 a lit stretch runs along it with the phase, a chase where it is drawn as beams                            |
+| `Phase`   | number | the figure's movement, degrees: a turn sends a wave on by its length, a circle round once and a lit stretch once along the figure                              |
+| `Color`   | colour | each channel the modulation of the red (638 nm), green (520 nm) or blue (450 nm) diode line, 0 to 1; at like power the green line looks five times the red one |
+| `Level`   | number | the output, 0 to 1, scaling every line                                                                                                                         |
+
+A look nothing sets but its colour and level is one beam along the projector's axis.
 
 ### Release
 
@@ -245,7 +250,7 @@ The stage actor's properties `Seconds`, `View` and `ControlSource` can also be r
 
 ### GetApi
 
-`Command`: none (`"parameters": {}`). Answers `FPerihelionApi` as `ReturnValue`, `{"Version": 1, "WebSocketMessages": ["stage.subscribe", "stage.unsubscribe"]}`:
+`Command`: none (`"parameters": {}`). Answers `FPerihelionApi` as `ReturnValue`, `{"Version": 2, "WebSocketMessages": ["stage.subscribe", "stage.unsubscribe"]}`:
 
 - **`Version`**, an int from 1 (`APerihelionStage::ApiVersion`), is raised by every change a client would see, whether it adds, removes or renames: a function, a command's field, an enumerator, a range, a field of the state, a readable property, a WebSocket message or the push's form. A client calls `GetApi` before it sends anything else and goes on only where the version is the one it was built for. A spec (`Perihelion.PerihelionStage`) holds a fingerprint of all of it per version, so a change that leaves the version standing fails, naming the entry to add.
 - **`WebSocketMessages`** names the stage's own messages, which `GET /remote/info` does not list beside the HTTP routes.
@@ -262,13 +267,15 @@ It asks for `GetApi` once per connection, before the first operation, and fails 
 
 Its requests carry `Content-Length`: their body is bytes of a known length, never a stream, so `fetch` sends it whole rather than chunked, which the engine's HTTP server does not read ([below](#a-session-with-the-stage)); a test holds it on a real socket.
 
-A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define) and fails where a schema of the client takes another range, and another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others, so the two change together. They read the C++ itself rather than data the engine writes out (#2488): CI runs them on every pull request without the engine, so a range changed on one side alone fails there and not only in `unreal:test` on a Mac; a header they cannot read fails as `CppUnreadable` rather than passing; and generated data would add a committed build product outside `Content/` (ADR 0034). The price is that a change to the headers' form needs the parse changed with it. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
+A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define), the types of the commands' fields and the API's version (`Public/Perihelion*.h`), and fails where a schema of the client takes another range, a fraction for an integer field or the other way round, or where the client is built for another version; another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others, so the two change together.
+
+They read the C++ itself rather than data the engine writes out (#2488): CI runs them on every pull request without the engine, so a range changed on one side alone fails there and not only in `unreal:test` on a Mac; a header they cannot read fails as `CppUnreadable` rather than passing; and generated data would add a committed build product outside `Content/` (ADR 0034). The price is that a change to the headers' form needs the parse changed with it. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
 
 ## Command line
 
 A run holds a View and moment from the start, so a capture shows the same picture every time: `-PerihelionView=<View>` (its name, or in kebab case, `in-crowd`), `-PerihelionTime=<seconds>` and `-PerihelionPaused`. A value the stage cannot read is logged (`LogPerihelionStage`) and ignored.
 
-`-PerihelionPaused` is a capture's hold, not a desk's: it freezes the moment with every device in it (`FDesk::Freeze`), so a strobe stands at its phase at that moment, a gobo and the animation wheel at the angle they reach there and a laser's scanners on the rays they pass then, however long the engine takes to load before the frame is written; a command lands the heads as a jump to the moment would, and `SetTransport` ends the freeze.
+`-PerihelionPaused` is a capture's hold, not a desk's: it freezes the moment with every device in it (`FDesk::Freeze`), so a strobe stands at its phase at that moment and a gobo and the animation wheel at the angle they reach there, however long the engine takes to load before the frame is written; a command lands the heads as a jump to the moment would, and `SetTransport` ends the freeze.
 
 Three captures of one frozen moment, each 30 frames after the agent capture's barrier, differ by 0.03 to 0.12/255 on average, and by 0.11 to 0.25/255 on the LED wall (Floor at 61 s, 21 December 2026), what is left being the renderer's history (temporal upscaling, MegaLights, the volumetric fog), which keeps converging over more frames.
 
@@ -281,7 +288,7 @@ Three captures of one frozen moment, each 30 frames after the agent capture's ba
 
 ## A session with the stage
 
-Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 21 December 2026), in the order below, in one run. Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. The answers are pasted as the stage sent them, with their whitespace taken out.
+Real requests and answers, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionView=Floor -PerihelionTime=2.8` (Unreal 5.9.0, 21 December 2026), in the order below, in one run, except for `SetLasers`: its command changed with version 2 of the API, so its request and answer are from a second run, of a version 2 stage held at the same View and moment (22 December 2026). Every call is a `PUT /remote/object/call` with the stage's `objectPath` and `"generateTransaction": false`, shown here by its function and parameters; `PerihelionStage` stands for `/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage`. The answers are pasted as the stage sent them, with their whitespace taken out.
 
 `GET /remote/info` answers 200 with the HTTP routes (`/remote/object/call`, `/remote/object/property`, `/remote/batch`, the preset routes and others, 36 in all; the guard refuses all but the first two) and `"ActivePreset": {"Name": "None", "ID": "", "Path": "None"}`. It lists the HTTP routes only, not the WebSocket messages `stage.subscribe` and `stage.unsubscribe`.
 
@@ -322,8 +329,8 @@ SetFixtures {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"I
 → 200 {"Command":{"Fixtures":[{"Id":{},"Group":{"Group":"Rails"},"Index":{"Index":3},"Parameters":{"Pan":{"Pan":30},"Tilt":{"Tilt":45},"MoveSpeed":{},"Dimmer":{"Dimmer":1},"Shutter":{},"ShutterMode":{},"StrobeRate":{},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{},"Cto":{},"ColorWheel":{},"Zoom":{},"FocusDistance":{},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{},"RotatingGoboAngle":{},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]}}
 SetTrusses {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}}
 → 200 {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}}
-SetLasers {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Comb"}, "Level": {"Level": 0.5}}}]}}
-→ 200 {"Command":{"Lasers":[{"Index":1,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Comb"},"Phase":{},"Color":{},"Level":{"Level":0.5},"bIsCued":{},"CueLevel":{},"Cue":{},"CuePhase":{}}}]}}
+SetLasers {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Circle"}, "Level": {"Level": 0.5}}}]}}
+→ 200 {"Command":{"Lasers":[{"Index":1,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Circle"},"Beams":{},"Pan":{},"Tilt":{},"Width":{},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{},"Level":{"Level":0.5}}}]}}
 GetState {}
 → 200 {"ReturnValue":{"Seconds":16.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":34.666666666666664,"Act":4,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Programmer","ShowSource":"Programmer","FixturesSource":"Programmer","TrussesSource":"Programmer","LasersSource":"Programmer"}}
 Release {"Command": {"Channels": ["Fixtures"]}}
@@ -397,11 +404,11 @@ SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"
 
 ### A second session
 
-Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
+Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run, except for `GetApi`: that run's stage spoke version 1, and the answer below is a version 2 stage's, from the run that gave `SetLasers` above. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
 
 ```json
 GetApi {}
-→ 200 {"ReturnValue":{"Version":1,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
+→ 200 {"ReturnValue":{"Version":2,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
 SetView {"Command": {"View": "Crane", "Zoom": 0.5}}, Origin: http://127.0.0.1:5173
 → 403 {"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}
 SetView {"Command": {"View": "Crane", "Zoom": 0.5}}, no origin

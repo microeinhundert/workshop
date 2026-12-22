@@ -182,6 +182,7 @@ static TOptional<FString> ApiFingerprintError()
 	// The fingerprint each version was set for: a change to the API raises `APerihelionStage::ApiVersion` and adds its fingerprint here.
 	const TMap<int32, uint32> Fingerprints = {
 		{1, 0x230CBDAEu},
+		{2, 0x75C6FCCBu},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);

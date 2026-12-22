@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Path } from 'effect';
+import { Array, Effect, FileSystem, Path, String } from 'effect';
 
 /**
  * A field of the client that takes one of the stage's `UENUM`s, and the header that declares it.
@@ -22,6 +22,7 @@ export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionShutterMode.h', name: 'EPerihelionShutterMode', path: 'SetFixtures.Command.Fixtures[].Parameters.ShutterMode' },
   { header: 'PerihelionPrism.h', name: 'EPerihelionPrism', path: 'SetFixtures.Command.Fixtures[].Parameters.Prism' },
   { header: 'PerihelionLaserBank.h', name: 'EPerihelionLaserBank', path: 'SetLasers.Command.Lasers[].Bank' },
+  { header: 'PerihelionLaserPattern.h', name: 'EPerihelionLaserPattern', path: 'SetLasers.Command.Lasers[].Parameters.Pattern' },
 ];
 
 /**
@@ -45,27 +46,57 @@ export const GUARD_FILE = 'Private/Stage/RemoteControlGuard.cpp';
 export const guardSource = readModule(GUARD_FILE);
 
 /**
- * The texts the check reads from the stage's C++ module: the guard's ranges with the headers whose constants they
- * name, and the headers of the enums, in the order of `ENUM_FIELDS`.
+ * The headers of the stage actor and of its commands' structs, `Public/Perihelion*.h`, as one text.
  */
-export const stageSources = Effect.gen(function* () {
-  const sources = yield* Effect.all(
-    {
-      backdrop: readModule('Public', 'Backdrop.h'),
-      commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
-      personality: readModule('Public', 'FixturePersonality.h'),
-      score: readModule('Public', 'Score.h'),
-      showFrame: readModule('Public', 'ShowFrame.h'),
+const commandStructs = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const files = yield* fileSystem.readDirectory(path.join(import.meta.dirname, ...MODULE, 'Public'));
+
+  const texts = yield* Effect.forEach(
+    Array.filter(files, (file) => {
+      return String.startsWith(file, 'Perihelion') && String.endsWith(file, '.h');
+    }),
+    (file) => {
+      return readModule('Public', file);
     },
     {
       concurrency: 1,
     },
   );
 
-  const headers = yield* Effect.forEach(
-    ENUM_FIELDS,
-    ({ header }) => {
-      return readModule('Public', header);
+  return Array.join(texts, '\n');
+});
+
+/**
+ * The headers of the enums, in the order of `ENUM_FIELDS`.
+ */
+const enumHeaders = Effect.forEach(
+  ENUM_FIELDS,
+  ({ header }) => {
+    return readModule('Public', header);
+  },
+  {
+    concurrency: 1,
+  },
+);
+
+/**
+ * The texts the check reads from the stage's C++ module: the guard's ranges with the headers whose constants they
+ * name, the headers of the commands' structs, and those of the enums, in the order of `ENUM_FIELDS`.
+ */
+export const stageSources = Effect.gen(function* () {
+  const sources = yield* Effect.all(
+    {
+      backdrop: readModule('Public', 'Backdrop.h'),
+      commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
+      commandStructs,
+      laserBeams: readModule('Public', 'LaserBeams.h'),
+      laserPersonality: readModule('Public', 'LaserPersonality.h'),
+      personality: readModule('Public', 'FixturePersonality.h'),
+      score: readModule('Public', 'Score.h'),
+      showFrame: readModule('Public', 'ShowFrame.h'),
+      stageActor: readModule('Public', 'PerihelionStage.h'),
     },
     {
       concurrency: 1,
@@ -73,7 +104,7 @@ export const stageSources = Effect.gen(function* () {
   );
 
   return {
-    headers,
+    headers: yield* enumHeaders,
     sources,
   };
 });

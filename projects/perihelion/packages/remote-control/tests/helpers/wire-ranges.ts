@@ -226,14 +226,30 @@ const rangeOf = (bounds: readonly Bounds[]): Option.Option<Range> => {
 };
 
 /**
+ * Whether a check of a number refuses a fraction (`isInt`), alone or in a group.
+ */
+const refusesFractions = (check: SchemaAST.Check<unknown>): boolean => {
+  return Match.value(check).pipe(
+    Match.tag('FilterGroup', (group) => {
+      return Array.some(group.checks, refusesFractions);
+    }),
+    Match.tag('Filter', (filter) => {
+      return filter.annotations?.representation?.id === SchemaRepresentation.isIntReviver.id;
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
  * What the checks of a number give: the range they bound it within (`isBetween`, `isGreaterThan`,
  * `isGreaterThanOrEqualTo`, `isLessThan`, `isLessThanOrEqualTo`, each read by its reviver), none where none bounds it,
- * and what about any of them the check cannot read.
+ * whether they take whole numbers alone, and what about any of them the check cannot read.
  */
 export const checksRead = (checks: readonly SchemaAST.Check<unknown>[]) => {
   const readings = Array.flatMap(checks, readingsOf);
 
   return {
+    isWhole: Array.some(checks, refusesFractions),
     range: rangeOf(Array.getSuccesses(readings)),
     unread: Array.getFailures(readings),
   };

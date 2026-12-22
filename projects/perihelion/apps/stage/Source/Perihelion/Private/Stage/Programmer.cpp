@@ -233,19 +233,9 @@ namespace Perihelion
 			Mirrors::LayOver(Fixtures[Id], Frame.Fixtures[Id]);
 		}
 
-		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
+		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
 		{
-			if (!Mirrors::IsHeld(Lasers[Projector.Index]))
-			{
-				continue;
-			}
-
-			Mirrors::LayOver(Lasers[Projector.Index], Frame.Lasers[Projector.Index]);
-
-			for (int32 Beam = 0; Beam < Projector.Beams; ++Beam)
-			{
-				Frame.LaserBeams[Projector.FirstBeam + Beam] = Score::LaserBeamAt(Frame.Lasers[Projector.Index], Projector, Beam);
-			}
+			Mirrors::LayOver(Lasers[Projector], Frame.Lasers[Projector]);
 		}
 
 		return Frame;

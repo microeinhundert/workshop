@@ -24,9 +24,9 @@ namespace Perihelion::Score
 	/** A head's channels for a show state, on its carrier as it hangs now (nullptr for a fixed head). */
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier);
 
-	/** A laser projector's look for a show state. */
+	/**
+	 * A laser projector's look for a show state: the act's, or the answer cue's once the cue has taken over, each faded through dark so no
+	 * figure is seen to turn into another.
+	 */
 	FLaserState LaserAt(const FShowState& State, const FLaserProjector& Projector);
-
-	/** One beam of a projector's fan for its look, `Beam` from 0 to `Projector.Beams - 1`. */
-	FLaserBeam LaserBeamAt(const FLaserState& Laser, const FLaserProjector& Projector, int32 Beam);
 }

@@ -75,13 +75,10 @@ namespace Perihelion::MountMeshes
 			}
 		}
 
-		const TArray<FVector> Projectors = PropsLayout::LaserProjectors();
-		const TConstArrayView<FLaserProjector> Plot = RigLayout::LaserProjectors();
-
-		for (int32 Projector = 0; Projector < Projectors.Num(); ++Projector)
+		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			const FVector Base = PropsLayout::LaserBase(Projectors[Projector]);
-			const ELaserBank Bank = Plot[Projector].Bank;
+			const FVector Base = PropsLayout::LaserBase(Projector.Housing);
+			const ELaserBank Bank = Projector.Bank;
 			const double Side = FMath::Sign(Base.X);
 
 			if (Bank == ELaserBank::Low)
@@ -91,7 +88,7 @@ namespace Perihelion::MountMeshes
 			else if (Bank == ELaserBank::Gaps)
 			{
 				// A bracket from the base plate back to the column's mast: two box arms under the plate, a diagonal strut under each, and a plate bolted to the mast's face.
-				const double MastFace = Projectors[Projector].Z - PropsLayout::ColumnMastSetBack() + VenueLayout::TrussSection(VenueLayout::ETrussSection::Tower).Depth / 2.0;
+				const double MastFace = Projector.Housing.Z - PropsLayout::ColumnMastSetBack() + VenueLayout::TrussSection(VenueLayout::ETrussSection::Tower).Depth / 2.0;
 				const double Reach = Base.Z - MastFace;
 
 				for (const double Face : {-1.0, 1.0})
