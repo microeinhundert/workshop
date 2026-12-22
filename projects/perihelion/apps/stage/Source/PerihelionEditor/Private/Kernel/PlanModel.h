@@ -115,6 +115,13 @@ namespace Perihelion
 		void Cable(TConstArrayView<FVector> Points, double Radius, int32 Material);
 
 		/**
+		 * A section drawn as a closed outline and run from one point to another, as rolled steel, a folded sheet or a
+		 * flight of terraces is, its ends capped and its hard edges kept. The outline's points are metres to the left
+		 * of the way from the start to the end and up along `Up`, wound either way.
+		 */
+		void Profile(TConstArrayView<FVector2D> Outline, const FVector& Start, const FVector& End, const FVector& Up, int32 Material);
+
+		/**
 		 * A one-sided rectangle of a size in the placement's xy plane, facing its +z, with a grid of steps across it;
 		 * its piece layout runs 0 to 1, u along x and v down y.
 		 */

@@ -51,6 +51,12 @@ namespace Perihelion::SurfaceLayout
 	void LayOutRevolved(UE::Geometry::FDynamicMesh3& Mesh, TConstArrayView<FVector2d> Profile);
 
 	/**
+	 * Lays out a piece extruded along the z axis from a closed outline (centimetres): each face of the outline by the
+	 * length along z and the way round the outline, the two ends projected flat.
+	 */
+	void LayOutExtruded(UE::Geometry::FDynamicMesh3& Mesh, TConstArrayView<FVector2d> Outline);
+
+	/**
 	 * Lays out a ring about the z axis of a radius and a tube radius (centimetres): around the ring and around its
 	 * tube.
 	 */

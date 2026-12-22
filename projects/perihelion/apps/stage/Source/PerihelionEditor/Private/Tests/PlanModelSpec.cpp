@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Algo/Reverse.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
 #include "DynamicMeshToMeshDescription.h"
@@ -267,6 +268,77 @@ void FPlanModelSpec::Define()
 			}
 
 			TestTrue(FString::Printf(TEXT("The longest edge, %.3f m, is no longer than a segment's diagonal"), Longest), Longest <= FMath::Sqrt(FMath::Square(0.5) + FMath::Square(0.05)) + 0.001);
+		});
+	});
+
+	Describe(TEXT("Profiles"), [this, Finishes]() {
+		It(TEXT("run a section from one point to another, its first axis to the left of the way and its second up"), [this]() {
+			// An angle of steel 20 cm wide at its foot and 10 cm tall, run 4 m toward the audience from z 1.
+			FPlanModel Model = FPlanModel::ForStructure();
+			Model.Profile(TArray<FVector2D>{{0.0, 0.0}, {0.2, 0.0}, {0.2, 0.02}, {0.02, 0.02}, {0.02, 0.1}, {0.0, 0.1}}, FVector(1.0, 2.0, 1.0), FVector(1.0, 2.0, 5.0), FVector::YAxisVector, 0);
+
+			const FBox Bounds = MeshFacts::PlanBounds(Model);
+			TestEqual(TEXT("From"), Bounds.Min, FVector(1.0, 2.0, 1.0), 1e-4);
+			TestEqual(TEXT("To"), Bounds.Max, FVector(1.2, 2.1, 5.0), 1e-4);
+			TestTrue(TEXT("Modelled without error"), !Model.Error().IsSet());
+		});
+
+		It(TEXT("face outward whichever way the outline is wound"), [this, Finishes]() {
+			const TArray<FVector2D> Outline = {{0.0, 0.0}, {0.3, 0.0}, {0.3, 0.2}, {0.0, 0.2}};
+
+			for (const bool bIsTurned : {false, true})
+			{
+				TArray<FVector2D> Wound = Outline;
+
+				if (bIsTurned)
+				{
+					Algo::Reverse(Wound);
+				}
+
+				FPlanModel Model = FPlanModel::ForStructure();
+				Model.Profile(Wound, FVector::ZeroVector, FVector(2.0, 0.0, 0.0), FVector::YAxisVector, 0);
+				const UE::Geometry::FDynamicMesh3& Mesh = Model.Mesh();
+				const FVector3d Middle = Mesh.GetBounds().Center();
+				int32 Inward = 0;
+
+				for (const int32 Triangle : Mesh.TriangleIndicesItr())
+				{
+					Inward += Mesh.GetTriNormal(Triangle).Dot(Mesh.GetTriCentroid(Triangle) - Middle) > 0.0 ? 0 : 1;
+				}
+
+				TestTrue(TEXT("It has faces"), Mesh.TriangleCount() > 0);
+				TestEqual(TEXT("Triangles that face inward"), Inward, 0);
+				TestEqual(TEXT("Triangles against their normals"), MeshFacts::TrianglesFacingAgainstNormals(MoveTemp(Model).InWorld(Finishes)), 0);
+			}
+		});
+
+		It(TEXT("are cut along a slanting run, so ray tracing bounds it in short boxes, and left whole along the plan's axes"), [this]() {
+			const TArray<FVector2D> Outline = {{-0.1, -0.1}, {0.1, -0.1}, {0.1, 0.1}, {-0.1, 0.1}};
+			FPlanModel Slanting = FPlanModel::ForStructure();
+			FPlanModel Level = FPlanModel::ForStructure();
+			Slanting.Profile(Outline, FVector::ZeroVector, FVector(6.0, 7.4, 0.0), FVector::ZAxisVector, 0);
+			Level.Profile(Outline, FVector::ZeroVector, FVector(98.0, 0.0, 0.0), FVector::YAxisVector, 0);
+			double Longest = 0.0;
+
+			for (const int32 Triangle : Slanting.Mesh().TriangleIndicesItr())
+			{
+				Longest = FMath::Max(Longest, Slanting.Mesh().GetTriBounds(Triangle).DiagonalLength() / StageSpace::CentimetresPerMetre);
+			}
+
+			TestTrue(FString::Printf(TEXT("The longest facet's box, %.2f m across"), Longest), Longest > 0.0 && Longest < 0.8);
+			TestEqual(TEXT("Triangles of the level one: two a side and two an end"), Level.Mesh().TriangleCount(), 12);
+		});
+
+		It(TEXT("are measured in metres along the run in u and round the section in v, mirrored nowhere"), [this, Finishes]() {
+			FPlanModel Model = FPlanModel::ForStructure();
+			Model.Profile(TArray<FVector2D>{{0.0, 0.0}, {0.5, 0.0}, {0.5, 0.25}, {0.0, 0.25}}, FVector::ZeroVector, FVector(0.0, 0.0, 3.0), FVector::YAxisVector, 0);
+			const UE::Geometry::FDynamicMesh3 World = MoveTemp(Model).InWorld(Finishes);
+			const FBox2D Range = UvRange(World);
+
+			TestEqual(TEXT("Along"), Range.GetSize().X, 3.0, 1e-3);
+			TestTrue(FString::Printf(TEXT("Round, %.3f m, at least the section's 1.5"), Range.GetSize().Y), Range.GetSize().Y >= 1.5 - 1e-3);
+			TestEqual(TEXT("Mirrored triangles, metres"), MirroredTriangles(World, SurfaceLayout::MetresLayer), 0);
+			TestEqual(TEXT("Mirrored triangles, piece"), MirroredTriangles(World, SurfaceLayout::PieceLayer), 0);
 		});
 	});
 

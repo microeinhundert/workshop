@@ -1,5 +1,6 @@
 #include "Kernel/PlanModel.h"
 
+#include "Algo/Reverse.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
 #include "DynamicMesh/MeshTransforms.h"
@@ -8,6 +9,7 @@
 #include "GeometryScript/MeshNormalsFunctions.h"
 #include "GeometryScript/MeshPrimitiveFunctions.h"
 #include "Math/InterpCurve.h"
+#include "Math/RotationMatrix.h"
 #include "UDynamicMesh.h"
 
 #include "Kernel/SurfaceLayout.h"
@@ -374,6 +376,41 @@ namespace Perihelion
 
 		Piece->Get()->SetMesh(TubeSweep::Sweep(Line, Radius * Unit, SidesFor(Radius), Material));
 		AddPiece(FTransform::Identity);
+	}
+
+	void FPlanModel::Profile(const TConstArrayView<FVector2D> Outline, const FVector& Start, const FVector& End, const FVector& Up, const int32 Material)
+	{
+		const FVector Along = (End - Start).GetSafeNormal();
+		const double Length = (End - Start).Size() * Unit;
+		TArray<FVector2D> Section;
+		Section.Reserve(Outline.Num());
+		double Turning = 0.0;
+
+		for (int32 Point = 0; Point < Outline.Num(); ++Point)
+		{
+			Section.Add(Outline[Point] * Unit);
+			Turning += FVector2D::CrossProduct(Outline[Point], Outline[(Point + 1) % Outline.Num()]);
+		}
+
+		// The extrusion faces outward round an outline wound against the clock.
+		if (Turning < 0.0)
+		{
+			Algo::Reverse(Section);
+		}
+
+		// A run along one of the plan's axes needs no cuts: its facets' bounds are as thin as they are.
+		const bool bIsOnAxis = Along.GetAbsMax() > 1.0 - UE_DOUBLE_KINDA_SMALL_NUMBER;
+		const int32 Cuts = bIsOnAxis ? 1 : FMath::Max(1, FMath::CeilToInt32(Length / (Detail.SegmentLength * Unit)));
+
+		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendSimpleExtrudePolygon(Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Section, static_cast<float>(Length), Cuts + 1, true, EGeometryScriptPrimitiveOriginMode::Base, Target->Debug());
+
+		FGeometryScriptSplitNormalsOptions Split;
+		Split.OpeningAngleDeg = HardEdgeDegrees;
+		UGeometryScriptLibrary_MeshNormalsFunctions::ComputeSplitNormals(Piece->Get(), Split, FGeometryScriptCalculateNormalsOptions(), Target->Debug());
+		Piece->Get()->EditMesh([&Section](UE::Geometry::FDynamicMesh3& Mesh) {
+			SurfaceLayout::LayOutExtruded(Mesh, Section);
+		});
+		AddPiece(FTransform(FRotationMatrix::MakeFromZY(Along, Up).ToQuat(), Start * Unit));
 	}
 
 	void FPlanModel::Plane(const FVector2D& Size, const FTransform& Placement, const int32 Material, const int32 StepsAcross, const int32 StepsUp)
