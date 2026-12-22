@@ -4,6 +4,7 @@
 
 #include "CanvasMips.h"
 #include "FixtureOptics.h"
+#include "Light/ImageTiles.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -66,14 +67,8 @@ private:
 	/** Creates the images' atlas, its materials' instances and the beams' instance once, in a game world that renders; says whether the rig draws images. */
 	bool PrepareImages();
 
-	/**
-	 * The tile a shaped head's image takes, whose light function lands it as blurred as the head's pool is: its own where both are as before, another head's with both the same, or a free one, drawn
-	 * this frame where it holds another image; -1 where every tile is taken, and the head draws a disc.
-	 */
-	int32 TakeTile(int32 Head, const Perihelion::FixtureOptics::FImageVectors& Vectors, const Perihelion::FixtureOptics::FPoolBlur& Blur);
-
-	/** Gives up a head's tile, if it has one. */
-	void ReleaseTile(int32 Head);
+	/** Brings the atlas and the light functions up to the heads' tiles: draws the images and sets the blurs that changed this frame. */
+	void ShowTiles();
 
 	/** Draws the tiles whose images changed this frame into the atlas, and its mips. */
 	void DrawTiles();
@@ -143,16 +138,10 @@ private:
 	/** Whether the images' atlas was tried, so a world that cannot render tries once. */
 	bool bTriedImages = false;
 
-	/** Each tile's image, its checksum, the blur its light function lands it with, how many heads show it, and whether it holds a drawn image and is to be drawn this frame. */
-	TArray<Perihelion::FixtureOptics::FImageVectors> TileVectors;
-	TArray<uint32> TileKeys;
-	TArray<Perihelion::FixtureOptics::FPoolBlur> TileBlurs;
-	TArray<int32> TileUsers;
-	TBitArray<> bTileHeld;
-	TBitArray<> bTileStale;
+	/** Which tile of the atlas each head shows. */
+	Perihelion::FImageTiles Tiles;
 
-	/** Each head's tile (-1 for none) and the tile its light projects (-1 for none). */
-	TArray<int32> HeadTiles;
+	/** The tile each head's light projects (-1 for none). */
 	TArray<int32> ProjectedTiles;
 
 	/** Whether the rig said that its images outgrew the atlas, and that the engine's light function atlas has too few slots. */

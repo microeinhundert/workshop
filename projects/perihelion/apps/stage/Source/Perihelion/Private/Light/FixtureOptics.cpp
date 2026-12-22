@@ -43,13 +43,20 @@ namespace Perihelion::FixtureOptics
 			return static_cast<float>(FMath::RoundToDouble(Value / Step) * Step);
 		}
 
-		/** A blur's spread over the field's radius, rounded to a quarter of a doubling, which the eye does not see in a blur, so heads at like throws share: 0 within half a texel of the tile. */
-		float RoundedSpread(const double Spread)
+		/** A blur's spread over the field's radius, 0 within half a texel of the tile, which shows none of it. */
+		float VisibleSpread(const double Spread)
 		{
 			constexpr double HalfTexel = 1.0 / ImageTileTexels;
-			constexpr double StepsPerDoubling = 4.0;
 
-			return Spread < HalfTexel ? 0.0f : static_cast<float>(FMath::Exp2(FMath::RoundToDouble(FMath::Log2(Spread) * StepsPerDoubling) / StepsPerDoubling));
+			return Spread < HalfTexel ? 0.0f : static_cast<float>(Spread);
+		}
+
+		/** Whether two spreads look the same side by side: within a quarter of each other, and neither none where the other is some. */
+		bool IsLikeSpread(const float A, const float B)
+		{
+			constexpr float Alike = 1.25f;
+
+			return FMath::Max(A, B) <= Alike * FMath::Min(A, B);
 		}
 
 		/** The colour of each band as a share of an envelope, 0 where the envelope passes none of it. */
@@ -379,6 +386,13 @@ namespace Perihelion::FixtureOptics
 		// Out of focus the lens lands each point of the image as an even disc of its own light, whose deviation is half its radius.
 		const double Defocus = 0.5 * FMath::Tan(FMath::DegreesToRadians(DefocusDegrees(ThrowMetres, State.FocusDistance, Personality))) / (TanHalfZoom * Image.FieldRadius);
 
-		return {.Defocus = RoundedSpread(Defocus), .FrostShare = Rounded(Image.FrostShare, 1.0 / 256.0), .FrostSpread = Image.FrostShare > 0.0 ? RoundedSpread(Image.FrostBlur / Image.FieldRadius) : 0.0f};
+		return {.Defocus = VisibleSpread(Defocus), .FrostShare = static_cast<float>(Image.FrostShare), .FrostSpread = Image.FrostShare > 0.0 ? VisibleSpread(Image.FrostBlur / Image.FieldRadius) : 0.0f};
+	}
+
+	bool FPoolBlur::IsLike(const FPoolBlur& Other) const
+	{
+		constexpr float LikeShare = 1.0f / 16.0f;
+
+		return IsLikeSpread(Defocus, Other.Defocus) && IsLikeSpread(FrostSpread, Other.FrostSpread) && FMath::Abs(FrostShare - Other.FrostShare) <= LikeShare;
 	}
 }

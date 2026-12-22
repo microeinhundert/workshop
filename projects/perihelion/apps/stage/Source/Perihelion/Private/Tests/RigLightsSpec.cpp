@@ -402,7 +402,7 @@ void FRigLightsSpec::Define()
 			TestEqual(TEXT("Lens values written"), Glowing, 0);
 		});
 
-		It(TEXT("give heads with the same image one tile of the images' atlas, and a disc none"), [this]() {
+		It(TEXT("give heads with the same image, each in focus where it lands, one tile of the images' atlas, and a disc none"), [this]() {
 			FShowFrame Frame = Score::FrameAt(41.75, false);
 
 			for (int32 Index = 0; Index < FixtureCount; ++Index)
@@ -417,6 +417,8 @@ void FRigLightsSpec::Define()
 				State.AnimationWheel = 0.0;
 				State.Prism = EPrism::None;
 				State.ColorWheel = 0.0;
+				const FRigFixture& Fixture = RigLayout::Fixtures()[Index];
+				State.FocusDistance = RigLights::ThrowFor(RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture)));
 
 				for (FFramingBlade& Blade : State.Framing)
 				{

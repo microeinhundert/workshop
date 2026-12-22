@@ -234,7 +234,7 @@ namespace Perihelion::FixtureOptics
 
 	/**
 	 * How a head's image is blurred where it lands: by the lens's defocus at the throw and by the frosts, each spread as its deviation over the field's radius. The image itself is as before, so
-	 * a focus pull or a frost draws no tile again. Rounded below what the eye tells apart in a blur, so heads whose pools look alike share a light function.
+	 * a focus pull or a frost draws no tile again.
 	 */
 	struct FPoolBlur
 	{
@@ -244,6 +244,9 @@ namespace Perihelion::FixtureOptics
 		/** The share of the light that crosses a frost, and the frosts' spread. */
 		float FrostShare = 0.0f;
 		float FrostSpread = 0.0f;
+
+		/** Whether two pools blurred so look the same side by side: each spread within a quarter of the other's, and as much of the light frosted within a sixteenth; a sharp pool is like no soft one. */
+		PERIHELION_API bool IsLike(const FPoolBlur& Other) const;
 
 		bool operator==(const FPoolBlur& Other) const = default;
 	};

@@ -1,6 +1,5 @@
 #include "Light/RigLightsPart.h"
 
-#include "Algo/Count.h"
 #include "Bench/PartTiming.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -16,7 +15,6 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/Interval.h"
 #include "Misc/App.h"
-#include "Misc/Crc.h"
 #include "UObject/UObjectIterator.h"
 
 #include "FixtureColor.h"
@@ -410,13 +408,7 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	YokeTransforms.Init(FTransform::Identity, FixtureCount);
 	HeadTransforms.Init(FTransform::Identity, FixtureCount);
 	ImageRights.Init(FVector::YAxisVector, FixtureCount);
-	TileVectors.Init(FixtureOptics::FImageVectors(InPlace, FLinearColor::Transparent), FixtureOptics::ImageCount);
-	TileKeys.Init(0, FixtureOptics::ImageCount);
-	TileBlurs.Init(FixtureOptics::FPoolBlur(), FixtureOptics::ImageCount);
-	TileUsers.Init(0, FixtureOptics::ImageCount);
-	bTileHeld.Init(false, FixtureOptics::ImageCount);
-	bTileStale.Init(false, FixtureOptics::ImageCount);
-	HeadTiles.Init(INDEX_NONE, FixtureCount);
+	Tiles = FImageTiles();
 	ProjectedTiles.Init(INDEX_NONE, FixtureCount);
 	BeamTransforms.Init(Hidden, FixtureCount);
 	BeamData.Init(0.0f, FixtureCount * RigLights::BeamDataFloats);
@@ -534,13 +526,19 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 		if (bIsLit && Image.bIsShaped)
 		{
-			Tile = TakeTile(Index, FixtureOptics::ImageVectors(Image), FixtureOptics::PoolBlurFor(Image, State, Throw, Profile));
+			Tile = Tiles.Take(Index, FixtureOptics::ImageVectors(Image), FixtureOptics::PoolBlurFor(Image, State, Throw, Profile));
 			// Past the atlas's last tile the head draws the disc of its gate.
 			Image.bIsShaped = Tile != INDEX_NONE;
+
+			if (Tile == INDEX_NONE && !bSaidFull)
+			{
+				UE_LOGFMT(LogPerihelionLight, Error, "The rig shows more than {Count} images at once: the heads past them draw the disc of their gate.", FixtureOptics::ImageCount);
+				bSaidFull = true;
+			}
 		}
 		else
 		{
-			ReleaseTile(Index);
+			Tiles.Release(Index);
 		}
 
 		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, Strobe, Throw);
@@ -602,15 +600,13 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	}
 
 	GuardLightFunctionSlots();
-	DrawTiles();
+	ShowTiles();
 }
 
 void UPerihelionRigLightsPart::GuardLightFunctionSlots()
 {
 	// The engine says nothing in the log where a light finds no slot and lights unshaped, a gobo drawn as an open disc: the rig counts its own projected tiles and the wall's share.
-	const int32 Projected = static_cast<int32>(Algo::CountIf(TileUsers, [](const int32 Users) {
-		return Users > 0;
-	}));
+	const int32 Projected = Tiles.InUse();
 	const int32 Slots = LightFunctionAtlasSlots();
 
 	if (!bSaidSlotsShort && Projected + FixtureOptics::LightFunctionSlots::WallRegions > Slots)
@@ -680,111 +676,41 @@ bool UPerihelionRigLightsPart::PrepareImages()
 
 	// Every head draws its image again, now that there is an atlas to draw it into.
 	bHasShown = false;
-	bTileHeld.SetRange(0, FixtureOptics::ImageCount, false);
-	TileBlurs.Init(FixtureOptics::FPoolBlur(), FixtureOptics::ImageCount);
+	Tiles = FImageTiles();
 	return true;
 }
 
-int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur)
+void UPerihelionRigLightsPart::ShowTiles()
 {
-	const uint32 Key = FCrc::MemCrc32(Vectors.GetData(), sizeof(Vectors));
-	const auto Holds = [this, &Vectors, Key](const int32 Tile) {
-		return bTileHeld[Tile] && TileKeys[Tile] == Key && FMemory::Memcmp(TileVectors[Tile].GetData(), Vectors.GetData(), sizeof(Vectors)) == 0;
-	};
-
-	const int32 Own = HeadTiles[Head];
-
-	if (Own != INDEX_NONE && Holds(Own) && TileBlurs[Own] == Blur)
+	if (Images)
 	{
-		return Own;
-	}
-
-	ReleaseTile(Head);
-
-	// A tile that holds the image already: one that lands it as blurred, in use or left by heads that moved on, else one no head shows, whose blur becomes this head's: the one it gave up first, so a
-	// focus pull keeps its tile and draws nothing.
-	int32 Found = Own != INDEX_NONE && Holds(Own) && TileUsers[Own] == 0 ? Own : INDEX_NONE;
-
-	for (const bool bIsSameBlur : {true, false})
-	{
-		for (int32 Tile = 0; Tile < FixtureOptics::ImageCount && Found == INDEX_NONE; ++Tile)
+		for (TConstSetBitIterator<> Reblurred(Tiles.Reblurred()); Reblurred; ++Reblurred)
 		{
-			Found = Holds(Tile) && (bIsSameBlur ? TileBlurs[Tile] == Blur : TileUsers[Tile] == 0) ? Tile : INDEX_NONE;
+			const FixtureOptics::FPoolBlur& Blur = Tiles.BlurOf(Reblurred.GetIndex());
+			LightFunctions[Reblurred.GetIndex()]->SetVectorParameterValue(FixtureOptics::PoolBlurParameter, FLinearColor(Blur.Defocus, Blur.FrostShare, Blur.FrostSpread));
+		}
+
+		if (Tiles.Redrawn().Contains(true))
+		{
+			DrawTiles();
 		}
 	}
 
-	if (Found == INDEX_NONE)
-	{
-		// The tile this head gave up, where no one else shows it, else the first free one that holds no image, else the first free one.
-		Found = Own != INDEX_NONE && TileUsers[Own] == 0 ? Own : INDEX_NONE;
-
-		for (int32 Pass = 0; Pass < 2 && Found == INDEX_NONE; ++Pass)
-		{
-			for (int32 Tile = 0; Tile < FixtureOptics::ImageCount && Found == INDEX_NONE; ++Tile)
-			{
-				Found = TileUsers[Tile] == 0 && (Pass == 1 || !bTileHeld[Tile]) ? Tile : INDEX_NONE;
-			}
-		}
-
-		if (Found == INDEX_NONE)
-		{
-			if (!bSaidFull)
-			{
-				UE_LOGFMT(LogPerihelionLight, Error, "The rig shows more than {Count} images at once: the heads past them draw the disc of their gate.", FixtureOptics::ImageCount);
-				bSaidFull = true;
-			}
-
-			return INDEX_NONE;
-		}
-
-		TileVectors[Found] = Vectors;
-		TileKeys[Found] = Key;
-		bTileHeld[Found] = true;
-		bTileStale[Found] = true;
-	}
-
-	if (TileBlurs[Found] != Blur)
-	{
-		TileBlurs[Found] = Blur;
-
-		if (LightFunctions.IsValidIndex(Found))
-		{
-			LightFunctions[Found]->SetVectorParameterValue(FixtureOptics::PoolBlurParameter, FLinearColor(Blur.Defocus, Blur.FrostShare, Blur.FrostSpread));
-		}
-	}
-
-	++TileUsers[Found];
-	HeadTiles[Head] = Found;
-	return Found;
-}
-
-void UPerihelionRigLightsPart::ReleaseTile(const int32 Head)
-{
-	if (HeadTiles[Head] != INDEX_NONE)
-	{
-		--TileUsers[HeadTiles[Head]];
-		HeadTiles[Head] = INDEX_NONE;
-	}
+	Tiles.Settle();
 }
 
 void UPerihelionRigLightsPart::DrawTiles()
 {
-	if (!Images || bTileStale.Find(true) == INDEX_NONE)
-	{
-		bTileStale.SetRange(0, FixtureOptics::ImageCount, false);
-		return;
-	}
-
 	CanvasMips::Draw(*this, *Images, ImageMips, [this](UCanvas& Canvas, const FVector2D&) {
-		for (TConstSetBitIterator<> Stale(bTileStale); Stale; ++Stale)
+		for (TConstSetBitIterator<> Redrawn(Tiles.Redrawn()); Redrawn; ++Redrawn)
 		{
-			const int32 Tile = Stale.GetIndex();
+			const int32 Tile = Redrawn.GetIndex();
 			UMaterialInstanceDynamic& Drawn = *ImageMaterials[Tile];
 			const TConstArrayView<const TCHAR*> Names = FixtureOptics::ImageVectorNames();
 
 			for (int32 Vector = 0; Vector < Names.Num(); ++Vector)
 			{
-				Drawn.SetVectorParameterValue(Names[Vector], TileVectors[Tile][Vector]);
+				Drawn.SetVectorParameterValue(Names[Vector], Tiles.VectorsOf(Tile)[Vector]);
 			}
 
 			const int32 Column = Tile % FixtureOptics::ImageAtlasTiles;
@@ -796,11 +722,9 @@ void UPerihelionRigLightsPart::DrawTiles()
 
 	if (ExportImages.GetValueOnGameThread() != 0)
 	{
-		UE_LOGFMT(LogPerihelionLight, Display, "The rig drew {Count} images and writes its atlas to Saved/Agent/FixtureImages.", bTileStale.CountSetBits());
+		UE_LOGFMT(LogPerihelionLight, Display, "The rig drew {Count} images and writes its atlas to Saved/Agent/FixtureImages.", Tiles.Redrawn().CountSetBits());
 		UKismetRenderingLibrary::ExportRenderTarget(this, Images, FPaths::ProjectSavedDir() / TEXT("Agent"), TEXT("FixtureImages.hdr"));
 	}
-
-	bTileStale.SetRange(0, FixtureOptics::ImageCount, false);
 }
 
 UPerihelionRigLightsPart::UPerihelionRigLightsPart()
