@@ -198,7 +198,7 @@ void FPlumeBlockSpec::Define()
 		});
 
 		It(TEXT("follow the jets frame by frame, and are none once the fog is out and in the solo View"), [this]() {
-			const UMaterialParameterCollectionInstance* const Plumes = PlumeBlock::FindCollection(*World);
+			const UMaterialParameterCollectionInstance* const Plumes = World->GetParameterCollectionInstance(PlumeBlock::FindCollection());
 
 			if (!TestNotNull(TEXT("the plumes' collection, as the Generator writes it"), Plumes))
 			{

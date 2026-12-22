@@ -128,7 +128,7 @@ namespace Perihelion::ShowParameters
 		}
 	}
 
-	UMaterialParameterCollectionInstance* FindCollection(UWorld& World)
+	UMaterialParameterCollection* FindCollection()
 	{
 		const FString Path = StageAssets::ObjectPath(StageAssets::MaterialPath(StageAssets::ShowCollection));
 		UMaterialParameterCollection* const Collection = LoadObject<UMaterialParameterCollection>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -136,11 +136,9 @@ namespace Perihelion::ShowParameters
 		if (!Collection)
 		{
 			UE_LOGFMT(LogPerihelionShowParameters, Error, "The materials read no show state: the Generator has not written {Collection} (npm run unreal:generate).", Path);
-
-			return nullptr;
 		}
 
-		return World.GetParameterCollectionInstance(Collection);
+		return Collection;
 	}
 
 	void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State)

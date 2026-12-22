@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Logging/StructuredLog.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -150,7 +151,7 @@ void APerihelionStage::BeginPlay()
 	ViewCommand.View = Switches.View.Get(ViewCommand.View);
 	Desk->SetView(ViewCommand);
 
-	Collection = ShowParameters::FindCollection(*GetWorld());
+	Collection = ShowParameters::FindCollection();
 
 	FActorSpawnParameters SpawnParameters;
 	SpawnParameters.Name = TEXT("PerihelionCamera");
@@ -331,10 +332,10 @@ void APerihelionStage::ShowFrame()
 	Frame.Cameras = Views::Places(Frame.Show.Clock.Act, Desk->Seconds());
 	FrameRevision = Revision;
 
-	if (Collection)
+	if (UMaterialParameterCollectionInstance* const Written = GetWorld()->GetParameterCollectionInstance(Collection))
 	{
-		ShowParameters::Push(*Collection, Frame.Show);
-		ShowParameters::SetWallLevel(*Collection, static_cast<float>(Frame.Show.Screens.WallLevel));
+		ShowParameters::Push(*Written, Frame.Show);
+		ShowParameters::SetWallLevel(*Written, static_cast<float>(Frame.Show.Screens.WallLevel));
 	}
 
 	MoveCarriers(ECarrier::Rail, Rails, RailsShown, Frame.Rails, bIsFirst);
