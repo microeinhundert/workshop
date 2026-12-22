@@ -1,4 +1,4 @@
-import { atLeast, between, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control';
+import { atLeast, between, ShowSeconds, StageView, UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array, Console, Effect, Option, Path, pipe, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 

@@ -1,4 +1,4 @@
-import { SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control';
+import { SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Duration, Function, Number, Option, Result } from 'effect';
 
 import { CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';

@@ -1,3 +1,4 @@
+import { Array, Cause, Effect, Option, Tuple } from 'effect';
 import { Command } from 'effect/cli';
 
 import { buildCommand } from '#src/app/cli/build-command.ts';
@@ -11,13 +12,48 @@ import { lintCommand } from '#src/app/cli/lint-command.ts';
 import { mcpCommand } from '#src/app/cli/mcp-command.ts';
 import { profileCommand } from '#src/app/cli/profile-command.ts';
 import { referenceCommand } from '#src/app/cli/reference-command.ts';
-import { remoteCommand } from '#src/app/cli/remote-command.ts';
 import { testCommand } from '#src/app/cli/test-command.ts';
 
 /**
- * `stage`, the command line of this workspace, with a subcommand per engine task, the C++ formatter and the C++ lint.
+ * `stage` without a subcommand yet.
  */
-export const stageCommand = Command.make('stage').pipe(
-  Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, capture the original to compare it with, and lay out and lint its C++'),
-  Command.withSubcommands([buildCommand, generateCommand, testCommand, editorCommand, mcpCommand, gameCommand, captureCommand, remoteCommand, referenceCommand, compareCommand, profileCommand, formatCommand, lintCommand]),
+const root = Command.make('stage').pipe(Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, capture the original to compare it with, and lay out and lint its C++'));
+
+/**
+ * The subcommands that drive no running stage, one per engine task, the profiles, the comparisons, the C++ formatter
+ * and the C++ lint: every one but `remote`. None loads the Remote Control client, only its terms (`./stage-terms`), so
+ * a client that does not load, as in the middle of an edit, stops none of them.
+ */
+const LOCAL_COMMANDS = Tuple.make(buildCommand, generateCommand, testCommand, editorCommand, mcpCommand, gameCommand, captureCommand, referenceCommand, compareCommand, profileCommand, formatCommand, lintCommand);
+
+/**
+ * `stage` with every subcommand but `remote`.
+ */
+export const stageCommand = root.pipe(Command.withSubcommands(LOCAL_COMMANDS));
+
+/**
+ * `stage` with every subcommand: it loads the Remote Control client for `remote`. A client that does not load is a
+ * defect, reported with the module that failed.
+ */
+export const wholeStageCommand = Effect.tryPromise({
+  catch: Cause.die,
+  try: () => {
+    return import('#src/app/cli/remote-command.ts');
+  },
+}).pipe(
+  Effect.catch(Effect.failCause),
+  Effect.map(({ remoteCommand }) => {
+    return root.pipe(Command.withSubcommands([...LOCAL_COMMANDS, remoteCommand]));
+  }),
 );
+
+/**
+ * Whether the arguments begin with the name of a subcommand that needs no client.
+ */
+export const needsNoClient = (args: readonly string[]) => {
+  return Option.exists(Array.head(args), (first) => {
+    return Array.some(LOCAL_COMMANDS, ({ name }) => {
+      return name === first;
+    });
+  });
+};

@@ -1,4 +1,4 @@
-import { between } from '@microeinhundert/perihelion-remote-control';
+import { between } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Schema } from 'effect';
 import { Argument, Command, Flag, Primitive } from 'effect/cli';
 

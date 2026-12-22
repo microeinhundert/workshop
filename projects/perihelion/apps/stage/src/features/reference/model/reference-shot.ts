@@ -1,4 +1,4 @@
-import { ACT_COUNT, type StageView } from '@microeinhundert/perihelion-remote-control';
+import { ACT_COUNT, type StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Array } from 'effect';
 
 /**

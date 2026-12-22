@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import type { StageView } from '@microeinhundert/perihelion-remote-control';
+import type { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 
 /**
  * The index the page's own `view` variable takes for each View: its nav button's position (`GLOSSARY.md`, "View").

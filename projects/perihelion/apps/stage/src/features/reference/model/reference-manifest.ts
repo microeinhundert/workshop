@@ -1,4 +1,4 @@
-import { StageView } from '@microeinhundert/perihelion-remote-control';
+import { StageView } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Schema } from 'effect';
 
 import { Resolution } from '#src/shared/model/resolution.ts';

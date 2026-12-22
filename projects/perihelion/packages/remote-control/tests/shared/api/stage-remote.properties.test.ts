@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
 import { Effect, Option, Predicate, type Schema, SchemaAST, String } from 'effect';
 
-import { UnrealView } from '#src/shared/api/stage-wire.ts';
+import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failures.ts';
 import type { StageProperty } from '#src/shared/model/stage-object.ts';
