@@ -23,18 +23,24 @@ A refused request answers the same way, with its status inside:
 
 <include meta='title="Received"'>../../../../examples/answers/web-socket-refusal.json</include>
 
+## Send several at once
+
+A `batch` holds whole messages, each as you would send it alone:
+
+<include meta='title="Send"'>../../../../examples/web-socket/batch.json</include>
+
+The answers come back one by one, each with its own `RequestId`. A refused message does not stop the ones after it.
+
 ## Messages the Stage takes
 
-| Message             | What it does                 |
-| ------------------- | ---------------------------- |
-| `http`              | Sends one request            |
-| `batch`             | Sends several in one message |
-| `stage.subscribe`   | Starts the push of the state |
-| `stage.unsubscribe` | Ends it                      |
+| Message             | What it does                  |
+| ------------------- | ----------------------------- |
+| `http`              | Sends one request             |
+| `batch`             | Sends several messages in one |
+| `stage.subscribe`   | Starts the push of the state  |
+| `stage.unsubscribe` | Ends it                       |
 
-Unreal's `compression.change`, which compresses the messages, works too.
-
-A message with any other name gets no answer at all, not even a refusal. If your program waits forever, check the name first.
+A message whose name or form the Stage does not know gets no answer at all, not even a refusal. If your program waits forever, check the message first.
 
 ## When the connection closes
 

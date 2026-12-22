@@ -3,7 +3,7 @@ title: What the Stage refuses
 description: Each refusal, what its message means and what to change in your request.
 ---
 
-The Stage takes a command whole or not at all. When one value is wrong it answers 403, names the field and changes nothing, so you never have to work out how much of a request arrived. It never rounds or limits a value for you.
+The Stage takes a command whole or not at all. When one value is wrong it answers 403, names the field and changes nothing, so you never have to work out how much of a request arrived. It never rounds or limits a value for you. Only what goes round is taken whatever its size: a moment past the end of the Show starts over, and an angle of a gobo, a prism or a laser's figure turns on.
 
 ## A value out of its range
 
@@ -11,7 +11,13 @@ The Stage takes a command whole or not at all. When one value is wrong it answer
 
 `field` is the path to the value, ready for your program to read. Lists count from 0, so this is the fourth entry of `Fixtures`. The message says what the field takes, and the [API reference](/docs/reference/set-fixtures) lists every range.
 
-The same answer comes back for a word the field does not have, a fraction where a whole number belongs, and a number that is not finite.
+A fraction where a whole number belongs and a number that is not finite come back the same way.
+
+## A word the field does not have
+
+<include meta='title="403"'>../../../../examples/answers/refused-word.json</include>
+
+The message names the field and not the words it takes. Look them up in the [API reference](/docs/reference/set-view#values-of-view), which lists the values of each field.
 
 ## A field that is not there
 

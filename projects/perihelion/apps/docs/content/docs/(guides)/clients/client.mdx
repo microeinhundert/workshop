@@ -58,6 +58,8 @@ The client writes a request for you, so its commands are shorter:
 | `"Dimmer": {"Dimmer": 1}`  | `dimmer: Level.make(1)` |
 | `{"R": 1, "G": 0, "B": 0}` | `{ red, green, blue }`  |
 
+`setTransport` and `setView` want every field, where a request may leave some out for the Stage to fill with its defaults. In the other commands you leave out what you do not set, as in a request.
+
 A number with a range has a type of its own, such as `Level`, `PanDegrees` or `ShowSeconds`. Its `make` throws where the number is out of range, so check a number from a person with the schema instead.
 
 ## Follow the state

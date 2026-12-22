@@ -32,7 +32,7 @@ export const CAPTURES = {
     source: CRANE_CROWN,
   },
   flames: {
-    alt: 'Ten columns of fire burst from the front edge of the Stage under blue and violet beams.',
+    alt: 'Ten columns of fire along the front of the Stage light the haze and the raised hands of the crowd in orange, under green laser tunnels.',
     source: FLAMES,
   },
   'floor-rise': {

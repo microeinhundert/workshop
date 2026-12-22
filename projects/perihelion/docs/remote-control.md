@@ -111,13 +111,13 @@ A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"
 
 ## The client
 
-`@microeinhundert/perihelion-remote-control` ([`packages/remote-control/`](../packages/remote-control/README.md)) is the typed client of these functions, and `npm run unreal:remote -- <command>` in `apps/stage/` its command line (`-- <command> --help` lists a command's flags, one for each field above). The client checks every value against the ranges above before it sends anything and fails with `RemoteCommandInvalid` where one is outside, and it turns the guard's 403 to a command into `RemoteCommandRefused`, with the field's path from the answer's `field` key and the reason.
+`@microeinhundert/perihelion-remote-control` ([`packages/remote-control/`](../packages/remote-control/README.md)) is the typed client of these functions, and `npm run unreal:remote -- <command>` in `apps/stage/` its command line (`-- <command> --help` lists a command's flags with their ranges). The client checks every value against the guard's ranges, which its schemas hold, before it sends anything and fails with `RemoteCommandInvalid` where one is outside, and it turns the guard's 403 to a command into `RemoteCommandRefused`, with the field's path from the answer's `field` key and the reason.
 
 It asks for `GetApi` once per connection, before the first operation, and fails with `StageVersionUnsupported`, naming both versions, where the stage's is another than `STAGE_API_VERSION`, the one it was built for ([its README](../packages/remote-control/README.md#the-version-of-the-stages-api) says why no other is taken); its `api` reads the answer from a stage of any version.
 
 Its requests carry `Content-Length`: their body is bytes of a known length, never a stream, so `fetch` sends it whole rather than chunked, which the engine's HTTP server does not read ([below](#a-session-with-the-stage)); a test holds it on a real socket.
 
-A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define), the types of the commands' fields and the API's version (`Public/Perihelion*.h`), and fails where a schema of the client takes another range, a fraction for an integer field or the other way round, or where the client is built for another version; another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others, so the two change together.
+A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define), the types of the commands' fields and the API's version (`Public/Perihelion*.h`), and fails where a schema of the client takes another range, a fraction for an integer field or the other way round, or where the client is built for another version; another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others; and a third reads the values the C++ gives a command's fields (`command-defaults.test.ts`) and fails where the client's schemas name another default for a field a request leaves out. So the two change together, and with them the docs' reference, which prints those schemas.
 
 They read the C++ itself rather than data the engine writes out (#2488): CI runs them on every pull request without the engine, so a range changed on one side alone fails there and not only in `unreal:test` on a Mac; a header they cannot read fails as `CppUnreadable` rather than passing; and generated data would add a committed build product outside `Content/` (ADR 0034). The price is that a change to the headers' form needs the parse changed with it. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
 
@@ -319,3 +319,71 @@ The WebSocket, in the same run, in order: with the transport held at 16.25 s, th
 Then the answers `{"RequestId":1,"ResponseCode":200,…}` and `{"RequestId":2,"ResponseCode":403,"ResponseBody":{"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}}`, no answer to `object.call`, and fourteen pushes, about eight a second (`Seconds` from 46.32 to 47.90), each a state the last did not have, until `stage.unsubscribe`, and none after it.
 
 The run listened on `127.0.0.1:30010` and `127.0.0.1:30020`, and on the trace control port on every interface (ADR 0037), and on nothing else (`lsof -nP -iTCP -sTCP:LISTEN`).
+
+### A third session
+
+The requests of the docs' examples no session above holds, sent from Node to a game started with `npm run unreal:game` (Unreal 5.9.0, a version 2 stage, 22 December 2026), in the order below, in one run; one long answer is broken between its entries. A command that leaves out a field of `SetView` or `SetTransport` is taken with the field's default:
+
+```json
+SetLasers {"Command":{"Lasers":[{"Index":1,"Parameters":{"Pattern":{"Pattern":"Line"},"Beams":{"Beams":5},"Width":{"Width":30},"Tilt":{"Tilt":-8},"Color":{"Color":{"R":0,"G":1,"B":0,"A":1}},"Level":{"Level":1}}}]}}
+→ 200 {"Command":{"Lasers":[{"Index":1,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Line"},"Beams":{"Beams":5},"Pan":{},"Tilt":{"Tilt":-8},"Width":{"Width":30},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{"Color":{"R":0,"G":1,"B":0,"A":1}},"Level":{"Level":1}}}]}}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"RearTruss"},"Index":{"Index":40},"Parameters":{"Tilt":{"Tilt":15},"Dimmer":{"Dimmer":1},"Zoom":{"Zoom":14},"RotatingGobo":{"RotatingGobo":3}}}]}}
+→ 200 {"Command":{"Fixtures":[{"Id":{},"Group":{"Group":"RearTruss"},"Index":{"Index":40},"Parameters":{"Pan":{},"Tilt":{"Tilt":15},"MoveSpeed":{},"Dimmer":{"Dimmer":1},"Shutter":{},"ShutterMode":{},"StrobeRate":{},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{},"Cto":{},"ColorWheel":{},"Zoom":{"Zoom":14},"FocusDistance":{},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{"RotatingGobo":3},"RotatingGoboAngle":{},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]}}
+SetView {"Command":{"View":"Floor"}}
+→ 200 {"Command":{"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1}}
+SetTransport {"Command":{"Seconds":9.4,"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":9.4000000000000004,"bIsPlaying":false,"Rate":1}}
+SetView {"Command":{"View":"Crane"}}
+→ 200 {"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1}}
+SetTransport {"Command":{"Seconds":47.4,"bIsPlaying":false}}
+→ 200 {"Command":{"Seconds":47.399999999999999,"bIsPlaying":false,"Rate":1}}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Rails"},"Parameters":{"Dimmer":{"Dimmer":1},"Zoom":{"Zoom":10},"Color":{"Color":{"R":1,"G":0,"B":0,"A":1}}}}]}}
+→ 200 {"Command":{"Fixtures":[{"Id":{},"Group":{"Group":"Rails"},"Index":{},"Parameters":{"Pan":{},"Tilt":{},"MoveSpeed":{},"Dimmer":{"Dimmer":1},"Shutter":{},"ShutterMode":{},"StrobeRate":{},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{"Color":{"R":1,"G":0,"B":0,"A":1}},"Cto":{},"ColorWheel":{},"Zoom":{"Zoom":10},"FocusDistance":{},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{},"RotatingGoboAngle":{},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]}}
+SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"RearTruss"},"Index":{"Index":40},"Parameters":{"Pan":{"Pan":0},"Tilt":{"Tilt":15},"Zoom":{"Zoom":14},"FocusDistance":{"FocusDistance":17},"Dimmer":{"Dimmer":1},"Shutter":{"Shutter":1},"RotatingGobo":{"RotatingGobo":3},"RotatingGoboAngle":{"RotatingGoboAngle":30}}}]}}
+→ 200 {"Command":{"Fixtures":[{"Id":{},"Group":{"Group":"RearTruss"},"Index":{"Index":40},"Parameters":{"Pan":{"Pan":0},"Tilt":{"Tilt":15},"MoveSpeed":{},"Dimmer":{"Dimmer":1},"Shutter":{"Shutter":1},"ShutterMode":{},"StrobeRate":{},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{},"Cto":{},"ColorWheel":{},"Zoom":{"Zoom":14},"FocusDistance":{"FocusDistance":17},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{"RotatingGobo":3},"RotatingGoboAngle":{"RotatingGoboAngle":30},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]}}
+SetTrusses {"Command":{"Rails":[],"Flown":[{"Index":0,"Parameters":{"Height":{"Height":14},"Tilt":{"Tilt":10},"Travel":{"Travel":0.2}}}]}}
+→ 200 {"Command":{"Rails":[],"Flown":[{"Index":0,"Parameters":{"Height":{"Height":14},"Tilt":{"Tilt":10},"Travel":{"Travel":0.20000000000000001}}}]}}
+SetLasers {"Command":{"Lasers":[{"Bank":{"Bank":"Low"},"Parameters":{"Level":{"Level":0}}},{"Bank":{"Bank":"Wing"},"Parameters":{"Level":{"Level":0}}},{"Bank":{"Bank":"Upper"},"Parameters":{"Level":{"Level":0}}},{"Bank":{"Bank":"Gaps"},"Parameters":{"Level":{"Level":0}}},{"Index":0,"Parameters":{"Pattern":{"Pattern":"Line"},"Width":{"Width":30},"Tilt":{"Tilt":-8},"Level":{"Level":1},"Beams":{"Beams":5},"Color":{"Color":{"R":1,"G":0,"B":0,"A":1}}}},{"Index":1,"Parameters":{"Pattern":{"Pattern":"Line"},"Width":{"Width":30},"Tilt":{"Tilt":-8},"Level":{"Level":1},"Beams":{"Beams":5},"Color":{"Color":{"R":0,"G":1,"B":0,"A":1}}}}]}}
+→ 200 {"Command":{"Lasers":[
+  {"Index":0,"Bank":{"Bank":"Low"},"Gap":{},"Parameters":{"Pattern":{},"Beams":{},"Pan":{},"Tilt":{},"Width":{},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{},"Level":{"Level":0}}},
+  {"Index":0,"Bank":{"Bank":"Wing"},"Gap":{},"Parameters":{"Pattern":{},"Beams":{},"Pan":{},"Tilt":{},"Width":{},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{},"Level":{"Level":0}}},
+  {"Index":0,"Bank":{"Bank":"Upper"},"Gap":{},"Parameters":{"Pattern":{},"Beams":{},"Pan":{},"Tilt":{},"Width":{},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{},"Level":{"Level":0}}},
+  {"Index":0,"Bank":{"Bank":"Gaps"},"Gap":{},"Parameters":{"Pattern":{},"Beams":{},"Pan":{},"Tilt":{},"Width":{},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{},"Level":{"Level":0}}},
+  {"Index":0,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Line"},"Beams":{"Beams":5},"Pan":{},"Tilt":{"Tilt":-8},"Width":{"Width":30},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{"Color":{"R":1,"G":0,"B":0,"A":1}},"Level":{"Level":1}}},{"Index":1,"Bank":{},"Gap":{},"Parameters":{"Pattern":{"Pattern":"Line"},"Beams":{"Beams":5},"Pan":{},"Tilt":{"Tilt":-8},"Width":{"Width":30},"Height":{},"Roll":{},"Fill":{},"Phase":{},"Color":{"Color":{"R":0,"G":1,"B":0,"A":1}},"Level":{"Level":1}}}]}}
+SetShow {"Command":{"Clock":{"Tempo":{"Tempo":124},"Beat":{"Beat":32.5}}}}
+→ 200 {"Command":{"Clock":{"Seconds":{},"Tempo":{"Tempo":124},"Beat":{"Beat":32.5},"Pulse":{},"Bar":{},"Phrase":{},"PhraseBeat":{},"Act":{}},"Palette":{"Primary":{},"Secondary":{}},"Cue":{"Cue":{"Focus":{},"Motif":{},"BackdropLevel":{},"Laser":{},"Gel":{}},"Level":{},"Beat":{}},"Screens":{"Look":{},"Motif":{},"MotifLevel":{},"BackdropLevel":{},"WallLevel":{}},"Effects":{"Flames":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Sparks":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"FlameLevel":{},"Jets":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"JetMask":{}},"bAreBafflesFlownIn":{}}}
+SetShow {"Command":{"Effects":{"Flames":{"StartSeconds":{"StartSeconds":61.25},"DurationSeconds":{"DurationSeconds":1.9}}}}}
+→ 200 {"Command":{"Clock":{"Seconds":{},"Tempo":{},"Beat":{},"Pulse":{},"Bar":{},"Phrase":{},"PhraseBeat":{},"Act":{}},"Palette":{"Primary":{},"Secondary":{}},"Cue":{"Cue":{"Focus":{},"Motif":{},"BackdropLevel":{},"Laser":{},"Gel":{}},"Level":{},"Beat":{}},"Screens":{"Look":{},"Motif":{},"MotifLevel":{},"BackdropLevel":{},"WallLevel":{}},"Effects":{"Flames":{"bIsRunning":{},"StartSeconds":{"StartSeconds":61.25},"DurationSeconds":{"DurationSeconds":1.8999999999999999},"Elapsed":{}},"Sparks":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"FlameLevel":{},"Jets":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"JetMask":{}},"bAreBafflesFlownIn":{}}}
+SetShow {"Command":{"Screens":{"Look":{"Look":"Rings"},"Motif":{"Motif":"Ripple"},"MotifLevel":{"MotifLevel":0.8},"BackdropLevel":{"BackdropLevel":0.3}}}}
+→ 200 {"Command":{"Clock":{"Seconds":{},"Tempo":{},"Beat":{},"Pulse":{},"Bar":{},"Phrase":{},"PhraseBeat":{},"Act":{}},"Palette":{"Primary":{},"Secondary":{}},"Cue":{"Cue":{"Focus":{},"Motif":{},"BackdropLevel":{},"Laser":{},"Gel":{}},"Level":{},"Beat":{}},"Screens":{"Look":{"Look":"Rings"},"Motif":{"Motif":"Ripple"},"MotifLevel":{"MotifLevel":0.80000000000000004},"BackdropLevel":{"BackdropLevel":0.29999999999999999},"WallLevel":{}},"Effects":{"Flames":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Sparks":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"FlameLevel":{},"Jets":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"JetMask":{}},"bAreBafflesFlownIn":{}}}
+SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":27},"Parameters":{"Dimmer":{"Dimmer":0.5}}}]}}
+→ 200 {"Command":{"Fixtures":[{"Id":{"Id":27},"Group":{},"Index":{},"Parameters":{"Pan":{},"Tilt":{},"MoveSpeed":{},"Dimmer":{"Dimmer":0.5},"Shutter":{},"ShutterMode":{},"StrobeRate":{},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{},"Cto":{},"ColorWheel":{},"Zoom":{},"FocusDistance":{},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{},"RotatingGoboAngle":{},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":47.399999999999999,"bIsPlaying":false,"Rate":1,"Tempo":124,"Beat":32.5,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Programmer","ShowSource":"Programmer","FixturesSource":"Programmer","TrussesSource":"Programmer","LasersSource":"Programmer"}}
+PUT /remote/object/property {"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","propertyName":"Seconds","access":"READ_ACCESS"}
+→ 200 {"Seconds":47.399999999999999}
+SetView {"Command":{"View":"Balcony"}}
+→ 403 {"errorMessage":"Command.View is no enumerator of EPerihelionView.","field":"Command.View"}
+SetTrusses {"Command":{"Rails":[{"Parameters":{"Height":{"Height":12}}}],"Flown":[]}}
+→ 200 {"Command":{"Rails":[{"Index":0,"Parameters":{"Height":{"Height":12},"Tilt":{},"Travel":{}}}],"Flown":[]}}
+Release {"Command":{}}
+→ 200 {"Command":{"Channels":[]}}
+```
+
+A truss entry without an `Index` is taken as the first truss, where a laser entry that names no projector is refused. Then, over one WebSocket connection, each message sent (`→`) 0.7 s after the one before, with every message received (`←`): a request, a batch of two, the same batch with a `SetView` out of its range, which stops none after it, a message of no known name, which goes unanswered, and a change of the compression:
+
+```json
+→ {"MessageName":"http","Parameters":{"RequestId":1,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetTransport","parameters":{"Command":{"Seconds":46.25,"bIsPlaying":true,"Rate":1}},"generateTransaction":false}}}
+← {"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":46.25,"bIsPlaying":true,"Rate":1}}}
+→ {"MessageName":"batch","Parameters":{"Requests":[{"MessageName":"http","Parameters":{"RequestId":3,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetView","parameters":{"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}},"generateTransaction":false}}},{"MessageName":"http","Parameters":{"RequestId":4,"URL":"/remote/object/call","Verb":"PUT","Body":{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"SetTransport","parameters":{"Command":{"Seconds":16.25,"bIsPlaying":false,"Rate":1}},"generateTransaction":false}}}]}}
+← {"RequestId":3,"ResponseCode":200,"ResponseBody":{"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}}}
+← {"RequestId":4,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":16.25,"bIsPlaying":false,"Rate":1}}}
+→ the same batch, its SetView with "Zoom":0.5
+← {"RequestId":3,"ResponseCode":403,"ResponseBody":{"errorMessage":"Command.Zoom is 0.5, outside 1 to 7.","field":"Command.Zoom"}}
+← {"RequestId":4,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":16.25,"bIsPlaying":false,"Rate":1}}}
+→ {"MessageName":"stage.dance","Parameters":{}}
+→ {"MessageName":"compression.change","Parameters":{"Mode":"NONE"}}
+← {"Type":"CompressionChanged","Mode":"NONE"}
+```
+
+A batch wraps whole messages, each with its `MessageName` and `Parameters`; one that holds bare requests (`{"RequestId": …, "URL": …}`) goes unanswered, as an earlier run of the same day showed.

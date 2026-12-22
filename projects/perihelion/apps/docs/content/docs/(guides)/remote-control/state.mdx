@@ -51,6 +51,8 @@ From a shell, this prints a line for each change until you press Ctrl-C:
 npm run unreal:remote -- watch
 ```
 
+After Ctrl-C npm reports that the script failed with code 130. That is the Ctrl-C, and nothing went wrong.
+
 ## Read one value
 
 To read the moment alone, send this to `PUT /remote/object/property`:

@@ -41,7 +41,7 @@ Each flag is a field of the request in lower case with hyphens: `RotatingGobo` i
 npm run --silent unreal:remote -- get-state | jq .act
 ```
 
-`--silent` keeps npm's own lines out of the pipe. A command that fails prints its reason on standard error and ends with exit code 1.
+`--silent` keeps npm's own lines out of the pipe. A command that fails prints its reason on standard error and ends with exit code 1. For a wrong flag or value the reason is the last line, below the command's help.
 
 ## What it does not do
 

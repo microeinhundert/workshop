@@ -5,7 +5,7 @@ import { STAGE_FUNCTIONS } from '@microeinhundert/perihelion-remote-control/stag
 import { Array, Effect, FileSystem, Option, pipe, Schema, String } from 'effect';
 
 import { callProblem } from '#tests/helpers/call-problems.ts';
-import { callsIn, compacted, type ExampleCall, jsonExamples, StageCall } from '#tests/helpers/examples.ts';
+import { callsIn, compacted, type ExampleCall, type JsonExample, jsonExamples, StageCall } from '#tests/helpers/examples.ts';
 
 /**
  * The text of the document that records what a running stage was sent and answered, without its white space.
@@ -21,6 +21,31 @@ const recordedSession = Effect.gen(function* () {
  * Writes the parameters of a call as JSON.
  */
 const encodeParameters = Schema.encodeEffect(Schema.fromJsonString(StageCall.fields.parameters));
+
+/**
+ * The requests of an example as the session records them: a call by its function and its parameters, and anything else
+ * (a WebSocket message, the read of a property) as it is sent.
+ */
+const recordedForms = ({ file, json, text }: JsonExample) => {
+  const calls = callsIn(json);
+  const isMessage = pipe(file, String.startsWith('web-socket/'));
+
+  if (isMessage || Array.isReadonlyArrayEmpty(calls)) {
+    return Effect.succeed([compacted(text)]);
+  }
+
+  return Effect.forEach(
+    calls,
+    ({ functionName, parameters }) => {
+      return Effect.map(encodeParameters(parameters), (written) => {
+        return compacted(String.concat(functionName, written));
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
 
 /**
  * What is wrong with the channels a picture of a head is captioned with, sent to one head.
@@ -134,31 +159,44 @@ layer(NodeServices.layer)('The examples the pages show', (it) => {
     });
   });
 
-  it.effect('show, for every function, a request a running stage took', () => {
+  it.effect('show only requests a running stage was sent, value for value', () => {
     return Effect.gen(function* () {
       const session = yield* recordedSession;
-      const requests = yield* jsonExamples('requests');
+      const examples = yield* jsonExamples('');
 
-      const calls = yield* Effect.forEach(
-        Array.flatMap(requests, ({ json }) => {
-          return callsIn(json);
-        }),
-        Effect.fnUntraced(function* ({ functionName, parameters }: ExampleCall['call']) {
-          const written = yield* encodeParameters(parameters);
-
-          return compacted(String.concat(functionName, written));
-        }),
-        {
-          concurrency: 1,
-        },
-      );
-
-      const unrecorded = Array.filter(calls, (call) => {
-        return !pipe(session, String.includes(call));
+      const requests = Array.filter(examples, ({ file }) => {
+        return !pipe(file, String.startsWith('answers/'));
       });
 
-      assert.strictEqual(calls.length, STAGE_FUNCTIONS.length);
+      const forms = yield* Effect.forEach(requests, recordedForms, {
+        concurrency: 1,
+      });
+
+      const unrecorded = Array.filter(Array.flatten(forms), (form) => {
+        return !pipe(session, String.includes(form));
+      });
+
+      assert.isAbove(requests.length, 25);
       assert.deepStrictEqual(unrecorded, []);
+    });
+  });
+
+  it.effect('show a request for every function', () => {
+    return Effect.gen(function* () {
+      const requests = yield* jsonExamples('requests');
+
+      const called = Array.flatMap(requests, ({ json }) => {
+        return Array.map(callsIn(json), ({ functionName }) => {
+          return functionName;
+        });
+      });
+
+      assert.sameMembers(
+        called,
+        Array.map(STAGE_FUNCTIONS, ({ name }) => {
+          return name;
+        }),
+      );
     });
   });
 
