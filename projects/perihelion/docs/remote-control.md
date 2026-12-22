@@ -86,26 +86,28 @@ Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while
 
 `Clock` (`FShowClock`), where the Score stands as the Looks see it; the transport moves the Score, and a programmed field holds what every Look reads, whatever the transport's moment, so a Director that follows a track programs its beat here:
 
-| Field        | Type   | Range and unit                                                      |
-| ------------ | ------ | ------------------------------------------------------------------- |
-| `Seconds`    | number | the show time the Looks animate on, seconds, 0 to 90                |
-| `Tempo`      | number | beats per minute, 0 to 300                                          |
-| `Beat`       | number | the beat with its fraction, 0 to 192                                |
-| `Pulse`      | number | the kick's envelope, 0 to 1: 1 on each beat, falling until the next |
-| `Bar`        | int    | 0 to 47                                                             |
-| `Phrase`     | int    | 0 to 11                                                             |
-| `PhraseBeat` | number | the beats into the Phrase, 0 to 16; the answer Cue runs from 8      |
-| `Act`        | int    | 0 to 5, whose Looks play                                            |
+| Field        | Type   | Range and unit                                                                           |
+| ------------ | ------ | ---------------------------------------------------------------------------------------- |
+| `Seconds`    | number | the show time the Looks animate on, seconds, 0 to 90                                     |
+| `Tempo`      | number | beats per minute, 0 to 300                                                               |
+| `Beat`       | number | the beat with its fraction, 0 to 192                                                     |
+| `Pulse`      | number | the kick's envelope, 0 to 1: up to 1 within a sixth of each beat, falling until the next |
+| `Bar`        | int    | 0 to 47                                                                                  |
+| `Phrase`     | int    | 0 to 11                                                                                  |
+| `PhraseBeat` | number | the beats into the Phrase, 0 to 16; the answer Cue runs from 8                           |
+| `Act`        | int    | 0 to 5, whose Looks play                                                                 |
 
 `Palette` (`FShowPalette`): `Primary`, the key colour (the apron, the Rails, the screens' highlights), and `Secondary`, the accent (the rear truss, the ladders, the back row, the screens' depths).
 
-`Cue` (`FCueState`), the Phrase's answer Cue: `Cue` (`FAnswerCue`: `Focus`, one of `Open`, `Cross`, `Halo`, `Relay`, `Blade`, `Iris`; `Motif`, the LED wall's graphic, one of `Wipe`, `Diamond`, `Ripple`, `Wave`, `Diagonals`, `Box`; `BackdropLevel`, 0 to 1; `Laser`, one of `Sheet`, `Split`, `Off`, `Orbit`; `Gel`, a colour), `Level`, how far it has taken over, 0 to 1, and `Beat`, the beats since it began, −8 to 8.
+`Cue` (`FCueState`), the Phrase's answer Cue: `Cue` (`FAnswerCue`: `Focus`, one of `Open`, `Cross`, `Halo`, `Relay`, `Blade`, `Iris`; `Motif`, the LED wall's graphic, one of `Wipe`, `Diamond`, `Ripple`, `Wave`, `Diagonals`, `Box`; `BackdropLevel`, 0 to 1; `Laser`, one of `Sheet`, `Split`, `Off`, `Orbit`; `Gel`, a colour), `Level`, how far it has taken over, 0 to 1, and `Beat`, the beats since it began, −8 to 8. The heads a Cue takes go dark and move onto their marks over the eight beats before it, by `Beat`; a `Level` programmed without a `Beat` has no beat to be marked for, so its heads move with the level, in the light.
+
+An `Act` programmed without a `Beat` plays on and crosses into no other; with a `Beat` it crosses into the next over its last bar, as the Score's own does.
 
 `Screens` (`FScreenState`): `Look`, one of `Corona`, `Horizon`, `Rings`, `Chevron`, `AmberStripes`, `MagentaStripes`; `Motif`; `MotifLevel`, 0 to 1; `BackdropLevel`, 0 to 1; `WallLevel`, the LED walls' master level, 0 to 1 of their panels' rated white (every LED surface at once; the show runs at 0.035, 175 nits).
 
-`Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, `DurationSeconds` and `Elapsed`, each 0 to 90 seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage and dims the heads; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
+`Effects` (`FEffectsState`): `Flames`, `Sparks` and `Jets`, each an effect cue (`FEffectCue`: `bIsRunning`; `StartSeconds`, `DurationSeconds` and `Elapsed`, each 0 to 90 seconds); `FlameLevel`, the fireballs' brightness, 0 to 1, which lights the stage; `JetMask`, which CO2 jets blast, bit j for jet j, 0 to 63 (0 to 2 on the audience's left from the centre out, 3 to 5 on the right). To fire an effect, program its `StartSeconds` (and its `DurationSeconds` where playback's does not suit): from then on its `Elapsed` and `bIsRunning` follow the show time, unless they are programmed too.
 
-`bAreBafflesFlownIn`: whether the three baffles close the space over the rig.
+`bAreBafflesFlownIn`: whether the three baffles close the space over the rig. They are lowered and raised at a hoist's speed, 6 s either way ([SetTrusses](#settrusses)).
 
 ```json
 { "Command": { "Clock": { "Act": { "Act": 4 } }, "Palette": { "Primary": { "Primary": { "R": 1, "G": 0.1, "B": 0.05, "A": 1 } } }, "Effects": { "Flames": { "StartSeconds": { "StartSeconds": 61.25 }, "DurationSeconds": { "DurationSeconds": 1.9 } } } } }
@@ -172,6 +174,8 @@ The stage also draws three values of each head that its mechanics report and no 
 ### SetTrusses
 
 `Command`: `FPerihelionTrusses`, `{"Rails": [entry, …], "Flown": [entry, …]}`, each entry `{"Index": i, "Parameters": {…}}`: a Rail 0 to 6 from the audience's left, a Flown batten 0 to 19 in `RigLayout::FlownBattens()` order; an index outside the range is refused. The Fixtures a truss carries move with it.
+
+`Height` and `Tilt` are where the truss's two chain hoists take it: at most 0.467 m/s and 0.933 m/s² each (`HoistPersonality.h`, the CyberHoist II CH0500S), so a truss flown 6 m takes 13 s, and one let go of rides back into the Score at the same speed. A jump of the transport lands it there at once.
 
 | Parameter | Type   | Range and unit                                                                                                                                                                                                                                |
 | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,8 +1,8 @@
 #include "Score.h"
 
 #include "EffectDevices.h"
-#include "Score/BeamLook.h"
 #include "Score/Envelope.h"
+#include "Score/Phrasing.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
 
@@ -10,13 +10,9 @@ namespace Perihelion::Score
 {
 	namespace
 	{
-		/** The beat of a phrase its answer cue starts on, and the beats the cue takes to fade up and to start fading out. */
-		constexpr double AnswerStartBeat = 8.0;
-		constexpr double AnswerFadeUpBeats = 1.35;
-		constexpr double AnswerFadeOutBeat = 6.85;
-
-		/** The kick's decay per beat: the pulse falls to e^-5 by the next beat. */
+		/** The kick's decay per beat, from its crest, and the part of a beat it takes to rise to it: 75 ms, the swell of a lamp and not a flash. */
 		constexpr double PulseDecay = 5.0;
+		constexpr double PulseRiseBeats = 0.16;
 
 		/** The flames' burst: the fireballs light within .19 s, go out between .54 and 1.06 s; the flames burn 1.9 s and the sparks fly 1.51 s. */
 		constexpr double FlameRiseSeconds = 0.19;
@@ -40,6 +36,16 @@ namespace Perihelion::Score
 			return Act >= 4;
 		}
 
+		/**
+		 * The kick's envelope at a beat: a short rise to 1 and a fall toward 0 until the next.
+		 */
+		double PulseAt(const double Beat)
+		{
+			const double SinceBeat = FMath::Frac(Beat);
+
+			return SinceBeat < PulseRiseBeats ? Envelope::Fade(SinceBeat, 0.0, PulseRiseBeats) : FMath::Exp(-PulseDecay * (SinceBeat - PulseRiseBeats));
+		}
+
 		TStaticArray<FAnswerCue, 12> MakeAnswerCues()
 		{
 			const auto Answer = [](const ECueFocus Focus, const EScreenMotif Motif, const double BackdropLevel, const ELaserCue Laser, const uint32 Gel) {
@@ -61,6 +67,14 @@ namespace Perihelion::Score
 			Answers[11] = Answer(ECueFocus::Iris, EScreenMotif::Diagonals, 0.15, ELaserCue::Split, 0xe8ecff);
 
 			return Answers;
+		}
+
+		/**
+		 * One of an act's two colours, crossing into the next act's as the score does.
+		 */
+		FLinearColor ColorOf(const uint32 (&Colors)[ActCount], const FActChange& Change)
+		{
+			return FMath::Lerp(ScoreColors::FromHex(Colors[Change.Leaving]), ScoreColors::FromHex(Colors[Change.Entering]), static_cast<float>(Change.Light));
 		}
 
 		/** A cue that runs from a start for a duration, as it stands at a show time. */
@@ -124,7 +138,7 @@ namespace Perihelion::Score
 		Clock.Seconds = Time;
 		Clock.Tempo = Tempo;
 		Clock.Beat = Beat;
-		Clock.Pulse = FMath::Exp(-PulseDecay * FMath::Frac(Beat));
+		Clock.Pulse = PulseAt(Beat);
 		Clock.Bar = FMath::FloorToInt32(Beat / BeatsPerBar);
 		Clock.Phrase = FMath::Min(FMath::FloorToInt32(Beat / BeatsPerPhrase), AnswerCues().Num() - 1);
 		Clock.PhraseBeat = Beat - Clock.Phrase * BeatsPerPhrase;
@@ -141,22 +155,26 @@ namespace Perihelion::Score
 
 		const FShowClock& Clock = State.Clock;
 		const FAnswerCue& Answer = AnswerCues()[Clock.Phrase];
-		const double CueBeat = Clock.PhraseBeat - AnswerStartBeat;
+		const FActChange Change = ActChangeAt(Clock);
 
-		State.Palette.Primary = ScoreColors::FromHex(bIsSolo ? ScoreColors::SoloPrimary : ScoreColors::Primary[Clock.Act]);
-		State.Palette.Secondary = ScoreColors::FromHex(bIsSolo ? ScoreColors::SoloSecondary : ScoreColors::Secondary[Clock.Act]);
-		State.Cue.Cue = Answer;
-		State.Cue.Beat = CueBeat;
-		State.Cue.Level = bIsSolo ? 0.0 : Envelope::SoftFade(CueBeat, 0.0, AnswerFadeUpBeats) * (1.0 - Envelope::SoftFade(CueBeat, AnswerFadeOutBeat, AnswerStartBeat));
+		State.Palette.Primary = bIsSolo ? ScoreColors::FromHex(ScoreColors::SoloPrimary) : ColorOf(ScoreColors::Primary, Change);
+		State.Palette.Secondary = bIsSolo ? ScoreColors::FromHex(ScoreColors::SoloSecondary) : ColorOf(ScoreColors::Secondary, Change);
 		State.Screens.Look = static_cast<EScreenLook>(Clock.Act);
+		State.Screens.NextLook = static_cast<EScreenLook>(Change.Entering);
+		State.Screens.ActCross = Change.Entering == Clock.Act ? 0.0 : Change.Light;
 		State.Screens.Motif = Answer.Motif;
-		State.Screens.MotifLevel = State.Cue.Level;
 		State.Screens.BackdropLevel = Answer.BackdropLevel;
+		State.Cue.Cue = Answer;
+		State.Cue.Beat = Clock.PhraseBeat - BeatsPerPhrase / 2.0;
+		// Hidden with the main stage in the solo view, they hang on there, so they are where the show has them when it is back.
+		State.BafflesDown = BafflesDownAt(Clock.Beat);
 
 		if (!bIsSolo)
 		{
+			State.Cue.Level = CueLevelAt(State.Cue.Beat);
+			State.Cue.bIsMarked = true;
+			State.Screens.MotifLevel = State.Cue.Level;
 			State.Effects = EffectsAt(Clock);
-			State.bAreBafflesFlownIn = IsFinaleAct(Clock.Act);
 		}
 
 		return State;

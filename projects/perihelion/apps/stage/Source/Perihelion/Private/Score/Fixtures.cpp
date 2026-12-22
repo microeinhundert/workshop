@@ -3,10 +3,69 @@
 #include "FixtureAim.h"
 #include "FixtureColor.h"
 #include "Score/BeamLook.h"
+#include "Score/Envelope.h"
+#include "Score/JetLight.h"
+#include "Score/Phrasing.h"
 #include "Score/ScoreSteps.h"
 
 namespace Perihelion::Score
 {
+	namespace
+	{
+		using FixtureAim::FPanTilt;
+
+		/**
+		 * The level the gap columns strike to at a hit, 0 to 1 of full output, and the radius of the spot they open to, metres at 40 m: ten times their rest and hardly wider,
+		 * since brighter or broader the hundred beams would fill the haze until none stood out in it.
+		 */
+		constexpr double HitLevel = 0.4;
+		constexpr double HitSpread = 1.6;
+
+		/**
+		 * The radius of the spot a head lights its jet's plume with, metres at the plume: the width of the plume's head.
+		 */
+		constexpr double JetSpread = 1.3;
+
+		/**
+		 * The beats of a cue between which the gap columns turn on the audience, once the cue has taken their light.
+		 */
+		constexpr double ColumnTurnStart = 1.35;
+		constexpr double ColumnTurnEnd = 7.0;
+
+		/**
+		 * The dimmer at which a head gives a share of its full light. The looks, the cues and the accents all say how much light they want, so this is the one place that knows the heads' dimmer
+		 * curve: they give their light in proportion to their dimmer.
+		 */
+		double DimmerFor(const double Light)
+		{
+			return Light;
+		}
+
+		/**
+		 * A position part of the way from one to another, moved on pan and tilt as a desk fades a position: each motor goes straight to its mark, where a beam swung along the straight line between
+		 * the two would spin the yoke as it passes near its axis.
+		 */
+		FPanTilt Between(const FPanTilt& From, const FPanTilt& To, const double Share)
+		{
+			return FPanTilt{.Pan = FMath::Lerp(From.Pan, To.Pan, Share), .Tilt = FMath::Lerp(From.Tilt, To.Tilt, Share)};
+		}
+
+		/**
+		 * A look part of the way from one act's to the next's, but for its focus, which moves on pan and tilt.
+		 */
+		FBeamLook Crossed(const FBeamLook& From, const FBeamLook& To, const double Share)
+		{
+			FBeamLook Look = To;
+			Look.Level = FMath::Lerp(From.Level, To.Level, Share);
+			Look.CueShare = FMath::Lerp(From.CueShare, To.CueShare, Share);
+			Look.Color = FMath::Lerp(From.Color, To.Color, static_cast<float>(Share));
+			Look.Spread = FMath::Lerp(From.Spread, To.Spread, Share);
+			Look.Throw = FMath::Lerp(From.Throw, To.Throw, Share);
+
+			return Look;
+		}
+	}
+
 	FVector PlanPositionOf(const FRigFixture& Fixture, const FTrussState* const Carrier)
 	{
 		if (Fixture.Carrier == ECarrier::Fixed || Carrier == nullptr)
@@ -21,22 +80,78 @@ namespace Perihelion::Score
 	{
 		checkf(Fixture.Carrier == ECarrier::Fixed || Carrier != nullptr, TEXT("A head on a rail or flown batten needs its carrier's state."));
 
+		const FCueState& Cue = State.Cue;
+		const FCueTiming Timing = CueTimingOf(State);
+		const FActChange Change = ActChangeOf(State);
 		const double CarrierTilt = Carrier != nullptr ? Carrier->Tilt : 0.0;
+		const double Travel = Carrier != nullptr ? Carrier->Travel : 0.0;
 		const FVector PlanPosition = PlanPositionOf(Fixture, Carrier);
-		const FBeamLook Act = ActLook(State, Fixture, Carrier != nullptr ? Carrier->Travel : 0.0);
-		FBeamLook Look = WithAnswerCue(Act, State, Fixture, PlanPosition);
-		Look.Intensity *= HandOff(State, Fixture, PlanPosition);
 
-		const FixtureAim::FPanTilt PanTilt = FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Look.Focus, Look.PanHome);
+		// The act's look, on its way from the act before where the score crosses between two. A head keeps one home through every act and cue, so its positions blend on the pan it is asked for.
+		const FBeamLook Entering = ActLook(State, Change.Entering, Fixture, Travel);
+		const auto PositionOf = [&Fixture, CarrierTilt, PanHome = Entering.PanHome](const FVector& Focus) {
+			return FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Focus, PanHome);
+		};
+		FBeamLook Look = Entering;
+		FPanTilt Aim = PositionOf(Entering.Focus);
 
-		// The look's colour as the flags make it, its brightness the dimmer's; the circuit chases run on the dimmer, as on a real head.
+		if (Change.Leaving != Change.Entering)
+		{
+			const FBeamLook Leaving = ActLook(State, Change.Leaving, Fixture, Travel);
+			Look = Crossed(Leaving, Entering, Change.Light);
+			Aim = Between(PositionOf(Leaving.Focus), Aim, Change.Aim);
+		}
+
+		// Its position: easing out of the last cue's, onto the look's, and into this cue's. The last cue's movement runs on, so nothing stops short.
+		const FCueShape Shape = CueShapeOf(Cue.Cue.Focus, Cue.Beat, Fixture, PlanPosition, Look.Level);
+
+		if (Timing.LastAim > 0.0)
+		{
+			if (const FCueShape Last = CueShapeOf(Timing.Last, Cue.Beat + BeatsPerPhrase, Fixture, PlanPosition, Look.Level); Last.Focus.IsSet())
+			{
+				Aim = Between(Aim, PositionOf(*Last.Focus), Timing.LastAim);
+			}
+		}
+
+		const bool bIsTaken = IsTaken(Cue.Cue.Focus, Fixture.Group);
+
+		if (Shape.Focus.IsSet())
+		{
+			Aim = Between(Aim, PositionOf(*Shape.Focus), bIsTaken ? Timing.Aim : Timing.Aim * Envelope::SoftFade(Cue.Beat, ColumnTurnStart, ColumnTurnEnd));
+		}
+
+		// Its light: the look's, dark while a head this cue or the next one takes finds its mark, then the cue's.
+		const double Standby = FMath::Max(bIsTaken ? Timing.Standby : 0.0, IsTaken(Timing.Next, Fixture.Group) ? Timing.NextStandby : 0.0);
+		Look.Level = FMath::Lerp(Look.Level * (1.0 - Standby), Shape.Level * Look.CueShare, bIsTaken ? Cue.Level : FMath::Max(Cue.Level, Timing.Clear)) * BreathBeforeDrop(State.Clock.Beat);
+		Look.Spread = FMath::Lerp(Look.Spread, Shape.Spread.Get(Look.Spread), Cue.Level);
+		// The stage takes most of the gel, the flown banks about half.
+		Look.Color = FMath::Lerp(Look.Color, Cue.Cue.Gel, static_cast<float>(Cue.Level * (RigLayout::FlownBank(Fixture.Group).IsSet() ? 0.55 : 0.83)));
+
+		if (Fixture.Group == EFixtureGroup::GapColumns)
+		{
+			const double Hit = HitAt(State.Clock.Beat);
+			Look.Level = FMath::Lerp(Look.Level, HitLevel, Hit);
+			Look.Spread = FMath::Lerp(Look.Spread, HitSpread, Hit);
+		}
+
+		// The heads that light the jets are given to them over the finale, out of its looks and cues.
+		if (const FJetLight Jet = JetLightAt(State, Fixture); Jet.Share > 0.0)
+		{
+			const FVector ToPlume = Jet.Middle - PlanPosition;
+			Aim = Between(Aim, PositionOf(ToPlume), Jet.Share);
+			Look.Level = FMath::Lerp(Look.Level, Jet.Level, Jet.Share);
+			Look.Spread = FMath::Lerp(Look.Spread, JetSpread, Jet.Share);
+			Look.Throw = FMath::Lerp(Look.Throw, ToPlume.Size(), Jet.Share);
+		}
+
+		// The look's colour as the flags make it, its brightness the dimmer's.
 		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Look.Color.R, Look.Color.G, Look.Color.B)), 1.0);
 		const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Look.Color, Personalities::Profile);
 
 		FFixtureState Channels;
-		Channels.Pan = PanTilt.Pan;
-		Channels.Tilt = PanTilt.Tilt;
-		Channels.Dimmer = FMath::Clamp(Look.Intensity / FullIntensity, 0.0, 1.0) * Brightness * CircuitChase(State.Clock.Beat, Fixture);
+		Channels.Pan = Aim.Pan;
+		Channels.Tilt = Aim.Tilt;
+		Channels.Dimmer = DimmerFor(FMath::Clamp(Look.Level, 0.0, 1.0) * Brightness);
 		Channels.Cyan = Flags.Cyan;
 		Channels.Magenta = Flags.Magenta;
 		Channels.Yellow = Flags.Yellow;

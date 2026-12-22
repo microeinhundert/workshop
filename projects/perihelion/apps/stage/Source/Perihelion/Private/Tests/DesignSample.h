@@ -7,7 +7,8 @@
 
 /**
  * The design sample: the reference study's show sampled at the score's reference times and converted to the show model's vocabulary, read from `DesignSample.tsv` beside this file. Its first lines
- * name its source and its columns.
+ * name its source and its columns. It holds the plot, the clock, the cues, the colours, the effects and the lasers; the levels, the aims, the zooms and the trusses are the stage's own programme
+ * (`projects/perihelion/docs/rebuild-plan.md`, decision 15).
  */
 namespace Perihelion::DesignSample
 {
@@ -32,7 +33,6 @@ namespace Perihelion::DesignSample
 		int32 Act = 0;
 		int32 Phrase = 0;
 		int32 Bar = 0;
-		double Pulse = 0.0;
 		double CueLevel = 0.0;
 		double CueBeat = 0.0;
 		int32 Focus = 0;
@@ -47,25 +47,6 @@ namespace Perihelion::DesignSample
 		bool bAreSparksRunning = false;
 		int32 JetMask = 0;
 		bool bAreBafflesFlownIn = false;
-	};
-
-	/** A rail or a flown batten. */
-	struct FTrussRow
-	{
-		double Height = 0.0;
-		double Tilt = 0.0;
-		double Travel = 0.0;
-	};
-
-	/** A head's channels. */
-	struct FFixtureRow
-	{
-		double Pan = 0.0;
-		double Tilt = 0.0;
-		double Dimmer = 0.0;
-		FLinearColor Color;
-		double Zoom = 0.0;
-		double Shutter = 0.0;
 	};
 
 	/** A laser projector's look. */
@@ -83,9 +64,7 @@ namespace Perihelion::DesignSample
 		double Seconds = 0.0;
 		bool bIsSolo = false;
 		FStateRow State;
-		TArray<FTrussRow> Rails;
-		TArray<FTrussRow> Flown;
-		TArray<FFixtureRow> Fixtures;
+		TArray<FLinearColor> HeadColors;
 		TArray<FProjectorRow> Projectors;
 	};
 
