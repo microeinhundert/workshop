@@ -7,15 +7,23 @@ namespace Perihelion::PerformerLayout
 {
 	namespace
 	{
-		/** How far behind the desk's operator edge the performer stands, metres: the design sheet's -3.215 against the desk's edge at -2.997. */
+		/**
+		 * How far behind the desk's operator edge the performer stands, metres: the design sheet's -3.215 against the
+		 * desk's edge at -2.997.
+		 */
 		constexpr double StandBack = 0.218;
 
-		/** The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y) along the stage plan's +z, toward the audience. */
+		/**
+		 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y)
+		 * along the stage plan's +z, toward the audience.
+		 */
 		constexpr double FacingAudienceYaw = 90.0;
 
 		/**
-		 * Where the controls sit on the booth's meshes, in a player's and the console's own frames, metres: the jog surface's top and radius, a channel fader's cap (its height and its place
-		 * along the track), the crossfader's cap. The props step models the decks with these numbers (`BoothMeshes.cpp`); they belong in `PropsLayout` beside the decks' places.
+		 * Where the controls sit on the booth's meshes, in a player's and the console's own frames, metres: the jog
+		 * surface's top and radius, a channel fader's cap (its height and its place along the track), the crossfader's
+		 * cap. The props step models the decks with these numbers (`BoothMeshes.cpp`); they belong in `PropsLayout`
+		 * beside the decks' places.
 		 */
 		const FVector JogTop(0.0, 0.127, -0.035);
 		constexpr double JogSurfaceRadius = 0.177;
