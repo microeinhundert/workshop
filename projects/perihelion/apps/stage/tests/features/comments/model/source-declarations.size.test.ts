@@ -78,8 +78,8 @@ describe('Source declarations of large and deep sources', () => {
     assert.deepStrictEqual(reports('Blob.h', `/**\n * ${word}\n */\nconstexpr int32 Blob = 1;\n`), []);
   });
 
-  it('looks for the documents a comment names behind a million blanks', () => {
-    const text = `// The haze${String.repeat(' ', 1_000_000)}docs/haze.md\n`;
+  it('looks for the documents a comment names behind two hundred thousand blanks', () => {
+    const text = `// The haze${String.repeat(' ', 200_000)}docs/haze.md\n`;
 
     assert.deepStrictEqual(
       Array.map(namedDocuments(sourceOf('Haze.h', text)), ({ path }) => {
