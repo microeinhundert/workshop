@@ -13,6 +13,7 @@ import { noInterpolatedJson } from '../no-interpolated-json.ts';
 import { noManualSemaphorePermits } from '../no-manual-semaphore-permits.ts';
 import { noModuleScopeRun } from '../no-module-scope-run.ts';
 import { noNumberConstructor } from '../no-number-constructor.ts';
+import { noOptionIteration } from '../no-option-iteration.ts';
 import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
 import { noRawGitCommand } from '../no-raw-git-command.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
@@ -88,6 +89,10 @@ export const effectBanApiRules: RuleTable = {
   'no-number-constructor': {
     level: 'error',
     rule: noNumberConstructor,
+  },
+  'no-option-iteration': {
+    level: 'error',
+    rule: noOptionIteration,
   },
   'no-raw-child-process-spawn': {
     level: 'error',
