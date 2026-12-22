@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Effect, Ref } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -14,9 +14,7 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 /**
  * The command line, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * Runs `release-kit check --base <base commit> --root <root>` on a pull request's checkout, with a recording runner and

@@ -1,4 +1,4 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
+import { folderEntries, LookupTable } from '@microeinhundert/effect-kit';
 import { gitRun, isIgnored } from '@microeinhundert/git';
 import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
@@ -140,7 +140,7 @@ const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: str
 /**
  * How a folder entry is listed: a folder with a trailing slash, anything else by its bare name.
  */
-const entryName = (name: string, type: FileSystem.File.Type) => {
+const entryName = ({ name, type }: FileSystem.DirectoryEntry) => {
   return Match.value(type).pipe(
     Match.when('Directory', () => {
       return `${name}/`;
@@ -150,27 +150,14 @@ const entryName = (name: string, type: FileSystem.File.Type) => {
 };
 
 /**
- * Lists a folder's entries, sorted, each folder marked with a trailing slash.
+ * Lists a folder's entries, sorted, each folder marked with a trailing slash; a symbolic link is listed by its bare
+ * name, whatever it names.
  */
 const listFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const { absolute } = yield* resolveReadable(access, requested);
-  const names = yield* fileSystem.readDirectory(absolute);
+  const entries = yield* folderEntries(absolute);
 
-  const entries = yield* Effect.forEach(
-    names,
-    (name) => {
-      return Effect.map(fileSystem.stat(path.join(absolute, name)), (info) => {
-        return entryName(name, info.type);
-      });
-    },
-    {
-      concurrency: 8,
-    },
-  );
-
-  return Array.sort(entries, String.Order);
+  return Array.sort(Array.map(entries, entryName), String.Order);
 });
 
 /**

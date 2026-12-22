@@ -128,6 +128,10 @@ _Avoid_: Override, manual mode
 Clearing what the **Programmer** holds on one or more channels, so **Playback** plays them again from the transport's moment.
 _Avoid_: Reset, clear
 
+**API version**:
+The number the **Stage** answers first to a **Director** (`GetApi`), raised by every change a **Director** would see in what it sends to the **Desk** or reads back; a **Director** built for another number sends nothing.
+_Avoid_: Protocol version, build number, revision
+
 **Pan**:
 How far a **Fixture**'s yoke turns about its base's axis: degrees, −270 to 270, 0 facing the audience.
 _Avoid_: Yaw, rotation
@@ -160,6 +164,7 @@ _Avoid_: Importer, builder, baker
 - The **Design sheet** records the **Design reference** in the **Stage plan**; a **Shot** pairs a **Reference frame** with the **Stage**'s capture.
 - A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
 - The **Desk** plays the **Score** as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
+- A **Director** drives a **Stage** only where both hold one **API version**.
 - A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.
 - A **Score** is made of **Acts**, an **Act** of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
 - A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.

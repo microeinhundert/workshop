@@ -30,6 +30,8 @@ export { overridingFileSystem } from '#src/shared/lib/overriding-file-system.ts'
 
 export { exitedWith, exitStatusOf, signalledExit, type StandInExit, unobservedExit } from '#src/shared/lib/process-exits.ts';
 
+export { inRealTime } from '#src/shared/lib/real-time.ts';
+
 export { missingAt, mistypedAt, refusalAt, unexpectedAt } from '#src/shared/lib/schema-issues.ts';
 
 export { answerAlways, answerNext, forgetCalls, recordedCalls, scriptedEffect, type ScriptedOperation, scriptedOperation } from '#src/shared/lib/scripted-operation.ts';

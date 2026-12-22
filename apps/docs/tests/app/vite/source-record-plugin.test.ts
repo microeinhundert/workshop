@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { overridingFileSystem } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Layer, Option, Path, PlatformError } from 'effect';
 
 import { recordSourcesAtStart, sourceRecordPlugin, takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
@@ -48,9 +49,8 @@ const changedSource = Effect.fn('changedSource')(function* (directory: string, r
 const unreadableFiles = Layer.effect(
   FileSystem.FileSystem,
   Effect.map(FileSystem.FileSystem, (fileSystem) => {
-    return {
-      ...fileSystem,
-      readFile: (file: string) => {
+    return overridingFileSystem(fileSystem, {
+      readFile: (file) => {
         return Effect.fail(
           PlatformError.systemError({
             _tag: 'PermissionDenied',
@@ -60,7 +60,7 @@ const unreadableFiles = Layer.effect(
           }),
         );
       },
-    };
+    });
   }),
 );
 

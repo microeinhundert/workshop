@@ -1,33 +1,14 @@
-import { NodeHttpServer } from '@effect/platform-node';
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { scriptedFetch, stubClient } from '@microeinhundert/test-kit';
+import { firstRequest, inRealTime, scriptedFetch, stubClient } from '@microeinhundert/test-kit';
 import { Array, Context, Effect, Layer, Option, Ref } from 'effect';
-import { FetchHttpClient, HttpClient, HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
-import { NetAddress } from 'effect/net';
+import { FetchHttpClient, HttpClient, HttpServerResponse } from 'effect/http';
 
 import { httpRemoteControlLayer } from '#src/shared/api/http-remote-control.ts';
 import { RemoteCallRefused } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControl } from '#src/shared/model/remote-control.ts';
 import { STAGE_ENDPOINT } from '#src/shared/model/remote-endpoint.ts';
-
-/**
- * A server of the test's own on a free loopback port, answering every request with the handler; its port.
- */
-const servedOnLoopback = Effect.fnUntraced(function* (handler: (request: HttpServerRequest.HttpServerRequest) => Effect.Effect<HttpServerResponse.HttpServerResponse>) {
-  const services = yield* HttpRouter.serve(HttpRouter.add('*', '/*', handler), {
-    disableListenLog: true,
-    disableLogger: true,
-  }).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.build);
-
-  const { address } = Context.get(services, HttpServer.HttpServer);
-
-  if (!NetAddress.isInetAddress(address)) {
-    return yield* Effect.die(new Error('the test server listens on no TCP port'));
-  }
-
-  return address.port;
-});
+import { servedOnLoopback } from '#tests/helpers/loopback-server.ts';
 
 describe('Remote Control over HTTP, redirected', () => {
   it.effect('follows no redirect, failing with RemoteCallRefused that names it, so the command reaches no other host', () => {
@@ -60,7 +41,7 @@ describe('Remote Control over HTTP, redirected', () => {
           route: '/remote/object/call',
           verb: 'PUT',
         })
-        .pipe(Effect.result);
+        .pipe(inRealTime('The request over loopback'), Effect.result);
 
       assertFailure(
         result,
@@ -72,6 +53,38 @@ describe('Remote Control over HTTP, redirected', () => {
       const reachedUrls = yield* Ref.get(reached);
 
       assert.deepStrictEqual(reachedUrls, []);
+    });
+  });
+
+  it.effect('tells fetch not to follow a redirect, though the context’s own options say to, and keeps every other of them', () => {
+    return Effect.gen(function* () {
+      const fetch = scriptedFetch(() => {
+        return Promise.resolve(Response.json({}));
+      });
+
+      const client = yield* stubClient(fetch.run);
+      const services = yield* httpRemoteControlLayer(STAGE_ENDPOINT).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, client)), Layer.build);
+
+      yield* Context.get(services, RemoteControl)
+        .send({
+          body: Option.none(),
+          route: '/remote/info',
+          verb: 'GET',
+        })
+        .pipe(
+          Effect.provideService(
+            FetchHttpClient.RequestInit,
+            FetchHttpClient.RequestInit.of({
+              cache: 'no-store',
+              credentials: 'include',
+              redirect: 'follow',
+            }),
+          ),
+        );
+
+      const { init } = firstRequest(fetch);
+
+      assert.deepStrictEqual([init?.cache, init?.credentials, init?.redirect], ['no-store', 'include', 'manual']);
     });
   });
 

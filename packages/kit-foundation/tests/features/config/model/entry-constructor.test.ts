@@ -125,6 +125,7 @@ describe('Entry constructor', () => {
     );
 
     assertTrue(Result.isFailure(loosenings));
+    assert.strictEqual(loosenings.failure.message, 'Expected array\n  at ["allow"]');
   });
 
   it('accepts options written the same way from a constructor that cannot compare them', () => {

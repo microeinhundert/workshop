@@ -44,12 +44,12 @@ const methodsOf = (calls: readonly TrackerCallRecord[]) => {
  * A create the tracker refused, with its reason.
  */
 const refusedCreate = Function.constant(
-  Effect.fail(
-    ExternalRefused.make({
+  Effect.failSync(() => {
+    return ExternalRefused.make({
       ...callFailureFields(FAKE_TRACKER, 'create_issue', 'invalid: the field "priority" is required'),
       kind: 'invalid',
-    }),
-  ),
+    });
+  }),
 );
 
 /**

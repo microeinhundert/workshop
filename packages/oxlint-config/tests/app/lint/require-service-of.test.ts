@@ -20,6 +20,25 @@ ruleTester.run('house/require-service-of', requireServiceOf, {
       errors: [ERROR],
     },
     {
+      code: "import { FileSystem } from 'effect'; const failing = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => { return { ...fileSystem, remove }; };",
+      errors: [
+        {
+          message: 'Wrap this service value in `Service.of({ … })`, so it is checked against the shape of the service it implements.',
+        },
+      ],
+      name: 'a function that returns a service of Effect as a literal',
+    },
+    {
+      code: "import type { Path } from 'effect'; function posix(): Path.Path { if (cached) { return known; } return { join, sep: '/' }; }",
+      errors: [ERROR],
+      name: 'a function declaration with a type-only import',
+    },
+    {
+      code: "import type { HttpClient } from 'effect/http'; const offline = (): HttpClient.HttpClient => ({ execute });",
+      errors: [ERROR],
+      name: 'a service of a subpath, from an expression body',
+    },
+    {
       code: 'const context = Context.make(Viewer, { origin, userId });',
       errors: [ERROR],
     },
@@ -65,6 +84,18 @@ ruleTester.run('house/require-service-of', requireServiceOf, {
     },
   ],
   valid: [
+    {
+      code: "import { FileSystem } from 'effect'; const failing = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => { return FileSystem.FileSystem.of({ ...fileSystem, remove }); };",
+      name: 'a function that wraps the literal it returns',
+    },
+    {
+      code: "import { FileSystem } from 'effect'; const size = (): FileSystem.File.Info => ({ size });",
+      name: 'a type of the module that is no service',
+    },
+    {
+      code: "import type { FileSystem } from './file-system.ts'; const own = (): FileSystem.FileSystem => ({ read });",
+      name: 'a type of another module by the same name',
+    },
     'const layer = Layer.succeed(DraftAccess, DraftAccess.of({ composition }));',
     'const context = Context.make(Viewer, Viewer.of({ origin, userId }));',
     'const program = Effect.provideService(effect, Viewer, viewer);',

@@ -20,6 +20,16 @@ ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
       errors: [ERROR],
     },
     {
+      code: 'const log = Layer.effectDiscard(Effect.gen(function* () { yield* Stream.runForEach(events, record).pipe(Effect.forkScoped); }));',
+      errors: [
+        {
+          message:
+            'A fiber forked while a layer is built runs for the lifetime of the runtime, outside every request. Do the work in the request that causes it. A fiber that serves a resource the layer owns (the reader of its connection) is forked by the function that opens the resource, in the resource’s scope, never in the layer.',
+        },
+      ],
+      name: 'the message names the fork that is allowed',
+    },
+    {
       code: 'const poller = Layer.effect(Poller, Effect.gen(function* () { const fiber = yield* Effect.forkDetach(poll); return { fiber }; }));',
       errors: [ERROR],
     },
@@ -79,5 +89,9 @@ ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
     'const log = Layer.effectDiscard(Effect.gen(function* () { yield* register(tool); }));',
     'const waiting = Effect.gen(function* () { const fiber = yield* Effect.forkScoped(wait); return yield* Fiber.join(fiber); });',
     'const bus = Layer.effect(Events, makeEventBus());',
+    {
+      code: 'const openConnection = Effect.fnUntraced(function* () { const socket = yield* open(url); yield* read(socket).pipe(Effect.forkScoped); return socket; }); const connection = Layer.effect(Connection, openConnection());',
+      name: 'the reader of a resource, forked in the scope of the function that opens it',
+    },
   ],
 });

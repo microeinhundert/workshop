@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { AnswerRecord } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Layer, Path, pipe, Predicate, Ref, Schema, String } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { planCommand } from '#src/app/cli/plan-command.ts';
@@ -15,9 +14,7 @@ import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 /**
  * The `plan` command line, run on the given arguments.
  */
-const plan = Command.runWith(planCommand, {
-  version: '0.0.0',
-});
+const plan = commandRuns(planCommand);
 
 // A test console per case, so each reads only what its own run printed.
 layer(Layer.merge(AnswerRecord.layer, NodeServices.layer), {

@@ -98,10 +98,8 @@ const installedClangTidies = Effect.fnUntraced(function* (knownRoots: readonly s
   const named = yield* brewRoot;
   const roots = Array.dedupe(Array.prependAll(knownRoots, Option.toArray(named)));
 
-  const candidates = Array.flatMap(roots, (root) => {
-    return Array.map(LLVM_FORMULAS, (formula) => {
-      return path.join(root, 'opt', formula, 'bin', 'clang-tidy');
-    });
+  const candidates = Array.cartesianWith(roots, LLVM_FORMULAS, (root, formula) => {
+    return path.join(root, 'opt', formula, 'bin', 'clang-tidy');
   });
 
   return yield* Effect.filter(
@@ -243,19 +241,9 @@ const unfinishedRun = (request: TidyRequest, name: string) => {
  * grace to end, and an analysis that of a read.
  */
 const commandOf = (binary: string, request: TidyRequest) => {
-  return Option.match(request.fixes, {
-    onNone: () => {
-      return ChildProcess.make(binary, argumentsOf(request), {
-        forceKillAfter: PROCESS_GRACE,
-        stdin: 'ignore',
-      });
-    },
-    onSome: () => {
-      return ChildProcess.make(binary, argumentsOf(request), {
-        forceKillAfter: WRITE_GRACE,
-        stdin: 'ignore',
-      });
-    },
+  return ChildProcess.make(binary, argumentsOf(request), {
+    forceKillAfter: Option.isSome(request.fixes) ? WRITE_GRACE : PROCESS_GRACE,
+    stdin: 'ignore',
   });
 };
 

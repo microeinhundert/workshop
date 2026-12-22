@@ -2,7 +2,7 @@ import { Context, Duration, Effect, type Function, Layer, Predicate, Schema, typ
 import { type Browser, chromium, type Page } from 'playwright';
 
 import { chromeSwitches } from '#src/features/reference/lib/chrome-switches.ts';
-import { playwrightStep } from '#src/features/reference/lib/playwright-step.ts';
+import { playwrightClose, playwrightStep } from '#src/features/reference/lib/playwright-step.ts';
 import type { BenchRun, ReferenceBrowserPort, ReferenceSession } from '#src/features/reference/model/reference-browser-port.ts';
 import { ReferencePageFailed, type ReferencePageHung } from '#src/features/reference/model/reference-failures.ts';
 
@@ -53,11 +53,10 @@ const step = <Value>(name: string, run: Function.LazyArg<Promise<Value>>, work: 
 };
 
 /**
- * Closes what Playwright opened once its scope ends; a close that fails leaves nothing to answer, since the work's own
- * outcome is settled.
+ * Closes what Playwright opened once its scope ends, bounded by `STEP_TIMEOUT`.
  */
 const closing = (close: Function.LazyArg<Promise<void>>) => {
-  return step('close', close).pipe(Effect.ignore);
+  return playwrightClose(close, STEP_TIMEOUT);
 };
 
 /**

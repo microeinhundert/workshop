@@ -1,8 +1,9 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References, typeReferences } from '../../shared/lib/references.ts';
+import { annotatedReturnType, returnedExpressions } from '../../shared/lib/result-functions.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -159,28 +160,76 @@ const literalServiceValue = (references: References, call: ESTree.CallExpression
 };
 
 /**
+ * The services of Effect whose type and key share a name, by the type a function is annotated with.
+ */
+const SERVICE_TYPES = ['FileSystem.FileSystem', 'HttpClient.HttpClient', 'KeyValueStore.KeyValueStore', 'Path.Path', 'Stdio.Stdio', 'Terminal.Terminal'];
+
+/**
+ * The packages that export those services.
+ */
+const SERVICE_PACKAGES = ['effect', 'effect/http', 'effect/persistence'];
+
+/**
+ * Whether a type annotation names a service of Effect.
+ */
+const isServiceType = (references: References, type: ESTree.TSType): boolean => {
+  return type.type === 'TSTypeReference' && isReferenceTo(references, type.typeName, SERVICE_TYPES);
+};
+
+/**
+ * The object literals a function annotated with a service of Effect returns.
+ */
+const returnedServices = ({ sourceCode }: Context, fn: ESTree.Node): readonly ESTree.ObjectExpression[] => {
+  const references = typeReferences(packageReferences(sourceCode, ...SERVICE_PACKAGES));
+
+  const returnsService = Option.exists(annotatedReturnType(fn), (type) => {
+    return isServiceType(references, type);
+  });
+
+  if (!returnsService) {
+    return [];
+  }
+
+  return pipe(returnedExpressions(sourceCode, fn), Array.map(objectLiteral), Array.getSomes);
+};
+
+/**
  * Requires a service value written as an object literal to be wrapped in `Service.of({ … })`, as Effect's service
  * guide does, so the literal is checked against the service's shape where it is written. The literal may be given
  * directly or through `satisfies` or a type assertion, returned by the thunk of `Layer.sync` or by the generator of the
- * `Effect.gen` that `Layer.effect` takes, and the constructor may be curried (`Layer.succeed(Service)({ … })`).
+ * `Effect.gen` that `Layer.effect` takes, and the constructor may be curried (`Layer.succeed(Service)({ … })`). A
+ * function annotated with a service of Effect (`(): FileSystem.FileSystem`) returns one the same way.
  */
 export const requireServiceOf = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect');
 
-    return {
-      CallExpression: (node) => {
-        const literal = literalServiceValue(references, node);
-
-        if (Option.isNone(literal)) {
-          return;
-        }
-
+    /**
+     * Reports each object literal that is a service value.
+     */
+    const report = (literals: readonly ESTree.ObjectExpression[]) => {
+      Array.forEach(literals, (node) => {
         context.report({
           messageId: 'serviceOf',
-          node: literal.value,
+          node,
         });
+      });
+    };
+
+    /**
+     * Reports the object literals a function returns as a service of Effect.
+     */
+    const checkFunction = (fn: ESTree.Node) => {
+      report(returnedServices(context, fn));
+    };
+
+    return {
+      ArrowFunctionExpression: checkFunction,
+      CallExpression: (node) => {
+        report(Option.toArray(literalServiceValue(references, node)));
       },
+      FunctionDeclaration: checkFunction,
+      FunctionExpression: checkFunction,
     };
   },
   meta: {

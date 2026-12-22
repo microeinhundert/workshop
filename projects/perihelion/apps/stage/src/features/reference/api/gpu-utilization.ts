@@ -1,5 +1,5 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { Array, Effect, Option, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import { PROCESS_GRACE, runBoundedProcess } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Option, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GpuUtilizationUnreadable } from '#src/features/reference/model/reference-failures.ts';
@@ -15,6 +15,11 @@ const StatisticsLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteral
  * Reads a line as the line of the performance statistics, none where it is not that line.
  */
 const decodeStatisticsLine = Schema.decodeOption(StatisticsLine);
+
+/**
+ * How long one run of `ioreg` is waited for, which answers in well under a second.
+ */
+const SAMPLE_DEADLINE = Duration.seconds(10);
 
 /**
  * What a failure to read the utilization adds to its reason.
@@ -43,19 +48,20 @@ const requireDeviceUtilization = (printed: string): Result.Result<number, GpuUti
 
 /**
  * How busy the GPU is now, in percent, as the IOAccelerator's performance statistics count it (no root needed): one run
- * of `ioreg -r -d 1 -c IOAccelerator`. Fails with `GpuUtilizationUnreadable` where `ioreg` does not run or prints no
- * utilization.
+ * of `ioreg -r -d 1 -c IOAccelerator`. Fails with `GpuUtilizationUnreadable` where `ioreg` does not run, does not end
+ * within ten seconds or prints no utilization.
  */
 export const gpuUtilization = Effect.gen(function* () {
-  const run = yield* runProcess(
+  const run = yield* runBoundedProcess(
     ChildProcess.make('ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator'], {
       forceKillAfter: PROCESS_GRACE,
       stdin: 'ignore',
     }),
+    SAMPLE_DEADLINE,
   ).pipe(
-    Effect.mapError((cause) => {
+    Effect.mapError(({ message }) => {
       return GpuUtilizationUnreadable.make({
-        message: `ioreg did not run (${cause.message}), ${UNREADABLE_CONSEQUENCE}`,
+        message: `ioreg ${message}, ${UNREADABLE_CONSEQUENCE}`,
       });
     }),
   );

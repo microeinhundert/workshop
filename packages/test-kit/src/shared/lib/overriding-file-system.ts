@@ -56,7 +56,6 @@ const DERIVATIONS: readonly Derivation[] = [
  * a derived method is overridden by a spread over the result.
  */
 export const overridingFileSystem = (fileSystem: FileSystem.FileSystem, overrides: Partial<CoreMethods>): FileSystem.FileSystem => {
-  // oxlint-disable-next-line house/prefer-struct-assign -- `Struct.assign` types every key of `Partial` overrides as optional, which is no `FileSystem`
   const replaced: FileSystem.FileSystem = {
     ...fileSystem,
     ...overrides,

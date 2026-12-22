@@ -41,4 +41,15 @@ layer(NodeServices.layer)('The page generator of a docs contribution’s test ru
       assert.include(failure.message, 'exit code 3');
     });
   });
+
+  it.effect('fails with PagesNotGenerated, naming the signal, when a signal ends the generator', () => {
+    return Effect.gen(function* () {
+      const directory = yield* appWithGenerator("process.kill(process.pid, 'SIGKILL');\n");
+      const failure = yield* Effect.flip(generatePages(directory));
+
+      assert.instanceOf(failure, PagesNotGenerated);
+      assert.include(failure.message, 'node src/app/cli.ts');
+      assert.include(failure.message, 'was ended by SIGKILL');
+    });
+  });
 });

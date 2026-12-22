@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { AnswerRecord, unindent } from '@microeinhundert/effect-kit';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, FileSystem, Function, Layer, Match, Option, Path, pipe, Schema, String } from 'effect';
-import { Command } from 'effect/cli';
 
 import { runCommand } from '#src/app/cli/run-command.ts';
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
@@ -17,9 +17,7 @@ import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 /**
  * The `run` command line, run on the given arguments.
  */
-const run = Command.runWith(runCommand, {
-  version: '0.0.0',
-});
+const run = commandRuns(runCommand);
 
 /**
  * How long the run against the fixture site may take: four Playwright runs, each starting the fixture site and

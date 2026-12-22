@@ -16,7 +16,8 @@ import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
 const EDITOR_TARGET = 'PerihelionEditor';
 
 /**
- * The bounds of an unattended run (the engine's `unreal-headless-run` skill): it fails with exit code 124 after an
+ * The bounds of an unattended run, one in agent mode (the engine's `unreal-headless-run` skill), which the editor and
+ * the game are not, since a person or the Director is at them: it fails with exit code 124 after an
  * hour, and with 125 after ten minutes without a line of log, since the first run compiles shaders for many minutes.
  */
 const UNATTENDED_BOUNDS = ['-ExitTimeout=3600', '-NoProgressTimeout=600'];
@@ -44,18 +45,36 @@ const COMPILE_DATABASE_DEADLINE = Duration.minutes(30);
 const ENGINE_SWITCHES = ['-notraceserver', '-culture=en'];
 
 /**
+ * The switches of every run but the editor a person opens, the game a person plays included: those of every run, and,
+ * for this run alone, none of the three things an editor run that is no commandlet reaches the internet for (issue
+ * #2491, ADR 0037):
+ *
+ * - The editor's usage data, which it sends to `datarouter.ol.epicgames.com` (`FEngineAnalytics::Initialize`, gated on
+ *   `UEditorEngine::AreEditorAnalyticsEnabled`, which reads `bSendUsageData` of `UAnalyticsPrivacySettings` in
+ *   `EditorSettings.ini`); off, a crash report's client is also started with `-NoAnalytics` (`MacPlatformMisc.cpp`).
+ * - The Fab plugin, which signs in through the EOS SDK as it starts (`FabAuthentication::Init`), fetching the SDK's
+ *   configuration from Epic and starting an EOS analytics session; nothing of the stage uses it.
+ * - The home panel, which asks `www.google.com/generate_204` every few seconds whether the internet answers
+ *   (`SHomeScreen::CheckInternetConnection`), behind the read-only `HomeScreen.EnableHomeScreen`.
+ *
+ * None of them is saved: the editor a person opens keeps the owner's own choices (Editor Preferences, Privacy, Usage
+ * Data; the Fab plugin; the home panel).
+ */
+const OFFLINE_SWITCHES = [...ENGINE_SWITCHES, '-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
+
+/**
  * The environment of a run that adds nothing to what it inherits.
  */
 const INHERITED = {};
 
 /**
- * The environment of an unattended run of the editor binary: it skips the check of every platform's SDK that the editor
- * starts UnrealBuildTool for (`-Mode=ValidatePlatforms -AllPlatforms`), whose reports of the Win64, Linux and Wasm SDKs
- * a Mac never has read like errors, and takes every platform as valid, as the engine does for its programs
- * (`NeedsToRunSetupPlatformsUBT` in `TargetPlatformManagerModule.cpp`). The editor a person opens keeps the check, so
- * its platform menus stay true.
+ * The environment of every run of the editor binary but the editor a person opens: it skips the check of every
+ * platform's SDK that the editor starts UnrealBuildTool for (`-Mode=ValidatePlatforms -AllPlatforms`), whose reports of
+ * the Win64, Linux and Wasm SDKs a Mac never has read like errors, and takes every platform as valid, as the engine
+ * does for its programs (`NeedsToRunSetupPlatformsUBT` in `TargetPlatformManagerModule.cpp`). The editor a person opens
+ * keeps the check, so its platform menus stay true.
  */
-const UNATTENDED = {
+const NO_SDK_CHECK = {
   UE_SKIP_UBT_SDK_SETUP: '1',
 };
 
@@ -102,7 +121,7 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
   return {
     args: [
       stage.project,
-      ...ENGINE_SWITCHES,
+      ...OFFLINE_SWITCHES,
       '-run=PerihelionGenerate',
       ...Option.match(steps, {
         onNone: Function.constant([]),
@@ -117,7 +136,7 @@ export const generateRun = (engine: UnrealEngine, stage: StageLayout, steps: Opt
     command: engine.editorCommandLine,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,
-    environment: UNATTENDED,
+    environment: NO_SDK_CHECK,
     title: 'The Generator',
   };
 };
@@ -143,11 +162,11 @@ const testsMatched = (prefix: Option.Option<string>) => {
  */
 export const testRun = (engine: UnrealEngine, stage: StageLayout, prefix: Option.Option<string>): EngineRun => {
   return {
-    args: [stage.project, ...ENGINE_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
+    args: [stage.project, ...OFFLINE_SWITCHES, '-AgentMode', '-nullrhi', `-ExecCmds=Automation RunTests ${testsMatched(prefix)}; SoftQuit`, `-ReportExportPath=${stage.automationReport}`, ...UNATTENDED_BOUNDS],
     command: engine.editorCommandLine,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,
-    environment: UNATTENDED,
+    environment: NO_SDK_CHECK,
     title: 'The Automation tests',
   };
 };
@@ -210,11 +229,11 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
  */
 export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Resolution): EngineRun => {
   return {
-    args: [stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
+    args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
     command: engine.editor,
     cwd: stage.root,
     deadline: Duration.infinity,
-    environment: UNATTENDED,
+    environment: NO_SDK_CHECK,
     title: 'The game',
   };
 };
@@ -227,11 +246,11 @@ export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Re
  */
 export const captureRun = (engine: UnrealEngine, stage: StageLayout, request: CaptureRequest): EngineRun => {
   return {
-    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
+    args: Array.flatten([[stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(request.resolution)], placementSwitches(capturePlacement(request)), ['-AgentMode'], captureSwitches(request, stage.captures), UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,
-    environment: UNATTENDED,
+    environment: NO_SDK_CHECK,
     title: 'The capture',
   };
 };
@@ -252,11 +271,11 @@ interface BenchedRun {
  */
 export const benchRun = (engine: UnrealEngine, stage: StageLayout, { commands, placement, resolution }: BenchedRun): EngineRun => {
   return {
-    args: Array.flatten([[stage.project, ...ENGINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
+    args: Array.flatten([[stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution)], placementSwitches(placement), ['-AgentMode', '-csvGpuStats', `-ExecCmds=${Array.join(commands, ',')}`], UNATTENDED_BOUNDS]),
     command: engine.editor,
     cwd: stage.root,
     deadline: UNATTENDED_DEADLINE,
-    environment: UNATTENDED,
+    environment: NO_SDK_CHECK,
     title: 'The bench',
   };
 };

@@ -24,6 +24,13 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 
 `changedSource(built, current)` returns the first added, removed or edited path in lexical order, or `Option.none()` when the records agree. Both functions belong to the Node entry.
 
+### Folder walks
+
+- `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it.
+- `folderEntries(folder, isListed?)` lists one folder with the own type of each entry. The platform's `readDirectoryEntries` may answer `Unknown`; here no entry is.
+
+Both work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
+
 ### LookupTable
 
 A static table read by a key that is not a literal. `Record.get` infers its key type from the record, so an exact-key table (`as const`, `satisfies`) rejects a `string` key, and a table annotated as a dictionary loses its keys and the value type of each key. `LookupTable` keeps both and reads by any string.
@@ -61,7 +68,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
-- `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`); a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
+- `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
 
 ### runBoundedProcess
 

@@ -1,5 +1,5 @@
-import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
-import { Array, Console, Effect, Function } from 'effect';
+import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageView, TransportSeconds, type ViewCommand, ViewZoom } from '@microeinhundert/perihelion-remote-control';
+import { Array, Console, Effect, Function, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
@@ -61,6 +61,36 @@ const getStateCommand = Command.make(
   },
   getState,
 ).pipe(Command.withDescription('Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, and where each channel’s values come from'));
+
+/**
+ * Writes what the stage's API is as one line of JSON.
+ */
+const encodeApi = Schema.encodeEffect(Schema.fromJsonString(StageApi));
+
+/**
+ * Prints what the stage's API is, its version and its own WebSocket messages, as one line of JSON in the client's
+ * words.
+ */
+const getApi = Effect.fn('getApi')(function* ({ webSocket }: ConnectionFlags) {
+  const api = yield* onStage(webSocket, (stageRemote) => {
+    return stageRemote.api;
+  });
+
+  const line = yield* encodeApi(api).pipe(Effect.orDie);
+
+  yield* Console.log(line);
+});
+
+/**
+ * `remote get-api`: prints what the stage's API is as JSON.
+ */
+const getApiCommand = Command.make(
+  'get-api',
+  {
+    webSocket: webSocketFlag,
+  },
+  getApi,
+).pipe(Command.withDescription('Print the stage’s API as JSON: its version, which a client compares with the one it was built for, and the stage’s own WebSocket messages'));
 
 /**
  * Shows the stage from a View, turned, tilted and zoomed.
@@ -187,6 +217,6 @@ const nextActCommand = Command.make(
  * `remote`: changes and reads the running stage over Remote Control, in a lighting desk's words and units.
  */
 export const remoteCommand = Command.make('remote').pipe(
-  Command.withSubcommands([infoCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, releaseCommand, getPropertyCommand]),
+  Command.withSubcommands([infoCommand, getApiCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, releaseCommand, getPropertyCommand]),
   Command.withDescription('Change and read the running stage (npm run unreal:game) over Remote Control'),
 );

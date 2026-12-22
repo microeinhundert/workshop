@@ -12,7 +12,9 @@
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/RunResult.h"
+#include "SceneViewExtension.h"
 
+#include "Capture/RenderedSize.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/LaunchSwitches.h"
@@ -170,12 +172,16 @@ void APerihelionStage::BeginPlay()
 		return WeakStage.IsValid() ? WeakStage->GetState() : FPerihelionStageState();
 	});
 
+	RenderedSizeLog = FRenderedSize::Start();
+
 	ShowFrame();
 	PlaceCamera();
 }
 
 void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 {
+	RenderedSizeLog.Reset();
+
 	if (Subscriptions)
 	{
 		Subscriptions->Stop();
@@ -300,6 +306,12 @@ void APerihelionStage::NextAct(const FPerihelionNextAct& Command)
 FPerihelionStageState APerihelionStage::GetState() const
 {
 	return Desk->State();
+}
+
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Remote Control calls the stage actor's functions on its object, as it calls the other nine; a static function is the class's, not the actor's.
+FPerihelionApi APerihelionStage::GetApi() const
+{
+	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage}};
 }
 
 void APerihelionStage::ShowFrame()

@@ -20,6 +20,11 @@ const ELEMENT_START = /^([A-Za-z_]\w*)\[/u;
 const ELEMENT_OPERATOR = /^\+?=/u;
 
 /**
+ * Whether a part of a word is literal text.
+ */
+const isLiteral = Schema.is(Literal);
+
+/**
  * The part of a literal from `start` to `end`, none when it is empty.
  */
 const literalSlice = (literal: Literal, start: number, end: number) => {
@@ -144,7 +149,7 @@ const scanSubscript = (word: Word, from: number) => {
   return pipe(
     word.parts,
     Array.reduce(start, (state, part, index): SubscriptScan => {
-      if (Option.isSome(state.close) || !Schema.is(Literal)(part)) {
+      if (Option.isSome(state.close) || !isLiteral(part)) {
         return state;
       }
 
@@ -179,7 +184,7 @@ const subscriptClose = (word: Word, from: number) => {
 export const openSubscriptDepth = (word: Word) => {
   return pipe(
     Array.head(word.parts),
-    Option.filter(Schema.is(Literal)),
+    Option.filter(isLiteral),
     Option.flatMap((first) => {
       return pipe(first.text, String.match(ELEMENT_START));
     }),
@@ -274,7 +279,7 @@ const elementAssignmentOf = (word: Word, first: Literal) => {
 export const assignmentOf = (word: Word) => {
   return pipe(
     Array.head(word.parts),
-    Option.filter(Schema.is(Literal)),
+    Option.filter(isLiteral),
     Option.flatMap((first) => {
       const plain = pipe(
         first.text,

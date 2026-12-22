@@ -30,7 +30,6 @@
     "@effect/vitest": "4.2.1",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/typescript-config": "*",
-    "@microeinhundert/workspaces": "*",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",

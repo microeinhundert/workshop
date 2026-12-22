@@ -198,7 +198,7 @@ const siteLaneProblems = (lanes: Lanes, target: Target, index: number): readonly
     Array.sort(String.Order),
   );
 
-  if (deployed.length < 2) {
+  if (!Predicate.isTupleOfAtLeast(deployed, 2)) {
     return [];
   }
 

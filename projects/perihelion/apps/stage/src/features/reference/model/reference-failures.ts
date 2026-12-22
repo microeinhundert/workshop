@@ -22,6 +22,26 @@ export class ModuleScriptMissing extends Schema.TaggedError<
 }
 
 /**
+ * A file of the reference could not be read or written: the page or its hook, a frame, the frames' manifest or a
+ * benchmark's report.
+ */
+export class ReferenceFilesUnusable extends Schema.TaggedError<
+  ReferenceFilesUnusable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ReferenceFilesUnusable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A step of the reference page did not settle by its deadline, as a hook whose promise never settles does: the message
  * names the step and the deadline.
  */

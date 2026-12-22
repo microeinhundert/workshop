@@ -7,7 +7,7 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
  * Where the engine runs of every checkout of the host take their turn on the Mac, under the home folder: among the
  * caches, since a line left there by a reset host holds nothing a later run needs.
  */
-const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine';
+const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
 
 /**
  * The layout of the stage's Unreal project in a folder, its runs taking their turn on the engine line in the given

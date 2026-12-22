@@ -36,6 +36,7 @@ The stage plays like a lighting desk: playback plays the built-in Score from the
 
 | Operation                                    | What it does                                                                                                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`                                        | Reads the API's version and the stage's own WebSocket messages, from a stage of any version.                                                   |
 | `setTransport({ isPlaying, rate, seconds })` | Moves the transport to a moment of the Score (0 to 90 seconds), held or playing at a rate from 0 to 8 (1 plays it at 128 BPM).                 |
 | `setView({ pitch, view, yaw, zoom })`        | Shows the stage from one of the eight Views, turned and tilted in degrees (tilt -75 to 70) and zoomed (1 to 7).                                |
 | `nextAct`                                    | Jumps the transport to the start of the next Act.                                                                                              |
@@ -66,10 +67,19 @@ Each operation fails with one of:
 - `RemoteCommandRefused`: the stage's guard answered 403 to a command, naming the field (`field`, such as `Command.Fixtures[1].Index`, read from the answer's own `field` key, never from the reason's words, and checked against the key the guard's C++ writes) and its reason (`message`); a 403 without the key is a `RemoteCallRefused`; a stage built from other C++ than the client knows can still refuse what the client checked.
 - `RemoteCallRefused`: Remote Control answered any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow; its message carries the status and Unreal's reason. The client follows no redirect and fails on one the same way, naming its status and target, and it tells `fetch` not to follow one, so a command is not carried to another host. An HTTP client the context gives that follows redirects itself (one built with `HttpClient.followRedirects`) does so before the client sees the answer: following one is the caller's choice, never the default.
 - `RemoteAnswerUnreadable`: the answer, or a pushed state, was not the JSON the operation expects.
+- `StageVersionUnsupported`: the stage speaks another version of its API (`stageVersion`) than this client is built for (`clientVersion`, `STAGE_API_VERSION`); no command was sent. Build the stage again and restart it, or update the client.
+
+### The version of the stage's API
+
+The client is built for one version, `STAGE_API_VERSION`, and takes no other, a higher one neither: the stage raises its version with every change a client would see, whether it adds, removes or renames, so no number says that a stage only adds to what the client knows.
+
+- It asks (`GetApi`) before the first operation that needs it, and never per call: once for the operations of a `StageRemote`, and once for `stateChanges` before its first subscription. A WebSocket connection that does both asks twice, which costs it one short request. A question that failed is asked again by the next operation.
+- `api` and `info` ask nothing first, so a program can say which stage it met.
+- Over HTTP a client that already asked does not notice a stage that is restarted in another version; build a new layer to ask again. Over WebSocket the connection ends with the stage.
 
 ## Limits
 
-- The stage actor's functions (every operation but `readProperty` and `info`) answer only once the stage actor `PerihelionStage` is in the map.
+- The stage actor's functions (every operation but `info`; `readProperty` asks for the version first) answer only once the stage actor `PerihelionStage` is in the map.
 - The stage's guard refuses every property write and every read of another property or object, so the client offers neither.
 - `stateChanges` needs the WebSocket connection: HTTP carries no pushes.
 - Remote Control listens on the loopback address only, so the client reaches a stage on the same Mac.

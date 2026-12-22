@@ -1,8 +1,7 @@
 #pragma once
 
-#include "Containers/Set.h"
+#include "Containers/Map.h"
 #include "Misc/Guid.h"
-#include "Misc/Optional.h"
 #include "Templates/Function.h"
 #include "Templates/SharedPointer.h"
 
@@ -15,8 +14,8 @@ namespace Perihelion
 {
 	/**
 	 * The WebSocket clients of Remote Control's own server that asked for the stage's state, and the pushes to them. A client sends `{"MessageName": "stage.subscribe", "Parameters": {}}` to
-	 * start and `stage.unsubscribe` to stop; it then gets `{"Type": "StageStateChanged", "State": <GetState's answer>}` at once and again whenever the state changed, at most `PushesPerSecond`
-	 * times a second. The routes take nothing else, change nothing on the stage and answer no other client.
+	 * start and `stage.unsubscribe` to stop; it then gets `{"Type": "StageStateChanged", "State": <GetState's answer>}` at once and again whenever the state changed from the one it was pushed
+	 * last, at most `PushesPerSecond` times a second, so no client gets the same state twice. The routes take nothing else, change nothing on the stage and answer no other client.
 	 */
 	class FStateSubscriptions : public TSharedFromThis<FStateSubscriptions>
 	{
@@ -33,11 +32,8 @@ namespace Perihelion
 		/** The push of a state: `{"Type": "StageStateChanged", "State": {...}}`, the state's fields named and written as `GetState` answers them, as UTF-8 JSON. */
 		static TArray<uint8> PushOf(const FPerihelionStageState& State);
 
-		/**
-		 * Whether a push is due: some client subscribes, the last push is at least a `PushesPerSecond` interval of real time ago, and the state differs from the last pushed, all decided before
-		 * anything is serialised.
-		 */
-		static bool IsPushDue(bool bHasSubscribers, double SecondsSincePush, const TOptional<FPerihelionStageState>& LastPushed, const FPerihelionStageState& State);
+		/** Where a push goes: to one client of Remote Control's WebSocket server. */
+		using FSend = TFunction<void(const FGuid& Client, const TArray<uint8>& Push)>;
 
 		/**
 		 * Registers the routes on Remote Control's WebSocket server, with where the stage's current state comes from for a client that subscribes; without the server's module loaded, nothing is
@@ -45,33 +41,39 @@ namespace Perihelion
 		 */
 		void Start(TFunction<FPerihelionStageState()> CurrentState);
 
+		/** Serves the subscribers through a sender of its own, with no route registered: what `Start` does once it found the server, through the server. */
+		void Serve(TFunction<FPerihelionStageState()> CurrentState, FSend Send);
+
 		/** Unregisters the routes and forgets every subscriber. */
 		void Stop();
 
 		/** Whether any client subscribes, so the stage makes no state for a push nobody receives. */
 		bool HasSubscribers() const;
 
-		/** Counts a span of real time, seconds, which a slowed or frozen world does not stretch, and pushes a state to every subscriber where a push is due. */
+		/**
+		 * Counts a span of real time, seconds, which a slowed or frozen world does not stretch, and, once the last push is at least a `PushesPerSecond` interval of real time ago, pushes a state to
+		 * every subscriber it differs for from the state that subscriber was pushed last, serialising it only where one does.
+		 */
 		void Publish(const FPerihelionStageState& State, double RealSeconds);
 
+		/** Adds a client and pushes it the current state, its first push. */
+		void Subscribe(const FGuid& Client);
+
+		/** Removes a client. */
+		void Unsubscribe(const FGuid& Client);
+
 	private:
-		/** Adds the client of a message and pushes it the current state. */
-		void Subscribe(const FRemoteControlWebSocketMessage& Message);
-
-		/** Removes the client of a message. */
-		void Unsubscribe(const FRemoteControlWebSocketMessage& Message);
-
 		/** Remote Control's web module, while the routes are registered. */
 		IWebRemoteControlModule* Module = nullptr;
 
 		/** Where the stage's current state comes from. */
 		TFunction<FPerihelionStageState()> CurrentState;
 
-		/** The subscribed clients. */
-		TSet<FGuid> Subscribers;
+		/** Where a push goes; none while nothing is served. */
+		FSend Send;
 
-		/** The state pushed last; none before the first push. */
-		TOptional<FPerihelionStageState> LastPushed;
+		/** The subscribed clients, each with the state it was pushed last. */
+		TMap<FGuid, FPerihelionStageState> Subscribers;
 
 		/** How long ago the last push went out, seconds. */
 		double SecondsSincePush = 0.0;

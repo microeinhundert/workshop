@@ -29,6 +29,7 @@ Each row names the entry that exports the modules.
 | `.`                  | `shared/lib/overriding-file-system.ts`                          | `overridingFileSystem`: a file system with core methods replaced and only the derived methods that read them built again, so a spread's stale `readFileString` or `glob` cannot bypass the override                                                        |
 | `.`                  | `shared/lib/listing-unknown.ts`                                 | `listingUnknown`: a file system whose listing types every entry `Unknown`, built with `overridingFileSystem` (so `glob` follows the new listing and the other methods are kept)                                                                            |
 | `.`                  | `shared/lib/sleeping-fiber.ts`                                  | `forkUntilSleeping`: a fork that waits until the effect under test sleeps, so the test clock moves past an existing timer; `untilSleeping` waits for the next sleep of a fiber it forked (below)                                                           |
+| `.`                  | `shared/lib/real-time.ts`                                       | `inRealTime(exchange, limit)`: runs an exchange with a real server or process on the real clock, with a test clock or without, and fails with a defect that names it after the limit, four seconds by default, before Vitest's own five                    |
 | `.`                  | `shared/lib/first-of.ts`                                        | The first item of a list as an effect that fails when the list is empty                                                                                                                                                                                    |
 | `.`                  | `shared/lib/unused-crypto.ts`                                   | Web Crypto services for a test that never reaches encryption                                                                                                                                                                                               |
 | `.`                  | `features/cli/lib/command-runs.ts`                              | `commandRuns`: runs of an `effect/cli` command on arguments under a colourless formatter, a failure of the command or of its arguments given as a whole instance (without the `Runtime.errorReported` mark `Command.runWith` leaves on it)                 |
@@ -69,7 +70,12 @@ const waited = Effect.fn(function* (poll: Effect.Effect<string>) {
 });
 ```
 
-It returns at once where the effect has ended, and takes only a fiber `forkUntilSleeping` forked.
+It returns at once where the effect has ended, and takes only a fiber `forkUntilSleeping` forked. What it counts as the next sleep:
+
+- One the effect opened after the clock woke it. An older one that is still pending, such as a deadline around the poll with little time left, does not count, however short it has become.
+- One no longer than `within`. A new sleep shorter than the one you mean counts too: move past that one first.
+
+Both waits fail the test with a defect that names the sleep they missed after four seconds of real time, before Vitest's own five are over; a test with a longer timeout can pass a longer limit as the last argument.
 
 ### Asserting that a fiber was interrupted
 
