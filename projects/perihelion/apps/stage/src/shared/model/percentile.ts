@@ -1,8 +1,9 @@
-import { Array, Order } from 'effect';
+import { Array, Function, Option, Order, pipe } from 'effect';
 
 /**
  * The value below which the given percent of the sorted values lie, by nearest rank: the value at rank
- * ⌈percent · count / 100⌉, so the 99th percentile of 100 values is the 99th smallest; none for no values.
+ * ⌈percent · count / 100⌉, so the 99th percentile of 100 values is the 99th smallest; none for no values, and for a
+ * percent that is not above 0 and at most 100.
  */
 export const percentile = (sorted: readonly number[], percent: number) => {
   return Array.get(sorted, Math.ceil((percent * sorted.length) / 100) - 1);
@@ -15,8 +16,11 @@ export const percentile = (sorted: readonly number[], percent: number) => {
 export const median = (values: readonly number[]) => {
   const sorted = Array.sort(values, Order.Number);
   const middle = (sorted.length - 1) / 2;
-  const lower = sorted[Math.floor(middle)] ?? 0;
-  const upper = sorted[Math.ceil(middle)] ?? 0;
 
-  return (lower + upper) / 2;
+  return pipe(
+    Option.zipWith(Array.get(sorted, Math.floor(middle)), Array.get(sorted, Math.ceil(middle)), (lower, upper) => {
+      return (lower + upper) / 2;
+    }),
+    Option.getOrElse(Function.constant(0)),
+  );
 };

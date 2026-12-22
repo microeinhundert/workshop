@@ -39,9 +39,9 @@ const MOST_SHARE = 1.05;
 /**
  * The least part of a shaft's own upper quartile it keeps at every station. An image takes the same share of its beam's
  * light at every distance, so the share stays even along the shaft: over captures of the twelve gobos, the prism, a
- * split colour wheel, the blades, the animation wheel and a half-closed iris the least station kept 0.787 of the upper
- * quartile, and this is four fifths of that. The quartile stands for the shaft where up to two stations flare, and
- * still where up to six of the nine go dark.
+ * split colour wheel, the blades, the animation wheel and a half-closed iris the least station kept 0.791 of the upper
+ * quartile (the prism over the second rotating gobo), and this is four fifths of that. The quartile stands for the
+ * shaft where up to two stations flare, and still where up to six of the nine go dark.
  */
 const LEAST_EVENNESS = 0.63;
 
@@ -217,7 +217,7 @@ const requireOpenLight = ({ file, stations }: ShaftPicture): Result.Result<reado
   if (darkest.value < LEAST_OPEN) {
     return Result.fail(
       OpenShaftDark.make({
-        message: `${file} shows an open shaft of ${darkest.value}/255 in ${named(darkest.station)}: it is at least ${LEAST_OPEN}/255 all along the middle of the picture, so place the camera beside a lit head's beam, before a dark part of the hall.`,
+        message: `${file} shows an open shaft of ${darkest.value}/255 in ${named(darkest.station)}: it is at least ${LEAST_OPEN}/255 all along the middle of the picture, so place the camera beside a lit head's beam, before a dark part of the hall, and give the picture of the open shaft first.`,
       }),
     );
   }
@@ -269,7 +269,7 @@ const measuredAgainst = (open: readonly [number, ...number[]]) => {
  */
 const requireNoneBrighter = (report: ShaftReport): Result.Result<ShaftReport, ShaftBrighterThanOpen> => {
   const brighter = Array.filterMap(report.shafts, ({ file, shares }) => {
-    const brightest = Array.min(byStation(shares), Order.flip(byValue));
+    const brightest = Array.max(byStation(shares), byValue);
 
     if (brightest.value <= MOST_SHARE) {
       return Result.failVoid;

@@ -107,7 +107,7 @@ const offCentre = (bright: string) => {
  */
 const openDark = (light: string) => {
   return OpenShaftDark.make({
-    message: `open.png shows an open shaft of ${light} of 9 from the top: it is at least 5/255 all along the middle of the picture, so place the camera beside a lit head's beam, before a dark part of the hall.`,
+    message: `open.png shows an open shaft of ${light} of 9 from the top: it is at least 5/255 all along the middle of the picture, so place the camera beside a lit head's beam, before a dark part of the hall, and give the picture of the open shaft first.`,
   });
 };
 
@@ -117,6 +117,15 @@ const openDark = (light: string) => {
 const brighter = (bright: string) => {
   return ShaftBrighterThanOpen.make({
     message: `${bright} of 9 from the top: an image only takes light from its beam, so give the picture of the open shaft first, of the same head at the same level.`,
+  });
+};
+
+/**
+ * The failure of an open picture with fewer pixels a side than there are places, by its size.
+ */
+const tooSmall = (size: string) => {
+  return ShaftPictureTooSmall.make({
+    message: `open.png is ${size}: a shaft is measured in 9 places, so a picture is at least 9 pixels wide and high.`,
   });
 };
 
@@ -201,6 +210,12 @@ describe('Shaft brightness', () => {
     assertFailure(requireShown(open, [OPEN]), offCentre('60/255 bright in the middle of place 1 of 9 from the top and 200/255'));
   });
 
+  it('refuses an open picture with a shaft nearly as bright at its edge', () => {
+    const open = columnsOf('open.png', [150, 0, 0, 0, 200, 0, 0, 0, 0]);
+
+    assertFailure(requireShown(open, [OPEN]), offCentre('200/255 bright in the middle of place 1 of 9 from the top and 150/255'));
+  });
+
   it('refuses an open picture whose shaft leaves the middle at one place, naming it', () => {
     const along = [0, 0, 0, 0, 200, 0, 0, 0, 0];
     const open = pictureOf('open.png', [along, along, along, along, along, along, [0, 0, 0, 200, 60, 0, 0, 0, 0], along, along]);
@@ -245,14 +260,11 @@ describe('Shaft brightness', () => {
   });
 
   it('refuses a picture with fewer pixels a side than there are places, by its size', () => {
-    const open = pictureOf('open.png', Array.replicate([0, 0, 0, 0, 200, 0, 0, 0, 0], 8));
+    const low = pictureOf('open.png', Array.replicate([0, 0, 0, 0, 200, 0, 0, 0, 0], 8));
+    const narrow = columnsOf('open.png', [0, 0, 0, 0, 200, 0, 0, 0]);
 
-    assertFailure(
-      requireShown(open, [open]),
-      ShaftPictureTooSmall.make({
-        message: 'open.png is 9 × 8: a shaft is measured in 9 places, so a picture is at least 9 pixels wide and high.',
-      }),
-    );
+    assertFailure(requireShown(low, []), tooSmall('9 × 8'));
+    assertFailure(requireShown(narrow, []), tooSmall('8 × 9'));
   });
 
   it('refuses a shaft brighter than the open one, as two pictures given the wrong way round show', () => {
@@ -267,6 +279,13 @@ describe('Shaft brightness', () => {
 
     assertSuccess(requireShown(OPEN, [OPEN, twentieth]), undefined);
     assertFailure(requireShown(OPEN, [more]), brighter('more.png is 105.5 % as bright as the open shaft in open.png in place 4'));
+  });
+
+  it('names the first of several shafts brighter than the open one', () => {
+    const first = shaftBefore('first.png', 0, evenly(220));
+    const second = shaftBefore('second.png', 0, evenly(240));
+
+    assertFailure(requireShown(OPEN, [first, second]), brighter('first.png is 110 % as bright as the open shaft in open.png in place 1'));
   });
 
   it('holds a shaft to its own upper quartile, so two bright places fail no even shaft', () => {
@@ -284,12 +303,12 @@ describe('Shaft brightness', () => {
     assert.deepStrictEqual([least?.darkest, least?.isShown], [5, true]);
   });
 
-  it('fails a shaft that falls toward the lens as the shader before the fix drew one, also where more of it is dark than lit', () => {
+  it('fails a shaft that falls toward the lens, also where more of it is dark than lit', () => {
     const gap = shaftBefore('gap.png', 0, [142, 142, 142, 142, 142, 126, 94, 50, 18]);
-    const long = shaftBefore('long.png', 0, [142, 142, 142, 142, 18, 18, 18, 18, 18]);
+    const long = shaftBefore('long.png', 0, [142, 142, 142, 18, 18, 18, 18, 18, 18]);
 
     assertFailure(requireShown(OPEN, [gap]), shaftsDark('1 shaft goes dark along the beam against the open one in open.png: gap.png (9 % as bright in place 9 of 9 from the top, where at least 44.73 % should show)'));
-    assertFailure(requireShown(OPEN, [long]), shaftsDark('1 shaft goes dark along the beam against the open one in open.png: long.png (9 % as bright in place 5 of 9 from the top, where at least 44.73 % should show)'));
+    assertFailure(requireShown(OPEN, [long]), shaftsDark('1 shaft goes dark along the beam against the open one in open.png: long.png (9 % as bright in place 4 of 9 from the top, where at least 44.73 % should show)'));
   });
 
   it('fails a shaft that falls steadily to a third, and takes one that falls by a quarter, as the gobos do', () => {
@@ -306,6 +325,12 @@ describe('Shaft brightness', () => {
 
     assert.deepStrictEqual(third?.shares, evenly(0.3333));
     assert.strictEqual(third?.least, 0.21);
+  });
+
+  it('names a share in percent without the digits its product runs to', () => {
+    const lost = shaftBefore('lost.png', 0, evenly(14));
+
+    assertFailure(requireShown(OPEN, [lost]), shaftsDark('1 shaft goes dark along the beam against the open one in open.png: lost.png (7 % as bright in place 1 of 9 from the top, where at least 8 % should show)'));
   });
 
   it('gives the open light to four decimals, the hall taken off it', () => {
