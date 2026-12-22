@@ -7,7 +7,6 @@ import { TestConsole } from 'effect/testing';
 
 import { GpuReport } from '#src/features/profile/model/gpu-report.ts';
 import { ProfileTooShort, ProfileUnreadable } from '#src/features/profile/model/profile-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { cutProfileText, profileText } from '#tests/helpers/gpu-profiles.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -115,11 +114,9 @@ layer(NodeServices.layer, {
       assertSuccess(enough.result, undefined);
       deepStrictEqual(
         failure,
-        asPrinted(
-          ProfileTooShort.make({
-            message: `${file} holds the GPU's passes of 3 frames, fewer than the 4 asked for: profile more frames, since the last two or three of a profile never hold any.`,
-          }),
-        ),
+        ProfileTooShort.make({
+          message: `${file} holds the GPU's passes of 3 frames, fewer than the 4 asked for: profile more frames, since the last two or three of a profile never hold any.`,
+        }),
       );
     });
   });
@@ -131,11 +128,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ProfileTooShort.make({
-            message: `${file} holds the GPU's passes of 0 frames, fewer than the 1 asked for: profile more frames, since the last two or three of a profile never hold any.`,
-          }),
-        ),
+        ProfileTooShort.make({
+          message: `${file} holds the GPU's passes of 0 frames, fewer than the 1 asked for: profile more frames, since the last two or three of a profile never hold any.`,
+        }),
       );
     });
   });
@@ -147,11 +142,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ProfileUnreadable.make({
-            message: `${file} ends without the header of all its columns, which the engine writes as it closes a profile: the run ended before that, by a crash or before the frames it was to profile were over, and its last frames are lost. Profile again, and let the run end only once its log says "Capture Ended".`,
-          }),
-        ),
+        ProfileUnreadable.make({
+          message: `${file} ends without the header of all its columns, which the engine writes as it closes a profile: the run ended before that, by a crash or before the frames it was to profile were over, and its last frames are lost. Profile again, and let the run end only once its log says "Capture Ended".`,
+        }),
       );
     });
   });
@@ -163,11 +156,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ProfileUnreadable.make({
-            message: `${file} has no column of a GPU pass (GPU/…): record the profile with -csvGpuStats.`,
-          }),
-        ),
+        ProfileUnreadable.make({
+          message: `${file} has no column of a GPU pass (GPU/…): record the profile with -csvGpuStats.`,
+        }),
       );
     });
   });

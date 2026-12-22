@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { type ProcessAnswer, signalled, standInSpawner, unobservedExit, unspawnableSpawner } from '@microeinhundert/test-kit';
+import { lostSpawner, type ProcessAnswer, signalled, unspawnableSpawner } from '@microeinhundert/test-kit';
 import { Array, Duration, Effect, Function, Option, PlatformError, Runtime } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -222,18 +222,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
 
   it.effect("within a deadline, fails with EngineRunUnfinished, naming the run and the platform's reason, where the program's end cannot be observed", () => {
     return Effect.gen(function* () {
-      const lost = standInSpawner(
-        unobservedExit(
-          PlatformError.systemError({
-            _tag: 'Unknown',
-            description: 'the child was lost',
-            method: 'exitCode',
-            module: 'ChildProcess',
-          }),
-        ),
-      );
-
-      const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lost), Effect.flip);
+      const failure = yield* runEngineWithin(EDITOR_RUN, DEADLINE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
 
       deepStrictEqual(
         failure,

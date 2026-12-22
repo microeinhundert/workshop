@@ -9,7 +9,6 @@ import { BenchIncomplete, BenchSettingUnset, ProfileUnreadable } from '#src/feat
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { UNCLEAN_RESULT_TEXT, withBench } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { cutProfileText, frameOf, profileText, switchTo } from '#tests/helpers/gpu-profiles.ts';
 import { type EngineWrites, flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -161,11 +160,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          BenchIncomplete.make({
-            message: `${path.join(project, 'Saved/Profiling/CSV/haze.csv')} holds the GPU's passes of 2 of the 3 rounds of variant base and of 2 of the 3 rounds of variant Perihelion.Air.Haze=0,r.VolumetricFog=1: the run ended early, or a round is shorter than its frames. Run it again, with longer --seconds.`,
-          }),
-        ),
+        BenchIncomplete.make({
+          message: `${path.join(project, 'Saved/Profiling/CSV/haze.csv')} holds the GPU's passes of 2 of the 3 rounds of variant base and of 2 of the 3 rounds of variant Perihelion.Air.Haze=0,r.VolumetricFog=1: the run ended early, or a round is shorter than its frames. Run it again, with longer --seconds.`,
+        }),
       );
     });
   });
@@ -204,11 +201,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          BenchSettingUnset.make({
-            message: 'The engine set r.MegaLigths and fx.Hase in no variant, so the times would compare the stage with itself: it knows no console variable of that name, or one it only reads. Check the spelling.',
-          }),
-        ),
+        BenchSettingUnset.make({
+          message: 'The engine set r.MegaLigths and fx.Hase in no variant, so the times would compare the stage with itself: it knows no console variable of that name, or one it only reads. Check the spelling.',
+        }),
       );
     });
   });

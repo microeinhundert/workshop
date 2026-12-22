@@ -1,19 +1,18 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { printedBy } from '@microeinhundert/test-kit';
+import { commandRuns, printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, Ref } from 'effect';
 import { Command } from 'effect/cli';
 
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
 
 layer(NodeServices.layer)('A flag that takes one of a few words', (it) => {
   it.effect('gives the word, and lists the words it takes in the help, where the shell completions read them too', () => {
     return Effect.gen(function* () {
       const taken = yield* Ref.make(Option.none<string>());
 
-      const run = runsOf(
+      const run = commandRuns(
         Command.make(
           'light',
           {

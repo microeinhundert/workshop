@@ -6,7 +6,6 @@ import { Array, Effect, FileSystem, Path, PlatformError, String } from 'effect';
 
 import { EngineResultUnreadable, RunFilesUnwritable } from '#src/shared/model/stage-failures.ts';
 import { CLEAN_RESULT_TEXT, runFilesStem, withCapture, withCaptureFiles, withEngineResult } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -47,11 +46,9 @@ layer(NodeServices.layer)('Capture command, where the files of its own run canno
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineResultUnreadable.make({
-            message: `The engine left no readable log ${stem}.log: NotFound: FileSystem.readFile (${stem}.log)`,
-          }),
-        ),
+        EngineResultUnreadable.make({
+          message: `The engine left no readable log ${stem}.log: NotFound: FileSystem.readFile (${stem}.log)`,
+        }),
       );
     });
   });
@@ -69,11 +66,9 @@ layer(NodeServices.layer)('Capture command, where the files of its own run canno
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RunFilesUnwritable.make({
-            message: `The folder ${runs} for the capture's own log and result file could not be made: AlreadyExists: FileSystem.makeDirectory (${runs}): a file stands in the way`,
-          }),
-        ),
+        RunFilesUnwritable.make({
+          message: `The folder ${runs} for the capture's own log and result file could not be made: AlreadyExists: FileSystem.makeDirectory (${runs}): a file stands in the way`,
+        }),
       );
       deepStrictEqual(Array.filter(lines, String.includes('-AgentCapture=')), []);
     });

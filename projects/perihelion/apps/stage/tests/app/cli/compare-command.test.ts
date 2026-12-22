@@ -1,20 +1,19 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { printedBy, readJson, temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, printedBy, readJson, temporaryDirectory } from '@microeinhundert/test-kit';
 import { png } from '@microeinhundert/test-kit/images';
 import { Array, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
 import sharp from 'sharp';
 
 import { compareCommand } from '#src/app/cli/compare-command.ts';
 import { NothingPaired, SideBySideFailed } from '#src/features/comparison/model/comparison-failures.ts';
-import { asPrinted, runsOf } from '#tests/helpers/command-runs.ts';
 import { inStage } from '#tests/helpers/stage-fixtures.ts';
 
 /**
  * The `compare` command line, run on the given arguments.
  */
-const compare = runsOf(compareCommand);
+const compare = commandRuns(compareCommand);
 
 /**
  * How the failure of a shot whose frames cannot be set side by side begins, before sharp's own text.
@@ -148,11 +147,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          NothingPaired.make({
-            message: NOTHING_PAIRED,
-          }),
-        ),
+        NothingPaired.make({
+          message: NOTHING_PAIRED,
+        }),
       );
     });
   });
@@ -164,11 +161,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          NothingPaired.make({
-            message: NOTHING_PAIRED,
-          }),
-        ),
+        NothingPaired.make({
+          message: NOTHING_PAIRED,
+        }),
       );
     });
   });
@@ -208,11 +203,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          SideBySideFailed.make({
-            message: String.concat(NOT_SIDE_BY_SIDE, said),
-          }),
-        ),
+        SideBySideFailed.make({
+          message: String.concat(NOT_SIDE_BY_SIDE, said),
+        }),
       );
 
       // sharp words what follows the colon; the test holds one piece of it.

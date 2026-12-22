@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { mistypedAt, refusalAt } from '@microeinhundert/test-kit';
 import { Effect, Schema, SchemaAST } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { mistypedAt, refusalAt } from '#tests/helpers/schema-issues.ts';
 
 /**
  * A command with one optional field as the stage reads it, its dimmer, under the field's name on the wire.

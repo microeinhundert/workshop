@@ -2,14 +2,13 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { PROCESS_GRACE, WRITE_GRACE } from '@microeinhundert/effect-kit';
-import { forkUntilSleeping, HANGING, printing, type ProcessAnswer, signalled, temporaryDirectory } from '@microeinhundert/test-kit';
+import { forkUntilSleeping, HANGING, LOST, printing, type ProcessAnswer, signalled, temporaryDirectory, UNSTARTABLE } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
-import { Array, Duration, Effect, Fiber, Function, Option, Ref, String, Tuple } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Duration, Effect, Fiber, Option, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { ClangTidyFailed, ClangTidyTimedOut, ClangTidyUnusable } from '#src/shared/model/lint-failures.ts';
-import { brewNaming, homebrewAnswers, homebrewWithLlvm, lineOf, linesOf, located, lostWhere, PINNED_LLVM, unstartableWhere } from '#tests/helpers/homebrew-fixtures.ts';
+import { brewNaming, homebrewAnswers, homebrewWithLlvm, linesOf, located, PINNED_LLVM } from '#tests/helpers/homebrew-fixtures.ts';
 import { OLDER_VERSION, PINNED_MAJOR } from '#tests/helpers/lint-fixtures.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -105,28 +104,10 @@ const CRASH_TAIL = Array.join(
 );
 
 /**
- * Runs an effect with its spawner wrapped to record, for each command, its line and the grace it gets to end once
- * stopped (`forceKillAfter`); for an effect run under `withScriptedProcesses`.
+ * Runs the clang-tidy found in a Homebrew root once, as the request says, its own run answering as `tidy` says: what
+ * the run answered, the command line it started last and the grace that got to end once stopped.
  */
-const recordingGraces = (graces: Ref.Ref<readonly (readonly [string, Duration.Input | undefined])[]>) => {
-  return Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
-    return ChildProcessSpawner.make((command) => {
-      const grace = ChildProcess.isStandardCommand(command) ? command.options.forceKillAfter : undefined;
-
-      return Effect.andThen(Ref.update(graces, Array.append(Tuple.make(lineOf(command), grace))), spawner.spawn(command));
-    });
-  });
-};
-
-/**
- * Runs the clang-tidy found in a Homebrew root once, as the request says, its own run answering as `tidy` says, with
- * its spawner wrapped as `around` says: what the run answered, and the command line it started last.
- */
-const ranOnce = Effect.fnUntraced(function* (
-  fixes: Option.Option<readonly string[]>,
-  tidy: ProcessAnswer,
-  around: <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => Effect.Effect<Value, Failure, ChildProcessSpawner.ChildProcessSpawner | Requirements> = Function.identity,
-) {
+const ranOnce = Effect.fnUntraced(function* (fixes: Option.Option<readonly string[]>, tidy: ProcessAnswer) {
   const root = yield* homebrewWithLlvm;
 
   const ran = Effect.flatMap(located([]), (clangTidy) => {
@@ -138,10 +119,12 @@ const ranOnce = Effect.fnUntraced(function* (
     });
   });
 
-  const { processes, result } = yield* withScriptedProcesses(around(ran), homebrewAnswers(brewNaming(root), printing(PINNED_LLVM), tidy));
+  const { processes, result } = yield* withScriptedProcesses(ran, homebrewAnswers(brewNaming(root), printing(PINNED_LLVM), tidy));
+  const { forceKillAfter, line } = Option.getOrThrow(Array.last(processes));
 
   return {
-    lastLine: Option.getOrThrow(Array.last(linesOf(processes))),
+    grace: forceKillAfter,
+    lastLine: line,
     result,
     tidy: `${root}/opt/llvm/bin/clang-tidy`,
   };
@@ -274,7 +257,7 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
 
   it.effect('fails with ClangTidyFailed, naming the file and why, where clang-tidy cannot be started for a run', () => {
     return Effect.gen(function* () {
-      const { result } = yield* ranOnce(NULLPTR_FIX, printing(''), unstartableWhere(String.endsWith(CUES)));
+      const { result } = yield* ranOnce(NULLPTR_FIX, UNSTARTABLE);
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
@@ -305,7 +288,7 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
   it.effect('says that a run applying fixes that a signal, its deadline or a lost process ended may have left the file partly fixed, to review before laying it out', () => {
     return Effect.gen(function* () {
       const { result: signalledRun } = yield* ranOnce(NULLPTR_FIX, signalled('SIGKILL'));
-      const { result: lostRun } = yield* ranOnce(NULLPTR_FIX, printing(''), lostWhere(String.endsWith(CUES)));
+      const { result: lostRun } = yield* ranOnce(NULLPTR_FIX, LOST);
       const timedOut = yield* timedOutOnce(NULLPTR_FIX);
       const failures = [yield* Effect.flip(Effect.fromResult(signalledRun)), yield* Effect.flip(Effect.fromResult(lostRun)), timedOut];
 
@@ -330,23 +313,10 @@ layer(NodeServices.layer)('clang-tidy', (it) => {
 
   it.effect('gives a run that applies fixes, which writes the sources, the grace of a writer to end once stopped, and an analysis that of a read', () => {
     return Effect.gen(function* () {
-      const graces = yield* Ref.make<readonly (readonly [string, Duration.Input | undefined])[]>([]);
+      const fixing = yield* ranOnce(NULLPTR_FIX, printing(''));
+      const analysing = yield* ranOnce(Option.none(), printing(''));
 
-      yield* ranOnce(NULLPTR_FIX, printing(''), recordingGraces(graces));
-      yield* ranOnce(Option.none(), printing(''), recordingGraces(graces));
-
-      const recorded = yield* Ref.get(graces);
-
-      const runs = Array.filter(recorded, ([line]) => {
-        return String.endsWith(line, CUES);
-      });
-
-      assert.deepStrictEqual(
-        Array.map(runs, ([, grace]) => {
-          return grace;
-        }),
-        [WRITE_GRACE, PROCESS_GRACE],
-      );
+      assert.deepStrictEqual([fixing.grace, analysing.grace], [WRITE_GRACE, PROCESS_GRACE]);
     });
   });
 });

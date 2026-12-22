@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { readJson, refusalAt, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
+import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
+import { refusalAt } from '@microeinhundert/test-kit';
 import { Array, Effect, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { againstStage } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
@@ -33,11 +33,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          RemoteRequestFailed.make({
-            message: String.concat('The stage cannot take this SetFixtures: ', refusalAt(['fixtures', 0, 'index'], 'index 55 is past the last head of apron, whose 55 heads are 0 to 54')),
-          }),
-        ),
+        RemoteRequestFailed.make({
+          message: String.concat('The stage cannot take this SetFixtures: ', refusalAt(['fixtures', 0, 'index'], 'index 55 is past the last head of apron, whose 55 heads are 0 to 54')),
+        }),
       );
       assert.deepStrictEqual(bodies, []);
     });
@@ -68,11 +66,9 @@ layer(NodeServices.layer, {
         },
       );
 
-      const expected = asPrinted(
-        ProgrammerTargetUnnamed.make({
-          message: 'Name the Fixtures to program: --id <0 to 497> for one, or --group <group> for a whole group, with --index <n> for one of it',
-        }),
-      );
+      const expected = ProgrammerTargetUnnamed.make({
+        message: 'Name the Fixtures to program: --id <0 to 497> for one, or --group <group> for a whole group, with --index <n> for one of it',
+      });
 
       deepStrictEqual(failures, [expected, expected, expected]);
       assert.deepStrictEqual([...unnamed.bodies, ...twice.bodies, ...indexAlone.bodies], []);

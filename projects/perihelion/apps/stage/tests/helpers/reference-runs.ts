@@ -1,10 +1,9 @@
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { forkUntilSleeping, printedBy } from '@microeinhundert/test-kit';
+import { commandRuns, forkUntilSleeping, printedBy } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { referenceCommand } from '#src/app/cli/reference-command.ts';
-import { runsOf } from '#tests/helpers/command-runs.ts';
 import { gpuSamples } from '#tests/helpers/gpu-samples.ts';
 import { referenceStageRoot } from '#tests/helpers/reference-fixtures.ts';
 import { inStage, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
@@ -13,7 +12,7 @@ import { BENCH_TIMESTAMPS, M2_MAX_RENDERER, standInReferenceBrowser } from '#tes
 /**
  * The `reference` command line, run on the given arguments.
  */
-const reference = runsOf(referenceCommand);
+const reference = commandRuns(referenceCommand);
 
 /**
  * How long apart the idle guard samples the GPU.

@@ -6,7 +6,6 @@ import { Array, Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ImagesUnlike, SequenceTooShort } from '#src/features/comparison/model/comparison-failures.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { writeGrey } from '#tests/helpers/grey-images.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -95,11 +94,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          SequenceTooShort.make({
-            message: `${folder} holds 1 frame (.png), and a change from frame to frame takes two: write a sequence with \`npm run unreal:capture -- --sequence <frames>\`.`,
-          }),
-        ),
+        SequenceTooShort.make({
+          message: `${folder} holds 1 frame (.png), and a change from frame to frame takes two: write a sequence with \`npm run unreal:capture -- --sequence <frames>\`.`,
+        }),
       );
     });
   });
@@ -123,11 +120,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          ImagesUnlike.make({
-            message: `${second} is 4 × 4 and ${third} is 4 × 2: only images of one size are compared, so capture both at one --resolution.`,
-          }),
-        ),
+        ImagesUnlike.make({
+          message: `${second} is 4 × 4 and ${third} is 4 × 2: only images of one size are compared, so capture both at one --resolution.`,
+        }),
       );
     });
   });

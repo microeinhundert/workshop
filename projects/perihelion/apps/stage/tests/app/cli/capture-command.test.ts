@@ -8,7 +8,6 @@ import { TestConsole } from 'effect/testing';
 
 import { CameraUnplaced, CaptureIncomplete } from '#src/shared/model/capture-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { builtStageRoot, engineRoot, inStage, passingTools, withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
@@ -114,11 +113,9 @@ layer(NodeServices.layer, {
         },
       );
 
-      const unplaced = asPrinted(
-        CameraUnplaced.make({
-          message: 'A camera placed by hand needs both --camera, where it stands, and --target, what it looks at.',
-        }),
-      );
+      const unplaced = CameraUnplaced.make({
+        message: 'A camera placed by hand needs both --camera, where it stands, and --target, what it looks at.',
+      });
 
       deepStrictEqual(failures, [unplaced, unplaced, unplaced]);
       assert.deepStrictEqual([...cameraOnly.lines, ...targetOnly.lines, ...lensOnly.lines], []);
@@ -219,11 +216,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          CaptureIncomplete.make({
-            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.json, front.perf.json`,
-          }),
-        ),
+        CaptureIncomplete.make({
+          message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.json, front.perf.json`,
+        }),
       );
     });
   });
@@ -267,11 +262,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          CaptureIncomplete.make({
-            message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.png, front.json`,
-          }),
-        ),
+        CaptureIncomplete.make({
+          message: `The capture ended without writing every file into ${project}/Saved/Agent; missing: front.png, front.json`,
+        }),
       );
     });
   });

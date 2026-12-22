@@ -7,7 +7,6 @@ import { TestConsole } from 'effect/testing';
 
 import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { runFilesStem, withCapture, withCaptureFiles } from '#tests/helpers/agent-runs.ts';
-import { asPrinted } from '#tests/helpers/command-runs.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -52,12 +51,10 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message:
-              "The capture logged 1 error (LogPerihelionStage 1), though it ended with 0: LogPerihelionStage: /Game/Generated/Materials/Laser.Laser failed to compile, so the renderer draws the engine's default material in its place: a capture shows it grey.",
-          }),
-        ),
+        EngineRunUnclean.make({
+          message:
+            "The capture logged 1 error (LogPerihelionStage 1), though it ended with 0: LogPerihelionStage: /Game/Generated/Materials/Laser.Laser failed to compile, so the renderer draws the engine's default material in its place: a capture shows it grey.",
+        }),
       );
       const printed = yield* TestConsole.logLines;
 
@@ -78,11 +75,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineRunUnclean.make({
-            message: 'The capture did not end ok but with exit_request, though it ended with 0.',
-          }),
-        ),
+        EngineRunUnclean.make({
+          message: 'The capture did not end ok but with exit_request, though it ended with 0.',
+        }),
       );
     });
   });
@@ -95,11 +90,9 @@ layer(NodeServices.layer, {
 
       deepStrictEqual(
         failure,
-        asPrinted(
-          EngineResultUnreadable.make({
-            message: `The engine left no readable result file ${stem}.result.json: NotFound: FileSystem.readFile (${stem}.result.json)`,
-          }),
-        ),
+        EngineResultUnreadable.make({
+          message: `The engine left no readable result file ${stem}.result.json: NotFound: FileSystem.readFile (${stem}.result.json)`,
+        }),
       );
     });
   });
