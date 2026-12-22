@@ -64,7 +64,7 @@ const reachedBound = (bound: ReadingBound) => {
   return Match.value(bound).pipe(
     Match.when('deadline', Function.constant('takes too long to read (more than three seconds)')),
     Match.when('nesting', Function.constant('nests too deeply or grows too long to read')),
-    Match.when('work', Function.constant('costs too much to read (it runs or expands to more than one line is read for)')),
+    Match.when('work', Function.constant('costs too much to read (it expands to more, or nests more scripts, than the Policy follows in one line)')),
     Match.exhaustive,
   );
 };
