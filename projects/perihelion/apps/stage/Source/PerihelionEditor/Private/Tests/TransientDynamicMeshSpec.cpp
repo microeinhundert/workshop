@@ -41,7 +41,8 @@ void FTransientDynamicMeshSpec::Define()
 	});
 
 	It(TEXT("reports the error a call gives its debug sink, in Geometry Script's words"), [this]() {
-		// Geometry Script logs the failure too, in the editor's language; its name for the missing input is the same in every language.
+		// Geometry Script logs the failure too, in the editor's language; its name for the missing input is the same in
+		// every language.
 		AddExpectedMessagePlain(TEXT("ApplyMeshBoolean: ToolMesh"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, 1);
 		const Perihelion::FTransientDynamicMesh Mesh;
 

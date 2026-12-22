@@ -29,16 +29,23 @@
 
 BEGIN_DEFINE_SPEC(FGeneratorContextSpec, "Perihelion.GeneratorContext", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The folder the Specs save stray packages in, which no step of the Generator writes. */
+/**
+ * The folder the Specs save stray packages in, which no step of the Generator writes.
+ */
 static constexpr const TCHAR* SpecFolder = TEXT("/Game/GeneratorContextSpec");
 
-/** Deletes the files the Specs saved. */
+/**
+ * Deletes the files the Specs saved.
+ */
 static void DeleteSpecFiles()
 {
 	IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(FString(SpecFolder) + TEXT("/"), TEXT("")), false, true);
 }
 
-/** Saves a material at a package path in a run of its own, then drops it from memory, so that the next to ask for it loads it from `Content/` as an earlier run left it. */
+/**
+ * Saves a material at a package path in a run of its own, then drops it from memory, so that the next to ask for it
+ * loads it from `Content/` as an earlier run left it.
+ */
 void SaveAndUnload(const FString& PackageName)
 {
 	{
@@ -66,13 +73,17 @@ void SaveAndUnload(const FString& PackageName)
 	TestNull(TEXT("The saved material, still in memory"), FindObject<UMaterial>(nullptr, *Perihelion::StageAssets::ObjectPath(PackageName)));
 }
 
-/** The bytes one run saves of one file. */
+/**
+ * The bytes one run saves of one file.
+ */
 TArray<uint8> SavedBytes(const FString& File, const TFunctionRef<void(Perihelion::FGeneratorContext&)> Write)
 {
 	return Perihelion::TwoRuns::SavedBytes(*this, {File}, Write)[0];
 }
 
-/** Checks that two runs saved the same bytes, naming the first that differs. */
+/**
+ * Checks that two runs saved the same bytes, naming the first that differs.
+ */
 void TestSameBytes(const TCHAR* What, const TArray<uint8>& First, const TArray<uint8>& Second)
 {
 	Perihelion::TwoRuns::TestSameBytes(*this, What, First, Second);
@@ -131,8 +142,9 @@ void FGeneratorContextSpec::Define()
 			Texels.Init(0x80, 4 * 4 * 4);
 			Run.NewAsset<UTexture2D>(Texture).Source.Init(4, 4, 1, 1, TSF_BGRA8, Texels.GetData());
 
-			// A colour with a number appended has four channels, and a second number would make five, which no shader type holds: the graph wires it without complaint, and only the
-			// compiler refuses it ("Can't append float4 to float").
+			// A colour with a number appended has four channels, and a second number would make five, which no shader
+			// type holds: the graph wires it without complaint, and only the compiler refuses it ("Can't append float4
+			// to float").
 			const TValueOrError<UMaterial*, FString> Broken = MaterialAssetWriter::WriteGraphMaterial(Run, TEXT("M_GeneratorContextSpecBroken"), {}, [](FMaterialGraph& Graph) -> TValueOrError<void, FString> {
 				Graph.Connect(MP_EmissiveColor, Graph.Append(Graph.Append(Graph.Constant(FLinearColor::White), Graph.Constant(1.0)), Graph.Constant(1.0)));
 
@@ -154,7 +166,8 @@ void FGeneratorContextSpec::Define()
 				TestTrue(TEXT("It quotes the compiler"), Saved.GetError().Contains(TEXT("append"), ESearchCase::IgnoreCase));
 			}
 
-			// The material's file is under the Generator's own folder: a run that saved it anyway leaves no stray asset behind.
+			// The material's file is under the Generator's own folder: a run that saved it anyway leaves no stray asset
+			// behind.
 			const FString MaterialFile = FileOf(StageAssets::MaterialPath(TEXT("M_GeneratorContextSpecBroken")));
 			TestFalse(TEXT("The run saved the texture written before the material"), IFileManager::Get().FileExists(*FileOf(Texture)));
 			TestFalse(TEXT("The run saved the material"), IFileManager::Get().FileExists(*MaterialFile));
@@ -215,7 +228,9 @@ void FGeneratorContextSpec::Define()
 	});
 
 	Describe(TEXT("ContentGuid"), [this]() {
-		/** Curve metadata with curves added in the order given: a map, filled in that order. */
+		/**
+		 * Curve metadata with curves added in the order given: a map, filled in that order.
+		 */
 		const auto Curves = [](const TArray<FName>& Names) {
 			UAnimCurveMetaData* const Metadata = NewObject<UAnimCurveMetaData>(GetTransientPackage(), NAME_None, RF_Transient);
 			IInterface_AnimCurveMetaData& Curves = *Metadata;

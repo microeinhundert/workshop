@@ -16,7 +16,9 @@
 
 BEGIN_DEFINE_SPEC(FPropsMeshesSpec, "Perihelion.PropsMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A model's bounds in the plan's metres. */
+/**
+ * A model's bounds in the plan's metres.
+ */
 static FBox Bounds(const Perihelion::FPlanModel& Model)
 {
 	const UE::Geometry::FAxisAlignedBox3d Box = Model.Mesh().GetBounds();
@@ -24,7 +26,9 @@ static FBox Bounds(const Perihelion::FPlanModel& Model)
 	return FBox(Box.Min / Perihelion::StageSpace::CentimetresPerMetre, Box.Max / Perihelion::StageSpace::CentimetresPerMetre);
 }
 
-/** The mean normal of a model's triangles of a material id. */
+/**
+ * The mean normal of a model's triangles of a material id.
+ */
 static FVector MeanNormal(const Perihelion::FPlanModel& Model, const int32 Material)
 {
 	const UE::Geometry::FDynamicMesh3& Mesh = Model.Mesh();

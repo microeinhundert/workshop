@@ -12,7 +12,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// The plumes' block as a material reads it: the collection `npm run unreal:generate` saved under `Content/`, wired into HLSL that includes `Shaders/StagePlumes.ush`.
+/**
+ * The plumes' block as a material reads it: the collection `npm run unreal:generate` saved under `Content/`, wired into
+ * HLSL that includes `Shaders/StagePlumes.ush`.
+ */
 BEGIN_DEFINE_SPEC(FPlumeExpressionsSpec, "Perihelion.PlumeExpressions", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
