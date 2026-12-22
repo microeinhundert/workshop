@@ -290,6 +290,12 @@ namespace Perihelion::RigLights
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double Strobe, double ThrowMetres);
 
 	/**
+	 * About how much of the gate's light a train's image lets through, 0 to 1: what the iris leaves open, and half of
+	 * it past each gobo. Near enough for what glows with a beam's light rather than shows its image.
+	 */
+	PERIHELION_API double PassedShare(const FixtureOptics::FHeadImage& Image);
+
+	/**
 	 * The glow of a head's front lens for its light and its train's image: `LensScatter` of the flux the image lets
 	 * through, the two halves of a split colour wheel mixed.
 	 */

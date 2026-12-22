@@ -41,6 +41,12 @@ namespace Perihelion::JetLights
 		FLinearColor Candelas = FLinearColor::Black;
 
 		/**
+		 * The share of its beam's light its image lets through (`RigLights::PassedShare`): what the fog beside the beam
+		 * and the hall round it glow with.
+		 */
+		double Passes = 1.0;
+
+		/**
 		 * Which head it is, in `RigLayout::Fixtures()` order; none for a light that is no head's.
 		 */
 		int32 Head = INDEX_NONE;

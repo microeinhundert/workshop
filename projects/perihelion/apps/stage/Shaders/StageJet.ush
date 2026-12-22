@@ -93,7 +93,7 @@ struct FStageJetLights
 	/**
 	 * Each head's five vectors: its beam's apex and the tangent of its half angle; its axis and the share of its field
 	 * that is flat; its intensity on the axis, candela, and its focus, metres; its image's right and its tile in the
-	 * images' atlas, below 0 for a disc; its frosts' share and spread.
+	 * images' atlas, below 0 for a disc; its frosts' share and spread and the share of its light that passes the image.
 	 */
 	float4 Vectors[STAGE_JET_LIGHTS * STAGE_JET_LIGHT_VECTORS];
 };
@@ -337,7 +337,9 @@ float3 StageJetLit(FStagePlumes Plumes, int Plume, FStageJetLights Lights, Textu
 			Scattered = StageJetScattered(Depth, dot(Travel, -Direction), Anisotropy);
 		}
 
-		Sum += Candela / Squared * lerp(Spread, Scattered, Shown);
+		// What spreads beside the beam and into the dark of its image is the light the image lets through.
+		const float Passes = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 4].z;
+		Sum += Candela / Squared * lerp(Passes * Spread, Scattered, Shown);
 	}
 
 	return Sum;

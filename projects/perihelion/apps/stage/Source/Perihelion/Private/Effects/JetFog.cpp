@@ -43,7 +43,7 @@ namespace Perihelion::JetFog
 			Fog.SetVectorParameterValue(Names[First + 1], FLinearColor(Axis));
 			Fog.SetVectorParameterValue(Names[First + 2], Head.Candelas.CopyWithNewOpacity(static_cast<float>(Head.Image.FocusMetres)));
 			Fog.SetVectorParameterValue(Names[First + 3], FLinearColor(FVector4f(FVector4(Head.Image.Right, Head.Image.Tile))));
-			Fog.SetVectorParameterValue(Names[First + 4], FLinearColor(static_cast<float>(Head.Image.FrostShare), static_cast<float>(Head.Image.FrostSpread), 0.0f, 0.0f));
+			Fog.SetVectorParameterValue(Names[First + 4], FLinearColor(static_cast<float>(Head.Image.FrostShare), static_cast<float>(Head.Image.FrostSpread), static_cast<float>(Head.Passes), 0.0f));
 		}
 	}
 }

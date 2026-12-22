@@ -146,6 +146,13 @@ namespace Perihelion::RigLights
 		return Light;
 	}
 
+	double PassedShare(const FixtureOptics::FHeadImage& Image)
+	{
+		constexpr double GoboShare = 0.5;
+
+		return FMath::Square(Image.IrisRadius) * (Image.RotatingGobo > 0 ? GoboShare : 1.0) * (Image.StaticGobo > 0 ? GoboShare : 1.0);
+	}
+
 	FLensGlow GlowFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const FHeadLight& Light)
 	{
 		if (!Light.bIsLit)
@@ -153,12 +160,9 @@ namespace Perihelion::RigLights
 			return FLensGlow();
 		}
 
-		// A gobo passes about half of the gate's light, which is near enough for a glow whose own share is an estimate.
-		constexpr double GoboShare = 0.5;
 		const FFixturePersonality& Head = Personalities::Profile;
 		const double HalfZoom = FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Head.NarrowestZoom, Head.WidestZoom) / 2.0);
-		const double Passed = FMath::Square(Image.IrisRadius) * (Image.RotatingGobo > 0 ? GoboShare : 1.0) * (Image.StaticGobo > 0 ? GoboShare : 1.0);
-		const double Lumens = Light.Candelas * 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(HalfZoom)) * Passed;
+		const double Lumens = Light.Candelas * 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(HalfZoom)) * PassedShare(Image);
 		const double LensArea = UE_DOUBLE_PI * FMath::Square(Head.LensRadius());
 		const FLinearColor Filters = FMath::Lerp(Image.NearColor, Image.FarColor, static_cast<float>(Image.ColorShare));
 

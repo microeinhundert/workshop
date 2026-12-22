@@ -44,7 +44,8 @@ namespace Perihelion::JetFog
 
 	/**
 	 * How many vectors a head takes: its beam's apex and half angle's tangent; its axis and flat share; its candela and
-	 * focus, metres; its image's right and tile in the images' atlas, -1 for a disc; its frosts' share and spread.
+	 * focus, metres; its image's right and tile in the images' atlas, -1 for a disc; its frosts' share and spread, and
+	 * the share of its light that passes the image.
 	 */
 	inline constexpr int32 VectorsPerLight = 5;
 
