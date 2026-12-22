@@ -193,7 +193,19 @@ void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 	TestTrue(TEXT("Some beams drawn"), Lit > 0);
 }
 
-/** Tests every head's lens against the design of a frame: a lit head's with its light's colour and more than none, a dark head's all zero. */
+/**
+ * A light's brightest band: 0 for none. The engine's own `FLinearColor::GetMax` counts the opacity, which is 1 for
+ * black, so it never says that a light is dark.
+ */
+static float BrightestBand(const FLinearColor& Light)
+{
+	return FMath::Max3(Light.R, Light.G, Light.B);
+}
+
+/**
+ * Tests every head's lens against the design of a frame: a lit head's with its light's colour and more than none, a
+ * dark head's all zero.
+ */
 void TestLensesGlow(const Perihelion::FShowFrame& Frame, const UInstancedStaticMeshComponent& Heads)
 {
 	using namespace Perihelion;
@@ -208,11 +220,12 @@ void TestLensesGlow(const Perihelion::FShowFrame& Frame, const UInstancedStaticM
 		const FLinearColor Scattered(Data[LensLight::ScatteredIndex], Data[LensLight::ScatteredIndex + 1], Data[LensLight::ScatteredIndex + 2]);
 		const bool bIsLit = Light.bIsLit && Light.Candelas > 0.0;
 		Lit += bIsLit ? 1 : 0;
-		Glowing += Scattered.GetMax() > 0.0f ? 1 : 0;
-		TestEqual(FString::Printf(TEXT("Head %d's lens glows"), Index), Scattered.GetMax() > 0.0f, bIsLit);
+		const float Brightest = BrightestBand(Scattered);
+		Glowing += Brightest > 0.0f ? 1 : 0;
+		TestEqual(FString::Printf(TEXT("Head %d's lens glows"), Index), Brightest > 0.0f, bIsLit);
 
 		// Every head of the score's own cues is open, so its glow has its light's hue.
-		const FLinearColor Hue = bIsLit ? Light.Color / Light.Color.GetMax() - Scattered / Scattered.GetMax() : FLinearColor::Black;
+		const FLinearColor Hue = bIsLit ? Light.Color / BrightestBand(Light.Color) - Scattered / Brightest : FLinearColor::Black;
 		TestTrue(FString::Printf(TEXT("Head %d's lens has its beam's hue"), Index), FMath::Max3(FMath::Abs(Hue.R), FMath::Abs(Hue.G), FMath::Abs(Hue.B)) < 0.02f);
 	}
 
@@ -305,7 +318,10 @@ void TestLightsShow(const double Seconds)
 	TestTrue(FString::Printf(TEXT("At %.2f s some heads shine"), Seconds), Lit > 0);
 }
 
-/** Tests that the showcase of one head lights the apron's middle head alone, that it is off by default, and that the rig shines as the score sets it before and after. */
+/**
+ * Tests that the showcase of one head lights the apron's middle head alone, that it is off by default, and that the rig
+ * shines as the score sets it before and after.
+ */
 void TestShowcaseOfOne(IConsoleVariable& Optics)
 {
 	TestEqual(TEXT("The variable's default"), Optics.GetInt(), 0);
@@ -323,7 +339,10 @@ void TestShowcaseOfOne(IConsoleVariable& Optics)
 	TestLightsShow(41.75);
 }
 
-/** The show at a busy moment with the rows at both ends of the rig held dark at the desk: every head that lights stands between them. */
+/**
+ * The show at a busy moment with the rows at both ends of the rig held dark at the desk: every head that lights stands
+ * between them.
+ */
 static Perihelion::FShowFrame OuterRowsDarkFrame()
 {
 	using namespace Perihelion;
@@ -351,9 +370,25 @@ static Perihelion::FShowFrame OuterRowsDarkFrame()
 	return Desk.Frame();
 }
 
+/**
+ * What the design says of one head: its light, its lens's glow, its pose and its beam.
+ */
+void DescribeHead();
+
+/**
+ * What the rig's part makes of a frame: its lights, beams and lenses on the stage.
+ */
+void DescribeRig();
+
 END_DEFINE_SPEC(FRigLightsSpec)
 
 void FRigLightsSpec::Define()
+{
+	DescribeHead();
+	DescribeRig();
+}
+
+void FRigLightsSpec::DescribeHead()
 {
 	using namespace Perihelion;
 
@@ -460,14 +495,14 @@ void FRigLightsSpec::Define()
 			FFixtureState Open;
 			Open.Dimmer = 1.0;
 			Open.Zoom = 5.0;
-			// 2,875,000 cd over a cone of 5 degrees is 17,192 lm; three thousandths of it over an 18 cm lens is 2,027 lm a square metre.
+			// 2,875,000 cd over a cone of 5 degrees is 17,192 lm; .003 of it over an 18 cm lens is 2,027 lm/m2.
 			TestEqual(TEXT("Open white at 5 degrees"), static_cast<double>(Glow(Open).Scattered.G), 2027.0, 21.0);
 			TestEqual(TEXT("The beam's half angle's sine"), Glow(Open).FieldSine, 0.04362, 1e-4);
 
 			Open.Iris = 0.0;
 			TestTrue(TEXT("The iris closed passes a hundredth of it"), Glow(Open).Scattered.G < 0.02 * 2027.0);
 			Open.Dimmer = 0.0;
-			TestEqual(TEXT("A dark head"), Glow(Open).Scattered.GetMax(), 0.0f);
+			TestEqual(TEXT("A dark head"), BrightestBand(Glow(Open).Scattered), 0.0f);
 		});
 
 		It(TEXT("mixes the two filters of a split colour wheel, and says how much of the light is frosted"), [this, Glow]() {
@@ -479,7 +514,9 @@ void FRigLightsSpec::Define()
 			const FLinearColor Two = FixtureColor::SlotFilter(Personalities::Profile, 2);
 			const FLinearColor Seen = Glow(Split).Scattered;
 			const FLinearColor Mixed = 0.5f * (One + Two);
-			TestTrue(FString::Printf(TEXT("%s has the hue of %s"), *Seen.ToString(), *Mixed.ToString()), (Seen / Seen.GetMax()).Equals((Mixed / Mixed.GetMax()).CopyWithNewOpacity(Seen.A / Seen.GetMax()), 0.01f));
+			const FLinearColor SeenHue = (Seen / BrightestBand(Seen)).CopyWithNewOpacity(1.0f);
+			const FLinearColor MixedHue = (Mixed / BrightestBand(Mixed)).CopyWithNewOpacity(1.0f);
+			TestTrue(FString::Printf(TEXT("%s has the hue of %s"), *SeenHue.ToString(), *MixedHue.ToString()), SeenHue.Equals(MixedHue, 0.01f));
 			TestEqual(TEXT("Frosted"), Glow(Split).Frost, 0.6, 1e-9);
 		});
 	});
@@ -529,6 +566,11 @@ void FRigLightsSpec::Define()
 			TestEqual(TEXT("The beam's radius at the lens, metres"), Beam.Start * Beam.TanHalfAngle, 0.09, 1e-9);
 		});
 	});
+}
+
+void FRigLightsSpec::DescribeRig()
+{
+	using namespace Perihelion;
 
 	Describe(TEXT("The rig's lights"), [this]() {
 		BeforeEach([this]() {

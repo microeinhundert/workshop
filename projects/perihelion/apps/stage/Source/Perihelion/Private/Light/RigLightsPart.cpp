@@ -288,7 +288,10 @@ namespace
 		return {bMoved, bRelit};
 	}
 
-	/** Writes a head's lens into its instance as the lens glass takes it (`LensLight`), where it changed past what the eye sees; says whether it did. */
+	/**
+	 * Writes a head's lens into its instance as the lens glass takes it (`LensLight`), where it changed past what the
+	 * eye sees; says whether it did.
+	 */
 	bool StoreGlow(const TArrayView<float> Data, const RigLights::FLensGlow& Glow)
 	{
 		static_assert(LensLight::CustomDataCount == 5, "A lens is its scattered light, its beam's half angle and its frost.");

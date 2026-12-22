@@ -25,9 +25,11 @@ namespace Perihelion::FinishMaterials
 		constexpr double LensLuminanceLimit = 500000.0;
 
 		/**
-		 * The light a moving head's optics scatter toward a viewer outside its beam (`LensLight`), as its lens shows it (`StageLensGlow`): a small core and the zoom's lens group behind the front
-		 * glass, which shift as the viewer moves. The head is modelled with its lens looking along the plan's +z, so the plan's axes in the mesh's own frame give the point of the glass and the
-		 * view; the light its fixture writes is dark on every other thing dressed in the glass.
+		 * The light a moving head's optics scatter toward a viewer outside its beam (`LensLight`), as its lens shows it
+		 * (`StageLensGlow`): a small core and the zoom's lens group behind the front glass, which shift as the viewer
+		 * moves. The head is modelled with its lens looking along the plan's +z, so the plan's axes in the mesh's own
+		 * frame give the point of the glass and the view; the light its fixture writes is dark on every other thing
+		 * dressed in the glass.
 		 */
 		FGraphValue LensEmission(FMaterialGraph& Graph)
 		{
@@ -136,7 +138,7 @@ namespace Perihelion::FinishMaterials
 		FMaterialInstanceSpec FinishSpec(const EFinish Finish)
 		{
 			// Black textured powder coat, the paint of fixture covers, truss fittings and girders: a 3.5% albedo, satin, its orange peel catching a grazing light, dusty on top, scuffed.
-			const FMaterialInstanceSpec PowderCoat = {
+			FMaterialInstanceSpec PowderCoat = {
 				.Scalars = {{TEXT("Roughness"), 0.45f}, {TEXT("OrangePeel"), 0.35f}, {TEXT("DustAmount"), 0.5f}, {TEXT("ScratchAmount"), 0.35f}, {TEXT("SmudgeAmount"), 0.25f}},
 				.Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}},
 			};

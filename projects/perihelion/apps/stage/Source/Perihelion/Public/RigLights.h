@@ -30,21 +30,25 @@ namespace Perihelion::RigLights
 	inline constexpr int32 BeamDataFloats = 20;
 
 	/**
-	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each lens scatters, seen from outside the beam. What a viewer inside the beam sees through the lens, the head's
-	 * image (`FixtureOptics`), the beams' material draws.
+	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each lens scatters, seen from
+	 * outside the beam. What a viewer inside the beam sees through the lens, the head's image (`FixtureOptics`), the
+	 * beams' material draws.
 	 */
 	inline constexpr int32 LensDataFloats = LensLight::CustomDataCount;
 
 	/**
-	 * How far in front of the head's pivot (where its pan and tilt axes meet) the light leaves the front lens, metres: just before its glass, which a profile holds back in its barrel, in the shade
-	 * of a baffle, 3 cm behind the head's lip at .3 m. The spot light, the beam's shaft and the glass's glow all start here, so they read as one source.
+	 * How far in front of the head's pivot (where its pan and tilt axes meet) the light leaves the front lens, metres:
+	 * just before its glass, which a profile holds back in its barrel, in the shade of a baffle, 3 cm behind the head's
+	 * lip at .3 m. The spot light, the beam's shaft and the glass's glow all start here, so they read as one source.
 	 */
 	inline constexpr double LensDistance = 0.27;
 
 	/**
-	 * The share of the beam's flux the optics scatter out of the beam: the coated lenses' own haze and dust, and the light their barrel reflects. It is why a lit head's lens shows from wherever it
-	 * can be seen, not only from inside its beam (`Shaders/StageLens.ush` shares it among the parts it comes from). An estimate (no maker publishes it; coated optics in service scatter between a
-	 * tenth of a percent and a few).
+	 * The share of the beam's flux the optics scatter out of the beam: the coated lenses' own haze and dust, and the
+	 * light their barrel reflects. It is why a lit head's lens shows from wherever it can be seen, not only from inside
+	 * its beam (`Shaders/StageLens.ush` shares it among the parts it comes from). An estimate (no maker publishes it;
+	 * coated optics in service scatter between a tenth of a percent and a few), which a photograph of the unit's lit
+	 * face from the side at a known exposure would replace.
 	 */
 	inline constexpr double LensScatter = 0.003;
 
@@ -127,16 +131,26 @@ namespace Perihelion::RigLights
 		double End = 0.0;
 	};
 
-	/** What a viewer outside a head's beam sees in its front lens, as the lens glass takes it (`LensLight`): dark where the head is. */
+	/**
+	 * What a viewer outside a head's beam sees in its front lens, as the lens glass takes it (`LensLight`): dark where
+	 * the head is.
+	 */
 	struct FLensGlow
 	{
-		/** The light the optics scatter out of the beam over the front lens's area, lumens a square metre, linear colour. */
+		/**
+		 * The light the optics scatter out of the beam over the front lens's area, lumens a square metre, linear
+		 * colour.
+		 */
 		FLinearColor Scattered = FLinearColor::Black;
 
-		/** The sine of the beam's half angle. */
+		/**
+		 * The sine of the beam's half angle.
+		 */
 		double FieldSine = 0.0;
 
-		/** The share of the light that crosses a frost, which fills the front lens evenly. */
+		/**
+		 * The share of the light that crosses a frost, which fills the front lens evenly.
+		 */
 		double Frost = 0.0;
 	};
 
@@ -155,7 +169,10 @@ namespace Perihelion::RigLights
 	/** A head's light for a state of its channels, its strobe open and its throw at its focus. */
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State);
 
-	/** The glow of a head's front lens for its light and its train's image: `LensScatter` of the flux the image lets through, the two halves of a split colour wheel mixed. */
+	/**
+	 * The glow of a head's front lens for its light and its train's image: `LensScatter` of the flux the image lets
+	 * through, the two halves of a split colour wheel mixed.
+	 */
 	PERIHELION_API FLensGlow GlowFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const FHeadLight& Light);
 
 	/** How far a head's beam throws from its lens to the first surface of the hall its axis meets, metres. */

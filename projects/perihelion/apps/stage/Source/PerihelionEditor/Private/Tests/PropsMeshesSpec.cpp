@@ -41,7 +41,9 @@ static FVector MeanNormal(const Perihelion::FPlanModel& Model, const int32 Mater
 	return Sum.GetSafeNormal();
 }
 
-/** The bounds of a model's triangles of a material id, in the plan's metres. */
+/**
+ * The bounds of a model's triangles of a material id, in the plan's metres.
+ */
 static FBox BoundsOf(const Perihelion::FPlanModel& Model, const int32 Material)
 {
 	const UE::Geometry::FDynamicMesh3& Mesh = Model.Mesh();

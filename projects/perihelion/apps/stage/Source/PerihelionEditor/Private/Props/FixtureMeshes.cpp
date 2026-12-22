@@ -12,10 +12,58 @@ namespace Perihelion::FixtureMeshes
 		constexpr int32 Trim = FinishMaterialId(EFinish::MachinedTrim);
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
-		/** How far the front lens's glass reaches under the ring that holds it, how far its dome stands out of it, and how far before the dome the light leaves (`RigLights::LensDistance`), metres. */
+		/**
+		 * How far the front lens's glass reaches under the ring that holds it, metres.
+		 */
 		constexpr double LensSeat = 0.003;
+
+		/**
+		 * How far the glass's dome stands out of that ring, metres.
+		 */
 		constexpr double LensDome = 0.018;
+
+		/**
+		 * How far before the dome the light leaves (`RigLights::LensDistance`), metres.
+		 */
 		constexpr double LensGap = 0.002;
+
+		/**
+		 * The inner edge of the head's lip, where the lens's baffle starts: its radius and its depth along the axis,
+		 * metres.
+		 */
+		const FVector2D LensLip(0.139, 0.29);
+
+		/**
+		 * Adds a head's front lens, set back in its barrel: a shallow dome of glass, the ring that holds it by its
+		 * edge, and the baffle from the head's lip back to it, four matte black steps that keep stray light off it.
+		 */
+		void AddFrontLens(FPlanModel& Model)
+		{
+			constexpr int32 Treads = 4;
+			const double Glass = Personalities::Profile.LensRadius() + LensSeat;
+			const double Seat = RigLights::LensDistance - LensGap - LensDome;
+			TArray<FVector2D> Baffle = {LensLip};
+
+			for (int32 Tread = 1; Tread <= Treads; ++Tread)
+			{
+				const double Along = static_cast<double>(Tread) / Treads;
+				const double Depth = FMath::Lerp(LensLip.Y, Seat, Along);
+				Baffle.Add(FVector2D(Baffle.Last().X, Depth));
+				Baffle.Add(FVector2D(FMath::Lerp(LensLip.X, Glass, Along), Depth));
+			}
+
+			TArray<FVector2D> Dome;
+
+			for (int32 Step = 0; Step <= 24; ++Step)
+			{
+				const double Angle = UE_DOUBLE_HALF_PI * Step / 24.0;
+				Dome.Add(FVector2D(Glass * FMath::Cos(Angle), LensDome * FMath::Sin(Angle)));
+			}
+
+			Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Baffle, Matte);
+			Model.Ring(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Glass, LensSeat, Matte);
+			Model.Turned(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Dome, FinishMaterialId(EFinish::LensGlass));
+		}
 
 		/** A disc of the motor cover on a yoke arm: its radius, how far out along the tilt axis it sits (metres) and its finish. */
 		struct FCoverDisc
@@ -179,35 +227,7 @@ namespace Perihelion::FixtureMeshes
 			Model.Drum(FVector(0.154 * FMath::Cos(Angle), 0.154 * FMath::Sin(Angle), 0.301), FVector::ZAxisVector, 0.006, 0.005, 0.0015, Trim);
 		}
 
-		// The baffle from the lip back to the lens: matte black steps that keep stray light off the glass, four of them, each a short wall along the axis and a tread toward it.
-		constexpr double LipRadius = 0.139;
-		constexpr double LipDepth = 0.29;
-		constexpr int32 Treads = 4;
-		const double Glass = Personalities::Profile.LensRadius() + LensSeat;
-		const double Seat = RigLights::LensDistance - LensGap - LensDome;
-		TArray<FVector2D> Baffle = {FVector2D(LipRadius, LipDepth)};
-
-		for (int32 Tread = 1; Tread <= Treads; ++Tread)
-		{
-			const double Along = static_cast<double>(Tread) / Treads;
-			const double Depth = FMath::Lerp(LipDepth, Seat, Along);
-			Baffle.Add(FVector2D(Baffle.Last().X, Depth));
-			Baffle.Add(FVector2D(FMath::Lerp(LipRadius, Glass, Along), Depth));
-		}
-
-		Model.Turned(FVector::ZeroVector, FVector::ZAxisVector, Baffle, Matte);
-
-		// The ring that holds the lens, over the glass's edge, and the lens, a shallow dome of glass.
-		Model.Ring(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Glass, LensSeat, Matte);
-		TArray<FVector2D> Lens;
-
-		for (int32 Step = 0; Step <= 24; ++Step)
-		{
-			const double Angle = UE_DOUBLE_HALF_PI * Step / 24.0;
-			Lens.Add(FVector2D(Glass * FMath::Cos(Angle), LensDome * FMath::Sin(Angle)));
-		}
-
-		Model.Turned(FVector(0.0, 0.0, Seat), FVector::ZAxisVector, Lens, FinishMaterialId(EFinish::LensGlass));
+		AddFrontLens(Model);
 
 		// The fan grille at the back: a perforated disc, six rings, four spokes and the hub.
 		Model.Drum(FVector(0.0, 0.0, -0.28), FVector::ZAxisVector, 0.116, 0.012, 0.003, FinishMaterialId(EFinish::FineGrille));
