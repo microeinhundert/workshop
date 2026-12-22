@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { deepStrictEqual } from '@effect/vitest/utils';
+import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { forkUntilSleeping, readJson } from '@microeinhundert/test-kit';
 import formatter from '@wasm-fmt/clang-format/package.json' with { type: 'json' };
 import { Array, Duration, Effect, Exit, Fiber, Number, Option, Ref, String } from 'effect';
@@ -115,7 +115,7 @@ layer(NodeServices.layer, {
       const analysed = yield* readJson(`${project}/Intermediate/Lint/Analysis`, 'compile_commands.json');
       const asked = yield* Ref.get(requests);
 
-      assert.strictEqual(result._tag, 'Success');
+      assertSuccess(result, undefined);
       assert.include(lines, `${engine}/Engine/Build/BatchFiles/Mac/Build.sh PerihelionEditor Mac Development -Project=${project}/Perihelion.uproject -Mode=GenerateClangDatabase -OutputDir=${project}/Intermediate/Lint -WaitMutex`);
       assert.deepStrictEqual(analysed, [
         {
@@ -235,7 +235,7 @@ layer(NodeServices.layer, {
         writeDatabase: listing(MANY_SOURCES),
       });
 
-      assert.strictEqual(result._tag, 'Success');
+      assertSuccess(result, undefined);
       const mostAtOnce = yield* Ref.get(most);
 
       assert.strictEqual(mostAtOnce, LINT_CONCURRENCY);

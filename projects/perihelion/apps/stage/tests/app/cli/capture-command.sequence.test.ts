@@ -57,6 +57,8 @@ layer(NodeServices.layer, {
       const usual = yield* runStage(['capture', '--sequence', '2'], withCapture());
       const asked = yield* runStage(['capture', '--sequence', '2', '--frame-rate', '60'], withCapture());
 
+      assertSuccess(usual.result, undefined);
+      assertSuccess(asked.result, undefined);
       assert.include(lastLine(usual.lines), '-Deterministic -FPS=30 ');
       assert.include(lastLine(asked.lines), '-Deterministic -FPS=60 ');
     });
