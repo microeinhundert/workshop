@@ -163,7 +163,7 @@ describe('runPackageLint', () => {
     return Effect.gen(function* () {
       const { commands } = yield* lintEndingWith(0, ['--fix', 'src/a.ts'], CLEAN_REPORT);
 
-      assert.deepStrictEqual(Array.map(commands, optionOf('stderr')), ['inherit', 'inherit', 'inherit']);
+      assert.deepStrictEqual(Array.dedupe(Array.map(commands, optionOf('stderr'))), ['inherit']);
     });
   });
 
