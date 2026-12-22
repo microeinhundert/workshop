@@ -255,8 +255,9 @@ namespace Perihelion::EffectDevices
 	 * - Size. A grain loses heat by radiation (εσT⁴ over its surface) and to the air (Ranz and Marshall's Nusselt number for a sphere at 6 m/s, an estimate of its mean airspeed). What burns of it
 	 *   over that loss is how long it glows, which grows with its size, so the glow gives the size: about 0.6 mm (`GranuleDiameterMetres`), some 700 grains a second at the feed above. The air
 	 *   slows a titanium ball that large at 1.7 a second (a drag coefficient of 0.65 at 8 m/s), which is the drag taken.
-	 * - Light. It shines with about a candela. A shutter spreads that over its streak: at 1/120 s a grain at 8 m/s draws 7 cm, and seen from 30 m on a 2,560 pixel frame (1.2 cm a pixel) each pixel
-	 *   it crosses holds some 1,200 cd/m², far over a white surface at the show's exposure, however much thinner than the pixel the streak is.
+	 * - Light. It shines with about a candela. A shutter spreads that over its streak: at 1/120 s a grain at 8 m/s
+	 *   draws 7 cm, and seen from 30 m on a 2,560 pixel frame (1.2 cm a pixel) each pixel it crosses holds some
+	 *   1,200 cd/m², far over a white surface at the show's exposure, however much thinner than the pixel the streak is.
 	 */
 	struct FSparkMachinePersonality
 	{
