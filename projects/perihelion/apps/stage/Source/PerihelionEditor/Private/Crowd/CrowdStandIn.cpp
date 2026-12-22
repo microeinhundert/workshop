@@ -14,17 +14,24 @@ namespace Perihelion::CrowdCast
 {
 	namespace
 	{
-		/** Where the engine keeps the UE5 mannequins: the content of its AnimGenOffline plugin, which the project does not enable, mounted here by path for the run. */
+		/**
+		 * Where the engine keeps the UE5 mannequins: the content of its AnimGenOffline plugin, which the project does
+		 * not enable, mounted here by path for the run.
+		 */
 		constexpr const TCHAR* MannequinRoot = TEXT("/AnimGenOffline/");
 		constexpr const TCHAR* MannequinFolder = TEXT("Plugins/Experimental/Animation/AnimGenOffline/Content/");
 
-		/** The stand-in bodies: the engine's mannequins, a man's and a woman's build. */
+		/**
+		 * The stand-in bodies: the engine's mannequins, a man's and a woman's build.
+		 */
 		constexpr const TCHAR* const MannequinMeshes[][2] = {
 			{TEXT("Manny"), TEXT("/AnimGenOffline/Characters/UE5_Mannequins/Meshes/SKM_Manny.SKM_Manny")},
 			{TEXT("Quinn"), TEXT("/AnimGenOffline/Characters/UE5_Mannequins/Meshes/SKM_Quinn.SKM_Quinn")},
 		};
 
-		/** The clip of one motion, pose by pose. */
+		/**
+		 * The clip of one motion, pose by pose.
+		 */
 		class FRepertoireBaker
 		{
 		public:
@@ -34,7 +41,9 @@ namespace Perihelion::CrowdCast
 				HandFrames(Rest, Rig, Axes, HandRest);
 			}
 
-			/** The pose of a motion at a beat of its clip. */
+			/**
+			 * The pose of a motion at a beat of its clip.
+			 */
 			TArray<FTransform> PoseAt(const EPerihelionCrowdMotion Motion, const double Beat) const
 			{
 				FPoseBuilder Pose(Bones);
@@ -80,19 +89,25 @@ namespace Perihelion::CrowdCast
 			}
 
 		private:
-			/** The direction away from the body on a side: left for the left arm. */
+			/**
+			 * The direction away from the body on a side: left for the left arm.
+			 */
 			FVector Out(const int32 Side) const
 			{
 				return Side == 0 ? Axes.Left : -Axes.Left;
 			}
 
-			/** The axis a positive turn about bends the trunk forward. */
+			/**
+			 * The axis a positive turn about bends the trunk forward.
+			 */
 			FVector BendAxis() const
 			{
 				return Axes.BendAxis();
 			}
 
-			/** Keeps the feet where the reference pose has them, lifted by a height, the knees pointing forward. */
+			/**
+			 * Keeps the feet where the reference pose has them, lifted by a height, the knees pointing forward.
+			 */
 			void PlantFeet(FPoseBuilder& Pose, const double Lift) const
 			{
 				for (int32 Side = 0; Side < 2; ++Side)
@@ -105,7 +120,10 @@ namespace Perihelion::CrowdCast
 				}
 			}
 
-			/** Bends the trunk: the spine forward by an angle spread over its three bones, a lean to the side, and the head's nod. */
+			/**
+			 * Bends the trunk: the spine forward by an angle spread over its three bones, a lean to the side, and the
+			 * head's nod.
+			 */
 			void BendTrunk(FPoseBuilder& Pose, const double Forward, const double Side, const double Nod) const
 			{
 				for (const int32 Bone : Rig.Spine)
@@ -116,7 +134,10 @@ namespace Perihelion::CrowdCast
 				Pose.Turn(Rig.Head, FQuat(BendAxis(), FMath::DegreesToRadians(Nod)));
 			}
 
-			/** Standing and listening: the weight moves from foot to foot over two bars, the head nods a little on each beat, the arms hang. */
+			/**
+			 * Standing and listening: the weight moves from foot to foot over two bars, the head nods a little on each
+			 * beat, the arms hang.
+			 */
 			void Sway(FPoseBuilder& Pose, const double Beat) const
 			{
 				const double Shift = FMath::Sin(UE_TWO_PI * Beat / 8.0);
@@ -131,7 +152,9 @@ namespace Perihelion::CrowdCast
 				}
 			}
 
-			/** Knees giving on the beat, the trunk and head with them, the elbows bent. */
+			/**
+			 * Knees giving on the beat, the trunk and head with them, the elbows bent.
+			 */
 			void Bounce(FPoseBuilder& Pose, const double Beat, const double Phase) const
 			{
 				const double Dip = OnBeat(Phase);
@@ -146,10 +169,13 @@ namespace Perihelion::CrowdCast
 				}
 			}
 
-			/** A jump on every beat: down on the beat, off the floor through the half beat after, landing into the next. */
+			/**
+			 * A jump on every beat: down on the beat, off the floor through the half beat after, landing into the next.
+			 */
 			void Jump(FPoseBuilder& Pose, const double Phase) const
 			{
-				// In the air from a third of the beat to four fifths of it, a parabola as gravity draws it: at 128 beats a minute the feet leave the floor by about 8 cm.
+				// In the air from a third of the beat to four fifths of it, a parabola as gravity draws it: at 128
+				// beats a minute the feet leave the floor by about 8 cm.
 				constexpr double TakeOff = 0.3;
 				constexpr double Landing = 0.8;
 				const double Air = Phase >= TakeOff && Phase < Landing ? (Phase - TakeOff) / (Landing - TakeOff) : -1.0;
@@ -166,13 +192,17 @@ namespace Perihelion::CrowdCast
 				}
 			}
 
-			/** A shoulder's place now. */
+			/**
+			 * A shoulder's place now.
+			 */
 			FVector Shoulder(const FPoseBuilder& Pose, const int32 Side) const
 			{
 				return Pose.Component[Rig.UpperArm[Side]].GetLocation();
 			}
 
-			/** An arm hanging loose at the side, swinging a little with the weight. */
+			/**
+			 * An arm hanging loose at the side, swinging a little with the weight.
+			 */
 			FHandAim Hanging(const FPoseBuilder& Pose, const int32 Side, const double Beat) const
 			{
 				const FVector From = Shoulder(Pose, Side);
@@ -184,7 +214,9 @@ namespace Perihelion::CrowdCast
 					.Palm = -Out(Side)};
 			}
 
-			/** Elbows bent at the sides, fists loosely forward, rising and falling with the body. */
+			/**
+			 * Elbows bent at the sides, fists loosely forward, rising and falling with the body.
+			 */
 			FHandAim Bent(const FPoseBuilder& Pose, const int32 Side, const double Dip) const
 			{
 				const FVector From = Shoulder(Pose, Side);
@@ -195,7 +227,9 @@ namespace Perihelion::CrowdCast
 					.Palm = -Out(Side)};
 			}
 
-			/** Both hands high, pumping up and forward on the beat. */
+			/**
+			 * Both hands high, pumping up and forward on the beat.
+			 */
 			FHandAim HandsHigh(const FPoseBuilder& Pose, const int32 Side, const double Pump) const
 			{
 				const FVector From = Shoulder(Pose, Side);
@@ -206,7 +240,9 @@ namespace Perihelion::CrowdCast
 					.Palm = Axes.Forward};
 			}
 
-			/** Clapping above the face: the hands meet on the beat. */
+			/**
+			 * Clapping above the face: the hands meet on the beat.
+			 */
 			FHandAim Clapping(const FPoseBuilder& Pose, const int32 Side, const double Phase) const
 			{
 				const FVector Middle = 0.5 * (Shoulder(Pose, 0) + Shoulder(Pose, 1));
@@ -218,7 +254,9 @@ namespace Perihelion::CrowdCast
 					.Palm = -Out(Side)};
 			}
 
-			/** Both arms thrown up wide, waving together from side to side over a bar. */
+			/**
+			 * Both arms thrown up wide, waving together from side to side over a bar.
+			 */
 			FHandAim Cheering(const FPoseBuilder& Pose, const int32 Side, const double Beat) const
 			{
 				const FVector From = Shoulder(Pose, Side);
@@ -230,7 +268,10 @@ namespace Perihelion::CrowdCast
 					.Palm = Axes.Forward};
 			}
 
-			/** The right hand holding a phone up before the face, its screen toward the eyes, steady but for a slow drift. */
+			/**
+			 * The right hand holding a phone up before the face, its screen toward the eyes, steady but for a slow
+			 * drift.
+			 */
 			FHandAim Filming(const FPoseBuilder& Pose, const double Beat) const
 			{
 				const FVector From = Shoulder(Pose, 1);
@@ -242,7 +283,10 @@ namespace Perihelion::CrowdCast
 					.Palm = -Axes.Forward};
 			}
 
-			/** Brings a hand to its aim: the arm's chain reaches the target, the hand turns to the fingers' and palm's directions. */
+			/**
+			 * Brings a hand to its aim: the arm's chain reaches the target, the hand turns to the fingers' and palm's
+			 * directions.
+			 */
 			void AimHand(FPoseBuilder& Pose, const int32 Side, const FHandAim& Aim) const
 			{
 				Perihelion::AimHand(Pose, Rig, Side, Aim, HandRest[Side]);
@@ -254,11 +298,15 @@ namespace Perihelion::CrowdCast
 			const FBodyAxes Axes;
 			double ArmLength = 60.0;
 
-			/** Each hand's rotation in its own frame (fingers, palm) in the reference pose. */
+			/**
+			 * Each hand's rotation in its own frame (fingers, palm) in the reference pose.
+			 */
 			FQuat HandRest[2];
 		};
 
-		/** How a motion's clip sits on the beat: its beats, and whether it moves only the arms. */
+		/**
+		 * How a motion's clip sits on the beat: its beats, and whether it moves only the arms.
+		 */
 		struct FClipShape
 		{
 			EPerihelionCrowdMotion Motion;
@@ -267,7 +315,10 @@ namespace Perihelion::CrowdCast
 			bool bIsArmsOnly;
 		};
 
-		/** The repertoire's clips, in `EPerihelionCrowdMotion`'s order: each long enough for its motion to loop on a downbeat. */
+		/**
+		 * The repertoire's clips, in `EPerihelionCrowdMotion`'s order: each long enough for its motion to loop on a
+		 * downbeat.
+		 */
 		constexpr FClipShape Clips[] = {
 			{EPerihelionCrowdMotion::IdleSway, TEXT("IdleSway"), 8, false},
 			{EPerihelionCrowdMotion::Bounce, TEXT("Bounce"), 2, false},

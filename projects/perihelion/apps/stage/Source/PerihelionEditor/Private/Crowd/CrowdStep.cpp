@@ -22,13 +22,16 @@ namespace Perihelion::CrowdStep
 	{
 		using CrowdSkeleton::ArmsMask;
 
-		/** How bright a phone's screen is, nits: a phone filming a dark hall, at about half its brightness. */
+		/**
+		 * How bright a phone's screen is, nits: a phone filming a dark hall, at about half its brightness.
+		 */
 		constexpr float ScreenNits = 350.0f;
 
 		/**
-		 * The material that dresses every person: the region in the mesh's second UV channel picks which of the person's look values colours it (skin, hair, top, a sleeve or bare arm, the
-		 * bottom or a bare calf, shoes, a phone), as linear albedo and a roughness per material. The look comes from the custom data (`L0` to `L14`): an instance's in the crowd's instanced meshes,
-		 * the primitive's on a person drawn in full near the lens.
+		 * The material that dresses every person: the region in the mesh's second UV channel picks which of the
+		 * person's look values colours it (skin, hair, top, a sleeve or bare arm, the bottom or a bare calf, shoes, a
+		 * phone), as linear albedo and a roughness per material. The look comes from the custom data (`L0` to `L14`):
+		 * an instance's in the crowd's instanced meshes, the primitive's on a person drawn in full near the lens.
 		 */
 		TValueOrError<void, FString> BuildCrowdMaterial(FMaterialGraph& Graph)
 		{
@@ -39,7 +42,8 @@ namespace Perihelion::CrowdStep
 				Inputs.Emplace(*FString::Printf(TEXT("L%d"), Index), Graph.CustomData(Index));
 			}
 
-			// The look values in `EPerihelionCrowdLook`'s order: skin 0-2, hair 3-5, top 6-8, bottom 9-11, sleeves 12, legs 13, screen 14.
+			// The look values in `EPerihelionCrowdLook`'s order: skin 0-2, hair 3-5, top 6-8, bottom 9-11, sleeves 12,
+			// legs 13, screen 14.
 			const FString Pick = TEXT(R"(
 const float Part = floor(Region.x * 16.0);
 const float3 Skin = float3(L0, L1, L2);
@@ -80,7 +84,10 @@ return Part > 7.5 && Part < 8.5 ? %.1f * L14 * float3(0.86, 0.92, 1.0) : float3(
 			return MakeValue();
 		}
 
-		/** The GPU animation of a crowd mesh (`CrowdAnimation`): no pose mirroring nor blend tracking of the engine's, since a track's sequences mirror it and the part sets its weights. */
+		/**
+		 * The GPU animation of a crowd mesh (`CrowdAnimation`): no pose mirroring nor blend tracking of the engine's,
+		 * since a track's sequences mirror it and the part sets its weights.
+		 */
 		// NOLINTNEXTLINE(misc-const-correctness): the asset keeps pointers to the mesh and the mirror table, which the engine's fields hold as mutable.
 		TValueOrError<UAnimSequenceTransformProviderData*, FString> WriteAnimation(FGeneratorContext& Context, const FString& Name, USkeletalMesh& Mesh, const TArray<FPerihelionCrowdMotionClip>& Repertoire, UMirrorDataTable& MirrorTable)
 		{

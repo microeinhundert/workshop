@@ -117,7 +117,8 @@ namespace Perihelion
 	{
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
-			// The hand's own frame in the reference pose: the fingers from the wrist to the knuckles, the palm the side the fingers close toward (down, in the A pose).
+			// The hand's own frame in the reference pose: the fingers from the wrist to the knuckles, the palm the side
+			// the fingers close toward (down, in the A pose).
 			const FVector Wrist = Rest.Where(Rig.Hand[Side]);
 			const FVector Fingers = (Rest.Where(Rig.Knuckle[Side]) - Wrist).GetSafeNormal();
 			const FVector AcrossHand = (Rest.Where(Rig.IndexFinger[Side]) - Rest.Where(Rig.LittleFinger[Side])).GetSafeNormal();
