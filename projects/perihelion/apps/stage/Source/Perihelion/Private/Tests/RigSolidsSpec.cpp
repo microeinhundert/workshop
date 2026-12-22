@@ -82,7 +82,8 @@ namespace
 			Frame.Show.BafflesDown = 0.5;
 			Solids.Pose(Frame);
 			const TOptional<double> UnderHalf = FirstHit(Solids, Origin, Upstage);
-			TestEqual(TEXT("Halfway down, a metre higher, metres"), FirstHit(Solids, Origin + FVector(0.0, 1.0, 0.0), Upstage).Get(0.0), 4.4 - 0.06, Centimetre);
+			// Its edge stands at its centre then, 22.24 m up.
+			TestEqual(TEXT("Halfway down, just over its edge, metres"), FirstHit(Solids, Origin + FVector(0.0, 0.3, 0.0), Upstage).Get(0.0), 4.4 - 0.06, Centimetre);
 
 			Frame.Show.BafflesDown = 1.0;
 			Solids.Pose(Frame);
