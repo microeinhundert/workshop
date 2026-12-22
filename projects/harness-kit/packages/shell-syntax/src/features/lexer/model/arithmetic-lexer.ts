@@ -1,6 +1,6 @@
 import { Array, Number, Option, pipe, Predicate, String } from 'effect';
 
-import { advance, collectUntilNone, isAt, type Lexer, moveTo, position, spanFrom } from '#src/features/lexer/model/lexer.ts';
+import { advance, collectUntilNone, isAt, isAtEnd, type Lexer, moveTo, position, spanFrom } from '#src/features/lexer/model/lexer.ts';
 import type { Arithmetic, ArithmeticPart, CommandSubstitution, Parameter } from '#src/features/syntax/model/syntax-tree.ts';
 import { Literal } from '#src/features/syntax/model/word-parts.ts';
 
@@ -76,7 +76,7 @@ const arithmeticExpansion = (lexer: Lexer, end: number, readExpansion: Expansion
  * expansion or substitution at the cursor, or the text up to the next one; nothing at the end.
  */
 const nextArithmeticParts = (lexer: Lexer, end: number, readExpansion: ExpansionReader): Option.Option<readonly ArithmeticPart[]> => {
-  if (position(lexer) >= end) {
+  if (position(lexer) >= end || isAtEnd(lexer)) {
     return Option.none();
   }
 

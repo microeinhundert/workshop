@@ -1,92 +1,69 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, Function, HashSet, Option, pipe, Predicate, String, Struct } from 'effect';
 
-import { exporting, exportingAll } from '#src/features/invocation/model/child-shell.ts';
+import { anyOf, maybeForgetful } from '#src/features/invocation/model/possible-shells.ts';
+import type { BuiltinCall, Walk } from '#src/features/invocation/model/reading.ts';
 import { type Shell, withVariable } from '#src/features/invocation/model/shell-state.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { Word } from '#src/features/syntax/model/syntax-tree.ts';
-import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
- * The builtins that declare variables or functions: they assign the `NAME=value` operands they are given, and export
- * them with `export` or the `-x` option.
+ * The builtins that declare variables or functions, and assign the `NAME=value` operands they are given.
  */
 const DECLARING = ['declare', 'export', 'local', 'readonly', 'typeset'];
 
 /**
- * The name of a shell variable or function.
+ * The name of a shell variable.
  */
-const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/u;
+export const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 
 /**
- * A cluster of options that turns something on (`-fx`), which the walk reads; one that turns it off (`+x`, `export -n`)
- * is left unread, so that a name once exported stays exported, and a child shell sees more of the parent, never less.
+ * An option of a declaration: a cluster that turns something on (`-gx`) or off (`+x`), or `--`.
  */
-const ON_OPTIONS = /^-[A-Za-z]+$/u;
+const OPTION = /^[-+]/u;
 
 /**
- * A builtin's call as the walk reads it: its name, its argument words and their texts.
+ * An option of a declaration under which bash and zsh assign its operands as they are written: global, read-only,
+ * exported, or `--`. Any other (`-p` and `-F` print, `-i` and `-u` change the value, an unknown one fails) may leave
+ * the variable as it was.
  */
-export interface BuiltinCall {
-  readonly args: readonly Word[];
-  readonly program: string;
-  readonly texts: readonly string[];
+const ASSIGNING_OPTION = /^(?:[-+][grx]+|--)$/u;
+
+/**
+ * An option that makes the names of a declaration read-only.
+ */
+const LOCKING_OPTION = /^-[A-Za-z]*r/u;
+
+/**
+ * An option that makes a declaration name functions instead of variables.
+ */
+const FUNCTION_OPTION = /^-[A-Za-z]*f/u;
+
+/**
+ * The unquoted start of a `NAME=~` operand, whose tilde a declaration expands as an assignment does.
+ */
+const ASSIGNED_TILDE = /^[A-Za-z_][A-Za-z0-9_]*=~(?=\/|$)/u;
+
+/**
+ * An operand of a declaration, `NAME`, `NAME=value` or `NAME+=value`: its word, its name, and whether it assigns and
+ * appends.
+ */
+interface Operand {
+  readonly appends: boolean;
+  readonly assigns: boolean;
+  readonly name: string;
+  readonly word: Word;
 }
 
 /**
- * What a declaration does, as the walk reads it: whether it exports, whether it names functions, and its operands.
+ * How an operand names its variable, read from its text with the values the walk knows (`"$N=x"`).
  */
-interface Declaration {
-  readonly exports: boolean;
-  readonly functions: boolean;
-  readonly operands: readonly Word[];
-}
-
-/**
- * The options and operands of a declaration's arguments: the option clusters before its first operand.
- */
-const declarationOf = ({ args, program, texts }: BuiltinCall): Declaration => {
-  const optionCount = pipe(
-    Array.findFirstIndex(texts, (text) => {
-      return !pipe(text, String.startsWith('-')) && !pipe(text, String.startsWith('+'));
-    }),
-    Option.getOrElse(Function.constant(texts.length)),
-  );
-
-  const options = Array.filter(Array.take(texts, optionCount), (text) => {
-    return ON_OPTIONS.test(text);
-  });
-
-  return {
-    exports: program === 'export' || Array.some(options, String.includes('x')),
-    functions: Array.some(options, String.includes('f')),
-    operands: Array.drop(args, optionCount),
-  };
-};
-
-/**
- * The shell with the names a declaration exports handed to child shells; nothing changes for one that does not export.
- */
-const exportedBy = (shell: Shell, { exports, functions }: Omit<Declaration, 'operands'>, names: readonly string[]) => {
-  if (!exports) {
-    return shell;
-  }
-
-  return exporting(shell, names, {
-    functions,
-  });
-};
-
-/**
- * How an operand of a declaration of variables names its variable: the text before its `=` (all of it without one),
- * whether it assigns and whether it appends (`+=`).
- */
-const operandName = (written: string) => {
-  const equals = String.indexOf(written, '=');
+const operandOf = (word: Word, text: string): Operand => {
+  const equals = String.indexOf(text, '=');
 
   const before = Option.match(equals, {
-    onNone: Function.constant(written),
+    onNone: Function.constant(text),
     onSome: (index) => {
-      return pipe(written, String.slice(0, index));
+      return pipe(text, String.slice(0, index));
     },
   });
 
@@ -94,18 +71,30 @@ const operandName = (written: string) => {
     appends: String.endsWith(before, '+'),
     assigns: Option.isSome(equals),
     name: String.replace(before, /\+$/u, ''),
+    word,
   };
 };
 
 /**
- * The value an operand `NAME=value` assigns, read in the shell before: none where it holds an expansion the walk cannot
- * read, or appends to the variable's value.
+ * Whether the value of an operand starts with an unquoted tilde.
  */
-const assignedValue = (word: Word, lookup: VariableLookup, appends: boolean) => {
-  return pipe(
-    wordValue(word, lookup),
-    Option.filter(() => {
+const assignsTilde = ({ parts }: Word) => {
+  return Option.exists(Array.head(parts), (first) => {
+    return Predicate.isTagged(first, 'Literal') && ASSIGNED_TILDE.test(first.text);
+  });
+};
+
+/**
+ * The value an operand assigns, read in the shell before: none where it holds an expansion the walk cannot read, or
+ * appends to the variable's value.
+ */
+const assignedValue = ({ appends, word }: Operand, lookup: VariableLookup) => {
+  const value = pipe(
+    Option.liftPredicate(word, () => {
       return !appends;
+    }),
+    Option.flatMap((operand) => {
+      return wordValue(operand, lookup);
     }),
     Option.flatMap((expanded) => {
       return Option.map(String.indexOf(expanded, '='), (index) => {
@@ -113,123 +102,158 @@ const assignedValue = (word: Word, lookup: VariableLookup, appends: boolean) => 
       });
     }),
   );
+
+  if (!assignsTilde(word)) {
+    return value;
+  }
+
+  return Option.zipWith(lookup('HOME'), value, (home, path) => {
+    return String.concat(home, pipe(path, String.slice(1)));
+  });
 };
 
 /**
- * One operand of a declaration of variables, with what the walk needs to read it.
+ * The value a `NAME=value` word gives its variable, a leading `~` of the value expanded as bash expands it; `text` is
+ * the word as the walk reads it. None where the walk cannot know the value.
  */
-interface DeclaredOperand {
-  readonly exports: boolean;
+export const givenValue = (word: Word, text: string, lookup: VariableLookup) => {
+  return assignedValue(operandOf(word, text), lookup);
+};
+
+/**
+ * What the options of a declaration say of its operands: whether it surely assigns them, and whether it makes them
+ * read-only; and how the variables read there, and the walk that came to it.
+ */
+interface DeclarationKind {
+  readonly certain: boolean;
+  readonly locks: boolean;
   readonly lookup: VariableLookup;
-  readonly word: Word;
+  readonly walk: Walk;
 }
 
 /**
- * The shell after one `NAME=value` or `NAME` operand of a declaration of variables: the value assigned and the name
- * exported where the declaration exports. An operand whose name the walk cannot read (`"$N=x"`, `a[0]=x`) may export
- * anything, so the shell then hands everything to a child shell.
+ * The shell with the names of the operands made read-only where the declaration does so.
  */
-const declaredVariable = (shell: Shell, { exports, lookup, word }: DeclaredOperand): Shell => {
-  const { appends, assigns, name } = operandName(wordText(word));
-
-  if (!NAME.test(name)) {
-    return exportingAll(shell);
+const lockedBy = (shell: Shell, operands: readonly Operand[], { locks }: DeclarationKind): Shell => {
+  if (!locks) {
+    return shell;
   }
 
-  const exported = exportedBy(
-    shell,
-    {
-      exports,
-      functions: false,
-    },
-    [name],
-  );
-
-  if (!assigns) {
-    return exported;
-  }
-
-  return withVariable(exported, name, assignedValue(word, lookup, appends));
+  return {
+    ...shell,
+    locked: HashSet.union(shell.locked, HashSet.fromIterable(Array.map(operands, Struct.get('name')))),
+  };
 };
 
 /**
- * The shell after a declaration of functions (`export -f`, `declare -fx`): their names handed to child shells where it
- * exports them, or everything where the walk cannot read a name.
+ * The shell with every given operand's variable set to the value the function reads from it.
  */
-const declaredFunctions = (shell: Shell, { exports, operands }: Declaration) => {
-  const names = Array.map(operands, wordText);
+const withValues = (shell: Shell, operands: readonly Operand[], valueOf: (operand: Operand) => Option.Option<string>) => {
+  return Array.reduce(operands, shell, (current, operand) => {
+    return withVariable(current, operand.name, valueOf(operand));
+  });
+};
 
-  const readable = Array.every(names, (name) => {
-    return NAME.test(name);
+/**
+ * The shells after the operands of a declaration whose names the walk reads: every value assigned, and, unless the
+ * declaration surely assigns (not to a read-only name, nor under an option it may refuse or print by), also none
+ * assigned and every one unknown. The operands are taken together, so that a declaration of many names leaves no more
+ * shells than one of a single name.
+ */
+const declared = (shell: Shell, operands: readonly Operand[], kind: DeclarationKind): readonly Shell[] => {
+  const kept = lockedBy(shell, operands, kind);
+  const assigning = Array.filter(operands, Struct.get('assigns'));
+
+  const assigned = withValues(kept, assigning, (operand) => {
+    return assignedValue(operand, kind.lookup);
   });
 
-  if (!readable) {
-    return exportingAll(shell);
+  const refusable = Array.some(assigning, ({ name }) => {
+    return HashSet.has(shell.locked, name);
+  });
+
+  if (kind.certain && !refusable) {
+    return [assigned];
   }
 
-  return exportedBy(
-    shell,
-    {
-      exports,
-      functions: true,
-    },
-    names,
+  return anyOf(kind.walk, [kept, assigned, withValues(kept, assigning, Option.none)]);
+};
+
+/**
+ * What a declaration's builtin and options say of its operands. A `local` outside a function, which bash refuses, may
+ * leave the variable as it was.
+ */
+const declarationKind = ({ lookup, program, walk }: BuiltinCall, options: readonly string[]): DeclarationKind => {
+  const plain = Array.every(options, (option) => {
+    return ASSIGNING_OPTION.test(option);
+  });
+
+  const locking = Array.some(options, (option) => {
+    return LOCKING_OPTION.test(option);
+  });
+
+  return {
+    certain: plain && program !== 'local',
+    locks: locking || program === 'readonly',
+    lookup,
+    walk,
+  };
+};
+
+/**
+ * The shells after the operands of a declaration of variables; one whose name the walk cannot read may set any
+ * variable.
+ */
+const afterOperands = (shell: Shell, operands: readonly Operand[], kind: DeclarationKind): readonly Shell[] => {
+  const named = Array.filter(operands, ({ name }) => {
+    return VARIABLE_NAME.test(name);
+  });
+
+  const shells = declared(shell, named, kind);
+
+  if (named.length === operands.length) {
+    return shells;
+  }
+
+  return anyOf(
+    kind.walk,
+    Array.flatMap(shells, (declaring) => {
+      return maybeForgetful(kind.walk, declaring);
+    }),
   );
 };
 
 /**
- * The shell after `export`, `declare`, `typeset`, `local` or `readonly`: the variables it assigns set, the names it
- * exports (functions with `-f`) handed to child shells; nothing for any other command.
+ * The shells after a declaration; the shell alone for one that names functions.
  */
-export const shellAfterDeclaration = (shell: Shell, lookup: VariableLookup, call: BuiltinCall) => {
+const afterDeclaration = (shell: Shell, call: BuiltinCall): readonly Shell[] => {
+  const options = Array.takeWhile(call.texts, (text) => {
+    return OPTION.test(text);
+  });
+
+  const declaresFunctions = Array.some(options, (option) => {
+    return FUNCTION_OPTION.test(option);
+  });
+
+  if (declaresFunctions) {
+    return [shell];
+  }
+
+  const operands = Array.zipWith(Array.drop(call.args, options.length), Array.drop(call.texts, options.length), operandOf);
+
+  return afterOperands(shell, operands, declarationKind(call, options));
+};
+
+/**
+ * The shells after `export`, `declare`, `typeset`, `local` or `readonly`; none for any other command.
+ */
+export const shellsAfterDeclaration = (shell: Shell, call: BuiltinCall) => {
   return pipe(
-    Option.liftPredicate(call.program, (name) => {
-      return Array.contains(DECLARING, name);
+    Option.liftPredicate(call, ({ program }) => {
+      return Array.contains(DECLARING, program);
     }),
-    Option.map(() => {
-      const declaration = declarationOf(call);
-
-      if (declaration.functions) {
-        return declaredFunctions(shell, declaration);
-      }
-
-      return Array.reduce(declaration.operands, shell, (current, word) => {
-        return declaredVariable(current, {
-          exports: declaration.exports,
-          lookup,
-          word,
-        });
-      });
+    Option.map((declaration) => {
+      return afterDeclaration(shell, declaration);
     }),
-  );
-};
-
-/**
- * Whether a word `set` is given may turn on `-a`: a cluster holding it (`-ea`), or `allexport` (`-o allexport`,
- * `-euo allexport`).
- */
-const turnsOnAllExport = (text: string) => {
-  if (text !== 'allexport') {
-    return ON_OPTIONS.test(text) && String.includes(text, 'a');
-  }
-
-  return true;
-};
-
-/**
- * The shell after `set` turns on `-a` or `-o allexport`, which exports every variable and function the line assigns
- * from then on; nothing for any other command. Every word before `--` counts, an argument of `-o` or a positional one
- * included, since reading too much only hands more to a child shell.
- */
-export const shellAfterSet = (shell: Shell, { program, texts }: BuiltinCall) => {
-  const options = Array.takeWhile(texts, (text) => {
-    return text !== '--';
-  });
-
-  return Option.map(
-    Option.liftPredicate(shell, () => {
-      return program === 'set' && Array.some(options, turnsOnAllExport);
-    }),
-    exportingAll,
   );
 };

@@ -16,7 +16,16 @@ const LEADING_TILDE = /^~(?=\/|$)/u;
  * The last segment of a path, which names the program: `bash` for `/bin/bash`.
  */
 export const programName = (path: string) => {
-  return pipe(path, String.split('/'), Array.lastNonEmpty);
+  return pipe(
+    path,
+    String.lastIndexOf('/'),
+    Option.match({
+      onNone: Function.constant(path),
+      onSome: (index) => {
+        return pipe(path, String.slice(index + 1));
+      },
+    }),
+  );
 };
 
 /**
@@ -39,7 +48,7 @@ const isPlainParameter = ({ name, text }: Parameter) => {
  * substitution, an arithmetic expansion, an array value, a parameter expansion other than `$name` or `${name}`
  * (`${d/a/b}`, `${#d}`, `${!d}`) or a variable `lookup` does not know.
  */
-const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): Option.Option<string> => {
+export const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): Option.Option<string> => {
   return Match.value(part).pipe(
     Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted', ({ text }) => {
       return Option.some(text);
@@ -73,7 +82,7 @@ const partsValue = (parts: readonly WordPart[], lookup: VariableLookup) => {
 /**
  * Whether a word starts with an unquoted tilde that expands to the home folder.
  */
-const startsWithTilde = (word: Word) => {
+export const startsWithTilde = (word: Word) => {
   return Option.exists(Array.head(word.parts), (first) => {
     return Predicate.isTagged(first, 'Literal') && LEADING_TILDE.test(first.text);
   });

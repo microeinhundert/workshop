@@ -260,13 +260,13 @@ namespace Perihelion::EffectSystems
 
 			UNiagaraStatelessEmitter& Body = StatelessEmitters::AddEmitter(System, TEXT("Body"), *Flame.GetValue(), ENiagaraSpriteAlignment::VelocityAligned, FNiagaraDistributionRangeFloat(280.0f), Bound(SystemParameters::ValveSeconds));
 			Initialize(Body, 3.0f, FVector2f(Burns * 0.75f, Burns), FVector2f(11.0f), FVector2f(15.0f), false);
-			Launch(Body, SystemParameters::FlameSpeed, 9.0f, FVector2f(0.72f, 1.0f), FVector2f(Drag * 0.9f, Drag * 1.1f));
+			Launch(Body, SystemParameters::FlameSpeed, 9.0f, FVector2f(FlameUnit.SlowestLaunchShare, 1.0f), FVector2f(Drag * 0.9f, Drag * 1.1f));
 			Push(Body, Buoyancy);
 			Stir(Body, 60.0f, 90.0f);
 			Spread(Body, Burns, Drag, 5.5f, 2.2f);
 			Paint(Body, [Glow, SootShare](const float Age) {
 				const double Kelvin = FMath::Lerp(FlameUnit.SootKelvin, FlameUnit.TipKelvin, Smooth(0.5f, 1.0f, Age));
-				return Burning(Kelvin, Glow * Smooth(0.3f * SootShare, 1.5f * SootShare, Age), 1.0f - Smooth(0.45f, 1.0f, Age));
+				return Burning(Kelvin, Glow * Smooth(0.3f * SootShare, 1.5f * SootShare, Age), 1.0f - Smooth(static_cast<float>(FlameUnit.BurningShare), 1.0f, Age));
 			});
 			StatelessEmitters::Settle(Body, 21, Bounds);
 

@@ -5,13 +5,15 @@ What the CO2 jets, the flame units and the spark machines (`Source/Perihelion/Pu
 ## CO2 jet
 
 - **Data.** MagicFX CO2jet II ([product page](https://magicfx.com/products/co2jet-ii)): 0.5 kg of CO2 a second, output 8 m "depending on humidity", 122 dB at 1 m. Thomann's data for the first model says the same.
-- **Film** (the product page's, a single jet on black and a row of eight at a festival):
-  - The fog leaves a white point and opens at once into a ragged cone: at half its height it is about a fifth as wide as it is tall, at its top a third or more, its edges leaning 10 to 15° out.
-  - It is opaque where it is lit and dense, white with soft grey shading, and along its edge lumps a tenth to a fifth of its width roll up and curl, each with finer lumps on it.
-  - The top breaks up: looser, thinner, seen through in places, and drifting off to a side.
-  - In the row, what shows the jets is light thrown on them from the floor beside each nozzle: they are bright at the foot and fade upward into the stage's colour.
+- **Film** (the [product page](https://magicfx.com/products/co2jet-ii)'s, 8.2 s, seen again frame by frame; the times are its own). None of it is kept here: it is the maker's.
+  - **0.16 to 0.24 s, the start.** At 0.16 s there is nothing. At 0.20 s a plume stands two thirds of the way up the frame, and at 0.24 s it has left the frame at the top. So the front crosses most of the visible height within one or two frames of the film: tens of metres a second, faster than an eye follows. Its first head is no wider than the cone behind it.
+  - **0.36 to 1.0 s, the jet from the floor, on black.** One cone from the nozzle to the top of the frame, with no separate head and no waist: at 0.7 s it is 0.37 as wide as the height above the nozzle, half as wide halfway up, so its edges lean about 10° out all the way. It is near white only over the first tenth, in the nozzle's own width; above that it is a soft grey-violet, the colour of the tubes and the dark hall around it. Its inside is soft and nearly even, with no hard shading on it. Its edge is fine rags, lobes about an eighth of the width and finer ones on them, each going out softly into the dark.
+  - **1.6 s, close at the nozzle.** The fog leaves the tube as wide as the tube, white and smooth, and takes three or four widths to grow its first lobes.
+  - **2.2 to 3.2 s, the jet from the truss, down.** At 2.08 s nothing, at 2.2 s a full cone. Its far end is wider and looser than the cone, breaks into separate tufts and is seen through between them. Red tubes at the side tint that side of it.
+  - **3.6 to 7.6 s, rows of jets at a festival.** What shows them is light from the floor beside each nozzle: warm white at the foot, fading upward into the stage's own colour. From behind (6.4 s) they glow white and the screen shows through their upper halves.
+  - **The end is not shown:** the film cuts before any jet stops, so how the fog goes has no source here. It is drawn as expected of cold, heavy fog: it loses its speed, spreads, thins and is gone within one or two seconds, sinking a little.
 - **Snow.** Liquid CO2 at 20 °C holds 255.9 kJ/kg; flashed to the air's pressure it leaves vapour at 194.7 K (422.6 kJ/kg) and snow 573 kJ/kg below that, so 29 % freezes. The same balance for liquid stored at −18 °C gives 46 %, where a dry-ice maker's patent names 47 % as the theoretical maximum ([US 4,415,346](https://patents.google.com/patent/US4415346)). The enthalpies are the NIST WebBook's, taken from an earlier note and not read again.
-- **Estimates, with no source found**: the grains' size (3 µm, which sets how much a kilogram hides), the exit speed the eye sees (28 m/s), how fast the cloud sinks (0.7 m/s) and how long it lasts (two to three seconds after the valve closes; the film cuts before it is gone).
+- **Estimates, with no source found**: the grains' size (3 µm, which sets how much a kilogram hides), the exit speed the eye sees (28 m/s), how fast the cloud sinks (0.7 m/s) and how long it lasts (two to three seconds after the valve closes; the film cuts before it is gone). The film's start says the exit is faster than 28 m/s, and its even, seen-through inside says the grains hide less than 3 µm ones would: both change with the jet drawn as a medium.
 
 ## Flame unit
 

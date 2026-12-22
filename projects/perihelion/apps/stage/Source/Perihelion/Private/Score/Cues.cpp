@@ -105,7 +105,7 @@ namespace Perihelion::Score
 
 			case ECueFocus::Blade:
 				// One cut across the stage from house left to house right, at rest at both ends.
-				return bIsTaken ? FCueShape{.Level = Fixture.Group == EFixtureGroup::Apron ? 0.3 : 0.24, .Spread = 0.55, .Focus = FVector(-0.62 * FMath::Cos(UE_DOUBLE_PI * FMath::Clamp(CueBeat / CueBeats, 0.0, 1.0)), Up, 0.8)} : Kept;
+				return bIsTaken ? FCueShape{.Level = Fixture.Group == EFixtureGroup::Apron ? 0.27 : 0.21, .Spread = 0.55, .Focus = FVector(-0.62 * FMath::Cos(UE_DOUBLE_PI * FMath::Clamp(CueBeat / CueBeats, 0.0, 1.0)), Up, 0.8)} : Kept;
 
 			case ECueFocus::Iris:
 				if (Fixture.Group == EFixtureGroup::GapColumns)

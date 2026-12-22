@@ -158,10 +158,11 @@ namespace Perihelion::LaserBeams
 	PERIHELION_API FScan ScanOf(const FLaserState& Look);
 
 	/**
-	 * Every stretch of light the lasers draw in a frame, projector by projector, among the rig's solids as the frame poses them; what a
-	 * safety zone blanks is left out, and there is none in the solo view. The lines replace what the array held, whose room is kept.
+	 * Every stretch of light the lasers draw in a frame, projector by projector, among the rig's solids as the frame
+	 * poses them and the cameras that stand in the hall, metres; what a safety zone blanks is left out, what it dims
+	 * carries less, and there is none in the solo view. The lines replace what the array held, whose room is kept.
 	 */
-	PERIHELION_API void LinesOf(const FShowFrame& Frame, const FRigSolids& Solids, TArray<FBeamLine>& Lines);
+	PERIHELION_API void LinesOf(const FShowFrame& Frame, const FRigSolids& Solids, TConstArrayView<FVector> Cameras, TArray<FBeamLine>& Lines);
 
 	/**
 	 * The direction in the stage plan, of unit length, of a point of a projector's scan field: its two angles are projected on a plane across

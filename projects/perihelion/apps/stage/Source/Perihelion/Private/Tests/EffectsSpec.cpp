@@ -3,9 +3,14 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "HAL/FileManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "NiagaraComponent.h"
 
 #include "EffectDevices.h"
+#include "Effects/EffectsPart.h"
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
 #include "Score.h"
@@ -55,6 +60,17 @@ static Perihelion::FShowFrame FrameWith(const Perihelion::FEffectDevicesState& D
 static Perihelion::FDeviceShot ShotOf(const double SinceFiredSeconds, const double DurationSeconds)
 {
 	return Perihelion::FDeviceShot{.bHasFired = true, .SinceFiredSeconds = SinceFiredSeconds, .DurationSeconds = DurationSeconds};
+}
+
+/**
+ * Shows a flame a fiftieth of a second further up than the last, so each frame is brighter than the one before.
+ */
+void ShowRisingFlame(double& SinceFiredSeconds) const
+{
+	Perihelion::FEffectDevicesState Devices;
+	Devices.FlameUnits[0] = Perihelion::FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(SinceFiredSeconds, 0.55)};
+	SinceFiredSeconds += 0.02;
+	Show(FrameWith(Devices));
 }
 
 /** The highest point a granule thrown straight up at a speed reaches against gravity and a linear drag, metres, integrated in steps of a tenth of a millisecond. */
@@ -108,6 +124,21 @@ void FEffectsSpec::Define()
 			TestEqual(TEXT("height at .5 s, m"), EffectDevices::FlameAt(Unit(0.5, 0.55)).HeightMetres, 4.0, 0.01);
 			TestTrue(TEXT("still dying .3 s after the valve closed"), EffectDevices::FlameAt(Unit(0.85, 0.55)).Level > 0.05);
 			TestEqual(TEXT("level .45 s after the valve closed"), EffectDevices::FlameAt(Unit(1.0, 0.55)).Level, 0.0, 0.001);
+		});
+
+		It(TEXT("lifts off the burner as its valve closes: its foot climbs while its top hangs where it stood"), [this, Unit]() {
+			TestEqual(TEXT("foot while the valve is open, m"), EffectDevices::FlameAt(Unit(0.5, 0.55)).FootMetres, 0.0);
+
+			// Its last gas left as the valve closed: at 28.3 m/s, the mean of its speeds, against a drag of 8 a second it is 3.2 m up .3 s later.
+			const EffectDevices::FFlameBurn Dying = EffectDevices::FlameAt(Unit(0.85, 0.55));
+			TestEqual(TEXT("foot .3 s after the valve closed, m"), Dying.FootMetres, 3.22, 0.05);
+			TestEqual(TEXT("top, m"), Dying.HeightMetres, 4.0, 0.01);
+		});
+
+		It(TEXT("shines from the middle of the gas that burns: halfway up as it stands, in the ball as it dies"), [this, Unit]() {
+			// The gas burns whole for a fifth of a second and is burnt out after .45 s: weighed by what is left of it, its middle is 2.3 m up while the valve is open and 3.3 m .3 s after.
+			TestEqual(TEXT("middle while it stands, m"), EffectDevices::FlameAt(Unit(0.5, 0.55)).MiddleMetres, 2.29, 0.05);
+			TestEqual(TEXT("middle as it dies, m"), EffectDevices::FlameAt(Unit(0.85, 0.55)).MiddleMetres, 3.3, 0.05);
 		});
 
 		It(TEXT("stands 6 m with the big-flame valve open"), [this, Unit]() {
@@ -522,7 +553,7 @@ void FEffectsSpec::Define()
 
 				TestTrue(TEXT("a burning flame's light shines"), Light->IsVisible());
 				TestEqual(TEXT("its flux, lm"), static_cast<double>(Light->Intensity), Burn.LuminousFlux, Burn.LuminousFlux * 1e-4);
-				TestEqual(TEXT("its height, the flame's middle, cm"), Light->GetRelativeLocation().Z, StageSpace::Position(Units[Unit] + FVector(0.0, 0.21 + Burn.HeightMetres / 2.0, 0.0)).Z, 0.5);
+				TestEqual(TEXT("its height, the flame's middle, cm"), Light->GetRelativeLocation().Z, StageSpace::Position(Units[Unit] + FVector(0.0, 0.21 + Burn.MiddleMetres, 0.0)).Z, 0.5);
 				TestTrue(TEXT("the flame is drawn"), Flame->IsVisible());
 				TestEqual(TEXT("the flame is held at its shot's age, s"), Flame->GetDesiredAge(), 0.3f, 1e-4f);
 			}
@@ -538,6 +569,156 @@ void FEffectsSpec::Define()
 			{
 				TestFalse(TEXT("a spent flame's light is hidden"), FindObjectFast<UPointLightComponent>(Stage, *FString::Printf(TEXT("FlameLight%d"), Unit))->IsVisible());
 				TestFalse(TEXT("a spent flame is hidden"), FindObjectFast<UNiagaraComponent>(Stage, *FString::Printf(TEXT("FlameUnit%d"), Unit))->IsVisible());
+			}
+		});
+
+		It(TEXT("carry a dying flame's light up with its ball"), [this]() {
+			FEffectDevicesState Devices;
+			Devices.FlameUnits[0] = FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(0.85, 0.55)};
+			Show(FrameWith(Devices));
+
+			if (const UPointLightComponent* const Light = Piece<UPointLightComponent>(TEXT("FlameLight0")))
+			{
+				const double Burner = StageSpace::Position(PropsLayout::PyroJets()[0] + FVector(0.0, 0.21, 0.0)).Z;
+				const double Over = (Light->GetRelativeLocation().Z - Burner) / StageSpace::CentimetresPerMetre;
+				TestTrue(*FString::Printf(TEXT("the light %.2f m over the burner, in the ball"), Over), Over > 3.0 && Over < 3.6);
+			}
+		});
+
+		It(TEXT("take their glow in the haze with them: two frames after a flame is out the fog holds less than a hundredth of it, and a steady flame's fog settles as the engine's does"), [this]() {
+			const IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight))
+			{
+				return;
+			}
+
+			// The fog keeps of its last frame what the weight says and takes the rest from this one's light, as `VolumetricFog.usf` blends them. A shot of .55 s at 30 frames a second, dark by 1 s.
+			const float Settled = Weight->GetFloat();
+			double Held = 0.0;
+			double Brightest = 0.0;
+
+			for (int32 Frame = 0; Frame <= 32; ++Frame)
+			{
+				FEffectDevicesState Devices;
+
+				for (FFlameUnitState& Unit : Devices.FlameUnits)
+				{
+					Unit = FFlameUnitState{.bIsArmed = true, .Shot = ShotOf(Frame / 30.0, 0.55)};
+				}
+
+				Show(FrameWith(Devices));
+				const UPointLightComponent* const Light = Piece<UPointLightComponent>(TEXT("FlameLight0"));
+				Held = FMath::Lerp(Light && Light->IsVisible() ? static_cast<double>(Light->Intensity) : 0.0, Held, static_cast<double>(Weight->GetFloat()));
+				Brightest = FMath::Max(Brightest, Held);
+
+				if (Frame == 14)
+				{
+					TestEqual(TEXT("the weight while the flame stands"), Weight->GetFloat(), Settled);
+				}
+			}
+
+			TestTrue(TEXT("the fog glowed"), Brightest > 50000.0);
+			TestTrue(*FString::Printf(TEXT("held two frames after the flame is out: %.2f %% of its brightest"), 100.0 * Held / Brightest), Held < 0.01 * Brightest);
+
+			Show(FrameWith(FEffectDevicesState()));
+			Show(FrameWith(FEffectDevicesState()));
+			TestEqual(TEXT("the weight once all is dark"), Weight->GetFloat(), Settled);
+		});
+
+		It(TEXT("give the fog its history back on every way out of a burst, and leave a weight set for the run alone"), [this]() {
+			IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+			IConsoleVariable* const Follows = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Effects.FogFollows"));
+			UActorComponent* const Part = Stage->FindComponentByClass<UPerihelionEffectsPart>();
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight) || !TestNotNull(TEXT("the stage's setting"), Follows) || !TestNotNull(TEXT("the effects' part"), Part))
+			{
+				return;
+			}
+
+			TestTrue(TEXT("no earlier world has left the history dropped"), Weight->GetFloat() > 0.5f);
+
+			// From a weight of its own, so each way out is judged by itself.
+			constexpr float Found = 0.8f;
+			Weight->Set(Found, ECVF_SetByProjectSetting);
+			double Since = 0.02;
+			const auto Rise = [this, &Since]() {
+				ShowRisingFlame(Since);
+			};
+
+			Rise();
+			TestEqual(TEXT("the weight as a flame rises"), Weight->GetFloat(), 0.0f);
+
+			Follows->Set(false, ECVF_SetByConsole);
+			Rise();
+			TestEqual(TEXT("the weight once the stage's setting is off"), Weight->GetFloat(), Found);
+			Follows->Set(true, ECVF_SetByConsole);
+
+			Rise();
+			TestEqual(TEXT("dropped again"), Weight->GetFloat(), 0.0f);
+			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter + 2);
+			Part->TickComponent(0.0f, LEVELTICK_PauseTick, nullptr);
+			TestEqual(TEXT("the weight in a world that stands still"), Weight->GetFloat(), Found);
+
+			Rise();
+			TestEqual(TEXT("dropped once more"), Weight->GetFloat(), 0.0f);
+			Part->DestroyComponent();
+			TestEqual(TEXT("the weight once the part is gone"), Weight->GetFloat(), Found);
+
+			Weight->Unset(ECVF_SetByProjectSetting);
+		});
+
+		It(TEXT("leave the fog's weight to a capture that sets it, and say as an error where a line of the settings keeps the glow"), [this]() {
+			IConsoleVariable* const Weight = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog.HistoryWeight"));
+
+			if (!TestNotNull(TEXT("the fog's history weight"), Weight))
+			{
+				return;
+			}
+
+			// A capture's `--set` is this switch, and the engine applies its line at this priority (`UE::ConfigUtilities::ApplyCVarSettingsFromIni`).
+			const FString CommandLine = FCommandLine::Get();
+			FCommandLine::Set(*(CommandLine + TEXT(" -ini:Engine:[ConsoleVariables]:r.VolumetricFog.HistoryWeight=0.5")));
+			Weight->Set(0.5f, ECVF_SetBySystemSettingsIni);
+			double Since = 0.02;
+			ShowRisingFlame(Since);
+			ShowRisingFlame(Since);
+			TestEqual(TEXT("the weight a capture set, as a flame rises"), Weight->GetFloat(), 0.5f);
+			FCommandLine::Set(*CommandLine);
+
+			// The same line in a settings file, which nobody chose for this run: said once, however many frames it holds for.
+			AddExpectedErrorPlain(TEXT("A flame's glow stays in the haze after the flame"), EAutomationExpectedErrorFlags::Contains, 1);
+			ShowRisingFlame(Since);
+			ShowRisingFlame(Since);
+			Weight->Unset(ECVF_SetBySystemSettingsIni);
+		});
+
+		It(TEXT("find no line in the project's settings that sets the fog's weight above them, which would keep a flame's glow in the haze"), [this]() {
+			TArray<FString> Files;
+			IFileManager::Get().FindFilesRecursive(Files, *FPaths::ProjectConfigDir(), TEXT("*.ini"), true, false);
+			TestTrue(TEXT("the project has settings"), Files.Num() > 0);
+
+			for (const FString& File : Files)
+			{
+				TArray<FString> Lines;
+				FFileHelper::LoadFileToStringArray(Lines, *File);
+				FString Section;
+
+				for (const FString& Line : Lines)
+				{
+					const FString Said = Line.TrimStart();
+
+					if (Said.StartsWith(TEXT("[")))
+					{
+						Section = Said;
+					}
+
+					// The renderer's own settings are applied at the effects' priority, so a weight there is the one they give back.
+					if (!Said.StartsWith(TEXT(";")) && Said.Contains(TEXT("r.VolumetricFog.HistoryWeight")) && !Section.StartsWith(TEXT("[/Script/Engine.RendererSettings]")))
+					{
+						AddError(FString::Printf(TEXT("%s sets it in %s: %s. Set it in [/Script/Engine.RendererSettings] or not at all."), *FPaths::GetCleanFilename(File), *Section, *Said));
+					}
+				}
 			}
 		});
 

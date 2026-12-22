@@ -13,6 +13,14 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // The helper gives the parser as a process holds it that has parsed nothing: it drops the modules from Vitest's
+    // registry (`vi.resetModules`) and imports them anew. It puts no double in their place and does nothing else.
+    files: ['tests/helpers/fresh-parser.ts'],
+    rules: {
+      'house/no-vitest-spies': 'off',
+    },
+  },
+  {
     // The syntax tree is recursive: a script holds commands, which hold scripts, so some class names one declared after
     // it, inside the `Schema.suspend` thunk that defers reading it until the class exists. For the same reason it is
     // one module past the line limit: every node from a word to a script is on that cycle, and splitting it would make

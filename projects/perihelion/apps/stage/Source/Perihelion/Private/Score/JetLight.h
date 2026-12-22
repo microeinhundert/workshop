@@ -33,6 +33,11 @@ namespace Perihelion::Score
 	};
 
 	/**
+	 * Whether a head is one of those that light the jets.
+	 */
+	bool LightsAJet(const FRigFixture& Fixture);
+
+	/**
 	 * What a head does for its jet at a moment of the show; nothing for a head that lights none.
 	 */
 	FJetLight JetLightAt(const FShowState& State, const FRigFixture& Fixture);

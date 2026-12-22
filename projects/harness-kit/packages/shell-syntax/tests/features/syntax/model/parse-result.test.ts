@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect, pipe, Schema, String } from 'effect';
 
 import { parse } from '#src/features/parser/model/parse.ts';
 import { ParseResult } from '#src/features/syntax/model/parse-result.ts';
@@ -30,14 +30,16 @@ describe('ParseResult', () => {
     });
   });
 
-  it.effect('round-trips a partial result with its failures', () => {
+  it.effect('round-trips a partial result with its failures, and with why the parse stopped', () => {
     return Effect.gen(function* () {
       const partial = parse("echo 'unterminated");
+      const stopped = parse(pipe('$(', String.repeat(20_000)));
 
-      const decoded = yield* roundTrip(partial);
+      const decodedPartial = yield* roundTrip(partial);
+      const decodedStopped = yield* roundTrip(stopped);
 
-      assert.strictEqual(partial._tag, 'Partial');
-      assert.deepStrictEqual(decoded, partial);
+      assert.deepStrictEqual([partial._tag, stopped._tag], ['Partial', 'Partial']);
+      assert.deepStrictEqual([decodedPartial, decodedStopped], [partial, stopped]);
     });
   });
 });

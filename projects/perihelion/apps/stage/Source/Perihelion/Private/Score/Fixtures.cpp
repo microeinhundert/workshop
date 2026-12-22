@@ -7,6 +7,7 @@
 #include "Score/JetLight.h"
 #include "Score/Phrasing.h"
 #include "Score/ScoreSteps.h"
+#include "Score/Wheels.h"
 
 namespace Perihelion::Score
 {
@@ -15,11 +16,20 @@ namespace Perihelion::Score
 		using FixtureAim::FPanTilt;
 
 		/**
-		 * The level the gap columns strike to at a hit, 0 to 1 of full output, and the radius of the spot they open to, metres at 40 m: ten times their rest and hardly wider,
-		 * since brighter or broader the hundred beams would fill the haze until none stood out in it.
+		 * The level every second head of the gap columns strikes to at a hit, 0 to 1 of full output: five times its
+		 * rest. Brighter, broader or closer together the beams would fill the haze until none stood out in it.
 		 */
 		constexpr double HitLevel = 0.4;
-		constexpr double HitSpread = 1.6;
+
+		/**
+		 * The radius of the spot those heads open to, metres at 40 m: hardly wider than at rest.
+		 */
+		constexpr double HitSpread = 1.2;
+
+		/**
+		 * The first act of the finale.
+		 */
+		constexpr int32 FinaleAct = 4;
 
 		/**
 		 * The radius of the spot a head lights its jet's plume with, metres at the plume: the width of the plume's head.
@@ -31,15 +41,6 @@ namespace Perihelion::Score
 		 */
 		constexpr double ColumnTurnStart = 1.35;
 		constexpr double ColumnTurnEnd = 7.0;
-
-		/**
-		 * The dimmer at which a head gives a share of its full light. The looks, the cues and the accents all say how much light they want, so this is the one place that knows the heads' dimmer
-		 * curve: they give their light in proportion to their dimmer.
-		 */
-		double DimmerFor(const double Light)
-		{
-			return Light;
-		}
 
 		/**
 		 * A position part of the way from one to another, moved on pan and tilt as a desk fades a position: each motor goes straight to its mark, where a beam swung along the straight line between
@@ -57,7 +58,9 @@ namespace Perihelion::Score
 		{
 			FBeamLook Look = To;
 			Look.Level = FMath::Lerp(From.Level, To.Level, Share);
-			Look.CueShare = FMath::Lerp(From.CueShare, To.CueShare, Share);
+			// The act's last cue is the act's to the end: a head it leaves out would flash up in it as the next act
+			// came in, so a share eases out with the act but comes in only once it has gone.
+			Look.CueShare = Share < 1.0 ? FMath::Min(From.CueShare, FMath::Lerp(From.CueShare, To.CueShare, Share)) : To.CueShare;
 			Look.Color = FMath::Lerp(From.Color, To.Color, static_cast<float>(Share));
 			Look.Spread = FMath::Lerp(From.Spread, To.Spread, Share);
 			Look.Throw = FMath::Lerp(From.Throw, To.Throw, Share);
@@ -74,6 +77,14 @@ namespace Perihelion::Score
 		}
 
 		return RigLayout::CarrierTransform(Fixture.Carrier, Fixture.CarrierIndex, *Carrier).TransformPosition(Fixture.Position);
+	}
+
+	double DimmerFor(const double Level, const FLinearColor& Color)
+	{
+		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Color.R, Color.G, Color.B)), 1.0);
+
+		// Clamped after the brightness: before it, a head asked past full would stand below full in most colours.
+		return FMath::Clamp(Level * Brightness, 0.0, 1.0);
 	}
 
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* const Carrier)
@@ -99,6 +110,13 @@ namespace Perihelion::Score
 		{
 			const FBeamLook Leaving = ActLook(State, Change.Leaving, Fixture, Travel);
 			Look = Crossed(Leaving, Entering, Change.Light);
+
+			// Into the finale the columns turn from the audience to the booth, across the watchers: lit on the way,
+			// they would sweep through the eyes of the hall.
+			if (Fixture.Group == EFixtureGroup::GapColumns && Change.Leaving < FinaleAct && Change.Entering >= FinaleAct)
+			{
+				Look.Level = Leaving.Level * (1.0 - Change.Light) + Entering.Level * Envelope::SoftFade(Change.Aim, 0.9, 1.0);
+			}
 			Aim = Between(PositionOf(Leaving.Focus), Aim, Change.Aim);
 		}
 
@@ -127,7 +145,7 @@ namespace Perihelion::Score
 		// The stage takes most of the gel, the flown banks about half.
 		Look.Color = FMath::Lerp(Look.Color, Cue.Cue.Gel, static_cast<float>(Cue.Level * (RigLayout::FlownBank(Fixture.Group).IsSet() ? 0.55 : 0.83)));
 
-		if (Fixture.Group == EFixtureGroup::GapColumns)
+		if (Fixture.Group == EFixtureGroup::GapColumns && FMath::RoundToInt32(Fixture.Cell) % 2 == 0)
 		{
 			const double Hit = HitAt(State.Clock.Beat);
 			Look.Level = FMath::Lerp(Look.Level, HitLevel, Hit);
@@ -144,19 +162,24 @@ namespace Perihelion::Score
 			Look.Throw = FMath::Lerp(Look.Throw, ToPlume.Size(), Jet.Share);
 		}
 
-		// The look's colour as the flags make it, its brightness the dimmer's.
-		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Look.Color.R, Look.Color.G, Look.Color.B)), 1.0);
 		const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Look.Color, Personalities::Profile);
+
+		const FWheels Wheels = WheelsAt(State.Clock.Beat, Fixture);
 
 		FFixtureState Channels;
 		Channels.Pan = Aim.Pan;
 		Channels.Tilt = Aim.Tilt;
-		Channels.Dimmer = DimmerFor(FMath::Clamp(Look.Level, 0.0, 1.0) * Brightness);
+		Channels.Dimmer = DimmerFor(Look.Level * Wheels.Gain, Look.Color);
 		Channels.Cyan = Flags.Cyan;
 		Channels.Magenta = Flags.Magenta;
 		Channels.Yellow = Flags.Yellow;
-		Channels.Zoom = FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Max(Look.Spread - LensRadius, 0.0) / Look.Throw));
+		Channels.Zoom = FMath::Max(FMath::RadiansToDegrees(2.0 * FMath::Atan(FMath::Max(Look.Spread - LensRadius, 0.0) / Look.Throw)), Wheels.LeastZoom);
 		Channels.FocusDistance = Look.Throw;
+		Channels.RotatingGobo = Wheels.Gobo;
+		Channels.RotatingGoboAngle = Wheels.GoboAngle;
+		Channels.Prism = Wheels.Prism;
+		Channels.PrismAngle = Wheels.PrismAngle;
+		Channels.HeavyFrost = Wheels.Frost;
 
 		return Channels;
 	}
