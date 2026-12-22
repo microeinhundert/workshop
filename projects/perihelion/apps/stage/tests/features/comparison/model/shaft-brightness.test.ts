@@ -303,7 +303,7 @@ describe('Shaft brightness', () => {
     assert.deepStrictEqual([least?.darkest, least?.isShown], [5, true]);
   });
 
-  it('fails a shaft that falls toward the lens as the shader before the fix drew one, also where more of it is dark than lit', () => {
+  it('fails a shaft that falls toward the lens, also where more of it is dark than lit', () => {
     const gap = shaftBefore('gap.png', 0, [142, 142, 142, 142, 142, 126, 94, 50, 18]);
     const long = shaftBefore('long.png', 0, [142, 142, 142, 18, 18, 18, 18, 18, 18]);
 
