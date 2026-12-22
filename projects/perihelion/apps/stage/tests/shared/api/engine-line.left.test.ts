@@ -122,7 +122,7 @@ layer(NodeServices.layer, {
         return forkUntilSleeping(run, END_CHECK_INTERVAL);
       });
 
-      const signal = yield* ended.pipe(inRealTime('The end of the stand-in engine program'));
+      const signal = yield* ended;
 
       yield* TestClock.adjust(END_CHECK_INTERVAL);
       yield* untilSleeping(editor, CHECK_INTERVAL);
