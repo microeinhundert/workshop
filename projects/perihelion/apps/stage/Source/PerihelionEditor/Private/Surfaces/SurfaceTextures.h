@@ -156,6 +156,11 @@ namespace Perihelion::SurfaceTextures
 	inline constexpr const TCHAR* LedModule = TEXT("T_LedModule");
 
 	/**
+	 * An exit sign's whole face, one channel: 1 where it is white and 0 where it is green (`ExitSign::IsWhite`).
+	 */
+	inline constexpr const TCHAR* ExitSignFace = TEXT("T_ExitSign");
+
+	/**
 	 * Every texture's pattern.
 	 */
 	TArray<FTexturePattern> Patterns();
