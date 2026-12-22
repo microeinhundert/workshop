@@ -76,8 +76,13 @@ const isLayerConstruction = (references: References, node: ESTree.Node): boolean
 };
 
 /**
- * Bans forking a fiber while a layer is built. Such a fiber lives as long as the runtime, between and across
- * requests; work that reacts to an event runs in the request that causes it instead.
+ * Bans forking a fiber in the body of a layer. Such a fiber is background work of the application: it lives as long as
+ * the runtime, between and across requests, where work that reacts to an event runs in the request that causes it
+ * instead. A fiber that belongs to a resource is allowed and is no background work: the function that opens the
+ * resource (`makeConnection`, which reads a socket until its scope closes) forks it with `Effect.forkScoped`, and a
+ * layer may call that function. The rule therefore reads only the layer's own body and does not follow a call out of
+ * it, since the syntax tree cannot tell a resource's fiber from background work moved into a helper; that one is
+ * caught in review.
  */
 export const noForkInLayer = defineRule({
   create: (context) => {
@@ -108,7 +113,8 @@ export const noForkInLayer = defineRule({
       description: 'Disallow forking fibers inside layer construction, which leaves a background fiber in the runtime.',
     },
     messages: {
-      forkInLayer: 'A fiber forked while a layer is built runs for the lifetime of the runtime, outside every request. Do the work in the request that causes it.',
+      forkInLayer:
+        'A fiber forked while a layer is built runs for the lifetime of the runtime, outside every request. Do the work in the request that causes it. A fiber that serves a resource the layer owns (the reader of its connection) is forked by the function that opens the resource, in the resource’s scope, never in the layer.',
     },
     type: 'problem',
   },
