@@ -63,6 +63,7 @@ describe('Comment findings', () => {
 
     assert.deepStrictEqual(found, [
       '5 missing-doc: `CapRadius` has no doc comment: say what it is or does in a block above it, `/**`, ` * …`, ` */`.',
+      '7 stray-doc: this doc comment documents no declaration: a definition of what a header declares, a type declared ahead and a friend carry none, a comment that stands apart belongs right above what it documents, and a reason among statements is written in `//`.',
       '11 missing-doc: `Wind` has no doc comment: say what it is or does in a block above it, `/**`, ` * …`, ` */`.',
       '16 missing-doc: `Rain` has no doc comment: say what it is or does in a block above it, `/**`, ` * …`, ` */`.',
     ]);
@@ -190,7 +191,7 @@ describe('Comment findings', () => {
         /**
          * ${words}
          */
-        void FPlume::Rise()
+        static void Rise()
         {
         \t// Short.
         \tLift();

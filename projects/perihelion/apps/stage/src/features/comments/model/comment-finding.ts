@@ -5,7 +5,7 @@ import { haveChanged, type LineRange } from '#src/features/comments/model/change
 /**
  * The rules a comment of the stage's sources keeps, each by the name a finding carries.
  */
-export type CommentRule = 'comment-width' | 'doc-form' | 'document-path' | 'history' | 'inline-comment' | 'member-doc' | 'missing-doc' | 'section-citation' | 'spec-name' | 'unreadable';
+export type CommentRule = 'comment-width' | 'doc-form' | 'document-path' | 'history' | 'inline-comment' | 'member-doc' | 'missing-doc' | 'section-citation' | 'spec-name' | 'stray-doc' | 'unreadable';
 
 /**
  * What a rule finds wrong in a file: where, what, and what to write instead.

@@ -109,6 +109,13 @@ export const isSaying = (text: string) => {
 };
 
 /**
+ * Whether a comment says something.
+ */
+export const says = ({ texts }: CommentBlock) => {
+  return Array.some(texts, isSaying);
+};
+
+/**
  * What the lines of a block say, without its opener, its closer and the stars.
  */
 const blockTexts = (written: string) => {

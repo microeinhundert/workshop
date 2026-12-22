@@ -10,6 +10,7 @@ import { DEEPEST_BLOCK } from '#src/features/comments/model/source-declarations.
 import { hasFixer } from '#src/features/comments/model/source-language.ts';
 import { type SourceText, unpairedBracket } from '#src/features/comments/model/source-text.ts';
 import { labelledSpecs } from '#src/features/comments/model/spec-name-rule.ts';
+import { strayDocs } from '#src/features/comments/model/stray-doc-rule.ts';
 
 /**
  * The bracket that no other closes or opens, past which the declarations are not to be told from the code.
@@ -48,7 +49,7 @@ const deepBlocks = ({ unread }: CommentedSource): readonly CommentFinding[] => {
 /**
  * The rules, in the order the findings of one line are listed.
  */
-const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, labelledSpecs, wideComments];
+const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, strayDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, labelledSpecs, wideComments];
 
 /**
  * Findings in the order of their lines.

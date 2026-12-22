@@ -2,18 +2,11 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { COMMENT_WIDTH } from '@microeinhundert/oxlint-config/comment-wrap';
 import { Array, HashMap, Option, pipe, Result, Tuple } from 'effect';
 
-import { type CommentBlock, type CommentForm, isSaying, linesOf } from '#src/features/comments/model/comment-block.ts';
+import { type CommentBlock, type CommentForm, linesOf, says } from '#src/features/comments/model/comment-block.ts';
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
 import { canBeDoc, canBeWrapped, isLaidOut, wideLines } from '#src/features/comments/model/doc-layout.ts';
 import { fileDescription } from '#src/features/comments/model/file-description.ts';
-
-/**
- * Whether a comment says something.
- */
-const says = ({ texts }: CommentBlock) => {
-  return Array.some(texts, isSaying);
-};
 
 /**
  * The declarations without a doc comment, in any form, that says something.
