@@ -1,5 +1,5 @@
 import { PROCESS_GRACE, type ProcessRun, type ProcessUnfinished, runBoundedProcess, unfinishedReport } from '@microeinhundert/effect-kit';
-import { Array, type Duration, Effect, Option, pipe, String, Struct } from 'effect';
+import { Array, type Duration, Effect, Function, Option, pipe, Stream, String, Struct } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -119,18 +119,33 @@ export interface GitLimits {
 }
 
 /**
+ * How git runs: its limits, and what it reads.
+ */
+export interface GitRunSettings extends GitLimits {
+  /**
+   * The text git reads on standard input (the paths of `check-ignore --stdin`); it reads nothing when not given.
+   */
+  readonly input?: string;
+}
+
+/**
  * Runs git with the given arguments in a working copy under the given limits and gives its exit code and both outputs,
  * whatever the exit code; fails with `GitFailed` when git cannot run, is lost, is stopped by a signal or has not ended
  * after the deadline.
  */
-export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, args: readonly string[], limits: GitLimits) {
+export const gitRunWithin = Effect.fn('gitRunWithin')(function* (root: string, args: readonly string[], limits: GitRunSettings) {
   return yield* runBoundedProcess(
     ChildProcess.make('git', args, {
       cwd: root,
       env: Struct.assign(GIT_ENVIRONMENT, limits.environment ?? {}),
       extendEnv: true,
       forceKillAfter: limits.grace ?? PROCESS_GRACE,
-      stdin: 'ignore',
+      stdin: Option.match(Option.fromUndefinedOr(limits.input), {
+        onNone: Function.constant<ChildProcess.CommandInput>('ignore'),
+        onSome: (text) => {
+          return Stream.encodeText(Stream.make(text));
+        },
+      }),
     }),
     limits.deadline,
   ).pipe(
@@ -215,6 +230,22 @@ export const verifyCommit = Effect.fn('verifyCommit')(function* (root: string, r
 });
 
 /**
+ * The standard output of a git whose exit code 1 answers no, as written: none for 1, and a failure for any other exit
+ * code but 0.
+ */
+const foundOutput = Effect.fnUntraced(function* (command: GitCommand, ran: ProcessRun) {
+  if (ran.exitCode === ChildProcessSpawner.ExitCode(1)) {
+    return Option.none<string>();
+  }
+
+  if (ran.exitCode !== ChildProcessSpawner.ExitCode(0)) {
+    return yield* refused(command, ran);
+  }
+
+  return Option.some(ran.stdout);
+});
+
+/**
  * Runs git, whose exit code 1 answers no: its trimmed standard output when it exits 0, none when it exits 1 (`git
  * merge-base` for histories with no commit in common, `git check-ignore` for a path that is not ignored), and a failure
  * for any other exit code, which is no answer (`128` is no repository or an unknown revision).
@@ -222,21 +253,15 @@ export const verifyCommit = Effect.fn('verifyCommit')(function* (root: string, r
 export const gitFind = Effect.fn('gitFind')(function* (root: string, args: readonly string[], deadline: Duration.Duration) {
   const ran = yield* gitRun(root, args, deadline);
 
-  if (ran.exitCode === ChildProcessSpawner.ExitCode(1)) {
-    return Option.none<string>();
-  }
+  const found = yield* foundOutput(
+    {
+      args,
+      folder: root,
+    },
+    ran,
+  );
 
-  if (ran.exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* refused(
-      {
-        args,
-        folder: root,
-      },
-      ran,
-    );
-  }
-
-  return Option.some(String.trim(ran.stdout));
+  return Option.map(found, String.trim);
 });
 
 /**
@@ -310,4 +335,28 @@ export const isIgnored = Effect.fn('isIgnored')(function* (root: string, path: s
   const ignored = yield* gitFind(root, ['check-ignore', '--quiet', '--', path], deadline);
 
   return Option.isSome(ignored);
+});
+
+/**
+ * The paths git ignores among some of the working copy, as they are given (`git check-ignore --stdin -z`, which quotes
+ * no name): none where it ignores none of them; fails with `GitFailed` where git cannot tell (no working copy, a path
+ * beyond a link).
+ */
+export const ignoredPaths = Effect.fn('ignoredPaths')(function* (root: string, paths: readonly string[], deadline: Duration.Duration) {
+  const args = ['check-ignore', '--stdin', '-z'];
+
+  const ran = yield* gitRunWithin(root, args, {
+    deadline,
+    input: Array.join(paths, NUL),
+  });
+
+  const found = yield* foundOutput(
+    {
+      args,
+      folder: root,
+    },
+    ran,
+  );
+
+  return pipe(Option.getOrElse(found, Function.constant('')), String.split(NUL), Array.filter(String.isNonEmpty));
 });

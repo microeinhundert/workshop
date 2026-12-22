@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
-import { changedPaths, headCommit, isIgnored, mergeBase, verifyCommit } from '#src/shared/lib/working-copy.ts';
+import { changedPaths, headCommit, ignoredPaths, isIgnored, mergeBase, verifyCommit } from '#src/shared/lib/working-copy.ts';
 import { git } from '#tests/helpers/hermetic-git.ts';
 import { temporaryDirectory } from '#tests/helpers/temporary-directory.ts';
 import { DEADLINE, repository } from '#tests/helpers/working-copy-repository.ts';
@@ -191,6 +191,49 @@ layer(NodeServices.layer, {
       assert.isTrue(ignored);
       assert.isFalse(tracked);
       assert.strictEqual(failure.reason._tag, 'GitRefused');
+    });
+  });
+
+  it.effect('ignoredPaths gives the ignored ones among some paths as they are written: a quoted name, one in a repository of its own, and none where git ignores none', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* repository();
+      const clone = path.join(root, 'dist/clone');
+      yield* fileSystem.writeFileString(path.join(root, '.gitignore'), 'dist/\n*.log\n');
+      yield* fileSystem.makeDirectory(clone, {
+        recursive: true,
+      });
+      yield* git(clone, ['init', '--quiet']);
+      yield* fileSystem.writeFileString(path.join(clone, 'out.js'), '');
+
+      const ignored = yield* ignoredPaths(root, ['README.md', 'dist/clone/out.js', 'a "b"\tc\n.log', ' .log'], DEADLINE);
+      const none = yield* ignoredPaths(root, ['README.md'], DEADLINE);
+      const nothing = yield* ignoredPaths(root, [], DEADLINE);
+
+      assert.deepStrictEqual([ignored, none, nothing], [['dist/clone/out.js', 'a "b"\tc\n.log', ' .log'], [], []]);
+    });
+  });
+
+  it.effect('ignoredPaths takes more paths than a command line holds, and fails in the words of git outside a working copy', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* repository();
+      const outside = yield* temporaryDirectory();
+      yield* fileSystem.writeFileString(path.join(root, '.gitignore'), '*.log\n');
+
+      const paths = Array.makeBy(20_000, (index) => {
+        return `${String.repeat('long/', 20)}${index}.log`;
+      });
+
+      const ignored = yield* ignoredPaths(root, paths, DEADLINE);
+      const failure = yield* Effect.flip(ignoredPaths(outside, paths, DEADLINE));
+
+      assert.deepStrictEqual(ignored, paths);
+      assert.strictEqual(failure.reason._tag, 'GitRefused');
+      assert.include(failure.message, 'git check-ignore --stdin -z');
+      assert.include(failure.message, 'not a git repository');
     });
   });
 });
