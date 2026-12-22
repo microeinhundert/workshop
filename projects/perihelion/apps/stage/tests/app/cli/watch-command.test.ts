@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { StageEndpoint } from '@microeinhundert/perihelion-remote-control';
 import { sessionQuotes, stageStandIn } from '@microeinhundert/perihelion-remote-control/testing';
+import { inRealTime } from '@microeinhundert/test-kit';
 import { Array, Effect, Fiber } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -10,9 +11,12 @@ import { remote } from '#tests/helpers/remote-stage.ts';
 /**
  * Waits until the command line has printed a line, polling the test console.
  */
-const firstLine = TestConsole.logLines.pipe(Effect.filterOrFail(Array.isReadonlyArrayNonEmpty), Effect.eventually, Effect.map(Array.headNonEmpty));
+const firstLine = TestConsole.logLines.pipe(Effect.filterOrFail(Array.isReadonlyArrayNonEmpty), Effect.eventually, Effect.map(Array.headNonEmpty), inRealTime('The first line of the watch'));
 
-layer(NodeServices.layer)('Watch command', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Watch command', (it) => {
   it.effect('prints each state the stage pushes as one line of JSON, and unsubscribes when interrupted', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
@@ -32,8 +36,8 @@ layer(NodeServices.layer)('Watch command', (it) => {
 
       const line = yield* firstLine;
 
-      yield* Fiber.interrupt(watching);
-      yield* standIn.unsubscribed;
+      yield* Fiber.interrupt(watching).pipe(inRealTime('The interruption of the watch'));
+      yield* standIn.unsubscribed.pipe(inRealTime('The unsubscription from the stage'));
 
       const received = yield* standIn.received;
 

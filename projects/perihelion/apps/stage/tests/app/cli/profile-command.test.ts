@@ -170,6 +170,16 @@ layer(NodeServices.layer, {
       what: 'a time is no number, as the engine prints one it could not measure',
     },
     {
+      message: 'holds "Infinity" for GPUTime in line 3, where the engine writes a time: profile again.',
+      text: 'EVENTS,FrameTime,GPUTime,GPU/MegaLights\n,30,25,5\n,30,Infinity,5\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
+      what: 'a time is infinite',
+    },
+    {
+      message: 'holds "NaN" for FrameTime in line 2, where the engine writes a time: profile again.',
+      text: 'EVENTS,FrameTime,GPUTime,GPU/MegaLights\n,NaN,25,5\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
+      what: 'a time is the number that is none',
+    },
+    {
       message: 'has no column GPUTime: record the profile with -csvGpuStats.',
       text: 'EVENTS,FrameTime,GPU/MegaLights\n,30,5\nEVENTS,FrameTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n',
       what: 'the column of the GPU total is missing',

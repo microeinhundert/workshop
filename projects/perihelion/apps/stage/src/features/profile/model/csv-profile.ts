@@ -102,8 +102,8 @@ const requireColumns = (header: string): Result.Result<Columns, string> => {
 
 /**
  * The time in a column of a line, 0 where the line ends before it: a line has no cell for a pass that first ran after
- * its frame. A cell that is no number, such as the `nan` or `inf` the engine prints for a time that is none, is no 0
- * either: the profile is not to be read then, or every median it goes into would be too low, without a word.
+ * its frame. A cell that is no finite number, such as the `nan` or `inf` the engine prints for a time that is none, is
+ * no 0 either: the profile is not to be read then, or every median it goes into would be too low, without a word.
  */
 const requireTime = (cells: readonly string[], line: number) => {
   return ({ index, name }: Column): Result.Result<number, string> => {
@@ -112,7 +112,10 @@ const requireTime = (cells: readonly string[], line: number) => {
         return Result.succeed(0);
       },
       onSome: (cell) => {
-        return Result.fromOption(Number.parse(cell), () => {
+        // `Number.parse` takes "NaN" and "Infinity" for numbers.
+        const time = Option.filter(Number.parse(cell), globalThis.Number.isFinite);
+
+        return Result.fromOption(time, () => {
           return `holds "${cell}" for ${name} in line ${line}, where the engine writes a time`;
         });
       },
