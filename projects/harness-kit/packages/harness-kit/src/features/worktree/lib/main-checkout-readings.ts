@@ -1,13 +1,13 @@
-import { engineLimit, type ParseStop } from '@microeinhundert/harness-kit-shell-syntax';
-import { causeProblem } from '@microeinhundert/kit-foundation';
+import { engineLimit } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option, pipe, type PlatformError, Ref, Result } from 'effect';
 import { CommandLine } from 'effect/process';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { engineLimitMet, limitRefusal, meterLimit, parseLimit } from '#src/features/worktree/lib/main-checkout-limits.ts';
 import { type Judging, type LineScope, type Placed, placedCommands, reachingMainCheckout } from '#src/features/worktree/lib/main-checkout-reaching.ts';
+import { noteStopped, readFailed, readingStopped } from '#src/features/worktree/lib/main-checkout-stops.ts';
 import { mainCheckoutDecision } from '#src/features/worktree/model/main-checkout-commands.ts';
-import { LineReadFailed, LineTooDeep } from '#src/features/worktree/model/main-checkout-failures.ts';
+import type { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { commandIn } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { Unjudged, unjudgedDecision } from '#src/features/worktree/model/main-checkout-unjudged.ts';
 import type { LineReading, ScreenedLine } from '#src/shared/model/screened-commands.ts';
@@ -60,29 +60,8 @@ const unjudgedOf = ({ commands, line }: PlacedLine, worktree: string): Option.Op
 };
 
 /**
- * Why a reading stopped, from what was thrown: a limit of the engine the line exceeds, or a defect of the parser.
- */
-const readingStopped = (cause: unknown) => {
-  return Option.match(engineLimit(cause), {
-    onNone: () => {
-      return LineReadFailed.make({
-        cause,
-        message: `The parser stopped on ${causeProblem(cause)}`,
-      });
-    },
-    onSome: (problem) => {
-      return LineTooDeep.make({
-        message: `The line exceeds what the engine holds: ${problem}`,
-        problem,
-      });
-    },
-  });
-};
-
-/**
  * The line a reading gives, its commands placed: both may exceed what the call stack holds, which fails with
- * `LineTooDeep`. Any other error a reading stops on is no failure a retry of the call clears, so the Policy dies of it,
- * and its fail mode answers and names it.
+ * `LineTooDeep`, or stop on a defect of the parser, `LineReadFailed`.
  */
 const placedLine = (reading: LineReading, { meter }: Judging) => {
   return Effect.try({
@@ -96,7 +75,7 @@ const placedLine = (reading: LineReading, { meter }: Judging) => {
         reading,
       };
     },
-  }).pipe(Effect.catchTag('LineReadFailed', Effect.die));
+  });
 };
 
 /**
@@ -116,55 +95,35 @@ const reachingRefusal = Effect.fnUntraced(function* ({ commands, line }: PlacedL
 });
 
 /**
- * Notes a defect the parser stopped on in the debug log, and gives the failure the Policy dies of where nothing else
- * answers for the line.
- */
-const parseFailed = ({ problem }: ParseStop, reading: LineReading) => {
-  return Effect.logDebug('main_checkout_parse_stopped').pipe(
-    Effect.annotateLogs({
-      problem,
-      reading: reading.name,
-    }),
-    Effect.as(
-      LineReadFailed.make({
-        cause: problem,
-        message: `The parser stopped on ${problem}`,
-      }),
-    ),
-  );
-};
-
-/**
  * The refusal of a line that is not known to reach the main checkout, with `unknown: "refuse"`, for what the reading
  * cannot judge in it. A line the parser stopped on by a defect of its own is one it reads in part, which this refuses;
- * where `unknown` lets that through the Policy dies of the defect, so that its fail mode answers and names it.
+ * where `unknown` lets that through, the defect is noted, for the Policy to die of once no reading refuses the line.
  */
-const unjudgedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, { checkouts, options }: Judging) {
-  const failure = yield* pipe(
+const unjudgedRefusal = Effect.fnUntraced(function* (placed: PlacedLine, judging: Judging) {
+  const { checkouts, options } = judging;
+
+  yield* pipe(
     Array.head(placed.line.stops),
-    Option.map((stop) => {
-      return parseFailed(stop, placed.reading);
+    Option.map(({ problem }) => {
+      return noteStopped(
+        readFailed(problem),
+        {
+          during: 'parsing',
+          reading: placed.reading,
+        },
+        judging,
+      );
     }),
     Effect.transposeOption,
   );
 
-  const refusal = pipe(
-    Option.liftPredicate(placed, () => {
-      return options.unknown === 'refuse';
-    }),
-    Option.flatMap((unknown) => {
-      return unjudgedOf(unknown, checkouts.worktree);
-    }),
-    Option.map((unjudged) => {
-      return unjudgedDecision(options.decision, unjudged);
-    }),
-  );
-
-  if (Option.isNone(refusal) && Option.isSome(failure)) {
-    return yield* Effect.die(failure.value);
+  if (options.unknown !== 'refuse') {
+    return Option.none();
   }
 
-  return refusal;
+  return Option.map(unjudgedOf(placed, checkouts.worktree), (unjudged) => {
+    return unjudgedDecision(options.decision, unjudged);
+  });
 });
 
 /**
@@ -218,7 +177,8 @@ const judgedRefusal = Effect.fnUntraced(
  * The refusal of a line one reading of it gives, if it does. What a reading found before it reached a bound of the
  * meter shows nothing, since placing it takes from the same meter, which gives no more: such a line is refused as one
  * past the bound ({@link unreachedRefusal}). So is a line that exceeds what the engine holds while it is walked; one
- * that did so while it was parsed is judged by what the parser read of it first.
+ * that did so while it was parsed is judged by what the parser read of it first. A reading that stops on a defect gives
+ * none and notes it, so that the next one is judged.
  */
 const refusalOf = Effect.fnUntraced(
   function* (reading: LineReading, judging: Judging) {
@@ -227,8 +187,20 @@ const refusalOf = Effect.fnUntraced(
     return yield* judgedRefusal(placed, judging);
   },
   (refusal, reading, judging) => {
-    return Effect.catchTag(refusal, 'LineTooDeep', ({ problem }) => {
-      return limitRefusal(reading, engineLimitMet(problem, 'walking'), judging);
+    return Effect.catchTags(refusal, {
+      LineReadFailed: (failure) => {
+        return noteStopped(
+          failure,
+          {
+            during: 'walking',
+            reading,
+          },
+          judging,
+        ).pipe(Effect.as(Option.none()));
+      },
+      LineTooDeep: ({ problem }) => {
+        return limitRefusal(reading, engineLimitMet(problem, 'walking'), judging);
+      },
     });
   },
 );
@@ -237,12 +209,14 @@ const refusalOf = Effect.fnUntraced(
  * The Decision for a line: the refusal of the first of its readings that gives one, else an Allow. A reading is walked
  * only once those before it refuse nothing, so that a line the first of them refuses is answered by what it does and
  * not by what the others cost; and no reading goes past the meter, so that a line is always answered. A line nothing
- * refuses fails where a folder or path of it could not be resolved, so that the fail mode answers for it.
+ * refuses fails with the first thing that kept a part of it from being judged (`unanswered`), so that the fail mode
+ * answers for it: a folder or path that could not be resolved, or a defect of the parser, of which the Policy dies,
+ * since no retry of the call clears it.
  */
 export const lineDecision = Effect.fn('lineDecision')(function* (readings: readonly LineReading[], scope: LineScope) {
   const judging: Judging = {
     ...scope,
-    unresolved: yield* Ref.make(Option.none<PlatformError.PlatformError>()),
+    unanswered: yield* Ref.make(Option.none<LineReadFailed | PlatformError.PlatformError>()),
   };
 
   const refusal = yield* Effect.findFirstFilter(readings, (reading) => {
@@ -253,11 +227,14 @@ export const lineDecision = Effect.fn('lineDecision')(function* (readings: reado
     return refusal.value;
   }
 
-  const unresolved = yield* Ref.get(judging.unresolved);
+  const unanswered = yield* Ref.get(judging.unanswered);
 
-  if (Option.isSome(unresolved)) {
-    return yield* unresolved.value;
-  }
-
-  return DecisionSchema.cases.Allow.make({});
+  return yield* Option.match(unanswered, {
+    onNone: () => {
+      return Effect.succeed(DecisionSchema.cases.Allow.make({}));
+    },
+    onSome: (failure) => {
+      return Effect.fail(failure).pipe(Effect.catchTag('LineReadFailed', Effect.die));
+    },
+  });
 });

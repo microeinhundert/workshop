@@ -20,7 +20,7 @@ export interface Judging extends Placing {
 /**
  * What a line is judged by: the checkouts, the meter its readings take from, and the Policy's options.
  */
-export type LineScope = Omit<Judging, 'unresolved'>;
+export type LineScope = Omit<Judging, 'unanswered'>;
 
 /**
  * The shell builtins that only move the shell's folder, which the parser follows: they run nothing in it.

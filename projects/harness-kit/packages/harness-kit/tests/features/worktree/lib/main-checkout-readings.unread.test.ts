@@ -1,12 +1,12 @@
 import { NodeFileSystem, NodePath } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { ParseStop } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, BigInt, Clock, Effect, Exit, FileSystem, Function, Layer, MutableRef, Option, pipe, PlatformError, Result, Schema, String } from 'effect';
+import { Array, BigInt, Cause, Clock, Effect, Exit, FileSystem, Function, Layer, Match, MutableRef, Option, pipe, PlatformError, Result, Schema, String } from 'effect';
 
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
 import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
 import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
-import type { LineReading } from '#src/shared/model/screened-commands.ts';
+import type { LineReading, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import { ALLOWING, judging, reading, refusal, refusals, REFUSING } from '#tests/helpers/line-readings.ts';
 import { steppedClock } from '#tests/helpers/stepped-clock.ts';
@@ -31,6 +31,16 @@ const stopped = (line: string, kind: ParseStop['kind']): LineReading => {
       };
     },
   };
+};
+
+/**
+ * A reading whose walk stops on a defect of the parser.
+ */
+const broken: LineReading = {
+  name: 'written',
+  read: () => {
+    return Option.getOrThrow(Option.none<ScreenedLine>());
+  },
 };
 
 /**
@@ -146,12 +156,64 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision on a l
     });
   });
 
+  it.effect('reads on where the first reading stops on a defect: refuses what the second finds, and logs the defect', () => {
+    return Effect.gen(function* () {
+      const commit = reading('git -C /repo commit');
+
+      const parsing = yield* capturedLogs(refusal([stopped('ls', 'defect'), commit], judging(ALLOWING)));
+      const walking = yield* capturedLogs(refusals([broken, commit]));
+
+      assert.deepStrictEqual(Array.map([parsing.value, ...walking.value], String.startsWith('`git -C /repo commit` runs in the main checkout')), [true, true, true]);
+      assert.match(Array.join(parsing.lines, '\n'), /message=main_checkout_reading_stopped.* during=parsing problem="a defect of the parser" reading=written/u);
+      assert.match(Array.join(walking.lines, '\n'), /message=main_checkout_reading_stopped.* during=walking problem="Error: getOrThrow .*" reading=written/u);
+    });
+  });
+
+  it.effect('fails with the first of two failures nothing refuses the line beside: of two folders, of a folder and a defect', () => {
+    return Effect.gen(function* () {
+      const fileSystem = FileSystem.makeNoop({
+        realPath: (path) => {
+          return Match.value(path).pipe(
+            Match.when('/shut/links', () => {
+              return Effect.fail(pathFailure('BadResource'));
+            }),
+            Match.orElse(() => {
+              return Effect.fail(pathFailure('PermissionDenied'));
+            }),
+          );
+        },
+      });
+
+      const exits = yield* Effect.forEach(
+        [[reading('git -C /shut/links log; git -C /shut/door log')], [reading('git -C /shut/door log; git -C /shut/links log')], [reading('git -C /shut/links log'), broken], [broken, reading('git -C /shut/links log')]],
+        (readings) => {
+          return Effect.exit(lineDecision(readings, judging(ALLOWING)));
+        },
+        {
+          concurrency: 1,
+        },
+      ).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem));
+
+      const failures = Array.map(
+        exits,
+        Exit.match({
+          onFailure: (cause) => {
+            return globalThis.String(Cause.squash(cause));
+          },
+          onSuccess: Function.constant('none'),
+        }),
+      );
+
+      assert.match(Array.join(failures, '\n'), /^.*BadResource.*\n.*PermissionDenied.*\n.*BadResource.*\nLineReadFailed: .*$/u);
+    });
+  });
+
   it.effect('refuses such a line as one read in part, with unknown set to refuse, and logs the problem', () => {
     return Effect.gen(function* () {
       const { lines, value } = yield* capturedLogs(refusal([stopped('ls', 'defect')], judging(REFUSING)));
 
       assert.include(value, 'The parser reads only part of this command line');
-      assert.match(Array.join(lines, '\n'), /message=main_checkout_parse_stopped.* problem="a defect of the parser" reading=written/u);
+      assert.match(Array.join(lines, '\n'), /message=main_checkout_reading_stopped.* during=parsing problem="a defect of the parser" reading=written/u);
     });
   });
 

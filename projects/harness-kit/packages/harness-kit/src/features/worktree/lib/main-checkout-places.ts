@@ -3,17 +3,34 @@ import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Effect, FileSystem, Option, Path, type PlatformError, Ref } from 'effect';
 
 import { type Checkouts, inMainCheckout } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { LineReadFailed } from '#src/features/worktree/model/main-checkout-failures.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
- * What placing a path reads: the checkouts, and what judging the line may still cost; and where it notes the first path
- * of the line the file system could not resolve.
+ * What placing a path reads: the checkouts, and what judging the line may still cost.
  */
 export interface Placing {
   readonly checkouts: Checkouts;
   readonly meter: Meter;
-  readonly unresolved: Ref.Ref<Option.Option<PlatformError.PlatformError>>;
+  /**
+   * The first failure that keeps the Policy from answering for all of the line: a path the file system could not
+   * resolve, or a defect a reading stopped on. The rest of the line is judged all the same, and only a line nothing
+   * refuses fails with it.
+   */
+  readonly unanswered: Ref.Ref<Option.Option<LineReadFailed | PlatformError.PlatformError>>;
 }
+
+/**
+ * Notes a failure that keeps the Policy from answering for all of the line, unless one was noted before.
+ */
+export const noteUnanswered = ({ unanswered }: Placing, failure: LineReadFailed | PlatformError.PlatformError) => {
+  return Ref.update(
+    unanswered,
+    Option.orElse(() => {
+      return Option.some(failure);
+    }),
+  );
+};
 
 /**
  * What asking the file system for a path costs beside the path's own characters, in the units of a line's meter.
@@ -41,21 +58,14 @@ export const realPathOf = Effect.fnUntraced(function* (path: string) {
  * may open it first (`chmod`). The failure is noted, not lost: what else the line does is judged, and a line that does
  * nothing else is left to the Policy's fail mode (`lineDecision`).
  */
-const judgedPath = ({ unresolved }: Placing, path: string) => {
+const judgedPath = (placing: Placing, path: string) => {
   return realPathOf(path).pipe(
     Effect.catchTag('PlatformError', (error) => {
       return Effect.logDebug('main_checkout_path_unresolved').pipe(
         Effect.annotateLogs({
           problem: causeProblem(error),
         }),
-        Effect.andThen(
-          Ref.update(
-            unresolved,
-            Option.orElse(() => {
-              return Option.some(error);
-            }),
-          ),
-        ),
+        Effect.andThen(noteUnanswered(placing, error)),
         Effect.as(path),
       );
     }),
