@@ -6,7 +6,8 @@
 #include "VenueLayout.h"
 
 /**
- * The venue's meshes, each modelled from the design sheet (`VenueLayout`) in the stage plan's frame.
+ * The venue's meshes, each modelled from the design sheet (`VenueLayout`) in the stage plan's frame. A mesh whose
+ * comment names no materials of its own is drawn with the finishes.
  */
 namespace Perihelion::VenueModels
 {
@@ -15,9 +16,24 @@ namespace Perihelion::VenueModels
 	 */
 	enum class EHallSurface : int32
 	{
+		/**
+		 * The floor and the rake at its back.
+		 */
 		Floor,
+
+		/**
+		 * The side walls.
+		 */
 		Wall,
+
+		/**
+		 * The ceiling.
+		 */
 		Ceiling,
+
+		/**
+		 * The back wall and the balconies.
+		 */
 		Black,
 	};
 
@@ -47,13 +63,26 @@ namespace Perihelion::VenueModels
 	 */
 	enum class EScreen : int32
 	{
+		/**
+		 * The LED panels: the wall, its wings and the booth's front.
+		 */
 		Led,
+
+		/**
+		 * The LED strips along the balconies' lips.
+		 */
 		Strip,
+
+		/**
+		 * The roof's LED spines.
+		 */
 		SpineLed,
+
+		/**
+		 * The LED canopies on the washes' beams.
+		 */
 		Canopy,
 	};
-
-	// The rig (RiggingModels.cpp), drawn with the finishes.
 
 	/**
 	 * A box truss of a kind, centred on its length along x: four round chords, zigzag diagonals in its sides, braces
@@ -101,7 +130,7 @@ namespace Perihelion::VenueModels
 	FPlanModel Steel();
 
 	/**
-	 * One PA cabinet, centred, its grille facing +z.
+	 * One PA cabinet, centred, its grille in a metal trim and facing +z.
 	 */
 	FPlanModel PaCabinet();
 
@@ -110,8 +139,6 @@ namespace Perihelion::VenueModels
 	 * looms, and the link bars between its 15 cabinets.
 	 */
 	FPlanModel PaRigging();
-
-	// The hall (HallModels.cpp).
 
 	/**
 	 * The hall: floor, rake, side walls, ceiling, back wall and balconies, drawn by `EHallSurface`.
@@ -147,23 +174,22 @@ namespace Perihelion::VenueModels
 	 */
 	FPlanModel Baffle();
 
-	// The emissive faces (ScreenModels.cpp), not Nanite; each face's texture coordinates run from 0 to 1 along its
-	// width and across its height.
-
 	/**
 	 * The hall's emissive faces: LED wall, wings, booth panel, balcony strips, roof spines and wash canopies, drawn by
-	 * `EScreen`.
+	 * `EScreen` and without Nanite. Each face is laid out from its top left corner, u across and v down: the LED panels
+	 * in metres, the others from 0 to 1.
 	 */
 	FPlanModel Screens();
 
 	/**
-	 * A rail's LED strip, about the rail's centre, drawn with one material, id 0.
+	 * A rail's LED strip, about the rail's centre, drawn with one material, id 0, and laid out as `Screens` lays out an
+	 * LED panel.
 	 */
 	FPlanModel RailScreen();
 
 	/**
 	 * A flown batten's two ribbon screens, facing out on both sides, about the batten's centre, drawn with one
-	 * material, id 0.
+	 * material, id 0, and laid out as `Screens` lays out an LED panel.
 	 */
 	FPlanModel BattenScreen();
 }

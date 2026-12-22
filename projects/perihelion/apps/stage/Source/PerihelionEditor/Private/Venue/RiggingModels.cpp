@@ -8,8 +8,19 @@ namespace Perihelion::VenueModels
 	{
 		using namespace VenueLayout;
 
+		/**
+		 * The material id of the coated steel: braces, welds, clamps and housings.
+		 */
 		constexpr int32 Coated = FinishMaterialId(EFinish::CoatedBody);
+
+		/**
+		 * The material id of the machined metal: chords, couplers, pins and chains.
+		 */
 		constexpr int32 Machined = FinishMaterialId(EFinish::MachinedTrim);
+
+		/**
+		 * The material id of the matte parts: the carriers' webs, the hoists' bodies and the cabinets' sides.
+		 */
 		constexpr int32 Matte = FinishMaterialId(EFinish::Matte);
 
 		/**
@@ -61,10 +72,18 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
-		 * A carrier's flanges: 42 cm wide and 46 mm thick, 19 cm above and below its centre line.
+		 * How far above and below a carrier's centre line its flanges' middles lie, metres.
 		 */
 		constexpr double FlangeOffset = 0.19;
+
+		/**
+		 * How thick a carrier's flange is, metres.
+		 */
 		constexpr double FlangeThickness = 0.046;
+
+		/**
+		 * How wide a carrier's flange is, metres.
+		 */
 		constexpr double FlangeWidth = 0.42;
 
 		/**
@@ -253,6 +272,10 @@ namespace Perihelion::VenueModels
 		// The end nodes sit just inside the couplers, so the end frames are welded to the chords and two trusses meet
 		// flush, coupler to coupler.
 		const double EndNode = HalfLength - TrussCouplerLength - Section.VerticalRadius - WeldSize;
+
+		/**
+		 * Where a node of the lattice lies along the truss, metres from its middle.
+		 */
 		const auto NodeX = [&](const int32 Node) {
 			return FMath::Clamp(-HalfLength + Bay * Node, -EndNode, EndNode);
 		};
@@ -353,7 +376,7 @@ namespace Perihelion::VenueModels
 
 	FPlanModel RailStrip()
 	{
-		// The suspension's posts reach 10 cm over the screen's top, as the design has them over its strip.
+		// The suspension's posts reach 10 cm over the screen's top, clear of its frame.
 		const FPanel Screen = VenueLayout::RailScreen();
 		FPlanModel Model = FPlanModel::ForStructure();
 		Model.Append(DisplayFrame(Screen.Width, Screen.Height), FTransform(Screen.Centre));
@@ -445,7 +468,6 @@ namespace Perihelion::VenueModels
 
 		for (const double Side : {-1.0, 1.0})
 		{
-			// The grille's trim.
 			Cabinet.Rod(FVector(-0.73, 0.237 * Side, 0.54), FVector(0.73, 0.237 * Side, 0.54), 0.009, Machined);
 			Cabinet.Rod(FVector(0.712 * Side, -0.236, 0.54), FVector(0.712 * Side, 0.236, 0.54), 0.009, Machined);
 
@@ -487,6 +509,9 @@ namespace Perihelion::VenueModels
 		const TConstArrayView<FPaCabinet> Array = PaCabinets().Left(15);
 		const double ArrayX = Array[0].Centre.X;
 
+		/**
+		 * A point of a cabinet, turned as the cabinet hangs, in the array's frame, metres.
+		 */
 		const auto OnCabinet = [ArrayX](const FPaCabinet& Cabinet, const FVector& Local) {
 			return FVector(-ArrayX, 0.0, 0.0) + Cabinet.Centre + FPlanModel::Turn(FVector::XAxisVector, Cabinet.TiltDegrees).RotateVector(Local);
 		};
