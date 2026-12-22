@@ -178,8 +178,8 @@ namespace Perihelion::StageAssets
 	/** A hoist cable of unit length, pointing up, scaled and aimed per frame. */
 	inline constexpr const TCHAR* CableMesh = TEXT("SM_Cable");
 
-	/** The wing baffles. */
-	inline constexpr const TCHAR* BafflesMesh = TEXT("SM_Baffles");
+	/** One wing baffle, hanging from its top edge, lowered per frame. */
+	inline constexpr const TCHAR* BaffleMesh = TEXT("SM_Baffle");
 
 	/** The hall's emissive faces (not Nanite): the LED wall, its wings, the booth's LED panel, the balcony strips, the roof spines and the washes' canopies. */
 	inline constexpr const TCHAR* ScreensMesh = TEXT("SM_Screens");

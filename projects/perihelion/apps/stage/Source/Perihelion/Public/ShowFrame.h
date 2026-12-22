@@ -426,9 +426,12 @@ namespace Perihelion
 		/** The special effects. */
 		FEffectsState Effects;
 
-		/** Whether the baffles are flown in: the three slatted panels, 65 m by 2.56 m, hung across the stage over the rig (18.9 to 22.2 m up, from 12 m behind to 1.6 m in front of the
-		 * wall's line), which close the space over the stage in acts 4 and 5 and are out of sight otherwise. The LED wall's wing screens, five a side, always show. */
-		bool bAreBafflesFlownIn = false;
+		/**
+		 * How far down the baffles hang, 0 (rolled up out of sight) to 1: the three slatted panels, 65 m by 2.56 m, across the stage over the rig (18.9 to 22.2 m up, from 12 m behind to 1.6 m in
+		 * front of the wall's line), which close the space over the stage in acts 4 and 5. The score lowers them over the last phrase before the finale and raises them over the opening's first.
+		 * The LED wall's wing screens, five a side, always show.
+		 */
+		double BafflesDown = 0.0;
 
 		/**
 		 * Whether the programmer holds the act against the score's clock: it then plays on, where the score crosses into the next over an act's last bar.

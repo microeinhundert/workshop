@@ -322,7 +322,11 @@ namespace Perihelion::Mirrors
 			State.Effects.Devices = EffectDevices::Program(State.Effects, BlastJets);
 		}
 
-		Lay(Held.bAreBafflesFlownIn, State.bAreBafflesFlownIn);
+		// Flown in or out, the baffles are asked for whole: the desk's hoists take them there.
+		if (Held.bAreBafflesFlownIn.IsSet())
+		{
+			State.BafflesDown = *Held.bAreBafflesFlownIn ? 1.0 : 0.0;
+		}
 	}
 
 	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture)

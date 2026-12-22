@@ -36,7 +36,7 @@ namespace Perihelion::VenueMeshes
 			{.Name = StageAssets::RoofGirderMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::RoofGirder},
 			{.Name = StageAssets::RoofBraceMesh, .Slots = Finishes, .Settings = Thin, .Model = &VenueModels::RoofBrace},
 			{.Name = StageAssets::WallColumnMesh, .Slots = Finishes, .Settings = Solid, .Model = &VenueModels::WallColumn},
-			{.Name = StageAssets::BafflesMesh, .Slots = {MaterialSlot(StageAssets::BaffleMaterial)}, .Settings = Thin, .Model = &VenueModels::Baffles},
+			{.Name = StageAssets::BaffleMesh, .Slots = {MaterialSlot(StageAssets::BaffleMaterial)}, .Settings = Thin, .Model = &VenueModels::Baffle},
 			{.Name = StageAssets::ScreensMesh,
 				.Slots = {MaterialSlot(StageAssets::LedMaterial), MaterialSlot(StageAssets::StripMaterial), MaterialSlot(StageAssets::SpineLedMaterial), MaterialSlot(StageAssets::CanopyMaterial)},
 				.Settings = NotNanite,

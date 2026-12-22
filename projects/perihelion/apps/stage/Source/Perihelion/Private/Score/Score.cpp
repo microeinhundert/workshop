@@ -166,6 +166,8 @@ namespace Perihelion::Score
 		State.Screens.BackdropLevel = Answer.BackdropLevel;
 		State.Cue.Cue = Answer;
 		State.Cue.Beat = Clock.PhraseBeat - BeatsPerPhrase / 2.0;
+		// Hidden with the main stage in the solo view, they hang on there, so they are where the show has them when it is back.
+		State.BafflesDown = BafflesDownAt(Clock.Beat);
 
 		if (!bIsSolo)
 		{
@@ -173,7 +175,6 @@ namespace Perihelion::Score
 			State.Cue.bIsMarked = true;
 			State.Screens.MotifLevel = State.Cue.Level;
 			State.Effects = EffectsAt(Clock);
-			State.bAreBafflesFlownIn = IsFinaleAct(Clock.Act);
 		}
 
 		return State;

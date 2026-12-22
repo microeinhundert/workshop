@@ -25,6 +25,14 @@ namespace
 		return FTransform(StageSpace::PlanTurn(FVector::ZAxisVector, Truss.RollDegrees), Truss.Centre);
 	}
 
+	/**
+	 * A baffle's transform in the stage plan, lowered from its top edge by a share of its height: its slats spread as a blind's do.
+	 */
+	FTransform BaffleTransform(const FPanel& Baffle, const double Down)
+	{
+		return FTransform(FQuat::Identity, Baffle.Centre + FVector(0.0, Baffle.Height / 2.0, 0.0), FVector(1.0, Down, 1.0));
+	}
+
 	/** The name of a carrier's pieces: `Rail<index>` or `Flown<index>`, then what the piece is. */
 	FName CarrierPieceName(const ECarrier Carrier, const int32 Index, const TCHAR* const Piece)
 	{
@@ -36,7 +44,7 @@ void UPerihelionVenuePart::Build()
 {
 	bHasShownCables = false;
 	bIsSoloShown.Reset();
-	bAreBafflesShown.Reset();
+	BafflesShown.Reset();
 
 	Screens.Reset();
 	PictureShown.Reset();
@@ -47,13 +55,6 @@ void UPerihelionVenuePart::Build()
 	}
 
 	AddScreen(NewMeshPiece(FName(StageAssets::ScreensMesh), *this, StageAssets::ScreensMesh));
-
-	Baffles = NewMeshPiece(StageAssets::BafflesMesh, *this, StageAssets::BafflesMesh);
-
-	if (Baffles)
-	{
-		Baffles->SetVisibility(false);
-	}
 
 	// The trusses that hang in the hall, one instanced piece per kind; the carriers' trusses, each with its frame and its screen, hang from their carriers.
 	TMap<FString, TArray<FTransform>> HallTrusses;
@@ -129,6 +130,19 @@ void UPerihelionVenuePart::Build()
 	}
 
 	Cables = NewInstancedPiece(StageAssets::CableMesh, *this, StageAssets::CableMesh, Placements);
+	Placements.Reset();
+
+	for (const FPanel& Baffle : VenueLayout::Baffles())
+	{
+		Placements.Add(BaffleTransform(Baffle, 1.0));
+	}
+
+	Baffles = NewInstancedPiece(StageAssets::BaffleMesh, *this, StageAssets::BaffleMesh, Placements);
+
+	if (Baffles)
+	{
+		Baffles->SetVisibility(false);
+	}
 }
 
 void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
@@ -153,16 +167,21 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 	if (!bIsSoloShown.IsSet() || *bIsSoloShown != Frame.Show.bIsSolo)
 	{
 		bIsSoloShown = Frame.Show.bIsSolo;
-		bAreBafflesShown.Reset();
+		BafflesShown.Reset();
 		SetVisibility(!Frame.Show.bIsSolo, true);
 	}
 
-	const bool bShouldShowBaffles = Frame.Show.bAreBafflesFlownIn && !Frame.Show.bIsSolo;
+	const double BafflesDown = Frame.Show.bIsSolo ? 0.0 : Frame.Show.BafflesDown;
 
-	if (Baffles && (!bAreBafflesShown.IsSet() || *bAreBafflesShown != bShouldShowBaffles))
+	if (Baffles && (!BafflesShown.IsSet() || *BafflesShown != BafflesDown))
 	{
-		bAreBafflesShown = bShouldShowBaffles;
-		Baffles->SetVisibility(bShouldShowBaffles);
+		BafflesShown = BafflesDown;
+		Baffles->SetVisibility(BafflesDown > 0.0);
+
+		for (int32 Baffle = 0; BafflesDown > 0.0 && Baffle < VenueLayout::Baffles().Num(); ++Baffle)
+		{
+			Baffles->UpdateInstanceTransform(Baffle, StageSpace::Transform(BaffleTransform(VenueLayout::Baffles()[Baffle], BafflesDown)), false, false, true);
+		}
 	}
 
 	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what they show.

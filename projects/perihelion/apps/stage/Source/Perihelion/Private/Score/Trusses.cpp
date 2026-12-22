@@ -21,6 +21,11 @@ namespace Perihelion::Score
 		 */
 		constexpr double HoistRampBeats = 5.0;
 
+		/**
+		 * The beats the baffles' lighter hoist takes for the same: 1.4 s, so a phrase is enough to lower them at a hoist's speed.
+		 */
+		constexpr double BafflesRampBeats = 3.0;
+
 		/** The width of a bay, metres. */
 		constexpr double BayWidth = 10.0;
 
@@ -91,6 +96,16 @@ namespace Perihelion::Score
 		State.Travel = Travel;
 
 		return State;
+	}
+
+	double BafflesDownAt(const double Beat)
+	{
+		// Down over the drop's last phrase, in on the finale's first beat, and up again over the opening's first phrase.
+		constexpr double FinaleBeat = 4.0 * BeatsPerAct;
+		const double Down = Envelope::EvenMove(Beat, FinaleBeat - BeatsPerPhrase, FinaleBeat, BafflesRampBeats);
+		const double Up = Envelope::EvenMove(Beat, 0.0, BeatsPerPhrase, BafflesRampBeats);
+
+		return Beat < BeatsPerPhrase ? 1.0 - Up : Down;
 	}
 
 	FTrussState RailAt(const double Beat, const FRail& Rail)

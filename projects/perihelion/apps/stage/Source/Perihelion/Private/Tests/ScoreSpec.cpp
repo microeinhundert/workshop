@@ -69,6 +69,39 @@ namespace
 
 		return true;
 	}
+
+	/**
+	 * The height of the wing baffles, metres.
+	 */
+	constexpr double BaffleHeight = 2.56;
+
+	/**
+	 * How much of the baffles hangs down at a moment of the score, metres.
+	 */
+	double BafflesAt(const double Seconds)
+	{
+		return BaffleHeight * Perihelion::Score::StateAt(Seconds, false).BafflesDown;
+	}
+
+	/**
+	 * The fastest and the hardest the baffles move over the loop and round its end, metres a second and a second squared, a desk's step at a time.
+	 */
+	TPair<double, double> FastestBaffles()
+	{
+		constexpr double StepSeconds = 1.0 / 44.0;
+		TPair<double, double> Fastest(0.0, 0.0);
+
+		for (int32 Step = 0; Step < 90 * 44; ++Step)
+		{
+			const double Before = BafflesAt((Step - 1) * StepSeconds);
+			const double Now = BafflesAt(Step * StepSeconds);
+			const double After = BafflesAt((Step + 1) * StepSeconds);
+			Fastest.Key = FMath::Max(Fastest.Key, FMath::Abs(Now - Before) / StepSeconds);
+			Fastest.Value = FMath::Max(Fastest.Value, FMath::Abs(After - 2.0 * Now + Before) / FMath::Square(StepSeconds));
+		}
+
+		return Fastest;
+	}
 }
 
 void FScoreSpec::Define()
@@ -157,11 +190,13 @@ void FScoreSpec::Define()
 				TestEqual(*(Where + TEXT(" flames")), State.Effects.Flames.bIsRunning, Row.bAreFlamesRunning);
 				TestEqual(*(Where + TEXT(" sparks")), State.Effects.Sparks.bIsRunning, Row.bAreSparksRunning);
 
-				// The solo set keeps the score's clock but shows no cue and no effects; the design's solo view still drew the jets and the baffles, hidden behind it.
+				// The design has the baffles in from the finale's first beat to its last; the stage lowers them there and raises them again, below.
+				TestTrue(*(Where + TEXT(" baffles")), !Row.bAreBafflesFlownIn || State.BafflesDown == 1.0);
+
+				// The solo set keeps the score's clock but shows no cue and no effects; the design's solo view still drew the jets, hidden behind it.
 				if (Moment.bIsSolo)
 				{
 					TestEqual(*(Where + TEXT(" jets")), static_cast<int32>(State.Effects.JetMask), 0);
-					TestFalse(*(Where + TEXT(" baffles")), State.bAreBafflesFlownIn);
 					continue;
 				}
 
@@ -177,7 +212,6 @@ void FScoreSpec::Define()
 				TestEqual(*(Where + TEXT(" look")), static_cast<int32>(State.Screens.Look), Row.Act);
 				TestEqual(*(Where + TEXT(" laser cue")), static_cast<int32>(State.Cue.Cue.Laser), Row.LaserCue);
 				TestEqual(*(Where + TEXT(" jets")), static_cast<int32>(State.Effects.JetMask), Row.JetMask);
-				TestEqual(*(Where + TEXT(" baffles")), State.bAreBafflesFlownIn, Row.bAreBafflesFlownIn);
 			}
 
 			Beat.Report(*this);
@@ -186,6 +220,19 @@ void FScoreSpec::Define()
 			Backdrop.Report(*this);
 			Colors.Report(*this);
 			FlameLevel.Report(*this);
+		});
+
+		It(TEXT("lowers the baffles into the finale and raises them out of it at a chain hoist's speed, round the loop's end too"), [this]() {
+			constexpr double BeatSeconds = 60.0 / 128.0;
+			const TPair<double, double> Fastest = FastestBaffles();
+
+			// A CyberHoist II CH0500S lifts at most 0.467 m/s and 0.933 m/s² by its product sheet.
+			TestTrue(FString::Printf(TEXT("%.3f m/s at most"), Fastest.Key), Fastest.Key > 0.0 && Fastest.Key <= 0.467);
+			TestTrue(FString::Printf(TEXT("%.3f m/s² at most"), Fastest.Value), Fastest.Value <= 0.933);
+			TestEqual(TEXT("Out of sight after the opening's first phrase"), BafflesAt(16.0 * BeatSeconds), 0.0);
+			TestEqual(TEXT("Out of sight until the drop's last phrase"), BafflesAt(112.0 * BeatSeconds), 0.0);
+			TestEqual(TEXT("In on the finale's first beat"), BafflesAt(128.0 * BeatSeconds), BaffleHeight, 1e-9);
+			TestEqual(TEXT("In on its last"), BafflesAt(191.9 * BeatSeconds), BaffleHeight, 1e-9);
 		});
 
 		It(TEXT("crosses the wall into the next act's look over an act's last bar, and round the loop's end into the first's"), [this]() {

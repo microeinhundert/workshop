@@ -21,6 +21,11 @@ namespace Perihelion::Score
 	/** A flown batten's height, tilt and travel at a beat. */
 	FTrussState FlownAt(double Beat, const FFlownBatten& Batten);
 
+	/**
+	 * How far down the wing baffles hang at a beat, 0 (rolled up) to 1.
+	 */
+	double BafflesDownAt(double Beat);
+
 	/** A head's channels for a show state, on its carrier as it hangs now (nullptr for a fixed head). */
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* Carrier);
 
