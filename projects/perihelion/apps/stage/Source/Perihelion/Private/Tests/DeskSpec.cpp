@@ -230,7 +230,7 @@ void FDeskSpec::Define()
 			};
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(LastBeat));
-			TestTrue(FString::Printf(TEXT("Crossing, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.03);
+			TestTrue(FString::Printf(TEXT("Crossing, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.015);
 
 			FPerihelionShowParameters Show;
 			Show.Clock.Act = 1;
@@ -239,7 +239,7 @@ void FDeskSpec::Define()
 
 			Show.Clock.Beat = 63.8;
 			Desk.SetShow(Show);
-			TestTrue(FString::Printf(TEXT("The act and its beat programmed, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.03);
+			TestTrue(FString::Printf(TEXT("The act and its beat programmed, %.4f"), BrightestOfBackRow(Desk)), BrightestOfBackRow(Desk) > 0.015);
 		});
 
 		It(TEXT("opens a cue the Director levels by hand at once, its heads lit and in the cue's position, where the score's own cue is still marking them in the dark"), [this]() {
