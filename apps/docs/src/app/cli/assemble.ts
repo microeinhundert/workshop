@@ -29,9 +29,10 @@ const builtMetadata = Effect.fn('builtMetadata')(function* (directory: string) {
   const file = path.join(directory, 'dist', PROJECT_METADATA_FILE);
 
   const text = yield* fileSystem.readFileString(file).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
+    Effect.catchReason('PlatformError', 'NotFound', (cause) => {
       return Effect.fail(
         ProjectMetadataMissing.make({
+          cause,
           message: `${file} is missing beside the built pages: build the docs app again (npm run build in ${directory}), which writes it.`,
         }),
       );

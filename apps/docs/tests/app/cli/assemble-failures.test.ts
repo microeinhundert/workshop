@@ -6,6 +6,7 @@ import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assem
 describe('The failures of the docs assembler', () => {
   it('tell a person what to build or run, in their message alone', () => {
     const missing = ProjectMetadataMissing.make({
+      cause: new Error('no such file'),
       message: 'dist/project.json is missing: build the docs app again.',
     });
 

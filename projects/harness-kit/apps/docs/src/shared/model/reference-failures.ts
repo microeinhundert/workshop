@@ -1,3 +1,4 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 /**
@@ -10,5 +11,6 @@ export class HarnessKitReferenceMissing extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('HarnessKitReferenceMissing', {
+  cause: ServerOnlyCause,
   message: Schema.String,
 }) {}

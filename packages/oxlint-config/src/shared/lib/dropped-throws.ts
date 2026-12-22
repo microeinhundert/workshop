@@ -8,6 +8,7 @@ import { propertyValue } from './property-value.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
+import { readsNoParameter } from './unread-parameters.ts';
 
 /**
  * The function that catches what a call throws, as a `Result`.
@@ -51,22 +52,22 @@ const subjectOf = (references: References, call: ESTree.CallExpression): Option.
 };
 
 /**
- * Whether a handler takes nothing of what it is given: a function without parameters, or `Function.constant(…)`.
+ * Whether a handler takes nothing of what it is given: a function that reads no parameter, or `Function.constant(…)`.
  */
 const takesNothing = (references: References, handler: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(handler)).pipe(
     Match.discriminator('type')('CallExpression', ({ callee }) => {
       return isReferenceTo(references, callee, ['Function.constant']);
     }),
-    Match.when(isFunctionLike, ({ params }) => {
-      return Array.isReadonlyArrayEmpty(params);
+    Match.when(isFunctionLike, (fn) => {
+      return readsNoParameter(references.sourceCode, fn);
     }),
     Match.orElse(Function.constFalse),
   );
 };
 
 /**
- * The `onFailure` handler of a `Result.match` over a `Result.try` that drops what was thrown: it takes no parameter.
+ * The `onFailure` handler of a `Result.match` over a `Result.try` that drops what was thrown: it reads no parameter.
  */
 export const droppedThrow = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   if (!isReferenceTo(references, call.callee, ['Result.match'])) {

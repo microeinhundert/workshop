@@ -30,9 +30,10 @@ export const readHarnessKitReference = Effect.fn('readHarnessKitReference')(func
   const file = path.join(dist, 'reference.json');
 
   const text = yield* fileSystem.readFileString(file).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
+    Effect.catchReason('PlatformError', 'NotFound', (cause) => {
       return Effect.fail(
         HarnessKitReferenceMissing.make({
+          cause,
           message: `${file} is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix projects/harness-kit/packages/harness-kit; the root prepare script builds it on npm ci).`,
         }),
       );

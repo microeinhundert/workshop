@@ -42,6 +42,18 @@ const INVALID_CODE = [
   'const refusal = () => Failed.make({ reason }); Effect.tryPromise({ try: () => fetch(url), catch: refusal });',
   'effect.pipe(Effect.mapError(Function.constant(Failed.make({ reason }))));',
   'effect.pipe(Effect.catchTags({ NotFound: Function.constant(Effect.fail(Failed.make({ reason }))) }));',
+  'effect.pipe(Effect.mapError((_error) => Failed.make({ reason })));',
+  'effect.pipe(Effect.mapError(({ message }) => Failed.make({ reason })));',
+  'effect.pipe(Effect.catchReason("Refused", "NotFound", () => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.catchReason("Refused", "NotFound", (cause) => Effect.fail(Failed.make({ cause })), () => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.catchReasons("Refused", { NotFound: () => Effect.fail(Failed.make({ reason })) }));',
+  'effect.pipe(Effect.catchReasons("Refused", { NotFound: (cause) => Effect.fail(Failed.make({ cause })) }, () => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.matchEffect({ onFailure: () => Effect.fail(Failed.make({ reason })), onSuccess: Effect.succeed }));',
+  'Effect.matchCauseEffect(effect, { onFailure: () => Effect.fail(Failed.make({ reason })), onSuccess: Effect.succeed });',
+  'effect.pipe(Effect.catchCause(() => Effect.fail(Failed.make({ reason }))));',
+  'effect.pipe(Effect.catch(() => Effect.failSync(() => Failed.make({ reason }))));',
+  'const refusal = () => Failed.make({ reason }); effect.pipe(Effect.catch(() => Effect.failSync(refusal)));',
+  'function notFound(root) { return Failed.make({ reason: root }); } effect.pipe(Effect.catch(() => notFound(root)));',
 ];
 
 /**
@@ -53,6 +65,7 @@ const DROPPED_THROWS = [
   'const folders = pipe(walk, Result.try, Result.match({ onFailure: () => [], onSuccess: foldersOf }));',
   'const walked = Result.try(walk); const folders = Result.match(walked, { onFailure: () => [], onSuccess: foldersOf });',
   'const folders = Result.match(Result.try(walk), { onFailure: Function.constant([]), onSuccess: foldersOf });',
+  'const folders = Result.match(Result.try(walk), { onFailure: (_thrown) => [], onSuccess: foldersOf });',
 ];
 
 ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
@@ -82,13 +95,30 @@ ruleTester.run('house/no-discarded-failure-cause', noDiscardedFailureCause, {
       errors: [
         {
           message:
-            'This handler takes no parameter, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
+            'This handler does not read what it is given, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
         },
       ],
       name: 'the message names the two ways out',
     },
   ],
   valid: [
+    'effect.pipe(Effect.catchReason("Refused", "NotFound", (cause) => Effect.fail(Failed.make({ cause }))));',
+    'effect.pipe(Effect.catchReasons("Refused", { NotFound: () => Effect.succeed(0) }, (cause) => Effect.fail(Failed.make({ cause }))));',
+    'effect.pipe(Effect.matchEffect({ onFailure: Effect.fail, onSuccess: () => Effect.fail(Failed.make({ reason })) }));',
+    'effect.pipe(Effect.catchTags({ NotFound: ({ path }) => Effect.fail(Failed.make({ path })) }));',
+    'effect.pipe(Effect.mapError(function (failure) { log(failure); return Failed.make({ reason }); }));',
+    {
+      code: 'effect.pipe(Effect.catch(() => { const failure = Failed.make({ reason }); return Effect.fail(failure); }));',
+      name: 'a gap on purpose: a new failure held by a name before it is returned',
+    },
+    {
+      code: 'effect.pipe(Effect.catch(() => Effect.failCause(Cause.fail(Failed.make({ reason })))));',
+      name: 'a gap on purpose: a new failure written as a cause',
+    },
+    {
+      code: 'effect.pipe(Effect.catch(Effect.fnUntraced(function* () { return yield* Failed.make({ reason }); })));',
+      name: 'a gap on purpose: a handler that is a generator, whose body the rule does not read',
+    },
     'const folders = Result.match(Result.try(walk), { onFailure: (thrown) => failed(thrown), onSuccess: foldersOf });',
     'const folders = Result.match(requireFolders(walk), { onFailure: () => [], onSuccess: foldersOf });',
     'const read = Option.liftThrowable(walk);',

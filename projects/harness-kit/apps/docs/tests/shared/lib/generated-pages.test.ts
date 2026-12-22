@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Path, Predicate } from 'effect';
 
 import { readHarnessKitReference, writeGeneratedPages } from '#src/shared/lib/generated-pages.ts';
 
@@ -36,6 +36,7 @@ layer(NodeServices.layer)('writeGeneratedPages', (it) => {
       const failure = yield* Effect.flip(readHarnessKitReference(dist));
 
       assert.strictEqual(failure._tag, 'HarnessKitReferenceMissing');
+      assert.isTrue(Predicate.isTagged(failure.cause, 'NotFound'));
       assert.include(failure.message, "reference.json is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix projects/harness-kit/packages/harness-kit; the root prepare script builds it on npm ci).");
     });
   });
