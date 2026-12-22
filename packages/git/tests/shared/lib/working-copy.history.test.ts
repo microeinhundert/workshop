@@ -58,7 +58,17 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(forked, Option.some(first));
       assert.deepStrictEqual(unrelated, Option.none());
       assert.strictEqual(failure.reason._tag, 'GitRefused');
-      assert.include(failure.message, 'git merge-base origin/missing HEAD');
+      assert.include(failure.message, 'git merge-base --end-of-options origin/missing HEAD');
+    });
+  });
+
+  it.effect('mergeBase takes a revision that starts with a dash for a revision the repository lacks, never for an option', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository();
+      const failure = yield* Effect.flip(mergeBase(root, '--independent', DEADLINE));
+
+      assert.strictEqual(failure.reason._tag, 'GitRefused');
+      assert.include(failure.message, 'Not a valid object name --independent');
     });
   });
 

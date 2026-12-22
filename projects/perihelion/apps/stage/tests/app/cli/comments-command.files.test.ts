@@ -2,11 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
+import { CommentGitUnanswered, CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
 import { CARELESS, carelessStage, DOCUMENTED, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
 
 /**
@@ -189,6 +189,21 @@ layer(NodeServices.layer, {
         'Source/Haze.h:3 document-path: `apps/stage/docs/gone.md` is no document of the repository: write its path from the repository root.',
         'Source/Haze.h:5 document-path: `haze.md` is no document of the repository: write its path from the repository root.',
       ]);
+    });
+  });
+
+  it.effect('fails in the words of git, with what to do, where the stage lies in no git checkout', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'Source/Bars.h': CARELESS,
+      });
+
+      const answer = yield* runComments(root, ['Source/Bars.h']);
+      const refused = yield* Effect.flip(Effect.fromResult(answer));
+
+      assert.instanceOf(refused, CommentGitUnanswered);
+      assert.include(refused.message, 'not a git repository');
+      assert.include(refused.message, 'Run it in a git checkout of the repository.');
     });
   });
 });

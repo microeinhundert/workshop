@@ -9,7 +9,13 @@ export interface LineRange {
 }
 
 /**
- * The head of a file in a difference: the path it has now, behind the prefix the difference is asked for with.
+ * The line a file's part of a difference starts with.
+ */
+const FILE_START = 'diff --git ';
+
+/**
+ * The head of a file in a difference: the path it has now, behind the prefix the difference is asked for with. A path
+ * git quotes, for a quote or a control character in it, matches none, and the file's changes are nobody's.
  */
 const FILE_HEAD = /^\+\+\+ b\/([^\t]*)/u;
 
@@ -71,16 +77,20 @@ const headedChange = ({ file }: Reading, line: string): Option.Option<ChangeHead
     };
 
     return {
-      change: left === 0 ? Option.none() : Option.some(change),
+      change: left === 0 || String.isEmpty(file) ? Option.none() : Option.some(change),
       lines: countOf(gone) + left,
     };
   });
 };
 
 /**
- * The file a line heads, or the one under way where it heads none.
+ * The file a line heads, or the one under way where it heads none; none is under way where a file's part starts.
  */
 const headedFile = ({ file }: Reading, line: string) => {
+  if (String.startsWith(line, FILE_START)) {
+    return '';
+  }
+
   return pipe(
     String.match(line, FILE_HEAD),
     Option.flatMap(([, path]) => {

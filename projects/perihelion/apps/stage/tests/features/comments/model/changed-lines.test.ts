@@ -89,4 +89,33 @@ describe('Changed lines', () => {
       ]),
     );
   });
+
+  it('gives the lines of a file whose name git quotes to no other file', () => {
+    const diff = unindent`
+      diff --git a/Source/Bars.h b/Source/Bars.h
+      --- a/Source/Bars.h
+      +++ b/Source/Bars.h
+      @@ -3 +3 @@
+      -one
+      +two
+      diff --git "a/Source/A\\"B.h" "b/Source/A\\"B.h"
+      --- "a/Source/A\\"B.h"
+      +++ "b/Source/A\\"B.h"
+      @@ -9,0 +10 @@
+      +three
+    `;
+
+    assert.deepStrictEqual(
+      changedLinesIn(diff),
+      HashMap.make([
+        'Source/Bars.h',
+        [
+          {
+            first: 3,
+            last: 3,
+          },
+        ],
+      ]),
+    );
+  });
 });

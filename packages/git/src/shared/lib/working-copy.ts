@@ -239,12 +239,12 @@ export const gitFind = Effect.fn('gitFind')(function* (root: string, args: reado
 });
 
 /**
- * The commit where the history of `HEAD` meets the one of a revision (`git merge-base <revision> HEAD`): none when the
- * two share no commit; fails with `GitFailed` when git cannot tell (a revision the working copy lacks, such as one a
- * shallow clone did not fetch).
+ * The commit where the history of `HEAD` meets the one of a revision (`git merge-base <revision> HEAD`), which is one
+ * even where it starts with a dash, never an option: none when the two share no commit; fails with `GitFailed` when git
+ * cannot tell (a revision the working copy lacks, such as one a shallow clone did not fetch).
  */
 export const mergeBase = (root: string, revision: string, deadline: Duration.Duration) => {
-  return gitFind(root, ['merge-base', revision, 'HEAD'], deadline);
+  return gitFind(root, ['merge-base', '--end-of-options', revision, 'HEAD'], deadline);
 };
 
 /**

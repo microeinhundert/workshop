@@ -1,7 +1,7 @@
 import { gitFind } from '@microeinhundert/git';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
-import { askGit, GIT_DEADLINE, repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
+import { askGit, GIT_DEADLINE, NEEDS_CHECKOUT, repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
 import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
 import { languageOf } from '#src/features/comments/model/source-language.ts';
 
@@ -172,7 +172,7 @@ const withoutIgnored = Effect.fnUntraced(function* (root: string, files: readonl
     return files;
   }
 
-  const listed = yield* askGit(gitFind(root, ['-c', 'core.quotePath=false', 'check-ignore', '--', ...files], GIT_DEADLINE));
+  const listed = yield* gitFind(root, ['-c', 'core.quotePath=false', 'check-ignore', '--', ...files], GIT_DEADLINE).pipe(askGit(NEEDS_CHECKOUT));
 
   return Option.match(listed, {
     onNone: Function.constant(files),

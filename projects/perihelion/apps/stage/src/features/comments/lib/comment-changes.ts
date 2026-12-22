@@ -12,6 +12,11 @@ import { CommentGitUnanswered } from '#src/features/comments/model/comment-failu
 export type Changes = HashMap.HashMap<string, readonly LineRange[]>;
 
 /**
+ * What to do where git cannot tell what has changed since a commit.
+ */
+const NEEDS_COMMIT = 'Name a commit this checkout has, and fetch it first where it is on a remote alone.';
+
+/**
  * Every line of a file.
  */
 const WHOLE_FILE: readonly LineRange[] = [
@@ -33,7 +38,7 @@ const differenceSince = (commit: string) => {
  * The files of the source folders that git does not know yet and does not ignore.
  */
 const newFiles = Effect.fnUntraced(function* (root: string) {
-  const listed = yield* askGit(gitStdout(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...SOURCE_FOLDERS], GIT_DEADLINE));
+  const listed = yield* gitStdout(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...SOURCE_FOLDERS], GIT_DEADLINE).pipe(askGit(NEEDS_COMMIT));
 
   return pipe(listed, String.split('\0'), Array.filter(String.isNonEmpty));
 });
@@ -44,15 +49,15 @@ const newFiles = Effect.fnUntraced(function* (root: string) {
  * with `CommentGitUnanswered` where git knows no such commit, or none the two share.
  */
 export const changesSince = Effect.fn('changesSince')(function* (root: string, base: string) {
-  const shared = yield* askGit(mergeBase(root, base, GIT_DEADLINE));
+  const shared = yield* mergeBase(root, base, GIT_DEADLINE).pipe(askGit(NEEDS_COMMIT));
 
   if (Option.isNone(shared)) {
     return yield* CommentGitUnanswered.make({
-      message: `comments: ${base} and HEAD share no commit, so git cannot tell what has changed since it.`,
+      message: `comments: ${base} and HEAD share no commit, so git cannot tell what has changed since it. ${NEEDS_COMMIT}`,
     });
   }
 
-  const difference = yield* askGit(gitStdout(root, differenceSince(shared.value), GIT_DEADLINE));
+  const difference = yield* gitStdout(root, differenceSince(shared.value), GIT_DEADLINE).pipe(askGit(NEEDS_COMMIT));
   const files = yield* newFiles(root);
 
   const whole = Array.map(files, (file) => {

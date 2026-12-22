@@ -18,6 +18,11 @@ const CHANGED = `${CARELESS}\n/** The acts of the show. */\nconstexpr int32 Acts
  */
 const ADDED = 'doc-form: a doc comment on one line, or beside its opener or closer: write a block, `/**`, ` * …` and ` */` on lines of their own. (--fix)';
 
+/**
+ * What the check says to do where git cannot tell what has changed since a commit.
+ */
+const NEXT_STEP = 'Name a commit this checkout has, and fetch it first where it is on a remote alone.';
+
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
@@ -94,6 +99,21 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('takes a base that starts with a dash for a commit there is none of, never for an option of git', () => {
+    return Effect.gen(function* () {
+      const root = yield* stageRepository({
+        'Source/Bars.h': CARELESS,
+      });
+
+      const answer = yield* runComments(root, ['--since=--independent', 'Source/Bars.h']);
+      const refused = yield* Effect.flip(Effect.fromResult(answer));
+
+      assert.instanceOf(refused, CommentGitUnanswered);
+      assert.include(refused.message, '--independent');
+      assert.include(refused.message, NEXT_STEP);
+    });
+  });
+
   it.effect('passes where nothing has changed since the commit, and fails in the words of git where there is no such commit', () => {
     return Effect.gen(function* () {
       const root = yield* stageRepository({
@@ -109,6 +129,7 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(logLines, ['comments: no C++, C# or HLSL of Source/ or Shaders/ has changed since HEAD']);
       assert.instanceOf(unknown, CommentGitUnanswered);
       assert.include(unknown.message, 'nowhere');
+      assert.include(unknown.message, NEXT_STEP);
     });
   });
 });
