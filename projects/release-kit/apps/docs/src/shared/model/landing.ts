@@ -1,4 +1,4 @@
-import { DOCS_ROUTE, type DocsHighlight, type DocsInstall, type DocsLink, type ReadingPath } from '@microeinhundert/docs';
+import { DOCS_ROUTE, type DocsBand, type DocsHighlight, type DocsInstall, type DocsLink, type ReadingPath } from '@microeinhundert/docs';
 
 /**
  * What the landing page says release-kit is, as its lead and its description.
@@ -33,6 +33,22 @@ export const HIGHLIGHTS: readonly DocsHighlight[] = [
 ];
 
 /**
+ * What the band of the reasons says they are.
+ */
+export const HIGHLIGHTS_BAND: DocsBand = {
+  lead: 'What it changes for the team that adopts it.',
+  title: 'Why use it',
+};
+
+/**
+ * What the demo's band says it shows.
+ */
+export const DEMO_BAND: DocsBand = {
+  lead: 'One version on its way from the merged pull request to the people who install it.',
+  title: 'See it work',
+};
+
+/**
  * The command that installs release-kit, and the guide to read first.
  */
 export const INSTALL: DocsInstall = {
@@ -41,6 +57,7 @@ export const INSTALL: DocsInstall = {
     label: 'Read the installation guide',
     to: `${DOCS_ROUTE}/getting-started/installation`,
   },
+  title: 'Install',
 };
 
 /**

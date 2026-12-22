@@ -2,7 +2,7 @@ import { DOCS_ROUTE, type DocsContribution } from '@microeinhundert/docs';
 
 import { docs } from '#src/shared/lib/docs-collection.ts';
 import { FAVICON_SVG } from '#src/shared/model/brand.ts';
-import { HEADLINE, HIGHLIGHTS, INSTALL, MORE_LINKS, PITCH, READING_PATHS } from '#src/shared/model/landing.ts';
+import { DEMO_BAND, HEADLINE, HIGHLIGHTS, HIGHLIGHTS_BAND, INSTALL, MORE_LINKS, PITCH, READING_PATHS } from '#src/shared/model/landing.ts';
 import { PROFILE } from '#src/shared/model/profile.ts';
 import { SOCIAL_CARD_ALT, SOCIAL_CARD_SVG } from '#src/shared/model/social-card.ts';
 import { HarnessKitMark } from '#src/shared/ui/harness-kit-mark.tsx';
@@ -24,8 +24,10 @@ const CONTRIBUTION: DocsContribution = {
   landing: {
     backdrop: PolicyRails,
     demo: LandingDemo,
+    demoBand: DEMO_BAND,
     headline: HEADLINE,
     highlights: HIGHLIGHTS,
+    highlightsBand: HIGHLIGHTS_BAND,
     install: INSTALL,
     moreLinks: MORE_LINKS,
     paths: READING_PATHS,
