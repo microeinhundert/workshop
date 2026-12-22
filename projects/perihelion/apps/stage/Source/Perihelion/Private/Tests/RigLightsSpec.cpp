@@ -721,12 +721,12 @@ void FRigLightsSpec::DescribeRig()
 			Stage = nullptr;
 		});
 
-		It(TEXT("hang one spot light under MegaLights for each of the rig's heads"), [this]() {
+		It(TEXT("hang one spot light under MegaLights for each of the rig's heads, each stopped by what stands in its way"), [this]() {
 			const int32 Lights = CountLights([](const USpotLightComponent& Light) {
-				return Light.bAllowMegaLights && Light.Mobility == EComponentMobility::Movable;
+				return Light.bAllowMegaLights && Light.Mobility == EComponentMobility::Movable && Light.CastShadows;
 			});
 
-			TestEqual(TEXT("Movable MegaLights spot lights"), Lights, FixtureCount);
+			TestEqual(TEXT("Movable MegaLights spot lights that cast shadows"), Lights, FixtureCount);
 		});
 
 		It(TEXT("shine as the score sets them unless a capture asks for a showcase, which lights one head alone and leaves nothing behind"), [this]() {

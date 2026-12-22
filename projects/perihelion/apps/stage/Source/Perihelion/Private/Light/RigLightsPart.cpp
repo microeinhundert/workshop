@@ -1,14 +1,12 @@
 #include "Light/RigLightsPart.h"
 
 #include "Bench/PartTiming.h"
-#include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Logging/StructuredLog.h"
@@ -45,10 +43,9 @@ namespace
 		TEXT("Perihelion.RigLights.FogShafts"), 0, TEXT("Draw the heads' shafts in the haze with the engine's volumetric fog instead of their beams: the cheaper design the beams were measured against, coarser by the fog's froxels and blind to gobos."));
 
 	/**
-	 * How many of the lit heads nearest the view cast shadows, all of them where negative.
+	 * Whether the CO2 jets' fog takes light out of the beams that cross it, to set a beam beside one that loses none.
 	 */
-	TAutoConsoleVariable<int32> ShadowedHeads(TEXT("Perihelion.RigLights.ShadowedHeads"), 16,
-		TEXT("How many of the lit heads nearest the view cast ray-traced shadows (and shadow the haze); all of them where negative. MegaLights' frame time holds steady with a few shadowed lights and swings with hundreds."));
+	TAutoConsoleVariable<int32> FogCuts(TEXT("Perihelion.RigLights.FogCuts"), 1, TEXT("1 lets the CO2 jets' fog take its light out of the beams that cross it, in the shaft and in the pool behind it, 0 lets every beam pass whole."));
 
 	/**
 	 * The optical function put into every head over what the show programs (`Showcase`), 0 for none.
@@ -181,7 +178,7 @@ namespace
 				// dark. The narrowest beam is the slowest to take its image's shape, so it shows the most of the shaft
 				// near the lens; at a tenth of its light no picture of it clips.
 				State = FFixtureState();
-				State.Dimmer = Index == LoneShaftHead ? 0.1 : 0.0;
+				State.Dimmer = Index == LoneShaftHead ? RigLights::DimmerFor(0.1) : 0.0;
 				State.Zoom = Personalities::Profile.NarrowestZoom;
 
 				if (Function == LoneShaftThroughImages)
@@ -248,7 +245,9 @@ namespace
 		Light.SetVolumetricScatteringIntensity(0.0f);
 		Light.bAffectTranslucentLighting = false;
 		Light.CastTranslucentShadows = false;
-		Light.SetCastShadows(false);
+		// No head's light shines through what stands in its way: with every head at it, MegaLights' rays cost half a
+		// millisecond a frame more than with a few.
+		Light.SetCastShadows(true);
 	}
 
 	/**
@@ -522,9 +521,6 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	BeamTransforms.Init(Hidden, FixtureCount);
 	BeamData.Init(0.0f, FixtureCount * RigLights::BeamDataFloats);
 	LensData.Init(0.0f, FixtureCount * RigLights::LensDataFloats);
-	NearestLit.Reserve(FixtureCount);
-	bWereShadowed.Init(false, FixtureCount);
-	bShadowedNow.Init(false, FixtureCount);
 	bHasShown = false;
 }
 
@@ -545,7 +541,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		bHasShown = false;
 	}
 
-	const TArray<PlumeBlock::FPlume> Plumes = PlumesOf(Frame);
+	const TArray<PlumeBlock::FPlume> Plumes = FogCuts.GetValueOnGameThread() != 0 ? PlumesOf(Frame) : TArray<PlumeBlock::FPlume>();
 	// The frame after the last fog gives the beams their whole light back.
 	const bool bHadPlumes = bShowedPlumes || !Plumes.IsEmpty();
 	bShowedPlumes = !Plumes.IsEmpty();
@@ -880,7 +876,6 @@ void UPerihelionRigLightsPart::TickComponent(const float DeltaTime, const ELevel
 	}
 
 	DrawShafts();
-	CastShadowsNearView();
 
 	// The mips once more in a frame after the atlas's draw, which a frozen moment draws once.
 	if (Images)
@@ -923,47 +918,6 @@ void UPerihelionRigLightsPart::BeginPlay()
 		{
 			UE_LOGFMT(LogPerihelionLight, Display, "The rig takes the place of {Owner}'s spot light.", GetNameSafe(Other->GetOwner()));
 			Other->SetVisibility(false);
-		}
-	}
-}
-
-void UPerihelionRigLightsPart::CastShadowsNearView()
-{
-	const int32 Wanted = ShadowedHeads.GetValueOnGameThread();
-	const UWorld* const World = GetWorld();
-	const APlayerController* const Player = World ? World->GetFirstPlayerController() : nullptr;
-	const FVector View = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
-
-	NearestLit.Reset();
-
-	for (int32 Index = 0; Index < FixtureCount; ++Index)
-	{
-		if (Lights[Index]->IsVisible())
-		{
-			NearestLit.Emplace(FVector::DistSquared(View, Lights[Index]->GetComponentLocation()), Index);
-		}
-	}
-
-	const int32 Shadowed = Wanted < 0 ? NearestLit.Num() : FMath::Min(Wanted, NearestLit.Num());
-
-	if (Shadowed < NearestLit.Num())
-	{
-		NearestLit.Sort();
-	}
-
-	bShadowedNow.SetRange(0, FixtureCount, false);
-
-	for (int32 Rank = 0; Rank < Shadowed; ++Rank)
-	{
-		bShadowedNow[NearestLit[Rank].Value] = true;
-	}
-
-	for (int32 Index = 0; Index < FixtureCount; ++Index)
-	{
-		if (bWereShadowed[Index] != bShadowedNow[Index])
-		{
-			Lights[Index]->SetCastShadows(bShadowedNow[Index]);
-			bWereShadowed[Index] = bShadowedNow[Index];
 		}
 	}
 }
