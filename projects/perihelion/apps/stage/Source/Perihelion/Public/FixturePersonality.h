@@ -17,8 +17,15 @@
  * - Ayrton's photometry of the Domino Profile S, a head of the same class (ayrton.eu/wp-content/uploads/2021/10/Domino-Profile-S_photometry.pdf), for how the zoom's efficiency climbs between its
  *   ends: at a third of its range it already sends four fifths of its widest beam's flux.
  *
- * Robe publishes no speeds: every speed and acceleration below is an estimate for a head of this class and weight (41 kg), each marked so, until a measurement of the real unit replaces it. The
- * colour wheel's filters are read from the datasheet's swatches, so they too are estimates.
+ * Robe publishes no speeds, so the FORTE's are those of its class as an independent reviewer timed them on the bench, Mike Wood for Lighting&Sound America (mikewoodconsulting.com/articles):
+ * - Martin's MAC Ultra Performance, the other flagship LED profile with framing shutters (June 2021): pan 540° in 4.5 s and 180° in 2.5 s, tilt 268° in 3.6 s and 180° in 2.8 s, zoom from end to
+ *   end in .85 s and focus in .75 s: the motors that carry the head's weight and its large lenses;
+ * - Robe's Esprite, the FORTE's smaller sister, whose imaging parts are built alike (January 2020): the iris in .25 s, a gobo's next slot in .3 s and its furthest in .7 s, the prism in .6 s, a
+ *   framing blade in .4 s, the animation wheel in .25 s;
+ * - Clay Paky's Scenius Profile (September 2016): the framing module 90° in 1.5 s, the colour flags in .3 s at worst; Martin's MAC Quantum Profile (March 2015): the colour wheel's next slot in
+ *   under .2 s, its furthest in .3 s.
+ * No maker or review gives an acceleration: each is derived from the times above, less the time the motor control's smoothing takes where a motor is smoothed (`Mechanics::FSmoothedMotion`).
+ * What no review timed is marked an estimate. The colour wheel's filters are read from the datasheet's swatches, so they too are estimates.
  */
 namespace Perihelion
 {
@@ -247,7 +254,7 @@ namespace Perihelion
 			TEXT("Gravel 15020406"),
 		};
 
-		/** The rig's moving head: Robe's FORTE, from the datasheet and the dimension drawing named above, its speeds estimated. */
+		/** The rig's moving head: Robe's FORTE, from the datasheet and the dimension drawing named above, its speeds those its class was timed at. */
 		inline constexpr FFixturePersonality Profile{
 			.Height = 0.843,
 			.BaseWidth = 0.4835,
@@ -283,28 +290,28 @@ namespace Perihelion
 			.ColorWheel = ProfileColorWheel,
 			.RotatingGobos = ProfileRotatingGobos,
 			.StaticGobos = ProfileStaticGobos,
-			// Every speed an estimate: a 41 kg profile pans its 540° in about 2.6 s and tilts its 270° in about 1.8 s; the lenses cross their travel in about a second; flags, frosts and the
-			// iris in a fifth to a third of one (the iris pulses at 3 Hz, so it opens and closes in a sixth); a wheel steps a slot in about a tenth.
+			// The times the class was measured at, above. Estimates: the dimmer's response, the frosts, a blade's turn, and the rotations of the gobos, the prism and the animation wheel (the
+			// Esprite spins a gobo at 194 turns a minute and its prism at 120).
 			.Speeds =
 				{
-					.Pan = {.Speed = 240.0, .Acceleration = 720.0},
-					.Tilt = {.Speed = 180.0, .Acceleration = 600.0},
+					.Pan = {.Speed = 185.0, .Acceleration = 124.0},
+					.Tilt = {.Speed = 110.0, .Acceleration = 102.0},
 					.Dimmer = {.Speed = 40.0, .Acceleration = 4000.0},
-					.Zoom = {.Speed = 1.4, .Acceleration = 6.0},
-					.Focus = {.Speed = 1.4, .Acceleration = 6.0},
-					.Iris = {.Speed = 9.0, .Acceleration = 220.0},
-					.Flags = {.Speed = 4.0, .Acceleration = 40.0},
+					.Zoom = {.Speed = 1.8, .Acceleration = 9.0},
+					.Focus = {.Speed = 2.1, .Acceleration = 11.5},
+					.Iris = {.Speed = 6.0, .Acceleration = 72.0},
+					.Flags = {.Speed = 5.0, .Acceleration = 50.0},
 					.ColorWheel = {.Speed = 14.0, .Acceleration = 200.0},
-					.GoboWheel = {.Speed = 10.0, .Acceleration = 150.0},
+					.GoboWheel = {.Speed = 10.0, .Acceleration = 44.0},
 					.GoboRotation = {.Speed = 600.0, .Acceleration = 1500.0},
 					.Frost = {.Speed = 5.0, .Acceleration = 60.0},
-					.PrismInsertion = {.Speed = 6.0, .Acceleration = 80.0},
+					.PrismInsertion = {.Speed = 3.4, .Acceleration = 11.0},
 					.PrismRotation = {.Speed = 600.0, .Acceleration = 1500.0},
-					.AnimationInsertion = {.Speed = 3.0, .Acceleration = 30.0},
+					.AnimationInsertion = {.Speed = 6.0, .Acceleration = 72.0},
 					.AnimationRotation = {.Speed = 360.0, .Acceleration = 720.0},
-					.BladeInsertion = {.Speed = 6.0, .Acceleration = 80.0},
+					.BladeInsertion = {.Speed = 5.0, .Acceleration = 25.0},
 					.BladeAngle = {.Speed = 150.0, .Acceleration = 1500.0},
-					.FramingRotation = {.Speed = 180.0, .Acceleration = 720.0},
+					.FramingRotation = {.Speed = 120.0, .Acceleration = 160.0},
 				},
 		};
 	}

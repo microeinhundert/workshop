@@ -5,6 +5,7 @@
 #include "Mechanics.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "SmoothedMotion.h"
 #include "Stage/Desk.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -61,29 +62,74 @@ void FHeadMechanicsSpec::Define()
 
 	const FFixtureSpeeds& Speeds = Personalities::Profile.Speeds;
 
-	Describe(TEXT("Playing the score"), [this]() {
-		It(TEXT("shows every head alike at a moment, whether the stage played up to it at 30 or at 144 frames a second"), [this]() {
-			FDesk Slow;
-			FDesk Fast;
-			Slow.SetTransport(TransportAt(20.0, true));
-			Fast.SetTransport(TransportAt(20.0, true));
-			Play(Slow, 7.3, 1.0 / 30.0);
-			Play(Fast, 7.3, 1.0 / 144.0);
+	Describe(TEXT("Playing the score"), [this, Speeds]() {
+		It(TEXT("shows every head alike at a moment, whether the stage played up to it at 24, 60 or 144 frames a second"), [this]() {
+			const auto PlayedAt = [](const double FramesPerSecond) {
+				FDesk Desk;
+				Desk.SetTransport(TransportAt(20.0, true));
+				Play(Desk, 7.3, 1.0 / FramesPerSecond);
+				return Desk.Frame();
+			};
+			const FShowFrame Cinema = PlayedAt(24.0);
 
-			const FShowFrame SlowFrame = Slow.Frame();
-			const FShowFrame FastFrame = Fast.Frame();
-			double Furthest = 0.0;
-
-			for (int32 Id = 0; Id < FixtureCount; ++Id)
+			for (const double FramesPerSecond : {60.0, 144.0})
 			{
-				const FFixtureState& A = SlowFrame.Fixtures[Id];
-				const FFixtureState& B = FastFrame.Fixtures[Id];
-				Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Pan - B.Pan), FMath::Abs(A.Tilt - B.Tilt)));
-				Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Dimmer - B.Dimmer), FMath::Abs(A.Zoom - B.Zoom)));
-				Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Cyan - B.Cyan), FMath::Abs(A.Magenta - B.Magenta)));
+				const FShowFrame Other = PlayedAt(FramesPerSecond);
+				double Furthest = 0.0;
+
+				for (int32 Id = 0; Id < FixtureCount; ++Id)
+				{
+					const FFixtureState& A = Cinema.Fixtures[Id];
+					const FFixtureState& B = Other.Fixtures[Id];
+					Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Pan - B.Pan), FMath::Abs(A.Tilt - B.Tilt)));
+					Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Dimmer - B.Dimmer), FMath::Abs(A.Zoom - B.Zoom)));
+					Furthest = FMath::Max(Furthest, FMath::Max(FMath::Abs(A.Cyan - B.Cyan), FMath::Abs(A.Magenta - B.Magenta)));
+				}
+
+				TestTrue(FString::Printf(TEXT("The largest difference at 24 and %.0f frames a second, %g, is a rounding's"), FramesPerSecond, Furthest), Furthest < 1e-6);
+			}
+		});
+
+		It(TEXT("never moves a head past its top speed, past its acceleration or with a jerk, whatever the score asks"), [this, Speeds]() {
+			// The whole score at 220 frames a second: the speed, the acceleration and its change from the pan and the tilt of four frames in a row.
+			constexpr double Frame = 1.0 / 220.0;
+			constexpr double Window = Mechanics::FSmoothedMotion::WindowSeconds;
+			FDesk Desk;
+			Desk.SetTransport(TransportAt(0.0, true));
+			TArray<TStaticArray<FVector2D, 4>> Aims;
+			Aims.Init(TStaticArray<FVector2D, 4>(InPlace, FVector2D::ZeroVector), FixtureCount);
+			FVector2D Fastest = FVector2D::ZeroVector;
+			FVector2D Hardest = FVector2D::ZeroVector;
+			FVector2D Sharpest = FVector2D::ZeroVector;
+
+			for (int32 Index = 0; Index < 90 * 220; ++Index)
+			{
+				Desk.Advance(Frame);
+				const FShowFrame Shown = Desk.Frame();
+
+				for (int32 Id = 0; Id < FixtureCount; ++Id)
+				{
+					TStaticArray<FVector2D, 4>& Aim = Aims[Id];
+					Aim[0] = Aim[1];
+					Aim[1] = Aim[2];
+					Aim[2] = Aim[3];
+					Aim[3] = FVector2D(Shown.Fixtures[Id].Pan, Shown.Fixtures[Id].Tilt);
+
+					if (Index >= 3)
+					{
+						Fastest = FVector2D::Max(Fastest, (Aim[3] - Aim[2]).GetAbs() / Frame);
+						Hardest = FVector2D::Max(Hardest, (Aim[3] - 2.0 * Aim[2] + Aim[1]).GetAbs() / FMath::Square(Frame));
+						Sharpest = FVector2D::Max(Sharpest, (Aim[3] - 3.0 * Aim[2] + 3.0 * Aim[1] - Aim[0]).GetAbs() / FMath::Cube(Frame));
+					}
+				}
 			}
 
-			TestTrue(FString::Printf(TEXT("The largest difference, %g, is a rounding's"), Furthest), Furthest < 1e-6);
+			TestTrue(FString::Printf(TEXT("Pan %.2f degrees a second"), Fastest.X), Fastest.X <= Speeds.Pan.Speed * 1.0001);
+			TestTrue(FString::Printf(TEXT("Tilt %.2f degrees a second"), Fastest.Y), Fastest.Y <= Speeds.Tilt.Speed * 1.0001);
+			TestTrue(FString::Printf(TEXT("Pan %.2f degrees a second squared"), Hardest.X), Hardest.X <= Speeds.Pan.Acceleration * 1.0001);
+			TestTrue(FString::Printf(TEXT("Tilt %.2f degrees a second squared"), Hardest.Y), Hardest.Y <= Speeds.Tilt.Acceleration * 1.0001);
+			TestTrue(FString::Printf(TEXT("Pan %.0f degrees a second cubed"), Sharpest.X), Sharpest.X <= 2.0 * Speeds.Pan.Acceleration / Window * 1.001);
+			TestTrue(FString::Printf(TEXT("Tilt %.0f degrees a second cubed"), Sharpest.Y), Sharpest.Y <= 2.0 * Speeds.Tilt.Acceleration / Window * 1.001);
 		});
 
 		It(TEXT("lands a jump with the heads where playing up to the moment has them, within what the pre-roll bounds"), [this]() {
@@ -137,7 +183,7 @@ void FHeadMechanicsSpec::Define()
 	});
 
 	Describe(TEXT("A programmed head"), [this, Speeds]() {
-		It(TEXT("moves from where it is at the head's acceleration and top speed, and arrives in the least time they allow"), [this, Speeds]() {
+		It(TEXT("turns half round in the time its class was measured at, two and a half seconds"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Rest;
@@ -152,19 +198,55 @@ void FHeadMechanicsSpec::Define()
 			FPerihelionFixtureParameters Swing;
 			Swing.Pan = 60.0;
 			Desk.SetFixtures(Programming(ApronHead, Swing));
-			Play(Desk, 0.1, 1.0 / 60.0);
+			Play(Desk, 1.25, 1.0 / 60.0);
+			TestTrue(FString::Printf(TEXT("Halfway at half its time, at %.1f degrees"), Desk.Frame().Fixtures[ApronHead].Pan), FMath::Abs(Desk.Frame().Fixtures[ApronHead].Pan + 30.0) < 5.0);
 
-			// A tenth of a second from rest at 720°/s² covers 3.6°.
-			TestEqual(TEXT("Pan after 0.1 s"), Desk.Frame().Fixtures[ApronHead].Pan, -120.0 + 0.5 * Speeds.Pan.Acceleration * 0.01, 1e-3);
+			// It takes a target with the desk's next frame, up to a 44th of a second after the command.
+			Play(Desk, 1.1, 1.0 / 60.0);
+			TestTrue(TEXT("Still on its way after 2.35 s"), Desk.Frame().Fixtures[ApronHead].Pan < 60.0 - 0.5);
 
-			Play(Desk, Mechanics::TravelSeconds(180.0, Speeds.Pan) - 0.1 - 0.05, 1.0 / 60.0);
-			TestTrue(TEXT("Not there just before its time"), Desk.Frame().Fixtures[ApronHead].Pan < 60.0 - 0.1);
-
-			Play(Desk, 0.05, 1.0 / 60.0);
-			TestEqual(TEXT("There at its time"), Desk.Frame().Fixtures[ApronHead].Pan, 60.0, 1e-3);
+			Play(Desk, 0.2, 1.0 / 60.0);
+			TestEqual(TEXT("There after 2.55 s"), Desk.Frame().Fixtures[ApronHead].Pan, 60.0, 1e-3);
 		});
 
-		It(TEXT("pans at a fraction of its top speed at a lower move speed"), [this, Speeds]() {
+		It(TEXT("carries its speed and its acceleration on through a command that sends it elsewhere"), [this, Speeds]() {
+			FDesk Desk;
+			Desk.SetTransport(TransportAt(1.0, false));
+			FPerihelionFixtureParameters Away;
+			Away.Pan = -150.0;
+			Desk.SetFixtures(Programming(ApronHead, Away));
+			Play(Desk, 6.0, 1.0 / 60.0);
+
+			// Off to the far side, then, at speed and off the desk's own beat, back.
+			constexpr double Frame = 1.0 / 220.0;
+			TArray<double> Pans;
+			const auto Watch = [&Desk, &Pans](const int32 Frames) {
+				for (int32 Index = 0; Index < Frames; ++Index)
+				{
+					Desk.Advance(Frame);
+					Pans.Add(Desk.Frame().Fixtures[ApronHead].Pan);
+				}
+			};
+			FPerihelionFixtureParameters Across;
+			Across.Pan = 150.0;
+			Desk.SetFixtures(Programming(ApronHead, Across));
+			Watch(263);
+			Desk.SetFixtures(Programming(ApronHead, Away));
+			Watch(400);
+
+			double Sharpest = 0.0;
+
+			for (int32 Index = 3; Index < Pans.Num(); ++Index)
+			{
+				Sharpest = FMath::Max(Sharpest, FMath::Abs(Pans[Index] - 3.0 * Pans[Index - 1] + 3.0 * Pans[Index - 2] - Pans[Index - 3]) / FMath::Cube(Frame));
+			}
+
+			const double Eased = 2.0 * Speeds.Pan.Acceleration / Mechanics::FSmoothedMotion::WindowSeconds;
+			TestTrue(FString::Printf(TEXT("Its acceleration changes by %.0f degrees a second cubed at most, eased to %.0f"), Sharpest, Eased), Sharpest <= Eased * 1.001);
+			TestTrue(TEXT("It was moving fast"), Pans[262] - Pans[261] > 100.0 * Frame);
+		});
+
+		It(TEXT("pans at a fraction of its top speed at a lower move speed"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Rest;
@@ -177,11 +259,11 @@ void FHeadMechanicsSpec::Define()
 			Swing.Pan = 150.0;
 			Swing.MoveSpeed = 0.1;
 			Desk.SetFixtures(Programming(ApronHead, Swing));
-			Play(Desk, 2.0, 1.0 / 60.0);
+			Play(Desk, 1.0, 1.0 / 60.0);
+			const double Before = Desk.Frame().Fixtures[ApronHead].Pan;
+			Play(Desk, 1.0, 1.0 / 60.0);
 
-			// 24°/s reached in a thirtieth of a second: about 47.6° in two seconds.
-			const double Expected = 24.0 * 2.0 - 24.0 * 24.0 / (2.0 * Speeds.Pan.Acceleration);
-			TestEqual(TEXT("Pan after 2 s at a tenth of the speed"), Desk.Frame().Fixtures[ApronHead].Pan, Expected, 1e-3);
+			TestEqual(TEXT("Degrees panned in a second at a tenth of 185 a second"), Desk.Frame().Fixtures[ApronHead].Pan - Before, 18.5, 1e-3);
 		});
 
 		It(TEXT("takes the shorter way to a pan the head reaches two ways"), [this]() {
@@ -214,7 +296,7 @@ void FHeadMechanicsSpec::Define()
 			TestEqual(TEXT("Tilt"), Desk.Frame().Fixtures[ApronHead].Tilt, 135.0, 1e-6);
 		});
 
-		It(TEXT("turns its colour wheel through the slots between, and snaps its shutter at once"), [this]() {
+		It(TEXT("turns its colour wheel through the slots between, and snaps its shutter with the desk's next step"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Open;
@@ -227,9 +309,9 @@ void FHeadMechanicsSpec::Define()
 			Fifth.ColorWheel = 5.0;
 			Fifth.Shutter = 0.0;
 			Desk.SetFixtures(Programming(ApronHead, Fifth));
-			Play(Desk, 1.0 / 60.0, 1.0 / 60.0);
+			Desk.Advance(FDesk::MechanicsStepSeconds);
 
-			TestEqual(TEXT("Shutter closed in one frame"), Desk.Frame().Fixtures[ApronHead].Shutter, 0.0);
+			TestEqual(TEXT("Shutter closed with the desk's next step"), Desk.Frame().Fixtures[ApronHead].Shutter, 0.0);
 
 			bool bPassedThird = false;
 
@@ -319,8 +401,9 @@ void FHeadMechanicsSpec::Define()
 			FPerihelionFixtureParameters Steady;
 			Steady.ShutterMode = EPerihelionShutterMode::Steady;
 			Desk.SetFixtures(Programming(ApronHead, Steady));
+			Desk.Advance(FDesk::MechanicsStepSeconds);
 
-			TestEqual(TEXT("A steady shutter's clock"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 0.0);
+			TestEqual(TEXT("A steady shutter's clock, from the desk's next step on"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 0.0);
 		});
 
 		It(TEXT("stands still in a capture's hold, every head at the moment alike however long the world ran before the frame is read"), [this]() {

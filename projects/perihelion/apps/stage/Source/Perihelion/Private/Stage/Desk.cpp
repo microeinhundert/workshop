@@ -155,7 +155,7 @@ namespace Perihelion
 
 		while (SinceStep >= MechanicsStepSeconds)
 		{
-			bAreHeadsMoving = Heads.Run(HeadTargets, MechanicsStepSeconds);
+			bAreHeadsMoving = Heads.Run(HeadTargets);
 			SinceStep -= MechanicsStepSeconds;
 			TargetHeadsAt(bIsShowMoving ? Wrapped(Transport.Seconds - SinceStep) : Transport.Seconds, HeadTargets);
 		}
@@ -272,11 +272,9 @@ namespace Perihelion
 			return;
 		}
 
-		Heads.Run(HeadTargets, SinceStep);
-		SinceStep = 0.0;
-		TargetHeadsAt(Transport.Seconds, HeadTargets);
-		// A run of no time moves nothing and says whether any head has somewhere to go.
-		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
+		// The heads take their new targets with the desk's next frame, as real ones do: where a head is and how fast it moves carries on through a command. Until that step runs, it counts as
+		// moving.
+		bAreHeadsMoving = true;
 		RelightLasers();
 		TakeShots(!TakenSeconds.IsSet() || *TakenSeconds != Transport.Seconds);
 	}
@@ -378,12 +376,12 @@ namespace Perihelion
 
 		for (int32 Step = 1; Step <= Steps; ++Step)
 		{
-			Heads.Run(HeadTargets, MechanicsStepSeconds);
+			Heads.Run(HeadTargets);
 			TargetHeadsAt(Step == Steps ? Transport.Seconds : Wrapped(Start + Step * MechanicsStepSeconds), HeadTargets);
 		}
 
 		SinceStep = 0.0;
-		bAreHeadsMoving = Heads.Run(HeadTargets, 0.0);
+		bAreHeadsMoving = true;
 		RelightLasers();
 		TakeShots(true);
 	}
