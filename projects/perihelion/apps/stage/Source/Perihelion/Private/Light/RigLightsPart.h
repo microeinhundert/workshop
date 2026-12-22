@@ -16,10 +16,11 @@ class USpotLightComponent;
 class UTextureRenderTarget2D;
 
 /**
- * The rig's moving heads and their light: the rig's heads (`FixtureCount`) posed on their mounts (base, yoke turned by pan, head turned by tilt, each an instanced Nanite mesh), one movable spot
- * light under MegaLights leaving each head's lens along its beam, and its shaft in the haze and the light leaving its lens drawn by an instanced cone with the beams' material
- * (`RigLights::BeamMaterial`). A dark head's light is hidden and its beam shrunk to nothing. Which lights cast ray-traced shadows is `Perihelion.RigLights.ShadowedHeads`: the lit heads nearest the
- * view.
+ * The rig's moving heads and their light: the rig's heads (`FixtureCount`) posed on their mounts (base, yoke turned by
+ * pan, head turned by tilt, each an instanced Nanite mesh), one movable spot light under MegaLights leaving each head's
+ * lens along its beam, and its shaft in the haze and the light leaving its lens drawn by an instanced cone with the
+ * beams' material (`RigLights::BeamMaterial`). A dark head's light is hidden and its beam shrunk to nothing. Which
+ * lights cast ray-traced shadows is `Perihelion.RigLights.ShadowedHeads`: the lit heads nearest the view.
  *
  * Each head's optical train (`FixtureOptics`) shapes its light: a head whose image is more than a disc takes a tile of the images' atlas, which the rig creates at play, shared by every head with
  * the same image and drawn only in a frame its image changed; its spot light projects the tile through the tile's light function, and its beam reads it. The engine's light function atlas
@@ -157,6 +158,11 @@ private:
 	/** The beams' transforms and custom data of the last frame (`RigLights::BeamDataFloats` a head). */
 	TArray<FTransform> BeamTransforms;
 	TArray<float> BeamData;
+
+	/**
+	 * The heads' lenses' custom data of the last frame (`RigLights::LensDataFloats` a head).
+	 */
+	TArray<float> LensData;
 
 	/** The lit heads by their squared distance from the view, refilled each frame in its reserved space. */
 	TArray<TPair<double, int32>> NearestLit;

@@ -2,11 +2,13 @@
 #include "Materials/MaterialInstanceConstant.h"
 
 #include "Finish.h"
+#include "FixturePersonality.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/MaterialAssetWriter.h"
 #include "LensLight.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
+#include "StageSpace.h"
 #include "Surfaces/MaterialSets.h"
 #include "Surfaces/ScreenLuminance.h"
 #include "Surfaces/SurfaceGraph.h"
@@ -19,27 +21,44 @@ namespace Perihelion::FinishMaterials
 		/** The textures of the finish master, in the order `BuildFinish` reads them. */
 		constexpr const TCHAR* FinishTextures[] = {SurfaceTextures::Grain, SurfaceTextures::Smudge, SurfaceTextures::BrushedRelief, SurfaceTextures::Perforation, SurfaceTextures::PerforationRelief, SurfaceTextures::RubberRelief};
 
-		/** The cosine of a lens's beam half-angle where the lighting writes none: 10 degrees, a spot fixture's mid zoom. */
-		constexpr float DefaultBeamCosine = 0.985f;
-
 		/** The brightest a lens is drawn, nits: past the camera's white by many stops at any show exposure, and within what the engine's half-float scene colour holds. */
 		constexpr double LensLuminanceLimit = 500000.0;
 
 		/**
-		 * A lens's light (`LensLight`): the luminance its fixture writes into the instance's custom data, falling to half as the viewer leaves the beam at its half-angle and to the few percent
-		 * the glass scatters from the side.
+		 * The light a moving head's optics scatter toward a viewer outside its beam (`LensLight`), as its lens shows it
+		 * (`StageLensGlow`): a small core and the zoom's lens group behind the front glass, which shift as the viewer
+		 * moves. The head is modelled with its lens looking along the plan's +z, so the plan's axes in the mesh's own
+		 * frame give the point of the glass and the view; the light its fixture writes is dark on every other thing
+		 * dressed in the glass.
 		 */
 		FGraphValue LensEmission(FMaterialGraph& Graph)
 		{
-			const FGraphValue Light = Graph.PerInstanceCustomData3(LensLight::LuminanceIndex, FLinearColor::Black);
-			const FGraphValue BeamCosine = Graph.Min(Graph.Max(Graph.PerInstanceCustomData(LensLight::BeamCosineIndex, DefaultBeamCosine), Graph.Constant(0.0)), Graph.Constant(0.9999));
+			const FVector PlanAxes[] = {StageSpace::Direction(FVector::XAxisVector), StageSpace::Direction(FVector::YAxisVector), StageSpace::Direction(FVector::ZAxisVector)};
+			const FGraphValue Local = Graph.LocalPosition();
+			const FGraphValue Camera = Graph.CameraVector();
+			const auto Vector = [&Graph](const FVector& Axis) {
+				return Graph.Constant(FLinearColor(static_cast<float>(Axis.X), static_cast<float>(Axis.Y), static_cast<float>(Axis.Z)));
+			};
+			const auto Across = [&Graph, &Local, &PlanAxes, &Vector](const int32 Axis) {
+				return Graph.Dot(Local, Vector(PlanAxes[Axis]));
+			};
+			const auto Toward = [&Graph, &Camera, &PlanAxes, &Vector](const int32 Axis) {
+				return Graph.Dot(Camera, Graph.InstanceToWorld(Vector(PlanAxes[Axis])));
+			};
 
-			const FGraphValue Axis = Graph.InstanceToWorld(Graph.Colour(TEXT("LensAxis"), FLinearColor(0.0f, 0.0f, 1.0f)));
-			const FGraphValue Facing = Graph.Dot(Graph.CameraVector(), Axis / Graph.Length(Axis));
-			const FGraphValue OffBeam = (1.0 - Facing) / (1.0 - BeamCosine);
-			const FGraphValue Seen = 0.02 + 0.98 / (OffBeam * OffBeam + 1.0);
+			const FGraphValue OnGlass = Graph.Append(Across(0), Across(1));
+			const TPair<FName, FGraphValue> Inputs[] = {
+				{TEXT("OnGlass"), OnGlass},
+				{TEXT("PixelWidth"), Graph.Max(Graph.Length(Graph.Ddx(OnGlass)), Graph.Length(Graph.Ddy(OnGlass)))},
+				{TEXT("Toward"), Graph.Append(Graph.Append(Toward(0), Toward(1)), Toward(2))},
+				{TEXT("Radius"), Graph.Constant(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre)},
+				{TEXT("FieldSine"), Graph.PerInstanceCustomData(LensLight::FieldSineIndex, 0.0f)},
+				{TEXT("Frost"), Graph.PerInstanceCustomData(LensLight::FrostIndex, 0.0f)},
+			};
+			const TCHAR* const Glow = TEXT("return StageLensGlow(OnGlass / Radius, normalize(Toward), Radius, PixelWidth / Radius, FieldSine, Frost);");
+			const FGraphValue Seen = Graph.Custom(TEXT("LensGlow"), CMOT_Float1, Glow, Inputs, {TEXT("StageLens.ush")});
 
-			return Graph.Min(Light * Seen, Graph.Constant(LensLuminanceLimit));
+			return Graph.Min(Graph.PerInstanceCustomData3(LensLight::ScatteredIndex, FLinearColor::Black) * Seen, Graph.Constant(LensLuminanceLimit));
 		}
 
 		/** The light a finish gives off, in nits: a lit key's colour, a marker in the act's colours, a lens lit by its fixture, a small screen's content, else none. */
@@ -119,7 +138,7 @@ namespace Perihelion::FinishMaterials
 		FMaterialInstanceSpec FinishSpec(const EFinish Finish)
 		{
 			// Black textured powder coat, the paint of fixture covers, truss fittings and girders: a 3.5% albedo, satin, its orange peel catching a grazing light, dusty on top, scuffed.
-			const FMaterialInstanceSpec PowderCoat = {
+			FMaterialInstanceSpec PowderCoat = {
 				.Scalars = {{TEXT("Roughness"), 0.45f}, {TEXT("OrangePeel"), 0.35f}, {TEXT("DustAmount"), 0.5f}, {TEXT("ScratchAmount"), 0.35f}, {TEXT("SmudgeAmount"), 0.25f}},
 				.Vectors = {{TEXT("BaseColor"), FLinearColor(0.035f, 0.035f, 0.036f)}},
 			};

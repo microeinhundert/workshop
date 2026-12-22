@@ -7,7 +7,7 @@ How the Unreal stage compares with the original, the three.js study it is design
 - **Machine.** One Apple M2 Max, on power, with nothing else drawing. Both engines render on its GPU: the original in Google Chrome (ANGLE on Metal), the stage in Unreal Engine 5.9 on Metal SM6.
 - **Shots.** Each of the eight Views (floor, in-crowd, crane, booth, solo, stage, hall, front-row) at the main look of each of the six Acts: beat `32·act + 4.5` at 128 beats a minute, so 2.109375 s, 17.109375 s, 32.109375 s, 47.109375 s, 62.109375 s and 77.109375 s. A shot is named `<view>_<seconds>s`, the same name on both sides.
 - **Frames.** Both sides hold the Score at the shot's moment and render at 1920×1080.
-- **Frame times.** Each side runs uncapped for 20 s per View, after 2 s of warm-up and once the GPU is idle, and the two engines alternate within one sitting, since GPU times on this Mac drift by up to two times between runs minutes apart. The tables give the median (p50) and the 95th percentile (p95) of the frame intervals, in milliseconds.
+- **Frame times.** Each side runs uncapped for 20 s per View, after 2 s of warm-up and once the GPU is idle, and the two engines alternate within one sitting, since GPU times on this Mac drift by up to two times between runs minutes apart. The tables give the median (p50; the mean of the two in the middle where their number is even) and the 95th percentile (p95) of the frame intervals, in milliseconds.
 
 ## Reproduce
 

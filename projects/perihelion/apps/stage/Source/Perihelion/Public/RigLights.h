@@ -30,20 +30,27 @@ namespace Perihelion::RigLights
 	inline constexpr int32 BeamDataFloats = 20;
 
 	/**
-	 * The heads' custom data the lens glass's finish reads (`LensLight`), which the rig leaves dark: the beams' material draws the light leaving each lens, with its image (`FixtureOptics`), where
-	 * the finish could only draw an even glow.
+	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each lens scatters, seen from
+	 * outside the beam. What a viewer inside the beam sees through the lens, the head's image (`FixtureOptics`), the
+	 * beams' material draws.
 	 */
 	inline constexpr int32 LensDataFloats = LensLight::CustomDataCount;
 
-	/** How far in front of the head's pivot (where its pan and tilt axes meet) the light leaves the lens, metres: the head reaches .3 m forward of its tilt axis. */
-	inline constexpr double LensDistance = 0.3;
+	/**
+	 * How far in front of the head's pivot (where its pan and tilt axes meet) the light leaves the front lens, metres:
+	 * just before its glass, which a profile holds back in its barrel, in the shade of a baffle, 3 cm behind the head's
+	 * lip at .3 m. The spot light, the beam's shaft and the glass's glow all start here, so they read as one source.
+	 */
+	inline constexpr double LensDistance = 0.27;
 
 	/**
-	 * The share of the beam's flux the front lens scatters into every direction it faces, evenly (a Lambertian glow): the coated glass's own haze, its dust and the light the lens barrel
-	 * reflects. It is why a lit head's lens shows as a bright disc from wherever it can be seen, not only from inside its beam: at a 5° zoom a FORTE's 2,875,000 cd out of its 14 cm lens make
-	 * about 3,600 nits off the beam, far past the white of a frame at EV100 6. An estimate (no maker publishes it; coated optics in service scatter between a tenth of a percent and a few).
+	 * The share of the beam's flux the optics scatter out of the beam: the coated lenses' own haze and dust, and the
+	 * light their barrel reflects. It is why a lit head's lens shows from wherever it can be seen, not only from inside
+	 * its beam (`Shaders/StageLens.ush` shares it among the parts it comes from). An estimate (no maker publishes it;
+	 * coated optics in service scatter between a tenth of a percent and a few), which a photograph of the unit's lit
+	 * face from the side at a known exposure would replace.
 	 */
-	inline constexpr double LensScatter = 0.01;
+	inline constexpr double LensScatter = 0.003;
 
 	/**
 	 * The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the cone's edge, in the pool and in the shaft alike. A profile's gate is focused a
@@ -124,6 +131,29 @@ namespace Perihelion::RigLights
 		double End = 0.0;
 	};
 
+	/**
+	 * What a viewer outside a head's beam sees in its front lens, as the lens glass takes it (`LensLight`): dark where
+	 * the head is.
+	 */
+	struct FLensGlow
+	{
+		/**
+		 * The light the optics scatter out of the beam over the front lens's area, lumens a square metre, linear
+		 * colour.
+		 */
+		FLinearColor Scattered = FLinearColor::Black;
+
+		/**
+		 * The sine of the beam's half angle.
+		 */
+		double FieldSine = 0.0;
+
+		/**
+		 * The share of the light that crosses a frost, which fills the front lens evenly.
+		 */
+		double Frost = 0.0;
+	};
+
 	/** A head's output, 0 to 1: its dimmer through its shutter. */
 	PERIHELION_API double Output(const FFixtureState& State);
 
@@ -138,6 +168,12 @@ namespace Perihelion::RigLights
 
 	/** A head's light for a state of its channels, its strobe open and its throw at its focus. */
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State);
+
+	/**
+	 * The glow of a head's front lens for its light and its train's image: `LensScatter` of the flux the image lets
+	 * through, the two halves of a split colour wheel mixed.
+	 */
+	PERIHELION_API FLensGlow GlowFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const FHeadLight& Light);
 
 	/** How far a head's beam throws from its lens to the first surface of the hall its axis meets, metres. */
 	PERIHELION_API double ThrowFor(const FHeadPose& Pose);
