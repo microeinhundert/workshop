@@ -1,86 +1,38 @@
 import { Array } from 'effect';
-import { type ReactElement, useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from 'fumadocs-ui/components/tabs';
+import type { ReactElement } from 'react';
 
 import { CAPTURES } from '#src/shared/model/captures.ts';
 import { compactJson } from '#src/shared/model/compact-json.ts';
 import { type DemoStop, LANDING_DEMO } from '#src/shared/model/landing-demo.ts';
 
 /**
- * Props of {@link DemoButton}: the title of the stop it shows, whether that is the one shown, and what a press does.
+ * Props of the parts of one stop of the demo.
  */
-interface DemoButtonProps {
-  readonly isShown: boolean;
-  readonly onShow: () => void;
-  readonly title: string;
-}
-
-/**
- * The button of one stop, with a bar in the accent over the one shown.
- */
-const DemoButton = ({ isShown, onShow, title }: DemoButtonProps): ReactElement => {
-  return (
-    <li className="min-w-0">
-      <button
-        aria-pressed={isShown}
-        className={`w-full border-t-2 pt-3 pb-2 text-start text-sm font-medium outline-fd-ring transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 ${isShown ? 'border-fd-primary text-fd-foreground' : 'border-fd-border text-fd-muted-foreground hover:border-fd-muted-foreground hover:text-fd-foreground'}`}
-        onClick={onShow}
-        type="button"
-      >
-        {title}
-      </button>
-    </li>
-  );
-};
-
-/**
- * Props of the parts of the demo that change with the stop: the place of the stop shown.
- */
-interface ShownProps {
-  readonly shown: number;
-}
-
-/**
- * The pictures of every stop on top of each other, the one shown faded in, so a change moves nothing on the page.
- */
-const DemoPictures = ({ shown }: ShownProps): ReactElement => {
-  return (
-    <div className="relative aspect-video bg-black">
-      {Array.map(LANDING_DEMO, ({ capture }, index) => {
-        const { alt, source } = CAPTURES[capture];
-        const isShown = index === shown;
-
-        return (
-          <img
-            alt={isShown ? alt : ''}
-            className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none ${isShown ? 'opacity-100' : 'opacity-0'}`}
-            decoding="async"
-            height={720}
-            key={capture}
-            loading="lazy"
-            src={source}
-            width={1280}
-          />
-        );
-      })}
-    </div>
-  );
-};
-
-/**
- * Props of {@link DemoRequests}: the stop, and whether it is the one shown.
- */
-interface DemoRequestsProps {
-  readonly isShown: boolean;
+interface StopProps {
   readonly stop: DemoStop;
 }
 
 /**
- * What one stop does and the requests that do it, each a function's name and its command. A stop that is not shown
- * keeps its room, so the panel is as tall as the longest and stays so.
+ * The tab of one stop, with a bar in the accent over the one selected.
  */
-const DemoRequests = ({ isShown, stop }: DemoRequestsProps): ReactElement => {
+const DemoTab = ({ stop }: StopProps): ReactElement => {
   return (
-    <div className={`col-start-1 row-start-1 grid min-w-0 content-start gap-3 transition-opacity lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 duration-500 ease-out motion-reduce:transition-none ${isShown ? 'opacity-100' : 'opacity-0'}`} inert={!isShown}>
+    <TabsTrigger
+      className="border-t-2 border-b-0 border-fd-border px-0 pt-3 pb-2 text-start outline-fd-ring duration-300 hover:border-fd-muted-foreground hover:text-fd-foreground focus-visible:outline-2 focus-visible:outline-offset-2 data-[state=active]:border-fd-primary data-[state=active]:text-fd-foreground"
+      value={stop.capture}
+    >
+      {stop.title}
+    </TabsTrigger>
+  );
+};
+
+/**
+ * What one stop does and the requests that do it, each a function's name and its command.
+ */
+const DemoRequests = ({ stop }: StopProps): ReactElement => {
+  return (
+    <div className="grid content-start gap-3 border-t p-4 sm:p-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
       <p className="text-sm text-pretty text-fd-muted-foreground">{stop.says}</p>
       <div aria-label={`Requests: ${stop.title}`} className="flex flex-col gap-1 overflow-x-auto font-mono text-[0.8125rem] leading-relaxed whitespace-pre text-fd-foreground" role="group" tabIndex={0}>
         {Array.map(stop.requests, ({ functionName, parameters }) => {
@@ -96,35 +48,42 @@ const DemoRequests = ({ isShown, stop }: DemoRequestsProps): ReactElement => {
 };
 
 /**
- * The demo: a few things a reader can do to the stage, each with the picture it rendered and the requests that do it.
+ * The panel of one stop: the picture and the requests. Every panel lies in the same place and keeps its room while
+ * another is shown, so a change fades one into the next and moves nothing on the page.
  */
-export const LandingDemo = (): ReactElement => {
-  const [shown, setShown] = useState(0);
+const DemoPanel = ({ stop }: StopProps): ReactElement => {
+  const { alt, source } = CAPTURES[stop.capture];
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <ul className="grid grid-cols-2 gap-x-5 md:grid-cols-4">
-        {Array.map(LANDING_DEMO, ({ title }, index) => {
-          return (
-            <DemoButton
-              isShown={index === shown}
-              key={title}
-              onShow={() => {
-                setShown(index);
-              }}
-              title={title}
-            />
-          );
+    <TabsContent
+      className="col-start-1 row-start-1 min-w-0 rounded-none bg-transparent p-0 transition-[opacity,visibility] duration-500 ease-out data-[state=inactive]:invisible data-[state=inactive]:block data-[state=inactive]:opacity-0 motion-reduce:transition-none"
+      forceMount
+      tabIndex={-1}
+      value={stop.capture}
+    >
+      <img alt={alt} className="aspect-video w-full bg-black object-cover" decoding="async" height={720} loading="lazy" src={source} width={1280} />
+      <DemoRequests stop={stop} />
+    </TabsContent>
+  );
+};
+
+/**
+ * The demo: a few things a reader can do to the stage, each with the picture it rendered and the requests that do it,
+ * as a tab list.
+ */
+export const LandingDemo = (): ReactElement => {
+  return (
+    <Tabs className="my-0 min-w-0 gap-4 overflow-visible rounded-none border-0 bg-transparent" defaultValue={Array.headNonEmpty(LANDING_DEMO).capture}>
+      <TabsList aria-label="What you can do" className="grid grid-cols-2 gap-x-5 gap-y-0 overflow-visible px-0 md:grid-cols-4">
+        {Array.map(LANDING_DEMO, (stop) => {
+          return <DemoTab key={stop.capture} stop={stop} />;
         })}
-      </ul>
-      <div className="overflow-hidden rounded-xl border bg-fd-card">
-        <DemoPictures shown={shown} />
-        <div className="grid border-t p-4 sm:p-5">
-          {Array.map(LANDING_DEMO, (stop, index) => {
-            return <DemoRequests isShown={index === shown} key={stop.title} stop={stop} />;
-          })}
-        </div>
+      </TabsList>
+      <div className="grid overflow-hidden rounded-xl border bg-fd-card">
+        {Array.map(LANDING_DEMO, (stop) => {
+          return <DemoPanel key={stop.capture} stop={stop} />;
+        })}
       </div>
-    </div>
+    </Tabs>
   );
 };

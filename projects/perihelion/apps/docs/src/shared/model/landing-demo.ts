@@ -28,10 +28,10 @@ export interface DemoStop {
 }
 
 /**
- * What the landing page shows the stage do: a moment of the Show, a View, a laser and one head, each picture taken of
+ * What the landing page shows the stage do: a laser, one head, a moment of the Show and a View, each picture taken of
  * a running stage that had been sent these requests, and whatever else its sentence says of the picture.
  */
-export const LANDING_DEMO: readonly DemoStop[] = [
+export const LANDING_DEMO: readonly [DemoStop, ...DemoStop[]] = [
   // The longest request first: the panel is as tall as the longest, so the first look has no empty room below it.
   {
     capture: 'laser-fan',
