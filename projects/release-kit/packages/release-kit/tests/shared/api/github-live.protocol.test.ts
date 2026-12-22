@@ -48,7 +48,11 @@ const answerNextWith = (fetch: FetchStub, status: number, headers: { readonly [N
   });
 };
 
-layer(NodeServices.layer)('GitHub over REST: the retry protocol', (it) => {
+// A test clock per case: on a shared one, every case would start where the pauses of the ones before it left off, and a
+// reset written as a fixed second would be past by then.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('GitHub over REST: the retry protocol', (it) => {
   it.effect('gives a read up after five tries, pausing 2, 4, 8 and 16 seconds between them', () => {
     return Effect.gen(function* () {
       const fetch = refusal(503, 'Service Unavailable');
