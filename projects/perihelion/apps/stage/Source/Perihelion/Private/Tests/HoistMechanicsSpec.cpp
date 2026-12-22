@@ -7,8 +7,9 @@
 namespace
 {
 	/**
-	 * What a variable-speed chain hoist of a touring show lifts a truss at: a CyberHoist II CH0500S by its product sheet (Ampco Flashlight), at most 0.467 m/s and 0.933 m/s², pinned 4 m out
-	 * on either side of a rail's or flown batten's middle.
+	 * What a variable-speed chain hoist of a touring show lifts a truss at: a CyberHoist II CH0500S by its product
+	 * sheet (Ampco Flashlight), at most 0.467 m/s and 0.933 m/s², pinned 4 m out on either side of a rail's or flown
+	 * batten's middle.
 	 */
 	constexpr double HoistSpeed = 0.467;
 	constexpr double HoistAcceleration = 0.933;
@@ -56,7 +57,8 @@ namespace
 	}
 
 	/**
-	 * How fast and how hard one of the batten's hoists moved at most over a run of frames, metres a second and a second squared.
+	 * How fast and how hard one of the batten's hoists moved at most over a run of frames, metres a second and a second
+	 * squared.
 	 */
 	struct FRide
 	{
@@ -72,7 +74,8 @@ namespace
 	};
 
 	/**
-	 * Gives a desk a command and runs it for a span, watching the batten's two hoists from before the command on, so a batten that jumps with it shows.
+	 * Gives a desk a command and runs it for a span, watching the batten's two hoists from before the command on, so a
+	 * batten that jumps with it shows.
 	 */
 	FRide Watch(Perihelion::FDesk& Desk, const double Seconds, const TFunctionRef<void()>& Command)
 	{
@@ -111,8 +114,8 @@ namespace
 	BEGIN_DEFINE_SPEC(FHoistMechanicsSpec, "Perihelion.HoistMechanics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 	/**
- * Tests that a ride stayed within what a hoist lifts at, to the rounding of a difference of heights over a step.
- */
+	 * Tests that a ride stayed within what a hoist lifts at, to the rounding of a difference of heights over a step.
+	 */
 	void TestLifted(const TCHAR* const What, const FRide& Ride)
 	{
 		TestTrue(FString::Printf(TEXT("%s at %.4f m/s at most"), What, Ride.Speed), Ride.Speed <= HoistSpeed + 1e-6);

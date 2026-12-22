@@ -8,13 +8,19 @@
 
 namespace
 {
-	/** A millimetre in centimetres, Unreal's unit: how close a camera's place must be. */
+	/**
+	 * A millimetre in centimetres, Unreal's unit: how close a camera's place must be.
+	 */
 	constexpr double Millimetre = 0.1;
 
-	/** A tenth of a degree: how close an angle must be. */
+	/**
+	 * A tenth of a degree: how close an angle must be.
+	 */
 	constexpr double TenthOfDegree = 0.1;
 
-	/** The vertical field of view a lens shows on a sensor, degrees. */
+	/**
+	 * The vertical field of view a lens shows on a sensor, degrees.
+	 */
 	double VerticalFieldOfView(const Perihelion::FViewLens& Lens)
 	{
 		return FMath::RadiansToDegrees(2.0 * FMath::Atan(Lens.SensorHeight / 2.0 / Lens.FocalLength));
@@ -105,7 +111,10 @@ void FViewsSpec::Define()
 		});
 
 		It(TEXT("frames the stage from the crane as the reference's crane does at act 0 beat 4.5 and act 2 beat 68.5"), [this]() {
-			// The reference's crane camera at those moments, from its world matrices in the stage plan's frame: where it stands, metres, and where it looks (the matrix's third column, negated).
+			/**
+			 * The reference's crane camera at those moments, from its world matrices in the stage plan's frame: where
+			 * it stands, metres, and where it looks (the matrix's third column, negated).
+			 */
 			struct FReferenceCrane
 			{
 				int32 Act;

@@ -20,7 +20,9 @@
 
 BEGIN_DEFINE_SPEC(FRemoteControlGuardSpec, "Perihelion.RemoteControlGuard", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A JSON text as an object. */
+/**
+ * A JSON text as an object.
+ */
 TSharedPtr<FJsonObject> Parse(const FString& Json)
 {
 	TSharedPtr<FJsonObject> Object;
@@ -30,7 +32,9 @@ TSharedPtr<FJsonObject> Parse(const FString& Json)
 	return Object;
 }
 
-/** Why the guard refuses parameters for a function of the stage, none where it takes them. */
+/**
+ * Why the guard refuses parameters for a function of the stage, none where it takes them.
+ */
 TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Function, const FString& Parameters)
 {
 	const TSharedPtr<FJsonObject> Object = Parse(Parameters);
@@ -38,20 +42,27 @@ TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Funct
 	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object) : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
 }
 
-/** A refusal's message, empty where there is none. */
+/**
+ * A refusal's message, empty where there is none.
+ */
 static FString MessageOf(const TOptional<Perihelion::RemoteControlGuard::FRefusal>& Refusal)
 {
 	return Refusal ? Refusal->Message : FString();
 }
 
-/** Tests that the guard takes a function's parameters. */
+/**
+ * Tests that the guard takes a function's parameters.
+ */
 void TestTaken(const TCHAR* Function, const FString& Parameters)
 {
 	const TOptional<Perihelion::RemoteControlGuard::FRefusal> Refusal = RefusalOf(Function, Parameters);
 	TestFalse(FString::Printf(TEXT("%s takes %s, refused: %s"), Function, *Parameters, *MessageOf(Refusal)), Refusal.IsSet());
 }
 
-/** Tests that the guard refuses a function's parameters with an answer that holds a text, such as the path of the field, and names the field it refuses, which the answer starts with. */
+/**
+ * Tests that the guard refuses a function's parameters with an answer that holds a text, such as the path of the field,
+ * and names the field it refuses, which the answer starts with.
+ */
 void TestRefused(const TCHAR* Function, const FString& Parameters, const FString& Naming)
 {
 	const TOptional<Perihelion::RemoteControlGuard::FRefusal> Refusal = RefusalOf(Function, Parameters);
@@ -67,7 +78,9 @@ void TestRefused(const TCHAR* Function, const FString& Parameters, const FString
 	}
 }
 
-/** Tests that the guard refuses a function's parameters naming exactly this field. */
+/**
+ * Tests that the guard refuses a function's parameters naming exactly this field.
+ */
 void TestRefusedField(const TCHAR* Function, const FString& Parameters, const FString& Field)
 {
 	const TOptional<Perihelion::RemoteControlGuard::FRefusal> Refusal = RefusalOf(Function, Parameters);
@@ -78,7 +91,10 @@ void TestRefusedField(const TCHAR* Function, const FString& Parameters, const FS
 	}
 }
 
-/** Whether Remote Control's lists of callable functions let a function of an object be called, as every call's check asks them. */
+/**
+ * Whether Remote Control's lists of callable functions let a function of an object be called, as every call's check
+ * asks them.
+ */
 static bool IsCallable(const UObject& Object, const TCHAR* Function)
 {
 	const URemoteControlSettings* const Settings = GetDefault<URemoteControlSettings>();
@@ -98,7 +114,10 @@ static bool IsCallable(const UObject& Object, const TCHAR* Function)
 	return false;
 }
 
-/** The patterns of every number a function's parameters hold, as `CommandRanges` names them, a colour's channels among them (`…Color.R`). */
+/**
+ * The patterns of every number a function's parameters hold, as `CommandRanges` names them, a colour's channels among
+ * them (`…Color.R`).
+ */
 static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<FString>& Patterns)
 {
 	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
@@ -122,7 +141,10 @@ static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<
 	}
 }
 
-/** The guard's answer to a request it refuses that comes from a page of `Origin`, or from a client that sends no origin where it is null. */
+/**
+ * The guard's answer to a request it refuses that comes from a page of `Origin`, or from a client that sends no origin
+ * where it is null.
+ */
 static TUniquePtr<FHttpServerResponse> RefusalFrom(const TCHAR* const Origin)
 {
 	FHttpServerRequest Request;
@@ -135,7 +157,9 @@ static TUniquePtr<FHttpServerResponse> RefusalFrom(const TCHAR* const Origin)
 	return Perihelion::RemoteControlGuard::AnswerOf({TEXT("Command.Zoom is 0.5, outside 1 to 7."), FString(TEXT("Command.Zoom"))}, Request);
 }
 
-/** An answer's values of one header, joined, or `none` where it has none. */
+/**
+ * An answer's values of one header, joined, or `none` where it has none.
+ */
 static FString HeaderOf(const FHttpServerResponse& Answer, const TCHAR* const Header)
 {
 	const TArray<FString>* const Values = Answer.Headers.Find(Header);
@@ -144,8 +168,9 @@ static FString HeaderOf(const FHttpServerResponse& Answer, const TCHAR* const He
 }
 
 /**
- * Tests that the guard refuses a request from `Origin` (none where null) with 403 and, where `bReadable`, with the CORS headers of the engine's own answers (`AddCORSHeaders` in
- * `WebRemoteControlInternalUtils.cpp`), so the page can read why; otherwise with none of them.
+ * Tests that the guard refuses a request from `Origin` (none where null) with 403 and, where `bReadable`, with the CORS
+ * headers of the engine's own answers (`AddCORSHeaders` in `WebRemoteControlInternalUtils.cpp`), so the page can read
+ * why; otherwise with none of them.
  */
 void TestRefusalHeaders(const TCHAR* const Reader, const TCHAR* const Origin, const bool bReadable)
 {
@@ -221,7 +246,8 @@ void FRemoteControlGuardSpec::Define()
 				TestFalse(FString::Printf(TEXT("The stage's %s is read, refused: %s"), State, *MessageOf(Refusal)), Refusal.IsSet());
 			}
 
-			// What the stage inherits or keeps for itself, another actor's property, every property at once and an object that is not there.
+			// What the stage inherits or keeps for itself, another actor's property, every property at once and an
+			// object that is not there.
 			const TPair<FString, const TCHAR*> Foreign[] = {
 				{StagePath, TEXT("bHidden")},
 				{StagePath, TEXT("Parts")},

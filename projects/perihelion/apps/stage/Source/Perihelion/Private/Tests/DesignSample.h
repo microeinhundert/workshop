@@ -6,13 +6,16 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The design sample: the reference study's show sampled at the score's reference times and converted to the show model's vocabulary, read from `DesignSample.tsv` beside this file. Its first lines
- * name its source and its columns. It holds the plot, the clock, the cues, the colours, the effects and the lasers; the levels, the aims, the zooms and the trusses are the stage's own programme
- * (`projects/perihelion/docs/rebuild-plan.md`, decision 15).
+ * The design sample: the reference study's show sampled at the score's reference times and converted to the show
+ * model's vocabulary, read from `DesignSample.tsv` beside this file. Its first lines name its source and its columns.
+ * It holds the plot, the clock, the cues, the colours, the effects and the lasers; the levels, the aims, the zooms and
+ * the trusses are the stage's own programme (`projects/perihelion/docs/rebuild-plan.md`, decision 15).
  */
 namespace Perihelion::DesignSample
 {
-	/** One head of the plot. */
+	/**
+	 * One head of the plot.
+	 */
 	struct FRigRow
 	{
 		int32 Index = 0;
@@ -25,7 +28,9 @@ namespace Perihelion::DesignSample
 		int32 CarrierIndex = 0;
 	};
 
-	/** The show's state at one moment. */
+	/**
+	 * The show's state at one moment.
+	 */
 	struct FStateRow
 	{
 		double Seconds = 0.0;
@@ -49,7 +54,9 @@ namespace Perihelion::DesignSample
 		bool bAreBafflesFlownIn = false;
 	};
 
-	/** A laser projector's look. */
+	/**
+	 * A laser projector's look.
+	 */
 	struct FProjectorRow
 	{
 		int32 Pair = 0;
@@ -58,7 +65,9 @@ namespace Perihelion::DesignSample
 		FLinearColor Color;
 	};
 
-	/** Everything sampled at one time; a solo moment holds its state only. */
+	/**
+	 * Everything sampled at one time; a solo moment holds its state only.
+	 */
 	struct FMoment
 	{
 		double Seconds = 0.0;
@@ -68,29 +77,43 @@ namespace Perihelion::DesignSample
 		TArray<FProjectorRow> Projectors;
 	};
 
-	/** The whole sample. */
+	/**
+	 * The whole sample.
+	 */
 	struct FSample
 	{
 		TArray<FRigRow> Rig;
 		TArray<FMoment> Moments;
 	};
 
-	/** The sample, read once; the error names the file and the line that could not be read. */
+	/**
+	 * The sample, read once; the error names the file and the line that could not be read.
+	 */
 	const TValueOrError<FSample, FString>& Load();
 
-	/** The largest deviation of one quantity from the sample over a test, with the worst place, reported against a visible tolerance. */
+	/**
+	 * The largest deviation of one quantity from the sample over a test, with the worst place, reported against a
+	 * visible tolerance.
+	 */
 	class FDeviation
 	{
 	public:
 		FDeviation(const TCHAR* InQuantity, double InTolerance);
 
-		/** Records one comparison. */
+		/**
+		 * Records one comparison.
+		 */
 		void Add(double Expected, double Actual, const FString& Where);
 
-		/** Records one colour comparison, channel by channel. */
+		/**
+		 * Records one colour comparison, channel by channel.
+		 */
 		void Add(const FLinearColor& Expected, const FLinearColor& Actual, const FString& Where);
 
-		/** Adds an error for every comparison beyond the tolerance (the first five spelled out) and an info line with the largest deviation. */
+		/**
+		 * Adds an error for every comparison beyond the tolerance (the first five spelled out) and an info line with
+		 * the largest deviation.
+		 */
 		void Report(FAutomationTestBase& Test) const;
 
 	private:

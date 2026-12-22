@@ -9,7 +9,9 @@ namespace Perihelion::DesignSample
 {
 	namespace
 	{
-		/** The cells of each record, its name included. */
+		/**
+		 * The cells of each record, its name included.
+		 */
 		int32 CellCount(const FString& Record)
 		{
 			static const TMap<FString, int32> Counts = {
@@ -25,7 +27,9 @@ namespace Perihelion::DesignSample
 			return Count ? *Count : INDEX_NONE;
 		}
 
-		/** Reads one record's cells in order. */
+		/**
+		 * Reads one record's cells in order.
+		 */
 		class FCells
 		{
 		public:

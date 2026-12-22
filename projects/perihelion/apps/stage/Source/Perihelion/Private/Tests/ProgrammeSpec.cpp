@@ -24,7 +24,8 @@ namespace
 	constexpr int32 LoopSteps = 90 * 44;
 
 	/**
-	 * The beats the score strikes an accent on (`projects/perihelion/docs/rebuild-plan.md`, decision 15): the gap columns' hits of act 3, on the first beat of each phrase and of its answer.
+	 * The beats the score strikes an accent on (`projects/perihelion/docs/rebuild-plan.md`, decision 15): the gap
+	 * columns' hits of act 3, on the first beat of each phrase and of its answer.
 	 */
 	constexpr double AccentBeats[] = {96.0, 104.0, 112.0, 120.0};
 
@@ -74,7 +75,8 @@ namespace
 	};
 
 	/**
-	 * The whole loop as the score asks it of the rig, step by step, with the two steps after its end, which are its first two again.
+	 * The whole loop as the score asks it of the rig, step by step, with the two steps after its end, which are its
+	 * first two again.
 	 */
 	struct FPlayedLoop
 	{
@@ -157,7 +159,8 @@ namespace
 	}
 
 	/**
-	 * The steps at which a level has swung by a share of its peak and turned: one per flash, a rise and the fall after it.
+	 * The steps at which a level has swung by a share of its peak and turned: one per flash, a rise and the fall after
+	 * it.
 	 */
 	TArray<int32> FlashesOf(const TConstArrayView<double> Levels, const double Swing)
 	{
@@ -379,7 +382,8 @@ namespace
 	}
 
 	/**
-	 * How far the rig's light rises and falls back, or falls and comes back, within a span of steps: the smaller of its largest rise and its largest fall.
+	 * How far the rig's light rises and falls back, or falls and comes back, within a span of steps: the smaller of its
+	 * largest rise and its largest fall.
 	 */
 	double ThereAndBack(const TConstArrayView<double> Levels)
 	{
@@ -400,7 +404,8 @@ namespace
 	}
 
 	/**
-	 * How fast one of a head's angles moves from a step to the next, degrees a second: as the head is asked for it, so a turn all the way round to the same aim counts whole.
+	 * How fast one of a head's angles moves from a step to the next, degrees a second: as the head is asked for it, so
+	 * a turn all the way round to the same aim counts whole.
 	 */
 	double SpeedOf(const FPlayedLoop& Loop, double FPlayedHead::* const Angle, const int32 Step, const int32 Head)
 	{

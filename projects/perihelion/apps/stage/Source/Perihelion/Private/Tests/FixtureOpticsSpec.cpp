@@ -10,22 +10,30 @@
 
 BEGIN_DEFINE_SPEC(FFixtureOpticsSpec, "Perihelion.FixtureOptics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The rig's moving head. */
+/**
+ * The rig's moving head.
+ */
 const Perihelion::FFixturePersonality& Profile = Perihelion::Personalities::Profile;
 
-/** The image of a head's train for its channels and the positions its mechanics report. */
+/**
+ * The image of a head's train for its channels and the positions its mechanics report.
+ */
 Perihelion::FixtureOptics::FHeadImage Image(const Perihelion::FFixtureState& State) const
 {
 	return Perihelion::FixtureOptics::ImageFor(State, Profile);
 }
 
-/** Tests that a colour is another, each channel to a 255th. */
+/**
+ * Tests that a colour is another, each channel to a 255th.
+ */
 void TestColor(const FString& What, const FLinearColor& Actual, const FLinearColor& Expected)
 {
 	TestTrue(FString::Printf(TEXT("%s: %s is %s"), *What, *Actual.ToString(), *Expected.ToString()), Actual.Equals(Expected, 1.0f / 255.0f));
 }
 
-/** The share of a second's frames, every millisecond, at which a strobe is open more than half. */
+/**
+ * The share of a second's frames, every millisecond, at which a strobe is open more than half.
+ */
 static double OpenShare(const Perihelion::EShutterMode Mode, const double Rate, const int32 Head, const double From)
 {
 	int32 Open = 0;
@@ -52,7 +60,8 @@ void FFixtureOpticsSpec::Define()
 		});
 
 		It(TEXT("flashes evenly at its rate, each flash a fiftieth of a second, as the camera's exposure sees it"), [this]() {
-			// At 10 Hz a flash starts every tenth of a second: a frame exposed within one is lit, a frame between two is dark.
+			// At 10 Hz a flash starts every tenth of a second: a frame exposed within one is lit, a frame between two
+			// is dark.
 			TestEqual(TEXT("A frame inside the flash from 1 s"), StrobeLevel(EShutterMode::Strobe, 10.0, 0, 1.0 + ExposureSeconds + 0.001), 1.0, 1e-9);
 			TestEqual(TEXT("A frame between flashes"), StrobeLevel(EShutterMode::Strobe, 10.0, 0, 1.06), 0.0, 1e-9);
 			TestEqual(TEXT("A frame whose exposure ends half its length into a flash"), StrobeLevel(EShutterMode::Strobe, 10.0, 0, 1.0 + ExposureSeconds / 2.0), 0.5, 0.13);
@@ -243,7 +252,8 @@ void FFixtureOpticsSpec::Define()
 			TestEqual(TEXT("Half way across, the share through the prism"), Half.PrismShare, 0.5, 1e-9);
 			TestTrue(TEXT("Half way across, shaped"), Half.bIsShaped);
 			TestEqual(TEXT("Half way across, the flux"), FluxShare(Half), 1.0, 0.01);
-			// Past the gate's edge only the first facet's image lies: it carries a third of the half that crosses the prism.
+			// Past the gate's edge only the first facet's image lies: it carries a third of the half that crosses the
+			// prism.
 			TestEqual(TEXT("Half way across, past the gate on the first facet's image"), TransmissionAt(Half, OutAlongFirst).G, 0.5f / 3.0f, 1e-4f);
 
 			State.PrismInsertion = 1.0;
@@ -257,7 +267,8 @@ void FFixtureOpticsSpec::Define()
 			State.Zoom = 10.0;
 			State.HeavyFrost = 1.0;
 			const FHeadImage Heavy = Image(State);
-			// The 5 degree paddle's spread as a Gaussian's deviation (its full width at half maximum over 2.355), at a 10 degree zoom.
+			// The 5 degree paddle's spread as a Gaussian's deviation (its full width at half maximum over 2.355), at a
+			// 10 degree zoom.
 			const double Expected = FMath::Tan(FMath::DegreesToRadians(5.0 / 2.3548)) / FMath::Tan(FMath::DegreesToRadians(5.0));
 
 			TestEqual(TEXT("Frosted share"), Heavy.FrostShare, 1.0, 1e-9);
@@ -286,7 +297,8 @@ void FFixtureOpticsSpec::Define()
 
 			State.FocusDistance = 6.0;
 			const FHeadImage Pulled = Image(State);
-			// Half the lens's defocus is its deviation: 9 cm times the difference of the reciprocal distances, over the field's radius at a 14 degree zoom.
+			// Half the lens's defocus is its deviation: 9 cm times the difference of the reciprocal distances, over the
+			// field's radius at a 14 degree zoom.
 			const double Expected = 0.5 * 0.09 * (1.0 / 6.0 - 1.0 / 16.4) / FMath::Tan(FMath::DegreesToRadians(7.0)) / Pulled.FieldRadius;
 			TestEqual(TEXT("Pulled to 6 m, the pool's blur"), static_cast<double>(PoolBlurFor(Pulled, State, 16.4, Profile).Defocus), Expected, Expected * 0.1);
 			TestTrue(TEXT("The image drawn is the same"), FMemory::Memcmp(ImageVectors(Focused).GetData(), ImageVectors(Pulled).GetData(), sizeof(FImageVectors)) == 0);

@@ -7,7 +7,9 @@
 
 BEGIN_DEFINE_SPEC(FCrowdLensSpec, "Perihelion.CrowdLens", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A person standing at a point of the floor. */
+/**
+ * A person standing at a point of the floor.
+ */
 static Perihelion::CrowdLayout::FPerson At(const double X, const double Z)
 {
 	Perihelion::CrowdLayout::FPerson Person;

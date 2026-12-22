@@ -7,19 +7,29 @@
 
 BEGIN_DEFINE_SPEC(FCrowdMotionSpec, "Perihelion.CrowdMotion", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A beat of the score at 128 beats a minute, seconds. */
+/**
+ * A beat of the score at 128 beats a minute, seconds.
+ */
 static constexpr double Beat = 60.0 / 128.0;
 
-/** The first drop of the show: beat 8 of the first phrase, in act 0. */
+/**
+ * The first drop of the show: beat 8 of the first phrase, in act 0.
+ */
 static constexpr double FirstDrop = 8.0 * Beat;
 
-/** A beat in the quiet act 1: beat 4 of its first phrase. */
+/**
+ * A beat in the quiet act 1: beat 4 of its first phrase.
+ */
 static constexpr double QuietMoment = (32.0 + 4.0) * Beat;
 
-/** The desk's crowd state when the programmer leaves the crowd to the music. */
+/**
+ * The desk's crowd state when the programmer leaves the crowd to the music.
+ */
 const Perihelion::FCrowdState FollowsMusic;
 
-/** A layer of a track's pose at a show time. */
+/**
+ * A layer of a track's pose at a show time.
+ */
 static Perihelion::CrowdMotion::FLayerPose LayerAt(const int32 Track, const double Seconds, const Perihelion::CrowdAssets::ELayer Layer, const Perihelion::FCrowdState& Desk)
 {
 	using namespace Perihelion::CrowdMotion;
@@ -27,7 +37,9 @@ static Perihelion::CrowdMotion::FLayerPose LayerAt(const int32 Track, const doub
 	return PoseAt(Character(Track), Seconds, Desk).Layer(Layer);
 }
 
-/** A track of a band whose people throw their arms up in the first drop, if the band has one. */
+/**
+ * A track of a band whose people throw their arms up in the first drop, if the band has one.
+ */
 int32 EagerTrack(const int32 Band) const
 {
 	using namespace Perihelion;
@@ -247,7 +259,8 @@ void FCrowdMotionSpec::Define()
 					}
 
 					++Swaps;
-					// The new motion lies over the old: what the arms show of either is the old one's weight, covered by the new one's.
+					// The new motion lies over the old: what the arms show of either is the old one's weight, covered
+					// by the new one's.
 					const double Shown = 1.0 - (1.0 - Fading.Weight) * (1.0 - Rising.Weight);
 					TestTrue(FString::Printf(TEXT("Track %d at beat %d swaps %d for %d"), Track, ShowBeat, static_cast<int32>(Fading.Motion), static_cast<int32>(Rising.Motion)), Fading.Motion != Rising.Motion);
 					TestEqual(FString::Printf(TEXT("Track %d at beat %d, the arms shown"), Track, ShowBeat), Shown, 1.0, 1e-9);

@@ -6,7 +6,9 @@
 
 BEGIN_DEFINE_SPEC(FImageTilesSpec, "Perihelion.ImageTiles", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The image of a head whose rotating gobo stands at an angle, degrees. */
+/**
+ * The image of a head whose rotating gobo stands at an angle, degrees.
+ */
 static Perihelion::FixtureOptics::FImageVectors GoboAt(const double Degrees)
 {
 	Perihelion::FFixtureState State;

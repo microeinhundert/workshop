@@ -6,10 +6,14 @@
 
 BEGIN_DEFINE_SPEC(FFixtureColorSpec, "Perihelion.FixtureColor", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** The rig's moving head. */
+/**
+ * The rig's moving head.
+ */
 const Perihelion::FFixturePersonality& Profile = Perihelion::Personalities::Profile;
 
-/** Tests that a colour is another, each channel to a tolerance. */
+/**
+ * Tests that a colour is another, each channel to a tolerance.
+ */
 void TestColor(const FString& What, const FLinearColor& Actual, const FLinearColor& Expected, const float Tolerance)
 {
 	TestTrue(FString::Printf(TEXT("%s: %s is %s"), *What, *Actual.ToString(), *Expected.ToString()), Actual.Equals(Expected, Tolerance));

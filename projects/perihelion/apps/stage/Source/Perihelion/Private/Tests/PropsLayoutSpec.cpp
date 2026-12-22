@@ -7,7 +7,9 @@
 
 BEGIN_DEFINE_SPEC(FPropsLayoutSpec, "Perihelion.PropsLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A millimetre, the tolerance a viewer could see on a placement. */
+/**
+ * A millimetre, the tolerance a viewer could see on a placement.
+ */
 static constexpr double Millimetre = 0.001;
 
 void TestPlace(const FString& What, const FVector& Actual, const FVector& Expected)
@@ -116,7 +118,8 @@ void FPropsLayoutSpec::Define()
 			TestPlace(TEXT("The first cabinet"), Cabinets[0].GetTranslation(), FVector(-1.8337, 3.3409, -3.8073));
 			TestPlace(TEXT("The last cabinet"), Cabinets[5].GetTranslation(), FVector(1.9668, 4.0043, -3.8503));
 
-			// Where each middle cabinet's axis crosses the centre line: one point for both, at a standing performer's head height above the booth's platform.
+			// Where each middle cabinet's axis crosses the centre line: one point for both, at a standing performer's
+			// head height above the booth's platform.
 			TArray<FVector> Crossings;
 
 			for (const int32 Middle : {1, 4})

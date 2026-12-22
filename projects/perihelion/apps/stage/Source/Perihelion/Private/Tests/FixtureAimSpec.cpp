@@ -54,7 +54,8 @@ void FFixtureAimSpec::Define()
 		});
 
 		It(TEXT("gives the pan within half a turn of the home a cue names, pointing the head the same way"), [this]() {
-			// Ten degrees off straight upstage to either side of an upright head: its pans are 170° and -190°, and 190° and -170°.
+			// Ten degrees off straight upstage to either side of an upright head: its pans are 170° and -190°, and 190°
+			// and -170°.
 			const FVector Right(FMath::Sin(FMath::DegreesToRadians(10.0)), 0.0, -FMath::Cos(FMath::DegreesToRadians(10.0)));
 			const FVector Left(-Right.X, 0.0, Right.Z);
 			const auto PanOf = [](const FVector& Wanted, const double Home) {

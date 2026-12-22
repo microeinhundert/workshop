@@ -7,10 +7,14 @@
 
 BEGIN_DEFINE_SPEC(FSmoothedMotionSpec, "Perihelion.SmoothedMotion", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** How many parts of a step the motion is read at: 220 times a second, finer than any frame rate draws it. */
+/**
+ * How many parts of a step the motion is read at: 220 times a second, finer than any frame rate draws it.
+ */
 static constexpr int32 PartsPerStep = 5;
 
-/** Runs a motion through a target a step, reading it at every part of every step; `Read` takes the motion there. */
+/**
+ * Runs a motion through a target a step, reading it at every part of every step; `Read` takes the motion there.
+ */
 static void Follow(Perihelion::Mechanics::FSmoothedMotion& Motion, const Perihelion::Mechanics::FLimits& Limits, const int32 Steps, const TFunctionRef<double(int32 Step)>& Target, const TFunctionRef<void(const Perihelion::Mechanics::FMotion& Now)>& Read)
 {
 	using Perihelion::Mechanics::FSmoothedMotion;
@@ -62,7 +66,8 @@ void FSmoothedMotionSpec::Define()
 
 		TestTrue(FString::Printf(TEXT("Fastest %.3f degrees a second"), Fastest), Fastest <= 185.0 + 1e-6 && Fastest > 100.0);
 		TestTrue(FString::Printf(TEXT("Hardest %.3f degrees a second squared"), Hardest), Hardest <= 124.0 + 1e-6 && Hardest > 120.0);
-		// From full acceleration to full braking over the window of 91 ms: 2 x 124 / 0.0909 = 2,728 degrees a second cubed.
+		// From full acceleration to full braking over the window of 91 ms: 2 x 124 / 0.0909 = 2,728 degrees a second
+		// cubed.
 		TestTrue(FString::Printf(TEXT("Sharpest %.1f degrees a second cubed"), Sharpest), Sharpest <= 2728.0 + 1.0);
 	});
 
@@ -122,8 +127,9 @@ void FSmoothedMotionSpec::Define()
 			double Tolerance;
 		};
 		const Perihelion::FFixtureSpeeds& Speeds = Perihelion::Personalities::Profile.Speeds;
-		// Martin MAC Ultra Performance (Lighting&Sound America, June 2021), Robe Esprite (January 2020), Clay Paky Scenius Profile (September 2016), Martin MAC Quantum Profile (March 2015), a
-		// reviewer's stopwatch: within a twentieth where one time stands, the imaging parts' tenths of a second within what a tenth's rounding hides.
+		// Martin MAC Ultra Performance (Lighting&Sound America, June 2021), Robe Esprite (January 2020), Clay Paky
+		// Scenius Profile (September 2016), Martin MAC Quantum Profile (March 2015), a reviewer's stopwatch: within a
+		// twentieth where one time stands, the imaging parts' tenths of a second within what a tenth's rounding hides.
 		const FTimed Moves[] = {
 			{TEXT("Pan 540 degrees"), FSmoothedMotion::TravelSeconds(540.0, Speeds.Pan), 4.5, 0.05},
 			{TEXT("Pan 180 degrees"), FSmoothedMotion::TravelSeconds(180.0, Speeds.Pan), 2.5, 0.05},

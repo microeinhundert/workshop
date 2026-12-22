@@ -8,10 +8,14 @@
 
 namespace
 {
-	/** Koschmieder's constant: the meteorological visibility is this over the extinction (a 2% contrast threshold). */
+	/**
+	 * Koschmieder's constant: the meteorological visibility is this over the extinction (a 2% contrast threshold).
+	 */
 	constexpr double Koschmieder = 3.912;
 
-	/** The Henyey-Greenstein phase function at a scattering angle's cosine, per steradian. */
+	/**
+	 * The Henyey-Greenstein phase function at a scattering angle's cosine, per steradian.
+	 */
 	double Phase(const double G, const double Cosine)
 	{
 		return (1.0 - G * G) / (4.0 * UE_DOUBLE_PI * FMath::Pow(1.0 + G * G - 2.0 * G * Cosine, 1.5));

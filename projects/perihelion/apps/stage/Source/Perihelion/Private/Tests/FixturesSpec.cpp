@@ -22,7 +22,8 @@ namespace
 		 */
 		void Add(const FFixtureState& Channels, const FLinearColor& Designed, const FString& Where)
 		{
-			// A colour's hue as the flags can make it: its brightest band at full, for the dimmer carries the brightness, and none darker than the flags' leak.
+			// A colour's hue as the flags can make it: its brightest band at full, for the dimmer carries the
+			// brightness, and none darker than the flags' leak.
 			const float Leak = static_cast<float>(Personalities::Profile.FlagLeak);
 			const FLinearColor Hue = Designed / FMath::Max3(Designed.R, Designed.G, Designed.B);
 			const FLinearColor Made = FixtureColor::TransmissionOf({.Cyan = Channels.Cyan, .Magenta = Channels.Magenta, .Yellow = Channels.Yellow, .Cto = Channels.Cto, .ColorWheel = Channels.ColorWheel}, Personalities::Profile);
@@ -51,7 +52,9 @@ namespace
 		DesignSample::FDeviation Shutter{TEXT("shutter"), 0.0};
 	};
 
-	/** Whether a head's channels lie within what the head can do. */
+	/**
+	 * Whether a head's channels lie within what the head can do.
+	 */
 	bool IsInRange(const FFixtureState& Channels)
 	{
 		const auto IsShare = [](const double Value) {
@@ -61,7 +64,10 @@ namespace
 		return FMath::Abs(Channels.Pan) <= Personalities::Profile.FurthestPan() && Channels.Tilt >= 0.0 && Channels.Tilt <= 180.0 && IsShare(Channels.Dimmer) && IsShare(Channels.Shutter) && Channels.Zoom > 0.0 && Channels.Zoom < 60.0;
 	}
 
-	/** The heads one moment asks for a whole turn after another while their beams swing on: the pan jumps by more than half a turn where the aim moves by less than a quarter. */
+	/**
+	 * The heads one moment asks for a whole turn after another while their beams swing on: the pan jumps by more than
+	 * half a turn where the aim moves by less than a quarter.
+	 */
 	TArray<int32> HeadsAskedRound(const FShowFrame& Before, const FShowFrame& Now)
 	{
 		TArray<int32> Heads;
@@ -79,7 +85,9 @@ namespace
 		return Heads;
 	}
 
-	/** Marks the heads of the stage, the flown banks left out, that a frame lights. */
+	/**
+	 * Marks the heads of the stage, the flown banks left out, that a frame lights.
+	 */
 	void MarkLitStageHeads(const FShowFrame& Frame, TBitArray<>& Lit)
 	{
 		for (int32 Index = 0; Index < FixtureCount; ++Index)
@@ -92,7 +100,9 @@ namespace
 
 BEGIN_DEFINE_SPEC(FFixturesSpec, "Perihelion.Fixtures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** Compares every head of a sampled moment with the design's; whether the sample holds them all. */
+/**
+ * Compares every head of a sampled moment with the design's; whether the sample holds them all.
+ */
 bool TestMoment(const Perihelion::DesignSample::FMoment& Moment, FHeadDeviations& Deviations)
 {
 	if (!TestEqual(TEXT("Heads sampled"), Moment.HeadColors.Num(), Perihelion::ReferenceFixtureCount))
@@ -110,7 +120,9 @@ bool TestMoment(const Perihelion::DesignSample::FMoment& Moment, FHeadDeviations
 	return true;
 }
 
-/** Tests every head's channels against their range at a moment; whether all are within it. */
+/**
+ * Tests every head's channels against their range at a moment; whether all are within it.
+ */
 bool TestRanges(const double Seconds)
 {
 	const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Seconds, false);
@@ -186,14 +198,16 @@ void FFixturesSpec::Define()
 	It(TEXT("darkens the stage in act 4 but for every second head of the back row, every third of the apron, the rail washes, every sixth of the rear truss and the two behind each jet, and every fourth of each gap column"), [this]() {
 		TBitArray<> Lit(false, FixtureCount);
 
-		// A head counts as lit where it lights at any moment of the act, up to its last bar, over which the light crosses into the next act's.
+		// A head counts as lit where it lights at any moment of the act, up to its last bar, over which the light
+		// crosses into the next act's.
 		for (int32 Moment = 0; Moment < 260; ++Moment)
 		{
 			MarkLitStageHeads(Score::FrameAt(60.0 + Moment / 20.0, false), Lit);
 		}
 
-		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the 10 of the jets' 12 that are not among those, and the gap columns' heads in places 2, 6, 10 and 14: four in each
-		// innermost column of 15 places, three in the others.
+		// 15 back row, 18 apron, 7 rail washes, 11 rear truss heads and the 10 of the jets' 12 that are not among
+		// those, and the gap columns' heads in places 2, 6, 10 and 14: four in each innermost column of 15 places,
+		// three in the others.
 		TestEqual(TEXT("Lit stage heads"), Lit.CountSetBits(), 15 + 18 + 7 + 11 + 10 + 2 * (4 + 3 + 3 + 3 + 3));
 	});
 }

@@ -12,10 +12,14 @@
 
 namespace
 {
-	/** A millisecond: how close a moment must be. */
+	/**
+	 * A millisecond: how close a moment must be.
+	 */
 	constexpr double Millisecond = 0.001;
 
-	/** A transport held at a moment. */
+	/**
+	 * A transport held at a moment.
+	 */
 	FPerihelionTransport HeldAt(const double Seconds)
 	{
 		FPerihelionTransport Transport;
@@ -25,7 +29,9 @@ namespace
 		return Transport;
 	}
 
-	/** A fixture entry naming a fixture by its id. */
+	/**
+	 * A fixture entry naming a fixture by its id.
+	 */
 	FPerihelionFixture FixtureById(const int32 Id, const FPerihelionFixtureParameters& Parameters)
 	{
 		FPerihelionFixture Fixture;
@@ -35,7 +41,9 @@ namespace
 		return Fixture;
 	}
 
-	/** Parameters that program only a dimmer level. */
+	/**
+	 * Parameters that program only a dimmer level.
+	 */
 	FPerihelionFixtureParameters Dimmed(const double Dimmer)
 	{
 		FPerihelionFixtureParameters Parameters;
@@ -44,7 +52,9 @@ namespace
 		return Parameters;
 	}
 
-	/** Whether two heads' channels the score plays are the same, to a millionth. */
+	/**
+	 * Whether two heads' channels the score plays are the same, to a millionth.
+	 */
 	bool IsSame(const Perihelion::FFixtureState& Left, const Perihelion::FFixtureState& Right)
 	{
 		return FMath::IsNearlyEqual(Left.Pan, Right.Pan, 1e-6) && FMath::IsNearlyEqual(Left.Tilt, Right.Tilt, 1e-6) && FMath::IsNearlyEqual(Left.Dimmer, Right.Dimmer, 1e-6) && FMath::IsNearlyEqual(Left.Cyan, Right.Cyan, 1e-6) &&
@@ -52,7 +62,9 @@ namespace
 			   FMath::IsNearlyEqual(Left.Shutter, Right.Shutter, 1e-6);
 	}
 
-	/** The id of the first head a rail or flown batten carries. */
+	/**
+	 * The id of the first head a rail or flown batten carries.
+	 */
 	int32 FirstHeadOn(const Perihelion::ECarrier Carrier, const int32 CarrierIndex)
 	{
 		const TConstArrayView<Perihelion::FRigFixture> Fixtures = Perihelion::RigLayout::Fixtures();
@@ -62,7 +74,9 @@ namespace
 		});
 	}
 
-	/** The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67. */
+	/**
+	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
+	 */
 	constexpr double Moment = 16.25;
 }
 
