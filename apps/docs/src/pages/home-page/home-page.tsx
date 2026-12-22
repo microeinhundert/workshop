@@ -212,7 +212,7 @@ const HeroPitch = (): ReactElement => {
 const HeroActions = (): ReactElement => {
   return (
     <div className="flex flex-wrap gap-3">
-      <Link className="rounded-full bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90" to={primaryAction.to}>
+      <Link className="rounded-full border border-transparent bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90" to={primaryAction.to}>
         {primaryAction.label}
       </Link>
       <Link className="rounded-full border bg-fd-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent" to={DOCS_ROUTE}>

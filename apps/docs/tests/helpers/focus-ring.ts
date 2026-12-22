@@ -104,7 +104,7 @@ export const ringProblems = ({ behind, clips, ring }: FocusedStop): readonly str
     [ring.style !== 'solid' || ring.width < LEAST_WIDTH, `its outline is ${ring.style} and ${ring.width} px wide`],
     [colorText(ring.color) !== colorText(ring.expectedColor), `its outline is ${colorText(ring.color)}, not the project's ${colorText(ring.expectedColor)}`],
     [ring.radius === 0 || ring.radius + ring.offset <= 0, 'its outline has square corners'],
-    [String.includes(colorText(ring.expectedColor))(ring.shadow), 'its shadow draws a second ring'],
+    [pipe(ring.shadow, String.includes(colorText(ring.expectedColor))), 'its shadow draws a second ring'],
     [least < LEAST_CONTRAST, `its outline has ${least.toFixed(1)}:1 against what is behind it`],
     [Array.some(clips, isCutBy(ring)), 'its outline is cut off by a box around it'],
   ];
