@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { inRealTime } from '@microeinhundert/test-kit';
 import { Context, Effect, Layer, Option, Ref } from 'effect';
 import { FetchHttpClient, HttpServerResponse } from 'effect/http';
 
@@ -45,7 +46,7 @@ const framingOf = Effect.fnUntraced(function* (request: RemoteRequest) {
     webSocketPort: 1,
   }).pipe(Layer.provide(FetchHttpClient.layer), Layer.build);
 
-  yield* Context.get(services, RemoteControl).send(request);
+  yield* Context.get(services, RemoteControl).send(request).pipe(inRealTime('The request over loopback'));
 
   const framing = yield* Ref.get(received);
 

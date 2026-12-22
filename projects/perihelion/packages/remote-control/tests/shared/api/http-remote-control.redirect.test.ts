@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
-import { scriptedFetch, stubClient } from '@microeinhundert/test-kit';
+import { inRealTime, scriptedFetch, stubClient } from '@microeinhundert/test-kit';
 import { Array, Context, Effect, Layer, Option, Ref } from 'effect';
 import { FetchHttpClient, HttpClient, HttpServerResponse } from 'effect/http';
 
@@ -41,7 +41,7 @@ describe('Remote Control over HTTP, redirected', () => {
           route: '/remote/object/call',
           verb: 'PUT',
         })
-        .pipe(Effect.result);
+        .pipe(inRealTime('The request over loopback'), Effect.result);
 
       assertFailure(
         result,

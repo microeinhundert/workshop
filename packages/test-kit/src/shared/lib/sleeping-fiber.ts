@@ -1,18 +1,14 @@
 import { Array, Context, Deferred, Duration, Effect, Equivalence, type Fiber, Function, Latch, MutableRef, Option, type Supervisor, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { REAL_WAIT_LIMIT } from '#src/shared/lib/real-time.ts';
+
 /**
  * How many turns of the scheduler a wait lets pass before each look at the effect's sleeps: enough for the fibers the
  * effect runs beside it, such as the work a timeout bounds, to settle in most cases. It is a number of turns and no
  * proof that the work is done, so a timer opened just before the look counts.
  */
 const SETTLING_TURNS = 16;
-
-/**
- * How long, on the real clock, a wait looks for the timer before it fails the test: less than the five seconds Vitest
- * gives a test by default, so that a reader sees the defect, which names the timer, and not a bare timeout.
- */
-const WAIT_LIMIT = Duration.seconds(4);
 
 /**
  * A fiber of the effect and the latch of the test clock sleep it waits on.
@@ -183,7 +179,7 @@ const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { limit, miss
  * waits on it; a sleep of other work on the same clock, before or during the wait, is left out. An effect that sleeps
  * again once the clock woke it is waited for again with {@link untilSleeping}.
  */
-export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = WAIT_LIMIT) {
+export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = REAL_WAIT_LIMIT) {
   const clock = yield* TestClock.testClockWith(Effect.succeed);
 
   const watch: SleepWatch = {
@@ -214,7 +210,7 @@ export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, 
  * new timer than the one meant does count, so a test that expects one moves past it first. A fiber forked otherwise is
  * a defect, since its timers cannot be told from those of other work on the clock.
  */
-export const untilSleeping = Effect.fnUntraced(function* (fiber: Fiber.Fiber<unknown, unknown>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = WAIT_LIMIT) {
+export const untilSleeping = Effect.fnUntraced(function* (fiber: Fiber.Fiber<unknown, unknown>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = REAL_WAIT_LIMIT) {
   const watch = fiber.getRef(CurrentSleepWatch);
 
   if (Option.isNone(watch)) {

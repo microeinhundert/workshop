@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { forkUntilSleeping, overridingFileSystem, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Duration, Effect, Fiber, FileSystem, Function, Path, pipe, PlatformError, Ref, String } from 'effect';
+import { Array, Effect, Fiber, FileSystem, Function, Path, pipe, PlatformError, Ref, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { withPermit } from '#src/shared/api/permit-line.ts';
