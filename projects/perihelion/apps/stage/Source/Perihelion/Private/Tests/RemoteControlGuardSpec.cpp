@@ -143,6 +143,27 @@ static FString HeaderOf(const FHttpServerResponse& Answer, const TCHAR* const He
 	return Values ? FString::Join(*Values, TEXT(", ")) : FString(TEXT("none"));
 }
 
+/**
+ * Tests that the guard refuses a request from `Origin` (none where null) with 403 and, where `bReadable`, with the CORS headers of the engine's own answers (`AddCORSHeaders` in
+ * `WebRemoteControlInternalUtils.cpp`), so the page can read why; otherwise with none of them.
+ */
+void TestRefusalHeaders(const TCHAR* const Reader, const TCHAR* const Origin, const bool bReadable)
+{
+	const TPair<const TCHAR*, FString> EngineHeaders[] = {
+		{TEXT("Access-Control-Allow-Origin"), GetDefault<URemoteControlSettings>()->AllowedOrigin},
+		{TEXT("Access-Control-Allow-Methods"), TEXT("PUT, POST, GET, OPTIONS")},
+		{TEXT("Access-Control-Allow-Headers"), TEXT("Origin, X-Requested-With, Content-Type, Accept")},
+		{TEXT("Access-Control-Max-Age"), TEXT("600")},
+	};
+	const TUniquePtr<FHttpServerResponse> Answer = RefusalFrom(Origin);
+	TestEqual(FString::Printf(TEXT("%s is refused with 403"), Reader), static_cast<int32>(Answer->Code), 403);
+
+	for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)
+	{
+		TestEqual(FString::Printf(TEXT("%s reads %s"), Reader, Header.Key), HeaderOf(*Answer, Header.Key), bReadable ? Header.Value : FString(TEXT("none")));
+	}
+}
+
 END_DEFINE_SPEC(FRemoteControlGuardSpec)
 
 void FRemoteControlGuardSpec::Define()
@@ -417,34 +438,9 @@ void FRemoteControlGuardSpec::Define()
 			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
 			TestTrue(TEXT("The engine checks a request's origin"), Settings.bRestrictServerAccess);
 
-			// The engine's own answers' headers (WebRemoteControlInternalUtils.cpp, AddCORSHeaders).
-			const TPair<const TCHAR*, FString> EngineHeaders[] = {
-				{TEXT("Access-Control-Allow-Origin"), Settings.AllowedOrigin},
-				{TEXT("Access-Control-Allow-Methods"), TEXT("PUT, POST, GET, OPTIONS")},
-				{TEXT("Access-Control-Allow-Headers"), TEXT("Origin, X-Requested-With, Content-Type, Accept")},
-				{TEXT("Access-Control-Max-Age"), TEXT("600")},
-			};
-			const FString Allowed = Settings.AllowedOrigin;
-			const TPair<const TCHAR*, const TCHAR*> Readers[] = {{TEXT("A page of the allowed origin"), *Allowed}, {TEXT("A client that sends no origin"), nullptr}};
-
-			for (const TPair<const TCHAR*, const TCHAR*>& Reader : Readers)
-			{
-				const TUniquePtr<FHttpServerResponse> Answer = RefusalFrom(Reader.Value);
-				TestEqual(FString::Printf(TEXT("%s is refused with 403"), Reader.Key), static_cast<int32>(Answer->Code), 403);
-
-				for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)
-				{
-					TestEqual(FString::Printf(TEXT("%s reads %s"), Reader.Key, Header.Key), HeaderOf(*Answer, Header.Key), Header.Value);
-				}
-			}
-
-			const TUniquePtr<FHttpServerResponse> Foreign = RefusalFrom(TEXT("https://example.com"));
-			TestEqual(TEXT("A page of another origin is refused with 403"), static_cast<int32>(Foreign->Code), 403);
-
-			for (const TPair<const TCHAR*, FString>& Header : EngineHeaders)
-			{
-				TestFalse(FString::Printf(TEXT("A page of another origin reads no %s"), Header.Key), Foreign->Headers.Contains(Header.Key));
-			}
+			TestRefusalHeaders(TEXT("A page of the allowed origin"), *Settings.AllowedOrigin, true);
+			TestRefusalHeaders(TEXT("A client that sends no origin"), nullptr, true);
+			TestRefusalHeaders(TEXT("A page of another origin"), TEXT("https://example.com"), false);
 		});
 	});
 

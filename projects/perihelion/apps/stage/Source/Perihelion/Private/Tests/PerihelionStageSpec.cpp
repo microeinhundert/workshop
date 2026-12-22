@@ -156,6 +156,23 @@ static FString ApiDescription()
 	return FString::Join(Lines, TEXT("\n"));
 }
 
+/** Tests that the stage actor answers the function of this name, which takes nothing, remotely and with the struct given. */
+void TestAnswers(const TCHAR* const Name, const UScriptStruct& Answer)
+{
+	const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(Name);
+
+	if (!TestNotNull(Name, Function))
+	{
+		return;
+	}
+
+	TestTrue(FString::Printf(TEXT("%s is callable remotely"), Name), Function->HasAllFunctionFlags(FUNC_BlueprintCallable | FUNC_Public));
+	TestEqual(FString::Printf(TEXT("%s's parameters, its answer alone"), Name), static_cast<int32>(Function->NumParms), 1);
+
+	const FStructProperty* const Return = CastField<FStructProperty>(Function->GetReturnProperty());
+	TestTrue(FString::Printf(TEXT("%s answers %s"), Name, *Answer.GetName()), Return && Return->Struct == &Answer);
+}
+
 /** Why the API's fingerprint is not the one set for its version, naming the version to raise to and the fingerprint to add; none where it is. */
 static TOptional<FString> ApiFingerprintError()
 {
@@ -203,33 +220,11 @@ void FPerihelionStageSpec::Define()
 		});
 
 		It(TEXT("answers GetState with the stage's state, taking nothing"), [this]() {
-			const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(TEXT("GetState"));
-
-			if (!TestNotNull(TEXT("GetState"), Function))
-			{
-				return;
-			}
-
-			TestTrue(TEXT("Callable remotely"), Function->HasAllFunctionFlags(FUNC_BlueprintCallable | FUNC_Public));
-			TestEqual(TEXT("Parameters"), static_cast<int32>(Function->NumParms), 1);
-
-			const FStructProperty* const Return = CastField<FStructProperty>(Function->GetReturnProperty());
-			TestTrue(TEXT("Returns the state"), Return && Return->Struct == FPerihelionStageState::StaticStruct());
+			TestAnswers(TEXT("GetState"), *FPerihelionStageState::StaticStruct());
 		});
 
 		It(TEXT("answers GetApi with the API's version and the stage's own WebSocket messages, taking nothing (#2384)"), [this]() {
-			const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(TEXT("GetApi"));
-
-			if (!TestNotNull(TEXT("GetApi"), Function))
-			{
-				return;
-			}
-
-			TestTrue(TEXT("Callable remotely"), Function->HasAllFunctionFlags(FUNC_BlueprintCallable | FUNC_Public));
-			TestEqual(TEXT("Parameters"), static_cast<int32>(Function->NumParms), 1);
-
-			const FStructProperty* const Return = CastField<FStructProperty>(Function->GetReturnProperty());
-			TestTrue(TEXT("Returns the API"), Return && Return->Struct == FPerihelionApi::StaticStruct());
+			TestAnswers(TEXT("GetApi"), *FPerihelionApi::StaticStruct());
 
 			const FPerihelionApi Api = GetDefault<APerihelionStage>()->GetApi();
 			TestEqual(TEXT("Version"), Api.Version, APerihelionStage::ApiVersion);
