@@ -1,17 +1,17 @@
 # Perihelion: agent instructions
 
-Perihelion rebuilds, with Unreal Engine 5.9's own systems on the Mac, the concert stage a three.js study designs, and plays it from the browser ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), and build on the engine's template for agents (`<Engine>/Engine/Extras/AgentTools/ProjectTemplate/AGENTS.md`) with this Mac's paths. The C++, C# and HLSL follow [`CONVENTIONS.md`](CONVENTIONS.md); the words follow [`GLOSSARY.md`](GLOSSARY.md).
+Perihelion is a concert stage built with Unreal Engine 5.9's own systems on the Mac and played from the browser ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), and build on the engine's template for agents (`<Engine>/Engine/Extras/AgentTools/ProjectTemplate/AGENTS.md`) with this Mac's paths. The C++, C# and HLSL follow [`CONVENTIONS.md`](CONVENTIONS.md); the words follow [`GLOSSARY.md`](GLOSSARY.md).
 
 `<Engine>` below is the engine root: `$UNREAL_ENGINE_ROOT`, or the launcher's `/Users/Shared/Epic Games/UE_5.9`. `<Stage>` is `projects/perihelion/apps/stage`, the workspace `@microeinhundert/perihelion-stage`, which holds `Perihelion.uproject`.
 
-## Rebuilding from the design reference
+## Building from the design sheet
 
-The three.js study `<Stage>/reference/Perihelion.html` and its reference frames are the stage's design reference, and the stage is rebuilt with the engine's own system for each job (ADR 0038):
+The design sheet says what the stage is, and the engine's own system for each job builds it (ADR 0038):
 
-- **Read it for what a thing is**: where it stands, its size, shape, finish and colour, how the show moves it, how each View sees it. The numbers live in the design sheet of [`docs/rebuild-plan.md`](docs/rebuild-plan.md), in the stage plan's frame; a number missing there is read from the reference (or sampled by running its score) and added there first.
+- **Read the sheet for what a thing is**: where it stands, its size, shape, finish and colour, how the show moves it, how each View sees it. The numbers live in the design sheet of [`docs/rebuild-plan.md`](docs/rebuild-plan.md), in the stage plan's frame; a number missing there is decided and added there first.
 - **Build it the engine's way**: Geometry Script for meshes, material graphs for surfaces, spot lights in volumetric fog for beams, Niagara for haze, dust, jets and pyro, cine cameras and the post-process volume for the image, `FRandomStream` for variety ([`CONVENTIONS.md`](CONVENTIONS.md#building-with-the-engine)).
-- **The test**: reading the reference to learn how it computes something, in order to write the same computation, is the moment to stop and decide how Unreal produces that result instead.
-- **Prove it by design facts and by eye**: Specs assert the design sheet's numbers with tolerances a viewer could see, and captures are set beside the reference frames of the same Shot ([`docs/comparison.md`](docs/comparison.md)).
+- **The test**: writing a computation that one of the engine's systems makes already is the moment to stop and decide how that system produces the result instead.
+- **Prove it by design facts and by eye**: Specs assert the design sheet's numbers with tolerances a viewer could see, and captures show each View at the moments the change touches.
 
 ## Where things are
 
@@ -98,7 +98,6 @@ Remote Control calls the stage actor's own ten functions (`GetApi` names the API
   - A change to the guard's ranges (`Source/Perihelion/Private/Stage/CommandRanges.cpp`) or the constants they name changes the client's schemas with it: the client's `tests/files/command-ranges.test.ts` reads the C++ and fails, naming each field, where the two differ.
 
 - **Place a capture.** `npm run unreal:capture -- --view crane --time 16.25 --name crane_16.25s` holds the View and moment (`-PerihelionView=Crane -PerihelionTime=16.25 -PerihelionPaused`), and fails with `CaptureIncomplete` when the engine exits without writing every file. For a close-up no View frames, `-- --camera=-7.6,2.1,2.8 --target=-1,1.5,0.25 --focal-length 85` takes the frame through a camera standing at the first point and looking at the second, in the stage plan's metres (across, up, toward the audience), whatever the View (`-PerihelionCamera=`, `-PerihelionTarget=`, `-PerihelionFocalLength=`, 50 mm where not given); join a point that starts with a minus to its flag with `=`, since after a space the parser reads it as flags, and give both points or the capture fails with `CameraUnplaced`.
-- **Compare with the design reference.** `npm run reference:capture` and `npm run reference:bench` capture and measure `reference/Perihelion.html` in Chrome into `<Stage>/Saved/Reference/`; `npm run compare:frames` sets each reference frame beside the capture of the same name (`<view>_<seconds>s`); [`docs/comparison.md`](docs/comparison.md) records the results.
 
 ## The editor and its MCP server
 

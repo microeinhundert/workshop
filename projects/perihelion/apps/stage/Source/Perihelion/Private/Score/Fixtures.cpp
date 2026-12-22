@@ -32,19 +32,25 @@ namespace Perihelion::Score
 		constexpr int32 FinaleAct = 4;
 
 		/**
-		 * The radius of the spot a head lights its jet's plume with, metres at the plume: the width of the plume's head.
+		 * The radius of the spot a head lights its jet's plume with, metres at the plume: the width of the plume's
+		 * head.
 		 */
 		constexpr double JetSpread = 1.3;
 
 		/**
-		 * The beats of a cue between which the gap columns turn on the audience, once the cue has taken their light.
+		 * The beat of a cue the gap columns start turning on the audience, once the cue has taken their light.
 		 */
 		constexpr double ColumnTurnStart = 1.35;
+
+		/**
+		 * The beat of a cue the gap columns have turned by.
+		 */
 		constexpr double ColumnTurnEnd = 7.0;
 
 		/**
-		 * A position part of the way from one to another, moved on pan and tilt as a desk fades a position: each motor goes straight to its mark, where a beam swung along the straight line between
-		 * the two would spin the yoke as it passes near its axis.
+		 * A position part of the way from one to another, moved on pan and tilt as a desk fades a position: each motor
+		 * goes straight to its mark, where a beam swung along the straight line between the two would spin the yoke as
+		 * it passes near its axis.
 		 */
 		FPanTilt Between(const FPanTilt& From, const FPanTilt& To, const double Share)
 		{
@@ -98,8 +104,13 @@ namespace Perihelion::Score
 		const double Travel = Carrier != nullptr ? Carrier->Travel : 0.0;
 		const FVector PlanPosition = PlanPositionOf(Fixture, Carrier);
 
-		// The act's look, on its way from the act before where the score crosses between two. A head keeps one home through every act and cue, so its positions blend on the pan it is asked for.
+		// The act's look, on its way from the act before where the score crosses between two.
 		const FBeamLook Entering = ActLook(State, Change.Entering, Fixture, Travel);
+
+		/**
+		 * The pan and tilt that point the head along a focus. A head keeps one home through every act and cue, so its
+		 * positions blend on the pan it is asked for.
+		 */
 		const auto PositionOf = [&Fixture, CarrierTilt, PanHome = Entering.PanHome](const FVector& Focus) {
 			return FixtureAim::PanTiltFor(Fixture.Mounting, CarrierTilt, Focus, PanHome);
 		};
@@ -120,7 +131,8 @@ namespace Perihelion::Score
 			Aim = Between(PositionOf(Leaving.Focus), Aim, Change.Aim);
 		}
 
-		// Its position: easing out of the last cue's, onto the look's, and into this cue's. The last cue's movement runs on, so nothing stops short.
+		// Its position: easing out of the last cue's, onto the look's, and into this cue's. The last cue's movement
+		// runs on, so nothing stops short.
 		const FCueShape Shape = CueShapeOf(Cue.Cue.Focus, Cue.Beat, Fixture, PlanPosition, Look.Level);
 
 		if (Timing.LastAim > 0.0)

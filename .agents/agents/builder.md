@@ -1,6 +1,6 @@
 ---
 name: builder
-description: Builds an issue the main session briefed, from the first failing test to the gates, in the checkout or worktree the brief names. Use for work that needs design judgement across several files; the `worker` takes a change that is already scoped to its lines.
+description: Builds an issue the main session briefed, from the first failing test to the gates, in the checkout or worktree the brief names. Use for work that needs design judgement across several files, and for all visual and 3D work (meshes, materials, shaders, lighting, effects, interfaces), whatever its size; the `worker` takes a change that is already scoped to its lines.
 model: claude-opus-5-6
 ---
 

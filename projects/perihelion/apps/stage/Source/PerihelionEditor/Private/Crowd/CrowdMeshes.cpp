@@ -17,32 +17,59 @@ namespace Perihelion::CrowdMeshes
 {
 	namespace
 	{
-		/** A phone as people hold them: 7.2 cm by 15 cm, 0.8 cm thick, its screen's edge 3 mm in from the body's. */
+		/**
+		 * How wide a phone is across the hand, centimetres.
+		 */
 		constexpr float PhoneWidth = 7.2f;
+
+		/**
+		 * How long it is along the fingers, centimetres.
+		 */
 		constexpr float PhoneLength = 15.0f;
+
+		/**
+		 * How thick it is, centimetres.
+		 */
 		constexpr float PhoneThickness = 0.8f;
 
-		/** Where the phone sits in the right hand: along the fingers from the wrist, and off the palm. */
+		/**
+		 * How far along the fingers from the right wrist the phone's middle sits, centimetres.
+		 */
 		constexpr float PhoneAlongFingers = 8.5f;
+
+		/**
+		 * How far off the bones the phone's back lies on the palm's side, centimetres.
+		 */
 		constexpr float PhoneOffPalm = 1.6f;
 
-		/** The share of a head's height from its bone to its crown above which the head is hair, and above which the back of the head is. */
+		/**
+		 * The share of a head's height from its bone to its crown above which the head is hair.
+		 */
 		constexpr float CrownShare = 0.55f;
+
+		/**
+		 * The share of that height above which the back of the head is hair.
+		 */
 		constexpr float NapeShare = 0.2f;
 
-		/** How far behind the head bone the back of the head starts, centimetres. */
+		/**
+		 * How far behind the head bone the back of the head starts, centimetres.
+		 */
 		constexpr float BackOfHead = 1.5f;
 
 		/**
-		 * The skin weights of a skeletal mesh's description, each a bone index and weight packed into an int32, under the name the engine registers its default profile as: read through the
-		 * attribute itself, since the skeletal attributes' accessors live in a module the editor module does not link.
+		 * The skin weights of a skeletal mesh's description, each a bone index and weight packed into an int32, under
+		 * the name the engine registers its default profile as: read through the attribute itself, since the skeletal
+		 * attributes' accessors live in a module the editor module does not link.
 		 */
 		TVertexAttributesRef<TArrayAttribute<int32>> SkinWeights(FMeshDescription& Description)
 		{
 			return Description.VertexAttributes().GetAttributesRef<TArrayAttribute<int32>>(TEXT("SkinWeights"));
 		}
 
-		/** The reference pose's component transforms, bone by bone. */
+		/**
+		 * The reference pose's component transforms, bone by bone.
+		 */
 		TArray<FTransform> ReferenceComponents(const FReferenceSkeleton& Bones)
 		{
 			TArray<FTransform> Components;
@@ -57,7 +84,9 @@ namespace Perihelion::CrowdMeshes
 			return Components;
 		}
 
-		/** The bone that moves a vertex most. */
+		/**
+		 * The bone that moves a vertex most.
+		 */
 		int32 DominantBone(const TVertexAttributesRef<TArrayAttribute<int32>>& Weights, const FVertexID Vertex)
 		{
 			int32 Bone = 0;
@@ -77,7 +106,9 @@ namespace Perihelion::CrowdMeshes
 			return Bone;
 		}
 
-		/** Marks every vertex instance with its region in the second UV channel. */
+		/**
+		 * Marks every vertex instance with its region in the second UV channel.
+		 */
 		void PaintRegions(FMeshDescription& Description, const FReferenceSkeleton& Bones)
 		{
 			FStaticMeshAttributes Attributes(Description);
@@ -120,7 +151,9 @@ namespace Perihelion::CrowdMeshes
 			}
 		}
 
-		/** Adds a phone held in the right hand's palm, skinned to the hand, its screen facing out of the palm. */
+		/**
+		 * Adds a phone held in the right hand's palm, skinned to the hand, its screen facing out of the palm.
+		 */
 		TOptional<FString> AddPhone(FMeshDescription& Description, const FReferenceSkeleton& Bones, const FString& Owner)
 		{
 			const int32 Hand = Bones.FindBoneIndex(TEXT("hand_r"));
@@ -133,7 +166,8 @@ namespace Perihelion::CrowdMeshes
 				return FString::Printf(TEXT("The body %s has no right hand with fingers (hand_r, middle_01_r, index_01_r, pinky_01_r) to hold a phone."), *Owner);
 			}
 
-			// The hand's frame in the reference pose: the fingers from the wrist to the knuckles, across from the little finger to the index, the palm the side the fingers close toward.
+			// The hand's frame in the reference pose: the fingers from the wrist to the knuckles, across from the
+			// little finger to the index, the palm the side the fingers close toward.
 			const TArray<FTransform> Components = ReferenceComponents(Bones);
 			const FVector Wrist = Components[Hand].GetLocation();
 			const FVector3f Fingers = FVector3f((Components[Knuckle].GetLocation() - Wrist).GetSafeNormal());
@@ -153,7 +187,8 @@ namespace Perihelion::CrowdMeshes
 			const FPolygonGroupID Group = Description.PolygonGroups().GetFirstValidID();
 			const UE::AnimationCore::FBoneWeight HeldByHand(static_cast<FBoneIndexType>(Hand), 1.0f);
 
-			// The box's six faces, each a quad of its own corners so its edges stay sharp: the face out of the palm is the screen.
+			// The box's six faces, each a quad of its own corners so its edges stay sharp: the face out of the palm is
+			// the screen.
 			const FVector3f Half(0.5f * PhoneLength, 0.5f * PhoneWidth, 0.5f * PhoneThickness);
 			const FVector3f Axes[3] = {Fingers, Side, Palm};
 
@@ -199,6 +234,9 @@ namespace Perihelion::CrowdMeshes
 
 	ERegion RegionOfBone(const FStringView BoneName)
 	{
+		/**
+		 * Whether the bone's name starts with a limb's, whatever the case.
+		 */
 		const auto Starts = [BoneName](const TCHAR* Prefix) {
 			return BoneName.StartsWith(Prefix, ESearchCase::IgnoreCase);
 		};

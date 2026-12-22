@@ -10,6 +10,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * How long a mesh modelled in the Generator lives, and how a Geometry Script call that failed on it is heard of.
+ */
 BEGIN_DEFINE_SPEC(FTransientDynamicMeshSpec, "Perihelion.TransientDynamicMesh", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FTransientDynamicMeshSpec)
 
@@ -41,7 +44,8 @@ void FTransientDynamicMeshSpec::Define()
 	});
 
 	It(TEXT("reports the error a call gives its debug sink, in Geometry Script's words"), [this]() {
-		// Geometry Script logs the failure too, in the editor's language; its name for the missing input is the same in every language.
+		// Geometry Script logs the failure too, in the editor's language; its name for the missing input is the same in
+		// every language.
 		AddExpectedMessagePlain(TEXT("ApplyMeshBoolean: ToolMesh"), ELogVerbosity::Error, EAutomationExpectedMessageFlags::Contains, 1);
 		const Perihelion::FTransientDynamicMesh Mesh;
 

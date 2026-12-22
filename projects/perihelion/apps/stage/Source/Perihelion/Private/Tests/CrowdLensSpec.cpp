@@ -5,9 +5,14 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * Which people a lens in the crowd has drawn in full: those near it and in its view, nearest first.
+ */
 BEGIN_DEFINE_SPEC(FCrowdLensSpec, "Perihelion.CrowdLens", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A person standing at a point of the floor. */
+/**
+ * A person standing at a point of the floor.
+ */
 static Perihelion::CrowdLayout::FPerson At(const double X, const double Z)
 {
 	Perihelion::CrowdLayout::FPerson Person;

@@ -1,35 +1,63 @@
 #pragma once
 
-// The plumes that stand in the air, the CO2 jets' fog, as a beam's material reads them from `MPC_Plumes`. `Source/Perihelion/Public/PlumeBlock.h` says what each vector holds
-// and how a plume's density runs; the editor module's `PlumeExpressions` fills this struct. Positions are on the stage plan, metres (`StageHazePlanFromWorld`), extinctions per metre.
+/**
+ * The plumes that stand in the air, the CO2 jets' fog, as a beam's material reads them from `MPC_Plumes`.
+ * `Source/Perihelion/Public/PlumeBlock.h` says what each vector holds and how a plume's density runs; the editor
+ * module's `PlumeExpressions` fills this struct. Positions are on the stage plan, metres (`StageHazePlanFromWorld`),
+ * extinctions per metre.
+ */
 
-// How many plumes the block holds at most, and how many vectors each (`PlumeBlock::Capacity`, `PlumeBlock::VectorsPerPlume`).
+/**
+ * How many plumes the block holds at most (`PlumeBlock::Capacity`).
+ */
 #define STAGE_PLUME_CAPACITY 6
+
+/**
+ * How many vectors hold a plume (`PlumeBlock::VectorsPerPlume`).
+ */
 #define STAGE_PLUME_VECTORS 4
 
+/**
+ * The plumes that stand in the air in a frame.
+ */
 struct FStagePlumes
 {
-	// How many plumes show, from the first.
+	/**
+	 * How many plumes show, from the first.
+	 */
 	int Count;
 
-	// Their vectors.
+	/**
+	 * Their vectors, one plume's after another's: its foot, its stem, its cap's centre and its cap.
+	 */
 	float4 Vectors[STAGE_PLUME_CAPACITY * STAGE_PLUME_VECTORS];
 };
 
-// What a plume does to light at a point.
+/**
+ * What a plume does to light at a point.
+ */
 struct FStagePlumeSample
 {
-	// How much of the light it stops, per metre.
+	/**
+	 * How much of the light it stops, per metre.
+	 */
 	float Extinction;
 
-	// How much of it it scatters on, per metre: its extinction times its albedo.
+	/**
+	 * How much of it it scatters on, per metre: its extinction times its albedo.
+	 */
 	float Scattering;
 
-	// How far forward it scatters, Henyey and Greenstein's g.
+	/**
+	 * How far forward it scatters, Henyey and Greenstein's g.
+	 */
 	float Anisotropy;
 };
 
-// The extinction of a plume's stem at a point: a Gaussian across a column that widens as it rises and thickens again as the air slows it.
+/**
+ * The extinction of a plume's stem at a point: a Gaussian across a column that widens as it rises and thickens again as
+ * the air slows it.
+ */
 float StagePlumeStem(float3 Point, float4 Foot, float4 Stem)
 {
 	const float Height = Point.y - Foot.y;
@@ -45,7 +73,9 @@ float StagePlumeStem(float3 Point, float4 Foot, float4 Stem)
 	return Stem.z * Widened * Widened / (1.0 - Height / Stem.w) * exp(-2.0 * dot(Across, Across));
 }
 
-// The extinction of a plume's cap at a point: a Gaussian ellipsoid.
+/**
+ * The extinction of a plume's cap at a point: a Gaussian ellipsoid.
+ */
 float StagePlumeCap(float3 Point, float4 Centre, float4 Cap)
 {
 	if (Cap.y <= 0.0)
@@ -57,7 +87,10 @@ float StagePlumeCap(float3 Point, float4 Centre, float4 Cap)
 	return Cap.y * exp(-2.0 * dot(Away, Away));
 }
 
-// The integral of exp(-2 |From + t Step|²) over t from 0 to 1: how much of a Gaussian of radius one a segment crosses, by the error function (as a tanh, within 3 %).
+/**
+ * The integral of exp(-2 |From + t Step|²) over t from 0 to 1: how much of a Gaussian of radius one a segment crosses,
+ * by the error function (as a tanh, within 3 %).
+ */
 float StagePlumeCrossed(float3 From, float3 Step)
 {
 	const float Squared = max(dot(Step, Step), 1e-8);
@@ -67,8 +100,11 @@ float StagePlumeCrossed(float3 From, float3 Step)
 	return exp(-2.0 * Away) * sqrt(PI / 2.0) / (2.0 * sqrt(Squared)) * (tanh(1.2 * Rate * (1.0 + Along)) - tanh(1.2 * Rate * Along));
 }
 
-// One plume's optical depth between two points of the stage plan: how much of a beam it stops on its way from its lens to a point, or from there to the camera, as -ln of what passes. The cap is
-// exact; the stem is taken as the straight column it is where the segment passes nearest its axis, which holds for a beam that crosses it.
+/**
+ * One plume's optical depth between two points of the stage plan: how much of a beam it stops on its way from its lens
+ * to a point, or from there to the camera, as -ln of what passes. The cap is exact; the stem is taken as the straight
+ * column it is where the segment passes nearest its axis, which holds for a beam that crosses it.
+ */
 float StagePlumeDepth(FStagePlumes Plumes, int Plume, float3 From, float3 To)
 {
 	const float4 Foot = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS];
@@ -100,7 +136,9 @@ float StagePlumeDepth(FStagePlumes Plumes, int Plume, float3 From, float3 To)
 	return Depth;
 }
 
-// One plume at a point of the stage plan.
+/**
+ * One plume at a point of the stage plan.
+ */
 FStagePlumeSample StagePlumeAt(FStagePlumes Plumes, int Plume, float3 Point)
 {
 	const float4 Cap = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 3];

@@ -8,16 +8,23 @@
 
 namespace
 {
-	/** Koschmieder's constant: the meteorological visibility is this over the extinction (a 2% contrast threshold). */
+	/**
+	 * Koschmieder's constant: the meteorological visibility is this over the extinction (a 2% contrast threshold).
+	 */
 	constexpr double Koschmieder = 3.912;
 
-	/** The Henyey-Greenstein phase function at a scattering angle's cosine, per steradian. */
+	/**
+	 * The Henyey-Greenstein phase function at a scattering angle's cosine, per steradian.
+	 */
 	double Phase(const double G, const double Cosine)
 	{
 		return (1.0 - G * G) / (4.0 * UE_DOUBLE_PI * FMath::Pow(1.0 + G * G - 2.0 * G * Cosine, 1.5));
 	}
 }
 
+/**
+ * The hall's haze as a visitor would see it: how far one sees through it, and how bright a beam stands in it.
+ */
 BEGIN_DEFINE_SPEC(FStageHazeSpec, "Perihelion.StageHaze", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FStageHazeSpec)
 

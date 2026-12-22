@@ -17,9 +17,11 @@
 #include "Kernel/GeneratorStep.h"
 
 /**
- * The effect devices' Niagara systems, each a set of lightweight emitters whose particles follow the device's physics in closed form: launched at a speed, slowed by a linear drag, pushed by
- * gravity or buoyancy. Niagara works in centimetres with z up; the model's numbers are metres, so speeds and sizes are scaled here. Every emitter fires once, for the shot's valve time (the
- * `ValveSeconds` user parameter), so a component held at an age shows the shot at that age.
+ * The effect devices' Niagara systems, each a set of lightweight emitters whose particles follow the device's physics
+ * in closed form: launched at a speed, slowed by a linear drag, pushed by gravity or buoyancy. Niagara works in
+ * centimetres with z up; the model's numbers are metres, so speeds and sizes are scaled here. Every emitter fires once,
+ * for the shot's valve time (the `ValveSeconds` user parameter), so a component held at an age shows the shot at that
+ * age.
  */
 namespace Perihelion::EffectSystems
 {
@@ -27,9 +29,14 @@ namespace Perihelion::EffectSystems
 	{
 		using namespace EffectDevices;
 
+		/**
+		 * Niagara's centimetres in one of the model's metres.
+		 */
 		constexpr float Centimetres = 100.0f;
 
-		/** A user-bound range, for the speeds and rates the stage sets per device. */
+		/**
+		 * A user-bound range, for the speeds and rates the stage sets per device.
+		 */
 		FNiagaraDistributionRangeFloat Bound(const TCHAR* Name)
 		{
 			FNiagaraDistributionRangeFloat Distribution;
@@ -38,7 +45,9 @@ namespace Perihelion::EffectSystems
 			return Distribution;
 		}
 
-		/** A range of two vectors. */
+		/**
+		 * A range of two vectors.
+		 */
 		FNiagaraDistributionRangeVector2 Range2(const FVector2f Min, const FVector2f Max)
 		{
 			FNiagaraDistributionRangeVector2 Distribution;
@@ -49,7 +58,10 @@ namespace Perihelion::EffectSystems
 			return Distribution;
 		}
 
-		/** Starts an emitter's particles in a ball about the outlet, alive for a range of seconds, with a size and a random roll. */
+		/**
+		 * Starts an emitter's particles in a ball about the outlet, alive for a range of seconds, with a size and a
+		 * random roll.
+		 */
 		void Initialize(UNiagaraStatelessEmitter& Emitter, const float BallCentimetres, const FVector2f LifeSeconds, const FVector2f MinSize, const FVector2f MaxSize, const bool bRolls)
 		{
 			auto& Initial = StatelessEmitters::Enable<UNiagaraStatelessModule_InitializeParticle>(Emitter);
@@ -63,7 +75,10 @@ namespace Perihelion::EffectSystems
 			Shape.SphereRadius.InitRange(0.0f, BallCentimetres);
 		}
 
-		/** Launches an emitter's particles up a cone at a speed, metres a second, from a user parameter, and slows them by a drag, per second. */
+		/**
+		 * Launches an emitter's particles up a cone at a speed, metres a second, from a user parameter, and slows them
+		 * by a drag, per second.
+		 */
 		void Launch(UNiagaraStatelessEmitter& Emitter, const TCHAR* Speed, const float ConeDegrees, const FVector2f SpeedSpread, const FVector2f Drag)
 		{
 			auto& Velocity = StatelessEmitters::Enable<UNiagaraStatelessModule_AddVelocity>(Emitter);
@@ -78,14 +93,18 @@ namespace Perihelion::EffectSystems
 			Slowing.DragDistribution.InitRange(Drag.X, Drag.Y);
 		}
 
-		/** Pushes an emitter's particles up (buoyancy) or down (gravity, the CO2's weight), metres a second squared. */
+		/**
+		 * Pushes an emitter's particles up (buoyancy) or down (gravity, the CO2's weight), metres a second squared.
+		 */
 		void Push(UNiagaraStatelessEmitter& Emitter, const float Upward)
 		{
 			auto& Gravity = StatelessEmitters::Enable<UNiagaraStatelessModule_GravityForce>(Emitter);
 			Gravity.GravityDistribution.InitConstant(FVector3f(0.0f, 0.0f, Upward * Centimetres));
 		}
 
-		/** Stirs an emitter's particles with curl noise, the turbulence a jet entrains. */
+		/**
+		 * Stirs an emitter's particles with curl noise, the turbulence a jet entrains.
+		 */
 		void Stir(UNiagaraStatelessEmitter& Emitter, const float Strength, const float Frequency)
 		{
 			auto& Noise = StatelessEmitters::Enable<UNiagaraStatelessModule_CurlNoiseForce>(Emitter);
@@ -93,7 +112,9 @@ namespace Perihelion::EffectSystems
 			Noise.NoiseFrequency = Frequency;
 		}
 
-		/** Grows an emitter's sprites over their life by a factor of their normalised age. */
+		/**
+		 * Grows an emitter's sprites over their life by a factor of their normalised age.
+		 */
 		void Grow(UNiagaraStatelessEmitter& Emitter, TFunctionRef<float(float Age)> Factor)
 		{
 			auto& Scale = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleSpriteSize>(Emitter);
@@ -103,7 +124,10 @@ namespace Perihelion::EffectSystems
 			});
 		}
 
-		/** Colours an emitter's particles over their life: linear RGB (a luminance in nits, or light per metre for a spark) and alpha. */
+		/**
+		 * Colours an emitter's particles over their life: linear RGB (a luminance in nits, or light per metre for a
+		 * spark) and alpha.
+		 */
 		void Paint(UNiagaraStatelessEmitter& Emitter, TFunctionRef<FLinearColor(float Age)> Color)
 		{
 			auto& Scale = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleColor>(Emitter);
@@ -113,7 +137,9 @@ namespace Perihelion::EffectSystems
 			});
 		}
 
-		/** A material the `EffectMaterials` step wrote, or the reason it is missing. */
+		/**
+		 * A material the `EffectMaterials` step wrote, or the reason it is missing.
+		 */
 		TValueOrError<UMaterialInterface*, FString> MaterialOf(FGeneratorContext& Context, const TCHAR* Name)
 		{
 			if (UMaterialInterface* Material = Context.FindMaterial(Name))
@@ -124,7 +150,9 @@ namespace Perihelion::EffectSystems
 			return MakeError(FString::Printf(TEXT("%s is missing: run the EffectMaterials step first"), Name));
 		}
 
-		/** A new system at its path with the valve's user parameter. */
+		/**
+		 * A new system at its path with the valve's user parameter.
+		 */
 		UNiagaraSystem& NewSystem(FGeneratorContext& Context, const TCHAR* Name)
 		{
 			UNiagaraSystem& System = Context.NewAsset<UNiagaraSystem>(SystemPath(Name));
@@ -134,6 +162,9 @@ namespace Perihelion::EffectSystems
 			return System;
 		}
 
+		/**
+		 * A smooth step from 0 at the first edge to 1 at the second.
+		 */
 		float Smooth(const float Edge0, const float Edge1, const float X)
 		{
 			return FMath::SmoothStep(Edge0, Edge1, X);
@@ -145,9 +176,10 @@ namespace Perihelion::EffectSystems
 		constexpr const TCHAR* ExitSpeed = TEXT("User.ExitSpeed");
 
 		/**
-		 * One of the CO2 jet's streams of puffs (`Co2Plume`): launched at the exit speed into the stream's cone, slowed by the air they entrain and sinking once spent, each as large, as drawn out
-		 * and as dense at each age as the model says. A puff's red is the share of its snow that is left and its alpha its extinction at its centre, per metre, which the fog's material turns
-		 * into what it hides.
+		 * One of the CO2 jet's streams of puffs (`Co2Plume`): launched at the exit speed into the stream's cone, slowed
+		 * by the air they entrain and sinking once spent, each as large, as drawn out and as dense at each age as the
+		 * model says. A puff's red is the share of its snow that is left and its alpha its extinction at its centre,
+		 * per metre, which the fog's material turns into what it hides.
 		 */
 		void AddPuffs(UNiagaraSystem& System, const TCHAR* Name, UMaterialInterface& Material, const Co2Plume::FPuffStream& Stream, const int32 Seed, const FBox& Bounds)
 		{
@@ -183,7 +215,8 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * The CO2 jet: the two streams of its plume, the hard white column and the head it blooms into, which hangs once the valve has closed.
+		 * The CO2 jet: the two streams of its plume, the hard white column and the head it blooms into, which hangs
+		 * once the valve has closed.
 		 */
 		TValueOrError<void, FString> BuildCo2Jet(FGeneratorContext& Context)
 		{
@@ -202,12 +235,14 @@ namespace Perihelion::EffectSystems
 			return StatelessEmitters::Finish(System, Bounds);
 		}
 
-		/** How many of a flame's sprites a ray crosses through its body, which share its luminance between them. */
+		/**
+		 * How many of a flame's sprites a ray crosses through its body, which share its luminance between them.
+		 */
 		constexpr double SpritesThroughFlame = 4.5;
 
 		/**
-		 * The colour a flame's parcel carries to the flame's material: its soot's temperature in thousands of kelvin in red, the emissivity its sprite adds in green, and how much of it is left to
-		 * burn in alpha.
+		 * The colour a flame's parcel carries to the flame's material: its soot's temperature in thousands of kelvin in
+		 * red, the emissivity its sprite adds in green, and how much of it is left to burn in alpha.
 		 */
 		FLinearColor Burning(const double Kelvin, const double Emissivity, const float Left)
 		{
@@ -215,8 +250,9 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * Grows an emitter's sprites from their size at the nozzle as the air slows them and they spread, by a factor where it has stopped them, and draws them out along their flight by as many
-		 * times while they are fast. Their life is given in seconds, their drag per second.
+		 * Grows an emitter's sprites from their size at the nozzle as the air slows them and they spread, by a factor
+		 * where it has stopped them, and draws them out along their flight by as many times while they are fast. Their
+		 * life is given in seconds, their drag per second.
 		 */
 		void Spread(UNiagaraStatelessEmitter& Emitter, const float Life, const float Drag, const float Factor, const float Stretch)
 		{
@@ -229,9 +265,11 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * The flame unit. Each sprite is a parcel of gas that burns for `DieSeconds`, the time it takes to fly the flame's height, so no sprite outlives the flame the model says is out. The body
-		 * is a column of them, launched fast and slowed hard, which pile up into a ball at its top; tongues tear off it higher up and wander off on the turbulence; the blue foot stands over the
-		 * nozzle; a small flame gutters there after the valve has closed; and the hot gas shimmers on over the spent flame.
+		 * The flame unit. Each sprite is a parcel of gas that burns for `DieSeconds`, the time it takes to fly the
+		 * flame's height, so no sprite outlives the flame the model says is out. The body is a column of them, launched
+		 * fast and slowed hard, which pile up into a ball at its top; tongues tear off it higher up and wander off on
+		 * the turbulence; the blue foot stands over the nozzle; a small flame gutters there after the valve has closed;
+		 * and the hot gas shimmers on over the spent flame.
 		 */
 		TValueOrError<void, FString> BuildFlameUnit(FGeneratorContext& Context)
 		{
@@ -321,17 +359,20 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * The room a spark's sprite leaves around its streak, centimetres: some pixels' worth from the back of the hall, where the material draws the streak a pixel wide.
+		 * The room a spark's sprite leaves around its streak, centimetres: some pixels' worth from the back of the
+		 * hall, where the material draws the streak a pixel wide.
 		 */
 		constexpr double SparkRoom = 6.0;
 
 		/**
-		 * The luminance of a bursting granule's rays at their root, nits: some ten times a white surface at the show's exposure, as they read in the maker's film.
+		 * The luminance of a bursting granule's rays at their root, nits: some ten times a white surface at the show's
+		 * exposure, as they read in the maker's film.
 		 */
 		constexpr float BurstNits = 900.0f;
 
 		/**
-		 * The light of a granule at a temperature, candela: its luminance times its disc, which the sparks' material spreads over the streak it leaves.
+		 * The light of a granule at a temperature, candela: its luminance times its disc, which the sparks' material
+		 * spreads over the streak it leaves.
 		 */
 		FLinearColor GranuleLight(const double Kelvin)
 		{
@@ -340,9 +381,10 @@ namespace Perihelion::EffectSystems
 		}
 
 		/**
-		 * The spark fountain: hundreds of burning granules a second, thrown up a narrow cone at the launch speed for the fountain's height, slowed by the air and pulled down by gravity, burning
-		 * at their combustion temperature to the end of their flight, most of them near its top; each drawn as the streak it leaves in one shutter, on a sprite that holds the longest. A few burst
-		 * as they go out into a star of finer sparks.
+		 * The spark fountain: hundreds of burning granules a second, thrown up a narrow cone at the launch speed for
+		 * the fountain's height, slowed by the air and pulled down by gravity, burning at their combustion temperature
+		 * to the end of their flight, most of them near its top; each drawn as the streak it leaves in one shutter, on
+		 * a sprite that holds the longest. A few burst as they go out into a star of finer sparks.
 		 */
 		TValueOrError<void, FString> BuildSparkFountain(FGeneratorContext& Context)
 		{
@@ -361,14 +403,17 @@ namespace Perihelion::EffectSystems
 			const FVector2f GlowSeconds(SparkMachine.GlowSeconds * SparkMachine.ShortestGlowShare, SparkMachine.GlowSeconds);
 			const FVector2f SpeedShares(SparkMachine.SlowestLaunchShare, SparkMachine.FastestLaunchShare);
 
-			// Both emitters throw granules alike: the streaks, and those among them that burst.
+			/**
+			 * Both emitters throw granules alike: the streaks, and those among them that burst.
+			 */
 			const auto Throw = [&GlowSeconds, &SpeedShares](UNiagaraStatelessEmitter& Emitter, const FVector2f SmallestSize, const FVector2f LargestSize, const bool bRolls) {
 				Initialize(Emitter, 1.5f, GlowSeconds, SmallestSize, LargestSize, bRolls);
 				Launch(Emitter, SystemParameters::LaunchSpeed, 8.0f, SpeedShares, FVector2f(SparkMachine.Drag * 0.9, SparkMachine.Drag * 1.1));
 				Push(Emitter, -9.81f);
 			};
 
-			// A sprite as long as the longest streak, the fastest granule's as it leaves the nozzle, and the room around it.
+			// A sprite as long as the longest streak, the fastest granule's as it leaves the nozzle, and the room
+			// around it.
 			const double LongestStreak = LaunchSpeedFor(SparkMachine.MaximumHeightMetres) * SpeedShares.Y * ShutterSeconds * Centimetres;
 			const FVector2f Sprite(SparkRoom, LongestStreak + SparkRoom);
 
@@ -392,7 +437,10 @@ namespace Perihelion::EffectSystems
 	}
 }
 
-// The effect devices' Niagara systems: the CO2 jet, the flame unit and the spark fountain. They name the effects' materials, so they need the step that writes them.
+/**
+ * The effect devices' Niagara systems: the CO2 jet, the flame unit and the spark fountain. They name the effects'
+ * materials, so they need the step that writes them.
+ */
 PERIHELION_GENERATOR_STEP(EffectSystems, Perihelion::StepOrder::Meshes, EffectMaterials)
 {
 	using namespace Perihelion::EffectSystems;

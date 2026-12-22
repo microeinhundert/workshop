@@ -17,9 +17,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the stage actor offers a Remote Control client: its functions, its readable properties, its version and its path
+ * in the map. What a request may then ask of them is `RemoteControlGuardSpec`'s.
+ */
 BEGIN_DEFINE_SPEC(FPerihelionStageSpec, "Perihelion.PerihelionStage", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** An enum's enumerators by name, without the `_MAX` the header adds. */
+/**
+ * An enum's enumerators by name, without the `_MAX` the header adds.
+ */
 static FString EnumeratorsOf(const UEnum& Enum)
 {
 	TArray<FString> Names;
@@ -32,7 +38,10 @@ static FString EnumeratorsOf(const UEnum& Enum)
 	return FString::Printf(TEXT("one of %s"), *FString::Join(Names, TEXT("|")));
 }
 
-/** What a value of a property is on the wire: an optional's or an array's value, a struct's fields by name, an enum's enumerators, a number's or a text's type. */
+/**
+ * What a value of a property is on the wire: an optional's or an array's value, a struct's fields by name, an enum's
+ * enumerators, a number's or a text's type.
+ */
 // NOLINTNEXTLINE(misc-no-recursion): a struct's fields and a container's values are properties themselves, read down to their numbers and texts, and the reflected types hold no cycle.
 static FString KindOf(const FProperty& Property)
 {
@@ -72,8 +81,9 @@ static FString KindOf(const FProperty& Property)
 }
 
 /**
- * The stage's Remote Control API as a client sees it, one line each: every function the stage actor declares with its parameters and its answer, every property it lets be read, every range
- * the guard holds a number to, the refusal's body, the WebSocket messages and the push's form.
+ * The stage's Remote Control API as a client sees it, one line each: every function the stage actor declares with its
+ * parameters and its answer, every property it lets be read, every range the guard holds a number to, the refusal's
+ * body, the WebSocket messages and the push's form.
  */
 static FString ApiDescription()
 {
@@ -156,7 +166,10 @@ static FString ApiDescription()
 	return FString::Join(Lines, TEXT("\n"));
 }
 
-/** Tests that the stage actor answers the function of this name, which takes nothing, remotely and with the struct given. */
+/**
+ * Tests that the stage actor answers the function of this name, which takes nothing, remotely and with the struct
+ * given.
+ */
 void TestAnswers(const TCHAR* const Name, const UScriptStruct& Answer)
 {
 	const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(Name);
@@ -173,13 +186,17 @@ void TestAnswers(const TCHAR* const Name, const UScriptStruct& Answer)
 	TestTrue(FString::Printf(TEXT("%s answers %s"), Name, *Answer.GetName()), Return != nullptr && Return->Struct == &Answer);
 }
 
-/** Why the API's fingerprint is not the one set for its version, naming the version to raise to and the fingerprint to add; none where it is. */
+/**
+ * Why the API's fingerprint is not the one set for its version, naming the version to raise to and the fingerprint to
+ * add; none where it is.
+ */
 static TOptional<FString> ApiFingerprintError()
 {
 	const FString Description = ApiDescription();
 	const uint32 Fingerprint = FCrc::StrCrc32(*Description);
 
-	// The fingerprint each version was set for: a change to the API raises `APerihelionStage::ApiVersion` and adds its fingerprint here.
+	// The fingerprint each version was set for: a change to the API raises `APerihelionStage::ApiVersion` and adds its
+	// fingerprint here.
 	const TMap<int32, uint32> Fingerprints = {
 		{1, 0x230CBDAEu},
 		{2, 0x75C6FCCBu},
@@ -224,7 +241,7 @@ void FPerihelionStageSpec::Define()
 			TestAnswers(TEXT("GetState"), *FPerihelionStageState::StaticStruct());
 		});
 
-		It(TEXT("answers GetApi with the API's version and the stage's own WebSocket messages, taking nothing (#2384)"), [this]() {
+		It(TEXT("answers GetApi with the API's version and the stage's own WebSocket messages, taking nothing"), [this]() {
 			TestAnswers(TEXT("GetApi"), *FPerihelionApi::StaticStruct());
 
 			const FPerihelionApi Api = GetDefault<APerihelionStage>()->GetApi();
@@ -232,7 +249,7 @@ void FPerihelionStageSpec::Define()
 			TestEqual(TEXT("WebSocket messages"), FString::Join(Api.WebSocketMessages, TEXT(", ")), FString(TEXT("stage.subscribe, stage.unsubscribe")));
 		});
 
-		It(TEXT("raises the API's version with every change a client would see, which changes the API's fingerprint (#2384)"), [this]() {
+		It(TEXT("raises the API's version with every change a client would see, which changes the API's fingerprint"), [this]() {
 			if (const TOptional<FString> Error = ApiFingerprintError())
 			{
 				AddError(*Error);
@@ -251,7 +268,8 @@ void FPerihelionStageSpec::Define()
 
 				TestTrue(FString::Printf(TEXT("%s is read-only"), Name), Property->HasAllPropertyFlags(CPF_BlueprintVisible | CPF_BlueprintReadOnly | CPF_EditConst));
 #if WITH_METADATA
-				// Remote Control in the editor's binary reads a private property only where it allows private access (RemoteControlModule.cpp, IsPropertyAllowed).
+				// Remote Control in the editor's binary reads a private property only where it allows private access
+				// (RemoteControlModule.cpp, IsPropertyAllowed).
 				TestTrue(FString::Printf(TEXT("%s is visible to Remote Control"), Name), Property->GetBoolMetaData(TEXT("AllowPrivateAccess")) || !Property->HasAnyPropertyFlags(CPF_NativeAccessSpecifierPrivate));
 #endif
 			}

@@ -7,15 +7,31 @@ namespace Perihelion::PerformerMotion
 {
 	namespace
 	{
-		/** The energy the crowd must feel for the performer to throw a hand up in the cheer: below it, held low from the desk, they keep working the decks. */
+		/**
+		 * The energy the crowd must feel for the performer to throw a hand up in the cheer: below it, held low from the
+		 * desk, they keep working the decks.
+		 */
 		constexpr double CheerEnergy = 0.5;
 
-		/** The phrase beats the performer rides a fader through, building into the drop on the phrase's ninth beat, and looks up to the crowd as the drop lands. */
+		/**
+		 * The phrase beat the performer starts riding a fader on, building into the drop.
+		 */
 		constexpr int32 RideStart = 4;
+
+		/**
+		 * The phrase beat the drop lands on, its ninth.
+		 */
 		constexpr int32 DropBeat = Score::BeatsPerPhrase / 2;
+
+		/**
+		 * How many beats the performer looks up to the crowd for as the drop lands.
+		 */
 		constexpr int32 LookUpBeats = 2;
 
-		/** The beat a decision last changed at or before a show beat: a whole beat, or the cheer's start or end within the act. */
+		/**
+		 * The beat a decision last changed at or before a show beat: a whole beat, or the cheer's start or end within
+		 * the act.
+		 */
 		double ChangedAt(const double ShowBeat)
 		{
 			const double ActStart = FMath::FloorToDouble(ShowBeat / Score::BeatsPerAct) * Score::BeatsPerAct;
@@ -29,7 +45,9 @@ namespace Perihelion::PerformerMotion
 			return Changed;
 		}
 
-		/** A layer of a move at a beat. */
+		/**
+		 * A layer of a move at a beat.
+		 */
 		FPoseLayer Layer(const EPerihelionPerformerMove Move, const double Beat, const double Weight, const bool bIsMasked)
 		{
 			return {.Clip = static_cast<int32>(Move), .Beat = Beat, .Weight = Weight, .bIsMasked = bIsMasked};

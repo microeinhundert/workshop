@@ -27,7 +27,8 @@ namespace Perihelion::MountMeshes
 			}
 		}
 
-		// Each gap column's mast stands on a 2 cm steel foot plate on the deck, its corners bolted down through washers.
+		// Each gap column's mast stands on a 2 cm steel foot plate on the deck, its corners bolted down through
+		// washers.
 		for (const PropsLayout::FTrussPlacement& Column : PropsLayout::MountTrusses())
 		{
 			if (Column.Type.Section == VenueLayout::ETrussSection::Tower)
@@ -47,8 +48,8 @@ namespace Perihelion::MountMeshes
 			}
 		}
 
-		// Each shelf is a welded frame: four box rails as deep as the shelf, a 6 mm deck plate on them, and two braces from under its front half to the mast, each ending in a plate
-		// bolted to the mast's face.
+		// Each shelf is a welded frame: four box rails as deep as the shelf, a 6 mm deck plate on them, and two braces
+		// from under its front half to the mast, each ending in a plate bolted to the mast's face.
 		for (const PropsLayout::FHeadShelf& Shelf : PropsLayout::HeadShelves())
 		{
 			const FVector& Centre = Shelf.Centre;
@@ -87,7 +88,8 @@ namespace Perihelion::MountMeshes
 			}
 			else if (Bank == ELaserBank::Gaps)
 			{
-				// A bracket from the base plate back to the column's mast: two box arms under the plate, a diagonal strut under each, and a plate bolted to the mast's face.
+				// A bracket from the base plate back to the column's mast: two box arms under the plate, a diagonal
+				// strut under each, and a plate bolted to the mast's face.
 				const double MastFace = Projector.Housing.Z - PropsLayout::ColumnMastSetBack() + VenueLayout::TrussSection(VenueLayout::ETrussSection::Tower).Depth / 2.0;
 				const double Reach = Base.Z - MastFace;
 
@@ -110,7 +112,8 @@ namespace Perihelion::MountMeshes
 			}
 			else if (Bank == ELaserBank::Wing)
 			{
-				// The cantilever from the mast's inner chords, clear of the ladder's fixtures: an upper arm and a lower brace a side.
+				// The cantilever from the mast's inner chords, clear of the ladder's fixtures: an upper arm and a lower
+				// brace a side.
 				const double ChordX = Side * (RigLayout::LadderX - ChordAcross);
 
 				for (const double Face : {-1.0, 1.0})

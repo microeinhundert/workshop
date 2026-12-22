@@ -4,19 +4,30 @@
 
 #include "PerihelionChannel.generated.h"
 
-/** A part of the show that the programmer can hold values on and release on its own. */
+/**
+ * A part of the show that the programmer can hold values on and release on its own.
+ */
 UENUM(BlueprintType)
 enum class EPerihelionChannel : uint8
 {
-	/** The show's state beside the rig (`SetShow`): the clock, the palette, the cue, the screens, the effects and the baffles. */
+	/**
+	 * The show's state beside the rig (`SetShow`): the clock, the palette, the cue, the screens, the effects and the
+	 * baffles.
+	 */
 	Show UMETA(DisplayName = "Show"),
 
-	/** The fixtures (`SetFixtures`). */
+	/**
+	 * The fixtures (`SetFixtures`).
+	 */
 	Fixtures UMETA(DisplayName = "Fixtures"),
 
-	/** The rails and flown battens (`SetTrusses`). */
+	/**
+	 * The rails and flown battens (`SetTrusses`).
+	 */
 	Trusses UMETA(DisplayName = "Trusses"),
 
-	/** The laser projectors (`SetLasers`). */
+	/**
+	 * The laser projectors (`SetLasers`).
+	 */
 	Lasers UMETA(DisplayName = "Lasers"),
 };

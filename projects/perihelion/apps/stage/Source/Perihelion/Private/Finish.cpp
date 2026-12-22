@@ -4,7 +4,9 @@ namespace Perihelion
 {
 	namespace
 	{
-		/** The finishes' names, by id. */
+		/**
+		 * The finishes' names, by id.
+		 */
 		constexpr const TCHAR* FinishNames[FinishCount] = {
 			TEXT("CoatedBody"),
 			TEXT("MachinedTrim"),

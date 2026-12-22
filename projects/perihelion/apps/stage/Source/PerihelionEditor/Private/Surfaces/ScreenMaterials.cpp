@@ -15,37 +15,72 @@ namespace Perihelion::ScreenMaterials
 	namespace
 	{
 		/**
-		 * The LED wall's panel, the one product of every LED wall surface (the wall, the wings, the booth's front, the rail's and the battens' screens): a coarse-pitch creative LED panel with
-		 * diodes you can see, as the design draws it, 22 diodes across each 0.5 m tile (22.7 mm pitch, 44 a metre), so a tile's edge falls between two diodes; each diode a three-in-one SMD
-		 * package under a small lens, on a black carrier. The lengths are metres: the lens's radius, the die's image in it and the flare the lens spreads around it, and how far apart the red,
-		 * green and blue dies sit.
+		 * The LED wall's panel, the one product of every LED wall surface (the wall, the wings, the booth's front, the
+		 * rail's and the battens' screens): a coarse-pitch creative LED panel with diodes you can see, each a
+		 * three-in-one SMD package under a small lens, on a black carrier.
 		 */
 		namespace WallPanel
 		{
+			/**
+			 * How wide and high a tile is, metres.
+			 */
 			constexpr double Tile = 0.5;
+
+			/**
+			 * How far apart the diodes sit, metres: 22 across a tile (22.7 mm, 44 a metre), so a tile's edge falls
+			 * between two diodes.
+			 */
 			constexpr double Pitch = Tile / 22.0;
+
+			/**
+			 * The radius of a diode's lens, metres.
+			 */
 			constexpr double LensRadius = 0.003;
+
+			/**
+			 * The radius of a die's image in the lens, metres.
+			 */
 			constexpr double CoreRadius = 0.0006;
+
+			/**
+			 * The radius of the flare the lens spreads around that image, metres.
+			 */
 			constexpr double FlareRadius = 0.0018;
+
+			/**
+			 * How far apart the red, green and blue dies sit, metres.
+			 */
 			constexpr double DieSpacing = 0.0009;
 		}
 
-		/** How far apart the wall's panels may be calibrated, as a share of their light: a freshly calibrated touring wall's 3%. */
+		/**
+		 * How far apart the wall's panels may be calibrated, as a share of their light: a freshly calibrated touring
+		 * wall's 3%.
+		 */
 		constexpr double PanelCalibrationSpread = 0.03;
 
-		/** The share of a canopy dot's pitch its 30 mm dome covers at six dots a metre: π (0.015 / 0.1667)². */
+		/**
+		 * The share of a canopy dot's pitch its 30 mm dome covers at six dots a metre: π (0.015 / 0.1667)².
+		 */
 		constexpr double CanopyDotFill = 0.0254;
 
-		/** The canopy's dots a metre. */
+		/**
+		 * The canopy's dots a metre.
+		 */
 		constexpr double CanopyDotsPerMetre = 6.0;
 
-		/** The settings of a screen: opaque and lit, so its face catches the stage's light, its content emitted on top; its meshes are not Nanite. */
+		/**
+		 * The settings of a screen: opaque and lit, so its face catches the stage's light, its content emitted on top;
+		 * its meshes are not Nanite.
+		 */
 		FMaterialSettings ScreenSettings()
 		{
 			return {.Usages = {MATUSAGE_InstancedStaticMeshes}};
 		}
 
-		/** The black face of a fixture's diffuser or a screen's mask when it is dark. */
+		/**
+		 * The black face of a fixture's diffuser or a screen's mask when it is dark.
+		 */
 		void ConnectFace(FMaterialGraph& Graph, const float Roughness)
 		{
 			Graph.Connect(MP_BaseColor, Graph.Colour(TEXT("BaseColor"), FLinearColor(ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo)));
@@ -53,7 +88,10 @@ namespace Perihelion::ScreenMaterials
 			Graph.Connect(MP_Roughness, Graph.Scalar(TEXT("Roughness"), Roughness));
 		}
 
-		/** A light source whose content one function of `StageScreens.ush` computes from the given inputs, emitted at `Nits` on a black face. */
+		/**
+		 * A light source whose content one function of `StageScreens.ush` computes from the given inputs, emitted at
+		 * `Nits` on a black face.
+		 */
 		TValueOrError<void, FString> BuildContentScreen(FMaterialGraph& Graph, const TCHAR* Function, const TConstArrayView<TPair<FName, FGraphValue>> Inputs, const float Nits)
 		{
 			TArray<FString> Arguments;
@@ -73,19 +111,25 @@ namespace Perihelion::ScreenMaterials
 			return MakeValue();
 		}
 
-		/** How many cycles of a pattern one pixel spans, from the screen derivatives of the pattern's coordinates. */
+		/**
+		 * How many cycles of a pattern one pixel spans, from the screen derivatives of the pattern's coordinates.
+		 */
 		FGraphValue CyclesPerPixel(FMaterialGraph& Graph, const FGraphValue& Coordinates)
 		{
 			return Graph.Max(Graph.Length(Graph.Ddx(Coordinates)), Graph.Length(Graph.Ddy(Coordinates)));
 		}
 
 		/**
-		 * The LED wall: every LED wall surface of the stage is a window of one canvas, as a media server maps one image over every panel of a show. Each diode shows the picture at its place in
-		 * the plan seen from the audience (across and up, metres: its position along the audience's axis left out), so the picture carries on from the wall onto the wings, the booth's front and
-		 * a truss's panels, and a panel that rises, falls or tilts moves its window with it; the stage supplies nothing but the panel's transform. The diodes and the tiles' seams are laid on the
-		 * mesh's own frame, so they ride with it. Up close each diode is a hot die in its lens with a flare around it and its colours a little apart, on the dark carrier; with distance the dots
-		 * merge to the picture and their peaks bloom in the camera. The light falls off and shifts colour off the panel's axis, each tile is calibrated a little apart, and the desk's master sets
-		 * the level of the whole wall (`ShowParameters::WallLevel`).
+		 * The LED wall: every LED wall surface of the stage is a window of one canvas, as a media server maps one image
+		 * over every panel of a show. Each diode shows the picture at its place in the plan seen from the audience
+		 * (across and up, metres: its position along the audience's axis left out), so the picture carries on from the
+		 * wall onto the wings, the booth's front and a truss's panels, and a panel that rises, falls or tilts moves its
+		 * window with it; the stage supplies nothing but the panel's transform. The diodes and the tiles' seams are
+		 * laid on the mesh's own frame, so they ride with it. Up close each diode is a hot die in its lens with a flare
+		 * around it and its colours a little apart, on the dark carrier; with distance the dots merge to the picture
+		 * and their peaks bloom in the camera. The light falls off and shifts colour off the panel's axis, each tile is
+		 * calibrated a little apart, and the desk's master sets the level of the whole wall
+		 * (`ShowParameters::WallLevel`).
 		 */
 		TValueOrError<void, FString> BuildLed(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
@@ -101,14 +145,16 @@ namespace Perihelion::ScreenMaterials
 			const FGraphValue Pitch = Graph.Scalar(TEXT("DiodePitch"), WallPanel::Pitch);
 			const FGraphValue LensRadius = Graph.Scalar(TEXT("LensRadius"), WallPanel::LensRadius);
 
-			// The face of the panel in metres, across and down from its top left corner (the meshes lay an LED face out so), so a wall starts and ends on a whole tile; the face stands as the
-			// plan's screens do, across along the mesh's y and up along its z, which the diode's shift below follows.
+			// The face of the panel in metres, across and down from its top left corner (the meshes lay an LED face out
+			// so), so a wall starts and ends on a whole tile; the face stands as the plan's screens do, across along
+			// the mesh's y and up along its z, which the diode's shift below follows.
 			const FGraphValue Face = Graph.TextureCoordinate(SurfaceGraph::MetresChannel);
 			const FGraphValue Cell = Face / Pitch;
 			const FGraphValue Footprint = CyclesPerPixel(Graph, Cell);
 			const FGraphValue Unresolved = Graph.SmoothStep(0.35, 1.0, Footprint);
 
-			// Where the diode under the pixel sits, or the pixel itself once the diodes are finer than it, so the picture never steps finer than the pixel can hold.
+			// Where the diode under the pixel sits, or the pixel itself once the diodes are finer than it, so the
+			// picture never steps finer than the pixel can hold.
 			const FGraphValue DiodeCentre = (Graph.Floor(Cell) + 0.5) * Pitch;
 			const FGraphValue Shift = (Graph.Lerp(DiodeCentre, Face, Unresolved) - Face) * 100.0;
 			const FGraphValue SampleWorld = Graph.WorldPosition() + Graph.InstanceToWorld(Graph.Append(Graph.Constant(0.0), Graph.Append(Shift.X(), -Shift.Y())));
@@ -142,7 +188,8 @@ namespace Perihelion::ScreenMaterials
 
 			Graph.Connect(MP_EmissiveColor, Signal * Diodes * Seams * Calibration * OffAxis * Tint);
 
-			// Dark, the wall shows its black carrier, the clear lenses of its diodes, and the seams between its tiles; past the pixel the lenses merge to the share of the carrier they cover.
+			// Dark, the wall shows its black carrier, the clear lenses of its diodes, and the seams between its tiles;
+			// past the pixel the lenses merge to the share of the carrier they cover.
 			const FGraphValue Radius = Graph.Length((Graph.Frac(Cell) - 0.5) * Pitch);
 			const FGraphValue Coverage = (LensRadius * LensRadius) * UE_PI / (Pitch * Pitch);
 			const FGraphValue Lens = Graph.Lerp(1.0 - Graph.Saturate((Radius - LensRadius * 0.85) / (LensRadius * 0.15)), Coverage, Unresolved);
@@ -155,7 +202,10 @@ namespace Perihelion::ScreenMaterials
 			return MakeValue();
 		}
 
-		/** The canopy over the hall: diffused pixel dots, six a metre in the plan's across and toward, lit at the act's canopy level and fading to their mean where they are finer than the pixel. */
+		/**
+		 * The canopy over the hall: diffused pixel dots, six a metre in the plan's across and toward, lit at the act's
+		 * canopy level and fading to their mean where they are finer than the pixel.
+		 */
 		TValueOrError<void, FString> BuildCanopy(FMaterialGraph& Graph)
 		{
 			const FGraphValue Point = SurfaceGraph::PlanPoint(Graph);
@@ -173,7 +223,10 @@ namespace Perihelion::ScreenMaterials
 			return MakeValue();
 		}
 
-		/** The LED strips: the act's two colours mixed, lifted by a fifth with every kick. They are the kick's one home on the stage: nothing else follows it. */
+		/**
+		 * The LED strips: the act's two colours mixed, lifted by a fifth with every kick. They are the kick's one home
+		 * on the stage: nothing else follows it.
+		 */
 		TValueOrError<void, FString> BuildStrip(FMaterialGraph& Graph)
 		{
 			const FGraphValue Mixed = Graph.ShowColour(ShowParameters::Primary) * 0.32 + Graph.ShowColour(ShowParameters::Secondary) * 0.23;
@@ -185,10 +238,19 @@ namespace Perihelion::ScreenMaterials
 			return MakeValue();
 		}
 
-		/** A screen material's name and the function that builds it. */
+		/**
+		 * A light source drawn as a screen.
+		 */
 		struct FScreen
 		{
+			/**
+			 * Its material's name, one of `StageAssets`.
+			 */
 			const TCHAR* Name;
+
+			/**
+			 * Builds the material's graph, failing with the reason.
+			 */
 			TFunction<TValueOrError<void, FString>(FMaterialGraph&)> Build;
 		};
 	}

@@ -6,16 +6,26 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What the score has the show do at any moment, its clock, cues, screens, palette, effects and baffles, and that a
+ * moment always gives the same frame. What it asks of the rig is `FixturesSpec`'s, `ProgrammeSpec`'s and
+ * `TrussesSpec`'s.
+ */
 BEGIN_DEFINE_SPEC(FScoreSpec, "Perihelion.Score", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FScoreSpec)
 
 namespace
 {
-	/** Whether two frames hold the same values, field by field. */
+	/**
+	 * Whether two frames hold the same values, field by field.
+	 */
 	bool AreIdentical(const Perihelion::FShowFrame& A, const Perihelion::FShowFrame& B)
 	{
 		using namespace Perihelion;
 
+		/**
+		 * Whether two trusses hang alike.
+		 */
 		const auto SameTruss = [](const FTrussState& X, const FTrussState& Y) {
 			return X.Height == Y.Height && X.Tilt == Y.Tilt && X.Travel == Y.Travel;
 		};
@@ -81,7 +91,8 @@ namespace
 	}
 
 	/**
-	 * The fastest and the hardest the baffles move over the loop and round its end, metres a second and a second squared, a desk's step at a time.
+	 * The fastest and the hardest the baffles move over the loop and round its end, metres a second and a second
+	 * squared, a desk's step at a time.
 	 */
 	TPair<double, double> FastestBaffles()
 	{
@@ -183,10 +194,12 @@ void FScoreSpec::Define()
 				TestEqual(*(Where + TEXT(" flames")), State.Effects.Flames.bIsRunning, Row.bAreFlamesRunning);
 				TestEqual(*(Where + TEXT(" sparks")), State.Effects.Sparks.bIsRunning, Row.bAreSparksRunning);
 
-				// The design has the baffles in from the finale's first beat to its last; the stage lowers them there and raises them again, below.
+				// The design has the baffles in from the finale's first beat to its last; the stage lowers them there
+				// and raises them again, below.
 				TestTrue(*(Where + TEXT(" baffles")), !Row.bAreBafflesFlownIn || State.BafflesDown == 1.0);
 
-				// The solo set keeps the score's clock but shows no cue and no effects; the design's solo view still drew the jets, hidden behind it.
+				// The solo set keeps the score's clock but shows no cue and no effects. The sample's jets blast behind
+				// it, out of the picture, so they are not compared.
 				if (Moment.bIsSolo)
 				{
 					TestEqual(*(Where + TEXT(" jets")), static_cast<int32>(State.Effects.JetMask), 0);

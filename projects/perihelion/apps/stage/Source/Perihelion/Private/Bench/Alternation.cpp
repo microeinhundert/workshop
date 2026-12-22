@@ -7,7 +7,9 @@ namespace Perihelion::Alternation
 {
 	namespace
 	{
-		/** A command's first word: the console variable it sets, where it names one. */
+		/**
+		 * A command's first word: the console variable it sets, where it names one.
+		 */
 		FString NameOf(const FString& Command)
 		{
 			FString Name;

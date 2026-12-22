@@ -13,27 +13,34 @@ namespace
 	using namespace Perihelion;
 	using namespace Perihelion::VenueLayout;
 
-	/** A rail's or flown batten's state in a frame. */
+	/**
+	 * A rail's or flown batten's state in a frame.
+	 */
 	const FTrussState& StateIn(const FShowFrame& Frame, const ECarrier Carrier, const int32 Index)
 	{
 		return Carrier == ECarrier::Rail ? Frame.Rails[Index] : Frame.Flown[Index];
 	}
 
-	/** A truss's transform in its carrier's frame. */
+	/**
+	 * A truss's transform in its carrier's frame.
+	 */
 	FTransform TrussTransform(const FTruss& Truss)
 	{
 		return FTransform(StageSpace::PlanTurn(FVector::ZAxisVector, Truss.RollDegrees), Truss.Centre);
 	}
 
 	/**
-	 * A baffle's transform in the stage plan, lowered from its top edge by a share of its height: its slats spread as a blind's do.
+	 * A baffle's transform in the stage plan, lowered from its top edge by a share of its height: its slats spread as a
+	 * blind's do.
 	 */
 	FTransform BaffleTransform(const FPanel& Baffle, const double Down)
 	{
 		return FTransform(FQuat::Identity, Baffle.Centre + FVector(0.0, Baffle.Height / 2.0, 0.0), FVector(1.0, Down, 1.0));
 	}
 
-	/** The name of a carrier's pieces: `Rail<index>` or `Flown<index>`, then what the piece is. */
+	/**
+	 * The name of a carrier's pieces: `Rail<index>` or `Flown<index>`, then what the piece is.
+	 */
 	FName CarrierPieceName(const ECarrier Carrier, const int32 Index, const TCHAR* const Piece)
 	{
 		return FName(FString::Printf(TEXT("%s%d%s"), Carrier == ECarrier::Rail ? TEXT("Rail") : TEXT("Flown"), Index, Piece));
@@ -56,7 +63,8 @@ void UPerihelionVenuePart::Build()
 
 	AddScreen(NewMeshPiece(FName(StageAssets::ScreensMesh), *this, StageAssets::ScreensMesh));
 
-	// The trusses that hang in the hall, one instanced piece per kind; the carriers' trusses, each with its frame and its screen, hang from their carriers.
+	// The trusses that hang in the hall, one instanced piece per kind; the carriers' trusses, each with its frame and
+	// its screen, hang from their carriers.
 	TMap<FString, TArray<FTransform>> HallTrusses;
 
 	for (const FTruss& Truss : Trusses())
@@ -157,7 +165,8 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 			CableTransforms[Hoist] = StageSpace::Transform(CableTransform(Cable, StateIn(Frame, Cable.Carrier, Cable.CarrierIndex)));
 		}
 
-		// The instances' own update reaches the GPU scene as a delta; marking the render state dirty as well would recreate the cables' scene proxy at the end of the frame.
+		// The instances' own update reaches the GPU scene as a delta; marking the render state dirty as well would
+		// recreate the cables' scene proxy at the end of the frame.
 		Cables->BatchUpdateInstancesTransforms(0, CableTransforms, false, false, true);
 		RailsShown = Frame.Rails;
 		FlownShown = Frame.Flown;
@@ -184,7 +193,8 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 		}
 	}
 
-	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what they show.
+	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what
+	// they show.
 	const FScreenPicture Picture{Frame.Show.Clock.Seconds, Frame.Show.Screens, Frame.Show.Palette.Primary, Frame.Show.Palette.Secondary};
 
 	if (!PictureShown.IsSet() || !(*PictureShown == Picture))

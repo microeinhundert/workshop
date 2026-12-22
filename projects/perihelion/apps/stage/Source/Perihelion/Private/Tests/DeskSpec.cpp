@@ -12,10 +12,14 @@
 
 namespace
 {
-	/** A millisecond: how close a moment must be. */
+	/**
+	 * A millisecond: how close a moment must be.
+	 */
 	constexpr double Millisecond = 0.001;
 
-	/** A transport held at a moment. */
+	/**
+	 * A transport held at a moment.
+	 */
 	FPerihelionTransport HeldAt(const double Seconds)
 	{
 		FPerihelionTransport Transport;
@@ -25,7 +29,9 @@ namespace
 		return Transport;
 	}
 
-	/** A fixture entry naming a fixture by its id. */
+	/**
+	 * A fixture entry naming a fixture by its id.
+	 */
 	FPerihelionFixture FixtureById(const int32 Id, const FPerihelionFixtureParameters& Parameters)
 	{
 		FPerihelionFixture Fixture;
@@ -35,7 +41,9 @@ namespace
 		return Fixture;
 	}
 
-	/** Parameters that program only a dimmer level. */
+	/**
+	 * Parameters that program only a dimmer level.
+	 */
 	FPerihelionFixtureParameters Dimmed(const double Dimmer)
 	{
 		FPerihelionFixtureParameters Parameters;
@@ -44,7 +52,9 @@ namespace
 		return Parameters;
 	}
 
-	/** Whether two heads' channels the score plays are the same, to a millionth. */
+	/**
+	 * Whether two heads' channels the score plays are the same, to a millionth.
+	 */
 	bool IsSame(const Perihelion::FFixtureState& Left, const Perihelion::FFixtureState& Right)
 	{
 		return FMath::IsNearlyEqual(Left.Pan, Right.Pan, 1e-6) && FMath::IsNearlyEqual(Left.Tilt, Right.Tilt, 1e-6) && FMath::IsNearlyEqual(Left.Dimmer, Right.Dimmer, 1e-6) && FMath::IsNearlyEqual(Left.Cyan, Right.Cyan, 1e-6) &&
@@ -52,7 +62,9 @@ namespace
 			   FMath::IsNearlyEqual(Left.Shutter, Right.Shutter, 1e-6);
 	}
 
-	/** The id of the first head a rail or flown batten carries. */
+	/**
+	 * The id of the first head a rail or flown batten carries.
+	 */
 	int32 FirstHeadOn(const Perihelion::ECarrier Carrier, const int32 CarrierIndex)
 	{
 		const TConstArrayView<Perihelion::FRigFixture> Fixtures = Perihelion::RigLayout::Fixtures();
@@ -62,10 +74,16 @@ namespace
 		});
 	}
 
-	/** The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67. */
+	/**
+	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
+	 */
 	constexpr double Moment = 16.25;
 }
 
+/**
+ * The stage's lighting desk under its commands: the transport, what the programmer holds over playback and lets go of,
+ * and the View. The heads' and hoists' own movement has its specs (`HeadMechanicsSpec`, `HoistMechanicsSpec`).
+ */
 BEGIN_DEFINE_SPEC(FDeskSpec, "Perihelion.Desk", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FDeskSpec)
 
@@ -211,6 +229,10 @@ void FDeskSpec::Define()
 		It(TEXT("crosses into the next act over an act's last bar, but plays an act programmed without its beat on"), [this]() {
 			// Beat 63.8: the breakdown leaves the back row out, the build it crosses into opens on it.
 			constexpr double LastBeat = 29.90625;
+
+			/**
+			 * The output of the brightest head of the back row as the desk asks for it, 0 to 1.
+			 */
 			const auto BrightestOfBackRow = [](const FDesk& Desk) {
 				const FShowFrame Frame = Desk.Targets();
 				double Brightest = 0.0;
@@ -512,6 +534,9 @@ void FDeskSpec::Define()
 		});
 
 		It(TEXT("programs a whole bank, one gap column's two projectors, or one bank's projectors in one gap in place of the index, and nothing for a bank with no projector in the gap"), [this]() {
+			/**
+			 * The projectors an entry programs on a desk of its own, told by the level of 0.25 the entry gives them.
+			 */
 			const auto Programmed = [](const FPerihelionLaser& Laser) {
 				FDesk Desk;
 				Desk.SetTransport(HeldAt(Moment));

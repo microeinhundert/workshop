@@ -12,16 +12,25 @@ namespace Perihelion::ParticleExpressions
 {
 	namespace
 	{
+		/**
+		 * Creates an expression of a class inside the graph's material.
+		 */
 		template <typename TExpression> TExpression& Create(FMaterialGraph& Graph)
 		{
 			return *CastChecked<TExpression>(UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), TExpression::StaticClass()));
 		}
 
+		/**
+		 * The value of an expression that reads the particle and takes no input, its first output.
+		 */
 		template <typename TExpression> FGraphValue Read(FMaterialGraph& Graph)
 		{
 			return {&Graph, &Create<TExpression>(Graph)};
 		}
 
+		/**
+		 * Wires a value into an expression's input.
+		 */
 		void Feed(FExpressionInput& Input, const FGraphValue& Value)
 		{
 			Input.Connect(Value.Output, Value.Expression);

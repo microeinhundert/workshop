@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * What a run's command line fixes of the show before its first frame.
+ */
 BEGIN_DEFINE_SPEC(FLaunchSwitchesSpec, "Perihelion.LaunchSwitches", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FLaunchSwitchesSpec)
 

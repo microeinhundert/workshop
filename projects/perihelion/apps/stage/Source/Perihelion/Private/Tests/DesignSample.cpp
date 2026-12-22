@@ -9,7 +9,9 @@ namespace Perihelion::DesignSample
 {
 	namespace
 	{
-		/** The cells of each record, its name included. */
+		/**
+		 * The cells of each record, its name included.
+		 */
 		int32 CellCount(const FString& Record)
 		{
 			static const TMap<FString, int32> Counts = {
@@ -25,29 +27,47 @@ namespace Perihelion::DesignSample
 			return Count ? *Count : INDEX_NONE;
 		}
 
-		/** Reads one record's cells in order. */
+		/**
+		 * Reads one record's cells in order, each call the next ones; the record's length is checked before
+		 * (`CellCount`).
+		 */
 		class FCells
 		{
 		public:
+			/**
+			 * Starts at the cell after the record's name; the cells have to outlive it.
+			 */
 			explicit FCells(const TArray<FString>& InCells) : Cells(InCells)
 			{
 			}
 
+			/**
+			 * The next cell as a number.
+			 */
 			double Number()
 			{
 				return FCString::Atod(*Cells[Next++]);
 			}
 
+			/**
+			 * The next cell as a whole number.
+			 */
 			int32 Integer()
 			{
 				return FCString::Atoi(*Cells[Next++]);
 			}
 
+			/**
+			 * The next cell as a flag, 0 for false.
+			 */
 			bool Flag()
 			{
 				return Integer() != 0;
 			}
 
+			/**
+			 * The next three cells as a point or direction.
+			 */
 			FVector Vector()
 			{
 				const double X = Number();
@@ -56,6 +76,9 @@ namespace Perihelion::DesignSample
 				return FVector(X, Y, Number());
 			}
 
+			/**
+			 * The next three cells as a linear colour.
+			 */
 			FLinearColor Color()
 			{
 				const FVector Channels = Vector();
@@ -64,10 +87,20 @@ namespace Perihelion::DesignSample
 			}
 
 		private:
+			/**
+			 * The record's cells, its name first.
+			 */
 			const TArray<FString>& Cells;
+
+			/**
+			 * The cell the next call reads.
+			 */
 			int32 Next = 1;
 		};
 
+		/**
+		 * Reads a `state` record.
+		 */
 		FStateRow ReadState(FCells& Cells)
 		{
 			FStateRow State;
@@ -94,6 +127,9 @@ namespace Perihelion::DesignSample
 			return State;
 		}
 
+		/**
+		 * Reads the whole file, or says which line it cannot read.
+		 */
 		TValueOrError<FSample, FString> Read()
 		{
 			const FString Path = FPaths::Combine(FPaths::ProjectDir(), TEXT("Source/Perihelion/Private/Tests/DesignSample.tsv"));

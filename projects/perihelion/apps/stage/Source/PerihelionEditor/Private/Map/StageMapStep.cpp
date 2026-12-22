@@ -7,8 +7,12 @@
 #include "PerihelionStage.h"
 #include "StageAssets.h"
 
-// The stage map: the stage actor, which owns every part (the image's post-process settings and the haze are parts too) and its own cine camera, played by the stage's game mode, which gives the player no pawn.
-// Its parts load the meshes, materials and Niagara systems they place as the actor is spawned, so it needs every step that writes one; the crowd and the performer load theirs when the game starts.
+/**
+ * The stage map: the stage actor, which owns every part (the image's post-process settings and the haze are parts too)
+ * and its own cine camera, played by the stage's game mode, which gives the player no pawn. Its parts load the meshes,
+ * materials and Niagara systems they place as the actor is spawned, so it needs every step that writes one; the crowd
+ * and the performer load theirs when the game starts.
+ */
 PERIHELION_GENERATOR_STEP(StageMap, Perihelion::StepOrder::Map, StageHaze, Props, Venue, FixtureBeams, LaserBeams, EffectSystems)
 {
 	using namespace Perihelion;

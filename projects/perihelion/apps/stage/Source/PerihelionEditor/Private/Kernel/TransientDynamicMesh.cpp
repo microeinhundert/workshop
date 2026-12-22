@@ -12,7 +12,8 @@ namespace Perihelion
 
 	FTransientDynamicMesh::~FTransientDynamicMesh()
 	{
-		// The collector may run long after the mesh is let go, and the Generator models many meshes between two collections: their geometry goes now.
+		// The collector may run long after the mesh is let go, and the Generator models many meshes between two
+		// collections: their geometry goes now.
 		Mesh->Reset();
 	}
 

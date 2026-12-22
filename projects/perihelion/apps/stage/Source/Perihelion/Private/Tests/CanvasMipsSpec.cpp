@@ -4,6 +4,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+/**
+ * When a canvas target's mips are built after its draws, told by frame numbers alone, with nothing rendered.
+ */
 BEGIN_DEFINE_SPEC(FCanvasMipsSpec, "Perihelion.CanvasMips", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FCanvasMipsSpec)
 

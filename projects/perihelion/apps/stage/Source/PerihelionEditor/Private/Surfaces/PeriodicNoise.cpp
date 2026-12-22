@@ -6,7 +6,8 @@ namespace Perihelion::PeriodicNoise
 	{
 		const uint32 Mixed = HashCombineFast(HashCombineFast(::GetTypeHash(Cell.X), ::GetTypeHash(Cell.Y)), Seed * 0x9E3779B9u);
 
-		// The low bits of a combined hash repeat with small inputs; a multiplicative finish spreads them before the top 24 bits become the value.
+		// The low bits of a combined hash repeat with small inputs; a multiplicative finish spreads them before the top
+		// 24 bits become the value.
 		return static_cast<float>((Mixed * 0x85EBCA6Bu) >> 8) / static_cast<float>(1u << 24);
 	}
 
@@ -16,6 +17,9 @@ namespace Perihelion::PeriodicNoise
 		const FIntPoint Cell(FMath::FloorToInt(Scaled.X), FMath::FloorToInt(Scaled.Y));
 		const FVector2D Within(FMath::SmoothStep(0.0, 1.0, Scaled.X - Cell.X), FMath::SmoothStep(0.0, 1.0, Scaled.Y - Cell.Y));
 
+		/**
+		 * The value at a corner of the point's cell, wrapped into the period.
+		 */
 		const auto Corner = [Period, Seed, Cell](const int32 OffsetX, const int32 OffsetY) {
 			const FIntPoint Wrapped(((Cell.X + OffsetX) % Period.X + Period.X) % Period.X, ((Cell.Y + OffsetY) % Period.Y + Period.Y) % Period.Y);
 
@@ -31,7 +35,8 @@ namespace Perihelion::PeriodicNoise
 	namespace
 	{
 		/**
-		 * One octave of the billows: a dome over the nearest of the points scattered one to a cell, 1 at the point and falling with the square of the distance to it.
+		 * One octave of the billows: a dome over the nearest of the points scattered one to a cell, 1 at the point and
+		 * falling with the square of the distance to it.
 		 */
 		float Domes(const FVector2D Point, const FIntPoint Period, const uint32 Seed)
 		{

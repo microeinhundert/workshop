@@ -12,10 +12,15 @@
  */
 namespace Perihelion::ImageExposure
 {
-	/** The exposure value a View is held at. */
+	/**
+	 * The exposure value a View is held at.
+	 */
 	double Ev100(EPerihelionView View);
 
-	/** The image's manual exposure bias for an exposure value: stops from the engine's EV100 0, with no physical camera, so a View's lens changes its depth of field and not the image's brightness. */
+	/**
+	 * The image's manual exposure bias for an exposure value: stops from the engine's EV100 0, with no physical camera,
+	 * so a View's lens changes its depth of field and not the image's brightness.
+	 */
 	inline float Bias(const double Ev100)
 	{
 		return static_cast<float>(-Ev100);
