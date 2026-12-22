@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Option, pipe, RegExp, Result, String } from 'effect';
+import { Array, Cause, Function, Option, pipe, RegExp, Result, Schema, String } from 'effect';
 
 import { engineLimit } from '#src/features/syntax/model/thrown-error.ts';
 
@@ -46,7 +46,77 @@ const because = (cause: Error) => {
  */
 const limitOf = Function.flow(Result.getFailure, Option.flatMap(engineLimit));
 
+/**
+ * An answer no call stack holds the way to.
+ */
+const bottomless = (): boolean => {
+  return !bottomless();
+};
+
+/**
+ * A text whose check overflows the call stack.
+ */
+const OverflowingText = Schema.String.pipe(Schema.check(Schema.makeFilter(bottomless)));
+
+/**
+ * A node with such a text, as the syntax tree's are made.
+ */
+class OverflowingNode extends Schema.TaggedClass<
+  OverflowingNode,
+  {
+    readonly brand: unique symbol;
+  }
+>()('OverflowingNode', {
+  text: OverflowingText,
+}) {}
+
+/**
+ * Every way the parser and the walks ask a Schema something without an Effect, each of which runs the check.
+ */
+const SCHEMA_CALLS: readonly {
+  readonly ask: Function.LazyArg<boolean | Option.Option<string> | OverflowingNode>;
+  readonly call: string;
+}[] = [
+  {
+    ask: () => {
+      return OverflowingNode.make({
+        text: 'a',
+      });
+    },
+    call: 'make',
+  },
+  {
+    ask: () => {
+      return Schema.is(OverflowingText)('a');
+    },
+    call: 'Schema.is',
+  },
+  {
+    ask: () => {
+      return Schema.decodeOption(OverflowingText)('a');
+    },
+    call: 'Schema.decodeOption',
+  },
+];
+
 describe('engineLimit', () => {
+  it.each(SCHEMA_CALLS)('finds the end of the call stack behind what a Schema throws for it: $call', ({ ask }) => {
+    assert.deepStrictEqual(limitOf(Result.try(ask)), Option.some('RangeError: Maximum call stack size exceeded'));
+  });
+
+  it('finds a limit among the reasons of a cause beside a failure', () => {
+    const cause = Cause.combine(Cause.fail('an issue'), Cause.die(new RangeError('Maximum call stack size exceeded')));
+
+    assert.deepStrictEqual(
+      engineLimit(
+        new Error('a check stopped', {
+          cause,
+        }),
+      ),
+      Option.some('RangeError: Maximum call stack size exceeded'),
+    );
+  });
+
   it('names each limit of the engine a line may exceed: the call stack, a string and a pattern', () => {
     const limits = [limitOf(Result.fail(new RangeError('Maximum call stack size exceeded'))), limitOf(tooLongString), limitOf(tooLargePattern), engineLimit(overflownPattern)];
 

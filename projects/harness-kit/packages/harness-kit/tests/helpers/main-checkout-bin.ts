@@ -3,7 +3,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { hookPayloadOf } from '#src/features/testing/lib/hook-payloads.ts';
-import { runBundledBinTimedIn } from '#tests/helpers/bundled-bin.ts';
+import { runBundledBinIn, runBundledBinTimedIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { bashIn } from '#tests/helpers/protected-project.ts';
@@ -84,11 +84,11 @@ interface NamedFolders {
 }
 
 /**
- * A line with its placeholders filled in: `COMMIT`, a commit in the main checkout, and `UNENTERED`, the folder of
- * {@link unenteredFolders}.
+ * A line with its placeholders filled in: `COMMIT`, a commit in the main checkout, `MAIN`, the main checkout, and
+ * `UNENTERED`, the folder of {@link unenteredFolders}.
  */
 const filled = (line: string, { main, unentered }: NamedFolders) => {
-  return pipe(line, String.replaceAll('COMMIT', `git -C ${main} commit`), String.replaceAll('UNENTERED', unentered));
+  return pipe(line, String.replaceAll('COMMIT', `git -C ${main} commit`), String.replaceAll('MAIN', main), String.replaceAll('UNENTERED', unentered));
 };
 
 /**
@@ -114,6 +114,27 @@ const unenteredFolders = Effect.fnUntraced(function* (main: string) {
   });
 
   return root;
+});
+
+/**
+ * The bundled hook of one repository under the default settings of the Policy: what it answers a Bash call of a line
+ * from its linked worktree, a process of its own for each, any number of them at once.
+ */
+export const bundledHook = Effect.gen(function* () {
+  const { main, worktree } = yield* repositoryWithWorktree(false);
+
+  const project = yield* configProject({
+    'harness.config.ts': configWith(BY_DEFAULT),
+  });
+
+  return (line: string) => {
+    const command = filled(line, {
+      main,
+      unentered: '',
+    });
+
+    return runBundledBinIn(project, ['hook', 'PreToolUse'], hookPayloadOf(bashIn(worktree, command)));
+  };
 });
 
 /**
