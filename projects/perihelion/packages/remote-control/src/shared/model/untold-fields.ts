@@ -60,12 +60,25 @@ const hasEncodingChecks = (ast: SchemaAST.AST) => {
 };
 
 /**
+ * Whether a node takes values it has no name or kind for: a record, whose fields are not named, or any value at all.
+ */
+const isOpen = (ast: SchemaAST.AST) => {
+  if (SchemaAST.isObjects(ast)) {
+    return Array.isReadonlyArrayNonEmpty(ast.indexSignatures);
+  }
+
+  return SchemaAST.isUnknown(ast) || SchemaAST.isAny(ast);
+};
+
+/**
  * Whether the JSON Schema document of a node says what the node takes. It does not say a type of its own
  * (`Schema.URL`), nor a value decoded from another form (`Schema.FiniteFromString`): it writes each as the plain value
- * of that form. Of the checks, those of a whole object are let through, since its fields' descriptions tell them.
+ * of that form. Nor does it name what a record or a value of any kind (`Schema.Unknown`) takes: a record of such values
+ * reads as an object of no field. Of the checks, those of a whole struct are let through, since its fields'
+ * descriptions tell them.
  */
 const isTold = (ast: SchemaAST.AST) => {
-  if (SchemaAST.isDeclaration(ast)) {
+  if (SchemaAST.isDeclaration(ast) || isOpen(ast)) {
     return false;
   }
 

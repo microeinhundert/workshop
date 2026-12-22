@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Function, Schema } from 'effect';
 
+import { requireStageFields } from '#src/shared/model/stage-fields.ts';
 import { requireLevel, unreadMessage } from '#tests/helpers/level-field.ts';
 
 /**
@@ -20,7 +21,68 @@ interface Step {
   readonly next: readonly Step[];
 }
 
+/**
+ * Schemas that say nothing of what their values are: records, whose fields have no names to print, and values of any
+ * kind.
+ */
+const OPEN_VALUES = [
+  {
+    schema: Schema.Record(Schema.String, Schema.Unknown),
+    what: 'a record of unknown values',
+  },
+  {
+    schema: Schema.Record(Schema.String, Schema.Any),
+    what: 'a record of any values',
+  },
+  {
+    schema: Schema.Record(Schema.String, Schema.Never),
+    what: 'a record of no values',
+  },
+  {
+    schema: Schema.Record(Schema.String, Schema.Finite),
+    what: 'a record of numbers',
+  },
+  {
+    schema: Schema.Unknown,
+    what: 'an unknown value',
+  },
+  {
+    schema: Schema.Any,
+    what: 'any value',
+  },
+];
+
 describe('untoldFields', () => {
+  it.each(OPEN_VALUES)('has the read of a field fail: $what', ({ schema }) => {
+    assert.include(unreadMessage(requireLevel(schema)), 'says more of level than');
+  });
+
+  it.each(OPEN_VALUES)('has the read of a list fail, naming its field: $what', ({ schema }) => {
+    assert.include(unreadMessage(requireLevel(Schema.Array(schema))), 'says more of level than');
+  });
+
+  it.each(OPEN_VALUES)('has the read of a whole command fail: $what', ({ schema }) => {
+    const fields = requireStageFields({
+      client: schema,
+      wire: Schema.Struct({}),
+    });
+
+    assert.include(unreadMessage(fields), 'says more of the whole object than');
+  });
+
+  it.each([
+    {
+      schema: Schema.Struct({}),
+      what: 'a field',
+    },
+    {
+      schema: Schema.Array(Schema.Struct({})),
+      what: 'a list’s element',
+    },
+  ])('has the read fail on a struct of no field, which would print as nothing: $what', ({ schema }) => {
+    assert.include(unreadMessage(requireLevel(schema)), 'What the client’s schema says of level');
+  });
+
   it.each([
     {
       schema: Schema.suspend(Function.constant(NOT_THREE)),

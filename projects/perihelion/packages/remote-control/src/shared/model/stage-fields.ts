@@ -332,10 +332,10 @@ const requireStageValue: ReadValue = (nodes) => {
  * whether it is whole, a list's most elements, and a field's words, default and description. Fails with
  * `StageFieldUnnamed` where the wire has no field of a client's field's name, and with `StageFieldUnread` where a
  * schema says something else, rather than leave it out: a check the document has (a least length, a union), one it
- * cannot have (a field's own `Schema.makeFilter`, a pattern's flags), an object of any fields, a value written in
- * another form, or a command that is no object. Two things alone pass: a check of a whole struct (an index beside a
- * bank), which the fields' descriptions tell, and a check whose `toJsonSchema` annotation answers a bare `{}`, which
- * says that it constrains nothing.
+ * cannot have (a field's own `Schema.makeFilter`, a pattern's flags), an object of any fields, a value of any kind, a
+ * value written in another form, or a command that is no object. Two things alone pass: a check of a whole struct (an
+ * index beside a bank), which the fields' descriptions tell, and a check whose `toJsonSchema` annotation answers a bare
+ * `{}`, which says that it constrains nothing.
  */
 export const requireStageFields = ({ client, wire }: StageStruct) => {
   return Result.gen(function* () {
