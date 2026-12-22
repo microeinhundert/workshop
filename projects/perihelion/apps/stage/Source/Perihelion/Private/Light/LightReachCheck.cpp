@@ -35,13 +35,21 @@ namespace
 	}
 
 	/**
+	 * Where a ray ends by the stage's triangles, from where its light begins; none where nothing stops it.
+	 */
+	TOptional<FLightStop> StopOf(const FLightStops& Stops, const FLightRays& Light, const FVector& Along)
+	{
+		return Stops.First(Light.Start + Light.Begins * Along, Along, Farthest - Light.Begins, Light.PassedOver);
+	}
+
+	/**
 	 * How far a ray runs by the stage's triangles, metres, `Farthest` where nothing stops it.
 	 */
 	double ReachOf(const FLightStops& Stops, const FLightRays& Light, const FVector& Along)
 	{
-		const TOptional<FLightStop> Stop = Stops.First(Light.Start, Along, Farthest, Light.PassedOver);
+		const TOptional<FLightStop> Stop = StopOf(Stops, Light, Along);
 
-		return Stop ? Stop->Distance : Farthest;
+		return Stop ? Light.Begins + Stop->Distance : Farthest;
 	}
 
 	/**
@@ -168,7 +176,7 @@ namespace Perihelion::LightReachCheck
 				const double Own = ReachOf(Stops, Light, Along);
 				++Found.Rays;
 
-				if (IsSame(Traced, Own))
+				if (IsSame(Traced, Own) || (Traced < Own && Stops.IsOnBody(Light.Start + Traced * Along)))
 				{
 					++Found.Same;
 				}
@@ -178,7 +186,7 @@ namespace Perihelion::LightReachCheck
 				}
 				else if (++Found.Apart <= MostNamed)
 				{
-					const TOptional<FLightStop> Stop = Stops.First(Light.Start, Along, Farthest, Light.PassedOver);
+					const TOptional<FLightStop> Stop = StopOf(Stops, Light, Along);
 					Found.Named.Add(FString::Printf(TEXT("a ray from %s along %s runs %.2f m, by the triangles %.2f m to %s"), *Light.Start.ToCompactString(), *Along.ToString(), Traced, Own, Stop ? *Stop->Piece.Component->GetName() : TEXT("nothing")));
 				}
 			}

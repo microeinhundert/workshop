@@ -2,8 +2,10 @@
 
 #if WITH_EDITOR
 
+#include "Algo/AnyOf.h"
 #include "Chaos/TriangleMeshImplicitObject.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkinnedMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Actor.h"
 #include "MaterialShared.h"
@@ -82,6 +84,14 @@ namespace Perihelion
 {
 	FLightStops::FLightStops(const AActor& Stage) : StageToWorld(Stage.GetActorTransform())
 	{
+		for (const USkinnedMeshComponent* const Body : TInlineComponentArray<USkinnedMeshComponent*>(&Stage))
+		{
+			if (Body->IsVisible() && Body->bVisibleInRayTracing)
+			{
+				Bodies.Add(Body->Bounds.GetBox());
+			}
+		}
+
 		for (const UStaticMeshComponent* const Component : TInlineComponentArray<UStaticMeshComponent*>(&Stage))
 		{
 			const Chaos::FTriangleMeshImplicitObject* const Triangles = Component->IsVisible() && StopsLight(*Component) ? TrianglesOf(*Component) : nullptr;
@@ -115,6 +125,15 @@ namespace Perihelion
 				}
 			}
 		}
+	}
+
+	bool FLightStops::IsOnBody(const FVector& Point) const
+	{
+		const FVector InWorld = StageToWorld.TransformPosition(StageSpace::Position(Point));
+
+		return Algo::AnyOf(Bodies, [&InWorld](const FBox& Body) {
+			return Body.IsInsideOrOn(InWorld);
+		});
 	}
 
 	TOptional<FLightStop> FLightStops::First(const FVector& Start, const FVector& Direction, const double Reach, const FLightPiece& PassedOver) const

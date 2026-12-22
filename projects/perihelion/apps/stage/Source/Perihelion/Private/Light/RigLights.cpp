@@ -10,7 +10,9 @@ namespace Perihelion::RigLights
 {
 	namespace
 	{
-		/** The solid angle of a cone of a full angle, steradians: 2π(1 - cos θ) for its half angle θ. */
+		/**
+		 * The solid angle of a cone of a full angle, steradians: 2π(1 - cos θ) for its half angle θ.
+		 */
 		double SolidAngle(const double Zoom)
 		{
 			return 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(Zoom / 2.0)));
@@ -62,6 +64,44 @@ namespace Perihelion::RigLights
 	FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light)
 	{
 		return BeamFor(Pose, Light, ThrowFor(Pose));
+	}
+
+	double LastLanding(const FHeadBeam& Beam)
+	{
+		constexpr int32 Edges = 12;
+		FVector Side;
+		FVector Up;
+		Beam.Axis.FindBestAxisVectors(Side, Up);
+		double Last = Beam.End;
+
+		for (int32 Edge = 0; Edge < Edges; ++Edge)
+		{
+			const double Turn = UE_DOUBLE_TWO_PI * Edge / Edges;
+			const FVector Way = Beam.Axis + Beam.TanHalfAngle * (FMath::Cos(Turn) * Side + FMath::Sin(Turn) * Up);
+			const double Landed = LaserBeams::ReachInHall(Beam.Apex + Beam.Start * Way, Way.GetSafeNormal());
+			Last = FMath::Max(Last, Beam.Start + FMath::Min(Landed, Reach) / Way.Size());
+		}
+
+		return Last;
+	}
+
+	FLightRays RaysOf(const FHeadBeam& Beam, const FVector& ImageRight, const int32 Head)
+	{
+		using namespace LightReachLayout;
+
+		constexpr int32 TilesPerRow = ReachWidth / HeadSamples;
+		const FVector Right = Beam.TanHalfAngle * ImageRight;
+		// The plan is the mirror image of the world the images are laid out in, so its up is crossed the other way
+		// round.
+		const FVector Up = Right ^ Beam.Axis;
+
+		return {.Texel = FIntPoint(Head % TilesPerRow * HeadSamples, HeadRows + Head / TilesPerRow * HeadSamples),
+			.Size = FIntPoint(HeadSamples, HeadSamples),
+			.Start = Beam.Apex,
+			.First = Beam.Axis - Right - Up,
+			.Across = 2.0 * Right,
+			.Up = 2.0 * Up,
+			.Begins = Beam.Start};
 	}
 
 	double PoolCandelas(const FHeadLight& Light, const FHeadBeam& Beam)

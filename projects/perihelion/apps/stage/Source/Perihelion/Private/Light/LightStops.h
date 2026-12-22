@@ -60,6 +60,12 @@ namespace Perihelion
 		TOptional<FLightStop> First(const FVector& Start, const FVector& Direction, double Reach, const FLightPiece& PassedOver = {}) const;
 
 		/**
+		 * Whether a point of the stage plan lies on a posed body, such as the performer: it stops light in the
+		 * ray-traced scene, but its skin has no collision whose triangles could say where.
+		 */
+		bool IsOnBody(const FVector& Point) const;
+
+		/**
 		 * The components that stop light, by name, each once.
 		 */
 		TArray<FString> Components() const;
@@ -110,6 +116,11 @@ namespace Perihelion
 		 * The pieces.
 		 */
 		TArray<FStop> Stops;
+
+		/**
+		 * The bounds of the posed bodies in the ray-traced scene, in Unreal's world.
+		 */
+		TArray<FBox> Bodies;
 
 		/**
 		 * From the stage's frame to the world.

@@ -26,7 +26,7 @@ class UTextureRenderTarget2D;
  * Each head's optical train (`FixtureOptics`) shapes its light: a head whose image is more than a disc takes a tile of
  * the images' atlas, which the rig creates at play, shared by every head with the same image and drawn only in a frame
  * its image changed; its spot light projects the tile through the tile's light function, and its beam reads it. The
- * engine's light function atlas holds a slot for every tile beside the wall's (`FixtureOptics::LightFunctionSlots`, in
+ * engine's light function atlas holds a slot for every tile (`FixtureOptics::LightFunctionSlots`, in
  * `Config/DefaultEngine.ini`), and the rig logs an error in a frame it would not.
  *
  * A frame sets only what changed: a head whose channels, reported positions (wheels, prism arm, strobe clock) and
@@ -51,6 +51,11 @@ public:
 	 * set's spot alone where the show is solo (`Show.bIsSolo`).
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+	/**
+	 * Asks where each lit head's beam ends: its shaft stops at the first solid thing and runs on beside it.
+	 */
+	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
 
 	/**
 	 * What follows the view and the console rather than the show, each tick: which lights cast shadows near the view,
@@ -119,8 +124,7 @@ private:
 	void DrawTiles();
 
 	/**
-	 * Logs an error, once, in a frame whose projected tiles and the wall's share
-	 * (`FixtureOptics::LightFunctionSlots::WallRegions`) outnumber the engine's light function atlas's slots: the
+	 * Logs an error, once, in a frame whose projected tiles outnumber the engine's light function atlas's slots: the
 	 * engine then lights the lights past its last slot unshaped, and says so nowhere in the log.
 	 */
 	void GuardLightFunctionSlots();
@@ -207,6 +211,11 @@ private:
 	 * The image each head's beam carried in the last frame.
 	 */
 	TArray<Perihelion::RigLights::FShownImage> HeadImages;
+
+	/**
+	 * Each head's beam as drawn in the last frame, without a width where the head is dark.
+	 */
+	TArray<Perihelion::RigLights::FHeadBeam> HeadBeams;
 
 	/**
 	 * Whether a CO2 jet's fog stood in the air in the last frame.

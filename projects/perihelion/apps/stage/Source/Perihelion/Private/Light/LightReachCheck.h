@@ -39,7 +39,7 @@ namespace Perihelion::LightReachCheck
 		int32 Rays = 0;
 
 		/**
-		 * How many ended in the same place, within the tolerance.
+		 * How many ended in the same place, within the tolerance, or on a posed body (`FLightStops::IsOnBody`).
 		 */
 		int32 Same = 0;
 

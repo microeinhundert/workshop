@@ -4,6 +4,7 @@
 
 #include "FixtureOptics.h"
 #include "LensLight.h"
+#include "LightReach.h"
 #include "RigLayout.h"
 #include "ShowFrame.h"
 
@@ -36,9 +37,16 @@ namespace Perihelion::RigLights
 	 * image's right (3; its up is the axis crossed with it), the image's tile in the images' atlas (-1 for a disc,
 	 * `FixtureOptics`), the share of the field a disc is flat over, the focus distance, the frosts' share and spread, a
 	 * Gaussian's deviation over the field's radius, and where from and to along the axis the jets' fog cuts the beam
-	 * and the share of its light that passes (3, `BeamCut`).
+	 * and the share of its light that passes (3, `BeamCut`), and which head it is, whose tile of the reach texture says
+	 * where its light ends (`RaysOf`).
 	 */
-	inline constexpr int32 BeamDataFloats = 23;
+	inline constexpr int32 BeamDataFloats = 24;
+
+	/**
+	 * The texture parameter of the beams' material that the rig sets to the stage's reach texture
+	 * (`UPerihelionLightReach`).
+	 */
+	inline constexpr const TCHAR* ReachesParameter = TEXT("Reaches");
 
 	/**
 	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each lens scatters, seen from
@@ -306,6 +314,19 @@ namespace Perihelion::RigLights
 	 * The beam a head throws from where it stands with its light, to the hall's surface its axis meets.
 	 */
 	PERIHELION_API FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light);
+
+	/**
+	 * How far along its axis from the apex the last of a beam's light lands on the hall, metres: a beam that meets a
+	 * surface at a slant runs on past where its middle lands.
+	 */
+	PERIHELION_API double LastLanding(const FHeadBeam& Beam);
+
+	/**
+	 * The rays that find where a head's beam ends (`UPerihelionLightReach`): a square of them over its field, from its
+	 * image's lower left, in the head's tile of the reach texture (`LightReachLayout`). They start at the beam's apex
+	 * and count from its lens on.
+	 */
+	PERIHELION_API FLightRays RaysOf(const FHeadBeam& Beam, const FVector& ImageRight, int32 Head);
 
 	/**
 	 * The intensity the head's spot light carries to where its beam lands, candela: the light's, less what the haze

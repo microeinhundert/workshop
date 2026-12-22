@@ -150,6 +150,22 @@ private:
 				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
 			});
 
+			It(TEXT("is what stands past where the light begins, its reach measured from where the ray starts"), [this]() {
+				const FLightStops Stops(*Stage);
+				// From behind the back wall, as a beam's apex may lie behind what its head hangs on, to the front.
+				const FVector Start(2.0, 21.0, VenueLayout::BackWall + 1.0);
+				const FLightRays Beam = {.Start = Start, .First = -FVector::ZAxisVector, .Begins = 3.0};
+				const TOptional<FLightStop> Stop = Stops.First(Start - 3.0 * FVector::ZAxisVector, -FVector::ZAxisVector, 200.0);
+				TArray<float> Reaches;
+				Reaches.Init(LightReachLayout::NothingMet, LightReachLayout::ReachWidth * LightReachLayout::ReachHeight);
+
+				if (TestTrue(TEXT("Something is met past the wall"), Stop.IsSet()))
+				{
+					Reaches[0] = static_cast<float>(100.0 * (3.0 + Stop->Distance));
+					TestEqual(TEXT("The same as from where it begins"), LightReachCheck::Compare(MakeArrayView(&Beam, 1), Reaches, Stops).Same, 1);
+				}
+			});
+
 			It(TEXT("stops a ray on the back wall where the drawings have it, and passes over a piece it is told to"), [this]() {
 				const FLightStops Stops(*Stage);
 				const FVector Start(2.0, 21.0, 60.0);

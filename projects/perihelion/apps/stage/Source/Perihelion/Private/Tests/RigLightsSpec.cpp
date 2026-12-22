@@ -3,14 +3,18 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "StaticMeshResources.h"
 
 #include "FixtureAim.h"
 #include "FixtureColor.h"
 #include "FixturePersonality.h"
 #include "LaserBeams.h"
 #include "LensLight.h"
+#include "Light/RigLightsPart.h"
+#include "LightReach.h"
 #include "PerihelionStage.h"
 #include "RigLayout.h"
 #include "RigLights.h"
@@ -85,6 +89,34 @@ static Perihelion::FFixtureState Head(const double Dimmer, const double Shutter,
 	State.Magenta = Flags.Magenta;
 	State.Yellow = Flags.Yellow;
 	return State;
+}
+
+/**
+ * How many faces of a mesh a ray from a point meets on the side the renderer draws, in the mesh's own frame.
+ */
+static int32 FacesSeen(const UStaticMesh& Mesh, const FVector& Eye, const FVector& Way)
+{
+	const FStaticMeshLODResources& Drawn = Mesh.GetRenderData()->LODResources[0];
+	const FIndexArrayView Corners = Drawn.IndexBuffer.GetArrayView();
+	int32 Faces = 0;
+
+	for (int32 First = 0; First < Corners.Num(); First += 3)
+	{
+		const FVector A(Drawn.VertexBuffers.PositionVertexBuffer.VertexPosition(Corners[First]));
+		const FVector B(Drawn.VertexBuffers.PositionVertexBuffer.VertexPosition(Corners[First + 1]));
+		const FVector C(Drawn.VertexBuffers.PositionVertexBuffer.VertexPosition(Corners[First + 2]));
+		// The engine draws a triangle where its corners run clockwise as seen, which this normal faces.
+		const FVector Normal = (C - A) ^ (B - A);
+		FVector Met;
+		FVector MetNormal;
+
+		if (Normal.Dot(Way) < 0.0 && FMath::SegmentTriangleIntersection(Eye, Eye + 1000.0 * Way, A, B, C, Met, MetNormal))
+		{
+			++Faces;
+		}
+	}
+
+	return Faces;
 }
 
 /**
@@ -223,7 +255,7 @@ void TestBeamsDraw(const Perihelion::FShowFrame& Frame, const UInstancedStaticMe
 
 		const bool bIsBright = TestTrue(FString::Printf(TEXT("Head %d's beam's intensity"), Index), FLinearColor(Data[9], Data[10], Data[11]).Equals(Intensity, static_cast<float>(Light.Candelas) * 1e-5f));
 		const bool bIsPlaced = TestTrue(FString::Printf(TEXT("Head %d's beam's apex"), Index), FVector(Data[0], Data[1], Data[2]).Equals(Apex, Millimetre));
-		const bool bIsLong = TestEqual(FString::Printf(TEXT("Head %d's beam's end, centimetres"), Index), static_cast<double>(Data[8]), Beam.End * StageSpace::CentimetresPerMetre, 0.5);
+		const bool bIsLong = TestEqual(FString::Printf(TEXT("Head %d's beam's end, centimetres"), Index), static_cast<double>(Data[8]), RigLights::LastLanding(Beam) * StageSpace::CentimetresPerMetre, 0.5);
 		Lit += bIsBright && bIsPlaced && bIsLong ? 1 : 0;
 	}
 
@@ -627,6 +659,38 @@ void FRigLightsSpec::DescribeHead()
 			const RigLights::FHeadBeam Beam = RigLights::BeamFor(RigLights::FHeadPose(), RigLights::LightFor(Head(1.0, 1.0, 5.0)));
 			TestEqual(TEXT("The beam's radius at the lens, metres"), Beam.Start * Beam.TanHalfAngle, 0.09, 1e-9);
 		});
+
+		It(TEXT("runs on past where its middle lands on a slant, to where the last of its light does"), [this]() {
+			// A beam 10 degrees wide from 5 m over the deck, 30 degrees below level toward the audience: its middle
+			// lands 10 m on, its upper edge, 25 degrees below level, 11.8 m on, which is 11.8 m along the axis less a
+			// little for its own slant.
+			const double HalfAngle = FMath::DegreesToRadians(5.0);
+			const FVector Axis(0.0, -0.5, FMath::Sqrt(0.75));
+			RigLights::FHeadBeam Beam = {.Apex = FVector(0.0, 5.0 + 1.47, -14.0), .Axis = Axis, .TanHalfAngle = FMath::Tan(HalfAngle), .Start = 1.0};
+			Beam.End = Beam.Start + LaserBeams::ReachInHall(Beam.Apex + Axis, Axis);
+			const double Last = RigLights::LastLanding(Beam);
+
+			TestEqual(TEXT("The middle, metres"), Beam.End, 10.0, 0.05);
+			TestEqual(TEXT("The last, metres along the axis"), Last, 5.0 / FMath::Sin(FMath::DegreesToRadians(25.0)) * FMath::Cos(HalfAngle), 0.15);
+		});
+	});
+
+	Describe(TEXT("RaysOf"), [this]() {
+		It(TEXT("spreads a tile of rays over the beam's field, from its image's lower left to its upper right, and counts from the lens"), [this]() {
+			using namespace LightReachLayout;
+
+			// The image's right is the beam crossed with its top, as the rig hangs it.
+			const RigLights::FHeadBeam Beam = {.Apex = FVector(1.0, 9.0, 2.0), .Axis = FVector::ZAxisVector, .TanHalfAngle = 0.1, .Start = 0.9, .End = 20.0};
+			const FVector Right = FVector::ZAxisVector ^ FVector::YAxisVector;
+			const FLightRays Rays = RigLights::RaysOf(Beam, Right, 65);
+
+			TestEqual(TEXT("The 66th head's tile"), Rays.Texel, FIntPoint(HeadSamples, HeadRows + HeadSamples));
+			TestEqual(TEXT("Rays"), Rays.Size, FIntPoint(HeadSamples, HeadSamples));
+			TestEqual(TEXT("They start at the apex"), Rays.Start, Beam.Apex, 1e-9);
+			TestEqual(TEXT("They count from the lens"), Rays.Begins, 0.9, 1e-9);
+			TestEqual(TEXT("The first"), Rays.Direction(FIntPoint(0, 0)), (FVector::ZAxisVector - 0.1 * Right - 0.1 * FVector::YAxisVector).GetSafeNormal(), 1e-9);
+			TestEqual(TEXT("The last"), Rays.Direction(FIntPoint(HeadSamples - 1, HeadSamples - 1)), (FVector::ZAxisVector + 0.1 * Right + 0.1 * FVector::YAxisVector).GetSafeNormal(), 1e-9);
+		});
 	});
 }
 
@@ -698,6 +762,33 @@ void FRigLightsSpec::DescribeRig()
 			}
 		});
 
+		It(TEXT("draw one face of a beam's cone along every way to look from inside it, along the beam as well as across, so a camera in a beam sees no hole in it"), [this]() {
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (TestNotNull(TEXT("The beams (the Generator wrote their mesh)"), Beams))
+			{
+				// A third of the way along the cone, off its axis; its end lies a metre from its apex.
+				const FVector Eye = StageSpace::Position(FVector(0.04, 0.03, 0.33));
+				constexpr int32 Ways = 500;
+				int32 Holes = 0;
+				int32 Twice = 0;
+
+				for (int32 Way = 0; Way < Ways; ++Way)
+				{
+					// Even over the sphere, by the golden angle.
+					const double Up = 1.0 - 2.0 * (Way + 0.5) / Ways;
+					const double Turn = UE_DOUBLE_PI * (3.0 - FMath::Sqrt(5.0)) * Way;
+					const double Across = FMath::Sqrt(1.0 - Up * Up);
+					const int32 Faces = FacesSeen(*Beams->GetStaticMesh(), Eye, FVector(Across * FMath::Cos(Turn), Across * FMath::Sin(Turn), Up));
+					Holes += Faces == 0 ? 1 : 0;
+					Twice += Faces > 1 ? 1 : 0;
+				}
+
+				TestEqual(TEXT("Ways with no face"), Holes, 0);
+				TestEqual(TEXT("Ways with more than one"), Twice, 0);
+			}
+		});
+
 		It(TEXT("aim, place, colour and dim every light as its head's channels say, at the busiest and a quiet moment of the show"), [this]() {
 			TestLightsShow(41.75);
 			TestLightsShow(82.0);
@@ -723,6 +814,115 @@ void FRigLightsSpec::DescribeRig()
 			if (TestNotNull(TEXT("The beams"), Beams))
 			{
 				TestApronShares(*Beams);
+			}
+		});
+
+		It(TEXT("say of each head which tile its beam shows and which way its image's right is, and of an open one that it is a disc"), [this]() {
+			Show(ApronGoboFrame());
+			const UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (!TestNotNull(TEXT("The rig"), Rig) || !TestNotNull(TEXT("The beams"), Beams))
+			{
+				return;
+			}
+
+			for (const int32 Index : {0, FixtureGroupSizes[0] - 1, FixtureGroupSizes[0]})
+			{
+				const RigLights::FShownImage Shown = Rig->ShownImage(Index);
+				const float* const Data = &Beams->PerInstanceSMCustomData[Index * RigLights::BeamDataFloats];
+				const FVector Right = Beams->GetComponentTransform().TransformVectorNoScale(StageSpace::Direction(Shown.Right));
+
+				TestEqual(FString::Printf(TEXT("Head %d's tile, as its shaft reads it"), Index), Shown.Tile, FMath::RoundToInt32(Data[15]));
+				TestEqual(FString::Printf(TEXT("Head %d's image's right, as its shaft reads it"), Index), Right, FVector(Data[12], Data[13], Data[14]), 1e-5);
+				TestEqual(FString::Printf(TEXT("Head %d has a tile"), Index), Shown.Tile >= 0, Index < FixtureGroupSizes[0]);
+			}
+
+			TestEqual(TEXT("A head the rig does not have"), Rig->ShownImage(FixtureCount).Tile, -1);
+		});
+
+		It(TEXT("lose the same share of a beam's shaft and of its pool to a CO2 jet's fog in its way, and give it back once the fog is gone"), [this]() {
+			const FShowFrame Fogged = Score::FrameAt(61.0, false);
+			FShowFrame Clear = Fogged;
+
+			for (FCo2JetState& Jet : Clear.Show.Effects.Devices.Co2Jets)
+			{
+				Jet.Shot.bHasFired = false;
+			}
+
+			/**
+			 * The heads' intensities, candela.
+			 */
+			const auto Candelas = [this]() {
+				TArray<double> All;
+
+				for (int32 Index = 0; Index < FixtureCount; ++Index)
+				{
+					All.Add(Find<USpotLightComponent>(FString::Printf(TEXT("FixtureLight%03d"), Index))->Intensity);
+				}
+
+				return All;
+			};
+
+			Show(Clear);
+			const TArray<double> Whole = Candelas();
+			Show(Fogged);
+			const TArray<double> Lost = Candelas();
+			const UInstancedStaticMeshComponent* const Beams = Find<UInstancedStaticMeshComponent>(TEXT("FixtureBeams"));
+
+			if (!TestNotNull(TEXT("The beams"), Beams))
+			{
+				return;
+			}
+
+			int32 Dimmed = 0;
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				// A dark head's light keeps its last intensity, unseen.
+				if (Design(Clear, Index).bIsLit)
+				{
+					const double Passes = Beams->PerInstanceSMCustomData[Index * RigLights::BeamDataFloats + 22];
+					Dimmed += Passes < 0.8 ? 1 : 0;
+					TestEqual(FString::Printf(TEXT("Head %d's pool against its shaft"), Index), Lost[Index] / Whole[Index], Passes, 0.02);
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("%d beams lose a fifth or more"), Dimmed), Dimmed > 0);
+
+			Show(Clear);
+			const TArray<double> Back = Candelas();
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				TestEqual(FString::Printf(TEXT("Head %d's light once the fog is gone"), Index), Back[Index], Whole[Index], Whole[Index] * 0.02);
+			}
+		});
+
+		It(TEXT("ask where each lit head's beam ends, from its own housing on, and nothing for a dark one"), [this]() {
+			const FShowFrame Frame = Score::FrameAt(41.75, false);
+			Show(Frame);
+			UPerihelionRigLightsPart* const Rig = Stage->FindComponentByClass<UPerihelionRigLightsPart>();
+			UPerihelionLightReach* const Reach = NewObject<UPerihelionLightReach>(Stage);
+
+			if (!TestNotNull(TEXT("The rig"), Rig))
+			{
+				return;
+			}
+
+			Rig->ShowLight(Frame, *Reach);
+			int32 Lit = 0;
+
+			for (int32 Index = 0; Index < FixtureCount; ++Index)
+			{
+				Lit += Design(Frame, Index).bIsLit ? 1 : 0;
+			}
+
+			TestEqual(TEXT("Lights asked for"), Reach->Asked().Num(), Lit);
+
+			for (const FLightRays& Rays : Reach->Asked())
+			{
+				TestTrue(TEXT("Its housing is passed over"), Rays.PassedOver.Component == Find<UInstancedStaticMeshComponent>(TEXT("FixtureHeads")) && Design(Frame, Rays.PassedOver.Instance).bIsLit);
 			}
 		});
 

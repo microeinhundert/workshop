@@ -863,11 +863,19 @@ void FLaserBeamsSpec::Define()
 			Stage->SetTransport(Transport);
 			Stage->Tick(1.0f / 60.0f);
 			const FLightStops Stops(*Stage);
+			int32 Lasers = 0;
 			int32 Near = 0;
 			int32 Others = 0;
 
 			for (const FLightRays& Rays : Stage->Reaches().Asked())
 			{
+				// The moving heads ask for theirs below the lasers' rows.
+				if (Rays.Texel.Y >= LightReachLayout::HeadRows)
+				{
+					continue;
+				}
+
+				++Lasers;
 				const FLaserProjector* const Projector = RigLayout::LaserProjectors().FindByPredicate([&Rays](const FLaserProjector& Candidate) {
 					return Candidate.Aperture().Equals(Rays.Start, Millimetre);
 				});
@@ -876,7 +884,7 @@ void FLaserBeamsSpec::Define()
 				Near += Stops.First(Rays.Start, Rays.Direction(FIntPoint(Rays.Size.X / 2, 0)), 0.5, Rays.PassedOver).IsSet() ? 1 : 0;
 			}
 
-			TestTrue(TEXT("Lights"), Stage->Reaches().Asked().Num() > 100);
+			TestTrue(TEXT("Lights"), Lasers > 100);
 			TestEqual(TEXT("Lights that pass over anything but the housing they leave"), Others, 0);
 			TestEqual(TEXT("Lights that end within half a metre of their aperture"), Near, 0);
 		});

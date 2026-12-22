@@ -49,6 +49,11 @@ struct FLightReachPatch
 	 * Which instance of that component it passes over.
 	 */
 	uint PassedInstance;
+
+	/**
+	 * How far along each ray its light begins: what stands before that is not in its way.
+	 */
+	float Begins;
 };
 
 /**
@@ -121,7 +126,7 @@ void Trace(uint3 Group : SV_GroupID, uint Thread : SV_GroupIndex)
 	FRayDesc Ray;
 	Ray.Origin = DFFastAddDemote(Patch.Origin, PrimaryView.PreViewTranslation);
 	Ray.Direction = normalize(Patch.Corner + Along.x * Patch.Across + Along.y * Patch.Up);
-	Ray.TMin = 0.0;
+	Ray.TMin = Patch.Begins;
 	Ray.TMax = NothingMet;
 
 	float Reach = NothingMet;
