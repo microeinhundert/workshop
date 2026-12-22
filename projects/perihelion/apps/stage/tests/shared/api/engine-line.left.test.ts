@@ -132,7 +132,10 @@ layer(NodeServices.layer, {
       const told = yield* TestConsole.errorLines;
 
       assert.strictEqual(signal, 'SIGTERM');
-      assert.deepStrictEqual(told, ['Waiting for the engine line, which lets one engine run of the host go at a time: ahead of the editor is the capture in /elsewhere (killed, but its program still runs).', 'The editor took its turn after 2s.']);
+      assert.deepStrictEqual(told, [
+        'Waiting for the engine line, which lets one engine run of the host go at a time: ahead of the editor is the capture in /elsewhere (its command line has ended, but its program still runs).',
+        'The editor took its turn after 2s.',
+      ]);
     });
   });
 });

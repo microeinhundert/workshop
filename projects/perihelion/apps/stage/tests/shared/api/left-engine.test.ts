@@ -1,9 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { assertFailure } from '@effect/vitest/utils';
 import { failing } from '@microeinhundert/test-kit';
 import { Duration, Effect, Function, pipe, String } from 'effect';
 
 import { isEngineLeftBy } from '#src/shared/api/left-engine.ts';
+import { ProcessListUnanswered } from '#src/shared/model/engine-line-failures.ts';
 import { leftProgram } from '#tests/helpers/left-program.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -75,12 +77,16 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('counts as running where the system’s process list does not answer', () => {
+  it.effect('is not known, with the reason, where the system’s process list does not answer', () => {
     return Effect.gen(function* () {
       const { result } = yield* withScriptedProcesses(isEngineLeftBy('any'), Function.constant(failing('')));
-      const isLeft = yield* Effect.fromResult(result);
 
-      assert.isTrue(isLeft);
+      assertFailure(
+        result,
+        ProcessListUnanswered.make({
+          message: 'it ended with exit code 1',
+        }),
+      );
     });
   });
 });

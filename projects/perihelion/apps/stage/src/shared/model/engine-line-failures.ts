@@ -22,6 +22,19 @@ export class EngineLineBusy extends Schema.TaggedError<
 }
 
 /**
+ * The system's process list did not say what it was asked, so whether a process lives is not known. The message says
+ * why, to go on a sentence (`it had not finished after 10s`).
+ */
+export class ProcessListUnanswered extends Schema.TaggedError<
+  ProcessListUnanswered,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProcessListUnanswered', {
+  message: Schema.String,
+}) {}
+
+/**
  * The engine line's folder could not be read or written, so no engine run could take its turn.
  */
 export class EngineLineUnusable extends Schema.TaggedError<

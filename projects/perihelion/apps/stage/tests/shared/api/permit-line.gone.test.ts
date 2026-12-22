@@ -193,7 +193,7 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
       assert.strictEqual(ran, 'ran');
       assert.include(kept, LEFT_PERMIT);
       assert.deepStrictEqual(Array.dedupe(names), [pipe(LEFT_PERMIT, String.replace('.permit', ''))]);
-      assert.deepStrictEqual(told, ['the capture (killed, but its program still runs)']);
+      assert.deepStrictEqual(told, ['the capture (its command line has ended, but its program still runs)']);
       assert.deepStrictEqual(left, []);
     });
   });

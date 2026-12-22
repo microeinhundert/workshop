@@ -1,10 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { failing, HANGING, printing, type ProcessAnswer, UNSTARTABLE } from '@microeinhundert/test-kit';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { failing, HANGING, printing, type ProcessAnswer, signalled, UNSTARTABLE } from '@microeinhundert/test-kit';
 import { Array, DateTime, Duration, Effect, Fiber, Function, Option, pipe } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { livesSince } from '#src/shared/api/process-life.ts';
+import { ProcessListUnanswered } from '#src/shared/model/engine-line-failures.ts';
 import { GONE_PROCESS, HOST_PROCESS } from '#tests/helpers/permit-files.ts';
 import { withScriptedProcesses } from '#tests/helpers/stage-fixtures.ts';
 
@@ -76,32 +78,53 @@ layer(NodeServices.layer)('Whether a process lives since a moment', (it) => {
     {
       answer: failing(''),
       how: 'ends with an exit code',
+      reason: 'it ended with exit code 1',
     },
     {
-      answer: printing('no date'),
+      answer: printing('no date\n'),
       how: 'prints no date',
+      reason: 'it printed no start of process 1: no date',
     },
     {
-      answer: UNSTARTABLE,
-      how: 'cannot be started',
+      answer: signalled('SIGKILL'),
+      how: 'is ended by a signal',
+      reason: 'it was ended by SIGKILL',
     },
-  ])('is yes where the process list $how, since the process then counts as the same', ({ answer }) => {
+  ])('is not known, with the reason, where the process list $how', ({ answer, reason }) => {
     return Effect.gen(function* () {
-      const { lives } = yield* hostLives(answer);
+      const failure = yield* Effect.flip(hostLives(answer));
 
-      assert.isTrue(lives);
+      deepStrictEqual(
+        failure,
+        ProcessListUnanswered.make({
+          message: reason,
+        }),
+      );
     });
   });
 
-  it.effect('is yes where the process list has not answered after ten seconds', () => {
+  it.effect('is not known, with the reason, where the process list cannot be started', () => {
     return Effect.gen(function* () {
-      const asking = yield* Effect.forkChild(hostLives(HANGING));
+      const failure = yield* Effect.flip(hostLives(UNSTARTABLE));
+
+      assert.include(failure.message, 'it could not be run: ');
+    });
+  });
+
+  it.effect('is not known, with the reason, where the process list has not answered after ten seconds', () => {
+    return Effect.gen(function* () {
+      const asking = yield* hostLives(HANGING).pipe(Effect.flip, Effect.forkChild);
 
       yield* TestClock.adjust(Duration.seconds(10));
 
-      const { lives } = yield* Fiber.join(asking);
+      const failure = yield* Fiber.join(asking);
 
-      assert.isTrue(lives);
+      deepStrictEqual(
+        failure,
+        ProcessListUnanswered.make({
+          message: 'it had not finished after 10s',
+        }),
+      );
     });
   });
 
