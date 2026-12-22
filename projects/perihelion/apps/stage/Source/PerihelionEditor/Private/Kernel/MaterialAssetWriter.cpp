@@ -86,12 +86,23 @@ namespace Perihelion
 		}
 
 		/**
-		 * The kinds of parameter an instance sets, with the names its spec sets of each.
+		 * One kind of parameter an instance sets.
 		 */
 		struct FParameterKind
 		{
+			/**
+			 * The kind, as the engine names it.
+			 */
 			EMaterialParameterType Type;
+
+			/**
+			 * What an error calls it.
+			 */
 			const TCHAR* Noun;
+
+			/**
+			 * The parameters of the kind that the instance's spec sets.
+			 */
 			TArray<FName> Names;
 		};
 
@@ -137,7 +148,14 @@ namespace Perihelion
 		 */
 		struct FPlatformCompile
 		{
+			/**
+			 * The material, or the instance whose permutation it is.
+			 */
 			UMaterialInterface* Material;
+
+			/**
+			 * The resource its shaders compile through, which `Release` lets go.
+			 */
 			FMaterialResourceStats* Resource;
 		};
 

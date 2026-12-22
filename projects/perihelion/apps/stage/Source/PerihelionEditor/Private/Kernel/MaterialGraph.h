@@ -208,6 +208,10 @@ namespace Perihelion
 		 * The graph's values point at it: a copy would leave them behind.
 		 */
 		FMaterialGraph(const FMaterialGraph&) = delete;
+
+		/**
+		 * Not assigned, for the same reason.
+		 */
 		FMaterialGraph& operator=(const FMaterialGraph&) = delete;
 
 		/**
@@ -453,9 +457,24 @@ namespace Perihelion
 		 */
 		FGraphValue ShowField(const TCHAR* Field);
 
+		/**
+		 * The material the expressions are made in.
+		 */
 		UMaterial& Material;
+
+		/**
+		 * The show's parameter collection, whose fields `ShowField` reads.
+		 */
 		UMaterialParameterCollection& ShowCollection;
+
+		/**
+		 * The expression that reads each field of the show, by the field's name.
+		 */
 		TMap<FString, FGraphValue> ShowFieldExpressions;
+
+		/**
+		 * What has failed so far, a sentence each.
+		 */
 		TArray<FString> Errors;
 	};
 }

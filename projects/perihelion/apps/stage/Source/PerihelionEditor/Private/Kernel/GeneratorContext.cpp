@@ -42,16 +42,36 @@
 #include "StageAssets.h"
 
 /**
- * The editor draws an asset's bulk data identifier at random when the bulk data first gets a payload
- * (`FEditorBulkData::UpdatePayloadImpl`) and offers no way to set it: the identifier, the functions that keep the bulk
- * data registry in step with it, and the bulk data of a texture's and a mesh's source are reached past their access,
- * with the engine's own means for it.
+ * A bulk data's identifier. The editor draws it at random when the bulk data first gets a payload
+ * (`FEditorBulkData::UpdatePayloadImpl`) and offers no way to set it, so it is reached past its access, with the
+ * engine's own means for it, as is everything of the engine's below that setting it takes.
  */
 UE_DEFINE_PRIVATE_MEMBER_PTR(FGuid, PerihelionBulkDataId, UE::Serialization::FEditorBulkData, BulkDataId);
+
+/**
+ * Takes a bulk data out of the editor's registry, which knows it by its identifier: called before the identifier
+ * changes.
+ */
 UE_DEFINE_PRIVATE_MEMBER_PTR(void(), PerihelionUnregisterBulkData, UE::Serialization::FEditorBulkData, Unregister);
+
+/**
+ * Puts a bulk data back into the registry under its new identifier, for the object that owns it.
+ */
 UE_DEFINE_PRIVATE_MEMBER_PTR(void(UObject*, const TCHAR*, bool), PerihelionRegisterBulkData, UE::Serialization::FEditorBulkData, Register);
+
+/**
+ * The bulk data of a texture's source image.
+ */
 UE_DEFINE_PRIVATE_MEMBER_PTR(UE::Serialization::FEditorBulkData, PerihelionTextureSourceBulkData, FTextureSource, BulkData);
+
+/**
+ * The bulk data of a mesh's description.
+ */
 UE_DEFINE_PRIVATE_MEMBER_PTR(UE::Serialization::FEditorBulkData, PerihelionMeshDescriptionBulkData, FMeshDescriptionBulkData, BulkData);
+
+/**
+ * The object that holds the description of a skeletal mesh's LOD.
+ */
 UE_DEFINE_PRIVATE_MEMBER_PTR(TObjectPtr<USkeletalMeshDescriptionBulkData>, PerihelionSkeletalMeshSourceBulkData, FSkeletalMeshSourceModel, MeshDescriptionBulkData);
 
 /**
@@ -225,11 +245,18 @@ namespace Perihelion
 		}
 
 		/**
-		 * A GUID held inside an asset, and the path that names where: the object's path and the property's.
+		 * A place inside an asset that holds a GUID.
 		 */
 		struct FGuidHolder
 		{
+			/**
+			 * The path that names the place: the object's, then the property's.
+			 */
 			FString Where;
+
+			/**
+			 * The GUID there, which is written in place.
+			 */
 			FGuid* Guid = nullptr;
 		};
 
@@ -314,13 +341,29 @@ namespace Perihelion
 			TArray<FGuidHolder> Holders;
 			TSet<FGuid> Foreign;
 			TSet<UObject*> ForeignObjects;
+
+			/**
+			 * Notes a place of the asset's own that holds a GUID.
+			 */
 			const auto Hold = [&Holders](const FString& Where, FGuid& Guid) {
 				Holders.Add({Where, &Guid});
 			};
+
+			/**
+			 * Notes a GUID an object outside the package holds.
+			 */
 			const auto Remember = [&Foreign](const FString&, FGuid& Guid) {
 				Foreign.Add(Guid);
 			};
+
+			/**
+			 * Follows no reference onward from an object outside the package.
+			 */
 			const auto Ignore = [](UObject*) {};
+
+			/**
+			 * Notes the GUIDs of an object the asset points at outside its package, once per object.
+			 */
 			const auto Reach = [&](UObject* const Object) {
 				if (Object && Object->GetPackage() != Package && !ForeignObjects.Contains(Object))
 				{

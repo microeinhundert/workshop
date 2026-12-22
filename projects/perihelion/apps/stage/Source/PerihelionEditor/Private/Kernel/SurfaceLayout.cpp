@@ -20,7 +20,14 @@ namespace Perihelion::SurfaceLayout
 		 */
 		struct FCorners
 		{
+			/**
+			 * Each corner's in the metres layer: metres along the surface.
+			 */
 			FVector2f Metres[3];
+
+			/**
+			 * Each corner's in the piece layer: 0 to 1 over the face or the piece.
+			 */
 			FVector2f Piece[3];
 		};
 
@@ -31,6 +38,9 @@ namespace Perihelion::SurfaceLayout
 		class FLayoutWriter
 		{
 		public:
+			/**
+			 * Empties both layers of a mesh, adding them where it has none; the mesh has to outlive the writer.
+			 */
 			explicit FLayoutWriter(UE::Geometry::FDynamicMesh3& Mesh) : Mesh(Mesh)
 			{
 				Mesh.EnableAttributes();
@@ -79,6 +89,9 @@ namespace Perihelion::SurfaceLayout
 			}
 
 		private:
+			/**
+			 * The mesh laid out.
+			 */
 			UE::Geometry::FDynamicMesh3& Mesh;
 
 			/**
@@ -115,10 +128,13 @@ namespace Perihelion::SurfaceLayout
 		}
 
 		/**
-		 * Whether angles (0 to 2π) straddle the seam at 0.
+		 * Whether three angles straddle the seam at 0 once each is taken from 0 to 2π.
 		 */
 		bool StraddlesSeam(const double A, const double B, const double C)
 		{
+			/**
+			 * An angle of -π to π as the same one of 0 to 2π.
+			 */
 			const auto Wrapped = [](const double Angle) {
 				return Angle < 0.0 ? Angle + UE_DOUBLE_TWO_PI : Angle;
 			};

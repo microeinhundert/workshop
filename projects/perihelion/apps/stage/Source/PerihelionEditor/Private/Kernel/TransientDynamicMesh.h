@@ -16,9 +16,19 @@ namespace Perihelion
 	class FTransientDynamicMesh
 	{
 	public:
+		/**
+		 * An empty mesh with a debug sink of its own.
+		 */
 		FTransientDynamicMesh();
 
+		/**
+		 * The mesh is emptied when this goes: a copy would lose it.
+		 */
 		FTransientDynamicMesh(const FTransientDynamicMesh&) = delete;
+
+		/**
+		 * Not assigned, for the same reason.
+		 */
 		FTransientDynamicMesh& operator=(const FTransientDynamicMesh&) = delete;
 
 		/**

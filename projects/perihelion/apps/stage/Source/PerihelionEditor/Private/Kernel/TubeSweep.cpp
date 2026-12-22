@@ -10,13 +10,28 @@ namespace Perihelion::TubeSweep
 	namespace
 	{
 		/**
-		 * A ring's frame: where it is, the line's direction there and the direction its first side points.
+		 * A ring's frame, in the space of the line it is swept along.
 		 */
 		struct FRing
 		{
+			/**
+			 * Where it is.
+			 */
 			FVector3d Centre;
+
+			/**
+			 * The line's direction there.
+			 */
 			FVector3d Tangent;
+
+			/**
+			 * The direction its first side points, square to the line.
+			 */
 			FVector3d Normal;
+
+			/**
+			 * How far along the line it is.
+			 */
 			double Along = 0.0;
 		};
 
@@ -109,6 +124,10 @@ namespace Perihelion::TubeSweep
 			}
 		}
 
+		/**
+		 * Adds a triangle by its vertices, its normals and its texture coordinates, which both layers count alike, in a
+		 * chart: 0 the side, 1 and 2 the caps.
+		 */
 		const auto AddTriangle = [&Tube, &Charts, Material](const UE::Geometry::FIndex3i& Vertices, const UE::Geometry::FIndex3i& NormalElements, const UE::Geometry::FIndex3i& UvElements, const int32 Chart) {
 			const int32 Triangle = Tube.AppendTriangle(Vertices, 0);
 			Tube.Attributes()->PrimaryNormals()->SetTriangle(Triangle, NormalElements);

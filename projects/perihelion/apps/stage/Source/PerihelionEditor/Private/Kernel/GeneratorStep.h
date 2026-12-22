@@ -9,15 +9,38 @@ namespace Perihelion
 
 	/**
 	 * When a step of the Generator runs among the steps it does not need (`FGeneratorStep::Needs` puts every step it
-	 * needs before it): a parameter collection, then textures, materials, meshes, the crowd and the map.
+	 * needs before it): the lower order first.
 	 */
 	namespace StepOrder
 	{
+		/**
+		 * The show's parameter collection, which every material graph reads.
+		 */
 		inline constexpr int32 ShowCollection = 100;
+
+		/**
+		 * The textures the materials sample.
+		 */
 		inline constexpr int32 Textures = 150;
+
+		/**
+		 * The materials the meshes are drawn with.
+		 */
 		inline constexpr int32 Materials = 200;
+
+		/**
+		 * The meshes of the venue and its props.
+		 */
 		inline constexpr int32 Meshes = 300;
+
+		/**
+		 * The crowd and the performer.
+		 */
 		inline constexpr int32 Crowd = 400;
+
+		/**
+		 * The stage's map, last.
+		 */
 		inline constexpr int32 Map = 900;
 	}
 

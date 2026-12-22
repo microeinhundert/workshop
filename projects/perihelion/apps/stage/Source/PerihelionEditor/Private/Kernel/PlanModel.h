@@ -49,15 +49,34 @@ namespace Perihelion
 		 */
 		static FPlanModel ForProp();
 
+		/**
+		 * An empty model that follows its shapes as finely as a detail says, each measure of which is over 0.
+		 */
 		explicit FPlanModel(const FPlanModelDetail& Detail);
+
+		/**
+		 * Lets go of the mesh and of the pieces kept to be reused.
+		 */
 		~FPlanModel();
 
 		/**
 		 * A model owns its mesh: a copy would share it.
 		 */
 		FPlanModel(const FPlanModel&) = delete;
+
+		/**
+		 * Not assigned from a copy, for the same reason.
+		 */
 		FPlanModel& operator=(const FPlanModel&) = delete;
+
+		/**
+		 * Takes another model's mesh; that model is not used again.
+		 */
 		FPlanModel(FPlanModel&&);
+
+		/**
+		 * Takes another model's mesh in place of its own; that model is not used again.
+		 */
 		FPlanModel& operator=(FPlanModel&&);
 
 		/**
@@ -176,14 +195,28 @@ namespace Perihelion
 		void AddPiece(const FTransform& Placement);
 
 		/**
-		 * The block made for a size, a radius and a material, which a repeated block reuses.
+		 * What makes one block another's twin wherever it stands.
 		 */
 		struct FBlockKey
 		{
+			/**
+			 * Its size, metres.
+			 */
 			FVector Size;
+
+			/**
+			 * The radius its edges are rounded with, metres.
+			 */
 			double Radius = 0.0;
+
+			/**
+			 * Its material id.
+			 */
 			int32 Material = 0;
 
+			/**
+			 * Whether two keys name the same block, to the last digit.
+			 */
 			bool operator==(const FBlockKey&) const = default;
 
 			friend uint32 GetTypeHash(const FBlockKey& Key)
@@ -192,6 +225,9 @@ namespace Perihelion
 			}
 		};
 
+		/**
+		 * How finely the pieces follow their shapes.
+		 */
 		FPlanModelDetail Detail;
 
 		/**

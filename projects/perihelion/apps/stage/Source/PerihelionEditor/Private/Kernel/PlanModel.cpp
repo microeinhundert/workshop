@@ -42,6 +42,10 @@ namespace Perihelion
 		 */
 		constexpr int32 MostHalvings = 12;
 
+		/**
+		 * The options of a primitive drawn with a material id, a polygroup to each of its faces where not said
+		 * otherwise.
+		 */
 		FGeometryScriptPrimitiveOptions PrimitiveOptions(const int32 Material, const EGeometryScriptPrimitivePolygroupMode Polygroups = EGeometryScriptPrimitivePolygroupMode::PerFace)
 		{
 			FGeometryScriptPrimitiveOptions Options;
@@ -149,9 +153,17 @@ namespace Perihelion
 
 			Curve.AutoSetTangents();
 
+			/**
+			 * The curve at a key: a control point's number, or a share of the way on to the next.
+			 */
 			const auto At = [&Curve](const double Key) {
 				return Curve.Eval(static_cast<float>(Key), TVector::ZeroVector);
 			};
+
+			/**
+			 * Adds the points of the curve between two keys, the first left out, halving the span until a chord will
+			 * do.
+			 */
 			const auto Sample = [&At, &Smooth, Tolerance, Step](const auto& Self, const double From, const double To, const int32 Halvings) -> void {
 				const TVector Start = At(From);
 				const TVector End = At(To);

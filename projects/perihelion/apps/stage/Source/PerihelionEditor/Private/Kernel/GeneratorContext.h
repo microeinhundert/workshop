@@ -22,9 +22,19 @@ namespace Perihelion
 	class FGeneratorContext
 	{
 	public:
+		/**
+		 * A run that has written nothing yet.
+		 */
 		FGeneratorContext();
 
+		/**
+		 * A run is one: a copy would save its assets and delete its maps twice.
+		 */
 		FGeneratorContext(const FGeneratorContext&) = delete;
+
+		/**
+		 * Not assigned, for the same reason.
+		 */
 		FGeneratorContext& operator=(const FGeneratorContext&) = delete;
 
 		/**

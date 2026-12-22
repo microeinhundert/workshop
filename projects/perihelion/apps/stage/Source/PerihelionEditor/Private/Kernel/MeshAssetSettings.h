@@ -24,8 +24,8 @@ namespace Perihelion
 		 * How far the mesh's ray tracing proxy, all that ray-traced shadows, reflections and Lumen see of it, may stray
 		 * from the mesh, metres. The engine's own measure (2 % of the root of the mesh's area) strays by centimetres on
 		 * a lattice, which drops its thin members from the shadows the spot lights cast through it
-		 * (projects/perihelion/docs/research/ unreal-5.9-on-apple-silicon.md#2-nanite-on-metal), and by decimetres on a
-		 * body as wide as the stage, while keeping every triangle keeps tessellation and welds no ray resolves.
+		 * (`projects/perihelion/docs/research/unreal-5.9-on-apple-silicon.md#2-nanite-on-metal`), and by decimetres on
+		 * a body as wide as the stage, while keeping every triangle keeps tessellation and welds no ray resolves.
 		 */
 		double RayTracingError = 0.003;
 
