@@ -204,12 +204,18 @@ float3 StageBeamShaft(Texture2D Images, SamplerState ImagesSampler, FStageBeamIm
 	return Passed * StageOpticsTile(Images, ImagesSampler, Image.Tile, Picked, StageOpticsTapMip(1.0, STAGE_BEAM_BLUR_READS));
 }
 
-// The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller multiplies by its colour times its candela), red, green and blue as its image
-// passes them. The ray starts at the camera and runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples along the ray and `BlurPoint` their
-// reads of the image's blur, per pixel and frame. The beam's light thins as the haze scatters it out on its way from the lens, at `BeamExtinction` per metre, as its spot light's does
-// (`RigLights::PoolCandelas`); `HazeDensities` and `Anisotropy` are `StageHaze`'s.
-float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
-	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Anisotropy, float BeamExtinction)
+/**
+ * The luminance the beam sends toward the camera along a view ray, nits per candela of its intensity (the caller
+ * multiplies by its colour times its candela), red, green and blue as its image passes them. The ray starts at the
+ * camera and runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples along the ray and
+ * `BlurPoint` their reads of the image's blur, per pixel and frame; `PixelAngle` is how wide a pixel is seen, radians.
+ *
+ * Each sample reads the air where it lies: its haze (`HazeDensities` and `Anisotropy` are `StageHaze`'s) and the mist
+ * in it, `Mist` strong (`StageHazeMist`). The beam's light thins as the haze scatters it out on its way from the lens,
+ * at `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`).
+ */
+float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Texture3D Air, SamplerState AirSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
+	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float Anisotropy, float BeamExtinction)
 {
 	const int Samples = 12;
 	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
@@ -229,12 +235,22 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, float
 	const float LastAngle = atan2(Span.y - Closest, Height);
 	const float AngleSpan = LastAngle - FirstAngle;
 
+	// The haze in the large changes over metres, so it is read where the ray enters the beam, half way and where it
+	// leaves, and runs straight between them.
+	float Hazes[3];
+
+	for (int Place = 0; Place < 3; Place++)
+	{
+		Hazes[Place] = StageHazeExtinction(StageHazePlanFromWorld(Camera + Direction * lerp(Span.x, Span.y, 0.5 * Place)), Seconds, HazeDensities);
+	}
+
 	float3 Sum = 0.0;
 
 	for (int Index = 0; Index < Samples; Index++)
 	{
 		const float Angle = FirstAngle + AngleSpan * (Index + Jitter) / Samples;
-		const float3 Point = Camera + Direction * (Closest + Height * tan(Angle));
+		const float FromCamera = Closest + Height * tan(Angle);
+		const float3 Point = Camera + Direction * FromCamera;
 		const float3 FromApex = Point - Apex;
 		const float Along = dot(FromApex, Axis);
 		const float3 Lateral = FromApex - Along * Axis;
@@ -242,7 +258,16 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, float
 		const float3 Travel = normalize(FromApex);
 
 		const float Throw = max(Along - Start, 1.0);
-		const float Scattering = StageHazeExtinction(StageHazePlanFromWorld(Point), Seconds, HazeDensities);
+		// A read stands for a pixel, metres, or for a share of its stretch of the ray where that is wider. Close to the
+		// camera the share is small: the threads stay sharp, and the samples of the next pixels and frames fill the
+		// stretch. Further off nobody sees the finest of them, and reads that sharp scatter over the whole block, which
+		// costs the pass more than all else it does: there a read takes in more of its stretch.
+		const float Far = saturate((FromCamera - 500.0) / 1000.0);
+		const float Stretch = lerp(0.15, 0.4, Far) * AngleSpan / Samples * (Height * Height + Pow2(FromCamera - Closest)) / Height;
+		const float Footprint = 0.01 * max(Stretch, PixelAngle * FromCamera);
+		const float Through = 2.0 * saturate((FromCamera - Span.x) / (Span.y - Span.x));
+		const float Haze = lerp(lerp(Hazes[0], Hazes[1], saturate(Through)), Hazes[2], saturate(Through - 1.0));
+		const float Scattering = Haze * StageHazeMist(Air, AirSampler, StageHazePlanFromWorld(Point), Seconds, Footprint, Mist);
 		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
 		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01);
 

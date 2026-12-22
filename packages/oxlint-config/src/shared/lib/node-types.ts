@@ -39,6 +39,11 @@ export type IdentifierNode = NodeOfType<'Identifier'>;
 export type LiteralNode = NodeOfType<'Literal'>;
 
 /**
+ * A property of an object literal or of a pattern.
+ */
+export type PropertyNode = NodeOfType<'Property'>;
+
+/**
  * The refinement that holds for a syntax-tree node of the given type and narrows it to that node.
  */
 export const isNodeOfType = <const Type extends ESTree.Node['type']>(type: Type): Predicate.Refinement<ESTree.Node, NodeOfType<Type>> => {

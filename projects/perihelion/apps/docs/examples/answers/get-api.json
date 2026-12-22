@@ -1,0 +1,6 @@
+{
+  "ReturnValue": {
+    "Version": 2,
+    "WebSocketMessages": ["stage.subscribe", "stage.unsubscribe"]
+  }
+}

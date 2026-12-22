@@ -20,6 +20,13 @@ namespace Perihelion
 		/** The lens's focal length on the stage camera's sensor, millimetres. */
 		double FocalLength = 50.0;
 
+		/**
+		 * The lens's aperture, an f-number: closed down as for a photograph of a product, so a fixture two metres off
+		 * is sharp from its base to its lens. A View's own aperture would leave a few centimetres of it sharp. The
+		 * picture is as bright either way, since a View's exposure is held (`ImageExposure`).
+		 */
+		static constexpr double Aperture = 16.0;
+
 		/** The camera a command line places; none where it names no camera. Fails, naming the switch, for a camera without a target, a point or a lens it cannot read, and a camera standing on its target. */
 		static TValueOrError<TOptional<FCaptureCamera>, FString> Parse(const TCHAR* CommandLine);
 

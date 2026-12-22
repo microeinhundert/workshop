@@ -15,8 +15,12 @@ export const STAGE_API_VERSION = 2;
  * WebSocket messages, which Remote Control's route list does not name.
  */
 export const StageApi = Schema.Struct({
-  version: Schema.Int.check(atLeast(1)),
-  webSocketMessages: Schema.Array(Schema.String),
+  version: Schema.Int.check(atLeast(1)).annotate({
+    description: 'The API version. It goes up with every change a client would see, so go on only where it is the one you were built for.',
+  }),
+  webSocketMessages: Schema.Array(Schema.String).annotate({
+    description: 'The names of the WebSocket messages the Stage itself answers, which `GET /remote/info` does not list.',
+  }),
 });
 
 /**

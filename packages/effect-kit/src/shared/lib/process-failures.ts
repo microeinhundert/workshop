@@ -35,6 +35,22 @@ export class ProcessNotStarted extends Schema.TaggedError<
 }) {}
 
 /**
+ * An id that names no process, or no process group, to signal: the system reads 0 and a negative id as groups, 0 as
+ * that of the caller, and a group's id is given negated, where that of the group 1 would mean every process the caller
+ * may signal. Nothing was signalled. The id is any number, `NaN` and the infinite ones included, which are refused too.
+ */
+export class ProcessIdRefused extends Schema.TaggedError<
+  ProcessIdRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProcessIdRefused', {
+  // @effect-diagnostics-next-line schemaNumber:off
+  id: Schema.Number,
+  message: Schema.String,
+}) {}
+
+/**
  * A process that started but whose end or output could not be observed (the platform lost the child, or a pipe or the
  * input failed): the command is there, so the tool is not missing. The platform error is kept for diagnostics and never
  * encoded.

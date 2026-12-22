@@ -20,7 +20,7 @@ ruleTester.run('house/no-module-scope-failure', noModuleScopeFailure, {
       errors: [
         {
           message:
-            'This failure is built once, as the module loads, so every run that fails with it shares one object. Effect keeps the annotations of a cause by its error, so a later failure carries the annotations of an earlier one, and its stack names the load. Build it per run: in the function that fails, in one the callers share (`const refusal = () => { return SomeFailure.make({ … }); }`), or for an effect a constant holds with `Effect.failSync(refusal)`.',
+            'This failure is built once, as the module loads: its stack names the load, not the run that failed, and every run that fails with it shares the one object. Build it per run: in the function that fails, in one the callers share (`const refusal = () => { return SomeFailure.make({ … }); }`), or for an effect a constant holds with `Effect.failSync(refusal)`.',
         },
       ],
       name: 'a constant of a failure class’s make',
@@ -55,8 +55,88 @@ ruleTester.run('house/no-module-scope-failure', noModuleScopeFailure, {
       errors: [ERROR],
       name: 'a failure within a failure, reported once',
     },
+    {
+      code: `${IMPORT}const refusal = (name) => { return ChecksFailed.make({ message: name }); }; const REFUSED = refusal('a');`,
+      errors: [
+        {
+          column: IMPORT.length + 'const refusal = (name) => { return ChecksFailed.make({ message: name }); }; const REFUSED = '.length,
+          messageId: 'sharedFailure',
+        },
+      ],
+      name: 'a call of a helper of the module that builds one',
+    },
+    {
+      code: `import { PlatformError } from 'effect'; const signalledExit = (signal) => { return { exitCode: Effect.fail(PlatformError.systemError({ description: signal })), exitStatus: Effect.succeed(signal) }; }; const spawner = standInSpawner(signalledExit('SIGKILL'));`,
+      errors: [ERROR],
+      name: 'a helper that puts the one failure into an effect',
+    },
+    {
+      code: `${IMPORT}function refusal(name) { return ChecksFailed.make({ message: name }); } const REFUSED = refusal('a');`,
+      errors: [ERROR],
+      name: 'a function declaration that builds one',
+    },
+    {
+      code: `${IMPORT}const refusal = (name) => { return ChecksFailed.make({ message: name }); }; const refused = (name) => { return Effect.fail(refusal(name)); }; const REFUSED = refused('a');`,
+      errors: [ERROR],
+      name: 'a helper that calls another one',
+    },
+    {
+      code: `${IMPORT}const refusals = { mismatch: () => { return ChecksFailed.make({ message: 'new Violations' }); } }; const REFUSED = refusals.mismatch();`,
+      errors: [ERROR],
+      name: 'a function of an object of the module',
+    },
+    {
+      code: `${IMPORT}const refusal = (name) => { return name === '' ? ChecksFailed.make({ message: 'no name' }) : new ChecksFailed({ message: name }); }; const REFUSED = refusal('a');`,
+      errors: [ERROR],
+      name: 'a helper each branch of whose conditional builds one',
+    },
+    {
+      code: `${IMPORT}const refused = () => { return ChecksFailed.make({ message: 'a' }).pipe(Effect.fail, Effect.delay('1 second')); }; const REFUSED = refused();`,
+      errors: [ERROR],
+      name: 'a helper that pipes the failure into an effect',
+    },
   ],
   valid: [
+    {
+      code: `${IMPORT}const refusal = (count) => { return count > 1 ? ChecksFailed.make({ message: 'a' }) : undefined; }; const known = (name) => { return found.get(name) ?? ChecksFailed.make({ message: name }); }; const REFUSED = [refusal(2), known('a')];`,
+      name: 'helpers that fail only for some input, in one expression',
+    },
+    {
+      code: `${IMPORT}const TEXT = ChecksFailed.make({ message: 'new Violations' }).message; const textOf = (message) => { return ChecksFailed.make({ message }).message; }; const OTHER = textOf('a');`,
+      name: 'a field read from a failure, whose object nothing keeps',
+    },
+    {
+      code: `${IMPORT}const refusal = () => { return refusal(); }; const REFUSED = refusal();`,
+      name: 'a helper that only ever calls itself',
+    },
+    {
+      code: `${IMPORT}const refusal = () => { const failure = ChecksFailed.make({ message: 'a' }); return failure; }; const REFUSED = refusal();`,
+      name: 'a gap on purpose: a helper that names the failure before it returns it',
+    },
+    {
+      code: `${IMPORT}import { refusal } from './refusal.ts'; const REFUSED = refusal('a');`,
+      name: 'a gap on purpose: a helper of another module',
+    },
+    {
+      code: `import { PlatformError } from 'effect'; const signalledExit = (signal) => { return { exitCode: Effect.failSync(() => { return PlatformError.systemError({ description: signal }); }) }; }; const spawner = standInSpawner(signalledExit('SIGKILL'));`,
+      name: 'a helper whose effect builds its failure on every run',
+    },
+    {
+      code: `${IMPORT}const portOf = (text) => { if (text === '') { return Result.fail(ChecksFailed.make({ message: 'no port' })); } return Result.succeed(text); }; const PORT = Result.getOrThrow(portOf('80'));`,
+      name: 'a helper that fails only for some input',
+    },
+    {
+      code: `${IMPORT}const checks = Effect.fnUntraced(function* () { return yield* ChecksFailed.make({ message: 'new Violations' }); }); const program = checks();`,
+      name: 'a function of an effect, which runs later',
+    },
+    {
+      code: `${IMPORT}const refuse = function* () { return ChecksFailed.make({ message: 'new Violations' }); }; const steps = refuse();`,
+      name: 'a generator, whose body has not run',
+    },
+    {
+      code: `${IMPORT}const refusal = () => { return ChecksFailed.make({ message: 'new Violations' }); }; const check = () => { return Effect.fail(refusal()); };`,
+      name: 'a helper called as a function runs',
+    },
     {
       code: `${IMPORT}const mismatch = () => { return ChecksFailed.make({ message: 'new Violations' }); };`,
       name: 'a function that builds a failure per call',

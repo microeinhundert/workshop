@@ -1,8 +1,11 @@
 import { Array, Console, Effect, Function, Option } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
+import { fixesUnsettled, type FixState, settledPasses } from '../src/shared/lib/fix-passes.ts';
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
-import { refuseUnparsable, settledPasses } from '../src/shared/lib/package-lint.ts';
+import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
+import { refuseUnparsable } from '../src/shared/lib/package-lint.ts';
+import { ProblemsLeft } from './lint-fix-failures.ts';
 import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
@@ -30,11 +33,11 @@ const HAND_FIX_OPTIONS = Array.flatMap(FIXES_LEFT_TO_HAND, (rule) => {
 });
 
 /**
- * One fix pass over a whole package, since several fixes are skipped without a path, applying the fixes and the
- * suggestions, which is what drops an import another fix orphaned: the report it printed, as JSON.
+ * One lint of a whole package, since several fixes are skipped without a path, with the rules whose fixes are left to
+ * hand off and the given options: the report it printed, as JSON.
  */
-const fixPass = Effect.fnUntraced(function* (directory: string, name: string) {
-  const { exitCode, stdout } = yield* runLint(directory, name, ['-f', 'json', '--fix', '--fix-suggestions', ...HAND_FIX_OPTIONS, '.']);
+const passReport = Effect.fnUntraced(function* (directory: string, name: string, options: readonly string[]) {
+  const { exitCode, stdout } = yield* runLint(directory, name, ['-f', 'json', ...options, ...HAND_FIX_OPTIONS, '.']);
 
   yield* checkExit(name, 'the lint run', exitCode);
 
@@ -42,29 +45,55 @@ const fixPass = Effect.fnUntraced(function* (directory: string, name: string) {
 });
 
 /**
- * Applies every fix of one package until a pass leaves the problems of the one before it, in whatever order Oxlint
- * lists them ({@link settledPasses}): no fix changed a file, so none moved a line.
+ * Applies every fix of one package, and every suggestion, which is what drops an import another fix orphaned, until a
+ * pass changes nothing ({@link settledPasses}). The lint that looks for files that do not parse runs with every rule
+ * on, so its report is not the one the first pass is compared with.
  */
 const fixPasses = Effect.fn('fixPasses')((directory: string, name: string) => {
-  return settledPasses(fixPass(directory, name), []);
+  return settledPasses(
+    {
+      describe: (detail) => {
+        return lintRunMessage(name, detail);
+      },
+      fix: passReport(directory, name, ['--fix', '--fix-suggestions']),
+      lint: passReport(directory, name, []),
+    },
+    Option.none(),
+  );
 });
 
 /**
  * Runs the fix passes and the formatter in turn, {@link FIX_FORMAT_ROUNDS} times, the formatter always last so the
- * output is formatted.
+ * output is formatted, and gives what the passes of each round left.
  */
-export const fixAndFormat = <Failure, Context>(fix: Effect.Effect<unknown, Failure, Context>, format: Effect.Effect<unknown, Failure, Context>) => {
-  return Effect.replicateEffect(Effect.andThen(fix, format), FIX_FORMAT_ROUNDS, {
-    discard: true,
+export const fixAndFormat = <Left, Failure, Context>(fix: Effect.Effect<Left, Failure, Context>, format: Effect.Effect<unknown, Failure, Context>) => {
+  return Effect.replicateEffect(Effect.tap(fix, Function.constant(format)), FIX_FORMAT_ROUNDS, {
+    concurrency: 1,
   });
 };
+
+/**
+ * Whether the last round of fixes settled, said on standard error where its last pass still changed the package. A
+ * round before it does not count: the one after it goes on from what it left.
+ */
+const reportSettled = Effect.fnUntraced(function* (name: string, rounds: readonly FixState[]) {
+  const unsettled = Option.filter(Array.last(rounds), ({ settled }) => {
+    return !settled;
+  });
+
+  if (Option.isSome(unsettled)) {
+    yield* Console.error(`${name}: ${fixesUnsettled(Option.some(unsettled.value.problems.length))}`);
+  }
+
+  return Option.isNone(unsettled);
+});
 
 /**
  * Fixes one package, unless Oxlint cannot parse one of its files ({@link refuseUnparsable}): every fix, repeated until
  * it settles, then the formatter over the result, then the fixes and the formatter once more (`fixAndFormat`), so the
  * output has no stray line breaks and no fix is left that the formatting made possible, then one lint run with every
  * rule on. Returns what that run still reports, the rules whose fixes are left to hand included, when it reports
- * anything.
+ * anything, and whether the fixes settled.
  */
 const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
@@ -73,7 +102,7 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name 
 
   yield* refuseUnparsable(name, folder, precheck.stdout);
 
-  yield* fixAndFormat(
+  const rounds = yield* fixAndFormat(
     fixPasses(directory, name),
     Effect.gen(function* () {
       const formatted = yield* runTool(directory, name, ['vp', 'fmt']);
@@ -82,6 +111,7 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name 
     }),
   );
 
+  const settled = yield* reportSettled(name, rounds);
   const { exitCode, stdout } = yield* runLint(directory, name, ['.']);
 
   yield* checkExit(name, 'the lint run', exitCode);
@@ -91,6 +121,7 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, folder, name 
   return {
     name,
     remaining: exitCode === 1 ? Option.some(stdout) : Option.none<string>(),
+    settled,
   };
 });
 
@@ -120,8 +151,37 @@ const chosenPackages = Effect.fn('chosenPackages')(function* (only: readonly str
 });
 
 /**
+ * What the fixes of one package left.
+ */
+interface FixedPackage {
+  readonly name: string;
+  readonly remaining: Option.Option<string>;
+  readonly settled: boolean;
+}
+
+/**
+ * Fails when a package still has problems or its fixes did not settle, naming each.
+ */
+const checkFinished = Effect.fnUntraced(function* (fixed: readonly FixedPackage[]) {
+  const unfinished = Array.flatMap(fixed, ({ name, remaining, settled }) => {
+    if (Option.isNone(remaining) && settled) {
+      return [];
+    }
+
+    return [name];
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(unfinished)) {
+    return yield* ProblemsLeft.make({
+      message: `The fixes left something to repair by hand, printed above, in ${Array.join(unfinished, ', ')}.`,
+    });
+  }
+});
+
+/**
  * Applies every lint fix and formats the result, in one run, over the packages of the workspace the command line names
- * (all of them without one), then prints what no fix could repair, for the person to edit by hand.
+ * (all of them without one), then prints what no fix could repair, for the person to edit by hand, and fails when it
+ * printed anything or the fixes of a package did not settle, so that the exit code tells a clean run from another.
  */
 const lintFix = Effect.fn('lintFix')(function* (only: readonly string[]) {
   const chosen = yield* chosenPackages(only);
@@ -147,6 +207,8 @@ const lintFix = Effect.fn('lintFix')(function* (only: readonly string[]) {
       discard: true,
     },
   );
+
+  yield* checkFinished(fixed);
 });
 
 /**
@@ -162,7 +224,7 @@ export const lintFixCommand = Command.make(
     return lintFix(packages);
   },
 ).pipe(
-  Command.withDescription('Applies every lint fix and formats the result, in one run, over the workspace packages it names (all of them without a name), then prints what no fix could repair.'),
+  Command.withDescription('Applies every lint fix and formats the result, in one run, over the workspace packages it names (all of them without a name), then prints what no fix could repair and fails if there is any.'),
   Command.withExamples([
     {
       command: 'npm run lint:fix -- @microeinhundert/effect-kit',

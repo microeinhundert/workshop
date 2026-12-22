@@ -10,6 +10,7 @@ import { ProjectResolver } from '#src/features/project/model/project-resolver.ts
 import { type ProjectSettings, ProjectSource } from '#src/features/project/model/project-settings.ts';
 import type { PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * What a scope's root is looked up by: the session's folder, the repository root and the scope; equal keys share one
@@ -76,7 +77,7 @@ const resolveProject = Effect.fn('resolveProject')(function* (settings: ProjectS
 
   return yield* NotListed.make({
     detectedStack,
-    message: `The repository ${name} (${root}) is not a listed project.`,
+    message: `The repository ${shownName(name)} (${shownName(root)}) is not a listed project.`,
     repository: name,
   });
 });

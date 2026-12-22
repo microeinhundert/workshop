@@ -1,7 +1,10 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Option, Schema } from 'effect';
+import { Array, Function, Option, Result, Schema } from 'effect';
+
+import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
+import { RemoteNameSchema } from '#src/features/git/model/remote-name.ts';
 
 /**
  * What a branch must be at turn end: `committed` (no changed or untracked file in its working copy) and `pushed` (no
@@ -34,7 +37,7 @@ export const WorkSavedOptionsSchema = Schema.Struct({
     })
     .pipe(Schema.optionalKey),
   remote: Schema.optionalKey(
-    Schema.String.annotate({
+    RemoteNameSchema.annotate({
       description: 'The remote a branch that was never pushed is pushed to; `origin` when absent.',
       examples: ['origin'],
     }),
@@ -55,6 +58,13 @@ export const WorkSavedOptionsSchema = Schema.Struct({
  * The options of the work-saved Policy.
  */
 export type WorkSavedOptions = typeof WorkSavedOptionsSchema.Type;
+
+/**
+ * Whether the options require something of a branch; everything where they name nothing.
+ */
+export const isRequired = (options: WorkSavedOptions, requirement: typeof RequirementSchema.Type) => {
+  return Array.contains(options.require ?? RequirementSchema.literals, requirement);
+};
 
 /**
  * The entries of a git dir that show each operation in progress.
@@ -80,9 +90,10 @@ export const skipMarkers = (options: WorkSavedOptions) => {
  */
 export interface BranchStatus {
   /**
-   * The commits its upstream lacks, or, with no upstream, that no remote has.
+   * The commits its upstream lacks, or, with no upstream, that no remote has; the failure where git gives no count, and
+   * 0 where nobody asked for one.
    */
-  readonly ahead: number;
+  readonly ahead: Result.Result<number, GitReadFailed>;
   /**
    * The branch.
    */
@@ -111,27 +122,28 @@ export interface BranchStatus {
 
 /**
  * The work a branch holds that is only on this machine: its changed files and unpushed commits, each counted only when
- * the options require it.
+ * the options require it, and the failure where git gives no count of the commits, which may then be unpushed.
  */
 export interface OwedWork {
   readonly status: BranchStatus;
   readonly uncommitted: number;
+  readonly uncounted: Option.Option<GitReadFailed>;
   readonly unpushed: number;
 }
 
 /**
- * The work a branch owes under the options; none when it owes nothing.
+ * The work a branch owes under the options; none when it owes nothing. Commits git gives no count of are owed, since
+ * they may be unpushed.
  */
 export const owedWork = (status: BranchStatus, options: WorkSavedOptions): Option.Option<OwedWork> => {
-  const required = options.require ?? RequirementSchema.literals;
-
   const owed: OwedWork = {
     status,
-    uncommitted: Array.contains(required, 'committed') ? status.changed.length : 0,
-    unpushed: Array.contains(required, 'pushed') ? status.ahead : 0,
+    uncommitted: isRequired(options, 'committed') ? status.changed.length : 0,
+    uncounted: Result.getFailure(status.ahead),
+    unpushed: Result.getOrElse(status.ahead, Function.constant(0)),
   };
 
   return Option.liftPredicate(owed, () => {
-    return owed.uncommitted > 0 || owed.unpushed > 0;
+    return owed.uncommitted + owed.unpushed > 0 || Option.isSome(owed.uncounted);
   });
 };

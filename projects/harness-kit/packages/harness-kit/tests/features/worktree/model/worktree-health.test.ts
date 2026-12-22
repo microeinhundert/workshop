@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, ByteSize, Option } from 'effect';
 
-import { lowDiskContext, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
+import { lowDiskContext, staleBaseContext, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
 
 describe('Worktree health', () => {
   describe('worktreeHealthSettings', () => {
@@ -16,6 +16,38 @@ describe('Worktree health', () => {
         }).lowDisk,
         ByteSize.megabytes(1500),
       );
+    });
+  });
+
+  describe('staleBaseContext', () => {
+    it.each([
+      {
+        forward: "run `git -C '/work/it'\\''s $(id)/a' merge --ff-only deadbeef`",
+        root: "/work/it's $(id)/a",
+        what: 'as one word of the shell',
+      },
+      {
+        forward: "run `git -C '/work/👩\u200D💻/repo' merge --ff-only deadbeef`",
+        root: '/work/👩\u200D💻/repo',
+        what: 'with the joiner it needs',
+      },
+      {
+        forward: 'in it, run `git merge --ff-only deadbeef`',
+        root: '/work/a\nb',
+        what: 'not at all where its path cannot be printed',
+      },
+    ])('names the worktree in the fast-forward $what', ({ forward, root }) => {
+      const context = staleBaseContext(root, {
+        behind: true,
+        current: false,
+        head: 'c0ffee00',
+        mainHead: 'deadbeef',
+        mainRoot: '/work/main',
+        worktree: true,
+      });
+
+      assert.include(context, `check the base before installing dependencies here: ${forward}, which`);
+      assert.notInclude(context, '\n');
     });
   });
 

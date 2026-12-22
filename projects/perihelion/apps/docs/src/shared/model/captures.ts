@@ -1,0 +1,127 @@
+import CRANE_CROWN from '#src/shared/assets/captures/crane-crown.webp';
+import FLAMES from '#src/shared/assets/captures/flames.webp';
+import FLOOR_RISE from '#src/shared/assets/captures/floor-rise.webp';
+import FLOOR_SHEETS from '#src/shared/assets/captures/floor-sheets.webp';
+import FLOOR_TUNNELS from '#src/shared/assets/captures/floor-tunnels.webp';
+import HEAD_ANIMATION from '#src/shared/assets/captures/head-animation.webp';
+import HEAD_BLADES from '#src/shared/assets/captures/head-blades.webp';
+import HEAD_COLOUR_SPLIT from '#src/shared/assets/captures/head-colour-split.webp';
+import HEAD_IRIS from '#src/shared/assets/captures/head-iris.webp';
+import HEAD_OPEN from '#src/shared/assets/captures/head-open.webp';
+import HEAD_PRISM_CIRCULAR from '#src/shared/assets/captures/head-prism-circular.webp';
+import HEAD_ROTATING_LEAVES from '#src/shared/assets/captures/head-rotating-leaves.webp';
+import HEAD_STATIC_DOTS from '#src/shared/assets/captures/head-static-dots.webp';
+import LASER_FAN from '#src/shared/assets/captures/laser-fan.webp';
+import LASER_SHEET from '#src/shared/assets/captures/laser-sheet.webp';
+import LEAVES_ON_THE_DECK from '#src/shared/assets/captures/leaves-on-the-deck.webp';
+import VIEW_BOOTH from '#src/shared/assets/captures/view-booth.webp';
+import VIEW_CRANE from '#src/shared/assets/captures/view-crane.webp';
+import VIEW_FLOOR from '#src/shared/assets/captures/view-floor.webp';
+import VIEW_FRONT_ROW from '#src/shared/assets/captures/view-front-row.webp';
+import VIEW_HALL from '#src/shared/assets/captures/view-hall.webp';
+import VIEW_IN_CROWD from '#src/shared/assets/captures/view-in-crowd.webp';
+import VIEW_STAGE from '#src/shared/assets/captures/view-stage.webp';
+
+/**
+ * The pictures the stage rendered, by the name a page gives one: where the site serves each, and what it shows for a
+ * reader who cannot see it. Every one is 16 by 9.
+ */
+export const CAPTURES = {
+  'crane-crown': {
+    alt: 'The hall from the crane: amber laser fans rise from the Stage under tilted screens, red beams beside them.',
+    source: CRANE_CROWN,
+  },
+  flames: {
+    alt: 'Ten columns of fire along the front of the Stage light the haze and the raised hands of the crowd in orange, under green laser tunnels.',
+    source: FLAMES,
+  },
+  'floor-rise': {
+    alt: 'The Stage from the floor: green laser fans, violet and blue beams and the lit heads of the Rig round a dark ring on the LED wall.',
+    source: FLOOR_RISE,
+  },
+  'floor-sheets': {
+    alt: 'Two sheets of cyan laser light open from the Stage over the crowd, the haze moving through them.',
+    source: FLOOR_SHEETS,
+  },
+  'floor-tunnels': {
+    alt: 'The Stage from the floor: two wide laser tunnels in green and cyan on either side of the booth, violet light over it.',
+    source: FLOOR_TUNNELS,
+  },
+  'head-animation': {
+    alt: 'The pool of light on the deck, cut by the ragged edges of the animation wheel.',
+    source: HEAD_ANIMATION,
+  },
+  'head-blades': {
+    alt: 'The pool of light on the deck, cut to a shape with straight edges.',
+    source: HEAD_BLADES,
+  },
+  'head-colour-split': {
+    alt: 'The pool of light on the deck, one half red and one half blue.',
+    source: HEAD_COLOUR_SPLIT,
+  },
+  'head-iris': {
+    alt: 'A small round pool of light on the deck.',
+    source: HEAD_IRIS,
+  },
+  'head-open': {
+    alt: 'A large, soft-edged round pool of white light on the deck.',
+    source: HEAD_OPEN,
+  },
+  'head-prism-circular': {
+    alt: 'Slanted bars of light on the deck, each three times over.',
+    source: HEAD_PRISM_CIRCULAR,
+  },
+  'head-rotating-leaves': {
+    alt: 'Leaves of light scattered over the deck.',
+    source: HEAD_ROTATING_LEAVES,
+  },
+  'head-static-dots': {
+    alt: 'A grid of round dots of light on the deck.',
+    source: HEAD_STATIC_DOTS,
+  },
+  'laser-fan': {
+    alt: 'Two laser projectors beside the booth, each a fan of five thin beams: red on the left, green on the right.',
+    source: LASER_FAN,
+  },
+  'laser-sheet': {
+    alt: 'The same two projectors, each a solid sheet of light with the haze moving through it: red on the left, green on the right.',
+    source: LASER_SHEET,
+  },
+  'leaves-on-the-deck': {
+    alt: 'One moving head throws the shapes of leaves onto the dark deck.',
+    source: LEAVES_ON_THE_DECK,
+  },
+  'view-booth': {
+    alt: 'Behind the performer at the booth, looking out into a dark red hall.',
+    source: VIEW_BOOTH,
+  },
+  'view-crane': {
+    alt: 'The hall from the crane: amber beams from the Stage, white and magenta laser sheets over the crowd.',
+    source: VIEW_CRANE,
+  },
+  'view-floor': {
+    alt: 'The Stage from the middle of the floor, two magenta laser sheets on either side.',
+    source: VIEW_FLOOR,
+  },
+  'view-front-row': {
+    alt: 'The front rows of the crowd with raised arms, seen from the barricade.',
+    source: VIEW_FRONT_ROW,
+  },
+  'view-hall': {
+    alt: 'The hall from high in the upstage corner, violet beams crossing the picture.',
+    source: VIEW_HALL,
+  },
+  'view-in-crowd': {
+    alt: 'Violet laser sheets overhead, seen from among the crowd.',
+    source: VIEW_IN_CROWD,
+  },
+  'view-stage': {
+    alt: 'A moving head close up on the front of the deck, throwing a red beam, the booth behind it.',
+    source: VIEW_STAGE,
+  },
+};
+
+/**
+ * The name of a picture of the stage.
+ */
+export type CaptureName = keyof typeof CAPTURES;

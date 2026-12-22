@@ -60,7 +60,7 @@ ruleTester.run('house/redacted-secret-config', redactedSecretConfig, {
     "import { Config } from 'effect'; const origin = Config.String('SITE_ORIGIN');",
     "import { Config } from 'effect'; const keyboard = Config.String('KEYBOARD_LAYOUT');",
     "import { Config } from 'effect'; const name = Config.String(variableName);",
-    "const key = Config.String('ANTHROPIC_API_KEY');",
+    "import { Config } from 'other'; const key = Config.String('ANTHROPIC_API_KEY');",
     "import { Config, Schema } from 'effect'; const token = Config.option(Config.schema(Schema.Redacted(MigrationTokenSchema), 'MIGRATION_TOKEN'));",
     "import { Config, Schema } from 'effect'; const KeySchema = Schema.Redacted(EncryptionKeySchema); const key = Config.schema(KeySchema, 'CREDENTIAL_ENCRYPTION_KEY');",
     "import { Config, Schema } from 'effect'; const origin = Config.schema(Schema.URL, 'SITE_ORIGIN');",

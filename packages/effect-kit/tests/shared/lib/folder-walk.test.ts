@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Order, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Order, Path, PlatformError, Record, String } from 'effect';
 
-import { filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
+import { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
 import { listingUnknown } from '#tests/helpers/listing-unknown.ts';
 
 /**
@@ -42,6 +42,34 @@ const typesOf = (entries: readonly FileSystem.DirectoryEntry[]) => {
  * The entries of {@link linkedFolder}, each of its own type.
  */
 const OWN_TYPES = ['dangling.ts: SymbolicLink', 'linked.ts: SymbolicLink', 'nested: Directory', 'one.ts: File'];
+
+/**
+ * A failure of the platform's file system.
+ */
+const platformFailure = (tag: 'NotFound' | 'PermissionDenied', method: string) => {
+  return PlatformError.systemError({
+    _tag: tag,
+    method,
+    module: 'FileSystem',
+  });
+};
+
+/**
+ * A file system that lists the given folders and holds nothing else: every other folder, and every entry looked at, is
+ * gone.
+ */
+const listing = (folders: { readonly [folder: string]: readonly FileSystem.DirectoryEntry[] }) => {
+  return FileSystem.makeNoop({
+    lstat: () => {
+      return Effect.fail(platformFailure('NotFound', 'lstat'));
+    },
+    readDirectoryEntries: (folder) => {
+      return Effect.fromOption(Record.get(folders, folder), () => {
+        return platformFailure('NotFound', 'readDirectoryEntries');
+      });
+    },
+  });
+};
 
 layer(NodeServices.layer)('A walk of a folder', (it) => {
   it.effect('lists the entries of a folder with the type of each, a link being a link', () => {
@@ -84,9 +112,58 @@ layer(NodeServices.layer)('A walk of a folder', (it) => {
     });
   });
 
+  it.effect('finds the files and the links below a folder, a link by its own path and never followed', () => {
+    return Effect.gen(function* () {
+      const root = yield* linkedFolder;
+      const found = yield* filesAndLinksBelow(root);
+
+      assert.deepStrictEqual(Array.sort(found, Order.String), ['dangling.ts', 'linked.ts', 'nested/above', 'nested/deeper/two.ts', 'one.ts']);
+    });
+  });
+
+  it.effect('finds nothing in a folder, and nothing of an entry, that is gone since its folder was listed', () => {
+    return Effect.gen(function* () {
+      const files = yield* filesBelow('src').pipe(
+        Effect.provideService(
+          FileSystem.FileSystem,
+          listing({
+            src: [
+              {
+                name: 'gone',
+                type: 'Directory',
+              },
+              {
+                name: 'gone.ts',
+                type: 'Unknown',
+              },
+              {
+                name: 'one.ts',
+                type: 'File',
+              },
+            ],
+          }),
+        ),
+      );
+
+      assert.deepStrictEqual(files, ['one.ts']);
+    });
+  });
+
+  it.effect('fails with the platform error where the folder itself is not there', () => {
+    return Effect.gen(function* () {
+      const failure = yield* filesBelow('src').pipe(Effect.provideService(FileSystem.FileSystem, listing({})), Effect.flip);
+
+      assert.strictEqual(failure.reason._tag, 'NotFound');
+      assert.strictEqual(failure.reason.method, 'readDirectoryEntries');
+    });
+  });
+
   it.effect('fails with the platform error where an entry the listing cannot type cannot be looked at', () => {
     return Effect.gen(function* () {
       const unlookable = FileSystem.makeNoop({
+        lstat: () => {
+          return Effect.fail(platformFailure('PermissionDenied', 'lstat'));
+        },
         readDirectoryEntries: () => {
           return Effect.succeed([
             {
@@ -99,7 +176,7 @@ layer(NodeServices.layer)('A walk of a folder', (it) => {
 
       const failure = yield* filesBelow('src').pipe(Effect.provideService(FileSystem.FileSystem, unlookable), Effect.flip);
 
-      assert.strictEqual(failure.reason._tag, 'NotFound');
+      assert.strictEqual(failure.reason._tag, 'PermissionDenied');
       assert.strictEqual(failure.reason.method, 'lstat');
     });
   });

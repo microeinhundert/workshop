@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Function, MutableRef, Option } from 'effect';
+import { Function, MutableRef } from 'effect';
 
 import { guardedRule } from '#src/shared/lib/guarded-rule.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
@@ -9,9 +9,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const createCrash = guardedRule('atlas/create-crash', {
   create: () => {
-    Option.getOrThrow(Option.none());
-
-    return {};
+    throw new Error('the create failure');
   },
 });
 
@@ -22,7 +20,7 @@ const visitorCrash = guardedRule('atlas/visitor-crash', {
   create: () => {
     return {
       Program: () => {
-        Option.getOrThrow(Option.none());
+        throw new Error('the visitor failure');
       },
     };
   },
@@ -81,7 +79,7 @@ ruleTester.run('atlas/guarded-rule create', createCrash, {
       code: 'const first = 1;',
       errors: [
         {
-          message: /^getOrThrow called on a None at .*guarded-rule\.test\.ts:\d+:\d+\) \(the rule atlas\/create-crash crashed and reports no more in this run\)$/u,
+          message: /^the create failure at .*guarded-rule\.test\.ts:\d+:\d+\) \(the rule atlas\/create-crash crashed and reports no more in this run\)$/u,
         },
       ],
       name: 'the first crash is reported once, cause first',
@@ -106,7 +104,7 @@ ruleTester.run('atlas/guarded-rule visitor', visitorCrash, {
       code: 'const first = 1;',
       errors: [
         {
-          message: /^getOrThrow called on a None.* \(the rule atlas\/visitor-crash crashed/u,
+          message: /^the visitor failure at .* \(the rule atlas\/visitor-crash crashed/u,
         },
       ],
       name: 'a visitor crash is reported once, cause first',

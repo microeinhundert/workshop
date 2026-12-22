@@ -86,18 +86,23 @@ It takes any captures of one place, the open one first, then as many through oth
 
 A head's image is drawn into the rig's atlas only when it changes, so on a held moment once, and the engine draws a texture that is still compiling as black. The rig therefore waits for the images' material and the textures it reads before its first draw (`CanvasMips::MakeReady`), and logs an error naming a texture that still compiles after the wait, on which a capture fails. It waits once per run: the game starts to compile the textures as it loads them, they never stream, and nothing changes an asset while the game runs. A texture changed by hand in the editor while the stage plays there is not covered.
 
+The haze is one air for the whole hall: the fog and the heads' shafts read the same mist in it (`StageHazeMist` in `Shaders/StageHaze.ush`), so a fold that leaves one beam goes on in the next. It is one block of folded fog (`AirVolume`, 128 voxels a side, which the Generator writes as `T_StageAir`), laid through the hall in two sizes, 0.5 m and 2.7 m, that drift off the stage at two speeds while the wide one's swirls push the fine one about. It follows from the show's time alone, so a held moment repeats. How far the light in a beam strays from its trend was set beside a photograph of a moving head in dense fog, by size of fold.
+
+`--set Perihelion.Air.Mist=0` leaves an even haze, and `--set Perihelion.Air.Haze=<share>` thins or thickens the whole air, the fog, the shafts and the lasers alike. With every head lit from the Floor at 2560x1440 the mist costs 14 ms of the shafts' 54 ms, and 6 ms of the frame's 57 ms at 42 s of the show at 1920x1080. Reading its finest voxels in beams far off as well cost 100 ms, so from 5 m from the camera on a read takes in more of the air (`StageBeamInScattering`).
+
 What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.3 %) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
 
 | Part                                                         | Nits           |
 | ------------------------------------------------------------ | -------------- |
-| Rim of the glass                                             | 24             |
-| Middle of the glass                                          | 460            |
-| The tube's inner wall                                        | 400            |
-| The group behind the glass                                   | 1,100 to 1,800 |
-| The source's image, where it is seen                         | 6,700          |
-| The shaft before all of them (no estimate of the lens in it) | 3,800          |
+| Rim of the glass                                             | 290            |
+| Middle of the glass                                          | 680            |
+| The tube's inner wall                                        | 820            |
+| The group behind the glass                                   | 1,300 to 1,500 |
+| The bright edge of that group                                | 3,100          |
+| The source's image, where it is seen                         | 4,700          |
+| The shaft before all of them (no estimate of the lens in it) | 870            |
 
-The shaft hides much of the glass from there, and by its numbers it should: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.069 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 3,800 nits, some fifty times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that. What would show more of the glass is thinner haze or a darker exposure.
+The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, some eleven times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
 
 A head's housing is lit by the hall and the other heads only: its own shaft is drawn, not a light, so it lights nothing beside it. A real head at full gets a little from its shaft, about 6 of 255 on the arm of its yoke in a capture from 2 m, and at a tenth nothing a viewer could see.
 
@@ -132,11 +137,11 @@ A laser shows what a real projector would, whatever `set-lasers` asks for: light
 
 What the stage serves, on this machine only:
 
-| Port  | Server                                                                                                                                |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 30010 | Remote Control over HTTP: reads of the stage actor's state and calls of its functions only ([its API](../../docs/remote-control.md)). |
-| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                  |
-| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                        |
+| Port  | Server                                                                                                                                                                          |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 30010 | Remote Control over HTTP: reads of the stage actor's state and calls of its functions only ([how to use them](../docs/README.md), [what passes](../../docs/remote-control.md)). |
+| 30020 | Remote Control over WebSocket, as above, and the stage's state push.                                                                                                            |
+| 8111  | The editor's MCP server at `/mcp`, while `unreal:editor` runs.                                                                                                                  |
 
 ## Limits
 

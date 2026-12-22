@@ -1,0 +1,45 @@
+---
+title: Introduction
+description: What the Stage is, what you can program on it, and where to start.
+---
+
+Perihelion is a concert stage that runs on your Mac: 498 moving heads, 26 lasers, flying trusses, an LED wall, flames and a crowd. It plays a Show of its own from the moment it starts. You program over it with JSON requests, in the words of a lighting desk.
+
+<Capture name="floor-rise">The Stage 2.2 seconds into its Show, seen from the floor.</Capture>
+
+## See it answer
+
+This request aims one head and turns it on:
+
+<include meta='title="PUT http://127.0.0.1:30010/remote/object/call"'>../../../examples/requests/set-fixtures.json</include>
+
+The head turns there at the speed a real one does. Its colour stays the Show's until you program that too, and it goes back to the Show when you release it.
+
+## What you can program
+
+- **[Moving heads](/docs/lights/heads):** where they aim, how bright, in which colour, through which gobo.
+- **[Trusses](/docs/lights/trusses):** how high the Rails and the Flown battens hang.
+- **[Lasers](/docs/lights/lasers):** fans, sheets, tunnels and waves.
+- **[The whole Stage](/docs/lights/show):** the beat, the colours, the Cue, the flames and the CO2 jets.
+- **[The screens](/docs/visuals/screens):** what the LED wall shows and how bright it is.
+- **[The camera](/docs/lights/transport-and-views):** the moment of the Show and where you watch it from.
+
+## Choose how you send it
+
+| You work with           | Use                                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Any language, or `curl` | [Plain requests](/docs/remote-control/requests) over HTTP, or [over WebSocket](/docs/remote-control/websocket) |
+| TypeScript with Effect  | [The client](/docs/clients/client), which checks every value before it sends one                               |
+| A shell                 | [`npm run unreal:remote`](/docs/clients/shell)                                                                 |
+
+All three take the same fields and the same ranges. The **API reference**, the second tab of the sidebar, lists every one of them.
+
+## What it leaves out
+
+- It listens on your own Mac alone. Another machine cannot reach it.
+- It drives the simulated Stage. It speaks no DMX and controls no real fixture.
+- The Show runs at one tempo of its own, 128 BPM. To play to a track, [program the beat](/docs/lights/show#follow-a-track).
+
+## Next
+
+[Get started](/docs/getting-started) starts the Stage and makes the first call.

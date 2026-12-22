@@ -13,7 +13,7 @@ import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 /**
  * What the project's landing page says it is, as its lead and its description.
  */
-const { backdrop: Backdrop, demo: Demo, headline, highlights, install, moreLinks, paths, pitch, primaryAction } = CONTRIBUTION.landing;
+const { backdrop: Backdrop, backdropPlacement = 'beside', demo: Demo, demoBand, headline, highlights, highlightsBand, install, moreLinks, paths, pitch, primaryAction } = CONTRIBUTION.landing;
 
 /**
  * The landing page's title, description and Open Graph tags.
@@ -177,12 +177,12 @@ const MoreLinksBand = (): null | ReactElement => {
 };
 
 /**
- * The command that installs the project, with a button that copies it, and the guide to read before running it.
+ * The command a reader starts with, with a button that copies it, and the guide to read before running it.
  */
 const InstallCommand = (): ReactElement => {
   return (
     <div className="flex w-full max-w-xl flex-col gap-2">
-      <CodeBlock className="my-0 shadow-sm" title="Install">
+      <CodeBlock className="my-0 shadow-sm" title={install.title}>
         <Pre>
           <code className="px-4">{install.command}</code>
         </Pre>
@@ -196,30 +196,66 @@ const InstallCommand = (): ReactElement => {
 };
 
 /**
- * The top of the landing page, in front of the project's backdrop: the headline, the pitch, the install command and
- * the two links into the docs. On a narrow screen the backdrop sits above the words; on a wide one, beside them.
+ * The words of the opening: the headline, the pitch, the command to start with and the two links into the docs.
  */
-const Hero = (): ReactElement => {
+const HeroWords = (): ReactElement => {
+  return (
+    <header className="flex max-w-[34rem] flex-col items-start gap-6 text-start">
+      <h1 className="text-[clamp(2.5rem,7vw,4.25rem)] leading-[1] font-semibold tracking-[-0.035em] text-balance">{headline}</h1>
+      <p className="max-w-[44ch] text-lg text-pretty text-fd-muted-foreground">{pitch}</p>
+      <InstallCommand />
+      <div className="flex flex-wrap gap-3">
+        <Link className="rounded-full bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90" to={primaryAction.to}>
+          {primaryAction.label}
+        </Link>
+        <Link className="rounded-full border bg-fd-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent" to={DOCS_ROUTE}>
+          Read the docs
+        </Link>
+      </div>
+    </header>
+  );
+};
+
+/**
+ * The opening with the project's backdrop beside its words on a wide screen, and above them on a narrow one.
+ */
+const HeroBeside = (): ReactElement => {
   return (
     <section className="relative isolate flex flex-col gap-2 lg:min-h-[36rem] lg:justify-center">
       <div aria-hidden="true" className="pointer-events-none relative -z-10 -mx-5 h-72 sm:h-80 lg:absolute lg:inset-y-[-3rem] lg:right-[-6rem] lg:mx-0 lg:h-auto lg:w-[44rem]">
         <Backdrop />
       </div>
-      <header className="flex max-w-[34rem] flex-col items-start gap-6 text-start">
-        <h1 className="text-[clamp(2.5rem,7vw,4.25rem)] leading-[1] font-semibold tracking-[-0.035em] text-balance">{headline}</h1>
-        <p className="max-w-[44ch] text-lg text-pretty text-fd-muted-foreground">{pitch}</p>
-        <InstallCommand />
-        <div className="flex flex-wrap gap-3">
-          <Link className="rounded-full bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-90" to={primaryAction.to}>
-            {primaryAction.label}
-          </Link>
-          <Link className="rounded-full border bg-fd-background px-5 py-2.5 text-sm font-medium transition-colors hover:bg-fd-accent" to={DOCS_ROUTE}>
-            Read the docs
-          </Link>
-        </div>
-      </header>
+      <HeroWords />
     </section>
   );
+};
+
+/**
+ * The opening with the project's backdrop behind its words, across the whole screen from the navigation bar down. It is
+ * in the dark theme whatever the reader's, since the words stand on a picture.
+ */
+const HeroBehind = (): ReactElement => {
+  return (
+    <section className="dark relative isolate mx-[calc(50%-50vw)] -mt-4 flex flex-col justify-end bg-fd-background text-fd-foreground lg:-mt-10">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <Backdrop />
+      </div>
+      <div className="mx-auto w-full max-w-6xl px-5 pt-72 pb-12 sm:px-8 sm:pt-80 lg:flex lg:min-h-[min(46rem,85vh)] lg:flex-col lg:justify-end lg:pt-24 lg:pb-16">
+        <HeroWords />
+      </div>
+    </section>
+  );
+};
+
+/**
+ * The top of the landing page: its words with the project's backdrop where the project places it.
+ */
+const Hero = (): ReactElement => {
+  if (backdropPlacement !== 'behind') {
+    return <HeroBeside />;
+  }
+
+  return <HeroBehind />;
 };
 
 /**
@@ -239,7 +275,7 @@ const Highlight = ({ description, title }: DocsHighlight): ReactElement => {
  */
 const HighlightsBand = (): ReactElement => {
   return (
-    <Band anchor="why-use-it" lead="What it changes for the team that adopts it." title="Why use it">
+    <Band anchor="why-use-it" lead={highlightsBand.lead} title={highlightsBand.title}>
       <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
         {Array.map(highlights, (highlight) => {
           return <Highlight description={highlight.description} key={highlight.title} title={highlight.title} />;
@@ -261,7 +297,7 @@ const HomePage = (): ReactElement => {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-5 pt-4 pb-14 sm:gap-20 sm:px-8 sm:pb-24 lg:pt-10">
           <Hero />
           <HighlightsBand />
-          <Band anchor="see-it-work" lead="A call the agent should not make, and the answer it gets back." title="See it work">
+          <Band anchor="see-it-work" lead={demoBand.lead} title={demoBand.title}>
             <Demo />
           </Band>
           {Array.map(paths, (path, index) => {

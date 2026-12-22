@@ -1,7 +1,7 @@
 import { preferNullishPredicate } from '#src/app/lint/prefer-nullish-predicate.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('house/prefer-nullish-predicate point-free spellings and arrows', preferNullishPredicate, {
+ruleTester.run('house/prefer-nullish-predicate', preferNullishPredicate, {
   invalid: [
     {
       code: "import { Option, pipe } from 'effect'; pipe(mark, Option.fromNullishOr, Option.isSome);",

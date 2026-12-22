@@ -16,8 +16,10 @@ namespace Perihelion::ShowParameters
 {
 	namespace
 	{
-		/** The scalar fields the show state writes: every scalar but the desk's. */
-		constexpr int32 StateScalarCount = UE_ARRAY_COUNT(Scalars) - DeskScalarCount;
+		/**
+		 * The scalar fields the show state writes: every scalar but the held ones.
+		 */
+		constexpr int32 StateScalarCount = UE_ARRAY_COUNT(Scalars) - HeldScalarCount;
 
 		TAutoConsoleVariable<int32> CVarScreensLumenRecapture(TEXT("r.Perihelion.Screens.LumenRecapture"), 1,
 			TEXT("1: every frame that moves the show, Lumen captures the light of the screens and edge lights again, so the hall's bounce follows their content without lag. ")
@@ -50,7 +52,10 @@ namespace Perihelion::ShowParameters
 			return Names;
 		}
 
-		/** A scalar field's value in a show state; the wall's level is the desk's, which `SetWallLevel` writes. */
+		/**
+		 * A scalar field's value in a show state. The wall's level is the desk's, which `SetWallLevel` writes, and the
+		 * mist and the haze are the air's part's (`SetMist`, `SetHaze`), as designed whatever the state.
+		 */
 		double ValueOf(const EShowScalar Field, const FShowState& State)
 		{
 			switch (Field)
@@ -87,6 +92,9 @@ namespace Perihelion::ShowParameters
 					return State.bIsSolo ? 1.0 : 0.0;
 				case EShowScalar::WallLevel:
 					return State.Screens.WallLevel;
+				case EShowScalar::Mist:
+				case EShowScalar::Haze:
+					return ScalarOf(Field).Default;
 			}
 
 			return 0.0;
@@ -166,6 +174,20 @@ namespace Perihelion::ShowParameters
 		static const FName Name = WallLevel;
 
 		Collection.SetScalarParameterValue(Name, FMath::Clamp(Level, 0.0f, 1.0f));
+	}
+
+	void SetMist(UMaterialParameterCollectionInstance& Collection, const float Share)
+	{
+		static const FName Name = Mist;
+
+		Collection.SetScalarParameterValue(Name, FMath::Max(Share, 0.0f));
+	}
+
+	void SetHaze(UMaterialParameterCollectionInstance& Collection, const float Share)
+	{
+		static const FName Name = Haze;
+
+		Collection.SetScalarParameterValue(Name, FMath::Max(Share, 0.0f));
 	}
 
 	void RecaptureLight(UPrimitiveComponent& Screen)

@@ -83,6 +83,11 @@ void UPerihelionCaptureCamera::Tick(const float DeltaTime)
 		Lens->SetCurrentFocalLength(Placed->FocalLength);
 	}
 
+	if (Lens->CurrentAperture != Perihelion::FCaptureCamera::Aperture)
+	{
+		Lens->SetCurrentAperture(Perihelion::FCaptureCamera::Aperture);
+	}
+
 	if (Lens->FocusSettings.ManualFocusDistance != Placed->FocusDistance())
 	{
 		FCameraFocusSettings Focus = Lens->FocusSettings;

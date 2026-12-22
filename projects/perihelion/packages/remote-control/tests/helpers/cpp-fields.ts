@@ -19,11 +19,21 @@ export interface CppNumber {
 }
 
 /**
- * A type of the C++ at a path of a command.
+ * A type of the C++ at a path of a command, and the text of the value a property of it starts with, empty where the
+ * C++ gives none.
  */
 interface Place {
+  readonly initial?: string;
   readonly path: string;
   readonly type: string;
+}
+
+/**
+ * The value the stage takes for a plain property of a command that a request leaves out, by the property's path.
+ */
+export interface CppInitial {
+  readonly initial: string;
+  readonly path: string;
 }
 
 /**
@@ -48,11 +58,12 @@ const structsOf = (text: string): Dictionary<string> => {
 };
 
 /**
- * The properties a struct's body declares, each its type at its path.
+ * The properties a struct's body declares, each its type at its path with the value it starts with.
  */
 const placesOf = (body: string, path: string) => {
-  return Array.map(groupsOf(body, /UPROPERTY\([^)]*\)\s*(?<type>[\w<>]+)\s+(?<name>\w+)\s*(?:=[^;]*)?;/gu), ({ name = '', type = '' }): Place => {
+  return Array.map(groupsOf(body, /UPROPERTY\([^)]*\)\s*(?<type>[\w<>]+)\s+(?<name>\w+)\s*(?:=\s*(?<initial>[^;]*))?;/gu), ({ initial = '', name = '', type = '' }): Place => {
     return {
+      initial,
       path: `${path}.${name}`,
       type,
     };
@@ -160,12 +171,9 @@ const readerOf = (structs: Dictionary<string>): Reader => {
 };
 
 /**
- * The numbers of the command a function of the stage actor takes, read from the headers' text by the function's
- * declaration and the structs it leads to.
+ * The command a function of the stage actor takes, read from the headers' text by the function's declaration.
  */
-export const requireCommandNumbers = (text: string, functionName: string) => {
-  const read = readerOf(structsOf(text));
-
+const requireCommandPlace = (text: string, functionName: string) => {
   return pipe(
     Array.head(groupsOf(text, new RegExp(`void ${functionName}\\(const (?<type>F\\w+)& Command\\);`, 'gu'))),
     Result.fromOption(() => {
@@ -175,11 +183,57 @@ export const requireCommandNumbers = (text: string, functionName: string) => {
         sought: `the struct ${functionName} takes`,
       });
     }),
-    Result.flatMap(({ type = '' }) => {
-      return read({
+    Result.map(({ type = '' }): Place => {
+      return {
         path: `${functionName}.Command`,
         type,
-      });
+      };
     }),
   );
+};
+
+/**
+ * The numbers of the command a function of the stage actor takes, read from the headers' text by the function's
+ * declaration and the structs it leads to.
+ */
+export const requireCommandNumbers = (text: string, functionName: string) => {
+  return Result.flatMap(requireCommandPlace(text, functionName), readerOf(structsOf(text)));
+};
+
+/**
+ * The values the plain properties at a place and below it start with, none for a property the C++ gives none.
+ */
+const initialsAt = (place: Place, structs: Dictionary<string>): readonly CppInitial[] => {
+  const { initial = '', path, type } = Option.getOrElse(innerPlace(place), Function.constant(place));
+  const body = Option.fromNullishOr(structs[type]);
+
+  return Option.match(body, {
+    onNone: () => {
+      if (String.isEmpty(initial)) {
+        return [];
+      }
+
+      return [
+        {
+          initial,
+          path,
+        },
+      ];
+    },
+    onSome: (text) => {
+      return Array.flatMap(placesOf(text, path), (inner) => {
+        return initialsAt(inner, structs);
+      });
+    },
+  });
+};
+
+/**
+ * The value the stage takes for each plain property of a function's command that a request leaves out, as the C++
+ * writes it (`2.8`, `true`, `EPerihelionView::Floor`).
+ */
+export const requireCommandInitials = (text: string, functionName: string) => {
+  return Result.map(requireCommandPlace(text, functionName), (place) => {
+    return initialsAt(place, structsOf(text));
+  });
 };

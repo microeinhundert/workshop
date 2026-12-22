@@ -43,16 +43,6 @@ export const exitedWith = (code: ChildProcessSpawner.ExitCode): StandInExit => {
 };
 
 /**
- * A stand-in process whose exit cannot be observed: both its exit code and its exit status fail with the given error.
- */
-export const unobservedExit = (failure: PlatformError.PlatformError): StandInExit => {
-  return {
-    exitCode: Effect.fail(failure),
-    exitStatus: Effect.fail(failure),
-  };
-};
-
-/**
  * A stand-in process that ends only once the given effect does, which never succeeds: `Effect.never`, or a pause
  * before it.
  */
@@ -69,15 +59,15 @@ export const lastingExit = (wait: Effect.Effect<never>): StandInExit => {
  */
 export const signalledExit = (signal: ChildProcess.Signal): StandInExit => {
   return {
-    exitCode: Effect.fail(
-      PlatformError.systemError({
+    exitCode: Effect.failSync(() => {
+      return PlatformError.systemError({
         _tag: 'Unknown',
         cause: new Error(`Process interrupted due to receipt of signal: '${signal}'`),
         description: `Process interrupted due to receipt of signal: '${signal}'`,
         method: 'exitCode',
         module: 'ChildProcess',
-      }),
-    ),
+      });
+    }),
     exitStatus: Effect.succeed(
       ExitStatus.Signaled({
         signal,

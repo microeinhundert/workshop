@@ -1,0 +1,21 @@
+[
+  {
+    "functionName": "SetFixtures",
+    "parameters": {
+      "Command": {
+        "Fixtures": [
+          {
+            "Group": { "Group": "RearTruss" },
+            "Index": { "Index": 40 },
+            "Parameters": {
+              "Tilt": { "Tilt": 15 },
+              "Dimmer": { "Dimmer": 1 },
+              "Zoom": { "Zoom": 14 },
+              "RotatingGobo": { "RotatingGobo": 3 }
+            }
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,9 +1,10 @@
 import { Array, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { bodyIndex } from '../../shared/lib/effect-fn-body.ts';
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
@@ -177,8 +178,17 @@ const isAnonymousEffectFn = (references: References, call: ESTree.CallExpression
 };
 
 /**
+ * Whether an argument of `Effect.fn` is a function, written in place or held by a `const` of the file: a body, not a
+ * span name.
+ */
+const isBody = (references: References, argument: ESTree.Node): boolean => {
+  return isRuntimeFunction(writtenValue(references.sourceCode, argument));
+};
+
+/**
  * The span name of a curried `Effect.fn(name)(…)` that is no string literal: a template with an expression, a `+` or a
- * name. An `Effect.fn` that is not called again was given its body, not a span name.
+ * name. An `Effect.fn` that is not called again was given its body, not a span name, and so was one given a function
+ * and called at once (`Effect.fn(() => effect)()`).
  */
 const assembledSpanName = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   if (call.parent.type !== 'CallExpression' || call.parent.callee !== call || !isReferenceTo(references, call.callee, ['Effect.fn'])) {
@@ -186,12 +196,12 @@ const assembledSpanName = (references: References, call: ESTree.CallExpression):
   }
 
   return Option.filter(Array.head(call.arguments), (name) => {
-    return Option.isNone(staticString(name));
+    return Option.isNone(staticString(name)) && !isBody(references, name);
   });
 };
 
 /**
- * Reports an `Effect.fn` without a span name, and one whose span name is no string literal.
+ * Reports an `Effect.fn` without a span name, or else one whose span name is no string literal.
  */
 const checkConstructor = (context: Context, references: References, call: ESTree.CallExpression) => {
   if (isAnonymousEffectFn(references, call)) {
@@ -199,6 +209,8 @@ const checkConstructor = (context: Context, references: References, call: ESTree
       messageId: 'anonymous',
       node: call,
     });
+
+    return;
   }
 
   const assembled = assembledSpanName(references, call);

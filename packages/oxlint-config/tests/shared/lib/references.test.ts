@@ -137,9 +137,9 @@ ruleTester.run('references referencePath', reportsPaths, {
       name: 'an undeclared global and a bare global owner',
     },
     {
-      code: 'probe(Effect.promise);',
-      errors: [resolved('none', 'Effect.promise', 'Effect.promise')],
-      name: 'an undeclared owner of a package member',
+      code: 'probe(Owner.member);',
+      errors: [resolved('none', 'Owner.member', 'Owner.member')],
+      name: 'an undeclared owner that is no global of the language',
     },
   ],
   valid: [],

@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { commandRuns } from '@microeinhundert/test-kit';
-import { Effect, Ref } from 'effect';
+import { Effect, Option, Ref } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
+import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { BASE_COMMIT, checkedPullRequest, patchChangeset, type PullRequestCheckout } from '#tests/helpers/checked-repository.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
 import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
@@ -64,7 +65,7 @@ layer(NodeServices.layer, {
 
       const run = yield* runCheck(pull);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('CheckFailed'));
       assert.deepStrictEqual(run.lines, []);
       assert.lengthOf(run.errors, 1);
       assert.include(String(run.errors[0]), '`@acme/gadgets` of the Project `gadgets` changed with no changeset covering it (packages/gadgets/src/index.ts)');

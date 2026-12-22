@@ -27,7 +27,7 @@ layer(SESSION_STATE_LAYER)('pull request exists', (it) => {
         const { decision } = yield* existsAnswer(root);
 
         assert.strictEqual(decision._tag, 'BlockStop');
-        assert.include(blockText(decision), 'No pull request carries the commits of feature/hap-1-x.');
+        assert.include(blockText(decision), 'No pull request carries the commits of `feature/hap-1-x`.');
         assert.include(blockText(decision), 'git push -u origin HEAD');
         assert.include(blockText(decision), 'gh pr create --draft --base develop');
         assert.include(blockText(decision), 'say why in your hand-off');

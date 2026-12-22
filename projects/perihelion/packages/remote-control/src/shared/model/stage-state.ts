@@ -11,21 +11,51 @@ import { StageView } from '#src/shared/model/stage-view.ts';
  * the values come from, overall and per channel.
  */
 export const StageState = Schema.Struct({
-  act: ActIndex,
-  beat: Beat,
-  controlSource: ControlSource,
-  fixturesSource: ControlSource,
-  isPlaying: Schema.Boolean,
-  lasersSource: ControlSource,
-  pitch: PitchDegrees,
-  rate: Rate,
-  seconds: ShowSeconds,
-  showSource: ControlSource,
-  tempo: Tempo,
-  trussesSource: ControlSource,
-  view: StageView,
-  yaw: Degrees,
-  zoom: ViewZoom,
+  act: ActIndex.annotate({
+    description: 'The Act that plays: the programmed clock’s where one is programmed, otherwise the transport’s.',
+  }),
+  beat: Beat.annotate({
+    description: 'The beat the Looks stand on: the programmed clock’s where one is programmed, otherwise the transport’s.',
+  }),
+  controlSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value on any channel.',
+  }),
+  fixturesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any Fixture.',
+  }),
+  isPlaying: Schema.Boolean.annotate({
+    description: 'Whether the transport plays.',
+  }),
+  lasersSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any laser projector.',
+  }),
+  pitch: PitchDegrees.annotate({
+    description: 'The tilt added to the View, degrees.',
+  }),
+  rate: Rate.annotate({
+    description: 'How fast the transport plays, a multiple of real time.',
+  }),
+  seconds: ShowSeconds.annotate({
+    description: 'The transport’s moment on the Score, seconds.',
+  }),
+  showSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of the Show’s state.',
+  }),
+  tempo: Tempo.annotate({
+    description: 'Beats per minute: the programmed clock’s where one is programmed, otherwise the Score’s 128 times the rate.',
+  }),
+  trussesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any Rail or Flown batten.',
+  }),
+  view: StageView.annotate({
+    description: 'The View shown.',
+  }),
+  yaw: Degrees.annotate({
+    description: 'The turn added to the View, degrees.',
+  }),
+  zoom: ViewZoom.annotate({
+    description: 'The zoom of the View.',
+  }),
 });
 
 /**

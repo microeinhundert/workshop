@@ -53,7 +53,8 @@ namespace Perihelion::FixtureBeamAssets
 			Image.FrostShare = FrostShare;
 			Image.FrostSpread = FrostSpread;
 			Image.LensRadius = LensRadius;
-			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Anisotropy, BeamExtinction);
+			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
+			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, Anisotropy, BeamExtinction);
 			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image));
 		)");
 
@@ -61,7 +62,7 @@ namespace Perihelion::FixtureBeamAssets
 		 * The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since the integral itself stops at the first opaque surface. The images' atlas is
 		 * the rig's to set (`FixtureOptics::ImagesParameter`); until it does, a blank stands for it.
 		 */
-		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank)
+		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air)
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			Material.bDisableDepthTest = true;
@@ -72,6 +73,7 @@ namespace Perihelion::FixtureBeamAssets
 			Images->Texture = &Blank;
 			Images->SamplerType = SAMPLERTYPE_LinearColor;
 
+			const FGraphValue Haze = Graph.ShowScalar(ShowParameters::Haze);
 			const TArray<TPair<FName, FGraphValue>> Inputs = {
 				{TEXT("Apex"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
 				{TEXT("Axis"), Graph.PerInstanceCustomData3(3, FLinearColor::Black)},
@@ -86,9 +88,11 @@ namespace Perihelion::FixtureBeamAssets
 				{TEXT("Point"), Graph.WorldPosition()},
 				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
-				{TEXT("Densities"), Graph.Constant(StageHaze::Densities)},
+				{TEXT("Mist"), Graph.ShowScalar(ShowParameters::Mist)},
+				{TEXT("Air"), Graph.TextureObject(Air)},
+				{TEXT("Densities"), Graph.Constant(StageHaze::Densities) * Haze},
 				{TEXT("Anisotropy"), Graph.Constant(static_cast<float>(StageHaze::ForwardScattering))},
-				{TEXT("BeamExtinction"), Graph.Constant(static_cast<float>(StageHaze::BeamExtinction))},
+				{TEXT("BeamExtinction"), Haze * StageHaze::BeamExtinction},
 			};
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Shaft"), CMOT_Float3, InScattering, Inputs, {TEXT("StageBeam.ush")}));
 
@@ -121,9 +125,16 @@ namespace Perihelion::FixtureBeamAssets
 				return MakeError(FString::Printf(TEXT("The beams need the blank images %s, which the textures' step writes."), FixtureOptics::BlankImages));
 			}
 
+			UTexture* const Air = Context.Find<UTexture>(StageAssets::TexturePath(StageHaze::AirTexture));
+
+			if (!Air)
+			{
+				return MakeError(FString::Printf(TEXT("The beams need the hall's air %s, which the air's step writes."), StageHaze::AirTexture));
+			}
+
 			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = {MATUSAGE_InstancedStaticMeshes}};
-			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, RigLights::BeamMaterial, Settings, [Blank](FMaterialGraph& Graph) {
-				return BuildBeam(Graph, *Blank);
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, RigLights::BeamMaterial, Settings, [Blank, Air](FMaterialGraph& Graph) {
+				return BuildBeam(Graph, *Blank, *Air);
 			});
 
 			if (Material.HasError())
@@ -142,8 +153,10 @@ namespace Perihelion::FixtureBeamAssets
 	}
 }
 
-// The moving heads' beams in the haze: their material and their cone.
-PERIHELION_GENERATOR_STEP(FixtureBeams, Perihelion::StepOrder::Meshes, ShowCollection)
+/**
+ * The moving heads' beams in the haze: their material and their cone.
+ */
+PERIHELION_GENERATOR_STEP(FixtureBeams, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, StageAir)
 {
 	return Perihelion::FixtureBeamAssets::Write(Context);
 }

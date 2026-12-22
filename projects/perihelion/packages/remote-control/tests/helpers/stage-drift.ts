@@ -1,8 +1,6 @@
 import { Array, Function, Match, Option, Order, pipe, Predicate, Record, Result, type Schema, String, Struct, Tuple } from 'effect';
 
-import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
-import { WireShow } from '#src/shared/api/show-wire.ts';
-import { WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
 import { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixtures-command.ts';
 import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
@@ -40,34 +38,16 @@ export interface Change {
 }
 
 /**
- * Every function of the stage actor that takes a command.
+ * Every function of the stage actor that takes a command, as the client's reference of them lists it.
  */
-const COMMANDS: readonly Command[] = [
-  {
-    functionName: 'SetTransport',
-    schema: WireTransport,
-  },
-  {
-    functionName: 'SetView',
-    schema: WireViewCommand,
-  },
-  {
-    functionName: 'SetShow',
-    schema: WireShow,
-  },
-  {
-    functionName: 'SetFixtures',
-    schema: WireFixtures,
-  },
-  {
-    functionName: 'SetTrusses',
-    schema: WireTrusses,
-  },
-  {
-    functionName: 'SetLasers',
-    schema: WireLasers,
-  },
-];
+const COMMANDS: readonly Command[] = Array.flatMap(STAGE_FUNCTIONS, ({ name, takes }) => {
+  return Array.map(Option.toArray(takes), ({ wire }) => {
+    return {
+      functionName: name,
+      schema: wire,
+    };
+  });
+});
 
 /**
  * The counts the client keeps of the stage's heads, Fixtures, projectors and gap columns, and the version of its API.

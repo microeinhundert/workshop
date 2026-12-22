@@ -1,6 +1,7 @@
 import { Array, DateTime, Function, Option, pipe, String } from 'effect';
 
 import type { IssueComment, IssueDetails, IssueLink } from '#src/features/tracker/model/tracker-records.ts';
+import { shownLines, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A row of the field table: the field's name and its value, or none when the row is left out.
@@ -8,11 +9,11 @@ import type { IssueComment, IssueDetails, IssueLink } from '#src/features/tracke
 type ReportRow = readonly [string, Option.Option<string>];
 
 /**
- * A table cell's text, with a pipe written as its character reference so it does not end the cell, and a line break
- * kept on one line.
+ * A table cell's text, with a pipe written as its character reference so it does not end the cell, a line break kept on
+ * one line, and what else would not arrive marked ({@link shownName}).
  */
 const cell = (text: string) => {
-  return pipe(text, String.replaceAll('|', '&#124;'), String.replaceAll('\n', ' '));
+  return pipe(text, String.replaceAll('|', '&#124;'), String.replaceAll(/\r?\n/gu, ' '), shownName);
 };
 
 /**
@@ -76,7 +77,7 @@ const descriptionSection = (issue: IssueDetails): readonly string[] => {
     return [];
   }
 
-  return ['', '## Description', '', issue.descriptionMd];
+  return ['', '## Description', '', shownLines(issue.descriptionMd)];
 };
 
 /**
@@ -91,7 +92,7 @@ const commentLines = (comment: IssueComment) => {
     },
   });
 
-  return ['', `### ${author} · ${DateTime.formatIsoDateUtc(comment.createdAt)}`, '', comment.bodyMd];
+  return ['', `### ${shownName(author)} · ${DateTime.formatIsoDateUtc(comment.createdAt)}`, '', shownLines(comment.bodyMd)];
 };
 
 /**
@@ -116,5 +117,5 @@ const commentsSection = (comments: Option.Option<readonly IssueComment[]>): read
  * each row left out when empty), its description and, when they were asked for, its comments.
  */
 export const issueReport = (issue: IssueDetails, url: Option.Option<string>, comments: Option.Option<readonly IssueComment[]>) => {
-  return Array.join([`# ${issue.key} ${issue.title}`, '', ...fieldTable(issue, url), ...descriptionSection(issue), ...commentsSection(comments)], '\n');
+  return Array.join([`# ${shownName(`${issue.key} ${issue.title}`)}`, '', ...fieldTable(issue, url), ...descriptionSection(issue), ...commentsSection(comments)], '\n');
 };

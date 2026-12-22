@@ -5,11 +5,12 @@ import { Array, Effect, FileSystem, Order, Path, Predicate, String, Struct } fro
 import { filesBelow } from '#src/shared/lib/folder-walk.ts';
 
 /**
- * The line a module starts with (`// @node-only: <why>`) when what it exports runs only on Node (a child process): the
- * browser entry leaves out every export of such a module. `markedFiles` of `@microeinhundert/workspaces` reads the same
- * marker for other packages; that package is built on this one, so this suite reads the line itself.
+ * The line of a module (`// @node-only: <why>`) that says that what it exports runs only on Node (a child process): the
+ * browser entry leaves out every export of such a module. `carriesMarker` of `@microeinhundert/workspaces` reads the
+ * same marker for other packages; that package is built on this one, so this suite reads the line itself, as that
+ * function does: on any line of the module, from its start, and not as the start of a longer name.
  */
-const NODE_ONLY_LINE = /^\/\/ @node-only: ./u;
+const NODE_ONLY_LINE = /^\/\/ @node-only(?![\w-])/mu;
 
 /**
  * The package's source folder.
@@ -84,6 +85,31 @@ const exportNames = Effect.fnUntraced(function* <Entry extends object>(load: () 
 });
 
 layer(NodeServices.layer)('The browser entry', (it) => {
+  it.each([
+    {
+      isMarked: true,
+      place: 'on its first line',
+      text: '// @node-only: it spawns a process.\nexport {};\n',
+    },
+    {
+      isMarked: true,
+      place: 'below a comment',
+      text: '/**\n * Runs a process.\n */\n// @node-only: it spawns a process.\nexport {};\n',
+    },
+    {
+      isMarked: false,
+      place: 'inside a line',
+      text: 'const marker = "// @node-only: ";\n',
+    },
+    {
+      isMarked: false,
+      place: 'as the start of a longer name',
+      text: '// @node-only-ish: it is another marker.\n',
+    },
+  ])('reads the marker $place as the workspaces package does: $isMarked', ({ isMarked, text }) => {
+    assert.strictEqual(NODE_ONLY_LINE.test(text), isMarked);
+  });
+
   it.effect('exports everything the package’s entry exports but what a module marked node-only exports', () => {
     return Effect.gen(function* () {
       const full = yield* exportNames(() => {

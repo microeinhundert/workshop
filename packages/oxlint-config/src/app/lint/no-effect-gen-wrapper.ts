@@ -74,16 +74,21 @@ const receivingInvocation = (node: InspectedFunction) => {
 };
 
 /**
+ * The functions of `effect/cli` that take the handler of a command.
+ */
+const HANDLER_TAKERS = ['Command.make', 'Command.withHandler'];
+
+/**
  * The message for a function that only wraps `Effect.gen`: `effectGenWrapper` for one of its own, and `commandHandler`
- * for the handler of a `Command.make`, which `Effect.fn` gives its span. None for a callback of any other call, whose
- * callee decides the callback's shape.
+ * for the handler of a command ({@link HANDLER_TAKERS}), which `Effect.fn` gives its span. None for a callback of any
+ * other call, whose callee decides the callback's shape.
  */
 const wrapperMessage = (references: References, node: InspectedFunction): Option.Option<string> => {
   return Option.match(receivingInvocation(node), {
     onNone: Function.constant(Option.some('effectGenWrapper')),
     onSome: ({ callee }) => {
       return Option.liftPredicate('commandHandler', () => {
-        return isReferenceTo(references, callee, ['Command.make']);
+        return isReferenceTo(references, callee, HANDLER_TAKERS);
       });
     },
   });
@@ -327,7 +332,8 @@ const reportServiceCall = (context: Context, references: References, node: ESTre
  * takes its parameters, binds the `const`s inside the generator and applies the pipe arguments. A function that does
  * anything else before returning the effect, or pipes it into a run (`Effect.runPromise`), is not a wrapper, and
  * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`, but for the handler of a
- * `Command.make`, which `Effect.fn('<name>Command')` writes with a span of its own. It also rejects a
+ * command (`Command.make`, `Command.withHandler`), which `Effect.fn('<name>Command')` writes with a span of its own. It
+ * also rejects a
  * parameterless `Effect.fnUntraced` function that its module calls exactly once, which is an `Effect.gen` constant; a
  * function that takes parameters or is reused stays, and so does a named `Effect.fn('name')`, whose span `Effect.gen`
  * would drop. A generator that only binds a service (`const service = yield* Service;`) and returns one call of it

@@ -27,6 +27,14 @@ Rule code keeps the limits every package keeps, with no override of its own: it 
 
 ## Testing
 
+### Splitting a suite
+
+A suite that outgrows the 250 lines of `eslint/max-lines` is split into files named `<rule>.<part>.test.ts` (`no-exit-failure-assertion.spellings.test.ts`). Every suite of the rule keeps the rule's own name, `ruleTester.run('house/<rule>', …)`: `ruleTester` fails a suite of a house rule that adds anything to it, and `tests/app/house-plugin.test.ts` names the file of a suite named after no rule. A comment above the call, or the names of the cases, says which part it tests.
+
+### The imports of a case
+
+`ruleTester` adds the imports of Effect that a case leaves out (`Effect.map(…)` alone), at the end of its code, so that the rule meets the binding it meets in a file, and fails a case in which a name of Effect still has none; a case about a name that is not Effect's imports it from elsewhere (`import { Effect } from 'other'`), since no file uses one it does not declare. Write the imports out where the case is about them.
+
 ### Asserting a message
 
 The `RuleTester` refuses an error that gives both `message` and `messageId`. Assert the id by default, with `data` for its placeholders (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`). To assert only that a message names something, check the template: `assert.include(messageOf(rule, '<id>'), '<text>')` (`tests/helpers/message-of.ts` fails for an id the rule does not declare) in an `it` inside a `describe` named after the rule, beside `ruleTester.run` (`vitest/require-top-level-describe` wants the `describe`; `tests/app/lint/no-encoded-failure-cause.test.ts`).

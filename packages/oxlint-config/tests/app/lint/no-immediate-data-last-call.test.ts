@@ -159,7 +159,6 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
     "import { Match } from 'effect';\nconst m = Match.discriminatorsExhaustive('type')({ a: () => 1 })(value);",
     "import { Context } from 'effect';\nclass A extends Context.Service<A>()('A') {}",
     "import { Schema } from 'effect';\nclass A extends Schema.Class<A>('A')({ a: Schema.String }) {}",
-    "const ts = String.endsWith('.ts')(file);",
     "import { String } from 'other';\nconst ts = String.endsWith('.ts')(file);",
   ],
 });

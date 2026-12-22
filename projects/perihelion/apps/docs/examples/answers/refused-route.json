@@ -1,0 +1,3 @@
+{
+  "errorMessage": "/remote/batch is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."
+}

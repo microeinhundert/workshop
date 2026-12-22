@@ -7,8 +7,8 @@ import { TestClock } from 'effect/testing';
 
 import { withPermit } from '#src/shared/api/permit-line.ts';
 import { gatedFileSystem, stopOf } from '#tests/helpers/gated-file-system.ts';
-import { arrivingNow, GONE_PROCESS, HOST_PROCESS, leavePermit, leaveTicket, LEFT_PERMIT } from '#tests/helpers/permit-files.ts';
-import { busyWith, filesIn, heldWork, holding, lineIn, requestOf } from '#tests/helpers/permit-requests.ts';
+import { arrivingNow, GONE_PROCESS, leavePermit, leaveTicket, LEFT_PERMIT, livingProcess } from '#tests/helpers/permit-files.ts';
+import { busyWith, filesIn, heldWork, holding, lineIn, requestOf, runAlone } from '#tests/helpers/permit-requests.ts';
 
 /**
  * The real file system for a request that clears the permit a killed process left, and where it stands: `before` it
@@ -52,20 +52,6 @@ const REMOVAL_REFUSED = Effect.failSync(() => {
   });
 });
 
-/**
- * Runs a request on the line in a folder on which another process left a request: what it answered, and the files left
- * after it.
- */
-const runAlone = Effect.fnUntraced(function* (folder: string) {
-  const ran = yield* withPermit(lineIn(folder), requestOf('next'))(Effect.succeed('ran'));
-  const left = yield* filesIn(folder);
-
-  return {
-    left,
-    ran,
-  };
-});
-
 layer(NodeServices.layer)('A permit line another process left its files on', (it) => {
   it.effect('passes over and removes the ticket and the permit of a process that is gone', () => {
     return Effect.gen(function* () {
@@ -94,7 +80,7 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
 
       const recycled = {
         holder: 'killed',
-        process: HOST_PROCESS,
+        process: yield* livingProcess,
       };
 
       yield* leaveTicket(folder, recycled);
@@ -136,7 +122,7 @@ layer(NodeServices.layer)('A permit line another process left its files on', (it
       yield* leavePermit(folder, {
         holder: 'elsewhere',
         name,
-        process: HOST_PROCESS,
+        process: yield* livingProcess,
       });
 
       const waiting = yield* forkUntilSleeping(withPermit(line, requestOf('next'))(Effect.succeed('ran')), line.checkInterval);
