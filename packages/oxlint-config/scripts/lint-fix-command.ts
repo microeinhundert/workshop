@@ -2,7 +2,8 @@ import { Array, Console, Effect, Function, Option } from 'effect';
 import { Argument, Command } from 'effect/cli';
 
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
-import { refuseUnparsable, settledPasses } from '../src/shared/lib/package-lint.ts';
+import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
+import { fixesUnsettled, refuseUnparsable, settledPasses } from '../src/shared/lib/package-lint.ts';
 import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
@@ -43,10 +44,21 @@ const fixPass = Effect.fnUntraced(function* (directory: string, name: string) {
 
 /**
  * Applies every fix of one package until a pass leaves the problems of the one before it, in whatever order Oxlint
- * lists them ({@link settledPasses}): no fix changed a file, so none moved a line.
+ * lists them ({@link settledPasses}), and says on standard error where the last pass still changed them. The lint
+ * before the passes runs with every rule on, so its report is not the one the first pass is compared with.
  */
-const fixPasses = Effect.fn('fixPasses')((directory: string, name: string) => {
-  return settledPasses(fixPass(directory, name), []);
+const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: string) {
+  const { problems, settled } = yield* settledPasses({
+    before: Option.none(),
+    describe: (detail) => {
+      return lintRunMessage(name, detail);
+    },
+    run: fixPass(directory, name),
+  });
+
+  if (!settled) {
+    yield* Console.error(`${name}: ${fixesUnsettled(Option.map(problems, Array.length))}`);
+  }
 });
 
 /**

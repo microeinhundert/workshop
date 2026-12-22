@@ -104,11 +104,12 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
- * The module that finds the unresolved names in a relayed report of Oxlint reads it without its colours through
- * `node:util`'s `stripVTControlCharacters`, which Effect has no counterpart of, as browser-tests' spec outcomes do.
+ * The modules that find the unresolved names in a relayed report of Oxlint and count its problems read it without its
+ * colours through `node:util`'s `stripVTControlCharacters`, which Effect has no counterpart of, as browser-tests' spec
+ * outcomes do.
  */
 const TERMINAL_TEXT_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/unresolved-names.ts'],
+  files: ['src/shared/lib/problem-count.ts', 'src/shared/lib/unresolved-names.ts'],
   rules: {
     'effecttsgo/node-builtin-import': 'off',
     'import/no-nodejs-modules': [

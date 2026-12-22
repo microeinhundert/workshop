@@ -92,6 +92,25 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('says on standard error, naming the package, that fixes which undo each other did not settle, with what remains', () => {
+    return Effect.gen(function* () {
+      const turns = yield* Ref.make(0);
+      const undoing = [reportOf('src/a.ts'), reportOf(), reportOf('src/a.ts'), reportOf(), reportOf('src/a.ts'), reportOf('src/a.ts', 'src/b.ts')];
+      const settling = [reportOf(), reportOf()];
+      const outputs = [reportOf(), ...undoing, 'formatted', ...settling, 'formatted', ''];
+
+      yield* runLintFix(['@microeinhundert/effect-kit']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerFailingAfter(turns, outputs)));
+
+      const started = yield* Ref.get(turns);
+      const errorLines = yield* TestConsole.errorLines;
+
+      const unsettled = Array.filter(Array.filter(errorLines, Predicate.isString), String.includes('did not settle'));
+
+      assert.strictEqual(started, outputs.length);
+      assert.deepStrictEqual(unsettled, ['@microeinhundert/effect-kit: The fixes did not settle in 6 passes: 2 problem(s) remain, and another fix run may change the files again. Fixes that undo each other are repaired by hand.']);
+    });
+  });
+
   it.effect('fails with a pass that could not run, instead of formatting what it left', () => {
     return Effect.gen(function* () {
       const turns = yield* Ref.make(0);
