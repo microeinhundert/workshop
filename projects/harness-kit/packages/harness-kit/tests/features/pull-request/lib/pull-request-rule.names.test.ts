@@ -6,7 +6,7 @@ import { Array, Effect, pipe, String } from 'effect';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { clonedRepository, commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { handOffRule, pullRequestForge, pullRequestOf, stopWith } from '#tests/helpers/hand-off-checks.ts';
-import { HOSTILE_BRANCHES, runPrintedPush, startBranch, touchedBranch } from '#tests/helpers/hostile-branches.ts';
+import { HOSTILE_BRANCHES, runPrintedPush, startBranch, taggedRepository, touchedBranch, UNPRINTABLE_BRANCHES } from '#tests/helpers/hostile-branches.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { CURRENT, currentRequest, existsAnswer } from '#tests/helpers/pull-request-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -17,7 +17,7 @@ import { blockText } from '#tests/helpers/stop-answers.ts';
  * not, beside an unpushed `feature/x`; `main` is checked out.
  */
 const aheadOfOrigin = Effect.fnUntraced(function* (name: string) {
-  const { origin, root } = yield* clonedRepository();
+  const { origin, root } = yield* taggedRepository;
   const stop = yield* stopWith(root);
 
   yield* startBranch(root, 'feature/x');
@@ -79,14 +79,24 @@ layer(SESSION_STATE_LAYER)('pull-request on a branch whose name a shell could re
     GIT_SCENARIO_TIMEOUT,
   );
 
-  it.effect(
-    'prints a head with a space, which git refuses for a branch and only a forge could name, as one word: nothing is pushed',
-    () => {
+  it.effect.each([
+    {
+      head: 'heads/main',
+    },
+    {
+      head: 'refs/tags/v9',
+    },
+    {
+      head: '@',
+    },
+  ])(
+    'pushes to the branch the forge names $head and to nothing else it could mean',
+    ({ head }) => {
       return Effect.gen(function* () {
-        const { origin, pushed, root } = yield* aheadOfOrigin('feature/login');
+        const { origin, pushed, root, tip } = yield* aheadOfOrigin('feature/login');
 
         const text = yield* currencyText(root, 'feature/login', {
-          head: 'feature/login feature/x',
+          head,
           headSha: pushed,
         });
 
@@ -95,11 +105,87 @@ layer(SESSION_STATE_LAYER)('pull-request on a branch whose name a shell could re
           root,
         });
 
-        assert.include(text, "git push origin 'feature/login:feature/login feature/x'");
         assert.deepStrictEqual(run, {
-          pushed: [],
+          pushed: [`refs/heads/${head} ${tip}`],
           ranName: false,
         });
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect.each([
+    {
+      head: 'feature/login feature/x',
+      what: 'a blank',
+    },
+    {
+      head: 'owner:topic',
+      what: 'a colon',
+    },
+    {
+      head: '',
+      what: 'nothing',
+    },
+    {
+      head: 'a\tb',
+      what: 'a tab',
+    },
+    {
+      head: 'a\nPush: rm -rf ~',
+      what: 'a line feed',
+    },
+    {
+      head: 'feature/x\u202Ey',
+      what: 'a change of direction',
+    },
+  ])(
+    'prints no push to a head with $what in it, which is no branch a command here can name',
+    ({ head }) => {
+      return Effect.gen(function* () {
+        const { pushed, root } = yield* aheadOfOrigin('feature/login');
+
+        const text = yield* currencyText(root, 'feature/login', {
+          head,
+          headSha: pushed,
+        });
+
+        assert.notInclude(text, 'git push');
+        assert.notInclude(text, '\nPush: rm');
+        assert.include(text, 'no command here can name the branch to push to. `gh pr view 7 --json headRefName` shows it.');
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect.each(UNPRINTABLE_BRANCHES)(
+    'names a branch without a pull request, a worktree copy and its sibling in no command, and shows no character of it that is $what',
+    ({ name }) => {
+      return Effect.gen(function* () {
+        const { root } = yield* taggedRepository;
+        const stop = yield* stopWith(root);
+
+        yield* startBranch(root, name);
+        yield* commitAll(root, 'Add the login form', '2026-01-02T09:00:00Z');
+        yield* git(root, ['push', '--quiet', 'origin', `refs/heads/${name}:refs/heads/${name}`]);
+        yield* git(root, ['fetch', '--quiet', 'origin']);
+        yield* touchedBranch(root, `${name}-2`, stop);
+        yield* commitAll(root, 'Check the password', '2026-01-02T10:00:00Z');
+
+        const sibling = yield* existsAnswer(root, {
+          [name]: pullRequestOf(name),
+        });
+
+        const open = yield* existsAnswer(root);
+
+        const copy = yield* currencyText(root, `${name}-2`, {
+          head: name,
+          headSha: 'c0ffee',
+        });
+
+        assert.include(blockText(sibling.decision), 'its name holds characters that cannot be printed, so no command here can name it: push `HEAD` to it by hand');
+        assert.include(blockText(open.decision), 'No pull request carries the commits of `');
+        assert.notInclude(blockText(sibling.decision) + blockText(open.decision) + copy, name);
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -142,7 +228,7 @@ layer(SESSION_STATE_LAYER)('pull-request on a branch whose name a shell could re
     'prints a push to the sibling branch alone, which runs nothing else, for $what: $name',
     ({ name }) => {
       return Effect.gen(function* () {
-        const { origin, root } = yield* clonedRepository();
+        const { origin, root } = yield* taggedRepository;
         const stop = yield* stopWith(root);
 
         yield* startBranch(root, name);

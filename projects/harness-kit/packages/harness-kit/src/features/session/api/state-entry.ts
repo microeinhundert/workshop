@@ -7,7 +7,7 @@ import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
-import { shellWord } from '#src/shared/model/printed-text.ts';
+import { commandSpan, isPrintableName, shellWord, shownName, UNNAMABLE } from '#src/shared/model/printed-text.ts';
 
 /**
  * The parts of a hook call that place its session state: the session and the folder it runs in.
@@ -99,11 +99,35 @@ const DEFAULT_TEMPORARY_FOLDER = '/tmp';
 const temporaryFolder = Effect.map(sessionVariable('TMPDIR'), Option.getOrElse(Function.constant(DEFAULT_TEMPORARY_FOLDER)));
 
 /**
+ * The nearest folder above an entry whose path can be printed, as one word of a command; the root where none can.
+ */
+const printableFolder = (entry: string) => {
+  return pipe(entry, String.split('/'), Array.takeWhile(isPrintableName), Array.join('/'), Option.liftPredicate(String.isNonEmpty), Option.flatMap(shellWord), Option.getOrElse(Function.constant('/')));
+};
+
+/**
+ * How to remove an entry: the command, or, where that cannot name the entry, the folder it lies below and the command
+ * that shows every character of the names in there. An escape in the first command would name another folder.
+ */
+const removal = (entry: string) => {
+  return Option.match(shellWord(entry), {
+    onNone: () => {
+      const folder = printableFolder(entry);
+
+      return `Its path ${UNNAMABLE}: remove it by hand below ${folder}, where ${commandSpan(`ls -b ${folder}`)} shows how each name is written,`;
+    },
+    onSome: (word) => {
+      return `Remove it (rm -r -- ${word})`;
+    },
+  });
+};
+
+/**
  * The refusal of a state entry, with the problem it has and the step that clears it.
  */
 const refused = (entry: string, problem: string) => {
   return StateEntryRefused.make({
-    message: `harness-kit will not use the session state entry ${entry}: it is ${problem}. Remove it (rm -r -- ${shellWord(entry)}) and retry; harness-kit writes a new one.`,
+    message: `harness-kit will not use the session state entry ${shownName(entry)}: it is ${problem}. ${removal(entry)} and retry; harness-kit writes a new one.`,
     path: entry,
   });
 };

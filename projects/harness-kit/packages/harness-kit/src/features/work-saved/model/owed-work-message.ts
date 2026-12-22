@@ -1,26 +1,52 @@
-import { Array, Option, pipe, Result } from 'effect';
+import { Array, Function, Option, pipe, Result } from 'effect';
 
 import type { OwedWork } from '#src/features/work-saved/model/work-saved.ts';
-import { codeSpan, printedLine, pushSource, shellWord } from '#src/shared/model/printed-text.ts';
+import { printedPush } from '#src/shared/model/printed-push.ts';
+import { codeSpan, commandSpan, printedLine, UNNAMABLE } from '#src/shared/model/printed-text.ts';
+
+/**
+ * What to do where no command can name the branch: push it as `HEAD` once it is checked out.
+ */
+const pushByHand = (remote: string) => {
+  const push = printedPush({
+    remote,
+    source: Option.none(),
+    target: Option.none(),
+    tracks: true,
+  });
+
+  const step = Option.match(push, {
+    onNone: Function.constant('Push it by hand.'),
+    onSome: (command) => {
+      return `Check it out, then run ${commandSpan(command)}.`;
+    },
+  });
+
+  return `this branch's name ${UNNAMABLE}. ${step}`;
+};
 
 /**
  * The command that pushes a branch: `git push` with an upstream; without one, the checked-out branch as `HEAD`, which
- * also sets its upstream, else the branch by its name, each name a word of the shell ({@link shellWord}).
+ * also sets its upstream, else the branch by its full name ({@link printedPush}), or what to do where that cannot be
+ * printed.
  */
-const pushCommand = (owed: OwedWork, remote: string) => {
-  const { status } = owed;
-
-  const target = status.checkedOut ? 'HEAD' : shellWord(pushSource(status.branch));
-
-  if (!status.upstream) {
-    return `git push -u ${shellWord(remote)} ${target}`;
+const pushStep = ({ status }: OwedWork, remote: string) => {
+  if (status.checkedOut && status.upstream) {
+    return 'git push';
   }
 
-  if (!status.checkedOut) {
-    return `git push ${shellWord(remote)} ${target}`;
-  }
+  const push = printedPush({
+    remote,
+    source: Option.liftPredicate(status.branch, () => {
+      return !status.checkedOut;
+    }),
+    target: Option.none(),
+    tracks: !status.upstream,
+  });
 
-  return 'git push';
+  return Option.getOrElse(push, () => {
+    return pushByHand(remote);
+  });
 };
 
 /**
@@ -47,7 +73,7 @@ const owedLines = (owed: OwedWork): readonly string[] => {
  */
 const owedSteps = (owed: OwedWork, remote: string, pushRequired: boolean) => {
   const commit = owed.uncommitted > 0 ? [`Commit the ${owed.uncommitted} changed file(s) in ${owed.status.root}: the subject says what the commit does; leave out files that are not this session's work.`] : [];
-  const push = pushRequired ? [`Push: ${pushCommand(owed, remote)}`] : [];
+  const push = pushRequired ? [`Push: ${pushStep(owed, remote)}`] : [];
 
   return Array.appendAll(commit, push);
 };

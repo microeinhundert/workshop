@@ -6,7 +6,7 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
 import type { CheckoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import type { MissingPackages } from '#src/features/worktree/api/locked-packages.ts';
 import type { InstalledModules } from '#src/features/worktree/api/worktree-disk.ts';
-import { codeSpan, shellWord } from '#src/shared/model/printed-text.ts';
+import { commandSpan, shellWord, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A positive whole number of milliseconds, as a configuration writes a duration.
@@ -136,13 +136,22 @@ const short = (commit: string) => {
  * checked out.
  */
 export const staleBaseContext = (root: string, { behind, head, mainHead, mainRoot }: CheckoutBase) => {
-  const where = `This worktree (${root}) is at ${short(head)}, which is neither the HEAD of the main checkout (${mainRoot}, ${short(mainHead)}) nor a descendant of it`;
+  const where = `This worktree (${shownName(root)}) is at ${short(head)}, which is neither the HEAD of the main checkout (${shownName(mainRoot)}, ${short(mainHead)}) nor a descendant of it`;
 
   if (behind) {
+    const forward = Option.match(shellWord(root), {
+      onNone: () => {
+        return `in it, run ${commandSpan(`git merge --ff-only ${mainHead}`)}`;
+      },
+      onSome: (word) => {
+        return `run ${commandSpan(`git -C ${word} merge --ff-only ${mainHead}`)}`;
+      },
+    });
+
     return Array.join(
       [
         `${where}: it is behind the main checkout, so it may lack files and packages the task names.`,
-        `If it is meant to build on the session tip, check the base before installing dependencies here: run ${codeSpan(`git -C ${shellWord(root)} merge --ff-only ${mainHead}`)}, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
+        `If it is meant to build on the session tip, check the base before installing dependencies here: ${forward}, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
         'An agent given an older base on purpose, to build from a fixed commit while other work lands on the branch, keeps it: a fast-forward would pull in that work.',
       ],
       ' ',
@@ -162,10 +171,12 @@ export const staleBaseContext = (root: string, { behind, head, mainHead, mainRoo
  * One installed `node_modules` as a list entry: its path and its size when known.
  */
 const describeModules = ({ path, size }: InstalledModules) => {
+  const shown = shownName(path);
+
   return Option.match(size, {
-    onNone: Function.constant(path),
+    onNone: Function.constant(shown),
     onSome: (measured) => {
-      return `${path} (${sizeLabel(measured)})`;
+      return `${shown} (${sizeLabel(measured)})`;
     },
   });
 };
@@ -209,14 +220,14 @@ const cleanupSentence = (storePrune: Option.Option<string>) => {
  * like.
  */
 export const lowDiskContext = (root: string, free: ByteSize.ByteSize, { modules, storePrune }: { readonly modules: readonly InstalledModules[]; readonly storePrune: Option.Option<string> }) => {
-  return Array.join([`Only ${sizeLabel(free)} are free on the disk of ${root}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`, installsSentence(modules), cleanupSentence(storePrune)], ' ');
+  return Array.join([`Only ${sizeLabel(free)} are free on the disk of ${shownName(root)}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`, installsSentence(modules), cleanupSentence(storePrune)], ' ');
 };
 
 /**
  * The session context when the worktree checks could not finish.
  */
 export const uncheckedWorktreeContext = (root: string, reason: string) => {
-  return `Could not check the base commit, the free disk space and the install of ${root} (${reason}). If it is a git worktree, compare its HEAD with the main checkout's, and check \`df -h\`, before installing dependencies in it.`;
+  return `Could not check the base commit, the free disk space and the install of ${shownName(root)} (${reason}). If it is a git worktree, compare its HEAD with the main checkout's, and check \`df -h\`, before installing dependencies in it.`;
 };
 
 /**
@@ -231,9 +242,9 @@ const LISTED_PACKAGES = 5;
  * `ERR_MODULE_NOT_FOUND`. It says to run the project's install (`install`) again.
  */
 export const halfInstalledContext = (root: string, { locked, missing }: MissingPackages, install: string) => {
-  const listed = Array.take(missing, LISTED_PACKAGES);
+  const listed = Array.map(Array.take(missing, LISTED_PACKAGES), shownName);
   const others = missing.length - listed.length;
   const more = others > 0 ? `, and ${others} more` : '';
 
-  return `${root}/node_modules is half installed: ${missing.length} of the ${locked} packages its lockfile asks for lack their package.json (${Array.join(listed, ', ')}${more}), which an install killed half-way leaves (out of memory, in a worktree), though its log may look finished; run \`${install}\` again before typechecking or testing, since both can pass or fail misleadingly against it.`;
+  return `${shownName(root)}/node_modules is half installed: ${missing.length} of the ${locked} packages its lockfile asks for lack their package.json (${Array.join(listed, ', ')}${more}), which an install killed half-way leaves (out of memory, in a worktree), though its log may look finished; run \`${install}\` again before typechecking or testing, since both can pass or fail misleadingly against it.`;
 };

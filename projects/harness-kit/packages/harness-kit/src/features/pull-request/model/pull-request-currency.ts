@@ -1,9 +1,10 @@
-import { Array, DateTime, Function, Option, pipe, Record, Result, String } from 'effect';
+import { Array, Boolean, DateTime, Function, Option, pipe, Record, Result, String } from 'effect';
 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
 import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { AUTHOR_TOKEN, type PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
-import { codeSpan, printableText, printedLine, pushSource, shellWord } from '#src/shared/model/printed-text.ts';
+import { requestPush } from '#src/features/pull-request/model/request-push.ts';
+import { codeSpan, isPrintableName, printedLine, shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -82,7 +83,7 @@ const safeUrl = (url: string, pullRequest: PullRequest) => {
   });
 
   return Option.liftPredicate(url, () => {
-    return onForge && !/\s/u.test(url);
+    return Boolean.every([onForge, isPrintableName(url), !/\s/u.test(url)]);
   });
 };
 
@@ -97,7 +98,7 @@ const threadPlace = (thread: ReviewThread) => {
     },
   });
 
-  return String.concat(printableText(thread.path), line);
+  return String.concat(shownName(thread.path), line);
 };
 
 /**
@@ -273,12 +274,12 @@ export const owedCurrency = (request: BranchRequest, options: PrCurrentOptions):
 
 /**
  * The push section: how many commits the pull request lacks, or that git gives no count of them, with git's words, and
- * the push that brings them, from `HEAD` when the branch is checked out.
+ * the push that brings them ({@link requestPush}).
  */
 const pushSection = (owed: OwedCurrency, remote: string) => {
-  const { ahead, branch, checkedOut, pullRequest } = owed.request;
-  const copy = branch === pullRequest.head ? '' : ` (${branch} is a worktree copy of it)`;
-  const push = `git push ${shellWord(remote)} ${shellWord(`${checkedOut ? 'HEAD' : pushSource(branch)}:${pullRequest.head}`)}`;
+  const { ahead, branch, pullRequest } = owed.request;
+  const copy = branch === pullRequest.head ? '' : ` (${codeSpan(branch)} is a worktree copy of it)`;
+  const push = requestPush(owed.request, remote);
 
   const section = Result.match(ahead, {
     onFailure: ({ message }) => {

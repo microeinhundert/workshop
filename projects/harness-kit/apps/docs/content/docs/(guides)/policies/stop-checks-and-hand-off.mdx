@@ -85,7 +85,7 @@ By default only the pull request's author can finish it: `currency` reads a fini
 A pushed branch without a pull request:
 
 ```text title="What the agent reads"
-No pull request carries the commits of feat/12-docs.
+No pull request carries the commits of `feat/12-docs`.
 Fix: Push it and open a draft pull request against main:
 git push -u origin HEAD
 gh pr create --draft --base main --title "<the issue’s title>" --body-file <file>

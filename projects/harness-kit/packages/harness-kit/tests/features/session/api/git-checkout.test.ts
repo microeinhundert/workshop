@@ -45,6 +45,32 @@ layer(NodeServices.layer)('findCheckout', (it) => {
     });
   });
 
+  it.effect.each([
+    {
+      branch: 'feature/x\u2028y',
+    },
+    {
+      branch: 'feature/x\u00A0',
+    },
+  ])('reads the whole name of a branch, with a line separator in it or a no-break space at its end: $branch', ({ branch }) => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        '.git/HEAD': `ref: refs/heads/${branch}\n`,
+      });
+
+      const checkout = yield* findCheckout(root);
+
+      assert.deepStrictEqual(
+        checkout,
+        Option.some({
+          branch: Option.some(branch),
+          gitDir: `${root}/.git`,
+          root,
+        }),
+      );
+    });
+  });
+
   it.effect('finds a worktree’s own git dir through its `.git` file', () => {
     return Effect.gen(function* () {
       const main = yield* temporaryDirectory({

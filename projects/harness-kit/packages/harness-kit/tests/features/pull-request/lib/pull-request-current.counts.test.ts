@@ -21,7 +21,7 @@ layer(SESSION_STATE_LAYER)('pull request current where git gives no count of the
 
         assert.include(blockText(answer.decision), "Cannot tell whether `feature/hap-1-x`'s commits are pushed to pull request #7: git rev-list --count ");
         assert.include(blockText(answer.decision), `"${BANNER}"`);
-        assert.include(blockText(answer.decision), 'git push origin HEAD:feature/hap-1-x');
+        assert.include(blockText(answer.decision), 'git push origin HEAD:refs/heads/feature/hap-1-x');
         assert.strictEqual(again._tag, 'Allow');
       }).pipe(withEnvironment({}));
     },

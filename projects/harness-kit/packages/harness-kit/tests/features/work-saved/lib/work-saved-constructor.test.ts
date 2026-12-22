@@ -192,7 +192,7 @@ layer(SESSION_STATE_LAYER)('work-saved', (it) => {
       const decision = yield* workSavedAnswer(root);
 
       assert.include(blockText(decision), 'feature/login');
-      assert.include(blockText(decision), 'Push: git push -u origin feature/login');
+      assert.include(blockText(decision), 'Push: git push -u origin refs/heads/feature/login:refs/heads/feature/login');
       assert.notInclude(blockText(decision), 'Commit the');
     }).pipe(withEnvironment({}));
   });

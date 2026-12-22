@@ -174,14 +174,14 @@ layer(SESSION_STATE_LAYER)('pull request current', (it) => {
 
         const { decision } = yield* currentAnswer(root, Option.some(currentRequest(head)));
 
-        assert.include(blockText(decision), '1 commit(s) ahead of pull request #7: git push origin HEAD:feature/hap-1-x');
+        assert.include(blockText(decision), '1 commit(s) ahead of pull request #7: git push origin HEAD:refs/heads/feature/hap-1-x');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
   );
 
   it.effect(
-    'hostile data: a fork’s pull request is ignored; a control character in a path is stripped and a URL off the forge dropped',
+    'hostile data: a fork’s pull request is ignored; a control character in a path is marked, and a URL off the forge or with a change of direction in it dropped',
     () => {
       return Effect.gen(function* () {
         const { head, root } = yield* pushedWork();
@@ -207,14 +207,16 @@ layer(SESSION_STATE_LAYER)('pull request current', (it) => {
                 thread([comment('Why?', 'ada', 'https://evil.example/x')], {
                   path: 'app\u001B[2J.rb',
                 }),
+                thread([comment('Why?', 'ada', 'https://github.com/microeinhundert/shop/pull/7#\u202Er1')], {
+                  path: 'lib.rb',
+                }),
               ],
             }),
           ),
         );
 
         assert.strictEqual(fork.decision._tag, 'Allow');
-        assert.include(blockText(hostile.decision), '  unanswered  app[2J.rb:3\n');
-        assert.notInclude(blockText(hostile.decision), 'evil.example');
+        assert.include(blockText(hostile.decision), '  unanswered  app\uFFFD[2J.rb:3\n  unanswered  lib.rb:3\n');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,

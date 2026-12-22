@@ -1,31 +1,151 @@
-import { assert, describe, it } from '@effect/vitest';
-import { Array, String } from 'effect';
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { assertNone, assertSome } from '@effect/vitest/utils';
+import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { Array, Boolean, Effect, Option, pipe, Schema, Stream, String } from 'effect';
+import { ChildProcess } from 'effect/process';
 
-import { codeSpan, isInertName, printableText, printedLine, shellWord } from '#src/shared/model/printed-text.ts';
+import { codeSpan, commandSpan, isInertName, printedLine, shellWord, shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * Every control character: those below the space, DEL and those above it.
+ * The characters of the given code points, first and last included.
  */
-const CONTROLS = Array.map([...Array.range(0x00, 0x1f), ...Array.range(0x7f, 0x9f)], (code) => {
-  return globalThis.String.fromCodePoint(code);
+const charactersFrom = (first: number, last: number) => {
+  return Array.map(Array.range(first, last), (code) => {
+    return globalThis.String.fromCodePoint(code);
+  });
+};
+
+/**
+ * The characters no printed name holds, by what they are.
+ */
+const LOST = [
+  {
+    characters: charactersFrom(0x00, 0x1f),
+    what: 'a control character below the space',
+  },
+  {
+    characters: ['\u007F'],
+    what: 'DEL',
+  },
+  {
+    characters: charactersFrom(0x80, 0x9f),
+    what: 'a control character above DEL',
+  },
+  {
+    characters: ['\u2028', '\u2029'],
+    what: 'a separator of lines or paragraphs',
+  },
+  {
+    characters: ['\u200E', '\u200F', '\u061C', ...charactersFrom(0x20_2a, 0x20_2e), ...charactersFrom(0x20_66, 0x20_69)],
+    what: 'a mark of direction',
+  },
+  {
+    characters: ['\u200B', '\u2060', '\uFEFF', '\u00AD'],
+    what: 'a character of no width',
+  },
+  {
+    characters: charactersFrom(0xe_00_20, 0xe_00_7f),
+    what: 'a tag character',
+  },
+  {
+    characters: ['\uD83C', '\uDF9B'],
+    what: 'half a surrogate pair',
+  },
+];
+
+/**
+ * The two joiners, which a name in Persian and an emoji of several need.
+ */
+const JOINERS = ['\u200C', '\u200D'];
+
+/**
+ * The characters a shell reads as something else than themselves somewhere, and those kept out of a template with
+ * them: a blank, a joiner, a mark that joins the letter before it, an emoji.
+ */
+const NOT_INERT = ['$', '`', '"', "'", '\\', ';', '&', '|', '<', '>', '*', '?', '[', ']', '~', '#', '=', '{', '}', '^', '(', ')', '!', ' ', '\t', '\n', ...JOINERS, '\u0301', '🎛'];
+
+/**
+ * Characters that mean nothing to a shell anywhere.
+ */
+const INERT = ['a', 'Z', '7', 'ä', '日', '.', '_', '/', '@', '+', ',', '%', ':', '-'];
+
+/**
+ * Characters that decide whether a name is one word of a shell as it stands, in quotes or not at all, beside plain
+ * ones.
+ */
+const WordCharacter = Schema.Literals(['$', '`', '"', "'", '\\', ';', '&', '|', '<', '>', '*', '?', '[', ']', '~', '#', '=', '{', '}', '(', ')', '!', ' ', '-', '+', 'a', 'ä', '日', '🎛', '\u00A0', '\u200D', '\n', '\u001B', '\u0085', '\u202E']);
+
+/**
+ * The characters of {@link WordCharacter} that no word holds.
+ */
+const LOST_FROM_WORD = ['\n', '\u001B', '\u0085', '\u202E'];
+
+/**
+ * The characters a name put into a template may hold, beside a few that would have a meaning there.
+ */
+const TemplateCharacter = Schema.Literals(['a', 'ä', '日', '.', '_', '/', '@', '+', ',', '%', ':', '-', '$', '`', '\\', '~', '=', ' ']);
+
+/**
+ * Up to 40 names of up to 8 of the given characters, each name by its characters.
+ */
+const namesOf = (character: Schema.Codec<string>) => {
+  return pipe(Schema.Array(character), Schema.check(Schema.isMaxLength(8)), Schema.Array, Schema.check(Schema.isMaxLength(40)));
+};
+
+/**
+ * Runs a script in `sh` and gives the parts it printed, each ended by a NUL character.
+ */
+const printedParts = Effect.fnUntraced(function* (script: string) {
+  const { stdout } = yield* runProcess(
+    ChildProcess.make('sh', ['-s'], {
+      forceKillAfter: PROCESS_GRACE,
+      stdin: Stream.encodeText(Stream.make(script)),
+    }),
+  );
+
+  return pipe(stdout, String.split('\0'), Array.dropRight(1));
 });
 
 /**
- * What turns, joins or hides the text around it, and the separators of lines and paragraphs.
+ * The line of a script that prints some words, each ended by a NUL character; nothing for none.
  */
-const HIDERS = ['\u202E', '\u2066', '\u200B', '\u2028', '\u2029'];
+const printing = (words: readonly string[]) => {
+  if (Array.isReadonlyArrayEmpty(words)) {
+    return '';
+  }
 
-describe('text from outside the kit', () => {
-  it('printableText leaves out each control character, and those that turn or hide what is around them', () => {
-    const kept = Array.filter([...CONTROLS, ...HIDERS], (character) => {
-      return printableText(`a${character}b`) !== 'ab';
+  return `printf '%s\\0' ${Array.join(words, ' ')}\n`;
+};
+
+layer(NodeServices.layer)('text from outside the kit', (it) => {
+  it.each(LOST)('marks $what in a name a sentence shows, gives no word for it and puts it in no template', ({ characters }) => {
+    const kept = Array.filter(characters, (character) => {
+      const name = `a${character}b`;
+
+      return Boolean.some([shownName(name) !== 'a\uFFFDb', codeSpan(name) !== '`a\uFFFDb`', Option.isSome(shellWord(name)), isInertName(name)]);
     });
 
     assert.deepStrictEqual(kept, []);
   });
 
-  it('printableText keeps every other character, of any script', () => {
-    assert.strictEqual(printableText('src/Zähler 日本 🎛.ts'), 'src/Zähler 日本 🎛.ts');
+  it.each(LOST)('printedLine leaves out $what', ({ characters }) => {
+    const kept = Array.filter(characters, (character) => {
+      return !Array.contains(['ab', 'a […]'], printedLine(`a${character}b`));
+    });
+
+    assert.deepStrictEqual(kept, []);
+  });
+
+  it('printedLine keeps letters of any script, an emoji and the joiners in them', () => {
+    assert.strictEqual(printedLine('src/Zähler 日本 نمی\u200Cدانم 👩\u200D💻.ts'), 'src/Zähler 日本 نمی\u200Cدانم 👩\u200D💻.ts');
+  });
+
+  it('keeps the joiners in a name and in its word', () => {
+    const name = '/work/نمی\u200Cدانم/👩\u200D💻';
+
+    assert.strictEqual(shownName(name), name);
+    assertSome(shellWord(name), `'${name}'`);
   });
 
   it('printedLine is the text itself where that is one short line', () => {
@@ -94,12 +214,13 @@ describe('text from outside the kit', () => {
       name: '`quoted`',
       span: '`` `quoted` ``',
     },
-    {
-      name: 'feature/\u001B[2Jlogin',
-      span: '`feature/[2Jlogin`',
-    },
-  ])('codeSpan shows $name as $span, which no backtick of it ends', ({ name, span }) => {
+  ])('codeSpan and commandSpan show $name as $span, which no backtick of it ends', ({ name, span }) => {
     assert.strictEqual(codeSpan(name), span);
+    assert.strictEqual(commandSpan(name), span);
+  });
+
+  it('commandSpan changes no character of a command', () => {
+    assert.strictEqual(commandSpan("git -C '/work/👩\u200D💻/repo' status"), "`git -C '/work/👩\u200D💻/repo' status`");
   });
 
   it.each([
@@ -115,44 +236,87 @@ describe('text from outside the kit', () => {
       name: "it's",
       word: "'it'\\''s'",
     },
-    {
-      name: 'a\nPush: rm -rf ~',
-      word: "'a\\nPush: rm -rf ~'",
-    },
-    {
-      name: 'feature/x\u200B',
-      word: "'feature/x\u200B'",
-    },
-  ])('shellWord gives $name as $word, one word on one line that names nothing else', ({ name, word }) => {
-    assert.strictEqual(shellWord(name), word);
+  ])('shellWord gives $name as $word', ({ name, word }) => {
+    assertSome(shellWord(name), word);
+  });
+
+  it('shellWord gives none for a name with a line feed, whose escape would name another', () => {
+    assertNone(shellWord('/state/a\nb'));
+  });
+
+  it.effect.prop('a shell reads the word of any name as that name, byte for byte, and there is none only for a character that is lost', [namesOf(WordCharacter)], ([texts]) => {
+    return Effect.gen(function* () {
+      const names = Array.map(texts, Array.join(''));
+
+      const wordable = Array.filter(names, (name) => {
+        return !Array.some(LOST_FROM_WORD, (character) => {
+          return pipe(name, String.includes(character));
+        });
+      });
+
+      const words = Array.getSomes(Array.map(names, shellWord));
+      const parts = yield* printedParts(printing(words));
+
+      assert.deepStrictEqual(parts, wordable);
+    });
+  });
+
+  it.each(
+    Array.map(NOT_INERT, (character) => {
+      return {
+        character,
+      };
+    }),
+  )('isInertName refuses a name with "$character" in it', ({ character }) => {
+    assert.isFalse(isInertName(`a${character}b`));
+  });
+
+  it.each(
+    Array.map(INERT, (character) => {
+      return {
+        character,
+      };
+    }),
+  )('isInertName takes a name with "$character" in it', ({ character }) => {
+    assert.isTrue(isInertName(`a${character}b`));
   });
 
   it.each([
     {
-      isInert: true,
-      name: 'feature/zähler_2.0@x+y,z%1:日本-3',
-    },
-    {
-      isInert: false,
-      name: 'feature/$(id)',
-    },
-    {
-      isInert: false,
-      name: 'a b',
-    },
-    {
-      isInert: false,
-      name: 'a!b',
-    },
-    {
-      isInert: false,
-      name: 'a\n',
-    },
-    {
-      isInert: false,
       name: '',
     },
-  ])('isInertName is $isInert for "$name"', ({ isInert, name }) => {
-    assert.strictEqual(isInertName(name), isInert);
+    {
+      name: '--force',
+    },
+    {
+      name: '+main',
+    },
+    {
+      name: '@',
+    },
+    {
+      name: 'a\n',
+    },
+  ])('isInertName refuses "$name", which a command would take for something else', ({ name }) => {
+    assert.isFalse(isInertName(name));
+  });
+
+  it.effect.prop('a shell leaves a name isInertName takes as it is: bare, in double quotes and in a here-document', [namesOf(TemplateCharacter)], ([texts]) => {
+    return Effect.gen(function* () {
+      const written = Array.map(texts, Array.join(''));
+      const names = Array.filter(written, isInertName);
+
+      const quoted = Array.map(names, (name) => {
+        return `"${name}"`;
+      });
+
+      const documents = Array.map(names, (name) => {
+        return `cat <<END | tr '\\n' '\\0'\n${name}\nEND\n`;
+      });
+
+      const parts = yield* printedParts(Array.join([printing(names), printing(quoted), ...documents], ''));
+
+      assert.deepStrictEqual(parts, [...names, ...names, ...names]);
+    });
   });
 });

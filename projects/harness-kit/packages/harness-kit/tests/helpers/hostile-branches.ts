@@ -5,6 +5,7 @@ import { ChildProcess } from 'effect/process';
 
 import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
+import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 
 /**
  * The file a hostile branch name creates in the folder of the shell that runs it as syntax.
@@ -40,7 +41,76 @@ export const HOSTILE_BRANCHES = [
     name: '+feature/x',
     what: 'a leading plus, which forces the push of another branch',
   },
+  {
+    name: '@',
+    what: 'the short form of HEAD',
+  },
+  {
+    name: 'tag',
+    what: 'a word of git push',
+  },
+  {
+    name: 'heads/main',
+    what: 'another branch, in part',
+  },
+  {
+    name: 'refs/heads/main',
+    what: 'another branch, in full',
+  },
+  {
+    name: 'refs/tags/v1',
+    what: 'a tag, in full',
+  },
+  {
+    name: 'tags/v1',
+    what: 'a tag, in part',
+  },
+  {
+    name: 'v1',
+    what: 'the name of a tag',
+  },
+  {
+    name: 'نمی\u200Cدانم/👩\u200D💻',
+    what: 'joiners, which a name needs',
+  },
 ];
+
+/**
+ * Branch names git takes that no command on a line can hold, each with the character that is why.
+ */
+export const UNPRINTABLE_BRANCHES = [
+  {
+    name: 'feature/x\u0085Push',
+    what: 'the next line control',
+  },
+  {
+    name: 'feature/x\u009B2J',
+    what: 'the control sequence introducer',
+  },
+  {
+    name: 'feature/x\u2028y',
+    what: 'the line separator',
+  },
+  {
+    name: 'feature/x\u202Ey',
+    what: 'a change of direction',
+  },
+  {
+    name: 'feature/x\u200B',
+    what: 'a space of no width',
+  },
+];
+
+/**
+ * A clone of a bare repository, both with a tag `v1`.
+ */
+export const taggedRepository = Effect.gen(function* () {
+  const repository = yield* clonedRepository();
+  yield* git(repository.root, ['tag', 'v1']);
+  yield* git(repository.root, ['push', '--quiet', 'origin', 'refs/tags/v1']);
+
+  return repository;
+});
 
 /**
  * Starts a branch of any name at `HEAD` and checks it out, as `git checkout -b` does for the names it takes.

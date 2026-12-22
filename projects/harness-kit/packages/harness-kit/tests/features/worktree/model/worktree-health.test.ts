@@ -20,8 +20,24 @@ describe('Worktree health', () => {
   });
 
   describe('staleBaseContext', () => {
-    it('names the worktree in the fast-forward as one word of the shell', () => {
-      const context = staleBaseContext("/work/it's $(id)/a", {
+    it.each([
+      {
+        forward: "run `git -C '/work/it'\\''s $(id)/a' merge --ff-only deadbeef`",
+        root: "/work/it's $(id)/a",
+        what: 'as one word of the shell',
+      },
+      {
+        forward: "run `git -C '/work/👩\u200D💻/repo' merge --ff-only deadbeef`",
+        root: '/work/👩\u200D💻/repo',
+        what: 'with the joiner it needs',
+      },
+      {
+        forward: 'in it, run `git merge --ff-only deadbeef`',
+        root: '/work/a\nb',
+        what: 'not at all where its path cannot be printed',
+      },
+    ])('names the worktree in the fast-forward $what', ({ forward, root }) => {
+      const context = staleBaseContext(root, {
         behind: true,
         current: false,
         head: 'c0ffee00',
@@ -30,7 +46,8 @@ describe('Worktree health', () => {
         worktree: true,
       });
 
-      assert.include(context, "`git -C '/work/it'\\''s $(id)/a' merge --ff-only deadbeef`");
+      assert.include(context, `check the base before installing dependencies here: ${forward}, which`);
+      assert.notInclude(context, '\n');
     });
   });
 
