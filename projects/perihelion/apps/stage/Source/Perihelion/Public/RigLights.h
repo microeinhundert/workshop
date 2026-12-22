@@ -70,9 +70,10 @@ namespace Perihelion::RigLights
 	inline constexpr double FlatShare = 0.8;
 
 	/**
-	 * The output below which a head is dark: a 255th of full, the step a desk's 8-bit dimmer makes.
+	 * The output below which a head is dark: the light a hundredth of its dimmer passes, a ten-thousandth of full, so a
+	 * fade leaves the dark and comes back to it without a step a camera sees.
 	 */
-	inline constexpr double DarkOutput = 1.0 / 255.0;
+	inline constexpr double DarkOutput = 1e-4;
 
 	/**
 	 * How far the light reaches, metres: past the hall's far corner from any head, so no beam ends in mid-air.
@@ -220,9 +221,15 @@ namespace Perihelion::RigLights
 	};
 
 	/**
-	 * A head's output, 0 to 1: its dimmer through its shutter.
+	 * A head's output, the share of its full light, 0 to 1: its dimmer by the curve it dims by
+	 * (`FFixturePersonality::DimmerExponent`), through its shutter.
 	 */
 	PERIHELION_API double Output(const FFixtureState& State);
+
+	/**
+	 * The dimmer that gives a share of a head's full light, 0 to 1, with its shutter open.
+	 */
+	PERIHELION_API double DimmerFor(double Output);
 
 	/**
 	 * The intensity on a head's beam axis at full for a zoom, candela: the flux the zoom passes over the solid angle it

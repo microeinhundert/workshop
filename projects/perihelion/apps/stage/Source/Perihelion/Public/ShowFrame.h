@@ -735,7 +735,7 @@ namespace Perihelion
 		double MoveSpeed = 1.0;
 
 		/**
-		 * The dimmer, 0 to 1 of the head's full output.
+		 * The dimmer, 0 (dark) to 1 (full); the light goes by its square (`RigLights::Output`).
 		 */
 		double Dimmer = 0.0;
 

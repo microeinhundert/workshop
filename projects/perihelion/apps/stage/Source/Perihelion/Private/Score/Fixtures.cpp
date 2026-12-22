@@ -2,6 +2,7 @@
 
 #include "FixtureAim.h"
 #include "FixtureColor.h"
+#include "RigLights.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
 #include "Score/JetLight.h"
@@ -90,7 +91,7 @@ namespace Perihelion::Score
 		const double Brightness = FMath::Min(static_cast<double>(FMath::Max3(Color.R, Color.G, Color.B)), 1.0);
 
 		// Clamped after the brightness: before it, a head asked past full would stand below full in most colours.
-		return FMath::Clamp(Level * Brightness, 0.0, 1.0);
+		return RigLights::DimmerFor(Level * Brightness);
 	}
 
 	FFixtureState FixtureAt(const FShowState& State, const FRigFixture& Fixture, const FTrussState* const Carrier)

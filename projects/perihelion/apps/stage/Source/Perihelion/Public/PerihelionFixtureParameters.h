@@ -60,7 +60,7 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	TOptional<double> MoveSpeed;
 
 	/**
-	 * The dimmer, 0 (dark) to 1 of the head's full output.
+	 * The dimmer, 0 (dark) to 1 (full); the light goes by its square.
 	 */
 	UPROPERTY()
 	TOptional<double> Dimmer;

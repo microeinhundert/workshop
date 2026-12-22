@@ -445,11 +445,7 @@ void FRigLightsSpec::DescribeHead()
 			TestEqual(TEXT("Candela at full, 5 degrees"), RigLights::FullCandelas(5.0), 2875000.0, 28750.0);
 			TestEqual(TEXT("Candela at full, 55 degrees"), RigLights::FullCandelas(55.0), 63000.0, 630.0);
 
-			const RigLights::FHeadLight Half = RigLights::LightFor(Head(0.5, 1.0, 5.0));
-			TestTrue(TEXT("A head at half shines"), Half.bIsLit);
-			TestEqual(TEXT("Candela at half, 5 degrees"), Half.Candelas, 1437500.0, 14375.0);
-
-			// The shutter cuts the output as the dimmer does.
+			// The shutter cuts the light by its opening.
 			TestEqual(TEXT("Candela with the shutter half open"), RigLights::LightFor(Head(1.0, 0.5, 5.0)).Candelas, 1437500.0, 14375.0);
 		});
 
@@ -496,7 +492,19 @@ void FRigLightsSpec::DescribeHead()
 			TestTrue(TEXT("Colour"), Light.Color.Equals(FLinearColor(0.2f, 0.5f, 1.0f), 1.0f / 255.0f));
 		});
 
-		It(TEXT("leaves a head dark below a 255th of its output"), [this]() {
+		It(TEXT("dims by the square law, so a fade leaves the dark and comes back to it without a step"), [this]() {
+			for (const TPair<double, double>& Faded : {TPair<double, double>(1.0, 1.0), TPair<double, double>(0.5, 0.25), TPair<double, double>(0.1, 0.01), TPair<double, double>(0.02, 0.0004)})
+			{
+				const RigLights::FHeadLight Light = RigLights::LightFor(Head(Faded.Key, 1.0, 5.0));
+				TestTrue(FString::Printf(TEXT("Dimmer at %.2f shines"), Faded.Key), Light.bIsLit);
+				TestEqual(FString::Printf(TEXT("Its share of full light at %.2f"), Faded.Key), Light.Candelas / 2875000.0, Faded.Value, Faded.Value * 0.01);
+			}
+
+			TestEqual(TEXT("The dimmer for a quarter of the light"), RigLights::DimmerFor(0.25), 0.5, 1e-9);
+		});
+
+		It(TEXT("leaves a head dark under a hundredth of its dimmer"), [this]() {
+			TestFalse(TEXT("Dimmer at 0.9 percent"), RigLights::LightFor(Head(0.009, 1.0, 6.0)).bIsLit);
 			TestFalse(TEXT("Dimmer at 0"), RigLights::LightFor(Head(0.0, 1.0, 6.0)).bIsLit);
 			TestFalse(TEXT("Shutter closed"), RigLights::LightFor(Head(1.0, 0.0, 6.0)).bIsLit);
 		});

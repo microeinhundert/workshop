@@ -19,7 +19,12 @@ namespace Perihelion::RigLights
 
 	double Output(const FFixtureState& State)
 	{
-		return FMath::Clamp(State.Dimmer, 0.0, 1.0) * FMath::Clamp(State.Shutter, 0.0, 1.0);
+		return FMath::Pow(FMath::Clamp(State.Dimmer, 0.0, 1.0), Personalities::Profile.DimmerExponent) * FMath::Clamp(State.Shutter, 0.0, 1.0);
+	}
+
+	double DimmerFor(const double Output)
+	{
+		return FMath::Pow(FMath::Clamp(Output, 0.0, 1.0), 1.0 / Personalities::Profile.DimmerExponent);
 	}
 
 	double FullCandelas(const double Zoom)
