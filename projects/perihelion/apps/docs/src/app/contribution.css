@@ -44,6 +44,13 @@
 }
 
 /**
+ * Selected text in the show's magenta, light enough to read on in both themes.
+ */
+::selection {
+  background: hsla(336, 100%, 65%, 28%);
+}
+
+/**
  * The first look at the stage: the picture of the opening comes up as a dimmer does. A visitor who asks for less motion
  * gets it at once.
  */
