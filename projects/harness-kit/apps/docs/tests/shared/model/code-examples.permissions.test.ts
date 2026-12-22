@@ -183,7 +183,8 @@ layer(NodeServices.layer)('What the pages say `settings sync` writes', (it) => {
         const dist = yield* harnessKitDist;
         const cli = path.join(dist, 'cli.mjs');
         const pageText = yield* fileSystem.readFileString(path.join(GUIDES_FOLDER, PERMISSIONS_PAGE));
-        const folder = yield* fileSystem.makeTempDirectoryScoped();
+        // The commands print real paths, and the temporary folder of macOS is behind a symbolic link.
+        const folder = yield* Effect.flatMap(fileSystem.makeTempDirectoryScoped(), fileSystem.realPath);
         const settingsFile = path.join(folder, '.claude', 'settings.json');
         yield* git(folder, ['init', '--quiet']);
         yield* fileSystem.writeFileString(path.join(folder, 'harness.config.ts'), DRIFT_CONFIG);
