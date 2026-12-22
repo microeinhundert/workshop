@@ -3,6 +3,7 @@ import { Array, Data, Function, Option, pipe, String } from 'effect';
 import type { PrExistsOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import type { Objection } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
+import { isInertName, shellWord } from '#src/shared/model/printed-text.ts';
 
 /**
  * What a touched branch without a pull request owes, at its tip: `Open` one against its base, or, as a worktree copy
@@ -28,26 +29,21 @@ export type OwedRequest = Data.TaggedEnum<{
 export const OwedRequest = Data.taggedEnum<OwedRequest>();
 
 /**
- * A base name a command may hold: letters, digits, `.`, `_`, `/` and `-`.
- */
-const SAFE_BASE = /^[A-Za-z0-9._/-]+$/u;
-
-/**
- * The base the message names when the branch's base cannot be written safely.
+ * The base the message names when the branch's base is not known or cannot stand in the `createHint`.
  */
 const UNKNOWN_BASE = '<the branch this one was cut from>';
 
 /**
- * The base a message may name: the branch's base when it is safe to put into a command.
+ * What stands for the branch in the `createHint` when its name cannot.
+ */
+const UNSAFE_BRANCH = '<this branch>';
+
+/**
+ * The base a message may name: the branch's base when it may stand in the `createHint`, however that quotes it
+ * ({@link isInertName}).
  */
 export const safeBase = (base: Option.Option<string>) => {
-  return pipe(
-    base,
-    Option.filter((name) => {
-      return SAFE_BASE.test(name);
-    }),
-    Option.getOrElse(Function.constant(UNKNOWN_BASE)),
-  );
+  return pipe(base, Option.filter(isInertName), Option.getOrElse(Function.constant(UNKNOWN_BASE)));
 };
 
 /**
@@ -56,14 +52,15 @@ export const safeBase = (base: Option.Option<string>) => {
 const owedFix = (options: PrExistsOptions) => {
   return OwedRequest.$match({
     Open: (owed) => {
-      const create = pipe(options.createHint, String.replaceAll('{base}', owed.base), String.replaceAll('{branch}', owed.touch.branch));
+      const branch = isInertName(owed.touch.branch) ? owed.touch.branch : UNSAFE_BRANCH;
+      const create = pipe(options.createHint, String.replaceAll('{base}', owed.base), String.replaceAll('{branch}', branch));
 
-      return `Push it and open a draft pull request against ${owed.base}:\ngit push -u ${options.remote} HEAD\n${create}`;
+      return `Push it and open a draft pull request against ${owed.base}:\ngit push -u ${shellWord(options.remote)} HEAD\n${create}`;
     },
     Sibling: (owed) => {
-      const merge = owed.behind ? `git merge ${options.remote}/${owed.sibling}\n` : '';
+      const merge = owed.behind ? `git merge ${shellWord(`${options.remote}/${owed.sibling}`)}\n` : '';
 
-      return `Push to the sibling branch ${owed.sibling}, which has the pull request; open no new one:\n${merge}git push ${options.remote} HEAD:${owed.sibling}`;
+      return `Push to the sibling branch ${owed.sibling}, which has the pull request; open no new one:\n${merge}git push ${shellWord(options.remote)} ${shellWord(`HEAD:${owed.sibling}`)}`;
     },
   });
 };

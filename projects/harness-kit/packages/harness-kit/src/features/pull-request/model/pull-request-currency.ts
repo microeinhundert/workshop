@@ -3,7 +3,7 @@ import { Array, DateTime, Function, Option, pipe, Record, Result, String } from 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
 import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { AUTHOR_TOKEN, type PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
-import { codeSpan, printableText, printedLine } from '#src/shared/model/printed-text.ts';
+import { codeSpan, printableText, printedLine, pushSource, shellWord } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -278,7 +278,7 @@ export const owedCurrency = (request: BranchRequest, options: PrCurrentOptions):
 const pushSection = (owed: OwedCurrency, remote: string) => {
   const { ahead, branch, checkedOut, pullRequest } = owed.request;
   const copy = branch === pullRequest.head ? '' : ` (${branch} is a worktree copy of it)`;
-  const push = `git push ${remote} ${checkedOut ? 'HEAD' : branch}:${pullRequest.head}`;
+  const push = `git push ${shellWord(remote)} ${shellWord(`${checkedOut ? 'HEAD' : pushSource(branch)}:${pullRequest.head}`)}`;
 
   const section = Result.match(ahead, {
     onFailure: ({ message }) => {

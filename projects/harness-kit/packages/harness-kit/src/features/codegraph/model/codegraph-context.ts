@@ -4,6 +4,7 @@ import { Array, Duration, Function, Option, Schema } from 'effect';
 
 import { endLine } from '#src/features/codegraph/model/codegraph-build.ts';
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { codeSpan, shellWord } from '#src/shared/model/printed-text.ts';
 
 /**
  * The options of the codegraph Policy, as a configuration writes them. Each option's meaning and default are on the
@@ -176,7 +177,7 @@ export const heldBy = (pid: number) => {
 const staleLockAdvice = (root: string, exec: Option.Option<string>) => {
   const codegraph = codegraphCommand(exec);
 
-  return `The lock of a process that is gone remains: run \`${codegraph} unlock ${root}\`, then \`${codegraph} sync ${root}\`.`;
+  return `The lock of a process that is gone remains: run ${codeSpan(`${codegraph} unlock ${shellWord(root)}`)}, then ${codeSpan(`${codegraph} sync ${shellWord(root)}`)}.`;
 };
 
 /**

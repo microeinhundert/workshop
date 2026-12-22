@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, String } from 'effect';
 
-import { codeSpan, printableText, printedLine } from '#src/shared/model/printed-text.ts';
+import { codeSpan, isInertName, printableText, printedLine, shellWord } from '#src/shared/model/printed-text.ts';
 
 /**
  * Every control character: those below the space, DEL and those above it.
@@ -100,5 +100,59 @@ describe('text from outside the kit', () => {
     },
   ])('codeSpan shows $name as $span, which no backtick of it ends', ({ name, span }) => {
     assert.strictEqual(codeSpan(name), span);
+  });
+
+  it.each([
+    {
+      name: 'feature/login-2',
+      word: 'feature/login-2',
+    },
+    {
+      name: '/work/my project',
+      word: "'/work/my project'",
+    },
+    {
+      name: "it's",
+      word: "'it'\\''s'",
+    },
+    {
+      name: 'a\nPush: rm -rf ~',
+      word: "'a\\nPush: rm -rf ~'",
+    },
+    {
+      name: 'feature/x\u200B',
+      word: "'feature/x\u200B'",
+    },
+  ])('shellWord gives $name as $word, one word on one line that names nothing else', ({ name, word }) => {
+    assert.strictEqual(shellWord(name), word);
+  });
+
+  it.each([
+    {
+      isInert: true,
+      name: 'feature/zähler_2.0@x+y,z%1:日本-3',
+    },
+    {
+      isInert: false,
+      name: 'feature/$(id)',
+    },
+    {
+      isInert: false,
+      name: 'a b',
+    },
+    {
+      isInert: false,
+      name: 'a!b',
+    },
+    {
+      isInert: false,
+      name: 'a\n',
+    },
+    {
+      isInert: false,
+      name: '',
+    },
+  ])('isInertName is $isInert for "$name"', ({ isInert, name }) => {
+    assert.strictEqual(isInertName(name), isInert);
   });
 });

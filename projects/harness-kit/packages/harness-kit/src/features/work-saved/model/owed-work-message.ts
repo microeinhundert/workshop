@@ -1,23 +1,23 @@
 import { Array, Option, pipe, Result } from 'effect';
 
 import type { OwedWork } from '#src/features/work-saved/model/work-saved.ts';
-import { codeSpan, printedLine } from '#src/shared/model/printed-text.ts';
+import { codeSpan, printedLine, pushSource, shellWord } from '#src/shared/model/printed-text.ts';
 
 /**
  * The command that pushes a branch: `git push` with an upstream; without one, the checked-out branch as `HEAD`, which
- * also sets its upstream, else the branch by its name.
+ * also sets its upstream, else the branch by its name, each name a word of the shell ({@link shellWord}).
  */
 const pushCommand = (owed: OwedWork, remote: string) => {
   const { status } = owed;
 
-  const target = status.checkedOut ? 'HEAD' : status.branch;
+  const target = status.checkedOut ? 'HEAD' : shellWord(pushSource(status.branch));
 
   if (!status.upstream) {
-    return `git push -u ${remote} ${target}`;
+    return `git push -u ${shellWord(remote)} ${target}`;
   }
 
   if (!status.checkedOut) {
-    return `git push ${remote} ${target}`;
+    return `git push ${shellWord(remote)} ${target}`;
   }
 
   return 'git push';

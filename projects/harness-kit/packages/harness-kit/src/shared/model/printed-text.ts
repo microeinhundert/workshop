@@ -1,4 +1,5 @@
 import { Array, Function, Option, Order, pipe, Predicate, Result, String } from 'effect';
+import { CommandLine } from 'effect/process';
 
 /**
  * The characters that print nothing themselves and change what is around them: control characters, those that turn the
@@ -67,6 +68,37 @@ export const printedLine = (text: string) => {
   }
 
   return bounded;
+};
+
+/**
+ * A name the kit did not write (a branch, a remote, a path) as one word of a command it prints for an agent or a person
+ * to run: in single quotes for a POSIX shell where a character of it is syntax, bare otherwise. No character is left
+ * out, since the name without it may be another branch or path; a control character, which git takes in no name, is
+ * written as an escape (`\n`), so the word stays on its line and names nothing.
+ */
+export const shellWord = (name: string) => {
+  return CommandLine.display([name]);
+};
+
+/**
+ * The branch a printed `git push` names first in a word: its name, or in full (`refs/heads/--mirror`) where it starts
+ * with a dash, which git reads as an option, or a plus, which git reads as the force of a push of the rest.
+ */
+export const pushSource = (branch: string) => {
+  if (/^[+-]/u.test(branch)) {
+    return `refs/heads/${branch}`;
+  }
+
+  return branch;
+};
+
+/**
+ * Whether a name means nothing to a shell wherever it stands, inside double quotes too: letters and digits of any
+ * script and `.`, `_`, `/`, `@`, `+`, `,`, `%`, `:` and `-`. A template a configuration wrote takes no other name in
+ * place of a placeholder, since the kit cannot tell how the template quotes it.
+ */
+export const isInertName = (name: string) => {
+  return /^[\p{L}\p{N}._/@+,%:-]+$/u.test(name);
 };
 
 /**

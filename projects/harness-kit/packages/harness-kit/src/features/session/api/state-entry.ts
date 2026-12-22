@@ -7,6 +7,7 @@ import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+import { shellWord } from '#src/shared/model/printed-text.ts';
 
 /**
  * The parts of a hook call that place its session state: the session and the folder it runs in.
@@ -102,7 +103,7 @@ const temporaryFolder = Effect.map(sessionVariable('TMPDIR'), Option.getOrElse(F
  */
 const refused = (entry: string, problem: string) => {
   return StateEntryRefused.make({
-    message: `harness-kit will not use the session state entry ${entry}: it is ${problem}. Remove it (rm -r -- '${entry}') and retry; harness-kit writes a new one.`,
+    message: `harness-kit will not use the session state entry ${entry}: it is ${problem}. Remove it (rm -r -- ${shellWord(entry)}) and retry; harness-kit writes a new one.`,
     path: entry,
   });
 };

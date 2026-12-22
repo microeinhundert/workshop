@@ -6,6 +6,7 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
 import type { CheckoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import type { MissingPackages } from '#src/features/worktree/api/locked-packages.ts';
 import type { InstalledModules } from '#src/features/worktree/api/worktree-disk.ts';
+import { codeSpan, shellWord } from '#src/shared/model/printed-text.ts';
 
 /**
  * A positive whole number of milliseconds, as a configuration writes a duration.
@@ -141,7 +142,7 @@ export const staleBaseContext = (root: string, { behind, head, mainHead, mainRoo
     return Array.join(
       [
         `${where}: it is behind the main checkout, so it may lack files and packages the task names.`,
-        `If it is meant to build on the session tip, check the base before installing dependencies here: run \`git -C ${root} merge --ff-only ${mainHead}\`, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
+        `If it is meant to build on the session tip, check the base before installing dependencies here: run ${codeSpan(`git -C ${shellWord(root)} merge --ff-only ${mainHead}`)}, which fast-forwards a clean worktree (the session's branch cannot be checked out here while the main checkout holds it, and \`git reset --hard\` may be refused).`,
         'An agent given an older base on purpose, to build from a fixed commit while other work lands on the branch, keeps it: a fast-forward would pull in that work.',
       ],
       ' ',

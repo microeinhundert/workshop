@@ -38,7 +38,7 @@ export const DEFAULT_CREATE_HINT = 'gh pr create --draft --base {base} --title "
  */
 const ExistsSectionSchema = Schema.Struct({
   createHint: Schema.NonEmptyString.annotate({
-    description: 'The command that opens the pull request, with `{base}` and `{branch}` standing for the base and the branch.',
+    description: 'The command that opens the pull request, with `{base}` and `{branch}` standing for the base and the branch; a name that holds shell syntax is not filled in.',
     examples: ['gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'],
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_CREATE_HINT))),
   integrationBranches: branchListOf('epic/*')

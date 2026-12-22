@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, ByteSize, Option } from 'effect';
 
-import { lowDiskContext, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
+import { lowDiskContext, staleBaseContext, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
 
 describe('Worktree health', () => {
   describe('worktreeHealthSettings', () => {
@@ -16,6 +16,21 @@ describe('Worktree health', () => {
         }).lowDisk,
         ByteSize.megabytes(1500),
       );
+    });
+  });
+
+  describe('staleBaseContext', () => {
+    it('names the worktree in the fast-forward as one word of the shell', () => {
+      const context = staleBaseContext("/work/it's $(id)/a", {
+        behind: true,
+        current: false,
+        head: 'c0ffee00',
+        mainHead: 'deadbeef',
+        mainRoot: '/work/main',
+        worktree: true,
+      });
+
+      assert.include(context, "`git -C '/work/it'\\''s $(id)/a' merge --ff-only deadbeef`");
     });
   });
 
