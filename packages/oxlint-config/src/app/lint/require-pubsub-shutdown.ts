@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
@@ -14,7 +14,12 @@ const CONSTRUCTORS = ['PubSub.bounded', 'PubSub.dropping', 'PubSub.make', 'PubSu
 /**
  * The functions that end a `PubSub` for its subscribers: at once, or with a last message.
  */
-const RELEASES = ['PubSub.end', 'PubSub.shutdown'];
+const RELEASES = ['PubSub.end', 'PubSub.endUnsafe', 'PubSub.shutdown'];
+
+/**
+ * Whether a node declares names a definition of the file is known by: a `const` or a function.
+ */
+const isNamedDeclaration = Predicate.or(isNodeOfType('VariableDeclarator'), isNodeOfType('FunctionDeclaration'));
 
 /**
  * The module-level statement a node is in: the definition that makes a `PubSub` and has to release it.
@@ -34,13 +39,13 @@ const isReleasedAround = (references: References, node: ESTree.Node): boolean =>
 };
 
 /**
- * The places of the file that name the module-level `const` a node is in, such as the call of a helper that makes a
- * `PubSub`.
+ * The places of the file that name the module-level `const` or function a node is in, such as the call of a helper that
+ * makes a `PubSub`.
  */
 const usesOfDefinition = (references: References, node: ESTree.Node): readonly ESTree.Node[] => {
   return pipe(
     ancestorsBelowProgram(node),
-    Array.findLast(isNodeOfType('VariableDeclarator')),
+    Array.findLast(isNamedDeclaration),
     Option.map((declarator) => {
       return references.sourceCode.getDeclaredVariables(declarator);
     }),
@@ -68,9 +73,11 @@ const isReleased = (references: References, constructor: ESTree.Node): boolean =
  * Requires the definition that makes a `PubSub` to end it. A `PubSub` holds no scope: when the layer or function that
  * made it closes its scope, the subscriptions stay open, and a stream that reads one neither ends nor fails, so its
  * consumer hangs. Effect asks to shut it down once the service is no longer needed. The rule asks only that the
- * module-level definition around the constructor, or one that names it, reads `PubSub.shutdown` or `PubSub.end`, since
- * the syntax tree cannot match a finalizer to one `PubSub` held in an object. A helper whose caller in another file
- * releases what it makes is reported. Tests make a `PubSub` for a case, which ends with it.
+ * module-level definition around the constructor, or one that names it, reads `PubSub.shutdown`, `PubSub.end` or
+ * `PubSub.endUnsafe`, since the syntax tree cannot match a finalizer to one `PubSub` held in an object. A helper whose
+ * caller in another file releases what it makes is reported; a `PubSub` made through an alias of the constructor
+ * (`const open = PubSub.unbounded`) is not, since no rule that resolves names follows one. Tests make a `PubSub` for a
+ * case, which ends with it.
  */
 export const requirePubsubShutdown = defineRule({
   create: (context) => {
