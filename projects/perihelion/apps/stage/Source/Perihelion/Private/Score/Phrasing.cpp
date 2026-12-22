@@ -8,7 +8,9 @@ namespace Perihelion::Score
 {
 	namespace
 	{
-		/** The beats the cue takes to fade up, the beat it starts fading out on and the beat it ends. */
+		/**
+		 * The beats the cue takes to fade up, the beat it starts fading out on and the beat it ends.
+		 */
 		constexpr double CueFadeUpBeats = 1.35;
 		constexpr double CueFadeOutBeat = 6.85;
 		constexpr double CueBeats = BeatsPerPhrase / 2.0;
@@ -49,7 +51,8 @@ namespace Perihelion::Score
 		constexpr double HitEndBeat = 1.6;
 
 		/**
-		 * The breath before the drop: the light it leaves, the beats before the drop it sinks between, and the beats after it that the rig takes to come back.
+		 * The breath before the drop: the light it leaves, the beats before the drop it sinks between, and the beats
+		 * after it that the rig takes to come back.
 		 */
 		constexpr double BreathLevel = 0.35;
 		constexpr double BreathStart = 3.0;
@@ -73,7 +76,8 @@ namespace Perihelion::Score
 
 		const TConstArrayView<FAnswerCue> Answers = AnswerCues();
 		const int32 Phrase = State.Clock.Phrase;
-		// Under the cue's full light, the heads it took come back onto their look's level and the next one's go off theirs.
+		// Under the cue's full light, the heads it took come back onto their look's level and the next one's go off
+		// theirs.
 		const double Handover = Envelope::SoftFade(Cue.Beat, BeatsPerBar, CueFadeOutBeat);
 
 		return FCueTiming{

@@ -10,22 +10,32 @@ namespace Perihelion::Score
 {
 	namespace
 	{
-		/** The kick's decay per beat, from its crest, and the part of a beat it takes to rise to it: 75 ms, the swell of a lamp and not a flash. */
+		/**
+		 * The kick's decay per beat, from its crest, and the part of a beat it takes to rise to it: 75 ms, the swell of
+		 * a lamp and not a flash.
+		 */
 		constexpr double PulseDecay = 5.0;
 		constexpr double PulseRiseBeats = 0.16;
 
-		/** The flames' burst: the fireballs light within .19 s, go out between .54 and 1.06 s; the flames burn 1.9 s and the sparks fly 1.51 s. */
+		/**
+		 * The flames' burst: the fireballs light within .19 s, go out between .54 and 1.06 s; the flames burn 1.9 s and
+		 * the sparks fly 1.51 s.
+		 */
 		constexpr double FlameRiseSeconds = 0.19;
 		constexpr double FlameFadeStartSeconds = 0.54;
 		constexpr double FlameFadeEndSeconds = 1.06;
 		constexpr double FlameSeconds = 1.9;
 		constexpr double SparkSeconds = 1.51;
 
-		/** The CO2 jets blast for 4.4 s of every 7.5 s. */
+		/**
+		 * The CO2 jets blast for 4.4 s of every 7.5 s.
+		 */
 		constexpr double JetPeriodSeconds = 7.5;
 		constexpr double JetSeconds = 4.4;
 
-		/** The acts whose phrases open with a flame burst, and the acts that fly in the baffles and blast the jets. */
+		/**
+		 * The acts whose phrases open with a flame burst, and the acts that fly in the baffles and blast the jets.
+		 */
 		bool IsFlameAct(const int32 Act)
 		{
 			return Act == 0 || Act == 3;
@@ -77,7 +87,9 @@ namespace Perihelion::Score
 			return FMath::Lerp(ScoreColors::FromHex(Colors[Change.Leaving]), ScoreColors::FromHex(Colors[Change.Entering]), static_cast<float>(Change.Light));
 		}
 
-		/** A cue that runs from a start for a duration, as it stands at a show time. */
+		/**
+		 * A cue that runs from a start for a duration, as it stands at a show time.
+		 */
 		FEffectCue EffectAt(const double Seconds, const double StartSeconds, const double DurationSeconds)
 		{
 			const double Elapsed = Seconds - StartSeconds;
@@ -166,7 +178,8 @@ namespace Perihelion::Score
 		State.Screens.BackdropLevel = Answer.BackdropLevel;
 		State.Cue.Cue = Answer;
 		State.Cue.Beat = Clock.PhraseBeat - BeatsPerPhrase / 2.0;
-		// Hidden with the main stage in the solo view, they hang on there, so they are where the show has them when it is back.
+		// Hidden with the main stage in the solo view, they hang on there, so they are where the show has them when it
+		// is back.
 		State.BafflesDown = BafflesDownAt(Clock.Beat);
 
 		if (!bIsSolo)

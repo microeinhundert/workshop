@@ -2,10 +2,15 @@
 
 #include "CoreMinimal.h"
 
-/** The score's fade shapes. */
+/**
+ * The score's fade shapes.
+ */
 namespace Perihelion::Envelope
 {
-	/** A quintic fade from 0 at `Start` to 1 at `End`, flat in its first and second derivative at both ends: the score's soft fade. */
+	/**
+	 * A quintic fade from 0 at `Start` to 1 at `End`, flat in its first and second derivative at both ends: the score's
+	 * soft fade.
+	 */
 	inline double SoftFade(const double X, const double Start, const double End)
 	{
 		const double Unit = FMath::Clamp((X - Start) / (End - Start), 0.0, 1.0);
@@ -13,22 +18,27 @@ namespace Perihelion::Envelope
 		return Unit * Unit * Unit * (Unit * (Unit * 6.0 - 15.0) + 10.0);
 	}
 
-	/** A cubic fade from 0 at `Start` to 1 at `End`. */
+	/**
+	 * A cubic fade from 0 at `Start` to 1 at `End`.
+	 */
 	inline double Fade(const double X, const double Start, const double End)
 	{
 		return FMath::SmoothStep(Start, End, X);
 	}
 
 	/**
-	 * A move from 0 at `Start` to 1 at `End` at an even speed, which it rises to and falls from smoothly over `Ramp` at either end: a hoist's travel, which goes much further at one top speed
-	 * than a soft fade of the same length.
+	 * A move from 0 at `Start` to 1 at `End` at an even speed, which it rises to and falls from smoothly over `Ramp` at
+	 * either end: a hoist's travel, which goes much further at one top speed than a soft fade of the same length.
 	 */
 	inline double EvenMove(const double X, const double Start, const double End, const double Ramp)
 	{
 		const double Length = End - Start;
 		const double At = FMath::Clamp(X - Start, 0.0, Length);
 		const double Speed = 1.0 / (Length - Ramp);
-		// The way a smooth step of the speed covers by a share of its ramp, as a share of the ramp at full speed: a half at its end.
+		/**
+		 * The way a smooth step of the speed covers by a share of its ramp, as a share of the ramp at full speed: a
+		 * half at its end.
+		 */
 		const auto RampWay = [](const double Unit) {
 			return Unit * Unit * Unit * (1.0 - 0.5 * Unit);
 		};
@@ -46,14 +56,17 @@ namespace Perihelion::Envelope
 		return Speed * (At - Ramp / 2.0);
 	}
 
-	/** A raised cosine, 0 to 1, peaking where the angle (radians) is a whole turn. */
+	/**
+	 * A raised cosine, 0 to 1, peaking where the angle (radians) is a whole turn.
+	 */
 	inline double Crest(const double Angle)
 	{
 		return 0.5 + 0.5 * FMath::Cos(Angle);
 	}
 
 	/**
-	 * The angle, radians, of a movement that turns once in a number of beats. A movement whose period divides the score's 192 beats meets itself where the score loops.
+	 * The angle, radians, of a movement that turns once in a number of beats. A movement whose period divides the
+	 * score's 192 beats meets itself where the score loops.
 	 */
 	inline double TurnAt(const double Beat, const double Period)
 	{

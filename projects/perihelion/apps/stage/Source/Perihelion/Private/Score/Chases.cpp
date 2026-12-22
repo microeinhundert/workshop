@@ -7,10 +7,14 @@ namespace Perihelion::Score
 {
 	namespace
 	{
-		/** The circuits of a row, interleaved head by head. */
+		/**
+		 * The circuits of a row, interleaved head by head.
+		 */
 		constexpr int32 CircuitCount = 4;
 
-		/** The beats of each circuit's step, and the part of a step its crossfade starts at: it takes the rest. */
+		/**
+		 * The beats of each circuit's step, and the part of a step its crossfade starts at: it takes the rest.
+		 */
 		constexpr double CircuitStepBeats = BeatsPerPhrase;
 		constexpr double CircuitFadeStart = 0.5;
 

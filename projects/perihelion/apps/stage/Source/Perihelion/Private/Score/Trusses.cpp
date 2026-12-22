@@ -7,42 +7,59 @@ namespace Perihelion::Score
 {
 	namespace
 	{
-		/** A formation of a flown bank: the heights, metres, at the bay boundaries 0, 10, 20 and 30 m out from the centre line. */
+		/**
+		 * A formation of a flown bank: the heights, metres, at the bay boundaries 0, 10, 20 and 30 m out from the
+		 * centre line.
+		 */
 		using FFormation = double[4];
 
 		constexpr FFormation Crown = {1.98, 0.66, -0.66, -1.98};
 		constexpr FFormation Fold = {-1.32, 1.32, -1.32, 1.32};
 
-		/** Each bank starts its change of formation this many beats after the bank in front of it. */
+		/**
+		 * Each bank starts its change of formation this many beats after the bank in front of it.
+		 */
 		constexpr double BankDelayBeats = 1.25;
 
 		/**
-		 * The beats the hoists take to reach their speed and to stop: 2.3 s, so a truss with its load starts and settles without a swing.
+		 * The beats the hoists take to reach their speed and to stop: 2.3 s, so a truss with its load starts and
+		 * settles without a swing.
 		 */
 		constexpr double HoistRampBeats = 5.0;
 
 		/**
-		 * The beats the baffles' lighter hoist takes for the same: 1.4 s, so a phrase is enough to lower them at a hoist's speed.
+		 * The beats the baffles' lighter hoist takes for the same: 1.4 s, so a phrase is enough to lower them at a
+		 * hoist's speed.
 		 */
 		constexpr double BafflesRampBeats = 3.0;
 
-		/** The width of a bay, metres. */
+		/**
+		 * The width of a bay, metres.
+		 */
 		constexpr double BayWidth = 10.0;
 
-		/** The hall floor rises .076 m per metre beyond 49 m from the wall; a batten's low trim keeps 5.298 m over it. */
+		/**
+		 * The hall floor rises .076 m per metre beyond 49 m from the wall; a batten's low trim keeps 5.298 m over it.
+		 */
 		constexpr double RakeStartZ = 49.0;
 		constexpr double RakeSlope = 0.076;
 		constexpr double LowTrimClearance = 5.298;
 
 		/**
-		 * How far down the way to its low trim the score flies a batten: halfway, as far as a chain hoist gets in the half act each way takes.
+		 * How far down the way to its low trim the score flies a batten: halfway, as far as a chain hoist gets in the
+		 * half act each way takes.
 		 */
 		constexpr double DeepestTravel = 0.5;
 
-		/** How much of a formation's relief a batten keeps at its low trim: 70 %. */
+		/**
+		 * How much of a formation's relief a batten keeps at its low trim: 70 %.
+		 */
 		constexpr double LowRelief = 0.7;
 
-		/** The rails' rest height and travel, metres, the tilt they rock by, degrees, and the beats one rise and fall takes: two acts, which a chain hoist follows. */
+		/**
+		 * The rails' rest height and travel, metres, the tilt they rock by, degrees, and the beats one rise and fall
+		 * takes: two acts, which a chain hoist follows.
+		 */
 		constexpr double RailRestHeight = 17.6;
 		constexpr double RailTravel = 1.45;
 		constexpr double RailTilt = 5.4431;
@@ -56,10 +73,13 @@ namespace Perihelion::Score
 			return Envelope::EvenMove(Beat, Down, DownEnd, HoistRampBeats) * (1.0 - Envelope::EvenMove(Beat, Back, BackEnd, HoistRampBeats));
 		}
 
-		/** How far a bank's battens have travelled down toward the audience at a beat, 0 to 1. */
+		/**
+		 * How far a bank's battens have travelled down toward the audience at a beat, 0 to 1.
+		 */
 		double TravelAt(const double Beat, const int32 Bank)
 		{
-			// Two moves down, each over an act and back up over the next: a cascade from the rear bank forward through the breakdown, and a gather from the front back into the finale.
+			// Two moves down, each over an act and back up over the next: a cascade from the rear bank forward through
+			// the breakdown, and a gather from the front back into the finale.
 			const double FromRear = FlownBankCount - 1 - Bank;
 			const double Cascade = DownAndBack(Beat, 30.0 + FromRear, 60.0 + FromRear, 63.0 + FromRear, 93.0 + FromRear);
 			const double Gather = DownAndBack(Beat, 124.0 + Bank, 154.0 + Bank, 158.0 + FromRear, 188.0 + FromRear);
@@ -68,7 +88,8 @@ namespace Perihelion::Score
 		}
 
 		/**
-		 * How far a bank stands in the fold, 0 (the crown) to 1: into it over the drop and back out over the opening, while the battens hold their trim.
+		 * How far a bank stands in the fold, 0 (the crown) to 1: into it over the drop and back out over the opening,
+		 * while the battens hold their trim.
 		 */
 		double FoldAt(const double Beat, const int32 Bank)
 		{
@@ -100,7 +121,8 @@ namespace Perihelion::Score
 
 	double BafflesDownAt(const double Beat)
 	{
-		// Down over the drop's last phrase, in on the finale's first beat, and up again over the opening's first phrase.
+		// Down over the drop's last phrase, in on the finale's first beat, and up again over the opening's first
+		// phrase.
 		constexpr double FinaleBeat = 4.0 * BeatsPerAct;
 		const double Down = Envelope::EvenMove(Beat, FinaleBeat - BeatsPerPhrase, FinaleBeat, BafflesRampBeats);
 		const double Up = Envelope::EvenMove(Beat, 0.0, BeatsPerPhrase, BafflesRampBeats);

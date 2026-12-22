@@ -14,17 +14,21 @@ namespace Perihelion::RigLayout
 {
 	namespace
 	{
-		/** The flown battens' distances from the centre line on the even and the odd banks, metres. */
+		/**
+		 * The flown battens' distances from the centre line on the even and the odd banks, metres.
+		 */
 		constexpr double EvenBankOffsets[] = {5.0, 15.0, 25.0};
 		constexpr double OddBankOffsets[] = {10.0, 20.0};
 
-		/** The front bank's distance from the LED wall's line and the spacing of the banks toward the hall, metres. */
+		/**
+		 * The front bank's distance from the LED wall's line and the spacing of the banks toward the hall, metres.
+		 */
 		constexpr double FrontBankZ = 8.0;
 		constexpr double BankSpacing = 18.0;
 
 		/**
-		 * Where a bank's mounts turn its projectors, degrees: the bearing off the line toward the audience for the right side's, negative
-		 * toward the centre line (the left's mirrors it), and the elevation.
+		 * Where a bank's mounts turn its projectors, degrees: the bearing off the line toward the audience for the
+		 * right side's, negative toward the centre line (the left's mirrors it), and the elevation.
 		 */
 		struct FLaserAim
 		{
@@ -33,9 +37,9 @@ namespace Perihelion::RigLayout
 		};
 
 		/**
-		 * Each bank's aim, chosen so that every look of the score lies within the 50° scan field: the low pair looks up from the stage's
-		 * front and still reaches level, the wing pair looks in across the audience, the upper pair down over it, and the gap columns' look
-		 * straight out from the backdrop.
+		 * Each bank's aim, chosen so that every look of the score lies within the 50° scan field: the low pair looks up
+		 * from the stage's front and still reaches level, the wing pair looks in across the audience, the upper pair
+		 * down over it, and the gap columns' look straight out from the backdrop.
 		 */
 		constexpr FLaserAim LaserAims[LaserBankCount] = {
 			{.Bearing = -6.0, .Elevation = 10.0},
@@ -44,7 +48,9 @@ namespace Perihelion::RigLayout
 			{.Bearing = -6.0, .Elevation = 4.0},
 		};
 
-		/** A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one. */
+		/**
+		 * A carrier's centre at rest: a rail's or flown batten's in the plot, the plan's origin for a fixed one.
+		 */
 		FVector RestPosition(const ECarrier Carrier, const int32 Index)
 		{
 			switch (Carrier)
@@ -120,7 +126,8 @@ namespace Perihelion::RigLayout
 			{
 				for (int32 Step = 0; Step < Backdrop::WingsPerSide; ++Step)
 				{
-					// From the audience's left: the left side's gaps from the outermost in, the right side's from the innermost out.
+					// From the audience's left: the left side's gaps from the outermost in, the right side's from the
+					// innermost out.
 					const int32 Out = Side < 0 ? Backdrop::WingsPerSide - 1 - Step : Step;
 					const int32 Places = Backdrop::ColumnPlaces(Out);
 					const double Span = (Places - 1) * Backdrop::HeadPitch + Backdrop::PlaceHeight;
