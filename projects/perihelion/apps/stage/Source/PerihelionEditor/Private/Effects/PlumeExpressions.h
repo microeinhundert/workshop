@@ -8,7 +8,8 @@
 class UMaterialParameterCollection;
 
 /**
- * Wires the plumes that stand in the air (`PlumeBlock`, `MPC_Plumes`) into a material's custom expression, so its HLSL reads them as the struct `Plumes` of `Shaders/StagePlumes.ush`:
+ * Wires the plumes that stand in the air (`PlumeBlock`, `MPC_Plumes`) into a material's custom expression, so its HLSL
+ * reads them as the struct `Plumes` of `Shaders/StagePlumes.ush`:
  *
  *     UMaterialParameterCollection* const Plumes = Context.Find<UMaterialParameterCollection>(StageAssets::MaterialPath(PlumeBlock::Collection));
  *     const PlumeExpressions::FReader Reader = PlumeExpressions::Read(Graph, *Plumes);
