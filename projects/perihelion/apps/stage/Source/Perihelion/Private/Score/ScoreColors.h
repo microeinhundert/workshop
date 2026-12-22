@@ -5,8 +5,8 @@
 #include "ShowFrame.h"
 
 /**
- * The score's colours, as the design sheet gives them in sRGB hex (the reference study `reference/Perihelion.html`),
- * made linear once here.
+ * The score's colours, as the design sheet gives them in sRGB hex (`projects/perihelion/docs/rebuild-plan.md`), made
+ * linear once here.
  */
 namespace Perihelion::ScoreColors
 {
@@ -29,9 +29,13 @@ namespace Perihelion::ScoreColors
 	inline constexpr uint32 Secondary[ActCount] = {0x6a22ff, 0x1252cd, 0xb4043e, 0xf21b45, 0x9056fa, 0xb63bff};
 
 	/**
-	 * The solo set's key and accent colours.
+	 * The solo set's key colour, a violet.
 	 */
 	inline constexpr uint32 SoloPrimary = 0xb048ff;
+
+	/**
+	 * The solo set's accent colour, an indigo.
+	 */
 	inline constexpr uint32 SoloSecondary = 0x4822ae;
 
 	/**
@@ -40,10 +44,18 @@ namespace Perihelion::ScoreColors
 	inline constexpr uint32 WashViolet = 0x9940ff;
 
 	/**
-	 * The lasers' colour in act 0 (green), act 2 (red) and the others (orange), of the low pair and the gap columns;
-	 * the wing and the upper pair play the act's key colour.
+	 * The colour of the low pair's and the gap columns' lasers in act 0; the wing and the upper pair play the act's key
+	 * colour in every act.
 	 */
 	inline constexpr uint32 LaserGreen = 0x00ffac;
+
+	/**
+	 * The colour of the low pair's and the gap columns' lasers in act 2.
+	 */
 	inline constexpr uint32 LaserRed = 0xff1221;
+
+	/**
+	 * The colour of the low pair's and the gap columns' lasers in the other acts.
+	 */
 	inline constexpr uint32 LaserOrange = 0xff8709;
 }

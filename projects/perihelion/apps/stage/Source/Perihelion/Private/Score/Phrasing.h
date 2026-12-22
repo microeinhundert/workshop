@@ -23,10 +23,14 @@ namespace Perihelion::Score
 		double Standby = 0.0;
 
 		/**
-		 * The cue of the phrase after, and how dark its heads have gone for it, 0 to 1: they go out with this cue, so
-		 * no head comes back for the few beats between two cues.
+		 * The cue of the phrase after.
 		 */
 		ECueFocus Next = ECueFocus::Open;
+
+		/**
+		 * How dark that cue's heads have gone for it, 0 to 1: they go out with this cue, so no head comes back for the
+		 * few beats between two cues.
+		 */
 		double NextStandby = 0.0;
 
 		/**
@@ -41,10 +45,14 @@ namespace Perihelion::Score
 		double Aim = 0.0;
 
 		/**
-		 * The cue of the phrase before, and how far its heads still stand in its position, 1 at the start of the phrase
-		 * to 0 two bars in: they ease back into the look in the light.
+		 * The cue of the phrase before.
 		 */
 		ECueFocus Last = ECueFocus::Open;
+
+		/**
+		 * How far that cue's heads still stand in its position, 1 at the start of the phrase to 0 two bars in: they
+		 * ease back into the look in the light.
+		 */
 		double LastAim = 0.0;
 	};
 
@@ -56,9 +64,13 @@ namespace Perihelion::Score
 	struct FActChange
 	{
 		/**
-		 * The act the show leaves and the one it enters: the same while it stands in one.
+		 * The act the show leaves; the one it stands in, where it crosses into none.
 		 */
 		int32 Leaving = 0;
+
+		/**
+		 * The act the show enters; the same one where it crosses into none.
+		 */
 		int32 Entering = 0;
 
 		/**

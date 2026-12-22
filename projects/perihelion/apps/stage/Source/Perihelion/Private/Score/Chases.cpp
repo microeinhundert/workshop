@@ -13,9 +13,13 @@ namespace Perihelion::Score
 		constexpr int32 CircuitCount = 4;
 
 		/**
-		 * The beats of each circuit's step, and the part of a step its crossfade starts at: it takes the rest.
+		 * The beats of each circuit's step.
 		 */
 		constexpr double CircuitStepBeats = BeatsPerPhrase;
+
+		/**
+		 * The part of a step its crossfade to the next circuit starts at, 0 to 1: it takes the rest of the step.
+		 */
 		constexpr double CircuitFadeStart = 0.5;
 
 		/**

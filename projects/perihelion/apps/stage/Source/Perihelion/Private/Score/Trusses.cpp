@@ -13,7 +13,14 @@ namespace Perihelion::Score
 		 */
 		using FFormation = double[4];
 
+		/**
+		 * The crown: a bank that falls evenly from the centre line out.
+		 */
 		constexpr FFormation Crown = {1.98, 0.66, -0.66, -1.98};
+
+		/**
+		 * The fold: a bank that rises and falls bay by bay, a zigzag.
+		 */
 		constexpr FFormation Fold = {-1.32, 1.32, -1.32, 1.32};
 
 		/**
@@ -39,10 +46,18 @@ namespace Perihelion::Score
 		constexpr double BayWidth = 10.0;
 
 		/**
-		 * The hall floor rises .076 m per metre beyond 49 m from the wall; a batten's low trim keeps 5.298 m over it.
+		 * Where the hall's floor starts to rise toward the back wall (`VenueLayout::RakeStart`).
 		 */
 		constexpr double RakeStartZ = 49.0;
+
+		/**
+		 * How far the floor rises from there, metres a metre (`VenueLayout::RakeSlope`).
+		 */
 		constexpr double RakeSlope = 0.076;
+
+		/**
+		 * How far over the floor a batten hangs at its low trim, metres.
+		 */
 		constexpr double LowTrimClearance = 5.298;
 
 		/**
@@ -57,12 +72,23 @@ namespace Perihelion::Score
 		constexpr double LowRelief = 0.7;
 
 		/**
-		 * The rails' rest height and travel, metres, the tilt they rock by, degrees, and the beats one rise and fall
-		 * takes: two acts, which a chain hoist follows.
+		 * The height the rails rise and fall about, metres.
 		 */
 		constexpr double RailRestHeight = 17.6;
+
+		/**
+		 * How far the rails travel from that height either way, metres.
+		 */
 		constexpr double RailTravel = 1.45;
+
+		/**
+		 * How far the rails rock either way, degrees.
+		 */
 		constexpr double RailTilt = 5.4431;
+
+		/**
+		 * The beats one rise and fall takes: two acts, which a chain hoist follows.
+		 */
 		constexpr double RailPeriodBeats = 2.0 * BeatsPerAct;
 
 		/**
