@@ -8,7 +8,7 @@
 
 #include "EffectsPart.generated.h"
 
-class UMaterialParameterCollectionInstance;
+class UMaterialParameterCollection;
 class UNiagaraComponent;
 class UNiagaraSystem;
 class UPointLightComponent;
@@ -115,10 +115,10 @@ private:
 	void WritePlumes(const Perihelion::FEffectDevicesState& Devices);
 
 	/**
-	 * The world's plumes as the materials read them, null where the Generator has not written their collection.
+	 * The collection the materials read the plumes from, null where the Generator has not written it.
 	 */
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialParameterCollectionInstance> Plumes;
+	TObjectPtr<UMaterialParameterCollection> Plumes;
 
 	/**
 	 * How many plumes the collection holds, as last written; none known before the first write.

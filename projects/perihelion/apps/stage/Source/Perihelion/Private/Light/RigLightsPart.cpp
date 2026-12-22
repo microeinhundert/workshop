@@ -703,8 +703,12 @@ bool UPerihelionRigLightsPart::PrepareImages()
 		return false;
 	}
 
-	// The canvas draws each image once, so its material is compiled before the first draw rather than drawn as the engine's fallback while it compiles, which a frozen moment would keep.
-	ImageParent->EnsureIsComplete();
+	// The canvas draws each image once, so what it draws with is ready before the first draw. A capture fails on an
+	// error in the log, so none is taken of heads whose images would stay black.
+	if (const TValueOrError<void, FString> Ready = CanvasMips::MakeReady(*ImageParent); Ready.HasError())
+	{
+		UE_LOGFMT(LogPerihelionLight, Error, "The heads' images stay black where they read {Textures}, still compiling as the rig draws them.", Ready.GetError());
+	}
 
 	// The atlas: half floats, so a filter's shares keep their steps, with mips the shaft and the pools read blurred.
 	UTextureRenderTarget2D* const Atlas = NewObject<UTextureRenderTarget2D>(this);

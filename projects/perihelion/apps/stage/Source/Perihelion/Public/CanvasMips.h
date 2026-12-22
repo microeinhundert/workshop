@@ -1,8 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Templates/ValueOrError.h"
 
 class UCanvas;
+class UMaterialInterface;
 class UObject;
 class UTextureRenderTarget2D;
 
@@ -30,6 +32,15 @@ namespace Perihelion::CanvasMips
 		/** The frame of the last draw whose mips are not built yet, else unset. */
 		TOptional<uint64> DrawnFrame;
 	};
+
+	/**
+	 * Makes a material ready for a canvas that draws with it once: waits until its shaders and every texture its graph
+	 * reads are compiled. The engine draws a material whose shaders still compile as its fallback, and hands the
+	 * shaders a black stand-in for a texture that still compiles (`GetDefaultTexture2D`, `Texture2D.cpp`), without a
+	 * word in the log: a canvas that draws again shows the texture once it is there, one that draws once keeps the
+	 * black. A cooked game's textures are always ready. Fails naming the textures that still compile after the wait.
+	 */
+	PERIHELION_API TValueOrError<void, FString> MakeReady(UMaterialInterface& Material);
 
 	/**
 	 * Draws into `Target` through the canvas (`Paint`, with the canvas and the target's size), builds its mips at once, which keeps mip 0 current for what reads it this frame, and notes the draw
