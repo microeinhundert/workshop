@@ -165,11 +165,11 @@ const awaitSleep = Effect.fnUntraced(function* (watch: SleepWatch, { limit, miss
 /**
  * Forks an effect that runs on the test clock and gives its fiber once the effect waits on a timer, so a test moves the
  * clock only once the timer it moves past exists: a deadline that starts after real file-system or process work starts
- * at an unknown real time, and `TestClock.adjust` run before it moves past nothing. The check lets the scheduler take
- * a fixed number of turns (`SETTLING_TURNS`), then looks once at the effect's sleeps: the effect counts as waiting on a
- * timer when a fiber of it waits on a sleep (no longer than `within`, when given) at that moment, and the check runs
- * again after another round of turns when none does. It does not tell finished work from pending work: a timer that
- * work opened just before the look counts, and so does the timer of work that waits on real I/O. Where the effect
+ * at an unknown real time, and `TestClock.adjust` run before it moves past nothing. It looks at the effect's sleeps
+ * after every few turns of the scheduler (`SETTLING_TURNS`), until `limit` has passed: the effect counts as waiting on
+ * a timer once a look finds a fiber of it that waits on a sleep (no longer than `within`, when given). A look does not
+ * tell finished work from pending work: a timer that work opened just before it counts, and so does the timer of work
+ * that waits on real I/O. Where the effect
  * starts timers no longer than `within` for other work before the deadline's, a stand-in that signals when the
  * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first. When no such
  * timer is pending within `limit` on the real clock, the test fails with a defect naming the timer it waited for.
