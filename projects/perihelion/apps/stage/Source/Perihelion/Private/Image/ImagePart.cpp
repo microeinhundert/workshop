@@ -23,11 +23,6 @@ namespace
 	constexpr float Vignette = 0.3f;
 
 	/**
-	 * The sensor's noise, a fine grain, the same for every View whatever its gain.
-	 */
-	constexpr float Grain = 0.04f;
-
-	/**
 	 * The lens flares the brightest lights leave, soft and faint.
 	 */
 	constexpr float LensFlares = 0.12f;
@@ -61,8 +56,6 @@ void UPerihelionImagePart::Build()
 
 	Settings.bOverride_VignetteIntensity = true;
 	Settings.VignetteIntensity = Vignette;
-	Settings.bOverride_FilmGrainIntensity = true;
-	Settings.FilmGrainIntensity = Grain;
 	Settings.bOverride_LensFlareIntensity = true;
 	Settings.LensFlareIntensity = LensFlares;
 
