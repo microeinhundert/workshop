@@ -104,9 +104,10 @@ const decodeWireObject = Schema.decodeUnknownResult(
  * The failure of a node that is not read, by the field it is of and the schema it is in.
  */
 const unread = (field: string, side: string) => {
-  return ({ message }: Schema.SchemaError) => {
+  return (cause: Schema.SchemaError) => {
     return StageFieldUnread.make({
-      message: `What the ${side}’s schema says of ${field} is more or less than its reference tells: ${message}`,
+      cause,
+      message: `What the ${side}’s schema says of ${field} is more or less than its reference tells: ${cause.message}`,
     });
   };
 };

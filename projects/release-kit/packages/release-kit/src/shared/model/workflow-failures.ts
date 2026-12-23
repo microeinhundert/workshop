@@ -57,6 +57,7 @@ export class WorkflowCopyFailed extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('WorkflowCopyFailed', {
+  cause: ServerOnlyCause,
   fix: Schema.NonEmptyString,
   message: Schema.NonEmptyString,
 }) {
