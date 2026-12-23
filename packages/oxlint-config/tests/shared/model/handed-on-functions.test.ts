@@ -6,11 +6,6 @@ import { OPTIONAL_ARGUMENTS, VARIADIC_FUNCTIONS } from '#src/shared/model/handed
 import { functionsTakingIndex } from '#tests/helpers/index-takers.ts';
 
 /**
- * Why a constructor that takes its elements as arguments is left out.
- */
-const SHOWS_THE_INDEX = 'the index becomes an element, and the type of the result shows it, so the next use of the elements fails the type check';
-
-/**
  * Why a function that ends in an overload with an object of options is left out.
  */
 const TAKEN_BY_AN_OVERLOAD_WITHOUT_IT = 'an overload that takes the value alone lets the call through, and the code reads only the options it knows from the index, which has none';
@@ -19,19 +14,12 @@ const TAKEN_BY_AN_OVERLOAD_WITHOUT_IT = 'an overload that takes the value alone 
  * The functions that take the index without a type error and are left out of the tables, each with the reason.
  */
 const LEFT_OUT = {
-  'Array.make': SHOWS_THE_INDEX,
-  'Chunk.make': SHOWS_THE_INDEX,
   'Codegen.code': 'a template tag: no list holds the `TemplateStringsArray` it takes first',
   'Effect.fn': 'the type checker refuses it for a list of names and of bodies: only an element of type `never` gets through',
-  'HashSet.make': SHOWS_THE_INDEX,
   'JsonSchema.fromSchemaOpenApi3_0': TAKEN_BY_AN_OVERLOAD_WITHOUT_IT,
   'JsonSchema.fromSchemaOpenApi3_1': TAKEN_BY_AN_OVERLOAD_WITHOUT_IT,
-  'Match.is': 'the index becomes a literal it matches, and the type of the refinement shows it',
-  'MutableHashSet.make': SHOWS_THE_INDEX,
   'Schedule.cron': 'the type checker refuses it for a list of texts, and a parsed `Cron` keeps its own zone, so the code never reads the index',
-  'Stream.make': SHOWS_THE_INDEX,
-  'Tuple.make': SHOWS_THE_INDEX,
-  'TxHashSet.make': SHOWS_THE_INDEX,
+  'Tuple.make': 'the index becomes a second element, and the type of the result is a pair whatever the elements are, so the next use of it fails the type check',
 };
 
 // A live clock, since the type checker runs in a process of its own.
