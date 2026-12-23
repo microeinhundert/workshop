@@ -56,6 +56,10 @@ _Avoid_: Fog (a CO2 jet's), smoke, mist, atmosphere
 A **Fixture**'s beam as the **Haze** shows it in the air, from its lens to the first solid thing in its way.
 _Avoid_: Ray, cone (outside the code), god ray
 
+**Mote**:
+A speck of dust or lint in the **Hall**'s air, seen close to a camera where a beam crosses it and nowhere else.
+_Avoid_: Particle, sparkle, grain
+
 **Rig**:
 Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, **Rails**, **Flown battens** and **Gap columns**.
 _Avoid_: Truss system, grid

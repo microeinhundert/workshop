@@ -43,6 +43,19 @@ void FStageSpaceSpec::Define()
 		});
 	});
 
+	Describe(TEXT("PlanPosition"), [this]() {
+		It(TEXT("brings a place in the world back to where it stands on the plan"), [this]() {
+			// The Floor View's camera, 34 m from the plan's zero line and 2.58 m up, 1 m to the audience's right.
+			TestEqual(TEXT("The Floor's camera"), Perihelion::StageSpace::PlanPosition(FVector(-3400.0, 100.0, 258.0)), FVector(1.0, 2.58, 34.0));
+		});
+	});
+
+	Describe(TEXT("PlanDirection"), [this]() {
+		It(TEXT("brings a look upstage back to the plan's -z"), [this]() {
+			TestEqual(TEXT("Upstage"), Perihelion::StageSpace::PlanDirection(FVector::XAxisVector), -FVector::ZAxisVector);
+		});
+	});
+
 	Describe(TEXT("Rotation"), [this]() {
 		It(TEXT("turns the audience's right a quarter about up onto upstage"), [this]() {
 			// A quarter turn about the plan's up axis carries +x (the audience's right) onto -z (upstage), which Unreal

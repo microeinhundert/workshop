@@ -12,6 +12,7 @@
 
 #include "LaserBeams.h"
 #include "LightReach.h"
+#include "Motes.h"
 #include "PropsLayout.h"
 #include "ShowFrame.h"
 #include "StageSpace.h"
@@ -147,6 +148,19 @@ void UPerihelionLasersPart::ApplySwitch()
 	if (Beams)
 	{
 		Beams->SetVisibility(bAreLasersShown != 0);
+	}
+}
+
+void UPerihelionLasersPart::LightMotes(Motes::FMoteLights& Crossing) const
+{
+	if (!Beams || !Beams->IsVisible())
+	{
+		return;
+	}
+
+	for (int32 Index = 0; Index < ShownCount; ++Index)
+	{
+		Crossing.Take(Lines[Index], TConstArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats));
 	}
 }
 

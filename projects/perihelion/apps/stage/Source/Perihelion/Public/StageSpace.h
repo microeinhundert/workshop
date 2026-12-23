@@ -33,6 +33,16 @@ namespace Perihelion::StageSpace
 	PERIHELION_API FVector Position(const FVector& PlanMetres);
 
 	/**
+	 * A direction in Unreal's axes back in the stage plan's: what `Direction` turned into it.
+	 */
+	PERIHELION_API FVector PlanDirection(const FVector& Direction);
+
+	/**
+	 * A position in Unreal's world, centimetres, back in the stage plan's frame, metres: what `Position` placed there.
+	 */
+	PERIHELION_API FVector PlanPosition(const FVector& Centimetres);
+
+	/**
 	 * A rotation in the stage plan's frame (a quaternion `FQuat(x, y, z, w)` about the plan's axes) in Unreal's axes as
 	 * `FQuat(z, -x, -y, w)`: the axis is converted as a direction, and since the axes change handedness, the same turn
 	 * runs the other way about it. The converted rotation then turns a converted direction as the plan's turned the

@@ -17,6 +17,16 @@ namespace Perihelion::StageSpace
 		return Direction(PlanMetres) * CentimetresPerMetre;
 	}
 
+	FVector PlanDirection(const FVector& Direction)
+	{
+		return FVector(Direction.Y, Direction.Z, -Direction.X);
+	}
+
+	FVector PlanPosition(const FVector& Centimetres)
+	{
+		return PlanDirection(Centimetres) / CentimetresPerMetre;
+	}
+
 	FQuat Rotation(const FQuat& PlanRotation)
 	{
 		// The turn of axes is a reflection (its determinant is -1), so a rotation's axis, a pseudovector, turns with it

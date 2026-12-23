@@ -48,6 +48,13 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 - **Sizes.** Turbulent air winds what it carries into sheets and threads at every size from the eddies that stir it down to about a millimetre, with less contrast the smaller they are (Obukhov 1949, Corrsin 1951: a scalar's variance falls as the 5/3 power of the wave number; from the textbooks, not opened here). The stage draws them down to a centimetre, in three layers of one block of folded fog, 17, 2.7 and 0.5 m wide.
 - **Contrast.** How far the light in a beam strays from its trend was set beside a photograph of a moving head in dense fog (#2600): 0.28 of it in the photograph, by size of fold from 0.03 at a thirtieth of the beam's width to 0.08 at half of it. A laser's sheet shows a slice of the air a few centimetres thick, so nothing evens the folds out in it; the stage draws six tenths of their contrast there, an estimate by eye, since at the whole of it they drown the sheet's fine rays.
 
+## The dust
+
+- **How much.** Room air is ISO 14644-1's class 9 at best: 35.2 million particles of 0.5 µm and more a cubic metre and 293,000 of 5 µm and more ([a table of the classes](https://engineeringtoolbox.com/clean-rooms-iso-d_933.html), **(search snippet)**). **Inference:** they fall as the 2.08 power of their size, which leaves about 570 of a tenth of a millimetre and more. A floor with 7,198 dancers on it stirs up more than an empty room; no source for that was found.
+- **Lint.** Indoor air held 1 to 60 textile fibres a cubic metre in two flats and an office (Dris and others, 2017, [record](https://researchportal.ip-paris.fr/en/publications/a-first-overview-of-textile-fibers-including-microplastics-in-ind/), **(search snippet)**).
+- **When one is seen. Inference:** a mote shows where it is brighter than the haze round it in the same pixel. Seen square on at 1 m through the Floor's lens, one of 0.1 mm in a beam is about four times as bright as half a metre of the beam's haze in its pixel; at 2 m it is as bright, and one of 0.2 mm at 4 m. So motes show within a few metres of a camera, further through a long lens, and a View that has no beam near its lens has none.
+- **What they look like.** A mote moves about 2 mm while the shutter is open for 1/120 s, two pixels at 1 m. In front of the focus it is a disc as wide as the lens's aperture lets it be, 3 mm at 24 mm and f/4. Estimates: a mote takes in two fifths of the light, throws half of the rest forward, and flashes as it tumbles.
+
 ## What lights the air in the Floor's pictures
 
 Each source switched off in turn, on captures at 960 by 540 with the folds above and the densities as they stood (the mean of the picture's top fifth, of 255).

@@ -6,6 +6,7 @@
 
 #include "LaserBeams.h"
 #include "Light/AirVolume.h"
+#include "Motes.h"
 #include "RigLights.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
@@ -117,8 +118,8 @@ void FStageAirSpec::Define()
 		}
 	});
 
-	It(TEXT("is read by the fog, the moving heads' shafts and the lasers alike, so a wisp goes on from one light into the next"), [this]() {
-		for (const TCHAR* const Name : {StageHaze::HazeMaterial, RigLights::BeamMaterial, LaserBeams::BeamMaterial})
+	It(TEXT("is read by the fog, the moving heads' shafts, the lasers and the dust alike, so a wisp goes on from one light into the next"), [this]() {
+		for (const TCHAR* const Name : {StageHaze::HazeMaterial, RigLights::BeamMaterial, LaserBeams::BeamMaterial, Motes::Material})
 		{
 			const UMaterial* const Material = Load(Name);
 
@@ -134,8 +135,8 @@ void FStageAirSpec::Define()
 		}
 	});
 
-	It(TEXT("dims the shafts and the lasers where their light is, not by how far the shape they are drawn on stands"), [this]() {
-		for (const TCHAR* const Name : {RigLights::BeamMaterial, LaserBeams::BeamMaterial})
+	It(TEXT("dims the shafts, the lasers and the dust where their light is, not by how far the shape they are drawn on stands"), [this]() {
+		for (const TCHAR* const Name : {RigLights::BeamMaterial, LaserBeams::BeamMaterial, Motes::Material})
 		{
 			const UMaterial* const Material = Load(Name);
 

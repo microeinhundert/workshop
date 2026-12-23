@@ -18,6 +18,7 @@
 #include "BeamCut.h"
 #include "EffectDevices.h"
 #include "FixturePersonality.h"
+#include "Motes.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
@@ -507,6 +508,14 @@ RigLights::FShownImage UPerihelionRigLightsPart::ShownImage(const int32 Head) co
 UTextureRenderTarget2D* UPerihelionRigLightsPart::ShownImages() const
 {
 	return Images;
+}
+
+void UPerihelionRigLightsPart::LightMotes(Motes::FMoteLights& Crossing) const
+{
+	for (int32 Head = 0; Head < HeadBeams.Num(); ++Head)
+	{
+		Crossing.Take(HeadBeams[Head], TConstArrayView<float>(BeamData).Slice(Head * RigLights::BeamDataFloats, RigLights::BeamDataFloats));
+	}
 }
 
 void UPerihelionRigLightsPart::PrepareCaches()
