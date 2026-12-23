@@ -138,7 +138,8 @@ namespace Perihelion::HairForm
 		double Width = 0.7;
 
 		/**
-		 * How deep under the outer hair it lies, 0 (on top) to 1 (on the scalp), which the light reaches less.
+		 * How deep under the outer hair it lies, 0 (on top) to 1 (on the scalp), which the light reaches less;
+		 * more where hair is too fine to shine, as a brow's.
 		 */
 		double Depth = 0.0;
 

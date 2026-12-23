@@ -78,6 +78,9 @@ void FPersonMeasuresSpec::Define()
 			}
 
 			const FPersonMeasures Person(Design, *Skeleton);
+			/**
+			 * The top, as it is cut.
+			 */
 			const FormMesher::FForm Top = [&Person](const FVector& Point) {
 				return Person.ClothedDistance(Point);
 			};
@@ -106,6 +109,9 @@ void FPersonMeasuresSpec::Define()
 
 		const FPersonDesign& Design = CrowdDesigns()[0];
 		const FPersonMeasures Person(Design, *Skeleton);
+		/**
+		 * The skin, as the body has it bare.
+		 */
 		const FormMesher::FForm Skin = [&Person](const FVector& Point) {
 			return Person.SkinDistance(Point);
 		};
