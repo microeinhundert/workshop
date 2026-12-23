@@ -16,8 +16,10 @@
  * the temporal upscaler settles. Lengths in centimetres, as the world's, unless named in metres.
  */
 
-// The span of a ray (origin, unit direction) inside a cone (apex, unit axis, tangent of its half angle) between two distances from the apex along its axis: the ray's distances where it enters
-// and leaves, or an empty span (x >= y).
+/**
+ * The span of a ray (origin, unit direction) inside a cone (apex, unit axis, tangent of its half angle) between two
+ * distances from the apex along its axis: the ray's distances where it enters and leaves, or an empty span (x >= y).
+ */
 float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End)
 {
 	const float3 FromApex = Origin - Apex;
@@ -47,7 +49,8 @@ float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, 
 		}
 		else
 		{
-			// The ray runs within the cone's angle: inside before the first root or after the last, one of them on the front nappe.
+			// The ray runs within the cone's angle: inside before the first root or after the last, one of them on the
+			// front nappe.
 			Span = AlongDirection > 0.0 ? float2(Last, 1e9) : float2(-1e9, First);
 		}
 	}
@@ -76,7 +79,10 @@ float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, 
 	return Span;
 }
 
-// A disc's share of the beam's axial intensity at a point, by where the point falls in the beam's field: 1 over its flat share (as the spot light's inner cone), falling off softly to its edge.
+/**
+ * A disc's share of the beam's axial intensity at a point, by where the point falls in the beam's field: 1 over its
+ * flat share (as the spot light's inner cone), falling off softly to its edge.
+ */
 float StageBeamProfile(float RadiusInGate, float FlatShare)
 {
 	return 1.0 - smoothstep(FlatShare, 1.0, RadiusInGate);
@@ -124,12 +130,18 @@ struct FStageBeamImage
 	float LensRadius;
 };
 
-// The reads a blur in the shaft is spread over: the samples of a view ray, its neighbours' and the frames the temporal upscaler averages. Each read is as wide as its share of the blur's disc.
+/**
+ * The reads a blur in the shaft is spread over: the samples of a view ray, its neighbours' and the frames the temporal
+ * upscaler averages. Each read is as wide as its share of the blur's disc.
+ */
 static const float StageBeamBlurReads = 32.0;
 
-// The share of the beam's axial intensity at a point of its field, red, green and blue: `Field` from (-1, -1) to (1, 1) over the field's radius, x to the image's right and y up; `Defocus` the
-// radius the lens's defocus spreads each point over there, as a share of the field's radius. `BlurPoint`, two numbers in [0, 1), picks the point of the blur this read takes, so a blur costs one
-// read and the samples beside it average it smooth; 0 for its middle.
+/**
+ * The share of the beam's axial intensity at a point of its field, red, green and blue: `Field` from (-1, -1) to (1, 1)
+ * over the field's radius, x to the image's right and y up; `Defocus` the radius the lens's defocus spreads each point
+ * over there, as a share of the field's radius. `BlurPoint`, two numbers in [0, 1), picks the point of the blur this
+ * read takes, so a blur costs one read and the samples beside it average it smooth; 0 for its middle.
+ */
 float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeamImage Image, float2 Field, float Defocus, float2 BlurPoint)
 {
 	if (Image.Tile < 0.0)
@@ -221,7 +233,8 @@ float3 StageBeamShaft(Texture2D Images, SamplerState ImagesSampler, FStageBeamIm
 	const float Widening = Along / Throw;
 	const float2 Centre = Field * Widening;
 
-	// Where the lens is the smaller of the two in the image's measure, the read picks the point of the lens the light came through; else the point of the image, kept where the lens passes it.
+	// Where the lens is the smaller of the two in the image's measure, the read picks the point of the lens the light
+	// came through; else the point of the image, kept where the lens passes it.
 	if (Defocus <= 1.0)
 	{
 		return Widening * Widening * StageLensFill(BlurPoint.x) * StageBeamImageAt(Images, ImagesSampler, Image, Centre, Defocus, BlurPoint);
@@ -335,6 +348,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		Sum += Scattering * Phase * Crossed * Seen * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, Pick);
 	}
 
-	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in metres, with the intensity's candela the caller applies, nits.
+	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in
+	// metres, with the intensity's candela the caller applies, nits.
 	return Sum * AngleSpan / (Samples * Height * 0.01);
 }

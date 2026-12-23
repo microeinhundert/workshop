@@ -1,9 +1,15 @@
 #pragma once
 
-// The show's state as every stage material reads it: the fields of the parameter collection `MPC_Show` (`Perihelion::ShowParameters`, which documents each field's unit and range), which the
-// Generator feeds into each custom expression as inputs and gathers into `Show` before the expression's own code.
+/**
+ * The show's state as every stage material reads it: the fields of the parameter collection `MPC_Show`
+ * (`Perihelion::ShowParameters`, which documents each field's unit and range), which the Generator feeds into each
+ * custom expression as inputs and gathers into `Show` before the expression's own code.
+ */
 
-// The flame age while the flames do not burn (`ShowParameters::FlameAgeWhenOut`): a material tests `Show.FlameAge >= 0.0`.
+/**
+ * The flame age while the flames do not burn (`ShowParameters::FlameAgeWhenOut`): a material tests
+ * `Show.FlameAge >= 0.0`.
+ */
 static const float PerihelionFlameAgeWhenOut = -1.0;
 
 /**
@@ -107,7 +113,9 @@ struct FPerihelionShow
 	float3 Secondary;
 };
 
-// The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
+/**
+ * The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
+ */
 FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float PhraseBeat, float Act, float CueLevel, float ScreenLook, float NextScreenLook, float ActCross, float ScreenMotif, float MotifLevel, float BackdropLevel, float FlameLevel,
 	float FlameAge, float WallLevel, float Mist, float Haze, float4 Primary, float4 Secondary)
 {

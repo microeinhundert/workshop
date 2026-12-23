@@ -4,14 +4,20 @@
 #include "/Project/Perihelion/PerihelionCommon.ush"
 #include "/Project/Perihelion/StageHaze.ush"
 
-// The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of light that leaves the aperture between two edges a degree or so apart, or a
-// single beam where the edges are one. Three things of it reach the camera:
-// - what the haze scatters out of it: the stretch is a thin Gaussian sheet (a Gaussian pencil for a beam) that widens with the beam's divergence, so the integral along a view ray has a closed form.
-//   Seen square on, a sheet is faint, since its light is spread over its angle; along its plane the ray runs in it for metres and it burns, which gives a tunnel its bright rims by itself;
-// - the spot or line it lights where it lands, on whatever surface the picture shows there;
-// - the glow of the projector's window, which scatters a little of the beam that leaves through it.
-// The pixel's own width is added to the sheet's in quadrature, so a beam thinner than a pixel keeps its energy and never breaks up into dots. Lengths are metres from the aperture along Unreal's
-// axes, except where a name says centimetres.
+/**
+ * The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of
+ * light that leaves the aperture between two edges a degree or so apart, or a single beam where the edges are one.
+ * Three things of it reach the camera:
+ * - what the haze scatters out of it: the stretch is a thin Gaussian sheet (a Gaussian pencil for a beam) that widens
+ *   with the beam's divergence, so the integral along a view ray has a closed form. Seen square on, a sheet is faint,
+ *   since its light is spread over its angle; along its plane the ray runs in it for metres and it burns, which gives a
+ *   tunnel its bright rims by itself;
+ * - the spot or line it lights where it lands, on whatever surface the picture shows there;
+ * - the glow of the projector's window, which scatters a little of the beam that leaves through it.
+ * The pixel's own width is added to the sheet's in quadrature, so a beam thinner than a pixel keeps its energy and
+ * never breaks up into dots. Lengths are metres from the aperture along Unreal's axes, except where a name says
+ * centimetres.
+ */
 
 /**
  * One stretch of light.
@@ -64,7 +70,9 @@ struct FStageLaserStretch
 	float2 Points;
 };
 
-// The angle under which two edges are one beam, radians: a tenth of the beam's own divergence.
+/**
+ * The angle under which two edges are one beam, radians: a tenth of the beam's own divergence.
+ */
 static const float StageLaserBeamAngle = 1e-4;
 
 /**
@@ -84,10 +92,15 @@ static const float StageLaserSameSurface = 0.02;
  */
 static const int StageLaserMostReads = 8;
 
-// How many of a sheet's standard deviations its box is wide on each side: past it lies under a hundredth of its brightest.
+/**
+ * How many of a sheet's standard deviations its box is wide on each side: past it lies under a hundredth of its
+ * brightest.
+ */
 static const float StageLaserBoxDeviations = 3.2;
 
-// A full width at half maximum in standard deviations of a Gaussian.
+/**
+ * A full width at half maximum in standard deviations of a Gaussian.
+ */
 static const float StageLaserWidthInDeviations = 2.3548;
 
 /**
@@ -113,8 +126,11 @@ FStageLaserStretch StageLaserStretch(float3 From, float3 To, float2 HallCentimet
 	return Stretch;
 }
 
-// The standard deviation of the light across a beam at a distance from its aperture, seen from a distance by a camera whose pixel spans an angle: the beam's own width and half a pixel, in
-// quadrature. `Beam` is the beam's diameter (metres) and its divergence (radians), both full widths at half maximum.
+/**
+ * The standard deviation of the light across a beam at a distance from its aperture, seen from a distance by a camera
+ * whose pixel spans an angle: the beam's own width and half a pixel, in quadrature. `Beam` is the beam's diameter
+ * (metres) and its divergence (radians), both full widths at half maximum.
+ */
 float StageLaserDeviation(float2 Beam, float FromAperture, float FromCamera, float PixelAngle)
 {
 	const float Own = (Beam.x + Beam.y * FromAperture) / StageLaserWidthInDeviations;
@@ -220,24 +236,31 @@ float3 StageLaserCorner(FStageLaserStretch Stretch, Texture2D Reaches, float3 Co
 	const float3 At = Corner.z * (Edge + Stretch.Middle * 0.5);
 	const float Margin = StageLaserBoxDeviations * StageLaserDeviation(Beam, length(At), length(At - Camera), PixelAngle);
 
-	// The mesh's axes and these are of opposite hands, so its up is the normal's other way, which keeps its faces turned inward.
+	// The mesh's axes and these are of opposite hands, so its up is the normal's other way, which keeps its faces
+	// turned inward.
 	return At + (Corner.x * Stretch.Across - Corner.y * Stretch.Normal + (2.0 * Corner.z - 1.0) * Stretch.Middle) * Margin;
 }
 
-// The error function, within 1.3e-4 (Winitzki's approximation).
+/**
+ * The error function, within 1.3e-4 (Winitzki's approximation).
+ */
 float StageLaserErf(float Value)
 {
 	const float Squared = Value * Value;
 	return sign(Value) * sqrt(1.0 - exp(-Squared * (1.2732395 + 0.147 * Squared) / (1.0 + 0.147 * Squared)));
 }
 
-// The share of a Gaussian's light between two distances from its middle, in standard deviations.
+/**
+ * The share of a Gaussian's light between two distances from its middle, in standard deviations.
+ */
 float StageLaserShare(float From, float To)
 {
 	return 0.5 * abs(StageLaserErf(To * 0.7071068) - StageLaserErf(From * 0.7071068));
 }
 
-// Narrows a span of a ray to where a value that changes evenly along it is 0 or more.
+/**
+ * Narrows a span of a ray to where a value that changes evenly along it is 0 or more.
+ */
 float2 StageLaserWhere(float2 Span, float AtOrigin, float PerMetre)
 {
 	if (abs(PerMetre) < 1e-7)
@@ -249,7 +272,9 @@ float2 StageLaserWhere(float2 Span, float AtOrigin, float PerMetre)
 	return PerMetre > 0.0 ? float2(max(Span.x, Crossing), Span.y) : float2(Span.x, min(Span.y, Crossing));
 }
 
-// Value noise along a line, 0 to 1, a half on average.
+/**
+ * Value noise along a line, 0 to 1, a half on average.
+ */
 float StageLaserNoise(float Along)
 {
 	const float Cell = floor(Along);
@@ -257,9 +282,12 @@ float StageLaserNoise(float Along)
 	return lerp(PerihelionHash(float2(Cell, 0.0)), PerihelionHash(float2(Cell + 1.0, 0.0)), Within * Within * (3.0 - 2.0 * Within));
 }
 
-// The streaks of a scanned sheet, 1 on average: the mirrors never run quite evenly from one of the controller's points to the next, so a sheet stands in fine rays from its aperture, some brighter
-// than others over a few points together. `Along` counts the points; `PointWidth` is how wide one is at the place looked at and `Footprint` how wide a pixel, both metres. How strong the streaks
-// are is read off photographs of scanned sheets.
+/**
+ * The streaks of a scanned sheet, 1 on average: the mirrors never run quite evenly from one of the controller's points
+ * to the next, so a sheet stands in fine rays from its aperture, some brighter than others over a few points together.
+ * `Along` counts the points; `PointWidth` is how wide one is at the place looked at and `Footprint` how wide a pixel,
+ * both metres. How strong the streaks are is read off photographs of scanned sheets.
+ */
 float StageLaserStreaks(float Along, float PointWidth, float Footprint)
 {
 	const float Fine = 0.55 * saturate(1.5 * PointWidth / Footprint - 0.5);
@@ -403,7 +431,8 @@ float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStag
 	const float Deviation = StageLaserDeviation(Beam, length(Point), At, Sight.PixelAngle);
 	const float FromAperture = max(length(Point), 2.0 * Deviation);
 
-	// Across the sheet the ray gathers the Gaussian's share over its slope; along it, where it hardly crosses, the length of its path times the density at its height.
+	// Across the sheet the ray gathers the Gaussian's share over its slope; along it, where it hardly crosses, the
+	// length of its path times the density at its height.
 	const float2 Ends = (Height + Rise * Span) / Deviation;
 	const float Middle = 0.5 * (Ends.x + Ends.y);
 	const float Path = abs(Ends.y - Ends.x) > 0.05 ? StageLaserShare(Ends.x, Ends.y) / abs(Rise) : (Span.y - Span.x) * exp(-0.5 * Middle * Middle) / (2.5066283 * Deviation);
