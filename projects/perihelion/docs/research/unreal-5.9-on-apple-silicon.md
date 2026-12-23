@@ -733,7 +733,7 @@ DefaultBindAddress=127.0.0.1
 
 The first band's x and y terms also come out with the wrong sign: the fog builds the phase function's zonal harmonic as `float4(1, CameraVector.y, CameraVector.z, CameraVector.x) * float4(1, g, g, g)`, while the volume stores its radiance with `SHBasisFunction` (`Engine/Shaders/Private/SHCommon.ush`), whose first band is `(-y, z, -x)`, so a camera that looks away from the wall gets about twice the isotropic scattering where the true phase function gives an eightieth of it. What is lost: the wall no longer lights the haze, so the soft forward glow round a wall seen through haze is gone.
 
-The glow has a true route, built and measured, and declined: a rect light over each region of the screens that lights the fog alone, its colour the region's mean picture by a light function. At the wall's 600 nits it adds 3 to 10 nits over a view ray, which at the Views' fixed white of about 77 nits is a veil: the Hall and the Crane lose their black and the shafts their edge. A camera that exposes for the wall would not show it.
+The glow has a true route, built and measured, and declined: a rect light over each region of the screens that lights the fog alone, its colour the region's mean picture by a light function. At the wall's 600 nits it adds 3 to 10 nits over a view ray, which is a veil: the Hall and the Crane lose their black and the shafts their edge. An exposure per View (#2715) does not change that. At 33 s the mean of the picture rises from 28 to 77 of 255 in the Hall, 45 to 60 in the Booth, 33 to 81 from the Crane and 33 to 79 from the Floor, whose camera is exposed for the wall itself.
 
 `Config/DefaultRemoteControl.ini`:
 

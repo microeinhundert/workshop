@@ -3,6 +3,7 @@
 #include "EffectDevices.h"
 #include "Fixtures/HoistMechanics.h"
 #include "Fixtures/RigMechanics.h"
+#include "Image/ExposureRides.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionRelease.h"
@@ -74,6 +75,11 @@ namespace Perihelion
 		void SetView(const FPerihelionViewCommand& Command);
 
 		/**
+		 * Says how much of its full light the hall's working light burns at, 0 to 1, which opens the Views' cameras.
+		 */
+		void SetWorkingLight(double Share);
+
+		/**
 		 * Jumps to 1.25 s into the next act.
 		 */
 		void NextAct();
@@ -112,7 +118,7 @@ namespace Perihelion
 
 		/**
 		 * What the stage shows now: the score's frame at the transport's moment, for the View's set, with the
-		 * programmer over it, and every head and truss where its mechanics have it.
+		 * programmer over it, and every head, truss and View's exposure where its mechanics have it.
 		 */
 		FShowFrame Frame() const;
 
@@ -168,7 +174,8 @@ namespace Perihelion
 		FShowState ShowStateAt(double Seconds) const;
 
 		/**
-		 * Takes the heads' targets and the hoists' heights at a moment: what playback and the programmer ask of them.
+		 * Takes the heads' targets, the hoists' heights and the exposures at a moment: what playback and the programmer
+		 * ask of them.
 		 */
 		void TargetAt(double Seconds);
 
@@ -235,7 +242,22 @@ namespace Perihelion
 		double SinceStep = 0.0;
 
 		/**
-		 * Whether any head or hoist was moving or short of its target at the last step.
+		 * How the Views' exposures move with the show.
+		 */
+		FExposureRides Exposures;
+
+		/**
+		 * What the last step asked of them.
+		 */
+		FExposureRides::FAsked ExposuresAsked;
+
+		/**
+		 * How much of its full light the hall's working light burns at, 0 to 1.
+		 */
+		double WorkingLight = 0.0;
+
+		/**
+		 * Whether any head, hoist or exposure was moving or short of its target at the last step.
 		 */
 		bool bIsRigMoving = false;
 

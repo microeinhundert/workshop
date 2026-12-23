@@ -152,8 +152,8 @@ void FDeskSpec::Define()
 			Transport.Rate = 0.0;
 			Desk.SetTransport(Transport);
 
-			// The heads still come to rest on the halted show's targets, on the world's time.
-			for (int32 Step = 0; Step < 10; ++Step)
+			// The heads and the Views' exposures still come to rest on what the halted show asks, on the world's time.
+			for (int32 Step = 0; Step < 40; ++Step)
 			{
 				Desk.Advance(0.5);
 			}
@@ -162,7 +162,7 @@ void FDeskSpec::Define()
 			Desk.Advance(0.25);
 
 			TestEqual(TEXT("Seconds"), Desk.Seconds(), 20.0, Millisecond);
-			TestEqual(TEXT("No new frame once the heads rest"), Desk.Revision(), Revision);
+			TestEqual(TEXT("No new frame once they rest"), Desk.Revision(), Revision);
 		});
 
 		It(TEXT("jumps 1.25 s into the next act, from the last act to the first"), [this]() {

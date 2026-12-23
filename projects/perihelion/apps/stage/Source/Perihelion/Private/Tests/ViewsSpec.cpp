@@ -161,6 +161,41 @@ void FViewsSpec::Define()
 		});
 	});
 
+	Describe(TEXT("IsCut"), [this]() {
+		It(TEXT("cuts from every View to every other, in the closed and the open acts"), [this]() {
+			for (const int32 Act : {0, 4})
+			{
+				for (int32 From = 0; From < ViewCount; ++From)
+				{
+					for (int32 To = 0; To < ViewCount; ++To)
+					{
+						const FViewPose Before = Views::At(static_cast<EPerihelionView>(From), Act, 10.0, 1.0, 0.0, 0.0);
+						const FViewPose After = Views::At(static_cast<EPerihelionView>(To), Act, 10.0, 1.0, 0.0, 0.0);
+						TestEqual(FString::Printf(TEXT("From View %d to View %d in act %d"), From, To, Act), Views::IsCut(Before, After), From != To);
+					}
+				}
+			}
+		});
+
+		It(TEXT("cuts where the finale takes the Floor off to the right and widens the crowd's view"), [this]() {
+			for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::InCrowd, EPerihelionView::Crane})
+			{
+				TestTrue(TEXT("Into act 4"), Views::IsCut(Views::At(View, 3, 59.99, 1.0, 0.0, 0.0), Views::At(View, 4, 60.0, 1.0, 0.0, 0.0)));
+			}
+		});
+
+		It(TEXT("does not cut where the crane sways, however long a frame takes, nor where the watcher turns, tilts or zooms"), [this]() {
+			for (double Seconds = 0.0; Seconds < 40.0; Seconds += 0.5)
+			{
+				TestFalse(FString::Printf(TEXT("The crane from %.1f s"), Seconds), Views::IsCut(Views::At(EPerihelionView::Crane, 0, Seconds, 1.0, 0.0, 0.0), Views::At(EPerihelionView::Crane, 0, Seconds + 0.5, 1.0, 0.0, 0.0)));
+			}
+
+			const FViewPose Still = Views::At(EPerihelionView::Booth, 0, 0.0, 1.0, 0.0, 0.0);
+			TestFalse(TEXT("Turned"), Views::IsCut(Still, Views::At(EPerihelionView::Booth, 0, 0.0, 1.0, 5.0, 0.0)));
+			TestFalse(TEXT("Zoomed"), Views::IsCut(Still, Views::At(EPerihelionView::Booth, 0, 0.0, 2.0, 0.0, 0.0)));
+		});
+	});
+
 	Describe(TEXT("Lens"), [this]() {
 		It(TEXT("shows the Floor view 54 degrees high on a 16:9 screen"), [this]() {
 			const FViewLens Lens = Views::Lens(Views::At(EPerihelionView::Floor, 0, 0.0, 1.0, 0.0, 0.0), 16.0 / 9.0);

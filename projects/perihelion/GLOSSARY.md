@@ -88,6 +88,14 @@ _Avoid_: Camera, shot, angle
 How a camera renders a **View**: its lens, exposure, bloom, flares, grain, vignette and tone.
 _Avoid_: Grade, post-processing, finish
 
+**Line-up**:
+The exposure a **View**'s camera is set to before the **Show**, for what it frames: a sensitivity and an aperture at the one shutter every **View** has.
+_Avoid_: Default exposure, base exposure
+
+**Ride**:
+How far a **View**'s camera stands open of its **Line-up** as the **Show** goes on, in stops: by the **Acts** where it is a camera's, by how bright the **Show** is where it is a person's eye.
+_Avoid_: Auto exposure, exposure compensation, adaptation (for a camera's)
+
 ### The performance
 
 **Show**:

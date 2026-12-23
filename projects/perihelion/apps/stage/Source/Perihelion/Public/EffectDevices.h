@@ -139,8 +139,10 @@ namespace Perihelion::EffectDevices
 	 * - Radiation. A sooty propane flame radiates about a quarter of its heat (the radiant fraction of large propane fires, 0.2 to 0.3), 308 kW for the 4 m flame, nearly all of it infrared.
 	 * - Light. Soot glowing at 1,650 K turns its radiated power into light at π L(T) / σT⁴ = 0.255 lm/W (`BlackBodyLuminance`; σ is Stefan–Boltzmann's constant), so the flame throws
 	 *   308 kW × 0.255 lm/W ≈ 79,000 lm, the output of one and a half 50,000 lm moving heads; the big flame about 214,000 lm.
-	 * - Luminance. Spread over the column's surface (π × 0.8 m × 4 m), that light is a mean luminance of about 2,500 cd/m², some 32 times a white surface at the show's exposure (EV100 6,
-	 *   77 cd/m²): the column's apparent emissivity, 0.073 (`FlameEmissivity`), far below the 0.5 an opaque column a metre thick would have, since the soot is in a thin, broken sheet.
+	 * - Luminance. Spread over the column's surface (π × 0.8 m × 4 m), that light is a mean luminance of about
+	 *   2,500 cd/m², some 40 times what the Floor View shows as a bright white (2^EV100, 60 cd/m²): the column's
+	 *   apparent emissivity, 0.073 (`FlameEmissivity`), far below the 0.5 an opaque column a metre thick would have,
+	 *   since the soot is in a thin, broken sheet.
 	 * A column glowing at an emissivity of 0.5 over its whole surface would throw 538,000 lm and radiate 2.1 MW, more than the 1.2 MW its fuel releases.
 	 */
 	struct FFlameUnitPersonality
@@ -198,7 +200,8 @@ namespace Perihelion::EffectDevices
 		double FuelJoulesPerGram = 0.0;
 
 		/**
-		 * The luminance of the blue foot over the nozzle, where the gas burns before its soot glows, candela per square metre: about white at the show's exposure, as in the maker's film, whose
+		 * The luminance of the blue foot over the nozzle, where the gas burns before its soot glows, candela per square
+		 * metre: a bright white at the Floor View's exposure, as in the maker's film, whose
 		 * camera is exposed so that the body clips.
 		 */
 		double FootLuminance = 0.0;
@@ -257,7 +260,7 @@ namespace Perihelion::EffectDevices
 	 *   slows a titanium ball that large at 1.7 a second (a drag coefficient of 0.65 at 8 m/s), which is the drag taken.
 	 * - Light. It shines with about a candela. A shutter spreads that over its streak: at 1/120 s a grain at 8 m/s
 	 *   draws 7 cm, and seen from 30 m on a 2,560 pixel frame (1.2 cm a pixel) each pixel it crosses holds some
-	 *   1,200 cd/m², far over a white surface at the show's exposure, however much thinner than the pixel the streak
+	 *   1,200 cd/m², far over white at every View's exposure, however much thinner than the pixel the streak
 	 *   is.
 	 */
 	struct FSparkMachinePersonality

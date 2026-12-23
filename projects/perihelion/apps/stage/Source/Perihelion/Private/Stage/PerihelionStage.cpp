@@ -1,5 +1,6 @@
 #include "PerihelionStage.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "CineCameraActor.h"
 #include "CineCameraComponent.h"
 #include "Components/SceneComponent.h"
@@ -16,6 +17,8 @@
 #include "SceneViewExtension.h"
 
 #include "Capture/RenderedSize.h"
+#include "Hall/WorkingLightPart.h"
+#include "Image/CameraLens.h"
 #include "LightReach.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
@@ -27,6 +30,7 @@
 #include "StageAssets.h"
 #include "StagePart.h"
 #include "StageSpace.h"
+#include "ViewExposure.h"
 
 DEFINE_LOG_CATEGORY(LogPerihelionStage);
 
@@ -139,6 +143,8 @@ void APerihelionStage::BeginPlay()
 		UE_LOGFMT(LogPerihelionStage, Warning, "The stage ignores {Switch}: it names no moment or no view.", Switch);
 	}
 
+	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
+
 	FPerihelionTransport Transport;
 	Transport.Seconds = Switches.Seconds.Get(Transport.Seconds);
 	Transport.bIsPlaying = !Switches.bIsPaused;
@@ -167,7 +173,6 @@ void APerihelionStage::BeginPlay()
 	Lens->SetConstraintAspectRatio(false);
 	Lens->bOverrideAspectRatioAxisConstraint = true;
 	Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
-	// The shutter's angle sets the motion blur; the exposure is the image's post-process volume's, so the camera sets none.
 	Lens->PostProcessSettings.bOverride_MotionBlurAmount = true;
 	Lens->PostProcessSettings.MotionBlurAmount = FViewLens().ShutterAngle / 360.0;
 
@@ -205,6 +210,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 	Desk->Advance(DeltaSeconds);
 	ShowFrame();
 	PlaceCamera();
@@ -383,11 +389,19 @@ void APerihelionStage::PlaceCamera()
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
 	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
 	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
+	CameraLens::Expose(*Camera->GetCineCameraComponent(), ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]));
 	const double Aspect = ScreenAspect(*GetWorld());
 
 	if (CameraPlacement.IsSet() && CameraPlacement->Key == Pose && CameraPlacement->Value == Aspect)
 	{
 		return;
+	}
+
+	// What the renderer kept of the frames before was seen from elsewhere: marked as a cut, it starts over instead of
+	// smearing one View over the next.
+	if (CameraPlacement.IsSet() && Views::IsCut(CameraPlacement->Key, Pose) && Player && Player->PlayerCameraManager)
+	{
+		Player->PlayerCameraManager->SetGameCameraCutThisFrame();
 	}
 
 	CameraPlacement = TPair<FViewPose, double>(Pose, Aspect);
@@ -401,7 +415,6 @@ void APerihelionStage::PlaceCamera()
 	Filmback.SensorHeight = ViewLens.SensorHeight;
 	Lens->SetFilmback(Filmback);
 	Lens->SetCurrentFocalLength(ViewLens.FocalLength);
-	Lens->SetCurrentAperture(ViewLens.Aperture);
 
 	FCameraFocusSettings Focus;
 	Focus.FocusMethod = ECameraFocusMethod::Manual;

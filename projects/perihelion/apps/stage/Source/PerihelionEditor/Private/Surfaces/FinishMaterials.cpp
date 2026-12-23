@@ -13,6 +13,7 @@
 #include "Surfaces/ScreenLuminance.h"
 #include "Surfaces/SurfaceGraph.h"
 #include "Surfaces/SurfaceTextures.h"
+#include "ViewExposure.h"
 
 namespace Perihelion::FinishMaterials
 {
@@ -22,12 +23,6 @@ namespace Perihelion::FinishMaterials
 		 * The textures of the finish master, in the order `BuildFinish` reads them.
 		 */
 		constexpr const TCHAR* FinishTextures[] = {SurfaceTextures::Grain, SurfaceTextures::Smudge, SurfaceTextures::BrushedRelief, SurfaceTextures::Perforation, SurfaceTextures::PerforationRelief, SurfaceTextures::RubberRelief};
-
-		/**
-		 * The brightest a lens is drawn, nits: past the camera's white by many stops at any show exposure, and within
-		 * what the engine's half-float scene colour holds.
-		 */
-		constexpr double LensLuminanceLimit = 500000.0;
 
 		/**
 		 * The light a moving head's optics scatter toward a viewer outside its beam (`LensLight`), as its lens shows it
@@ -75,7 +70,7 @@ namespace Perihelion::FinishMaterials
 			const TCHAR* const Glow = TEXT("return StageLensGlow(OnGlass / Radius, normalize(Toward), Radius, PixelWidth / Radius, FieldSine, Frost);");
 			const FGraphValue Seen = Graph.Custom(TEXT("LensGlow"), CMOT_Float1, Glow, Inputs, {TEXT("StageLens.ush")});
 
-			return Graph.Min(Graph.PerInstanceCustomData3(LensLight::ScatteredIndex, FLinearColor::Black) * Seen, Graph.Constant(LensLuminanceLimit));
+			return Graph.Min(Graph.PerInstanceCustomData3(LensLight::ScatteredIndex, FLinearColor::Black) * Seen, Graph.Constant(ViewExposure::BrightestNits));
 		}
 
 		/**
