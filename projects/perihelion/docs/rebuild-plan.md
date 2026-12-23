@@ -497,4 +497,5 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 
     - **It is a key, no wash.** The blades cut both beams to him, 1.1 m wide and from a hand over his head down to the decks under his hands, so nothing of them lands on the wall or on the booth's screens. As the battens fly, the heads follow him with their zoom and dimmer and the light on him stays as it is.
     - **It crosses with the acts** over their last bar and answers nothing else.
-    - **Held by** `Perihelion.KeyLight`; that he reads as a face is held by no test.
+    - **He stands clear of the gap columns' beams in the build (#2720).** All of them on his head put 3,400 lx on his neck and the decks, three stops over the Booth's white at the blade, and drew a white cloud before him in the Stage View. They close a ring round him instead, 3 m from his head, from his shoulders over it, so he stands in a crown of light with his face free of it, and the LED wall alone rims him. In the finale every fourth head holds him as before.
+    - **Held by** `Perihelion.KeyLight` and `Perihelion.GapColumns`; that he reads as a face is held by no test.

@@ -180,6 +180,50 @@ namespace
 	}
 
 	/**
+	 * The light the gap columns behind the performer throw on his neck at a beat, turned to them and a little up, lux.
+	 */
+	double BacklightLux(const double Beat)
+	{
+		using namespace Perihelion;
+
+		const FShowFrame Frame = FrameAtBeat(Beat);
+		const FVector Neck = PropsLayout::PerformerHead() - FVector(0.0, 0.15, 0.0);
+		double Lux = 0.0;
+
+		for (int32 Head = ReferenceFixtureCount; Head < FixtureCount; ++Head)
+		{
+			Lux += LightOf(Frame, Head, Neck, FVector(0.0, 0.35, -1.0).GetSafeNormal()).Lux;
+		}
+
+		return Lux;
+	}
+
+	/**
+	 * How near each lit beam of the gap columns passes the performer's head at a beat, metres.
+	 */
+	TArray<double> PassesByOf(const double Beat)
+	{
+		using namespace Perihelion;
+
+		const FShowFrame Frame = FrameAtBeat(Beat);
+		TArray<double> Passes;
+
+		for (int32 Head = ReferenceFixtureCount; Head < FixtureCount; ++Head)
+		{
+			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
+
+			if (RigLights::Output(Frame.Fixtures[Head]) > RigLights::DarkOutput)
+			{
+				const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, Frame.Fixtures[Head], nullptr);
+				const FVector ToHead = PropsLayout::PerformerHead() - Pose.Pivot;
+				Passes.Add((ToHead - Pose.Beam * (ToHead | Pose.Beam)).Size());
+			}
+		}
+
+		return Passes;
+	}
+
+	/**
 	 * Places a quarter of a metre apart over an upright rectangle that faces the audience, by two opposite corners.
 	 */
 	TArray<FVector> Over(const FVector& Low, const FVector& High)
@@ -253,6 +297,30 @@ void FKeyLightSpec::Define()
 			for (double Beat = 93.0; Beat < 96.0; Beat += BeatStep)
 			{
 				TestTrue(FString::Printf(TEXT("%.0f lx at beat %.1f"), KeyLux(Beat), Beat), KeyLux(Beat) >= FaceLux[2] * (1.0 - LuxTolerance));
+			}
+		});
+	});
+
+	Describe(TEXT("The performer's back"), [this]() {
+		It(TEXT("is burnt by none of the gap columns through the build and its blade: they throw less on it than his key does on his face"), [this]() {
+			for (double Beat = 72.0; Beat <= 80.0; Beat += BeatStep)
+			{
+				const double Lux = BacklightLux(Beat);
+				TestTrue(FString::Printf(TEXT("%.0f lx at beat %.1f"), Lux, Beat), Lux <= FaceLux[2]);
+			}
+		});
+
+		It(TEXT("stands in a ring of beams in the build, which pass him by 1.5 to 3.5 metres"), [this]() {
+			// From the act's third bar on, once its first two have turned them there, and in the blade.
+			for (const double Beat : {72.5, 76.6})
+			{
+				const TArray<double> Passes = PassesByOf(Beat);
+				TestTrue(FString::Printf(TEXT("%d beams at beat %.1f"), Passes.Num(), Beat), Passes.Num() >= 10);
+
+				for (const double Metres : Passes)
+				{
+					TestTrue(FString::Printf(TEXT("%.2f m at beat %.1f"), Metres, Beat), FMath::IsWithinInclusive(Metres, 1.5, 3.5));
+				}
 			}
 		});
 	});
