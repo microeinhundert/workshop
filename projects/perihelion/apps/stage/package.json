@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/perihelion-stage",
   "private": true,
-  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, compares its captures, and lays out and lints its C++ and its comments.",
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, compares its captures, and lays out and lints its C++, its shaders and its comments.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -16,9 +16,10 @@
     "fmt": "vp fmt && npm run -s fmt:source",
     "fmt:check": "vp fmt --check && npm run -s fmt:source:check",
     "fmt:source": "node src/app/cli.ts format",
-    "fmt:source:check": "node src/app/cli.ts format --check && npm run -s comments",
+    "fmt:source:check": "node src/app/cli.ts format --check && npm run -s shaders && npm run -s comments -- Shaders && npm run -s comments",
     "lint": "house-lint",
     "profile:gpu": "node src/app/cli.ts profile gpu",
+    "shaders": "node src/app/cli.ts shaders",
     "test": "vp test",
     "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:models": "vp test run --config model-checks.config.ts",

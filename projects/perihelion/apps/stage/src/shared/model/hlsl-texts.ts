@@ -10,10 +10,10 @@ import { type SourceToken, tokensIn } from '#src/shared/model/source-tokens.ts';
 export interface HlslText {
   readonly file: string;
   /**
-   * What holds it: a file of its own, a raw string (`R"hlsl(…)hlsl"`), or a plain string, whose lines the C++ puts
-   * together.
+   * What holds it: a file of its own, a raw string that says so (`R"hlsl(…)hlsl"`) or one that does not, or a plain
+   * string, whose lines the C++ puts together.
    */
-  readonly kind: 'file' | 'raw' | 'string';
+  readonly kind: 'file' | 'raw' | 'string' | 'unmarked';
   /**
    * The line of its file it starts on, counted from 1.
    */
@@ -33,6 +33,12 @@ export const isShader = (file: string) => {
  * project's `.clang-format`).
  */
 const RAW_HLSL = /^(?:u8|[LuU])?R"hlsl\(([\s\S]*)\)hlsl"$/u;
+
+/**
+ * A raw string that says nothing of what it holds and reads as statements: it starts with a word, a directive or a
+ * comment, where a document in JSON or XML starts with a mark, and ends as a statement or a block does.
+ */
+const RAW_STATEMENTS = /^(?:u8|[LuU])?R"(?!hlsl\()[^\s()\\]{0,16}\((\s*[A-Za-z#/][\s\S]*[;}]\s*)\)[^\s()\\]{0,16}"$/u;
 
 /**
  * A plain string of one line or more, each closed with `\n`.
@@ -104,9 +110,10 @@ const heldBy = (file: string) => {
     };
 
     const raw = Option.map(between(RAW_HLSL)(text), heldAs('raw'));
+    const unmarked = Option.map(between(RAW_STATEMENTS)(text), heldAs('unmarked'));
     const plain = pipe(text, between(PLAIN_STRING), Option.map(unescaped), Option.filter(saysHlsl), Option.map(heldAs('string')));
 
-    return Array.getSomes([raw, plain]);
+    return Array.getSomes([raw, unmarked, plain]);
   };
 };
 

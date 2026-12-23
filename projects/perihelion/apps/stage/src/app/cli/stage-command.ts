@@ -13,19 +13,21 @@ import { generateCommand } from '#src/app/cli/generate-command.ts';
 import { lintCommand } from '#src/app/cli/lint-command.ts';
 import { mcpCommand } from '#src/app/cli/mcp-command.ts';
 import { profileCommand } from '#src/app/cli/profile-command.ts';
+import { shadersCommand } from '#src/app/cli/shaders-command.ts';
 import { testCommand } from '#src/app/cli/test-command.ts';
 
 /**
  * `stage` without a subcommand yet.
  */
-const root = Command.make('stage').pipe(Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, compare its captures, and lay out and lint its C++ and its comments'));
+const root = Command.make('stage').pipe(Command.withDescription('Build, generate, test, open, run, capture and drive the Perihelion stage with Unreal Engine 5.9, compare its captures, and lay out and lint its C++, its shaders and its comments'));
 
 /**
- * The subcommands that drive no running stage, one per engine task, the bench, the profiles, the comparisons, the C++
- * formatter, the check of comments and the C++ lint: every one but `remote`. None loads the Remote Control client, only
- * its terms (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of them.
+ * The subcommands that drive no running stage, one per engine task, the bench, the profiles, the comparisons, the
+ * formatter, the checks of comments and shaders and the C++ lint: every one but `remote`. None loads the Remote Control
+ * client, only its terms (`./stage-terms`), so a client that does not load, as in the middle of an edit, stops none of
+ * them.
  */
-const LOCAL_COMMANDS = Tuple.make(buildCommand, generateCommand, testCommand, editorCommand, mcpCommand, gameCommand, captureCommand, benchCommand, compareCommand, profileCommand, formatCommand, commentsCommand, lintCommand);
+const LOCAL_COMMANDS = Tuple.make(buildCommand, generateCommand, testCommand, editorCommand, mcpCommand, gameCommand, captureCommand, benchCommand, compareCommand, profileCommand, formatCommand, commentsCommand, shadersCommand, lintCommand);
 
 /**
  * `stage` with every subcommand but `remote`.

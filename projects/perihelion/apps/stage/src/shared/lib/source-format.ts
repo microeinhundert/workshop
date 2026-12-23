@@ -1,32 +1,18 @@
-import { Array, Console, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { formatSource } from '#src/shared/api/clang-format.ts';
+import { type SourceFile, sourceFiles } from '#src/shared/lib/source-files.ts';
 import { SourcesUnformatted, SourceTokensChanged } from '#src/shared/model/format-failures.ts';
 import { hlslChange } from '#src/shared/model/hlsl-change.ts';
 import { isShader } from '#src/shared/model/hlsl-texts.ts';
 import { withoutVeils, withVeiledAttributes } from '#src/shared/model/shader-attributes.ts';
-import { languageOf } from '#src/shared/model/source-language.ts';
 
 /**
- * The folders of the files clang-format lays out: the shaders, and the C++ sources and headers with the C# build rules.
+ * A source file with the text clang-format lays it out as.
  */
-const FORMATTED_FOLDERS = ['Shaders', 'Source'];
-
-/**
- * A source file, relative to the project, with its text and the text clang-format lays it out as.
- */
-interface SourceLayout {
-  readonly file: string;
+interface SourceLayout extends SourceFile {
   readonly formatted: string;
-  readonly text: string;
 }
-
-/**
- * Whether a file is one clang-format lays out.
- */
-const isFormattedFile = (file: string) => {
-  return Option.isSome(languageOf(file));
-};
 
 /**
  * Whether clang-format would change a file.
@@ -47,7 +33,7 @@ const shaderStyle = (style: string) => {
  * A file's text as clang-format lays it out. It reads a shader as C++, which holds but for the attributes in square
  * brackets, so those stand behind a veil meanwhile.
  */
-const laidOutText = (file: string, text: string, style: string) => {
+const laidOutText = ({ file, text }: SourceFile, style: string) => {
   if (!isShader(file)) {
     return formatSource(text, file, style);
   }
@@ -60,84 +46,46 @@ const laidOutText = (file: string, text: string, style: string) => {
  * but the white space of its HLSL, a shader's or a text's in the C++: no compiler of this workspace reads HLSL, so
  * nothing else would tell.
  */
-const sourceLayout = Effect.fnUntraced(function* (file: string, text: string, style: string) {
-  const formatted = yield* laidOutText(file, text, style);
-  const change = hlslChange(file, text, formatted);
+const sourceLayout = (style: string) => {
+  return Effect.fnUntraced(function* (source: SourceFile) {
+    const { file, text } = source;
+    const formatted = yield* laidOutText(source, style);
+    const change = hlslChange(file, text, formatted);
 
-  if (Option.isSome(change)) {
-    const { from, line, to } = change.value;
+    if (Option.isSome(change)) {
+      const { from, line, to } = change.value;
 
-    return yield* SourceTokensChanged.make({
-      file,
-      line,
-      message: `${file}:${line}: laying out this HLSL would change it, \`${from}\` to \`${to}\`, so no file is written. clang-format reads HLSL as C++ and may only move white space in it: write the statement another way, or take the option that rewrites it out of .clang-format.`,
-    });
-  }
-
-  const source: SourceLayout = {
-    file,
-    formatted,
-    text,
-  };
-
-  return source;
-});
-
-/**
- * The files clang-format lays out in a folder of the project, relative to the project, none in one that is not there.
- */
-const filesIn = (root: string) => {
-  return Effect.fnUntraced(function* (folder: string) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const place = path.join(root, folder);
-
-    if (!(yield* fileSystem.exists(place))) {
-      return [];
+      return yield* SourceTokensChanged.make({
+        file,
+        line,
+        message: `${file}:${line}: laying out this HLSL would change it, \`${from}\` to \`${to}\`, so no file is written. clang-format reads HLSL as C++ and may only move white space in it: write the statement another way, or take the option that rewrites it out of .clang-format.`,
+      });
     }
 
-    const entries = yield* fileSystem.readDirectory(place, {
-      recursive: true,
-    });
+    const layout: SourceLayout = {
+      ...source,
+      formatted,
+    };
 
-    return Array.filterMap(entries, (entry) => {
-      if (!isFormattedFile(entry)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(path.join(folder, entry));
-    });
+    return layout;
   });
 };
 
 /**
- * Every shader below the project's `Shaders/`, and every C++ and C# file below its `Source/`, that clang-format would
- * change, in the layout of the project's `.clang-format`, sorted by path.
+ * The shaders and the C++ and C# files of the project that clang-format would change, in the layout of the project's
+ * `.clang-format`, sorted by path.
  */
 const unformattedSources = Effect.fnUntraced(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const style = yield* fileSystem.readFileString(path.join(root, '.clang-format'));
+  const sources = yield* sourceFiles(root);
 
-  const found = yield* Effect.forEach(FORMATTED_FOLDERS, filesIn(root), {
+  const layouts = yield* Effect.forEach(sources, sourceLayout(style), {
     concurrency: 1,
   });
 
-  const files = pipe(Array.flatten(found), Array.sort(String.Order));
-
-  const sources = yield* Effect.forEach(
-    files,
-    (file) => {
-      return Effect.flatMap(fileSystem.readFileString(path.join(root, file)), (text) => {
-        return sourceLayout(file, text, style);
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  return Array.filter(sources, isUnformatted);
+  return Array.filter(layouts, isUnformatted);
 });
 
 /**

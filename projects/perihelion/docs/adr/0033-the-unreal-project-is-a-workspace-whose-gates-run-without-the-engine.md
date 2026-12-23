@@ -12,7 +12,7 @@ The stage is an Unreal Engine 5.9 project (`Perihelion.uproject`, its C++ under 
 
 The Unreal project is the npm workspace `@microeinhundert/perihelion-stage` (`projects/perihelion/apps/stage/`), private, with the `.uproject` at its root. Its `package.json` carries two kinds of scripts:
 
-- **The gates**, which need only Node: `fmt`/`fmt:check` (oxfmt for the TypeScript, then clang-format over `Source/`'s C++ and C#, run through the WebAssembly build `@wasm-fmt/clang-format` pinned in the manifest), `lint`, `typecheck`, `test` and `test:coverage`. They run in CI like any workspace's.
+- **The gates**, which need only Node: `fmt`/`fmt:check` (oxfmt for the TypeScript, then clang-format over `Source/`'s C++ and C# and the shaders, run through the WebAssembly build `@wasm-fmt/clang-format` pinned in the manifest), `lint`, `typecheck`, `test` and `test:coverage`. They run in CI like any workspace's.
 - **`unreal:*`**, which run the engine: `build`, `generate`, `test`, `editor`, `mcp`, `game` and `capture`. Each is a command of the workspace's own Effect command line (`src/app/cli.ts`), which finds the engine (`UNREAL_ENGINE_ROOT`, else the launcher's folder), checks Xcode and its Metal toolchain first, and fails with the command that fixes what is missing.
 
 There is no `build` script, so `turbo run build` never asks for the engine.
@@ -27,4 +27,4 @@ There is no `build` script, so `turbo run build` never asks for the engine.
 
 - CI proves the command lines and the C++ layout, never that the C++ compiles; `npm run unreal:build` and `npm run unreal:test` on a Mac prove that, and a pull request that changes `Source/` says it ran them.
 - The command line's tests script every process, so they say what each `unreal:*` command runs, not what the engine does with it.
-- HLSL (`Shaders/*.ush`, `*.usf`) is outside clang-format, which does not parse it; it is laid out by hand ([Layout](../../CONVENTIONS.md#layout)).
+- CI proves no shader either: clang-format lays the HLSL (`Shaders/*.ush`, `*.usf`) out by reading it as C++, and the workspace's own check holds its names and forms ([HLSL](../../CONVENTIONS.md#hlsl)), but only an engine run compiles it (#2739).
