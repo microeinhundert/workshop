@@ -49,7 +49,7 @@ namespace Perihelion
 		/**
 		 * The slot a material draws, named as the material is (`M_Wall`'s slot is `M_Wall`), laid out on faces where
 		 * `StageAssets::IsLaidOutOnFace` says so (the LED wall in metres from each face's corner) and in metres
-		 * otherwise.
+		 * otherwise (the fair-faced concrete from each face's corner too).
 		 */
 		FMeshSlot MaterialSlot(const FString& Material);
 

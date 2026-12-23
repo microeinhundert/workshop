@@ -44,10 +44,10 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
   - Wings: five per side at x = ±(15.6 + 4.9 i), z = −16.7 + 2.35 i for i = 0…4, each 4.35 m wide and 16.9 − .8 i m high; shown only in acts 4 and 5. The stage departs from this (decision 11): x = ±(15.25 + 3.5 i), 2.5 m wide and 17 − i m high, a gap of 1 m beside the wall and between wings.
   - Each wing has a frame and a tower: a truss of 18 m at x ± 2.47 from the wing, turned upright and scaled (1, .72, .68), with a foot pad, shelves at 4, 8, 12 and 16 m and a riser pad. On the stage the tower stands .19 m behind its wing's centre, leaving the gap to the gap column (decision 11).
 - **Screen frames**: a backing pad, edge rods, and vertical and horizontal ribs every metre; finished like the fixtures on the ground and black when hung on a batten.
-- **Hung trusses**: hang bars of 82 m at (y 19, z −8) and 66 m at (y 20.3, z −13.7), and a ground truss of 80 m at (y 1.3, z 1).
-- **Roof trusses**: 11 at y 23, z = 2 + 8 i for i = −2…8, each 96 m.
+- **Hung trusses**: hang bars of 82 m at (y 19, z −8) and 66 m at (y 20.3, z −13.7). The sheet's ground truss of 80 m at (y 1.3, z 1) is left out (decision 17).
+- **Roof trusses**: 11 at y 23, z = 2 + 8 i for i = −2…8, each 96 m: the rig's own, slung under the hall's rigging grid (Hall, below).
 - **Rigging hardware**: carriers, picks, hang bars and suspension points, with hoist pins at x = ±4 from a batten's centre.
-  - 54 hoist cables run from each moving batten's pins to its roof anchor at y 22.34 and follow the batten as it moves.
+  - 54 hoist cables run from each moving batten's pins to its anchor at y 22.34 and follow the batten as it moves.
 - **Rails**: 7 trusses of 9 m at x = 10 (i − 3), z = 2.4 − 1.75 |i − 3|, for i = 0…6 from the audience's left.
   - Each carries 7 fixtures and an LED strip of 9 × 1 m (whole tiles, decision 12) with a frame, at (0, .82, .3) from the truss, its bottom at .32 m.
   - Their motion is in section 1(g).
@@ -64,13 +64,31 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
   - 2 stairs at (±5.63, 0, −3), 6 treads each;
   - risers: 3 tiers at z = −9.85 − 2.49 j, width 46 − 5 j, height .42 (j + 1), from y 1.47, each with an edge-light strip;
   - deck edge rods at x = ±7.6 and ±18.3.
-- **Hall**:
-  - floor 94 × 93.625 m, its top at y 0, centred at z 26.8125; a rake from z 49 to 72.625 rising .076 m per metre, 64 m wide; back wall at z 72.905;
-  - balcony bands at 3 levels, y = 4 + 4 j, with light strips;
-  - side walls at x ±33, 93.625 × 25 m;
-  - spine LEDs at x ±6, ±18 and ±30, y 22.255, 41.96 m long;
-  - ceiling at y 24;
-  - roof: 11 girders at x = 6 j, 240 diagonal rods (radius .085) at z = 8 k for k = −2…9, and 17 wall columns per side at z = 1 + 5.25 j.
+- **Hall**: an arena for about 13,000, of whom 7,198 stand on the floor and 5,928 have a seat (decision 17; `HallLayout.h` holds its measures). What each part follows is in [`research/arena-hall.md`](research/arena-hall.md).
+  - **Shell**: outer walls 99 m apart in both directions, their inner faces at x ±49.5, z −20.6 and z 78.4, all to the deck at y 32.4: ribbed sheet (ribs upright, .25 m apart, 4.5 cm deep) on level rails every 2.7 m, before it 24 columns of .6 × .3 m at x ±49.2 under the ends of the roof's trusses and 22 posts in the upstage and the back wall, 9 m apart.
+  - **Floor**: 99 × 99 m, its top at y 0; a rake from z 49 to 72.625 rising .076 m per metre, 66 m wide; a wall of fair-faced concrete at its end, 3.6 m high.
+  - **Clear height**: 24 m, to the underside of the rigging grid. Over it the roof is open to its deck.
+  - **Main trusses**: 12 of steel at z = −14 + 8 i, each over a roof truss of the rig and one more behind them; 98.4 m between the columns' axes, 7.4 m between the chords' (y 24.5 and 31.9), a post every 6 m at x = 6 j and one diagonal a panel at 51°, falling toward the middle. Chords .4 × .4 m, their webs level; posts and diagonals .3 × .35 m between the chords' flanges; all H sections, with a bolted plate over every node and four bolted splices a chord.
+  - **Rigging grid**: 15 beams along the hall at x = 6 j for j = −7…7, H sections of .3 × .3 m bolted under the bottom chords, underside at y 24.0, 99 m long.
+  - **What hangs from the grid**: each roof truss of the rig by 8 slings at x = ±6, ±18, ±30 and ±42; each carrier beam by 7 rods at x = 0, ±12, ±24 and ±36; the spine LEDs by 8 wires each; the drapes' tracks. Each on a clamp round the beam's flange.
+  - **Carrier beams**: 16, across the hall at y 23 wherever a pick hangs. At z −13.7, 1.6, 2.14 and 25.74 the roof truss that passes there takes the picks on its bottom chords instead.
+  - **Bracing**: a crossed pair of tubes (radius .07 m) between neighbouring main trusses at x 0 and ±24, from chord to chord, and one in every panel of the top chords' plane in the two end bays.
+  - **Deck**: trapezoidal sheet, .135 m deep at a pitch of .306 m, its ribs across the hall, on 17 purlins of .15 × .3 m along the hall at x = 6 j. 44 smoke vents of 2 × 1.5 m in it, four to a bay at x ±9 and ±27, their lids shut.
+  - **Spine LEDs**: at x ±6, ±18 and ±30, y 22.255, 41.96 m long.
+  - **Catwalks**: .9 m wide, walked on at y 26.2: four along the hall at x ±16.4 and ±34.4, and across it at z −2, 22 and 54 from each to the next. Where one joins another the rails stop at posts, 1.02 m apart; a rail closes each end. A grating of bars 3 cm deep at 3.3 cm between two channels, handrails at .55 and 1.1 m, toe boards, a cable tray underneath; they hang from the purlins. A **house light** under every 4 m of them, 143 in all, dark in a show.
+  - **Ducts**: four of spiral duct, 1.25 m across, at x ±11.2 and ±29.2, y 28.6, from z −18 to 75 in lengths of 3 m with a nozzle every 6 m: black over the stage and the floor, bare zinc over the stands.
+  - **Sprinklers**: a branch beside every purlin with a head every 3 m.
+  - **Side stands**: three levels on each side, the fascias at y 4, 8 and 12 (1.3 m high, front at x ±32, an LED strip in each) from z 5 to 72.1. The rows run from z 8.1 in 8 bays of 8 m, each 13 seats at .52 m between half aisles of .6 m; from z 5.75 to 8.1 stands a closed stair tower of precast concrete panels, as high as the upper tier's guard beside it.
+    - Balconies 1 and 2: 4 rows, .8 m deep and .32 m apart in height, the first row's floor .25 m under the fascia's middle, a way of 2 m behind the last row and a wall at x ±37.4.
+    - Upper tier, over the third fascia: 16 rows, .8 m deep and .48 m apart in height (31°), floors from y 11.75 to 18.95, a way of 2 m, a wall of 2.5 m at x ±47 and on it a gallery of 1.7 m.
+    - Steps of .16 m in the aisles: two to a row in the balconies, three in the upper tier, a zinc nosing on each edge and a strip of light under every row's. A handrail up the middle of each aisle of the upper tier, broken at every second row.
+  - **Back stands**: three balconies between x ±32 at the same heights, front at z 72.1, 4 rows, 8 bays, a wall at z 77.5. Closed stair cores fill the corners.
+  - **Control room**: 18 m wide about the centre line, on beams out of the back wall over the last balcony's way, from z 75.0 to the wall and from y 15.05 (2.34 m over the way) to 18.0. Its floor is at y 15.3; its window of 12 panes runs from y 15.9 to 17.5 and leans .3 m out over the hall. Behind it a desk with four places, each at the middle of a pane with a screen to either side of the look out, and a chair. Whoever sits there sees the booth, the stage's corners and the crowd past the last balcony's rail and under the last wash.
+  - **Beside the floor**: a wall of fair-faced concrete at x ±33, y 0 to 3.6, with a pilaster to every bay.
+  - **Exits from the floor**: 12 of 2.4 m, one in each of the first six bays a side, and four portals of 3.6 m through the first back balcony at x ±12 and ±28: 43.2 m in all.
+  - **Vomitories**: 3 a side in the upper tier, in bays 2, 5 and 8 from the stage, 2.4 m wide between rows 6 and 10. Balconies 1 and 2 have three single doors a side, the back balconies two each. Seven of the side doors stand open in a show onto a piece of concourse, 3 m deep, 3 m wide and 2.7 m high, in fair-faced concrete; every shut door of the hall has a pane of .16 × .62 m that shows the lit corridor behind it.
+  - **Exit signs**: 42, their faces .6 × .3 m, over every exit of the floor (16), every vomitory (6) and every balcony door (18), and 2 before the drapes at z −4.
+  - **Drapes**: black wool serge, pleated, from a pipe at y 21 to the floor: across the hall at z −19.4 between x ±42, and along the stage at x ±42 from there to the stair towers at z 5.6, past the platform's ends and everything the rig hangs over it, straight under the grid's outermost beams.
 - **Wing baffles**: 3 at z = −12 + 6.8 j, y = 18.9 + 1.67 j, 65 × 2.56 m, each on a hang bar; shown only in acts 4 and 5.
 - **Washes**: 6 trusses at z 17, 31, 39, 49, 57 and 69, y = 14.9 + .74 · min(j, 2), length 21 + 1.1 · min(j, 2) + 2.8 · max(0, j − 2); each with 2 canopy strips and 3 curtains for j < 3 and 1 for j ≥ 3, 12 curtains in all.
 
@@ -132,26 +150,34 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
 
 **The other surfaces:**
 
-| Surface             | What it is                                                         |
-| ------------------- | ------------------------------------------------------------------ |
-| Rigging black       | the black of trusses, steel and cables, which the beams catch      |
-| LED wall and wings  | six act looks and six cue motifs; 22 diodes across each 0.5 m tile |
-| Ribbon screens      | the flown battens' screens                                         |
-| Riser edge lights   | strips along the risers' edges                                     |
-| Deck and its rubber | the stage deck and its rubber edges                                |
-| Hall floor          | the hall's floor                                                   |
-| Balcony strips      | light strips along the balconies                                   |
-| Side walls          | the hall's side walls                                              |
-| Spine LEDs          | LED lines along the roof spines                                    |
-| Ceiling             | the roof's underside                                               |
-| Wing baffles        | fabric baffles over the wings                                      |
-| Canopies, curtains  | the washes' canopy strips and curtains                             |
-| Glow panels         | backlit panels                                                     |
-| Crowd               | jersey, skin and hair, faces, phone screens                        |
-| Performer           | skin                                                               |
-| Performer's clothes | fabric                                                             |
-| Worktop             | the booth desk's top                                               |
-| Black, dark         | plain near-black and blue-black                                    |
+| Surface             | What it is                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Rigging black       | the black of trusses, steel and cables, which the beams catch                                                          |
+| LED wall and wings  | six act looks and six cue motifs; 22 diodes across each 0.5 m tile                                                     |
+| Ribbon screens      | the flown battens' screens                                                                                             |
+| Riser edge lights   | strips along the risers' edges                                                                                         |
+| Deck and its rubber | the stage deck and its rubber edges                                                                                    |
+| Hall floor          | sealed concrete, grey (.15), saw-cut in 2 m bays, polished where people walk and dull where the sealer has gone        |
+| Roof steel          | satin basalt grey paint (albedo .10), dust on every upper face                                                         |
+| Ceiling             | the roof deck's underside, anthracite coil coating gone matte (.05)                                                    |
+| Liner sheet         | the outer walls' ribbed sheet, satin basalt grey (.10)                                                                 |
+| Fair-faced concrete | light grey (.22), cast in panels of 2 × 2.5 m with their joints and tie holes, clouded and run, scuffed to knee height |
+| Terrace concrete    | the stands' precast steps, darker (.20), trodden pale and scuffed                                                      |
+| Side walls          | black acoustic panels behind the balconies' last rows                                                                  |
+| Zinc                | ducts, gratings, trays, rails and nosings: hot-dipped steel, its crystals showing, dull, dusty on top                  |
+| Seat shell          | basalt grey polypropylene (.10), scratched pale by use                                                                 |
+| Door paint          | satin dark grey, scratched and handled                                                                                 |
+| Drapes              | black wool serge, the baffles' cloth                                                                                   |
+| Balcony strips      | light strips in channels along the stands' fascias                                                                     |
+| Spine LEDs          | LED lines along the roof spines                                                                                        |
+| Wing baffles        | fabric baffles over the wings                                                                                          |
+| Canopies, curtains  | the washes' canopy strips and curtains                                                                                 |
+| Glow panels         | backlit panels                                                                                                         |
+| Crowd               | jersey, skin and hair, faces, phone screens                                                                            |
+| Performer           | skin                                                                                                                   |
+| Performer's clothes | fabric                                                                                                                 |
+| Worktop             | the booth desk's top                                                                                                   |
+| Black, dark         | plain near-black and blue-black                                                                                        |
 
 ### (e) Light, air and effects
 
@@ -164,7 +190,20 @@ How they look; section 2 says what produces each.
 - **Dust**: fine motes drifting in the beams, lit where a beam crosses them.
 - **CO2 jets**: white columns of vapour from the nozzles, in acts 4–5 while `t mod 7.5 < 4.4`; in act 5 only the two nearest the centre line.
 - **Pyro**: fireballs above 10 jets (at y 1.84) with 320 sparks, at the start of each 16-beat phrase in acts 0 and 3.
-- **Hall haze**: banded haze through the whole hall, brightest in the beams.
+- **Hall haze**: banded haze through the whole hall, from outer wall to outer wall and up to the roof's deck, brightest in the beams.
+- **What a dark hall is never without**, lit whatever the show does:
+
+  | Light                                          | Count | Level                                                                        |
+  | ---------------------------------------------- | ----- | ---------------------------------------------------------------------------- |
+  | Exit signs                                     | 42    | the white at 550 cd/m²                                                       |
+  | Strips under the nosings of the stands' aisles | 816   | 215 cd/m² on 50 × 1.5 cm, a half aisle each: 2.2 lx on the step before it    |
+  | The twin batten in each vomitory               | 6     | 9,000 lm at 4,000 K, out of the hall's sight (own figure)                    |
+  | The panel behind each open door                | 7     | 3,600 lm at 4,000 K on .6 × .6 m: 160 lx under it, a corridor's 100 and more |
+  | The panes of the shut doors                    | 51    | 9 cd/m², what the corridor's concrete returns of its light                   |
+  | The control room's lamps                       | 3     | 1,300 lm at 4,000 K, some 40 lx in the room (own figure)                     |
+  | The control room's screens                     | 8     | 100 cd/m², their backs to the hall (own figure)                              |
+
+- **The working light**: every third house light along each catwalk, 43 of the 143, with 28,600 lm each in a reflector that is even over 24° and ends at 68°, a tenth of it up at the roof, and 96 battens of 2,500 lm under the balconies, all at 5,000 K. On the audience floor that is about 60 lx on the mean, in pools of about 100 lx with 20 between them, and half of what falls on a place comes from its nearest lamp, so what stands there throws a shadow. All 143 together would throw none: no lamp would give a place more than a twentieth of its light. The lamps' glass glows while they burn. They are dark in a show and not in the scene then (`Perihelion.WorkingLight`, a share of their full light).
 - **The image**: strong bloom around every light, a contrast that rises with the frame's peak brightness, a vignette (.86), a filmic (ACES) tone curve; the bloom grows with the light round it, the pyro's included, as a lens's glare does.
 
 ### (f) Crowd and performer
@@ -294,9 +333,9 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 
 ### Package B1: Venue structure (#2342)
 
-- **Owns:** trusses, the LED wall's frame and the wings' towers, hung, roof and ground trusses, rails and flown battens (structure and their moving roots), rigging hardware and the 54 cables, the hall (floor, rake, walls, balconies, roof, columns, ceiling), the platform, deck, risers, stairs and front of stage, the wing baffles and the washes.
+- **Owns:** trusses, the LED wall's frame and the wings' towers, hung and roof trusses, rails and flown battens (structure and their moving roots), rigging hardware and the 54 cables, the hall (decision 17), the platform, deck, risers, stairs and front of stage, the wing baffles and the washes.
 - **Builds with:** Geometry Script sweeps and boxes for the truss (chords, diagonals, verticals, at the section of 1(b)), instancing for repeated parts, one scene component per moving batten and rail, cable components or swept meshes re-aimed per frame.
-- **Done when:** `Perihelion.VenueLayout` asserts the sheet's facts (LED wall frame at (0, 10, −16.9), 26.076 × 17.085 m; 11 roof trusses from z −14 to 66; 40 pit units, 54 barricades, 17 wall columns per side, the risers at their places) to the millimetre; every opaque mesh is Nanite; captures of the Hall and Stage Views.
+- **Done when:** `Perihelion.VenueLayout` asserts the sheet's facts (LED wall frame at (0, 10, −16.9), 26.076 × 17.085 m; 11 roof trusses from z −14 to 66; 40 pit units, 54 barricades, the risers at their places) to the millimetre; every opaque mesh is Nanite; captures of the Hall and Stage Views.
 
 ### Package B2: Venue props (#2342)
 
@@ -352,7 +391,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
 9. **The design sample is data.** The Score's expected values at given moments stay in one file beside the Specs that read them (`Private/Tests/DesignSample.tsv`, decision 15), never recomputed by the code under test; a change of the design changes the file in the same change.
 10. **Determinism.** Everything that moves follows the show clock, randomness comes from fixed seeds, and the transport is set from the command line.
 11. **Gap columns: the owner's departure from the sheet (#2406).** The owner asked for vertical arrays of moving heads, and two laser projectors, in every gap between the backdrop's screens, and for wider gaps. The sheet's gaps are .55 m, narrower than a head's pan sweep, so the wings change; the wall stays 26 × 17 m and the depth steps stay.
-    - **Wings:** five a side, each 2.5 m wide (five whole .5 m tiles) at a pitch of 3.5 m, centres at x = ±(15.25 + 3.5 i), heights 17, 16, 15, 14 and 13 m (whole tiles) centred at y 10 (10.0125 on the stage, decision 13); the gap beside the wall and between wings is 1 m clear. The outermost edge stands at x ±30.5, 2.5 m inside the hall's side walls; the sheet's outermost wing (x 33.03 to 37.38) would stand wholly outside the hall.
+    - **Wings:** five a side, each 2.5 m wide (five whole .5 m tiles) at a pitch of 3.5 m, centres at x = ±(15.25 + 3.5 i), heights 17, 16, 15, 14 and 13 m (whole tiles) centred at y 10 (10.0125 on the stage, decision 13); the gap beside the wall and between wings is 1 m clear. The outermost edge stands at x ±30.5, 2.5 m inside the audience floor's sides (x ±33); the sheet's outermost wing (x 33.03 to 37.38) would stand wholly outside the hall.
     - **Columns:** one in each of the 10 gaps, its heads hung under shelves at the ladders' pitch of 1.067 m in the nearer screen's plane, as many as fit a hand (.1 m) inside the shorter neighbouring screen's top and bottom: 15, 14, 13, 13 and 12 places from the wall out. A Robin Forte's pan sweep (radius .380 m, from Robe's dimension drawing) leaves .12 m to each screen's edge.
     - **Lasers:** a projector takes the places a third and two thirds up each column, 20 in all, in their own bank; 114 heads remain.
     - **Steel:** each column hangs from a tower-section mast standing on the deck .571 m behind its heads, inside their sweep, and each wing's tower stands behind its wing.
@@ -398,3 +437,15 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **Photosensitive viewers.** The rig's light flashes (rises and falls by a tenth of its peak) at most three times in any second, what ITU-R BT.1702-3 (November 2023) allows over more than a quarter of a picture, and at most five times in any five seconds, since it warns of flashing that goes on for longer than that. No cue strobes.
     - **The design sample** (`Private/Tests/DesignSample.tsv`) keeps the rig's plot, the clock, the cues, the colours, the effects and the lasers, and no longer holds a head's pan, tilt, dimmer or zoom, a truss's pose or the kick's envelope: those would pin the programme this decision replaces.
 16. **Every effect device stands clear of the moving heads: a departure from the sheet, for the owner to confirm (#2630).** Four of the six CO2 nozzles stood within 15 cm of an apron head, which the jet then blasted into. No crew rigs that. Taking the heads out would renumber the Fixtures a Director addresses, so the nozzles moved instead: midway between two of the apron's slots, at x ±4.2, ±9.0 and ±16.2 (`PropsLayout::Co2NozzleSlots`). `Perihelion.EffectClearance` holds a head's whole pan sweep and a hand's width between every jet, flame unit and fountain and every head it could reach.
+17. **The hall is an arena whose steel carries the show (#2637).** The sheet's hall was a box: walls at x ±33 that the platform, a hang bar, the outer rails, the carrier beams and the roof trusses ran through, a flat ceiling at 24 m that carried nothing, and no wall behind the stage. The owner found that its walls and ceiling do not match the realism of the stage.
+    - **The walls stand where the floor ends**, at x ±49.5, not at the balconies' fronts. The fascias with their strips stay where they were; behind them are now floors, rows, seats and ways out. Beside the stage, which is 83 m wide, a pleated drape closes the view past its ends.
+    - **The clear height stays 24 m**, now the underside of a rigging grid instead of a ceiling. A roof that spans 98 m is 7.4 m deep, so its deck lies at y 32.4, and light that ended on the ceiling now ends among the steel or on the deck.
+    - **The rig hangs from the roof.** The rig's own roof trusses are a mother grid: they are slung under a grid of beams that is bolted under the main trusses. No truss, rail, batten, Fixture or hoist moved for it, and no View.
+    - **One law throughout**: the German ordinance on places of assembly gives the exits' widths, the steps, rows and guards. What it asks, with its sources and what no source gives, is in [`research/arena-hall.md`](research/arena-hall.md).
+    - **Light stops at the hall's steel and passes its gaps**: a grating is bars, a railing is tubes, and no opening is a texture. The perforations real decks and sheets of this kind have are backed with fleece, so no light passes them and none are drawn.
+    - **Where the lasers' zones are judged**, the room is still closed by the planes of the clear height and of the floor's sides (`VenueLayout::CeilingHeight`, `SideWall`), since a projector knows no steel; the light itself ends where the renderer's scene has it (decision 14).
+    - **The building is grey, not black.** What stands behind the rows is seen by what it returns of the show's light, and black paint returns a twenty-fifth of it. So the fascias are fair-faced concrete, and the steel, the sheet and the seats basalt grey, each with the light reflectance its kind is measured to. No light was added to show them.
+    - **The ground truss is left out: a departure from the sheet, for the owner to confirm.** At y 1.3 its lower half lay in the platform and its upper chords ran along the deck through the handrails of the booth's stairs. Nothing stands or hangs on it, and it has no other place: before the platform the pit units reach z 5.64 and the barricades' feet begin at 5.81, and on the deck it would bar the way before the booth.
+    - **No two pieces wear alike.** What the hall repeats by the bay carries a number of its own, by which its stains lie elsewhere and its shade is a little lighter or darker, while the joints it was cast with stay. Dust runs down its concrete and its sheet in streaks laid out by the place in the hall, not by the piece.
+    - **No real venue is copied**: every measure is one such halls share, or is the stage's own.
+    - **The parts of it**: `HallLayout.h` holds the measures, `Source/PerihelionEditor/Private/Hall/` the meshes, and the hall part places them. `Perihelion.HallLayout` and `Perihelion.HallMeshes` hold them to this sheet.

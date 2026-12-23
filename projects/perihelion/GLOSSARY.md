@@ -28,6 +28,26 @@ _Avoid_: Golden values, fixture (for test data)
 The rendered venue as one whole: the platform, the **Rig**, the LED wall, the hall and the crowd, as the **Design sheet** describes them.
 _Avoid_: Scene, level, map
 
+**Hall**:
+The building round everything else of the **Stage**: its roof and the **Rigging grid** under it, its outer walls, its floor and its **Stands**. Nothing of it moves with a **Show**.
+_Avoid_: Arena, room, shell, venue (for the building alone)
+
+**Rigging grid**:
+The fifteen beams under the **Hall**'s main trusses that everything the **Show** flies hangs from. Its underside is the clear height, 24 m.
+_Avoid_: Ceiling, girders, truss grid
+
+**Stand**:
+A run of seats along a side or the back of the **Hall**, on one level: a balcony, or the upper tier over each side's third fascia. It is built in bays of 8 m from aisle to aisle.
+_Avoid_: Gallery, tribune, terrace (for the whole)
+
+**Vomitory**:
+A way in through the rows of the upper tier, from the walkway under it.
+_Avoid_: Tunnel, mouth (outside the code), entrance
+
+**Working light**:
+The **Hall**'s own lamps, which burn while a crew builds and an audience finds its seats, and are dark in a **Show**.
+_Avoid_: House lights (for the whole), ambient light, debug light
+
 **Rig**:
 Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, **Rails**, **Flown battens** and **Gap columns**.
 _Avoid_: Truss system, grid

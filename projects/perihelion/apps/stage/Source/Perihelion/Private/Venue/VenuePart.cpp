@@ -104,33 +104,6 @@ void UPerihelionVenuePart::Build()
 	NewInstancedPiece(StageAssets::PaRiggingMesh, *this, StageAssets::PaRiggingMesh, Placements);
 	Placements.Reset();
 
-	for (const double X : RoofGirders())
-	{
-		Placements.Add(FTransform(FVector(X, RoofHeight, HallMiddle)));
-	}
-
-	NewInstancedPiece(StageAssets::RoofGirderMesh, *this, StageAssets::RoofGirderMesh, Placements);
-	Placements.Reset();
-
-	for (const FVector& Centre : RoofBraces())
-	{
-		Placements.Add(FTransform(Centre));
-	}
-
-	NewInstancedPiece(StageAssets::RoofBraceMesh, *this, StageAssets::RoofBraceMesh, Placements);
-
-	// The columns are modelled on the house-right wall; house left's are the same turned about the vertical.
-	Placements.Reset();
-
-	for (const double Z : WallColumns())
-	{
-		Placements.Add(FTransform(FVector(0.0, 0.0, Z)));
-		Placements.Add(FTransform(StageSpace::PlanTurn(FVector::YAxisVector, 180.0), FVector(0.0, 0.0, Z)));
-	}
-
-	NewInstancedPiece(StageAssets::WallColumnMesh, *this, StageAssets::WallColumnMesh, Placements);
-	Placements.Reset();
-
 	for (const FHoist& Hoist : Hoists())
 	{
 		Placements.Add(CableTransform(Hoist, RigLayout::RestState(Hoist.Carrier, Hoist.CarrierIndex)));

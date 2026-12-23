@@ -2,6 +2,9 @@
 
 #include "CoreMinimal.h"
 
+#include "HallLayout.h"
+#include "VenueLayout.h"
+
 /**
  * The haze the hazers keep in the hall, drawn into the volumetric fog by a volume material over a box that holds the hall, and into each moving head's shaft by the beams' material: a thin fill
  * from wall to wall that thickens with height (the warm haze rises and hangs among the rig under the roof) and a denser bank over the stage, drifting and layering with the show's time
@@ -78,7 +81,14 @@ namespace Perihelion::StageHaze
 	 */
 	inline constexpr float AirMean = 0.25f;
 
-	/** The box that holds the haze: the hall from wall to wall, from the floor to the roof, and from the upstage end to the back wall. */
-	inline const FVector BoxCentre(0.0, 12.0, 26.3);
-	inline const FVector BoxSize(66.0, 24.0, 92.6);
+	/**
+	 * The middle of the box that holds the haze: the whole hall, from outer wall to outer wall and from the floor to
+	 * the roof's deck, so the air ends nowhere before the building does.
+	 */
+	inline const FVector BoxCentre(0.0, HallLayout::DeckHeight / 2.0, VenueLayout::HallMiddle);
+
+	/**
+	 * That box's size.
+	 */
+	inline const FVector BoxSize(2.0 * HallLayout::OuterWall, HallLayout::DeckHeight, VenueLayout::HallLength);
 }

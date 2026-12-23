@@ -22,19 +22,9 @@ namespace Perihelion::VenueModels
 		Floor,
 
 		/**
-		 * The side walls.
+		 * The wall at the back of the floor.
 		 */
-		Wall,
-
-		/**
-		 * The ceiling.
-		 */
-		Ceiling,
-
-		/**
-		 * The back wall and the balconies.
-		 */
-		Black,
+		Concrete,
 	};
 
 	/**
@@ -84,7 +74,7 @@ namespace Perihelion::VenueModels
 		Canopy,
 
 		/**
-		 * The exit signs on the wall columns.
+		 * The exit signs' lit faces.
 		 */
 		ExitSign,
 	};
@@ -128,9 +118,9 @@ namespace Perihelion::VenueModels
 	FPlanModel Batten();
 
 	/**
-	 * The fixed rigging steel: the carriers under the roof with their picks, the hang bars' drops, the LED wall's feet,
-	 * the wing towers' feet, shelves and risers, the spine channels, the baffles' stiles and the washes' beams and
-	 * mounts.
+	 * The fixed rigging steel: the carriers under the rigging grid, the picks on them and on the roof trusses, the hang
+	 * bars' drops, the LED wall's feet, the wing towers' feet, shelves and risers, the spine channels, the baffles'
+	 * stiles and the washes' beams and mounts.
 	 */
 	FPlanModel Steel();
 
@@ -146,7 +136,8 @@ namespace Perihelion::VenueModels
 	FPlanModel PaRigging();
 
 	/**
-	 * The hall: floor, rake, side walls, ceiling, back wall and balconies, drawn by `EHallSurface`.
+	 * The ground the audience stands on: the floor, the rake and the wall at its back between the portals, drawn by
+	 * `EHallSurface`.
 	 */
 	FPlanModel Hall();
 
@@ -156,22 +147,6 @@ namespace Perihelion::VenueModels
 	 * booth's block, drawn by `EPlatformSurface`.
 	 */
 	FPlanModel Platform();
-
-	/**
-	 * One roof girder, the hall's length along z, centred: an I-section with its flanges.
-	 */
-	FPlanModel RoofGirder();
-
-	/**
-	 * One crossed pair of roof braces spanning the 6 m between two girders, centred.
-	 */
-	FPlanModel RoofBrace();
-
-	/**
-	 * One house-right wall column at z 0, with its corbel under the roof, its base and the housing of its exit sign,
-	 * whose lit face is one of the `Screens`; mirrored for house left.
-	 */
-	FPlanModel WallColumn();
 
 	/**
 	 * One of the three wing baffles: a slatted panel on vertical frames, hanging from the middle of its top edge, drawn

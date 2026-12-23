@@ -26,6 +26,7 @@ namespace Perihelion
 			Material.MaterialDomain = Settings.Domain;
 			Material.BlendMode = Settings.Blend;
 			Material.SetShadingModel(Settings.ShadingModel);
+			Material.TranslucencyLightingMode = Settings.TranslucencyLighting;
 			Material.TwoSided = Settings.bIsTwoSided;
 			Material.bTangentSpaceNormal = Settings.bHasTangentSpaceNormal;
 

@@ -88,6 +88,31 @@ namespace Perihelion::StageAssets
 		return Algo::AnyOf(FaceLayoutMaterials, Names) || Algo::AnyOf(FaceLayoutFinishes, NamesFinish);
 	}
 
+	FString DuctMesh(const bool bIsBlack)
+	{
+		return bIsBlack ? TEXT("SM_BlackDuct") : TEXT("SM_Duct");
+	}
+
+	FString DuctNozzleMesh(const bool bIsBlack)
+	{
+		return bIsBlack ? TEXT("SM_BlackDuctNozzle") : TEXT("SM_DuctNozzle");
+	}
+
+	FString DrapeMesh(const int32 Variant)
+	{
+		return FString::Printf(TEXT("SM_Drape_%d"), Variant);
+	}
+
+	FString CatwalkTurnMesh(const int32 Side)
+	{
+		return Side < 0 ? TEXT("SM_CatwalkTurnBack") : TEXT("SM_CatwalkTurnFront");
+	}
+
+	FString StairTowerMesh(const int32 Side)
+	{
+		return Side < 0 ? TEXT("SM_StairTowerLeft") : TEXT("SM_StairTowerRight");
+	}
+
 	bool IsEmissiveLightSource(const FStringView Mesh)
 	{
 		return Algo::AnyOf(EmissiveLightSourceMeshes, [Mesh](const TCHAR* const Candidate) {
