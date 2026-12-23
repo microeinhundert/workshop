@@ -111,7 +111,7 @@ namespace Perihelion
 	{
 		/**
 		 * Four shares whose meaning is the surface's: on skin the blood, the beard's shadow, the lips (from 1 to 2 the
-		 * mouth between them) and the scalp; on
+		 * mouth between them) and the scalp (from 1 to 2 its hair, where no strand is drawn over it); on
 		 * hair its draw, its depth and its place along the lock; on clothes nothing.
 		 */
 		FVector4f Shares = FVector4f(0.0f, 0.0f, 0.0f, 0.0f);
@@ -189,6 +189,13 @@ namespace Perihelion
 		 * the skin's; nothing for the skin's alone. It may ask the measures as `Mark` may.
 		 */
 		TFunction<FBoneShares(int32 Vertex, const FVector& Point)> Follows;
+
+		/**
+		 * How much of what the arms' bones give a vertex it keeps, 0 to 1, the trunk taking the rest; nothing for all
+		 * of it. A garment hangs close to both, and where its side followed the arm it would open like a wing as the
+		 * arm goes up.
+		 */
+		TFunction<double(const FVector& Point)> OnArms;
 	};
 
 	/**

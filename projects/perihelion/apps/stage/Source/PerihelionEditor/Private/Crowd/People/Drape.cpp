@@ -108,7 +108,7 @@ namespace Perihelion::Drape
 				{
 					const FVector Out = Sampled.Out(At);
 					const FVector Slide = FVector::VectorPlaneProject(At - FVector(Of.GetX(Vertex)), Out);
-					Of.SetP(Vertex, FSolverVec3(At + Out * Inside - Slide * Cloth.Grip));
+					Of.SetP(Vertex, FSolverVec3(At + Out * Inside - Slide * (At.Z > Cloth.GripFrom ? Cloth.Grip : 0.0)));
 				}
 			});
 		};

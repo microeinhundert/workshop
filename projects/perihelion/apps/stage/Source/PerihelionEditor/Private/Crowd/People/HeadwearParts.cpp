@@ -13,6 +13,11 @@ namespace Perihelion::PersonParts
 	namespace
 	{
 		/**
+		 * How far over the eyes the opening of a cap's back has its middle, centimetres: a finger over its edge.
+		 */
+		constexpr double OpeningHeight = 7.2;
+
+		/**
 		 * Adds a rigid piece on the head from a form in the head's frame.
 		 */
 		void AddOnHead(FPersonParts& Parts, const FPersonMeasures& Person, const FForm& Form, const FBox& Bounds, const double CellSize, const int32 Triangles, const EPersonSurface Surface, const EPersonRegion Region)
@@ -44,6 +49,8 @@ namespace Perihelion::PersonParts
 				// The front panels stand up straighter than the head they cover.
 				const double Panels = Ellipsoid(Point, FVector(0.0, 2.7 * Way, 8.4), FVector(6.9, 6.9, 5.1));
 				double Crown = Join(Person.HatDistance(Point), Panels, 1.5) + 0.05 * Bump(Seam, 0.02) * FMath::SmoothStep(3.0, 6.0, Point.Z);
+				// Over the strap that sizes it the back is open.
+				Crown = Hollow(Crown, Ellipsoid(FVector(Point.X, 0.0, Point.Z), FVector(0.0, 0.0, OpeningHeight), FVector(3.3, 1000.0, 1.7)) + FMath::Max(0.0, 4.0 + Way * Point.Y), 0.2);
 				Crown = FMath::Min(Crown, Ellipsoid(Point, FVector(0.0, -0.9, 12.5), FVector(0.8, 0.8, 0.35)));
 				// The peak, bent over its middle.
 				const double Along = Way * Point.Y;

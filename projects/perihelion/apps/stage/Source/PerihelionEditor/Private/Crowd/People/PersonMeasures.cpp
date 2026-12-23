@@ -7,6 +7,14 @@ namespace Perihelion
 {
 	using namespace FormShapes;
 
+	namespace
+	{
+		/**
+		 * How far off the arm the widest sleeve starts, centimetres: the cloth hangs wider by its own slack.
+		 */
+		constexpr double SleeveEase = 0.6;
+	}
+
 	FPersonMeasures::FPersonMeasures(const FPersonDesign& InDesign, const BodyForm::FJoints& InJoints)
 		: Design(InDesign), Joints(InJoints), Origin(BodyForm::HeadOrigin(InJoints)), Down((InJoints.Elbow - InJoints.Shoulder).GetSafeNormal()), Out((InJoints.Wrist - InJoints.Elbow).GetSafeNormal())
 	{
@@ -29,7 +37,7 @@ namespace Perihelion
 
 	double FPersonMeasures::ClothedDistance(const FVector& Point) const
 	{
-		return Join(BodyForm::TrunkDistance(Joints, Design.Shape, Point), BodyForm::ArmDistance(Joints, Design.Shape, Point), 4.0) - Ease();
+		return Join(BodyForm::TrunkDistance(Joints, Design.Shape, Point), BodyForm::ArmDistance(Joints, Design.Shape, Point) + FMath::Max(0.0, Ease() - SleeveEase), 4.0) - Ease();
 	}
 
 	double FPersonMeasures::Ease() const
@@ -139,9 +147,9 @@ namespace Perihelion
 		switch (Design.Headwear)
 		{
 			case EHeadwear::Cap:
-				return Within(Over - 1.25, 3.7 + 0.12 * Point.Y - Point.Z, 0.3);
+				return Within(Over - 1.05, 3.7 + 0.12 * Point.Y - Point.Z, 0.3);
 			case EHeadwear::CapBackwards:
-				return Within(Over - 1.25, 3.3 + 0.2 * Point.Y - Point.Z, 0.3);
+				return Within(Over - 1.05, 3.3 + 0.2 * Point.Y - Point.Z, 0.3);
 			case EHeadwear::Beanie:
 				return Within(Over - 1.0, 2.0 + 0.32 * Point.Y - Point.Z, 0.4);
 			case EHeadwear::None:

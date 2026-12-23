@@ -203,9 +203,12 @@ namespace Perihelion::PersonParts
 
 			return Point.Z < 108.0 ? FMath::Min(Flesh, Person.TrousersDistance(Point) - 0.2) : Flesh;
 		};
-		Drape::Hang(Sheet, Pattern, Body, FBox(FVector(-62.0, -32.0, 60.0), FVector(62.0, 34.0, Person.Origin.Z)), {.Weight = bIsHeavy ? 0.34 : 0.17, .Stiffness = bIsHeavy ? 0.05 : 0.004, .Thickness = bIsHeavy ? 0.45 : 0.25, .Grip = 0.6, .Seconds = 1.8});
+		Drape::Hang(Sheet, Pattern, Body, FBox(FVector(-62.0, -32.0, 60.0), FVector(62.0, 34.0, Person.Origin.Z)),
+			{.Weight = bIsHeavy ? 0.34 : 0.17, .Stiffness = bIsHeavy ? 0.05 : 0.004, .Thickness = bIsHeavy ? 0.45 : 0.25, .Grip = 0.6, .GripFrom = bIsHeavy ? 0.0 : Person.Joints.Shoulder.Z - 24.0, .Seconds = 1.8});
 		TurnBorders(Sheet, bIsHeavy ? 0.5 : 0.25, 1.4);
-		Parts.Add(MoveTemp(Sheet), EPersonSurface::Clothes, EPersonRegion::Top);
+		Parts.Add(MoveTemp(Sheet), EPersonSurface::Clothes, EPersonRegion::Top).OnArms = [&Person](const FVector& Point) {
+			return FMath::SmoothStep(-1.5, 2.0, Person.OnArm(Person.Left(Point)));
+		};
 
 		if (bIsHeavy)
 		{

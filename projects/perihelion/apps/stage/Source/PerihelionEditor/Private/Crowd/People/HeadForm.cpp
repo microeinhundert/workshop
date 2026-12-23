@@ -68,13 +68,13 @@ namespace Perihelion::HeadForm
 			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 2.9, -3.0), FVector(5.9 * Shape.Breadth, 5.7, 6.2)), 2.0);
 			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 3.0, -6.6), FVector(4.7 * Shape.Jaw, 5.0, 4.3)), 1.6);
 
-			const FVector Corner(4.75 * Shape.Jaw, 0.5, -7.2);
+			const FVector Corner(4.25 * Shape.Jaw, 0.5, -7.2);
 			Distance = Join(Distance, Limb(Point, FVector(6.0 * Shape.Breadth, 0.6, -1.2), Corner, 1.0, 1.15), 1.6);
 			Distance = Join(Distance, Limb(Point, Corner, FVector(0.9, 7.0, -10.1), 1.15, 1.25), 2.4);
 			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 7.35, -10.0), FVector(2.3 * Shape.Chin, 1.55, 1.5)), 1.8);
-			Distance = Join(Distance, Ellipsoid(Point, FVector(3.3 * Shape.Breadth, 4.6, -5.6), FVector(2.5, 2.7, 3.3) * Shape.Fullness), 2.4);
-			Distance = Join(Distance, Ellipsoid(Point, FVector(4.7 * Shape.Breadth, 5.5, -2.5), FVector(2.0, 2.2, 1.5) * Shape.Cheekbones), 2.8);
-			Distance = Join(Distance, Limb(Point, FVector(5.3 * Shape.Breadth, 4.6, -2.0), FVector(6.6 * Shape.Breadth, 1.0, -1.2), 0.85, 0.7), 2.2);
+			Distance = Join(Distance, Ellipsoid(Point, FVector(3.0 * Shape.Breadth, 4.6, -5.6), FVector(2.4, 2.7, 3.3) * Shape.Fullness), 2.4);
+			Distance = Join(Distance, Ellipsoid(Point, FVector(4.3 * Shape.Breadth, 5.6, -2.4), FVector(1.8, 2.1, 1.4) * Shape.Cheekbones), 2.8);
+			Distance = Join(Distance, Limb(Point, FVector(5.0 * Shape.Breadth, 4.6, -1.9), FVector(6.25 * Shape.Breadth, 1.0, -1.2), 0.75, 0.65), 2.2);
 
 			return Join(Distance, Limb(Point, FVector(1.0, 8.35, 1.75), FVector(4.5, 7.0, 1.95), 0.75 * Shape.Brow, 0.55 * Shape.Brow), 2.2);
 		}
@@ -146,8 +146,8 @@ namespace Perihelion::HeadForm
 			double Distance = Ellipsoid(FVector(Point.X, Point.Y + 2.2 + 0.16 * (-6.0 - Point.Z), 0.0), FVector::ZeroVector, FVector(5.5 * Shape.Neck, 5.9 * Shape.Neck, 1000.0));
 			Distance = Within(Distance, Point.Z + 0.5, 3.0);
 			Distance = Within(Distance, -Point.Z - 22.0, 1.0);
-			Distance = Join(Distance, Limb(Point, FVector(5.7, -1.6, -4.2), FVector(1.5, 1.2, -19.5), 1.1 * Shape.Neck, 0.7), 2.6);
-			Distance = Join(Distance, Limb(Point, FVector(2.0, -6.4, -3.0), FVector(3.6, -7.6, -17.0), 1.7 * Shape.Neck, 2.6), 2.2);
+			Distance = Join(Distance, Limb(Point, FVector(5.7 * Shape.Neck, -1.6, -4.2), FVector(1.5, 1.2 - 2.2 * (1.0 - Shape.Neck), -19.5), 1.1 * Shape.Neck, 0.7 * Shape.Neck), 2.8);
+			Distance = Join(Distance, Limb(Point, FVector(2.0 * Shape.Neck, -6.4, -3.0), FVector(3.4 * Shape.Neck, -7.4, -17.0), 1.7 * Shape.Neck, 2.5 * Shape.Neck), 3.0);
 
 			return Join(Distance, Ellipsoid(Point, FVector(0.0, 1.3, -12.6), FVector(1.7, 1.7, 2.2) * Shape.Larynx), 2.4);
 		}

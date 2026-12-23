@@ -48,7 +48,7 @@ namespace Perihelion::PersonParts
 			for (const int32 Vertex : Mesh.VertexIndicesItr())
 			{
 				const FVector At = Mesh.GetVertex(Vertex);
-				const double Under = FMath::SmoothStep(0.6, 2.2, Person.UnderTop(At));
+				const double Under = FMath::SmoothStep(0.2, 1.2, Person.UnderTop(At));
 				Mesh.SetVertex(Vertex, At - FormMesher::Facing(Form, At) * 0.6 * Under);
 			}
 

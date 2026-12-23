@@ -14,9 +14,9 @@
 BEGIN_DEFINE_SPEC(FPersonMesherSpec, "Perihelion.PersonMesher", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * Builds the first of the crowd's cast, an error being the test's.
+ * Builds one of the crowd's cast by name, an error being the test's.
  */
-TOptional<Perihelion::PersonMesher::FPerson> BuildFirst()
+TOptional<Perihelion::PersonMesher::FPerson> Build(const FStringView Name)
 {
 	using namespace Perihelion;
 
@@ -31,7 +31,16 @@ TOptional<Perihelion::PersonMesher::FPerson> BuildFirst()
 		return {};
 	}
 
-	TValueOrError<PersonMesher::FPerson, FString> Person = PersonMesher::Build(CrowdDesigns()[0], Bones.GetValue(), *Mannequin.GetValue());
+	const FPersonDesign* const Design = CrowdDesigns().FindByPredicate([Name](const FPersonDesign& Each) {
+		return Name == Each.Name;
+	});
+
+	if (!TestNotNull(TEXT("The design"), Design))
+	{
+		return {};
+	}
+
+	TValueOrError<PersonMesher::FPerson, FString> Person = PersonMesher::Build(*Design, Bones.GetValue(), *Mannequin.GetValue());
 
 	if (Person.HasError())
 	{
@@ -78,6 +87,31 @@ static int32 Differing(const UE::Geometry::FDynamicMesh3& First, const UE::Geome
 	return Differ;
 }
 
+/**
+ * How much of each vertex of a mesh the arms' bones hold, 0 to 1.
+ */
+TArray<double> SharesOfArms(const UE::Geometry::FDynamicMesh3& Mesh)
+{
+	const FReferenceSkeleton Bones = Perihelion::CrowdCast::Bones().StealValue();
+	const UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights = *Mesh.Attributes()->GetSkinWeightsAttribute(TEXT("Default"));
+	TArray<double> Shares;
+	Shares.SetNumZeroed(Mesh.MaxVertexID());
+
+	for (const int32 Vertex : Mesh.VertexIndicesItr())
+	{
+		UE::AnimationCore::FBoneWeights Given;
+		Weights.GetValue(Vertex, Given);
+
+		for (const UE::AnimationCore::FBoneWeight Each : Given)
+		{
+			const FString Bone = Bones.GetBoneName(Each.GetBoneIndex()).ToString();
+			Shares[Vertex] += Bone.Contains(TEXT("arm")) || Bone.StartsWith(TEXT("wrist")) || Bone.StartsWith(TEXT("hand")) ? Each.GetWeight() : 0.0;
+		}
+	}
+
+	return Shares;
+}
+
 END_DEFINE_SPEC(FPersonMesherSpec)
 
 void FPersonMesherSpec::Define()
@@ -86,8 +120,8 @@ void FPersonMesherSpec::Define()
 
 	// Compared value by value, so a number that is none differs from itself and fails too.
 	It(TEXT("builds the same person twice, near the lens and in the crowd, every number of theirs finite"), [this]() {
-		const TOptional<PersonMesher::FPerson> First = BuildFirst();
-		const TOptional<PersonMesher::FPerson> Second = BuildFirst();
+		const TOptional<PersonMesher::FPerson> First = Build(TEXT("Jonas"));
+		const TOptional<PersonMesher::FPerson> Second = Build(TEXT("Jonas"));
 
 		if (!First || !Second)
 		{
@@ -102,6 +136,31 @@ void FPersonMesherSpec::Define()
 			TestEqual(TEXT("What differs near the lens"), Differing(First->Near, Second->Near), 0);
 			TestEqual(TEXT("What differs in the crowd"), Differing(First->Crowd, Second->Crowd), 0);
 		}
+	});
+
+	// A side of the garment that followed the raised arm opened like a wing between the sleeve and the hip.
+	It(TEXT("lets no thread of a garment run from a sleeve straight to the trunk"), [this]() {
+		const TOptional<PersonMesher::FPerson> Person = Build(TEXT("Tariq"));
+
+		if (!Person)
+		{
+			return;
+		}
+
+		const UE::Geometry::FDynamicMesh3& Mesh = Person->Near;
+		const TArray<double> OnArms = SharesOfArms(Mesh);
+		double Widest = 0.0;
+
+		for (const int32 Triangle : Mesh.TriangleIndicesItr())
+		{
+			if (Mesh.Attributes()->GetMaterialID()->GetValue(Triangle) == static_cast<int32>(EPersonSurface::Clothes))
+			{
+				const UE::Geometry::FIndex3i Corners = Mesh.GetTriangle(Triangle);
+				Widest = FMath::Max(Widest, FMath::Max3(OnArms[Corners.A], OnArms[Corners.B], OnArms[Corners.C]) - FMath::Min3(OnArms[Corners.A], OnArms[Corners.B], OnArms[Corners.C]));
+			}
+		}
+
+		TestTrue(FString::Printf(TEXT("Within one triangle the arms' share of the cloth changes by %.2f at most, under 0.65"), Widest), Widest < 0.65);
 	});
 }
 

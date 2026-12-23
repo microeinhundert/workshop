@@ -51,7 +51,7 @@ namespace Perihelion::PersonMesher
 		/**
 		 * Lays a mesh of a part out in metres over its faces and writes what the materials read.
 		 */
-		void Finish(const FPersonPart& Part, FDynamicMesh3& Mesh, const FTransientDynamicMesh& Work)
+		void Finish(const FPersonPart& Part, const EPersonDetail Detail, FDynamicMesh3& Mesh, const FTransientDynamicMesh& Work)
 		{
 			Mesh.CompactInPlace();
 			EnableLayers(Mesh);
@@ -69,6 +69,7 @@ namespace Perihelion::PersonMesher
 			}
 
 			UE::Geometry::FDynamicMeshAttributeSet& Layers = *Mesh.Attributes();
+			const bool bPaintsHair = Detail == EPersonDetail::Crowd && Part.Surface == EPersonSurface::Skin;
 			TArray<FPersonMark> Marks;
 			Marks.SetNum(Mesh.VertexCount());
 			UE::Geometry::FMeshNormals Normals(&Mesh);
@@ -86,7 +87,8 @@ namespace Perihelion::PersonMesher
 			{
 				Layers.GetUVLayer(1)->AppendElement(FVector2f((static_cast<float>(Part.Region) + 0.5f) / PersonRegionScale, Mark.Open));
 				Layers.GetUVLayer(2)->AppendElement(FVector2f(Mark.Shares.X, Mark.Shares.Y));
-				Layers.GetUVLayer(3)->AppendElement(FVector2f(Mark.Shares.Z, Mark.Shares.W));
+				// Between the crowd's few locks the scalp wears the hair's own colour.
+				Layers.GetUVLayer(3)->AppendElement(FVector2f(Mark.Shares.Z, bPaintsHair ? 2.0f * Mark.Shares.W : Mark.Shares.W));
 			}
 
 			for (const int32 Triangle : Mesh.TriangleIndicesItr())
@@ -190,6 +192,61 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
+		 * Whether a bone is one of an arm's: an upper arm or what hangs from it.
+		 */
+		bool IsOfArm(const FReferenceSkeleton& Bones, const int32 Bone)
+		{
+			int32 Above = Bone;
+
+			while (Above != INDEX_NONE && !Bones.GetBoneName(Above).ToString().StartsWith(TEXT("upperarm_")))
+			{
+				Above = Bones.GetParentIndex(Above);
+			}
+
+			return Above != INDEX_NONE;
+		}
+
+		/**
+		 * Leaves a vertex a share of what the arms' bones give it and the rest to the trunk's, in the shares it has
+		 * them, or to the chest where it has none.
+		 */
+		void LiftOffArms(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const int32 Vertex, const double Kept, const FReferenceSkeleton& Bones)
+		{
+			UE::AnimationCore::FBoneWeights Given;
+			Weights.GetValue(Vertex, Given);
+			double OnArms = 0.0;
+
+			for (const UE::AnimationCore::FBoneWeight Each : Given)
+			{
+				OnArms += IsOfArm(Bones, Each.GetBoneIndex()) ? Each.GetWeight() : 0.0;
+			}
+
+			if (OnArms <= 0.0 || Kept >= 1.0)
+			{
+				return;
+			}
+
+			TArray<UE::AnimationCore::FBoneWeight> Shared;
+
+			if (OnArms > 0.999)
+			{
+				Shared.Emplace(static_cast<FBoneIndexType>(Bones.FindBoneIndex(TEXT("spine_04"))), static_cast<float>(1.0 - Kept));
+			}
+
+			for (const UE::AnimationCore::FBoneWeight Each : Given)
+			{
+				const double Scale = IsOfArm(Bones, Each.GetBoneIndex()) ? Kept : (1.0 - Kept * OnArms) / FMath::Max(1.0 - OnArms, 0.001);
+
+				if (Each.GetWeight() * Scale > 0.0)
+				{
+					Shared.Emplace(Each.GetBoneIndex(), static_cast<float>(Each.GetWeight() * Scale));
+				}
+			}
+
+			Weights.SetValue(Vertex, UE::AnimationCore::FBoneWeights::Create(Shared));
+		}
+
+		/**
 		 * Joins the parts of one of a person's meshes and weights them to the skeleton, the nearest skin of the body
 		 * given saying how flesh and cloth follow it.
 		 */
@@ -209,7 +266,7 @@ namespace Perihelion::PersonMesher
 
 				const bool bIsThinned = Detail == EPersonDetail::Crowd && Part->Detail == EPersonDetail::Both && !Part->bIsLaidOut;
 				FDynamicMesh3 Joining = bIsThinned ? ForCrowd(Part->Mesh) : Part->Mesh;
-				Finish(*Part, Joining, Work);
+				Finish(*Part, Detail, Joining, Work);
 				Firsts.Emplace(Part.Get(), Person.MaxVertexID());
 				UE::Geometry::FDynamicMeshEditor Editor(&Person);
 				UE::Geometry::FMeshIndexMappings Mappings;
@@ -237,9 +294,19 @@ namespace Perihelion::PersonMesher
 			{
 				const int32 End = Index + 1 < Firsts.Num() ? Firsts[Index + 1].Value : Count;
 
-				for (int32 Vertex = Firsts[Index].Value; Vertex < End && Firsts[Index].Key->Follows; ++Vertex)
+				const FPersonPart& Part = *Firsts[Index].Key;
+
+				for (int32 Vertex = Firsts[Index].Value; Vertex < End; ++Vertex)
 				{
-					Weigh(*Weights, Vertex, Firsts[Index].Key->Follows(Vertex - Firsts[Index].Value, Person.GetVertex(Vertex)), Bones);
+					if (Part.OnArms)
+					{
+						LiftOffArms(*Weights, Vertex, Part.OnArms(Person.GetVertex(Vertex)), Bones);
+					}
+
+					if (Part.Follows)
+					{
+						Weigh(*Weights, Vertex, Part.Follows(Vertex - Firsts[Index].Value, Person.GetVertex(Vertex)), Bones);
+					}
 				}
 			}
 

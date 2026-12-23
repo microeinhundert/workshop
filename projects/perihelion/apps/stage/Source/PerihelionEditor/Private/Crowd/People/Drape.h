@@ -37,6 +37,12 @@ namespace Perihelion::Drape
 		double Grip = 0.35;
 
 		/**
+		 * The height above which it grips the body, centimetres: what carries a top are the shoulders and the chest,
+		 * while its hem slides over the hips and falls straight.
+		 */
+		double GripFrom = 0.0;
+
+		/**
 		 * How long it hangs, seconds.
 		 */
 		double Seconds = 1.5;

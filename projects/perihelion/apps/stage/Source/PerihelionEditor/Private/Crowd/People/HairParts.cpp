@@ -18,7 +18,7 @@ namespace Perihelion::PersonParts
 		/**
 		 * How many of a cut's locks stand for one in the crowd, whose people are seen from farther than a lock is wide.
 		 */
-		constexpr int32 LocksPerCrowdLock = 5;
+		constexpr int32 LocksPerCrowdLock = 8;
 
 		/**
 		 * The locks of a person in the crowd: one in `LocksPerCrowdLock`, broad enough to stand for the others, bent at
@@ -26,7 +26,7 @@ namespace Perihelion::PersonParts
 		 */
 		TArray<HairForm::FLock> Thinned(const TConstArrayView<HairForm::FLock> Locks)
 		{
-			constexpr int32 MostPoints = 7;
+			constexpr int32 MostPoints = 5;
 			TArray<HairForm::FLock> Kept;
 
 			for (int32 Index = 0; Index < Locks.Num(); Index += LocksPerCrowdLock)
@@ -34,7 +34,7 @@ namespace Perihelion::PersonParts
 				const HairForm::FLock& Lock = Locks[Index];
 				HairForm::FLock& Broad = Kept.Emplace_GetRef(Lock);
 				const int32 Count = FMath::Min(Lock.Points.Num(), MostPoints);
-				Broad.Width = 2.6 * Lock.Width;
+				Broad.Width = 3.1 * Lock.Width;
 				Broad.Points.Reset();
 				Broad.Facings.Reset();
 

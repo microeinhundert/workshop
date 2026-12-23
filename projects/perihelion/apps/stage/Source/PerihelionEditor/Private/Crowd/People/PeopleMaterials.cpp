@@ -113,7 +113,8 @@ namespace Perihelion::PeopleMaterials
 			const FGraphValue Beard = Graph.TextureCoordinate(2).Y();
 			const FGraphValue Lips = Graph.Saturate(Graph.TextureCoordinate(3).X());
 			const FGraphValue Mouth = Graph.Saturate(Graph.TextureCoordinate(3).X() - 1.0);
-			const FGraphValue Scalp = Graph.TextureCoordinate(3).Y();
+			const FGraphValue Scalp = Graph.Saturate(Graph.TextureCoordinate(3).Y());
+			const FGraphValue Painted = Graph.Saturate(Graph.TextureCoordinate(3).Y() - 1.0);
 			const FGraphValue Open = Openness(Graph);
 			const FGraphValue Metres = Graph.TextureCoordinate(0);
 			const FGraphValue Mottle = Graph.Texture(TEXT("Mottle"), *Textures.Mottle, SAMPLERTYPE_LinearColor, Metres / PeopleTextures::MottleMetres);
@@ -128,6 +129,7 @@ namespace Perihelion::PeopleMaterials
 			Colour = Graph.Lerp(Colour, Hair * 0.7 + Tone * 0.22, Beard * 0.62);
 			// The scalp shows the hair's shade through it, and is never paler than the skin beside it.
 			Colour = Graph.Lerp(Colour, Graph.Min(Hair * 0.6 + Tone * 0.1, Tone * 0.72), Scalp * 0.88);
+			Colour = Graph.Lerp(Colour, Hair * 0.8, Painted);
 			Graph.Connect(MP_BaseColor, Colour * (Open * 0.5 + 0.5) * (1.0 - Mouth * 0.93));
 
 			FGraphValue Roughness = Mottle.Channel(TextureChannel::Green) * 0.26 + 0.36 - Flush * 0.04;
