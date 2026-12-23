@@ -27,11 +27,41 @@ const FILE_RULES: readonly Rule[] = [misplacedGuard, oddIncludes, unevenIncludes
 const TEXT_RULES: readonly Rule[] = [rawTexts, crowdedBlocks, shortenedNames, plainBooleans, sharedDeclarations, writableLocals, bracelessBodies, nestedConditionals, oddNumbers, numberCasts, lateSteps, otherWords];
 
 /**
- * The findings of one text, in the order of its lines.
+ * A finding with its place among those of its text, which are found rule by rule.
  */
-const BY_LINE = Order.mapInput(Number.Order, ({ line }: ShaderFinding) => {
-  return line;
-});
+interface PlacedFinding {
+  readonly finding: ShaderFinding;
+  readonly place: number;
+}
+
+/**
+ * The findings of one text by line, and those of one line by rule: the order itself says so, since `Array.sort` does
+ * not promise to keep equal ones as they stood.
+ */
+const BY_LINE_AND_RULE = Order.combine(
+  Order.mapInput(Number.Order, ({ finding }: PlacedFinding) => {
+    return finding.line;
+  }),
+  Order.mapInput(Number.Order, ({ place }: PlacedFinding) => {
+    return place;
+  }),
+);
+
+/**
+ * The findings of one text, found rule by rule, in the order they are listed.
+ */
+const listed = (findings: readonly ShaderFinding[]): readonly ShaderFinding[] => {
+  const placed = Array.map(findings, (finding, place): PlacedFinding => {
+    return {
+      finding,
+      place,
+    };
+  });
+
+  return Array.map(Array.sort(placed, BY_LINE_AND_RULE), ({ finding }) => {
+    return finding;
+  });
+};
 
 /**
  * The rules of an HLSL text: those of a file as well where it is one.
@@ -45,7 +75,7 @@ const rulesOf = ({ kind }: HlslText): readonly Rule[] => {
 };
 
 /**
- * What the rules find wrong with the HLSL of the stage, text by text, each in the order of its lines.
+ * What the rules find wrong with the HLSL of the stage, text by text, each by line and then by rule.
  */
 export const shaderFindings = (texts: readonly HlslText[]): readonly ShaderFinding[] => {
   const readings = Array.map(texts, shaderReading);
@@ -65,6 +95,6 @@ export const shaderFindings = (texts: readonly HlslText[]): readonly ShaderFindi
       });
     });
 
-    return Array.sort(findings, BY_LINE);
+    return listed(findings);
   });
 };
