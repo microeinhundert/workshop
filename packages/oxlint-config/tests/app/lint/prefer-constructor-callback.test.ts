@@ -21,10 +21,21 @@ ruleTester.run('house/prefer-constructor-callback', preferConstructorCallback, {
       output: 'const texts = Array.map(sizes, String.String);',
     },
     {
-      code: 'const texts = Array.map(sizes, (size: number) => { return String.String(size); });',
+      code: 'const texts = Array.map(sizes, (size) => { return String.String(size); });',
       errors: [ERROR],
-      name: 'a block that returns the call, of an annotated parameter',
+      name: 'a block that returns the call',
       output: 'const texts = Array.map(sizes, String.String);',
+    },
+    {
+      code: 'const textsOf = Array.map((size: number) => String.String(size));',
+      errors: [
+        {
+          message:
+            'This function only calls `String.String`. Pass `String.String` itself, which takes any value: where the annotation of the parameter is all that gives the input its type, declare the type of the function where it stands (`readonly format: (size: number) => string = String.String`).',
+        },
+      ],
+      name: 'an annotated parameter, without a fix: the constructor takes any value, and the annotation may be the only source of the type',
+      output: null,
     },
     {
       code: "import { Array, String as Text } from 'effect'; const texts = Array.map(sizes, (size) => Text.String(size));",
@@ -56,6 +67,10 @@ ruleTester.run('house/prefer-constructor-callback', preferConstructorCallback, {
     {
       code: 'const texts = Array.map(sizes, (size) => String.String(width));',
       name: 'another value',
+    },
+    {
+      code: 'const text = describe((size?: number) => String.String(size)); const other = describe((size?) => String.String(size));',
+      name: 'a parameter that may be left out, for which the constructor alone gives another value',
     },
     {
       code: 'const texts = Array.map(sizes, (size, index) => String.String(index));',
