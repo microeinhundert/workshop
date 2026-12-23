@@ -35,4 +35,12 @@ describe('isThrownDefect', () => {
   ])('$thrown is a defect: $defect', ({ defect, thrown }) => {
     assert.strictEqual(isThrownDefect(thrown), defect);
   });
+
+  it('takes a value that refuses to be looked at for no defect, instead of throwing in its turn', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+
+    revoke();
+
+    assert.isFalse(isThrownDefect(proxy));
+  });
 });

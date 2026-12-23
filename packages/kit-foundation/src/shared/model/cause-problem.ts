@@ -142,11 +142,10 @@ const causeFields = (error: Error) => {
 };
 
 /**
- * What went wrong, in a few words for a message, from the error or defect that caused it: the name and message of an
- * `Error`, then what it holds that its message does not say and its own fields (a tagged failure's `kind`, say) in
- * parentheses, or the formatted value of anything else.
+ * A thrown value in its own words with what it holds; none where a look at it throws, as every one at a revoked proxy
+ * does.
  */
-export const causeProblem = (cause: unknown) => {
+const fullProblem = Option.liftThrowable((cause: unknown) => {
   const named = wordsOf(cause);
 
   if (!Predicate.isError(cause)) {
@@ -160,4 +159,26 @@ export const causeProblem = (cause: unknown) => {
   }
 
   return pipe(named, String.concat(` (${Array.join(fields, ', ')})`));
+});
+
+/**
+ * A thrown value in its own words alone; none where a look at it throws.
+ */
+const ownWords = Option.liftThrowable(wordsOf);
+
+/**
+ * What went wrong, in a few words for a message, from the error or defect that caused it: the name and message of an
+ * `Error`, then what it holds that its message does not say and its own fields (a tagged failure's `kind`, say) in
+ * parentheses, or the formatted value of anything else. It never throws, whatever foreign code threw: an error that
+ * holds what cannot be looked at gives its own words, and such a value itself what Effect's formatter says of it.
+ */
+export const causeProblem = (cause: unknown) => {
+  return fullProblem(cause).pipe(
+    Option.orElse(() => {
+      return ownWords(cause);
+    }),
+    Option.getOrElse(() => {
+      return cut(Formatter.format(cause));
+    }),
+  );
 };

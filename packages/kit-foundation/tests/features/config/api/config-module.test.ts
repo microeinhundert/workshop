@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Path, pipe, Schema, String } from 'effect';
+import { Effect, Path, pipe, Predicate, Schema, String } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { DEMO_TOOL } from '#tests/helpers/demo-tool.ts';
@@ -137,7 +137,7 @@ layer(NodeServices.layer)('Config module', (it) => {
     });
   });
 
-  it.effect('reports a module that throws as unloadable, naming the error', () => {
+  it.effect('reports a module that throws as unloadable, naming the error and holding it', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
         'demo.config.ts': "throw new RangeError('no rules today');\n",
@@ -145,7 +145,21 @@ layer(NodeServices.layer)('Config module', (it) => {
 
       const failure = yield* loadIn(root, 'demo.config.ts').pipe(Effect.flip);
 
+      assertTrue(Predicate.isTagged(failure, 'ConfigUnloadable'));
+      assert.instanceOf(failure.cause, RangeError);
       assert.include(failure.message, 'could not be loaded: RangeError: no rules today.');
+    });
+  });
+
+  it.effect('reports a module that throws a value nothing can be read of as unloadable', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'demo.config.mjs': 'const { proxy, revoke } = Proxy.revocable({}, {});\nrevoke();\nthrow proxy;\n',
+      });
+
+      const failure = yield* loadIn(root, 'demo.config.mjs').pipe(Effect.flip);
+
+      assert.include(failure.message, 'could not be loaded: [inspection threw].');
     });
   });
 

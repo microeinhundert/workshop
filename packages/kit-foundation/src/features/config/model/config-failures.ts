@@ -1,3 +1,4 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 /**
@@ -24,14 +25,18 @@ export class ConfigNotFound extends Schema.TaggedError<
 
 /**
  * A configuration file could not be loaded: it cannot be read, is not JSON, or its module throws or has no default
- * export; or its loading died or did not finish within the deadline (`withLoadDeadline`).
+ * export; or its loading died or did not finish within the deadline (`withLoadDeadline`). Its `cause` is what the
+ * module or the loading threw.
  */
 export class ConfigUnloadable extends Schema.TaggedError<
   ConfigUnloadable,
   {
     readonly brand: unique symbol;
   }
->()('ConfigUnloadable', BROKEN_CONFIG_FIELDS) {}
+>()('ConfigUnloadable', {
+  ...BROKEN_CONFIG_FIELDS,
+  cause: ServerOnlyCause,
+}) {}
 
 /**
  * A configuration was loaded but is not a valid one: it does not decode, two files are found in the searched folder, an

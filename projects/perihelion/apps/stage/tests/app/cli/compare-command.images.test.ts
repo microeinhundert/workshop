@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
+import { assertSuccess, assertTrue, deepStrictEqual } from '@effect/vitest/utils';
 import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, Path, Schema } from 'effect';
+import { Effect, Path, Predicate, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ImagesUnlike, ImageUnreadable } from '#src/features/comparison/model/comparison-failures.ts';
@@ -122,7 +122,8 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.instanceOf(failure, ImageUnreadable);
-      assert.include(failure.message, `${notes} could not be read as an image: `);
+      assertTrue(Predicate.isError(failure.cause));
+      assert.strictEqual(failure.message, `${notes} could not be read as an image: ${failure.cause.message}`);
     });
   });
 });

@@ -62,4 +62,22 @@ describe('settledInTime', () => {
       assert.isTrue(defect === rejected);
     });
   });
+
+  it.effect('dies with a rejection that refuses to be looked at, not with the failure of the look', () => {
+    return Effect.gen(function* () {
+      const { proxy, revoke } = Proxy.revocable({}, {});
+
+      revoke();
+
+      const exit = yield* Effect.exit(
+        settledInTime(() => {
+          return rejectingWith(proxy);
+        }),
+      );
+
+      const defect = Result.getOrThrow(Exit.findDefect(exit));
+
+      assert.isTrue(defect === proxy);
+    });
+  });
 });

@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/kit-foundation",
   "private": true,
-  "description": "The configuration and command-line machinery every configurable kit of the repository shares, parameterised by the tool: finding and loading a `<tool>.config.ts` or `.json`, the `extend` chain that may only tighten, the generic part of an entry's constructor, the four configuration failures and the `Fix:` line (a loading that dies or does not finish within 5 s is unloadable), the `--config` and `--root` flags, the command line's failure report and exiting teardown, the bin's supported-environment check and compile cache, and the curated `./effect/platform-node` modules. A tool bundles it into its build; nothing depends on it at run time.",
+  "description": "The configuration and command-line machinery every configurable kit of the repository shares, parameterised by the tool: finding and loading a `<tool>.config.ts` or `.json`, the `extend` chain that may only tighten, the generic part of an entry's constructor, the four configuration failures and the `Fix:` line (a loading that dies or does not finish within 5 s is unloadable), the `--config` and `--root` flags, the command line's failure report and exiting teardown, the bin's supported-environment check, compile cache and text of a failed load, and the curated `./effect/platform-node` modules. A tool bundles it into its build; nothing depends on it at run time.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -14,6 +14,7 @@
     "./effect/platform-node": "./src/app/effect-platform-node.ts",
     "./json-printer": "./src/app/cli/json-printer.ts",
     "./kit-launcher": "./src/app/kit-launcher.mjs",
+    "./load-failure": "./src/app/load-failure.ts",
     "./supported-environment": "./src/app/supported-environment.ts"
   },
   "scripts": {
@@ -26,12 +27,12 @@
   },
   "dependencies": {
     "@effect/platform-node": "4.2.1",
+    "@microeinhundert/effect-kit": "*",
     "effect": "4.2.1"
   },
   "devDependencies": {
     "@effect/tsgo": "0.77.1",
     "@effect/vitest": "4.2.1",
-    "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",

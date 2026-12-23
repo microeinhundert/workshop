@@ -200,7 +200,7 @@ layer(SESSION_STATE_LAYER, {
     });
 
     const builtIns = Array.map(BUILT_IN_CONSTRUCTORS, (constructor) => {
-      return String.String(constructor.name);
+      return constructor.name;
     });
 
     assert.deepStrictEqual(cases, Array.sort(builtIns, Order.String));

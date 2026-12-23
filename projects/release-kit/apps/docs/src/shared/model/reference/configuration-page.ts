@@ -26,7 +26,8 @@ const naming: SectionNaming = {
         return `## \`${path}\``;
       },
       onSome: (kind) => {
-        return `## \`${path}\` with \`kind: '${Inspectable.toStringUnknown(kind)}'\``;
+        // No whitespace in the JSON of a kind that is no text: a heading ends with its line.
+        return `## \`${path}\` with \`kind: '${Inspectable.toStringUnknown(kind, 0)}'\``;
       },
     });
   },

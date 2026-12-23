@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import nodeModule from 'node:module';
+import { inspect } from 'node:util';
 
 /**
  * The launcher of a kit's command, which each kit's `bin/` holds a byte copy of beside its stand-in
@@ -57,6 +58,31 @@ const reportNotRunnable = (kit, report) => {
 };
 
 /**
+ * What a module that did not load rejected with, for the report: an error's name and message, a text as it is, and any
+ * other value as Node shows it, on one line. A module may throw a value without a prototype, for which `String` throws
+ * in its turn, and Node's 1 would then take the place of the kit's failure code. It tells what the bin's own report
+ * does (`src/app/load-failure.ts` of kit-foundation), which this file cannot import.
+ *
+ * @param {unknown} cause - What the import rejected with.
+ * @returns {string} Its text.
+ */
+const loadFailureText = (cause) => {
+  try {
+    if (typeof cause === 'string' || cause instanceof Error) {
+      return String(cause);
+    }
+
+    return inspect(cause, {
+      breakLength: Infinity,
+      compact: true,
+      customInspect: false,
+    });
+  } catch {
+    return 'a value that cannot be shown';
+  }
+};
+
+/**
  * Runs the bin from its source, resolving the kit's own entries to their sources too: Node strips the types, which
  * costs a few hundred milliseconds per run against the bundle.
  *
@@ -76,7 +102,7 @@ const runSource = (kit) => {
   return import(source.href).catch(
     /** @param {unknown} error - Why the source did not load. */
     (error) => {
-      reportNotRunnable(kit, `${kit.name} could not load its source: ${String(error)}\nFix: Run ${kit.build} and run the command again.\n`);
+      reportNotRunnable(kit, `${kit.name} could not load its source: ${loadFailureText(error)}\nFix: Run ${kit.build} and run the command again.\n`);
     },
   );
 };
@@ -127,7 +153,7 @@ export const launchKit = (kit) => {
   return import(bundle.href).catch(
     /** @param {unknown} error - Why the bundle did not load. */
     (error) => {
-      return fallBack(kit, `dist/cli.mjs could not be loaded (${String(error)})`, `A build of ${kit.name} that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run ${kit.build}.`);
+      return fallBack(kit, `dist/cli.mjs could not be loaded (${loadFailureText(error)})`, `A build of ${kit.name} that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run ${kit.build}.`);
     },
   );
 };

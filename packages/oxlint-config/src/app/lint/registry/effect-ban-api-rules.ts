@@ -78,7 +78,7 @@ export const effectBanApiRules: RuleTable = {
         allow: ['process'],
       },
     ],
-    note: "`process`: Effect ends the process only in `NodeRuntime.runMain`, after a signal or with a code other than 0 (`Runtime.errorExitCode` sets a failure's code), never after a success and never once the outputs have flushed; no module of Effect sets the environment or reads the user id or a thread's CPU time, and a module that runs before Effect loads has nothing else. `eslint/no-restricted-properties` reports `globalThis.process` in every file that does not state why it needs it, and the module of `node:process` reads every property of the global as it links, standard input included.",
+    note: "`process`: Effect ends the process only in `NodeRuntime.runMain`, after a signal or with a code other than 0 (`Runtime.errorExitCode` sets a failure's code), never after a success and never once the outputs have flushed; it offers no API that sets the environment or gives the user id or a thread's CPU time, and a module that runs before Effect loads has nothing else. `eslint/no-restricted-properties` reports `globalThis.process` in every file that does not state why it needs it, and the module of `node:process` reads every property of the global as it links, standard input included.",
     rule: noGlobalThis,
   },
   'no-ignored-timeout-option': {

@@ -32,7 +32,7 @@ export const parsePayload = Effect.fn('parsePayload')((input: string) => {
 Sources: `ai-docs/src/01_effect/04_errors/*`, https://effect.website/docs/v4/error-management/expected-errors, https://github.com/Effect-TS/effect/blob/main/migration/error-handling.md
 
 - Define: `class X extends Schema.TaggedError<X>()('X', { field: Schema.String }) {}` (schema-backed, serialisable, yieldable). `Schema.Error<X>('X')({ … })` is the untagged schema-backed variant. `Data.TaggedError('X')<{ … }>` is the non-schema form (what effect.website shows).
-- Wrap unknown causes in a `cause` field. In the repository a failure spreads `FAILURE_FIELDS`, whose `cause` never encodes; `house/no-encoded-failure-cause` bans a `Schema.Defect()` cause, which would send the wrapped error's name and message to the client. It also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`; pass the error itself.
+- Wrap unknown causes in a `cause` field. In the repository a failure spreads `FAILURE_FIELDS`, whose `cause` never encodes; `house/no-encoded-failure-cause` bans a `Schema.Defect()` cause, which would send the wrapped error's name and message to the client. It also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`; pass the error itself. A `catch` of `Effect.try`, `Effect.tryPromise` or `Result.try` whose failure holds no `cause` is reported by `house/no-discarded-failure-cause`, also where its message tells what was thrown.
 - Raise: `return yield* new X({ … })` inside generators; `Effect.fail(new X(…))` in combinator code.
 - Recover:
   - `Effect.catchTag('X', f)`, `Effect.catchTag(['X', 'Y'], f)`, `Effect.catchTags({ X: f, Y: g })`
