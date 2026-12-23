@@ -51,7 +51,7 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
   | Size of fold, beam widths | Whole | up to 0.03 | 0.06  | 0.12  | 0.25  | 0.5   |
   | ------------------------- | ----- | ---------- | ----- | ----- | ----- | ----- |
   | The photograph            | 0.28  | 0.028      | 0.028 | 0.046 | 0.071 | 0.080 |
-  | The stage                 | 0.36  | 0.032      | 0.030 | 0.046 | 0.078 | 0.129 |
+  | The stage                 | 0.38  | 0.033      | 0.030 | 0.048 | 0.082 | 0.138 |
   - The stage's whole holds the beam's own fall-off across its width too: in an even haze it is 0.20.
 
 - **A laser's sheet** shows a slice of the air a few centimetres thick, so nothing evens the folds out in it; the stage draws six tenths of their contrast there, an estimate by eye, since at the whole of it they drown the sheet's fine rays.
@@ -81,3 +81,17 @@ Each source switched off in turn, on captures at 960 by 540 with the folds above
 - **At 6.1 s** the pale band over the wall is the first two flown banks, turned on the audience: sixteen frosted washes that overlap, their light coming toward the camera, which is where the droplets throw it.
 - **Beside the beams** the picture's top is black with the heads and the lasers off: neither the fog's own floor nor spill lights it. The LED screens light no haze on the stage (`r.Lumen.TranslucencyVolume.Enable=0`).
 - **So the veil is real light in too much haze.** With the haze a hall holds and the droplets' own scattering it falls to under half, and the folds break up what is left into the washes it is made of.
+
+## The LED wall's own light in the haze
+
+Tried again in this air on 23 December 2026: a rectangle of light for each of the wall's regions and the wings, lighting the volumetric fog alone, captured at 33 s, with it and without it (means of 255).
+
+| View  | Top of the picture | Middle band | The whole picture |
+| ----- | ------------------ | ----------- | ----------------- |
+| Floor | 9 to 34            | 69 to 136   | 35 to 72          |
+| Crane | 6 to 27            | 52 to 135   | 34 to 68          |
+| Hall  | 14 to 66           | 67 to 99    | 32 to 80          |
+| Booth | 34 to 51           | 44 to 58    | 44 to 56          |
+
+- **It still reads as a veil, not as air.** It lays an even pink sheet over the picture that shows none of the folds beside it, takes the black out of the hall, and from the Floor drowns the wall's own picture, whose brightness then varies by 18 where it varied by 68. The stage leaves it out.
+- **What would have to change first.** The fog holds it in cells metres long, which even the folds out, and scatters it in one lobe; the lights cast no shadows, so the rig and the speakers cut nothing out of it.
