@@ -143,6 +143,12 @@ namespace Perihelion::PersonParts
 		{
 			TArray<HairForm::FLock> Locks;
 			const double Fine = Person.Design.Shape.Feminine;
+			/**
+			 * The skin the hairs lie on.
+			 */
+			const FForm Skin = [&Person](const FVector& Point) {
+				return HeadForm::Distance(Person.Design.Shape.Head, Point);
+			};
 
 			for (const double Side : {1.0, -1.0})
 			{
@@ -157,14 +163,23 @@ namespace Perihelion::PersonParts
 					HairForm::FLock& Lock = Locks.AddDefaulted_GetRef();
 					Lock.Width = 0.11;
 					Lock.Draw = Stream.GetFraction();
-					Lock.Depth = 0.5;
-					const double Length = Stream.FRandRange(0.55, 0.95);
+					// Deep in the hair, as it were: a brow is too fine to shine.
+					Lock.Depth = 1.0;
+					const double Length = Stream.FRandRange(0.55, 0.95) * (1.0 - 0.45 * FMath::SmoothStep(0.6, 1.0, Share));
 
 					for (int32 Point = 0; Point < 3; ++Point)
 					{
-						const FVector At = OnFace(Person, FVector(Root.X, 12.0, Root.Z) + Way.GetSafeNormal() * Length * Point / 2.0) + FVector(0.0, 0.02 + 0.05 * Point, 0.0);
+						// Laid on along the skin's own slope: seen from before, the temple falls away too steeply.
+						FVector At = Root + Way.GetSafeNormal() * Length * Point / 2.0;
+
+						for (int32 Step = 0; Step < 4; ++Step)
+						{
+							At -= FormMesher::Facing(Skin, At) * Skin(At);
+						}
+
+						At += FormMesher::Facing(Skin, At) * (0.02 + 0.04 * Point);
 						Lock.Points.Add(FVector(At.X * Side, At.Y, At.Z));
-						Lock.Facings.Add(FVector(0.25 * Side, 0.95, 0.1).GetSafeNormal());
+						Lock.Facings.Add(FormMesher::Facing(Skin, At) * FVector(Side, 1.0, 1.0));
 					}
 				}
 			}

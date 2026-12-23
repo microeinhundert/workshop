@@ -304,7 +304,7 @@ namespace Perihelion::HeadForm
 
 	FVector Brow(const double Share)
 	{
-		return FVector(FMath::Lerp(1.35, 5.15, Share), 12.0, 1.5 + 0.36 * FMath::Sin(UE_DOUBLE_PI * FMath::Pow(Share, 1.5)) - 0.3 * Share);
+		return FVector(FMath::Lerp(1.35, 4.85, Share), 12.0, 1.5 + 0.36 * FMath::Sin(UE_DOUBLE_PI * FMath::Pow(Share, 1.5)) - 0.3 * Share);
 	}
 
 	double ScalpDepth(const FVector& Point, const double Receding)
