@@ -81,6 +81,17 @@ static const int ConfettiBeamRows = 6;
 static const int ConfettiBeamWords = 16;
 
 /**
+ * How many rows of four numbers hold a stretch of a laser's figure (`StageConfettiLasers.ush`).
+ */
+static const int ConfettiLaserRows = 4;
+
+/**
+ * How many stretches a cell names at most: a fan a degree a stretch passes a cell with a dozen a few metres from its
+ * projector, and four fans that cross there fill the list.
+ */
+static const int ConfettiLasersNear = 63;
+
+/**
  * How many pixels wide the blocks are by which a picture's depth is kept for the next.
  */
 static const int ConfettiCoverPixels = 4;

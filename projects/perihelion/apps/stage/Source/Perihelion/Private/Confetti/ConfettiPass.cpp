@@ -18,6 +18,7 @@
 #include "ConfettiCannons.h"
 #include "ConfettiFall.h"
 #include "FixturePersonality.h"
+#include "LaserBeams.h"
 #include "RigLights.h"
 #include "ShowParameters.h"
 #include "Stage/StagePassShader.h"
@@ -168,6 +169,9 @@ namespace Perihelion
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Beams)
 			SHADER_PARAMETER(int32, BeamCount)
 			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<uint>, BeamsNear)
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Lasers)
+			SHADER_PARAMETER(int32, LaserCount)
+			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<uint>, LasersNear)
 			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture3D<float4>, RoundRed)
 			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture3D<float4>, RoundGreen)
 			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture3D<float4>, RoundBlue)
@@ -194,6 +198,9 @@ namespace Perihelion
 		BEGIN_SHADER_PARAMETER_STRUCT(FConfettiLit, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Beams)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, BeamsNear)
+		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Lasers)
+		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, LasersNear)
+		SHADER_PARAMETER(FVector2f, LaserBeam)
 		SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float4>, RoundRed)
 		SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float4>, RoundGreen)
 		SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float4>, RoundBlue)
@@ -411,6 +418,10 @@ namespace Perihelion
 			FConfettiLit Lit;
 			Lit.Beams = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Beams"), Frame.Beams);
 			Lit.BeamsNear = GraphBuilder.CreateSRV(BeamsNear);
+			FRDGBuffer* const LasersNear = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), Cells.X * Cells.Y * Cells.Z * (ConfettiLasersNear + 1)), TEXT("Perihelion.Confetti.LasersNear"));
+			Lit.Lasers = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Lasers"), Frame.Lasers);
+			Lit.LasersNear = GraphBuilder.CreateSRV(LasersNear);
+			Lit.LaserBeam = FVector2f(LaserBeams::Personality.BeamDiameterMetres, LaserBeams::Personality.DivergenceRadians);
 			Lit.RoundRed = GraphBuilder.CreateTexture(RoundDesc, TEXT("Perihelion.Confetti.RoundRed"));
 			Lit.RoundGreen = GraphBuilder.CreateTexture(RoundDesc, TEXT("Perihelion.Confetti.RoundGreen"));
 			Lit.RoundBlue = GraphBuilder.CreateTexture(RoundDesc, TEXT("Perihelion.Confetti.RoundBlue"));
@@ -425,6 +436,9 @@ namespace Perihelion
 				Parameters->Beams = Lit.Beams;
 				Parameters->BeamCount = Frame.Images ? Frame.Beams.Num() / ConfettiBeamRows : 0;
 				Parameters->BeamsNear = GraphBuilder.CreateUAV(BeamsNear);
+				Parameters->Lasers = Lit.Lasers;
+				Parameters->LaserCount = Frame.Reaches ? Frame.Lasers.Num() / ConfettiLaserRows : 0;
+				Parameters->LasersNear = GraphBuilder.CreateUAV(LasersNear);
 				Parameters->RoundRed = GraphBuilder.CreateUAV(Lit.RoundRed);
 				Parameters->RoundGreen = GraphBuilder.CreateUAV(Lit.RoundGreen);
 				Parameters->RoundBlue = GraphBuilder.CreateUAV(Lit.RoundBlue);

@@ -83,6 +83,26 @@ namespace Perihelion::SmokePlume
 		constexpr double Spacing = 1.1;
 
 		/**
+		 * How far apart a jet's own eddies follow one another, in its deviations: a width and a half.
+		 */
+		constexpr double WrithingSpacing = 6.0;
+
+		/**
+		 * The quickest of them told apart, seconds from one to the next.
+		 */
+		constexpr double QuickestWrithing = 0.01;
+
+		/**
+		 * How far they throw it aside, in its deviations.
+		 */
+		constexpr double WrithingAside = 0.45;
+
+		/**
+		 * How far they swell and pinch it, as a share of its width.
+		 */
+		constexpr double WrithingSwell = 0.2;
+
+		/**
 		 * How fast the hall's eddies carry smoke to and fro, metres a second, on the level.
 		 */
 		constexpr double EddySpeed = 0.3;
@@ -246,6 +266,52 @@ namespace Perihelion::SmokePlume
 		}
 
 		/**
+		 * What a jet's own eddies do to the smoke that left at a moment.
+		 */
+		struct FWrithing
+		{
+			/**
+			 * How far they have thrown it to the side, -1 to 1.
+			 */
+			double Side = 0.0;
+
+			/**
+			 * How far up.
+			 */
+			double Up = 0.0;
+
+			/**
+			 * How far they have swollen it, or pinched it below 0.
+			 */
+			double Swollen = 0.0;
+		};
+
+		/**
+		 * What they do where they follow one another after so many seconds. The eddies of a jet grow with it, two of
+		 * them rolling up into one on the way, so each size of them is a beat twice as slow as the one before, and the
+		 * smoke goes over from beat to beat as it widens.
+		 */
+		FWrithing WrithingOf(const int32 Place, const double Into, const double Apart)
+		{
+			const double Size = FMath::Log2(FMath::Max(Apart / QuickestWrithing, 1.0));
+			const int32 Smaller = FMath::FloorToInt32(Size);
+			FWrithing Sum;
+
+			for (const int32 Beat : {Smaller, Smaller + 1})
+			{
+				const double Weight = 1.0 - FMath::Abs(Size - Beat);
+				const double Turned = UE_DOUBLE_TWO_PI * (Into / (QuickestWrithing * FMath::Pow(2.0, Beat)) + ChanceOf(Place, 10 + Beat));
+				// No two eddies are alike, so none follows the last at quite the same distance.
+				const double Phase = Turned + 0.9 * FMath::Sin(0.37 * Turned);
+				Sum.Side += Weight * FMath::Sin(Phase);
+				Sum.Up += Weight * FMath::Sin(0.71 * Phase + 1.0);
+				Sum.Swollen += Weight * FMath::Sin(0.83 * Phase + 2.6);
+			}
+
+			return Sum;
+		}
+
+		/**
 		 * One moment's smoke of a burst: where it is and how far it has spread.
 		 */
 		struct FParcel
@@ -266,13 +332,19 @@ namespace Perihelion::SmokePlume
 			double Speed = 0.0;
 
 			/**
-			 * The deviation of its smoke level, and up and down.
+			 * The deviation of its smoke on the level.
 			 */
 			double Across = 0.0;
+
 			/**
 			 * The deviation up and down.
 			 */
 			double Upright = 0.0;
+
+			/**
+			 * What its deviation on the level would be had its own eddies neither swollen nor pinched it.
+			 */
+			double Even = 0.0;
 
 			/**
 			 * How long the hall's eddies have had it.
@@ -306,7 +378,11 @@ namespace Perihelion::SmokePlume
 			// It takes in air three times as fast behind the wave.
 			const double Jet = DeviationShare * Station.Radius;
 			const double Swallowed = Behind > 0.0 ? 2.0 * FMath::Max(Jet - DeviationShare * StationAt(Path, Overtaken).Radius, 0.0) : 0.0;
-			const double Own = (Jet + Swallowed) * (1.0 + 0.45 * Head);
+			const FWrithing Writhing = WrithingOf(Place, Into, WrithingSpacing * Jet / Station.Speed);
+			const double Even = (Jet + Swallowed) * (1.0 + 0.45 * Head);
+			// A jet's own eddies die as it does.
+			const double Own = Even * (1.0 + WrithingSwell * Writhing.Swollen * FMath::Exp(-0.5 * Parcel.HungSeconds));
+			Parcel.Even = FMath::Sqrt(FMath::Square(Even) + FMath::Square(SpreadBy(EddySpeed, Parcel.HungSeconds)));
 			Parcel.Across = FMath::Sqrt(FMath::Square(Own) + FMath::Square(SpreadBy(EddySpeed, Parcel.HungSeconds)));
 			Parcel.Upright = FMath::Sqrt(FMath::Square(Own) + FMath::Square(SpreadBy(UprightEddySpeed, Parcel.HungSeconds)));
 
@@ -315,12 +391,11 @@ namespace Perihelion::SmokePlume
 			const double Lifted = Lift * (1.0 - FMath::Exp(-0.25 * (AgeSeconds - Flown) / Lift));
 			const FVector Drifted = HallDrift * (Parcel.HungSeconds + 0.4 * (AgeSeconds - Parcel.HungSeconds));
 
-			// A jet wanders about its line by a part of its width, and a cloud goes with the eddy it hangs in.
-			const double Phase = UE_DOUBLE_TWO_PI * ChanceOf(Place, 0) + 2.2 * Into;
+			// A cloud goes with the eddy it hangs in.
 			const double Turn = UE_DOUBLE_TWO_PI * ChanceOf(Place, 1) + 0.3 * Into;
 			const FVector Side(Ahead.Z, 0.0, -Ahead.X);
 			const FVector Upward = Station.Rise * -Ahead + FMath::Sqrt(FMath::Max(1.0 - FMath::Square(Station.Rise), 0.0)) * FVector::YAxisVector;
-			const FVector Wandered = 0.22 * Own * (FMath::Sin(Phase) * Side + FMath::Sin(0.71 * Phase + 1.0) * Upward);
+			const FVector Wandered = WrithingAside * Own * (Writhing.Side * Side + Writhing.Up * Upward);
 			const FVector Eddied = 0.22 * Parcel.HungSeconds / (1.0 + Parcel.HungSeconds / 25.0) * FVector(FMath::Cos(Turn), 0.25 * FMath::Sin(1.7 * Turn), FMath::Sin(Turn));
 
 			Parcel.Middle = Station.Ahead * Ahead + (Station.Up + Lifted) * FVector::YAxisVector + Drifted + Wandered + Eddied;
@@ -446,7 +521,7 @@ namespace Perihelion::SmokePlume
 				}
 
 				const FParcel Parcel = ParcelAt(Machine, Place, Age, Into, Lasts - Into);
-				const double Fits = 1.0 - FMath::Abs(LevelFor(Parcel.Across, Parcel.Speed) - Level);
+				const double Fits = 1.0 - FMath::Abs(LevelFor(Parcel.Even, Parcel.Speed) - Level);
 
 				if (Fits <= 0.0)
 				{

@@ -156,6 +156,39 @@ float StageConfettiSpread(float First, float Second)
 }
 
 /**
+ * How many stacks a shot is loaded in, forty to a barrel, some five hundred pieces in each: they are cut through many
+ * sheets at once and loaded as they were cut, leaf on leaf. A piece's number, which gives its barrel by turns, gives
+ * its stack the same way.
+ */
+static const int StageConfettiStacks = 960;
+
+/**
+ * How far a piece has come loose of its stack by the time it is on its own, 0 to 1: most hold together to the end, and
+ * those on the outside are torn off in the barrel.
+ */
+float StageConfettiLoose(int Piece)
+{
+	const float Chance = StageConfettiChance(Piece + 1500000, 0);
+	return Chance * Chance;
+}
+
+/**
+ * A number in [0, 1) a piece shares with its stack, but for how far it has come loose.
+ */
+float StageConfettiShared(int Piece, int Thing)
+{
+	return lerp(StageConfettiChance(2000000 + Piece % StageConfettiStacks, Thing), StageConfettiChance(Piece, Thing), StageConfettiLoose(Piece));
+}
+
+/**
+ * The same for a way to turn, radians, where every one is as likely as another.
+ */
+float StageConfettiSharedTurn(int Piece, int Thing)
+{
+	return StageConfettiFullTurn * (StageConfettiChance(2000000 + Piece % StageConfettiStacks, Thing) + StageConfettiLoose(Piece) * (StageConfettiChance(Piece, Thing) - 0.5));
+}
+
+/**
  * How far a slug of a mass has come, metres along its aim: it shares its push with the air it swallows, so its speed is
  * the muzzle's over one and that air's mass over its own.
  */
@@ -195,18 +228,18 @@ FStageConfettiTraits StageConfettiTraitsOf(int Piece, float Load)
 	Traits.Sinks = lerp(lerp(0.35 + 0.08 * Spread, 0.5 + 0.1 * Spread, Traits.Film), 1.5 + 0.2 * Spread, IsClump);
 	Traits.Glides = lerp(lerp(0.4, 0.55, Traits.Film) * (1.0 + 0.2 * StageConfettiSpread(StageConfettiChance(Piece, 1), StageConfettiChance(Piece, 0))), 0.2, IsClump);
 	Traits.Turns = lerp(5.0 + 0.7 * Spread, 6.5 + 1.0 * Spread, Traits.Film);
-	Traits.Freed = StageConfettiSpentAt(Load) * lerp(0.5, 1.2, StageConfettiChance(Piece, 4));
+	Traits.Freed = StageConfettiSpentAt(Load) * lerp(0.5, 1.2, StageConfettiShared(Piece, 4));
 	return Traits;
 }
 
 /**
- * The way a piece heads on the level, radians: chance at first, and it wanders by some tens of degrees in as many
- * seconds.
+ * The way a piece heads on the level, radians: its stack's at first, since the leaves of one come off it lying alike,
+ * and it wanders by some tens of degrees in as many seconds.
  */
 float StageConfettiHeading(int Piece, float Seconds)
 {
-	const float First = StageConfettiFullTurn * StageConfettiChance(Piece, 5);
-	const float Second = StageConfettiFullTurn * StageConfettiChance(Piece, 6);
+	const float First = StageConfettiSharedTurn(Piece, 5);
+	const float Second = StageConfettiSharedTurn(Piece, 6);
 	return First + 0.35 * sin((0.5 + 0.4 * StageConfettiChance(Piece, 7)) * Seconds + Second) + 0.9 * sin((0.06 + 0.07 * StageConfettiChance(Piece, 7)) * Seconds + 2.0 * Second);
 }
 
@@ -257,15 +290,16 @@ float3 StageConfettiAside(float3 Way)
 }
 
 /**
- * Where a piece is in its slug: it left the barrel within the blast's thirtieth of a second, some keep up with the
- * slug's front and some trail it, and the air that rolls up round its rim makes it a cauliflower rather than a ball.
+ * Where a piece is in its slug: it left the barrel within the blast's thirtieth of a second, some stacks keep up with
+ * the slug's front and some trail it, and the air that rolls up round its rim makes it a cauliflower rather than a
+ * ball.
  */
 float3 StageConfettiInSlug(int Piece, float3 Muzzle, float3 Aim, float Load, float Seconds)
 {
-	const float Lag = StageConfettiChance(Piece, 8);
+	const float Lag = StageConfettiShared(Piece, 8);
 	const float Way = StageConfettiWay(Seconds - 0.03 * StageConfettiChance(Piece, 9), Load) * (1.0 - 0.45 * Lag * Lag);
-	const float Turned = StageConfettiFullTurn * StageConfettiChance(Piece, 10);
-	const float Off = min(sqrt(-2.0 * log(max(StageConfettiChance(Piece, 11), 1e-6))), 2.5);
+	const float Turned = StageConfettiSharedTurn(Piece, 10);
+	const float Off = min(sqrt(-2.0 * log(max(StageConfettiShared(Piece, 11), 1e-6))), 2.5);
 	const float Seed = Muzzle.x * 1.7 + Muzzle.z * 2.3;
 	const float Rolled = 1.0 + 0.22 * sin(3.0 * Turned + Seed + 2.0 * Lag) + 0.14 * sin(5.0 * Turned - 2.0 * Seed + 7.0 * Lag);
 	const float3 Side = StageConfettiAside(Aim);

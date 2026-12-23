@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "LaserBeams.h"
 #include "ShowFrame.h"
 
 /**
@@ -45,4 +46,12 @@ namespace Perihelion::ConfettiLight
 	 * The flames and the fountains that burn in a frame, two rows to each: where its light comes from, and its candela.
 	 */
 	TArray<FVector4f> FiresOf(const FShowFrame& Frame);
+
+	/**
+	 * Stretches of the lasers' figures as the shaders read them (`Shaders/StageConfettiLasers.ush`), in the stage's own
+	 * space, `ConfettiLaserRows` rows to each: the aperture, centimetres, and how far its first edge runs to the hall's
+	 * surfaces; that edge's direction and how far the other one runs; the other's direction and where its run in the
+	 * reach texture begins, counted row by row; and its flux, lumens.
+	 */
+	TArray<FVector4f> LasersOf(TConstArrayView<LaserBeams::FBeamLine> Lines);
 }

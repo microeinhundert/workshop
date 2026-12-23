@@ -156,6 +156,39 @@ void FSmokePlumeSpec::Define()
 			}
 		});
 
+		It(TEXT("writhes: its own eddies throw it to and fro and swell and pinch it every width or two, so no side of it is straight"), [this]() {
+			TArray<SmokePlume::FPuff> Puffs = ColumnOf(14.0, 15.0).FilterByPredicate([](const SmokePlume::FPuff& Puff) {
+				return Puff.Middle.Y > 0.5 && Puff.Middle.Y < 6.0;
+			});
+			Puffs.Sort([](const SmokePlume::FPuff& First, const SmokePlume::FPuff& Second) {
+				return First.Middle.Y < Second.Middle.Y;
+			});
+			double Furthest = 0.0;
+			double Widest = 0.0;
+			double Narrowest = UE_DOUBLE_BIG_NUMBER;
+			int32 Turns = 0;
+			double Side = 0.0;
+
+			for (const SmokePlume::FPuff& Puff : Puffs)
+			{
+				const double Off = Puff.Middle.X / Puff.Across;
+				const double Wide = Puff.Across / Puff.Middle.Y;
+				Furthest = FMath::Max(Furthest, FMath::Abs(Off));
+				Widest = FMath::Max(Widest, Wide);
+				Narrowest = FMath::Min(Narrowest, Wide);
+
+				if (FMath::Abs(Off) > 0.15 && Off * Side <= 0.0)
+				{
+					++Turns;
+					Side = Off;
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("From half a metre up to six it swings over %d times"), Turns), Turns >= 5);
+			TestTrue(FString::Printf(TEXT("by %.2f of its deviation"), Furthest), Furthest > 0.25 && Furthest < 0.9);
+			TestTrue(FString::Printf(TEXT("and is %.2f times as wide in one place as in another"), Widest / Narrowest), Widest > 1.3 * Narrowest);
+		});
+
 		It(TEXT("rises at a pace an eye follows and ends where the makers have it, 5 to 12 m up"), [this]() {
 			const SmokePlume::FStation AtThree = StationAt(EKind::VerticalFogger, 3.0);
 			TestTrue(FString::Printf(TEXT("Three metres after %.2f s, ten times a CO2 jet's"), AtThree.AgeSeconds), AtThree.AgeSeconds > 0.7 && AtThree.AgeSeconds < 1.6);

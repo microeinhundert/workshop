@@ -2,12 +2,14 @@
 
 #include "/Project/Perihelion/ConfettiLayout.ush"
 #include "/Project/Perihelion/ShowState.ush"
+#include "/Project/Perihelion/StageConfettiLasers.ush"
 #include "/Project/Perihelion/StageLed.ush"
 
 /**
  * The passes that find what light there is in the air the confetti falls through (`FConfettiPass`), cell by cell of a
- * coarse grid of the hall: which heads' beams cross a cell, so a piece asks only those, and what the screens, the
- * flames and the hall send there, which lights the pieces too small in the picture for the engine to light.
+ * coarse grid of the hall: which heads' beams and which stretches of the lasers' figures cross a cell, so a piece asks
+ * only those, and what the screens, the flames and the hall send there, which lights the pieces too small in the
+ * picture for the engine to light.
  */
 
 /**
@@ -135,6 +137,21 @@ int BeamCount;
 RWStructuredBuffer<uint> BeamsNear;
 
 /**
+ * The stretches of the lasers' figures, `ConfettiLaserRows` rows to one.
+ */
+StructuredBuffer<float4> Lasers;
+
+/**
+ * How many there are.
+ */
+int LaserCount;
+
+/**
+ * The stretches that cross each cell: how many, then which.
+ */
+RWStructuredBuffer<uint> LasersNear;
+
+/**
  * What light comes to each cell from round about, red, green and blue: in the first component what falls on a face on
  * the mean, lux, and in the others how much more the way it faces adds.
  */
@@ -167,6 +184,26 @@ bool IsCrossed(int Beam, float3 Middle, float Radius)
 }
 
 /**
+ * Whether a stretch of a laser's figure crosses the ball about a cell, metres.
+ */
+bool IsSwept(int Index, float3 Middle, float Radius)
+{
+	float4 Rows[ConfettiLaserRows];
+
+	for (int Row = 0; Row < ConfettiLaserRows; ++Row)
+	{
+		Rows[Row] = Lasers[ConfettiLaserRows * Index + Row];
+	}
+
+	const FStageConfettiLaser Laser = StageConfettiLaserOf(Rows);
+	const float3 Way = 0.01 * (Middle - Laser.Aperture);
+	const float Along = dot(Way, Laser.Stretch.Middle);
+	const float Half = 0.5 * Laser.Stretch.Angle;
+	const float Aside = abs(dot(Way, Laser.Stretch.Across)) - max(Along, 0.0) * tan(Half);
+	return abs(dot(Way, Laser.Stretch.Normal)) < Radius && Along > -Radius && Along < max(Laser.Stretch.Hall.x, Laser.Stretch.Hall.y) + Radius && Aside < Radius / cos(Half);
+}
+
+/**
  * Finds the light in each cell.
  */
 [numthreads(4, 4, 4)]
@@ -182,7 +219,21 @@ void Near(int3 Cell : SV_DispatchThreadID)
 	const float3 Point = float3(ConfettiGroundLow[0], 0.0, ConfettiGroundLow[1]) + (Cell + 0.5) * ConfettiCellSide;
 	const float3 InStage = 100.0 * float3(-Point.z, Point.x, Point.y);
 	const float Radius = 50.0 * sqrt(3.0) * ConfettiCellSide;
-	const int Place = ConfettiBeamWords * (Cell.x + Cells.x * (Cell.y + Cells.y * Cell.z));
+	const int Number = Cell.x + Cells.x * (Cell.y + Cells.y * Cell.z);
+	const int Place = ConfettiBeamWords * Number;
+	const int List = (ConfettiLasersNear + 1) * Number;
+	int Swept = 0;
+
+	for (int Laser = 0; Laser < LaserCount && Swept < ConfettiLasersNear; ++Laser)
+	{
+		if (IsSwept(Laser, InStage, 0.01 * Radius))
+		{
+			++Swept;
+			LasersNear[List + Swept] = uint(Laser);
+		}
+	}
+
+	LasersNear[List] = uint(Swept);
 
 	for (int Word = 0; Word < ConfettiBeamWords; ++Word)
 	{

@@ -255,7 +255,7 @@ SetFixtures {"Command":{"Fixtures":[{"Id":{"Id":3}},{"Group":{"Group":"Apron"},"
 
 ### A second session
 
-Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run, except for `GetApi`: that run's stage spoke version 1, and the answer below is a version 3 stage's, from a run of its own started with `npm run unreal:game` (22 December 2026); a [later session](#a-session-with-the-smoke-machines) has version 4's. Version 3 took a View out of `EPerihelionView` and changed nothing else, so the other answers of these sessions stand. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
+Real requests and answers, sent from Node, from a request written by hand on a socket and from a headless Chromium to a game started the same way (Unreal 5.9.0, 22 December 2026), in the order below, in one run, except for `GetApi`: that run's stage spoke version 1, and the answer below is a version 3 stage's, from a run of its own started with `npm run unreal:game` (22 December 2026); a [later session](#a-session-with-the-smoke-machines-and-the-confetti-cannons) has version 4's. Version 3 took a View out of `EPerihelionView` and changed nothing else, so the other answers of these sessions stand. `GetApi`, then a refused `SetView` from the Director's origin, without an origin and from another:
 
 ```json
 GetApi {}
@@ -387,9 +387,9 @@ A truss entry without an `Index` is taken as the first truss, where a laser entr
 
 A batch wraps whole messages, each with its `MessageName` and `Parameters`; one that holds bare requests (`{"RequestId": …, "URL": …}`) goes unanswered, as an earlier run of the same day showed.
 
-### A session with the smoke machines
+### A session with the smoke machines and the confetti cannons
 
-Real requests and answers of a stage of version 4, sent with `curl` to a game started with `npm run unreal:game` (Unreal 5.9.0, 23 December 2026), in one run. Version 4 adds the smoke machines' two cues to the effects and changes nothing else, so the answers of the sessions above stand but for those two fields, which every answer to `SetShow` has now:
+Real requests and answers of a stage of version 4, sent from Python to a game started with `npm run unreal:game` (Unreal 5.9.0, 23 December 2026), in one run. Version 4 adds four fields to the effects, the smoke machines' two cues, the confetti's shot and how many pieces it throws, and changes nothing else, so the answers of the sessions above stand but for those four, which every answer to `SetShow` has now:
 
 ```json
 GetApi {}
@@ -397,5 +397,9 @@ GetApi {}
 SetTransport {"Command":{"Seconds":20,"bIsPlaying":true}}
 → 200 {"Command":{"Seconds":20,"bIsPlaying":true,"Rate":1}}
 SetShow {"Command":{"Effects":{"SmokeColumns":{"StartSeconds":{"StartSeconds":20.5}}}}}
-→ 200 {"Command":{"Clock":{"Seconds":{},"Tempo":{},"Beat":{},"Pulse":{},"Bar":{},"Phrase":{},"PhraseBeat":{},"Act":{}},"Palette":{"Primary":{},"Secondary":{}},"Cue":{"Cue":{"Focus":{},"Motif":{},"BackdropLevel":{},"Laser":{},"Gel":{}},"Level":{},"Beat":{}},"Screens":{"Look":{},"Motif":{},"MotifLevel":{},"BackdropLevel":{},"WallLevel":{}},"Effects":{"Flames":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Sparks":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"FlameLevel":{},"Jets":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"JetMask":{},"SmokeColumns":{"bIsRunning":{},"StartSeconds":{"StartSeconds":20.5},"DurationSeconds":{},"Elapsed":{}},"SmokeBed":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}}},"bAreBafflesFlownIn":{}}}
+→ 200 {"Command":{"Clock":{"Seconds":{},"Tempo":{},"Beat":{},"Pulse":{},"Bar":{},"Phrase":{},"PhraseBeat":{},"Act":{}},"Palette":{"Primary":{},"Secondary":{}},"Cue":{"Cue":{"Focus":{},"Motif":{},"BackdropLevel":{},"Laser":{},"Gel":{}},"Level":{},"Beat":{}},"Screens":{"Look":{},"Motif":{},"MotifLevel":{},"BackdropLevel":{},"WallLevel":{}},"Effects":{"Flames":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Sparks":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"FlameLevel":{},"Jets":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"JetMask":{},"SmokeColumns":{"bIsRunning":{},"StartSeconds":{"StartSeconds":20.5},"DurationSeconds":{},"Elapsed":{}},"SmokeBed":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Confetti":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"ConfettiPieces":{}},"bAreBafflesFlownIn":{}}}
+SetShow {"Command":{"Effects":{"Confetti":{"StartSeconds":{"StartSeconds":20.5}},"ConfettiPieces":{"ConfettiPieces":250000}}}}
+→ 200 {"Command":{"Clock":{"Seconds":{},"Tempo":{},"Beat":{},"Pulse":{},"Bar":{},"Phrase":{},"PhraseBeat":{},"Act":{}},"Palette":{"Primary":{},"Secondary":{}},"Cue":{"Cue":{"Focus":{},"Motif":{},"BackdropLevel":{},"Laser":{},"Gel":{}},"Level":{},"Beat":{}},"Screens":{"Look":{},"Motif":{},"MotifLevel":{},"BackdropLevel":{},"WallLevel":{}},"Effects":{"Flames":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Sparks":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"FlameLevel":{},"Jets":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"JetMask":{},"SmokeColumns":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"SmokeBed":{"bIsRunning":{},"StartSeconds":{},"DurationSeconds":{},"Elapsed":{}},"Confetti":{"bIsRunning":{},"StartSeconds":{"StartSeconds":20.5},"DurationSeconds":{},"Elapsed":{}},"ConfettiPieces":{"ConfettiPieces":250000}},"bAreBafflesFlownIn":{}}}
+SetShow {"Command":{"Effects":{"ConfettiPieces":{"ConfettiPieces":1000001}}}}
+→ 403 {"errorMessage":"Command.Effects.ConfettiPieces is 1000001, outside 0 to 1000000.","field":"Command.Effects.ConfettiPieces"}
 ```

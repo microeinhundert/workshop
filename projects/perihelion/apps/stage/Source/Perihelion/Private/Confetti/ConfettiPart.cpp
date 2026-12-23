@@ -14,6 +14,7 @@
 #include "Crowd/CrowdPart.h"
 #include "Hall/WorkingLightPart.h"
 #include "JetLights.h"
+#include "Light/LasersPart.h"
 #include "Light/RigLightsPart.h"
 #include "LightReach.h"
 #include "ScreenLuminance.h"
@@ -144,6 +145,8 @@ void UPerihelionConfettiPart::ShowLight(const FShowFrame& Frame, UPerihelionLigh
 		UPerihelionSmokePart* const Smoke = GetOwner()->FindComponentByClass<UPerihelionSmokePart>();
 		UTextureRenderTarget2D* const LetThrough = Smoke ? Smoke->LetThrough(Frame) : nullptr;
 		Fallen.Beams = Rig->LitBeams();
+		const UPerihelionLasersPart* const Lasers = GetOwner()->FindComponentByClass<UPerihelionLasersPart>();
+		Fallen.Lasers = ConfettiLight::LasersOf(Lasers ? Lasers->LitLines() : TConstArrayView<LaserBeams::FBeamLine>());
 		Fallen.BeamExtinction = static_cast<float>(StageHaze::BeamExtinction * StageHaze::Share());
 		Fallen.Images = Rig->ShownImages()->GameThread_GetRenderTargetResource();
 		Fallen.Reaches = Reach.Texture().GameThread_GetRenderTargetResource();

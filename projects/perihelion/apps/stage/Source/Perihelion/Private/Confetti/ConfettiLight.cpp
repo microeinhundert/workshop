@@ -1,7 +1,10 @@
 #include "Confetti/ConfettiLight.h"
 
+#include "ConfettiFall.h"
+#include "LightReach.h"
 #include "RigLayout.h"
 #include "Smoke/SmokeFrame.h"
+#include "StageSpace.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::ConfettiLight
@@ -60,6 +63,27 @@ namespace Perihelion::ConfettiLight
 		{
 			Rows.Add(FVector4f(Fire.Apex, 0.0f));
 			Rows.Add(FVector4f(Fire.Candelas, 0.0f));
+		}
+
+		return Rows;
+	}
+
+	TArray<FVector4f> LasersOf(const TConstArrayView<LaserBeams::FBeamLine> Lines)
+	{
+		TArray<FVector4f> Rows;
+		Rows.Reserve(ConfettiLayout::ConfettiLaserRows * Lines.Num());
+
+		for (int32 Index = 0; Index < Lines.Num(); ++Index)
+		{
+			const LaserBeams::FBeamLine& Line = Lines[Index];
+			const FVector Aperture = StageSpace::Position(Line.Start);
+			const FVector From = StageSpace::Position(Line.FromEnd) - Aperture;
+			const FVector To = StageSpace::Position(Line.ToEnd) - Aperture;
+			const FIntPoint Run = LaserBeams::RaysOf(Line, Index).Texel;
+			Rows.Add(FVector4f(FVector3f(Aperture), static_cast<float>(From.Size())));
+			Rows.Add(FVector4f(FVector3f(From.GetSafeNormal()), static_cast<float>(To.Size())));
+			Rows.Add(FVector4f(FVector3f(To.GetSafeNormal()), static_cast<float>(Run.Y * LightReachLayout::ReachWidth + Run.X)));
+			Rows.Add(FVector4f(Line.Flux.R, Line.Flux.G, Line.Flux.B, 0.0f));
 		}
 
 		return Rows;

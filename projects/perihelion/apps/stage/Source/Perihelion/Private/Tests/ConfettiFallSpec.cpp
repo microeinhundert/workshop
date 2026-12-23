@@ -117,6 +117,53 @@ void FConfettiFallSpec::Define()
 			TestTrue(FString::Printf(TEXT("The furthest piece after two seconds, %.1f m"), Furthest), Furthest < 13.0 && Furthest > 6.0);
 			TestTrue(FString::Printf(TEXT("The nearest, %.1f m"), Nearest), Nearest > 1.5);
 		});
+
+		It(TEXT("comes apart stack by stack: the cloud is thick here and thin there, and evens out as it falls"), [this]() {
+			/**
+			 * How much thicker the cloud of one barrel is about its own pieces than it would be were it even over three
+			 * metres: the pairs that share a cube of a metre over those that share one of three, for the room in it.
+			 */
+			const auto ThicknessAt = [](const double Seconds) {
+				constexpr int32 Thrown = 3000;
+				TMap<FIntVector, int32> Narrow;
+				TMap<FIntVector, int32> Wide;
+
+				for (int32 Number = 0; Number < Thrown; ++Number)
+				{
+					const int32 Index = Number * ConfettiCannons::Barrels().Num();
+					ConfettiFall::FPiece Piece = ConfettiFall::Loaded(Index);
+
+					for (int32 Step = 0; Step < StepAt(Seconds); ++Step)
+					{
+						Piece = ConfettiFall::Stepped(Index, Piece, Step, ShowLoad(), &Floor);
+					}
+
+					++Narrow.FindOrAdd(FIntVector(FMath::FloorToInt32(Piece.Place.X), FMath::FloorToInt32(Piece.Place.Y), FMath::FloorToInt32(Piece.Place.Z)));
+					++Wide.FindOrAdd(FIntVector(FMath::FloorToInt32(Piece.Place.X / 3.0), FMath::FloorToInt32(Piece.Place.Y / 3.0), FMath::FloorToInt32(Piece.Place.Z / 3.0)));
+				}
+
+				/**
+				 * The pairs that share a cube.
+				 */
+				const auto Pairs = [](const TMap<FIntVector, int32>& Cubes) {
+					double Sum = 0.0;
+
+					for (const TPair<FIntVector, int32>& Cube : Cubes)
+					{
+						Sum += static_cast<double>(Cube.Value) * (Cube.Value - 1);
+					}
+
+					return Sum;
+				};
+
+				return 27.0 * Pairs(Narrow) / FMath::Max(Pairs(Wide), 1.0);
+			};
+
+			const double Early = ThicknessAt(4.0);
+			const double Late = ThicknessAt(30.0);
+			TestTrue(FString::Printf(TEXT("Four seconds on, %.1f times an even cloud's"), Early), Early > 3.0);
+			TestTrue(FString::Printf(TEXT("Thirty seconds on, %.1f times"), Late), Late < 0.6 * Early);
+		});
 	});
 
 	Describe(TEXT("The fall"), [this]() {

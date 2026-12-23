@@ -48,6 +48,12 @@ public:
 	 */
 	void LightMotes(Perihelion::Motes::FMoteLights& Crossing) const;
 
+	/**
+	 * The stretches of light the last frame showed, by their places in the reach texture; none while the lasers are
+	 * hidden.
+	 */
+	TConstArrayView<Perihelion::LaserBeams::FBeamLine> LitLines() const;
+
 protected:
 	/**
 	 * Makes the instanced mesh, every instance hidden until a frame shows it.

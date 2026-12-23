@@ -6,8 +6,12 @@
 
 #include "Confetti/ConfettiComponent.h"
 #include "Confetti/ConfettiLight.h"
+#include "ConfettiFall.h"
+#include "LaserBeams.h"
+#include "LightReach.h"
 #include "PerihelionStage.h"
 #include "Score.h"
+#include "StageSpace.h"
 #include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -69,6 +73,30 @@ void FConfettiLightSpec::Define()
 		{
 			TestTrue(TEXT("Fire is warm and bright"), Burning[Row].X > 100.0f && Burning[Row].X > Burning[Row].Z);
 			TestTrue(TEXT("and burns over the stage's lip"), Burning[Row - 1].Y > 1.0f && Burning[Row - 1].Y < 12.0f);
+		}
+	});
+
+	It(TEXT("is the lasers' too, each stretch from its aperture between its edges, with the flux it carries"), [this]() {
+		TArray<LaserBeams::FBeamLine> Lines;
+		LaserBeams::LinesOf(Score::FrameAt(52.0), {}, Lines);
+		const TArray<FVector4f> Rows = ConfettiLight::LasersOf(Lines);
+		TestTrue(TEXT("The lasers run after the drop"), !Lines.IsEmpty());
+
+		if (!TestEqual(TEXT("Rows"), Rows.Num(), ConfettiLayout::ConfettiLaserRows * Lines.Num()))
+		{
+			return;
+		}
+
+		for (int32 Index = 0; Index < Lines.Num(); ++Index)
+		{
+			const LaserBeams::FBeamLine& Line = Lines[Index];
+			const FVector4f* const Row = &Rows[ConfettiLayout::ConfettiLaserRows * Index];
+			const FVector Aperture(Row[0].X, Row[0].Y, Row[0].Z);
+			const FIntPoint Run = LaserBeams::RaysOf(Line, Index).Texel;
+			TestEqual(TEXT("Where its first edge ends"), StageSpace::PlanPosition(Aperture + Row[0].W * FVector(Row[1].X, Row[1].Y, Row[1].Z)), Line.FromEnd, 0.01f);
+			TestEqual(TEXT("Where the other does"), StageSpace::PlanPosition(Aperture + Row[1].W * FVector(Row[2].X, Row[2].Y, Row[2].Z)), Line.ToEnd, 0.01f);
+			TestEqual(TEXT("Its run of the reach texture"), FMath::RoundToInt32(Row[2].W), Run.Y * LightReachLayout::ReachWidth + Run.X);
+			TestTrue(TEXT("Its flux"), Row[3].X == Line.Flux.R && Row[3].Y == Line.Flux.G && Row[3].Z == Line.Flux.B);
 		}
 	});
 

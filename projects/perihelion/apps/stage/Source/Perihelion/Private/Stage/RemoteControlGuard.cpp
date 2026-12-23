@@ -112,7 +112,8 @@ namespace Perihelion::RemoteControlGuard
 
 		/**
 		 * A refusal of one field: the message starts with the field's path, and the rest says why
-		 * (` is 400, outside -270 to 270.`).
+		 * (` is 400, outside -270 to 270.`). A number in it has ten digits at most (`%.10g`), so every whole number an
+		 * integer field takes is written out.
 		 */
 		FRefusal Refused(const FString& Field, const FString& Why)
 		{
@@ -188,7 +189,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (Range && (Number < Range->Lowest || Number > Range->Highest))
 				{
-					return Refused(ChannelPath, FString::Printf(TEXT(" is %g, outside %g to %g."), Number, Range->Lowest, Range->Highest));
+					return Refused(ChannelPath, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g."), Number, Range->Lowest, Range->Highest));
 				}
 			}
 
@@ -222,7 +223,7 @@ namespace Perihelion::RemoteControlGuard
 
 				if (FMath::Frac(Number) != 0.0 || Number < Lowest || Number > Highest)
 				{
-					return Refused(Path, FString::Printf(TEXT(" is %g, not a whole number from %g to %g."), Number, Lowest, Highest));
+					return Refused(Path, FString::Printf(TEXT(" is %.10g, not a whole number from %.10g to %.10g."), Number, Lowest, Highest));
 				}
 			}
 
@@ -242,7 +243,7 @@ namespace Perihelion::RemoteControlGuard
 
 			if (Range && (Number < Range->Lowest || Number > Range->Highest))
 			{
-				return Refused(Path, FString::Printf(TEXT(" is %g, outside %g to %g."), Number, Range->Lowest, Range->Highest));
+				return Refused(Path, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g."), Number, Range->Lowest, Range->Highest));
 			}
 
 			return {};
@@ -492,12 +493,12 @@ namespace Perihelion::RemoteControlGuard
 
 				if (Number < 0.0)
 				{
-					return Refused(IndexPath, FString::Printf(TEXT(" is %g, before the first head of %s"), Number, *Heads));
+					return Refused(IndexPath, FString::Printf(TEXT(" is %.10g, before the first head of %s"), Number, *Heads));
 				}
 
 				if (Number >= Size)
 				{
-					return Refused(IndexPath, FString::Printf(TEXT(" is %g, past the last head of %s"), Number, *Heads));
+					return Refused(IndexPath, FString::Printf(TEXT(" is %.10g, past the last head of %s"), Number, *Heads));
 				}
 			}
 

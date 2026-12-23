@@ -64,6 +64,11 @@ namespace Perihelion
 		FTextureRenderTargetResource* SmokeOnLights = nullptr;
 
 		/**
+		 * The stretches of the lasers' figures (`ConfettiLight::LasersOf`).
+		 */
+		TArray<FVector4f> Lasers;
+
+		/**
 		 * Every screen region by region.
 		 */
 		TArray<ConfettiLight::FRegion> Regions;

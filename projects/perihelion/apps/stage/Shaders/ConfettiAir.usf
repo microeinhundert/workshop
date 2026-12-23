@@ -4,7 +4,9 @@
 #include "/Project/Perihelion/StageBeam.ush"
 #include "/Project/Perihelion/StageConfetti.ush"
 #include "/Project/Perihelion/StageConfettiFall.ush"
+#include "/Project/Perihelion/StageConfettiLasers.ush"
 #include "/Project/Perihelion/StageConfettiStock.ush"
+#include "/Project/Perihelion/StageLaser.ush"
 
 /**
  * The passes that let the confetti fall and find what of it a picture shows (`FConfettiPass`). The first takes every
@@ -14,9 +16,10 @@
  *
  * A piece is a pixel or two wide in most of the picture, less than the engine's samplings of light, at half the
  * picture's resolution and coarser, can find: such a speck would be dark in a beam, though in truth it is the brightest
- * thing in it. So its light is worked out for the piece and not for the pixels, by every beam it is in and by what
- * comes to it from the screens, the fires and the hall (`ConfettiLight.usf`). A piece large enough is the engine's to
- * light; the pass adds what comes through it from behind. Positions are the stage plan's, metres.
+ * thing in it. So its light is worked out for the piece and not for the pixels, by every beam and every laser it is in
+ * and by what comes to it from the screens, the fires and the hall (`ConfettiLight.usf`). A piece large enough is the
+ * engine's to light; the pass adds what comes through it from behind, and the lasers, which are no lights of the
+ * engine's. Positions are the stage plan's, metres.
  */
 
 /**
@@ -430,6 +433,21 @@ StructuredBuffer<float4> Beams;
 StructuredBuffer<uint> BeamsNear;
 
 /**
+ * The stretches of the lasers' figures, `ConfettiLaserRows` rows to one.
+ */
+StructuredBuffer<float4> Lasers;
+
+/**
+ * Which of them cross each cell: how many, then which.
+ */
+StructuredBuffer<uint> LasersNear;
+
+/**
+ * A laser's beam: its diameter, metres, and its divergence, radians.
+ */
+float2 LaserBeam;
+
+/**
  * What light comes to each cell from round about, red.
  */
 Texture3D<float4> RoundRed;
@@ -604,6 +622,45 @@ float3 OfBeam(FLitPiece Piece, int Beam)
 }
 
 /**
+ * What a stretch of a laser's figure has a piece send toward the camera, nits.
+ */
+float3 OfLaser(FLitPiece Piece, int Index)
+{
+	float4 Rows[ConfettiLaserRows];
+
+	for (int Row = 0; Row < ConfettiLaserRows; ++Row)
+	{
+		Rows[Row] = Lasers[ConfettiLaserRows * Index + Row];
+	}
+
+	const FStageConfettiLaser Laser = StageConfettiLaserOf(Rows);
+	const float3 Way = 0.01 * (StageConfettiInStage(Piece.Place) - Laser.Aperture);
+
+	// The light a piece catches is what falls on all of it, so the beam is as good as widened by half its size.
+	FStageLaserSight Sight = (FStageLaserSight)0;
+	Sight.SceneDistance = 1.0;
+	Sight.PixelAngle = 0.5 * (StageConfettiLength + StageConfettiWidth);
+	Sight.bHasSmoke = HasSmoke > 0;
+	const float Landed = StageLaserLanded(Laser.Stretch, Reaches, Sight, LaserBeam, Way, 1.0);
+
+	if (Landed <= 0.0)
+	{
+		return 0.0;
+	}
+
+	const float Distance = length(Way);
+	const float3 ToLight = OnPlan(-Way) / Distance;
+
+	if (Piece.Place.y < OverHeads && IsBehindPeople(Piece.Place, ToLight))
+	{
+		return 0.0;
+	}
+
+	const float Kept = StageLaserThroughSmoke(Laser.Stretch, Sight, SmokeOnLights, StageLaserAlong(Laser.Stretch, Way), Distance) * exp(-BeamExtinction * Distance);
+	return Laser.Flux * Landed * Kept * StageConfettiShine(Piece.Stock, Piece.Seen, ToLight, Piece.ToCamera);
+}
+
+/**
  * What falls on a face that points a way on the plan of the light that comes from round about, lux.
  */
 float3 RoundOn(float3 InCells, float3 Way)
@@ -620,8 +677,15 @@ float3 ShiningOf(FLitPiece Piece)
 	const int3 Cells = int3(ConfettiCells[0], ConfettiCells[1], ConfettiCells[2]);
 	const float3 InCells = (Piece.Place - float3(ConfettiGroundLow[0], 0.0, ConfettiGroundLow[1])) / ConfettiCellSide;
 	const int3 Cell = clamp(int3(InCells), 0, Cells - 1);
-	const int Listed = ConfettiBeamWords * (Cell.x + Cells.x * (Cell.y + Cells.y * Cell.z));
+	const int Number = Cell.x + Cells.x * (Cell.y + Cells.y * Cell.z);
+	const int Listed = ConfettiBeamWords * Number;
+	const int Swept = (ConfettiLasersNear + 1) * Number;
 	float3 Sum = 0.0;
+
+	for (int Laser = 1; Laser <= int(LasersNear[Swept]); ++Laser)
+	{
+		Sum += OfLaser(Piece, int(LasersNear[Swept + Laser]));
+	}
 
 	for (int Word = 0; Word < ConfettiBeamWords; ++Word)
 	{

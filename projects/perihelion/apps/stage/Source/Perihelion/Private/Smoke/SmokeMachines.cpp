@@ -29,7 +29,7 @@ namespace Perihelion::SmokeMachines
 			.OutletDiameterMetres = 0.25,
 			.ExitSpeed = 9.5,
 			.ExcessKelvin = 4.6,
-			.FluidGramsPerSecond = 4.0,
+			.FluidGramsPerSecond = 2.5,
 			.DryingSeconds = 25.0,
 			.LongestBurstSeconds = 30.0,
 			.RecoverySeconds = 60.0,
