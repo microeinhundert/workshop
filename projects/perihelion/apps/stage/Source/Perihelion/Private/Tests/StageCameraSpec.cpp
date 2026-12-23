@@ -115,6 +115,28 @@ void FStageCameraSpec::Define()
 			}
 		});
 
+		// Who follows the camera, as the crowd does to draw the people near it in full, is told of a move once.
+		It(TEXT("tells of its move once it sees as wide as it will"), [this]() {
+			Stage->SetView({.View = EPerihelionView::Floor});
+			Stage->Tick(0.0f);
+
+			if (!TestNotNull(TEXT("The camera the player watches through"), Lens()))
+			{
+				return;
+			}
+
+			double Told = 0.0;
+			const FDelegateHandle Heard = Lens()->GetOwner()->GetRootComponent()->TransformUpdated.AddLambda([this, &Told](USceneComponent* /*Moved*/, EUpdateTransformFlags /*Flags*/, ETeleportType /*Teleport*/) {
+				Told = Lens()->GetHorizontalFieldOfView();
+			});
+			Stage->SetView({.View = EPerihelionView::FrontRow});
+			Stage->Tick(0.0f);
+			Lens()->GetOwner()->GetRootComponent()->TransformUpdated.Remove(Heard);
+
+			TestEqual(TEXT("The field of view as the move was told, degrees"), Told, static_cast<double>(Lens()->GetHorizontalFieldOfView()), 0.01);
+			TestTrue(FString::Printf(TEXT("The Front row's %.0f degrees across, over 90"), Told), Told > 90.0);
+		});
+
 		It(TEXT("cuts to another View, and moves within one"), [this]() {
 			if (!TestNotNull(TEXT("The player's camera"), Player->PlayerCameraManager.Get()))
 			{

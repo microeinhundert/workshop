@@ -408,8 +408,6 @@ void APerihelionStage::PlaceCamera()
 
 	const FViewLens ViewLens = Views::Lens(Pose, Aspect);
 	UCineCameraComponent* const Lens = Camera->GetCineCameraComponent();
-	Camera->SetActorTransform(Views::Placement(Pose));
-
 	FCameraFilmbackSettings Filmback;
 	Filmback.SensorWidth = ViewLens.SensorWidth;
 	Filmback.SensorHeight = ViewLens.SensorHeight;
@@ -420,4 +418,6 @@ void APerihelionStage::PlaceCamera()
 	Focus.FocusMethod = ECameraFocusMethod::Manual;
 	Focus.ManualFocusDistance = ViewLens.FocusDistance;
 	Lens->SetFocusSettings(Focus);
+	// Last, since who follows the camera is told of the move and asks how wide it sees.
+	Camera->SetActorTransform(Views::Placement(Pose));
 }
