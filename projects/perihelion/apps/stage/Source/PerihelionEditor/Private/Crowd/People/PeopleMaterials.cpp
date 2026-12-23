@@ -192,8 +192,8 @@ return lerp(float3(0.002, 0.002, 0.002), Eye, smoothstep(0.24, 0.285, From));
 			// leave bare, by a noise that changes each frame, which the image's temporal upscaling evens out into a
 			// soft edge.
 			Graph.Connect(MP_OpacityMask, Graph.Custom(TEXT("CrowdStrands"), CMOT_Float1, FString::Printf(TEXT("return saturate(1.25 * Cover) - 0.92 * (%s) + 0.33;"), FrameNoise), {{TEXT("Cover"), Strands.Channel(TextureChannel::Red)}}, {}));
-			Graph.Connect(MP_Roughness, Graph.Constant(0.38));
-			Graph.Connect(MP_Specular, Open * 0.45);
+			Graph.Connect(MP_Roughness, Graph.Constant(0.44));
+			Graph.Connect(MP_Specular, Open * 0.26);
 			Graph.Connect(MP_AmbientOcclusion, Open);
 			// The hair model takes the strands' way in the normal's place: down the card, from root to tip.
 			Graph.Connect(MP_Normal, Graph.Constant(FLinearColor(0.0f, 1.0f, 0.0f)));

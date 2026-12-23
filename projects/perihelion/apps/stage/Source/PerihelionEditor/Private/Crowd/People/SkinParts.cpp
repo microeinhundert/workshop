@@ -72,9 +72,10 @@ namespace Perihelion::PersonParts
 			return Point.Z > Person.Origin.Z + HeadForm::NeckCut - 0.8;
 		});
 		Shell(FBox(FVector(-62.0, -20.0, 2.0), FVector(62.0, 34.0, Person.Origin.Z + HeadForm::NeckCut + 2.0)), 0.55, 26000, [&Person](const FVector& Point) {
-			return !Person.IsHidden(Point) && Person.PastWrist(Point) < 0.9 && Point.Z < Person.Origin.Z + HeadForm::NeckCut + 0.8;
+			return !Person.IsHidden(Point) && Person.PastWrist(Point) < 2.0 && Point.Z < Person.Origin.Z + HeadForm::NeckCut + 0.8;
 		});
 
+		// The hand and the arm reach into each other by a wrist's width, so no gap opens as the hand bends.
 		FBox Hand(ForceInit);
 
 		for (const FVector(&Finger)[BodyForm::FingerPointCount] : Person.Joints.Fingers)
@@ -86,13 +87,13 @@ namespace Perihelion::PersonParts
 		}
 
 		Hand += Person.Joints.Wrist;
-		Hand = Hand.ExpandBy(2.6);
+		Hand = Hand.ExpandBy(4.2);
 
 		for (const double Side : {1.0, -1.0})
 		{
 			const FBox Mirrored(FVector(Side > 0.0 ? Hand.Min.X : -Hand.Max.X, Hand.Min.Y, Hand.Min.Z), FVector(Side > 0.0 ? Hand.Max.X : -Hand.Min.X, Hand.Max.Y, Hand.Max.Z));
 			Shell(Mirrored, 0.2, 7000, [&Person](const FVector& Point) {
-				return Person.PastWrist(Point) > -0.8;
+				return Person.PastWrist(Point) > -2.0;
 			});
 		}
 	}

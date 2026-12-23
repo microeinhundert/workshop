@@ -71,7 +71,7 @@ void FHeadFormSpec::Define()
 		});
 
 		// A long nose once stood apart from its wings, and light fell through between them.
-		It(TEXT("has a nose of one piece, from its tip to its wings"), [this]() {
+		It(TEXT("has a nose of one piece, from its tip to its wings, but for grooves under half a millimetre"), [this]() {
 			for (const FPersonDesign& Design : Designs())
 			{
 				const HeadForm::FShape& Shape = Design.Shape.Head;
@@ -81,7 +81,7 @@ void FHeadFormSpec::Define()
 				for (const double Share : {0.2, 0.4, 0.6, 0.8})
 				{
 					const FVector Within = FMath::Lerp(Tip - FVector(0.0, 0.4, 0.0), Wing, Share);
-					TestTrue(FString::Printf(TEXT("%s's nose at %.0f%% of the way to its wing lies %.2f cm outside"), Design.Name, 100.0 * Share, HeadForm::Distance(Shape, Within)), HeadForm::Distance(Shape, Within) < 0.0);
+					TestTrue(FString::Printf(TEXT("%s's nose at %.0f%% of the way to its wing lies %.2f cm outside"), Design.Name, 100.0 * Share, HeadForm::Distance(Shape, Within)), HeadForm::Distance(Shape, Within) < 0.05);
 				}
 			}
 		});

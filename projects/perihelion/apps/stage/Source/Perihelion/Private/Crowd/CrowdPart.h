@@ -33,8 +33,8 @@ enum class EUpdateTransformFlags : int32;
  *
  * The crowd is laid when play begins, from the layout's fixed seed, rather than saved with the map: the layout is a
  * pure function, and seven thousand instances with their GPU animation would otherwise be written into the map and
- * rebuilt on load. It is kept out of ray tracing (the owner's decision): its shadows come from the virtual shadow maps
- * of the lights that cast them, and Lumen sees it only on screen.
+ * rebuilt on load. It is kept out of ray tracing (the owner's decision): its shadows come from MegaLights' and Lumen's
+ * traces on screen, and from the openness each body keeps in its mesh.
  */
 UCLASS()
 class UPerihelionCrowdPart : public UPerihelionStagePart

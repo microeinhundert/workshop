@@ -48,9 +48,9 @@ namespace Perihelion::PersonParts
 				const double Seam = FMath::Abs(Turn - FMath::RoundToDouble(Turn));
 				// The front panels stand up straighter than the head they cover.
 				const double Panels = Ellipsoid(Point, FVector(0.0, 2.7 * Way, 8.4), FVector(6.9, 6.9, 5.1));
-				double Crown = Join(Person.HatDistance(Point), Panels, 1.5) + 0.05 * Bump(Seam, 0.02) * FMath::SmoothStep(3.0, 6.0, Point.Z);
+				double Crown = Join(Person.HatDistance(Point), Panels, 1.5) + 0.06 * Bump(Seam, 0.055) * FMath::SmoothStep(3.0, 6.0, Point.Z);
 				// Over the strap that sizes it the back is open.
-				Crown = Hollow(Crown, Ellipsoid(FVector(Point.X, 0.0, Point.Z), FVector(0.0, 0.0, OpeningHeight), FVector(3.3, 1000.0, 1.7)) + FMath::Max(0.0, 4.0 + Way * Point.Y), 0.2);
+				Crown = Hollow(Crown, Ellipsoid(FVector(Point.X, 0.0, Point.Z), FVector(0.0, 0.0, OpeningHeight), FVector(3.3, 1000.0, 1.7)) + FMath::Max(0.0, 4.0 + Way * Point.Y), 0.6);
 				Crown = FMath::Min(Crown, Ellipsoid(Point, FVector(0.0, -0.9, 12.5), FVector(0.8, 0.8, 0.35)));
 				// The peak, bent over its middle.
 				const double Along = Way * Point.Y;
@@ -58,7 +58,7 @@ namespace Perihelion::PersonParts
 				const double Peak = Within(Within(Ellipsoid(FVector(Point.X, Along, 0.0), FVector(0.0, 8.2, 0.0), FVector(8.2, 8.6, 1000.0)), FMath::Abs(Point.Z - Bend) - 0.16, 0.15), 5.0 - Along, 0.3);
 
 				return Join(Crown, Peak, 0.35);
-			}, Round, 0.28, 9000, EPersonSurface::Clothes, EPersonRegion::Headwear);
+			}, Round, 0.22, 12000, EPersonSurface::Clothes, EPersonRegion::Headwear);
 		}
 		else if (Person.Design.Headwear == EHeadwear::Beanie)
 		{

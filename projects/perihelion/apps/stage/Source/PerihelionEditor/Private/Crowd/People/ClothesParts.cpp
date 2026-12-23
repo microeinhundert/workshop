@@ -187,7 +187,7 @@ namespace Perihelion::PersonParts
 			const FVector At = Sheet.GetVertex(Vertex);
 			// The cut is easy over the belly and the back and as wide at a shirt's hem, close on the shoulders, and
 			// gathered at a ribbed edge.
-			double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.Joints.Shoulder.Z - 26.0, Person.Joints.Shoulder.Z - 2.0, At.Z)) * (Person.Design.Top == ETop::Tank ? 0.35 : bIsHeavy ? 1.25 : 1.0);
+			double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.Joints.Shoulder.Z - 26.0, Person.Joints.Shoulder.Z - 2.0, At.Z)) * (Person.Design.Top == ETop::Tank ? 0.35 : bIsHeavy ? 1.25 : 1.0) * (1.0 - 0.45 * Person.Design.Shape.Feminine);
 			// The collar holds its place on the neck; a hoodie's hem and cuffs draw in.
 			const bool bIsAtCollar = At.Z > Person.Joints.Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0;
 			Slack *= Person.OnArm(Person.Left(At)) > 0.0 ? (bIsHeavy ? 0.2 : 0.5) : 1.0;
