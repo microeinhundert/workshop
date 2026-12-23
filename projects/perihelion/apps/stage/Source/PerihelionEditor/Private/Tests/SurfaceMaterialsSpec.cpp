@@ -75,7 +75,8 @@ static TArray<FExpectedMaterial> Expected()
 
 	// The instances of the surface material, the stage's and the hall's surfaces, laid out in metres.
 	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::RigMaterial, StageAssets::RubberMaterial,
-		StageAssets::WallMaterial, StageAssets::WorktopMaterial};
+		StageAssets::WallMaterial, StageAssets::WorktopMaterial, StageAssets::RoofSteelMaterial, StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::ZincMaterial, StageAssets::LinerMaterial, StageAssets::SeatMaterial,
+		StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial};
 
 	for (const TCHAR* const Name : Surfaces)
 	{
@@ -136,6 +137,9 @@ static TArray<FExpectedTexture> ExpectedTextures()
 		{FloorTileRelief, {1024, 1024}, TC_Normalmap},
 		{WallPanel, {1024, 1024}, TC_BC7},
 		{WallPanelRelief, {1024, 1024}, TC_Normalmap},
+		{Formwork, {1024, 1024}, TC_BC7},
+		{FormworkRelief, {1024, 1024}, TC_Normalmap},
+		{Spangle, {256, 256}, TC_BC7},
 		{Rubber, {256, 256}, TC_BC7},
 		{RubberRelief, {256, 256}, TC_Normalmap},
 		{WeaveRelief, {256, 256}, TC_Normalmap},
@@ -378,6 +382,50 @@ void FSurfaceMaterialsSpec::Define()
 			else
 			{
 				TestTrue(FString::Printf(TEXT("%s, a dielectric, has an albedo from %.3f to %.3f"), *Expected.Name, Darkest, Brightest), Darkest >= 0.02f && Brightest <= 0.9f);
+			}
+		}
+	});
+
+	It(TEXT("gives the hall's fabric the light back that its paints and its concrete are measured to: a fifth to a quarter from concrete, a tenth from basalt grey, a twentieth from anthracite"), [this]() {
+		using namespace Perihelion;
+
+		// A paint card's figure holds the 4% its face mirrors, which the material adds itself: basalt grey's is 14%,
+		// anthracite's 8%.
+		const TPair<const TCHAR*, FFloatRange> Measured[] = {
+			{StageAssets::ConcreteMaterial, FFloatRange(0.2f, 0.26f)},
+			{StageAssets::TerraceMaterial, FFloatRange(0.18f, 0.25f)},
+			{StageAssets::FloorMaterial, FFloatRange(0.12f, 0.2f)},
+			{StageAssets::RoofSteelMaterial, FFloatRange(0.085f, 0.11f)},
+			{StageAssets::LinerMaterial, FFloatRange(0.085f, 0.11f)},
+			{StageAssets::SeatMaterial, FFloatRange(0.085f, 0.11f)},
+			{StageAssets::CeilingMaterial, FFloatRange(0.04f, 0.055f)},
+		};
+
+		for (const TPair<const TCHAR*, FFloatRange>& Surface : Measured)
+		{
+			const UMaterialInterface* const Material = Load(Surface.Key);
+			FLinearColor BaseColor;
+
+			if (TestNotNull(Surface.Key, Material) && TestTrue(TEXT("Has a base colour"), Material->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("BaseColor")), BaseColor)))
+			{
+				TestTrue(FString::Printf(TEXT("%s returns %.3f"), Surface.Key, BaseColor.GetLuminance()), Surface.Value.Contains(BaseColor.GetLuminance()));
+			}
+		}
+	});
+
+	It(TEXT("changes the ground's gloss from place to place, so a lamp's reflection breaks up on the deck and the floor"), [this]() {
+		for (const TCHAR* const Name : {Perihelion::StageAssets::DeckMaterial, Perihelion::StageAssets::FloorMaterial})
+		{
+			const UMaterialInterface* const Material = Load(Name);
+			float Change = 0.0f;
+			float Dust = 1.0f;
+
+			if (TestNotNull(Name, Material))
+			{
+				Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("BroadRoughness")), Change);
+				Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("DustAmount")), Dust);
+				TestTrue(FString::Printf(TEXT("%s's roughness changes by %.2f"), Name, Change), Change >= 0.1f);
+				TestTrue(FString::Printf(TEXT("%s's dust, %.2f, does not lie over it all"), Name, Dust), Dust <= 0.12f);
 			}
 		}
 	});

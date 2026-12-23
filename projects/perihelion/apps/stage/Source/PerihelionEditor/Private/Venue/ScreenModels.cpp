@@ -1,5 +1,7 @@
 #include "Venue/VenueModels.h"
 
+#include "HallLayout.h"
+
 namespace Perihelion::VenueModels
 {
 	namespace
@@ -38,16 +40,19 @@ namespace Perihelion::VenueModels
 		const FPanel Booth = BoothScreen();
 		Face(Screens, EScreen::Led, Booth.Centre, Booth.Width, Booth.Height);
 
-		// Each balcony's lip carries a strip along the back wall and both side walls.
+		// Each balcony's fascia carries a strip on a rail, along both sides and across the back: well before the
+		// fascia, whose Nanite mesh may stand a little farther out than modelled where the back of the hall sees it
+		// small.
 		for (int32 Balcony = 0; Balcony < BalconyCount; ++Balcony)
 		{
-			const double Height = FirstBalconyHeight + BalconySpacing * Balcony;
+			constexpr double Proud = 0.05;
+			const double Height = FirstBalconyHeight + BalconySpacing * Balcony + 0.5;
 
-			Screens.Block(FVector(0.0, Height + 0.52, BackWall - 0.52), FVector(BackBalconyWidth, 0.045, 0.04), 0.0, Strip);
+			Screens.Block(FVector(0.0, Height, HallLayout::BackStandFront - Proud), FVector(BackBalconyWidth, 0.05, 0.04), 0.0, Strip);
 
 			for (const double Side : {-1.0, 1.0})
 			{
-				Screens.Block(FVector(Side * (SideWall - 1.015), Height + 0.5, (BackWall + SideBalconyStart) / 2.0), FVector(0.04, 0.05, BackWall - SideBalconyStart), 0.0, Strip);
+				Screens.Block(FVector(Side * (HallLayout::StandFront - Proud), Height, (HallLayout::BackStandFront + SideBalconyStart) / 2.0), FVector(0.04, 0.05, HallLayout::BackStandFront - SideBalconyStart), 0.0, Strip);
 			}
 		}
 
@@ -63,13 +68,9 @@ namespace Perihelion::VenueModels
 			Face(Screens, EScreen::Canopy, FVector(0.0, Wash.Height, Wash.Z - 0.31), Wash.Length, 0.148, Backward);
 		}
 
-		// Every wall column carries an exit sign that looks across the hall.
-		for (const double Side : {-1.0, 1.0})
+		for (const FTransform& Sign : HallLayout::ExitSigns())
 		{
-			for (const double Z : WallColumns())
-			{
-				Face(Screens, EScreen::ExitSign, FVector(Side * ExitSignFace, ExitSignHeight, Z), ExitSignWidth, ExitSignTall, FPlanModel::Turn(FVector::YAxisVector, -90.0 * Side));
-			}
+			Face(Screens, EScreen::ExitSign, Sign.GetTranslation(), ExitSignWidth, ExitSignTall, Sign.GetRotation());
 		}
 
 		return Screens;

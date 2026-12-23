@@ -96,7 +96,8 @@ private:
 			It(TEXT("is the hall, the rig, the heads and the screens, and none of the light the stage draws as meshes"), [this]() {
 				const TArray<FString> Names = FLightStops(*Stage).Components();
 
-				for (const TCHAR* const Solid : {TEXT("SM_Hall"), TEXT("SM_WallColumn"), TEXT("SM_Screens"), TEXT("SM_PaCabinet"), TEXT("FixtureHeads"), TEXT("FixtureYokes"), TEXT("FixtureBases"), TEXT("LaserProjectors")})
+				for (const TCHAR* const Solid :
+					{TEXT("SM_Hall"), TEXT("SM_MainTruss"), TEXT("SM_OuterWall"), TEXT("SM_UpperTierBay"), TEXT("SM_Drape_0"), TEXT("SM_Screens"), TEXT("SM_PaCabinet"), TEXT("FixtureHeads"), TEXT("FixtureYokes"), TEXT("FixtureBases"), TEXT("LaserProjectors")})
 				{
 					TestTrue(Solid, Names.Contains(Solid));
 				}
@@ -147,7 +148,7 @@ private:
 				const LightReachCheck::FFindings Parted = LightReachCheck::Compare(MakeArrayView(&Fan, 1), Reaches, Stops);
 				TestEqual(TEXT("Apart"), Parted.Apart, 2);
 				TestEqual(TEXT("Named"), Parted.Named.Num(), 2);
-				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
+				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_OuterWall")));
 			});
 
 			It(TEXT("stops a ray on the back wall where the drawings have it, and passes over a piece it is told to"), [this]() {
@@ -157,8 +158,8 @@ private:
 
 				if (TestTrue(TEXT("Something is met"), Wall.IsSet()))
 				{
-					TestEqual(TEXT("The back wall, metres"), Wall->Distance, VenueLayout::BackWall - Start.Z, 0.05);
-					TestEqual(TEXT("It is the hall's"), Wall->Piece.Component->GetName(), FString(TEXT("SM_Hall")));
+					TestEqual(TEXT("The back wall, metres"), Wall->Distance, VenueLayout::HallEnd - Start.Z, 0.05);
+					TestEqual(TEXT("It is the outer wall's"), Wall->Piece.Component->GetName(), FString(TEXT("SM_OuterWall")));
 					TestFalse(TEXT("Met again where it is passed over"), Stops.First(Start, FVector::ZAxisVector, 100.0, Wall->Piece).IsSet());
 				}
 			});

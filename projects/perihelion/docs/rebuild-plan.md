@@ -156,15 +156,15 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
 | Ribbon screens      | the flown battens' screens                                                                                             |
 | Riser edge lights   | strips along the risers' edges                                                                                         |
 | Deck and its rubber | the stage deck and its rubber edges                                                                                    |
-| Hall floor          | sealed concrete, dark grey, saw-cut in 2 m bays                                                                        |
-| Roof steel          | satin dark grey paint (albedo .06), dust on every upper face                                                           |
-| Ceiling             | the roof deck's underside, matte near-black (.035), under dust                                                         |
-| Liner sheet         | the outer walls' ribbed sheet, satin black (.035)                                                                      |
+| Hall floor          | sealed concrete, grey (.15), saw-cut in 2 m bays, polished where people walk and dull where the sealer has gone        |
+| Roof steel          | satin basalt grey paint (albedo .10), dust on every upper face                                                         |
+| Ceiling             | the roof deck's underside, anthracite coil coating gone matte (.05)                                                    |
+| Liner sheet         | the outer walls' ribbed sheet, satin basalt grey (.10)                                                                 |
 | Fair-faced concrete | light grey (.22), cast in panels of 2 × 2.5 m with their joints and tie holes, clouded and run, scuffed to knee height |
-| Terrace concrete    | the stands' precast steps, darker (.13), trodden pale and scuffed                                                      |
+| Terrace concrete    | the stands' precast steps, darker (.20), trodden pale and scuffed                                                      |
 | Side walls          | black acoustic panels behind the balconies' last rows                                                                  |
 | Zinc                | ducts, gratings, trays, rails and nosings: hot-dipped steel, its crystals showing, dull, dusty on top                  |
-| Seat shell          | dark blue-grey polypropylene, scratched pale by use                                                                    |
+| Seat shell          | basalt grey polypropylene (.10), scratched pale by use                                                                 |
 | Door paint          | satin dark grey, scratched and handled                                                                                 |
 | Drapes              | black wool serge, the baffles' cloth                                                                                   |
 | Balcony strips      | light strips in channels along the stands' fascias                                                                     |
@@ -198,7 +198,7 @@ How they look; section 2 says what produces each.
   | Strips under the nosings of the stands' aisles | 816   | 100 cd/m² on 50 × 1.5 cm, a half aisle each (own figure)  |
   | The twin batten in each vomitory               | 6     | 9,000 lm at 4,000 K, out of the hall's sight (own figure) |
 
-- **The working light**: the hall's 143 house lights of 28,600 lm, a share of it up at the roof, and 96 battens of 2,500 lm under the balconies, all at 5,000 K: about 140 to 200 lx on the floor. They are dark in a show and not in the scene then (`Perihelion.WorkingLight`, a share of their full light).
+- **The working light**: every third house light along each catwalk, 43 of the 143, with 28,600 lm each in a reflector that is even over 24° and ends at 68°, a tenth of it up at the roof, and 96 battens of 2,500 lm under the balconies, all at 5,000 K. On the audience floor that is about 60 lx on the mean, in pools of about 100 lx with 20 between them, and half of what falls on a place comes from its nearest lamp, so what stands there throws a shadow. All 143 together would throw none: no lamp would give a place more than a twentieth of its light. The lamps' glass glows while they burn. They are dark in a show and not in the scene then (`Perihelion.WorkingLight`, a share of their full light).
 - **The image**: strong bloom around every light, a contrast that rises with the frame's peak brightness, a vignette (.86), a filmic (ACES) tone curve; bloom weakens by a quarter while the pyro burns.
 
 ### (f) Crowd and performer
@@ -434,5 +434,6 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **One law throughout**: the German ordinance on places of assembly gives the exits' widths, the steps, rows and guards. What it asks, with its sources and what no source gives, is in [`research/arena-hall.md`](research/arena-hall.md).
     - **Light stops at the hall's steel and passes its gaps**: a grating is bars, a railing is tubes, and no opening is a texture. The perforations real decks and sheets of this kind have are backed with fleece, so no light passes them and none are drawn.
     - **Where the lasers' zones are judged**, the room is still closed by the planes of the clear height and of the floor's sides (`VenueLayout::CeilingHeight`, `SideWall`), since a projector knows no steel; the light itself ends where the renderer's scene has it (decision 14).
+    - **The building is grey, not black.** What stands behind the rows is seen by what it returns of the show's light, and black paint returns a twenty-fifth of it. So the fascias are fair-faced concrete, and the steel, the sheet and the seats basalt grey, each with the light reflectance its kind is measured to. No light was added to show them.
     - **No real venue is copied**: every measure is one such halls share, or is the stage's own.
     - **The parts of it**: `HallLayout.h` holds the measures, `Source/PerihelionEditor/Private/Hall/` the meshes, and the hall part places them. `Perihelion.HallLayout` and `Perihelion.HallMeshes` hold them to this sheet.

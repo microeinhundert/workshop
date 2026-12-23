@@ -54,6 +54,19 @@ What the hall's roof, walls, stands and working lights (`Source/Perihelion/Publi
 - **Fair-faced concrete** shows its tie holes whatever closes them, and with frame formwork their places follow the frames ([Baunetz Wissen](https://www.baunetzwissen.de/gerueste-und-schalungen/fachwissen/wand--deckenschalungen/ankerloecher-und-verschlusstechniken-4821834)). No page read gives the grid's measures: a maker's manual says only that two ties do for the height of a panel (search result, Doka's Framax manual), so the stage's panels of 2 × 2.5 m with two ties across and two up are an **own figure**.
 - **Drapes.** Stage molton weighs 300 to 325 g/m² and "does not shine or reflect the light"; wool serge 500 or 800 g/m², αw 0.70 to 0.85 ([Gerriets](https://www.gerriets.com/au/page/clear-the-stage-for-the-molton)). Makers of arena masking close off unused upper tiers, half houses, vomitories and service openings with it ([Tiffin Scenic](https://tiffinscenic.com/athletic-performance-rigging/arena-masking-reduction-systems/)).
 
+### How much light the surfaces return
+
+| Surface                     | Of the light on it, returned | Source                                                                                            |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| Light grey concrete         | 25 %                         | [IES's table of wall reflectances](https://help.iesve.com/ve2021/appendix_a___tables.htm)         |
+| Dark grey concrete          | 20 %                         | the same table                                                                                    |
+| Cement screed               | 45 %                         | the same source's table of floors                                                                 |
+| Basalt grey paint, RAL 7012 | 14.1 %                       | (search result, [a colour chart](https://www.ralcolorchart.com/ral-classic/ral-7012-basalt-grey)) |
+| Anthracite paint, RAL 7016  | 8.1 %                        | [the same chart](https://www.ralcolorchart.com/ral-classic/ral-7016-anthracite-grey)              |
+| Jet black paint, RAL 9005   | 4.2 %                        | [the same chart](https://www.ralcolorchart.com/ral-classic/ral-9005-jet-black)                    |
+
+A paint's figure is taken to hold the 4 % its face mirrors at any colour, which a renderer adds itself, since jet black returns hardly more than that: the stage's albedos are the chart's less .04 (an inference; no page read says how the chart was measured). No page read gives the figure of a stand's seat, of a sealed floor, or of galvanised steel. The sealed floor's .15 is an **own figure** under dark concrete's.
+
 ### Doors and escape
 
 - **Width.** 1.20 m for every 200 people, in steps of 0.60 m, nothing narrower than 1.20 m ([BY, section 7](https://www.gesetze-bayern.de/Content/Document/BayVStaettV-7)). The floor's 7,198 people need 43.2 m, such as 18 doors of 2.40 m.
@@ -85,4 +98,4 @@ No page read gives the light of a concourse or a vomitory's mouth during a show,
 ## Open
 
 - **Standards and tables to read themselves:** DIN 4844-1 and EN 1838 (the signs' luminance and size), EN 12845 (the sprinklers' spacing), a load table of the 135/310 deck (a span of 6 m), and an arena's own rigging plan.
-- **No source found** for how bright a vomitory's mouth is in a show, how a roof's steel is painted (near black and dark grey are both the design's choice), or which share of a sold-out hall sits in the tiers.
+- **No source found** for how bright a vomitory's mouth is in a show, how a roof's steel is painted (its basalt grey is the design's choice), or which share of a sold-out hall sits in the tiers.

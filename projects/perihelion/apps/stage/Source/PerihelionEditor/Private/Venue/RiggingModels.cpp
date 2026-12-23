@@ -87,7 +87,7 @@ namespace Perihelion::VenueModels
 		constexpr double FlangeWidth = 0.42;
 
 		/**
-		 * A carrier beam across the hall under the roof: an I-beam 83 m long, its web 36 cm deep.
+		 * A carrier beam across the hall under the rigging grid: an I-beam 83 m long, its web 36 cm deep.
 		 */
 		void Carrier(FPlanModel& Steel, const double Z)
 		{
@@ -105,11 +105,35 @@ namespace Perihelion::VenueModels
 		constexpr double HoistBodyHeight = 0.32;
 
 		/**
-		 * A chain hoist under a carrier: a beam clamp gripping the bottom flange's edges with its spindle and handle
-		 * across, a shackle down to the hoist's top hook, and the hoist (its motor drum, its gearbox, its control box
-		 * and its chain bag), the chain leaving it at the anchor's height.
+		 * What a hoist hangs from where a roof truss passes over it: two bars under the truss's bottom chords, held up
+		 * to them by a half coupler round each, the hoist's top hook on a pin between them.
 		 */
-		void Pick(FPlanModel& Steel, const double X, const double Z)
+		void TrussClamp(FPlanModel& Steel, const double X, const double Z)
+		{
+			const FTrussSection Section = TrussSection(ETrussSection::Standard);
+			const double Chord = RoofHeight - Section.Height / 2.0;
+			const double Truss = FirstRoofTrussZ + RoofTrussSpacing * FMath::RoundToDouble((Z - FirstRoofTrussZ) / RoofTrussSpacing);
+			constexpr double BarHeight = 0.05;
+			const double Under = Chord - Section.ChordRadius - BarHeight / 2.0;
+
+			for (const double Side : {-1.0, 1.0})
+			{
+				Steel.Block(FVector(X + 0.03 * Side, Under, Truss), FVector(0.012, BarHeight, Section.Depth + 0.16), 0.003, Coated);
+
+				for (const double Half : {-0.5, 0.5})
+				{
+					Steel.Ring(FVector(X + 0.03 * Side, Chord, Truss + Half * Section.Depth), FVector::XAxisVector, Section.ChordRadius + 0.005, 0.007, Machined);
+				}
+			}
+
+			Steel.Rod(FVector(X - 0.05, Under, Z), FVector(X + 0.05, Under, Z), 0.009, Machined);
+		}
+
+		/**
+		 * A beam clamp on a carrier's bottom flange, gripping its edges with its spindle and handle across, and the
+		 * shackle down to a hoist's top hook.
+		 */
+		void CarrierClamp(FPlanModel& Steel, const double X, const double Z)
 		{
 			const double FlangeUnder = RoofHeight - FlangeOffset - FlangeThickness / 2.0;
 			const double BodyTop = AnchorHeight + HoistBodyHeight;
@@ -128,6 +152,25 @@ namespace Perihelion::VenueModels
 
 			// The shackle from the clamp's eye to the hoist's top hook.
 			Steel.Ring(FVector(X, (ClampBody + BodyTop) / 2.0 - 0.01, Z), FVector::ZAxisVector, 0.03, 0.008, Machined);
+		}
+
+		/**
+		 * A chain hoist at its anchor, on a clamp under a carrier or under the roof truss that passes there: its motor
+		 * drum, its gearbox, its control box and its chain bag, the chain leaving it at the anchor's height.
+		 */
+		void Pick(FPlanModel& Steel, const double X, const double Z)
+		{
+			const double BodyTop = AnchorHeight + HoistBodyHeight;
+
+			if (HangsFromRoofTruss(Z))
+			{
+				TrussClamp(Steel, X, Z);
+			}
+			else
+			{
+				CarrierClamp(Steel, X, Z);
+			}
+
 			Steel.Ring(FVector(X, BodyTop + 0.02, Z), FVector::XAxisVector, 0.024, 0.009, Machined);
 
 			// The hoist: the motor's drum along the beam with its two cooling ribs, the gearbox at one end, the control

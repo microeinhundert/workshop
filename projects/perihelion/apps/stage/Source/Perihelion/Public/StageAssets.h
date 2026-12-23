@@ -95,7 +95,7 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* SpineLedMaterial = TEXT("M_SpineLed");
 
 	/**
-	 * The roof's underside (the ceiling plane).
+	 * The underside of the roof's deck.
 	 */
 	inline constexpr const TCHAR* CeilingMaterial = TEXT("M_Ceiling");
 
@@ -130,9 +130,54 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* FloorMaterial = TEXT("M_Floor");
 
 	/**
-	 * The hall's side walls.
+	 * The acoustic panels of the walls behind the balconies.
 	 */
 	inline constexpr const TCHAR* WallMaterial = TEXT("M_Wall");
+
+	/**
+	 * The roof's steel, satin dark grey paint.
+	 */
+	inline constexpr const TCHAR* RoofSteelMaterial = TEXT("M_RoofSteel");
+
+	/**
+	 * The hall's fair-faced concrete, cast in panels: the wall round the floor and the stair towers.
+	 */
+	inline constexpr const TCHAR* ConcreteMaterial = TEXT("M_Concrete");
+
+	/**
+	 * The stands' precast terraces.
+	 */
+	inline constexpr const TCHAR* TerraceMaterial = TEXT("M_Terrace");
+
+	/**
+	 * The hall's galvanised steel: rails, gratings, ducts and trays.
+	 */
+	inline constexpr const TCHAR* ZincMaterial = TEXT("M_Zinc");
+
+	/**
+	 * The outer walls' ribbed sheet, satin black.
+	 */
+	inline constexpr const TCHAR* LinerMaterial = TEXT("M_Liner");
+
+	/**
+	 * The seats' shells.
+	 */
+	inline constexpr const TCHAR* SeatMaterial = TEXT("M_Seat");
+
+	/**
+	 * The doors' paint.
+	 */
+	inline constexpr const TCHAR* DoorMaterial = TEXT("M_Door");
+
+	/**
+	 * The opal lenses of the stands' step lights, lit whatever the show does.
+	 */
+	inline constexpr const TCHAR* StepLensMaterial = TEXT("M_StepLens");
+
+	/**
+	 * The glass of the hall's lamps while they burn.
+	 */
+	inline constexpr const TCHAR* LampLensMaterial = TEXT("M_LampLens");
 
 	/**
 	 * The booth's desk top.
@@ -216,24 +261,214 @@ namespace Perihelion::StageAssets
 	PERIHELION_API FString TrussMesh(const VenueLayout::FTrussType& Type);
 
 	/**
-	 * The hall: floor, rake, back and side walls, balconies.
+	 * The ground the audience stands on: the floor, the rake and the wall at its back.
 	 */
 	inline constexpr const TCHAR* HallMesh = TEXT("SM_Hall");
 
 	/**
-	 * One roof girder with its flanges, the hall's length, instanced 11 times.
+	 * One of the roof's main trusses.
 	 */
-	inline constexpr const TCHAR* RoofGirderMesh = TEXT("SM_RoofGirder");
+	inline constexpr const TCHAR* MainTrussMesh = TEXT("SM_MainTruss");
 
 	/**
-	 * One crossed pair of roof braces between two girders, instanced 120 times.
+	 * One beam of the rigging grid.
 	 */
-	inline constexpr const TCHAR* RoofBraceMesh = TEXT("SM_RoofBrace");
+	inline constexpr const TCHAR* RiggingBeamMesh = TEXT("SM_RiggingBeam");
 
 	/**
-	 * One wall column with its corbel and base, instanced 17 times per side.
+	 * One crossed pair of braces between two main trusses, from the top chord of each to the other's bottom chord.
 	 */
-	inline constexpr const TCHAR* WallColumnMesh = TEXT("SM_WallColumn");
+	inline constexpr const TCHAR* TrussBraceMesh = TEXT("SM_TrussBrace");
+
+	/**
+	 * One crossed pair of braces between two main trusses' top chords.
+	 */
+	inline constexpr const TCHAR* ChordBraceMesh = TEXT("SM_ChordBrace");
+
+	/**
+	 * One purlin under the roof's deck.
+	 */
+	inline constexpr const TCHAR* PurlinMesh = TEXT("SM_Purlin");
+
+	/**
+	 * A piece of the roof's deck between two purlins.
+	 */
+	inline constexpr const TCHAR* RoofDeckMesh = TEXT("SM_RoofDeck");
+
+	/**
+	 * A piece of the roof's deck with a smoke vent in it.
+	 */
+	inline constexpr const TCHAR* RoofVentMesh = TEXT("SM_RoofVent");
+
+	/**
+	 * One column under a main truss's end.
+	 */
+	inline constexpr const TCHAR* HallColumnMesh = TEXT("SM_HallColumn");
+
+	/**
+	 * One post of the upstage or the back wall.
+	 */
+	inline constexpr const TCHAR* GablePostMesh = TEXT("SM_GablePost");
+
+	/**
+	 * One of the hall's four outer walls with its rails.
+	 */
+	inline constexpr const TCHAR* OuterWallMesh = TEXT("SM_OuterWall");
+
+	/**
+	 * A piece of the roof's catwalks.
+	 */
+	inline constexpr const TCHAR* CatwalkMesh = TEXT("SM_Catwalk");
+
+	/**
+	 * One of the hall's house lights.
+	 */
+	inline constexpr const TCHAR* HouseLightMesh = TEXT("SM_HouseLight");
+
+	/**
+	 * A batten of light under a balcony.
+	 */
+	inline constexpr const TCHAR* BalconyLightMesh = TEXT("SM_BalconyLight");
+
+	/**
+	 * The lit glass of a house light (not Nanite).
+	 */
+	inline constexpr const TCHAR* HouseLightLensMesh = TEXT("SM_HouseLightLens");
+
+	/**
+	 * The lit cover of a batten under a balcony (not Nanite).
+	 */
+	inline constexpr const TCHAR* BalconyLightLensMesh = TEXT("SM_BalconyLightLens");
+
+	/**
+	 * A length of the roof's ducts, bare zinc or painted black.
+	 */
+	PERIHELION_API FString DuctMesh(bool bIsBlack);
+
+	/**
+	 * A nozzle on such a duct.
+	 */
+	PERIHELION_API FString DuctNozzleMesh(bool bIsBlack);
+
+	/**
+	 * A sprinkler branch under a purlin, with its heads.
+	 */
+	inline constexpr const TCHAR* SprinklerBranchMesh = TEXT("SM_SprinklerBranch");
+
+	/**
+	 * A clamp on a beam's flange, its eye under it.
+	 */
+	inline constexpr const TCHAR* BeamClampMesh = TEXT("SM_BeamClamp");
+
+	/**
+	 * A sling's basket round a truss's chord, with its shackle.
+	 */
+	inline constexpr const TCHAR* ChordBasketMesh = TEXT("SM_ChordBasket");
+
+	/**
+	 * A piece of a drape's track.
+	 */
+	inline constexpr const TCHAR* DrapeTrackMesh = TEXT("SM_DrapeTrack");
+
+	/**
+	 * One panel of drape, `SM_Drape_0` to `SM_Drape_2`, each falling its own way.
+	 */
+	PERIHELION_API FString DrapeMesh(int32 Variant);
+
+	/**
+	 * The step lights of one bay of a balcony (not Nanite).
+	 */
+	inline constexpr const TCHAR* BalconyStepLightsMesh = TEXT("SM_BalconyStepLights");
+
+	/**
+	 * The step lights of one bay of the upper tier (not Nanite).
+	 */
+	inline constexpr const TCHAR* TierStepLightsMesh = TEXT("SM_TierStepLights");
+
+	/**
+	 * One bay of a balcony.
+	 */
+	inline constexpr const TCHAR* BalconyBayMesh = TEXT("SM_BalconyBay");
+
+	/**
+	 * One bay of the first back balcony over an exit from the floor.
+	 */
+	inline constexpr const TCHAR* PortalBayMesh = TEXT("SM_PortalBay");
+
+	/**
+	 * The wall behind one bay of a balcony under another.
+	 */
+	inline constexpr const TCHAR* BalconyWallMesh = TEXT("SM_BalconyWall");
+
+	/**
+	 * The wall behind one bay of a side's or the back's highest balcony.
+	 */
+	inline constexpr const TCHAR* BalconyTallWallMesh = TEXT("SM_BalconyTallWall");
+
+	/**
+	 * One bay of the upper tier.
+	 */
+	inline constexpr const TCHAR* UpperTierBayMesh = TEXT("SM_UpperTierBay");
+
+	/**
+	 * One bay of the upper tier with a vomitory in it.
+	 */
+	inline constexpr const TCHAR* VomitoryBayMesh = TEXT("SM_VomitoryBay");
+
+	/**
+	 * One bay of the wall beside the audience floor.
+	 */
+	inline constexpr const TCHAR* FloorWallBayMesh = TEXT("SM_FloorWallBay");
+
+	/**
+	 * One bay of the wall beside the audience floor with an exit in it.
+	 */
+	inline constexpr const TCHAR* FloorExitBayMesh = TEXT("SM_FloorExitBay");
+
+	/**
+	 * The same where the rake has begun to rise, its exit raised with it.
+	 */
+	inline constexpr const TCHAR* RaisedExitBayMesh = TEXT("SM_RaisedExitBay");
+
+	/**
+	 * The stair tower at the stage's end of a side's stands, side -1 (house left) or +1 (house right).
+	 */
+	PERIHELION_API FString StairTowerMesh(int32 Side);
+
+	/**
+	 * The stair core in the corner between a side's and the back's stands.
+	 */
+	inline constexpr const TCHAR* CornerCoreMesh = TEXT("SM_CornerCore");
+
+	/**
+	 * A row of thirteen seats.
+	 */
+	inline constexpr const TCHAR* SeatRowMesh = TEXT("SM_SeatRow");
+
+	/**
+	 * A row of four seats beside an opening.
+	 */
+	inline constexpr const TCHAR* ShortSeatRowMesh = TEXT("SM_ShortSeatRow");
+
+	/**
+	 * An exit's pair of doors with their frame.
+	 */
+	inline constexpr const TCHAR* ExitDoorMesh = TEXT("SM_ExitDoor");
+
+	/**
+	 * The doors at the end of a portal with their frame.
+	 */
+	inline constexpr const TCHAR* PortalDoorMesh = TEXT("SM_PortalDoor");
+
+	/**
+	 * The door behind a balcony with its frame.
+	 */
+	inline constexpr const TCHAR* BalconyDoorMesh = TEXT("SM_BalconyDoor");
+
+	/**
+	 * An exit sign's housing behind its lit face.
+	 */
+	inline constexpr const TCHAR* ExitSignHousingMesh = TEXT("SM_ExitSignHousing");
 
 	/**
 	 * The rigging hardware: carriers, picks, hang bars, hoist pins, plates.

@@ -115,7 +115,7 @@ void FVenueLayoutSpec::Define()
 	});
 
 	Describe(TEXT("Wings"), [this]() {
-		It(TEXT("stand five a side, 2.5 m wide with a 1 m gap between, from x 15.25 out to 29.25, the outermost edge 2.5 m inside the hall's side wall"), [this]() {
+		It(TEXT("stand five a side, 2.5 m wide with a 1 m gap between, from x 15.25 out to 29.25, the outermost edge 2.5 m inside the audience floor's side"), [this]() {
 			TestEqual(TEXT("Wings"), Wings().Num(), 10);
 			TestEqual(TEXT("House left innermost"), Wings()[0].Centre, FVector(-15.25, 10.0125, -16.7), Millimetre);
 			TestEqual(TEXT("House left outermost"), Wings()[4].Centre, FVector(-29.25, 10.0125, -7.3), Millimetre);
@@ -312,23 +312,15 @@ void FVenueLayoutSpec::Define()
 		});
 	});
 
-	Describe(TEXT("Roof and walls"), [this]() {
-		It(TEXT("runs 11 girders every 6 m from x -30 to 30, crossed by 120 brace pairs"), [this]() {
-			TestEqual(TEXT("Girders"), RoofGirders().Num(), 11);
-			TestEqual(TEXT("First"), RoofGirders()[0], -30.0, Millimetre);
-			TestEqual(TEXT("Last"), RoofGirders().Last(), 30.0, Millimetre);
-			TestEqual(TEXT("Brace pairs"), RoofBraces().Num(), 120);
-			TestEqual(TEXT("First brace pair"), RoofBraces()[0], FVector(-27.0, 23.0, -16.0), Millimetre);
-		});
-
-		It(TEXT("stands 17 columns along each side wall from z -14.75, short of the back wall"), [this]() {
-			TestEqual(TEXT("Columns"), WallColumns().Num(), 17);
-			TestEqual(TEXT("First"), WallColumns()[0], -14.75, Millimetre);
-			TestEqual(TEXT("Last"), WallColumns().Last(), 69.25, Millimetre);
-		});
-
-		It(TEXT("closes the hall 67.125 m behind the apron edge"), [this]() {
+	Describe(TEXT("The floor"), [this]() {
+		It(TEXT("ends at a wall 67.125 m behind the apron edge, under the back balcony"), [this]() {
 			TestEqual(TEXT("Back wall"), BackWall - ApronEdge, 67.125, Millimetre);
+		});
+
+		It(TEXT("runs from outer wall to outer wall, so nothing beside the stage stands over the void"), [this]() {
+			TestEqual(TEXT("Width"), FloorWidth, 99.0, Millimetre);
+			TestEqual(TEXT("Length"), HallLength, 99.0, Millimetre);
+			TestTrue(TEXT("Under the whole platform"), UpstageEnd < PlatformCentreZ - PlatformDepth / 2.0);
 		});
 	});
 
@@ -350,20 +342,41 @@ void FVenueLayoutSpec::Define()
 	});
 
 	Describe(TEXT("Carriers"), [this]() {
-		It(TEXT("lay one beam under the roof wherever a pick hangs, each once"), [this]() {
+		It(TEXT("lay one beam wherever a pick hangs, but where a roof truss passes and takes it"), [this]() {
 			const TConstArrayView<double> Zs = Carriers();
+			TArray<double> Picks = {3.0};
 
 			for (const FHoist& Hoist : Hoists())
 			{
-				TestTrue(TEXT("Over each hoist"), Zs.Contains(Hoist.Anchor.Z));
+				Picks.AddUnique(Hoist.Anchor.Z);
 			}
 
 			for (const FHangBar& Bar : HangBars())
 			{
-				TestTrue(TEXT("Over each hang bar"), Zs.Contains(Bar.Z));
+				Picks.AddUnique(Bar.Z);
 			}
 
-			TestTrue(TEXT("Over the PA"), Zs.Contains(3.0));
+			for (const double Pick : Picks)
+			{
+				TestTrue(FString::Printf(TEXT("The picks at z %.2f hang from a carrier or from a roof truss, not from both"), Pick), Zs.Contains(Pick) != HangsFromRoofTruss(Pick));
+			}
+
+			for (const double Pick : {-13.7, 1.6, 2.14, 25.74})
+			{
+				TestTrue(FString::Printf(TEXT("A roof truss takes the picks at z %.2f"), Pick), HangsFromRoofTruss(Pick));
+			}
+
+			TestEqual(TEXT("Carriers"), Zs.Num(), 16);
+
+			// A beam's flange is 42 cm wide, a roof truss 63 cm over its chords.
+			for (const double Carrier : Zs)
+			{
+				for (int32 Row = 0; Row < RoofTrussCount; ++Row)
+				{
+					const double Truss = FirstRoofTrussZ + RoofTrussSpacing * Row;
+					TestTrue(FString::Printf(TEXT("The carrier at z %.2f beside the roof truss at %.1f"), Carrier, Truss), FMath::Abs(Carrier - Truss) > 0.21 + 0.28 + 0.036);
+				}
+			}
 
 			for (int32 Index = 1; Index < Zs.Num(); ++Index)
 			{

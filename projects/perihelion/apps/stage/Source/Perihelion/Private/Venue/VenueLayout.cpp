@@ -292,57 +292,6 @@ namespace Perihelion::VenueLayout
 		return Built;
 	}
 
-	TConstArrayView<double> RoofGirders()
-	{
-		static const TArray<double> Built = [] {
-			TArray<double> Xs;
-
-			for (int32 Girder = 0; Girder < RoofGirderCount; ++Girder)
-			{
-				Xs.Add(RoofGirderSpacing * (Girder - RoofGirderCount / 2));
-			}
-
-			return Xs;
-		}();
-
-		return Built;
-	}
-
-	TConstArrayView<FVector> RoofBraces()
-	{
-		static const TArray<FVector> Built = [] {
-			TArray<FVector> Centres;
-
-			for (const double X : RoofGirders().LeftChop(1))
-			{
-				for (double Z = FirstRoofBraceZ; Z < BackWall; Z += RoofBraceSpacing)
-				{
-					Centres.Add(FVector(X + RoofGirderSpacing / 2.0, RoofHeight, Z));
-				}
-			}
-
-			return Centres;
-		}();
-
-		return Built;
-	}
-
-	TConstArrayView<double> WallColumns()
-	{
-		static const TArray<double> Built = [] {
-			TArray<double> Zs;
-
-			for (int32 Column = 0; Column < WallColumnCount; ++Column)
-			{
-				Zs.Add(FirstWallColumnZ + WallColumnSpacing * Column);
-			}
-
-			return Zs;
-		}();
-
-		return Built;
-	}
-
 	TConstArrayView<FWash> Washes()
 	{
 		static const TArray<FWash> Built = {
@@ -403,12 +352,23 @@ namespace Perihelion::VenueLayout
 				Zs.AddUnique(Wash.Z);
 			}
 
+			Zs.RemoveAll(&HangsFromRoofTruss);
 			Zs.Sort();
 
 			return Zs;
 		}();
 
 		return Built;
+	}
+
+	bool HangsFromRoofTruss(const double Z)
+	{
+		const double Along = (Z - FirstRoofTrussZ) / RoofTrussSpacing;
+		const int32 Nearest = FMath::Clamp(FMath::RoundToInt32(Along), 0, RoofTrussCount - 1);
+		// A carrier's flange, 42 cm wide, beside the truss's outer chords.
+		const double Room = 0.21 + TrussSection(ETrussSection::Standard).Depth / 2.0 + TrussSection(ETrussSection::Standard).ChordRadius;
+
+		return FMath::Abs(Along - Nearest) * RoofTrussSpacing < Room;
 	}
 
 	FTransform CableTransform(const FHoist& Hoist, const FTrussState& Carrier)
