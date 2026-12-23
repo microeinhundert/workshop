@@ -31,7 +31,7 @@ export interface ProjectFilesScope {
 /**
  * A Markdown link target whose last segment is the glossary's file name.
  */
-const glossaryLink = (file: string) => {
+const glossaryLink = (file: string): RegExp => {
   return new RegExp.RegExp(`\\]\\((?<target>(?:[^)\\s]*/)?${RegExp.escape(file)})\\)`, 'gu');
 };
 

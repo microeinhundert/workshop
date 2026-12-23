@@ -132,7 +132,7 @@ export const noGlobalThis = defineRule({
     },
     messages: {
       effectConstructor:
-        "Effect's `{{name}}` module exports the global constructor: write `{{name}}.{{name}}`, also for its statics, where the module imports `{{name}}` of `effect`, and `{{name}}` alone where it does not. A type needs neither: let it be inferred.",
+        "Effect's `{{name}}` module exports the global constructor: write `{{name}}.{{name}}`, also for its statics, where the module imports `{{name}}` of `effect`, and `{{name}}` alone where it does not. As a type, `{{name}}` alone names the global beside that import too.",
       globalObject: 'Name the one global the code reads instead of taking the whole global object (`globalThis`), which hides from a reader and from the lint which global that is.',
       namedGlobal: 'Write `{{name}}` without `globalThis`, or what `effect` has in its place. Where neither is possible, allow the global in the `allow` option of the lint configuration, with the reason.',
     },

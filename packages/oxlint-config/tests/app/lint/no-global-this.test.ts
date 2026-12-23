@@ -42,7 +42,8 @@ describe('house/no-global-this', () => {
           code: "import { String } from 'effect'; const text = globalThis.String(cause);",
           errors: [
             {
-              message: "Effect's `String` module exports the global constructor: write `String.String`, also for its statics, where the module imports `String` of `effect`, and `String` alone where it does not. A type needs neither: let it be inferred.",
+              message:
+                "Effect's `String` module exports the global constructor: write `String.String`, also for its statics, where the module imports `String` of `effect`, and `String` alone where it does not. As a type, `String` alone names the global beside that import too.",
             },
           ],
           name: 'a call of a constructor',
