@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 
 import { findingsOf } from '#src/features/comments/model/comment-findings.ts';
-import { sourceOf } from '#src/features/comments/model/source-text.ts';
+import { sourceOf } from '#src/shared/model/source-text.ts';
 
 /**
  * What the check finds in a file's text, each as `<line> <rule>: <message>`.

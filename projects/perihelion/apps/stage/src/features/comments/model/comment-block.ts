@@ -1,8 +1,8 @@
 import { Array, Function, Option, pipe, String, Tuple } from 'effect';
 
 import type { LineRange } from '#src/features/comments/model/changed-lines.ts';
-import { LINE_BREAK, type SourceText } from '#src/features/comments/model/source-text.ts';
-import type { SourceToken } from '#src/features/comments/model/source-tokens.ts';
+import { LINE_BREAK, type SourceText } from '#src/shared/model/source-text.ts';
+import type { SourceToken } from '#src/shared/model/source-tokens.ts';
 
 /**
  * How a comment is written: a doc comment (`/** … *\/`), another block (`/* … *\/`), a run of lines in slashes (`//`)

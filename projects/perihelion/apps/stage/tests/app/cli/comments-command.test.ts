@@ -8,9 +8,10 @@ import { Effect, FileSystem, Option, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
-import { CommentFilesUnnamed, CommentFindingsReported, CommentSourcesMissing } from '#src/features/comments/model/comment-failures.ts';
+import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
 import { checkSources } from '#src/shared/lib/source-format.ts';
-import { CARELESS, carelessStage, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
+import { SourcesMissing } from '#src/shared/model/source-failures.ts';
+import { CARELESS, carelessStage, DOCUMENTED, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -126,12 +127,30 @@ layer(NodeServices.layer, {
       );
       assertFailure(
         missing,
-        CommentSourcesMissing.make({
-          message: "comments: no such file: Source/Gone.h. Name files from the stage's folder or the repository's; `git diff --name-only --diff-filter=d` leaves deleted ones out.",
+        SourcesMissing.make({
+          message: "no such file: Source/Gone.h. Name files from the stage's folder or the repository's; `git diff --name-only --diff-filter=d` leaves deleted ones out.",
           names: ['Source/Gone.h'],
         }),
       );
       assert.strictEqual(header, CARELESS);
+    });
+  });
+
+  it.effect('fails on the whole source where one of its folders is not there, and names the folder', () => {
+    return Effect.gen(function* () {
+      const root = yield* stageRepository({
+        'Source/Beats.h': DOCUMENTED,
+      });
+
+      const whole = yield* runComments(root, []);
+
+      assertFailure(
+        whole,
+        SourcesMissing.make({
+          message: 'no folder Shaders/ in the stage, which keeps its sources in Shaders/ and Source/: run it in a whole checkout.',
+          names: ['Shaders'],
+        }),
+      );
     });
   });
 
@@ -144,6 +163,7 @@ layer(NodeServices.layer, {
 
       const root = yield* stageRepository({
         '.clang-format': style,
+        'Shaders/Beats.ush': DOCUMENTED,
         'Source/Beats.h': unindent`
           namespace Perihelion
           {
@@ -164,6 +184,6 @@ layer(NodeServices.layer, {
       yield* checkSources(root);
       yield* runComments(root, ['--fix', 'Source']);
       yield* checkSources(root);
-    });
+    }).pipe(hermeticGit);
   });
 });

@@ -1,6 +1,6 @@
 import { Array, Function, HashMap, Match, Number, Option, pipe, String, Tuple } from 'effect';
 
-import { type SourceText, tokenAt, tokensBetween } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt, tokensBetween } from '#src/shared/model/source-text.ts';
 
 /**
  * A part of a declaration before its body or value: a name (a keyword, a type, the declared name, an operator's name),

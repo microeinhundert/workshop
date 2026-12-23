@@ -1,6 +1,6 @@
 #pragma once
 
-#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/StageAirLayout.ush"
 #include "/Project/Perihelion/StageBeam.ush"
 #include "/Project/Perihelion/StageHaze.ush"
 #include "/Project/Perihelion/StageLaser.ush"
@@ -228,7 +228,7 @@ float3 StageMoteOfHead(float4 Texels[6], float3 Point, float3 Toward, float Lens
 	const float Along = dot(Way, Axis);
 	const float3 Lateral = Way - Along * Axis;
 
-	if (Along <= Start || Along >= Texels[2].x || dot(Lateral, Lateral) >= Pow2(Along * TanField))
+	if (Along <= Start || Along >= Texels[2].x || dot(Lateral, Lateral) >= Square(Along * TanField))
 	{
 		return 0.0;
 	}
@@ -275,7 +275,7 @@ float3 StageMoteOfLaser(float4 Texels[6], float3 Point, float3 Toward, float2 Be
 	const float3 From = float3(Texels[0].w, Texels[1].xy);
 	const float3 To = float3(Texels[1].zw, Texels[2].x);
 	const float3 At = (Point - Aperture) * 0.01;
-	FStageLaserSight Sight = (FStageLaserSight)0;
+	const FStageLaserSight Sight = (FStageLaserSight)0;
 	const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Texels[2].yz, Texels[4].xy, 0.0);
 	const float Lux = dot(At, Stretch.Middle) > 0.0 ? StageLaserLanded(Stretch, Reaches, Sight, Beam, At, 1.0) : 0.0;
 

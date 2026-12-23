@@ -1,7 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Predicate, Record, String, Tuple } from 'effect';
 
-import type { SourceLanguage } from '#src/features/comments/model/source-language.ts';
+import type { SourceLanguage } from '#src/shared/model/source-language.ts';
 
 /**
  * What a token of a source file is: a comment of either form, a preprocessor directive (a whole logical line), a word

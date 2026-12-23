@@ -12,7 +12,7 @@ interface FormatFlags {
 }
 
 /**
- * Lays out the project's C++ and C#, or only checks that they are laid out.
+ * Lays out the project's C++, HLSL and C#, or only checks that they are laid out.
  */
 const format = Effect.fn('format')(function* ({ shouldOnlyCheck }: FormatFlags) {
   const stageProject = yield* StageProject;
@@ -25,7 +25,8 @@ const format = Effect.fn('format')(function* ({ shouldOnlyCheck }: FormatFlags) 
 });
 
 /**
- * `format`: lays out the project's C++ and C# with clang-format, or with `--check` fails where it would change a file.
+ * `format`: lays out the project's C++, HLSL and C# with clang-format, or with `--check` fails where it would change a
+ * file.
  */
 export const formatCommand = Command.make(
   'format',
@@ -33,4 +34,4 @@ export const formatCommand = Command.make(
     shouldOnlyCheck: Flag.Boolean('check').pipe(Flag.withDefault(false), Flag.withDescription('Change nothing: fail where clang-format would change a file')),
   },
   format,
-).pipe(Command.withDescription("Lay out the C++ and C# below Source/ with clang-format in the project's .clang-format style"));
+).pipe(Command.withDescription("Lay out the shaders of Shaders/ and the C++ and C# below Source/, with the HLSL in it, with clang-format in the project's .clang-format style"));

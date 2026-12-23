@@ -2,7 +2,7 @@ import { thrownText } from '@microeinhundert/effect-kit';
 import { format } from '@wasm-fmt/clang-format';
 import { Effect } from 'effect';
 
-import { SourceUnformattable } from '#src/shared/model/stage-failures.ts';
+import { SourceUnformattable } from '#src/shared/model/format-failures.ts';
 
 /**
  * A source file's text as clang-format lays it out in the given style (the text of a `.clang-format` file); the file's
