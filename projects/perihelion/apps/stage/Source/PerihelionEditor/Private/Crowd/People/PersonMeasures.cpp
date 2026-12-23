@@ -37,7 +37,17 @@ namespace Perihelion
 
 	double FPersonMeasures::ClothedDistance(const FVector& Point) const
 	{
-		return Join(BodyForm::TrunkDistance(Joints, Design.Shape, Point), BodyForm::ArmDistance(Joints, Design.Shape, Point) + FMath::Max(0.0, Ease() - SleeveEase), 4.0) - Ease();
+		double Trunk = BodyForm::TrunkDistance(Joints, Design.Shape, Point);
+
+		if (Design.Shape.Feminine > 0.5)
+		{
+			// Cloth falls straight from the bust to the belly and leaves the hollow between them empty.
+			const FVector Bust(7.0, 8.7, Joints.Shoulder.Z - 17.0);
+			const FVector Belly(6.0, 6.6 + 14.0 * Design.Shape.Weight, Joints.Shoulder.Z - 42.0);
+			Trunk = Join(Trunk, Limb(Left(Point), Bust, Belly, 5.6, 6.0), 3.0);
+		}
+
+		return Join(Trunk, BodyForm::ArmDistance(Joints, Design.Shape, Point) + FMath::Max(0.0, Ease() - SleeveEase), 4.0) - Ease();
 	}
 
 	double FPersonMeasures::Ease() const
@@ -97,11 +107,13 @@ namespace Perihelion
 
 	float FPersonMeasures::Openness(const FVector& Point, const FVector& Normal) const
 	{
+		// Skin drawn back under the clothes is lit as the skin it was drawn from.
+		const double Within = SkinDistance(Point);
 		double Closed = 0.0;
 
 		for (const double Reach : {0.35, 0.9, 2.2, 5.0})
 		{
-			Closed += FMath::Clamp((Reach - SkinDistance(Point + Normal * Reach)) / Reach, 0.0, 1.0) * 0.36;
+			Closed += FMath::Clamp((Reach + Within - SkinDistance(Point + Normal * Reach)) / Reach, 0.0, 1.0) * 0.36;
 		}
 
 		return static_cast<float>(FMath::Clamp(1.0 - Closed, 0.08, 1.0));

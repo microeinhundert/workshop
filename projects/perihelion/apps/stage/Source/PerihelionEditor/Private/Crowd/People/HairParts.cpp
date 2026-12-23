@@ -163,8 +163,8 @@ namespace Perihelion::PersonParts
 					HairForm::FLock& Lock = Locks.AddDefaulted_GetRef();
 					Lock.Width = 0.11;
 					Lock.Draw = Stream.GetFraction();
-					// Deep in the hair, as it were: a brow is too fine to shine.
-					Lock.Depth = 1.0;
+					// A brow's hairs lie flat and fine: they shine less than the deepest locks of the head.
+					Lock.Depth = 1.5;
 					const double Length = Stream.FRandRange(0.55, 0.95) * (1.0 - 0.45 * FMath::SmoothStep(0.6, 1.0, Share));
 
 					for (int32 Point = 0; Point < 3; ++Point)

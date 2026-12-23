@@ -70,13 +70,13 @@ namespace Perihelion::HeadForm
 
 			const FVector Corner(4.25 * Shape.Jaw, 0.5, -7.2);
 			Distance = Join(Distance, Limb(Point, FVector(6.0 * Shape.Breadth, 0.6, -1.2), Corner, 1.0, 1.15), 1.6);
-			Distance = Join(Distance, Limb(Point, Corner, FVector(0.9, 7.0, -10.1), 1.15, 1.25), 2.4);
-			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 7.35, -10.0), FVector(2.3 * Shape.Chin, 1.55, 1.5)), 1.8);
-			Distance = Join(Distance, Ellipsoid(Point, FVector(3.0 * Shape.Breadth, 4.6, -5.6), FVector(2.4, 2.7, 3.3) * Shape.Fullness), 2.4);
+			Distance = Join(Distance, Limb(Point, Corner, FVector(0.9, 6.7, -10.0), 1.15, 0.95 + 0.3 * Shape.Chin), 2.8);
+			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 7.1, -9.9), FVector(2.2 * Shape.Chin, 1.2 + 0.4 * Shape.Chin, 1.2 + 0.3 * Shape.Chin)), 3.0);
+			Distance = Join(Distance, Ellipsoid(Point, FVector(3.1 * Shape.Breadth, 4.6, -5.3), FVector(2.6, 2.9, 3.4) * Shape.Fullness), 3.0);
 			Distance = Join(Distance, Ellipsoid(Point, FVector(4.3 * Shape.Breadth, 5.6, -2.4), FVector(1.8, 2.1, 1.4) * Shape.Cheekbones), 2.8);
 			Distance = Join(Distance, Limb(Point, FVector(5.0 * Shape.Breadth, 4.6, -1.9), FVector(6.25 * Shape.Breadth, 1.0, -1.2), 0.75, 0.65), 2.2);
 
-			return Join(Distance, Limb(Point, FVector(1.0, 8.35, 1.75), FVector(4.5, 7.0, 1.95), 0.75 * Shape.Brow, 0.55 * Shape.Brow), 2.2);
+			return Join(Distance, Limb(Point, FVector(1.0, 8.35, 1.75), FVector(4.3, 6.5, 1.8), 0.75 * Shape.Brow, 0.4 * Shape.Brow), 2.6);
 		}
 
 		/**
@@ -87,7 +87,7 @@ namespace Perihelion::HeadForm
 		{
 			Distance = Hollow(Distance, Ellipsoid(Point, FVector(3.05, 9.45, 0.0), FVector(1.85, 1.75, 1.15)), 1.5);
 			Distance = Join(Distance, Ellipsoid(Point, EyeCentre, FVector(1.46, 1.42, 1.3)), 0.4);
-			Distance = Join(Distance, Limb(Point, FVector(1.95, 8.05, 1.15), FVector(4.5, 7.2, 0.95), 0.24, 0.36 + 0.06 * Shape.Folds), 0.7);
+			Distance = Join(Distance, Limb(Point, FVector(1.95, 8.05, 1.15), FVector(4.4, 7.0, 0.9), 0.24, 0.26 + 0.06 * Shape.Folds), 0.9);
 			// The crease over the lid, and the soft line under the lower one.
 			Distance += 0.07 * Bump(Point.Z - 0.62 + 0.28 * FMath::Square((Point.X - 3.1) / 1.4), 0.1) * FMath::SmoothStep(7.2, 7.9, Point.Y) * Bump(Point.X - 3.15, 1.5);
 			Distance += 0.05 * Shape.Folds * Bump(Point.Z + 1.35 - 0.1 * (Point.X - 3.0), 0.16) * FMath::SmoothStep(6.6, 7.4, Point.Y) * Bump(Point.X - 2.9, 1.1);
@@ -99,9 +99,10 @@ namespace Perihelion::HeadForm
 		}
 
 		/**
-		 * The nose: its bridge, tip, flanks and wings, the nostrils hollowed from below.
+		 * The nose onto the face: its bridge, tip, flanks and wings, the nostrils hollowed from below once it has grown
+		 * onto the lip, so none of the lip's flesh fills them.
 		 */
-		double Nose(const FShape& Shape, const FVector& Point)
+		double Nose(const FShape& Shape, const FVector& Point, const double Face)
 		{
 			// The flanks, the wings and the nostrils follow a longer tip by a part of its way.
 			const double Longer = 1.5 * (Shape.Nose - 1.0);
@@ -110,9 +111,11 @@ namespace Perihelion::HeadForm
 			Distance = Join(Distance, Ball(Point, FVector(0.0, Tip - 0.75, -4.0), 0.86 * Shape.NoseBreadth), 0.6);
 			Distance = Join(Distance, Limb(Point, FVector(0.5, 8.1, -0.4), FVector(1.1 * Shape.NoseBreadth, 8.7 + 0.6 * Longer, -4.1), 0.7, 0.75), 0.9);
 			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 9.0 + 0.55 * Longer, -3.2), FVector(1.0 * Shape.NoseBreadth, 1.3 + 0.5 * FMath::Max(0.0, Longer), 1.7)), 0.7);
-			Distance = Join(Distance, Ellipsoid(Point, FVector(1.28 * Shape.NoseBreadth, 8.9 + 0.55 * Longer, -4.45), FVector(0.55, 0.95, 0.62)), 0.35);
+			Distance = Join(Distance, Ellipsoid(Point, FVector(1.22 * Shape.NoseBreadth, 8.7 + 0.55 * Longer, -4.3), FVector(0.6, 1.05, 0.68)), 0.75);
 
-			return Hollow(Distance, Ellipsoid(Point, FVector(0.62 * Shape.NoseBreadth, 9.4 + 0.65 * Longer, -5.05), FVector(0.33, 0.62, 0.42)), 0.2);
+			const double Nostril = Ellipsoid(Point, FVector(0.7 * Shape.NoseBreadth, 9.15 + 0.6 * Longer, -4.95), FVector(0.31, 0.55, 0.42));
+
+			return Hollow(Join(Face, Distance, 0.75), Nostril, 0.3);
 		}
 
 		/**
@@ -123,9 +126,10 @@ namespace Perihelion::HeadForm
 		{
 			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 5.9, -6.7), FVector(3.1, 2.9, 2.5)), 1.2);
 
-			double Upper = Limb(Point, FVector(0.35, 8.75, -6.5), FVector(2.4, 7.6, -6.9), 0.42 * Shape.Lips, 0.14);
-			Upper = Join(Upper, Ball(Point, FVector(0.0, 8.8, -6.65), 0.36 * Shape.Lips), 0.5);
-			const double Lower = Ellipsoid(Point, FVector(0.0, 8.15, -7.4), FVector(1.95, 0.95, 0.52) * FMath::Sqrt(Shape.Lips));
+			double Upper = Limb(Point, FVector(0.42, 8.62, -6.5), FVector(2.35, 7.25, -6.92), 0.42 * Shape.Lips, 0.1);
+			Upper = Join(Upper, Ball(Point, FVector(0.0, 8.68, -6.66), 0.36 * Shape.Lips), 0.5);
+			const double Fullness = FMath::Sqrt(Shape.Lips);
+			const double Lower = Join(Ellipsoid(Point, FVector(0.0, 7.95, -7.35), FVector(2.1, 0.9 * Fullness, 0.5 * Fullness)), Ellipsoid(Point, FVector(0.55, 8.15, -7.42), FVector(0.95, 0.75, 0.5) * Fullness), 0.6);
 			Distance = Join(Distance, FMath::Min(Upper, Lower), 0.4);
 
 			const double Front = FMath::SmoothStep(6.0, 7.5, Point.Y);
@@ -205,7 +209,7 @@ namespace Perihelion::HeadForm
 		const FVector At = OntoLeft(Shape, Point);
 		double Distance = FaceMass(Shape, At, Skull(Shape, At));
 		Distance = Eyes(Shape, At, Distance);
-		Distance = Join(Distance, Nose(Shape, At), 0.75);
+		Distance = Nose(Shape, At, Distance);
 		Distance = Mouth(Shape, At, Distance);
 		Distance = Join(Distance, Neck(Shape, At), 1.7);
 
