@@ -686,6 +686,40 @@ namespace
 				// 1,800 lux at least, and a capture whites out at 1,700.
 				TestTrue(FString::Printf(TEXT("%.0f lux at most, at beat %.2f"), Most.Value, BeatAt(Most.Step)), Most.Value <= 900.0);
 			});
+
+			It(TEXT("hangs a cloud over the audience in the breakdown: a flown bank swells to a twenty-fifth of full in each of its two phrases, and no further than a tenth"), [this]() {
+				const TConstArrayView<FRigFixture> Fixtures = RigLayout::Fixtures();
+
+				for (const int32 Phrase : {2, 3})
+				{
+					// The wash alone: later in a phrase the heads that take a gobo or a prism are lit further.
+					constexpr double OpenBeats = 6.0;
+					FWorst Open;
+					FWorst Brightest;
+
+					for (int32 Step = 0; Step < LoopSteps; ++Step)
+					{
+						if (FMath::FloorToInt32(BeatAt(Step) / Score::BeatsPerPhrase) != Phrase)
+						{
+							continue;
+						}
+
+						for (int32 Head = 0; Head < FixtureCount; ++Head)
+						{
+							if (RigLayout::FlownBank(Fixtures[Head].Group).IsSet())
+							{
+								const double Light = PlayedLoop().At(Step, Head).Light;
+								Brightest.Take(Light, Head, Step);
+								Open.Take(BeatAt(Step) < Phrase * Score::BeatsPerPhrase + OpenBeats ? Light : 0.0, Head, Step);
+							}
+						}
+					}
+
+					// At half of that a show's thin haze shows single beams and no cloud, from the Floor at beat 38.4.
+					TestTrue(FString::Printf(TEXT("The wash at %.3f of full in phrase %d"), Open.Value, Phrase), Open.Value >= 0.04);
+					TestTrue(FString::Printf(TEXT("%.3f of full at most in phrase %d"), Brightest.Value, Phrase), Brightest.Value <= 0.1);
+				}
+			});
 		});
 
 		Describe(TEXT("the accents"), [this]() {

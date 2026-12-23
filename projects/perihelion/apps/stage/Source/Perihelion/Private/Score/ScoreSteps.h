@@ -40,8 +40,8 @@ namespace Perihelion::Score
 	/**
 	 * The dimmer, 0 to 1, for a level of a head's full light in a colour: the flags make the colour's hue and the
 	 * dimmer its brightness. A level the head cannot give in that colour asks for all it has. The looks, the cues
-	 * and the accents all say how much light they want, so this is the one place that knows the heads' dimmer
-	 * curve: they give their light in proportion to their dimmer.
+	 * and the accents all say how much light they want, and this is the one place that turns it into a dimmer, by the
+	 * curve the heads dim by (`RigLights::DimmerFor`).
 	 */
 	double DimmerFor(double Level, const FLinearColor& Color);
 

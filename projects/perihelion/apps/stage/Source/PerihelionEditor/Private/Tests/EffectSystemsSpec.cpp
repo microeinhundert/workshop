@@ -218,7 +218,7 @@ void FEffectSystemsSpec::Define()
 		}
 	});
 
-	It(TEXT("streak a spark as far as its grain flies while the show's 1/200 s shutter is open"), [this]() {
+	It(TEXT("streak a spark as far as its grain flies while the camera's 1/120 s shutter is open"), [this]() {
 		const UNiagaraSystem* const System = Systems()[2];
 		if (!TestNotNull(TEXT("the spark fountain's system"), System))
 		{
@@ -241,10 +241,11 @@ void FEffectSystemsSpec::Define()
 
 		float Shutter = 0.0f;
 		TestTrue(TEXT("the material draws a streak for a shutter"), Material->GetScalarParameterValue(FMaterialParameterInfo(EffectDevices::ShutterParameter), Shutter));
-		TestEqual(TEXT("the shutter, s"), Shutter, 0.005f, 1e-6f);
+		TestEqual(TEXT("the shutter, s"), Shutter, 1.0f / 120.0f, 1e-6f);
 
-		// The fastest grain of a fountain at its full height crosses this many centimetres in 1/200 s, and its sprite holds them with a few centimetres to spare at each end.
-		const double Longest = EffectDevices::LaunchSpeedFor(5.0) * Launch->ConeVelocityScale.Max / 200.0;
+		// The fastest grain of a fountain at its full height crosses this many centimetres in 1/120 s, and its sprite
+		// holds them with a few centimetres to spare at each end.
+		const double Longest = EffectDevices::LaunchSpeedFor(5.0) * Launch->ConeVelocityScale.Max / 120.0;
 		TestTrue(*FString::Printf(TEXT("a sprite %.1f cm long holds a streak of %.1f cm"), Initial->SpriteSizeDistribution.Min.Y, Longest), Initial->SpriteSizeDistribution.Min.Y > Longest + 4.0);
 	});
 }

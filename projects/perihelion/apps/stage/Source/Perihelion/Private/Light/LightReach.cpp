@@ -89,6 +89,11 @@ namespace
 		 * Which instance of that component is passed over.
 		 */
 		uint32 PassedInstance = 0;
+
+		/**
+		 * How far along each ray its light begins.
+		 */
+		float Begins = 0.0f;
 	};
 
 	/**
@@ -121,7 +126,8 @@ namespace
 			.Across = InWorld(Stage, Light.Across),
 			.PassedComponent = Passed ? Passed->GetPrimitiveSceneId().PrimIDValue : 0,
 			.Up = InWorld(Stage, Light.Up),
-			.PassedInstance = static_cast<uint32>(Light.PassedOver.Instance)};
+			.PassedInstance = static_cast<uint32>(Light.PassedOver.Instance),
+			.Begins = static_cast<float>(Light.Begins * StageSpace::CentimetresPerMetre)};
 	}
 
 	/**

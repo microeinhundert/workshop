@@ -10,7 +10,8 @@
  *
  * - rows 0 to 127 are the lasers': one stretch of light holds a run of `LaserSamples` texels in one row, 16 runs to a
  *   row, in the order of the stretches; a beam alone fills only the first texel of its run;
- * - rows 128 to 255 are free for the moving heads: tiles of `HeadSamples` squared, 64 to a row of tiles, one per head.
+ * - rows 128 to 255 are the moving heads': a tile of `HeadSamples` squared per head, 64 to a row of tiles, over the
+ *   square that holds its beam's field.
  */
 
 /**
@@ -35,7 +36,9 @@ static const int LaserSamples = 64;
 static const int HeadRows = 128;
 
 /**
- * How many rays a moving head's tile has across and up.
+ * How many rays a moving head's tile has across and up. They stand a fifteenth of the beam apart, 15 cm for a beam 9
+ * degrees wide at 15 m, over which its shaft's samples soften an edge; four times as many show nothing more from any
+ * View.
  */
 static const int HeadSamples = 16;
 

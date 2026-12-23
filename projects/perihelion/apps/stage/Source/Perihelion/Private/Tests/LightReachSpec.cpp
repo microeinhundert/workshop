@@ -2,18 +2,25 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "NiagaraComponent.h"
+#include "StaticMeshResources.h"
 
+#include "Crowd/PosedMeshComponent.h"
 #include "LaserBeams.h"
 #include "Light/LightReachCheck.h"
 #include "Light/LightStops.h"
 #include "LightReach.h"
+#include "PerihelionCrowd.h"
+#include "PerihelionFixtures.h"
 #include "PerihelionStage.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "StageSpace.h"
 #include "VenueLayout.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
@@ -232,6 +239,84 @@ private:
 				}
 			});
 
+			It(TEXT("is a posed body's skin in the pose it stands in: a metre aside where its root bone is"), [this]() {
+				const UPerihelionCrowd* const Crowd = LoadObject<UPerihelionCrowd>(nullptr, *FString::Printf(TEXT("%s.%s"), *CrowdAssets::Path(CrowdAssets::Crowd), CrowdAssets::Crowd), nullptr, LOAD_NoWarn | LOAD_Quiet);
+
+				if (!TestTrue(TEXT("The crowd's first body (run `npm run unreal:generate`)"), Crowd && !Crowd->Bodies.IsEmpty() && Crowd->Bodies[0].PhoneMesh))
+				{
+					return;
+				}
+
+				// Its feet 5 m over the audience, where nothing else is.
+				UPerihelionPosedMeshComponent* const Body = NewObject<UPerihelionPosedMeshComponent>(Stage, TEXT("Posed"));
+				Body->SetSkinnedAssetAndUpdate(Crowd->Bodies[0].PhoneMesh);
+				Body->SetWorldLocation(StageSpace::Position(FVector(0.0, 5.0, 20.0)));
+				Body->bVisibleInRayTracing = true;
+				Body->RegisterComponentWithWorld(World);
+
+				/**
+				 * Where a ray from 10 m before the body ends, at the height of its hips and so far across.
+				 */
+				const auto StopAt = [this](const double X) {
+					return FLightStops(*Stage).First(FVector(X, 6.0, 30.0), -FVector::ZAxisVector, 12.0);
+				};
+
+				const TOptional<FLightStop> AtRest = StopAt(0.0);
+
+				if (TestTrue(TEXT("It stops light at rest"), AtRest.IsSet()))
+				{
+					TestEqual(TEXT("By its skin, metres"), AtRest->Distance, 10.0, 0.4);
+					TestEqual(TEXT("And is named"), AtRest->Piece.Component->GetName(), FString(TEXT("Posed")));
+				}
+
+				TestFalse(TEXT("Nothing a metre beside it"), StopAt(1.0).IsSet());
+				Body->BoneSpaceTransforms[0].AddToTranslation(FVector(0.0, StageSpace::CentimetresPerMetre, 0.0));
+				Body->ShowPose();
+				TestFalse(TEXT("Nothing where it stood"), StopAt(0.0).IsSet());
+				TestTrue(TEXT("It stops light where it stands"), StopAt(1.0).IsSet());
+				Body->bVisibleInRayTracing = false;
+				TestFalse(TEXT("And none once it is out of the ray-traced scene"), StopAt(1.0).IsSet());
+			});
+
+			It(TEXT("is no truss's tube drawn to the graphics card as one sliver of its whole length, which it measures decimetres wrong"), [this]() {
+				int32 Trusses = 0;
+
+				for (const UStaticMeshComponent* const Component : TInlineComponentArray<UStaticMeshComponent*>(Stage))
+				{
+					const UStaticMesh* const Mesh = Component->GetStaticMesh();
+
+					if (!Mesh || !Mesh->GetName().StartsWith(TEXT("SM_Truss")))
+					{
+						continue;
+					}
+
+					const FStaticMeshRayTracingProxy* const Copy = Mesh->GetRenderData() ? Mesh->GetRenderData()->RayTracingProxy : nullptr;
+
+					if (!TestTrue(FString::Printf(TEXT("%s has a copy for ray tracing (run `npm run unreal:generate`)"), *Mesh->GetName()), Copy && !Copy->LODs.IsEmpty() && Copy->LODs[0].IndexBuffer && Copy->LODs[0].VertexBuffers))
+					{
+						continue;
+					}
+
+					const FPositionVertexBuffer& Points = Copy->LODs[0].VertexBuffers->PositionVertexBuffer;
+					TArray<uint32> Indices;
+					Copy->LODs[0].IndexBuffer->GetCopy(Indices);
+					double Longest = 0.0;
+
+					for (int32 Corner = 0; Corner + 2 < Indices.Num(); Corner += 3)
+					{
+						for (int32 Edge = 0; Edge < 3; ++Edge)
+						{
+							Longest = FMath::Max(Longest, static_cast<double>(FVector3f::Dist(Points.VertexPosition(Indices[Corner + Edge]), Points.VertexPosition(Indices[Corner + (Edge + 1) % 3]))));
+						}
+					}
+
+					++Trusses;
+					TestTrue(FString::Printf(TEXT("%s's longest triangle, %.1f m"), *Mesh->GetName(), Longest / StageSpace::CentimetresPerMetre), Longest > 0.0 && Longest < 5.0 * StageSpace::CentimetresPerMetre);
+				}
+
+				TestTrue(TEXT("Trusses"), Trusses > 8);
+			});
+
 			It(TEXT("is told apart, ray by ray, from reaches that miss it or end beside it"), [this]() {
 				const FLightStops Stops(*Stage);
 				// A fan over the back wall, from the hall's middle.
@@ -251,14 +336,31 @@ private:
 				TestEqual(TEXT("Rays"), Alike.Rays, Fan.Size.X);
 				TestEqual(TEXT("The same where they are the same"), Alike.Same, Fan.Size.X);
 
-				// Twenty centimetres off, as rays from a start beside theirs would end, and one that runs through the
-				// wall.
+				// Twenty centimetres off, as rays from a start beside theirs would end, one that runs through the wall,
+				// and one that stops two metres before it, in the air.
 				Reaches[First] += 20.0f;
 				Reaches[First + 1] = LightReachLayout::NothingMet;
+				Reaches[First + 2] -= 200.0f;
 				const LightReachCheck::FFindings Parted = LightReachCheck::Compare(MakeArrayView(&Fan, 1), Reaches, Stops);
-				TestEqual(TEXT("Apart"), Parted.Apart, 2);
-				TestEqual(TEXT("Named"), Parted.Named.Num(), 2);
+				TestEqual(TEXT("Apart"), Parted.Apart, 3);
+				TestEqual(TEXT("Named"), Parted.Named.Num(), 3);
 				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
+			});
+
+			It(TEXT("is what stands past where the light begins, its reach measured from where the ray starts"), [this]() {
+				const FLightStops Stops(*Stage);
+				// From behind the back wall, as a beam's apex may lie behind what its head hangs on, to the front.
+				const FVector Start(2.0, 21.0, VenueLayout::BackWall + 1.0);
+				const FLightRays Beam = {.Start = Start, .First = -FVector::ZAxisVector, .Begins = 3.0};
+				const TOptional<FLightStop> Stop = Stops.First(Start - 3.0 * FVector::ZAxisVector, -FVector::ZAxisVector, 200.0);
+				TArray<float> Reaches;
+				Reaches.Init(LightReachLayout::NothingMet, LightReachLayout::ReachWidth * LightReachLayout::ReachHeight);
+
+				if (TestTrue(TEXT("Something is met past the wall"), Stop.IsSet()))
+				{
+					Reaches[0] = static_cast<float>(100.0 * (3.0 + Stop->Distance));
+					TestEqual(TEXT("The same as from where it begins"), LightReachCheck::Compare(MakeArrayView(&Beam, 1), Reaches, Stops).Same, 1);
+				}
 			});
 
 			It(TEXT("stands nowhere in the first 3 m of any projector's light, at every half second of the show"), [this]() {
@@ -353,8 +455,18 @@ private:
 			});
 
 			It(TEXT("is compared moment by moment, each once the one before has its answer, however long a frame takes"), [this]() {
-				// Every laser is dark at 16.9 s, so nothing has to come back from the graphics card, and lit at 32.98
-				// s, where a run without one never gets its answer.
+				// With every head held dark at the desk only the lasers ask: none at 16.9 s, so nothing has to come
+				// back from the graphics card, and some at 32.98 s, where a run without one never gets its answer.
+				FPerihelionFixtures Dark;
+
+				for (int32 Index = 0; Index < FixtureCount; ++Index)
+				{
+					FPerihelionFixture& Head = Dark.Fixtures.AddDefaulted_GetRef();
+					Head.Id = Index;
+					Head.Parameters.Dimmer = 0.0;
+				}
+
+				Stage->SetFixtures(Dark);
 				GEngine->Exec(World, TEXT("Perihelion.LightReach.Compare Crane 16.9 Floor 32.98 Hall 40"));
 				PlayFrames(1);
 				TestEqual(TEXT("The first moment, seconds"), Stage->GetState().Seconds, 16.9, 1e-9);

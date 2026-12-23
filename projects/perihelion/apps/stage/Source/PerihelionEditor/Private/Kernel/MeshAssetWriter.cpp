@@ -92,16 +92,22 @@ namespace Perihelion::MeshAssetWriter
 
 		FMeshNaniteSettings NaniteSettings = Mesh.GetNaniteSettings();
 		NaniteSettings.bEnabled = Settings.bIsNanite;
+		const float RelativeError = static_cast<float>(RelativeErrorFor(Description, Settings.RayTracingError));
 
 		if (Settings.bKeepsEveryTriangle)
 		{
 			NaniteSettings.FallbackTarget = ENaniteFallbackTarget::PercentTriangles;
 			NaniteSettings.FallbackPercentTriangles = 1.0f;
 		}
+		else
+		{
+			NaniteSettings.FallbackTarget = ENaniteFallbackTarget::RelativeError;
+			NaniteSettings.FallbackRelativeError = RelativeError;
+		}
 
 		FMeshRayTracingProxySettings RayTracingProxySettings = Mesh.GetRayTracingProxySettings();
 		RayTracingProxySettings.FallbackTarget = ENaniteFallbackTarget::RelativeError;
-		RayTracingProxySettings.FallbackRelativeError = static_cast<float>(RelativeErrorFor(Description, Settings.RayTracingError));
+		RayTracingProxySettings.FallbackRelativeError = RelativeError;
 		Mesh.SetRayTracingProxySettings(RayTracingProxySettings);
 
 		Mesh.SetNaniteSettings(NaniteSettings);

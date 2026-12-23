@@ -76,7 +76,8 @@ void UPerihelionPerformerPart::BeginPlay()
 	Body->SetMobility(EComponentMobility::Movable);
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetCastShadow(true);
-	Body->bVisibleInRayTracing = false;
+	// The lights end on the performer as on anything solid.
+	Body->bVisibleInRayTracing = true;
 	Body->SetSkinnedAssetAndUpdate(Performer->Mesh);
 	Body->SetWorldTransform(PerformerLayout::Root());
 

@@ -62,8 +62,8 @@ static TArray<FString> ScreenNames()
 }
 
 /**
- * Every surface, finish and screen material: the finish master and its sixteen instances, the surfaces of the stage and
- * the hall, and the screens.
+ * Every surface, finish and screen material: the finish master and an instance per finish, the surfaces of the stage
+ * and the hall, and the screens.
  */
 static TArray<FExpectedMaterial> Expected()
 {

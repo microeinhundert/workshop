@@ -92,6 +92,8 @@ namespace Perihelion::JetLights
 					.Beam = RigLights::BeamFor(Pose, Light, RigLights::Reach),
 					.FlatShare = Light.FlatShare,
 					.Candelas = Light.Color * static_cast<float>(Light.Candelas),
+					.Passes = Image.bIsShaped ? RigLights::PassedShare(Image) : 1.0,
+					.Head = Index,
 				});
 			}
 		}
@@ -134,7 +136,7 @@ namespace Perihelion::JetLights
 		for (const FJetLight& Light : Lit)
 		{
 			const double Field = UE_DOUBLE_PI * FMath::Square(Light.Beam.TanHalfAngle);
-			Scattered += Light.Candelas * static_cast<float>(Field * HallNitsPerLumen);
+			Scattered += Light.Candelas * static_cast<float>(Light.Passes * Field * HallNitsPerLumen);
 		}
 
 		return Scattered;

@@ -92,7 +92,7 @@ namespace
 	 */
 	bool Grazes(const FLightStops& Stops, const FLightRays& Light, const FVector& Along, const double Traced, const double Own)
 	{
-		double Passed = 0.0;
+		double Passed = Light.Begins;
 		double Met = Own;
 
 		while (Met < Traced && !IsSame(Met, Traced))
@@ -357,7 +357,7 @@ namespace Perihelion::LightReachCheck
 				const FVector Along = Light.Direction(At);
 				const FIntPoint Texel = Light.Texel + At;
 				const double Traced = FMath::Min(Reaches[Texel.Y * LightReachLayout::ReachWidth + Texel.X] / StageSpace::CentimetresPerMetre, Farthest);
-				const double Own = ReachOf(Stops, Light, Along, 0.0);
+				const double Own = ReachOf(Stops, Light, Along, Light.Begins);
 				++Found.Rays;
 
 				if (IsSame(Traced, Own))
@@ -370,7 +370,7 @@ namespace Perihelion::LightReachCheck
 				}
 				else if (++Found.Apart <= MostNamed)
 				{
-					const TOptional<FLightStop> Stop = Stops.First(Light.Start, Along, Farthest, Light.PassedOver);
+					const TOptional<FLightStop> Stop = Stops.First(Light.Start + Light.Begins * Along, Along, Farthest - Light.Begins, Light.PassedOver);
 					Found.Named.Add(FString::Printf(TEXT("a ray from %s along %s runs %.2f m, by the triangles %.2f m to %s"), *Light.Start.ToCompactString(), *Along.ToString(), Traced, Own, Stop ? *Stop->Piece.Component->GetName() : TEXT("nothing")));
 				}
 			}

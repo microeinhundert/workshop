@@ -2,6 +2,7 @@
 
 #include "Math/RandomStream.h"
 
+#include "FrontOfHouse.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::CrowdLayout
@@ -105,6 +106,11 @@ namespace Perihelion::CrowdLayout
 		 * The spread of builds about 1, a normal distribution's deviation.
 		 */
 		constexpr double BuildDeviation = 0.055;
+
+		/**
+		 * The black cotton a show's crew wears, washed many times, linear albedo.
+		 */
+		constexpr FLinearColor CrewBlack(0.022f, 0.022f, 0.024f);
 
 		/**
 		 * One colour of a palette the crowd is dressed from.
@@ -496,6 +502,31 @@ namespace Perihelion::CrowdLayout
 			}
 
 			Group += Placed > 0 ? 1 : 0;
+		}
+
+		return People;
+	}
+
+	TArray<FPerson> Crew(const int32 Seed, const TConstArrayView<double> BodyHeights)
+	{
+		check(!BodyHeights.IsEmpty());
+
+		const FRandomStream Stream(static_cast<int32>(HashCombineFast(GetTypeHash(Seed), 0xF0)));
+		TArray<FPerson> People;
+
+		for (const FrontOfHouse::FCrewMember& Member : FrontOfHouse::Crew())
+		{
+			FPerson& Person = People.AddDefaulted_GetRef();
+			Person.Position = Member.Position;
+			Person.Facing = Member.Facing;
+			Person.Group = INDEX_NONE - People.Num();
+			Person.Body = Stream.RandRange(0, BodyHeights.Num() - 1);
+			Person.Height = BodyHeights[Person.Body];
+			Person.bIsWorking = true;
+			Dress(Stream, Person);
+			SetColour(Person, EPerihelionCrowdLook::TopRed, CrewBlack);
+			SetColour(Person, EPerihelionCrowdLook::BottomRed, CrewBlack);
+			Person.Look[static_cast<int32>(EPerihelionCrowdLook::LegLength)] = 1.0f;
 		}
 
 		return People;

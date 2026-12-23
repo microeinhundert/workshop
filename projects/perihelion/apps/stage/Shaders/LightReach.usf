@@ -49,6 +49,11 @@ struct FLightReachPatch
 	 * Which instance of that component it passes over.
 	 */
 	uint PassedInstance;
+
+	/**
+	 * How far along each ray its light begins: what stands before that is not in its way.
+	 */
+	float Begins;
 };
 
 /**
@@ -72,9 +77,10 @@ RaytracingAccelerationStructure Solids;
 RWTexture2D<float> Reaches;
 
 /**
- * How many surfaces of a light's own body one ray may pass on its way out.
+ * How many surfaces of a light's own body one ray may pass on its way out: a ray along a head's barrel crosses its
+ * rings and fins one after another. One that has passed as many has not left the body, and its light ends there.
  */
-static const int MostPassed = 8;
+static const int MostPassed = 32;
 
 /**
  * Whether a hit lies on the piece a light passes over.
@@ -121,7 +127,7 @@ void Trace(uint3 Group : SV_GroupID, uint Thread : SV_GroupIndex)
 	FRayDesc Ray;
 	Ray.Origin = DFFastAddDemote(Patch.Origin, PrimaryView.PreViewTranslation);
 	Ray.Direction = normalize(Patch.Corner + Along.x * Patch.Across + Along.y * Patch.Up);
-	Ray.TMin = 0.0;
+	Ray.TMin = Patch.Begins;
 	Ray.TMax = NothingMet;
 
 	float Reach = NothingMet;
@@ -133,12 +139,14 @@ void Trace(uint3 Group : SV_GroupID, uint Thread : SV_GroupIndex)
 
 		if (Hit.IsMiss())
 		{
+			Reach = NothingMet;
 			break;
 		}
 
+		Reach = Hit.HitT;
+
 		if (!IsPassedOver(Patch, DecodeRayTracingInstanceId(Hit.InstanceID).GPUSceneInstanceId))
 		{
-			Reach = Hit.HitT;
 			break;
 		}
 

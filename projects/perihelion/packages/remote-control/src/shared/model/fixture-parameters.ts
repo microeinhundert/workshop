@@ -85,7 +85,7 @@ export const FixtureParameters = Schema.Struct({
     description: 'The cyan flag: 0 is out of the beam, 1 is fully in, which takes the red out.',
   }).pipe(Schema.optionalKey),
   dimmer: Level.annotate({
-    description: 'The intensity: 0 is dark, 1 is full.',
+    description: 'The intensity: 0 is dark, 1 is full. The light goes by its square, so 0.5 gives a quarter of the light, which the eye takes for about half.',
   }).pipe(Schema.optionalKey),
   focusDistance: FocusDistance.annotate({
     description: 'How far from the head the image in its beam is sharp, metres.',

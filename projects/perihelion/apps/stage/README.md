@@ -70,11 +70,11 @@ An engine run (`unreal:generate`, `unreal:test`, `unreal:capture`, `unreal:bench
   - Every frame is one step of `--frame-rate` (30 a second by default), however long it takes to render and write, so a sequence reads the same on a busy Mac; its frame times mean nothing, and `--perf` beside it fails with `CaptureSequenceRefused`, as a `--frame-rate` without a sequence does.
   - A frame of 1080p takes 2 to 3 MB; the next capture of the name removes the folder.
 
-`compare:shafts` holds what no Automation test can, since those render nothing: that a gobo, a prism or a split colour wheel leaves a head's shaft in the haze, from the lens on (#2464, #2530). It takes two captures from one place, of the apron's middle head alone, its beam rising through the middle of the picture from just above the lens, once with its gate open and once through a gobo and a prism, and compares them in nine places from the top of the picture to its foot:
+`compare:shafts` holds what no Automation test can, since those render nothing: that a gobo, a prism or a split colour wheel leaves a head's shaft in the haze, from the lens on (#2464, #2530). It takes two captures from one place, of the apron's middle head alone, its beam rising through the middle of the picture from just above the lens, once with its gate open and once through a gobo and a prism, and compares them in nine places from the top of the picture to its foot. Both are taken in air four times as thick as the show's, where the shaft outshines the balconies' strips and the lasers behind it:
 
 ```sh
-npm run unreal:capture -- --camera=-4,3.5,5 --target=0,3.5,5 --focal-length 24 --time 40 --set Perihelion.RigLights.Optics=15 --name shafts_open
-npm run unreal:capture -- --camera=-4,3.5,5 --target=0,3.5,5 --focal-length 24 --time 40 --set Perihelion.RigLights.Optics=16 --name shafts_images
+npm run unreal:capture -- --camera=-4,3.5,5 --target=0,3.5,5 --focal-length 24 --time 40 --set Perihelion.Air.Haze=4 --set Perihelion.RigLights.Optics=15 --name shafts_open
+npm run unreal:capture -- --camera=-4,3.5,5 --target=0,3.5,5 --focal-length 24 --time 40 --set Perihelion.Air.Haze=4 --set Perihelion.RigLights.Optics=16 --name shafts_images
 npm run compare:shafts -- Saved/Agent/shafts_open.png Saved/Agent/shafts_images.png
 ```
 
@@ -87,7 +87,7 @@ It takes any captures of one place, the open one first, then as many through oth
 
 `compare:reaches` holds the other thing no Automation test can: that light ends at the first solid thing in its way, and passes where there is a gap. A pass on the graphics card traces every light's rays through the renderer's ray-traced scene in each frame (`UPerihelionLightReach`), and the command asks the same rays of the triangles of the stage's collision (`FLightStops`) as the stage stands in that very frame. It holds the show at 30 moments, 1.5 s apart from its 4th to its 48th second, from the Floor, the Crane and the Hall in turn, frozen as a capture freezes it, and goes on to the next once the last is compared, by the frames it draws and not by the clock: every run compares the same rays, and nothing moves between the two looks at them.
 
-- **The same:** the two ends lie within 10 cm of each other. The collision is the engine's simplified copy of a mesh (its Nanite fallback at the engine's own error), which lies 1.8 cm behind the face of the hall's side wall, while the ray-traced copy, whose error the Generator sets, lies on it; seen at a slant that grows.
+- **The same:** the two ends lie within 10 cm of each other. The collision and the ray-traced copy are both the engine's simplified copies of a mesh, each within 3 mm of it (`FMeshAssetSettings::RayTracingError`), which a ray that meets a face at a slant sees as centimetres. The performer has no collision: their skin is worked out from their bones.
 - **Grazing:** they lie apart at an edge the ray passes on one side in the one and on the other in the other. Each surface the graphics card's ray runs on past is passed by a ray within 2 cm beside it, and it ends on the next surface the triangles have on the same ray, or where a ray within 2 cm beside it ends.
 - **Apart:** nothing explains it. The stage logs an error with the ray, both ends and the piece, and the command fails with `EngineRunUnclean`: a piece is missing from the ray-traced scene (`bVisibleInRayTracing`, `r.RayTracing.Culling`), or the rays start or stand elsewhere than the stage does.
 
@@ -99,16 +99,16 @@ The haze is one air for the whole hall: the fog and the heads' shafts read the s
 
 `--set Perihelion.Air.Mist=0` leaves an even haze, and `--set Perihelion.Air.Haze=<share>` thins or thickens the whole air, the fog, the shafts and the lasers alike. With every head lit from the Floor at 2560x1440 the mist costs 14 ms of the shafts' 54 ms, and 6 ms of the frame's 57 ms at 42 s of the show at 1920x1080. Reading its finest voxels in beams far off as well cost 100 ms, so from 5 m from the camera on a read takes in more of the air (`StageBeamInScattering`).
 
-What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.3 %) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
+What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.9 %, which makes the lit face about six times as bright as the shaft beside it, as a close photograph of a lit head shows it) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
 
 | Part                                                         | Nits           |
 | ------------------------------------------------------------ | -------------- |
-| Rim of the glass                                             | 290            |
-| Middle of the glass                                          | 680            |
-| The tube's inner wall                                        | 820            |
-| The group behind the glass                                   | 1,300 to 1,500 |
-| The bright edge of that group                                | 3,100          |
-| The source's image, where it is seen                         | 4,700          |
+| Rim of the glass                                             | 870            |
+| Middle of the glass                                          | 2,000          |
+| The tube's inner wall                                        | 2,500          |
+| The group behind the glass                                   | 3,900 to 4,500 |
+| The bright edge of that group                                | 9,300          |
+| The source's image, where it is seen                         | 14,000         |
 | The shaft before all of them (no estimate of the lens in it) | 870            |
 
 The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, some eleven times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.

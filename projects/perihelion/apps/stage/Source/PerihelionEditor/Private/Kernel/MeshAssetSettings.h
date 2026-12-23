@@ -26,6 +26,10 @@ namespace Perihelion
 		 * a lattice, which drops its thin members from the shadows the spot lights cast through it
 		 * (`projects/perihelion/docs/research/unreal-5.9-on-apple-silicon.md#2-nanite-on-metal`), and by decimetres on
 		 * a body as wide as the stage, while keeping every triangle keeps tessellation and welds no ray resolves.
+		 *
+		 * The mesh's fallback, which its collision is, is held to the same error, unless it keeps every triangle: the
+		 * two copies answer where light ends, on the graphics card and on the processor, and a rail one of them lacked
+		 * would part them.
 		 */
 		double RayTracingError = 0.003;
 

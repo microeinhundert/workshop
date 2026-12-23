@@ -137,7 +137,7 @@ How far a **Fixture**'s head turns away from its base's axis: degrees, 0 (straig
 _Avoid_: Pitch, elevation
 
 **Dimmer**:
-A **Fixture**'s intensity: 0 (dark) to 1.
+A **Fixture**'s intensity: 0 (dark) to 1. The light goes by its square, so half a dimmer gives a quarter of the light, which the eye takes for about half.
 _Avoid_: Brightness, level
 
 **Shutter**:

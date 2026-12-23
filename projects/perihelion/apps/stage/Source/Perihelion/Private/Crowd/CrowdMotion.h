@@ -169,7 +169,7 @@ namespace Perihelion::CrowdMotion
 
 	/**
 	 * The track a person of the layout plays on: one of their band's, a phone holder's track exactly when they hold a
-	 * phone, spread evenly over the band's tracks of that kind.
+	 * phone, spread evenly over the band's tracks of that kind; someone at work, on the calmest of them.
 	 */
 	int32 TrackOf(const CrowdLayout::FPerson& Person, int32 PersonIndex);
 

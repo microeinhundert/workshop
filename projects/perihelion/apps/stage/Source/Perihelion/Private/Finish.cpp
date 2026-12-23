@@ -24,6 +24,7 @@ namespace Perihelion
 			TEXT("DarkComposite"),
 			TEXT("FineGrille"),
 			TEXT("Brass"),
+			TEXT("DeskSheet"),
 		};
 	}
 

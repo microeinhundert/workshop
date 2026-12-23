@@ -54,24 +54,34 @@ namespace Perihelion::FixtureBeamAssets
 			Image.FrostSpread = FrostSpread;
 			Image.LensRadius = LensRadius;
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
-			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, Anisotropy, BeamExtinction);
-			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image));
+			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Reaches, int(Head + 0.5), Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, Anisotropy, BeamExtinction, Cut);
+			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, Time, Densities));
 		)");
 
 		/**
-		 * The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since the integral itself stops at the first opaque surface. The images' atlas is
-		 * the rig's to set (`FixtureOptics::ImagesParameter`); until it does, a blank stands for it.
+		 * The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since
+		 * the integral itself stops at the first opaque surface. The images' atlas and the texture of the lights'
+		 * reaches are the rig's to set (`FixtureOptics::ImagesParameter`, `RigLights::ReachesParameter`); until it
+		 * does, a blank stands for both.
 		 */
 		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air)
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			Material.bDisableDepthTest = true;
+			// The integral dims each of its samples by the haze in front of it; the engine would dim the light by the
+			// haze in front of the cone's face, wherever that stands.
+			Material.bUseTranslucencyVertexFog = false;
 
 			UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
 			UMaterialExpressionTextureObjectParameter* const Images = Cast<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionTextureObjectParameter::StaticClass()));
 			Images->ParameterName = FixtureOptics::ImagesParameter;
 			Images->Texture = &Blank;
 			Images->SamplerType = SAMPLERTYPE_LinearColor;
+
+			UMaterialExpressionTextureObjectParameter* const Reaches = CastChecked<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionTextureObjectParameter::StaticClass()));
+			Reaches->ParameterName = RigLights::ReachesParameter;
+			Reaches->Texture = &Blank;
+			Reaches->AutoSetSampleType();
 
 			const FGraphValue Haze = Graph.ShowScalar(ShowParameters::Haze);
 			const TArray<TPair<FName, FGraphValue>> Inputs = {
@@ -83,6 +93,9 @@ namespace Perihelion::FixtureBeamAssets
 				{TEXT("Shape"), Graph.PerInstanceCustomData3(15, FLinearColor(-1.0f, RigLights::FlatShare, 2000.0f))},
 				{TEXT("FrostShare"), Graph.PerInstanceCustomData(18, 0.0f)},
 				{TEXT("FrostSpread"), Graph.PerInstanceCustomData(19, 0.0f)},
+				{TEXT("Cut"), Graph.PerInstanceCustomData3(20, FLinearColor(0.0f, 1.0f, 1.0f))},
+				{TEXT("Head"), Graph.PerInstanceCustomData(23, 0.0f)},
+				{TEXT("Reaches"), FGraphValue{.Graph = &Graph, .Expression = Reaches}},
 				{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},
 				{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius() * StageSpace::CentimetresPerMetre)},
 				{TEXT("Point"), Graph.WorldPosition()},
