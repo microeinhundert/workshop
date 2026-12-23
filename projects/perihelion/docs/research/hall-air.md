@@ -21,9 +21,9 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
   | Mie, per steradian                  | 1.32 | 0.601 | 0.271 | 0.100 | 0.045 | 0.0144 | 0.0094 | 0.019 | 0.030 |
   | The stage's two lobes               | 1.49 | 0.565 | 0.239 | 0.088 | 0.043 | 0.0165 | 0.0109 | 0.015 | 0.032 |
   | One lobe of 0.7, as before          | 1.09 | 0.557 | 0.278 | 0.115 | 0.058 | 0.0223 | 0.0125 | 0.009 | 0.008 |
-
   - The stage's two are Henyey and Greenstein's, 97 % of 0.77 and 3 % of −0.62, an anisotropy of 0.73 together (Mie's is 0.73). Two lobes for a droplet's phase function are what Jendersie and d'Eon fit to fog too ([NVIDIA Research, 2023](https://research.nvidia.com/labs/rtr/approximate-mie): a blend that matches 95 % of Mie's function, **(search snippet)**).
   - The engine's volumetric fog takes one lobe, so it has the anisotropy of both.
+
 - **How much a gram scatters. Inference:** the same sum gives 4.9 m² a gram for that spread of sizes, and 5.9 to 7.3 for narrower ones about 0.5 to 0.7 µm.
 
 ## How dense it hangs
@@ -46,7 +46,15 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 ## How it is folded
 
 - **Sizes.** Turbulent air winds what it carries into sheets and threads at every size from the eddies that stir it down to about a millimetre, with less contrast the smaller they are (Obukhov 1949, Corrsin 1951: a scalar's variance falls as the 5/3 power of the wave number; from the textbooks, not opened here). The stage draws them down to a centimetre, in three layers of one block of folded fog, 17, 2.7 and 0.5 m wide.
-- **Contrast.** How far the light in a beam strays from its trend was set beside a photograph of a moving head in dense fog (#2600): 0.28 of it in the photograph, by size of fold from 0.03 at a thirtieth of the beam's width to 0.08 at half of it. A laser's sheet shows a slice of the air a few centimetres thick, so nothing evens the folds out in it; the stage draws six tenths of their contrast there, an estimate by eye, since at the whole of it they drown the sheet's fine rays.
+- **Contrast.** Set by the owner's photograph of a moving head close up in dense fog (#2600; it stays out of the repository): how far the light in the beam strays from its trend, by size of fold in beam widths, beside a capture of the stage's head framed and coloured like it (`Perihelion.RigLights.Optics=17`, twice the haze, no dust):
+
+  | Size of fold, beam widths | Whole | up to 0.03 | 0.06  | 0.12  | 0.25  | 0.5   |
+  | ------------------------- | ----- | ---------- | ----- | ----- | ----- | ----- |
+  | The photograph            | 0.28  | 0.028      | 0.028 | 0.046 | 0.071 | 0.080 |
+  | The stage                 | 0.36  | 0.032      | 0.030 | 0.046 | 0.078 | 0.129 |
+  - The stage's whole holds the beam's own fall-off across its width too: in an even haze it is 0.20.
+
+- **A laser's sheet** shows a slice of the air a few centimetres thick, so nothing evens the folds out in it; the stage draws six tenths of their contrast there, an estimate by eye, since at the whole of it they drown the sheet's fine rays.
 
 ## The dust
 
@@ -59,15 +67,15 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 
 Each source switched off in turn, on captures at 960 by 540 with the folds above and the densities as they stood (the mean of the picture's top fifth, of 255).
 
-| Lit, beside the LED screens                                     | 18 s | 6.1 s | Over the wall, 6.1 s |
-| --------------------------------------------------------------- | ---- | ----- | -------------------- |
-| Everything                                                      | 51   | 47    | 150                  |
-| No moving head and no laser                                     | 1    | 3     | 7                    |
-| The flown banks alone                                           |      | 15    | 111                  |
-| The second flown bank alone                                     | 51   |       |                      |
-| The first, the third or the fourth alone                        | 1    |       |                      |
-| Everything but the flown banks (at 6.1 s, but the first two)    | 2    | 39    | 83                   |
-| Everything but the lasers                                       |      | 33    | 116                  |
+| Lit, beside the LED screens                                  | 18 s | 6.1 s | Over the wall, 6.1 s |
+| ------------------------------------------------------------ | ---- | ----- | -------------------- |
+| Everything                                                   | 51   | 47    | 150                  |
+| No moving head and no laser                                  | 1    | 3     | 7                    |
+| The flown banks alone                                        |      | 15    | 111                  |
+| The second flown bank alone                                  | 51   |       |                      |
+| The first, the third or the fourth alone                     | 1    |       |                      |
+| Everything but the flown banks (at 6.1 s, but the first two) | 2    | 39    | 83                   |
+| Everything but the lasers                                    |      | 33    | 116                  |
 
 - **At 18 s** the green over the flown screens is the second flown bank alone: its wide open washes point down over the camera's place from 8 m before it, so the camera stands in them and looks up through them. No other light reaches the air there.
 - **At 6.1 s** the pale band over the wall is the first two flown banks, turned on the audience: sixteen frosted washes that overlap, their light coming toward the camera, which is where the droplets throw it.

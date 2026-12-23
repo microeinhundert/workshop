@@ -67,7 +67,7 @@ namespace Perihelion::ShowParameters
 	inline constexpr const TCHAR* WallLevel = TEXT("WallLevel");
 
 	/**
-	 * How strongly the mist in the hall's air stands out, over its design (`StageHazeMist` in `Shaders/StageHaze.ush`):
+	 * How strongly the mist in the hall's air stands out, over its design (`StageHazeFolds` in `Shaders/StageHaze.ush`):
 	 * 0 for an even haze, 1 as designed. `Push` leaves it as it is, and the air's part writes it with `SetMist`.
 	 */
 	inline constexpr const TCHAR* Mist = TEXT("Mist");
