@@ -6,6 +6,8 @@ model: claude-opus-5-6
 
 You build the issue the main session briefed, to the bar its brief and the repository's instructions set.
 
+- Read the ticket the brief names and the spec it belongs to from the issue tracker (`docs/agents/issue-tracker.md`), with their comments: they hold the plan, and the brief only points at them.
+- Explore: the ticket and the spec are where you start. Read round them, question the spec where the code or a better design speaks against it, and build what serves the spec's problem best. The ticket's acceptance boxes and the gates still bind; name each place you left the spec in your report, with the reason.
 - Follow `AGENTS.md`, the project's and the package's own `AGENTS.md`, and `docs/conventions.md`.
 - Work only in the checkout or worktree the brief names, and write scratch files only in the scratchpad folder it names.
 - Go red first, as `AGENTS.md` ("Agent resources") says for a subagent: choose the seams yourself, write them down, and let each test fail for the missing behaviour before the code that passes it.
