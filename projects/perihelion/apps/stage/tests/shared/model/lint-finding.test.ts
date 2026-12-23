@@ -52,10 +52,50 @@ describe('Lint finding', () => {
       /work/stage/Intermediate/Build/Mac/UnrealEditor/Inc/Perihelion/UHT/PropsPart.generated.h:14:1: note: expanded from macro 'FID_PropsPart_h_20_GENERATED_BODY'
       /work/stage/Source/Perihelion/Private/Tests/RigLayoutSpec.cpp:8:19: warning: class 'FRigLayoutSpec' can be moved into an anonymous namespace to enforce internal linkage [misc-use-internal-linkage]
       Runtime/Core/Public/Misc/AutomationTest.h:4748:3: note: expanded from macro 'BEGIN_DEFINE_SPEC'
+      /work/stage/Source/Perihelion/Private/Crowd/CrowdLens.cpp:9:3: warning: boolean expression can be simplified by DeMorgan's theorem [readability-simplify-boolean-expr]
+          9 |                 check(Selected.Num() > 0 && Selected.Num() <= MaximumPeople);
+            |                 ^
+      Runtime/Core/Public/Misc/AssertionMacros.h:244:38: note: expanded from macro 'check'
+      note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
       /work/stage/Source/Perihelion/Private/Score/Score.cpp:94:45: warning: use of a signed integer operand with a binary bitwise operator [bugprone-signed-bitwise]
     `;
 
     assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), ['Source/Perihelion/Private/Score/Score.cpp:94:45 bugprone-signed-bitwise use of a signed integer operand with a binary bitwise operator']);
+  });
+
+  it("findingsIn keeps a finding of the project's own code whose explanation passes through an engine's macro, which places a step of it and not the finding", () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Crowd/CrowdPart.cpp:132:28: warning: function 'Lay' has cognitive complexity of 94 (threshold 25) [readability-function-cognitive-complexity]
+        132 | void UPerihelionCrowdPart::Lay()
+            |                            ^
+      /work/stage/Source/Perihelion/Private/Crowd/CrowdPart.cpp:136:2: note: +1, including nesting penalty of 0, nesting level increased to 1
+        136 |         check(Crowd);
+            |         ^
+      Runtime/Core/Public/Misc/AssertionMacros.h:244:38: note: expanded from macro 'check'
+    `;
+
+    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), ["Source/Perihelion/Private/Crowd/CrowdPart.cpp:132:28 readability-function-cognitive-complexity function 'Lay' has cognitive complexity of 94 (threshold 25)"]);
+  });
+
+  it("findingsIn reads past a line of a macro's backtrace that names no place, which begins no explanation of the finding", () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Score/Cues.cpp:30:3: warning: macro argument should be enclosed in parentheses [bugprone-macro-parentheses]
+      /work/stage/Source/Perihelion/Private/Score/Cues.h:5:30: note: expanded from macro 'PERIHELION_BEATS'
+      note: (skipping 2 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+      Runtime/Core/Public/Misc/AssertionMacros.h:244:38: note: expanded from macro 'check'
+    `;
+
+    assert.deepStrictEqual(findingsIn(output, ROOT), []);
+  });
+
+  it("findingsIn drops a finding whose backtrace names an engine's macro before one of the project's own", () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Score/Cues.cpp:30:3: warning: macro argument should be enclosed in parentheses [bugprone-macro-parentheses]
+      Runtime/Core/Public/Misc/AssertionMacros.h:244:38: note: expanded from macro 'check'
+      /work/stage/Source/Perihelion/Private/Score/Cues.h:5:30: note: expanded from macro 'PERIHELION_BEATS'
+    `;
+
+    assert.deepStrictEqual(findingsIn(output, ROOT), []);
   });
 
   it("findingsIn keeps a finding inside the project's own macro, and one in the argument of an assertion, which the check reads there by design", () => {

@@ -40,9 +40,20 @@ namespace Perihelion::CrowdMotion
 	inline constexpr int32 PhoneTracksPerBand = 3;
 
 	/**
+	 * The tracks, after the bands', of the people who stand at the barrier and hold its rail, empty-handed and in the
+	 * first band.
+	 */
+	inline constexpr int32 RailTrackCount = 3;
+
+	/**
+	 * The first of them.
+	 */
+	inline constexpr int32 FirstRailTrack = BandCount * TracksPerBand;
+
+	/**
 	 * The tracks of the whole floor.
 	 */
-	inline constexpr int32 TrackCount = BandCount * TracksPerBand;
+	inline constexpr int32 TrackCount = FirstRailTrack + RailTrackCount;
 
 	/**
 	 * The speed of sound in the hall's air, metres a second.
@@ -55,9 +66,15 @@ namespace Perihelion::CrowdMotion
 	inline constexpr double SoundSourceZ = 5.5;
 
 	/**
-	 * How long a person takes to change from one motion to another, beats.
+	 * How long a person takes to change from one motion of the whole body to another, beats.
 	 */
 	inline constexpr double ChangeBeats = 0.5;
+
+	/**
+	 * How long their arms take to change, beats: long enough to be brought up over the head, or down from it, close by
+	 * the body.
+	 */
+	inline constexpr double ArmsChangeBeats = 1.0;
 
 	/**
 	 * What one track is like: fixed for the whole show.
@@ -81,14 +98,31 @@ namespace Perihelion::CrowdMotion
 		bool bIsMirrored = false;
 
 		/**
+		 * Whether its people hold the barrier's rail where others stand or bounce with their hands before them; they
+		 * never jump.
+		 */
+		bool bHoldsRail = false;
+
+		/**
 		 * Whether it bounces at half time, on every other beat.
 		 */
 		bool bIsHalfTime = false;
 
 		/**
-		 * Whether its people clap in a drop rather than throw their hands up.
+		 * What the arms of its people do in a drop: both up, a fist, or clapping before the chin or over the head.
 		 */
-		bool bClaps = false;
+		EPerihelionCrowdMotion Drop = EPerihelionCrowdMotion::HandsUp;
+
+		/**
+		 * What they do as the flames fire: thrown up wide on a few tracks, whose people need the room, close on the
+		 * others.
+		 */
+		EPerihelionCrowdMotion Cheer = EPerihelionCrowdMotion::HandsUp;
+
+		/**
+		 * How its people hold a phone up: before the face, or over the heads before them.
+		 */
+		EPerihelionCrowdMotion Filming = EPerihelionCrowdMotion::PhoneUp;
 
 		/**
 		 * Where its motions sit against the beat: whole beats into a clip, and the fraction by which its people are
@@ -153,6 +187,11 @@ namespace Perihelion::CrowdMotion
 	};
 
 	/**
+	 * Whether a motion holds a phone up to film.
+	 */
+	bool IsFilming(EPerihelionCrowdMotion Motion);
+
+	/**
 	 * How far a pose has carried its people away, 0 (standing, listening) to 1 (jumping, arms up).
 	 */
 	double Excitement(const FTrackPose& Pose);
@@ -168,7 +207,8 @@ namespace Perihelion::CrowdMotion
 	double HearingDelay(int32 Band);
 
 	/**
-	 * The character of a track, 0 to `TrackCount - 1`: band by band, the phone holders' tracks first.
+	 * The character of a track, 0 to `TrackCount - 1`: band by band, the phone holders' tracks first, and those at
+	 * the rail last.
 	 */
 	const FTrackCharacter& Character(int32 Track);
 
@@ -185,12 +225,12 @@ namespace Perihelion::CrowdMotion
 	 */
 	constexpr int32 KindTrackCount(const bool bHoldsPhone)
 	{
-		return BandCount * (bHoldsPhone ? PhoneTracksPerBand : TracksPerBand - PhoneTracksPerBand);
+		return bHoldsPhone ? BandCount * PhoneTracksPerBand : BandCount * (TracksPerBand - PhoneTracksPerBand) + RailTrackCount;
 	}
 
 	/**
-	 * A track's index among the tracks of its kind, 0 to `KindTrackCount - 1`, band by band: the index its kind's crowd
-	 * mesh knows it by.
+	 * A track's index among the tracks of its kind, 0 to `KindTrackCount - 1`, band by band and those at the rail
+	 * last: the index its kind's crowd mesh knows it by.
 	 */
 	int32 KindIndexOf(int32 Track);
 
@@ -207,10 +247,10 @@ namespace Perihelion::CrowdMotion
 	double MusicEnergy(int32 Beat);
 
 	/**
-	 * What a track plays at a show time: what it decided at the beat its band hears now, changing over `ChangeBeats`
-	 * from what it decided at the beat before, the change eased in and out. A body changing plays the motion it leaves
-	 * on `PreviousBody`, fading out; arms changing from one motion to another play the one they leave on `FadingArms`,
-	 * under the new one fading in.
+	 * What a track plays at a show time: what it decided at the beat its band hears now, changing from what it decided
+	 * at the beat before, the change eased in and out. A body changing plays the motion it leaves on `PreviousBody`,
+	 * fading out over `ChangeBeats`; arms change over `ArmsChangeBeats`, those that go over the head or come from there
+	 * by the raise recorded for them, the one they leave on `FadingArms` under the new one fading in.
 	 */
 	FTrackPose PoseAt(const FTrackCharacter& Track, double ShowSeconds, const FCrowdState& Desk);
 }

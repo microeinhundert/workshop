@@ -5,6 +5,7 @@
 #include "JsonObjectConverter.h"
 #include "Logging/StructuredLog.h"
 #include "Modules/ModuleManager.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
 #include "RemoteControlWebsocketRoute.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"

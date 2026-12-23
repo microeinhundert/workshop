@@ -40,12 +40,18 @@ enum class EPerihelionPerformerMove : uint8
 	 * The right hand thrown up over the head on the beat, the left on the jog wheel.
 	 */
 	HandUp,
+
+	/**
+	 * The right hand on its way from the crossfader to over the head, out past the face, over the clip's first beat,
+	 * and the same way back over its second.
+	 */
+	RaiseHand,
 };
 
 /**
  * The moves of `EPerihelionPerformerMove`.
  */
-inline constexpr int32 PerihelionPerformerMoveCount = static_cast<int32>(EPerihelionPerformerMove::HandUp) + 1;
+inline constexpr int32 PerihelionPerformerMoveCount = static_cast<int32>(EPerihelionPerformerMove::RaiseHand) + 1;
 
 /**
  * One move's clip, on the performer's skeleton.

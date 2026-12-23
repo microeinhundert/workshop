@@ -8,10 +8,10 @@ namespace Perihelion::PerformerLayout
 	namespace
 	{
 		/**
-		 * How far behind the desk's operator edge the performer stands, metres: the design sheet's -3.215 against the
-		 * desk's edge at -2.997.
+		 * How far behind the desk's operator edge the performer stands, metres: the design sheet's -3.325 against the
+		 * desk's edge at -2.997, the toes clear of the drape that hangs from it.
 		 */
-		constexpr double StandBack = 0.218;
+		constexpr double StandBack = 0.328;
 
 		/**
 		 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y)

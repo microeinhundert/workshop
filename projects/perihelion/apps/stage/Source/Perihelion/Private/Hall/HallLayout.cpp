@@ -1,6 +1,7 @@
 #include "HallLayout.h"
 
 #include "Algo/AnyOf.h"
+#include "Math/RandomStream.h"
 
 #include "StageAssets.h"
 #include "StageSpace.h"

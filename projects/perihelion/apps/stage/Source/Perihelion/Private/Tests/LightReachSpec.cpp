@@ -244,7 +244,7 @@ private:
 			It(TEXT("is a posed body's skin in the pose it stands in: a metre aside where its root bone is"), [this]() {
 				const UPerihelionCrowd* const Crowd = LoadObject<UPerihelionCrowd>(nullptr, *FString::Printf(TEXT("%s.%s"), *CrowdAssets::Path(CrowdAssets::Crowd), CrowdAssets::Crowd), nullptr, LOAD_NoWarn | LOAD_Quiet);
 
-				if (!TestTrue(TEXT("The crowd's first body (run `npm run unreal:generate`)"), Crowd && !Crowd->Bodies.IsEmpty() && Crowd->Bodies[0].PhoneMesh))
+				if (!TestNotNull(TEXT("The crowd (run `npm run unreal:generate`)"), Crowd) || !TestTrue(TEXT("Its first body (run `npm run unreal:generate`)"), !Crowd->Bodies.IsEmpty() && Crowd->Bodies[0].PhoneMesh))
 				{
 					return;
 				}
@@ -294,7 +294,8 @@ private:
 
 					const FStaticMeshRayTracingProxy* const Copy = Mesh->GetRenderData() ? Mesh->GetRenderData()->RayTracingProxy : nullptr;
 
-					if (!TestTrue(FString::Printf(TEXT("%s has a copy for ray tracing (run `npm run unreal:generate`)"), *Mesh->GetName()), Copy && !Copy->LODs.IsEmpty() && Copy->LODs[0].IndexBuffer && Copy->LODs[0].VertexBuffers))
+					if (!TestNotNull(FString::Printf(TEXT("%s's copy for ray tracing (run `npm run unreal:generate`)"), *Mesh->GetName()), Copy) ||
+						!TestTrue(FString::Printf(TEXT("%s's copy has triangles (run `npm run unreal:generate`)"), *Mesh->GetName()), !Copy->LODs.IsEmpty() && Copy->LODs[0].IndexBuffer && Copy->LODs[0].VertexBuffers))
 					{
 						continue;
 					}

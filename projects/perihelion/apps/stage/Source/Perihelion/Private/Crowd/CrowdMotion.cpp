@@ -76,9 +76,44 @@ namespace Perihelion::CrowdMotion
 		constexpr double HalfTimeShare = 0.25;
 
 		/**
-		 * The share of tracks that clap in a drop rather than throw their hands up.
+		 * What the arms of a track do.
 		 */
-		constexpr double ClapShare = 0.3;
+		struct FArms
+		{
+			/**
+			 * In a drop.
+			 */
+			EPerihelionCrowdMotion Drop;
+
+			/**
+			 * As the flames fire.
+			 */
+			EPerihelionCrowdMotion Cheer;
+
+			/**
+			 * Filming.
+			 */
+			EPerihelionCrowdMotion Filming;
+		};
+
+		/**
+		 * The arms of each track of a band, in the tracks' order: the phone holders' first, then the empty-handed, so
+		 * every band can give a person arms that need little room beside them, or before them, or neither.
+		 */
+		constexpr FArms BandArms[TracksPerBand] = {
+			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::FistUp, .Cheer = EPerihelionCrowdMotion::FistUp, .Filming = EPerihelionCrowdMotion::PhoneHigh},
+			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneHigh},
+			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::Cheer, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::FistUp, .Cheer = EPerihelionCrowdMotion::FistUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::ClapHigh, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::FistUp, .Cheer = EPerihelionCrowdMotion::FistUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::Clap, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::Clap, .Cheer = EPerihelionCrowdMotion::Cheer, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+		};
 
 		/**
 		 * How far a track's timing strays from the beat, beats either way.
@@ -142,19 +177,32 @@ namespace Perihelion::CrowdMotion
 					// A phone is in the right hand, so its holders never play mirrored.
 					Character.bIsMirrored = !Character.bHoldsPhone && (Index + Band) % 2 == 1;
 					Character.bIsHalfTime = Stream.GetFraction() < HalfTimeShare;
-					Character.bClaps = Stream.GetFraction() < ClapShare;
+					Character.Drop = BandArms[Index].Drop;
+					Character.Cheer = BandArms[Index].Cheer;
+					Character.Filming = BandArms[Index].Filming;
 					Character.PhaseBeats = Stream.RandRange(0, 7) + Stream.FRandRange(-TimingSpread, TimingSpread);
 					Character.Eagerness = Eagerness[Index];
 				}
+			}
+
+			// At the barrier one keeps hold through the quietest drops, one lets go in the loudest and one in most.
+			for (int32 Index = 0; Index < RailTrackCount; ++Index)
+			{
+				FTrackCharacter& Character = Characters[FirstRailTrack + Index];
+				Character.bHoldsRail = true;
+				Character.bIsMirrored = Index == 1;
+				Character.Drop = EPerihelionCrowdMotion::HandsUp;
+				Character.PhaseBeats = 3.0 * Index + 0.03 * (Index - 1);
+				Character.Eagerness = (Index + 0.5) / RailTrackCount;
 			}
 
 			return Characters;
 		}
 
 		/**
-		 * What a track decides on a beat of the show, 0 to `ShowBeats - 1`.
+		 * What the music, or the desk, moves a track to do on a beat of the show, 0 to `ShowBeats - 1`.
 		 */
-		FDecision Decide(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
+		FDecision Feel(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
 		{
 			const double Energy = FMath::Clamp((Desk.bIsEnergyHeld ? Desk.Energy : MusicEnergy(Beat)) + EagernessReach * (2.0 * Track.Eagerness - 1.0), 0.0, 1.0);
 			const int32 Act = Beat / Score::BeatsPerAct;
@@ -172,20 +220,76 @@ namespace Perihelion::CrowdMotion
 				Decision.Body = EPerihelionCrowdMotion::Bounce;
 			}
 
+			if (Track.bHoldsRail)
+			{
+				Decision.Body = Energy >= BounceEnergy ? EPerihelionCrowdMotion::BounceAtRail : EPerihelionCrowdMotion::HoldRail;
+			}
+
 			if (Track.bHoldsPhone && Energy < PhoneEnergy)
 			{
-				Decision.Arms = EPerihelionCrowdMotion::PhoneUp;
+				// Who films stands still.
+				Decision.Body = EPerihelionCrowdMotion::IdleSway;
+				Decision.Arms = Track.Filming;
 				Decision.ArmsWeight = 1.0;
 			}
 			else if (bIsDrop && Energy >= ArmsEnergy)
 			{
-				Decision.Arms = Track.bClaps ? EPerihelionCrowdMotion::Clap : EPerihelionCrowdMotion::HandsUp;
+				Decision.Arms = Track.Drop;
 				Decision.ArmsWeight = 1.0;
 			}
 			else if (!Desk.bIsEnergyHeld && bActOpensWithFlames[Act] && PhraseBeat < CheerBeats && Energy >= CheerEnergy)
 			{
-				Decision.Arms = EPerihelionCrowdMotion::Cheer;
+				Decision.Arms = Track.Cheer;
 				Decision.ArmsWeight = 1.0;
+			}
+
+			return Decision;
+		}
+
+		/**
+		 * What a track decides on a beat of the show: what it feels, but that nobody throws an arm down. Who comes from
+		 * a drop into the quiet keeps bouncing until their arms are down too, and who films has their arms down two
+		 * beats before, and stands still for the beat before and the one after, to take the phone up and to put it
+		 * away.
+		 */
+		FDecision Decide(const FTrackCharacter& Track, const int32 Beat, const FCrowdState& Desk)
+		{
+			FDecision Decision = Feel(Track, Beat, Desk);
+
+			/**
+			 * What the track feels some beats from now.
+			 */
+			const auto FeelsIn = [&](const int32 Beats) {
+				return Feel(Track, (Beat + Beats + ShowBeats) % ShowBeats, Desk);
+			};
+
+			/**
+			 * Whether a decision is to film.
+			 */
+			const auto Films = [](const FDecision& Each) {
+				return Each.ArmsWeight > 0.0 && IsFilming(Each.Arms);
+			};
+
+			if (Films(Decision))
+			{
+				return Decision;
+			}
+
+			const FDecision Last = FeelsIn(-1);
+
+			if (Decision.Body == EPerihelionCrowdMotion::IdleSway && Last.ArmsWeight > 0.0 && !Films(Last))
+			{
+				Decision.Body = EPerihelionCrowdMotion::Bounce;
+			}
+
+			if (Films(FeelsIn(1)) || Films(Last))
+			{
+				Decision.Body = EPerihelionCrowdMotion::IdleSway;
+				Decision.ArmsWeight = 0.0;
+			}
+			else if (Films(FeelsIn(2)))
+			{
+				Decision.ArmsWeight = 0.0;
 			}
 
 			return Decision;
@@ -208,15 +312,124 @@ namespace Perihelion::CrowdMotion
 		{
 			return Motion == EPerihelionCrowdMotion::Bounce && Track.bIsHalfTime ? 0.5 * Beats : Beats;
 		}
+
+		/**
+		 * A share of a change, eased in and out.
+		 */
+		double Ease(const double Share)
+		{
+			return FMath::InterpEaseInOut(0.0, 1.0, FMath::Clamp(Share, 0.0, 1.0), 2.0);
+		}
+
+		/**
+		 * The raise that brings arms to a motion over the head, or a phone before the face; the motion itself where its
+		 * hands are before the chest as they are at rest.
+		 */
+		EPerihelionCrowdMotion RaiseTo(const EPerihelionCrowdMotion Motion, const bool bFromRail = false)
+		{
+			switch (Motion)
+			{
+				case EPerihelionCrowdMotion::HandsUp:
+				case EPerihelionCrowdMotion::ClapHigh:
+				case EPerihelionCrowdMotion::Cheer:
+					return bFromRail ? EPerihelionCrowdMotion::RaiseFromRail : EPerihelionCrowdMotion::RaiseBoth;
+				case EPerihelionCrowdMotion::FistUp:
+					return EPerihelionCrowdMotion::RaiseOne;
+				case EPerihelionCrowdMotion::PhoneHigh:
+					return EPerihelionCrowdMotion::RaisePhone;
+				case EPerihelionCrowdMotion::PhoneUp:
+					return EPerihelionCrowdMotion::LiftPhone;
+				default:
+					return Motion;
+			}
+		}
+
+		/**
+		 * The share of a change of the arms that takes them into a raise, and as much out of it.
+		 */
+		constexpr double RaiseJoin = 0.16;
+
+		/**
+		 * That share for a raise that starts as the arm hangs, which needs no more than a moment to join.
+		 */
+		constexpr double HangingJoin = 0.05;
+
+		/**
+		 * Lays the arms of a raise at a share of its time: into it over what the arms leave, up, and into the motion
+		 * over the head. A raise run backwards brings them down.
+		 */
+		void Raise(const FLayerPose& Low, const FLayerPose& High, const double Share, const bool bFromRail, FTrackPose& Pose)
+		{
+			FLayerPose& Fading = Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::FadingArms)];
+			FLayerPose& Arms = Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)];
+			const double Join = IsFilming(High.Motion) ? HangingJoin : RaiseJoin;
+			// Gently, as a heavy arm goes: a hand at no more than some four metres a second.
+			const double Up = FMath::SmoothStep(Join, 1.0 - Join, Share);
+			const FLayerPose Raising{.Motion = RaiseTo(High.Motion, bFromRail), .Beat = Up, .Weight = 1.0};
+
+			if (Share < 1.0 - Join)
+			{
+				Fading = Low;
+				Arms = Raising;
+				Arms.Weight = Ease(Share / Join);
+			}
+			else
+			{
+				Fading = Raising;
+				Arms = High;
+				Arms.Weight = Ease((Share - 1.0 + Join) / Join);
+			}
+		}
+
+		/**
+		 * Lays the arms on their way from what a track decided to what it decided next.
+		 */
+		void ChangeArms(const FTrackCharacter& Track, const FDecision& Before, const FDecision& Now, const double Share, const double Moves, FTrackPose& Pose)
+		{
+			const FLayerPose Leaves{.Motion = Before.Arms, .Beat = Moves, .Weight = Before.ArmsWeight};
+			const FLayerPose Takes{.Motion = Now.Arms, .Beat = Moves, .Weight = Now.ArmsWeight};
+			const bool bLeavesHigh = Leaves.Weight > 0.0 && RaiseTo(Leaves.Motion) != Leaves.Motion;
+			const bool bTakesHigh = Takes.Weight > 0.0 && RaiseTo(Takes.Motion) != Takes.Motion;
+			FLayerPose& Fading = Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::FadingArms)];
+			FLayerPose& Arms = Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)];
+			Fading = {.Motion = Leaves.Motion, .Beat = Moves, .Weight = 0.0};
+
+			if (bTakesHigh && !bLeavesHigh)
+			{
+				Raise(Leaves, Takes, Share, Track.bHoldsRail, Pose);
+			}
+			else if (bLeavesHigh && !bTakesHigh)
+			{
+				Raise(Takes, Leaves, 1.0 - Share, Track.bHoldsRail, Pose);
+			}
+			else if (Leaves.Weight > 0.0 && Takes.Weight > 0.0 && Leaves.Motion != Takes.Motion)
+			{
+				// One lift of the arms crosses over into another: the new one rises over the old, which stays whole
+				// until it is covered.
+				Fading = Share < 1.0 ? Leaves : Fading;
+				Arms = Takes;
+				Arms.Weight = Ease(Share);
+			}
+			else
+			{
+				Arms = Takes.Weight > 0.0 ? Takes : Leaves;
+				Arms.Weight = FMath::Lerp(Leaves.Weight, Takes.Weight, FMath::SmoothStep(0.0, 1.0, Share));
+			}
+		}
+	}
+
+	bool IsFilming(const EPerihelionCrowdMotion Motion)
+	{
+		return Motion == EPerihelionCrowdMotion::PhoneUp || Motion == EPerihelionCrowdMotion::PhoneHigh || Motion == EPerihelionCrowdMotion::RaisePhone || Motion == EPerihelionCrowdMotion::LiftPhone;
 	}
 
 	double Excitement(const FTrackPose& Pose)
 	{
 		const EPerihelionCrowdMotion Body = Pose.Layer(CrowdAssets::ELayer::Body).Motion;
 		const FLayerPose& Arms = Pose.Layer(CrowdAssets::ELayer::Arms);
-		const double Moved = Body == EPerihelionCrowdMotion::Jump ? 0.75 : Body == EPerihelionCrowdMotion::Bounce ? 0.45 : 0.15;
+		const double Moved = Body == EPerihelionCrowdMotion::Jump ? 0.75 : Body == EPerihelionCrowdMotion::Bounce || Body == EPerihelionCrowdMotion::BounceAtRail ? 0.45 : 0.15;
 
-		return FMath::Min(1.0, Moved + (Arms.Motion == EPerihelionCrowdMotion::PhoneUp ? 0.0 : 0.3 * Arms.Weight));
+		return FMath::Min(1.0, Moved + (IsFilming(Arms.Motion) ? 0.0 : 0.3 * Arms.Weight));
 	}
 
 	int32 BandOf(const double Z)
@@ -282,6 +495,11 @@ namespace Perihelion::CrowdMotion
 
 	int32 KindIndexOf(const int32 Track)
 	{
+		if (Track >= FirstRailTrack)
+		{
+			return BandCount * (TracksPerBand - PhoneTracksPerBand) + Track - FirstRailTrack;
+		}
+
 		const FTrackCharacter& Of = Character(Track);
 		const int32 InBand = Track - Of.Band * TracksPerBand;
 
@@ -309,20 +527,21 @@ namespace Perihelion::CrowdMotion
 		const int32 Beat = FMath::Clamp(FMath::FloorToInt32(Beats), 0, ShowBeats - 1);
 		const FDecision Now = Decide(Track, Beat, Desk);
 		const FDecision Before = Decide(Track, (Beat + ShowBeats - 1) % ShowBeats, Desk);
-		const double Eased = FMath::InterpEaseInOut(0.0, 1.0, FMath::Clamp((Beats - Beat) / ChangeBeats, 0.0, 1.0), 2.0);
+		const double Eased = Ease((Beats - Beat) / ChangeBeats);
 		const double Moves = Beats + Track.PhaseBeats;
 		const bool bIsBodyChanging = Now.Body != Before.Body && Eased < 1.0;
-		const bool bAreArmsSwapping = Now.Arms != Before.Arms && Now.ArmsWeight > 0.0 && Before.ArmsWeight > 0.0 && Eased < 1.0;
-		const EPerihelionCrowdMotion Arms = Now.ArmsWeight > 0.0 ? Now.Arms : Before.Arms;
 
 		FTrackPose Pose;
 		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Body)] = {.Motion = Now.Body, .Beat = BodyBeat(Track, Now.Body, Moves), .Weight = 1.0};
 		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::PreviousBody)] = {.Motion = Before.Body, .Beat = BodyBeat(Track, Before.Body, Moves), .Weight = bIsBodyChanging ? 1.0 - Eased : 0.0};
-		// Arms swapping one raised motion for another cross over: the new one rises over the old, which keeps its
-		// weight until the new one covers it.
-		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::FadingArms)] = {.Motion = Before.Arms, .Beat = Moves, .Weight = bAreArmsSwapping ? Before.ArmsWeight : 0.0};
-		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)] = {.Motion = Arms, .Beat = Moves, .Weight = bAreArmsSwapping ? Eased * Now.ArmsWeight : FMath::Lerp(Before.ArmsWeight, Now.ArmsWeight, Eased)};
-		Pose.ScreenLevel = Track.bHoldsPhone && Arms == EPerihelionCrowdMotion::PhoneUp ? Pose.Layer(CrowdAssets::ELayer::Arms).Weight : 0.0;
+		ChangeArms(Track, Before, Now, FMath::Min((Beats - Beat) / ArmsChangeBeats, 1.0), Moves, Pose);
+
+		if (Track.bHoldsPhone)
+		{
+			const FLayerPose& Fading = Pose.Layer(CrowdAssets::ELayer::FadingArms);
+			const FLayerPose& Arms = Pose.Layer(CrowdAssets::ELayer::Arms);
+			Pose.ScreenLevel = FMath::Max(IsFilming(Arms.Motion) ? Arms.Weight : 0.0, IsFilming(Fading.Motion) ? Fading.Weight : 0.0);
+		}
 
 		return Pose;
 	}

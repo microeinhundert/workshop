@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/EngineTypes.h"
 #include "MaterialDomain.h"
+#include "Materials/MaterialInterface.h"
 #include "RHIShaderPlatform.h"
 #include "SceneTypes.h"
 #include "Templates/ValueOrError.h"
@@ -11,7 +12,6 @@
 
 class UMaterial;
 class UMaterialInstanceConstant;
-class UMaterialInterface;
 
 namespace Perihelion
 {

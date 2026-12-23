@@ -1,5 +1,6 @@
 #include "Crowd/PersonLife.h"
 
+#include "Containers/HashTable.h"
 #include "ReferenceSkeleton.h"
 
 namespace Perihelion::PersonLife

@@ -190,7 +190,9 @@ namespace Perihelion::PersonParts
 			double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.Joints.Shoulder.Z - 26.0, Person.Joints.Shoulder.Z - 2.0, At.Z)) * (Person.Design.Top == ETop::Tank ? 0.35 : bIsHeavy ? 1.25 : 1.0) * (1.0 - 0.45 * Person.Design.Shape.Feminine);
 			// The collar holds its place on the neck; a hoodie's hem and cuffs draw in.
 			const bool bIsAtCollar = At.Z > Person.Joints.Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0;
-			Slack *= Person.OnArm(Person.Left(At)) > 0.0 ? (bIsHeavy ? 0.2 : 0.5) : 1.0;
+			// A long sleeve lies along the arm: with cloth to spare it sags at the elbow and swings out as the arm goes
+			// up.
+			Slack *= Person.OnArm(Person.Left(At)) > 0.0 ? (Person.Design.Top == ETop::Tee ? 0.5 : 0.1) : 1.0;
 			Slack = Person.TopCut(At) > -(bIsHeavy ? 5.0 : 1.6) ? (bIsAtCollar ? -0.15 : bIsHeavy ? -0.9 : Slack) : Slack;
 			Pattern.Add(At + FormMesher::Facing(Form, At) * Slack);
 		}
@@ -206,8 +208,12 @@ namespace Perihelion::PersonParts
 		Drape::Hang(Sheet, Pattern, Body, FBox(FVector(-62.0, -32.0, 60.0), FVector(62.0, 34.0, Person.Origin.Z)),
 			{.Weight = bIsHeavy ? 0.34 : 0.17, .Stiffness = bIsHeavy ? 0.05 : 0.004, .Thickness = bIsHeavy ? 0.45 : 0.25, .Grip = 0.6, .GripFrom = Person.Joints.Shoulder.Z - 24.0, .Seconds = 1.8});
 		TurnBorders(Sheet, bIsHeavy ? 0.5 : 0.25, 1.4);
-		Parts.Add(MoveTemp(Sheet), EPersonSurface::Clothes, EPersonRegion::Top).OnArms = [&Person](const FVector& Point) {
-			return FMath::SmoothStep(-1.5, 2.0, Person.OnArm(Person.Left(Point)));
+		FPersonPart& Top = Parts.Add(MoveTemp(Sheet), EPersonSurface::Clothes, EPersonRegion::Top);
+		Top.OnArms = [&Person](const FVector& Point) {
+			return Person.ArmHold(Point);
+		};
+		Top.OffHand = [&Person](const FVector& Point) {
+			return Person.InCuff(Point);
 		};
 
 		if (bIsHeavy)
