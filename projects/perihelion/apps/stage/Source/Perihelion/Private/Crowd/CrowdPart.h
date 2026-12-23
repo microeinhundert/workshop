@@ -22,12 +22,12 @@ enum class EUpdateTransformFlags : int32;
 
 /**
  * The audience: the 7,198 people on the floor (`CrowdLayout`), each a body of the cast in their own build and clothes,
- * moving to the show on the GPU. One instanced skinned mesh per body and per phone (four in all) draws them, each
+ * moving to the show on the GPU. One instanced skinned mesh per body, empty-handed and with a phone, draws them, each
  * animated by its kind's share of the crowd's pool of tracks (`CrowdMotion`); the part decides each track's layers from
  * the show's time and the desk's crowd block.
  *
  * Near the lens (`CrowdLens`), up to 24 people step out of their instances into skeletal meshes of the same body, posed
- * on the CPU by the same layers (`FCrowdPose`), so a close View sees people drawn in full where a lens can tell: the
+ * on the CPU by the same layers (`FCrowdPose`), so a close View sees people in every detail where a lens can tell: the
  * swap follows the camera's moves, and nothing ticks.
  *
  * The crowd is laid when play begins, from the layout's fixed seed, rather than saved with the map: the layout is a
@@ -43,7 +43,7 @@ class UPerihelionCrowdPart : public UPerihelionStagePart
 public:
 	/**
 	 * Moves the crowd to a frame of the show: for each of the 96 tracks, one pose (`CrowdMotion::PoseAt`, a few dozen
-	 * flops) and, on the two meshes of its kind, one position per layer that shows, a sequence only where a layer's
+	 * flops) and, on each body's mesh of its kind, one position per layer that shows, a sequence only where a layer's
 	 * motion changes and a weight only where it changes; a phone's screen level is written only on a frame where its
 	 * track's level changes. With people drawn in full, their poses too: one to four clip samples each. Nothing
 	 * allocates.

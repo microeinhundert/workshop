@@ -144,7 +144,7 @@ bool UPerihelionCrowdPart::Lay()
 
 	for (const FPerihelionCrowdBody& Body : Crowd->Bodies)
 	{
-		Heights.Add(Body.HeightMetres);
+		Heights.Add(Body.TypicalHeightMetres);
 	}
 
 	People = CrowdLayout::Lay(CrowdSeed, Heights);
@@ -326,7 +326,7 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 			const bool bIsBody = Layer == static_cast<int32>(CrowdAssets::ELayer::Body);
 			FLayerShown& LayerShown = Last.Layers[Layer];
 
-			// The meshes of the track's kind: the two bodies' empty-handed meshes, or their phone meshes.
+			// The meshes of the track's kind: the bodies' empty-handed ones, or those with a phone.
 			for (int32 Draw = Character.bHoldsPhone ? 1 : 0; Draw < Draws.Num(); Draw += 2)
 			{
 				UAnimSequenceTransformProviderDataInstance* const Animation = Draws[Draw].Animation;

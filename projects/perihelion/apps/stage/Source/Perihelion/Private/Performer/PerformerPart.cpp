@@ -22,7 +22,7 @@ namespace
 
 	/**
 	 * What the performer wears, in the crowd material's look values: a measured light skin, dark brown hair, a black
-	 * tee to the elbows and black trousers.
+	 * tee and black trousers.
 	 */
 	TStaticArray<float, PerihelionCrowdLookCount> PerformerLook()
 	{
@@ -40,8 +40,6 @@ namespace
 			Look[First + 2] = Colour.Value.B;
 		}
 
-		Look[static_cast<int32>(EPerihelionCrowdLook::SleeveLength)] = 0.5f;
-		Look[static_cast<int32>(EPerihelionCrowdLook::LegLength)] = 1.0f;
 		Look[static_cast<int32>(EPerihelionCrowdLook::ScreenLevel)] = 0.0f;
 
 		return Look;

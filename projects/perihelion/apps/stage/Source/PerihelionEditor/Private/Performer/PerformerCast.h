@@ -5,8 +5,6 @@
 
 #include "PerihelionPerformer.h"
 
-class UPerihelionCrowd;
-class USkeletalMesh;
 class USkeleton;
 
 namespace Perihelion
@@ -15,19 +13,12 @@ namespace Perihelion
 }
 
 /**
- * Where the performer comes from: a body and its moves at the decks (`EPerihelionPerformerMove`), the hands on the
- * controls where the booth's layout puts them (`PerformerLayout`). The `Crowd` step writes the performer from them and
- * never sees where they came from: another performer replaces this file's implementation and nothing else. The one
- * behind it (`PerformerStandIn.cpp`) takes the crowd's first body and keys the moves in code.
+ * The performer's moves at the decks (`EPerihelionPerformerMove`), the hands on the controls where the booth's layout
+ * puts them (`PerformerLayout`). The body is the crowd's cast's to give (`CrowdCast::FCast::Performer`); the moves
+ * (`PerformerStandIn.cpp`) are keyed in code on its skeleton.
  */
 namespace Perihelion::PerformerCast
 {
-	/**
-	 * The performer's body, from the crowd the Generator wrote: a mesh on the crowd's skeleton, dressed by the crowd's
-	 * material.
-	 */
-	USkeletalMesh* Body(const UPerihelionCrowd& Crowd);
-
 	/**
 	 * Records the moves on the body's skeleton, one clip per `EPerihelionPerformerMove` in its order, at the score's
 	 * tempo. A failure names the asset and what it lacks.
