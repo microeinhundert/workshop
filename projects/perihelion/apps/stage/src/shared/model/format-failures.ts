@@ -45,6 +45,28 @@ export class SourceUndecodable extends Schema.TaggedError<
 }
 
 /**
+ * A text of HLSL that is laid out holds a placeholder, as `%d`, which a printed text fills in: clang-format reads one
+ * as a remainder and takes it apart, and the tokens of the two are the same.
+ */
+export class SourcePlaceholderHeld extends Schema.TaggedError<
+  SourcePlaceholderHeld,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SourcePlaceholderHeld', {
+  file: Schema.String,
+  line: Schema.Int,
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the place and what to write.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * Laying out a file's HLSL would change what it says: clang-format, which reads HLSL as C++, moves, adds or takes away
  * a token of it.
  */

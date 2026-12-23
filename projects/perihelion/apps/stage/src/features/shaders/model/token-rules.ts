@@ -2,6 +2,7 @@ import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 import type { ShaderFault } from '#src/features/shaders/model/shader-finding.ts';
 import type { ShaderReading } from '#src/features/shaders/model/shader-reading.ts';
+import { placeholdersIn } from '#src/shared/model/hlsl-texts.ts';
 import { tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
 
 /**
@@ -29,17 +30,18 @@ const styledNumber = (text: string) => {
 };
 
 /**
- * What stands after the `%` of a placeholder that a printed text fills in.
+ * The numbers written in another form than the style's, but for those a placeholder holds.
  */
-const PLACEHOLDER = /^(?:\.\d+)?[dfsu]$/u;
+export const oddNumbers = ({ source, text: held }: ShaderReading): readonly ShaderFault[] => {
+  const placeholders = placeholdersIn(held);
 
-/**
- * The numbers written in another form than the style's.
- */
-export const oddNumbers = ({ source }: ShaderReading): readonly ShaderFault[] => {
-  return Array.flatMap(source.code, (token, index) => {
+  return Array.flatMap(source.code, (token) => {
     const { kind, text } = token;
-    const isPlaceholder = PLACEHOLDER.test(text) && tokenBefore(source, index).text === '%';
+
+    const isPlaceholder = Array.some(placeholders, ({ end, start }) => {
+      return start < token.start && token.start < end;
+    });
+
     const isNumber = kind === 'literal' && NUMBER.test(text);
 
     if (!isNumber || STYLED_NUMBER.test(text) || isPlaceholder) {
@@ -150,21 +152,13 @@ export const otherWords = ({ source }: ShaderReading): readonly ShaderFault[] =>
 /**
  * The placeholders in a raw text, which clang-format reads as remainders and takes apart.
  */
-const placeholders = ({ source }: ShaderReading): readonly ShaderFault[] => {
-  return Array.flatMap(source.code, (token, index) => {
-    const { text } = tokenAt(source, index + 1);
-
-    if (token.text !== '%' || !PLACEHOLDER.test(text)) {
-      return [];
-    }
-
-    return [
-      {
-        message: `\`%${text}\` in HLSL that is laid out, which reads it as a remainder: hand the number to the expression as an input.`,
-        rule: 'raw-text',
-        token,
-      },
-    ];
+const heldPlaceholders = ({ text: held }: ShaderReading): readonly ShaderFault[] => {
+  return Array.map(placeholdersIn(held), ({ text, token }) => {
+    return {
+      message: `\`${text}\` in HLSL that is laid out, which reads it as a remainder: hand the number to the expression as an input.`,
+      rule: 'raw-text',
+      token,
+    };
   });
 };
 
@@ -175,7 +169,7 @@ const placeholders = ({ source }: ShaderReading): readonly ShaderFault[] => {
 export const rawTexts = (reading: ShaderReading): readonly ShaderFault[] => {
   return Match.value(reading.text.kind).pipe(
     Match.when('raw', () => {
-      return placeholders(reading);
+      return heldPlaceholders(reading);
     }),
     Match.when('unmarked', () => {
       return Array.map(Array.take(reading.source.code, 1), (token): ShaderFault => {

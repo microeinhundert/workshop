@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, Result, String } from 'effect';
 
 import { languageOf } from '#src/shared/model/source-language.ts';
 import { sourceOf, type SourceText } from '#src/shared/model/source-text.ts';
@@ -51,15 +51,17 @@ const PLAIN_STRING = /^"([\s\S]*)"$/u;
 const HLSL_START = /^(?:#if|return\b|(?:const )?(?:float|int|uint|bool)[234]? \w|(?:const )?[A-Z][\w.]*(?:\[[^\]]*\])? (?:[A-Z]\w*(?:;| = )|[-+*/]?= ))/u;
 
 /**
- * A placeholder of a printed text, which stands for a number or a name.
+ * A placeholder of a printed text, which stands for a number or a name, as `printf` reads one: with its flags, width,
+ * precision and length, and `%%`, which stands for a `%`. A lower-case word after a `%` (`%float(Bars)`), a hexadecimal
+ * number and one with an exponent are what a remainder divides by.
  */
-const PLACEHOLDER = /%(?:\.\d+)?[dfsu]/gu;
+const PLACEHOLDER = /%(?:%|(?!0x)[-+#0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh?|ll?|[jtz])?(?:[acdfgiopsux](?![a-z])|e(?![-+\da-z])|X(?!\w)))/gu;
 
 /**
  * What a plain string says as the shader compiler reads it: its line breaks as such, and a name for each placeholder.
  */
 const unescaped = (text: string) => {
-  return pipe(text, String.replaceAll('\\n', '\n'), String.replaceAll(PLACEHOLDER, 'Printed'));
+  return pipe(text, String.replaceAll('\\n', '\n'), String.replaceAll('%%', '%'), String.replaceAll(PLACEHOLDER, 'Printed'));
 };
 
 /**
@@ -149,4 +151,59 @@ export const lineIn = ({ kind, line }: HlslText, token: SourceToken) => {
   }
 
   return line;
+};
+
+/**
+ * A placeholder in an HLSL text, with the token it starts or, in a directive, stands in.
+ */
+interface Placeholder {
+  /**
+   * The offset past its last character.
+   */
+  readonly end: number;
+  /**
+   * The offset of its first character.
+   */
+  readonly start: number;
+  readonly text: string;
+  readonly token: SourceToken;
+}
+
+/**
+ * The token of an HLSL text's code or directives at an offset, none in a comment and in a string, whose text no tool
+ * lays out.
+ */
+const laidOutTokenAt = ({ code, directives }: SourceText, offset: number): Option.Option<SourceToken> => {
+  const token = Array.findFirst([...code, ...directives], ({ end, start }) => {
+    return start <= offset && offset < end;
+  });
+
+  return Option.filter(token, ({ kind }) => {
+    return kind !== 'literal';
+  });
+};
+
+/**
+ * The placeholders in the code and the directives of a raw text, in its order. A shader has none, since nothing prints
+ * it, and a plain string holds a name in place of each.
+ */
+export const placeholdersIn = ({ kind, source }: HlslText): readonly Placeholder[] => {
+  if (!Array.contains(['raw', 'unmarked'], kind)) {
+    return [];
+  }
+
+  const found = pipe(source.text, String.matchAll(PLACEHOLDER), Array.fromIterable);
+
+  return Array.filterMap(found, ({ 0: text, index: start = 0 }) => {
+    const placeholder = Option.map(laidOutTokenAt(source, start), (token): Placeholder => {
+      return {
+        end: start + String.length(text),
+        start,
+        text,
+        token,
+      };
+    });
+
+    return Result.fromOption(placeholder, Function.constVoid);
+  });
 };

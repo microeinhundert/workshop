@@ -191,13 +191,13 @@ describe('Shader findings about statements', () => {
 
   it('report a raw string of the C++ that does not say it holds HLSL, and one that takes a placeholder', () => {
     const found = shaderReports({
-      'Source/Bar.cpp': 'TEXT(R"(\n\treturn Bar;\n)");\nFString::Printf(TEXT(R"hlsl(\n\treturn Act % 6 * %.1f * %d;\n)hlsl"), Nits, Count);\nTEXT(R"({"Bar": 1})");',
+      'Source/Bar.cpp': 'TEXT(R"(\n\treturn Bar;\n)");\nFString::Printf(TEXT(R"hlsl(\n\treturn Act % 6 * %.1f * %4u;\n)hlsl"), Nits, Count);\nTEXT(R"({"Bar": 1})");',
     });
 
     assert.deepStrictEqual(found, [
       'Source/Bar.cpp:2 raw-text: this text is HLSL and does not say so, so no tool lays it out: open it with `R"hlsl(` and close it with `)hlsl"`.',
       'Source/Bar.cpp:5 raw-text: `%.1f` in HLSL that is laid out, which reads it as a remainder: hand the number to the expression as an input.',
-      'Source/Bar.cpp:5 raw-text: `%d` in HLSL that is laid out, which reads it as a remainder: hand the number to the expression as an input.',
+      'Source/Bar.cpp:5 raw-text: `%4u` in HLSL that is laid out, which reads it as a remainder: hand the number to the expression as an input.',
     ]);
   });
 

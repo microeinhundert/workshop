@@ -44,6 +44,42 @@ describe('HLSL change', () => {
       },
     },
     {
+      after: 'StructuredBuffer<vector<float, 4>> Bars;',
+      before: 'StructuredBuffer<vector<float, 4> > Bars;',
+      kind: 'the closers of two template arguments run into a shift',
+      said: {
+        from: '>',
+        to: '>>',
+      },
+    },
+    {
+      after: 'Bar = A < < 2;',
+      before: 'Bar = A << 2;',
+      kind: 'a shift taken apart',
+      said: {
+        from: '<<',
+        to: '<',
+      },
+    },
+    {
+      after: 'Bar >>= 2;',
+      before: 'Bar > >= 2;',
+      kind: 'two comparisons run into a shift that assigns',
+      said: {
+        from: '>',
+        to: '>>=',
+      },
+    },
+    {
+      after: '#define BAR(A) Bar # # A',
+      before: '#define BAR(A) Bar ## A',
+      kind: 'the paste of two tokens in a macro taken apart',
+      said: {
+        from: '#( define BAR ( A ) Bar ## # A',
+        to: '#( define BAR ( A ) Bar # # A',
+      },
+    },
+    {
       after: 'Bar = (A);',
       before: 'Bar = A;',
       kind: 'a bracket added',

@@ -7,7 +7,7 @@ import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
-import { SourcesUnformatted, SourceTokensChanged } from '#src/shared/model/format-failures.ts';
+import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged } from '#src/shared/model/format-failures.ts';
 import { projectWith } from '#tests/helpers/laid-out-project.ts';
 
 /**
@@ -126,6 +126,55 @@ layer(NodeServices.layer, {
           message: 'clang-format would change Shaders/Bar.usf: run `npm run fmt`.',
         }),
       );
+    }).pipe(hermeticGit);
+  });
+
+  it.effect('fails with SourceTokensChanged where clang-format runs the closers of two template arguments into a shift', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectWith({
+        'Shaders/Bar.ush': '#pragma once\nStructuredBuffer<vector<float, 4> > StageBars;\n',
+      });
+
+      const result = yield* Effect.result(writeSources(root));
+
+      assertFailure(
+        result,
+        SourceTokensChanged.make({
+          file: 'Shaders/Bar.ush',
+          line: 2,
+          message:
+            'Shaders/Bar.ush:2: laying out this HLSL would change it, `>` to `>>`, so no file is written. clang-format reads HLSL as C++ and may only move white space in it: write the statement another way, or take the option that rewrites it out of .clang-format.',
+        }),
+      );
+    }).pipe(hermeticGit);
+  });
+
+  it.effect('fails with SourcePlaceholderHeld, and writes nothing, where a text it lays out holds a placeholder', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const printed = 'const TCHAR* const Body = TEXT(R"hlsl(\n\treturn Beat * %d;\n)hlsl");\n';
+
+      const root = yield* projectWith({
+        'Shaders/Bar.usf': CRAMPED_SHADER,
+        'Source/Perihelion/Bar.cpp': printed,
+      });
+
+      const checked = yield* Effect.result(checkSources(root));
+      const written = yield* Effect.result(writeSources(root));
+      const shader = yield* fileSystem.readFileString(path.join(root, 'Shaders/Bar.usf'));
+      const source = yield* fileSystem.readFileString(path.join(root, 'Source/Perihelion/Bar.cpp'));
+
+      const refusal = SourcePlaceholderHeld.make({
+        file: 'Source/Perihelion/Bar.cpp',
+        line: 2,
+        message: 'Source/Perihelion/Bar.cpp:2: `%d` in HLSL that is laid out, which clang-format reads as a remainder and takes apart, so no file is written: hand the number to the expression as an input.',
+      });
+
+      assertFailure(checked, refusal);
+      assertFailure(written, refusal);
+      assert.strictEqual(shader, CRAMPED_SHADER);
+      assert.strictEqual(source, printed);
     }).pipe(hermeticGit);
   });
 

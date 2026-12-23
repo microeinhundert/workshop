@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 
-import { hlslTexts, lineIn } from '#src/shared/model/hlsl-texts.ts';
+import { hlslTexts, lineIn, placeholdersIn } from '#src/shared/model/hlsl-texts.ts';
 
 /**
  * The HLSL a file holds, each text as its kind, the line it starts on and what it says.
@@ -48,6 +48,47 @@ describe('HLSL texts', () => {
     const texts = held('Source/Bar.cpp', 'Log(TEXT("For measurements only: 1 for the bars, 2 for the beats;"), TEXT(";"), TEXT("%s<%d:%s;"), TEXT("return Bar"), TEXT("Bar.Beats"), TEXT("return a bar;\\nand no more"));');
 
     assert.deepStrictEqual(texts, []);
+  });
+
+  it.each([
+    {
+      placeholders: ['%d', '%s', '%u', '%f', '%i', '%x'],
+      text: 'return %d + %s * %u - %f / %i + %x;',
+    },
+    {
+      placeholders: ['%.1f', '%5.2f', '%-4d', '%03u', '%*d', '%lld', '%hs', '%e'],
+      text: 'return %.1f + %5.2f + %-4d + %03u + %*d + %lld + %hs + %e;',
+    },
+    {
+      placeholders: ['%d', '%s'],
+      text: 'return Bar%dBeats + Bar%s_Beats;',
+    },
+    {
+      placeholders: ['%%'],
+      text: 'return Act %% 6;',
+    },
+    {
+      placeholders: ['%d'],
+      text: '#define BAR(Act) Act*%d\nreturn BAR(6);',
+    },
+    {
+      placeholders: [],
+      text: 'return Act % 6 + Act%6 + Act%Bars + Act%BAR_COUNT + Act%float(Bars) + Act%uint(4) + Act%0x1f + Act%1e-4 + Act % d; // 50%d',
+    },
+  ])('hold the placeholders $placeholders of a text to be printed, where they are raw', ({ placeholders, text }) => {
+    const found = Array.flatMap(hlslTexts('Source/Bar.cpp', `TEXT(R"hlsl(${text})hlsl")`), placeholdersIn);
+
+    const named = Array.map(found, (placeholder) => {
+      return placeholder.text;
+    });
+
+    assert.deepStrictEqual(named, placeholders);
+  });
+
+  it('hold no placeholder where nothing prints them, in a shader and in a plain string, whose placeholders are named', () => {
+    const texts = [...hlslTexts('Shaders/Bar.ush', 'float Bar = Act%4u;'), ...hlslTexts('Source/Bar.cpp', 'TEXT("return %d;")')];
+
+    assert.deepStrictEqual(Array.flatMap(texts, placeholdersIn), []);
   });
 
   it('stand on the lines of their file, a plain string on the one it is written on', () => {

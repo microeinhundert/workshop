@@ -41,12 +41,51 @@ const MACRO_WITH_ARGUMENTS = /^#\s*define\s+\w+\(/u;
 const WHITE_SPACE = /\s+/gu;
 
 /**
+ * How the operators start that a compiler reads as one and this reader as two tokens: the shifts, which are two angle
+ * brackets where they close or open template arguments, the paste of two tokens in a macro and the dots of its
+ * arguments.
+ */
+const OPERATOR_OF_TWO = /^(?:<<|>>|##|\.\.)/u;
+
+/**
+ * The tokens of a text, each with what stands right behind it where the two are one operator: only the missing white
+ * space tells `A >> B` from `A > > B`.
+ */
+const operatorsIn = (text: string): readonly SourceToken[] => {
+  const tokens = tokensIn(text, 'hlsl');
+
+  return Array.map(tokens, (token, index) => {
+    return pipe(
+      Array.get(tokens, index + 1),
+      Option.filter(({ start }) => {
+        return start === token.end;
+      }),
+      Option.map((next) => {
+        return String.concat(token.text, next.text);
+      }),
+      Option.filter((joined) => {
+        return OPERATOR_OF_TWO.test(joined);
+      }),
+      Option.match({
+        onNone: Function.constant(token),
+        onSome: (joined) => {
+          return {
+            ...token,
+            text: joined,
+          };
+        },
+      }),
+    );
+  });
+};
+
+/**
  * What a preprocessor directive says, whatever the white space between its words.
  */
 const directiveSaying = (text: string) => {
   const mark = MACRO_WITH_ARGUMENTS.test(text) ? '#(' : '#';
 
-  const words = Array.map(tokensIn(String.slice(text, 1), 'hlsl'), (word) => {
+  const words = Array.map(operatorsIn(String.slice(text, 1)), (word) => {
     return word.text;
   });
 
@@ -76,7 +115,7 @@ const sayingOf = ({ kind, text }: SourceToken) => {
  * What an HLSL text says, token by token.
  */
 const sayingsOf = (text: HlslText): readonly Saying[] => {
-  return Array.map(tokensIn(text.source.text, 'hlsl'), (token) => {
+  return Array.map(operatorsIn(text.source.text), (token) => {
     return {
       line: lineIn(text, token),
       said: sayingOf(token),

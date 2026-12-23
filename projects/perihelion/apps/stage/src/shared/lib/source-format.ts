@@ -2,9 +2,9 @@ import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect
 
 import { formatSource } from '#src/shared/api/clang-format.ts';
 import { readSources, type SourceFile, writeSource } from '#src/shared/lib/source-files.ts';
-import { SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/shared/model/format-failures.ts';
+import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/shared/model/format-failures.ts';
 import { hlslChange } from '#src/shared/model/hlsl-change.ts';
-import { isShader } from '#src/shared/model/hlsl-texts.ts';
+import { hlslTexts, isShader, lineIn, placeholdersIn } from '#src/shared/model/hlsl-texts.ts';
 import { withoutVeils, withVeiledAttributes } from '#src/shared/model/shader-attributes.ts';
 
 /**
@@ -40,6 +40,35 @@ const laidOutText = ({ file, held }: SourceFile, style: string) => {
 
   return Effect.map(formatSource(withVeiledAttributes(file, held.text), file, shaderStyle(style)), withoutVeils);
 };
+
+/**
+ * Fails with `SourcePlaceholderHeld` where an HLSL text of a file that clang-format lays out holds a placeholder:
+ * taken apart, it is the remainder its tokens say, so {@link refuseTokenChange} would not tell.
+ */
+const refusePlaceholder = Effect.fnUntraced(function* ({ file, held }: SourceFile) {
+  const laidOut = Array.filter(hlslTexts(file, held.text), ({ kind }) => {
+    return kind === 'raw';
+  });
+
+  const printed = Array.flatMap(laidOut, (text) => {
+    return Array.map(placeholdersIn(text), ({ text: placeholder, token }) => {
+      return {
+        line: lineIn(text, token),
+        placeholder,
+      };
+    });
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(printed)) {
+    const { line, placeholder } = Array.headNonEmpty(printed);
+
+    return yield* SourcePlaceholderHeld.make({
+      file,
+      line,
+      message: `${file}:${line}: \`${placeholder}\` in HLSL that is laid out, which clang-format reads as a remainder and takes apart, so no file is written: hand the number to the expression as an input.`,
+    });
+  }
+});
 
 /**
  * Fails with `SourceUndecodable` where laying a file out would change bytes of it that its text does not hold.
@@ -78,6 +107,8 @@ const refuseTokenChange = Effect.fnUntraced(function* ({ file, formatted, held }
  */
 const sourceLayout = (style: string) => {
   return Effect.fnUntraced(function* (source: SourceFile) {
+    yield* refusePlaceholder(source);
+
     const layout: SourceLayout = {
       ...source,
       formatted: yield* laidOutText(source, style),
@@ -129,7 +160,8 @@ export const checkSources = Effect.fn('checkSources')(function* (root: string) {
 /**
  * Lays out every shader and every C++ and C# file of the project as clang-format does, and prints each file it changed.
  * Fails before it writes any where that would change more of a file than its layout: with `SourceTokensChanged` where
- * its HLSL would say something else, and with `SourceUndecodable` where it is not UTF-8.
+ * its HLSL would say something else, with `SourcePlaceholderHeld` where its HLSL is to be printed, and with
+ * `SourceUndecodable` where it is not UTF-8.
  */
 export const writeSources = Effect.fn('writeSources')(function* (root: string) {
   const unformatted = yield* unformattedSources(root);
