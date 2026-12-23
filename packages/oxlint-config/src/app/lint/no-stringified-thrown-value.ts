@@ -50,21 +50,35 @@ const THROWN_OPTIONS: readonly {
 ];
 
 /**
- * The functions whose last argument is a function of a defect, or of what foreign code threw.
+ * The functions an argument of which is a function of a defect, or of what foreign code threw, each with where it
+ * stands among the arguments: the last one, or a place of its own where a shorter call ends in another handler
+ * (`Effect.effectify(fn, onError)`, whose `onError` gets a typed error).
  */
-const THROWN_ARGUMENTS = [
-  'Argument.mapTryCatch',
-  'Channel.catchDefect',
-  'Channel.fromAsyncIterable',
-  'Channel.fromAsyncIterableArray',
-  'Effect.catchDefect',
-  'Effect.tapDefect',
-  'Effect.trackDefects',
-  'Flag.mapTryCatch',
-  'Param.mapTryCatch',
-  'Stream.catchDefect',
-  'Stream.fromAsyncIterable',
-  'Stream.tapDefect',
+const THROWN_ARGUMENTS: readonly {
+  readonly callees: readonly string[];
+  readonly handler: (passed: readonly ESTree.Argument[]) => Option.Option<ESTree.Argument>;
+}[] = [
+  {
+    callees: [
+      'Argument.mapTryCatch',
+      'Channel.catchDefect',
+      'Channel.fromAsyncIterable',
+      'Channel.fromAsyncIterableArray',
+      'Effect.catchDefect',
+      'Effect.tapDefect',
+      'Effect.trackDefects',
+      'Flag.mapTryCatch',
+      'Param.mapTryCatch',
+      'Stream.catchDefect',
+      'Stream.fromAsyncIterable',
+      'Stream.tapDefect',
+    ],
+    handler: Array.last,
+  },
+  {
+    callees: ['Effect.effectify'],
+    handler: Array.get(2),
+  },
 ];
 
 /**
@@ -79,8 +93,17 @@ const isThrownOption = (references: References, property: PropertyNode): boolean
 };
 
 /**
- * Whether an expression stands where a function of a thrown value does: one of the {@link THROWN_OPTIONS}, or the last
- * argument of one of the {@link THROWN_ARGUMENTS}.
+ * Whether an argument of a call is one of the {@link THROWN_ARGUMENTS}.
+ */
+const isThrownArgument = (references: References, call: ESTree.CallExpression, argument: ESTree.Node): boolean => {
+  return Array.some(THROWN_ARGUMENTS, ({ callees, handler }) => {
+    return isReferenceTo(references, call.callee, callees) && containsNode(handler(call.arguments), argument);
+  });
+};
+
+/**
+ * Whether an expression stands where a function of a thrown value does: one of the {@link THROWN_OPTIONS} or of the
+ * {@link THROWN_ARGUMENTS}.
  */
 const isThrownHandler = (references: References, node: ESTree.Node): boolean => {
   const handler = outermostTypedWrapper(node);
@@ -92,7 +115,7 @@ const isThrownHandler = (references: References, node: ESTree.Node): boolean => 
           return isThrownOption(references, property);
         }),
         Match.discriminator('type')('CallExpression', (call) => {
-          return isReferenceTo(references, call.callee, THROWN_ARGUMENTS) && containsNode(Array.last(call.arguments), handler);
+          return isThrownArgument(references, call, handler);
         }),
         Match.orElse(Function.constFalse),
       ),

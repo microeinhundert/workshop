@@ -10,9 +10,10 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 const IMPORTS = "import { Argument, Flag, Param } from 'effect/cli'; import { AsyncResult } from 'effect/reactivity'; import { NodeSink, NodeStream } from '@effect/platform-node';";
 
 /**
- * The calls that take the handler of a thrown value as their last argument, each with `HANDLER` where it stands.
+ * The calls that take the handler of a thrown value as an argument, each with `HANDLER` where it stands.
  */
 const POSITIONAL = [
+  'Effect.effectify(readFile, onError, HANDLER)',
   'Channel.catchDefect(HANDLER)',
   'Channel.catchDefect(channel, HANDLER)',
   'Effect.trackDefects(failures, HANDLER)',
@@ -72,6 +73,10 @@ describe('house/no-stringified-thrown-value', () => {
       {
         code: moduleOf('Flag.mapTryCatch(HANDLER, describeFailure)', '(text) => parse(String(text))'),
         name: 'the function whose throw is caught',
+      },
+      {
+        code: moduleOf('Effect.effectify(readFile, HANDLER)', '(error) => describe(String(error))'),
+        name: 'the typed error of a callback, the last argument where the call names no handler of a throw',
       },
       {
         code: moduleOf('AsyncResult.matchWithError(result, { onDefect, onError: HANDLER, onInitial, onSuccess })', '(error) => String(error)'),
