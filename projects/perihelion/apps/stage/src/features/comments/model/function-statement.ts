@@ -5,8 +5,8 @@ import { type DeclaredName, namesOf } from '#src/features/comments/model/declara
 import type { Found, Reading, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { piecesOf } from '#src/features/comments/model/list-pieces.ts';
 import { localsBetween, variableFound } from '#src/features/comments/model/local-declarations.ts';
-import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 import { foundAt, opensBlock, rangeOf } from '#src/features/comments/model/statement-reading.ts';
+import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 
 /**
  * The words that keep a function of a named namespace to its file, or give it its body in every file that includes it:

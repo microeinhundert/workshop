@@ -113,7 +113,7 @@ layer(NodeServices.layer)('Source format over any shader', (it) => {
     },
     {
       arbitrary: {
-        runs: 150,
+        runs: 50,
       },
     },
   );

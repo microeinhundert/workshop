@@ -6,9 +6,9 @@ import { functionNameOf, namesOf, typeNameOf } from '#src/features/comments/mode
 import type { Found, Outline, Reading, Scope, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { functionStatement, variableStatement } from '#src/features/comments/model/function-statement.ts';
 import { macroStatement } from '#src/features/comments/model/macro-statement.ts';
-import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
 import { FILE_SCOPE, foundAt, opensBlock, readBetween, undeclaring } from '#src/features/comments/model/statement-reading.ts';
 import { typeStatement } from '#src/features/comments/model/type-statement.ts';
+import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
 
 /**
  * The scope a namespace opens in another, or a language linkage (`extern "C"`), which opens no scope of names.

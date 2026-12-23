@@ -3,9 +3,9 @@ import { Array, Option, pipe } from 'effect';
 import { afterGroup, type Head, headAt } from '#src/features/comments/model/declaration-head.ts';
 import { namesOf, typeNameOf, variableNameOf } from '#src/features/comments/model/declaration-parts.ts';
 import type { Found, Reading, Statement, Walk } from '#src/features/comments/model/declaration.ts';
-import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
 import { BODY_SCOPE, foundAt, opensBlock, readBetween, undeclaring } from '#src/features/comments/model/statement-reading.ts';
 import { typeStatement } from '#src/features/comments/model/type-statement.ts';
+import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
 
 /**
  * Whether a variable whose value starts at an index holds a function: a lambda that is not called on the spot.
