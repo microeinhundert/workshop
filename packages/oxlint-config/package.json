@@ -16,7 +16,6 @@
     "./check-wrapper": "./src/app/check-wrapper.ts",
     "./comment-wrap": "./src/app/comment-wrap.ts",
     "./package-config": "./src/app/package-config.ts",
-    "./performance-kernel": "./src/app/performance-kernel.ts",
     "./pre-effect-module": "./src/app/pre-effect-module.ts",
     "./preset": "./src/app/preset.ts",
     "./effect-replacements": "./src/app/effect-replacements.ts",
