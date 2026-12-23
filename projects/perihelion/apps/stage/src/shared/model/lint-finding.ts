@@ -37,16 +37,30 @@ const MacroNoteLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralP
 const decodeMacroNoteLine = Schema.decodeOption(MacroNoteLine);
 
 /**
+ * A line that notes anything of a place of its own, a macro's expansion included; a line of the expansion that names no
+ * place (`note: (skipping 2 expansions in backtrace; …)`) does not decode.
+ */
+const NoteLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, ':', Schema.Int, ':', Schema.Int, ': note: ', Schema.String]), SchemaTransformation.passthroughSupertype()));
+
+/**
+ * Reads a line as a note, none where it is not one.
+ */
+const decodeNoteLine = Schema.decodeOption(NoteLine);
+
+/**
  * The checks that read the arguments of the engine's assertion macros by design (`check(Count++)`), whose findings
  * stay though they lie inside an engine macro's expansion.
  */
 const MACRO_ARGUMENT_CHECKS = ['bugprone-assert-side-effect'];
 
 /**
- * A finding read so far, and whether a note placed it inside a macro the project did not write.
+ * A finding read so far, whether a note of its own placed it inside a macro the project did not write, and whether the
+ * notes have gone on to explain it (the steps of a path, the parts of a function's complexity), after which a macro's
+ * note places the step above it and says nothing of where the finding lies.
  */
 interface FindingRead {
   readonly finding: LintFinding;
+  readonly isExplained: boolean;
   readonly isInForeignMacro: boolean;
 }
 
@@ -84,18 +98,35 @@ const findingOf = (line: string, root: string) => {
 };
 
 /**
- * Whether a line notes that the finding above it lies inside a macro the project did not write: one defined outside its
- * `Source/`, by the engine or in a header the reflection tool generated.
+ * A finding read once one more line below it is read: a note of a macro's expansion that comes before any other note
+ * says where the finding lies, and marks it where the macro is defined outside the project's `Source/`, by the engine
+ * or in a header the reflection tool generated; any other note begins to explain the finding, and a line that is no
+ * note changes nothing.
  */
-const isForeignMacroNote = (line: string, root: string) => {
-  return Option.exists(decodeMacroNoteLine(line), ([file]) => {
-    return !String.startsWith(file, `${root}/Source/`);
+const readNote = (read: FindingRead, line: string, root: string): FindingRead => {
+  if (read.isExplained || Option.isNone(decodeNoteLine(line))) {
+    return read;
+  }
+
+  return Option.match(decodeMacroNoteLine(line), {
+    onNone: () => {
+      return {
+        ...read,
+        isExplained: true,
+      };
+    },
+    onSome: ([file]) => {
+      return {
+        ...read,
+        isInForeignMacro: read.isInForeignMacro || !String.startsWith(file, `${root}/${PROJECT_SOURCE}`),
+      };
+    },
   });
 };
 
 /**
- * The findings read once one more line of clang-tidy's output is read: a finding line adds a finding, a note that
- * places the last one inside a foreign macro marks it, any other line changes nothing.
+ * The findings read once one more line of clang-tidy's output is read: a finding line adds a finding, and any other
+ * line is read as what it may note of the last one.
  */
 const readLine = (root: string) => {
   return (read: readonly FindingRead[], line: string): readonly FindingRead[] => {
@@ -104,18 +135,16 @@ const readLine = (root: string) => {
     if (Option.isSome(found)) {
       return Array.append(read, {
         finding: found.value,
+        isExplained: false,
         isInForeignMacro: false,
       });
     }
 
-    if (!isForeignMacroNote(line, root) || !Array.isReadonlyArrayNonEmpty(read)) {
+    if (!Array.isReadonlyArrayNonEmpty(read)) {
       return read;
     }
 
-    return Array.append(Array.initNonEmpty(read), {
-      ...Array.lastNonEmpty(read),
-      isInForeignMacro: true,
-    });
+    return Array.append(Array.initNonEmpty(read), readNote(Array.lastNonEmpty(read), line, root));
   };
 };
 
@@ -129,8 +158,9 @@ const isInProjectSource = ({ file }: LintFinding) => {
 
 /**
  * Whether a finding read lies in code the project wrote: not inside a macro of the engine's or the reflection tool's
- * (the constructor `GENERATED_BODY` declares, the class `BEGIN_DEFINE_SPEC` defines), unless its check reads such a
- * macro's arguments by design.
+ * (the constructor `GENERATED_BODY` declares, the negation `check` puts before its condition), unless its check reads
+ * such a macro's arguments by design. A name the project hands to such a macro (the class of a `BEGIN_DEFINE_SPEC`) is
+ * the project's own.
  */
 const isOutsideForeignMacro = ({ finding, isInForeignMacro }: FindingRead) => {
   return !isInForeignMacro || Array.contains(MACRO_ARGUMENT_CHECKS, finding.check);
