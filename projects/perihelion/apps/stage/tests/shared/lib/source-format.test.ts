@@ -2,12 +2,12 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { packageRoot } from '@microeinhundert/workspaces';
 import { Effect, FileSystem, Path, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
-import { SourcesUnformatted, SourceUnformattable } from '#src/shared/model/stage-failures.ts';
+import { SourcesUnformatted, SourceUnformattable } from '#src/shared/model/format-failures.ts';
+import { projectWith } from '#tests/helpers/laid-out-project.ts';
 
 /**
  * A header in the project's layout.
@@ -29,30 +29,16 @@ const BEATS = 'Source/Perihelion/Private/Beats.cpp';
  */
 const UNFORMATTABLE = `clang-format cannot format ${BEATS}: `;
 
-/**
- * A temporary project with this workspace's `.clang-format` and the given files below `Source/`.
- */
-const projectWith = Effect.fnUntraced(function* (sources: { readonly [File in string]: string }) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const workspace = yield* packageRoot(import.meta.dirname);
-  const style = yield* fileSystem.readFileString(path.join(workspace, '.clang-format'));
-
-  return yield* temporaryDirectory({
-    '.clang-format': style,
-    ...sources,
-  });
-});
-
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Source format', (it) => {
-  it.effect('passes the check where every C++ and C# file is laid out', () => {
+  it.effect('passes the check where every shader, C++ and C# file is laid out, whatever a file in another language holds', () => {
     return Effect.gen(function* () {
       const root = yield* projectWith({
+        'Shaders/Beats.ush': 'float Beats()\n{\n\treturn 128.0;\n}\n',
+        'Source/Perihelion/Notes.txt': CRAMPED_SOURCE,
         'Source/Perihelion/Public/Beats.h': LAID_OUT_HEADER,
-        'Source/Perihelion/Shaders.ush': CRAMPED_SOURCE,
       });
 
       yield* checkSources(root);
