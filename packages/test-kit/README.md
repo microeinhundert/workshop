@@ -94,7 +94,7 @@ const interrupted = Effect.fn(function* (fiber: Fiber.Fiber<void>) {
 
 ### Asserting what a test printed
 
-A `layer(…)` block builds its test console once for all its cases unless it passes `buildPerTest: true` (`house/no-shared-console-reads`), and the lines are `unknown`, so they go through `String` before `Array.join` (`restrict-template-expressions` refuses them in a template, `prefer-pipe` a `.join` call):
+A `layer(…)` block builds its test console once for all its cases unless it passes `buildPerTest: true` (`house/no-shared-console-reads`), and the lines are `unknown`, so `printedText` gives them as one text, a line that is no text as its JSON:
 
 ```ts
 // A test console per case, so each reads only what its own run printed.
