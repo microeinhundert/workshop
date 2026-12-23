@@ -119,7 +119,7 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
 - **Booth set**:
   - four players at x ±.476 and ±.958, scaled (.835, 1, .94); the outer pair with red rails (red anodised);
   - console at (0, 3.47, −2.57) with an edge rail; desk and booth boxes, the desk's top a worktop (on the stage .1125 m higher with the booth, decision 13);
-  - two monitor stacks of 3 cabinets at (±1.78, 2.447, −3.79), aimed at the performer (on the stage on the riser, 2.5595);
+  - two monitor stacks of 3 cabinets at (±1.78, 2.447, −3.79), aimed at the performer (on the stage on the riser, 2.5595, turned and tilted until the middle cabinet's axis meets the point between his ears, (0, 4.183, −3.063) as he bends over the decks);
   - a cloth skirt and accessories.
 
 ### (d) Finishes and surfaces

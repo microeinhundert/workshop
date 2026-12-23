@@ -7,6 +7,7 @@
 #include "Performer/PerformerMotion.h"
 #include "PerihelionCrowd.h"
 #include "PerihelionPerformer.h"
+#include "PropsLayout.h"
 #include "StageSpace.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -33,9 +34,9 @@ const Perihelion::FCrowdState FollowsMusic;
 UPerihelionPerformer* Performer = nullptr;
 
 /**
- * Every bone's place in the world at a show time, centimetres.
+ * Every bone's transform in the world at a show time, centimetres.
  */
-TArray<FVector> WorldBones(const double Seconds) const
+TArray<FTransform> WorldTransforms(const double Seconds) const
 {
 	using namespace Perihelion;
 
@@ -58,14 +59,45 @@ TArray<FVector> WorldBones(const double Seconds) const
 		Bones[Bone] = Bones[Bone] * Bones[Skeleton.GetParentIndex(Bone)];
 	}
 
+	for (FTransform& Bone : Bones)
+	{
+		Bone *= PerformerLayout::Root();
+	}
+
+	return Bones;
+}
+
+/**
+ * Every bone's place in the world at a show time, centimetres.
+ */
+TArray<FVector> WorldBones(const double Seconds) const
+{
 	TArray<FVector> World;
 
-	for (const FTransform& Bone : Bones)
+	for (const FTransform& Bone : WorldTransforms(Seconds))
 	{
-		World.Add(PerformerLayout::Root().TransformPosition(Bone.GetLocation()));
+		World.Add(Bone.GetLocation());
 	}
 
 	return World;
+}
+
+/**
+ * The point between a body's ears in its head bone's space.
+ */
+static FVector EarsInHead(const USkeletalMesh& Mesh)
+{
+	const FReferenceSkeleton& Skeleton = Mesh.GetRefSkeleton();
+	const int32 Head = Skeleton.FindBoneIndex(TEXT("head"));
+	TArray<FTransform> Bones = Skeleton.GetRefBonePose();
+
+	for (int32 Bone = 1; Bone < Bones.Num(); ++Bone)
+	{
+		Bones[Bone] = Bones[Bone] * Bones[Skeleton.GetParentIndex(Bone)];
+	}
+
+	// Where the head's form has its ears (`HeadForm.cpp`), from the head bone in the reference pose.
+	return Bones[Head].InverseTransformPosition(Bones[Head].GetLocation() + FVector(0.0, 0.7, 4.7));
 }
 
 /**
@@ -131,6 +163,28 @@ void FPerformerPoseSpec::Define()
 			const FVector Stand = PerformerLayout::Stand();
 			TestEqual(TEXT("Across"), Stand.X, 0.0, 0.01);
 			TestEqual(TEXT("Along, the design sheet's"), Stand.Z, -3.215, 0.01);
+		});
+
+		// The key light, the gap columns' ring and the monitors all aim at the head the layout gives.
+		It(TEXT("holds the head, between bars at the decks, where the layout says it is"), [this]() {
+			if (!Performer || !Performer->Mesh)
+			{
+				return;
+			}
+
+			// The bar before the first drop's ride: hands on the decks, eyes down, over whole beats of the groove.
+			constexpr int32 Moments = 32;
+			FVector Ears = FVector::ZeroVector;
+
+			for (int32 Moment = 0; Moment < Moments; ++Moment)
+			{
+				const TArray<FTransform> World = WorldTransforms((1.0 + 2.0 * Moment / Moments) * Beat);
+				const int32 Head = Performer->Mesh->GetRefSkeleton().FindBoneIndex(TEXT("head"));
+				Ears += (World[Head].TransformPosition(EarsInHead(*Performer->Mesh))) / Moments;
+			}
+
+			const FVector Off = StageSpace::PlanPosition(Ears) - PropsLayout::PerformerHead();
+			TestTrue(FString::Printf(TEXT("The point between the ears at %s, %.3f m from the layout's, under 0.02"), *StageSpace::PlanPosition(Ears).ToString(), Off.Size()), Off.Size() < 0.02);
 		});
 
 		It(TEXT("rides the fader with the right hand's fingers on its cap, within reach"), [this]() {

@@ -58,7 +58,10 @@ namespace Perihelion::PropsLayout
 		double Height = 0.0;
 	};
 
-	/** A near-field monitor stack beside the booth: its frame, turned to face the performer, and the rack in it that tilts its three cabinets toward the performer's head. */
+	/**
+	 * A near-field monitor stack beside the booth: its frame, turned to face the performer, and the rack in it that
+	 * tilts its three cabinets until the middle one's axis meets the performer's ears.
+	 */
 	struct FMonitorStack
 	{
 		/** The stack's foot, metres. */
@@ -158,7 +161,10 @@ namespace Perihelion::PropsLayout
 	/** The console between the players, its foot's centre. */
 	PERIHELION_API FVector Console();
 
-	/** Where the performer's head is while they play: over the booth's decks, a standing performer's 1.55 m above the riser. */
+	/**
+	 * The point between the performer's ears as they play: bent over the decks, where their skeleton has it on average
+	 * through the groove. What lights them, pins them or sounds to them aims here.
+	 */
 	PERIHELION_API FVector PerformerHead();
 
 	/** One near-field monitor stack, side -1 (house left) or +1 (house right). */
