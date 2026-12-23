@@ -58,7 +58,16 @@ ruleTester.run('house/prefer-predicate-guard', preferPredicateGuard, {
     rejected("const a = 'key' in x;", "Predicate.hasProperty(value, 'key')"),
     rejected("const process = {};\nconst b = typeof process === 'string';", 'Predicate.isString(value)'),
     rejected('const a = x instanceof Date;', 'Predicate.isDate(value)'),
-    rejected('const a = x instanceof Error;', 'Predicate.isError(value)'),
+    {
+      code: 'const a = x instanceof Error;',
+      errors: [
+        {
+          message:
+            'Ask a thrown value for its error with `thrownError(value)` of `@microeinhundert/effect-kit`, which never throws and gives the name and message. `Predicate.isError(value)` of `effect` stands for this check in a test and in a module exempt from `house/no-predicate-is-error`, which reports it in any other source.',
+        },
+      ],
+      name: 'an error, whose guard another rule reports in source',
+    },
     rejected('const a = x instanceof Map;', 'Predicate.isMap(value)'),
     rejected("import { RegExp } from 'effect'; const a = x instanceof RegExp.RegExp;", 'Predicate.isRegExp(value)'),
   ],

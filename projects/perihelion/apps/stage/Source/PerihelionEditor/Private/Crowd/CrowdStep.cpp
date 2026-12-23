@@ -2,16 +2,15 @@
 #include "Animation/MirrorDataTable.h"
 #include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"
-#include "Materials/Material.h"
 
 #include "Crowd/CrowdAnimation.h"
 #include "Crowd/CrowdCast.h"
 #include "Crowd/CrowdMeshes.h"
 #include "Crowd/CrowdReflection.h"
 #include "Crowd/CrowdSkeleton.h"
+#include "Crowd/People/PeopleMaterials.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
-#include "Kernel/MaterialAssetWriter.h"
 #include "Performer/PerformerCast.h"
 #include "PerihelionCrowd.h"
 #include "PerihelionPerformer.h"
@@ -21,125 +20,6 @@ namespace Perihelion::CrowdStep
 	namespace
 	{
 		using CrowdSkeleton::ArmsMask;
-
-		/**
-		 * How bright a phone's screen is, nits: a phone filming a dark hall, at about half its brightness.
-		 */
-		constexpr float ScreenNits = 350.0f;
-
-		/**
-		 * The material that dresses every person: the region in the mesh's second UV channel picks which of the
-		 * person's look values colours it (skin, hair, top, a sleeve or bare arm, the bottom or a bare calf, shoes, a
-		 * phone), as linear albedo and a roughness per material. The look comes from the custom data (`L0` to `L14`):
-		 * an instance's in the crowd's instanced meshes, the primitive's on a person drawn in full near the lens.
-		 */
-		TValueOrError<void, FString> BuildCrowdMaterial(FMaterialGraph& Graph)
-		{
-			TArray<TPair<FName, FGraphValue>> Inputs = {{TEXT("Region"), Graph.TextureCoordinate(1)}};
-
-			for (int32 Index = 0; Index < PerihelionCrowdLookCount; ++Index)
-			{
-				Inputs.Emplace(*FString::Printf(TEXT("L%d"), Index), Graph.CustomData(Index));
-			}
-
-			Inputs.Emplace(TEXT("ScreenNits"), Graph.Constant(ScreenNits));
-
-			// The look values in `EPerihelionCrowdLook`'s order: skin 0-2, hair 3-5, top 6-8, bottom 9-11, sleeves 12,
-			// legs 13, screen 14.
-			const FString Pick = TEXT(R"hlsl(
-				const float Part = floor(Region.x * 16.0);
-				const float3 Skin = float3(L0, L1, L2);
-				const float3 Top = float3(L6, L7, L8);
-				const float3 Bottom = float3(L9, L10, L11);
-				const float Sneakers = step(0.72, frac((L3 + 3.1 * L6 + 7.7 * L9) * 43.7));
-			)hlsl");
-
-			const FString BaseColor = Pick + TEXT(R"hlsl(
-				if (Part < 0.5)
-				{
-					return Skin;
-				}
-
-				if (Part < 1.5)
-				{
-					return float3(L3, L4, L5);
-				}
-
-				if (Part < 2.5)
-				{
-					return Top;
-				}
-
-				if (Part < 3.5)
-				{
-					return L12 >= 0.25 ? Top : Skin;
-				}
-
-				if (Part < 4.5)
-				{
-					return L12 >= 0.75 ? Top : Skin;
-				}
-
-				if (Part < 5.5)
-				{
-					return Bottom;
-				}
-
-				if (Part < 6.5)
-				{
-					return L13 >= 0.5 ? Bottom : Skin;
-				}
-
-				if (Part < 7.5)
-				{
-					return lerp(float3(0.028, 0.027, 0.026), float3(0.55, 0.54, 0.52), Sneakers);
-				}
-
-				if (Part < 8.5)
-				{
-					return float3(0.01, 0.01, 0.012);
-				}
-
-				return float3(0.03, 0.03, 0.032);
-			)hlsl");
-			const FString Roughness = Pick + TEXT(R"hlsl(
-				if (Part < 0.5)
-				{
-					return 0.48;
-				}
-
-				if (Part < 1.5)
-				{
-					return 0.42;
-				}
-
-				if (Part < 6.5)
-				{
-					return (Part > 2.5 && Part < 4.5 && L12 < 0.25) || (Part > 5.5 && L13 < 0.5) ? 0.48 : 0.86;
-				}
-
-				if (Part < 7.5)
-				{
-					return 0.62;
-				}
-
-				if (Part < 8.5)
-				{
-					return 0.08;
-				}
-
-				return 0.35;
-			)hlsl");
-			const FString Emissive = Pick + TEXT(R"hlsl(
-				return Part > 7.5 && Part < 8.5 ? ScreenNits * L14 * float3(0.86, 0.92, 1.0) : float3(0.0, 0.0, 0.0);
-			)hlsl");
-
-			Graph.Connect(MP_BaseColor, Graph.Custom(TEXT("CrowdBaseColor"), CMOT_Float3, BaseColor, Inputs, {}));
-			Graph.Connect(MP_Roughness, Graph.Custom(TEXT("CrowdRoughness"), CMOT_Float1, Roughness, Inputs, {}));
-			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("CrowdScreen"), CMOT_Float3, Emissive, Inputs, {}));
-
-			return MakeValue();
-		}
 
 		/**
 		 * The GPU animation of a crowd mesh (`CrowdAnimation`): no pose mirroring nor blend tracking of the engine's,
@@ -169,23 +49,25 @@ namespace Perihelion::CrowdStep
 
 /**
  * Writes the crowd and the performer: the cast's bodies as crowd meshes with their GPU animation, the motions and moves
- * recorded on the crowd's skeleton, the material that dresses everyone, and the two assets the stage loads them
+ * recorded on the crowd's skeleton, the materials that draw everyone, and the two assets the stage loads them
  * through.
  */
-PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
+PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection, Textures)
 {
 	using namespace Perihelion;
 	using namespace Perihelion::CrowdStep;
 
-	TValueOrError<TArray<CrowdCast::FBody>, FString> Cast = CrowdCast::Bodies();
+	TValueOrError<CrowdCast::FCast, FString> Built = CrowdCast::Cast();
 
-	if (Cast.HasError())
+	if (Built.HasError())
 	{
-		return MakeError(Cast.StealError());
+		return MakeError(Built.StealError());
 	}
 
-	// The crowd's own skeleton, the bones of every body, with the arm layer's mask and the mirror table.
-	TValueOrError<CrowdSkeleton::FWritten, FString> Written = CrowdSkeleton::Write(Context, TEXT("Crowd"), Cast.GetValue());
+	const CrowdCast::FCast& Cast = Built.GetValue();
+
+	// The crowd's own skeleton, the bones of the cast, with the arm layer's mask and the mirror table.
+	TValueOrError<CrowdSkeleton::FWritten, FString> Written = CrowdSkeleton::Write(Context, TEXT("Crowd"), Cast.Bones);
 
 	if (Written.HasError())
 	{
@@ -195,17 +77,11 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
 	USkeleton& Skeleton = *Written.GetValue().Skeleton;
 	UMirrorDataTable& MirrorTable = *Written.GetValue().MirrorTable;
 
-	const FMaterialSettings Settings = {.Usages = {MATUSAGE_SkeletalMesh, MATUSAGE_InstancedSkinnedMesh, MATUSAGE_Nanite}};
-	TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, TEXT("M_Crowd"), Settings, BuildCrowdMaterial);
+	TValueOrError<TArray<UMaterialInterface*>, FString> Materials = PeopleMaterials::Write(Context);
 
-	if (Material.HasError())
+	if (Materials.HasError())
 	{
-		return MakeError(Material.StealError());
-	}
-
-	if (TValueOrError<void, FString> Compiled = MaterialAssetWriter::Compile({Material.GetValue()}); Compiled.HasError())
-	{
-		return MakeError(Compiled.StealError());
+		return MakeError(Materials.StealError());
 	}
 
 	TValueOrError<TArray<FPerihelionCrowdMotionClip>, FString> Repertoire = CrowdCast::Repertoire(Context, Skeleton, Skeleton.GetReferenceSkeleton());
@@ -220,10 +96,11 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
 	Crowd.MirrorTable = &MirrorTable;
 	Crowd.ArmsMask = ArmsMask;
 
-	for (const CrowdCast::FBody& Source : Cast.GetValue())
+	for (const CrowdCast::FBody& Source : Cast.Bodies)
 	{
 		FPerihelionCrowdBody& Body = Crowd.Bodies.AddDefaulted_GetRef();
 		Body.HeightMetres = static_cast<float>(Source.HeightMetres);
+		Body.TypicalHeightMetres = static_cast<float>(Source.TypicalHeightMetres);
 
 		for (int32 Look = 0; Look < PerihelionCrowdLookCount; ++Look)
 		{
@@ -233,11 +110,15 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
 		for (const bool bHoldsPhone : {false, true})
 		{
 			const FString Name = FString::Printf(TEXT("%s%s"), *Source.Name, bHoldsPhone ? TEXT("Phone") : TEXT(""));
-			TValueOrError<USkeletalMesh*, FString> Mesh = CrowdMeshes::Write(Context, FString::Printf(TEXT("SKM_Crowd_%s"), *Name), *Source.Mesh, Skeleton, *Material.GetValue(), bHoldsPhone);
+			TValueOrError<USkeletalMesh*, FString> Mesh = CrowdMeshes::Write(Context, FString::Printf(TEXT("SKM_Crowd_%s"), *Name), Source.Meshes->Crowd, Cast.Bones, Skeleton, Materials.GetValue(), bHoldsPhone);
+			TValueOrError<USkeletalMesh*, FString> Near = CrowdMeshes::Write(Context, FString::Printf(TEXT("SKM_Near_%s"), *Name), Source.Meshes->Near, Cast.Bones, Skeleton, Materials.GetValue(), bHoldsPhone);
 
-			if (Mesh.HasError())
+			for (TValueOrError<USkeletalMesh*, FString>* const Each : {&Mesh, &Near})
 			{
-				return MakeError(Mesh.StealError());
+				if (Each->HasError())
+				{
+					return MakeError(Each->StealError());
+				}
 			}
 
 			TValueOrError<UAnimSequenceTransformProviderData*, FString> Animation = WriteAnimation(Context, FString::Printf(TEXT("ATP_Crowd_%s"), *Name), *Mesh.GetValue(), Repertoire.GetValue(), MirrorTable);
@@ -248,12 +129,19 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
 			}
 
 			(bHoldsPhone ? Body.PhoneMesh : Body.Mesh) = Mesh.GetValue();
-			(bHoldsPhone ? Body.ActorPhoneMesh : Body.ActorMesh) = Mesh.GetValue();
+			(bHoldsPhone ? Body.ActorPhoneMesh : Body.ActorMesh) = Near.GetValue();
 			(bHoldsPhone ? Body.PhoneAnimation : Body.Animation) = Animation.GetValue();
 		}
 	}
 
-	// The performer at the decks, on the crowd's skeleton and in its material.
+	// The performer at the decks: a body of their own on the crowd's skeleton, in its materials.
+	TValueOrError<USkeletalMesh*, FString> PerformerMesh = CrowdMeshes::Write(Context, TEXT("SKM_Performer"), Cast.Performer.Meshes->Near, Cast.Bones, Skeleton, Materials.GetValue(), false);
+
+	if (PerformerMesh.HasError())
+	{
+		return MakeError(PerformerMesh.StealError());
+	}
+
 	TValueOrError<TArray<FPerihelionPerformerClip>, FString> Moves = PerformerCast::Moves(Context, Skeleton);
 
 	if (Moves.HasError())
@@ -262,7 +150,7 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection)
 	}
 
 	UPerihelionPerformer& Performer = Context.NewAsset<UPerihelionPerformer>(CrowdAssets::Path(PerformerAssets::Performer));
-	Performer.Mesh = PerformerCast::Body(Crowd);
+	Performer.Mesh = PerformerMesh.GetValue();
 	Performer.Moves = Moves.StealValue();
 	Performer.ArmsMask = ArmsMask;
 

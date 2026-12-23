@@ -1,7 +1,7 @@
 import { Function, Match, Option, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { binaryGuard } from '../../shared/lib/predicate-guards.ts';
+import { binaryGuard, ERROR_GUARD } from '../../shared/lib/predicate-guards.ts';
 import { isPairHalf, pairedGuard } from '../../shared/lib/predicate-pairs.ts';
 
 /**
@@ -20,7 +20,9 @@ const withArgument = (guard: string): string => {
 
 /**
  * Requires the guards of `effect/Predicate` for the checks they stand for: a comparison with `null` or `undefined`, a
- * `typeof` comparison, `'key' in value`, and `instanceof` of `Error`, `Date`, `RegExp`, `Map` or `Set`.
+ * `typeof` comparison, `'key' in value`, and `instanceof` of `Error`, `Date`, `RegExp`, `Map` or `Set`. For an error in
+ * source it names `thrownError` of `@microeinhundert/effect-kit`, since the guard throws for some thrown values
+ * (`house/no-predicate-is-error`).
  *
  * Narrowing differs a little from the checks: `isObjectOrArray` narrows to a record or an array of unknowns where
  * `typeof x === 'object' && x !== null` keeps the declared object type, and `hasProperty(x, 'key')` narrows to `x` with
@@ -40,7 +42,7 @@ export const preferPredicateGuard = defineRule({
             data: {
               guard: withArgument(name),
             },
-            messageId: 'useGuard',
+            messageId: name === ERROR_GUARD ? 'useThrownError' : 'useGuard',
             node,
           });
         },
@@ -62,6 +64,8 @@ export const preferPredicateGuard = defineRule({
     },
     messages: {
       useGuard: "Use `{{guard}}` from `effect` instead of this check. A check that an object has or lacks a key is `Predicate.hasProperty(value, 'key')`.",
+      useThrownError:
+        'Ask a thrown value for its error with `thrownError(value)` of `@microeinhundert/effect-kit`, which never throws and gives the name and message. `{{guard}}` of `effect` stands for this check in a test and in a module exempt from `house/no-predicate-is-error`, which reports it in any other source.',
     },
     type: 'suggestion',
   },

@@ -86,6 +86,12 @@ It takes any captures of one place, the open one first, then as many through oth
 - with `ShaftBrighterThanOpen` where a shaft is more than a twentieth brighter than the open one, as two pictures given the wrong way round show it;
 - with `ImagesUnlike` where the pictures are not of one size, with `ShaftPictureTooSmall` where they have fewer than nine pixels a side, and with `ImageUnreadable` where a file is no image.
 
+What the crowd's people look like is judged in a portrait: `Perihelion.Crowd.Lineup` stands twelve of them up in two rows far behind the hall, where no light of the show reaches, under one light (1 white, 2 blue, 3 red, 4 amber, 5 magenta), and `Perihelion.Crowd.LineupTurn` turns them, 0 to the camera, 90 to their left side and 180 to their backs. Both are read as the game starts. The camera stands 6 m before them, so a change to a head is set beside the head before it at one distance and in one light:
+
+```sh
+npm run unreal:capture -- --camera=0,1.86,206.2 --target=0,1.86,199.7 --focal-length 58 --time 42 --frames 240 --set Perihelion.Crowd.Lineup=1 --set Perihelion.Crowd.LineupTurn=45 --name crowd_portrait
+```
+
 `compare:reaches` holds the other thing no Automation test can: that light ends at the first solid thing in its way, and passes where there is a gap. A pass on the graphics card traces every light's rays through the renderer's ray-traced scene in each frame (`UPerihelionLightReach`), and the command asks the same rays of the triangles of the stage's collision (`FLightStops`) as the stage stands in that very frame. It holds the show at 30 moments, 1.5 s apart from its 4th to its 48th second, from the Floor, the Crane and the Hall in turn, frozen as a capture freezes it, and goes on to the next once the last is compared, by the frames it draws and not by the clock: every run compares the same rays, and nothing moves between the two looks at them.
 
 - **The same:** the two ends lie within 10 cm of each other. The collision and the ray-traced copy are both the engine's simplified copies of a mesh, each within 3 mm of it (`FMeshAssetSettings::RayTracingError`), which a ray that meets a face at a slant sees as centimetres. The performer has no collision: their skin is worked out from their bones.

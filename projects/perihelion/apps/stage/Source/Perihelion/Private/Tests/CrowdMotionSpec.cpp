@@ -77,12 +77,13 @@ void FCrowdMotionSpec::Define()
 
 		It(TEXT("puts every person on a track of their band, phone holders on phone tracks, and uses every track"), [this]() {
 			const TArray<CrowdLayout::FPerson> Crowd = CrowdLayout::Lay(2026, {1.80, 1.67});
+			const TArray<int32> Tracks = TracksOf(Crowd);
 			TArray<int32> PeoplePerTrack;
 			PeoplePerTrack.SetNumZeroed(TrackCount);
 
 			for (int32 Index = 0; Index < Crowd.Num(); ++Index)
 			{
-				const int32 Track = TrackOf(Crowd[Index], Index);
+				const int32 Track = Tracks[Index];
 				const FTrackCharacter& Character = CrowdMotion::Character(Track);
 
 				if (Character.Band != BandOf(Crowd[Index].Position.Z) || Character.bHoldsPhone != Crowd[Index].bHoldsPhone)
@@ -99,6 +100,29 @@ void FCrowdMotionSpec::Define()
 			{
 				TestTrue(FString::Printf(TEXT("Track %d plays for %d people"), Track, PeoplePerTrack[Track]), PeoplePerTrack[Track] > 0);
 			}
+		});
+
+		// The design sheet's crowd: two people within reach of each other who do the same thing in the same instant
+		// read as copies.
+		It(TEXT("puts no two people who could touch on the same track, but for a few among the phones"), [this]() {
+			const TArray<CrowdLayout::FPerson> Crowd = CrowdLayout::Lay(2026, {1.80, 1.67});
+			const TArray<int32> Tracks = TracksOf(Crowd);
+			int32 InStep = 0;
+			int32 InStepWithPhones = 0;
+
+			for (int32 First = 0; First < Crowd.Num(); ++First)
+			{
+				for (int32 Second = First + 1; Second < Crowd.Num(); ++Second)
+				{
+					if (Tracks[First] == Tracks[Second] && FVector::DistSquared(Crowd[First].Position, Crowd[Second].Position) < FMath::Square(0.9))
+					{
+						++(Crowd[First].bHoldsPhone ? InStepWithPhones : InStep);
+					}
+				}
+			}
+
+			TestEqual(TEXT("Pairs in step within 0.9 m"), InStep, 0);
+			TestTrue(FString::Printf(TEXT("%d pairs of phones in step within 0.9 m, at most 30"), InStepWithPhones), InStepWithPhones <= 30);
 		});
 
 		It(TEXT("numbers each kind's tracks from 0 without a gap, as its crowd mesh knows them"), [this]() {

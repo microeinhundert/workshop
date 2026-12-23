@@ -23,7 +23,15 @@ The conventions of the stage's C++, C# and HLSL. They carry the repository's [co
 - **Runtime module `Perihelion`** (`Source/Perihelion/`): what the game needs, the stage actor and its components, the space conversion and the shader folder's mapping. A header that another module includes goes in `Public/`, everything else in `Private/`.
 - **Editor module `PerihelionEditor`** (`Source/PerihelionEditor/`): what only the editor runs, the Generator above all. It depends on the runtime module, never the other way round, so a game build carries no editor code.
 - **One type per file**, the file named after the type without its prefix (`PerihelionGenerateCommandlet.h` for `UPerihelionGenerateCommandlet`, `StageSpace.h` for `Perihelion::StageSpace`), as the repository keeps one concern per module.
-- **Shaders** in `Shaders/`, the generative screen content only ([Building with the engine](#building-with-the-engine)), included by materials as `/Project/Perihelion/<File>.ush`, the virtual folder the runtime module maps at startup.
+- **Shaders** in `Shaders/`: what passes the test for HLSL ([Building with the engine](#building-with-the-engine)), a file for each thing it computes, written as [HLSL](#hlsl) says and included by materials as `/Project/Perihelion/<File>.ush`, the virtual folder the runtime module maps at startup. The folder holds:
+  - **pictures**: the content of the LED wall and the small screens and light sources (`StageLed.ush`), and the light the wall's picture throws into the hall;
+  - **light in the air**: the haze, the moving heads' shafts with the images and the lenses they come from, the lasers and the dust (`StageBeam.ush`);
+  - **effects**: the CO2 jets' fog and the plumes a beam crosses, and the puffs, flames and sparks a particle's sprite draws (`StageJet.ush`);
+  - **the pass** that traces how far each light runs before it meets something (`LightReach.usf`), the one shader no material includes;
+  - **what they share**: the show's state and the hash every material includes (`ShowState.ush`, `PerihelionCommon.ush`), and the layouts the C++ reads as well (`…Layout.ush`), so the two cannot drift apart.
+
+  An expression of a few lines that one material alone uses stays in the C++ that builds the material, as a raw string.
+
 - **Design measurements** are written in the stage plan's frame (metres; across the stage, up, toward the audience), as the design sheet of [`docs/rebuild-plan.md`](docs/rebuild-plan.md) gives them, and pass through `Perihelion::StageSpace` once (ADR 0035); angles are degrees.
 
 ## Building with the engine
@@ -32,7 +40,14 @@ The stage is built with the engine's own system for each job (ADR 0038); the des
 
 - **Names say what a thing is**, in the design's words: a fixture's level is `Dimmer`, never `Power`. No name says where a number or a shape came from.
 - **Geometry Script first.** A mesh is built from its design dimensions with the Geometry Script library on a `UDynamicMesh` (`UGeometryScriptLibrary_MeshPrimitiveFunctions` and its siblings), then GeometryCore's operators where the library lacks something, and saved through `MeshAssetWriter`; hand-written vertex and index arrays are a review finding.
-- **Material graphs first.** A surface is a material expression graph or a material function built in code, with an instance per finish and a texture baked by the Generator where a pattern is a texture. Custom HLSL is only for what a graph cannot say, the generative content of a screen; a material never computes its own lighting.
+- **Material graphs first.** A surface is a material expression graph or a material function built in code, with an instance per finish and a texture baked by the Generator where a pattern is a texture. No surface computes its own lighting: lights and Lumen light it.
+- **HLSL by one test**, asked in this order; the first yes decides:
+  1. Does a system of the engine make it, close enough for what a View sees? Then that system does (a light's pool, a shadow, the fog, a particle's flight), and a capture shows whether it is close enough: the moving heads' shafts are HLSL because the fog's own scattering is coarser than their edges and blind to gobos.
+  2. Is it what a surface is made of: values, textures and the nodes that mix them? Then it is a graph, and a pattern that stands still is a baked texture.
+  3. Is it a formula run for each pixel or vertex, which a graph could only spell out node by node? Then it is HLSL: a picture that moves with the show, light summed along the view ray through the air (a shaft, a laser, a jet's fog), a loop over plumes, lights or samples, a shape drawn on a quad (a mote, a puff, a spark), or a pass of its own.
+
+  What such a formula lights in the air it takes from the same numbers as the light that draws the pool, so the two agree.
+
 - **The engine's types and systems.** Vectors, rotations and colours are `FVector`, `FRotator`, `FQuat` and `FLinearColor`, maths is `FMath`; light is a light component, haze and particles are fog and Niagara, a lens is a cine camera's.
 - **Fixed seeds.** Variety comes from an `FRandomStream` with a fixed seed, so every run builds and plays the same.
 - **The show in a desk's words.** A fixture has pan and tilt (degrees), dimmer (0 to 1), colour (linear), zoom (beam angle, degrees) and strobe; a rail and a flown batten have a height and a roll; a laser bank has a pattern.

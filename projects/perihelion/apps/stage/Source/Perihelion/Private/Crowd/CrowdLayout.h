@@ -121,12 +121,13 @@ namespace Perihelion::CrowdLayout
 	};
 
 	/**
-	 * The clearings the Views need: the In crowd lens's own place, with the space ahead of it a person would leave to
-	 * see the stage between heads; the Floor View's camera platform, at its places in acts 0 to 3 and in acts 4 and 5;
-	 * and the front-of-house position's barriers with the room in front of them (`FrontOfHouse::Footprint`).
+	 * The clearings the Views need: the In crowd lens's own place, an arm's length free on every side and a little more
+	 * ahead, as a person would leave to see the stage between heads; the Floor View's camera platform, at its places in
+	 * acts 0 to 3 and in acts 4 and 5; and the front-of-house position's barriers with the room in front of them
+	 * (`FrontOfHouse::Footprint`).
 	 */
 	inline constexpr FClearing Clearings[] = {
-		{.X = 0.0, .Z = 26.4, .HalfWidth = 0.66, .HalfDepth = 1.05},
+		{.X = 0.0, .Z = 26.65, .HalfWidth = 0.95, .HalfDepth = 1.3},
 		{.X = 0.0, .Z = 34.0, .HalfWidth = 0.75, .HalfDepth = 0.75},
 		{.X = 17.3, .Z = 32.0, .HalfWidth = 0.75, .HalfDepth = 0.75},
 		{.X = 0.0, .Z = 41.94, .HalfWidth = 2.71, .HalfDepth = 3.89},
@@ -204,8 +205,9 @@ namespace Perihelion::CrowdLayout
 	/**
 	 * The crowd for a seed: `PeopleCount` people in small groups, spread by `Density`, nobody in a clearing, on the
 	 * barrier's far side of the floor, behind the back edge, or closer to anyone than `MinimumSpacing`; most face the
-	 * stage, some of each group face each other. A body is drawn evenly from `BodyHeights`, the cast's standing
-	 * heights, and each person's height from the adult spread about it. The same seed always gives the same crowd.
+	 * stage, some of each group face each other. The bodies of the cast, whose people's average heights `BodyHeights`
+	 * are, are given out so that nobody stands beside their double; each person's height is drawn from the adult spread
+	 * about their body's. The same seed always gives the same crowd.
 	 */
 	TArray<FPerson> Lay(int32 Seed, TConstArrayView<double> BodyHeights);
 

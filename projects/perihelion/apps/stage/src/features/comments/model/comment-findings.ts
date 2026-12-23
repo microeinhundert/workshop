@@ -1,6 +1,6 @@
 import { Array, Number, Option, Order, pipe } from 'effect';
 
-import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
+import { COMMENT_RULES, type CommentFinding, type CommentRule } from '#src/features/comments/model/comment-finding.ts';
 import { type CommentedSource, commentedSource } from '#src/features/comments/model/commented-source.ts';
 import { docForms, missingDocs, wideComments } from '#src/features/comments/model/doc-rules.ts';
 import { idleComments } from '#src/features/comments/model/inline-comment-rule.ts';
@@ -47,16 +47,59 @@ const deepBlocks = ({ unread }: CommentedSource): readonly CommentFinding[] => {
 };
 
 /**
- * The rules, in the order the findings of one line are listed.
+ * The rules, each reading a whole file.
  */
 const RULES: readonly ((commented: CommentedSource) => readonly CommentFinding[])[] = [lostBracket, deepBlocks, missingDocs, strayDocs, docForms, membersInTypeDocs, idleComments, prohibitedProse, labelledSpecs, wideComments];
 
 /**
- * Findings in the order of their lines.
+ * A finding with its place among those it was found with.
  */
-export const BY_LINE = Order.mapInput(Number.Order, ({ line }: CommentFinding) => {
-  return line;
-});
+interface PlacedFinding {
+  readonly finding: CommentFinding;
+  readonly place: number;
+}
+
+/**
+ * The place of a rule in the order its findings are listed.
+ */
+const rulePlace = (rule: CommentRule) => {
+  return Array.takeWhile(COMMENT_RULES, (name) => {
+    return name !== rule;
+  }).length;
+};
+
+/**
+ * Findings by line, those of one line by rule, and those of one rule there as they were found: the order itself says
+ * so, since `Array.sort` does not promise to keep equal ones as they stood.
+ */
+const BY_LINE_AND_RULE = Order.combineAll<PlacedFinding>([
+  Order.mapInput(Number.Order, ({ finding }) => {
+    return finding.line;
+  }),
+  Order.mapInput(Number.Order, ({ finding }) => {
+    return rulePlace(finding.rule);
+  }),
+  Order.mapInput(Number.Order, ({ place }) => {
+    return place;
+  }),
+]);
+
+/**
+ * The findings of a file in the order they are listed: by line, and those of one line by rule, whichever was found
+ * first.
+ */
+export const listedFindings = (findings: readonly CommentFinding[]): readonly CommentFinding[] => {
+  const placed = Array.map(findings, (finding, place): PlacedFinding => {
+    return {
+      finding,
+      place,
+    };
+  });
+
+  return Array.map(Array.sort(placed, BY_LINE_AND_RULE), ({ finding }) => {
+    return finding;
+  });
+};
 
 /**
  * A finding that `--fix` does not settle, in a language whose comments are written by hand.
@@ -69,7 +112,7 @@ const byHand = (finding: CommentFinding): CommentFinding => {
 };
 
 /**
- * What the rules find wrong with the comments of a file, in the order of its lines.
+ * What the rules find wrong with the comments of a file, in the order it is listed ({@link listedFindings}).
  */
 export const findingsOf = (source: SourceText): readonly CommentFinding[] => {
   const commented = commentedSource(source);
@@ -78,5 +121,5 @@ export const findingsOf = (source: SourceText): readonly CommentFinding[] => {
     return rule(commented);
   });
 
-  return Array.sort(hasFixer(source.language) ? findings : Array.map(findings, byHand), BY_LINE);
+  return listedFindings(hasFixer(source.language) ? findings : Array.map(findings, byHand));
 };

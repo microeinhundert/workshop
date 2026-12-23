@@ -58,6 +58,10 @@ const INVALID_CODE = [
   'effect.pipe(Effect.catchTag(["NoSuchElementError", "NotFound"], () => Effect.fail(Failed.make({ reason }))));',
   "import { Refused } from './refusal-failures.ts'; effect.pipe(Effect.catch(() => Refused.make({ reason })));",
   "import { PlatformError } from 'effect'; effect.pipe(Effect.catch(() => PlatformError.PlatformError.make({ reason })));",
+  'effect.pipe(Effect.mapError(() => (isKnown ? known : Failed.make({ reason }))));',
+  'effect.pipe(Effect.catch(() => Effect.fail(isKnown ? Known.make({ reason }) : Failed.make({ reason }))));',
+  "effect.pipe(Effect.mapError(() => PlatformError.systemError({ _tag: 'NotFound', method: 'read', module: 'Site' })));",
+  "effect.pipe(Effect.catch(() => Effect.fail(PlatformError.badArgument({ method: 'read', module: 'Site' }))));",
   "import { Report } from './report.ts'; effect.pipe(Effect.mapError(() => Report.make({ reason })));",
 ];
 

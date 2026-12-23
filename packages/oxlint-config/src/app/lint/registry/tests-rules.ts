@@ -3,6 +3,7 @@ import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
 import { noChaiFailureComparison } from '../no-chai-failure-comparison.ts';
 import { noEffectInPlainTest } from '../no-effect-in-plain-test.ts';
 import { noExitFailureAssertion } from '../no-exit-failure-assertion.ts';
+import { noExpectedFailure } from '../no-expected-failure.ts';
 import { noLiveClockInEffectTests } from '../no-live-clock-in-effect-tests.ts';
 import { noModuleMocking } from '../no-module-mocking.ts';
 import { noPerTestLayerTimeout } from '../no-per-test-layer-timeout.ts';
@@ -39,6 +40,10 @@ export const testsRules: RuleTable = {
     level: 'off',
     note: 'Enabled for tests below; source code makes no assertions.',
     rule: noExitFailureAssertion,
+  },
+  'no-expected-failure': {
+    level: 'error',
+    rule: noExpectedFailure,
   },
   'no-live-clock-in-effect-tests': {
     level: 'error',

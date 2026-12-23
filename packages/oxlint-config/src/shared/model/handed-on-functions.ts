@@ -1,10 +1,14 @@
 import { HashMap, HashSet } from 'effect';
 
 /**
- * The functions of `effect` that take any number of arguments and print or log all of them: `Console.log(line, 0)`
- * prints the index too.
+ * The functions of `effect` that take any number of arguments and use them all. Those of `Console` and the loggers
+ * print them: `Console.log(line, 0)` prints the index too. The constructors keep them as elements, and `Match.is` as
+ * literals it matches: `Array.make(80, 0)` is a list of both. For a list of numbers the type of the result is the same
+ * with the index as without it, so no type check tells.
  */
 export const VARIADIC_FUNCTIONS: HashSet.HashSet<string> = HashSet.make(
+  'Array.make',
+  'Chunk.make',
   'Console.assert',
   'Console.debug',
   'Console.dirxml',
@@ -21,6 +25,11 @@ export const VARIADIC_FUNCTIONS: HashSet.HashSet<string> = HashSet.make(
   'Effect.logInfo',
   'Effect.logTrace',
   'Effect.logWarning',
+  'HashSet.make',
+  'Match.is',
+  'MutableHashSet.make',
+  'Stream.make',
+  'TxHashSet.make',
 );
 
 /**

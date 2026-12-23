@@ -9,6 +9,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/**'],
     rules: {
       'house/no-manual-semaphore-permits': 'error',
+      'house/no-predicate-is-error': 'error',
       'house/no-sql-transaction': 'error',
       'house/no-throw': 'error',
       'house/no-unchecked-dynamic-regexp': 'error',

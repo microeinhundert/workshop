@@ -8,6 +8,7 @@
 #include "Crowd/CrowdLens.h"
 #include "Crowd/CrowdMotion.h"
 #include "Crowd/CrowdPose.h"
+#include "Crowd/PersonLife.h"
 #include "StagePart.h"
 
 #include "CrowdPart.generated.h"
@@ -22,18 +23,18 @@ enum class EUpdateTransformFlags : int32;
 
 /**
  * The audience: the 7,198 people on the floor (`CrowdLayout`), each a body of the cast in their own build and clothes,
- * moving to the show on the GPU. One instanced skinned mesh per body and per phone (four in all) draws them, each
+ * moving to the show on the GPU. One instanced skinned mesh per body, empty-handed and with a phone, draws them, each
  * animated by its kind's share of the crowd's pool of tracks (`CrowdMotion`); the part decides each track's layers from
  * the show's time and the desk's crowd block.
  *
  * Near the lens (`CrowdLens`), up to 24 people step out of their instances into skeletal meshes of the same body, posed
- * on the CPU by the same layers (`FCrowdPose`), so a close View sees people drawn in full where a lens can tell: the
- * swap follows the camera's moves, and nothing ticks.
+ * on the CPU by the same layers (`FCrowdPose`) with a life of their own laid over them (`PersonLife`), so a close View
+ * sees people in every detail where a lens can tell: the swap follows the camera's moves, and nothing ticks.
  *
  * The crowd is laid when play begins, from the layout's fixed seed, rather than saved with the map: the layout is a
  * pure function, and seven thousand instances with their GPU animation would otherwise be written into the map and
- * rebuilt on load. It is kept out of ray tracing (the owner's decision): its shadows come from the virtual shadow maps
- * of the lights that cast them, and Lumen sees it only on screen.
+ * rebuilt on load. It is kept out of ray tracing (the owner's decision): its shadows come from MegaLights' and Lumen's
+ * traces on screen, and from the openness each body keeps in its mesh.
  */
 UCLASS()
 class UPerihelionCrowdPart : public UPerihelionStagePart
@@ -43,7 +44,7 @@ class UPerihelionCrowdPart : public UPerihelionStagePart
 public:
 	/**
 	 * Moves the crowd to a frame of the show: for each of the 96 tracks, one pose (`CrowdMotion::PoseAt`, a few dozen
-	 * flops) and, on the two meshes of its kind, one position per layer that shows, a sequence only where a layer's
+	 * flops) and, on each body's mesh of its kind, one position per layer that shows, a sequence only where a layer's
 	 * motion changes and a weight only where it changes; a phone's screen level is written only on a frame where its
 	 * track's level changes. With people drawn in full, their poses too: one to four clip samples each. Nothing
 	 * allocates.
@@ -103,6 +104,11 @@ private:
 		 * Their body's mesh, an index into `Draws`.
 		 */
 		int32 Draw = INDEX_NONE;
+
+		/**
+		 * The track they play on (`CrowdMotion::TracksOf`).
+		 */
+		int32 Track = INDEX_NONE;
 
 		/**
 		 * Their instance in it, invalid while they are drawn in full.
@@ -174,7 +180,8 @@ private:
 	void StepBack(int32 Slot);
 
 	/**
-	 * Poses a pooled mesh as its person's track plays now, and lights their phone's screen.
+	 * Poses a pooled mesh as its person's track plays now with what they do on their own over it (`PersonLife`), and
+	 * lights their phone's screen.
 	 */
 	void Pose(int32 Slot);
 
@@ -257,6 +264,16 @@ private:
 	 * How many beats each motion's clip loops over, by `EPerihelionCrowdMotion`.
 	 */
 	TStaticArray<double, PerihelionCrowdMotionCount> ClipBeats;
+
+	/**
+	 * Lays what the people drawn in full do on their own over their poses.
+	 */
+	TUniquePtr<Perihelion::PersonLife::FLaidOver> Life;
+
+	/**
+	 * The show's time of the last frame shown, seconds.
+	 */
+	double ShownSeconds = 0.0;
 
 	/**
 	 * Whether a frame has been shown, so the tracks' poses are known.

@@ -85,6 +85,7 @@ export const shippedWorkflow = Effect.fn('shippedWorkflow')(function* () {
 const copyUnreadable = (file: string) => {
   return (cause: PlatformError.PlatformError) => {
     return WorkflowCopyFailed.make({
+      cause,
       fix: `Make ${file} a readable file, then run the command again.`,
       message: `release-kit cannot read the repository's copy of its workflow, ${file}: ${cause.message}`,
     });
@@ -128,6 +129,7 @@ export const writeWorkflowCopy = Effect.fn('writeWorkflowCopy')(function* (root:
       Effect.andThen(fileSystem.writeFileString(file, text)),
       Effect.mapError((cause) => {
         return WorkflowCopyFailed.make({
+          cause,
           fix: `Make ${folder} writable, then run the command again.`,
           message: `release-kit cannot write its workflow to ${file}: ${cause.message}`,
         });

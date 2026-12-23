@@ -45,8 +45,9 @@ const MODULE_COMMANDS = [`node --input-type=module -e "require('fs')"`, `node --
 
 /**
  * Commands that run ES modules only, where a later command of the line, or text that names `node`, holds what the
- * Policy looks for (#2333). The repository's `harness.config.ts` refuses them today; once its patterns stop at the end
- * of the `node` command, the case passes and its `fails` mark goes.
+ * Policy looks for (#2333). The repository's `harness.config.ts` refuses them, by mistake; once its patterns stop at
+ * the end of the `node` command, the case that says so fails, and each command it lets pass moves to
+ * {@link MODULE_COMMANDS}.
  */
 const MISREAD_COMMANDS = ['node a.mjs; mkdir -p dir', 'echo "$IN" | node --cpu-prof cli.mjs hook; mkdir -p $S', 'grep -n "node -p" harness.config.ts', 'node a.mjs && cp a.cjs b', 'node a.mjs\nmkdir -p dir', 'node a.mjs\ncp a.cjs b'];
 
@@ -104,14 +105,13 @@ layer(NodeServices.layer, {
     CASE_TIMEOUT,
   );
 
-  // Expected to fail until the owner's patch of `runsCommonJs` (#2333) lands: then remove `.fails`.
-  it.effect.fails(
-    'lets a command pass whose later command or quoted text only looks like CommonJS',
+  it.effect(
+    'refuses by mistake a command whose later command or quoted text only looks like CommonJS',
     () => {
       return Effect.gen(function* () {
         const refused = yield* refusedAsCommonJs(MISREAD_COMMANDS);
 
-        assert.deepStrictEqual(refused, all(MISREAD_COMMANDS.length, false));
+        assert.deepStrictEqual(refused, all(MISREAD_COMMANDS.length, true));
       });
     },
     CASE_TIMEOUT,

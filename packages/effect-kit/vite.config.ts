@@ -27,6 +27,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'house/no-encoded-failure-cause': 'off',
     },
   },
+  {
+    // The two functions the other packages ask in place of the test: each guards it, and what it reads of the error.
+    files: ['src/shared/lib/thrown-error.ts', 'src/shared/lib/thrown-text.ts'],
+    rules: {
+      'house/no-predicate-is-error': 'off',
+    },
+  },
 ];
 
 export default defineConfig(

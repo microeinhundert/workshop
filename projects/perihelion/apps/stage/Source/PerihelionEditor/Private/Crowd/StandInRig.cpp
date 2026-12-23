@@ -9,10 +9,49 @@
 
 namespace Perihelion
 {
+	namespace
+	{
+		/**
+		 * Closes and spreads a hand's fingers from where the reference pose holds them.
+		 */
+		void Hold(FPoseBuilder& Pose, const FStandInRig& Rig, const int32 Side, const FGrip& Grip)
+		{
+			const FVector Along = (Pose.Where(Rig.Knuckle[Side]) - Pose.Where(Rig.Hand[Side])).GetSafeNormal();
+			const FVector Across = (Pose.Where(Rig.IndexFinger[Side]) - Pose.Where(Rig.LittleFinger[Side])).GetSafeNormal();
+			// The palm is the side the resting fingers' tips hang toward.
+			const FVector Hang = Pose.Where(Rig.Fingers[Side][2][2]) - Pose.Where(Rig.Knuckle[Side]);
+			FVector Palm = FVector::CrossProduct(Across, Along).GetSafeNormal();
+			Palm = FVector::DotProduct(Palm, Hang) < 0.0 ? -Palm : Palm;
+			const FVector Hinge = FVector::CrossProduct(Along, Palm).GetSafeNormal();
+
+			for (int32 Finger = 1; Finger < 5; ++Finger)
+			{
+				const double Place = Finger - 2.5;
+				Pose.Turn(Rig.Fingers[Side][Finger][0], FQuat(FVector::CrossProduct(Along, Across).GetSafeNormal(), FMath::DegreesToRadians(-Grip.Spread * Place)));
+
+				for (int32 Joint = 0; Joint < 3; ++Joint)
+				{
+					// The last joint follows the middle one at two thirds, as tendons make it.
+					const double Share = Joint == 0 ? 0.9 : Joint == 1 ? 1.15 : 0.75;
+					Pose.Turn(Rig.Fingers[Side][Finger][Joint], FQuat(Hinge, FMath::DegreesToRadians((Grip.Curl + Grip.Roll * (Finger - 1)) * Share)));
+				}
+			}
+
+			// The thumb closes across the palm, about an axis between the fingers' way and the palm's.
+			const FVector ThumbHinge = FVector::CrossProduct((Pose.Where(Rig.Fingers[Side][0][2]) - Pose.Where(Rig.Fingers[Side][0][0])).GetSafeNormal(), (Palm - Across).GetSafeNormal()).GetSafeNormal();
+
+			for (int32 Joint = 0; Joint < 3; ++Joint)
+			{
+				Pose.Turn(Rig.Fingers[Side][0][Joint], FQuat(ThumbHinge, FMath::DegreesToRadians(Grip.Thumb * (Joint == 0 ? 0.6 : 1.0))));
+			}
+		}
+	}
+
 	void AimHand(FPoseBuilder& Pose, const FStandInRig& Rig, const int32 Side, const FHandAim& Aim, const FQuat& HandRest)
 	{
 		Pose.Reach(Rig.UpperArm[Side], Rig.LowerArm[Side], Rig.Hand[Side], Aim.Target, Aim.Pole);
 		Pose.SetComponentRotation(Rig.Hand[Side], Frame(Aim.Fingers, Aim.Palm) * HandRest);
+		Hold(Pose, Rig, Side, Aim.Grip);
 	}
 
 	double OnBeat(const double Phase)
@@ -92,6 +131,16 @@ namespace Perihelion
 			Find(Rig.Knuckle[Side], *FString::Printf(TEXT("middle_01_%s"), Sides[Side]));
 			Find(Rig.IndexFinger[Side], *FString::Printf(TEXT("index_01_%s"), Sides[Side]));
 			Find(Rig.LittleFinger[Side], *FString::Printf(TEXT("pinky_01_%s"), Sides[Side]));
+			const TCHAR* const Fingers[] = {TEXT("thumb"), TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky")};
+
+			for (int32 Finger = 0; Finger < 5; ++Finger)
+			{
+				for (int32 Joint = 0; Joint < 3; ++Joint)
+				{
+					Find(Rig.Fingers[Side][Finger][Joint], *FString::Printf(TEXT("%s_%02d_%s"), Fingers[Finger], Joint + 1, Sides[Side]));
+				}
+			}
+
 			Find(Rig.Thigh[Side], *FString::Printf(TEXT("thigh_%s"), Sides[Side]));
 			Find(Rig.Calf[Side], *FString::Printf(TEXT("calf_%s"), Sides[Side]));
 			Find(Rig.Foot[Side], *FString::Printf(TEXT("foot_%s"), Sides[Side]));

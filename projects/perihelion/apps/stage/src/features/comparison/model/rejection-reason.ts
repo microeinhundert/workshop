@@ -1,5 +1,5 @@
 import { thrownError, thrownText } from '@microeinhundert/effect-kit';
-import { Option, pipe, String } from 'effect';
+import { Option, pipe } from 'effect';
 
 /**
  * What a rejected promise of a library (sharp) says: an error's message, or the value as text (`thrownText`).
@@ -10,7 +10,6 @@ export const rejectionReason = (cause: unknown) => {
     Option.map(({ message }) => {
       return message;
     }),
-    Option.filter(String.isString),
     Option.getOrElse(() => {
       return thrownText(cause);
     }),

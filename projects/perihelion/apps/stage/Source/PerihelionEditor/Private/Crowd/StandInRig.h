@@ -70,6 +70,11 @@ namespace Perihelion
 		int32 LittleFinger[2] = {INDEX_NONE, INDEX_NONE};
 
 		/**
+		 * The fingers' bones, each hand's thumb first, each finger from the hand out.
+		 */
+		int32 Fingers[2][5][3];
+
+		/**
 		 * The thighs, each at its hip.
 		 */
 		int32 Thigh[2] = {INDEX_NONE, INDEX_NONE};
@@ -137,6 +142,32 @@ namespace Perihelion
 	void HandFrames(const FPoseBuilder& Rest, const FStandInRig& Rig, const FBodyAxes& Axes, FQuat (&Out)[2]);
 
 	/**
+	 * How a hand holds its fingers, from the hand at rest in the reference pose, which hangs half closed.
+	 */
+	struct FGrip
+	{
+		/**
+		 * How far the four fingers close toward the palm, degrees at each joint; below 0 they open.
+		 */
+		double Curl = 0.0;
+
+		/**
+		 * How much more each finger closes than the one before it, from the index to the little finger, degrees.
+		 */
+		double Roll = 0.0;
+
+		/**
+		 * How far the fingers spread, degrees from each to the next.
+		 */
+		double Spread = 0.0;
+
+		/**
+		 * How far the thumb closes over the palm, degrees at each joint.
+		 */
+		double Thumb = 0.0;
+	};
+
+	/**
 	 * Where a hand goes and how it is turned, in component space, centimetres.
 	 */
 	struct FHandAim
@@ -160,11 +191,17 @@ namespace Perihelion
 		 * The direction the palm faces, of any length; what of it runs along the fingers is left out.
 		 */
 		FVector Palm = FVector::ZeroVector;
+
+		/**
+		 * How the hand holds its fingers.
+		 */
+		FGrip Grip;
 	};
 
 	/**
 	 * Brings a hand to its aim: the arm's chain reaches the target by the engine's two-bone IK, the hand turns to the
-	 * fingers' and palm's directions from its frame at rest (`HandFrames`).
+	 * fingers' and palm's directions from its frame at rest (`HandFrames`), and its fingers take
+	 * their grip.
 	 */
 	void AimHand(FPoseBuilder& Pose, const FStandInRig& Rig, int32 Side, const FHandAim& Aim, const FQuat& HandRest);
 
