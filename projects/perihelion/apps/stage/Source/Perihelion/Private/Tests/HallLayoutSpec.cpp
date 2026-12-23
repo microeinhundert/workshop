@@ -411,6 +411,66 @@ void FHallLayoutSpec::Define()
 		});
 	});
 
+	Describe(TEXT("The catwalks"), [this]() {
+		It(TEXT("meet edge to edge: no way lies in another's floor, and each way across ends at a way along the hall"), [this]() {
+			const TConstArrayView<FCatwalk> Ways = Catwalks();
+
+			/**
+			 * What a way covers of the plan, across the hall and toward the audience.
+			 */
+			const auto FloorOf = [](const FCatwalk& Way) {
+				const FVector Half = (Way.Start.X == Way.End.X ? FVector::XAxisVector : FVector::ZAxisVector) * CatwalkWidth / 2.0;
+				return FBox(FVector::Min(Way.Start, Way.End) - Half, FVector::Max(Way.Start, Way.End) + Half);
+			};
+
+			for (int32 One = 0; One < Ways.Num(); ++One)
+			{
+				const FBox Floor = FloorOf(Ways[One]);
+				int32 Joins = 0;
+
+				for (int32 Other = 0; Other < Ways.Num(); ++Other)
+				{
+					const FBox Beside = FloorOf(Ways[Other]);
+					const bool bOverlap = One != Other && Floor.Min.X < Beside.Max.X && Beside.Min.X < Floor.Max.X && Floor.Min.Z < Beside.Max.Z && Beside.Min.Z < Floor.Max.Z;
+					TestFalse(FString::Printf(TEXT("Ways %d and %d in one another"), One, Other), bOverlap);
+					Joins += One != Other && Floor.ExpandBy(0.05).Intersect(Beside) ? 1 : 0;
+				}
+
+				TestTrue(FString::Printf(TEXT("Way %d joins %d others"), One, Joins), Joins >= 2);
+			}
+		});
+	});
+
+	Describe(TEXT("The control room"), [this]() {
+		It(TEXT("hangs over the way behind the last back balcony, 2.1 m clear over whoever walks there"), [this]() {
+			const FPiece* const Room = FindPiece(StageAssets::ControlRoomMesh);
+
+			if (TestNotNull(TEXT("The room"), Room))
+			{
+				const double Way = Balcony.Floor(Balcony.Rows - 1);
+				TestTrue(FString::Printf(TEXT("%.2f m over the way"), ControlRoomUnderside - Way), ControlRoomUnderside - Way >= 2.1);
+				TestTrue(TEXT("Between the doors under it"), ControlRoomWidth / 2.0 < 12.0 - 1.0);
+				TestTrue(TEXT("Under the clear height"), Room->Places[0].TransformPosition(FVector(0.0, ControlRoomTop, 0.0)).Y < GridUnderside);
+				TestEqual(TEXT("Its lamps"), ControlRoomLights().Num(), 3);
+			}
+		});
+	});
+
+	Describe(TEXT("The wear"), [this]() {
+		It(TEXT("sets every instance of a mesh apart from the ones beside it, the same in every run"), [this]() {
+			for (const FString& Mesh : {FString(StageAssets::BalconyBayMesh), FString(StageAssets::SeatRowMesh), FString(StageAssets::ExitDoorMesh)})
+			{
+				for (int32 Instance = 0; Instance < 7; ++Instance)
+				{
+					const double Own = Variety(Mesh, Instance);
+					TestTrue(FString::Printf(TEXT("%s %d, %.2f, from the next"), *Mesh, Instance, Own), FMath::Abs(Own - Variety(Mesh, Instance + 1)) > 0.05);
+					TestTrue(TEXT("From 0 to 1"), Own >= 0.0 && Own < 1.0);
+					TestEqual(TEXT("Asked again"), Variety(Mesh, Instance), Own);
+				}
+			}
+		});
+	});
+
 	Describe(TEXT("The concourse"), [this]() {
 		It(TEXT("shows through some of the balconies' 18 doors, on both sides and both levels, and the others are shut"), [this]() {
 			TSet<TPair<bool, bool>> Runs;

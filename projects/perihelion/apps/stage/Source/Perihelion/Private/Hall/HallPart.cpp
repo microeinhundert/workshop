@@ -34,10 +34,26 @@ void UPerihelionHallPart::Build()
 
 		UInstancedStaticMeshComponent* const Placed = NewInstancedPiece(FName(Piece.Name), *this, Piece.Mesh, Piece.Places);
 
-		if (Placed && !Piece.bBouncesLight)
+		if (!Placed)
 		{
-			Placed->SetAffectDynamicIndirectLighting(false);
+			continue;
 		}
+
+		Placed->SetAffectDynamicIndirectLighting(Piece.bBouncesLight);
+		Placed->SetCastShadow(!Piece.bIsGlass);
+		Placed->SetNumCustomDataFloats(1);
+
+		for (int32 Instance = 0; Instance < Piece.Places.Num(); ++Instance)
+		{
+			Placed->SetCustomDataValue(Instance, 0, static_cast<float>(HallLayout::Variety(Piece.Mesh, Instance)));
+		}
+	}
+
+	int32 Desk = 0;
+
+	for (const FVector& Lamp : HallLayout::ControlRoomLights())
+	{
+		LightWay(FString::Printf(TEXT("ControlRoomLight%d"), Desk++), FTransform(Lamp), FVector2D(0.15), HallLayout::ControlRoomLightLumens);
 	}
 
 	int32 Way = 0;

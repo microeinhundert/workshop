@@ -103,6 +103,11 @@ namespace Perihelion::StageAssets
 		return FString::Printf(TEXT("SM_Drape_%d"), Variant);
 	}
 
+	FString CatwalkTurnMesh(const int32 Side)
+	{
+		return Side < 0 ? TEXT("SM_CatwalkTurnBack") : TEXT("SM_CatwalkTurnFront");
+	}
+
 	FString StairTowerMesh(const int32 Side)
 	{
 		return Side < 0 ? TEXT("SM_StairTowerLeft") : TEXT("SM_StairTowerRight");

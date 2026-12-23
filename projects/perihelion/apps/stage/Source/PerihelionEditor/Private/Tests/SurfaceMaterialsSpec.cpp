@@ -76,7 +76,7 @@ static TArray<FExpectedMaterial> Expected()
 	// The instances of the surface material, the stage's and the hall's surfaces, laid out in metres.
 	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::RigMaterial, StageAssets::RubberMaterial,
 		StageAssets::WallMaterial, StageAssets::WorktopMaterial, StageAssets::RoofSteelMaterial, StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::ZincMaterial, StageAssets::LinerMaterial, StageAssets::SeatMaterial,
-		StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial};
+		StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial, StageAssets::DeskScreenMaterial};
 
 	for (const TCHAR* const Name : Surfaces)
 	{
@@ -410,6 +410,28 @@ void FSurfaceMaterialsSpec::Define()
 			{
 				TestTrue(FString::Printf(TEXT("%s returns %.3f"), Surface.Key, BaseColor.GetLuminance()), Surface.Value.Contains(BaseColor.GetLuminance()));
 			}
+		}
+	});
+
+	It(TEXT("shades what the hall repeats by the bay by each piece's own variety, and runs dirt down its concrete and its sheet"), [this]() {
+		using namespace Perihelion;
+
+		for (const TCHAR* const Name : {StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::SeatMaterial, StageAssets::DoorMaterial, StageAssets::RoofSteelMaterial, StageAssets::LinerMaterial})
+		{
+			const UMaterialInterface* const Material = Load(Name);
+
+			if (!TestNotNull(Name, Material))
+			{
+				continue;
+			}
+
+			float Tone = 0.0f;
+			float Runs = 0.0f;
+			Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("ToneVariety")), Tone);
+			Material->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("RunAmount")), Runs);
+			TestTrue(FString::Printf(TEXT("%s's shade differs by %.2f"), Name, Tone), Tone >= 0.04f && Tone <= 0.2f);
+			const bool bIsRainedOn = FStringView(Name) == StageAssets::ConcreteMaterial || FStringView(Name) == StageAssets::LinerMaterial;
+			TestTrue(FString::Printf(TEXT("%s's runs, %.2f"), Name, Runs), bIsRainedOn == (Runs >= 0.2f));
 		}
 	});
 

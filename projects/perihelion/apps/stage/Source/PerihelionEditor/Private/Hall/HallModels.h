@@ -85,12 +85,17 @@ namespace Perihelion::HallModels
 		 * The panes of the shut doors, the lit corridor showing through.
 		 */
 		DoorPane,
+
+		/**
+		 * The faces of the control room's screens.
+		 */
+		DeskScreen,
 	};
 
 	/**
 	 * How many surfaces there are.
 	 */
-	inline constexpr int32 SurfaceCount = 14;
+	inline constexpr int32 SurfaceCount = 15;
 
 	/**
 	 * An H section drawn as an outline about its middle: its two flanges at the bottom and the top, its web between.
@@ -156,9 +161,15 @@ namespace Perihelion::HallModels
 
 	/**
 	 * A piece of catwalk along x about its middle, its floor's top at y 0: an open grating between two channels, its
-	 * toe boards and handrails, the hangers it hangs from the purlins by and the cable tray under it.
+	 * toe boards and handrails, the hangers it hangs from the purlins by and the cable tray under it. Its rails stop
+	 * short of its far end (+x) on the front side (+z), on the back side or on both, where another way joins it there.
 	 */
-	FPlanModel Catwalk();
+	FPlanModel Catwalk(bool bOpensToFront, bool bOpensToBack);
+
+	/**
+	 * The rail across the end of a catwalk, at x 0.
+	 */
+	FPlanModel CatwalkEnd();
 
 	/**
 	 * A house light, the middle of its glass at the origin, looking down.
@@ -242,6 +253,17 @@ namespace Perihelion::HallModels
 	 * the door's frame and the leaf that stands open in it.
 	 */
 	FPlanModel Concourse();
+
+	/**
+	 * The control room over a balcony's last row, in the balcony's frame: its floor on open beams, its walls and roof,
+	 * the window's bars leaning out over the hall, and the desk behind it with its screens and chairs.
+	 */
+	FPlanModel ControlRoom();
+
+	/**
+	 * The panes of that window, a single face each: drawn with one material, id 0.
+	 */
+	FPlanModel ControlRoomGlass();
 
 	/**
 	 * The lit panel in that piece's ceiling, from the same place.

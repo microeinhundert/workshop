@@ -1,5 +1,7 @@
 #include "HallLayout.h"
 
+#include "Algo/AnyOf.h"
+
 #include "StageAssets.h"
 #include "StageSpace.h"
 
@@ -147,6 +149,121 @@ namespace Perihelion::HallLayout
 		}
 
 		/**
+		 * Where the catwalks along the hall run, across it, from the house left.
+		 */
+		constexpr double WaysAlong[] = {-34.4, -16.4, 16.4, 34.4};
+
+		/**
+		 * Where the catwalks across the hall run, toward the audience.
+		 */
+		constexpr double WaysAcross[] = {-2.0, 22.0, 54.0};
+
+		/**
+		 * Where the catwalks along the hall start, over the stage's back.
+		 */
+		constexpr double WayStart = -18.0;
+
+		/**
+		 * Where they end, over the last seats.
+		 */
+		constexpr double WayEnd = 74.0;
+
+		/**
+		 * The straight runs the house lights hang along, 4 m apart: under each way along the hall, and under the ways
+		 * across from one side of the hall to the other.
+		 */
+		TArray<FCatwalk> LampRuns()
+		{
+			constexpr double AcrossEnd = 34.0;
+			TArray<FCatwalk> Runs;
+
+			for (const double X : WaysAlong)
+			{
+				Runs.Add({.Start = FVector(X, CatwalkHeight, WayStart), .End = FVector(X, CatwalkHeight, WayEnd)});
+			}
+
+			for (const double Z : WaysAcross)
+			{
+				Runs.Add({.Start = FVector(-AcrossEnd, CatwalkHeight, Z), .End = FVector(AcrossEnd, CatwalkHeight, Z)});
+			}
+
+			return Runs;
+		}
+
+		/**
+		 * The pieces the catwalks are built of: whole ones, those whose rails open where another way joins, and the
+		 * rails across the ends.
+		 */
+		void AddCatwalks(TArray<FPiece>& Pieces)
+		{
+			FPiece Whole{.Name = StageAssets::CatwalkMesh, .Mesh = StageAssets::CatwalkMesh, .bBouncesLight = false};
+			FPiece Crossings{.Name = StageAssets::CatwalkCrossingMesh, .Mesh = StageAssets::CatwalkCrossingMesh, .bBouncesLight = false};
+			FPiece FrontTurns{.Name = StageAssets::CatwalkTurnMesh(1), .Mesh = StageAssets::CatwalkTurnMesh(1), .bBouncesLight = false};
+			FPiece BackTurns{.Name = StageAssets::CatwalkTurnMesh(-1), .Mesh = StageAssets::CatwalkTurnMesh(-1), .bBouncesLight = false};
+			FPiece Ends{.Name = StageAssets::CatwalkEndMesh, .Mesh = StageAssets::CatwalkEndMesh, .bBouncesLight = false};
+
+			// Turned so that a piece's far end lies toward the audience, or toward the stage.
+			const FQuat ToAudience = PlanTurn(FVector::YAxisVector, -90.0);
+			const FQuat ToStage = PlanTurn(FVector::YAxisVector, 90.0);
+
+			for (const FCatwalk& Way : Catwalks())
+			{
+				const FVector Along = (Way.End - Way.Start).GetSafeNormal();
+				const double Length = FVector::Distance(Way.Start, Way.End);
+				const int32 Count = FMath::RoundToInt32(Length / CatwalkPiece);
+				const double Piece = Length / Count;
+				const bool bIsAlongHall = Way.Start.X == Way.End.X;
+
+				for (int32 Each = 0; Each < Count; ++Each)
+				{
+					const FVector Middle = Way.Start + (Each + 0.5) * Piece * Along;
+
+					if (!bIsAlongHall)
+					{
+						// What lies between two ways is not a whole number of pieces long: each is a hand's width
+						// longer or shorter.
+						Whole.Places.Add(FTransform(FQuat::Identity, Middle, FVector(Piece / CatwalkPiece, 1.0, 1.0)));
+						continue;
+					}
+
+					const bool bJoinsAhead = Algo::AnyOf(WaysAcross, [&Middle](const double Z) {
+						return FMath::IsNearlyEqual(Middle.Z + CatwalkPiece / 2.0, Z, 0.01);
+					});
+					const bool bJoinsBehind = Algo::AnyOf(WaysAcross, [&Middle](const double Z) {
+						return FMath::IsNearlyEqual(Middle.Z - CatwalkPiece / 2.0, Z, 0.01);
+					});
+
+					if (!bJoinsAhead && !bJoinsBehind)
+					{
+						Whole.Places.Add(FTransform(ToAudience, Middle));
+						continue;
+					}
+
+					const FTransform Place(bJoinsAhead ? ToAudience : ToStage, Middle);
+					const bool bIsOuter = FMath::Abs(Way.Start.X) > WaysAlong[UE_ARRAY_COUNT(WaysAlong) - 2];
+
+					if (!bIsOuter)
+					{
+						Crossings.Places.Add(Place);
+						continue;
+					}
+
+					// The outer ways open toward the middle of the hall alone.
+					const bool bOpensToFront = Place.InverseTransformVectorNoScale(FVector(-Way.Start.X, 0.0, 0.0)).Z > 0.0;
+					(bOpensToFront ? FrontTurns : BackTurns).Places.Add(Place);
+				}
+
+				if (bIsAlongHall)
+				{
+					Ends.Places.Add(FTransform(ToStage, Way.Start));
+					Ends.Places.Add(FTransform(ToAudience, Way.End));
+				}
+			}
+
+			Pieces.Append({MoveTemp(Whole), MoveTemp(Crossings), MoveTemp(FrontTurns), MoveTemp(BackTurns), MoveTemp(Ends)});
+		}
+
+		/**
 		 * Where the door behind a bay of a balcony stands: the middle of its threshold on the wall's face.
 		 */
 		FTransform Doorway(const FTransform& Bay)
@@ -274,19 +391,8 @@ namespace Perihelion::HallLayout
 		 */
 		void AddServices(TArray<FPiece>& Pieces)
 		{
-			FPiece Walks{.Name = StageAssets::CatwalkMesh, .Mesh = StageAssets::CatwalkMesh, .bBouncesLight = false};
+			AddCatwalks(Pieces);
 			FPiece Lamps{.Name = StageAssets::HouseLightMesh, .Mesh = StageAssets::HouseLightMesh};
-
-			for (const FCatwalk& Way : Catwalks())
-			{
-				const FVector Along = (Way.End - Way.Start).GetSafeNormal();
-				const FQuat Turn = FQuat::FindBetweenNormals(FVector::XAxisVector, Along);
-
-				for (int32 Piece = 0; Piece < FMath::RoundToInt32(FVector::Distance(Way.Start, Way.End) / CatwalkPiece); ++Piece)
-				{
-					Walks.Places.Add(FTransform(Turn, Way.Start + (Piece + 0.5) * CatwalkPiece * Along));
-				}
-			}
 
 			for (const FVector& Light : HouseLights())
 			{
@@ -302,7 +408,7 @@ namespace Perihelion::HallLayout
 
 			Pieces.Add(MoveTemp(Lenses));
 			Pieces.Add({.Name = StageAssets::BalconyLightLensMesh, .Mesh = StageAssets::BalconyLightLensMesh, .Places = TArray<FTransform>(BalconyLights()), .bBouncesLight = false, .bIsWorkingLight = true});
-			Pieces.Append({MoveTemp(Walks), MoveTemp(Lamps), FPiece{.Name = StageAssets::BalconyLightMesh, .Mesh = StageAssets::BalconyLightMesh, .Places = TArray<FTransform>(BalconyLights())}});
+			Pieces.Append({MoveTemp(Lamps), FPiece{.Name = StageAssets::BalconyLightMesh, .Mesh = StageAssets::BalconyLightMesh, .Places = TArray<FTransform>(BalconyLights())}});
 
 			// Bare zinc over the stands, painted black over the stage and the floor, where nothing may draw the eye.
 			for (const bool bIsBlack : {false, true})
@@ -568,7 +674,9 @@ namespace Perihelion::HallLayout
 			Cores.Places.Add(FTransform(PlanTurn(FVector::YAxisVector, 180.0), FVector(0.0, 0.0, BackStandFront + VenueLayout::HallEnd)));
 
 			Pieces.Append({MoveTemp(DoorwayWalls), MoveTemp(TallDoorwayWalls), FPiece{.Name = StageAssets::ConcourseMesh, .Mesh = StageAssets::ConcourseMesh, .Places = TArray<FTransform>(OpenDoors())},
-				FPiece{.Name = StageAssets::ConcoursePanelMesh, .Mesh = StageAssets::ConcoursePanelMesh, .Places = TArray<FTransform>(OpenDoors()), .bBouncesLight = false}});
+				FPiece{.Name = StageAssets::ConcoursePanelMesh, .Mesh = StageAssets::ConcoursePanelMesh, .Places = TArray<FTransform>(OpenDoors()), .bBouncesLight = false},
+				FPiece{.Name = StageAssets::ControlRoomMesh, .Mesh = StageAssets::ControlRoomMesh, .Places = {ControlRoom()}},
+				FPiece{.Name = StageAssets::ControlRoomGlassMesh, .Mesh = StageAssets::ControlRoomGlassMesh, .Places = {ControlRoom()}, .bBouncesLight = false, .bIsGlass = true}});
 
 			FPiece BalconyLenses{.Name = StageAssets::BalconyStepLightsMesh, .Mesh = StageAssets::BalconyStepLightsMesh, .Places = Balconies.Places};
 			BalconyLenses.Places.Append(Portals.Places);
@@ -707,14 +815,20 @@ namespace Perihelion::HallLayout
 		static const TArray<FCatwalk> Built = [] {
 			TArray<FCatwalk> Ways;
 
-			for (const double X : {-34.4, -16.4, 16.4, 34.4})
+			for (const double X : WaysAlong)
 			{
-				Ways.Add({.Start = FVector(X, CatwalkHeight, -18.0), .End = FVector(X, CatwalkHeight, 74.0)});
+				Ways.Add({.Start = FVector(X, CatwalkHeight, WayStart), .End = FVector(X, CatwalkHeight, WayEnd)});
 			}
 
-			for (const double Z : {-2.0, 22.0, 54.0})
+			// Each way across is three, from the channel of one way along the hall to the channel of the next.
+			constexpr double ToChannel = CatwalkWidth / 2.0 + 0.034;
+
+			for (const double Z : WaysAcross)
 			{
-				Ways.Add({.Start = FVector(-34.0, CatwalkHeight, Z), .End = FVector(34.0, CatwalkHeight, Z)});
+				for (int32 Span = 0; Span + 1 < static_cast<int32>(UE_ARRAY_COUNT(WaysAlong)); ++Span)
+				{
+					Ways.Add({.Start = FVector(WaysAlong[Span] + ToChannel, CatwalkHeight, Z), .End = FVector(WaysAlong[Span + 1] - ToChannel, CatwalkHeight, Z)});
+				}
 			}
 
 			return Ways;
@@ -730,7 +844,7 @@ namespace Perihelion::HallLayout
 			constexpr double Under = 0.78;
 			TArray<FVector> Places;
 
-			for (const FCatwalk& Way : Catwalks())
+			for (const FCatwalk& Way : LampRuns())
 			{
 				const FVector Along = (Way.End - Way.Start).GetSafeNormal();
 				const int32 Pieces = FMath::RoundToInt32(FVector::Distance(Way.Start, Way.End) / CatwalkPiece);
@@ -754,7 +868,7 @@ namespace Perihelion::HallLayout
 			TArray<FVector> Places;
 			int32 First = 0;
 
-			for (const FCatwalk& Way : Catwalks())
+			for (const FCatwalk& Way : LampRuns())
 			{
 				const int32 Pieces = FMath::RoundToInt32(FVector::Distance(Way.Start, Way.End) / CatwalkPiece);
 
@@ -837,6 +951,36 @@ namespace Perihelion::HallLayout
 		}();
 
 		return Built;
+	}
+
+	FTransform ControlRoom()
+	{
+		return FTransform(PlanTurn(FVector::YAxisVector, -90.0), FVector(0.0, LevelHeight(VenueLayout::BalconyCount - 1), BackStandFront));
+	}
+
+	TConstArrayView<FVector> ControlRoomLights()
+	{
+		static const TArray<FVector> Built = [] {
+			TArray<FVector> Places;
+
+			for (const double Along : {-1.0, 0.0, 1.0})
+			{
+				Places.Add(ControlRoom().TransformPosition(FVector((ControlRoomFront + Balcony.Back()) / 2.0, ControlRoomTop - 0.12, Along * ControlRoomWidth / 3.0)));
+			}
+
+			return Places;
+		}();
+
+		return Built;
+	}
+
+	double Variety(const FStringView Mesh, const int32 Instance)
+	{
+		// The golden ratio's steps never bring two neighbours close, and each mesh starts at a place of its own.
+		constexpr double Step = 0.61803398875;
+		const FRandomStream Stream(static_cast<int32>(FCrc::StrCrc32(*FString(Mesh)) & MAX_int32));
+
+		return FMath::Frac(Stream.GetFraction() + Step * Instance);
 	}
 
 	TConstArrayView<FTransform> VomitoryLights()

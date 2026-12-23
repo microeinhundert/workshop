@@ -166,9 +166,6 @@ namespace Perihelion::VenueLayout
 				All.Add({.Type = {.Length = Bar.Length}, .Centre = FVector(0.0, Bar.Height, Bar.Z)});
 			}
 
-			// The ground truss along the stage's front, 1.3 m up.
-			All.Add({.Type = {.Length = 80.0}, .Centre = FVector(0.0, 1.3, 1.0)});
-
 			for (int32 Rail = 0; Rail < RailCount; ++Rail)
 			{
 				All.Add({.Type = {.Length = RootTrussLength}, .Carrier = ECarrier::Rail, .CarrierIndex = Rail});

@@ -425,6 +425,47 @@ namespace Perihelion::HallLayout
 	inline const FVector ConcourseLightPlace(BalconyWallThickness + ConcourseSize.X / 2.0, ConcourseSize.Y - 0.03, 0.0);
 
 	/**
+	 * How wide the control room is that hangs over the way behind the last back balcony, across the hall.
+	 */
+	inline constexpr double ControlRoomWidth = 18.0;
+
+	/**
+	 * How far behind its balcony's front the control room starts: over the last row.
+	 */
+	inline constexpr double ControlRoomFront = 2.9;
+
+	/**
+	 * The undersides of the control room's beams, over the middle of its balcony's fascia.
+	 */
+	inline constexpr double ControlRoomUnderside = 3.05;
+
+	/**
+	 * The control room's floor, over the same height.
+	 */
+	inline constexpr double ControlRoomFloor = 3.3;
+
+	/**
+	 * Its window's sill.
+	 */
+	inline constexpr double ControlRoomSill = 3.9;
+
+	/**
+	 * Its window's head.
+	 */
+	inline constexpr double ControlRoomHead = 5.5;
+
+	/**
+	 * Its top.
+	 */
+	inline constexpr double ControlRoomTop = 6.0;
+
+	/**
+	 * What each of its three lamps gives, lumens, turned down for a show: 40 lux, so its grey walls stand at some 3
+	 * nits behind the glass. An estimate, for which no source was read.
+	 */
+	inline constexpr double ControlRoomLightLumens = 1300.0;
+
+	/**
 	 * A catwalk: a level way through the roof's steel from one point to another.
 	 */
 	struct FCatwalk
@@ -470,6 +511,11 @@ namespace Perihelion::HallLayout
 		 * Whether it is a lamp's lit face, which is only there while the working light burns.
 		 */
 		bool bIsWorkingLight = false;
+
+		/**
+		 * Whether it is clear glass, which light passes and people look through.
+		 */
+		bool bIsGlass = false;
 	};
 
 	/**
@@ -544,6 +590,22 @@ namespace Perihelion::HallLayout
 	 * the wall's face, x through the door.
 	 */
 	PERIHELION_API TConstArrayView<FTransform> OpenDoors();
+
+	/**
+	 * Where the control room stands: the frame of its balcony, from the middle of the fascia's front outward along x.
+	 */
+	PERIHELION_API FTransform ControlRoom();
+
+	/**
+	 * Where the control room's lamps shine down from.
+	 */
+	PERIHELION_API TConstArrayView<FVector> ControlRoomLights();
+
+	/**
+	 * What sets an instance of a mesh of the hall apart from its neighbours, 0 to 1: the surfaces shift their stains
+	 * and their shade by it, so no two bays, seats or doors have worn alike.
+	 */
+	PERIHELION_API double Variety(FStringView Mesh, int32 Instance);
 
 	/**
 	 * The lights in the vomitories: each one's place, its length along z.

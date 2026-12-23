@@ -185,6 +185,16 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* DoorPaneMaterial = TEXT("M_DoorPane");
 
 	/**
+	 * The faces of the control room's screens.
+	 */
+	inline constexpr const TCHAR* DeskScreenMaterial = TEXT("M_DeskScreen");
+
+	/**
+	 * Clear glass one looks through: the control room's window.
+	 */
+	inline constexpr const TCHAR* ClearGlassMaterial = TEXT("M_ClearGlass");
+
+	/**
 	 * The booth's desk top.
 	 */
 	inline constexpr const TCHAR* WorktopMaterial = TEXT("M_Worktop");
@@ -324,6 +334,32 @@ namespace Perihelion::StageAssets
 	 * A piece of the roof's catwalks.
 	 */
 	inline constexpr const TCHAR* CatwalkMesh = TEXT("SM_Catwalk");
+
+	/**
+	 * A piece of catwalk whose rails stop short of its far end on both sides, where another way crosses.
+	 */
+	inline constexpr const TCHAR* CatwalkCrossingMesh = TEXT("SM_CatwalkCrossing");
+
+	/**
+	 * A piece of catwalk whose rail stops short of its far end on one side, where a way turns off: toward z for +1,
+	 * against it for -1.
+	 */
+	PERIHELION_API FString CatwalkTurnMesh(int32 Side);
+
+	/**
+	 * The rail across the end of a catwalk.
+	 */
+	inline constexpr const TCHAR* CatwalkEndMesh = TEXT("SM_CatwalkEnd");
+
+	/**
+	 * The control room over the last back balcony.
+	 */
+	inline constexpr const TCHAR* ControlRoomMesh = TEXT("SM_ControlRoom");
+
+	/**
+	 * The control room's window (not Nanite).
+	 */
+	inline constexpr const TCHAR* ControlRoomGlassMesh = TEXT("SM_ControlRoomGlass");
 
 	/**
 	 * One of the hall's house lights.

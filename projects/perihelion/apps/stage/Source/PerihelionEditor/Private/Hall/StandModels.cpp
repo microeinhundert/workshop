@@ -47,6 +47,22 @@ namespace Perihelion::HallModels
 		constexpr double StepLensHeight = 0.015;
 
 		/**
+		 * How many panes the control room's window has.
+		 */
+		constexpr int32 WindowPanes = 12;
+
+		/**
+		 * How wide each of them is.
+		 */
+		constexpr double WindowPane = ControlRoomWidth / WindowPanes;
+
+		/**
+		 * How far the window leans out over the hall from its sill to its head, which throws the room's own reflection
+		 * down out of sight.
+		 */
+		constexpr double WindowLean = 0.3;
+
+		/**
 		 * How wide a door's frame shows round it.
 		 */
 		constexpr double DoorFrame = 0.08;
@@ -402,6 +418,96 @@ namespace Perihelion::HallModels
 		Piece.Rod(FVector(Leaf - 0.43 * AisleWidth, 1.05, Hinge + 0.1), FVector(Leaf + 0.43 * AisleWidth, 1.05, Hinge + 0.1), 0.016, static_cast<int32>(ESurface::Zinc));
 
 		return Piece;
+	}
+
+	FPlanModel ControlRoom()
+	{
+		constexpr double Half = ControlRoomWidth / 2.0;
+		constexpr double Skin = 0.1;
+		constexpr double Beam = 0.2;
+		constexpr double Header = ControlRoomTop - ControlRoomHead;
+		const double Back = Balcony.Back();
+		const double Middle = (ControlRoomFront + Back) / 2.0;
+		const double Deep = Back - ControlRoomFront;
+		FPlanModel Room = FPlanModel::ForStructure();
+
+		// Beams out of the wall carry the floor; the channel along the front closes their ends.
+		for (int32 Each = 0; Each <= WindowPanes / 2; ++Each)
+		{
+			Bar(Room, FVector(Middle, ControlRoomUnderside + Beam / 2.0, Each * 2.0 * WindowPane - Half + (Each == 0 ? 0.06 : (2 * Each == WindowPanes ? -0.06 : 0.0))), FVector(Deep, Beam, 0.12), ESurface::RoofSteel);
+		}
+
+		Bar(Room, FVector(Middle, ControlRoomUnderside + Beam + 0.025, 0.0), FVector(Deep, 0.05, ControlRoomWidth), ESurface::RoofSteel);
+		Bar(Room, FVector(ControlRoomFront + 0.04, ControlRoomUnderside + 0.125, 0.0), FVector(0.08, 0.25, ControlRoomWidth), ESurface::RoofSteel);
+
+		// Its front under the sill and over the head, in panels as wide as the panes, and its closed sides and roof.
+		for (int32 Pane = 0; Pane < WindowPanes; ++Pane)
+		{
+			const double Along = (Pane + 0.5) * WindowPane - Half;
+			Room.Block(FVector(ControlRoomFront + WindowLean + Skin / 2.0, (ControlRoomFloor + ControlRoomSill) / 2.0, Along), FVector(Skin, ControlRoomSill - ControlRoomFloor, WindowPane - Joint), 0.004, static_cast<int32>(ESurface::Liner));
+			Room.Block(FVector(ControlRoomFront + Skin / 2.0, ControlRoomHead + Header / 2.0, Along), FVector(Skin, Header, WindowPane - Joint), 0.004, static_cast<int32>(ESurface::Liner));
+		}
+
+		Bar(Room, FVector(ControlRoomFront + WindowLean / 2.0 + 0.05, ControlRoomFloor + 0.01, 0.0), FVector(WindowLean + 0.1, 0.02, ControlRoomWidth), ESurface::Zinc);
+		Bar(Room, FVector(Middle, ControlRoomTop - Skin / 2.0, 0.0), FVector(Deep, Skin, ControlRoomWidth), ESurface::Liner);
+		Bar(Room, FVector(Back - 0.02, (ControlRoomFloor + ControlRoomTop - Skin) / 2.0, 0.0), FVector(0.04, ControlRoomTop - Skin - ControlRoomFloor, ControlRoomWidth - 2.0 * Skin), ESurface::Concrete);
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			Bar(Room, FVector(Middle, (ControlRoomFloor + ControlRoomTop) / 2.0, Side * (Half - Skin / 2.0)), FVector(Deep, ControlRoomTop - ControlRoomFloor, Skin), ESurface::Liner);
+		}
+
+		// The window's bars, from the sill out to the head.
+		for (int32 Each = 0; Each <= WindowPanes; ++Each)
+		{
+			const double Along = FMath::Clamp(Each * WindowPane - Half, -Half + Skin, Half - Skin);
+			Room.Rod(FVector(ControlRoomFront + WindowLean + 0.05, ControlRoomSill, Along), FVector(ControlRoomFront + 0.05, ControlRoomHead, Along), 0.022, static_cast<int32>(ESurface::Black));
+		}
+
+		Bar(Room, FVector(ControlRoomFront + WindowLean + 0.06, ControlRoomSill + 0.015, 0.0), FVector(0.14, 0.03, ControlRoomWidth - 2.0 * Skin), ESurface::Black);
+		Bar(Room, FVector(ControlRoomFront + 0.06, ControlRoomHead - 0.015, 0.0), FVector(0.14, 0.03, ControlRoomWidth - 2.0 * Skin), ESurface::Black);
+
+		// The desk along the window, and at each place two screens that face whoever sits there, and a chair.
+		constexpr double Top = ControlRoomFloor + 0.74;
+		const double Desk = ControlRoomFront + WindowLean + Skin + 0.42;
+		Bar(Room, FVector(Desk, Top - 0.02, 0.0), FVector(0.8, 0.04, ControlRoomWidth - 1.2), ESurface::Black);
+
+		// Each place looks out through the middle of a pane, and its screens stand to either side of that look.
+		for (const double Along : {-4.5 * WindowPane, -1.5 * WindowPane, 1.5 * WindowPane, 4.5 * WindowPane})
+		{
+			for (const double Screen : {-0.86, 0.86})
+			{
+				Room.Block(FVector(Desk - 0.18, Top + 0.33, Along + Screen), FVector(0.03, 0.36, 0.62), 0.006, static_cast<int32>(ESurface::Black));
+				Bar(Room, FVector(Desk - 0.1635, Top + 0.33, Along + Screen), FVector(0.002, 0.33, 0.59), ESurface::DeskScreen);
+				Bar(Room, FVector(Desk - 0.2, Top + 0.08, Along + Screen), FVector(0.03, 0.16, 0.06), ESurface::Black);
+			}
+
+			Bar(Room, FVector(Desk, ControlRoomFloor + 0.35, Along + WindowPane), FVector(0.7, 0.7, 0.04), ESurface::Black);
+			const FVector Chair(Desk + 0.75, ControlRoomFloor, Along);
+			Room.Block(Chair + FVector(0.0, 0.47, 0.0), FVector(0.48, 0.08, 0.48), 0.03, static_cast<int32>(ESurface::Black));
+			Room.Block(Chair + FVector(0.25, 0.82, 0.0), FVector(0.06, 0.55, 0.44), 0.025, static_cast<int32>(ESurface::Black), FPlanModel::Turn(FVector::ZAxisVector, -8.0));
+			Room.Rod(Chair + FVector(0.0, 0.08, 0.0), Chair + FVector(0.0, 0.44, 0.0), 0.03, static_cast<int32>(ESurface::Zinc));
+			Room.Drum(Chair + FVector(0.0, 0.04, 0.0), FVector::YAxisVector, 0.28, 0.05, 0.01, static_cast<int32>(ESurface::Black));
+		}
+
+		return Room;
+	}
+
+	FPlanModel ControlRoomGlass()
+	{
+		constexpr double Half = ControlRoomWidth / 2.0;
+		constexpr double Rise = ControlRoomHead - ControlRoomSill;
+		// A face looks along its +z: turned to look out of the room, then down over the hall by the window's lean.
+		const FQuat Out = FPlanModel::Turn(FVector::ZAxisVector, FMath::RadiansToDegrees(FMath::Atan2(WindowLean, Rise))) * FPlanModel::Turn(FVector::YAxisVector, -90.0);
+		FPlanModel Panes = FPlanModel::ForStructure();
+
+		for (int32 Pane = 0; Pane < WindowPanes; ++Pane)
+		{
+			const FVector Middle(ControlRoomFront + WindowLean / 2.0 + 0.05, (ControlRoomSill + ControlRoomHead) / 2.0, (Pane + 0.5) * WindowPane - Half);
+			Panes.Plane(FVector2D(WindowPane - 0.04, FMath::Sqrt(FMath::Square(Rise) + FMath::Square(WindowLean))), FTransform(Out, Middle), 0);
+		}
+
+		return Panes;
 	}
 
 	FPlanModel ConcourseLight()

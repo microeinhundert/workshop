@@ -185,11 +185,11 @@ void FVenueLayoutSpec::Define()
 	});
 
 	Describe(TEXT("Trusses"), [this]() {
-		It(TEXT("number 60: 7 on the rails, 20 on the flown battens and 33 in the hall"), [this]() {
-			TestEqual(TEXT("Trusses"), Trusses().Num(), 60);
+		It(TEXT("number 59: 7 on the rails, 20 on the flown battens and 32 in the hall"), [this]() {
+			TestEqual(TEXT("Trusses"), Trusses().Num(), 59);
 			TestEqual(TEXT("On rails"), TrussesOn(ECarrier::Rail), RailCount);
 			TestEqual(TEXT("On flown battens"), TrussesOn(ECarrier::FlownBatten), FlownBattenCount);
-			TestEqual(TEXT("In the hall"), TrussesOn(ECarrier::Fixed), 33);
+			TestEqual(TEXT("In the hall"), TrussesOn(ECarrier::Fixed), 32);
 		});
 
 		It(TEXT("span the roof with 11 trusses of 96 m at 23 m, every 8 m from z -14 to 66"), [this]() {
@@ -221,8 +221,18 @@ void FVenueLayoutSpec::Define()
 			}
 		});
 
-		It(TEXT("run a ground truss of 80 m along the stage's front and hang bars of 82 and 66 m over it"), [this]() {
-			TestEqual(TEXT("80 m"), TrussesOfLength(80.0), 1);
+		It(TEXT("lie over the stage's deck, never in it"), [this]() {
+			for (const FTruss& Truss : Trusses())
+			{
+				// The wings' towers stand upright on the deck.
+				const FTrussSection Section = TrussSection(Truss.Type.Section);
+				const bool bIsOverStage = Truss.Carrier == ECarrier::Fixed && Truss.RollDegrees == 0.0 && Truss.Centre.Z < ApronEdge;
+				const double Underside = Truss.Centre.Y - Section.Height / 2.0 - Section.ChordRadius;
+				TestTrue(FString::Printf(TEXT("The %.0f m truss at %s"), Truss.Type.Length, *Truss.Centre.ToCompactString()), !bIsOverStage || Underside >= DeckTop);
+			}
+		});
+
+		It(TEXT("run hang bars of 82 and 66 m over the stage"), [this]() {
 			TestEqual(TEXT("82 m"), TrussesOfLength(82.0), 1);
 			TestEqual(TEXT("66 m"), TrussesOfLength(66.0), 1);
 			TestEqual(TEXT("65 m baffle bars"), TrussesOfLength(65.0), 3);

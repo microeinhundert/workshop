@@ -74,6 +74,11 @@ namespace Perihelion::ScreenLuminance
 	inline constexpr float DoorPane = 9.0f;
 
 	/**
+	 * A screen of the hall's control room, turned down for a dark room. An estimate, for which no source was read.
+	 */
+	inline constexpr float DeskScreen = 100.0f;
+
+	/**
 	 * The glass of a lamp of the hall while it burns, seen past its reflector's cut-off, where only what the glass
 	 * scatters shows. An estimate: along its axis the lamp's lumens make some forty times as much.
 	 */

@@ -21,7 +21,7 @@ namespace Perihelion::HallMeshes
 			TArray<FMeshSlot> All;
 
 			for (const TCHAR* const Material : {StageAssets::RoofSteelMaterial, StageAssets::CeilingMaterial, StageAssets::LinerMaterial, StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::WallMaterial, StageAssets::BaffleMaterial,
-					 StageAssets::ZincMaterial, StageAssets::BlackMaterial, StageAssets::SeatMaterial, StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial})
+					 StageAssets::ZincMaterial, StageAssets::BlackMaterial, StageAssets::SeatMaterial, StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial, StageAssets::DeskScreenMaterial})
 			{
 				All.Add(MeshAssetWriter::MaterialSlot(Material));
 			}
@@ -62,7 +62,21 @@ namespace Perihelion::HallMeshes
 		Add(StageAssets::HallColumnMesh, Thin, &HallModels::HallColumn);
 		Add(StageAssets::GablePostMesh, Thin, &HallModels::GablePost);
 		Add(StageAssets::OuterWallMesh, Thin, &HallModels::WallSheet);
-		Add(StageAssets::CatwalkMesh, Thin, &HallModels::Catwalk);
+		Add(StageAssets::CatwalkMesh, Thin, [] {
+			return HallModels::Catwalk(false, false);
+		});
+		Add(StageAssets::CatwalkCrossingMesh, Thin, [] {
+			return HallModels::Catwalk(true, true);
+		});
+		Add(StageAssets::CatwalkTurnMesh(1), Thin, [] {
+			return HallModels::Catwalk(true, false);
+		});
+		Add(StageAssets::CatwalkTurnMesh(-1), Thin, [] {
+			return HallModels::Catwalk(false, true);
+		});
+		Add(StageAssets::CatwalkEndMesh, Thin, &HallModels::CatwalkEnd);
+		Add(StageAssets::ControlRoomMesh, Solid, &HallModels::ControlRoom);
+		Meshes.Add({.Name = StageAssets::ControlRoomGlassMesh, .Slots = {MeshAssetWriter::MaterialSlot(StageAssets::ClearGlassMaterial)}, .Settings = NotNanite, .Model = &HallModels::ControlRoomGlass});
 		Add(StageAssets::HouseLightMesh, Solid, &HallModels::HouseLight);
 		Add(StageAssets::BalconyLightMesh, Solid, &HallModels::BalconyLight);
 		Add(StageAssets::HouseLightLensMesh, NotNanite, &HallModels::HouseLightLens);

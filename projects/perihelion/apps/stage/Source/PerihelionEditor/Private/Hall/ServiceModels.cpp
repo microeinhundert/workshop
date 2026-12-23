@@ -15,9 +15,38 @@ namespace Perihelion::HallModels
 		 * The radius of a catwalk's handrails.
 		 */
 		constexpr double HandrailRadius = 0.021;
+
+		/**
+		 * The heights of a catwalk's two rails over its floor.
+		 */
+		constexpr double RailHeights[] = {0.55, GuardHeight - HandrailRadius};
+
+		/**
+		 * How far from the middle of a way that joins them a catwalk's rails stop.
+		 */
+		constexpr double Opening = CatwalkWidth / 2.0 + 0.06;
 	}
 
-	FPlanModel Catwalk()
+	FPlanModel CatwalkEnd()
+	{
+		constexpr double Across = CatwalkWidth / 2.0 + 0.03;
+		FPlanModel End = FPlanModel::ForStructure();
+		Bar(End, FVector(0.0, 0.055, 0.0), FVector(0.004, 0.1, 2.0 * Across), ESurface::Zinc);
+
+		for (const double Height : RailHeights)
+		{
+			End.Rod(FVector(0.0, Height, -Across), FVector(0.0, Height, Across), HandrailRadius, static_cast<int32>(ESurface::Zinc));
+		}
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			Bar(End, FVector(0.0, GuardHeight / 2.0 - 0.05, Side * Across), FVector(0.05, GuardHeight, 0.012), ESurface::Zinc);
+		}
+
+		return End;
+	}
+
+	FPlanModel Catwalk(const bool bOpensToFront, const bool bOpensToBack)
 	{
 		constexpr int32 Zinc = static_cast<int32>(ESurface::Zinc);
 		constexpr double BarPitch = 1.0 / 30.0;
@@ -46,11 +75,20 @@ namespace Perihelion::HallModels
 			Bar(Walk, FVector(0.0, -Channel / 2.0, Z), FVector(CatwalkPiece, Channel, 0.008), ESurface::RoofSteel);
 			Bar(Walk, FVector(0.0, -0.004, Z - Side * 0.025), FVector(CatwalkPiece, 0.008, 0.05), ESurface::RoofSteel);
 			Bar(Walk, FVector(0.0, -Channel + 0.004, Z - Side * 0.025), FVector(CatwalkPiece, 0.008, 0.05), ESurface::RoofSteel);
-			Bar(Walk, FVector(0.0, 0.055, Z), FVector(CatwalkPiece, 0.1, 0.004), ESurface::Zinc);
 
-			for (const double Height : {0.55, GuardHeight - HandrailRadius})
+			// Where another way joins at the far end, the toe board and the rails stop at a post beside it.
+			const bool bOpens = Side > 0.0 ? bOpensToFront : bOpensToBack;
+			const double Stop = bOpens ? Half - Opening : Half;
+			Bar(Walk, FVector((Stop - Half) / 2.0, 0.055, Z), FVector(Stop + Half, 0.1, 0.004), ESurface::Zinc);
+
+			for (const double Height : RailHeights)
 			{
-				Walk.Rod(FVector(-Half, Height, Z), FVector(Half, Height, Z), HandrailRadius, Zinc);
+				Walk.Rod(FVector(-Half, Height, Z), FVector(Stop, Height, Z), HandrailRadius, Zinc);
+			}
+
+			if (bOpens)
+			{
+				Bar(Walk, FVector(Stop - 0.025, GuardHeight / 2.0 - 0.05, Z), FVector(0.05, GuardHeight, 0.01), ESurface::Zinc);
 			}
 
 			for (const double Post : {-0.5, 0.5})

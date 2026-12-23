@@ -61,8 +61,8 @@ void ModelAll()
 }
 
 /**
- * Whether anything of the hall stands between an eye and a point, each a place on the plan in metres; what lies within
- * a centimetre of the point is the point's own.
+ * Whether anything of the hall but glass stands between an eye and a point, each a place on the plan in metres; what
+ * lies within a centimetre of the point is the point's own.
  */
 bool IsHidden(const FVector& Eye, const FVector& Point) const
 {
@@ -70,7 +70,7 @@ bool IsHidden(const FVector& Eye, const FVector& Point) const
 
 	for (const Perihelion::HallLayout::FPiece& Piece : Perihelion::HallLayout::Pieces())
 	{
-		const FModelled* const Mesh = Modelled.Find(Piece.Mesh);
+		const FModelled* const Mesh = Piece.bIsGlass ? nullptr : Modelled.Find(Piece.Mesh);
 
 		for (const FTransform& Place : Mesh ? TConstArrayView<FTransform>(Piece.Places) : TConstArrayView<FTransform>())
 		{
@@ -193,6 +193,69 @@ void FHallMeshesSpec::Define()
 							}
 						}
 					}
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("The catwalks"), [this]() {
+		It(TEXT("let a crew walk from one to another past no rail, and guard it everywhere else and at their ends"), [this]() {
+			ModelAll();
+
+			for (const double Height : {0.3, 0.55, 1.08})
+			{
+				const double Y = HallLayout::CatwalkHeight + Height;
+
+				for (const double Side : {-1.0, 1.0})
+				{
+					for (const double Z : {-2.0, 22.0, 54.0})
+					{
+						TestFalse(FString::Printf(TEXT("Across the inner way at z %.0f, %.2f m up"), Z, Height), IsHidden(FVector(Side * 13.4, Y, Z), FVector(Side * 19.4, Y, Z)));
+						TestFalse(FString::Printf(TEXT("Along the inner way at z %.0f, %.2f m up"), Z, Height), IsHidden(FVector(Side * 16.4, Y, Z - 3.0), FVector(Side * 16.4, Y, Z + 3.0)));
+						TestFalse(FString::Printf(TEXT("Onto the outer way at z %.0f, %.2f m up"), Z, Height), IsHidden(FVector(Side * 31.4, Y, Z), FVector(Side * 34.4, Y, Z)));
+						TestFalse(FString::Printf(TEXT("Along the outer way at z %.0f, %.2f m up"), Z, Height), IsHidden(FVector(Side * 34.4, Y, Z - 3.0), FVector(Side * 34.4, Y, Z + 3.0)));
+					}
+				}
+			}
+
+			const double Rail = HallLayout::CatwalkHeight + 0.55;
+
+			for (const double X : {-34.4, -16.4, 16.4, 34.4})
+			{
+				for (const double Side : {-1.0, 1.0})
+				{
+					TestTrue(FString::Printf(TEXT("Beside the way at x %.1f"), X), IsHidden(FVector(X, Rail, 10.0), FVector(X + Side, Rail, 10.0)));
+				}
+
+				TestTrue(FString::Printf(TEXT("The stage's end of the way at x %.1f"), X), IsHidden(FVector(X, Rail, -17.5), FVector(X, Rail, -18.5)));
+				TestTrue(FString::Printf(TEXT("The far end of the way at x %.1f"), X), IsHidden(FVector(X, Rail, 73.5), FVector(X, Rail, 74.5)));
+			}
+
+			// To either side of the seam between two pieces.
+			for (const double X : {-34.4, 34.4})
+			{
+				for (const double Z : {21.8, 22.2})
+				{
+					TestTrue(TEXT("The outer way's far side where one turns off it"), IsHidden(FVector(X, Rail, Z), FVector(X + FMath::Sign(X), Rail, Z)));
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("The control room"), [this]() {
+		It(TEXT("sees the booth, the stage's corners and the middle of the crowd from its desk, past the last balcony's rail"), [this]() {
+			ModelAll();
+			TestTrue(TEXT("There is one"), HallLayout::Pieces().ContainsByPredicate([](const HallLayout::FPiece& Piece) {
+				return Piece.Mesh == StageAssets::ControlRoomMesh;
+			}));
+
+			for (const double Seat : {-6.75, -2.25, 2.25, 6.75})
+			{
+				const FVector Eye = HallLayout::ControlRoom().TransformPosition(FVector(HallLayout::ControlRoomFront + 1.5, HallLayout::ControlRoomFloor + 1.2, Seat));
+
+				for (const FVector& Point : {FVector(0.0, 3.4, -2.4), FVector(-30.0, 2.0, 4.0), FVector(30.0, 2.0, 4.0), FVector(0.0, 1.7, 40.0)})
+				{
+					TestFalse(FString::Printf(TEXT("%s hidden from the seat at %.0f"), *Point.ToCompactString(), Seat), IsHidden(Eye, Point));
 				}
 			}
 		});
