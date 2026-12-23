@@ -99,16 +99,16 @@ The haze is one air for the whole hall: the fog and the heads' shafts read the s
 
 `--set Perihelion.Air.Mist=0` leaves an even haze, and `--set Perihelion.Air.Haze=<share>` thins or thickens the whole air, the fog, the shafts and the lasers alike. With every head lit from the Floor at 2560x1440 the mist costs 14 ms of the shafts' 54 ms, and 6 ms of the frame's 57 ms at 42 s of the show at 1920x1080. Reading its finest voxels in beams far off as well cost 100 ms, so from 5 m from the camera on a read takes in more of the air (`StageBeamInScattering`).
 
-What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.3 %) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
+What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.9 %, which makes the lit face about six times as bright as the shaft beside it, as a close photograph of a lit head shows it) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
 
 | Part                                                         | Nits           |
 | ------------------------------------------------------------ | -------------- |
-| Rim of the glass                                             | 290            |
-| Middle of the glass                                          | 680            |
-| The tube's inner wall                                        | 820            |
-| The group behind the glass                                   | 1,300 to 1,500 |
-| The bright edge of that group                                | 3,100          |
-| The source's image, where it is seen                         | 4,700          |
+| Rim of the glass                                             | 870            |
+| Middle of the glass                                          | 2,000          |
+| The tube's inner wall                                        | 2,500          |
+| The group behind the glass                                   | 3,900 to 4,500 |
+| The bright edge of that group                                | 9,300          |
+| The source's image, where it is seen                         | 14,000         |
 | The shaft before all of them (no estimate of the lens in it) | 870            |
 
 The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, some eleven times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.

@@ -598,12 +598,12 @@ void FRigLightsSpec::DescribeHead()
 			FFixtureState Open;
 			Open.Dimmer = 1.0;
 			Open.Zoom = 5.0;
-			// 2,875,000 cd over a cone of 5 degrees is 17,192 lm; .003 of it over an 18 cm lens is 2,027 lm/m2.
-			TestEqual(TEXT("Open white at 5 degrees"), static_cast<double>(Glow(Open).Scattered.G), 2027.0, 21.0);
+			// 2,875,000 cd over a cone of 5 degrees is 17,192 lm; .009 of it over an 18 cm lens is 6,081 lm/m2.
+			TestEqual(TEXT("Open white at 5 degrees"), static_cast<double>(Glow(Open).Scattered.G), 6081.0, 63.0);
 			TestEqual(TEXT("The beam's half angle's sine"), Glow(Open).FieldSine, 0.04362, 1e-4);
 
 			Open.Iris = 0.0;
-			TestTrue(TEXT("The iris closed passes a hundredth of it"), Glow(Open).Scattered.G < 0.02 * 2027.0);
+			TestTrue(TEXT("The iris closed passes a hundredth of it"), Glow(Open).Scattered.G < 0.02 * 6081.0);
 			Open.Dimmer = 0.0;
 			TestEqual(TEXT("A dark head"), BrightestBand(Glow(Open).Scattered), 0.0f);
 		});

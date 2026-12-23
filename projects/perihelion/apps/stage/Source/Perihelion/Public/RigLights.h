@@ -66,10 +66,11 @@ namespace Perihelion::RigLights
 	 * The share of the beam's flux the optics scatter out of the beam: the coated lenses' own haze and dust, and the
 	 * light their barrel reflects. It is why a lit head's lens shows from wherever it can be seen, not only from inside
 	 * its beam (`Shaders/StageLens.ush` shares it among the parts it comes from). An estimate (no maker publishes it;
-	 * coated optics in service scatter between a tenth of a percent and a few), which a photograph of the unit's lit
-	 * face from the side at a known exposure would replace.
+	 * coated optics in service scatter between a tenth of a percent and a few), set so that the lit face is about six
+	 * times as bright as the shaft beside it, as a close photograph of a lit head shows it, in the stage's own air. A
+	 * photograph from the side at a known exposure, in air of a known density, would replace it.
 	 */
-	inline constexpr double LensScatter = 0.003;
+	inline constexpr double LensScatter = 0.009;
 
 	/**
 	 * The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the
