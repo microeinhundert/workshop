@@ -2,7 +2,7 @@
 
 #include "Components/PostProcessComponent.h"
 
-#include "Image/ImageExposure.h"
+#include "Views.h"
 
 namespace
 {
@@ -23,7 +23,7 @@ namespace
 	constexpr float Vignette = 0.3f;
 
 	/**
-	 * The sensor's noise at ISO 1,500, a fine grain.
+	 * The sensor's noise, a fine grain, the same for every View whatever its gain.
 	 */
 	constexpr float Grain = 0.04f;
 
@@ -44,10 +44,8 @@ void UPerihelionImagePart::Build()
 	FPostProcessSettings& Settings = Image->Settings;
 	Settings.bOverride_AutoExposureMethod = true;
 	Settings.AutoExposureMethod = AEM_Manual;
-	Settings.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
-	Settings.AutoExposureApplyPhysicalCameraExposure = false;
 	Settings.bOverride_AutoExposureBias = true;
-	Settings.AutoExposureBias = Perihelion::ImageExposure::Bias(Perihelion::ImageExposure::Ev100);
+	Settings.AutoExposureBias = 0.0f;
 
 	Settings.bOverride_BloomMethod = true;
 	Settings.BloomMethod = BM_SOG;

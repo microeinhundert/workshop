@@ -365,8 +365,8 @@ namespace Perihelion::EffectSystems
 		constexpr double SparkRoom = 6.0;
 
 		/**
-		 * The luminance of a bursting granule's rays at their root, nits: some ten times a white surface at the show's
-		 * exposure, as they read in the maker's film.
+		 * The luminance of a bursting granule's rays at their root, nits: some fifteen times what the Floor View
+		 * shows as a bright white, as they read in the maker's film.
 		 */
 		constexpr float BurstNits = 900.0f;
 

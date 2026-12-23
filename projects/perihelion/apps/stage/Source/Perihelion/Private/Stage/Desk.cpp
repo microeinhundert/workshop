@@ -58,6 +58,7 @@ namespace Perihelion
 		TargetAt(Transport.Seconds);
 		Heads.Settle(HeadTargets, Transport.Seconds);
 		Hoists.Settle(HoistHeights, HoistHeights, MechanicsStepSeconds);
+		Exposures.Settle(ExposuresAsked);
 	}
 
 	void FDesk::SetTransport(const FPerihelionTransport& Command)
@@ -129,6 +130,18 @@ namespace Perihelion
 		++Changes;
 	}
 
+	void FDesk::SetWorkingLight(const double Share)
+	{
+		if (Share == WorkingLight)
+		{
+			return;
+		}
+
+		WorkingLight = Share;
+		Retarget();
+		++Changes;
+	}
+
 	void FDesk::NextAct()
 	{
 		const int32 CurrentAct = FMath::FloorToInt32(Transport.Seconds / ActSeconds);
@@ -175,11 +188,12 @@ namespace Perihelion
 		while (SinceStep >= MechanicsStepSeconds)
 		{
 			const bool bAreHeadsMoving = Heads.Run(HeadTargets);
+			const bool bAreExposuresMoving = Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
 			SinceStep -= MechanicsStepSeconds;
 			TargetAt(bIsShowMoving ? Wrapped(MomentOf(FMath::RoundToInt32((Transport.Seconds - SinceStep) * MechanicsStepsASecond))) : Transport.Seconds);
 			// The hoists hang where they are asked to at the step's end, so the score's trusses keep up with it.
 			const bool bAreHoistsMoving = Hoists.Run(HoistHeights, MechanicsStepSeconds);
-			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving;
+			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving || bAreExposuresMoving;
 		}
 
 		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way and a shot an effect
@@ -222,6 +236,7 @@ namespace Perihelion
 
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
 		Hoists.Show(Shown, SinceStep);
+		Exposures.Show(Shown, SinceStep);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
 
@@ -276,6 +291,7 @@ namespace Perihelion
 	{
 		const FShowFrame Asked = Programmer.FrameOver(ShowStateAt(Seconds));
 		HoistHeights = FHoistMechanics::HeightsOf(Asked);
+		ExposuresAsked = FExposureRides::AskedOf(Asked, WorkingLight);
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
@@ -399,12 +415,14 @@ namespace Perihelion
 		TargetAt(Wrapped(MomentOf(First)));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
 		Heads.Settle(HeadTargets, MomentOf(First));
+		Exposures.Settle(ExposuresAsked);
 		FHoistMechanics::FHeights HeightsBefore = HoistHeights;
 
 		for (int32 Step = First + 1; Step <= Last; ++Step)
 		{
 			HeightsBefore = HoistHeights;
 			Heads.Run(HeadTargets);
+			Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
 			TargetAt(Wrapped(MomentOf(Step)));
 		}
 

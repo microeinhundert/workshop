@@ -3,6 +3,7 @@
 #include "FixtureAim.h"
 #include "FixtureColor.h"
 #include "RigLights.h"
+#include "Score/AudienceLight.h"
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
 #include "Score/JetLight.h"
@@ -37,6 +38,17 @@ namespace Perihelion::Score
 		 * head.
 		 */
 		constexpr double JetSpread = 1.3;
+
+		/**
+		 * The radius of the pool a head washes the audience in, metres at its throw: from one batten to the next.
+		 */
+		constexpr double AudienceSpread = 8.0;
+
+		/**
+		 * The distance that pool is measured at, metres: from a batten down to the heads of the crowd at the wash's
+		 * slant.
+		 */
+		constexpr double AudienceThrow = 19.0;
 
 		/**
 		 * The beat of a cue the gap columns start turning on the audience, once the cue has taken their light.
@@ -175,6 +187,17 @@ namespace Perihelion::Score
 			Look.Throw = FMath::Lerp(Look.Throw, ToPlume.Size(), Jet.Share);
 		}
 
+		// The flown heads that light the audience leave their looks for it.
+		const FAudienceLight Audience = AudienceLightAt(State, Fixture);
+
+		if (Audience.Away > 0.0)
+		{
+			Aim = Between(Aim, PositionOf(AudienceFocus(Fixture)), Audience.Aim);
+			Look.Level = FMath::Lerp(Look.Level, Audience.Level, Audience.Away);
+			Look.Spread = FMath::Lerp(Look.Spread, AudienceSpread, Audience.Aim);
+			Look.Throw = FMath::Lerp(Look.Throw, AudienceThrow, Audience.Aim);
+		}
+
 		const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Look.Color, Personalities::Profile);
 
 		const FWheels Wheels = WheelsAt(State.Clock.Beat, Fixture);
@@ -192,7 +215,7 @@ namespace Perihelion::Score
 		Channels.RotatingGoboAngle = Wheels.GoboAngle;
 		Channels.Prism = Wheels.Prism;
 		Channels.PrismAngle = Wheels.PrismAngle;
-		Channels.HeavyFrost = Wheels.Frost;
+		Channels.HeavyFrost = FMath::Max(Wheels.Frost, Audience.Aim);
 
 		return Channels;
 	}

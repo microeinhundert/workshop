@@ -7,6 +7,7 @@
 #include "Logging/StructuredLog.h"
 #include "Misc/CommandLine.h"
 
+#include "Image/CameraLens.h"
 #include "Stage/StageLog.h"
 
 namespace
@@ -83,10 +84,8 @@ void UPerihelionCaptureCamera::Tick(const float DeltaTime)
 		Lens->SetCurrentFocalLength(Placed->FocalLength);
 	}
 
-	if (Lens->CurrentAperture != Perihelion::FCaptureCamera::Aperture)
-	{
-		Lens->SetCurrentAperture(Perihelion::FCaptureCamera::Aperture);
-	}
+	// The stage exposes its camera every tick, before this one.
+	Perihelion::CameraLens::StopDown(*Lens, Perihelion::FCaptureCamera::Aperture);
 
 	if (Lens->FocusSettings.ManualFocusDistance != Placed->FocusDistance())
 	{

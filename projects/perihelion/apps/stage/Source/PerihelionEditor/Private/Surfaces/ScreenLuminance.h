@@ -5,9 +5,9 @@
 /**
  * The luminance of the stage's light sources at full output, in nits (candela per square metre), the unit the engine's
  * emission is in: each is a real product class's, read from its data sheet or derived from its flux and its emitting
- * area where the sheet gives none. The camera's exposure is the only scale between these and the image, set once
- * for every View in `ImageExposure` (the runtime's `Private/Image/ImageExposure.h`): a source of 1.2 × 2^EV100 nits
- * sits at the tone curve's white, so this header states no exposure of its own.
+ * area where the sheet gives none. The camera's exposure is the only scale between these and the image, each View's its
+ * own (`ViewExposure`), so this header states none: a source of 2^EV100 nits shows at 215 of 255 on the tone curve, and
+ * one three stops brighter is all but white.
  */
 namespace Perihelion::ScreenLuminance
 {

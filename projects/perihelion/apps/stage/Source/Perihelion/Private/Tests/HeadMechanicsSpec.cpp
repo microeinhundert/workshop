@@ -570,7 +570,8 @@ void FHeadMechanicsSpec::Define()
 		It(TEXT("comes to rest, after which the desk shows nothing new while it is held"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(20.0, false));
-			Play(Desk, 5.0, 1.0 / 60.0);
+			// The eye of a person's View takes longer to get used to a held look than any head does to its mark.
+			Play(Desk, 20.0, 1.0 / 60.0);
 
 			const uint64 Before = Desk.Revision();
 			Play(Desk, 1.0, 1.0 / 60.0);

@@ -53,6 +53,12 @@ namespace Perihelion::Views
 		constexpr double OpenFieldOfView = 65.0;
 
 		/**
+		 * The furthest a camera moves from one frame to the next, metres: the crane at its fastest, 2.2 m a second,
+		 * over the longest step of the show. The Views stand further apart.
+		 */
+		constexpr double FurthestMove = 1.2;
+
+		/**
 		 * The front of the booth's worktop, where the performer plays, metres: what every view focuses on.
 		 */
 		const FVector BoothWorktop(0.0, VenueLayout::BoothDeskTop, 0.65);
@@ -213,6 +219,11 @@ namespace Perihelion::Views
 			.Zoom = Zoom,
 			.FocusPoint = BoothWorktop,
 		};
+	}
+
+	bool IsCut(const FViewPose& Before, const FViewPose& After)
+	{
+		return Before.VerticalFieldOfView != After.VerticalFieldOfView || FVector::Distance(Before.Position, After.Position) > FurthestMove;
 	}
 
 	FCameraPlaces Places(const int32 Act, const double Seconds)

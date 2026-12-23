@@ -63,7 +63,7 @@ namespace Perihelion::Score
 		 * The beats the flown banks take them out at, front bank first: each as it goes dark in the build's first
 		 * phrase.
 		 */
-		constexpr double BreakdownOut[FlownBankCount] = {70.0, 74.0, 65.5, 66.5};
+		constexpr double BreakdownOut[FlownBankCount] = {70.0, 70.0, 65.5, 66.5};
 
 		/**
 		 * The beat the flown banks take their breakups in at again, under the cue before the finale.
