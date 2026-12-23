@@ -16,8 +16,8 @@ namespace Perihelion
 	namespace MeshAssetWriter
 	{
 		/**
-		 * An opaque body's mesh: Nanite, its fallback reduced as the engine sees fit, and ray tracing seeing it within
-		 * 3 mm, the smallest rounding of an edge a shadow or reflection shows.
+		 * An opaque body's mesh: Nanite, with its fallback and what ray tracing sees of it within 3 mm, the smallest
+		 * rounding of an edge a shadow or reflection shows.
 		 */
 		inline constexpr FMeshAssetSettings Solid{};
 

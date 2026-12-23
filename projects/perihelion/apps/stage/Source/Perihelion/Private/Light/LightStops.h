@@ -19,8 +19,8 @@ namespace Chaos
  * sets the two side by side (`Perihelion.LightReach.Compare`). The stage itself never asks it: the rays of one frame
  * take it 24 ms.
  *
- * A mesh's collision is the engine's simplified copy of it, a few centimetres off its drawn faces where the mesh is
- * large and flat, and whole for the trusses (`MeshAssetWriter::Thin`).
+ * A mesh's collision is the engine's simplified copy of it, within 3 mm of the mesh as the graphics card's own copy is
+ * (`MeshAssetWriter::Solid`), and whole for the trusses (`MeshAssetWriter::Thin`).
  */
 namespace Perihelion
 {
