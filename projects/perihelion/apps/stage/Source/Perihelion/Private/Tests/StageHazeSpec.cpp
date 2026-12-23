@@ -33,6 +33,81 @@ namespace
 	}
 
 	/**
+	 * How much of a hazer's fresh haze stands at a point, as the layout has it: 1 where its fan has spread it.
+	 */
+	double FreshAt(const FVector& Point, const int32 Hazer)
+	{
+		using namespace Perihelion::StageAirLayout;
+
+		const FVector From = Point - FVector(HazerOutlets[Hazer][0], HazerOutlets[Hazer][1], HazerOutlets[Hazer][2]);
+		const double Along = From | FVector(0.0, HazerRise, 1.0).GetSafeNormal();
+		const double Drifted = FMath::Max(Along, 0.0);
+		const double Width = HazerWidth + HazerSpread * Drifted;
+		return HazerWidth / Width * FMath::Exp(-(From.SizeSquared() - Along * Along) / (Width * Width) - Drifted / HazerReach) * FMath::SmoothStep(-6.0, 2.0, Along);
+	}
+
+	/**
+	 * The haze's extinction at a point without its folds, per metre: the fill, the rig's layer and what every hazer
+	 * adds.
+	 */
+	double HazeAt(const FVector& Point)
+	{
+		using namespace Perihelion;
+
+		double Fresh = 0.0;
+
+		for (int32 Hazer = 0; Hazer < StageAirLayout::Hazers; ++Hazer)
+		{
+			Fresh += FreshAt(Point, Hazer);
+		}
+
+		return StageHaze::HallExtinction + StageHaze::RigExtinction * FMath::SmoothStep(2.0, 16.0, Point.Y) + StageHaze::FreshExtinction * Fresh;
+	}
+
+	/**
+	 * How much haze stands on the way from one point to another, as -ln of the light it lets through.
+	 */
+	double HazeAlong(const FVector& From, const FVector& To)
+	{
+		constexpr int32 Steps = 100;
+		double Sum = 0.0;
+
+		for (int32 Step = 0; Step < Steps; ++Step)
+		{
+			Sum += HazeAt(FMath::Lerp(From, To, (Step + 0.5) / Steps));
+		}
+
+		return Sum * FVector::Dist(From, To) / Steps;
+	}
+
+	/**
+	 * The haze's mean extinction over the hall, per metre, read in places 3 m apart.
+	 */
+	double HazeAcrossHall()
+	{
+		using namespace Perihelion;
+
+		constexpr double Step = 3.0;
+		const FVector Low = StageHaze::BoxCentre - StageHaze::BoxSize / 2.0;
+		double Sum = 0.0;
+		int32 Reads = 0;
+
+		for (double X = Step / 2.0; X < StageHaze::BoxSize.X; X += Step)
+		{
+			for (double Y = Step / 2.0; Y < StageHaze::BoxSize.Y; Y += Step)
+			{
+				for (double Z = Step / 2.0; Z < StageHaze::BoxSize.Z; Z += Step)
+				{
+					Sum += HazeAt(Low + FVector(X, Y, Z));
+					++Reads;
+				}
+			}
+		}
+
+		return Sum / Reads;
+	}
+
+	/**
 	 * An axis of a layer of the air, on the stage plan.
 	 */
 	FVector AxisOf(const int32 Layer, const int32 Axis)
@@ -63,9 +138,17 @@ void FStageHazeSpec::Define()
 {
 	using namespace Perihelion;
 
-	It(TEXT("fills the rig with a show's haze, not a fog: a visibility of 150 to 300 m under the roof"), [this]() {
+	It(TEXT("fills the rig with a show's haze, not a fog: a visibility of 300 to 500 m under the roof"), [this]() {
 		const double Visibility = Koschmieder / (StageHaze::HallExtinction + StageHaze::RigExtinction);
-		TestTrue(FString::Printf(TEXT("Visibility in the rig, %.0f m"), Visibility), Visibility >= 150.0 && Visibility <= 300.0);
+		TestTrue(FString::Printf(TEXT("Visibility in the rig, %.0f m"), Visibility), Visibility >= 300.0 && Visibility <= 500.0);
+	});
+
+	It(TEXT("holds no more than its four hazers keep up against the ventilation of a full hall"), [this]() {
+		// 13,126 people and the 30 m³ of outdoor air an hour a design moves for each; a hazer gives 60 to 600 ml of its
+		// fluid an hour.
+		constexpr double AirPerHour = 13126.0 * 30.0;
+		const double GramsPerHour = HazeAcrossHall() / StageHaze::SquareMetresPerGram * AirPerHour / StageAirLayout::Hazers;
+		TestTrue(FString::Printf(TEXT("%.0f g an hour from each hazer, 100 to 300"), GramsPerHour), GramsPerHour >= 100.0 && GramsPerHour <= 300.0);
 	});
 
 	It(TEXT("throws light as droplets of oil or glycol do: mostly forward, little to the side, a little more straight back"), [this]() {
@@ -90,14 +173,14 @@ void FStageHazeSpec::Define()
 		TestEqual(TEXT("Beam extinction, per metre"), StageHaze::BeamExtinction, Along * (1.0 - StageHaze::ForwardScattering), 1e-12);
 	});
 
-	It(TEXT("shows a flagship head's narrow shaft side-on at 4 to 15 nits 15 m away in the rig's haze, two to four stops under the Floor View's white"), [this]() {
+	It(TEXT("shows a flagship head's narrow shaft side-on at 2 to 8 nits 15 m away in the rig's haze, three to five stops under the Floor View's white"), [this]() {
 		constexpr double Distance = 15.0;
 		const double HalfAngle = FMath::DegreesToRadians(Personalities::Profile.NarrowestZoom / 2.0);
 		const double Illuminance = RigLights::FullCandelas(Personalities::Profile.NarrowestZoom) / FMath::Square(Distance);
 		const double Width = 2.0 * Distance * FMath::Tan(HalfAngle);
 		const double Nits = Illuminance * (StageHaze::HallExtinction + StageHaze::RigExtinction) * HazePhase(0.0) * Width;
 
-		TestTrue(FString::Printf(TEXT("Side-on shaft, %.1f nits"), Nits), Nits >= 4.0 && Nits <= 15.0);
+		TestTrue(FString::Printf(TEXT("Side-on shaft, %.1f nits"), Nits), Nits >= 2.0 && Nits <= 8.0);
 	});
 
 	It(TEXT("comes back to where it was as the show starts over, so no wisp jumps"), [this]() {
@@ -142,6 +225,23 @@ void FStageHazeSpec::Define()
 		}
 	});
 
+	It(TEXT("comes through the stage's own deck and stands thickest over its lip, where the apron's beams rise"), [this]() {
+		for (int32 Hazer = 0; Hazer < StageAirLayout::Hazers; ++Hazer)
+		{
+			const float (&Outlet)[3] = StageAirLayout::HazerOutlets[Hazer];
+			const bool bIsOnDeck = FMath::Abs(Outlet[0]) < VenueLayout::PlatformWidth / 2.0 && FMath::Abs(Outlet[2] - VenueLayout::PlatformCentreZ) < VenueLayout::PlatformDepth / 2.0;
+			TestTrue(FString::Printf(TEXT("Hazer %d at x %.1f, z %.1f stands on the deck"), Hazer, Outlet[0], Outlet[2]), bIsOnDeck);
+		}
+
+		const double Lip = HazeAlong(FVector(-24.0, 4.0, 4.6), FVector(24.0, 4.0, 4.6)) / 48.0;
+		const double Audience = HazeAlong(FVector(-24.0, 4.0, 34.0), FVector(24.0, 4.0, 34.0)) / 48.0;
+		TestTrue(FString::Printf(TEXT("%.4f a metre over the lip, %.4f over the audience, 2.5 times and more"), Lip, Audience), Lip >= 2.5 * Audience);
+	});
+
+	It(TEXT("leaves the LED wall's middle half its light on the way to the Floor's camera"), [this]() {
+		const double Passes = FMath::Exp(-HazeAlong(FVector(0.0, 10.0, -16.9), FVector(0.0, 2.58, 34.0)));
+		TestTrue(FString::Printf(TEXT("%.2f of it"), Passes), Passes >= 0.5);
+	});
 }
 
 #endif

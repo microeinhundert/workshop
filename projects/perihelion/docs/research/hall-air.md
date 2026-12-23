@@ -6,6 +6,7 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 
 ## The answer in short
 
+- **An arena with four hazers holds about 2 mg of haze in a cubic metre**, a hundredth of the light lost in a metre: one sees some 400 m through it. The stage held nearly twice that, as dense over the audience as over the stage, which made every wide beam a fog bank.
 - **Its droplets throw light forward and hardly sideways**: at a right angle to a beam a third less than the one-lobed function the stage used before, and three times as much straight back.
 - **It is folded at every size**, from clouds metres wide to threads under a centimetre, and drifts at two to three tenths of a metre a second, as the air of a full hall does.
 - **Beside a beam the air is dark.** What glows in a picture of a hazed hall is the inside of a beam, or air a large bright screen lights. A veil is a wide beam the camera stands in or looks through.
@@ -25,6 +26,16 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
   - The engine's volumetric fog takes one lobe, so it has the anisotropy of both.
 - **How much a gram scatters. Inference:** the same sum gives 4.9 m² a gram for that spread of sizes, and 5.9 to 7.3 for narrower ones about 0.5 to 0.7 µm.
 
+## How dense it hangs
+
+- **What the hazers give.** MDG's ATMe takes 110 ml of fluid an hour at most (its product page), theONE 65 ml in its haze mode. Look Solutions' Unique 2.1 takes 1 ml a minute for every ten steps of its pump, which has 99 **(search snippet, the maker's own sheet)**, so 60 to 600 ml an hour.
+- **What the ventilation takes.** Designs move 30 to 50 m³ of outdoor air an hour for each person (the trade journal tab, 11/2022, **(search snippet)**), for this hall's 13,126 people 390,000 to 660,000 m³ an hour, a little over once the hall's 318,000 m³.
+- **Inference:** four hazers that give 230 g an hour each, about two fifths of what a Unique's pump can, hold 2.3 mg in a cubic metre on the mean, an extinction of 0.0115 a metre. The stage's haze is that: 0.004 a metre at the floor, 0.006 more under the roof, where the warm haze gathers, and 0.05 more where a hazer's fan has just spread its own. As it stood (0.008, 0.012 and a bank over the stage of 0.008) it would have taken 1.5 kg an hour.
+- **Where it hangs. Estimate:** no source maps a hall's haze. The stage's hazers blow through the deck beside the booth and at the stage's ends, and their haze is all but mixed into the hall's 12 m on, so the air over the stage's lip, where the most beams rise, holds 0.023 a metre, as dense as before, and the air over the audience, which every View looks through, 0.005 to 0.011, half as dense as before.
+- **Beside measurements.** The range measured in the breathing zone at shows is 0.05 to 17 mg a cubic metre with a mean of 0.7 (the SHAPE study of British Columbia's entertainment industry, 2003), as the stage's code cited it before; it was not read again.
+- **What a camera sees through it. Inference:** Koschmieder's 3.912 over the extinction is a visibility of about 980 m at the floor and 390 m under the roof. The middle of the LED wall keeps 51 % of its light on the way to the Floor's camera, 51 m away through the stage's own haze, where it kept 46 % before.
+- **What one beam looks like. Inference:** a flagship head's narrowest beam at full (2,875,000 cd at 8°), seen square on 15 m from its lens under the roof, shows about 4 nits, four stops under the Floor View's white: a beam reads by the dark behind it, not by its own brightness.
+
 ## How it moves
 
 - **Speeds.** Rooms with people hold mean air speeds of 0.1 to 0.5 m/s with a turbulence of 20 to 80 %, and a test room under 40 to 80 W/m² of heat had 0.15 to 0.2 m/s where people stand (Lestinen and others, [Building and Environment, 2018](https://doi.org/10.1016/j.buildenv.2017.11.020), **(search snippet)**).
@@ -36,3 +47,22 @@ Read on 23 December 2026. A claim taken from a search engine's summary, because 
 
 - **Sizes.** Turbulent air winds what it carries into sheets and threads at every size from the eddies that stir it down to about a millimetre, with less contrast the smaller they are (Obukhov 1949, Corrsin 1951: a scalar's variance falls as the 5/3 power of the wave number; from the textbooks, not opened here). The stage draws them down to a centimetre, in three layers of one block of folded fog, 17, 2.7 and 0.5 m wide.
 - **Contrast.** How far the light in a beam strays from its trend was set beside a photograph of a moving head in dense fog (#2600): 0.28 of it in the photograph, by size of fold from 0.03 at a thirtieth of the beam's width to 0.08 at half of it. A laser's sheet shows a slice of the air a few centimetres thick, so nothing evens the folds out in it; the stage draws six tenths of their contrast there, an estimate by eye, since at the whole of it they drown the sheet's fine rays.
+
+## What lights the air in the Floor's pictures
+
+Each source switched off in turn, on captures at 960 by 540 with the folds above and the densities as they stood (the mean of the picture's top fifth, of 255).
+
+| Lit, beside the LED screens                                     | 18 s | 6.1 s | Over the wall, 6.1 s |
+| --------------------------------------------------------------- | ---- | ----- | -------------------- |
+| Everything                                                      | 51   | 47    | 150                  |
+| No moving head and no laser                                     | 1    | 3     | 7                    |
+| The flown banks alone                                           |      | 15    | 111                  |
+| The second flown bank alone                                     | 51   |       |                      |
+| The first, the third or the fourth alone                        | 1    |       |                      |
+| Everything but the flown banks (at 6.1 s, but the first two)    | 2    | 39    | 83                   |
+| Everything but the lasers                                       |      | 33    | 116                  |
+
+- **At 18 s** the green over the flown screens is the second flown bank alone: its wide open washes point down over the camera's place from 8 m before it, so the camera stands in them and looks up through them. No other light reaches the air there.
+- **At 6.1 s** the pale band over the wall is the first two flown banks, turned on the audience: sixteen frosted washes that overlap, their light coming toward the camera, which is where the droplets throw it.
+- **Beside the beams** the picture's top is black with the heads and the lasers off: neither the fog's own floor nor spill lights it. The LED screens light no haze on the stage (`r.Lumen.TranslucencyVolume.Enable=0`).
+- **So the veil is real light in too much haze.** With the haze a hall holds and the droplets' own scattering it falls to under half, and the folds break up what is left into the washes it is made of.

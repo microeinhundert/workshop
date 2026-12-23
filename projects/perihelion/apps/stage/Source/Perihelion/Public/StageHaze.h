@@ -23,36 +23,44 @@ namespace Perihelion::StageAirLayout
  */
 namespace Perihelion::StageHaze
 {
-	/** The haze's material: a volume material whose extinction is the haze's at each point and time, scattering white light forward. The Generator writes it. */
+	/**
+	 * The haze's material: a volume material whose extinction is the haze's at each point and time, scattering white
+	 * light forward. The Generator writes it.
+	 */
 	inline constexpr const TCHAR* HazeMaterial = TEXT("M_StageHaze");
 
-	/** The material's scalar parameter that scales every density: the share of the design's haze in the air (`Perihelion.Air.Haze`). */
+	/**
+	 * The material's scalar parameter that scales every density: the share of the design's haze in the air
+	 * (`Perihelion.Air.Haze`).
+	 */
 	inline constexpr const TCHAR* AmountParameter = TEXT("Amount");
 
 	/**
-	 * The fill's extinction at the floor, per metre: about 2 mg of glycol droplets a cubic metre, at the 4 square
-	 * metres a gram that droplets of about a micrometre scatter (Mie, an efficiency near 2.5), in the range a venue's
-	 * breathing zone measures during a show (0.05 to 17 mg a cubic metre, a mean of 0.7: the SHAPE study of British
-	 * Columbia's entertainment industry, 2003). It is a meteorological visibility (3.912 over the extinction) of about
-	 * 500 m, through which the LED wall keeps 70 % of its light to the back of the floor 45 m away. The floor's haze is
-	 * the thinnest in the hall, since the hazers' warm haze rises.
+	 * How much light a gram of the haze's droplets scatters, square metres, by Mie's calculation for droplets of oil or
+	 * glycol about 0.6 µm across (`projects/perihelion/docs/research/hall-air.md`).
 	 */
-	inline constexpr double HallExtinction = 0.008;
+	inline constexpr double SquareMetresPerGram = 4.9;
+
+	/**
+	 * The fill's extinction at the floor, per metre: 0.8 mg of droplets a cubic metre, through which the LED wall keeps
+	 * five sixths of its light to the back of the floor 45 m away. The floor's haze is the thinnest in the hall, since
+	 * the hazers' warm haze rises. With what the rig's layer and the hazers add, the hall holds as much as four hazers
+	 * keep up against its ventilation.
+	 */
+	inline constexpr double HallExtinction = 0.004;
 
 	/**
 	 * What the rig's layer adds to the fill from 2 m up to its full under the roof at 16 m, per metre: the rig hangs in
-	 * about 5 mg a cubic metre, a visibility of about 200 m, the haze a beam show keeps among its heads. A theatrical
-	 * fog is the next step up (8 to 24 mg a cubic metre measured in heavy fog, Cohen for ESTA, 1997), in which the wall
-	 * would sink into a glowing cloud. A flagship head's narrow shaft reads at about 8 nits side-on and at hundreds
-	 * looking toward its lens.
+	 * 2 mg a cubic metre, through which one sees 390 m.
 	 */
-	inline constexpr double RigExtinction = 0.012;
+	inline constexpr double RigExtinction = 0.006;
 
 	/**
-	 * What each hazer adds where its fan has spread its haze, per metre: the hazers stand on the deck
-	 * (`StageAirLayout`), so the air over it, up to the rig, is the densest in the hall.
+	 * What each hazer adds where its fan has spread its haze, per metre: the hazers blow through the deck
+	 * (`StageAirLayout`), so the air over it, where the beams of the apron and the rails stand, is the densest in the
+	 * hall.
 	 */
-	inline constexpr double FreshExtinction = 0.016;
+	inline constexpr double FreshExtinction = 0.05;
 
 	/**
 	 * The haze's anisotropy, the mean of its phase function's two lobes: its droplets throw light mostly forward, so a

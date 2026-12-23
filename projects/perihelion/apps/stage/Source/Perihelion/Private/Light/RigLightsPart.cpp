@@ -58,6 +58,13 @@ namespace
 			 "the circular prism (the pair `npm run compare:shafts` measures); 0, the default, the show as programmed."));
 
 	/**
+	 * Which rows of heads shine, to see which of them lights what.
+	 */
+	TAutoConsoleVariable<int32> ShownGroups(TEXT("Perihelion.RigLights.Groups"), -1,
+		TEXT("For captures and measurements only: which rows of heads shine, the sum of 1 for the apron, 2 the rear truss, 4 the rails, 8 the ladders, 16 the back row, 32, 64, 128 and 256 the flown banks from the front to the rear and 512 the gap columns; "
+			 "-1, the default, all of them."));
+
+	/**
 	 * The showcase of one head alone, open, whatever the show plays.
 	 */
 	constexpr int32 LoneShaftOpen = 15;
@@ -533,11 +540,13 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	const bool bDrawsImages = PrepareImages();
 	const FFixturePersonality& Profile = Personalities::Profile;
 	const int32 Function = OpticsShowcase.GetValueOnGameThread();
+	const int32 Groups = ShownGroups.GetValueOnGameThread();
 	FFixtureState Showcased;
 
-	if (Function != LastShowcase)
+	if (Function != LastShowcase || Groups != LastGroups)
 	{
 		LastShowcase = Function;
+		LastGroups = Groups;
 		bHasShown = false;
 	}
 
@@ -569,6 +578,13 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		{
 			Showcased = *Programmed;
 			Showcase(Showcased, Function, Frame.Show.Clock.Seconds, Index);
+			Programmed = &Showcased;
+		}
+
+		if ((Groups >> static_cast<int32>(Fixture.Group) & 1) == 0)
+		{
+			Showcased = *Programmed;
+			Showcased.Dimmer = 0.0;
 			Programmed = &Showcased;
 		}
 

@@ -415,16 +415,47 @@ void TestShowcaseOfOne(IConsoleVariable& Optics)
 	TestEqual(TEXT("The variable's default"), Optics.GetInt(), 0);
 	TestLightsShow(41.75);
 
-	Optics.Set(15, ECVF_SetByCode);
-	Show(Perihelion::Score::FrameAt(41.75));
-	const int32 Lit = CountLights([](const USpotLightComponent& Light) {
-		return Light.IsVisible();
-	});
-	TestEqual(TEXT("Heads lit in the showcase of one"), Lit, 1);
-	TestTrue(TEXT("The apron's middle head is that one"), Find<USpotLightComponent>(TEXT("FixtureLight027"))->IsVisible());
+	for (const int32 Showcase : {15, 16})
+	{
+		Optics.Set(Showcase, ECVF_SetByCode);
+		Show(Perihelion::Score::FrameAt(41.75));
+		const int32 Lit = CountLights([](const USpotLightComponent& Light) {
+			return Light.IsVisible();
+		});
+		TestEqual(FString::Printf(TEXT("Heads lit in showcase %d"), Showcase), Lit, 1);
+		TestTrue(FString::Printf(TEXT("The apron's middle head is that one in showcase %d"), Showcase), Find<USpotLightComponent>(TEXT("FixtureLight027"))->IsVisible());
+	}
 
 	Optics.Set(0, ECVF_SetByCode);
 	TestLightsShow(41.75);
+}
+
+/**
+ * Tests that the switch of the rows leaves the apron's lit heads alone and puts every other row out, and gives the show
+ * back whole.
+ */
+void TestRowsAlone(IConsoleVariable& Groups)
+{
+	TestEqual(TEXT("The variable's default"), Groups.GetInt(), -1);
+
+	Groups.Set(1, ECVF_SetByCode);
+	Show(Perihelion::Score::FrameAt(6.1));
+	int32 OfApron = 0;
+	int32 OfOthers = 0;
+
+	for (int32 Index = 0; Index < Perihelion::FixtureCount; ++Index)
+	{
+		if (Find<USpotLightComponent>(*FString::Printf(TEXT("FixtureLight%03d"), Index))->IsVisible())
+		{
+			++(Perihelion::RigLayout::Fixtures()[Index].Group == Perihelion::EFixtureGroup::Apron ? OfApron : OfOthers);
+		}
+	}
+
+	TestTrue(FString::Printf(TEXT("%d of the apron's heads shine"), OfApron), OfApron > 0);
+	TestEqual(TEXT("Heads of the other rows that shine"), OfOthers, 0);
+
+	Groups.Set(-1, ECVF_SetByCode);
+	TestLightsShow(6.1);
 }
 
 /**
@@ -733,6 +764,13 @@ void FRigLightsSpec::DescribeRig()
 			if (IConsoleVariable* const Optics = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.RigLights.Optics")); TestNotNull(TEXT("The showcase's variable"), Optics))
 			{
 				TestShowcaseOfOne(*Optics);
+			}
+		});
+
+		It(TEXT("shine a row alone where a capture asks for it, to see what the row lights, and all of them otherwise"), [this]() {
+			if (IConsoleVariable* const Groups = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.RigLights.Groups")); TestNotNull(TEXT("The rows' variable"), Groups))
+			{
+				TestRowsAlone(*Groups);
 			}
 		});
 

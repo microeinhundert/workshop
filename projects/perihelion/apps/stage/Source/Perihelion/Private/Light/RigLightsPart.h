@@ -264,6 +264,11 @@ private:
 	int32 LastShowcase = 0;
 
 	/**
+	 * The rows of heads `Perihelion.RigLights.Groups` let shine in the last frame.
+	 */
+	int32 LastGroups = -1;
+
+	/**
 	 * When the atlas's mips are built again after a draw: in a frame after it, from the tick (`CanvasMips`), since
 	 * built in the frame of the draw they read black.
 	 */
