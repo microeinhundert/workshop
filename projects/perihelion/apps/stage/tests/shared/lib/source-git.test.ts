@@ -5,14 +5,14 @@ import { Effect, Fiber } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { GIT_DEADLINE, repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
+import { GIT_DEADLINE, repositoryFolder } from '#src/shared/lib/source-git.ts';
 
-layer(NodeServices.layer)('Questions of the comments to git', (it) => {
+layer(NodeServices.layer)('Questions to git about the sources', (it) => {
   it.effect('says of a git that cannot be started that it cannot, and asks for no other checkout', () => {
     return Effect.gen(function* () {
       const refused = yield* repositoryFolder('/stage').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.flip);
 
-      assert.match(refused.message, /^comments: Could not run git rev-parse --show-cdup in \/stage: /u);
+      assert.match(refused.message, /^Could not run git rev-parse --show-cdup in \/stage: /u);
       assert.notInclude(refused.message, 'checkout');
     });
   });
@@ -25,7 +25,7 @@ layer(NodeServices.layer)('Questions of the comments to git', (it) => {
 
       const refused = yield* Fiber.join(asked);
 
-      assert.strictEqual(refused.message, 'comments: git rev-parse --show-cdup in /stage had not finished after 30s and was stopped');
+      assert.strictEqual(refused.message, 'git rev-parse --show-cdup in /stage had not finished after 30s and was stopped');
     });
   });
 });

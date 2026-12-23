@@ -6,7 +6,7 @@ import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { CommentGitUnanswered, CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
+import { SourceGitUnanswered, SourcesMissing, SourcesOutside } from '#src/shared/model/source-failures.ts';
 import { CARELESS, carelessStage, DOCUMENTED, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
 
 /**
@@ -42,29 +42,29 @@ layer(NodeServices.layer, {
 
       assertFailure(
         outer,
-        CommentSourcesMissing.make({
-          message: "comments: no such file: Outer.h. Name files from the stage's folder or the repository's; `git diff --name-only --diff-filter=d` leaves deleted ones out.",
+        SourcesMissing.make({
+          message: "no such file: Outer.h. Name files from the stage's folder or the repository's; `git diff --name-only --diff-filter=d` leaves deleted ones out.",
           names: ['Outer.h'],
         }),
       );
       assertFailure(
         absolute,
-        CommentSourcesOutside.make({
-          message: `comments: outside the stage's folder, whose Source/ and Shaders/ alone are checked: ${path.join(around, 'Outer.h')}.`,
+        SourcesOutside.make({
+          message: `outside the stage's folder, whose Source/ and Shaders/ alone are checked: ${path.join(around, 'Outer.h')}.`,
           names: [path.join(around, 'Outer.h')],
         }),
       );
       assertFailure(
         other,
-        CommentSourcesOutside.make({
-          message: "comments: outside the stage's folder, whose Source/ and Shaders/ alone are checked: apps/other/Other.h.",
+        SourcesOutside.make({
+          message: "outside the stage's folder, whose Source/ and Shaders/ alone are checked: apps/other/Other.h.",
           names: ['apps/other/Other.h'],
         }),
       );
       assertFailure(
         above,
-        CommentSourcesOutside.make({
-          message: "comments: outside the stage's folder, whose Source/ and Shaders/ alone are checked: ../...",
+        SourcesOutside.make({
+          message: "outside the stage's folder, whose Source/ and Shaders/ alone are checked: ../...",
           names: ['../..'],
         }),
       );
@@ -204,7 +204,7 @@ layer(NodeServices.layer, {
       const answer = yield* runComments(root, ['Source/Bars.h']);
       const refused = yield* Effect.flip(Effect.fromResult(answer));
 
-      assert.instanceOf(refused, CommentGitUnanswered);
+      assert.instanceOf(refused, SourceGitUnanswered);
       assert.include(refused.message, 'not a git repository');
       assert.include(refused.message, 'Run it in a git checkout of the repository.');
     });

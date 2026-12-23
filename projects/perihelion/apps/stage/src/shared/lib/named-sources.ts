@@ -1,12 +1,12 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
-import { repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
-import { ownSources } from '#src/features/comments/lib/own-sources.ts';
-import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
+import { ownSources } from '#src/shared/lib/own-sources.ts';
+import { repositoryFolder } from '#src/shared/lib/source-git.ts';
+import { SourcesMissing, SourcesOutside } from '#src/shared/model/source-failures.ts';
 import { languageOf } from '#src/shared/model/source-language.ts';
 
 /**
- * The folders of the stage's C++, C# and HLSL, the only ones the check reads and writes.
+ * The folders of the stage's C++, C# and HLSL, the only ones its commands read sources from and write them in.
  */
 export const SOURCE_FOLDERS = ['Shaders', 'Source'];
 
@@ -23,8 +23,8 @@ const isSource = (file: string) => {
 };
 
 /**
- * Whether a name may name sources: one itself, or a folder, which has no ending. Any other file is none of the check's,
- * there or not.
+ * Whether a name may name sources: one itself, or a folder, which has no ending. Any other file is none of them, there
+ * or not.
  */
 const mayNameSources = (path: Path.Path) => {
   return (name: string) => {
@@ -42,7 +42,7 @@ const isWithin = (path: Path.Path, place: string, folder: string) => {
 };
 
 /**
- * A file or folder named for the check, and where it stands.
+ * A file or folder a person named, and where it stands.
  */
 interface NamedPlace {
   readonly name: string;
@@ -50,8 +50,8 @@ interface NamedPlace {
 }
 
 /**
- * The place of a file or folder named for the check, from the stage's folder or, as git names it, from the
- * repository's; fails with the name where there is no such file.
+ * The place of a file or folder a person named, from the stage's folder or, as git names it, from the repository's;
+ * fails with the name where there is no such file.
  */
 const placeOf = (folders: readonly string[]) => {
   return Effect.fnUntraced(function* (name: string) {
@@ -81,8 +81,8 @@ const placeOf = (folders: readonly string[]) => {
 };
 
 /**
- * The places of the files and folders named for the check. Fails with `CommentSourcesMissing` where one is not there,
- * and with `CommentSourcesOutside` where one lies outside the stage's folder.
+ * The places of the files and folders a person named. Fails with `SourcesMissing` where one is not there, and with
+ * `SourcesOutside` where one lies outside the stage's folder.
  */
 const placesOf = Effect.fnUntraced(function* (root: string, names: readonly string[]) {
   const path = yield* Path.Path;
@@ -95,8 +95,8 @@ const placesOf = Effect.fnUntraced(function* (root: string, names: readonly stri
   const [places, missing] = Array.separate(found);
 
   if (Array.isReadonlyArrayNonEmpty(missing)) {
-    return yield* CommentSourcesMissing.make({
-      message: `comments: no such file: ${Array.join(missing, ', ')}. Name files from the stage's folder or the repository's; \`git diff --name-only --diff-filter=d\` leaves deleted ones out.`,
+    return yield* SourcesMissing.make({
+      message: `no such file: ${Array.join(missing, ', ')}. Name files from the stage's folder or the repository's; \`git diff --name-only --diff-filter=d\` leaves deleted ones out.`,
       names: missing,
     });
   }
@@ -110,8 +110,8 @@ const placesOf = Effect.fnUntraced(function* (root: string, names: readonly stri
   });
 
   if (Array.isReadonlyArrayNonEmpty(outside)) {
-    return yield* CommentSourcesOutside.make({
-      message: `comments: outside the stage's folder, whose Source/ and Shaders/ alone are checked: ${Array.join(outside, ', ')}.`,
+    return yield* SourcesOutside.make({
+      message: `outside the stage's folder, whose Source/ and Shaders/ alone are checked: ${Array.join(outside, ', ')}.`,
       names: outside,
     });
   }
@@ -167,8 +167,8 @@ const sourcesAt = Effect.fnUntraced(function* (place: string) {
 /**
  * The C++, C# and HLSL files of `Source/` and `Shaders/` that the given files and folders name, relative to the stage's
  * folder, each once, sorted. What a tool writes, what git ignores and files in other languages are left out. Fails with
- * `CommentSourcesMissing` where a source or folder is not there, with `CommentSourcesOutside` where one lies outside
- * the stage, and with `CommentSourcesLinked` where one stands behind a link.
+ * `SourcesMissing` where a source or folder is not there, with `SourcesOutside` where one lies outside the stage, and
+ * with `SourcesLinked` where one stands behind a link.
  */
 export const namedSources = Effect.fn('namedSources')(function* (root: string, names: readonly string[]) {
   const path = yield* Path.Path;

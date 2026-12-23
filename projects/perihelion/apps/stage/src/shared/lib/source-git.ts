@@ -1,7 +1,7 @@
 import { type GitFailed, gitText } from '@microeinhundert/git';
 import { Duration, Effect, Function, Match, Option, Path, String } from 'effect';
 
-import { CommentGitUnanswered } from '#src/features/comments/model/comment-failures.ts';
+import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
 
 /**
  * How long a question to git may take: each reads the working copy's index or one difference.
@@ -32,18 +32,16 @@ const nextStep = ({ reason }: GitFailed, onRefusal: Option.Option<string>) => {
 };
 
 /**
- * A question to git whose failure says, in git's own words and with what to do where that is known, that the check of
- * comments has no answer; a question that a person's input is part of says what to do where git refuses it.
+ * A question to git about the sources, whose failure says, in git's own words and with what to do where that is known,
+ * that it has no answer; a question that a person's input is part of says what to do where git refuses it.
  */
 export const askGit = (onRefusal: Option.Option<string> = Option.none()) => {
   return Effect.mapError((failure: GitFailed) => {
-    const said = `comments: ${failure.message}`;
-
-    return CommentGitUnanswered.make({
+    return SourceGitUnanswered.make({
       message: Option.match(nextStep(failure, onRefusal), {
-        onNone: Function.constant(said),
+        onNone: Function.constant(failure.message),
         onSome: (step) => {
-          return `${said}. ${step}`;
+          return `${failure.message}. ${step}`;
         },
       }),
     });

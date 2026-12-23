@@ -1,8 +1,6 @@
 import { Array, Boolean, Console, Effect, FileSystem, Function, HashMap, Option, Path, pipe, String } from 'effect';
 
 import { type Changes, changesSince } from '#src/features/comments/lib/comment-changes.ts';
-import { repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
-import { namedSources, SOURCE_FOLDERS } from '#src/features/comments/lib/comment-sources.ts';
 import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 import { linesOf } from '#src/features/comments/model/comment-block.ts';
 import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
@@ -11,8 +9,10 @@ import { BY_LINE, findingsOf } from '#src/features/comments/model/comment-findin
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
-import { type FileText, fileText } from '#src/features/comments/model/file-text.ts';
+import { namedSources, SOURCE_FOLDERS } from '#src/shared/lib/named-sources.ts';
+import { repositoryFolder } from '#src/shared/lib/source-git.ts';
 import { counted } from '#src/shared/model/counted.ts';
+import { type FileText, fileText } from '#src/shared/model/file-text.ts';
 import { sourceOf, type SourceText } from '#src/shared/model/source-text.ts';
 
 /**

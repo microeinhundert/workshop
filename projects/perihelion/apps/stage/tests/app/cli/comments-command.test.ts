@@ -8,8 +8,9 @@ import { Effect, FileSystem, Option, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { checkComments } from '#src/features/comments/lib/comment-check.ts';
-import { CommentFilesUnnamed, CommentFindingsReported, CommentSourcesMissing } from '#src/features/comments/model/comment-failures.ts';
+import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
 import { checkSources } from '#src/shared/lib/source-format.ts';
+import { SourcesMissing } from '#src/shared/model/source-failures.ts';
 import { CARELESS, carelessStage, LAID_OUT, ONE_LINE, runComments, stageRepository, UNDOCUMENTED } from '#tests/helpers/careless-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
@@ -126,8 +127,8 @@ layer(NodeServices.layer, {
       );
       assertFailure(
         missing,
-        CommentSourcesMissing.make({
-          message: "comments: no such file: Source/Gone.h. Name files from the stage's folder or the repository's; `git diff --name-only --diff-filter=d` leaves deleted ones out.",
+        SourcesMissing.make({
+          message: "no such file: Source/Gone.h. Name files from the stage's folder or the repository's; `git diff --name-only --diff-filter=d` leaves deleted ones out.",
           names: ['Source/Gone.h'],
         }),
       );
