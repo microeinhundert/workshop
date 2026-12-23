@@ -35,7 +35,7 @@ export const checkedPage = (page: Page, url: string, options: AnalysisOptions = 
     catch: (cause) => {
       return AxeCheckFailed.make({
         cause,
-        message: `${url}: axe could not check the page: ${globalThis.String(cause)}`,
+        message: `${url}: axe could not check the page: ${String(cause)}`,
       });
     },
     try: () => {

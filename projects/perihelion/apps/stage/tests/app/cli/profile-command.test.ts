@@ -75,7 +75,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { lines, result } = yield* profileRun(profileText(PLAIN_ROWS));
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(Array.join(Array.map(printed, globalThis.String), '\n'));
+      const report = yield* decodeReport(Array.join(Array.map(printed, String), '\n'));
 
       const passesMs = {
         MegaLights: 6,
@@ -217,7 +217,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { result } = yield* profileRun('EVENTS,FrameTime,GPUTime,GPU/MegaLights\n"Cmd: say "go,30,25,5\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n');
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(Array.join(Array.map(printed, globalThis.String), '\n'));
+      const report = yield* decodeReport(Array.join(Array.map(printed, String), '\n'));
 
       assertSuccess(result, undefined);
       assert.deepStrictEqual(

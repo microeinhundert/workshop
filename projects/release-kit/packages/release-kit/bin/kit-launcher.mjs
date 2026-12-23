@@ -76,7 +76,7 @@ const runSource = (kit) => {
   return import(source.href).catch(
     /** @param {unknown} error - Why the source did not load. */
     (error) => {
-      reportNotRunnable(kit, `${kit.name} could not load its source: ${globalThis.String(error)}\nFix: Run ${kit.build} and run the command again.\n`);
+      reportNotRunnable(kit, `${kit.name} could not load its source: ${String(error)}\nFix: Run ${kit.build} and run the command again.\n`);
     },
   );
 };
@@ -127,7 +127,7 @@ export const launchKit = (kit) => {
   return import(bundle.href).catch(
     /** @param {unknown} error - Why the bundle did not load. */
     (error) => {
-      return fallBack(kit, `dist/cli.mjs could not be loaded (${globalThis.String(error)})`, `A build of ${kit.name} that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run ${kit.build}.`);
+      return fallBack(kit, `dist/cli.mjs could not be loaded (${String(error)})`, `A build of ${kit.name} that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run ${kit.build}.`);
     },
   );
 };

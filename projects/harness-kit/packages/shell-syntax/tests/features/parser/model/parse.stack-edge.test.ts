@@ -56,7 +56,7 @@ const firstParse = Effect.fnUntraced(function* (room: number) {
   return Result.getOrElse(end, (thrown) => {
     return Option.match(engineLimit(thrown), {
       onNone: () => {
-        return `defect thrown: ${globalThis.String(thrown)}`;
+        return `defect thrown: ${String.String(thrown)}`;
       },
       onSome: Function.constant('limit thrown'),
     });

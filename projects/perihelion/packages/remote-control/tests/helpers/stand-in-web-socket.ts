@@ -241,7 +241,7 @@ export const connectionTo = (port: number) => {
 /**
  * A WebSocket whose connection opens but refuses to send, as a socket does once the operating system drops it.
  */
-class RefusingWebSocket extends globalThis.WebSocket {
+class RefusingWebSocket extends WebSocket {
   /**
    * Refuses every message.
    */

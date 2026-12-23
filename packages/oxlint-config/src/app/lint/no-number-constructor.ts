@@ -1,13 +1,22 @@
 import { Array, Predicate } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
+import { globalReferences, isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
 
 /**
- * The global `Number` function, however a reference reaches it (`Number`, `globalThis.Number`, a `const` alias).
+ * The function that tells whether a node refers to the global `Number` function: by its name (`Number`,
+ * `globalThis.Number`) or as Effect's `Number` module exports it (`Number.Number`), where that module's import shadows
+ * the name.
  */
-const NUMBER_FUNCTION = ['Number'];
+const numberFunctionMatcher = (sourceCode: SourceCode) => {
+  const globals = globalReferences(sourceCode);
+  const imports = packageReferences(sourceCode, 'effect');
+
+  return (node: ESTree.Node): boolean => {
+    return isReferenceTo(globals, node, ['Number']) || isReferenceTo(imports, node, ['Number.Number']);
+  };
+};
 
 /**
  * What a reference to the global `Number` on its own is reported as: a callback handed on or the class of `new`.
@@ -17,9 +26,9 @@ type ReferenceMessage = 'numberCallback' | 'numberObject';
 /**
  * Reports, on the file being linted, a node that refers to the global `Number` on its own.
  */
-const referenceReporter = (context: Context, references: References) => {
+const referenceReporter = (context: Context, isNumberFunction: Predicate.Predicate<ESTree.Node>) => {
   return (node: ESTree.Node, messageId: ReferenceMessage) => {
-    if (isReferenceTo(references, node, NUMBER_FUNCTION)) {
+    if (isNumberFunction(node)) {
       context.report({
         messageId,
         node,
@@ -53,26 +62,26 @@ const callbackReporter = (reportReference: (node: ESTree.Node, messageId: Refere
 };
 
 /**
- * Bans parsing text with the global `Number`: a `Number(…)` call, `new Number(…)`, or `Number` handed on as a callback
- * (`Option.map(Number)`). It turns an empty or blank text into `0` and any other text that is no number into `NaN`, so
- * a caller that forgets the check works with a wrong number. The text is read by a schema that checks it first, the
- * form `house/no-unchecked-number-text` holds a coercion to. `Number.parse` of `effect` returns an `Option` that is
- * none for empty, blank and non-numeric text, but reads `0x10`, `1.`, `"NaN"` and `"Infinity"` as `Number` does, so it
- * is for text a pattern has matched already; no rule asks whether one has, since the match is mostly in another
- * expression (the group of a regular expression, a test some lines before). A literal that is no string
- * (`Number(true)`, `Number(10n)`) parses nothing and stays.
+ * Bans parsing text with the global `Number` (`Number.Number` of `effect` is the same function): a `Number(…)` call,
+ * `new Number(…)`, or `Number` handed on as a callback (`Option.map(Number)`). It turns an empty or blank text into `0`
+ * and any other text that is no number into `NaN`, so a caller that forgets the check works with a wrong number. The
+ * text is read by a schema that checks it first, the form `house/no-unchecked-number-text` holds a coercion to.
+ * `Number.parse` of `effect` returns an `Option` that is none for empty, blank and non-numeric text, but reads `0x10`,
+ * `1.`, `"NaN"` and `"Infinity"` as `Number` does, so it is for text a pattern has matched already; no rule asks
+ * whether one has, since the match is mostly in another expression (the group of a regular expression, a test some
+ * lines before). A literal that is no string (`Number(true)`, `Number(10n)`) parses nothing and stays.
  */
 export const noNumberConstructor = defineRule({
   create: (context) => {
-    const references = globalReferences(context.sourceCode);
-    const reportReference = referenceReporter(context, references);
+    const isNumberFunction = numberFunctionMatcher(context.sourceCode);
+    const reportReference = referenceReporter(context, isNumberFunction);
     const reportCallbacks = callbackReporter(reportReference);
 
     return {
       CallExpression: (node) => {
         reportCallbacks(node);
 
-        if (!isReferenceTo(references, node.callee, NUMBER_FUNCTION)) {
+        if (!isNumberFunction(node.callee)) {
           return;
         }
 

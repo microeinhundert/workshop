@@ -89,7 +89,7 @@ layer(SESSION_STATE_LAYER, {
 
       const printed = yield* TestConsole.logLines;
       const hooks = yield* hooksIn(root, '.claude/settings.json');
-      assert.include(globalThis.String(printed), 'already has the settings');
+      assert.include(String.String(printed), 'already has the settings');
       assert.notInclude(Record.keys(hooks), 'SessionStart');
     });
   });

@@ -137,7 +137,7 @@ const requireObjectDocument = (schema: Schema.Top, side: string) => {
   const written = Result.try({
     catch: (cause) => {
       return StageFieldUnread.make({
-        message: `The ${side}’s schema of ${WHOLE} cannot be written as a JSON Schema document: ${globalThis.String(cause)}`,
+        message: `The ${side}’s schema of ${WHOLE} cannot be written as a JSON Schema document: ${String(cause)}`,
       });
     },
     try: () => {

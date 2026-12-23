@@ -51,7 +51,7 @@ export const scopedBrowser = Effect.acquireRelease(
       catch: (cause) => {
         return BrowserLaunchFailed.make({
           cause,
-          message: `Chromium could not be launched (timeout ${Duration.format(LAUNCH_TIMEOUT)}): ${globalThis.String(cause)}`,
+          message: `Chromium could not be launched (timeout ${Duration.format(LAUNCH_TIMEOUT)}): ${String(cause)}`,
         });
       },
       try: () => {

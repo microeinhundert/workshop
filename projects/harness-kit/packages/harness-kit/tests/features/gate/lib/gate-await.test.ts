@@ -151,7 +151,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
 
       assert.strictEqual(unknown, 2);
       assert.strictEqual(empty, 2);
-      assert.include(Array.join(Array.map(errors, globalThis.String), '\n'), 'no run started as test.1.2');
+      assert.include(Array.join(Array.map(errors, String.String), '\n'), 'no run started as test.1.2');
     });
   });
 

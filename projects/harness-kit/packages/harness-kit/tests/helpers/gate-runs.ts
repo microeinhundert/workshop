@@ -192,7 +192,7 @@ export const DEAD_PID = 2_147_483_646;
 /**
  * The lines the test's console printed, as text.
  */
-export const printedLines = Effect.map(TestConsole.logLines, Array.map(globalThis.String));
+export const printedLines = Effect.map(TestConsole.logLines, Array.map(String.String));
 
 /**
  * Whether a list of lines holds the first given text before the second.

@@ -42,8 +42,7 @@ export const noEffectNumberGlobals = defineRule({
       description: "Disallow reading a static of the global Number (`Number.POSITIVE_INFINITY`) through Effect's Number module, which shadows it.",
     },
     messages: {
-      effectNumberGlobal:
-        "Effect's `Number` module shadows the global `Number` and has no `{{member}}`. Write `Infinity` or `-Infinity` for the infinities, or read the global through `globalThis` (`globalThis.Number.{{member}}`), as the codebase does beside an Effect `Number` import.",
+      effectNumberGlobal: "Effect's `Number` module shadows the global `Number` and has no `{{member}}`. Write `Infinity` or `-Infinity` for the infinities, or read it from the global constructor the module exports (`Number.Number.{{member}}`).",
     },
     type: 'problem',
   },

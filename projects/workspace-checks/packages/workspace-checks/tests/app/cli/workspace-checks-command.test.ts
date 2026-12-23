@@ -38,7 +38,7 @@ const failureAt = (root: string, args: readonly string[]) => {
  * The lines a run printed on standard output, joined.
  */
 const joined = (lines: readonly unknown[]) => {
-  return Array.join(Array.map(lines, globalThis.String), '\n');
+  return Array.join(Array.map(lines, String), '\n');
 };
 
 /**

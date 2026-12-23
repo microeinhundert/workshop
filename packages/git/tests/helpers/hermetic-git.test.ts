@@ -114,7 +114,7 @@ layer(NodeServices.layer)('Hermetic git', (it) => {
       const defect = yield* git(root, ['rev-parse', 'HEAD']).pipe(
         Effect.as(''),
         Effect.catchDefect((cause) => {
-          return Effect.succeed(globalThis.String(cause));
+          return Effect.succeed(String.String(cause));
         }),
       );
 

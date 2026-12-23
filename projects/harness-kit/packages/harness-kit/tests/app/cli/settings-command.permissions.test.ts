@@ -89,7 +89,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync']);
 
       const lines = yield* TestConsole.logLines;
-      const printed = globalThis.String(lines);
+      const printed = String(lines);
       const settings = yield* settingsIn(root, '.claude/settings.json');
 
       assert.include(drift, 'permissions.deny has Bash(rm -rf*), which the configuration does not write');

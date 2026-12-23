@@ -98,7 +98,7 @@ layer(NodeServices.layer)("The end of a docs app's build", (it) => {
       const started = yield* fileSystem.exists(path.join(directory, '.react-router'));
 
       const failure = yield* Effect.tryPromise({
-        catch: globalThis.String,
+        catch: String,
         try: end,
       }).pipe(Effect.flip);
 

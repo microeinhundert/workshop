@@ -150,7 +150,7 @@ export const unindent: Unindent = (textOrStrings, ...values) => {
     return Array.join(unindentPieces([textOrStrings]), '');
   }
 
-  return globalThis.String.raw(
+  return String.String.raw(
     {
       raw: unindentPieces(Array.prepend(Array.drop(textOrStrings, 1), textOrStrings[0] ?? '')),
     },

@@ -116,7 +116,7 @@ describe('Cause problem', () => {
   });
 
   it('names a defect once that a cause holds twice, and counts those past the fifth', () => {
-    const [twice, seven] = Array.map([Array.replicate('no left side', 2), Array.makeBy(7, globalThis.String)], (defects) => {
+    const [twice, seven] = Array.map([Array.replicate('no left side', 2), Array.makeBy(7, String.String)], (defects) => {
       return causeProblem(stoppedBy(Cause.fromReasons(Array.map(defects, Cause.makeDieReason))));
     });
 

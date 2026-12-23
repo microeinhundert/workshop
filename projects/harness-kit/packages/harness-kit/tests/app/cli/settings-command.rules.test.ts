@@ -48,7 +48,7 @@ layer(SESSION_STATE_LAYER, {
       const lines = yield* TestConsole.logLines;
 
       assert.deepStrictEqual(written, ['style.md: Write short sentences.']);
-      assert.include(globalThis.String(lines), 'Wrote the new or changed rules style.md into .claude/rules/harness.');
+      assert.include(String(lines), 'Wrote the new or changed rules style.md into .claude/rules/harness.');
     });
   });
 

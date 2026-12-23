@@ -14,7 +14,7 @@ import { runStage } from '#tests/helpers/stage-runs.ts';
  * What the run printed on standard output, as one text.
  */
 const printed = Effect.map(TestConsole.logLines, (lines) => {
-  return Array.join(Array.map(lines, globalThis.String), '\n');
+  return Array.join(Array.map(lines, String), '\n');
 });
 
 /**

@@ -161,7 +161,7 @@ export const recordingSpawner = Effect.gen(function* () {
   const recording = ChildProcessSpawner.make((command) => {
     const line = Match.value(command).pipe(
       Match.tag('StandardCommand', (standard) => {
-        return Array.join(Array.map([standard.command, ...standard.args], globalThis.String), ' ');
+        return Array.join(Array.map([standard.command, ...standard.args], String.String), ' ');
       }),
       Match.orElse((other) => {
         return other._tag;
@@ -323,7 +323,7 @@ const startedOf = (command: ChildProcess.Command, at: number): StartedProcess =>
         },
         forceKillAfter: standard.options.forceKillAfter,
         inheritsTerminal: standard.options.stdin === 'inherit' && standard.options.stdout === 'inherit' && standard.options.stderr === 'inherit',
-        line: Array.join(Array.map([standard.command, ...standard.args], globalThis.String), ' '),
+        line: Array.join(Array.map([standard.command, ...standard.args], String.String), ' '),
       };
     }),
     Match.orElse(Function.constant(startedPipeline(at))),

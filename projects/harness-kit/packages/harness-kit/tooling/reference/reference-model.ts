@@ -99,7 +99,7 @@ const optionDefault = (signature: SchemaAST.PropertySignature) => {
   const decodeAlone = Schema.decodeOption(alone);
   const encodeAlone = Schema.encodeOption(alone);
 
-  return pipe(decodeAlone({}), Option.flatMap(encodeAlone), Option.flatMap(Option.liftPredicate(Predicate.isObject)), Option.flatMap(Record.get(globalThis.String(signature.name))));
+  return pipe(decodeAlone({}), Option.flatMap(encodeAlone), Option.flatMap(Option.liftPredicate(Predicate.isObject)), Option.flatMap(Record.get(String(signature.name))));
 };
 
 /**
@@ -114,7 +114,7 @@ const optionDefaults = (options: Schema.Top) => {
     Array.filterMap(options.ast.propertySignatures, (signature) => {
       return Result.fromOption(
         Option.map(optionDefault(signature), (value) => {
-          return Tuple.make(globalThis.String(signature.name), value);
+          return Tuple.make(String(signature.name), value);
         }),
         Function.constVoid,
       );

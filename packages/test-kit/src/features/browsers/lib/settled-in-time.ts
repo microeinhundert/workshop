@@ -26,7 +26,7 @@ export const settledInTime = (wait: Function.LazyArg<Promise<unknown>>) => {
       catch: (cause) => {
         return WaitRejected.make({
           cause,
-          message: globalThis.String(cause),
+          message: String.String(cause),
         });
       },
       try: wait,

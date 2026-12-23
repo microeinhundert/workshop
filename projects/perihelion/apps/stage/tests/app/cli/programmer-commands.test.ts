@@ -32,7 +32,7 @@ layer(NodeServices.layer, {
       const joined = yield* againstStage(['set-fixtures', '--id', '7', '--pan=-90'], 200, {});
       const help = yield* againstStage(['set-fixtures', '--help'], 200, {});
       const entry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Pan": {"Pan": -90}}}]}}');
-      const written = globalThis.String(Array.last(help.printed).pipe(Option.getOrElse(Function.constant(''))));
+      const written = String.String(Array.last(help.printed).pipe(Option.getOrElse(Function.constant(''))));
 
       assert.deepStrictEqual([...spaced.bodies, ...joined.bodies], [stageCallOf('SetFixtures', entry), stageCallOf('SetFixtures', entry)]);
       assert.include(written, '-270 to 270 degrees');

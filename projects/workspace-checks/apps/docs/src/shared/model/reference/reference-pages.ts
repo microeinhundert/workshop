@@ -15,7 +15,7 @@ export const REFERENCE_FOLDER = 'reference';
  */
 const exitCodesSection = (reference: WorkspaceChecksReference) => {
   const rows = Array.map(reference.exitCodes, (exitCode) => {
-    return [inlineCode(globalThis.String(exitCode.code)), tableCell(exitCode.meaning)];
+    return [inlineCode(String(exitCode.code)), tableCell(exitCode.meaning)];
   });
 
   return `## Exit codes\n\nEvery failure prints its message and a ${inlineCode('Fix:')} line on standard error.\n\n${table(['Code', 'When'], rows)}\n`;

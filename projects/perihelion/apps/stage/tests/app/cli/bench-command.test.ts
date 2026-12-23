@@ -96,7 +96,7 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const { project, result } = yield* runStage(HAZE_BENCH, HAZE_RUN);
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(globalThis.String(Array.lastNonEmpty(['', ...printed])));
+      const report = yield* decodeReport(String(Array.lastNonEmpty(['', ...printed])));
 
       assertSuccess(result, undefined);
       assert.deepStrictEqual(report, {

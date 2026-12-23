@@ -35,7 +35,7 @@ const lightCommand = Effect.gen(function* () {
  * What a run printed to the standard output, as one text.
  */
 const textOf = (logLines: readonly unknown[]) => {
-  return Array.join(Array.map(logLines, globalThis.String), '\n');
+  return Array.join(Array.map(logLines, String), '\n');
 };
 
 layer(NodeServices.layer)('A flag that takes one of a few words', (it) => {

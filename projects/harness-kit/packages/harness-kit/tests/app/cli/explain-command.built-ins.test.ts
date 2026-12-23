@@ -200,7 +200,7 @@ layer(SESSION_STATE_LAYER, {
     });
 
     const builtIns = Array.map(BUILT_IN_CONSTRUCTORS, (constructor) => {
-      return globalThis.String(constructor.name);
+      return String.String(constructor.name);
     });
 
     assert.deepStrictEqual(cases, Array.sort(builtIns, Order.String));
@@ -240,9 +240,7 @@ layer(SESSION_STATE_LAYER, {
         const lineStarts = yield* spawned;
         const started = pipe(lineStarts, Array.map(startOf), Array.dedupe, Array.sort(Order.String));
 
-        const printed = Array.map(lines, (line) => {
-          return globalThis.String(line);
-        });
+        const printed = Array.map(lines, String.String);
 
         assert.isTrue(Array.some(printed, listsBuiltIn(builtIn.name)));
         assert.deepStrictEqual(after, before);

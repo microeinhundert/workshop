@@ -67,7 +67,7 @@ const pretestLine = Effect.fn('pretestLine')(function* (root: string, env: Envir
 
   const lines = yield* TestConsole.logLines;
 
-  return pipe(lines, Array.drop(before.length), Array.map(globalThis.String), Array.join('\n'));
+  return pipe(lines, Array.drop(before.length), Array.map(String.String), Array.join('\n'));
 });
 
 layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {

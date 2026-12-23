@@ -26,7 +26,7 @@ const naming: SectionNaming = {
         return `## \`${path}\``;
       },
       onSome: (kind) => {
-        return `## \`${path}\` with \`kind: '${globalThis.String(kind)}'\``;
+        return `## \`${path}\` with \`kind: '${String.String(kind)}'\``;
       },
     });
   },

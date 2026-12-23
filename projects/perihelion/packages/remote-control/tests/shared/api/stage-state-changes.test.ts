@@ -238,7 +238,7 @@ layer(NodeServices.layer, {
         );
       });
 
-      assert.lengthOf(matched, 1, `ended as ${globalThis.String(ending)}`);
+      assert.lengthOf(matched, 1, `ended as ${String.String(ending)}`);
     });
   });
 

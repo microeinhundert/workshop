@@ -68,7 +68,7 @@ const BRAND_COLORS: readonly BrandColor[] = [
  * The linear value of one sRGB channel, from its two hex digits.
  */
 const linearChannel = (digits: string) => {
-  const value = globalThis.Number.parseInt(digits, 16) / 255;
+  const value = Number.Number.parseInt(digits, 16) / 255;
 
   if (value <= 0.04045) {
     return value / 12.92;

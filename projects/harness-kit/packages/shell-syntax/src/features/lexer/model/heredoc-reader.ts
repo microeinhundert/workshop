@@ -57,7 +57,7 @@ const nextBodyStart = (lexer: Lexer, nextLine: NextLine) => {
  * The line that closes a heredoc: its delimiter alone on a line, after tabs for `<<-`.
  */
 const closingLine = ({ delimiter, stripTabs }: HeredocOpener) => {
-  return new RegExp.RegExp(`^${stripTabs ? globalThis.String.raw`\t*` : ''}${RegExp.escape(delimiter)}$`, 'mu');
+  return new RegExp.RegExp(`^${stripTabs ? String.String.raw`\t*` : ''}${RegExp.escape(delimiter)}$`, 'mu');
 };
 
 /**

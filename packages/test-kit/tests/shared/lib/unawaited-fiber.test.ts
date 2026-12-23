@@ -17,7 +17,7 @@ describe('forkUnawaited', () => {
         return '';
       }).pipe(
         Effect.catchDefect((cause) => {
-          return Effect.succeed(globalThis.String(cause));
+          return Effect.succeed(String(cause));
         }),
       );
 

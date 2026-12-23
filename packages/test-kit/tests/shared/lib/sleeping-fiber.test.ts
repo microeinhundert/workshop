@@ -18,7 +18,7 @@ const defectOf = <Value, Requirements>(wait: Effect.Effect<Value, never, Require
   return wait.pipe(
     Effect.as(''),
     Effect.catchDefect((cause) => {
-      return Effect.succeed(globalThis.String(cause));
+      return Effect.succeed(String(cause));
     }),
   );
 };

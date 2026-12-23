@@ -35,7 +35,7 @@ const renderSegment = (segment: IssueSegment) => {
     return `[${key}]`;
   }
 
-  return `.${globalThis.String(key)}`;
+  return `.${String.String(key)}`;
 };
 
 /**

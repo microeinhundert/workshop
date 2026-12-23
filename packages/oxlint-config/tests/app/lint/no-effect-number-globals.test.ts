@@ -12,7 +12,12 @@ ruleTester.run('house/no-effect-number-globals', noEffectNumberGlobals, {
   invalid: [
     {
       code: "import { Number } from 'effect'; const widest = Number.POSITIVE_INFINITY;",
-      errors: [ERROR],
+      errors: [
+        {
+          message: "Effect's `Number` module shadows the global `Number` and has no `POSITIVE_INFINITY`. Write `Infinity` or `-Infinity` for the infinities, or read it from the global constructor the module exports (`Number.Number.POSITIVE_INFINITY`).",
+        },
+      ],
+      name: 'a static, with the constructor to read it from',
     },
     {
       code: "import { Number } from 'effect'; const lowest = Number.NEGATIVE_INFINITY;",
@@ -34,10 +39,6 @@ ruleTester.run('house/no-effect-number-globals', noEffectNumberGlobals, {
     },
   ],
   valid: [
-    {
-      code: "import { Number } from 'effect'; const safe = globalThis.Number.MAX_SAFE_INTEGER;",
-      name: 'the global read through globalThis beside the import',
-    },
     {
       code: "import { Number } from 'effect'; const widest = Number.Number.POSITIVE_INFINITY;",
       name: 'the global read through the module constructor',

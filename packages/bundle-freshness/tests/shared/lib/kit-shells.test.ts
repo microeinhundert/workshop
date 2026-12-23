@@ -198,7 +198,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
       });
 
       const lines = yield* TestConsole.logLines;
-      const line = pipe(lines, Array.drop(before.length), Array.map(globalThis.String), Array.join('\n'));
+      const line = pipe(lines, Array.drop(before.length), Array.map(String.String), Array.join('\n'));
 
       assert.include(line, 'stand-in: rebuilding the stale bundle');
       assert.include(line, 'src/app/cli.ts differs from what dist/cli.mjs was built from');

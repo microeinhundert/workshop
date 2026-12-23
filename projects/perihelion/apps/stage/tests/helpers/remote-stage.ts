@@ -16,7 +16,7 @@ export const remote = commandRuns(remoteCommand);
  * Whether a request's body asks for the version of the stage's API.
  */
 const asksForVersion = (init: RequestInit | undefined) => {
-  return pipe(globalThis.String(bodyText(init?.body)), String.includes('"functionName":"GetApi"'));
+  return pipe(String.String(bodyText(init?.body)), String.includes('"functionName":"GetApi"'));
 };
 
 /**
@@ -100,7 +100,7 @@ export const againstStage = Effect.fnUntraced(function* (args: readonly string[]
   const bodies = yield* Effect.forEach(
     sent,
     ({ init }) => {
-      return readJson(globalThis.String(bodyText(init?.body)));
+      return readJson(String.String(bodyText(init?.body)));
     },
     {
       concurrency: 'unbounded',

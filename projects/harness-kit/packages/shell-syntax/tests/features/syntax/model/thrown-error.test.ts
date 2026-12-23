@@ -239,7 +239,7 @@ describe('A thrown error', () => {
     const thrown = overflownPatterns();
 
     assert.isAbove(thrown.length, 20);
-    assert.include(Array.join(Array.map(thrown, globalThis.String), '\n'), ': Stack overflow');
+    assert.include(Array.join(Array.map(thrown, String.String), '\n'), ': Stack overflow');
     assert.strictEqual(Array.getSomes(Array.map(thrown, engineLimit)).length, thrown.length);
   });
 

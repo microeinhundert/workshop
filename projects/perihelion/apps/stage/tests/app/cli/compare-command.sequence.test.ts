@@ -53,7 +53,7 @@ layer(NodeServices.layer, {
       const folder = yield* framesOf([100, 103, 101]);
       const { lines, result } = yield* runStage(['compare', 'sequence', folder, '--grid', '1']);
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(Array.join(Array.map(printed, globalThis.String), '\n'));
+      const report = yield* decodeReport(Array.join(Array.map(printed, String), '\n'));
 
       const change = {
         brightness: {

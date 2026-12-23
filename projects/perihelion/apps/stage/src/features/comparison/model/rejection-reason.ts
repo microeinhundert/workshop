@@ -8,5 +8,5 @@ export const rejectionReason = (cause: unknown) => {
     return cause.message;
   }
 
-  return globalThis.String(cause);
+  return String(cause);
 };

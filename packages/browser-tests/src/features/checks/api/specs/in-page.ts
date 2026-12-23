@@ -6,7 +6,7 @@
 export const settlePage = async () => {
   await document.fonts.ready;
 
-  const images = globalThis.Array.from(document.images);
+  const images = Array.from(document.images);
 
   for (const image of images) {
     image.loading = 'eager';

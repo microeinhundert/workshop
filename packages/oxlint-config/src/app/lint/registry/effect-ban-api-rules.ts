@@ -7,6 +7,7 @@ import { noDurationString } from '../no-duration-string.ts';
 import { noEffectNumberGlobals } from '../no-effect-number-globals.ts';
 import { noEffectPromise } from '../no-effect-promise.ts';
 import { noForkInLayer } from '../no-fork-in-layer.ts';
+import { noGlobalThis } from '../no-global-this.ts';
 import { noIgnoredTimeoutOption } from '../no-ignored-timeout-option.ts';
 import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
 import { noInlineCodec } from '../no-inline-codec.ts';
@@ -68,6 +69,16 @@ export const effectBanApiRules: RuleTable = {
   'no-fork-in-layer': {
     level: 'error',
     rule: noForkInLayer,
+  },
+  'no-global-this': {
+    level: [
+      'error',
+      {
+        allow: ['process'],
+      },
+    ],
+    note: "`process`: no Effect module ends the process, sets its exit code or environment, or reads its user id or a thread's CPU time, and a module that runs before Effect loads has nothing else. `eslint/no-restricted-properties` reports `globalThis.process` in every file that does not state why it needs it, and the module of `node:process` reads every property of the global as it links, standard input included.",
+    rule: noGlobalThis,
   },
   'no-ignored-timeout-option': {
     level: 'error',

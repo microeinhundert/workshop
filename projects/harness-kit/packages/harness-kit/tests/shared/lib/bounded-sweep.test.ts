@@ -75,11 +75,11 @@ it.effect('drops a sweep that fails, one that dies and one that outlasts two sec
     const late = yield* loggedBy(Effect.never);
 
     const failures = Array.map(failed, (line) => {
-      return globalThis.String(line.problem);
+      return String(line.problem);
     });
 
     assert.lengthOf(failures, 1);
-    assert.include(globalThis.String(failures), 'FileSystem.readDirectory: no folder');
+    assert.include(String(failures), 'FileSystem.readDirectory: no folder');
     assert.deepStrictEqual(died, [
       {
         outcome: undefined,

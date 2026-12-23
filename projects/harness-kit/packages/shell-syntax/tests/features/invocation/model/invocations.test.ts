@@ -226,8 +226,8 @@ describe('invocations', () => {
 
   describe('reads a pipe only where the shell does (lib.sh escaped pipe)', () => {
     it('an escaped pipe is not a command boundary', () => {
-      assert.deepStrictEqual(argvsOf(globalThis.String.raw`grep -nE "have jq\|git push"`), [['grep', '-nE', globalThis.String.raw`have jq\|git push`]]);
-      assert.deepStrictEqual(argvsOf(globalThis.String.raw`echo a \| git push`), [['echo', 'a', '|', 'git', 'push']]);
+      assert.deepStrictEqual(argvsOf(String.raw`grep -nE "have jq\|git push"`), [['grep', '-nE', String.raw`have jq\|git push`]]);
+      assert.deepStrictEqual(argvsOf(String.raw`echo a \| git push`), [['echo', 'a', '|', 'git', 'push']]);
     });
 
     it('a real pipe is a command boundary', () => {
@@ -235,11 +235,11 @@ describe('invocations', () => {
     });
 
     it('an even run of backslashes leaves the pipe a boundary, an odd run escapes it', () => {
-      assert.deepStrictEqual(argvsOf(globalThis.String.raw`echo a\\| git push`), [
+      assert.deepStrictEqual(argvsOf(String.raw`echo a\\| git push`), [
         ['echo', 'a\\'],
         ['git', 'push'],
       ]);
-      assert.deepStrictEqual(argvsOf(globalThis.String.raw`echo a\\\| git push`), [['echo', globalThis.String.raw`a\|`, 'git', 'push']]);
+      assert.deepStrictEqual(argvsOf(String.raw`echo a\\\| git push`), [['echo', String.raw`a\|`, 'git', 'push']]);
     });
   });
 

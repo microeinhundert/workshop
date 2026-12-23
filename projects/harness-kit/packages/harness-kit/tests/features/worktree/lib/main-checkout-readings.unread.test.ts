@@ -152,7 +152,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision on a l
       const defect = Result.getSuccess(Exit.findDefect(exit));
 
       assert.isTrue(Option.exists(defect, Schema.is(LineReadFailed)));
-      assert.include(globalThis.String(Option.getOrThrow(defect)), 'a defect of the parser');
+      assert.include(String.String(Option.getOrThrow(defect)), 'a defect of the parser');
     });
   });
 
@@ -198,7 +198,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision on a l
         exits,
         Exit.match({
           onFailure: (cause) => {
-            return globalThis.String(Cause.squash(cause));
+            return String.String(Cause.squash(cause));
           },
           onSuccess: Function.constant('none'),
         }),

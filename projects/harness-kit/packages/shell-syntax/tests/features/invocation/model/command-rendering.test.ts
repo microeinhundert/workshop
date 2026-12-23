@@ -79,7 +79,7 @@ describe('command rendering', () => {
       from: 'all',
     });
 
-    assertSuccess(requireCommandLine(pipeline), globalThis.String.raw`git log '--format=%s' |& grep 'don'\''t'`);
+    assertSuccess(requireCommandLine(pipeline), String.String.raw`git log '--format=%s' |& grep 'don'\''t'`);
     assert.deepStrictEqual(
       Array.map(standardCommands(pipeline), ({ command }) => {
         return command;
@@ -97,8 +97,8 @@ describe('command rendering', () => {
   it('displays a command for a message, redacting secrets and escaping control characters', () => {
     const command = ChildProcess.make('curl', ['-H', Redacted.make('Authorization: token'), 'a\nb'], OPTIONS);
 
-    assert.strictEqual(displayCommand(command), globalThis.String.raw`curl -H <redacted> 'a\nb'`);
-    assert.strictEqual(displayCommand(ChildProcess.pipeTo(command, ChildProcess.make('jq', OPTIONS))), globalThis.String.raw`curl -H <redacted> 'a\nb' | jq`);
+    assert.strictEqual(displayCommand(command), String.String.raw`curl -H <redacted> 'a\nb'`);
+    assert.strictEqual(displayCommand(ChildProcess.pipeTo(command, ChildProcess.make('jq', OPTIONS))), String.String.raw`curl -H <redacted> 'a\nb' | jq`);
   });
 
   it('renders the environment and the folder an invocation of CI=1 npm test carries', () => {

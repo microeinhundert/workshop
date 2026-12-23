@@ -40,7 +40,7 @@ export const failureMessage = Effect.fn('failureMessage')(function* <Failure, Re
 
   const lines = yield* TestConsole.errorLines;
 
-  return globalThis.String(lines);
+  return String(lines);
 });
 
 /**

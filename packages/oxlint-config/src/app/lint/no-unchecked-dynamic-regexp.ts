@@ -9,7 +9,7 @@ import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The `RegExp` constructor, as the global (`RegExp`, `globalThis.RegExp`) or as Effect's `RegExp.RegExp`.
+ * The `RegExp` constructor, as the global (`RegExp`) or as Effect's `RegExp.RegExp`.
  */
 const REGEXP_CONSTRUCTORS = ['RegExp', 'RegExp.RegExp'];
 
@@ -30,9 +30,10 @@ const JOIN_FUNCTIONS = ['Array.join'];
 const MAP_FUNCTIONS = ['Array.map'];
 
 /**
- * The tag of a template whose text is taken raw, so its static parts stay static.
+ * The tag of a template whose text is taken raw, so its static parts stay static, as the global's or as that of the
+ * constructor Effect's `String` module exports.
  */
-const RAW_TAGS = ['String.raw'];
+const RAW_TAGS = ['String.raw', 'String.String.raw'];
 
 /**
  * The Schema check whose predicate may compile a pattern to tell whether it is one.

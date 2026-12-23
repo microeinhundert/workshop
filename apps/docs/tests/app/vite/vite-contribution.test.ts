@@ -49,7 +49,7 @@ describe('the Vite configuration of a docs contribution', () => {
       mode: 'test',
     });
 
-    assert.match(globalThis.String(test?.globalSetup), /\/src\/app\/vite\/generated-pages-setup\.ts$/u);
+    assert.match(String(test?.globalSetup), /\/src\/app\/vite\/generated-pages-setup\.ts$/u);
     assert.strictEqual(test?.fsModuleCache, false);
     assert.strictEqual(test?.isolate, false);
     assert.deepStrictEqual(test?.include, ['tests/**/*.test.ts', 'examples/**/*.test.ts']);

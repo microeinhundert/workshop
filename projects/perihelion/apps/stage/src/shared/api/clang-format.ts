@@ -12,7 +12,7 @@ export const formatSource = (text: string, file: string, style: string) => {
     catch: (cause) => {
       return SourceUnformattable.make({
         file,
-        message: `clang-format cannot format ${file}: ${globalThis.String(cause)}`,
+        message: `clang-format cannot format ${file}: ${String(cause)}`,
       });
     },
     try: () => {

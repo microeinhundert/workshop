@@ -15,7 +15,7 @@ const hanging = Effect.never.pipe(
   inRealTime('The exchange', Duration.millis(50)),
   Effect.as(''),
   Effect.catchDefect((cause) => {
-    return Effect.succeed(globalThis.String(cause));
+    return Effect.succeed(String(cause));
   }),
 );
 

@@ -41,7 +41,7 @@ layer(NodeServices.layer, {
 
       const { lines, result } = yield* runStage(['compare', 'images', first, second, '--threshold', '2', '--grid', '2']);
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(Array.join(Array.map(printed, globalThis.String), '\n'));
+      const report = yield* decodeReport(Array.join(Array.map(printed, String), '\n'));
 
       assertSuccess(result, undefined);
       assert.deepStrictEqual(lines, []);

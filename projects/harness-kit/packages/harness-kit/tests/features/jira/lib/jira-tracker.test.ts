@@ -65,8 +65,8 @@ describe('Jira tracker', () => {
       const capabilities = yield* tracker.capabilities({});
 
       assert.deepStrictEqual(capabilities, {
-        cliWritePatterns: [RegExpTextSchema.make(globalThis.String.raw`\bjira issue (create|edit|move)\b`)],
-        createPatterns: [RegExpTextSchema.make(globalThis.String.raw`\bjira issue create\b`)],
+        cliWritePatterns: [RegExpTextSchema.make(String.String.raw`\bjira issue (create|edit|move)\b`)],
+        createPatterns: [RegExpTextSchema.make(String.String.raw`\bjira issue create\b`)],
         issueUrlTemplate: 'https://example.atlassian.net/browse/{key}',
         keyPattern: RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+'),
         mcpWriteTools: ['mcp__atlassian__editJiraIssue'],
