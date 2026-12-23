@@ -1,3 +1,4 @@
+import { thrownText } from '@microeinhundert/effect-kit';
 import { checkConstructor, type CheckContext, type Finding, NoOptionsSchema } from '@microeinhundert/workspace-checks';
 import { Array, Effect, Path, Predicate, Result, String } from 'effect';
 
@@ -64,10 +65,10 @@ const linted = Effect.fnUntraced(function* (root: string, { folder, paths }: Omi
   const path = yield* Path.Path;
 
   return yield* Effect.mapBoth(lintOverrides(path.join(root, folder, CONFIG_FILE)), {
-    onFailure: ({ message }): Finding => {
+    onFailure: ({ cause }): Finding => {
       return {
         fix: UNLOADABLE_FIX,
-        message: `${folder}/${CONFIG_FILE} could not be loaded, so its lint overrides are not checked: ${message}`,
+        message: `${folder}/${CONFIG_FILE} could not be loaded, so its lint overrides are not checked: ${thrownText(cause)}`,
         subject: `${folder}/${CONFIG_FILE}`,
       };
     },

@@ -113,6 +113,35 @@ layer(NodeServices.layer)('Lint overrides', (it) => {
     });
   });
 
+  it.effect.each([
+    {
+      config: '{ lint: undefined }',
+      part: 'lint settings',
+    },
+    {
+      config: '{ lint: { overrides: undefined } }',
+      part: 'overrides',
+    },
+  ])('takes a configuration whose $part are undefined for one without overrides', ({ config }) => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryRepository({
+        'package.json': {
+          name: 'root',
+          workspaces: ['packages/*'],
+        },
+        'packages/kit/package.json': {
+          name: '@demo/kit',
+        },
+        'packages/kit/vite.config.ts': `export default ${config};\n`,
+      });
+
+      const check = yield* builtCheck(LINT_OVERRIDES_CONSTRUCTOR);
+      const run = yield* runCheck(check, root);
+
+      assert.deepStrictEqual(run.newViolations, []);
+    });
+  });
+
   it.effect('reports a configuration that cannot be loaded, whose overrides it cannot read, and checks the others', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryRepository({

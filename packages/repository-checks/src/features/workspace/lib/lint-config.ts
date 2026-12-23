@@ -1,4 +1,3 @@
-import { thrownText } from '@microeinhundert/effect-kit';
 import { Effect, Path, Predicate, Schema } from 'effect';
 
 import { LintConfigUnloadable } from '#src/features/workspace/lib/lint-config-failures.ts';
@@ -39,14 +38,15 @@ const isLintOverride = Schema.is(
 );
 
 /**
- * Reads the lint overrides of a Vite configuration, none where it has none. Each is declared, not decoded, so it stays
- * the object the configuration holds and one that two packages share is known for the same.
+ * Reads the lint overrides of a Vite configuration, none where it has none or gives `undefined` for them. Each is
+ * declared, not decoded, so it stays the object the configuration holds and one that two packages share is known for
+ * the same.
  */
 const decodeConfig = Schema.decodeUnknownEffect(
   Schema.Struct({
     lint: Schema.Struct({
-      overrides: Schema.declare(isLintOverride).pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
-    }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+      overrides: Schema.declare(isLintOverride).pipe(Schema.Array, Schema.withDecodingDefault(Effect.succeed([]))),
+    }).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   }),
 );
 
@@ -56,7 +56,6 @@ const decodeConfig = Schema.decodeUnknownEffect(
 const unloadable = (cause: unknown) => {
   return LintConfigUnloadable.make({
     cause,
-    message: thrownText(cause),
   });
 };
 
