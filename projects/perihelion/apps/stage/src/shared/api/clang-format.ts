@@ -1,3 +1,4 @@
+import { thrownText } from '@microeinhundert/effect-kit';
 import { format } from '@wasm-fmt/clang-format';
 import { Effect } from 'effect';
 
@@ -12,7 +13,7 @@ export const formatSource = (text: string, file: string, style: string) => {
     catch: (cause) => {
       return SourceUnformattable.make({
         file,
-        message: `clang-format cannot format ${file}: ${String(cause)}`,
+        message: `clang-format cannot format ${file}: ${thrownText(cause)}`,
       });
     },
     try: () => {

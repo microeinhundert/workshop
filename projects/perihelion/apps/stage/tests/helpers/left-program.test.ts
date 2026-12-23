@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { signalProcess } from '@microeinhundert/effect-kit';
+import { signalProcess, thrownText } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 
 import { leftProgram } from '#tests/helpers/left-program.ts';
@@ -17,7 +17,7 @@ layer(NodeServices.layer, {
       }).pipe(
         Effect.as(''),
         Effect.catchDefect((cause) => {
-          return Effect.succeed(String(cause));
+          return Effect.succeed(thrownText(cause));
         }),
       );
 
@@ -34,7 +34,7 @@ layer(NodeServices.layer, {
       }).pipe(
         Effect.as(''),
         Effect.catchDefect((cause) => {
-          return Effect.succeed(String(cause));
+          return Effect.succeed(thrownText(cause));
         }),
       );
 
@@ -70,7 +70,7 @@ layer(NodeServices.layer, {
 
       const defect = yield* ended.pipe(
         Effect.catchDefect((cause) => {
-          return Effect.succeed(String(cause));
+          return Effect.succeed(thrownText(cause));
         }),
       );
 

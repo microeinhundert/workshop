@@ -1,7 +1,7 @@
 import { STAGE_API_VERSION } from '@microeinhundert/perihelion-remote-control';
 import { readJson } from '@microeinhundert/perihelion-remote-control/testing';
 import { bodyText, commandRuns, createRequests, scriptedFetch } from '@microeinhundert/test-kit';
-import { Array, Effect, pipe, Predicate, type Schema, String } from 'effect';
+import { Array, Effect, Inspectable, pipe, Predicate, type Schema, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import { TestConsole } from 'effect/testing';
 
@@ -16,7 +16,7 @@ export const remote = commandRuns(remoteCommand);
  * Whether a request's body asks for the version of the stage's API.
  */
 const asksForVersion = (init: RequestInit | undefined) => {
-  return pipe(String.String(bodyText(init?.body)), String.includes('"functionName":"GetApi"'));
+  return pipe(Inspectable.toStringUnknown(bodyText(init?.body)), String.includes('"functionName":"GetApi"'));
 };
 
 /**
@@ -100,7 +100,7 @@ export const againstStage = Effect.fnUntraced(function* (args: readonly string[]
   const bodies = yield* Effect.forEach(
     sent,
     ({ init }) => {
-      return readJson(String.String(bodyText(init?.body)));
+      return readJson(Inspectable.toStringUnknown(bodyText(init?.body)));
     },
     {
       concurrency: 'unbounded',

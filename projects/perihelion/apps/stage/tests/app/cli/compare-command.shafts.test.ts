@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -13,9 +13,7 @@ import { runStage } from '#tests/helpers/stage-runs.ts';
 /**
  * What the run printed on standard output, as one text.
  */
-const printed = Effect.map(TestConsole.logLines, (lines) => {
-  return Array.join(Array.map(lines, String), '\n');
-});
+const printed = Effect.map(TestConsole.logLines, printedText);
 
 /**
  * The JSON the run printed, whatever its fields.

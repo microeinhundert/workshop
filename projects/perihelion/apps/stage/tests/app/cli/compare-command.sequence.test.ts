@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Path, Schema } from 'effect';
+import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ImagesUnlike, SequenceTooShort } from '#src/features/comparison/model/comparison-failures.ts';
@@ -53,7 +53,7 @@ layer(NodeServices.layer, {
       const folder = yield* framesOf([100, 103, 101]);
       const { lines, result } = yield* runStage(['compare', 'sequence', folder, '--grid', '1']);
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(Array.join(Array.map(printed, String), '\n'));
+      const report = yield* decodeReport(printedText(printed));
 
       const change = {
         brightness: {

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Inspectable, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ReachesUncompared } from '#src/features/comparison/model/comparison-failures.ts';
@@ -60,7 +60,7 @@ layer(NodeServices.layer, {
       );
 
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(String(Array.lastNonEmpty(['', ...printed])));
+      const report = yield* decodeReport(Inspectable.toStringUnknown(Array.lastNonEmpty(['', ...printed])));
 
       assertSuccess(result, undefined);
       assert.deepStrictEqual(report, {

@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 
 import { inRealTime, REAL_WAIT_LIMIT } from '#src/shared/lib/real-time.ts';
@@ -15,7 +16,7 @@ const hanging = Effect.never.pipe(
   inRealTime('The exchange', Duration.millis(50)),
   Effect.as(''),
   Effect.catchDefect((cause) => {
-    return Effect.succeed(String(cause));
+    return Effect.succeed(thrownText(cause));
   }),
 );
 

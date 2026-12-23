@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Layer, MutableRef } from 'effect';
 
 import { runGlobalSetup } from '#src/shared/lib/global-setup.ts';
@@ -92,7 +93,7 @@ layer(NodeServices.layer)('runGlobalSetup', (it) => {
 
       const rejection = yield* Effect.flip(
         Effect.tryPromise({
-          catch: String,
+          catch: thrownText,
           try: () => {
             return runGlobalSetup(folderSetup(made).pipe(Effect.andThen(Effect.fail(SETUP_FAILURE))), NodeServices.layer);
           },

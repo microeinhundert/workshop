@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
-import { ConfigProvider, Effect, Option, Path, Record, Ref, type Schema } from 'effect';
+import { ConfigProvider, Effect, Inspectable, Option, Path, Record, Ref, type Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -188,8 +188,8 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(failureTag(run.exit), Option.some('RunEventRefused'));
       assert.deepStrictEqual(run.report.outputs, {});
       assert.lengthOf(run.errors, 1);
-      assert.include(String(run.errors[0]), "The manual run's `reject` input is `widgets`");
-      assert.include(String(run.errors[0]), '\nFix: Run the workflow again with `reject` as ');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), "The manual run's `reject` input is `widgets`");
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '\nFix: Run the workflow again with `reject` as ');
     });
   });
 
@@ -202,7 +202,7 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(failureTag(run.exit), Option.some('RunEventRefused'));
       assert.deepStrictEqual(run.report.outputs, {});
-      assert.include(String(run.errors[0]), '`version` and `lane` are missing');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '`version` and `lane` are missing');
     });
   });
 
@@ -219,8 +219,8 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(failureTag(run.exit), Option.some('WorkflowSkew'));
       assert.deepStrictEqual(run.report.outputs, {});
-      assert.include(String(run.errors[0]), `${folder}/release-kit.yml, differs from the workflow release-kit`);
-      assert.include(String(run.errors[0]), 'npx release-kit workflow');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), `${folder}/release-kit.yml, differs from the workflow release-kit`);
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), 'npx release-kit workflow');
     });
   });
 
@@ -234,7 +234,7 @@ layer(NodeServices.layer, {
       });
 
       assert.deepStrictEqual(failureTag(run.exit), Option.some('WorkflowSkew'));
-      assert.include(String(run.errors[0]), `cannot read the workflow file this job runs, ${folder}/release-kit.yml`);
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), `cannot read the workflow file this job runs, ${folder}/release-kit.yml`);
     });
   });
 

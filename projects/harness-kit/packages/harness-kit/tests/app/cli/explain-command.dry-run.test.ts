@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { printedText, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -46,7 +46,7 @@ layer(SESSION_STATE_LAYER, {
       const marks = yield* fileSystem.exists(path.join(main, '.git', 'worktrees', 'agent', 'harness-kit'));
       const hooked = yield* toolCallContext(WORKTREE_HEALTH_CONSTRUCTOR, worktree, NO_LIMIT);
 
-      assert.include(String(printed), `- worktree-health adds context`);
+      assert.include(printedText(printed), `- worktree-health adds context`);
       assert.isFalse(marks);
       assert.include(hooked, `This worktree (${worktree}) is at`);
     });
@@ -77,7 +77,7 @@ layer(SESSION_STATE_LAYER, {
       const printed = yield* TestConsole.logLines;
       const ran = yield* fileSystem.exists(path.join(root, RECORDED_ARGUMENTS));
 
-      assert.include(String(printed), '- codegraph adds context');
+      assert.include(printedText(printed), '- codegraph adds context');
       assert.isFalse(ran);
     });
   });

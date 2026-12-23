@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { docsBuildEnd } from '#src/app/vite/react-router-site.ts';
@@ -98,7 +99,7 @@ layer(NodeServices.layer)("The end of a docs app's build", (it) => {
       const started = yield* fileSystem.exists(path.join(directory, '.react-router'));
 
       const failure = yield* Effect.tryPromise({
-        catch: String,
+        catch: thrownText,
         try: end,
       }).pipe(Effect.flip);
 

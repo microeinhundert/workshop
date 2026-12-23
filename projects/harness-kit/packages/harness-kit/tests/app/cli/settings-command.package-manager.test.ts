@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { readJson, temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedText, readJson, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -93,7 +93,7 @@ layer(SESSION_STATE_LAYER, {
       const commands = yield* preToolUseCommands(root);
       const printed = yield* TestConsole.logLines;
       assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/.pnpm/node_modules/@microeinhundert/harness-kit/dist/cli.mjs', ['pnpm install --frozen-lockfile', '--dir']), 'PreToolUse')]);
-      assert.notInclude(String(printed), 'yet, which the hook entries run');
+      assert.notInclude(printedText(printed), 'yet, which the hook entries run');
     });
   });
 
@@ -107,7 +107,7 @@ layer(SESSION_STATE_LAYER, {
 
       const printed = yield* TestConsole.logLines;
       const commands = yield* preToolUseCommands(root);
-      assert.include(String(printed), `${root} has no node_modules/@microeinhundert/harness-kit/dist/cli.mjs yet, which the hook entries run: run \`bun install --frozen-lockfile\` there before the hooks run.`);
+      assert.include(printedText(printed), `${root} has no node_modules/@microeinhundert/harness-kit/dist/cli.mjs yet, which the hook entries run: run \`bun install --frozen-lockfile\` there before the hooks run.`);
       assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/@microeinhundert/harness-kit/dist/cli.mjs', ['bun install --frozen-lockfile', '--cwd']), 'PreToolUse')]);
     });
   });
@@ -144,7 +144,7 @@ layer(SESSION_STATE_LAYER, {
       const lines = yield* TestConsole.errorLines;
       const written = yield* fileSystem.exists(path.join(root, '.claude', 'settings.json'));
       assert.deepStrictEqual([sync._tag, check._tag, lines.length, written], ['SettingsConfigBroken', 'SettingsConfigBroken', 2, false]);
-      assert.include(String(lines), `The \`packageManager\` field of ${root}/package.json names the package manager yarn, which harness-kit does not run under.\nFix: Use npm, pnpm or bun`);
+      assert.include(printedText(lines), `The \`packageManager\` field of ${root}/package.json names the package manager yarn, which harness-kit does not run under.\nFix: Use npm, pnpm or bun`);
     });
   });
 
@@ -161,7 +161,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync']);
 
       const printed = yield* TestConsole.logLines;
-      assert.include(String(printed), 'run `pnpm install --frozen-lockfile` there');
+      assert.include(printedText(printed), 'run `pnpm install --frozen-lockfile` there');
     });
   });
 });

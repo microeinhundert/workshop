@@ -1,3 +1,4 @@
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from 'playwright';
 
@@ -51,7 +52,7 @@ export const scopedBrowser = Effect.acquireRelease(
       catch: (cause) => {
         return BrowserLaunchFailed.make({
           cause,
-          message: `Chromium could not be launched (timeout ${Duration.format(LAUNCH_TIMEOUT)}): ${String(cause)}`,
+          message: `Chromium could not be launched (timeout ${Duration.format(LAUNCH_TIMEOUT)}): ${thrownText(cause)}`,
         });
       },
       try: () => {

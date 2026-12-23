@@ -1,3 +1,4 @@
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Function, pipe, Predicate, String } from 'effect';
 import { errors } from 'playwright';
 
@@ -26,7 +27,7 @@ export const settledInTime = (wait: Function.LazyArg<Promise<unknown>>) => {
       catch: (cause) => {
         return WaitRejected.make({
           cause,
-          message: String.String(cause),
+          message: thrownText(cause),
         });
       },
       try: wait,

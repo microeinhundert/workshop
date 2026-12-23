@@ -4,7 +4,7 @@ export { bodyText, createRequests, type FetchStub, firstRequest, formParameters,
 
 export { type Fetcher, stubClient } from '#src/features/http/lib/http-client-stub.ts';
 
-export { printedBy } from '#src/features/logs/lib/console-output.ts';
+export { printedBy, printedText } from '#src/features/logs/lib/console-output.ts';
 
 export { freshMetricRegistry, withFreshMetrics } from '#src/features/logs/lib/metric-registry.ts';
 

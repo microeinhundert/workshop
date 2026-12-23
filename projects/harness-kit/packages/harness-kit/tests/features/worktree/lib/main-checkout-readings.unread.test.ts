@@ -1,5 +1,6 @@
 import { NodeFileSystem, NodePath } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { ParseStop } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, BigInt, Cause, Clock, Effect, Exit, FileSystem, Function, Layer, Match, MutableRef, Option, pipe, PlatformError, Result, Schema, String } from 'effect';
 
@@ -152,7 +153,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision on a l
       const defect = Result.getSuccess(Exit.findDefect(exit));
 
       assert.isTrue(Option.exists(defect, Schema.is(LineReadFailed)));
-      assert.include(String.String(Option.getOrThrow(defect)), 'a defect of the parser');
+      assert.include(thrownText(Option.getOrThrow(defect)), 'a defect of the parser');
     });
   });
 
@@ -198,7 +199,7 @@ layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))('lineDecision on a l
         exits,
         Exit.match({
           onFailure: (cause) => {
-            return String.String(Cause.squash(cause));
+            return thrownText(Cause.squash(cause));
           },
           onSuccess: Function.constant('none'),
         }),

@@ -180,6 +180,10 @@ A handler's own failure stays its answer, and a usage error never reaches a hand
 
 `matchesAnyGlob(globs)(path)`: whether a slash-separated path matches at least one of the globs, which are compiled once with Effect's `Glob` and `dot: true`, so `*` and `**` also see names that start with `.` (`.github/**` covers `.github/workflows/ci.yml`; a `**` segment spans any number of segments, none included).
 
+### thrownText
+
+`thrownText(thrown)`: what a thrown value says, for the message of the failure a `catch` or a handler of defects makes of it. An error gives its name and message (`TypeError: no such field`), a text stays as it is, and any other value reads as `Formatter.format` of `effect` writes it (`{"code":"ENOENT"}`). It never throws, where the global `String` does on an object without a prototype. An error's `cause` is left out: keep the thrown value itself in the failure's `cause` field where it matters. `house/no-stringified-thrown-value` reports `String(cause)` in such a handler. It is in both entries.
+
 ## Development
 
 Contributor notes, including how to add a module, are in [`AGENTS.md`](AGENTS.md).

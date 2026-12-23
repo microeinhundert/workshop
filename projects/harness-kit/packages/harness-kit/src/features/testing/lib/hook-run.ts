@@ -1,4 +1,4 @@
-import { Array, Cause, Console, Effect, Exit, Formatter, Function, Layer, Logger, Option, Predicate, References, Stdio } from 'effect';
+import { Array, Cause, Console, Effect, Exit, Formatter, Function, Inspectable, Layer, Logger, Option, Predicate, References, Stdio } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
@@ -42,7 +42,12 @@ const policiesOf = (config: readonly Policy[] | string) => {
  * The lines a console captured, as one text.
  */
 const linesText = (lines: readonly unknown[]) => {
-  return Array.join(Array.map(lines, String), '\n');
+  return Array.join(
+    Array.map(lines, (line) => {
+      return Inspectable.toStringUnknown(line);
+    }),
+    '\n',
+  );
 };
 
 /**

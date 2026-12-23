@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Path, Schema } from 'effect';
+import { Array, Effect, FileSystem, Inspectable, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { BenchIncomplete, BenchSettingUnset, ProfileUnreadable } from '#src/features/profile/model/profile-failures.ts';
@@ -96,7 +96,7 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const { project, result } = yield* runStage(HAZE_BENCH, HAZE_RUN);
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(String(Array.lastNonEmpty(['', ...printed])));
+      const report = yield* decodeReport(Inspectable.toStringUnknown(Array.lastNonEmpty(['', ...printed])));
 
       assertSuccess(result, undefined);
       assert.deepStrictEqual(report, {

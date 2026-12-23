@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Deferred, Duration, Effect, Exit, Fiber } from 'effect';
 
 import { inRealTime } from '#src/shared/lib/real-time.ts';
@@ -17,7 +18,7 @@ describe('forkUnawaited', () => {
         return '';
       }).pipe(
         Effect.catchDefect((cause) => {
-          return Effect.succeed(String(cause));
+          return Effect.succeed(thrownText(cause));
         }),
       );
 

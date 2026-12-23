@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, Option, Predicate, Result, String } from 'effect';
 
 import type { ParseResult } from '#src/features/syntax/model/parse-result.ts';
@@ -56,7 +57,7 @@ const firstParse = Effect.fnUntraced(function* (room: number) {
   return Result.getOrElse(end, (thrown) => {
     return Option.match(engineLimit(thrown), {
       onNone: () => {
-        return `defect thrown: ${String.String(thrown)}`;
+        return `defect thrown: ${thrownText(thrown)}`;
       },
       onSome: Function.constant('limit thrown'),
     });

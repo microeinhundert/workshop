@@ -1,4 +1,4 @@
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess, thrownText } from '@microeinhundert/effect-kit';
 import { Array, Effect, Path } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -68,7 +68,7 @@ const packageFolder = Effect.fn('packageFolder')(function* (entry: () => string)
   const resolved = yield* Effect.try({
     catch: (cause) => {
       return ReferenceUnreadable.make({
-        message: `The kit's package does not resolve (${String(cause)}): install the workspace with \`npm ci\` and build the kit first.`,
+        message: `The kit's package does not resolve (${thrownText(cause)}): install the workspace with \`npm ci\` and build the kit first.`,
       });
     },
     try: entry,

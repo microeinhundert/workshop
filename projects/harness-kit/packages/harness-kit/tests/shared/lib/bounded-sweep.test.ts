@@ -1,5 +1,5 @@
 import { assert, it } from '@effect/vitest';
-import { Array, Duration, Effect, Fiber, Logger, MutableRef, PlatformError, References } from 'effect';
+import { Array, Duration, Effect, Fiber, Inspectable, Logger, MutableRef, PlatformError, References } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
@@ -75,7 +75,7 @@ it.effect('drops a sweep that fails, one that dies and one that outlasts two sec
     const late = yield* loggedBy(Effect.never);
 
     const failures = Array.map(failed, (line) => {
-      return String(line.problem);
+      return Inspectable.toStringUnknown(line.problem);
     });
 
     assert.lengthOf(failures, 1);

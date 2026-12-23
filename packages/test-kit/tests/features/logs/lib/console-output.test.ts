@@ -1,7 +1,7 @@
-import { assert, it } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Console, Effect } from 'effect';
 
-import { printedBy } from '#src/features/logs/lib/console-output.ts';
+import { printedBy, printedText } from '#src/features/logs/lib/console-output.ts';
 
 it.effect('gives only the lines an effect printed, not those printed before it, beside its value', () => {
   return Effect.gen(function* () {
@@ -61,5 +61,19 @@ it.effect('gives no lines for an effect that printed nothing', () => {
       logText: '',
       value: undefined,
     });
+  });
+});
+
+describe('The text of the lines a console kept', () => {
+  it('is one line per printed value, a value that is no text as its JSON', () => {
+    assert.strictEqual(
+      printedText([
+        'first',
+        {
+          second: 2,
+        },
+      ]),
+      'first\n{\n  "second": 2\n}',
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { PROCESS_GRACE, runProcess, thrownText } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -114,7 +114,7 @@ layer(NodeServices.layer)('Hermetic git', (it) => {
       const defect = yield* git(root, ['rev-parse', 'HEAD']).pipe(
         Effect.as(''),
         Effect.catchDefect((cause) => {
-          return Effect.succeed(String.String(cause));
+          return Effect.succeed(thrownText(cause));
         }),
       );
 

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { printedText, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -89,7 +89,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync']);
 
       const lines = yield* TestConsole.logLines;
-      const printed = String(lines);
+      const printed = printedText(lines);
       const settings = yield* settingsIn(root, '.claude/settings.json');
 
       assert.include(drift, 'permissions.deny has Bash(rm -rf*), which the configuration does not write');

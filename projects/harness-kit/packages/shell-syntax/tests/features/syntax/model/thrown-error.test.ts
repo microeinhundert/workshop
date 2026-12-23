@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Array, Cause, Effect, Function, MutableList, MutableRef, Option, pipe, RegExp, Result, Schema, SchemaParser, String, Struct } from 'effect';
 
 import { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-error.ts';
@@ -239,7 +240,7 @@ describe('A thrown error', () => {
     const thrown = overflownPatterns();
 
     assert.isAbove(thrown.length, 20);
-    assert.include(Array.join(Array.map(thrown, String.String), '\n'), ': Stack overflow');
+    assert.include(Array.join(Array.map(thrown, thrownText), '\n'), ': Stack overflow');
     assert.strictEqual(Array.getSomes(Array.map(thrown, engineLimit)).length, thrown.length);
   });
 

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, FileSystem, Layer, Path, pipe, String } from 'effect';
+import { printedBy, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
+import { ConfigProvider, Effect, FileSystem, Layer, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { buildIfStale } from '#src/shared/lib/build-if-stale.ts';
@@ -48,26 +48,25 @@ const PRELINT_OF_A_SITE = {
  */
 const pretestLine = Effect.fn('pretestLine')(function* (root: string, env: Environment = PRELINT_OF_A_SITE) {
   // The console is shared by the block's tests, so only the lines this run adds are its own.
-  const before = yield* TestConsole.logLines;
-  yield* buildIfStale(STAGED_CONFIG, {
-    build: {
-      args: [],
-      command: 'true',
-    },
-    name: 'stand-in',
-    packageRoot: root,
-  }).pipe(
-    Effect.provideService(
-      ConfigProvider.ConfigProvider,
-      ConfigProvider.fromEnv({
-        env,
-      }),
+  const printed = yield* printedBy(
+    buildIfStale(STAGED_CONFIG, {
+      build: {
+        args: [],
+        command: 'true',
+      },
+      name: 'stand-in',
+      packageRoot: root,
+    }).pipe(
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        ConfigProvider.fromEnv({
+          env,
+        }),
+      ),
     ),
   );
 
-  const lines = yield* TestConsole.logLines;
-
-  return pipe(lines, Array.drop(before.length), Array.map(String.String), Array.join('\n'));
+  return printed.logText;
 });
 
 layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {

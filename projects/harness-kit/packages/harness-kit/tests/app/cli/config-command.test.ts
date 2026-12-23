@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
@@ -80,7 +80,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['config', 'check']);
 
       const lines = yield* TestConsole.logLines;
-      const printed = String(lines);
+      const printed = printedText(lines);
       assert.include(printed, 'harness.config.json loads, with 1 Policy.');
       assert.include(printed, 'The adapter tracker supports count, search.');
       assert.include(printed, 'holds the hook entries and permission rules the configuration needs.');
@@ -95,7 +95,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(elsewhere, ['config', 'check', '--root', root]);
 
       const lines = yield* TestConsole.logLines;
-      assert.include(String(lines), 'The adapter tracker supports count, search.');
+      assert.include(printedText(lines), 'The adapter tracker supports count, search.');
     });
   });
 
@@ -134,7 +134,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['config', 'check', '--config', config]);
 
       const printed = yield* TestConsole.logLines;
-      assert.include(String(printed), 'The adapter tracker supports count, search.');
+      assert.include(printedText(printed), 'The adapter tracker supports count, search.');
     });
   });
 
@@ -205,7 +205,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['config', 'check']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, gh.spawner));
 
       const lines = yield* TestConsole.logLines;
-      assert.include(String(lines), 'The adapter forge (github) supports capabilities, compare, pr_commits, pr_files, pr_get, pr_list, pr_threads, repo_get, whoami, signed in as Dev.');
+      assert.include(printedText(lines), 'The adapter forge (github) supports capabilities, compare, pr_commits, pr_files, pr_get, pr_list, pr_threads, repo_get, whoami, signed in as Dev.');
     });
   });
 

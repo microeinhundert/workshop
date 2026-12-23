@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { recordingSpawner, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, FileSystem, Match, Option, Order, Path, pipe, Record, String, Tuple } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Inspectable, Match, Option, Order, Path, pipe, Record, String, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
@@ -240,7 +240,9 @@ layer(SESSION_STATE_LAYER, {
         const lineStarts = yield* spawned;
         const started = pipe(lineStarts, Array.map(startOf), Array.dedupe, Array.sort(Order.String));
 
-        const printed = Array.map(lines, String.String);
+        const printed = Array.map(lines, (line) => {
+          return Inspectable.toStringUnknown(line);
+        });
 
         assert.isTrue(Array.some(printed, listsBuiltIn(builtIn.name)));
         assert.deepStrictEqual(after, before);

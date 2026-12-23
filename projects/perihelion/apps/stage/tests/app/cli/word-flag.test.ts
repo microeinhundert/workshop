@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { commandRuns, printedBy } from '@microeinhundert/test-kit';
-import { Array, Effect, Option, Ref } from 'effect';
+import { commandRuns, printedBy, printedText } from '@microeinhundert/test-kit';
+import { Effect, Option, Ref } from 'effect';
 import { Command } from 'effect/cli';
 
 import { wordFlag } from '#src/app/cli/word-flag.ts';
@@ -31,13 +31,6 @@ const lightCommand = Effect.gen(function* () {
   };
 });
 
-/**
- * What a run printed to the standard output, as one text.
- */
-const textOf = (logLines: readonly unknown[]) => {
-  return Array.join(Array.map(logLines, String), '\n');
-};
-
 layer(NodeServices.layer)('A flag that takes one of a few words', (it) => {
   it.effect('gives the word, and lists the words it takes in the help', () => {
     return Effect.gen(function* () {
@@ -49,7 +42,7 @@ layer(NodeServices.layer)('A flag that takes one of a few words', (it) => {
       const word = yield* taken;
 
       assertSome(word, 'strobe');
-      assert.include(textOf(logLines), '(choices: steady, strobe)');
+      assert.include(printedText(logLines), '(choices: steady, strobe)');
     });
   });
 
@@ -71,7 +64,7 @@ layer(NodeServices.layer)('A flag that takes one of a few words', (it) => {
       const { run } = yield* lightCommand;
       const { logLines } = yield* printedBy(run(['--completions', shell]));
 
-      assert.include(textOf(logLines), offers);
+      assert.include(printedText(logLines), offers);
     });
   });
 });
