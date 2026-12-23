@@ -134,11 +134,11 @@ const NAMESPACE_IMPORT_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
- * The module that tells a name of Effect from one of the language in a case of a rule's suite looks each name of the
- * case up in the global object, so it takes that object whole.
+ * The module that tells a name of Effect from one of the language in a case of a rule's suite, and the test that
+ * compares Effect's exports with the globals, look names up in the global object, so they take that object whole.
  */
 const GLOBAL_NAMES_EXEMPTION: Exemptions[number] = {
-  files: ['src/shared/lib/case-imports.ts'],
+  files: ['src/shared/lib/case-imports.ts', 'tests/shared/model/effect-constructors.test.ts'],
   rules: {
     'house/no-global-this': 'off',
   },

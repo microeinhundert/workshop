@@ -1,6 +1,7 @@
 import { Array, Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
+import { globalReferences, referencePath } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
 
@@ -220,20 +221,13 @@ const typeofGuard = (context: Context, node: ESTree.BinaryExpression): Option.Op
 };
 
 /**
- * Whether an expression is an identifier reference.
+ * The guard of an `instanceof` one of the global classes `effect/Predicate` has a guard for.
  */
-const isIdentifierReference = (expression: ESTree.Expression): expression is ESTree.IdentifierReference => {
-  return expression.type === 'Identifier';
-};
-
-/**
- * The guard of an `instanceof` one of the classes `effect/Predicate` has a guard for.
- */
-const instanceofGuard = (node: ESTree.BinaryExpression): Option.Option<string> => {
+const instanceofGuard = (context: Context, node: ESTree.BinaryExpression): Option.Option<string> => {
   return pipe(
-    Option.liftPredicate(node.right, isIdentifierReference),
-    Option.flatMap(({ name }) => {
-      return HashMap.get(INSTANCEOF_GUARDS, name);
+    referencePath(globalReferences(context.sourceCode), node.right),
+    Option.flatMap((path) => {
+      return HashMap.get(INSTANCEOF_GUARDS, path);
     }),
     Option.map((guard) => {
       return `Predicate.${guard}`;
@@ -264,7 +258,7 @@ export const binaryGuard = (context: Context, node: ESTree.BinaryExpression): Op
       });
     }),
     Match.when('instanceof', () => {
-      return instanceofGuard(node);
+      return instanceofGuard(context, node);
     }),
     Match.orElse(() => {
       return pipe(

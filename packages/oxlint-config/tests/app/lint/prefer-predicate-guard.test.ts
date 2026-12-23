@@ -60,6 +60,7 @@ ruleTester.run('house/prefer-predicate-guard', preferPredicateGuard, {
     rejected('const a = x instanceof Date;', 'Predicate.isDate(value)'),
     rejected('const a = x instanceof Error;', 'Predicate.isError(value)'),
     rejected('const a = x instanceof Map;', 'Predicate.isMap(value)'),
+    rejected("import { RegExp } from 'effect'; const a = x instanceof RegExp.RegExp;", 'Predicate.isRegExp(value)'),
   ],
   valid: [
     'const a = x === 1;',

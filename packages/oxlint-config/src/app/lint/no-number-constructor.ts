@@ -1,22 +1,14 @@
 import { Array, Predicate } from 'effect';
-import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { globalReferences, isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
+import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
 
 /**
- * The function that tells whether a node refers to the global `Number` function: by its name (`Number`,
- * `globalThis.Number`) or as Effect's `Number` module exports it (`Number.Number`), where that module's import shadows
- * the name.
+ * The global `Number` function, however a reference reaches it (`Number`, `globalThis.Number`, or `Number.Number` of
+ * `effect`, whose import shadows the name).
  */
-const numberFunctionMatcher = (sourceCode: SourceCode) => {
-  const globals = globalReferences(sourceCode);
-  const imports = packageReferences(sourceCode, 'effect');
-
-  return (node: ESTree.Node): boolean => {
-    return isReferenceTo(globals, node, ['Number']) || isReferenceTo(imports, node, ['Number.Number']);
-  };
-};
+const NUMBER_FUNCTION = ['Number'];
 
 /**
  * What a reference to the global `Number` on its own is reported as: a callback handed on or the class of `new`.
@@ -26,9 +18,9 @@ type ReferenceMessage = 'numberCallback' | 'numberObject';
 /**
  * Reports, on the file being linted, a node that refers to the global `Number` on its own.
  */
-const referenceReporter = (context: Context, isNumberFunction: Predicate.Predicate<ESTree.Node>) => {
+const referenceReporter = (context: Context, references: References) => {
   return (node: ESTree.Node, messageId: ReferenceMessage) => {
-    if (isNumberFunction(node)) {
+    if (isReferenceTo(references, node, NUMBER_FUNCTION)) {
       context.report({
         messageId,
         node,
@@ -73,15 +65,15 @@ const callbackReporter = (reportReference: (node: ESTree.Node, messageId: Refere
  */
 export const noNumberConstructor = defineRule({
   create: (context) => {
-    const isNumberFunction = numberFunctionMatcher(context.sourceCode);
-    const reportReference = referenceReporter(context, isNumberFunction);
+    const references = globalReferences(context.sourceCode);
+    const reportReference = referenceReporter(context, references);
     const reportCallbacks = callbackReporter(reportReference);
 
     return {
       CallExpression: (node) => {
         reportCallbacks(node);
 
-        if (!isNumberFunction(node.callee)) {
+        if (!isReferenceTo(references, node.callee, NUMBER_FUNCTION)) {
           return;
         }
 

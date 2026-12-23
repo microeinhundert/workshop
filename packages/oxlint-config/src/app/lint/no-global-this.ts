@@ -6,6 +6,7 @@ import type { IdentifierNode } from '../../shared/lib/node-types.ts';
 import { globalReferences, isReferenceTo } from '../../shared/lib/references.ts';
 import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';
+import { EFFECT_CONSTRUCTORS } from '../../shared/model/effect-constructors.ts';
 
 /**
  * The rule options: the globals that may be read through `globalThis`, such as `process`.
@@ -15,11 +16,6 @@ const readOptions = ruleOptions(
     allow: Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Effect.succeed([]))),
   }),
 );
-
-/**
- * The exports of Effect's modules that are the global of the module's own name, which importing the module shadows.
- */
-const EFFECT_CONSTRUCTORS = HashSet.make('Array.Array', 'BigInt.BigInt', 'Boolean.Boolean', 'Number.Number', 'RegExp.RegExp', 'String.String');
 
 /**
  * Whether an identifier reads the global object: a reference that no binding of the file declares, rather than the name
@@ -115,7 +111,7 @@ export const noGlobalThis = defineRule({
           data: {
             name,
           },
-          messageId: HashSet.has(EFFECT_CONSTRUCTORS, `${name}.${name}`) ? 'effectConstructor' : 'namedGlobal',
+          messageId: HashSet.has(EFFECT_CONSTRUCTORS, name) ? 'effectConstructor' : 'namedGlobal',
           node,
         });
       },
