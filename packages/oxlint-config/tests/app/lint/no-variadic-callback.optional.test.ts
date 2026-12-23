@@ -21,6 +21,7 @@ const OPTIONAL_SECOND = [
   'Iterable.range',
   'Schedule.exponential',
   'Stream.fromIteratorSucceed',
+  'String.slice',
 ];
 
 describe('house/no-variadic-callback', () => {
