@@ -183,6 +183,29 @@ void FStageHazeSpec::Define()
 		TestTrue(FString::Printf(TEXT("Side-on shaft, %.1f nits"), Nits), Nits >= 2.0 && Nits <= 8.0);
 	});
 
+	It(TEXT("hides no lens behind its own beam: the glass of a lit head outshines the root of its shaft, 35 degrees off the beam"), [this]() {
+		FFixtureState State;
+		State.Dimmer = 1.0;
+		State.Shutter = 1.0;
+		State.Zoom = 8.0;
+		const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
+		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, 1.0, 20.0);
+		const RigLights::FLensGlow Glow = RigLights::GlowFor(State, Image, Light);
+
+		// The middle of the apron: its light lands on the lens's own width and leaves it as a column.
+		const FVector Lens(0.0, 2.3, 5.0);
+		const double Off = FMath::DegreesToRadians(35.0);
+		const double Radius = Personalities::Profile.LensRadius();
+		const double Lux = Light.Candelas * FMath::Square(FMath::Tan(FMath::DegreesToRadians(Light.OuterConeDegrees)) / Radius);
+		const double Shaft = Lux * HazeAt(Lens) * HazePhase(FMath::Cos(Off)) * 2.0 * Radius / FMath::Sin(Off);
+
+		// Polished glass throws what it scatters mostly forward (Harvey and Shack); the front glass alone sends three
+		// fifths of the light, and what lies behind it more.
+		const double Glass = 0.6 * Glow.Scattered.GetLuminance() * 3.67 * FMath::Pow(1.0 + 100.0 * FMath::Square(FMath::Sin(Off) - Glow.FieldSine), -0.75);
+
+		TestTrue(FString::Printf(TEXT("The glass at %.0f nits, the shaft before it at %.0f"), Glass, Shaft), Glass > Shaft);
+	});
+
 	It(TEXT("comes back to where it was as the show starts over, so no wisp jumps"), [this]() {
 		// Every layer drifts whole blocks and its swirls make whole turns in the time the layout names.
 		TestEqual(TEXT("The air's loop, seconds"), static_cast<double>(StageAirLayout::AirLoopSeconds), Score::LoopSeconds);

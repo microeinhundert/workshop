@@ -115,9 +115,9 @@ What a lit head's front lens looks like from outside its beam rests on two estim
 | The group behind the glass                                   | 3,900 to 4,500 |
 | The bright edge of that group                                | 9,300          |
 | The source's image, where it is seen                         | 14,000         |
-| The shaft before all of them (no estimate of the lens in it) | 870            |
+| The shaft before all of them (no estimate of the lens in it) | 730            |
 
-The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, clipped white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
+The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the stage's lip (0.017 a metre) throws 0.165 a steradian toward that viewer over the 0.31 m he looks through the beam, about 730 nits, clipped white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
 
 Each View's camera is exposed for what it frames, and ridden with the show, as the [design sheet](../../docs/rebuild-plan.md#4-decisions) has it (decision 18):
 

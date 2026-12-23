@@ -56,7 +56,8 @@ namespace
 			 "split, 4 the iris closed down, 5 the heavy frost, 6 the circular prism over a rotating gobo, 7 the linear prism, 8 the framing blades, 9 the animation wheel, 10 a 10 Hz strobe, 11 the "
 			 "focus pulled to 3 m, 12 every head lit with a rotating gobo and the circular prism, 13 every head lit with an open gate (the discs the images are measured against), 14 as 12 with the gobo turned "
 			 "to as many angles as the atlas has tiles (every slot of the light function atlas the heads may take), 15 the middle apron head alone, straight up and open, 16 as 15 through a rotating gobo and "
-			 "the circular prism (the pair `npm run compare:shafts` measures); 0, the default, the show as programmed."));
+			 "the circular prism (the pair `npm run compare:shafts` measures), 17 the same head as a photographer takes one close by: deep amber, a tenth of its light, leaning to house right; 0, the "
+			 "default, the show as programmed."));
 
 	/**
 	 * Which rows of heads shine, to see which of them lights what.
@@ -74,6 +75,11 @@ namespace
 	 * The showcase of the same head through a rotating gobo and the circular prism, to set beside the open one.
 	 */
 	constexpr int32 LoneShaftThroughImages = 16;
+
+	/**
+	 * The showcase of the same head as a photographer takes one close by from house left, its beam going up and away.
+	 */
+	constexpr int32 LoneShaftPhotographed = 17;
 
 	/**
 	 * That head: the apron's middle one, whose beam rises before the dark sides of the hall.
@@ -196,6 +202,17 @@ namespace
 					State.PrismInsertion = 1.0;
 				}
 
+				break;
+
+			case LoneShaftPhotographed:
+				// As much light as a photographer's exposure of a head at full leaves in a View's.
+				State = FFixtureState();
+				State.Dimmer = Index == LoneShaftHead ? RigLights::DimmerFor(0.1) : 0.0;
+				State.Zoom = Personalities::Profile.NarrowestZoom;
+				State.Pan = 90.0;
+				State.Tilt = 20.0;
+				State.Magenta = 0.85;
+				State.Yellow = 1.0;
 				break;
 
 			default:

@@ -415,7 +415,7 @@ void TestShowcaseOfOne(IConsoleVariable& Optics)
 	TestEqual(TEXT("The variable's default"), Optics.GetInt(), 0);
 	TestLightsShow(41.75);
 
-	for (const int32 Showcase : {15, 16})
+	for (const int32 Showcase : {15, 16, 17})
 	{
 		Optics.Set(Showcase, ECVF_SetByCode);
 		Show(Perihelion::Score::FrameAt(41.75));
