@@ -721,11 +721,20 @@ namespace Perihelion::HallModels
 		}
 
 		// The wall toward the audience floor, and the one that closes the upper tier's rows behind it.
-		Beside(FVector(Inner + Thickness / 2.0, (TierHeight - 0.65) / 2.0, (Front + StandStart) / 2.0), FVector(Thickness, TierHeight - 0.65, StandStart - Front), 0.008, ESurface::Concrete);
+		for (double Low = 0.0; Low < TierHeight - 0.65; Low += Storey)
+		{
+			const double High = FMath::Min(Low + Storey - Joint, TierHeight - 0.65);
+			Beside(FVector(Inner + Thickness / 2.0, (Low + High) / 2.0, (Front + StandStart) / 2.0), FVector(Thickness, High - Low, StandStart - Front), 0.008, ESurface::Concrete);
+		}
+
 		// Its edge stands behind the fascias' panels, not in their plane.
 		constexpr double Edge = 0.06;
 		Across({{Edge, 3.35}, {Outer, 3.35}, {Outer, TierHeight + TierWallTop(Outer)}, {UpperTier.Front(UpperTier.Rows), TierHeight + TierWallTop(Outer)}, {Edge, TierHeight + TierWallTop(Edge)}}, StandStart - 0.2, StandStart, ESurface::Concrete);
-		Beside(FVector((Inner + Outer) / 2.0, 0.1, (Front + StandStart) / 2.0), FVector(Outer - Inner, 0.2, StandStart - Front), 0.01, ESurface::Concrete);
+
+		for (int32 Column = 0; Column < Columns; ++Column)
+		{
+			Beside(FVector(Inner + (Column + 0.5) * Width, 0.1, (Front + StandStart) / 2.0), FVector(Width, 0.2, StandStart - Front), 0.01, ESurface::Concrete);
+		}
 
 		// The three fascias run on along the tower to its corner.
 		for (int32 Level = 0; Level < VenueLayout::BalconyCount; ++Level)
@@ -743,17 +752,20 @@ namespace Perihelion::HallModels
 		{
 			const FVector Foot(Side * (StandFront + (Z < 7.0 ? Inner : 0.0)), TierHeight + TierWallTop(Z < 7.0 ? Inner : 0.0) + 0.03, Z);
 			const FVector Head(Side * (StandFront + UpperTier.Front(UpperTier.Rows)), TierHeight + TierWallTop(Outer) + 0.03, Z);
-			Tower.Rod(Foot, Head, 0.03, static_cast<int32>(ESurface::Zinc));
+			Tube(Tower, Foot, Head, 0.03, ESurface::Zinc);
 			Tower.Rod(Head, FVector(Side * (StandFront + Outer), Head.Y, Z), 0.03, static_cast<int32>(ESurface::Zinc));
 		}
 
 		// The risers that feed the stage, up the wall beside the audience: a tray and the cables in it.
-		Beside(FVector(Inner + 2.6, 6.2, Front - 0.03), FVector(0.5, 12.0, 0.03), 0.003, ESurface::Zinc);
+		for (int32 Length = 0; Length < 4; ++Length)
+		{
+			Beside(FVector(Inner + 2.6, 1.7 + 3.0 * Length, Front - 0.03), FVector(0.5, 2.996, 0.03), 0.003, ESurface::Zinc);
+		}
 
 		for (int32 Cable = 0; Cable < 7; ++Cable)
 		{
 			const double X = Side * (StandFront + Inner + 2.42 + 0.06 * Cable);
-			Tower.Rod(FVector(X, 0.2, Front - 0.07), FVector(X, 12.1, Front - 0.07), 0.018 + 0.004 * (Cable % 3), static_cast<int32>(ESurface::Black));
+			Tube(Tower, FVector(X, 0.2, Front - 0.07), FVector(X, 12.1, Front - 0.07), 0.018 + 0.004 * (Cable % 3), ESurface::Black);
 		}
 
 		return Tower;
@@ -765,7 +777,23 @@ namespace Perihelion::HallModels
 		const double Top = TierHeight + TierWallTop(UpperTier.Back());
 		const double Depth = VenueLayout::HallEnd - BackStandFront - 0.6;
 		FPlanModel Core = FPlanModel::ForStructure();
-		Core.Block(FVector(StandFront + UpperTier.Back() / 2.0, Top / 2.0, BackStandFront + Depth / 2.0), FVector(UpperTier.Back(), Top, Depth), 0.01, static_cast<int32>(ESurface::Concrete));
+
+		// Precast panels a storey high, three across, sealed behind their joints.
+		constexpr double Seal = 0.03;
+		Bar(Core, FVector(StandFront + UpperTier.Back() / 2.0, Top / 2.0, BackStandFront + Depth / 2.0), FVector(UpperTier.Back() - 2.0 * Seal, Top - 2.0 * Seal, Depth - 2.0 * Seal), ESurface::Concrete);
+		constexpr int32 Across = 3;
+		constexpr double Storey = 3.35;
+		const double Width = UpperTier.Back() / Across;
+
+		for (int32 Column = 0; Column < Across; ++Column)
+		{
+			for (double Low = 0.0; Low < Top; Low += Storey)
+			{
+				const double High = FMath::Min(Low + Storey - Joint, Top);
+				Core.Block(FVector(StandFront + (Column + 0.5) * Width, (Low + High) / 2.0, BackStandFront + Depth / 2.0), FVector(Width - Joint, High - Low, Depth), 0.01, static_cast<int32>(ESurface::Concrete));
+			}
+		}
+
 		Bar(Core, FVector(StandFront + UpperTier.Back() / 2.0, Top + 0.03, BackStandFront + 0.12), FVector(UpperTier.Back(), 0.06, 0.3), ESurface::Zinc);
 
 		return Core;

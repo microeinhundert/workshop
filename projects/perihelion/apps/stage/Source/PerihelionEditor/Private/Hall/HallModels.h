@@ -109,6 +109,11 @@ namespace Perihelion::HallModels
 	void Bar(FPlanModel& Model, const FVector& Centre, const FVector& Size, ESurface Surface);
 
 	/**
+	 * A round tube from one point to another, built of pieces where it runs far (`FPlanModel::LongestWhole`).
+	 */
+	void Tube(FPlanModel& Model, const FVector& Start, const FVector& End, double Radius, ESurface Surface);
+
+	/**
 	 * A main truss at z 0: its chords, posts and diagonals in H sections, plates bolted over its nodes, its splices and
 	 * its bearings on the columns.
 	 */

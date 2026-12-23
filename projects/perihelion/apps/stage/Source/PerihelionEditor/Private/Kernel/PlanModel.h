@@ -115,9 +115,27 @@ namespace Perihelion
 		void Cable(TConstArrayView<FVector> Points, double Radius, int32 Material);
 
 		/**
+		 * How long a straight piece may be before it is built of several, metres. The graphics card measures the way to
+		 * a triangle wrong the longer and thinner it is, by 20 cm at 80 m, and the copy of a mesh it traces joins every
+		 * flat face into the longest triangles it can; a bay of a stand, 8 m long, stays whole.
+		 */
+		static constexpr double LongestWhole = 8.5;
+
+		/**
+		 * How long the pieces of a longer one are at most, metres.
+		 */
+		static constexpr double LongestPiece = 4.0;
+
+		/**
+		 * How far such pieces run into each other, metres.
+		 */
+		static constexpr double PieceOverlap = 0.01;
+
+		/**
 		 * A section drawn as a closed outline and run from one point to another, as rolled steel, a folded sheet or a
 		 * flight of terraces is, its ends capped and its hard edges kept. The outline's points are metres to the left
-		 * of the way from the start to the end and up along `Up`, wound either way.
+		 * of the way from the start to the end and up along `Up`, wound either way. A run over `LongestWhole` is built
+		 * of pieces.
 		 */
 		void Profile(TConstArrayView<FVector2D> Outline, const FVector& Start, const FVector& End, const FVector& Up, int32 Material);
 

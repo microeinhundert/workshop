@@ -97,6 +97,20 @@ namespace Perihelion::HallModels
 		Model.Profile(TArray<FVector2D>{{-X, -Y}, {X, -Y}, {X, Y}, {-X, Y}}, Centre - Half, Centre + Half, FVector::YAxisVector, static_cast<int32>(Surface));
 	}
 
+	void Tube(FPlanModel& Model, const FVector& Start, const FVector& End, const double Radius, const ESurface Surface)
+	{
+		const double Length = FVector::Distance(Start, End);
+		const FVector Along = (End - Start) / Length;
+		const int32 Pieces = Length > FPlanModel::LongestWhole ? FMath::CeilToInt32(Length / FPlanModel::LongestPiece) : 1;
+
+		for (int32 Piece = 0; Piece < Pieces; ++Piece)
+		{
+			const double From = Piece == 0 ? 0.0 : Piece * Length / Pieces - FPlanModel::PieceOverlap;
+			const double To = Piece + 1 == Pieces ? Length : (Piece + 1) * Length / Pieces + FPlanModel::PieceOverlap;
+			Model.Rod(Start + From * Along, Start + To * Along, Radius, static_cast<int32>(Surface));
+		}
+	}
+
 	FPlanModel MainTruss()
 	{
 		constexpr int32 Steel = static_cast<int32>(ESurface::RoofSteel);
@@ -205,7 +219,7 @@ namespace Perihelion::HallModels
 		{
 			const FVector Foot(0.08 * Side, BottomChord + 0.3, -Side * Half);
 			const FVector Head(0.08 * Side, TopChord - 0.3, Side * Half);
-			Brace.Rod(Foot, Head, 0.07, static_cast<int32>(ESurface::RoofSteel));
+			Tube(Brace, Foot, Head, 0.07, ESurface::RoofSteel);
 
 			// The gusset each end is bolted to.
 			for (const FVector& End : {Foot, Head})
@@ -226,7 +240,7 @@ namespace Perihelion::HallModels
 		{
 			const FVector Middle(0.0, TopChord + 0.08 * Side, 0.0);
 			const FVector Reach(Side * Half.X, 0.0, Half.Z);
-			Brace.Rod(Middle - Reach, Middle + Reach, 0.06, static_cast<int32>(ESurface::RoofSteel));
+			Tube(Brace, Middle - Reach, Middle + Reach, 0.06, ESurface::RoofSteel);
 		}
 
 		return Brace;
@@ -342,20 +356,28 @@ namespace Perihelion::HallModels
 		constexpr double Depth = 0.045;
 		constexpr double RailSpacing = 2.7;
 		const double Half = VenueLayout::HallLength / 2.0;
-		const int32 Ribs = FMath::RoundToInt32(VenueLayout::HallLength / Pitch);
+		constexpr int32 Sheets = 12;
+		const double Width = VenueLayout::HallLength / Sheets;
+		const int32 Ribs = FMath::RoundToInt32(Width / Pitch);
 		FPlanModel Wall = FPlanModel::ForStructure();
 
-		// The sheet, its ribs upright; seen from above, the outline runs along the wall and out of the hall.
-		TArray<FVector2D> Outline;
-
-		for (int32 Rib = 0; Rib < Ribs; ++Rib)
+		// The sheets side by side, their ribs upright; seen from above, an outline runs along the wall and out of the
+		// hall.
+		for (int32 Sheet = 0; Sheet < Sheets; ++Sheet)
 		{
-			const double Start = Rib * Pitch - Half;
-			Outline.Append({FVector2D(Start, 0.0), FVector2D(Start + 0.55 * Pitch, 0.0), FVector2D(Start + 0.65 * Pitch, Depth), FVector2D(Start + 0.9 * Pitch, Depth)});
-		}
+			const double First = Sheet * Width - Half;
+			const double Last = First + Width;
+			TArray<FVector2D> Outline;
 
-		Outline.Append({FVector2D(Half, 0.0), FVector2D(Half, Depth + 0.08), FVector2D(-Half, Depth + 0.08)});
-		Wall.Profile(Outline, FVector(OuterWall, 0.0, 0.0), FVector(OuterWall, DeckHeight, 0.0), FVector::XAxisVector, static_cast<int32>(ESurface::Liner));
+			for (int32 Rib = 0; Rib < Ribs; ++Rib)
+			{
+				const double Start = First + Rib * Pitch;
+				Outline.Append({FVector2D(Start, 0.0), FVector2D(Start + 0.55 * Pitch, 0.0), FVector2D(Start + 0.65 * Pitch, Depth), FVector2D(Start + 0.9 * Pitch, Depth)});
+			}
+
+			Outline.Append({FVector2D(Last, 0.0), FVector2D(Last, Depth + 0.08), FVector2D(First, Depth + 0.08)});
+			Wall.Profile(Outline, FVector(OuterWall, 0.0, 0.0), FVector(OuterWall, DeckHeight, 0.0), FVector::XAxisVector, static_cast<int32>(ESurface::Liner));
+		}
 
 		for (double Height = RailSpacing; Height < DeckHeight; Height += RailSpacing)
 		{

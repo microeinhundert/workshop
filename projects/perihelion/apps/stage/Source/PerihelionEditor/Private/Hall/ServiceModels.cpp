@@ -225,7 +225,7 @@ namespace Perihelion::HallModels
 		const double Half = VenueLayout::HallLength / 2.0;
 		const double Height = DeckHeight - 0.3 - 0.12;
 		FPlanModel Branch = FPlanModel::ForStructure();
-		Branch.Rod(FVector(0.0, Height, -Half + 0.3), FVector(0.0, Height, Half - 0.3), Pipe, static_cast<int32>(ESurface::Zinc));
+		Tube(Branch, FVector(0.0, Height, -Half + 0.3), FVector(0.0, Height, Half - 0.3), Pipe, ESurface::Zinc);
 
 		for (int32 Head = 0; Head < FMath::RoundToInt32(VenueLayout::HallLength / HeadSpacing); ++Head)
 		{

@@ -52,9 +52,10 @@ namespace Perihelion::SurfaceLayout
 
 	/**
 	 * Lays out a piece extruded along the z axis from a closed outline (centimetres): each face of the outline by the
-	 * length along z and the way round the outline, the two ends projected flat.
+	 * length along z and the way round the outline, the two ends projected flat. The piece is part of a run of a whole
+	 * length and starts at a distance along it, so the layout runs on from one piece to the next.
 	 */
-	void LayOutExtruded(UE::Geometry::FDynamicMesh3& Mesh, TConstArrayView<FVector2d> Outline);
+	void LayOutExtruded(UE::Geometry::FDynamicMesh3& Mesh, TConstArrayView<FVector2d> Outline, double From, double Whole);
 
 	/**
 	 * Lays out a ring about the z axis of a radius and a tube radius (centimetres): around the ring and around its

@@ -400,17 +400,28 @@ namespace Perihelion
 
 		// A run along one of the plan's axes needs no cuts: its facets' bounds are as thin as they are.
 		const bool bIsOnAxis = Along.GetAbsMax() > 1.0 - UE_DOUBLE_KINDA_SMALL_NUMBER;
-		const int32 Cuts = bIsOnAxis ? 1 : FMath::Max(1, FMath::CeilToInt32(Length / (Detail.SegmentLength * Unit)));
+		const int32 Pieces = Length > LongestWhole * Unit ? FMath::CeilToInt32(Length / (LongestPiece * Unit)) : 1;
+		const double Step = Length / Pieces;
+		const FQuat Turn = FRotationMatrix::MakeFromZY(Along, Up).ToQuat();
 
-		UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendSimpleExtrudePolygon(Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Section, static_cast<float>(Length), Cuts + 1, true, EGeometryScriptPrimitiveOriginMode::Base, Target->Debug());
+		for (int32 Each = 0; Each < Pieces; ++Each)
+		{
+			// Pieces run a centimetre into each other, so no light passes between them; the ends stay where they are.
+			const double From = Each == 0 ? 0.0 : Each * Step - PieceOverlap * Unit;
+			const double To = Each + 1 == Pieces ? Length : (Each + 1) * Step + PieceOverlap * Unit;
+			const int32 Cuts = bIsOnAxis ? 1 : FMath::Max(1, FMath::CeilToInt32((To - From) / (Detail.SegmentLength * Unit)));
 
-		FGeometryScriptSplitNormalsOptions Split;
-		Split.OpeningAngleDeg = HardEdgeDegrees;
-		UGeometryScriptLibrary_MeshNormalsFunctions::ComputeSplitNormals(Piece->Get(), Split, FGeometryScriptCalculateNormalsOptions(), Target->Debug());
-		Piece->Get()->EditMesh([&Section](UE::Geometry::FDynamicMesh3& Mesh) {
-			SurfaceLayout::LayOutExtruded(Mesh, Section);
-		});
-		AddPiece(FTransform(FRotationMatrix::MakeFromZY(Along, Up).ToQuat(), Start * Unit));
+			UGeometryScriptLibrary_MeshPrimitiveFunctions::AppendSimpleExtrudePolygon(
+				Piece->Get(), PrimitiveOptions(Material), FTransform::Identity, Section, static_cast<float>(To - From), Cuts + 1, true, EGeometryScriptPrimitiveOriginMode::Base, Target->Debug());
+
+			FGeometryScriptSplitNormalsOptions Split;
+			Split.OpeningAngleDeg = HardEdgeDegrees;
+			UGeometryScriptLibrary_MeshNormalsFunctions::ComputeSplitNormals(Piece->Get(), Split, FGeometryScriptCalculateNormalsOptions(), Target->Debug());
+			Piece->Get()->EditMesh([&Section, From, Length](UE::Geometry::FDynamicMesh3& Mesh) {
+				SurfaceLayout::LayOutExtruded(Mesh, Section, From, Length);
+			});
+			AddPiece(FTransform(Turn, Start * Unit + From * Along));
+		}
 	}
 
 	void FPlanModel::Plane(const FVector2D& Size, const FTransform& Placement, const int32 Material, const int32 StepsAcross, const int32 StepsUp)

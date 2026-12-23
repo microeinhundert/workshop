@@ -10,6 +10,7 @@
 #include "StaticMeshResources.h"
 
 #include "Crowd/PosedMeshComponent.h"
+#include "HallLayout.h"
 #include "LaserBeams.h"
 #include "Light/LightReachCheck.h"
 #include "Light/LightStops.h"
@@ -316,6 +317,48 @@ private:
 				}
 
 				TestTrue(TEXT("Trusses"), Trusses > 8);
+			});
+
+			It(TEXT("is no piece of the hall drawn to it so either: no triangle of one over 9 m long is under 5 cm wide"), [this]() {
+				TSet<const UStaticMesh*> Seen;
+
+				for (const UStaticMeshComponent* const Component : TInlineComponentArray<UStaticMeshComponent*>(Stage))
+				{
+					const UStaticMesh* const Mesh = Component->bVisibleInRayTracing ? Component->GetStaticMesh() : nullptr;
+					const FStaticMeshRayTracingProxy* const Copy = Mesh && Mesh->GetRenderData() ? Mesh->GetRenderData()->RayTracingProxy : nullptr;
+					const bool bIsHalls = Mesh && HallLayout::Pieces().ContainsByPredicate([Mesh](const HallLayout::FPiece& Piece) {
+						return Piece.Mesh == Mesh->GetName();
+					});
+
+					if (!bIsHalls || Seen.Contains(Mesh) || !Copy || Copy->LODs.IsEmpty() || !Copy->LODs[0].IndexBuffer || !Copy->LODs[0].VertexBuffers)
+					{
+						continue;
+					}
+
+					Seen.Add(Mesh);
+					const FPositionVertexBuffer& Points = Copy->LODs[0].VertexBuffers->PositionVertexBuffer;
+					TArray<uint32> Indices;
+					Copy->LODs[0].IndexBuffer->GetCopy(Indices);
+					double Longest = 0.0;
+
+					for (int32 Corner = 0; Corner + 2 < Indices.Num(); Corner += 3)
+					{
+						const FVector One(Points.VertexPosition(Indices[Corner]));
+						const FVector Two(Points.VertexPosition(Indices[Corner + 1]));
+						const FVector Three(Points.VertexPosition(Indices[Corner + 2]));
+						const double Edge = FMath::Max3(FVector::Dist(One, Two), FVector::Dist(Two, Three), FVector::Dist(Three, One));
+						const double Width = FVector::CrossProduct(Two - One, Three - One).Size() / FMath::Max(Edge, UE_DOUBLE_SMALL_NUMBER);
+
+						if (Width < 0.05 * StageSpace::CentimetresPerMetre)
+						{
+							Longest = FMath::Max(Longest, Edge);
+						}
+					}
+
+					TestTrue(FString::Printf(TEXT("%s's longest sliver, %.1f m"), *Mesh->GetName(), Longest / StageSpace::CentimetresPerMetre), Longest < 9.0 * StageSpace::CentimetresPerMetre);
+				}
+
+				TestTrue(TEXT("Copies"), Seen.Num() > 20);
 			});
 
 			It(TEXT("is told apart, ray by ray, from reaches that miss it or end beside it"), [this]() {

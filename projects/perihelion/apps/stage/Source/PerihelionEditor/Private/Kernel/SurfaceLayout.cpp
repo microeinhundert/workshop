@@ -311,7 +311,7 @@ namespace Perihelion::SurfaceLayout
 		Writer.Unmirror();
 	}
 
-	void LayOutExtruded(UE::Geometry::FDynamicMesh3& Mesh, const TConstArrayView<FVector2d> Outline)
+	void LayOutExtruded(UE::Geometry::FDynamicMesh3& Mesh, const TConstArrayView<FVector2d> Outline, const double From, const double Whole)
 	{
 		TArray<double> Lengths = {0.0};
 		FBox2d Section(ForceInit);
@@ -322,7 +322,7 @@ namespace Perihelion::SurfaceLayout
 			Section += Outline[Point];
 		}
 
-		const double Length = FMath::Max(Mesh.GetBounds().Max.Z, UE_DOUBLE_SMALL_NUMBER);
+		const double Length = FMath::Max(Whole, UE_DOUBLE_SMALL_NUMBER);
 		FLayoutWriter Writer(Mesh);
 
 		for (const int32 Triangle : Mesh.TriangleIndicesItr())
@@ -345,8 +345,8 @@ namespace Perihelion::SurfaceLayout
 			for (int32 Corner = 0; Corner < 3; ++Corner)
 			{
 				const double Round = Lengths[Edge] + FVector2d::Distance(Outline[Edge], FVector2d(Points[Corner].X, Points[Corner].Y));
-				Corners.Metres[Corner] = FVector2f(FVector2d(Points[Corner].Z, Round) / StageSpace::CentimetresPerMetre);
-				Corners.Piece[Corner] = FVector2f(Points[Corner].Z / Length, Round / Lengths.Last());
+				Corners.Metres[Corner] = FVector2f(FVector2d(From + Points[Corner].Z, Round) / StageSpace::CentimetresPerMetre);
+				Corners.Piece[Corner] = FVector2f((From + Points[Corner].Z) / Length, Round / Lengths.Last());
 			}
 
 			// A chart of its own for each face of the outline, so the way round starts anew nowhere but at the seam.

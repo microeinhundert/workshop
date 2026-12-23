@@ -5,6 +5,7 @@
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
 #include "DynamicMeshToMeshDescription.h"
 #include "GeometryScript/MeshPrimitiveFunctions.h"
+#include "Selections/MeshConnectedComponents.h"
 #include "StaticMeshAttributes.h"
 #include "UDynamicMesh.h"
 #include "UObject/Package.h"
@@ -312,12 +313,40 @@ void FPlanModelSpec::Define()
 			}
 		});
 
+		It(TEXT("are built of pieces of 4 m at most where they run far, each apart from the next, their layout running on"), [this, Finishes]() {
+			const TArray<FVector2D> Outline = {{-0.1, -0.1}, {0.1, -0.1}, {0.1, 0.1}, {-0.1, 0.1}};
+			FPlanModel Far = FPlanModel::ForStructure();
+			Far.Profile(Outline, FVector(-49.0, 0.0, 0.0), FVector(49.0, 0.0, 0.0), FVector::YAxisVector, 0);
+			const FBox Bounds = MeshFacts::PlanBounds(Far);
+			TestEqual(TEXT("From"), Bounds.Min.X, -49.0, 1e-4);
+			TestEqual(TEXT("To"), Bounds.Max.X, 49.0, 1e-4);
+
+			UE::Geometry::FMeshConnectedComponents Pieces(&Far.Mesh());
+			Pieces.FindConnectedTriangles();
+			TestEqual(TEXT("Pieces"), Pieces.Num(), 25);
+
+			for (const UE::Geometry::FMeshConnectedComponents::FComponent& Piece : Pieces)
+			{
+				UE::Geometry::FAxisAlignedBox3d Reach;
+
+				for (const int32 Triangle : Piece.Indices)
+				{
+					Reach.Contain(Far.Mesh().GetTriBounds(Triangle));
+				}
+
+				TestTrue(FString::Printf(TEXT("A piece of %.2f m"), Reach.Width() / StageSpace::CentimetresPerMetre), Reach.Width() <= 4.1 * StageSpace::CentimetresPerMetre);
+			}
+
+			// Its ends, laid out flat about their middle, reach half the section past the start.
+			TestEqual(TEXT("The layout along it"), UvRange(MoveTemp(Far).InWorld(Finishes)).GetSize().X, 98.0, 0.15);
+		});
+
 		It(TEXT("are cut along a slanting run, so ray tracing bounds it in short boxes, and left whole along the plan's axes"), [this]() {
 			const TArray<FVector2D> Outline = {{-0.1, -0.1}, {0.1, -0.1}, {0.1, 0.1}, {-0.1, 0.1}};
 			FPlanModel Slanting = FPlanModel::ForStructure();
 			FPlanModel Level = FPlanModel::ForStructure();
 			Slanting.Profile(Outline, FVector::ZeroVector, FVector(6.0, 7.4, 0.0), FVector::ZAxisVector, 0);
-			Level.Profile(Outline, FVector::ZeroVector, FVector(98.0, 0.0, 0.0), FVector::YAxisVector, 0);
+			Level.Profile(Outline, FVector::ZeroVector, FVector(8.0, 0.0, 0.0), FVector::YAxisVector, 0);
 			double Longest = 0.0;
 
 			for (const int32 Triangle : Slanting.Mesh().TriangleIndicesItr())
