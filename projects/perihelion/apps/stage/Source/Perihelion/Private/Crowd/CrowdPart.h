@@ -105,6 +105,11 @@ private:
 		int32 Draw = INDEX_NONE;
 
 		/**
+		 * The track they play on (`CrowdMotion::TracksOf`).
+		 */
+		int32 Track = INDEX_NONE;
+
+		/**
 		 * Their instance in it, invalid while they are drawn in full.
 		 */
 		FPrimitiveInstanceId Instance;

@@ -86,6 +86,11 @@ namespace Perihelion::CrowdMotion
 		constexpr double TimingSpread = 0.06;
 
 		/**
+		 * How far apart two people who move in step pass unnoticed, metres.
+		 */
+		constexpr double StepReach = 3.0;
+
+		/**
 		 * What a track decides to do on one beat.
 		 */
 		struct FDecision
@@ -223,23 +228,47 @@ namespace Perihelion::CrowdMotion
 		return Characters[Track];
 	}
 
-	int32 TrackOf(const CrowdLayout::FPerson& Person, const int32 PersonIndex)
+	TArray<int32> TracksOf(const TConstArrayView<CrowdLayout::FPerson> People)
 	{
-		const int32 First = BandOf(Person.Position.Z) * TracksPerBand;
+		TArray<int32> Tracks;
+		TMap<FIntPoint, TArray<int32>> Cells;
 
-		if (Person.bIsWorking)
+		for (int32 Index = 0; Index < People.Num(); ++Index)
 		{
-			int32 Calmest = First + PhoneTracksPerBand;
+			const CrowdLayout::FPerson& Person = People[Index];
+			const int32 First = BandOf(Person.Position.Z) * TracksPerBand + (Person.bHoldsPhone ? 0 : PhoneTracksPerBand);
+			const int32 Count = Person.bHoldsPhone ? PhoneTracksPerBand : TracksPerBand - PhoneTracksPerBand;
+			const FIntPoint Cell(FMath::FloorToInt32(Person.Position.X / StepReach), FMath::FloorToInt32(Person.Position.Z / StepReach));
+			TStaticArray<double, TracksPerBand> Nearest(InPlace, StepReach);
 
-			for (int32 Track = Calmest + 1; Track < First + TracksPerBand; ++Track)
+			for (int32 Beside = 0; Beside < 9; ++Beside)
 			{
-				Calmest = Character(Track).Eagerness < Character(Calmest).Eagerness ? Track : Calmest;
+				const TArray<int32>* const Neighbours = Cells.Find(Cell + FIntPoint(Beside % 3 - 1, Beside / 3 - 1));
+
+				for (const int32 Other : Neighbours ? MakeArrayView(*Neighbours) : TConstArrayView<int32>())
+				{
+					if (const int32 Among = Tracks[Other] - First; Among >= 0 && Among < Count)
+					{
+						Nearest[Among] = FMath::Min(Nearest[Among], FVector::Dist2D(FVector(Person.Position.X, Person.Position.Z, 0.0), FVector(People[Other].Position.X, People[Other].Position.Z, 0.0)));
+					}
+				}
 			}
 
-			return Calmest;
+			// Those as far as each other take their turn, so every track finds its share of the band.
+			int32 Chosen = Index % Count;
+
+			for (int32 Turn = 1; Turn < Count; ++Turn)
+			{
+				const int32 Among = (Index + Turn) % Count;
+				const bool bIsBetter = Person.bIsWorking ? Character(First + Among).Eagerness < Character(First + Chosen).Eagerness : Nearest[Among] > Nearest[Chosen];
+				Chosen = bIsBetter ? Among : Chosen;
+			}
+
+			Tracks.Add(First + Chosen);
+			Cells.FindOrAdd(Cell).Add(Index);
 		}
 
-		return Person.bHoldsPhone ? First + PersonIndex % PhoneTracksPerBand : First + PhoneTracksPerBand + PersonIndex % (TracksPerBand - PhoneTracksPerBand);
+		return Tracks;
 	}
 
 	int32 KindIndexOf(const int32 Track)

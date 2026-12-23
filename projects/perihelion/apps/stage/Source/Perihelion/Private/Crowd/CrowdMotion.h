@@ -168,10 +168,11 @@ namespace Perihelion::CrowdMotion
 	const FTrackCharacter& Character(int32 Track);
 
 	/**
-	 * The track a person of the layout plays on: one of their band's, a phone holder's track exactly when they hold a
-	 * phone, spread evenly over the band's tracks of that kind; someone at work, on the calmest of them.
+	 * The track each of the people of the layout plays on, in their order: one of their band's, a phone holder's track
+	 * exactly when they hold a phone, and of those the one whose nearest player stands farthest, so nobody moves in
+	 * step with a neighbour; someone at work, on the calmest.
 	 */
-	int32 TrackOf(const CrowdLayout::FPerson& Person, int32 PersonIndex);
+	TArray<int32> TracksOf(TConstArrayView<CrowdLayout::FPerson> People);
 
 	/**
 	 * The tracks of one kind, phone holders' or not, of the whole floor: each crowd mesh, with a phone or without,

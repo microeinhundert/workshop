@@ -218,6 +218,7 @@ bool UPerihelionCrowdPart::Lay()
 	// Every person onto their body's mesh, on their track, wearing their look.
 	PhonesByTrack.SetNum(CrowdMotion::TrackCount);
 	PersonDraws.SetNum(People.Num());
+	const TArray<int32> PlayedTracks = CrowdMotion::TracksOf(People);
 	TArray<TArray<FTransform>> Transforms;
 	TArray<TArray<int32>> Tracks;
 	TArray<TArray<int32>> Owners;
@@ -228,11 +229,12 @@ bool UPerihelionCrowdPart::Lay()
 	for (int32 Index = 0; Index < People.Num(); ++Index)
 	{
 		const int32 Draw = DrawOf(People[Index]);
-		const int32 Track = CrowdMotion::TrackOf(People[Index], Index);
+		const int32 Track = PlayedTracks[Index];
 		Transforms[Draw].Add(PersonTransform(Index));
 		Tracks[Draw].Add(CrowdMotion::KindIndexOf(Track));
 		Owners[Draw].Add(Index);
 		PersonDraws[Index].Draw = Draw;
+		PersonDraws[Index].Track = Track;
 
 		if (People[Index].bHoldsPhone)
 		{
@@ -487,7 +489,7 @@ void UPerihelionCrowdPart::StepBack(const int32 Slot)
 	const int32 Person = Standing[Slot];
 	FPersonDraw& Drawn = PersonDraws[Person];
 	const FBodyDraw& Draw = Draws[Drawn.Draw];
-	const int32 Track = CrowdMotion::TrackOf(People[Person], Person);
+	const int32 Track = PersonDraws[Person].Track;
 	TStaticArray<float, CrowdLayout::LookCount> Look = People[Person].Look;
 	Look[static_cast<int32>(EPerihelionCrowdLook::ScreenLevel)] = FMath::Max(Shown[Track].ScreenLevel, 0.0f);
 
@@ -501,7 +503,7 @@ void UPerihelionCrowdPart::StepBack(const int32 Slot)
 void UPerihelionCrowdPart::Pose(const int32 Slot)
 {
 	const int32 Person = Standing[Slot];
-	const int32 Track = CrowdMotion::TrackOf(People[Person], Person);
+	const int32 Track = PersonDraws[Person].Track;
 	UPerihelionPosedMeshComponent& Close = *ClosePeople[Slot];
 	Draws[PersonDraws[Person].Draw].Pose->Evaluate(Poses[Track], CrowdMotion::Character(Track).bIsMirrored, Close.BoneSpaceTransforms);
 	Close.ShowPose();
