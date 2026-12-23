@@ -20,10 +20,19 @@ const LOSING_CODE = [
   'Effect.try({ catch: (cause) => known(cause) ?? Failed.make({ message: thrownText(cause) }), try: load });',
   'Effect.try({ catch: (cause) => Cause.fail(isMissing(cause) ? Failed.make({ cause }) : Failed.make({ message: thrownText(cause) })), try: load });',
   'const failed = (cause) => { return isMissing(cause) ? Absent.make({ cause }) : Failed.make({ message: thrownText(cause) }); }; Effect.try({ catch: (cause) => failed(cause), try: load });',
-  "Effect.try({ catch: (cause) => PlatformError.systemError({ _tag: 'Unknown', description: thrownText(cause), method: 'load', module: 'Site' }), try: load });",
   'Effect.try({ catch: (cause) => Failed.make({ reason: Refused.make({ message: thrownText(cause) }) }), try: load });',
   'Effect.try({ catch: (cause) => Failed.make({ reason: isMissing(cause) ? Absent.make({ path }) : Refused.make({ cause }) }), try: load });',
   "const Failed = Schema.TaggedError()('Failed', { message: Schema.String }); Effect.try({ catch: (cause) => Failed.make({ message: thrownText(cause) }), try: load });",
+];
+
+/**
+ * Handlers that leave what was thrown out of a failure of Effect's own platform, one report each.
+ */
+const LOSING_PLATFORM_CODE = [
+  "Effect.try({ catch: (cause) => PlatformError.badArgument({ description: thrownText(cause), method: 'load', module: 'Site' }), try: load });",
+  "Effect.try({ catch: (cause) => new PlatformError.SystemError({ _tag: 'Unknown', description: thrownText(cause), method: 'load', module: 'Site' }), try: load });",
+  "const failed = (cause) => PlatformError.systemError({ _tag: 'Unknown', description: thrownText(cause), method: 'load', module: 'Site' }); Effect.try({ catch: (cause) => failed(cause), try: load });",
+  "const failed = (cause) => PlatformError.systemError({ _tag: 'Unknown', description: thrownText(cause), method: 'load', module: 'Site' }); Effect.try({ catch: failed, try: load });",
 ];
 
 /**
@@ -65,6 +74,38 @@ describe('house/no-discarded-failure-cause', () => {
             ],
           };
         }),
+        ...Array.map(LOSING_PLATFORM_CODE, (code) => {
+          return {
+            code,
+            errors: [
+              {
+                messageId: 'lostPlatformCause',
+              },
+            ],
+          };
+        }),
+        {
+          code: "Effect.try({ catch: (cause) => PlatformError.systemError({ _tag: 'Unknown', description: thrownText(cause), method: 'load', module: 'Site' }), try: load });",
+          errors: [
+            {
+              message:
+                'This failure does not hold what was thrown, so its stack and the cause it wraps are lost. Pass the thrown value as the `cause` the constructor of a `PlatformError` takes. Where there is nothing to keep, as in a failure that is one of the outcomes the caller expects or whose message says it all, say so in the comment that disables this rule here.',
+            },
+          ],
+          name: 'a failure of the platform, whose cause is an option of its constructor and no field to declare, with the message whole',
+        },
+        {
+          code: "Effect.try({ catch: (cause) => isMissing(cause) ? Absent.make({ path }) : PlatformError.systemError({ _tag: 'Unknown', method: 'load', module: 'Site' }), try: load });",
+          errors: [
+            {
+              messageId: 'lostCause',
+            },
+            {
+              messageId: 'lostPlatformCause',
+            },
+          ],
+          name: 'each branch in the words of its own failure',
+        },
         {
           code: 'Effect.tryPromise({\n  catch: (thrown) => {\n    if (isMissing(thrown)) {\n      return Absent.make({ path });\n    }\n\n    return Failed.make({ cause: thrown });\n  },\n  try: load,\n});',
           errors: [

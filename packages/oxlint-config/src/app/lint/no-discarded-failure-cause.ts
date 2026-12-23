@@ -308,7 +308,6 @@ export const noDiscardedFailureCause = defineRule({
         const findings = {
           discardedCause: discardingHandlers(references, node),
           droppedThrow: Option.toArray(droppedThrow(references, node)),
-          lostCause: lostCauses(references, node),
         };
 
         Array.forEach(Record.toEntries(findings), ([messageId, nodes]) => {
@@ -317,6 +316,13 @@ export const noDiscardedFailureCause = defineRule({
               messageId,
               node: found,
             });
+          });
+        });
+
+        Array.forEach(lostCauses(references, node), (lost) => {
+          context.report({
+            messageId: lost.isPlatform ? 'lostPlatformCause' : 'lostCause',
+            node: lost.node,
           });
         });
       },
@@ -333,6 +339,8 @@ export const noDiscardedFailureCause = defineRule({
         'This handler does not read what it is given, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
       lostCause:
         'This failure does not hold what was thrown, so its stack and the cause it wraps are lost. Give the failure the thrown value as its `cause`, declared with `ServerOnlyCause` of `@microeinhundert/effect-kit`, which never encodes it. Where there is nothing to keep, as in a failure that is one of the outcomes the caller expects or whose message says it all, say so in the comment that disables this rule here.',
+      lostPlatformCause:
+        'This failure does not hold what was thrown, so its stack and the cause it wraps are lost. Pass the thrown value as the `cause` the constructor of a `PlatformError` takes. Where there is nothing to keep, as in a failure that is one of the outcomes the caller expects or whose message says it all, say so in the comment that disables this rule here.',
     },
     type: 'problem',
   },

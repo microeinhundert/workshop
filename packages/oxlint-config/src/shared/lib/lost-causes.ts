@@ -1,4 +1,4 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { calledDefinition, writtenValue } from './called-definition.ts';
@@ -8,7 +8,7 @@ import { isFunctionLike } from './local-definitions.ts';
 import { isNodeOfType } from './node-types.ts';
 import { constructedObject } from './object-constructions.ts';
 import { propertyValue } from './property-value.ts';
-import { isReferenceTo, type References } from './references.ts';
+import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { staticKeyName } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
@@ -93,9 +93,9 @@ const isWithoutCause = (references: References, failure: ESTree.Node): boolean =
 };
 
 /**
- * Whether a function of the file that a call calls builds such a failure. Only one call is followed.
+ * What a function of the file that a call calls builds without a `cause`. Only one call is followed.
  */
-const isWithoutCauseByHelper = (references: References, failure: ESTree.Node): boolean => {
+const builtByHelper = (references: References, failure: ESTree.Node): readonly ESTree.Node[] => {
   const { sourceCode } = references;
 
   return pipe(
@@ -103,17 +103,34 @@ const isWithoutCauseByHelper = (references: References, failure: ESTree.Node): b
     Option.flatMap((call) => {
       return calledDefinition(sourceCode, call);
     }),
-    Option.exists((helper) => {
-      const built = Array.flatMap(returnedExpressions(sourceCode, helper), (returned) => {
-        return givenFailures(references, returned);
-      });
-
-      return Array.some(built, (given) => {
-        return isWithoutCause(references, given);
-      });
+    Option.toArray,
+    Array.flatMap((helper) => {
+      return returnedExpressions(sourceCode, helper);
+    }),
+    Array.flatMap((returned) => {
+      return givenFailures(references, returned);
+    }),
+    Array.filter((given) => {
+      return isWithoutCause(references, given);
     }),
   );
 };
+
+/**
+ * Whether a call or a `new` builds a failure of Effect's own platform (`PlatformError.systemError(…)`), whose `cause`
+ * is an option of its constructor and no field a file declares.
+ */
+const isOfPlatform = (references: References, built: ESTree.Node): boolean => {
+  return isConstruction(built) && isReferenceStartingWith(references, built.callee, 'PlatformError.');
+};
+
+/**
+ * Where a failure does not hold what was thrown, and whether each one built there is of Effect's own platform.
+ */
+interface LostCause {
+  readonly isPlatform: boolean;
+  readonly node: ESTree.Node;
+}
 
 /**
  * Whether a node stands inside another.
@@ -139,7 +156,7 @@ const catchOf = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
 /**
  * The failures a handler gives that are built without a `cause`, themselves or by a function of the file.
  */
-const losingFailures = (references: References, handler: ESTree.Node): readonly ESTree.Node[] => {
+const losingFailures = (references: References, handler: ESTree.Node): readonly LostCause[] => {
   return pipe(
     handlerFunctions(references, handler),
     Array.flatMap((fn) => {
@@ -148,8 +165,17 @@ const losingFailures = (references: References, handler: ESTree.Node): readonly 
     Array.flatMap((returned) => {
       return givenFailures(references, returned);
     }),
-    Array.filter((failure) => {
-      return isWithoutCause(references, failure) || isWithoutCauseByHelper(references, failure);
+    Array.flatMap((node) => {
+      const built = isWithoutCause(references, node) ? [node] : builtByHelper(references, node);
+
+      const lost: LostCause = {
+        isPlatform: Array.every(built, (failure) => {
+          return isOfPlatform(references, failure);
+        }),
+        node,
+      };
+
+      return Array.map(Array.take(built, 1), Function.constant(lost));
     }),
   );
 };
@@ -158,7 +184,7 @@ const losingFailures = (references: References, handler: ESTree.Node): readonly 
  * Where the `catch` of a call of one of the {@link TRIES} builds a failure that does not hold what was thrown: each
  * such failure, built there or by a function of the file, or the handler where that is declared apart.
  */
-export const lostCauses = (references: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
+export const lostCauses = (references: References, call: ESTree.CallExpression): readonly LostCause[] => {
   if (!isReferenceTo(references, call.callee, TRIES)) {
     return [];
   }
@@ -166,12 +192,19 @@ export const lostCauses = (references: References, call: ESTree.CallExpression):
   return Array.flatMap(Option.toArray(catchOf(call)), (handler) => {
     const losing = losingFailures(references, handler);
 
-    const isApart = Array.some(losing, (failure) => {
-      return !isInside(handler, failure);
+    const isApart = Array.some(losing, ({ node }) => {
+      return !isInside(handler, node);
     });
 
     if (isApart) {
-      return Array.of(handler);
+      return [
+        {
+          isPlatform: Array.every(losing, ({ isPlatform }) => {
+            return isPlatform;
+          }),
+          node: handler,
+        },
+      ];
     }
 
     return losing;
