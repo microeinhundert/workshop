@@ -134,6 +134,17 @@ const NAMESPACE_IMPORT_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
+ * The module that tells a name of Effect from one of the language in a case of a rule's suite, and the test that
+ * compares Effect's exports with the globals, look names up in the global object, so they take that object whole.
+ */
+const GLOBAL_NAMES_EXEMPTION: Exemptions[number] = {
+  files: ['src/shared/lib/case-imports.ts', 'tests/shared/model/effect-constructors.test.ts'],
+  rules: {
+    'house/no-global-this': 'off',
+  },
+};
+
+/**
  * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit`, so it cannot depend on it: its tables stay
  * annotated tables, read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by
  * name takes one of two forms, since `Record<string, fn>` fails `house/readonly-types` and a widened read fails
@@ -244,6 +255,7 @@ export default defineConfig(
       PACKAGE_FILE_EXEMPTIONS,
       TERMINAL_TEXT_EXEMPTIONS,
       NAMESPACE_IMPORT_EXEMPTIONS,
+      GLOBAL_NAMES_EXEMPTION,
       RULE_PLUGIN_EXEMPTION,
       LOOKUP_TABLE_EXEMPTIONS,
       WIDENED_LOOKUP_EXEMPTIONS,

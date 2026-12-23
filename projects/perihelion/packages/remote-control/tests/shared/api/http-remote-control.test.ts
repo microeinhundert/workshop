@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
-import { bodyText, firstRequest, neverAnswering, scriptedFetch, stubClient, unexpectedAt } from '@microeinhundert/test-kit';
-import { Context, Effect, Fiber, Layer, Option, Schema, String } from 'effect';
+import { bodyText, type Fetcher, firstRequest, neverAnswering, scriptedFetch, stubClient, unexpectedAt } from '@microeinhundert/test-kit';
+import { Context, Effect, Fiber, Inspectable, Layer, Option, Schema, String } from 'effect';
 import { HttpClient } from 'effect/http';
 import { TestClock } from 'effect/testing';
 
@@ -13,7 +13,7 @@ import { REMOTE_ANSWER_DEADLINE, STAGE_ENDPOINT } from '#src/shared/model/remote
 /**
  * The connection over HTTP, sending through the given `fetch` stub.
  */
-const connectionThrough = Effect.fnUntraced(function* (fetch: typeof globalThis.fetch) {
+const connectionThrough = Effect.fnUntraced(function* (fetch: Fetcher) {
   const client = yield* stubClient(fetch);
   const services = yield* httpRemoteControlLayer(STAGE_ENDPOINT).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, client)), Layer.build);
 
@@ -56,7 +56,7 @@ describe('Remote Control over HTTP', () => {
 
       assert.strictEqual(request.url, 'http://127.0.0.1:30010/remote/object/call');
       assert.strictEqual(request.init?.method, 'PUT');
-      const sent = yield* decodeJson(globalThis.String(bodyText(request.init?.body)));
+      const sent = yield* decodeJson(Inspectable.toStringUnknown(bodyText(request.init?.body)));
 
       assert.deepStrictEqual(sent, CUE_CALL);
       assert.strictEqual(response.status, 200);

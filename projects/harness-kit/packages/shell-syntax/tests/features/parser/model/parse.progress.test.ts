@@ -25,7 +25,7 @@ const isUnseen = (character: string) => {
 const UNSEEN_CHARACTERS = pipe(
   Array.range(0, LAST_CODE_POINT),
   Array.filterMap((codePoint) => {
-    return Result.liftPredicate(globalThis.String.fromCodePoint(codePoint), isUnseen, Function.constVoid);
+    return Result.liftPredicate(String.String.fromCodePoint(codePoint), isUnseen, Function.constVoid);
   }),
 );
 

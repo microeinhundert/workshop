@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, Fiber, FileSystem, Function, Layer, Option, Path, pipe, String } from 'effect';
+import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Effect, Fiber, FileSystem, Function, Layer, Option, Path, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { awaitGateCall } from '#src/features/gate/lib/gate-await.ts';
@@ -151,7 +151,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
 
       assert.strictEqual(unknown, 2);
       assert.strictEqual(empty, 2);
-      assert.include(Array.join(Array.map(errors, globalThis.String), '\n'), 'no run started as test.1.2');
+      assert.include(printedText(errors), 'no run started as test.1.2');
     });
   });
 

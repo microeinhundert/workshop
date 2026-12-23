@@ -30,7 +30,7 @@ const generatorContentOf = (command: ChildProcess.Command, path: Path.Path) => {
     return Option.none<string>();
   }
 
-  const args = Array.map(command.args, globalThis.String);
+  const args = Array.map(command.args, String.String);
 
   return pipe(
     Array.head(args),
@@ -50,7 +50,7 @@ const savedListOf = (command: ChildProcess.Command) => {
     return Option.none<string>();
   }
 
-  return pipe(Array.map(command.args, globalThis.String), Array.findFirst(String.startsWith(SAVED_LIST_SWITCH)), Option.map(String.slice(SAVED_LIST_SWITCH.length)));
+  return pipe(Array.map(command.args, String.String), Array.findFirst(String.startsWith(SAVED_LIST_SWITCH)), Option.map(String.slice(SAVED_LIST_SWITCH.length)));
 };
 
 /**

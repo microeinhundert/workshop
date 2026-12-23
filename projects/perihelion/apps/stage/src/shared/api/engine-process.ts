@@ -96,7 +96,7 @@ const platformReason = ({ reason }: PlatformError.PlatformError) => {
       const target = Option.match(Option.fromUndefinedOr(systemError.pathOrDescriptor), {
         onNone: Function.constant(''),
         onSome: (pathOrDescriptor) => {
-          return ` on ${globalThis.String(pathOrDescriptor)}`;
+          return ` on ${String(pathOrDescriptor)}`;
         },
       });
 

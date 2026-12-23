@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { commandRuns } from '@microeinhundert/test-kit';
-import { Effect, Option, Ref } from 'effect';
+import { Effect, Inspectable, Option, Ref } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -68,8 +68,8 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(failureTag(run.exit), Option.some('CheckFailed'));
       assert.deepStrictEqual(run.lines, []);
       assert.lengthOf(run.errors, 1);
-      assert.include(String(run.errors[0]), '`@acme/gadgets` of the Project `gadgets` changed with no changeset covering it (packages/gadgets/src/index.ts)');
-      assert.include(String(run.errors[0]), '\nFix: ');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '`@acme/gadgets` of the Project `gadgets` changed with no changeset covering it (packages/gadgets/src/index.ts)');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '\nFix: ');
     });
   });
 });

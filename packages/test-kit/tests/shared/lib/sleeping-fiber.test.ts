@@ -1,4 +1,5 @@
 import { assert, it } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Deferred, Duration, Effect, Fiber, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -18,7 +19,7 @@ const defectOf = <Value, Requirements>(wait: Effect.Effect<Value, never, Require
   return wait.pipe(
     Effect.as(''),
     Effect.catchDefect((cause) => {
-      return Effect.succeed(globalThis.String(cause));
+      return Effect.succeed(thrownText(cause));
     }),
   );
 };

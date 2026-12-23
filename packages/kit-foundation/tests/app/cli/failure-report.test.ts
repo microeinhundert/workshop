@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertExitFailure } from '@effect/vitest/utils';
-import { Array, Cause, Config, Context, Effect, Exit, Layer, Option, Runtime, Schema, Struct } from 'effect';
+import { printedText } from '@microeinhundert/test-kit';
+import { Array, Cause, Config, Context, Effect, Exit, Inspectable, Layer, Option, Runtime, Schema, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { isUnreportedFailure, withFailureReport, withLayerFailureReport, withMessageReport } from '#src/app/cli/failure-report.ts';
@@ -45,7 +46,7 @@ describe('Failure report', () => {
 
       assertExitFailure(exit, Cause.die(defect));
       assert.lengthOf(errors, 1);
-      assert.include(String(errors[0]), 'the plan broke');
+      assert.include(Inspectable.toStringUnknown(errors[0]), 'the plan broke');
     });
   });
 
@@ -77,7 +78,7 @@ describe('Failure report', () => {
 
       assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('ConfigError'));
       assert.lengthOf(errors, 1);
-      assert.include(String(errors[0]), 'DEMO_KIT_NEVER_SET');
+      assert.include(Inspectable.toStringUnknown(errors[0]), 'DEMO_KIT_NEVER_SET');
     });
   });
 
@@ -101,7 +102,7 @@ describe('Failure report', () => {
     return Effect.gen(function* () {
       const lines = yield* reportOf(Effect.die('the staging folder vanished'));
 
-      assert.include(String(lines), 'the staging folder vanished');
+      assert.include(printedText(lines), 'the staging folder vanished');
     });
   });
 

@@ -70,7 +70,7 @@ const configuredSafetyMarkers = (option: Options[number] | undefined): readonly 
 const markerPattern = (markers: readonly string[]): RegExp => {
   const alternation = Array.join(Array.map(markers, RegExp.escape), '|');
 
-  return new RegExp.RegExp(globalThis.String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:\s*\S`, 'u');
+  return new RegExp.RegExp(String.String.raw`(?:^|[^\p{L}\p{N}_])(?:${alternation})\s*:\s*\S`, 'u');
 };
 
 /**

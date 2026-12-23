@@ -33,7 +33,7 @@ const lineOf = (cells: readonly string[]) => {
  */
 const rowLines = (rows: readonly ProfiledRow[]) => {
   return Array.map(rows, ({ event = '', frame, gpu, passes }) => {
-    return lineOf([event, '0.017', `${frame}`, `${gpu}`, ...Array.map(passes, globalThis.String)]);
+    return lineOf([event, '0.017', `${frame}`, `${gpu}`, ...Array.map(passes, String)]);
   });
 };
 

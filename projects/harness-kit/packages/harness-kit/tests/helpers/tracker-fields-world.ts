@@ -14,19 +14,19 @@ import { placedAt } from '#tests/helpers/project-repositories.ts';
 /**
  * A `twg` command line: global options between `twg` and its `jira` group.
  */
-const TWG = globalThis.String.raw`twg(?: +-{1,2}[a-z-]+(?: +[a-z]+)?)* +jira workitem`;
+const TWG = String.String.raw`twg(?: +-{1,2}[a-z-]+(?: +[a-z]+)?)* +jira workitem`;
 
 /**
  * What the stand-in Jira tracker reports as a write.
  */
 export const CAPABILITIES = {
   cliWritePatterns: [
-    RegExpTextSchema.make(globalThis.String.raw`jira issue (?:create|move|edit|assign)\b`),
-    RegExpTextSchema.make(globalThis.String.raw`pnpm run jira:write\b`),
+    RegExpTextSchema.make(String.String.raw`jira issue (?:create|move|edit|assign)\b`),
+    RegExpTextSchema.make(String.String.raw`pnpm run jira:write\b`),
     RegExpTextSchema.make(`${TWG} (?:create|create-bulk|update|transition|bulk-transition)\\b`),
-    RegExpTextSchema.make(globalThis.String.raw`curl\b.*-X ?(?:PUT|POST)\b.*rest/api/[0-9]+/issue`),
+    RegExpTextSchema.make(String.String.raw`curl\b.*-X ?(?:PUT|POST)\b.*rest/api/[0-9]+/issue`),
   ],
-  createPatterns: [RegExpTextSchema.make(globalThis.String.raw`jira issue create\b`), RegExpTextSchema.make(`${TWG} create`)],
+  createPatterns: [RegExpTextSchema.make(String.String.raw`jira issue create\b`), RegExpTextSchema.make(`${TWG} create`)],
   issueUrlTemplate: 'https://tracker.example/browse/{key}',
   keyPattern: RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+'),
   mcpWriteTools: ['mcp__atlassian__createJiraIssue', 'mcp__atlassian__editJiraIssue', 'mcp__atlassian__transitionJiraIssue'],

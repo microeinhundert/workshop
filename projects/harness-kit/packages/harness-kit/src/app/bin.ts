@@ -42,7 +42,7 @@ const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.
  */
 const reportUnloadable = (cause: unknown): void => {
   globalThis.process.stderr.write(
-    `harness-kit could not load its command line: ${globalThis.String(cause)}\nFix: A rebuild of the kit that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run \`npm run build -w @microeinhundert/harness-kit\` and run the command again.\n`,
+    `harness-kit could not load its command line: ${String(cause)}\nFix: A rebuild of the kit that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run \`npm run build -w @microeinhundert/harness-kit\` and run the command again.\n`,
   );
   globalThis.process.exitCode = 2;
 };

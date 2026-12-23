@@ -1,3 +1,4 @@
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Array, Effect, Predicate, Result, Schema, SchemaAST } from 'effect';
 
 import { StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
@@ -137,7 +138,7 @@ const requireObjectDocument = (schema: Schema.Top, side: string) => {
   const written = Result.try({
     catch: (cause) => {
       return StageFieldUnread.make({
-        message: `The ${side}’s schema of ${WHOLE} cannot be written as a JSON Schema document: ${globalThis.String(cause)}`,
+        message: `The ${side}’s schema of ${WHOLE} cannot be written as a JSON Schema document: ${thrownText(cause)}`,
       });
     },
     try: () => {

@@ -1,3 +1,4 @@
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Option, Path, type PlatformError } from 'effect';
 import { Url } from 'effect/http';
 
@@ -38,7 +39,7 @@ export const shippedWorkflowFile = Effect.fn('shippedWorkflowFile')(function* ()
 
   const specifier = yield* Effect.try({
     catch: (cause) => {
-      return shippedMissing(String(cause));
+      return shippedMissing(thrownText(cause));
     },
     try: () => {
       return import.meta.resolve('#workflow/release-kit.yml');

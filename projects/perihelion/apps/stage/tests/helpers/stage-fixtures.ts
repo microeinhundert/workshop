@@ -153,7 +153,7 @@ export const argumentsOf = (command: ChildProcess.Command) => {
     return [];
   }
 
-  return Array.map(command.args, globalThis.String);
+  return Array.map(command.args, String.String);
 };
 
 /**

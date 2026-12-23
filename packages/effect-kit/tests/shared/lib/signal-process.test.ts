@@ -165,12 +165,12 @@ layer(NodeServices.layer, {
     },
     {
       group: false,
-      id: globalThis.Number.NaN,
+      id: Number.Number.NaN,
       meant: 'no process',
     },
     {
       group: true,
-      id: globalThis.Number.POSITIVE_INFINITY,
+      id: Number.Number.POSITIVE_INFINITY,
       meant: 'no process',
     },
   ])('refuses the id $id (a group: $group), by which the system means $meant', ({ group, id }) => {

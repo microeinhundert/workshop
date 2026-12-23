@@ -20,7 +20,7 @@ const isolatedGit = Effect.gen(function* () {
   yield* fileSystem.writeFileString(globalConfig, '');
 
   yield* Effect.sync(() => {
-    globalThis.Object.assign(globalThis.process.env, {
+    Object.assign(globalThis.process.env, {
       GIT_CONFIG_GLOBAL: globalConfig,
       GIT_CONFIG_NOSYSTEM: '1',
     });

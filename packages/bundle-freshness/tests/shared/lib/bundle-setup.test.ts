@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { printedBy, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, FileSystem, Layer, Path, String } from 'effect';
+import { ConfigProvider, Effect, FileSystem, Layer, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { bundleProblemText, ensureBundle, type SetupBuild } from '#src/shared/lib/bundle-setup.ts';
@@ -86,7 +86,7 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
         ),
       );
 
-      assert.deepStrictEqual(Array.map(printed.logLines, globalThis.String), [
+      assert.deepStrictEqual(printed.logLines, [
         `${path.basename(root)}: rebuilding the stale bundle (\`npm run build\` shows the build output); the check found: dist is not current, run build: src/app/cli.ts differs from what dist/cli.mjs was built from, so run the build. This is no failure: the run reads ${path.basename(root)}'s build, and goes on once it is rebuilt.`,
       ]);
     });

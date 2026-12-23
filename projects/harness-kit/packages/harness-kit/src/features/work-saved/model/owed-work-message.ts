@@ -100,7 +100,7 @@ export const owedWorkObjection = (owed: readonly [OwedWork, ...OwedWork[]], remo
 
         const ahead = Result.match(status.ahead, {
           onFailure: printedReadFailure,
-          onSuccess: globalThis.String,
+          onSuccess: String,
         });
 
         return Array.join([status.root, status.branch, status.head, ahead, ...status.changed], '|');

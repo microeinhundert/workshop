@@ -1,5 +1,5 @@
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Cause, Effect, Exit, Function, Option, Predicate, Record, Ref, Schema, Struct, Tuple } from 'effect';
+import { Array, Cause, Effect, Exit, Function, Inspectable, Option, Predicate, Record, Ref, Schema, Struct, Tuple } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { repositoryCheck } from '#src/features/check/lib/repository-check.ts';
@@ -272,7 +272,7 @@ export const messageOf = <Value, Failure>(exit: Exit.Exit<Value, Failure>) => {
         return String(cause);
       }
 
-      return String(failure[CliError.userMessage]);
+      return Inspectable.toStringUnknown(failure[CliError.userMessage]);
     },
     onSuccess: Function.constant(''),
   });

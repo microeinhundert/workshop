@@ -1,5 +1,5 @@
 import { configurationReferencePage, type Keywords, propertiesOf, type SectionNaming } from '@microeinhundert/docs/generators';
-import { Array, Effect, Option, pipe, Record, String } from 'effect';
+import { Array, Effect, Inspectable, Option, pipe, Record, String } from 'effect';
 
 import type { ReleaseKitReference } from '#src/shared/model/release-kit-reference.ts';
 
@@ -26,7 +26,7 @@ const naming: SectionNaming = {
         return `## \`${path}\``;
       },
       onSome: (kind) => {
-        return `## \`${path}\` with \`kind: '${globalThis.String(kind)}'\``;
+        return `## \`${path}\` with \`kind: '${Inspectable.toStringUnknown(kind)}'\``;
       },
     });
   },

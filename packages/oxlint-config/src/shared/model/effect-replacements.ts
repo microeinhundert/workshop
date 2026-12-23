@@ -104,8 +104,10 @@ export const RESTRICTED_GLOBALS = [
 ];
 
 /**
- * Members of ECMAScript globals that an Effect module replaces. Globals that share their name with an Effect
- * module (`Array`, `Number`, `String`) are not listed, because the Effect import shadows them.
+ * Members of ECMAScript globals that an Effect module replaces. Oxlint matches the owner by its name alone, so a global
+ * that shares its name with an Effect module (`Array`, `Number`, `String`) is not listed: `Number.max` of Effect would
+ * be reported as the global's, and the global read as Effect exports it (`Array.Array.from`) would not. The house rules
+ * tell the two apart (`referencePath` of `src/shared/lib/references.ts`).
  */
 const RESTRICTED_PROPERTIES = [
   {

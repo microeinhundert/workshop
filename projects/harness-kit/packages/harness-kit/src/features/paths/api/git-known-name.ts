@@ -79,7 +79,7 @@ const gitFinds = Effect.fnUntraced(function* (folder: string, args: readonly str
 export const knownToGit = Effect.fn('knownToGit')(function* (file: string) {
   const path = yield* Path.Path;
   const folder = yield* nearestFolder(path.dirname(file));
-  const pathspec = `:(top,glob)**/${pipe(path.basename(file), String.replaceAll(GLOB_SYNTAX, globalThis.String.raw`\$&`))}`;
+  const pathspec = `:(top,glob)**/${pipe(path.basename(file), String.replaceAll(GLOB_SYNTAX, String.String.raw`\$&`))}`;
 
   const found = yield* Effect.all([gitFinds(folder, ['ls-files', '--cached', '--others', '--exclude-standard', '--full-name', '--', pathspec]), gitFinds(folder, ['log', '--all', '-1', '--format=%H', '--', pathspec])], {
     concurrency: 'unbounded',

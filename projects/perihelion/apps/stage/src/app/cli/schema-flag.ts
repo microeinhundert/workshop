@@ -32,11 +32,7 @@ const sentenceOf = ({ message, path = [] }: StandardSchemaV1.Issue) => {
     return message;
   }
 
-  const named = Array.map(keys, (key) => {
-    return globalThis.String(key);
-  });
-
-  return `${message} for ${Array.join(named, ' ')}`;
+  return `${message} for ${Array.join(Array.map(keys, String), ' ')}`;
 };
 
 /**

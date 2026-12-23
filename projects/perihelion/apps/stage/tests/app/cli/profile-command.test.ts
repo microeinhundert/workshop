@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -75,7 +75,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { lines, result } = yield* profileRun(profileText(PLAIN_ROWS));
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(Array.join(Array.map(printed, globalThis.String), '\n'));
+      const report = yield* decodeReport(printedText(printed));
 
       const passesMs = {
         MegaLights: 6,
@@ -217,7 +217,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const { result } = yield* profileRun('EVENTS,FrameTime,GPUTime,GPU/MegaLights\n"Cmd: say "go,30,25,5\nEVENTS,FrameTime,GPUTime,GPU/MegaLights\n[HasHeaderRowAtEnd],1\n');
       const printed = yield* TestConsole.logLines;
-      const report = yield* decodeReport(Array.join(Array.map(printed, globalThis.String), '\n'));
+      const report = yield* decodeReport(printedText(printed));
 
       assertSuccess(result, undefined);
       assert.deepStrictEqual(

@@ -5,7 +5,8 @@ import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
 
 /**
- * The global `Number` function, however a reference reaches it (`Number`, `globalThis.Number`, a `const` alias).
+ * The global `Number` function, however a reference reaches it (`Number`, `globalThis.Number`, or `Number.Number` of
+ * `effect`, whose import shadows the name).
  */
 const NUMBER_FUNCTION = ['Number'];
 
@@ -53,14 +54,14 @@ const callbackReporter = (reportReference: (node: ESTree.Node, messageId: Refere
 };
 
 /**
- * Bans parsing text with the global `Number`: a `Number(…)` call, `new Number(…)`, or `Number` handed on as a callback
- * (`Option.map(Number)`). It turns an empty or blank text into `0` and any other text that is no number into `NaN`, so
- * a caller that forgets the check works with a wrong number. The text is read by a schema that checks it first, the
- * form `house/no-unchecked-number-text` holds a coercion to. `Number.parse` of `effect` returns an `Option` that is
- * none for empty, blank and non-numeric text, but reads `0x10`, `1.`, `"NaN"` and `"Infinity"` as `Number` does, so it
- * is for text a pattern has matched already; no rule asks whether one has, since the match is mostly in another
- * expression (the group of a regular expression, a test some lines before). A literal that is no string
- * (`Number(true)`, `Number(10n)`) parses nothing and stays.
+ * Bans parsing text with the global `Number` (`Number.Number` of `effect` is the same function): a `Number(…)` call,
+ * `new Number(…)`, or `Number` handed on as a callback (`Option.map(Number)`). It turns an empty or blank text into `0`
+ * and any other text that is no number into `NaN`, so a caller that forgets the check works with a wrong number. The
+ * text is read by a schema that checks it first, the form `house/no-unchecked-number-text` holds a coercion to.
+ * `Number.parse` of `effect` returns an `Option` that is none for empty, blank and non-numeric text, but reads `0x10`,
+ * `1.`, `"NaN"` and `"Infinity"` as `Number` does, so it is for text a pattern has matched already; no rule asks
+ * whether one has, since the match is mostly in another expression (the group of a regular expression, a test some
+ * lines before). A literal that is no string (`Number(true)`, `Number(10n)`) parses nothing and stays.
  */
 export const noNumberConstructor = defineRule({
   create: (context) => {

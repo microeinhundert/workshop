@@ -158,7 +158,7 @@ layer(NodeServices.layer)('npm pack', (it) => {
 
       assert.isTrue(
         Option.exists(failure, (failed) => {
-          return Predicate.hasProperty(failed, 'message') && pipe(globalThis.String(failed.message), String.includes('npm/README.md'));
+          return Predicate.hasProperty(failed, 'message') && pipe(failed.message, String.includes('npm/README.md'));
         }),
       );
     });

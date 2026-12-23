@@ -152,8 +152,8 @@ describe('house/no-shared-console-reads messages', () => {
     assert.include(messageOf(noSharedConsoleReads, 'sharedConsoleRead'), 'outermost `layer(…)` block');
   });
 
-  it('shows the whole accepted form of a read in both messages: the lines mapped to strings, then joined', () => {
-    assert.include(messageOf(noSharedConsoleReads, 'concurrentConsoleRead'), 'Array.join(Array.map(lines, String), "\\n")');
-    assert.include(messageOf(noSharedConsoleReads, 'sharedConsoleRead'), 'Array.join(Array.map(lines, String), "\\n")');
+  it('shows the whole accepted form of a read in both messages: the lines as one text', () => {
+    assert.include(messageOf(noSharedConsoleReads, 'concurrentConsoleRead'), '`printedText(lines)`');
+    assert.include(messageOf(noSharedConsoleReads, 'sharedConsoleRead'), '`printedText(lines)`');
   });
 });

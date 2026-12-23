@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { commandRuns } from '@microeinhundert/test-kit';
-import { Array, Effect, Exit, Option, Path, Struct } from 'effect';
+import { commandRuns, printedText } from '@microeinhundert/test-kit';
+import { Effect, Exit, Option, Path, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -63,7 +63,7 @@ layer(SCENARIO_SERVICES, {
       );
 
       const lines = yield* TestConsole.logLines;
-      const printed = Array.join(Array.map(lines, String), '\n');
+      const printed = printedText(lines);
 
       assert.isTrue(Exit.isSuccess(exit));
       assert.include(

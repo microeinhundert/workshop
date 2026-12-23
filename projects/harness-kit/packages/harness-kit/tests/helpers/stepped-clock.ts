@@ -24,7 +24,7 @@ export const steppedClock = ({ monotonic, wall }: ClockReadings): Clock.Clock =>
    * The time of day in nanoseconds.
    */
   const wallNanos = () => {
-    return globalThis.BigInt(wall()) * 1_000_000n;
+    return BigInt(wall()) * 1_000_000n;
   };
 
   return {

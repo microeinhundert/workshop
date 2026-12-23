@@ -22,7 +22,7 @@ const refusal = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, globalThis.process
  * failure that is not Violations does, rather than with Node's 1 for an unhandled rejection, which reads as Violations.
  */
 const reportUnloadable = (cause: unknown): void => {
-  globalThis.process.stderr.write(`workspace-checks could not load its command line: ${globalThis.String(cause)}\nFix: Run \`npm run build -w @microeinhundert/workspace-checks\` and run the command again.\n`);
+  globalThis.process.stderr.write(`workspace-checks could not load its command line: ${String(cause)}\nFix: Run \`npm run build -w @microeinhundert/workspace-checks\` and run the command again.\n`);
   globalThis.process.exitCode = 2;
 };
 

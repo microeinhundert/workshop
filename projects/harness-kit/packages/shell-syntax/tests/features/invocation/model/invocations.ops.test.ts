@@ -94,7 +94,7 @@ describe('invocations: the cluster-CLI guard cases (guard-kubectl)', () => {
       start: 'kubectl apply',
     },
     {
-      source: globalThis.String.raw`bash -c $'kubectl apply\t-f x'`,
+      source: String.String.raw`bash -c $'kubectl apply\t-f x'`,
       start: 'kubectl apply',
     },
     {

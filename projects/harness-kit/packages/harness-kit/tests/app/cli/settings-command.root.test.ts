@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path, Record } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -26,7 +26,7 @@ layer(SESSION_STATE_LAYER, {
       const hooks = yield* hooksIn(root, '.claude/settings.json');
       const lines = yield* TestConsole.logLines;
       assert.sameMembers(Record.keys(hooks), ['PreToolUse', 'PostToolUse', 'Stop']);
-      assert.include(String(lines), `${path.join(root, '.claude', 'settings.json')} matches the harness configuration ${path.join(root, 'harness.config.ts')}.`);
+      assert.include(printedText(lines), `${path.join(root, '.claude', 'settings.json')} matches the harness configuration ${path.join(root, 'harness.config.ts')}.`);
     });
   });
 

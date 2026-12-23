@@ -11,7 +11,7 @@ import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/ox
  */
 const EFFECT_STRING_MODULE: ProbeModule = {
   file: 'effect-string.ts',
-  source: "import { String } from 'effect';\n\nexport const windowsPath = String.toUpperCase('C:\\\\Users');\n\nexport const reset = globalThis.String.raw`\\x1b[0m`;\n",
+  source: "import { String } from 'effect';\n\nexport const windowsPath = String.toUpperCase('C:\\\\Users');\n\nexport const reset = String.String.raw`\\x1b[0m`;\n",
 };
 
 /**

@@ -68,7 +68,7 @@ const floored = (value: number) => {
  * A colour as CSS computes it.
  */
 const colorText = (color: readonly number[]) => {
-  return `rgb(${Array.join(Array.map(color, globalThis.String), ', ')})`;
+  return `rgb(${Array.join(Array.map(color, String.String), ', ')})`;
 };
 
 /**
