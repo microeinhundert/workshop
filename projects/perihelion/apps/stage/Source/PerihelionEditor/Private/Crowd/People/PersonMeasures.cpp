@@ -42,9 +42,9 @@ namespace Perihelion
 		if (Design.Shape.Feminine > 0.5)
 		{
 			// Cloth falls straight from the bust to the belly and leaves the hollow between them empty.
-			const FVector Bust(7.0, 8.7, Joints.Shoulder.Z - 17.0);
-			const FVector Belly(6.0, 6.6 + 14.0 * Design.Shape.Weight, Joints.Shoulder.Z - 42.0);
-			Trunk = Join(Trunk, Limb(Left(Point), Bust, Belly, 5.6, 6.0), 3.0);
+			const FVector Bust(7.0, 8.8, Joints.Shoulder.Z - 18.0);
+			const FVector Belly(6.0, 7.4 + 14.0 * Design.Shape.Weight, Joints.Shoulder.Z - 40.0);
+			Trunk = Join(Trunk, Limb(Left(Point), Bust, Belly, 6.2, 6.0), 3.0);
 		}
 
 		return Join(Trunk, BodyForm::ArmDistance(Joints, Design.Shape, Point) + FMath::Max(0.0, Ease() - SleeveEase), 4.0) - Ease();

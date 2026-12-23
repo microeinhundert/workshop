@@ -113,7 +113,7 @@ namespace Perihelion::HeadForm
 			Distance = Join(Distance, Ellipsoid(Point, FVector(0.0, 9.0 + 0.55 * Longer, -3.2), FVector(1.0 * Shape.NoseBreadth, 1.3 + 0.5 * FMath::Max(0.0, Longer), 1.7)), 0.7);
 			Distance = Join(Distance, Ellipsoid(Point, FVector(1.22 * Shape.NoseBreadth, 8.7 + 0.55 * Longer, -4.3), FVector(0.6, 1.05, 0.68)), 0.75);
 
-			const double Nostril = Ellipsoid(Point, FVector(0.7 * Shape.NoseBreadth, 9.15 + 0.6 * Longer, -4.95), FVector(0.31, 0.55, 0.42));
+			const double Nostril = Ellipsoid(Point, FVector(0.7 * Shape.NoseBreadth, 9.15 + 0.6 * Longer, -5.05), FVector(0.31, 0.55, 0.38));
 
 			return Hollow(Join(Face, Distance, 0.75), Nostril, 0.3);
 		}
