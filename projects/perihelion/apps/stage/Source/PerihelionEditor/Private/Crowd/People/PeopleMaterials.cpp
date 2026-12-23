@@ -251,9 +251,14 @@ namespace Perihelion::PeopleMaterials
 			};
 			const FGraphValue Top = LookColour(Graph, EPerihelionCrowdLook::TopRed);
 			const FGraphValue Bottom = LookColour(Graph, EPerihelionCrowdLook::BottomRed);
-			const FGraphValue Hair = LookColour(Graph, EPerihelionCrowdLook::HairRed);
+			/**
+			 * One number of a person's look.
+			 */
+			const auto Look = [&Graph](const EPerihelionCrowdLook Of) {
+				return Graph.CustomData(static_cast<int32>(Of));
+			};
 			// What a person wears beside their top and trousers is a draw their own colours give.
-			const FGraphValue Draw = Graph.Frac((Hair.Channel(0) + Top.Channel(0) * 3.1 + Bottom.Channel(0) * 7.7) * 43.7);
+			const FGraphValue Draw = Graph.Frac((Look(EPerihelionCrowdLook::HairRed) + Look(EPerihelionCrowdLook::TopRed) * 3.1 + Look(EPerihelionCrowdLook::BottomRed) * 7.7) * 43.7);
 			const FGraphValue Part = Graph.Floor(Graph.TextureCoordinate(1).X() * PersonRegionScale);
 			const TArray<TPair<FName, FGraphValue>> Inputs = {
 				{TEXT("Part"), Part},
@@ -335,8 +340,7 @@ namespace Perihelion::PeopleMaterials
 			Graph.Connect(MP_SubsurfaceColor, Colour * 0.6 + 0.012);
 			Graph.Connect(MP_Normal, Graph.Lerp(Graph.Constant(FLinearColor(0.0f, 0.0f, 1.0f)), Weave, Fabric * 0.8));
 			Graph.Connect(MP_AmbientOcclusion, Open);
-			Graph.Connect(MP_EmissiveColor,
-				Graph.Custom(TEXT("CrowdScreen"), CMOT_Float3, TEXT(R"hlsl(
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("CrowdScreen"), CMOT_Float3, TEXT(R"hlsl(
 					if (abs(Part - Glass) > 0.5 || Level <= 0.0)
 					{
 						return float3(0.0, 0.0, 0.0);
@@ -354,9 +358,9 @@ namespace Perihelion::PeopleMaterials
 
 					return Nits * Level * (Above + Shutter);
 				)hlsl"),
-					{{TEXT("Part"), Part}, {TEXT("Glass"), Region(EPersonRegion::PhoneScreen)}, {TEXT("Level"), Graph.CustomData(static_cast<int32>(EPerihelionCrowdLook::ScreenLevel))}, {TEXT("Nits"), Graph.Constant(static_cast<double>(ScreenNits))},
-						{TEXT("Frame"), Graph.TextureCoordinate(0)}, {TEXT("Primary"), Graph.ShowColour(ShowParameters::Primary)}, {TEXT("Secondary"), Graph.ShowColour(ShowParameters::Secondary)}},
-					{}));
+												{{TEXT("Part"), Part}, {TEXT("Glass"), Region(EPersonRegion::PhoneScreen)}, {TEXT("Level"), Look(EPerihelionCrowdLook::ScreenLevel)}, {TEXT("Nits"), Graph.Constant(static_cast<double>(ScreenNits))},
+													{TEXT("Frame"), Graph.TextureCoordinate(0)}, {TEXT("Primary"), Graph.ShowColour(ShowParameters::Primary)}, {TEXT("Secondary"), Graph.ShowColour(ShowParameters::Secondary)}},
+												{}));
 
 			return MakeValue();
 		}
