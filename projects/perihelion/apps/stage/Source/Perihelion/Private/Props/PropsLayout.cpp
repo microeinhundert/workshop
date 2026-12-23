@@ -25,6 +25,14 @@ namespace Perihelion::PropsLayout
 		 * How far in front of the head's pivot the shelf reaches, metres.
 		 */
 		constexpr double ShelfAheadOfHead = 0.3;
+
+		/**
+		 * How high over its rack's pivot the middle of a monitor cabinet lies, counted from the lowest, metres.
+		 */
+		constexpr double CabinetHeight(const int32 Cabinet)
+		{
+			return 0.167 + 0.339 * Cabinet;
+		}
 	}
 
 	EFixtureMount MountOf(const FRigFixture& Fixture)
@@ -208,12 +216,22 @@ namespace Perihelion::PropsLayout
 
 	FVector PerformerHead()
 	{
-		return FVector(0.0, BoothRiserTop + 1.553, -2.6);
+		return FVector(0.0, BoothRiserTop + 1.623, -3.093);
 	}
 
 	FMonitorStack MonitorStack(const int32 Side)
 	{
-		return {.Position = FVector(1.78 * Side, BoothRiserTop, -3.79), .Yaw = 107.902 * Side, .RackPosition = FVector(0.0, 0.618, 0.022), .RackTilt = 11.902};
+		FMonitorStack Stack{.Position = FVector(1.78 * Side, BoothRiserTop, -3.79), .RackPosition = FVector(0.0, 0.618, 0.022)};
+		const FVector ToEars = PerformerHead() - Stack.Position;
+		Stack.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-ToEars.X, -ToEars.Z));
+
+		// Seen from the side, the middle cabinet's axis lies its height off the pivot whatever the tilt, so the ears
+		// are on it where the way to them, turned by the tilt, is that high.
+		const double Ahead = FVector2D(ToEars.X, ToEars.Z).Size() + Stack.RackPosition.Z;
+		const double Above = ToEars.Y - Stack.RackPosition.Y;
+		Stack.RackTilt = FMath::RadiansToDegrees(FMath::Acos(CabinetHeight(1) / FMath::Sqrt(Ahead * Ahead + Above * Above)) - FMath::Atan2(Ahead, Above));
+
+		return Stack;
 	}
 
 	TArray<FTransform> MonitorCabinets()
@@ -228,7 +246,7 @@ namespace Perihelion::PropsLayout
 
 			for (int32 Cabinet = 0; Cabinet < 3; ++Cabinet)
 			{
-				Cabinets.Add(FTransform(FVector(0.0, 0.167 + 0.339 * Cabinet, 0.0)) * Rack * Frame);
+				Cabinets.Add(FTransform(FVector(0.0, CabinetHeight(Cabinet), 0.0)) * Rack * Frame);
 			}
 		}
 

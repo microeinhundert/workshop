@@ -49,6 +49,7 @@ namespace Perihelion::PerformerCast
 			{EPerihelionPerformerMove::NudgeJog, TEXT("NudgeJog"), 4, true},
 			{EPerihelionPerformerMove::RideFader, TEXT("RideFader"), 4, true},
 			{EPerihelionPerformerMove::HandUp, TEXT("HandUp"), 2, true},
+			{EPerihelionPerformerMove::RaiseHand, TEXT("RaiseHand"), 2, true},
 		};
 		static_assert(UE_ARRAY_COUNT(Shapes) == PerihelionPerformerMoveCount);
 
@@ -86,16 +87,20 @@ namespace Perihelion::PerformerCast
 					case EPerihelionPerformerMove::Groove:
 					case EPerihelionPerformerMove::LookUp:
 					case EPerihelionPerformerMove::NudgeJog:
-						AimHand(Pose, 0, OnJog(Beat, true));
-						AimHand(Pose, 1, OnCap(Crossfader, 0.0));
+						OnJog(Pose, Beat, true);
+						OnCap(Pose, Crossfader, 0.0);
 						break;
 					case EPerihelionPerformerMove::RideFader:
-						AimHand(Pose, 0, OnJog(Beat, false));
-						AimHand(Pose, 1, OnCap(Fader, FaderRide * FMath::Sin(UE_TWO_PI * Beat / 4.0)));
+						OnJog(Pose, Beat, false);
+						OnCap(Pose, Fader, FaderRide * FMath::Sin(UE_TWO_PI * Beat / 4.0));
 						break;
 					case EPerihelionPerformerMove::HandUp:
-						AimHand(Pose, 0, OnJog(Beat, false));
+						OnJog(Pose, Beat, false);
 						AimHand(Pose, 1, Raised(Pose, OnBeat(FMath::Frac(Beat))));
+						break;
+					case EPerihelionPerformerMove::RaiseHand:
+						OnJog(Pose, Beat, false);
+						AimHand(Pose, 1, Raising(Pose, Beat <= 1.0 ? Beat : 2.0 - Beat));
 						break;
 				}
 
@@ -125,14 +130,15 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
-			 * The groove: knees giving on every beat, the trunk leaning over the desk and swaying a little, the head
-			 * nodding with the beat, down at the decks or up at the crowd.
+			 * The groove: the hips up to the desk before the feet, whose toes stay clear of its drape, the knees giving
+			 * on every beat, the trunk leaning over the desk and swaying a little, the head nodding with the beat, down
+			 * at the decks or up at the crowd.
 			 */
 			void Groove(FPoseBuilder& Pose, const double Beat, const bool bLooksUp) const
 			{
 				const double Dip = OnBeat(FMath::Frac(Beat));
 				const double Sway = FMath::Sin(UE_PI * Beat);
-				Pose.Move(Rig.Pelvis, -Axes.Up * (1.0 + 3.5 * Dip) + Axes.Left * 1.2 * Sway);
+				Pose.Move(Rig.Pelvis, Axes.Forward * 8.0 - Axes.Up * (1.0 + 3.5 * Dip) + Axes.Left * 1.2 * Sway);
 
 				for (int32 Side = 0; Side < 2; ++Side)
 				{
@@ -154,24 +160,38 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
-			 * The left hand on the jog wheel's rim nearest the body, the palm on the platter; nudging, it pushes the
-			 * rim to and fro on the beat.
+			 * The aim that rests the tip of a hand's middle finger on a point of the desk, the finger's own thickness
+			 * above it, the fingers nearly straight and the thumb held up off the desk; the pose's hand is left at it.
 			 */
-			FHandAim OnJog(const double Beat, const bool bIsNudging) const
+			FHandAim Touch(FPoseBuilder& Pose, const int32 Side, const FVector& Point, const FVector& Fingers) const
 			{
-				const double Nudge = bIsNudging ? 0.2 * FMath::Sin(UE_TWO_PI * Beat / 2.0) : 0.0;
-				const FVector Rim = Jog - Axes.Forward * 0.55 * JogRadius + Axes.Left * Nudge * JogRadius;
+				FHandAim Aim = {.Target = Point, .Pole = Pole(Side), .Fingers = Fingers, .Palm = -Axes.Up, .Grip = {.Curl = -9.0, .Spread = 2.0, .ThumbLift = 18.0}};
+				AimHand(Pose, Side, Aim);
+				const int32(&Middle)[3] = Rig.Fingers[Side][2];
+				// A finger's last bone is its last joint, and the tip most of the last but one's length past it.
+				const FVector Tip = Pose.Where(Middle[2]) + 0.8 * (Pose.Where(Middle[2]) - Pose.Where(Middle[1]));
+				Aim.Target += Point + Axes.Up * 1.2 - Tip;
+				AimHand(Pose, Side, Aim);
 
-				return {.Target = Rim + Axes.Up * 3.5 - Axes.Forward * 6.5, .Pole = Pole(0), .Fingers = Axes.Forward - 0.35 * Axes.Up + 0.2 * Out(0), .Palm = -Axes.Up};
+				return Aim;
 			}
 
 			/**
-			 * The right hand's fingertips on a cap (a fader's or the crossfader's), the cap moved along its track by an
-			 * offset, centimetres.
+			 * Puts the left hand's fingertips on the jog wheel's platter; nudging, they push it to and fro on the beat.
 			 */
-			FHandAim OnCap(const FVector& Cap, const double Offset) const
+			void OnJog(FPoseBuilder& Pose, const double Beat, const bool bIsNudging) const
 			{
-				return {.Target = Cap + Axes.Forward * Offset + Axes.Up * 4.0 - Axes.Forward * 8.0, .Pole = Pole(1), .Fingers = Axes.Forward - 0.5 * Axes.Up, .Palm = -Axes.Up};
+				const double Nudge = bIsNudging ? 0.2 * FMath::Sin(UE_TWO_PI * Beat / 2.0) : 0.0;
+				Touch(Pose, 0, Jog + (Axes.Forward * 0.35 + Axes.Left * Nudge) * JogRadius, Axes.Forward - 0.2 * Axes.Up + 0.2 * Out(0));
+			}
+
+			/**
+			 * Puts the right hand's fingertips on a cap (a fader's or the crossfader's), the cap moved along its track
+			 * by an offset, centimetres. The hand comes from the side, the forearm clear of the belly.
+			 */
+			FHandAim OnCap(FPoseBuilder& Pose, const FVector& Cap, const double Offset) const
+			{
+				return Touch(Pose, 1, Cap + Axes.Forward * Offset, Axes.Forward - 0.35 * Axes.Up - 0.6 * Out(1));
 			}
 
 			/**
@@ -188,13 +208,33 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
+			 * The right hand a share of the way from the crossfader to over the head: up off the desk first, then out
+			 * past the bent face. Laid over one another joint by joint, the two poses would take the fingers through
+			 * the console.
+			 */
+			FHandAim Raising(FPoseBuilder& Pose, const double Share) const
+			{
+				FHandAim Low = OnCap(Pose, Crossfader, 0.0);
+				Low.Target += Axes.Up * 3.0;
+				const FHandAim High = Raised(Pose, 0.5);
+				const FVector Past = Low.Target + (Axes.Up * 0.6 + Out(1) * 0.4) * ArmLength;
+				const double Before = 1.0 - Share;
+
+				return {.Target = Before * Before * Low.Target + 2.0 * Share * Before * Past + Share * Share * High.Target,
+					.Pole = FMath::Lerp(Low.Pole, High.Pole, Share),
+					.Fingers = FMath::Lerp(Low.Fingers.GetSafeNormal(), High.Fingers.GetSafeNormal(), Share),
+					.Palm = FMath::Lerp(Low.Palm, High.Palm, Share),
+					.Grip = {.Curl = Before * Low.Grip.Curl, .Spread = Before * Low.Grip.Spread, .ThumbLift = Before * Low.Grip.ThumbLift}};
+			}
+
+			/**
 			 * Where an elbow is pulled working the desk: out to the side, back and down.
 			 */
 			FVector Pole(const int32 Side) const
 			{
 				const FVector Shoulder = Rest.Where(Rig.UpperArm[Side]);
 
-				return Shoulder - Axes.Forward * 0.3 * ArmLength + Out(Side) * 0.8 * ArmLength - Axes.Up * 0.4 * ArmLength;
+				return Shoulder + Axes.Forward * 0.1 * ArmLength + Out(Side) * 1.0 * ArmLength - Axes.Up * 0.5 * ArmLength;
 			}
 
 			/**

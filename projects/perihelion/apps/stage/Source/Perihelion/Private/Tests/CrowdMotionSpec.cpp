@@ -17,6 +17,11 @@ BEGIN_DEFINE_SPEC(FCrowdMotionSpec, "Perihelion.CrowdMotion", EAutomationTestFla
 static constexpr double Beat = 60.0 / 128.0;
 
 /**
+ * The show's beats.
+ */
+static constexpr int32 ShowBeats = 192;
+
+/**
  * The first drop of the show: beat 8 of the first phrase, in act 0.
  */
 static constexpr double FirstDrop = 8.0 * Beat;
@@ -60,6 +65,14 @@ int32 EagerTrack(const int32 Band) const
 	return INDEX_NONE;
 }
 
+/**
+ * Whether a motion takes arms from rest to over the head, or a phone before the face.
+ */
+static bool IsRaise(const EPerihelionCrowdMotion Motion)
+{
+	return Motion == EPerihelionCrowdMotion::RaiseBoth || Motion == EPerihelionCrowdMotion::RaiseOne || Motion == EPerihelionCrowdMotion::RaisePhone || Motion == EPerihelionCrowdMotion::LiftPhone || Motion == EPerihelionCrowdMotion::RaiseFromRail;
+}
+
 END_DEFINE_SPEC(FCrowdMotionSpec)
 
 void FCrowdMotionSpec::Define()
@@ -75,7 +88,7 @@ void FCrowdMotionSpec::Define()
 			TestEqual(TEXT("The back's band"), BandOf(70.4), 7);
 		});
 
-		It(TEXT("puts every person on a track of their band, phone holders on phone tracks, and uses every track"), [this]() {
+		It(TEXT("puts every person on a track of their band, phone holders on phone tracks, and uses every track of the bands"), [this]() {
 			const TArray<CrowdLayout::FPerson> Crowd = CrowdLayout::Lay(2026, {1.80, 1.67});
 			const TArray<int32> Tracks = TracksOf(Crowd);
 			TArray<int32> PeoplePerTrack;
@@ -96,7 +109,7 @@ void FCrowdMotionSpec::Define()
 				++PeoplePerTrack[Track];
 			}
 
-			for (int32 Track = 0; Track < TrackCount; ++Track)
+			for (int32 Track = 0; Track < FirstRailTrack; ++Track)
 			{
 				TestTrue(FString::Printf(TEXT("Track %d plays for %d people"), Track, PeoplePerTrack[Track]), PeoplePerTrack[Track] > 0);
 			}
@@ -193,7 +206,7 @@ void FCrowdMotionSpec::Define()
 			{
 				const FTrackPose Pose = PoseAt(Character(Track), QuietMoment + 2.0 * Beat, FollowsMusic);
 				TestTrue(FString::Printf(TEXT("Track %d's body in act 1 is not jumping"), Track), Pose.Layer(ELayer::Body).Motion != EPerihelionCrowdMotion::Jump);
-				const bool bIsPhoneUp = Pose.Layer(ELayer::Arms).Motion == EPerihelionCrowdMotion::PhoneUp && Pose.Layer(ELayer::Arms).Weight == 1.0;
+				const bool bIsPhoneUp = IsFilming(Pose.Layer(ELayer::Arms).Motion) && !IsRaise(Pose.Layer(ELayer::Arms).Motion) && Pose.Layer(ELayer::Arms).Weight == 1.0;
 				PhonesUp += bIsPhoneUp ? 1 : 0;
 				TestEqual(FString::Printf(TEXT("Track %d's screen"), Track), Pose.ScreenLevel, bIsPhoneUp && Character(Track).bHoldsPhone ? 1.0 : 0.0);
 			}
@@ -231,11 +244,11 @@ void FCrowdMotionSpec::Define()
 
 				const double Heard = FirstDrop + HearingDelay(Band);
 				const double Before = LayerAt(Track, Heard - 0.01, ELayer::Arms, FollowsMusic).Weight;
-				const double During = LayerAt(Track, Heard + 0.5 * ChangeBeats * Beat, ELayer::Arms, FollowsMusic).Weight;
-				const double After = LayerAt(Track, Heard + ChangeBeats * Beat + 0.01, ELayer::Arms, FollowsMusic).Weight;
+				const FLayerPose During = LayerAt(Track, Heard + 0.5 * ArmsChangeBeats * Beat, ELayer::Arms, FollowsMusic);
+				const FLayerPose After = LayerAt(Track, Heard + ArmsChangeBeats * Beat + 0.01, ELayer::Arms, FollowsMusic);
 				TestEqual(FString::Printf(TEXT("Band %d's arms before the drop reaches it"), Band), Before, 0.0);
-				TestTrue(FString::Printf(TEXT("Band %d's arms rising, %.2f"), Band, During), During > 0.0 && During < 1.0);
-				TestEqual(FString::Printf(TEXT("Band %d's arms after the change"), Band), After, 1.0);
+				TestTrue(FString::Printf(TEXT("Band %d's arms on their way up, %.2f of it"), Band, During.Beat), IsRaise(During.Motion) && During.Beat > 0.0 && During.Beat < 1.0);
+				TestTrue(FString::Printf(TEXT("Band %d's arms up after the change"), Band), After.Weight == 1.0 && !IsRaise(After.Motion));
 			}
 		});
 	});
@@ -269,34 +282,106 @@ void FCrowdMotionSpec::Define()
 			TestTrue(FString::Printf(TEXT("%d changes of body in the first 64 beats"), Changes), Changes > 0);
 		});
 
-		It(TEXT("swaps one raised motion of the arms for another without dropping them"), [this]() {
-			int32 Swaps = 0;
+		// Halfway between two of its poses joint by joint, an arm swings as wide as it is long, through whoever stands
+		// there.
+		It(TEXT("takes arms up and down along the way recorded for it, close before the body, never half faded"), [this]() {
+			int32 Raises = 0;
 
 			for (int32 Track = 0; Track < TrackCount; ++Track)
 			{
 				for (int32 ShowBeat = 1; ShowBeat < 256; ++ShowBeat)
 				{
 					const double Heard = ShowBeat * Beat + HearingDelay(Character(Track).Band);
-					const FTrackPose Middle = PoseAt(Character(Track), Heard + 0.5 * ChangeBeats * Beat, FollowsMusic);
-					const FLayerPose& Fading = Middle.Layer(ELayer::FadingArms);
-					const FLayerPose& Rising = Middle.Layer(ELayer::Arms);
+					const FLayerPose Leaves = LayerAt(Track, Heard - 0.001, ELayer::Arms, FollowsMusic);
+					const FLayerPose Takes = LayerAt(Track, Heard + ArmsChangeBeats * Beat - 0.001, ELayer::Arms, FollowsMusic);
+					const FLayerPose Middle = LayerAt(Track, Heard + 0.5 * ArmsChangeBeats * Beat, ELayer::Arms, FollowsMusic);
 
-					if (Fading.Weight == 0.0)
+					if ((Leaves.Weight > 0.99) == (Takes.Weight > 0.99) || Leaves.Motion == EPerihelionCrowdMotion::Clap || Takes.Motion == EPerihelionCrowdMotion::Clap)
+					{
+						continue;
+					}
+
+					++Raises;
+					TestTrue(FString::Printf(TEXT("Track %d at beat %d, halfway along the raise: motion %d at %.2f, weight %.2f"), Track, ShowBeat, static_cast<int32>(Middle.Motion), Middle.Beat, Middle.Weight),
+						IsRaise(Middle.Motion) && FMath::IsNearlyEqual(Middle.Beat, 0.5, 0.01) && Middle.Weight == 1.0);
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("%d raises in the first 256 beats"), Raises), Raises > 100);
+		});
+
+		It(TEXT("swaps one raised motion of the arms for another without dropping them"), [this]() {
+			int32 Swaps = 0;
+
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				for (int32 ShowBeat = 1; ShowBeat < ShowBeats; ++ShowBeat)
+				{
+					const double Heard = ShowBeat * Beat + HearingDelay(Character(Track).Band);
+					const FLayerPose Leaves = LayerAt(Track, Heard - 0.001, ELayer::Arms, FollowsMusic);
+					const FLayerPose Takes = LayerAt(Track, Heard + ArmsChangeBeats * Beat - 0.001, ELayer::Arms, FollowsMusic);
+
+					if (Leaves.Weight < 0.99 || Takes.Weight < 0.99 || Leaves.Motion == Takes.Motion)
 					{
 						continue;
 					}
 
 					++Swaps;
+					const FTrackPose Middle = PoseAt(Character(Track), Heard + 0.5 * ArmsChangeBeats * Beat, FollowsMusic);
 					// The new motion lies over the old: what the arms show of either is the old one's weight, covered
 					// by the new one's.
-					const double Shown = 1.0 - (1.0 - Fading.Weight) * (1.0 - Rising.Weight);
-					TestTrue(FString::Printf(TEXT("Track %d at beat %d swaps %d for %d"), Track, ShowBeat, static_cast<int32>(Fading.Motion), static_cast<int32>(Rising.Motion)), Fading.Motion != Rising.Motion);
+					const double Shown = 1.0 - (1.0 - Middle.Layer(ELayer::FadingArms).Weight) * (1.0 - Middle.Layer(ELayer::Arms).Weight);
 					TestEqual(FString::Printf(TEXT("Track %d at beat %d, the arms shown"), Track, ShowBeat), Shown, 1.0, 1e-9);
-					TestEqual(FString::Printf(TEXT("Track %d at beat %d, the new motion halfway"), Track, ShowBeat), Rising.Weight, 0.5, 1e-6);
 				}
 			}
 
-			TestTrue(FString::Printf(TEXT("%d swaps of raised arms in the first 256 beats"), Swaps), Swaps > 0);
+			TestTrue(FString::Printf(TEXT("%d swaps of raised arms in the show"), Swaps), Swaps > 0);
+		});
+
+		It(TEXT("has whoever films stand still, from the beat before to the beat after"), [this]() {
+			for (int32 Track = 0; Track < TrackCount; ++Track)
+			{
+				for (int32 Moment = 0; Moment < 4 * ShowBeats; ++Moment)
+				{
+					const FTrackPose Pose = PoseAt(Character(Track), 0.25 * Moment * Beat, FollowsMusic);
+					const FLayerPose& Arms = Pose.Layer(ELayer::Arms);
+
+					if (IsFilming(Arms.Motion) && Arms.Weight > 0.0 && Pose.Layer(ELayer::Body).Motion != EPerihelionCrowdMotion::IdleSway)
+					{
+						AddError(FString::Printf(TEXT("Track %d bounces with its phone up at beat %.2f"), Track, 0.25 * Moment));
+					}
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("The barrier's rail"), [this]() {
+		It(TEXT("is held between the drops, and let go of by raising the hands from it"), [this]() {
+			int32 Raised = 0;
+
+			for (int32 Track = FirstRailTrack; Track < TrackCount; ++Track)
+			{
+				TestTrue(FString::Printf(TEXT("Track %d is of the first band, empty-handed"), Track), Character(Track).Band == 0 && !Character(Track).bHoldsPhone && Character(Track).bHoldsRail);
+				double Held = 0.0;
+
+				for (int32 Moment = 0; Moment < 4 * ShowBeats; ++Moment)
+				{
+					const FTrackPose Pose = PoseAt(Character(Track), 0.25 * Moment * Beat, FollowsMusic);
+					const EPerihelionCrowdMotion Body = Pose.Layer(ELayer::Body).Motion;
+					const FLayerPose& Arms = Pose.Layer(ELayer::Arms);
+					Held += Arms.Weight == 0.0 ? 0.25 / ShowBeats : 0.0;
+					Raised += Arms.Weight == 1.0 && Arms.Motion == EPerihelionCrowdMotion::HandsUp ? 1 : 0;
+
+					if (Body != EPerihelionCrowdMotion::HoldRail && Body != EPerihelionCrowdMotion::BounceAtRail)
+					{
+						AddError(FString::Printf(TEXT("Track %d plays the body %d at beat %.2f"), Track, static_cast<int32>(Body), 0.25 * Moment));
+					}
+				}
+
+				TestTrue(FString::Printf(TEXT("Track %d holds it for %.0f %% of the show, at least a third"), Track, 100.0 * Held), Held > 0.33);
+			}
+
+			TestTrue(TEXT("Hands go up from it"), Raised > 0);
 		});
 	});
 
@@ -312,9 +397,10 @@ void FCrowdMotionSpec::Define()
 			{
 				const FTrackPose StillPose = PoseAt(Character(Track), FirstDrop + 2.0, Still);
 				const FTrackPose WildPose = PoseAt(Character(Track), FirstDrop + 2.0, Wild);
-				TestTrue(FString::Printf(TEXT("Track %d held still sways"), Track), StillPose.Layer(ELayer::Body).Motion == EPerihelionCrowdMotion::IdleSway);
+				const bool bHoldsRail = Character(Track).bHoldsRail;
+				TestTrue(FString::Printf(TEXT("Track %d held still sways"), Track), StillPose.Layer(ELayer::Body).Motion == (bHoldsRail ? EPerihelionCrowdMotion::HoldRail : EPerihelionCrowdMotion::IdleSway));
 				TestEqual(FString::Printf(TEXT("Track %d held still, its arms"), Track), StillPose.Layer(ELayer::Arms).Weight, Character(Track).bHoldsPhone ? 1.0 : 0.0);
-				TestTrue(FString::Printf(TEXT("Track %d held wild jumps"), Track), WildPose.Layer(ELayer::Body).Motion == EPerihelionCrowdMotion::Jump);
+				TestTrue(FString::Printf(TEXT("Track %d held wild jumps, or bounces at the rail"), Track), WildPose.Layer(ELayer::Body).Motion == (bHoldsRail ? EPerihelionCrowdMotion::BounceAtRail : EPerihelionCrowdMotion::Jump));
 			}
 		});
 	});

@@ -1,5 +1,6 @@
 #include "Surfaces/SurfaceGraph.h"
 
+#include "Engine/EngineTypes.h"
 #include "Engine/Texture.h"
 
 #include "Kernel/GeneratorContext.h"

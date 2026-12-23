@@ -72,7 +72,12 @@ bool IsHidden(const FVector& Eye, const FVector& Point) const
 	{
 		const FModelled* const Mesh = Piece.bIsGlass ? nullptr : Modelled.Find(Piece.Mesh);
 
-		for (const FTransform& Place : Mesh ? TConstArrayView<FTransform>(Piece.Places) : TConstArrayView<FTransform>())
+		if (!Mesh)
+		{
+			continue;
+		}
+
+		for (const FTransform& Place : Piece.Places)
 		{
 			const FVector OwnEye = Place.InverseTransformPosition(Eye) * Unit;
 			const FVector Sight = Place.InverseTransformPosition(Point) * Unit - OwnEye;
@@ -182,7 +187,12 @@ void FHallMeshesSpec::Define()
 					{
 						const FModelled* const Mesh = Modelled.Find(Piece.Mesh);
 
-						for (const FTransform& Place : Mesh ? TConstArrayView<FTransform>(Piece.Places) : TConstArrayView<FTransform>())
+						if (!Mesh)
+						{
+							continue;
+						}
+
+						for (const FTransform& Place : Piece.Places)
 						{
 							double DistanceSquared = 0.0;
 							const FVector Own = Place.InverseTransformPosition(Eye) * Unit;

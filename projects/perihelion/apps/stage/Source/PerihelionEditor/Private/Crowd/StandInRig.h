@@ -121,8 +121,8 @@ namespace Perihelion
 		FVector Left = FVector::RightVector;
 
 		/**
-		 * The axes of a rig's reference pose: forward from the heel to the ball of the foot, left from the right
-		 * shoulder to the left.
+		 * The axes of a rig's reference pose: forward midway between the ways its two feet point, left from the
+		 * right shoulder to the left.
 		 */
 		static FBodyAxes Of(const FPoseBuilder& Rest, const FStandInRig& Rig);
 
@@ -157,6 +157,12 @@ namespace Perihelion
 		double Roll = 0.0;
 
 		/**
+		 * How much more the little finger closes than that, to go round the edge of what the others lie behind,
+		 * degrees.
+		 */
+		double Little = 0.0;
+
+		/**
 		 * How far the fingers spread, degrees from each to the next.
 		 */
 		double Spread = 0.0;
@@ -165,7 +171,23 @@ namespace Perihelion
 		 * How far the thumb closes over the palm, degrees at each joint.
 		 */
 		double Thumb = 0.0;
+
+		/**
+		 * How far the whole thumb lifts away from the palm's side, to lie along what the palm lies on, degrees.
+		 */
+		double ThumbLift = 0.0;
 	};
+
+	/**
+	 * How a hand holds a phone (`CrowdAssets::PhoneInHand`): three fingers flat behind it, the little finger round one
+	 * edge and the thumb over the other.
+	 */
+	inline constexpr FGrip PhoneGrip{.Curl = -25.0, .Little = 18.0, .Thumb = 18.0, .ThumbLift = 24.0};
+
+	/**
+	 * Closes and spreads a hand's fingers from where the reference pose holds them.
+	 */
+	void HoldFingers(FPoseBuilder& Pose, const FStandInRig& Rig, int32 Side, const FGrip& Grip);
 
 	/**
 	 * Where a hand goes and how it is turned, in component space, centimetres.

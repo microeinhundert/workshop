@@ -9,49 +9,55 @@
 
 namespace Perihelion
 {
-	namespace
+	void HoldFingers(FPoseBuilder& Pose, const FStandInRig& Rig, const int32 Side, const FGrip& Grip)
 	{
-		/**
-		 * Closes and spreads a hand's fingers from where the reference pose holds them.
-		 */
-		void Hold(FPoseBuilder& Pose, const FStandInRig& Rig, const int32 Side, const FGrip& Grip)
+		const FVector Along = (Pose.Where(Rig.Knuckle[Side]) - Pose.Where(Rig.Hand[Side])).GetSafeNormal();
+		const FVector Across = (Pose.Where(Rig.IndexFinger[Side]) - Pose.Where(Rig.LittleFinger[Side])).GetSafeNormal();
+		// The palm is the side the resting fingers' tips hang toward.
+		const FVector Hang = Pose.Where(Rig.Fingers[Side][2][2]) - Pose.Where(Rig.Knuckle[Side]);
+		FVector Palm = FVector::CrossProduct(Across, Along).GetSafeNormal();
+		Palm = FVector::DotProduct(Palm, Hang) < 0.0 ? -Palm : Palm;
+		const FVector Hinge = FVector::CrossProduct(Along, Palm).GetSafeNormal();
+
+		for (int32 Finger = 1; Finger < 5; ++Finger)
 		{
-			const FVector Along = (Pose.Where(Rig.Knuckle[Side]) - Pose.Where(Rig.Hand[Side])).GetSafeNormal();
-			const FVector Across = (Pose.Where(Rig.IndexFinger[Side]) - Pose.Where(Rig.LittleFinger[Side])).GetSafeNormal();
-			// The palm is the side the resting fingers' tips hang toward.
-			const FVector Hang = Pose.Where(Rig.Fingers[Side][2][2]) - Pose.Where(Rig.Knuckle[Side]);
-			FVector Palm = FVector::CrossProduct(Across, Along).GetSafeNormal();
-			Palm = FVector::DotProduct(Palm, Hang) < 0.0 ? -Palm : Palm;
-			const FVector Hinge = FVector::CrossProduct(Along, Palm).GetSafeNormal();
-
-			for (int32 Finger = 1; Finger < 5; ++Finger)
-			{
-				const double Place = Finger - 2.5;
-				Pose.Turn(Rig.Fingers[Side][Finger][0], FQuat(FVector::CrossProduct(Along, Across).GetSafeNormal(), FMath::DegreesToRadians(-Grip.Spread * Place)));
-
-				for (int32 Joint = 0; Joint < 3; ++Joint)
-				{
-					// The last joint follows the middle one at two thirds, as tendons make it.
-					const double Share = Joint == 0 ? 0.9 : Joint == 1 ? 1.15 : 0.75;
-					Pose.Turn(Rig.Fingers[Side][Finger][Joint], FQuat(Hinge, FMath::DegreesToRadians((Grip.Curl + Grip.Roll * (Finger - 1)) * Share)));
-				}
-			}
-
-			// The thumb closes across the palm, about an axis between the fingers' way and the palm's.
-			const FVector ThumbHinge = FVector::CrossProduct((Pose.Where(Rig.Fingers[Side][0][2]) - Pose.Where(Rig.Fingers[Side][0][0])).GetSafeNormal(), (Palm - Across).GetSafeNormal()).GetSafeNormal();
+			const double Place = Finger - 2.5;
+			Pose.Turn(Rig.Fingers[Side][Finger][0], FQuat(FVector::CrossProduct(Along, Across).GetSafeNormal(), FMath::DegreesToRadians(-Grip.Spread * Place)));
 
 			for (int32 Joint = 0; Joint < 3; ++Joint)
 			{
-				Pose.Turn(Rig.Fingers[Side][0][Joint], FQuat(ThumbHinge, FMath::DegreesToRadians(Grip.Thumb * (Joint == 0 ? 0.6 : 1.0))));
+				// The last joint follows the middle one at two thirds, as tendons make it.
+				const double Share = Joint == 0 ? 0.9 : Joint == 1 ? 1.15 : 0.75;
+				Pose.Turn(Rig.Fingers[Side][Finger][Joint], FQuat(Hinge, FMath::DegreesToRadians((Grip.Curl + Grip.Roll * (Finger - 1) + (Finger == 4 ? Grip.Little : 0.0)) * Share)));
 			}
 		}
+
+		// The thumb closes across the palm, about an axis between the fingers' way and the palm's.
+		const FVector ThumbHinge = FVector::CrossProduct((Pose.Where(Rig.Fingers[Side][0][2]) - Pose.Where(Rig.Fingers[Side][0][0])).GetSafeNormal(), (Palm - Across).GetSafeNormal()).GetSafeNormal();
+
+		for (int32 Joint = 0; Joint < 3; ++Joint)
+		{
+			Pose.Turn(Rig.Fingers[Side][0][Joint], FQuat(ThumbHinge, FMath::DegreesToRadians(Grip.Thumb * (Joint == 0 ? 0.6 : 1.0))));
+		}
+
+		Pose.Turn(Rig.Fingers[Side][0][0], FQuat(Hinge, FMath::DegreesToRadians(-Grip.ThumbLift)));
 	}
 
 	void AimHand(FPoseBuilder& Pose, const FStandInRig& Rig, const int32 Side, const FHandAim& Aim, const FQuat& HandRest)
 	{
 		Pose.Reach(Rig.UpperArm[Side], Rig.LowerArm[Side], Rig.Hand[Side], Aim.Target, Aim.Pole);
+
+		// A hand aimed before lets go first: a grip closes the fingers from how they rest.
+		for (const int32(&Finger)[3] : Rig.Fingers[Side])
+		{
+			for (const int32 Joint : Finger)
+			{
+				Pose.Local[Joint].SetRotation(Pose.Bones.GetRefBonePose()[Joint].GetRotation());
+			}
+		}
+
 		Pose.SetComponentRotation(Rig.Hand[Side], Frame(Aim.Fingers, Aim.Palm) * HandRest);
-		Hold(Pose, Rig, Side, Aim.Grip);
+		HoldFingers(Pose, Rig, Side, Aim.Grip);
 	}
 
 	double OnBeat(const double Phase)
@@ -98,6 +104,8 @@ namespace Perihelion
 
 		Controller.NotifyPopulated();
 		Controller.CloseBracket(false);
+		// Whoever poses a body by the clip in this run reads it as the stage will, compressed.
+		Sequence.WaitOnExistingCompression();
 
 		return Sequence;
 	}
@@ -157,7 +165,8 @@ namespace Perihelion
 
 	FBodyAxes FBodyAxes::Of(const FPoseBuilder& Rest, const FStandInRig& Rig)
 	{
-		const FVector FootToBall = Rest.Where(Rig.Ball[0]) - Rest.Where(Rig.Foot[0]);
+		// Both feet, since each turns its toes out.
+		const FVector FootToBall = Rest.Where(Rig.Ball[0]) - Rest.Where(Rig.Foot[0]) + Rest.Where(Rig.Ball[1]) - Rest.Where(Rig.Foot[1]);
 		const FVector Across = Rest.Where(Rig.UpperArm[0]) - Rest.Where(Rig.UpperArm[1]);
 		FBodyAxes Axes;
 		Axes.Forward = FVector(FootToBall.X, FootToBall.Y, 0.0).GetSafeNormal();

@@ -1,3 +1,4 @@
+#include "Engine/Texture.h"
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionSceneDepth.h"

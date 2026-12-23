@@ -240,7 +240,7 @@ namespace Perihelion::FrontOfStageMeshes
 	FPlanModel Barricade()
 	{
 		FPlanModel Model = FPlanModel::ForProp();
-		Model.Block(FVector(0.0, 0.558, 0.0), FVector(1.148, 1.014, 0.042), 0.016, FinishMaterialId(EFinish::PerforatedGrille));
+		Model.Block(FVector(0.0, 0.575, 0.0), FVector(1.148, 1.048, 0.042), 0.016, FinishMaterialId(EFinish::PerforatedGrille));
 
 		for (const double Side : {-1.0, 1.0})
 		{
@@ -251,7 +251,7 @@ namespace Perihelion::FrontOfStageMeshes
 			Model.Drum(FVector(0.539 * Side, 0.982, -0.037), FVector::YAxisVector, 0.018, 0.024, 0.003, Trim);
 		}
 
-		Model.Rod(FVector(-0.59, 1.127, 0.0), FVector(0.59, 1.127, 0.0), 0.056, Trim);
+		Model.Rod(FVector(-0.59, PropsLayout::BarricadeRailHeight, 0.0), FVector(0.59, PropsLayout::BarricadeRailHeight, 0.0), PropsLayout::BarricadeRailRadius, Trim);
 		Model.Rod(FVector(-0.59, 0.163, -0.048), FVector(0.59, 0.163, -0.048), 0.032, Body);
 		return Model;
 	}

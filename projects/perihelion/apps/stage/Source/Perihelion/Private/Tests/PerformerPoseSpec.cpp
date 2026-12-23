@@ -7,6 +7,7 @@
 #include "Performer/PerformerMotion.h"
 #include "PerihelionCrowd.h"
 #include "PerihelionPerformer.h"
+#include "PropsLayout.h"
 #include "StageSpace.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -33,9 +34,9 @@ const Perihelion::FCrowdState FollowsMusic;
 UPerihelionPerformer* Performer = nullptr;
 
 /**
- * Every bone's place in the world at a show time, centimetres.
+ * Every bone's transform in the world at a show time, centimetres.
  */
-TArray<FVector> WorldBones(const double Seconds) const
+TArray<FTransform> WorldTransforms(const double Seconds) const
 {
 	using namespace Perihelion;
 
@@ -58,14 +59,45 @@ TArray<FVector> WorldBones(const double Seconds) const
 		Bones[Bone] = Bones[Bone] * Bones[Skeleton.GetParentIndex(Bone)];
 	}
 
+	for (FTransform& Bone : Bones)
+	{
+		Bone *= PerformerLayout::Root();
+	}
+
+	return Bones;
+}
+
+/**
+ * Every bone's place in the world at a show time, centimetres.
+ */
+TArray<FVector> WorldBones(const double Seconds) const
+{
 	TArray<FVector> World;
 
-	for (const FTransform& Bone : Bones)
+	for (const FTransform& Bone : WorldTransforms(Seconds))
 	{
-		World.Add(PerformerLayout::Root().TransformPosition(Bone.GetLocation()));
+		World.Add(Bone.GetLocation());
 	}
 
 	return World;
+}
+
+/**
+ * The point between a body's ears in its head bone's space.
+ */
+static FVector EarsInHead(const USkeletalMesh& Mesh)
+{
+	const FReferenceSkeleton& Skeleton = Mesh.GetRefSkeleton();
+	const int32 Head = Skeleton.FindBoneIndex(TEXT("head"));
+	TArray<FTransform> Bones = Skeleton.GetRefBonePose();
+
+	for (int32 Bone = 1; Bone < Bones.Num(); ++Bone)
+	{
+		Bones[Bone] = Bones[Bone] * Bones[Skeleton.GetParentIndex(Bone)];
+	}
+
+	// Where the head's form has its ears (`HeadForm.cpp`), from the head bone in the reference pose.
+	return Bones[Head].InverseTransformPosition(Bones[Head].GetLocation() + FVector(0.0, 0.7, 4.7));
 }
 
 /**
@@ -77,6 +109,16 @@ FVector Where(const TArray<FVector>& World, const TCHAR* Bone) const
 	check(Index != INDEX_NONE);
 
 	return World[Index];
+}
+
+/**
+ * Where the tip of a hand's middle finger is, `l` or `r`: most of its middle bone's length past its last joint.
+ */
+FVector Fingertip(const TArray<FVector>& World, const TCHAR* Side) const
+{
+	const FVector Joint = Where(World, *FString::Printf(TEXT("middle_03_%s"), Side));
+
+	return Joint + 0.8 * (Joint - Where(World, *FString::Printf(TEXT("middle_02_%s"), Side)));
 }
 
 END_DEFINE_SPEC(FPerformerPoseSpec)
@@ -130,7 +172,29 @@ void FPerformerPoseSpec::Define()
 		It(TEXT("stands on the booth's platform, a hand's breadth behind the desk"), [this]() {
 			const FVector Stand = PerformerLayout::Stand();
 			TestEqual(TEXT("Across"), Stand.X, 0.0, 0.01);
-			TestEqual(TEXT("Along, the design sheet's"), Stand.Z, -3.215, 0.01);
+			TestEqual(TEXT("Along, the design sheet's"), Stand.Z, -3.325, 0.01);
+		});
+
+		// The key light, the gap columns' ring and the monitors all aim at the head the layout gives.
+		It(TEXT("holds the head, between bars at the decks, where the layout says it is"), [this]() {
+			if (!Performer || !Performer->Mesh)
+			{
+				return;
+			}
+
+			// The bar before the first drop's ride: hands on the decks, eyes down, over whole beats of the groove.
+			constexpr int32 Moments = 32;
+			FVector Ears = FVector::ZeroVector;
+
+			for (int32 Moment = 0; Moment < Moments; ++Moment)
+			{
+				const TArray<FTransform> World = WorldTransforms((1.0 + 2.0 * Moment / Moments) * Beat);
+				const int32 Head = Performer->Mesh->GetRefSkeleton().FindBoneIndex(TEXT("head"));
+				Ears += (World[Head].TransformPosition(EarsInHead(*Performer->Mesh))) / Moments;
+			}
+
+			const FVector Off = StageSpace::PlanPosition(Ears) - PropsLayout::PerformerHead();
+			TestTrue(FString::Printf(TEXT("The point between the ears at %s, %.3f m from the layout's, under 0.02"), *StageSpace::PlanPosition(Ears).ToString(), Off.Size()), Off.Size() < 0.02);
 		});
 
 		It(TEXT("rides the fader with the right hand's fingers on its cap, within reach"), [this]() {
@@ -141,8 +205,8 @@ void FPerformerPoseSpec::Define()
 
 			const TArray<FVector> World = WorldBones(5.5 * Beat);
 			const FVector Cap = StageSpace::Position(PerformerLayout::ChannelFader(PerformerLayout::RiddenChannel));
-			const double Off = FVector::Distance(Where(World, TEXT("middle_01_r")), Cap);
-			TestTrue(FString::Printf(TEXT("The right knuckles %.1f cm from the fader's cap"), Off), Off < 8.0);
+			const double Off = FVector::Distance(Fingertip(World, TEXT("r")), Cap);
+			TestTrue(FString::Printf(TEXT("The right fingertip %.1f cm from the fader's cap, which it rides a centimetre to and fro"), Off), Off < 3.0);
 
 			const double Reach = FVector::Distance(Where(World, TEXT("upperarm_r")), Where(World, TEXT("hand_r")));
 			const double Arm = FVector::Distance(Where(World, TEXT("upperarm_r")), Where(World, TEXT("lowerarm_r"))) + FVector::Distance(Where(World, TEXT("lowerarm_r")), Where(World, TEXT("hand_r")));
@@ -159,11 +223,11 @@ void FPerformerPoseSpec::Define()
 			{
 				const TArray<FVector> World = WorldBones(Seconds);
 				const FVector Jog = StageSpace::Position(PerformerLayout::JogWheel(PerformerLayout::WorkedPlayer));
-				const FVector Knuckles = Where(World, TEXT("middle_01_l"));
-				const double Across = FVector::Dist2D(Knuckles, Jog);
-				const double Above = Knuckles.Z - Jog.Z;
-				TestTrue(FString::Printf(TEXT("At %.2f s the left knuckles %.1f cm across the jog's centre, within its radius"), Seconds, Across), Across < PerformerLayout::JogRadius(PerformerLayout::WorkedPlayer) * 100.0);
-				TestTrue(FString::Printf(TEXT("At %.2f s the left knuckles %.1f cm above the jog"), Seconds, Above), Above > 0.0 && Above < 8.0);
+				const FVector Tip = Fingertip(World, TEXT("l"));
+				const double Across = FVector::Dist2D(Tip, Jog);
+				const double Above = Tip.Z - Jog.Z;
+				TestTrue(FString::Printf(TEXT("At %.2f s the left fingertip %.1f cm across the jog's centre, within its radius"), Seconds, Across), Across < PerformerLayout::JogRadius(PerformerLayout::WorkedPlayer) * 100.0);
+				TestTrue(FString::Printf(TEXT("At %.2f s the left fingertip %.1f cm above the jog"), Seconds, Above), Above > 0.0 && Above < 2.5);
 			}
 		});
 

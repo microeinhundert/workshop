@@ -48,11 +48,12 @@ namespace Perihelion::PersonParts
 
 			Mesh.CompactInPlace();
 
-			// Under the clothes the skin draws back a centimetre, so no fold that settles close shows it through.
+			// Under the clothes the skin draws back a centimetre, and two farther in, so no fold that settles close
+			// and no arm that goes up shows it through. A strap presses into the shoulder at its edge already.
 			for (const int32 Vertex : Mesh.VertexIndicesItr())
 			{
 				const FVector At = Mesh.GetVertex(Vertex);
-				const double Under = FMath::SmoothStep(0.2, 1.2, Person.UnderTop(At));
+				const double Under = (Person.IsByArmhole(At) ? FMath::SmoothStep(-0.5, 0.5, -Person.TopCut(At)) : FMath::SmoothStep(0.0, 1.0, Person.UnderTop(At))) + FMath::SmoothStep(1.0, 4.0, Person.UnderTop(At));
 				Mesh.SetVertex(Vertex, At - FormMesher::Facing(Form, At) * Under);
 			}
 
@@ -63,6 +64,19 @@ namespace Perihelion::PersonParts
 			Part.InHand = [&Person](const FVector& Point) {
 				return FMath::SmoothStep(2.0, 4.0, Person.PastWrist(Point));
 			};
+			Part.OffHand = [&Person](const FVector& Point) {
+				return Person.InCuff(Point);
+			};
+
+			if (Person.Design.Top == ETop::Tank)
+			{
+				// Under a strap and just beside it the skin stays with the trunk as the strap does, or the shoulder
+				// came up through it.
+				Part.OnArms = [&Person](const FVector& Point) {
+					return FMath::Lerp(1.0, Person.ArmHold(Point), FMath::SmoothStep(-2.5, -0.2, -Person.TopCut(Point)));
+				};
+			}
+
 			Part.Follows = [&Person](const int32 /*Vertex*/, const FVector& Point) {
 				return Point.Z > Person.Origin.Z - 18.0 && FMath::Abs(Point.X) < 12.0 ? Person.HeadShares(Point) : FBoneShares();
 			};

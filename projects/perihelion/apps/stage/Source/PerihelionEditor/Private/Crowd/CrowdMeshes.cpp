@@ -12,6 +12,8 @@
 
 #include "Crowd/People/PersonMesher.h"
 #include "Crowd/People/PersonSkeleton.h"
+#include "Crowd/PoseBuilder.h"
+#include "Crowd/StandInRig.h"
 #include "Kernel/GeneratorContext.h"
 #include "PerihelionCrowd.h"
 
@@ -19,31 +21,6 @@ namespace Perihelion::CrowdMeshes
 {
 	namespace
 	{
-		/**
-		 * How wide a phone is across the hand, centimetres.
-		 */
-		constexpr float PhoneWidth = 7.2f;
-
-		/**
-		 * How long it is along the fingers, centimetres.
-		 */
-		constexpr float PhoneLength = 15.0f;
-
-		/**
-		 * How thick it is, centimetres.
-		 */
-		constexpr float PhoneThickness = 0.8f;
-
-		/**
-		 * How far along the fingers from the right wrist the phone's middle sits, centimetres.
-		 */
-		constexpr float PhoneAlongFingers = 8.5f;
-
-		/**
-		 * How far off the bones the phone's back lies on the palm's side, centimetres.
-		 */
-		constexpr float PhoneOffPalm = 1.6f;
-
 		/**
 		 * The slots of a crowd mesh, in `EPersonSurface`'s order.
 		 */
@@ -57,6 +34,107 @@ namespace Perihelion::CrowdMeshes
 		TVertexAttributesRef<TArrayAttribute<int32>> SkinWeights(FMeshDescription& Description)
 		{
 			return Description.VertexAttributes().GetAttributesRef<TArrayAttribute<int32>>(TEXT("SkinWeights"));
+		}
+
+		/**
+		 * Closes the right hand's fingers round the phone it holds and gives them to the hand, so that no motion takes
+		 * them through it, whatever it does with the fingers of an empty hand.
+		 */
+		TOptional<FString> CloseRoundPhone(FMeshDescription& Description, const FReferenceSkeleton& Bones, const FString& Owner)
+		{
+			const TValueOrError<FStandInRig, FString> Rig = FindStandInRig(Bones, Owner);
+
+			if (Rig.HasError())
+			{
+				return Rig.GetError();
+			}
+
+			constexpr int32 Right = 1;
+			FPoseBuilder Pose(Bones);
+			const TArray<FTransform> Rest = Pose.Component;
+			HoldFingers(Pose, Rig.GetValue(), Right, PhoneGrip);
+			TMap<int32, FTransform> Moves;
+
+			for (const int32(&Finger)[3] : Rig.GetValue().Fingers[Right])
+			{
+				for (const int32 Joint : Finger)
+				{
+					Moves.Add(Joint, Rest[Joint].Inverse() * Pose.Component[Joint]);
+				}
+			}
+
+			FStaticMeshAttributes Attributes(Description);
+			TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
+			TVertexAttributesRef<TArrayAttribute<int32>> Weights = SkinWeights(Description);
+			TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
+
+			for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
+			{
+				const TArrayAttribute<int32> Holds = Weights.Get(Vertex);
+				FVector Moved = FVector::ZeroVector;
+				double OnFingers = 0.0;
+				TArray<UE::AnimationCore::FBoneWeight> Others;
+
+				for (int32 Hold = 0; Hold < Holds.Num(); ++Hold)
+				{
+					const UE::AnimationCore::FBoneWeight Weight = UE::AnimationCore::FBoneWeight::FromInt32(Holds[Hold]);
+
+					if (const FTransform* const Move = Moves.Find(Weight.GetBoneIndex()))
+					{
+						Moved += Weight.GetWeight() * Move->TransformPosition(FVector(Positions[Vertex]));
+						OnFingers += Weight.GetWeight();
+					}
+					else
+					{
+						Moved += Weight.GetWeight() * FVector(Positions[Vertex]);
+						Others.Add(Weight);
+					}
+				}
+
+				if (OnFingers <= 0.0)
+				{
+					continue;
+				}
+
+				for (const FVertexInstanceID Corner : Description.GetVertexVertexInstanceIDs(Vertex))
+				{
+					FVector Normal = FVector::ZeroVector;
+
+					for (int32 Hold = 0; Hold < Holds.Num(); ++Hold)
+					{
+						const UE::AnimationCore::FBoneWeight Weight = UE::AnimationCore::FBoneWeight::FromInt32(Holds[Hold]);
+						const FTransform* const Move = Moves.Find(Weight.GetBoneIndex());
+						Normal += Weight.GetWeight() * (Move ? Move->TransformVectorNoScale(FVector(Normals[Corner])) : FVector(Normals[Corner]));
+					}
+
+					Normals[Corner] = FVector3f(Normal.GetSafeNormal());
+				}
+
+				Positions[Vertex] = FVector3f(Moved);
+				const FBoneIndexType Hand = static_cast<FBoneIndexType>(Rig.GetValue().Hand[Right]);
+
+				if (UE::AnimationCore::FBoneWeight* const OfHand = Others.FindByPredicate([Hand](const UE::AnimationCore::FBoneWeight& Weight) {
+					return Weight.GetBoneIndex() == Hand;
+				}))
+				{
+					OnFingers += OfHand->GetWeight();
+					OfHand->SetWeight(static_cast<float>(OnFingers));
+				}
+				else
+				{
+					Others.Emplace(Hand, static_cast<float>(OnFingers));
+				}
+
+				TArrayAttribute<int32> Held = Weights.Get(Vertex);
+				Held.SetNum(Others.Num());
+
+				for (int32 Hold = 0; Hold < Others.Num(); ++Hold)
+				{
+					Held[Hold] = Others[Hold].ToInt32();
+				}
+			}
+
+			return {};
 		}
 
 		/**
@@ -74,16 +152,9 @@ namespace Perihelion::CrowdMeshes
 				return FString::Printf(TEXT("The body %.*s has no right hand with fingers (hand_r, middle_01_r, index_01_r, pinky_01_r) to hold a phone."), Owner.Len(), Owner.GetData());
 			}
 
-			// The hand's frame in the reference pose: the fingers from the wrist to the knuckles, across from the
-			// little finger to the index, the palm the side the fingers close toward.
 			const TArray<FTransform> Components = PersonSkeleton::ReferencePose(Bones);
-			const FVector Wrist = Components[Hand].GetLocation();
-			const FVector3f Fingers = FVector3f((Components[Knuckle].GetLocation() - Wrist).GetSafeNormal());
-			const FVector3f Across = FVector3f((Components[IndexFinger].GetLocation() - Components[LittleFinger].GetLocation()).GetSafeNormal());
-			FVector3f Palm = FVector3f::CrossProduct(Fingers, Across).GetSafeNormal();
-			Palm = Palm.Z > 0.0f ? -Palm : Palm;
-			const FVector3f Side = FVector3f::CrossProduct(Palm, Fingers).GetSafeNormal();
-			const FVector3f Centre = FVector3f(Wrist) + Fingers * PhoneAlongFingers + Palm * (PhoneOffPalm + 0.5f * PhoneThickness);
+			const FTransform Held = CrowdAssets::PhoneInHand(Components[Hand].GetLocation(), Components[Knuckle].GetLocation(), Components[IndexFinger].GetLocation(), Components[LittleFinger].GetLocation());
+			const FVector3f Centre(Held.GetLocation());
 
 			FStaticMeshAttributes Attributes(Description);
 			TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
@@ -96,8 +167,8 @@ namespace Perihelion::CrowdMeshes
 
 			// The box's six faces, each a quad of its own corners so its edges stay sharp: the face out of the palm is
 			// the screen.
-			const FVector3f Half(0.5f * PhoneLength, 0.5f * PhoneWidth, 0.5f * PhoneThickness);
-			const FVector3f Axes[3] = {Fingers, Side, Palm};
+			const FVector3f Half(0.5 * CrowdAssets::PhoneSize);
+			const FVector3f Axes[3] = {FVector3f(Held.GetUnitAxis(EAxis::X)), FVector3f(Held.GetUnitAxis(EAxis::Y)), FVector3f(Held.GetUnitAxis(EAxis::Z))};
 
 			for (int32 Axis = 0; Axis < 3; ++Axis)
 			{
@@ -118,9 +189,9 @@ namespace Perihelion::CrowdMeshes
 						const float CornerV = Corner >= 2 ? 1.0f : -1.0f;
 						const FVertexID Vertex = Description.CreateVertex();
 						Positions[Vertex] = Centre + Normal * Half[Axis] + U * CornerU * (HalfU - Inset) + V * CornerV * (HalfV - Inset);
-						TArrayAttribute<int32> Held = Weights.Get(Vertex);
-						Held.SetNum(1);
-						Held[0] = HeldByHand.ToInt32();
+						TArrayAttribute<int32> Holds = Weights.Get(Vertex);
+						Holds.SetNum(1);
+						Holds[0] = HeldByHand.ToInt32();
 						Corners[Corner] = Description.CreateVertexInstance(Vertex);
 						Normals[Corners[Corner]] = Normal;
 						Tangents[Corners[Corner]] = U;
@@ -223,6 +294,11 @@ namespace Perihelion::CrowdMeshes
 
 		if (bHoldsPhone)
 		{
+			if (const TOptional<FString> Error = CloseRoundPhone(Description, Bones, FString(Name)))
+			{
+				return MakeError(*Error);
+			}
+
 			if (const TOptional<FString> Error = AddPhone(Description, Bones, FPolygonGroupID(static_cast<int32>(EPersonSurface::Clothes)), Name))
 			{
 				return MakeError(*Error);

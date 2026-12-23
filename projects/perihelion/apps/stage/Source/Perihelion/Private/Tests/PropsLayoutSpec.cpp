@@ -122,27 +122,26 @@ void FPropsLayoutSpec::Define()
 			TestTrue(TEXT("The first's front looks up at the audience"), Projectors[0].TransformVectorNoScale(FVector::ZAxisVector).Equals(LaserBeams::Direction(RigLayout::LaserProjectors()[0], FVector2D::ZeroVector), 1e-6));
 		});
 
-		It(TEXT("aims both monitor stacks' middle cabinets at the performer's head"), [this]() {
+		// Aimed at where his feet stand, they sounded past the back of a head that leans over the decks.
+		It(TEXT("aims both monitor stacks' middle cabinets between the performer's ears, one the other's mirror image"), [this]() {
 			const TArray<FTransform> Cabinets = MonitorCabinets();
 			TestEqual(TEXT("Cabinets"), Cabinets.Num(), 6);
-			TestPlace(TEXT("The first cabinet"), Cabinets[0].GetTranslation(), FVector(-1.8337, 3.3409, -3.8073));
-			TestPlace(TEXT("The last cabinet"), Cabinets[5].GetTranslation(), FVector(1.9668, 4.0043, -3.8503));
-
-			// Where each middle cabinet's axis crosses the centre line: one point for both, at a standing performer's
-			// head height above the booth's platform.
-			TArray<FVector> Crossings;
 
 			for (const int32 Middle : {1, 4})
 			{
 				const FVector Grille = Cabinets[Middle].TransformVectorNoScale(FVector(0.0, 0.0, -1.0));
-				const FVector From = Cabinets[Middle].GetTranslation();
-				Crossings.Add(From + Grille * (-From.X / Grille.X));
+				const FVector ToEars = PerformerHead() - Cabinets[Middle].GetTranslation();
+				const double Miss = (ToEars - Grille * FVector::DotProduct(ToEars, Grille)).Size();
+				TestTrue(FString::Printf(TEXT("The stack at %.2f m across faces him"), Cabinets[Middle].GetTranslation().X), FVector::DotProduct(ToEars, Grille) > 1.0);
+				TestTrue(FString::Printf(TEXT("Its middle axis passes his ears by %.3f m, under 0.01"), Miss), Miss < 0.01);
 			}
 
-			const double HeadHeight = Crossings[0].Y - BoothBox().Max.Y;
-			TestPlace(TEXT("The right stack's crossing"), Crossings[1], Crossings[0]);
-			TestTrue(FString::Printf(TEXT("The crossing %.3f m above the platform"), HeadHeight), HeadHeight > 1.4 && HeadHeight < 1.9);
-			TestTrue(FString::Printf(TEXT("The crossing %.3f m deep, behind the desk"), Crossings[0].Z), Crossings[0].Z < Desk().Min.Z);
+			for (int32 Cabinet = 0; Cabinet < 3; ++Cabinet)
+			{
+				const FVector Mirrored(-1.0, 1.0, 1.0);
+				TestPlace(TEXT("The other stack's cabinet, mirrored"), Cabinets[Cabinet + 3].GetTranslation(), Mirrored * Cabinets[Cabinet].GetTranslation());
+				TestPlace(TEXT("Its axis"), Cabinets[Cabinet + 3].TransformVectorNoScale(FVector::ZAxisVector), Mirrored * Cabinets[Cabinet].TransformVectorNoScale(FVector::ZAxisVector));
+			}
 		});
 
 		It(TEXT("stands the four players on the desk, the outer pair in red rails"), [this]() {

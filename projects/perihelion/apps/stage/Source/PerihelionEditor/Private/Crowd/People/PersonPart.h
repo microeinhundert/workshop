@@ -198,6 +198,12 @@ namespace Perihelion
 		TFunction<double(const FVector& Point)> OnArms;
 
 		/**
+		 * How far a vertex stays with the forearm whatever the hand does, 0 to 1; nothing for a part whose wrists are
+		 * bare. A cuff and the skin in it that each followed the hand by a share of their own came apart as it bent.
+		 */
+		TFunction<double(const FVector& Point)> OffHand;
+
+		/**
 		 * How far a vertex belongs to the hand alone, 0 to 1, whose bones then take what the forearm's give it; nothing
 		 * for a part without hands. The edge of a palm held by the forearm stood out as a thorn from a bent wrist.
 		 */
