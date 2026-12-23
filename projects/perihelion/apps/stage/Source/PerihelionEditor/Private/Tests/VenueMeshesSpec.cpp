@@ -4,6 +4,7 @@
 #include "Misc/AutomationTest.h"
 #include "StaticMeshAttributes.h"
 
+#include "HallLayout.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
@@ -12,7 +13,6 @@
 #include "Venue/VenueMeshes.h"
 #include "Venue/VenueModels.h"
 #include "VenueLayout.h"
-#include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -139,54 +139,34 @@ void FVenueMeshesSpec::Define()
 	});
 
 	Describe(TEXT("Hall"), [this]() {
-		It(TEXT("runs from its upstage end to a metre behind the back wall, its walls rising to the ceiling's top"), [this]() {
+		It(TEXT("lays its floor from outer wall to outer wall and stands its back wall on the rake's end"), [this]() {
 			const FBox Bounds = Perihelion::MeshFacts::PlanBounds(VenueModels::Hall());
 
-			TestEqual(TEXT("Top"), Bounds.Max.Y, VenueLayout::CeilingHeight + 0.3, 0.001);
-			TestEqual(TEXT("Hall's far end"), Bounds.Max.Z, VenueLayout::HallEnd, 0.001);
 			TestEqual(TEXT("Upstage end"), Bounds.Min.Z, VenueLayout::UpstageEnd, 0.001);
+			TestEqual(TEXT("Far end"), Bounds.Max.Z, VenueLayout::HallEnd, 0.001);
+			TestEqual(TEXT("Width"), Bounds.GetSize().X, 99.0, 0.001);
+			TestEqual(TEXT("The back wall's top"), Bounds.Max.Y, 3.6, 0.001);
 		});
 
-		It(TEXT("draws the floor, walls, ceiling and black trim with their own materials"), [this]() {
-			NameLists::TestSameNames(*this, TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::HallMesh), TArray<FName>{StageAssets::FloorMaterial, StageAssets::WallMaterial, StageAssets::CeilingMaterial, StageAssets::BlackMaterial});
+		It(TEXT("leaves the four portals open in its back wall"), [this]() {
+			const FPlanModel Hall = VenueModels::Hall();
+			const UE::Geometry::FDynamicMeshAABBTree3 Tree(&Hall.Mesh());
+
+			for (const double X : {-28.0, -12.0, 12.0, 28.0})
+			{
+				TestFalse(FString::Printf(TEXT("A wall across the portal at x %.0f"), X), IsHidden(Tree, FVector(X, 2.8, 60.0), FVector(X, 2.8, 77.0)));
+			}
+
+			TestTrue(TEXT("A wall between them"), IsHidden(Tree, FVector(0.0, 2.8, 60.0), FVector(0.0, 2.8, 77.0)));
+		});
+
+		It(TEXT("draws the floor and the wall with their own materials"), [this]() {
+			NameLists::TestSameNames(*this, TEXT("Slots"), SlotNamesOf(VenueMeshes::Catalogue(), StageAssets::HallMesh), TArray<FName>{StageAssets::FloorMaterial, StageAssets::ConcreteMaterial});
 		});
 	});
 
 	Describe(TEXT("Exit signs"), [this]() {
-		It(TEXT("shows every sign's whole face past its column and the balconies from the Floor, the Crane and the Hall"), [this]() {
-			const FPlanModel Column = VenueModels::WallColumn();
-			const FPlanModel Hall = VenueModels::Hall();
-			const UE::Geometry::FDynamicMeshAABBTree3 ColumnTree(&Column.Mesh());
-			const UE::Geometry::FDynamicMeshAABBTree3 HallTree(&Hall.Mesh());
-			const FCameraPlaces Places = Views::Places(0, 18.0);
-
-			for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::Crane, EPerihelionView::Hall})
-			{
-				const FVector Eye = Places[static_cast<int32>(View)];
-				int32 Hidden = 0;
-
-				for (const double Side : {-1.0, 1.0})
-				{
-					for (const double Z : VenueLayout::WallColumns())
-					{
-						for (const FVector2D& Point : {FVector2D(0.0, 0.0), FVector2D(-1.0, -1.0), FVector2D(1.0, -1.0), FVector2D(-1.0, 1.0), FVector2D(1.0, 1.0)})
-						{
-							const FVector OnFace(Side * VenueLayout::ExitSignFace, VenueLayout::ExitSignHeight + 0.49 * VenueLayout::ExitSignTall * Point.Y, Z + 0.49 * VenueLayout::ExitSignWidth * Point.X);
-							// The column is modelled at house right's z 0, and house left's is the same turned about
-							// the vertical, so the line of sight is turned to it instead.
-							const FVector Turn(Side, 1.0, Side);
-							const FVector At(0.0, 0.0, Z);
-
-							Hidden += IsHidden(HallTree, Eye, OnFace) || IsHidden(ColumnTree, (Eye - At) * Turn, (OnFace - At) * Turn) ? 1 : 0;
-						}
-					}
-				}
-
-				TestEqual(FString::Printf(TEXT("Points of the 34 faces hidden from View %d"), static_cast<int32>(View)), Hidden, 0);
-			}
-		});
-
-		It(TEXT("turns all 34 faces into the hall, where the layout says they hang"), [this]() {
+		It(TEXT("show one face each, where the layout hangs them and looking the way it turns them"), [this]() {
 			const FPlanModel Screens = VenueModels::Screens();
 			const UE::Geometry::FDynamicMesh3& Mesh = Screens.Mesh();
 			int32 Triangles = 0;
@@ -200,11 +180,14 @@ void FVenueMeshesSpec::Define()
 
 				const FVector Middle = Mesh.GetTriCentroid(Triangle) / StageSpace::CentimetresPerMetre;
 				Triangles++;
-				TestEqual(TEXT("A face looks across the hall"), Mesh.GetTriNormal(Triangle).X, -FMath::Sign(Middle.X), 1e-3);
-				TestEqual(TEXT("A face's place off the centre line"), FMath::Abs(Middle.X), VenueLayout::ExitSignFace, 1e-3);
+				TestTrue(FString::Printf(TEXT("A face at %s"), *Middle.ToCompactString()), HallLayout::ExitSigns().ContainsByPredicate([&](const FTransform& Sign) {
+					const FVector Own = Sign.InverseTransformPosition(Middle);
+
+					return FMath::Abs(Own.Z) < 1e-3 && FMath::Abs(Own.X) < VenueLayout::ExitSignWidth / 2.0 && FMath::Abs(Own.Y) < VenueLayout::ExitSignTall / 2.0 && Sign.InverseTransformVectorNoScale(Mesh.GetTriNormal(Triangle)).Z > 0.999;
+				}));
 			}
 
-			TestEqual(TEXT("Triangles of 34 rectangles"), Triangles, 68);
+			TestEqual(TEXT("Triangles of a rectangle to a sign"), Triangles, 2 * HallLayout::ExitSigns().Num());
 		});
 	});
 

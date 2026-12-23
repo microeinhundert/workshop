@@ -20,55 +20,57 @@ namespace Perihelion::VenueLayout
 	inline constexpr double ApronEdge = 5.5;
 
 	/**
-	 * The hall's back wall, 67.125 m behind the apron edge.
+	 * The wall at the back of the audience floor, under the first balcony there, 67.125 m behind the apron edge.
 	 */
 	inline constexpr double BackWall = 72.625;
 
 	/**
-	 * The hall's upstage end, 20 m behind the stage's centre line.
+	 * The inner face of the outer wall behind the stage.
 	 */
-	inline constexpr double UpstageEnd = -20.0;
+	inline constexpr double UpstageEnd = -20.6;
 
 	/**
-	 * Where the floor, the ceiling, the side walls and the roof's girders end: a metre behind the back wall's face, so
-	 * no seam shows at the corner.
+	 * The inner face of the outer wall at the back of the hall, behind the stands.
 	 */
-	inline constexpr double HallEnd = BackWall + 1.0;
+	inline constexpr double HallEnd = 78.4;
 
 	/**
-	 * The length of the floor, the ceiling, the side walls and the girders.
+	 * The hall's length between its outer walls, the same as its width.
 	 */
 	inline constexpr double HallLength = HallEnd - UpstageEnd;
 
 	/**
-	 * The depth of the hall's middle, where the floor, the ceiling, the side walls and the girders are centred.
+	 * The depth of the hall's middle.
 	 */
 	inline constexpr double HallMiddle = (UpstageEnd + HallEnd) / 2.0;
 
 	/**
-	 * The back wall's width, from one side wall to the other.
+	 * The width of the wall at the back of the audience floor.
 	 */
 	inline constexpr double BackWallWidth = 66.0;
 
 	/**
-	 * The back wall's thickness, behind its face at `BackWall`.
+	 * That wall's thickness, behind its face at `BackWall`.
 	 */
-	inline constexpr double BackWallThickness = 0.56;
+	inline constexpr double BackWallThickness = 0.3;
 
 	/**
-	 * The side walls' distance from the centre line.
+	 * How far off the centre line the audience floor ends: the wall under the first balcony, and the drape beside the
+	 * stage in the same line.
 	 */
 	inline constexpr double SideWall = 33.0;
 
 	/**
-	 * The ceiling's height.
+	 * The hall's clear height: the underside of the rigging grid under the roof's steel, what everything the show flies
+	 * hangs below.
 	 */
 	inline constexpr double CeilingHeight = 24.0;
 
 	/**
-	 * The floor's width: it runs on past the side walls.
+	 * The floor's width, from one outer wall to the other: the stage's platform stands on it, and the stands beside the
+	 * audience.
 	 */
-	inline constexpr double FloorWidth = 94.0;
+	inline constexpr double FloorWidth = 99.0;
 
 	/**
 	 * The floor's thickness, below its top at 0.
@@ -86,9 +88,9 @@ namespace Perihelion::VenueLayout
 	inline constexpr double RakeSlope = 0.076;
 
 	/**
-	 * The rake's width.
+	 * The rake's width, from one side of the audience floor to the other.
 	 */
-	inline constexpr double RakeWidth = 64.0;
+	inline constexpr double RakeWidth = 66.0;
 
 	/**
 	 * The rake's thickness.
@@ -111,12 +113,12 @@ namespace Perihelion::VenueLayout
 	inline constexpr double BalconySpacing = 4.0;
 
 	/**
-	 * How far the back wall's balconies run across, into the side walls' balconies.
+	 * How far the back balconies run across, from the front of one side's balconies to the other's.
 	 */
-	inline constexpr double BackBalconyWidth = 88.0;
+	inline constexpr double BackBalconyWidth = 64.0;
 
 	/**
-	 * Where the side walls' balconies start; they run from there to the back wall.
+	 * Where the side balconies' fascias start; they run from there to the back balconies'.
 	 */
 	inline constexpr double SideBalconyStart = 5.0;
 
@@ -487,12 +489,13 @@ namespace Perihelion::VenueLayout
 	inline constexpr double AnchorHeight = 22.34;
 
 	/**
-	 * The height of the roof's trusses, girders and carrier beams.
+	 * The height of the axes of the rig's roof trusses and of the carrier beams between them, all hung from the hall's
+	 * rigging grid.
 	 */
 	inline constexpr double RoofHeight = 23.0;
 
 	/**
-	 * The trusses across the roof.
+	 * The rig's trusses across the roof.
 	 */
 	inline constexpr int32 RoofTrussCount = 11;
 
@@ -510,61 +513,6 @@ namespace Perihelion::VenueLayout
 	 * The distance from one roof truss to the next, toward the audience.
 	 */
 	inline constexpr double RoofTrussSpacing = 8.0;
-
-	/**
-	 * The roof's girders, which run the hall's length.
-	 */
-	inline constexpr int32 RoofGirderCount = 11;
-
-	/**
-	 * The distance from one girder to the next, across the hall.
-	 */
-	inline constexpr double RoofGirderSpacing = 6.0;
-
-	/**
-	 * The depth of the row of crossed braces furthest upstage, a pair between every two girders.
-	 */
-	inline constexpr double FirstRoofBraceZ = -16.0;
-
-	/**
-	 * The distance from one row of braces to the next, toward the audience.
-	 */
-	inline constexpr double RoofBraceSpacing = 8.0;
-
-	/**
-	 * How far a brace rises from one girder to the other.
-	 */
-	inline constexpr double RoofBraceRise = 1.1;
-
-	/**
-	 * A brace's radius.
-	 */
-	inline constexpr double RoofBraceRadius = 0.085;
-
-	/**
-	 * The columns along each side wall.
-	 */
-	inline constexpr int32 WallColumnCount = 17;
-
-	/**
-	 * The depth of the wall column furthest upstage.
-	 */
-	inline constexpr double FirstWallColumnZ = -14.75;
-
-	/**
-	 * The distance from one wall column to the next, toward the audience.
-	 */
-	inline constexpr double WallColumnSpacing = 5.25;
-
-	/**
-	 * How far off the hall's centre line an exit sign's lit face stands, metres: 2 mm proud of its housing's front.
-	 */
-	inline constexpr double ExitSignFace = 31.853;
-
-	/**
-	 * How high the middle of an exit sign's face hangs: the middle of its housing, over the panel between two columns.
-	 */
-	inline constexpr double ExitSignHeight = 4.35;
 
 	/**
 	 * How wide an exit sign's face is along the wall, twice its height as its two square fields ask.
@@ -691,21 +639,6 @@ namespace Perihelion::VenueLayout
 	PERIHELION_API TConstArrayView<FPaCabinet> PaCabinets();
 
 	/**
-	 * The roof girders' x.
-	 */
-	PERIHELION_API TConstArrayView<double> RoofGirders();
-
-	/**
-	 * The centres of the crossed brace pairs between neighbouring girders, 10 bays by 12 rows.
-	 */
-	PERIHELION_API TConstArrayView<FVector> RoofBraces();
-
-	/**
-	 * The wall columns' z along each side.
-	 */
-	PERIHELION_API TConstArrayView<double> WallColumns();
-
-	/**
 	 * The six washes over the audience.
 	 */
 	PERIHELION_API TConstArrayView<FWash> Washes();
@@ -721,9 +654,15 @@ namespace Perihelion::VenueLayout
 	PERIHELION_API TConstArrayView<double> Spines();
 
 	/**
-	 * The z of each carrier beam under the roof: one wherever a pick hangs.
+	 * The z of each carrier beam: one wherever a pick hangs and no roof truss passes to take it.
 	 */
 	PERIHELION_API TConstArrayView<double> Carriers();
+
+	/**
+	 * Whether a pick at a depth hangs from the bottom chords of the roof truss that passes there, in the place of a
+	 * carrier beam that would stand in it.
+	 */
+	PERIHELION_API bool HangsFromRoofTruss(double Z);
 
 	/**
 	 * A hoist cable's transform in the stage plan for its carrier's state: a unit length along y, centred between the

@@ -38,6 +38,11 @@ namespace Perihelion
 		TEnumAsByte<EMaterialShadingModel> ShadingModel = MSM_DefaultLit;
 
 		/**
+		 * How what it lets through is lit, where it blends: by the volume round it, or by each light at each pixel.
+		 */
+		TEnumAsByte<ETranslucencyLightingMode> TranslucencyLighting = TLM_VolumetricNonDirectional;
+
+		/**
 		 * Whether both faces draw.
 		 */
 		bool bIsTwoSided = false;

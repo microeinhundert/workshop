@@ -14,10 +14,10 @@ class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 
 /**
- * The venue: the hall, its roof and its rig's structure, placed from the design sheet (`VenueLayout`). Everything
- * stands still but the trusses, frames and screens of the seven rails and the 20 flown battens, which hang from the
- * carriers the stage moves, the hoist cables, which follow the carriers from their pins to their anchors, and the wing
- * baffles, which the show lowers like blinds from their top edges.
+ * The venue: the audience's floor and the rig's structure, placed from the design sheet (`VenueLayout`); the building
+ * round them is the hall part's. Everything stands still but the trusses, frames and screens of the seven rails and the
+ * 20 flown battens, which hang from the carriers the stage moves, the hoist cables, which follow the carriers from
+ * their pins to their anchors, and the wing baffles, which the show lowers like blinds from their top edges.
  */
 UCLASS()
 class UPerihelionVenuePart : public UPerihelionStagePart
@@ -34,8 +34,8 @@ public:
 
 protected:
 	/**
-	 * Places the hall's pieces, the carriers' trusses, frames and screens on their carriers, the cables at rest and the
-	 * baffles hidden.
+	 * Places the venue's pieces, the carriers' trusses, frames and screens on their carriers, the cables at rest and
+	 * the baffles hidden.
 	 */
 	virtual void Build() override;
 

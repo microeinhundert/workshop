@@ -29,7 +29,10 @@ namespace Perihelion::MeshAssetWriter
 		// tile.
 		const ETextureLayout OnFace = Material == StageAssets::LedMaterial ? ETextureLayout::FaceMetres : ETextureLayout::Face;
 
-		return {.Slot = FName(Material), .Material = Material, .Layout = StageAssets::IsLaidOutOnFace(Material) ? OnFace : ETextureLayout::Metres};
+		// The concrete's shuttering starts whole at each face's top left corner, as its panels were set.
+		const ETextureLayout OffFace = Material == StageAssets::ConcreteMaterial ? ETextureLayout::FaceMetres : ETextureLayout::Metres;
+
+		return {.Slot = FName(Material), .Material = Material, .Layout = StageAssets::IsLaidOutOnFace(Material) ? OnFace : OffFace};
 	}
 
 	double RelativeErrorFor(const FMeshDescription& Description, const double Error)

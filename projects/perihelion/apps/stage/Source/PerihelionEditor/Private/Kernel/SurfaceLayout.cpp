@@ -204,6 +204,30 @@ namespace Perihelion::SurfaceLayout
 
 			return Lengths[Closest];
 		}
+
+		/**
+		 * The edge of a closed outline a point lies on, by the outline's point it starts from: the nearest.
+		 */
+		int32 NearestEdge(const FVector2d& Point, const TConstArrayView<FVector2d> Outline)
+		{
+			int32 Nearest = 0;
+			double Least = TNumericLimits<double>::Max();
+
+			for (int32 Edge = 0; Edge < Outline.Num(); ++Edge)
+			{
+				const FVector2d From = Outline[Edge];
+				const FVector2d Span = Outline[(Edge + 1) % Outline.Num()] - From;
+				const double Along = FMath::Clamp((Point - From).Dot(Span) / FMath::Max(Span.SquaredLength(), UE_DOUBLE_SMALL_NUMBER), 0.0, 1.0);
+
+				if (const double Distance = FVector2d::DistSquared(Point, From + Along * Span); Distance < Least)
+				{
+					Least = Distance;
+					Nearest = Edge;
+				}
+			}
+
+			return Nearest;
+		}
 	}
 
 	void LayOutBox(UE::Geometry::FDynamicMesh3& Mesh, const FVector3d& Size)
@@ -282,6 +306,51 @@ namespace Perihelion::SurfaceLayout
 			}
 
 			Writer.Set(Triangle, bPastSeam ? 3 : 2, Corners);
+		}
+
+		Writer.Unmirror();
+	}
+
+	void LayOutExtruded(UE::Geometry::FDynamicMesh3& Mesh, const TConstArrayView<FVector2d> Outline, const double From, const double Whole)
+	{
+		TArray<double> Lengths = {0.0};
+		FBox2d Section(ForceInit);
+
+		for (int32 Point = 0; Point < Outline.Num(); ++Point)
+		{
+			Lengths.Add(Lengths.Last() + FVector2d::Distance(Outline[Point], Outline[(Point + 1) % Outline.Num()]));
+			Section += Outline[Point];
+		}
+
+		const double Length = FMath::Max(Whole, UE_DOUBLE_SMALL_NUMBER);
+		FLayoutWriter Writer(Mesh);
+
+		for (const int32 Triangle : Mesh.TriangleIndicesItr())
+		{
+			const FVector3d Normal = Mesh.GetTriNormal(Triangle);
+			FVector3d Points[3];
+			CornersOf(Mesh, Triangle, Points);
+
+			if (FMath::Abs(Normal.Z) > CapCosine)
+			{
+				const FVector3d Face(0.0, 0.0, FMath::Sign(Normal.Z));
+				Writer.Set(Triangle, Normal.Z > 0.0 ? 0 : 1, Flat(Points, FVector3d::UnitX(), Face, Section.GetSize()));
+				continue;
+			}
+
+			const FVector3d Middle = (Points[0] + Points[1] + Points[2]) / 3.0;
+			const int32 Edge = NearestEdge(FVector2d(Middle.X, Middle.Y), Outline);
+			FCorners Corners;
+
+			for (int32 Corner = 0; Corner < 3; ++Corner)
+			{
+				const double Round = Lengths[Edge] + FVector2d::Distance(Outline[Edge], FVector2d(Points[Corner].X, Points[Corner].Y));
+				Corners.Metres[Corner] = FVector2f(FVector2d(From + Points[Corner].Z, Round) / StageSpace::CentimetresPerMetre);
+				Corners.Piece[Corner] = FVector2f((From + Points[Corner].Z) / Length, Round / Lengths.Last());
+			}
+
+			// A chart of its own for each face of the outline, so the way round starts anew nowhere but at the seam.
+			Writer.Set(Triangle, 2 + Edge, Corners);
 		}
 
 		Writer.Unmirror();

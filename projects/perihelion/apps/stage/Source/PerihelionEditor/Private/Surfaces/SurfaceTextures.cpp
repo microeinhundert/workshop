@@ -393,6 +393,90 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
+		 * How far a point of a formwork panel lies from the middle of the nearest tie hole, millimetres: two across and
+		 * two up, as the ties of a framed shuttering stand.
+		 */
+		double TieDistance(const FVector2D Point)
+		{
+			double Nearest = TNumericLimits<double>::Max();
+
+			for (const double Across : {0.25, 0.75})
+			{
+				for (const double Down : {0.2, 0.76})
+				{
+					Nearest = FMath::Min(Nearest, FVector2D::Distance(Point * FormworkMetres, FVector2D(Across, Down) * FormworkMetres) * 1000.0);
+				}
+			}
+
+			return Nearest;
+		}
+
+		/**
+		 * A formwork panel's joints, tie holes, and the clouds the pour left in it: water runs down from the joints and
+		 * the ties, and the face is mottled where the release oil lay thick.
+		 */
+		FTexturePattern FormworkPattern()
+		{
+			const TArray<FSegment> Runs = Scatter(307, 34, FVector2D(0.05, 0.4), FVector2D(0.002, 0.009), UE_DOUBLE_HALF_PI, 0.02);
+
+			return {.Name = Formwork, .Width = 1024, .Height = 1024, .Content = ETextureContent::Masks, .Value = [Runs](const FVector2D Point) {
+				const double Edge = EdgeDistance(Point, FormworkMetres * 1000.0);
+				const float Clouds = Step(0.42, 0.78, PeriodicNoise::Fractal(Point, {3, 4}, 5, 311)) * 0.6f;
+				const float Run = SegmentsAt(Point, Runs) * Step(0.3, 0.6, PeriodicNoise::Fractal(Point, {24, 3}, 3, 313));
+
+				return FLinearColor(static_cast<float>(Groove(Edge, 7.0)), 1.0f - Step(15.0, 18.0, TieDistance(Point)), FMath::Max(Clouds, 0.8f * Run), 1.0f);
+			}};
+		}
+
+		/**
+		 * A formwork panel's relief: the fin at its joints ground back to a shallow groove, the ties' plugs set 6 mm
+		 * deep and the face a little wavy, as plywood casts it.
+		 */
+		FTexturePattern FormworkReliefPattern()
+		{
+			return {.Name = FormworkRelief, .Width = 1024, .Height = 1024, .Content = ETextureContent::Relief, .TileMillimetres = FormworkMetres * 1000.0, .Value = [](const FVector2D Point) {
+				const double Joint = -4.0 * Groove(EdgeDistance(Point, FormworkMetres * 1000.0), 9.0);
+				const double Plug = -6.0 * (1.0 - FMath::SmoothStep(14.0, 20.0, TieDistance(Point)));
+				const double Waves = 1.2 * PeriodicNoise::Fractal(Point, {4, 5}, 3, 317) + 0.25 * PeriodicNoise::Fractal(Point, {90, 110}, 2, 331);
+
+				return FLinearColor(static_cast<float>(Joint + Plug + Waves), 0.0f, 0.0f);
+			}};
+		}
+
+		/**
+		 * Zinc's crystals, some 2 cm across, each turned its own way to the light.
+		 */
+		FTexturePattern SpanglePattern()
+		{
+			constexpr int32 Cells = 14;
+			TArray<FVector2D> Seeds;
+			TArray<float> Shines;
+			const FRandomStream Random(337);
+
+			for (int32 Cell = 0; Cell < Cells * Cells; ++Cell)
+			{
+				Seeds.Add(FVector2D(Cell % Cells + Random.FRand(), Cell / Cells + Random.FRand()) / Cells);
+				Shines.Add(Random.FRand());
+			}
+
+			return {.Name = Spangle, .Width = 256, .Height = 256, .Content = ETextureContent::Masks, .Supersampling = 2, .Value = [Seeds, Shines](const FVector2D Point) {
+				double Least = TNumericLimits<double>::Max();
+				float Shine = 0.0f;
+
+				for (int32 Cell = 0; Cell < Seeds.Num(); ++Cell)
+				{
+					if (const double Distance = WrappedOffset(Point, Seeds[Cell]).SquaredLength(); Distance < Least)
+					{
+						Least = Distance;
+						Shine = Shines[Cell];
+					}
+				}
+
+				return FLinearColor(0.0f, 0.0f, Shine, 1.0f);
+			}};
+		}
+
+		/**
 		 * Rubber's albedo and roughness grain.
 		 */
 		FTexturePattern RubberPattern()
@@ -510,6 +594,9 @@ namespace Perihelion::SurfaceTextures
 			FloorTileReliefPattern(),
 			WallPanelPattern(),
 			WallPanelReliefPattern(),
+			FormworkPattern(),
+			FormworkReliefPattern(),
+			SpanglePattern(),
 			RubberPattern(),
 			RubberReliefPattern(),
 			WeaveReliefPattern(),

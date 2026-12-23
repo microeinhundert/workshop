@@ -10,6 +10,7 @@
 #include "StaticMeshResources.h"
 
 #include "Crowd/PosedMeshComponent.h"
+#include "HallLayout.h"
 #include "LaserBeams.h"
 #include "Light/LightReachCheck.h"
 #include "Light/LightStops.h"
@@ -202,7 +203,8 @@ private:
 			It(TEXT("is the hall, the rig, the heads and the screens, and none of the light the stage draws as meshes"), [this]() {
 				const TArray<FString> Names = FLightStops(*Stage).Components();
 
-				for (const TCHAR* const Solid : {TEXT("SM_Hall"), TEXT("SM_WallColumn"), TEXT("SM_Screens"), TEXT("SM_PaCabinet"), TEXT("FixtureHeads"), TEXT("FixtureYokes"), TEXT("FixtureBases"), TEXT("LaserProjectors")})
+				for (const TCHAR* const Solid :
+					{TEXT("SM_Hall"), TEXT("SM_MainTruss"), TEXT("SM_OuterWall"), TEXT("SM_UpperTierBay"), TEXT("SM_Drape_0"), TEXT("SM_Screens"), TEXT("SM_PaCabinet"), TEXT("FixtureHeads"), TEXT("FixtureYokes"), TEXT("FixtureBases"), TEXT("LaserProjectors")})
 				{
 					TestTrue(Solid, Names.Contains(Solid));
 				}
@@ -317,6 +319,48 @@ private:
 				TestTrue(TEXT("Trusses"), Trusses > 8);
 			});
 
+			It(TEXT("is no piece of the hall drawn to it so either: no triangle of one over 9 m long is under 5 cm wide"), [this]() {
+				TSet<const UStaticMesh*> Seen;
+
+				for (const UStaticMeshComponent* const Component : TInlineComponentArray<UStaticMeshComponent*>(Stage))
+				{
+					const UStaticMesh* const Mesh = Component->bVisibleInRayTracing ? Component->GetStaticMesh() : nullptr;
+					const FStaticMeshRayTracingProxy* const Copy = Mesh && Mesh->GetRenderData() ? Mesh->GetRenderData()->RayTracingProxy : nullptr;
+					const bool bIsHalls = Mesh && HallLayout::Pieces().ContainsByPredicate([Mesh](const HallLayout::FPiece& Piece) {
+						return Piece.Mesh == Mesh->GetName();
+					});
+
+					if (!bIsHalls || Seen.Contains(Mesh) || !Copy || Copy->LODs.IsEmpty() || !Copy->LODs[0].IndexBuffer || !Copy->LODs[0].VertexBuffers)
+					{
+						continue;
+					}
+
+					Seen.Add(Mesh);
+					const FPositionVertexBuffer& Points = Copy->LODs[0].VertexBuffers->PositionVertexBuffer;
+					TArray<uint32> Indices;
+					Copy->LODs[0].IndexBuffer->GetCopy(Indices);
+					double Longest = 0.0;
+
+					for (int32 Corner = 0; Corner + 2 < Indices.Num(); Corner += 3)
+					{
+						const FVector One(Points.VertexPosition(Indices[Corner]));
+						const FVector Two(Points.VertexPosition(Indices[Corner + 1]));
+						const FVector Three(Points.VertexPosition(Indices[Corner + 2]));
+						const double Edge = FMath::Max3(FVector::Dist(One, Two), FVector::Dist(Two, Three), FVector::Dist(Three, One));
+						const double Width = FVector::CrossProduct(Two - One, Three - One).Size() / FMath::Max(Edge, UE_DOUBLE_SMALL_NUMBER);
+
+						if (Width < 0.05 * StageSpace::CentimetresPerMetre)
+						{
+							Longest = FMath::Max(Longest, Edge);
+						}
+					}
+
+					TestTrue(FString::Printf(TEXT("%s's longest sliver, %.1f m"), *Mesh->GetName(), Longest / StageSpace::CentimetresPerMetre), Longest < 9.0 * StageSpace::CentimetresPerMetre);
+				}
+
+				TestTrue(TEXT("Copies"), Seen.Num() > 20);
+			});
+
 			It(TEXT("is told apart, ray by ray, from reaches that miss it or end beside it"), [this]() {
 				const FLightStops Stops(*Stage);
 				// A fan over the back wall, from the hall's middle.
@@ -344,7 +388,7 @@ private:
 				const LightReachCheck::FFindings Parted = LightReachCheck::Compare(MakeArrayView(&Fan, 1), Reaches, Stops);
 				TestEqual(TEXT("Apart"), Parted.Apart, 3);
 				TestEqual(TEXT("Named"), Parted.Named.Num(), 3);
-				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_Hall")));
+				TestTrue(TEXT("By what the ray should have ended on"), Parted.Named.Num() > 0 && Parted.Named[0].Contains(TEXT("SM_OuterWall")));
 			});
 
 			It(TEXT("is what stands past where the light begins, its reach measured from where the ray starts"), [this]() {
@@ -486,8 +530,8 @@ private:
 
 				if (TestTrue(TEXT("Something is met"), Wall.IsSet()))
 				{
-					TestEqual(TEXT("The back wall, metres"), Wall->Distance, VenueLayout::BackWall - Start.Z, 0.05);
-					TestEqual(TEXT("It is the hall's"), Wall->Piece.Component->GetName(), FString(TEXT("SM_Hall")));
+					TestEqual(TEXT("The back wall, metres"), Wall->Distance, VenueLayout::HallEnd - Start.Z, 0.05);
+					TestEqual(TEXT("It is the outer wall's"), Wall->Piece.Component->GetName(), FString(TEXT("SM_OuterWall")));
 					TestFalse(TEXT("Met again where it is passed over"), Stops.First(Start, FVector::ZAxisVector, 100.0, Wall->Piece).IsSet());
 				}
 			});

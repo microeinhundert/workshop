@@ -111,6 +111,32 @@ namespace Perihelion::SurfaceTextures
 	inline constexpr double WallPanelMetres = 2.35;
 
 	/**
+	 * Fair-faced concrete as its formwork left it: red the joints between the shuttering's panels, green the plugged
+	 * holes of its ties, blue the clouds and runs in its face.
+	 */
+	inline constexpr const TCHAR* Formwork = TEXT("T_Formwork");
+
+	/**
+	 * That concrete's relief.
+	 */
+	inline constexpr const TCHAR* FormworkRelief = TEXT("T_Formwork_N");
+
+	/**
+	 * A panel of the shuttering, metres: two ties across and two up.
+	 */
+	inline const FVector2D FormworkMetres(2.0, 2.5);
+
+	/**
+	 * The crystals of zinc on hot-dipped steel: blue how bright each one shines.
+	 */
+	inline constexpr const TCHAR* Spangle = TEXT("T_Spangle");
+
+	/**
+	 * The zinc crystals' tile, metres.
+	 */
+	inline constexpr double SpangleMetres = 0.3;
+
+	/**
 	 * Rubber's albedo and roughness grain.
 	 */
 	inline constexpr const TCHAR* Rubber = TEXT("T_Rubber");

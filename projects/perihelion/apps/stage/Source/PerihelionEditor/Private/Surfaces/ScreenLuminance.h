@@ -67,6 +67,30 @@ namespace Perihelion::ScreenLuminance
 	inline constexpr float Marker = 150.0f;
 
 	/**
+	 * The strips of light under the nosings of the stands' aisles, turned down as far as a show has them: 2.2 lux on
+	 * the step before each, the 0.2 footcandle an aisle may go down to in a performance (IBC 2024, 1008.2.4). The law
+	 * the hall is built to asks that steps stay recognisable in the dark and names no level.
+	 */
+	inline constexpr float StepLight = 215.0f;
+
+	/**
+	 * The pane of a shut door, through which the lit corridor behind it shows: grey concrete that returns 22 % of some
+	 * 130 lux.
+	 */
+	inline constexpr float DoorPane = 9.0f;
+
+	/**
+	 * A screen of the hall's control room, turned down for a dark room. An estimate, for which no source was read.
+	 */
+	inline constexpr float ControlRoomScreen = 100.0f;
+
+	/**
+	 * The glass of a lamp of the hall while it burns, seen past its reflector's cut-off, where only what the glass
+	 * scatters shows. An estimate: along its axis the lamp's lumens make some forty times as much.
+	 */
+	inline constexpr float LampLens = 4000.0f;
+
+	/**
 	 * The white of an exit sign lit from inside, with the mains on. DIN 4844-1 asks for 500 nits at least, and for 200
 	 * over the whole sign, which this white and its green give together: figures of licht.de's slides on the standard,
 	 * which is not read itself.
