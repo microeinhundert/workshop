@@ -1,41 +1,121 @@
 #pragma once
 
-// The show's state as every stage material reads it: the fields of the parameter collection `MPC_Show` (`Perihelion::ShowParameters`, which documents each field's unit and range), which the
-// Generator feeds into each custom expression as inputs and gathers into `Show` before the expression's own code.
+/**
+ * The show's state as every stage material reads it: the fields of the parameter collection `MPC_Show`
+ * (`Perihelion::ShowParameters`, which documents each field's unit and range), which the Generator feeds into each
+ * custom expression as inputs and gathers into `Show` before the expression's own code.
+ */
 
-// The flame age while the flames do not burn (`ShowParameters::FlameAgeWhenOut`): a material tests `Show.FlameAge >= 0.0`.
+/**
+ * The flame age while the flames do not burn (`ShowParameters::FlameAgeWhenOut`): a material tests
+ * `Show.FlameAge >= 0.0`.
+ */
 static const float PerihelionFlameAgeWhenOut = -1.0;
 
+/**
+ * The show at the moment a frame shows.
+ */
 struct FPerihelionShow
 {
+	/**
+	 * How far the show has played, seconds, 0 to 90.
+	 */
 	float Time;
+
+	/**
+	 * How many beats it has played, with the fraction of the next, 0 to 192.
+	 */
 	float Beat;
+
+	/**
+	 * The kick's envelope, 0 to 1: up within a sixth of each beat, falling until the next.
+	 */
 	float Pulse;
+
+	/**
+	 * How many beats of the phrase have played, 0 to 16; the answer cue runs from beat 8.
+	 */
 	float PhraseBeat;
+
+	/**
+	 * Which act plays, 0 to 5, a whole number.
+	 */
 	float Act;
+
+	/**
+	 * How far the phrase's answer cue has taken over, 0 to 1.
+	 */
 	float CueLevel;
+
+	/**
+	 * What the LED wall shows in the act, an `EScreenLook`.
+	 */
 	float ScreenLook;
+
+	/**
+	 * What the wall crosses into over the act's last bar, an `EScreenLook`.
+	 */
 	float NextScreenLook;
+
+	/**
+	 * How far the pictures have crossed into the next act's, 0 to 1 over the last bar and 0 the rest of the time.
+	 */
 	float ActCross;
+
+	/**
+	 * The wall's graphic during the answer cue, an `EScreenMotif`.
+	 */
 	float ScreenMotif;
+
+	/**
+	 * How strongly that graphic shows, 0 to 1.
+	 */
 	float MotifLevel;
+
+	/**
+	 * How bright the wall's look stays behind it, 0 to 1.
+	 */
 	float BackdropLevel;
+
+	/**
+	 * How bright the fireballs burn, 0 to 1.
+	 */
 	float FlameLevel;
+
+	/**
+	 * How long ago the flames fired, seconds, below 0 while none burn.
+	 */
 	float FlameAge;
+
+	/**
+	 * The LED walls' master level, 0 to 1 of their panels' rated white.
+	 */
 	float WallLevel;
+
 	/**
 	 * How strongly the mist in the air stands out (`Perihelion.Air.Mist`), 1 as designed.
 	 */
 	float Mist;
+
 	/**
 	 * The share of the design's haze in the air (`Perihelion.Air.Haze`), 1 as designed.
 	 */
 	float Haze;
+
+	/**
+	 * The act's key colour, linear.
+	 */
 	float3 Primary;
+
+	/**
+	 * The act's accent colour, linear.
+	 */
 	float3 Secondary;
 };
 
-// The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
+/**
+ * The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
+ */
 FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float PhraseBeat, float Act, float CueLevel, float ScreenLook, float NextScreenLook, float ActCross, float ScreenMotif, float MotifLevel, float BackdropLevel, float FlameLevel,
 	float FlameAge, float WallLevel, float Mist, float Haze, float4 Primary, float4 Secondary)
 {

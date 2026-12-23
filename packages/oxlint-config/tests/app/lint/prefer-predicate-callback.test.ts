@@ -32,6 +32,8 @@ const fixedSearch = (code: string, output: string) => {
 
 ruleTester.run('house/prefer-predicate-callback', preferPredicateCallback, {
   invalid: [
+    rejected("import { Array, Boolean } from 'effect';\nconst set = Array.filter(names, Boolean.Boolean);", 'booleanCallback'),
+    rejected('const set = names.filter(globalThis.Boolean);', 'booleanCallback'),
     fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([a > 1, !b, true], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst found = Boolean.some([a > 1, !b, true]);"),
     fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst all = Array.every([a === 1, b > 0 && !c], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst all = Boolean.every([a === 1, b > 0 && !c]);"),
     fixedSearch(

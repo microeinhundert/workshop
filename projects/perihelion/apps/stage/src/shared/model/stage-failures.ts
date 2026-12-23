@@ -285,46 +285,6 @@ export class RunFilesUnwritable extends Schema.TaggedError<
 }
 
 /**
- * clang-format could not format a source file: the file does not parse, or the style is invalid.
- */
-export class SourceUnformattable extends Schema.TaggedError<
-  SourceUnformattable,
-  {
-    readonly brand: unique symbol;
-  }
->()('SourceUnformattable', {
-  file: Schema.String,
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the file.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
- * A check found source files that clang-format would change.
- */
-export class SourcesUnformatted extends Schema.TaggedError<
-  SourcesUnformatted,
-  {
-    readonly brand: unique symbol;
-  }
->()('SourcesUnformatted', {
-  files: Schema.Array(Schema.String),
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the check fails: the message, which lists the files and names the fix.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
  * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group` with or without
  * `--index`), no truss (`--rail` or `--flown`) or no laser projector (`--index`, or `--bank` and `--gap`), which the
  * stage would pass over or settle in silence.

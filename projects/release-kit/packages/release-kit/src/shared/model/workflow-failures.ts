@@ -1,3 +1,4 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { withFixLine } from '@microeinhundert/kit-foundation';
 import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
@@ -34,6 +35,7 @@ export class ShippedWorkflowUnreadable extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('ShippedWorkflowUnreadable', {
+  cause: ServerOnlyCause,
   fix: Schema.NonEmptyString,
   message: Schema.NonEmptyString,
 }) {

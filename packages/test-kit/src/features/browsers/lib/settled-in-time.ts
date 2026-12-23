@@ -1,4 +1,5 @@
-import { Duration, Effect, Function, pipe, Predicate, String } from 'effect';
+import { thrownError, thrownText } from '@microeinhundert/effect-kit';
+import { Duration, Effect, Function, Option, pipe, String } from 'effect';
 import { errors } from 'playwright';
 
 import { WaitRejected, WaitTimedOut } from '#src/features/browsers/lib/settled-in-time-failures.ts';
@@ -13,7 +14,9 @@ const PLAYWRIGHT_TIMEOUT = new errors.TimeoutError(String.empty).name;
  * survives a second copy of the module where `instanceof` would not.
  */
 const isOtherThanTimeout = (rejected: WaitRejected) => {
-  return !(Predicate.isError(rejected.cause) && rejected.cause.name === PLAYWRIGHT_TIMEOUT);
+  return !Option.exists(thrownError(rejected.cause), ({ name }) => {
+    return name === PLAYWRIGHT_TIMEOUT;
+  });
 };
 
 /**
@@ -26,7 +29,7 @@ export const settledInTime = (wait: Function.LazyArg<Promise<unknown>>) => {
       catch: (cause) => {
         return WaitRejected.make({
           cause,
-          message: globalThis.String(cause),
+          message: thrownText(cause),
         });
       },
       try: wait,

@@ -43,6 +43,25 @@ ruleTester.run('house/no-number-constructor', noNumberConstructor, {
       name: 'through globalThis',
     },
     {
+      code: "import { Number } from 'effect'; const size = Number.Number(text);",
+      errors: [ERROR],
+      name: "through the constructor Effect's module exports",
+    },
+    {
+      code: "import { Array, Number } from 'effect'; const sizes = Array.map(lines, Number.Number);",
+      errors: [CALLBACK_ERROR],
+      name: "the constructor Effect's module exports as a callback",
+    },
+    {
+      code: "import { Number } from 'effect'; const size = new Number.Number(text);",
+      errors: [
+        {
+          messageId: 'numberObject',
+        },
+      ],
+      name: "a Number object of the constructor Effect's module exports",
+    },
+    {
       code: 'const size = Number(columns[0]);',
       errors: [ERROR],
       name: 'a member of an array',
@@ -96,6 +115,7 @@ ruleTester.run('house/no-number-constructor', noNumberConstructor, {
     "import { Schema } from 'effect'; const BoxedNumber = Schema.instanceOf(Number);",
     "import { Number } from 'effect'; const size = Number.parse(text);",
     "import { Number } from 'effect'; const size = Number(text);",
+    "import { Number } from 'effect'; const red = Number.Number.parseInt(digits, 16);",
     'const flag = Number(true);',
     'const wide = Number(10n);',
     'const zero = Number();',

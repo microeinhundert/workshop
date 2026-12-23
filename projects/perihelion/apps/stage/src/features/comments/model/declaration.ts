@@ -1,7 +1,7 @@
 import type { Option } from 'effect';
 
 import type { Head } from '#src/features/comments/model/declaration-head.ts';
-import type { CodeToken, SourceText } from '#src/features/comments/model/source-text.ts';
+import type { CodeToken, SourceText } from '#src/shared/model/source-text.ts';
 
 /**
  * A type whose members are declared in it, or a specification between its macros.

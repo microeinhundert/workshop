@@ -14,14 +14,13 @@ namespace Perihelion::StageHazeAssets
 	{
 		/**
 		 * The haze's extinction at the voxel's point of the stage plan and the show's time, per metre: the haze there
-		 * (`StageHazeExtinction`) times the mist in it (`StageHazeMist`), scaled by the share of the design's haze in
-		 * the air. A cell of the fog is taken as half a metre across, about its size where the hall is seen from the
-		 * floor.
+		 * (`StageHazeMean`) times the folds in it (`StageHazeFolds`), scaled by the share of the design's haze in the
+		 * air. A cell of the fog is taken as half a metre across, about its size where the hall is seen from the floor.
 		 */
-		const TCHAR* Extinction = TEXT(R"(
+		const TCHAR* Extinction = TEXT(R"hlsl(
 			const float3 Plan = StageHazePlanFromWorld(Point);
-			return StageHazeExtinction(Plan, Time, Densities) * StageHazeMist(Air, AirSampler, Plan, Time, 0.5, Mist) * Amount;
-		)");
+			return StageHazeMean(Plan, Densities) * StageHazeFolds(Air, AirSampler, Plan, Time, 0.5, Mist) * Amount;
+		)hlsl");
 
 		/**
 		 * The haze's material, as `StageHaze::HazeMaterial` describes it: white droplets whose extinction feeds the

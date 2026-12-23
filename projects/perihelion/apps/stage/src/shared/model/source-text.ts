@@ -1,8 +1,8 @@
 import { Array, Function, HashMap, HashSet, Match, Number, Option, pipe, Predicate, String, Tuple } from 'effect';
 
-import { languageOf, type SourceLanguage } from '#src/features/comments/model/source-language.ts';
-import { type SourceToken, tokensIn } from '#src/features/comments/model/source-tokens.ts';
-import { templateAngles } from '#src/features/comments/model/template-angles.ts';
+import { languageOf, type SourceLanguage } from '#src/shared/model/source-language.ts';
+import { type SourceToken, tokensIn } from '#src/shared/model/source-tokens.ts';
+import { templateAngles } from '#src/shared/model/template-angles.ts';
 
 /**
  * A token of the code itself, with the comments that stand between it and the code or directive before it.
@@ -201,6 +201,18 @@ export const sourceOf = (file: string, text: string): SourceText => {
     lines: String.split(text, LINE_BREAK),
     text,
   };
+};
+
+/**
+ * The index of the bracket that the one at an index closes, none where it closes none.
+ */
+export const openerOf = ({ closes }: SourceText, index: number): Option.Option<number> => {
+  return pipe(
+    HashMap.findFirst(closes, (close) => {
+      return close === index;
+    }),
+    Option.map(Tuple.get(0)),
+  );
 };
 
 /**

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Cause, ConfigProvider, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Schedule, Schema, String } from 'effect';
+import { Array, Cause, ConfigProvider, Duration, Effect, FileSystem, Inspectable, Layer, Option, Path, pipe, Schedule, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
@@ -192,7 +192,12 @@ export const DEAD_PID = 2_147_483_646;
 /**
  * The lines the test's console printed, as text.
  */
-export const printedLines = Effect.map(TestConsole.logLines, Array.map(globalThis.String));
+export const printedLines = Effect.map(
+  TestConsole.logLines,
+  Array.map((line) => {
+    return Inspectable.toStringUnknown(line);
+  }),
+);
 
 /**
  * Whether a list of lines holds the first given text before the second.

@@ -1,5 +1,8 @@
 #pragma once
 
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/ShowState.ush"
+
 /**
  * The content of the small screens among the finishes, as linear colour relative to each screen's full brightness,
  * which the finish material scales to nits. A point of a screen is its mesh's first texture coordinate: u across, v

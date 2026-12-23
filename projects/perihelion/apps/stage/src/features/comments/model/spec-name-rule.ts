@@ -4,7 +4,7 @@ import type { CommentFinding } from '#src/features/comments/model/comment-findin
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
 import { afterGroup } from '#src/features/comments/model/declaration-head.ts';
 import { piecesOf } from '#src/features/comments/model/list-pieces.ts';
-import { type CodeToken, type SourceText, tokenAt, tokensBetween } from '#src/features/comments/model/source-text.ts';
+import { type CodeToken, type SourceText, tokenAt, tokensBetween } from '#src/shared/model/source-text.ts';
 
 /**
  * The calls that name a group or a case of a specification with their first argument, before the code they run.

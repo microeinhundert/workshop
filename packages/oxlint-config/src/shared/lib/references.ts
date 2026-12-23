@@ -1,6 +1,7 @@
 import { Array, HashSet, Match, Number, Option, Order, pipe, Predicate, String } from 'effect';
 import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
+import { EFFECT_CONSTRUCTORS } from '../model/effect-constructors.ts';
 import { declarationPaths } from './module-imports.ts';
 import { type IdentifierNode, isNodeOfType } from './node-types.ts';
 import { resolveVariable } from './scope.ts';
@@ -136,8 +137,35 @@ const importBindingPath = (references: References, definition: Definition): Opti
 };
 
 /**
+ * The path of a global by its name, for references that count globals.
+ */
+const globalPath = (references: References, name: string): Option.Option<readonly string[]> => {
+  return Option.liftPredicate(Array.of(name), () => {
+    return references.globals;
+  });
+};
+
+/**
+ * The global constructor an import from Effect binds by its own name (`import { String } from 'effect/String'`), none
+ * for any other import.
+ */
+const importedConstructor = ({ sourceCode }: References, definition: Definition): Option.Option<string> => {
+  return pipe(
+    importBindingPath(packageReferences(sourceCode, 'effect'), definition),
+    Option.filter(Predicate.isTupleOf(2)),
+    Option.filter(([module, member]) => {
+      return module === member && HashSet.has(EFFECT_CONSTRUCTORS, member);
+    }),
+    Option.map(([module]) => {
+      return module;
+    }),
+  );
+};
+
+/**
  * The path an identifier stands for: the import of one of the packages that declares it, or, when no binding of the
- * file declares it and the references count globals, the global it names.
+ * file declares it and the references count globals, the global it names. An import of a global constructor from Effect
+ * is that global.
  */
 const identifierPath = (references: References, identifier: IdentifierNode): Option.Option<readonly string[]> => {
   const declaration = Option.flatMap(resolveVariable(references.sourceCode, identifier), (variable) => {
@@ -146,12 +174,17 @@ const identifierPath = (references: References, identifier: IdentifierNode): Opt
 
   return Option.match(declaration, {
     onNone: () => {
-      return Option.liftPredicate(Array.of(identifier.name), () => {
-        return references.globals;
-      });
+      return globalPath(references, identifier.name);
     },
     onSome: (definition) => {
-      return importBindingPath(references, definition);
+      return Option.match(importedConstructor(references, definition), {
+        onNone: () => {
+          return importBindingPath(references, definition);
+        },
+        onSome: (name) => {
+          return globalPath(references, name);
+        },
+      });
     },
   });
 };
@@ -196,7 +229,19 @@ const dotName = (member: ESTree.MemberExpression): Option.Option<string> => {
 };
 
 /**
- * The segments of the path a node stands for.
+ * The name of a member that may be a global constructor its module of Effect exports: one of the constructors' names,
+ * written with a dot.
+ */
+const constructorName = (member: ESTree.MemberExpression): Option.Option<string> => {
+  return Option.filter(dotName(member), (name) => {
+    return HashSet.has(EFFECT_CONSTRUCTORS, name);
+  });
+};
+
+/**
+ * The segments of the path a node stands for. A global constructor read from the module of Effect that shadows it
+ * stands for the global, whatever packages the references count, so a rule about the global sees both spellings and one
+ * about the module sees neither.
  */
 const resolvePath = (references: References, node: ESTree.Node): Option.Option<readonly string[]> => {
   return Match.value(node).pipe(
@@ -205,7 +250,18 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
       return identifierPath(references, identifier);
     }),
     Match.discriminator('type')('MemberExpression', (member) => {
-      return memberPath(resolvePath(references, member.object), dotName(member));
+      const constructor = Option.filter(constructorName(member), (name) => {
+        return Option.contains(Option.map(resolvePath(packageReferences(references.sourceCode, 'effect'), member.object), Array.join('.')), name);
+      });
+
+      return Option.match(constructor, {
+        onNone: () => {
+          return memberPath(resolvePath(references, member.object), dotName(member));
+        },
+        onSome: (name) => {
+          return globalPath(references, name);
+        },
+      });
     }),
     Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
       return memberPath(resolvePath(references, left), Option.some(right.name));
@@ -228,7 +284,10 @@ const resolvePath = (references: References, node: ESTree.Node): Option.Option<r
  * - through parentheses and the TypeScript wrappers `as`, `satisfies`, `!` and `<T>x`;
  * - when the references count globals, an undeclared global by its own name, read directly or from a global owner
  *   (`Reflect.get`, `globalThis.Reflect.get`, `window.URL` → `Reflect.get`, `URL`); the undeclared `Effect` and `vi` of
- *   a snippet or of Vitest's globals read the same way.
+ *   a snippet or of Vitest's globals read the same way;
+ * - also when the references count globals, a global constructor as the module of Effect that shadows it exports it
+ *   (`String.String.raw`, `new RegExp.RegExp(…)` → `String.raw`, `RegExp`), and none when they do not, since it is no
+ *   function of that module.
  *
  * None for any other spelling, on purpose
  * (packages/oxlint-config/docs/accepted-gaps.md#what-the-rules-leave-out-on-purpose): a `const` alias or destructuring,

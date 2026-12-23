@@ -5,7 +5,8 @@ import { git } from '@microeinhundert/git/testing';
 import { printedBy, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path, String } from 'effect';
 
-import { CommentFindingsReported, CommentGitUnanswered } from '#src/features/comments/model/comment-failures.ts';
+import { CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
+import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
 import { CARELESS, DOCUMENTED, runComments, stageRepository } from '#tests/helpers/careless-stage.ts';
 
 /**
@@ -108,7 +109,7 @@ layer(NodeServices.layer, {
       const answer = yield* runComments(root, ['--since=--independent', 'Source/Bars.h']);
       const refused = yield* Effect.flip(Effect.fromResult(answer));
 
-      assert.instanceOf(refused, CommentGitUnanswered);
+      assert.instanceOf(refused, SourceGitUnanswered);
       assert.include(refused.message, '--independent');
       assert.include(refused.message, NEXT_STEP);
     });
@@ -127,7 +128,7 @@ layer(NodeServices.layer, {
 
       assertSuccess(unchanged, undefined);
       assert.deepStrictEqual(logLines, ['comments: no C++, C# or HLSL of Source/ or Shaders/ has changed since HEAD']);
-      assert.instanceOf(unknown, CommentGitUnanswered);
+      assert.instanceOf(unknown, SourceGitUnanswered);
       assert.include(unknown.message, 'nowhere');
       assert.include(unknown.message, NEXT_STEP);
     });
@@ -149,8 +150,8 @@ layer(NodeServices.layer, {
       const answer = yield* runComments(root, ['--since', 'HEAD']);
       const refused = yield* Effect.flip(Effect.fromResult(answer));
 
-      assert.instanceOf(refused, CommentGitUnanswered);
-      assert.strictEqual(refused.message, 'comments: git quotes the name of a changed file, `+++ "b/Source/A\\"B.h"`, so which of its lines have changed cannot be told. Give it a name without quotes, backslashes and control characters.');
+      assert.instanceOf(refused, SourceGitUnanswered);
+      assert.strictEqual(refused.message, 'git quotes the name of a changed file, `+++ "b/Source/A\\"B.h"`, so which of its lines have changed cannot be told. Give it a name without quotes, backslashes and control characters.');
     });
   });
 });

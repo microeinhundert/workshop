@@ -1,5 +1,13 @@
 #pragma once
 
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/ShowState.ush"
+
+/**
+ * The picture of a show desk's screens in the booth, too small to read from the hall: what tells it is a desk at work
+ * is its layout and what moves in it.
+ */
+
 /**
  * Whether a point lies on a line of writing too small to read, 0 or 1: words of uneven length between two edges, each a
  * few strokes wide. `At` runs 0 to 1 over the line's box, `Seed` picks the words.

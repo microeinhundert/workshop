@@ -2,7 +2,7 @@ import { Array, Option, pipe, Result, String } from 'effect';
 
 import { commentBlocks } from '#src/features/comments/model/comment-block.ts';
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
-import type { SourceText } from '#src/features/comments/model/source-text.ts';
+import type { SourceText } from '#src/shared/model/source-text.ts';
 
 /**
  * The path of a Markdown document, from the start of a word: no address of a site, no pattern and no name in brackets.

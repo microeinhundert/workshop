@@ -1,7 +1,8 @@
-# The layout of the stage's C++ and C#: the engine's (tabs, each brace on its own line), so the code reads like the
-# engine headers it sits among; a lambda opens on the line of the call it is passed to, and the line width is the
-# repository's. `npm run fmt` applies it and `npm run fmt:check` fails on a file it would change
-# (projects/perihelion/CONVENTIONS.md#layout).
+# The layout of the stage's C++, HLSL and C#: the engine's (tabs, each brace on its own line), so the code reads like
+# the engine headers it sits among; a lambda opens on the line of the call it is passed to, and the line width is the
+# repository's. A shader is laid out as C++ is, its includes left in their order (`src/shared/lib/source-format.ts`),
+# and so is the HLSL a raw string of the C++ holds, `R"hlsl(…)hlsl"`. `npm run fmt` applies it and `npm run fmt:check`
+# fails on a file it would change (projects/perihelion/CONVENTIONS.md#layout).
 ---
 Language: Cpp
 AccessModifierOffset: -4
@@ -38,6 +39,9 @@ IndentWidth: 4
 LambdaBodyIndentation: OuterScope
 NamespaceIndentation: All
 PointerAlignment: Left
+RawStringFormats:
+  - Language: Cpp
+    Delimiters: [hlsl]
 ReflowComments: false
 SortIncludes: CaseSensitive
 TabWidth: 4

@@ -3,8 +3,8 @@ import { Array, MutableRef, pipe, String } from 'effect';
 
 import { namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { outlineOf } from '#src/features/comments/model/source-declarations.ts';
-import { sourceOf } from '#src/features/comments/model/source-text.ts';
-import { templateAngles } from '#src/features/comments/model/template-angles.ts';
+import { sourceOf } from '#src/shared/model/source-text.ts';
+import { templateAngles } from '#src/shared/model/template-angles.ts';
 import { reports } from '#tests/helpers/comment-reports.ts';
 import { declaredNames } from '#tests/helpers/declared-names.ts';
 

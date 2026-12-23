@@ -3,7 +3,12 @@
 #include "/Engine/Private/RayTracing/RayTracingCommon.ush"
 #include "/Engine/Private/RayTracing/TraceRayInline.ush"
 
-#include "LightReachLayout.ush"
+#include "/Project/Perihelion/LightReachLayout.ush"
+
+/**
+ * The pass that finds where each light ends: it traces the rays the stage asks for (`UPerihelionLightReach`) through
+ * the scene as this frame has it, and writes how far each runs into the reach texture (`LightReachLayout.ush`).
+ */
 
 /**
  * The rays of one light, as `Perihelion::FLightReachPatch` lays them out: in Unreal's world, centimetres.

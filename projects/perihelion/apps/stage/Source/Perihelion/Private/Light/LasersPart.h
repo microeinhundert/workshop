@@ -11,6 +11,11 @@
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
+namespace Perihelion::Motes
+{
+	class FMoteLights;
+}
+
 /**
  * The lasers' light: one instanced component of the beam's box, one instance for every stretch of light the projectors
  * draw (`LaserBeams::LinesOf`), each with its edges, its flux and its place in the reach texture as custom data for the
@@ -37,6 +42,11 @@ public:
 	 * Shows or hides the lasers as the console says (`Perihelion.Lasers.Show`).
 	 */
 	void ApplySwitch();
+
+	/**
+	 * Lights the motes of a block of air with the stretches of light that cross it, as they were last shown.
+	 */
+	void LightMotes(Perihelion::Motes::FMoteLights& Crossing) const;
 
 protected:
 	/**

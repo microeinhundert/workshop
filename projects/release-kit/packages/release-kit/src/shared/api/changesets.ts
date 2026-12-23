@@ -72,6 +72,7 @@ const endedWith = (doing: string, fix: string) => {
 
     return Cause.fail(
       ChangesetsFailed.make({
+        cause,
         fix,
         message: `Changesets failed ${doing}: ${causeProblem(cause)}.`,
       }),

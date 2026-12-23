@@ -188,10 +188,10 @@ namespace Perihelion::EffectMaterials
 				{TEXT("Magnitude"), Graph.Constant(Glow.Key)},
 				{TEXT("Slope"), Graph.Constant(Glow.Value)},
 			});
-			const FGraphValue Light = Graph.Custom(TEXT("Burning gas"), CMOT_Float3, TEXT(R"(
+			const FGraphValue Light = Graph.Custom(TEXT("Burning gas"), CMOT_Float3, TEXT(R"hlsl(
 				const float Burning = StageFlameBurning(StagePuff(Coordinates, Random, Billows, BillowsSampler, SlopeRange, CreaseDepth), Eaten);
 				return StageFlameGlow(Kelvin - EdgeKelvinDrop * (1.0 - Burning), Magnitude, Slope) * Burning * Emissivity;
-			)"),
+			)hlsl"),
 				Inputs, {TEXT("StageFlame.ush")});
 			Graph.Connect(MP_EmissiveColor, Light * ParticleExpressions::DepthFade(Graph, Graph.Constant(1.0), 30.0f));
 
@@ -216,7 +216,7 @@ namespace Perihelion::EffectMaterials
 		 */
 		TValueOrError<void, FString> BuildSparkBurst(FMaterialGraph& Graph)
 		{
-			const TCHAR* const Star = TEXT(R"(
+			const TCHAR* const Star = TEXT(R"hlsl(
 				const float2 Across = (Coordinates - 0.5) * 2.0;
 				const float Away = length(Across);
 				const float Rays = 13.0;
@@ -230,7 +230,7 @@ namespace Perihelion::EffectMaterials
 				const float Width = 0.035 * (1.2 - Away);
 				const float Drawn = Width + 0.7 * length(float2(ddx(Across.x), ddy(Across.x)));
 				return saturate(1.0 - Off / Drawn) * Width / Drawn * saturate(1.0 - Away / Reach) + saturate(1.0 - Away * 9.0) * 2.0;
-			)");
+			)hlsl");
 			const FGraphValue Light = Graph.Custom(TEXT("Star"), CMOT_Float1, Star, TArray<TPair<FName, FGraphValue>>{{TEXT("Coordinates"), Graph.TextureCoordinate(0)}, {TEXT("Random"), ParticleExpressions::Random(Graph)}}, {});
 			Graph.Connect(MP_EmissiveColor, ParticleExpressions::Color(Graph).Channel(TextureChannel::Rgb) * Light);
 

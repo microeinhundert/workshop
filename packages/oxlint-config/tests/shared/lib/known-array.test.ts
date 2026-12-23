@@ -126,6 +126,11 @@ ruleTester.run('known-array by local evidence', reportsKnownArrays(ARRAY_BY_LOCA
 ruleTester.run('known-array by result type', reportsKnownArrays(ARRAY_BY_RESULT_TYPE), {
   invalid: [
     {
+      code: "import { Array } from 'effect';\nprobe(Array.Array.from(words));",
+      errors: [KNOWN],
+      name: "a builder of the global Array, through Effect's Array module",
+    },
+    {
       code: "import { Array } from 'effect';\nprobe(Array.drop(words, 1));",
       errors: [KNOWN],
       name: 'an Array function of effect',
@@ -167,6 +172,10 @@ ruleTester.run('known-array by result type', reportsKnownArrays(ARRAY_BY_RESULT_
     },
   ],
   valid: [
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.Array.isArray(words));",
+      name: "a static of the global Array that gives no array, through Effect's Array module",
+    },
     {
       code: 'probe([1, 2]);',
       name: 'an array literal, which reads like a tuple',

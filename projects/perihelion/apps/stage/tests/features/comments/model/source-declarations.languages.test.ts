@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Array, String } from 'effect';
 
-import { sourceOf } from '#src/features/comments/model/source-text.ts';
+import { sourceOf } from '#src/shared/model/source-text.ts';
 import { declaredNames } from '#tests/helpers/declared-names.ts';
 
 describe('Source declarations of shaders, build files and text that reads as code', () => {

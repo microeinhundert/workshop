@@ -357,7 +357,7 @@ export const currencyState = (owed: readonly OwedCurrency[]) => {
 
     const ahead = Result.match(request.ahead, {
       onFailure: printedReadFailure,
-      onSuccess: globalThis.String,
+      onSuccess: String.String,
     });
 
     return Array.join([request.root, request.branch, request.tip, request.pullRequest.headSha, ahead, `${one.staleBody}`, `${one.unready}`, ...threads], '|');

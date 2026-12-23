@@ -60,17 +60,19 @@ void FPlumeExpressionsSpec::Define()
 		FMaterialGraph Graph(*Material, *Show);
 		PlumeExpressions::FReader Reader = PlumeExpressions::Read(Graph, *Plumes);
 		Reader.Inputs.Emplace(TEXT("Point"), Graph.WorldPosition());
-		const TCHAR* const Body = TEXT(R"(
+		const TCHAR* const Body = TEXT(R"hlsl(
 			const float3 Here = StageHazePlanFromWorld(Point);
 			float Scattering = 0.0;
 			float Depth = 0.0;
-			for (int Plume = 0; Plume < Plumes.Count; Plume++)
+
+			for (int Plume = 0; Plume < Plumes.Count; ++Plume)
 			{
 				Scattering += StagePlumeAt(Plumes, Plume, Here).Scattering;
 				Depth += StagePlumeDepth(Plumes, Plume, float3(0.0, 2.0, 20.0), Here);
 			}
+
 			return Scattering * exp(-Depth);
-		)");
+		)hlsl");
 		Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Probe"), CMOT_Float1, Reader.Prologue + Body, Reader.Inputs, {TEXT("StageHaze.ush"), TEXT("StagePlumes.ush")}));
 		Material->UpdateCachedExpressionData();
 

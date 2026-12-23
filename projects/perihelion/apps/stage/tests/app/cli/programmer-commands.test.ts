@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { refusalAt } from '@microeinhundert/test-kit';
-import { Array, Effect, Function, Option, String } from 'effect';
+import { Array, Effect, Function, Inspectable, Option, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
@@ -32,7 +32,7 @@ layer(NodeServices.layer, {
       const joined = yield* againstStage(['set-fixtures', '--id', '7', '--pan=-90'], 200, {});
       const help = yield* againstStage(['set-fixtures', '--help'], 200, {});
       const entry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Pan": {"Pan": -90}}}]}}');
-      const written = globalThis.String(Array.last(help.printed).pipe(Option.getOrElse(Function.constant(''))));
+      const written = Inspectable.toStringUnknown(Array.last(help.printed).pipe(Option.getOrElse(Function.constant(''))));
 
       assert.deepStrictEqual([...spaced.bodies, ...joined.bodies], [stageCallOf('SetFixtures', entry), stageCallOf('SetFixtures', entry)]);
       assert.include(written, '-270 to 270 degrees');

@@ -1,0 +1,106 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "StagePart.h"
+
+#include "MotesPart.generated.h"
+
+class UMaterialInstanceDynamic;
+class UStaticMeshComponent;
+class UTexture2D;
+
+namespace Perihelion::Motes
+{
+	class FMoteLights;
+}
+
+/**
+ * The dust in the air before the camera (`Motes`): one mesh of quads that the motes' material spreads through the block
+ * of air the camera looks into, lights by the heads' beams and the lasers that cross it and draws through the camera's
+ * own lens. Where no beam crosses the block, as before most Views, nothing is drawn.
+ *
+ * Game thread per frame: the beams of the frame held against the block, and a texture of the lights where they changed
+ * (`PerihelionParts/Motes` of a CSV profile).
+ */
+UCLASS()
+class UPerihelionMotesPart : public UPerihelionStagePart
+{
+	GENERATED_BODY()
+
+public:
+	/**
+	 * Lets the part tick, since the camera moves without the show.
+	 */
+	UPerihelionMotesPart();
+
+	/**
+	 * Remembers the moment, which the camera's own way through the hall follows.
+	 */
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+
+	/**
+	 * Takes the texture of the lights' reaches, so a mote is dark where a beam has ended.
+	 */
+	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
+
+	/**
+	 * Follows the camera: the block it looks into, its lens and the lights that cross the block.
+	 */
+	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	/**
+	 * Shows the motes in the block before a camera that stands at a place and looks a way, in the stage plan's frame.
+	 */
+	void ShowBefore(const FVector& Camera, const FVector& Looking);
+
+protected:
+	/**
+	 * Makes the motes' mesh, hidden until a beam crosses the air before the camera.
+	 */
+	void Build() override;
+
+private:
+	/**
+	 * Makes the material's instance and the lights' texture once, in a game world.
+	 */
+	bool Prepare();
+
+	/**
+	 * Hands the lights to the material, where they changed.
+	 */
+	void Light(const Perihelion::Motes::FMoteLights& Lights);
+
+	/**
+	 * The motes; null where the Generator has not written their mesh.
+	 */
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Dust;
+
+	/**
+	 * Their material, which holds the lights.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Material;
+
+	/**
+	 * The lights, a row each.
+	 */
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> Lights;
+
+	/**
+	 * The lights the texture holds.
+	 */
+	TArray<FVector4f> Lit;
+
+	/**
+	 * The act of the last frame.
+	 */
+	int32 Act = 0;
+
+	/**
+	 * Its time, seconds.
+	 */
+	double Seconds = 0.0;
+};

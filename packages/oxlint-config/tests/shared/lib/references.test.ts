@@ -137,6 +137,31 @@ ruleTester.run('references referencePath', reportsPaths, {
       name: 'an undeclared global and a bare global owner',
     },
     {
+      code: "import { Array, Boolean, String } from 'effect'; probe(String.String, String.String.raw, Array.Array.from, Boolean.Boolean);",
+      errors: [resolved('none', 'String', 'String'), resolved('none', 'String.raw', 'String.raw'), resolved('none', 'Array.from', 'Array.from'), resolved('none', 'Boolean', 'Boolean')],
+      name: 'a global constructor, as the module of Effect that shadows it exports it',
+    },
+    {
+      code: "import { BigInt, Number, RegExp } from 'effect'; probe(BigInt.BigInt, Number.Number.parseInt, RegExp.RegExp);",
+      errors: [resolved('none', 'BigInt', 'BigInt'), resolved('none', 'Number.parseInt', 'Number.parseInt'), resolved('none', 'RegExp', 'RegExp')],
+      name: 'the other constructors that modules of Effect export',
+    },
+    {
+      code: "import { String as Text } from 'effect'; import * as Str from 'effect/String'; probe(Text.String.raw, Str.String.raw);",
+      errors: [resolved('none', 'String.raw', 'String.raw'), resolved('none', 'String.raw', 'String.raw')],
+      name: 'an exported constructor under an alias of its module',
+    },
+    {
+      code: "import { String as Text } from 'effect/String'; probe(Text.raw);",
+      errors: [resolved('none', 'String.raw', 'String.raw')],
+      name: 'an exported constructor imported by its name',
+    },
+    {
+      code: "import { Equivalence, Order } from 'effect'; probe(Equivalence.String, Order.Number);",
+      errors: [resolved('Equivalence.String', 'Equivalence.String', 'none'), resolved('Order.Number', 'Order.Number', 'none')],
+      name: 'an export of another module that has the name of a constructor',
+    },
+    {
       code: 'probe(Owner.member);',
       errors: [resolved('none', 'Owner.member', 'Owner.member')],
       name: 'an undeclared owner that is no global of the language',
@@ -151,6 +176,11 @@ ruleTester.run('references referencePath none', reportsPaths, {
       code: "import { Effect } from 'other'; probe(Effect.promise);",
       errors: [resolved('none', 'none', 'none')],
       name: 'an import of another package',
+    },
+    {
+      code: "import { String } from 'other'; probe(String.String);",
+      errors: [resolved('none', 'none', 'none')],
+      name: 'a member of another package named as a constructor',
     },
     {
       code: "import type { Effect } from 'effect'; probe(Effect.promise);",

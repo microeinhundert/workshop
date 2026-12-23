@@ -11,7 +11,7 @@
  * How wide the narrowest streak is drawn, its half width in pixels: a little over one pixel across, which the temporal
  * upscaler's jitter still draws unbroken.
  */
-#define STAGE_SPARK_HALF_PIXELS 0.7
+static const float StageSparkHalfPixels = 0.7;
 
 /**
  * The luminance of a streak at a pixel of its sprite, nits for each candela of the granule. `Place` is the pixel's
@@ -21,7 +21,7 @@
 float StageSparkStreak(float2 Place, float Length, float Width)
 {
 	const float2 Pixel = float2(length(float2(ddx(Place.x), ddy(Place.x))), length(float2(ddx(Place.y), ddy(Place.y))));
-	const float2 Half = max(0.5 * float2(Width, Length), 0.0) + STAGE_SPARK_HALF_PIXELS * Pixel;
+	const float2 Half = max(0.5 * float2(Width, Length), 0.0) + StageSparkHalfPixels * Pixel;
 	const float2 Share = saturate(abs(Place) / Half);
 
 	// Its light falls off across it and at its two ends; the two profiles hold two thirds and four fifths of a flat

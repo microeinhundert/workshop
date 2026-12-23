@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { printedText, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -48,7 +48,7 @@ layer(SESSION_STATE_LAYER, {
       const lines = yield* TestConsole.logLines;
 
       assert.deepStrictEqual(written, ['style.md: Write short sentences.']);
-      assert.include(globalThis.String(lines), 'Wrote the new or changed rules style.md into .claude/rules/harness.');
+      assert.include(printedText(lines), 'Wrote the new or changed rules style.md into .claude/rules/harness.');
     });
   });
 

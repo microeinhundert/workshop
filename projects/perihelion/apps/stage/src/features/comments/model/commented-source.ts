@@ -3,7 +3,7 @@ import { Array, Option, pipe, String } from 'effect';
 import { type CommentBlock, commentBlocks } from '#src/features/comments/model/comment-block.ts';
 import type { Declaration, Outline } from '#src/features/comments/model/declaration.ts';
 import { outlineOf } from '#src/features/comments/model/source-declarations.ts';
-import type { SourceText } from '#src/features/comments/model/source-text.ts';
+import type { SourceText } from '#src/shared/model/source-text.ts';
 
 /**
  * A declaration with the comment that documents it, in whichever form.

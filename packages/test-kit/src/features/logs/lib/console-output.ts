@@ -15,9 +15,10 @@ interface Printed<Value> {
 }
 
 /**
- * The lines as text: a line that is text stays as it is, any other as its JSON, joined by line breaks.
+ * The lines of a test console (`TestConsole.logLines`, `errorLines`) as text: a line that is text stays as it is, any
+ * other as its JSON, joined by line breaks. `printedBy` gives it of the lines one effect printed.
  */
-const textOf = (lines: readonly unknown[]) => {
+export const printedText = (lines: readonly unknown[]) => {
   return Array.join(
     Array.map(lines, (line) => {
       return Inspectable.toStringUnknown(line);
@@ -47,9 +48,9 @@ export const printedBy = Effect.fnUntraced(function* <Value, Failure, Requiremen
 
   const printed: Printed<Value> = {
     errorLines,
-    errorText: textOf(errorLines),
+    errorText: printedText(errorLines),
     logLines,
-    logText: textOf(logLines),
+    logText: printedText(logLines),
     value,
   };
 

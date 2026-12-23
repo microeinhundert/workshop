@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, Option, pipe, String } from 'effect';
+import { printedText, writeFiles } from '@microeinhundert/test-kit';
+import { Array, Effect, Inspectable, Option, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -144,7 +144,7 @@ layer(SESSION_STATE_LAYER, {
 
       // A Policy's timing varies from run to run.
       const printed = Array.map(lines, (line) => {
-        return pipe(globalThis.String(line), String.replace(/\(\d+ ms\)/u, '(n ms)'));
+        return pipe(Inspectable.toStringUnknown(line), String.replace(/\(\d+ ms\)/u, '(n ms)'));
       });
 
       assert.deepStrictEqual(printed, [
@@ -166,7 +166,7 @@ layer(SESSION_STATE_LAYER, {
       yield* runHarnessKit(['explain'], hookPayloadOf(preToolUse('git status'))).pipe(inProject(root));
 
       const lines = yield* TestConsole.logLines;
-      const printed = globalThis.String(lines);
+      const printed = printedText(lines);
 
       assert.include(printed, 'Project kind: for-tools ran: the repository is of kind tool, which projectKind tool names');
       assert.include(printed, 'Project kind: for-apps skipped: the repository is of kind tool, not app');
@@ -183,7 +183,7 @@ layer(SESSION_STATE_LAYER, {
 
       const lines = yield* TestConsole.logLines;
       assert.include(lines, '- no-push allows (0 ms)');
-      assert.include(globalThis.String(lines), 'The hook exits with 0 and writes to standard output:\n{"hookSpecificOutput"');
+      assert.include(printedText(lines), 'The hook exits with 0 and writes to standard output:\n{"hookSpecificOutput"');
     });
   });
 
@@ -206,7 +206,7 @@ layer(SESSION_STATE_LAYER, {
 
       const touches = yield* sessionTouches(edit).pipe(inProject(root));
       const printed = yield* TestConsole.logLines;
-      assert.notInclude(globalThis.String(printed), 'touches');
+      assert.notInclude(printedText(printed), 'touches');
       assert.deepStrictEqual(touches, []);
     });
   });
@@ -220,7 +220,7 @@ layer(SESSION_STATE_LAYER, {
       yield* runHarnessKit(['explain'], Effect.succeed('not json')).pipe(inProject(root), Effect.flip);
 
       const errors = yield* TestConsole.errorLines;
-      assert.include(globalThis.String(errors), 'not JSON with a known hook_event_name');
+      assert.include(printedText(errors), 'not JSON with a known hook_event_name');
     });
   });
 

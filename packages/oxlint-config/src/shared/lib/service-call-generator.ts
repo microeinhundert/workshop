@@ -101,7 +101,7 @@ const returnedServiceCall = (statement: ESTree.Node, name: string): Option.Optio
  * Whether the text of any argument mentions the name, which then needs the binding the generator makes.
  */
 const mentionsName = (context: Context, call: ESTree.CallExpression, name: string): boolean => {
-  const mention = new RegExp.RegExp(globalThis.String.raw`(?<![\p{L}\p{N}_$])${RegExp.escape(name)}(?![\p{L}\p{N}_$])`, 'u');
+  const mention = new RegExp.RegExp(String.raw`(?<![\p{L}\p{N}_$])${RegExp.escape(name)}(?![\p{L}\p{N}_$])`, 'u');
 
   return Array.some(call.arguments, (argument) => {
     return mention.test(context.sourceCode.getText(argument));

@@ -1,8 +1,6 @@
-import { Array, Boolean, Console, Effect, FileSystem, Function, HashMap, Option, Path, pipe, String } from 'effect';
+import { Array, Boolean, Console, Effect, FileSystem, Function, HashMap, Option, Path, pipe } from 'effect';
 
 import { type Changes, changesSince } from '#src/features/comments/lib/comment-changes.ts';
-import { repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
-import { namedSources, SOURCE_FOLDERS } from '#src/features/comments/lib/comment-sources.ts';
 import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 import { linesOf } from '#src/features/comments/model/comment-block.ts';
 import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
@@ -11,9 +9,11 @@ import { BY_LINE, findingsOf } from '#src/features/comments/model/comment-findin
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
-import { type FileText, fileText } from '#src/features/comments/model/file-text.ts';
-import { sourceOf, type SourceText } from '#src/features/comments/model/source-text.ts';
+import { namedSources, stageSources } from '#src/shared/lib/named-sources.ts';
+import { readSource, type SourceFile, writeSource } from '#src/shared/lib/source-files.ts';
+import { repositoryFolder } from '#src/shared/lib/source-git.ts';
 import { counted } from '#src/shared/model/counted.ts';
+import { sourceOf, type SourceText } from '#src/shared/model/source-text.ts';
 
 /**
  * What a check of comments is asked for.
@@ -39,11 +39,8 @@ interface CommentCheck {
 /**
  * A file of the stage read, and the lines of it that are checked, all of them where there is none.
  */
-interface ReadFile {
+interface ReadFile extends SourceFile {
   readonly changes: Option.Option<readonly LineRange[]>;
-  readonly file: string;
-  readonly held: FileText;
-  readonly place: string;
 }
 
 /**
@@ -51,18 +48,13 @@ interface ReadFile {
  */
 const readFile = (root: string, changes: Option.Option<Changes>) => {
   return Effect.fnUntraced(function* (file: string) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const place = path.join(root, file);
-    const bytes = yield* fileSystem.readFile(place);
+    const source = yield* readSource(root)(file);
 
     const read: ReadFile = {
+      ...source,
       changes: Option.map(changes, (since) => {
         return Option.getOrElse(HashMap.get(since, file), Array.empty<LineRange>);
       }),
-      file,
-      held: fileText(bytes),
-      place,
     };
 
     return read;
@@ -73,8 +65,8 @@ const readFile = (root: string, changes: Option.Option<Changes>) => {
  * Lays out the comments of a file, those alone that lie wholly on the lines checked, writes it and prints its name
  * where that changes it. A file whose text does not encode back to its bytes is left as it is, and that is printed.
  */
-const fixFile = Effect.fnUntraced(function* ({ changes, file, held, place }: ReadFile) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const fixFile = Effect.fnUntraced(function* (read: ReadFile) {
+  const { changes, file, held } = read;
 
   const fixed = fixedText(sourceOf(file, held.text), (block) => {
     return Option.match(changes, {
@@ -93,7 +85,7 @@ const fixFile = Effect.fnUntraced(function* ({ changes, file, held, place }: Rea
     return yield* Console.log(`left ${file} as it is: it is not UTF-8, so writing its comments would change its other bytes`);
   }
 
-  yield* fileSystem.writeFileString(place, String.concat(held.mark, fixed));
+  yield* writeSource(read, fixed);
   yield* Console.log(`fixed ${file}`);
 });
 
@@ -252,7 +244,7 @@ const nothingToCheck = ({ since }: CommentCheck) => {
  * is given a commit.
  */
 const filesOf = Effect.fnUntraced(function* ({ names, root }: CommentCheck, changes: Option.Option<Changes>) {
-  const files = yield* namedSources(root, Array.isReadonlyArrayEmpty(names) ? SOURCE_FOLDERS : names);
+  const files = yield* Array.isReadonlyArrayEmpty(names) ? stageSources(root) : namedSources(root, names);
 
   return Option.match(changes, {
     onNone: Function.constant(files),

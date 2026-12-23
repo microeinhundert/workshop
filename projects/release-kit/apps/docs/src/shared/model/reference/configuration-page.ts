@@ -1,5 +1,5 @@
 import { configurationReferencePage, type Keywords, propertiesOf, type SectionNaming } from '@microeinhundert/docs/generators';
-import { Array, Effect, Option, pipe, Record, String } from 'effect';
+import { Array, Effect, Inspectable, Option, pipe, Record, String } from 'effect';
 
 import type { ReleaseKitReference } from '#src/shared/model/release-kit-reference.ts';
 
@@ -26,7 +26,8 @@ const naming: SectionNaming = {
         return `## \`${path}\``;
       },
       onSome: (kind) => {
-        return `## \`${path}\` with \`kind: '${globalThis.String(kind)}'\``;
+        // No whitespace in the JSON of a kind that is no text: a heading ends with its line.
+        return `## \`${path}\` with \`kind: '${Inspectable.toStringUnknown(kind, 0)}'\``;
       },
     });
   },

@@ -249,10 +249,10 @@ export const HOUSE_PRESET: OxlintConfig = {
     // foreign boundaries.
     'typescript/promise-function-async': 'off',
     'typescript/return-await': ['error', 'always'],
-    // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` writes the
-    // global one as `globalThis.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
-    // and the two escape fixers rewrite `\x1b` inside a `globalThis.String.raw` template, whose text is its raw
-    // spelling, to `\x1B` and `\u001B`, changing the value.
+    // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` reaches the
+    // global one as `String.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
+    // and the two escape fixers rewrite `\x1b` inside a `String.String.raw` template, whose text is its raw spelling,
+    // to `\x1B` and `\u001B`, changing the value.
     'unicorn/escape-case': 'off',
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',

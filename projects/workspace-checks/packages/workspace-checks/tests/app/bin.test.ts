@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
+import { Duration, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { binRepository, packageRoot, plainBin, runBin, runBinFile } from '#tests/helpers/bundled-bin.ts';
@@ -11,6 +11,11 @@ import { binRepository, packageRoot, plainBin, runBin, runBinFile } from '#tests
  * How long a run may take before the test counts it as hanging: far longer than a run of the bin takes.
  */
 const HANG = Duration.seconds(20);
+
+/**
+ * The module the bundle's entry loads its command line from, read from the entry's text.
+ */
+const PROGRAM_IMPORT = /import\([`"]\.\/([^`"]+)[`"]\)/u;
 
 /**
  * Decodes the package's manifest, as far as the tests read it: the version it publishes.
@@ -160,6 +165,24 @@ layer(NodeServices.layer)('The bin as a process', (it) => {
       assert.strictEqual(run.exitCode, 2);
       assert.include(run.stderr, 'workspace-checks could not load its command line');
       assert.include(run.stderr, 'npm run build -w @microeinhundert/workspace-checks');
+    });
+  });
+
+  it.effect('exits with 2, telling what was thrown, when the command line throws a value no conversion turns into a text', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const source = yield* packageRoot;
+      const entry = yield* fileSystem.readFileString(path.join(source, 'dist', 'cli.mjs'));
+      const program = yield* pipe(entry, String.match(PROGRAM_IMPORT), Effect.fromOption);
+
+      const run = yield* runStandInWith({
+        [`dist/${program[1]}`]: "throw Object.create(null, { code: { enumerable: true, value: 'ENOLOAD' } });\n",
+        'dist/cli.mjs': entry,
+      });
+
+      assert.strictEqual(run.exitCode, 2);
+      assert.include(run.stderr, "workspace-checks could not load its command line: [Object: null prototype] { code: 'ENOLOAD' }\nFix: ");
     });
   });
 

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Inspectable, Option, Path, pipe, Schema, String } from 'effect';
 import { CliError } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
@@ -35,7 +35,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       yield* runPlugin(['--help']);
       const lines = yield* TestConsole.logLines;
-      const help = pipe(lines, Array.map(Inspectable.toStringUnknown), Array.join('\n'));
+      const help = printedText(lines);
 
       assert.include(help, 'agent-plugin <subcommand>');
       assert.notInclude(help, 'openai-plugin');
@@ -46,7 +46,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       yield* runPlugin(['validate', '--help']);
       const lines = yield* TestConsole.logLines;
-      const help = pipe(lines, Array.map(Inspectable.toStringUnknown), Array.join('\n'));
+      const help = printedText(lines);
 
       assert.include(help, '--platform');
     });
@@ -56,7 +56,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       yield* runPlugin(['stage', '--help']);
       const lines = yield* TestConsole.logLines;
-      const help = pipe(lines, Array.map(Inspectable.toStringUnknown), Array.join('\n'));
+      const help = printedText(lines);
 
       assert.include(help, '--platform');
     });

@@ -71,7 +71,7 @@ type Renderer = (node: AdfNode, render: Render) => string;
 /**
  * A pipe escaped, so it does not end a table cell.
  */
-const ESCAPED_PIPE = globalThis.String.raw`\|`;
+const ESCAPED_PIPE = String.String.raw`\|`;
 
 /**
  * The children of a node.

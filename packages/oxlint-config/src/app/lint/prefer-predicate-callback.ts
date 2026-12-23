@@ -1,35 +1,11 @@
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isBooleanExpression } from '../../shared/lib/boolean-matches.ts';
 import { effectModuleName } from '../../shared/lib/effect-module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
-import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
-import { resolveVariable } from '../../shared/lib/scope.ts';
-
-/**
- * Whether an argument is the global `Boolean`, which no binding of the module declares.
- */
-const isGlobalBoolean = (argument: ESTree.Argument, isDeclared: Predicate.Predicate<ESTree.IdentifierReference>): boolean => {
-  return Match.value(argument).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return identifier.name === 'Boolean' && !isDeclared(identifier);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * The check that an identifier is declared by a binding of the module.
- */
-const isDeclared = (context: Context): Predicate.Predicate<ESTree.IdentifierReference> => {
-  return (identifier) => {
-    return Option.exists(resolveVariable(context.sourceCode, identifier), ({ defs }) => {
-      return Array.isReadonlyArrayNonEmpty(defs);
-    });
-  };
-};
+import { globalReferences, isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
  * The guard a lambda only passes its parameter to, as written.
@@ -130,10 +106,10 @@ const reportTruthinessSearch = (context: Context, references: References, node: 
  * Reports each argument that is the global `Boolean`, passed as a callback.
  */
 const reportBooleanCallbacks = (context: Context, node: ESTree.CallExpression): void => {
-  const declared = isDeclared(context);
+  const globals = globalReferences(context.sourceCode);
 
   Array.forEach(node.arguments, (argument) => {
-    if (isGlobalBoolean(argument, declared)) {
+    if (isReferenceTo(globals, argument, ['Boolean'])) {
       context.report({
         messageId: 'booleanCallback',
         node: argument,

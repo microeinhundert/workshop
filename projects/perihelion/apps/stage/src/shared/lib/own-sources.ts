@@ -1,8 +1,8 @@
 import { ignoredPaths } from '@microeinhundert/git';
 import { Array, Boolean, Effect, FileSystem, Function, Option, Path, Result, String, Tuple } from 'effect';
 
-import { askGit, GIT_DEADLINE } from '#src/features/comments/lib/comment-git.ts';
-import { CommentSourcesLinked } from '#src/features/comments/model/comment-failures.ts';
+import { askGit, GIT_DEADLINE } from '#src/shared/lib/source-git.ts';
+import { SourcesLinked } from '#src/shared/model/source-failures.ts';
 
 /**
  * Whether a file or folder of the stage stands where its path says, behind no link; one that a link leads nowhere to
@@ -50,9 +50,9 @@ const unlinked = (root: string) => {
 };
 
 /**
- * The files that are the stage's own among some of its folder: those git does not ignore. Fails with
- * `CommentSourcesLinked` where one stands behind a link that git does not ignore, since it may be anybody's, and
- * leaving it out without a failure would pass over it in a check whose output nobody reads.
+ * The files that are the stage's own among some of its folder: those git does not ignore. Fails with `SourcesLinked`
+ * where one stands behind a link that git does not ignore, since it may be anybody's, and leaving it out without a
+ * failure would pass over it in a check whose output nobody reads.
  */
 export const ownSources = Effect.fn('ownSources')(function* (root: string, files: readonly string[]) {
   if (Array.isReadonlyArrayEmpty(files)) {
@@ -69,9 +69,9 @@ export const ownSources = Effect.fn('ownSources')(function* (root: string, files
   const kept = Array.difference(links, ignored);
 
   if (Array.isReadonlyArrayNonEmpty(kept)) {
-    return yield* CommentSourcesLinked.make({
+    return yield* SourcesLinked.make({
       links: kept,
-      message: `comments: links, which are neither read nor written through: ${Array.join(kept, ', ')}. Take them out of Source/ and Shaders/, and name a file where it stands.`,
+      message: `links, which are neither read nor written through: ${Array.join(kept, ', ')}. Take them out of Source/ and Shaders/, and name a file where it stands.`,
     });
   }
 

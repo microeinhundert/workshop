@@ -1,5 +1,4 @@
 import { type Exemptions, houseLint } from '@microeinhundert/oxlint-config/package-config';
-import { PERFORMANCE_KERNEL_RULES } from '@microeinhundert/oxlint-config/performance-kernel';
 import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
 import { HOUSE_PRESET } from '@microeinhundert/oxlint-config/preset';
 import { Record } from 'effect';
@@ -24,27 +23,10 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // The suite hands the classifier of `gh` command lines the words of a command to read; none is run.
-    files: ['tests/features/github/model/gh-named-repository.test.ts'],
-    rules: {
-      'house/no-raw-git-command': 'off',
-    },
-  },
-  {
     // A rule's test names the code it checks in strings that hold `${…}` as text.
     files: ['tests/tooling/lint/**'],
     rules: {
       'eslint/no-template-curly-in-string': 'off',
-    },
-  },
-  {
-    // The case folding of the code an interpreter runs reads megabytes of text with one native replacement, whose
-    // callback the string functions of `effect` do not take, and `HostPlatform` is the one place the kit reads Node's
-    // `process` for the platform it runs on.
-    files: ['src/shared/model/case-folding.ts'],
-    rules: {
-      'effecttsgo/prefer-effect-string': 'off',
-      'eslint/no-restricted-properties': 'off',
     },
   },
   {
@@ -146,20 +128,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
           allow: ['.monotonicTimeNanosUnsafe', 'Duration.toNanosUnsafe'],
         },
       ],
-    },
-  },
-  {
-    // The scan of the code an interpreter runs for a protected path reads up to megabytes of text a character at a time
-    // under a Policy's timeout: a state machine over typed buffers it fills in place, with loops, one code unit at a
-    // time, that no function of `Array` can match in cost (measured: the immutable form read 0.35 µs per character and
-    // glob element, 4 MiB took seconds). Only this file holds the buffers, and its steps stay short so that the fiber
-    // that runs them gives way between steps (`code-matcher.ts`).
-    files: ['src/features/paths/model/code-scan.ts', 'src/features/paths/model/code-automaton.ts'],
-    rules: {
-      ...PERFORMANCE_KERNEL_RULES,
-      'eslint/no-restricted-properties': 'off',
-      'unicorn/no-unreadable-array-destructuring': 'off',
-      'unicorn/prefer-code-point': 'off',
     },
   },
 ];

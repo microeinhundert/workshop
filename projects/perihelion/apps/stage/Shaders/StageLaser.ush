@@ -1,16 +1,23 @@
 #pragma once
 
 #include "/Project/Perihelion/LightReachLayout.ush"
+#include "/Project/Perihelion/PerihelionCommon.ush"
 #include "/Project/Perihelion/StageHaze.ush"
 
-// The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of light that leaves the aperture between two edges a degree or so apart, or a
-// single beam where the edges are one. Three things of it reach the camera:
-// - what the haze scatters out of it: the stretch is a thin Gaussian sheet (a Gaussian pencil for a beam) that widens with the beam's divergence, so the integral along a view ray has a closed form.
-//   Seen square on, a sheet is faint, since its light is spread over its angle; along its plane the ray runs in it for metres and it burns, which gives a tunnel its bright rims by itself;
-// - the spot or line it lights where it lands, on whatever surface the picture shows there;
-// - the glow of the projector's window, which scatters a little of the beam that leaves through it.
-// The pixel's own width is added to the sheet's in quadrature, so a beam thinner than a pixel keeps its energy and never breaks up into dots. Lengths are metres from the aperture along Unreal's
-// axes, except where a name says centimetres.
+/**
+ * The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of
+ * light that leaves the aperture between two edges a degree or so apart, or a single beam where the edges are one.
+ * Three things of it reach the camera:
+ * - what the haze scatters out of it: the stretch is a thin Gaussian sheet (a Gaussian pencil for a beam) that widens
+ *   with the beam's divergence, so the integral along a view ray has a closed form. Seen square on, a sheet is faint,
+ *   since its light is spread over its angle; along its plane the ray runs in it for metres and it burns, which gives a
+ *   tunnel its bright rims by itself;
+ * - the spot or line it lights where it lands, on whatever surface the picture shows there;
+ * - the glow of the projector's window, which scatters a little of the beam that leaves through it.
+ * The pixel's own width is added to the sheet's in quadrature, so a beam thinner than a pixel keeps its energy and
+ * never breaks up into dots. Lengths are metres from the aperture along Unreal's axes, except where a name says
+ * centimetres.
+ */
 
 /**
  * One stretch of light.
@@ -63,7 +70,9 @@ struct FStageLaserStretch
 	float2 Points;
 };
 
-// The angle under which two edges are one beam, radians: a tenth of the beam's own divergence.
+/**
+ * The angle under which two edges are one beam, radians: a tenth of the beam's own divergence.
+ */
 static const float StageLaserBeamAngle = 1e-4;
 
 /**
@@ -83,10 +92,15 @@ static const float StageLaserSameSurface = 0.02;
  */
 static const int StageLaserMostReads = 8;
 
-// How many of a sheet's standard deviations its box is wide on each side: past it lies under a hundredth of its brightest.
+/**
+ * How many of a sheet's standard deviations its box is wide on each side: past it lies under a hundredth of its
+ * brightest.
+ */
 static const float StageLaserBoxDeviations = 3.2;
 
-// A full width at half maximum in standard deviations of a Gaussian.
+/**
+ * A full width at half maximum in standard deviations of a Gaussian.
+ */
 static const float StageLaserWidthInDeviations = 2.3548;
 
 /**
@@ -98,6 +112,7 @@ FStageLaserStretch StageLaserStretch(float3 From, float3 To, float2 HallCentimet
 	const float3 Turn = cross(From, To);
 	const float SinAngle = length(Turn);
 	const bool bIsBeam = SinAngle < StageLaserBeamAngle;
+	const float3 Aside = abs(From.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0);
 
 	Stretch.From = From;
 	Stretch.To = To;
@@ -106,13 +121,16 @@ FStageLaserStretch StageLaserStretch(float3 From, float3 To, float2 HallCentimet
 	Stretch.Points = Points;
 	Stretch.Middle = normalize(From + To);
 	Stretch.Angle = bIsBeam ? 0.0 : asin(min(SinAngle, 1.0));
-	Stretch.Normal = bIsBeam ? normalize(cross(From, abs(From.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0))) : Turn / SinAngle;
+	Stretch.Normal = bIsBeam ? normalize(cross(From, Aside)) : Turn / SinAngle;
 	Stretch.Across = normalize(cross(Stretch.Normal, Stretch.Middle));
 	return Stretch;
 }
 
-// The standard deviation of the light across a beam at a distance from its aperture, seen from a distance by a camera whose pixel spans an angle: the beam's own width and half a pixel, in
-// quadrature. `Beam` is the beam's diameter (metres) and its divergence (radians), both full widths at half maximum.
+/**
+ * The standard deviation of the light across a beam at a distance from its aperture, seen from a distance by a camera
+ * whose pixel spans an angle: the beam's own width and half a pixel, in quadrature. `Beam` is the beam's diameter
+ * (metres) and its divergence (radians), both full widths at half maximum.
+ */
 float StageLaserDeviation(float2 Beam, float FromAperture, float FromCamera, float PixelAngle)
 {
 	const float Own = (Beam.x + Beam.y * FromAperture) / StageLaserWidthInDeviations;
@@ -162,7 +180,8 @@ float StageLaserReach(FStageLaserStretch Stretch, Texture2D Reaches, float Along
 	const float First = StageLaserRayReach(Stretch, Reaches, Before);
 	const float Second = StageLaserRayReach(Stretch, Reaches, Before + 1);
 	const float Between = At - Before;
-	return abs(First - Second) < StageLaserSameSurface * min(First, Second) ? lerp(First, Second, Between) : Between < 0.5 ? First : Second;
+	const float Nearest = Between < 0.5 ? First : Second;
+	return abs(First - Second) < StageLaserSameSurface * min(First, Second) ? lerp(First, Second, Between) : Nearest;
 }
 
 /**
@@ -217,24 +236,31 @@ float3 StageLaserCorner(FStageLaserStretch Stretch, Texture2D Reaches, float3 Co
 	const float3 At = Corner.z * (Edge + Stretch.Middle * 0.5);
 	const float Margin = StageLaserBoxDeviations * StageLaserDeviation(Beam, length(At), length(At - Camera), PixelAngle);
 
-	// The mesh's axes and these are of opposite hands, so its up is the normal's other way, which keeps its faces turned inward.
+	// The mesh's axes and these are of opposite hands, so its up is the normal's other way, which keeps its faces
+	// turned inward.
 	return At + (Corner.x * Stretch.Across - Corner.y * Stretch.Normal + (2.0 * Corner.z - 1.0) * Stretch.Middle) * Margin;
 }
 
-// The error function, within 1.3e-4 (Winitzki's approximation).
-float StageLaserErf(float X)
+/**
+ * The error function, within 1.3e-4 (Winitzki's approximation).
+ */
+float StageLaserErf(float Value)
 {
-	const float Square = X * X;
-	return sign(X) * sqrt(1.0 - exp(-Square * (1.2732395 + 0.147 * Square) / (1.0 + 0.147 * Square)));
+	const float Squared = Value * Value;
+	return sign(Value) * sqrt(1.0 - exp(-Squared * (1.2732395 + 0.147 * Squared) / (1.0 + 0.147 * Squared)));
 }
 
-// The share of a Gaussian's light between two distances from its middle, in standard deviations.
+/**
+ * The share of a Gaussian's light between two distances from its middle, in standard deviations.
+ */
 float StageLaserShare(float From, float To)
 {
 	return 0.5 * abs(StageLaserErf(To * 0.7071068) - StageLaserErf(From * 0.7071068));
 }
 
-// Narrows a span of a ray to where a value that changes evenly along it is 0 or more.
+/**
+ * Narrows a span of a ray to where a value that changes evenly along it is 0 or more.
+ */
 float2 StageLaserWhere(float2 Span, float AtOrigin, float PerMetre)
 {
 	if (abs(PerMetre) < 1e-7)
@@ -246,35 +272,22 @@ float2 StageLaserWhere(float2 Span, float AtOrigin, float PerMetre)
 	return PerMetre > 0.0 ? float2(max(Span.x, Crossing), Span.y) : float2(Span.x, min(Span.y, Crossing));
 }
 
-// The haze's fine structure, 1 on average: threads and curls of smoke from a metre down to centimetres, which the metres of haze a fixture's shaft crosses average out and a laser's thin slice of
-// the air shows rolling in the light. Two readings of the baked smoke (`Smoke`, its tile `SmokeTile` metres, its mean a half) lie over each other at different sizes, each drawn out along the air's
-// drift and carried by it at its own speed, so the threads shear and never repeat; a point higher up reads another part of it. The mips average the smoke a pixel spans.
-float StageLaserWisps(Texture2D Smoke, SamplerState SmokeSampler, float SmokeTile, float3 Plan, float Seconds, float Footprint)
+/**
+ * Value noise along a line, 0 to 1, a half on average.
+ */
+float StageLaserNoise(float Along)
 {
-	// The way the haze's broad sheets travel (`StageHazeExtinction`): off the stage toward the audience, and a little across.
-	const float2 Drift = float2(-0.504, 0.864);
-	const float2 Level = Plan.xz + float2(1.7, 1.1) * Plan.y;
-	const float2 Stretched = float2(dot(Level, Drift) - 0.7 * Seconds, dot(Level, float2(-Drift.y, Drift.x)) * 1.6);
-	const float2 Wide = (Stretched + float2(0.0, 0.05) * Seconds) / SmokeTile * 0.53;
-	const float2 Fine = (Stretched.yx * float2(1.0, 0.8) + float2(-0.06, 0.08) * Seconds) / SmokeTile * 1.9;
-	const float Texels = Footprint / SmokeTile * 1024.0;
-	const float First = Smoke.SampleLevel(SmokeSampler, Wide, log2(max(Texels * 0.53, 1.0))).r;
-	const float Second = Smoke.SampleLevel(SmokeSampler, Fine, log2(max(Texels * 1.9, 1.0))).r;
-	// Haze is an even film with denser wisps in it, never holes: the square lifts the wisps out of their surroundings, and most of the film stays even. Its mean over the tile is 0.27.
-	return lerp(1.0, First * First / 0.27, 0.4) * lerp(1.0, Second * Second / 0.27, 0.22);
-}
-
-// Value noise along a line, 0 to 1, a half on average.
-float StageLaserNoise(float X)
-{
-	const float Cell = floor(X);
-	const float Within = X - Cell;
+	const float Cell = floor(Along);
+	const float Within = Along - Cell;
 	return lerp(PerihelionHash(float2(Cell, 0.0)), PerihelionHash(float2(Cell + 1.0, 0.0)), Within * Within * (3.0 - 2.0 * Within));
 }
 
-// The streaks of a scanned sheet, 1 on average: the mirrors never run quite evenly from one of the controller's points to the next, so a sheet stands in fine rays from its aperture, some brighter
-// than others over a few points together. `Along` counts the points; `PointWidth` is how wide one is at the place looked at and `Footprint` how wide a pixel, both metres. How strong the streaks
-// are is read off photographs of scanned sheets.
+/**
+ * The streaks of a scanned sheet, 1 on average: the mirrors never run quite evenly from one of the controller's points
+ * to the next, so a sheet stands in fine rays from its aperture, some brighter than others over a few points together.
+ * `Along` counts the points; `PointWidth` is how wide one is at the place looked at and `Footprint` how wide a pixel,
+ * both metres. How strong the streaks are is read off photographs of scanned sheets.
+ */
 float StageLaserStreaks(float Along, float PointWidth, float Footprint)
 {
 	const float Fine = 0.55 * saturate(1.5 * PointWidth / Footprint - 0.5);
@@ -282,53 +295,87 @@ float StageLaserStreaks(float Along, float PointWidth, float Footprint)
 	return (1.0 + Fine * (2.0 * StageLaserNoise(Along) - 1.0)) * (1.0 + Wide * (2.0 * StageLaserNoise(Along / 5.3 + 17.0) - 1.0));
 }
 
-// The Henyey-Greenstein phase function, per steradian, for anisotropy G at the cosine of the angle between the light's direction and the direction it leaves in.
-float StageLaserPhase(float G, float CosAngle)
-{
-	const float G2 = G * G;
-	return (1.0 - G2) / (4.0 * PI * pow(max(1.0 + G2 - 2.0 * G * CosAngle, 1e-4), 1.5));
-}
-
-// What the camera and the air give every part of the light.
+/**
+ * What the camera and the air give every part of the light.
+ */
 struct FStageLaserSight
 {
-	// The camera and the ray's unit direction, and how far the first opaque surface lies along it.
+	/**
+	 * The camera.
+	 */
 	float3 Camera;
+
+	/**
+	 * The ray's unit direction.
+	 */
 	float3 Direction;
+
+	/**
+	 * How far the first opaque surface lies along the ray.
+	 */
 	float SceneDistance;
 
-	// The angle a pixel spans, radians.
+	/**
+	 * The angle a pixel spans, radians.
+	 */
 	float PixelAngle;
 
-	// The aperture in the world, centimetres.
+	/**
+	 * The aperture in the world, centimetres.
+	 */
 	float3 Aperture;
 
-	// The show's time and the haze (`Perihelion::StageHaze`).
+	/**
+	 * The show's time.
+	 */
 	float Seconds;
-	float3 HazeDensities;
-	float Anisotropy;
-	float BeamExtinction;
 
-	// The size of the baked smoke's tile, metres.
-	float SmokeTile;
+	/**
+	 * The haze's densities (`Perihelion::StageHaze`).
+	 */
+	float3 HazeDensities;
+
+	/**
+	 * How strongly the haze's folds show (`StageHazeFolds`).
+	 */
+	float Mist;
+
+	/**
+	 * What a beam loses to the haze, per metre.
+	 */
+	float BeamExtinction;
 };
 
-// The light a point of the stretch scatters toward the camera, per lumen that passes it and metre of its path, before the light is spread: the haze there, its phase function and what the beam has
-// lost on its way. `Path` is how much of the ray lies in the light, metres, and `Slant` the sine of the angle it meets the light at, along which a pixel is drawn out: the smoke is averaged over both.
-float StageLaserScattered(FStageLaserSight Sight, Texture2D Smoke, SamplerState SmokeSampler, float3 Point, float FromAperture, float Path, float Slant)
+/**
+ * The share of the light from a point, metres from the aperture, that the haze lets through to the camera: taken where
+ * the light is and not by the engine, which would dim it by the haze in front of the face of the box it is drawn on.
+ */
+float StageLaserClear(FStageLaserSight Sight, float3 Point)
+{
+	return StageHazeClear(StageHazePlanFromWorld(Sight.Aperture + Sight.Camera * 100.0), StageHazePlanFromWorld(Sight.Aperture + Point * 100.0), Sight.HazeDensities);
+}
+
+/**
+ * The light a point of the stretch scatters toward the camera, per lumen that passes it and metre of its path, before
+ * the light is spread: the haze there with its folds, how it throws light, what the beam has lost on its way and what
+ * the haze before the point takes. `Path` is how much of the ray lies in the light, metres, and `Slant` the sine of the
+ * angle it meets the light at, along which a pixel is drawn out: the folds are averaged over both. A sheet is a slice
+ * of the air a few centimetres thick, so it shows them whole, where the metres of haze a head's shaft crosses even them
+ * out.
+ */
+float StageLaserScattered(FStageLaserSight Sight, Texture3D Air, SamplerState AirSampler, float3 Point, float FromAperture, float Path, float Slant)
 {
 	const float3 Plan = StageHazePlanFromWorld(Sight.Aperture + Point * 100.0);
 	const float Pixel = Sight.PixelAngle * length(Point - Sight.Camera);
 	const float Footprint = sqrt(Pixel * length(float2(Pixel / max(Slant, 0.005), Path)));
-	const float Haze = StageHazeExtinction(Plan, Sight.Seconds, Sight.HazeDensities) * StageLaserWisps(Smoke, SmokeSampler, Sight.SmokeTile, Plan, Sight.Seconds, Footprint);
-	const float Phase = StageLaserPhase(Sight.Anisotropy, dot(Point / max(FromAperture, 1e-3), -Sight.Direction));
-	return Haze * Phase * exp(-Sight.BeamExtinction * FromAperture);
+	const float Haze = StageHazeMean(Plan, Sight.HazeDensities) * StageHazeFolds(Air, AirSampler, Plan, Sight.Seconds, Footprint, Sight.Mist);
+	return Haze * StageHazePhase(dot(Point / max(FromAperture, 1e-3), -Sight.Direction)) * exp(-Sight.BeamExtinction * FromAperture) * StageLaserClear(Sight, Point);
 }
 
 /**
  * The luminance the haze sends out of a single beam, nits per lumen.
  */
-float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, Texture2D Smoke, SamplerState SmokeSampler)
+float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
 {
 	const float Reach = StageLaserReach(Stretch, Reaches, 0.0);
 	const float AlongOrigin = dot(Sight.Camera, Stretch.From);
@@ -352,14 +399,15 @@ float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStage
 	const float3 Apart = Sight.Camera + Sight.Direction * Closest - Stretch.From * (AlongOrigin + Closest * AlongDirection);
 	const float Across = exp(-0.5 * dot(Apart, Apart) / (Deviation * Deviation)) / (2.5066283 * Deviation * Slant);
 
-	return Across * StageLaserShare((Span.x - Closest) * Slant / Deviation, (Span.y - Closest) * Slant / Deviation) * StageLaserScattered(Sight, Smoke, SmokeSampler, Stretch.From * FromAperture, FromAperture, min(StageLaserWidthInDeviations * Deviation / Slant, Span.y - Span.x), Slant);
+	return Across * StageLaserShare((Span.x - Closest) * Slant / Deviation, (Span.y - Closest) * Slant / Deviation) *
+		   StageLaserScattered(Sight, Air, AirSampler, Stretch.From * FromAperture, FromAperture, min(StageLaserWidthInDeviations * Deviation / Slant, Span.y - Span.x), Slant);
 }
 
 /**
  * The luminance the haze sends out of a sheet, nits per lumen: the ray's path through the Gaussian sheet between its
  * edges, where the sheet's light gets.
  */
-float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, Texture2D Smoke, SamplerState SmokeSampler)
+float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
 {
 	const float3 FromEdge = cross(Stretch.Normal, Stretch.From);
 	const float3 ToEdge = cross(Stretch.To, Stretch.Normal);
@@ -384,7 +432,8 @@ float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStag
 	const float Deviation = StageLaserDeviation(Beam, length(Point), At, Sight.PixelAngle);
 	const float FromAperture = max(length(Point), 2.0 * Deviation);
 
-	// Across the sheet the ray gathers the Gaussian's share over its slope; along it, where it hardly crosses, the length of its path times the density at its height.
+	// Across the sheet the ray gathers the Gaussian's share over its slope; along it, where it hardly crosses, the
+	// length of its path times the density at its height.
 	const float2 Ends = (Height + Rise * Span) / Deviation;
 	const float Middle = 0.5 * (Ends.x + Ends.y);
 	const float Path = abs(Ends.y - Ends.x) > 0.05 ? StageLaserShare(Ends.x, Ends.y) / abs(Rise) : (Span.y - Span.x) * exp(-0.5 * Middle * Middle) / (2.5066283 * Deviation);
@@ -399,7 +448,7 @@ float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStag
 	const float3 Farther = Sight.Camera + Sight.Direction * min(At + 0.5 * Within, Span.y);
 	const float Lit = StageLaserLit(Stretch, Reaches, Nearer, Farther, Sight.PixelAngle * At / FromAperture);
 
-	return Lit * Path / (Stretch.Angle * FromAperture) * Streaks * StageLaserScattered(Sight, Smoke, SmokeSampler, Point, FromAperture, Within, abs(Rise));
+	return Lit * Path / (Stretch.Angle * FromAperture) * Streaks * StageLaserScattered(Sight, Air, AirSampler, Point, FromAperture, Within, abs(Rise));
 }
 
 /**
@@ -445,11 +494,15 @@ float StageLaserLanded(FStageLaserStretch Stretch, Texture2D Reaches, FStageLase
 float StageLaserOnSurface(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, float Slant, float Reflectance)
 {
 	const float3 Point = Sight.Camera + Sight.Direction * Sight.SceneDistance;
-	return StageLaserLanded(Stretch, Reaches, Sight, Beam, Point, Slant) * exp(-Sight.BeamExtinction * length(Point)) * Slant * Reflectance / PI;
+	const float Landed = StageLaserLanded(Stretch, Reaches, Sight, Beam, Point, Slant);
+	return Landed > 0.0 ? Landed * exp(-Sight.BeamExtinction * length(Point)) * Slant * Reflectance / PI * StageLaserClear(Sight, Point) : 0.0;
 }
 
-// The luminance of the projector's window, nits per lumen: `Window` is its radius (metres), the share of the light it scatters and how far forward (the phase function's anisotropy), so it blinds
-// a watcher close to the beam and is a spark seen from the side.
+/**
+ * The luminance of the projector's window, nits per lumen: `Window` is its radius (metres), the share of the light it
+ * scatters and how far forward (the phase function's anisotropy), so it blinds a watcher close to the beam and is a
+ * spark seen from the side.
+ */
 float StageLaserWindow(FStageLaserStretch Stretch, FStageLaserSight Sight, float3 Window)
 {
 	const float At = -dot(Sight.Camera, Sight.Direction);
@@ -462,24 +515,24 @@ float StageLaserWindow(FStageLaserStretch Stretch, FStageLaserSight Sight, float
 	const float3 Apart = Sight.Camera + Sight.Direction * At;
 	const float Pixel = 0.5 * Sight.PixelAngle * At;
 	const float Variance = Window.x * Window.x + Pixel * Pixel;
-	const float Candelas = Window.y * StageLaserPhase(Window.z, dot(Stretch.Middle, normalize(Sight.Camera)));
-	return Candelas * exp(-0.5 * dot(Apart, Apart) / Variance) / (2.0 * PI * Variance);
+	const float Candelas = Window.y * StageHazeLobe(Window.z, dot(Stretch.Middle, normalize(Sight.Camera)));
+	return Candelas * exp(-0.5 * dot(Apart, Apart) / Variance) / (2.0 * PI * Variance) * StageLaserClear(Sight, 0.0);
 }
 
 /**
  * Everything of a stretch the camera sees along a ray, nits per lumen of its flux.
  */
-float StageLaserLight(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, float SurfaceSlant, float Reflectance, float3 Window, Texture2D Smoke, SamplerState SmokeSampler)
+float StageLaserLight(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, float SurfaceSlant, float Reflectance, float3 Window, Texture3D Air, SamplerState AirSampler)
 {
 	float InHaze;
 
 	if (Stretch.Angle == 0.0)
 	{
-		InHaze = StageLaserBeamInHaze(Stretch, Reaches, Sight, Beam, Smoke, SmokeSampler);
+		InHaze = StageLaserBeamInHaze(Stretch, Reaches, Sight, Beam, Air, AirSampler);
 	}
 	else
 	{
-		InHaze = StageLaserSheetInHaze(Stretch, Reaches, Sight, Beam, Smoke, SmokeSampler);
+		InHaze = StageLaserSheetInHaze(Stretch, Reaches, Sight, Beam, Air, AirSampler);
 	}
 
 	return InHaze + StageLaserOnSurface(Stretch, Reaches, Sight, Beam, SurfaceSlant, Reflectance) + StageLaserWindow(Stretch, Sight, Window);

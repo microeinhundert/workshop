@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runBoundedProcess, unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Config, Duration, Effect, FileSystem, Function, Layer, MutableRef, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
@@ -187,21 +187,18 @@ layer(Layer.merge(ENSURE_BUILT_SERVICES, TestConsole.layer), {
       yield* fileSystem.writeFileString(path.join(root, SOURCE_HASHES_FILE), hashes);
       yield* fileSystem.writeFileString(path.join(root, 'src', 'app', 'cli.ts'), 'export const changed = 1;\n');
 
-      const before = yield* TestConsole.logLines;
+      const printed = yield* printedBy(
+        pretestProgram(path.join(root, 'tooling', 'pack'), STAGED_CONFIG, {
+          build: {
+            args: [],
+            command: 'true',
+          },
+          name: 'stand-in',
+        }),
+      );
 
-      yield* pretestProgram(path.join(root, 'tooling', 'pack'), STAGED_CONFIG, {
-        build: {
-          args: [],
-          command: 'true',
-        },
-        name: 'stand-in',
-      });
-
-      const lines = yield* TestConsole.logLines;
-      const line = pipe(lines, Array.drop(before.length), Array.map(globalThis.String), Array.join('\n'));
-
-      assert.include(line, 'stand-in: rebuilding the stale bundle');
-      assert.include(line, 'src/app/cli.ts differs from what dist/cli.mjs was built from');
+      assert.include(printed.logText, 'stand-in: rebuilding the stale bundle');
+      assert.include(printed.logText, 'src/app/cli.ts differs from what dist/cli.mjs was built from');
     });
   });
 

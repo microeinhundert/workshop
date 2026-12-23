@@ -77,6 +77,37 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
+    'tells what was thrown where the command line throws a value no conversion turns into a text',
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
+
+        const root = yield* temporaryDirectory({
+          ...UNLOADABLE_CLI,
+          'missing-chunk.mjs': "throw Object.create(null, { code: { enumerable: true, value: 'ENOLOAD' } });\n",
+        });
+
+        const bin = path.join(import.meta.dirname, '..', '..', 'src', 'app', 'bin.ts');
+
+        const run = yield* runBoundedProcess(
+          ChildProcess.make('node', ['--import', path.join(root, 'register.mjs'), '--no-warnings', bin, 'plan'], {
+            cwd: root,
+            env: spawnedBinEnv(),
+            extendEnv: true,
+            forceKillAfter: PROCESS_GRACE,
+            stdin: 'ignore',
+          }),
+          RUN_DEADLINE,
+        );
+
+        assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(1));
+        assert.include(run.stderr, "release-kit could not load its command line: [Object: null prototype] { code: 'ENOLOAD' }\nFix: ");
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
     'keeps Node’s compile cache where NODE_COMPILE_CACHE names it, as the tests point it at their own folder',
     () => {
       return Effect.gen(function* () {

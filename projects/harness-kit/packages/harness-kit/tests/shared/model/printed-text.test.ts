@@ -12,7 +12,7 @@ import { codeSpan, commandSpan, isInertName, printedLine, shellWord, shownName }
  */
 const charactersFrom = (first: number, last: number) => {
   return Array.map(Array.range(first, last), (code) => {
-    return globalThis.String.fromCodePoint(code);
+    return String.String.fromCodePoint(code);
   });
 };
 

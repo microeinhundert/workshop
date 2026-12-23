@@ -116,7 +116,7 @@ describe('Cause problem', () => {
   });
 
   it('names a defect once that a cause holds twice, and counts those past the fifth', () => {
-    const [twice, seven] = Array.map([Array.replicate('no left side', 2), Array.makeBy(7, globalThis.String)], (defects) => {
+    const [twice, seven] = Array.map([Array.replicate('no left side', 2), Array.makeBy(7, String.String)], (defects) => {
       return causeProblem(stoppedBy(Cause.fromReasons(Array.map(defects, Cause.makeDieReason))));
     });
 
@@ -220,6 +220,22 @@ describe('Cause problem', () => {
         status: 503,
       }),
       '{"status":503}',
+    );
+  });
+
+  it('tells a value that refuses to be looked at, and an error that holds one, instead of throwing in its turn', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+
+    revoke();
+
+    assert.strictEqual(causeProblem(proxy), '[inspection threw]');
+    assert.strictEqual(
+      causeProblem(
+        new Error('the plan broke', {
+          cause: proxy,
+        }),
+      ),
+      'Error: the plan broke',
     );
   });
 });

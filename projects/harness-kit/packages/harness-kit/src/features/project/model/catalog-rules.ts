@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Predicate, Record, Result, type Schema, SchemaIssue, String } from 'effect';
+import { Array, Inspectable, Option, pipe, Predicate, Record, Result, type Schema, SchemaIssue, String } from 'effect';
 import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
 import { decodeProjectCatalog, type ProjectCatalog, type ProjectEntry, type ProjectKind } from '#src/features/project/model/project-catalog.ts';
@@ -35,7 +35,7 @@ const renderSegment = (segment: IssueSegment) => {
     return `[${key}]`;
   }
 
-  return `.${globalThis.String(key)}`;
+  return `.${Inspectable.toStringUnknown(key)}`;
 };
 
 /**

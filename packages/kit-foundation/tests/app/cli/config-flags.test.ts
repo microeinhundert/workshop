@@ -101,9 +101,8 @@ layer(NodeServices.layer)('Config flags', (it) => {
   it.effect("describes --config by the tool's configuration and its files", () => {
     return Effect.gen(function* () {
       const printed = yield* printedBy(readFlags(['--help']));
-      const help = Array.join(Array.map(printed.logLines, globalThis.String), '\n');
 
-      assert.include(help, 'The demo configuration to use instead of demo.config.ts or demo.config.json at the repository root');
+      assert.include(printed.logText, 'The demo configuration to use instead of demo.config.ts or demo.config.json at the repository root');
     });
   });
 });

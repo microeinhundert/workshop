@@ -5,7 +5,7 @@ import { git } from '@microeinhundert/git/testing';
 import { printedBy, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
-import { CommentSourcesLinked } from '#src/features/comments/model/comment-failures.ts';
+import { SourcesLinked } from '#src/shared/model/source-failures.ts';
 import { CARELESS, DOCUMENTED, runComments, stageRepository } from '#tests/helpers/careless-stage.ts';
 
 /**
@@ -66,9 +66,9 @@ layer(NodeServices.layer, {
         },
       );
 
-      const refusal = CommentSourcesLinked.make({
+      const refusal = SourcesLinked.make({
         links: [link],
-        message: `comments: links, which are neither read nor written through: ${link}. Take them out of Source/ and Shaders/, and name a file where it stands.`,
+        message: `links, which are neither read nor written through: ${link}. Take them out of Source/ and Shaders/, and name a file where it stands.`,
       });
 
       const text = yield* fileSystem.readFileString(path.join(elsewhere, 'Bars.h'));

@@ -12,6 +12,13 @@ import { commandsOf, simpleCommandTexts } from '#tests/helpers/script-nodes.ts';
 const LAST_CODE_POINT = 0x10_ff_ff;
 
 /**
+ * More words than Node's call stack holds calls: a function that does nothing but call itself ends after about 10,400,
+ * so a reader that calls itself for every word cannot get through them. More words prove no more, and a busy machine
+ * takes longer for four times as many than Vitest gives a test.
+ */
+const MANY_WORDS = 12_000;
+
+/**
  * Whether a character is a blank, a separator, a control or a format character in Unicode, those that part words here
  * aside: the space, the tab and the newline, and the carriage return, which the parser takes for a blank.
  */
@@ -25,7 +32,7 @@ const isUnseen = (character: string) => {
 const UNSEEN_CHARACTERS = pipe(
   Array.range(0, LAST_CODE_POINT),
   Array.filterMap((codePoint) => {
-    return Result.liftPredicate(globalThis.String.fromCodePoint(codePoint), isUnseen, Function.constVoid);
+    return Result.liftPredicate(String.String.fromCodePoint(codePoint), isUnseen, Function.constVoid);
   }),
 );
 
@@ -114,7 +121,7 @@ describe('parse: it reads on, whatever character it stands at', () => {
   });
 
   it('reads the words after a heredoc opener to the end of the line, however many they are', () => {
-    const words = pipe('a ', String.repeat(50_000));
+    const words = pipe('a ', String.repeat(MANY_WORDS));
 
     const result = parse(`cat <<E ; ls ${words}\nx\nE\npwd`);
 
@@ -123,7 +130,7 @@ describe('parse: it reads on, whatever character it stands at', () => {
       Array.map(simpleCommandTexts(result.script), (command) => {
         return command.length;
       }),
-      [1, 50_001, 1],
+      [1, MANY_WORDS + 1, 1],
     );
   });
 

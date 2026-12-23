@@ -177,7 +177,9 @@ a[data-active] {
     content: '';
   }
 
-  /* A tab with its rule below is as wide as its title, so its ring reaches beyond it. */
+  /**
+   * A tab with its rule below is as wide as its title, so its ring reaches beyond it.
+   */
   &.border-b::after {
     inset: 5px -5px;
   }
@@ -233,7 +235,9 @@ a[data-active] {
     & td[data-label]::before {
       margin-inline-end: 0.5rem;
       color: var(--color-fd-muted-foreground);
-      /* A screen reader reads the head of the column by itself. */
+      /**
+       * A screen reader reads the head of the column by itself.
+       */
       content: attr(data-label) / '';
     }
   }

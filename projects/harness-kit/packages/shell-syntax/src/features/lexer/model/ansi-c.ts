@@ -69,7 +69,7 @@ const numericEscape = (escape: string) => {
         return match[1];
       }),
       Option.map((digits) => {
-        return globalThis.String.fromCodePoint(Number.min(globalThis.Number.parseInt(digits, radix), MAX_CODE_POINT));
+        return String.String.fromCodePoint(Number.min(Number.Number.parseInt(digits, radix), MAX_CODE_POINT));
       }),
     );
   });
@@ -89,7 +89,7 @@ const controlEscape = (escape: string) => {
       return pipe(character, String.toUpperCase, String.codePointAt(0));
     }),
     Option.map((code) => {
-      return globalThis.String.fromCodePoint(code & CONTROL_BITS);
+      return String.String.fromCodePoint(code & CONTROL_BITS);
     }),
   );
 };

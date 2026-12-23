@@ -1,0 +1,117 @@
+#pragma once
+
+/**
+ * How the hall's air lies and moves, read by the shaders (`StageHaze.ush`) and by the C++ that holds them to it
+ * (`Perihelion::StageAirLayout`), so the two cannot drift apart. Positions and directions are the stage plan's, metres;
+ * where each figure comes from is in `projects/perihelion/docs/research/hall-air.md`.
+ */
+
+/**
+ * The layers of fog that fold the haze, the widest first.
+ */
+static const int AirLayers = 3;
+
+/**
+ * How long the air takes to come back to where it was, seconds: the show's loop, so the wisps run on as the show starts
+ * over.
+ */
+static const float AirLoopSeconds = 90.0;
+
+/**
+ * The voxels along each side of the block of fog the layers repeat (`StageHaze::AirTexture`).
+ */
+static const int AirVoxels = 128;
+
+/**
+ * The share of a voxel's largest value that the block's mean density is stored as: the densest thread, under four times
+ * the mean, still fits.
+ */
+static const float AirMean = 0.25;
+
+/**
+ * How wide the block of each layer is, metres. The widest layer's clouds are as large as the arches of beams they drift
+ * through, the middle one's folds as wide as a beam is across the stage, and the finest one's threads are under a
+ * centimetre and its folds a third of a head's lens.
+ */
+static const float AirSizes[3] = {17.0, 2.7, 0.5};
+
+/**
+ * How strongly each layer's fog stands out from its mean.
+ */
+static const float AirContrasts[3] = {0.95, 0.8, 0.45};
+
+/**
+ * The axes each layer's block is turned to, one after another, each of unit length and square to the others: no two
+ * layers lie alike, nor any along the hall, so nothing shows that they repeat.
+ */
+static const float AirAxes[3][3][3] = {
+	{{0.9028, 0.383, 0.1956}, {-0.3258, 0.9059, -0.2705}, {-0.2808, 0.1805, 0.9426}},
+	{{0.2624, 0.844, -0.4677}, {-0.8529, 0.4296, 0.2968}, {0.4514, 0.321, 0.8326}},
+	{{-0.7605, 0.6454, 0.0716}, {-0.5466, -0.5767, -0.6072}, {-0.3506, -0.5009, 0.7913}},
+};
+
+/**
+ * How many of its own blocks each layer drifts along each of its axes in a loop, whole ones, so the loop has no seam:
+ * all three off the stage toward the audience and a little up, at two tenths to three tenths of a metre a second, and
+ * no two alike, so the finer fog slides through the wider's folds and they never look the same twice.
+ */
+static const int AirDrifts[3][3] = {{0, 0, 1}, {-3, 6, 6}, {23, -29, 21}};
+
+/**
+ * How far the swirls of the layer above push each layer's fog about, metres; the widest has none above it.
+ */
+static const float AirPushes[3] = {0.0, 0.35, 0.1};
+
+/**
+ * How many turns those swirls make in a loop.
+ */
+static const int AirTurns[3] = {0, 5, 9};
+
+/**
+ * How many hazers feed the hall.
+ */
+static const int Hazers = 4;
+
+/**
+ * Where the hazers let their haze out, through the deck: two before the risers, either side of the booth, and one at
+ * each end of the stage. It is where the beams of the apron and the rails want it, and leaves the way from the audience
+ * to the LED wall as clear as it can be.
+ */
+static const float HazerOutlets[4][3] = {{-12.0, 1.6, -8.0}, {12.0, 1.6, -8.0}, {-32.0, 1.6, 1.0}, {32.0, 1.6, 1.0}};
+
+/**
+ * How much a hazer's haze rises for every metre it drifts toward the audience, warm as it leaves.
+ */
+static const float HazerRise = 0.2;
+
+/**
+ * How wide a hazer's haze stands where its fan has spread it, metres.
+ */
+static const float HazerWidth = 11.0;
+
+/**
+ * How much wider it stands for every metre it drifts on.
+ */
+static const float HazerSpread = 0.2;
+
+/**
+ * How far a hazer's haze drifts before all but a third of it has mixed into the hall's, metres.
+ */
+static const float HazerReach = 12.0;
+
+/**
+ * The haze's phase function, how much light a droplet throws which way, is two lobes, one forward and a faint one back,
+ * each Henyey and Greenstein's, fitted to Mie's scattering by droplets of oil or glycol about 0.6 µm across, what the
+ * makers of hazers name. This is the anisotropy of the lobe forward.
+ */
+static const float HazeForward = 0.77;
+
+/**
+ * The anisotropy of the lobe back.
+ */
+static const float HazeBackward = -0.62;
+
+/**
+ * The share of the light the lobe back throws.
+ */
+static const float HazeBackwardShare = 0.03;

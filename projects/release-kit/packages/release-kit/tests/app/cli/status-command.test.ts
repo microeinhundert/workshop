@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { commandRuns } from '@microeinhundert/test-kit';
+import { commandRuns, printedText } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, Exit } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -140,7 +140,7 @@ layer(SCENARIO_SERVICES, {
       const lines = yield* TestConsole.logLines;
 
       assert.isTrue(Exit.isSuccess(exit));
-      assert.include(Array.join(Array.map(lines, String), '\n'), '- `prod` (dist-tag `latest`): intended 1.3.0, current 1.2.0, awaiting approval 1.4.0');
+      assert.include(printedText(lines), '- `prod` (dist-tag `latest`): intended 1.3.0, current 1.2.0, awaiting approval 1.4.0');
     });
   });
 
@@ -250,7 +250,7 @@ layer(SCENARIO_SERVICES, {
       );
 
       const lines = yield* TestConsole.logLines;
-      const printed = Array.join(Array.map(lines, String), '\n');
+      const printed = printedText(lines);
 
       assert.isTrue(Exit.isSuccess(exit));
       assert.include(printed, "- `prod` of `@acme/site`: the environment's required reviewers");

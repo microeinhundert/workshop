@@ -341,23 +341,23 @@ namespace Perihelion::PeopleMaterials
 			Graph.Connect(MP_Normal, Graph.Lerp(Graph.Constant(FLinearColor(0.0f, 0.0f, 1.0f)), Weave, Fabric * 0.8));
 			Graph.Connect(MP_AmbientOcclusion, Open);
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("CrowdScreen"), CMOT_Float3, TEXT(R"hlsl(
-					if (abs(Part - Glass) > 0.5 || Level <= 0.0)
-					{
-						return float3(0.0, 0.0, 0.0);
-					}
+				if (abs(Part - Glass) > 0.5 || Level <= 0.0)
+				{
+					return float3(0.0, 0.0, 0.0);
+				}
 
-					// What the phone films: the stage, a glowing wall between dark sides with beams over it and a row of heads under it,
-					// in the act's colours, with the shutter's button below.
-					const float2 At = float2(Frame.y, 1.0 - Frame.x);
-					const float Wall = smoothstep(0.42, 0.10, length((At - float2(0.5, 0.42)) * float2(1.0, 1.35)));
-					const float Beams = pow(abs(sin(18.0 * atan2(At.x - 0.5, 0.75 - At.y))), 12.0) * smoothstep(0.75, 0.2, At.y) * 0.5;
-					const float Heads = smoothstep(0.62, 0.64, At.y + 0.025 * sin(47.0 * At.x) + 0.018 * sin(89.0 * At.x + 1.0));
-					const float3 Filmed = (Wall * lerp(Primary, float3(1.0, 1.0, 1.0), 0.55 * Wall) + Beams * Secondary) * (1.0 - Heads) + 0.012;
-					const float3 Above = lerp(Filmed, float3(0.0, 0.0, 0.0), smoothstep(0.855, 0.86, At.y));
-					const float Shutter = smoothstep(0.034, 0.028, length((At - float2(0.5, 0.93)) * float2(0.48, 1.0)));
+				// What the phone films: the stage, a glowing wall between dark sides with beams over it and a row of heads under it,
+				// in the act's colours, with the shutter's button below.
+				const float2 At = float2(Frame.y, 1.0 - Frame.x);
+				const float Wall = smoothstep(0.42, 0.10, length((At - float2(0.5, 0.42)) * float2(1.0, 1.35)));
+				const float Beams = pow(abs(sin(18.0 * atan2(At.x - 0.5, 0.75 - At.y))), 12.0) * smoothstep(0.75, 0.2, At.y) * 0.5;
+				const float Heads = smoothstep(0.62, 0.64, At.y + 0.025 * sin(47.0 * At.x) + 0.018 * sin(89.0 * At.x + 1.0));
+				const float3 Filmed = (Wall * lerp(Primary, float3(1.0, 1.0, 1.0), 0.55 * Wall) + Beams * Secondary) * (1.0 - Heads) + 0.012;
+				const float3 Above = lerp(Filmed, float3(0.0, 0.0, 0.0), smoothstep(0.855, 0.86, At.y));
+				const float Shutter = smoothstep(0.034, 0.028, length((At - float2(0.5, 0.93)) * float2(0.48, 1.0)));
 
-					return Nits * Level * (Above + Shutter);
-				)hlsl"),
+				return Nits * Level * (Above + Shutter);
+			)hlsl"),
 												{{TEXT("Part"), Part}, {TEXT("Glass"), Region(EPersonRegion::PhoneScreen)}, {TEXT("Level"), Look(EPerihelionCrowdLook::ScreenLevel)}, {TEXT("Nits"), Graph.Constant(static_cast<double>(ScreenNits))},
 													{TEXT("Frame"), Graph.TextureCoordinate(0)}, {TEXT("Primary"), Graph.ShowColour(ShowParameters::Primary)}, {TEXT("Secondary"), Graph.ShowColour(ShowParameters::Secondary)}},
 												{}));

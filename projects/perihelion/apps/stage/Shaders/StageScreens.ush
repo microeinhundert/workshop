@@ -1,6 +1,6 @@
 #pragma once
 
-#include "/Project/Perihelion/StageLed.ush"
+#include "/Project/Perihelion/ShowState.ush"
 
 /**
  * The content of the stage's smaller light sources: the edge lights, the spine's lenses, and the canopy, as linear
@@ -42,6 +42,7 @@ float3 StageCanopyOfAct(int Act, float3 Point, FPerihelionShow Show)
 	{
 		return float3(0.38, 0.23, 0.96) * 2.4;
 	}
+
 	if (Act == 5)
 	{
 		return float3(1.0, 0.28, 0.73) * 2.4;
@@ -55,6 +56,6 @@ float3 StageCanopyOfAct(int Act, float3 Point, FPerihelionShow Show)
  */
 float3 StageCanopy(float3 Point, FPerihelionShow Show)
 {
-	const int Act = (int)round(Show.Act);
+	const int Act = int(round(Show.Act));
 	return lerp(StageCanopyOfAct(Act, Point, Show), StageCanopyOfAct((Act + 1) % 6, Point, Show), Show.ActCross);
 }
