@@ -22,6 +22,16 @@ const BUNDLE = "process.stdout.write('bundle: ' + process.argv.slice(2).join(' '
 const CUT_OFF_BUNDLE = 'export const truncated = (';
 
 /**
+ * A module that throws a value without a prototype while it loads, which has no conversion to a text.
+ */
+const UNTELLING_MODULE = "throw Object.create(null, { code: { enumerable: true, value: 'ENOLOAD' } });\n";
+
+/**
+ * How the launcher tells the value {@link UNTELLING_MODULE} throws.
+ */
+const THROWN = "[Object: null prototype] { code: 'ENOLOAD' }";
+
+/**
  * The probe kit's manifest and source, laid out as a kit is in its repository: the bin's source answers from a module
  * it imports by the kit's own name, which reaches `src/` only under the export condition the launcher adds.
  */
@@ -155,6 +165,30 @@ layer(NodeServices.layer)('The kit launcher', (it) => {
 
       assert.deepStrictEqual([run.exitCode, run.stdout], [3, '']);
       assert.include(run.stderr, 'probe has no src/ to run, which MICROEINHUNDERT_SOURCE=true asks for');
+    });
+  });
+
+  it.effect('ends with the kit’s failure code, telling what was thrown, where the bundle throws a value no conversion turns into a text', () => {
+    return Effect.gen(function* () {
+      const run = yield* runProbe({
+        ...PUBLISHED,
+        'dist/cli.mjs': UNTELLING_MODULE,
+      });
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [3, '']);
+      assert.include(run.stderr, `probe cannot run: dist/cli.mjs could not be loaded (${THROWN}).\nFix: `);
+    });
+  });
+
+  it.effect('ends with the kit’s failure code, telling what was thrown, where the source throws such a value', () => {
+    return Effect.gen(function* () {
+      const run = yield* runProbe({
+        ...SOURCE,
+        'src/app/bin.ts': UNTELLING_MODULE,
+      });
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [3, '']);
+      assert.include(run.stderr, `probe could not load its source: ${THROWN}\nFix: `);
     });
   });
 
