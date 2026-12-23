@@ -15,6 +15,7 @@
 
 #include "LightReach.h"
 #include "ShowParameters.h"
+#include "Stage/StagePassShader.h"
 #include "StageSpace.h"
 
 DECLARE_GPU_STAT_NAMED(PerihelionSmoke, TEXT("PerihelionSmoke"));
@@ -37,48 +38,9 @@ namespace Perihelion::SmokeAir
 		constexpr int32 ScalarVectors = 5;
 		static_assert(UE_ARRAY_COUNT(ShowParameters::Scalars) <= 4 * ScalarVectors, "The show's scalars fit the shader's vectors.");
 
-		/**
-		 * What the smoke's shaders share: where they compile and what they are told of the show's screens.
-		 */
-		class FSmokeShader : public FGlobalShader
-		{
-		public:
-			/**
-			 * A shader not yet compiled.
-			 */
-			FSmokeShader() = default;
-
-			/**
-			 * A compiled one.
-			 */
-			explicit FSmokeShader(const ShaderMetaType::CompiledShaderInitializerType& Initializer) : FGlobalShader(Initializer)
-			{
-			}
-
-			/**
-			 * Compiled for the stage's own platform.
-			 */
-			static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& Parameters)
-			{
-				return IsFeatureLevelSupported(Parameters.Platform, ERHIFeatureLevel::SM6);
-			}
-
-			/**
-			 * Names the screens' looks and motifs, as the materials have them.
-			 */
-			static void ModifyCompilationEnvironment(const FGlobalShaderPermutationParameters& Parameters, FShaderCompilerEnvironment& Environment)
-			{
-				FGlobalShader::ModifyCompilationEnvironment(Parameters, Environment);
-
-				for (const TPair<FString, int32>& Define : ShowParameters::ShaderDefines())
-				{
-					Environment.SetDefine(*Define.Key, Define.Value);
-				}
-			}
-		};
-
 		BEGIN_SHADER_PARAMETER_STRUCT(FPuffParameters, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageSmokePuff>, Puffs)
+		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float2>, Middles)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, Bricks)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, Tiles)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, Listed)
@@ -92,12 +54,27 @@ namespace Perihelion::SmokeAir
 		END_SHADER_PARAMETER_STRUCT()
 
 		/**
+		 * Measures how dense the smoke is in the middle of each puff.
+		 */
+		class FSmokeMeasureCS final : public FStagePassShader
+		{
+			DECLARE_GLOBAL_SHADER(FSmokeMeasureCS);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeMeasureCS, FStagePassShader);
+
+			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageSmokePuff>, Puffs)
+			SHADER_PARAMETER(int32, PuffCount)
+			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<float2>, MeasuredMiddles)
+			END_SHADER_PARAMETER_STRUCT()
+		};
+
+		/**
 		 * Gathers the puffs into the volume.
 		 */
-		class FSmokeFillCS final : public FSmokeShader
+		class FSmokeFillCS final : public FStagePassShader
 		{
 			DECLARE_GLOBAL_SHADER(FSmokeFillCS);
-			SHADER_USE_PARAMETER_STRUCT(FSmokeFillCS, FSmokeShader);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeFillCS, FStagePassShader);
 
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_STRUCT_INCLUDE(FPuffParameters, Smoke)
@@ -109,10 +86,10 @@ namespace Perihelion::SmokeAir
 		/**
 		 * Follows the lights' rays through it.
 		 */
-		class FSmokeCrossCS final : public FSmokeShader
+		class FSmokeCrossCS final : public FStagePassShader
 		{
 			DECLARE_GLOBAL_SHADER(FSmokeCrossCS);
-			SHADER_USE_PARAMETER_STRUCT(FSmokeCrossCS, FSmokeShader);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeCrossCS, FStagePassShader);
 
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_STRUCT_INCLUDE(FPuffParameters, Smoke)
@@ -127,10 +104,10 @@ namespace Perihelion::SmokeAir
 		/**
 		 * Reads the picture the screens show.
 		 */
-		class FSmokeScreensCS final : public FSmokeShader
+		class FSmokeScreensCS final : public FStagePassShader
 		{
 			DECLARE_GLOBAL_SHADER(FSmokeScreensCS);
-			SHADER_USE_PARAMETER_STRUCT(FSmokeScreensCS, FSmokeShader);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeScreensCS, FStagePassShader);
 
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FSmokeRegion>, Regions)
@@ -147,10 +124,10 @@ namespace Perihelion::SmokeAir
 		/**
 		 * Gathers the light that falls on each cell.
 		 */
-		class FSmokeGatherCS final : public FSmokeShader
+		class FSmokeGatherCS final : public FStagePassShader
 		{
 			DECLARE_GLOBAL_SHADER(FSmokeGatherCS);
-			SHADER_USE_PARAMETER_STRUCT(FSmokeGatherCS, FSmokeShader);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeGatherCS, FStagePassShader);
 
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_STRUCT_INCLUDE(FPuffParameters, Smoke)
@@ -171,10 +148,10 @@ namespace Perihelion::SmokeAir
 		/**
 		 * Has the light trade between neighbouring cells once.
 		 */
-		class FSmokeSpreadCS final : public FSmokeShader
+		class FSmokeSpreadCS final : public FStagePassShader
 		{
 			DECLARE_GLOBAL_SHADER(FSmokeSpreadCS);
-			SHADER_USE_PARAMETER_STRUCT(FSmokeSpreadCS, FSmokeShader);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeSpreadCS, FStagePassShader);
 
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float4>, Gathered)
@@ -184,27 +161,53 @@ namespace Perihelion::SmokeAir
 			END_SHADER_PARAMETER_STRUCT()
 		};
 
+		// The picture whose pixels look through the smoke.
+		BEGIN_SHADER_PARAMETER_STRUCT(FLookParameters, )
+		SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
+		SHADER_PARAMETER_RDG_UNIFORM_BUFFER(FSceneTextureUniformParameters, SceneTexturesStruct)
+		SHADER_PARAMETER_STRUCT_INCLUDE(FPuffParameters, Smoke)
+		SHADER_PARAMETER(FIntPoint, ViewStart)
+		SHADER_PARAMETER(FIntPoint, ViewSize)
+		SHADER_PARAMETER(FVector3f, Camera)
+		END_SHADER_PARAMETER_STRUCT()
+
 		/**
-		 * Looks through the smoke along every pixel's ray.
+		 * Looks through the smoke along a ray for each block of pixels.
 		 */
-		class FSmokeSeeCS final : public FSmokeShader
+		class FSmokeSeeCS final : public FStagePassShader
 		{
 			DECLARE_GLOBAL_SHADER(FSmokeSeeCS);
-			SHADER_USE_PARAMETER_STRUCT(FSmokeSeeCS, FSmokeShader);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeSeeCS, FStagePassShader);
 
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
-			SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
-			SHADER_PARAMETER_RDG_UNIFORM_BUFFER(FSceneTextureUniformParameters, SceneTexturesStruct)
-			SHADER_PARAMETER_STRUCT_INCLUDE(FPuffParameters, Smoke)
+			SHADER_PARAMETER_STRUCT_INCLUDE(FLookParameters, Look)
 			SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float2>, SmokeVolume)
 			SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float4>, SpreadLight)
 			SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float4>, ThroughFromScreens)
-			SHADER_PARAMETER(FIntPoint, ViewStart)
-			SHADER_PARAMETER(FIntPoint, ViewSize)
-			SHADER_PARAMETER(int32, RunRows)
-			SHADER_PARAMETER(FVector3f, Camera)
 			SHADER_PARAMETER(FVector3f, HazeDensities)
 			SHADER_PARAMETER(float, PixelAngle)
+			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, CoarseSmoke)
+			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, CoarseFirst)
+			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, CoarseSecond)
+			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float>, CoarseReach)
+			END_SHADER_PARAMETER_STRUCT()
+		};
+
+		/**
+		 * Gives every pixel its smoke from the blocks round it.
+		 */
+		class FSmokeRefineCS final : public FStagePassShader
+		{
+			DECLARE_GLOBAL_SHADER(FSmokeRefineCS);
+			SHADER_USE_PARAMETER_STRUCT(FSmokeRefineCS, FStagePassShader);
+
+			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+			SHADER_PARAMETER_STRUCT_INCLUDE(FLookParameters, Look)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, SmokeOfBlocks)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, FirstOfBlocks)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, SecondOfBlocks)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float>, ReachOfBlocks)
+			SHADER_PARAMETER(int32, RunRows)
 			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, SeenSmoke)
 			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, RunsInView)
 			END_SHADER_PARAMETER_STRUCT()
@@ -245,12 +248,14 @@ namespace Perihelion::SmokeAir
 		}
 	}
 
+	IMPLEMENT_GLOBAL_SHADER(FSmokeMeasureCS, "/Project/Perihelion/SmokeAir.usf", "Measure", SF_Compute);
 	IMPLEMENT_GLOBAL_SHADER(FSmokeFillCS, "/Project/Perihelion/SmokeAir.usf", "Fill", SF_Compute);
 	IMPLEMENT_GLOBAL_SHADER(FSmokeCrossCS, "/Project/Perihelion/SmokeAir.usf", "Cross", SF_Compute);
 	IMPLEMENT_GLOBAL_SHADER(FSmokeScreensCS, "/Project/Perihelion/SmokeAir.usf", "Screens", SF_Compute);
 	IMPLEMENT_GLOBAL_SHADER(FSmokeGatherCS, "/Project/Perihelion/SmokeAir.usf", "Gather", SF_Compute);
 	IMPLEMENT_GLOBAL_SHADER(FSmokeSpreadCS, "/Project/Perihelion/SmokeAir.usf", "Spread", SF_Compute);
 	IMPLEMENT_GLOBAL_SHADER(FSmokeSeeCS, "/Project/Perihelion/SmokeAir.usf", "See", SF_Compute);
+	IMPLEMENT_GLOBAL_SHADER(FSmokeRefineCS, "/Project/Perihelion/SmokeAir.usf", "Refine", SF_Compute);
 
 	FSmokePass::FSmokePass(const FAutoRegister& AutoRegister, UWorld* const World) : FWorldSceneViewExtension(AutoRegister, World)
 	{
@@ -301,6 +306,18 @@ namespace Perihelion::SmokeAir
 		Smoke.BoundsLow = FVector3f(Lists.Bounds.Min);
 		Smoke.BoundsHigh = FVector3f(Lists.Bounds.Max);
 		Smoke.Seconds = Frame.Seconds;
+
+		// How dense it is in each puff's middle, by which the lobes cut its edges.
+		{
+			constexpr int32 PuffsPerGroup = 64;
+			FRDGBuffer* const Middles = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(FVector2f), Lists.Puffs.Num()), TEXT("Perihelion.Smoke.Middles"));
+			FSmokeMeasureCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FSmokeMeasureCS::FParameters>();
+			Parameters->Puffs = Smoke.Puffs;
+			Parameters->PuffCount = Lists.Puffs.Num();
+			Parameters->MeasuredMiddles = GraphBuilder.CreateUAV(Middles);
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Measure %d puffs", Lists.Puffs.Num()), TShaderMapRef<FSmokeMeasureCS>(Shaders), Parameters, FIntVector(FMath::DivideAndRoundUp(Lists.Puffs.Num(), PuffsPerGroup), 1, 1));
+			Smoke.Middles = GraphBuilder.CreateSRV(Middles);
+		}
 
 		// How dense the smoke is, over the box that holds it; the rest of its air is clear.
 		const FIntVector Voxels(SmokeVoxels[0], SmokeVoxels[1], SmokeVoxels[2]);
@@ -397,25 +414,47 @@ namespace Perihelion::SmokeAir
 		FRDGTexture* const PictureRuns = RegisterExternalTexture(GraphBuilder, InView, TEXT("Perihelion.Smoke.InView"));
 		GraphBuilder.UseInternalAccessMode(Picture);
 		GraphBuilder.UseInternalAccessMode(PictureRuns);
+		const FIntRect Rect = UE::FXRenderingUtils::GetRawViewRectUnsafe(View);
+		const FIntPoint Size = Rect.Size().ComponentMin(Picture->Desc.Extent);
+		const FIntPoint Blocks = FIntPoint::DivideAndRoundUp(Size, SmokeLookBlock);
+		const FRDGTextureDesc BlocksDesc = FRDGTextureDesc::Create2D(Blocks, PF_FloatRGBA, FClearValueBinding::Black, TexCreate_ShaderResource | TexCreate_UAV);
+		// The runs' marks are metres to beyond the hall's far end, which half a float holds to a centimetre near by.
+		FRDGTexture* const SmokeOfBlocks = GraphBuilder.CreateTexture(BlocksDesc, TEXT("Perihelion.Smoke.Blocks"));
+		FRDGTexture* const FirstOfBlocks = GraphBuilder.CreateTexture(BlocksDesc, TEXT("Perihelion.Smoke.BlocksFirst"));
+		FRDGTexture* const SecondOfBlocks = GraphBuilder.CreateTexture(BlocksDesc, TEXT("Perihelion.Smoke.BlocksSecond"));
+		FRDGTexture* const ReachOfBlocks = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(Blocks, PF_R16F, FClearValueBinding::Black, TexCreate_ShaderResource | TexCreate_UAV), TEXT("Perihelion.Smoke.BlocksReach"));
+		FLookParameters Look;
+		Look.View = View.ViewUniformBuffer;
+		Look.SceneTexturesStruct = CreateSceneTextureUniformBuffer(GraphBuilder, View, ESceneTextureSetupMode::SceneDepth);
+		Look.Smoke = Smoke;
+		Look.ViewStart = Rect.Min;
+		Look.ViewSize = Size;
+		Look.Camera = FVector3f(Camera);
 		{
-			const FIntRect Rect = UE::FXRenderingUtils::GetRawViewRectUnsafe(View);
-			const FIntPoint Size = Rect.Size().ComponentMin(Picture->Desc.Extent);
 			FSmokeSeeCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FSmokeSeeCS::FParameters>();
-			Parameters->View = View.ViewUniformBuffer;
-			Parameters->SceneTexturesStruct = CreateSceneTextureUniformBuffer(GraphBuilder, View, ESceneTextureSetupMode::SceneDepth);
-			Parameters->Smoke = Smoke;
+			Parameters->Look = Look;
 			Parameters->SmokeVolume = Volume;
 			Parameters->SpreadLight = Spread;
 			Parameters->ThroughFromScreens = Through;
-			Parameters->ViewStart = Rect.Min;
-			Parameters->ViewSize = Size;
-			Parameters->RunRows = PictureRuns->Desc.Extent.Y / 2;
-			Parameters->Camera = FVector3f(Camera);
 			Parameters->HazeDensities = Channels(Frame.HazeDensities);
-			Parameters->PixelAngle = static_cast<float>(2.0 / (View.ViewMatrices.GetProjectionMatrix().M[1][1] * FMath::Max(Rect.Height(), 1)));
+			Parameters->PixelAngle = static_cast<float>(2.0 * SmokeLookBlock / (View.ViewMatrices.GetViewToClip().M[1][1] * FMath::Max(Rect.Height(), 1)));
+			Parameters->CoarseSmoke = GraphBuilder.CreateUAV(SmokeOfBlocks);
+			Parameters->CoarseFirst = GraphBuilder.CreateUAV(FirstOfBlocks);
+			Parameters->CoarseSecond = GraphBuilder.CreateUAV(SecondOfBlocks);
+			Parameters->CoarseReach = GraphBuilder.CreateUAV(ReachOfBlocks);
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("See %dx%d", Blocks.X, Blocks.Y), TShaderMapRef<FSmokeSeeCS>(Shaders), Parameters, FComputeShaderUtils::GetGroupCount(Blocks, 8));
+		}
+		{
+			FSmokeRefineCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FSmokeRefineCS::FParameters>();
+			Parameters->Look = Look;
+			Parameters->SmokeOfBlocks = SmokeOfBlocks;
+			Parameters->FirstOfBlocks = FirstOfBlocks;
+			Parameters->SecondOfBlocks = SecondOfBlocks;
+			Parameters->ReachOfBlocks = ReachOfBlocks;
+			Parameters->RunRows = PictureRuns->Desc.Extent.Y / 2;
 			Parameters->SeenSmoke = GraphBuilder.CreateUAV(Picture);
 			Parameters->RunsInView = GraphBuilder.CreateUAV(PictureRuns);
-			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("See %dx%d", Size.X, Size.Y), TShaderMapRef<FSmokeSeeCS>(Shaders), Parameters, FComputeShaderUtils::GetGroupCount(Size, 8));
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Refine %dx%d", Size.X, Size.Y), TShaderMapRef<FSmokeRefineCS>(Shaders), Parameters, FComputeShaderUtils::GetGroupCount(Size, 8));
 		}
 
 		// The materials of what shines in the air read all three outside the graph for the rest of the frame.

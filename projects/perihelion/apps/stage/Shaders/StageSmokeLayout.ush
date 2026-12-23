@@ -55,6 +55,12 @@ static const float SmokeWideAt = 1.8;
 static const float SmokePuffReach = 3.0;
 
 /**
+ * How many pixels wide the blocks are that one ray looks through the smoke for: its edges are a hand wide, wider than
+ * two pixels from nearly everywhere, and the looks cost more than all else about it.
+ */
+static const int SmokeLookBlock = 2;
+
+/**
  * How many times the light that passes a ray's smoke is marked on the way (`StageSmokeKept`).
  */
 static const int SmokeMarks = 4;
