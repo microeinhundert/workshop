@@ -3,28 +3,48 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
+import { isReferenceTo, type References } from './references.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
- * The object literal an expression builds a value from, as in `Failure.make({ … })` or `new Failure({ … })`; none for
- * any other expression.
+ * The functions of `effect` that build a failure of the platform.
  */
-export const constructedObject = (node: ESTree.Node): Option.Option<ESTree.ObjectExpression> => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('NewExpression', ({ arguments: passed }) => {
-      return Option.filter(Array.head<ESTree.Node>(passed), isNodeOfType('ObjectExpression'));
+export const PLATFORM_FAILURES = ['PlatformError.badArgument', 'PlatformError.systemError'];
+
+/**
+ * Whether a callee builds a value from the object it is called with: the `make` of a class or a schema, or one of the
+ * {@link PLATFORM_FAILURES}.
+ */
+const isMaker = (references: References, callee: ESTree.Node): boolean => {
+  const written = unwrapSyntax(callee);
+
+  if (written.type === 'MemberExpression' && isMemberNamed(written, 'make')) {
+    return true;
+  }
+
+  return isReferenceTo(references, written, PLATFORM_FAILURES);
+};
+
+/**
+ * The object literal an expression builds a value from, as in `Failure.make({ … })`, `new Failure({ … })` or
+ * `PlatformError.systemError({ … })`; none for any other expression.
+ */
+export const constructedObject = (references: References, node: ESTree.Node): Option.Option<ESTree.ObjectExpression> => {
+  const passed = Match.value(node).pipe(
+    Match.withReturnType<Option.Option<ESTree.Node>>(),
+    Match.discriminator('type')('NewExpression', (construction) => {
+      return Array.head(construction.arguments);
     }),
-    Match.discriminator('type')('CallExpression', ({ arguments: passed, callee }) => {
+    Match.discriminator('type')('CallExpression', (call) => {
       return pipe(
-        Option.liftPredicate(unwrapSyntax<ESTree.Node>(callee), isNodeOfType('MemberExpression')),
-        Option.filter((member) => {
-          return isMemberNamed(member, 'make');
-        }),
-        Option.flatMap(() => {
-          return Option.filter(Array.head<ESTree.Node>(passed), isNodeOfType('ObjectExpression'));
+        Array.head(call.arguments),
+        Option.filter(() => {
+          return isMaker(references, call.callee);
         }),
       );
     }),
-    Match.orElse(Function.constant(Option.none<ESTree.ObjectExpression>())),
+    Match.orElse(Function.constant(Option.none())),
   );
+
+  return Option.filter(passed, isNodeOfType('ObjectExpression'));
 };

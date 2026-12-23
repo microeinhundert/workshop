@@ -6,14 +6,12 @@ import { FAILURES_SUFFIX, isFailureClass } from './failure-classes.ts';
 import { alternativesOf, heldBy } from './held-values.ts';
 import { isMemberNamed } from './member-name.ts';
 import { containsNode, isNodeOfType, isRuntimeFunction, parentOfType } from './node-types.ts';
+import { PLATFORM_FAILURES } from './object-constructions.ts';
+import { pipeCall } from './pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, referencePath, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
 import { resolveVariable } from './scope.ts';
-
-/**
- * The functions of `effect` that build a failure of the platform.
- */
-const PLATFORM_FAILURES = ['PlatformError.badArgument', 'PlatformError.systemError'];
+import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * The owner of the failure classes of `effect/cli`.
@@ -61,13 +59,44 @@ const definesFailure = (references: References, { node }: Definition): boolean =
 };
 
 /**
- * Whether a definition shows that what it defines is no failure class: another class of the module, a name of Effect
- * without `Error` in its path, or an import from a module of the package that is no module of failures. An import from
- * another package is not told.
+ * Whether an expression is a schema that is no failure class: a call of a function of `Schema` without `Error` in its
+ * path, piped or annotated or not (`Schema.Struct({ … }).annotate({ … })`).
+ */
+const isPlainSchema = (references: References, expression: ESTree.Node): boolean => {
+  const written = unwrapSyntax(expression);
+
+  if (written.type !== 'CallExpression') {
+    return false;
+  }
+
+  const piped = pipeCall(references, written);
+
+  if (Option.isSome(piped)) {
+    return isPlainSchema(references, piped.value.value);
+  }
+
+  const { callee } = written;
+
+  if (callee.type === 'MemberExpression' && callee.object.type === 'CallExpression') {
+    return isPlainSchema(references, callee.object);
+  }
+
+  return isReferenceStartingWith(references, callee, 'Schema.') && !Option.exists(referencePath(references, callee), String.includes('Error'));
+};
+
+/**
+ * Whether a definition shows that what it defines is no failure class: another class of the module, a `const` of a
+ * plain schema, a name of Effect without `Error` in its path, or an import from a module of the package that is no
+ * module of failures. An import from another package is not told.
  */
 const definesNoFailure = (references: References, { name, node }: Definition): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('ClassDeclaration', Predicate.not(isFailureClass(references))),
+    Match.discriminator('type')('VariableDeclarator', ({ init }) => {
+      return Option.exists(Option.fromNullishOr(init), (value) => {
+        return isPlainSchema(references, value);
+      });
+    }),
     Match.discriminator('type')('ImportNamespaceSpecifier', 'ImportSpecifier', ({ parent }) => {
       return Option.match(referencePath(references, name), {
         onNone: () => {

@@ -5,6 +5,7 @@ import { calledDefinition, writtenValue } from '../../shared/lib/called-definiti
 import { droppedThrow } from '../../shared/lib/dropped-throws.ts';
 import { catchesEmptyFailure, isEmptyFailureKey, mapsMissingValue } from '../../shared/lib/empty-failures.ts';
 import { isConstruction, isShownNoFailure } from '../../shared/lib/failure-constructions.ts';
+import { alternativesOf } from '../../shared/lib/held-values.ts';
 import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { lostCauses } from '../../shared/lib/lost-causes.ts';
 import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
@@ -178,14 +179,7 @@ const failuresOf = (references: References, returned: ESTree.Node): readonly EST
     return [unwrapped];
   }
 
-  return Array.map(passed, unwrapSyntax<ESTree.Node>);
-};
-
-/**
- * Whether an expression builds a value from an object, as `Failure.make({ … })` or `new Failure({ … })`.
- */
-const isConstructionFromObject = (node: ESTree.Node): boolean => {
-  return Option.isSome(constructedObject(node));
+  return Array.flatMap(passed, alternativesOf);
 };
 
 /**
@@ -205,8 +199,8 @@ const isOtherEffect = ({ call, references }: HandlerCall, returned: ESTree.Node)
 };
 
 /**
- * Whether a returned expression is a new failure written in place: `Failure.make({ … })`, `new Failure({ … })`, or
- * `Effect.fail(…)` or `Effect.failSync(…)` of either.
+ * Whether a returned expression is a new failure written in place: `Failure.make({ … })`, `new Failure({ … })`,
+ * `PlatformError.systemError({ … })`, or `Effect.fail(…)` or `Effect.failSync(…)` of one.
  */
 const isNewFailure = (handling: HandlerCall, returned: ESTree.Node): boolean => {
   const failures = failuresOf(handling.references, returned);
@@ -215,7 +209,9 @@ const isNewFailure = (handling: HandlerCall, returned: ESTree.Node): boolean => 
     return false;
   }
 
-  return Array.every(failures, isConstructionFromObject);
+  return Array.every(failures, (failure) => {
+    return Option.isSome(constructedObject(handling.references, failure));
+  });
 };
 
 /**
@@ -244,13 +240,14 @@ const isFailureOfHelper = (handling: HandlerCall, returned: ESTree.Node): boolea
 };
 
 /**
- * Whether a handler, written out or named in the file, returns a new failure without having seen the one it handles;
- * the new one is written in place or built by a helper of the file.
+ * Whether a handler, written out or named in the file, returns a new failure without having seen the one it handles, on
+ * one of its branches at least; the new one is written in place or built by a helper of the file.
  */
 const discardsFailure = (handling: HandlerCall, handler: ESTree.Node): boolean => {
   const { references } = handling;
+  const returns = Array.flatMap(blindReturns(references, writtenValue(references.sourceCode, handler)), alternativesOf);
 
-  return Array.some(blindReturns(references, writtenValue(references.sourceCode, handler)), (returned) => {
+  return Array.some(returns, (returned) => {
     return isNewFailure(handling, returned) || isFailureOfHelper(handling, returned);
   });
 };
@@ -298,8 +295,9 @@ const discardingHandlers = (references: References, call: ESTree.CallExpression)
  * unseen.
  *
  * And it rejects a `catch` of `Effect.try`, `Effect.tryPromise` or `Result.try` that reads what was thrown and builds a
- * failure without a `cause` ({@link lostCauses}): its message may tell the value, but the stack and the cause it wraps
- * are gone. The failure of a typed error, whose fields say what a caller needs, is not asked for one.
+ * failure without a `cause`, itself or in the reason it names ({@link lostCauses}): its message may tell the value, but
+ * the stack and the cause it wraps are gone. The failure of a typed error, whose fields say what a caller needs, is not
+ * asked for one.
  */
 export const noDiscardedFailureCause = defineRule({
   create: (context) => {
@@ -334,7 +332,7 @@ export const noDiscardedFailureCause = defineRule({
       droppedThrow:
         'This handler does not read what it is given, so whatever `Result.try` caught is dropped, a bug’s throw included. Take the thrown value as a parameter and act on it: name it in what the handler returns, or answer only the error it expects. Where every throw means that there is no value, `Option.liftThrowable` says so.',
       lostCause:
-        'This failure tells what was thrown and does not hold it, so its stack and the cause it wraps are lost. Give the failure the thrown value as its `cause`, declared with `ServerOnlyCause` of `@microeinhundert/effect-kit`, which never encodes it. Where the message is all there is to keep, say why in the comment that disables this rule here.',
+        'This failure does not hold what was thrown, so its stack and the cause it wraps are lost. Give the failure the thrown value as its `cause`, declared with `ServerOnlyCause` of `@microeinhundert/effect-kit`, which never encodes it. Where there is nothing to keep, as in a failure that is one of the outcomes the caller expects or whose message says it all, say so in the comment that disables this rule here.',
     },
     type: 'problem',
   },

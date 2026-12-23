@@ -1,14 +1,16 @@
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { isConstruction, isShownNoFailure } from './failure-constructions.ts';
+import { alternativesOf } from './held-values.ts';
 import { isFunctionLike } from './local-definitions.ts';
 import { isNodeOfType } from './node-types.ts';
 import { constructedObject } from './object-constructions.ts';
 import { propertyValue } from './property-value.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { returnedExpressions } from './result-functions.ts';
+import { staticKeyName } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { readsNoParameter } from './unread-parameters.ts';
 
@@ -45,57 +47,69 @@ const handlerFunctions = ({ sourceCode }: References, handler: ESTree.Node): rea
 };
 
 /**
- * What a returned expression gives as the failure: the argument of `Cause.fail(…)`, or the expression itself.
+ * What a returned expression gives as the failure, one for each branch of a conditional or side of a `??`: the argument
+ * of `Cause.fail(…)`, or the expression itself.
  */
-const givenFailure = (references: References, returned: ESTree.Node): ESTree.Node => {
-  const written = unwrapSyntax(returned);
+const givenFailures = (references: References, returned: ESTree.Node): readonly ESTree.Node[] => {
+  return Array.flatMap(alternativesOf(returned), (written) => {
+    if (written.type !== 'CallExpression' || !isReferenceTo(references, written.callee, ['Cause.fail'])) {
+      return [written];
+    }
 
-  if (written.type !== 'CallExpression' || !isReferenceTo(references, written.callee, ['Cause.fail'])) {
-    return written;
-  }
-
-  return Option.match(Array.head<ESTree.Node>(written.arguments), {
-    onNone: Function.constant<ESTree.Node>(written),
-    onSome: unwrapSyntax<ESTree.Node>,
+    return Array.flatMap(written.arguments, alternativesOf);
   });
 };
 
 /**
- * Whether an object literal gives a `cause`, itself or, for all the file shows, by what it spreads.
+ * Whether an object literal gives a `cause`: itself, by a value that is built with one on each of its branches, as the
+ * reason of a failure (`Refused.make({ reason: Unread.make({ cause }) })`), or, for all the file shows, by what it
+ * spreads.
  */
-const givesCause = (object: ESTree.ObjectExpression): boolean => {
-  return Option.isSome(propertyValue(object, 'cause')) || Array.some(object.properties, isNodeOfType('SpreadElement'));
+const givesCause = (references: References, object: ESTree.ObjectExpression): boolean => {
+  return Array.some(object.properties, (property) => {
+    if (property.type === 'SpreadElement' || Option.contains(staticKeyName(property), 'cause')) {
+      return true;
+    }
+
+    return Array.every(alternativesOf(property.value), (built) => {
+      return Option.exists(constructedObject(references, built), (held) => {
+        return givesCause(references, held);
+      });
+    });
+  });
 };
 
 /**
- * Whether a returned expression builds a failure from an object without a `cause`.
+ * Whether a failure is built from an object that gives no `cause`.
  */
-const isWithoutCause = (references: References, returned: ESTree.Node): boolean => {
-  const failure = givenFailure(references, returned);
-
+const isWithoutCause = (references: References, failure: ESTree.Node): boolean => {
   if (!isConstruction(failure) || isShownNoFailure(references, failure)) {
     return false;
   }
 
-  return Option.exists(constructedObject(failure), (object) => {
-    return !givesCause(object);
+  return Option.exists(constructedObject(references, failure), (object) => {
+    return !givesCause(references, object);
   });
 };
 
 /**
- * Whether a returned expression calls a function of the file that builds such a failure. Only one call is followed.
+ * Whether a function of the file that a call calls builds such a failure. Only one call is followed.
  */
-const isWithoutCauseByHelper = (references: References, returned: ESTree.Node): boolean => {
+const isWithoutCauseByHelper = (references: References, failure: ESTree.Node): boolean => {
   const { sourceCode } = references;
 
   return pipe(
-    Option.liftPredicate(givenFailure(references, returned), isNodeOfType('CallExpression')),
+    Option.liftPredicate(failure, isNodeOfType('CallExpression')),
     Option.flatMap((call) => {
       return calledDefinition(sourceCode, call);
     }),
     Option.exists((helper) => {
-      return Array.some(returnedExpressions(sourceCode, helper), (expression) => {
-        return isWithoutCause(references, expression);
+      const built = Array.flatMap(returnedExpressions(sourceCode, helper), (returned) => {
+        return givenFailures(references, returned);
+      });
+
+      return Array.some(built, (given) => {
+        return isWithoutCause(references, given);
       });
     }),
   );
@@ -123,24 +137,26 @@ const catchOf = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
 };
 
 /**
- * The expressions a handler returns that build a failure without a `cause`, themselves or by a function of the file.
+ * The failures a handler gives that are built without a `cause`, themselves or by a function of the file.
  */
-const losingReturns = (references: References, handler: ESTree.Node): readonly ESTree.Node[] => {
+const losingFailures = (references: References, handler: ESTree.Node): readonly ESTree.Node[] => {
   return pipe(
     handlerFunctions(references, handler),
     Array.flatMap((fn) => {
       return returnedExpressions(references.sourceCode, fn);
     }),
-    Array.filter((returned) => {
-      return isWithoutCause(references, returned) || isWithoutCauseByHelper(references, returned);
+    Array.flatMap((returned) => {
+      return givenFailures(references, returned);
+    }),
+    Array.filter((failure) => {
+      return isWithoutCause(references, failure) || isWithoutCauseByHelper(references, failure);
     }),
   );
 };
 
 /**
- * Where the `catch` of a call of one of the {@link TRIES} builds a failure that tells what was thrown and does not hold
- * it: each returned expression that builds one, itself or by a function of the file, or the handler where that is
- * declared apart.
+ * Where the `catch` of a call of one of the {@link TRIES} builds a failure that does not hold what was thrown: each
+ * such failure, built there or by a function of the file, or the handler where that is declared apart.
  */
 export const lostCauses = (references: References, call: ESTree.CallExpression): readonly ESTree.Node[] => {
   if (!isReferenceTo(references, call.callee, TRIES)) {
@@ -148,10 +164,10 @@ export const lostCauses = (references: References, call: ESTree.CallExpression):
   }
 
   return Array.flatMap(Option.toArray(catchOf(call)), (handler) => {
-    const losing = losingReturns(references, handler);
+    const losing = losingFailures(references, handler);
 
-    const isApart = Array.some(losing, (returned) => {
-      return !isInside(handler, returned);
+    const isApart = Array.some(losing, (failure) => {
+      return !isInside(handler, failure);
     });
 
     if (isApart) {

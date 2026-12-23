@@ -16,7 +16,40 @@ const LOSING_CODE = [
   'const failed = (cause) => Failed.make({ message: thrownText(cause) }); Effect.try({ catch: failed, try: load });',
   'const endedWith = (doing) => (cause) => Failed.make({ message: `${doing}: ${thrownText(cause)}` }); Effect.try({ catch: endedWith("reading"), try: load });',
   'const endedWith = (doing) => { return (cause) => { return Cause.fail(Failed.make({ message: `${doing}: ${thrownText(cause)}` })); }; }; Effect.try({ catch: endedWith("reading"), try: load });',
+  'Effect.try({ catch: (cause) => isMissing(cause) ? Absent.make({ path }) : Failed.make({ cause }), try: load });',
+  'Effect.try({ catch: (cause) => known(cause) ?? Failed.make({ message: thrownText(cause) }), try: load });',
+  'Effect.try({ catch: (cause) => Cause.fail(isMissing(cause) ? Failed.make({ cause }) : Failed.make({ message: thrownText(cause) })), try: load });',
+  'const failed = (cause) => { return isMissing(cause) ? Absent.make({ cause }) : Failed.make({ message: thrownText(cause) }); }; Effect.try({ catch: (cause) => failed(cause), try: load });',
+  "Effect.try({ catch: (cause) => PlatformError.systemError({ _tag: 'Unknown', description: thrownText(cause), method: 'load', module: 'Site' }), try: load });",
+  'Effect.try({ catch: (cause) => Failed.make({ reason: Refused.make({ message: thrownText(cause) }) }), try: load });',
+  'Effect.try({ catch: (cause) => Failed.make({ reason: isMissing(cause) ? Absent.make({ path }) : Refused.make({ cause }) }), try: load });',
+  "const Failed = Schema.TaggedError()('Failed', { message: Schema.String }); Effect.try({ catch: (cause) => Failed.make({ message: thrownText(cause) }), try: load });",
 ];
+
+/**
+ * Handlers of a failure that holds what was thrown in the reason it names, itself or whichever reason it is.
+ */
+const HELD_BY_REASON = [
+  'Effect.try({ catch: (cause) => Failed.make({ reason: Refused.make({ cause }) }), try: load });',
+  'Effect.try({ catch: (cause) => new Failed({ reason: new Refused({ cause }) }), try: load });',
+  "Effect.try({ catch: (cause) => Failed.make({ reason: PlatformError.systemError({ _tag: 'Unknown', cause, method: 'load', module: 'Site' }) }), try: load });",
+  'Effect.try({ catch: (cause) => Failed.make({ reason: isMissing(cause) ? Absent.make({ cause }) : Refused.make({ cause }) }), try: load });',
+];
+
+/**
+ * Handlers of `Result.try` that give a value of a plain Schema of the file, which is no failure.
+ */
+const GIVEN_AS_VALUE = Array.map(
+  [
+    'Schema.Struct({ text: Schema.String })',
+    "Schema.Struct({ text: Schema.String }).annotate({ title: 'Outcome' })",
+    "Schema.Struct({ text: Schema.String }).pipe(Schema.brand('Outcome'))",
+    "pipe(Schema.Struct({ text: Schema.String }), Schema.brand('Outcome'))",
+  ],
+  (schema) => {
+    return `const Outcome = ${schema}; Result.try({ catch: (cause) => Outcome.make({ text: thrownText(cause) }), try: load });`;
+  },
+);
 
 describe('house/no-discarded-failure-cause', () => {
   describe('asks a failure built from what was thrown for the value itself', () => {
@@ -33,18 +66,34 @@ describe('house/no-discarded-failure-cause', () => {
           };
         }),
         {
-          code: 'Effect.tryPromise({\n  catch: (cause) => {\n    return Failed.make({ message: thrownText(cause) });\n  },\n  try: load,\n});',
+          code: 'Effect.tryPromise({\n  catch: (thrown) => {\n    if (isMissing(thrown)) {\n      return Absent.make({ path });\n    }\n\n    return Failed.make({ cause: thrown });\n  },\n  try: load,\n});',
           errors: [
             {
-              line: 3,
+              line: 4,
               message:
-                'This failure tells what was thrown and does not hold it, so its stack and the cause it wraps are lost. Give the failure the thrown value as its `cause`, declared with `ServerOnlyCause` of `@microeinhundert/effect-kit`, which never encodes it. Where the message is all there is to keep, say why in the comment that disables this rule here.',
+                'This failure does not hold what was thrown, so its stack and the cause it wraps are lost. Give the failure the thrown value as its `cause`, declared with `ServerOnlyCause` of `@microeinhundert/effect-kit`, which never encodes it. Where there is nothing to keep, as in a failure that is one of the outcomes the caller expects or whose message says it all, say so in the comment that disables this rule here.',
             },
           ],
-          name: 'the message whole, at the failure, where a disable comment has its place',
+          name: 'the message whole, at the failure of an error the handler knows, where a disable comment has its place',
+        },
+        {
+          code: 'Effect.try({ catch: (cause) => isMissing(cause) ? Absent.make({ path }) : Failed.make({ message: thrownText(cause) }), try: load });',
+          errors: [
+            {
+              column: 50,
+              messageId: 'lostCause',
+            },
+            {
+              column: 74,
+              messageId: 'lostCause',
+            },
+          ],
+          name: 'each branch that builds such a failure',
         },
       ],
       valid: [
+        ...HELD_BY_REASON,
+        ...GIVEN_AS_VALUE,
         'Effect.tryPromise({ catch: (cause) => Failed.make({ cause, message: thrownText(cause) }), try: load });',
         'const failed = (cause, text) => Failed.make({ cause, message: text }); Effect.try({ catch: (cause) => failed(cause, thrownText(cause)), try: load });',
         'const endedWith = (doing) => (cause) => Failed.make({ cause, message: doing }); Effect.try({ catch: endedWith("reading"), try: load });',
