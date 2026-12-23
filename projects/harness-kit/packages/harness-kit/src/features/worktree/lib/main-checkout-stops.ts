@@ -26,6 +26,7 @@ export const readingStopped = (cause: unknown) => {
     },
     onSome: (problem) => {
       return LineTooDeep.make({
+        cause,
         message: `The line exceeds what the engine holds: ${problem}`,
         problem,
       });

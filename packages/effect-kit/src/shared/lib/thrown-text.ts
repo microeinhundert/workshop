@@ -1,4 +1,6 @@
-import { Formatter, Option, Predicate, String } from 'effect';
+import { Formatter, Option, pipe, String } from 'effect';
+
+import { thrownError } from '#src/shared/lib/thrown-error.ts';
 
 /**
  * An error in the language's own words, its name and its message; none for one whose conversion to a text throws.
@@ -18,8 +20,11 @@ export const thrownText = (cause: unknown): string => {
     return cause;
   }
 
-  return Option.liftPredicate(cause, Predicate.isError).pipe(
+  return pipe(
+    thrownError(cause),
     Option.flatMap(errorText),
+    // An error may give any value for its text.
+    Option.filter(String.isString),
     Option.getOrElse(() => {
       return Formatter.format(cause);
     }),

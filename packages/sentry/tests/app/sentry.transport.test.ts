@@ -81,6 +81,14 @@ describe('the transport', () => {
     });
   });
 
+  it.effect('logs a send that dies with a value that refuses to be looked at', () => {
+    return Effect.gen(function* () {
+      const { logged } = yield* withInternalLogs('sentry_envelope_dropped', 'defect_kind', runWithSentry(captureMessage('checkout started'), {}, 'unreadable-defect'));
+
+      assert.deepStrictEqual(logged, ['non-error']);
+    });
+  });
+
   it.effect('keeps sending after a send fails to connect', () => {
     return Effect.gen(function* () {
       const { sent } = yield* runWithSentry(twoErrors, {}, 'network');

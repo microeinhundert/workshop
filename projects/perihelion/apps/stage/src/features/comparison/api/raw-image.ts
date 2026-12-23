@@ -14,6 +14,7 @@ export const decodeImage = Effect.fn('decodeImage')(function* (file: string, nam
   const { data, info } = yield* Effect.tryPromise({
     catch: (cause) => {
       return ImageUnreadable.make({
+        cause,
         message: `${name} could not be read as an image: ${rejectionReason(cause)}`,
       });
     },

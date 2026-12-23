@@ -1,13 +1,18 @@
-import { thrownText } from '@microeinhundert/effect-kit';
-import { Predicate } from 'effect';
+import { thrownError, thrownText } from '@microeinhundert/effect-kit';
+import { Option, pipe, String } from 'effect';
 
 /**
  * What a rejected promise of a library (sharp) says: an error's message, or the value as text (`thrownText`).
  */
 export const rejectionReason = (cause: unknown) => {
-  if (Predicate.isError(cause)) {
-    return cause.message;
-  }
-
-  return thrownText(cause);
+  return pipe(
+    thrownError(cause),
+    Option.map(({ message }) => {
+      return message;
+    }),
+    Option.filter(String.isString),
+    Option.getOrElse(() => {
+      return thrownText(cause);
+    }),
+  );
 };

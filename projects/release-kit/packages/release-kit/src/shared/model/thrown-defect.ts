@@ -1,4 +1,5 @@
-import { Array, Predicate } from 'effect';
+import { thrownError } from '@microeinhundert/effect-kit';
+import { Array, Option } from 'effect';
 
 /**
  * The names of the errors JavaScript throws for a mistake in the code rather than in what it was given: a call of what
@@ -11,5 +12,7 @@ const DEFECT_ERRORS = ['RangeError', 'ReferenceError', 'TypeError'];
  * with the repository it read: such a throw is a defect, reported with its stack, never a failure with a fix.
  */
 export const isThrownDefect = (cause: unknown) => {
-  return Predicate.isError(cause) && Array.contains(DEFECT_ERRORS, cause.name);
+  return Option.exists(thrownError(cause), ({ name }) => {
+    return Array.contains(DEFECT_ERRORS, name);
+  });
 };

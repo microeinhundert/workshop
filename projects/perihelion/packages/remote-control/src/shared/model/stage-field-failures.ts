@@ -1,3 +1,4 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 /**
@@ -23,6 +24,7 @@ export class StageFieldUnread extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('StageFieldUnread', {
+  cause: ServerOnlyCause,
   message: Schema.String,
 }) {}
 

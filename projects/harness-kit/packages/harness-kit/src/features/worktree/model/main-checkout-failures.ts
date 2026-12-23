@@ -3,7 +3,8 @@ import { Schema } from 'effect';
 
 /**
  * A reading of a command line that met what the engine holds (`engineLimit`): the line nests too deeply for the call
- * stack, or holds a text too long. The Policy expects it and refuses the line. `problem` is the engine's error.
+ * stack, or holds a text too long. The Policy expects it and refuses the line. `problem` is the engine's error in
+ * words, and the cause is what was thrown.
  */
 export class LineTooDeep extends Schema.TaggedError<
   LineTooDeep,
@@ -11,6 +12,7 @@ export class LineTooDeep extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('LineTooDeep', {
+  cause: ServerOnlyCause,
   message: Schema.String,
   problem: Schema.String,
 }) {}

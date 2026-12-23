@@ -3,6 +3,7 @@ import { preferArrayCartesian } from '../prefer-array-cartesian.ts';
 import { preferArrayDifference } from '../prefer-array-difference.ts';
 import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
+import { preferConstructorCallback } from '../prefer-constructor-callback.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
 import { preferEffectFindFirstFilter } from '../prefer-effect-find-first-filter.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
@@ -46,6 +47,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-array-sort-with': {
     level: 'error',
     rule: preferArraySortWith,
+  },
+  'prefer-constructor-callback': {
+    level: 'error',
+    rule: preferConstructorCallback,
   },
   'prefer-contains-with': {
     level: 'error',

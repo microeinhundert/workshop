@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { assertFailure, deepStrictEqual } from '@effect/vitest/utils';
+import { assertFailure, assertTrue, deepStrictEqual } from '@effect/vitest/utils';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Effect, FileSystem, Path, Predicate, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
@@ -96,11 +97,15 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(checkSources(root));
 
-      const said = pipe(failure.message, String.slice(UNFORMATTABLE.length));
+      assertTrue(Predicate.isTagged(failure, 'SourceUnformattable'));
+      assertTrue(Predicate.isError(failure.cause));
+
+      const said = thrownText(failure.cause);
 
       deepStrictEqual(
         failure,
         SourceUnformattable.make({
+          cause: failure.cause,
           file: BEATS,
           message: String.concat(UNFORMATTABLE, said),
         }),
