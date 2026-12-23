@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
+import { hermeticGit } from '@microeinhundert/git/testing';
 import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -106,7 +107,7 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(printed, ['formatted Shaders/Bar.usf', 'formatted Source/Perihelion/Bar.cpp']);
 
       yield* checkSources(root);
-    });
+    }).pipe(hermeticGit);
   });
 
   it.effect('fails the check with SourcesUnformatted on a shader that is not laid out', () => {
@@ -125,7 +126,7 @@ layer(NodeServices.layer, {
           message: 'clang-format would change Shaders/Bar.usf: run `npm run fmt`.',
         }),
       );
-    });
+    }).pipe(hermeticGit);
   });
 
   it.effect('fails with SourceTokensChanged, and writes nothing, where the style has clang-format change more than white space', () => {
@@ -158,6 +159,6 @@ layer(NodeServices.layer, {
       );
       assert.include(kept, 'float  Bars');
       assert.deepStrictEqual(printed, []);
-    });
+    }).pipe(hermeticGit);
   });
 });

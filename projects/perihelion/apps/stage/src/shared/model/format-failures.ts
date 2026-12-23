@@ -24,6 +24,27 @@ export class SourceUnformattable extends Schema.TaggedError<
 }
 
 /**
+ * Laying out a file would change more of its bytes than the layout: some of them are no UTF-8, which a text cannot
+ * hold.
+ */
+export class SourceUndecodable extends Schema.TaggedError<
+  SourceUndecodable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SourceUndecodable', {
+  file: Schema.String,
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file and what to do.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * Laying out a file's HLSL would change what it says: clang-format, which reads HLSL as C++, moves, adds or takes away
  * a token of it.
  */

@@ -3,7 +3,7 @@ import { Array, Console, Effect } from 'effect';
 import { ShaderFindingsReported } from '#src/features/shaders/model/shader-failures.ts';
 import type { ShaderFinding } from '#src/features/shaders/model/shader-finding.ts';
 import { shaderFindings } from '#src/features/shaders/model/shader-findings.ts';
-import { sourceFiles } from '#src/shared/lib/source-files.ts';
+import { readSources } from '#src/shared/lib/source-files.ts';
 import { counted } from '#src/shared/model/counted.ts';
 import { type HlslText, hlslTexts, isShader } from '#src/shared/model/hlsl-texts.ts';
 
@@ -34,10 +34,10 @@ const readSoMuch = (texts: readonly HlslText[]) => {
  * is.
  */
 export const checkShaders = Effect.fn('checkShaders')(function* (root: string) {
-  const sources = yield* sourceFiles(root);
+  const sources = yield* readSources(root);
 
-  const texts = Array.flatMap(sources, ({ file, text }) => {
-    return hlslTexts(file, text);
+  const texts = Array.flatMap(sources, ({ file, held }) => {
+    return hlslTexts(file, held.text);
   });
 
   const findings = shaderFindings(texts);

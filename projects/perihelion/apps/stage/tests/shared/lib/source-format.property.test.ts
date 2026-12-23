@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
+import { hermeticGit } from '@microeinhundert/git/testing';
+import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String, Tuple } from 'effect';
 
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
 import { projectWith } from '#tests/helpers/laid-out-project.ts';
@@ -87,33 +88,62 @@ const directivesOf = (text: string) => {
   return pipe(text, String.split('\n'), Array.filter(String.startsWith('#')), Array.join('\n'), String.replaceAll(/[\t ]+/gu, ''));
 };
 
+/**
+ * How many shaders one project holds.
+ */
+const SHADERS = 10;
+
+/**
+ * The shaders of one project: many, since each project starts git a few times, which takes longer than to lay them out.
+ */
+const Shaders = Schema.Array(Shader).check(Schema.isMinLength(SHADERS), Schema.isMaxLength(SHADERS));
+
+/**
+ * The file of a project a shader stands in, by its place among the others.
+ */
+const fileAt = (index: number) => {
+  return `Shaders/Bar${index}.usf`;
+};
+
 layer(NodeServices.layer)('Source format over any shader', (it) => {
   it.effect.prop(
     'moves nothing but white space, keeps every line break a directive or a comment ends with, and has nothing left to lay out',
-    [Shader],
-    ([shader]) => {
+    [Shaders],
+    ([shaders]) => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const text = shaderText(shader);
+        const texts = Array.map(shaders, shaderText);
 
-        const root = yield* projectWith({
-          'Shaders/Bar.usf': text,
-        });
+        const root = yield* projectWith(
+          Record.fromEntries(
+            Array.map(texts, (text, index) => {
+              return Tuple.make(fileAt(index), text);
+            }),
+          ),
+        );
 
         yield* writeSources(root);
 
-        const formatted = yield* fileSystem.readFileString(path.join(root, 'Shaders/Bar.usf'));
+        const formatted = yield* Effect.forEach(
+          texts,
+          (_text, index) => {
+            return fileSystem.readFileString(path.join(root, fileAt(index)));
+          },
+          {
+            concurrency: 1,
+          },
+        );
 
-        assert.strictEqual(withoutWhiteSpace(formatted), withoutWhiteSpace(text));
-        assert.deepStrictEqual(directivesOf(formatted), directivesOf(text));
+        assert.deepStrictEqual(Array.map(formatted, withoutWhiteSpace), Array.map(texts, withoutWhiteSpace));
+        assert.deepStrictEqual(Array.map(formatted, directivesOf), Array.map(texts, directivesOf));
 
         yield* checkSources(root);
-      });
+      }).pipe(hermeticGit);
     },
     {
       arbitrary: {
-        runs: 50,
+        runs: 5,
       },
     },
   );

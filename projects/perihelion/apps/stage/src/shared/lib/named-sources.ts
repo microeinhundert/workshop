@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Boolean, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 
 import { ownSources } from '#src/shared/lib/own-sources.ts';
 import { repositoryFolder } from '#src/shared/lib/source-git.ts';
@@ -198,4 +198,33 @@ export const namedSources = Effect.fn('namedSources')(function* (root: string, n
   });
 
   return yield* ownSources(root, pipe(files, Array.dedupe, Array.sort(String.Order)));
+});
+
+/**
+ * Every C++, C# and HLSL file of the stage, as {@link namedSources} reads its folders. Fails with `SourcesMissing`
+ * where one of the folders is not there: a command that read the rest would say that nothing is wrong in what it never
+ * saw.
+ */
+export const stageSources = Effect.fn('stageSources')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const missing = yield* Effect.filter(
+    SOURCE_FOLDERS,
+    (folder) => {
+      return Effect.map(fileSystem.exists(path.join(root, folder)), Boolean.not);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  if (Array.isReadonlyArrayNonEmpty(missing)) {
+    return yield* SourcesMissing.make({
+      message: `no folder ${Array.join(missing, '/ or ')}/ in the stage, which keeps its sources in Shaders/ and Source/: run it in a whole checkout.`,
+      names: missing,
+    });
+  }
+
+  return yield* namedSources(root, SOURCE_FOLDERS);
 });

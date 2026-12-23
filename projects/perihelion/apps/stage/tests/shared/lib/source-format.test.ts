@@ -2,13 +2,13 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertTrue, deepStrictEqual } from '@effect/vitest/utils';
 import { thrownText } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { hermeticGit } from '@microeinhundert/git/testing';
 import { Effect, FileSystem, Path, Predicate, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { checkSources, writeSources } from '#src/shared/lib/source-format.ts';
 import { SourcesUnformatted, SourceUnformattable } from '#src/shared/model/format-failures.ts';
-import { projectWith } from '#tests/helpers/laid-out-project.ts';
+import { projectOf, projectWith } from '#tests/helpers/laid-out-project.ts';
 
 /**
  * A header in the project's layout.
@@ -43,7 +43,7 @@ layer(NodeServices.layer, {
       });
 
       yield* checkSources(root);
-    });
+    }).pipe(hermeticGit);
   });
 
   it.effect('fails the check with SourcesUnformatted, listing each file clang-format would change', () => {
@@ -62,7 +62,7 @@ layer(NodeServices.layer, {
           message: `clang-format would change ${BEATS}: run \`npm run fmt\`.`,
         }),
       );
-    });
+    }).pipe(hermeticGit);
   });
 
   it.effect('lays out the files the check would fail on, printing each, after which the check passes', () => {
@@ -85,14 +85,15 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(printed, [`formatted ${BEATS}`]);
 
       yield* checkSources(root);
-    });
+    }).pipe(hermeticGit);
   });
 
   it.effect('fails with SourceUnformattable, naming the file, where clang-format refuses the style', () => {
     return Effect.gen(function* () {
-      const root = yield* temporaryDirectory({
+      const root = yield* projectOf({
         '.clang-format': 'BasedOnStyle: Nowhere\n',
         [BEATS]: CRAMPED_SOURCE,
+        'Shaders/Notes.txt': 'No shader yet.\n',
       });
 
       const failure = yield* Effect.flip(checkSources(root));
@@ -113,6 +114,6 @@ layer(NodeServices.layer, {
 
       // clang-format words what follows the colon; the test holds one piece of it.
       assert.include(said, 'Unknown value for BasedOnStyle: Nowhere');
-    });
+    }).pipe(hermeticGit);
   });
 });

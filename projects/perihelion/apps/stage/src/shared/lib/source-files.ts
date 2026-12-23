@@ -1,72 +1,54 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
+import { Effect, FileSystem, Path, String } from 'effect';
 
-import { languageOf } from '#src/shared/model/source-language.ts';
-
-/**
- * The folders of the stage's own sources: the shaders, and the C++ sources and headers with the C# build rules.
- */
-const SOURCE_FOLDERS = ['Shaders', 'Source'];
+import { stageSources } from '#src/shared/lib/named-sources.ts';
+import { type FileText, fileText } from '#src/shared/model/file-text.ts';
 
 /**
- * The sources in a folder of the project, relative to the project, none in one that is not there.
+ * A source file of the stage, relative to its folder, with what it holds and where it stands.
  */
-const filesIn = (root: string) => {
-  return Effect.fnUntraced(function* (folder: string) {
+export interface SourceFile {
+  readonly file: string;
+  readonly held: FileText;
+  readonly place: string;
+}
+
+/**
+ * Reads a source file of the stage.
+ */
+export const readSource = (root: string) => {
+  return Effect.fnUntraced(function* (file: string) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const place = path.join(root, folder);
+    const place = path.join(root, file);
+    const bytes = yield* fileSystem.readFile(place);
 
-    if (!(yield* fileSystem.exists(place))) {
-      return [];
-    }
+    const source: SourceFile = {
+      file,
+      held: fileText(bytes),
+      place,
+    };
 
-    const entries = yield* fileSystem.readDirectory(place, {
-      recursive: true,
-    });
-
-    return Array.filterMap(entries, (entry) => {
-      if (Option.isNone(languageOf(entry))) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(path.join(folder, entry));
-    });
+    return source;
   });
 };
 
 /**
- * A source file, relative to the project, with its text.
+ * Writes a source file with another text, after the byte order mark it opens with where it has one. Only for a file
+ * whose text is faithful to its bytes ({@link FileText}): of any other, this would change bytes the text does not show.
  */
-export interface SourceFile {
-  readonly file: string;
-  readonly text: string;
-}
+export const writeSource = Effect.fnUntraced(function* ({ held, place }: SourceFile, text: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem.writeFileString(place, String.concat(held.mark, text));
+});
 
 /**
- * The shaders below the project's `Shaders/` and the C++ and C# files below its `Source/`, sorted by path.
+ * Reads every C++, C# and HLSL file of the stage, sorted by path; fails as {@link stageSources} does.
  */
-export const sourceFiles = Effect.fnUntraced(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+export const readSources = Effect.fn('readSources')(function* (root: string) {
+  const files = yield* stageSources(root);
 
-  const found = yield* Effect.forEach(SOURCE_FOLDERS, filesIn(root), {
+  return yield* Effect.forEach(files, readSource(root), {
     concurrency: 1,
   });
-
-  const files = pipe(Array.flatten(found), Array.sort(String.Order));
-
-  return yield* Effect.forEach(
-    files,
-    (file) => {
-      return Effect.map(fileSystem.readFileString(path.join(root, file)), (text): SourceFile => {
-        return {
-          file,
-          text,
-        };
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
 });
