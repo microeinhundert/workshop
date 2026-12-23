@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "SceneTypes.h"
 
