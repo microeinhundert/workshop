@@ -1,11 +1,11 @@
-import { Array, Boolean, Console, Effect, FileSystem, Function, HashMap, Option, Path, pipe } from 'effect';
+import { Array, Boolean, Console, Effect, FileSystem, Function, HashMap, Option, Path } from 'effect';
 
 import { type Changes, changesSince } from '#src/features/comments/lib/comment-changes.ts';
 import { haveChanged, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 import { linesOf } from '#src/features/comments/model/comment-block.ts';
 import { CommentFilesUnnamed, CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
 import { findingAmong } from '#src/features/comments/model/comment-finding.ts';
-import { BY_LINE, findingsOf } from '#src/features/comments/model/comment-findings.ts';
+import { findingsOf, listedFindings } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
@@ -136,16 +136,19 @@ const checkedFile = (repository: string) => {
   return Effect.fnUntraced(function* ({ changes, file, held }: ReadFile) {
     const source = sourceOf(file, held.text);
     const missing = yield* missingDocuments(repository, source);
-    const findings = pipe(findingsOf(source), Array.appendAll(missing), Array.sort(BY_LINE));
+    const findings = Array.appendAll(findingsOf(source), missing);
+
+    // A finding may be told at a later line of its comment, one that has changed, so they are ordered after that.
+    const told = Option.match(changes, {
+      onNone: Function.constant(findings),
+      onSome: (lines) => {
+        return Array.getSomes(Array.map(findings, findingAmong(lines)));
+      },
+    });
 
     const checked: CheckedFile = {
       file,
-      findings: Option.match(changes, {
-        onNone: Function.constant(findings),
-        onSome: (lines) => {
-          return Array.getSomes(Array.map(findings, findingAmong(lines)));
-        },
-      }),
+      findings: listedFindings(told),
     };
 
     return checked;

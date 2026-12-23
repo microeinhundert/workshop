@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { git } from '@microeinhundert/git/testing';
 import { printedBy, writeFiles } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { CommentFindingsReported } from '#src/features/comments/model/comment-failures.ts';
 import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
@@ -97,6 +97,31 @@ layer(NodeServices.layer, {
           message: 'comments: 1 problem in 1 of 1 file, listed above.',
         }),
       );
+    });
+  });
+
+  it.effect('lists what is wrong by the lines it is told at, where a comment is wide before and on the lines changed', () => {
+    return Effect.gen(function* () {
+      const wide = String.repeat('the light that falls on the haze and ', 4);
+      const before = `/**\n * The beats.\n * ${wide}\n * the bars\n * ${wide}\n */\nconstexpr int32 Beats = 4;\n`;
+      const after = `/**\n * The beats.\n * ${wide}\n * TODO the bars\n * ${wide}more\n */\nconstexpr int32 Beats = 4;\n`;
+
+      const root = yield* stageRepository({
+        'Shaders/Beats.ush': DOCUMENTED,
+        'Source/Bars.h': before,
+      });
+
+      yield* writeFiles(root, {
+        'Source/Bars.h': after,
+      });
+
+      const { logText } = yield* printedBy(runComments(root, ['--since', 'HEAD']));
+
+      const places = Array.map(String.split(logText, '\n'), (line) => {
+        return pipe(line, String.split(': '), Array.headNonEmpty);
+      });
+
+      assert.deepStrictEqual(places, ['Source/Bars.h:4 history', 'Source/Bars.h:5 comment-width']);
     });
   });
 
