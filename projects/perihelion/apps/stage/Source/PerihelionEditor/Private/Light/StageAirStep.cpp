@@ -29,7 +29,7 @@ namespace Perihelion::StageAirAssets
 			for (const AirVolume::FAir& Voxel : Air)
 			{
 				const FVector3f Swirl = Voxel.Swirl * 0.5f + FVector3f(0.5f);
-				Texels.Append({Quantise(Swirl.Y), Quantise(Swirl.X), Quantise(Voxel.Density * StageHaze::AirMean), Quantise(Swirl.Z)});
+				Texels.Append({Quantise(Swirl.Y), Quantise(Swirl.X), Quantise(Voxel.Density * StageAirLayout::AirMean), Quantise(Swirl.Z)});
 			}
 
 			return Texels;
@@ -42,7 +42,7 @@ namespace Perihelion::StageAirAssets
 		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{
-			constexpr int32 Size = StageHaze::AirVoxels;
+			constexpr int32 Size = StageAirLayout::AirVoxels;
 			const TArray<uint8> Texels = TexelsOf(AirVolume::Build(Size));
 
 			UVolumeTexture& Texture = Context.NewAsset<UVolumeTexture>(StageAssets::TexturePath(StageHaze::AirTexture));

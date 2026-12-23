@@ -16,6 +16,11 @@ class UMaterialInstanceDynamic;
 class USpotLightComponent;
 class UTextureRenderTarget2D;
 
+namespace Perihelion::Motes
+{
+	class FMoteLights;
+}
+
 /**
  * The rig's moving heads and their light: the rig's heads (`FixtureCount`) posed on their mounts (base, yoke turned by
  * pan, head turned by tilt, each an instanced Nanite mesh), one movable spot light under MegaLights leaving each head's
@@ -77,6 +82,11 @@ public:
 	 * The atlas the images' tiles are in; null until play and in a world that draws none.
 	 */
 	UTextureRenderTarget2D* ShownImages() const;
+
+	/**
+	 * Lights the motes of a block of air with the beams that cross it, as they were last shown.
+	 */
+	void LightMotes(Perihelion::Motes::FMoteLights& Crossing) const;
 
 protected:
 	/**
@@ -262,6 +272,11 @@ private:
 	 * The optical function `Perihelion.RigLights.Optics` put into the heads in the last frame.
 	 */
 	int32 LastShowcase = 0;
+
+	/**
+	 * The rows of heads `Perihelion.RigLights.Groups` let shine in the last frame.
+	 */
+	int32 LastGroups = -1;
 
 	/**
 	 * When the atlas's mips are built again after a draw: in a frame after it, from the tick (`CanvasMips`), since

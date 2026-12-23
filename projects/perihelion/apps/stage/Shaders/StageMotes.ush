@@ -1,0 +1,328 @@
+#pragma once
+
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/StageBeam.ush"
+#include "/Project/Perihelion/StageHaze.ush"
+#include "/Project/Perihelion/StageLaser.ush"
+#include "/Project/Perihelion/StageMoteLayout.ush"
+
+/**
+ * The dust in the hall's air near a camera: motes that show where a moving head's beam or a laser crosses them and
+ * nowhere else. Each is a quad of one mesh, which this places in the air, lights by the beams it hangs in and draws as
+ * a lens sees it: a point close to the focus, a disc of the aperture's width in front of it and behind it, and a short
+ * streak where it moves while the shutter is open.
+ *
+ * The motes hang in a block of air that repeats through the hall and drifts with the haze, so a mote keeps its way
+ * whichever way the camera looks, and one moment of the show is always one picture. Positions are on the stage plan,
+ * metres, but where a name says otherwise.
+ */
+
+/**
+ * A mote in the air.
+ */
+struct FStageMote
+{
+	/**
+	 * Where it hangs.
+	 */
+	float3 Place;
+
+	/**
+	 * How fast the air carries it, metres a second.
+	 */
+	float3 Velocity;
+
+	/**
+	 * How wide it is, metres.
+	 */
+	float Diameter;
+
+	/**
+	 * How much of it shows, 0 to 1: nothing where the haze's field holds no mote, and less toward the faces of the
+	 * block, where the next block's motes take over.
+	 */
+	float Shown;
+
+	/**
+	 * How much light it throws back over its mean as it tumbles: a flake flashes as its face turns to the light.
+	 */
+	float Glint;
+
+	/**
+	 * Two numbers of its own in [0, 1), by which it reads a point of an image's blur.
+	 */
+	float2 Chance;
+};
+
+/**
+ * The lens a mote is seen through.
+ */
+struct FStageMoteLens
+{
+	/**
+	 * The camera.
+	 */
+	float3 Camera;
+
+	/**
+	 * How fast the camera moves, metres a second.
+	 */
+	float3 Velocity;
+
+	/**
+	 * The radius of its aperture, metres.
+	 */
+	float Aperture;
+
+	/**
+	 * The distance it is focused at, metres.
+	 */
+	float Focus;
+
+	/**
+	 * How long its shutter is open, seconds.
+	 */
+	float Shutter;
+
+	/**
+	 * The angle a pixel spans, radians.
+	 */
+	float PixelAngle;
+};
+
+/**
+ * A mote as the lens draws it: a disc, drawn out into a streak along its way.
+ */
+struct FStageMoteImage
+{
+	/**
+	 * Along the streak, a unit vector on the stage plan square to the way to the camera.
+	 */
+	float3 Along;
+
+	/**
+	 * Across it, square to both.
+	 */
+	float3 Across;
+
+	/**
+	 * The disc's radius at the mote's distance, metres.
+	 */
+	float Radius;
+
+	/**
+	 * Half the streak's length over that radius.
+	 */
+	float Streak;
+};
+
+/**
+ * Four numbers of a mote's own, each evenly spread in [0, 1), from the cell it rests in. The hash is of whole numbers:
+ * what places a mote and what lights it are worked out apart, and a hash of fractions, which the two round differently,
+ * would light a mote by another's place.
+ */
+float4 StageMoteChances(int3 Cell)
+{
+	const uint3 First = Rand3DPCG16(Cell);
+	const uint3 Second = Rand3DPCG16(Cell + MoteCells);
+	return float4(First, Second.x) / 65536.0;
+}
+
+/**
+ * The mote that rests in a cell of the block, `MoteCells` along each axis, as it hangs in the air at a time of the
+ * show. `Middle` is the middle of the block the camera looks into.
+ */
+FStageMote StageMoteAt(int3 Cell, float3 Middle, float Seconds, Texture3D Air, SamplerState AirSampler, float3 Densities, float Mist)
+{
+	const float4 Chances = StageMoteChances(Cell);
+	const float3 Rest = float3(Cell) / MoteCells;
+	const float Loops = Seconds / AirLoopSeconds;
+	const float3 Drift = float3(MoteDrift[0], MoteDrift[1], MoteDrift[2]);
+
+	// An eddy of its own, in whole turns a loop: 7 to 22 of them, 4 to 13 s each.
+	const float3 Turns = floor(7.0 + 16.0 * Chances.xyz);
+	const float3 Angles = 2.0 * PI * (Turns * Loops + Chances.yzw);
+	const float3 Rate = 2.0 * PI * Turns / AirLoopSeconds;
+
+	FStageMote Mote;
+	const float3 Hung = MoteBlock * (Rest + Drift * Loops) + MoteWander * sin(Angles);
+	const float3 FromMiddle = frac((Hung - Middle) / MoteBlock + 0.5) - 0.5;
+	Mote.Place = Middle + MoteBlock * FromMiddle;
+	Mote.Velocity = MoteBlock * Drift / AirLoopSeconds + MoteWander * Rate * cos(Angles);
+	Mote.Diameter = min(MoteLeast * pow(max(Chances.x, 1e-6), -1.0 / MoteFall), MoteMost);
+
+	// The mesh holds as many motes as the densest air: here there are as many as the haze is dense, over its fill.
+	const float Held = StageHazeMean(Mote.Place, Densities) * StageHazeFolds(Air, AirSampler, Mote.Place, Seconds, 0.1, Mist) / max(3.0 * Densities.x, 1e-6);
+	const float3 ToFace = 0.5 - abs(FromMiddle);
+	Mote.Shown = step(Chances.w, Held) * saturate(10.0 * min(ToFace.x, min(ToFace.y, ToFace.z)));
+
+	const float Tumble = 0.5 + 0.5 * sin(2.0 * PI * (floor(30.0 + 90.0 * Chances.z) * Loops + Chances.y));
+	Mote.Glint = 0.4 + 2.2 * Pow4(Tumble);
+	Mote.Chance = Chances.yz;
+	return Mote;
+}
+
+/**
+ * How a lens draws a mote: over the disc of its blur, no smaller than a pixel, and along the way it takes past the
+ * camera while the shutter is open.
+ */
+FStageMoteImage StageMoteThrough(FStageMote Mote, FStageMoteLens Lens)
+{
+	const float3 Way = Mote.Place - Lens.Camera;
+	const float Distance = max(length(Way), 0.05);
+	const float3 Direction = Way / Distance;
+	const float3 Moved = (Mote.Velocity - Lens.Velocity) * Lens.Shutter;
+	const float3 Passed = Moved - dot(Moved, Direction) * Direction;
+	const float Length = length(Passed);
+
+	FStageMoteImage Image;
+	Image.Along = Length > 1e-7 ? Passed / Length : normalize(cross(Direction, float3(0.0, 1.0, 0.001)));
+	Image.Across = cross(Direction, Image.Along);
+	const float Blur = Lens.Aperture * abs(1.0 - Distance / Lens.Focus);
+	const float Pixel = 0.75 * Lens.PixelAngle * Distance;
+	Image.Radius = sqrt(Blur * Blur + 0.25 * Mote.Diameter * Mote.Diameter + Pixel * Pixel);
+	Image.Streak = 0.5 * Length / Image.Radius;
+	return Image;
+}
+
+/**
+ * The area the image covers at the mote's distance, square metres, its soft edge counted by what it holds: the light of
+ * a mote spreads over it.
+ */
+float StageMoteArea(FStageMoteImage Image)
+{
+	return Image.Radius * Image.Radius * (0.72 * PI + 3.4 * Image.Streak);
+}
+
+/**
+ * How bright the image is at a point of its quad, over its middle: a disc with a soft rim, drawn out along the streak.
+ * `Corner` is the point across the quad, from -1 to 1 each way.
+ */
+float StageMoteShape(float2 Corner, float Streak)
+{
+	const float2 Point = float2(max(abs(Corner.x) * (1.0 + Streak) - Streak, 0.0), Corner.y);
+	return 1.0 - smoothstep(0.7, 1.0, length(Point));
+}
+
+/**
+ * How much of the light a mote throws a way, per steradian: dust is far larger than light's waves, so it throws half of
+ * what it does not take in evenly and half of it forward, past its edges and through it. It takes in two fifths.
+ */
+float StageMoteThrown(float CosAngle)
+{
+	return 0.6 * lerp(1.0 / (4.0 * PI), StageHazeLobe(0.6, CosAngle), 0.5);
+}
+
+/**
+ * The light of one moving head on a mote that goes on toward the camera, lux per steradian and square metre of the
+ * mote: `Texels` are what the head's beam holds, in Unreal's world and centimetres, `Point` the mote and `Toward` the
+ * unit direction from it to the camera, both there.
+ */
+float3 StageMoteOfHead(float4 Texels[6], float3 Point, float3 Toward, float LensRadius, float2 Chance, Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, float BeamExtinction)
+{
+	const float3 Apex = Texels[0].xyz;
+	const float3 Axis = normalize(float3(Texels[0].w, Texels[1].xy));
+	const float TanField = Texels[1].z;
+	const float Start = Texels[1].w;
+	const float3 Way = Point - Apex;
+	const float Along = dot(Way, Axis);
+	const float3 Lateral = Way - Along * Axis;
+
+	if (Along <= Start || Along >= Texels[2].x || dot(Lateral, Lateral) >= Pow2(Along * TanField))
+	{
+		return 0.0;
+	}
+
+	FStageBeamImage Image;
+	const float3 Right = Texels[3].xyz;
+	Image.Right = normalize(Right - dot(Right, Axis) * Axis);
+	Image.Tile = Texels[3].w;
+	Image.FlatShare = Texels[4].x;
+	Image.Focus = Texels[4].y;
+	Image.FrostShare = Texels[4].z;
+	Image.FrostSpread = Texels[4].w;
+	Image.LensRadius = LensRadius;
+	const float2 Field = float2(dot(Lateral, Image.Right), dot(Lateral, cross(Axis, Image.Right))) / (Along * TanField);
+	const float Squared = dot(Way, Way);
+
+	if (!StageBeamPasses(Reaches, int(Texels[5].w + 0.5), Field, sqrt(Squared), Chance))
+	{
+		return 0.0;
+	}
+
+	// The image's blur over a few points of it, since a mote takes one place in the beam and has no neighbours to
+	// average with.
+	const int Reads = 4;
+	float3 Shown = 0.0;
+
+	for (int Read = 0; Read < Reads; ++Read)
+	{
+		Shown += StageBeamShaft(Images, ImagesSampler, Image, Field, Along, max(Along - Start, 1.0), TanField, frac(Chance + Read * float2(0.7548777, 0.5698403))) / Reads;
+	}
+
+	const float3 Cut = Texels[5].xyz;
+	const float Crossed = exp(-BeamExtinction * (sqrt(Squared) - Start) * 0.01) * lerp(1.0, Cut.z, smoothstep(Cut.x, Cut.y, Along));
+	return Texels[2].yzw * Shown * Crossed * StageMoteThrown(dot(Way, Toward) / sqrt(Squared)) / (Squared * 1e-4);
+}
+
+/**
+ * The light of one stretch of a laser's figure on a mote that goes on toward the camera, as `StageMoteOfHead` gives a
+ * moving head's: `Beam` is the beam's diameter, metres, and its divergence, radians.
+ */
+float3 StageMoteOfLaser(float4 Texels[6], float3 Point, float3 Toward, float2 Beam, Texture2D Reaches, float BeamExtinction)
+{
+	const float3 Aperture = Texels[0].xyz;
+	const float3 From = float3(Texels[0].w, Texels[1].xy);
+	const float3 To = float3(Texels[1].zw, Texels[2].x);
+	const float3 At = (Point - Aperture) * 0.01;
+	FStageLaserSight Sight = (FStageLaserSight)0;
+	const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Texels[2].yz, Texels[4].xy, 0.0);
+	const float Lux = dot(At, Stretch.Middle) > 0.0 ? StageLaserLanded(Stretch, Reaches, Sight, Beam, At, 1.0) : 0.0;
+
+	if (Lux <= 0.0)
+	{
+		return 0.0;
+	}
+
+	return float3(Texels[2].w, Texels[3].xy) * Lux * exp(-BeamExtinction * length(At)) * StageMoteThrown(dot(normalize(At), Toward));
+}
+
+/**
+ * The luminance of a mote's image, nits: the light of every beam it hangs in, thrown toward the camera by its face and
+ * spread over the image. `Lights` holds a light in each of its first `Count` rows (`MoteLightTexels`).
+ */
+float3 StageMoteLight(FStageMote Mote, FStageMoteImage Image, FStageMoteLens Lens, float3 Densities, Texture2D Lights, int Count, float LensRadius, float2 LaserBeam, Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, float BeamExtinction)
+{
+	if (Mote.Shown <= 0.0)
+	{
+		return 0.0;
+	}
+
+	// The beams' data is in Unreal's world, whose x runs up the stage and whose y across it.
+	const float3 Point = 100.0 * float3(-Mote.Place.z, Mote.Place.x, Mote.Place.y);
+	const float3 Way = normalize(Lens.Camera - Mote.Place);
+	const float3 Toward = float3(-Way.z, Way.x, Way.y);
+	float3 Sum = 0.0;
+
+	for (int Light = 0; Light < Count; ++Light)
+	{
+		float4 Texels[MoteLightTexels];
+
+		for (int Texel = 0; Texel < MoteLightTexels; ++Texel)
+		{
+			Texels[Texel] = Lights.Load(int3(Texel, Light, 0));
+		}
+
+		if (Texels[5].w < 0.0)
+		{
+			Sum += StageMoteOfLaser(Texels, Point, Toward, LaserBeam, Reaches, BeamExtinction);
+		}
+		else
+		{
+			Sum += StageMoteOfHead(Texels, Point, Toward, LensRadius, Mote.Chance, Images, ImagesSampler, Reaches, BeamExtinction);
+		}
+	}
+
+	const float Face = 0.25 * PI * Mote.Diameter * Mote.Diameter;
+	return Sum * Face * Mote.Glint * Mote.Shown * StageHazeClear(Lens.Camera, Mote.Place, Densities) / StageMoteArea(Image);
+}

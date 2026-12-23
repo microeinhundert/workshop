@@ -1,0 +1,66 @@
+#pragma once
+
+/**
+ * The dust in the hall's air as it is drawn near a camera, read by the shader (`StageMotes.ush`) and by the C++ that
+ * finds its light (`Perihelion::StageMoteLayout`), so the two cannot drift apart. Where each figure comes from is in
+ * `projects/perihelion/docs/research/hall-air.md`.
+ */
+
+/**
+ * How many motes the air near a camera holds at most, one quad of the mesh each.
+ */
+static const int MoteCount = 79000;
+
+/**
+ * How wide the block of air that holds them is, metres: it repeats through the hall and the camera looks into the one
+ * before it, past which the largest mote is smaller in the picture than the haze is bright.
+ */
+static const float MoteBlock = 3.6;
+
+/**
+ * How many cells the block has along each axis: a mote rests in one, which its quad's corners all read back from their
+ * own place in the mesh.
+ */
+static const int MoteCells = 4096;
+
+/**
+ * How far ahead of the camera the block's middle lies, as a share of the block.
+ */
+static const float MoteAhead = 0.42;
+
+/**
+ * The diameter of the smallest mote drawn, metres: a smaller one is lost in the haze it hangs in.
+ */
+static const float MoteLeast = 0.00008;
+
+/**
+ * How the number of motes falls with their size: the power of the diameter by which there are fewer larger than it.
+ */
+static const float MoteFall = 2.08;
+
+/**
+ * The diameter of the largest, metres: a flake of skin or a tuft of lint.
+ */
+static const float MoteMost = 0.0009;
+
+/**
+ * How many blocks the motes drift across, up and toward the audience in the show's loop, whole ones, so the loop has no
+ * seam: a quarter of a metre a second, as the haze round them does.
+ */
+static const int MoteDrift[3] = {-2, 1, 6};
+
+/**
+ * How far the hall's eddies carry a mote to and fro on its way, metres.
+ */
+static const float MoteWander = 0.12;
+
+/**
+ * How many lights a mote is held against at most.
+ */
+static const int MoteLights = 96;
+
+/**
+ * How many texels hold a light, four numbers each: what the instance of its beam holds, a moving head's
+ * (`RigLights::BeamDataFloats`) or a laser's (`LaserBeams::InstanceDataFloats`), whose last number is below 0.
+ */
+static const int MoteLightTexels = 6;

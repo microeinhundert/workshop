@@ -5,18 +5,16 @@
 #include "/Project/Perihelion/StageLens.ush"
 #include "/Project/Perihelion/StageOptics.ush"
 
-// A moving head's shaft in the haze: the light its beam scatters toward the camera, integrated along the view ray where it crosses the beam. The beam is a cone from a virtual apex behind the
-// lens (where the lens's rim and the beam's edge meet), lit from its lens to the first surface of the hall its axis meets. At each point of the ray inside it the beam's irradiance is its
-// intensity over the squared distance from the apex, cut by the beam's profile and dimmed by the haze it has already crossed; the haze scatters a share of it toward the camera, its scattering
-// coefficient times its Henyey-Greenstein phase. Samples are spread equiangularly about the apex (Kulla and Fajardo, 2012), so the inverse square they integrate is sampled exactly and only the
-// profile, the haze and the phase are estimated: a handful of samples gives a quiet shaft, which the temporal upscaler settles. Lengths in centimetres, as the world's, unless named in metres.
-
-// The Henyey-Greenstein phase function, per steradian, for anisotropy G at the cosine of the angle between the light's direction and the direction it leaves in.
-float StageBeamPhase(float G, float CosAngle)
-{
-	const float G2 = G * G;
-	return (1.0 - G2) / (4.0 * PI * pow(max(1.0 + G2 - 2.0 * G * CosAngle, 1e-4), 1.5));
-}
+/**
+ * A moving head's shaft in the haze: the light its beam scatters toward the camera, integrated along the view ray where
+ * it crosses the beam. The beam is a cone from a virtual apex behind the lens (where the lens's rim and the beam's edge
+ * meet), lit from its lens to the first surface of the hall its axis meets. At each point of the ray inside it the
+ * beam's irradiance is its intensity over the squared distance from the apex, cut by the beam's profile and dimmed by
+ * the haze it has already crossed; the haze there scatters a share of it toward the camera (`StageHaze.ush`). Samples
+ * are spread equiangularly about the apex (Kulla and Fajardo, 2012), so the inverse square they integrate is sampled
+ * exactly and only the profile, the haze and the phase are estimated: a handful of samples gives a quiet shaft, which
+ * the temporal upscaler settles. Lengths in centimetres, as the world's, unless named in metres.
+ */
 
 // The span of a ray (origin, unit direction) inside a cone (apex, unit axis, tangent of its half angle) between two distances from the apex along its axis: the ray's distances where it enters
 // and leaves, or an empty span (x >= y).
@@ -138,8 +136,7 @@ float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeam
  * scatters toward a camera outside the beam is the lens glass's own (`Shaders/StageLens.ush`). The lens hides behind
  * anything opaque in front of it, and the haze between it and the camera dims it.
  */
-float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanField, float Start, FStageBeamImage Image, float Seconds,
-	float3 HazeDensities)
+float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanField, float Start, FStageBeamImage Image, float3 HazeDensities)
 {
 	const float Facing = dot(Direction, Axis);
 
@@ -164,7 +161,7 @@ float3 StageBeamLens(Texture2D Images, SamplerState ImagesSampler, float3 Camera
 	const float2 Offset = float2(dot(OnLens, Image.Right), dot(OnLens, Up)) * (1.0 / Image.Focus - 1.0 / Hit);
 	const float Fill = StageLensFill(dot(OnLens, OnLens) / (Image.LensRadius * Image.LensRadius));
 
-	const float Clear = exp(-0.005 * Hit * (StageHazeExtinction(StageHazePlanFromWorld(Camera), Seconds, HazeDensities) + StageHazeExtinction(StageHazePlanFromWorld(Lens), Seconds, HazeDensities)));
+	const float Clear = StageHazeClear(StageHazePlanFromWorld(Camera), StageHazePlanFromWorld(Lens), HazeDensities);
 
 	return Clear * Fill * StageBeamImageAt(Images, ImagesSampler, Image, (Seen + Offset) / TanField, 0.0, 0.0) / (PI * Image.LensRadius * Image.LensRadius * 1e-4);
 }
@@ -230,8 +227,8 @@ bool StageBeamPasses(Texture2D Reaches, int Head, float2 Field, float Distance, 
  * camera and runs `SceneDistance` to the first opaque surface. `Jitter` in [0, 1) offsets the samples along the ray and
  * `BlurPoint` their reads of the image's blur, per pixel and frame; `PixelAngle` is how wide a pixel is seen, radians.
  *
- * Each sample reads the air where it lies: its haze (`HazeDensities` and `Anisotropy` are `StageHaze`'s) and the mist
- * in it, `Mist` strong (`StageHazeMist`). The beam's light thins as the haze scatters it out on its way from the lens,
+ * Each sample reads the air where it lies: its haze (`HazeDensities` are `StageHaze`'s) and the folds in it, `Mist`
+ * strong (`StageHazeFolds`). The beam's light thins as the haze scatters it out on its way from the lens,
  * at `BeamExtinction` per metre, as its spot light's does (`RigLights::PoolCandelas`), and once more where a CO2 jet's
  * fog crosses it: `Cut` is from where to where along the axis the fog takes its light, and the share that passes. Past
  * the first solid thing in its way it has none (`StageBeamPasses`).
@@ -241,7 +238,7 @@ bool StageBeamPasses(Texture2D Reaches, int Head, float2 Field, float Distance, 
  * the beam's far end, 40 m behind the light.
  */
 float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, int Head, Texture3D Air, SamplerState AirSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
-	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float Anisotropy, float BeamExtinction, float3 Cut)
+	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float BeamExtinction, float3 Cut)
 {
 	const int Samples = 12;
 	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
@@ -261,17 +258,17 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 	const float LastAngle = atan2(Span.y - Closest, Height);
 	const float AngleSpan = LastAngle - FirstAngle;
 
-	// The haze in the large changes over metres, so it is read where the ray enters the beam, half way and where it
-	// leaves, and runs straight between them.
+	// The haze without its folds changes over metres, so it is read where the ray enters the beam, half way and where
+	// it leaves, and runs straight between them.
 	float Hazes[3];
 
 	for (int Place = 0; Place < 3; Place++)
 	{
-		Hazes[Place] = StageHazeExtinction(StageHazePlanFromWorld(Camera + Direction * lerp(Span.x, Span.y, 0.5 * Place)), Seconds, HazeDensities);
+		Hazes[Place] = StageHazeMean(StageHazePlanFromWorld(Camera + Direction * lerp(Span.x, Span.y, 0.5 * Place)), HazeDensities);
 	}
 
 	// The haze before the beam dims it too: how much stands there, from the camera to where the ray enters.
-	const float Before = 0.005 * Span.x * (StageHazeExtinction(StageHazePlanFromWorld(Camera), Seconds, HazeDensities) + Hazes[0]);
+	const float Before = 0.005 * Span.x * (StageHazeMean(StageHazePlanFromWorld(Camera), HazeDensities) + Hazes[0]);
 	float3 Sum = 0.0;
 
 	for (int Index = 0; Index < Samples; Index++)
@@ -301,8 +298,8 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		const float Footprint = 0.01 * max(Stretch, PixelAngle * FromCamera);
 		const float Through = 2.0 * saturate((FromCamera - Span.x) / (Span.y - Span.x));
 		const float Haze = lerp(lerp(Hazes[0], Hazes[1], saturate(Through)), Hazes[2], saturate(Through - 1.0));
-		const float Scattering = Haze * StageHazeMist(Air, AirSampler, StageHazePlanFromWorld(Point), Seconds, Footprint, Mist);
-		const float Phase = StageBeamPhase(Anisotropy, dot(Travel, -Direction));
+		const float Scattering = Haze * StageHazeFolds(Air, AirSampler, StageHazePlanFromWorld(Point), Seconds, Footprint, Mist);
+		const float Phase = StageHazePhase(dot(Travel, -Direction));
 		const float Crossed = exp(-BeamExtinction * (length(FromApex) - Start) * 0.01) * lerp(1.0, Cut.z, smoothstep(Cut.x, Cut.y, Along));
 
 		const float Seen = exp(-Before - 0.005 * (FromCamera - Span.x) * (Hazes[0] + Haze));

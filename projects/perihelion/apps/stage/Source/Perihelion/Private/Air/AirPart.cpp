@@ -33,9 +33,6 @@ namespace
 	 */
 	constexpr float TraceFogDensity = 1e-6f;
 
-	/** The haze's anisotropy (`StageHaze::ForwardScattering`), as the components take it. */
-	constexpr float HazeForwardScattering = static_cast<float>(StageHaze::ForwardScattering);
-
 	/** How far the volumetric fog reaches from the camera, metres: past the hall's far corner from any View, so the haze never ends in mid-air. */
 	constexpr double HazeReach = 120.0;
 
@@ -56,7 +53,7 @@ void UPerihelionAirPart::Build()
 	Haze->SetDirectionalInscatteringColor(FLinearColor::Black);
 	Haze->SetVolumetricFog(true);
 	Haze->SetVolumetricFogAlbedo(FColor::White);
-	Haze->SetVolumetricFogScatteringDistribution(HazeForwardScattering);
+	Haze->SetVolumetricFogScatteringDistribution(static_cast<float>(StageHaze::ForwardScattering));
 	Haze->SetVolumetricFogExtinctionScale(1.0f);
 	Haze->SetVolumetricFogDistance(HazeReach * StageSpace::CentimetresPerMetre);
 	Haze->SetVolumetricFogStartDistance(0.0f);
