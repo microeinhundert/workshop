@@ -149,6 +149,53 @@ namespace Perihelion::PropsLayout
 		return Jets;
 	}
 
+	FVector SmokeMachineSize(const SmokeMachines::EKind Kind)
+	{
+		switch (Kind)
+		{
+			case SmokeMachines::EKind::FanGenerator:
+				return FVector(0.47, 0.87, 0.94);
+			case SmokeMachines::EKind::FogMachine:
+				return FVector(0.39, 0.4, 0.6);
+			case SmokeMachines::EKind::VerticalFogger:
+				break;
+		}
+
+		return FVector(0.38, 0.31, 0.35);
+	}
+
+	TConstArrayView<SmokeMachines::FMachine> SmokeMachines()
+	{
+		static const TArray<SmokeMachines::FMachine> Machines = [] {
+			TArray<SmokeMachines::FMachine> Placed;
+
+			for (const double Side : {-1.0, 1.0})
+			{
+				for (const double Slot : SmokeColumnSlots)
+				{
+					Placed.Add({.Kind = SmokeMachines::EKind::VerticalFogger, .Foot = FVector(Side * Slot * ApronPitch, DeckTop, 5.14)});
+				}
+			}
+
+			// The generators blow downstage past what stands in the middle: the inner pair, before the lowest riser,
+			// a little outward past the booth and the low lasers, the outer pair straight past the risers' ends.
+			for (const double Side : {-1.0, 1.0})
+			{
+				Placed.Add({.Kind = SmokeMachines::EKind::FanGenerator, .Foot = FVector(Side * 9.5, DeckTop, -7.9), .YawDegrees = Side * 10.0});
+				Placed.Add({.Kind = SmokeMachines::EKind::FanGenerator, .Foot = FVector(Side * 25.4, DeckTop, -7.4)});
+			}
+
+			for (const double Side : {-1.0, 1.0})
+			{
+				Placed.Add({.Kind = SmokeMachines::EKind::FogMachine, .Foot = FVector(Side * 34.0, DeckTop, -4.0), .YawDegrees = Side * -90.0});
+			}
+
+			return Placed;
+		}();
+
+		return Machines;
+	}
+
 	TArray<FTransform> LaserProjectors()
 	{
 		TArray<FTransform> Projectors;

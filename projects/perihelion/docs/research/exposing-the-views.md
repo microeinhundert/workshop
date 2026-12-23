@@ -41,7 +41,7 @@ Read from the code.
 | What                                                                     | Luminance, nits          | Stops from today's white   | Source                                                                           |
 | ------------------------------------------------------------------------ | ------------------------ | -------------------------- | -------------------------------------------------------------------------------- |
 | A head's lens face, the most it is drawn                                 | up to 500,000            | +12.7                      | `apps/stage/Source/PerihelionEditor/Private/Surfaces/FinishMaterials.cpp:26-30`  |
-| The spine's lensed pixels from the side                                  | 20,000                   | +8.1                       | `apps/stage/Source/PerihelionEditor/Private/Surfaces/ScreenLuminance.h:33-38`    |
+| The spine's lensed pixels from the side                                  | 20,000                   | +8.1                       | `apps/stage/Source/Perihelion/Public/ScreenLuminance.h:33-38`                    |
 | The LED wall's full white indoors                                        | 600                      | +3.0                       | `ScreenLuminance.h:13-19`, `apps/stage/Source/Perihelion/Public/ShowFrame.h:246` |
 | An exit sign's white                                                     | 550                      | +2.9                       | `ScreenLuminance.h:68-73`                                                        |
 | A crew desk's screen                                                     | 160                      | +1.1                       | `ScreenLuminance.h:61-66`                                                        |

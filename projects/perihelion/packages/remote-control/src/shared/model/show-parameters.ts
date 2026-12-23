@@ -179,6 +179,12 @@ export const EffectsState = Schema.Struct({
   jets: EffectCue.annotate({
     description: 'The blast of the CO2 jets.',
   }).pipe(Schema.optionalKey),
+  smokeBed: EffectCue.annotate({
+    description: 'The bed of smoke the six machines upstage and in the wings lay over the deck. They blow for at most 30 seconds, and their smoke hangs for most of a minute after.',
+  }).pipe(Schema.optionalKey),
+  smokeColumns: EffectCue.annotate({
+    description: 'The columns of smoke the six machines along the stage lip throw straight up. They blow for at most 15 seconds, and their smoke hangs for most of a minute after.',
+  }).pipe(Schema.optionalKey),
   sparks: EffectCue.annotate({
     description: 'The sparks the flame units throw.',
   }).pipe(Schema.optionalKey),
@@ -199,7 +205,7 @@ export const ShowParameters = Schema.Struct({
     description: 'The Phrase’s Cue and how far it has come.',
   }).pipe(Schema.optionalKey),
   effects: EffectsState.annotate({
-    description: 'The flames, the sparks and the CO2 jets.',
+    description: 'The flames, the sparks, the CO2 jets and the smoke machines.',
   }).pipe(Schema.optionalKey),
   palette: ShowPalette.annotate({
     description: 'The two colours the whole Stage shares.',

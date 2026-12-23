@@ -365,7 +365,15 @@ namespace Perihelion
 					}
 
 					const double BeforeStart = Start - ShotGapSeconds - Before.SinceFiredSeconds;
-					Record.EarlierOnSeconds += FMath::Min(Before.DurationSeconds, Start - BeforeStart);
+					const double OnSeconds = FMath::Min(Before.DurationSeconds, Start - BeforeStart);
+
+					if (Earlier == 0)
+					{
+						Record.BeforeFiredAt = Now - (Transport.Seconds - BeforeStart);
+						Record.BeforeOnSeconds = OnSeconds;
+					}
+
+					Record.EarlierOnSeconds += OnSeconds;
 					Start = BeforeStart;
 				}
 			}
@@ -373,7 +381,9 @@ namespace Perihelion
 			{
 				// Carried on, a new shot ends the one before it: its valve stood open until then, or for its time.
 				const double FiredAt = Now - Latest.SinceFiredSeconds;
-				Record.EarlierOnSeconds += Held[Shot]->bHasFired ? FMath::Clamp(FiredAt - Record.LatestFiredAt, 0.0, Held[Shot]->DurationSeconds) : 0.0;
+				Record.BeforeFiredAt = Record.LatestFiredAt;
+				Record.BeforeOnSeconds = Held[Shot]->bHasFired ? FMath::Clamp(FiredAt - Record.LatestFiredAt, 0.0, Held[Shot]->DurationSeconds) : 0.0;
+				Record.EarlierOnSeconds += Record.BeforeOnSeconds;
 				Record.LatestFiredAt = FiredAt;
 			}
 		}
@@ -395,6 +405,12 @@ namespace Perihelion
 			{
 				Shots[Shot]->SinceFiredSeconds = DeviceSeconds - Firings[Shot].LatestFiredAt;
 			}
+		}
+
+		// The smoke of a machine's burst before hangs on where the desk fired it again.
+		for (int32 Machine = 0; Machine < SmokeMachineCount; ++Machine)
+		{
+			Devices.SmokeMachines[Machine].Earlier = EffectDevices::ShotBefore(Firings[EffectDevices::FirstSmokeShot + Machine], DeviceSeconds);
 		}
 
 		return Devices;

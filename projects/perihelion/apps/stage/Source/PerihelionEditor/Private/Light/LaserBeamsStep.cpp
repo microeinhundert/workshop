@@ -12,6 +12,7 @@
 #include "Kernel/MaterialAssetWriter.h"
 #include "Kernel/MeshAssetWriter.h"
 #include "LaserBeams.h"
+#include "Light/SmokeExpressions.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
@@ -69,12 +70,14 @@ namespace Perihelion::LaserBeamAssets
 			Sight.HazeDensities = Densities;
 			Sight.Mist = Mist;
 			Sight.BeamExtinction = BeamExtinction;
+			Sight.bHasSmoke = bHasSmoke;
+			Sight.SmokeInView = InSight;
 
 			const float3 Surface = Sight.Camera + Sight.Direction * Sight.SceneDistance;
 			const float3 Facing = cross(ddx(Surface), ddy(Surface));
 			const float Slant = abs(dot(Facing, normalize(Surface))) / max(length(Facing), 1e-9);
 			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Hall, Run, Points);
-			return Flux * StageLaserLight(Stretch, Reaches, Sight, Beam, Slant, Reflectance, Window, Air, AirSampler);
+			return Flux * StageLaserLight(Stretch, Reaches, SmokeOnLights, Sight, Beam, Slant, Reflectance, Window, Air, AirSampler);
 		)hlsl");
 
 		/**
@@ -82,7 +85,7 @@ namespace Perihelion::LaserBeamAssets
 		 * itself stops at the first opaque surface. The texture of the lights' reaches is the lasers' to set
 		 * (`LaserBeams::ReachesParameter`); until they do, a blank stands for it.
 		 */
-		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air)
+		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air, const SmokeExpressions::FTargets& Smoke)
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			Material.bDisableDepthTest = true;
@@ -123,7 +126,8 @@ namespace Perihelion::LaserBeamAssets
 				{TEXT("Points"), Graph.Append(Graph.PerInstanceCustomData(14, 0.0f), Graph.PerInstanceCustomData(15, 0.0f))},
 				{TEXT("Air"), Graph.TextureObject(Air)},
 			});
-			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, Luminance, Stretch, {TEXT("StageLaser.ush")}));
+			Stretch.Append(SmokeExpressions::Inputs(Graph, Smoke));
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, FString(SmokeExpressions::Prologue) + Luminance, Stretch, {TEXT("StageLaser.ush")}));
 
 			return MakeValue();
 		}
@@ -153,8 +157,15 @@ namespace Perihelion::LaserBeamAssets
 			}
 
 			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = {MATUSAGE_InstancedStaticMeshes}};
-			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, LaserBeams::BeamMaterial, Settings, [Blank, Air](FMaterialGraph& Graph) {
-				return BuildBeam(Graph, *Blank, *Air);
+			const TValueOrError<SmokeExpressions::FTargets, FString> Smoke = SmokeExpressions::Find(Context);
+
+			if (Smoke.HasError())
+			{
+				return MakeError(Smoke.GetError());
+			}
+
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, LaserBeams::BeamMaterial, Settings, [Blank, Air, &Smoke](FMaterialGraph& Graph) {
+				return BuildBeam(Graph, *Blank, *Air, Smoke.GetValue());
 			});
 
 			if (Material.HasError())
@@ -176,7 +187,7 @@ namespace Perihelion::LaserBeamAssets
 /**
  * The lasers' light: its material and the box it is drawn with.
  */
-PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, StageAir)
+PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, SmokeTargets, StageAir)
 {
 	return Perihelion::LaserBeamAssets::Write(Context);
 }

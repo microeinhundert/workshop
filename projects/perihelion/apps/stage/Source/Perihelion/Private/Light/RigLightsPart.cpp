@@ -24,6 +24,7 @@
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "ShowFrame.h"
+#include "Smoke/SmokePart.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 
@@ -44,9 +45,11 @@ namespace
 		TEXT("Perihelion.RigLights.FogShafts"), 0, TEXT("Draw the heads' shafts in the haze with the engine's volumetric fog instead of their beams: the cheaper design the beams were measured against, coarser by the fog's froxels and blind to gobos."));
 
 	/**
-	 * Whether the CO2 jets' fog takes light out of the beams that cross it, to set a beam beside one that loses none.
+	 * Whether the CO2 jets' fog and the smoke machines' smoke take light out of the beams that cross them, to set a
+	 * beam beside one that loses none.
 	 */
-	TAutoConsoleVariable<int32> FogCuts(TEXT("Perihelion.RigLights.FogCuts"), 1, TEXT("1 lets the CO2 jets' fog take its light out of the beams that cross it, in the shaft and in the pool behind it, 0 lets every beam pass whole."));
+	TAutoConsoleVariable<int32> FogCuts(
+		TEXT("Perihelion.RigLights.FogCuts"), 1, TEXT("1 lets the CO2 jets' fog take its light out of the beams that cross it, in the shaft and in the pool behind it, and the smoke machines' smoke out of the pool, 0 lets every beam pass them whole."));
 
 	/**
 	 * The optical function put into every head over what the show programs (`Showcase`), 0 for none.
@@ -577,9 +580,12 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	}
 
 	const TArray<PlumeBlock::FPlume> Plumes = FogCuts.GetValueOnGameThread() != 0 ? PlumesOf(Frame) : TArray<PlumeBlock::FPlume>();
-	// The frame after the last fog gives the beams their whole light back.
-	const bool bHadPlumes = bShowedPlumes || !Plumes.IsEmpty();
-	bShowedPlumes = !Plumes.IsEmpty();
+	UPerihelionSmokePart* const Smoke = GetOwner()->FindComponentByClass<UPerihelionSmokePart>();
+	const TArray<BeamCut::FSmokeCloud> Clouds = Smoke && FogCuts.GetValueOnGameThread() != 0 ? BeamCut::CloudsOf(Smoke->SmokeOf(Frame)) : TArray<BeamCut::FSmokeCloud>();
+	// The frame after the last fog or smoke gives the beams their whole light back.
+	const bool bHasPlumes = !Plumes.IsEmpty() || !Clouds.IsEmpty();
+	const bool bHadPlumes = bShowedPlumes || bHasPlumes;
+	bShowedPlumes = bHasPlumes;
 
 	// The range of heads whose poses, lenses, beams' transforms and beams' data changed, each written as one batch.
 	FInt32Interval Turned(FixtureCount, -1);
@@ -673,8 +679,9 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		RigLights::FHeadBeam& Beam = HeadBeams[Index];
 		Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light, Throw) : RigLights::FHeadBeam();
 		const BeamCut::FBeamCut Cut = Light.bIsLit ? BeamCut::CutBy(Plumes, Beam) : BeamCut::FBeamCut();
-		// The shaft and the pool lose the same light in the jets' fog, so they stay one beam.
-		Shine(*Lights[Index], Light, Light.bIsLit ? RigLights::PoolCandelas(Light, Beam) * Cut.Passes : 0.0);
+		const double PassesSmoke = Light.bIsLit ? BeamCut::PassesSmoke(Clouds, Beam) : 1.0;
+		// The shaft and the pool lose the same light in the jets' fog and in the smoke, so they stay one beam.
+		Shine(*Lights[Index], Light, Light.bIsLit ? RigLights::PoolCandelas(Light, Beam) * Cut.Passes * PassesSmoke : 0.0);
 
 		// From here on the beam is what is drawn: as far as the last of its light runs.
 		if (Light.bIsLit)

@@ -56,6 +56,26 @@ namespace Perihelion::Score
 		constexpr double JetSeconds = 4.4;
 
 		/**
+		 * The beat the bed of smoke starts on: the build's first, so the rig comes up in it.
+		 */
+		constexpr int32 SmokeBedBeat = 2 * BeatsPerAct;
+
+		/**
+		 * How long the bed runs, seconds.
+		 */
+		constexpr double SmokeBedSeconds = 12.0;
+
+		/**
+		 * The beat the columns of smoke stand up on: the drop's.
+		 */
+		constexpr int32 SmokeColumnsBeat = 3 * BeatsPerAct;
+
+		/**
+		 * How long they stand, seconds.
+		 */
+		constexpr double SmokeColumnsSeconds = 8.0;
+
+		/**
 		 * Whether an act's phrases open with a burst of flames.
 		 */
 		bool IsFlameAct(const int32 Act)
@@ -161,6 +181,9 @@ namespace Perihelion::Score
 				Effects.JetMask = Effects.Jets.bIsRunning ? BlastJets : 0;
 			}
 
+			// The machines need a minute to come back to heat, so each plays one burst a show.
+			Effects.SmokeBed = EffectAt(Clock.Seconds, SmokeBedBeat * 60.0 / Tempo, SmokeBedSeconds);
+			Effects.SmokeColumns = EffectAt(Clock.Seconds, SmokeColumnsBeat * 60.0 / Tempo, SmokeColumnsSeconds);
 			Effects.Devices = EffectDevices::Program(Effects, BlastJets);
 
 			return Effects;

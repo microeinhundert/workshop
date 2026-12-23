@@ -9,6 +9,7 @@
 #include "Materials/Material.h"
 #include "StaticMeshResources.h"
 
+#include "BeamCut.h"
 #include "FixtureAim.h"
 #include "FixtureColor.h"
 #include "FixturePersonality.h"
@@ -345,6 +346,7 @@ void TestLightsShow(const double Seconds)
 	using namespace Perihelion;
 
 	const FShowFrame Frame = Score::FrameAt(Seconds);
+	const TArray<BeamCut::FSmokeCloud> Smoke = BeamCut::CloudsOf(SmokePlume::SmokeIn(Frame.Show.Effects.Devices));
 	Show(Frame);
 
 	int32 Lit = 0;
@@ -383,7 +385,9 @@ void TestLightsShow(const double Seconds)
 		const double Off = DegreesBetween(Light->GetForwardVector(), Aim);
 		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, Carrier);
 		const FVector Lens = StageSpace::Position(Pose.Lens);
-		const double Pool = RigLights::PoolCandelas(Designed, RigLights::BeamFor(Pose, Designed));
+		const RigLights::FHeadBeam Beam = RigLights::BeamFor(Pose, Designed);
+		// The smoke machines' smoke in its way takes its share of the pool.
+		const double Pool = RigLights::PoolCandelas(Designed, Beam) * BeamCut::PassesSmoke(Smoke, Beam);
 
 		Count(TestTrue(At + TEXT(" shines"), Light->IsVisible()));
 		Count(TestTrue(FString::Printf(TEXT("%s aims %.3f degrees off its channels"), *At, Off), Off <= 0.1));

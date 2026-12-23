@@ -106,6 +106,21 @@ namespace Perihelion
 	inline constexpr int32 FlameUnitCount = 10;
 
 	/**
+	 * The smoke machines along the stage lip that throw their smoke straight up, which fire together.
+	 */
+	inline constexpr int32 SmokeColumnCount = 6;
+
+	/**
+	 * The smoke machines upstage and in the wings that lay a bed of smoke over the deck, which fire together.
+	 */
+	inline constexpr int32 SmokeBedCount = 6;
+
+	/**
+	 * Every smoke machine on the stage: the columns' first, then the bed's.
+	 */
+	inline constexpr int32 SmokeMachineCount = SmokeColumnCount + SmokeBedCount;
+
+	/**
 	 * Where the score stands: the time and its musical position.
 	 */
 	struct FShowClock
@@ -536,10 +551,32 @@ namespace Perihelion
 	};
 
 	/**
-	 * Every effect device on the apron, in `PropsLayout`'s order of their places: the jets as
-	 * `PropsLayout::Co2Nozzles`, the flame units and the spark machines as `PropsLayout::PyroJets`. Each is a real
-	 * unit's channels, a safety channel and a fire channel among them; what it can do and its timing are its
-	 * personality's (`EffectDevices.h`).
+	 * One smoke machine's channels: its safety channel and its pump. Its smoke hangs in the air for most of a minute,
+	 * so the machine still shows what it threw before its latest burst.
+	 */
+	struct FSmokeMachineState
+	{
+		/**
+		 * Whether the safety channel enables the machine: a disabled machine ignores its pump's channel.
+		 */
+		bool bIsArmed = false;
+
+		/**
+		 * The pump's last run.
+		 */
+		FDeviceShot Shot;
+
+		/**
+		 * The run before that, as the desk recorded it.
+		 */
+		FDeviceShot Earlier;
+	};
+
+	/**
+	 * Every effect device on the stage, in `PropsLayout`'s order of their places: the jets as
+	 * `PropsLayout::Co2Nozzles`, the flame units and the spark machines as `PropsLayout::PyroJets`, the smoke machines
+	 * as `PropsLayout::SmokeMachines`. Each is a real unit's channels, a safety channel and a fire channel among them;
+	 * what it can do and its timing are its personality's (`EffectDevices.h`, `SmokeMachines.h`).
 	 */
 	struct FEffectDevicesState
 	{
@@ -557,6 +594,12 @@ namespace Perihelion
 		 * The spark machines, one beside each flame unit, in the units' order.
 		 */
 		TStaticArray<FSparkMachineState, SparkMachineCount> SparkMachines;
+
+		/**
+		 * The smoke machines, the columns' first, each kind the audience's left (x < 0) first and each side from the
+		 * centre out.
+		 */
+		TStaticArray<FSmokeMachineState, SmokeMachineCount> SmokeMachines;
 	};
 
 	/**
@@ -590,6 +633,16 @@ namespace Perihelion
 		 * all six in act 4, the two nearest the centre in act 5.
 		 */
 		uint8 JetMask = 0;
+
+		/**
+		 * The columns of smoke along the stage lip: once, as the drop lands.
+		 */
+		FEffectCue SmokeColumns;
+
+		/**
+		 * The bed of smoke from upstage and the wings: once, as the build before the drop begins.
+		 */
+		FEffectCue SmokeBed;
 
 		/**
 		 * The effect devices' channels, which the cues above program in the built-in show (`EffectDevices::Program`)

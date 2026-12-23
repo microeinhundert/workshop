@@ -40,6 +40,8 @@ const ShowFlags = Schema.Struct({
       flames: given(Firing),
       jetMask: given(JetMask),
       jets: given(Firing),
+      smokeBed: given(Firing),
+      smokeColumns: given(Firing),
       sparks: given(Firing),
     }),
   ),
@@ -98,6 +100,8 @@ interface ShowFlagValues extends ConnectionFlags {
   readonly motifLevel: Option.Option<Level>;
   readonly primary: Option.Option<LightColour>;
   readonly secondary: Option.Option<LightColour>;
+  readonly smokeBedAt: Option.Option<ShowSeconds>;
+  readonly smokeColumnsAt: Option.Option<ShowSeconds>;
   readonly sparksAt: Option.Option<ShowSeconds>;
   readonly tempo: Option.Option<ClockTempo>;
   readonly wallLevel: Option.Option<Level>;
@@ -130,6 +134,8 @@ const showOf = (flags: ShowFlagValues): typeof ShowFlags.Type => {
       flames: firedAt(flags.flamesAt),
       jetMask: flags.jetMask,
       jets: firedAt(flags.jetsAt),
+      smokeBed: firedAt(flags.smokeBedAt),
+      smokeColumns: firedAt(flags.smokeColumnsAt),
       sparks: firedAt(flags.sparksAt),
     }),
     palette: anyGiven({
@@ -185,6 +191,8 @@ export const showCommand = Command.make(
     motifLevel: schemaFlag(Primitive.Finite, 'motif-level', Level).pipe(Flag.optional, Flag.withDescription('How strongly the graphic shows, 0 to 1')),
     primary: colourFlag('primary', 'The key colour: the apron, the Rails, the screens’ highlights'),
     secondary: colourFlag('secondary', 'The accent colour: the rear truss, the ladders, the back row, the screens’ depths'),
+    smokeBedAt: firedAtFlag('smoke-bed-at', 'smoke machines upstage and in the wings'),
+    smokeColumnsAt: firedAtFlag('smoke-columns-at', 'smoke machines along the stage lip'),
     sparksAt: firedAtFlag('sparks-at', 'sparks'),
     tempo: schemaFlag(Primitive.Finite, 'tempo', ClockTempo).pipe(Flag.optional, Flag.withDescription('The tempo the Looks read, 0 to 300 beats per minute')),
     wallLevel: schemaFlag(Primitive.Finite, 'wall-level', Level).pipe(Flag.optional, Flag.withDescription('The LED walls’ master level, 0 to 1 of their full white; the show runs at 0.12')),

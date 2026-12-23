@@ -3,6 +3,7 @@
 #include "/Project/Perihelion/LightReachLayout.ush"
 #include "/Project/Perihelion/PerihelionCommon.ush"
 #include "/Project/Perihelion/StageHaze.ush"
+#include "/Project/Perihelion/StageSmoke.ush"
 
 /**
  * The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of
@@ -344,15 +345,55 @@ struct FStageLaserSight
 	 * What a beam loses to the haze, per metre.
 	 */
 	float BeamExtinction;
+
+	/**
+	 * Whether the smoke machines have smoke in the air.
+	 */
+	bool bHasSmoke;
+
+	/**
+	 * What that smoke lets the camera see along the ray.
+	 */
+	FStageSmokeRun SmokeInView;
 };
 
 /**
- * The share of the light from a point, metres from the aperture, that the haze lets through to the camera: taken where
- * the light is and not by the engine, which would dim it by the haze in front of the face of the box it is drawn on.
+ * The share of the light from a point, metres from the aperture, that the haze and the smoke let through to the camera:
+ * taken where the light is and not by the engine, which would dim it by the haze in front of the face of the box it is
+ * drawn on.
  */
 float StageLaserClear(FStageLaserSight Sight, float3 Point)
 {
-	return StageHazeClear(StageHazePlanFromWorld(Sight.Aperture + Sight.Camera * 100.0), StageHazePlanFromWorld(Sight.Aperture + Point * 100.0), Sight.HazeDensities);
+	const float InSmoke = Sight.bHasSmoke ? StageSmokeKept(Sight.SmokeInView, distance(Point, Sight.Camera)) : 1.0;
+	return InSmoke * StageHazeClear(StageHazePlanFromWorld(Sight.Aperture + Sight.Camera * 100.0), StageHazePlanFromWorld(Sight.Aperture + Point * 100.0), Sight.HazeDensities);
+}
+
+/**
+ * How dense the smoke machines' smoke is where a ray looks at a point, per metre, by how much of the ray it stops round
+ * there: `Path` is how much of the ray lies in the light, metres.
+ */
+float StageLaserSmoke(FStageLaserSight Sight, float3 Point, float Path)
+{
+	if (!Sight.bHasSmoke || Sight.SmokeInView.End >= 1.0)
+	{
+		return 0.0;
+	}
+
+	const float Half = max(0.5 * Path, 0.15);
+	const float At = distance(Point, Sight.Camera);
+	const float Before = StageSmokeKept(Sight.SmokeInView, At - Half);
+	const float After = StageSmokeKept(Sight.SmokeInView, At + Half);
+	return Sight.SmokeInView.Open * log(max(Before, 1e-3) / max(After, 1e-3)) / (2.0 * Half);
+}
+
+/**
+ * The share of a stretch's light that the smoke has let through on its way from the aperture to a place in it: `Along`
+ * is where across the stretch the place lies, 0 to 1.
+ */
+float StageLaserThroughSmoke(FStageLaserStretch Stretch, FStageLaserSight Sight, Texture2D SmokeOnLights, float Along, float FromAperture)
+{
+	const int Ray = Stretch.Angle == 0.0 ? 0 : int(round(saturate(Along) * (LaserSamples - 1)));
+	return Sight.bHasSmoke ? StageSmokeKept(StageSmokeOnLight(SmokeOnLights, Stretch.Run + int2(Ray, 0)), FromAperture) : 1.0;
 }
 
 /**
@@ -369,13 +410,13 @@ float StageLaserScattered(FStageLaserSight Sight, Texture3D Air, SamplerState Ai
 	const float Pixel = Sight.PixelAngle * length(Point - Sight.Camera);
 	const float Footprint = sqrt(Pixel * length(float2(Pixel / max(Slant, 0.005), Path)));
 	const float Haze = StageHazeMean(Plan, Sight.HazeDensities) * StageHazeFolds(Air, AirSampler, Plan, Sight.Seconds, Footprint, Sight.Mist);
-	return Haze * StageHazePhase(dot(Point / max(FromAperture, 1e-3), -Sight.Direction)) * exp(-Sight.BeamExtinction * FromAperture) * StageLaserClear(Sight, Point);
+	return (Haze + StageLaserSmoke(Sight, Point, Path)) * StageHazePhase(dot(Point / max(FromAperture, 1e-3), -Sight.Direction)) * exp(-Sight.BeamExtinction * FromAperture) * StageLaserClear(Sight, Point);
 }
 
 /**
  * The luminance the haze sends out of a single beam, nits per lumen.
  */
-float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
+float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
 {
 	const float Reach = StageLaserReach(Stretch, Reaches, 0.0);
 	const float AlongOrigin = dot(Sight.Camera, Stretch.From);
@@ -399,7 +440,7 @@ float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStage
 	const float3 Apart = Sight.Camera + Sight.Direction * Closest - Stretch.From * (AlongOrigin + Closest * AlongDirection);
 	const float Across = exp(-0.5 * dot(Apart, Apart) / (Deviation * Deviation)) / (2.5066283 * Deviation * Slant);
 
-	return Across * StageLaserShare((Span.x - Closest) * Slant / Deviation, (Span.y - Closest) * Slant / Deviation) *
+	return Across * StageLaserShare((Span.x - Closest) * Slant / Deviation, (Span.y - Closest) * Slant / Deviation) * StageLaserThroughSmoke(Stretch, Sight, SmokeOnLights, 0.0, FromAperture) *
 		   StageLaserScattered(Sight, Air, AirSampler, Stretch.From * FromAperture, FromAperture, min(StageLaserWidthInDeviations * Deviation / Slant, Span.y - Span.x), Slant);
 }
 
@@ -407,7 +448,7 @@ float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStage
  * The luminance the haze sends out of a sheet, nits per lumen: the ray's path through the Gaussian sheet between its
  * edges, where the sheet's light gets.
  */
-float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
+float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, Texture3D Air, SamplerState AirSampler)
 {
 	const float3 FromEdge = cross(Stretch.Normal, Stretch.From);
 	const float3 ToEdge = cross(Stretch.To, Stretch.Normal);
@@ -448,7 +489,7 @@ float StageLaserSheetInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStag
 	const float3 Farther = Sight.Camera + Sight.Direction * min(At + 0.5 * Within, Span.y);
 	const float Lit = StageLaserLit(Stretch, Reaches, Nearer, Farther, Sight.PixelAngle * At / FromAperture);
 
-	return Lit * Path / (Stretch.Angle * FromAperture) * Streaks * StageLaserScattered(Sight, Air, AirSampler, Point, FromAperture, Within, abs(Rise));
+	return Lit * Path / (Stretch.Angle * FromAperture) * Streaks * StageLaserThroughSmoke(Stretch, Sight, SmokeOnLights, StageLaserAlong(Stretch, Point), FromAperture) * StageLaserScattered(Sight, Air, AirSampler, Point, FromAperture, Within, abs(Rise));
 }
 
 /**
@@ -491,11 +532,11 @@ float StageLaserLanded(FStageLaserStretch Stretch, Texture2D Reaches, FStageLase
  * The luminance of a stretch's light on the scene's surface, nits per lumen; `Slant` is the cosine of the angle the
  * light meets it at.
  */
-float StageLaserOnSurface(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, float Slant, float Reflectance)
+float StageLaserOnSurface(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, float Slant, float Reflectance)
 {
 	const float3 Point = Sight.Camera + Sight.Direction * Sight.SceneDistance;
 	const float Landed = StageLaserLanded(Stretch, Reaches, Sight, Beam, Point, Slant);
-	return Landed > 0.0 ? Landed * exp(-Sight.BeamExtinction * length(Point)) * Slant * Reflectance / PI * StageLaserClear(Sight, Point) : 0.0;
+	return Landed > 0.0 ? Landed * StageLaserThroughSmoke(Stretch, Sight, SmokeOnLights, StageLaserAlong(Stretch, Point), length(Point)) * exp(-Sight.BeamExtinction * length(Point)) * Slant * Reflectance / PI * StageLaserClear(Sight, Point) : 0.0;
 }
 
 /**
@@ -522,18 +563,18 @@ float StageLaserWindow(FStageLaserStretch Stretch, FStageLaserSight Sight, float
 /**
  * Everything of a stretch the camera sees along a ray, nits per lumen of its flux.
  */
-float StageLaserLight(FStageLaserStretch Stretch, Texture2D Reaches, FStageLaserSight Sight, float2 Beam, float SurfaceSlant, float Reflectance, float3 Window, Texture3D Air, SamplerState AirSampler)
+float StageLaserLight(FStageLaserStretch Stretch, Texture2D Reaches, Texture2D SmokeOnLights, FStageLaserSight Sight, float2 Beam, float SurfaceSlant, float Reflectance, float3 Window, Texture3D Air, SamplerState AirSampler)
 {
 	float InHaze;
 
 	if (Stretch.Angle == 0.0)
 	{
-		InHaze = StageLaserBeamInHaze(Stretch, Reaches, Sight, Beam, Air, AirSampler);
+		InHaze = StageLaserBeamInHaze(Stretch, Reaches, SmokeOnLights, Sight, Beam, Air, AirSampler);
 	}
 	else
 	{
-		InHaze = StageLaserSheetInHaze(Stretch, Reaches, Sight, Beam, Air, AirSampler);
+		InHaze = StageLaserSheetInHaze(Stretch, Reaches, SmokeOnLights, Sight, Beam, Air, AirSampler);
 	}
 
-	return InHaze + StageLaserOnSurface(Stretch, Reaches, Sight, Beam, SurfaceSlant, Reflectance) + StageLaserWindow(Stretch, Sight, Window);
+	return InHaze + StageLaserOnSurface(Stretch, Reaches, SmokeOnLights, Sight, Beam, SurfaceSlant, Reflectance) + StageLaserWindow(Stretch, Sight, Window);
 }

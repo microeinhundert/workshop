@@ -152,6 +152,8 @@ const WireEffects = EffectsState.mapFields(
     flames: Function.constant(WireEffectCue),
     jetMask: Function.constant(deskOptional('JetMask', JetMask)),
     jets: Function.constant(WireEffectCue),
+    smokeBed: Function.constant(WireEffectCue),
+    smokeColumns: Function.constant(WireEffectCue),
     sparks: Function.constant(WireEffectCue),
   }),
 ).pipe(
@@ -160,6 +162,8 @@ const WireEffects = EffectsState.mapFields(
     flames: 'Flames',
     jetMask: 'JetMask',
     jets: 'Jets',
+    smokeBed: 'SmokeBed',
+    smokeColumns: 'SmokeColumns',
     sparks: 'Sparks',
   }),
 );

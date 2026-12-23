@@ -44,4 +44,17 @@ struct PERIHELION_API FPerihelionEffectsParameters
 	 */
 	UPROPERTY()
 	TOptional<uint8> JetMask;
+
+	/**
+	 * The columns of smoke the six vertical foggers throw along the stage lip. A burst runs at most as long as the
+	 * machines hold it, 15 s, and its smoke hangs for most of a minute.
+	 */
+	UPROPERTY()
+	FPerihelionEffectCueParameters SmokeColumns;
+
+	/**
+	 * The bed of smoke from the four generators upstage and the fog machine in each wing, at most 30 s of it.
+	 */
+	UPROPERTY()
+	FPerihelionEffectCueParameters SmokeBed;
 };

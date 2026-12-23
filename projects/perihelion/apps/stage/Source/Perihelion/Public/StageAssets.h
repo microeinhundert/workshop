@@ -50,6 +50,12 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* ShowCollection = TEXT("MPC_Show");
 
 	/**
+	 * The turbulence the screens' content moves with (`Shaders/StageLed.ush`): four independent fractal fields, four
+	 * noise cells to the tile each.
+	 */
+	inline constexpr const TCHAR* TurbulenceTexture = TEXT("T_Turbulence");
+
+	/**
 	 * The finish material, parent of one instance per finish.
 	 */
 	inline constexpr const TCHAR* FinishMaterialParent = TEXT("M_Finish");
@@ -636,6 +642,21 @@ namespace Perihelion::StageAssets
 	 * A pyro jet.
 	 */
 	inline constexpr const TCHAR* PyroJetMesh = TEXT("SM_PyroJet");
+
+	/**
+	 * A vertical fogger, which throws a column of smoke.
+	 */
+	inline constexpr const TCHAR* VerticalFoggerMesh = TEXT("SM_VerticalFogger");
+
+	/**
+	 * A fan-driven smoke generator in its touring case.
+	 */
+	inline constexpr const TCHAR* FanGeneratorMesh = TEXT("SM_FanGenerator");
+
+	/**
+	 * A plain fog machine in its bracket.
+	 */
+	inline constexpr const TCHAR* FogMachineMesh = TEXT("SM_FogMachine");
 
 	/**
 	 * The front of the stage: fascia, looms, stairs, risers, deck edges.

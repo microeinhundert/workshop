@@ -215,7 +215,7 @@ private:
 	TArray<Perihelion::RigLights::FHeadBeam> HeadBeams;
 
 	/**
-	 * Whether a CO2 jet's fog stood in the air in the last frame.
+	 * Whether a CO2 jet's fog or a smoke machine's smoke stood in the air in the last frame.
 	 */
 	bool bShowedPlumes = false;
 

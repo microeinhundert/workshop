@@ -1,0 +1,279 @@
+#include "Misc/AutomationTest.h"
+
+#include "PropsLayout.h"
+#include "Score.h"
+#include "ShowFrame.h"
+#include "SmokePlume.h"
+#include "StageHaze.h"
+#include "VenueLayout.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * A smoke machine's smoke against what the research has of a warm jet of fog droplets
+ * (`projects/perihelion/docs/research/smoke-machines.md`). Lengths are metres, times seconds.
+ */
+BEGIN_DEFINE_SPEC(FSmokePlumeSpec, "Perihelion.SmokePlume", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * How much light a gram of the droplets stops, square metres.
+ */
+static constexpr double SquareMetresPerGram = 4.9;
+
+/**
+ * A machine of a class whose outlet is at the plan's origin, its front toward the audience.
+ */
+static Perihelion::SmokeMachines::FMachine MachineOf(const Perihelion::SmokeMachines::EKind Kind)
+{
+	Perihelion::SmokeMachines::FMachine Machine = {.Kind = Kind};
+	Machine.Foot = -Machine.Outlet();
+	return Machine;
+}
+
+/**
+ * A burst that began some seconds ago and lasts a while.
+ */
+static Perihelion::FDeviceShot BurstOf(const double Ago, const double Lasts)
+{
+	return Perihelion::FDeviceShot{.bHasFired = true, .SinceFiredSeconds = Ago, .DurationSeconds = Lasts};
+}
+
+/**
+ * The smoke of the vertical fogger's burst.
+ */
+static TArray<Perihelion::SmokePlume::FPuff> ColumnOf(const double Ago, const double Lasts)
+{
+	return Perihelion::SmokePlume::PuffsOf(MachineOf(Perihelion::SmokeMachines::EKind::VerticalFogger), 0, BurstOf(Ago, Lasts));
+}
+
+/**
+ * The station of a class's path nearest a distance from the outlet.
+ */
+static Perihelion::SmokePlume::FStation StationAt(const Perihelion::SmokeMachines::EKind Kind, const double Metres)
+{
+	Perihelion::SmokePlume::FStation Nearest;
+
+	for (const Perihelion::SmokePlume::FStation& Station : Perihelion::SmokePlume::PathOf(Kind))
+	{
+		Nearest = FMath::Abs(Station.Metres - Metres) < FMath::Abs(Nearest.Metres - Metres) ? Station : Nearest;
+	}
+
+	return Nearest;
+}
+
+/**
+ * The densest of a level slice through a column at a height, and how far from it the smoke has thinned to e⁻² of that.
+ */
+static TPair<double, double> SliceAt(const TConstArrayView<Perihelion::SmokePlume::FPuff> Puffs, const double Height)
+{
+	FVector Middle(0.0, Height, 0.0);
+	double Densest = 0.0;
+
+	for (int32 Across = -20; Across <= 20; ++Across)
+	{
+		for (int32 Along = -20; Along <= 20; ++Along)
+		{
+			const FVector Point = FVector(Across, 0.0, Along) * 0.005 * FMath::Max(Height, 1.0) * 2.0 + FVector(0.0, Height, 0.0);
+
+			if (const double Extinction = Perihelion::SmokePlume::ExtinctionAt(Puffs, Point); Extinction > Densest)
+			{
+				Densest = Extinction;
+				Middle = Point;
+			}
+		}
+	}
+
+	double Radius = 0.0;
+
+	while (Radius < 10.0 && Perihelion::SmokePlume::ExtinctionAt(Puffs, Middle + FVector(Radius, 0.0, 0.0)) > Densest * FMath::Exp(-2.0))
+	{
+		Radius += 0.01;
+	}
+
+	return {Densest, Radius};
+}
+
+/**
+ * The extinction of the densest puff.
+ */
+static double DensestOf(const TConstArrayView<Perihelion::SmokePlume::FPuff> Puffs)
+{
+	double Densest = 0.0;
+
+	for (const Perihelion::SmokePlume::FPuff& Puff : Puffs)
+	{
+		Densest = FMath::Max(Densest, Perihelion::SmokePlume::ExtinctionAt(Puffs, Puff.Middle));
+	}
+
+	return Densest;
+}
+
+/**
+ * The area the droplets in the air block in all, square metres.
+ */
+static double BlockedBy(const TConstArrayView<Perihelion::SmokePlume::FPuff> Puffs)
+{
+	double Sum = 0.0;
+
+	for (const Perihelion::SmokePlume::FPuff& Puff : Puffs)
+	{
+		Sum += Perihelion::SmokePlume::BlockedSquareMetres(Puff);
+	}
+
+	return Sum;
+}
+
+END_DEFINE_SPEC(FSmokePlumeSpec)
+
+void FSmokePlumeSpec::Define()
+{
+	using namespace Perihelion;
+	using SmokeMachines::EKind;
+
+	Describe(TEXT("A column"), [this]() {
+		It(TEXT("holds 32, 11, 6.5 and 3.2 a metre of extinction on the mean at 1, 3, 5 and 10 m, and up to twice that in its middle"), [this]() {
+			const TArray<SmokePlume::FPuff> Puffs = ColumnOf(14.0, 15.0);
+			const double Fluid = SmokeMachines::PersonalityOf(EKind::VerticalFogger).FluidGramsPerSecond * SquareMetresPerGram;
+
+			for (const auto& [Metres, Expected] : {TPair<double, double>(1.0, 32.0), TPair<double, double>(3.0, 11.0), TPair<double, double>(5.0, 6.5), TPair<double, double>(10.0, 3.2)})
+			{
+				const SmokePlume::FStation Station = StationAt(EKind::VerticalFogger, Metres);
+				TestEqual(FString::Printf(TEXT("Over its width at %.0f m"), Metres), Fluid / FMath::Max(Station.VolumeFlux, 1e-6), Expected, 0.15 * Expected);
+
+				// The last metres of a column hold what has dried on the way up as well.
+				const double Dried = FMath::Exp(-Station.AgeSeconds / SmokeMachines::PersonalityOf(EKind::VerticalFogger).DryingSeconds);
+				const double Densest = SliceAt(Puffs, Metres).Key;
+				TestTrue(FString::Printf(TEXT("In its middle at %.0f m, %.1f a metre"), Metres, Densest), Densest > 0.8 * Expected * Dried && Densest < 2.2 * Expected);
+			}
+		});
+
+		It(TEXT("widens by a fifth of the way each side, as a round jet does"), [this]() {
+			const TArray<SmokePlume::FPuff> Puffs = ColumnOf(14.0, 15.0);
+
+			for (const double Metres : {2.0, 4.0, 6.0})
+			{
+				TestEqual(FString::Printf(TEXT("Its radius %.0f m up"), Metres), SliceAt(Puffs, Metres).Value, Metres / 5.0, 0.25 * Metres / 5.0);
+			}
+		});
+
+		It(TEXT("rises at a pace an eye follows and ends where the makers have it, 5 to 12 m up"), [this]() {
+			const SmokePlume::FStation AtThree = StationAt(EKind::VerticalFogger, 3.0);
+			TestTrue(FString::Printf(TEXT("Three metres after %.2f s, ten times a CO2 jet's"), AtThree.AgeSeconds), AtThree.AgeSeconds > 0.7 && AtThree.AgeSeconds < 1.6);
+
+			const TConstArrayView<SmokePlume::FStation> Path = SmokePlume::PathOf(EKind::VerticalFogger);
+
+			if (TestTrue(TEXT("It has a path"), !Path.IsEmpty()))
+			{
+				TestTrue(FString::Printf(TEXT("Its top, %.1f m up"), Path.Last().Up), Path.Last().Up > 9.0 && Path.Last().Up < 12.0);
+			}
+		});
+
+		It(TEXT("holds all the droplets the machine has made, less what has dried"), [this]() {
+			const SmokeMachines::FPersonality& Fogger = SmokeMachines::PersonalityOf(EKind::VerticalFogger);
+			const double Made = 4.0 * Fogger.FluidGramsPerSecond * SquareMetresPerGram;
+			const double Dried = Fogger.DryingSeconds / 4.0 * (1.0 - FMath::Exp(-4.0 / Fogger.DryingSeconds));
+			TestEqual(TEXT("Four seconds into a burst, m²"), BlockedBy(ColumnOf(4.0, 8.0)), Made * Dried, 0.04 * Made);
+		});
+
+		It(TEXT("thins from the machine up once the pump stops, and does not fade as one"), [this]() {
+			const TArray<SmokePlume::FPuff> Before = ColumnOf(10.0, 10.0);
+			const TArray<SmokePlume::FPuff> After = ColumnOf(11.0, 10.0);
+			const double Low = SliceAt(After, 0.5).Key / FMath::Max(SliceAt(Before, 0.5).Key, 1e-6);
+			const double High = SliceAt(After, 7.0).Key / FMath::Max(SliceAt(Before, 7.0).Key, 1e-6);
+			TestTrue(TEXT("There was a column"), SliceAt(Before, 7.0).Key > 1.0);
+			TestTrue(FString::Printf(TEXT("A second on, half a metre up holds %.0f %% of its smoke"), 100.0 * Low), Low < 0.25);
+			TestTrue(FString::Printf(TEXT("and seven metres up %.0f %%"), 100.0 * High), High > 0.7);
+		});
+
+		It(TEXT("outlives its cue: a cloud ten times the haze ten seconds on, haze itself within a minute"), [this]() {
+			const double TenOn = DensestOf(ColumnOf(18.0, 8.0));
+			const double ThirtyOn = DensestOf(ColumnOf(38.0, 8.0));
+			TestTrue(FString::Printf(TEXT("Ten seconds after the pump stopped, %.3f a metre"), TenOn), TenOn > 0.1);
+			TestTrue(FString::Printf(TEXT("Thirty seconds after, %.4f a metre"), ThirtyOn), ThirtyOn > 0.001 && ThirtyOn < 0.05);
+			TestTrue(TEXT("and none once it has hung its time"), ColumnOf(8.0 + SmokePlume::HangingSeconds, 8.0).IsEmpty());
+			TestTrue(TEXT("nor before the pump has run"), SmokePlume::PuffsOf(MachineOf(EKind::VerticalFogger), 0, FDeviceShot()).IsEmpty());
+		});
+
+		It(TEXT("drifts off toward the audience as the hall's air does, and tears as it goes"), [this]() {
+			/**
+			 * Where the smoke is on the mean.
+			 */
+			const auto MeanOf = [](const TConstArrayView<SmokePlume::FPuff> Puffs) {
+				FVector Sum = FVector::ZeroVector;
+				double Weight = 0.0;
+
+				for (const SmokePlume::FPuff& Puff : Puffs)
+				{
+					const double Blocked = SmokePlume::BlockedSquareMetres(Puff);
+					Sum += Blocked * Puff.Middle;
+					Weight += Blocked;
+				}
+
+				return Weight > 0.0 ? Sum / Weight : FVector::ZeroVector;
+			};
+			const double Drifted = MeanOf(ColumnOf(28.0, 8.0)).Z - MeanOf(ColumnOf(18.0, 8.0)).Z;
+			TestTrue(FString::Printf(TEXT("In ten seconds, %.1f m"), Drifted), Drifted > 1.5 && Drifted < 5.0);
+
+			for (const SmokePlume::FPuff& Puff : ColumnOf(30.0, 8.0))
+			{
+				TestTrue(TEXT("An old puff is torn"), Puff.Torn > 0.6);
+			}
+		});
+	});
+
+	Describe(TEXT("The bed"), [this]() {
+		It(TEXT("runs across the stage before its warmth lifts it: the fan's twelve metres and more, the plain machine's eight"), [this]() {
+			for (const auto& [Kind, Least] : {TPair<EKind, double>(EKind::FanGenerator, 12.0), TPair<EKind, double>(EKind::FogMachine, 8.0)})
+			{
+				const TConstArrayView<SmokePlume::FStation> Path = SmokePlume::PathOf(Kind);
+
+				if (TestTrue(TEXT("It has a path"), !Path.IsEmpty()))
+				{
+					const SmokePlume::FStation Station = StationAt(Kind, Least);
+					TestTrue(FString::Printf(TEXT("After %.0f m it is %.1f m ahead and %.1f m up"), Least, Station.Ahead, Station.Up), Station.Ahead > 0.9 * Least && Station.Up > 0.5 && Station.Up < 4.0);
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("The show's smoke"), [this]() {
+		It(TEXT("thickens the stage's air for as long as it takes the hall to swallow it, and is gone before the show starts over"), [this]() {
+			/**
+			 * The middle of the air over the deck, where the bed has spread.
+			 */
+			const auto MeanOverDeck = [](const double Seconds) {
+				const TArray<SmokePlume::FPuff> Smoke = SmokePlume::SmokeIn(Score::FrameAt(Seconds).Show.Effects.Devices);
+				double Sum = 0.0;
+				int32 Count = 0;
+
+				for (double X = -30.0; X <= 30.0; X += 4.0)
+				{
+					for (double Y = 2.0; Y <= 10.0; Y += 2.0)
+					{
+						for (double Z = -8.0; Z <= 6.0; Z += 2.0)
+						{
+							Sum += SmokePlume::ExtinctionAt(Smoke, FVector(X, Y, Z));
+							++Count;
+						}
+					}
+				}
+
+				return Sum / Count;
+			};
+
+			TestEqual(TEXT("Before the build, a metre"), MeanOverDeck(29.0), 0.0);
+			TestTrue(FString::Printf(TEXT("Twenty seconds after the bed's burst, %.4f a metre, more than the haze at the floor"), MeanOverDeck(62.0)), MeanOverDeck(62.0) > StageHaze::HallExtinction);
+			TestTrue(FString::Printf(TEXT("As the show starts over, %.5f a metre"), MeanOverDeck(89.9)), MeanOverDeck(89.9) < 0.05 * StageHaze::HallExtinction);
+		});
+
+		It(TEXT("never puts the performer in more of it than people may stand in, a fifth of the light lost in a metre"), [this]() {
+			for (double Seconds = 30.0; Seconds < 90.0; Seconds += 1.0)
+			{
+				const double Extinction = SmokePlume::ExtinctionAt(SmokePlume::SmokeIn(Score::FrameAt(Seconds).Show.Effects.Devices), PropsLayout::PerformerHead());
+				TestTrue(FString::Printf(TEXT("At %.0f s, %.3f a metre"), Seconds, Extinction), Extinction < 0.2);
+			}
+		});
+	});
+}
+
+#endif

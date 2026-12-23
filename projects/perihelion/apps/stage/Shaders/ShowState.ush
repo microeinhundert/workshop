@@ -103,6 +103,11 @@ struct FPerihelionShow
 	float Haze;
 
 	/**
+	 * Whether the smoke machines have smoke in the air, 0 or 1.
+	 */
+	float Smoke;
+
+	/**
 	 * The act's key colour, linear.
 	 */
 	float3 Primary;
@@ -117,7 +122,7 @@ struct FPerihelionShow
  * The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
  */
 FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float PhraseBeat, float Act, float CueLevel, float ScreenLook, float NextScreenLook, float ActCross, float ScreenMotif, float MotifLevel, float BackdropLevel, float FlameLevel,
-	float FlameAge, float WallLevel, float Mist, float Haze, float4 Primary, float4 Secondary)
+	float FlameAge, float WallLevel, float Mist, float Haze, float Smoke, float4 Primary, float4 Secondary)
 {
 	FPerihelionShow Show;
 	Show.Time = Time;
@@ -137,6 +142,7 @@ FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float Ph
 	Show.WallLevel = WallLevel;
 	Show.Mist = Mist;
 	Show.Haze = Haze;
+	Show.Smoke = Smoke;
 	Show.Primary = Primary.rgb;
 	Show.Secondary = Secondary.rgb;
 	return Show;

@@ -14,6 +14,7 @@
 #include "Kernel/MaterialAssetWriter.h"
 #include "Kernel/MeshAssetWriter.h"
 #include "LaserBeams.h"
+#include "Light/SmokeExpressions.h"
 #include "Motes.h"
 #include "RigLights.h"
 #include "ShowParameters.h"
@@ -100,7 +101,7 @@ namespace Perihelion::MoteAssets
 		 * quad in the shape the lens gives it. The lens's blur and the shutter's are in the quad, so the engine's own
 		 * leave it alone.
 		 */
-		TValueOrError<void, FString> BuildDust(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air)
+		TValueOrError<void, FString> BuildDust(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air, const SmokeExpressions::FTargets& Smoke)
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			// The motes dim themselves by the haze in front of them, as the beams do.
@@ -135,7 +136,7 @@ namespace Perihelion::MoteAssets
 			UMaterialExpression* const Corners = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionVertexInterpolator::StaticClass());
 			UMaterialEditingLibrary::ConnectMaterialExpressions(Light.Expression, FString(), Corners, FString());
 			const TPair<FName, FGraphValue> Shape[] = {{TEXT("Light"), FGraphValue{.Graph = &Graph, .Expression = Corners}}, {TEXT("Coordinates"), Graph.TextureCoordinate(0)}};
-			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Mote"), CMOT_Float3, TEXT("return Light.xyz * StageMoteShape(Coordinates * 2.0 - 1.0, Light.w);"), Shape, {TEXT("StageMotes.ush")}));
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Mote"), CMOT_Float3, TEXT("return Light.xyz * StageMoteShape(Coordinates * 2.0 - 1.0, Light.w);"), Shape, {TEXT("StageMotes.ush")}) * SmokeExpressions::Clear(Graph, Smoke));
 
 			return MakeValue();
 		}
@@ -197,8 +198,15 @@ namespace Perihelion::MoteAssets
 			}
 
 			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .bIsTwoSided = true};
-			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, Motes::Material, Settings, [Blank, Air](FMaterialGraph& Graph) {
-				return BuildDust(Graph, *Blank, *Air);
+			const TValueOrError<SmokeExpressions::FTargets, FString> Smoke = SmokeExpressions::Find(Context);
+
+			if (Smoke.HasError())
+			{
+				return MakeError(Smoke.GetError());
+			}
+
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, Motes::Material, Settings, [Blank, Air, &Smoke](FMaterialGraph& Graph) {
+				return BuildDust(Graph, *Blank, *Air, Smoke.GetValue());
 			});
 
 			if (Material.HasError())
@@ -222,7 +230,7 @@ namespace Perihelion::MoteAssets
 /**
  * The dust in the beams near a camera: its material and its mesh.
  */
-PERIHELION_GENERATOR_STEP(Motes, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, StageAir)
+PERIHELION_GENERATOR_STEP(Motes, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, SmokeTargets, StageAir)
 {
 	return Perihelion::MoteAssets::Write(Context);
 }

@@ -42,6 +42,24 @@ namespace
 		return Result;
 	}
 
+	/**
+	 * The smoke machines of a class where they stand, each turned the way it blows.
+	 */
+	TArray<FTransform> SmokeMachinesOf(const SmokeMachines::EKind Kind)
+	{
+		TArray<FTransform> Result;
+
+		for (const SmokeMachines::FMachine& Machine : PropsLayout::SmokeMachines())
+		{
+			if (Machine.Kind == Kind)
+			{
+				Result.Add(FTransform(PlanTurn(FVector::YAxisVector, Machine.YawDegrees), Machine.Foot));
+			}
+		}
+
+		return Result;
+	}
+
 	/** The clamps of the fixtures one carrier holds, in its frame. */
 	TArray<FTransform> Clamps(const ECarrier Carrier, const int32 CarrierIndex)
 	{
@@ -100,6 +118,9 @@ void UPerihelionPropsPart::Build()
 	NewInstancedPiece(TEXT("ApronLeads"), *this, StageAssets::ApronLeadMesh, Placements(Leads));
 	NewInstancedPiece(TEXT("Co2Nozzles"), *this, StageAssets::Co2NozzleMesh, Placements(PropsLayout::Co2Nozzles()));
 	NewInstancedPiece(TEXT("PyroJets"), *this, StageAssets::PyroJetMesh, Placements(PropsLayout::PyroJets()));
+	NewInstancedPiece(TEXT("VerticalFoggers"), *this, StageAssets::VerticalFoggerMesh, SmokeMachinesOf(SmokeMachines::EKind::VerticalFogger));
+	NewInstancedPiece(TEXT("FanGenerators"), *this, StageAssets::FanGeneratorMesh, SmokeMachinesOf(SmokeMachines::EKind::FanGenerator));
+	NewInstancedPiece(TEXT("FogMachines"), *this, StageAssets::FogMachineMesh, SmokeMachinesOf(SmokeMachines::EKind::FogMachine));
 	NewInstancedPiece(PropsLayout::LaserProjectorsPiece, *this, StageAssets::LaserProjectorMesh, PropsLayout::LaserProjectors());
 
 	// The front-of-house position in the audience, with its lamps' light on the desks and the hands over them.

@@ -78,6 +78,17 @@ namespace
 			TestEqual(TEXT("The share that passes both"), Both.Passes, One * One, 0.01);
 			TestTrue(TEXT("From the first to the second"), Both.From < 9.6 && Both.To > 18.4);
 		});
+
+		It(TEXT("lets through the smoke machines' smoke what does not stray in it, and all of a beam that passes beside it"), [this]() {
+			// A Gaussian of deviation half a metre sums to 1.2533 over the whole axis; 27 % of what it stops leaves the
+			// beam for good (`projects/perihelion/docs/research/hall-air.md`: an anisotropy of 0.73).
+			const SmokePlume::FPuff Puff = {.Middle = FVector(0.0, 4.0, 0.0), .Across = 0.5, .Along = 0.5, .Extinction = 4.0};
+			const TArray<BeamCut::FSmokeCloud> Clouds = BeamCut::CloudsOf(MakeArrayView(&Puff, 1));
+
+			TestEqual(TEXT("The share that passes"), BeamCut::PassesSmoke(Clouds, LevelAt(4.0)), FMath::Exp(-0.27 * 4.0 * 1.2533), 0.02);
+			TestEqual(TEXT("Beside it"), BeamCut::PassesSmoke(Clouds, LevelAt(7.0)), 1.0);
+			TestEqual(TEXT("With no smoke"), BeamCut::PassesSmoke({}, LevelAt(4.0)), 1.0);
+		});
 	}
 }
 

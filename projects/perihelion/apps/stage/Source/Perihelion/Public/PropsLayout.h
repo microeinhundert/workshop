@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 #include "RigLayout.h"
+#include "SmokeMachines.h"
 #include "VenueLayout.h"
 
 /**
@@ -124,6 +125,25 @@ namespace Perihelion::PropsLayout
 
 	/** The ten pyro jets on the apron (the plot's flame units, `RigLayout::FlameUnitOffsets`), their centres, house left first. */
 	PERIHELION_API TArray<FVector> PyroJets();
+
+	/**
+	 * The places along each half of the apron of the smoke machines that throw columns, in slots from the centre line:
+	 * midway between two heads, clear of the jets and the flames, and the inner pair where its column frames the LED
+	 * wall for the audience in the middle and covers none of it.
+	 */
+	inline constexpr double SmokeColumnSlots[] = {6.5, 15.5, 24.5};
+
+	/**
+	 * How wide, tall and deep a smoke machine of a class stands, metres, its front along the depth.
+	 */
+	PERIHELION_API FVector SmokeMachineSize(SmokeMachines::EKind Kind);
+
+	/**
+	 * The stage's smoke machines, in the order of `FEffectDevicesState::SmokeMachines`: the vertical foggers on the
+	 * apron, then the four fan-driven generators either side of the booth and of the risers and the two fog machines in
+	 * the wings.
+	 */
+	PERIHELION_API TConstArrayView<SmokeMachines::FMachine> SmokeMachines();
 
 	/**
 	 * The name of the stage's piece that draws the laser projectors' housings, one instance each in the order of

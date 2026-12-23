@@ -1,7 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "ScreenLuminance.h"
 #include "Surfaces/ExitSign.h"
-#include "Surfaces/ScreenLuminance.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 

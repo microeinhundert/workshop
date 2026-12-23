@@ -3,10 +3,10 @@
 
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
 #include "Surfaces/MaterialSets.h"
-#include "Surfaces/ScreenLuminance.h"
 #include "Surfaces/SurfaceGraph.h"
 #include "Surfaces/SurfaceTextures.h"
 

@@ -48,6 +48,8 @@ const READING_ORDER: readonly string[] = [
   'Flames',
   'Sparks',
   'Jets',
+  'SmokeColumns',
+  'SmokeBed',
   'StartSeconds',
   'DurationSeconds',
   'Elapsed',
