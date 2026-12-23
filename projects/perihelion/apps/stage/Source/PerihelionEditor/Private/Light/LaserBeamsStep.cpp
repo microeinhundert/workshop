@@ -1,10 +1,11 @@
-#include "Engine/Texture2D.h"
+#include "Engine/Texture.h"
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionSceneDepth.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 
 #include "DynamicMesh/DynamicMesh3.h"
+#include "FixtureOptics.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
@@ -12,9 +13,8 @@
 #include "Kernel/MeshAssetWriter.h"
 #include "LaserBeams.h"
 #include "ShowParameters.h"
+#include "StageAssets.h"
 #include "StageHaze.h"
-#include "Surfaces/PeriodicNoise.h"
-#include "Surfaces/TextureBaker.h"
 
 namespace Perihelion::LaserBeamAssets
 {
@@ -26,56 +26,18 @@ namespace Perihelion::LaserBeamAssets
 		constexpr float SurfaceReflectance = 0.08f;
 
 		/**
+		 * How much of the haze's folds a laser shows, 1 for all of them: its slice of the air is so thin that nothing
+		 * evens them out, and at their full contrast they drown the fine rays a scanned sheet stands in
+		 * (`StageLaserStreaks`). An estimate, chosen by eye on captures.
+		 */
+		constexpr double FoldsShown = 0.6;
+
+		/**
 		 * The projector's window as a watcher sees it glow: its radius (metres), the share of the beam its dusty glass scatters and how far
 		 * forward (the anisotropy of its phase function). Estimates: a clean window scatters a few thousandths, a touring one about a
 		 * hundredth, most of it within some tens of degrees of the beam; a luminance meter beside a running projector would settle them.
 		 */
 		const FLinearColor Window(0.012f, 0.01f, 0.8f);
-
-		/**
-		 * The size of the baked smoke's tile, metres: a texel is 4 mm, under what a pixel spans of a sheet a few metres off.
-		 */
-		constexpr double SmokeMetres = 4.0;
-
-		/**
-		 * How dense smoke is at a point of its tile: noise carried three times along swirls of its own, each finer than the last, as moving
-		 * air folds smoke into threads and curls. Every part of it repeats with the tile, so the folded field does too.
-		 */
-		float SmokeAt(const FVector2D& Point)
-		{
-			const auto Swirled = [](const FVector2D& At, const int32 Period, const uint32 Seed, const double Reach) {
-				return At + Reach * FVector2D(PeriodicNoise::Fractal(At, {Period, Period}, 2, Seed) - 0.5, PeriodicNoise::Fractal(At, {Period, Period}, 2, Seed + 50) - 0.5);
-			};
-
-			const FVector2D Folded = Swirled(Swirled(Swirled(Point, 3, 503, 0.4), 6, 521, 0.18), 13, 547, 0.06);
-			const float Body = PeriodicNoise::Fractal(Folded, {4, 4}, 6, 541);
-			// A thread runs where a field crosses its middle: a thin bright line, folded with the air.
-			const float Thread = FMath::Exp(-FMath::Square(PeriodicNoise::Fractal(Folded, {11, 11}, 4, 563) - 0.5f) / 0.006f);
-
-			return 1.1f * Body + 0.16f * Thread;
-		}
-
-		/**
-		 * The smoke a sheet of laser light cuts through, one mask of 4 mm texels, moved to a mean of a half so the light it varies keeps
-		 * its amount.
-		 */
-		FTexturePattern SmokePattern()
-		{
-			constexpr int32 Samples = 96;
-			float Sum = 0.0f;
-
-			for (int32 Row = 0; Row < Samples; ++Row)
-			{
-				for (int32 Column = 0; Column < Samples; ++Column)
-				{
-					Sum += SmokeAt(FVector2D(Column + 0.5, Row + 0.5) / Samples);
-				}
-			}
-
-			return {.Name = TEXT("T_LaserSmoke"), .Width = 1024, .Height = 1024, .Content = ETextureContent::Mask, .Supersampling = 1, .Value = [Shift = 0.5f - Sum / (Samples * Samples)](const FVector2D Point) {
-				return FLinearColor(FMath::Clamp(SmokeAt(Point) + Shift, 0.0f, 1.0f), 0.0f, 0.0f);
-			}};
-		}
 
 		/**
 		 * Where a corner of the unit box goes, as an offset from where the instance puts it (centimetres), so the box holds its stretch of
@@ -105,33 +67,32 @@ namespace Perihelion::LaserBeamAssets
 			Sight.PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
 			Sight.Seconds = Time;
 			Sight.HazeDensities = Densities;
-			Sight.Anisotropy = Air.x;
-			Sight.BeamExtinction = Air.y;
-			Sight.SmokeTile = SmokeTile;
+			Sight.Mist = Mist;
+			Sight.BeamExtinction = BeamExtinction;
 
 			const float3 Surface = Sight.Camera + Sight.Direction * Sight.SceneDistance;
 			const float3 Facing = cross(ddx(Surface), ddy(Surface));
 			const float Slant = abs(dot(Facing, normalize(Surface))) / max(length(Facing), 1e-9);
 			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Hall, Run, Points);
-			return Flux * StageLaserLight(Stretch, Reaches, Sight, Beam, Slant, Air.z, Window, Smoke, SmokeSampler);
+			return Flux * StageLaserLight(Stretch, Reaches, Sight, Beam, Slant, Reflectance, Window, Air, AirSampler);
 		)");
 
 		/**
 		 * The material: light added over the scene, drawn whatever stands in front of the box's faces, since the light
-		 * itself stops at the first opaque surface, and fogged at each pixel, since the box is metres long with corners
-		 * only at its ends. The texture of the lights' reaches is the lasers' to set (`LaserBeams::ReachesParameter`);
-		 * until they do, the smoke stands for it.
+		 * itself stops at the first opaque surface. The texture of the lights' reaches is the lasers' to set
+		 * (`LaserBeams::ReachesParameter`); until they do, a blank stands for it.
 		 */
-		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Smoke)
+		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air)
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			Material.bDisableDepthTest = true;
-			Material.bComputeFogPerPixel = true;
+			// The light dims itself by the haze in front of it (`StageLaserClear`).
+			Material.bUseTranslucencyVertexFog = false;
 
 			UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
 			UMaterialExpressionTextureObjectParameter* const Reaches = CastChecked<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionTextureObjectParameter::StaticClass()));
 			Reaches->ParameterName = LaserBeams::ReachesParameter;
-			Reaches->Texture = &Smoke;
+			Reaches->Texture = &Blank;
 			Reaches->AutoSetSampleType();
 
 			TArray<TPair<FName, FGraphValue>> Stretch = {
@@ -155,11 +116,12 @@ namespace Perihelion::LaserBeamAssets
 				{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
 				{TEXT("Time"), Graph.ShowScalar(ShowParameters::Time)},
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities) * Haze},
-				{TEXT("Air"), Graph.Append(Graph.Append(Graph.Constant(static_cast<float>(StageHaze::ForwardScattering)), Haze * StageHaze::BeamExtinction), Graph.Constant(SurfaceReflectance))},
+				{TEXT("Mist"), Graph.ShowScalar(ShowParameters::Mist) * FoldsShown},
+				{TEXT("BeamExtinction"), Haze * StageHaze::BeamExtinction},
+				{TEXT("Reflectance"), Graph.Constant(SurfaceReflectance)},
 				{TEXT("Window"), Graph.Constant(Window)},
 				{TEXT("Points"), Graph.Append(Graph.PerInstanceCustomData(14, 0.0f), Graph.PerInstanceCustomData(15, 0.0f))},
-				{TEXT("Smoke"), Graph.TextureObject(Smoke)},
-				{TEXT("SmokeTile"), Graph.Constant(SmokeMetres)},
+				{TEXT("Air"), Graph.TextureObject(Air)},
 			});
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Luminance"), CMOT_Float3, Luminance, Stretch, {TEXT("StageLaser.ush")}));
 
@@ -182,16 +144,17 @@ namespace Perihelion::LaserBeamAssets
 
 		TValueOrError<void, FString> Write(FGeneratorContext& Context)
 		{
-			const TValueOrError<UTexture2D*, FString> Smoke = TextureBaker::Bake(Context, SmokePattern());
+			UTexture* const Blank = Context.Find<UTexture>(StageAssets::TexturePath(FixtureOptics::BlankImages));
+			UTexture* const Air = Context.Find<UTexture>(StageAssets::TexturePath(StageHaze::AirTexture));
 
-			if (Smoke.HasError())
+			if (!Blank || !Air)
 			{
-				return MakeError(Smoke.GetError());
+				return MakeError(FString::Printf(TEXT("The lasers need the hall's air %s and the blank %s, which the textures' steps write."), StageHaze::AirTexture, FixtureOptics::BlankImages));
 			}
 
 			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = {MATUSAGE_InstancedStaticMeshes}};
-			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, LaserBeams::BeamMaterial, Settings, [&Smoke](FMaterialGraph& Graph) {
-				return BuildBeam(Graph, *Smoke.GetValue());
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, LaserBeams::BeamMaterial, Settings, [Blank, Air](FMaterialGraph& Graph) {
+				return BuildBeam(Graph, *Blank, *Air);
 			});
 
 			if (Material.HasError())
@@ -210,8 +173,10 @@ namespace Perihelion::LaserBeamAssets
 	}
 }
 
-// The lasers' light: the smoke it shows, its material and the box it is drawn with.
-PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes, ShowCollection)
+/**
+ * The lasers' light: its material and the box it is drawn with.
+ */
+PERIHELION_GENERATOR_STEP(LaserBeams, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, StageAir)
 {
 	return Perihelion::LaserBeamAssets::Write(Context);
 }

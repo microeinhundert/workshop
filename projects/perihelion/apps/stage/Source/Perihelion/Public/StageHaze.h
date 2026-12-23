@@ -6,10 +6,20 @@
 #include "VenueLayout.h"
 
 /**
- * The haze the hazers keep in the hall, drawn into the volumetric fog by a volume material over a box that holds the hall, and into each moving head's shaft by the beams' material: a thin fill
- * from wall to wall that thickens with height (the warm haze rises and hangs among the rig under the roof) and a denser bank over the stage, drifting and layering with the show's time
- * (`Shaders/StageHaze.ush`). The droplets of a show haze, about a micrometre across, absorb almost nothing, so each extinction here is also the haze's scattering coefficient. Positions are metres
- * in the stage plan's frame.
+ * How the hall's air lies and moves: the shaders' own file, so C++ and HLSL read the same numbers.
+ */
+namespace Perihelion::StageAirLayout
+{
+#include "StageAirLayout.ush"
+}
+
+/**
+ * The haze the hazers keep in the hall, one air for every light that crosses it (`Shaders/StageHaze.ush`): the
+ * volumetric fog has it from a volume material over a box that holds the hall, the moving heads' shafts and the lasers
+ * from their own materials. A thin fill from wall to wall thickens with height, since the warm haze rises and hangs
+ * among the rig, and the hazers' fresh haze drifts off the stage. The droplets of a show's haze, about a micrometre
+ * across, absorb almost nothing, so each extinction here is also the haze's scattering coefficient. Positions are
+ * metres in the stage plan's frame.
  */
 namespace Perihelion::StageHaze
 {
@@ -39,23 +49,30 @@ namespace Perihelion::StageHaze
 	inline constexpr double RigExtinction = 0.012;
 
 	/**
-	 * What the bank over the stage adds, per metre: the hazers stand on the deck, so the air over it, up to the rig, is
-	 * the densest in the hall.
+	 * What each hazer adds where its fan has spread its haze, per metre: the hazers stand on the deck
+	 * (`StageAirLayout`), so the air over it, up to the rig, is the densest in the hall.
 	 */
-	inline constexpr double StageBankExtinction = 0.008;
-
-	/** The haze's anisotropy: its droplets throw light mostly forward, so a beam glows brightest seen toward its source and thin seen side-on. */
-	inline constexpr double ForwardScattering = 0.7;
+	inline constexpr double FreshExtinction = 0.016;
 
 	/**
-	 * What a beam loses per metre on its way, in its shaft and in the pool it lands: the haze's mean extinction along a beam (the fill and half the rig's layer, which a beam between the rig and the
-	 * deck crosses on average) reduced by its forward peak, since the light a droplet throws a few degrees forward stays in the beam (the transport approximation, extinction times one less the
-	 * anisotropy). What the shaft scatters out the pool no longer has.
+	 * The haze's anisotropy, the mean of its phase function's two lobes: its droplets throw light mostly forward, so a
+	 * beam glows brightest seen toward its source and thin seen side-on.
 	 */
-	inline constexpr double BeamExtinction = (HallExtinction + 0.5 * RigExtinction) * (1.0 - ForwardScattering);
+	inline const double ForwardScattering = (1.0 - StageAirLayout::HazeBackwardShare) * StageAirLayout::HazeForward + StageAirLayout::HazeBackwardShare * StageAirLayout::HazeBackward;
 
-	/** The densities as the haze's HLSL takes them (`StageHazeExtinction`): the fill, the rig's layer and the stage's bank. */
-	inline const FLinearColor Densities(static_cast<float>(HallExtinction), static_cast<float>(RigExtinction), static_cast<float>(StageBankExtinction));
+	/**
+	 * What a beam loses per metre on its way, in its shaft and in the pool it lands: the haze's mean extinction along a
+	 * beam (the fill and half the rig's layer, which a beam between the rig and the deck crosses on average) reduced by
+	 * its forward peak, since the light a droplet throws a few degrees forward stays in the beam (the transport
+	 * approximation, extinction times one less the anisotropy). What the shaft scatters out the pool no longer has.
+	 */
+	inline const double BeamExtinction = (HallExtinction + 0.5 * RigExtinction) * (1.0 - ForwardScattering);
+
+	/**
+	 * The densities as the haze's HLSL takes them (`StageHazeMean`): the fill, the rig's layer and a hazer's fresh
+	 * haze.
+	 */
+	inline const FLinearColor Densities(static_cast<float>(HallExtinction), static_cast<float>(RigExtinction), static_cast<float>(FreshExtinction));
 
 	/**
 	 * How much of the design's haze hangs in the hall: every density here is taken times it (`Perihelion.Air.Haze`), 1
@@ -64,22 +81,12 @@ namespace Perihelion::StageHaze
 	PERIHELION_API double Share();
 
 	/**
-	 * The block of folded fog that repeats through the hall as the mist in its air (`StageHazeMist` in
-	 * `Shaders/StageHaze.ush`): a volume texture whose red is the fog's density, its mean stored as `AirMean`, and
-	 * whose other channels are the way a swirl of the air carries what floats there. The Generator writes it.
+	 * The block of folded fog that repeats through the hall as the folds in its haze (`StageHazeFolds` in
+	 * `Shaders/StageHaze.ush`): a volume texture whose red is the fog's density, its mean stored as
+	 * `StageAirLayout::AirMean`, and whose other channels are the way a swirl of the air carries what floats there. The
+	 * Generator writes it.
 	 */
 	inline constexpr const TCHAR* AirTexture = TEXT("T_StageAir");
-
-	/**
-	 * How many voxels lie along each side of that block, as `StageAirVoxels` in the HLSL has it.
-	 */
-	inline constexpr int32 AirVoxels = 128;
-
-	/**
-	 * The share of a voxel's largest value that the mean density is stored as, as `StageAirMean` in the HLSL has it:
-	 * the densest thread, under four times the mean, still fits.
-	 */
-	inline constexpr float AirMean = 0.25f;
 
 	/**
 	 * The middle of the box that holds the haze: the whole hall, from outer wall to outer wall and from the floor to

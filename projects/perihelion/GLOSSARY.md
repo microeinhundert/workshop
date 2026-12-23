@@ -48,6 +48,14 @@ _Avoid_: Tunnel, mouth (outside the code), entrance
 The **Hall**'s own lamps, which burn while a crew builds and an audience finds its seats, and are dark in a **Show**.
 _Avoid_: House lights (for the whole), ambient light, debug light
 
+**Haze**:
+The droplets the hazers keep in the **Hall**'s air, which show every light that crosses them. It is one air for all of them: here thicker and there thinner, folded and drifting, so what one beam shows of it goes on in the next.
+_Avoid_: Fog (a CO2 jet's), smoke, mist, atmosphere
+
+**Shaft**:
+A **Fixture**'s beam as the **Haze** shows it in the air, from its lens to the first solid thing in its way.
+_Avoid_: Ray, cone (outside the code), god ray
+
 **Rig**:
 Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, **Rails**, **Flown battens** and **Gap columns**.
 _Avoid_: Truss system, grid

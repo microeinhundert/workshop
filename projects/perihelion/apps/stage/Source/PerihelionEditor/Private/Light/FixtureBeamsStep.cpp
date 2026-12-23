@@ -54,8 +54,8 @@ namespace Perihelion::FixtureBeamAssets
 			Image.FrostSpread = FrostSpread;
 			Image.LensRadius = LensRadius;
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
-			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Reaches, int(Head + 0.5), Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, Anisotropy, BeamExtinction, Cut);
-			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, Time, Densities));
+			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Reaches, int(Head + 0.5), Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, BeamExtinction, Cut);
+			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, Densities));
 		)");
 
 		/**
@@ -104,7 +104,6 @@ namespace Perihelion::FixtureBeamAssets
 				{TEXT("Mist"), Graph.ShowScalar(ShowParameters::Mist)},
 				{TEXT("Air"), Graph.TextureObject(Air)},
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities) * Haze},
-				{TEXT("Anisotropy"), Graph.Constant(static_cast<float>(StageHaze::ForwardScattering))},
 				{TEXT("BeamExtinction"), Haze * StageHaze::BeamExtinction},
 			};
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Shaft"), CMOT_Float3, InScattering, Inputs, {TEXT("StageBeam.ush")}));
