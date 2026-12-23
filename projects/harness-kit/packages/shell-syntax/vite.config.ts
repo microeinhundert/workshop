@@ -21,6 +21,14 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // What it is asked about was thrown by the parser or a walk of this package, or by the engine inside one, never by
+    // foreign code, and it follows the causes behind an error, which `thrownError` of effect-kit does not give.
+    files: ['src/features/syntax/model/thrown-error.ts'],
+    rules: {
+      'house/no-predicate-is-error': 'off',
+    },
+  },
+  {
     // The syntax tree is recursive: a script holds commands, which hold scripts, so some class names one declared after
     // it, inside the `Schema.suspend` thunk that defers reading it until the class exists. For the same reason it is
     // one module past the line limit: every node from a word to a script is on that cycle, and splitting it would make

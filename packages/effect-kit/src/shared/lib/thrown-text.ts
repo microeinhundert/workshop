@@ -1,13 +1,21 @@
-import { Formatter, Option, pipe, String } from 'effect';
-
-import { thrownError } from '#src/shared/lib/thrown-error.ts';
+import { flow, Formatter, Option, pipe, Predicate, String } from 'effect';
 
 /**
- * An error in the language's own words, its name and its message; none for one whose conversion to a text throws.
+ * An error in the language's own words, its name and its message; none for a value that is no error, and for one whose
+ * conversion to a text, or a look at it, throws.
  */
-const errorText = Option.liftThrowable((error: Error) => {
-  return error.toString();
-});
+const errorText = flow(
+  Option.liftThrowable((cause: unknown) => {
+    return pipe(
+      cause,
+      Option.liftPredicate(Predicate.isError),
+      Option.map((error) => {
+        return error.toString();
+      }),
+    );
+  }),
+  Option.flatten,
+);
 
 /**
  * What a thrown value says, for the message of the failure made of it, whatever foreign code threw: an error's name and
@@ -21,8 +29,7 @@ export const thrownText = (cause: unknown): string => {
   }
 
   return pipe(
-    thrownError(cause),
-    Option.flatMap(errorText),
+    errorText(cause),
     // An error may give any value for its text.
     Option.filter(String.isString),
     Option.getOrElse(() => {

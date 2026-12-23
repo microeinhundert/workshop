@@ -62,6 +62,18 @@ const FAILURE_CAUSE_EXEMPTIONS: Exemptions[number] = {
 };
 
 /**
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit`, whose `thrownError` answers for a value that
+ * refuses to be looked at, and so cannot depend on it. What these modules ask is an error was thrown by the rules of
+ * the plugins (`guarded-rule.ts`) or is what a lint run failed with (`lint-run-failures.ts`), never such a value.
+ */
+const THROWN_ERROR_EXEMPTIONS: Exemptions[number] = {
+  files: ['src/shared/lib/guarded-rule.ts', 'src/shared/lib/lint-run-failures.ts'],
+  rules: {
+    'house/no-predicate-is-error': 'off',
+  },
+};
+
+/**
  * `house/package-layout`, `house/declared-dependencies` and `house/no-service-constructor-imports` (which reads the
  * module an import names) find a file's package by looking for a `package.json` above it, read that manifest and check
  * the files a test or an import names, which a rule does synchronously on every linted file: Effect's `FileSystem` only
@@ -252,6 +264,7 @@ export default defineConfig(
       GRACE_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
+      THROWN_ERROR_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
       TERMINAL_TEXT_EXEMPTIONS,
       NAMESPACE_IMPORT_EXEMPTIONS,

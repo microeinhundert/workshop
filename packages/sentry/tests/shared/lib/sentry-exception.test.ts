@@ -99,6 +99,23 @@ describe('Sentry exception', () => {
       ]);
     });
 
+    it('names an error that throws for whoever reads its message as a value without one', () => {
+      const wordless: unknown = Object.create(Error.prototype, {
+        message: {
+          get: () => {
+            return Option.getOrThrow(Option.none<string>());
+          },
+        },
+      });
+
+      assert.deepStrictEqual(namesOf(exceptionChainOf(wordless, MECHANISM)), [
+        {
+          type: 'Error',
+          value: '[toString threw]',
+        },
+      ]);
+    });
+
     it('links the causes of an error, the oldest first and the mechanism on the error itself', () => {
       const error = new Error('outer', {
         cause: new RangeError('too far'),
