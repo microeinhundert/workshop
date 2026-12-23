@@ -9,6 +9,7 @@ namespace Perihelion::CrowdLens
 		check(Selected.Num() > 0 && Selected.Num() <= MaximumPeople);
 
 		const double ConeCosine = FMath::Cos(FMath::DegreesToRadians(FMath::Min(Lens.HalfFieldOfView + ViewMargin, 179.0)));
+		const double BesideCosine = FMath::Min(ConeCosine, FMath::Cos(FMath::DegreesToRadians(BesideAngle)));
 		TStaticArray<double, MaximumPeople> Distances;
 		int32 Count = 0;
 
@@ -20,7 +21,7 @@ namespace Perihelion::CrowdLens
 			const FVector Toward = Nearest - Lens.Position;
 			const double Distance = Toward.Size();
 
-			if (Distance > Reach || (Distance > UE_KINDA_SMALL_NUMBER && FVector::DotProduct(Toward / Distance, Lens.Forward) < ConeCosine))
+			if (Distance > Reach || (Distance > UE_KINDA_SMALL_NUMBER && FVector::DotProduct(Toward / Distance, Lens.Forward) < (Distance < BesideReach ? BesideCosine : ConeCosine)))
 			{
 				continue;
 			}
