@@ -6,7 +6,8 @@ import { hlslTexts } from '#src/shared/model/hlsl-texts.ts';
 
 /**
  * The pieces of a shader the rules look for, each alone, so that a text of them breaks off anywhere: brackets without
- * their pair, statements without their end, a name without its type.
+ * their pair, statements without their end, a name without its type. Three of them are names, which stand more often in
+ * a shader than any one word of the language.
  */
 const Piece = Schema.Literals([
   '(',
@@ -35,8 +36,8 @@ const Piece = Schema.Literals([
   'const',
   'float',
   'Bar',
-  'Bar',
-  'Bar',
+  'StageBar',
+  'bBar',
   'UNROLL',
   '1.0f',
   '.1f',
@@ -49,9 +50,14 @@ const Piece = Schema.Literals([
 ]);
 
 /**
+ * The most pieces of a text.
+ */
+const LONGEST = 60;
+
+/**
  * A text of a few dozen pieces.
  */
-const Pieces = Schema.Array(Piece).check(Schema.isMinLength(30), Schema.isMaxLength(60));
+const Pieces = Schema.Array(Piece).check(Schema.isMinLength(30), Schema.isMaxLength(LONGEST));
 
 describe('Shader findings over any text', () => {
   it.prop(
@@ -74,6 +80,8 @@ describe('Shader findings over any text', () => {
     {
       arbitrary: {
         runs: 500,
+        // The runner lets an array grow to its size alone, which is 10 where none is given.
+        size: LONGEST,
       },
     },
   );
