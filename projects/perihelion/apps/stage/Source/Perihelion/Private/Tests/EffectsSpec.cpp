@@ -199,7 +199,7 @@ void FEffectsSpec::Define()
 			const double Flux = EffectDevices::FlameAt(Unit(0.4, 0.55)).LuminousFlux;
 
 			TestEqual(TEXT("flux from the column's luminance, lm"), UE_DOUBLE_PI * Luminance * Surface, Flux, Flux * 0.01);
-			TestTrue(FString::Printf(TEXT("its mean luminance %.0f nits is tens of times a white surface at the show's exposure (77 nits)"), Luminance), Luminance > 1000.0 && Luminance < 10000.0);
+			TestTrue(FString::Printf(TEXT("its mean luminance %.0f nits is tens of times what the Floor View shows as a bright white (60 nits)"), Luminance), Luminance > 1000.0 && Luminance < 10000.0);
 		});
 
 		It(TEXT("sends its gas up so that it flies the flame's height, against the air's drag, in the time it burns"), [this]() {
