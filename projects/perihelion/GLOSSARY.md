@@ -80,6 +80,10 @@ _Avoid_: Gap ladder, light column, pillar
 One moving head on the **Rig** (a base, a yoke and a head) that a **Look** sets by its **Pan**, **Tilt**, **Dimmer**, colour, **Zoom** and **Shutter**.
 _Avoid_: Lamp, light, unit, beam
 
+**Key light**:
+The light from in front that gives the performer a face before the LED wall: two **Fixtures** of the front bank of **Flown battens**, a key and a weaker fill from the other side, cut to him by their blades and part of no **Look** or **Cue**.
+_Avoid_: Front light (for these two), follow spot, special, spotlight
+
 **Mounting**:
 How a **Fixture** is fixed to its **Carrier**: upright on its base (the base's axis up) or hung under a truss (the axis down), which sets the frame its **Pan** and **Tilt** turn in.
 _Avoid_: Orientation, hang

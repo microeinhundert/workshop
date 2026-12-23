@@ -472,7 +472,7 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **Every View is ridden all the time**, watched or not, in the desk's own steps like its heads and hoists: a moment has one exposure however it was reached, a jump lands on it, a capture holds it and what the Director programs is ridden to.
     - **Depth of field follows the iris**: the engine takes both from one aperture. A capture's close-up is stopped down to f/16 and makes up for it with its sensitivity.
     - **One for all:** the shutter, the tone curve, the white balance, bloom, flares, the vignette and the grain.
-    - **What exposure does not do.** Before the finale the performer has no light of his own from the front: his face returns 1 to 1.6 nits in most looks before a wall of 60 to 170, so no exposure shows both. In a dark look the hall lies 9 stops and more under white. Both take light.
+    - **What exposure does not do.** Without a key the performer's face returns 1 to 1.6 nits in most looks before a wall of 60 to 170, so no exposure shows both; he has one since (decision 20). In a dark look the hall lies 9 stops and more under white. Both take light.
     - **Held by** `Perihelion.ViewExposure`, `Perihelion.ExposureRides`, `Perihelion.StageCamera` and `Perihelion.Views`.
 19. **One air for every light (#2450, #2600, #2721).** The owner: "Light beams from moving heads look too uniform. You should see particles in their light beam", and "You should see the mist in the beam". What a hall's haze is, with its sources, is in [`research/hall-air.md`](research/hall-air.md); `StageAirLayout.ush` holds its figures.
     - **One field.** The haze's density belongs to the hall, not to a light: every shaft, every laser, the fog the effects light and the dust read it where they stand, so a wisp moves from one beam into the next, and whatever a beam carries (a gobo, a prism, a colour, a strobe) shows through it.
@@ -483,3 +483,18 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **The veil from the Floor** was real light in too much haze: at 18 s the second flown bank's open washes, in which the camera stands, and at 6 s the sixteen frosted washes that light the audience. No other light reached that air. Both are the programme's and stay; in this air they leave the wall its contrast.
     - **The dust.** Up to 79,000 motes in the 3.6 m before the camera, a tenth of a millimetre across and larger, about a thousand to a cubic metre where the haze is dense. A mote takes the light of the very beams it hangs in, with their image, colour and shadow, and none outside them. The lens draws it: a point near the focus, a disc of the aperture before and behind it, a streak of 1/120 s along its way.
     - **Held by** `Perihelion.StageHaze`, `Perihelion.StageAir`, `Perihelion.AirVolume` and `Perihelion.Motes`; how it looks is held by no test.
+20. **The performer is keyed (#2720).** The owner, asked for a key light on him: "yes". No exposure lifts a face that returns one nit before a wall of a hundred, and a real show lights it. How much light, from where and in which colour, with its sources, is in [`research/key-light-and-camera.md`](research/key-light-and-camera.md).
+    - **Two heads of the front flown bank** stand on him through the whole show: the key on the outer end of the inner right batten, 8.8 m out, on the side the Stage View sees him from, and the fill on the inner left one, 7.7 m out. They play no look, cue or hit, light no audience and hold no gobo, as a show's specials do. The bank's other 46 play on.
+    - **What his face gets**, turned to the audience:
+
+      | Act  | Light  | Fill's share | Colour  | For                                                              |
+      | ---- | ------ | ------------ | ------- | ---------------------------------------------------------------- |
+      | 0    | 300 lx | a third      | 4,200 K | warm skin before the opening's blue                              |
+      | 1    | 130 lx | a sixth      | 5,600 K | cool, thin and from one side, so the breakdown stays dark        |
+      | 2    | 300 lx | a third      | 4,200 K | the build, held through the breath before the drop, he alone lit |
+      | 3    | 430 lx | a third      | 5,000 K | the drop: a televised show's 40 foot-candles, neutral in amber   |
+      | 4, 5 | none   |              |         | the finale is his silhouette and his backlight                   |
+
+    - **It is a key, no wash.** The blades cut both beams to him, 1.1 m wide and from a hand over his head down to the decks under his hands, so nothing of them lands on the wall or on the booth's screens. As the battens fly, the heads follow him with their zoom and dimmer and the light on him stays as it is.
+    - **It crosses with the acts** over their last bar and answers nothing else.
+    - **Held by** `Perihelion.KeyLight`; that he reads as a face is held by no test.

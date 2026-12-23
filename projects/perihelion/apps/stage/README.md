@@ -119,10 +119,11 @@ What a lit head's front lens looks like from outside its beam rests on two estim
 
 The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the stage's lip (0.016 a metre) throws 0.165 a steradian toward that viewer over the 0.31 m he looks through the beam, about 700 nits, clipped white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
 
-Each View's camera is exposed for what it frames, and ridden with the show, as the [design sheet](../../docs/rebuild-plan.md#4-decisions) has it (decision 18):
+Each View's camera is exposed for what it frames, and ridden with the show, as the [design sheet](../../docs/rebuild-plan.md#4-decisions) has it (decision 18). What its picture and the performer in it look like follows from that:
 
 - **Where the numbers are.** The sensitivity and aperture a View is lined up at are in `ViewExposure`, how it opens and closes with the acts and the show's light in `FExposureRides`. The engine's physical camera takes the picture's brightness and its depth of field from them.
 - **What a capture shows.** A held moment is exposed as playing up to it would leave it, so two captures of one moment are alike; `--view` chooses the exposure of a close-up placed with `--camera` too, the Floor's where it names none.
+- **Where the performer's light comes from.** Two heads of the front flown bank key him through acts 0 to 3, by the lux on his face (`Score/KeyLight.cpp`, decision 20); `--set Perihelion.RigLights.Groups=32` shows that bank alone.
 - **How bright a surface shows.** By a grey card captured in the stage: 2^EV100 nits, 60 from the Floor in a full look, shows at 215 of 255, a quarter of it at 142, an eighth at 90, and eight times it is all but white. Judge how dark a thing is by the light on it, not by one View's picture.
 
 `--set Perihelion.WorkingLight=1` turns on the hall's working light, a third of the house lights on the roof's catwalks and the battens under the balconies, which a show leaves dark (0 to 1 is a share of their full light, and the Views open for it as a camera would, by one or two stops). The hall is judged in it with the haze out of the way (`--set Perihelion.Air.Haze=0`). Without it those lights are not in the scene and cost nothing.
