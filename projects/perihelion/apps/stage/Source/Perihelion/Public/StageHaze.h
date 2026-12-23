@@ -60,7 +60,7 @@ namespace Perihelion::StageHaze
 	 * (`StageAirLayout`), so the air over it, where the beams of the apron and the rails stand, is the densest in the
 	 * hall.
 	 */
-	inline constexpr double FreshExtinction = 0.05;
+	inline constexpr double FreshExtinction = 0.048;
 
 	/**
 	 * The haze's anisotropy, the mean of its phase function's two lobes: its droplets throw light mostly forward, so a
