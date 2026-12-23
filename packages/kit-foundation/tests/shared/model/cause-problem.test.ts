@@ -222,4 +222,20 @@ describe('Cause problem', () => {
       '{"status":503}',
     );
   });
+
+  it('tells a value that refuses to be looked at, and an error that holds one, instead of throwing in its turn', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+
+    revoke();
+
+    assert.strictEqual(causeProblem(proxy), '[inspection threw]');
+    assert.strictEqual(
+      causeProblem(
+        new Error('the plan broke', {
+          cause: proxy,
+        }),
+      ),
+      'Error: the plan broke',
+    );
+  });
 });

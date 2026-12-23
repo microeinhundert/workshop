@@ -38,6 +38,8 @@ export { changedSource, type HashSource, hashSources } from '#src/shared/lib/sou
 
 export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
 
+export { thrownError } from '#src/shared/lib/thrown-error.ts';
+
 export { thrownText } from '#src/shared/lib/thrown-text.ts';
 
 export { ToolFailed } from '#src/shared/lib/tool-failures.ts';

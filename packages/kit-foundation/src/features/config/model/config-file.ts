@@ -1,3 +1,4 @@
+import { thrownError } from '@microeinhundert/effect-kit';
 import { Array, Option, pipe, Predicate, String } from 'effect';
 
 import { ConfigInvalid, ConfigLoosened, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
@@ -35,6 +36,18 @@ export const unloadableConfig = (tool: KitTool, file: ConfigFile, problem: strin
 };
 
 /**
+ * The same failure of a load, holding what the load threw, whose stack and own cause the message leaves out.
+ */
+export const unloadableBy = (cause: unknown, { files, fix, message }: ConfigUnloadable) => {
+  return ConfigUnloadable.make({
+    cause,
+    files,
+    fix,
+    message,
+  });
+};
+
+/**
  * An import of the configuration that Node refused because the module it names does not export the name: the module
  * as the import wrote it and the missing name.
  */
@@ -53,13 +66,14 @@ const MISSING_EXPORT = /^The requested module '(?<module>[^']+)' does not provid
  * other failure.
  */
 export const missingExport = (cause: unknown): Option.Option<MissingExport> => {
-  if (!Predicate.isError(cause) || cause.name !== 'SyntaxError') {
-    return Option.none();
-  }
-
   return pipe(
-    cause.message,
-    String.match(MISSING_EXPORT),
+    thrownError(cause),
+    Option.filter(({ name }) => {
+      return name === 'SyntaxError';
+    }),
+    Option.flatMap(({ message }) => {
+      return String.match(message, MISSING_EXPORT);
+    }),
     Option.flatMapNullishOr((match) => {
       return match.groups;
     }),
@@ -84,11 +98,15 @@ const SWAPPED_BUNDLE_MARKS = ["Cannot read properties of undefined (reading 'bin
  * import that ends in its `runLoop` defect; none for any other value.
  */
 const failureText = (cause: unknown): Option.Option<string> => {
-  if (Predicate.isError(cause)) {
-    return Option.some(cause.message);
-  }
-
-  return Option.liftPredicate(cause, Predicate.isString);
+  return pipe(
+    thrownError(cause),
+    Option.map(({ message }) => {
+      return message;
+    }),
+    Option.orElse(() => {
+      return Option.liftPredicate(cause, Predicate.isString);
+    }),
+  );
 };
 
 /**

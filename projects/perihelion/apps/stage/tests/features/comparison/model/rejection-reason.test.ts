@@ -16,4 +16,19 @@ describe('The reason of a rejected image', () => {
       '{"code":"ENOENT"}',
     );
   });
+
+  it('is told of a value that refuses to be looked at, and of an error whose message is no text', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+
+    revoke();
+
+    const wordless: unknown = Object.create(Error.prototype, {
+      message: {
+        value: 7,
+      },
+    });
+
+    assert.strictEqual(rejectionReason(proxy), '[inspection threw]');
+    assert.strictEqual(rejectionReason(wordless), 'Error: 7');
+  });
 });

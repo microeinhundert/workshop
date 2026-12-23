@@ -1,6 +1,6 @@
 import { Effect, FileSystem, Match, Option, Path, Schema } from 'effect';
 
-import { type ConfigFile, invalidConfig, missingExport, outdatedImportConfig, swappedBundle, swappedBundleConfig, unloadableConfig } from '#src/features/config/model/config-file.ts';
+import { type ConfigFile, invalidConfig, missingExport, outdatedImportConfig, swappedBundle, swappedBundleConfig, unloadableBy, unloadableConfig } from '#src/features/config/model/config-file.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
 import { causeProblem } from '#src/shared/model/cause-problem.ts';
 
@@ -70,7 +70,7 @@ const moduleValue = Effect.fn('moduleValue')(function* (tool: KitTool, file: Con
 
   const loaded = yield* Effect.tryPromise({
     catch: (cause) => {
-      return loadFailure(tool, file, cause);
+      return unloadableBy(cause, loadFailure(tool, file, cause));
     },
     try: () => {
       return import(url.href);

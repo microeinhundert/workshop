@@ -1,6 +1,7 @@
 import { Duration, Effect } from 'effect';
 
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
+import { unloadableBy } from '#src/features/config/model/config-file.ts';
 import type { KitTool } from '#src/features/config/model/kit-tool.ts';
 import { causeProblem } from '#src/shared/model/cause-problem.ts';
 
@@ -35,7 +36,7 @@ export const withLoadDeadline = (tool: KitTool, configFile: string) => {
         },
       }),
       Effect.catchDefect((defect) => {
-        return Effect.fail(unfinishedConfig(tool, configFile, causeProblem(defect)));
+        return Effect.fail(unloadableBy(defect, unfinishedConfig(tool, configFile, causeProblem(defect))));
       }),
     );
   };

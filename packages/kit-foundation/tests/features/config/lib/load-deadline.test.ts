@@ -41,10 +41,13 @@ describe('Load deadline', () => {
     });
   });
 
-  it.effect('fails as ConfigUnloadable, naming the defect, when the loading dies', () => {
+  it.effect('fails as ConfigUnloadable, naming the defect and holding it, when the loading dies', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.die(new RangeError('no rules today')).pipe(underDeadline, Effect.flip);
+      const defect = new RangeError('no rules today');
 
+      const failure = yield* Effect.die(defect).pipe(underDeadline, Effect.flip);
+
+      assert.strictEqual(failure.cause, defect);
       assert.deepStrictEqual([failure._tag, failure.message], ['ConfigUnloadable', 'The demo configuration /work/demo.config.ts could not be loaded: RangeError: no rules today.']);
     });
   });

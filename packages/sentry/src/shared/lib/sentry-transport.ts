@@ -1,4 +1,5 @@
-import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, Function, MutableRef, Option, Predicate, Redacted } from 'effect';
+import { thrownError } from '@microeinhundert/effect-kit';
+import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, Function, MutableRef, Option, Redacted } from 'effect';
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
@@ -118,7 +119,7 @@ const sendInBackground = Effect.fnUntraced(
       }),
       Effect.catchDefect((defect) => {
         // The kind alone (an error's name): the defect's message and properties may hold the event or the DSN.
-        const kind = Option.match(Option.liftPredicate(defect, Predicate.isError), {
+        const kind = Option.match(thrownError(defect), {
           onNone: Function.constant('non-error'),
           onSome: (error) => {
             return error.name;
