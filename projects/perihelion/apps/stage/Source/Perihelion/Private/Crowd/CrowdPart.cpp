@@ -14,6 +14,7 @@
 #include "Logging/StructuredLog.h"
 #include "UObject/UObjectIterator.h"
 
+#include "Crowd/CrowdStanding.h"
 #include "PerihelionCrowd.h"
 #include "ShowFrame.h"
 #include "StageSpace.h"
@@ -27,17 +28,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogPerihelionCrowd, Log, All);
 namespace
 {
 	using namespace Perihelion;
-
-	/**
-	 * The seed the crowd is laid from.
-	 */
-	constexpr int32 CrowdSeed = 2026;
-
-	/**
-	 * The turn, degrees about Unreal's up axis, that faces a body of the cast (which looks along its mesh's +y) along
-	 * the stage plan's -z, toward the stage.
-	 */
-	constexpr double FacingStageYaw = -90.0;
 
 	/**
 	 * The draw a person's body and phone put them in: by body, then empty-handed and with a phone.
@@ -140,15 +130,8 @@ bool UPerihelionCrowdPart::Lay()
 		return false;
 	}
 
-	TArray<double> Heights;
-
-	for (const FPerihelionCrowdBody& Body : Crowd->Bodies)
-	{
-		Heights.Add(Body.TypicalHeightMetres);
-	}
-
-	People = CrowdLayout::Lay(CrowdSeed, Heights);
-	People.Append(CrowdLayout::Crew(CrowdSeed, Heights));
+	const FStandingCrowd Floor = FStandingCrowd::Of(*Crowd);
+	People = Floor.People;
 
 	for (int32 Motion = 0; Motion < PerihelionCrowdMotionCount; ++Motion)
 	{
@@ -220,7 +203,6 @@ bool UPerihelionCrowdPart::Lay()
 	// Every person onto their body's mesh, on their track, wearing their look.
 	PhonesByTrack.SetNum(CrowdMotion::TrackCount);
 	PersonDraws.SetNum(People.Num());
-	const TArray<int32> PlayedTracks = CrowdMotion::TracksOf(People);
 	TArray<TArray<FTransform>> Transforms;
 	TArray<TArray<int32>> Tracks;
 	TArray<TArray<int32>> Owners;
@@ -231,7 +213,7 @@ bool UPerihelionCrowdPart::Lay()
 	for (int32 Index = 0; Index < People.Num(); ++Index)
 	{
 		const int32 Draw = DrawOf(People[Index]);
-		const int32 Track = PlayedTracks[Index];
+		const int32 Track = Floor.Tracks[Index];
 		Transforms[Draw].Add(PersonTransform(Index));
 		Tracks[Draw].Add(CrowdMotion::KindIndexOf(Track));
 		Owners[Draw].Add(Index);
@@ -297,11 +279,7 @@ void UPerihelionCrowdPart::ApplySwitches()
 
 FTransform UPerihelionCrowdPart::PersonTransform(const int32 Person) const
 {
-	const CrowdLayout::FPerson& Of = People[Person];
-	const double Scale = Of.Height / Crowd->Bodies[Of.Body].HeightMetres;
-	const FRotator Turn(0.0, FacingStageYaw - Of.Facing, 0.0);
-
-	return FTransform(Turn, StageSpace::Position(Of.Position), FVector(Of.Build * Scale, (0.5 + 0.5 * Of.Build) * Scale, Scale));
+	return FStandingCrowd::Placement(People[Person], *Crowd);
 }
 
 void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)

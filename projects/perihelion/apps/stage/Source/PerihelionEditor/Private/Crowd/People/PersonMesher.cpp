@@ -307,6 +307,13 @@ namespace Perihelion::PersonMesher
 						}, Bones.FindBoneIndex(TEXT("spine_04")));
 					}
 
+					if (Part.OffHand)
+					{
+						Relieve(*Weights, Vertex, 1.0 - Part.OffHand(At), [&Bones](const int32 Bone) {
+							return HangsFrom(Bones, Bone, TEXT("hand_"));
+						}, Bones.FindBoneIndex(At.X > 0.0 ? TEXT("lowerarm_l") : TEXT("lowerarm_r")));
+					}
+
 					if (Part.InHand)
 					{
 						Relieve(*Weights, Vertex, 1.0 - Part.InHand(At), [&Bones](const int32 Bone) {

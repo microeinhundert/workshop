@@ -162,6 +162,16 @@ namespace Perihelion::PropsLayout
 	PERIHELION_API FVector Console();
 
 	/**
+	 * How high the rail along the top of a section of barrier lies, its middle, metres.
+	 */
+	inline constexpr double BarricadeRailHeight = 1.127;
+
+	/**
+	 * Half that rail's thickness, metres.
+	 */
+	inline constexpr double BarricadeRailRadius = 0.028;
+
+	/**
 	 * The point between the performer's ears as they play: bent over the decks, where their skeleton has it on average
 	 * through the groove. What lights them, pins them or sounds to them aims here.
 	 */

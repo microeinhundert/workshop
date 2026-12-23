@@ -29,6 +29,12 @@ namespace Perihelion::PerformerMotion
 		constexpr int32 LookUpBeats = 2;
 
 		/**
+		 * The share of a change in which the hand comes into the way up over the head, and as much in which it leaves
+		 * it.
+		 */
+		constexpr double RaiseJoin = 0.2;
+
+		/**
 		 * The beat a decision last changed at or before a show beat: a whole beat, or the cheer's start or end within
 		 * the act.
 		 */
@@ -94,6 +100,28 @@ namespace Perihelion::PerformerMotion
 		Layers[static_cast<int32>(ELayer::LookUp)] = Layer(EPerihelionPerformerMove::LookUp, Beats, FMath::Lerp(Before.bLooksUp ? 1.0 : 0.0, Now.bLooksUp ? 1.0 : 0.0, Eased), false);
 		Layers[static_cast<int32>(ELayer::FadingHands)] = Layer(Before.Hands, Beats, bAreHandsChanging ? 1.0 : 0.0, true);
 		Layers[static_cast<int32>(ELayer::Hands)] = Layer(Now.Hands, Beats, bAreHandsChanging ? Eased : 1.0, true);
+
+		if (bAreHandsChanging && (Now.Hands == EPerihelionPerformerMove::HandUp || Before.Hands == EPerihelionPerformerMove::HandUp))
+		{
+			// The hand goes up by the way recorded for it, and down the same way: into it out of the first pose, along
+			// it, and into the second.
+			const double Share = (Beats - Changed) / ChangeBeats;
+			const double Way = FMath::SmoothStep(0.0, 1.0, Share);
+			const FPoseLayer Raise = Layer(EPerihelionPerformerMove::RaiseHand, Now.Hands == EPerihelionPerformerMove::HandUp ? Way : 1.0 - Way, 1.0, true);
+			FPoseLayer& Fading = Layers[static_cast<int32>(ELayer::FadingHands)];
+			FPoseLayer& Hands = Layers[static_cast<int32>(ELayer::Hands)];
+
+			if (Share < 0.5)
+			{
+				Hands = Raise;
+				Hands.Weight = FMath::SmoothStep(0.0, RaiseJoin, Share);
+			}
+			else
+			{
+				Fading = Raise;
+				Hands.Weight = FMath::SmoothStep(1.0 - RaiseJoin, 1.0, Share);
+			}
+		}
 
 		return Layers;
 	}

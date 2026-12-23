@@ -2,6 +2,7 @@
 #include "Animation/MirrorDataTable.h"
 #include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"
+#include "Logging/StructuredLog.h"
 
 #include "Crowd/CrowdAnimation.h"
 #include "Crowd/CrowdCast.h"
@@ -9,10 +10,12 @@
 #include "Crowd/CrowdReflection.h"
 #include "Crowd/CrowdSkeleton.h"
 #include "Crowd/People/PeopleMaterials.h"
+#include "CrowdSettlement.h"
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Performer/PerformerCast.h"
 #include "PerihelionCrowd.h"
+#include "PerihelionGenerateLog.h"
 #include "PerihelionPerformer.h"
 
 namespace Perihelion::CrowdStep
@@ -133,6 +136,20 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection, T
 			(bHoldsPhone ? Body.PhoneAnimation : Body.Animation) = Animation.GetValue();
 		}
 	}
+
+	// Everyone in a place of their own, where nothing their motion does goes through a neighbour or a barrier.
+	const CrowdSettlement::FSettled Settled = CrowdSettlement::Settle(Crowd);
+	UE_LOGFMT(LogPerihelionGenerate, Display, "Crowd: {People} people settled, moved {Mean} m on average and {Farthest} m at most.", Settled.Places.Num(), Settled.MeanMove, Settled.FarthestMove);
+
+	if (!Settled.Unsettled.IsEmpty())
+	{
+		const FPerihelionCrowdPlace& First = Settled.Places[Settled.Unsettled[0]];
+
+		return MakeError(FString::Printf(TEXT("%d of the crowd find no place where their motion passes through nobody: the deepest goes %.1f cm into a neighbour or a barrier. The first stands at x %.2f, z %.2f on track %d."), Settled.Unsettled.Num(),
+			Settled.Deepest, First.X, First.Z, First.Track));
+	}
+
+	Crowd.Places = Settled.Places;
 
 	// The performer at the decks: a body of their own on the crowd's skeleton, in its materials.
 	TValueOrError<USkeletalMesh*, FString> PerformerMesh = CrowdMeshes::Write(Context, TEXT("SKM_Performer"), Cast.Performer.Meshes->Near, Cast.Bones, Skeleton, Materials.GetValue(), false);

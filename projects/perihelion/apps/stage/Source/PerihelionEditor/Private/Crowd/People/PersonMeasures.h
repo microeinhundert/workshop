@@ -67,6 +67,22 @@ namespace Perihelion
 		double UnderTop(const FVector& Point) const;
 
 		/**
+		 * How far a point belongs to a forearm in a long sleeve, 0 to 1: its skin and its cuff stay with the forearm
+		 * together, and only the hand past the cuff bends.
+		 */
+		double InCuff(const FVector& Point) const;
+
+		/**
+		 * How much of the arms' hold on a point of the top it keeps, 0 to 1: all of it on a sleeve, none on the trunk.
+		 */
+		double ArmHold(const FVector& Point) const;
+
+		/**
+		 * Whether a point lies by the armhole of a tank top, where a strap ends on the shoulder.
+		 */
+		bool IsByArmhole(const FVector& Point) const;
+
+		/**
 		 * Whether the clothes hide a point of the skin, deep enough that no move bares it.
 		 */
 		bool IsHidden(const FVector& Point) const;

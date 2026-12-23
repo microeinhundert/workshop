@@ -216,7 +216,7 @@ namespace Perihelion::PropsLayout
 
 	FVector PerformerHead()
 	{
-		return FVector(0.0, BoothRiserTop + 1.623, -3.063);
+		return FVector(0.0, BoothRiserTop + 1.623, -3.093);
 	}
 
 	FMonitorStack MonitorStack(const int32 Side)

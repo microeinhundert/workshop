@@ -80,7 +80,8 @@ namespace Perihelion
 				break;
 			case ETop::LongSleeve:
 			case ETop::Hoodie:
-				Sleeve = FMath::Min(PastWrist(At) - 0.4, OnArm(At));
+				// As it hangs the sleeve slides two centimetres down, and has to end where the hand does not bend it.
+				Sleeve = FMath::Min(PastWrist(At) + 1.6, OnArm(At));
 				break;
 			case ETop::Tank:
 				// Straps over the shoulders: round the arm's root and a deeper collar.
@@ -97,9 +98,29 @@ namespace Perihelion
 		return Point.Z < Origin.Z + HeadForm::NeckCut ? FMath::Max(0.0, -TopCut(Point)) : 0.0;
 	}
 
+	double FPersonMeasures::InCuff(const FVector& Point) const
+	{
+		const bool bIsSleeved = Design.Top == ETop::LongSleeve || Design.Top == ETop::Hoodie;
+
+		return bIsSleeved && OnArm(Left(Point)) > 0.0 ? 1.0 - FMath::SmoothStep(2.0, 3.8, PastWrist(Point)) : 0.0;
+	}
+
+	double FPersonMeasures::ArmHold(const FVector& Point) const
+	{
+		return FMath::SmoothStep(-1.7, 2.3, OnArm(Left(Point)));
+	}
+
+	bool FPersonMeasures::IsByArmhole(const FVector& Point) const
+	{
+		return Design.Top == ETop::Tank && Point.Z > Joints.Shoulder.Z - 17.0 && FMath::Abs(Point.X) > Joints.Shoulder.X - 7.5;
+	}
+
 	bool FPersonMeasures::IsHidden(const FVector& Point) const
 	{
-		const bool bIsUnderTop = UnderTop(Point) > 6.0;
+		// A cuff turns with the hand over it, a short sleeve with the arm that goes up and a strap with the trunk the
+		// arm leaves, so the skin ends just inside.
+		const double Inside = IsByArmhole(Point) ? 1.0 : PastWrist(Point) > -8.0 ? 1.5 : Point.Z > Joints.Shoulder.Z - 12.0 ? 4.0 : 6.0;
+		const bool bIsUnderTop = UnderTop(Point) > Inside;
 		const double LegHem = Design.bWearsShorts ? Joints.Knee.Z + 6.0 : Joints.Ankle.Z - 2.0;
 
 		return bIsUnderTop || (Point.Z < Hem() + 6.0 && Point.Z > LegHem + 3.0 && FMath::Abs(Point.X) < 30.0) || Point.Z < Joints.Ankle.Z + 1.0;
