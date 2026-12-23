@@ -83,7 +83,7 @@ namespace Perihelion::SurfaceMaterials
 			const FGraphValue GivesWay = Graph.SmoothStep(0.42, 0.58, BroadGrain);
 
 			/**
-			 * One channel of the wear: the coating worn through, soles' scuffs or tape.
+			 * One channel of the wear: the coating worn through, or soles' scuffs.
 			 */
 			const auto Wear = [&](const auto Channel) {
 				return Graph.Switch(TEXT("UsesWear"), false, Graph.Lerp(WearHere.Channel(Channel), WearThere.Channel(Channel), GivesWay), Graph.Constant(0.0));
@@ -95,7 +95,9 @@ namespace Perihelion::SurfaceMaterials
 			const FGraphValue Inlay = Graph.Switch(TEXT("UsesPattern"), false, Pattern.Channel(TextureChannel::Green), None);
 			const FGraphValue Worn = Wear(TextureChannel::Red);
 			const FGraphValue Scuff = Wear(TextureChannel::Green) * 0.7;
-			const FGraphValue Tape = Wear(TextureChannel::Blue);
+
+			// Tape comes off a roll of one width, so it is read at its own size alone, and is not laid everywhere.
+			const FGraphValue Tape = Graph.Switch(TEXT("UsesWear"), false, WearHere.Channel(TextureChannel::Blue) * (1.0 - GivesWay), None);
 
 			const SurfaceGraph::FSurfaceLook Weathered = SurfaceGraph::Weathered(Graph, *Textures[0], *Textures[1], OwnMetres,
 				{
