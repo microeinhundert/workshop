@@ -13,7 +13,7 @@ namespace Perihelion::CrowdLayout
 		 * The density the crowd thins to far from the barrier, relative like the crush's: `DensityScale` makes people a
 		 * square metre of both.
 		 */
-		constexpr double BackDensity = 0.85;
+		constexpr double BackDensity = 0.83;
 
 		/**
 		 * How much denser than that the crowd stands in the crush right at the barrier.
@@ -166,12 +166,12 @@ namespace Perihelion::CrowdLayout
 		 * Hair: black and the browns, blonde, grey, a few red.
 		 */
 		constexpr FSwatch Hairs[] = {
-			{FLinearColor(0.012, 0.010, 0.009), 0.34},
+			{FLinearColor(0.012, 0.010, 0.009), 0.24},
 			{FLinearColor(0.035, 0.022, 0.014), 0.30},
-			{FLinearColor(0.090, 0.055, 0.030), 0.16},
-			{FLinearColor(0.360, 0.270, 0.150), 0.12},
+			{FLinearColor(0.090, 0.055, 0.030), 0.23},
+			{FLinearColor(0.360, 0.270, 0.150), 0.14},
 			{FLinearColor(0.300, 0.290, 0.280), 0.05},
-			{FLinearColor(0.240, 0.075, 0.030), 0.03},
+			{FLinearColor(0.240, 0.075, 0.030), 0.04},
 		};
 
 		/**
@@ -215,6 +215,26 @@ namespace Perihelion::CrowdLayout
 				}
 
 				return true;
+			}
+
+			/**
+			 * Calls a function with everyone in the cells within a number of cells of a point's.
+			 */
+			void ForEachNear(const FVector2D Point, const int32 Around, const TFunctionRef<void(int32 Index)> Call) const
+			{
+				const int32 Column = ColumnOf(Point.X);
+				const int32 Row = RowOf(Point.Y);
+
+				for (int32 Along = FMath::Max(0, Row - Around); Along <= FMath::Min(CellRows - 1, Row + Around); ++Along)
+				{
+					for (int32 Across = FMath::Max(0, Column - Around); Across <= FMath::Min(CellColumns - 1, Column + Around); ++Across)
+					{
+						for (const int32 Index : Cells[Along * CellColumns + Across])
+						{
+							Call(Index);
+						}
+					}
+				}
 			}
 
 			/**
@@ -320,7 +340,7 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
-		 * Dresses a person: skin, hair, top, bottom, and how far sleeves and legs reach.
+		 * Colours a person: skin, hair, top and bottom.
 		 */
 		void Dress(const FRandomStream& Stream, FPerson& Person)
 		{
@@ -333,10 +353,74 @@ namespace Perihelion::CrowdLayout
 			SetColour(Person, EPerihelionCrowdLook::HairRed, Draw(Stream, Hairs));
 			SetColour(Person, EPerihelionCrowdLook::TopRed, Draw(Stream, Tops));
 			SetColour(Person, EPerihelionCrowdLook::BottomRed, Draw(Stream, Bottoms));
+		}
 
-			const double Sleeves = Stream.GetFraction();
-			Person.Look[static_cast<int32>(EPerihelionCrowdLook::SleeveLength)] = Sleeves < 0.14 ? 0.0f : Sleeves < 0.72 ? 0.5f : 1.0f;
-			Person.Look[static_cast<int32>(EPerihelionCrowdLook::LegLength)] = Stream.GetFraction() < 0.18 ? 0.0f : 1.0f;
+		/**
+		 * How far away someone of the same body still stands beside a person, metres.
+		 */
+		constexpr double DoubleReach = 2.5;
+
+		/**
+		 * How far away a neighbour stands who could be touched, metres: nobody's double comes this close.
+		 */
+		constexpr double ArmsReach = 0.95;
+
+		/**
+		 * How often a person changes clothes before they join the floor looking like someone in sight after all.
+		 */
+		constexpr int32 MostChanges = 24;
+
+		/**
+		 * How far away someone who looks the same altogether, in hair and top as well, still catches the eye, metres.
+		 */
+		constexpr double AlikeReach = 4.5;
+
+		/**
+		 * Whether two people wear a colour of the look alike: within an eighth of a channel, as the eye sees it.
+		 */
+		bool IsAlike(const FPerson& First, const FPerson& Second, const EPerihelionCrowdLook Red)
+		{
+			const int32 Index = static_cast<int32>(Red);
+
+			for (int32 Channel = Index; Channel < Index + 3; ++Channel)
+			{
+				if (FMath::Abs(FMath::Pow(First.Look[Channel], 1.0f / 2.2f) - FMath::Pow(Second.Look[Channel], 1.0f / 2.2f)) > 0.125f)
+				{
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		/**
+		 * Gives a dressed person who joins the floor a body, so nobody stands beside their double: the one whose
+		 * nearest wearer stands farthest, those far enough drawn between. Returns whether nobody in sight then looks
+		 * the same altogether.
+		 */
+		bool Embody(const FRandomStream& Stream, const FFloorGrid& Grid, const TArray<FPerson>& People, FPerson& Person, const int32 BodyCount)
+		{
+			const FVector2D Point(Person.Position.X, Person.Position.Z);
+			TArray<double, TInlineAllocator<16>> Merits;
+			Merits.Init(DoubleReach, BodyCount);
+
+			Grid.ForEachNear(Point, FMath::CeilToInt32(AlikeReach / CellSize), [&](const int32 Index) {
+				const FPerson& Other = People[Index];
+				const double Distance = FVector2D::Distance(Point, FVector2D(Other.Position.X, Other.Position.Z));
+				const bool bIsAlike = Distance < AlikeReach && IsAlike(Person, Other, EPerihelionCrowdLook::TopRed) && IsAlike(Person, Other, EPerihelionCrowdLook::HairRed);
+				// Someone who looks the same altogether counts as standing right here wherever in sight.
+				Merits[Other.Body] = FMath::Min(Merits[Other.Body], bIsAlike ? 0.0 : Distance);
+			});
+
+			Person.Body = 0;
+
+			for (int32 Body = 0; Body < BodyCount; ++Body)
+			{
+				Merits[Body] += Merits[Body] > 0.0 ? Stream.FRandRange(0.0, 0.05) : 0.0;
+				Person.Body = Merits[Body] > Merits[Person.Body] ? Body : Person.Body;
+			}
+
+			return Merits[Person.Body] > ArmsReach;
 		}
 
 		/**
@@ -473,12 +557,18 @@ namespace Perihelion::CrowdLayout
 				FPerson& Person = People.AddDefaulted_GetRef();
 				Person.Position = FVector(Point.X, FloorHeight(Point.Y), Point.Y);
 				Person.Group = Group;
-				Person.Body = Stream.RandRange(0, BodyHeights.Num() - 1);
+				bool bIsTheirOwn = false;
+
+				for (int32 Change = 0; Change < MostChanges && !bIsTheirOwn; ++Change)
+				{
+					Dress(Stream, Person);
+					bIsTheirOwn = Embody(Stream, Grid, People, Person, BodyHeights.Num());
+				}
+
 				Person.Height = FMath::Clamp(Normal(Stream, BodyHeights[Person.Body], HeightDeviation), BodyHeights[Person.Body] - 0.2, BodyHeights[Person.Body] + 0.2);
 				Person.Build = FMath::Clamp(Normal(Stream, 1.0, BuildDeviation), 0.88, 1.16);
 				Person.bHoldsPhone = Stream.GetFraction() < PhoneShare;
 				Person.Facing = Stream.GetFraction() < LookingAroundShare ? Stream.FRandRange(-180.0, 180.0) : FacingStage(Point.X, Point.Y) + Normal(Stream, 0.0, WatchingSpread);
-				Dress(Stream, Person);
 				Grid.Add(Person, People.Num() - 1);
 			}
 
@@ -526,7 +616,6 @@ namespace Perihelion::CrowdLayout
 			Dress(Stream, Person);
 			SetColour(Person, EPerihelionCrowdLook::TopRed, CrewBlack);
 			SetColour(Person, EPerihelionCrowdLook::BottomRed, CrewBlack);
-			Person.Look[static_cast<int32>(EPerihelionCrowdLook::LegLength)] = 1.0f;
 		}
 
 		return People;
