@@ -83,6 +83,14 @@ describe('house/no-stringified-thrown-value', () => {
         name: 'the typed failure of a call that has an option for the thrown value',
       },
       {
+        code: moduleOf('AsyncResult.matchWithError(result, { onDefect: HANDLER, onError, onInitial, onSuccess })', '(defect, failure) => describe(String(failure))'),
+        name: 'the typed result a handler gets beside the thrown value',
+      },
+      {
+        code: moduleOf('Effect.effectify(readFile, onError, HANDLER)', 'function (thrown, passed) { return describe(String(passed)); }'),
+        name: 'the arguments a handler gets beside the thrown value',
+      },
+      {
         code: moduleOf('Stream.fromReadableStream({ evaluate: HANDLER, onError })', '(text) => open(String(text))'),
         name: 'another option',
       },

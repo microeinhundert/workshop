@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { containsNode, parentOfType, type PropertyNode } from '../../shared/lib/node-types.ts';
 import { globalReferences, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
@@ -125,8 +126,8 @@ const isThrownHandler = (references: References, node: ESTree.Node): boolean => 
 };
 
 /**
- * Whether an expression is the thrown value a handler around it gets: the handler's own parameter, not a part taken out
- * of it.
+ * Whether an expression is the thrown value a handler around it gets: the handler's first parameter, not a part taken
+ * out of it, and none of the typed values some handlers get beside it.
  */
 const isThrownValue = (sourceCode: SourceCode, references: References, node: ESTree.Node): boolean => {
   return pipe(
@@ -134,8 +135,8 @@ const isThrownValue = (sourceCode: SourceCode, references: References, node: EST
     Option.flatMap((variable) => {
       return Array.head(variable.defs);
     }),
-    Option.filter(({ name, node: handler, type }) => {
-      return type === 'Parameter' && name.parent === handler;
+    Option.filter(({ name, node: handler }) => {
+      return isFunctionLike(handler) && containsNode(Array.head(handler.params), name);
     }),
     Option.exists(({ node: handler }) => {
       return isThrownHandler(references, handler);
