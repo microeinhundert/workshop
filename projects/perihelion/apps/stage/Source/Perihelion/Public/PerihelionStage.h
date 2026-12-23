@@ -55,6 +55,12 @@ public:
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
 
+	/**
+	 * Has the next tick show the desk's frame again though it has not changed, for a part that shows it another way
+	 * from then on.
+	 */
+	void ShowAgain();
+
 	/** Lets every part build itself from the Generator's assets. */
 	virtual void OnConstruction(const FTransform& Transform) override;
 

@@ -5,6 +5,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
+#include "ConfettiCannons.h"
 #include "FrontOfHouse.h"
 #include "PropsLayout.h"
 #include "StageAssets.h"
@@ -121,6 +122,7 @@ void UPerihelionPropsPart::Build()
 	NewInstancedPiece(TEXT("VerticalFoggers"), *this, StageAssets::VerticalFoggerMesh, SmokeMachinesOf(SmokeMachines::EKind::VerticalFogger));
 	NewInstancedPiece(TEXT("FanGenerators"), *this, StageAssets::FanGeneratorMesh, SmokeMachinesOf(SmokeMachines::EKind::FanGenerator));
 	NewInstancedPiece(TEXT("FogMachines"), *this, StageAssets::FogMachineMesh, SmokeMachinesOf(SmokeMachines::EKind::FogMachine));
+	NewInstancedPiece(TEXT("ConfettiCannons"), *this, StageAssets::ConfettiCannonMesh, Placements(ConfettiCannons::Cannons()));
 	NewInstancedPiece(PropsLayout::LaserProjectorsPiece, *this, StageAssets::LaserProjectorMesh, PropsLayout::LaserProjectors());
 
 	// The front-of-house position in the audience, with its lamps' light on the desks and the hands over them.

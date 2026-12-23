@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "ShowFrame.h"
 #include "SmokePlume.h"
 
 /**
@@ -227,6 +228,11 @@ namespace Perihelion::SmokeAir
 	 * Lists a frame's puffs.
 	 */
 	FSmokeLists ListsOf(TConstArrayView<SmokePlume::FPuff> Puffs);
+
+	/**
+	 * The flames and the fountains of sparks that burn in a frame, as lights that shine every way.
+	 */
+	TArray<FSmokeLight> FiresOf(const FShowFrame& Frame);
 
 	/**
 	 * The regions the screens' light on the smoke is worked out from, `StageSmokeLayout::SmokeWallRegions` of them: the

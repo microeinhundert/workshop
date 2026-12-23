@@ -56,6 +56,11 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* TurbulenceTexture = TEXT("T_Turbulence");
 
 	/**
+	 * The confetti: tissue that light shines through and film that mirrors it.
+	 */
+	inline constexpr const TCHAR* ConfettiMaterial = TEXT("M_Confetti");
+
+	/**
 	 * The finish material, parent of one instance per finish.
 	 */
 	inline constexpr const TCHAR* FinishMaterialParent = TEXT("M_Finish");
@@ -657,6 +662,11 @@ namespace Perihelion::StageAssets
 	 * A plain fog machine in its bracket.
 	 */
 	inline constexpr const TCHAR* FogMachineMesh = TEXT("SM_FogMachine");
+
+	/**
+	 * A twin-barrelled confetti cannon under a roof truss, from its clamps down.
+	 */
+	inline constexpr const TCHAR* ConfettiCannonMesh = TEXT("SM_ConfettiCannon");
 
 	/**
 	 * The front of the stage: fascia, looms, stairs, risers, deck edges.

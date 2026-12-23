@@ -2,7 +2,7 @@ import { Function, Schema, Struct } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { WireColour, WireLaserCue } from '#src/shared/api/stage-wire.ts';
-import { JetMask, Level } from '#src/shared/model/desk-measures.ts';
+import { ConfettiPieces, JetMask, Level } from '#src/shared/model/desk-measures.ts';
 import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
 import { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
@@ -148,6 +148,8 @@ const WireEffectCue = Schema.optionalKey(
  */
 const WireEffects = EffectsState.mapFields(
   Struct.evolve({
+    confetti: Function.constant(WireEffectCue),
+    confettiPieces: Function.constant(deskOptional('ConfettiPieces', ConfettiPieces)),
     flameLevel: Function.constant(deskOptional('FlameLevel', Level)),
     flames: Function.constant(WireEffectCue),
     jetMask: Function.constant(deskOptional('JetMask', JetMask)),
@@ -158,6 +160,8 @@ const WireEffects = EffectsState.mapFields(
   }),
 ).pipe(
   Schema.encodeKeys({
+    confetti: 'Confetti',
+    confettiPieces: 'ConfettiPieces',
     flameLevel: 'FlameLevel',
     flames: 'Flames',
     jetMask: 'JetMask',

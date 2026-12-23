@@ -137,6 +137,33 @@ describe('Shader findings about files', () => {
     ]);
   });
 
+  it('pass a vertex factory, whose functions carry the names the engine asks for and whose last include is the engine’s stand-ins for the rest', () => {
+    const found = shaderReports({
+      'Shaders/BarVertexFactory.ush': unindent`
+        #include "/Engine/Private/VertexFactoryCommon.ush"
+
+        #include "/Project/Perihelion/StageBar.ush"
+
+        /**
+         * How the engine's passes draw the bars.
+         */
+
+        StructuredBuffer<float3> BarPlaces;
+
+        float3 VertexFactoryGetWorldNormal(uint Bar)
+        {
+        \treturn BarPlaces[Bar] * StageBarWidth;
+        }
+
+        #include "/Engine/Private/VertexFactoryDefaultInterface.ush"
+      `,
+      'Shaders/Second.usf': '/**\n * Draws a bar.\n */\n\nfloat3 Main()\n{\n\treturn VertexFactoryGetWorldNormal(0);\n}\n',
+      'Shaders/StageBar.ush': BAR,
+    });
+
+    assert.deepStrictEqual(found, []);
+  });
+
   it('report a constant written as a macro that no #if reads, and one that is neither static nor const', () => {
     const found = declarationReports('#define STAGE_BAR_COUNT 8\n#define STAGE_BAR_AREA(Width) ((Width) * 2.0)\nfloat StageBarLevel = 1.0;');
 

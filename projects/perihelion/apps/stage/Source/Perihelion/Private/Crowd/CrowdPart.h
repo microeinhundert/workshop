@@ -52,6 +52,14 @@ public:
 	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/**
+	 * Who stands where on the floor; nobody before the crowd is laid.
+	 */
+	TConstArrayView<Perihelion::CrowdLayout::FPerson> Laid() const
+	{
+		return People;
+	}
+
+	/**
 	 * Applies the crowd's console switches (`Perihelion.Crowd.Show`, `.RayTracing`, `.Close`) to what the part drew.
 	 */
 	void ApplySwitches();

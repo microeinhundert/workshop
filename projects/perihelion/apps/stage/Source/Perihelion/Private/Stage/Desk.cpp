@@ -196,6 +196,11 @@ namespace Perihelion
 			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving || bAreExposuresMoving;
 		}
 
+		if (bIsShowMoving)
+		{
+			FollowConfetti();
+		}
+
 		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way and a shot an effect
 		// device fired change what the stage shows.
 		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bWereDevicesShowing))
@@ -390,6 +395,18 @@ namespace Perihelion
 
 		MomentDevices = Taken;
 		TakenSeconds = Transport.Seconds;
+
+		if (Confetti.IsJump(Transport.Seconds))
+		{
+			Confetti.Clear();
+		}
+
+		FollowConfetti();
+	}
+
+	void FDesk::FollowConfetti()
+	{
+		Confetti.Follow(ShowStateAt(Transport.Seconds).Effects.Devices.Confetti, Transport.Seconds, Heads.ClockAt(SinceStep));
 	}
 
 	FEffectDevicesState FDesk::AgedDevices(FEffectDevicesState Devices, const double DeviceSeconds) const
@@ -412,6 +429,8 @@ namespace Perihelion
 		{
 			Devices.SmokeMachines[Machine].Earlier = EffectDevices::ShotBefore(Firings[EffectDevices::FirstSmokeShot + Machine], DeviceSeconds);
 		}
+
+		Devices.Confetti = Confetti.Shown(Devices.Confetti, DeviceSeconds);
 
 		return Devices;
 	}

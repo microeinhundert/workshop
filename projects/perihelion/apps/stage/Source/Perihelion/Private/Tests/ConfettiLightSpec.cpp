@@ -1,0 +1,112 @@
+#include "Misc/AutomationTest.h"
+
+#include "Components/PrimitiveComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+
+#include "Confetti/ConfettiComponent.h"
+#include "Confetti/ConfettiLight.h"
+#include "PerihelionStage.h"
+#include "Score.h"
+#include "VenueLayout.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * What lights the confetti beside the beams, and what the renderer is told of its pieces.
+ */
+BEGIN_DEFINE_SPEC(FConfettiLightSpec, "Perihelion.ConfettiLight", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * The world of a case with a stage.
+ */
+UWorld* World = nullptr;
+
+/**
+ * Its stage.
+ */
+APerihelionStage* Stage = nullptr;
+
+END_DEFINE_SPEC(FConfettiLightSpec)
+
+void FConfettiLightSpec::Define()
+{
+	using namespace Perihelion;
+
+	It(TEXT("is every screen's, the flown ones' where their trusses hold them"), [this]() {
+		FShowFrame Frame = Score::FrameAt(46.0);
+		const TArray<ConfettiLight::FRegion> Before = ConfettiLight::RegionsOf(Frame);
+		double Area = 0.0;
+
+		for (const ConfettiLight::FRegion& Region : Before)
+		{
+			Area += Region.Area;
+			TestTrue(TEXT("a region faces the audience"), Region.Normal.Z > 0.99f && FMath::IsNearlyEqual(Region.Normal.Size(), 1.0f, 1e-4f));
+		}
+
+		double Screens = VenueLayout::LedWall().Width * VenueLayout::LedWall().Height;
+
+		for (const VenueLayout::FPanel& Wing : VenueLayout::Wings())
+		{
+			Screens += Wing.Width * Wing.Height;
+		}
+
+		Screens += RailCount * VenueLayout::RailScreen().Width * VenueLayout::RailScreen().Height + FlownBattenCount * VenueLayout::BattenScreen().Width * VenueLayout::BattenScreen().Height;
+		TestEqual(TEXT("All of every screen, m²"), Area, Screens, 0.01 * Screens);
+
+		Frame.Flown[FlownBattenCount - 1].Height += 1.5;
+		const TArray<ConfettiLight::FRegion> After = ConfettiLight::RegionsOf(Frame);
+		TestEqual(TEXT("A flown batten's light goes up with it, m"), static_cast<double>(After.Last().Place.Y - Before.Last().Place.Y), 1.5, 1e-3);
+		TestEqual(TEXT("and no other's"), After[0].Place, Before[0].Place);
+	});
+
+	It(TEXT("is the flames' while they burn, two rows to a flame"), [this]() {
+		TestTrue(TEXT("None at a moment without fire"), ConfettiLight::FiresOf(Score::FrameAt(40.0)).IsEmpty());
+		const TArray<FVector4f> Burning = ConfettiLight::FiresOf(Score::FrameAt(45.4));
+		TestTrue(FString::Printf(TEXT("As the drop's flames burn, %d rows"), Burning.Num()), Burning.Num() >= 2 && Burning.Num() % 2 == 0);
+
+		for (int32 Row = 1; Row < Burning.Num(); Row += 2)
+		{
+			TestTrue(TEXT("Fire is warm and bright"), Burning[Row].X > 100.0f && Burning[Row].X > Burning[Row].Z);
+			TestTrue(TEXT("and burns over the stage's lip"), Burning[Row - 1].Y > 1.0f && Burning[Row - 1].Y < 12.0f);
+		}
+	});
+
+	Describe(TEXT("The pieces on the stage"), [this]() {
+		BeforeEach([this]() {
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("ConfettiLightSpec"));
+			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			Stage = World->SpawnActor<APerihelionStage>();
+		});
+
+		AfterEach([this]() {
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+			World = nullptr;
+			Stage = nullptr;
+		});
+
+		It(TEXT("are out of ray tracing and cast no shadow"), [this]() {
+			const UPerihelionConfettiComponent* const Confetti = Stage->FindComponentByClass<UPerihelionConfettiComponent>();
+
+			if (TestNotNull(TEXT("The confetti"), Confetti))
+			{
+				TestFalse(TEXT("Ray tracing sees them"), static_cast<bool>(Confetti->bVisibleInRayTracing));
+				TestFalse(TEXT("They cast shadows"), static_cast<bool>(Confetti->CastShadow));
+				TestFalse(TEXT("They light the hall"), static_cast<bool>(Confetti->bAffectDynamicIndirectLighting));
+			}
+		});
+
+		It(TEXT("keep to the one lighting channel, since a second costs every pixel of the picture"), [this]() {
+			TArray<UPrimitiveComponent*> Pieces;
+			Stage->GetComponents(Pieces);
+
+			for (const UPrimitiveComponent* const Piece : Pieces)
+			{
+				TestTrue(*FString::Printf(TEXT("%s is in the first channel alone"), *Piece->GetName()), Piece->LightingChannels.bChannel0 && !Piece->LightingChannels.bChannel1 && !Piece->LightingChannels.bChannel2);
+			}
+		});
+	});
+}
+
+#endif

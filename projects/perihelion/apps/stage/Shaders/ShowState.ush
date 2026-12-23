@@ -147,3 +147,12 @@ FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float Ph
 	Show.Secondary = Secondary.rgb;
 	return Show;
 }
+
+/**
+ * The show from its scalars packed four to a vector, in the same order, as a compute pass takes them.
+ */
+FPerihelionShow PerihelionShowOf(float4 Scalars[5], float4 Primary, float4 Secondary)
+{
+	return PerihelionMakeShow(Scalars[0].x, Scalars[0].y, Scalars[0].z, Scalars[0].w, Scalars[1].x, Scalars[1].y, Scalars[1].z, Scalars[1].w, Scalars[2].x, Scalars[2].y, Scalars[2].z, Scalars[2].w, Scalars[3].x, Scalars[3].y, Scalars[3].z, Scalars[3].w,
+		Scalars[4].x, Scalars[4].y, Primary, Secondary);
+}

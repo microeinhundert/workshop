@@ -1,0 +1,111 @@
+#pragma once
+
+#include "/Engine/Private/OctahedralCommon.ush"
+
+#include "/Project/Perihelion/StageConfettiFall.ush"
+
+/**
+ * A piece of confetti as the pass that picks the pieces in the picture hands it to the draw (`ConfettiAir.usf`,
+ * `ConfettiVertexFactory.ush`).
+ */
+
+/**
+ * A piece in the picture. Places are in the stage's own space, centimetres.
+ */
+struct FStageConfettiShown
+{
+	/**
+	 * Its middle.
+	 */
+	float3 Place;
+
+	/**
+	 * Its number.
+	 */
+	uint Piece;
+
+	/**
+	 * Its middle in the last picture.
+	 */
+	float3 Before;
+
+	/**
+	 * How many times its size it is drawn at; 0 for none.
+	 */
+	float Scale;
+
+	/**
+	 * Along its long side and out of its face, a direction in each half.
+	 */
+	uint2 Axes;
+
+	/**
+	 * The same in the last picture.
+	 */
+	uint2 AxesBefore;
+
+	/**
+	 * What the pass has it send toward the camera, nits: red and green in the halves of the first, blue in the low half
+	 * of the second, whose high half is 1 where that is all its light and the engine adds none.
+	 */
+	uint2 Shining;
+};
+
+/**
+ * A place of the stage plan, metres, in the stage's own space, centimetres (`Perihelion::StageSpace`).
+ */
+float3 StageConfettiInStage(float3 Plan)
+{
+	return 100.0 * float3(-Plan.z, Plan.x, Plan.y);
+}
+
+/**
+ * A direction of the stage plan in the stage's own space.
+ */
+float3 StageConfettiDirection(float3 Plan)
+{
+	return float3(-Plan.z, Plan.x, Plan.y);
+}
+
+/**
+ * A direction in one number.
+ */
+uint StageConfettiFolded(float3 Direction)
+{
+	const uint2 Halves = uint2(round((UnitVectorToOctahedron(Direction) * 0.5 + 0.5) * 65535.0));
+	return Halves.x | Halves.y << 16;
+}
+
+/**
+ * The direction of such a number.
+ */
+float3 StageConfettiUnfolded(uint Folded)
+{
+	return OctahedronToUnitVector(float2(Folded & 0xffff, Folded >> 16) / 65535.0 * 2.0 - 1.0);
+}
+
+/**
+ * A piece for the draw, from how it lies and how it lay in the last picture, what it shines with, nits, and whether
+ * that is all its light.
+ */
+FStageConfettiShown StageConfettiPacked(FStageConfettiPose Pose, FStageConfettiPose Last, uint Piece, float Scale, float3 Shining, bool bIsSpeck)
+{
+	const uint3 Halves = f32tof16(min(Shining, 60000.0));
+	FStageConfettiShown Shown;
+	Shown.Place = StageConfettiInStage(Pose.Place);
+	Shown.Piece = Piece;
+	Shown.Before = StageConfettiInStage(Last.Place);
+	Shown.Scale = Scale;
+	Shown.Axes = uint2(StageConfettiFolded(StageConfettiDirection(Pose.Lengthwise)), StageConfettiFolded(StageConfettiDirection(Pose.Face)));
+	Shown.AxesBefore = uint2(StageConfettiFolded(StageConfettiDirection(Last.Lengthwise)), StageConfettiFolded(StageConfettiDirection(Last.Face)));
+	Shown.Shining = uint2(Halves.x | Halves.y << 16, Halves.z | uint(bIsSpeck) << 16);
+	return Shown;
+}
+
+/**
+ * What a piece of the picture shines with, nits, and in the last component 1 where that is all its light.
+ */
+float4 StageConfettiShiningOf(FStageConfettiShown Shown)
+{
+	return float4(f16tof32(uint3(Shown.Shining.x & 0xffff, Shown.Shining.x >> 16, Shown.Shining.y & 0xffff)), Shown.Shining.y >> 16);
+}

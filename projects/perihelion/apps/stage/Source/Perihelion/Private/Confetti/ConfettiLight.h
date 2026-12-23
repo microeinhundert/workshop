@@ -1,0 +1,48 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "ShowFrame.h"
+
+/**
+ * What lights the confetti in a frame beside the heads' beams, as its passes read it (`Shaders/ConfettiLight.usf`):
+ * plain data laid out as the shader's structures are. Positions are metres on the stage plan.
+ */
+namespace Perihelion::ConfettiLight
+{
+	/**
+	 * A region of the LED wall, a wing or a flown screen as the shader reads it (`FConfettiRegion`).
+	 */
+	struct FRegion
+	{
+		/**
+		 * Its middle.
+		 */
+		FVector3f Place = FVector3f::ZeroVector;
+
+		/**
+		 * How large it is, square metres.
+		 */
+		float Area = 0.0f;
+
+		/**
+		 * The way it faces.
+		 */
+		FVector3f Normal = FVector3f::ForwardVector;
+
+		/**
+		 * How wide it is.
+		 */
+		float Wide = 1.0f;
+	};
+
+	/**
+	 * Every screen region by region, the flown ones where the frame's trusses hold them.
+	 */
+	TArray<FRegion> RegionsOf(const FShowFrame& Frame);
+
+	/**
+	 * The flames and the fountains that burn in a frame, two rows to each: where its light comes from, and its candela.
+	 */
+	TArray<FVector4f> FiresOf(const FShowFrame& Frame);
+}

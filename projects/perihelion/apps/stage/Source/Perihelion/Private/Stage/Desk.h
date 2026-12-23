@@ -14,6 +14,7 @@
 #include "PerihelionViewCommand.h"
 #include "Score.h"
 #include "ShowFrame.h"
+#include "Stage/ConfettiMemory.h"
 #include "Stage/Programmer.h"
 
 namespace Perihelion
@@ -206,6 +207,11 @@ namespace Perihelion
 		void TakeShots(bool bIsJump);
 
 		/**
+		 * Has the desk remember the confetti cannons as the show's moment has them.
+		 */
+		void FollowConfetti();
+
+		/**
 		 * The devices with each shot the transport's moment holds aged to a reading of the devices' clock, seconds:
 		 * running on while the desk holds, standing under a capture's hold.
 		 */
@@ -280,6 +286,11 @@ namespace Perihelion
 		 * The devices' firings up to then, in `EffectDevices::ShotsOf`'s order.
 		 */
 		TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount> Firings;
+
+		/**
+		 * The confetti cannons' last shots, which outlive the show's start over.
+		 */
+		FConfettiMemory Confetti;
 
 		/**
 		 * The View last commanded with the watcher's zoom, turn and tilt, the turn within half a circle either way.

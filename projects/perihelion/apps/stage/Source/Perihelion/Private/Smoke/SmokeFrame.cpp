@@ -2,6 +2,8 @@
 
 #include "Algo/Sort.h"
 
+#include "EffectDevices.h"
+#include "PropsLayout.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::SmokeAir
@@ -178,6 +180,33 @@ namespace Perihelion::SmokeAir
 		}, Lists.Listed);
 
 		return Lists;
+	}
+
+	TArray<FSmokeLight> FiresOf(const FShowFrame& Frame)
+	{
+		const TArray<FVector> Units = PropsLayout::PyroJets();
+		TArray<FSmokeLight> Fires;
+
+		/**
+		 * Adds a light from over a flame unit, where it shines at all.
+		 */
+		const auto Add = [&Fires, &Units](const int32 Unit, const double Up, const double Lumens, const double Kelvin) {
+			if (Lumens > 0.0 && Units.IsValidIndex(Unit))
+			{
+				const FLinearColor Candelas = EffectDevices::BlackBodyColor(Kelvin) * static_cast<float>(Lumens / (4.0 * UE_DOUBLE_PI));
+				Fires.Add({.Apex = FVector3f(Units[Unit] + FVector(0.0, Up, 0.0)), .Candelas = FVector3f(Candelas.R, Candelas.G, Candelas.B)});
+			}
+		};
+
+		for (int32 Unit = 0; Unit < FlameUnitCount; ++Unit)
+		{
+			const EffectDevices::FFlameBurn Burn = EffectDevices::FlameAt(Frame.Show.Effects.Devices.FlameUnits[Unit]);
+			Add(Unit, EffectDevices::FlameUnit.OutletHeightMetres + Burn.MiddleMetres, Burn.LuminousFlux, EffectDevices::FlameUnit.SootKelvin);
+			const FSparkMachineState& Fountain = Frame.Show.Effects.Devices.SparkMachines[Unit];
+			Add(Unit, EffectDevices::SparkMachine.OutletHeightMetres + EffectDevices::FountainMiddleAt(Fountain), EffectDevices::FountainFluxAt(Fountain), EffectDevices::SparkMachine.BurningKelvin);
+		}
+
+		return Fires;
 	}
 
 	TConstArrayView<FSmokeRegion> ScreenRegions()

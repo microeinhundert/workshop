@@ -1,6 +1,6 @@
 ---
 title: Program the whole Stage
-description: Set the beat, the Act, the colours and the Cue every light follows, and fire the flames and the CO2 jets.
+description: Set the beat, the Act, the colours and the Cue every light follows, and fire the flames, the CO2 jets, the smoke machines and the confetti.
 ---
 
 `SetShow` programs what everything on the Stage is worked out from. Change one field here and hundreds of heads change with it, except for what you programmed on them yourself.
@@ -77,6 +77,14 @@ To fire them now, read `Seconds` from [the state](/docs/remote-control/state) an
 ## Fill the Stage with smoke
 
 `SmokeColumns` throws six columns of smoke straight up along the Stage's lip, and `SmokeBed` lays a bed of it over the deck from upstage and the wings. Both fire like the flames, with a `StartSeconds`. The smoke needs time: a column stands after about ten seconds and hangs for most of a minute after its machine stops, so fire it before the moment it is for.
+
+## Fire the confetti
+
+`Confetti` fires the twelve cannons under the roof, all at once, and `ConfettiPieces` says how many pieces they throw. The pieces take a minute and more to come down, so keep the Stage bright while they fall: a piece shows only where light reaches it. They stay on the ground until you fire the cannons again, also when the Show starts over. A jump to another moment sweeps them away.
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --confetti-at 12 --confetti-pieces 250000
+```
 
 ## Call a Cue
 

@@ -1,0 +1,76 @@
+#pragma once
+
+#include "/Project/Perihelion/StageConfettiFall.ush"
+
+/**
+ * What the pieces of confetti are cut from, and what light does with it: read by their material, for the light the
+ * engine works out, and by the pass that lights them with the heads' beams (`ConfettiAir.usf`), so a piece is the same
+ * slip of tissue in both. The figures are those of `projects/perihelion/docs/research/confetti.md#the-look`.
+ */
+
+/**
+ * What a piece is cut from.
+ */
+struct FStageConfettiStock
+{
+	/**
+	 * 1 for film coated with metal, 0 for tissue.
+	 */
+	float Film;
+
+	/**
+	 * The share of the light on its face that it throws back: tissue every way, film as a mirror.
+	 */
+	float3 Back;
+
+	/**
+	 * The share that comes out of its other side.
+	 */
+	float3 Through;
+};
+
+/**
+ * The two numbers of a piece's own that say what it is cut from and how it is creased.
+ */
+float2 StageConfettiKind(int Piece)
+{
+	return float2(StageConfettiChance(Piece, 2), StageConfettiChance(Piece + 104729, 3));
+}
+
+/**
+ * What such a piece is cut from: white tissue lets through twice what it throws back, so a piece shines most with the
+ * light behind it; a third of the tissue is dyed gold, more saturated in the light that comes through, and the film is
+ * half gold and half silver.
+ */
+FStageConfettiStock StageConfettiStockOf(float2 Kind)
+{
+	const float Dyed = step(0.66, Kind.y);
+	FStageConfettiStock Stock;
+	Stock.Film = step(1.0 - StageConfettiFilmShare, Kind.x);
+	Stock.Back = lerp(0.33 * lerp(1.0, float3(0.95, 0.62, 0.16), Dyed), lerp(float3(0.9, 0.91, 0.92), float3(1.0, 0.72, 0.3), step(0.5, Kind.y)), Stock.Film);
+	Stock.Through = 0.62 * lerp(1.0, float3(0.92, 0.5, 0.07), Dyed) * (1.0 - Stock.Film);
+	return Stock;
+}
+
+/**
+ * How bright a piece is toward the camera by a light that lays a lux on a surface square to its rays, nits: `ToLight`
+ * and `ToCamera` are unit directions from the piece and `Face` the one out of it.
+ */
+float3 StageConfettiShine(FStageConfettiStock Stock, float3 Face, float3 ToLight, float3 ToCamera)
+{
+	const float Lit = dot(Face, ToLight);
+	const float Seen = dot(Face, ToCamera);
+	const bool bIsBacklit = Lit * Seen < 0.0;
+
+	if (Stock.Film < 0.5)
+	{
+		return (bIsBacklit ? Stock.Through : Stock.Back) * abs(Lit) / PI;
+	}
+
+	// Film is a mirror, curled a little: it flashes as its face stands halfway between the light and the camera, and
+	// is dark otherwise.
+	const float Spread = 0.0081;
+	const float Halfway = dot(Face, normalize(ToLight + ToCamera));
+	const float Off = Halfway * Halfway * (Spread - 1.0) + 1.0;
+	return bIsBacklit ? 0.0 : Stock.Back * Spread / (4.0 * PI * Off * Off * max(abs(Seen), 0.1));
+}

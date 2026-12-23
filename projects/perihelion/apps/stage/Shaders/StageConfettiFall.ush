@@ -1,0 +1,421 @@
+#pragma once
+
+/**
+ * How a piece of confetti goes from its cannon to where it lies (`projects/perihelion/docs/research/confetti.md`). A
+ * piece cannot be thrown: what leaves a barrel is one slug of pieces and air that swallows the still air before it and
+ * is spent after some metres. There each piece is on its own: it spins about its long side, which lies level, glides
+ * off square to it as fast as it sinks, and rides air that moves as fast as it does. The C++ compiles this same text
+ * for the Specs (`Perihelion::ConfettiFall`), so it is written in what HLSL and C++ share. Positions are the stage
+ * plan's, metres, times seconds since the shot.
+ */
+
+/**
+ * How long one step of the fall is. The place of a piece is worked out step by step from the shot on, so one moment of
+ * a shot is one picture, however it was come to.
+ */
+static const float StageConfettiStep = 0.1;
+
+/**
+ * A piece's length: the show's standard cut.
+ */
+static const float StageConfettiLength = 0.055;
+
+/**
+ * Its width.
+ */
+static const float StageConfettiWidth = 0.017;
+
+/**
+ * The share of the pieces that are metal-coated film, the rest tissue: one part in four.
+ */
+static const float StageConfettiFilmShare = 0.25;
+
+/**
+ * A full turn, radians.
+ */
+static const float StageConfettiFullTurn = 6.2831853;
+
+/**
+ * How fast the slug leaves the barrel, metres a second.
+ */
+static const float StageConfettiMuzzleSpeed = 35.0;
+
+/**
+ * How fast the slug still is where the pieces begin to fall out of it.
+ */
+static const float StageConfettiSpentSpeed = 1.5;
+
+/**
+ * How wide the slug has opened, as a share of its way: a jet widens to a fifth of its way on every side, and this is a
+ * deviation, half of that.
+ */
+static const float StageConfettiWidening = 0.1;
+
+/**
+ * The mass of still air a slug has swallowed after a metre of its way, a third of what fills its cone, kilograms.
+ */
+static const float StageConfettiSwallowed = 0.0503;
+
+/**
+ * How high the hall's air goes round: from the floor to the grid under the roof.
+ */
+static const float StageConfettiAirHeight = 24.0;
+
+/**
+ * What a piece is.
+ */
+struct FStageConfettiTraits
+{
+	/**
+	 * 1 for metal-coated film, 0 for tissue.
+	 */
+	float Film;
+
+	/**
+	 * How fast it sinks, metres a second.
+	 */
+	float Sinks;
+
+	/**
+	 * How fast it glides along its heading.
+	 */
+	float Glides;
+
+	/**
+	 * How often it turns about its long side, a second.
+	 */
+	float Turns;
+
+	/**
+	 * When it falls out of its slug.
+	 */
+	float Freed;
+};
+
+/**
+ * How a piece lies in the air or on the ground.
+ */
+struct FStageConfettiPose
+{
+	/**
+	 * Its middle.
+	 */
+	float3 Place;
+
+	/**
+	 * Along its long side, of unit length.
+	 */
+	float3 Lengthwise;
+
+	/**
+	 * Out of its face, of unit length.
+	 */
+	float3 Face;
+};
+
+/**
+ * Where a piece is, and since when it has lain there.
+ */
+struct FStageConfettiPiece
+{
+	/**
+	 * Its middle.
+	 */
+	float3 Place;
+
+	/**
+	 * The step it landed with, 0 while it is in the air.
+	 */
+	int Landed;
+};
+
+/**
+ * A number well mixed from another (O'Neill's permuted congruential generator).
+ */
+uint StageConfettiMixed(uint Value)
+{
+	const uint State = Value * 747796405 + 0xac564b05;
+	const uint Word = ((State >> ((State >> 28) + 4)) ^ State) * 277803737;
+	return (Word >> 22) ^ Word;
+}
+
+/**
+ * A number of a piece's own in [0, 1), another for each of the sixteen things that may be asked of it.
+ */
+float StageConfettiChance(int Piece, int Thing)
+{
+	return float(StageConfettiMixed(uint(Piece) * 16 + uint(Thing)) >> 8) / 16777216.0;
+}
+
+/**
+ * A number spread as a Gaussian of deviation one, from two even ones; none is further out than two and a half.
+ */
+float StageConfettiSpread(float First, float Second)
+{
+	return min(sqrt(-2.0 * log(max(First, 1e-6))), 2.5) * cos(StageConfettiFullTurn * Second);
+}
+
+/**
+ * How far a slug of a mass has come, metres along its aim: it shares its push with the air it swallows, so its speed is
+ * the muzzle's over one and that air's mass over its own.
+ */
+float StageConfettiWay(float Seconds, float Load)
+{
+	const float Drag = StageConfettiSwallowed / Load;
+	const float Still = StageConfettiMuzzleSpeed * max(Seconds, 0.0);
+	float Way = min(Still, pow(4.0 * Still / Drag, 0.25));
+
+	for (int Try = 0; Try < 4; ++Try)
+	{
+		Way -= (Way + 0.25 * Drag * Way * Way * Way * Way - Still) / (1.0 + Drag * Way * Way * Way);
+	}
+
+	return Way;
+}
+
+/**
+ * When a slug of a mass has slowed so far that the pieces begin to fall out of it.
+ */
+float StageConfettiSpentAt(float Load)
+{
+	const float Drag = StageConfettiSwallowed / Load;
+	const float Way = pow((StageConfettiMuzzleSpeed / StageConfettiSpentSpeed - 1.0) / Drag, 1.0 / 3.0);
+	return (Way + 0.25 * Drag * Way * Way * Way * Way) / StageConfettiMuzzleSpeed;
+}
+
+/**
+ * What a piece is, by its number. One in a hundred is a clump of pieces that stick, which drops.
+ */
+FStageConfettiTraits StageConfettiTraitsOf(int Piece, float Load)
+{
+	const float Spread = StageConfettiSpread(StageConfettiChance(Piece, 0), StageConfettiChance(Piece, 1));
+	FStageConfettiTraits Traits;
+	Traits.Film = step(1.0 - StageConfettiFilmShare, StageConfettiChance(Piece, 2));
+	const float IsClump = step(0.99, StageConfettiChance(Piece, 3));
+	Traits.Sinks = lerp(lerp(0.35 + 0.08 * Spread, 0.5 + 0.1 * Spread, Traits.Film), 1.5 + 0.2 * Spread, IsClump);
+	Traits.Glides = lerp(lerp(0.4, 0.55, Traits.Film) * (1.0 + 0.2 * StageConfettiSpread(StageConfettiChance(Piece, 1), StageConfettiChance(Piece, 0))), 0.2, IsClump);
+	Traits.Turns = lerp(5.0 + 0.7 * Spread, 6.5 + 1.0 * Spread, Traits.Film);
+	Traits.Freed = StageConfettiSpentAt(Load) * lerp(0.5, 1.2, StageConfettiChance(Piece, 4));
+	return Traits;
+}
+
+/**
+ * The way a piece heads on the level, radians: chance at first, and it wanders by some tens of degrees in as many
+ * seconds.
+ */
+float StageConfettiHeading(int Piece, float Seconds)
+{
+	const float First = StageConfettiFullTurn * StageConfettiChance(Piece, 5);
+	const float Second = StageConfettiFullTurn * StageConfettiChance(Piece, 6);
+	return First + 0.35 * sin((0.5 + 0.4 * StageConfettiChance(Piece, 7)) * Seconds + Second) + 0.9 * sin((0.06 + 0.07 * StageConfettiChance(Piece, 7)) * Seconds + 2.0 * Second);
+}
+
+/**
+ * One of the bodies of air that go round between the floor and the roof: it rises along one line and sinks along the
+ * next. `Wave` is their way across the hall, in radians a metre on the level.
+ */
+float3 StageConfettiRoll(float3 Point, float WaveX, float WaveZ, float Phase, float Speed)
+{
+	const float Across = WaveX * Point.x + WaveZ * Point.z + Phase;
+	const float Number = sqrt(WaveX * WaveX + WaveZ * WaveZ);
+	const float Height = 0.5 * StageConfettiFullTurn * saturate(Point.y / StageConfettiAirHeight);
+	const float Level = Speed * cos(Across) * cos(Height) * 0.5 * StageConfettiFullTurn / (StageConfettiAirHeight * Number * Number);
+	return float3(Level * WaveX, Speed * sin(Across) * sin(Height), Level * WaveZ);
+}
+
+/**
+ * One eddy among those: air that slides to and fro along `Way`, square to the way its wave runs.
+ */
+float3 StageConfettiEddy(float3 Point, float3 Wave, float3 Way, float Phase)
+{
+	return sin(dot(Wave, Point) + Phase) * Way;
+}
+
+/**
+ * How the hall's air moves at a point (`projects/perihelion/docs/research/hall-air.md`): bodies as wide as the hall is
+ * high rise over the warm audience and sink beside it, smaller eddies turn in them, and all of it drifts off the stage.
+ */
+float3 StageConfettiAir(float3 Point, float Seconds)
+{
+	float3 Sum = float3(0.0, 0.0, 0.07);
+	Sum = Sum + StageConfettiRoll(Point, 0.21, 0.09, 0.4 + 0.021 * Seconds, 0.3);
+	Sum = Sum + StageConfettiRoll(Point, -0.08, 0.27, 2.1 - 0.027 * Seconds, 0.26);
+	Sum = Sum + StageConfettiRoll(Point, 0.29, -0.2, 4.4 + 0.034 * Seconds, 0.2);
+	Sum = Sum + StageConfettiEddy(Point, float3(0.52, 0.31, -0.44), float3(0.06, 0.09, 0.134), 0.7 + 0.11 * Seconds);
+	Sum = Sum + StageConfettiEddy(Point, float3(-0.7, 0.42, 0.63), float3(0.085, -0.045, 0.124), 3.0 - 0.16 * Seconds);
+	Sum = Sum + StageConfettiEddy(Point, float3(0.9, -1.1, 0.8), float3(0.1, 0.11, 0.039), 5.2 + 0.23 * Seconds);
+	Sum = Sum + StageConfettiEddy(Point, float3(1.7, 0.6, -1.9), float3(-0.05, 0.095, -0.015), 1.3 - 0.31 * Seconds);
+	return Sum;
+}
+
+/**
+ * A direction square to another of unit length.
+ */
+float3 StageConfettiAside(float3 Way)
+{
+	return normalize(cross(Way, abs(Way.y) < 0.9 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)));
+}
+
+/**
+ * Where a piece is in its slug: it left the barrel within the blast's thirtieth of a second, some keep up with the
+ * slug's front and some trail it, and the air that rolls up round its rim makes it a cauliflower rather than a ball.
+ */
+float3 StageConfettiInSlug(int Piece, float3 Muzzle, float3 Aim, float Load, float Seconds)
+{
+	const float Lag = StageConfettiChance(Piece, 8);
+	const float Way = StageConfettiWay(Seconds - 0.03 * StageConfettiChance(Piece, 9), Load) * (1.0 - 0.45 * Lag * Lag);
+	const float Turned = StageConfettiFullTurn * StageConfettiChance(Piece, 10);
+	const float Off = min(sqrt(-2.0 * log(max(StageConfettiChance(Piece, 11), 1e-6))), 2.5);
+	const float Seed = Muzzle.x * 1.7 + Muzzle.z * 2.3;
+	const float Rolled = 1.0 + 0.22 * sin(3.0 * Turned + Seed + 2.0 * Lag) + 0.14 * sin(5.0 * Turned - 2.0 * Seed + 7.0 * Lag);
+	const float3 Side = StageConfettiAside(Aim);
+	const float3 Over = cross(Aim, Side);
+	const float Radius = 0.03 + StageConfettiWidening * Way * Off * Rolled;
+	return Muzzle + Way * (1.0 + 0.06 * Rolled) * Aim + Radius * (cos(Turned) * Side + sin(Turned) * Over);
+}
+
+/**
+ * How fast a piece goes that has fallen out of its slug: with the hall's air, along its heading and down, and at first
+ * with what is left of the push behind it.
+ */
+float3 StageConfettiVelocity(int Piece, FStageConfettiTraits Traits, float3 Place, float3 Aim, float Seconds)
+{
+	const float Alone = max(Seconds - Traits.Freed, 0.0);
+	const float Falls = 1.0 - exp(-4.0 * Alone);
+	const float Heading = StageConfettiHeading(Piece, Seconds);
+	const float3 Gliding = float3(Falls * Traits.Glides * cos(Heading), -Falls * Traits.Sinks, Falls * Traits.Glides * sin(Heading));
+	return Falls * StageConfettiAir(Place, Seconds) + Gliding + StageConfettiSpentSpeed * exp(-0.8 * Alone) * Aim;
+}
+
+/**
+ * Where a piece in the air gets to: from where it was at a time, some moments on. From one step to the next this is the
+ * fall itself, and within a step it is where the piece is between the two.
+ */
+float3 StageConfettiCarried(int Piece, float3 Place, float3 Muzzle, float3 Aim, float Load, float Seconds, float Moments)
+{
+	const FStageConfettiTraits Traits = StageConfettiTraitsOf(Piece, Load);
+
+	if (Seconds + Moments <= Traits.Freed)
+	{
+		return StageConfettiInSlug(Piece, Muzzle, Aim, Load, Seconds + Moments);
+	}
+
+	if (Seconds < Traits.Freed)
+	{
+		const float3 Leaves = StageConfettiInSlug(Piece, Muzzle, Aim, Load, Traits.Freed);
+		return Leaves + (Seconds + Moments - Traits.Freed) * StageConfettiVelocity(Piece, Traits, Leaves, Aim, Traits.Freed);
+	}
+
+	return Place + Moments * StageConfettiVelocity(Piece, Traits, Place, Aim, Seconds);
+}
+
+/**
+ * How far a person's body reaches round its axis, metres, at a height that is a share of theirs: the head, the
+ * shoulders and the trunk down to the hips. Below those a piece falls beside the legs.
+ */
+float StageConfettiBody(float Share)
+{
+	const float InHead = 1.0 - (Share - 0.935) * (Share - 0.935) / (0.065 * 0.065);
+	const float Head = 0.1 * sqrt(max(InHead, 0.0));
+	const float Shoulders = lerp(0.23, 0.07, saturate((Share - 0.8) / 0.07));
+	const float Trunk = lerp(0.17, Shoulders, saturate((Share - 0.6) / 0.15)) * step(0.45, Share);
+	return Share > 0.87 ? Head : Trunk;
+}
+
+/**
+ * Where a piece that would go into a person goes instead: tissue has no hold on hair or a shoulder that dances, so it
+ * slides off over the body's surface and falls on beside it. `Foot` is where the person stands.
+ */
+float3 StageConfettiRound(float3 Before, float3 Next, float3 Foot, float Height)
+{
+	// Shoulders are half as wide again as a chest is deep, and the crowd looks down the hall.
+	const float Deeper = 1.5;
+	const float Reaches = StageConfettiBody((Next.y - Foot.y) / Height);
+	const float AsideX = Next.x - Foot.x;
+	const float AsideZ = Deeper * (Next.z - Foot.z);
+	const float Off = sqrt(AsideX * AsideX + AsideZ * AsideZ);
+
+	if (Off >= Reaches)
+	{
+		return Next;
+	}
+
+	const float Out = min(Reaches - Off, 0.06);
+	const float WayX = Off > 1e-3 ? AsideX / Off : 1.0;
+	const float WayZ = Off > 1e-3 ? AsideZ / Off : 0.0;
+	return float3(Next.x + Out * WayX, Reaches - Off > Out ? max(Next.y, Before.y - 0.008) : Next.y, Next.z + Out * WayZ / Deeper);
+}
+
+/**
+ * Where a piece is after a step that took it from one place to another, over ground of a height at each: on the ground
+ * once it has come down to it. One that meets a riser's or a console's side goes on down along it.
+ */
+FStageConfettiPiece StageConfettiLanded(float3 Before, float3 Next, float GroundBefore, float GroundNext, int Step)
+{
+	FStageConfettiPiece Piece;
+	Piece.Place = Next;
+	Piece.Landed = 0;
+
+	if (Next.y > GroundNext)
+	{
+		return Piece;
+	}
+
+	const bool bIsAside = Before.y < GroundNext - 0.05;
+	const float Ground = bIsAside ? GroundBefore : GroundNext;
+	Piece.Place = bIsAside ? float3(Before.x, Next.y, Before.z) : Next;
+
+	if (Piece.Place.y <= Ground)
+	{
+		Piece.Place.y = Ground;
+		Piece.Landed = Step;
+	}
+
+	return Piece;
+}
+
+/**
+ * How a piece lies at a time, from where it is and the step it landed with.
+ */
+FStageConfettiPose StageConfettiPoseOf(int Piece, float3 Place, int Landed, float Load, float Seconds)
+{
+	const FStageConfettiTraits Traits = StageConfettiTraitsOf(Piece, Load);
+	const float LandedAt = float(Landed) * StageConfettiStep;
+	const float Moment = Landed > 0 ? min(Seconds, LandedAt) : Seconds;
+	const float Heading = StageConfettiHeading(Piece, Moment);
+	const float3 Ahead = float3(cos(Heading), 0.0, sin(Heading));
+
+	// No slip is cut and creased quite evenly, so each holds its long side a few degrees off level, and rocks on it.
+	const float Tilt = 0.44 * StageConfettiChance(Piece, 9) - 0.22 + 0.1 * sin(1.1 * Moment + StageConfettiFullTurn * StageConfettiChance(Piece, 12));
+	const float3 Level = normalize(float3(-Ahead.z, Tilt, Ahead.x));
+	const float Angle = StageConfettiFullTurn * (StageConfettiChance(Piece, 13) + Traits.Turns * Moment);
+
+	// In the slug a piece is flung about; it takes one to three turns to settle into its spin.
+	const float Settled = saturate((Moment - Traits.Freed) * Traits.Turns * 0.5);
+	const float Flung = StageConfettiFullTurn * (StageConfettiChance(Piece, 14) + 11.0 * Moment);
+	const float Up = 2.0 * StageConfettiChance(Piece, 15) - 1.0;
+	const float3 Loose = float3(sqrt(1.0 - Up * Up) * cos(Flung), Up, sqrt(1.0 - Up * Up) * sin(Flung));
+	FStageConfettiPose Pose;
+	Pose.Lengthwise = normalize(lerp(Loose, Level, Settled) + float3(0.0, 1e-3, 0.0));
+	const float3 Broad = normalize(Ahead - dot(Ahead, Pose.Lengthwise) * Pose.Lengthwise + float3(1e-4, 0.0, 0.0));
+	Pose.Face = cos(Angle) * cross(Broad, Pose.Lengthwise) + sin(Angle) * Broad;
+	Pose.Place = Place;
+
+	if (Landed == 0)
+	{
+		// Its way bows twice in every turn, slowest as it is broadside to it.
+		Pose.Place = Place + Settled * (0.008 * cos(2.0 * Angle) * float3(0.0, 1.0, 0.0) + 0.006 * sin(2.0 * Angle) * Ahead);
+		return Pose;
+	}
+
+	// On the ground it lies within a few millimetres of flat, either face up; one in ten rests on another and leans.
+	const float Leaning = StageConfettiChance(Piece, 12) < 0.1 ? 0.14 + 0.25 * StageConfettiChance(Piece, 14) : 0.05 * StageConfettiChance(Piece, 14);
+	const float LeansTo = StageConfettiFullTurn * StageConfettiChance(Piece, 15);
+	const float3 Resting = (Pose.Face.y < 0.0 ? -1.0 : 1.0) * normalize(float3(Leaning * cos(LeansTo), 1.0, Leaning * sin(LeansTo)));
+	const float Rests = saturate((Seconds - LandedAt) / 0.12);
+	Pose.Face = normalize(lerp(Pose.Face, Resting, Rests));
+	Pose.Lengthwise = normalize(Pose.Lengthwise - dot(Pose.Lengthwise, Pose.Face) * Pose.Face);
+	const float Lifted = 0.5 * StageConfettiLength * abs(Pose.Lengthwise.y) + 0.5 * StageConfettiWidth * abs(cross(Pose.Face, Pose.Lengthwise).y);
+	Pose.Place.y = Place.y + Lifted + 0.0008 + 0.0025 * StageConfettiChance(Piece, 13);
+	return Pose;
+}

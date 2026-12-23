@@ -47,3 +47,8 @@ export const TrussHeight = Schema.Finite.check(between(0, 30)).pipe(Schema.brand
  * right.
  */
 export const JetMask = Schema.Int.check(between(0, 63)).pipe(Schema.brand('JetMask'));
+
+/**
+ * How many pieces of confetti the cannons throw together, 0 to a million.
+ */
+export const ConfettiPieces = Schema.Int.check(between(0, 1_000_000)).pipe(Schema.brand('ConfettiPieces'));

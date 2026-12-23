@@ -13,7 +13,7 @@
  * materials and Niagara systems they place as the actor is spawned, so it needs every step that writes one; the crowd
  * and the performer load theirs when the game starts.
  */
-PERIHELION_GENERATOR_STEP(StageMap, Perihelion::StepOrder::Map, StageHaze, Props, Venue, Hall, FixtureBeams, LaserBeams, Motes, StageSmoke, EffectSystems)
+PERIHELION_GENERATOR_STEP(StageMap, Perihelion::StepOrder::Map, StageHaze, Props, Venue, Hall, FixtureBeams, LaserBeams, Motes, StageSmoke, Confetti, EffectSystems)
 {
 	using namespace Perihelion;
 

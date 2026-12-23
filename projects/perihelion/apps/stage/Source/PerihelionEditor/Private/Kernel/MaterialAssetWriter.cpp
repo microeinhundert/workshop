@@ -17,6 +17,23 @@ namespace Perihelion
 	namespace
 	{
 		/**
+		 * Sets how the engine lights a material. Where the graph says so pixel by pixel, the setter refuses the value
+		 * that means it, so the property is written itself, as the editor's details panel does.
+		 */
+		void SetShadingModel(UMaterial& Material, const EMaterialShadingModel Model)
+		{
+			if (Model < MSM_NUM)
+			{
+				Material.SetShadingModel(Model);
+				return;
+			}
+
+			const FByteProperty* const Property = FindFProperty<FByteProperty>(UMaterial::StaticClass(), TEXT("ShadingModel"));
+			checkf(Property, TEXT("UMaterial has no ShadingModel."));
+			Property->SetPropertyValue_InContainer(&Material, static_cast<uint8>(Model));
+		}
+
+		/**
 		 * Creates the material asset with its settings, ready for its expressions.
 		 */
 		UMaterial& NewMaterial(FGeneratorContext& Context, const FString& PackageName, const FMaterialSettings& Settings)
@@ -25,7 +42,7 @@ namespace Perihelion
 
 			Material.MaterialDomain = Settings.Domain;
 			Material.BlendMode = Settings.Blend;
-			Material.SetShadingModel(Settings.ShadingModel);
+			SetShadingModel(Material, Settings.ShadingModel);
 			Material.TranslucencyLightingMode = Settings.TranslucencyLighting;
 			Material.TwoSided = Settings.bIsTwoSided;
 			Material.bTangentSpaceNormal = Settings.bHasTangentSpaceNormal;

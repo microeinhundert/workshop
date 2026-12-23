@@ -538,6 +538,23 @@ void UPerihelionRigLightsPart::LightMotes(Motes::FMoteLights& Crossing) const
 	}
 }
 
+TArray<FVector4f> UPerihelionRigLightsPart::LitBeams() const
+{
+	constexpr int32 Rows = RigLights::BeamDataFloats / 4;
+	TArray<FVector4f> Lit;
+	Lit.Reserve(HeadBeams.Num() * Rows);
+
+	for (int32 Head = 0; Head < HeadBeams.Num(); ++Head)
+	{
+		if (HeadBeams[Head].TanHalfAngle > 0.0)
+		{
+			FMemory::Memcpy(&Lit[Lit.AddUninitialized(Rows)], &BeamData[Head * RigLights::BeamDataFloats], Rows * sizeof(FVector4f));
+		}
+	}
+
+	return Lit;
+}
+
 void UPerihelionRigLightsPart::PrepareCaches()
 {
 	if (LastStates.Num() == FixtureCount)

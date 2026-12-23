@@ -325,6 +325,11 @@ FPerihelionApi APerihelionStage::GetApi() const
 	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage}};
 }
 
+void APerihelionStage::ShowAgain()
+{
+	FrameRevision.Reset();
+}
+
 void APerihelionStage::ShowFrame()
 {
 	const uint64 Revision = Desk->Revision();

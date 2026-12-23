@@ -1,0 +1,300 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "RenderGraphResources.h"
+#include "SceneViewExtension.h"
+
+#include "Confetti/ConfettiLight.h"
+
+namespace Perihelion
+{
+	/**
+	 * The confetti as the game has it in a frame.
+	 */
+	struct FConfettiFrame
+	{
+		/**
+		 * How many pieces the last shot threw; 0 for no shot.
+		 */
+		int32 Pieces = 0;
+
+		/**
+		 * How long ago that was, seconds.
+		 */
+		double Seconds = 0.0;
+
+		/**
+		 * How many the shot before it threw; 0 for none. Its pieces lie until those of the last come down.
+		 */
+		int32 EarlierPieces = 0;
+
+		/**
+		 * How long ago that one was.
+		 */
+		double EarlierSeconds = 0.0;
+
+		/**
+		 * Where the stage stands in the world.
+		 */
+		FTransform Stage;
+
+		/**
+		 * The lit heads' beams, as `UPerihelionRigLightsPart::LitBeams` has them.
+		 */
+		TArray<FVector4f> Beams;
+
+		/**
+		 * How fast they thin in the haze, a metre.
+		 */
+		float BeamExtinction = 0.0f;
+
+		/**
+		 * The atlas of the images they carry; null where none was drawn, and no beam lights the pieces then.
+		 */
+		FTextureRenderTargetResource* Images = nullptr;
+
+		/**
+		 * How far the lights' rays run (`UPerihelionLightReach`).
+		 */
+		FTextureRenderTargetResource* Reaches = nullptr;
+
+		/**
+		 * What the smoke machines' smoke lets through of them; null while there is none in the air.
+		 */
+		FTextureRenderTargetResource* SmokeOnLights = nullptr;
+
+		/**
+		 * Every screen region by region.
+		 */
+		TArray<ConfettiLight::FRegion> Regions;
+
+		/**
+		 * What burns, two rows to a light.
+		 */
+		TArray<FVector4f> Fires;
+
+		/**
+		 * What the hall throws back of the rig's light from every way, nits.
+		 */
+		FLinearColor HallNits = FLinearColor::Black;
+
+		/**
+		 * The screens' noise.
+		 */
+		FTextureReferenceRHIRef Turbulence;
+
+		/**
+		 * The show's scalars, in the order of `ShowParameters::Scalars`.
+		 */
+		TArray<float> ShowScalars;
+
+		/**
+		 * The act's key colour.
+		 */
+		FLinearColor Primary = FLinearColor::White;
+
+		/**
+		 * Its accent colour.
+		 */
+		FLinearColor Secondary = FLinearColor::White;
+
+		/**
+		 * A full white of the screens at their master level, nits.
+		 */
+		float WhiteNits = 0.0f;
+
+		/**
+		 * Whether the engine lights every piece, however small it is seen: where a light shines that the pass knows
+		 * nothing of.
+		 */
+		bool bIsLitWhole = false;
+
+		/**
+		 * Whether the pieces in the air and on the ground are counted and logged.
+		 */
+		bool bIsCounted = false;
+	};
+
+	/**
+	 * What the confetti's pass leaves for the draw: the pieces in the picture and how many there are. Of the rendering
+	 * thread alone, shared by the pass and the component's proxy.
+	 */
+	struct FConfettiDraw
+	{
+		/**
+		 * The pieces; none where the picture has no confetti.
+		 */
+		TRefCountPtr<FRDGPooledBuffer> Shown;
+
+		/**
+		 * What the draw is told.
+		 */
+		TRefCountPtr<FRDGPooledBuffer> Arguments;
+
+		/**
+		 * Whether the last frame wrote both.
+		 */
+		bool bIsReady = false;
+	};
+
+	/**
+	 * Lets the confetti fall and finds what of it the game's picture shows (`Shaders/ConfettiAir.usf`). A piece's place
+	 * is worked out in steps of a tenth of a second from the shot on, so a shot's moment looks the same however the
+	 * show came to it; a jump takes all the steps at once.
+	 */
+	class FConfettiPass final : public FWorldSceneViewExtension
+	{
+	public:
+		/**
+		 * A pass for a world.
+		 */
+		FConfettiPass(const FAutoRegister& AutoRegister, UWorld* World);
+
+		/**
+		 * What it leaves for the draw.
+		 */
+		TSharedRef<FConfettiDraw, ESPMode::ThreadSafe> Draw() const
+		{
+			return Drawn;
+		}
+
+		/**
+		 * Takes a frame. On the game thread.
+		 */
+		void Take(FConfettiFrame&& NewFrame);
+
+		/**
+		 * Takes the people of the audience: where each stands, metres on the stage plan, and in the last component how
+		 * tall they are. On the game thread, once.
+		 */
+		void Take(TArray<FVector4f>&& NewPeople);
+
+		/**
+		 * Asks to be called once the ray-traced scene stands, until the map of the ground is drawn.
+		 */
+		ESceneViewExtensionFlags GetFlags() const override;
+
+		/**
+		 * Takes the pieces on to the frame's moment and picks those in the picture, before anything is drawn.
+		 */
+		void PreRenderView_RenderThread(FRDGBuilder& GraphBuilder, FSceneView& View) override;
+
+		/**
+		 * Draws the map of the ground.
+		 */
+		void PostTLASBuild_RenderThread(FRDGBuilder& GraphBuilder, FSceneView& View) override;
+
+		/**
+		 * Keeps how far the solid things of the picture stand, for the next picture to leave out the pieces they hide.
+		 */
+		void PreRenderTranslucencyDeferred_RenderThread(FRDGBuilder& GraphBuilder, const FSceneView& View) override;
+
+		/**
+		 * Logs the count that has come back from the graphics card.
+		 */
+		void PostRenderViewFamily_RenderThread(FRDGBuilder& GraphBuilder, FSceneViewFamily& Family) override;
+
+	private:
+		/**
+		 * One shot's pieces on the graphics card.
+		 */
+		struct FShot
+		{
+			/**
+			 * The pieces.
+			 */
+			TRefCountPtr<FRDGPooledBuffer> Pieces;
+
+			/**
+			 * How many there are.
+			 */
+			int32 Count = 0;
+
+			/**
+			 * The step they are at.
+			 */
+			int32 Step = 0;
+
+			/**
+			 * The moment they were shown at, seconds after the shot.
+			 */
+			double Seconds = 0.0;
+		};
+
+		/**
+		 * Takes a shot's pieces to a moment, from the start where the moment lies before theirs or they are another
+		 * count.
+		 */
+		void Advance(FRDGBuilder& GraphBuilder, const FSceneView& View, FShot& Shot, int32 Count, double Seconds, FRDGBufferSRV* Barrels);
+
+		/**
+		 * Whether the map of the ground is still to be drawn: the scene's triangles arrive over the first frames.
+		 */
+		bool IsGroundDue() const;
+
+		/**
+		 * What the draw reads.
+		 */
+		TSharedRef<FConfettiDraw, ESPMode::ThreadSafe> Drawn;
+
+		/**
+		 * The frame, on the rendering thread.
+		 */
+		FConfettiFrame Frame;
+
+		/**
+		 * The last shot.
+		 */
+		FShot Last;
+
+		/**
+		 * The shot before it.
+		 */
+		FShot Earlier;
+
+		/**
+		 * The farthest depth of each block of the last picture; none before the first.
+		 */
+		TRefCountPtr<IPooledRenderTarget> Covered;
+
+		/**
+		 * How many blocks that picture had across and up, the last ones in part.
+		 */
+		FVector2D CoveredBlocks = FVector2D::ZeroVector;
+
+		/**
+		 * What takes a point of the stage's own space into that picture.
+		 */
+		FMatrix StageToCovered = FMatrix::Identity;
+
+		/**
+		 * The map of the ground.
+		 */
+		TRefCountPtr<IPooledRenderTarget> Ground;
+
+		/**
+		 * The map of who stands where.
+		 */
+		TRefCountPtr<FRDGPooledBuffer> Standing;
+
+		/**
+		 * The people on the graphics card.
+		 */
+		TRefCountPtr<FRDGPooledBuffer> Audience;
+
+		/**
+		 * The people as the game handed them over, until they are on the graphics card.
+		 */
+		TArray<FVector4f> People;
+
+		/**
+		 * How many frames the pass has seen.
+		 */
+		int32 Frames = 0;
+
+		/**
+		 * The counts on their way back from the graphics card.
+		 */
+		TUniquePtr<FRHIGPUBufferReadback> Counted;
+	};
+}

@@ -39,6 +39,17 @@ namespace Perihelion::EffectDevices
 		constexpr double SparkShotSeconds = 0.5;
 
 		/**
+		 * How long a confetti cannon's valve stands open, seconds: its tank empties at once.
+		 */
+		constexpr double ConfettiShotSeconds = 0.2;
+
+		/**
+		 * How long after a shot the last pieces of confetti have come down, seconds: warm air holds a few up for
+		 * minutes.
+		 */
+		constexpr double ConfettiFallSeconds = 240.0;
+
+		/**
 		 * One lobe of the eye's colour matching functions: a Gaussian with a different width on each side of its peak,
 		 * nanometres.
 		 */
@@ -496,7 +507,7 @@ namespace Perihelion::EffectDevices
 			return IsShowing(Machine.Shot, SparksVisibleSeconds(Machine.Shot));
 		}) || Algo::AnyOf(Devices.SmokeMachines, [](const FSmokeMachineState& Machine) {
 			return IsShowing(Machine.Shot, SmokePlume::VisibleSeconds(Machine.Shot)) || IsShowing(Machine.Earlier, SmokePlume::VisibleSeconds(Machine.Earlier));
-		});
+		}) || IsShowing(Devices.Confetti.Shot, ConfettiFallSeconds);
 	}
 
 	TStaticArray<FDeviceShot*, ShotCount> ShotsOf(FEffectDevicesState& Devices)
@@ -549,6 +560,8 @@ namespace Perihelion::EffectDevices
 			const FEffectCue& Cue = Machine < SmokeColumnCount ? Cues.SmokeColumns : Cues.SmokeBed;
 			Devices.SmokeMachines[Machine] = FSmokeMachineState{.bIsArmed = Cue.bIsRunning, .Shot = ShotOf(Cue, Cue.DurationSeconds)};
 		}
+
+		Devices.Confetti = FConfettiState{.bIsArmed = Cues.Confetti.bIsRunning, .Pieces = Cues.ConfettiPieces, .Shot = ShotOf(Cues.Confetti, ConfettiShotSeconds)};
 
 		return Devices;
 	}

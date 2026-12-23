@@ -88,6 +88,12 @@ public:
 	 */
 	void LightMotes(Perihelion::Motes::FMoteLights& Crossing) const;
 
+	/**
+	 * The beams of the lit heads as they were last shown, one after another, each the numbers its shaft's instance
+	 * holds (`RigLights::BeamDataFloats`), four to a row.
+	 */
+	TArray<FVector4f> LitBeams() const;
+
 protected:
 	/**
 	 * Makes the heads' instanced meshes, their beams and their lights. The heads on rails and flown battens are posed

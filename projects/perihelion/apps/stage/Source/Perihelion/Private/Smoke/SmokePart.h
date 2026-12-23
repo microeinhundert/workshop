@@ -64,6 +64,11 @@ public:
 	 */
 	TConstArrayView<Perihelion::SmokePlume::FPuff> SmokeOf(const Perihelion::FShowFrame& Frame);
 
+	/**
+	 * What of every light's rays the smoke of a frame lets through; null while there is none in the air.
+	 */
+	UTextureRenderTarget2D* LetThrough(const Perihelion::FShowFrame& Frame);
+
 protected:
 	/**
 	 * Makes the box the smoke's picture is drawn on, hidden until there is some.

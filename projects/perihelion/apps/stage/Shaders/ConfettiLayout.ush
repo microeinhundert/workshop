@@ -1,0 +1,96 @@
+#pragma once
+
+/**
+ * The numbers the confetti's shaders share with the C++ (`Perihelion::ConfettiLayout`), so the two cannot drift apart:
+ * how many pieces a shot has at most, the map of what they come to lie on, and how they are drawn. Lengths are metres,
+ * positions the stage plan's.
+ */
+
+/**
+ * The most pieces one shot throws.
+ */
+static const int ConfettiMost = 1000000;
+
+/**
+ * The barrels under the roof: two on each of the twelve cannons. A piece leaves the barrel its number comes to by
+ * turns, so each throws its share of whatever count is thrown.
+ */
+static const int ConfettiBarrels = 24;
+
+/**
+ * The corner of the ground the pieces come down on, across and along the hall: from the drape beside the stage to
+ * behind the last row, balconies included.
+ */
+static const float ConfettiGroundLow[2] = {-46.0, -18.0};
+
+/**
+ * How large that ground is.
+ */
+static const float ConfettiGroundSpan = 92.0;
+
+/**
+ * How many texels its map of heights has along each side: one every four and a half centimetres, less than a piece is
+ * long.
+ */
+static const int ConfettiGroundTexels = 2048;
+
+/**
+ * How many cells the map of who stands where has along each side of the same ground: nine centimetres each.
+ */
+static const int ConfettiPeopleCells = 1024;
+
+/**
+ * How high the map's rays begin over the open floor and the stage: under everything the rig flies, which moves.
+ */
+static const float ConfettiGroundFrom = 6.0;
+
+/**
+ * How high they begin over the stands, whose balconies lie one over another.
+ */
+static const float ConfettiStandsFrom = 21.0;
+
+/**
+ * How far off the centre line the stands begin.
+ */
+static const float ConfettiStandsAt = 31.9;
+
+/**
+ * How far down the hall the back stands begin.
+ */
+static const float ConfettiBackStandsAt = 66.0;
+
+/**
+ * The cells of the hall's air the light on the pieces is found for, across, up and along the ground from its corner and
+ * the floor.
+ */
+static const int ConfettiCells[3] = {23, 6, 23};
+
+/**
+ * How long a cell's side is.
+ */
+static const float ConfettiCellSide = 4.0;
+
+/**
+ * How many rows of four numbers hold a head's beam (`RigLights::BeamDataFloats`).
+ */
+static const int ConfettiBeamRows = 6;
+
+/**
+ * How many words name the beams that cross a cell, a bit for each head there may be.
+ */
+static const int ConfettiBeamWords = 16;
+
+/**
+ * How many pixels wide the blocks are by which a picture's depth is kept for the next.
+ */
+static const int ConfettiCoverPixels = 4;
+
+/**
+ * How many pieces one drawn instance holds.
+ */
+static const int ConfettiPerInstance = 64;
+
+/**
+ * How many pieces one group of the compute passes works on.
+ */
+static const int ConfettiGroup = 64;

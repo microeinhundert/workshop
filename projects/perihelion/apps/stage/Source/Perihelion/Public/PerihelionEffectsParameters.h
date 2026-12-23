@@ -57,4 +57,17 @@ struct PERIHELION_API FPerihelionEffectsParameters
 	 */
 	UPROPERTY()
 	FPerihelionEffectCueParameters SmokeBed;
+
+	/**
+	 * The shot of the twelve confetti cannons under the roof. Its pieces take a minute and more to come down and lie
+	 * until another shot's come down on them.
+	 */
+	UPROPERTY()
+	FPerihelionEffectCueParameters Confetti;
+
+	/**
+	 * How many pieces of confetti the cannons throw together, 0 to 1,000,000.
+	 */
+	UPROPERTY()
+	TOptional<int32> ConfettiPieces;
 };

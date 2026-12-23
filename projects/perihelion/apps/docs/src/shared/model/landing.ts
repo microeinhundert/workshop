@@ -31,7 +31,7 @@ export const HIGHLIGHTS: readonly DocsHighlight[] = [
     title: '26 lasers',
   },
   {
-    description: 'One request changes the Act, the two colours, the screens, or fires the flames and the CO2 jets.',
+    description: 'One request changes the Act, the two colours, the screens, or fires the flames, the smoke and the confetti.',
     title: 'The whole Stage at once',
   },
   {
@@ -96,7 +96,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
         to: `${DOCS_ROUTE}/lights/lasers`,
       },
       {
-        description: 'The clock, the colours, the Cue, the flames and the CO2 jets.',
+        description: 'The clock, the colours, the Cue, the flames, the smoke and the confetti.',
         title: 'Program the whole Stage',
         to: `${DOCS_ROUTE}/lights/show`,
       },

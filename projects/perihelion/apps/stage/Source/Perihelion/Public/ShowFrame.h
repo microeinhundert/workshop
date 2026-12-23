@@ -573,6 +573,33 @@ namespace Perihelion
 	};
 
 	/**
+	 * The confetti cannons' channels, all twelve on one: their safety channel and their valves. What they threw lies on
+	 * the ground through the show's start over, so the cannons still show it, and what they threw before that.
+	 */
+	struct FConfettiState
+	{
+		/**
+		 * Whether the safety channel enables the cannons.
+		 */
+		bool bIsArmed = false;
+
+		/**
+		 * How many pieces they throw together.
+		 */
+		int32 Pieces = 0;
+
+		/**
+		 * Their last shot, whose pieces are in the air or on the ground.
+		 */
+		FDeviceShot Shot;
+
+		/**
+		 * The shot before it, whose pieces lie until those of the last come down on them.
+		 */
+		FDeviceShot Earlier;
+	};
+
+	/**
 	 * Every effect device on the stage, in `PropsLayout`'s order of their places: the jets as
 	 * `PropsLayout::Co2Nozzles`, the flame units and the spark machines as `PropsLayout::PyroJets`, the smoke machines
 	 * as `PropsLayout::SmokeMachines`. Each is a real unit's channels, a safety channel and a fire channel among them;
@@ -600,6 +627,11 @@ namespace Perihelion
 		 * centre out.
 		 */
 		TStaticArray<FSmokeMachineState, SmokeMachineCount> SmokeMachines;
+
+		/**
+		 * The confetti cannons under the roof (`ConfettiCannons`), which fire together.
+		 */
+		FConfettiState Confetti;
 	};
 
 	/**
@@ -643,6 +675,16 @@ namespace Perihelion
 		 * The bed of smoke from upstage and the wings: once, as the build before the drop begins.
 		 */
 		FEffectCue SmokeBed;
+
+		/**
+		 * The confetti cannons' one shot: once, as the drop lands.
+		 */
+		FEffectCue Confetti;
+
+		/**
+		 * How many pieces of confetti the cannons throw together.
+		 */
+		int32 ConfettiPieces = 0;
 
 		/**
 		 * The effect devices' channels, which the cues above program in the built-in show (`EffectDevices::Program`)

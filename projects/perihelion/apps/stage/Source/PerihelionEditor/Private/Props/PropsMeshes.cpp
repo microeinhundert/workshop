@@ -2,6 +2,7 @@
 
 #include "Kernel/MeshAssetWriter.h"
 #include "Props/BoothMeshes.h"
+#include "Props/ConfettiCannonMesh.h"
 #include "Props/DeviceMeshes.h"
 #include "Props/FixtureMeshes.h"
 #include "Props/FrontOfHouseMeshes.h"
@@ -30,6 +31,7 @@ namespace Perihelion::PropsMeshes
 			{.Name = StageAssets::VerticalFoggerMesh, .Slots = Finishes, .Settings = Solid, .Model = &SmokeMachineMeshes::VerticalFogger},
 			{.Name = StageAssets::FanGeneratorMesh, .Slots = Finishes, .Settings = Solid, .Model = &SmokeMachineMeshes::FanGenerator},
 			{.Name = StageAssets::FogMachineMesh, .Slots = Finishes, .Settings = Solid, .Model = &SmokeMachineMeshes::FogMachine},
+			{.Name = StageAssets::ConfettiCannonMesh, .Slots = Finishes, .Settings = Solid, .Model = &ConfettiCannonMesh::Cannon},
 			{.Name = StageAssets::PitUnitMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::PitUnit},
 			{.Name = StageAssets::BarricadeMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::Barricade},
 			{.Name = StageAssets::FrontOfHouseMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfHouseMeshes::FrontOfHouse},

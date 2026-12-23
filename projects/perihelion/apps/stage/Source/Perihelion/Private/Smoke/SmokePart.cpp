@@ -22,6 +22,7 @@
 #include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "Smoke/SmokePass.h"
+#include "Stage/ShowAgain.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
 #include "StageSmoke.h"
@@ -39,7 +40,12 @@ namespace
 	/**
 	 * Whether the machines' smoke is shown: a switch to see and to measure the stage without it.
 	 */
-	TAutoConsoleVariable<int32> SmokeShown(TEXT("Perihelion.Smoke.Show"), 1, TEXT("1 shows the smoke machines' smoke and what it does to the light, 0 leaves it out, from the next frame of the show on."));
+	int32 bIsSmokeShown = 1;
+
+	/**
+	 * The switch of `bIsSmokeShown`.
+	 */
+	FAutoConsoleVariableRef SmokeShownVariable(TEXT("Perihelion.Smoke.Show"), bIsSmokeShown, TEXT("1 shows the smoke machines' smoke and what it does to the light, 0 leaves it out."), ShowsAgain());
 
 	/**
 	 * Drawn before the heads' shafts and the lasers, which dim themselves by what of the smoke stands before them.
@@ -126,26 +132,7 @@ namespace
 				.Texel = Texel});
 		}
 
-		const TArray<FVector> Units = PropsLayout::PyroJets();
-
-		/**
-		 * Adds a light that shines every way from over a flame unit, where it shines at all.
-		 */
-		const auto Add = [&Lights, &Units](const int32 Unit, const double Up, const double Lumens, const double Kelvin) {
-			if (Lumens > 0.0 && Units.IsValidIndex(Unit))
-			{
-				Lights.Add({.Apex = FVector3f(Units[Unit] + FVector(0.0, Up, 0.0)), .Candelas = Channels(EffectDevices::BlackBodyColor(Kelvin)) * static_cast<float>(Lumens / (4.0 * UE_DOUBLE_PI))});
-			}
-		};
-
-		for (int32 Unit = 0; Unit < FlameUnitCount; ++Unit)
-		{
-			const EffectDevices::FFlameBurn Burn = EffectDevices::FlameAt(Frame.Show.Effects.Devices.FlameUnits[Unit]);
-			Add(Unit, EffectDevices::FlameUnit.OutletHeightMetres + Burn.MiddleMetres, Burn.LuminousFlux, EffectDevices::FlameUnit.SootKelvin);
-			const FSparkMachineState& Fountain = Frame.Show.Effects.Devices.SparkMachines[Unit];
-			Add(Unit, EffectDevices::SparkMachine.OutletHeightMetres + EffectDevices::FountainMiddleAt(Fountain), EffectDevices::FountainFluxAt(Fountain), EffectDevices::SparkMachine.BurningKelvin);
-		}
-
+		Lights.Append(SmokeAir::FiresOf(Frame));
 		return Lights;
 	}
 
@@ -232,7 +219,12 @@ TConstArrayView<SmokePlume::FPuff> UPerihelionSmokePart::SmokeOf(const FShowFram
 		Puffs = SmokePlume::SmokeIn(Frame.Show.Effects.Devices);
 	}
 
-	return SmokeShown.GetValueOnGameThread() != 0 ? TConstArrayView<SmokePlume::FPuff>(Puffs) : TConstArrayView<SmokePlume::FPuff>();
+	return bIsSmokeShown != 0 ? TConstArrayView<SmokePlume::FPuff>(Puffs) : TConstArrayView<SmokePlume::FPuff>();
+}
+
+UTextureRenderTarget2D* UPerihelionSmokePart::LetThrough(const FShowFrame& Frame)
+{
+	return SmokeOf(Frame).IsEmpty() ? nullptr : OnLights.Get();
 }
 
 void UPerihelionSmokePart::ShowFrame(const FShowFrame& Frame)

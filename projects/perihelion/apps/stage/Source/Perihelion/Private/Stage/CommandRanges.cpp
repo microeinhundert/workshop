@@ -1,5 +1,6 @@
 #include "Stage/CommandRanges.h"
 
+#include "ConfettiFall.h"
 #include "FixturePersonality.h"
 #include "LaserBeams.h"
 #include "Score.h"
@@ -79,6 +80,12 @@ namespace Perihelion::CommandRanges
 		 * The jet mask with every jet's bit set.
 		 */
 		constexpr uint32 AllJets = (1U << JetCount) - 1U;
+
+		/**
+		 * The most pieces of confetti a shot throws, which is what the graphics card keeps room for.
+		 */
+		constexpr double MostConfetti = 1000000.0;
+		static_assert(MostConfetti == ConfettiLayout::ConfettiMost, "The guard lets through as much confetti as the stage can let fall.");
 
 		/**
 		 * A field's declaration with a range.
@@ -210,6 +217,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Effects.FlameLevel"), 0.0, 1.0),
 				Ranged(TEXT("SetShow.Command.Effects.JetMask"), 0.0, AllJets),
+				Ranged(TEXT("SetShow.Command.Effects.ConfettiPieces"), 0.0, MostConfetti),
 
 				Ranged(TEXT("SetFixtures.Command.Fixtures[].Id"), 0.0, FixtureCount - 1.0),
 				GroupIndex(TEXT("SetFixtures.Command.Fixtures[].Index")),
@@ -226,7 +234,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Level"), 0.0, 1.0),
 			};
 
-			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed")})
+			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed"), TEXT("Confetti")})
 			{
 				AddEffect(Table, FString::Printf(TEXT("SetShow.Command.Effects.%s"), Effect));
 			}

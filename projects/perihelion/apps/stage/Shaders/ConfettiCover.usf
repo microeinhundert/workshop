@@ -1,0 +1,44 @@
+#include "/Engine/Private/Common.ush"
+#include "/Engine/Private/SceneTexturesCommon.ush"
+
+#include "/Project/Perihelion/ConfettiLayout.ush"
+
+/**
+ * The pass that keeps how far the solid things of a picture stand, for the next picture's confetti to leave out what
+ * they hide (`FConfettiPass`): people stand over most of what lies on the floor.
+ */
+
+/**
+ * The first pixel of the picture in the scene's textures.
+ */
+int2 ViewStart;
+
+/**
+ * How many pixels it has.
+ */
+int2 ViewSize;
+
+/**
+ * The farthest depth of each block of pixels, as the depth buffer holds it: the nearer the larger.
+ */
+RWTexture2D<float> Covered;
+
+/**
+ * Keeps the farthest depth of each block, `ConfettiCoverPixels` pixels wide.
+ */
+[numthreads(8, 8, 1)]
+void Cover(int2 Block : SV_DispatchThreadID)
+{
+	float Farthest = 1.0;
+
+	for (int Up = 0; Up < ConfettiCoverPixels; ++Up)
+	{
+		for (int Across = 0; Across < ConfettiCoverPixels; ++Across)
+		{
+			const int2 Pixel = min(Block * ConfettiCoverPixels + int2(Across, Up), ViewSize - 1);
+			Farthest = min(Farthest, SceneTexturesStruct.SceneDepthTexture.Load(int3(ViewStart + Pixel, 0)).r);
+		}
+	}
+
+	Covered[Block] = Farthest;
+}

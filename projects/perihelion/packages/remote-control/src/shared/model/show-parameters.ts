@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { JetMask, Level } from '#src/shared/model/desk-measures.ts';
+import { ConfettiPieces, JetMask, Level } from '#src/shared/model/desk-measures.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
 
@@ -167,6 +167,12 @@ export const EffectCue = Schema.Struct({
  * The special effects.
  */
 export const EffectsState = Schema.Struct({
+  confetti: EffectCue.annotate({
+    description: 'The shot of the twelve confetti cannons under the roof. Its pieces take a minute and more to come down, and lie until another shot’s come down on them.',
+  }).pipe(Schema.optionalKey),
+  confettiPieces: ConfettiPieces.annotate({
+    description: 'How many pieces of confetti the cannons throw together. The Show throws 500000.',
+  }).pipe(Schema.optionalKey),
   flameLevel: Level.annotate({
     description: 'The fireballs’ brightness, which lights the Stage and dims the heads: 0 is dark, 1 is full.',
   }).pipe(Schema.optionalKey),
@@ -205,7 +211,7 @@ export const ShowParameters = Schema.Struct({
     description: 'The Phrase’s Cue and how far it has come.',
   }).pipe(Schema.optionalKey),
   effects: EffectsState.annotate({
-    description: 'The flames, the sparks, the CO2 jets and the smoke machines.',
+    description: 'The flames, the sparks, the CO2 jets, the smoke machines and the confetti cannons.',
   }).pipe(Schema.optionalKey),
   palette: ShowPalette.annotate({
     description: 'The two colours the whole Stage shares.',

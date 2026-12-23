@@ -1,0 +1,324 @@
+#include "/Engine/Private/VertexFactoryCommon.ush"
+
+#include "/Project/Perihelion/ConfettiLayout.ush"
+#include "/Project/Perihelion/StageConfetti.ush"
+#include "/Project/Perihelion/StageConfettiFall.ush"
+#include "/Project/Perihelion/StageConfettiStock.ush"
+
+/**
+ * How the engine's own passes draw the confetti (`FPerihelionConfettiVertexFactory`): each piece in the picture is one
+ * quad whose corners are worked out here from how it lies, so it is lit, shadowed, blurred and fogged as every other
+ * surface is. The names are the ones the engine's shaders ask of a vertex factory.
+ */
+
+/**
+ * The pieces in the picture.
+ */
+StructuredBuffer<FStageConfettiShown> ConfettiShown;
+
+#undef GetInstanceIdFromVF
+
+/**
+ * The instance a corner belongs to, by the name the engine's shaders ask for it.
+ */
+#define GetInstanceIdFromVF(VFInput) (VFInput.InstanceId)
+
+/**
+ * What tells one corner from another: no vertex buffer is bound.
+ */
+struct FVertexFactoryInput
+{
+	/**
+	 * Which run of pieces.
+	 */
+	uint InstanceId : SV_InstanceID;
+
+	/**
+	 * Which corner of which of them.
+	 */
+	uint VertexId : SV_VertexID;
+};
+
+/**
+ * A corner as every pass needs it.
+ */
+struct FVertexFactoryIntermediates
+{
+	/**
+	 * Where it is in the stage's own space.
+	 */
+	float3 Place;
+
+	/**
+	 * Where it was in the last picture.
+	 */
+	float3 Before;
+
+	/**
+	 * Along the piece's long side.
+	 */
+	float3 Lengthwise;
+
+	/**
+	 * Out of its face.
+	 */
+	float3 Face;
+
+	/**
+	 * Where on the piece it is, 0 to 1 each way.
+	 */
+	float2 Coordinates;
+
+	/**
+	 * Two numbers of the piece's own: which stock it is cut from, and how it is creased.
+	 */
+	float2 Kind;
+
+	/**
+	 * What the pass has it shine with, nits, and in the last component 1 where that is all its light.
+	 */
+	float4 Shining;
+
+	/**
+	 * What the engine knows of the whole draw.
+	 */
+	FSceneDataIntermediates SceneData;
+};
+
+/**
+ * What the pixels are told.
+ */
+struct FVertexFactoryInterpolantsVSToPS
+{
+	/**
+	 * Along the piece's long side.
+	 */
+	float3 Lengthwise : TEXCOORD10_centroid;
+
+	/**
+	 * Out of its face.
+	 */
+	float3 Face : TEXCOORD11_centroid;
+
+#if NUM_TEX_COORD_INTERPOLATORS
+	/**
+	 * The material's coordinates, two to a vector.
+	 */
+	float4 Coordinates[(NUM_TEX_COORD_INTERPOLATORS + 1) / 2] : TEXCOORD0;
+#endif
+};
+
+/**
+ * The draw's data.
+ */
+FPrimitiveSceneData GetPrimitiveData(FVertexFactoryIntermediates Intermediates)
+{
+	return Intermediates.SceneData.Primitive;
+}
+
+/**
+ * Works a corner out.
+ */
+FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput Input)
+{
+	const FStageConfettiShown Piece = ConfettiShown[Input.InstanceId * ConfettiPerInstance + Input.VertexId / 4];
+	const float2 Corner = float2(Input.VertexId & 1, (Input.VertexId >> 1) & 1);
+	const float2 Reach = 100.0 * Piece.Scale * (Corner - 0.5) * float2(StageConfettiLength, StageConfettiWidth);
+	const float3 LengthwiseBefore = StageConfettiUnfolded(Piece.AxesBefore.x);
+	const float3 FaceBefore = StageConfettiUnfolded(Piece.AxesBefore.y);
+
+	FVertexFactoryIntermediates Intermediates;
+	Intermediates.SceneData = VF_GPUSCENE_GET_INTERMEDIATES(Input);
+	Intermediates.Lengthwise = StageConfettiUnfolded(Piece.Axes.x);
+	Intermediates.Face = StageConfettiUnfolded(Piece.Axes.y);
+	Intermediates.Place = Piece.Place + Reach.x * Intermediates.Lengthwise + Reach.y * cross(Intermediates.Face, Intermediates.Lengthwise);
+	Intermediates.Before = Piece.Before + Reach.x * LengthwiseBefore + Reach.y * cross(FaceBefore, LengthwiseBefore);
+	Intermediates.Coordinates = Corner;
+	Intermediates.Kind = StageConfettiKind(int(Piece.Piece));
+	Intermediates.Shining = StageConfettiShiningOf(Piece);
+	return Intermediates;
+}
+
+/**
+ * The corner in the stage's own space.
+ */
+float3 VertexFactoryGetInstanceSpacePosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
+{
+	return Intermediates.Place;
+}
+
+/**
+ * The same in the last picture.
+ */
+float3 VertexFactoryGetPreviousInstanceSpacePosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
+{
+	return Intermediates.Before;
+}
+
+/**
+ * The piece's own axes, its length, its width and its face.
+ */
+float3x3 VertexFactoryGetTangentToLocal(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
+{
+	return float3x3(Intermediates.Lengthwise, cross(Intermediates.Face, Intermediates.Lengthwise), Intermediates.Face);
+}
+
+/**
+ * Its axes in the world.
+ */
+float3x3 ConfettiTangentToWorld(FVertexFactoryIntermediates Intermediates)
+{
+	const float3x3 ToWorld = DFToFloat3x3(GetPrimitiveData(Intermediates).LocalToWorld);
+	return mul(float3x3(Intermediates.Lengthwise, cross(Intermediates.Face, Intermediates.Lengthwise), Intermediates.Face), ToWorld);
+}
+
+/**
+ * What a material's vertex inputs read.
+ */
+FMaterialVertexParameters GetMaterialVertexParameters(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates, float3 WorldPosition, float3x3 TangentToLocal, bool bIsPreviousFrame = false)
+{
+	FMaterialVertexParameters Result = MakeInitializedMaterialVertexParameters();
+	Result.SceneData = Intermediates.SceneData;
+	Result.WorldPosition = WorldPosition;
+	Result.PositionInstanceSpace = bIsPreviousFrame ? Intermediates.Before : Intermediates.Place;
+	Result.PositionPrimitiveSpace = Result.PositionInstanceSpace;
+	Result.TangentToWorld = ConfettiTangentToWorld(Intermediates);
+	Result.PreSkinnedPosition = Intermediates.Place;
+	Result.PreSkinnedNormal = Intermediates.Face;
+
+#if NUM_MATERIAL_TEXCOORDS_VERTEX
+	const float2 Told[4] = {Intermediates.Coordinates, Intermediates.Kind, Intermediates.Shining.xy, Intermediates.Shining.zw};
+
+	UNROLL
+	for (int Index = 0; Index < NUM_MATERIAL_TEXCOORDS_VERTEX; ++Index)
+	{
+		Result.TexCoords[Index] = Told[Index % 4];
+	}
+#endif
+
+	Result.LWCData = MakeMaterialLWCData(Result);
+	return Result;
+}
+
+/**
+ * Which primitive of the scene the draw is: the one it binds.
+ */
+uint GetPrimitiveId(FVertexFactoryInterpolantsVSToPS Interpolants)
+{
+	return 0;
+}
+
+/**
+ * The same, by the name the engine's passes ask for.
+ */
+uint VertexFactoryGetPrimitiveId(FVertexFactoryInterpolantsVSToPS Interpolants)
+{
+	return GetPrimitiveId(Interpolants);
+}
+
+/**
+ * The corner in the world, off the view.
+ */
+float4 VertexFactoryGetWorldPosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
+{
+	return TransformLocalToTranslatedWorld(Intermediates.Place, GetPrimitiveData(Intermediates).LocalToWorld);
+}
+
+/**
+ * Where it is drawn: there.
+ */
+float4 VertexFactoryGetRasterizedWorldPosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates, float4 InWorldPosition)
+{
+	return InWorldPosition;
+}
+
+/**
+ * Where light worked out at corners falls on it.
+ */
+float3 VertexFactoryGetPositionForVertexLighting(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates, float3 TranslatedWorldPosition)
+{
+	return TranslatedWorldPosition;
+}
+
+/**
+ * Where it was in the last picture, off that picture's view.
+ */
+float4 VertexFactoryGetPreviousWorldPosition(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
+{
+	return DFTransformLocalToTranslatedWorld(Intermediates.Before, GetPrimitiveData(Intermediates).PreviousLocalToWorld, ResolvedView.PrevPreViewTranslation);
+}
+
+/**
+ * The piece's face in the world.
+ */
+float3 VertexFactoryGetWorldNormal(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates)
+{
+	return ConfettiTangentToWorld(Intermediates)[2];
+}
+
+/**
+ * The ball the whole draw lies in.
+ */
+float4 VertexFactoryGetTranslatedPrimitiveVolumeBounds(FVertexFactoryInterpolantsVSToPS Interpolants)
+{
+	const FPrimitiveSceneData PrimitiveData = GetPrimitiveData(GetPrimitiveId(Interpolants));
+	return float4(DFFastToTranslatedWorld(PrimitiveData.ObjectWorldPosition, ResolvedView.PreViewTranslation), PrimitiveData.ObjectRadius);
+}
+
+/**
+ * What the pixels are told of a corner.
+ */
+FVertexFactoryInterpolantsVSToPS VertexFactoryGetInterpolantsVSToPS(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates, FMaterialVertexParameters VertexParameters)
+{
+	FVertexFactoryInterpolantsVSToPS Interpolants = (FVertexFactoryInterpolantsVSToPS)0;
+	Interpolants.Lengthwise = VertexParameters.TangentToWorld[0];
+	Interpolants.Face = VertexParameters.TangentToWorld[2];
+
+#if NUM_TEX_COORD_INTERPOLATORS
+	float2 Coordinates[NUM_TEX_COORD_INTERPOLATORS];
+	GetMaterialCustomizedUVs(VertexParameters, Coordinates);
+	GetCustomInterpolators(VertexParameters, Coordinates);
+
+	UNROLL
+	for (uint Index = 0; Index < NUM_TEX_COORD_INTERPOLATORS; ++Index)
+	{
+		if (Index % 2)
+		{
+			Interpolants.Coordinates[Index / 2].zw = Coordinates[Index];
+		}
+		else
+		{
+			Interpolants.Coordinates[Index / 2].xy = Coordinates[Index];
+		}
+	}
+#endif
+
+	return Interpolants;
+}
+
+/**
+ * What a material's pixel inputs read.
+ */
+FMaterialPixelParameters GetMaterialPixelParameters(FVertexFactoryInterpolantsVSToPS Interpolants, float4 SvPosition)
+{
+	FMaterialPixelParameters Result = MakeInitializedMaterialPixelParameters();
+
+#if NUM_TEX_COORD_INTERPOLATORS
+	UNROLL
+	for (uint Index = 0; Index < NUM_TEX_COORD_INTERPOLATORS; ++Index)
+	{
+		const float4 Pair = Interpolants.Coordinates[Index / 2];
+		Result.TexCoords[Index] = Index % 2 ? Pair.zw : Pair.xy;
+	}
+#endif
+
+	const float3 Face = normalize(Interpolants.Face);
+	const float3 Lengthwise = normalize(Interpolants.Lengthwise);
+	Result.TangentToWorld = float3x3(Lengthwise, cross(Face, Lengthwise), Face);
+	Result.UnMirrored = 1;
+	Result.TwoSidedSign = 1;
+	Result.PrimitiveId = GetPrimitiveId(Interpolants);
+	return Result;
+}
+
+#include "/Engine/Private/VertexFactoryDefaultInterface.ush"

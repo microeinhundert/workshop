@@ -50,7 +50,23 @@ _Avoid_: House lights (for the whole), ambient light, debug light
 
 **Haze**:
 The droplets the hazers keep in the **Hall**'s air, which show every light that crosses them. It is one air for all of them: here thicker and there thinner, folded and drifting, so what one beam shows of it goes on in the next.
-_Avoid_: Fog (a CO2 jet's), smoke, mist, atmosphere
+_Avoid_: Fog (a CO2 jet's), smoke (a **Smoke machine**'s), mist, atmosphere
+
+**Smoke machine**:
+One of twelve machines on the **Stage** that boil fluid into warm white smoke: six along its lip that throw it straight up as columns, and six upstage and in the wings that lay it over the deck as a bed. There is none in the roof or in the **Hall**.
+_Avoid_: Fogger, hazer (which keeps the **Haze**), smoke jet
+
+**Smoke**:
+What a **Smoke machine** throws: the **Haze**'s own droplets, a hundred times as dense. It rises, rolls up into lobes, hides what is behind it, glows only where light reaches it, and hangs for most of a minute before it thins into the **Haze**. A CO2 jet's **Fog** is another thing: cold, heavy and gone in two seconds.
+_Avoid_: Fog, steam, cloud (for the whole)
+
+**Confetti cannon**:
+One of twelve twin-barrelled cannons under the roof's trusses, over the **Stage**'s lip and the front of the audience, loaded for one shot and fired together at the **Show**'s peak.
+_Avoid_: Confetti blower (which streams), popper, launcher
+
+**Confetti**:
+The pieces of tissue and metal-coated film the **Confetti cannons** throw. Each falls by itself, spinning about its long side, for a minute and more, and stays where it lands until the next shot's pieces come down on it.
+_Avoid_: Particles, streamers, paper
 
 **Shaft**:
 A **Fixture**'s beam as the **Haze** shows it in the air, from its lens to the first solid thing in its way.
