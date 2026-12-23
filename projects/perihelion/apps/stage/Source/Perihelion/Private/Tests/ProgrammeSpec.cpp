@@ -486,6 +486,60 @@ namespace
 	}
 
 	/**
+	 * How much light the flown banks throw at a moment on a face in the crowd that is turned to the stage and a little
+	 * up, lux: each head's intensity over the square of its distance, by the slant it falls at, where the face stands
+	 * inside its beam. The place is metres in the stage plan, at the height of a face over the floor.
+	 */
+	double LightOnAFace(const Perihelion::FShowFrame& Frame, const double Across, const double Along)
+	{
+		using namespace Perihelion;
+
+		const FVector Face(Across, 1.65, Along);
+		const FVector Turned = FVector(0.0, 0.35, -1.0).GetSafeNormal();
+		double Lux = 0.0;
+
+		for (int32 Head = 0; Head < FixtureCount; ++Head)
+		{
+			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
+
+			if (!RigLayout::FlownBank(Fixture.Group).IsSet())
+			{
+				continue;
+			}
+
+			const FFixtureState& State = Frame.Fixtures[Head];
+			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
+			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
+			const FVector ToFace = Face - Pose.Pivot;
+			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToFace.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
+			Lux += Light.bIsLit && OffAxis < Light.OuterConeDegrees ? Light.Candelas / ToFace.SizeSquared() * FMath::Max(-(ToFace.GetSafeNormal() | Turned), 0.0) : 0.0;
+		}
+
+		return Lux;
+	}
+
+	/**
+	 * The mean of that light over the first forty metres of the crowd at a beat of the score, lux.
+	 */
+	double LightOnTheAudience(const double Beat)
+	{
+		const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Beat * 60.0 / Perihelion::Score::Tempo);
+		double Lux = 0.0;
+		int32 Faces = 0;
+
+		for (double Along = 14.0; Along <= 48.0; Along += 2.0)
+		{
+			for (double Across = -26.0; Across <= 26.0; Across += 2.0)
+			{
+				Lux += LightOnAFace(Frame, Across, Along);
+				++Faces;
+			}
+		}
+
+		return Lux / Faces;
+	}
+
+	/**
 	 * Whether a head is one of the four behind the middle two CO2 jets (3.65 m out, the truss's heads 1.2 m
 	 * apart), which light their plumes through act 5 and take no part in its cues.
 	 */
@@ -732,6 +786,34 @@ namespace
 					// The act's red reaches a head at nine tenths of its light, which the dimmer carries.
 					TestTrue(FString::Printf(TEXT("Every head at %.3f or more on beat %.0f"), Dimmest, Beat), Dimmest >= 0.9 / 3.0);
 					TestTrue(FString::Printf(TEXT("Every head at %.3f or less two beats after beat %.0f"), Brightest, Beat), Brightest <= 0.1);
+				}
+			});
+		});
+
+		Describe(TEXT("the audience"), [this]() {
+			It(TEXT("is lit from the front under the first cue of the opening and of the build, by 40 lux and more on its faces"), [this]() {
+				for (const double Beat : {11.5, 13.5, 75.5, 77.5})
+				{
+					const double Lux = LightOnTheAudience(Beat);
+					TestTrue(FString::Printf(TEXT("%.0f lx on the mean at beat %.1f"), Lux, Beat), Lux >= 40.0 && Lux <= 200.0);
+				}
+			});
+
+			It(TEXT("is lit by heads that turned on it and turn back in the dark"), [this]() {
+				const FPlayedLoop& Loop = PlayedLoop();
+
+				for (const double PhraseBeat : {0.0, 64.0})
+				{
+					// The front bank turns from halfway through the fifth beat of the phrase to its ninth, and back
+					// over the first five of the next.
+					const FWorst Turning = LargestOver([PhraseBeat](const int32 Step) {
+						const double Since = BeatAt(Step) - PhraseBeat;
+						return (Since > 4.6 && Since < 9.0) || (Since > 16.1 && Since < 21.0);
+					}, [&Loop](const int32 Step, const int32 Head) {
+						return RigLayout::Fixtures()[Head].Group == EFixtureGroup::FlownFront ? Loop.At(Step, Head).Light : 0.0;
+					});
+
+					TestTrue(TEXT("Turning, ") + Turning.Where(), Turning.Value <= 0.01);
 				}
 			});
 		});
