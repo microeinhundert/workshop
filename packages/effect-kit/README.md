@@ -182,7 +182,7 @@ A handler's own failure stays its answer, and a usage error never reaches a hand
 
 ### thrownError
 
-`thrownError(thrown)`: a thrown value where it is an error, none for any other, as an `Option<Error>`. It never throws, where `Predicate.isError` does on a value that refuses to be looked at, such as a revoked proxy: use it wherever a `catch` or a handler of defects asks what foreign code threw. It is in both entries.
+`thrownError(thrown)`: what a thrown value says of itself where it is an error, as an `Option` of `{ message, name }`, none for any other value. It never throws, where `Predicate.isError` does on a value that refuses to be looked at, such as a revoked proxy, and the two texts are read already, so no getter of the error runs later: use it wherever a `catch` or a handler of defects asks what foreign code threw. An error that throws for whoever reads its name or message, or gives no text for one, is none. `house/no-predicate-is-error` asks for it. It is in both entries.
 
 ### thrownText
 

@@ -1,4 +1,5 @@
-import { Array, Cause, Formatter, Function, Option, pipe, Predicate, Result, String, Tuple } from 'effect';
+import { thrownError, thrownText } from '@microeinhundert/effect-kit';
+import { Array, Cause, Function, Option, pipe, Predicate, Result, String, Struct, Tuple } from 'effect';
 
 import type { SentryException, SentryMechanism } from '#src/shared/lib/sentry-event.ts';
 import { stackFramesOf } from '#src/shared/lib/stack-frames.ts';
@@ -9,25 +10,35 @@ import { stackFramesOf } from '#src/shared/lib/stack-frames.ts';
 const MAX_LINKED_CAUSES = 5;
 
 /**
+ * What a reported value holds under a name; none where it holds nothing there, and where a look at it throws: a
+ * program may fail or die with any value, a revoked proxy too, and a report that threw in its turn would be lost.
+ */
+const heldUnder = (cause: unknown, name: string): Option.Option<unknown> => {
+  const read = Option.liftThrowable(() => {
+    return pipe(cause, Option.liftPredicate(Predicate.hasProperty(name)), Option.map(Struct.get(name)));
+  });
+
+  return pipe(read(), Option.flatten, Option.filter(Predicate.isNotUndefined));
+};
+
+/**
  * The tag of a tagged failure, when it has a non-empty one.
  */
 const tagOf = (cause: unknown): Option.Option<string> => {
-  if (!Predicate.hasProperty(cause, '_tag') || !Predicate.isString(cause._tag)) {
-    return Option.none();
-  }
-
-  return pipe(Option.some(cause._tag), Option.filter(String.isNonEmpty));
+  return pipe(heldUnder(cause, '_tag'), Option.filter(String.isString), Option.filter(String.isNonEmpty));
 };
 
 /**
  * The name of an error, when it is an error with a non-empty name.
  */
 const nameOf = (cause: unknown): Option.Option<string> => {
-  if (!Predicate.isError(cause)) {
-    return Option.none();
-  }
-
-  return pipe(Option.some(cause.name), Option.filter(String.isNonEmpty));
+  return pipe(
+    thrownError(cause),
+    Option.map(({ name }) => {
+      return name;
+    }),
+    Option.filter(String.isNonEmpty),
+  );
 };
 
 /**
@@ -47,27 +58,25 @@ const typeOf = (cause: unknown) => {
  * The text of an error: its message, or the value itself when it is no error.
  */
 const valueOf = (cause: unknown): Option.Option<string> => {
-  if (Predicate.isError(cause)) {
-    return pipe(Option.some(cause.message), Option.filter(String.isNonEmpty));
-  }
-
-  if (Predicate.isString(cause)) {
-    return Option.some(cause);
-  }
-
-  return Option.some(Formatter.format(cause));
+  return Option.match(thrownError(cause), {
+    onNone: () => {
+      return Option.some(thrownText(cause));
+    },
+    onSome: ({ message }) => {
+      return Option.liftPredicate(message, String.isNonEmpty);
+    },
+  });
 };
 
 /**
- * The stack frames of an error, nothing for a value without a stack or a stack without a frame.
+ * The stack frames of a reported value, nothing for one without a stack or a stack without a frame. An error that does
+ * not tell its name or its message still has its stack, so neither is asked for.
  */
 const stacktraceOf = (cause: unknown) => {
-  if (!Predicate.isError(cause) || !Predicate.isString(cause.stack)) {
-    return Option.none();
-  }
-
   return pipe(
-    Option.some(stackFramesOf(cause.stack)),
+    heldUnder(cause, 'stack'),
+    Option.filter(String.isString),
+    Option.map(stackFramesOf),
     Option.filter(Array.isReadonlyArrayNonEmpty),
     Option.map((frames) => {
       return {
@@ -107,24 +116,13 @@ const exceptionOf = (cause: unknown): SentryException => {
 };
 
 /**
- * The cause an error links to, when it links to one.
- */
-const linkedCauseOf = (cause: unknown): Option.Option<unknown> => {
-  if (!Predicate.hasProperty(cause, 'cause')) {
-    return Option.none();
-  }
-
-  return Option.fromUndefinedOr(cause.cause);
-};
-
-/**
  * The error and the causes it links to, the error first, at most {@link MAX_LINKED_CAUSES} causes deep.
  */
 const linkedErrorsOf = (cause: unknown): readonly unknown[] => {
   return pipe(
     Array.unfold(Option.some(cause), (current) => {
       return Option.map(current, (value) => {
-        return Tuple.make(value, linkedCauseOf(value));
+        return Tuple.make(value, heldUnder(value, 'cause'));
       });
     }),
     Array.take(MAX_LINKED_CAUSES + 1),

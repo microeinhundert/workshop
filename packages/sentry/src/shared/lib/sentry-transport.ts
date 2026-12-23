@@ -118,9 +118,10 @@ const sendInBackground = Effect.fnUntraced(
         },
       }),
       Effect.catchDefect((defect) => {
-        // The kind alone (an error's name): the defect's message and properties may hold the event or the DSN.
+        // The kind alone (an error's name): the defect's message and properties may hold the event or the DSN. None is
+        // a value that is no error, and an error too that does not tell its name and message.
         const kind = Option.match(thrownError(defect), {
-          onNone: Function.constant('non-error'),
+          onNone: Function.constant('unnamed'),
           onSome: (error) => {
             return error.name;
           },

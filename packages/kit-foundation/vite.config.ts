@@ -35,6 +35,14 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // `causeProblem` reads more of an error than `thrownError` of effect-kit gives, its cause and its own fields, and
+    // guards every look at it itself (`Option.liftThrowable`), so it answers for any value too.
+    files: ['src/shared/model/cause-problem.ts'],
+    rules: {
+      'house/no-predicate-is-error': 'off',
+    },
+  },
+  {
     // The code a process that ends of itself takes is a member of Node's `process`, which nothing but a write sets.
     files: ['src/app/ending-process.ts'],
     rules: {

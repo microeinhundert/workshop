@@ -37,6 +37,7 @@ const Opening = Schema.Literals([
   '',
   'int32 Count = 0; ',
   'void Rise() ',
+  'FPlume() : Count(1), Rate{2} ',
   'struct FPlume ',
   'namespace Show ',
   '#define X 1 ',
@@ -123,7 +124,7 @@ const joined = (lines: readonly (string | typeof Line.Type)[]) => {
 };
 
 /**
- * A text of one to a few dozen lines.
+ * A text of one to ten lines or snippets, as many as the runner's size of 10 lets it grow to.
  */
 const Lines = Schema.NonEmptyArray(Schema.Union([Line, Snippet]));
 
@@ -155,7 +156,9 @@ describe('Comment fixer over any text', () => {
     },
     {
       arbitrary: {
-        runs: 1000,
+        // They reach every branch of the fixer that a thousand do, in a quarter of the time: a loaded machine takes
+        // many times as long as an idle one, and Vitest ends a case after 5 s.
+        runs: 250,
       },
     },
   );

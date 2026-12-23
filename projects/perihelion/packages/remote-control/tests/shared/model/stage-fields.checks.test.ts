@@ -136,6 +136,14 @@ describe('requireStageFields on the checks of a field', () => {
     assert.include(unreadMessage(fields), 'the whole object');
   });
 
+  it('fails with the failure of the read, where a field’s schema has a keyword no reference tells', () => {
+    const failure = pipe(requireLevel(Schema.Array(Schema.Finite).check(Schema.isMinLength(1))), Result.getFailure, Option.getOrThrow);
+
+    assertTrue(Predicate.isTagged(failure, 'StageFieldUnread'));
+    assertTrue(Schema.isSchemaError(failure.cause));
+    assert.include(failure.message, failure.cause.message);
+  });
+
   it('fails with what Effect threw, where it writes no document of a command’s schema', () => {
     const fields = requireStageFields({
       client: Schema.Struct({}),

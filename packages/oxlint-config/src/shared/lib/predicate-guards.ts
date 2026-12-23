@@ -32,9 +32,15 @@ const TYPEOF_GUARDS = HashMap.make(['bigint', 'isBigInt'], ['boolean', 'isBoolea
 /**
  * The classes `effect/Predicate` has a guard for, with the guard. `Promise` has none: `isPromise` checks for a callable
  * `then` and `catch`, so it admits objects that are no `Promise`, and `instanceof Promise` is the stricter check; the
- * guard for any thenable is `isPromiseLike`.
+ * guard for any thenable is `isPromiseLike`. That of `Error` is the {@link ERROR_GUARD}.
  */
 const INSTANCEOF_GUARDS = HashMap.make(['Date', 'isDate'], ['Error', 'isError'], ['Map', 'isMap'], ['RegExp', 'isRegExp'], ['Set', 'isSet']);
+
+/**
+ * The guard of an error. In source `house/no-predicate-is-error` reports it: what is asked there was thrown and may be
+ * anything, so `thrownError` of `@microeinhundert/effect-kit` asks in its place.
+ */
+export const ERROR_GUARD = 'Predicate.isError';
 
 /**
  * The guards for a comparison with an absent value, by the value compared with (`nullish` for a loose comparison).

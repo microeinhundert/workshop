@@ -93,6 +93,22 @@ const BANNED_MEMBERS = {
       'The web handler transfers the request scope to every stream body it sends and skips the bodies it omits, such as a `HEAD` answer; a manual transfer leaves the scope open when the body is never started. Return the `HttpServerResponse.stream` as it is.',
   },
   /**
+   * Bans `Predicate.isError` in source. What is asked whether it is an error was thrown or rejected with, so it may be
+   * anything: the test throws for a value that refuses to be looked at, such as a revoked proxy, and a read of an
+   * error whose getter throws does too, inside the handler that was to give a typed failure. `thrownError` of
+   * `@microeinhundert/effect-kit` guards both. A module that guards the test and its reads itself, that only its own
+   * package's code throws in, or that cannot import effect-kit is exempt in the lint configuration of its package. A
+   * test reads what it threw itself.
+   */
+  'no-predicate-is-error': {
+    description: 'Disallow Predicate.isError in source; ask what was thrown with thrownError, which never throws in turn.',
+    level: 'off',
+    members: ['Predicate.isError'],
+    message:
+      '`Predicate.isError` throws for a thrown value that refuses to be looked at, such as a revoked proxy, and so does a read of an error whose getter throws. Read the name and message of an error with `thrownError(cause)` of `@microeinhundert/effect-kit`, or put what was thrown into words with `thrownText(cause)`. Where the module guards the read itself or cannot import them, exempt it in the lint configuration of its package, with the reason.',
+    note: 'Enabled for `src/**` (`HOUSE_RULE_EXEMPTIONS`): a test narrows the errors it made itself.',
+  },
+  /**
    * Bans `Reflect.apply`, which bypasses ordinary typed function calls.
    */
   'no-reflect-apply': {

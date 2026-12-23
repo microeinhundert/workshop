@@ -45,7 +45,7 @@ const MOST_CAUSES = 16;
  * not always what threw: where Effect puts causes together (a finalizer, fibers side by side), it makes a defect of a
  * failure that stands before one.
  */
-const behind = (cause: unknown): readonly unknown[] => {
+const lookBehind = (cause: unknown): readonly unknown[] => {
   if (Cause.isCause(cause)) {
     return Array.filterMap(cause.reasons, (reason) => {
       return Result.map(Result.liftPredicate(reason, Cause.isDieReason, Function.constVoid), Struct.get('defect'));
@@ -54,6 +54,12 @@ const behind = (cause: unknown): readonly unknown[] => {
 
   return pipe(Option.liftPredicate(cause, Predicate.isError), Option.flatMapNullishOr(Struct.get('cause')), Option.toArray);
 };
+
+/**
+ * What stands behind a thrown value ({@link lookBehind}); nothing for one that throws for whoever looks at it, as a
+ * revoked proxy does. A caller hands this module any defect of its own code, so each look at one is guarded.
+ */
+const behind = Function.flow(Option.liftThrowable(lookBehind), Option.getOrElse(Array.empty<unknown>));
 
 /**
  * Values without those that are one seen before them.
@@ -108,10 +114,17 @@ const issueText = (issue: SchemaIssue.Issue) => {
 };
 
 /**
- * A thrown value or a cause in its own words: an error's, an issue's of a Schema, or the formatted value of anything
- * else. None for a `Cause`, whose defects speak for it.
+ * The formatted value of what is no error, or of what throws for whoever looks at it.
  */
-const wordsOf = (cause: unknown) => {
+const formatted = (cause: unknown) => {
+  return Option.some(cut(Formatter.format(cause)));
+};
+
+/**
+ * A thrown value or a cause in its own words: an error's, an issue's of a Schema, or the formatted value of anything
+ * else. None for a `Cause`, whose defects speak for it. Throws where a look at the value does.
+ */
+const readWords = (cause: unknown) => {
   if (Cause.isCause(cause)) {
     return Option.none();
   }
@@ -120,9 +133,23 @@ const wordsOf = (cause: unknown) => {
     return Option.some(issueText(cause));
   }
 
-  return Option.orElseSome(errorText(cause), () => {
-    return cut(Formatter.format(cause));
+  return Option.orElse(errorText(cause), () => {
+    return formatted(cause);
   });
+};
+
+/**
+ * A thrown value or a cause in its own words ({@link readWords}), or what Effect's formatter says of a value that
+ * throws for whoever looks at it.
+ */
+const wordsOf = (cause: unknown) => {
+  return pipe(
+    cause,
+    Option.liftThrowable(readWords),
+    Option.getOrElse(() => {
+      return formatted(cause);
+    }),
+  );
 };
 
 /**
@@ -150,9 +177,9 @@ export const thrownProblem = (cause: unknown) => {
 };
 
 /**
- * The limit of the engine an error names itself, not through its cause.
+ * The limit of the engine an error names itself, not through its cause. Throws where a look at the value does.
  */
-const ownLimit = (cause: unknown) => {
+const readLimit = (cause: unknown) => {
   if (cause instanceof RangeError) {
     return errorText(cause);
   }
@@ -171,6 +198,11 @@ const ownLimit = (cause: unknown) => {
     }),
   );
 };
+
+/**
+ * The limit an error names itself ({@link readLimit}), none for a value that throws for whoever looks at it.
+ */
+const ownLimit = Function.flow(Option.liftThrowable(readLimit), Option.flatten);
 
 /**
  * The limit of the engine a line exceeded, in the words of the error, where that is why the parser or a walk stopped:

@@ -13,6 +13,7 @@ const MEMBERS = {
   'no-detached-effect-run': ['Effect.runPromise', 'Effect.runSync', 'Effect.runFork', 'Stream.toAsyncIterable', 'Stream.toReadableStream'],
   'no-effect-from-result': ['Effect.fromResult'],
   'no-manual-scope-transfer': ['HttpEffect.scopeDisableClose', 'HttpEffect.scopeTransferToStream'],
+  'no-predicate-is-error': ['Predicate.isError'],
   'no-reflect-apply': ['Reflect.apply'],
   'no-reflect-get': ['Reflect.get'],
   'no-schema-optional': ['Schema.optional'],

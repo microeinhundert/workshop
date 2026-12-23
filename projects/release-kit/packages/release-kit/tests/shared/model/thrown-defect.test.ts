@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Option } from 'effect';
 
 import { isThrownDefect } from '#src/shared/model/thrown-defect.ts';
 
@@ -42,5 +43,17 @@ describe('isThrownDefect', () => {
     revoke();
 
     assert.isFalse(isThrownDefect(proxy));
+  });
+
+  it('takes an error that throws for whoever reads its name for no defect', () => {
+    const nameless: unknown = Object.create(Error.prototype, {
+      name: {
+        get: () => {
+          return Option.getOrThrow(Option.none<string>());
+        },
+      },
+    });
+
+    assert.isFalse(isThrownDefect(nameless));
   });
 });
