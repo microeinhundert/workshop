@@ -90,12 +90,17 @@ namespace Perihelion
 		 * 15: brass.
 		 */
 		Brass,
+
+		/**
+		 * 16: a screen of a show desk, turned down for a dark hall.
+		 */
+		DeskSheet,
 	};
 
 	/**
 	 * The finishes, `EFinish`'s values.
 	 */
-	inline constexpr int32 FinishCount = 16;
+	inline constexpr int32 FinishCount = 17;
 
 	/**
 	 * A finish's name in PascalCase (`CoatedBody`), which names its material slot and its material instance.
@@ -103,7 +108,7 @@ namespace Perihelion
 	PERIHELION_API const TCHAR* FinishName(EFinish Finish);
 
 	/**
-	 * The material id of a mesh's triangles in a finish: its index, 0 to 15, at which `MeshAssetWriter::FinishSlots`
+	 * The material id of a mesh's triangles in a finish: its index, 0 to 16, at which `MeshAssetWriter::FinishSlots`
 	 * holds its slot.
 	 */
 	inline constexpr int32 FinishMaterialId(const EFinish Finish)
@@ -112,7 +117,7 @@ namespace Perihelion
 	}
 
 	/**
-	 * The finish of a material id, 0 to 15; empty for any other id.
+	 * The finish of a material id, 0 to 16; empty for any other id.
 	 */
 	PERIHELION_API TOptional<EFinish> FinishFromId(int32 Id);
 }

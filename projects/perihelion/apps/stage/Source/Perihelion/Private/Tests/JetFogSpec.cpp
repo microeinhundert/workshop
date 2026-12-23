@@ -132,6 +132,36 @@ void FJetFogSpec::Define()
 		});
 	});
 
+	Describe(TEXT("A head with a gobo in its gate"), [this]() {
+		It(TEXT("glows into the fog beside its beam and into the hall with the light its gobo passes, about half"), [this]() {
+			FShowFrame Open = Score::FrameAt(61.0);
+
+			for (FFixtureState& State : Open.Fixtures)
+			{
+				State.RotatingGobo = 0;
+				State.StaticGobo = 0;
+				State.Iris = 1.0;
+			}
+
+			FShowFrame Broken = Open;
+
+			for (FFixtureState& State : Broken.Fixtures)
+			{
+				State.RotatingGobo = 1;
+			}
+
+			const TArray<JetLights::FJetLight> Whole = JetLights::LitHeads(Open);
+			const TArray<JetLights::FJetLight> Half = JetLights::LitHeads(Broken);
+
+			if (TestTrue(TEXT("Heads shine"), !Whole.IsEmpty()) && TestEqual(TEXT("The same heads"), Half.Num(), Whole.Num()))
+			{
+				TestEqual(TEXT("An open head passes all"), Whole[0].Passes, 1.0);
+				TestEqual(TEXT("A gobo passes"), Half[0].Passes, 0.5, 1e-9);
+				TestTrue(TEXT("The hall takes less of it"), JetLights::HallLight(Half).GetLuminance() < 0.75f * JetLights::HallLight(Whole).GetLuminance());
+			}
+		});
+	});
+
 	Describe(TEXT("The light on a blasting jet"), [this]() {
 		It(TEXT("is that of two heads or more from a third of a second after it fires until its valve closes, so no jet stands black"), [this]() {
 			for (int32 Step = 0; Step < 48; ++Step)

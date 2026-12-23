@@ -20,8 +20,9 @@ namespace Perihelion::HallMeshes
 		{
 			TArray<FMeshSlot> All;
 
-			for (const TCHAR* const Material : {StageAssets::RoofSteelMaterial, StageAssets::CeilingMaterial, StageAssets::LinerMaterial, StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::WallMaterial, StageAssets::BaffleMaterial,
-					 StageAssets::ZincMaterial, StageAssets::BlackMaterial, StageAssets::SeatMaterial, StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial, StageAssets::DeskScreenMaterial})
+			for (const TCHAR* const Material :
+				{StageAssets::RoofSteelMaterial, StageAssets::CeilingMaterial, StageAssets::LinerMaterial, StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::WallMaterial, StageAssets::BaffleMaterial, StageAssets::ZincMaterial,
+					StageAssets::BlackMaterial, StageAssets::SeatMaterial, StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial, StageAssets::ControlRoomScreenMaterial})
 			{
 				All.Add(MeshAssetWriter::MaterialSlot(Material));
 			}

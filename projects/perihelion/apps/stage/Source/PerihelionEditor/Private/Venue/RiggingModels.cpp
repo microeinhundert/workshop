@@ -50,6 +50,31 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
+		 * How long a piece of a chord is at most, metres. The copy of a mesh the graphics card traces draws a straight
+		 * tube with triangles as long as the piece, and it measures the way to one 80 m long and a centimetre wide 20
+		 * cm short.
+		 */
+		constexpr double ChordPiece = 4.0;
+
+		/**
+		 * Lays a chord along a truss at a height and depth, from half its length before the middle to as far behind it,
+		 * in pieces that run a centimetre into each other, so it shows as one tube; its rounded ends run as far into
+		 * the couplers' sleeves, which hide them.
+		 */
+		void AddChord(FPlanModel& Model, const double Y, const double Z, const double HalfLength, const double Radius)
+		{
+			constexpr double Overlap = 0.01;
+			const int32 Pieces = FMath::CeilToInt32(2.0 * HalfLength / ChordPiece);
+			const double Length = 2.0 * HalfLength / Pieces;
+
+			for (int32 Piece = 0; Piece < Pieces; ++Piece)
+			{
+				const double From = -HalfLength + Piece * Length;
+				Model.Rod(FVector(From - Overlap, Y, Z), FVector(From + Length + Overlap, Y, Z), Radius, Machined);
+			}
+		}
+
+		/**
 		 * A conical coupler over a chord's end, its spigot pin across it along z with the pin's head on the outer face
 		 * and its R-clip on the inner.
 		 */
@@ -327,8 +352,7 @@ namespace Perihelion::VenueModels
 		{
 			for (const double Z : {-HalfDepth, HalfDepth})
 			{
-				// The chord runs a centimetre into each coupler, so its rounded end hides inside the sleeve.
-				Model.Rod(FVector(-HalfLength + TrussCouplerLength - 0.01, Y, Z), FVector(HalfLength - TrussCouplerLength + 0.01, Y, Z), Section.ChordRadius, Machined);
+				AddChord(Model, Y, Z, HalfLength - TrussCouplerLength, Section.ChordRadius);
 
 				for (const double End : {-1.0, 1.0})
 				{

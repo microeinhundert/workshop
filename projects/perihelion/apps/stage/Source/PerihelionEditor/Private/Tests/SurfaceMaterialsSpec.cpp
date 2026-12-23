@@ -62,8 +62,8 @@ static TArray<FString> ScreenNames()
 }
 
 /**
- * Every surface, finish and screen material: the finish master and its sixteen instances, the surfaces of the stage and
- * the hall, and the screens.
+ * Every surface, finish and screen material: the finish master and an instance per finish, the surfaces of the stage
+ * and the hall, and the screens.
  */
 static TArray<FExpectedMaterial> Expected()
 {
@@ -76,7 +76,7 @@ static TArray<FExpectedMaterial> Expected()
 	// The instances of the surface material, the stage's and the hall's surfaces, laid out in metres.
 	const TCHAR* const Surfaces[] = {StageAssets::BaffleMaterial, StageAssets::BlackMaterial, StageAssets::CeilingMaterial, StageAssets::DarkMaterial, StageAssets::DeckMaterial, StageAssets::FloorMaterial, StageAssets::RigMaterial, StageAssets::RubberMaterial,
 		StageAssets::WallMaterial, StageAssets::WorktopMaterial, StageAssets::RoofSteelMaterial, StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::ZincMaterial, StageAssets::LinerMaterial, StageAssets::SeatMaterial,
-		StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial, StageAssets::DeskScreenMaterial};
+		StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial, StageAssets::ControlRoomScreenMaterial};
 
 	for (const TCHAR* const Name : Surfaces)
 	{

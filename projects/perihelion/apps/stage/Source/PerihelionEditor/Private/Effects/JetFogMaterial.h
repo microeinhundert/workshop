@@ -22,8 +22,8 @@ namespace Perihelion::JetFogMaterial
 	FMaterialSettings Settings();
 
 	/**
-	 * Builds the material's graph from the collection of the plumes and the texture the LED wall's picture is made
-	 * with.
+	 * Builds the material's graph from the collection of the plumes, the texture the LED wall's picture is made with
+	 * and the blank that stands for the heads' images until the rig sets its atlas.
 	 */
-	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence);
+	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence, UTexture& Blank);
 }

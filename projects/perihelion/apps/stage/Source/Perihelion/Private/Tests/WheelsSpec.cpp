@@ -110,7 +110,7 @@ namespace
 	}
 
 	/**
-	 * The highest dimmers of the score.
+	 * The most light the score's dimmers ask of a head, a share of its full output.
 	 */
 	struct FHighestDimmers
 	{
@@ -141,7 +141,7 @@ namespace
 			for (const FFixtureState& Head : Frame.Fixtures)
 			{
 				double& Most = HasImage(Head) ? Highest.Shaped : Highest.Open;
-				Most = FMath::Max(Most, Head.Dimmer);
+				Most = FMath::Max(Most, RigLights::Output(Head));
 			}
 		}
 

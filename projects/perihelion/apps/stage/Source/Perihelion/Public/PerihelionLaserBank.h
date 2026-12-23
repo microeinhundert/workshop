@@ -21,7 +21,7 @@ enum class EPerihelionLaserBank : uint8
 	Wing UMETA(DisplayName = "Wing"),
 
 	/**
-	 * The pair hung high over the stage, projectors 4 and 5.
+	 * The pair hung under the front hang bar, high over the stage's front, projectors 4 and 5.
 	 */
 	Upper UMETA(DisplayName = "Upper"),
 

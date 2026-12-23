@@ -4,6 +4,7 @@
 #include "Bench/PartTiming.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Logging/StructuredLog.h"
@@ -12,7 +13,9 @@
 
 #include "EffectDevices.h"
 #include "Effects/EffectSettings.h"
+#include "FixtureOptics.h"
 #include "JetFog.h"
+#include "Light/RigLightsPart.h"
 #include "PlumeBlock.h"
 #include "PropsLayout.h"
 #include "StageAssets.h"
@@ -150,6 +153,18 @@ void UPerihelionJetFogPart::ShowFogs()
 	CSV_SCOPED_TIMING_STAT(PerihelionParts, JetFog);
 	const bool bIsMarched = EffectSettings::AreShown() && EffectSettings::AreJetsMarched();
 	TArray<JetLights::FJetLight> Heads = ShownHeads;
+	const UPerihelionRigLightsPart* const Rig = GetOwner()->FindComponentByClass<UPerihelionRigLightsPart>();
+	UTextureRenderTarget2D* const Images = Rig ? Rig->ShownImages() : nullptr;
+
+	// A tile means nothing without the atlas it is in, so until the rig draws one the heads light the fog as discs.
+	if (Images)
+	{
+		for (JetLights::FJetLight& Head : Heads)
+		{
+			Head.Image = Rig->ShownImage(Head.Head);
+		}
+	}
+
 	Heads.Append(EffectSettings::JudgingHeads());
 
 	// The block holds the plumes that stand, from the first jet's on.
@@ -170,6 +185,11 @@ void UPerihelionJetFogPart::ShowFogs()
 			Fogs[Jet]->SetScalarParameterValue(JetFog::PlumeParameter, static_cast<float>(Plume));
 			Fogs[Jet]->SetVectorParameterValue(JetFog::HallParameter, ShownHall);
 			JetFog::Light(*Fogs[Jet], JetLights::LightsOn(*Shape, Heads));
+
+			if (Images)
+			{
+				Fogs[Jet]->SetTextureParameterValue(FixtureOptics::ImagesParameter, Images);
+			}
 		}
 
 		Plume += Shape.IsSet() ? 1 : 0;

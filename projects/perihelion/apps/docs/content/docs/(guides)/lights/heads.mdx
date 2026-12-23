@@ -58,7 +58,7 @@ npm run unreal:remote -- set-fixtures --group rails --dimmer 1 --zoom 10 --color
 </Tab>
 </Tabs>
 
-A colour is linear red, green and blue from 0 to 1. The Stage ignores `A`. It sets the hue and leaves the brightness to the Dimmer, so a dark red and a bright red look alike: use `Dimmer` to make it darker.
+A colour is linear red, green and blue from 0 to 1. The Stage ignores `A`. It sets the hue and leaves the brightness to the Dimmer, so a dark red and a bright red look alike: use `Dimmer` to make it darker. The light goes by the square of the Dimmer, as on a real head: 0.5 gives a quarter of the light, which looks about half as bright.
 
 ## Shape the beam
 
@@ -92,6 +92,8 @@ Set one of these on a head that is lit:
 </Looks>
 
 An image is sharp at `FocusDistance` and soft before and behind it.
+
+A beam ends on the first solid thing it meets and passes through every gap, so a truss in its way throws stripes. The fog of a CO2 jet takes part of it: the fog lights up and the beam is weaker behind it.
 
 The rotating gobo as a whole request:
 

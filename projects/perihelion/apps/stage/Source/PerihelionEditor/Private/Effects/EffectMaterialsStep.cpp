@@ -4,6 +4,7 @@
 #include "EffectDevices.h"
 #include "Effects/JetFogMaterial.h"
 #include "Effects/ParticleExpressions.h"
+#include "FixtureOptics.h"
 #include "JetFog.h"
 #include "Kernel/CollectionWriter.h"
 #include "Kernel/GeneratorContext.h"
@@ -271,83 +272,90 @@ namespace Perihelion::EffectMaterials
 	}
 }
 
-// The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection of the plumes that stand in the air, which the beams' materials read.
-PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, Textures)
+namespace
 {
-	using namespace Perihelion;
 
-	TArray<FName> PlumeVectors;
-
-	for (int32 Plume = 0; Plume < PlumeBlock::Capacity; ++Plume)
+	/**
+	 * The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection
+	 * of the plumes that stand in the air, which the jets' fog reads.
+	 */
+	PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, Textures)
 	{
-		for (int32 Vector = 0; Vector < PlumeBlock::VectorsPerPlume; ++Vector)
+		using namespace Perihelion;
+
+		TArray<FName> PlumeVectors;
+
+		for (int32 Plume = 0; Plume < PlumeBlock::Capacity; ++Plume)
 		{
-			PlumeVectors.Add(FName(PlumeBlock::VectorName(Plume, Vector)));
-		}
-	}
-
-	UMaterialParameterCollection& Plumes = CollectionWriter::Write(Context, PlumeBlock::Collection, {{.Name = PlumeBlock::Count}}, PlumeVectors);
-
-	const TValueOrError<UTexture2D*, FString> Relief = TextureBaker::Bake(Context, EffectMaterials::ShimmerRelief);
-	const TValueOrError<UTexture2D*, FString> Billows = TextureBaker::Bake(Context, EffectMaterials::Billows);
-
-	for (const TValueOrError<UTexture2D*, FString>* const Baked : {&Relief, &Billows})
-	{
-		if (Baked->HasError())
-		{
-			return MakeError(Baked->GetError());
-		}
-	}
-
-	const TCHAR* const PictureNames[] = {SurfaceTextures::Turbulence};
-	const TValueOrError<TArray<UTexture*>, FString> Pictures = SurfaceGraph::FindTextures(Context, PictureNames);
-
-	if (Pictures.HasError())
-	{
-		return MakeError(Pictures.GetError());
-	}
-
-	const TArray<EMaterialUsage> Sprites = {MATUSAGE_NiagaraSprites};
-	const FMaterialSettings Fog = {.Domain = MD_Surface, .Blend = BLEND_Masked, .ShadingModel = MSM_TwoSidedFoliage, .Usages = Sprites};
-	const FMaterialSettings Glow = {.Domain = MD_Surface, .Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = Sprites};
-	const FMaterialSettings Shimmer = {.Domain = MD_Surface, .Blend = BLEND_Translucent, .ShadingModel = MSM_Unlit, .Usages = Sprites};
-
-	const TValueOrError<UMaterial*, FString> Written[] = {
-		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::Co2FogMaterial, Fog,
-			[&Billows](FMaterialGraph& Graph) {
-		return EffectMaterials::BuildCo2Fog(Graph, *Billows.GetValue());
-	}),
-		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::FlameMaterial, Glow,
-			[&Billows](FMaterialGraph& Graph) {
-		return EffectMaterials::BuildFlame(Graph, *Billows.GetValue());
-	}),
-		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::FlameFootMaterial, Glow,
-			[&Billows](FMaterialGraph& Graph) {
-		return EffectMaterials::BuildFlameFoot(Graph, *Billows.GetValue());
-	}),
-		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkMaterial, Glow, &EffectMaterials::BuildSpark),
-		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkBurstMaterial, Glow, &EffectMaterials::BuildSparkBurst),
-		MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::HeatShimmerMaterial, Shimmer,
-			[&Relief](FMaterialGraph& Graph) {
-		return EffectMaterials::BuildHeatShimmer(Graph, *Relief.GetValue());
-	}),
-		MaterialAssetWriter::WriteGraphMaterial(Context, JetFog::Material, JetFogMaterial::Settings(),
-			[&Plumes, &Pictures](FMaterialGraph& Graph) {
-		return JetFogMaterial::Build(Graph, Plumes, *Pictures.GetValue()[0]);
-	}),
-	};
-
-	TArray<UMaterialInterface*> Materials;
-
-	for (const TValueOrError<UMaterial*, FString>& Material : Written)
-	{
-		if (Material.HasError())
-		{
-			return MakeError(Material.GetError());
+			for (int32 Vector = 0; Vector < PlumeBlock::VectorsPerPlume; ++Vector)
+			{
+				PlumeVectors.Add(FName(PlumeBlock::VectorName(Plume, Vector)));
+			}
 		}
 
-		Materials.Add(Material.GetValue());
-	}
+		UMaterialParameterCollection& Plumes = CollectionWriter::Write(Context, PlumeBlock::Collection, {{.Name = PlumeBlock::Count}}, PlumeVectors);
 
-	return MaterialAssetWriter::Compile(Materials);
+		const TValueOrError<UTexture2D*, FString> Relief = TextureBaker::Bake(Context, EffectMaterials::ShimmerRelief);
+		const TValueOrError<UTexture2D*, FString> Billows = TextureBaker::Bake(Context, EffectMaterials::Billows);
+
+		for (const TValueOrError<UTexture2D*, FString>* const Baked : {&Relief, &Billows})
+		{
+			if (Baked->HasError())
+			{
+				return MakeError(Baked->GetError());
+			}
+		}
+
+		const TCHAR* const PictureNames[] = {SurfaceTextures::Turbulence, FixtureOptics::BlankImages};
+		const TValueOrError<TArray<UTexture*>, FString> Pictures = SurfaceGraph::FindTextures(Context, PictureNames);
+
+		if (Pictures.HasError())
+		{
+			return MakeError(Pictures.GetError());
+		}
+
+		const TArray<EMaterialUsage> Sprites = {MATUSAGE_NiagaraSprites};
+		const FMaterialSettings Fog = {.Domain = MD_Surface, .Blend = BLEND_Masked, .ShadingModel = MSM_TwoSidedFoliage, .Usages = Sprites};
+		const FMaterialSettings Glow = {.Domain = MD_Surface, .Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = Sprites};
+		const FMaterialSettings Shimmer = {.Domain = MD_Surface, .Blend = BLEND_Translucent, .ShadingModel = MSM_Unlit, .Usages = Sprites};
+
+		const TValueOrError<UMaterial*, FString> Written[] = {
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::Co2FogMaterial, Fog,
+				[&Billows](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildCo2Fog(Graph, *Billows.GetValue());
+		}),
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::FlameMaterial, Glow,
+				[&Billows](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildFlame(Graph, *Billows.GetValue());
+		}),
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::FlameFootMaterial, Glow,
+				[&Billows](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildFlameFoot(Graph, *Billows.GetValue());
+		}),
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkMaterial, Glow, &EffectMaterials::BuildSpark),
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkBurstMaterial, Glow, &EffectMaterials::BuildSparkBurst),
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::HeatShimmerMaterial, Shimmer,
+				[&Relief](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildHeatShimmer(Graph, *Relief.GetValue());
+		}),
+			MaterialAssetWriter::WriteGraphMaterial(Context, JetFog::Material, JetFogMaterial::Settings(),
+				[&Plumes, &Pictures](FMaterialGraph& Graph) {
+			return JetFogMaterial::Build(Graph, Plumes, *Pictures.GetValue()[0], *Pictures.GetValue()[1]);
+		}),
+		};
+
+		TArray<UMaterialInterface*> Materials;
+
+		for (const TValueOrError<UMaterial*, FString>& Material : Written)
+		{
+			if (Material.HasError())
+			{
+				return MakeError(Material.GetError());
+			}
+
+			Materials.Add(Material.GetValue());
+		}
+
+		return MaterialAssetWriter::Compile(Materials);
+	}
 }

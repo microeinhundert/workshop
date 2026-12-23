@@ -89,7 +89,7 @@ namespace Perihelion::HallModels
 		/**
 		 * The faces of the control room's screens.
 		 */
-		DeskScreen,
+		ControlRoomScreen,
 	};
 
 	/**

@@ -10,7 +10,9 @@ namespace Perihelion::RigLights
 {
 	namespace
 	{
-		/** The solid angle of a cone of a full angle, steradians: 2π(1 - cos θ) for its half angle θ. */
+		/**
+		 * The solid angle of a cone of a full angle, steradians: 2π(1 - cos θ) for its half angle θ.
+		 */
 		double SolidAngle(const double Zoom)
 		{
 			return 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(FMath::DegreesToRadians(Zoom / 2.0)));
@@ -19,7 +21,12 @@ namespace Perihelion::RigLights
 
 	double Output(const FFixtureState& State)
 	{
-		return FMath::Clamp(State.Dimmer, 0.0, 1.0) * FMath::Clamp(State.Shutter, 0.0, 1.0);
+		return FMath::Pow(FMath::Clamp(State.Dimmer, 0.0, 1.0), Personalities::Profile.DimmerExponent) * FMath::Clamp(State.Shutter, 0.0, 1.0);
+	}
+
+	double DimmerFor(const double Output)
+	{
+		return FMath::Pow(FMath::Clamp(Output, 0.0, 1.0), 1.0 / Personalities::Profile.DimmerExponent);
 	}
 
 	double FullCandelas(const double Zoom)
@@ -57,6 +64,44 @@ namespace Perihelion::RigLights
 	FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light)
 	{
 		return BeamFor(Pose, Light, ThrowFor(Pose));
+	}
+
+	double LastLanding(const FHeadBeam& Beam)
+	{
+		constexpr int32 Edges = 12;
+		FVector Side;
+		FVector Up;
+		Beam.Axis.FindBestAxisVectors(Side, Up);
+		double Last = Beam.End;
+
+		for (int32 Edge = 0; Edge < Edges; ++Edge)
+		{
+			const double Turn = UE_DOUBLE_TWO_PI * Edge / Edges;
+			const FVector Way = Beam.Axis + Beam.TanHalfAngle * (FMath::Cos(Turn) * Side + FMath::Sin(Turn) * Up);
+			const double Landed = LaserBeams::ReachInHall(Beam.Apex + Beam.Start * Way, Way.GetSafeNormal());
+			Last = FMath::Max(Last, Beam.Start + FMath::Min(Landed, Reach) / Way.Size());
+		}
+
+		return Last;
+	}
+
+	FLightRays RaysOf(const FHeadBeam& Beam, const FVector& ImageRight, const int32 Head)
+	{
+		using namespace LightReachLayout;
+
+		constexpr int32 TilesPerRow = ReachWidth / HeadSamples;
+		const FVector Right = Beam.TanHalfAngle * ImageRight;
+		// The plan is the mirror image of the world the images are laid out in, so its up is crossed the other way
+		// round.
+		const FVector Up = Right ^ Beam.Axis;
+
+		return {.Texel = FIntPoint(Head % TilesPerRow * HeadSamples, HeadRows + Head / TilesPerRow * HeadSamples),
+			.Size = FIntPoint(HeadSamples, HeadSamples),
+			.Start = Beam.Apex,
+			.First = Beam.Axis - Right - Up,
+			.Across = 2.0 * Right,
+			.Up = 2.0 * Up,
+			.Begins = Beam.Start};
 	}
 
 	double PoolCandelas(const FHeadLight& Light, const FHeadBeam& Beam)
@@ -101,6 +146,13 @@ namespace Perihelion::RigLights
 		return Light;
 	}
 
+	double PassedShare(const FixtureOptics::FHeadImage& Image)
+	{
+		constexpr double GoboShare = 0.5;
+
+		return FMath::Square(Image.IrisRadius) * (Image.RotatingGobo > 0 ? GoboShare : 1.0) * (Image.StaticGobo > 0 ? GoboShare : 1.0);
+	}
+
 	FLensGlow GlowFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const FHeadLight& Light)
 	{
 		if (!Light.bIsLit)
@@ -108,12 +160,9 @@ namespace Perihelion::RigLights
 			return FLensGlow();
 		}
 
-		// A gobo passes about half of the gate's light, which is near enough for a glow whose own share is an estimate.
-		constexpr double GoboShare = 0.5;
 		const FFixturePersonality& Head = Personalities::Profile;
 		const double HalfZoom = FMath::DegreesToRadians(FMath::Clamp(State.Zoom, Head.NarrowestZoom, Head.WidestZoom) / 2.0);
-		const double Passed = FMath::Square(Image.IrisRadius) * (Image.RotatingGobo > 0 ? GoboShare : 1.0) * (Image.StaticGobo > 0 ? GoboShare : 1.0);
-		const double Lumens = Light.Candelas * 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(HalfZoom)) * Passed;
+		const double Lumens = Light.Candelas * 2.0 * UE_DOUBLE_PI * (1.0 - FMath::Cos(HalfZoom)) * PassedShare(Image);
 		const double LensArea = UE_DOUBLE_PI * FMath::Square(Head.LensRadius());
 		const FLinearColor Filters = FMath::Lerp(Image.NearColor, Image.FarColor, static_cast<float>(Image.ColorShare));
 

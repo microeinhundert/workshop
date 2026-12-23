@@ -5,6 +5,7 @@
 #include "CanvasMips.h"
 #include "FixtureOptics.h"
 #include "Light/ImageTiles.h"
+#include "RigLights.h"
 #include "ShowFrame.h"
 #include "StagePart.h"
 
@@ -19,13 +20,13 @@ class UTextureRenderTarget2D;
  * The rig's moving heads and their light: the rig's heads (`FixtureCount`) posed on their mounts (base, yoke turned by
  * pan, head turned by tilt, each an instanced Nanite mesh), one movable spot light under MegaLights leaving each head's
  * lens along its beam, and its shaft in the haze and the light leaving its lens drawn by an instanced cone with the
- * beams' material (`RigLights::BeamMaterial`). A dark head's light is hidden and its beam shrunk to nothing. Which
- * lights cast ray-traced shadows is `Perihelion.RigLights.ShadowedHeads`: the lit heads nearest the view.
+ * beams' material (`RigLights::BeamMaterial`). A dark head's light is hidden and its beam shrunk to nothing. Every
+ * head's light casts ray-traced shadows, and its shaft ends at the same solid things (`UPerihelionLightReach`).
  *
  * Each head's optical train (`FixtureOptics`) shapes its light: a head whose image is more than a disc takes a tile of
  * the images' atlas, which the rig creates at play, shared by every head with the same image and drawn only in a frame
  * its image changed; its spot light projects the tile through the tile's light function, and its beam reads it. The
- * engine's light function atlas holds a slot for every tile beside the wall's (`FixtureOptics::LightFunctionSlots`, in
+ * engine's light function atlas holds a slot for every tile (`FixtureOptics::LightFunctionSlots`, in
  * `Config/DefaultEngine.ini`), and the rig logs an error in a frame it would not.
  *
  * A frame sets only what changed: a head whose channels, reported positions (wheels, prism arm, strobe clock) and
@@ -51,8 +52,13 @@ public:
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/**
-	 * What follows the view and the console rather than the show, each tick: which lights cast shadows near the view,
-	 * and which design draws the shafts.
+	 * Asks where each lit head's beam ends: its shaft stops at the first solid thing and runs on beside it.
+	 */
+	void ShowLight(const Perihelion::FShowFrame& Frame, UPerihelionLightReach& Reach) override;
+
+	/**
+	 * What follows the console and the frame rather than the show, each tick: which design draws the shafts, and the
+	 * atlas's mips.
 	 */
 	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
@@ -60,6 +66,17 @@ public:
 	 * The rig lights the stage: a spot light another actor of the map placed as a stand-in for it is turned off.
 	 */
 	void BeginPlay() override;
+
+	/**
+	 * The image a head's beam carries as last shown, for what the beam lights beside the rig's own shafts and pools; an
+	 * open disc for a head that was never shown.
+	 */
+	Perihelion::RigLights::FShownImage ShownImage(int32 Head) const;
+
+	/**
+	 * The atlas the images' tiles are in; null until play and in a world that draws none.
+	 */
+	UTextureRenderTarget2D* ShownImages() const;
 
 protected:
 	/**
@@ -83,12 +100,6 @@ private:
 	void PrepareCaches();
 
 	/**
-	 * The lights' shadows: the lit heads nearest the view cast them, as many as `Perihelion.RigLights.ShadowedHeads`
-	 * says (all where it is negative).
-	 */
-	void CastShadowsNearView();
-
-	/**
 	 * Creates the images' atlas, its materials' instances and the beams' instance once, in a game world that renders;
 	 * says whether the rig draws images.
 	 */
@@ -106,8 +117,7 @@ private:
 	void DrawTiles();
 
 	/**
-	 * Logs an error, once, in a frame whose projected tiles and the wall's share
-	 * (`FixtureOptics::LightFunctionSlots::WallRegions`) outnumber the engine's light function atlas's slots: the
+	 * Logs an error, once, in a frame whose projected tiles outnumber the engine's light function atlas's slots: the
 	 * engine then lights the lights past its last slot unshaped, and says so nowhere in the log.
 	 */
 	void GuardLightFunctionSlots();
@@ -185,9 +195,19 @@ private:
 	TArray<FTransform> HeadTransforms;
 
 	/**
-	 * Each head's image's right in the part's frame: its light's y axis.
+	 * The image each head's beam carried in the last frame.
 	 */
-	TArray<FVector> ImageRights;
+	TArray<Perihelion::RigLights::FShownImage> HeadImages;
+
+	/**
+	 * Each head's beam as drawn in the last frame, without a width where the head is dark.
+	 */
+	TArray<Perihelion::RigLights::FHeadBeam> HeadBeams;
+
+	/**
+	 * Whether a CO2 jet's fog stood in the air in the last frame.
+	 */
+	bool bShowedPlumes = false;
 
 	/**
 	 * The images' atlas; none until play, nor in a world that cannot render.
@@ -263,19 +283,4 @@ private:
 	 * The heads' lenses' custom data of the last frame (`RigLights::LensDataFloats` a head).
 	 */
 	TArray<float> LensData;
-
-	/**
-	 * The lit heads by their squared distance from the view, refilled each frame in its reserved space.
-	 */
-	TArray<TPair<double, int32>> NearestLit;
-
-	/**
-	 * Whether each head's light cast shadows in the last frame, so a frame changes only what the view changed.
-	 */
-	TBitArray<> bWereShadowed;
-
-	/**
-	 * Whether each head's light is to cast shadows in this frame, worked out anew each tick.
-	 */
-	TBitArray<> bShadowedNow;
 };

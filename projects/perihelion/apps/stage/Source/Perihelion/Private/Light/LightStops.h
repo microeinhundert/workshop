@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Chaos/TriangleMeshImplicitObject.h"
 #include "CoreMinimal.h"
 
 #include "LightReach.h"
@@ -8,19 +9,15 @@
 
 class AActor;
 
-namespace Chaos
-{
-	class FTriangleMeshImplicitObject;
-}
-
 /**
  * Where light stops by the triangles of the stage's collision, asked on the processor: a second opinion on the reaches
  * the graphics card traces (`UPerihelionLightReach`), for a spec, which has no graphics card, and for the check that
  * sets the two side by side (`Perihelion.LightReach.Compare`). The stage itself never asks it: the rays of one frame
  * take it 24 ms.
  *
- * A mesh's collision is the engine's simplified copy of it, a few centimetres off its drawn faces where the mesh is
- * large and flat, and whole for the trusses (`MeshAssetWriter::Thin`).
+ * A mesh's collision is the engine's simplified copy of it, within 3 mm of the mesh as the graphics card's own copy is
+ * (`MeshAssetWriter::Solid`), and whole for the trusses (`MeshAssetWriter::Thin`). A posed body, such as the performer,
+ * has none: its skin is worked out from its bones.
  */
 namespace Perihelion
 {
@@ -107,9 +104,19 @@ namespace Perihelion
 		};
 
 		/**
+		 * Adds a piece where it stands in the world, by its triangles, which it does not own.
+		 */
+		void AddPiece(const Chaos::FTriangleMeshImplicitObject& Triangles, const FLightPiece& Piece, const FTransform& ToWorld);
+
+		/**
 		 * The pieces.
 		 */
 		TArray<FStop> Stops;
+
+		/**
+		 * The skins of the posed bodies, which the pieces of those bodies point at.
+		 */
+		TArray<Chaos::FTriangleMeshImplicitObjectPtr> Skins;
 
 		/**
 		 * From the stage's frame to the world.

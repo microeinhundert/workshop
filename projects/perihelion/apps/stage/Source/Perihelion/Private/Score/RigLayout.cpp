@@ -185,7 +185,7 @@ namespace Perihelion::RigLayout
 		TStaticArray<FLaserProjector, LaserProjectorCount> MakeLaserProjectors(const TConstArrayView<FGapColumn> Columns)
 		{
 			// Each stage pair's right projector, by its housing's centre.
-			const FVector Housings[] = {FVector(8.4, 4.7, 1.8), FVector(21.9, 9.75, 1.0), FVector(13.9, 19.61, -8.0)};
+			const FVector Housings[] = {FVector(8.4, 4.7, 1.8), FVector(21.9, 9.75, 1.0), FVector(15.0, 19.9, 1.6)};
 			TStaticArray<FLaserProjector, LaserProjectorCount> Projectors;
 			int32 Next = 0;
 
@@ -195,7 +195,7 @@ namespace Perihelion::RigLayout
 			const auto Add = [&Projectors, &Next](const ELaserBank Bank, const int32 Side, const TOptional<int32> Gap, const FVector& Housing) {
 				const FLaserAim& Aim = LaserAims[static_cast<int32>(Bank)];
 				const FQuat Mount = StageSpace::PlanTurn(FVector::YAxisVector, Side * Aim.Bearing) * StageSpace::PlanTurn(FVector::XAxisVector, -Aim.Elevation);
-				Projectors[Next] = FLaserProjector{.Index = Next, .Bank = Bank, .Side = Side, .Gap = Gap, .Housing = Housing, .Mount = Mount};
+				Projectors[Next] = FLaserProjector{.Index = Next, .Bank = Bank, .Side = Side, .Gap = Gap, .Housing = Housing, .Mounting = Bank == ELaserBank::Upper ? EMounting::Hung : EMounting::Upright, .Mount = Mount};
 				++Next;
 			};
 

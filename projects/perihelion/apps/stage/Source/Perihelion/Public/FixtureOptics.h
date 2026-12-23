@@ -22,8 +22,8 @@
  *   tile) that reads its tile. The engine bakes each light function material into its light function atlas once a frame
  *   and MegaLights, Lumen and the deferred lights sample it (`r.MegaLights.LightFunctions`); its slots are per light
  *   function material, not per light, 16 by default and 256 at most, so an instance per head (498) cannot fit and one
- *   per tile (at most `ImageCount`) does, in an atlas of colour slots as fine as a tile with room for the wall's lights
- *   beside them (`LightFunctionSlots`, set in `Config/DefaultEngine.ini`). The engine drops a light's function unsaid
+ *   per tile (at most `ImageCount`) does, in an atlas of colour slots as fine as a tile
+ *   (`LightFunctionSlots`, set in `Config/DefaultEngine.ini`). The engine drops a light's function unsaid
  *   where its slots run out, so the rig says it (`RigLightsPart`). An IES profile cannot carry a gobo: the engine reads
  *   it by the angle off the axis alone, over ±90° in a few hundred texels (`ComputeLightProfileMultiplier`), a handful
  *   across a narrow beam; a rect light's source texture shapes its emitter, not its projection.
@@ -115,29 +115,12 @@ namespace Perihelion::FixtureOptics
 	inline constexpr int32 ImageCount = ImageAtlasTiles * ImageAtlasTiles;
 
 	/**
-	 * The slots of the engine's light function atlas the stage takes at most in one frame, which
-	 * `Config/DefaultEngine.ini` gives it (`r.LightFunctionAtlas.Size` slots a side, colour slots of
+	 * The slots of the engine's light function atlas the stage takes at most in one frame, one for each tile a lit head
+	 * projects, which `Config/DefaultEngine.ini` gives it (`r.LightFunctionAtlas.Size` slots a side, colour slots of
 	 * `ImageTileTexels`): the engine keys a slot by the light function material, and past the last slot it drops a
 	 * light's function unsaid.
 	 */
-	namespace LightFunctionSlots
-	{
-		/**
-		 * The heads' share: one slot for each tile a lit head projects, at most every tile.
-		 */
-		inline constexpr int32 Heads = ImageCount;
-
-		/**
-		 * The wall's share: the regions of the LED wall whose light falls on the haze, a rect light each whose colour
-		 * its own light function reads off the wall.
-		 */
-		inline constexpr int32 WallRegions = 18;
-
-		/**
-		 * Every slot the stage may take at once.
-		 */
-		inline constexpr int32 Total = Heads + WallRegions;
-	}
+	inline constexpr int32 LightFunctionSlots = ImageCount;
 
 	/**
 	 * The tiles on a side of the gobos' texture, which holds twelve gobos, the rotating wheel's first.

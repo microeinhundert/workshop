@@ -5,6 +5,55 @@
 
 namespace Perihelion::MountMeshes
 {
+	namespace
+	{
+		/**
+		 * How thick a laser projector's base plate is, metres.
+		 */
+		constexpr double LaserBaseThickness = 0.08;
+
+		/**
+		 * What hangs a laser projector's base plate from the bottom chords of the truss over it, one of the standard
+		 * section: a half coupler round a chord near each of the plate's corners, bolted down through the plate, and a
+		 * safety wire from an eye on the plate round the rear chord.
+		 */
+		void LaserHanger(FPlanModel& Model, const FVector& Base, const VenueLayout::FHangBar& Bar)
+		{
+			const VenueLayout::FTrussSection Section = VenueLayout::TrussSection(VenueLayout::ETrussSection::Standard);
+			const double ChordY = Bar.Height - Section.Height / 2.0;
+			const double Top = Base.Y + LaserBaseThickness / 2.0;
+			const double Under = Base.Y - LaserBaseThickness / 2.0;
+
+			for (const double Across : {-1.0, 1.0})
+			{
+				for (const double Chord : {-1.0, 1.0})
+				{
+					// The coupler's band round the chord, its foot on the plate, the bolt through both with its nut
+					// under the plate, and the wing bolt that closes the band on the chord's outer side.
+					const FVector OnChord(Base.X + 0.25 * Across, ChordY, Bar.Z + Chord * Section.Depth / 2.0);
+					Model.Drum(OnChord, FVector::XAxisVector, Section.ChordRadius + 0.01, 0.05, 0.003, 0);
+					Model.Block(FVector(OnChord.X, (Top + ChordY - Section.ChordRadius) / 2.0, OnChord.Z), FVector(0.05, ChordY - Section.ChordRadius - Top + 0.004, 0.058), 0.002, 0);
+					Model.Drum(FVector(OnChord.X, Under - 0.0015, OnChord.Z), FVector::YAxisVector, 0.018, 0.003, 0.001, 0);
+					Model.Drum(FVector(OnChord.X, Under - 0.009, OnChord.Z), FVector::YAxisVector, 0.011, 0.012, 0.002, 0);
+					Model.Rod(FVector(OnChord.X, Under, OnChord.Z), FVector(OnChord.X, Under - 0.024, OnChord.Z), 0.006, 0);
+
+					const FVector Closing = OnChord + FVector(0.0, 0.0, Chord * (Section.ChordRadius + 0.022));
+					Model.Block(Closing, FVector(0.03, 0.03, 0.036), 0.003, 0);
+					Model.Rod(Closing - FVector(0.0, 0.05, 0.0), Closing + FVector(0.0, 0.03, 0.0), 0.006, 0);
+					Model.Block(Closing - FVector(0.0, 0.052, 0.0), FVector(0.042, 0.014, 0.005), 0.002, 0);
+				}
+			}
+
+			const double WireX = Base.X + 0.34;
+			const double RearZ = Bar.Z - Section.Depth / 2.0;
+			const double Round = Section.ChordRadius + 0.006;
+			Model.Ring(FVector(WireX, Top + 0.012, RearZ + 0.1), FVector::XAxisVector, 0.014, 0.0035, 0);
+			Model.Cable({FVector(WireX, Top + 0.02, RearZ + 0.1), FVector(WireX, ChordY + 0.01, RearZ + Round + 0.004), FVector(WireX, ChordY + Round, RearZ), FVector(WireX, ChordY, RearZ - Round), FVector(WireX, ChordY - Round - 0.004, RearZ),
+							FVector(WireX, Top + 0.016, RearZ + 0.09)},
+				0.004, 0);
+		}
+	}
+
 	FPlanModel Rigging()
 	{
 		using PropsLayout::LadderMastZ;
@@ -78,7 +127,7 @@ namespace Perihelion::MountMeshes
 
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			const FVector Base = PropsLayout::LaserBase(Projector.Housing);
+			const FVector Base = PropsLayout::LaserBase(Projector);
 			const ELaserBank Bank = Projector.Bank;
 			const double Side = FMath::Sign(Base.X);
 
@@ -123,12 +172,17 @@ namespace Perihelion::MountMeshes
 					Model.Rod(FVector(ChordX, Base.Y - 0.68, LadderMastZ + ChordAlong * Face), Tip, 0.028, 0);
 				}
 			}
+			else if (Bank == ELaserBank::Upper)
+			{
+				LaserHanger(Model, Base, VenueLayout::HangBars().Last());
+			}
 
-			Model.Block(Base, FVector(0.742, 0.08, 0.632), 0.013, 0);
+			Model.Block(Base, FVector(0.742, LaserBaseThickness, 0.632), 0.013, 0);
+			const double TowardHousing = FMath::Sign(Projector.Housing.Y - Base.Y);
 
 			for (const double Face : {-1.0, 1.0})
 			{
-				Model.Drum(Base + FVector(0.202 * Face, 0.048, 0.0), FVector::YAxisVector, 0.024, 0.051, 0.004, 0);
+				Model.Drum(Base + FVector(0.202 * Face, 0.048 * TowardHousing, 0.0), FVector::YAxisVector, 0.024, 0.051, 0.004, 0);
 			}
 		}
 

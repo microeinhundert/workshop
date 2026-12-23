@@ -16,15 +16,16 @@
 namespace Perihelion::LightReachCheck
 {
 	/**
-	 * How far apart the two may end and still have met one surface, metres. The triangles are the engine's simplified
-	 * copy of a mesh (its Nanite fallback at the engine's own error), which lies 1.8 cm behind the face of the hall's
-	 * side wall, where the ray-traced copy lies on it (`RayTracingError` of the Generator's meshes); seen at a slant,
-	 * that grows.
+	 * How far apart the two may end and still have met one surface, metres. Each copy of a mesh lies within 3 mm of it
+	 * (`RayTracingError` of the Generator's meshes), so the two lie within 6 mm of each other, which a ray that meets a
+	 * face at 3.5 degrees or more sees as 10 cm at most.
 	 */
 	inline constexpr double Tolerance = 0.1;
 
 	/**
-	 * How far beside a ray an edge may lie that it grazes, metres: what the simplified copy may take off an edge.
+	 * How far beside a ray an edge may lie that it grazes, metres: the 6 mm the two copies may lie from each other, and
+	 * what the graphics card measures wrong on triangles tens of metres long and centimetres wide. A member that one
+	 * copy lacks altogether so shows only where it is wider than twice that, 4 cm; a thinner one counts as grazed.
 	 */
 	inline constexpr double GrazeMetres = 0.02;
 
@@ -44,7 +45,8 @@ namespace Perihelion::LightReachCheck
 		int32 Same = 0;
 
 		/**
-		 * How many ended apart where a ray right beside them ends where the graphics card's did: they graze an edge.
+		 * How many ended apart at an edge they graze: one the graphics card has them meet and the triangles pass by a
+		 * hair, or the other way about.
 		 */
 		int32 Grazing = 0;
 

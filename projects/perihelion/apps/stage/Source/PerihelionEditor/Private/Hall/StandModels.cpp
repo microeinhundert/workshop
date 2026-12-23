@@ -478,7 +478,7 @@ namespace Perihelion::HallModels
 			for (const double Screen : {-0.86, 0.86})
 			{
 				Room.Block(FVector(Desk - 0.18, Top + 0.33, Along + Screen), FVector(0.03, 0.36, 0.62), 0.006, static_cast<int32>(ESurface::Black));
-				Bar(Room, FVector(Desk - 0.1635, Top + 0.33, Along + Screen), FVector(0.002, 0.33, 0.59), ESurface::DeskScreen);
+				Bar(Room, FVector(Desk - 0.1635, Top + 0.33, Along + Screen), FVector(0.002, 0.33, 0.59), ESurface::ControlRoomScreen);
 				Bar(Room, FVector(Desk - 0.2, Top + 0.08, Along + Screen), FVector(0.03, 0.16, 0.06), ESurface::Black);
 			}
 

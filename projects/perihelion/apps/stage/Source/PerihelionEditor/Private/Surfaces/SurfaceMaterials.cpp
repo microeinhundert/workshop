@@ -274,7 +274,8 @@ namespace Perihelion::SurfaceMaterials
 				{StageAssets::DoorPaneMaterial,
 					{.Scalars = {{TEXT("Roughness"), 0.08f}, {TEXT("SmudgeAmount"), 0.5f}, {TEXT("Nits"), ScreenLuminance::DoorPane}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.02f)}, {TEXT("LitColor"), FLinearColor(1.26f, 0.97f, 0.64f)}}}},
 				// The control room's screens, a cool white.
-				{StageAssets::DeskScreenMaterial, {.Scalars = {{TEXT("Roughness"), 0.3f}, {TEXT("Nits"), ScreenLuminance::DeskScreen}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.02f)}, {TEXT("LitColor"), FLinearColor(0.6f, 1.05f, 1.6f)}}}},
+				{StageAssets::ControlRoomScreenMaterial,
+					{.Scalars = {{TEXT("Roughness"), 0.3f}, {TEXT("Nits"), ScreenLuminance::ControlRoomScreen}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.02f)}, {TEXT("LitColor"), FLinearColor(0.6f, 1.05f, 1.6f)}}}},
 				// The doors: satin dark grey paint, handled and kicked.
 				{StageAssets::DoorMaterial, {.Scalars = {{TEXT("Roughness"), 0.45f}, {TEXT("ScratchAmount"), 0.35f}, {TEXT("SmudgeAmount"), 0.4f}, {TEXT("DustAmount"), 0.2f}, {TEXT("ToneVariety"), 0.1f}},
 												.Vectors = {{TEXT("BaseColor"), FLinearColor(0.075f, 0.077f, 0.082f)}, {TEXT("ScratchColor"), FLinearColor(0.2f, 0.2f, 0.2f)}}}},

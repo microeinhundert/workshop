@@ -97,8 +97,10 @@ namespace Perihelion::FinishMaterials
 			const FGraphValue Waveform = Graph.Custom(TEXT("Waveform"), CMOT_Float3, TEXT("return StageWaveform(Coordinates, Across, Show);"), WaveformInputs, {TEXT("StageFinish.ush")}) * Nits;
 			const FGraphValue Meter = Graph.Custom(TEXT("MeterBars"), CMOT_Float3, TEXT("return StageMeterBars(Coordinates, Show);"), MeterInputs, {TEXT("StageFinish.ush")}) * Nits;
 
+			const FGraphValue Sheet = Graph.Custom(TEXT("DeskSheet"), CMOT_Float3, TEXT("return StageDeskSheet(Coordinates, Across, Show);"), WaveformInputs, {TEXT("StageDeskSheet.ush")}) * Nits;
+
 			const FGraphValue Dark = Graph.Constant(FLinearColor::Black);
-			const FGraphValue Screens = Graph.Switch(TEXT("IsWaveform"), false, Waveform, Graph.Switch(TEXT("IsMeter"), false, Meter, Dark));
+			const FGraphValue Screens = Graph.Switch(TEXT("IsWaveform"), false, Waveform, Graph.Switch(TEXT("IsMeter"), false, Meter, Graph.Switch(TEXT("IsDeskSheet"), false, Sheet, Dark)));
 
 			return Graph.Switch(TEXT("IsLuminous"), false, Lit, Graph.Switch(TEXT("IsStageTinted"), false, Tinted, Graph.Switch(TEXT("IsLens"), false, LensEmission(Graph), Screens)));
 		}
@@ -204,9 +206,9 @@ namespace Perihelion::FinishMaterials
 			/**
 			 * A display under glass: black when dark, glossy, fingerprinted.
 			 */
-			const auto Display = [](const TCHAR* const Switch) {
+			const auto Display = [](const TCHAR* const Switch, const float Nits = ScreenLuminance::SmallScreen) {
 				return FMaterialInstanceSpec{
-					.Scalars = {{TEXT("Roughness"), 0.06f}, {TEXT("Specular"), 0.5f}, {TEXT("SmudgeAmount"), 0.5f}, {TEXT("EmissiveNits"), ScreenLuminance::SmallScreen}},
+					.Scalars = {{TEXT("Roughness"), 0.06f}, {TEXT("Specular"), 0.5f}, {TEXT("SmudgeAmount"), 0.5f}, {TEXT("EmissiveNits"), Nits}},
 					.Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.02f)}},
 					.Switches = {{Switch, true}},
 				};
@@ -245,6 +247,8 @@ namespace Perihelion::FinishMaterials
 					return Display(TEXT("IsWaveform"));
 				case EFinish::MeterBars:
 					return Display(TEXT("IsMeter"));
+				case EFinish::DeskSheet:
+					return Display(TEXT("IsDeskSheet"), ScreenLuminance::DeskScreen);
 				case EFinish::RedAnodised:
 					// Red anodised aluminium: the dyed oxide colours the metal's reflection.
 					return {.Scalars = {{TEXT("Roughness"), 0.3f}, {TEXT("Metallic"), 1.0f}, {TEXT("SmudgeAmount"), 0.4f}, {TEXT("ScratchAmount"), 0.2f}},

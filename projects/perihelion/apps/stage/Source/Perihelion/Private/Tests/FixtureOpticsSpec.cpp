@@ -375,7 +375,7 @@ void FFixtureOpticsSpec::Define()
 				return Variable ? Variable->GetInt() : 0;
 			};
 
-			TestTrue(TEXT("Slots for the heads' tiles and the wall's regions"), FMath::Square(Read(TEXT("r.LightFunctionAtlas.Size"))) >= LightFunctionSlots::Total);
+			TestTrue(TEXT("Slots for the heads' tiles"), FMath::Square(Read(TEXT("r.LightFunctionAtlas.Size"))) >= LightFunctionSlots);
 			TestTrue(TEXT("A slot's texels, at least a tile's"), Read(TEXT("r.LightFunctionAtlas.SlotResolution")) >= ImageTileTexels);
 			TestEqual(TEXT("The atlas's format, colour"), Read(TEXT("r.LightFunctionAtlas.Format")), 1);
 		});

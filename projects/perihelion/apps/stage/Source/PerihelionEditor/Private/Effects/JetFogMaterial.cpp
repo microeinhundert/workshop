@@ -3,6 +3,7 @@
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionSceneDepth.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionVertexInterpolator.h"
 
@@ -10,6 +11,8 @@
 #include "Co2Plume.h"
 #include "EffectDevices.h"
 #include "Effects/PlumeExpressions.h"
+#include "FixtureOptics.h"
+#include "FixturePersonality.h"
 #include "JetFog.h"
 #include "JetLights.h"
 #include "ShowParameters.h"
@@ -36,7 +39,9 @@ namespace Perihelion::JetFogMaterial
 			Flow.Drag = Drag;
 			Flow.Seconds = Time;
 			const float Jitter = InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8);
-			return StageJetSeen(Plumes, int(Plume), Flow, Lights, Hall.xyz + Wall, Camera, Direction, Distance, Jitter);
+			const float2 Pixel = Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8);
+			const float2 BlurPoint = float2(PerihelionHash(Pixel + 113.0), PerihelionHash(Pixel.yx + 271.0));
+			return StageJetSeen(Plumes, int(Plume), Flow, Lights, Images, ImagesSampler, LensRadius, Hall.xyz + Wall, Camera, Direction, Distance, Jitter, BlurPoint);
 		)");
 
 		/**
@@ -124,7 +129,7 @@ namespace Perihelion::JetFogMaterial
 		return {.Domain = MD_Surface, .Blend = BLEND_AlphaComposite, .ShadingModel = MSM_Unlit};
 	}
 
-	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence)
+	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence, UTexture& Blank)
 	{
 		UMaterial& Material = Graph.GetMaterial();
 		// The march stops at the scene's first surface, so what stands before the box's faces must not hide it whole.
@@ -134,6 +139,10 @@ namespace Perihelion::JetFogMaterial
 		UMaterialExpression* const SceneDepth = UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionSceneDepth::StaticClass());
 		const double ExitSpeed = EffectDevices::Co2Jet.ExitSpeed * Co2Plume::Stem.SpeedShares.Middle();
 		const FGraphValue Outlet = Vector(Graph, JetFog::OutletParameter);
+		UMaterialExpressionTextureObjectParameter* const Images = CastChecked<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Material, UMaterialExpressionTextureObjectParameter::StaticClass()));
+		Images->ParameterName = FixtureOptics::ImagesParameter;
+		Images->Texture = &Blank;
+		Images->SamplerType = SAMPLERTYPE_LinearColor;
 		TArray<TPair<FName, FGraphValue>> Inputs = {
 			{TEXT("Point"), Graph.WorldPosition()},
 			{TEXT("SceneDepth"), FGraphValue{.Graph = &Graph, .Expression = SceneDepth}},
@@ -144,6 +153,8 @@ namespace Perihelion::JetFogMaterial
 			{TEXT("Wall"), WallLight(Graph, Outlet, Turbulence)},
 			{TEXT("ExitSpeed"), Graph.Constant(ExitSpeed)},
 			{TEXT("Drag"), Graph.Constant(EffectDevices::Co2Jet.Drag)},
+			{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},
+			{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius())},
 		};
 		Inputs.Append(Reader.Inputs);
 		const FString Body = Reader.Prologue + GatherLights(Graph, Inputs) + Marched;

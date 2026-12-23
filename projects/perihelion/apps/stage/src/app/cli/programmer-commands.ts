@@ -212,7 +212,7 @@ const setFixturesCommand = Command.make(
     colorWheel: schemaFlag(Primitive.Finite, 'color-wheel', ColourWheelSlot).pipe(Flag.optional, Flag.withDescription('The colour wheel, 0 (open) to 5 slots; a fraction splits two neighbours')),
     cto: schemaFlag(Primitive.Finite, 'cto', Level).pipe(Flag.optional, Flag.withDescription('The colour temperature correction, 0 (the source’s white) to 1 (the warmest)')),
     cyan: schemaFlag(Primitive.Finite, 'cyan', Level).pipe(Flag.optional, Flag.withDescription('The cyan flag, 0 (out) to 1 (fully in)')),
-    dimmer: schemaFlag(Primitive.Finite, 'dimmer', Level).pipe(Flag.optional, Flag.withDescription('The dimmer, 0 (dark) to 1 (full)')),
+    dimmer: schemaFlag(Primitive.Finite, 'dimmer', Level).pipe(Flag.optional, Flag.withDescription('The dimmer, 0 (dark) to 1 (full); the light goes by its square')),
     focusDistance: schemaFlag(Primitive.Finite, 'focus-distance', FocusDistance).pipe(Flag.optional, Flag.withDescription('The distance the image is sharp at, 2 to 100 metres')),
     framingRotation: schemaFlag(Primitive.Finite, 'framing-rotation', FramingRotation).pipe(Flag.optional, Flag.withDescription('The whole framing module’s rotation, -60 to 60 degrees')),
     group: wordFlag('group', FixtureGroup.literals).pipe(Flag.optional, Flag.withDescription(`The group to program, all of it unless --index names one; its heads: ${GROUP_SIZES}`)),

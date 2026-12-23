@@ -61,7 +61,7 @@ namespace Perihelion
 		FVector Start = FVector::ZeroVector;
 
 		/**
-		 * The first ray's direction, of unit length.
+		 * The first ray's direction, of any length.
 		 */
 		FVector First = FVector::ZeroVector;
 
@@ -74,6 +74,12 @@ namespace Perihelion
 		 * What takes it to the last's of the same column.
 		 */
 		FVector Up = FVector::ZeroVector;
+
+		/**
+		 * How far along each ray its light begins, metres: a beam whose edges meet behind its lens starts at the lens,
+		 * and what stands before that is not in its way. A reach is measured from `Start` all the same.
+		 */
+		double Begins = 0.0;
 
 		/**
 		 * The piece the light passes over: the body it leaves, which would stop it at its own window.

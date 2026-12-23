@@ -252,6 +252,24 @@ void FDynamicMeshAssetWriterSpec::Define()
 			});
 		}
 
+		It(TEXT("holds a solid body's fallback, which its collision is, to the same 3 mm as its ray tracing proxy"), [this]() {
+			const Perihelion::FTransientDynamicMesh Cabinet;
+			ModelCabinet(Cabinet);
+			Perihelion::FGeneratorContext Context;
+
+			const TValueOrError<UStaticMesh*, FString> Written = WriteStaticMesh(Context, SpecMesh, Cabinet, Perihelion::MeshAssetWriter::FinishSlots(), Perihelion::MeshAssetWriter::Solid);
+
+			if (!TestFalse(TEXT("Fails"), Written.HasError()))
+			{
+				AddError(Written.GetError());
+				return;
+			}
+
+			const FMeshNaniteSettings& Fallback = Written.GetValue()->GetNaniteSettings();
+			TestEqual(TEXT("Reduced to an error"), Fallback.FallbackTarget, ENaniteFallbackTarget::RelativeError);
+			TestEqual(TEXT("The error, centimetres"), Fallback.FallbackRelativeError * 0.01 * FMath::Sqrt(26100.0), 0.3, 0.001);
+		});
+
 		It(TEXT("fails, in Geometry Script's words, for a mesh a call on it failed on"), [this]() {
 			// Geometry Script logs the failure too, in the editor's language; its name for the missing input is the
 			// same in every language.

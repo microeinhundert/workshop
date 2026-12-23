@@ -122,12 +122,14 @@ namespace Perihelion::CrowdLayout
 
 	/**
 	 * The clearings the Views need: the In crowd lens's own place, with the space ahead of it a person would leave to
-	 * see the stage between heads; the Floor View's camera platform, at its places in acts 0 to 3 and in acts 4 and 5.
+	 * see the stage between heads; the Floor View's camera platform, at its places in acts 0 to 3 and in acts 4 and 5;
+	 * and the front-of-house position's barriers with the room in front of them (`FrontOfHouse::Footprint`).
 	 */
 	inline constexpr FClearing Clearings[] = {
 		{.X = 0.0, .Z = 26.4, .HalfWidth = 0.66, .HalfDepth = 1.05},
 		{.X = 0.0, .Z = 34.0, .HalfWidth = 0.75, .HalfDepth = 0.75},
 		{.X = 17.3, .Z = 32.0, .HalfWidth = 0.75, .HalfDepth = 0.75},
+		{.X = 0.0, .Z = 41.94, .HalfWidth = 2.71, .HalfDepth = 3.89},
 	};
 
 	/**
@@ -172,6 +174,11 @@ namespace Perihelion::CrowdLayout
 		bool bHoldsPhone = false;
 
 		/**
+		 * Whether they are at work rather than at the show: the crew, who move the least of all.
+		 */
+		bool bIsWorking = false;
+
+		/**
 		 * Their look, indexed by `EPerihelionCrowdLook`.
 		 */
 		TStaticArray<float, LookCount> Look;
@@ -201,4 +208,10 @@ namespace Perihelion::CrowdLayout
 	 * heights, and each person's height from the adult spread about it. The same seed always gives the same crowd.
 	 */
 	TArray<FPerson> Lay(int32 Seed, TConstArrayView<double> BodyHeights);
+
+	/**
+	 * The crew of the front-of-house position (`FrontOfHouse::Crew`) at their places, dressed in a crew's black, each a
+	 * group of their own and none with a phone up.
+	 */
+	TArray<FPerson> Crew(int32 Seed, TConstArrayView<double> BodyHeights);
 }

@@ -217,6 +217,13 @@ namespace Perihelion
 		double WidestCandelas = 0.0;
 
 		/**
+		 * How the light follows the dimmer: its level raised to this. 2 is the square law, which a large LED profile
+		 * dims by unless a desk picks another curve, since the eye takes a quarter of the light for about half: the
+		 * default of the class's heads in the reviews above, which find it smooth down to the lowest levels.
+		 */
+		double DimmerExponent = 1.0;
+
+		/**
 		 * How the flux in the beam climbs from the narrowest zoom to the widest: it falls short of the widest beam's by
 		 * this power of the zoom's remaining share of its range (Ayrton's curve).
 		 */
@@ -429,6 +436,7 @@ namespace Perihelion
 			.Lumens = 50000.0,
 			.NarrowestCandelas = 2875000.0,
 			.WidestCandelas = 63000.0,
+			.DimmerExponent = 2.0,
 			.ZoomEfficiencyExponent = 3.0,
 			.SourceKelvin = 6700.0,
 			.WarmestKelvin = 3000.0,

@@ -4,6 +4,7 @@
 
 #include "FixtureOptics.h"
 #include "LensLight.h"
+#include "LightReach.h"
 #include "RigLayout.h"
 #include "ShowFrame.h"
 
@@ -34,10 +35,18 @@ namespace Perihelion::RigLights
 	 * custom data floats, the apex (3), the axis (3), the tangent of the half angle its field fills, the lens's and the
 	 * end's distances from the apex along the axis, the intensity on the axis as linear colour times candela (3), the
 	 * image's right (3; its up is the axis crossed with it), the image's tile in the images' atlas (-1 for a disc,
-	 * `FixtureOptics`), the share of the field a disc is flat over, the focus distance, and the frosts' share and
-	 * spread, a Gaussian's deviation over the field's radius.
+	 * `FixtureOptics`), the share of the field a disc is flat over, the focus distance, the frosts' share and spread, a
+	 * Gaussian's deviation over the field's radius, and where from and to along the axis the jets' fog cuts the beam
+	 * and the share of its light that passes (3, `BeamCut`), and which head it is, whose tile of the reach texture says
+	 * where its light ends (`RaysOf`).
 	 */
-	inline constexpr int32 BeamDataFloats = 20;
+	inline constexpr int32 BeamDataFloats = 24;
+
+	/**
+	 * The texture parameter of the beams' material that the rig sets to the stage's reach texture
+	 * (`UPerihelionLightReach`).
+	 */
+	inline constexpr const TCHAR* ReachesParameter = TEXT("Reaches");
 
 	/**
 	 * The heads' custom data the lens glass's finish reads (`LensLight`): the light each lens scatters, seen from
@@ -57,10 +66,11 @@ namespace Perihelion::RigLights
 	 * The share of the beam's flux the optics scatter out of the beam: the coated lenses' own haze and dust, and the
 	 * light their barrel reflects. It is why a lit head's lens shows from wherever it can be seen, not only from inside
 	 * its beam (`Shaders/StageLens.ush` shares it among the parts it comes from). An estimate (no maker publishes it;
-	 * coated optics in service scatter between a tenth of a percent and a few), which a photograph of the unit's lit
-	 * face from the side at a known exposure would replace.
+	 * coated optics in service scatter between a tenth of a percent and a few), set so that the lit face is about six
+	 * times as bright as the shaft beside it, as a close photograph of a lit head shows it, in the stage's own air. A
+	 * photograph from the side at a known exposure, in air of a known density, would replace it.
 	 */
-	inline constexpr double LensScatter = 0.003;
+	inline constexpr double LensScatter = 0.009;
 
 	/**
 	 * The share of the beam's half angle over which its field is flat: beyond it the light falls off softly to the
@@ -70,9 +80,10 @@ namespace Perihelion::RigLights
 	inline constexpr double FlatShare = 0.8;
 
 	/**
-	 * The output below which a head is dark: a 255th of full, the step a desk's 8-bit dimmer makes.
+	 * The output below which a head is dark: the light a hundredth of its dimmer passes, a ten-thousandth of full, so a
+	 * fade leaves the dark and comes back to it without a step a camera sees.
 	 */
-	inline constexpr double DarkOutput = 1.0 / 255.0;
+	inline constexpr double DarkOutput = 1e-4;
 
 	/**
 	 * How far the light reaches, metres: past the hall's far corner from any head, so no beam ends in mid-air.
@@ -197,6 +208,42 @@ namespace Perihelion::RigLights
 	};
 
 	/**
+	 * The image a head's beam carries, as what the beam lights reads it: a tile of the images' atlas, or an open disc.
+	 */
+	struct FShownImage
+	{
+		/**
+		 * Its tile in the images' atlas (`FixtureOptics::ImagesParameter`), -1 for a disc.
+		 */
+		int32 Tile = -1;
+
+		/**
+		 * The share of its field's radius a disc is flat over.
+		 */
+		double FlatShare = 0.0;
+
+		/**
+		 * The distance the head is focused at, metres.
+		 */
+		double FocusMetres = 0.0;
+
+		/**
+		 * The share of the light that crosses a frost.
+		 */
+		double FrostShare = 0.0;
+
+		/**
+		 * How far the frosts spread that light, a Gaussian's deviation over the field's radius.
+		 */
+		double FrostSpread = 0.0;
+
+		/**
+		 * The image's right, of unit length and square to the beam, in the stage plan's frame.
+		 */
+		FVector Right = FVector::XAxisVector;
+	};
+
+	/**
 	 * What a viewer outside a head's beam sees in its front lens, as the lens glass takes it (`LensLight`): dark where
 	 * the head is.
 	 */
@@ -220,9 +267,15 @@ namespace Perihelion::RigLights
 	};
 
 	/**
-	 * A head's output, 0 to 1: its dimmer through its shutter.
+	 * A head's output, the share of its full light, 0 to 1: its dimmer by the curve it dims by
+	 * (`FFixturePersonality::DimmerExponent`), through its shutter.
 	 */
 	PERIHELION_API double Output(const FFixtureState& State);
+
+	/**
+	 * The dimmer that gives a share of a head's full light, 0 to 1, with its shutter open.
+	 */
+	PERIHELION_API double DimmerFor(double Output);
 
 	/**
 	 * The intensity on a head's beam axis at full for a zoom, candela: the flux the zoom passes over the solid angle it
@@ -236,6 +289,12 @@ namespace Perihelion::RigLights
 	 * at the throw, the colour of its filters with the colour wheel's envelope, and the intensity on its axis.
 	 */
 	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double Strobe, double ThrowMetres);
+
+	/**
+	 * About how much of the gate's light a train's image lets through, 0 to 1: what the iris leaves open, and half of
+	 * it past each gobo. Near enough for what glows with a beam's light rather than shows its image.
+	 */
+	PERIHELION_API double PassedShare(const FixtureOptics::FHeadImage& Image);
 
 	/**
 	 * The glow of a head's front lens for its light and its train's image: `LensScatter` of the flux the image lets
@@ -257,6 +316,19 @@ namespace Perihelion::RigLights
 	 * The beam a head throws from where it stands with its light, to the hall's surface its axis meets.
 	 */
 	PERIHELION_API FHeadBeam BeamFor(const FHeadPose& Pose, const FHeadLight& Light);
+
+	/**
+	 * How far along its axis from the apex the last of a beam's light lands on the hall, metres: a beam that meets a
+	 * surface at a slant runs on past where its middle lands.
+	 */
+	PERIHELION_API double LastLanding(const FHeadBeam& Beam);
+
+	/**
+	 * The rays that find where a head's beam ends (`UPerihelionLightReach`): a square of them over its field, from its
+	 * image's lower left, in the head's tile of the reach texture (`LightReachLayout`). They start at the beam's apex
+	 * and count from its lens on.
+	 */
+	PERIHELION_API FLightRays RaysOf(const FHeadBeam& Beam, const FVector& ImageRight, int32 Head);
 
 	/**
 	 * The intensity the head's spot light carries to where its beam lands, candela: the light's, less what the haze

@@ -4,6 +4,7 @@
 #include "Props/BoothMeshes.h"
 #include "Props/DeviceMeshes.h"
 #include "Props/FixtureMeshes.h"
+#include "Props/FrontOfHouseMeshes.h"
 #include "Props/FrontOfStageMeshes.h"
 #include "Props/MountMeshes.h"
 #include "StageAssets.h"
@@ -27,6 +28,7 @@ namespace Perihelion::PropsMeshes
 			{.Name = StageAssets::PyroJetMesh, .Slots = Finishes, .Settings = Solid, .Model = &DeviceMeshes::PyroJet},
 			{.Name = StageAssets::PitUnitMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::PitUnit},
 			{.Name = StageAssets::BarricadeMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::Barricade},
+			{.Name = StageAssets::FrontOfHouseMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfHouseMeshes::FrontOfHouse},
 			{.Name = StageAssets::ApronLeadMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::ApronLead},
 			{.Name = StageAssets::FrontOfStageMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::FrontOfStage},
 			{.Name = StageAssets::RiserTrimMesh, .Slots = {MaterialSlot(StageAssets::BlackMaterial)}, .Settings = Solid, .Model = &FrontOfStageMeshes::RiserTrim},

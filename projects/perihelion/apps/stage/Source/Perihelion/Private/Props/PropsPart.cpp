@@ -1,8 +1,11 @@
 #include "Props/PropsPart.h"
 
+#include "Components/SpotLightComponent.h"
+#include "Engine/Scene.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
+#include "FrontOfHouse.h"
 #include "PropsLayout.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
@@ -11,6 +14,16 @@ namespace
 {
 	using namespace Perihelion;
 	using StageSpace::PlanTurn;
+
+	/**
+	 * How far in front of a desk lamp's middle its light leaves it, metres: clear of its own head.
+	 */
+	constexpr double LampLength = 0.04;
+
+	/**
+	 * How far a desk lamp's light is followed, metres: past that it is under a hundredth of the hall's darkest light.
+	 */
+	constexpr double LampReach = 12.0;
 
 	/** A hung fixture's frame: the upright one turned 180 degrees about z. */
 	const FQuat Hung = PlanTurn(FVector::ZAxisVector, 180.0);
@@ -88,6 +101,25 @@ void UPerihelionPropsPart::Build()
 	NewInstancedPiece(TEXT("Co2Nozzles"), *this, StageAssets::Co2NozzleMesh, Placements(PropsLayout::Co2Nozzles()));
 	NewInstancedPiece(TEXT("PyroJets"), *this, StageAssets::PyroJetMesh, Placements(PropsLayout::PyroJets()));
 	NewInstancedPiece(PropsLayout::LaserProjectorsPiece, *this, StageAssets::LaserProjectorMesh, PropsLayout::LaserProjectors());
+
+	// The front-of-house position in the audience, with its lamps' light on the desks and the hands over them.
+	NewMeshPiece(TEXT("FrontOfHouse"), *this, StageAssets::FrontOfHouseMesh);
+	NewInstancedPiece(TEXT("FrontOfHouseBarriers"), *this, StageAssets::BarricadeMesh, FrontOfHouse::Barriers());
+	const TArray<FrontOfHouse::FDeskLamp> Lamps = FrontOfHouse::Lamps();
+
+	for (int32 Index = 0; Index < Lamps.Num(); ++Index)
+	{
+		USpotLightComponent& Light = NewPiece<USpotLightComponent>(*FString::Printf(TEXT("FrontOfHouseLamp%d"), Index), *this);
+		Light.SetRelativeLocationAndRotation(StageSpace::Position(Lamps[Index].Head + LampLength * Lamps[Index].Beam), StageSpace::Direction(Lamps[Index].Beam).ToOrientationQuat());
+		Light.SetIntensityUnits(ELightUnits::Candelas);
+		Light.SetIntensity(static_cast<float>(FrontOfHouse::LampCandelas * FrontOfHouse::LampShare));
+		Light.SetUseTemperature(true);
+		Light.SetTemperature(static_cast<float>(FrontOfHouse::LampKelvin));
+		Light.SetInnerConeAngle(20.0f);
+		Light.SetOuterConeAngle(60.0f);
+		Light.SetAttenuationRadius(LampReach * StageSpace::CentimetresPerMetre);
+		Light.SetVolumetricScatteringIntensity(0.0f);
+	}
 
 	// The booth set.
 	const TArray<FTransform> Players = PropsLayout::BoothPlayers();
