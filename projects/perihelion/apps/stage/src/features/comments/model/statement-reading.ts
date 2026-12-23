@@ -2,7 +2,7 @@ import { Array, Number, Option, Tuple } from 'effect';
 
 import type { Head } from '#src/features/comments/model/declaration-head.ts';
 import type { DeclarationPlace, Found, OwnerType, Scope, Statement, TextRange } from '#src/features/comments/model/declaration.ts';
-import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 
 /**
  * The scope of a file's own statements.

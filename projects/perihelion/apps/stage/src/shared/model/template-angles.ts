@@ -1,6 +1,6 @@
 import { Array, Function, HashMap, Match, Option, pipe, Tuple } from 'effect';
 
-import type { SourceToken } from '#src/features/comments/model/source-tokens.ts';
+import type { SourceToken } from '#src/shared/model/source-tokens.ts';
 
 /**
  * A `<` that is open at a place of the code, by its index, with those open around it.

@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Function } from 'effect';
 
 import { thrownText } from '#src/shared/lib/thrown-text.ts';
 
@@ -64,5 +65,23 @@ describe('The text of a thrown value', () => {
     });
 
     assert.strictEqual(thrownText(untold), '[toString threw]');
+  });
+
+  it('tells an error whose own conversion gives no text, as Effect formats it', () => {
+    const numbered: unknown = Object.create(Error.prototype, {
+      toString: {
+        value: Function.constant(7),
+      },
+    });
+
+    assert.strictEqual(thrownText(numbered), '7');
+  });
+
+  it('tells a value that refuses to be looked at, instead of throwing in its turn', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+
+    revoke();
+
+    assert.strictEqual(thrownText(proxy), '[inspection threw]');
   });
 });

@@ -1,81 +1,146 @@
-import { Array, Console, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { formatSource } from '#src/shared/api/clang-format.ts';
-import { SourcesUnformatted } from '#src/shared/model/stage-failures.ts';
+import { readSources, type SourceFile, writeSource } from '#src/shared/lib/source-files.ts';
+import { SourcePlaceholderHeld, SourcesUnformatted, SourceTokensChanged, SourceUndecodable } from '#src/shared/model/format-failures.ts';
+import { hlslChange } from '#src/shared/model/hlsl-change.ts';
+import { hlslTexts, isShader, lineIn, placeholdersIn } from '#src/shared/model/hlsl-texts.ts';
+import { withoutVeils, withVeiledAttributes } from '#src/shared/model/shader-attributes.ts';
 
 /**
- * The endings of the files clang-format lays out: the C++ sources and headers and the C# build rules. The shader files
- * (`.ush`, `.usf`) are HLSL, which clang-format does not parse, and keep their layout by hand.
+ * A source file with the text clang-format lays it out as.
  */
-const FORMATTED_ENDINGS = ['.cpp', '.h', '.cs'];
-
-/**
- * A source file, relative to the project, with its text and the text clang-format lays it out as.
- */
-interface SourceLayout {
-  readonly file: string;
+interface SourceLayout extends SourceFile {
   readonly formatted: string;
-  readonly text: string;
 }
-
-/**
- * Whether a file is one clang-format lays out.
- */
-const isFormattedFile = (file: string) => {
-  return Array.some(FORMATTED_ENDINGS, (ending) => {
-    return String.endsWith(file, ending);
-  });
-};
 
 /**
  * Whether clang-format would change a file.
  */
-const isUnformatted = (source: SourceLayout) => {
-  return source.formatted !== source.text;
+const isUnformatted = ({ formatted, held }: SourceLayout) => {
+  return formatted !== held.text;
 };
 
 /**
- * Every C++ and C# file below the project's `Source/` that clang-format would change, in the layout of the project's
+ * The project's style for its shaders: that of the C++, but for the includes, which the compiler reads in their order
+ * and which stay in it.
+ */
+const shaderStyle = (style: string) => {
+  return String.replace(style, /^SortIncludes: .*$/mu, 'SortIncludes: Never');
+};
+
+/**
+ * A file's text as clang-format lays it out. It reads a shader as C++, which holds but for the attributes in square
+ * brackets, so those stand behind a veil meanwhile.
+ */
+const laidOutText = ({ file, held }: SourceFile, style: string) => {
+  if (!isShader(file)) {
+    return formatSource(held.text, file, style);
+  }
+
+  return Effect.map(formatSource(withVeiledAttributes(file, held.text), file, shaderStyle(style)), withoutVeils);
+};
+
+/**
+ * Fails with `SourcePlaceholderHeld` where an HLSL text of a file that clang-format lays out holds a placeholder:
+ * taken apart, it is the remainder its tokens say, so {@link refuseTokenChange} would not tell.
+ */
+const refusePlaceholder = Effect.fnUntraced(function* ({ file, held }: SourceFile) {
+  const laidOut = Array.filter(hlslTexts(file, held.text), ({ kind }) => {
+    return kind === 'raw';
+  });
+
+  const printed = Array.flatMap(laidOut, (text) => {
+    return Array.map(placeholdersIn(text), ({ text: placeholder, token }) => {
+      return {
+        line: lineIn(text, token),
+        placeholder,
+      };
+    });
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(printed)) {
+    const { line, placeholder } = Array.headNonEmpty(printed);
+
+    return yield* SourcePlaceholderHeld.make({
+      file,
+      line,
+      message: `${file}:${line}: \`${placeholder}\` in HLSL that is laid out, which clang-format reads as a remainder and takes apart, so no file is written: hand the number to the expression as an input.`,
+    });
+  }
+});
+
+/**
+ * Fails with `SourceUndecodable` where laying a file out would change bytes of it that its text does not hold.
+ */
+const refuseUndecodable = Effect.fnUntraced(function* (layout: SourceLayout) {
+  const { file, held } = layout;
+
+  if (isUnformatted(layout) && !held.isFaithful) {
+    return yield* SourceUndecodable.make({
+      file,
+      message: `${file} is not UTF-8, so laying it out would change its other bytes, and no file is written: save it as UTF-8.`,
+    });
+  }
+});
+
+/**
+ * Fails with `SourceTokensChanged` where laying a file out would change anything but the white space of its HLSL, a
+ * shader's or a text's in the C++: no compiler of this workspace reads HLSL, so nothing else would tell.
+ */
+const refuseTokenChange = Effect.fnUntraced(function* ({ file, formatted, held }: SourceLayout) {
+  const change = hlslChange(file, held.text, formatted);
+
+  if (Option.isSome(change)) {
+    const { from, line, to } = change.value;
+
+    return yield* SourceTokensChanged.make({
+      file,
+      line,
+      message: `${file}:${line}: laying out this HLSL would change it, \`${from}\` to \`${to}\`, so no file is written. clang-format reads HLSL as C++ and may only move white space in it: write the statement another way, or take the option that rewrites it out of .clang-format.`,
+    });
+  }
+});
+
+/**
+ * A file with its text as clang-format lays it out. Fails where that would change more of the file than its layout.
+ */
+const sourceLayout = (style: string) => {
+  return Effect.fnUntraced(function* (source: SourceFile) {
+    yield* refusePlaceholder(source);
+
+    const layout: SourceLayout = {
+      ...source,
+      formatted: yield* laidOutText(source, style),
+    };
+
+    yield* refuseUndecodable(layout);
+    yield* refuseTokenChange(layout);
+
+    return layout;
+  });
+};
+
+/**
+ * The shaders and the C++ and C# files of the project that clang-format would change, in the layout of the project's
  * `.clang-format`, sorted by path.
  */
 const unformattedSources = Effect.fnUntraced(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const style = yield* fileSystem.readFileString(path.join(root, '.clang-format'));
+  const sources = yield* readSources(root);
 
-  const entries = yield* fileSystem.readDirectory(path.join(root, 'Source'), {
-    recursive: true,
+  const layouts = yield* Effect.forEach(sources, sourceLayout(style), {
+    concurrency: 1,
   });
 
-  const files = pipe(entries, Array.filter(isFormattedFile), Array.sort(String.Order));
-
-  const sources = yield* Effect.forEach(
-    files,
-    (entry) => {
-      return Effect.gen(function* () {
-        const file = path.join('Source', entry);
-        const text = yield* fileSystem.readFileString(path.join(root, file));
-        const formatted = yield* formatSource(text, file, style);
-
-        const source: SourceLayout = {
-          file,
-          formatted,
-          text,
-        };
-
-        return source;
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  return Array.filter(sources, isUnformatted);
+  return Array.filter(layouts, isUnformatted);
 });
 
 /**
- * Fails with `SourcesUnformatted`, which lists them, where clang-format would change a C++ or C# file of the project.
+ * Fails with `SourcesUnformatted`, which lists them, where clang-format would change a shader or a C++ or C# file of
+ * the project, and as {@link writeSources} does where it would change more of one than its layout.
  */
 export const checkSources = Effect.fn('checkSources')(function* (root: string) {
   const unformatted = yield* unformattedSources(root);
@@ -93,17 +158,18 @@ export const checkSources = Effect.fn('checkSources')(function* (root: string) {
 });
 
 /**
- * Lays out every C++ and C# file of the project as clang-format does, and prints each file it changed.
+ * Lays out every shader and every C++ and C# file of the project as clang-format does, and prints each file it changed.
+ * Fails before it writes any where that would change more of a file than its layout: with `SourceTokensChanged` where
+ * its HLSL would say something else, with `SourcePlaceholderHeld` where its HLSL is to be printed, and with
+ * `SourceUndecodable` where it is not UTF-8.
  */
 export const writeSources = Effect.fn('writeSources')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const unformatted = yield* unformattedSources(root);
 
   yield* Effect.forEach(
     unformatted,
-    ({ file, formatted }) => {
-      return Effect.andThen(fileSystem.writeFileString(path.join(root, file), formatted), Console.log(`formatted ${file}`));
+    (layout) => {
+      return Effect.andThen(writeSource(layout, layout.formatted), Console.log(`formatted ${layout.file}`));
     },
     {
       concurrency: 1,

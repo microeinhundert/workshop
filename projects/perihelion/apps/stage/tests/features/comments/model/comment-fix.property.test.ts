@@ -3,7 +3,7 @@ import { Array, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import { findingsOf } from '#src/features/comments/model/comment-findings.ts';
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
-import { sourceOf } from '#src/features/comments/model/source-text.ts';
+import { sourceOf } from '#src/shared/model/source-text.ts';
 import { plainCode } from '#tests/helpers/plain-code.ts';
 
 /**

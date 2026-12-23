@@ -380,17 +380,17 @@ namespace Perihelion::FixtureOpticsAssets
 		 */
 		TValueOrError<void, FString> BuildImage(FMaterialGraph& Graph, UTexture& Gobos, UTexture& Wheel)
 		{
-			TArray<TPair<FName, FGraphValue>> Inputs = {{TEXT("UV"), Graph.TextureCoordinate(0)}, {TEXT("Gobos"), Graph.TextureObject(Gobos)}, {TEXT("Wheel"), Graph.TextureObject(Wheel)}};
+			TArray<TPair<FName, FGraphValue>> Inputs = {{TEXT("Coordinates"), Graph.TextureCoordinate(0)}, {TEXT("Gobos"), Graph.TextureObject(Gobos)}, {TEXT("Wheel"), Graph.TextureObject(Wheel)}};
 
 			for (const TCHAR* const Name : ImageVectorNames())
 			{
 				Inputs.Add({Name, Graph.Colour(Name, FLinearColor::Black)});
 			}
 
-			const TCHAR* const Body = TEXT(R"(
+			const TCHAR* const Body = TEXT(R"hlsl(
 				float3 Blades[4] = {Blade0, Blade1, Blade2, Blade3};
-				return StageOpticsImage(UV, Field, NearColour, FarColour, Rotating, Static, Animation, Prism, Blades, Gobos, GobosSampler, Wheel, WheelSampler);
-			)");
+				return StageOpticsImage(Coordinates, Field, NearColour, FarColour, Rotating, Static, Animation, Prism, Blades, Gobos, GobosSampler, Wheel, WheelSampler);
+			)hlsl");
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Image"), CMOT_Float3, Body, Inputs, {TEXT("StageOptics.ush")}));
 			return MakeValue();
 		}
@@ -412,13 +412,13 @@ namespace Perihelion::FixtureOpticsAssets
 			Material.bForceCompatibleWithLightFunctionAtlas = true;
 
 			const TPair<FName, FGraphValue> Inputs[] = {
-				{TEXT("UV"), Graph.TextureCoordinate(0)},
+				{TEXT("Coordinates"), Graph.TextureCoordinate(0)},
 				{TEXT("Images"), ImagesObject(Graph, Blank)},
 				{TEXT("Tile"), Graph.Scalar(TileParameter, 0.0f)},
 				{TEXT("Blur"), Graph.Colour(PoolBlurParameter, FLinearColor::Black)},
 			};
-			const TCHAR* const Body = TEXT(R"(
-				const float2 Field = float2(UV.y, UV.x) * 2.0 - 1.0;
+			const TCHAR* const Body = TEXT(R"hlsl(
+				const float2 Field = float2(Coordinates.y, Coordinates.x) * 2.0 - 1.0;
 				const float3 Focused = StageOpticsBlurred(Images, ImagesSampler, Tile, Field, Blur.x, false);
 
 				if (Blur.y <= 0.0)
@@ -428,7 +428,7 @@ namespace Perihelion::FixtureOpticsAssets
 
 				// A frost's light is spread by the frost and the lens both: the root of the sum of their deviations' squares.
 				return lerp(Focused, StageOpticsBlurred(Images, ImagesSampler, Tile, Field, length(Blur.xz), true), Blur.y);
-			)");
+			)hlsl");
 			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Projection"), CMOT_Float3, Body, Inputs, {TEXT("StageOptics.ush")}));
 			return MakeValue();
 		}

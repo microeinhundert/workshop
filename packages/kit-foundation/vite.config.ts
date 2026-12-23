@@ -22,7 +22,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // once the check has passed (an old Node fails to link a static import of an export it lacks before any code runs),
     // and use the language's own arrays, strings, numbers and comparisons. The kit launcher runs before any build of
     // the kit, from a copy in the kit's `bin/`, so it is held to the same rules.
-    files: ['src/app/compile-cache.ts', 'src/app/supported-environment.ts', 'src/app/kit-launcher.mjs'],
+    files: ['src/app/compile-cache.ts', 'src/app/load-failure.ts', 'src/app/supported-environment.ts', 'src/app/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {

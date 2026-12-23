@@ -7,10 +7,10 @@ import { idleComments } from '#src/features/comments/model/inline-comment-rule.t
 import { membersInTypeDocs } from '#src/features/comments/model/member-doc-rule.ts';
 import { prohibitedProse } from '#src/features/comments/model/prose-rules.ts';
 import { DEEPEST_BLOCK } from '#src/features/comments/model/source-declarations.ts';
-import { hasFixer } from '#src/features/comments/model/source-language.ts';
-import { type SourceText, unpairedBracket } from '#src/features/comments/model/source-text.ts';
 import { labelledSpecs } from '#src/features/comments/model/spec-name-rule.ts';
 import { strayDocs } from '#src/features/comments/model/stray-doc-rule.ts';
+import { hasFixer } from '#src/shared/model/source-language.ts';
+import { type SourceText, unpairedBracket } from '#src/shared/model/source-text.ts';
 
 /**
  * The bracket that no other closes or opens, past which the declarations are not to be told from the code.

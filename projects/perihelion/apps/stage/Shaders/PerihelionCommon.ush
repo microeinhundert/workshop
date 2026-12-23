@@ -8,11 +8,11 @@
 /**
  * A hash of a lattice point, in [0, 1).
  */
-float PerihelionHash(float2 P)
+float PerihelionHash(float2 Point)
 {
-	float3 A = frac(P.xyx * 0.1031);
-	A += dot(A, A.yzx + 33.33);
-	return frac((A.x + A.y) * A.z);
+	float3 Mixed = frac(Point.xyx * 0.1031);
+	Mixed += dot(Mixed, Mixed.yzx + 33.33);
+	return frac((Mixed.x + Mixed.y) * Mixed.z);
 }
 
 /**

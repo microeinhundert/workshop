@@ -4,7 +4,7 @@ import { type CommentBlock, linesOf, says } from '#src/features/comments/model/c
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
 import { headDescription, STANDS_APART } from '#src/features/comments/model/file-description.ts';
-import { type SourceText, unpairedBracket } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, unpairedBracket } from '#src/shared/model/source-text.ts';
 
 /**
  * The offsets of the comments that document a declaration or describe the file.

@@ -3,7 +3,7 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { String } from 'effect';
 
 import { fixedText } from '#src/features/comments/model/comment-fix.ts';
-import { sourceOf } from '#src/features/comments/model/source-text.ts';
+import { sourceOf } from '#src/shared/model/source-text.ts';
 import { reportedRules } from '#tests/helpers/comment-reports.ts';
 
 /**

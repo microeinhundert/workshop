@@ -21,10 +21,12 @@ export const WRITE_COPY = `Run \`npx release-kit workflow\`, which writes the wo
 const SHIPPED_FIX = 'Reinstall `@microeinhundert/release-kit` (`npm ci`), whose package ships `workflow/release-kit.yml`.';
 
 /**
- * The failure where the installed release-kit cannot find the workflow it ships, for the given reason.
+ * The failure where the installed release-kit cannot find the workflow it ships, for the given reason, with what the
+ * lookup threw or failed with.
  */
-const shippedMissing = (reason: string) => {
+const shippedMissing = (cause: unknown, reason: string) => {
   return ShippedWorkflowUnreadable.make({
+    cause,
     fix: SHIPPED_FIX,
     message: `release-kit cannot find the workflow it ships: ${reason}`,
   });
@@ -39,7 +41,7 @@ export const shippedWorkflowFile = Effect.fn('shippedWorkflowFile')(function* ()
 
   const specifier = yield* Effect.try({
     catch: (cause) => {
-      return shippedMissing(thrownText(cause));
+      return shippedMissing(cause, thrownText(cause));
     },
     try: () => {
       return import.meta.resolve('#workflow/release-kit.yml');
@@ -48,13 +50,13 @@ export const shippedWorkflowFile = Effect.fn('shippedWorkflowFile')(function* ()
 
   const url = yield* Effect.fromResult(Url.fromString(specifier)).pipe(
     Effect.mapError((cause) => {
-      return shippedMissing(cause.message);
+      return shippedMissing(cause, cause.message);
     }),
   );
 
   return yield* path.fromFileUrl(url).pipe(
     Effect.mapError((cause) => {
-      return shippedMissing(cause.message);
+      return shippedMissing(cause, cause.message);
     }),
   );
 });
@@ -69,6 +71,7 @@ export const shippedWorkflow = Effect.fn('shippedWorkflow')(function* () {
   return yield* fileSystem.readFileString(file).pipe(
     Effect.mapError((cause) => {
       return ShippedWorkflowUnreadable.make({
+        cause,
         fix: SHIPPED_FIX,
         message: `release-kit cannot read the workflow it ships, ${file}: ${cause.message}`,
       });

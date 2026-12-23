@@ -16,8 +16,10 @@
  * the temporal upscaler settles. Lengths in centimetres, as the world's, unless named in metres.
  */
 
-// The span of a ray (origin, unit direction) inside a cone (apex, unit axis, tangent of its half angle) between two distances from the apex along its axis: the ray's distances where it enters
-// and leaves, or an empty span (x >= y).
+/**
+ * The span of a ray (origin, unit direction) inside a cone (apex, unit axis, tangent of its half angle) between two
+ * distances from the apex along its axis: the ray's distances where it enters and leaves, or an empty span (x >= y).
+ */
 float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End)
 {
 	const float3 FromApex = Origin - Apex;
@@ -26,32 +28,33 @@ float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, 
 	const float AlongOrigin = dot(FromApex, Axis);
 
 	// Inside the cone's front nappe: (p . axis)^2 >= cos^2 |p|^2 with p . axis > 0, a quadratic in the ray's distance.
-	const float A = AlongDirection * AlongDirection - CosSquared;
-	const float B = 2.0 * (AlongDirection * AlongOrigin - CosSquared * dot(Direction, FromApex));
-	const float C = AlongOrigin * AlongOrigin - CosSquared * dot(FromApex, FromApex);
-	const float Discriminant = B * B - 4.0 * A * C;
+	const float Quadratic = AlongDirection * AlongDirection - CosSquared;
+	const float Linear = 2.0 * (AlongDirection * AlongOrigin - CosSquared * dot(Direction, FromApex));
+	const float Constant = AlongOrigin * AlongOrigin - CosSquared * dot(FromApex, FromApex);
+	const float Discriminant = Linear * Linear - 4.0 * Quadratic * Constant;
 
 	float2 Span = float2(0.0, -1.0);
 
 	if (Discriminant >= 0.0)
 	{
 		const float Root = sqrt(Discriminant);
-		const float2 Roots = float2(-B - Root, -B + Root) / (2.0 * A);
+		const float2 Roots = float2(-Linear - Root, -Linear + Root) / (2.0 * Quadratic);
 		const float First = min(Roots.x, Roots.y);
 		const float Last = max(Roots.x, Roots.y);
 
-		if (A < 0.0)
+		if (Quadratic < 0.0)
 		{
 			// The ray crosses the cone's side twice: inside between the roots (on either nappe).
 			Span = float2(First, Last);
 		}
 		else
 		{
-			// The ray runs within the cone's angle: inside before the first root or after the last, one of them on the front nappe.
+			// The ray runs within the cone's angle: inside before the first root or after the last, one of them on the
+			// front nappe.
 			Span = AlongDirection > 0.0 ? float2(Last, 1e9) : float2(-1e9, First);
 		}
 	}
-	else if (A > 0.0)
+	else if (Quadratic > 0.0)
 	{
 		Span = float2(-1e9, 1e9);
 	}
@@ -76,32 +79,69 @@ float2 StageBeamSpan(float3 Origin, float3 Direction, float3 Apex, float3 Axis, 
 	return Span;
 }
 
-// A disc's share of the beam's axial intensity at a point, by where the point falls in the beam's field: 1 over its flat share (as the spot light's inner cone), falling off softly to its edge.
+/**
+ * A disc's share of the beam's axial intensity at a point, by where the point falls in the beam's field: 1 over its
+ * flat share (as the spot light's inner cone), falling off softly to its edge.
+ */
 float StageBeamProfile(float RadiusInGate, float FlatShare)
 {
 	return 1.0 - smoothstep(FlatShare, 1.0, RadiusInGate);
 }
 
-// A head's image (`FixtureOptics`) as the beam carries it: where the image's tile is in the images' atlas (`Tile`, below 0 for a disc flat over `FlatShare` of the field), its frosts' share
-// and spread (a Gaussian's deviation over the field's radius), the focus distance in centimetres and the front lens's radius in centimetres, which blur it by the lens's defocus away from the
-// focus.
+/**
+ * A head's image (`FixtureOptics`) as the beam carries it, sharp at its focus and blurred by the front lens's defocus
+ * away from it.
+ */
 struct FStageBeamImage
 {
+	/**
+	 * The unit direction of the image's right.
+	 */
 	float3 Right;
+
+	/**
+	 * Where it is in the images' atlas, below 0 for an open disc, which has no tile there.
+	 */
 	float Tile;
+
+	/**
+	 * How much of the field's radius an open disc is flat over.
+	 */
 	float FlatShare;
+
+	/**
+	 * The distance it is focused at, centimetres.
+	 */
 	float Focus;
+
+	/**
+	 * The share of its light the frosts spread.
+	 */
 	float FrostShare;
+
+	/**
+	 * How far they spread it: a Gaussian's deviation over the field's radius.
+	 */
 	float FrostSpread;
+
+	/**
+	 * The front lens's radius, centimetres.
+	 */
 	float LensRadius;
 };
 
-// The reads a blur in the shaft is spread over: the samples of a view ray, its neighbours' and the frames the temporal upscaler averages. Each read is as wide as its share of the blur's disc.
-#define STAGE_BEAM_BLUR_READS 32.0
+/**
+ * The reads a blur in the shaft is spread over: the samples of a view ray, its neighbours' and the frames the temporal
+ * upscaler averages. Each read is as wide as its share of the blur's disc.
+ */
+static const float StageBeamBlurReads = 32.0;
 
-// The share of the beam's axial intensity at a point of its field, red, green and blue: `Field` from (-1, -1) to (1, 1) over the field's radius, x to the image's right and y up; `Defocus` the
-// radius the lens's defocus spreads each point over there, as a share of the field's radius. `BlurPoint`, two numbers in [0, 1), picks the point of the blur this read takes, so a blur costs one
-// read and the samples beside it average it smooth; 0 for its middle.
+/**
+ * The share of the beam's axial intensity at a point of its field, red, green and blue: `Field` from (-1, -1) to (1, 1)
+ * over the field's radius, x to the image's right and y up; `Defocus` the radius the lens's defocus spreads each point
+ * over there, as a share of the field's radius. `BlurPoint`, two numbers in [0, 1), picks the point of the blur this
+ * read takes, so a blur costs one read and the samples beside it average it smooth; 0 for its middle.
+ */
 float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeamImage Image, float2 Field, float Defocus, float2 BlurPoint)
 {
 	if (Image.Tile < 0.0)
@@ -111,7 +151,7 @@ float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeam
 
 	const float Turn = 2.0 * PI * BlurPoint.y;
 	const float2 Seen = Field + Defocus * StageOpticsLensPoint(BlurPoint.x, Turn);
-	const float Mip = StageOpticsTapMip(Defocus, STAGE_BEAM_BLUR_READS);
+	const float Mip = StageOpticsTapMip(Defocus, StageBeamBlurReads);
 	const float3 Sharp = StageOpticsTile(Images, ImagesSampler, Image.Tile, Seen, Mip);
 
 	if (Image.FrostShare <= 0.0)
@@ -121,7 +161,7 @@ float3 StageBeamImageAt(Texture2D Images, SamplerState ImagesSampler, FStageBeam
 
 	const float Frost = 2.0 * Image.FrostSpread;
 	const float2 Frosted = Seen + Frost * StageOpticsFrostPoint(frac(BlurPoint.x + 0.5), Turn + 2.4);
-	return lerp(Sharp, StageOpticsTile(Images, ImagesSampler, Image.Tile, Frosted, max(Mip, StageOpticsTapMip(Frost, STAGE_BEAM_BLUR_READS))), Image.FrostShare);
+	return lerp(Sharp, StageOpticsTile(Images, ImagesSampler, Image.Tile, Frosted, max(Mip, StageOpticsTapMip(Frost, StageBeamBlurReads))), Image.FrostShare);
 }
 
 /**
@@ -185,7 +225,7 @@ float3 StageBeamShaft(Texture2D Images, SamplerState ImagesSampler, FStageBeamIm
 	{
 		// An open disc needs no reads: the lens's fill, which holds the disc's own light, goes over into the gate's
 		// disc as the lens becomes the smaller of the two.
-		const float Mean = Pow2(0.5 + 0.5 * Image.FlatShare);
+		const float Mean = Square(0.5 + 0.5 * Image.FlatShare);
 		const float Near = Defocus * Defocus / (1.0 + Defocus * Defocus);
 		return lerp(StageBeamProfile(length(Field), Image.FlatShare), Mean * StageLensFill(dot(Field, Field)), Near);
 	}
@@ -193,7 +233,8 @@ float3 StageBeamShaft(Texture2D Images, SamplerState ImagesSampler, FStageBeamIm
 	const float Widening = Along / Throw;
 	const float2 Centre = Field * Widening;
 
-	// Where the lens is the smaller of the two in the image's measure, the read picks the point of the lens the light came through; else the point of the image, kept where the lens passes it.
+	// Where the lens is the smaller of the two in the image's measure, the read picks the point of the lens the light
+	// came through; else the point of the image, kept where the lens passes it.
 	if (Defocus <= 1.0)
 	{
 		return Widening * Widening * StageLensFill(BlurPoint.x) * StageBeamImageAt(Images, ImagesSampler, Image, Centre, Defocus, BlurPoint);
@@ -202,7 +243,7 @@ float3 StageBeamShaft(Texture2D Images, SamplerState ImagesSampler, FStageBeamIm
 	const float2 Picked = StageOpticsLensPoint(BlurPoint.x, 2.0 * PI * BlurPoint.y);
 	const float2 OnLens = (Picked - Centre) / Defocus;
 	const float Passed = step(dot(OnLens, OnLens), 1.0) * StageLensFill(dot(OnLens, OnLens)) * Widening * Widening / (Defocus * Defocus);
-	return Passed * StageOpticsTile(Images, ImagesSampler, Image.Tile, Picked, StageOpticsTapMip(1.0, STAGE_BEAM_BLUR_READS));
+	return Passed * StageOpticsTile(Images, ImagesSampler, Image.Tile, Picked, StageOpticsTapMip(1.0, StageBeamBlurReads));
 }
 
 /**
@@ -237,8 +278,8 @@ bool StageBeamPasses(Texture2D Reaches, int Head, float2 Field, float Distance, 
  * whole ray by the haze in front of the face of the cone it is drawn on: that face may stand beside the camera, or at
  * the beam's far end, 40 m behind the light.
  */
-float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, int Head, Texture3D Air, SamplerState AirSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start, float End,
-	FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float BeamExtinction, float3 Cut)
+float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, int Head, Texture3D Air, SamplerState AirSampler, float3 Camera, float3 Direction, float SceneDistance, float3 Apex, float3 Axis, float TanHalfAngle, float Start,
+	float End, FStageBeamImage Image, float Seconds, float Jitter, float2 BlurPoint, float3 HazeDensities, float Mist, float PixelAngle, float BeamExtinction, float3 Cut)
 {
 	const int Samples = 12;
 	float2 Span = StageBeamSpan(Camera, Direction, Apex, Axis, TanHalfAngle, Start, End);
@@ -262,7 +303,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 	// it leaves, and runs straight between them.
 	float Hazes[3];
 
-	for (int Place = 0; Place < 3; Place++)
+	for (int Place = 0; Place < 3; ++Place)
 	{
 		Hazes[Place] = StageHazeMean(StageHazePlanFromWorld(Camera + Direction * lerp(Span.x, Span.y, 0.5 * Place)), HazeDensities);
 	}
@@ -271,7 +312,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 	const float Before = 0.005 * Span.x * (StageHazeMean(StageHazePlanFromWorld(Camera), HazeDensities) + Hazes[0]);
 	float3 Sum = 0.0;
 
-	for (int Index = 0; Index < Samples; Index++)
+	for (int Index = 0; Index < Samples; ++Index)
 	{
 		const float Angle = FirstAngle + AngleSpan * (Index + Jitter) / Samples;
 		const float FromCamera = Closest + Height * tan(Angle);
@@ -294,7 +335,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		// stretch. Further off nobody sees the finest of them, and reads that sharp scatter over the whole block, which
 		// costs the pass more than all else it does: there a read takes in more of its stretch.
 		const float Far = saturate((FromCamera - 500.0) / 1000.0);
-		const float Stretch = lerp(0.15, 0.4, Far) * AngleSpan / Samples * (Height * Height + Pow2(FromCamera - Closest)) / Height;
+		const float Stretch = lerp(0.15, 0.4, Far) * AngleSpan / Samples * (Height * Height + Square(FromCamera - Closest)) / Height;
 		const float Footprint = 0.01 * max(Stretch, PixelAngle * FromCamera);
 		const float Through = 2.0 * saturate((FromCamera - Span.x) / (Span.y - Span.x));
 		const float Haze = lerp(lerp(Hazes[0], Hazes[1], saturate(Through)), Hazes[2], saturate(Through - 1.0));
@@ -307,6 +348,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		Sum += Scattering * Phase * Crossed * Seen * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, Pick);
 	}
 
-	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in metres, with the intensity's candela the caller applies, nits.
+	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in
+	// metres, with the intensity's candela the caller applies, nits.
 	return Sum * AngleSpan / (Samples * Height * 0.01);
 }

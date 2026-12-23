@@ -1,12 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { failing, temporaryDirectory } from '@microeinhundert/test-kit';
+import { hermeticGit } from '@microeinhundert/git/testing';
+import { failing } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { AutomationReportUnreadable, AutomationTestsFailed, EngineRunFailed, McpRecordUnreadable } from '#src/shared/model/stage-failures.ts';
 import { withCaptureFiles } from '#tests/helpers/agent-runs.ts';
+import { projectWith } from '#tests/helpers/laid-out-project.ts';
 import { AUTOMATION_REPORT_TEXT, inStage, passingTools, withAutomationReport, withMcpRecord } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, LEVEL_CALL_ARGUMENTS, passingReport, runStage, stage } from '#tests/helpers/stage-runs.ts';
 
@@ -237,10 +239,10 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('format lays out the C++ and C# of the project, and format --check passes after it', () => {
+  it.effect('format lays out the shaders, the C++ and the C# of the project, and format --check passes after it', () => {
     return Effect.gen(function* () {
-      const project = yield* temporaryDirectory({
-        '.clang-format': 'BasedOnStyle: LLVM\n',
+      const project = yield* projectWith({
+        'Shaders/Bars.ush': 'static const float  Bars=8.0;\n',
         'Source/Perihelion/Public/Beats.h': 'int Beats(){return 128;}\n',
       });
 
@@ -249,7 +251,7 @@ layer(NodeServices.layer, {
 
       const printed = yield* TestConsole.logLines;
 
-      assert.deepStrictEqual(printed, ['formatted Source/Perihelion/Public/Beats.h']);
-    });
+      assert.deepStrictEqual(printed, ['formatted Shaders/Bars.ush', 'formatted Source/Perihelion/Public/Beats.h']);
+    }).pipe(hermeticGit);
   });
 });

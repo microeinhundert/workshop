@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, Struct } from 'effect';
+import { assertTrue } from '@effect/vitest/utils';
+import { Array, Effect, Option, Predicate, Struct } from 'effect';
 
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { ChangesetsPreStateSchema, type PendingChangeset } from '#src/shared/model/changeset.ts';
@@ -228,7 +229,10 @@ layer(NodeServices.layer, {
         )
         .pipe(Effect.flip);
 
+      assertTrue(Predicate.isTagged(failure, 'ChangesetsFailed'));
+      assertTrue(Predicate.isError(failure.cause));
       assert.include(failure.message, 'odd-ants');
+      assert.include(failure.message, failure.cause.message);
     });
   });
 });
