@@ -34,10 +34,10 @@ namespace Perihelion::PeopleMaterials
 		FGraphValue FrameNoise(FMaterialGraph& Graph)
 		{
 			return Graph.Custom(TEXT("CrowdNoise"), CMOT_Float1, TEXT(R"hlsl(
-const float2 Pixel = floor(Parameters.SvPosition.xy) + 5.588238 * View.StateFrameIndexMod8;
+				const float2 Pixel = floor(Parameters.SvPosition.xy) + 5.588238 * View.StateFrameIndexMod8;
 
-return frac(52.9829189 * frac(dot(Pixel, float2(0.06711056, 0.00583715))));
-)hlsl"),
+				return frac(52.9829189 * frac(dot(Pixel, float2(0.06711056, 0.00583715))));
+			)hlsl"),
 				{}, {});
 		}
 
@@ -162,32 +162,32 @@ return frac(52.9829189 * frac(dot(Pixel, float2(0.06711056, 0.00583715))));
 			const TArray<TPair<FName, FGraphValue>> Inputs = {{TEXT("At"), Graph.TextureCoordinate(0)}, {TEXT("Tone"), LookColour(Graph, EPerihelionCrowdLook::SkinRed)}, {TEXT("Hair"), LookColour(Graph, EPerihelionCrowdLook::HairRed)}};
 			// The iris is one of four colours, brown for all but the fairest: a draw the person's own colours give.
 			const TCHAR* const Colour = TEXT(R"hlsl(
-const float FromPupil = length(At);
-const float Turn = atan2(At.y, At.x);
-const float Draw = frac(dot(Tone, float3(137.0, 71.0, 29.0)) + 53.0 * Hair.r);
-const float FairHair = step(0.05, Hair.r);
-const float Fair = saturate((Tone.g - 0.2) * 9.0) * lerp(0.3 + 0.7 * step(0.8, frac(Draw * 13.0)), 1.0, FairHair);
-const float3 Brown = lerp(float3(0.035, 0.016, 0.008), float3(0.12, 0.055, 0.02), Draw);
-float3 Pale = float3(0.16, 0.18, 0.19);
+				const float FromPupil = length(At);
+				const float Turn = atan2(At.y, At.x);
+				const float Draw = frac(dot(Tone, float3(137.0, 71.0, 29.0)) + 53.0 * Hair.r);
+				const float FairHair = step(0.05, Hair.r);
+				const float Fair = saturate((Tone.g - 0.2) * 9.0) * lerp(0.3 + 0.7 * step(0.8, frac(Draw * 13.0)), 1.0, FairHair);
+				const float3 Brown = lerp(float3(0.035, 0.016, 0.008), float3(0.12, 0.055, 0.02), Draw);
+				float3 Pale = float3(0.16, 0.18, 0.19);
 
-if (Draw < 0.45)
-{
-	Pale = float3(0.10, 0.17, 0.24);
-}
-else if (Draw < 0.75)
-{
-	Pale = float3(0.12, 0.15, 0.08);
-}
+				if (Draw < 0.45)
+				{
+					Pale = float3(0.10, 0.17, 0.24);
+				}
+				else if (Draw < 0.75)
+				{
+					Pale = float3(0.12, 0.15, 0.08);
+				}
 
-const float3 Iris = lerp(Brown, Pale, step(0.5, Fair * step(0.35, frac(Draw * 7.0))));
-const float Fibres = 0.62 + 0.38 * sin(Turn * 38.0 + 5.0 * sin(Turn * 11.0) + FromPupil * 7.0) * sin(Turn * 23.0 + 2.0);
-const float Ring = smoothstep(0.60, 0.50, FromPupil);
-const float3 Coloured = Iris * (0.55 + 0.9 * Fibres) * lerp(0.25, 1.0, Ring) * lerp(1.7, 1.0, smoothstep(0.24, 0.42, FromPupil));
-const float3 White = lerp(float3(0.44, 0.41, 0.375), float3(0.38, 0.22, 0.185), smoothstep(0.75, 1.35, abs(At.x)));
-const float3 Eye = lerp(Coloured, White, smoothstep(0.56, 0.63, FromPupil));
+				const float3 Iris = lerp(Brown, Pale, step(0.5, Fair* step(0.35, frac(Draw * 7.0))));
+				const float Fibres = 0.62 + 0.38 * sin(Turn * 38.0 + 5.0 * sin(Turn * 11.0) + FromPupil * 7.0) * sin(Turn * 23.0 + 2.0);
+				const float Ring = smoothstep(0.60, 0.50, FromPupil);
+				const float3 Coloured = Iris * (0.55 + 0.9 * Fibres) * lerp(0.25, 1.0, Ring) * lerp(1.7, 1.0, smoothstep(0.24, 0.42, FromPupil));
+				const float3 White = lerp(float3(0.44, 0.41, 0.375), float3(0.38, 0.22, 0.185), smoothstep(0.75, 1.35, abs(At.x)));
+				const float3 Eye = lerp(Coloured, White, smoothstep(0.56, 0.63, FromPupil));
 
-return lerp(float3(0.002, 0.002, 0.002), Eye, smoothstep(0.24, 0.285, FromPupil));
-)hlsl");
+				return lerp(float3(0.002, 0.002, 0.002), Eye, smoothstep(0.24, 0.285, FromPupil));
+			)hlsl");
 			const FGraphValue Open = Openness(Graph);
 			Graph.Connect(MP_BaseColor, Graph.Custom(TEXT("CrowdEye"), CMOT_Float3, Colour, Inputs, {}) * Open);
 			Graph.Connect(MP_Roughness, Graph.Constant(0.07));
@@ -267,64 +267,64 @@ return lerp(float3(0.002, 0.002, 0.002), Eye, smoothstep(0.24, 0.285, FromPupil)
 				{TEXT("Draw"), Draw},
 			};
 			const FGraphValue Colour = Graph.Custom(TEXT("CrowdCloth"), CMOT_Float3, TEXT(R"hlsl(
-if (Part < Trousers - 0.5)
-{
-	return Top;
-}
+				if (Part < Trousers - 0.5)
+				{
+					return Top;
+				}
 
-if (Part < Trousers + 0.5)
-{
-	return Bottom;
-}
+				if (Part < Trousers + 0.5)
+				{
+					return Bottom;
+				}
 
-if (Part < Shoe + 0.5)
-{
-	return lerp(float3(0.028, 0.027, 0.026), float3(0.55, 0.54, 0.52), step(0.72, Draw));
-}
+				if (Part < Shoe + 0.5)
+				{
+					return lerp(float3(0.028, 0.027, 0.026), float3(0.55, 0.54, 0.52), step(0.72, Draw));
+				}
 
-if (Part < Hat + 0.5)
-{
-	if (Draw < 0.45)
-	{
-		return float3(0.024, 0.024, 0.026);
-	}
+				if (Part < Hat + 0.5)
+				{
+					if (Draw < 0.45)
+					{
+						return float3(0.024, 0.024, 0.026);
+					}
 
-	if (Draw < 0.65)
-	{
-		return float3(0.02, 0.027, 0.06);
-	}
+					if (Draw < 0.65)
+					{
+						return float3(0.02, 0.027, 0.06);
+					}
 
-	return lerp(float3(0.11, 0.105, 0.1), Bottom, step(0.8, Draw));
-}
+					return lerp(float3(0.11, 0.105, 0.1), Bottom, step(0.8, Draw));
+				}
 
-return lerp(float3(0.018, 0.018, 0.02), float3(0.012, 0.012, 0.014), step(Plastic + 0.5, Part));
-)hlsl"),
+				return lerp(float3(0.018, 0.018, 0.02), float3(0.012, 0.012, 0.014), step(Plastic + 0.5, Part));
+			)hlsl"),
 				Inputs, {});
 			// A choice between plain numbers would be made in double precision, which Metal has not.
 			const FGraphValue Fabric = Graph.Custom(TEXT("CrowdFabric"), CMOT_Float1, TEXT("return float(Part < Shoe - 0.5 || (Part > Shoe + 0.5 && Part < Hat + 0.5));"), Inputs, {});
 			const FGraphValue Roughness = Graph.Custom(TEXT("CrowdRoughness"), CMOT_Float1, TEXT(R"hlsl(
-if (Part < Shoe - 0.5)
-{
-	return 0.86;
-}
+				if (Part < Shoe - 0.5)
+				{
+					return 0.86;
+				}
 
-if (Part < Shoe + 0.5)
-{
-	return 0.58;
-}
+				if (Part < Shoe + 0.5)
+				{
+					return 0.58;
+				}
 
-if (Part < Hat + 0.5)
-{
-	return 0.84;
-}
+				if (Part < Hat + 0.5)
+				{
+					return 0.84;
+				}
 
-if (Part < Plastic + 0.5)
-{
-	return 0.24;
-}
+				if (Part < Plastic + 0.5)
+				{
+					return 0.24;
+				}
 
-return lerp(0.08, 0.35, step(Glass + 0.5, Part));
-)hlsl"),
+				return lerp(0.08, 0.35, step(Glass + 0.5, Part));
+			)hlsl"),
 				Inputs, {});
 			const FGraphValue Open = Openness(Graph);
 			const FGraphValue Weave = Graph.Texture(TEXT("Weave"), *Textures.Weave, SAMPLERTYPE_Normal, Graph.TextureCoordinate(0) / SurfaceTextures::WeaveMetres);
@@ -337,23 +337,23 @@ return lerp(0.08, 0.35, step(Glass + 0.5, Part));
 			Graph.Connect(MP_AmbientOcclusion, Open);
 			Graph.Connect(MP_EmissiveColor,
 				Graph.Custom(TEXT("CrowdScreen"), CMOT_Float3, TEXT(R"hlsl(
-if (abs(Part - Glass) > 0.5 || Level <= 0.0)
-{
-	return float3(0.0, 0.0, 0.0);
-}
+					if (abs(Part - Glass) > 0.5 || Level <= 0.0)
+					{
+						return float3(0.0, 0.0, 0.0);
+					}
 
-// What the phone films: the stage, a glowing wall between dark sides with beams over it and a row of heads under it,
-// in the act's colours, with the shutter's button below.
-const float2 At = float2(Frame.y, 1.0 - Frame.x);
-const float Wall = smoothstep(0.42, 0.10, length((At - float2(0.5, 0.42)) * float2(1.0, 1.35)));
-const float Beams = pow(abs(sin(18.0 * atan2(At.x - 0.5, 0.75 - At.y))), 12.0) * smoothstep(0.75, 0.2, At.y) * 0.5;
-const float Heads = smoothstep(0.62, 0.64, At.y + 0.025 * sin(47.0 * At.x) + 0.018 * sin(89.0 * At.x + 1.0));
-const float3 Filmed = (Wall * lerp(Primary, float3(1.0, 1.0, 1.0), 0.55 * Wall) + Beams * Secondary) * (1.0 - Heads) + 0.012;
-const float3 Above = lerp(Filmed, float3(0.0, 0.0, 0.0), smoothstep(0.855, 0.86, At.y));
-const float Shutter = smoothstep(0.034, 0.028, length((At - float2(0.5, 0.93)) * float2(0.48, 1.0)));
+					// What the phone films: the stage, a glowing wall between dark sides with beams over it and a row of heads under it,
+					// in the act's colours, with the shutter's button below.
+					const float2 At = float2(Frame.y, 1.0 - Frame.x);
+					const float Wall = smoothstep(0.42, 0.10, length((At - float2(0.5, 0.42)) * float2(1.0, 1.35)));
+					const float Beams = pow(abs(sin(18.0 * atan2(At.x - 0.5, 0.75 - At.y))), 12.0) * smoothstep(0.75, 0.2, At.y) * 0.5;
+					const float Heads = smoothstep(0.62, 0.64, At.y + 0.025 * sin(47.0 * At.x) + 0.018 * sin(89.0 * At.x + 1.0));
+					const float3 Filmed = (Wall * lerp(Primary, float3(1.0, 1.0, 1.0), 0.55 * Wall) + Beams * Secondary) * (1.0 - Heads) + 0.012;
+					const float3 Above = lerp(Filmed, float3(0.0, 0.0, 0.0), smoothstep(0.855, 0.86, At.y));
+					const float Shutter = smoothstep(0.034, 0.028, length((At - float2(0.5, 0.93)) * float2(0.48, 1.0)));
 
-return Nits * Level * (Above + Shutter);
-)hlsl"),
+					return Nits * Level * (Above + Shutter);
+				)hlsl"),
 					{{TEXT("Part"), Part}, {TEXT("Glass"), Region(EPersonRegion::PhoneScreen)}, {TEXT("Level"), Graph.CustomData(static_cast<int32>(EPerihelionCrowdLook::ScreenLevel))}, {TEXT("Nits"), Graph.Constant(static_cast<double>(ScreenNits))},
 						{TEXT("Frame"), Graph.TextureCoordinate(0)}, {TEXT("Primary"), Graph.ShowColour(ShowParameters::Primary)}, {TEXT("Secondary"), Graph.ShowColour(ShowParameters::Secondary)}},
 					{}));
