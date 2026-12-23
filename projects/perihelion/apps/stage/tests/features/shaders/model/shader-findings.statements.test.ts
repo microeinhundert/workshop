@@ -41,6 +41,10 @@ describe('Shader findings about statements', () => {
     assert.deepStrictEqual(found, []);
   });
 
+  it('read on past a bracket that nothing closes, which the check of comments reports', () => {
+    assert.deepStrictEqual(statementReports('float Bar = 0.0;\nBar[0 = 1.0;\nreturn Bar[1'), ['1 local-const: nothing writes `Bar` after this: declare it `const`, as the C++ does its locals.']);
+  });
+
   it("leave an array that is handed whole to a function, the stage's own included", () => {
     const found = declarationReports(unindent`
       float StageBarAt(float Levels[2])
@@ -73,6 +77,7 @@ describe('Shader findings about statements', () => {
     { kind: 'a point the exponent does without', text: '1.0e-4', written: '1e-4' },
     { kind: 'an exponent in capitals', text: '1E+4', written: '1e4' },
     { kind: 'a suffix of a whole number', text: '4u', written: '4' },
+    { kind: 'a suffix of a hexadecimal one', text: '0xFFu', written: '0xff' },
   ])('report a number with $kind', ({ text, written }) => {
     assert.deepStrictEqual(statementReports(`Bar = ${text};`), [`1 literal: \`${text}\`: write \`${written}\`, a float with digits on both sides of its point or bare before an exponent, and no suffix.`]);
   });
@@ -165,6 +170,12 @@ describe('Shader findings about statements', () => {
     `);
 
     assert.deepStrictEqual(found, ['2 block-spacing: no empty line above this `if`: leave one between a block and the statement before it.', '8 block-spacing: no empty line below this block: leave one between it and the statement after it.']);
+  });
+
+  it('report two loops with no empty line between them once, at the end of the first', () => {
+    const found = statementReports('do\n{\n\tBar *= 0.5;\n} while (Bar > 1.0);\n\nwhile (Bar > 0.5)\n{\n\tBar *= 0.5;\n}\nwhile (Bar > 0.2)\n{\n\tBar *= 0.5;\n}');
+
+    assert.deepStrictEqual(found, ['9 block-spacing: no empty line below this block: leave one between it and the statement after it.']);
   });
 
   it('report a type of less precision than float, and a second name for a function the stage calls by another', () => {

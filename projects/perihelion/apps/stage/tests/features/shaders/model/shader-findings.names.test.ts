@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 
-import { declarationReports, statementReports } from '#tests/helpers/shader-reports.ts';
+import { declarationReports, shaderReports, statementReports } from '#tests/helpers/shader-reports.ts';
 
 describe('Shader findings about names', () => {
   it('pass declarations in the style: whole words in PascalCase, every global name with its prefix, every boolean and sampler named as such', () => {
@@ -45,6 +45,38 @@ describe('Shader findings about names', () => {
       '2 name: `barWidth` is not in PascalCase, in which the stage writes every name but a macro: write `BarWidth`.',
       '3 name: `TileUV` shortens a word: write `Coordinates` for `UV`.',
       '4 name: `SunDir` shortens a word: write `Direction` for `Dir`.',
+    ]);
+  });
+
+  it('read the names of types with arguments, of buffers and of what stands beside a word of the language', () => {
+    const found = shaderReports({
+      'Shaders/Bar.usf': unindent`
+        /**
+         * Draws the bars.
+         */
+
+        StructuredBuffer<uint2> groups;
+        groupshared float Levels[4];
+
+        cbuffer Settings : register(b0)
+        {
+        \tfloat4 Colour : packoffset(c0);
+        }
+
+        float Bar(uint beat : SV_GroupIndex)
+        {
+        \tUNROLL
+        \tfor (int Index = 0; Index < 4; ++Index)
+        \t{
+        \t\treturn Levels[beat];
+        \t}
+        }
+      `,
+    });
+
+    assert.deepStrictEqual(found, [
+      'Shaders/Bar.usf:5 name: `groups` is not in PascalCase, in which the stage writes every name but a macro: write `Groups`.',
+      'Shaders/Bar.usf:13 name: `beat` is not in PascalCase, in which the stage writes every name but a macro: write `Beat`.',
     ]);
   });
 

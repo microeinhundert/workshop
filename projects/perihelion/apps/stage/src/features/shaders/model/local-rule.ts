@@ -21,18 +21,32 @@ const WRITES = ['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', ...STEPS];
 const WRITING_FUNCTIONS = ['frexp', 'modf', 'sincos'];
 
 /**
- * The index after a name and what it reaches into: its members, its components and its elements.
+ * The index after one step into what a name holds, a member or an element; the index itself where none is taken there,
+ * nor past a bracket that nothing closes.
  */
-const afterAccess = (source: SourceText, index: number): number => {
+const afterStep = (source: SourceText, index: number) => {
   return Match.value(tokenAt(source, index).text).pipe(
     Match.when('.', () => {
-      return afterAccess(source, index + 2);
+      return index + 2;
     }),
     Match.when('[', () => {
-      return afterAccess(source, afterGroup(source, index));
+      return afterGroup(source, index);
     }),
     Match.orElse(Function.constant(index)),
   );
+};
+
+/**
+ * The index after a name and what it reaches into: its members, its components and its elements.
+ */
+const afterAccess = (source: SourceText, index: number): number => {
+  const next = afterStep(source, index);
+
+  if (next === index) {
+    return index;
+  }
+
+  return afterAccess(source, next);
 };
 
 /**
