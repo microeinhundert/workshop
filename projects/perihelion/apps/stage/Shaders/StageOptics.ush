@@ -104,8 +104,7 @@ float StageOpticsEdge(float Past, float Width)
  * The image of the gate alone, before the prism: the colours, the iris, the gobos, the animation wheel and the blades,
  * at a point in gate radii. `Pixel` is a texel's width in gate radii, over which the hard edges are smoothed.
  */
-float3 StageOpticsGate(float2 Point, float Pixel, float3 Field, float3 NearColour, float3 FarColour, float3 Rotating, float3 Static, float3 Animation, float3 Blades[4], Texture2D Gobos,
-	SamplerState GobosSampler, Texture2D Wheel, SamplerState WheelSampler)
+float3 StageOpticsGate(float2 Point, float Pixel, float3 Field, float3 NearColour, float3 FarColour, float3 Rotating, float3 Static, float3 Animation, float3 Blades[4], Texture2D Gobos, SamplerState GobosSampler, Texture2D Wheel, SamplerState WheelSampler)
 {
 	// The gate's soft edge, closed down by the iris.
 	const float Iris = Field.y;
@@ -162,8 +161,8 @@ float3 StageOpticsGate(float2 Point, float Pixel, float3 Field, float3 NearColou
  * The image at a point of its tile, from (0, 0) at the tile's top left to (1, 1) at its bottom right, over the field's
  * radius (`Field.x`): the gate's image through each of the prism's facets, each carrying its share.
  */
-float3 StageOpticsImage(float2 Coordinates, float3 Field, float3 NearColour, float3 FarColour, float3 Rotating, float3 Static, float3 Animation, float3 Prism, float3 Blades[4], Texture2D Gobos,
-	SamplerState GobosSampler, Texture2D Wheel, SamplerState WheelSampler)
+float3 StageOpticsImage(
+	float2 Coordinates, float3 Field, float3 NearColour, float3 FarColour, float3 Rotating, float3 Static, float3 Animation, float3 Prism, float3 Blades[4], Texture2D Gobos, SamplerState GobosSampler, Texture2D Wheel, SamplerState WheelSampler)
 {
 	const float2 Point = float2(Coordinates.x * 2.0 - 1.0, 1.0 - Coordinates.y * 2.0) * Field.x;
 	const float Pixel = 2.0 * Field.x / StageOpticsTileTexels;
@@ -181,8 +180,7 @@ float3 StageOpticsImage(float2 Coordinates, float3 Field, float3 NearColour, flo
 	for (int Facet = 0; Facet < Facets; ++Facet)
 	{
 		// A circular prism sets its images round the axis, a linear one in a row, both turned with the prism.
-		const float2 Centre = Prism.z < 0.0 ? StageOpticsTurn(float2((Facet - 0.5 * (Facets - 1)) * StageOpticsLinearPitch, 0.0), Prism.y)
-											: StageOpticsTurn(float2(StageOpticsCircularSpread, 0.0), Prism.y + 2.0 * PI * Facet / Facets);
+		const float2 Centre = Prism.z < 0.0 ? StageOpticsTurn(float2((Facet - 0.5 * (Facets - 1)) * StageOpticsLinearPitch, 0.0), Prism.y) : StageOpticsTurn(float2(StageOpticsCircularSpread, 0.0), Prism.y + 2.0 * PI * Facet / Facets);
 		Faceted += StageOpticsGate(Point - Centre, Pixel, Field, NearColour, FarColour, Rotating, Static, Animation, Blades, Gobos, GobosSampler, Wheel, WheelSampler);
 	}
 

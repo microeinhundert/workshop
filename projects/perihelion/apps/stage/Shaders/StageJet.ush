@@ -399,8 +399,7 @@ float2 StageJetSpan(FStagePlumes Plumes, int Plume, float3 Camera, float3 Direct
  * reaches it from everywhere but the heads, nits; `Jitter`, in [0, 1), shifts the samples along the ray, and
  * `BlurPoint` picks which point of an image's blur they read. `LensRadius` is the heads' front lens's, metres.
  */
-float4 StageJetSeen(FStagePlumes Plumes, int Plume, FStageJetFlow Flow, FStageJetLights Lights, Texture2D Images, SamplerState ImagesSampler, float LensRadius, float3 Around,
-	float3 Camera, float3 Direction, float Distance, float Jitter, float2 BlurPoint)
+float4 StageJetSeen(FStagePlumes Plumes, int Plume, FStageJetFlow Flow, FStageJetLights Lights, Texture2D Images, SamplerState ImagesSampler, float LensRadius, float3 Around, float3 Camera, float3 Direction, float Distance, float Jitter, float2 BlurPoint)
 {
 	float2 Span = StageJetSpan(Plumes, Plume, Camera, Direction);
 	Span = float2(max(Span.x, 0.0), min(Span.y, Distance));

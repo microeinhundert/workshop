@@ -399,7 +399,8 @@ float StageLaserBeamInHaze(FStageLaserStretch Stretch, Texture2D Reaches, FStage
 	const float3 Apart = Sight.Camera + Sight.Direction * Closest - Stretch.From * (AlongOrigin + Closest * AlongDirection);
 	const float Across = exp(-0.5 * dot(Apart, Apart) / (Deviation * Deviation)) / (2.5066283 * Deviation * Slant);
 
-	return Across * StageLaserShare((Span.x - Closest) * Slant / Deviation, (Span.y - Closest) * Slant / Deviation) * StageLaserScattered(Sight, Air, AirSampler, Stretch.From * FromAperture, FromAperture, min(StageLaserWidthInDeviations * Deviation / Slant, Span.y - Span.x), Slant);
+	return Across * StageLaserShare((Span.x - Closest) * Slant / Deviation, (Span.y - Closest) * Slant / Deviation) *
+		   StageLaserScattered(Sight, Air, AirSampler, Stretch.From * FromAperture, FromAperture, min(StageLaserWidthInDeviations * Deviation / Slant, Span.y - Span.x), Slant);
 }
 
 /**
