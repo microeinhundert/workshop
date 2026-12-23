@@ -1,5 +1,5 @@
 import type { UnrealView } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Array, Duration, Number, pipe, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
+import { Array, Function, Number, pipe, Record, Result, Schema, SchemaTransformation, String, Tuple } from 'effect';
 
 import { ReachesIncomplete, ReachesUncompared } from '#src/features/comparison/model/comparison-failures.ts';
 import { counted } from '#src/shared/model/counted.ts';
@@ -16,24 +16,47 @@ const VIEWS: readonly (typeof UnrealView.Encoded)[] = ['Floor', 'Crane', 'Hall']
 export const REACHES_START = 4;
 
 /**
- * How long each comparison has: a few frames for the View to stand and for the answer to come back.
+ * How far apart in the show the moments lie, seconds: no whole number of beats, so that they fall on other parts of
+ * the sweeps, waves and chases each time.
  */
-const COMPARISON = Duration.seconds(1.5);
+const MOMENT_SPACING = 1.5;
 
 /**
- * How often each View is compared: together they reach over the show's sheets, waves and chases to its 49th second.
+ * How often each View is compared: in that many rounds the moments reach over the show's sheets, fans, waves, chases
+ * and tunnels to its 48th second.
  */
 const ROUNDS = 10;
 
 /**
- * The console command that compares the reaches from each View in turn while the show plays, and quits after the last.
+ * The moments of the show a run compares, each from the next View in turn. The show is held at each, so every run asks
+ * for the same rays and every light, head and truss stands still while both sides look at it.
+ */
+const MOMENTS = Array.flatMap(Array.range(0, ROUNDS - 1), (round) => {
+  return Array.map(VIEWS, (view, turn) => {
+    return {
+      seconds: REACHES_START + (round * VIEWS.length + turn) * MOMENT_SPACING,
+      view,
+    };
+  });
+});
+
+/**
+ * The moments a run compares, as the stage names each in its line.
+ */
+const REACH_MOMENTS: readonly string[] = Array.map(MOMENTS, ({ seconds, view }) => {
+  return `${view}, ${seconds.toFixed(2)} s`;
+});
+
+/**
+ * The console command that compares the reaches at each moment, each once the one before has its answer, and quits
+ * after the last.
  */
 export const REACH_COMMANDS: readonly string[] = [
-  `Perihelion.Alternate ${Duration.toSeconds(COMPARISON)} ${ROUNDS} ${Array.join(
-    Array.map(VIEWS, (view) => {
-      return `Perihelion.LightReach.Compare ${view}`;
+  `Perihelion.LightReach.Compare ${Array.join(
+    Array.map(MOMENTS, ({ seconds, view }) => {
+      return `${view} ${seconds}`;
     }),
-    ' | ',
+    ' ',
   )}`,
 ];
 
@@ -111,29 +134,86 @@ const comparedMoments = (log: string) => {
 };
 
 /**
- * Why a log with another number of comparisons than the run has moments says nothing of the run, for a message.
+ * How a run's log differs from one line for each moment the run asked for. A moment may stand in two of the lists, on
+ * purpose: whether it was asked for and whether it occurs more than once are different questions.
  */
-const miscounted = (compared: number, asked: number) => {
-  if (compared < asked) {
-    return `The run compared ${compared} of its ${asked} moments: its log holds no line ("The lights' reaches at …") for the rest. The game ended early, or an answer never came back from the graphics card. Run it again.`;
-  }
+interface Miscount {
+  readonly missing: readonly string[];
+  readonly repeated: readonly string[];
+  readonly unasked: readonly string[];
+}
 
-  return `The run compared ${compared} moments where it asks for ${asked}: its log holds more lines ("The lights' reaches at …") than the run has moments. Run it again.`;
+/**
+ * How the moments a log holds differ from the ones the run asked for.
+ */
+const miscountOf = (compared: readonly string[]): Miscount => {
+  return {
+    missing: Array.difference(REACH_MOMENTS, compared),
+    repeated: Array.dedupe(
+      Array.filter(compared, (moment, index) => {
+        return compared.indexOf(moment) !== index;
+      }),
+    ),
+    unasked: Array.dedupe(Array.difference(compared, REACH_MOMENTS)),
+  };
 };
 
 /**
- * What a run's log says its comparisons found. Fails with `ReachesIncomplete` where the log does not hold one line for
- * each moment of the run, and with `ReachesUncompared` where they compared no ray at all, which would read as
- * agreement.
+ * The sentence about some moments, where there are any to name.
+ */
+const clauseAbout = (moments: readonly string[], clause: (named: string) => string) => {
+  return Array.match(moments, {
+    onEmpty: Function.constant([]),
+    onNonEmpty: (some) => {
+      return [clause(Array.join(some, '; '))];
+    },
+  });
+};
+
+/**
+ * Why a log that differs so says nothing of the run, for a message.
+ */
+const miscounted = (comparisons: number, { missing, repeated, unasked }: Miscount) => {
+  const line = `line ("The lights' reaches at …")`;
+  // With as many lines as moments or more, a missing one was logged under another name.
+  const cause = comparisons < REACH_MOMENTS.length ? ' The game ended early, or an answer never came back from the graphics card.' : '';
+
+  return Array.join(
+    [
+      `The run did not compare exactly its ${REACH_MOMENTS.length} moments, each once: its log holds ${counted(comparisons, 'comparison')}.`,
+      ...clauseAbout(missing, (named) => {
+        return `Its log holds no ${line} for ${named}.${cause}`;
+      }),
+      ...clauseAbout(unasked, (named) => {
+        return `Its log holds a ${line} for ${named}, which the run did not ask for.`;
+      }),
+      ...clauseAbout(repeated, (named) => {
+        return `Its log holds more than one ${line} for ${named}.`;
+      }),
+      'Run it again.',
+    ],
+    ' ',
+  );
+};
+
+/**
+ * What a run's log says its comparisons found. Fails with `ReachesIncomplete` where the log does not hold each moment
+ * of the run once, or holds another, and with `ReachesUncompared` where they compared no ray at all, which would read
+ * as agreement.
  */
 export const requireReachReport = (log: string): Result.Result<ReachReport, ReachesIncomplete | ReachesUncompared> => {
   const moments = comparedMoments(log);
-  const asked = VIEWS.length * ROUNDS;
 
-  if (moments.length !== asked) {
+  const compared = Array.map(moments, ({ moment }) => {
+    return moment;
+  });
+
+  const miscount = miscountOf(compared);
+
+  if (Array.some(Record.values(miscount), Array.isReadonlyArrayNonEmpty)) {
     return Result.fail(
       ReachesIncomplete.make({
-        message: miscounted(moments.length, asked),
+        message: miscounted(compared.length, miscount),
       }),
     );
   }

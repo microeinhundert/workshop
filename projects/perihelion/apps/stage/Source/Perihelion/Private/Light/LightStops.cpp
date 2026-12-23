@@ -2,8 +2,6 @@
 
 #if WITH_EDITOR
 
-#include "Algo/AnyOf.h"
-#include "Chaos/TriangleMeshImplicitObject.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -11,6 +9,7 @@
 #include "MaterialShared.h"
 #include "Materials/MaterialInterface.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 
 #include "StageSpace.h"
 
@@ -51,6 +50,47 @@ namespace
 	}
 
 	/**
+	 * The triangles of a posed body's skin as its bones stand now, in the component's frame, at the level of detail it
+	 * is drawn at; null where its mesh is not there.
+	 */
+	Chaos::FTriangleMeshImplicitObjectPtr SkinOf(USkinnedMeshComponent& Body)
+	{
+		const FSkeletalMeshRenderData* const Drawn = Body.GetSkeletalMeshRenderData();
+		const int32 Level = Body.GetPredictedLODLevel();
+
+		if (!Drawn || !Drawn->LODRenderData.IsValidIndex(Level))
+		{
+			return nullptr;
+		}
+
+		const FSkeletalMeshLODRenderData& Skin = Drawn->LODRenderData[Level];
+		TArray<FMatrix44f> Bones;
+		TArray<FVector3f> Positions;
+		TArray<uint32> Indices;
+		Body.CacheRefToLocalMatrices(Bones);
+		USkinnedMeshComponent::ComputeSkinnedPositions(&Body, Positions, Bones, Skin, *Body.GetSkinWeightBuffer(Level));
+		Skin.MultiSizeIndexContainer.GetIndexBuffer(Indices);
+
+		Chaos::FTriangleMeshImplicitObject::ParticlesType Points;
+		Points.AddParticles(Positions.Num());
+
+		for (int32 Index = 0; Index < Positions.Num(); ++Index)
+		{
+			Points.SetX(Index, Positions[Index]);
+		}
+
+		TArray<Chaos::TVec3<int32>> Triangles;
+		Triangles.Reserve(Indices.Num() / 3);
+
+		for (int32 Corner = 0; Corner + 2 < Indices.Num(); Corner += 3)
+		{
+			Triangles.Emplace(static_cast<int32>(Indices[Corner]), static_cast<int32>(Indices[Corner + 1]), static_cast<int32>(Indices[Corner + 2]));
+		}
+
+		return new Chaos::FTriangleMeshImplicitObject(MoveTemp(Points), MoveTemp(Triangles), TArray<uint16>());
+	}
+
+	/**
 	 * Whether a line from a point along a direction of unit length meets a box before a length.
 	 */
 	bool MeetsBox(const FBox& Box, const FVector& Start, const FVector& Along, const double Length)
@@ -84,11 +124,17 @@ namespace Perihelion
 {
 	FLightStops::FLightStops(const AActor& Stage) : StageToWorld(Stage.GetActorTransform())
 	{
-		for (const USkinnedMeshComponent* const Body : TInlineComponentArray<USkinnedMeshComponent*>(&Stage))
+		for (USkinnedMeshComponent* const Body : TInlineComponentArray<USkinnedMeshComponent*>(&Stage))
 		{
-			if (Body->IsVisible() && Body->bVisibleInRayTracing)
+			if (!Body->IsVisible() || !Body->bVisibleInRayTracing || !StopsLight(*Body))
 			{
-				Bodies.Add(Body->Bounds.GetBox());
+				continue;
+			}
+
+			if (const Chaos::FTriangleMeshImplicitObjectPtr Skin = SkinOf(*Body))
+			{
+				Skins.Add(Skin);
+				AddPiece(*Skin, {.Component = Body}, Body->GetComponentTransform());
 			}
 		}
 
@@ -102,8 +148,6 @@ namespace Perihelion
 			}
 
 			const UInstancedStaticMeshComponent* const Instanced = Cast<UInstancedStaticMeshComponent>(Component);
-			const Chaos::FAABB3 Around = Triangles->BoundingBox();
-			const FBox Bounds(Around.Min(), Around.Max());
 
 			for (int32 Instance = 0; Instance < (Instanced ? Instanced->GetInstanceCount() : 1); ++Instance)
 			{
@@ -116,24 +160,18 @@ namespace Perihelion
 
 				if (!ToWorld.GetScale3D().IsNearlyZero())
 				{
-					Stops.Add({.Triangles = Triangles,
-						.Piece = {.Component = Component, .Instance = Instance},
-						.Bounds = Bounds,
-						.ToWorld = ToWorld,
-						.Centre = ToWorld.TransformPosition(Bounds.GetCenter()),
-						.Radius = Bounds.GetExtent().Size() * ToWorld.GetMaximumAxisScale()});
+					AddPiece(*Triangles, {.Component = Component, .Instance = Instance}, ToWorld);
 				}
 			}
 		}
 	}
 
-	bool FLightStops::IsOnBody(const FVector& Point) const
+	void FLightStops::AddPiece(const Chaos::FTriangleMeshImplicitObject& Triangles, const FLightPiece& Piece, const FTransform& ToWorld)
 	{
-		const FVector InWorld = StageToWorld.TransformPosition(StageSpace::Position(Point));
+		const Chaos::FAABB3 Around = Triangles.BoundingBox();
+		const FBox Bounds(Around.Min(), Around.Max());
 
-		return Algo::AnyOf(Bodies, [&InWorld](const FBox& Body) {
-			return Body.IsInsideOrOn(InWorld);
-		});
+		Stops.Add({.Triangles = &Triangles, .Piece = Piece, .Bounds = Bounds, .ToWorld = ToWorld, .Centre = ToWorld.TransformPosition(Bounds.GetCenter()), .Radius = Bounds.GetExtent().Size() * ToWorld.GetMaximumAxisScale()});
 	}
 
 	TOptional<FLightStop> FLightStops::First(const FVector& Start, const FVector& Direction, const double Reach, const FLightPiece& PassedOver) const

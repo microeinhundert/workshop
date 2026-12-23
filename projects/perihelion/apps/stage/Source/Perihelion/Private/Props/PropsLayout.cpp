@@ -155,15 +155,16 @@ namespace Perihelion::PropsLayout
 
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
-			Projectors.Add(FTransform(Projector.Mount, Projector.Housing));
+			const FQuat Over = PlanTurn(FVector::ZAxisVector, Projector.Mounting == EMounting::Hung ? 180.0 : 0.0);
+			Projectors.Add(FTransform(Projector.Mount * Over, Projector.Housing));
 		}
 
 		return Projectors;
 	}
 
-	FVector LaserBase(const FVector& Projector)
+	FVector LaserBase(const FLaserProjector& Projector)
 	{
-		return Projector - FVector(0.0, 0.38, 0.0);
+		return Projector.Housing + FVector(0.0, Projector.Mounting == EMounting::Hung ? 0.38 : -0.38, 0.0);
 	}
 
 	TArray<FRiserTier> RiserTiers()

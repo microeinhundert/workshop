@@ -1,32 +1,28 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { ReachesUncompared } from '#src/features/comparison/model/comparison-failures.ts';
 import { EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { UNCLEAN_RESULT_TEXT, withBench } from '#tests/helpers/agent-runs.ts';
+import { REACH_MOMENTS } from '#tests/helpers/reach-moments.ts';
 import { lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
- * The line of a moment with every laser dark, as the engine writes it.
+ * The lines of the run's moments with every laser dark, as the engine writes them.
  */
-const DARK_LINE = "[2026.12.22-15.52.13:731][ 78]LogPerihelionStage: Display: The lights' reaches at Crane, 7.94 s: of 0 rays 0 end where the stage's triangles have it, 0 graze an edge and 0 are apart.";
+const DARK_LINES = Array.map(REACH_MOMENTS, (moment) => {
+  return `[2026.12.22-15.52.13:731][ 78]LogPerihelionStage: Display: The lights' reaches at ${moment}: of 0 rays 0 end where the stage's triangles have it, 0 graze an edge and 0 are apart.`;
+});
 
 /**
  * The log of a run that compared its 30 moments, all but the first with every laser dark, as the engine writes its
  * lines.
  */
 const COMPARED_LOG = Array.join(
-  [
-    unindent`
-      [2026.12.22-15.52.11:903][ 40]LogConsoleResponse: Display: Perihelion.Alternate: variant 0 (Perihelion.LightReach.Compare Floor ) in round 0.
-      [2026.12.22-15.52.12:118][ 46]LogPerihelionStage: Display: The lights' reaches at Floor, 6.42 s: of 18704 rays 18703 end where the stage's triangles have it, 1 graze an edge and 0 are apart.
-    `,
-    ...Array.replicate(DARK_LINE, 29),
-  ],
+  ["[2026.12.22-15.52.12:118][ 46]LogPerihelionStage: Display: The lights' reaches at Floor, 4.00 s: of 18704 rays 18703 end where the stage's triangles have it, 1 graze an edge and 0 are apart.", ...Array.drop(DARK_LINES, 1)],
   '\n',
 );
 
@@ -39,7 +35,7 @@ const decodeReport = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Compare command', (it) => {
-  it.effect('compare reaches plays the show in one run of the game and compares it from three Views in turn', () => {
+  it.effect('compare reaches holds the show at its moments in one run of the game, from three Views in turn', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(
         ['compare', 'reaches'],
@@ -49,8 +45,8 @@ layer(NodeServices.layer, {
       );
 
       assertSuccess(result, undefined);
-      assert.include(lastLine(lines), '-game -windowed -ResX=1280 -ResY=720 -PerihelionTime=4 -AgentMode -ExecCmds=Perihelion.Alternate 1.5 10 Perihelion.LightReach.Compare Floor | Perihelion.LightReach.Compare Crane | Perihelion.LightReach.Compare Hall -');
-      assert.notInclude(lastLine(lines), '-PerihelionPaused');
+      assert.include(lastLine(lines), '-game -windowed -ResX=1280 -ResY=720 -PerihelionTime=4 -PerihelionPaused -AgentMode -ExecCmds=Perihelion.LightReach.Compare Floor 4 Crane 5.5 Hall 7 Floor 8.5 ');
+      assert.include(lastLine(lines), ' Crane 46 Hall 47.5 -');
     });
   });
 
@@ -72,20 +68,19 @@ layer(NodeServices.layer, {
           {
             apart: 0,
             grazing: 1,
-            moment: 'Floor, 6.42 s',
+            moment: 'Floor, 4.00 s',
             rays: 18_704,
             same: 18_703,
           },
-          ...Array.replicate(
-            {
+          ...Array.map(Array.drop(REACH_MOMENTS, 1), (moment) => {
+            return {
               apart: 0,
               grazing: 0,
-              moment: 'Crane, 7.94 s',
+              moment,
               rays: 0,
               same: 0,
-            },
-            29,
-          ),
+            };
+          }),
         ],
         rays: 18_704,
       });
@@ -97,7 +92,7 @@ layer(NodeServices.layer, {
       const { result } = yield* runStage(
         ['compare', 'reaches'],
         withBench({
-          log: Array.join(Array.replicate(DARK_LINE, 30), '\n'),
+          log: Array.join(DARK_LINES, '\n'),
         }),
       );
 

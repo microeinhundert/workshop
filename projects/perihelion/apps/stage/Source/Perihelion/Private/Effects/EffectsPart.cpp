@@ -129,6 +129,9 @@ UNiagaraComponent& UPerihelionEffectsPart::NewDevice(const FString& Name, UNiaga
 	Device.SetLockDesiredAgeDeltaTimeToSeekDelta(false);
 	Device.SetSeekDelta(LongestShotSeconds);
 	Device.SetRandomSeedOffset(Seed);
+	// Fire, fog and sparks are no solid thing, but the engine puts their particles' squares into its ray-traced scene,
+	// where a laser would end on one.
+	Device.SetVisibleInRayTracing(false);
 	Device.SetVisibility(false);
 
 	return Device;
