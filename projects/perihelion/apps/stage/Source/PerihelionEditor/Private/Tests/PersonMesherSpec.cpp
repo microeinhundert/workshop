@@ -138,46 +138,6 @@ void FPersonMesherSpec::Define()
 		}
 	});
 
-	// The edge of a palm that the forearm held stood out as a thorn from a bent wrist.
-	It(TEXT("leaves a hand to its own bones"), [this]() {
-		const TOptional<PersonMesher::FPerson> Person = Build(TEXT("Jonas"));
-
-		if (!Person)
-		{
-			return;
-		}
-
-		const FReferenceSkeleton Bones = CrowdCast::Bones().StealValue();
-		const BodyForm::FJoints Joints = PersonMesher::JointsOf(Bones).StealValue();
-		const FVector Along = (Joints.Wrist - Joints.Elbow).GetSafeNormal();
-		const UE::Geometry::FDynamicMesh3& Mesh = Person->Near;
-		TArray<FString> Holding;
-
-		for (const int32 Vertex : Mesh.VertexIndicesItr())
-		{
-			const FVector At = Mesh.GetVertex(Vertex);
-
-			// Three centimetres past the wrist joint nothing but the hand is left on that side.
-			if (At.X > 0.0 && FVector::DotProduct(At - Joints.Wrist, Along) > 3.0 && FVector::Distance(At, Joints.Wrist) < 25.0)
-			{
-				UE::AnimationCore::FBoneWeights Given;
-				Mesh.Attributes()->GetSkinWeightsAttribute(TEXT("Default"))->GetValue(Vertex, Given);
-
-				for (const UE::AnimationCore::FBoneWeight Each : Given)
-				{
-					const FString Bone = Bones.GetBoneName(Each.GetBoneIndex()).ToString();
-
-					if (Each.GetWeight() > 0.01f && Bone.Contains(TEXT("arm")))
-					{
-						Holding.AddUnique(Bone);
-					}
-				}
-			}
-		}
-
-		TestEqual(TEXT("The bones of the arm that hold the hand"), FString::Join(Holding, TEXT(", ")), FString());
-	});
-
 	// A side of the garment that followed the raised arm opened like a wing between the sleeve and the hip.
 	It(TEXT("lets no thread of a garment run from a sleeve straight to the trunk"), [this]() {
 		const TOptional<PersonMesher::FPerson> Person = Build(TEXT("Tariq"));

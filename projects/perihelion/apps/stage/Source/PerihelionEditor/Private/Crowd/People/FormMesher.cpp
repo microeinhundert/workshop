@@ -5,10 +5,12 @@
 #include "Generators/MarchingCubes.h"
 #include "GeometryScript/MeshRemeshFunctions.h"
 #include "GeometryScript/MeshSimplifyFunctions.h"
+#include "Logging/StructuredLog.h"
 #include "UDynamicMesh.h"
 
 #include "Crowd/People/SampledForm.h"
 #include "Kernel/TransientDynamicMesh.h"
+#include "PerihelionGenerateLog.h"
 
 namespace Perihelion::FormMesher
 {
@@ -16,6 +18,52 @@ namespace Perihelion::FormMesher
 
 	namespace
 	{
+		/**
+		 * Whether two meshes are the same to the last bit, vertex by vertex and triangle by triangle.
+		 */
+		bool IsSame(const FDynamicMesh3& First, const FDynamicMesh3& Second)
+		{
+			bool bIsSame = First.MaxVertexID() == Second.MaxVertexID() && First.MaxTriangleID() == Second.MaxTriangleID();
+
+			for (int32 Vertex = 0; bIsSame && Vertex < First.MaxVertexID(); ++Vertex)
+			{
+				bIsSame = First.IsVertex(Vertex) == Second.IsVertex(Vertex) && (!First.IsVertex(Vertex) || First.GetVertex(Vertex) == Second.GetVertex(Vertex));
+			}
+
+			for (int32 Triangle = 0; bIsSame && Triangle < First.MaxTriangleID(); ++Triangle)
+			{
+				bIsSame = First.IsTriangle(Triangle) == Second.IsTriangle(Triangle) && (!First.IsTriangle(Triangle) || First.GetTriangle(Triangle) == Second.GetTriangle(Triangle));
+			}
+
+			return bIsSame;
+		}
+
+		/**
+		 * What two runs of one step in a row agree on. The engine's own steps give another mesh once in some thirty
+		 * people, with nothing different in what they are given, and the Generator has to write the same person every
+		 * time.
+		 */
+		FDynamicMesh3 Agreed(const TCHAR* const Step, const TFunctionRef<FDynamicMesh3()> Make)
+		{
+			constexpr int32 MostRuns = 8;
+			FDynamicMesh3 Mesh = Make();
+
+			for (int32 Run = 1; Run < MostRuns; ++Run)
+			{
+				FDynamicMesh3 Again = Make();
+
+				if (IsSame(Mesh, Again))
+				{
+					break;
+				}
+
+				UE_LOGFMT(LogPerihelionGenerate, Display, "A form {Step} otherwise in run {Run} than in the one before: it is run again.", Step, Run + 1);
+				Mesh = MoveTemp(Again);
+			}
+
+			return Mesh;
+		}
+
 		/**
 		 * The surface of a form as marching cubes find it between its samples at their corners; `Settle` lays it onto
 		 * the form itself.
@@ -101,7 +149,9 @@ namespace Perihelion::FormMesher
 
 	FDynamicMesh3 Closed(const FForm& Form, const FBox& Bounds, const double CellSize, const int32 Triangles)
 	{
-		FDynamicMesh3 Mesh = March(Form, Bounds, CellSize);
+		FDynamicMesh3 Mesh = Agreed(TEXT("marched"), [&]() {
+			return March(Form, Bounds, CellSize);
+		});
 		Thin(Mesh, Triangles);
 		Settle(Mesh, Form, [](const int32 /*Vertex*/) {
 			return true;
@@ -167,10 +217,15 @@ namespace Perihelion::FormMesher
 
 		if (Mesh.TriangleCount() > Triangles)
 		{
-			Script(Mesh, [Triangles](UDynamicMesh* const Target, UGeometryScriptDebug* const Debug) {
-				FGeometryScriptSimplifyMeshOptions Options;
-				Options.Method = EGeometryScriptRemoveMeshSimplificationType::StandardQEM;
-				UGeometryScriptLibrary_MeshSimplifyFunctions::ApplySimplifyToTriangleCount(Target, Triangles, Options, Debug);
+			Mesh = Agreed(TEXT("thinned"), [&Mesh, Triangles]() {
+				FDynamicMesh3 Thinned = Mesh;
+				Script(Thinned, [Triangles](UDynamicMesh* const Target, UGeometryScriptDebug* const Debug) {
+					FGeometryScriptSimplifyMeshOptions Options;
+					Options.Method = EGeometryScriptRemoveMeshSimplificationType::StandardQEM;
+					UGeometryScriptLibrary_MeshSimplifyFunctions::ApplySimplifyToTriangleCount(Target, Triangles, Options, Debug);
+				});
+
+				return Thinned;
 			});
 		}
 	}
