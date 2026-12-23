@@ -241,8 +241,10 @@ namespace Perihelion::HeadForm
 
 	double JawShare(const FVector& Point)
 	{
-		// Below a line from the mouth's back to the ear, and before the neck.
-		const double Under = FMath::SmoothStep(0.0, 1.0, (-6.95 - 0.42 * FMath::Max(0.0, 7.0 - Point.Y) - Point.Z + 0.1) / FMath::Lerp(0.18, 3.2, FMath::Clamp((8.0 - Point.Y) / 6.0, 0.0, 1.0)));
+		// Below a line from the mouth's back to the ear, and before the neck; softly toward the mouth's corners, where
+		// the lips stay together.
+		const double Under =
+			FMath::SmoothStep(0.0, 1.0, (-6.95 - 0.42 * FMath::Max(0.0, 7.0 - Point.Y) - Point.Z + 0.1) / FMath::Lerp(FMath::Lerp(0.18, 1.6, FMath::SmoothStep(1.1, 2.6, FMath::Abs(Point.X))), 3.2, FMath::Clamp((8.0 - Point.Y) / 6.0, 0.0, 1.0)));
 		const double Before = FMath::SmoothStep(-1.5, 3.0, Point.Y + 0.35 * (Point.Z + 11.0));
 
 		return Under * Before * FMath::SmoothStep(-15.0, -11.5, Point.Z);

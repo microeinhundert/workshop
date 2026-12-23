@@ -27,6 +27,10 @@ namespace Perihelion::PersonParts
 		 */
 		const auto Shell = [&](const FBox& Bounds, const double CellSize, const int32 Triangles, const TFunctionRef<bool(const FVector& Point)> IsKept) {
 			FDynamicMesh3 Mesh = FormMesher::Closed(Form, Bounds, CellSize, Triangles);
+			// The line between the lips opens to a mouth, so it takes rows of its own.
+			FormMesher::Refine(Mesh, Form, 0.06, [&Person](const FVector& Point) {
+				return HeadForm::MouthShare(Point - Person.Origin) > 0.05;
+			});
 			TArray<int32> Away;
 
 			for (const int32 Triangle : Mesh.TriangleIndicesItr())
@@ -44,17 +48,20 @@ namespace Perihelion::PersonParts
 
 			Mesh.CompactInPlace();
 
-			// Under the clothes the skin draws back a little, so no fold that settles close shows it through.
+			// Under the clothes the skin draws back a centimetre, so no fold that settles close shows it through.
 			for (const int32 Vertex : Mesh.VertexIndicesItr())
 			{
 				const FVector At = Mesh.GetVertex(Vertex);
 				const double Under = FMath::SmoothStep(0.2, 1.2, Person.UnderTop(At));
-				Mesh.SetVertex(Vertex, At - FormMesher::Facing(Form, At) * 0.6 * Under);
+				Mesh.SetVertex(Vertex, At - FormMesher::Facing(Form, At) * Under);
 			}
 
 			FPersonPart& Part = Parts.Add(MoveTemp(Mesh), EPersonSurface::Skin, EPersonRegion::Skin);
 			Part.Mark = [&Person](const int32 /*Vertex*/, const FVector& Point, const FVector& Normal) {
 				return Person.SkinMark(Point, Normal);
+			};
+			Part.InHand = [&Person](const FVector& Point) {
+				return FMath::SmoothStep(2.0, 4.0, Person.PastWrist(Point));
 			};
 			Part.Follows = [&Person](const int32 /*Vertex*/, const FVector& Point) {
 				return Point.Z > Person.Origin.Z - 18.0 && FMath::Abs(Point.X) < 12.0 ? Person.HeadShares(Point) : FBoneShares();

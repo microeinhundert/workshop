@@ -39,6 +39,12 @@ namespace Perihelion::FormMesher
 	void Thin(UE::Geometry::FDynamicMesh3& Mesh, int32 Triangles);
 
 	/**
+	 * Splits the edges of a closed mesh of a form that are longer than a length, centimetres, where a place asks for
+	 * it, and lays the new vertices on the form; shades it anew.
+	 */
+	void Refine(UE::Geometry::FDynamicMesh3& Mesh, const FForm& Form, double EdgeLength, TFunctionRef<bool(const FVector& Point)> IsFine);
+
+	/**
 	 * Gives every vertex of a mesh the form's own facing as its normal.
 	 */
 	void ShadeAs(UE::Geometry::FDynamicMesh3& Mesh, const FForm& Form);

@@ -175,6 +175,40 @@ namespace Perihelion::FormMesher
 		}
 	}
 
+	void Refine(FDynamicMesh3& Mesh, const FForm& Form, const double EdgeLength, const TFunctionRef<bool(const FVector& Point)> IsFine)
+	{
+		Mesh.DiscardAttributes();
+		constexpr int32 MostPasses = 4;
+		int32 Split = 1;
+
+		for (int32 Pass = 0; Pass < MostPasses && Split > 0; ++Pass)
+		{
+			Split = 0;
+
+			for (int32 Edge = 0, End = Mesh.MaxEdgeID(); Edge < End; ++Edge)
+			{
+				FVector Ends[2];
+
+				if (!Mesh.IsEdge(Edge) || !Mesh.GetEdgeV(Edge, Ends[0], Ends[1]) || FVector::Distance(Ends[0], Ends[1]) <= EdgeLength || !IsFine(0.5 * (Ends[0] + Ends[1])))
+				{
+					continue;
+				}
+
+				FDynamicMesh3::FEdgeSplitInfo Made;
+
+				if (Mesh.SplitEdge(Edge, Made) == UE::Geometry::EMeshResult::Ok)
+				{
+					const FVector At = Mesh.GetVertex(Made.NewVertex);
+					Mesh.SetVertex(Made.NewVertex, At - Facing(Form, At) * FMath::Clamp(Form(At), -LongestStep, LongestStep));
+					++Split;
+				}
+			}
+		}
+
+		Mesh.CompactInPlace();
+		ShadeAs(Mesh, Form);
+	}
+
 	void ShadeAs(FDynamicMesh3& Mesh, const FForm& Form)
 	{
 		check(Mesh.IsCompact());

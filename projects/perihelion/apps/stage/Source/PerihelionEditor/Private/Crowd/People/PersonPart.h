@@ -196,6 +196,12 @@ namespace Perihelion
 		 * arm goes up.
 		 */
 		TFunction<double(const FVector& Point)> OnArms;
+
+		/**
+		 * How far a vertex belongs to the hand alone, 0 to 1, whose bones then take what the forearm's give it; nothing
+		 * for a part without hands. The edge of a palm held by the forearm stood out as a thorn from a bent wrist.
+		 */
+		TFunction<double(const FVector& Point)> InHand;
 	};
 
 	/**

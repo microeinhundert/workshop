@@ -192,13 +192,13 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
-		 * Whether a bone is one of an arm's: an upper arm or what hangs from it.
+		 * Whether a bone is one whose name starts so, or hangs from one.
 		 */
-		bool IsOfArm(const FReferenceSkeleton& Bones, const int32 Bone)
+		bool HangsFrom(const FReferenceSkeleton& Bones, const int32 Bone, const TCHAR* const Name)
 		{
 			int32 Above = Bone;
 
-			while (Above != INDEX_NONE && !Bones.GetBoneName(Above).ToString().StartsWith(TEXT("upperarm_")))
+			while (Above != INDEX_NONE && !Bones.GetBoneName(Above).ToString().StartsWith(Name))
 			{
 				Above = Bones.GetParentIndex(Above);
 			}
@@ -207,35 +207,35 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
-		 * Leaves a vertex a share of what the arms' bones give it and the rest to the trunk's, in the shares it has
-		 * them, or to the chest where it has none.
+		 * Leaves a vertex a part of what some bones give it and the rest to its other bones, in the shares it has them,
+		 * or to one named where it has no other.
 		 */
-		void LiftOffArms(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const int32 Vertex, const double Kept, const FReferenceSkeleton& Bones)
+		void Relieve(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const int32 Vertex, const double Kept, const TFunctionRef<bool(int32 Bone)> IsRelieved, const int32 Otherwise)
 		{
 			UE::AnimationCore::FBoneWeights Given;
 			Weights.GetValue(Vertex, Given);
-			double OnArms = 0.0;
+			double Held = 0.0;
 
 			for (const UE::AnimationCore::FBoneWeight Each : Given)
 			{
-				OnArms += IsOfArm(Bones, Each.GetBoneIndex()) ? Each.GetWeight() : 0.0;
+				Held += IsRelieved(Each.GetBoneIndex()) ? Each.GetWeight() : 0.0;
 			}
 
-			if (OnArms <= 0.0 || Kept >= 1.0)
+			if (Held <= 0.0 || Kept >= 1.0)
 			{
 				return;
 			}
 
 			TArray<UE::AnimationCore::FBoneWeight> Shared;
 
-			if (OnArms > 0.999)
+			if (Held > 0.999)
 			{
-				Shared.Emplace(static_cast<FBoneIndexType>(Bones.FindBoneIndex(TEXT("spine_04"))), static_cast<float>(1.0 - Kept));
+				Shared.Emplace(static_cast<FBoneIndexType>(Otherwise), static_cast<float>(1.0 - Kept));
 			}
 
 			for (const UE::AnimationCore::FBoneWeight Each : Given)
 			{
-				const double Scale = IsOfArm(Bones, Each.GetBoneIndex()) ? Kept : (1.0 - Kept * OnArms) / FMath::Max(1.0 - OnArms, 0.001);
+				const double Scale = IsRelieved(Each.GetBoneIndex()) ? Kept : (1.0 - Kept * Held) / FMath::Max(1.0 - Held, 0.001);
 
 				if (Each.GetWeight() * Scale > 0.0)
 				{
@@ -298,14 +298,25 @@ namespace Perihelion::PersonMesher
 
 				for (int32 Vertex = Firsts[Index].Value; Vertex < End; ++Vertex)
 				{
+					const FVector At = Person.GetVertex(Vertex);
+
 					if (Part.OnArms)
 					{
-						LiftOffArms(*Weights, Vertex, Part.OnArms(Person.GetVertex(Vertex)), Bones);
+						Relieve(*Weights, Vertex, Part.OnArms(At), [&Bones](const int32 Bone) {
+							return HangsFrom(Bones, Bone, TEXT("upperarm_"));
+						}, Bones.FindBoneIndex(TEXT("spine_04")));
+					}
+
+					if (Part.InHand)
+					{
+						Relieve(*Weights, Vertex, 1.0 - Part.InHand(At), [&Bones](const int32 Bone) {
+							return !HangsFrom(Bones, Bone, TEXT("hand_"));
+						}, Bones.FindBoneIndex(At.X > 0.0 ? TEXT("hand_l") : TEXT("hand_r")));
 					}
 
 					if (Part.Follows)
 					{
-						Weigh(*Weights, Vertex, Part.Follows(Vertex - Firsts[Index].Value, Person.GetVertex(Vertex)), Bones);
+						Weigh(*Weights, Vertex, Part.Follows(Vertex - Firsts[Index].Value, At), Bones);
 					}
 				}
 			}
