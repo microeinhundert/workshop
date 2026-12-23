@@ -39,7 +39,7 @@ namespace Perihelion::MoteAssets
 		/**
 		 * The mote a vertex belongs to and how the lens draws it: what the corners and the light both start from.
 		 */
-		const TCHAR* const Seen = TEXT(R"(
+		const TCHAR* const Seen = TEXT(R"hlsl(
 			const int3 Cell = int3(round(Local.xyz / 100.0 * MoteCells)) + MoteCells / 2;
 			FStageMoteLens Eye;
 			Eye.Camera = StageHazePlanFromWorld(ResolvedView.TranslatedWorldCameraOrigin - GetTranslatedWorldPosition(Parameters) + Point);
@@ -50,25 +50,25 @@ namespace Perihelion::MoteAssets
 			Eye.PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
 			const FStageMote Mote = StageMoteAt(Cell, Middle.xyz, Time, Air, AirSampler, Densities, Mist);
 			const FStageMoteImage Image = StageMoteThrough(Mote, Eye);
-		)");
+		)hlsl");
 
 		/**
 		 * Where a corner of a mote's quad goes, as an offset from where the mesh has it, centimetres. A mote that does
 		 * not show folds away.
 		 */
-		const TCHAR* const Placed = TEXT(R"(
+		const TCHAR* const Placed = TEXT(R"hlsl(
 			const float2 Corner = Coordinates * 2.0 - 1.0;
 			const float3 Aside = Mote.Shown > 0.0 ? Image.Radius * ((1.0 + Image.Streak) * Corner.x * Image.Along + Corner.y * Image.Across) : 0.0;
 			const float3 At = (Mote.Place + Aside) * 100.0;
 			return float3(-At.z, At.x, At.y) - Point;
-		)");
+		)hlsl");
 
 		/**
 		 * The mote's light, nits, and how long its streak is.
 		 */
-		const TCHAR* const Lit = TEXT(R"(
+		const TCHAR* const Lit = TEXT(R"hlsl(
 			return float4(StageMoteLight(Mote, Image, Eye, Densities, Lights, int(LightCount), LensRadius, LaserBeam, Images, ImagesSampler, Reaches, BeamExtinction), Image.Streak);
-		)");
+		)hlsl");
 
 		/**
 		 * A texture the motes' part sets, a stand-in until it does.

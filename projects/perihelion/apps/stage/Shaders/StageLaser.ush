@@ -1,6 +1,7 @@
 #pragma once
 
 #include "/Project/Perihelion/LightReachLayout.ush"
+#include "/Project/Perihelion/PerihelionCommon.ush"
 #include "/Project/Perihelion/StageHaze.ush"
 
 // The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of light that leaves the aperture between two edges a degree or so apart, or a
@@ -98,6 +99,7 @@ FStageLaserStretch StageLaserStretch(float3 From, float3 To, float2 HallCentimet
 	const float3 Turn = cross(From, To);
 	const float SinAngle = length(Turn);
 	const bool bIsBeam = SinAngle < StageLaserBeamAngle;
+	const float3 Aside = abs(From.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0);
 
 	Stretch.From = From;
 	Stretch.To = To;
@@ -106,7 +108,7 @@ FStageLaserStretch StageLaserStretch(float3 From, float3 To, float2 HallCentimet
 	Stretch.Points = Points;
 	Stretch.Middle = normalize(From + To);
 	Stretch.Angle = bIsBeam ? 0.0 : asin(min(SinAngle, 1.0));
-	Stretch.Normal = bIsBeam ? normalize(cross(From, abs(From.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0))) : Turn / SinAngle;
+	Stretch.Normal = bIsBeam ? normalize(cross(From, Aside)) : Turn / SinAngle;
 	Stretch.Across = normalize(cross(Stretch.Normal, Stretch.Middle));
 	return Stretch;
 }
@@ -162,7 +164,8 @@ float StageLaserReach(FStageLaserStretch Stretch, Texture2D Reaches, float Along
 	const float First = StageLaserRayReach(Stretch, Reaches, Before);
 	const float Second = StageLaserRayReach(Stretch, Reaches, Before + 1);
 	const float Between = At - Before;
-	return abs(First - Second) < StageLaserSameSurface * min(First, Second) ? lerp(First, Second, Between) : Between < 0.5 ? First : Second;
+	const float Nearest = Between < 0.5 ? First : Second;
+	return abs(First - Second) < StageLaserSameSurface * min(First, Second) ? lerp(First, Second, Between) : Nearest;
 }
 
 /**
@@ -222,10 +225,10 @@ float3 StageLaserCorner(FStageLaserStretch Stretch, Texture2D Reaches, float3 Co
 }
 
 // The error function, within 1.3e-4 (Winitzki's approximation).
-float StageLaserErf(float X)
+float StageLaserErf(float Value)
 {
-	const float Square = X * X;
-	return sign(X) * sqrt(1.0 - exp(-Square * (1.2732395 + 0.147 * Square) / (1.0 + 0.147 * Square)));
+	const float Squared = Value * Value;
+	return sign(Value) * sqrt(1.0 - exp(-Squared * (1.2732395 + 0.147 * Squared) / (1.0 + 0.147 * Squared)));
 }
 
 // The share of a Gaussian's light between two distances from its middle, in standard deviations.
@@ -247,10 +250,10 @@ float2 StageLaserWhere(float2 Span, float AtOrigin, float PerMetre)
 }
 
 // Value noise along a line, 0 to 1, a half on average.
-float StageLaserNoise(float X)
+float StageLaserNoise(float Along)
 {
-	const float Cell = floor(X);
-	const float Within = X - Cell;
+	const float Cell = floor(Along);
+	const float Within = Along - Cell;
 	return lerp(PerihelionHash(float2(Cell, 0.0)), PerihelionHash(float2(Cell + 1.0, 0.0)), Within * Within * (3.0 - 2.0 * Within));
 }
 

@@ -43,21 +43,21 @@ namespace Perihelion::LaserBeamAssets
 		 * Where a corner of the unit box goes, as an offset from where the instance puts it (centimetres), so the box holds its stretch of
 		 * light and little else (`StageLaserCorner`).
 		 */
-		const TCHAR* CornerOffset = TEXT(R"(
+		const TCHAR* CornerOffset = TEXT(R"hlsl(
 			const float3 World = GetTranslatedWorldPosition(Parameters);
 			const float3 Camera = (ResolvedView.TranslatedWorldCameraOrigin - World + Point - Aperture) * 0.01;
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
 			const float3 Corner = float3(sign(Local.y), sign(Local.z), Local.x < -50.0 ? 1.0 : 0.0);
 			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Hall, Run, 0.0);
 			return Aperture + StageLaserCorner(Stretch, Reaches, Corner, Camera, Beam, PixelAngle) * 100.0 - Point;
-		)");
+		)hlsl");
 
 		/**
 		 * The luminance a stretch of light shows, nits (`StageLaserLight`). The view ray runs from the camera through the pixel to the first
 		 * opaque surface, whose distance the scene's depth gives along the view's axis and whose slant the change of its position across a
 		 * pixel; the camera's world position is the pixel's less the ray to it, so every position is in the world the instance's data is in.
 		 */
-		const TCHAR* Luminance = TEXT(R"(
+		const TCHAR* Luminance = TEXT(R"hlsl(
 			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;
 			FStageLaserSight Sight;
 			Sight.Aperture = Aperture;
@@ -75,7 +75,7 @@ namespace Perihelion::LaserBeamAssets
 			const float Slant = abs(dot(Facing, normalize(Surface))) / max(length(Facing), 1e-9);
 			const FStageLaserStretch Stretch = StageLaserStretch(normalize(From), normalize(To), Hall, Run, Points);
 			return Flux * StageLaserLight(Stretch, Reaches, Sight, Beam, Slant, Reflectance, Window, Air, AirSampler);
-		)");
+		)hlsl");
 
 		/**
 		 * The material: light added over the scene, drawn whatever stands in front of the box's faces, since the light

@@ -1,5 +1,8 @@
 #pragma once
 
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/ShowState.ush"
+
 /**
  * The LED canvas's content: the act's screen look and the answer cue's motif over it, as linear colour relative to the
  * canvas's full brightness, which each panel's material scales to nits and lays its diodes and modules over. A point of
@@ -128,7 +131,7 @@ FStageCorona StageCoronaAt(float2 WallPoint, Texture2D Turbulence, SamplerState 
 	Corona.Radius = length(Corona.Point);
 
 	const float Drift = StageDrift(Show);
-	const float2 Around = Corona.Point / max(Corona.Radius, 1.0e-4);
+	const float2 Around = Corona.Point / max(Corona.Radius, 1e-4);
 	Corona.Swirl = StageNoise(Turbulence, TurbulenceSampler, Around * 4.0 + float2(Drift, -Drift) + Corona.Radius * 2.0).x;
 	Corona.Billow = StageNoise(Turbulence, TurbulenceSampler, Corona.Point * 3.0 + float2(Drift, -Drift) + Corona.Swirl * 3.0).y;
 	Corona.Rim = Corona.Radius - 0.805 - 0.24 * (Corona.Swirl - 0.48) - 0.095 * (Corona.Billow - 0.5);
@@ -141,7 +144,7 @@ FStageCorona StageCoronaAt(float2 WallPoint, Texture2D Turbulence, SamplerState 
 float StageCoronaLight(FStageCorona Corona, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
 	const float Drift = StageDrift(Show);
-	const float2 Around = Corona.Point / max(Corona.Radius, 1.0e-4);
+	const float2 Around = Corona.Point / max(Corona.Radius, 1e-4);
 	const float Dust = StageNoise(Turbulence, TurbulenceSampler, Around * float2(24.0, 20.0) + Corona.Radius * 1.3 - Drift).z;
 	const float Crackle = StageNoise(Turbulence, TurbulenceSampler, Corona.Point * 13.0 + Corona.Billow - Drift).w;
 	const float Filament = abs(Corona.Rim + 0.09 * (Crackle - 0.5));
@@ -271,7 +274,7 @@ float StageMotifDistance(float2 WallPoint, FPerihelionShow Show)
 	const float Across = abs(WallPoint.x);
 	const float Up = WallPoint.y - 10.0;
 
-	switch ((int)round(Show.ScreenMotif))
+	switch (int(round(Show.ScreenMotif)))
 	{
 		case PERIHELION_MOTIF_DIAMOND:
 			return abs(abs(Up) - abs(0.41 * Across - 3.0 - 2.0 * cos(Beat * PI * 0.25)));
@@ -294,14 +297,14 @@ float StageMotifDistance(float2 WallPoint, FPerihelionShow Show)
  */
 float3 StageLedContentWithin(float2 WallPoint, float2 Footprint, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
 {
-	float3 Look = StageScreenLook((int)round(Show.ScreenLook), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show);
+	float3 Look = StageScreenLook(int(round(Show.ScreenLook)), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show);
 
 	// Over an act's last bar the next act's look crosses in; the wall draws two pictures then and one the rest of the
 	// time.
 	BRANCH
 	if (Show.ActCross > 0.0)
 	{
-		Look = lerp(Look, StageScreenLook((int)round(Show.NextScreenLook), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show), Show.ActCross);
+		Look = lerp(Look, StageScreenLook(int(round(Show.NextScreenLook)), WallPoint, Footprint, Turbulence, TurbulenceSampler, Show), Show.ActCross);
 	}
 
 	const float Distance = StageMotifDistance(WallPoint, Show);

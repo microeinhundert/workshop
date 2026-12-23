@@ -36,7 +36,7 @@ namespace Perihelion::FixtureBeamAssets
 		 * position is the pixel's less the ray to it, so every position here is in the absolute world the instance's data is in. Each pixel offsets its samples by a hash of its position and the
 		 * frame, which the temporal upscaler averages into a quiet shaft.
 		 */
-		const TCHAR* InScattering = TEXT(R"(
+		const TCHAR* InScattering = TEXT(R"hlsl(
 			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;
 			const float3 Direction = normalize(ToPixel);
 			const float3 Camera = Point - ToPixel;
@@ -56,7 +56,7 @@ namespace Perihelion::FixtureBeamAssets
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
 			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Reaches, int(Head + 0.5), Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, BeamExtinction, Cut);
 			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, Densities));
-		)");
+		)hlsl");
 
 		/**
 		 * The beams' material: light added over the scene, drawn whatever stands in front of the cone's faces, since

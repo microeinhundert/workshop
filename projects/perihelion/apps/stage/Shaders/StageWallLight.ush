@@ -1,11 +1,12 @@
 #pragma once
 
+#include "/Project/Perihelion/ShowState.ush"
+#include "/Project/Perihelion/StageLed.ush"
+
 /**
  * The light the LED wall throws on a place in the hall, from the picture its screens show in this very frame: the
  * picture's own content (`StageLed.ush`), read at a few points of each screen as coarse as they stand apart.
  */
-
-#include "/Project/Perihelion/StageLed.ush"
 
 /**
  * The light of one screen at `Point` as an average over all directions, relative to the light of a full white. The
@@ -17,9 +18,9 @@ float3 StageScreenLight(float3 Point, float2 Low, float2 High, float Depth, int2
 	const float2 Cell = (High - Low) / Reads;
 	float3 Sum = 0.0;
 
-	for (int Across = 0; Across < Reads.x; Across++)
+	for (int Across = 0; Across < Reads.x; ++Across)
 	{
-		for (int Up = 0; Up < Reads.y; Up++)
+		for (int Up = 0; Up < Reads.y; ++Up)
 		{
 			const float2 Read = Low + (float2(Across, Up) + 0.5) * Cell;
 			const float3 Way = float3(Read, Depth) - Point;

@@ -42,40 +42,97 @@ namespace Perihelion::CrowdStep
 				Inputs.Emplace(*FString::Printf(TEXT("L%d"), Index), Graph.CustomData(Index));
 			}
 
+			Inputs.Emplace(TEXT("ScreenNits"), Graph.Constant(ScreenNits));
+
 			// The look values in `EPerihelionCrowdLook`'s order: skin 0-2, hair 3-5, top 6-8, bottom 9-11, sleeves 12,
 			// legs 13, screen 14.
-			const FString Pick = TEXT(R"(
-const float Part = floor(Region.x * 16.0);
-const float3 Skin = float3(L0, L1, L2);
-const float3 Top = float3(L6, L7, L8);
-const float3 Bottom = float3(L9, L10, L11);
-const float Sneakers = step(0.72, frac((L3 + 3.1 * L6 + 7.7 * L9) * 43.7));
-)");
+			const FString Pick = TEXT(R"hlsl(
+				const float Part = floor(Region.x * 16.0);
+				const float3 Skin = float3(L0, L1, L2);
+				const float3 Top = float3(L6, L7, L8);
+				const float3 Bottom = float3(L9, L10, L11);
+				const float Sneakers = step(0.72, frac((L3 + 3.1 * L6 + 7.7 * L9) * 43.7));
+			)hlsl");
 
-			const FString BaseColor = Pick + TEXT(R"(
-if (Part < 0.5) return Skin;
-if (Part < 1.5) return float3(L3, L4, L5);
-if (Part < 2.5) return Top;
-if (Part < 3.5) return L12 >= 0.25 ? Top : Skin;
-if (Part < 4.5) return L12 >= 0.75 ? Top : Skin;
-if (Part < 5.5) return Bottom;
-if (Part < 6.5) return L13 >= 0.5 ? Bottom : Skin;
-if (Part < 7.5) return lerp(float3(0.028, 0.027, 0.026), float3(0.55, 0.54, 0.52), Sneakers);
-if (Part < 8.5) return float3(0.01, 0.01, 0.012);
-return float3(0.03, 0.03, 0.032);
-)");
-			const FString Roughness = Pick + TEXT(R"(
-if (Part < 0.5) return 0.48;
-if (Part < 1.5) return 0.42;
-if (Part < 6.5) return (Part > 2.5 && Part < 4.5 && L12 < 0.25) || (Part > 5.5 && L13 < 0.5) ? 0.48 : 0.86;
-if (Part < 7.5) return 0.62;
-if (Part < 8.5) return 0.08;
-return 0.35;
-)");
-			const FString Emissive = Pick + FString::Printf(TEXT(R"(
-return Part > 7.5 && Part < 8.5 ? %.1f * L14 * float3(0.86, 0.92, 1.0) : float3(0.0, 0.0, 0.0);
-)"),
-												ScreenNits);
+			const FString BaseColor = Pick + TEXT(R"hlsl(
+				if (Part < 0.5)
+				{
+					return Skin;
+				}
+
+				if (Part < 1.5)
+				{
+					return float3(L3, L4, L5);
+				}
+
+				if (Part < 2.5)
+				{
+					return Top;
+				}
+
+				if (Part < 3.5)
+				{
+					return L12 >= 0.25 ? Top : Skin;
+				}
+
+				if (Part < 4.5)
+				{
+					return L12 >= 0.75 ? Top : Skin;
+				}
+
+				if (Part < 5.5)
+				{
+					return Bottom;
+				}
+
+				if (Part < 6.5)
+				{
+					return L13 >= 0.5 ? Bottom : Skin;
+				}
+
+				if (Part < 7.5)
+				{
+					return lerp(float3(0.028, 0.027, 0.026), float3(0.55, 0.54, 0.52), Sneakers);
+				}
+
+				if (Part < 8.5)
+				{
+					return float3(0.01, 0.01, 0.012);
+				}
+
+				return float3(0.03, 0.03, 0.032);
+			)hlsl");
+			const FString Roughness = Pick + TEXT(R"hlsl(
+				if (Part < 0.5)
+				{
+					return 0.48;
+				}
+
+				if (Part < 1.5)
+				{
+					return 0.42;
+				}
+
+				if (Part < 6.5)
+				{
+					return (Part > 2.5 && Part < 4.5 && L12 < 0.25) || (Part > 5.5 && L13 < 0.5) ? 0.48 : 0.86;
+				}
+
+				if (Part < 7.5)
+				{
+					return 0.62;
+				}
+
+				if (Part < 8.5)
+				{
+					return 0.08;
+				}
+
+				return 0.35;
+			)hlsl");
+			const FString Emissive = Pick + TEXT(R"hlsl(
+				return Part > 7.5 && Part < 8.5 ? ScreenNits * L14 * float3(0.86, 0.92, 1.0) : float3(0.0, 0.0, 0.0);
+			)hlsl");
 
 			Graph.Connect(MP_BaseColor, Graph.Custom(TEXT("CrowdBaseColor"), CMOT_Float3, BaseColor, Inputs, {}));
 			Graph.Connect(MP_Roughness, Graph.Custom(TEXT("CrowdRoughness"), CMOT_Float1, Roughness, Inputs, {}));

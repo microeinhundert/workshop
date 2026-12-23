@@ -27,7 +27,7 @@ namespace Perihelion::JetFogMaterial
 		 * What a view ray meets in the jet's fog: its light and how much it hides. Every position is on the stage plan,
 		 * where the plumes are; the ray is measured in metres.
 		 */
-		const TCHAR* const Marched = TEXT(R"(
+		const TCHAR* const Marched = TEXT(R"hlsl(
 			const float3 ToPixel = GetTranslatedWorldPosition(Parameters) - ResolvedView.TranslatedWorldCameraOrigin;
 			const float3 Ray = normalize(ToPixel);
 			const float Distance = SceneDepth / max(dot(Ray, ResolvedView.ViewForward), 1e-3) * 0.01;
@@ -42,7 +42,7 @@ namespace Perihelion::JetFogMaterial
 			const float2 Pixel = Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8);
 			const float2 BlurPoint = float2(PerihelionHash(Pixel + 113.0), PerihelionHash(Pixel.yx + 271.0));
 			return StageJetSeen(Plumes, int(Plume), Flow, Lights, Images, ImagesSampler, LensRadius, Hall.xyz + Wall, Camera, Direction, Distance, Jitter, BlurPoint);
-		)");
+		)hlsl");
 
 		/**
 		 * The output of a vector parameter that holds all four of its numbers.
