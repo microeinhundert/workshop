@@ -113,7 +113,7 @@ The stage's sizes, from the [design sheet](../rebuild-plan.md#1-the-design-sheet
 - `r.RayTracing.Culling` is 3 by default, which leaves out what fills less than `r.RayTracing.Culling.Angle` (1 degree) of the view, or lies past 300 m (`RayTracing/RayTracingInstanceCulling.cpp`); its help text calls 0 the default. At 0 the stage's frame costs about 0.2 ms more, held.
 - **(host) A moving body has to be built anew.** The engine refits a skinned mesh's acceleration structure from the one of its first pose and never rebuilds it unless `r.RayTracing.DynamicGeometry.ForceBuild.MaxPrimitivesPerFrame` and `ForceBuild.MinUpdatesSinceLastBuild` say so. By default rays ran through the performer from some pose on in five runs of ten, each run over the same held poses, while the geometry was valid, resident and updated in the right frame in all of them. With both set, eleven runs of eleven met the performer. Why the refit fails is not known.
 - **(host) Long thin triangles are measured wrong.** A ray that met a triangle 80 m long and 1 cm wide at a slant came back 20 cm short, though the copy's own triangles, traced on the processor, have it right; starting the ray a metre before the hit changed nothing. The copy's simplifier merges a straight tube's rings into such triangles, so a tube is modelled in pieces of a few metres.
-- The pool for the copies (`r.RayTracing.ResidentGeometryMemoryPoolSizeInMB`) is 400 MB by default, of which the stage asks for 392.
+- The pool for the copies (`r.RayTracing.ResidentGeometryMemoryPoolSizeInMB`) is 400 MB by default, and the stage asks for 409 (a profile's column `RayTracingGeometry/RequestedSizeMB`), so the project sets 1,024.
 
 **Ray-traced shadows.**
 
