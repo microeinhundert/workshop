@@ -68,6 +68,7 @@ const packageFolder = Effect.fn('packageFolder')(function* (entry: () => string)
   const resolved = yield* Effect.try({
     catch: (cause) => {
       return ReferenceUnreadable.make({
+        cause,
         message: `The kit's package does not resolve (${thrownText(cause)}): install the workspace with \`npm ci\` and build the kit first.`,
       });
     },

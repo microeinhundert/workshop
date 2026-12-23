@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { assertTrue } from '@effect/vitest/utils';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Duration, Effect, FileSystem, Path, Schema, String } from 'effect';
+import { Duration, Effect, FileSystem, Function, Path, Predicate, Result, Schema, String } from 'effect';
 
 import { referenceGenerator } from '#src/shared/lib/reference-generator.ts';
 
@@ -79,6 +80,30 @@ layer(NodeServices.layer)('referenceGenerator', (it) => {
     },
     CASE_TIMEOUT,
   );
+
+  it.effect("keeps what the lookup of the kit's package threw, with the cause that error holds", () => {
+    return Effect.gen(function* () {
+      const absent = new Error('no such package', {
+        cause: new Error('the folder is gone'),
+      });
+
+      const generator = referenceGenerator({
+        decode: Effect.succeed,
+        entry: () => {
+          return Result.getOrThrowWith(Result.fail(absent), Function.identity);
+        },
+        pages: Function.constant(Effect.succeed([])),
+        printer: 'tooling/print.mjs',
+        referenceFolder: 'reference',
+      });
+
+      const failure = yield* Effect.flip(generator.folder);
+
+      assertTrue(Predicate.isTagged(failure, 'ReferenceUnreadable'));
+      assert.strictEqual(failure.cause, absent);
+      assert.include(failure.message, "The kit's package does not resolve (Error: no such package)");
+    });
+  });
 
   it.effect(
     'writes the pages into the content folder, and removes a page whose source went away',

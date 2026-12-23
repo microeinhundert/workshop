@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Record, Schema } from 'effect';
+import { Array, Effect, Path, PlatformError, Record, Schema } from 'effect';
 import { Yaml } from 'effect/encoding';
 
 import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
@@ -50,6 +50,34 @@ layer(NodeServices.layer)('The shipped workflow', (it) => {
 
       assert.deepStrictEqual(jobsReading(workflow, 'build-setup'), ['build']);
       assert.deepStrictEqual(jobsReading(workflow, 'setup'), ['plan', 'release-pr', 'build', 'publish', 'release', 'deploy', 'pages']);
+    });
+  });
+
+  it.effect('keeps why the installed package does not lead to its file in the failure', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const refused = new PlatformError.BadArgument({
+        description: 'no file of this system',
+        method: 'fromFileUrl',
+        module: 'Path',
+      });
+
+      const failure = yield* shippedWorkflow().pipe(
+        Effect.provideService(
+          Path.Path,
+          Path.Path.of({
+            ...path,
+            fromFileUrl: () => {
+              return Effect.fail(refused);
+            },
+          }),
+        ),
+        Effect.flip,
+      );
+
+      assert.strictEqual(failure.cause, refused);
+      assert.strictEqual(failure.message, 'release-kit cannot find the workflow it ships: Path.fromFileUrl: no file of this system');
     });
   });
 });

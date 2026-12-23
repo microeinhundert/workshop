@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertSuccess } from '@effect/vitest/utils';
-import { Option, Schema } from 'effect';
+import { assertSuccess, assertTrue } from '@effect/vitest/utils';
+import { Option, pipe, Predicate, Result, Schema } from 'effect';
 
 import { StageValue } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
@@ -134,6 +134,21 @@ describe('requireStageFields on the checks of a field', () => {
     });
 
     assert.include(unreadMessage(fields), 'the whole object');
+  });
+
+  it('fails with what Effect threw, where it writes no document of a command’s schema', () => {
+    const fields = requireStageFields({
+      client: Schema.Struct({}),
+      wire: Schema.Struct({
+        [Symbol.for('Level')]: Schema.Finite,
+      }),
+    });
+
+    const failure = pipe(fields, Result.getFailure, Option.getOrThrow);
+
+    assertTrue(Predicate.isTagged(failure, 'StageFieldUnread'));
+    assertTrue(Predicate.isError(failure.cause));
+    assert.include(failure.message, failure.cause.message);
   });
 
   it('fails, naming the field, where the client has more words than the wire', () => {
