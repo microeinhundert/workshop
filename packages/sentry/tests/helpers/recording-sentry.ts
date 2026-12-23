@@ -26,12 +26,14 @@ export interface SentEnvelope {
 
 /**
  * How the stand-in Sentry answers: a status with headers, a failed connection, or a client that dies with an error
- * whose message holds the DSN (`defect`) or with a value that throws for whoever looks at it (`unreadable-defect`).
+ * whose message holds the DSN (`defect`), with a value that throws for whoever looks at it (`unreadable-defect`) or
+ * with an error that throws for whoever reads its message (`wordless-defect`).
  */
 export type SentryAnswer =
   | 'defect'
   | 'network'
   | 'unreadable-defect'
+  | 'wordless-defect'
   | {
       readonly headers?: {
         readonly [name: string]: string;
@@ -63,6 +65,21 @@ const UNREADABLE_DEFECT = Effect.suspend(() => {
 });
 
 /**
+ * The death of a client by an error that throws for whoever reads its message.
+ */
+const WORDLESS_DEFECT = Effect.suspend(() => {
+  const wordless: unknown = Object.create(Error.prototype, {
+    message: {
+      get: () => {
+        return Option.getOrThrow(Option.none<string>());
+      },
+    },
+  });
+
+  return Effect.die(wordless);
+});
+
+/**
  * The response of an answer to a request.
  */
 const respond = (request: HttpClientRequest.HttpClientRequest, answer: SentryAnswer): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> => {
@@ -71,6 +88,7 @@ const respond = (request: HttpClientRequest.HttpClientRequest, answer: SentryAns
       return Effect.die(new RangeError(`client broke sending to ${TEST_DSN}`));
     }),
     Match.when('unreadable-defect', Function.constant(UNREADABLE_DEFECT)),
+    Match.when('wordless-defect', Function.constant(WORDLESS_DEFECT)),
     Match.when('network', () => {
       return Effect.fail(
         new HttpClientError.HttpClientError({
