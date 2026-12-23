@@ -99,6 +99,6 @@ namespace Perihelion::ConfettiFall
 	FPose PoseOf(const int32 Index, const FPiece& Piece, const double Load, const double Seconds)
 	{
 		const ConfettiText::FStageConfettiPose Pose = ConfettiText::StageConfettiPoseOf(Index, AsText(Piece.Place), Piece.Landed, static_cast<float>(Load), static_cast<float>(Seconds));
-		return {.Place = FromText(Pose.Place), .Lengthwise = FromText(Pose.Lengthwise), .Face = FromText(Pose.Face)};
+		return {.Place = FromText(Pose.Place), .Lengthwise = FromText(Pose.Lengthwise), .Face = FromText(Pose.Face), .Rests = Pose.Rests};
 	}
 }

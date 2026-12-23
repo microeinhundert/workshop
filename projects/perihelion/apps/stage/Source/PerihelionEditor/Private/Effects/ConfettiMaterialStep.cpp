@@ -1,7 +1,4 @@
-#include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialExpressionIf.h"
-#include "Materials/MaterialExpressionShadingModel.h"
 
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
@@ -48,50 +45,28 @@ namespace Perihelion::ConfettiMaterial
 		)hlsl");
 
 		/**
-		 * How the engine lights a piece: as any surface, or not at all where the pass has lit it whole. A thin sheet
-		 * that light comes through is a surface of its own to the engine, for which Lumen gathers the light behind
-		 * every pixel of the picture, a millisecond and more for a few pieces near the lens; the pass has that light at
-		 * hand.
-		 */
-		FGraphValue WhichModel(FMaterialGraph& Graph, const FGraphValue& IsSpeck)
-		{
-			/**
-			 * Names one of the engine's ways to light a surface.
-			 */
-			const auto Named = [&Graph](const EMaterialShadingModel Model) {
-				UMaterialExpressionShadingModel* const Name = CastChecked<UMaterialExpressionShadingModel>(UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), UMaterialExpressionShadingModel::StaticClass()));
-				Name->ShadingModel = Model;
-				return Name;
-			};
-			UMaterialExpressionIf& Which = *CastChecked<UMaterialExpressionIf>(UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), UMaterialExpressionIf::StaticClass()));
-			UMaterialExpressionShadingModel* const Surface = Named(MSM_DefaultLit);
-			Which.A.Connect(IsSpeck.Output, IsSpeck.Expression);
-			Which.ConstB = 0.5f;
-			Which.AGreaterThanB.Connect(0, Named(MSM_Unlit));
-			Which.AEqualsB.Connect(0, Surface);
-			Which.ALessThanB.Connect(0, Surface);
-
-			return {.Graph = &Graph, .Expression = &Which};
-		}
-
-		/**
 		 * The material: tissue or film that mirrors, each piece one or the other by the numbers the vertex factory
 		 * hands on in the second coordinates. What the pass that picked a piece has it shine with comes in the third
 		 * and fourth: the heads' beams' light and what comes through from behind, to which the engine adds what falls
-		 * on it in front, or all of it where the last number says so.
+		 * on it in front, or all of it where the last number says so. Such a speck is black to the engine rather than
+		 * unlit, since a material that left that choice to the pixel took none of the heads' light on any piece. Nor is
+		 * a piece a thin sheet that light comes through, a surface of its own to the engine, for which Lumen gathers
+		 * the light behind every pixel of the picture, a millisecond and more for a few pieces near the lens; the pass
+		 * has that light at hand.
 		 */
 		TValueOrError<void, FString> Build(FMaterialGraph& Graph)
 		{
 			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Coordinates"), Graph.TextureCoordinate(0)}, {TEXT("Kind"), Graph.TextureCoordinate(1)}};
 			const FString Include[] = {TEXT("StageConfettiStock.ush")};
+			const FGraphValue Black = Graph.Constant(0.0);
+			const FGraphValue IsSpeck = Graph.TextureCoordinate(3).Y();
 			const FGraphValue Film = Graph.Custom(TEXT("Film"), CMOT_Float1, IsFilm, Inputs, Include);
-			Graph.Connect(MP_BaseColor, Graph.Custom(TEXT("Back"), CMOT_Float3, Back, Inputs, Include));
+			Graph.Connect(MP_BaseColor, Graph.Lerp(Graph.Custom(TEXT("Back"), CMOT_Float3, Back, Inputs, Include), Black, IsSpeck));
 			Graph.Connect(MP_Metallic, Film);
 			Graph.Connect(MP_Roughness, Graph.Lerp(Graph.Constant(TissueRoughness), Graph.Constant(FilmRoughness), Film));
-			Graph.Connect(MP_Specular, Graph.Constant(0.35));
+			Graph.Connect(MP_Specular, Graph.Lerp(Graph.Constant(0.35), Black, IsSpeck));
 			Graph.Connect(MP_Normal, Graph.Custom(TEXT("Waved"), CMOT_Float3, Waved, Inputs, Include));
 			Graph.Connect(MP_EmissiveColor, Graph.Append(Graph.TextureCoordinate(2), Graph.TextureCoordinate(3).X()));
-			Graph.Connect(MP_ShadingModel, WhichModel(Graph, Graph.TextureCoordinate(3).Y()));
 
 			return MakeValue();
 		}
@@ -106,7 +81,7 @@ PERIHELION_GENERATOR_STEP(Confetti, Perihelion::StepOrder::Materials, ShowCollec
 {
 	using namespace Perihelion;
 
-	const FMaterialSettings Settings = {.ShadingModel = MSM_FromMaterialExpression, .bIsTwoSided = true, .Usages = {MATUSAGE_LidarPointCloud}};
+	const FMaterialSettings Settings = {.bIsTwoSided = true, .Usages = {MATUSAGE_LidarPointCloud}};
 	const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, StageAssets::ConfettiMaterial, Settings, &ConfettiMaterial::Build);
 
 	if (Material.HasError())

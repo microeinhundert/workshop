@@ -55,6 +55,14 @@ namespace Perihelion
 	{
 	public:
 		/**
+		 * The corners of a piece's two triangles, three to each, by their number: a corner stands at the far end of the
+		 * piece's length where the number's first bit is set, and of its width where the second is. They go round so
+		 * that the engine's front is the side the piece's face points out of: it turns the face toward the camera by
+		 * which side it sees, so the other way round every piece is lit as from behind.
+		 */
+		static constexpr int32 Order[] = {0, 2, 1, 1, 2, 3};
+
+		/**
 		 * Writes them.
 		 */
 		void InitRHI(FRHICommandListBase& RHICmdList) override;

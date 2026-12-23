@@ -74,11 +74,11 @@ void FPerihelionConfettiVertexFactory::ValidateCompiledResult(const FVertexFacto
 void Perihelion::FConfettiCorners::InitRHI(FRHICommandListBase& RHICmdList)
 {
 	TArray<uint16> Corners;
-	Corners.Reserve(6 * ConfettiLayout::ConfettiPerInstance);
+	Corners.Reserve(UE_ARRAY_COUNT(Order) * ConfettiLayout::ConfettiPerInstance);
 
 	for (int32 Piece = 0; Piece < ConfettiLayout::ConfettiPerInstance; ++Piece)
 	{
-		for (const int32 Corner : {0, 1, 2, 2, 1, 3})
+		for (const int32 Corner : Order)
 		{
 			Corners.Add(static_cast<uint16>(4 * Piece + Corner));
 		}

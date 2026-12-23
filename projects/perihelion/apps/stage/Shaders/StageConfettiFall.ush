@@ -111,6 +111,11 @@ struct FStageConfettiPose
 	 * Out of its face, of unit length.
 	 */
 	float3 Face;
+
+	/**
+	 * How far it has settled onto the ground, 0 in the air to 1 as it lies.
+	 */
+	float Rests;
 };
 
 /**
@@ -434,6 +439,7 @@ FStageConfettiPose StageConfettiPoseOf(int Piece, float3 Place, int Landed, floa
 	const float3 Broad = normalize(Ahead - dot(Ahead, Pose.Lengthwise) * Pose.Lengthwise + float3(1e-4, 0.0, 0.0));
 	Pose.Face = cos(Angle) * cross(Broad, Pose.Lengthwise) + sin(Angle) * Broad;
 	Pose.Place = Place;
+	Pose.Rests = 0.0;
 
 	if (Landed == 0)
 	{
@@ -446,8 +452,8 @@ FStageConfettiPose StageConfettiPoseOf(int Piece, float3 Place, int Landed, floa
 	const float Leaning = StageConfettiChance(Piece, 12) < 0.1 ? 0.14 + 0.25 * StageConfettiChance(Piece, 14) : 0.05 * StageConfettiChance(Piece, 14);
 	const float LeansTo = StageConfettiFullTurn * StageConfettiChance(Piece, 15);
 	const float3 Resting = (Pose.Face.y < 0.0 ? -1.0 : 1.0) * normalize(float3(Leaning * cos(LeansTo), 1.0, Leaning * sin(LeansTo)));
-	const float Rests = saturate((Seconds - LandedAt) / 0.12);
-	Pose.Face = normalize(lerp(Pose.Face, Resting, Rests));
+	Pose.Rests = saturate((Seconds - LandedAt) / 0.12);
+	Pose.Face = normalize(lerp(Pose.Face, Resting, Pose.Rests));
 	Pose.Lengthwise = normalize(Pose.Lengthwise - dot(Pose.Lengthwise, Pose.Face) * Pose.Face);
 	const float Lifted = 0.5 * StageConfettiLength * abs(Pose.Lengthwise.y) + 0.5 * StageConfettiWidth * abs(cross(Pose.Face, Pose.Lengthwise).y);
 	Pose.Place.y = Place.y + Lifted + 0.0008 + 0.0025 * StageConfettiChance(Piece, 13);

@@ -3,14 +3,17 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "Materials/Material.h"
 
 #include "Confetti/ConfettiComponent.h"
 #include "Confetti/ConfettiLight.h"
+#include "Confetti/ConfettiVertexFactory.h"
 #include "ConfettiFall.h"
 #include "LaserBeams.h"
 #include "LightReach.h"
 #include "PerihelionStage.h"
 #include "Score.h"
+#include "StageAssets.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
 
@@ -97,6 +100,34 @@ void FConfettiLightSpec::Define()
 			TestEqual(TEXT("Where the other does"), StageSpace::PlanPosition(Aperture + Row[1].W * FVector(Row[2].X, Row[2].Y, Row[2].Z)), Line.ToEnd, 0.01f);
 			TestEqual(TEXT("Its run of the reach texture"), FMath::RoundToInt32(Row[2].W), Run.Y * LightReachLayout::ReachWidth + Run.X);
 			TestTrue(TEXT("Its flux"), Row[3].X == Line.Flux.R && Row[3].Y == Line.Flux.G && Row[3].Z == Line.Flux.B);
+		}
+	});
+
+	It(TEXT("falls on the side of a piece it is seen from: the engine's front is where its face points"), [this]() {
+		/**
+		 * A corner in the piece's own axes: along its length, across it and out of its face.
+		 */
+		const auto CornerAt = [](const int32 Corner) {
+			return FVector(Corner & 1, (Corner >> 1) & 1, 0.0);
+		};
+
+		for (int32 First = 0; First < static_cast<int32>(UE_ARRAY_COUNT(FConfettiCorners::Order)); First += 3)
+		{
+			const FVector Start = CornerAt(FConfettiCorners::Order[First]);
+			const FVector Second = CornerAt(FConfettiCorners::Order[First + 1]) - Start;
+			const FVector Third = CornerAt(FConfettiCorners::Order[First + 2]) - Start;
+			// The engine takes a triangle's front from its third corner to its second (`FStaticMeshOperations`).
+			TestEqual(FString::Printf(TEXT("The front of triangle %d"), First / 3), Third.Cross(Second), FVector::ZAxisVector);
+		}
+	});
+
+	It(TEXT("is the engine's on one lit surface: where the pixel chose between lit and unlit, no head's light fell on any piece"), [this]() {
+		const UMaterial* const Material = LoadObject<UMaterial>(nullptr, *StageAssets::ObjectPath(StageAssets::MaterialPath(StageAssets::ConfettiMaterial)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+
+		if (TestNotNull(TEXT("The material the Generator saved"), Material))
+		{
+			TestFalse(TEXT("The pixel chooses"), Material->IsShadingModelFromMaterialExpression());
+			TestTrue(TEXT("It is a lit surface"), Material->GetShadingModels().HasOnlyShadingModel(MSM_DefaultLit));
 		}
 	});
 

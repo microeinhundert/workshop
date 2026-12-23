@@ -263,6 +263,7 @@ namespace Perihelion
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_STRUCT_INCLUDE(FConfettiSeen, Seen)
 			SHADER_PARAMETER_STRUCT_INCLUDE(FConfettiLit, Lit)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float>, GroundMap)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, Standing)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, People)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, PickedOnes)
@@ -693,6 +694,7 @@ namespace Perihelion
 			FConfettiShineCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiShineCS::FParameters>();
 			Parameters->Seen = Shots[Shot];
 			Parameters->Lit = Lit;
+			Parameters->GroundMap = GraphBuilder.RegisterExternalTexture(Ground);
 			Parameters->Standing = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Standing));
 			Parameters->People = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Audience));
 			Parameters->PickedOnes = GraphBuilder.CreateSRV(Picked);

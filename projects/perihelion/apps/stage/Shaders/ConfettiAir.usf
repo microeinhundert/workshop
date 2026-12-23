@@ -555,6 +555,33 @@ float OpenAmongPeople(float3 Point)
 }
 
 /**
+ * How much of the light from round about gets down between what stands on the ground beside a point of the plan: in the
+ * pit before the stage's lip, and at the foot of a fixture, a piece sees little of the hall. Each way is shut up to the
+ * steepest thing in it, which leaves of the light on level ground the square of that slope's cosine.
+ */
+float OpenBetweenWalls(float3 Point)
+{
+	const float2 Ways[4] = {float2(1.0, 0.0), float2(-1.0, 0.0), float2(0.0, 1.0), float2(0.0, -1.0)};
+	const float Away[3] = {0.4, 1.0, 2.2};
+	float Open = 0.0;
+
+	for (int Way = 0; Way < 4; ++Way)
+	{
+		float Steepest = 0.0;
+
+		for (int Look = 0; Look < 3; ++Look)
+		{
+			const float2 Off = Away[Look] * Ways[Way];
+			Steepest = max(Steepest, (GroundAt(Point + float3(Off.x, 0.0, Off.y)) - Point.y) / Away[Look]);
+		}
+
+		Open += 0.25 / (1.0 + Steepest * Steepest);
+	}
+
+	return Open;
+}
+
+/**
  * A piece as the light falls on it.
  */
 struct FLitPiece
@@ -708,7 +735,7 @@ float3 ShiningOf(FLitPiece Piece)
 		Round += Piece.Stock.Back * RoundOn(Read, Piece.Stock.Film > 0.5 ? reflect(-Piece.ToCamera, Piece.Seen) : Piece.Seen);
 	}
 
-	return Sum + Round * OpenAmongPeople(Piece.Place) / PI;
+	return Sum + Round * OpenAmongPeople(Piece.Place) * OpenBetweenWalls(Piece.Place) / PI;
 }
 
 /**
@@ -732,6 +759,8 @@ void Shine(uint Listed : SV_DispatchThreadID)
 
 	FLitPiece Lit;
 	Lit.Stock = StageConfettiStockOf(StageConfettiKind(Index));
+	// Nothing shines up through a piece from the ground it lies on.
+	Lit.Stock.Through *= 1.0 - Pose.Rests;
 	Lit.Place = Pose.Place;
 	Lit.ToCamera = normalize(OnPlan(Camera - StageConfettiInStage(Pose.Place)));
 	Lit.Seen = dot(Pose.Face, Lit.ToCamera) < 0.0 ? -Pose.Face : Pose.Face;

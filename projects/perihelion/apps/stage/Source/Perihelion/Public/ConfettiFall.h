@@ -52,6 +52,11 @@ namespace Perihelion::ConfettiFall
 		 * Out of its face, of unit length.
 		 */
 		FVector Face = FVector::YAxisVector;
+
+		/**
+		 * How far it has settled onto the ground, 0 in the air to 1 as it lies.
+		 */
+		double Rests = 0.0;
 	};
 
 	/**

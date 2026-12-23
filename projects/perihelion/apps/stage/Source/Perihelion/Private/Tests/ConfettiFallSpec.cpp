@@ -380,6 +380,14 @@ void FConfettiFallSpec::Define()
 			TestEqual(TEXT("Pieces in the ground or over it"), Lifted, 0);
 			TestTrue(TEXT("They point every way"), Headings.Size() < 0.05);
 		});
+
+		It(TEXT("says of a piece that it lies once it has settled, so nothing shines up through it from beneath"), [this]() {
+			const ConfettiFall::FPiece Landed = {.Place = FVector(0.0, 1.0, 0.0), .Landed = 600};
+			const double Down = Landed.Landed * ConfettiFall::StepSeconds();
+			TestEqual(TEXT("In the air"), ConfettiFall::PoseOf(0, {.Place = FVector(0.0, 12.0, 0.0)}, ShowLoad(), Down).Rests, 0.0);
+			TestEqual(TEXT("As it touches"), ConfettiFall::PoseOf(0, Landed, ShowLoad(), Down).Rests, 0.0, 1e-3);
+			TestEqual(TEXT("A second later"), ConfettiFall::PoseOf(0, Landed, ShowLoad(), Down + 1.0).Rests, 1.0);
+		});
 	});
 }
 
