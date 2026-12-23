@@ -3,6 +3,7 @@
 #include "Math/RotationMatrix.h"
 #include "UObject/Class.h"
 
+#include "Stage/CraneMoves.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
 
@@ -64,31 +65,6 @@ namespace Perihelion::Views
 		const FVector BoothWorktop(0.0, VenueLayout::BoothDeskTop, 0.65);
 
 		/**
-		 * The crane's base: it stands at the back of the hall, 42 m out, and sways about 10 m up.
-		 */
-		const FVector CraneBase(0.0, 10.0, 42.0);
-
-		/**
-		 * How far the crane sways across either way, metres.
-		 */
-		constexpr double CraneSwayAcross = 13.0;
-
-		/**
-		 * The time one sway across and back takes, seconds.
-		 */
-		constexpr double CraneSwayAcrossPeriod = 36.96;
-
-		/**
-		 * How far the crane rises and falls either way, metres.
-		 */
-		constexpr double CraneSwayUp = 3.0;
-
-		/**
-		 * The time one rise and fall takes, seconds.
-		 */
-		constexpr double CraneSwayUpPeriod = 27.32;
-
-		/**
 		 * The tilt the Booth view loses as it zooms all the way in, degrees: it drops from the crowd to the performer's
 		 * hands.
 		 */
@@ -106,13 +82,13 @@ namespace Perihelion::Views
 		constexpr double StageZoomTurn = 10.43;
 
 		/**
-		 * The design sheet, in the order of `EPerihelionView`, for the closed acts (0 to 3). The crane's place and turn
-		 * move; its row holds its base and tilt.
+		 * The design sheet, in the order of `EPerihelionView`, for the closed acts (0 to 3). The crane's operators
+		 * place and turn it (`CraneMoves`); its row holds its tilt alone.
 		 */
 		const FViewDesign Sheet[ViewCount] = {
 			{FVector(0.0, 2.58, 34.0), 0.0, 11.75, 54.0},
 			{FVector(0.0, 1.67, 27.0), 0.0, 13.75, 54.0},
-			{CraneBase, 0.0, 0.29, 54.0},
+			{FVector::ZeroVector, 0.0, 0.29, 54.0},
 			{FVector(0.0, 4.995, -5.84), 180.0, -9.68, 59.0},
 			{FVector(11.11, 2.35, 5.69), 75.86, -11.4, 53.0},
 			{FVector(-12.6, 8.32, -12.1), 209.79, -6.53, 61.0},
@@ -123,16 +99,6 @@ namespace Perihelion::Views
 		 * The Floor view in the open acts: off to the right, turned back toward the stage's centre.
 		 */
 		const FViewDesign OpenFloor{FVector(17.3, 2.25, 32.0), 43.2, 14.04, OpenFieldOfView};
-
-		/**
-		 * A swing of an amplitude and a period at a moment, starting at its centre (`Sine`) or at its top (`Cosine`).
-		 */
-		double Sway(const double Seconds, const double Amplitude, const double Period, const bool bStartsAtTop)
-		{
-			const double Phase = UE_DOUBLE_TWO_PI * Seconds / Period;
-
-			return Amplitude * (bStartsAtTop ? FMath::Cos(Phase) : FMath::Sin(Phase));
-		}
 
 		/**
 		 * The turn, degrees, that faces a camera at a place toward the stage's centre (x = 0, z = 0), as the crane
@@ -188,8 +154,10 @@ namespace Perihelion::Views
 			}
 			case EPerihelionView::Crane:
 			{
-				Design.Position += FVector(Sway(Seconds, CraneSwayAcross, CraneSwayAcrossPeriod, false), Sway(Seconds, CraneSwayUp, CraneSwayUpPeriod, true), 0.0);
-				Design.Yaw = YawToStageCentre(Design.Position);
+				const FCranePose Crane = CraneMoves::At(Seconds);
+				Design.Position = Crane.Position;
+				Design.Yaw = YawToStageCentre(Crane.Position) + Crane.Pan;
+				Design.Pitch += Crane.Tilt;
 				Design.VerticalFieldOfView = bIsOpenAct ? OpenFieldOfView : Design.VerticalFieldOfView;
 				break;
 			}

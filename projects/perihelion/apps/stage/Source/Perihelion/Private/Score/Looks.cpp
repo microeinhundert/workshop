@@ -97,10 +97,40 @@ namespace Perihelion::Score
 		}
 
 		/**
+		 * How far from the middle of the performer's head the ring of beams round him passes, metres: near enough to
+		 * close on him, and clear of him, the decks and the camera behind him by a beam's width.
+		 */
+		constexpr double RingRadius = 3.0;
+
+		/**
+		 * How far up the ring over the performer's shoulder a column's lowest head stands, degrees; its highest passes
+		 * straight over him.
+		 */
+		constexpr double RingShoulder = 45.0;
+
+		/**
+		 * Where a gap column's head points in the build: past the performer, its lowest head at his shoulder and its
+		 * highest over his head. On him, they would burn his neck and the decks out of the Booth View and draw a white
+		 * cloud before his face in the Stage View; the wall behind him rims him enough.
+		 */
+		FVector RingFocus(const FRigFixture& Fixture)
+		{
+			const FVector ToBooth = BoothPoint - Fixture.PlanPosition;
+			const FVector Beam = ToBooth.GetSafeNormal();
+			// Level and square to the beam, on the column's own side of the performer.
+			const FVector Shoulder = (FVector::YAxisVector ^ Beam).GetSafeNormal() * FMath::Sign(Fixture.PlanPosition.X);
+			const FVector Over = (Beam ^ Shoulder) * FMath::Sign((Beam ^ Shoulder).Y);
+			const double Height = FMath::Clamp((Fixture.PlanPosition.Y - VenueLayout::DeckTop) / Backdrop::WallHeight, 0.0, 1.0);
+			const double Round = FMath::DegreesToRadians(FMath::Lerp(RingShoulder, 90.0, Height));
+
+			return ToBooth + RingRadius * (FMath::Cos(Round) * Shoulder + FMath::Sin(Round) * Over);
+		}
+
+		/**
 		 * The gap columns' look, a wall of light behind the performer: act 0 opens each column's fan over the act, act
-		 * 1 runs a slow crest up the columns once a phrase, act 2 pins the booth with a crest running up, act 3 fans
-		 * over the audience between its hits, and in the finale the heads in every fourth place, from the third up,
-		 * hold the booth in a narrow beam.
+		 * 1 runs a slow crest up the columns once a phrase, act 2 closes a ring round the performer with a crest
+		 * running up, act 3 fans over the audience between its hits, and in the finale the heads in every fourth place,
+		 * from the third up, hold the booth in a narrow beam.
 		 */
 		FBeamLook ColumnLook(const FShowState& State, const int32 Act, const FRigFixture& Fixture)
 		{
@@ -129,7 +159,7 @@ namespace Perihelion::Score
 					// Each column a little behind the one inside it.
 					const double Gap = FMath::Abs(Position.X) / Backdrop::WingPitch;
 					const double Climb = FMath::Square(Envelope::Crest(Fixture.Cell * 0.42 - Rise - Gap * 0.4));
-					return FBeamLook{.Focus = ToBooth, .Level = (0.03 + 0.11 * Climb) * AlternateShare(Fixture), .Color = State.Palette.Primary, .Spread = 0.9, .Throw = ToBooth.Size()};
+					return FBeamLook{.Focus = RingFocus(Fixture), .Level = (0.03 + 0.11 * Climb) * AlternateShare(Fixture), .Color = State.Palette.Primary, .Spread = 0.9, .Throw = ToBooth.Size()};
 				}
 
 				case 3:

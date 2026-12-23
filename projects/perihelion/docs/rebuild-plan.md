@@ -291,13 +291,23 @@ The seven places a person watches from, at 16:9. Yaw 0 looks upstage at the LED 
 | --------- | ------------------------------------------- | -------------- | ------------------------ | ---------------------- |
 | Floor     | (0, 2.58, 34); in acts 4–5 (17.3, 2.25, 32) | 11.75°; 14.04° | 0°; 43.2°                | 54°; 65°               |
 | In crowd  | (0, 1.67, 27)                               | 13.75°         | 0°                       | 54°; 65° in acts 4–5   |
-| Crane     | (13 sin .17t, 10 + 3 cos .23t, 42)          | .29°           | toward the plan's origin | 54°; 65°               |
+| Crane     | flown from mark to mark (below), z 42       | .29°           | toward the plan's origin | 54°; 65°               |
 | Booth     | (0, 4.995, −5.84)                           | −9.68°         | 180°                     | 59°                    |
 | Stage     | (11.11, 2.35, 5.69)                         | −11.4°         | 75.86°                   | 53°                    |
 | Hall      | (−12.6, 8.32, −12.1)                        | −6.53°         | 209.79°                  | 61°                    |
 | Front row | (0, 1.78, 5.76)                             | −6.02°         | 180°                     | 68°                    |
 
-- The crane sways over 37 s across and 27 s up and down (.17 and .23 rad a second).
+- The Crane is flown by an operator in seven moves over the show, each held where it lands (decision 21):
+
+  | Move | Seconds of the show | Lands at (x, y) | Through                                      |
+  | ---- | ------------------- | --------------- | -------------------------------------------- |
+  | 1    | .4 to 12.4          | (6.5, 12.4)     | the opening's first phrase and cue           |
+  | 2    | 15.2 to 28.6        | (11.5, 6.4)     | the breakdown, sinking under the low battens |
+  | 3    | 31.2 to 43.6        | (−3, 10.4)      | the build; it holds across the drop          |
+  | 4    | 46.4 to 54.6        | (−12, 12.8)     | the drop, up and away                        |
+  | 5    | 57.4 to 68.4        | (−1, 8.2)       | the way into the finale                      |
+  | 6    | 71.6 to 80.2        | (−8.5, 11.4)    | the finale                                   |
+  | 7    | 83 to 87.4          | (−9.5, 9)       | the last bars, sinking                       |
 
 ## 2. How it is built
 
@@ -471,8 +481,8 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **A change of View is a cut.** It lands on the new View's exposure in its first frame, which the renderer is told is a cut, so nothing of the View before is smeared over it. That is what a vision mixer does between cameras that are each already shaded; an exposure that eased after a cut would look like a camera adjusted on air. The same holds where act 4 takes the Floor to the right and widens the crowd's Views. Within a View nothing steps.
     - **Every View is ridden all the time**, watched or not, in the desk's own steps like its heads and hoists: a moment has one exposure however it was reached, a jump lands on it, a capture holds it and what the Director programs is ridden to.
     - **Depth of field follows the iris**: the engine takes both from one aperture. A capture's close-up is stopped down to f/16 and makes up for it with its sensitivity.
-    - **One for all:** the shutter, the tone curve, the white balance, bloom, flares, the vignette and the grain.
-    - **What exposure does not do.** Before the finale the performer has no light of his own from the front: his face returns 1 to 1.6 nits in most looks before a wall of 60 to 170, so no exposure shows both. In a dark look the hall lies 9 stops and more under white. Both take light.
+    - **One for all:** the shutter, the tone curve, the white balance, bloom, flares and the vignette. The noise is each camera's own (decision 21).
+    - **What exposure does not do.** Without a key the performer's face returns 1 to 1.6 nits in most looks before a wall of 60 to 170, so no exposure shows both; he has one since (decision 20). In a dark look the hall lies 9 stops and more under white. Both take light.
     - **Held by** `Perihelion.ViewExposure`, `Perihelion.ExposureRides`, `Perihelion.StageCamera` and `Perihelion.Views`.
 19. **One air for every light (#2450, #2600, #2721).** The owner: "Light beams from moving heads look too uniform. You should see particles in their light beam", and "You should see the mist in the beam". What a hall's haze is, with its sources, is in [`research/hall-air.md`](research/hall-air.md); `StageAirLayout.ush` holds its figures.
     - **One field.** The haze's density belongs to the hall, not to a light: every shaft, every laser, the fog the effects light and the dust read it where they stand, so a wisp moves from one beam into the next, and whatever a beam carries (a gobo, a prism, a colour, a strobe) shows through it.
@@ -483,3 +493,24 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **The veil from the Floor** was real light in too much haze: at 18 s the second flown bank's open washes, in which the camera stands, and at 6 s the sixteen frosted washes that light the audience. No other light reached that air. Both are the programme's and stay; in this air they leave the wall its contrast.
     - **The dust.** Up to 79,000 motes in the 3.6 m before the camera, a tenth of a millimetre across and larger, about a thousand to a cubic metre where the haze is dense. A mote takes the light of the very beams it hangs in, with their image, colour and shadow, and none outside them. The lens draws it: a point near the focus, a disc of the aperture before and behind it, a streak of 1/120 s along its way.
     - **Held by** `Perihelion.StageHaze`, `Perihelion.StageAir`, `Perihelion.AirVolume` and `Perihelion.Motes`; how it looks is held by no test.
+20. **The performer is keyed (#2720).** The owner, asked for a key light on him: "yes". No exposure lifts a face that returns one nit before a wall of a hundred, and a real show lights it. How much light, from where and in which colour, with its sources, is in [`research/key-light-and-camera.md`](research/key-light-and-camera.md).
+    - **Two heads of the front flown bank** stand on him through the whole show: the key on the outer end of the inner right batten, 8.8 m out, on the side the Stage View sees him from, and the fill on the inner left one, 7.7 m out. They play no look, cue or hit, light no audience and hold no gobo, as a show's specials do. The bank's other 46 play on.
+    - **What his face gets**, turned to the audience:
+
+      | Act  | Light  | Fill's share | Colour  | For                                                              |
+      | ---- | ------ | ------------ | ------- | ---------------------------------------------------------------- |
+      | 0    | 300 lx | a third      | 4,200 K | warm skin before the opening's blue                              |
+      | 1    | 130 lx | a sixth      | 5,600 K | cool, thin and from one side, so the breakdown stays dark        |
+      | 2    | 300 lx | a third      | 4,200 K | the build, held through the breath before the drop, he alone lit |
+      | 3    | 430 lx | a third      | 5,000 K | the drop: a televised show's 40 foot-candles, neutral in amber   |
+      | 4, 5 | none   |              |         | the finale is his silhouette and his backlight                   |
+
+    - **It is a key, no wash.** The blades cut both beams to him, 1.1 m wide and from a hand over his head down to the decks under his hands, so nothing of them lands on the wall or on the booth's screens. As the battens fly, the heads follow him with their zoom and dimmer and the light on him stays as it is.
+    - **It crosses with the acts** over their last bar and answers nothing else.
+    - **He stands clear of the gap columns' beams in the build (#2720).** All of them on his head put 3,400 lx on his neck and the decks, three stops over the Booth's white at the blade, and drew a white cloud before him in the Stage View. They close a ring round him instead, 3 m from his head, from his shoulders over it, so he stands in a crown of light with his face free of it, and the LED wall alone rims him. In the finale every fourth head holds him as before.
+    - **Held by** `Perihelion.KeyLight` and `Perihelion.GapColumns`; that he reads as a face is held by no test.
+21. **A camera shows its gain, and a hand flies the Crane (#2722).** Of the seven things that gave a film of the Crane away as rendered, these two were cheap and wrong; the owner wants the low-hanging fruit, not a simulated camera.
+    - **The noise follows the gain in use**, from one figure: a live system camera's 62 dB under white at ISO 1,000. At ISO 3,200, 6,400 and 8,000 it is 7, 13 and 16 % of a shadow (two stops under a grey card), 2.5, 4 and 5 % of a grey card and 0.9, 1.4 and 1.6 % of white. A ride that opens the iris adds none, as on a real camera; one that takes gain, in the working light, does. The two Views that stand for a person keep the faint grain they had, under a hundredth of every tone, which every View had before.
+    - **The Crane is flown in seven moves**, on the marks of [section 1(h)](#h-views): each starts gently, carries on its weight, lands a touch past its mark with its height the last to settle, eases back and holds for three to five seconds. It travels for two thirds of the show, at 2.2 m a second at most. Its head follows the arm a quarter of a second behind, and neither is ever quite still: they wander by a few centimetres and a tenth of a degree. The show starts over where it ended.
+    - **What stays as it was:** the lasers' straightness, the lens's little flare, the screens without pixels and the clean rig, which a broadcast shows too.
+    - **Held by** `Perihelion.SensorNoise`, `Perihelion.StageCamera` and `Perihelion.Views`; how either looks is held by no test.

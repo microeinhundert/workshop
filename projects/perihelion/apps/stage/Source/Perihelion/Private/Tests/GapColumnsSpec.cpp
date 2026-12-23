@@ -206,18 +206,18 @@ void FGapColumnsSpec::Define()
 			}
 		});
 
-		It(TEXT("pins the booth with every column head in act 2, once its first two bars have turned them there"), [this]() {
+		It(TEXT("closes a ring 3 metres round the performer with every column head in act 2, once its first two bars have turned them there"), [this]() {
 			// Beat 72, the first of act 2's third bar.
 			const FShowState State = Score::StateAt(33.75);
-			const FVector Booth = PropsLayout::PerformerHead();
 
 			for (const FRigFixture* Head : ColumnHeads())
 			{
 				const FFixtureState Channels = Score::FixtureAt(State, *Head, nullptr);
 				const FVector Aim = FixtureAim::Direction(Head->Mounting, 0.0, {Channels.Pan, Channels.Tilt});
-				const FVector ToBooth = Booth - Head->PlanPosition;
-				const double Miss = (ToBooth - Aim * FVector::DotProduct(ToBooth, Aim)).Size();
-				TestTrue(FString::Printf(TEXT("Head at %s misses the booth by %.3f m"), *Head->PlanPosition.ToString(), Miss), Miss < 0.1);
+				const FVector ToPerformer = PropsLayout::PerformerHead() - Head->PlanPosition;
+				const FVector Miss = Aim * FVector::DotProduct(ToPerformer, Aim) - ToPerformer;
+				TestEqual(FString::Printf(TEXT("How far the head at %s misses him by, metres"), *Head->PlanPosition.ToString()), Miss.Size(), 3.0, 0.1);
+				TestTrue(FString::Printf(TEXT("The head at %s passes over him, clear of the decks"), *Head->PlanPosition.ToString()), Miss.Y > 0.5);
 			}
 		});
 

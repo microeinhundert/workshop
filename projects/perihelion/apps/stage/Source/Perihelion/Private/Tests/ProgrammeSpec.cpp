@@ -8,6 +8,7 @@
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Score/KeyLight.h"
 #include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -810,7 +811,8 @@ namespace
 						const double Since = BeatAt(Step) - PhraseBeat;
 						return (Since > 4.6 && Since < 9.0) || (Since > 16.1 && Since < 21.0);
 					}, [&Loop](const int32 Step, const int32 Head) {
-						return RigLayout::Fixtures()[Head].Group == EFixtureGroup::FlownFront ? Loop.At(Step, Head).Light : 0.0;
+						const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
+						return Fixture.Group == EFixtureGroup::FlownFront && !Score::LightsThePerformer(Fixture) ? Loop.At(Step, Head).Light : 0.0;
 					});
 
 					TestTrue(TEXT("Turning, ") + Turning.Where(), Turning.Value <= 0.01);

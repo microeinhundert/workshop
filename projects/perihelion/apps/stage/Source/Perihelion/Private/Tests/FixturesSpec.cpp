@@ -3,6 +3,7 @@
 #include "FixtureColor.h"
 #include "FixturePersonality.h"
 #include "Score.h"
+#include "Score/KeyLight.h"
 #include "Tests/DesignSample.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -108,7 +109,8 @@ namespace
 BEGIN_DEFINE_SPEC(FFixturesSpec, "Perihelion.Fixtures", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * Compares every head of a sampled moment with the design's; whether the sample holds them all.
+ * Compares every head of a sampled moment with the design's, but for the two that light the performer and so play no
+ * look (`KeyLightSpec`); whether the sample holds them all.
  */
 bool TestMoment(const Perihelion::DesignSample::FMoment& Moment, FHeadDeviations& Deviations)
 {
@@ -121,6 +123,11 @@ bool TestMoment(const Perihelion::DesignSample::FMoment& Moment, FHeadDeviations
 
 	for (int32 Index = 0; Index < Perihelion::ReferenceFixtureCount; ++Index)
 	{
+		if (Perihelion::Score::LightsThePerformer(Perihelion::RigLayout::Fixtures()[Index]))
+		{
+			continue;
+		}
+
 		Deviations.Add(Frame.Fixtures[Index], Moment.HeadColors[Index], FString::Printf(TEXT("%.3f s head %d"), Moment.Seconds, Index));
 	}
 

@@ -27,14 +27,14 @@ namespace Perihelion::Envelope
 	}
 
 	/**
-	 * A move from 0 at `Start` to 1 at `End` at an even speed, which it rises to and falls from smoothly over `Ramp` at
-	 * either end: a hoist's travel, which goes much further at one top speed than a soft fade of the same length.
+	 * A move from 0 at `Start` to 1 at `End` at an even speed, which it rises to smoothly over `Rise` and falls from
+	 * over `Fall`: a counterweighted arm's, which a hand starts sooner than its weight comes to rest.
 	 */
-	inline double EvenMove(const double X, const double Start, const double End, const double Ramp)
+	inline double EvenMove(const double X, const double Start, const double End, const double Rise, const double Fall)
 	{
 		const double Length = End - Start;
 		const double At = FMath::Clamp(X - Start, 0.0, Length);
-		const double Speed = 1.0 / (Length - Ramp);
+		const double Speed = 1.0 / (Length - (Rise + Fall) / 2.0);
 		/**
 		 * The way a smooth step of the speed covers by a share of its ramp, as a share of the ramp at full speed: a
 		 * half at its end.
@@ -43,17 +43,26 @@ namespace Perihelion::Envelope
 			return Unit * Unit * Unit * (1.0 - 0.5 * Unit);
 		};
 
-		if (At < Ramp)
+		if (At < Rise)
 		{
-			return Speed * Ramp * RampWay(At / Ramp);
+			return Speed * Rise * RampWay(At / Rise);
 		}
 
-		if (At > Length - Ramp)
+		if (At > Length - Fall)
 		{
-			return 1.0 - Speed * Ramp * RampWay((Length - At) / Ramp);
+			return 1.0 - Speed * Fall * RampWay((Length - At) / Fall);
 		}
 
-		return Speed * (At - Ramp / 2.0);
+		return Speed * (At - Rise / 2.0);
+	}
+
+	/**
+	 * A move from 0 at `Start` to 1 at `End` at an even speed, which it rises to and falls from smoothly over `Ramp` at
+	 * either end: a hoist's travel, which goes much further at one top speed than a soft fade of the same length.
+	 */
+	inline double EvenMove(const double X, const double Start, const double End, const double Ramp)
+	{
+		return EvenMove(X, Start, End, Ramp, Ramp);
 	}
 
 	/**
