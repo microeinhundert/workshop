@@ -1,5 +1,6 @@
 #include "PerihelionStage.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "CineCameraActor.h"
 #include "CineCameraComponent.h"
 #include "Components/SceneComponent.h"
@@ -388,6 +389,13 @@ void APerihelionStage::PlaceCamera()
 	if (CameraPlacement.IsSet() && CameraPlacement->Key == Pose && CameraPlacement->Value == Aspect)
 	{
 		return;
+	}
+
+	// What the renderer kept of the frames before was seen from elsewhere: marked as a cut, it starts over instead of
+	// smearing one View over the next.
+	if (CameraPlacement.IsSet() && Views::IsCut(CameraPlacement->Key, Pose) && Player && Player->PlayerCameraManager)
+	{
+		Player->PlayerCameraManager->SetGameCameraCutThisFrame();
 	}
 
 	CameraPlacement = TPair<FViewPose, double>(Pose, Aspect);

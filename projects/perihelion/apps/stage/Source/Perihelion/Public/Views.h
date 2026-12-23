@@ -185,6 +185,12 @@ namespace Perihelion
 		PERIHELION_API FViewPose At(EPerihelionView View, int32 Act, double Seconds, double Zoom, double Yaw, double Pitch);
 
 		/**
+		 * Whether the picture cuts from one pose to the next, to another view or to where an act takes a view, rather
+		 * than the camera moving, turning or zooming there.
+		 */
+		PERIHELION_API bool IsCut(const FViewPose& Before, const FViewPose& After);
+
+		/**
 		 * Where every view's camera stands at a moment of the show, in an act: whichever is watched, the lasers keep
 		 * out of them all.
 		 */
