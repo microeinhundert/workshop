@@ -85,7 +85,7 @@ The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues),
   - **Back stands**: three balconies between x ±32 at the same heights, front at z 72.1, 4 rows, 8 bays, a wall at z 77.5. Closed stair cores fill the corners.
   - **Beside the floor**: a wall of fair-faced concrete at x ±33, y 0 to 3.6, with a pilaster to every bay.
   - **Exits from the floor**: 12 of 2.4 m, one in each of the first six bays a side, and four portals of 3.6 m through the first back balcony at x ±12 and ±28: 43.2 m in all.
-  - **Vomitories**: 3 a side in the upper tier, in bays 2, 5 and 8 from the stage, 2.4 m wide between rows 6 and 10. Balconies 1 and 2 have three single doors a side, the back balconies two each.
+  - **Vomitories**: 3 a side in the upper tier, in bays 2, 5 and 8 from the stage, 2.4 m wide between rows 6 and 10. Balconies 1 and 2 have three single doors a side, the back balconies two each. Seven of the side doors stand open in a show onto a piece of concourse, 3 m deep, 3 m wide and 2.7 m high, in fair-faced concrete; every shut door of the hall has a pane of .16 × .62 m that shows the lit corridor behind it.
   - **Exit signs**: 42, their faces .6 × .3 m, over every exit of the floor (16), every vomitory (6) and every balcony door (18), and 2 before the drapes at z −4.
   - **Drapes**: black wool serge, pleated, from a pipe at y 21 to the floor: across the hall at z −19.4 between x ±42, and along the stage at x ±42 from there to the stair towers at z 5.6, past the platform's ends and everything the rig hangs over it, straight under the grid's outermost beams.
 - **Wing baffles**: 3 at z = −12 + 6.8 j, y = 18.9 + 1.67 j, 65 × 2.56 m, each on a hang bar; shown only in acts 4 and 5.
@@ -192,11 +192,13 @@ How they look; section 2 says what produces each.
 - **Hall haze**: banded haze through the whole hall, from outer wall to outer wall and up to the roof's deck, brightest in the beams.
 - **What a dark hall is never without**, lit whatever the show does:
 
-  | Light                                          | Count | Level                                                     |
-  | ---------------------------------------------- | ----- | --------------------------------------------------------- |
-  | Exit signs                                     | 42    | the white at 550 cd/m²                                    |
-  | Strips under the nosings of the stands' aisles | 816   | 100 cd/m² on 50 × 1.5 cm, a half aisle each (own figure)  |
-  | The twin batten in each vomitory               | 6     | 9,000 lm at 4,000 K, out of the hall's sight (own figure) |
+  | Light                                          | Count | Level                                                                        |
+  | ---------------------------------------------- | ----- | ---------------------------------------------------------------------------- |
+  | Exit signs                                     | 42    | the white at 550 cd/m²                                                       |
+  | Strips under the nosings of the stands' aisles | 816   | 215 cd/m² on 50 × 1.5 cm, a half aisle each: 2.2 lx on the step before it    |
+  | The twin batten in each vomitory               | 6     | 9,000 lm at 4,000 K, out of the hall's sight (own figure)                    |
+  | The panel behind each open door                | 7     | 3,600 lm at 4,000 K on .6 × .6 m: 160 lx under it, a corridor's 100 and more |
+  | The panes of the shut doors                    | 51    | 9 cd/m², what the corridor's concrete returns of its light                   |
 
 - **The working light**: every third house light along each catwalk, 43 of the 143, with 28,600 lm each in a reflector that is even over 24° and ends at 68°, a tenth of it up at the roof, and 96 battens of 2,500 lm under the balconies, all at 5,000 K. On the audience floor that is about 60 lx on the mean, in pools of about 100 lx with 20 between them, and half of what falls on a place comes from its nearest lamp, so what stands there throws a shadow. All 143 together would throw none: no lamp would give a place more than a twentieth of its light. The lamps' glass glows while they burn. They are dark in a show and not in the scene then (`Perihelion.WorkingLight`, a share of their full light).
 - **The image**: strong bloom around every light, a contrast that rises with the frame's peak brightness, a vignette (.86), a filmic (ACES) tone curve; bloom weakens by a quarter while the pyro burns.

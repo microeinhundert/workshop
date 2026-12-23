@@ -10,7 +10,8 @@
 namespace
 {
 	/**
-	 * How far the light in a vomitory is followed, metres: through its mouth and over the rows before it.
+	 * How far the light in a vomitory or a concourse is followed, metres: through its mouth and over the rows before
+	 * it.
 	 */
 	constexpr double WayReach = 14.0;
 
@@ -43,17 +44,31 @@ void UPerihelionHallPart::Build()
 
 	for (const FTransform& Place : HallLayout::VomitoryLights())
 	{
-		// A rectangular light shines along its x, is as wide as its y and as high as its z.
-		const FVector Along = StageSpace::Direction(Place.TransformVectorNoScale(FVector::ZAxisVector));
-		URectLightComponent& Light = NewPiece<URectLightComponent>(*FString::Printf(TEXT("VomitoryLight%d"), Way++), *this);
-		Light.SetRelativeLocationAndRotation(StageSpace::Position(Place.GetTranslation()), FRotationMatrix::MakeFromXY(-FVector::UpVector, Along).ToQuat());
-		Light.SetIntensityUnits(ELightUnits::Lumens);
-		Light.SetIntensity(static_cast<float>(HallLayout::VomitoryLightLumens));
-		Light.SetSourceWidth(120.0f);
-		Light.SetSourceHeight(8.0f);
-		Light.SetAttenuationRadius(static_cast<float>(WayReach * StageSpace::CentimetresPerMetre));
-		Light.SetUseTemperature(true);
-		Light.SetTemperature(WayKelvin);
-		Light.SetVolumetricScatteringIntensity(0.0f);
+		LightWay(FString::Printf(TEXT("VomitoryLight%d"), Way++), Place, FVector2D(1.2, 0.08), HallLayout::VomitoryLightLumens);
 	}
+
+	int32 Passage = 0;
+
+	for (const FTransform& Door : HallLayout::OpenDoors())
+	{
+		LightWay(FString::Printf(TEXT("ConcourseLight%d"), Passage++), FTransform(HallLayout::ConcourseLightPlace) * Door, FVector2D(HallLayout::ConcoursePanel), HallLayout::ConcourseLightLumens);
+	}
+}
+
+void UPerihelionHallPart::LightWay(const FString& Name, const FTransform& Place, const FVector2D& Size, const double Lumens)
+{
+	using namespace Perihelion;
+
+	// A rectangular light shines along its x, is as wide as its y and as high as its z.
+	const FVector Along = StageSpace::Direction(Place.TransformVectorNoScale(FVector::ZAxisVector));
+	URectLightComponent& Light = NewPiece<URectLightComponent>(*Name, *this);
+	Light.SetRelativeLocationAndRotation(StageSpace::Position(Place.GetTranslation()), FRotationMatrix::MakeFromXY(-FVector::UpVector, Along).ToQuat());
+	Light.SetIntensityUnits(ELightUnits::Lumens);
+	Light.SetIntensity(static_cast<float>(Lumens));
+	Light.SetSourceWidth(static_cast<float>(Size.X * StageSpace::CentimetresPerMetre));
+	Light.SetSourceHeight(static_cast<float>(Size.Y * StageSpace::CentimetresPerMetre));
+	Light.SetAttenuationRadius(static_cast<float>(WayReach * StageSpace::CentimetresPerMetre));
+	Light.SetUseTemperature(true);
+	Light.SetTemperature(WayKelvin);
+	Light.SetVolumetricScatteringIntensity(0.0f);
 }

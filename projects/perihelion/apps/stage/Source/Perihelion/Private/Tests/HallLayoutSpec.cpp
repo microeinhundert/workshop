@@ -411,6 +411,29 @@ void FHallLayoutSpec::Define()
 		});
 	});
 
+	Describe(TEXT("The concourse"), [this]() {
+		It(TEXT("shows through some of the balconies' 18 doors, on both sides and both levels, and the others are shut"), [this]() {
+			TSet<TPair<bool, bool>> Runs;
+
+			for (const FTransform& Door : OpenDoors())
+			{
+				Runs.Add({Door.GetTranslation().X > 0.0, Door.GetTranslation().Y > 6.0});
+				TestEqual(TEXT("In the wall's face"), FMath::Abs(Door.GetTranslation().X), 37.4, Millimetre);
+			}
+
+			TestEqual(TEXT("Sides and levels with an open door"), Runs.Num(), 4);
+			TestTrue(FString::Printf(TEXT("%d open"), OpenDoors().Num()), OpenDoors().Num() >= 6 && OpenDoors().Num() <= 9);
+			TestEqual(TEXT("Doors, open and shut"), Count(StageAssets::BalconyDoorMesh) + OpenDoors().Num(), 18);
+			TestEqual(TEXT("Pieces of concourse"), Count(StageAssets::ConcourseMesh), OpenDoors().Num());
+		});
+
+		It(TEXT("is lit as a corridor is, 100 lux at least under its lamp and not twice that"), [this]() {
+			// A flat panel throws its lumens over pi straight down.
+			const double Lux = ConcourseLightLumens / UE_DOUBLE_PI / FMath::Square(ConcourseLightPlace.Y);
+			TestTrue(FString::Printf(TEXT("%.0f lx"), Lux), Lux >= 100.0 && Lux < 200.0);
+		});
+	});
+
 	Describe(TEXT("The working light"), [this]() {
 		It(TEXT("hangs over the rigging grid along the catwalks"), [this]() {
 			for (const FVector& Light : WorkingLights())

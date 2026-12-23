@@ -147,6 +147,14 @@ namespace Perihelion::HallLayout
 		}
 
 		/**
+		 * Where the door behind a bay of a balcony stands: the middle of its threshold on the wall's face.
+		 */
+		FTransform Doorway(const FTransform& Bay)
+		{
+			return FTransform(FVector(Balcony.Back(), Balcony.Floor(Balcony.Rows - 1), 0.0)) * Bay;
+		}
+
+		/**
 		 * The height of a level of the stands, the middle of its fascia.
 		 */
 		double LevelHeight(const int32 Level)
@@ -447,6 +455,8 @@ namespace Perihelion::HallLayout
 			FPiece ExitDoors{.Name = StageAssets::ExitDoorMesh, .Mesh = StageAssets::ExitDoorMesh};
 			FPiece PortalDoors{.Name = StageAssets::PortalDoorMesh, .Mesh = StageAssets::PortalDoorMesh};
 			FPiece Doors{.Name = StageAssets::BalconyDoorMesh, .Mesh = StageAssets::BalconyDoorMesh};
+			FPiece DoorwayWalls{.Name = StageAssets::DoorwayWallMesh, .Mesh = StageAssets::DoorwayWallMesh};
+			FPiece TallDoorwayWalls{.Name = StageAssets::TallDoorwayWallMesh, .Mesh = StageAssets::TallDoorwayWallMesh};
 
 			/**
 			 * Seats a bay row by row: whole rows, and two short ones where a vomitory takes a row's middle.
@@ -473,10 +483,14 @@ namespace Perihelion::HallLayout
 			};
 
 			/**
-			 * Puts a door into the wall behind a balcony's bay.
+			 * Whether the door behind a bay of a balcony stands open.
 			 */
-			const auto OpenDoor = [&Doors](const FTransform& Bay) {
-				Doors.Places.Add(FTransform(FVector(Balcony.Back(), Balcony.Floor(Balcony.Rows - 1), 0.0)) * Bay);
+			const auto IsOpen = [](const FTransform& Bay) {
+				const FVector Threshold = Doorway(Bay).GetTranslation();
+
+				return OpenDoors().ContainsByPredicate([&Threshold](const FTransform& Door) {
+					return Door.GetTranslation().Equals(Threshold, 0.01);
+				});
 			};
 
 			for (const ERun Run : {ERun::Right, ERun::Left})
@@ -487,12 +501,19 @@ namespace Perihelion::HallLayout
 					{
 						const FTransform Frame = BayFrame(Run, LevelHeight(Level), Bay);
 						Balconies.Places.Add(Frame);
-						(Level == 0 ? Walls : TallWalls).Places.Add(Frame);
 						Seat(Frame, Balcony, 0, 0);
+
+						if (IsOpen(Frame))
+						{
+							(Level == 0 ? DoorwayWalls : TallDoorwayWalls).Places.Add(Frame);
+							continue;
+						}
+
+						(Level == 0 ? Walls : TallWalls).Places.Add(Frame);
 
 						if (Holds(DoorBays, Bay))
 						{
-							OpenDoor(Frame);
+							Doors.Places.Add(Doorway(Frame));
 						}
 					}
 
@@ -531,7 +552,7 @@ namespace Perihelion::HallLayout
 
 					if (Holds(BackDoorBays, Bay))
 					{
-						OpenDoor(Frame);
+						Doors.Places.Add(Doorway(Frame));
 					}
 
 					if (bHasPortal)
@@ -545,6 +566,9 @@ namespace Perihelion::HallLayout
 			FPiece Cores{.Name = StageAssets::CornerCoreMesh, .Mesh = StageAssets::CornerCoreMesh};
 			Cores.Places.Add(FTransform::Identity);
 			Cores.Places.Add(FTransform(PlanTurn(FVector::YAxisVector, 180.0), FVector(0.0, 0.0, BackStandFront + VenueLayout::HallEnd)));
+
+			Pieces.Append({MoveTemp(DoorwayWalls), MoveTemp(TallDoorwayWalls), FPiece{.Name = StageAssets::ConcourseMesh, .Mesh = StageAssets::ConcourseMesh, .Places = TArray<FTransform>(OpenDoors())},
+				FPiece{.Name = StageAssets::ConcoursePanelMesh, .Mesh = StageAssets::ConcoursePanelMesh, .Places = TArray<FTransform>(OpenDoors()), .bBouncesLight = false}});
 
 			FPiece BalconyLenses{.Name = StageAssets::BalconyStepLightsMesh, .Mesh = StageAssets::BalconyStepLightsMesh, .Places = Balconies.Places};
 			BalconyLenses.Places.Append(Portals.Places);
@@ -769,6 +793,44 @@ namespace Perihelion::HallLayout
 						Places.Add(FTransform(OverRows) * BayFrame(Run, LevelHeight(Level), Bay));
 					}
 				}
+			}
+
+			return Places;
+		}();
+
+		return Built;
+	}
+
+	TConstArrayView<FTransform> OpenDoors()
+	{
+		static const TArray<FTransform> Built = [] {
+			/**
+			 * A door that stands open: its side, its level and its bay from the stage on.
+			 */
+			struct FOpen
+			{
+				/**
+				 * The side of the hall.
+				 */
+				ERun Run;
+
+				/**
+				 * The balcony, 0 the lower.
+				 */
+				int32 Level;
+
+				/**
+				 * The bay, one of `DoorBays`.
+				 */
+				int32 Bay;
+			};
+
+			constexpr FOpen Open[] = {{ERun::Right, 0, 1}, {ERun::Right, 0, 7}, {ERun::Right, 1, 4}, {ERun::Left, 0, 1}, {ERun::Left, 0, 4}, {ERun::Left, 1, 1}, {ERun::Left, 1, 7}};
+			TArray<FTransform> Places;
+
+			for (const FOpen& Door : Open)
+			{
+				Places.Add(Doorway(BayFrame(Door.Run, LevelHeight(Door.Level), Door.Bay)));
 			}
 
 			return Places;

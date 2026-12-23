@@ -88,7 +88,9 @@ A paint's figure is taken to hold the 4 % its face mirrors at any colour, which 
 | Lights at the seats                        | light the edge of the aisle only, and are often switched off in a performance so as not to distract | [Irwin Seating](https://www.irwinseating.com/resources/auditorium-design/aisle-lighting)                                    |
 | A desk lamp                                | 398 lx at 12 in, so 37 cd                                                                           | (search result, Littlite's data sheet)                                                                                      |
 
-No page read gives the light of a concourse or a vomitory's mouth during a show, nor the luminance of a lighting desk's screens.
+A corridor is lit at 100 lx (search result, EN 12464-1 in two makers' tables; the standard was not read), and a recessed panel of 600 × 600 mm gives 3,600 lm at 36 W and 4,000 K (search result, LEDVANCE's data sheets). The stage's concourse takes both: public areas of such halls stand in bare blockwork and concrete (Walls, above).
+
+No page read gives how far a concourse is turned down during a show, how many of its doors stand open, or the light of a vomitory's mouth, nor the luminance of a lighting desk's screens. Seven open doors of eighteen is an **own figure**.
 
 ## The front-of-house position
 

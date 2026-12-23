@@ -21,7 +21,7 @@ namespace Perihelion::HallMeshes
 			TArray<FMeshSlot> All;
 
 			for (const TCHAR* const Material : {StageAssets::RoofSteelMaterial, StageAssets::CeilingMaterial, StageAssets::LinerMaterial, StageAssets::ConcreteMaterial, StageAssets::TerraceMaterial, StageAssets::WallMaterial, StageAssets::BaffleMaterial,
-					 StageAssets::ZincMaterial, StageAssets::BlackMaterial, StageAssets::SeatMaterial, StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial})
+					 StageAssets::ZincMaterial, StageAssets::BlackMaterial, StageAssets::SeatMaterial, StageAssets::DoorMaterial, StageAssets::StepLensMaterial, StageAssets::LampLensMaterial, StageAssets::DoorPaneMaterial})
 			{
 				All.Add(MeshAssetWriter::MaterialSlot(Material));
 			}
@@ -101,10 +101,18 @@ namespace Perihelion::HallMeshes
 		Add(StageAssets::BalconyBayMesh, Thin, &HallModels::BalconyBay);
 		Add(StageAssets::PortalBayMesh, Thin, &HallModels::PortalBay);
 		Add(StageAssets::BalconyWallMesh, Solid, [] {
-			return HallModels::BalconyWall(UnderBalcony);
+			return HallModels::BalconyWall(UnderBalcony, false);
 		});
+		Add(StageAssets::DoorwayWallMesh, Solid, [] {
+			return HallModels::BalconyWall(UnderBalcony, true);
+		});
+		Add(StageAssets::TallDoorwayWallMesh, Solid, [] {
+			return HallModels::BalconyWall(UnderTier, true);
+		});
+		Add(StageAssets::ConcourseMesh, Solid, &HallModels::Concourse);
+		Add(StageAssets::ConcoursePanelMesh, NotNanite, &HallModels::ConcourseLight);
 		Add(StageAssets::BalconyTallWallMesh, Solid, [] {
-			return HallModels::BalconyWall(UnderTier);
+			return HallModels::BalconyWall(UnderTier, false);
 		});
 		Add(StageAssets::UpperTierBayMesh, Thin, [] {
 			return HallModels::UpperTierBay(false);

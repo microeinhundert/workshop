@@ -18,4 +18,10 @@ protected:
 	 * Places every mesh of the hall, one instanced piece each, and the lights that burn in its ways in.
 	 */
 	virtual void Build() override;
+
+private:
+	/**
+	 * Hangs a lamp that burns through the show, of a size along the place's z and across it, shining straight down.
+	 */
+	void LightWay(const FString& Name, const FTransform& Place, const FVector2D& Size, double Lumens);
 };

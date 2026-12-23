@@ -46,6 +46,19 @@ void FScreenLuminanceSpec::Define()
 		TestTrue(TEXT("The white over the green"), ScreenLuminance::ExitSignWhite >= 5.0f * ScreenLuminance::ExitSignGreen && ScreenLuminance::ExitSignWhite <= 15.0f * ScreenLuminance::ExitSignGreen);
 	});
 
+	It(TEXT("lights the steps of the stands' aisles at the 0.2 footcandle, 2.2 lux, an aisle keeps in a performance"), [this]() {
+		// Onto the middle of the upper tier's step before the strip, 0.4 m out and 0.45 m under its lens of 50 by 1.5
+		// cm.
+		constexpr double Out = 0.4;
+		constexpr double Down = 0.45;
+		const double Lux = ScreenLuminance::StepLight * 0.5 * 0.015 * Out * Down / FMath::Square(FMath::Square(Out) + FMath::Square(Down));
+		TestTrue(FString::Printf(TEXT("%.2f lx"), Lux), Lux >= 2.15 && Lux < 4.5);
+	});
+
+	It(TEXT("shows through a shut door's pane the wall of the corridor behind it, a grey concrete lit at 100 to 150 lux"), [this]() {
+		TestTrue(TEXT("The pane"), ScreenLuminance::DoorPane >= 100.0 * 0.2 / UE_DOUBLE_PI && ScreenLuminance::DoorPane <= 150.0 * 0.25 / UE_DOUBLE_PI);
+	});
+
 	It(TEXT("gives a dark black-face panel the 2 to 5% albedo of black packages on a black mask"), [this]() {
 		TestTrue(TEXT("The black face"), ScreenLuminance::BlackFaceAlbedo >= 0.02f && ScreenLuminance::BlackFaceAlbedo <= 0.05f);
 	});

@@ -198,6 +198,29 @@ void FHallMeshesSpec::Define()
 		});
 	});
 
+	Describe(TEXT("The open doors"), [this]() {
+		It(TEXT("are holes in their walls with a closed piece of concourse behind: a look through one ends on its back wall"), [this]() {
+			ModelAll();
+			TestTrue(TEXT("There are open doors"), HallLayout::OpenDoors().Num() > 0);
+
+			for (const FTransform& Door : HallLayout::OpenDoors())
+			{
+				const FVector Eye = Door.TransformPosition(FVector(-1.0, 1.5, 0.0));
+				const double Wall = HallLayout::BalconyWallThickness + HallLayout::ConcourseSize.X;
+
+				for (const FVector2D& Corner : {FVector2D(0.0, 0.0), FVector2D(-0.5, -0.9), FVector2D(0.5, -0.9), FVector2D(-0.5, 0.5), FVector2D(0.5, 0.5)})
+				{
+					const FVector Opening = Door.TransformPosition(FVector(HallLayout::BalconyWallThickness, 1.5 + Corner.Y, Corner.X));
+					TestFalse(FString::Printf(TEXT("The opening hidden at %s"), *Opening.ToCompactString()), IsHidden(Eye, Opening));
+				}
+
+				TestFalse(TEXT("The back wall hidden"), IsHidden(Eye, Door.TransformPosition(FVector(Wall - 0.05, 1.5, 0.0))));
+				TestTrue(TEXT("What lies behind it hidden"), IsHidden(Eye, Door.TransformPosition(FVector(Wall + 0.5, 1.5, 0.0))));
+				TestTrue(TEXT("What lies over it hidden"), IsHidden(Eye, Door.TransformPosition(FVector(Wall - 0.5, HallLayout::ConcourseSize.Y + 0.6, 0.0))));
+			}
+		});
+	});
+
 	Describe(TEXT("The exit signs"), [this]() {
 		It(TEXT("over the audience floor's exits show their whole faces from the Floor, the Crane and the Hall, past the stands and the housings, and those beside the stage from the Hall"), [this]() {
 			ModelAll();

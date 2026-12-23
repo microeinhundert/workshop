@@ -242,6 +242,9 @@ namespace Perihelion::SurfaceMaterials
 				{StageAssets::StepLensMaterial, {.Scalars = {{TEXT("Roughness"), 0.4f}, {TEXT("Nits"), ScreenLuminance::StepLight}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.6f, 0.58f, 0.54f)}, {TEXT("LitColor"), FLinearColor(1.34f, 0.95f, 0.55f)}}}},
 				// The glass of the hall's lamps while they burn: 5,000 K, its colour as bright as white.
 				{StageAssets::LampLensMaterial, {.Scalars = {{TEXT("Roughness"), 0.2f}, {TEXT("Nits"), ScreenLuminance::LampLens}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.6f, 0.6f, 0.6f)}, {TEXT("LitColor"), FLinearColor(1.15f, 0.97f, 0.83f)}}}},
+				// The doors' panes: wired glass, 4,000 K behind it.
+				{StageAssets::DoorPaneMaterial,
+					{.Scalars = {{TEXT("Roughness"), 0.08f}, {TEXT("SmudgeAmount"), 0.5f}, {TEXT("Nits"), ScreenLuminance::DoorPane}}, .Vectors = {{TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.02f)}, {TEXT("LitColor"), FLinearColor(1.26f, 0.97f, 0.64f)}}}},
 				// The doors: satin dark grey paint, handled and kicked.
 				{StageAssets::DoorMaterial, {.Scalars = {{TEXT("Roughness"), 0.45f}, {TEXT("ScratchAmount"), 0.35f}, {TEXT("SmudgeAmount"), 0.4f}, {TEXT("DustAmount"), 0.2f}},
 												.Vectors = {{TEXT("BaseColor"), FLinearColor(0.075f, 0.077f, 0.082f)}, {TEXT("ScratchColor"), FLinearColor(0.2f, 0.2f, 0.2f)}}}},

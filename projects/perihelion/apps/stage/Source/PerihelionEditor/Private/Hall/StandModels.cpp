@@ -47,6 +47,11 @@ namespace Perihelion::HallModels
 		constexpr double StepLensHeight = 0.015;
 
 		/**
+		 * How wide a door's frame shows round it.
+		 */
+		constexpr double DoorFrame = 0.08;
+
+		/**
 		 * How far a step light's channel stands out of its riser.
 		 */
 		constexpr double StepLensProud = 0.012;
@@ -315,22 +320,96 @@ namespace Perihelion::HallModels
 		return Bay;
 	}
 
-	FPlanModel BalconyWall(const double Top)
+	FPlanModel BalconyWall(const double Top, const bool bHasDoorway)
 	{
-		constexpr double Thickness = 0.2;
+		constexpr double Thickness = BalconyWallThickness;
 		const double Floor = Balcony.Floor(Balcony.Rows - 1);
 		const double Low = Floor - TerraceThickness;
 		const double Face = Balcony.Back();
 		FPlanModel Wall = FPlanModel::ForStructure();
 
-		Bar(Wall, FVector(Face + Thickness / 2.0, (Low + Top) / 2.0, 0.0), FVector(Thickness, Top - Low, StandBayWidth), ESurface::Panel);
+		/**
+		 * A stretch of the wall between two places along the bay and two heights.
+		 */
+		const auto Stretch = [&Wall, Face](const double From, const double To, const double Bottom, const double Upper) {
+			Bar(Wall, FVector(Face + Thickness / 2.0, (Bottom + Upper) / 2.0, (From + To) / 2.0), FVector(Thickness, Upper - Bottom, To - From), ESurface::Panel);
+		};
+
+		/**
+		 * The rail that keeps shoes and trolleys off the panels, and the skirting, between two places along the bay.
+		 */
+		const auto Rails = [&Wall, Face, Floor](const double From, const double To) {
+			Bar(Wall, FVector(Face - 0.012, Floor + 0.08, (From + To) / 2.0), FVector(0.024, 0.16, To - From), ESurface::RoofSteel);
+			Bar(Wall, FVector(Face - 0.02, Floor + 0.95, (From + To) / 2.0), FVector(0.04, 0.14, To - From), ESurface::Zinc);
+		};
+
 		Pilaster(Wall, Face, Low, Top);
 
-		// The rail that keeps shoes and trolleys off the panels, and the skirting.
-		Bar(Wall, FVector(Face - 0.012, Floor + 0.08, 0.0), FVector(0.024, 0.16, StandBayWidth), ESurface::RoofSteel);
-		Bar(Wall, FVector(Face - 0.02, Floor + 0.95, 0.0), FVector(0.04, 0.14, StandBayWidth), ESurface::Zinc);
+		if (!bHasDoorway)
+		{
+			Stretch(-HalfBay, HalfBay, Low, Top);
+			Rails(-HalfBay, HalfBay);
+
+			return Wall;
+		}
+
+		constexpr double Opening = AisleWidth / 2.0 + DoorFrame;
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			const double Near = Side * Opening;
+			const double Far = Side * HalfBay;
+			Stretch(FMath::Min(Near, Far), FMath::Max(Near, Far), Low, Top);
+			Rails(FMath::Min(Near, Far), FMath::Max(Near, Far));
+		}
+
+		Stretch(-Opening, Opening, Floor + DoorHeight + DoorFrame, Top);
+		Stretch(-Opening, Opening, Low, Floor);
 
 		return Wall;
+	}
+
+	FPlanModel Concourse()
+	{
+		constexpr double Shell = 0.1;
+		constexpr double LeafThickness = 0.055;
+		constexpr double Jamb = AisleWidth / 2.0;
+		constexpr int32 Paint = static_cast<int32>(ESurface::Door);
+		const FVector Room = ConcourseSize;
+		const double Middle = BalconyWallThickness + Room.X / 2.0;
+		const double End = BalconyWallThickness + Room.X;
+		FPlanModel Piece = FPlanModel::ForStructure();
+
+		Bar(Piece, FVector(Middle, -Shell / 2.0, 0.0), FVector(Room.X, Shell, Room.Z), ESurface::Terrace);
+		Bar(Piece, FVector(Middle, Room.Y + Shell / 2.0, 0.0), FVector(Room.X, Shell, Room.Z), ESurface::Concrete);
+		Bar(Piece, FVector(End + Shell / 2.0, Room.Y / 2.0, 0.0), FVector(Shell, Room.Y + 2.0 * Shell, Room.Z + 2.0 * Shell), ESurface::Concrete);
+		Bar(Piece, FVector(End - 0.012, 0.08, 0.0), FVector(0.024, 0.16, Room.Z), ESurface::RoofSteel);
+		Bar(Piece, FVector(End - 0.02, 0.95, 0.0), FVector(0.04, 0.14, Room.Z), ESurface::Zinc);
+
+		for (const double Side : {-1.0, 1.0})
+		{
+			Bar(Piece, FVector(Middle, Room.Y / 2.0, Side * (Room.Z + Shell) / 2.0), FVector(Room.X, Room.Y + 2.0 * Shell, Shell), ESurface::Concrete);
+			Piece.Block(FVector(BalconyWallThickness / 2.0, (DoorHeight + DoorFrame) / 2.0, Side * (Jamb + DoorFrame / 2.0)), FVector(BalconyWallThickness + 0.03, DoorHeight + DoorFrame, DoorFrame), 0.004, Paint);
+		}
+
+		Piece.Block(FVector(BalconyWallThickness / 2.0, DoorHeight + DoorFrame / 2.0, 0.0), FVector(BalconyWallThickness + 0.03, DoorFrame, AisleWidth), 0.004, Paint);
+
+		// The leaf stands open into the concourse, square to the wall, with its kick plate and the bar that opens it.
+		const double Leaf = BalconyWallThickness + 0.03 + AisleWidth / 2.0;
+		const double Hinge = -(Jamb + LeafThickness / 2.0 + 0.01);
+		Piece.Block(FVector(Leaf, DoorHeight / 2.0 + 0.003, Hinge), FVector(AisleWidth - 0.01, DoorHeight - 0.012, LeafThickness), 0.004, Paint);
+		Bar(Piece, FVector(Leaf, 0.17, Hinge + LeafThickness / 2.0 + 0.002), FVector(AisleWidth - 0.08, 0.3, 0.004), ESurface::Zinc);
+		Piece.Rod(FVector(Leaf - 0.43 * AisleWidth, 1.05, Hinge + 0.1), FVector(Leaf + 0.43 * AisleWidth, 1.05, Hinge + 0.1), 0.016, static_cast<int32>(ESurface::Zinc));
+
+		return Piece;
+	}
+
+	FPlanModel ConcourseLight()
+	{
+		FPlanModel Panel = FPlanModel::ForStructure();
+		Bar(Panel, FVector(ConcourseLightPlace.X, ConcourseLightPlace.Y + 0.015, 0.0), FVector(ConcoursePanel, 0.02, ConcoursePanel), ESurface::LampLens);
+
+		return Panel;
 	}
 
 	FPlanModel UpperTierBay(const bool bHasVomitory)
@@ -611,7 +690,7 @@ namespace Perihelion::HallModels
 
 	FPlanModel DoorSet(const double Width, const int32 Leaves, const bool bIsSetBack)
 	{
-		constexpr double Frame = 0.08;
+		constexpr double Frame = DoorFrame;
 		constexpr double LeafThickness = 0.055;
 		constexpr int32 Paint = static_cast<int32>(ESurface::Door);
 		const double Leaf = Width / Leaves;
@@ -635,7 +714,7 @@ namespace Perihelion::HallModels
 			const double Lock = Each % 2 == 0 ? 1.0 : -1.0;
 			Door.Block(FVector(Face + LeafThickness / 2.0, DoorHeight / 2.0 + 0.003, Middle), FVector(LeafThickness, DoorHeight - 0.012, Leaf - 0.01), 0.004, Paint);
 			Bar(Door, FVector(Face - 0.002, 0.17, Middle), FVector(0.004, 0.3, Leaf - 0.08), ESurface::Zinc);
-			Bar(Door, FVector(Face - 0.002, 1.55, Middle + 0.28 * Lock * Leaf), FVector(0.006, 0.62, 0.16), ESurface::Black);
+			Bar(Door, FVector(Face - 0.002, 1.55, Middle + 0.28 * Lock * Leaf), FVector(0.006, 0.62, 0.16), ESurface::DoorPane);
 
 			// The bar across the leaf that opens it when it is pushed.
 			Door.Rod(FVector(Face - 0.075, 1.05, Middle - 0.43 * Leaf), FVector(Face - 0.075, 1.05, Middle + 0.43 * Leaf), 0.016, static_cast<int32>(ESurface::Zinc));

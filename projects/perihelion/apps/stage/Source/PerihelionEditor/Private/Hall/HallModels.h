@@ -80,12 +80,17 @@ namespace Perihelion::HallModels
 		 * The lit glass of the hall's lamps.
 		 */
 		LampLens,
+
+		/**
+		 * The panes of the shut doors, the lit corridor showing through.
+		 */
+		DoorPane,
 	};
 
 	/**
 	 * How many surfaces there are.
 	 */
-	inline constexpr int32 SurfaceCount = 13;
+	inline constexpr int32 SurfaceCount = 14;
 
 	/**
 	 * An H section drawn as an outline about its middle: its two flanges at the bottom and the top, its web between.
@@ -227,9 +232,21 @@ namespace Perihelion::HallModels
 	FPlanModel PortalBay();
 
 	/**
-	 * The wall behind a bay of a balcony, up to a height over the middle of its fascia.
+	 * The wall behind a bay of a balcony, up to a height over the middle of its fascia, with a doorway through its
+	 * middle where a door stands open.
 	 */
-	FPlanModel BalconyWall(double Top);
+	FPlanModel BalconyWall(double Top, bool bHasDoorway);
+
+	/**
+	 * The piece of concourse an open door shows, from the middle of the door's threshold: its floor, walls and ceiling,
+	 * the door's frame and the leaf that stands open in it.
+	 */
+	FPlanModel Concourse();
+
+	/**
+	 * The lit panel in that piece's ceiling, from the same place.
+	 */
+	FPlanModel ConcourseLight();
 
 	/**
 	 * A bay of the upper tier, with a vomitory in its middle where asked.

@@ -61,11 +61,17 @@ namespace Perihelion::ScreenLuminance
 	inline constexpr float Marker = 150.0f;
 
 	/**
-	 * The strips of light under the nosings of the stands' aisles, turned down as far as a show has them. An estimate,
-	 * set so that they draw the rows from the stage and light nothing: the law asks that steps stay recognisable in a
-	 * dark hall and names no level.
+	 * The strips of light under the nosings of the stands' aisles, turned down as far as a show has them: 2.2 lux on
+	 * the step before each, the 0.2 footcandle an aisle may go down to in a performance (IBC 2024, 1008.2.4). The law
+	 * the hall is built to asks that steps stay recognisable in the dark and names no level.
 	 */
-	inline constexpr float StepLight = 100.0f;
+	inline constexpr float StepLight = 215.0f;
+
+	/**
+	 * The pane of a shut door, through which the lit corridor behind it shows: grey concrete that returns 22 % of some
+	 * 130 lux.
+	 */
+	inline constexpr float DoorPane = 9.0f;
 
 	/**
 	 * The glass of a lamp of the hall while it burns, seen past its reflector's cut-off, where only what the glass

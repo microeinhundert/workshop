@@ -180,6 +180,11 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* LampLensMaterial = TEXT("M_LampLens");
 
 	/**
+	 * The panes of the hall's shut doors, the corridor's light behind them.
+	 */
+	inline constexpr const TCHAR* DoorPaneMaterial = TEXT("M_DoorPane");
+
+	/**
 	 * The booth's desk top.
 	 */
 	inline constexpr const TCHAR* WorktopMaterial = TEXT("M_Worktop");
@@ -464,6 +469,26 @@ namespace Perihelion::StageAssets
 	 * The door behind a balcony with its frame.
 	 */
 	inline constexpr const TCHAR* BalconyDoorMesh = TEXT("SM_BalconyDoor");
+
+	/**
+	 * The piece of concourse behind an open door of a balcony, with the door's frame and its leaf.
+	 */
+	inline constexpr const TCHAR* ConcourseMesh = TEXT("SM_Concourse");
+
+	/**
+	 * The lit panel in that piece's ceiling (not Nanite).
+	 */
+	inline constexpr const TCHAR* ConcoursePanelMesh = TEXT("SM_ConcoursePanel");
+
+	/**
+	 * The wall behind the first balcony with an open doorway in it.
+	 */
+	inline constexpr const TCHAR* DoorwayWallMesh = TEXT("SM_DoorwayWall");
+
+	/**
+	 * The wall behind the second balcony, up to the tier's rows, with an open doorway in it.
+	 */
+	inline constexpr const TCHAR* TallDoorwayWallMesh = TEXT("SM_TallDoorwayWall");
 
 	/**
 	 * An exit sign's housing behind its lit face.

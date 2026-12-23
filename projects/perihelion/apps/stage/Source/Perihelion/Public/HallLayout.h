@@ -400,6 +400,31 @@ namespace Perihelion::HallLayout
 	inline const FVector VomitoryLightPlace(UpperTier.Front(VomitoryEndRow) + 1.1, UpperTier.Floor(VomitoryEndRow) - 0.24, 0.0);
 
 	/**
+	 * How deep, how wide and how high the piece of concourse behind an open door is.
+	 */
+	inline const FVector ConcourseSize(3.0, 2.7, 3.0);
+
+	/**
+	 * How thick the wall behind a balcony is.
+	 */
+	inline constexpr double BalconyWallThickness = 0.2;
+
+	/**
+	 * The side of the square panel of light in the concourse's ceiling.
+	 */
+	inline constexpr double ConcoursePanel = 0.6;
+
+	/**
+	 * What that panel gives, lumens: a 600 by 600 panel of 36 W, which leaves the 100 lux of a corridor on the floor.
+	 */
+	inline constexpr double ConcourseLightLumens = 3600.0;
+
+	/**
+	 * Where the panel's light leaves it, from the threshold of an open door.
+	 */
+	inline const FVector ConcourseLightPlace(BalconyWallThickness + ConcourseSize.X / 2.0, ConcourseSize.Y - 0.03, 0.0);
+
+	/**
 	 * A catwalk: a level way through the roof's steel from one point to another.
 	 */
 	struct FCatwalk
@@ -513,6 +538,12 @@ namespace Perihelion::HallLayout
 	 * The battens of light under the balconies: each one's place, its length along z.
 	 */
 	PERIHELION_API TConstArrayView<FTransform> BalconyLights();
+
+	/**
+	 * The doors behind the side balconies that stand open in a show: each one's place, the middle of its threshold on
+	 * the wall's face, x through the door.
+	 */
+	PERIHELION_API TConstArrayView<FTransform> OpenDoors();
 
 	/**
 	 * The lights in the vomitories: each one's place, its length along z.
