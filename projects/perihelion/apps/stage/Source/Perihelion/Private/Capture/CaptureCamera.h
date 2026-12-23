@@ -23,7 +23,7 @@ namespace Perihelion
 		/**
 		 * The lens's aperture, an f-number: closed down as for a photograph of a product, so a fixture two metres off
 		 * is sharp from its base to its lens. A View's own aperture would leave a few centimetres of it sharp. The
-		 * picture is as bright either way, since a View's exposure is held (`ImageExposure`).
+		 * picture is as bright as the View's either way (`CameraLens::StopDown`).
 		 */
 		static constexpr double Aperture = 16.0;
 

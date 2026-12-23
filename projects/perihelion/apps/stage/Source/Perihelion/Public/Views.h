@@ -96,8 +96,8 @@ namespace Perihelion
 	};
 
 	/**
-	 * The one camera every View shoots with: a concert's 60p broadcast camera, its numbers in one place for everything
-	 * that depends on them, the exposure (`ImageExposure`), the motion blur (`ImagePart`, the stage's lens) and the
+	 * What every View's camera has in common: a concert's 60p broadcast camera, its numbers in one place for everything
+	 * that depends on them, the exposure (`FCameraExposure`), the motion blur (`ImagePart`, the stage's lens) and the
 	 * effects' streaks (`EffectDevices::ShutterSeconds`).
 	 */
 	namespace ViewCamera
@@ -108,8 +108,9 @@ namespace Perihelion
 		inline constexpr double FrameRate = 60.0;
 
 		/**
-		 * The shutter's angle, degrees: the share of each frame's time the shutter is open, times 360. A broadcast
-		 * camera's 180.
+		 * The shutter's angle, degrees: the share of each frame's time the shutter is open, times 360. Open for half of
+		 * it, 180, is film's habit and the stage's choice: a broadcast camera can also run with its shutter off, open
+		 * for the whole frame, which blurs twice as long and takes in a stop more light.
 		 */
 		inline constexpr double ShutterAngle = 180.0;
 
@@ -118,15 +119,11 @@ namespace Perihelion
 		 * effects' streaks smear over.
 		 */
 		inline constexpr double ShutterSeconds = ShutterAngle / 360.0 / FrameRate;
-
-		/**
-		 * The aperture, an f-number: a broadcast zoom's widest at its long end.
-		 */
-		inline constexpr double Aperture = 2.8;
 	}
 
 	/**
-	 * A cine camera's lens and sensor for a pose: what `UCineCameraComponent` takes.
+	 * A cine camera's lens and sensor for a pose: what `UCineCameraComponent` takes beside its exposure
+	 * (`FCameraExposure`).
 	 */
 	struct FViewLens
 	{
@@ -144,11 +141,6 @@ namespace Perihelion
 		 * The sensor's height, millimetres.
 		 */
 		double SensorHeight = 13.365;
-
-		/**
-		 * The aperture, an f-number: the camera's.
-		 */
-		double Aperture = ViewCamera::Aperture;
 
 		/**
 		 * The distance the lens focuses at, centimetres, Unreal's unit.

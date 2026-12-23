@@ -25,6 +25,11 @@ public:
 	UPerihelionWorkingLightPart();
 
 	/**
+	 * How much of their full light the lamps are switched to, 0 where they are dark.
+	 */
+	static double Share();
+
+	/**
 	 * Follows the switch.
 	 */
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;

@@ -1069,5 +1069,11 @@ namespace Perihelion
 		 * can move without the other.
 		 */
 		FCameraPlaces Cameras;
+
+		/**
+		 * How far each view's camera is opened over its line-up, stops, in `EPerihelionView`'s order and below 0
+		 * stopped down, as the desk rides them all with the show (`ViewExposure::Opened`).
+		 */
+		TStaticArray<double, ViewCount> OpenStops = TStaticArray<double, ViewCount>(InPlace, 0.0);
 	};
 }

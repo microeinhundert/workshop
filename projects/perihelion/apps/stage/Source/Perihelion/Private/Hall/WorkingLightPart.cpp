@@ -56,6 +56,11 @@ UPerihelionWorkingLightPart::UPerihelionWorkingLightPart()
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
+double UPerihelionWorkingLightPart::Share()
+{
+	return FMath::Max(WorkingLight.GetValueOnGameThread(), 0.0f);
+}
+
 void UPerihelionWorkingLightPart::Build()
 {
 	Lights.Reset();

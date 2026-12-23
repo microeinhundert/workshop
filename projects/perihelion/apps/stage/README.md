@@ -99,7 +99,7 @@ The haze is one air for the whole hall: the fog and the heads' shafts read the s
 
 `--set Perihelion.Air.Mist=0` leaves an even haze, and `--set Perihelion.Air.Haze=<share>` thins or thickens the whole air, the fog, the shafts and the lasers alike. With every head lit from the Floor at 2560x1440 the mist costs 14 ms of the shafts' 54 ms, and 6 ms of the frame's 57 ms at 42 s of the show at 1920x1080. Reading its finest voxels in beams far off as well cost 100 ms, so from 5 m from the camera on a read takes in more of the air (`StageBeamInScattering`).
 
-What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.9 %, which makes the lit face about six times as bright as the shaft beside it, as a close photograph of a lit head shows it) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, with the Views' white at about 77 nits, they give:
+What a lit head's front lens looks like from outside its beam rests on two estimates, since no maker publishes either: the share of the beam its optics scatter (`RigLights::LensScatter`, 0.9 %, which makes the lit face about six times as bright as the shaft beside it, as a close photograph of a lit head shows it) and how bright, how large and how deep each part behind the glass is (`Shaders/StageLens.ush`). A photograph of the unit's lit face from the side at a known exposure, with its dimmer and its zoom noted, would replace both. By calculation, for open white at full, at 8° and seen 35° off the beam, at the Floor View's exposure, where 60 nits are a bright white (215 of 255) and 500 clip, they give:
 
 | Part                                                         | Nits           |
 | ------------------------------------------------------------ | -------------- |
@@ -111,9 +111,15 @@ What a lit head's front lens looks like from outside its beam rests on two estim
 | The source's image, where it is seen                         | 14,000         |
 | The shaft before all of them (no estimate of the lens in it) | 870            |
 
-The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, some eleven times white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
+The glass shows through the shaft from there: 21,900 lm at 8° through an 18 cm lens are 859,000 lx, of which the haze over the deck (0.016 a metre) throws 0.202 a steradian toward that viewer over the 0.31 m he looks through the beam, about 870 nits, clipped white. The beam starts as a column of the lens's width, its cone's apex behind the glass, so nothing near the lens is brighter than that.
 
-`--set Perihelion.WorkingLight=1` turns on the hall's working light, a third of the house lights on the roof's catwalks and the battens under the balconies, which a show leaves dark (0 to 1 is a share of their full light, and more than 1 shows what the Views' exposure, set for a show, keeps dark). The hall is judged in it with the haze out of the way (`--set Perihelion.Air.Haze=0`). Without it those lights are not in the scene and cost nothing.
+Each View's camera is exposed for what it frames, and ridden with the show, as the [design sheet](../../docs/rebuild-plan.md#4-decisions) has it (decision 18):
+
+- **Where the numbers are.** The sensitivity and aperture a View is lined up at are in `ViewExposure`, how it opens and closes with the acts and the show's light in `FExposureRides`. The engine's physical camera takes the picture's brightness and its depth of field from them.
+- **What a capture shows.** A held moment is exposed as playing up to it would leave it, so two captures of one moment are alike; `--view` chooses the exposure of a close-up placed with `--camera` too, the Floor's where it names none.
+- **How bright a surface shows.** By a grey card captured in the stage: 2^EV100 nits, 60 from the Floor in a full look, shows at 215 of 255, a third of it at 153, an eighth at 90, and eight times it is all but white. Judge how dark a thing is by the light on it, not by one View's picture.
+
+`--set Perihelion.WorkingLight=1` turns on the hall's working light, a third of the house lights on the roof's catwalks and the battens under the balconies, which a show leaves dark (0 to 1 is a share of their full light, and the Views open for it as a camera would, by one or two stops). The hall is judged in it with the haze out of the way (`--set Perihelion.Air.Haze=0`). Without it those lights are not in the scene and cost nothing.
 
 The hall's 42 exit signs are lit whatever the show does, as a real hall's are, and so are the step lights in the stands' aisles, the light in the upper tier's six vomitories and the corridor behind the balconies' doors, which shows through the seven that stand open and the panes of the others.
 
