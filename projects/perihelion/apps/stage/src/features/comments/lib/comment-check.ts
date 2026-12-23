@@ -12,7 +12,7 @@ import { fixedText } from '#src/features/comments/model/comment-fix.ts';
 import { allFindings, type CheckedFile, failureMessage, findingLines, summaryLines } from '#src/features/comments/model/comment-report.ts';
 import { missingDocument, namedDocuments } from '#src/features/comments/model/document-paths.ts';
 import { type FileText, fileText } from '#src/features/comments/model/file-text.ts';
-import { sourceOf, type SourceText } from '#src/features/comments/model/source-text.ts';
+import { sourceOf, type SourceText } from '#src/shared/model/source-text.ts';
 import { counted } from '#src/shared/model/counted.ts';
 
 /**

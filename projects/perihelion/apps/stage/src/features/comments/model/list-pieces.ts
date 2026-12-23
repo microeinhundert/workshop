@@ -1,7 +1,7 @@
 import { Array, Option, pipe, Tuple } from 'effect';
 
 import { afterGroup, afterToken } from '#src/features/comments/model/declaration-head.ts';
-import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 
 /**
  * The index after the item of a list's piece at an index: a group in brackets, a template argument list or a single

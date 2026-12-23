@@ -2,7 +2,7 @@ import { Array, Number, Option, pipe, String } from 'effect';
 
 import type { CommentBlock } from '#src/features/comments/model/comment-block.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
-import type { SourceText } from '#src/features/comments/model/source-text.ts';
+import type { SourceText } from '#src/shared/model/source-text.ts';
 
 /**
  * An empty line below a comment, read from its end on.

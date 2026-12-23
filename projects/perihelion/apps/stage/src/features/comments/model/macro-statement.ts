@@ -4,7 +4,7 @@ import { afterGroup } from '#src/features/comments/model/declaration-head.ts';
 import { macroName } from '#src/features/comments/model/declaration-macros.ts';
 import type { DeclarationPlace, Found, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { localsBetween } from '#src/features/comments/model/local-declarations.ts';
-import { type SourceText, tokenAt } from '#src/features/comments/model/source-text.ts';
+import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 import { foundAt, memberScope, rangeOf } from '#src/features/comments/model/statement-reading.ts';
 
 /**

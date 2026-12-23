@@ -4,7 +4,7 @@ import { type CommentBlock, linesOf } from '#src/features/comments/model/comment
 import type { CommentFinding } from '#src/features/comments/model/comment-finding.ts';
 import type { CommentedSource } from '#src/features/comments/model/commented-source.ts';
 import { fileDescription, STANDS_APART } from '#src/features/comments/model/file-description.ts';
-import type { SourceText } from '#src/features/comments/model/source-text.ts';
+import type { SourceText } from '#src/shared/model/source-text.ts';
 
 /**
  * A comment that is a name alone and so gives no reason: an article with one or two words (`The booth set.`), the phase

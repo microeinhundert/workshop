@@ -3,7 +3,7 @@ import { Array, Effect, FileSystem, Option, Path, pipe, Result, String } from 'e
 import { repositoryFolder } from '#src/features/comments/lib/comment-git.ts';
 import { ownSources } from '#src/features/comments/lib/own-sources.ts';
 import { CommentSourcesMissing, CommentSourcesOutside } from '#src/features/comments/model/comment-failures.ts';
-import { languageOf } from '#src/features/comments/model/source-language.ts';
+import { languageOf } from '#src/shared/model/source-language.ts';
 
 /**
  * The folders of the stage's C++, C# and HLSL, the only ones the check reads and writes.
