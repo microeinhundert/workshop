@@ -156,6 +156,12 @@ namespace Perihelion::HeadForm
 	double LipShare(const FVector& Point);
 
 	/**
+	 * How far a point of the face lies in the mouth, 0 to 1: the line between the lips, which a dropped jaw stretches
+	 * into the open mouth's dark.
+	 */
+	double MouthShare(const FVector& Point);
+
+	/**
 	 * How thick a beard grows at a point of the face, 0 to 1: the upper lip, the chin, the jaw and the lower cheeks.
 	 */
 	double BeardShare(const FVector& Point);

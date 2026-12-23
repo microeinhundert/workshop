@@ -108,7 +108,7 @@ namespace Perihelion
 		const double Scalp = bIsHead && HeadForm::EarDistance(Design.Shape.Head, At) > 0.3 ? (Design.Hair.Locks > 0 ? 1.0 : 0.4) * FMath::SmoothStep(-0.35, 0.9, HeadForm::ScalpDepth(At, Design.Hair.Receding)) : 0.0;
 		const double Flush = bIsHead ? HeadForm::FlushShare(At) : PastWrist(Point) > 8.0 ? 0.6 : 0.0;
 
-		return {.Shares = FVector4f(static_cast<float>(Flush), static_cast<float>(Beard), static_cast<float>(bIsHead ? HeadForm::LipShare(At) : 0.0), static_cast<float>(Scalp)), .Open = Openness(Point, Normal)};
+		return {.Shares = FVector4f(static_cast<float>(Flush), static_cast<float>(Beard), static_cast<float>(bIsHead ? HeadForm::LipShare(At) + HeadForm::MouthShare(At) : 0.0), static_cast<float>(Scalp)), .Open = Openness(Point, Normal)};
 	}
 
 	FBoneShares FPersonMeasures::HeadShares(const FVector& Point) const

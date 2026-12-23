@@ -92,8 +92,10 @@ namespace Perihelion::PersonParts
 
 	void Eyes(FPersonParts& Parts, const FPersonMeasures& Person)
 	{
-		for (int32 Side = 0; Side < 2; ++Side)
-		{
+		/**
+		 * Adds one eye, left first, to one of the person's meshes, in a number of triangles.
+		 */
+		const auto Add = [&](const int32 Side, const EPersonDetail Detail, const int32 Triangles) {
 			const FVector Middle(Side == 0 ? HeadForm::EyeCentre.X : -HeadForm::EyeCentre.X, HeadForm::EyeCentre.Y, HeadForm::EyeCentre.Z);
 			/**
 			 * The ball with the cornea standing out before it.
@@ -101,7 +103,7 @@ namespace Perihelion::PersonParts
 			const FForm Form = [&Middle](const FVector& Point) {
 				return Join(Ball(Point, Middle, HeadForm::EyeRadius), Ball(Point, Middle + FVector(0.0, 0.53, 0.0), 0.76), 0.12);
 			};
-			FDynamicMesh3 Mesh = FormMesher::Closed(Form, FBox(Middle - FVector(1.4), Middle + FVector(1.5)), 0.12, 1600);
+			FDynamicMesh3 Mesh = FormMesher::Closed(Form, FBox(Middle - FVector(1.4), Middle + FVector(1.5)), 0.12, Triangles);
 			UE::Geometry::FDynamicMeshUVOverlay& Layout = *Mesh.Attributes()->PrimaryUV();
 
 			for (int32 Vertex = 0; Vertex < Mesh.VertexCount(); ++Vertex)
@@ -117,6 +119,7 @@ namespace Perihelion::PersonParts
 			}
 
 			FPersonPart& Part = Parts.Add(MoveTemp(Mesh), EPersonSurface::Eyes, EPersonRegion::Skin);
+			Part.Detail = Detail;
 			Part.bIsLaidOut = true;
 			Part.Mark = [&Person, Middle](const int32 /*Vertex*/, const FVector& Point, const FVector& /*Normal*/) {
 				// The lids and lashes shade the ball under them: darkest at the upper margin.
@@ -128,6 +131,12 @@ namespace Perihelion::PersonParts
 			Part.Follows = [Side](const int32 /*Vertex*/, const FVector& /*Point*/) {
 				return FBoneShares{{PersonSkeleton::Eyes[Side], 1.0f}};
 			};
+		};
+
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			Add(Side, EPersonDetail::Near, 1600);
+			Add(Side, EPersonDetail::Crowd, 200);
 		}
 	}
 }

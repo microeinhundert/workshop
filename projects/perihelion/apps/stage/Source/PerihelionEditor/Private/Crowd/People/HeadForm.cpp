@@ -264,6 +264,11 @@ namespace Perihelion::HeadForm
 		return FMath::SmoothStep(-0.06, 0.1, In) * FMath::SmoothStep(6.4, 7.2, Point.Y);
 	}
 
+	double MouthShare(const FVector& Point)
+	{
+		return (1.0 - FMath::SmoothStep(0.05, 0.15, FMath::Abs(Point.Z + 6.94))) * (1.0 - FMath::SmoothStep(1.9, 2.3, FMath::Abs(Point.X))) * FMath::SmoothStep(6.4, 7.2, Point.Y);
+	}
+
 	double BeardShare(const FVector& Point)
 	{
 		const double Across = FMath::Abs(Point.X);

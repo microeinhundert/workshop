@@ -111,7 +111,8 @@ namespace Perihelion::PeopleMaterials
 			Graph.GetMaterial().SubsurfaceProfile = &Profile;
 			const FGraphValue Flush = Graph.TextureCoordinate(2).X();
 			const FGraphValue Beard = Graph.TextureCoordinate(2).Y();
-			const FGraphValue Lips = Graph.TextureCoordinate(3).X();
+			const FGraphValue Lips = Graph.Saturate(Graph.TextureCoordinate(3).X());
+			const FGraphValue Mouth = Graph.Saturate(Graph.TextureCoordinate(3).X() - 1.0);
 			const FGraphValue Scalp = Graph.TextureCoordinate(3).Y();
 			const FGraphValue Open = Openness(Graph);
 			const FGraphValue Metres = Graph.TextureCoordinate(0);
@@ -127,12 +128,12 @@ namespace Perihelion::PeopleMaterials
 			Colour = Graph.Lerp(Colour, Hair * 0.7 + Tone * 0.22, Beard * 0.62);
 			// The scalp shows the hair's shade through it, and is never paler than the skin beside it.
 			Colour = Graph.Lerp(Colour, Graph.Min(Hair * 0.6 + Tone * 0.1, Tone * 0.72), Scalp * 0.88);
-			Graph.Connect(MP_BaseColor, Colour * (Open * 0.5 + 0.5));
+			Graph.Connect(MP_BaseColor, Colour * (Open * 0.5 + 0.5) * (1.0 - Mouth * 0.93));
 
 			FGraphValue Roughness = Mottle.Channel(TextureChannel::Green) * 0.26 + 0.36 - Flush * 0.04;
 			Roughness = Graph.Lerp(Roughness, Graph.Constant(0.33), Lips * 0.8);
 			Graph.Connect(MP_Roughness, Graph.Lerp(Roughness, Graph.Constant(0.56), Graph.Max(Scalp, Beard) * 0.5));
-			Graph.Connect(MP_Specular, Open * 0.36);
+			Graph.Connect(MP_Specular, Open * (1.0 - Mouth) * 0.36);
 			Graph.Connect(MP_AmbientOcclusion, Open);
 
 			const FGraphValue Relief = Graph.Texture(TEXT("Pores"), *Textures.Pores, SAMPLERTYPE_Normal, Metres / PeopleTextures::PoresMetres);

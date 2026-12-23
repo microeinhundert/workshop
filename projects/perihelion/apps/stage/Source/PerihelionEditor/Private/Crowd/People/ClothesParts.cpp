@@ -190,7 +190,7 @@ namespace Perihelion::PersonParts
 			double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.Joints.Shoulder.Z - 26.0, Person.Joints.Shoulder.Z - 2.0, At.Z)) * (Person.Design.Top == ETop::Tank ? 0.35 : bIsHeavy ? 1.25 : 1.0);
 			// The collar holds its place on the neck; a hoodie's hem and cuffs draw in.
 			const bool bIsAtCollar = At.Z > Person.Joints.Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0;
-			Slack *= Person.OnArm(Person.Left(At)) > 0.0 ? 0.5 : 1.0;
+			Slack *= Person.OnArm(Person.Left(At)) > 0.0 ? (bIsHeavy ? 0.2 : 0.5) : 1.0;
 			Slack = Person.TopCut(At) > -(bIsHeavy ? 5.0 : 1.6) ? (bIsAtCollar ? -0.15 : bIsHeavy ? -0.9 : Slack) : Slack;
 			Pattern.Add(At + FormMesher::Facing(Form, At) * Slack);
 		}

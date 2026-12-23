@@ -110,7 +110,8 @@ namespace Perihelion
 	struct FPersonMark
 	{
 		/**
-		 * Four shares whose meaning is the surface's: on skin the blood, the beard's shadow, the lips and the scalp; on
+		 * Four shares whose meaning is the surface's: on skin the blood, the beard's shadow, the lips (from 1 to 2 the
+		 * mouth between them) and the scalp; on
 		 * hair its draw, its depth and its place along the lock; on clothes nothing.
 		 */
 		FVector4f Shares = FVector4f(0.0f, 0.0f, 0.0f, 0.0f);
