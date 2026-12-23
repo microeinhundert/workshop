@@ -254,6 +254,33 @@ describe('A thrown error', () => {
     assert.deepStrictEqual(Array.map([because(new Error('another')), flags, 'RangeError', undefined, 5], engineLimit), Array.replicate(Option.none(), 5));
   });
 
+  it('tells a value that refuses to be looked at, alone or behind an error, instead of throwing in its turn', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+
+    revoke();
+
+    const secretive = Object.defineProperty(new Error('a defect that keeps its cause'), 'cause', {
+      get: () => {
+        return Option.getOrThrow(Option.none<string>());
+      },
+    });
+
+    const thrown = [proxy, because(proxy), secretive];
+
+    assert.deepStrictEqual(Array.map(thrown, engineLimit), Array.replicate(Option.none(), 3));
+    assert.deepStrictEqual(Array.map(thrown, thrownProblem), ['[inspection threw]', '[inspection threw] (thrown as Error: a check stopped)', 'Error: a defect that keeps its cause']);
+  });
+
+  it('finds a limit beside a value that refuses to be looked at', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+
+    revoke();
+
+    const both = Cause.fromReasons(Array.map([proxy, overflownLiteral], Cause.makeDieReason));
+
+    assert.deepStrictEqual(engineLimit(because(both)), Option.some('SyntaxError: Maximum call stack size exceeded'));
+  });
+
   it('finds a limit four calls of a Schema below a defect that is its own cause', () => {
     const inCall = Function.flow(Cause.die, because);
     const below = pipe(new RangeError('Maximum call stack size exceeded'), inCall, inCall, inCall, inCall);

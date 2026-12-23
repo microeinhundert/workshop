@@ -21,8 +21,8 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
-    // What it is asked about was thrown by the parser or a walk of this package, or by the engine inside one, never by
-    // foreign code, and it follows the causes behind an error, which `thrownError` of effect-kit does not give.
+    // It follows the causes behind an error, which `thrownError` of effect-kit does not give, and guards every look at
+    // a value itself (`Option.liftThrowable`), since its callers hand it any defect of their own code too.
     files: ['src/features/syntax/model/thrown-error.ts'],
     rules: {
       'house/no-predicate-is-error': 'off',
