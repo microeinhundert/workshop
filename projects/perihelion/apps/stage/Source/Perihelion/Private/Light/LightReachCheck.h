@@ -44,7 +44,8 @@ namespace Perihelion::LightReachCheck
 		int32 Same = 0;
 
 		/**
-		 * How many ended apart where a ray right beside them ends where the graphics card's did: they graze an edge.
+		 * How many ended apart at an edge they graze: one the graphics card has them meet and the triangles pass by a
+		 * hair, or the other way about.
 		 */
 		int32 Grazing = 0;
 

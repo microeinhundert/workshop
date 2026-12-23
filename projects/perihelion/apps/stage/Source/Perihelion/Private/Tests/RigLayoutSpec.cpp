@@ -160,7 +160,7 @@ void FRigLayoutSpec::Define()
 			}
 
 			TestEqual(TEXT("Low right housing"), Projectors[1].Housing, FVector(8.4, 4.7, 1.8), 1e-6f);
-			TestEqual(TEXT("Upper left housing"), Projectors[4].Housing, FVector(-13.9, 19.61, -8.0), 1e-6f);
+			TestEqual(TEXT("Upper left housing"), Projectors[4].Housing, FVector(-15.0, 19.9, 1.6), 1e-6f);
 		});
 
 		It(TEXT("turns every housing on its mount toward the audience, the left side's the mirror of the right's, its aperture on its front"), [this]() {

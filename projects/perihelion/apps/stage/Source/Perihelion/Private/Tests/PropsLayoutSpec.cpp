@@ -114,8 +114,11 @@ void FPropsLayoutSpec::Define()
 			TestEqual(TEXT("Projectors"), Projectors.Num(), LaserProjectorCount);
 			TestEqual(TEXT("The gap columns'"), Projectors.Num() - ReferenceLaserProjectorCount, 20);
 			TestPlace(TEXT("The first"), Projectors[0].GetTranslation(), FVector(-8.4, 4.7, 1.8));
-			TestPlace(TEXT("The last before the gap columns'"), Projectors[ReferenceLaserProjectorCount - 1].GetTranslation(), FVector(13.9, 19.61, -8.0));
-			TestPlace(TEXT("The first's base"), LaserBase(Projectors[0].GetTranslation()), FVector(-8.4, 4.32, 1.8));
+			TestPlace(TEXT("The last before the gap columns'"), Projectors[ReferenceLaserProjectorCount - 1].GetTranslation(), FVector(15.0, 19.9, 1.6));
+			TestPlace(TEXT("The first's base"), LaserBase(RigLayout::LaserProjectors()[0]), FVector(-8.4, 4.32, 1.8));
+			TestPlace(TEXT("The upper right's base, over its housing"), LaserBase(RigLayout::LaserProjectors()[5]), FVector(15.0, 20.28, 1.6));
+			TestTrue(TEXT("The upper right hangs upside down"), Projectors[5].TransformVectorNoScale(FVector::YAxisVector).Y < -0.9);
+			TestTrue(TEXT("The upper right's front looks at the audience"), Projectors[5].TransformVectorNoScale(FVector::ZAxisVector).Equals(LaserBeams::Direction(RigLayout::LaserProjectors()[5], FVector2D::ZeroVector), 1e-6));
 			TestTrue(TEXT("The first's front looks up at the audience"), Projectors[0].TransformVectorNoScale(FVector::ZAxisVector).Equals(LaserBeams::Direction(RigLayout::LaserProjectors()[0], FVector2D::ZeroVector), 1e-6));
 		});
 
