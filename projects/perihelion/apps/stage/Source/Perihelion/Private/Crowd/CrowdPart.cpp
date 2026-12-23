@@ -210,6 +210,8 @@ bool UPerihelionCrowdPart::Lay()
 			Draw.Component = &Component;
 			Draw.Animation = Animation;
 			Draw.Pose = MakeUnique<FCrowdPose>(*Crowd, *Mesh);
+			// The cast stands on one skeleton, so one finds the bones for all.
+			Life = Life ? MoveTemp(Life) : MakeUnique<PersonLife::FLaidOver>(Mesh->GetRefSkeleton());
 			Components.Add(&Component);
 			Animations.Add(Animation);
 		}
@@ -310,6 +312,7 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	}
 
 	const double Seconds = Frame.Show.Clock.Seconds;
+	ShownSeconds = Seconds;
 
 	for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 	{
@@ -506,6 +509,9 @@ void UPerihelionCrowdPart::Pose(const int32 Slot)
 	const int32 Track = PersonDraws[Person].Track;
 	UPerihelionPosedMeshComponent& Close = *ClosePeople[Slot];
 	Draws[PersonDraws[Person].Draw].Pose->Evaluate(Poses[Track], CrowdMotion::Character(Track).bIsMirrored, Close.BoneSpaceTransforms);
+	const CrowdLayout::FPerson& Of = People[Person];
+	const double StageYaw = FMath::FindDeltaAngleDegrees(Of.Facing, CrowdLayout::FacingStage(Of.Position.X, Of.Position.Z));
+	Life->Apply(PersonLife::At(Person, ShownSeconds, StageYaw, CrowdMotion::Excitement(Poses[Track])), Close.BoneSpaceTransforms);
 	Close.ShowPose();
 
 	const int32 Screen = static_cast<int32>(EPerihelionCrowdLook::ScreenLevel);

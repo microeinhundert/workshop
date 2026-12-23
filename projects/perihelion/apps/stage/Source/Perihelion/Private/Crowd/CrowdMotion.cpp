@@ -210,6 +210,15 @@ namespace Perihelion::CrowdMotion
 		}
 	}
 
+	double Excitement(const FTrackPose& Pose)
+	{
+		const EPerihelionCrowdMotion Body = Pose.Layer(CrowdAssets::ELayer::Body).Motion;
+		const FLayerPose& Arms = Pose.Layer(CrowdAssets::ELayer::Arms);
+		const double Moved = Body == EPerihelionCrowdMotion::Jump ? 0.75 : Body == EPerihelionCrowdMotion::Bounce ? 0.45 : 0.15;
+
+		return FMath::Min(1.0, Moved + (Arms.Motion == EPerihelionCrowdMotion::PhoneUp ? 0.0 : 0.3 * Arms.Weight));
+	}
+
 	int32 BandOf(const double Z)
 	{
 		return FMath::Clamp(FMath::FloorToInt32((Z - CrowdLayout::FrontEdge) / BandDepth), 0, BandCount - 1);

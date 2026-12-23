@@ -8,6 +8,7 @@
 #include "Crowd/CrowdLens.h"
 #include "Crowd/CrowdMotion.h"
 #include "Crowd/CrowdPose.h"
+#include "Crowd/PersonLife.h"
 #include "StagePart.h"
 
 #include "CrowdPart.generated.h"
@@ -27,8 +28,8 @@ enum class EUpdateTransformFlags : int32;
  * the show's time and the desk's crowd block.
  *
  * Near the lens (`CrowdLens`), up to 24 people step out of their instances into skeletal meshes of the same body, posed
- * on the CPU by the same layers (`FCrowdPose`), so a close View sees people in every detail where a lens can tell: the
- * swap follows the camera's moves, and nothing ticks.
+ * on the CPU by the same layers (`FCrowdPose`) with a life of their own laid over them (`PersonLife`), so a close View
+ * sees people in every detail where a lens can tell: the swap follows the camera's moves, and nothing ticks.
  *
  * The crowd is laid when play begins, from the layout's fixed seed, rather than saved with the map: the layout is a
  * pure function, and seven thousand instances with their GPU animation would otherwise be written into the map and
@@ -179,7 +180,8 @@ private:
 	void StepBack(int32 Slot);
 
 	/**
-	 * Poses a pooled mesh as its person's track plays now, and lights their phone's screen.
+	 * Poses a pooled mesh as its person's track plays now with what they do on their own over it (`PersonLife`), and
+	 * lights their phone's screen.
 	 */
 	void Pose(int32 Slot);
 
@@ -262,6 +264,16 @@ private:
 	 * How many beats each motion's clip loops over, by `EPerihelionCrowdMotion`.
 	 */
 	TStaticArray<double, PerihelionCrowdMotionCount> ClipBeats;
+
+	/**
+	 * Lays what the people drawn in full do on their own over their poses.
+	 */
+	TUniquePtr<Perihelion::PersonLife::FLaidOver> Life;
+
+	/**
+	 * The show's time of the last frame shown, seconds.
+	 */
+	double ShownSeconds = 0.0;
 
 	/**
 	 * Whether a frame has been shown, so the tracks' poses are known.

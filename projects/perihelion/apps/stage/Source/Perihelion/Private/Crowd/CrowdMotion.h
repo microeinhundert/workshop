@@ -153,6 +153,11 @@ namespace Perihelion::CrowdMotion
 	};
 
 	/**
+	 * How far a pose has carried its people away, 0 (standing, listening) to 1 (jumping, arms up).
+	 */
+	double Excitement(const FTrackPose& Pose);
+
+	/**
 	 * The band of a point of the floor, by its distance along the floor.
 	 */
 	int32 BandOf(double Z);
