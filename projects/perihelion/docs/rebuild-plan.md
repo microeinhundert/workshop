@@ -291,13 +291,23 @@ The seven places a person watches from, at 16:9. Yaw 0 looks upstage at the LED 
 | --------- | ------------------------------------------- | -------------- | ------------------------ | ---------------------- |
 | Floor     | (0, 2.58, 34); in acts 4–5 (17.3, 2.25, 32) | 11.75°; 14.04° | 0°; 43.2°                | 54°; 65°               |
 | In crowd  | (0, 1.67, 27)                               | 13.75°         | 0°                       | 54°; 65° in acts 4–5   |
-| Crane     | (13 sin .17t, 10 + 3 cos .23t, 42)          | .29°           | toward the plan's origin | 54°; 65°               |
+| Crane     | flown from mark to mark (below), z 42       | .29°           | toward the plan's origin | 54°; 65°               |
 | Booth     | (0, 4.995, −5.84)                           | −9.68°         | 180°                     | 59°                    |
 | Stage     | (11.11, 2.35, 5.69)                         | −11.4°         | 75.86°                   | 53°                    |
 | Hall      | (−12.6, 8.32, −12.1)                        | −6.53°         | 209.79°                  | 61°                    |
 | Front row | (0, 1.78, 5.76)                             | −6.02°         | 180°                     | 68°                    |
 
-- The crane sways over 37 s across and 27 s up and down (.17 and .23 rad a second).
+- The Crane is flown by an operator in seven moves over the show, each held where it lands (decision 21):
+
+  | Move | Seconds of the show | Lands at (x, y) | Through                                      |
+  | ---- | ------------------- | --------------- | -------------------------------------------- |
+  | 1    | .4 to 12.4          | (6.5, 12.4)     | the opening's first phrase and cue           |
+  | 2    | 15.2 to 28.6        | (11.5, 6.4)     | the breakdown, sinking under the low battens |
+  | 3    | 31.2 to 43.6        | (−3, 10.4)      | the build; it holds across the drop          |
+  | 4    | 46.4 to 54.6        | (−12, 12.8)     | the drop, up and away                        |
+  | 5    | 57.4 to 68.4        | (−1, 8.2)       | the way into the finale                      |
+  | 6    | 71.6 to 80.2        | (−8.5, 11.4)    | the finale                                   |
+  | 7    | 83 to 87.4          | (−9.5, 9)       | the last bars, sinking                       |
 
 ## 2. How it is built
 
@@ -499,7 +509,8 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **It crosses with the acts** over their last bar and answers nothing else.
     - **He stands clear of the gap columns' beams in the build (#2720).** All of them on his head put 3,400 lx on his neck and the decks, three stops over the Booth's white at the blade, and drew a white cloud before him in the Stage View. They close a ring round him instead, 3 m from his head, from his shoulders over it, so he stands in a crown of light with his face free of it, and the LED wall alone rims him. In the finale every fourth head holds him as before.
     - **Held by** `Perihelion.KeyLight` and `Perihelion.GapColumns`; that he reads as a face is held by no test.
-21. **A camera shows its gain (#2722).** Of the seven things that gave a film of the Crane away as rendered, these two were cheap and wrong; the owner wants the low-hanging fruit, not a simulated camera.
+21. **A camera shows its gain, and a hand flies the Crane (#2722).** Of the seven things that gave a film of the Crane away as rendered, these two were cheap and wrong; the owner wants the low-hanging fruit, not a simulated camera.
     - **The noise follows the gain in use**, from one figure: a live system camera's 62 dB under white at ISO 1,000. At ISO 3,200, 6,400 and 8,000 it is 7, 13 and 16 % of a shadow (two stops under a grey card), 2.5, 4 and 5 % of a grey card and 0.9, 1.4 and 1.6 % of white. A ride that opens the iris adds none, as on a real camera; one that takes gain, in the working light, does. The two Views that stand for a person keep the faint grain they had, under a hundredth of every tone, which every View had before.
+    - **The Crane is flown in seven moves**, on the marks of [section 1(h)](#h-views): each starts gently, carries on its weight, lands a touch past its mark with its height the last to settle, eases back and holds for three to five seconds. It travels for two thirds of the show, at 2.2 m a second at most. Its head follows the arm a quarter of a second behind, and neither is ever quite still: they wander by a few centimetres and a tenth of a degree. The show starts over where it ended.
     - **What stays as it was:** the lasers' straightness, the lens's little flare, the screens without pixels and the clean rig, which a broadcast shows too.
-    - **Held by** `Perihelion.SensorNoise` and `Perihelion.StageCamera`; how it looks is held by no test.
+    - **Held by** `Perihelion.SensorNoise`, `Perihelion.StageCamera` and `Perihelion.Views`; how either looks is held by no test.
