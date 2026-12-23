@@ -22,18 +22,31 @@ describe('requireReachReport', () => {
   it.each([
     {
       lines: Array.drop(COMPARED_LINES, 1),
-      message: 'The run compared 29 moments where it asks for 30, not once each: its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. The game ended early, or an answer never came back from the graphics card. Run it again.',
+      message:
+        'The run did not compare exactly its 30 moments, each once: its log holds 29 comparisons. Its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. The game ended early, or an answer never came back from the graphics card. Run it again.',
       name: 'a moment of the run left no line, which would pass for a whole comparison',
     },
     {
       lines: [...COMPARED_LINES, comparedLine('Floor, 4.00 s')],
-      message: 'The run compared 31 moments where it asks for 30, not once each: its log holds more than one line ("The lights\' reaches at …") for Floor, 4.00 s. Run it again.',
+      message: 'The run did not compare exactly its 30 moments, each once: its log holds 31 comparisons. Its log holds more than one line ("The lights\' reaches at …") for Floor, 4.00 s. Run it again.',
       name: 'the log holds a moment twice',
     },
     {
+      lines: [...COMPARED_LINES, comparedLine('Floor, 4.02 s')],
+      message: 'The run did not compare exactly its 30 moments, each once: its log holds 31 comparisons. Its log holds a line ("The lights\' reaches at …") for Floor, 4.02 s, which the run did not ask for. Run it again.',
+      name: 'the log holds a moment the run did not ask for beside all of its own',
+    },
+    {
       lines: [...Array.drop(COMPARED_LINES, 1), comparedLine('Floor, 4.02 s')],
-      message: 'The run compared 30 moments where it asks for 30, not once each: its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. The game ended early, or an answer never came back from the graphics card. Run it again.',
+      message:
+        'The run did not compare exactly its 30 moments, each once: its log holds 30 comparisons. Its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. The game ended early, or an answer never came back from the graphics card. Its log holds a line ("The lights\' reaches at …") for Floor, 4.02 s, which the run did not ask for. Run it again.',
       name: 'the show stood at another moment than the run asked for',
+    },
+    {
+      lines: [...Array.drop(COMPARED_LINES, 1), comparedLine('Crane, 5.50 s')],
+      message:
+        'The run did not compare exactly its 30 moments, each once: its log holds 30 comparisons. Its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. The game ended early, or an answer never came back from the graphics card. Its log holds more than one line ("The lights\' reaches at …") for Crane, 5.50 s. Run it again.',
+      name: 'one moment left no line and another left two',
     },
   ])('fails with ReachesIncomplete where $name', ({ lines, message }) => {
     assertFailure(
