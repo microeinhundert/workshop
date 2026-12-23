@@ -1,3 +1,4 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
 
@@ -10,6 +11,7 @@ export class ImageUnreadable extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('ImageUnreadable', {
+  cause: ServerOnlyCause,
   message: Schema.String,
 }) {
   /**
