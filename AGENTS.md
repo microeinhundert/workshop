@@ -21,19 +21,6 @@ Follow the majority convention in all code: before writing, find how the codebas
 
 Issues and specs live as GitHub issues in `microeinhundert/workshop`, managed with `gh api` on the REST endpoints (the GraphQL `gh issue` commands fail in cloud sessions). See `docs/agents/issue-tracker.md`.
 
-### Orchestration
-
-A session that hands work to agents is the **orchestrator**: it settles the plan with the owner, writes it to the issue tracker as a spec and its tickets, and agents build from those. The four steps follow the vendored skills, which stay as installed (`.agents/VENDORED.md`):
-
-1. **Grill.** Interview the owner with the `grilling` and `domain-modeling` skills: every open decision of the work is put to them with a recommended answer, while facts come from the code and from subagents. Done when the frontier is empty and the owner confirms the shared understanding.
-2. **Spec.** Write the spec with `to-spec` and publish it as an issue. Done when the owner agrees with its seams and it is on the tracker.
-3. **Tickets.** Break the spec into tracer-bullet tickets with `to-tickets`: sub-issues of the spec, each with its acceptance boxes, its blocking edges as native dependencies and the labels [Work tracking](#work-tracking) asks for; they are the issues its step 1 means. Done when the owner approves the breakdown and every ticket is published.
-4. **Hand off.** Work the tickets' frontier as `implement-spec` lays it out: a fresh agent per ticket, the `builder` or the `worker` as [Agent resources](#agent-resources) sorts them, briefed by context pointers (the spec, the ticket, research notes, earlier commits). The brief adds only what the tracker cannot hold: the checkout or worktree, the scratchpad folder and what else runs on the machine. Review, the Effect audit, the merge and the issues stay with the orchestrator.
-
-- **What skips the interview.** Work whose decisions are all made goes straight to its ticket: a bug with a known cause, a papercut, a ticket of a spec that exists. One open decision is enough to grill, in a round as short as the decision.
-- **Skills only a person can invoke.** `to-spec`, `to-tickets` and `implement-spec` are marked `disable-model-invocation`, so the Skill tool does not offer them: read the skill's `SKILL.md` in `.agents/skills/` and follow it.
-- **A question from an agent** is answered from the spec and the ticket first; an answer that neither holds is written into them before the agent goes on, so the next agent finds it there.
-
 ### Work tracking
 
 Every change to the repository runs through issues and ends in a pull request; the issues are the live status of the work, readable by anyone at any time.
@@ -127,10 +114,11 @@ The agent harness lives here, at the repository root, for agents started anywher
 
 - **Agents** in `.agents/agents/`, one Markdown file each (name, description, tools, model and effort in its front matter, its instructions below). [`builder`](.agents/agents/builder.md) (an Opus model) builds an issue the main session briefed, and [`worker`](.agents/agents/worker.md) (a Sonnet model) makes a change that is already scoped to its lines: give a simple task to `worker`, and keep `builder` for work that needs design judgement across several files. Visual and 3D work (a mesh, a material, a shader, lighting, an effect, an interface, anything judged by how a rendered picture looks) goes to `builder` however small it is scoped, since its result is judged by eye and a line-scoped brief cannot hold that judgement.
 
-  The two read their ticket differently ([Orchestration](#orchestration)):
-  - **`builder` explores.** Its ticket and the spec are where it starts: it reads round them, questions the spec where the code or a better design speaks against it, and builds what serves the spec's problem best. The ticket's acceptance boxes and the gates still bind, and its report names each place it left the spec, with the reason.
-  - **`worker` keeps to the ticket and the spec.** It builds what they say and nothing beside it. A question they leave open (two readings, a clash with the code, a case they do not name) goes to the **adviser**, the session's advisor on a Fable model, and the answer goes into its report with the question; it never guesses.
-  - **The adviser** is Claude Code's advisor: the owner sets it once with `/advisor fable` (the `advisorModel` setting), a subagent inherits it, and the agent consults it when its instructions say to. Claude Code retires the advisor on 5 January 2027 unless `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` is set. Where no adviser answers, the `worker` stops that part and reports the question, and the orchestrator answers it and resumes the agent.
+  [`orchestrator`](.agents/agents/orchestrator.md) (a Fable model) is the session that hands work to them, and each agent's file says how it reads its ticket:
+  - **`orchestrator` plans and hands off.** It grills the owner, writes the spec and its tickets to the issue tracker with the vendored `grilling`, `to-spec` and `to-tickets` skills, briefs an agent per ticket and keeps the review, the merge and the issues. It runs as the main session, since a subagent has no owner to interview: start it with `claude --agent orchestrator` (its file then takes the place of Claude Code's own system prompt, and this file still loads), and a session started another way that comes to hand work to agents reads its file and follows it.
+  - **`builder` explores.** The ticket and the spec are where it starts; it questions the spec and names in its report each place it left it.
+  - **`worker` keeps to the ticket and the spec**, and puts a question they leave open to the **adviser**; it never guesses.
+  - **The adviser** is Claude Code's advisor on a Fable model: the owner sets it once with `/advisor fable` (the `advisorModel` setting), a subagent inherits it, and the agent consults it when its instructions say to. Claude Code retires the advisor on 5 January 2027 unless `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` is set. Where no adviser answers, the `worker` stops that part and reports the question, and the orchestrator answers it and resumes the agent.
 
   An agent file is the only place that names a model by its ID, since the Agent tool takes only a family's alias, and a session lists a new agent file from its next turn on, not in the turn that wrote it. Every change that writes or changes Effect code, in any package and whoever wrote it (the main session, `builder`, `worker` or a person), is reviewed by [`effect-auditor`](.agents/agents/effect-auditor.md) scoped to that change before it is committed; its findings that do not hold or hold partially are fixed in the same change.
 
