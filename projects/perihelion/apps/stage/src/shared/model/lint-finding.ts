@@ -26,8 +26,9 @@ const FindingLine = Schema.String.pipe(
 const decodeFindingLine = Schema.decodeOption(FindingLine);
 
 /**
- * A note that places the finding above it inside a macro's expansion, naming the file that defines the macro (relative
- * to the engine's `Engine/Source` for the engine's macros).
+ * A note of a macro's expansion, naming the file that defines the macro (relative to the engine's `Engine/Source` for
+ * the engine's macros): below a finding and before any other note it places the finding inside that expansion, and
+ * further down it places a step of the finding's explanation.
  */
 const MacroNoteLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, ':', Schema.Int, ':', Schema.Int, ": note: expanded from macro '", Schema.String]), SchemaTransformation.passthroughSupertype()));
 
@@ -38,14 +39,14 @@ const decodeMacroNoteLine = Schema.decodeOption(MacroNoteLine);
 
 /**
  * A line that notes anything of a place of its own, a macro's expansion included; a line of the expansion that names no
- * place (`note: (skipping 2 expansions in backtrace; …)`) does not decode.
+ * place (`note: (skipping 2 expansions in backtrace; …)`) is none.
  */
-const NoteLine = Schema.String.pipe(Schema.decodeTo(Schema.TemplateLiteralParser([Schema.String, ':', Schema.Int, ':', Schema.Int, ': note: ', Schema.String]), SchemaTransformation.passthroughSupertype()));
+const NoteLine = Schema.TemplateLiteral([Schema.String, ':', Schema.Int, ':', Schema.Int, ': note: ', Schema.String]);
 
 /**
- * Reads a line as a note, none where it is not one.
+ * Whether a line is a note.
  */
-const decodeNoteLine = Schema.decodeOption(NoteLine);
+const isNoteLine = Schema.is(NoteLine);
 
 /**
  * The checks that read the arguments of the engine's assertion macros by design (`check(Count++)`), whose findings
@@ -104,7 +105,7 @@ const findingOf = (line: string, root: string) => {
  * note changes nothing.
  */
 const readNote = (read: FindingRead, line: string, root: string): FindingRead => {
-  if (read.isExplained || Option.isNone(decodeNoteLine(line))) {
+  if (read.isExplained || !isNoteLine(line)) {
     return read;
   }
 
@@ -144,7 +145,9 @@ const readLine = (root: string) => {
       return read;
     }
 
-    return Array.append(Array.initNonEmpty(read), readNote(Array.lastNonEmpty(read), line, root));
+    return Array.modifyLastNonEmpty(read, (last) => {
+      return readNote(last, line, root);
+    });
   };
 };
 
@@ -160,7 +163,8 @@ const isInProjectSource = ({ file }: LintFinding) => {
  * Whether a finding read lies in code the project wrote: not inside a macro of the engine's or the reflection tool's
  * (the constructor `GENERATED_BODY` declares, the negation `check` puts before its condition), unless its check reads
  * such a macro's arguments by design. A name the project hands to such a macro (the class of a `BEGIN_DEFINE_SPEC`) is
- * the project's own.
+ * the project's own: clang-tidy places its finding at the name and notes no expansion below it. Where such a note does
+ * follow a finding directly, the finding counts as inside the macro, whatever its line hands to it.
  */
 const isOutsideForeignMacro = ({ finding, isInForeignMacro }: FindingRead) => {
   return !isInForeignMacro || Array.contains(MACRO_ARGUMENT_CHECKS, finding.check);
