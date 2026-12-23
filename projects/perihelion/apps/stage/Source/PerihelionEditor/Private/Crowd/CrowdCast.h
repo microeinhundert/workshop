@@ -1,13 +1,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ReferenceSkeleton.h"
 #include "Templates/ValueOrError.h"
 
+#include "Crowd/People/PersonMesher.h"
 #include "PerihelionCrowd.h"
 
 class USkeletalMesh;
 class USkeleton;
-struct FReferenceSkeleton;
 
 namespace Perihelion
 {
@@ -16,9 +17,10 @@ namespace Perihelion
 
 /**
  * Where the crowd's people come from: a cast of bodies on one skeleton and a repertoire of motions recorded on it. The
- * `Crowd` step turns them into the stage's crowd (instancing meshes, their GPU animation, the material that dresses
- * them) and never sees where they came from: another cast replaces this file's implementation and nothing else. The one
- * behind it (`CrowdStandIn.cpp`) uses the engine's mannequins and motions keyed in code.
+ * `Crowd` step turns them into the stage's crowd (instancing meshes, their GPU animation) and never sees where they
+ * came from: another cast replaces this file's implementation and nothing else. The bodies behind it (`CrowdCast.cpp`)
+ * are the people designed in code (`CrowdDesigns`), on the skeleton of the engine's mannequin; the motions
+ * (`CrowdRepertoire.cpp`) are keyed in code.
  */
 namespace Perihelion::CrowdCast
 {
@@ -33,21 +35,58 @@ namespace Perihelion::CrowdCast
 		FString Name;
 
 		/**
-		 * The body's mesh, skinned to the cast's skeleton, in its reference pose; its first LOD is the one the crowd
-		 * draws.
+		 * The body as it is drawn near the lens and as the crowd's instances draw it, skinned to the cast's skeleton by
+		 * its bones' indices, in its reference pose, its material ids `EPersonSurface`'s.
 		 */
-		USkeletalMesh* Mesh = nullptr;
+		TSharedPtr<const PersonMesher::FPerson> Meshes;
 
 		/**
-		 * Its standing height, metres.
+		 * How tall the mesh stands, metres.
 		 */
-		double HeightMetres = 1.75;
+		double HeightMetres = 1.8;
+
+		/**
+		 * How tall the people it plays are on average, metres.
+		 */
+		double TypicalHeightMetres = 1.8;
 	};
 
 	/**
-	 * The bodies of the cast, which share one skeleton's bones.
+	 * The cast.
 	 */
-	TValueOrError<TArray<FBody>, FString> Bodies();
+	struct FCast
+	{
+		/**
+		 * The skeleton every body is skinned to.
+		 */
+		FReferenceSkeleton Bones;
+
+		/**
+		 * The crowd's bodies.
+		 */
+		TArray<FBody> Bodies;
+
+		/**
+		 * The performer's.
+		 */
+		FBody Performer;
+	};
+
+	/**
+	 * The engine's mannequin, whose skeleton the cast stands on and whose skin says how flesh follows it; a failure
+	 * names what the engine lacks.
+	 */
+	TValueOrError<USkeletalMesh*, FString> Mannequin();
+
+	/**
+	 * The skeleton the cast stands on, without its bodies; a failure names what the engine lacks.
+	 */
+	TValueOrError<FReferenceSkeleton, FString> Bones();
+
+	/**
+	 * Builds the cast; a failure names the asset or the body and what it lacks.
+	 */
+	TValueOrError<FCast, FString> Cast();
 
 	/**
 	 * Records the repertoire on the crowd's own skeleton, one clip per `EPerihelionCrowdMotion` in its order, at the

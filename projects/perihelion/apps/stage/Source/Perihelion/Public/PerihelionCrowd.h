@@ -126,16 +126,6 @@ enum class EPerihelionCrowdLook : uint8
 	BottomBlue,
 
 	/**
-	 * How far the top's sleeves reach: 0 bare arms, 0.5 to the elbow, 1 to the wrist.
-	 */
-	SleeveLength,
-
-	/**
-	 * How far the bottom reaches: 0 above the knee, 1 to the ankle.
-	 */
-	LegLength,
-
-	/**
 	 * How bright a held phone's screen is, 0 (dark) to 1 (its full luminance).
 	 */
 	ScreenLevel,
@@ -196,6 +186,12 @@ struct FPerihelionCrowdBody
 	 */
 	UPROPERTY()
 	float HeightMetres = 1.75f;
+
+	/**
+	 * How tall the people of this body are on average, metres.
+	 */
+	UPROPERTY()
+	float TypicalHeightMetres = 1.75f;
 
 	/**
 	 * The look values the body's materials read as per-instance custom data, in the order of their indices.

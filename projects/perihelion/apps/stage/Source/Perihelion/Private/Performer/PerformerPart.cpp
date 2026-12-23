@@ -22,7 +22,7 @@ namespace
 
 	/**
 	 * What the performer wears, in the crowd material's look values: a measured light skin, dark brown hair, a black
-	 * tee to the elbows and black trousers.
+	 * tee and black trousers.
 	 */
 	TStaticArray<float, PerihelionCrowdLookCount> PerformerLook()
 	{
@@ -40,11 +40,29 @@ namespace
 			Look[First + 2] = Colour.Value.B;
 		}
 
-		Look[static_cast<int32>(EPerihelionCrowdLook::SleeveLength)] = 0.5f;
-		Look[static_cast<int32>(EPerihelionCrowdLook::LegLength)] = 1.0f;
 		Look[static_cast<int32>(EPerihelionCrowdLook::ScreenLevel)] = 0.0f;
 
 		return Look;
+	}
+
+	/**
+	 * Which of the people `PersonLife` tells apart the performer is: none of the crowd's.
+	 */
+	constexpr int32 LifeOfTheirOwn = 100000;
+
+	/**
+	 * What the performer does on their own at a time of the show: the blinks and the breath of anyone, the eyes about
+	 * the decks, and the head left to the moves, which play the music.
+	 */
+	PersonLife::FMoment OwnMoment(const double ShowSeconds)
+	{
+		PersonLife::FMoment Moment = PersonLife::At(LifeOfTheirOwn, ShowSeconds, 0.0, 0.0);
+		Moment.EyeYaw = 0.6 * Moment.EyeYaw + 0.2 * Moment.HeadYaw;
+		Moment.HeadYaw *= 0.15;
+		Moment.HeadPitch *= 0.15;
+		Moment.HeadRoll *= 0.5;
+
+		return Moment;
 	}
 }
 
@@ -89,6 +107,7 @@ void UPerihelionPerformerPart::BeginPlay()
 	}
 
 	Pose = MakeUnique<FLayeredPose>(MoveTemp(Clips), nullptr, Performer->ArmsMask, *Performer->Mesh);
+	Life = MakeUnique<PersonLife::FLaidOver>(Performer->Mesh->GetRefSkeleton());
 }
 
 void UPerihelionPerformerPart::ShowFrame(const Perihelion::FShowFrame& Frame)
@@ -100,5 +119,6 @@ void UPerihelionPerformerPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 	const TStaticArray<FPoseLayer, PerformerMotion::LayerCount> Layers = PerformerMotion::PoseAt(Frame.Show.Clock.Seconds, Frame.Crowd);
 	Pose->Evaluate(MakeArrayView(Layers.GetData(), Layers.Num()), false, Body->BoneSpaceTransforms);
+	Life->Apply(OwnMoment(Frame.Show.Clock.Seconds), Body->BoneSpaceTransforms);
 	Body->ShowPose();
 }

@@ -2,7 +2,6 @@
 
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
-#include "Engine/SkeletalMesh.h"
 
 #include "Crowd/PoseBuilder.h"
 #include "Crowd/StandInRig.h"
@@ -257,11 +256,6 @@ namespace Perihelion::PerformerCast
 			 */
 			FVector Crossfader = FVector::ZeroVector;
 		};
-	}
-
-	USkeletalMesh* Body(const UPerihelionCrowd& Crowd)
-	{
-		return Crowd.Bodies.IsEmpty() ? nullptr : Crowd.Bodies[0].Mesh.Get();
 	}
 
 	TValueOrError<TArray<FPerihelionPerformerClip>, FString> Moves(FGeneratorContext& Context, USkeleton& Skeleton)

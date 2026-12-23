@@ -49,6 +49,17 @@ void FCrowdLensSpec::Define()
 			TestEqual(TEXT("People selected"), Select(Lens, People, Selected), 1);
 		});
 
+		// Their raised arm reaches into the picture while they stand beside it.
+		It(TEXT("selects people within an arm's reach beside the lens, far outside the view"), [this]() {
+			const FLens Lens{.Position = FVector(0.0, 1.67, 27.0), .Forward = FVector(0.0, 0.0, -1.0), .HalfFieldOfView = 40.0};
+			const TArray<FPerson> People = {At(-1.0, 26.8), At(1.1, 27.0), At(0.0, 28.0), At(2.5, 27.0)};
+			TArray<int32> Selected;
+			Selected.SetNumZeroed(MaximumPeople);
+			TestEqual(TEXT("People selected"), Select(Lens, People, Selected), 2);
+			TestEqual(TEXT("The nearest"), Selected[0], 0);
+			TestEqual(TEXT("The next"), Selected[1], 1);
+		});
+
 		It(TEXT("selects no more people than it has room for"), [this]() {
 			const FLens Lens{.Position = FVector(0.0, 1.67, 7.0), .Forward = FVector(0.0, 0.0, 1.0), .HalfFieldOfView = 60.0};
 			TArray<FPerson> People;

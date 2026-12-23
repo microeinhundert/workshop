@@ -50,8 +50,22 @@ namespace
 	}
 
 	/**
+	 * Whether a slot of a component's materials is drawn into the ray-traced scene: a section of a body may be kept out
+	 * of it, as a person's hair is.
+	 */
+	bool IsRayTraced(const UPrimitiveComponent& Component, const int32 Slot)
+	{
+		const USkinnedMeshComponent* const Body = Cast<USkinnedMeshComponent>(&Component);
+		const FSkeletalMeshRenderData* const Drawn = Body ? Body->GetSkeletalMeshRenderData() : nullptr;
+
+		return !Drawn || Drawn->LODRenderData[0].RenderSections.ContainsByPredicate([Slot](const FSkelMeshRenderSection& Section) {
+			return Section.MaterialIndex == Slot && Section.bVisibleInRayTracing;
+		});
+	}
+
+	/**
 	 * The triangles of a posed body's skin as its bones stand now, in the component's frame, at the level of detail it
-	 * is drawn at; null where its mesh is not there.
+	 * is drawn at, but for what of it is kept out of the ray-traced scene; null where its mesh is not there.
 	 */
 	Chaos::FTriangleMeshImplicitObjectPtr SkinOf(USkinnedMeshComponent& Body)
 	{
@@ -82,9 +96,14 @@ namespace
 		TArray<Chaos::TVec3<int32>> Triangles;
 		Triangles.Reserve(Indices.Num() / 3);
 
-		for (int32 Corner = 0; Corner + 2 < Indices.Num(); Corner += 3)
+		for (const FSkelMeshRenderSection& Section : Skin.RenderSections)
 		{
-			Triangles.Emplace(static_cast<int32>(Indices[Corner]), static_cast<int32>(Indices[Corner + 1]), static_cast<int32>(Indices[Corner + 2]));
+			const uint32 End = Section.bVisibleInRayTracing ? Section.BaseIndex + 3 * Section.NumTriangles : Section.BaseIndex;
+
+			for (uint32 Corner = Section.BaseIndex; Corner < End; Corner += 3)
+			{
+				Triangles.Emplace(static_cast<int32>(Indices[Corner]), static_cast<int32>(Indices[Corner + 1]), static_cast<int32>(Indices[Corner + 2]));
+			}
 		}
 
 		return new Chaos::FTriangleMeshImplicitObject(MoveTemp(Points), MoveTemp(Triangles), TArray<uint16>());
@@ -231,7 +250,7 @@ namespace Perihelion
 		{
 			for (int32 Slot = 0; Slot < Stop.Piece.Component->GetNumMaterials(); ++Slot)
 			{
-				if (const UMaterialInterface* const Material = Stop.Piece.Component->GetMaterial(Slot); Material && IsMaskedBlendMode(*Material))
+				if (const UMaterialInterface* const Material = Stop.Piece.Component->GetMaterial(Slot); Material && IsMaskedBlendMode(*Material) && IsRayTraced(*Stop.Piece.Component, Slot))
 				{
 					Names.AddUnique(Material->GetName());
 				}

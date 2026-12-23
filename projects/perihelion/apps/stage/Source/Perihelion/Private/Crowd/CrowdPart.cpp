@@ -144,7 +144,7 @@ bool UPerihelionCrowdPart::Lay()
 
 	for (const FPerihelionCrowdBody& Body : Crowd->Bodies)
 	{
-		Heights.Add(Body.HeightMetres);
+		Heights.Add(Body.TypicalHeightMetres);
 	}
 
 	People = CrowdLayout::Lay(CrowdSeed, Heights);
@@ -210,6 +210,8 @@ bool UPerihelionCrowdPart::Lay()
 			Draw.Component = &Component;
 			Draw.Animation = Animation;
 			Draw.Pose = MakeUnique<FCrowdPose>(*Crowd, *Mesh);
+			// The cast stands on one skeleton, so one finds the bones for all.
+			Life = Life ? MoveTemp(Life) : MakeUnique<PersonLife::FLaidOver>(Mesh->GetRefSkeleton());
 			Components.Add(&Component);
 			Animations.Add(Animation);
 		}
@@ -218,6 +220,7 @@ bool UPerihelionCrowdPart::Lay()
 	// Every person onto their body's mesh, on their track, wearing their look.
 	PhonesByTrack.SetNum(CrowdMotion::TrackCount);
 	PersonDraws.SetNum(People.Num());
+	const TArray<int32> PlayedTracks = CrowdMotion::TracksOf(People);
 	TArray<TArray<FTransform>> Transforms;
 	TArray<TArray<int32>> Tracks;
 	TArray<TArray<int32>> Owners;
@@ -228,11 +231,12 @@ bool UPerihelionCrowdPart::Lay()
 	for (int32 Index = 0; Index < People.Num(); ++Index)
 	{
 		const int32 Draw = DrawOf(People[Index]);
-		const int32 Track = CrowdMotion::TrackOf(People[Index], Index);
+		const int32 Track = PlayedTracks[Index];
 		Transforms[Draw].Add(PersonTransform(Index));
 		Tracks[Draw].Add(CrowdMotion::KindIndexOf(Track));
 		Owners[Draw].Add(Index);
 		PersonDraws[Index].Draw = Draw;
+		PersonDraws[Index].Track = Track;
 
 		if (People[Index].bHoldsPhone)
 		{
@@ -308,6 +312,7 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	}
 
 	const double Seconds = Frame.Show.Clock.Seconds;
+	ShownSeconds = Seconds;
 
 	for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 	{
@@ -326,7 +331,7 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 			const bool bIsBody = Layer == static_cast<int32>(CrowdAssets::ELayer::Body);
 			FLayerShown& LayerShown = Last.Layers[Layer];
 
-			// The meshes of the track's kind: the two bodies' empty-handed meshes, or their phone meshes.
+			// The meshes of the track's kind: the bodies' empty-handed ones, or those with a phone.
 			for (int32 Draw = Character.bHoldsPhone ? 1 : 0; Draw < Draws.Num(); Draw += 2)
 			{
 				UAnimSequenceTransformProviderDataInstance* const Animation = Draws[Draw].Animation;
@@ -487,7 +492,7 @@ void UPerihelionCrowdPart::StepBack(const int32 Slot)
 	const int32 Person = Standing[Slot];
 	FPersonDraw& Drawn = PersonDraws[Person];
 	const FBodyDraw& Draw = Draws[Drawn.Draw];
-	const int32 Track = CrowdMotion::TrackOf(People[Person], Person);
+	const int32 Track = PersonDraws[Person].Track;
 	TStaticArray<float, CrowdLayout::LookCount> Look = People[Person].Look;
 	Look[static_cast<int32>(EPerihelionCrowdLook::ScreenLevel)] = FMath::Max(Shown[Track].ScreenLevel, 0.0f);
 
@@ -501,9 +506,12 @@ void UPerihelionCrowdPart::StepBack(const int32 Slot)
 void UPerihelionCrowdPart::Pose(const int32 Slot)
 {
 	const int32 Person = Standing[Slot];
-	const int32 Track = CrowdMotion::TrackOf(People[Person], Person);
+	const int32 Track = PersonDraws[Person].Track;
 	UPerihelionPosedMeshComponent& Close = *ClosePeople[Slot];
 	Draws[PersonDraws[Person].Draw].Pose->Evaluate(Poses[Track], CrowdMotion::Character(Track).bIsMirrored, Close.BoneSpaceTransforms);
+	const CrowdLayout::FPerson& Of = People[Person];
+	const double StageYaw = FMath::FindDeltaAngleDegrees(Of.Facing, CrowdLayout::FacingStage(Of.Position.X, Of.Position.Z));
+	Life->Apply(PersonLife::At(Person, ShownSeconds, StageYaw, CrowdMotion::Excitement(Poses[Track])), Close.BoneSpaceTransforms);
 	Close.ShowPose();
 
 	const int32 Screen = static_cast<int32>(EPerihelionCrowdLook::ScreenLevel);

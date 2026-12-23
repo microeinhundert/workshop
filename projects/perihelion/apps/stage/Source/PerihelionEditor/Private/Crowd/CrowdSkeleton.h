@@ -3,13 +3,17 @@
 #include "CoreMinimal.h"
 #include "Templates/ValueOrError.h"
 
-#include "Crowd/CrowdCast.h"
-
 class UMirrorDataTable;
 class USkeleton;
+struct FReferenceSkeleton;
+
+namespace Perihelion
+{
+	class FGeneratorContext;
+}
 
 /**
- * The crowd's skeleton: the bones of every body of the cast, the arm layer's mask, and the table that mirrors a motion
+ * The crowd's skeleton: the bones of the cast, the arm layer's mask, and the table that mirrors a motion
  * left for right.
  */
 namespace Perihelion::CrowdSkeleton
@@ -36,9 +40,9 @@ namespace Perihelion::CrowdSkeleton
 	};
 
 	/**
-	 * Writes the skeleton of the bodies as `SK_<Name>` and its mirror table as `MDT_<Name>` in the crowd's folder, the
-	 * skeleton stabilised before the table and anything made on it later copies its GUID. Fails, naming the body or the
-	 * bone, where a body's bones do not fit the others' or an arm's root is missing.
+	 * Writes the skeleton of the cast's bones as `SK_<Name>` and its mirror table as `MDT_<Name>` in the crowd's
+	 * folder, the skeleton stabilised before the table and anything made on it later copies its GUID. Fails, naming
+	 * the bone, where an arm's root is missing.
 	 */
-	TValueOrError<FWritten, FString> Write(FGeneratorContext& Context, FStringView Name, TConstArrayView<CrowdCast::FBody> Bodies);
+	TValueOrError<FWritten, FString> Write(FGeneratorContext& Context, FStringView Name, const FReferenceSkeleton& Bones);
 }

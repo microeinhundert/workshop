@@ -11,9 +11,9 @@
 BEGIN_DEFINE_SPEC(FCrowdLayoutSpec, "Perihelion.CrowdLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * The cast's standing heights the specs lay the crowd for: a taller and a shorter body.
+ * The cast's standing heights the specs lay the crowd for: men and women by turns, as the cast has them.
  */
-static constexpr double BodyHeights[] = {1.80, 1.67};
+static constexpr double BodyHeights[] = {1.80, 1.67, 1.80, 1.67, 1.80, 1.67, 1.80, 1.67, 1.80, 1.64, 1.80, 1.67};
 
 /**
  * A millimetre, the tolerance a viewer could see on a placement.
@@ -38,6 +38,50 @@ double DensityIn(const double MinimumX, const double MaximumX, const double Mini
 	}
 
 	return Count / ((MaximumX - MinimumX) * (MaximumZ - MinimumZ));
+}
+
+/**
+ * A View whose lens stands among people.
+ */
+struct FNearLens
+{
+	/**
+	 * The View's name.
+	 */
+	const TCHAR* View;
+
+	/**
+	 * Where its lens is across the floor, metres.
+	 */
+	double X;
+
+	/**
+	 * Where it is along the floor.
+	 */
+	double Z;
+};
+
+/**
+ * Those Views, by the design sheet: Floor at its two places, In crowd and Front row.
+ */
+static constexpr FNearLens Lenses[] = {{TEXT("Floor"), 0.0, 34.0}, {TEXT("Floor in acts 4 and 5"), 17.3, 32.0}, {TEXT("In crowd"), 0.0, 27.0}, {TEXT("Front row"), 0.0, 5.76}};
+
+/**
+ * Whether two people differ visibly in a colour of their look: by a tenth of a channel as the eye sees it.
+ */
+static bool IsOtherColour(const Perihelion::CrowdLayout::FPerson& First, const Perihelion::CrowdLayout::FPerson& Second, const EPerihelionCrowdLook Red)
+{
+	const int32 Index = static_cast<int32>(Red);
+
+	for (int32 Channel = Index; Channel < Index + 3; ++Channel)
+	{
+		if (FMath::Abs(FMath::Pow(First.Look[Channel], 1.0f / 2.2f) - FMath::Pow(Second.Look[Channel], 1.0f / 2.2f)) > 0.1f)
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 
 END_DEFINE_SPEC(FCrowdLayoutSpec)
@@ -164,22 +208,82 @@ void FCrowdLayoutSpec::Define()
 	});
 
 	Describe(TEXT("The people"), [this]() {
-		It(TEXT("draws both bodies and adult heights about each"), [this]() {
-			int32 Taller = 0;
+		It(TEXT("draws every body of the cast alike often and adult heights about each"), [this]() {
+			TStaticArray<int32, UE_ARRAY_COUNT(BodyHeights)> Drawn(InPlace, 0);
 
 			for (const FPerson& Person : Crowd)
 			{
-				Taller += Person.Body == 0 ? 1 : 0;
-
-				if (Person.Body < 0 || Person.Body > 1 || Person.Height < 1.45 || Person.Height > 2.05 || Person.Build < 0.85 || Person.Build > 1.2)
+				if (Person.Body < 0 || Person.Body >= Drawn.Num() || Person.Height < 1.4 || Person.Height > 2.05 || Person.Build < 0.85 || Person.Build > 1.2)
 				{
 					AddError(FString::Printf(TEXT("A person of body %d, %.2f m tall, %.2f broad"), Person.Body, Person.Height, Person.Build));
 
 					return;
 				}
+
+				++Drawn[Person.Body];
 			}
 
-			TestTrue(FString::Printf(TEXT("%d of the taller body, about half"), Taller), FMath::Abs(Taller - Crowd.Num() / 2) < Crowd.Num() / 20);
+			for (int32 Body = 0; Body < Drawn.Num(); ++Body)
+			{
+				const int32 Even = Crowd.Num() / Drawn.Num();
+				TestTrue(FString::Printf(TEXT("%d of body %d, about %d"), Drawn[Body], Body, Even), FMath::Abs(Drawn[Body] - Even) < Even / 5);
+			}
+		});
+
+		It(TEXT("stands no one beside their double"), [this]() {
+			int32 Doubles = 0;
+
+			for (int32 First = 0; First < Crowd.Num(); ++First)
+			{
+				for (int32 Second = First + 1; Second < Crowd.Num(); ++Second)
+				{
+					Doubles += Crowd[First].Body == Crowd[Second].Body && FVector::Distance(Crowd[First].Position, Crowd[Second].Position) < 0.9 ? 1 : 0;
+				}
+			}
+
+			TestEqual(TEXT("Pairs of one body within 0.9 m"), Doubles, 0);
+		});
+
+		// The design sheet's near ring: the people a View's lens sees within 4 m.
+		It(TEXT("shows no View two people near its lens who look alike"), [this]() {
+			for (const FNearLens& Near : Lenses)
+			{
+				TArray<const FPerson*> Ring;
+
+				for (const FPerson& Person : Crowd)
+				{
+					if (FVector::Dist2D(FVector(Person.Position.X, Person.Position.Z, 0.0), FVector(Near.X, Near.Z, 0.0)) < 4.0)
+					{
+						Ring.Add(&Person);
+					}
+				}
+
+				for (int32 First = 0; First < Ring.Num(); ++First)
+				{
+					for (int32 Second = First + 1; Second < Ring.Num(); ++Second)
+					{
+						const FPerson& A = *Ring[First];
+						const FPerson& B = *Ring[Second];
+
+						if (A.Body == B.Body && FVector::Distance(A.Position, B.Position) < 4.0 && !IsOtherColour(A, B, EPerihelionCrowdLook::TopRed) && !IsOtherColour(A, B, EPerihelionCrowdLook::HairRed))
+						{
+							AddError(FString::Printf(TEXT("Two of body %d in the same top and hair stand %.2f m apart near the lens of %s"), A.Body, FVector::Distance(A.Position, B.Position), Near.View));
+						}
+					}
+				}
+			}
+		});
+
+		It(TEXT("leaves an arm's length round the lens in the crowd"), [this]() {
+			for (const FPerson& Person : Crowd)
+			{
+				const double Away = FVector2D::Distance(FVector2D(Person.Position.X, Person.Position.Z), FVector2D(0.0, 27.0));
+
+				if (Away < 0.95 - Millimetre)
+				{
+					AddError(FString::Printf(TEXT("A person stands %.2f m from the In crowd lens"), Away));
+				}
+			}
 		});
 
 		It(TEXT("puts a phone in about a fifth of the hands, its screen dark until raised"), [this]() {

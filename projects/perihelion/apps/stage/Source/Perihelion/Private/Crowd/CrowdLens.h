@@ -6,8 +6,8 @@
 
 /**
  * Which people the camera sees close enough to draw in full: the people within a few metres of the lens and inside its
- * view, nearest first. They become skeletal actors of the same body, in the same pose, and their instances are hidden;
- * everyone else stays an instance.
+ * view, or right beside it, nearest first. They become skeletal actors of the same body, in the same pose, and their
+ * instances are hidden; everyone else stays an instance.
  */
 namespace Perihelion::CrowdLens
 {
@@ -26,6 +26,17 @@ namespace Perihelion::CrowdLens
 	 * before they enter its frame.
 	 */
 	inline constexpr double ViewMargin = 12.0;
+
+	/**
+	 * How near someone stands beside the lens for a raised arm of theirs to reach into any view, metres: they are drawn
+	 * in full as far outside the view as `BesideAngle`.
+	 */
+	inline constexpr double BesideReach = 1.7;
+
+	/**
+	 * How far off the way the lens looks someone still stands beside it and not behind it, degrees.
+	 */
+	inline constexpr double BesideAngle = 105.0;
 
 	/**
 	 * A camera in the stage plan's frame.

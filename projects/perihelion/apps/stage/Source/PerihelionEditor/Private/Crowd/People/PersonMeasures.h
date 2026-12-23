@@ -1,0 +1,126 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Crowd/People/PersonDesign.h"
+#include "Crowd/People/PersonPart.h"
+
+namespace Perihelion
+{
+	/**
+	 * A design on the crowd's skeleton as its parts are built from it: where the skin, the clothes and a hat lie, what
+	 * the clothes hide, what a vertex of the skin is marked with and which bones the head's skin follows. All in
+	 * component space, centimetres.
+	 */
+	class FPersonMeasures
+	{
+	public:
+		/**
+		 * Measures a design on a skeleton's joints; both have to outlive the measures.
+		 */
+		FPersonMeasures(const FPersonDesign& InDesign, const BodyForm::FJoints& InJoints);
+
+		/**
+		 * A point folded onto the body's left.
+		 */
+		static FVector Left(const FVector& Point);
+
+		/**
+		 * How far a point lies past a hand's width above the wrist, toward the fingers.
+		 */
+		double PastWrist(const FVector& Point) const;
+
+		/**
+		 * How far a point lies outside the skin.
+		 */
+		double SkinDistance(const FVector& Point) const;
+
+		/**
+		 * How far a point lies outside the clothed trunk and arms.
+		 */
+		double ClothedDistance(const FVector& Point) const;
+
+		/**
+		 * How far the top's cut stands off the body, centimetres.
+		 */
+		double Ease() const;
+
+		/**
+		 * Whether an arm rather than the trunk is what a point lies at, as a distance: positive on the arm's side.
+		 */
+		double OnArm(const FVector& Point) const;
+
+		/**
+		 * The top's hem over the floor, centimetres.
+		 */
+		double Hem() const;
+
+		/**
+		 * What the top's cut leaves away: over the collar, past the sleeves' ends, under the hem.
+		 */
+		double TopCut(const FVector& Point) const;
+
+		/**
+		 * How deep under the top a point of the body lies, from the nearest of its edges, centimetres; 0 on the head,
+		 * which no top reaches.
+		 */
+		double UnderTop(const FVector& Point) const;
+
+		/**
+		 * Whether the clothes hide a point of the skin, deep enough that no move bares it.
+		 */
+		bool IsHidden(const FVector& Point) const;
+
+		/**
+		 * How much of the light round a point reaches it, from how near the person's own form comes along its way
+		 * out.
+		 */
+		float Openness(const FVector& Point, const FVector& Normal) const;
+
+		/**
+		 * What the material reads of the skin.
+		 */
+		FPersonMark SkinMark(const FVector& Point, const FVector& Normal) const;
+
+		/**
+		 * What of a point of the head follows the skull, the jaw and the lids; the rest is the neck's.
+		 */
+		FBoneShares HeadShares(const FVector& Point) const;
+
+		/**
+		 * How far a point of the head's frame lies outside what a hat covers.
+		 */
+		double HatDistance(const FVector& Point) const;
+
+		/**
+		 * How far a point lies outside the trousers, or the shorts, with the creases of their cloth.
+		 */
+		double TrousersDistance(const FVector& Point) const;
+
+		/**
+		 * The design built.
+		 */
+		const FPersonDesign& Design;
+
+		/**
+		 * The skeleton's joints.
+		 */
+		const BodyForm::FJoints& Joints;
+
+		/**
+		 * Where the head's frame (`HeadForm`) has its origin.
+		 */
+		const FVector Origin;
+
+	private:
+		/**
+		 * The way from the shoulder to the elbow.
+		 */
+		const FVector Down;
+
+		/**
+		 * The way from the elbow to the wrist.
+		 */
+		const FVector Out;
+	};
+}

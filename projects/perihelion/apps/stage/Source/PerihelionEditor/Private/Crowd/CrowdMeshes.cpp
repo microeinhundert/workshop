@@ -1,15 +1,17 @@
 #include "Crowd/CrowdMeshes.h"
 
 #include "AssetCompilingManager.h"
+#include "DynamicMeshToMeshDescription.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAssetCommon.h"
 #include "Materials/Material.h"
 #include "MeshDescription.h"
 #include "Rendering/SkeletalMeshModel.h"
 #include "Rendering/SkeletalMeshRenderData.h"
-#include "SkinWeightsAttributesRef.h"
-#include "StaticMeshAttributes.h"
+#include "SkeletalMeshAttributes.h"
 
+#include "Crowd/People/PersonMesher.h"
+#include "Crowd/People/PersonSkeleton.h"
 #include "Kernel/GeneratorContext.h"
 #include "PerihelionCrowd.h"
 
@@ -43,24 +45,14 @@ namespace Perihelion::CrowdMeshes
 		constexpr float PhoneOffPalm = 1.6f;
 
 		/**
-		 * The share of a head's height from its bone to its crown above which the head is hair.
+		 * The slots of a crowd mesh, in `EPersonSurface`'s order.
 		 */
-		constexpr float CrownShare = 0.55f;
-
-		/**
-		 * The share of that height above which the back of the head is hair.
-		 */
-		constexpr float NapeShare = 0.2f;
-
-		/**
-		 * How far behind the head bone the back of the head starts, centimetres.
-		 */
-		constexpr float BackOfHead = 1.5f;
+		constexpr const TCHAR* SlotNames[] = {TEXT("Skin"), TEXT("Eyes"), TEXT("Hair"), TEXT("Clothes"), TEXT("Lenses"), TEXT("Locks")};
+		static_assert(UE_ARRAY_COUNT(SlotNames) == PersonSurfaceCount);
 
 		/**
 		 * The skin weights of a skeletal mesh's description, each a bone index and weight packed into an int32, under
-		 * the name the engine registers its default profile as: read through the attribute itself, since the skeletal
-		 * attributes' accessors live in a module the editor module does not link.
+		 * the name the engine registers its default profile as.
 		 */
 		TVertexAttributesRef<TArrayAttribute<int32>> SkinWeights(FMeshDescription& Description)
 		{
@@ -68,93 +60,9 @@ namespace Perihelion::CrowdMeshes
 		}
 
 		/**
-		 * The reference pose's component transforms, bone by bone.
-		 */
-		TArray<FTransform> ReferenceComponents(const FReferenceSkeleton& Bones)
-		{
-			TArray<FTransform> Components;
-			Components.SetNum(Bones.GetNum());
-
-			for (int32 Bone = 0; Bone < Bones.GetNum(); ++Bone)
-			{
-				const int32 Parent = Bones.GetParentIndex(Bone);
-				Components[Bone] = Parent == INDEX_NONE ? Bones.GetRefBonePose()[Bone] : Bones.GetRefBonePose()[Bone] * Components[Parent];
-			}
-
-			return Components;
-		}
-
-		/**
-		 * The bone that moves a vertex most.
-		 */
-		int32 DominantBone(const TVertexAttributesRef<TArrayAttribute<int32>>& Weights, const FVertexID Vertex)
-		{
-			int32 Bone = 0;
-			float Heaviest = -1.0f;
-
-			for (const int32 Packed : Weights.Get(Vertex))
-			{
-				const UE::AnimationCore::FBoneWeight Weight = UE::AnimationCore::FBoneWeight::FromInt32(Packed);
-
-				if (Weight.GetWeight() > Heaviest)
-				{
-					Heaviest = Weight.GetWeight();
-					Bone = Weight.GetBoneIndex();
-				}
-			}
-
-			return Bone;
-		}
-
-		/**
-		 * Marks every vertex instance with its region in the second UV channel.
-		 */
-		void PaintRegions(FMeshDescription& Description, const FReferenceSkeleton& Bones)
-		{
-			FStaticMeshAttributes Attributes(Description);
-			const TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
-			const TVertexAttributesRef<TArrayAttribute<int32>> Weights = SkinWeights(Description);
-			TVertexInstanceAttributesRef<FVector2f> UVs = Attributes.GetVertexInstanceUVs();
-			UVs.SetNumChannels(FMath::Max(2, UVs.GetNumChannels()));
-
-			const TArray<FTransform> Components = ReferenceComponents(Bones);
-			const int32 Head = Bones.FindBoneIndex(TEXT("head"));
-			const FVector3f HeadAt = FVector3f(Components[Head].GetLocation());
-			const FVector Toes = Components[Bones.FindBoneIndex(TEXT("ball_l"))].GetLocation() - Components[Bones.FindBoneIndex(TEXT("foot_l"))].GetLocation();
-			const FVector3f Forward = FVector3f(FVector(Toes.X, Toes.Y, 0.0).GetSafeNormal());
-
-			TArray<ERegion> VertexRegions;
-			VertexRegions.SetNumUninitialized(Description.Vertices().GetArraySize());
-			float Crown = HeadAt.Z;
-
-			for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
-			{
-				const int32 Bone = DominantBone(Weights, Vertex);
-				VertexRegions[Vertex] = RegionOfBone(Bones.GetBoneName(Bone).ToString());
-				Crown = Bone == Head ? FMath::Max(Crown, Positions[Vertex].Z) : Crown;
-			}
-
-			// The head's hair: its crown, and the back of the head down toward the nape.
-			for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
-			{
-				const FVector3f Position = Positions[Vertex];
-				const float Height = (Position.Z - HeadAt.Z) / FMath::Max(Crown - HeadAt.Z, 1.0f);
-				const bool bIsBack = FVector3f::DotProduct(Position - HeadAt, Forward) < -BackOfHead;
-				const bool bIsHead = DominantBone(Weights, Vertex) == Head;
-				VertexRegions[Vertex] = bIsHead && (Height > CrownShare || (bIsBack && Height > NapeShare)) ? ERegion::Hair : VertexRegions[Vertex];
-			}
-
-			for (const FVertexInstanceID Instance : Description.VertexInstances().GetElementIDs())
-			{
-				const ERegion Region = VertexRegions[Description.GetVertexInstanceVertex(Instance)];
-				UVs.Set(Instance, 1, FVector2f((static_cast<float>(Region) + 0.5f) / RegionScale, 0.5f));
-			}
-		}
-
-		/**
 		 * Adds a phone held in the right hand's palm, skinned to the hand, its screen facing out of the palm.
 		 */
-		TOptional<FString> AddPhone(FMeshDescription& Description, const FReferenceSkeleton& Bones, const FString& Owner)
+		TOptional<FString> AddPhone(FMeshDescription& Description, const FReferenceSkeleton& Bones, const FPolygonGroupID Group, const FStringView Owner)
 		{
 			const int32 Hand = Bones.FindBoneIndex(TEXT("hand_r"));
 			const int32 Knuckle = Bones.FindBoneIndex(TEXT("middle_01_r"));
@@ -163,12 +71,12 @@ namespace Perihelion::CrowdMeshes
 
 			if (Hand == INDEX_NONE || Knuckle == INDEX_NONE || IndexFinger == INDEX_NONE || LittleFinger == INDEX_NONE)
 			{
-				return FString::Printf(TEXT("The body %s has no right hand with fingers (hand_r, middle_01_r, index_01_r, pinky_01_r) to hold a phone."), *Owner);
+				return FString::Printf(TEXT("The body %.*s has no right hand with fingers (hand_r, middle_01_r, index_01_r, pinky_01_r) to hold a phone."), Owner.Len(), Owner.GetData());
 			}
 
 			// The hand's frame in the reference pose: the fingers from the wrist to the knuckles, across from the
 			// little finger to the index, the palm the side the fingers close toward.
-			const TArray<FTransform> Components = ReferenceComponents(Bones);
+			const TArray<FTransform> Components = PersonSkeleton::ReferencePose(Bones);
 			const FVector Wrist = Components[Hand].GetLocation();
 			const FVector3f Fingers = FVector3f((Components[Knuckle].GetLocation() - Wrist).GetSafeNormal());
 			const FVector3f Across = FVector3f((Components[IndexFinger].GetLocation() - Components[LittleFinger].GetLocation()).GetSafeNormal());
@@ -184,7 +92,6 @@ namespace Perihelion::CrowdMeshes
 			TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
 			TVertexInstanceAttributesRef<FVector3f> Tangents = Attributes.GetVertexInstanceTangents();
 			TVertexInstanceAttributesRef<float> Signs = Attributes.GetVertexInstanceBinormalSigns();
-			const FPolygonGroupID Group = Description.PolygonGroups().GetFirstValidID();
 			const UE::AnimationCore::FBoneWeight HeldByHand(static_cast<FBoneIndexType>(Hand), 1.0f);
 
 			// The box's six faces, each a quad of its own corners so its edges stay sharp: the face out of the palm is
@@ -219,7 +126,7 @@ namespace Perihelion::CrowdMeshes
 						Tangents[Corners[Corner]] = U;
 						Signs[Corners[Corner]] = 1.0f;
 						UVs.Set(Corners[Corner], 0, FVector2f(0.5f + 0.5f * CornerU, 0.5f + 0.5f * CornerV));
-						UVs.Set(Corners[Corner], 1, FVector2f((static_cast<float>(bIsScreen ? ERegion::PhoneScreen : ERegion::PhoneBody) + 0.5f) / RegionScale, 0.5f));
+						UVs.Set(Corners[Corner], 1, FVector2f((static_cast<float>(bIsScreen ? EPersonRegion::PhoneScreen : EPersonRegion::PhoneBody) + 0.5f) / PersonRegionScale, 1.0f));
 					}
 
 					// Wound so the face looks along its normal.
@@ -230,48 +137,6 @@ namespace Perihelion::CrowdMeshes
 
 			return {};
 		}
-	}
-
-	ERegion RegionOfBone(const FStringView BoneName)
-	{
-		/**
-		 * Whether the bone's name starts with a limb's, whatever the case.
-		 */
-		const auto Starts = [BoneName](const TCHAR* Prefix) {
-			return BoneName.StartsWith(Prefix, ESearchCase::IgnoreCase);
-		};
-
-		if (Starts(TEXT("upperarm")))
-		{
-			return ERegion::UpperArm;
-		}
-
-		if (Starts(TEXT("lowerarm")))
-		{
-			return ERegion::Forearm;
-		}
-
-		if (Starts(TEXT("pelvis")) || Starts(TEXT("thigh")))
-		{
-			return ERegion::Bottom;
-		}
-
-		if (Starts(TEXT("calf")))
-		{
-			return ERegion::Calf;
-		}
-
-		if (Starts(TEXT("foot")) || Starts(TEXT("ball")))
-		{
-			return ERegion::Shoes;
-		}
-
-		if (Starts(TEXT("spine")) || Starts(TEXT("clavicle")) || Starts(TEXT("root")))
-		{
-			return ERegion::Top;
-		}
-
-		return ERegion::Skin;
 	}
 
 	FString MissingUsages(const UMaterial& Material)
@@ -330,47 +195,82 @@ namespace Perihelion::CrowdMeshes
 		return {};
 	}
 
-	TValueOrError<USkeletalMesh*, FString> Write(FGeneratorContext& Context, const FStringView Name, const USkeletalMesh& Body, USkeleton& Skeleton, UMaterialInterface& Material, const bool bHoldsPhone)
+	TValueOrError<USkeletalMesh*, FString> Write(
+		FGeneratorContext& Context, const FStringView Name, const UE::Geometry::FDynamicMesh3& Body, const FReferenceSkeleton& Bones, USkeleton& Skeleton, const TConstArrayView<UMaterialInterface*> Materials, const bool bHoldsPhone)
 	{
+		check(Materials.Num() == PersonSurfaceCount);
 		FMeshDescription Description;
+		FSkeletalMeshAttributes Attributes(Description);
+		Attributes.Register();
+		FDynamicMeshToMeshDescription Converter;
+		Converter.Convert(&Body, Description);
 
-		if (!Body.CloneMeshDescription(0, Description))
+		TArray<FSkeletalMaterial> Slots;
+
+		for (int32 Surface = 0; Surface < Materials.Num(); ++Surface)
 		{
-			return MakeError(FString::Printf(TEXT("The body %s has no mesh description for its first LOD."), *Body.GetPathName()));
-		}
+			const FName Slot = SlotNames[Surface];
+			Slots.Emplace(Materials[Surface], Slot, Slot);
 
-		const FReferenceSkeleton& Bones = Body.GetRefSkeleton();
-		PaintRegions(Description, Bones);
+			// The converter makes a group for every material id up to the highest, in their order.
+			if (!Description.IsPolygonGroupValid(FPolygonGroupID(Surface)))
+			{
+				Description.CreatePolygonGroupWithID(FPolygonGroupID(Surface));
+			}
+
+			Attributes.GetPolygonGroupMaterialSlotNames()[FPolygonGroupID(Surface)] = Slot;
+		}
 
 		if (bHoldsPhone)
 		{
-			if (const TOptional<FString> Error = AddPhone(Description, Bones, Body.GetPathName()))
+			if (const TOptional<FString> Error = AddPhone(Description, Bones, FPolygonGroupID(static_cast<int32>(EPersonSurface::Clothes)), Name))
 			{
 				return MakeError(*Error);
 			}
+		}
+
+		TArray<FPolygonGroupID> Empty;
+
+		for (const FPolygonGroupID Group : Description.PolygonGroups().GetElementIDs())
+		{
+			if (Description.GetNumPolygonGroupPolygons(Group) == 0)
+			{
+				Empty.Add(Group);
+			}
+		}
+
+		for (const FPolygonGroupID Group : Empty)
+		{
+			Description.DeletePolygonGroup(Group);
 		}
 
 		USkeletalMesh& Mesh = Context.NewAsset<USkeletalMesh>(CrowdAssets::Path(Name));
 		Mesh.PreEditChange(nullptr);
 		Mesh.SetRefSkeleton(Bones);
 		Mesh.CalculateInvRefMatrices();
-
-		TArray<FSkeletalMaterial> Materials;
-
-		for (const FSkeletalMaterial& Slot : Body.GetMaterials())
-		{
-			Materials.Add(FSkeletalMaterial(&Material, Slot.MaterialSlotName));
-		}
-
-		Mesh.SetMaterials(Materials);
+		Mesh.SetMaterials(Slots);
 
 		FSkeletalMeshLODInfo& Lod = Mesh.AddLODInfo();
 		Lod.ReductionSettings.NumOfTrianglesPercentage = 1.0f;
 		Lod.ReductionSettings.NumOfVertPercentage = 1.0f;
 		Lod.BuildSettings.bRecomputeNormals = false;
-		Lod.BuildSettings.bRecomputeTangents = false;
+		Lod.BuildSettings.bRecomputeTangents = true;
+		Lod.BuildSettings.bUseMikkTSpace = true;
+		// The surfaces' layouts are in metres, whose millimetres half precision loses.
+		Lod.BuildSettings.bUseFullPrecisionUVs = true;
 		Lod.BuildSettings.bOptimizeForInstancing = true;
-		Mesh.GetImportedModel()->LODModels.Add(new FSkeletalMeshLODModel);
+		FSkeletalMeshLODModel* const Model = new FSkeletalMeshLODModel;
+		int32 Section = 0;
+
+		for (const FPolygonGroupID Group : Description.PolygonGroups().GetElementIDs())
+		{
+			const EPersonSurface Surface = static_cast<EPersonSurface>(Slots.IndexOfByPredicate([&](const FSkeletalMaterial& Each) {
+				return Each.MaterialSlotName == Attributes.GetPolygonGroupMaterialSlotNames()[Group];
+			}));
+			Model->UserSectionsData.FindOrAdd(Section++).bVisibleInRayTracing = Surface != EPersonSurface::Hair && Surface != EPersonSurface::Lenses && Surface != EPersonSurface::Locks;
+		}
+
+		Mesh.GetImportedModel()->LODModels.Add(Model);
 		Mesh.CreateMeshDescription(0, MoveTemp(Description));
 		Mesh.CommitMeshDescription(0);
 		Mesh.SetSkeleton(&Skeleton);
@@ -380,7 +280,7 @@ namespace Perihelion::CrowdMeshes
 		Mesh.SetNaniteSettings(Nanite);
 
 		// The body's own bounds, grown to take in arms raised above the head and the jump.
-		FBox Bounds = Body.GetImportedBounds().GetBox();
+		FBox Bounds(Body.GetBounds());
 		Bounds.Max.Z += 60.0;
 		Bounds = Bounds.ExpandBy(FVector(20.0, 20.0, 0.0));
 		Mesh.SetImportedBounds(FBoxSphereBounds(Bounds));

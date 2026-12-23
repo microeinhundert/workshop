@@ -132,6 +132,28 @@ void FStageCameraSpec::Define()
 			}
 		});
 
+		// Who follows the camera, as the crowd does to draw the people near it in full, is told of a move once.
+		It(TEXT("tells of its move once it sees as wide as it will"), [this]() {
+			Stage->SetView({.View = EPerihelionView::Floor});
+			Stage->Tick(0.0f);
+
+			if (!TestNotNull(TEXT("The camera the player watches through"), Lens()))
+			{
+				return;
+			}
+
+			double Told = 0.0;
+			const FDelegateHandle Heard = Lens()->GetOwner()->GetRootComponent()->TransformUpdated.AddLambda([this, &Told](USceneComponent* /*Moved*/, EUpdateTransformFlags /*Flags*/, ETeleportType /*Teleport*/) {
+				Told = Lens()->GetHorizontalFieldOfView();
+			});
+			Stage->SetView({.View = EPerihelionView::FrontRow});
+			Stage->Tick(0.0f);
+			Lens()->GetOwner()->GetRootComponent()->TransformUpdated.Remove(Heard);
+
+			TestEqual(TEXT("The field of view as the move was told, degrees"), Told, static_cast<double>(Lens()->GetHorizontalFieldOfView()), 0.01);
+			TestTrue(FString::Printf(TEXT("The Front row's %.0f degrees across, over 90"), Told), Told > 90.0);
+		});
+
 		It(TEXT("is noisier at more gain, in the shadows above all: the Hall at ISO 8,000 over the Stage at 6,400 over the Floor at 3,200"), [this]() {
 			const FVector Floor = GrainFrom(EPerihelionView::Floor);
 			const FVector Deck = GrainFrom(EPerihelionView::Stage);

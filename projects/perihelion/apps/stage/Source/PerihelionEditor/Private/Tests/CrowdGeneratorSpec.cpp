@@ -1,15 +1,21 @@
 #include "Misc/AutomationTest.h"
 
 #include "Animation/Skeleton.h"
+#include "DynamicMesh/DynamicMeshAttributeSet.h"
+#include "DynamicMesh/DynamicVertexSkinWeightsAttribute.h"
 #include "Engine/SkeletalMesh.h"
 #include "HAL/FileManager.h"
 #include "Materials/Material.h"
 #include "UObject/Package.h"
 
 #include "Crowd/CrowdAnimation.h"
+#include "Crowd/CrowdCast.h"
 #include "Crowd/CrowdMeshes.h"
 #include "Crowd/CrowdReflection.h"
 #include "Crowd/CrowdSkeleton.h"
+#include "Crowd/People/FormMesher.h"
+#include "Crowd/People/FormShapes.h"
+#include "Crowd/People/PersonMesher.h"
 #include "Crowd/StandInRig.h"
 #include "Kernel/GeneratorContext.h"
 #include "Tests/TwoRuns.h"
@@ -48,29 +54,29 @@ static FString SpecFile(const TCHAR* Kind)
 }
 
 /**
- * The cast, a failure being the test's error.
+ * The cast's skeleton, a failure being the test's error.
  */
-TArray<Perihelion::CrowdCast::FBody> CastBodies()
+FReferenceSkeleton CastBones()
 {
-	TValueOrError<TArray<Perihelion::CrowdCast::FBody>, FString> Bodies = Perihelion::CrowdCast::Bodies();
+	TValueOrError<FReferenceSkeleton, FString> Bones = Perihelion::CrowdCast::Bones();
 
-	if (Bodies.HasError())
+	if (Bones.HasError())
 	{
-		AddError(Bodies.GetError());
+		AddError(Bones.GetError());
 
-		return {};
+		return FReferenceSkeleton();
 	}
 
-	return Bodies.StealValue();
+	return Bones.StealValue();
 }
 
 /**
  * Writes the crowd's skeleton of the cast under the Specs' name, as the `Crowd` step writes its own; null where it
  * fails, the failure being the test's error.
  */
-USkeleton* WriteSkeleton(Perihelion::FGeneratorContext& Run, const TConstArrayView<Perihelion::CrowdCast::FBody> Bodies)
+USkeleton* WriteSkeleton(Perihelion::FGeneratorContext& Run, const FReferenceSkeleton& Bones)
 {
-	const TValueOrError<Perihelion::CrowdSkeleton::FWritten, FString> Written = Perihelion::CrowdSkeleton::Write(Run, SpecName, Bodies);
+	const TValueOrError<Perihelion::CrowdSkeleton::FWritten, FString> Written = Perihelion::CrowdSkeleton::Write(Run, SpecName, Bones);
 
 	if (Written.HasError())
 	{
@@ -80,6 +86,27 @@ USkeleton* WriteSkeleton(Perihelion::FGeneratorContext& Run, const TConstArrayVi
 	}
 
 	return Written.GetValue().Skeleton;
+}
+
+/**
+ * A ball of skin on the head, which the head bone alone holds.
+ */
+static UE::Geometry::FDynamicMesh3 HeldBall(const FReferenceSkeleton& Bones)
+{
+	UE::Geometry::FDynamicMesh3 Mesh = Perihelion::FormMesher::Closed([](const FVector& Point) {
+		return Perihelion::FormShapes::Ball(Point, FVector(0.0, 0.0, 165.0), 10.0);
+	}, FBox(FVector(-12.0, -12.0, 153.0), FVector(12.0, 12.0, 177.0)), 1.0, 2000);
+	Mesh.Attributes()->SetNumUVLayers(2);
+	Mesh.Attributes()->EnableMaterialID();
+	UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute* const Weights = new UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute(&Mesh);
+	Mesh.Attributes()->AttachSkinWeightsAttribute(TEXT("Default"), Weights);
+
+	for (const int32 Vertex : Mesh.VertexIndicesItr())
+	{
+		Weights->SetValue(Vertex, UE::AnimationCore::FBoneWeights::Create({UE::AnimationCore::FBoneWeight(static_cast<FBoneIndexType>(Bones.FindBoneIndex(TEXT("head"))), 1.0f)}));
+	}
+
+	return Mesh;
 }
 
 END_DEFINE_SPEC(FCrowdGeneratorSpec)
@@ -97,14 +124,14 @@ void FCrowdGeneratorSpec::Define()
 		});
 
 		It(TEXT("is the same skeleton and mirror table byte for byte"), [this]() {
-			const TArray<CrowdCast::FBody> Bodies = CastBodies();
+			const FReferenceSkeleton Bones = CastBones();
 			const TArray<FString> Files = {SpecFile(TEXT("SK")), SpecFile(TEXT("MDT"))};
 
 			/**
 			 * Writes the skeleton and its mirror table in a run.
 			 */
-			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
-				WriteSkeleton(Run, Bodies);
+			const auto Write = [this, &Bones](FGeneratorContext& Run) {
+				WriteSkeleton(Run, Bones);
 			};
 
 			const TArray<TArray<uint8>> First = TwoRuns::SavedBytes(*this, Files, Write);
@@ -115,22 +142,24 @@ void FCrowdGeneratorSpec::Define()
 		});
 
 		It(TEXT("is the same crowd mesh byte for byte"), [this]() {
-			const TArray<CrowdCast::FBody> Bodies = CastBodies();
+			const FReferenceSkeleton Bones = CastBones();
 			const TArray<FString> Files = {SpecFile(TEXT("SKM"))};
 
 			/**
-			 * Writes the cast's first body as a crowd mesh with a phone in a run, a failure being the test's error.
+			 * Writes a ball held by the head as a crowd mesh with a phone in a run, a failure being the test's error.
 			 */
-			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
-				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
-				UMaterialInterface* const Material = Run.FindMaterial(TEXT("M_Crowd"));
+			const auto Write = [this, &Bones](FGeneratorContext& Run) {
+				USkeleton* const Skeleton = WriteSkeleton(Run, Bones);
+				UMaterialInterface* const Material = Run.FindMaterial(TEXT("M_CrowdClothes"));
 
-				if (!TestNotNull(TEXT("The crowd's material"), Material) || !Skeleton || Bodies.IsEmpty())
+				if (!TestNotNull(TEXT("The crowd's cloth"), Material) || !Skeleton)
 				{
 					return;
 				}
 
-				const TValueOrError<USkeletalMesh*, FString> Mesh = CrowdMeshes::Write(Run, FString::Printf(TEXT("SKM_%s"), SpecName), *Bodies[0].Mesh, *Skeleton, *Material, true);
+				TArray<UMaterialInterface*> Materials;
+				Materials.Init(Material, PersonSurfaceCount);
+				const TValueOrError<USkeletalMesh*, FString> Mesh = CrowdMeshes::Write(Run, FString::Printf(TEXT("SKM_%s"), SpecName), HeldBall(Bones), Bones, *Skeleton, Materials, true);
 
 				if (Mesh.HasError())
 				{
@@ -142,14 +171,14 @@ void FCrowdGeneratorSpec::Define()
 		});
 
 		It(TEXT("is the same clip byte for byte"), [this]() {
-			const TArray<CrowdCast::FBody> Bodies = CastBodies();
+			const FReferenceSkeleton Bones = CastBones();
 			const TArray<FString> Files = {SpecFile(TEXT("A"))};
 
 			/**
 			 * Writes a clip on the cast's skeleton in a run.
 			 */
-			const auto Write = [this, &Bodies](FGeneratorContext& Run) {
-				USkeleton* const Skeleton = WriteSkeleton(Run, Bodies);
+			const auto Write = [this, &Bones](FGeneratorContext& Run) {
+				USkeleton* const Skeleton = WriteSkeleton(Run, Bones);
 
 				if (!Skeleton)
 				{
@@ -157,9 +186,9 @@ void FCrowdGeneratorSpec::Define()
 				}
 
 				// A bob of the root over one beat: any motion does, the clip's identities are what is checked.
-				const FReferenceSkeleton& Bones = Skeleton->GetReferenceSkeleton();
-				WriteClip(Run, CrowdAssets::Path(FString::Printf(TEXT("A_%s"), SpecName)), *Skeleton, 1, [&Bones](const double Beat) {
-					TArray<FTransform> Pose = Bones.GetRefBonePose();
+				const FReferenceSkeleton& Written = Skeleton->GetReferenceSkeleton();
+				WriteClip(Run, CrowdAssets::Path(FString::Printf(TEXT("A_%s"), SpecName)), *Skeleton, 1, [&Written](const double Beat) {
+					TArray<FTransform> Pose = Written.GetRefBonePose();
 					Pose[0].AddToTranslation(FVector(0.0, 0.0, 5.0 * OnBeat(Beat)));
 
 					return Pose;
@@ -187,17 +216,6 @@ void FCrowdGeneratorSpec::Define()
 			{
 				TestTrue(*Error.GetValue(), Error->Contains(TEXT("SKM_WithoutNanite")) && Error->Contains(TEXT("NaniteSettings.bEnabled")));
 			}
-		});
-
-		It(TEXT("marks each bone's vertices with the part of the person it moves"), [this]() {
-			TestTrue(TEXT("The upper arm's twist"), CrowdMeshes::RegionOfBone(TEXT("upperarm_twist_01_l")) == CrowdMeshes::ERegion::UpperArm);
-			TestTrue(TEXT("The forearm"), CrowdMeshes::RegionOfBone(TEXT("lowerarm_r")) == CrowdMeshes::ERegion::Forearm);
-			TestTrue(TEXT("The thigh"), CrowdMeshes::RegionOfBone(TEXT("thigh_twist_01_r")) == CrowdMeshes::ERegion::Bottom);
-			TestTrue(TEXT("The calf"), CrowdMeshes::RegionOfBone(TEXT("calf_l")) == CrowdMeshes::ERegion::Calf);
-			TestTrue(TEXT("The toes"), CrowdMeshes::RegionOfBone(TEXT("ball_r")) == CrowdMeshes::ERegion::Shoes);
-			TestTrue(TEXT("The chest"), CrowdMeshes::RegionOfBone(TEXT("spine_05")) == CrowdMeshes::ERegion::Top);
-			TestTrue(TEXT("A finger"), CrowdMeshes::RegionOfBone(TEXT("index_02_l")) == CrowdMeshes::ERegion::Skin);
-			TestTrue(TEXT("The neck"), CrowdMeshes::RegionOfBone(TEXT("neck_01")) == CrowdMeshes::ERegion::Skin);
 		});
 
 		It(TEXT("needs a material for instanced skinned meshes, which the engine otherwise swaps for its default"), [this]() {

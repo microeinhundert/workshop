@@ -109,13 +109,11 @@ namespace
 				TestTrue(TEXT("Inside the barriers"), FrontOfHouse::Footprint().IsInsideOrOn(Person.Position));
 				TestEqual(TEXT("Their feet's height"), Person.Position.Y, Person.Position.Z > FrontOfHouse::RiserZ ? FrontOfHouse::RiserHeight : 0.0, 1e-9);
 				TestFalse(TEXT("A phone up"), Person.bHoldsPhone);
-				const double Eagerness = CrowdMotion::Character(CrowdMotion::TrackOf(Person, 0)).Eagerness;
-				CrowdLayout::FPerson Dancer = Person;
-				Dancer.bIsWorking = false;
+				const double Eagerness = CrowdMotion::Character(CrowdMotion::TracksOf(MakeArrayView(&Person, 1))[0]).Eagerness;
 
-				for (int32 Index = 0; Index < CrowdMotion::TracksPerBand; ++Index)
+				for (int32 Index = CrowdMotion::PhoneTracksPerBand; Index < CrowdMotion::TracksPerBand; ++Index)
 				{
-					const double Other = CrowdMotion::Character(CrowdMotion::TrackOf(Dancer, Index)).Eagerness;
+					const double Other = CrowdMotion::Character(CrowdMotion::BandOf(Person.Position.Z) * CrowdMotion::TracksPerBand + Index).Eagerness;
 					TestTrue(FString::Printf(TEXT("As calm as anyone empty-handed round them, %.2f against %.2f"), Eagerness, Other), Eagerness <= Other);
 				}
 
