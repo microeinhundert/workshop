@@ -1,5 +1,5 @@
-import { DecisionSchema, defineConfig, GIT_SAFETY, type HookInput, HookInputSchema, PUBLISHING } from '@microeinhundert/harness-kit';
-import { Array, Duration, Effect, Layer, Option, pipe, String } from '@microeinhundert/harness-kit/effect';
+import { type ConfigEntryInput, DecisionSchema, defineConfig, GIT_SAFETY, type HookInput, HookInputSchema, type PolicyEntryInput, PUBLISHING } from '@microeinhundert/harness-kit';
+import { Array, Duration, Effect, Function, Layer, Option, pipe, String, Tuple } from '@microeinhundert/harness-kit/effect';
 import { NodeChildProcessSpawner, NodeFileSystem, NodePath } from '@microeinhundert/harness-kit/effect/platform-node';
 import { ChildProcess, ChildProcessSpawner } from '@microeinhundert/harness-kit/effect/process';
 
@@ -15,14 +15,36 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
 const SHELL_SYNTAX = /[\n"$&'();<>\\`{|}]/u;
 
 /**
- * The command line a Bash call runs, trimmed; none for a call that runs none.
+ * A space or a tab, as a pattern's source: the blank between two words of one line, which a line break is not.
  */
-const commandLine = (input: HookInput) => {
+const BLANK = '[^\\S\\n]';
+
+/**
+ * Where a command starts on a line, as a pattern's source: at the line's start or after `;`, `&`, `|`, `(`, `{`, `!`
+ * or a line break, past the words that run the command after them (`if`, `then`, `time`, `env`, `xargs`) with their
+ * own options, the variables set in front of the program and the folders of the program's path.
+ */
+const COMMAND_START = `(?:^|[\\n;&|({!])${BLANK}*(?:(?:if|then|elif|else|while|until|do|time|exec|command|env|nohup|nice|sudo|caffeinate|npx|xargs)(?:${BLANK}+-[^\\s;&|]*)*${BLANK}+)*(?:[A-Za-z_]\\w*=[^\\s;&|]*${BLANK}+)*(?:[^\\s;&|({!]*/)?`;
+
+/**
+ * The longest command line the two Policies that search a line for a command read. Their patterns take time that
+ * grows with the square of a line's length in the worst case, and a hook that answers late answers nothing, so a
+ * longer line passes them unread; both fail open as it is.
+ */
+const READ_LIMIT = 10_000;
+
+/**
+ * The command line a Bash call runs, trimmed; none for a call that runs none, and for a line longer than the limit a
+ * caller sets.
+ */
+const commandLine = (input: HookInput, limit = Number.POSITIVE_INFINITY) => {
   if (!HookInputSchema.guards.PreToolUse(input)) {
     return Option.none<string>();
   }
 
-  return Option.map(input.toolInput.command, String.trim);
+  return Option.filter(Option.map(input.toolInput.command, String.trim), (line) => {
+    return line.length <= limit;
+  });
 };
 
 /**
@@ -34,6 +56,19 @@ const matchesAny = (patterns: readonly RegExp[]) => {
       return pattern.test(text);
     });
   };
+};
+
+/**
+ * The first capture of a pattern's match in a text; none where the pattern does not match or captured nothing.
+ */
+const firstCapture = (text: string, pattern: RegExp) => {
+  return pipe(
+    text,
+    String.match(pattern),
+    Option.flatMapNullishOr((match) => {
+      return match[1];
+    }),
+  );
 };
 
 /**
@@ -82,13 +117,7 @@ const mergedPullRequest = (line: string) => {
   }
 
   return Array.findFirst(CHECKABLE_MERGES, (pattern) => {
-    return pipe(
-      line,
-      String.match(pattern),
-      Option.flatMapNullishOr((match) => {
-        return match[1];
-      }),
-    );
+    return firstCapture(line, pattern);
   });
 };
 
@@ -99,13 +128,14 @@ const mergedPullRequest = (line: string) => {
 const BASE_BRANCH = /^base=(\S+)$/u;
 
 /**
- * How long a stopped `gh` gets to exit before it is killed, as `PROCESS_GRACE` of `@microeinhundert/effect-kit`, which
- * the configuration does not import: it loads only the kit's own Effect.
+ * How long a stopped `gh` or `git` gets to exit before it is killed, as `PROCESS_GRACE` of
+ * `@microeinhundert/effect-kit`, which the configuration does not import: it loads only the kit's own Effect.
  */
 const PROCESS_GRACE = Duration.seconds(1);
 
 /**
- * The processes of the `merge-target` Policy: Node's spawner, with the files and paths it needs.
+ * The processes of the `merge-target` and `worktree-stash` Policies: Node's spawner, with the files and paths it
+ * needs.
  */
 const PROCESSES = NodeChildProcessSpawner.layer.pipe(Layer.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)));
 
@@ -122,32 +152,31 @@ const withProcesses = <Success, Failure>(effect: Effect.Effect<Success, Failure,
 };
 
 /**
- * The branch GitHub says a pull request merges into; none when `gh` fails or answers anything else.
+ * What `gh` or `git` prints, trimmed, whatever status it exits with; it fails where the program cannot be started. It
+ * runs as a process of the configuration's own: `ghRun` and `gitRun` of `@microeinhundert/git` would load a second,
+ * unbundled Effect on every hook call.
  */
-const baseBranch = Effect.fnUntraced(function* (number: string) {
+const printed = Effect.fnUntraced(function* (program: 'gh' | 'git', parameters: readonly string[]) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-  const answer = ChildProcess.make('gh', ['api', `repos/${REPOSITORY}/pulls/${number}`, '--jq', '"base=" + .base.ref'], {
+  const answer = ChildProcess.make(program, parameters, {
     forceKillAfter: PROCESS_GRACE,
     stdin: 'ignore',
   });
 
-  return yield* childProcessSpawner.string(answer).pipe(
-    Effect.map((text) => {
-      return pipe(
-        text,
-        String.trim,
-        String.match(BASE_BRANCH),
-        Option.flatMapNullishOr((match) => {
-          return match[1];
-        }),
-      );
-    }),
-    Effect.orElseSucceed(() => {
-      return Option.none<string>();
-    }),
-  );
+  return yield* Effect.map(childProcessSpawner.string(answer), String.trim);
 }, withProcesses);
+
+/**
+ * The branch GitHub says a pull request merges into; none when `gh` cannot be started, fails or answers anything else.
+ * No answer needs no report of its own: the merge is refused for it, and the refusal says so.
+ */
+const baseBranch = (number: string) => {
+  // oxlint-disable-next-line house/no-raw-git-command -- the kit's own Effect only, as `printed` says
+  return Effect.map(Effect.orElseSucceed(printed('gh', ['api', `repos/${REPOSITORY}/pulls/${number}`, '--jq', '"base=" + .base.ref']), Function.constant('')), (text) => {
+    return firstCapture(text, BASE_BRANCH);
+  });
+};
 
 /**
  * A refused merge, with the one way on.
@@ -199,10 +228,22 @@ const mergeTargetDecision = Effect.fnUntraced(function* (input: HookInput) {
 });
 
 /**
- * Whether a command line is one the verifier may run, matched whole: the checks with no option that writes (`--fix`,
- * `-u`, `--write`), read-only git without `--output`, and the version of node.
+ * A folder the verifier may aim a command at, as a pattern's source: an absolute path with no `..` in it, so the
+ * checkout or worktree a check runs in is the one the command names.
  */
-const isListedVerifierCommand = matchesAny([/^npm run (?:-s )?(?:check|lint|typecheck|test|fmt:check|boundaries)(?: --(?: --filter(?:=\S+)?| [^\s-]\S*)*)?$/u, /^git (?:status|diff|log|show)(?: (?!--output)\S+)*$/u, /^node (?:-v|--version)$/u]);
+const VERIFIER_FOLDER = '/(?!\\S*\\.\\.)\\S*';
+
+/**
+ * Whether a command line is one the verifier may run, matched whole: a check with no option that writes (`--fix`,
+ * `-u`, `--write`), in the folder it runs from or the one `--prefix` names, among them the root check's background form
+ * (`check:agent`, then `check:agent -- wait`); read-only git without `--output`, there or in the folder `-C` names; and
+ * the version of node.
+ */
+const isListedVerifierCommand = matchesAny([
+  new RegExp(`^npm run (?:-s )?(?:check|check:agent|workspace:check|test:coverage|lint|typecheck|test|fmt:check|boundaries)(?: --prefix ${VERIFIER_FOLDER})?(?: --(?: --filter(?:=\\S+)?| [^\\s-]\\S*)*)?$`, 'u'),
+  new RegExp(`^git (?:-C ${VERIFIER_FOLDER} )?(?:status|diff|log|show)(?: (?!--output)\\S+)*$`, 'u'),
+  /^node (?:-v|--version)$/u,
+]);
 
 /**
  * Whether the verifier may run a command line: one listed command, with no shell syntax around it.
@@ -215,8 +256,8 @@ const isVerifierCommand = (line: string) => {
  * The verifier's refusal, whose reason lists the commands it may run.
  */
 const VERIFIER_REFUSAL = DecisionSchema.cases.Deny.make({
-  fix: 'Report the check to the main session instead of running it.',
-  reason: 'The verifier only runs, each alone: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but -s and -- before the arguments and the --filter of turbo among them; git status|diff|log|show, without --output; node -v.',
+  fix: 'Report the check to the orchestrator instead of running it.',
+  reason: 'The verifier runs only, each alone: npm run check|check:agent|workspace:check|test:coverage|lint|typecheck|test|fmt:check|boundaries (-s, --prefix /<folder>, arguments after --); git [-C /<folder>] status|diff|log|show without --output; node -v.',
 });
 
 /**
@@ -228,24 +269,167 @@ const verifierDecision = (input: HookInput) => {
 };
 
 /**
- * Whether a command line runs CommonJS: `node -p` or `--print`, an inline `node -e` or `--eval` that calls `require`
- * without `--input-type=module`, and `node` on a `.cjs` file.
+ * The body of a heredoc, with its opening line and its delimiter as the captures that stay: text a command reads, which
+ * it does not run. A heredoc a shell reads (`sh`, `bash`, `zsh`) keeps its body, since the shell runs it, and a
+ * here-string (`<<<`) is none.
  */
-const runsCommonJs = matchesAny([/\bnode\s+(?:\S+\s+)*?(?:-p|--print)\b/u, /\bnode\s+(?!(?:\S+\s+)*?--input-type=module)(?:\S+\s+)*?(?:-e|--eval)\s+\S*\brequire(?:\.resolve)?\s*\(/u, /\bnode\s+(?:\S+\s+)*?\S+\.cjs\b/u]);
+const HEREDOC_BODIES = /(?<!(?:^|[\n;&|(])\s*(?:ba|z)?sh\b[^\n]*)(?<!<)(<<-?\s*(["']?)([A-Za-z_]\w*)\2[^\n]*\n)[\s\S]*?\n[\t ]*\3(?=\n|$)/gu;
 
 /**
- * The refusal of a command that runs CommonJS, with the ES module form of the same command.
+ * The options of `node` in front of the one a form looks for, as a pattern's source: each starts with `-`, so the flag
+ * of a script's own arguments (`node serve.mjs -p 3000`) is never read as node's, and the ones that load a module
+ * (`-r`, `--import`) take the next word as their value.
  */
-const COMMONJS_REFUSAL = DecisionSchema.cases.Deny.make({
-  fix: "Run inline Node as `node --input-type=module -e '…'` (print with `console.log`, import with `await import('…')`, resolve with `import.meta.resolve('…')`), and write a script as `<file>.mjs`.",
-  reason: 'This command runs CommonJS, and the repository writes ES modules only.',
+const NODE_OPTIONS = `(?:(?:(?:-r|--require|--import|--loader|-C|--conditions)${BLANK}+[^\\s;&|-][^\\s;&|]*|-[^\\s;&|]*)${BLANK}+)*?`;
+
+/**
+ * A form in which a command runs CommonJS: its name, and its pattern, which starts where a command starts and holds
+ * the stretch of the line that shows the form as its first capture.
+ */
+const commonJsForm = (form: string, stretch: string) => {
+  return Tuple.make(form, new RegExp(`${COMMAND_START}(node${BLANK}+${stretch})`, 'u'));
+};
+
+/**
+ * The forms in which a command runs CommonJS: `node -p` or `--print`, an inline `node -e` or `--eval` whose script
+ * calls `require` or assigns `module.exports` without `--input-type=module`, and `node` on a `.cjs` file. Each stays
+ * within one command, so `mkdir -p` after a `node` call and a `node -p` inside a quoted search pattern are none of
+ * them.
+ */
+const COMMONJS_FORMS = [
+  commonJsForm('`node -p`', `${NODE_OPTIONS}(?:-pe?|--print)(?=[\\s="']|$)`),
+  commonJsForm('`require` or `module.exports` in an inline `node -e`', `(?![^\\n]*--input-type=module)${NODE_OPTIONS}(?:-e|--eval)[\\s=]+(?:(["'])(?:(?!\\2)[\\s\\S])*?|\\S*?)\\b(?:require(?:\\.resolve)?\\s*\\(|module\\.exports\\b)`),
+  commonJsForm('`node` on a `.cjs` file', `${NODE_OPTIONS}[^\\s;&|-][^\\s;&|]*\\.cjs(?=[\\s;&|)"']|$)`),
+];
+
+/**
+ * How much of the line a refusal quotes.
+ */
+const QUOTED_STRETCH = 120;
+
+/**
+ * The refusal of a command line that runs CommonJS, which names the form, the stretch of the line that shows it and
+ * the ES module form of the same command; none for a line that runs none. A heredoc's body is left out of the reading.
+ */
+const commonJsRefusalOf = (line: string) => {
+  const run = pipe(line, String.replaceAll(HEREDOC_BODIES, '$1$3'));
+
+  return Array.findFirst(COMMONJS_FORMS, ([form, pattern]) => {
+    return Option.map(firstCapture(run, pattern), (stretch) => {
+      return DecisionSchema.cases.Deny.make({
+        fix: "Run inline Node as `node --input-type=module -e '…'` (print with `console.log`, import with `await import('…')`, resolve with `import.meta.resolve('…')`), and write a script as `<file>.mjs`.",
+        reason: `This command runs CommonJS (${form}, at \`${pipe(stretch, String.slice(0, QUOTED_STRETCH))}\`), and the repository writes ES modules only.`,
+      });
+    });
+  });
+};
+
+/**
+ * Refuses a Bash command that runs CommonJS (AGENTS.md, "ES modules only"), naming the part that does; every other
+ * call passes.
+ */
+const esModuleCommandDecision = (input: HookInput) => {
+  return pipe(commandLine(input, READ_LIMIT), Option.flatMap(commonJsRefusalOf), Option.getOrElse(Function.constant(ALLOW)), Effect.succeed);
+};
+
+/**
+ * The line up to its first command that changes the stash: `git stash`, behind any of git's own options, in every form
+ * but the four that leave the stash as it is (`list`, `show`, `apply`, `create`). So a form git adds later is refused
+ * until it is listed here.
+ */
+const STASHES = new RegExp(`^[\\s\\S]*?${COMMAND_START}git(?:${BLANK}+-[^\\s;&|]+(?:${BLANK}+[^\\s;&|-][^\\s;&|]*)?)*?${BLANK}+stash(?!${BLANK}+(?:list|show|apply|create)\\b)(?=[\\s;&|)]|$)`, 'u');
+
+/**
+ * The folders that decide where such a command runs, each a match, in the line up to it: the folder of every `cd` and
+ * `pushd` in front of it, and the one each `-C` of the command itself names (a `-C` with no command's end after it).
+ */
+const STASH_FOLDERS = new RegExp(`(?<=(?:${COMMAND_START}(?:cd|pushd)|${BLANK}(?=-C[^\\n;&|]*$)-C)${BLANK}+["']?)[^\\s;&|"']+`, 'gu');
+
+/**
+ * The refusal of a stash in a linked worktree, with the two ways on.
+ */
+const STASH_REFUSAL = DecisionSchema.cases.Deny.make({
+  fix: 'Shelve the work as a commit on a scratch branch (`git switch -c <branch>-shelf`, commit, switch back), and take an entry back with `git stash apply <hash>`, which keeps it.',
+  reason: 'Every worktree of the repository shares one stash, so an entry made here is the next one another agent pops, and a pop here takes whichever entry is on top.',
 });
 
 /**
- * Refuses a Bash command that runs CommonJS (AGENTS.md, "ES modules only"); every other call passes.
+ * What git answers in a linked worktree when asked for its git dir and the repository's common one: two absolute
+ * folders, one per line, that differ.
  */
-const esModuleCommandDecision = (input: HookInput) => {
-  return Effect.succeed(Option.exists(commandLine(input), runsCommonJs) ? COMMONJS_REFUSAL : ALLOW);
+const LINKED_WORKTREE = /^(\/[^\n]*)\n(?!\1$)\/[^\n]*$/u;
+
+/**
+ * Whether git runs in a linked worktree when moved through folders, each named from the one before, as `git -C`
+ * reads them in a row. False where git answers anything else: in the main checkout, outside a repository, for a folder
+ * that is not there, and from a git older than 2.31, which does not know `--path-format`. It fails where git cannot be
+ * started.
+ */
+const isLinkedWorktree = (folders: readonly string[]) => {
+  // oxlint-disable-next-line house/no-raw-git-command -- the kit's own Effect only, as `printed` says
+  return Effect.map(printed('git', ['-C', ...Array.intersperse(folders, '-C'), 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir']), (text) => {
+    return LINKED_WORKTREE.test(text);
+  });
+};
+
+/**
+ * Refuses a Bash command that changes the stash in a linked worktree (AGENTS.md, "Shelving work"): the folder the call
+ * runs in, moved on through each `cd` in front of the command and each `-C` of it. In the main checkout, and where git
+ * does not say (a folder written with `~` or a variable among them), the call passes, as every other call does; a git
+ * that cannot be started is the Policy's own failure, which the kit reports and lets pass.
+ */
+const worktreeStashDecision = Effect.fnUntraced(function* (input: HookInput) {
+  const stash = Option.flatMap(commandLine(input, READ_LIMIT), String.match(STASHES));
+
+  if (Option.isNone(stash)) {
+    return ALLOW;
+  }
+
+  const folders = pipe(stash.value[0], String.match(STASH_FOLDERS), Option.getOrElse(Array.empty<string>));
+
+  if (yield* isLinkedWorktree([input.cwd, ...folders])) {
+    return STASH_REFUSAL;
+  }
+
+  return ALLOW;
+});
+
+/**
+ * A Policy written in this file, as `defineConfig` types it.
+ */
+type OwnPolicy = Exclude<ConfigEntryInput, PolicyEntryInput>;
+
+/**
+ * A Policy of this file that answers a Bash call before it runs: its id, whether a failure of its own refuses the call
+ * (`closed`) or lets it pass (`open`), and its answer. Each gets the ten seconds the slowest of them needs, the one
+ * that asks GitHub.
+ */
+const bashPolicy = (id: OwnPolicy['id'], failMode: OwnPolicy['failMode'], run: OwnPolicy['run']): OwnPolicy => {
+  return {
+    events: ['PreToolUse'],
+    failMode,
+    id,
+    run,
+    timeout: Duration.seconds(10),
+    tools: ['Bash'],
+  };
+};
+
+/**
+ * A Policy of the kit, under its constructor's name and with its default options.
+ */
+const kitPolicy = <Name extends PolicyEntryInput['use']>(name: Name) => {
+  return {
+    id: name,
+    use: name,
+  };
+};
+
+/**
+ * The base a stop check diffs the branch from: where it left `origin/main`.
+ */
+const MAIN_MERGE_BASE = {
+  mergeBase: 'origin/main',
 };
 
 /**
@@ -331,16 +515,20 @@ const RELEASE_CHECK = 'MICROEINHUNDERT_SOURCE=true node projects/release-kit/pac
  *   sync adds its own deny rules for this file, the settings and the kit's state.
  * - A merge of a pull request passes only as one plain command that names its number, and only when GitHub says it
  *   merges into a branch other than `main` (`merge-target`): a merge into `main` is the owner's.
- * - The `verifier` agent runs only its checks, read-only git and `node -v` (`verifier-commands`), since permission
- *   rules apply to every agent alike.
- * - A Bash command that runs CommonJS (`node -p`, `require` in an inline `node -e`, a `.cjs` file) is refused
- *   (`es-module-commands`): the repository writes ES modules only.
+ * - The `verifier` agent runs only its checks, read-only git and `node -v`, in the checkout it runs from or the folder
+ *   the command names (`verifier-commands`), since permission rules apply to every agent alike.
+ * - A Bash command that runs CommonJS (`node -p`, `require` in an inline `node -e`, a `.cjs` file) is refused, with the
+ *   part of the line that does (`es-module-commands`): the repository writes ES modules only.
+ * - A Bash command that changes the stash in a linked worktree is refused, also behind a `cd` into one
+ *   (`worktree-stash`): every worktree shares one stash.
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
  *   packages it would load from another checkout (`@microeinhundert/*` and the kit's own
  *   `@microeinhundert/harness-kit`) and, in a worktree, for a stale base and a full disk. A subagent started in a
  *   worktree, which gets no session start, gets the same two checks once, at its first Bash or editing call there.
  * - A worktree agent's call of the CodeGraph MCP tool, whose server serves the main checkout, must name the worktree
  *   as `projectPath`; the worktree gets its own index, built in the background or synced before the call.
+ * - After a Bash call that changed tracked files through an interpreter, a stream editor or a redirection, the agent
+ *   is told which, and to edit them with the Edit and Write tools (`shell-edits`).
  * - At a stop, a session that changed harness-kit's public surface but not its docs is reminded to update them, once
  *   for each state of the change.
  * - At a stop, a branch that changed a workspace a release-kit target ships, since it left `origin/main`, runs
@@ -351,52 +539,21 @@ export default defineConfig({
     deny: [...Array.difference(GIT_SAFETY, MERGE_RULES), ...PUBLISHING],
   },
   policies: [
+    bashPolicy('merge-target', 'closed', mergeTargetDecision),
     {
-      events: ['PreToolUse'],
-      failMode: 'closed',
-      id: 'merge-target',
-      run: mergeTargetDecision,
-      timeout: Duration.seconds(10),
-      tools: ['Bash'],
-    },
-    {
+      ...bashPolicy('verifier-commands', 'closed', verifierDecision),
       agentTypes: ['verifier'],
-      events: ['PreToolUse'],
-      failMode: 'closed',
-      id: 'verifier-commands',
-      run: verifierDecision,
-      timeout: Duration.seconds(1),
-      tools: ['Bash'],
     },
-    {
-      events: ['PreToolUse'],
-      failMode: 'open',
-      id: 'es-module-commands',
-      run: esModuleCommandDecision,
-      timeout: Duration.seconds(1),
-      tools: ['Bash'],
-    },
-    {
-      id: 'codegraph',
-      use: 'codegraph',
-    },
-    {
-      id: 'workspace-links',
-      use: 'workspace-links',
-    },
-    {
-      id: 'worktree-health',
-      use: 'worktree-health',
-    },
+    bashPolicy('es-module-commands', 'open', esModuleCommandDecision),
+    bashPolicy('worktree-stash', 'open', worktreeStashDecision),
+    kitPolicy('codegraph'),
+    kitPolicy('workspace-links'),
+    kitPolicy('worktree-health'),
+    kitPolicy('shell-edits'),
     {
       id: 'harness-kit-docs',
       options: {
-        diffBase: [
-          'session-start',
-          {
-            mergeBase: 'origin/main',
-          },
-        ],
+        diffBase: ['session-start', MAIN_MERGE_BASE],
         run: HARNESS_KIT_DOCS_CHECK,
         when: 'always',
         whenChanged: HARNESS_KIT_SOURCE_FILES,
@@ -406,11 +563,7 @@ export default defineConfig({
     {
       id: 'release-changesets',
       options: {
-        diffBase: [
-          {
-            mergeBase: 'origin/main',
-          },
-        ],
+        diffBase: [MAIN_MERGE_BASE],
         run: RELEASE_CHECK,
         when: 'always',
         whenChanged: RELEASED_FILES,
