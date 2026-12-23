@@ -134,7 +134,8 @@ const comparedMoments = (log: string) => {
 };
 
 /**
- * How a run's log differs from one line for each moment the run asked for.
+ * How a run's log differs from one line for each moment the run asked for. A moment may stand in two of the lists, on
+ * purpose: whether it was asked for and whether it occurs more than once are different questions.
  */
 interface Miscount {
   readonly missing: readonly string[];
@@ -174,12 +175,14 @@ const clauseAbout = (moments: readonly string[], clause: (named: string) => stri
  */
 const miscounted = (comparisons: number, { missing, repeated, unasked }: Miscount) => {
   const line = `line ("The lights' reaches at …")`;
+  // With as many lines as moments or more, a missing one was logged under another name.
+  const cause = comparisons < REACH_MOMENTS.length ? ' The game ended early, or an answer never came back from the graphics card.' : '';
 
   return Array.join(
     [
       `The run did not compare exactly its ${REACH_MOMENTS.length} moments, each once: its log holds ${counted(comparisons, 'comparison')}.`,
       ...clauseAbout(missing, (named) => {
-        return `Its log holds no ${line} for ${named}. The game ended early, or an answer never came back from the graphics card.`;
+        return `Its log holds no ${line} for ${named}.${cause}`;
       }),
       ...clauseAbout(unasked, (named) => {
         return `Its log holds a ${line} for ${named}, which the run did not ask for.`;

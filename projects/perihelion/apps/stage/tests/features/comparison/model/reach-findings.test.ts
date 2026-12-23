@@ -39,14 +39,22 @@ describe('requireReachReport', () => {
     {
       lines: [...Array.drop(COMPARED_LINES, 1), comparedLine('Floor, 4.02 s')],
       message:
-        'The run did not compare exactly its 30 moments, each once: its log holds 30 comparisons. Its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. The game ended early, or an answer never came back from the graphics card. Its log holds a line ("The lights\' reaches at …") for Floor, 4.02 s, which the run did not ask for. Run it again.',
+        'The run did not compare exactly its 30 moments, each once: its log holds 30 comparisons. Its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. Its log holds a line ("The lights\' reaches at …") for Floor, 4.02 s, which the run did not ask for. Run it again.',
       name: 'the show stood at another moment than the run asked for',
     },
     {
       lines: [...Array.drop(COMPARED_LINES, 1), comparedLine('Crane, 5.50 s')],
       message:
-        'The run did not compare exactly its 30 moments, each once: its log holds 30 comparisons. Its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. The game ended early, or an answer never came back from the graphics card. Its log holds more than one line ("The lights\' reaches at …") for Crane, 5.50 s. Run it again.',
+        'The run did not compare exactly its 30 moments, each once: its log holds 30 comparisons. Its log holds no line ("The lights\' reaches at …") for Floor, 4.00 s. Its log holds more than one line ("The lights\' reaches at …") for Crane, 5.50 s. Run it again.',
       name: 'one moment left no line and another left two',
+    },
+    {
+      lines: Array.flatMap(Array.range(1, 10), () => {
+        return Array.map(['Floor, 4.00 s', 'Crane, 4.00 s', 'Hall, 4.00 s'], comparedLine);
+      }),
+      message:
+        'The run did not compare exactly its 30 moments, each once: its log holds 30 comparisons. Its log holds no line ("The lights\' reaches at …") for Crane, 5.50 s; Hall, 7.00 s; Floor, 8.50 s; Crane, 10.00 s; Hall, 11.50 s; Floor, 13.00 s; Crane, 14.50 s; Hall, 16.00 s; Floor, 17.50 s; Crane, 19.00 s; Hall, 20.50 s; Floor, 22.00 s; Crane, 23.50 s; Hall, 25.00 s; Floor, 26.50 s; Crane, 28.00 s; Hall, 29.50 s; Floor, 31.00 s; Crane, 32.50 s; Hall, 34.00 s; Floor, 35.50 s; Crane, 37.00 s; Hall, 38.50 s; Floor, 40.00 s; Crane, 41.50 s; Hall, 43.00 s; Floor, 44.50 s; Crane, 46.00 s; Hall, 47.50 s. Its log holds a line ("The lights\' reaches at …") for Crane, 4.00 s; Hall, 4.00 s, which the run did not ask for. Its log holds more than one line ("The lights\' reaches at …") for Floor, 4.00 s; Crane, 4.00 s; Hall, 4.00 s. Run it again.',
+      name: 'the show stood still at its first moment for the whole run',
     },
   ])('fails with ReachesIncomplete where $name', ({ lines, message }) => {
     assertFailure(
