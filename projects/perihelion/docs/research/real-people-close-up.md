@@ -2,7 +2,7 @@
 
 Research for the acceptance box "Research before design" of issue #2671 (a simpler crowd for the headset whose people still look real, close up included). The question: what makes a rendered person at one to three metres read as real or as a mannequin under coloured show light, and what Unreal Engine 5.9 offers for each point at a cost a headset can pay. The points are the skin's shading, the eyes, the hair, the cloth, the pose and its motion, variety between neighbours and hands; a further point, shadow and occlusion on and between people, came out of the code and is added as the eighth.
 
-Written 2026-12-23, before the crowd was rebuilt (decision 20 of the [design sheet](../rebuild-plan.md)); [what was then measured](#measured-on-the-stage) stands first. It builds on [realistic-crowd-and-performer.md](realistic-crowd-and-performer.md) (where realistic people can come from, and the crowd runtime) and [stage-on-vision-pro.md](stage-on-vision-pro.md) (the headset's limits), and repeats from them only what the argument needs.
+Written 2026-12-23, before the crowd was rebuilt (decision 22 of the [design sheet](../rebuild-plan.md)); [what was then measured](#measured-on-the-stage) stands first. It builds on [realistic-crowd-and-performer.md](realistic-crowd-and-performer.md) (where realistic people can come from, and the crowd runtime) and [stage-on-vision-pro.md](stage-on-vision-pro.md) (the headset's limits), and repeats from them only what the argument needs.
 
 ## Sources and method
 

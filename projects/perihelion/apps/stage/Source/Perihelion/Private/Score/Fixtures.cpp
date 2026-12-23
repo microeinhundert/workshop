@@ -7,6 +7,7 @@
 #include "Score/BeamLook.h"
 #include "Score/Envelope.h"
 #include "Score/JetLight.h"
+#include "Score/KeyLight.h"
 #include "Score/Phrasing.h"
 #include "Score/ScoreSteps.h"
 #include "Score/Wheels.h"
@@ -116,6 +117,11 @@ namespace Perihelion::Score
 		const double CarrierTilt = Carrier != nullptr ? Carrier->Tilt : 0.0;
 		const double Travel = Carrier != nullptr ? Carrier->Travel : 0.0;
 		const FVector PlanPosition = PlanPositionOf(Fixture, Carrier);
+
+		if (LightsThePerformer(Fixture))
+		{
+			return KeyLightAt(State, Fixture, PlanPosition, CarrierTilt);
+		}
 
 		// The act's look, on its way from the act before where the score crosses between two.
 		const FBeamLook Entering = ActLook(State, Change.Entering, Fixture, Travel);

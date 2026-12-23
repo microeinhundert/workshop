@@ -19,6 +19,7 @@
 #include "Capture/RenderedSize.h"
 #include "Hall/WorkingLightPart.h"
 #include "Image/CameraLens.h"
+#include "Image/SensorNoise.h"
 #include "LightReach.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
@@ -389,7 +390,9 @@ void APerihelionStage::PlaceCamera()
 	const FPerihelionViewCommand& ViewCommand = Desk->View();
 	FViewPose Pose = Views::At(ViewCommand.View, Frame.Show.Clock.Act, Desk->Seconds(), ViewCommand.Zoom, ViewCommand.Yaw, ViewCommand.Pitch);
 	Pose.Position = Frame.Cameras[static_cast<int32>(ViewCommand.View)];
-	CameraLens::Expose(*Camera->GetCineCameraComponent(), ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]));
+	const FCameraExposure Exposure = ViewExposure::Opened(ViewCommand.View, Frame.OpenStops[static_cast<int32>(ViewCommand.View)]);
+	CameraLens::Expose(*Camera->GetCineCameraComponent(), Exposure);
+	CameraLens::Grain(*Camera->GetCineCameraComponent(), ViewExposure::IsPerson(ViewCommand.View) ? SensorNoise::OfAnEye() : SensorNoise::At(Exposure.Iso));
 	const double Aspect = ScreenAspect(*GetWorld());
 
 	if (CameraPlacement.IsSet() && CameraPlacement->Key == Pose && CameraPlacement->Value == Aspect)

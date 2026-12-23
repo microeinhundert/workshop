@@ -25,6 +25,113 @@ namespace
 	{
 		return FMath::RadiansToDegrees(2.0 * FMath::Atan(Lens.SensorHeight / 2.0 / Lens.FocalLength));
 	}
+
+	/**
+	 * How near its mark a held crane stands, metres: what the hand on its arm lets it wander, 0.3° from the stage.
+	 */
+	constexpr double MarkTolerance = 0.25;
+
+	/**
+	 * How near its framing a held crane looks, degrees: what the hand on its head lets it wander.
+	 */
+	constexpr double FramingTolerance = 0.3;
+
+	/**
+	 * The frame the crane is followed in, seconds: a 60p picture's.
+	 */
+	constexpr double CraneStep = 1.0 / 60.0;
+
+	/**
+	 * One of the crane's holds as the design sheet has them (`projects/perihelion/docs/rebuild-plan.md`).
+	 */
+	struct FCraneMark
+	{
+		/**
+		 * A moment in the middle of the hold, seconds of the show.
+		 */
+		double Seconds = 0.0;
+
+		/**
+		 * Where the camera stands across the stage, metres.
+		 */
+		double Across = 0.0;
+
+		/**
+		 * How high it stands, metres.
+		 */
+		double Up = 0.0;
+	};
+
+	/**
+	 * The holds, in the show's order.
+	 */
+	constexpr FCraneMark CraneMarks[] = {{14.4, 6.5, 12.4}, {30.4, 11.5, 6.4}, {45.4, -3.0, 10.4}, {56.6, -12.0, 12.8}, {70.6, -1.0, 8.2}, {82.2, -8.5, 11.4}, {89.6, -9.5, 9.0}};
+
+	/**
+	 * The crane's camera at a moment of the show, seconds.
+	 */
+	Perihelion::FViewPose CraneAt(const double Seconds)
+	{
+		return Perihelion::Views::At(EPerihelionView::Crane, Seconds < 60.0 ? 0 : 4, Seconds, 1.0, 0.0, 0.0);
+	}
+
+	/**
+	 * How the crane goes through a show.
+	 */
+	struct FCraneRun
+	{
+		/**
+		 * How often it comes to a hold: slower than a slow walk's fifth, 0.2 m a second, for two seconds and more.
+		 */
+		int32 Holds = 0;
+
+		/**
+		 * The share of the show it travels for, 0 to 1.
+		 */
+		double TravelShare = 0.0;
+
+		/**
+		 * The fastest it goes, metres a second.
+		 */
+		double Fastest = 0.0;
+
+		/**
+		 * The hardest it starts, stops or turns, metres a second squared.
+		 */
+		double Hardest = 0.0;
+	};
+
+	/**
+	 * Follows the crane through a show, frame by frame, and on into the next until its first move, which the hold over
+	 * the end belongs to.
+	 */
+	FCraneRun RunCrane()
+	{
+		constexpr int32 Frames = 90 * 60;
+		FCraneRun Run;
+		FVector Before = CraneAt(-CraneStep + 90.0).Position;
+		FVector Here = CraneAt(0.0).Position;
+		int32 HeldFrames = 0;
+		int32 TravelFrames = 0;
+
+		for (int32 Frame = 1; Frame <= Frames + 180; ++Frame)
+		{
+			const FVector Next = CraneAt(FMath::Fmod(Frame * CraneStep, 90.0)).Position;
+			const double Speed = FVector::Distance(Here, Next) / CraneStep;
+			Run.Fastest = FMath::Max(Run.Fastest, Speed);
+			Run.Hardest = FMath::Max(Run.Hardest, (Next - 2.0 * Here + Before).Size() / FMath::Square(CraneStep));
+			HeldFrames = Speed < 0.2 ? HeldFrames + 1 : 0;
+			// Two seconds held, counted once a hold: the one the show opens on is the last one's.
+			Run.Holds += HeldFrames == 120 && Frame > 240 ? 1 : 0;
+			TravelFrames += Speed >= 0.2 && Frame <= Frames ? 1 : 0;
+			Before = Here;
+			Here = Next;
+		}
+
+		Run.TravelShare = static_cast<double>(TravelFrames) / Frames;
+
+		return Run;
+	}
 }
 
 /**
@@ -93,13 +200,6 @@ void FViewsSpec::Define()
 			TestEqual(TEXT("Open field of view"), Open.VerticalFieldOfView, 65.0, TenthOfDegree);
 		});
 
-		It(TEXT("sways the crane across and up while it keeps facing the stage's centre"), [this]() {
-			const FViewPose Pose = Views::At(EPerihelionView::Crane, 0, 10.0, 1.0, 0.0, 0.0);
-
-			TestTrue(TEXT("Position"), Pose.Position.Equals(FVector(12.892, 8.001, 42.0), 0.001));
-			TestEqual(TEXT("Yaw"), Pose.Yaw, 17.06, TenthOfDegree);
-		});
-
 		It(TEXT("drops the Booth view toward the performer as it zooms in"), [this]() {
 			const FViewPose Wide = Views::At(EPerihelionView::Booth, 0, 0.0, 1.0, 0.0, 0.0);
 			const FViewPose Close = Views::At(EPerihelionView::Booth, 0, 0.0, 2.0, 0.0, 0.0);
@@ -119,45 +219,62 @@ void FViewsSpec::Define()
 			TestEqual(TEXT("Up"), Views::At(EPerihelionView::Floor, 0, 0.0, 1.0, 0.0, 300.0).Pitch, 89.0, TenthOfDegree);
 			TestEqual(TEXT("Down"), Views::At(EPerihelionView::Floor, 0, 0.0, 1.0, 0.0, -300.0).Pitch, -89.0, TenthOfDegree);
 		});
+	});
 
-		It(TEXT("frames the stage from where the crane has swayed to at act 0 beat 4.5 and act 2 beat 68.5"), [this]() {
-			/**
-			 * Where the design has the crane's camera at one of those moments, in the stage plan.
-			 */
-			struct FReferenceCrane
+	Describe(TEXT("The Crane"), [this]() {
+		It(TEXT("stands on the design's mark in each of its holds, level and looking at the stage's centre"), [this]() {
+			for (const FCraneMark& Mark : CraneMarks)
 			{
-				/**
-				 * The act of the moment.
-				 */
-				int32 Act;
+				const FViewPose Pose = CraneAt(Mark.Seconds);
+				const double ToCentre = FMath::RadiansToDegrees(FMath::Atan2(Pose.Position.X, Pose.Position.Z));
 
-				/**
-				 * The show time, seconds.
-				 */
-				double Seconds;
-
-				/**
-				 * Where the camera stands, metres.
-				 */
-				FVector Position;
-
-				/**
-				 * The direction it looks in, of length 1 to the digits given.
-				 */
-				FVector Forward;
-			};
-
-			for (const FReferenceCrane& Reference : {FReferenceCrane{0, 2.109375, FVector(4.5625, 12.6538, 42.0), FVector(-0.107993, 0.005000, -0.994139)}, FReferenceCrane{2, 32.109375, FVector(-9.5455, 11.3555, 42.0), FVector(0.221620, 0.005000, -0.975120)}})
-			{
-				const FTransform Placement = Views::Placement(Views::At(EPerihelionView::Crane, Reference.Act, Reference.Seconds, 1.0, 0.0, 0.0));
-				const FVector Forward = Placement.GetRotation().GetForwardVector();
-				const FVector Expected = StageSpace::Direction(Reference.Forward.GetSafeNormal());
-				const double OffDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Forward | Expected, -1.0, 1.0)));
-
-				TestTrue(FString::Printf(TEXT("At %.3f s the crane stands within a centimetre of its path"), Reference.Seconds), Placement.GetLocation().Equals(StageSpace::Position(Reference.Position), 1.0));
-				TestTrue(FString::Printf(TEXT("At %.3f s the crane looks %.3f degrees off its aim"), Reference.Seconds, OffDegrees), OffDegrees <= TenthOfDegree);
-				TestEqual(FString::Printf(TEXT("At %.3f s the crane is level"), Reference.Seconds), Placement.Rotator().Roll, 0.0, TenthOfDegree);
+				TestTrue(FString::Printf(TEXT("At %.1f s it stands at %s"), Mark.Seconds, *Pose.Position.ToCompactString()), Pose.Position.Equals(FVector(Mark.Across, Mark.Up, 42.0), MarkTolerance));
+				TestEqual(FString::Printf(TEXT("At %.1f s its turn"), Mark.Seconds), Pose.Yaw, ToCentre, FramingTolerance);
+				TestEqual(FString::Printf(TEXT("At %.1f s its tilt"), Mark.Seconds), Pose.Pitch, 0.29, FramingTolerance);
+				TestEqual(FString::Printf(TEXT("At %.1f s its roll"), Mark.Seconds), Views::Placement(Pose).Rotator().Roll, 0.0, TenthOfDegree);
 			}
+		});
+
+		It(TEXT("is flown in moves that begin, travel, land and hold: seven a show, each held for two seconds and more, and it travels for most of the time"), [this]() {
+			const FCraneRun Run = RunCrane();
+
+			TestEqual(TEXT("Holds in a show"), Run.Holds, 7);
+			TestTrue(FString::Printf(TEXT("It travels for %.0f%% of the show"), 100.0 * Run.TravelShare), Run.TravelShare >= 0.6);
+		});
+
+		It(TEXT("starts and stops as a hand moves a counterweighted arm: at most 2.2 m a second, and a tenth of its weight to push it"), [this]() {
+			const FCraneRun Run = RunCrane();
+
+			TestTrue(FString::Printf(TEXT("%.2f m/s at most"), Run.Fastest), Run.Fastest <= 2.2);
+			TestTrue(FString::Printf(TEXT("%.2f m/s² at most"), Run.Hardest), Run.Hardest <= 1.2);
+		});
+
+		It(TEXT("is never still as a tripod is while it holds, and never shaken: the picture wanders by a pixel or two of a thousand lines"), [this]() {
+			for (const FCraneMark& Mark : CraneMarks)
+			{
+				double Least = TNumericLimits<double>::Max();
+				double Most = -TNumericLimits<double>::Max();
+
+				for (double Seconds = Mark.Seconds - 1.0; Seconds <= Mark.Seconds + 1.0; Seconds += CraneStep)
+				{
+					const FViewPose Pose = CraneAt(Seconds);
+					const double Turn = Pose.Yaw - FMath::RadiansToDegrees(FMath::Atan2(Pose.Position.X, Pose.Position.Z));
+					Least = FMath::Min(Least, Turn);
+					Most = FMath::Max(Most, Turn);
+				}
+
+				// A degree is 20 of a thousand lines.
+				TestTrue(FString::Printf(TEXT("At %.1f s it wanders by %.3f degrees"), Mark.Seconds, Most - Least), FMath::IsWithinInclusive(Most - Least, 0.02, 0.3));
+			}
+		});
+
+		It(TEXT("stands where it started when the show starts over"), [this]() {
+			const FViewPose End = CraneAt(90.0 - 1e-6);
+			const FViewPose Start = CraneAt(0.0);
+
+			TestTrue(TEXT("Position"), End.Position.Equals(Start.Position, 0.001));
+			TestEqual(TEXT("Turn"), End.Yaw, Start.Yaw, 0.001);
+			TestEqual(TEXT("Tilt"), End.Pitch, Start.Pitch, 0.001);
 		});
 	});
 
@@ -184,7 +301,7 @@ void FViewsSpec::Define()
 			}
 		});
 
-		It(TEXT("does not cut where the crane sways, however long a frame takes, nor where the watcher turns, tilts or zooms"), [this]() {
+		It(TEXT("does not cut where the crane is flown, however long a frame takes, nor where the watcher turns, tilts or zooms"), [this]() {
 			for (double Seconds = 0.0; Seconds < 40.0; Seconds += 0.5)
 			{
 				TestFalse(FString::Printf(TEXT("The crane from %.1f s"), Seconds), Views::IsCut(Views::At(EPerihelionView::Crane, 0, Seconds, 1.0, 0.0, 0.0), Views::At(EPerihelionView::Crane, 0, Seconds + 0.5, 1.0, 0.0, 0.0)));

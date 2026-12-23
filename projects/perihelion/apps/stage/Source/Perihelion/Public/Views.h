@@ -21,7 +21,7 @@ enum class EPerihelionView : uint8
 	InCrowd UMETA(DisplayName = "InCrowd"),
 
 	/**
-	 * A camera crane at the back of the hall, swaying across and up and down.
+	 * A camera crane at the back of the hall, flown across and up and down from mark to mark.
 	 */
 	Crane UMETA(DisplayName = "Crane"),
 

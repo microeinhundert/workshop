@@ -287,7 +287,8 @@ void FHallMeshesSpec::Define()
 	Describe(TEXT("The exit signs"), [this]() {
 		It(TEXT("over the audience floor's exits show their whole faces from the Floor, the Crane and the Hall, past the stands and the housings, and those beside the stage from the Hall"), [this]() {
 			ModelAll();
-			const FCameraPlaces Places = Views::Places(0, 18.0);
+			// The crane at its lowest: from higher up the balconies hide the signs under them.
+			const FCameraPlaces Places = Views::Places(0, 29.5);
 			TestTrue(TEXT("There are signs"), HallLayout::ExitSigns().Num() > 0);
 
 			for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::Crane, EPerihelionView::Hall})

@@ -10,7 +10,7 @@ import { Array, Option } from 'effect';
  */
 const VIEWS = LookupTable.make<StageView, string>({
   booth: 'Behind the performer at the booth, looking out at the crowd.',
-  crane: 'A camera crane at the back of the hall, swaying across and up and down.',
+  crane: 'A camera crane at the back of the hall, flown across and up and down, holding a few seconds wherever it lands.',
   floor: 'On the floor in the middle of the hall. In the last two Acts it moves off to the right and wider.',
   'front-row': 'At the barricade, looking back over the front rows.',
   hall: 'High in the upstage corner on the audience’s left, looking out over the hall.',
