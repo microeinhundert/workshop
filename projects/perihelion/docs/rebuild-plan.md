@@ -454,15 +454,15 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **What white is.** A surface of 2^EV100 nits shows at 215 to 220 of 255, one three stops over it at 254 and four at 255; an 18 % card at 117 (a grey card captured at EV100 5.97). A face reads at a third of 2^EV100.
     - **The line-ups**, all at the one shutter of 1/120 s and at f/4, so a camera keeps a stop of its iris to open by:
 
-      | View      | Stands for                           | Is exposed for                                                  | ISO   | EV100 |
-      | --------- | ------------------------------------ | --------------------------------------------------------------- | ----- | ----- |
-      | Floor     | a camera on the front-of-house riser | the wall's picture, its full white three stops over, and beams  | 3,200 | 5.91  |
-      | In crowd  | a person                             | the same, as an eye                                             | 3,200 | 5.91  |
-      | Crane     | the wide                             | the same                                                        | 3,200 | 5.91  |
-      | Booth     | a camera turned on the audience      | the audience in the wall's light                                | 8,000 | 4.59  |
-      | Stage     | a camera on the deck                 | the deck, the heads beside it and the front rows                | 6,400 | 4.91  |
-      | Hall      | a camera high over the hall          | the audience and the building                                   | 8,000 | 4.59  |
-      | Front row | a person, facing the crowd           | faces in the wall's light: 6 nits in a full look, 2.4 in a dark | 6,400 | 4.91  |
+      | View      | Stands for                           | Is exposed for                                                 | ISO   | EV100 |
+      | --------- | ------------------------------------ | -------------------------------------------------------------- | ----- | ----- |
+      | Floor     | a camera on the front-of-house riser | the wall's picture, its full white three stops over, and beams | 3,200 | 5.91  |
+      | In crowd  | a person                             | the same, as an eye                                            | 3,200 | 5.91  |
+      | Crane     | the wide                             | the same                                                       | 3,200 | 5.91  |
+      | Booth     | a camera turned on the audience      | the audience in the wall's light                               | 8,000 | 4.59  |
+      | Stage     | a camera on the deck                 | the deck, the heads beside it and the front rows               | 6,400 | 4.91  |
+      | Hall      | a camera high over the hall          | the audience and the building                                  | 8,000 | 4.59  |
+      | Front row | a person, facing the crowd           | faces in the wall's light: 5 nits in a full look, 2 in a dark  | 6,400 | 4.91  |
 
     - **The cameras are ridden by the Score's acts**, never by what the frame meters. They stand at their line-ups through acts 0, 2 and 3 and open a stop for the dark ones, 1 and 5; for act 4, dark but for its wall, Booth, Stage and Hall open a stop and Floor and Crane, which look at that wall, half of one. A ride opens once the dark act has begun and is over before a bright one does (it starts eight beats ahead), at half a stop a second at most, eased at both ends. It goes by the iris, from f/4 to f/2.8, and by the gain past that.
     - **A person's Views adapt like an eye**, by the show's light and not by a meter: the desk says how bright the walls and the rig are over the last two seconds, and the eye makes up for half of the change, by a stop open and half a stop closed at most. It closes at up to a stop a second and opens at a quarter, so the drop dazzles for a moment and the breakdown opens up slowly. The pupil holds; what adapts is the sensitivity. A hit, a strobe or a flame leaves it where it is.
@@ -472,5 +472,5 @@ The engine's own system for each job (ADR 0038); the files are the code's to dec
     - **Every View is ridden all the time**, watched or not, in the desk's own steps like its heads and hoists: a moment has one exposure however it was reached, a jump lands on it, a capture holds it and what the Director programs is ridden to.
     - **Depth of field follows the iris**: the engine takes both from one aperture. A capture's close-up is stopped down to f/16 and makes up for it with its sensitivity.
     - **One for all:** the shutter, the tone curve, the white balance, bloom, flares, the vignette and the grain.
-    - **What exposure does not do.** The performer has no light of his own from the front: his face returns 1 to 1.6 nits in most looks before a wall of 60 to 170, so no exposure shows both. In a dark look the hall lies 9 stops and more under white. Both take light.
+    - **What exposure does not do.** Before the finale the performer has no light of his own from the front: his face returns 1 to 1.6 nits in most looks before a wall of 60 to 170, so no exposure shows both. In a dark look the hall lies 9 stops and more under white. Both take light.
     - **Held by** `Perihelion.ViewExposure`, `Perihelion.ExposureRides`, `Perihelion.StageCamera` and `Perihelion.Views`.

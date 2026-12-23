@@ -217,6 +217,21 @@ Each test alternates its variants within one sitting where it compares settings 
 9. **Where white falls.** The pixel value of a flat source at `2^EV100`, `1.2 × 2^EV100` and `8 × 2^EV100` nits under the engine's filmic curve. Settles what "the camera's white" means on this tone curve and recalibrates section 2's face rule in pixels.
 10. **Before and after.** Stills of every View at the three moments at 240 frames, before and after, and the list of highlights that held before and clip after (the issue's acceptance).
 
+## Answers from the host
+
+The ten tests were run on the M2 Max on 2026-12-23, at `ee3454fe2`; what was decided from them is decision 18 of the design sheet ([`rebuild-plan.md`](../rebuild-plan.md#4-decisions)). Luminances are the scene colour the engine hands its tone curve, divided by its pre-exposure.
+
+1. **The faces' light.** At nine moments the performer's face returns 1 to 1.6 nits in six, before a wall of 60 to 170: 8 as the build opens in red, and 60 to 95 only while the pyro burns and under the finale's heads. In acts 0 to 3 no light is his from the front, so his face cannot set the Stage View's exposure. The front rows' lit faces return 3 to 5 nits in the full looks and 2 in the breakdown.
+2. **The work light.** The hall reads from EV100 4 down, its stands and roof best at 3.6.
+3. **The meter.** `AEM_Histogram` on In crowd is steady: held, the brightness of 60 frames moves by 0.05 of 255 in all; playing through the drop its largest step is 0.04 of a stop a frame, with two reversals in ten seconds. A held capture's meter gets to its target. It costs half a millisecond of the graphics card's 54, alternated in one run at 40 s. It was not taken, since its exposure depends on where a run began.
+4. **Cuts.** A change of View the renderer is not told of smears the first frame along the way from the old View (Floor to In crowd, In crowd to Crane); marked, the first frame is clean. Floor to Stage, 76° apart, is a cut to the engine either way.
+5. **An exposure step.** Two stops between two frames show in full on the first one, and nothing trails: the next 20 frames stay within 0.02 of a stop.
+6. **Rides and adaptation.** By film into the breakdown, out of it and through the drop, neither reads as a camera moving.
+7. **The half-float ceiling.** No infinite pixel in any View at EV100 3.0 and 3.5, nor with the camera inside a full beam: the temporal upscaler holds what it is given at 16,384, exposed, a quarter of a half float's largest. What is drawn before depth of field, a lens's own glow, has no such net, so the floor of 3.5 stays.
+8. **Local exposure** was not tried: it is a change of the tone, which stays one for all.
+9. **Where white falls.** 2^EV100 nits shows at 215 of 255 (220 with bloom), 1.2 times that at 219, three stops over it at 254 and four at 255; a quarter at 142, an eighth at 90 and a sixty-fourth at 19.
+10. **Before and after** are in issue #2715.
+
 ## Not found or not confirmed
 
 - **No source gives stops between a show's cameras**, a speed for an iris ride, or how bright a concert's screens are run for broadcast; sections 3 and 4 reason those from the stage's luminances and from practitioners' descriptions.
