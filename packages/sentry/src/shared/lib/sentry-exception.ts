@@ -69,14 +69,12 @@ const valueOf = (cause: unknown): Option.Option<string> => {
 };
 
 /**
- * The stack frames of an error, nothing for a value without a stack or a stack without a frame.
+ * The stack frames of a reported value, nothing for one without a stack or a stack without a frame. An error that does
+ * not tell its name or its message still has its stack, so neither is asked for.
  */
 const stacktraceOf = (cause: unknown) => {
   return pipe(
-    thrownError(cause),
-    Option.flatMap(() => {
-      return heldUnder(cause, 'stack');
-    }),
+    heldUnder(cause, 'stack'),
     Option.filter(String.isString),
     Option.map(stackFramesOf),
     Option.filter(Array.isReadonlyArrayNonEmpty),
