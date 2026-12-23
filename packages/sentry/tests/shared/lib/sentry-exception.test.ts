@@ -78,6 +78,27 @@ describe('Sentry exception', () => {
       ]);
     });
 
+    it('names a value that refuses to be looked at, and links one, instead of throwing in its turn', () => {
+      const { proxy, revoke } = Proxy.revocable({}, {});
+
+      revoke();
+
+      const error = new RangeError('too far', {
+        cause: proxy,
+      });
+
+      assert.deepStrictEqual(namesOf(exceptionChainOf(error, MECHANISM)), [
+        {
+          type: 'Error',
+          value: '[inspection threw]',
+        },
+        {
+          type: 'RangeError',
+          value: 'too far',
+        },
+      ]);
+    });
+
     it('links the causes of an error, the oldest first and the mechanism on the error itself', () => {
       const error = new Error('outer', {
         cause: new RangeError('too far'),
