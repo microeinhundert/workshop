@@ -1,0 +1,92 @@
+#pragma once
+
+/**
+ * What the smoke along a camera's or a light's ray does with light, by how much of the ray's still passes.
+ *
+ * How much passes between the places where the smoke's looks marked it (`FStageSmokeRun`) runs along
+ * one smooth curve through the marks. What the light loses is what the smoke shows of it, so a curve with a corner at a
+ * mark would show as an edge in every beam, where the smoke has none. The C++ compiles this text too (`SmokeKeptSpec`),
+ * so it uses only what both languages have.
+ */
+
+/**
+ * How many places a curve runs through: where the smoke begins, its marks (`SmokeMarks`) and where it ends.
+ */
+static const int StageSmokePlaces = 6;
+
+/**
+ * How steeply the curve passes a place, from how steeply the ways before and after it fall: their harmonic mean, so
+ * that it never swings past a mark.
+ */
+float StageSmokeSteepness(float Before, float After)
+{
+	const float Both = Before + After;
+	return Before * After <= 0.0 ? 0.0 : 2.0 * Before * After / Both;
+}
+
+/**
+ * How steeply the light falls from one place to the next.
+ */
+float StageSmokeFall(float Places[6], float Levels[6], int From)
+{
+	return (Levels[From + 1] - Levels[From]) / max(Places[From + 1] - Places[From], 1e-3);
+}
+
+/**
+ * The share that passes at a distance, from the shares at the places, each as far as the last or further.
+ *
+ * Every sample of every beam asks it several times. A look-up by a number that only the sample knows would put the
+ * places into the graphics card's slow memory, which cost a fifth of the frame, so each way between two places is
+ * looked at in turn and the one the distance lies on is kept.
+ */
+float StageSmokeKeptAlong(float Places[6], float Levels[6], float Distance)
+{
+	float Place = Places[0];
+	float Next = Places[1];
+	float Level = Levels[0];
+	float NextLevel = Levels[1];
+	// The smoke's own edges are soft: its light begins and ends to fall from nothing.
+	float Before = 0.0;
+	float Here = StageSmokeFall(Places, Levels, 0);
+	float After = StageSmokeFall(Places, Levels, 1);
+	float Fallen = Here;
+
+	UNROLL
+	for (int From = 1; From < StageSmokePlaces - 1; ++From)
+	{
+		const bool bIsLast = From == StageSmokePlaces - 2;
+		const int Beyond = bIsLast ? From : From + 1;
+		const float Falls = StageSmokeFall(Places, Levels, From);
+		const float Later = bIsLast ? 0.0 : StageSmokeFall(Places, Levels, Beyond);
+		const bool bIsPast = Distance >= Places[From];
+		Place = bIsPast ? Places[From] : Place;
+		Next = bIsPast ? Places[From + 1] : Next;
+		Level = bIsPast ? Levels[From] : Level;
+		NextLevel = bIsPast ? Levels[From + 1] : NextLevel;
+		Before = bIsPast ? Fallen : Before;
+		Here = bIsPast ? Falls : Here;
+		After = bIsPast ? Later : After;
+		Fallen = Falls;
+	}
+
+	const float First = StageSmokeSteepness(Before, Here);
+	const float Last = StageSmokeSteepness(Here, After);
+	const float Span = max(Next - Place, 1e-3);
+	const float Share = saturate((Distance - Place) / Span);
+	const float Rest = 1.0 - Share;
+	return Level * Rest * Rest * (1.0 + 2.0 * Share) + NextLevel * Share * Share * (3.0 - 2.0 * Share) + Span * Share * Rest * (First * Rest - Last * Share);
+}
+
+/**
+ * How much of a beam's light the smoke throws toward an eye, per steradian, from how much of it a single droplet throws
+ * that way (`StageHazePhase`) and from the share of the eye's ray that passes the smoke. A droplet throws most light on
+ * nearly as it came, so thin smoke before a light glares; but where the smoke hides what is behind it, light has met
+ * many droplets on its way out and leaves evenly, lit from the back or from the front. Half of what falls on such smoke
+ * comes back at once and the rest goes on in it (`Spread`). The eye's ray fades by every droplet it meets and the beam
+ * by the light that strays alone (`StageSmokeStrays`), which would count that light up to twice.
+ */
+float StageSmokeThrows(float Droplet, float Kept, float Strays)
+{
+	const float Even = 0.5 * (1.0 + Strays) * 0.07957747;
+	return lerp(Even, Droplet, saturate(Kept));
+}

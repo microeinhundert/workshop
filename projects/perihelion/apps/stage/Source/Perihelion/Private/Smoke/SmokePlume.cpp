@@ -70,12 +70,18 @@ namespace Perihelion::SmokePlume
 		 * How long the puffs of the finest level stand for, seconds of a burst; each level's stand for twice as long as
 		 * the one's under it.
 		 */
-		constexpr double FinestSeconds = 0.003;
+		constexpr double FinestSeconds = 0.00075;
 
 		/**
 		 * How many levels there are: the last one's puffs stand for longer than any burst.
 		 */
-		constexpr int32 Levels = 15;
+		constexpr int32 Levels = 17;
+
+		/**
+		 * How many of them, the finest, stand only in a jet's first half metre, where the smoke is a hand wide and
+		 * flies.
+		 */
+		constexpr int32 NozzleLevels = 2;
 
 		/**
 		 * How far apart the puffs of a level stand where it is the right one, in their own deviations.
@@ -90,17 +96,51 @@ namespace Perihelion::SmokePlume
 		/**
 		 * The quickest of them told apart, seconds from one to the next.
 		 */
-		constexpr double QuickestWrithing = 0.01;
+		constexpr double QuickestWrithing = 0.0025;
 
 		/**
-		 * How far they throw it aside, in its deviations.
+		 * How far from its nozzle a jet has begun to roll up, metres: it leaves as round as the nozzle and grows its
+		 * first lobes a few widths on.
 		 */
-		constexpr double WrithingAside = 0.45;
+		constexpr double RollsUpBy = 0.08;
 
 		/**
-		 * How far they swell and pinch it, as a share of its width.
+		 * From where on its way to where the larger eddies take a jet over, metres: before, it is torn as much by those
+		 * of half the size that ride on them.
 		 */
-		constexpr double WrithingSwell = 0.2;
+		constexpr double GrownUp[2] = {0.2, 0.6};
+
+		/**
+		 * How strong those are, as a share of the larger, before and after: they notch the outline between one swing of
+		 * it and the next.
+		 */
+		constexpr double FinerWrithing[2] = {1.2, 0.7};
+
+		/**
+		 * How far those swell and pinch the jet, as a share of what the larger do, before and after.
+		 */
+		constexpr double FinerSwelling[2] = {0.9, 0.3};
+
+		/**
+		 * How far over the deck the middle of a jet stays, in its deviations: as far out as its smoke still shows.
+		 */
+		constexpr double ClearOfTheDeck = 2.0;
+
+		/**
+		 * From where on its way to where a jet grows old, metres: its first eddies roll up whole, one behind the other,
+		 * and tear it as wide as it is; further on they have broken up into many small ones that go every way at once.
+		 */
+		constexpr double GrowsOld[2] = {3.0, 6.0};
+
+		/**
+		 * How far they throw it aside, in its deviations, while it is young and once it is old.
+		 */
+		constexpr double WrithingAside[2] = {0.9, 0.45};
+
+		/**
+		 * How far they swell and pinch it then, as a share of its width.
+		 */
+		constexpr double WrithingSwell[2] = {0.35, 0.2};
 
 		/**
 		 * How fast the hall's eddies carry smoke to and fro, metres a second, on the level.
@@ -300,7 +340,7 @@ namespace Perihelion::SmokePlume
 			for (const int32 Beat : {Smaller, Smaller + 1})
 			{
 				const double Weight = 1.0 - FMath::Abs(Size - Beat);
-				const double Turned = UE_DOUBLE_TWO_PI * (Into / (QuickestWrithing * FMath::Pow(2.0, Beat)) + ChanceOf(Place, 10 + Beat));
+				const double Turned = UE_DOUBLE_TWO_PI * (Into / (QuickestWrithing * FMath::Pow(2.0, Beat)) + ChanceOf(Place, 8 + Beat));
 				// No two eddies are alike, so none follows the last at quite the same distance.
 				const double Phase = Turned + 0.9 * FMath::Sin(0.37 * Turned);
 				Sum.Side += Weight * FMath::Sin(Phase);
@@ -378,10 +418,20 @@ namespace Perihelion::SmokePlume
 			// It takes in air three times as fast behind the wave.
 			const double Jet = DeviationShare * Station.Radius;
 			const double Swallowed = Behind > 0.0 ? 2.0 * FMath::Max(Jet - DeviationShare * StationAt(Path, Overtaken).Radius, 0.0) : 0.0;
-			const FWrithing Writhing = WrithingOf(Place, Into, WrithingSpacing * Jet / Station.Speed);
+			const double Apart = WrithingSpacing * Jet / Station.Speed;
+			const double Old = FMath::SmoothStep(GrowsOld[0], GrowsOld[1], Station.Metres);
+			const double RolledUp = FMath::SmoothStep(0.0, RollsUpBy, Station.Metres);
+			const double Grown = FMath::SmoothStep(GrownUp[0], GrownUp[1], Station.Metres);
+			const double Ridden = FMath::Lerp(FinerWrithing[0], FinerWrithing[1], Grown) * (1.0 - Old);
+			const double Notched = FMath::Lerp(FinerSwelling[0], FinerSwelling[1], Grown) * (1.0 - Old);
+			const FWrithing Finer = WrithingOf(Place, Into, 0.5 * Apart);
+			FWrithing Writhing = WrithingOf(Place, Into, Apart);
+			Writhing.Side = RolledUp * (Writhing.Side + Ridden * Finer.Side);
+			Writhing.Up = RolledUp * (Writhing.Up + Ridden * Finer.Up);
+			Writhing.Swollen = RolledUp * (Writhing.Swollen + Notched * Finer.Swollen);
 			const double Even = (Jet + Swallowed) * (1.0 + 0.45 * Head);
 			// A jet's own eddies die as it does.
-			const double Own = Even * (1.0 + WrithingSwell * Writhing.Swollen * FMath::Exp(-0.5 * Parcel.HungSeconds));
+			const double Own = Even * (1.0 + FMath::Lerp(WrithingSwell[0], WrithingSwell[1], Old) * Writhing.Swollen * FMath::Exp(-0.5 * Parcel.HungSeconds));
 			Parcel.Even = FMath::Sqrt(FMath::Square(Even) + FMath::Square(SpreadBy(EddySpeed, Parcel.HungSeconds)));
 			Parcel.Across = FMath::Sqrt(FMath::Square(Own) + FMath::Square(SpreadBy(EddySpeed, Parcel.HungSeconds)));
 			Parcel.Upright = FMath::Sqrt(FMath::Square(Own) + FMath::Square(SpreadBy(UprightEddySpeed, Parcel.HungSeconds)));
@@ -395,10 +445,14 @@ namespace Perihelion::SmokePlume
 			const double Turn = UE_DOUBLE_TWO_PI * ChanceOf(Place, 1) + 0.3 * Into;
 			const FVector Side(Ahead.Z, 0.0, -Ahead.X);
 			const FVector Upward = Station.Rise * -Ahead + FMath::Sqrt(FMath::Max(1.0 - FMath::Square(Station.Rise), 0.0)) * FVector::YAxisVector;
-			const FVector Wandered = WrithingAside * Own * (Writhing.Side * Side + Writhing.Up * Upward);
+			const FVector Wandered = FMath::Lerp(WrithingAside[0], WrithingAside[1], Old) * Own * (Writhing.Side * Side + Writhing.Up * Upward);
 			const FVector Eddied = 0.22 * Parcel.HungSeconds / (1.0 + Parcel.HungSeconds / 25.0) * FVector(FMath::Cos(Turn), 0.25 * FMath::Sin(1.7 * Turn), FMath::Sin(Turn));
 
-			Parcel.Middle = Station.Ahead * Ahead + (Station.Up + Lifted) * FVector::YAxisVector + Drifted + Wandered + Eddied;
+			// The deck turns a jet back: none of it is thrown through the boards the machine stands on.
+			const double Thrown = SmokeMachines::PersonalityOf(Machine.Kind).OutletHeightMetres + Station.Up + Wandered.Y - ClearOfTheDeck * Own;
+			const double TurnedBack = FMath::Max(-Thrown, 0.0) * FMath::Exp(-0.5 * Parcel.HungSeconds);
+
+			Parcel.Middle = Station.Ahead * Ahead + (Station.Up + Lifted + TurnedBack) * FVector::YAxisVector + Drifted + Wandered + Eddied;
 			const FVector Flow = FMath::Sqrt(FMath::Max(1.0 - FMath::Square(Station.Rise), 0.0)) * Ahead + Station.Rise * FVector::YAxisVector;
 			Parcel.Way = FMath::Lerp(Flow, FVector::YAxisVector, FMath::SmoothStep(1.0, 8.0, Parcel.HungSeconds)).GetSafeNormal(UE_SMALL_NUMBER, FVector::YAxisVector);
 
@@ -542,7 +596,7 @@ namespace Perihelion::SmokePlume
 						.Extinction = Extinction,
 						.AgeSeconds = Age,
 						.Torn = FMath::SmoothStep(1.0, 16.0, Parcel.HungSeconds),
-						.Pattern = ChanceOf(Place, Level),
+						.Pattern = ChanceOf(Place, Level - NozzleLevels),
 						.Passed = -Spacing * Index});
 				}
 			}

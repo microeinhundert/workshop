@@ -119,6 +119,47 @@ struct FStageConfettiPose
 };
 
 /**
+ * How a piece is bent out of its plane.
+ */
+struct FStageConfettiBend
+{
+	/**
+	 * How far it turns along its length, from one end to the other, radians: toward its face above 0.
+	 */
+	float Curl;
+
+	/**
+	 * How far one end is twisted against the other, radians.
+	 */
+	float Twist;
+
+	/**
+	 * How far the tip of one corner stands out of the face, metres.
+	 */
+	float Corner;
+
+	/**
+	 * Which end that corner is at: -1 or 1.
+	 */
+	float CornerAlong;
+
+	/**
+	 * Which side of it: -1 or 1.
+	 */
+	float CornerAcross;
+
+	/**
+	 * How far its first end hangs down out of the plane it rests in, metres out of the face.
+	 */
+	float FirstHangs;
+
+	/**
+	 * How far its last end does.
+	 */
+	float LastHangs;
+};
+
+/**
  * Where a piece is, and since when it has lain there.
  */
 struct FStageConfettiPiece
@@ -414,6 +455,62 @@ FStageConfettiPiece StageConfettiLanded(float3 Before, float3 Next, float Ground
 }
 
 /**
+ * How a piece is bent: film keeps the curl of the roll it was cut from along its length, one way or the other, and
+ * tissue has a soft bow, a little twist and in every other piece a corner turned up. On the ground, as far as it
+ * `Rests`, tissue sinks all but flat but for its corner, which lifts off the ground the way `Up` its face points, 1 or
+ * -1.
+ */
+FStageConfettiBend StageConfettiBendOf(int Piece, float Rests, float Up)
+{
+	const float Film = step(1.0 - StageConfettiFilmShare, StageConfettiChance(Piece, 2));
+	const float Chance = StageConfettiChance(Piece + 1700000, 1);
+	const float Away = StageConfettiChance(Piece + 1700000, 2) < 0.5 ? -1.0 : 1.0;
+	const float Turned = max(2.0 * StageConfettiChance(Piece + 1700000, 3) - 1.0, 0.0);
+	FStageConfettiBend Bend;
+	Bend.Curl = Away * lerp(lerp(0.3, 0.75, Chance) * (1.0 - 0.7 * Rests), lerp(0.85, 1.7, Chance), Film);
+	Bend.Twist = (StageConfettiChance(Piece + 1700000, 4) - 0.5) * lerp(0.7, 0.3, Film) * (1.0 - 0.8 * Rests);
+	Bend.Corner = (1.0 - Film) * Turned * lerp(Away, Up, Rests) * 0.009;
+	Bend.CornerAlong = StageConfettiChance(Piece + 1700000, 5) < 0.5 ? -1.0 : 1.0;
+	Bend.CornerAcross = StageConfettiChance(Piece + 1700000, 6) < 0.5 ? -1.0 : 1.0;
+	Bend.FirstHangs = 0.0;
+	Bend.LastHangs = 0.0;
+	return Bend;
+}
+
+/**
+ * Where a point of a bent piece is from the piece's middle, metres: along its length there, across it and out of its
+ * face. `Along` and `Across` say where on the slip it is, each from -0.5 to 0.5. A slip bends and does not stretch, so
+ * along a curl it stays as long as it was cut.
+ */
+float3 StageConfettiBent(FStageConfettiBend Bend, float Along, float Across)
+{
+	const float Turned = Bend.Curl * Along;
+	const bool bIsCurled = abs(Bend.Curl) > 1e-3;
+	const float Reach = bIsCurled ? StageConfettiLength * sin(Turned) / Bend.Curl : StageConfettiLength * Along;
+	const float Rise = bIsCurled ? StageConfettiLength * (1.0 - cos(Turned)) / Bend.Curl : 0.0;
+	const float Side = StageConfettiWidth * Across;
+	const float Folded = max(1.4 * Bend.CornerAlong * Along + 0.6 * Bend.CornerAcross * Across - 0.45, 0.0) / 0.55;
+	const float Hangs = 4.0 * Along * Along * (Along < 0.0 ? Bend.FirstHangs : Bend.LastHangs);
+	return float3(Reach, Side * cos(Bend.Twist * Along), Rise + Side * sin(Bend.Twist * Along) + Bend.Corner * Folded * Folded + Hangs);
+}
+
+/**
+ * Along a bent piece at a point of it, of unit length, in the same axes.
+ */
+float3 StageConfettiBentAlong(FStageConfettiBend Bend, float Along, float Across)
+{
+	return normalize(StageConfettiBent(Bend, Along + 0.04, Across) - StageConfettiBent(Bend, Along - 0.04, Across));
+}
+
+/**
+ * Out of its face there.
+ */
+float3 StageConfettiBentFace(FStageConfettiBend Bend, float Along, float Across)
+{
+	return normalize(cross(StageConfettiBentAlong(Bend, Along, Across), StageConfettiBent(Bend, Along, Across + 0.1) - StageConfettiBent(Bend, Along, Across - 0.1)));
+}
+
+/**
  * How a piece lies at a time, from where it is and the step it landed with.
  */
 FStageConfettiPose StageConfettiPoseOf(int Piece, float3 Place, int Landed, float Load, float Seconds)
@@ -456,6 +553,9 @@ FStageConfettiPose StageConfettiPoseOf(int Piece, float3 Place, int Landed, floa
 	Pose.Face = normalize(lerp(Pose.Face, Resting, Pose.Rests));
 	Pose.Lengthwise = normalize(Pose.Lengthwise - dot(Pose.Lengthwise, Pose.Face) * Pose.Face);
 	const float Lifted = 0.5 * StageConfettiLength * abs(Pose.Lengthwise.y) + 0.5 * StageConfettiWidth * abs(cross(Pose.Face, Pose.Lengthwise).y);
-	Pose.Place.y = Place.y + Lifted + 0.0008 + 0.0025 * StageConfettiChance(Piece, 13);
+	// One whose ends curl down stands on them.
+	const float Lies = Pose.Face.y < 0.0 ? -1.0 : 1.0;
+	const float Arched = max(-0.125 * Lies * StageConfettiLength * StageConfettiBendOf(Piece, 1.0, Lies).Curl, 0.0) * Pose.Rests;
+	Pose.Place.y = Place.y + Lifted + Arched + 0.0008 + 0.0025 * StageConfettiChance(Piece, 13);
 	return Pose;
 }

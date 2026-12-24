@@ -94,6 +94,161 @@ static TPair<double, double> SliceAt(const TConstArrayView<Perihelion::SmokePlum
 }
 
 /**
+ * How far a class's young jet, from half a metre to three, departs from a straight-sided cone: the root mean square of
+ * how far its edge lies from the straight line nearest it, as a share of the jet's own width there, over its upper side
+ * or its lower one.
+ */
+static double UnevennessOf(const Perihelion::SmokeMachines::EKind Kind, const double Side)
+{
+	using namespace Perihelion;
+	const SmokeMachines::FMachine Machine = MachineOf(Kind);
+	const TArray<SmokePlume::FPuff> Puffs = SmokePlume::PuffsOf(Machine, 0, BurstOf(3.0, 8.0));
+	TArray<FVector2D> Edge;
+
+	for (int32 Place = 0; Place <= 50; ++Place)
+	{
+		const double Metres = 0.5 + 0.05 * Place;
+		const SmokePlume::FStation Station = StationAt(Kind, Metres);
+		const FVector Middle = Station.Ahead * Machine.Ahead() + Station.Up * FVector::YAxisVector;
+		const FVector Out = Side * (FMath::Sqrt(1.0 - FMath::Square(Station.Rise)) * FVector::YAxisVector - Station.Rise * Machine.Ahead());
+		double Densest = 0.0;
+
+		for (int32 Aside = -40; Aside <= 40; ++Aside)
+		{
+			Densest = FMath::Max(Densest, SmokePlume::ExtinctionAt(Puffs, Middle + 0.05 * Aside * Station.Radius * Out));
+		}
+
+		double Reach = 4.0 * Station.Radius;
+
+		while (Reach > -Station.Radius && SmokePlume::ExtinctionAt(Puffs, Middle + Reach * Out) < Densest * FMath::Exp(-2.0))
+		{
+			Reach -= 0.01 * Station.Radius;
+		}
+
+		Edge.Add(FVector2D(Metres, Reach));
+	}
+
+	FVector2D Mean = FVector2D::ZeroVector;
+
+	for (const FVector2D& Point : Edge)
+	{
+		Mean += Point / Edge.Num();
+	}
+
+	double Along = 0.0;
+	double Both = 0.0;
+
+	for (const FVector2D& Point : Edge)
+	{
+		Along += FMath::Square(Point.X - Mean.X);
+		Both += (Point.X - Mean.X) * (Point.Y - Mean.Y);
+	}
+
+	double Squares = 0.0;
+
+	for (const FVector2D& Point : Edge)
+	{
+		const double Straight = Mean.Y + Both / Along * (Point.X - Mean.X);
+		Squares += FMath::Square((Point.Y - Straight) / Straight) / Edge.Num();
+	}
+
+	return FMath::Sqrt(Squares);
+}
+
+/**
+ * How far from a class's path the outline an eye beside it sees lies, over it or under it: where a look across the jet
+ * loses two thirds of its light. Each place is as far along as the jet has gone in its own widths, between two
+ * distances from its nozzle, and the outline is in half widths, so a cone's is a straight line.
+ */
+static TArray<FVector2D> OutlineOf(const Perihelion::SmokeMachines::EKind Kind, const double Side, const double Ago, const double From, const double To)
+{
+	using namespace Perihelion;
+	const SmokeMachines::FMachine Machine = MachineOf(Kind);
+	const TArray<SmokePlume::FPuff> Puffs = SmokePlume::PuffsOf(Machine, 0, BurstOf(Ago, 8.0));
+	const FVector Look(Machine.Ahead().Z, 0.0, -Machine.Ahead().X);
+	TArray<FVector2D> Outline;
+	double Widths = 0.0;
+
+	for (double Metres = From; Metres < To;)
+	{
+		const SmokePlume::FStation Station = StationAt(Kind, Metres);
+		const double Half = 1.45 * Station.Radius;
+		const FVector Middle = Station.Ahead * Machine.Ahead() + Station.Up * FVector::YAxisVector;
+		const FVector Out = Side * (FMath::Sqrt(1.0 - FMath::Square(Station.Rise)) * FVector::YAxisVector - Station.Rise * Machine.Ahead());
+		double Reach = 4.0 * Half;
+
+		while (Reach > -Half && SmokePlume::DepthBetween(Puffs, Middle + Reach * Out - 6.0 * Half * Look, Middle + Reach * Out + 6.0 * Half * Look) < 1.0)
+		{
+			Reach -= 0.02 * Half;
+		}
+
+		Outline.Add(FVector2D(Widths, Reach / Half));
+		Widths += 0.125;
+		Metres += 0.25 * Half;
+	}
+
+	return Outline;
+}
+
+/**
+ * The longest stretch of an outline, in the jet's own widths, that runs as straight as a ruler: whose places all lie
+ * within a twelfth of a half width of the line between its ends.
+ */
+static double StraightestOf(const TArray<FVector2D>& Outline)
+{
+	double Longest = 0.0;
+
+	for (int32 First = 0; First < Outline.Num(); ++First)
+	{
+		for (int32 Last = First + 1; Last < Outline.Num(); ++Last)
+		{
+			bool bIsStraight = true;
+
+			for (int32 Between = First + 1; Between < Last && bIsStraight; ++Between)
+			{
+				const double Share = (Outline[Between].X - Outline[First].X) / (Outline[Last].X - Outline[First].X);
+				bIsStraight = FMath::Abs(Outline[Between].Y - FMath::Lerp(Outline[First].Y, Outline[Last].Y, Share)) < 1.0 / 12.0;
+			}
+
+			Longest = bIsStraight ? FMath::Max(Longest, Outline[Last].X - Outline[First].X) : Longest;
+		}
+	}
+
+	return Longest;
+}
+
+/**
+ * How far an outline swings in and out of the line that fits it best, the root of the mean square, in half widths.
+ */
+static double SwingOf(const TArray<FVector2D>& Outline)
+{
+	FVector2D Mean = FVector2D::ZeroVector;
+
+	for (const FVector2D& Place : Outline)
+	{
+		Mean += Place / Outline.Num();
+	}
+
+	double Leaning = 0.0;
+	double Spread = 0.0;
+
+	for (const FVector2D& Place : Outline)
+	{
+		Leaning += (Place.X - Mean.X) * (Place.Y - Mean.Y);
+		Spread += FMath::Square(Place.X - Mean.X);
+	}
+
+	double Squares = 0.0;
+
+	for (const FVector2D& Place : Outline)
+	{
+		Squares += FMath::Square(Place.Y - Mean.Y - Leaning / Spread * (Place.X - Mean.X));
+	}
+
+	return FMath::Sqrt(Squares / Outline.Num());
+}
+
+/**
  * The extinction of the densest puff.
  */
 static double DensestOf(const TConstArrayView<Perihelion::SmokePlume::FPuff> Puffs)
@@ -185,7 +340,7 @@ void FSmokePlumeSpec::Define()
 			}
 
 			TestTrue(FString::Printf(TEXT("From half a metre up to six it swings over %d times"), Turns), Turns >= 5);
-			TestTrue(FString::Printf(TEXT("by %.2f of its deviation"), Furthest), Furthest > 0.25 && Furthest < 0.9);
+			TestTrue(FString::Printf(TEXT("by %.2f of its deviation"), Furthest), Furthest > 0.25 && Furthest < 1.6);
 			TestTrue(FString::Printf(TEXT("and is %.2f times as wide in one place as in another"), Widest / Narrowest), Widest > 1.3 * Narrowest);
 		});
 
@@ -254,7 +409,75 @@ void FSmokePlumeSpec::Define()
 		});
 	});
 
+	Describe(TEXT("A young jet"), [this]() {
+		It(TEXT("shows no ruled edge from fifteen centimetres off its nozzle on: nowhere does its outline run straight for longer than it is wide and a half"), [this]() {
+			for (const auto& [Kind, Name] : {TPair<EKind, const TCHAR*>(EKind::FogMachine, TEXT("The wing's machine")), TPair<EKind, const TCHAR*>(EKind::VerticalFogger, TEXT("The column"))})
+			{
+				for (const double Side : {1.0, -1.0})
+				{
+					for (const double Ago : {2.0, 2.7, 3.4, 4.1})
+					{
+						const double Straight = StraightestOf(OutlineOf(Kind, Side, Ago, 0.15, 3.0));
+						TestTrue(FString::Printf(TEXT("%s, one side %.0f, %.1f s on: straight for %.2f widths"), Name, Side, Ago, Straight), Straight <= 1.5);
+					}
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("A jet at its nozzle"), [this]() {
+		It(TEXT("is torn within its first half metre: its outline there swings in and out by more than three twentieths of its half width"), [this]() {
+			for (const auto& [Kind, Name] : {TPair<EKind, const TCHAR*>(EKind::FogMachine, TEXT("The wing's machine")), TPair<EKind, const TCHAR*>(EKind::VerticalFogger, TEXT("The column"))})
+			{
+				double Sum = 0.0;
+
+				for (const double Side : {1.0, -1.0})
+				{
+					for (const double Ago : {2.0, 2.7, 3.4, 4.1})
+					{
+						Sum += SwingOf(OutlineOf(Kind, Side, Ago, 0.05, 0.5));
+					}
+				}
+
+				TestTrue(FString::Printf(TEXT("%s swings by %.3f"), Name, Sum / 8.0), Sum / 8.0 > 0.155);
+			}
+		});
+	});
+
+	Describe(TEXT("A jet along the deck"), [this]() {
+		It(TEXT("is never thrown through it: none of its first five metres' smoke lies under the boards"), [this]() {
+			const SmokeMachines::FMachine Machine = MachineOf(EKind::FogMachine);
+			double Deepest = 0.0;
+			double Furthest = 0.0;
+
+			for (const double Ago : {2.0, 2.7, 3.4, 4.1})
+			{
+				for (const SmokePlume::FPuff& Puff : SmokePlume::PuffsOf(Machine, 0, BurstOf(Ago, 8.0)))
+				{
+					// Where a look across the puff's underside is still held up.
+					const double Under = Machine.Foot.Y - (Puff.Middle.Y - 2.0 * Puff.Across);
+
+					if (Puff.Middle.Z < 5.0 && Under > Deepest)
+					{
+						Deepest = Under;
+						Furthest = Puff.Middle.Z;
+					}
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("Its underside lies %.0f cm under the deck %.1f m on"), 100.0 * Deepest, Furthest), Deepest < 0.02);
+		});
+	});
+
 	Describe(TEXT("The bed"), [this]() {
+		It(TEXT("leaves the machine rolled up on every side: its edge swings in and out by a seventh of its width and more"), [this]() {
+			for (const double Side : {1.0, -1.0})
+			{
+				const double Unevenness = UnevennessOf(EKind::FogMachine, Side);
+				TestTrue(FString::Printf(TEXT("%s, %.0f %%"), Side > 0.0 ? TEXT("Over it") : TEXT("Under it"), 100.0 * Unevenness), Unevenness > 0.14 && Unevenness < 0.4);
+			}
+		});
+
 		It(TEXT("runs across the stage before its warmth lifts it: the fan's twelve metres and more, the plain machine's eight"), [this]() {
 			for (const auto& [Kind, Least] : {TPair<EKind, double>(EKind::FanGenerator, 12.0), TPair<EKind, double>(EKind::FogMachine, 8.0)})
 			{

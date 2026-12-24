@@ -6,7 +6,8 @@
 
 /**
  * How the engine's passes draw the pieces of confetti in the picture (`Shaders/ConfettiVertexFactory.ush`): each is a
- * quad worked out from the list the confetti's pass wrote, with no vertex buffer at all. Only a material used with
+ * quad, or a sheet of them where it is seen large enough to show its bend, worked out from the list the confetti's pass
+ * wrote, with no vertex buffer at all. Only a material used with
  * point clouds is compiled for it, a usage nothing else on the stage has. The engine's macros take a factory in no
  * namespace.
  */
@@ -31,7 +32,7 @@ public:
 	static bool ShouldCompilePermutation(const FVertexFactoryShaderPermutationParameters& Parameters);
 
 	/**
-	 * Asks nothing of the compiler.
+	 * Tells the compiler that the triangles the lights' shadows are traced against lie in the stage's own space.
 	 */
 	static void ModifyCompilationEnvironment(const FVertexFactoryShaderPermutationParameters& Parameters, FShaderCompilerEnvironment& Environment);
 
@@ -49,14 +50,14 @@ public:
 namespace Perihelion
 {
 	/**
-	 * The corners of one instance of the confetti's draw: a run of pieces, two triangles each.
+	 * The corners of one instance of the confetti's draw: a run of quads, two triangles each.
 	 */
 	class FConfettiCorners final : public FIndexBuffer
 	{
 	public:
 		/**
-		 * The corners of a piece's two triangles, three to each, by their number: a corner stands at the far end of the
-		 * piece's length where the number's first bit is set, and of its width where the second is. They go round so
+		 * The corners of a quad's two triangles, three to each, by their number: a corner stands at the far end of the
+		 * quad's length where the number's first bit is set, and of its width where the second is. They go round so
 		 * that the engine's front is the side the piece's face points out of: it turns the face toward the camera by
 		 * which side it sees, so the other way round every piece is lit as from behind.
 		 */

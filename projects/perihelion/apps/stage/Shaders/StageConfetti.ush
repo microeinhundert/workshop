@@ -1,7 +1,9 @@
 #pragma once
 
 #include "/Engine/Private/OctahedralCommon.ush"
+#include "/Engine/Private/PackUnpack.ush"
 
+#include "/Project/Perihelion/ConfettiLayout.ush"
 #include "/Project/Perihelion/StageConfettiFall.ush"
 
 /**
@@ -10,17 +12,18 @@
  */
 
 /**
- * A piece in the picture. Places are in the stage's own space, centimetres.
+ * One quad of a piece in the picture. Places are in the stage's own space, centimetres.
  */
 struct FStageConfettiShown
 {
 	/**
-	 * Its middle.
+	 * The piece's middle.
 	 */
 	float3 Place;
 
 	/**
-	 * Its number.
+	 * Its number in the low twenty bits, then the quad's in four, which form it has in two (`StageConfettiQuads`),
+	 * whether what it shines with is all its light, and in the last five how far it rests on the ground.
 	 */
 	uint Piece;
 
@@ -45,11 +48,43 @@ struct FStageConfettiShown
 	uint2 AxesBefore;
 
 	/**
-	 * What the pass has it send toward the camera, nits: red and green in the halves of the first, blue in the low half
-	 * of the second, whose high half is 1 where that is all its light and the engine adds none.
+	 * What the pass has it send toward the camera where the quad begins along the piece and where it ends, nits.
 	 */
 	uint2 Shining;
+
+	/**
+	 * How far the piece's two ends hang, or are held up, out of its face, metres, one in each half.
+	 */
+	uint Hangs;
 };
+
+/**
+ * A piece of one quad.
+ */
+static const uint StageConfettiFlat = 0;
+
+/**
+ * A piece bent over a few.
+ */
+static const uint StageConfettiSmall = 1;
+
+/**
+ * One bent over many.
+ */
+static const uint StageConfettiLarge = 2;
+
+/**
+ * How many quads a piece of a form has along it and across it.
+ */
+uint2 StageConfettiQuads(uint Form)
+{
+	if (Form == StageConfettiFlat)
+	{
+		return 1;
+	}
+
+	return Form == StageConfettiSmall ? uint2(ConfettiSmallQuads[0], ConfettiSmallQuads[1]) : uint2(ConfettiLargeQuads[0], ConfettiLargeQuads[1]);
+}
 
 /**
  * A place of the stage plan, metres, in the stage's own space, centimetres (`Perihelion::StageSpace`).
@@ -85,27 +120,110 @@ float3 StageConfettiUnfolded(uint Folded)
 }
 
 /**
- * A piece for the draw, from how it lies and how it lay in the last picture, what it shines with, nits, and whether
- * that is all its light.
+ * What of a piece all its quads share.
  */
-FStageConfettiShown StageConfettiPacked(FStageConfettiPose Pose, FStageConfettiPose Last, uint Piece, float Scale, float3 Shining, bool bIsSpeck)
+struct FStageConfettiWhole
 {
-	const uint3 Halves = f32tof16(min(Shining, 60000.0));
+	/**
+	 * How it lies.
+	 */
+	FStageConfettiPose Pose;
+
+	/**
+	 * How it lay in the last picture.
+	 */
+	FStageConfettiPose Last;
+
+	/**
+	 * Its number.
+	 */
+	uint Piece;
+
+	/**
+	 * How many times its size it is drawn at.
+	 */
+	float Scale;
+
+	/**
+	 * How it is built: `StageConfettiFlat`, `StageConfettiSmall` or `StageConfettiLarge`.
+	 */
+	uint Form;
+
+	/**
+	 * Whether what it shines with is all its light.
+	 */
+	bool bIsSpeck;
+
+	/**
+	 * How far its ends hang out of its face, metres.
+	 */
+	float2 Hangs;
+};
+
+/**
+ * One quad of a piece for the draw, with what the piece shines with where the quad begins and where it ends, nits.
+ */
+FStageConfettiShown StageConfettiPacked(FStageConfettiWhole Whole, uint Quad, float3 First, float3 Last)
+{
+	const uint2 Halves = f32tof16(Whole.Hangs);
 	FStageConfettiShown Shown;
-	Shown.Place = StageConfettiInStage(Pose.Place);
-	Shown.Piece = Piece;
-	Shown.Before = StageConfettiInStage(Last.Place);
-	Shown.Scale = Scale;
-	Shown.Axes = uint2(StageConfettiFolded(StageConfettiDirection(Pose.Lengthwise)), StageConfettiFolded(StageConfettiDirection(Pose.Face)));
-	Shown.AxesBefore = uint2(StageConfettiFolded(StageConfettiDirection(Last.Lengthwise)), StageConfettiFolded(StageConfettiDirection(Last.Face)));
-	Shown.Shining = uint2(Halves.x | Halves.y << 16, Halves.z | uint(bIsSpeck) << 16);
+	Shown.Place = StageConfettiInStage(Whole.Pose.Place);
+	Shown.Piece = Whole.Piece | Quad << 20 | Whole.Form << 24 | uint(Whole.bIsSpeck) << 26 | uint(round(31.0 * Whole.Pose.Rests)) << 27;
+	Shown.Before = StageConfettiInStage(Whole.Last.Place);
+	Shown.Scale = Whole.Scale;
+	Shown.Axes = uint2(StageConfettiFolded(StageConfettiDirection(Whole.Pose.Lengthwise)), StageConfettiFolded(StageConfettiDirection(Whole.Pose.Face)));
+	Shown.AxesBefore = uint2(StageConfettiFolded(StageConfettiDirection(Whole.Last.Lengthwise)), StageConfettiFolded(StageConfettiDirection(Whole.Last.Face)));
+	Shown.Shining = uint2(PackR11G11B10F(min(First, 60000.0)), PackR11G11B10F(min(Last, 60000.0)));
+	Shown.Hangs = Halves.x | Halves.y << 16;
 	return Shown;
 }
 
 /**
- * What a piece of the picture shines with, nits, and in the last component 1 where that is all its light.
+ * The number of the piece a quad is of.
  */
-float4 StageConfettiShiningOf(FStageConfettiShown Shown)
+int StageConfettiNumber(FStageConfettiShown Shown)
 {
-	return float4(f16tof32(uint3(Shown.Shining.x & 0xffff, Shown.Shining.x >> 16, Shown.Shining.y & 0xffff)), Shown.Shining.y >> 16);
+	return int(Shown.Piece & 0xfffff);
+}
+
+/**
+ * Whether what it shines with is all its light, 1 or 0.
+ */
+float StageConfettiIsSpeck(FStageConfettiShown Shown)
+{
+	return Shown.Piece >> 26 & 1;
+}
+
+/**
+ * Where on its piece a corner of a quad is, from 0 to 1 along it and across it: `Corner` is 0 or 1 each way.
+ */
+float2 StageConfettiCorner(FStageConfettiShown Shown, float2 Corner)
+{
+	const uint2 Quads = StageConfettiQuads(Shown.Piece >> 24 & 3);
+	const uint Quad = Shown.Piece >> 20 & 15;
+	return (float2(Quad % Quads.x, Quad / Quads.x) + Corner) / Quads;
+}
+
+/**
+ * How the piece of a quad is bent; a piece of one quad is not. `Face` is out of it, in the stage's own space.
+ */
+FStageConfettiBend StageConfettiBendShown(FStageConfettiShown Shown, float3 Face)
+{
+	if ((Shown.Piece >> 24 & 3) == StageConfettiFlat)
+	{
+		return (FStageConfettiBend)0;
+	}
+
+	FStageConfettiBend Bend = StageConfettiBendOf(StageConfettiNumber(Shown), (Shown.Piece >> 27) / 31.0, Face.z < 0.0 ? -1.0 : 1.0);
+	Bend.FirstHangs = f16tof32(Shown.Hangs & 0xffff);
+	Bend.LastHangs = f16tof32(Shown.Hangs >> 16);
+	return Bend;
+}
+
+/**
+ * What a quad shines with at a corner that is at its beginning along the piece, 0, or at its end, 1, nits.
+ */
+float3 StageConfettiShiningAt(FStageConfettiShown Shown, float Along)
+{
+	return UnpackR11G11B10F(Along < 0.5 ? Shown.Shining.x : Shown.Shining.y);
 }
