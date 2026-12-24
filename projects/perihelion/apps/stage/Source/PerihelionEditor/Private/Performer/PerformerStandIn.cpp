@@ -178,12 +178,13 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
-			 * Puts the left hand's fingertips on the jog wheel's platter; nudging, they push it to and fro on the beat.
+			 * Puts the left hand's fingertips on the jog wheel's platter, near its middle, which the arm still reaches as
+			 * the body leans to the fader; nudging, they push it to and fro on the beat.
 			 */
 			void OnJog(FPoseBuilder& Pose, const double Beat, const bool bIsNudging) const
 			{
 				const double Nudge = bIsNudging ? 0.2 * FMath::Sin(UE_TWO_PI * Beat / 2.0) : 0.0;
-				Touch(Pose, 0, Jog + (Axes.Forward * 0.35 + Axes.Left * Nudge) * JogRadius, 1.0, Axes.Forward - 0.2 * Axes.Up + 0.2 * Out(0));
+				Touch(Pose, 0, Jog + (Axes.Forward * 0.1 + Axes.Left * Nudge) * JogRadius, 1.0, Axes.Forward - 0.2 * Axes.Up + 0.2 * Out(0));
 			}
 
 			/**

@@ -53,10 +53,12 @@ namespace Perihelion
 			const double Bend = FMath::DegreesToRadians(Grip.Curl + Grip.Roll * (Finger - 1) + (Finger == 1 ? Grip.Index : 0.0) + (Finger == 4 ? Grip.Little : 0.0));
 			double Closed = 0.0;
 
+			// The last joint follows the middle one at two thirds, as tendons make it.
+			constexpr double Shares[3] = {0.95, 1.1, 0.7};
+
 			for (int32 Joint = 0; Joint < 3; ++Joint)
 			{
-				// The last joint follows the middle one at two thirds, as tendons make it.
-				Closed += Bend * (Joint == 0 ? 0.95 : Joint == 1 ? 1.1 : 0.7);
+				Closed += Bend * Shares[Joint];
 				const FVector Way = WayOf(Joints, Joint);
 				const double Now = FMath::Atan2(FVector::DotProduct(Way, Palm), FVector::DotProduct(Way, Along));
 				Pose.Turn(Joints[Joint], FQuat(Hinge, Closed - Now));

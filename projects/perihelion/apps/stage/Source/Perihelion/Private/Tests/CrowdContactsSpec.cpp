@@ -642,7 +642,7 @@ void FCrowdContactsSpec::Define()
 
 					if (CrowdContacts::FSelfMeeting Here = CrowdContacts::Within(Volumes, Posed); Here.Depth > Deepest[Index].Depth)
 					{
-						Here.Seconds = Moment / 32.0f;
+						Here.Seconds = static_cast<float>(Moment) / 32.0f;
 						Deepest[Index] = Here;
 					}
 				}

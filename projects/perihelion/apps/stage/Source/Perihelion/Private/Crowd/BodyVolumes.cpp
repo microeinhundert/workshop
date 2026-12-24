@@ -4,6 +4,7 @@
 
 #include "Engine/SkeletalMesh.h"
 #include "Rendering/SkeletalMeshModel.h"
+#include "Templates/Greater.h"
 
 #include "PerihelionCrowd.h"
 
