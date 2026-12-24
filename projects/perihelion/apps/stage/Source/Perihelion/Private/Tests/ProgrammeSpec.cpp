@@ -695,9 +695,9 @@ namespace
 	void TestHitLight(IConsoleVariable& HitLight)
 	{
 		const float Default = HitLight.GetFloat();
-		TestEqual(TEXT("The variable's default"), Default, 0.45f);
+		TestEqual(TEXT("The variable's default"), Default, 1.0f);
 
-		for (const float Share : {Default, 0.7f, 1.0f})
+		for (const float Share : {Default, 0.7f, 0.4f})
 		{
 			HitLight.Set(Share, ECVF_SetByCode);
 			TestStrobeLight(TEXT("The drop's hit"), 96.05, Share);
@@ -784,9 +784,9 @@ namespace
 
 				for (int32 Step = 1; Step < LoopSteps; ++Step)
 				{
-					// The weakest hit gives over a fifth of the field's full light, and a chase, which lights some of
-					// its strobes, stays under that.
-					if (Loop.Field[Step] >= 0.2 && Loop.Field[Step - 1] < 0.2)
+					// The weakest hit gives over half of the field's full light, and a chase, which lights some of its
+					// strobes to a third at most, stays far under that.
+					if (Loop.Field[Step] >= 0.5 && Loop.Field[Step - 1] < 0.5)
 					{
 						Struck.Add(FMath::RoundToInt32(BeatAt(Step)));
 					}

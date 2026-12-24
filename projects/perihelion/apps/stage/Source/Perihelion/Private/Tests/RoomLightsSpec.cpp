@@ -1,7 +1,5 @@
 #include "Misc/AutomationTest.h"
 
-#include "HAL/IConsoleManager.h"
-
 #include "PixelLines.h"
 #include "Score.h"
 #include "Stage/Desk.h"
@@ -26,9 +24,10 @@ static constexpr double Frame = 1.0 / 60.0;
 static constexpr double QuietSeconds = 20.0;
 
 /**
- * The least light of the room at one of the show's own hits, a system at full as 1: a hit takes 45 % of the field.
+ * The least light of the room at the drop's first hit, a system at full as 1: it takes all of the field as that is
+ * trimmed, nine tenths of what its bars would give untrimmed.
  */
-static constexpr double LitByAHit = 0.4;
+static constexpr double LitByAHit = 0.85;
 
 /**
  * A transport at a moment that holds or plays.
@@ -126,11 +125,12 @@ static double LightOf(const Perihelion::FShowFrame& Shown)
 }
 
 /**
- * The moments the room of a desk flashed at over a time of the world, seconds: a rise past half a system's light, or
- * past another level.
+ * The moments the room of a desk flashed at over a time of the world, seconds: a rise past half a system's light, which
+ * the weakest of the show's hits passes.
  */
-static TArray<double> FlashesOf(Perihelion::FDesk& Desk, const double WorldSeconds, const double Level = 0.5)
+static TArray<double> FlashesOf(Perihelion::FDesk& Desk, const double WorldSeconds)
 {
+	constexpr double Level = 0.5;
 	TArray<double> Flashes;
 	double Before = LightOf(Desk.Frame());
 
@@ -172,26 +172,6 @@ void TestLimited(const TCHAR* const What, const TConstArrayView<double> Flashes)
 		if (InOneSecond > 3 || InFiveSeconds > 5)
 		{
 			AddError(FString::Printf(TEXT("%s: %d flashes in a second and %d in five from %.2f s on"), What, InOneSecond, InFiveSeconds, Flashes[First]));
-			return;
-		}
-	}
-}
-
-/**
- * Tests that the limit leaves out no flash of the score that plays on from a moment for a time, seconds.
- */
-void TestNothingLeftOut(const double From, const double ForSeconds)
-{
-	Perihelion::FDesk Desk;
-	Desk.SetTransport(At(From, true));
-
-	for (int32 Step = 0; Step * Frame < ForSeconds; ++Step)
-	{
-		Desk.Advance(Frame);
-
-		if (Desk.State().FlashesHeldBack > 0)
-		{
-			AddError(FString::Printf(TEXT("A flash was left out at %.2f s"), Desk.Seconds()));
 			return;
 		}
 	}
@@ -366,20 +346,22 @@ void FRoomLightsSpec::Define()
 
 			FDesk Fast;
 			Fast.SetTransport(At(40.0, true, 8.0));
-			TestLimited(TEXT("Fast"), FlashesOf(Fast, 20.0, LitByAHit));
+			TestLimited(TEXT("Fast"), FlashesOf(Fast, 20.0));
 		});
 
 		It(TEXT("leaves out nothing of the score, which keeps to it by itself, over the loop and across its end"), [this]() {
-			TestNothingLeftOut(0.0, 95.0);
-		});
+			FDesk Desk;
+			Desk.SetTransport(At(0.0, true));
 
-		It(TEXT("leaves out nothing of the build and the drop either where the strobe field's hits take all of its light"), [this]() {
-			if (IConsoleVariable* const HitLight = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Strobes.HitLight")); TestNotNull(TEXT("The hits' variable"), HitLight))
+			for (int32 Step = 0; Step * Frame < 95.0; ++Step)
 			{
-				const float Default = HitLight->GetFloat();
-				HitLight->Set(1.0f, ECVF_SetByCode);
-				TestNothingLeftOut(38.0, 24.0);
-				HitLight->Set(Default, ECVF_SetByCode);
+				Desk.Advance(Frame);
+
+				if (Desk.State().FlashesHeldBack > 0)
+				{
+					AddError(FString::Printf(TEXT("A flash was left out at %.2f s"), Desk.Seconds()));
+					return;
+				}
 			}
 		});
 	});
