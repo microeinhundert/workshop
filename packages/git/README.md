@@ -34,6 +34,8 @@ Every read runs with `GIT_OPTIONAL_LOCKS=0` (a `git status` never writes the ind
 
 `GitFailed` carries `args`, `folder`, a `message` (`git <args> in <folder>: <why>`) and a `reason`: effect-kit's `ProcessNotStarted`, `ProcessLost`, `ProcessSignalled` and `ProcessTimedOut`, or `GitRefused` (`exitCode`, `stderr`) for an exit code that was no answer. A caller words its own failure by matching the `reason` in one place (its own failure type, with its own `Fix:` line); retries stay with the caller.
 
+`saysNoRepository(refusal)` says whether a `GitRefused` is git's answer for a folder that lies in no repository. It is false for every other refusal (a repository of another user, a corrupt index, a `.git` file that points nowhere), so a caller that reads "no repository" as an answer fails on those. It reads git's English words: a git with translations that runs in another language gives false.
+
 ### GitHub's command line
 
 `ghRun({ args, cwd?, input? }, { deadline, grace? })` runs `gh` on the same bounded process and gives its exit code and both outputs; it fails with `ProcessUnfinished` when `gh` does not run to an exit code. What an exit code means is the caller's to word.

@@ -50,6 +50,26 @@ const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string)
 });
 
 /**
+ * Makes the checkout a Git repository whose index Git cannot read.
+ */
+const corruptIndex = Effect.fnUntraced(function* (checkout: string) {
+  yield* git(checkout, ['init', '--quiet']);
+
+  yield* writeFiles(checkout, {
+    '.git/index': 'no index\n',
+  });
+});
+
+/**
+ * Gives the checkout the `.git` file of a worktree whose repository is gone.
+ */
+const danglingGitFile = Effect.fnUntraced(function* (checkout: string) {
+  yield* writeFiles(checkout, {
+    '.git': 'gitdir: missing\n',
+  });
+});
+
+/**
  * Calls one file tool as Claude would, with the handlers of a task over the given folders, and returns its result.
  */
 const callTool = Effect.fnUntraced(function* (
@@ -154,6 +174,46 @@ layer(NodeServices.layer)('File tools', (it) => {
         read.result,
         FileToolRefused.make({
           message: '.env is ignored by Git, like local secrets and build output; read the files Git tracks.',
+        }),
+      );
+    });
+  });
+
+  it.effect('reads a file of a checkout that is no Git repository', () => {
+    return Effect.gen(function* () {
+      const folders = yield* makeFolders();
+
+      const read = yield* callTool(folders, 'read_file', {
+        path: 'site/src/library.tsx',
+      });
+
+      assert.isFalse(read.isFailure);
+    });
+  });
+
+  it.effect.each([
+    {
+      breakGit: corruptIndex,
+      broken: 'its index cannot be read',
+    },
+    {
+      breakGit: danglingGitFile,
+      broken: 'its `.git` file points nowhere',
+    },
+  ])('refuses to read a file of a checkout where Git cannot say whether it is ignored, since $broken', ({ breakGit }) => {
+    return Effect.gen(function* () {
+      const folders = yield* makeFolders();
+      yield* breakGit(folders.checkout);
+
+      const read = yield* callTool(folders, 'read_file', {
+        path: 'site/src/library.tsx',
+      });
+
+      assert.isTrue(read.isFailure);
+      deepStrictEqual(
+        read.result,
+        FileToolRefused.make({
+          message: 'Git could not say whether site/src/library.tsx is ignored, so it is not read: an ignored file may hold local secrets.',
         }),
       );
     });

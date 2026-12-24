@@ -1,5 +1,5 @@
 import { folderEntries, LookupTable } from '@microeinhundert/effect-kit';
-import { gitRun, isIgnored } from '@microeinhundert/git';
+import { gitRun, isIgnored, saysNoRepository } from '@microeinhundert/git';
 import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -83,7 +83,8 @@ const isDependency = (relative: string, separator: string) => {
 /**
  * A file Claude may read: a readable path, refused when it lies in the checkout and Git ignores it, outside the
  * installed packages; local secrets such as `.dev.vars` and `.env` live there. A checkout that is no Git repository
- * ignores nothing.
+ * ignores nothing. Where Git cannot say whether the file is ignored for another reason (a repository of another user,
+ * one it cannot read), the file is refused too.
  */
 const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
   const path = yield* Path.Path;
@@ -93,8 +94,17 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     return resolved;
   }
 
-  // A checkout that is no Git repository ignores nothing: there git refuses (`GitRefused`), which is no failure here.
-  const isSecret = yield* isIgnored(resolved.root, resolved.relative, QUICK_TOOL).pipe(Effect.catchReason('GitFailed', 'GitRefused', Function.constant(Effect.succeed(false))));
+  // A checkout that is no Git repository ignores nothing: git's refusal that says so is no failure here. Any other
+  // refusal leaves open whether the file is a secret, so it refuses the read.
+  const isSecret = yield* isIgnored(resolved.root, resolved.relative, QUICK_TOOL).pipe(
+    Effect.catchReason('GitFailed', 'GitRefused', (refusal) => {
+      if (saysNoRepository(refusal)) {
+        return Effect.succeed(false);
+      }
+
+      return Effect.fail(refused(`Git could not say whether ${requested} is ignored, so it is not read: an ignored file may hold local secrets.`));
+    }),
+  );
 
   if (isSecret) {
     return yield* refused(`${requested} is ignored by Git, like local secrets and build output; read the files Git tracks.`);
