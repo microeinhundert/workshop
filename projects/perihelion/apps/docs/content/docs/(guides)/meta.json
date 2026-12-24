@@ -11,6 +11,8 @@
     "lights/heads",
     "lights/trusses",
     "lights/lasers",
+    "lights/strobes",
+    "lights/flicker-limit",
     "lights/show",
     "lights/transport-and-views",
     "---Program the visuals---",

@@ -1,6 +1,19 @@
 import { inlineCode, table, tableCell } from '@microeinhundert/docs/generators';
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { type CueFocus, FIXTURE_GROUP_SIZES, type FixtureGroup, type LaserBank, type LaserCue, type LaserPattern, type Prism, type ScreenLook, type ScreenMotif, type ShutterMode, type StageView } from '@microeinhundert/perihelion-remote-control';
+import {
+  type CueFocus,
+  FIXTURE_GROUP_SIZES,
+  type FixtureGroup,
+  type LaserBank,
+  type LaserCue,
+  type LaserPattern,
+  type Prism,
+  type ScreenLook,
+  type ScreenMotif,
+  type ShutterMode,
+  type StageView,
+  type StrobeMode,
+} from '@microeinhundert/perihelion-remote-control';
 import type { StageWord } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Option } from 'effect';
 
@@ -43,6 +56,15 @@ const SHUTTER_MODES = LookupTable.make<ShutterMode, string>({
   'random-strobe': 'Flashes at random intervals around the strobe rate.',
   steady: 'Stands at its opening.',
   strobe: 'Flashes evenly at the strobe rate.',
+});
+
+/**
+ * What a strobe does with its light.
+ */
+const STROBE_MODES = LookupTable.make<typeof StrobeMode.Type, string>({
+  flash: 'Flashes at its `Rate`, or once where the rate is 0.',
+  sparkle: 'Flashes at moments of its own, so that a few of the field are lit at a time.',
+  steady: 'Burns steadily.',
 });
 
 /**
@@ -126,7 +148,7 @@ type MeaningOf = (word: string) => Option.Option<string>;
 /**
  * The set of meanings of every set of words but the groups, which have a table of their own.
  */
-const MEANINGS: readonly MeaningOf[] = [VIEWS.lookup, SHUTTER_MODES.lookup, PRISMS.lookup, CUE_FOCUSES.lookup, LASER_CUES.lookup, SCREEN_LOOKS.lookup, SCREEN_MOTIFS.lookup, LASER_PATTERNS.lookup, LASER_BANKS.lookup];
+const MEANINGS: readonly MeaningOf[] = [VIEWS.lookup, SHUTTER_MODES.lookup, PRISMS.lookup, CUE_FOCUSES.lookup, LASER_CUES.lookup, SCREEN_LOOKS.lookup, SCREEN_MOTIFS.lookup, LASER_PATTERNS.lookup, LASER_BANKS.lookup, STROBE_MODES.lookup];
 
 /**
  * The rows of a set of words: each word as a request writes it and what it means, none where the meanings lack one of

@@ -1,10 +1,10 @@
 {
   "ReturnValue": {
-    "Seconds": 3.0712031155824659,
+    "Seconds": 3.1714164718985556,
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 6.551899979909261,
+    "Beat": 6.7656884733835856,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -14,6 +14,10 @@
     "ShowSource": "Playback",
     "FixturesSource": "Playback",
     "TrussesSource": "Playback",
-    "LasersSource": "Playback"
+    "LasersSource": "Playback",
+    "StrobesSource": "Playback",
+    "MostFlashesASecond": 3,
+    "MostFlashesInFiveSeconds": 5,
+    "FlashesHeldBack": 0
   }
 }

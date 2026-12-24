@@ -14,6 +14,11 @@ const READING_ORDER: readonly string[] = [
   'Index',
   'Bank',
   'Gap',
+  // A strobe's light.
+  'Mode',
+  'Intensity',
+  'Plates',
+  'Segments',
   // The transport, the View and the state.
   'Seconds',
   'bIsPlaying',
@@ -63,10 +68,19 @@ const READING_ORDER: readonly string[] = [
   'Flown',
   'Fixtures',
   'Lasers',
+  'Strobes',
+  'Row',
+  'Column',
   'Parameters',
   // A laser's figure.
   'Pattern',
   'Beams',
+  // A strobe's flashes.
+  'FlashSeconds',
+  'TailSeconds',
+  'SpreadAlong',
+  'SpreadAcross',
+  'Density',
   // A head's channels.
   'Pan',
   'Tilt',
@@ -114,6 +128,12 @@ const READING_ORDER: readonly string[] = [
   'FixturesSource',
   'TrussesSource',
   'LasersSource',
+  'StrobesSource',
+  // The limit on flicker.
+  'bIsFlickerLimited',
+  'MostFlashesASecond',
+  'MostFlashesInFiveSeconds',
+  'FlashesHeldBack',
   'Version',
   'WebSocketMessages',
 ];

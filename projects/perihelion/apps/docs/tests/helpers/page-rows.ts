@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Predicate, String } from 'effect';
+import { Array, pipe, Predicate, String } from 'effect';
 
 /**
  * Whether a part of a page holds the table of a command's or an answer's own fields.
@@ -19,14 +19,15 @@ const isSectionOf = (group: string) => {
 
 /**
  * The row a reference page has for the field at a path in a request or an answer (`.Rails[].Index`), by its place: in
- * the table of the group that holds it, since fields of one name stand in more than one group.
+ * the table of the group that holds it, since fields of one name stand in more than one group. A command that answers
+ * more than itself has two tables of its own fields, what it takes and what it answers.
  */
 export const rowAt = (text: string, path: string) => {
   const names = String.split(path, '.');
   const group = pipe(Array.initNonEmpty(names), Array.drop(1), Array.join('.'));
   const isSection = String.isEmpty(group) ? holdsOwnFields : isSectionOf(group);
-  const section = Array.findFirst(String.split(text, /\n(?=###? )/u), isSection);
+  const sections = Array.filter(String.split(text, /\n(?=###? )/u), isSection);
   const isRow = String.startsWith(`| \`${Array.lastNonEmpty(names)}\` |`);
 
-  return pipe(section, Option.map(String.split('\n')), Option.flatMap(Array.findFirst(isRow)));
+  return pipe(sections, Array.flatMap(String.split('\n')), Array.findFirst(isRow));
 };

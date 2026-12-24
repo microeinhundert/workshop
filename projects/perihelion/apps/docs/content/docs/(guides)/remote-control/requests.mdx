@@ -3,7 +3,7 @@ title: Requests and answers
 description: The address, the routes and the form of a request, for any language that speaks HTTP.
 ---
 
-The Stage serves Unreal's Remote Control on your own Mac. You call one of its ten functions with a `PUT` that carries JSON, and it answers with JSON.
+The Stage serves Unreal's Remote Control on your own Mac. You call one of its eleven functions with a `PUT` that carries JSON, and it answers with JSON.
 
 | Server    | Address                  | Use it for                                                                            |
 | --------- | ------------------------ | ------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Send every call to `PUT /remote/object/call`, with this body:
 <include meta='title="Body"'>../../../../examples/requests/set-view.json</include>
 
 - `objectPath` names the Stage. It is the same in every request.
-- `functionName` is one of the ten in the [API reference](/docs/reference/set-transport).
+- `functionName` is one of the eleven in the [API reference](/docs/reference/set-transport).
 - `parameters` holds the command as `Command`. `GetState` and `GetApi` take an empty object.
 - `generateTransaction` belongs to the editor's undo. Send `false`.
 
@@ -33,11 +33,13 @@ A command answers 200 with the `Command` as the Stage took it:
 
 A field you left out comes back empty, like `Travel` here. `GetState` and `GetApi` answer with `ReturnValue` instead.
 
+`SetShow`, `SetFixtures` and `SetStrobes` answer with both: their `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit) leaves out a flash of what you asked for.
+
 Any other status means nothing was changed. [What the Stage refuses](/docs/remote-control/refusals) explains the answers.
 
 ## Write optional fields twice
 
-In `SetShow`, `SetFixtures`, `SetTrusses` and `SetLasers` you can leave out any field, and you write one you set as an object that repeats its name:
+In `SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers` and `SetStrobes` you can leave out any field, and you write one you set as an object that repeats its name:
 
 <include meta='title="Dim one head"'>../../../../examples/remote-control/dim-one-head.json</include>
 

@@ -12,6 +12,7 @@ import { followATrack } from '#examples/client/follow-a-track.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
+import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
 
 /**
  * Whether a request's body calls the function named.
@@ -39,10 +40,10 @@ const asksVersion = callsFunction('GetApi');
 const asksState = callsFunction('GetState');
 
 /**
- * What the recorded stage answered to a request: its version, its state, the moment, or, to a command, an empty one,
- * which the client does not read.
+ * What a stage answered to a request: its version, its state, the moment, or, to a command, that it plays it as asked,
+ * which the client reads of the commands that program lights.
  */
-const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, nextAct, readSeconds }) => {
+const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSeconds }) => {
   return (request: RemoteRequest) => {
     if (asksVersion(request)) {
       return api;
@@ -53,7 +54,11 @@ const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, nextAct, 
     }
 
     if (request.route !== '/remote/object/property') {
-      return nextAct;
+      return {
+        ReturnValue: {
+          bIsFlickerLimited: false,
+        },
+      };
     }
 
     return readSeconds;
@@ -110,11 +115,11 @@ const requestOf = Effect.fnUntraced(function* (file: string) {
  */
 const TABS = [
   {
-    example: aimAHead,
+    example: Effect.asVoid(aimAHead),
     file: 'requests/set-fixtures.json',
   },
   {
-    example: redRails,
+    example: Effect.asVoid(redRails),
     file: 'lights/red-rails.json',
   },
   {
@@ -122,16 +127,20 @@ const TABS = [
     file: 'lights/laser-fan.json',
   },
   {
-    example: fireTheFlames,
+    example: Effect.asVoid(fireTheFlames),
     file: 'lights/fire-the-flames.json',
   },
   {
-    example: followATrack(32.5, 124),
+    example: Effect.asVoid(followATrack(32.5, 124)),
     file: 'lights/follow-a-track.json',
   },
   {
     example: flyABatten,
     file: 'lights/fly-a-batten.json',
+  },
+  {
+    example: Effect.asVoid(strikeTheHall),
+    file: 'lights/strike-the-hall.json',
   },
   {
     example: Effect.asVoid(readTheStage),
