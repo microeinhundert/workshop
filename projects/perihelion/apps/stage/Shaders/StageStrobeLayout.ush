@@ -1,0 +1,36 @@
+#pragma once
+
+/**
+ * How a strobe of the field under the roof throws its light, read by the shaders and by the C++
+ * (`Perihelion::StrobeLayout`), so the two cannot drift apart. Angles are degrees.
+ */
+
+/**
+ * How far each head is turned from straight down toward the back of the hall.
+ */
+static const float StrobeTilt = 20.0;
+
+/**
+ * How far off its axis a bar has half of its light left, across the hall and along it.
+ */
+static const float StrobeBarHalf[2] = {55.0, 17.5};
+
+/**
+ * How far off it a bar has a tenth left.
+ */
+static const float StrobeBarTenth[2] = {70.0, 22.5};
+
+/**
+ * How far off their axis the plates beside it have half of theirs left, across and along.
+ */
+static const float StrobePlateHalf[2] = {55.0, 55.0};
+
+/**
+ * How far off it they have a tenth left.
+ */
+static const float StrobePlateTenth[2] = {75.0, 75.0};
+
+/**
+ * How far from a face the glow of the haze before it is drawn, metres. The volumetric fog holds the light further out.
+ */
+static const float StrobeGlowReach = 6.0;

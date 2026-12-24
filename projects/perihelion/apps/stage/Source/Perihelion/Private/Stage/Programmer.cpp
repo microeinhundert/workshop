@@ -2,10 +2,12 @@
 
 #include "Algo/AnyOf.h"
 
+#include "PixelLines.h"
 #include "RigLayout.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
 #include "Stage/Mirrors.h"
+#include "StrobeField.h"
 
 namespace Perihelion
 {
@@ -121,6 +123,26 @@ namespace Perihelion
 		}
 
 		/**
+		 * Whether an entry names a strobe: by its index, or by the row and the column it gives, the whole field where
+		 * it gives none.
+		 */
+		bool Names(const FPerihelionStrobe& Entry, const int32 Strobe)
+		{
+			return (!Entry.Index || *Entry.Index == Strobe) && (!Entry.Row || *Entry.Row == StrobeField::RowOf(Strobe)) && (!Entry.Column || *Entry.Column == StrobeField::ColumnOf(Strobe));
+		}
+
+		/**
+		 * Whether an entry names a tube, by its place among all lines': on the line it gives, or any, with its middle
+		 * in the stretch it gives, or anywhere.
+		 */
+		bool Names(const FPerihelionPixelLine& Entry, const int32 Place)
+		{
+			const double Middle = Place % PixelTubesPerLine + 0.5;
+
+			return (!Entry.Line || *Entry.Line == Place / PixelTubesPerLine) && Middle >= Entry.From.Get(0.0) && Middle <= Entry.To.Get(PixelLines::LineLength);
+		}
+
+		/**
 		 * Holds each truss entry's fields on the truss it names, skipping one outside the range.
 		 */
 		template <uint32 Count> void ProgramTrusses(TStaticArray<FPerihelionTrussParameters, Count>& Held, const TArray<FPerihelionTruss>& Entries)
@@ -178,6 +200,61 @@ namespace Perihelion
 		}
 	}
 
+	void FProgrammer::Program(const FPerihelionStrobes& Command, const double DeviceSeconds)
+	{
+		for (const FPerihelionStrobe& Entry : Command.Strobes)
+		{
+			for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+			{
+				if (!Names(Entry, Strobe))
+				{
+					continue;
+				}
+
+				Mirrors::Hold(Strobes[Strobe], Entry.Parameters);
+
+				if (Entry.Parameters.Mode)
+				{
+					StrobesStartedAt[Strobe] = DeviceSeconds;
+				}
+			}
+		}
+	}
+
+	void FProgrammer::Program(const FPerihelionPixelLines& Command, const double DeviceSeconds)
+	{
+		for (const FPerihelionPixelLine& Entry : Command.Lines)
+		{
+			for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+			{
+				if (!Names(Entry, Place))
+				{
+					continue;
+				}
+
+				Mirrors::Hold(PixelTubes[Place], Entry.Parameters);
+
+				if (Entry.Parameters.Source)
+				{
+					PixelTubesStartedAt[Place] = DeviceSeconds;
+				}
+			}
+		}
+	}
+
+	void FProgrammer::OnClockSet(const double By)
+	{
+		for (double& StartedAt : StrobesStartedAt)
+		{
+			StartedAt += By;
+		}
+
+		for (double& StartedAt : PixelTubesStartedAt)
+		{
+			StartedAt += By;
+		}
+	}
+
 	void FProgrammer::Release(const EPerihelionChannel Channel)
 	{
 		switch (Channel)
@@ -195,6 +272,12 @@ namespace Perihelion
 			case EPerihelionChannel::Lasers:
 				Lasers = {};
 				return;
+			case EPerihelionChannel::Strobes:
+				Strobes = {};
+				return;
+			case EPerihelionChannel::PixelLines:
+				PixelTubes = {};
+				return;
 		}
 	}
 
@@ -210,6 +293,10 @@ namespace Perihelion
 				return HoldsAny(Rails) || HoldsAny(Flown);
 			case EPerihelionChannel::Lasers:
 				return HoldsAny(Lasers);
+			case EPerihelionChannel::Strobes:
+				return HoldsAny(Strobes);
+			case EPerihelionChannel::PixelLines:
+				return HoldsAny(PixelTubes);
 		}
 
 		return false;
@@ -223,7 +310,7 @@ namespace Perihelion
 		return State;
 	}
 
-	FShowFrame FProgrammer::FrameOver(const FShowState& State) const
+	FShowFrame FProgrammer::FrameOver(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
 	{
 		FShowFrame Frame = Score::FrameFrom(State);
 
@@ -256,6 +343,20 @@ namespace Perihelion
 		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
 		{
 			Mirrors::LayOver(Lasers[Projector], Frame.Lasers[Projector]);
+		}
+
+		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+		{
+			Mirrors::LayOver(Strobes[Strobe], Frame.Strobes[Strobe]);
+
+			Frame.Strobes[Strobe].SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Frame.Strobes[Strobe].SinceStart + StoodSeconds;
+		}
+
+		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+		{
+			FPixelTubeState& Tube = Frame.PixelTubes[Place];
+			Mirrors::LayOver(PixelTubes[Place], Tube);
+			Tube.SinceStart = PixelTubes[Place].Source ? DeviceSeconds - PixelTubesStartedAt[Place] : Tube.SinceStart + StoodSeconds;
 		}
 
 		return Frame;

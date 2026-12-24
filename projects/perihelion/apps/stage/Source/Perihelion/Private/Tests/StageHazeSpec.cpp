@@ -189,7 +189,7 @@ void FStageHazeSpec::Define()
 		State.Shutter = 1.0;
 		State.Zoom = 8.0;
 		const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, 1.0, 20.0);
+		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, 20.0);
 		const RigLights::FLensGlow Glow = RigLights::GlowFor(State, Image, Light);
 
 		// The middle of the apron: its light lands on the lens's own width and leaves it as a column.

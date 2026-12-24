@@ -63,6 +63,24 @@ const againstVersion = Effect.fnUntraced(function* (version: number, args: reado
 });
 
 /**
+ * What a stage answers to a command that programs lights and that it plays as asked.
+ */
+export const PLAYED_AS_ASKED: Schema.Json = {
+  ReturnValue: {
+    bIsFlickerLimited: false,
+  },
+};
+
+/**
+ * What a stage answers to a command that programs lights where its limit on flicker leaves out a flash of them.
+ */
+export const FLICKER_LIMITED: Schema.Json = {
+  ReturnValue: {
+    bIsFlickerLimited: true,
+  },
+};
+
+/**
  * Runs the command line against a stage of another API version than the client's, which would accept every request, and
  * gives how many requests it sent, what it printed and ended with.
  */

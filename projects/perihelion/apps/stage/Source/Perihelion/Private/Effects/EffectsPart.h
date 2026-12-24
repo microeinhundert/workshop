@@ -137,6 +137,11 @@ private:
 	 */
 	Perihelion::FEffectDevicesState ShownDevices;
 
+	/**
+	 * The light the strobe field shows in the last frame, lumens: a flash of it changes the haze as a flame does.
+	 */
+	double FieldLumens = 0.0;
+
 	/** Each flame unit's burner, metres in the stage plan, where its flame's light stands on. */
 	TStaticArray<FVector, Perihelion::FlameUnitCount> Burners;
 

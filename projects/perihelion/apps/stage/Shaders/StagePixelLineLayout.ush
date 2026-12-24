@@ -1,0 +1,27 @@
+#pragma once
+
+/**
+ * How the pixels of the lines under the roof lie in the texture their faces read: a row for each line with a texel a
+ * pixel, from the stage's end on, then a row for each line with the means of `PixelLineMean` pixels next to each other,
+ * which a face reads where its pixels are finer than the image's. Read by C++ and by the shaders.
+ */
+
+/**
+ * The lines.
+ */
+static const int PixelLineRows = 7;
+
+/**
+ * The pixels of a line, the tubes left out of it counted in.
+ */
+static const int PixelLinePixels = 4350;
+
+/**
+ * How long a line is, metres.
+ */
+static const float PixelLineMetres = 87.0;
+
+/**
+ * How many pixels a texel of the means holds.
+ */
+static const int PixelLineMean = 10;

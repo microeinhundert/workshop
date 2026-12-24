@@ -4,8 +4,10 @@
 
 #include "FixtureOptics.h"
 #include "FixturePersonality.h"
+#include "PixelLines.h"
 #include "RigLayout.h"
 #include "StageHaze.h"
+#include "StrobeField.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::JetLights
@@ -83,8 +85,7 @@ namespace Perihelion::JetLights
 			const FTrussState* const Carrier = RigLights::CarrierState(Frame, Fixtures[Index]);
 			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixtures[Index], State, Carrier);
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-			const double Strobe = FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, State.StrobeSeconds);
-			const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, Strobe, State.FocusDistance);
+			const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, State.FocusDistance);
 
 			if (Light.bIsLit && Light.Candelas > 0.0)
 			{
@@ -140,5 +141,10 @@ namespace Perihelion::JetLights
 		}
 
 		return Scattered;
+	}
+
+	FLinearColor RoofLight(const FShowFrame& Frame)
+	{
+		return (StrobeField::FluxOf(Frame.Strobes) + PixelLines::FluxOf(Frame)) * static_cast<float>(HallNitsPerLumen);
 	}
 }

@@ -5,6 +5,6 @@ import type { DocsProfile } from '@microeinhundert/docs';
  * documented projects lists it by.
  */
 export const PROFILE: DocsProfile = {
-  description: 'Program a concert stage rendered in Unreal Engine: 498 moving heads, 26 lasers, trusses, screens and pyro, set by a lighting desk’s words over a local HTTP or WebSocket API.',
+  description: 'Program a concert stage rendered in Unreal Engine: 498 moving heads, 26 lasers, 56 strobes, pixel lines, trusses, screens and pyro, set by a lighting desk’s words over a local HTTP or WebSocket API.',
   title: 'Perihelion',
 };

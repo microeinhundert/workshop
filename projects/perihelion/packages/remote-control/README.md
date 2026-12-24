@@ -52,9 +52,11 @@ The names follow the stage's C++ structs, whose wire form the tests check agains
 
 The failures an operation has are on the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>). Three hold more than it says:
 
-- `RemoteCommandInvalid` is also how the client refuses an entry that names its heads or projectors in a way the stage would not read as written (an `index` past its group, a laser `index` beside a `bank`).
+- `RemoteCommandInvalid` is also how the client refuses an entry that names its lights in a way the stage would not read as written (an `index` past its group, a laser `index` beside a `bank`, a strobe `index` beside a `row`, a stretch of a pixel line that holds the middle of no tube).
 - `RemoteCommandRefused` has its `field` (such as `Command.Fixtures[1].Index`) from the answer's own `field` key, never from the reason's words, checked against the key the guard's C++ writes; a 403 without the key is a `RemoteCallRefused`. A stage built from other C++ than the client knows can still refuse what the client checked.
 - `RemoteCallRefused` is any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow. The client follows no redirect and fails on one the same way, naming its status and target, and it tells `fetch` not to follow one, so a command is not carried to another host. An HTTP client the context gives that follows redirects itself (one built with `HttpClient.followRedirects`) does so before the client sees the answer: following one is the caller's choice, never the default.
+
+`setShow`, `setFixtures`, `setStrobes` and `setPixelLines` answer a `StageAnswer`: `isFlickerLimited` says whether the stage's limit on flicker leaves out a flash of what it was asked for. The command is taken all the same.
 
 ### The version of the stage's API
 

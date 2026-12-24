@@ -109,7 +109,7 @@ namespace Perihelion::RigLights
 		return Light.Candelas * FMath::Exp(-StageHaze::BeamExtinction * StageHaze::Share() * (Beam.End - Beam.Start));
 	}
 
-	FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const double Strobe, const double ThrowMetres)
+	FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, const double ThrowMetres)
 	{
 		const FFixturePersonality& Head = Personalities::Profile;
 		const double Level = Output(State);
@@ -136,7 +136,7 @@ namespace Perihelion::RigLights
 
 		Light.bIsLit = true;
 		Light.bIsShaped = Image.bIsShaped;
-		Light.Candelas = FullCandelas(State.Zoom) * Level * Strobe * Peak;
+		Light.Candelas = FullCandelas(State.Zoom) * Level * State.Flashed * Peak;
 		// The beam's colour is what its flags and correction let through of the source's white, and the colour wheel's filters in the gate, the brighter of each band where the wheel is split.
 		Light.Color = FixtureColor::TransmissionOf({State.Cyan, State.Magenta, State.Yellow, State.Cto, 0.0}, Head) * Image.Envelope;
 		Light.OuterConeDegrees = FMath::RadiansToDegrees(FMath::Atan(Outer * TanHalfZoom));

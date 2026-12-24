@@ -558,6 +558,79 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * Why a `SetStrobes` command may not reach the desk, checked after the field checks: an entry gives an index
+		 * beside a row or a column, which name their strobes another way.
+		 */
+		TOptional<FRefusal> RefusalOfStrobeEntries(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Strobes"), Entries))
+			{
+				return {};
+			}
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+
+				if ((*Entries)[Entry]->TryGetObject(Fields) && HeldValueOf(**Fields, TEXT("Index")) && (HeldValueOf(**Fields, TEXT("Row")) || HeldValueOf(**Fields, TEXT("Column"))))
+				{
+					return Refused(FString::Printf(TEXT("Command.Strobes[%d].Index"), Entry), TEXT(" is not read beside a Row or a Column: the entry names its strobes by one or the other."));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * A number an entry holds in a field, or another where it holds none.
+		 */
+		double NumberOr(const FJsonObject& Entry, const TCHAR* const Name, const double Otherwise)
+		{
+			const TSharedPtr<FJsonValue> Held = HeldValueOf(Entry, Name);
+			double Number = Otherwise;
+
+			return Held && Held->TryGetNumber(Number) ? Number : Otherwise;
+		}
+
+		/**
+		 * Why a `SetPixelLines` command may not reach the desk, checked after the field checks: an entry's stretch
+		 * holds the middle of no tube.
+		 */
+		TOptional<FRefusal> RefusalOfPixelLineEntries(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Lines"), Entries))
+			{
+				return {};
+			}
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+
+				if (!(*Entries)[Entry]->TryGetObject(Fields))
+				{
+					continue;
+				}
+
+				const double From = NumberOr(**Fields, TEXT("From"), 0.0);
+				const double To = NumberOr(**Fields, TEXT("To"), PixelTubesPerLine);
+
+				if (FMath::CeilToDouble(From - 0.5) + 0.5 > To)
+				{
+					return Refused(FString::Printf(TEXT("Command.Lines[%d].To"), Entry), FString::Printf(TEXT(" ends the stretch at %g, and no tube has its middle between there and %g."), To, From));
+				}
+			}
+
+			return {};
+		}
+
+		/**
 		 * Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its
 		 * parameters may not reach it.
 		 */
@@ -761,6 +834,16 @@ namespace Perihelion::RemoteControlGuard
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetLasers))
 		{
 			return RefusalOfLaserEntries(Parameters);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetStrobes))
+		{
+			return RefusalOfStrobeEntries(Parameters);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetPixelLines))
+		{
+			return RefusalOfPixelLineEntries(Parameters);
 		}
 
 		return {};

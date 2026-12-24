@@ -47,9 +47,17 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'lights/lasers',
     says: 'Program the lasers',
   },
+  SetPixelLines: {
+    page: 'lights/pixel-lines',
+    says: 'Draw with the pixel lines',
+  },
   SetShow: {
     page: 'lights/show',
     says: 'Program the whole Stage',
+  },
+  SetStrobes: {
+    page: 'lights/strobes',
+    says: 'Flash the strobes',
   },
   SetTransport: TRANSPORT_GUIDE,
   SetTrusses: {
@@ -119,6 +127,14 @@ const answerBlocks = (slug: string, fields: readonly StageField[]) => {
 };
 
 /**
+ * What a command answers beside the `Command` it read, as the blocks of its page: its fields and the values their
+ * words may be.
+ */
+const verdictBlocks = (fields: readonly StageField[]) => {
+  return ['Beside the `Command` it answers a `ReturnValue`:', ...fieldBlocks(fields, false), ...valueBlocks(fields)];
+};
+
+/**
  * What a function takes and what it answers, as the blocks of its page.
  */
 const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => {
@@ -137,6 +153,10 @@ const requireBodyBlocks = ({ answers, name, takes }: StageFunctionReference) => 
     },
     onSome: (struct) => {
       return Result.map(requireStageFields(struct), (fields) => {
+        if (Option.isSome(takes)) {
+          return verdictBlocks(fields);
+        }
+
         return answerBlocks(functionSlug(name), fields);
       });
     },

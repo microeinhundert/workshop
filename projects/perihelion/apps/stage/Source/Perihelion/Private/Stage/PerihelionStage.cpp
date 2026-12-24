@@ -284,14 +284,14 @@ void APerihelionStage::Release(const FPerihelionRelease& Command)
 	Desk->Release(Command);
 }
 
-void APerihelionStage::SetShow(const FPerihelionShowParameters& Command)
+FPerihelionAnswer APerihelionStage::SetShow(const FPerihelionShowParameters& Command)
 {
-	Desk->SetShow(Command);
+	return {Desk->SetShow(Command)};
 }
 
-void APerihelionStage::SetFixtures(const FPerihelionFixtures& Command)
+FPerihelionAnswer APerihelionStage::SetFixtures(const FPerihelionFixtures& Command)
 {
-	Desk->SetFixtures(Command);
+	return {Desk->SetFixtures(Command)};
 }
 
 void APerihelionStage::SetTrusses(const FPerihelionTrusses& Command)
@@ -302,6 +302,16 @@ void APerihelionStage::SetTrusses(const FPerihelionTrusses& Command)
 void APerihelionStage::SetLasers(const FPerihelionLasers& Command)
 {
 	Desk->SetLasers(Command);
+}
+
+FPerihelionAnswer APerihelionStage::SetStrobes(const FPerihelionStrobes& Command)
+{
+	return {Desk->SetStrobes(Command)};
+}
+
+FPerihelionAnswer APerihelionStage::SetPixelLines(const FPerihelionPixelLines& Command)
+{
+	return {Desk->SetPixelLines(Command)};
 }
 
 void APerihelionStage::SetView(const FPerihelionViewCommand& Command)
@@ -319,7 +329,7 @@ FPerihelionStageState APerihelionStage::GetState() const
 	return Desk->State();
 }
 
-// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Remote Control calls the stage actor's functions on its object, as it calls the other nine; a static function is the class's, not the actor's.
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): Remote Control calls the stage actor's functions on its object, as it calls the others; a static function is the class's, not the actor's.
 FPerihelionApi APerihelionStage::GetApi() const
 {
 	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage}};

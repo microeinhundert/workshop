@@ -1,11 +1,15 @@
+#include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialInstanceConstant.h"
 
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "PixelLines.h"
 #include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
+#include "StrobeField.h"
 #include "Surfaces/MaterialSets.h"
 #include "Surfaces/SurfaceGraph.h"
 #include "Surfaces/SurfaceTextures.h"
@@ -239,6 +243,102 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
+		 * How far apart the cells of a strobe's plates sit, metres, about: whole cells fill a plate.
+		 */
+		constexpr double StrobeCellPitch = 0.007;
+
+		/**
+		 * The radius of the lens over such a cell, metres.
+		 */
+		constexpr double StrobeCellRadius = 0.0022;
+
+		/**
+		 * The face of a strobe: a bar of twelve white segments behind a clear pane, between two black plates of colour
+		 * cells. What it gives is the instance's own (`StrobeField::FaceDataFloats`): the bar's level, the plates'
+		 * colour by theirs and which segments burn. From afar the segments and the cells merge to their mean, so the
+		 * face gives the same light at any distance.
+		 */
+		TValueOrError<void, FString> BuildStrobeFace(FMaterialGraph& Graph)
+		{
+			using namespace StrobeField;
+
+			const FGraphValue Size = Graph.Append(Graph.Constant(FaceWidth), Graph.Constant(FaceDepth));
+			const FGraphValue Place = (Graph.TextureCoordinate(SurfaceGraph::MetresChannel) - 0.5) * Size;
+			const TPair<FName, FGraphValue> Inputs[] = {
+				{TEXT("Place"), Place},
+				{TEXT("Footprint"), CyclesPerPixel(Graph, Place)},
+				{TEXT("BarSize"), Graph.Append(Graph.Constant(BarWidth), Graph.Constant(BarDepth))},
+				{TEXT("PlateSize"), Graph.Append(Graph.Constant(BarWidth), Graph.Constant(PlateDepth))},
+				{TEXT("PlateOffset"), Graph.Constant((BarDepth + PlateDepth) / 2.0 + BezelDepth)},
+				{TEXT("CellPitch"), Graph.Scalar(TEXT("CellPitch"), StrobeCellPitch)},
+				{TEXT("CellRadius"), Graph.Scalar(TEXT("CellRadius"), StrobeCellRadius)},
+				{TEXT("Segments"), Graph.PerInstanceCustomData(FaceSegmentsData, AllStrobeSegments)},
+				{TEXT("SegmentCount"), Graph.Constant(StrobeSegmentCount)},
+			};
+			const FString Body =
+				TEXT("const FStageStrobeFace Face = StageStrobeFace(Place, Footprint, BarSize, PlateSize, PlateOffset, CellPitch, CellRadius, int(round(Segments)), int(SegmentCount)); return float4(Face.Bar, Face.Lit, Face.Cells, Face.Segments);");
+			const FGraphValue Face = Graph.Custom(TEXT("StrobeFace"), CMOT_Float4, Body, Inputs, {TEXT("StageStrobe.ush")});
+			const FGraphValue Bar = Face.X();
+			const FGraphValue Cells = Face.Z();
+			const FGraphValue Phosphor = Graph.Mask(Face, false, false, false, true);
+
+			// Dark, the segments' phosphor is a pale yellow behind their pane and the plates' lenses are specks on
+			// black.
+			const FGraphValue Black = Graph.Colour(TEXT("BaseColor"), FLinearColor(ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo, ScreenLuminance::BlackFaceAlbedo));
+			const FGraphValue Board = Graph.Lerp(Black, Graph.Colour(TEXT("LensColor"), FLinearColor(0.09f, 0.09f, 0.09f)), Graph.Saturate(Cells));
+			Graph.Connect(MP_BaseColor, Graph.Lerp(Board, Graph.Colour(TEXT("PhosphorColor"), FLinearColor(0.42f, 0.36f, 0.14f)), Phosphor));
+			Graph.Connect(MP_Metallic, Graph.Scalar(TEXT("Metallic"), 0.0f));
+			Graph.Connect(MP_Roughness, Graph.Lerp(Graph.Scalar(TEXT("Roughness"), 0.45f), Graph.Scalar(TEXT("PaneRoughness"), 0.08f), Bar));
+
+			const FGraphValue Lamp = Graph.Colour(TEXT("White"), StrobeField::White());
+			const FGraphValue BarLight = Lamp * Face.Y() * Graph.PerInstanceCustomData(FaceBarData, 0.0f) * Graph.Scalar(TEXT("BarNits"), BarNits);
+			const FGraphValue PlateLight = Graph.PerInstanceCustomData3(FacePlatesData, FLinearColor::Black) * Cells * Graph.Scalar(TEXT("PlateNits"), PlateNits);
+			const TPair<FName, FGraphValue> Shining[] = {{TEXT("Light"), BarLight + PlateLight}};
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("StrobeHeld"), CMOT_Float3, TEXT("return StageStrobeHeld(Light);"), Shining, {TEXT("StageStrobe.ush")}));
+
+			return MakeValue();
+		}
+
+		/**
+		 * The diffuser of a pixel line's tubes: opal, so that a pixel is a soft bead of light from near and a line of
+		 * light from afar. The pixels are the desk's, which the lines' part writes into a texture; where a tube carries
+		 * the screens' picture the material draws it, at the tube's place under the roof.
+		 */
+		TValueOrError<void, FString> BuildPixelTubeFace(FGeneratorContext& Context, FMaterialGraph& Graph)
+		{
+			const TCHAR* const Names[] = {SurfaceTextures::Turbulence};
+			TValueOrError<TArray<UTexture*>, FString> Found = SurfaceGraph::FindTextures(Context, Names);
+
+			if (Found.HasError())
+			{
+				return MakeError(Found.StealError());
+			}
+
+			UMaterialExpressionTextureObjectParameter& Pixels = *CastChecked<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), UMaterialExpressionTextureObjectParameter::StaticClass()));
+			Pixels.ParameterName = StageAssets::PixelsParameter;
+			Pixels.Texture = LoadObject<UTexture>(nullptr, TEXT("/Engine/EngineResources/Black.Black"));
+			Pixels.AutoSetSampleType();
+
+			const FGraphValue Point = SurfaceGraph::PlanPoint(Graph);
+			const FGraphValue Along = Point.Z() - PixelLines::FirstZ;
+			const TPair<FName, FGraphValue> Inputs[] = {
+				{TEXT("Along"), Along},
+				{TEXT("Line"), Point.X() / PixelLines::LineSpacing + (PixelLineCount - 1) / 2.0},
+				{TEXT("Footprint"), CyclesPerPixel(Graph, Along)},
+				{TEXT("Pixels"), FGraphValue{.Graph = &Graph, .Expression = &Pixels}},
+				{TEXT("Turbulence"), Graph.TextureObject(*Found.GetValue()[0])},
+			};
+			const FGraphValue Light = Graph.Custom(TEXT("PixelLineLight"), CMOT_Float3, TEXT("return StagePixelLineLight(Along, int(round(Line)), Footprint, Pixels, Turbulence, TurbulenceSampler, Show);"), Inputs, {TEXT("StagePixelLine.ush")});
+
+			Graph.Connect(MP_BaseColor, Graph.Colour(TEXT("BaseColor"), FLinearColor(0.42f, 0.42f, 0.42f)));
+			Graph.Connect(MP_Metallic, Graph.Scalar(TEXT("Metallic"), 0.0f));
+			Graph.Connect(MP_Roughness, Graph.Scalar(TEXT("Roughness"), 0.4f));
+			Graph.Connect(MP_EmissiveColor, Light * Graph.Scalar(TEXT("Nits"), PixelLines::FullNits));
+
+			return MakeValue();
+		}
+
+		/**
 		 * The exit signs: the escape pictogram and its arrow in white on green, lit from inside at one level whatever
 		 * the show does.
 		 */
@@ -299,6 +399,11 @@ namespace Perihelion::ScreenMaterials
 		}},
 			{StageAssets::CanopyMaterial, &BuildCanopy},
 			{StageAssets::StripMaterial, &BuildStrip},
+			{StageAssets::StrobeFaceMaterial, &BuildStrobeFace},
+			{StageAssets::PixelTubeFaceMaterial,
+				[&Context](FMaterialGraph& Graph) {
+			return BuildPixelTubeFace(Context, Graph);
+		}},
 			{StageAssets::ExitSignMaterial,
 				[&Context](FMaterialGraph& Graph) {
 			return BuildExitSign(Context, Graph);

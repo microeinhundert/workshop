@@ -1,0 +1,75 @@
+---
+title: Draw with the pixel lines
+description: Send light running along the roof, draw a slow wave, colour a stretch, or let the screens' picture run on over the hall.
+---
+
+Seven lines of light hang under the roof, side by side, each running the length of the hall from the Stage to the back. Each has fifty pixels a metre and a short gap under every strobe, which leaves the flash its way down. `SetPixelLines` takes a list of entries, each naming a stretch of a line and what it draws.
+
+Six brighter bars of LED hang between them. Those play the show's own chase, and no command reaches them.
+
+## Send light over the crowd
+
+A `Runner` is a lit stretch that travels along the line. An entry that names no `Line` takes all seven:
+
+<Capture name="pixel-lines-runners">Runners on every line, on their way over the crowd to the Stage.</Capture>
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/run-along-the-roof.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="run-along-the-roof.ts"'>../../../../examples/client/run-along-the-roof.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-pixel-lines --source runner --level 0.2 --color 0,0.4,1 --second-color 0,0,0 --length 8 --spacing 24 --speed=-25 --tail 0.7
+```
+
+</Tab>
+</Tabs>
+
+- **`Speed`** is metres a second. Above 0 a Runner goes from the Stage to the back, under 0 it comes toward the Stage.
+- **`Spacing`** is how far behind it the next one follows, 24 metres here. 0 sends one alone.
+- **`Tail`** is the share of it that fades out behind its head.
+- **`SecondColor`** fills the line between two Runners. Black leaves it dark.
+
+Send `Source` again to start the Runners over. Leave it out to change only how they look.
+
+## Draw a slow wave
+
+`Source` `Wave` blends from `Color` to `SecondColor` and back over each `Length`:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-pixel-lines --source wave --level 0.05 --color 1,0.1,0 --second-color 0.1,0,0.4 --length 40 --speed 5
+```
+
+## Program one stretch
+
+`Line` counts from the audience's left, 0 to 6. `From` and `To` are metres from the end over the Stage, up to 87:
+
+<include meta='title="Light 20 metres of one line"'>../../../../examples/requests/set-pixel-lines.json</include>
+
+A line is made of tubes a metre long, and an entry programs whole tubes: those whose middles lie between `From` and `To`. A stretch that holds none is refused.
+
+## Carry the screens' picture
+
+`Source` `Screens` lays the LED wall's picture over the hall, from the Stage to the back, and each line shows the part above it. The colours are the picture's. `Level` sets how bright it is here, apart from the wall's own `WallLevel`.
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-pixel-lines --source screens --level 0.2
+```
+
+## How bright
+
+`Level` is the light itself, so 0.5 is half of it, unlike a head's `Dimmer`. At 0.03 a line is clear to see and the roof stays dark. At 1 all seven light the hall. Fast changes count toward [the limit on flicker](/docs/lights/flicker-limit), as the strobes do.
+
+## Related
+
+- [SetPixelLines in the API reference](/docs/reference/set-pixel-lines)
+- [Program the screens](/docs/visuals/screens)
+- [Flash the strobes](/docs/lights/strobes)

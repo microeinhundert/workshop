@@ -222,7 +222,6 @@ namespace Perihelion
 			RunParts(Parts, Targets[Id], Personalities::Profile, Seconds);
 			Write(Heads[Id].Motors, Targets[Id], Personalities::Profile, Seconds);
 			Write(Parts, Targets[Id], Personalities::Profile);
-			Targets[Id].StrobeSeconds = IsStrobing(Targets[Id]) ? ClockAt(Seconds) : 0.0;
 		}
 	}
 

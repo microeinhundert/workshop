@@ -4,6 +4,7 @@
 
 #include "EffectDevices.h"
 #include "PropsLayout.h"
+#include "StrobeField.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::SmokeAir
@@ -207,6 +208,26 @@ namespace Perihelion::SmokeAir
 		}
 
 		return Fires;
+	}
+
+	TArray<FSmokeLight> FlashesOf(const FShowFrame& Frame, const TOptional<FVector>& Toward)
+	{
+		TArray<FSmokeLight> Flashes;
+
+		// Three to a row: with every head and fire of the stage lit they are as many as the smoke's pass can take.
+		for (const StrobeField::FZone& Zone : StrobeField::ZonesOf(3))
+		{
+			const StrobeField::FZoneLight Light = StrobeField::LightOf(Zone, Frame.Strobes);
+			const double Fan = Toward ? StrobeField::FanToward(Light.bIsBars ? StrobeField::BarFan : StrobeField::PlateFan, *Toward - Zone.Middle) : 1.0;
+			const FLinearColor Candelas = Light.Candelas * static_cast<float>(Fan);
+
+			if (Candelas.GetLuminance() >= 1.0f)
+			{
+				Flashes.Add({.Apex = FVector3f(Zone.Middle), .Candelas = FVector3f(Candelas.R, Candelas.G, Candelas.B)});
+			}
+		}
+
+		return Flashes;
 	}
 
 	TConstArrayView<FSmokeRegion> ScreenRegions()

@@ -3,6 +3,7 @@
 #include "Algo/AnyOf.h"
 #include "Math/RandomStream.h"
 
+#include "PixelLines.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 
@@ -28,7 +29,8 @@ namespace Perihelion::HallLayout
 		constexpr double RodRadius = 0.012;
 
 		/**
-		 * The radius of the wires that hold the lighter things: the spine LEDs, a sign, a drape's track.
+		 * The radius of the wires that hold the lighter things: the spine LEDs, the pixel lines, a sign, a drape's
+		 * track.
 		 */
 		constexpr double WireRadius = 0.005;
 
@@ -485,6 +487,17 @@ namespace Perihelion::HallLayout
 			{
 				Clamps.Places.Add(FTransform(Hung));
 				Wires.Places.Add(Wire(EyeUnder(Hung), FVector(Hung.X, SpineTop, Hung.Z), WireRadius));
+			}
+
+			for (const FVector& Hung : PixelLines::Wires())
+			{
+				Clamps.Places.Add(FTransform(Hung));
+				Wires.Places.Add(Wire(EyeUnder(Hung), FVector(Hung.X, PixelLines::Height + PixelLines::BattenTop, Hung.Z), WireRadius));
+			}
+
+			for (const FVector& Lead : PixelLines::Feeds())
+			{
+				Wires.Places.Add(Wire(Lead, FVector(Lead.X, PixelLines::Height + PixelLines::BattenTop, Lead.Z), WireRadius));
 			}
 
 			FPiece Tracks{.Name = StageAssets::DrapeTrackMesh, .Mesh = StageAssets::DrapeTrackMesh};

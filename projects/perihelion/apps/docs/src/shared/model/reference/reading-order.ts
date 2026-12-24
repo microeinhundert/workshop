@@ -14,6 +14,11 @@ const READING_ORDER: readonly string[] = [
   'Index',
   'Bank',
   'Gap',
+  // A strobe's light.
+  'Mode',
+  'Intensity',
+  'Plates',
+  'Segments',
   // The transport, the View and the state.
   'Seconds',
   'bIsPlaying',
@@ -63,10 +68,25 @@ const READING_ORDER: readonly string[] = [
   'Flown',
   'Fixtures',
   'Lasers',
+  'Strobes',
+  'Lines',
+  'Row',
+  'Column',
+  'Line',
+  'From',
+  'To',
   'Parameters',
+  // What a pixel line draws.
+  'Source',
   // A laser's figure.
   'Pattern',
   'Beams',
+  // A strobe's flashes.
+  'FlashSeconds',
+  'TailSeconds',
+  'SpreadAlong',
+  'SpreadAcross',
+  'Density',
   // A head's channels.
   'Pan',
   'Tilt',
@@ -82,7 +102,14 @@ const READING_ORDER: readonly string[] = [
   'ShutterMode',
   'StrobeRate',
   'Color',
+  'SecondColor',
   'Level',
+  // A pixel line's runners and waves.
+  'Length',
+  'Spacing',
+  'Speed',
+  'Tail',
+  // A head's colours and images.
   'Cyan',
   'Magenta',
   'Yellow',
@@ -114,6 +141,13 @@ const READING_ORDER: readonly string[] = [
   'FixturesSource',
   'TrussesSource',
   'LasersSource',
+  'StrobesSource',
+  'PixelLinesSource',
+  // The limit on flicker.
+  'bIsFlickerLimited',
+  'MostFlashesASecond',
+  'MostFlashesInFiveSeconds',
+  'FlashesHeldBack',
   'Version',
   'WebSocketMessages',
 ];

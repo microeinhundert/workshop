@@ -239,7 +239,7 @@ namespace Perihelion
 
 		/**
 		 * The heads' clock, seconds: the time they have run since they were settled, from the moment they were settled
-		 * at. Each strobe generator runs on it (`FFixtureState::StrobeSeconds`).
+		 * at. The rig's strobes flash on it.
 		 */
 		double Clock = 0.0;
 	};

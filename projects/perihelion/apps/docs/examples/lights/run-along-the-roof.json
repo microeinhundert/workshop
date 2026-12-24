@@ -1,0 +1,23 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetPixelLines",
+  "parameters": {
+    "Command": {
+      "Lines": [
+        {
+          "Parameters": {
+            "Source": { "Source": "Runner" },
+            "Level": { "Level": 0.2 },
+            "Color": { "Color": { "R": 0, "G": 0.4, "B": 1, "A": 1 } },
+            "SecondColor": { "SecondColor": { "R": 0, "G": 0, "B": 0, "A": 1 } },
+            "Length": { "Length": 8 },
+            "Spacing": { "Spacing": 24 },
+            "Speed": { "Speed": -25 },
+            "Tail": { "Tail": 0.7 }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

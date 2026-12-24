@@ -38,19 +38,15 @@ import { Array, Console, Effect, Function, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { colourFlag } from '#src/app/cli/colour-flag.ts';
-import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { given } from '#src/app/cli/given-flag.ts';
+import { pixelLinesCommand } from '#src/app/cli/pixel-lines-command.ts';
+import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { showCommand } from '#src/app/cli/show-command.ts';
+import { strobesCommand } from '#src/app/cli/strobes-command.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { type BladeParts, framingOf } from '#src/shared/model/framing-blades.ts';
 import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaserEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
-
-/**
- * A channel as its flag gives it, none where the flag is not given.
- */
-const given = <Value, Encoded>(schema: Schema.Codec<Value, Encoded>) => {
-  return Schema.OptionFromOptionalKey(Schema.toType(schema));
-};
 
 /**
  * The channels of a moving head as its flags give them, each none where it is not given, written as the client's
@@ -165,12 +161,13 @@ const setFixtures = Effect.fn('setFixtures')(function* ({ blades, group, id, ind
 
   const entry = yield* Effect.fromResult(requireFixtureEntry(target, parameters));
 
-  yield* onStage(webSocket, (stageRemote) => {
+  const answer = yield* onStage(webSocket, (stageRemote) => {
     return stageRemote.setFixtures({
       fixtures: [entry],
     });
   });
-  yield* Console.log('programmed the Fixtures');
+
+  yield* printProgrammed('Fixtures', answer);
 });
 
 /**
@@ -326,6 +323,7 @@ const setLasersCommand = Command.make(
 ).pipe(Command.withDescription('Program the look of a laser projector, a bank or a gap column until released (release --channel lasers)'));
 
 /**
- * The commands of the programmer: the show's state, the Fixtures, the trusses and the lasers.
+ * The commands of the programmer: the show's state, the Fixtures, the trusses, the lasers, the strobes and the
+ * pixel lines.
  */
-export const programmerCommands = [showCommand, setFixturesCommand, setTrussesCommand, setLasersCommand];
+export const programmerCommands = [showCommand, setFixturesCommand, setTrussesCommand, setLasersCommand, strobesCommand, pixelLinesCommand];

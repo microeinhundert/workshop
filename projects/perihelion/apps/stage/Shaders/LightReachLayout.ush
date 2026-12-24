@@ -11,7 +11,8 @@
  * - rows 0 to 127 are the lasers': one stretch of light holds a run of `LaserSamples` texels in one row, 16 runs to a
  *   row, in the order of the stretches; a beam alone fills only the first texel of its run;
  * - rows 128 to 255 are the moving heads': a tile of `HeadSamples` squared per head, 64 to a row of tiles, over the
- *   square that holds its beam's field.
+ *   square that holds its beam's field;
+ * - rows 256 to 271 are the strobes': a tile of `StrobeSamples` squared per strobe, over the fan of its bar.
  */
 
 /**
@@ -22,7 +23,7 @@ static const int ReachWidth = 1024;
 /**
  * The texture's height, texels.
  */
-static const int ReachHeight = 256;
+static const int ReachHeight = 272;
 
 /**
  * How many rays fan out over a stretch of a laser's sheet: a stretch is a degree wide, so they stand a sixtieth of a
@@ -41,6 +42,17 @@ static const int HeadRows = 128;
  * View.
  */
 static const int HeadSamples = 16;
+
+/**
+ * The first row of the strobes' tiles.
+ */
+static const int StrobeRows = 256;
+
+/**
+ * How many rays a strobe's tile has across and up. Nothing the stage draws reads them: the engine shadows a flash
+ * itself, and they say, held against the stage's triangles, that the scene it asks has everything in the flash's way.
+ */
+static const int StrobeSamples = 16;
 
 /**
  * What a texel holds where its ray met nothing, and where no ray was traced: farther than any hall.

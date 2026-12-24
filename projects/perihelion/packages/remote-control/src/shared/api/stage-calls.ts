@@ -138,7 +138,8 @@ export const stageCall = (functionName: StageFunction, parameters: Schema.JsonOb
 
 /**
  * Calls a command function of the stage actor with its command as its encoder writes it: it fails with
- * `RemoteCommandInvalid` before sending anything where the stage cannot take the command, and calls the function.
+ * `RemoteCommandInvalid` before sending anything where the stage cannot take the command, calls the function and gives
+ * the body of its answer.
  */
 export const sendCommand = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const encoded = yield* encoding.pipe(
@@ -149,7 +150,7 @@ export const sendCommand = Effect.fnUntraced(function* (stageConnection: StageCo
     }),
   );
 
-  yield* accepted(
+  return yield* accepted(
     stageConnection,
     functionName,
     stageCall(functionName, {

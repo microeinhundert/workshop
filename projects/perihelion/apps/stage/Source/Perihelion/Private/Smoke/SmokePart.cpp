@@ -290,7 +290,8 @@ void UPerihelionSmokePart::ShowLight(const FShowFrame& Frame, UPerihelionLightRe
 	const TArray<JetLights::FJetLight> Heads = JetLights::LitHeads(Frame);
 	const float Haze = static_cast<float>(StageHaze::Share());
 	Hung.Lights = LightsOf(Frame, Heads, Reach.Asked());
-	Hung.HallNits = JetLights::HallLight(Heads);
+	Hung.Lights.Append(SmokeAir::FlashesOf(Frame, Hung.Lists.Bounds.GetCenter()));
+	Hung.HallNits = JetLights::HallLight(Heads) + JetLights::RoofLight(Frame);
 	Hung.ShowScalars = ShowParameters::ScalarsOf(Frame.Show);
 	Hung.Primary = Frame.Show.Palette.Primary;
 	Hung.Secondary = Frame.Show.Palette.Secondary;

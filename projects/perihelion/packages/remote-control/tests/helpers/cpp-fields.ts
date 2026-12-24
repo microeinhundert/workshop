@@ -175,7 +175,7 @@ const readerOf = (structs: Dictionary<string>): Reader => {
  */
 const requireCommandPlace = (text: string, functionName: string) => {
   return pipe(
-    Array.head(groupsOf(text, new RegExp(`void ${functionName}\\(const (?<type>F\\w+)& Command\\);`, 'gu'))),
+    Array.head(groupsOf(text, new RegExp(`(?:void|FPerihelionAnswer) ${functionName}\\(const (?<type>F\\w+)& Command\\);`, 'gu'))),
     Result.fromOption(() => {
       return cppUnreadable({
         file: COMMAND_STRUCTS_FILE,

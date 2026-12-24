@@ -112,8 +112,10 @@ npm run unreal:remote -- set-fixtures --group flown-front --zoom 45 --heavy-fros
 `ShutterMode` says how the Shutter moves and `StrobeRate` how many flashes a second:
 
 ```sh title="In projects/perihelion/apps/stage"
-npm run unreal:remote -- set-fixtures --group apron --shutter-mode strobe --strobe-rate 8 --dimmer 1
+npm run unreal:remote -- set-fixtures --group apron --shutter-mode strobe --strobe-rate 3 --dimmer 1
 ```
+
+The Stage plays at most three flashes a second, and five in any five seconds, whatever rate you set: [the limit on flicker](/docs/lights/flicker-limit) says how. The answer's `bIsFlickerLimited` tells you when it leaves flashes out. For one flash over the whole hall, use [the strobes](/docs/lights/strobes).
 
 Set the mode back to `steady` to stop, or release the channel.
 

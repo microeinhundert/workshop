@@ -4,12 +4,65 @@ import { refusalAt } from '@microeinhundert/test-kit';
 import { Effect, Schema, String } from 'effect';
 
 import { FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
-import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
+import { RemoteAnswerUnreadable, RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 describe('Stage remote programmer commands', () => {
+  it.effect('answers whether the limit on flicker leaves out a flash of what the show’s state and the Fixtures are asked for', () => {
+    return Effect.gen(function* () {
+      const strobing = yield* Schema.decodeEffect(FixturesCommand)({
+        fixtures: [
+          {
+            group: 'rails',
+            parameters: {
+              shutterMode: 'strobe',
+              strobeRate: 20,
+            },
+          },
+        ],
+      });
+
+      const limited = yield* againstRemote((stageRemote) => {
+        return Effect.all([stageRemote.setFixtures(strobing), stageRemote.setShow({})], {
+          concurrency: 1,
+        });
+      }, programmed(true));
+
+      const whole = yield* againstRemote((stageRemote) => {
+        return stageRemote.setFixtures(strobing);
+      }, programmed(false));
+
+      assert.deepStrictEqual(limited.result, [
+        {
+          isFlickerLimited: true,
+        },
+        {
+          isFlickerLimited: true,
+        },
+      ]);
+      assert.deepStrictEqual(whole.result, {
+        isFlickerLimited: false,
+      });
+    });
+  });
+
+  it.effect('fails with RemoteAnswerUnreadable where the stage does not say whether it plays the Fixtures as asked', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* againstRemote((stageRemote) => {
+        return Effect.flip(
+          stageRemote.setFixtures({
+            fixtures: [],
+          }),
+        );
+      }, accepted);
+
+      assert.isTrue(Schema.is(RemoteAnswerUnreadable)(result));
+      assert.include(result.message, 'Remote Control answered SetFixtures with a body the client cannot read');
+    });
+  });
+
   it.effect('writes every channel of a moving head under the names of FPerihelionFixtureParameters, framing blades as a plain list', () => {
     return Effect.gen(function* () {
       const command = yield* Schema.decodeEffect(FixturesCommand)({
@@ -63,7 +116,7 @@ describe('Stage remote programmer commands', () => {
 
       const { requests } = yield* againstRemote((stageRemote) => {
         return stageRemote.setFixtures(command);
-      }, accepted);
+      }, programmed(false));
 
       const expected = yield* readJson(`{"Command": {"Fixtures": [{"Group": {"Group": "GapColumns"}, "Index": {"Index": 113}, "Parameters": {
         "Pan": {"Pan": -270}, "Tilt": {"Tilt": 135}, "MoveSpeed": {"MoveSpeed": 0.5}, "Dimmer": {"Dimmer": 1}, "Shutter": {"Shutter": 1},

@@ -70,7 +70,7 @@ namespace
 
 		const FFixtureState& State = Frame.Fixtures[Head];
 		const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, 1.0, State.FocusDistance);
+		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, State.FocusDistance);
 
 		if (!Light.bIsLit)
 		{
