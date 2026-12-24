@@ -55,7 +55,7 @@ namespace Perihelion
 		 * Whether a frame works out a bounded part of the fall.
 		 */
 		TAutoConsoleVariable<bool> IsCatchUpBounded(
-			TEXT("Perihelion.Confetti.CatchUp"), false, TEXT("Whether the confetti catches up with a late moment over several frames, a bounded part of its fall in each; 0 works the whole fall out in one frame."), ECVF_RenderThreadSafe);
+			TEXT("Perihelion.Confetti.CatchUp"), true, TEXT("Whether the confetti catches up with a late moment over several frames, a bounded part of its fall in each; 0 works the whole fall out in one frame."), ECVF_RenderThreadSafe);
 
 		/**
 		 * How many steps one pass takes the pieces on at most: a jump of a minute takes ten passes.
