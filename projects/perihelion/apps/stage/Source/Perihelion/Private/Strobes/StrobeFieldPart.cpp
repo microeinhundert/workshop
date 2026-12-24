@@ -6,6 +6,7 @@
 #include "Engine/TextureLightProfile.h"
 #include "HAL/IConsoleManager.h"
 
+#include "Light/LampFaces.h"
 #include "LightReach.h"
 #include "Stage/ShowAgain.h"
 #include "StageAssets.h"
@@ -101,6 +102,7 @@ void UPerihelionStrobeFieldPart::Build()
 		Faces->SetNumCustomDataFloats(StrobeField::FaceDataFloats);
 		Faces->SetAffectDistanceFieldLighting(false);
 		Faces->SetAffectDynamicIndirectLighting(false);
+		LampFaces::Place(*Faces);
 	}
 
 	GlowData.Init(0.0f, StrobeCount * StrobeField::GlowDataFloats);

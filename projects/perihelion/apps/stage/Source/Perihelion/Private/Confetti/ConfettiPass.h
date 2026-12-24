@@ -1,10 +1,13 @@
 #pragma once
 
+#include <atomic>
+
 #include "CoreMinimal.h"
 #include "RenderGraphResources.h"
 #include "SceneViewExtension.h"
 
 #include "Confetti/ConfettiLight.h"
+#include "ConfettiCatchUp.h"
 
 namespace Perihelion
 {
@@ -150,7 +153,8 @@ namespace Perihelion
 	/**
 	 * Lets the confetti fall and finds what of it the game's picture shows (`Shaders/ConfettiAir.usf`). A piece's place
 	 * is worked out in steps of a tenth of a second from the shot on, so a shot's moment looks the same however the
-	 * show came to it; a jump takes all the steps at once.
+	 * show came to it. A jump may spread the steps over several frames (`Perihelion.Confetti.CatchUp`), which show no
+	 * confetti and let no capture be taken.
 	 */
 	class FConfettiPass final : public FWorldSceneViewExtension
 	{
@@ -183,6 +187,11 @@ namespace Perihelion
 		 * Asks to be called once the ray-traced scene stands, until the map of the ground is drawn.
 		 */
 		ESceneViewExtensionFlags GetFlags() const override;
+
+		/**
+		 * Holds a capture asked for back while the confetti catches up with its moment. On the game thread.
+		 */
+		void BeginRenderViewFamily(FSceneViewFamily& Family) override;
 
 		/**
 		 * Takes the pieces on to the frame's moment and picks those in the picture, before anything is drawn.
@@ -232,10 +241,47 @@ namespace Perihelion
 		};
 
 		/**
-		 * Takes a shot's pieces to a moment, from the start where the moment lies before theirs or they are another
-		 * count.
+		 * A capture that waits, as it was asked for.
 		 */
-		void Advance(FRDGBuilder& GraphBuilder, const FSceneView& View, FShot& Shot, int32 Count, double Seconds, FRDGBufferSRV* Barrels);
+		struct FHeldCapture
+		{
+			/**
+			 * The file it goes to.
+			 */
+			FString File;
+
+			/**
+			 * Whether it shows the interface.
+			 */
+			bool bHasInterface = false;
+
+			/**
+			 * The part of the picture it takes; all of it where that is empty.
+			 */
+			FIntRect Part;
+
+			/**
+			 * Whether it leaves the editor about the game out.
+			 */
+			bool bIsGameOnly = false;
+		};
+
+		/**
+		 * Takes a shot's pieces toward a moment as far as the frame's work reaches, from the start where the moment
+		 * lies before theirs or they are another count. Returns whether they are there.
+		 */
+		bool Advance(FRDGBuilder& GraphBuilder, const FSceneView& View, FShot& Shot, int32 Count, double Seconds, FRDGBufferSRV* Barrels, ConfettiCatchUp::FFrameWork& Work);
+
+		/**
+		 * Takes both shots toward the frame's moment, the last one first, and tells the game thread and the caller
+		 * whether they are there.
+		 */
+		bool CatchUp(FRDGBuilder& GraphBuilder, const FSceneView& View, FRDGBufferSRV* Barrels);
+
+		/**
+		 * Lets the pieces fall anew where a later map of the ground shows another one than they fell on.
+		 */
+		void FallAgainWhereGroundChanged();
 
 		/**
 		 * Whether the map of the ground is still to be drawn: the scene's triangles arrive over the first frames.
@@ -281,6 +327,26 @@ namespace Perihelion
 		 * The map of the ground.
 		 */
 		TRefCountPtr<IPooledRenderTarget> Ground;
+
+		/**
+		 * How much of it is another than on the map before, on its way back from the graphics card.
+		 */
+		TUniquePtr<FRHIGPUBufferReadback> GroundChange;
+
+		/**
+		 * Whether the confetti is at its frame's moment, or there is none; the rendering thread tells the game thread.
+		 */
+		std::atomic<bool> bHasCaughtUp = true;
+
+		/**
+		 * How long a capture waits for that. On the game thread.
+		 */
+		ConfettiCatchUp::FCaptureWait Wait;
+
+		/**
+		 * The capture that waits. On the game thread.
+		 */
+		TOptional<FHeldCapture> Held;
 
 		/**
 		 * The map of who stands where.

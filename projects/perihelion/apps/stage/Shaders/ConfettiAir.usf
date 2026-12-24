@@ -89,6 +89,11 @@ StructuredBuffer<uint> Standing;
 StructuredBuffer<float4> People;
 
 /**
+ * How many they are.
+ */
+int PersonCount;
+
+/**
  * Over every head on the floor, metres: a point above it is near nobody.
  */
 static const float OverHeads = 4.0;
@@ -102,7 +107,13 @@ float4 PersonAt(float3 Point)
 	const float2 Along = (Point.xz - float2(ConfettiGroundLow[0], ConfettiGroundLow[1])) / ConfettiGroundSpan;
 	const int2 Cell = clamp(int2(Along * ConfettiPeopleCells), 0, ConfettiPeopleCells - 1);
 	const uint Nearest = Point.y < OverHeads ? Standing[Cell.y * ConfettiPeopleCells + Cell.x] : 0;
-	return Nearest > 0 ? People[Nearest - 1] : 0.0;
+
+	if (Nearest == 0 || Nearest > uint(PersonCount))
+	{
+		return 0.0;
+	}
+
+	return People[Nearest - 1];
 }
 
 /**
@@ -432,13 +443,22 @@ void Pick(int Index : SV_DispatchThreadID)
 		InterlockedAdd(Counts[QuadsPlace], Quads.x * Quads.y - 1, More);
 	}
 
-	Picked[ListFrom + Listed] = uint2(Index, More);
+	Picked[ListFrom + min(Listed, uint(PieceCount - 1))] = uint2(Index, More);
 }
 
 /**
  * The counts, as `Pick` left them.
  */
 StructuredBuffer<uint> CountedInPicture;
+
+/**
+ * How many of a shot's pieces are picked, by its place among the counts: never more than a shot has, whatever the
+ * buffer holds, so no list is read past its end and no draw is told of more pieces than there can be.
+ */
+uint PickedOf(int Place)
+{
+	return min(CountedInPicture[Place], uint(ConfettiMost));
+}
 
 /**
  * The quads of the pieces in the picture, for the draw: the first of each piece, as the pieces are listed, then the
@@ -463,7 +483,7 @@ RWBuffer<uint> LightArguments;
 [numthreads(1, 1, 1)]
 void Arrange()
 {
-	const uint Shots[2] = {CountedInPicture[0], CountedInPicture[3]};
+	const uint Shots[2] = {PickedOf(0), PickedOf(3)};
 	const uint Count = Shots[0] + Shots[1] + min(CountedInPicture[QuadsPlace], uint(ConfettiQuadsMore));
 	DrawArguments[0] = 6 * ConfettiPerInstance;
 	DrawArguments[1] = (Count + ConfettiPerInstance - 1) / ConfettiPerInstance;
@@ -496,6 +516,11 @@ StructuredBuffer<uint2> PickedOnes;
 StructuredBuffer<float4> Beams;
 
 /**
+ * How many beams there are.
+ */
+int BeamCount;
+
+/**
  * Which of them cross each cell of the hall's air (`ConfettiLight.usf`).
  */
 StructuredBuffer<uint> BeamsNear;
@@ -504,6 +529,11 @@ StructuredBuffer<uint> BeamsNear;
  * The stretches of the lasers' figures, `ConfettiLaserRows` rows to one.
  */
 StructuredBuffer<float4> Lasers;
+
+/**
+ * How many stretches there are.
+ */
+int LaserCount;
 
 /**
  * Which of them cross each cell: how many, then which.
@@ -685,6 +715,11 @@ struct FLitPiece
  */
 float3 OfBeam(FLitPiece Piece, int Beam)
 {
+	if (Beam >= BeamCount)
+	{
+		return 0.0;
+	}
+
 	float4 Rows[ConfettiBeamRows];
 
 	for (int Row = 0; Row < ConfettiBeamRows; ++Row)
@@ -714,8 +749,13 @@ float3 OfBeam(FLitPiece Piece, int Beam)
 /**
  * What a stretch of a laser's figure has a piece send toward the camera, nits.
  */
-float3 OfLaser(FLitPiece Piece, int Index)
+float3 OfLaser(FLitPiece Piece, uint Index)
 {
+	if (Index >= uint(LaserCount))
+	{
+		return 0.0;
+	}
+
 	float4 Rows[ConfettiLaserRows];
 
 	for (int Row = 0; Row < ConfettiLaserRows; ++Row)
@@ -798,9 +838,11 @@ float3 ShiningOf(FLitPiece Piece)
 	const int Swept = (ConfettiLasersNear + 1) * Number;
 	float3 Sum = 0.0;
 
-	for (int Laser = 1; Laser <= int(LasersNear[Swept]); ++Laser)
+	const uint Sweeping = min(LasersNear[Swept], uint(ConfettiLasersNear));
+
+	for (uint Laser = 1; Laser <= Sweeping; ++Laser)
 	{
-		Sum += OfLaser(Piece, int(LasersNear[Swept + Laser]));
+		Sum += OfLaser(Piece, LasersNear[Swept + Laser]);
 	}
 
 	for (int Word = 0; Word < ConfettiBeamWords; ++Word)
@@ -854,13 +896,13 @@ static const int MostStations = 9;
 [numthreads(ConfettiGroup, 1, 1)]
 void Shine(uint Listed : SV_DispatchThreadID)
 {
-	if (Listed >= CountedInPicture[CountPlace])
+	if (Listed >= min(PickedOf(CountPlace), uint(PieceCount)))
 	{
 		return;
 	}
 
 	const uint2 Chosen = PickedOnes[ListFrom + Listed];
-	const int Index = int(Chosen.x);
+	const int Index = int(min(Chosen.x, uint(PieceCount - 1)));
 	const FStageConfettiPiece Piece = Pieces[Index];
 	float3 Before;
 	const float3 Now = PlaceNow(Index, Piece, Before);
@@ -878,7 +920,7 @@ void Shine(uint Listed : SV_DispatchThreadID)
 	Lit.bIsSpeck = Size.bIsSpeck;
 
 	uint2 Quads = StageConfettiQuads(Size.Form);
-	const bool bHasRoom = Chosen.y + Quads.x * Quads.y - 1 <= uint(ConfettiQuadsMore);
+	const bool bHasRoom = Chosen.y <= uint(ConfettiQuadsMore) && Chosen.y + Quads.x * Quads.y - 1 <= uint(ConfettiQuadsMore);
 	FStageConfettiWhole Whole;
 	Whole.Pose = Pose;
 	Whole.Last = Last;
@@ -902,8 +944,8 @@ void Shine(uint Listed : SV_DispatchThreadID)
 		Shining[Station] = ShiningOf(Lit);
 	}
 
-	const uint Firsts = CountedInPicture[0] + CountedInPicture[3];
-	Shown[Listed + (CountPlace > 0 ? CountedInPicture[0] : 0)] = StageConfettiPacked(Whole, 0, Shining[0], Shining[Stations > 1 ? 1 : 0]);
+	const uint Firsts = PickedOf(0) + PickedOf(3);
+	Shown[Listed + (CountPlace > 0 ? PickedOf(0) : 0)] = StageConfettiPacked(Whole, 0, Shining[0], Shining[Stations > 1 ? 1 : 0]);
 
 	for (uint Quad = 1; Quad < Quads.x * Quads.y; ++Quad)
 	{
@@ -947,7 +989,7 @@ void Cast(uint Listed : SV_DispatchThreadID)
 		return;
 	}
 
-	const int Index = int(Chosen & 0x7fffffff);
+	const int Index = min(int(Chosen & 0x7fffffff), PieceCount - 1);
 	const FStageConfettiPiece Piece = Pieces[Index];
 	float3 Before;
 	const float3 Now = PlaceNow(Index, Piece, Before);

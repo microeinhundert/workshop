@@ -14,8 +14,10 @@
 #include "ShaderCompilerCore.h"
 #include "ShaderParameterStruct.h"
 #include "TextureResource.h"
+#include "UnrealClient.h"
 
 #include "ConfettiCannons.h"
+#include "ConfettiCatchUp.h"
 #include "ConfettiFall.h"
 #include "FixturePersonality.h"
 #include "LaserBeams.h"
@@ -42,6 +44,18 @@ namespace Perihelion
 		 * again once the scene's triangles are sure to have arrived.
 		 */
 		constexpr int32 GroundFrames[] = {2, 20, 90};
+
+		/**
+		 * How many texels of the ground's map may differ from the one before it without the fall starting again, a
+		 * thousandth of them all, 8 m²: a stand or a riser that arrived late is more, the players moving are less.
+		 */
+		constexpr uint32 GroundStir = ConfettiGroundTexels * ConfettiGroundTexels / 1000;
+
+		/**
+		 * Whether a frame works out a bounded part of the fall.
+		 */
+		TAutoConsoleVariable<bool> IsCatchUpBounded(
+			TEXT("Perihelion.Confetti.CatchUp"), false, TEXT("Whether the confetti catches up with a late moment over several frames, a bounded part of its fall in each; 0 works the whole fall out in one frame."), ECVF_RenderThreadSafe);
 
 		/**
 		 * How many steps one pass takes the pieces on at most: a jump of a minute takes ten passes.
@@ -93,6 +107,8 @@ namespace Perihelion
 			SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(RaytracingAccelerationStructure, Solids)
 			SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float>, GroundDrawn)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float>, GroundBefore)
+			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<uint>, Changed)
 			END_SHADER_PARAMETER_STRUCT()
 
 			/**
@@ -129,6 +145,7 @@ namespace Perihelion
 			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float>, GroundMap)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, Standing)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, People)
+			SHADER_PARAMETER(int32, PersonCount)
 			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<FStageConfettiPiece>, Falling)
 			SHADER_PARAMETER(int32, FirstStep)
 			SHADER_PARAMETER(int32, StepCount)
@@ -202,8 +219,10 @@ namespace Perihelion
 		// The light there is as the pieces are lit by it.
 		BEGIN_SHADER_PARAMETER_STRUCT(FConfettiLit, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Beams)
+		SHADER_PARAMETER(int32, BeamCount)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, BeamsNear)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Lasers)
+		SHADER_PARAMETER(int32, LaserCount)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, LasersNear)
 		SHADER_PARAMETER(FVector2f, LaserBeam)
 		SHADER_PARAMETER_RDG_TEXTURE(Texture3D<float4>, RoundRed)
@@ -225,6 +244,7 @@ namespace Perihelion
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Barrels)
 		SHADER_PARAMETER(float, Load)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageConfettiPiece>, Pieces)
+		SHADER_PARAMETER(int32, PieceCount)
 		SHADER_PARAMETER(float, ShotSeconds)
 		SHADER_PARAMETER(float, FrameSeconds)
 		SHADER_PARAMETER(int32, StepNow)
@@ -245,7 +265,6 @@ namespace Perihelion
 
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_STRUCT_INCLUDE(FConfettiSeen, Seen)
-			SHADER_PARAMETER(int32, PieceCount)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageConfettiPiece>, Later)
 			SHADER_PARAMETER(int32, HasLater)
 			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float>, Covered)
@@ -273,6 +292,7 @@ namespace Perihelion
 			SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float>, GroundMap)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, Standing)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, People)
+			SHADER_PARAMETER(int32, PersonCount)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint2>, PickedOnes)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, CountedInPicture)
 			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<FStageConfettiShown>, Shown)
@@ -444,9 +464,11 @@ namespace Perihelion
 			FRDGBuffer* const BeamsNear = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), Cells.X * Cells.Y * Cells.Z * ConfettiBeamWords), TEXT("Perihelion.Confetti.BeamsNear"));
 			FConfettiLit Lit;
 			Lit.Beams = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Beams"), Frame.Beams);
+			Lit.BeamCount = Frame.Images ? Frame.Beams.Num() / ConfettiBeamRows : 0;
 			Lit.BeamsNear = GraphBuilder.CreateSRV(BeamsNear);
 			FRDGBuffer* const LasersNear = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), Cells.X * Cells.Y * Cells.Z * (ConfettiLasersNear + 1)), TEXT("Perihelion.Confetti.LasersNear"));
 			Lit.Lasers = Buffered(GraphBuilder, TEXT("Perihelion.Confetti.Lasers"), Frame.Lasers);
+			Lit.LaserCount = Frame.Reaches ? Frame.Lasers.Num() / ConfettiLaserRows : 0;
 			Lit.LasersNear = GraphBuilder.CreateSRV(LasersNear);
 			Lit.LaserBeam = FVector2f(LaserBeams::Personality.BeamDiameterMetres, LaserBeams::Personality.DivergenceRadians);
 			Lit.RoundRed = GraphBuilder.CreateTexture(RoundDesc, TEXT("Perihelion.Confetti.RoundRed"));
@@ -461,10 +483,10 @@ namespace Perihelion
 				Parameters->FireCount = Frame.Fires.Num() / 2;
 				Parameters->HallNits = Channels(Frame.HallNits);
 				Parameters->Beams = Lit.Beams;
-				Parameters->BeamCount = Frame.Images ? Frame.Beams.Num() / ConfettiBeamRows : 0;
+				Parameters->BeamCount = Lit.BeamCount;
 				Parameters->BeamsNear = GraphBuilder.CreateUAV(BeamsNear);
 				Parameters->Lasers = Lit.Lasers;
-				Parameters->LaserCount = Frame.Reaches ? Frame.Lasers.Num() / ConfettiLaserRows : 0;
+				Parameters->LaserCount = Lit.LaserCount;
 				Parameters->LasersNear = GraphBuilder.CreateUAV(LasersNear);
 				Parameters->RoundRed = GraphBuilder.CreateUAV(Lit.RoundRed);
 				Parameters->RoundGreen = GraphBuilder.CreateUAV(Lit.RoundGreen);
@@ -554,16 +576,42 @@ namespace Perihelion
 		Parameters->View = View.ViewUniformBuffer;
 		Parameters->Solids = Solids;
 		Parameters->GroundDrawn = GraphBuilder.CreateUAV(Drawing);
+		Parameters->GroundBefore = Ground ? GraphBuilder.RegisterExternalTexture(Ground) : TextureOf(GraphBuilder, nullptr, TEXT("Perihelion.Confetti.NoGround"));
+		FRDGBuffer* const Changed = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), 1), TEXT("Perihelion.Confetti.GroundChanged"));
+		Parameters->Changed = GraphBuilder.CreateUAV(Changed);
+		AddClearUAVPass(GraphBuilder, Parameters->Changed, 0U);
 		FComputeShaderUtils::AddPass(
 			GraphBuilder, RDG_EVENT_NAME("Ground"), TShaderMapRef<FConfettiGroundCS>(GetGlobalShaderMap(View.GetFeatureLevel())), Parameters, FComputeShaderUtils::GetGroupCount(FIntPoint(ConfettiGroundTexels, ConfettiGroundTexels), 8));
-		GraphBuilder.QueueTextureExtraction(Drawing, &Ground);
 
-		// What has fallen on the map before falls again on this one.
-		Last.Count = 0;
-		Earlier.Count = 0;
+		if (Ground)
+		{
+			GroundChange = MakeUnique<FRHIGPUBufferReadback>(TEXT("Perihelion.Confetti.GroundChanged"));
+			AddEnqueueCopyPass(GraphBuilder, GroundChange.Get(), Changed, sizeof(uint32));
+		}
+
+		GraphBuilder.QueueTextureExtraction(Drawing, &Ground);
 	}
 
-	void FConfettiPass::Advance(FRDGBuilder& GraphBuilder, const FSceneView& View, FShot& Shot, const int32 Count, const double Seconds, FRDGBufferSRV* const Barrels)
+	void FConfettiPass::FallAgainWhereGroundChanged()
+	{
+		if (!GroundChange || !GroundChange->IsReady())
+		{
+			return;
+		}
+
+		const uint32 Texels = *static_cast<const uint32*>(GroundChange->Lock(sizeof(uint32)));
+		GroundChange->Unlock();
+		GroundChange.Reset();
+
+		if (Texels > GroundStir)
+		{
+			UE_LOGFMT(LogPerihelionConfetti, Display, "The confetti falls again: {Texels} texels of the ground's map are not as they were", Texels);
+			Last.Count = 0;
+			Earlier.Count = 0;
+		}
+	}
+
+	bool FConfettiPass::Advance(FRDGBuilder& GraphBuilder, const FSceneView& View, FShot& Shot, const int32 Count, const double Seconds, FRDGBufferSRV* const Barrels, ConfettiCatchUp::FFrameWork& Work)
 	{
 		const int32 Due = FMath::FloorToInt32(FMath::Min(Seconds, LongestFall) / ConfettiFall::StepSeconds());
 
@@ -580,7 +628,8 @@ namespace Perihelion
 		}
 
 		// The very first step also loads the barrels, so a shot is taken one step on at once.
-		const int32 Target = FMath::Max(Due, 1);
+		const int32 Asked = FMath::Max(Due, 1);
+		const int32 Target = Shot.Step + Work.Take(Count, Asked - Shot.Step);
 
 		for (int32 From = Shot.Step; From < Target; From += MostSteps)
 		{
@@ -591,6 +640,7 @@ namespace Perihelion
 			Parameters->GroundMap = GraphBuilder.RegisterExternalTexture(Ground);
 			Parameters->Standing = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Standing));
 			Parameters->People = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Audience));
+			Parameters->PersonCount = People.Num();
 			Parameters->Falling = GraphBuilder.CreateUAV(GraphBuilder.RegisterExternalBuffer(Shot.Pieces));
 			Parameters->FirstStep = From;
 			Parameters->StepCount = FMath::Min(Target - From, MostSteps);
@@ -598,6 +648,38 @@ namespace Perihelion
 		}
 
 		Shot.Step = Target;
+		return Target == Asked;
+	}
+
+	bool FConfettiPass::CatchUp(FRDGBuilder& GraphBuilder, const FSceneView& View, FRDGBufferSRV* const Barrels)
+	{
+		ConfettiCatchUp::FFrameWork Work(IsCatchUpBounded.GetValueOnRenderThread());
+		const bool bIsLastThere = Advance(GraphBuilder, View, Last, Frame.Pieces, Frame.Seconds, Barrels, Work);
+		const bool bIsEarlierThere = Frame.EarlierPieces <= 0 || Advance(GraphBuilder, View, Earlier, Frame.EarlierPieces, Frame.EarlierSeconds, Barrels, Work);
+		bHasCaughtUp = bIsLastThere && bIsEarlierThere;
+		return bIsLastThere && bIsEarlierThere;
+	}
+
+	void FConfettiPass::BeginRenderViewFamily(FSceneViewFamily& Family)
+	{
+		if (Family.Views.IsEmpty() || !IsPicture(*Family.Views[0]))
+		{
+			return;
+		}
+
+		const bool bWaits = Wait.Waits(bHasCaughtUp);
+
+		if (bWaits && FScreenshotRequest::IsScreenshotRequested())
+		{
+			UE_LOGFMT(LogPerihelionConfetti, Display, "The capture {File} waits for the confetti to catch up", FScreenshotRequest::GetFilename());
+			Held = FHeldCapture{.File = FScreenshotRequest::GetFilename(), .bHasInterface = FScreenshotRequest::ShouldShowUI(), .Part = FScreenshotRequest::GetViewRect(), .bIsGameOnly = FScreenshotRequest::ShouldRestrictToGameViewport()};
+			FScreenshotRequest::Reset();
+		}
+		else if (!bWaits && Held)
+		{
+			FScreenshotRequest::RequestScreenshot(Held->File, Held->bHasInterface, false, false, Held->Part, Held->bIsGameOnly);
+			Held.Reset();
+		}
 	}
 
 	void FConfettiPass::PreRenderView_RenderThread(FRDGBuilder& GraphBuilder, FSceneView& View)
@@ -609,9 +691,12 @@ namespace Perihelion
 
 		++Frames;
 		Drawn->bIsReady = false;
+		FallAgainWhereGroundChanged();
 
 		if (Frame.Pieces <= 0 || !Ground)
 		{
+			// Without ray tracing the ground's map never comes, and nothing is worth waiting for.
+			bHasCaughtUp = Frame.Pieces <= 0 || !IsRayTracingEnabled();
 			return;
 		}
 
@@ -631,11 +716,12 @@ namespace Perihelion
 
 		FRDGBufferSRV* const Barrels = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Confetti.Barrels"), BarrelRows()));
 		const bool bHasEarlier = Frame.EarlierPieces > 0;
-		Advance(GraphBuilder, View, Last, Frame.Pieces, Frame.Seconds, Barrels);
 
-		if (bHasEarlier)
+		// On the way to its moment the confetti is where no moment of the show has it, so it is left out of the
+		// picture.
+		if (!CatchUp(GraphBuilder, View, Barrels))
 		{
-			Advance(GraphBuilder, View, Earlier, Frame.EarlierPieces, Frame.EarlierSeconds, Barrels);
+			return;
 		}
 
 		// Room for every piece there is, for the quads the near ones are bent over, and for what fills the last
@@ -678,6 +764,7 @@ namespace Perihelion
 			Seen.Barrels = Barrels;
 			Seen.Load = static_cast<float>(ConfettiFall::LoadOf(Shot.Count));
 			Seen.Pieces = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Shot.Pieces));
+			Seen.PieceCount = Shot.Count;
 			Seen.ShotSeconds = static_cast<float>(Seconds);
 			Seen.FrameSeconds = static_cast<float>(FMath::Clamp(Seconds - Shot.Seconds, 0.0, 0.1));
 			Seen.StepNow = Shot.Step;
@@ -703,7 +790,6 @@ namespace Perihelion
 			const int32 Count = bIsEarlier ? Earlier.Count : Last.Count;
 			FConfettiPickCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiPickCS::FParameters>();
 			Parameters->Seen = Seen;
-			Parameters->PieceCount = Count;
 			Parameters->Later = Shots[0].Pieces;
 			Parameters->HasLater = bIsEarlier ? 1 : 0;
 			Parameters->Covered = Cover;
@@ -737,6 +823,7 @@ namespace Perihelion
 			Parameters->GroundMap = GraphBuilder.RegisterExternalTexture(Ground);
 			Parameters->Standing = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Standing));
 			Parameters->People = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Audience));
+			Parameters->PersonCount = People.Num();
 			Parameters->PickedOnes = GraphBuilder.CreateSRV(Picked);
 			Parameters->CountedInPicture = GraphBuilder.CreateSRV(Counts);
 			Parameters->Shown = GraphBuilder.CreateUAV(Shown);

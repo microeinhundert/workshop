@@ -20,6 +20,21 @@ RaytracingAccelerationStructure Solids;
 RWTexture2D<float> GroundDrawn;
 
 /**
+ * The map that was drawn before it, on which the pieces have fallen so far; black where it is the first.
+ */
+Texture2D<float> GroundBefore;
+
+/**
+ * How many texels of the two differ enough to matter to a piece that lies there.
+ */
+RWStructuredBuffer<uint> Changed;
+
+/**
+ * How far that is, metres.
+ */
+static const float ChangedBy = 0.01;
+
+/**
  * Draws the map: straight down through each texel's middle to the first solid thing. Over the open floor and the stage
  * the rays begin under all the rig flies, since that moves on; over the stands, under the roof.
  */
@@ -38,5 +53,11 @@ void Ground(uint2 Texel : SV_DispatchThreadID)
 
 	FTraceRayInlineContext Context = CreateTraceRayInlineContext();
 	const FTraceRayInlineResult Hit = TraceRayInline(Solids, RAY_FLAG_FORCE_OPAQUE, RAY_TRACING_MASK_OPAQUE, Ray.GetNativeDesc(), Context);
-	GroundDrawn[Texel] = Hit.IsMiss() ? 0.0 : From - 0.01 * Hit.HitT;
+	const float Height = Hit.IsMiss() ? 0.0 : From - 0.01 * Hit.HitT;
+	GroundDrawn[Texel] = Height;
+
+	if (abs(Height - GroundBefore.Load(int3(Texel, 0))) > ChangedBy)
+	{
+		InterlockedAdd(Changed[0], 1);
+	}
 }

@@ -8,6 +8,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+#include "Light/LampFaces.h"
 #include "PixelLines.h"
 #include "Stage/ShowAgain.h"
 #include "StageAssets.h"
@@ -88,6 +89,7 @@ void UPerihelionPixelLinesPart::Build()
 		Faces->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Faces->SetAffectDistanceFieldLighting(false);
 		Faces->SetAffectDynamicIndirectLighting(false);
+		LampFaces::Place(*Faces);
 	}
 
 	// The engine lays a source's length along a light's own z: along the hall.

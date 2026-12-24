@@ -1,5 +1,6 @@
 #include "Confetti/ConfettiShadowComponent.h"
 
+#include "HAL/IConsoleManager.h"
 #include "MaterialShared.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialRenderProxy.h"
@@ -22,6 +23,11 @@ namespace Perihelion
 		 * The quads the pieces that cast a shadow are bent over, two triangles each.
 		 */
 		constexpr uint32 CastTriangles = 2U * ConfettiLayout::ConfettiCastQuads;
+
+		/**
+		 * Whether the pieces near the lens cast their shadows.
+		 */
+		TAutoConsoleVariable<bool> AreShadowsShown(TEXT("Perihelion.Confetti.Shadows"), true, TEXT("Whether the confetti near the lens stands in the ray-traced scene for the lights' shadows; 0 leaves its triangles out."), ECVF_RenderThreadSafe);
 
 		/**
 		 * The shadows on the rendering thread.
@@ -107,7 +113,7 @@ namespace Perihelion
 			 */
 			void GetDynamicRayTracingInstances(FRayTracingInstanceCollector& Collector) override
 			{
-				if (!Draw->bIsReady || !Draw->Cast)
+				if (!Draw->bIsReady || !Draw->Cast || !AreShadowsShown.GetValueOnAnyThread())
 				{
 					return;
 				}
