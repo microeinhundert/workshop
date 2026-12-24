@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "Algo/AnyOf.h"
+#include "HAL/IConsoleManager.h"
 
 #include "FixtureOptics.h"
 #include "FixturePersonality.h"
@@ -678,6 +679,37 @@ namespace
 		}
 	}
 
+	/**
+	 * Tests that a moment, a beat of the score, gives a strobe of the field's middle column a share of its full light.
+	 */
+	void TestStrobeLight(const TCHAR* const What, const double Beat, const double Wanted)
+	{
+		const Perihelion::FShowFrame Frame = Perihelion::Score::FrameAt(Beat * 60.0 / Perihelion::Score::Tempo);
+		TestEqual(What, FMath::Square(Frame.Strobes[Perihelion::StrobeColumnCount / 2].Intensity), Wanted, 1e-4);
+	}
+
+	/**
+	 * Tests that the field's hits play at the share of its light that the variable gives, the accents after the drop at
+	 * theirs of a hit, and the chases and the sparkle as they are cued.
+	 */
+	void TestHitLight(IConsoleVariable& HitLight)
+	{
+		const float Default = HitLight.GetFloat();
+		TestEqual(TEXT("The variable's default"), Default, 1.0f);
+
+		for (const float Share : {Default, 0.7f, 0.4f})
+		{
+			HitLight.Set(Share, ECVF_SetByCode);
+			TestStrobeLight(TEXT("The drop's hit"), 96.05, Share);
+			TestStrobeLight(TEXT("The first accent"), 104.05, 0.8 * Share);
+			TestStrobeLight(TEXT("The last accent"), 120.05, 0.6 * Share);
+			TestStrobeLight(TEXT("A chase"), 84.05, 0.1);
+			TestStrobeLight(TEXT("The sparkle"), 92.05, 0.3);
+		}
+
+		HitLight.Set(Default, ECVF_SetByCode);
+	}
+
 	END_DEFINE_SPEC(FProgrammeSpec)
 
 	void FProgrammeSpec::Define()
@@ -752,15 +784,22 @@ namespace
 
 				for (int32 Step = 1; Step < LoopSteps; ++Step)
 				{
-					// The weakest hit gives over a fifth of the field's full light, and a chase, which lights some of
-					// its strobes, stays under that.
-					if (Loop.Field[Step] >= 0.2 && Loop.Field[Step - 1] < 0.2)
+					// The weakest hit gives over half of the field's full light, and a chase, which lights some of its
+					// strobes to a third at most, stays far under that.
+					if (Loop.Field[Step] >= 0.5 && Loop.Field[Step - 1] < 0.5)
 					{
 						Struck.Add(FMath::RoundToInt32(BeatAt(Step)));
 					}
 				}
 
 				TestEqual(TEXT("The beats"), Struck, TArray<int32>({96, 97, 98, 104, 112, 120}));
+			});
+
+			It(TEXT("strikes the strobe field's hits at the share of its light a capture asks for, and at the score's own otherwise"), [this]() {
+				if (IConsoleVariable* const HitLight = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Strobes.HitLight")); TestNotNull(TEXT("The hits' variable"), HitLight))
+				{
+					TestHitLight(*HitLight);
+				}
 			});
 
 			It(TEXT("keeps the strobe field dark in the opening, the breakdown, the drop's breath and the finale"), [this]() {

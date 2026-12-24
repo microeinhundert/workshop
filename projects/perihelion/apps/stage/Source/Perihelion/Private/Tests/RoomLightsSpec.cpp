@@ -24,9 +24,10 @@ static constexpr double Frame = 1.0 / 60.0;
 static constexpr double QuietSeconds = 20.0;
 
 /**
- * The least light of the room at one of the show's own hits, a system at full as 1: a hit takes 45 % of the field.
+ * The least light of the room at the drop's first hit, a system at full as 1: it takes all of the field as that is
+ * trimmed, nine tenths of what its bars would give untrimmed.
  */
-static constexpr double LitByAHit = 0.4;
+static constexpr double LitByAHit = 0.85;
 
 /**
  * A transport at a moment that holds or plays.
@@ -124,11 +125,12 @@ static double LightOf(const Perihelion::FShowFrame& Shown)
 }
 
 /**
- * The moments the room of a desk flashed at over a time of the world, seconds: a rise past half a system's light, or
- * past another level.
+ * The moments the room of a desk flashed at over a time of the world, seconds: a rise past half a system's light, which
+ * the weakest of the show's hits passes.
  */
-static TArray<double> FlashesOf(Perihelion::FDesk& Desk, const double WorldSeconds, const double Level = 0.5)
+static TArray<double> FlashesOf(Perihelion::FDesk& Desk, const double WorldSeconds)
 {
+	constexpr double Level = 0.5;
 	TArray<double> Flashes;
 	double Before = LightOf(Desk.Frame());
 
@@ -344,7 +346,7 @@ void FRoomLightsSpec::Define()
 
 			FDesk Fast;
 			Fast.SetTransport(At(40.0, true, 8.0));
-			TestLimited(TEXT("Fast"), FlashesOf(Fast, 20.0, LitByAHit));
+			TestLimited(TEXT("Fast"), FlashesOf(Fast, 20.0));
 		});
 
 		It(TEXT("leaves out nothing of the score, which keeps to it by itself, over the loop and across its end"), [this]() {

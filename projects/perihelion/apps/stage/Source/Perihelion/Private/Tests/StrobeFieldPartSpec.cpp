@@ -150,7 +150,7 @@ void FStrobeFieldPartSpec::Define()
 		{
 			const USpotLightComponent& Middle = *Lights[StrobeColumnCount / 2];
 			TestEqual(TEXT("The middle one's length, a bar's, centimetres"), Middle.SourceLength, 37.7f, 0.1f);
-			TestTrue(FString::Printf(TEXT("Its %.0f candela, 45 %% of a bar's at full"), Middle.Intensity), Middle.Intensity > 20700.0f && Middle.Intensity < 28800.0f);
+			TestTrue(FString::Printf(TEXT("Its %.0f candela, a bar's at full"), Middle.Intensity), Middle.Intensity > 46000.0f && Middle.Intensity < 64000.0f);
 			TestTrue(TEXT("More than the trimmed one's over the stands"), Middle.Intensity > 1.3f * Lights[0]->Intensity);
 		}
 	});

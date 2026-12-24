@@ -98,7 +98,7 @@ export const CAPTURES = {
     source: PIXEL_LINES_RUNNERS,
   },
   'strobes-hit': {
-    alt: 'The hall from the crane as the field strikes: white-hot lamps in rows under the roof, golden lines between them, and the whole crowd lit in white below the red Stage.',
+    alt: 'The hall from the crane as the field strikes: white-hot lamps in rows under the roof, golden lines between them, and the crowd lit from side to side below the red Stage.',
     source: STROBES_HIT,
   },
   'view-booth': {

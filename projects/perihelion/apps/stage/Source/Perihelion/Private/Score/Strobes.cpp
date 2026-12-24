@@ -1,5 +1,8 @@
+#include "HAL/IConsoleManager.h"
+
 #include "Score.h"
 #include "Score/ScoreSteps.h"
+#include "Stage/ShowAgain.h"
 #include "StrobeField.h"
 
 /**
@@ -39,11 +42,11 @@ namespace Perihelion::Score
 		};
 
 		/**
-		 * The light of a hit, a share of the field's full light as it is trimmed. At full, fifty-six fans in the haze
-		 * under the roof turn the whole picture grey; at under half of it the faces still burn out, the crowd still
-		 * stands in white, and the roof stays dark behind the lamps.
+		 * The light of a hit, a share of the field's full light as it is trimmed: all of it, since light clothes in the
+		 * crowd then show at a third of the picture's white, as under a real rig of this size. The haze under the roof
+		 * goes pale with it; a smaller share leaves the roof darker behind the lamps, which burn out at any.
 		 */
-		constexpr double HitLight = 0.45;
+		TAutoConsoleVariable<float> HitLight(TEXT("Perihelion.Strobes.HitLight"), 1.0f, TEXT("The light of the strobe field's hits, a share of its full light, 0 to 1; the accents after the drop keep their share of a hit."), ShowsAgain());
 
 		/**
 		 * One cue of the field.
@@ -61,9 +64,9 @@ namespace Perihelion::Score
 			EFieldCue Kind = EFieldCue::Hit;
 
 			/**
-			 * Its light, a share of the field's full light as it is trimmed.
+			 * Its light: a hit's a share of `HitLight`, another's of the field's full light as it is trimmed.
 			 */
-			double Light = HitLight;
+			double Light = 1.0;
 
 			/**
 			 * How long the light takes to die away, seconds.
@@ -94,10 +97,10 @@ namespace Perihelion::Score
 			{.Beat = 96.0, .TailSeconds = 0.2},
 			{.Beat = 97.0},
 			{.Beat = 98.0},
-			{.Beat = 104.0, .Light = 0.8 * HitLight},
+			{.Beat = 104.0, .Light = 0.8},
 			{.Beat = 112.0},
 			{.Beat = 116.0, .Kind = EFieldCue::ToTheMiddle, .Light = 0.3, .TailSeconds = ChaseTail, .Beats = 2.0},
-			{.Beat = 120.0, .Light = 0.6 * HitLight},
+			{.Beat = 120.0, .Light = 0.6},
 		};
 
 		/**
@@ -147,8 +150,9 @@ namespace Perihelion::Score
 
 		const int32 Column = StrobeField::ColumnOf(Strobe);
 		const bool bIsOuter = Column == 0 || Column == StrobeColumnCount - 1;
-		Look.Intensity = FMath::Sqrt(Cue->Light * (bIsOuter ? OuterTrim : 1.0));
-		Look.Plates = bIsOuter ? FMath::Sqrt(Cue->Light) : 0.0;
+		const double Light = Cue->Kind == EFieldCue::Hit ? Cue->Light * FMath::Clamp(HitLight.GetValueOnAnyThread(), 0.0f, 1.0f) : Cue->Light;
+		Look.Intensity = FMath::Sqrt(Light * (bIsOuter ? OuterTrim : 1.0));
+		Look.Plates = bIsOuter ? FMath::Sqrt(Light) : 0.0;
 		Look.Mode = Cue->Kind == EFieldCue::Sparkle ? EStrobeMode::Sparkle : EStrobeMode::Flash;
 		Look.TailSeconds = Cue->TailSeconds;
 		Look.SinceStart = (State.RoofBeat - Cue->Beat) * 60.0 / Tempo;
