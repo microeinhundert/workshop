@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "HAL/IConsoleManager.h"
+
 #include "PixelLines.h"
 #include "Score.h"
 #include "Stage/Desk.h"
@@ -170,6 +172,26 @@ void TestLimited(const TCHAR* const What, const TConstArrayView<double> Flashes)
 		if (InOneSecond > 3 || InFiveSeconds > 5)
 		{
 			AddError(FString::Printf(TEXT("%s: %d flashes in a second and %d in five from %.2f s on"), What, InOneSecond, InFiveSeconds, Flashes[First]));
+			return;
+		}
+	}
+}
+
+/**
+ * Tests that the limit leaves out no flash of the score that plays on from a moment for a time, seconds.
+ */
+void TestNothingLeftOut(const double From, const double ForSeconds)
+{
+	Perihelion::FDesk Desk;
+	Desk.SetTransport(At(From, true));
+
+	for (int32 Step = 0; Step * Frame < ForSeconds; ++Step)
+	{
+		Desk.Advance(Frame);
+
+		if (Desk.State().FlashesHeldBack > 0)
+		{
+			AddError(FString::Printf(TEXT("A flash was left out at %.2f s"), Desk.Seconds()));
 			return;
 		}
 	}
@@ -348,18 +370,16 @@ void FRoomLightsSpec::Define()
 		});
 
 		It(TEXT("leaves out nothing of the score, which keeps to it by itself, over the loop and across its end"), [this]() {
-			FDesk Desk;
-			Desk.SetTransport(At(0.0, true));
+			TestNothingLeftOut(0.0, 95.0);
+		});
 
-			for (int32 Step = 0; Step * Frame < 95.0; ++Step)
+		It(TEXT("leaves out nothing of the build and the drop either where the strobe field's hits take all of its light"), [this]() {
+			if (IConsoleVariable* const HitLight = IConsoleManager::Get().FindConsoleVariable(TEXT("Perihelion.Strobes.HitLight")); TestNotNull(TEXT("The hits' variable"), HitLight))
 			{
-				Desk.Advance(Frame);
-
-				if (Desk.State().FlashesHeldBack > 0)
-				{
-					AddError(FString::Printf(TEXT("A flash was left out at %.2f s"), Desk.Seconds()));
-					return;
-				}
+				const float Default = HitLight->GetFloat();
+				HitLight->Set(1.0f, ECVF_SetByCode);
+				TestNothingLeftOut(38.0, 24.0);
+				HitLight->Set(Default, ECVF_SetByCode);
 			}
 		});
 	});
