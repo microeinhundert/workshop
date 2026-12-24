@@ -152,25 +152,44 @@ void FCrowdSettlementSpec::Define()
 			TestEqual(TEXT("Pairs on one track within 0.9 m"), InStep, 0);
 		});
 
-		It(TEXT("throws its arms up in a drop in every way it knows, and films"), [this]() {
-			// Ten beats into the first phrase of an act of drops, and into a quiet one.
-			TMap<EPerihelionCrowdMotion, int32> Playing;
-
-			for (const double Beat : {10.5, 32.0 + 6.0})
+		// A real drop finds one arm and two, fists, fingers, claps and phones; a floor in one pose reads as copies.
+		It(TEXT("joins in a drop in every way it knows, none of them a quarter of the floor's"), [this]() {
+			// Ten beats into the first phrase of an act of drops, and into the last act's.
+			for (const double Beat : {10.5, 170.5})
 			{
+				TMap<EPerihelionCrowdMotion, int32> Playing;
+
 				for (int32 Index = 0; Index < Stands.People.Num(); ++Index)
 				{
 					const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(CrowdMotion::Character(Stands.Tracks[Index]), Beat * 60.0 / Score::Tempo, FCrowdState());
 					Playing.FindOrAdd(Pose.Layer(ELayer::Arms).Motion) += Pose.Layer(ELayer::Arms).Weight == 1.0 ? 1 : 0;
 				}
+
+				for (const EPerihelionCrowdMotion Motion : {EPerihelionCrowdMotion::HandsUp, EPerihelionCrowdMotion::HandsLoose, EPerihelionCrowdMotion::HandUp, EPerihelionCrowdMotion::PointUp, EPerihelionCrowdMotion::FistUp, EPerihelionCrowdMotion::FistsUp,
+						 EPerihelionCrowdMotion::Clap, EPerihelionCrowdMotion::ClapHigh, EPerihelionCrowdMotion::PhoneHigh})
+				{
+					// Fewest clap over the head, which takes room to both sides.
+					const double Least = Motion == EPerihelionCrowdMotion::ClapHigh ? 0.02 : 0.03;
+					const double Share = static_cast<double>(Playing.FindRef(Motion)) / Stands.People.Num();
+					const FString Found = FString::Printf(TEXT("Beat %.1f: %.1f %% play motion %d, %.0f to 25"), Beat, 100.0 * Share, static_cast<int32>(Motion), 100.0 * Least);
+					AddInfo(Found);
+					TestTrue(Found, Share >= Least && Share <= 0.25);
+				}
+			}
+		});
+
+		It(TEXT("films the quiet acts, before the face and over the heads"), [this]() {
+			TMap<EPerihelionCrowdMotion, int32> Playing;
+
+			for (int32 Index = 0; Index < Stands.People.Num(); ++Index)
+			{
+				const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(CrowdMotion::Character(Stands.Tracks[Index]), 38.0 * 60.0 / Score::Tempo, FCrowdState());
+				Playing.FindOrAdd(Pose.Layer(ELayer::Arms).Motion) += Pose.Layer(ELayer::Arms).Weight == 1.0 ? 1 : 0;
 			}
 
-			for (const TPair<EPerihelionCrowdMotion, double> Share :
-				{TPair<EPerihelionCrowdMotion, double>(EPerihelionCrowdMotion::HandsUp, 0.15), TPair<EPerihelionCrowdMotion, double>(EPerihelionCrowdMotion::FistUp, 0.08), TPair<EPerihelionCrowdMotion, double>(EPerihelionCrowdMotion::ClapHigh, 0.02),
-					TPair<EPerihelionCrowdMotion, double>(EPerihelionCrowdMotion::Clap, 0.05), TPair<EPerihelionCrowdMotion, double>(EPerihelionCrowdMotion::PhoneUp, 0.03), TPair<EPerihelionCrowdMotion, double>(EPerihelionCrowdMotion::PhoneHigh, 0.03)})
+			for (const EPerihelionCrowdMotion Motion : {EPerihelionCrowdMotion::PhoneUp, EPerihelionCrowdMotion::PhoneHigh})
 			{
-				const int32 People = Playing.FindRef(Share.Key);
-				TestTrue(FString::Printf(TEXT("%d of %d play motion %d, at least %.0f %%"), People, Stands.People.Num(), static_cast<int32>(Share.Key), 100.0 * Share.Value), People >= Share.Value * Stands.People.Num());
+				TestTrue(FString::Printf(TEXT("%d of %d play motion %d, at least 3 %%"), Playing.FindRef(Motion), Stands.People.Num(), static_cast<int32>(Motion)), Playing.FindRef(Motion) >= 0.03 * Stands.People.Num());
 			}
 		});
 

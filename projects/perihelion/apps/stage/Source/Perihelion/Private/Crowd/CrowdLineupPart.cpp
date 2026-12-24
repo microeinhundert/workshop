@@ -27,6 +27,11 @@ namespace
 	TAutoConsoleVariable<float> LineupTurn(TEXT("Perihelion.Crowd.LineupTurn"), 0.0f, TEXT("How far the lined-up people turn from the camera, degrees: 0 shows their faces, 90 their left side, 180 their backs."));
 
 	/**
+	 * What they do with their arms.
+	 */
+	TAutoConsoleVariable<int32> LineupMotion(TEXT("Perihelion.Crowd.LineupMotion"), -1, TEXT("The motion the lined-up people's arms play, by its number in EPerihelionCrowdMotion, each at a beat of their own; -1 leaves the arms hanging."));
+
+	/**
 	 * Which shadows the studio's lamps cast.
 	 */
 	TAutoConsoleVariable<int32> LineupShadows(TEXT("Perihelion.Crowd.LineupShadows"), 0, TEXT("0 shadows the lined-up people as the show's heads do (by ray tracing, which they are not in), 1 by virtual shadow maps."));
@@ -142,6 +147,12 @@ void UPerihelionCrowdLineupPart::BeginPlay()
 
 		CrowdMotion::FTrackPose Pose;
 		Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Body)] = {.Motion = EPerihelionCrowdMotion::IdleSway, .Beat = 0.5 + 0.61 * Place, .Weight = 1.0};
+
+		if (const int32 Motion = LineupMotion.GetValueOnGameThread(); Motion >= 0 && Motion < PerihelionCrowdMotionCount)
+		{
+			Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)] = {.Motion = static_cast<EPerihelionCrowdMotion>(Motion), .Beat = 0.61 * Place, .Weight = 1.0};
+		}
+
 		FCrowdPose(*Crowd, Mesh).Evaluate(Pose, false, Standing.BoneSpaceTransforms);
 		// Each at a moment of their own, the head kept to the camera.
 		PersonLife::FMoment Moment = PersonLife::At(Place, 11.0 + 2.3 * Place, 0.0, 0.2);

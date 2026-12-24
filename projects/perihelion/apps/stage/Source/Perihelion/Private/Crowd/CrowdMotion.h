@@ -109,7 +109,8 @@ namespace Perihelion::CrowdMotion
 		bool bIsHalfTime = false;
 
 		/**
-		 * What the arms of its people do in a drop: both up, a fist, or clapping before the chin or over the head.
+		 * What the arms of its people do in a drop: one hand up or both, open, pointing or as fists, or clapping before
+		 * the chin or over the head.
 		 */
 		EPerihelionCrowdMotion Drop = EPerihelionCrowdMotion::HandsUp;
 
@@ -123,6 +124,11 @@ namespace Perihelion::CrowdMotion
 		 * How its people hold a phone up: before the face, or over the heads before them.
 		 */
 		EPerihelionCrowdMotion Filming = EPerihelionCrowdMotion::PhoneUp;
+
+		/**
+		 * Whether they film the drops of the music too, while everyone round them jumps, and the flames after them.
+		 */
+		bool bFilmsDrops = false;
 
 		/**
 		 * Where its motions sit against the beat: whole beats into a clip, and the fraction by which its people are
@@ -250,7 +256,8 @@ namespace Perihelion::CrowdMotion
 	 * What a track plays at a show time: what it decided at the beat its band hears now, changing from what it decided
 	 * at the beat before, the change eased in and out. A body changing plays the motion it leaves on `PreviousBody`,
 	 * fading out over `ChangeBeats`; arms change over `ArmsChangeBeats`, those that go over the head or come from there
-	 * by the raise recorded for them, the one they leave on `FadingArms` under the new one fading in.
+	 * by the raise recorded for them, those that a body takes up from its sides by `TakeUpHands`, the one they leave on
+	 * `FadingArms` under the new one fading in.
 	 */
 	FTrackPose PoseAt(const FTrackCharacter& Track, double ShowSeconds, const FCrowdState& Desk);
 }

@@ -301,9 +301,11 @@ void FCrowdMotionSpec::Define()
 						continue;
 					}
 
+					// Hands held loosely by the brow wait there, before the raise has them over the head.
+					const double Halfway = (Leaves.Weight > 0.99 ? Leaves : Takes).Motion == EPerihelionCrowdMotion::HandsLoose ? 0.39 : 0.5;
 					++Raises;
 					TestTrue(FString::Printf(TEXT("Track %d at beat %d, halfway along the raise: motion %d at %.2f, weight %.2f"), Track, ShowBeat, static_cast<int32>(Middle.Motion), Middle.Beat, Middle.Weight),
-						IsRaise(Middle.Motion) && FMath::IsNearlyEqual(Middle.Beat, 0.5, 0.01) && Middle.Weight == 1.0);
+						IsRaise(Middle.Motion) && FMath::IsNearlyEqual(Middle.Beat, Halfway, 0.01) && Middle.Weight == 1.0);
 				}
 			}
 
@@ -357,7 +359,7 @@ void FCrowdMotionSpec::Define()
 
 	Describe(TEXT("The barrier's rail"), [this]() {
 		It(TEXT("is held between the drops, and let go of by raising the hands from it"), [this]() {
-			int32 Raised = 0;
+			TSet<EPerihelionCrowdMotion> Raised;
 
 			for (int32 Track = FirstRailTrack; Track < TrackCount; ++Track)
 			{
@@ -370,7 +372,11 @@ void FCrowdMotionSpec::Define()
 					const EPerihelionCrowdMotion Body = Pose.Layer(ELayer::Body).Motion;
 					const FLayerPose& Arms = Pose.Layer(ELayer::Arms);
 					Held += Arms.Weight == 0.0 ? 0.25 / ShowBeats : 0.0;
-					Raised += Arms.Weight == 1.0 && Arms.Motion == EPerihelionCrowdMotion::HandsUp ? 1 : 0;
+
+					if (Arms.Weight == 1.0 && Arms.Motion != EPerihelionCrowdMotion::RaiseFromRail)
+					{
+						Raised.Add(Arms.Motion);
+					}
 
 					if (Body != EPerihelionCrowdMotion::HoldRail && Body != EPerihelionCrowdMotion::BounceAtRail)
 					{
@@ -381,7 +387,7 @@ void FCrowdMotionSpec::Define()
 				TestTrue(FString::Printf(TEXT("Track %d holds it for %.0f %% of the show, at least a third"), Track, 100.0 * Held), Held > 0.33);
 			}
 
-			TestTrue(TEXT("Hands go up from it"), Raised > 0);
+			TestTrue(TEXT("Hands go up from it, held high, in fists and loosely"), Raised.Includes({EPerihelionCrowdMotion::HandsUp, EPerihelionCrowdMotion::FistsUp, EPerihelionCrowdMotion::HandsLoose}));
 		});
 	});
 

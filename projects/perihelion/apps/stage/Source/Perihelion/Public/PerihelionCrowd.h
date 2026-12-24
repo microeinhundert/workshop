@@ -12,8 +12,8 @@ class USkeletalMesh;
 
 /**
  * A motion of the crowd's repertoire: five whole-body motions the people stand in, two of them at the
- * barrier, and twelve arm layers over them, each kept to the column of air a person has in a press of people but for
- * the cheer, which takes room.
+ * barrier, and seventeen arm layers over them, each kept close to the body, as in a press of people, but for the cheer,
+ * which takes room.
  */
 UENUM(BlueprintType)
 enum class EPerihelionCrowdMotion : uint8
@@ -103,12 +103,39 @@ enum class EPerihelionCrowdMotion : uint8
 	 * Arms layer: both hands brought up from the rail, close by the face, to over the head, and down again.
 	 */
 	RaiseFromRail,
+
+	/**
+	 * Arms layer: one open hand high, reaching for the stage on the beat, the other before the chest.
+	 */
+	HandUp,
+
+	/**
+	 * Arms layer: one arm up toward the stage, its index finger out, jabbing on the beat, the other hand before the
+	 * chest.
+	 */
+	PointUp,
+
+	/**
+	 * Arms layer: both fists high, punching in turn.
+	 */
+	FistsUp,
+
+	/**
+	 * Arms layer: both hands loosely up by the brow, the elbows bent, swaying over a bar.
+	 */
+	HandsLoose,
+
+	/**
+	 * Arms layer: both hands brought up from beside the hips, close across the belly, to before the chest, and down
+	 * again the same way: how arms get from hanging to a bounce.
+	 */
+	TakeUpHands,
 };
 
 /**
  * The motions of `EPerihelionCrowdMotion`.
  */
-inline constexpr int32 PerihelionCrowdMotionCount = 17;
+inline constexpr int32 PerihelionCrowdMotionCount = 22;
 
 /**
  * What a person's look is made of, one float each of the per-instance custom data a crowd mesh reads: the cast says

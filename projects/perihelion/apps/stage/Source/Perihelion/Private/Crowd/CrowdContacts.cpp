@@ -31,6 +31,7 @@ namespace Perihelion::CrowdContacts
 			switch (Volume.Part)
 			{
 				case EBodyPart::Head:
+				case EBodyPart::Hair:
 					return 0;
 				case EBodyPart::Trunk:
 					return 1;
@@ -233,12 +234,14 @@ namespace Perihelion::CrowdContacts
 				return EGroup::Hand;
 			case EBodyPart::Leg:
 				return EGroup::Leg;
+			case EBodyPart::Hair:
+				return EGroup::Hair;
 		}
 
 		return EGroup::Trunk;
 	}
 
-	FBodies::FBodies(const UPerihelionCrowd& InCrowd) : Crowd(InCrowd)
+	FBodies::FBodies(const UPerihelionCrowd& InCrowd) : Crowd(InCrowd), Life(InCrowd.Bodies[0].Mesh->GetRefSkeleton())
 	{
 		for (const FPerihelionCrowdBody& Body : Crowd.Bodies)
 		{
@@ -266,7 +269,20 @@ namespace Perihelion::CrowdContacts
 	void FBodies::Pose(FCrowdPose& Poser, const CrowdMotion::FTrackPose& Pose, const bool bIsMirrored, const TArrayView<FTransform> Bones) const
 	{
 		Poser.Evaluate(Pose, bIsMirrored, Bones);
+		ToMesh(Bones);
+	}
 
+	void FBodies::PoseAlive(FCrowdPose& Poser, const FStanding& Person, const double ShowSeconds, const FCrowdState& Desk, const TArrayView<FTransform> Bones) const
+	{
+		const CrowdMotion::FTrackCharacter& Character = CrowdMotion::Character(Person.Track);
+		const CrowdMotion::FTrackPose Pose = CrowdMotion::PoseAt(Character, ShowSeconds, Desk);
+		Poser.Evaluate(Pose, Character.bIsMirrored, Bones);
+		Life.Apply(PersonLife::At(Person.Person, ShowSeconds, Person.StageYaw, CrowdMotion::Excitement(Pose)), Bones);
+		ToMesh(Bones);
+	}
+
+	void FBodies::ToMesh(const TArrayView<FTransform> Bones) const
+	{
 		for (int32 Bone = 1; Bone < Bones.Num(); ++Bone)
 		{
 			Bones[Bone] = Bones[Bone] * Bones[Parents[Bone]];
@@ -297,6 +313,8 @@ namespace Perihelion::CrowdContacts
 			TArray<FPosedVolume> Posed;
 			TArray<FPosed> Boxes;
 			TArray<FTransform> Poses;
+			TArray<FTransform> Alive;
+			Alive.SetNum(Bodies.BoneCount());
 			const TUniquePtr<FCrowdPose> Poser = Bodies.Poser();
 			const int32 Stride = Bodies.MostVolumes();
 			Posed.SetNumUninitialized(People.Num() * Stride);
@@ -313,7 +331,15 @@ namespace Perihelion::CrowdContacts
 					const FStanding& Person = People[Index];
 					const TArray<FBodyVolume>& Volumes = Bodies.Volumes(Person.Body, Person.bHoldsPhone);
 					const TArrayView<FPosedVolume> Into(&Posed[Index * Stride], Volumes.Num());
-					BodyVolumes::Pose(Volumes, TConstArrayView<FTransform>(&Poses[Person.Track * Bodies.BoneCount()], Bodies.BoneCount()), Person.Placement, Into);
+					TConstArrayView<FTransform> Bones(&Poses[Person.Track * Bodies.BoneCount()], Bodies.BoneCount());
+
+					if (Person.Person != INDEX_NONE)
+					{
+						Bodies.PoseAlive(*Poser, Person, Seconds, Question.Desk, Alive);
+						Bones = Alive;
+					}
+
+					BodyVolumes::Pose(Volumes, Bones, Person.Placement, Into);
 					Boxes[Index] = FPosed();
 
 					for (int32 Volume = 0; Volume < Volumes.Num(); ++Volume)
