@@ -6,7 +6,7 @@ export { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 
 export { webSocketRemoteControlLayer } from '#src/shared/api/web-socket-remote-control.ts';
 
-export { Degrees, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+export { ConfettiPieces, Degrees, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 
 export { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMode } from '#src/shared/model/fixture-parameters.ts';
 

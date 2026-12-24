@@ -2,6 +2,8 @@
 
 #include "Algo/AnyOf.h"
 
+#include "SmokePlume.h"
+
 namespace Perihelion::EffectDevices
 {
 	namespace
@@ -35,6 +37,17 @@ namespace Perihelion::EffectDevices
 		 * How long a shot of the built-in show keeps a spark machine throwing, seconds.
 		 */
 		constexpr double SparkShotSeconds = 0.5;
+
+		/**
+		 * How long a confetti cannon's valve stands open, seconds: its tank empties at once.
+		 */
+		constexpr double ConfettiShotSeconds = 0.2;
+
+		/**
+		 * How long after a shot the last pieces of confetti have come down, seconds: warm air holds a few up for
+		 * minutes.
+		 */
+		constexpr double ConfettiFallSeconds = 240.0;
 
 		/**
 		 * One lobe of the eye's colour matching functions: a Gaussian with a different width on each side of its peak,
@@ -242,6 +255,11 @@ namespace Perihelion::EffectDevices
 			}
 
 			for (auto& Machine : Devices.SparkMachines)
+			{
+				Shots[Index++] = &Machine.Shot;
+			}
+
+			for (auto& Machine : Devices.SmokeMachines)
 			{
 				Shots[Index++] = &Machine.Shot;
 			}
@@ -487,7 +505,9 @@ namespace Perihelion::EffectDevices
 			return Unit.bIsArmed && IsShowing(Unit.Shot, FlameVisibleSeconds(Unit.Shot));
 		}) || Algo::AnyOf(Devices.SparkMachines, [](const FSparkMachineState& Machine) {
 			return IsShowing(Machine.Shot, SparksVisibleSeconds(Machine.Shot));
-		});
+		}) || Algo::AnyOf(Devices.SmokeMachines, [](const FSmokeMachineState& Machine) {
+			return IsShowing(Machine.Shot, SmokePlume::VisibleSeconds(Machine.Shot)) || IsShowing(Machine.Earlier, SmokePlume::VisibleSeconds(Machine.Earlier));
+		}) || IsShowing(Devices.Confetti.Shot, ConfettiFallSeconds);
 	}
 
 	TStaticArray<FDeviceShot*, ShotCount> ShotsOf(FEffectDevicesState& Devices)
@@ -510,6 +530,11 @@ namespace Perihelion::EffectDevices
 		return Firings.EarlierOnSeconds + (Latest.bHasFired ? FMath::Clamp(DeviceSeconds - Firings.LatestFiredAt, 0.0, Latest.DurationSeconds) : 0.0);
 	}
 
+	FDeviceShot ShotBefore(const FDeviceFirings& Firings, const double DeviceSeconds)
+	{
+		return Firings.BeforeOnSeconds > 0.0 ? FDeviceShot{.bHasFired = true, .SinceFiredSeconds = DeviceSeconds - Firings.BeforeFiredAt, .DurationSeconds = Firings.BeforeOnSeconds} : FDeviceShot();
+	}
+
 	FEffectDevicesState Program(const FEffectsState& Cues, const uint8 BlastJets)
 	{
 		FEffectDevicesState Devices;
@@ -529,6 +554,14 @@ namespace Perihelion::EffectDevices
 		{
 			Devices.SparkMachines[Machine] = FSparkMachineState{.bIsArmed = Cues.Sparks.bIsRunning, .Shot = ShotOf(Cues.Sparks, SparkShotSeconds), .HeightMetres = SparkMachine.MaximumHeightMetres};
 		}
+
+		for (int32 Machine = 0; Machine < SmokeMachineCount; ++Machine)
+		{
+			const FEffectCue& Cue = Machine < SmokeColumnCount ? Cues.SmokeColumns : Cues.SmokeBed;
+			Devices.SmokeMachines[Machine] = FSmokeMachineState{.bIsArmed = Cue.bIsRunning, .Shot = ShotOf(Cue, Cue.DurationSeconds)};
+		}
+
+		Devices.Confetti = FConfettiState{.bIsArmed = Cues.Confetti.bIsRunning, .Pieces = Cues.ConfettiPieces, .Shot = ShotOf(Cues.Confetti, ConfettiShotSeconds)};
 
 		return Devices;
 	}

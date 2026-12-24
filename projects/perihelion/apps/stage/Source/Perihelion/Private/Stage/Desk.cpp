@@ -196,6 +196,11 @@ namespace Perihelion
 			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving || bAreExposuresMoving;
 		}
 
+		if (bIsShowMoving)
+		{
+			FollowConfetti();
+		}
+
 		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way and a shot an effect
 		// device fired change what the stage shows.
 		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bWereDevicesShowing))
@@ -365,7 +370,15 @@ namespace Perihelion
 					}
 
 					const double BeforeStart = Start - ShotGapSeconds - Before.SinceFiredSeconds;
-					Record.EarlierOnSeconds += FMath::Min(Before.DurationSeconds, Start - BeforeStart);
+					const double OnSeconds = FMath::Min(Before.DurationSeconds, Start - BeforeStart);
+
+					if (Earlier == 0)
+					{
+						Record.BeforeFiredAt = Now - (Transport.Seconds - BeforeStart);
+						Record.BeforeOnSeconds = OnSeconds;
+					}
+
+					Record.EarlierOnSeconds += OnSeconds;
 					Start = BeforeStart;
 				}
 			}
@@ -373,13 +386,27 @@ namespace Perihelion
 			{
 				// Carried on, a new shot ends the one before it: its valve stood open until then, or for its time.
 				const double FiredAt = Now - Latest.SinceFiredSeconds;
-				Record.EarlierOnSeconds += Held[Shot]->bHasFired ? FMath::Clamp(FiredAt - Record.LatestFiredAt, 0.0, Held[Shot]->DurationSeconds) : 0.0;
+				Record.BeforeFiredAt = Record.LatestFiredAt;
+				Record.BeforeOnSeconds = Held[Shot]->bHasFired ? FMath::Clamp(FiredAt - Record.LatestFiredAt, 0.0, Held[Shot]->DurationSeconds) : 0.0;
+				Record.EarlierOnSeconds += Record.BeforeOnSeconds;
 				Record.LatestFiredAt = FiredAt;
 			}
 		}
 
 		MomentDevices = Taken;
 		TakenSeconds = Transport.Seconds;
+
+		if (Confetti.IsJump(Transport.Seconds))
+		{
+			Confetti.Clear();
+		}
+
+		FollowConfetti();
+	}
+
+	void FDesk::FollowConfetti()
+	{
+		Confetti.Follow(ShowStateAt(Transport.Seconds).Effects.Devices.Confetti, Transport.Seconds, Heads.ClockAt(SinceStep));
 	}
 
 	FEffectDevicesState FDesk::AgedDevices(FEffectDevicesState Devices, const double DeviceSeconds) const
@@ -396,6 +423,14 @@ namespace Perihelion
 				Shots[Shot]->SinceFiredSeconds = DeviceSeconds - Firings[Shot].LatestFiredAt;
 			}
 		}
+
+		// The smoke of a machine's burst before hangs on where the desk fired it again.
+		for (int32 Machine = 0; Machine < SmokeMachineCount; ++Machine)
+		{
+			Devices.SmokeMachines[Machine].Earlier = EffectDevices::ShotBefore(Firings[EffectDevices::FirstSmokeShot + Machine], DeviceSeconds);
+		}
+
+		Devices.Confetti = Confetti.Shown(Devices.Confetti, DeviceSeconds);
 
 		return Devices;
 	}

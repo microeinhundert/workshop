@@ -154,6 +154,10 @@ namespace Perihelion::Mirrors
 		Hold(Held.Effects.FlameLevel, Command.Effects.FlameLevel);
 		Hold(Held.Effects.Jets, Command.Effects.Jets);
 		Hold(Held.Effects.JetMask, Command.Effects.JetMask);
+		Hold(Held.Effects.SmokeColumns, Command.Effects.SmokeColumns);
+		Hold(Held.Effects.SmokeBed, Command.Effects.SmokeBed);
+		Hold(Held.Effects.Confetti, Command.Effects.Confetti);
+		Hold(Held.Effects.ConfettiPieces, Command.Effects.ConfettiPieces);
 
 		Hold(Held.bAreBafflesFlownIn, Command.bAreBafflesFlownIn);
 	}
@@ -242,10 +246,10 @@ namespace Perihelion::Mirrors
 		const auto& [AnswerCue, CueLevel, CueBeat] = Cue;
 		const auto& [Focus, Motif, BackdropLevel, Laser, Gel] = AnswerCue;
 		const auto& [Look, ScreenMotif, MotifLevel, ScreenBackdropLevel, WallLevel] = Screens;
-		const auto& [Flames, Sparks, FlameLevel, Jets, JetMask] = Effects;
+		const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces] = Effects;
 
 		return Seconds || Tempo || Beat || Pulse || Bar || Phrase || PhraseBeat || Act || Primary || Secondary || Focus || Motif || BackdropLevel || Laser || Gel || CueLevel || CueBeat || Look || ScreenMotif || MotifLevel || ScreenBackdropLevel || WallLevel ||
-			   IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || bAreBafflesFlownIn;
+			   IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || IsHeld(SmokeColumns) || IsHeld(SmokeBed) || IsHeld(Confetti) || ConfettiPieces || bAreBafflesFlownIn;
 	}
 
 	bool IsHeld(const FPerihelionFixtureParameters& Held)
@@ -285,7 +289,7 @@ namespace Perihelion::Mirrors
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat, CueMarked] = State.Cue;
 		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
 		[[maybe_unused]] const auto& [Look, NextLook, ActCross, Motif, MotifLevel, BackdropLevel, WallLevel] = State.Screens;
-		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, Devices] = State.Effects;
+		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces, Devices] = State.Effects;
 
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
 		Lay(Held.Clock.Tempo, State.Clock.Tempo);
@@ -324,10 +328,15 @@ namespace Perihelion::Mirrors
 		Lay(Held.Effects.FlameLevel, State.Effects.FlameLevel);
 		LayOver(Held.Effects.Jets, State.Effects.Jets, State.Clock.Seconds);
 		Lay(Held.Effects.JetMask, State.Effects.JetMask);
+		LayOver(Held.Effects.SmokeColumns, State.Effects.SmokeColumns, State.Clock.Seconds);
+		LayOver(Held.Effects.SmokeBed, State.Effects.SmokeBed, State.Clock.Seconds);
+		LayOver(Held.Effects.Confetti, State.Effects.Confetti, State.Clock.Seconds);
+		Lay(Held.Effects.ConfettiPieces, State.Effects.ConfettiPieces);
 
 		// The effect devices follow the cues the desk holds: the blast's jets are the held mask while the jets run, and
 		// otherwise those the score's blast fired.
-		if (IsHeld(Held.Effects.Flames) || IsHeld(Held.Effects.Sparks) || IsHeld(Held.Effects.Jets) || Held.Effects.FlameLevel.IsSet() || Held.Effects.JetMask.IsSet())
+		if (IsHeld(Held.Effects.Flames) || IsHeld(Held.Effects.Sparks) || IsHeld(Held.Effects.Jets) || Held.Effects.FlameLevel.IsSet() || Held.Effects.JetMask.IsSet() || IsHeld(Held.Effects.SmokeColumns) || IsHeld(Held.Effects.SmokeBed) ||
+			IsHeld(Held.Effects.Confetti) || Held.Effects.ConfettiPieces.IsSet())
 		{
 			uint8 BlastJets = State.Effects.JetMask;
 

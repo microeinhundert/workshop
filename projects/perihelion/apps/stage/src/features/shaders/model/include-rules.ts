@@ -89,10 +89,17 @@ const orderFaults = (includes: readonly Include[]): readonly ShaderFault[] => {
 };
 
 /**
+ * The engine's stand-ins for the functions a vertex factory leaves out, which have to stand below those it has.
+ */
+const DEFAULT_INTERFACE = 'VertexFactoryDefaultInterface.ush';
+
+/**
  * The includes by another path than the engine's own for the file, out of order, or below what the file says of itself.
  */
 export const oddIncludes = (reading: ShaderReading): readonly ShaderFault[] => {
-  const includes = includesOf(reading);
+  const includes = Array.filter(includesOf(reading), ({ file }) => {
+    return file !== DEFAULT_INTERFACE;
+  });
 
   const paths = Array.flatMap(includes, (include) => {
     const whole = String.concat(SHADER_DIRECTORY, include.file);

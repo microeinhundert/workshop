@@ -348,6 +348,10 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}}"), TEXT("Command.Palette.Primary.R is 2"));
 		});
 
+		It(TEXT("write a large number out, so one just past its bound does not read as the bound"), [this]() {
+			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Effects\": {\"ConfettiPieces\": {\"ConfettiPieces\": 1000001}}}}"), TEXT("Command.Effects.ConfettiPieces is 1000001, outside 0 to 1000000."));
+		});
+
 		It(TEXT("take every channel of a moving head within its reach, and refuse one past it by name"), [this]() {
 			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Pan\": {\"Pan\": -270}, \"Tilt\": {\"Tilt\": 180}, \"MoveSpeed\": {\"MoveSpeed\": 0}, \"Shutter\": {\"Shutter\": 0.5}, "
 												"\"ShutterMode\": {\"ShutterMode\": \"RandomStrobe\"}, \"StrobeRate\": {\"StrobeRate\": 20}, \"Cyan\": {\"Cyan\": 1}, \"Magenta\": {\"Magenta\": 0}, \"Yellow\": {\"Yellow\": 0.5}, "

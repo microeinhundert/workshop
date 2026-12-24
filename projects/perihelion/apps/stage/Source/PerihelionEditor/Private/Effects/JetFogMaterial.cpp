@@ -15,8 +15,8 @@
 #include "FixturePersonality.h"
 #include "JetFog.h"
 #include "JetLights.h"
+#include "ScreenLuminance.h"
 #include "ShowParameters.h"
-#include "Surfaces/ScreenLuminance.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::JetFogMaterial
@@ -41,7 +41,9 @@ namespace Perihelion::JetFogMaterial
 			const float Jitter = InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8);
 			const float2 Pixel = Parameters.SvPosition.xy + 37.0 * float(View.StateFrameIndexMod8);
 			const float2 BlurPoint = float2(PerihelionHash(Pixel + 113.0), PerihelionHash(Pixel.yx + 271.0));
-			return StageJetSeen(Plumes, int(Plume), Flow, Lights, Images, ImagesSampler, LensRadius, Hall.xyz + Wall, Camera, Direction, Distance, Jitter, BlurPoint);
+			// The smoke machines' smoke before the jet hides it as it does everything behind it.
+			const float ToJet = distance(Camera.xz, Flow.Outlet.xz) / max(length(Direction.xz), 1e-3);
+			return StageSmokeKept(InSight, ToJet) * StageJetSeen(Plumes, int(Plume), Flow, Lights, Images, ImagesSampler, LensRadius, Hall.xyz + Wall, Camera, Direction, Distance, Jitter, BlurPoint);
 		)hlsl");
 
 		/**
@@ -129,7 +131,7 @@ namespace Perihelion::JetFogMaterial
 		return {.Domain = MD_Surface, .Blend = BLEND_AlphaComposite, .ShadingModel = MSM_Unlit};
 	}
 
-	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence, UTexture& Blank)
+	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence, UTexture& Blank, const SmokeExpressions::FTargets& Smoke)
 	{
 		UMaterial& Material = Graph.GetMaterial();
 		// The march stops at the scene's first surface, so what stands before the box's faces must not hide it whole.
@@ -157,8 +159,9 @@ namespace Perihelion::JetFogMaterial
 			{TEXT("LensRadius"), Graph.Constant(Personalities::Profile.LensRadius())},
 		};
 		Inputs.Append(Reader.Inputs);
-		const FString Body = Reader.Prologue + GatherLights(Graph, Inputs) + Marched;
-		const FGraphValue Seen = Graph.Custom(TEXT("Fog"), CMOT_Float4, Body, Inputs, {TEXT("StageJet.ush")});
+		Inputs.Append(SmokeExpressions::Inputs(Graph, Smoke));
+		const FString Body = Reader.Prologue + GatherLights(Graph, Inputs) + SmokeExpressions::Prologue + Marched;
+		const FGraphValue Seen = Graph.Custom(TEXT("Fog"), CMOT_Float4, Body, Inputs, {TEXT("StageJet.ush"), TEXT("StageSmoke.ush")});
 		Graph.Connect(MP_EmissiveColor, Graph.Mask(Seen, true, true, true));
 		Graph.Connect(MP_Opacity, Graph.Mask(Seen, false, false, false, true));
 

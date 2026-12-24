@@ -220,49 +220,8 @@ float StageMoteThrown(float CosAngle)
  */
 float3 StageMoteOfHead(float4 Texels[6], float3 Point, float3 Toward, float LensRadius, float2 Chance, Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, float BeamExtinction)
 {
-	const float3 Apex = Texels[0].xyz;
-	const float3 Axis = normalize(float3(Texels[0].w, Texels[1].xy));
-	const float TanField = Texels[1].z;
-	const float Start = Texels[1].w;
-	const float3 Way = Point - Apex;
-	const float Along = dot(Way, Axis);
-	const float3 Lateral = Way - Along * Axis;
-
-	if (Along <= Start || Along >= Texels[2].x || dot(Lateral, Lateral) >= Square(Along * TanField))
-	{
-		return 0.0;
-	}
-
-	FStageBeamImage Image;
-	const float3 Right = Texels[3].xyz;
-	Image.Right = normalize(Right - dot(Right, Axis) * Axis);
-	Image.Tile = Texels[3].w;
-	Image.FlatShare = Texels[4].x;
-	Image.Focus = Texels[4].y;
-	Image.FrostShare = Texels[4].z;
-	Image.FrostSpread = Texels[4].w;
-	Image.LensRadius = LensRadius;
-	const float2 Field = float2(dot(Lateral, Image.Right), dot(Lateral, cross(Axis, Image.Right))) / (Along * TanField);
-	const float Squared = dot(Way, Way);
-
-	if (!StageBeamPasses(Reaches, int(Texels[5].w + 0.5), Field, sqrt(Squared), Chance))
-	{
-		return 0.0;
-	}
-
-	// The image's blur over a few points of it, since a mote takes one place in the beam and has no neighbours to
-	// average with.
-	const int Reads = 4;
-	float3 Shown = 0.0;
-
-	for (int Read = 0; Read < Reads; ++Read)
-	{
-		Shown += StageBeamShaft(Images, ImagesSampler, Image, Field, Along, max(Along - Start, 1.0), TanField, frac(Chance + Read * float2(0.7548777, 0.5698403))) / Reads;
-	}
-
-	const float3 Cut = Texels[5].xyz;
-	const float Crossed = exp(-BeamExtinction * (sqrt(Squared) - Start) * 0.01) * lerp(1.0, Cut.z, smoothstep(Cut.x, Cut.y, Along));
-	return Texels[2].yzw * Shown * Crossed * StageMoteThrown(dot(Way, Toward) / sqrt(Squared)) / (Squared * 1e-4);
+	const FStageBeamLight Light = StageBeamAt(Texels, Point, LensRadius, Chance, Images, ImagesSampler, Reaches, BeamExtinction);
+	return any(Light.Lux > 0.0) ? Light.Lux * StageMoteThrown(dot(Point - Texels[0].xyz, Toward) / Light.Distance) : 0.0;
 }
 
 /**

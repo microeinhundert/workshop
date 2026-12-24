@@ -1,0 +1,278 @@
+#include "/Engine/Private/Common.ush"
+
+#include "/Project/Perihelion/ConfettiLayout.ush"
+#include "/Project/Perihelion/ShowState.ush"
+#include "/Project/Perihelion/StageConfettiLasers.ush"
+#include "/Project/Perihelion/StageLed.ush"
+
+/**
+ * The passes that find what light there is in the air the confetti falls through (`FConfettiPass`), cell by cell of a
+ * coarse grid of the hall: which heads' beams and which stretches of the lasers' figures cross a cell, so a piece asks
+ * only those, and what the screens, the flames and the hall send there, which lights the pieces too small in the
+ * picture for the engine to light.
+ */
+
+/**
+ * A region of the LED wall, a wing or a flown screen.
+ */
+struct FConfettiRegion
+{
+	/**
+	 * Its middle, metres on the stage plan.
+	 */
+	float3 Place;
+
+	/**
+	 * How large it is, square metres.
+	 */
+	float Area;
+
+	/**
+	 * The way it faces.
+	 */
+	float3 Normal;
+
+	/**
+	 * How wide it is, metres.
+	 */
+	float Wide;
+};
+
+/**
+ * The screens' regions.
+ */
+StructuredBuffer<FConfettiRegion> Regions;
+
+/**
+ * How many there are.
+ */
+int RegionCount;
+
+/**
+ * How bright each shows in the frame, nits.
+ */
+RWStructuredBuffer<float4> RegionNits;
+
+/**
+ * The screens' noise (`SurfaceTextures::Turbulence`).
+ */
+Texture2D Turbulence;
+
+/**
+ * How it is read.
+ */
+SamplerState WrapSampler;
+
+/**
+ * The show's scalars, in `ShowParameters::Scalars`' order, four to a vector.
+ */
+float4 ShowScalars[5];
+
+/**
+ * The act's key colour.
+ */
+float4 ShowPrimary;
+
+/**
+ * Its accent colour.
+ */
+float4 ShowSecondary;
+
+/**
+ * A full white of the screens at their master level, nits.
+ */
+float WhiteNits;
+
+/**
+ * Reads the picture the screens show in the frame, region by region: every screen is a window of one canvas, by where
+ * it hangs across and up.
+ */
+[numthreads(64, 1, 1)]
+void Screens(uint Index : SV_DispatchThreadID)
+{
+	if (int(Index) >= RegionCount)
+	{
+		return;
+	}
+
+	const FConfettiRegion Region = Regions[Index];
+	const float2 Size = float2(Region.Wide, Region.Area / Region.Wide);
+	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, Size, Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowPrimary, ShowSecondary))), 0.0);
+}
+
+/**
+ * How bright each region shows, as `Screens` left them.
+ */
+StructuredBuffer<float4> ShownRegions;
+
+/**
+ * The flames and the fountains of sparks, two rows to a light: where it burns, metres on the plan, and its candela.
+ */
+StructuredBuffer<float4> Fires;
+
+/**
+ * How many there are.
+ */
+int FireCount;
+
+/**
+ * What the hall throws back of the rig's light from every way, nits.
+ */
+float3 HallNits;
+
+/**
+ * The lit heads' beams, `ConfettiBeamRows` rows to a beam (`RigLights::BeamDataFloats`), in the stage's own space and
+ * centimetres.
+ */
+StructuredBuffer<float4> Beams;
+
+/**
+ * How many there are.
+ */
+int BeamCount;
+
+/**
+ * The beams that cross each cell, a bit for each, `ConfettiBeamWords` words to a cell.
+ */
+RWStructuredBuffer<uint> BeamsNear;
+
+/**
+ * The stretches of the lasers' figures, `ConfettiLaserRows` rows to one.
+ */
+StructuredBuffer<float4> Lasers;
+
+/**
+ * How many there are.
+ */
+int LaserCount;
+
+/**
+ * The stretches that cross each cell: how many, then which.
+ */
+RWStructuredBuffer<uint> LasersNear;
+
+/**
+ * What light comes to each cell from round about, red, green and blue: in the first component what falls on a face on
+ * the mean, lux, and in the others how much more the way it faces adds.
+ */
+RWTexture3D<float4> RoundRed;
+
+/**
+ * The green.
+ */
+RWTexture3D<float4> RoundGreen;
+
+/**
+ * The blue.
+ */
+RWTexture3D<float4> RoundBlue;
+
+/**
+ * Whether a beam crosses the ball about a cell, in the stage's own space and centimetres.
+ */
+bool IsCrossed(int Beam, float3 Middle, float Radius)
+{
+	const float4 First = Beams[ConfettiBeamRows * Beam];
+	const float4 Second = Beams[ConfettiBeamRows * Beam + 1];
+	const float End = Beams[ConfettiBeamRows * Beam + 2].x;
+	const float3 Way = Middle - First.xyz;
+	const float Along = dot(Way, normalize(float3(First.w, Second.xy)));
+
+	// The way from the ball's middle to the cone's side, square to that.
+	const float Aside = sqrt(max(dot(Way, Way) - Along * Along, 0.0));
+	return Along > Second.w - Radius && Along < End + Radius && Aside - Along * Second.z < Radius * sqrt(1.0 + Second.z * Second.z);
+}
+
+/**
+ * Whether a stretch of a laser's figure crosses the ball about a cell, metres.
+ */
+bool IsSwept(int Index, float3 Middle, float Radius)
+{
+	float4 Rows[ConfettiLaserRows];
+
+	for (int Row = 0; Row < ConfettiLaserRows; ++Row)
+	{
+		Rows[Row] = Lasers[ConfettiLaserRows * Index + Row];
+	}
+
+	const FStageConfettiLaser Laser = StageConfettiLaserOf(Rows);
+	const float3 Way = 0.01 * (Middle - Laser.Aperture);
+	const float Along = dot(Way, Laser.Stretch.Middle);
+	const float Half = 0.5 * Laser.Stretch.Angle;
+	const float Aside = abs(dot(Way, Laser.Stretch.Across)) - max(Along, 0.0) * tan(Half);
+	return abs(dot(Way, Laser.Stretch.Normal)) < Radius && Along > -Radius && Along < max(Laser.Stretch.Hall.x, Laser.Stretch.Hall.y) + Radius && Aside < Radius / cos(Half);
+}
+
+/**
+ * Finds the light in each cell.
+ */
+[numthreads(4, 4, 4)]
+void Near(int3 Cell : SV_DispatchThreadID)
+{
+	const int3 Cells = int3(ConfettiCells[0], ConfettiCells[1], ConfettiCells[2]);
+
+	if (any(Cell >= Cells))
+	{
+		return;
+	}
+
+	const float3 Point = float3(ConfettiGroundLow[0], 0.0, ConfettiGroundLow[1]) + (Cell + 0.5) * ConfettiCellSide;
+	const float3 InStage = 100.0 * float3(-Point.z, Point.x, Point.y);
+	const float Radius = 50.0 * sqrt(3.0) * ConfettiCellSide;
+	const int Number = Cell.x + Cells.x * (Cell.y + Cells.y * Cell.z);
+	const int Place = ConfettiBeamWords * Number;
+	const int List = (ConfettiLasersNear + 1) * Number;
+	int Swept = 0;
+
+	for (int Laser = 0; Laser < LaserCount && Swept < ConfettiLasersNear; ++Laser)
+	{
+		if (IsSwept(Laser, InStage, 0.01 * Radius))
+		{
+			++Swept;
+			LasersNear[List + Swept] = uint(Laser);
+		}
+	}
+
+	LasersNear[List] = uint(Swept);
+
+	for (int Word = 0; Word < ConfettiBeamWords; ++Word)
+	{
+		uint Crossing = 0;
+
+		for (int Bit = 0; Bit < 32 && 32 * Word + Bit < BeamCount; ++Bit)
+		{
+			Crossing |= uint(IsCrossed(32 * Word + Bit, InStage, Radius)) << Bit;
+		}
+
+		BeamsNear[Place + Word] = Crossing;
+	}
+
+	// The hall's own light comes from every way alike.
+	float3 Mean = PI * HallNits;
+	float3x3 Ways = 0.0;
+
+	for (int Region = 0; Region < RegionCount; ++Region)
+	{
+		const float3 To = Regions[Region].Place - Point;
+		const float Squared = dot(To, To);
+		const float3 Way = To / sqrt(Squared);
+		const float Facing = max(-dot(Way, Regions[Region].Normal), 0.0);
+		const float3 Lux = ShownRegions[Region].rgb * Regions[Region].Area * Facing / (Squared + Regions[Region].Area / PI);
+		Mean += 0.25 * Lux;
+		Ways += 0.5 * float3x3(Lux.r * Way, Lux.g * Way, Lux.b * Way);
+	}
+
+	for (int Fire = 0; Fire < FireCount; ++Fire)
+	{
+		const float3 To = Fires[2 * Fire].xyz - Point;
+		const float Squared = max(dot(To, To), 1.0);
+		const float3 Way = To / sqrt(Squared);
+		const float3 Lux = Fires[2 * Fire + 1].rgb / Squared;
+		Mean += 0.25 * Lux;
+		Ways += 0.5 * float3x3(Lux.r * Way, Lux.g * Way, Lux.b * Way);
+	}
+
+	RoundRed[Cell] = float4(Mean.r, Ways[0]);
+	RoundGreen[Cell] = float4(Mean.g, Ways[1]);
+	RoundBlue[Cell] = float4(Mean.b, Ways[2]);
+}

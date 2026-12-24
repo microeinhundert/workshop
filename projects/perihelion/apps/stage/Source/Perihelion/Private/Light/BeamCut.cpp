@@ -1,5 +1,7 @@
 #include "BeamCut.h"
 
+#include "StageHaze.h"
+
 namespace Perihelion::BeamCut
 {
 	namespace
@@ -164,5 +166,93 @@ namespace Perihelion::BeamCut
 		}
 
 		return Whole;
+	}
+
+	TArray<FSmokeCloud> CloudsOf(const TConstArrayView<SmokePlume::FPuff> Smoke)
+	{
+		// Puffs that left one machine one after another lie near one another, so a few of them together make a small
+		// ball.
+		constexpr int32 MostPuffs = 12;
+		constexpr double LeastAcross = 0.1;
+		constexpr double Reach = 2.5;
+		TArray<FSmokeCloud> Clouds;
+		FBox Box(ForceInit);
+
+		/**
+		 * Closes the last stretch with the ball round its box.
+		 */
+		const auto Close = [&Clouds, &Box]() {
+			if (Box.IsValid != 0)
+			{
+				Clouds.Last().Bounds = FSphere(Box.GetCenter(), Box.GetExtent().Size());
+				Box.Init();
+			}
+		};
+
+		for (const SmokePlume::FPuff& Puff : Smoke)
+		{
+			if (Puff.Across < LeastAcross)
+			{
+				continue;
+			}
+
+			if (Clouds.IsEmpty() || Clouds.Last().Puffs.Num() >= MostPuffs)
+			{
+				Close();
+				Clouds.AddDefaulted();
+			}
+
+			Clouds.Last().Puffs.Add(Puff);
+			Box += FBox::BuildAABB(Puff.Middle, FVector(Reach * FMath::Max(Puff.Across, Puff.Along)));
+		}
+
+		Close();
+		return Clouds;
+	}
+
+	double PassesSmoke(const TConstArrayView<FSmokeCloud> Clouds, const RigLights::FHeadBeam& Beam)
+	{
+		// The light a droplet throws a few degrees aside stays in the beam, so a beam loses what the haze's own law
+		// says.
+		const double Strays = 1.0 - StageHaze::ForwardScattering;
+		FVector Side;
+		FVector Up;
+		Beam.Axis.FindBestAxisVectors(Side, Up);
+		double Depths[Ways] = {};
+		bool bIsCrossed = false;
+
+		for (const FSmokeCloud& Cloud : Clouds)
+		{
+			const FVector ToCloud = Cloud.Bounds.Center - Beam.Apex;
+			const double Along = ToCloud | Beam.Axis;
+
+			if (Along + Cloud.Bounds.W < Beam.Start || Along - Cloud.Bounds.W > Beam.End || (ToCloud - Along * Beam.Axis).Size() > Cloud.Bounds.W + FMath::Max(Along, 0.0) * Beam.TanHalfAngle)
+			{
+				continue;
+			}
+
+			bIsCrossed = true;
+
+			for (int32 Way = 0; Way < Ways; ++Way)
+			{
+				const double Turn = UE_DOUBLE_TWO_PI * Way / (Ways - 1);
+				const FVector Toward = Beam.Axis + (Way == 0 ? FVector::ZeroVector : WayRadius * Beam.TanHalfAngle * (FMath::Cos(Turn) * Side + FMath::Sin(Turn) * Up));
+				Depths[Way] += SmokePlume::DepthBetween(Cloud.Puffs, Beam.Apex + Beam.Start * Toward, Beam.Apex + Beam.End * Toward);
+			}
+		}
+
+		if (!bIsCrossed)
+		{
+			return 1.0;
+		}
+
+		double Sum = 0.0;
+
+		for (const double Depth : Depths)
+		{
+			Sum += FMath::Exp(-Strays * Depth);
+		}
+
+		return Sum / Ways;
 	}
 }

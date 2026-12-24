@@ -1,0 +1,143 @@
+#pragma once
+
+#include "/Project/Perihelion/StageAirLayout.ush"
+#include "/Project/Perihelion/StageSmokeLayout.ush"
+
+/**
+ * The smoke machines' smoke as the light that crosses the stage's air meets it. A pass follows every ray of light and
+ * every ray a camera looks along through the smoke of the frame (`SmokeAir.usf`) and marks how much of it still passes
+ * where; what shines in the air reads its own ray's marks, so one smoke dims a beam on its way, hides what is behind it
+ * and glows where the beam crosses it. Distances are metres.
+ */
+
+/**
+ * What the smoke lets pass along one ray.
+ */
+struct FStageSmokeRun
+{
+	/**
+	 * How far along the ray the smoke begins.
+	 */
+	float Near;
+
+	/**
+	 * Where it ends, or where next to nothing of it is left to pass.
+	 */
+	float Far;
+
+	/**
+	 * Where the light has fallen to each of `SmokeMarkLevels`, or the end where it never does.
+	 */
+	float4 Marks;
+
+	/**
+	 * The share of the light that passes all of it.
+	 */
+	float End;
+
+	/**
+	 * How much of the light round the smoke reaches what the ray sees of it, about 1 on average: more on its lobes,
+	 * less in the creases between them.
+	 */
+	float Open;
+};
+
+/**
+ * How many texels hold a run.
+ */
+static const int StageSmokeRunTexels = 2;
+
+/**
+ * A run from its two texels.
+ */
+FStageSmokeRun StageSmokeRunOf(float4 First, float4 Second)
+{
+	FStageSmokeRun Run;
+	Run.Near = First.x;
+	Run.Marks = float4(First.yzw, Second.x);
+	Run.Far = Second.y;
+	Run.End = Second.z;
+	Run.Open = Second.w;
+	return Run;
+}
+
+/**
+ * The run of a ray that meets no smoke.
+ */
+FStageSmokeRun StageSmokeNone()
+{
+	return StageSmokeRunOf(SmokeNowhere, float4(SmokeNowhere, SmokeNowhere, 1.0, 1.0));
+}
+
+/**
+ * The share of a ray's light that still passes at a distance along it.
+ */
+float StageSmokeKept(FStageSmokeRun Run, float Distance)
+{
+	if (Distance <= Run.Near || Run.End >= 1.0)
+	{
+		return 1.0;
+	}
+
+	if (Distance >= Run.Far)
+	{
+		return Run.End;
+	}
+
+	float From = Run.Near;
+	float Kept = 1.0;
+
+	for (int Mark = 0; Mark < SmokeMarks; ++Mark)
+	{
+		const float Level = max(SmokeMarkLevels[Mark], Run.End);
+
+		if (Distance < Run.Marks[Mark])
+		{
+			return lerp(Kept, Level, (Distance - From) / max(Run.Marks[Mark] - From, 1e-3));
+		}
+
+		From = Run.Marks[Mark];
+		Kept = Level;
+	}
+
+	return lerp(Kept, Run.End, (Distance - From) / max(Run.Far - From, 1e-3));
+}
+
+/**
+ * What the smoke lets a camera see along a pixel's ray: `InView` holds the first texels of the picture's runs over its
+ * upper half and the second over its lower. Where the air has no smoke (`FPerihelionShow::Smoke`) nothing is read,
+ * since the runs are then an earlier frame's.
+ */
+FStageSmokeRun StageSmokeInView(bool bHasSmoke, Texture2D InView, int2 Pixel)
+{
+	if (!bHasSmoke)
+	{
+		return StageSmokeNone();
+	}
+
+	uint Width;
+	uint Height;
+	InView.GetDimensions(Width, Height);
+	return StageSmokeRunOf(InView.Load(int3(Pixel, 0)), InView.Load(int3(Pixel + int2(0, Height / StageSmokeRunTexels), 0)));
+}
+
+/**
+ * What it lets through of one ray of a light, by the ray's texel of the reach texture (`LightReachLayout.ush`): the
+ * runs lie as the reaches do, the second texels as many rows under the first as the reach texture is high.
+ */
+FStageSmokeRun StageSmokeOnLight(Texture2D OnLights, int2 Texel)
+{
+	uint Width;
+	uint Height;
+	OnLights.GetDimensions(Width, Height);
+	return StageSmokeRunOf(OnLights.Load(int3(Texel, 0)), OnLights.Load(int3(Texel + int2(0, Height / StageSmokeRunTexels), 0)));
+}
+
+/**
+ * The share of the light a droplet stops that a beam has lost for good: most of what it throws goes on nearly as it
+ * came and stays in the beam. A beam in the smoke fades by it, as its spot light does in the haze.
+ */
+float StageSmokeStrays()
+{
+	return 1.0 - lerp(HazeForward, HazeBackward, HazeBackwardShare);
+}

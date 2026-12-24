@@ -1,0 +1,1109 @@
+#include "/Engine/Private/Common.ush"
+#include "/Engine/Private/SceneTexturesCommon.ush"
+
+#include "/Project/Perihelion/LightReachLayout.ush"
+#include "/Project/Perihelion/ShowState.ush"
+#include "/Project/Perihelion/StageHaze.ush"
+#include "/Project/Perihelion/StageLed.ush"
+#include "/Project/Perihelion/StageSmoke.ush"
+#include "/Project/Perihelion/StageSmokeField.ush"
+#include "/Project/Perihelion/StageSmokeLayout.ush"
+
+/**
+ * The passes that hang the smoke machines' smoke in the air of a frame (`FSmokePass`). The first gathers the puffs into
+ * a volume; the next follow every ray of the heads and the lasers through it and mark what passes where; then the light
+ * that falls on the smoke spreads in it from cell to cell, as light does that is thrown about and never taken in; and
+ * the last looks through it along every pixel's ray, puff by puff, to what the smoke shows and hides. Smoke has no
+ * light of its own: where none reaches it, it is black. Positions are the stage plan's, metres.
+ */
+
+/**
+ * The puffs a camera sees one by one, sorted from the smallest within each brick's list.
+ */
+StructuredBuffer<FStageSmokePuff> Puffs;
+
+/**
+ * The extinction in the middle of each, of the small puffs together and of the wide ones.
+ */
+StructuredBuffer<float2> Middles;
+
+/**
+ * Where each brick's list of small puffs begins in `Listed`, in its low 20 bits, and how many it holds, in the rest.
+ */
+StructuredBuffer<uint> Bricks;
+
+/**
+ * The same for the wide puffs, tile by tile.
+ */
+StructuredBuffer<uint> Tiles;
+
+/**
+ * The lists themselves: which of the puffs.
+ */
+StructuredBuffer<uint> Listed;
+
+/**
+ * The block of lobes the puffs are cut by.
+ */
+Texture3D LobeBlock;
+
+/**
+ * The block of folded fog in the hall's air (`StageHaze::AirTexture`).
+ */
+Texture3D AirBlock;
+
+/**
+ * A sampler that wraps, for both blocks.
+ */
+SamplerState WrapSampler;
+
+/**
+ * A sampler that holds the last texel, for the volumes.
+ */
+SamplerState EdgeSampler;
+
+/**
+ * The low corner of the box that holds all the smoke there is.
+ */
+float3 BoundsLow;
+
+/**
+ * Its high corner.
+ */
+float3 BoundsHigh;
+
+/**
+ * The show's time, seconds.
+ */
+float Seconds;
+
+/**
+ * How dense the smoke is: all of it in red, the wide puffs alone and before the folds of the hall's air in green.
+ */
+Texture3D<float2> SmokeVolume;
+
+/**
+ * How strongly the hall's folds show in smoke the eddies have torn.
+ */
+static const float FoldsShown = 0.85;
+
+/**
+ * Which cell of a list grid a point lies in, or one outside it.
+ */
+int CellOf(float3 Point, int3 Cells)
+{
+	const int3 Cell = int3(floor(StageSmokeInAir(Point) * Cells));
+	return any(Cell < 0) || any(Cell >= Cells) ? -1 : (Cell.z * Cells.y + Cell.y) * Cells.x + Cell.x;
+}
+
+/**
+ * How many puffs there are.
+ */
+int PuffCount;
+
+/**
+ * The middles, as they are measured.
+ */
+RWStructuredBuffer<float2> MeasuredMiddles;
+
+/**
+ * Measures the extinction in the middle of each puff.
+ */
+[numthreads(64, 1, 1)]
+void Measure(int Index : SV_DispatchThreadID)
+{
+	if (Index >= PuffCount)
+	{
+		return;
+	}
+
+	const float3 Point = Puffs[Index].Middle;
+	float2 Sum = 0.0;
+
+	for (int Other = 0; Other < PuffCount; ++Other)
+	{
+		const FStageSmokePuff Puff = Puffs[Other];
+		const float Wide = StageSmokeWide(Puff.Across);
+		Sum += StageSmokeOfPuff(Puff, Point) * float2(1.0 - Wide, Wide);
+	}
+
+	MeasuredMiddles[Index] = Sum;
+}
+
+/**
+ * The small puffs' smoke at a point.
+ */
+FStageSmokeSample SmallAt(float3 Point, float Footprint)
+{
+	const int Brick = CellOf(Point, int3(SmokeBricks[0], SmokeBricks[1], SmokeBricks[2]));
+	const uint List = Brick < 0 ? 0 : Bricks[Brick];
+	const uint First = List & 0xfffff;
+	FStageSmokeBody Body = StageSmokeNoBody();
+
+	for (uint Index = 0; Index < List >> 20; ++Index)
+	{
+		const uint Place = Listed[First + Index];
+		const FStageSmokePuff Puff = Puffs[Place];
+		Body = StageSmokeGathered(Body, Puff, Middles[Place].x, 1.0 - StageSmokeWide(Puff.Across), Point, Footprint, LobeBlock, WrapSampler);
+	}
+
+	return StageSmokeCut(Body);
+}
+
+/**
+ * The wide puffs' smoke at a point, before the hall's folds.
+ */
+float WideAt(float3 Point, float Footprint)
+{
+	const int Tile = CellOf(Point, int3(SmokeTiles[0], SmokeTiles[1], SmokeTiles[2]));
+	const uint List = Tile < 0 ? 0 : Tiles[Tile];
+	const uint First = List & 0xfffff;
+	FStageSmokeBody Body = StageSmokeNoBody();
+
+	for (uint Index = 0; Index < List >> 20; ++Index)
+	{
+		const uint Place = Listed[First + Index];
+		const FStageSmokePuff Puff = Puffs[Place];
+		Body = StageSmokeGathered(Body, Puff, Middles[Place].y, StageSmokeWide(Puff.Across), Point, Footprint, LobeBlock, WrapSampler);
+	}
+
+	return StageSmokeCut(Body).Extinction;
+}
+
+/**
+ * The volume that is filled.
+ */
+RWTexture3D<float2> FilledVolume;
+
+/**
+ * The first voxel of the box that is filled.
+ */
+int3 FirstVoxel;
+
+/**
+ * Gathers the puffs into the volume.
+ */
+[numthreads(8, 8, 8)]
+void Fill(int3 Thread : SV_DispatchThreadID)
+{
+	const int3 Voxels = int3(SmokeVoxels[0], SmokeVoxels[1], SmokeVoxels[2]);
+	const int3 Voxel = FirstVoxel + Thread;
+
+	if (any(Voxel >= Voxels))
+	{
+		return;
+	}
+
+	const float3 Point = StageSmokeCellMiddle(Voxel, Voxels);
+	const float Footprint = SmokeSpan[0] / SmokeVoxels[0];
+	const float Small = SmallAt(Point, Footprint).Extinction;
+	const float Wide = WideAt(Point, Footprint);
+	const float Folds = Wide > 1e-5 ? StageHazeFolds(AirBlock, WrapSampler, Point, Seconds, Footprint, FoldsShown) : 1.0;
+	FilledVolume[Voxel] = float2(Small + Wide * Folds, Wide);
+}
+
+/**
+ * What a ray has met of the smoke so far, as the marks of its run are set.
+ */
+struct FTrace
+{
+	/**
+	 * The run as far as the ray has come.
+	 */
+	FStageSmokeRun Run;
+
+	/**
+	 * How many of its marks are set.
+	 */
+	int Marked;
+
+	/**
+	 * The share of the light that still passes.
+	 */
+	float Kept;
+};
+
+/**
+ * A ray that has met nothing yet.
+ */
+FTrace NewTrace()
+{
+	FTrace Trace;
+	Trace.Run = StageSmokeNone();
+	Trace.Marked = 0;
+	Trace.Kept = 1.0;
+	return Trace;
+}
+
+/**
+ * The ray's record once it has gone on through a stretch of smoke, from one distance to another, that lets a share of
+ * the light through.
+ */
+FTrace Followed(FTrace Trace, float From, float To, float Through)
+{
+	FTrace On = Trace;
+	const float Kept = Trace.Kept * Through;
+
+	if (Through >= 0.99999)
+	{
+		return On;
+	}
+
+	if (On.Run.End >= 1.0)
+	{
+		On.Run.Near = From;
+	}
+
+	for (int Mark = On.Marked; Mark < SmokeMarks && Kept <= SmokeMarkLevels[Mark]; ++Mark)
+	{
+		On.Run.Marks[Mark] = lerp(From, To, saturate((Trace.Kept - SmokeMarkLevels[Mark]) / max(Trace.Kept - Kept, 1e-5)));
+		On.Marked = Mark + 1;
+	}
+
+	On.Run.Far = To;
+	On.Run.End = Kept;
+	On.Kept = Kept;
+	return On;
+}
+
+/**
+ * The run of a ray that has come to its end: a mark its light never fell to stands at the end.
+ */
+FStageSmokeRun Finished(FTrace Trace)
+{
+	FStageSmokeRun Run = Trace.Run;
+
+	for (int Mark = Trace.Marked; Mark < SmokeMarks; ++Mark)
+	{
+		Run.Marks[Mark] = Run.Far;
+	}
+
+	return Run;
+}
+
+/**
+ * The first texel of a run.
+ */
+float4 FirstTexel(FStageSmokeRun Run)
+{
+	return float4(Run.Near, Run.Marks.xyz);
+}
+
+/**
+ * Its second.
+ */
+float4 SecondTexel(FStageSmokeRun Run)
+{
+	return float4(Run.Marks.w, Run.Far, Run.End, Run.Open);
+}
+
+/**
+ * Where a ray lies in a box, as distances along it; the second before the first where it misses.
+ */
+float2 SpanIn(float3 Start, float3 Direction, float3 Low, float3 High)
+{
+	const float3 Safe = select(abs(Direction) < 1e-6, 1e-6, Direction);
+	const float3 First = (Low - Start) / Safe;
+	const float3 Second = (High - Start) / Safe;
+	const float3 Nearer = min(First, Second);
+	const float3 Farther = max(First, Second);
+	return float2(max(max(Nearer.x, Nearer.y), max(Nearer.z, 0.0)), min(Farther.x, min(Farther.y, Farther.z)));
+}
+
+/**
+ * The rays of one light on the plan, as `FSmokeRays` lays them out.
+ */
+struct FSmokeRays
+{
+	/**
+	 * Where they start.
+	 */
+	float3 Start;
+
+	/**
+	 * The first texel of the light's rectangle of the reach texture, its column in the low half and its row in the
+	 * high.
+	 */
+	uint Texel;
+
+	/**
+	 * The first ray's direction.
+	 */
+	float3 First;
+
+	/**
+	 * The rectangle's size, packed as its texel is.
+	 */
+	uint Size;
+
+	/**
+	 * What takes the first ray's direction to the last's of the same row.
+	 */
+	float3 Across;
+
+	/**
+	 * How far along each ray its light begins.
+	 */
+	float Begins;
+
+	/**
+	 * What takes it to the last's of the same column.
+	 */
+	float3 Up;
+
+	/**
+	 * Not used: keeps the layout's rows whole.
+	 */
+	float Unused;
+};
+
+/**
+ * The lights' rays.
+ */
+StructuredBuffer<FSmokeRays> Rays;
+
+/**
+ * What each group follows: which light, and from which of its rays on.
+ */
+StructuredBuffer<uint2> Groups;
+
+/**
+ * How many rows of the reach texture there are, over the second texels of the runs.
+ */
+int ReachRows;
+
+/**
+ * The lights' runs.
+ */
+RWTexture2D<float4> RunsOnLights;
+
+/**
+ * Follows the lights' rays through the smoke.
+ */
+[numthreads(64, 1, 1)]
+void Cross(uint3 Group : SV_GroupID, uint Thread : SV_GroupIndex)
+{
+	const uint2 Share = Groups[Group.x];
+	const FSmokeRays Light = Rays[Share.x];
+	const uint2 Size = uint2(Light.Size & 0xffff, Light.Size >> 16);
+	const uint Index = Share.y + Thread;
+
+	if (Index >= Size.x * Size.y)
+	{
+		return;
+	}
+
+	const uint2 At = uint2(Index % Size.x, Index / Size.x);
+	const float2 Along = At / max(float2(Size) - 1.0, 1.0);
+	const float3 Direction = normalize(Light.First + Along.x * Light.Across + Along.y * Light.Up);
+	float2 Span = SpanIn(Light.Start, Direction, BoundsLow, BoundsHigh);
+	Span.x = max(Span.x, Light.Begins);
+	FTrace Trace = NewTrace();
+
+	if (Span.x < Span.y)
+	{
+		const int Steps = int(clamp(ceil((Span.y - Span.x) / 0.3), 1.0, 160.0));
+		const float Step = (Span.y - Span.x) / Steps;
+
+		for (int Place = 0; Place < Steps && Trace.Kept > 0.005; ++Place)
+		{
+			const float From = Span.x + Place * Step;
+			const float Extinction = SmokeVolume.SampleLevel(EdgeSampler, StageSmokeInAir(Light.Start + Direction * (From + 0.5 * Step)), 0.0).x;
+			Trace = Followed(Trace, From, From + Step, exp(-StageSmokeStrays() * Extinction * Step));
+		}
+	}
+
+	const FStageSmokeRun Run = Finished(Trace);
+	const uint2 Texel = uint2(Light.Texel & 0xffff, Light.Texel >> 16) + At;
+	RunsOnLights[Texel] = FirstTexel(Run);
+	RunsOnLights[Texel + uint2(0, ReachRows)] = SecondTexel(Run);
+}
+
+/**
+ * One region of the LED wall or of a wing, as `FSmokeRegion` lays it out.
+ */
+struct FSmokeRegion
+{
+	/**
+	 * Its middle.
+	 */
+	float3 Place;
+
+	/**
+	 * How wide it is.
+	 */
+	float Wide;
+
+	/**
+	 * How high.
+	 */
+	float High;
+
+	/**
+	 * Not used: keeps the layout's rows whole.
+	 */
+	float3 Unused;
+};
+
+/**
+ * The screens' regions.
+ */
+StructuredBuffer<FSmokeRegion> Regions;
+
+/**
+ * How bright each shows in the frame, nits.
+ */
+RWStructuredBuffer<float4> RegionNits;
+
+/**
+ * The screens' noise (`SurfaceTextures::Turbulence`).
+ */
+Texture2D Turbulence;
+
+/**
+ * The show's scalars, in `ShowParameters::Scalars`' order, four to a vector.
+ */
+float4 ShowScalars[5];
+
+/**
+ * The act's key colour.
+ */
+float4 ShowPrimary;
+
+/**
+ * Its accent colour.
+ */
+float4 ShowSecondary;
+
+/**
+ * A full white of the screens at their master level, nits.
+ */
+float WhiteNits;
+
+/**
+ * Reads the picture the screens show in the frame, region by region.
+ */
+[numthreads(64, 1, 1)]
+void Screens(uint Index : SV_DispatchThreadID)
+{
+	const FSmokeRegion Region = Regions[Index];
+	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, float2(Region.Wide, Region.High), Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowPrimary, ShowSecondary))), 0.0);
+}
+
+/**
+ * One light on the smoke, as `FSmokeLight` lays it out: a moving head's beam, or a light that shines every way where
+ * its field has no width.
+ */
+struct FSmokeLight
+{
+	/**
+	 * Where its edges meet, or where it stands.
+	 */
+	float3 Apex;
+
+	/**
+	 * The tangent of its field's half angle; 0 for one that shines every way.
+	 */
+	float TanField;
+
+	/**
+	 * Its direction.
+	 */
+	float3 Axis;
+
+	/**
+	 * How far from the apex it begins.
+	 */
+	float Start;
+
+	/**
+	 * Its intensity on the axis, less what its image holds back, candela.
+	 */
+	float3 Candelas;
+
+	/**
+	 * The share of its field it is flat over.
+	 */
+	float FlatShare;
+
+	/**
+	 * Its image's right.
+	 */
+	float3 Right;
+
+	/**
+	 * The first texel of its tile of the reach texture, packed as `FSmokeRays`' is.
+	 */
+	uint Texel;
+};
+
+/**
+ * The lights.
+ */
+StructuredBuffer<FSmokeLight> Lights;
+
+/**
+ * How many there are.
+ */
+int LightCount;
+
+/**
+ * How bright each region of the screens shows, nits.
+ */
+StructuredBuffer<float4> ShownRegions;
+
+/**
+ * How far each light's rays run before something solid stops them (`LightReachLayout.ush`).
+ */
+Texture2D Reaches;
+
+/**
+ * The lights' runs through the smoke.
+ */
+Texture2D OnLights;
+
+/**
+ * What a beam loses to the hall's haze, per metre.
+ */
+float BeamExtinction;
+
+/**
+ * The light the hall scatters round the smoke, nits.
+ */
+float3 HallNits;
+
+/**
+ * Where the camera stands.
+ */
+float3 Camera;
+
+/**
+ * The light the smoke scatters for good in each cell, lux a metre; its extinction for such light in alpha.
+ */
+RWTexture3D<float4> GatheredLight;
+
+/**
+ * The light of the screens that comes straight through each cell's smoke toward the camera, nits.
+ */
+RWTexture3D<float4> ScreensThrough;
+
+/**
+ * The light of one head at a cell's middle, lux, averaged over the cell.
+ */
+float3 OfHead(FSmokeLight Light, float3 Point)
+{
+	const float3 Way = Point - Light.Apex;
+	const float Along = dot(Way, Light.Axis);
+	const float Cell = 0.5 * SmokeSpan[0] / SmokeLightCells[0];
+
+	if (Along <= Light.Start)
+	{
+		return 0.0;
+	}
+
+	const float3 Lateral = Way - Along * Light.Axis;
+	const float Radius = Along * Light.TanField;
+	const float Wide = sqrt(Radius * Radius + Cell * Cell);
+	const float Off = length(Lateral) / Wide;
+
+	if (Off >= 1.0)
+	{
+		return 0.0;
+	}
+
+	const float2 Field = clamp(float2(dot(Lateral, Light.Right), dot(Lateral, cross(Light.Right, Light.Axis))) / Radius, -1.0, 1.0);
+	const int2 Texel = int2(Light.Texel & 0xffff, Light.Texel >> 16) + int2(round((0.5 * Field + 0.5) * (HeadSamples - 1)));
+	const float Distance = length(Way);
+
+	if (Distance * 100.0 > Reaches.Load(int3(Texel, 0)).r)
+	{
+		return 0.0;
+	}
+
+	const float Passed = StageSmokeKept(StageSmokeOnLight(OnLights, Texel), Distance) * exp(-BeamExtinction * Distance);
+	return Light.Candelas * Passed * Square(Radius / Wide) * (1.0 - smoothstep(Light.FlatShare, 1.0, Off)) / dot(Way, Way);
+}
+
+/**
+ * The share of the light that the smoke lets through from a cell some metres on along a way.
+ */
+float ThroughToward(float3 Point, float3 Way)
+{
+	const int Steps = 6;
+	const float Step = 1.2;
+	float Depth = 0.0;
+
+	for (int Index = 0; Index < Steps; ++Index)
+	{
+		Depth += Step * SmokeVolume.SampleLevel(EdgeSampler, StageSmokeInAir(Point + Way * (Index + 0.35) * Step), 0.0).x;
+	}
+
+	return exp(-StageSmokeStrays() * Depth);
+}
+
+/**
+ * How many words name the lights that reach a group's cells, a bit for each light there may be.
+ */
+static const int LightWords = 17;
+
+/**
+ * How far a flame's light is followed into the smoke, metres.
+ */
+static const float FireReach = 30.0;
+
+/**
+ * The lights that reach the group's cells.
+ */
+groupshared uint LightsNear[LightWords];
+
+/**
+ * Whether a light reaches a ball, the light of a head as wide as its beam is and a cell more, as `OfHead` spreads it.
+ */
+bool ReachesBall(FSmokeLight Light, float3 Middle, float Radius)
+{
+	const float3 Way = Middle - Light.Apex;
+
+	if (Light.TanField <= 0.0)
+	{
+		return length(Way) < FireReach + Radius;
+	}
+
+	const float Round = Radius + SmokeSpan[0] / SmokeLightCells[0];
+	const float Along = dot(Way, Light.Axis);
+	const float Aside = sqrt(max(dot(Way, Way) - Along * Along, 0.0));
+	return Along > Light.Start - Round && Aside - Along * Light.TanField < Round * sqrt(1.0 + Light.TanField * Light.TanField);
+}
+
+/**
+ * Finds the lights that reach the box between two cells' middles, every thread of the group its share of them.
+ */
+void FindLightsNear(float3 First, float3 Last, int Thread)
+{
+	if (Thread < LightWords)
+	{
+		LightsNear[Thread] = 0;
+	}
+
+	GroupMemoryBarrierWithGroupSync();
+
+	for (int Index = Thread; Index < LightCount; Index += 64)
+	{
+		if (ReachesBall(Lights[Index], 0.5 * (First + Last), 0.5 * length(Last - First)))
+		{
+			InterlockedOr(LightsNear[Index / 32], uint(1) << (Index % 32));
+		}
+	}
+
+	GroupMemoryBarrierWithGroupSync();
+}
+
+/**
+ * Gathers the light that falls on each cell of the smoke: from every head whose beam reaches it, from the flames and
+ * the fountains, and from the screens.
+ */
+[numthreads(4, 4, 4)]
+void Gather(int3 Cell : SV_DispatchThreadID, int3 Group : SV_GroupID, int Thread : SV_GroupIndex)
+{
+	const int3 Cells = int3(SmokeLightCells[0], SmokeLightCells[1], SmokeLightCells[2]);
+	FindLightsNear(StageSmokeCellMiddle(Group * 4, Cells), StageSmokeCellMiddle(Group * 4 + 3, Cells), Thread);
+	const float3 Point = StageSmokeCellMiddle(Cell, Cells);
+	const float Strayed = StageSmokeStrays() * SmokeVolume.SampleLevel(EdgeSampler, StageSmokeInAir(Point), 0.0).x;
+	GatheredLight[Cell] = float4(0.0, 0.0, 0.0, Strayed);
+	ScreensThrough[Cell] = 0.0;
+
+	if (Strayed < 1e-4)
+	{
+		return;
+	}
+
+	float3 Lux = 0.0;
+
+	for (int Word = 0; Word < LightWords; ++Word)
+	{
+		uint Near = LightsNear[Word];
+
+		while (Near != 0)
+		{
+			const FSmokeLight Light = Lights[32 * Word + int(firstbitlow(Near))];
+			Near &= Near - 1;
+
+			if (Light.TanField > 0.0)
+			{
+				Lux += OfHead(Light, Point);
+				continue;
+			}
+
+			const float3 Way = Point - Light.Apex;
+			const float Squared = max(dot(Way, Way), 0.25);
+			Lux += Light.Candelas / Squared * ThroughToward(Point, -Way / sqrt(Squared));
+		}
+	}
+
+	float3 Screened = 0.0;
+	float3 Mean = 0.0;
+
+	for (int Region = 0; Region < SmokeWallRegions; ++Region)
+	{
+		const float3 From = Point - Regions[Region].Place;
+		const float Squared = max(dot(From, From), 1.0);
+		const float Facing = max(From.z, 0.0) / sqrt(Squared);
+		const float3 Shone = ShownRegions[Region].rgb * Regions[Region].Wide * Regions[Region].High * Facing / Squared;
+		Screened += Shone;
+		Mean += From / sqrt(Squared) * Luminance(Shone);
+	}
+
+	const float3 FromScreens = normalize(Mean + float3(0.0, 0.0, 1e-6));
+	const float Through = ThroughToward(Point, -FromScreens);
+	// The screens are wide, so what the droplets throw forward of their light is spread over as many ways as they fill.
+	const float Phase = 0.6 * StageHazeLobe(0.45, dot(FromScreens, normalize(Camera - Point)));
+	GatheredLight[Cell] = float4(Strayed * (Lux + Screened * Through), Strayed);
+	ScreensThrough[Cell] = float4(Screened * Through * Phase, 0.0);
+}
+
+/**
+ * The light that falls on each cell and its extinction, as `Gather` left them.
+ */
+Texture3D<float4> Gathered;
+
+/**
+ * The light in each cell so far, as much as falls on a point from every way together, lux.
+ */
+Texture3D<float4> SpreadLight;
+
+/**
+ * The same once each cell has traded with its six neighbours.
+ */
+RWTexture3D<float4> SpreadOn;
+
+/**
+ * How freely light goes from cell to cell where its way before it strays is some metres long.
+ */
+float Diffusion(float Strayed)
+{
+	return 1.0 / (3.0 * max(Strayed, 0.15));
+}
+
+/**
+ * Has the light in the smoke trade between neighbouring cells, once for each dispatch: what falls on a cell spreads
+ * evenly, and leaves where the smoke ends, into the hall's own light.
+ */
+[numthreads(4, 4, 4)]
+void Spread(int3 Cell : SV_DispatchThreadID)
+{
+	const int3 Cells = int3(SmokeLightCells[0], SmokeLightCells[1], SmokeLightCells[2]);
+	const float Side = SmokeSpan[0] / SmokeLightCells[0];
+	const float3 Round = 4.0 * PI * HallNits;
+	const float4 Here = Gathered.Load(int4(Cell, 0));
+
+	if (Here.w < 1e-4)
+	{
+		SpreadOn[Cell] = float4(Round, 0.0);
+		return;
+	}
+
+	const int3 Steps[6] = {int3(1, 0, 0), int3(-1, 0, 0), int3(0, 1, 0), int3(0, -1, 0), int3(0, 0, 1), int3(0, 0, -1)};
+	float3 Light = Here.xyz * Side * Side;
+	float Weight = 0.0;
+
+	for (int Index = 0; Index < 6; ++Index)
+	{
+		const int3 Next = clamp(Cell + Steps[Index], 0, Cells - 1);
+		const float Strayed = Gathered.Load(int4(Next, 0)).w;
+		// Light that comes to where the smoke ends does not come back: the way out is half a cell and two thirds of its
+		// way before it strays.
+		const bool bIsOut = Strayed < 0.02;
+		const float Between = bIsOut ? Side / (0.5 * Side / Diffusion(Here.w) + 2.0) : 2.0 / (1.0 / Diffusion(Here.w) + 1.0 / Diffusion(Strayed));
+		Light += Between * (bIsOut ? Round : SpreadLight.Load(int4(Next, 0)).xyz);
+		Weight += Between;
+	}
+
+	SpreadOn[Cell] = float4(Light / Weight, 0.0);
+}
+
+/**
+ * The light the screens send straight through each cell toward the camera, nits.
+ */
+Texture3D<float4> ThroughFromScreens;
+
+/**
+ * The first pixel of the picture in the scene's textures.
+ */
+int2 ViewStart;
+
+/**
+ * How many pixels it has.
+ */
+int2 ViewSize;
+
+/**
+ * How many rows of the runs' texture there are over their second texels.
+ */
+int RunRows;
+
+/**
+ * The hall's haze (`StageHaze::Densities`), which dims the smoke's light on its way to the camera.
+ */
+float3 HazeDensities;
+
+/**
+ * How wide a pixel is seen, radians.
+ */
+float PixelAngle;
+
+/**
+ * What a block of pixels shows of the smoke, `SmokeLookBlock` of them wide: its light, nits, and how much of what is
+ * behind it hides.
+ */
+RWTexture2D<float4> CoarseSmoke;
+
+/**
+ * The first texel of each block's run through the smoke.
+ */
+RWTexture2D<float4> CoarseFirst;
+
+/**
+ * Its second.
+ */
+RWTexture2D<float4> CoarseSecond;
+
+/**
+ * How far each block's ray was followed, metres.
+ */
+RWTexture2D<float> CoarseReach;
+
+/**
+ * A pixel's look into the hall.
+ */
+struct FLook
+{
+	/**
+	 * Where it goes, on the plan.
+	 */
+	float3 Direction;
+
+	/**
+	 * Where it comes into the box that holds the smoke, and where it leaves it or meets something solid.
+	 */
+	float2 Span;
+};
+
+/**
+ * The look of a pixel of the picture.
+ */
+FLook LookOf(int2 Pixel)
+{
+	const int2 InScene = ViewStart + Pixel;
+	const float DeviceDepth = SceneTexturesStruct.SceneDepthTexture.Load(int3(InScene, 0)).r;
+	const float4 Seen = mul(float4(InScene + 0.5, max(DeviceDepth, 1e-7), 1.0), PrimaryView.SVPositionToTranslatedWorld);
+	const float3 ToScene = Seen.xyz / Seen.w - PrimaryView.TranslatedWorldCameraOrigin;
+	const float3 World = normalize(ToScene);
+	FLook Look;
+	Look.Direction = float3(World.y, World.z, -World.x);
+	Look.Span = SpanIn(Camera, Look.Direction, BoundsLow, BoundsHigh);
+	Look.Span.y = min(Look.Span.y, length(ToScene) * 0.01);
+	return Look;
+}
+
+/**
+ * How far a ray goes until it leaves the brick it is in.
+ */
+float ToBrickEnd(float3 Point, float3 Direction)
+{
+	const float3 Cells = float3(SmokeBricks[0], SmokeBricks[1], SmokeBricks[2]);
+	const float3 Brick = floor(StageSmokeInAir(Point) * Cells);
+	const float3 Low = float3(SmokeLow[0], SmokeLow[1], SmokeLow[2]) + Brick;
+	return SpanIn(Point, Direction, Low, Low + 1.0).y;
+}
+
+/**
+ * How long a stretch of the ray stands for one look at the smoke: under half the smallest puff there, and more where
+ * there are only wide ones.
+ */
+float StretchAt(float3 Point, float3 Direction, float Wide)
+{
+	const int Brick = CellOf(Point, int3(SmokeBricks[0], SmokeBricks[1], SmokeBricks[2]));
+	const uint List = Brick < 0 ? 0 : Bricks[Brick];
+
+	if (List >> 20 > 0)
+	{
+		return clamp(0.4 * Puffs[Listed[List & 0xfffff]].Across, 0.03, 0.35);
+	}
+
+	return Wide > 1e-4 ? 0.7 : ToBrickEnd(Point, Direction) + 0.02;
+}
+
+/**
+ * Looks through the smoke along one ray for each block of pixels: that of the pixel that sees farthest, so the run it
+ * leaves holds for all of them up to where each meets something solid.
+ */
+[numthreads(8, 8, 1)]
+void See(int2 Block : SV_DispatchThreadID)
+{
+	if (any(Block * SmokeLookBlock >= ViewSize))
+	{
+		return;
+	}
+
+	int2 Farthest = Block * SmokeLookBlock;
+	float Depth = 1.0;
+
+	for (int Index = 0; Index < SmokeLookBlock * SmokeLookBlock; ++Index)
+	{
+		const int2 Pixel = min(Block * SmokeLookBlock + int2(Index % SmokeLookBlock, Index / SmokeLookBlock), ViewSize - 1);
+		const float Here = SceneTexturesStruct.SceneDepthTexture.Load(int3(ViewStart + Pixel, 0)).r;
+
+		// The nearer a thing the larger its depth.
+		if (Here < Depth)
+		{
+			Farthest = Pixel;
+			Depth = Here;
+		}
+	}
+
+	const FLook Ray = LookOf(Farthest);
+	const float3 Direction = Ray.Direction;
+	const float2 Span = Ray.Span;
+	const float Jitter = InterleavedGradientNoise(Block + 0.5, PrimaryView.StateFrameIndexMod8);
+	const int MostLooks = 192;
+	float Distance = Span.x;
+	float3 Light = 0.0;
+	float Opened = 0.0;
+	FTrace Trace = NewTrace();
+
+	for (int Look = 0; Look < MostLooks && Distance < Span.y && Trace.Kept > 0.01; ++Look)
+	{
+		const float3 Here = Camera + Direction * Distance;
+		const float WideHere = SmokeVolume.SampleLevel(EdgeSampler, StageSmokeInAir(Here), 0.0).y;
+		// A ray that has needed as many small steps as this takes the rest of its way in larger ones, so it always gets
+		// to its end.
+		const float Stretch = min(StretchAt(Here, Direction, WideHere) * (Look > 128 ? 3.0 : 1.0), Span.y - Distance);
+		const float3 Point = Here + Direction * Stretch * Jitter;
+		const float Footprint = max(PixelAngle * Distance, 0.2 * Stretch);
+		FStageSmokeSample Smoke = SmallAt(Point, Footprint);
+		const float Wide = SmokeVolume.SampleLevel(EdgeSampler, StageSmokeInAir(Point), 0.0).y;
+
+		if (Wide > 1e-5)
+		{
+			const float Folded = Wide * StageHazeFolds(AirBlock, WrapSampler, Point, Seconds, max(Footprint, 0.05), FoldsShown);
+			Smoke.Extinction += Folded;
+			Smoke.Opened += Folded;
+		}
+
+		if (Smoke.Extinction > 1e-5)
+		{
+			const float Through = exp(-Smoke.Extinction * Stretch);
+			const float3 InAir = StageSmokeInAir(Point);
+			const float Open = Smoke.Opened / Smoke.Extinction;
+			const float3 Glow = SpreadLight.SampleLevel(EdgeSampler, InAir, 0.0).xyz / (4.0 * PI) + ThroughFromScreens.SampleLevel(EdgeSampler, InAir, 0.0).xyz;
+			const float Weight = Trace.Kept * (1.0 - Through);
+			Light += Weight * Open * Glow;
+			Opened += Weight * Open;
+			Trace = Followed(Trace, Distance, Distance + Stretch, Through);
+		}
+
+		Distance += max(Stretch, 0.01);
+	}
+
+	FStageSmokeRun Run = Finished(Trace);
+	const float Hidden = 1.0 - Trace.Kept;
+	Run.Open = Hidden > 1e-4 ? Opened / Hidden : 1.0;
+	const float Clear = Hidden > 0.0 ? StageHazeClear(Camera, Camera + Direction * Run.Marks.x, HazeDensities) : 1.0;
+	CoarseSmoke[Block] = float4(Light * Clear, Hidden);
+	CoarseFirst[Block] = FirstTexel(Run);
+	CoarseSecond[Block] = SecondTexel(Run);
+	CoarseReach[Block] = Span.y;
+}
+
+/**
+ * What the blocks show of the smoke, as `See` left it.
+ */
+Texture2D<float4> SmokeOfBlocks;
+
+/**
+ * The first texels of their runs.
+ */
+Texture2D<float4> FirstOfBlocks;
+
+/**
+ * The second.
+ */
+Texture2D<float4> SecondOfBlocks;
+
+/**
+ * How far their rays were followed.
+ */
+Texture2D<float> ReachOfBlocks;
+
+/**
+ * What each pixel shows of the smoke: its light, nits, and how much of what is behind it hides.
+ */
+RWTexture2D<float4> SeenSmoke;
+
+/**
+ * Each pixel's run through the smoke.
+ */
+RWTexture2D<float4> RunsInView;
+
+/**
+ * Gives every pixel its smoke from the four blocks round it: each block's as far as the pixel sees, by the run its ray
+ * left, so what stands in the smoke cuts it as sharply as the picture shows the thing. A block whose ray ended before
+ * the pixel's does knows nothing of the smoke behind and counts for next to nothing.
+ */
+[numthreads(8, 8, 1)]
+void Refine(int2 Pixel : SV_DispatchThreadID)
+{
+	if (any(Pixel >= ViewSize))
+	{
+		return;
+	}
+
+	const float Distance = LookOf(Pixel).Span.y;
+	const int2 LastBlock = (ViewSize - 1) / SmokeLookBlock;
+	const float2 InBlocks = (Pixel + 0.5) / SmokeLookBlock - 0.5;
+	const int2 First = int2(floor(InBlocks));
+	const float2 Share = InBlocks - First;
+	float4 Smoke = 0.0;
+	float Sum = 0.0;
+	float Kept = 0.0;
+	FStageSmokeRun Blended = (FStageSmokeRun)0;
+	float Smoky = 0.0;
+
+	for (int Index = 0; Index < 4; ++Index)
+	{
+		const int2 Beside = int2(Index % 2, Index / 2);
+		const int2 Block = clamp(First + Beside, 0, LastBlock);
+		const float2 Near = lerp(1.0 - Share, Share, Beside);
+		const float Weight = Near.x * Near.y * (ReachOfBlocks.Load(int3(Block, 0)) > 0.97 * Distance - 0.1 ? 1.0 : 1e-3) + 1e-6;
+		const float4 Seen = SmokeOfBlocks.Load(int3(Block, 0));
+		const FStageSmokeRun Run = StageSmokeRunOf(FirstOfBlocks.Load(int3(Block, 0)), SecondOfBlocks.Load(int3(Block, 0)));
+		const float Hidden = 1.0 - StageSmokeKept(Run, Distance);
+		Smoke += Weight * Seen * (Seen.a > 1e-4 ? saturate(Hidden / Seen.a) : 0.0);
+		Sum += Weight;
+		Kept += Weight * Run.End;
+
+		// The marks of rays side by side lie near one another; a ray that meets no smoke has none to blend.
+		if (Run.End < 1.0)
+		{
+			Blended.Near += Weight * Run.Near;
+			Blended.Far += Weight * Run.Far;
+			Blended.Marks += Weight * Run.Marks;
+			Blended.Open += Weight * Run.Open;
+			Smoky += Weight;
+		}
+	}
+
+	SeenSmoke[Pixel] = Smoke / Sum;
+	FStageSmokeRun Run = StageSmokeNone();
+
+	if (Smoky > 0.0)
+	{
+		Run.Near = Blended.Near / Smoky;
+		Run.Far = Blended.Far / Smoky;
+		Run.Marks = Blended.Marks / Smoky;
+		Run.Open = Blended.Open / Smoky;
+		Run.End = Kept / Sum;
+	}
+
+	RunsInView[Pixel] = FirstTexel(Run);
+	RunsInView[Pixel + int2(0, RunRows)] = SecondTexel(Run);
+}

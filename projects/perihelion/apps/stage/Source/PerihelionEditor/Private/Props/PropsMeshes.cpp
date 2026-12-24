@@ -2,11 +2,13 @@
 
 #include "Kernel/MeshAssetWriter.h"
 #include "Props/BoothMeshes.h"
+#include "Props/ConfettiCannonMesh.h"
 #include "Props/DeviceMeshes.h"
 #include "Props/FixtureMeshes.h"
 #include "Props/FrontOfHouseMeshes.h"
 #include "Props/FrontOfStageMeshes.h"
 #include "Props/MountMeshes.h"
+#include "Props/SmokeMachineMeshes.h"
 #include "StageAssets.h"
 
 namespace Perihelion::PropsMeshes
@@ -26,6 +28,10 @@ namespace Perihelion::PropsMeshes
 			{.Name = StageAssets::LaserProjectorMesh, .Slots = Finishes, .Settings = Solid, .Model = &DeviceMeshes::LaserProjector},
 			{.Name = StageAssets::Co2NozzleMesh, .Slots = Finishes, .Settings = Solid, .Model = &DeviceMeshes::Co2Nozzle},
 			{.Name = StageAssets::PyroJetMesh, .Slots = Finishes, .Settings = Solid, .Model = &DeviceMeshes::PyroJet},
+			{.Name = StageAssets::VerticalFoggerMesh, .Slots = Finishes, .Settings = Solid, .Model = &SmokeMachineMeshes::VerticalFogger},
+			{.Name = StageAssets::FanGeneratorMesh, .Slots = Finishes, .Settings = Solid, .Model = &SmokeMachineMeshes::FanGenerator},
+			{.Name = StageAssets::FogMachineMesh, .Slots = Finishes, .Settings = Solid, .Model = &SmokeMachineMeshes::FogMachine},
+			{.Name = StageAssets::ConfettiCannonMesh, .Slots = Finishes, .Settings = Solid, .Model = &ConfettiCannonMesh::Cannon},
 			{.Name = StageAssets::PitUnitMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::PitUnit},
 			{.Name = StageAssets::BarricadeMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::Barricade},
 			{.Name = StageAssets::FrontOfHouseMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfHouseMeshes::FrontOfHouse},

@@ -151,16 +151,18 @@ void UPerihelionLasersPart::ApplySwitch()
 	}
 }
 
+TConstArrayView<LaserBeams::FBeamLine> UPerihelionLasersPart::LitLines() const
+{
+	return Beams && Beams->IsVisible() ? TConstArrayView<LaserBeams::FBeamLine>(Lines).Left(ShownCount) : TConstArrayView<LaserBeams::FBeamLine>();
+}
+
 void UPerihelionLasersPart::LightMotes(Motes::FMoteLights& Crossing) const
 {
-	if (!Beams || !Beams->IsVisible())
-	{
-		return;
-	}
+	const TConstArrayView<LaserBeams::FBeamLine> Lit = LitLines();
 
-	for (int32 Index = 0; Index < ShownCount; ++Index)
+	for (int32 Index = 0; Index < Lit.Num(); ++Index)
 	{
-		Crossing.Take(Lines[Index], TConstArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats));
+		Crossing.Take(Lit[Index], TConstArrayView<float>(InstanceData).Slice(Index * LaserBeams::InstanceDataFloats, LaserBeams::InstanceDataFloats));
 	}
 }
 

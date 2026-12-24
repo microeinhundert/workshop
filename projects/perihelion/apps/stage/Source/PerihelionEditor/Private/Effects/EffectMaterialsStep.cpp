@@ -10,6 +10,7 @@
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "Light/SmokeExpressions.h"
 #include "PlumeBlock.h"
 #include "Surfaces/PeriodicNoise.h"
 #include "Surfaces/SurfaceGraph.h"
@@ -176,7 +177,7 @@ namespace Perihelion::EffectMaterials
 		 * A flame's burning gas: a torn ball whose soot glows by its temperature, the particle's red in thousands of kelvin where it burns hottest and cooler where the billows tear it, which rims
 		 * the white body in orange; times the particle's green, the emissivity a sprite adds; eaten away as its alpha falls. It fades where it meets the deck.
 		 */
-		TValueOrError<void, FString> BuildFlame(FMaterialGraph& Graph, UTexture& BillowsTexture)
+		TValueOrError<void, FString> BuildFlame(FMaterialGraph& Graph, UTexture& BillowsTexture, const SmokeExpressions::FTargets& Smoke)
 		{
 			const FGraphValue Particle = ParticleExpressions::Color(Graph);
 			const TPair<FLinearColor, FLinearColor> Glow = SootGlow();
@@ -193,7 +194,7 @@ namespace Perihelion::EffectMaterials
 				return StageFlameGlow(Kelvin - EdgeKelvinDrop * (1.0 - Burning), Magnitude, Slope) * Burning * Emissivity;
 			)hlsl"),
 				Inputs, {TEXT("StageFlame.ush")});
-			Graph.Connect(MP_EmissiveColor, Light * ParticleExpressions::DepthFade(Graph, Graph.Constant(1.0), 30.0f));
+			Graph.Connect(MP_EmissiveColor, Light * ParticleExpressions::DepthFade(Graph, Graph.Constant(1.0), 30.0f) * SmokeExpressions::Clear(Graph, Smoke));
 
 			return MakeValue();
 		}
@@ -201,11 +202,11 @@ namespace Perihelion::EffectMaterials
 		/**
 		 * The blue foot of a flame, where its gas burns before it has made soot: a torn ball that glows with the particle's colour, in nits.
 		 */
-		TValueOrError<void, FString> BuildFlameFoot(FMaterialGraph& Graph, UTexture& BillowsTexture)
+		TValueOrError<void, FString> BuildFlameFoot(FMaterialGraph& Graph, UTexture& BillowsTexture, const SmokeExpressions::FTargets& Smoke)
 		{
 			const FGraphValue Burning =
 				Graph.Custom(TEXT("Blue foot"), CMOT_Float1, TEXT("return StageFlameBurning(StagePuff(Coordinates, Random, Billows, BillowsSampler, SlopeRange, CreaseDepth), Eaten);"), FlameInputs(Graph, BillowsTexture), {TEXT("StageFlame.ush")});
-			Graph.Connect(MP_EmissiveColor, ParticleExpressions::Color(Graph).Channel(TextureChannel::Rgb) * Burning);
+			Graph.Connect(MP_EmissiveColor, ParticleExpressions::Color(Graph).Channel(TextureChannel::Rgb) * Burning * SmokeExpressions::Clear(Graph, Smoke));
 
 			return MakeValue();
 		}
@@ -214,7 +215,7 @@ namespace Perihelion::EffectMaterials
 		 * The star a granule bursts into as it burns out: a dozen fine sparks flung out from its middle, each a ray of its own length and brightness, bright at the middle and thinning to its end. The
 		 * particle's colour is the star's light, in nits at a ray's root.
 		 */
-		TValueOrError<void, FString> BuildSparkBurst(FMaterialGraph& Graph)
+		TValueOrError<void, FString> BuildSparkBurst(FMaterialGraph& Graph, const SmokeExpressions::FTargets& Smoke)
 		{
 			const TCHAR* const Star = TEXT(R"hlsl(
 				const float2 Across = (Coordinates - 0.5) * 2.0;
@@ -232,7 +233,7 @@ namespace Perihelion::EffectMaterials
 				return saturate(1.0 - Off / Drawn) * Width / Drawn * saturate(1.0 - Away / Reach) + saturate(1.0 - Away * 9.0) * 2.0;
 			)hlsl");
 			const FGraphValue Light = Graph.Custom(TEXT("Star"), CMOT_Float1, Star, TArray<TPair<FName, FGraphValue>>{{TEXT("Coordinates"), Graph.TextureCoordinate(0)}, {TEXT("Random"), ParticleExpressions::Random(Graph)}}, {});
-			Graph.Connect(MP_EmissiveColor, ParticleExpressions::Color(Graph).Channel(TextureChannel::Rgb) * Light);
+			Graph.Connect(MP_EmissiveColor, ParticleExpressions::Color(Graph).Channel(TextureChannel::Rgb) * Light * SmokeExpressions::Clear(Graph, Smoke));
 
 			return MakeValue();
 		}
@@ -241,7 +242,7 @@ namespace Perihelion::EffectMaterials
 		 * A granule's streak (`Shaders/StageSpark.ush`): as long as the granule travels while the shutter is open, and as wide as the granule or, where that is thinner than a pixel, as a pixel, so
 		 * that the light the granule leaves on the sensor is the same however fast it flies and however far off it is. The particle's colour is the granule's light, in candela.
 		 */
-		TValueOrError<void, FString> BuildSpark(FMaterialGraph& Graph)
+		TValueOrError<void, FString> BuildSpark(FMaterialGraph& Graph, const SmokeExpressions::FTargets& Smoke)
 		{
 			const TArray<TPair<FName, FGraphValue>> Inputs = {
 				{TEXT("Place"), Centred(Graph) * ParticleExpressions::Size(Graph) * 0.5},
@@ -250,7 +251,7 @@ namespace Perihelion::EffectMaterials
 				{TEXT("Width"), Graph.Constant(EffectDevices::GranuleDiameterMetres() * 100.0)},
 			};
 			const FGraphValue Streak = Graph.Custom(TEXT("Streak"), CMOT_Float1, TEXT("return StageSparkStreak(Place, Speed * ShutterSeconds, Width);"), Inputs, {TEXT("StageSpark.ush")});
-			Graph.Connect(MP_EmissiveColor, ParticleExpressions::Color(Graph).Channel(TextureChannel::Rgb) * Streak);
+			Graph.Connect(MP_EmissiveColor, ParticleExpressions::Color(Graph).Channel(TextureChannel::Rgb) * Streak * SmokeExpressions::Clear(Graph, Smoke));
 
 			return MakeValue();
 		}
@@ -279,7 +280,7 @@ namespace
 	 * The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection
 	 * of the plumes that stand in the air, which the jets' fog reads.
 	 */
-	PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, Textures)
+	PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, SmokeTargets, Textures)
 	{
 		using namespace Perihelion;
 
@@ -314,6 +315,13 @@ namespace
 			return MakeError(Pictures.GetError());
 		}
 
+		const TValueOrError<SmokeExpressions::FTargets, FString> Smoke = SmokeExpressions::Find(Context);
+
+		if (Smoke.HasError())
+		{
+			return MakeError(Smoke.GetError());
+		}
+
 		const TArray<EMaterialUsage> Sprites = {MATUSAGE_NiagaraSprites};
 		const FMaterialSettings Fog = {.Domain = MD_Surface, .Blend = BLEND_Masked, .ShadingModel = MSM_TwoSidedFoliage, .Usages = Sprites};
 		const FMaterialSettings Glow = {.Domain = MD_Surface, .Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = Sprites};
@@ -325,22 +333,28 @@ namespace
 			return EffectMaterials::BuildCo2Fog(Graph, *Billows.GetValue());
 		}),
 			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::FlameMaterial, Glow,
-				[&Billows](FMaterialGraph& Graph) {
-			return EffectMaterials::BuildFlame(Graph, *Billows.GetValue());
+				[&Billows, &Smoke](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildFlame(Graph, *Billows.GetValue(), Smoke.GetValue());
 		}),
 			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::FlameFootMaterial, Glow,
-				[&Billows](FMaterialGraph& Graph) {
-			return EffectMaterials::BuildFlameFoot(Graph, *Billows.GetValue());
+				[&Billows, &Smoke](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildFlameFoot(Graph, *Billows.GetValue(), Smoke.GetValue());
 		}),
-			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkMaterial, Glow, &EffectMaterials::BuildSpark),
-			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkBurstMaterial, Glow, &EffectMaterials::BuildSparkBurst),
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkMaterial, Glow,
+				[&Smoke](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildSpark(Graph, Smoke.GetValue());
+		}),
+			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::SparkBurstMaterial, Glow,
+				[&Smoke](FMaterialGraph& Graph) {
+			return EffectMaterials::BuildSparkBurst(Graph, Smoke.GetValue());
+		}),
 			MaterialAssetWriter::WriteGraphMaterial(Context, EffectDevices::HeatShimmerMaterial, Shimmer,
 				[&Relief](FMaterialGraph& Graph) {
 			return EffectMaterials::BuildHeatShimmer(Graph, *Relief.GetValue());
 		}),
 			MaterialAssetWriter::WriteGraphMaterial(Context, JetFog::Material, JetFogMaterial::Settings(),
-				[&Plumes, &Pictures](FMaterialGraph& Graph) {
-			return JetFogMaterial::Build(Graph, Plumes, *Pictures.GetValue()[0], *Pictures.GetValue()[1]);
+				[&Plumes, &Pictures, &Smoke](FMaterialGraph& Graph) {
+			return JetFogMaterial::Build(Graph, Plumes, *Pictures.GetValue()[0], *Pictures.GetValue()[1], Smoke.GetValue());
 		}),
 		};
 

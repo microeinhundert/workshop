@@ -115,6 +115,18 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('set-show fires the smoke machines’ bed and columns and the confetti cannons each at its own time', () => {
+    return Effect.gen(function* () {
+      const { bodies } = yield* againstStage(['set-show', '--smoke-bed-at', '30', '--smoke-columns-at', '45', '--confetti-at', '46', '--confetti-pieces', '1000'], 200, {});
+
+      const expected = yield* readJson(
+        '{"Command": {"Effects": {"SmokeBed": {"StartSeconds": {"StartSeconds": 30}}, "SmokeColumns": {"StartSeconds": {"StartSeconds": 45}}, "Confetti": {"StartSeconds": {"StartSeconds": 46}}, "ConfettiPieces": {"ConfettiPieces": 1000}}}}',
+      );
+
+      assert.deepStrictEqual(bodies, [stageCallOf('SetShow', expected)]);
+    });
+  });
+
   it.effect('refuses a colour outside 0 to 1, a tempo past 300 and a blade angle past 30 before sending anything, showing the help', () => {
     return Effect.gen(function* () {
       const runs = yield* Effect.forEach(

@@ -1,0 +1,277 @@
+#pragma once
+
+#include "/Project/Perihelion/StageSmokeLayout.ush"
+
+/**
+ * How dense the smoke machines' smoke is at a point of the stage's air: the puffs `Perihelion::SmokePlume` lets out.
+ * The puffs that overlap there are first gathered into one body, whose edge is then rolled up into lobes as large as a
+ * quarter of the plume is wide, with finer ones on them, that ride with the smoke: so what shows is the plume and never
+ * the puffs it is made of. As the hall's eddies take it over it tears: the hollows between the lobes reach into its
+ * middle, and what is left of it takes the folds of the hall's own air. Positions are the stage plan's, metres,
+ * extinctions per metre.
+ */
+
+/**
+ * One puff, as `FSmokePuffData` lays it out.
+ */
+struct FStageSmokePuff
+{
+	/**
+	 * Its middle.
+	 */
+	float3 Middle;
+
+	/**
+	 * The deviation of its Gaussian across its axis.
+	 */
+	float Across;
+
+	/**
+	 * The axis, of unit length.
+	 */
+	float3 Axis;
+
+	/**
+	 * The deviation along it.
+	 */
+	float Along;
+
+	/**
+	 * The extinction at its middle.
+	 */
+	float Extinction;
+
+	/**
+	 * How far the eddies have torn it, 0 to 1.
+	 */
+	float Torn;
+
+	/**
+	 * Which pattern of lobes it is cut by, a number in [0, 1) the puffs of one stream share.
+	 */
+	float Pattern;
+
+	/**
+	 * How long ago it left the machine, seconds.
+	 */
+	float Age;
+
+	/**
+	 * How far along its pattern it lies, in its deviations.
+	 */
+	float Passed;
+
+	/**
+	 * Not used: keeps the layout's rows whole.
+	 */
+	float3 Unused;
+};
+
+/**
+ * The puffs that overlap at a point, gathered into one body.
+ */
+struct FStageSmokeBody
+{
+	/**
+	 * Their extinction there.
+	 */
+	float Extinction;
+
+	/**
+	 * What it is in the middle of each, times what each has of it here.
+	 */
+	float Middle;
+
+	/**
+	 * How far the lobes there are over their middle height, times the square of the extinction.
+	 */
+	float Lobes;
+
+	/**
+	 * The fourth power of each one's extinction.
+	 */
+	float Fourths;
+
+	/**
+	 * How far they are torn, times the extinction.
+	 */
+	float Torn;
+};
+
+/**
+ * The smoke at a point.
+ */
+struct FStageSmokeSample
+{
+	/**
+	 * Its extinction.
+	 */
+	float Extinction;
+
+	/**
+	 * Its extinction times how open the point lies to the light round it: 1 on average, more on a lobe, less in a
+	 * crease.
+	 */
+	float Opened;
+};
+
+/**
+ * How many of a puff's deviations the block of lobes is wide: its largest lobes, five to the block, are then a quarter
+ * of the plume's width.
+ */
+static const float StageSmokeLobeSpan = 5.0;
+
+/**
+ * How many times smaller the block is read again for the lobes on the lobes: no whole number, so the two readings never
+ * line up.
+ */
+static const float StageSmokeFinerSpan = 3.71;
+
+/**
+ * How much of the lobes' height the finer ones hold.
+ */
+static const float StageSmokeFinerShare = 0.3;
+
+/**
+ * The middle height of the lobes in their block.
+ */
+static const float StageSmokeLobeMiddle = 0.55;
+
+/**
+ * Where a plume ends under lobes of the middle height, in its deviations from the axis.
+ */
+static const float StageSmokeEdge = 1.9;
+
+/**
+ * How far the lobes move the edge of fresh smoke, as a share of `StageSmokeEdge` over their whole height.
+ */
+static const float StageSmokeFreshCut = 1.2;
+
+/**
+ * How far they move that of smoke the eddies have torn.
+ */
+static const float StageSmokeTornCut = 1.4;
+
+/**
+ * How much denser fresh smoke is drawn, which makes up for what its lobes cut away.
+ */
+static const float StageSmokeFreshGain = 1.35;
+
+/**
+ * The same for torn smoke.
+ */
+static const float StageSmokeTornGain = 1.9;
+
+/**
+ * No smoke yet.
+ */
+FStageSmokeBody StageSmokeNoBody()
+{
+	return (FStageSmokeBody)0;
+}
+
+/**
+ * The extinction of one puff alone at a point, before anything cuts it.
+ */
+float StageSmokeOfPuff(FStageSmokePuff Puff, float3 Point)
+{
+	const float3 From = Point - Puff.Middle;
+	const float Along = dot(From, Puff.Axis);
+	const float Squared = (dot(From, From) - Along * Along) / Square(Puff.Across) + Square(Along / Puff.Along);
+	const float Rim = exp(-0.5 * SmokePuffReach * SmokePuffReach);
+	return Puff.Extinction * max(exp(-0.5 * Squared) - Rim, 0.0) / (1.0 - Rim);
+}
+
+/**
+ * The body with one more puff's share of the smoke at a point. `Middle` is the extinction of all the puffs together in
+ * the middle of this one, `Lobes` the block of lobes with a wrapping sampler, and `Footprint` how much of the air the
+ * read stands for, metres.
+ */
+FStageSmokeBody StageSmokeGathered(FStageSmokeBody Body, FStageSmokePuff Puff, float Middle, float Share, float3 Point, float Footprint, Texture3D Lobes, SamplerState LobesSampler)
+{
+	const float Here = Share > 0.0 ? Share * StageSmokeOfPuff(Puff, Point) : 0.0;
+
+	if (Here <= 0.0)
+	{
+		return Body;
+	}
+
+	const float3 From = Point - Puff.Middle;
+
+	// The lobes roll over about as fast as they pass their own size, so young smoke boils and old smoke turns slowly.
+	const float Width = StageSmokeLobeSpan * Puff.Across;
+	const float Turn = 2.0 * PI * Puff.Pattern + 0.35 * log(1.0 + Puff.Age);
+	// They turn about the plume's axis, so the puffs of a row go on reading one pattern however long the jet has run.
+	const float3 Rolled = cos(Turn) * From + sin(Turn) * cross(Puff.Axis, From) + (1.0 - cos(Turn)) * dot(From, Puff.Axis) * Puff.Axis;
+	const float3 Turned = Rolled / Width + Puff.Passed / StageSmokeLobeSpan * Puff.Axis + frac(Puff.Pattern * float3(97.31, 53.17, 71.93));
+	const float Read = 64.0 * Footprint / Width;
+	float Height = Lobes.SampleLevel(LobesSampler, Turned, log2(max(Read, 1.0))).x;
+
+	if (Read < 3.0)
+	{
+		const float Finer = Lobes.SampleLevel(LobesSampler, StageSmokeFinerSpan * Turned.yzx, log2(max(StageSmokeFinerSpan * Read, 1.0))).x;
+		Height += StageSmokeFinerShare * (Finer - StageSmokeLobeMiddle) * saturate(1.5 - 0.5 * Read);
+	}
+
+	FStageSmokeBody Sum = Body;
+	Sum.Extinction += Here;
+	Sum.Middle += Here * Middle;
+	Sum.Lobes += Here * Here * (Height - StageSmokeLobeMiddle);
+	Sum.Fourths += Square(Here * Here);
+	Sum.Torn += Here * Puff.Torn;
+	return Sum;
+}
+
+/**
+ * The smoke of a body once its lobes have cut it.
+ */
+FStageSmokeSample StageSmokeCut(FStageSmokeBody Body)
+{
+	FStageSmokeSample Sample = (FStageSmokeSample)0;
+
+	if (Body.Extinction <= 1e-6)
+	{
+		return Sample;
+	}
+
+	const float Torn = Body.Torn / Body.Extinction;
+	// The puffs that overlap have lobes of their own, whose mean would be as flat as none: the sum is divided by the
+	// root of its weights' squares instead, so it stands as high over the middle as one puff's alone.
+	const float Lobe = saturate(StageSmokeLobeMiddle + Body.Lobes / sqrt(max(Body.Fourths, 1e-28)));
+	// How deep in the plume the point lies: against the middles of the puffs that hold it, each by how much of the
+	// smoke here is its own. The head of a burst is narrow puffs in wide ones, and this falls outward through all of
+	// them without a step, where a sum of the puffs in reach would jump as the inner ones end.
+	const float Filled = saturate(Square(Body.Extinction) / Body.Middle);
+	// The lobes move the plume's edge in and out by a share of its width. The highest end just within the puffs' reach,
+	// so the outline is theirs and never the puffs' own smooth one.
+	const float Out = sqrt(-2.0 * log(max(Filled, 1e-4)));
+	const float Held = 1.0 - Out / StageSmokeEdge + (Lobe - StageSmokeLobeMiddle) * lerp(StageSmokeFreshCut, StageSmokeTornCut, Torn);
+	Sample.Extinction = Body.Extinction * saturate(Held / lerp(0.22, 0.4, Torn)) * lerp(StageSmokeFreshGain, StageSmokeTornGain, Torn);
+	Sample.Opened = Sample.Extinction * lerp(0.3 + 1.27 * Lobe, 0.8 + 0.36 * Lobe, Torn);
+	return Sample;
+}
+
+/**
+ * How wide a puff is counted as wide, from 0 for a small one to 1: the small puffs a camera sees lobe by lobe are read
+ * one by one, the wide ones from the volume they are gathered in.
+ */
+float StageSmokeWide(float Across)
+{
+	return smoothstep(SmokeWideFrom, SmokeWideAt, Across);
+}
+
+/**
+ * Where a point of the plan lies in the smoke's air, from 0 to 1 each way.
+ */
+float3 StageSmokeInAir(float3 Point)
+{
+	return (Point - float3(SmokeLow[0], SmokeLow[1], SmokeLow[2])) / float3(SmokeSpan[0], SmokeSpan[1], SmokeSpan[2]);
+}
+
+/**
+ * Where a cell's middle lies on the plan, of as many cells each way as `Cells`.
+ */
+float3 StageSmokeCellMiddle(int3 Cell, int3 Cells)
+{
+	return float3(SmokeLow[0], SmokeLow[1], SmokeLow[2]) + (Cell + 0.5) / Cells * float3(SmokeSpan[0], SmokeSpan[1], SmokeSpan[2]);
+}

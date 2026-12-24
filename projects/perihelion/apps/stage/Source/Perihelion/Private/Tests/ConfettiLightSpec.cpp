@@ -1,0 +1,171 @@
+#include "Misc/AutomationTest.h"
+
+#include "Components/PrimitiveComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Materials/Material.h"
+
+#include "Confetti/ConfettiComponent.h"
+#include "Confetti/ConfettiLight.h"
+#include "Confetti/ConfettiVertexFactory.h"
+#include "ConfettiFall.h"
+#include "LaserBeams.h"
+#include "LightReach.h"
+#include "PerihelionStage.h"
+#include "Score.h"
+#include "StageAssets.h"
+#include "StageSpace.h"
+#include "VenueLayout.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * What lights the confetti beside the beams, and what the renderer is told of its pieces.
+ */
+BEGIN_DEFINE_SPEC(FConfettiLightSpec, "Perihelion.ConfettiLight", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * The world of a case with a stage.
+ */
+UWorld* World = nullptr;
+
+/**
+ * Its stage.
+ */
+APerihelionStage* Stage = nullptr;
+
+END_DEFINE_SPEC(FConfettiLightSpec)
+
+void FConfettiLightSpec::Define()
+{
+	using namespace Perihelion;
+
+	It(TEXT("is every screen's, the flown ones' where their trusses hold them"), [this]() {
+		FShowFrame Frame = Score::FrameAt(46.0);
+		const TArray<ConfettiLight::FRegion> Before = ConfettiLight::RegionsOf(Frame);
+		double Area = 0.0;
+
+		for (const ConfettiLight::FRegion& Region : Before)
+		{
+			Area += Region.Area;
+			TestTrue(TEXT("a region faces the audience"), Region.Normal.Z > 0.99f && FMath::IsNearlyEqual(Region.Normal.Size(), 1.0f, 1e-4f));
+		}
+
+		double Screens = VenueLayout::LedWall().Width * VenueLayout::LedWall().Height;
+
+		for (const VenueLayout::FPanel& Wing : VenueLayout::Wings())
+		{
+			Screens += Wing.Width * Wing.Height;
+		}
+
+		Screens += RailCount * VenueLayout::RailScreen().Width * VenueLayout::RailScreen().Height + FlownBattenCount * VenueLayout::BattenScreen().Width * VenueLayout::BattenScreen().Height;
+		TestEqual(TEXT("All of every screen, m²"), Area, Screens, 0.01 * Screens);
+
+		Frame.Flown[FlownBattenCount - 1].Height += 1.5;
+		const TArray<ConfettiLight::FRegion> After = ConfettiLight::RegionsOf(Frame);
+		TestEqual(TEXT("A flown batten's light goes up with it, m"), static_cast<double>(After.Last().Place.Y - Before.Last().Place.Y), 1.5, 1e-3);
+		TestEqual(TEXT("and no other's"), After[0].Place, Before[0].Place);
+	});
+
+	It(TEXT("is the flames' while they burn, two rows to a flame"), [this]() {
+		TestTrue(TEXT("None at a moment without fire"), ConfettiLight::FiresOf(Score::FrameAt(40.0)).IsEmpty());
+		const TArray<FVector4f> Burning = ConfettiLight::FiresOf(Score::FrameAt(45.4));
+		TestTrue(FString::Printf(TEXT("As the drop's flames burn, %d rows"), Burning.Num()), Burning.Num() >= 2 && Burning.Num() % 2 == 0);
+
+		for (int32 Row = 1; Row < Burning.Num(); Row += 2)
+		{
+			TestTrue(TEXT("Fire is warm and bright"), Burning[Row].X > 100.0f && Burning[Row].X > Burning[Row].Z);
+			TestTrue(TEXT("and burns over the stage's lip"), Burning[Row - 1].Y > 1.0f && Burning[Row - 1].Y < 12.0f);
+		}
+	});
+
+	It(TEXT("is the lasers' too, each stretch from its aperture between its edges, with the flux it carries"), [this]() {
+		TArray<LaserBeams::FBeamLine> Lines;
+		LaserBeams::LinesOf(Score::FrameAt(52.0), {}, Lines);
+		const TArray<FVector4f> Rows = ConfettiLight::LasersOf(Lines);
+		TestTrue(TEXT("The lasers run after the drop"), !Lines.IsEmpty());
+
+		if (!TestEqual(TEXT("Rows"), Rows.Num(), ConfettiLayout::ConfettiLaserRows * Lines.Num()))
+		{
+			return;
+		}
+
+		for (int32 Index = 0; Index < Lines.Num(); ++Index)
+		{
+			const LaserBeams::FBeamLine& Line = Lines[Index];
+			const FVector4f* const Row = &Rows[ConfettiLayout::ConfettiLaserRows * Index];
+			const FVector Aperture(Row[0].X, Row[0].Y, Row[0].Z);
+			const FIntPoint Run = LaserBeams::RaysOf(Line, Index).Texel;
+			TestEqual(TEXT("Where its first edge ends"), StageSpace::PlanPosition(Aperture + Row[0].W * FVector(Row[1].X, Row[1].Y, Row[1].Z)), Line.FromEnd, 0.01f);
+			TestEqual(TEXT("Where the other does"), StageSpace::PlanPosition(Aperture + Row[1].W * FVector(Row[2].X, Row[2].Y, Row[2].Z)), Line.ToEnd, 0.01f);
+			TestEqual(TEXT("Its run of the reach texture"), FMath::RoundToInt32(Row[2].W), Run.Y * LightReachLayout::ReachWidth + Run.X);
+			TestTrue(TEXT("Its flux"), Row[3].X == Line.Flux.R && Row[3].Y == Line.Flux.G && Row[3].Z == Line.Flux.B);
+		}
+	});
+
+	It(TEXT("falls on the side of a piece it is seen from: the engine's front is where its face points"), [this]() {
+		/**
+		 * A corner in the piece's own axes: along its length, across it and out of its face.
+		 */
+		const auto CornerAt = [](const int32 Corner) {
+			return FVector(Corner & 1, (Corner >> 1) & 1, 0.0);
+		};
+
+		for (int32 First = 0; First < static_cast<int32>(UE_ARRAY_COUNT(FConfettiCorners::Order)); First += 3)
+		{
+			const FVector Start = CornerAt(FConfettiCorners::Order[First]);
+			const FVector Second = CornerAt(FConfettiCorners::Order[First + 1]) - Start;
+			const FVector Third = CornerAt(FConfettiCorners::Order[First + 2]) - Start;
+			// The engine takes a triangle's front from its third corner to its second (`FStaticMeshOperations`).
+			TestEqual(FString::Printf(TEXT("The front of triangle %d"), First / 3), Third.Cross(Second), FVector::ZAxisVector);
+		}
+	});
+
+	It(TEXT("is the engine's on one lit surface: where the pixel chose between lit and unlit, no head's light fell on any piece"), [this]() {
+		const UMaterial* const Material = LoadObject<UMaterial>(nullptr, *StageAssets::ObjectPath(StageAssets::MaterialPath(StageAssets::ConfettiMaterial)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+
+		if (TestNotNull(TEXT("The material the Generator saved"), Material))
+		{
+			TestFalse(TEXT("The pixel chooses"), Material->IsShadingModelFromMaterialExpression());
+			TestTrue(TEXT("It is a lit surface"), Material->GetShadingModels().HasOnlyShadingModel(MSM_DefaultLit));
+		}
+	});
+
+	Describe(TEXT("The pieces on the stage"), [this]() {
+		BeforeEach([this]() {
+			World = UWorld::CreateWorld(EWorldType::Game, false, TEXT("ConfettiLightSpec"));
+			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+			Stage = World->SpawnActor<APerihelionStage>();
+		});
+
+		AfterEach([this]() {
+			GEngine->DestroyWorldContext(World);
+			World->DestroyWorld(false);
+			World = nullptr;
+			Stage = nullptr;
+		});
+
+		It(TEXT("are out of ray tracing and cast no shadow"), [this]() {
+			const UPerihelionConfettiComponent* const Confetti = Stage->FindComponentByClass<UPerihelionConfettiComponent>();
+
+			if (TestNotNull(TEXT("The confetti"), Confetti))
+			{
+				TestFalse(TEXT("Ray tracing sees them"), static_cast<bool>(Confetti->bVisibleInRayTracing));
+				TestFalse(TEXT("They cast shadows"), static_cast<bool>(Confetti->CastShadow));
+				TestFalse(TEXT("They light the hall"), static_cast<bool>(Confetti->bAffectDynamicIndirectLighting));
+			}
+		});
+
+		It(TEXT("keep to the one lighting channel, since a second costs every pixel of the picture"), [this]() {
+			TArray<UPrimitiveComponent*> Pieces;
+			Stage->GetComponents(Pieces);
+
+			for (const UPrimitiveComponent* const Piece : Pieces)
+			{
+				TestTrue(*FString::Printf(TEXT("%s is in the first channel alone"), *Piece->GetName()), Piece->LightingChannels.bChannel0 && !Piece->LightingChannels.bChannel1 && !Piece->LightingChannels.bChannel2);
+			}
+		});
+	});
+}
+
+#endif

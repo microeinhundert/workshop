@@ -12,6 +12,7 @@
 #include "Kernel/GeneratorStep.h"
 #include "Kernel/MaterialAssetWriter.h"
 #include "Kernel/MeshAssetWriter.h"
+#include "Light/SmokeExpressions.h"
 #include "RigLights.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
@@ -55,9 +56,9 @@ namespace Perihelion::FixtureBeamAssets
 			Image.FrostSpread = FrostSpread;
 			Image.LensRadius = LensRadius;
 			const float PixelAngle = 2.0 / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
-			const float3 Shaft =
-				StageBeamInScattering(Images, ImagesSampler, Reaches, int(Head + 0.5), Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle, BeamExtinction, Cut);
-			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, Densities));
+			const float3 Shaft = StageBeamInScattering(Images, ImagesSampler, Reaches, int(Head + 0.5), Air, AirSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Gate.z, Image, Time, Jitter, BlurPoint, Densities, Mist, PixelAngle,
+				BeamExtinction, Cut, bHasSmoke, SmokeOnLights, InSight);
+			return Intensity * (Shaft + StageBeamLens(Images, ImagesSampler, Camera, Direction, SceneDistance, Apex, BeamAxis, Gate.x, Gate.y, Image, Densities, InSight));
 		)hlsl");
 
 		/**
@@ -66,7 +67,7 @@ namespace Perihelion::FixtureBeamAssets
 		 * reaches are the rig's to set (`FixtureOptics::ImagesParameter`, `RigLights::ReachesParameter`); until it
 		 * does, a blank stands for both.
 		 */
-		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air)
+		TValueOrError<void, FString> BuildBeam(FMaterialGraph& Graph, UTexture& Blank, UTexture& Air, const SmokeExpressions::FTargets& Smoke)
 		{
 			UMaterial& Material = Graph.GetMaterial();
 			Material.bDisableDepthTest = true;
@@ -86,7 +87,7 @@ namespace Perihelion::FixtureBeamAssets
 			Reaches->AutoSetSampleType();
 
 			const FGraphValue Haze = Graph.ShowScalar(ShowParameters::Haze);
-			const TArray<TPair<FName, FGraphValue>> Inputs = {
+			TArray<TPair<FName, FGraphValue>> Inputs = {
 				{TEXT("Apex"), Graph.PerInstanceCustomData3(0, FLinearColor::Black)},
 				{TEXT("Axis"), Graph.PerInstanceCustomData3(3, FLinearColor::Black)},
 				{TEXT("Gate"), Graph.PerInstanceCustomData3(6, FLinearColor::Black)},
@@ -108,7 +109,8 @@ namespace Perihelion::FixtureBeamAssets
 				{TEXT("Densities"), Graph.Constant(StageHaze::Densities) * Haze},
 				{TEXT("BeamExtinction"), Haze * StageHaze::BeamExtinction},
 			};
-			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Shaft"), CMOT_Float3, InScattering, Inputs, {TEXT("StageBeam.ush")}));
+			Inputs.Append(SmokeExpressions::Inputs(Graph, Smoke));
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Shaft"), CMOT_Float3, FString(SmokeExpressions::Prologue) + InScattering, Inputs, {TEXT("StageBeam.ush")}));
 
 			return MakeValue();
 		}
@@ -147,8 +149,15 @@ namespace Perihelion::FixtureBeamAssets
 			}
 
 			const FMaterialSettings Settings = {.Blend = BLEND_Additive, .ShadingModel = MSM_Unlit, .Usages = {MATUSAGE_InstancedStaticMeshes}};
-			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, RigLights::BeamMaterial, Settings, [Blank, Air](FMaterialGraph& Graph) {
-				return BuildBeam(Graph, *Blank, *Air);
+			const TValueOrError<SmokeExpressions::FTargets, FString> Smoke = SmokeExpressions::Find(Context);
+
+			if (Smoke.HasError())
+			{
+				return MakeError(Smoke.GetError());
+			}
+
+			const TValueOrError<UMaterial*, FString> Material = MaterialAssetWriter::WriteGraphMaterial(Context, RigLights::BeamMaterial, Settings, [Blank, Air, &Smoke](FMaterialGraph& Graph) {
+				return BuildBeam(Graph, *Blank, *Air, Smoke.GetValue());
 			});
 
 			if (Material.HasError())
@@ -170,7 +179,7 @@ namespace Perihelion::FixtureBeamAssets
 /**
  * The moving heads' beams in the haze: their material and their cone.
  */
-PERIHELION_GENERATOR_STEP(FixtureBeams, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, StageAir)
+PERIHELION_GENERATOR_STEP(FixtureBeams, Perihelion::StepOrder::Meshes, ShowCollection, FixtureOptics, SmokeTargets, StageAir)
 {
 	return Perihelion::FixtureBeamAssets::Write(Context);
 }

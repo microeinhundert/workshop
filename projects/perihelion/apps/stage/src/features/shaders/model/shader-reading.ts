@@ -15,7 +15,8 @@ export interface ShaderReading {
    */
   readonly file: string;
   /**
-   * Whether other shaders include it: one that is compiled itself, a `.usf`, is not.
+   * Whether other shaders of the stage include it: one that is compiled itself, a `.usf`, is not, nor is a vertex
+   * factory, which the engine compiles into each of its passes and whose names are the ones those ask for.
    */
   readonly isIncluded: boolean;
   readonly names: readonly DeclaredName[];
@@ -58,7 +59,7 @@ export const shaderReading = (text: HlslText): ShaderReading => {
 
   return {
     file: Array.lastNonEmpty(String.split(file, '/')),
-    isIncluded: String.endsWith(file, '.ush'),
+    isIncluded: String.endsWith(file, '.ush') && !String.endsWith(file, 'VertexFactory.ush'),
     names: declaredNames(source, places),
     places,
     source,

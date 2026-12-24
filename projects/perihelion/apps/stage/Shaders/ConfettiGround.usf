@@ -1,0 +1,42 @@
+#include "/Engine/Private/Common.ush"
+#include "/Engine/Private/RayTracing/RayTracingCommon.ush"
+#include "/Engine/Private/RayTracing/TraceRayInline.ush"
+
+#include "/Project/Perihelion/ConfettiLayout.ush"
+
+/**
+ * The pass that draws the map of what the confetti comes to lie on (`FConfettiPass`), once a game: the scene's real
+ * triangles, so a piece lands on a riser, a console or a step where it stands.
+ */
+
+/**
+ * The scene's solid things.
+ */
+RaytracingAccelerationStructure Solids;
+
+/**
+ * The map of the ground's height, metres.
+ */
+RWTexture2D<float> GroundDrawn;
+
+/**
+ * Draws the map: straight down through each texel's middle to the first solid thing. Over the open floor and the stage
+ * the rays begin under all the rig flies, since that moves on; over the stands, under the roof.
+ */
+[numthreads(8, 8, 1)]
+void Ground(uint2 Texel : SV_DispatchThreadID)
+{
+	const float2 Plan = float2(ConfettiGroundLow[0], ConfettiGroundLow[1]) + (Texel + 0.5) / ConfettiGroundTexels * ConfettiGroundSpan;
+	const bool bIsStands = abs(Plan.x) > ConfettiStandsAt || Plan.y > ConfettiBackStandsAt;
+	const float From = bIsStands ? ConfettiStandsFrom : ConfettiGroundFrom;
+
+	FRayDesc Ray;
+	Ray.Origin = DFFastAddDemote(100.0 * float3(-Plan.y, Plan.x, From), PrimaryView.PreViewTranslation);
+	Ray.Direction = float3(0.0, 0.0, -1.0);
+	Ray.TMin = 0.0;
+	Ray.TMax = 100.0 * From + 100.0;
+
+	FTraceRayInlineContext Context = CreateTraceRayInlineContext();
+	const FTraceRayInlineResult Hit = TraceRayInline(Solids, RAY_FLAG_FORCE_OPAQUE, RAY_TRACING_MASK_OPAQUE, Ray.GetNativeDesc(), Context);
+	GroundDrawn[Texel] = Hit.IsMiss() ? 0.0 : From - 0.01 * Hit.HitT;
+}

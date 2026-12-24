@@ -54,7 +54,8 @@ namespace Perihelion::ShowParameters
 
 		/**
 		 * A scalar field's value in a show state. The wall's level is the desk's, which `SetWallLevel` writes, and the
-		 * mist and the haze are the air's part's (`SetMist`, `SetHaze`), as designed whatever the state.
+		 * mist, the haze and the smoke are the air's parts' (`SetMist`, `SetHaze`, `SetSmoke`), as designed whatever
+		 * the state.
 		 */
 		double ValueOf(const EShowScalar Field, const FShowState& State)
 		{
@@ -92,6 +93,7 @@ namespace Perihelion::ShowParameters
 					return State.Screens.WallLevel;
 				case EShowScalar::Mist:
 				case EShowScalar::Haze:
+				case EShowScalar::Smoke:
 					return ScalarOf(Field).Default;
 			}
 
@@ -186,6 +188,25 @@ namespace Perihelion::ShowParameters
 		static const FName Name = Haze;
 
 		Collection.SetScalarParameterValue(Name, FMath::Max(Share, 0.0f));
+	}
+
+	void SetSmoke(UMaterialParameterCollectionInstance& Collection, const bool bHasSmoke)
+	{
+		static const FName Name = Smoke;
+
+		Collection.SetScalarParameterValue(Name, bHasSmoke ? 1.0f : 0.0f);
+	}
+
+	TArray<float> ScalarsOf(const FShowState& State)
+	{
+		TArray<float> Values;
+
+		for (const FScalarField& Field : Scalars)
+		{
+			Values.Add(static_cast<float>(ValueOf(Field.Field, State)));
+		}
+
+		return Values;
 	}
 
 	void RecaptureLight(UPrimitiveComponent& Screen)

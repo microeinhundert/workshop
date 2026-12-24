@@ -359,6 +359,26 @@ void FEffectsSpec::Define()
 			TestFalse(TEXT("the spark machine is disarmed after its cue"), AfterBurst.SparkMachines[0].bIsArmed);
 		});
 
+		It(TEXT("lays the bed of smoke as the build begins, throws the columns as the drop lands, and asks no machine for more than it can give"), [this]() {
+			const FEffectDevicesState Build = Score::FrameAt(31.0).Show.Effects.Devices;
+			const FEffectDevicesState Drop = Score::FrameAt(46.0).Show.Effects.Devices;
+			const FEffectDevicesState Finale = Score::FrameAt(70.0).Show.Effects.Devices;
+			const TConstArrayView<SmokeMachines::FMachine> Machines = PropsLayout::SmokeMachines();
+
+			for (int32 Place = 0; Place < SmokeMachineCount && Place < Machines.Num(); ++Place)
+			{
+				const bool bIsColumn = Place < SmokeColumnCount;
+				const SmokeMachines::FPersonality& Personality = SmokeMachines::PersonalityOf(Machines[Place].Kind);
+				const FDeviceShot& Shot = Finale.SmokeMachines[Place].Shot;
+				TestFalse(*FString::Printf(TEXT("machine %d before the build"), Place), Score::FrameAt(29.9).Show.Effects.Devices.SmokeMachines[Place].Shot.bHasFired);
+				TestEqual(*FString::Printf(TEXT("machine %d in the build"), Place), Build.SmokeMachines[Place].Shot.bHasFired && Build.SmokeMachines[Place].bIsArmed, !bIsColumn);
+				TestEqual(*FString::Printf(TEXT("machine %d at the drop"), Place), Drop.SmokeMachines[Place].bIsArmed && Drop.SmokeMachines[Place].Shot.SinceFiredSeconds < 2.0, bIsColumn);
+				TestTrue(*FString::Printf(TEXT("machine %d's burst is kept once its cue ends"), Place), Shot.bHasFired && !Finale.SmokeMachines[Place].bIsArmed);
+				TestTrue(*FString::Printf(TEXT("machine %d's burst, %.0f s"), Place, Shot.DurationSeconds), Shot.DurationSeconds >= 5.0 && Shot.DurationSeconds <= Personality.LongestBurstSeconds);
+				TestTrue(*FString::Printf(TEXT("machine %d is back to heat before the show plays it again"), Place), Score::LoopSeconds - Shot.DurationSeconds > Personality.RecoverySeconds);
+			}
+		});
+
 		It(TEXT("fire as the desk holds their cues"), [this]() {
 			// At 20 s the score fires nothing; the desk fires the flames at 19.8 s for a second.
 			FPerihelionShowParameters Held;
@@ -451,6 +471,85 @@ void FEffectsSpec::Define()
 
 			TestNearlyEqual(TEXT("the flames' age, s"), FlameShot(Desk).SinceFiredSeconds, 0.5, 1e-9);
 			TestNearlyEqual(TEXT("the sparks' age, s"), Desk.Frame().Show.Effects.Devices.SparkMachines[0].Shot.SinceFiredSeconds, 0.25, 1e-9);
+		});
+
+		It(TEXT("lets the smoke of a machine's last burst hang on where the desk fires it again"), [this, HeldAt, Run]() {
+			// The desk, holding at 20 s, throws the columns for five seconds, and four seconds after they stop once
+			// more.
+			FDesk Desk;
+			HeldAt(Desk, 20.0, false);
+			FPerihelionShowParameters Show;
+			Show.Effects.SmokeColumns.StartSeconds = 20.0;
+			Show.Effects.SmokeColumns.DurationSeconds = 5.0;
+			Desk.SetShow(Show);
+			Run(Desk, 9 * 60);
+			TestFalse(TEXT("there was no burst before the first"), Desk.Frame().Show.Effects.Devices.SmokeMachines[0].Earlier.bHasFired);
+
+			Show.Effects.SmokeColumns.DurationSeconds = 6.0;
+			Desk.SetShow(Show);
+			Run(Desk, 60);
+
+			const FSmokeMachineState Machine = Desk.Frame().Show.Effects.Devices.SmokeMachines[0];
+			TestNearlyEqual(TEXT("the second burst's age, s"), Machine.Shot.SinceFiredSeconds, 1.0, 1e-6);
+			TestTrue(TEXT("the first is still there"), Machine.Earlier.bHasFired);
+			TestNearlyEqual(TEXT("ten seconds old"), Machine.Earlier.SinceFiredSeconds, 10.0, 1e-6);
+			TestNearlyEqual(TEXT("and five long"), Machine.Earlier.DurationSeconds, 5.0, 1e-6);
+			TestFalse(TEXT("a machine the desk left alone has thrown nothing"), Desk.Frame().Show.Effects.Devices.SmokeMachines[SmokeColumnCount].Shot.bHasFired);
+		});
+
+		It(TEXT("keeps what the confetti cannons threw through the show's start over, until they fire again, and forgets it at a jump"), [this, HeldAt, Run]() {
+			/**
+			 * The cannons as the stage is shown them.
+			 */
+			const auto Cannons = [](const FDesk& Desk) {
+				return Desk.Frame().Show.Effects.Devices.Confetti;
+			};
+			FDesk Desk;
+			HeldAt(Desk, 44.5, true);
+			TestFalse(TEXT("before the drop nothing has flown"), Cannons(Desk).Shot.bHasFired);
+			Run(Desk, 60);
+			TestTrue(TEXT("half a second into it the cannons have fired"), Cannons(Desk).Shot.bHasFired);
+			TestNearlyEqual(TEXT("then, s"), Cannons(Desk).Shot.SinceFiredSeconds, 0.5, 0.02);
+			TestEqual(TEXT("the programme's count"), Cannons(Desk).Pieces, 500000);
+
+			// The show starts over 45 s after the shot; into the next run the pieces still lie or fly.
+			Run(Desk, 47 * 60);
+			TestTrue(TEXT("into the next run of the show"), Desk.Seconds() < 12.0);
+			TestTrue(TEXT("the shot is still there"), Cannons(Desk).Shot.bHasFired);
+			TestNearlyEqual(TEXT("as old as it is, s"), Cannons(Desk).Shot.SinceFiredSeconds, 47.5, 0.05);
+			TestFalse(TEXT("and none before it"), Cannons(Desk).Earlier.bHasFired);
+
+			// Its second shot, 90 s after the first.
+			Run(Desk, 44 * 60);
+			TestNearlyEqual(TEXT("the second shot's age, s"), Cannons(Desk).Shot.SinceFiredSeconds, 1.5, 0.1);
+			TestTrue(TEXT("the first one's pieces lie until these come down"), Cannons(Desk).Earlier.bHasFired);
+			TestNearlyEqual(TEXT("the first one's age, s"), Cannons(Desk).Earlier.SinceFiredSeconds, 91.5, 0.1);
+
+			// Held where it stands, the pieces fall on; at another moment the hall is as that moment of a first show
+			// has it.
+			HeldAt(Desk, Desk.Seconds(), false);
+			Run(Desk, 2 * 60);
+			TestNearlyEqual(TEXT("two seconds on in a hold, s"), Cannons(Desk).Shot.SinceFiredSeconds, 3.5, 0.1);
+			TestTrue(TEXT("a hold changes nothing that lies"), Cannons(Desk).Earlier.bHasFired);
+			HeldAt(Desk, 10.0, false);
+			TestFalse(TEXT("swept at a jump"), Cannons(Desk).Shot.bHasFired || Cannons(Desk).Earlier.bHasFired);
+			HeldAt(Desk, 80.0, false);
+			TestNearlyEqual(TEXT("and there again where the moment has it, s"), Cannons(Desk).Shot.SinceFiredSeconds, 35.0, 1e-6);
+		});
+
+		It(TEXT("throws as much confetti as the desk's cue says, when it says"), [this, HeldAt, Run]() {
+			FDesk Desk;
+			HeldAt(Desk, 20.0, false);
+			FPerihelionShowParameters Show;
+			Show.Effects.Confetti.StartSeconds = 20.0;
+			Show.Effects.ConfettiPieces = 120000;
+			Desk.SetShow(Show);
+			Run(Desk, 60);
+
+			const FConfettiState Cannons = Desk.Frame().Show.Effects.Devices.Confetti;
+			TestTrue(TEXT("they fired"), Cannons.Shot.bHasFired);
+			TestNearlyEqual(TEXT("a second ago"), Cannons.Shot.SinceFiredSeconds, 1.0, 1e-6);
+			TestEqual(TEXT("as many pieces"), Cannons.Pieces, 120000);
 		});
 
 		It(TEXT("records each device's firings since the show's start, the same for a captured moment whatever route led there"), [this, HeldAt, Run]() {

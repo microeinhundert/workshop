@@ -1,0 +1,45 @@
+#pragma once
+
+#include "/Project/Perihelion/ConfettiLayout.ush"
+#include "/Project/Perihelion/LightReachLayout.ush"
+#include "/Project/Perihelion/StageLaser.ush"
+
+/**
+ * The lasers as the confetti's passes read them (`Perihelion::ConfettiLight::LasersOf`). A sheet of laser light is a
+ * centimetre or two thick, so few pieces are in one at a time, and each only for the moment it falls through: it
+ * flashes up in the laser's colour and is gone.
+ */
+
+/**
+ * One stretch of a laser's figure.
+ */
+struct FStageConfettiLaser
+{
+	/**
+	 * The aperture it leaves, in the stage's own space, centimetres.
+	 */
+	float3 Aperture;
+
+	/**
+	 * Its light, along the axes of that space.
+	 */
+	FStageLaserStretch Stretch;
+
+	/**
+	 * The flux it carries, lumens.
+	 */
+	float3 Flux;
+};
+
+/**
+ * A stretch from its rows.
+ */
+FStageConfettiLaser StageConfettiLaserOf(float4 Rows[ConfettiLaserRows])
+{
+	const int Run = int(Rows[2].w + 0.5);
+	FStageConfettiLaser Laser;
+	Laser.Aperture = Rows[0].xyz;
+	Laser.Stretch = StageLaserStretch(Rows[1].xyz, Rows[2].xyz, float2(Rows[0].w, Rows[1].w), float2(Run % ReachWidth, Run / ReachWidth), 0.0);
+	Laser.Flux = Rows[3].rgb;
+	return Laser;
+}

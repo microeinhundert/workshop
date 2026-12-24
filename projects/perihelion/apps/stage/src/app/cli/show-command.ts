@@ -1,4 +1,4 @@
-import { ActIndex, Beat, ClockTempo, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
+import { ActIndex, Beat, ClockTempo, ConfettiPieces, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
 import { Array, Console, Effect, Option, Record, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -36,10 +36,14 @@ const ShowFlags = Schema.Struct({
   ),
   effects: Schema.OptionFromOptionalKey(
     Schema.Struct({
+      confetti: given(Firing),
+      confettiPieces: given(ConfettiPieces),
       flameLevel: given(Level),
       flames: given(Firing),
       jetMask: given(JetMask),
       jets: given(Firing),
+      smokeBed: given(Firing),
+      smokeColumns: given(Firing),
       sparks: given(Firing),
     }),
   ),
@@ -89,6 +93,8 @@ interface ShowFlagValues extends ConnectionFlags {
   readonly backdropLevel: Option.Option<Level>;
   readonly baffles: Option.Option<boolean>;
   readonly beat: Option.Option<Beat>;
+  readonly confettiAt: Option.Option<ShowSeconds>;
+  readonly confettiPieces: Option.Option<typeof ConfettiPieces.Type>;
   readonly flameLevel: Option.Option<Level>;
   readonly flamesAt: Option.Option<ShowSeconds>;
   readonly jetMask: Option.Option<typeof JetMask.Type>;
@@ -98,6 +104,8 @@ interface ShowFlagValues extends ConnectionFlags {
   readonly motifLevel: Option.Option<Level>;
   readonly primary: Option.Option<LightColour>;
   readonly secondary: Option.Option<LightColour>;
+  readonly smokeBedAt: Option.Option<ShowSeconds>;
+  readonly smokeColumnsAt: Option.Option<ShowSeconds>;
   readonly sparksAt: Option.Option<ShowSeconds>;
   readonly tempo: Option.Option<ClockTempo>;
   readonly wallLevel: Option.Option<Level>;
@@ -115,6 +123,23 @@ const firedAt = (seconds: Option.Option<ShowSeconds>) => {
 };
 
 /**
+ * The effects the flags give.
+ */
+const effectsOf = (flags: ShowFlagValues) => {
+  return anyGiven({
+    confetti: firedAt(flags.confettiAt),
+    confettiPieces: flags.confettiPieces,
+    flameLevel: flags.flameLevel,
+    flames: firedAt(flags.flamesAt),
+    jetMask: flags.jetMask,
+    jets: firedAt(flags.jetsAt),
+    smokeBed: firedAt(flags.smokeBedAt),
+    smokeColumns: firedAt(flags.smokeColumnsAt),
+    sparks: firedAt(flags.sparksAt),
+  });
+};
+
+/**
  * The show's state the flags give, by group.
  */
 const showOf = (flags: ShowFlagValues): typeof ShowFlags.Type => {
@@ -125,13 +150,7 @@ const showOf = (flags: ShowFlagValues): typeof ShowFlags.Type => {
       beat: flags.beat,
       tempo: flags.tempo,
     }),
-    effects: anyGiven({
-      flameLevel: flags.flameLevel,
-      flames: firedAt(flags.flamesAt),
-      jetMask: flags.jetMask,
-      jets: firedAt(flags.jetsAt),
-      sparks: firedAt(flags.sparksAt),
-    }),
+    effects: effectsOf(flags),
     palette: anyGiven({
       primary: flags.primary,
       secondary: flags.secondary,
@@ -176,6 +195,8 @@ export const showCommand = Command.make(
     backdropLevel: schemaFlag(Primitive.Finite, 'backdrop-level', Level).pipe(Flag.optional, Flag.withDescription('The level the screens’ look falls to under the Cue’s graphic, 0 to 1')),
     baffles: Flag.Boolean('baffles').pipe(Flag.optional, Flag.withDescription('Fly the baffles in over the stage, closing the space above the Rig (--no-baffles: out)')),
     beat: schemaFlag(Primitive.Finite, 'beat', Beat).pipe(Flag.optional, Flag.withDescription('The beat every chase and truss moves on, 0 to 192')),
+    confettiAt: firedAtFlag('confetti-at', 'confetti cannons'),
+    confettiPieces: schemaFlag(Primitive.Int, 'confetti-pieces', ConfettiPieces).pipe(Flag.optional, Flag.withDescription('How many pieces of confetti the cannons throw together, 0 to 1000000; the show throws 500000')),
     flameLevel: schemaFlag(Primitive.Finite, 'flame-level', Level).pipe(Flag.optional, Flag.withDescription('The fireballs’ brightness, 0 to 1, which lights the stage and dims the heads')),
     flamesAt: firedAtFlag('flames-at', 'flame units'),
     jetMask: schemaFlag(Primitive.Int, 'jet-mask', JetMask).pipe(Flag.optional, Flag.withDescription('Which CO2 jets blast, bit j for jet j, 0 to 63: 0 to 2 left from the centre out, 3 to 5 right')),
@@ -185,6 +206,8 @@ export const showCommand = Command.make(
     motifLevel: schemaFlag(Primitive.Finite, 'motif-level', Level).pipe(Flag.optional, Flag.withDescription('How strongly the graphic shows, 0 to 1')),
     primary: colourFlag('primary', 'The key colour: the apron, the Rails, the screens’ highlights'),
     secondary: colourFlag('secondary', 'The accent colour: the rear truss, the ladders, the back row, the screens’ depths'),
+    smokeBedAt: firedAtFlag('smoke-bed-at', 'smoke machines upstage and in the wings'),
+    smokeColumnsAt: firedAtFlag('smoke-columns-at', 'smoke machines along the stage lip'),
     sparksAt: firedAtFlag('sparks-at', 'sparks'),
     tempo: schemaFlag(Primitive.Finite, 'tempo', ClockTempo).pipe(Flag.optional, Flag.withDescription('The tempo the Looks read, 0 to 300 beats per minute')),
     wallLevel: schemaFlag(Primitive.Finite, 'wall-level', Level).pipe(Flag.optional, Flag.withDescription('The LED walls’ master level, 0 to 1 of their full white; the show runs at 0.12')),

@@ -80,6 +80,12 @@ namespace Perihelion::ShowParameters
 	 */
 	inline constexpr const TCHAR* Haze = TEXT("Haze");
 
+	/**
+	 * Whether the smoke machines have smoke in the air, 0 or 1, so that what shines through the air looks for it only
+	 * then (`Shaders/StageSmoke.ush`). `Push` leaves it as it is, and the smoke's part writes it with `SetSmoke`.
+	 */
+	inline constexpr const TCHAR* Smoke = TEXT("Smoke");
+
 	/** The act's key colour, linear (`FShowPalette::Primary`). */
 	inline constexpr const TCHAR* Primary = TEXT("Primary");
 
@@ -117,7 +123,11 @@ namespace Perihelion::ShowParameters
 		/**
 		 * The share of the design's haze in the air, the air's part's.
 		 */
-		Haze
+		Haze,
+		/**
+		 * Whether there is smoke in the air, the smoke's part's.
+		 */
+		Smoke
 	};
 
 	/** A scalar field: its enumerator, its name as the materials read it, and its value before the first frame. */
@@ -130,7 +140,7 @@ namespace Perihelion::ShowParameters
 
 	/**
 	 * The scalar fields, each at its enumerator's place: the backdrop starts at full, the flames out, the wall at its
-	 * indoor level, and the mist and the haze as designed.
+	 * indoor level, the mist and the haze as designed and the air without smoke.
 	 */
 	inline constexpr FScalarField Scalars[] = {
 		{EShowScalar::Time, Time, 0.0f},
@@ -150,6 +160,7 @@ namespace Perihelion::ShowParameters
 		{EShowScalar::WallLevel, WallLevel, static_cast<float>(WallLevelIndoors)},
 		{EShowScalar::Mist, Mist, 1.0f},
 		{EShowScalar::Haze, Haze, 1.0f},
+		{EShowScalar::Smoke, Smoke, 0.0f},
 	};
 
 	/** Whether every field of `Scalars` stands at its enumerator's place, and every enumerator has its field. */
@@ -163,7 +174,7 @@ namespace Perihelion::ShowParameters
 			}
 		}
 
-		return UE_ARRAY_COUNT(Scalars) == static_cast<int32>(EShowScalar::Haze) + 1;
+		return UE_ARRAY_COUNT(Scalars) == static_cast<int32>(EShowScalar::Smoke) + 1;
 	}
 
 	static_assert(AreScalarsInOrder(), "Scalars holds every EShowScalar at its enumerator's place.");
@@ -175,10 +186,10 @@ namespace Perihelion::ShowParameters
 	}
 
 	/**
-	 * The scalar fields a frame's push leaves as they are, since the desk and the air's part set them: the last of
-	 * `Scalars`.
+	 * The scalar fields a frame's push leaves as they are, since the desk, the air's part and the smoke's set them: the
+	 * last of `Scalars`.
 	 */
-	inline constexpr int32 HeldScalarCount = 3;
+	inline constexpr int32 HeldScalarCount = 4;
 
 	/** The vector fields, in the order the collection holds them. */
 	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
@@ -209,6 +220,17 @@ namespace Perihelion::ShowParameters
 	 * Sets how much haze hangs in the hall, over its design; under 0 it counts as 0.
 	 */
 	PERIHELION_API void SetHaze(UMaterialParameterCollectionInstance& Collection, float Share);
+
+	/**
+	 * Sets whether the smoke machines have smoke in the air.
+	 */
+	PERIHELION_API void SetSmoke(UMaterialParameterCollectionInstance& Collection, bool bHasSmoke);
+
+	/**
+	 * A show state's scalars in the order of `Scalars`, for a pass of the stage's own that shows what the materials
+	 * show: the held ones that no state has stand at their defaults.
+	 */
+	PERIHELION_API TArray<float> ScalarsOf(const FShowState& State);
 
 	/**
 	 * Has Lumen capture a screen's light again, so the hall's bounce follows the content the frame moved rather than trailing it by seconds; a screen's part calls it for each of its components
