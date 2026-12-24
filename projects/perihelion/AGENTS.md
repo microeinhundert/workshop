@@ -8,7 +8,7 @@ Perihelion is a concert stage built with Unreal Engine 5.9's own systems on the 
 
 The design sheet says what the stage is, and the engine's own system for each job builds it (ADR 0038):
 
-- **Read the sheet for what a thing is**: where it stands, its size, shape, finish and colour, how the show moves it, how each View sees it. The numbers live in the design sheet of [`docs/rebuild-plan.md`](docs/rebuild-plan.md), in the stage plan's frame; a number missing there is decided and added there first.
+- **Read the sheet for what a thing is**: where it stands, its size, shape, finish and colour, how the show moves it, how each View sees it. The numbers live in the design sheet of [`docs/design-sheet.md`](docs/design-sheet.md), in the stage plan's frame; a number missing there is decided and added there first.
 - **Build it the engine's way**: Geometry Script for meshes, material graphs for surfaces, spot lights in volumetric fog for beams, Niagara for haze, dust, jets and pyro, cine cameras and the post-process volume for the image, `FRandomStream` for variety ([`CONVENTIONS.md`](CONVENTIONS.md#building-with-the-engine)).
 - **The test**: writing a computation that one of the engine's systems makes already is the moment to stop and decide how that system produces the result instead.
 - **Prove it by design facts and by eye**: Specs assert the design sheet's numbers with tolerances a viewer could see, and captures show each View at the moments the change touches.

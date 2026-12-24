@@ -30,6 +30,6 @@ The first builds the C++, the second writes the stage's assets and the third ope
 - [`CONVENTIONS.md`](CONVENTIONS.md): the conventions of its Unreal code.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
 - [`docs/adr/`](docs/adr/): its decisions, from 0033.
-- [`docs/rebuild-plan.md`](docs/rebuild-plan.md): the design sheet of the stage, how each part is built and how the work splits into packages.
+- [`docs/design-sheet.md`](docs/design-sheet.md): the design sheet of the stage, how each part is built and how the work splits into packages.
 - [`docs/remote-control.md`](docs/remote-control.md): what the stage's guard lets through and why its requests have their form, and the sessions recorded with a running stage.
 - [`docs/research/unreal-5.9-on-apple-silicon.md`](docs/research/unreal-5.9-on-apple-silicon.md): what holds for Unreal Engine 5.9 on Apple silicon, with its sources.

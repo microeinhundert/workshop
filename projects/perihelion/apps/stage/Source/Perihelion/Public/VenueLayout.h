@@ -8,7 +8,7 @@
 /**
  * The venue's design sheet: where the hall's large rigid structure stands and how large it is, in the stage plan's
  * frame (metres; x across the stage toward house right, y up, z toward the audience; angles in degrees), as the design
- * sheet has it (`projects/perihelion/docs/rebuild-plan.md`). The Generator builds the meshes from it and the venue part
+ * sheet has it (`projects/perihelion/docs/design-sheet.md`). The Generator builds the meshes from it and the venue part
  * places them by it, so the two cannot disagree; everything crosses into Unreal's world through `StageSpace`. The rails
  * and flown battens stand where the lighting plot (`RigLayout`) puts them.
  */

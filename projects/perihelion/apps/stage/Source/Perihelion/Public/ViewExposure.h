@@ -37,7 +37,7 @@ namespace Perihelion
 	};
 
 	/**
-	 * How each View's camera is exposed, as the design sheet has it (`projects/perihelion/docs/rebuild-plan.md`): its
+	 * How each View's camera is exposed, as the design sheet has it (`projects/perihelion/docs/design-sheet.md`): its
 	 * line-up, the exposure it is set to for what it frames before the show, and how it opens from there. A show's
 	 * camera is opened on its lens, up to the widest aperture, and past that by its gain; a View that stands for a
 	 * person in the hall is an eye, whose pupil holds and whose sensitivity adapts.

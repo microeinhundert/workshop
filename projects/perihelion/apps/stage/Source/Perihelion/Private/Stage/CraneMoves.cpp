@@ -34,7 +34,7 @@ namespace Perihelion::CraneMoves
 		};
 
 		/**
-		 * The moves, as the design sheet has them (`projects/perihelion/docs/rebuild-plan.md`): across and up through
+		 * The moves, as the design sheet has them (`projects/perihelion/docs/design-sheet.md`): across and up through
 		 * the opening, a long sink through the breakdown to look in under the low battens, across the build to hold
 		 * over the drop, up and away in it, down across the finale's first beat, and two shorter ones through the dark
 		 * acts, back to where the opening starts from.

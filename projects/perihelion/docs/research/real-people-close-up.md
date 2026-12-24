@@ -2,7 +2,7 @@
 
 Research for the acceptance box "Research before design" of issue #2671 (a simpler crowd for the headset whose people still look real, close up included). The question: what makes a rendered person at one to three metres read as real or as a mannequin under coloured show light, and what Unreal Engine 5.9 offers for each point at a cost a headset can pay. The points are the skin's shading, the eyes, the hair, the cloth, the pose and its motion, variety between neighbours and hands; a further point, shadow and occlusion on and between people, came out of the code and is added as the eighth.
 
-Written 2026-12-23, before the crowd was rebuilt (decision 22 of the [design sheet](../rebuild-plan.md)); [what was then measured](#measured-on-the-stage) stands first. It builds on [realistic-crowd-and-performer.md](realistic-crowd-and-performer.md) (where realistic people can come from, and the crowd runtime) and [stage-on-vision-pro.md](stage-on-vision-pro.md) (the headset's limits), and repeats from them only what the argument needs.
+Written 2026-12-23, before the crowd was rebuilt (decision 22 of the [design sheet](../design-sheet.md)); [what was then measured](#measured-on-the-stage) stands first. It builds on [realistic-crowd-and-performer.md](realistic-crowd-and-performer.md) (where realistic people can come from, and the crowd runtime) and [stage-on-vision-pro.md](stage-on-vision-pro.md) (the headset's limits), and repeats from them only what the argument needs.
 
 ## Sources and method
 
@@ -14,7 +14,7 @@ Written 2026-12-23, before the crowd was rebuilt (decision 22 of the [design she
 
 **Cost classes** used below, for one View at the Mac's 1920×1080, as an order of magnitude and not a budget: _negligible_ under 0.1 ms, _small_ 0.1 to 0.5 ms, _medium_ 0.5 to 2 ms, _large_ over 2 ms. The headset multiplies every pixel cost by about 18 and every geometry cost by about 3.3 ([stage-on-vision-pro.md](stage-on-vision-pro.md#the-arithmetic), section 2), so a _small_ pixel cost on the Mac is a _large_ one there.
 
-**How big a person is on screen.** The In crowd View has a 54° vertical field of view (65° in acts 4 and 5) at head height (0, 1.67, 27) in the stage plan (`docs/rebuild-plan.md:253`); at 1080 lines that is 20 pixels a degree. A head about 0.22 m tall then covers about 250 pixels at 1 m, 125 at 2 m, 84 at 3 m, 25 at 10 m and 8 at 30 m (arithmetic). The headset's pixels a degree are not published ([stage-on-vision-pro.md](stage-on-vision-pro.md#facts-1)).
+**How big a person is on screen.** The In crowd View has a 54° vertical field of view (65° in acts 4 and 5) at head height (0, 1.67, 27) in the stage plan (`docs/design-sheet.md:253`); at 1080 lines that is 20 pixels a degree. A head about 0.22 m tall then covers about 250 pixels at 1 m, 125 at 2 m, 84 at 3 m, 25 at 10 m and 8 at 30 m (arithmetic). The headset's pixels a degree are not published ([stage-on-vision-pro.md](stage-on-vision-pro.md#facts-1)).
 
 ## Measured on the stage
 

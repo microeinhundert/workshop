@@ -14,7 +14,7 @@ Unreal 5.9 has a system for each of those jobs: procedural modelling (Geometry S
 
 The stage is described once, as a design, and each part of it is built by the engine's own system for that job.
 
-- **What the design says**: what stands where, how large it is, what shape, what it is made of and what colour, in metres in the stage plan's frame; how the show moves (which fixtures point where, in which colour, how bright, at which beat; what the screens show; when pyro and jets fire); how it looks from the eight Views. The numbers are written down once, in the design sheet of [`docs/rebuild-plan.md`](../rebuild-plan.md).
+- **What the design says**: what stands where, how large it is, what shape, what it is made of and what colour, in metres in the stage plan's frame; how the show moves (which fixtures point where, in which colour, how bright, at which beat; what the screens show; when pyro and jets fire); how it looks from the eight Views. The numbers are written down once, in the design sheet of [`docs/design-sheet.md`](../design-sheet.md).
 - **What the stage does not write for itself**: primitives, curve sampling, triangulation or a random sequence of its own; its own lighting (hand-shaded light, fake reflections and probes, additive cone meshes for beams, sprite and point clouds, shader fog, a hand-written grade).
 - **What builds it**: the engine's own system for each job.
   - Geometry: the Geometry Script library on dynamic meshes (boxes, rounded boxes, cylinders, revolves, sweeps, extrusions, bevels, booleans, UVs and material ids), GeometryCore operators where it lacks something, saved as Nanite static meshes; a shape is specified by its design dimensions, with the detail the engine affords.

@@ -5,7 +5,7 @@
 #include "ShowFrame.h"
 
 /**
- * The score's colours, as the design sheet gives them in sRGB hex (`projects/perihelion/docs/rebuild-plan.md`), made
+ * The score's colours, as the design sheet gives them in sRGB hex (`projects/perihelion/docs/design-sheet.md`), made
  * linear once here.
  */
 namespace Perihelion::ScoreColors

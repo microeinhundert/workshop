@@ -5,7 +5,7 @@
 #include "VenueLayout.h"
 
 /**
- * The hall's design sheet (`projects/perihelion/docs/rebuild-plan.md`): the building round the stage, in the stage
+ * The hall's design sheet (`projects/perihelion/docs/design-sheet.md`): the building round the stage, in the stage
  * plan's frame (metres; x across the stage toward house right, y up, z toward the audience). Its steel roof carries the
  * rig, its stands are its walls to the eye, and its outer walls close it behind them. The Generator shapes the hall's
  * meshes by these measures and the hall's part places them by `Pieces`, so the two cannot disagree. The floor, the rake

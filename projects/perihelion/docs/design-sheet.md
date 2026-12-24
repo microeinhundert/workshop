@@ -1,6 +1,6 @@
-# Perihelion: the design sheet and how the work splits into packages
+# Perihelion: the design sheet
 
-The working plan of the stage in Unreal Engine (issue #2317 and its sub-issues), under [ADR 0038](adr/0038-the-stage-is-built-with-the-engines-own-systems.md): the design sheet says what the stage is, and the engine's own system for each job builds it. Section 1 is the design sheet, section 2 says what builds each part, section 3 splits the work into packages and section 4 keeps the decisions that hold. A decision that changes while building is changed here in the same pull request.
+The working plan of the stage (issue #2317 and its sub-issues), under [ADR 0038](adr/0038-the-stage-is-built-with-the-engines-own-systems.md): the design sheet says what the stage is, and the engine's own system for each job builds it. Section 1 is the design sheet, section 2 says what builds each part, section 3 splits the work into packages and section 4 keeps the decisions that hold. A decision that changes while building is changed here in the same pull request.
 
 ## 0. How to read the design sheet
 
