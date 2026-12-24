@@ -86,6 +86,12 @@ void FFixtureOpticsSpec::Define()
 			TestEqual(TEXT("Open share at 20 Hz"), OpenShare(EShutterMode::Strobe, 20.0, 0, 2.0), 20.0 * FlashSeconds, 0.02);
 		});
 
+		It(TEXT("flashes three times a second 334 ms apart, as closely as the limit on flicker lets them follow each other"), [this]() {
+			// The sixtieth flash begins at 20.04 s, where sixty thirds of a second would have it at 20.
+			TestEqual(TEXT("Twenty seconds on"), LevelAt(EShutterMode::Strobe, 3.0, 0, 20.01), 0.0, 1e-9);
+			TestEqual(TEXT("On the sixtieth flash"), LevelAt(EShutterMode::Strobe, 3.0, 0, 20.05), 1.0, 1e-9);
+		});
+
 		It(TEXT("flashes at random moments around its rate, the same at the same show time and apart between heads"), [this]() {
 			TestEqual(TEXT("Open share at 5 Hz"), OpenShare(EShutterMode::RandomStrobe, 5.0, 7, 10.0), 5.0 * FlashSeconds, 0.03);
 
