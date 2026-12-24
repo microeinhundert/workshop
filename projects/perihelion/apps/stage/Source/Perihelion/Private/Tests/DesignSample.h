@@ -9,7 +9,7 @@
  * The design sample: what the design has the rig and the score hold at given moments, in the show model's words, read
  * from `DesignSample.tsv` beside this file, whose first lines name its columns. It holds the plot, the clock, the cues,
  * the colours, the effects and the lasers; the levels, the aims, the zooms and the trusses are held by what a viewer
- * and a rig can take (`projects/perihelion/docs/rebuild-plan.md`, decision 15).
+ * and a rig can take (`projects/perihelion/docs/design-sheet.md`, decision 15).
  */
 namespace Perihelion::DesignSample
 {

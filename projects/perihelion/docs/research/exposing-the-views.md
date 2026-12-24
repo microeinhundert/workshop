@@ -84,10 +84,10 @@ Two figures the design needs are not in the code: the light on the performer's f
 - **The spread, from the table in section 1.**
   - A **wide** that holds the wall's picture and the beams is set by the wall: its full white 3 stops over white is on the tone curve's shoulder, which is where today's exposure puts it, by design (`ImageExposure.h:17-21`).
   - A **close-up of the performer** is set by the face and is the darkest exposure of the show where the face is lit for camera.
-  - A **camera turned on the audience** sees faces lit by the wall's picture, 2.6 to 4.2 stops under today's white, and beams from behind, which the forward-throwing haze makes dimmer than side-on (the stage's design sheet: "Haze throws a laser's light forward", `projects/perihelion/docs/rebuild-plan.md:385`, and snow likewise, `:395`): it is opened 1 to 2 stops against the wide.
+  - A **camera turned on the audience** sees faces lit by the wall's picture, 2.6 to 4.2 stops under today's white, and beams from behind, which the forward-throwing haze makes dimmer than side-on (the stage's design sheet: "Haze throws a laser's light forward", `projects/perihelion/docs/design-sheet.md:385`, and snow likewise, `:395`): it is opened 1 to 2 stops against the wide.
   - A **camera at the back of the hall** frames the most black and the smallest lights; it sits with the wide or 0.5 to 1 stop open of it.
   - In a dark look nothing brings **the stands** into the picture: they lie 9 to 15 stops under today's white, the near black 8 stops under it, and opening 5 stops would put the wall 8 stops over white. In the work light (#2637), the hall lies 2.3 to 4 stops under today's white and a camera opened 1.5 to 2.5 stops shows it in middle greys.
-  - So the cameras of the show sit within about 2 to 3 stops of each other for what they frame, and a dark look's hall stays black in all of them: only light brings it up, as the design sheet already says of the crowd (`projects/perihelion/docs/rebuild-plan.md:389`) and #2671's comments of the hall.
+  - So the cameras of the show sit within about 2 to 3 stops of each other for what they frame, and a dark look's hall stays black in all of them: only light brings it up, as the design sheet already says of the crowd (`projects/perihelion/docs/design-sheet.md:389`) and #2671's comments of the hall.
 
 ## 4. How exposure moves through a show
 
@@ -96,7 +96,7 @@ Two figures the design needs are not in the code: the light on the performer's f
 - **On cameras that are not on air.** The shader's adjustments are mostly made "when the camera are not hot"; "Rarely, he will adjust iris when it is hot, but only if absolutely necessary" **(forum,** DVXuser, above**)**. Fixed cameras are set at rehearsal: "once they get to show mode, they're pretty much set and left alone" **(trade,** PLSN, above, of the lipstick cameras**)**.
 - **Iris and pedestal only, on the fly** **(forum,** LiftGammaGain, above**)**.
 - **Against automatic exposure.** A follow spot upsets a camera on automatic exposure **(forum,** DVXuser, above**)**; the stage's ADR 0036 rules out auto exposure because it "would pump with every blackout and strobe".
-- **The show darkens before it changes.** The Score moves its heads in the dark: an aiming cue's heads go out with the cue before and move onto their marks over the six beats before it (`projects/perihelion/docs/rebuild-plan.md:391`); its acts have a known arc (opening, a breakdown in act 1 under half the light, a build in act 2, the drop in act 3, a nearly dark finale in acts 4 and 5, `:390`).
+- **The show darkens before it changes.** The Score moves its heads in the dark: an aiming cue's heads go out with the cue before and move onto their marks over the six beats before it (`projects/perihelion/docs/design-sheet.md:391`); its acts have a known arc (opening, a breakdown in act 1 under half the light, a build in act 2, the drop in act 3, a nearly dark finale in acts 4 and 5, `:390`).
 - **No source gives a speed** for an iris ride, in stops per second or otherwise.
 
 **Inference.**
@@ -166,7 +166,7 @@ Two figures the design needs are not in the code: the light on the performer's f
 
 ### 6.8 Determinism
 
-**Inference.** A manual exposure that the stage computes from the View and the Score's clock is a pure function of the moment, as decision 10 of the design sheet asks (`projects/perihelion/docs/rebuild-plan.md:353`). A metered exposure depends on the frames before it and the world's delta time: a held capture reaches the held frame's target after enough frames, but a playing sequence's exposure depends on where it started. Whether a held capture's world advances the meter at all is Test 3.
+**Inference.** A manual exposure that the stage computes from the View and the Score's clock is a pure function of the moment, as decision 10 of the design sheet asks (`projects/perihelion/docs/design-sheet.md:353`). A metered exposure depends on the frames before it and the world's delta time: a held capture reaches the held frame's target after enough frames, but a playing sequence's exposure depends on where it started. Whether a held capture's world advances the meter at all is Test 3.
 
 ## 7. Recommendation (not decided)
 
@@ -197,7 +197,7 @@ Two figures the design needs are not in the code: the light on the performer's f
 
 **How exposure moves (all Views).**
 
-- **A ride** moves the aperture in stops, eased at both ends (a smoothstep in log space), at most 0.5 stop a second and over at least 2 s, starting in the dark beats before a cue or at the change of an act, as the heads already move in the dark (`projects/perihelion/docs/rebuild-plan.md:391`). It is a function of the Score's clock, so captures stay reproducible.
+- **A ride** moves the aperture in stops, eased at both ends (a smoothstep in log space), at most 0.5 stop a second and over at least 2 s, starting in the dark beats before a cue or at the change of an act, as the heads already move in the dark (`projects/perihelion/docs/design-sheet.md:391`). It is a function of the Score's clock, so captures stay reproducible.
 - **Never:** in answer to a strobe, a full-white hit or pyro; open into a blackout; any change within a beat.
 - **A change of View is a cut** (Inference from section 2: a vision mixer cuts between cameras, each already shaded): the stage marks it with `SetGameCameraCutThisFrame` and the new View's exposure holds from its first frame, so no frame shows one View at another's exposure. The issue's acceptance asks that a change of View be eased; a cut that lands on a settled exposure does not flash, and an exposure that eases after a cut would look like a camera adjusted on air. Which the owner wants is the design's question.
 - **Units.** If any View is metered, set `r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange=True` in `Config/DefaultEngine.ini` first, so the limits and the histogram are in EV100 as Epic documents them; manual exposure is the same either way (section 6.2).
@@ -219,7 +219,7 @@ Each test alternates its variants within one sitting where it compares settings 
 
 ## Answers from the host
 
-The ten tests were run on the M2 Max on 2026-12-23, at `ee3454fe2`; what was decided from them is decision 18 of the design sheet ([`rebuild-plan.md`](../rebuild-plan.md#4-decisions)). Luminances are the scene colour the engine hands its tone curve, divided by its pre-exposure.
+The ten tests were run on the M2 Max on 2026-12-23, at `ee3454fe2`; what was decided from them is decision 18 of the design sheet ([`design-sheet.md`](../design-sheet.md#4-decisions)). Luminances are the scene colour the engine hands its tone curve, divided by its pre-exposure.
 
 1. **The faces' light.** At nine moments the performer's face returns 1 to 1.6 nits in six, before a wall of 60 to 170: 8 as the build opens in red, and 60 to 95 only while the pyro burns and under the finale's heads. In acts 0 to 3 no light is his from the front, so his face cannot set the Stage View's exposure. The front rows' lit faces return 3 to 5 nits in the full looks and 2 in the breakdown.
 2. **The work light.** The hall reads from EV100 4 down, its stands and roof best at 3.6.

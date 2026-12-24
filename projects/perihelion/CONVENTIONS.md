@@ -32,7 +32,7 @@ The conventions of the stage's C++, C# and HLSL. They carry the repository's [co
 
   An expression of a few lines that one material alone uses stays in the C++ that builds the material, as a raw string.
 
-- **Design measurements** are written in the stage plan's frame (metres; across the stage, up, toward the audience), as the design sheet of [`docs/rebuild-plan.md`](docs/rebuild-plan.md) gives them, and pass through `Perihelion::StageSpace` once (ADR 0035); angles are degrees.
+- **Design measurements** are written in the stage plan's frame (metres; across the stage, up, toward the audience), as the design sheet of [`docs/design-sheet.md`](docs/design-sheet.md) gives them, and pass through `Perihelion::StageSpace` once (ADR 0035); angles are degrees.
 
 ## Building with the engine
 

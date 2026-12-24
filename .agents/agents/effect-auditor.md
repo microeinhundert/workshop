@@ -24,7 +24,7 @@ The authority is the documentation of the **installed** version, read from the r
 
 The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/` (with a project's own skills in `projects/<project>/.agents/skills/`), `AGENTS.md` and the `AGENTS.md` of the project audited, `docs/conventions.md`, that project's `CONVENTIONS.md` and `ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
 
-Read `node_modules/effect/package.json` first and state the version you audited against.
+Read `node_modules/effect/package.json` first and state the version you audited against. Search the installed files with the Grep tool and a path below `node_modules`: git ignores that folder, so a search that names no path there passes over it, and its empty result does not mean that an export is missing.
 
 ## Scope
 

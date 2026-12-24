@@ -15,7 +15,7 @@ namespace
 {
 	/**
 	 * The light on the performer's face that the design sheet asks of each act, lux
-	 * (`projects/perihelion/docs/rebuild-plan.md`, decision 20): none in the finale, which leaves him to his backlight.
+	 * (`projects/perihelion/docs/design-sheet.md`, decision 20): none in the finale, which leaves him to his backlight.
 	 */
 	constexpr double FaceLux[Perihelion::ActCount] = {300.0, 130.0, 300.0, 430.0, 0.0, 0.0};
 
@@ -244,7 +244,7 @@ namespace
 
 /**
  * How the performer is lit from the front, as a light meter at his face reads it, and what that light leaves alone
- * (`projects/perihelion/docs/rebuild-plan.md`, decision 20).
+ * (`projects/perihelion/docs/design-sheet.md`, decision 20).
  */
 BEGIN_DEFINE_SPEC(FKeyLightSpec, "Perihelion.KeyLight", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 END_DEFINE_SPEC(FKeyLightSpec)

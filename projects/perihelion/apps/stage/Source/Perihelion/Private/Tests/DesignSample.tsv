@@ -1,5 +1,5 @@
 # The design sample: what the design has the rig and the built-in score hold at given moments, in the show model's words, the expected values of the specs that read it.
-# It holds the rig, the clock, the cues, the colours, the effects and the lasers. The show's levels, aims, zooms and truss moves are held by what a viewer and a rig can take (projects/perihelion/docs/rebuild-plan.md, decision 15), so they are not in it.
+# It holds the rig, the clock, the cues, the colours, the effects and the lasers. The show's levels, aims, zooms and truss moves are held by what a viewer and a rig can take (projects/perihelion/docs/design-sheet.md, decision 15), so they are not in it.
 # rig: index group cell positionXYZ (carrier frame) planX mounting(0 upright, 1 hung) carrier(0 fixed, 1 rail, 2 flown) carrierIndex
 # time: seconds; state: seconds beat act phrase bar cueLevel cueBeat focus motif backdrop laserCue gelRGB primaryRGB secondaryRGB flamesRunning flameLevel sparksRunning jetMask baffles
 # fixture: index colorRGB; projector: index pair side level colorRGB; beam: index pan tilt level

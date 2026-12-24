@@ -42,7 +42,7 @@ namespace
 	constexpr double CraneStep = 1.0 / 60.0;
 
 	/**
-	 * One of the crane's holds as the design sheet has them (`projects/perihelion/docs/rebuild-plan.md`).
+	 * One of the crane's holds as the design sheet has them (`projects/perihelion/docs/design-sheet.md`).
 	 */
 	struct FCraneMark
 	{

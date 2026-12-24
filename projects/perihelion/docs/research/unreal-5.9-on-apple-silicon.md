@@ -11,7 +11,7 @@ Revised 2026-12-20: the recommendations of sections 3, 4, 6, 7 and 10 follow [AD
 - **Web claims.** A claim from the web is marked **(web)**. Memory of older engine versions is not used as evidence.
 - **Nothing was run.** No editor was started, nothing was built and nothing was installed. Questions that need a running editor are listed at the end.
 
-The stage's sizes, from the [design sheet](../rebuild-plan.md#1-the-design-sheet), decide what follows.
+The stage's sizes, from the [design sheet](../design-sheet.md#1-the-design-sheet), decide what follows.
 
 - **Crowd.** 81 rows of 89 dancers less the centre aisle, so about 7,200 instances over the meshes of the dancer variants.
 - **Moving-head fixtures.** 384, with an instanced rig of several parts each.
@@ -242,7 +242,7 @@ The stage's sizes, from the [design sheet](../rebuild-plan.md#1-the-design-sheet
 - **The revolve welds the axis.** `FRevolvePlanarPathGenerator` welds every profile point within 0.1 units of the axis onto it (`RevolveUtil::WeldPointsOnAxis(…, 0.1, …)`, `GeometryCore/Private/Generators/RevolveGenerator.cpp:195`), whatever the model's scale. A model in metres loses every feature under 10 cm of the axis, so `FPlanModel` models in centimetres (`Unit`), the unit these tolerances are made for.
 - **The revolve drops its material id.** `AppendRevolvePath` appends through `AppendPrimitiveMesh` (`GeometryScriptingCore/Private/MeshPrimitiveFunctions.cpp:170`), which applies the transform, the polygroups and the orientation of `FGeometryScriptPrimitiveOptions` but not its `MaterialID`; only the generators appended through `AppendPrimitive` (line 74) get it. `FPlanModel::Revolve` revolves into a mesh of its own, gives every triangle its id there and appends it.
 - **The bevel's corners take id 0.** `ApplyMeshPolygroupBevel` with `bInferMaterialID` colours each strip from the faces beside it, but a corner patch whose neighbours are all new faces falls back to `SetMaterialID`, which defaults to 0 (`DynamicMesh/Private/Operations/MeshBevel.cpp:3949`). `FPlanModel::Block` passes the block's own id as `SetMaterialID`.
-- **The self-union leaves id-0 triangles** where it closes the seams it cuts (met in the foundation rework, not traced in the source). The stage models no self-union; a part that needs one gives its triangles their ids after it.
+- **The self-union leaves id-0 triangles** where it closes the seams it cuts (met while modelling the stage, not traced in the source). The stage models no self-union; a part that needs one gives its triangles their ids after it.
 - **Errors are silent without a sink.** Every library function reports a failure only to its `UGeometryScriptDebug` argument, and drops it where that is null. `FTransientDynamicMesh::Debug()` is the sink every call of the stage passes, and the writers fail on what it collected.
 
 **Saving and registering.**

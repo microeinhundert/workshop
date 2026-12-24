@@ -13,7 +13,7 @@ namespace
 	constexpr double StopTolerance = 0.02;
 
 	/**
-	 * The Views' line-ups as the design sheet has them (`projects/perihelion/docs/rebuild-plan.md`, decision 18), in
+	 * The Views' line-ups as the design sheet has them (`projects/perihelion/docs/design-sheet.md`, decision 18), in
 	 * `EPerihelionView`'s order: the exposure value, EV100.
 	 */
 	constexpr double LineUpEv100[Perihelion::ViewCount] = {5.91, 5.91, 5.91, 4.59, 4.91, 4.59, 4.91};

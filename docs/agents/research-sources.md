@@ -33,6 +33,22 @@ The clone is throwaway: never put it inside the repository checkout.
 - **A site without a source repository** (for example `github.blog`) cannot be read this way. Say so in the findings, and mark each claim that rests on a search snippet as such.
 - **Widening the allowlist** of the environment is a setting a person changes; an agent cannot.
 
+## Reading Epic's hosts
+
+What Epic's hosts answered an agent on 24 December 2026:
+
+- **`unrealengine.com` answers 403 to every request**: the EULA and Content License pages, their change logs and the news.
+- **`metahuman.com` and `legal.epicgames.com` stop `WebFetch` at a login redirect.** A plain anonymous `curl -L` reads their pages.
+- **The MetaHuman release notes for 5.6 to 5.8 on `dev.epicgames.com` come back empty.**
+
+An agreement that only `unrealengine.com` holds can be read in a copy others published. Say so in the research note, and name each source with how far it is trusted:
+
+- **A whole copy in a public repository** (the Unreal Engine EULA, the Content License) carries its commit date: cite it at its commit, check its "Last updated" line where it has one, and look for a second source that quotes the same wording.
+- **A copy a shop shows** beside a game may be undated: place it in time by the clauses it holds.
+- **A change log** read only through another's quote or a search snippet is marked as such, claim by claim.
+
+No copy is Epic's page. The note lists the pages and sections for the owner to open and compare before a decision rests on them.
+
 ## Reading the OpenAI docs through the `openai-docs` MCP server
 
 `search_openai_docs` answers each hit with its whole page and highlighted copies of it, so one search returns 80,000 to 190,000 characters on a single line, even with `limit` 3, and overflows the tool result limit. Its hits are also dominated by generic API reference pages.

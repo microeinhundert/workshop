@@ -17,7 +17,7 @@ namespace Perihelion::Views
 		constexpr double SteepestPitch = 89.0;
 
 		/**
-		 * One view as the design sheet gives it (`projects/perihelion/docs/rebuild-plan.md`), before the watcher turns,
+		 * One view as the design sheet gives it (`projects/perihelion/docs/design-sheet.md`), before the watcher turns,
 		 * tilts or zooms it.
 		 */
 		struct FViewDesign

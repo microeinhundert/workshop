@@ -10,7 +10,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The strobe field against the design sheet (`projects/perihelion/docs/rebuild-plan.md`, decision 24): where its
+ * The strobe field against the design sheet (`projects/perihelion/docs/design-sheet.md`, decision 24): where its
  * strobes hang, what their light is and what a flash, a chase and a sparkle do over time.
  */
 BEGIN_DEFINE_SPEC(FStrobeFieldSpec, "Perihelion.StrobeField", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)

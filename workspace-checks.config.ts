@@ -340,6 +340,10 @@ export default defineConfig({
         allowedIn: [],
         name: '@microeinhundert/recast-',
       },
+      {
+        allowedIn: [],
+        name: 'rebuild-plan',
+      },
       // One technology in its spellings, since a name is matched in its case: no project uses it, and the vendored
       // skill lists it among others.
       {

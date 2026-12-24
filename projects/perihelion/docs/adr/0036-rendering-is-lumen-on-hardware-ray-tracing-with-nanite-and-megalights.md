@@ -14,7 +14,7 @@ The stage must look like a real concert and play live, on an M2 Max. Its light m
 - **Lumen** for global illumination and reflections, on hardware ray tracing with surface-cache lighting, the fast mode on Apple silicon.
 - **Nanite** for every static mesh of the stage, with ray-tracing proxies.
 - **MegaLights** for the hundreds of moving heads and washes, shadowed by ray tracing (MegaLights' default shadow method); virtual shadow maps serve the lights MegaLights does not take.
-- **TSR** for anti-aliasing and upscaling, no static lighting, no auto exposure (a show sets its own levels, and auto exposure would pump with every blackout and strobe; each View's camera is exposed by its own numbers and ridden with the show, decision 18 of the [design sheet](../rebuild-plan.md#4-decisions)) and **Substrate off**: its cost buys nothing the stage's metals, glass and screens need.
+- **TSR** for anti-aliasing and upscaling, no static lighting, no auto exposure (a show sets its own levels, and auto exposure would pump with every blackout and strobe; each View's camera is exposed by its own numbers and ridden with the show, decision 18 of the [design sheet](../design-sheet.md#4-decisions)) and **Substrate off**: its cost buys nothing the stage's metals, glass and screens need.
 
 Each key in the file carries a comment saying why it is set, citing the engine source where its effect is not obvious. Keys the research found deprecated or harmful on the Mac (the ray-traced shadow switch, mesh distance fields, the architecture lines) are left out.
 

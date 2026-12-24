@@ -14,7 +14,7 @@ namespace Perihelion::PixelLineLayout
 }
 
 /**
- * The pixel lines under the hall's roof (`projects/perihelion/docs/rebuild-plan.md`, decision 25): seven lines of LED
+ * The pixel lines under the hall's roof (`projects/perihelion/docs/design-sheet.md`, decision 25): seven lines of LED
  * pixel tubes a metre long along the hall, midway between the spine LEDs, broken where a strobe shines down, and what
  * their light is. Positions are metres in the stage plan; a place along a line counts from its end over the stage, at
  * `FirstZ`.
