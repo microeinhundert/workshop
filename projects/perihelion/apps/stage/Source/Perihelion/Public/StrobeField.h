@@ -230,7 +230,7 @@ namespace Perihelion::StrobeField
 	/**
 	 * The row a strobe hangs in, 0 at the stage.
 	 */
-	inline constexpr int32 RowOf(const int32 Strobe)
+	constexpr int32 RowOf(const int32 Strobe)
 	{
 		return Strobe / StrobeColumnCount;
 	}
@@ -238,7 +238,7 @@ namespace Perihelion::StrobeField
 	/**
 	 * The column it hangs in, 0 at house left.
 	 */
-	inline constexpr int32 ColumnOf(const int32 Strobe)
+	constexpr int32 ColumnOf(const int32 Strobe)
 	{
 		return Strobe % StrobeColumnCount;
 	}

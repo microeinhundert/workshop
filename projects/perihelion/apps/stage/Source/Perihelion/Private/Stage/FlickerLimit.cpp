@@ -1,5 +1,7 @@
 #include "Stage/FlickerLimit.h"
 
+#include "Algo/MinElement.h"
+
 namespace Perihelion
 {
 	namespace
@@ -44,14 +46,7 @@ namespace Perihelion
 				Recent.RemoveAt(0, EAllowShrinking::No);
 			}
 
-			double Lowest = Recent[0].Light;
-
-			for (const FMoment& Moment : Recent)
-			{
-				Lowest = FMath::Min(Lowest, Moment.Light);
-			}
-
-			if (Room() - Lowest >= Swing)
+			if (Room() - Algo::MinElementBy(Recent, &FMoment::Light)->Light >= Swing)
 			{
 				const double Beginning = BeginningOf(Step, Asked);
 
@@ -72,7 +67,12 @@ namespace Perihelion
 		{
 			FPlayed& Source = Sources[Index];
 			Source.Light = Lights[Index];
-			Source.Share = Asked[Index].Light > 0.0 ? Source.Light / Asked[Index].Light : (Source.LeftOut ? 0.0 : 1.0);
+			Source.Share = Source.LeftOut ? 0.0 : 1.0;
+
+			if (Asked[Index].Light > 0.0)
+			{
+				Source.Share = Source.Light / Asked[Index].Light;
+			}
 		}
 
 		const double Light = Room();

@@ -238,7 +238,9 @@ void FFlickerLimitSpec::Define()
 
 		It(TEXT("lets a room come up part after part, a tenth of it and more on every beat"), [this]() {
 			const FRoom Room = Play(6.0, [](const int32 Source, const double Seconds) {
-				return FFlickerLimit::FSource{.Light = Seconds >= 1.0 + 0.47 * (Source / 12) ? 1.0 / SourceCount : 0.0};
+				const int32 Part = Source / 12;
+
+				return FFlickerLimit::FSource{.Light = Seconds >= 1.0 + 0.47 * Part ? 1.0 / SourceCount : 0.0};
 			});
 
 			TestEqual(TEXT("Left out"), Room.LeftOut, 0);
@@ -275,7 +277,7 @@ void FFlickerLimitSpec::Define()
 
 		It(TEXT("brings a light that was switched on too soon up as soon as it may"), [this]() {
 			const FRoom Room = Play(3.0, [](int32 /*Source*/, const double Seconds) {
-				return FFlickerLimit::FSource{.Light = Seconds > 1.0 && !(Seconds > 1.1 && Seconds < 1.2) ? 1.0 / SourceCount : 0.0};
+				return FFlickerLimit::FSource{.Light = Seconds > 1.0 && (Seconds <= 1.1 || Seconds >= 1.2) ? 1.0 / SourceCount : 0.0};
 			});
 
 			TestEqual(TEXT("Dark where it came too soon"), Room.Light[FMath::RoundToInt32(1.25 / DeskStep)], 0.0, 1e-9);

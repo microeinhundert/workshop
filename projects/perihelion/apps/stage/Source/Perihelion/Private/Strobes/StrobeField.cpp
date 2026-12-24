@@ -51,6 +51,25 @@ namespace Perihelion::StrobeField
 
 			return FMath::Square(FMath::Max(1.0 - Died, 0.0));
 		}
+
+		/**
+		 * Which of a row's lights a column's strobe shines through: its own where there is one for each, one of three
+		 * for the sides and the middle, or the only one.
+		 */
+		int32 PartOf(const int32 Column, const int32 LightsPerRow)
+		{
+			if (LightsPerRow >= StrobeColumnCount)
+			{
+				return Column;
+			}
+
+			if (LightsPerRow < 3 || Column < 2)
+			{
+				return 0;
+			}
+
+			return Column < 5 ? 1 : 2;
+		}
 	}
 
 	FLinearColor White()
@@ -107,7 +126,7 @@ namespace Perihelion::StrobeField
 
 	FVector PlaceOf(const int32 Strobe)
 	{
-		return FVector((ColumnOf(Strobe) - (StrobeColumnCount - 1) / 2) * ColumnSpacing, AxisHeight, FirstRowZ + RowOf(Strobe) * RowSpacing);
+		return FVector((ColumnOf(Strobe) - (StrobeColumnCount - 1) / 2.0) * ColumnSpacing, AxisHeight, FirstRowZ + RowOf(Strobe) * RowSpacing);
 	}
 
 	FVector FaceOf(const int32 Strobe)
@@ -142,10 +161,11 @@ namespace Perihelion::StrobeField
 			const int32 Turns = FMath::DivideAndRoundUp(StrobeCount, AtOnce);
 			const int64 Turn = FMath::FloorToInt64(State.SinceStart / State.FlashSeconds);
 			const int64 Round = Turn / Turns;
-			const FRandomStream Stream(GetTypeHash(Round));
+			const FRandomStream Stream(static_cast<int32>(GetTypeHash(Round)));
 			const int32 Stride = SparkleStrides[Stream.RandHelper(UE_ARRAY_COUNT(SparkleStrides))];
 			const int32 Place = (Strobe * Stride + Stream.RandHelper(StrobeCount)) % StrobeCount;
-			const double Began = (Round * Turns + Place / AtOnce) * State.FlashSeconds;
+			const int64 OwnTurn = Round * Turns + Place / AtOnce;
+			const double Began = static_cast<double>(OwnTurn) * State.FlashSeconds;
 			const double SinceBegan = State.SinceStart - Began;
 
 			return {.Light = SinceBegan >= 0.0 && SinceBegan < State.FlashSeconds + State.TailSeconds ? LightAfter(State, SinceBegan, 0.0) : 0.0, .BeganAt = Began};
@@ -196,10 +216,8 @@ namespace Perihelion::StrobeField
 			for (int32 Column = 0; Column < StrobeColumnCount; ++Column)
 			{
 				const int32 Strobe = Row * StrobeColumnCount + Column;
-				const int32 Third = Column < 2 ? 0 : (Column < 5 ? 1 : 2);
-				const int32 Part = LightsPerRow >= StrobeColumnCount ? Column : (LightsPerRow >= 3 ? Third : 0);
 
-				if (Part != Last)
+				if (const int32 Part = PartOf(Column, LightsPerRow); Part != Last)
 				{
 					Zones.AddDefaulted();
 					Last = Part;

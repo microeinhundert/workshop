@@ -119,7 +119,7 @@ namespace Perihelion::PixelLines
 	/**
 	 * How far across the hall a line hangs, metres; the first is house left's.
 	 */
-	inline constexpr double AcrossOf(const int32 Line)
+	constexpr double AcrossOf(const int32 Line)
 	{
 		return (Line - (PixelLineCount - 1) / 2.0) * LineSpacing;
 	}
@@ -127,7 +127,7 @@ namespace Perihelion::PixelLines
 	/**
 	 * The place of a tube among all lines' (`FShowFrame::PixelTubes`), by its line and its place along it.
 	 */
-	inline constexpr int32 PlaceIn(const int32 Line, const int32 Tube)
+	constexpr int32 PlaceIn(const int32 Line, const int32 Tube)
 	{
 		return Line * PixelTubesPerLine + Tube;
 	}

@@ -481,6 +481,12 @@ namespace Perihelion
 	inline constexpr int32 StrobeSegmentCount = 12;
 
 	/**
+	 * All of a strobe's segments, a bit each.
+	 */
+	inline constexpr int32 AllStrobeSegments = 4095;
+	static_assert(FMath::CountBits(static_cast<uint32>(AllStrobeSegments)) == StrobeSegmentCount);
+
+	/**
 	 * The pixel lines under the roof, along the hall, from house left.
 	 */
 	inline constexpr int32 PixelLineCount = 7;
@@ -1181,7 +1187,7 @@ namespace Perihelion
 		/**
 		 * Which segments of the bar are lit, a bit each, the first its house left end's.
 		 */
-		int32 Segments = (1 << StrobeSegmentCount) - 1;
+		int32 Segments = AllStrobeSegments;
 
 		/**
 		 * What it does with its light.

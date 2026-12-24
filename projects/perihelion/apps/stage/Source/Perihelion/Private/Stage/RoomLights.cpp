@@ -172,7 +172,7 @@ namespace Perihelion
 		const bool bCanPatternsFlash = CanPatternsFlash(Asked.PixelTubes);
 		Step.WorldSeconds = DeviceStep / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
 
-		for (double World = 0.0; World < AheadSeconds; World += Step.WorldSeconds)
+		for (int32 Played = 0; Played * Step.WorldSeconds < AheadSeconds; ++Played)
 		{
 			Ask(Asked, Step.DeviceSeconds, DeviceStep, AskedAhead);
 			Ahead.Play(Step, AskedAhead.Sources);

@@ -132,14 +132,14 @@ static TArray<double> FlashesOf(Perihelion::FDesk& Desk, const double WorldSecon
 	TArray<double> Flashes;
 	double Before = LightOf(Desk.Frame());
 
-	for (double World = 0.0; World < WorldSeconds; World += Frame)
+	for (int32 Step = 0; Step * Frame < WorldSeconds; ++Step)
 	{
 		Desk.Advance(Frame);
 		const double Now = LightOf(Desk.Frame());
 
 		if (Before < Level && Now >= Level)
 		{
-			Flashes.Add(World);
+			Flashes.Add(Step * Frame);
 		}
 
 		Before = Now;
@@ -351,7 +351,7 @@ void FRoomLightsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(At(0.0, true));
 
-			for (double World = 0.0; World < 95.0; World += Frame)
+			for (int32 Step = 0; Step * Frame < 95.0; ++Step)
 			{
 				Desk.Advance(Frame);
 

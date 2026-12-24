@@ -138,7 +138,7 @@ namespace Perihelion
 		/**
 		 * Whether a flash may begin at a moment, by those before it.
 		 */
-		bool MayBeginAt(double Seconds) const;
+		bool MayBeginAt(double Beginning) const;
 
 		/**
 		 * When the flash that a step's rise makes began, seconds the limit has run: with the first of the flashes that

@@ -83,11 +83,6 @@ namespace Perihelion::CommandRanges
 		constexpr uint32 AllJets = (1U << JetCount) - 1U;
 
 		/**
-		 * The segments of a strobe's bar with every one's bit set.
-		 */
-		constexpr uint32 AllSegments = (1U << StrobeSegmentCount) - 1U;
-
-		/**
 		 * The shortest flash a strobe gives, seconds.
 		 */
 		constexpr double ShortestFlash = 0.007;
@@ -279,7 +274,7 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Column"), 0.0, StrobeColumnCount - 1.0),
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Intensity"), 0.0, 1.0),
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Plates"), 0.0, 1.0),
-				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Segments"), 0.0, AllSegments),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Segments"), 0.0, AllStrobeSegments),
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Rate"), 0.0, FlashLimits::MostASecond),
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.FlashSeconds"), ShortestFlash, LongestFlash),
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.TailSeconds"), 0.0, LongestTail),

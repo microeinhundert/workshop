@@ -69,8 +69,10 @@ static TArray<double> LitOf(const Perihelion::FPixelTubeState& State)
 {
 	TArray<double> Lit;
 
-	for (double Along = Perihelion::PixelLines::PixelPitch / 2.0; Along < Perihelion::PixelLines::LineLength; Along += Perihelion::PixelLines::PixelPitch)
+	for (int32 Pixel = 0; Pixel < Perihelion::PixelTubesPerLine * Perihelion::PixelLines::PixelsPerTube; ++Pixel)
 	{
+		const double Along = (Pixel + 0.5) * Perihelion::PixelLines::PixelPitch;
+
 		if (Perihelion::PixelLines::ColorAt(State, Along).R > 0.1f)
 		{
 			Lit.Add(Along);

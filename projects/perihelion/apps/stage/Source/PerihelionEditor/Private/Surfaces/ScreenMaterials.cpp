@@ -272,7 +272,7 @@ namespace Perihelion::ScreenMaterials
 				{TEXT("PlateOffset"), Graph.Constant((BarDepth + PlateDepth) / 2.0 + BezelDepth)},
 				{TEXT("CellPitch"), Graph.Scalar(TEXT("CellPitch"), StrobeCellPitch)},
 				{TEXT("CellRadius"), Graph.Scalar(TEXT("CellRadius"), StrobeCellRadius)},
-				{TEXT("Segments"), Graph.PerInstanceCustomData(FaceSegmentsData, (1 << StrobeSegmentCount) - 1)},
+				{TEXT("Segments"), Graph.PerInstanceCustomData(FaceSegmentsData, AllStrobeSegments)},
 				{TEXT("SegmentCount"), Graph.Constant(StrobeSegmentCount)},
 			};
 			const FString Body =
