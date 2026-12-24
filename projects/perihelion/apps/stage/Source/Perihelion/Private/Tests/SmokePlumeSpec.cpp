@@ -105,16 +105,17 @@ static double UnevennessOf(const Perihelion::SmokeMachines::EKind Kind, const do
 	const TArray<SmokePlume::FPuff> Puffs = SmokePlume::PuffsOf(Machine, 0, BurstOf(3.0, 8.0));
 	TArray<FVector2D> Edge;
 
-	for (double Metres = 0.5; Metres <= 3.0; Metres += 0.05)
+	for (int32 Place = 0; Place <= 50; ++Place)
 	{
+		const double Metres = 0.5 + 0.05 * Place;
 		const SmokePlume::FStation Station = StationAt(Kind, Metres);
 		const FVector Middle = Station.Ahead * Machine.Ahead() + Station.Up * FVector::YAxisVector;
 		const FVector Out = Side * (FMath::Sqrt(1.0 - FMath::Square(Station.Rise)) * FVector::YAxisVector - Station.Rise * Machine.Ahead());
 		double Densest = 0.0;
 
-		for (double Off = -2.0 * Station.Radius; Off <= 2.0 * Station.Radius; Off += 0.05 * Station.Radius)
+		for (int32 Aside = -40; Aside <= 40; ++Aside)
 		{
-			Densest = FMath::Max(Densest, SmokePlume::ExtinctionAt(Puffs, Middle + Off * Out));
+			Densest = FMath::Max(Densest, SmokePlume::ExtinctionAt(Puffs, Middle + 0.05 * Aside * Station.Radius * Out));
 		}
 
 		double Reach = 4.0 * Station.Radius;

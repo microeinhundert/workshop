@@ -14,7 +14,9 @@ namespace Perihelion::SmokeKeptText
 // The numbers of the text are HLSL's floats, which C++ reads as doubles.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wimplicit-float-conversion"
-// How a loop is laid out is the shader compiler's to be told.
+/**
+ * How a loop is laid out is the shader compiler's to be told.
+ */
 #define UNROLL
 #include "StageSmokeKept.ush"
 #undef UNROLL
@@ -73,8 +75,9 @@ void FSmokeKeptSpec::Define()
 		double Steepest = 0.0;
 		double Sharpest = 0.0;
 
-		for (double Metres = 2.9; Metres < 5.1; Metres += Step)
+		for (int32 Place = 0; Place < 220; ++Place)
 		{
+			const double Metres = 2.9 + Step * Place;
 			const double Falls = (Crossing.At(Metres) - Crossing.At(Metres + Step)) / Step;
 			TestTrue(FString::Printf(TEXT("At %.2f m it never rises"), Metres), Falls > -1e-3);
 			Sharpest = FMath::Max(Sharpest, FMath::Abs(Falls - Before));

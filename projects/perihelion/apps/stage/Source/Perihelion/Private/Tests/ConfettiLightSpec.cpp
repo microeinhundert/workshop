@@ -129,14 +129,17 @@ void FConfettiLightSpec::Define()
 		int32 Most = 0;
 		double At = 0.0;
 
-		for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 0.25)
+		for (int32 Quarter = 0; Quarter < FMath::CeilToInt32(4.0 * Score::LoopSeconds); ++Quarter)
 		{
+			const double Seconds = 0.25 * Quarter;
 			TArray<LaserBeams::FBeamLine> Lines;
 			LaserBeams::LinesOf(Score::FrameAt(Seconds), {}, Lines);
 
 			for (int32 Cell = 0; Cell < ConfettiCells[0] * ConfettiCells[1] * ConfettiCells[2]; ++Cell)
 			{
-				const FVector Place(Cell % ConfettiCells[0] + 0.5, Cell / ConfettiCells[0] % ConfettiCells[1] + 0.5, Cell / (ConfettiCells[0] * ConfettiCells[1]) + 0.5);
+				const int32 Row = Cell / ConfettiCells[0];
+				const int32 Layer = Row / ConfettiCells[1];
+				const FVector Place(Cell % ConfettiCells[0] + 0.5, Row % ConfettiCells[1] + 0.5, Layer + 0.5);
 				const FVector Middle = FVector(ConfettiGroundLow[0], 0.0, ConfettiGroundLow[1]) + Place * ConfettiCellSide;
 				int32 Crossing = 0;
 

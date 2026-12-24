@@ -79,6 +79,43 @@ static int32 Lying(const TArray<Perihelion::ConfettiFall::FPiece>& Pieces)
 	return Count;
 }
 
+/**
+ * How far a slip bends from one end to the other, in degrees: along the flatter of its long sides, since a corner that
+ * is up bends one and leaves the other as the slip itself is.
+ */
+static double BendOf(const int32 Index, const Perihelion::ConfettiFall::FPose& Pose)
+{
+	using namespace Perihelion;
+
+	double Turned = 180.0;
+
+	for (const double Across : {-0.4, 0.4})
+	{
+		const double Alike = ConfettiFall::FaceOf(Index, Pose, -0.45, Across) | ConfettiFall::FaceOf(Index, Pose, 0.45, Across);
+		Turned = FMath::Min(Turned, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Alike, -1.0, 1.0))));
+	}
+
+	return Turned;
+}
+
+/**
+ * How far apart the two corners of an end stand at most, in metres: as far as the slip is wide where both lie in its
+ * face, and further where one of them is up.
+ */
+static double WidestEndOf(const int32 Index, const Perihelion::ConfettiFall::FPose& Pose)
+{
+	using namespace Perihelion;
+
+	double Widest = 0.0;
+
+	for (const double Along : {-0.5, 0.5})
+	{
+		Widest = FMath::Max(Widest, FVector::Dist(ConfettiFall::PointOf(Index, Pose, Along, -0.5), ConfettiFall::PointOf(Index, Pose, Along, 0.5)));
+	}
+
+	return Widest;
+}
+
 END_DEFINE_SPEC(FConfettiFallSpec)
 
 void FConfettiFallSpec::Define()
@@ -302,29 +339,11 @@ void FConfettiFallSpec::Define()
 			for (int32 Index = 0; Index < Followed; ++Index)
 			{
 				const ConfettiFall::FPose Pose = ConfettiFall::PoseOf(Index, {.Place = High}, ShowLoad(), 20.0);
-				double Turned = 180.0;
-				double Highest = 0.0;
-
-				// A corner that is up bends one long side and leaves the other as the slip itself is.
-				for (const double Across : {-0.4, 0.4})
-				{
-					Turned = FMath::Min(Turned, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ConfettiFall::FaceOf(Index, Pose, -0.45, Across) | ConfettiFall::FaceOf(Index, Pose, 0.45, Across), -1.0, 1.0))));
-				}
-
-				const bool bIsCurled = Turned > 43.0;
-
-				for (const double Along : {-0.5, 0.5})
-				{
-					for (const double Across : {-0.5, 0.5})
-					{
-						Highest = FMath::Max(Highest, FVector::Dist(ConfettiFall::PointOf(Index, Pose, Along, Across), ConfettiFall::PointOf(Index, Pose, Along, -Across)));
-					}
-				}
-
-				Film += bIsCurled ? 1 : 0;
+				const double Turned = BendOf(Index, Pose);
+				Film += Turned > 43.0 ? 1 : 0;
 				Curled += Turned > 70.0 ? 1 : 0;
 				Bowed += Turned > 14.0 ? 1 : 0;
-				Cornered += Highest > 0.0175 ? 1 : 0;
+				Cornered += WidestEndOf(Index, Pose) > 0.0175 ? 1 : 0;
 			}
 
 			TestTrue(FString::Printf(TEXT("%d of %d curl by near half a right angle and more, about as many as are film"), Film, Followed), Film > 0.2 * Followed && Film < 0.3 * Followed);

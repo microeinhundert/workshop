@@ -744,10 +744,10 @@ namespace Perihelion
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Shine"), TShaderMapRef<FConfettiShineCS>(Shaders), Parameters, Groups, Shot * sizeof(FRHIDispatchIndirectParameters));
 		}
 
-		for (const FConfettiSeen& Seen : Shots)
+		for (int32 Shot = 0; Shot < Shots.Num(); ++Shot)
 		{
 			FConfettiCastCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiCastCS::FParameters>();
-			Parameters->Seen = Seen;
+			Parameters->Seen = Shots[Shot];
 			Parameters->GroundMap = GraphBuilder.RegisterExternalTexture(Ground);
 			Parameters->CastingOnes = GraphBuilder.CreateSRV(Casting);
 			Parameters->CountedInPicture = GraphBuilder.CreateSRV(Counts);

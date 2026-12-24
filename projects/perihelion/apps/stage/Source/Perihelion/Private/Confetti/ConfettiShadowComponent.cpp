@@ -146,7 +146,7 @@ namespace Perihelion
 
 				for (int32 View = 0; View < Collector.GetViews().Num(); ++View)
 				{
-					if ((Views & (1U << View)) != 0)
+					if ((Views & (1U << static_cast<uint32>(View))) != 0)
 					{
 						Collector.AddRayTracingInstance(View, Instance);
 					}
