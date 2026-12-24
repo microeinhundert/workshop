@@ -7,6 +7,7 @@ import {
   type LaserBank,
   type LaserCue,
   type LaserPattern,
+  type PixelLineSource,
   type Prism,
   type ScreenLook,
   type ScreenMotif,
@@ -141,6 +142,16 @@ const LASER_BANKS = LookupTable.make<LaserBank, string>({
 });
 
 /**
+ * What a pixel line draws.
+ */
+const PIXEL_LINE_SOURCES = LookupTable.make<typeof PixelLineSource.Type, string>({
+  plain: 'Its `Color`, still.',
+  runner: 'Stretches of its `Color` that run along it over its `SecondColor`.',
+  screens: 'The LED wall’s picture, laid over the hall under the whole roof.',
+  wave: 'A wave between its two colours that travels along it.',
+});
+
+/**
  * What a word means by a set of meanings, none for a word that is not of the set.
  */
 type MeaningOf = (word: string) => Option.Option<string>;
@@ -148,7 +159,19 @@ type MeaningOf = (word: string) => Option.Option<string>;
 /**
  * The set of meanings of every set of words but the groups, which have a table of their own.
  */
-const MEANINGS: readonly MeaningOf[] = [VIEWS.lookup, SHUTTER_MODES.lookup, PRISMS.lookup, CUE_FOCUSES.lookup, LASER_CUES.lookup, SCREEN_LOOKS.lookup, SCREEN_MOTIFS.lookup, LASER_PATTERNS.lookup, LASER_BANKS.lookup, STROBE_MODES.lookup];
+const MEANINGS: readonly MeaningOf[] = [
+  VIEWS.lookup,
+  SHUTTER_MODES.lookup,
+  PRISMS.lookup,
+  CUE_FOCUSES.lookup,
+  LASER_CUES.lookup,
+  SCREEN_LOOKS.lookup,
+  SCREEN_MOTIFS.lookup,
+  LASER_PATTERNS.lookup,
+  LASER_BANKS.lookup,
+  STROBE_MODES.lookup,
+  PIXEL_LINE_SOURCES.lookup,
+];
 
 /**
  * The rows of a set of words: each word as a request writes it and what it means, none where the meanings lack one of

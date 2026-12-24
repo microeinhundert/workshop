@@ -12,6 +12,7 @@ import { followATrack } from '#examples/client/follow-a-track.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
+import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
 
 /**
@@ -141,6 +142,10 @@ const TABS = [
   {
     example: Effect.asVoid(strikeTheHall),
     file: 'lights/strike-the-hall.json',
+  },
+  {
+    example: Effect.asVoid(runAlongTheRoof),
+    file: 'lights/run-along-the-roof.json',
   },
   {
     example: Effect.asVoid(readTheStage),

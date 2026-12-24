@@ -47,6 +47,10 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'lights/lasers',
     says: 'Program the lasers',
   },
+  SetPixelLines: {
+    page: 'lights/pixel-lines',
+    says: 'Draw with the pixel lines',
+  },
   SetShow: {
     page: 'lights/show',
     says: 'Program the whole Stage',

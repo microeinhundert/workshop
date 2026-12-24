@@ -1,11 +1,11 @@
 {
   "Type": "StageStateChanged",
   "State": {
-    "Seconds": 46.38434037566185,
+    "Seconds": 46.382984161376953,
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 98.953259468078613,
+    "Beat": 98.950366210937503,
     "Act": 3,
     "View": "Crane",
     "Yaw": 0,
@@ -17,8 +17,9 @@
     "TrussesSource": "Playback",
     "LasersSource": "Playback",
     "StrobesSource": "Playback",
+    "PixelLinesSource": "Playback",
     "MostFlashesASecond": 3,
     "MostFlashesInFiveSeconds": 5,
-    "FlashesHeldBack": 25
+    "FlashesHeldBack": 33
   }
 }

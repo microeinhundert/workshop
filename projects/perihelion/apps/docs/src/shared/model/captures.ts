@@ -14,6 +14,7 @@ import HEAD_STATIC_DOTS from '#src/shared/assets/captures/head-static-dots.webp'
 import LASER_FAN from '#src/shared/assets/captures/laser-fan.webp';
 import LASER_SHEET from '#src/shared/assets/captures/laser-sheet.webp';
 import LEAVES_ON_THE_DECK from '#src/shared/assets/captures/leaves-on-the-deck.webp';
+import PIXEL_LINES_RUNNERS from '#src/shared/assets/captures/pixel-lines-runners.webp';
 import STROBES_HIT from '#src/shared/assets/captures/strobes-hit.webp';
 import VIEW_BOOTH from '#src/shared/assets/captures/view-booth.webp';
 import VIEW_CRANE from '#src/shared/assets/captures/view-crane.webp';
@@ -91,6 +92,10 @@ export const CAPTURES = {
   'leaves-on-the-deck': {
     alt: 'One moving head throws the shapes of leaves onto the dark deck.',
     source: LEAVES_ON_THE_DECK,
+  },
+  'pixel-lines-runners': {
+    alt: 'The dark hall from high beside the Stage: short stretches of blue light in long rows under the whole roof, over the crowd, and the booth below.',
+    source: PIXEL_LINES_RUNNERS,
   },
   'strobes-hit': {
     alt: 'The hall from the crane as the field strikes: white-hot lamps in rows under the roof, and the whole crowd lit in white below the red Stage.',

@@ -12,6 +12,7 @@
     "lights/trusses",
     "lights/lasers",
     "lights/strobes",
+    "lights/pixel-lines",
     "lights/flicker-limit",
     "lights/show",
     "lights/transport-and-views",

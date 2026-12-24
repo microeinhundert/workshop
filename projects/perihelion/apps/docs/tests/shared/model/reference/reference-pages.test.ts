@@ -159,11 +159,11 @@ layer(PrintedCommandLine.layer, {
       assert.match(fixtures, /\| `RotatingGobo` \| whole number, 0 to 6 \|/u);
       assert.match(fixtures, /\| `Index` \| whole number, 0 or more \|/u);
       assert.match(fixtures, /\| `Framing` \| list of at most 4 `Framing\[\]` \|/u);
-      assert.match(release, /\| `Channels` \| list of `Show`, `Fixtures`, `Trusses`, `Lasers` or `Strobes` \|/u);
+      assert.match(release, /\| `Channels` \| list of `Show`, `Fixtures`, `Trusses`, `Lasers`, `Strobes` or `PixelLines` \|/u);
     });
   });
 
-  it.effect('prints for every number of the eleven functions the range its schema takes, asked of the schema at each end and past it', () => {
+  it.effect('prints for every number of the twelve functions the range its schema takes, asked of the schema at each end and past it', () => {
     return Effect.gen(function* () {
       const printedCommandLine = yield* PrintedCommandLine;
       const pages = yield* referencePages(printedCommandLine);

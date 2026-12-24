@@ -69,9 +69,15 @@ const READING_ORDER: readonly string[] = [
   'Fixtures',
   'Lasers',
   'Strobes',
+  'Lines',
   'Row',
   'Column',
+  'Line',
+  'From',
+  'To',
   'Parameters',
+  // What a pixel line draws.
+  'Source',
   // A laser's figure.
   'Pattern',
   'Beams',
@@ -96,7 +102,14 @@ const READING_ORDER: readonly string[] = [
   'ShutterMode',
   'StrobeRate',
   'Color',
+  'SecondColor',
   'Level',
+  // A pixel line's runners and waves.
+  'Length',
+  'Spacing',
+  'Speed',
+  'Tail',
+  // A head's colours and images.
   'Cyan',
   'Magenta',
   'Yellow',
@@ -129,6 +142,7 @@ const READING_ORDER: readonly string[] = [
   'TrussesSource',
   'LasersSource',
   'StrobesSource',
+  'PixelLinesSource',
   // The limit on flicker.
   'bIsFlickerLimited',
   'MostFlashesASecond',
