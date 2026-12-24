@@ -42,9 +42,9 @@ namespace Perihelion::Score
 		};
 
 		/**
-		 * The light of a hit, a share of the field's full light as it is trimmed: all of it, by the owner's choice. The
-		 * crowd stands in white and the haze under the roof goes pale with it; a smaller share leaves the roof darker
-		 * behind the lamps, which burn out at any.
+		 * The light of a hit, a share of the field's full light as it is trimmed: all of it, since light clothes in the
+		 * crowd then show at a third of the picture's white, as under a real rig of this size. The haze under the roof
+		 * goes pale with it; a smaller share leaves the roof darker behind the lamps, which burn out at any.
 		 */
 		TAutoConsoleVariable<float> HitLight(TEXT("Perihelion.Strobes.HitLight"), 1.0f, TEXT("The light of the strobe field's hits, a share of its full light, 0 to 1; the accents after the drop keep their share of a hit."), ShowsAgain());
 
