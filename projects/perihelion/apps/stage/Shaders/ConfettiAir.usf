@@ -138,6 +138,11 @@ static const float LeastPixels = 1.6;
 static const float2 LitFrom = float2(5.0, 9.0);
 
 /**
+ * How wide in the picture a piece is whose bend shows its every turn, pixels.
+ */
+static const float LargeFrom = 24.0;
+
+/**
  * How large a piece is seen.
  */
 struct FSeenSize
@@ -156,6 +161,11 @@ struct FSeenSize
 	 * Whether it is a speck the engine does not light.
 	 */
 	bool bIsSpeck;
+
+	/**
+	 * How it is built (`StageConfettiQuads`).
+	 */
+	uint Form;
 };
 
 /**
@@ -168,7 +178,11 @@ FSeenSize SizeAt(int Index, float Depth)
 	FSeenSize Size;
 	Size.Kept = saturate(StageConfettiLength * StageConfettiWidth / (LeastPixels * Pixel * Pixel));
 	Size.Drawn = saturate((Size.Kept - Chance) * 12.0 + (Size.Kept >= 1.0 ? 1.0 : 0.0));
-	Size.bIsSpeck = IsLitWhole == 0 && StageConfettiLength / Pixel < lerp(LitFrom.x, LitFrom.y, Chance);
+	const float Pixels = StageConfettiLength / Pixel;
+	const bool bIsSmall = Pixels < lerp(LitFrom.x, LitFrom.y, Chance);
+	Size.bIsSpeck = IsLitWhole == 0 && bIsSmall;
+	Size.Form = Pixels < LargeFrom ? StageConfettiSmall : StageConfettiLarge;
+	Size.Form = bIsSmall ? StageConfettiFlat : Size.Form;
 	return Size;
 }
 
@@ -259,15 +273,46 @@ StructuredBuffer<FStageConfettiPiece> Later;
 int HasLater;
 
 /**
- * The pieces picked, by their numbers: the last shot's list, then the earlier one's.
+ * The pieces picked, the last shot's list, then the earlier one's: each by its number, and beside it where the quads it
+ * has past its first begin among all such.
  */
-RWStructuredBuffer<uint> Picked;
+RWStructuredBuffer<uint2> Picked;
 
 /**
  * How many of the last shot's pieces are picked, how many of all its pieces are in the air and how many lie, and how
- * many of the earlier shot's are picked.
+ * many of the earlier shot's are picked; then how many quads the picked ones have past their first.
  */
 RWStructuredBuffer<uint> Counts;
+
+/**
+ * Which of them counts those quads.
+ */
+static const int QuadsPlace = 4;
+
+/**
+ * Which of them counts the pieces near the lens, which cast a shadow.
+ */
+static const int CastPlace = 5;
+
+/**
+ * Those pieces, by their numbers, with the last bit set for the earlier shot's.
+ */
+RWStructuredBuffer<uint> Casting;
+
+/**
+ * Where the camera is, in the stage's own space, centimetres.
+ */
+float3 Camera;
+
+/**
+ * Whether a piece casts a shadow, by how far from the lens it is, metres: past the first distance fewer and fewer do,
+ * each by its own chance.
+ */
+bool CastsShadow(int Index, float Away)
+{
+	const float Share = 1.0 - (Away - ConfettiCastWithin[0]) / (ConfettiCastWithin[1] - ConfettiCastWithin[0]);
+	return StageConfettiChance(Index + 7919, 4) < Share * Share * step(0.0, Share);
+}
 
 /**
  * Whether those in the air and on the ground are counted.
@@ -358,14 +403,36 @@ void Pick(int Index : SV_DispatchThreadID)
 	const float3 InStage = StageConfettiInStage(Place);
 	const float4 Clip = mul(float4(InStage, 1.0), StageToClip);
 
-	if (!IsInPicture(Clip) || SizeAt(Index, Clip.w).Drawn <= 0.0 || IsHidden(InStage))
+	const FSeenSize Size = SizeAt(Index, Clip.w);
+
+	// One beside the picture casts its shadow into it.
+	if (CastsShadow(Index, 0.01 * length(InStage - Camera)))
+	{
+		uint Cast;
+		InterlockedAdd(Counts[CastPlace], 1, Cast);
+
+		if (Cast < uint(ConfettiCastMost))
+		{
+			Casting[Cast] = uint(Index) | uint(CountPlace > 0) << 31;
+		}
+	}
+
+	if (!IsInPicture(Clip) || Size.Drawn <= 0.0 || IsHidden(InStage))
 	{
 		return;
 	}
 
 	uint Listed;
 	InterlockedAdd(Counts[CountPlace], 1, Listed);
-	Picked[ListFrom + Listed] = Index;
+	const uint2 Quads = StageConfettiQuads(Size.Form);
+	uint More = 0;
+
+	if (Size.Form != StageConfettiFlat)
+	{
+		InterlockedAdd(Counts[QuadsPlace], Quads.x * Quads.y - 1, More);
+	}
+
+	Picked[ListFrom + Listed] = uint2(Index, More);
 }
 
 /**
@@ -374,7 +441,8 @@ void Pick(int Index : SV_DispatchThreadID)
 StructuredBuffer<uint> CountedInPicture;
 
 /**
- * The pieces in the picture, for the draw.
+ * The quads of the pieces in the picture, for the draw: the first of each piece, as the pieces are listed, then the
+ * rest.
  */
 RWStructuredBuffer<FStageConfettiShown> Shown;
 
@@ -396,7 +464,7 @@ RWBuffer<uint> LightArguments;
 void Arrange()
 {
 	const uint Shots[2] = {CountedInPicture[0], CountedInPicture[3]};
-	const uint Count = Shots[0] + Shots[1];
+	const uint Count = Shots[0] + Shots[1] + min(CountedInPicture[QuadsPlace], uint(ConfettiQuadsMore));
 	DrawArguments[0] = 6 * ConfettiPerInstance;
 	DrawArguments[1] = (Count + ConfettiPerInstance - 1) / ConfettiPerInstance;
 	DrawArguments[2] = 0;
@@ -417,9 +485,9 @@ void Arrange()
 }
 
 /**
- * The pieces picked, by their numbers.
+ * The pieces picked, as `Pick` left them.
  */
-StructuredBuffer<uint> PickedOnes;
+StructuredBuffer<uint2> PickedOnes;
 
 /**
  * The lit heads' beams, `ConfettiBeamRows` rows to a beam, as their shafts' instances hold them
@@ -501,11 +569,6 @@ Texture2D SmokeOnLights;
  * Whether there is smoke in the air.
  */
 int HasSmoke;
-
-/**
- * Where the camera is, in the stage's own space, centimetres.
- */
-float3 Camera;
 
 /**
  * A direction of the stage's own space on the plan.
@@ -697,6 +760,32 @@ float3 RoundOn(float3 InCells, float3 Way)
 }
 
 /**
+ * What a mirror shows of one colour of that light, where it looks a way on the plan, as the lux a matt face would need
+ * to be as bright: `Kept` holds the mean and what each way adds to it. A matt face gathers half the hall and a mirror a
+ * small part of it, so the light is drawn closer about where it comes from, and is as much in all.
+ */
+float MirroredOf(float4 Kept, float3 Way)
+{
+	const float3 Lean = Kept.yzw / max(Kept.x, 1e-6);
+	const float Toward = max(1.0 + dot(Lean, Way), 0.0);
+	return Kept.x * Toward * Toward / (1.0 + dot(Lean, Lean) / 3.0);
+}
+
+/**
+ * The same of all three.
+ */
+float3 MirroredOn(float3 InCells, float3 Way)
+{
+	return float3(MirroredOf(RoundRed.SampleLevel(EdgeSampler, InCells, 0.0), Way), MirroredOf(RoundGreen.SampleLevel(EdgeSampler, InCells, 0.0), Way), MirroredOf(RoundBlue.SampleLevel(EdgeSampler, InCells, 0.0), Way));
+}
+
+/**
+ * How bright a mirror's picture of the hall is where it shows no screen, the lit air and the people, as a share of how
+ * bright the light round about is on the mean.
+ */
+static const float BetweenScreens = 0.5;
+
+/**
  * What a piece sends toward the camera beside what the engine adds, nits.
  */
 float3 ShiningOf(FLitPiece Piece)
@@ -726,17 +815,38 @@ float3 ShiningOf(FLitPiece Piece)
 	}
 
 	// Tissue lets through what falls on the face the camera does not see. What falls on the other one it throws back,
-	// and film mirrors what comes from where it reflects the camera's look.
+	// and film mirrors what comes from where it reflects the camera's look. The engine adds both to a piece it lights,
+	// but its reflections show the screens alone, and black between them.
 	const float3 Read = InCells / Cells;
+	const bool bIsFilm = Piece.Stock.Film > 0.5;
 	float3 Round = Piece.Stock.Through * RoundOn(Read, -Piece.Seen);
 
 	if (Piece.bIsSpeck)
 	{
-		Round += Piece.Stock.Back * RoundOn(Read, Piece.Stock.Film > 0.5 ? reflect(-Piece.ToCamera, Piece.Seen) : Piece.Seen);
+		Round += Piece.Stock.Back * (bIsFilm ? MirroredOn(Read, reflect(-Piece.ToCamera, Piece.Seen)) : RoundOn(Read, Piece.Seen));
+	}
+	else if (bIsFilm)
+	{
+		Round += Piece.Stock.Back * BetweenScreens * RoundOn(Read, 0.0);
 	}
 
 	return Sum + Round * OpenAmongPeople(Piece.Place) * OpenBetweenWalls(Piece.Place) / PI;
 }
+
+/**
+ * How far an end of a lying piece hangs out of the plane its middle lies in, up the way its face points above 0: paper
+ * bends down by a finger's breadth where nothing holds it, and over what stands higher.
+ */
+float HangingAt(FStageConfettiPose Pose, float Along)
+{
+	const float Under = GroundAt(Pose.Place + Along * StageConfettiLength * Pose.Lengthwise) - GroundAt(Pose.Place);
+	return Pose.Rests * (Pose.Face.y < 0.0 ? -1.0 : 1.0) * clamp(Under, -0.012, 0.012);
+}
+
+/**
+ * How many places along a piece its light is worked out for at most: the ends of its quads.
+ */
+static const int MostStations = 9;
 
 /**
  * Lights the picked pieces of a shot and hands them to the draw, the earlier shot's after the last one's.
@@ -749,7 +859,8 @@ void Shine(uint Listed : SV_DispatchThreadID)
 		return;
 	}
 
-	const int Index = int(PickedOnes[ListFrom + Listed]);
+	const uint2 Chosen = PickedOnes[ListFrom + Listed];
+	const int Index = int(Chosen.x);
 	const FStageConfettiPiece Piece = Pieces[Index];
 	float3 Before;
 	const float3 Now = PlaceNow(Index, Piece, Before);
@@ -763,10 +874,93 @@ void Shine(uint Listed : SV_DispatchThreadID)
 	Lit.Stock.Through *= 1.0 - Pose.Rests;
 	Lit.Place = Pose.Place;
 	Lit.ToCamera = normalize(OnPlan(Camera - StageConfettiInStage(Pose.Place)));
-	Lit.Seen = dot(Pose.Face, Lit.ToCamera) < 0.0 ? -Pose.Face : Pose.Face;
 	Lit.Chance = float2(StageConfettiChance(Index, 5), StageConfettiChance(Index, 6));
 	Lit.bIsSpeck = Size.bIsSpeck;
 
-	const uint Place = Listed + (CountPlace > 0 ? CountedInPicture[0] : 0);
-	Shown[Place] = StageConfettiPacked(Pose, Last, Index, sqrt(Size.Drawn / max(Size.Kept, 1e-4)), ShiningOf(Lit), Size.bIsSpeck);
+	uint2 Quads = StageConfettiQuads(Size.Form);
+	const bool bHasRoom = Chosen.y + Quads.x * Quads.y - 1 <= uint(ConfettiQuadsMore);
+	FStageConfettiWhole Whole;
+	Whole.Pose = Pose;
+	Whole.Last = Last;
+	Whole.Piece = Index;
+	Whole.Scale = sqrt(Size.Drawn / max(Size.Kept, 1e-4));
+	Whole.Form = bHasRoom ? Size.Form : StageConfettiFlat;
+	Whole.bIsSpeck = Size.bIsSpeck;
+	Whole.Hangs = Pose.Rests > 0.0 ? float2(HangingAt(Pose, -0.5), HangingAt(Pose, 0.5)) : 0.0;
+	Quads = StageConfettiQuads(Whole.Form);
+
+	// The light on a bent piece runs along it as its face turns, so it is worked out wherever two of its quads meet.
+	const FStageConfettiBend Bend = StageConfettiBendOf(Index, Pose.Rests, Pose.Face.y < 0.0 ? -1.0 : 1.0);
+	const float3x3 Axes = float3x3(Pose.Lengthwise, cross(Pose.Face, Pose.Lengthwise), Pose.Face);
+	const uint Stations = Quads.x > 1 ? Quads.x + 1 : 1;
+	float3 Shining[MostStations];
+
+	for (uint Station = 0; Station < Stations; ++Station)
+	{
+		const float3 Face = Stations > 1 ? mul(StageConfettiBentFace(Bend, float(Station) / Quads.x - 0.5, 0.0), Axes) : Pose.Face;
+		Lit.Seen = dot(Face, Lit.ToCamera) < 0.0 ? -Face : Face;
+		Shining[Station] = ShiningOf(Lit);
+	}
+
+	const uint Firsts = CountedInPicture[0] + CountedInPicture[3];
+	Shown[Listed + (CountPlace > 0 ? CountedInPicture[0] : 0)] = StageConfettiPacked(Whole, 0, Shining[0], Shining[Stations > 1 ? 1 : 0]);
+
+	for (uint Quad = 1; Quad < Quads.x * Quads.y; ++Quad)
+	{
+		const uint Column = Quad % Quads.x;
+		Shown[Firsts + Chosen.y + Quad - 1] = StageConfettiPacked(Whole, Quad, Shining[Column], Shining[Column + 1]);
+	}
+
+	// A piece that found no room leaves none of the earlier picture's quads in what there was of it.
+	const uint2 Asked = StageConfettiQuads(Size.Form);
+
+	for (uint Empty = Chosen.y; !bHasRoom && Empty < min(Chosen.y + Asked.x * Asked.y - 1, uint(ConfettiQuadsMore)); ++Empty)
+	{
+		Shown[Firsts + Empty] = (FStageConfettiShown)0;
+	}
+}
+
+/**
+ * The pieces near the lens, as `Pick` left them.
+ */
+StructuredBuffer<uint> CastingOnes;
+
+/**
+ * Hands the pieces near the lens to the lights' shadows, a shot's at a time; the last shot's turn also empties the
+ * places nobody takes.
+ */
+[numthreads(ConfettiGroup, 1, 1)]
+void Cast(uint Listed : SV_DispatchThreadID)
+{
+	const bool bIsEarlier = CountPlace > 0;
+	const uint Chosen = Listed < CountedInPicture[CastPlace] ? CastingOnes[Listed] : 0;
+	const bool bIsMine = Listed < CountedInPicture[CastPlace] && Chosen >> 31 == uint(bIsEarlier);
+	const uint Quads = uint(ConfettiSmallQuads[0] * ConfettiSmallQuads[1]);
+
+	if (!bIsMine)
+	{
+		for (uint Empty = 0; Empty < Quads && !bIsEarlier; ++Empty)
+		{
+			Shown[Quads * Listed + Empty] = (FStageConfettiShown)0;
+		}
+
+		return;
+	}
+
+	const int Index = int(Chosen & 0x7fffffff);
+	const FStageConfettiPiece Piece = Pieces[Index];
+	float3 Before;
+	const float3 Now = PlaceNow(Index, Piece, Before);
+	FStageConfettiWhole Whole = (FStageConfettiWhole)0;
+	Whole.Pose = StageConfettiPoseOf(Index, Now, Piece.Landed, Load, ShotSeconds);
+	Whole.Last = Whole.Pose;
+	Whole.Piece = Index;
+	Whole.Scale = 1.0;
+	Whole.Form = StageConfettiSmall;
+	Whole.Hangs = Whole.Pose.Rests > 0.0 ? float2(HangingAt(Whole.Pose, -0.5), HangingAt(Whole.Pose, 0.5)) : 0.0;
+
+	for (uint Quad = 0; Quad < Quads; ++Quad)
+	{
+		Shown[Quads * Listed + Quad] = StageConfettiPacked(Whole, Quad, 0.0, 0.0);
+	}
 }

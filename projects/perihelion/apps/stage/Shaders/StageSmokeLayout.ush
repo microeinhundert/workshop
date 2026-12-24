@@ -66,9 +66,11 @@ static const int SmokeLookBlock = 2;
 static const int SmokeMarks = 4;
 
 /**
- * The share of the light that still passes at each mark.
+ * Which shares of all the light its smoke takes a ray has lost at them. They are shares of the ray's own loss, so that
+ * the marks of a ray through a trace of smoke lie in it as those of a ray through a column do, and those of rays side
+ * by side stay beside one another.
  */
-static const float SmokeMarkLevels[4] = {0.8, 0.5, 0.25, 0.08};
+static const float SmokeMarkShares[4] = {0.2, 0.45, 0.7, 0.9};
 
 /**
  * A distance no ray of the hall is as long as, metres: where the smoke of a ray that meets none begins.

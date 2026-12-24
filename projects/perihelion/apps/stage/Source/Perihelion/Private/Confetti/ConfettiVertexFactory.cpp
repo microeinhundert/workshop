@@ -39,7 +39,10 @@ private:
 
 IMPLEMENT_TYPE_LAYOUT(FPerihelionConfettiVertexFactoryParameters);
 IMPLEMENT_VERTEX_FACTORY_PARAMETER_TYPE(FPerihelionConfettiVertexFactory, SF_Vertex, FPerihelionConfettiVertexFactoryParameters);
-IMPLEMENT_VERTEX_FACTORY_TYPE(FPerihelionConfettiVertexFactory, "/Project/Perihelion/ConfettiVertexFactory.ush", EVertexFactoryFlags::UsedWithMaterials | EVertexFactoryFlags::SupportsDynamicLighting | EVertexFactoryFlags::SupportsPrecisePrevWorldPos);
+IMPLEMENT_VERTEX_FACTORY_PARAMETER_TYPE(FPerihelionConfettiVertexFactory, SF_Compute, FPerihelionConfettiVertexFactoryParameters);
+IMPLEMENT_VERTEX_FACTORY_PARAMETER_TYPE(FPerihelionConfettiVertexFactory, SF_RayHitGroup, FPerihelionConfettiVertexFactoryParameters);
+IMPLEMENT_VERTEX_FACTORY_TYPE(FPerihelionConfettiVertexFactory, "/Project/Perihelion/ConfettiVertexFactory.ush",
+	EVertexFactoryFlags::UsedWithMaterials | EVertexFactoryFlags::SupportsDynamicLighting | EVertexFactoryFlags::SupportsPrecisePrevWorldPos | EVertexFactoryFlags::SupportsRayTracing | EVertexFactoryFlags::SupportsRayTracingDynamicGeometry);
 
 FPerihelionConfettiVertexFactory::FPerihelionConfettiVertexFactory(const ERHIFeatureLevel::Type FeatureLevel) : FVertexFactory(FeatureLevel)
 {
@@ -63,8 +66,9 @@ bool FPerihelionConfettiVertexFactory::ShouldCompilePermutation(const FVertexFac
 	return IsFeatureLevelSupported(Parameters.Platform, ERHIFeatureLevel::SM6) && ((Material.MaterialDomain == MD_Surface && Material.bIsUsedWithLidarPointCloud) || Material.bIsSpecialEngineMaterial);
 }
 
-void FPerihelionConfettiVertexFactory::ModifyCompilationEnvironment(const FVertexFactoryShaderPermutationParameters& /*Parameters*/, FShaderCompilerEnvironment& /*Environment*/)
+void FPerihelionConfettiVertexFactory::ModifyCompilationEnvironment(const FVertexFactoryShaderPermutationParameters& /*Parameters*/, FShaderCompilerEnvironment& Environment)
 {
+	Environment.SetDefine(TEXT("RAY_TRACING_DYNAMIC_MESH_IN_LOCAL_SPACE"), 1);
 }
 
 void FPerihelionConfettiVertexFactory::ValidateCompiledResult(const FVertexFactoryType* /*Type*/, const EShaderPlatform /*Platform*/, const FShaderParameterMap& /*ParameterMap*/, TArray<FString>& /*Errors*/)

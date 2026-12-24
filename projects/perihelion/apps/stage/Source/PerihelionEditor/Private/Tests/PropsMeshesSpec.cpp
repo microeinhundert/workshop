@@ -7,8 +7,10 @@
 #include "Props/FixtureMeshes.h"
 #include "Props/MountMeshes.h"
 #include "Props/PropsMeshes.h"
+#include "Props/SmokeMachineMeshes.h"
 #include "PropsLayout.h"
 #include "RigLights.h"
+#include "SmokeMachines.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 #include "Tests/MeshFacts.h"
@@ -69,6 +71,43 @@ static FBox BoundsOf(const Perihelion::FPlanModel& Model, const int32 Material)
 	}
 
 	return Box;
+}
+
+/**
+ * The middle of a smoke machine's mouth, in the plan's metres with the machine at its origin: the middle of what of its
+ * mesh lies furthest out the way it blows, near where its smoke begins.
+ */
+static FVector MouthOf(const Perihelion::FPlanModel& Model, const Perihelion::SmokeMachines::FMachine& Machine)
+{
+	const Perihelion::SmokeMachines::FPersonality& Personality = Perihelion::SmokeMachines::PersonalityOf(Machine.Kind);
+	const double Elevation = FMath::DegreesToRadians(Personality.ElevationDegrees);
+	const FVector Way = FMath::Cos(Elevation) * Machine.Ahead() + FMath::Sin(Elevation) * FVector::YAxisVector;
+	const FVector Reach = 0.15 * Way;
+	TArray<FVector> Near;
+	double Furthest = -UE_DOUBLE_BIG_NUMBER;
+
+	for (const int32 Vertex : Model.Mesh().VertexIndicesItr())
+	{
+		const FVector Point = Model.Mesh().GetVertex(Vertex) / Perihelion::StageSpace::CentimetresPerMetre;
+
+		if (FMath::PointDistToSegment(Point, Machine.Outlet() - Reach, Machine.Outlet() + Reach) < Personality.OutletDiameterMetres / 2.0 + 0.05)
+		{
+			Near.Add(Point);
+			Furthest = FMath::Max(Furthest, Point | Way);
+		}
+	}
+
+	FBox Mouth(ForceInit);
+
+	for (const FVector& Point : Near)
+	{
+		if ((Point | Way) > Furthest - 0.004)
+		{
+			Mouth += Point;
+		}
+	}
+
+	return Mouth.GetCenter();
 }
 
 END_DEFINE_SPEC(FPropsMeshesSpec)
@@ -134,6 +173,21 @@ void FPropsMeshesSpec::Define()
 		It(TEXT("stands its body and its side rails on the deck, which its centre is half its height above"), [this]() {
 			const FBox Box = Bounds(DeviceMeshes::PyroJet());
 			TestEqual(TEXT("The foot"), Box.Min.Y, -PropsLayout::PyroJetHeight / 2.0, 0.0005);
+		});
+	});
+
+	Describe(TEXT("The smoke machines"), [this]() {
+		It(TEXT("let their smoke out of the middle of their nozzles' mouths"), [this]() {
+			using SmokeMachines::EKind;
+
+			for (const auto& [Kind, Model, Name] : {TTuple<EKind, FPlanModel, const TCHAR*>(EKind::VerticalFogger, SmokeMachineMeshes::VerticalFogger(), TEXT("The vertical fogger")),
+					 TTuple<EKind, FPlanModel, const TCHAR*>(EKind::FanGenerator, SmokeMachineMeshes::FanGenerator(), TEXT("The fan generator")),
+					 TTuple<EKind, FPlanModel, const TCHAR*>(EKind::FogMachine, SmokeMachineMeshes::FogMachine(), TEXT("The fog machine"))})
+			{
+				const SmokeMachines::FMachine Machine = {.Kind = Kind};
+				const FVector Off = MouthOf(Model, Machine) - Machine.Outlet();
+				TestTrue(FString::Printf(TEXT("%s's mouth is %.1f cm from where its smoke begins"), Name, 100.0 * Off.Size()), Off.Size() < 0.02);
+			}
 		});
 	});
 

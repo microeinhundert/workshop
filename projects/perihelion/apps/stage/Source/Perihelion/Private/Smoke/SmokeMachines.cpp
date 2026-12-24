@@ -49,8 +49,8 @@ namespace Perihelion::SmokeMachines
 			.DryingSeconds = 25.0,
 			.LongestBurstSeconds = 30.0,
 			.RecoverySeconds = 60.0,
-			.OutletHeightMetres = 0.24,
-			.OutletAheadMetres = 0.33,
+			.OutletHeightMetres = 0.296,
+			.OutletAheadMetres = 0.287,
 			.ElevationDegrees = 12.0,
 		};
 	}

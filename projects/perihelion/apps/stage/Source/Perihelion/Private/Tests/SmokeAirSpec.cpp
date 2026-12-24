@@ -34,13 +34,38 @@ UWorld* World = nullptr;
 APerihelionStage* Stage = nullptr;
 
 /**
- * A puff's extinction at a point.
+ * What a puff still has of its middle's extinction where it ends for the pass that draws it.
+ */
+static double AtItsRim()
+{
+	return FMath::Exp(-0.5 * FMath::Square(static_cast<double>(Perihelion::StageSmokeLayout::SmokePuffReach)));
+}
+
+/**
+ * A puff's extinction at a point: none past its rim.
  */
 static double At(const Perihelion::SmokeAir::FSmokePuffData& Puff, const FVector& Point)
 {
 	const FVector From = Point - FVector(Puff.Middle);
 	const double Along = From | FVector(Puff.Axis);
-	return Puff.Extinction * FMath::Exp(-0.5 * ((From.SizeSquared() - Along * Along) / FMath::Square(Puff.Across) + FMath::Square(Along / Puff.Along)));
+	const double Share = FMath::Exp(-0.5 * ((From.SizeSquared() - Along * Along) / FMath::Square(Puff.Across) + FMath::Square(Along / Puff.Along)));
+	return Share > AtItsRim() ? Puff.Extinction * Share : 0.0;
+}
+
+/**
+ * The extinction at a point of all the puffs that reach it.
+ */
+static double Reaching(const TConstArrayView<Perihelion::SmokePlume::FPuff> Smoke, const FVector& Point)
+{
+	double Sum = 0.0;
+
+	for (const Perihelion::SmokePlume::FPuff& Puff : Smoke)
+	{
+		const double Here = Perihelion::SmokePlume::ExtinctionAt(MakeConstArrayView(&Puff, 1), Point);
+		Sum += Here > Puff.Extinction * AtItsRim() ? Here : 0.0;
+	}
+
+	return Sum;
 }
 
 /**
@@ -120,13 +145,13 @@ void FSmokeAirSpec::Define()
 					return 1.0 - Wide(Across);
 				});
 				const TPair<double, bool> Large = ListedAt(Lists, Lists.Tiles, SmokeTiles, Point, Wide);
-				const double Whole = SmokePlume::ExtinctionAt(Smoke, Point);
+				const double Whole = Reaching(Smoke, Point);
 				Worst = FMath::Max(Worst, FMath::Abs(Small.Key + Large.Key - Whole) / FMath::Max(Whole, 0.01));
 				bAreSorted &= Small.Value && Large.Value;
 			}
 
-			// A puff ends where a Gaussian has a ninetieth of its middle left.
-			TestTrue(FString::Printf(TEXT("The most a point lacks, %.1f %%"), 100.0 * Worst), Worst < 0.05);
+			// The lists hold numbers of half the precision, and nothing else tells the two sums apart.
+			TestTrue(FString::Printf(TEXT("The most a point lacks, %.3f %%"), 100.0 * Worst), Worst < 0.005);
 			TestTrue(TEXT("Each list runs from the smallest on"), bAreSorted);
 		});
 

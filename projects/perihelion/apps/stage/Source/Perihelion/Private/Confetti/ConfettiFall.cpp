@@ -49,6 +49,22 @@ namespace Perihelion::ConfettiFall
 		{
 			return FVector(Vector.x, Vector.y, Vector.z);
 		}
+
+		/**
+		 * How a piece that lies so is bent.
+		 */
+		ConfettiText::FStageConfettiBend BendOf(const int32 Index, const FPose& Pose)
+		{
+			return ConfettiText::StageConfettiBendOf(Index, static_cast<float>(Pose.Rests), Pose.Face.Y < 0.0 ? -1.0f : 1.0f);
+		}
+
+		/**
+		 * A vector along a piece's length, across it and out of its face, on the plan.
+		 */
+		FVector OnPlan(const FPose& Pose, const float3& Own)
+		{
+			return Own.x * Pose.Lengthwise + Own.y * (Pose.Face ^ Pose.Lengthwise) + Own.z * Pose.Face;
+		}
 	}
 
 	double StepSeconds()
@@ -100,5 +116,15 @@ namespace Perihelion::ConfettiFall
 	{
 		const ConfettiText::FStageConfettiPose Pose = ConfettiText::StageConfettiPoseOf(Index, AsText(Piece.Place), Piece.Landed, static_cast<float>(Load), static_cast<float>(Seconds));
 		return {.Place = FromText(Pose.Place), .Lengthwise = FromText(Pose.Lengthwise), .Face = FromText(Pose.Face), .Rests = Pose.Rests};
+	}
+
+	FVector PointOf(const int32 Index, const FPose& Pose, const double Along, const double Across)
+	{
+		return Pose.Place + OnPlan(Pose, ConfettiText::StageConfettiBent(BendOf(Index, Pose), static_cast<float>(Along), static_cast<float>(Across)));
+	}
+
+	FVector FaceOf(const int32 Index, const FPose& Pose, const double Along, const double Across)
+	{
+		return OnPlan(Pose, ConfettiText::StageConfettiBentFace(BendOf(Index, Pose), static_cast<float>(Along), static_cast<float>(Across)));
 	}
 }

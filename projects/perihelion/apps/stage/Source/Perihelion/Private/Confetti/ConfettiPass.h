@@ -137,7 +137,12 @@ namespace Perihelion
 		TRefCountPtr<FRDGPooledBuffer> Arguments;
 
 		/**
-		 * Whether the last frame wrote both.
+		 * The pieces near the lens, in the picture or beside it, whose shadows the engine traces.
+		 */
+		TRefCountPtr<FRDGPooledBuffer> Cast;
+
+		/**
+		 * Whether the last frame wrote them.
 		 */
 		bool bIsReady = false;
 	};

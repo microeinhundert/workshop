@@ -10,6 +10,7 @@
 
 #include "Confetti/ConfettiComponent.h"
 #include "Confetti/ConfettiPass.h"
+#include "Confetti/ConfettiShadowComponent.h"
 #include "ConfettiFall.h"
 #include "Crowd/CrowdPart.h"
 #include "Hall/WorkingLightPart.h"
@@ -82,6 +83,7 @@ namespace
 void UPerihelionConfettiPart::Build()
 {
 	Confetti = &NewPiece<UPerihelionConfettiComponent>(TEXT("Confetti"), *this);
+	Shadows = &NewPiece<UPerihelionConfettiShadowComponent>(TEXT("ConfettiShadows"), *this);
 }
 
 void UPerihelionConfettiPart::BeginPlay()
@@ -89,7 +91,7 @@ void UPerihelionConfettiPart::BeginPlay()
 	Super::BeginPlay();
 	UMaterialInterface* const Material = LoadObject<UMaterialInterface>(nullptr, *StageAssets::ObjectPath(StageAssets::MaterialPath(StageAssets::ConfettiMaterial)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 
-	if (!Material || !Confetti || !FApp::CanEverRender() || !GetWorld()->IsGameWorld())
+	if (!Material || !Confetti || !Shadows || !FApp::CanEverRender() || !GetWorld()->IsGameWorld())
 	{
 		return;
 	}
@@ -98,6 +100,7 @@ void UPerihelionConfettiPart::BeginPlay()
 	Turbulence = LoadObject<UTexture2D>(nullptr, *StageAssets::ObjectPath(StageAssets::TexturePath(StageAssets::TurbulenceTexture)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	const TSharedRef<FConfettiPass, ESPMode::ThreadSafe> Falling = FSceneViewExtensions::NewExtension<FConfettiPass>(GetWorld());
 	Confetti->Show(Falling->Draw(), *Material);
+	Shadows->Show(Falling->Draw(), *Material);
 	Pass = Falling;
 }
 

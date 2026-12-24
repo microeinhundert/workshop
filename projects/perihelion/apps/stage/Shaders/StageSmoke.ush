@@ -1,6 +1,7 @@
 #pragma once
 
 #include "/Project/Perihelion/StageAirLayout.ush"
+#include "/Project/Perihelion/StageSmokeKept.ush"
 #include "/Project/Perihelion/StageSmokeLayout.ush"
 
 /**
@@ -26,7 +27,7 @@ struct FStageSmokeRun
 	float Far;
 
 	/**
-	 * Where the light has fallen to each of `SmokeMarkLevels`, or the end where it never does.
+	 * Where the ray has lost each of `SmokeMarkShares` of what it loses in all.
 	 */
 	float4 Marks;
 
@@ -74,33 +75,15 @@ FStageSmokeRun StageSmokeNone()
  */
 float StageSmokeKept(FStageSmokeRun Run, float Distance)
 {
-	if (Distance <= Run.Near || Run.End >= 1.0)
+	if (Run.End >= 1.0)
 	{
 		return 1.0;
 	}
 
-	if (Distance >= Run.Far)
-	{
-		return Run.End;
-	}
-
-	float From = Run.Near;
-	float Kept = 1.0;
-
-	for (int Mark = 0; Mark < SmokeMarks; ++Mark)
-	{
-		const float Level = max(SmokeMarkLevels[Mark], Run.End);
-
-		if (Distance < Run.Marks[Mark])
-		{
-			return lerp(Kept, Level, (Distance - From) / max(Run.Marks[Mark] - From, 1e-3));
-		}
-
-		From = Run.Marks[Mark];
-		Kept = Level;
-	}
-
-	return lerp(Kept, Run.End, (Distance - From) / max(Run.Far - From, 1e-3));
+	const float Places[6] = {Run.Near, Run.Marks.x, Run.Marks.y, Run.Marks.z, Run.Marks.w, Run.Far};
+	const float Lost = 1.0 - Run.End;
+	const float Levels[6] = {1.0, 1.0 - SmokeMarkShares[0] * Lost, 1.0 - SmokeMarkShares[1] * Lost, 1.0 - SmokeMarkShares[2] * Lost, 1.0 - SmokeMarkShares[3] * Lost, Run.End};
+	return StageSmokeKeptAlong(Places, Levels, Distance);
 }
 
 /**
