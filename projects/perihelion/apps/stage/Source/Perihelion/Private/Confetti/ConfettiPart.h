@@ -8,6 +8,7 @@
 
 class FSceneViewExtensionBase;
 class UPerihelionConfettiComponent;
+class UPerihelionConfettiShadowComponent;
 class UTexture2D;
 
 /**
@@ -51,6 +52,12 @@ private:
 	 */
 	UPROPERTY()
 	TObjectPtr<UPerihelionConfettiComponent> Confetti;
+
+	/**
+	 * The shadows of those near the lens.
+	 */
+	UPROPERTY()
+	TObjectPtr<UPerihelionConfettiShadowComponent> Shadows;
 
 	/**
 	 * The screens' noise, by which the pass reads their picture.

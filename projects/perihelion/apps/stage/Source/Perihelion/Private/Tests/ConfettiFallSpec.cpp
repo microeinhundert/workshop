@@ -291,6 +291,65 @@ void FConfettiFallSpec::Define()
 		TestTrue(TEXT("In places it holds tissue up"), Rising > Points / 50 && Rising < Points / 3);
 	});
 
+	Describe(TEXT("A piece"), [this]() {
+		It(TEXT("is no flat card: film keeps the curl of its roll, tissue bows a little and has here and there a corner up"), [this]() {
+			const FVector High(0.0, 12.0, 0.0);
+			int32 Film = 0;
+			int32 Curled = 0;
+			int32 Bowed = 0;
+			int32 Cornered = 0;
+
+			for (int32 Index = 0; Index < Followed; ++Index)
+			{
+				const ConfettiFall::FPose Pose = ConfettiFall::PoseOf(Index, {.Place = High}, ShowLoad(), 20.0);
+				double Turned = 180.0;
+				double Highest = 0.0;
+
+				// A corner that is up bends one long side and leaves the other as the slip itself is.
+				for (const double Across : {-0.4, 0.4})
+				{
+					Turned = FMath::Min(Turned, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ConfettiFall::FaceOf(Index, Pose, -0.45, Across) | ConfettiFall::FaceOf(Index, Pose, 0.45, Across), -1.0, 1.0))));
+				}
+
+				const bool bIsCurled = Turned > 43.0;
+
+				for (const double Along : {-0.5, 0.5})
+				{
+					for (const double Across : {-0.5, 0.5})
+					{
+						Highest = FMath::Max(Highest, FVector::Dist(ConfettiFall::PointOf(Index, Pose, Along, Across), ConfettiFall::PointOf(Index, Pose, Along, -Across)));
+					}
+				}
+
+				Film += bIsCurled ? 1 : 0;
+				Curled += Turned > 70.0 ? 1 : 0;
+				Bowed += Turned > 14.0 ? 1 : 0;
+				Cornered += Highest > 0.0175 ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("%d of %d curl by near half a right angle and more, about as many as are film"), Film, Followed), Film > 0.2 * Followed && Film < 0.3 * Followed);
+			TestTrue(FString::Printf(TEXT("%d by more than 70 degrees"), Curled), Curled > 0.08 * Followed);
+			TestTrue(FString::Printf(TEXT("%d bend so far that an eye beside them sees it"), Bowed), Bowed > 0.95 * Followed);
+			TestTrue(FString::Printf(TEXT("%d have a corner up"), Cornered), Cornered > 0.1 * Followed && Cornered < 0.5 * Followed);
+		});
+
+		It(TEXT("bends without stretching: along its middle it is as long as it was cut"), [this]() {
+			const ConfettiFall::FPose Pose = {};
+
+			for (int32 Index = 0; Index < 200; ++Index)
+			{
+				double Long = 0.0;
+
+				for (int32 Part = 0; Part < 20; ++Part)
+				{
+					Long += FVector::Dist(ConfettiFall::PointOf(Index, Pose, 0.05 * Part - 0.5, 0.0), ConfettiFall::PointOf(Index, Pose, 0.05 * Part - 0.45, 0.0));
+				}
+
+				TestTrue(FString::Printf(TEXT("Piece %d, %.1f mm"), Index, 1000.0 * Long), Long > 0.0545 && Long < 0.0565);
+			}
+		});
+	});
+
 	Describe(TEXT("The ground"), [this]() {
 		It(TEXT("takes a piece on a riser's top as on the floor beside it, and never inside the riser"), [this]() {
 			/**
@@ -372,7 +431,17 @@ void FConfettiFallSpec::Define()
 				const ConfettiFall::FPose Pose = ConfettiFall::PoseOf(Index, {.Place = FVector(0.0, 1.0, 0.0), .Landed = 600}, ShowLoad(), 90.0);
 				const double Lean = FMath::RadiansToDegrees(FMath::Acos(FMath::Min(FMath::Abs(Pose.Face.Y), 1.0)));
 				Leaning += Lean > 6.0 ? 1 : 0;
-				Lifted += Pose.Place.Y < 1.0005 || (Lean < 6.0 && Pose.Place.Y > 1.01) ? 1 : 0;
+				double Lowest = UE_DOUBLE_BIG_NUMBER;
+
+				for (const double Along : {-0.5, -0.25, 0.0, 0.25, 0.5})
+				{
+					for (const double Across : {-0.5, 0.0, 0.5})
+					{
+						Lowest = FMath::Min(Lowest, ConfettiFall::PointOf(Index, Pose, Along, Across).Y);
+					}
+				}
+
+				Lifted += Lowest < 1.0 || (Lean < 6.0 && Lowest > 1.006) ? 1 : 0;
 				Headings += FVector2D(Pose.Lengthwise.X, Pose.Lengthwise.Z) / Followed;
 			}
 

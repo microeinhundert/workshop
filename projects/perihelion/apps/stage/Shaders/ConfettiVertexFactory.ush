@@ -6,15 +6,34 @@
 #include "/Project/Perihelion/StageConfettiStock.ush"
 
 /**
- * How the engine's own passes draw the confetti (`FPerihelionConfettiVertexFactory`): each piece in the picture is one
- * quad whose corners are worked out here from how it lies, so it is lit, shadowed, blurred and fogged as every other
- * surface is. The names are the ones the engine's shaders ask of a vertex factory.
+ * How the engine's own passes draw the confetti (`FPerihelionConfettiVertexFactory`): each piece in the picture is a
+ * quad or a sheet of them, whose corners are worked out here from how it lies and is bent, so it is lit, shadowed,
+ * blurred and fogged as every other surface is. The names are the ones the engine's shaders ask of a vertex factory.
  */
 
+#if RAYHITGROUPSHADER
 /**
- * The pieces in the picture.
+ * A quad as the shaders for what a ray meets read it: none, since the engine binds them no list. The rays of the
+ * lights' shadows alone meet the pieces, and ask nothing but whether they do.
+ */
+FStageConfettiShown ConfettiShownAt(uint Listed)
+{
+	return (FStageConfettiShown)0;
+}
+#else
+/**
+ * The quads of the pieces in the picture, or of those that cast a shadow.
  */
 StructuredBuffer<FStageConfettiShown> ConfettiShown;
+
+/**
+ * One of them.
+ */
+FStageConfettiShown ConfettiShownAt(uint Listed)
+{
+	return ConfettiShown[Listed];
+}
+#endif
 
 #undef GetInstanceIdFromVF
 
@@ -38,6 +57,35 @@ struct FVertexFactoryInput
 	 */
 	uint VertexId : SV_VertexID;
 };
+
+#if COMPUTESHADER || RAYHITGROUPSHADER
+/**
+ * A corner of a triangle the rays of the lights' shadows meet: the quads lie one after another, each its two triangles,
+ * whose corners go round as `FConfettiCorners::Order` has them.
+ */
+FVertexFactoryInput LoadVertexFactoryInputForHGS(uint TriangleIndex, int VertexIndex)
+{
+	const uint Order[6] = {0, 2, 1, 1, 2, 3};
+	const uint Quad = TriangleIndex / 2;
+	FVertexFactoryInput Input;
+	Input.InstanceId = Quad / ConfettiPerInstance;
+	Input.VertexId = 4 * (Quad % ConfettiPerInstance) + Order[TriangleIndex % 2 * 3 + VertexIndex];
+	return Input;
+}
+
+/**
+ * The same for the pass that writes the triangles.
+ */
+FVertexFactoryInput LoadVertexFactoryInputForDynamicUpdate(uint TriangleIndex, int VertexIndex, uint PrimitiveId, uint DrawInstanceId)
+{
+	return LoadVertexFactoryInputForHGS(TriangleIndex, VertexIndex);
+}
+
+/**
+ * How many corners the graphics card counted, which the engine asks by this name: none, since the draw names them all.
+ */
+#define GetNumRayTracingDynamicMeshVerticesIndirect() 0
+#endif
 
 /**
  * A corner as every pass needs it.
@@ -117,25 +165,43 @@ FPrimitiveSceneData GetPrimitiveData(FVertexFactoryIntermediates Intermediates)
 }
 
 /**
+ * A piece's length, its width and its face, one to a row, from the two directions that hold them.
+ */
+float3x3 ConfettiAxes(uint2 Folded)
+{
+	const float3 Lengthwise = StageConfettiUnfolded(Folded.x);
+	const float3 Face = StageConfettiUnfolded(Folded.y);
+	return float3x3(Lengthwise, cross(Face, Lengthwise), Face);
+}
+
+/**
  * Works a corner out.
  */
 FVertexFactoryIntermediates GetVertexFactoryIntermediates(FVertexFactoryInput Input)
 {
-	const FStageConfettiShown Piece = ConfettiShown[Input.InstanceId * ConfettiPerInstance + Input.VertexId / 4];
+	const FStageConfettiShown Piece = ConfettiShownAt(Input.InstanceId * ConfettiPerInstance + Input.VertexId / 4);
 	const float2 Corner = float2(Input.VertexId & 1, (Input.VertexId >> 1) & 1);
-	const float2 Reach = 100.0 * Piece.Scale * (Corner - 0.5) * float2(StageConfettiLength, StageConfettiWidth);
-	const float3 LengthwiseBefore = StageConfettiUnfolded(Piece.AxesBefore.x);
-	const float3 FaceBefore = StageConfettiUnfolded(Piece.AxesBefore.y);
+	const float2 Coordinates = StageConfettiCorner(Piece, Corner);
+	const float2 At = Coordinates - 0.5;
+	const float3x3 Axes = ConfettiAxes(Piece.Axes);
+	const FStageConfettiBend Bend = StageConfettiBendShown(Piece, Axes[2]);
+	const float3 Reach = 100.0 * Piece.Scale * StageConfettiBent(Bend, At.x, At.y);
 
 	FVertexFactoryIntermediates Intermediates;
 	Intermediates.SceneData = VF_GPUSCENE_GET_INTERMEDIATES(Input);
-	Intermediates.Lengthwise = StageConfettiUnfolded(Piece.Axes.x);
-	Intermediates.Face = StageConfettiUnfolded(Piece.Axes.y);
-	Intermediates.Place = Piece.Place + Reach.x * Intermediates.Lengthwise + Reach.y * cross(Intermediates.Face, Intermediates.Lengthwise);
-	Intermediates.Before = Piece.Before + Reach.x * LengthwiseBefore + Reach.y * cross(FaceBefore, LengthwiseBefore);
-	Intermediates.Coordinates = Corner;
-	Intermediates.Kind = StageConfettiKind(int(Piece.Piece));
-	Intermediates.Shining = StageConfettiShiningOf(Piece);
+	Intermediates.Lengthwise = mul(StageConfettiBentAlong(Bend, At.x, At.y), Axes);
+	Intermediates.Face = mul(StageConfettiBentFace(Bend, At.x, At.y), Axes);
+	Intermediates.Place = Piece.Place + mul(Reach, Axes);
+	Intermediates.Before = Piece.Before + mul(Reach, ConfettiAxes(Piece.AxesBefore));
+	Intermediates.Coordinates = Coordinates;
+	Intermediates.Kind = StageConfettiKind(StageConfettiNumber(Piece));
+	Intermediates.Shining = float4(StageConfettiShiningAt(Piece, Corner.x), StageConfettiIsSpeck(Piece));
+
+#if COMPUTESHADER
+	// A quad of no piece is no triangle: the engine leaves out one whose corners are nowhere.
+	Intermediates.Place.x = Piece.Scale > 0.0 ? Intermediates.Place.x : asfloat(0xffffffff);
+#endif
+
 	return Intermediates;
 }
 
@@ -296,6 +362,22 @@ FVertexFactoryInterpolantsVSToPS VertexFactoryGetInterpolantsVSToPS(FVertexFacto
 	return Interpolants;
 }
 
+#if NUM_TEX_COORD_INTERPOLATORS
+/**
+ * One pair of the material's coordinates, of those a pixel is told.
+ */
+float2 ConfettiCoordinates(FVertexFactoryInterpolantsVSToPS Interpolants, uint Index)
+{
+	const float4 Pair = Interpolants.Coordinates[Index / 2];
+	return Index % 2 ? Pair.zw : Pair.xy;
+}
+
+/**
+ * The same, by the name the engine's shaders for what a ray meets ask for.
+ */
+#define GetUV(Interpolants, Index) ConfettiCoordinates(Interpolants, Index)
+#endif
+
 /**
  * What a material's pixel inputs read.
  */
@@ -307,8 +389,7 @@ FMaterialPixelParameters GetMaterialPixelParameters(FVertexFactoryInterpolantsVS
 	UNROLL
 	for (uint Index = 0; Index < NUM_TEX_COORD_INTERPOLATORS; ++Index)
 	{
-		const float4 Pair = Interpolants.Coordinates[Index / 2];
-		Result.TexCoords[Index] = Index % 2 ? Pair.zw : Pair.xy;
+		Result.TexCoords[Index] = ConfettiCoordinates(Interpolants, Index);
 	}
 #endif
 
@@ -320,5 +401,68 @@ FMaterialPixelParameters GetMaterialPixelParameters(FVertexFactoryInterpolantsVS
 	Result.PrimitiveId = GetPrimitiveId(Interpolants);
 	return Result;
 }
+
+#if RAYHITGROUPSHADER
+/**
+ * What a ray that meets a piece is told of a corner.
+ */
+struct FVertexFactoryRayTracingInterpolants
+{
+	/**
+	 * What a pixel is.
+	 */
+	FVertexFactoryInterpolantsVSToPS InterpolantsVSToPS;
+};
+
+/**
+ * What it is told, from a corner.
+ */
+FVertexFactoryRayTracingInterpolants VertexFactoryGetRayTracingInterpolants(FVertexFactoryInput Input, FVertexFactoryIntermediates Intermediates, FMaterialVertexParameters VertexParameters)
+{
+	FVertexFactoryRayTracingInterpolants Interpolants;
+	Interpolants.InterpolantsVSToPS = VertexFactoryGetInterpolantsVSToPS(Input, Intermediates, VertexParameters);
+	return Interpolants;
+}
+
+/**
+ * Where on the piece it is.
+ */
+float2 VertexFactoryGetRayTracingTextureCoordinate(FVertexFactoryRayTracingInterpolants Interpolants)
+{
+#if NUM_TEX_COORD_INTERPOLATORS
+	return Interpolants.InterpolantsVSToPS.Coordinates[0].xy;
+#else
+	return 0.0;
+#endif
+}
+
+/**
+ * What two corners' shares of it make together.
+ */
+FVertexFactoryRayTracingInterpolants VertexFactoryInterpolate(FVertexFactoryRayTracingInterpolants First, float FirstShare, FVertexFactoryRayTracingInterpolants Second, float SecondShare)
+{
+	FVertexFactoryRayTracingInterpolants Between;
+	Between.InterpolantsVSToPS.Lengthwise = FirstShare * First.InterpolantsVSToPS.Lengthwise + SecondShare * Second.InterpolantsVSToPS.Lengthwise;
+	Between.InterpolantsVSToPS.Face = FirstShare * First.InterpolantsVSToPS.Face + SecondShare * Second.InterpolantsVSToPS.Face;
+
+#if NUM_TEX_COORD_INTERPOLATORS
+	UNROLL
+	for (int Index = 0; Index < (NUM_TEX_COORD_INTERPOLATORS + 1) / 2; ++Index)
+	{
+		Between.InterpolantsVSToPS.Coordinates[Index] = FirstShare * First.InterpolantsVSToPS.Coordinates[Index] + SecondShare * Second.InterpolantsVSToPS.Coordinates[Index];
+	}
+#endif
+
+	return Between;
+}
+
+/**
+ * The same as a pixel has it.
+ */
+FVertexFactoryInterpolantsVSToPS VertexFactoryAssignInterpolants(FVertexFactoryRayTracingInterpolants Input)
+{
+	return Input.InterpolantsVSToPS;
+}
+#endif
 
 #include "/Engine/Private/VertexFactoryDefaultInterface.ush"

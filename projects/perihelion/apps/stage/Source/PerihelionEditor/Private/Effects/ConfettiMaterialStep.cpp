@@ -10,9 +10,10 @@ namespace Perihelion::ConfettiMaterial
 	namespace
 	{
 		/**
-		 * How much of a mirror the film is: a coat of metal on a film a little wavy.
+		 * How much of a mirror the film is: a coat of metal on a film a little wavy, which spreads a light as far as
+		 * `StageConfettiShine` has a piece seen as a speck spread it.
 		 */
-		constexpr double FilmRoughness = 0.16;
+		constexpr double FilmRoughness = 0.3;
 
 		/**
 		 * Tissue's roughness: matt.
@@ -40,8 +41,26 @@ namespace Perihelion::ConfettiMaterial
 			const float Turn = 6.2831853 * Kind.y;
 			const float Along = sin(9.0 * Coordinates.x + Turn) + 0.5 * sin(21.0 * Coordinates.x + 3.0 * Turn);
 			const float Across = sin(4.0 * Coordinates.y + 2.0 * Turn);
-			const float Depth = lerp(0.13, 0.06, StageConfettiStockOf(Kind).Film);
+			const float Depth = lerp(0.13, 0.09, StageConfettiStockOf(Kind).Film);
 			return normalize(float3(Depth * Along, Depth* Across, 1.0));
+		)hlsl");
+
+		/**
+		 * What the pass has it shine with, as the wave turns its face here toward the light and there off it. The pass
+		 * knows the light round about as it is on the mean, and a mirror shows a screen or the dark beside it: so one
+		 * slip of film is bright but for a streak, another dark but for one, and all of them as bright as the mean. A
+		 * wave narrower than two pixels is left out.
+		 */
+		const TCHAR* const Creased = TEXT(R"hlsl(
+			const float Turn = 6.2831853 * Kind.y;
+			const float2 Pixel = fwidth(Coordinates);
+			const float Close = 0.6 + 0.8 * frac(7.0 * Kind.y);
+			const float Soft = sin(6.0 * Close * Coordinates.x + 2.0 * Coordinates.y + Turn) * saturate(1.5 - 4.0 * Pixel.x);
+			const float Fine = sin(17.0 * Close * Coordinates.x - 3.0 * Coordinates.y + 3.0 * Turn) * saturate(1.5 - 10.0 * Pixel.x);
+			const float Tissue = 1.0 + 0.16 * Soft + 0.07 * Fine;
+			const float Lean = 1.6 * frac(13.0 * Kind.y) - 0.8;
+			const float Film = lerp(0.15, 1.85, smoothstep(-0.9, 0.9, Lean + 0.6 * Soft + 0.1 * Fine));
+			return Shining * lerp(Tissue, Film, StageConfettiStockOf(Kind).Film);
 		)hlsl");
 
 		/**
@@ -66,7 +85,8 @@ namespace Perihelion::ConfettiMaterial
 			Graph.Connect(MP_Roughness, Graph.Lerp(Graph.Constant(TissueRoughness), Graph.Constant(FilmRoughness), Film));
 			Graph.Connect(MP_Specular, Graph.Lerp(Graph.Constant(0.35), Black, IsSpeck));
 			Graph.Connect(MP_Normal, Graph.Custom(TEXT("Waved"), CMOT_Float3, Waved, Inputs, Include));
-			Graph.Connect(MP_EmissiveColor, Graph.Append(Graph.TextureCoordinate(2), Graph.TextureCoordinate(3).X()));
+			const TPair<FName, FGraphValue> Lit[] = {Inputs[0], Inputs[1], {TEXT("Shining"), Graph.Append(Graph.TextureCoordinate(2), Graph.TextureCoordinate(3).X())}};
+			Graph.Connect(MP_EmissiveColor, Graph.Custom(TEXT("Creased"), CMOT_Float3, Creased, Lit, Include));
 
 			return MakeValue();
 		}

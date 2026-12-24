@@ -7,6 +7,7 @@
 
 #include "Confetti/ConfettiComponent.h"
 #include "Confetti/ConfettiLight.h"
+#include "Confetti/ConfettiShadowComponent.h"
 #include "Confetti/ConfettiVertexFactory.h"
 #include "ConfettiFall.h"
 #include "LaserBeams.h"
@@ -33,6 +34,25 @@ UWorld* World = nullptr;
  * Its stage.
  */
 APerihelionStage* Stage = nullptr;
+
+/**
+ * Whether a stretch of a laser's figure crosses the ball about a cell of the hall's air, as `ConfettiLight.usf` asks
+ * it, by the stage plan in metres.
+ */
+static bool IsSwept(const Perihelion::LaserBeams::FBeamLine& Line, const FVector& Middle, const double Radius)
+{
+	const FVector From = (Line.FromEnd - Line.Start).GetSafeNormal();
+	const FVector To = (Line.ToEnd - Line.Start).GetSafeNormal();
+	const FVector Ahead = (From + To).GetSafeNormal();
+	const FVector Beside = FMath::Abs(Ahead.Y) < 0.9 ? FVector::YAxisVector : FVector::XAxisVector;
+	const FVector Normal = (From ^ To).SizeSquared() > 1e-12 ? (From ^ To).GetSafeNormal() : (Ahead ^ Beside).GetSafeNormal();
+	const double Half = 0.5 * FMath::Acos(FMath::Clamp(From | To, -1.0, 1.0));
+	const FVector Way = Middle - Line.Start;
+	const double Along = Way | Ahead;
+	const double Aside = FMath::Abs(Way | (Normal ^ Ahead)) - FMath::Max(Along, 0.0) * FMath::Tan(Half);
+	const double Longest = FMath::Max(FVector::Dist(Line.FromEnd, Line.Start), FVector::Dist(Line.ToEnd, Line.Start));
+	return FMath::Abs(Way | Normal) < Radius && Along > -Radius && Along < Longest + Radius && Aside < Radius / FMath::Cos(Half);
+}
 
 END_DEFINE_SPEC(FConfettiLightSpec)
 
@@ -103,6 +123,37 @@ void FConfettiLightSpec::Define()
 		}
 	});
 
+	It(TEXT("leaves no laser out: as many stretches as cross one cell of the air at any moment of the show have their place there"), [this]() {
+		using namespace ConfettiLayout;
+		const double Radius = 0.5 * FMath::Sqrt(3.0) * ConfettiCellSide;
+		int32 Most = 0;
+		double At = 0.0;
+
+		for (double Seconds = 0.0; Seconds < Score::LoopSeconds; Seconds += 0.25)
+		{
+			TArray<LaserBeams::FBeamLine> Lines;
+			LaserBeams::LinesOf(Score::FrameAt(Seconds), {}, Lines);
+
+			for (int32 Cell = 0; Cell < ConfettiCells[0] * ConfettiCells[1] * ConfettiCells[2]; ++Cell)
+			{
+				const FVector Place(Cell % ConfettiCells[0] + 0.5, Cell / ConfettiCells[0] % ConfettiCells[1] + 0.5, Cell / (ConfettiCells[0] * ConfettiCells[1]) + 0.5);
+				const FVector Middle = FVector(ConfettiGroundLow[0], 0.0, ConfettiGroundLow[1]) + Place * ConfettiCellSide;
+				int32 Crossing = 0;
+
+				for (const LaserBeams::FBeamLine& Line : Lines)
+				{
+					Crossing += IsSwept(Line, Middle, Radius) ? 1 : 0;
+				}
+
+				At = Crossing > Most ? Seconds : At;
+				Most = FMath::Max(Most, Crossing);
+			}
+		}
+
+		TestTrue(TEXT("Lasers cross the hall"), Most > 0);
+		TestTrue(FString::Printf(TEXT("At %.2f s %d cross one cell, which has room for %d"), At, Most, ConfettiLasersNear), Most <= ConfettiLasersNear);
+	});
+
 	It(TEXT("falls on the side of a piece it is seen from: the engine's front is where its face points"), [this]() {
 		/**
 		 * A corner in the piece's own axes: along its length, across it and out of its face.
@@ -145,7 +196,7 @@ void FConfettiLightSpec::Define()
 			Stage = nullptr;
 		});
 
-		It(TEXT("are out of ray tracing and cast no shadow"), [this]() {
+		It(TEXT("are out of ray tracing and cast no shadow of their own"), [this]() {
 			const UPerihelionConfettiComponent* const Confetti = Stage->FindComponentByClass<UPerihelionConfettiComponent>();
 
 			if (TestNotNull(TEXT("The confetti"), Confetti))
@@ -153,6 +204,18 @@ void FConfettiLightSpec::Define()
 				TestFalse(TEXT("Ray tracing sees them"), static_cast<bool>(Confetti->bVisibleInRayTracing));
 				TestFalse(TEXT("They cast shadows"), static_cast<bool>(Confetti->CastShadow));
 				TestFalse(TEXT("They light the hall"), static_cast<bool>(Confetti->bAffectDynamicIndirectLighting));
+			}
+		});
+
+		It(TEXT("cast theirs through a thing no picture shows, which only the lights' shadows meet"), [this]() {
+			const UPerihelionConfettiShadowComponent* const Shadows = Stage->FindComponentByClass<UPerihelionConfettiShadowComponent>();
+
+			if (TestNotNull(TEXT("Their shadows"), Shadows))
+			{
+				TestTrue(TEXT("No picture shows it"), static_cast<bool>(Shadows->bHiddenInGame));
+				TestTrue(TEXT("It casts a shadow all the same"), Shadows->bCastHiddenShadow && Shadows->CastShadow);
+				TestTrue(TEXT("The ray-traced scene has it"), static_cast<bool>(Shadows->bVisibleInRayTracing));
+				TestFalse(TEXT("The light the hall throws back meets it"), Shadows->bAffectDynamicIndirectLighting || Shadows->bAffectIndirectLightingWhileHidden);
 			}
 		});
 

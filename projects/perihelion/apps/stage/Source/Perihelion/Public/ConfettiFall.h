@@ -100,4 +100,15 @@ namespace Perihelion::ConfettiFall
 	 * How a piece lies at a time, from where it is and the step it landed with.
 	 */
 	PERIHELION_API FPose PoseOf(int32 Index, const FPiece& Piece, double Load, double Seconds);
+
+	/**
+	 * Where a point of a piece is that lies so: `Along` its length and `Across` it from -0.5 to 0.5, on the bent slip
+	 * it is.
+	 */
+	PERIHELION_API FVector PointOf(int32 Index, const FPose& Pose, double Along, double Across);
+
+	/**
+	 * Out of its face at such a point, of unit length.
+	 */
+	PERIHELION_API FVector FaceOf(int32 Index, const FPose& Pose, double Along, double Across);
 }

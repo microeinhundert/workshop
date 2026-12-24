@@ -29,10 +29,10 @@ static const float ConfettiGroundLow[2] = {-46.0, -18.0};
 static const float ConfettiGroundSpan = 92.0;
 
 /**
- * How many texels its map of heights has along each side: one every four and a half centimetres, less than a piece is
- * long.
+ * How many texels its map of heights has along each side: one every two and a quarter centimetres, little more than a
+ * piece is wide, so that none lies farther out over an edge than half its width.
  */
-static const int ConfettiGroundTexels = 2048;
+static const int ConfettiGroundTexels = 4096;
 
 /**
  * How many cells the map of who stands where has along each side of the same ground: nine centimetres each.
@@ -86,10 +86,10 @@ static const int ConfettiBeamWords = 16;
 static const int ConfettiLaserRows = 4;
 
 /**
- * How many stretches a cell names at most: a fan a degree a stretch passes a cell with a dozen a few metres from its
- * projector, and four fans that cross there fill the list.
+ * How many stretches a cell names at most: the cell a projector stands in holds all of its figure's, some seventy
+ * (`LaserBeams::MaximumStretches`), and those of its neighbours' figures that cross it.
  */
-static const int ConfettiLasersNear = 63;
+static const int ConfettiLasersNear = 127;
 
 /**
  * How many pixels wide the blocks are by which a picture's depth is kept for the next.
@@ -97,9 +97,41 @@ static const int ConfettiLasersNear = 63;
 static const int ConfettiCoverPixels = 4;
 
 /**
- * How many pieces one drawn instance holds.
+ * How many quads one drawn instance holds: a piece seen as a speck is one, a larger one several.
  */
 static const int ConfettiPerInstance = 64;
+
+/**
+ * How many quads a piece is bent over along its length and across it, where it is seen small and where it is seen
+ * large.
+ */
+static const int ConfettiSmallQuads[2] = {3, 1};
+
+/**
+ * The same where it is seen large.
+ */
+static const int ConfettiLargeQuads[2] = {8, 2};
+
+/**
+ * How many quads there are room for in a picture beside one to each piece; a piece that finds none is drawn flat.
+ */
+static const int ConfettiQuadsMore = 262144;
+
+/**
+ * How far from the lens a piece casts a shadow: every one within the first distance, metres, fewer of them from there
+ * on and none past the second, where a shadow is a pixel or two wide.
+ */
+static const float ConfettiCastWithin[2] = {4.0, 9.0};
+
+/**
+ * How many pieces cast one at most.
+ */
+static const int ConfettiCastMost = 16384;
+
+/**
+ * How many quads they are bent over, three to a piece as where it is seen small (`ConfettiSmallQuads`).
+ */
+static const int ConfettiCastQuads = 49152;
 
 /**
  * How many pieces one group of the compute passes works on.
