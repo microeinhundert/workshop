@@ -94,26 +94,109 @@ namespace Perihelion::CrowdMotion
 			 * Filming.
 			 */
 			EPerihelionCrowdMotion Filming;
+
+			/**
+			 * Whether they film the drops of the music too, and the flames that follow one: a phone that goes down as
+			 * they fire comes too late for a cheer. They join in a drop where the desk holds the energy.
+			 */
+			bool bFilmsDrops = false;
 		};
 
 		/**
-		 * The arms of each track of a band, in the tracks' order: the phone holders' first, then the empty-handed, so
-		 * every band can give a person arms that need little room beside them, or before them, or neither.
+		 * The raise that brings arms to a motion over the head, or a phone before the face; the motion itself where its
+		 * hands are before the chest as they are at rest, whose elbows cross over to any other such motion's
+		 * (`CrowdRepertoire.cpp` says why the others may not).
+		 */
+		constexpr EPerihelionCrowdMotion RaiseTo(const EPerihelionCrowdMotion Motion, const bool bFromRail = false)
+		{
+			switch (Motion)
+			{
+				case EPerihelionCrowdMotion::HandsUp:
+				case EPerihelionCrowdMotion::ClapHigh:
+				case EPerihelionCrowdMotion::Cheer:
+				case EPerihelionCrowdMotion::FistsUp:
+				case EPerihelionCrowdMotion::HandsLoose:
+					return bFromRail ? EPerihelionCrowdMotion::RaiseFromRail : EPerihelionCrowdMotion::RaiseBoth;
+				case EPerihelionCrowdMotion::FistUp:
+				case EPerihelionCrowdMotion::HandUp:
+				case EPerihelionCrowdMotion::PointUp:
+					return EPerihelionCrowdMotion::RaiseOne;
+				case EPerihelionCrowdMotion::PhoneHigh:
+					return EPerihelionCrowdMotion::RaisePhone;
+				case EPerihelionCrowdMotion::PhoneUp:
+					return EPerihelionCrowdMotion::LiftPhone;
+				default:
+					return Motion;
+			}
+		}
+
+		/**
+		 * How far along its raise a motion's hands wait, 0 to 1: over the head for all but those held loosely by the
+		 * brow, which would go up past it and drop again.
+		 */
+		constexpr double RaisedShare(const EPerihelionCrowdMotion Motion)
+		{
+			return Motion == EPerihelionCrowdMotion::HandsLoose ? 0.78 : 1.0;
+		}
+
+		/**
+		 * Whether arms may go from one motion straight into another: both hold the elbows below the shoulder, or the
+		 * same raise lifts both.
+		 */
+		constexpr bool MayCrossOver(const EPerihelionCrowdMotion From, const EPerihelionCrowdMotion To)
+		{
+			const bool bIsLow = RaiseTo(From) == From;
+
+			return bIsLow == (RaiseTo(To) == To) && (bIsLow || RaiseTo(From) == RaiseTo(To));
+		}
+
+		/**
+		 * The arms of each track of a band, in the tracks' order: the phone holders' first, then the empty-handed. A
+		 * drop finds every way of joining in on every band: both hands open, high or loosely by the brow, one hand, a
+		 * finger, a fist or two, claps, and a phone that films it. No one of them has more than a quarter of the floor,
+		 * and every band can give a person arms that need little room beside them, or before them, or neither.
 		 */
 		constexpr FArms BandArms[TracksPerBand] = {
 			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
-			{.Drop = EPerihelionCrowdMotion::FistUp, .Cheer = EPerihelionCrowdMotion::FistUp, .Filming = EPerihelionCrowdMotion::PhoneHigh},
-			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneHigh},
+			{.Drop = EPerihelionCrowdMotion::HandUp, .Cheer = EPerihelionCrowdMotion::HandUp, .Filming = EPerihelionCrowdMotion::PhoneHigh, .bFilmsDrops = true},
+			{.Drop = EPerihelionCrowdMotion::HandUp, .Cheer = EPerihelionCrowdMotion::HandUp, .Filming = EPerihelionCrowdMotion::PhoneHigh},
 			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::Cheer, .Filming = EPerihelionCrowdMotion::PhoneUp},
 			{.Drop = EPerihelionCrowdMotion::FistUp, .Cheer = EPerihelionCrowdMotion::FistUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
-			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::HandsLoose, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
 			{.Drop = EPerihelionCrowdMotion::ClapHigh, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
-			{.Drop = EPerihelionCrowdMotion::FistUp, .Cheer = EPerihelionCrowdMotion::FistUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::PointUp, .Cheer = EPerihelionCrowdMotion::HandUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
 			{.Drop = EPerihelionCrowdMotion::Clap, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
-			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
-			{.Drop = EPerihelionCrowdMotion::Clap, .Cheer = EPerihelionCrowdMotion::Cheer, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::HandUp, .Cheer = EPerihelionCrowdMotion::PointUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
+			{.Drop = EPerihelionCrowdMotion::FistsUp, .Cheer = EPerihelionCrowdMotion::Cheer, .Filming = EPerihelionCrowdMotion::PhoneUp},
 			{.Drop = EPerihelionCrowdMotion::HandsUp, .Cheer = EPerihelionCrowdMotion::HandsUp, .Filming = EPerihelionCrowdMotion::PhoneUp},
 		};
+
+		/**
+		 * Whether arms may go from what a track does in a drop to what it does for the flames on every track, however
+		 * near the one follows the other.
+		 */
+		consteval bool TracksCrossOver()
+		{
+			for (const FArms& Arms : BandArms)
+			{
+				const bool bIsLow = RaiseTo(Arms.Drop) == Arms.Drop || RaiseTo(Arms.Cheer) == Arms.Cheer;
+
+				if (!bIsLow && !MayCrossOver(Arms.Drop, Arms.Cheer))
+				{
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		static_assert(TracksCrossOver(), "A track's drop and its cheer are lifted by one clip, or an arm swings out before its person between them.");
+
+		/**
+		 * The arms of each track at the barrier in a drop, which come up from its rail: both, since the one that stayed
+		 * on it would slide as the body bounces.
+		 */
+		constexpr EPerihelionCrowdMotion RailDrops[RailTrackCount] = {EPerihelionCrowdMotion::HandsUp, EPerihelionCrowdMotion::FistsUp, EPerihelionCrowdMotion::HandsLoose};
 
 		/**
 		 * How far a track's timing strays from the beat, beats either way.
@@ -180,6 +263,7 @@ namespace Perihelion::CrowdMotion
 					Character.Drop = BandArms[Index].Drop;
 					Character.Cheer = BandArms[Index].Cheer;
 					Character.Filming = BandArms[Index].Filming;
+					Character.bFilmsDrops = BandArms[Index].bFilmsDrops;
 					Character.PhaseBeats = Stream.RandRange(0, 7) + Stream.FRandRange(-TimingSpread, TimingSpread);
 					Character.Eagerness = Eagerness[Index];
 				}
@@ -191,7 +275,7 @@ namespace Perihelion::CrowdMotion
 				FTrackCharacter& Character = Characters[FirstRailTrack + Index];
 				Character.bHoldsRail = true;
 				Character.bIsMirrored = Index == 1;
-				Character.Drop = EPerihelionCrowdMotion::HandsUp;
+				Character.Drop = RailDrops[Index];
 				Character.PhaseBeats = 3.0 * Index + 0.03 * (Index - 1);
 				Character.Eagerness = (Index + 0.5) / RailTrackCount;
 			}
@@ -208,6 +292,7 @@ namespace Perihelion::CrowdMotion
 			const int32 Act = Beat / Score::BeatsPerAct;
 			const int32 PhraseBeat = Beat % Score::BeatsPerPhrase;
 			const bool bIsDrop = PhraseBeat >= Score::BeatsPerPhrase / 2;
+			const bool bIsFlames = bActOpensWithFlames[Act] && PhraseBeat < CheerBeats;
 			FDecision Decision;
 			Decision.Body = EPerihelionCrowdMotion::IdleSway;
 
@@ -225,7 +310,7 @@ namespace Perihelion::CrowdMotion
 				Decision.Body = Energy >= BounceEnergy ? EPerihelionCrowdMotion::BounceAtRail : EPerihelionCrowdMotion::HoldRail;
 			}
 
-			if (Track.bHoldsPhone && Energy < PhoneEnergy)
+			if (Track.bHoldsPhone && (Energy < PhoneEnergy || (Track.bFilmsDrops && (bIsDrop || bIsFlames) && !Desk.bIsEnergyHeld)))
 			{
 				// Who films stands still.
 				Decision.Body = EPerihelionCrowdMotion::IdleSway;
@@ -237,7 +322,7 @@ namespace Perihelion::CrowdMotion
 				Decision.Arms = Track.Drop;
 				Decision.ArmsWeight = 1.0;
 			}
-			else if (!Desk.bIsEnergyHeld && bActOpensWithFlames[Act] && PhraseBeat < CheerBeats && Energy >= CheerEnergy)
+			else if (!Desk.bIsEnergyHeld && bIsFlames && Energy >= CheerEnergy)
 			{
 				Decision.Arms = Track.Cheer;
 				Decision.ArmsWeight = 1.0;
@@ -322,29 +407,6 @@ namespace Perihelion::CrowdMotion
 		}
 
 		/**
-		 * The raise that brings arms to a motion over the head, or a phone before the face; the motion itself where its
-		 * hands are before the chest as they are at rest.
-		 */
-		EPerihelionCrowdMotion RaiseTo(const EPerihelionCrowdMotion Motion, const bool bFromRail = false)
-		{
-			switch (Motion)
-			{
-				case EPerihelionCrowdMotion::HandsUp:
-				case EPerihelionCrowdMotion::ClapHigh:
-				case EPerihelionCrowdMotion::Cheer:
-					return bFromRail ? EPerihelionCrowdMotion::RaiseFromRail : EPerihelionCrowdMotion::RaiseBoth;
-				case EPerihelionCrowdMotion::FistUp:
-					return EPerihelionCrowdMotion::RaiseOne;
-				case EPerihelionCrowdMotion::PhoneHigh:
-					return EPerihelionCrowdMotion::RaisePhone;
-				case EPerihelionCrowdMotion::PhoneUp:
-					return EPerihelionCrowdMotion::LiftPhone;
-				default:
-					return Motion;
-			}
-		}
-
-		/**
 		 * The share of a change of the arms that takes them into a raise, and as much out of it.
 		 */
 		constexpr double RaiseJoin = 0.16;
@@ -363,9 +425,9 @@ namespace Perihelion::CrowdMotion
 			FLayerPose& Fading = Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::FadingArms)];
 			FLayerPose& Arms = Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)];
 			const double Join = IsFilming(High.Motion) ? HangingJoin : RaiseJoin;
-			// Gently, as a heavy arm goes: a hand at no more than some four metres a second.
+			// As a heavy arm goes: from rest and to rest.
 			const double Up = FMath::SmoothStep(Join, 1.0 - Join, Share);
-			const FLayerPose Raising{.Motion = RaiseTo(High.Motion, bFromRail), .Beat = Up, .Weight = 1.0};
+			const FLayerPose Raising{.Motion = RaiseTo(High.Motion, bFromRail), .Beat = Up * RaisedShare(High.Motion), .Weight = 1.0};
 
 			if (Share < 1.0 - Join)
 			{
@@ -379,6 +441,25 @@ namespace Perihelion::CrowdMotion
 				Arms = High;
 				Arms.Weight = Ease((Share - 1.0 + Join) / Join);
 			}
+		}
+
+		/**
+		 * Whether the arms of a body that nothing lies over hang at its sides, where every other body's are before its
+		 * chest or on the rail.
+		 */
+		bool HangsArms(const EPerihelionCrowdMotion Body)
+		{
+			return Body == EPerihelionCrowdMotion::IdleSway;
+		}
+
+		/**
+		 * Lays over a body that takes its hands up from its sides, at a share of the way they have come, the arms
+		 * recorded for it; run backwards it lets them down.
+		 */
+		void TakeUp(const double Share, FTrackPose& Pose)
+		{
+			const double Weight = FMath::Min(Ease(Share / HangingJoin), Ease((1.0 - Share) / RaiseJoin));
+			Pose.Layers[static_cast<int32>(CrowdAssets::ELayer::Arms)] = {.Motion = EPerihelionCrowdMotion::TakeUpHands, .Beat = FMath::SmoothStep(HangingJoin, 1.0 - RaiseJoin, Share), .Weight = Weight};
 		}
 
 		/**
@@ -402,10 +483,14 @@ namespace Perihelion::CrowdMotion
 			{
 				Raise(Takes, Leaves, 1.0 - Share, Track.bHoldsRail, Pose);
 			}
+			else if (Leaves.Weight == 0.0 && Takes.Weight == 0.0 && HangsArms(Before.Body) != HangsArms(Now.Body))
+			{
+				TakeUp(HangsArms(Before.Body) ? Share : 1.0 - Share, Pose);
+			}
 			else if (Leaves.Weight > 0.0 && Takes.Weight > 0.0 && Leaves.Motion != Takes.Motion)
 			{
-				// One lift of the arms crosses over into another: the new one rises over the old, which stays whole
-				// until it is covered.
+				// Two motions that may cross over: the new one rises over the old, which stays whole until it is
+				// covered.
 				Fading = Share < 1.0 ? Leaves : Fading;
 				Arms = Takes;
 				Arms.Weight = Ease(Share);
@@ -429,7 +514,7 @@ namespace Perihelion::CrowdMotion
 		const FLayerPose& Arms = Pose.Layer(CrowdAssets::ELayer::Arms);
 		const double Moved = Body == EPerihelionCrowdMotion::Jump ? 0.75 : Body == EPerihelionCrowdMotion::Bounce || Body == EPerihelionCrowdMotion::BounceAtRail ? 0.45 : 0.15;
 
-		return FMath::Min(1.0, Moved + (IsFilming(Arms.Motion) ? 0.0 : 0.3 * Arms.Weight));
+		return FMath::Min(1.0, Moved + (IsFilming(Arms.Motion) || Arms.Motion == EPerihelionCrowdMotion::TakeUpHands ? 0.0 : 0.3 * Arms.Weight));
 	}
 
 	int32 BandOf(const double Z)

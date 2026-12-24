@@ -409,11 +409,20 @@ namespace Perihelion::CrowdSettlement
 					Swept.Add(SweepOn(Index, Track));
 				}
 
-				for (float Off = 8.0f; Off <= SearchReach; Off += 8.0f)
+				// Whoever has found none for half the rounds looks between the places they tried.
+				const int32 Finer = Round < MostRounds / 2 ? 1 : 4;
+				const float Between = 8.0f / static_cast<float>(Finer);
+				const float Turned = 360.0f / static_cast<float>(Finer * CrowdSweeps::WayCount);
+
+				for (int32 Ring = 1; static_cast<float>(Ring) * Between <= SearchReach; ++Ring)
 				{
-					for (int32 Turn = 0; Turn < CrowdSweeps::WayCount; ++Turn)
+					const float Off = static_cast<float>(Ring) * Between;
+
+					for (int32 Turn = 0; Turn < Finer * CrowdSweeps::WayCount; ++Turn)
 					{
-						Settler.At = Settler.Home + CrowdSweeps::Way((Turn * 7 + Index) % CrowdSweeps::WayCount) * Off;
+						const int32 Lap = Turn / CrowdSweeps::WayCount;
+						const float Aside = static_cast<float>(Lap) * Turned;
+						Settler.At = Settler.Home + CrowdSweeps::Way((Turn * 7 + Index) % CrowdSweeps::WayCount).GetRotated(Aside) * Off;
 
 						if (!IsStanding(Settler.At))
 						{

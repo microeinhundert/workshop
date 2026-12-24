@@ -165,24 +165,26 @@ namespace Perihelion::PerformerCast
 			 */
 			FHandAim Touch(FPoseBuilder& Pose, const int32 Side, const FVector& Point, const FVector& Fingers) const
 			{
-				FHandAim Aim = {.Target = Point, .Pole = Pole(Side), .Fingers = Fingers, .Palm = -Axes.Up, .Grip = {.Curl = -9.0, .Spread = 2.0, .ThumbLift = 18.0}};
+				FHandAim Aim = {.Target = Point, .Pole = Pole(Side), .Fingers = Fingers, .Palm = -Axes.Up, .Grip = {.Curl = 12.0, .Spread = 2.0, .ThumbLift = 18.0}};
 				AimHand(Pose, Side, Aim);
 				const int32(&Middle)[3] = Rig.Fingers[Side][2];
 				// A finger's last bone is its last joint, and the tip most of the last but one's length past it.
 				const FVector Tip = Pose.Where(Middle[2]) + 0.8 * (Pose.Where(Middle[2]) - Pose.Where(Middle[1]));
-				Aim.Target += Point + Axes.Up * 1.2 - Tip;
+				// From where the hand came to, which is short of the point where the arm is.
+				Aim.Target = Pose.Where(Rig.Hand[Side]) + Point + Axes.Up * 1.4 - Tip;
 				AimHand(Pose, Side, Aim);
 
 				return Aim;
 			}
 
 			/**
-			 * Puts the left hand's fingertips on the jog wheel's platter; nudging, they push it to and fro on the beat.
+			 * Puts the left hand's fingertips on the jog wheel's platter, on the side of the body, which the arm still
+			 * reaches as it leans to the fader; nudging, they push it to and fro on the beat.
 			 */
 			void OnJog(FPoseBuilder& Pose, const double Beat, const bool bIsNudging) const
 			{
 				const double Nudge = bIsNudging ? 0.2 * FMath::Sin(UE_TWO_PI * Beat / 2.0) : 0.0;
-				Touch(Pose, 0, Jog + (Axes.Forward * 0.35 + Axes.Left * Nudge) * JogRadius, Axes.Forward - 0.2 * Axes.Up + 0.2 * Out(0));
+				Touch(Pose, 0, Jog + Axes.Left * (Nudge - 0.25) * JogRadius, Axes.Forward - 0.2 * Axes.Up + 0.2 * Out(0));
 			}
 
 			/**
@@ -204,7 +206,8 @@ namespace Perihelion::PerformerCast
 				return {.Target = Shoulder + Axes.Up * (0.74 + 0.1 * Pump) * ArmLength + Axes.Forward * (0.22 + 0.1 * Pump) * ArmLength + Out(1) * 0.12 * ArmLength,
 					.Pole = Shoulder + Out(1) * 0.6 * ArmLength - Axes.Forward * 0.2 * ArmLength,
 					.Fingers = Axes.Up + 0.2 * Axes.Forward,
-					.Palm = Axes.Forward};
+					.Palm = Axes.Forward,
+					.Grip = {.Curl = 18.0, .Roll = 3.0}};
 			}
 
 			/**
@@ -224,7 +227,7 @@ namespace Perihelion::PerformerCast
 					.Pole = FMath::Lerp(Low.Pole, High.Pole, Share),
 					.Fingers = FMath::Lerp(Low.Fingers.GetSafeNormal(), High.Fingers.GetSafeNormal(), Share),
 					.Palm = FMath::Lerp(Low.Palm, High.Palm, Share),
-					.Grip = {.Curl = Before * Low.Grip.Curl, .Spread = Before * Low.Grip.Spread, .ThumbLift = Before * Low.Grip.ThumbLift}};
+					.Grip = Between(Low.Grip, High.Grip, Share)};
 			}
 
 			/**

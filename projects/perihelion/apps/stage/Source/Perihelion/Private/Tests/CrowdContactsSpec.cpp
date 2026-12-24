@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "Algo/AnyOf.h"
+#include "Algo/Count.h"
 #include "Animation/AnimSequence.h"
 #include "Async/ParallelFor.h"
 #include "Engine/Engine.h"
@@ -10,6 +12,8 @@
 
 #include "Crowd/BodyVolumes.h"
 #include "Crowd/CrowdContacts.h"
+#include "Crowd/CrowdLayout.h"
+#include "Crowd/CrowdLens.h"
 #include "Crowd/CrowdMotion.h"
 #include "Crowd/CrowdPose.h"
 #include "Crowd/CrowdStanding.h"
@@ -21,6 +25,7 @@
 #include "PerihelionStage.h"
 #include "Score.h"
 #include "StageSpace.h"
+#include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -83,6 +88,50 @@ TArray<Perihelion::CrowdContacts::FStanding> Everyone(const Perihelion::FStandin
 	}
 
 	return People;
+}
+
+/**
+ * Everyone who stands near the lens of a View at some moment of the show, whom the stage draws in full and gives a life
+ * of their own, and whoever they could touch.
+ */
+TArray<Perihelion::CrowdContacts::FStanding> NearTheLenses() const
+{
+	using namespace Perihelion;
+
+	constexpr double Seconds = 0.5;
+	constexpr double ArmsReach = 175.0;
+	const FStandingCrowd Floor = FStandingCrowd::Of(*Crowd);
+	TArray<CrowdContacts::FStanding> People = Everyone(Floor);
+	TSet<int32> Near;
+
+	for (int32 Moment = 0; Moment * Seconds < Score::LoopSeconds; ++Moment)
+	{
+		const int32 Act = FMath::Clamp(static_cast<int32>(Moment * Seconds * Score::Tempo / 60.0) / Score::BeatsPerAct, 0, 5);
+
+		for (int32 View = 0; View < ViewCount; ++View)
+		{
+			const FViewPose Pose = Views::At(static_cast<EPerihelionView>(View), Act, Moment * Seconds, 1.0, 0.0, 0.0);
+			const FTransform Placement = Views::Placement(Pose);
+			const FVector Ahead = StageSpace::PlanPosition(Placement.GetLocation() + 100.0 * Placement.GetUnitAxis(EAxis::X)) - StageSpace::PlanPosition(Placement.GetLocation());
+			const double Half = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(0.5 * Pose.VerticalFieldOfView)) * 16.0 / 9.0 / Pose.Zoom));
+			TStaticArray<int32, CrowdLens::MaximumPeople> Selected;
+			const int32 Count = CrowdLens::Select({.Position = Pose.Position, .Forward = Ahead.GetSafeNormal(), .HalfFieldOfView = Half}, Floor.People, MakeArrayView(Selected.GetData(), Selected.Num()));
+			Near.Append(TConstArrayView<int32>(Selected.GetData(), Count));
+		}
+	}
+
+	for (const int32 Index : Near)
+	{
+		const CrowdLayout::FPerson& Person = Floor.People[Index];
+		People[Index].Person = Index;
+		People[Index].StageYaw = FMath::FindDeltaAngleDegrees(Person.Facing, CrowdLayout::FacingStage(Person.Position.X, Person.Position.Z));
+	}
+
+	return People.FilterByPredicate([&](const CrowdContacts::FStanding& Each) {
+		return Algo::AnyOf(Near, [&](const int32 Index) {
+			return FVector::Dist2D(People[Index].Placement.GetLocation(), Each.Placement.GetLocation()) < ArmsReach;
+		});
+	});
 }
 
 /**
@@ -376,7 +425,7 @@ TArray<TArray<FTransform>> PosesOfEveryMotion(const Perihelion::CrowdContacts::F
  */
 static const TCHAR* NameOf(const Perihelion::EBodyPart Part)
 {
-	constexpr const TCHAR* Names[] = {TEXT("head"), TEXT("trunk"), TEXT("upper arm"), TEXT("forearm"), TEXT("hand"), TEXT("phone"), TEXT("leg")};
+	constexpr const TCHAR* Names[] = {TEXT("head"), TEXT("trunk"), TEXT("upper arm"), TEXT("forearm"), TEXT("hand"), TEXT("phone"), TEXT("leg"), TEXT("hair")};
 	static_assert(UE_ARRAY_COUNT(Names) == Perihelion::BodyPartCount);
 
 	return Names[static_cast<int32>(Part)];
@@ -387,7 +436,7 @@ static const TCHAR* NameOf(const Perihelion::EBodyPart Part)
  */
 static const TCHAR* NameOf(const Perihelion::CrowdContacts::EGroup Group)
 {
-	constexpr const TCHAR* Names[] = {TEXT("head"), TEXT("trunk"), TEXT("arm"), TEXT("hand"), TEXT("leg")};
+	constexpr const TCHAR* Names[] = {TEXT("head"), TEXT("trunk"), TEXT("arm"), TEXT("hand"), TEXT("leg"), TEXT("hair")};
 	static_assert(UE_ARRAY_COUNT(Names) == Perihelion::CrowdContacts::GroupCount);
 
 	return Names[static_cast<int32>(Group)];
@@ -407,7 +456,7 @@ void FCrowdContactsSpec::Define()
 
 	Describe(TEXT("The measure"), [this]() {
 		// What the bars miss, the other cases cannot see; what they take in beside the body, they cry over.
-		It(TEXT("lies along the skin and the cloth of every body: nineteen points in twenty within 3 cm"), [this]() {
+		It(TEXT("lies along the skin, the cloth and the hair of every body: nineteen points in twenty within 3 cm, of the hair within 3 more than it gives"), [this]() {
 			if (HasAnyErrors())
 			{
 				return;
@@ -422,28 +471,42 @@ void FCrowdContactsSpec::Define()
 				TArray<FPosedVolume> Posed;
 				Posed.SetNum(Volumes.Num());
 				BodyVolumes::Pose(Volumes, AtRest(Mesh), FTransform::Identity, Posed);
-				int32 Count = 0;
-				int32 Near = 0;
 
-				for (const FSkelMeshSection& Section : Mesh.GetImportedModel()->LODModels[0].Sections)
+				for (const bool bIsHair : {false, true})
 				{
-					const FName Slot = Mesh.GetMaterials()[Section.MaterialIndex].MaterialSlotName;
+					const double Within = 3.0 + (bIsHair ? BodyVolumes::HairGives : 0.0);
+					int32 Count = 0;
+					int32 Near = 0;
 
-					for (const FSoftSkinVertex& Vertex : Slot == TEXT("Skin") || Slot == TEXT("Clothes") ? MakeArrayView(Section.SoftVertices) : TConstArrayView<FSoftSkinVertex>())
+					for (const FSkelMeshSection& Section : Mesh.GetImportedModel()->LODModels[0].Sections)
 					{
-						double Out = UE_DOUBLE_BIG_NUMBER;
+						const FName Slot = Mesh.GetMaterials()[Section.MaterialIndex].MaterialSlotName;
 
-						for (const FPosedVolume& Volume : Posed)
+						if (bIsHair ? Slot != TEXT("Hair") && Slot != TEXT("Locks") : Slot != TEXT("Skin") && Slot != TEXT("Clothes"))
 						{
-							Out = FMath::Min(Out, BodyVolumes::Distance(Volume, FVector3f(Vertex.Position)));
+							continue;
 						}
 
-						++Count;
-						Near += Out < 3.0 ? 1 : 0;
-					}
-				}
+						for (const FSoftSkinVertex& Vertex : Section.SoftVertices)
+						{
+							double Out = UE_DOUBLE_BIG_NUMBER;
 
-				TestTrue(FString::Printf(TEXT("%s: %.1f%% of its points no farther out, over 95%%"), *Mesh.GetName(), 100.0 * Near / Count), Near > 0.95 * Count);
+							for (int32 Index = 0; Index < Posed.Num(); ++Index)
+							{
+								// The flesh is held to its own bars, which the hair's would hide a gap in.
+								if (bIsHair || Volumes[Index].Part != EBodyPart::Hair)
+								{
+									Out = FMath::Min(Out, BodyVolumes::Distance(Posed[Index], FVector3f(Vertex.Position)));
+								}
+							}
+
+							++Count;
+							Near += Out < Within ? 1 : 0;
+						}
+					}
+
+					TestTrue(FString::Printf(TEXT("%s: %.1f%% of the points of its %s within %.0f cm, over 95%%"), *Mesh.GetName(), 100.0 * Near / FMath::Max(1, Count), bIsHair ? TEXT("hair") : TEXT("body"), Within), Near >= 0.95 * Count);
+				}
 			}
 		});
 
@@ -529,6 +592,68 @@ void FCrowdContactsSpec::Define()
 			for (const CrowdContacts::FSelfMeeting& Meeting : MakeArrayView(Meetings).Left(12))
 			{
 				AddError(FString::Printf(TEXT("%s on track %d has %.1f cm of a %s in its %s at %.2f s"), *Crowd->Bodies[Meeting.Body].Mesh->GetName(), Meeting.Track, Meeting.Depth, NameOf(Meeting.First), NameOf(Meeting.Second), Meeting.Seconds));
+			}
+		});
+
+		// Whoever stands near a lens is drawn with more than their track's motion.
+		It(TEXT("passes through anybody else or themself as they look about, breathe and lean near a lens"), [this]() {
+			if (HasAnyErrors())
+			{
+				return;
+			}
+
+			const CrowdContacts::FBodies Bodies(*Crowd);
+			const TArray<CrowdContacts::FStanding> People = NearTheLenses();
+			const int32 Alive = static_cast<int32>(Algo::CountIf(People, [](const CrowdContacts::FStanding& Person) {
+				return Person.Person != INDEX_NONE;
+			}));
+			TestTrue(FString::Printf(TEXT("%d people near a lens, over 60"), Alive), Alive > 60);
+			const TArray<CrowdContacts::FMeeting> Meetings = CrowdContacts::Find(Bodies, People, {.Allowed = Touch, .MomentsPerSecond = 32});
+			TestEqual(TEXT("Parts of one person in another's"), Meetings.Num(), 0);
+
+			for (const CrowdContacts::FMeeting& Meeting : MakeArrayView(Meetings).Left(12))
+			{
+				AddError(FString::Printf(TEXT("Person %d's %s is %.1f cm in person %d's %s at %.2f s, at %s"), People[Meeting.First].Person, NameOf(Meeting.FirstGroup), Meeting.Depth, People[Meeting.Second].Person, NameOf(Meeting.SecondGroup), Meeting.Seconds,
+					*StageSpace::PlanPosition(FVector(Meeting.Where)).ToCompactString()));
+			}
+
+			TArray<CrowdContacts::FSelfMeeting> Deepest;
+			Deepest.SetNum(People.Num());
+
+			ParallelFor(People.Num(), [&](const int32 Index) {
+				const CrowdContacts::FStanding& Person = People[Index];
+
+				if (Person.Person == INDEX_NONE)
+				{
+					return;
+				}
+
+				const TArray<FBodyVolume>& Volumes = Bodies.Volumes(Person.Body, Person.bHoldsPhone);
+				const TUniquePtr<FCrowdPose> Poser = Bodies.Poser();
+				TArray<FTransform> Bones;
+				TArray<FPosedVolume> Posed;
+				Bones.SetNum(Bodies.BoneCount());
+				Posed.SetNum(Volumes.Num());
+
+				for (int32 Moment = 0; Moment < Score::LoopSeconds * 32.0; ++Moment)
+				{
+					Bodies.PoseAlive(*Poser, Person, Moment / 32.0, FCrowdState(), Bones);
+					BodyVolumes::Pose(Volumes, Bones, FTransform::Identity, Posed);
+
+					if (CrowdContacts::FSelfMeeting Here = CrowdContacts::Within(Volumes, Posed); Here.Depth > Deepest[Index].Depth)
+					{
+						Here.Seconds = static_cast<float>(Moment) / 32.0f;
+						Deepest[Index] = Here;
+					}
+				}
+			});
+
+			for (int32 Index = 0; Index < People.Num(); ++Index)
+			{
+				const CrowdContacts::FSelfMeeting& Here = Deepest[Index];
+				TestTrue(FString::Printf(TEXT("Person %d, body %d on track %d, has %.1f cm of a %s in their %s at %.2f s, at most %.1f"), People[Index].Person, People[Index].Body, People[Index].Track, Here.Depth, NameOf(Here.First), NameOf(Here.Second),
+							 Here.Seconds, Rest),
+					Here.Depth <= Rest);
 			}
 		});
 
@@ -722,15 +847,16 @@ void FCrowdContactsSpec::Define()
 				Bones.SetNum(Bodies.BoneCount());
 				Posed.SetNum(Volumes.Num());
 
-				for (int32 Moment = 0; Moment < Score::LoopSeconds * 16.0; ++Moment)
+				for (int32 Moment = 0; Moment < Score::LoopSeconds * CrowdContacts::MomentsPerSecond; ++Moment)
 				{
-					Bodies.Pose(*Poser, CrowdMotion::PoseAt(Character, Moment / 16.0, FCrowdState()), Character.bIsMirrored, Bones);
+					const double Seconds = static_cast<double>(Moment) / CrowdContacts::MomentsPerSecond;
+					Bodies.Pose(*Poser, CrowdMotion::PoseAt(Character, Seconds, FCrowdState()), Character.bIsMirrored, Bones);
 					BodyVolumes::Pose(Volumes, Bones, Person.Placement, Posed);
 
 					if (const HallContacts::FMeeting Here = Hall.Deepest(Posed, Faces[Index]); Here.Depth > Deepest[Index].Depth)
 					{
 						Deepest[Index] = Here;
-						Whens[Index] = Moment / 16.0;
+						Whens[Index] = Seconds;
 					}
 				}
 			});
@@ -762,15 +888,16 @@ void FCrowdContactsSpec::Define()
 			HallContacts::FMeeting AtDecks;
 			double When = 0.0;
 
-			for (int32 Moment = 0; Moment < Score::LoopSeconds * 16.0; ++Moment)
+			for (int32 Moment = 0; Moment < Score::LoopSeconds * CrowdContacts::MomentsPerSecond; ++Moment)
 			{
-				PosePerformer(*Poser, Performer->Mesh->GetRefSkeleton(), Moment / 16.0, Bones);
+				const double Seconds = static_cast<double>(Moment) / CrowdContacts::MomentsPerSecond;
+				PosePerformer(*Poser, Performer->Mesh->GetRefSkeleton(), Seconds, Bones);
 				BodyVolumes::Pose(Volumes, Bones, PerformerLayout::Root(), Posed);
 
 				if (const HallContacts::FMeeting Here = Booth.Deepest(Posed, AtBooth); Here.Depth > AtDecks.Depth)
 				{
 					AtDecks = Here;
-					When = Moment / 16.0;
+					When = Seconds;
 				}
 			}
 
