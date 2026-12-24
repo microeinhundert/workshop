@@ -6,6 +6,7 @@
 #include "Score.h"
 #include "Score/ScoreSteps.h"
 #include "Stage/Mirrors.h"
+#include "StrobeField.h"
 
 namespace Perihelion
 {
@@ -121,6 +122,15 @@ namespace Perihelion
 		}
 
 		/**
+		 * Whether an entry names a strobe: by its index, or by the row and the column it gives, the whole field where
+		 * it gives none.
+		 */
+		bool Names(const FPerihelionStrobe& Entry, const int32 Strobe)
+		{
+			return (!Entry.Index || *Entry.Index == Strobe) && (!Entry.Row || *Entry.Row == StrobeField::RowOf(Strobe)) && (!Entry.Column || *Entry.Column == StrobeField::ColumnOf(Strobe));
+		}
+
+		/**
 		 * Holds each truss entry's fields on the truss it names, skipping one outside the range.
 		 */
 		template <uint32 Count> void ProgramTrusses(TStaticArray<FPerihelionTrussParameters, Count>& Held, const TArray<FPerihelionTruss>& Entries)
@@ -178,6 +188,35 @@ namespace Perihelion
 		}
 	}
 
+	void FProgrammer::Program(const FPerihelionStrobes& Command, const double DeviceSeconds)
+	{
+		for (const FPerihelionStrobe& Entry : Command.Strobes)
+		{
+			for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+			{
+				if (!Names(Entry, Strobe))
+				{
+					continue;
+				}
+
+				Mirrors::Hold(Strobes[Strobe], Entry.Parameters);
+
+				if (Entry.Parameters.Mode)
+				{
+					StrobesStartedAt[Strobe] = DeviceSeconds;
+				}
+			}
+		}
+	}
+
+	void FProgrammer::OnClockSet(const double By)
+	{
+		for (double& StartedAt : StrobesStartedAt)
+		{
+			StartedAt += By;
+		}
+	}
+
 	void FProgrammer::Release(const EPerihelionChannel Channel)
 	{
 		switch (Channel)
@@ -195,6 +234,9 @@ namespace Perihelion
 			case EPerihelionChannel::Lasers:
 				Lasers = {};
 				return;
+			case EPerihelionChannel::Strobes:
+				Strobes = {};
+				return;
 		}
 	}
 
@@ -210,6 +252,8 @@ namespace Perihelion
 				return HoldsAny(Rails) || HoldsAny(Flown);
 			case EPerihelionChannel::Lasers:
 				return HoldsAny(Lasers);
+			case EPerihelionChannel::Strobes:
+				return HoldsAny(Strobes);
 		}
 
 		return false;
@@ -223,7 +267,7 @@ namespace Perihelion
 		return State;
 	}
 
-	FShowFrame FProgrammer::FrameOver(const FShowState& State) const
+	FShowFrame FProgrammer::FrameOver(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
 	{
 		FShowFrame Frame = Score::FrameFrom(State);
 
@@ -256,6 +300,13 @@ namespace Perihelion
 		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
 		{
 			Mirrors::LayOver(Lasers[Projector], Frame.Lasers[Projector]);
+		}
+
+		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+		{
+			Mirrors::LayOver(Strobes[Strobe], Frame.Strobes[Strobe]);
+
+			Frame.Strobes[Strobe].SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Frame.Strobes[Strobe].SinceStart + StoodSeconds;
 		}
 
 		return Frame;

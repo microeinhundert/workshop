@@ -286,8 +286,8 @@ export class RunFilesUnwritable extends Schema.TaggedError<
 
 /**
  * A programmer command names nothing to program, or names it twice: no Fixture (`--id`, or `--group` with or without
- * `--index`), no truss (`--rail` or `--flown`) or no laser projector (`--index`, or `--bank` and `--gap`), which the
- * stage would pass over or settle in silence.
+ * `--index`), no truss (`--rail` or `--flown`) or no laser projector (`--index`, or `--bank` and `--gap`), or a strobe
+ * by its `--index` beside a `--row` or a `--column`, which the stage would pass over, settle in silence or refuse.
  */
 export class ProgrammerTargetUnnamed extends Schema.TaggedError<
   ProgrammerTargetUnnamed,

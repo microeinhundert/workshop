@@ -9,6 +9,7 @@
 #include "PerihelionRelease.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStageState.h"
+#include "PerihelionStrobes.h"
 #include "PerihelionTransport.h"
 #include "PerihelionTrusses.h"
 #include "PerihelionViewCommand.h"
@@ -16,6 +17,7 @@
 #include "ShowFrame.h"
 #include "Stage/ConfettiMemory.h"
 #include "Stage/Programmer.h"
+#include "Stage/RoomLights.h"
 
 namespace Perihelion
 {
@@ -51,14 +53,15 @@ namespace Perihelion
 		void Release(const FPerihelionRelease& Command);
 
 		/**
-		 * Programs the fields of the show's state the command sets.
+		 * Programs the fields of the show's state the command sets. Whether the limit on flicker leaves out a flash of
+		 * what the desk is now asked for (`FPerihelionAnswer`).
 		 */
-		void SetShow(const FPerihelionShowParameters& Command);
+		bool SetShow(const FPerihelionShowParameters& Command);
 
 		/**
-		 * Programs the heads the command names, entry by entry.
+		 * Programs the heads the command names, entry by entry, and answers as `SetShow` does.
 		 */
-		void SetFixtures(const FPerihelionFixtures& Command);
+		bool SetFixtures(const FPerihelionFixtures& Command);
 
 		/**
 		 * Programs the rails and flown battens the command names, entry by entry.
@@ -69,6 +72,11 @@ namespace Perihelion
 		 * Programs the laser projectors the command names, entry by entry.
 		 */
 		void SetLasers(const FPerihelionLasers& Command);
+
+		/**
+		 * Programs the strobes the command names, entry by entry, and answers as `SetShow` does.
+		 */
+		bool SetStrobes(const FPerihelionStrobes& Command);
 
 		/**
 		 * Changes the View.
@@ -175,10 +183,26 @@ namespace Perihelion
 		FShowState ShowStateAt(double Seconds) const;
 
 		/**
-		 * Takes the heads' targets, the hoists' heights and the exposures at a moment: what playback and the programmer
-		 * ask of them.
+		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment of the show
+		 * and of the devices' clock, seconds: what playback and the programmer ask of them.
 		 */
-		void TargetAt(double Seconds);
+		void TargetAt(double Seconds, double DeviceSeconds);
+
+		/**
+		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
+		 */
+		FShowFrame AskedAt(double Seconds, double DeviceSeconds) const;
+
+		/**
+		 * Has the room's lights play the step that ends on a moment of the devices' clock, seconds, as the last targets
+		 * ask them.
+		 */
+		void PlayLights(double DeviceSeconds);
+
+		/**
+		 * Whether the limit on flicker leaves out a flash of what the desk is now asked for.
+		 */
+		bool IsFlickerLimited() const;
 
 		/**
 		 * Whether the show's moment moves with the mechanics' time: playing at a rate above 0.
@@ -231,6 +255,22 @@ namespace Perihelion
 		 * The heads' targets over the current step of the mechanics, sampled at its start; allocated once.
 		 */
 		TArray<FFixtureState> HeadTargets;
+
+		/**
+		 * The frame those targets are of; allocated once.
+		 */
+		TUniquePtr<FShowFrame> Asked;
+
+		/**
+		 * Every light that can flash the room, behind the limit on flicker.
+		 */
+		FRoomLights Lights;
+
+		/**
+		 * The devices' clock when the show last moved or was set to a moment, seconds: since then a flash of the score
+		 * runs on by itself.
+		 */
+		double StoodSince = 0.0;
 
 		/**
 		 * Where the rails, the flown battens and the baffles really hang.

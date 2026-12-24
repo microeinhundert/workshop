@@ -56,6 +56,8 @@ The failures an operation has are on the page [From TypeScript](<../../apps/docs
 - `RemoteCommandRefused` has its `field` (such as `Command.Fixtures[1].Index`) from the answer's own `field` key, never from the reason's words, checked against the key the guard's C++ writes; a 403 without the key is a `RemoteCallRefused`. A stage built from other C++ than the client knows can still refuse what the client checked.
 - `RemoteCallRefused` is any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow. The client follows no redirect and fails on one the same way, naming its status and target, and it tells `fetch` not to follow one, so a command is not carried to another host. An HTTP client the context gives that follows redirects itself (one built with `HttpClient.followRedirects`) does so before the client sees the answer: following one is the caller's choice, never the default.
 
+`setShow`, `setFixtures` and `setStrobes` answer a `StageAnswer`: `isFlickerLimited` says whether the stage's limit on flicker leaves out a flash of what it was asked for. The command is taken all the same.
+
 ### The version of the stage's API
 
 The client is built for one version, `STAGE_API_VERSION`, and takes no other, a higher one neither: the stage raises its version with every change a client would see, whether it adds, removes or renames, so no number says that a stage only adds to what the client knows.

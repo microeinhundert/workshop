@@ -9,10 +9,11 @@ import { PanDegrees, TiltDegrees } from '#src/shared/model/head-measures.ts';
 import { LaserIndex } from '#src/shared/model/lasers-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
+import { FlashRate, FlashSeconds, StrobeRow } from '#src/shared/model/strobes-command.ts';
 import { RailIndex } from '#src/shared/model/trusses-command.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
+import { accepted, againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
  * A level outside 0 to 1, built past its range check, as a caller that skips the schema could send one.
@@ -83,19 +84,32 @@ describe('Stage remote commands', () => {
               },
             ],
           });
+          yield* stageRemote.setStrobes({
+            strobes: [
+              {
+                parameters: {
+                  flashSeconds: FlashSeconds.make(0.04),
+                  intensity: Level.make(1),
+                  mode: 'flash',
+                  rate: FlashRate.make(2),
+                },
+                row: StrobeRow.make(0),
+              },
+            ],
+          });
           yield* stageRemote.release({
             channels: ['fixtures'],
           });
           yield* stageRemote.nextAct;
           yield* stageRemote.release({});
         });
-      }, accepted);
+      }, programmed(false));
 
       assert.deepStrictEqual(
         Array.map(requests, (request) => {
           return [request.verb, request.route];
         }),
-        Array.replicate(['PUT', '/remote/object/call'], 9),
+        Array.replicate(['PUT', '/remote/object/call'], 10),
       );
       const session = yield* sessionQuotes;
 
@@ -106,6 +120,7 @@ describe('Stage remote commands', () => {
         stageCallOf('SetFixtures', session.setFixtures),
         stageCallOf('SetTrusses', session.setTrusses),
         stageCallOf('SetLasers', session.setLasers),
+        stageCallOf('SetStrobes', session.setStrobes),
         stageCallOf('Release', session.releaseFixtures),
         stageCallOf('NextAct', session.nextAct),
         stageCallOf('Release', session.releaseAll),
@@ -130,7 +145,7 @@ describe('Stage remote commands', () => {
             },
           ],
         });
-      }, accepted);
+      }, programmed(false));
 
       const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Color": {"R": 0.25, "G": 0, "B": 1, "A": 1}}}}]}}');
 

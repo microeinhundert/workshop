@@ -257,6 +257,7 @@ namespace Perihelion::Score
 		State.Screens.MotifLevel = State.Cue.Level;
 		State.Effects = EffectsAt(Clock);
 		State.BafflesDown = BafflesDownAt(Clock.Beat);
+		State.RoofBeat = Clock.Beat;
 
 		return State;
 	}
@@ -290,6 +291,11 @@ namespace Perihelion::Score
 		for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
 		{
 			Frame.Lasers[Projector.Index] = LaserAt(State, Projector);
+		}
+
+		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+		{
+			Frame.Strobes[Strobe] = StrobeAt(State, Strobe);
 		}
 
 		return Frame;

@@ -2,12 +2,15 @@ import { Effect, Schema } from 'effect';
 
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
-import { sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
-import { WireNextAct, WireRelease } from '#src/shared/api/stage-wire.ts';
+import { readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
+import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import type { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import type { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import type { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import type { ShowParameters } from '#src/shared/model/show-parameters.ts';
+import type { StageFunction } from '#src/shared/model/stage-object.ts';
+import type { StrobesCommand } from '#src/shared/model/strobes-command.ts';
 import type { TrussesCommand } from '#src/shared/model/trusses-command.ts';
 
 /**
@@ -41,6 +44,31 @@ const encodeTrusses = Schema.encodeEffect(WireTrusses);
 const encodeLasers = Schema.encodeEffect(WireLasers);
 
 /**
+ * Writes a `SetStrobes` command as the stage actor takes it.
+ */
+const encodeStrobes = Schema.encodeEffect(WireStrobes);
+
+/**
+ * The answer of a command that programs lights which can flash the room.
+ */
+const decodeAnswer = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    ReturnValue: WireStageAnswer,
+  }),
+);
+
+/**
+ * Sends a command that programs lights which can flash the room and gives what the stage answers: whether its limit on
+ * flicker leaves out a flash of them.
+ */
+const programLights = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
+  const body = yield* sendCommand(stageConnection, functionName, encoding);
+  const answer = yield* readAnswer(functionName, decodeAnswer, body);
+
+  return answer.ReturnValue;
+});
+
+/**
  * Releases the channels it lists, or every channel, so playback plays them again (`Release`).
  */
 export const releaseOn = (stageConnection: StageConnection) => {
@@ -57,20 +85,20 @@ export const nextAct = Effect.fn('StageRemote.nextAct')(function* (stageConnecti
 });
 
 /**
- * Programs the show's state beside the Rig (`SetShow`).
+ * Programs the show's state beside the Rig (`SetShow`), and gives whether the stage plays it as asked.
  */
 export const setShowOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setShow')(function* (parameters: ShowParameters) {
-    yield* sendCommand(stageConnection, 'SetShow', encodeShow(parameters));
+    return yield* programLights(stageConnection, 'SetShow', encodeShow(parameters));
   });
 };
 
 /**
- * Programs the Fixtures it names (`SetFixtures`).
+ * Programs the Fixtures it names (`SetFixtures`), and gives whether the stage plays them as asked.
  */
 export const setFixturesOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setFixtures')(function* (command: FixturesCommand) {
-    yield* sendCommand(stageConnection, 'SetFixtures', encodeFixtures(command));
+    return yield* programLights(stageConnection, 'SetFixtures', encodeFixtures(command));
   });
 };
 
@@ -89,5 +117,15 @@ export const setTrussesOn = (stageConnection: StageConnection) => {
 export const setLasersOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setLasers')(function* (command: LasersCommand) {
     yield* sendCommand(stageConnection, 'SetLasers', encodeLasers(command));
+  });
+};
+
+/**
+ * Programs the strobes of the field under the roof it names (`SetStrobes`), and gives whether the stage plays them as
+ * asked.
+ */
+export const setStrobesOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setStrobes')(function* (command: StrobesCommand) {
+    return yield* programLights(stageConnection, 'SetStrobes', encodeStrobes(command));
   });
 };

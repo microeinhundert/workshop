@@ -459,24 +459,17 @@ void FHeadMechanicsSpec::Define()
 			Play(Desk, 1.5, 1.0 / 60.0);
 
 			TestEqual(TEXT("The transport held"), Desk.Seconds(), 10.0);
-			TestEqual(TEXT("The clock ran on with the world's time"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 11.5, 1e-6);
+			TestEqual(TEXT("The clock ran on with the world's time"), Desk.Frame().DeviceSeconds, 11.5, 1e-6);
 			TestTrue(TEXT("The desk shows something new while a held head strobes"), Desk.Revision() > Before);
 
 			Desk.SetTransport(TransportAt(10.0, true));
 			Play(Desk, 2.0, 1.0 / 60.0);
 
-			TestEqual(TEXT("The clock ran on with the show"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 13.5, 1e-6);
+			TestEqual(TEXT("The clock ran on with the show"), Desk.Frame().DeviceSeconds, 13.5, 1e-6);
 
 			Desk.SetTransport(TransportAt(30.0, false));
 
-			TestEqual(TEXT("A jump sets the clock to the moment"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 30.0, 1e-9);
-
-			FPerihelionFixtureParameters Steady;
-			Steady.ShutterMode = EPerihelionShutterMode::Steady;
-			Desk.SetFixtures(Programming(ApronHead, Steady));
-			Desk.Advance(FDesk::MechanicsStepSeconds);
-
-			TestEqual(TEXT("A steady shutter's clock, from the desk's next step on"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 0.0);
+			TestEqual(TEXT("A jump sets the clock to the moment"), Desk.Frame().DeviceSeconds, 30.0, 1e-9);
 		});
 
 		It(TEXT("stands still in a capture's hold, every head at the moment alike however long the world ran before the frame is read"), [this]() {
@@ -532,12 +525,12 @@ void FHeadMechanicsSpec::Define()
 				const FFixtureState& B = SlowFrame.Fixtures[Id];
 				const bool bIsAlike = A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Shutter == B.Shutter && A.ShutterMode == B.ShutterMode && A.StrobeRate == B.StrobeRate && A.ColorWheel == B.ColorWheel && A.Zoom == B.Zoom &&
 									  A.Iris == B.Iris && A.RotatingGobo == B.RotatingGobo && A.RotatingGoboAngle == B.RotatingGoboAngle && A.StaticGobo == B.StaticGobo && A.AnimationWheel == B.AnimationWheel &&
-									  A.AnimationWheelAngle == B.AnimationWheelAngle && A.Prism == B.Prism && A.PrismAngle == B.PrismAngle && A.PrismInsertion == B.PrismInsertion && A.StrobeSeconds == B.StrobeSeconds;
+									  A.AnimationWheelAngle == B.AnimationWheelAngle && A.Prism == B.Prism && A.PrismAngle == B.PrismAngle && A.PrismInsertion == B.PrismInsertion && A.Flashed == B.Flashed;
 
 				if (!bIsAlike)
 				{
-					AddError(FString::Printf(TEXT("Head %d differs: gobo %.6f / %.6f, prism %.6f / %.6f, wheel %.6f / %.6f, strobe clock %.6f / %.6f"), Id, A.RotatingGoboAngle, B.RotatingGoboAngle, A.PrismAngle, B.PrismAngle, A.AnimationWheelAngle,
-						B.AnimationWheelAngle, A.StrobeSeconds, B.StrobeSeconds));
+					AddError(FString::Printf(TEXT("Head %d differs: gobo %.6f / %.6f, prism %.6f / %.6f, wheel %.6f / %.6f, flash %.6f / %.6f"), Id, A.RotatingGoboAngle, B.RotatingGoboAngle, A.PrismAngle, B.PrismAngle, A.AnimationWheelAngle,
+						B.AnimationWheelAngle, A.Flashed, B.Flashed));
 
 					if (++Differing == 5)
 					{
@@ -546,7 +539,7 @@ void FHeadMechanicsSpec::Define()
 				}
 			}
 
-			TestEqual(TEXT("The strobe's clock is the moment, so the flash's phase is the moment's"), SlowFrame.Fixtures[ApronHead].StrobeSeconds, Moment, 1e-9);
+			TestEqual(TEXT("The strobe's clock is the moment, so the flash's phase is the moment's"), SlowFrame.DeviceSeconds, Moment, 1e-9);
 		});
 
 		It(TEXT("leaves a capture's hold when the transport is set, and runs on in the world's time again"), [this]() {
@@ -559,12 +552,12 @@ void FHeadMechanicsSpec::Define()
 			Desk.SetFixtures(Programming(ApronHead, Strobing));
 			Play(Desk, 1.5, 1.0 / 60.0);
 
-			TestEqual(TEXT("Frozen, the clock stands at the moment"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 10.0, 1e-9);
+			TestEqual(TEXT("Frozen, the clock stands at the moment"), Desk.Frame().DeviceSeconds, 10.0, 1e-9);
 
 			Desk.SetTransport(TransportAt(10.0, false));
 			Play(Desk, 1.5, 1.0 / 60.0);
 
-			TestEqual(TEXT("Held by the desk, the clock runs on with the world's time"), Desk.Frame().Fixtures[ApronHead].StrobeSeconds, 11.5, 1e-6);
+			TestEqual(TEXT("Held by the desk, the clock runs on with the world's time"), Desk.Frame().DeviceSeconds, 11.5, 1e-6);
 		});
 
 		It(TEXT("comes to rest, after which the desk shows nothing new while it is held"), [this]() {

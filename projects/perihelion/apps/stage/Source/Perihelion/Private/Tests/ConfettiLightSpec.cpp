@@ -68,7 +68,7 @@ void FConfettiLightSpec::Define()
 	});
 
 	It(TEXT("is the flames' while they burn, two rows to a flame"), [this]() {
-		TestTrue(TEXT("None at a moment without fire"), ConfettiLight::FiresOf(Score::FrameAt(40.0)).IsEmpty());
+		TestTrue(TEXT("None at a moment without fire or flash"), ConfettiLight::FiresOf(Score::FrameAt(20.0)).IsEmpty());
 		const TArray<FVector4f> Burning = ConfettiLight::FiresOf(Score::FrameAt(45.4));
 		TestTrue(FString::Printf(TEXT("As the drop's flames burn, %d rows"), Burning.Num()), Burning.Num() >= 2 && Burning.Num() % 2 == 0);
 
@@ -76,6 +76,26 @@ void FConfettiLightSpec::Define()
 		{
 			TestTrue(TEXT("Fire is warm and bright"), Burning[Row].X > 100.0f && Burning[Row].X > Burning[Row].Z);
 			TestTrue(TEXT("and burns over the stage's lip"), Burning[Row - 1].Y > 1.0f && Burning[Row - 1].Y < 12.0f);
+		}
+	});
+
+	It(TEXT("is the strobe field's in a flash, two rows to a light, marked as one that a bar throws"), [this]() {
+		FShowFrame Frame = Score::FrameAt(20.0);
+
+		for (FStrobeState& Strobe : Frame.Strobes)
+		{
+			Strobe.Intensity = 1.0;
+			Strobe.Flashed = 1.0;
+		}
+
+		const TArray<FVector4f> Flash = ConfettiLight::FiresOf(Frame);
+		TestEqual(TEXT("Rows, three lights to each of eight rows of strobes"), Flash.Num(), 2 * 3 * StrobeRowCount);
+
+		for (int32 Row = 0; Row + 1 < Flash.Num(); Row += 2)
+		{
+			TestEqual(TEXT("A strobe's"), Flash[Row].W, 1.0f);
+			TestTrue(TEXT("It hangs under the roof"), Flash[Row].Y > 23.0f && Flash[Row].Y < 24.0f);
+			TestTrue(TEXT("and is white and bright"), Flash[Row + 1].Y > 10000.0f && FMath::IsNearlyEqual(Flash[Row + 1].X, Flash[Row + 1].Z, 0.35f * Flash[Row + 1].Y));
 		}
 	});
 

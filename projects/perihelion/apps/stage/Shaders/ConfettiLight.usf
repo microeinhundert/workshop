@@ -4,6 +4,7 @@
 #include "/Project/Perihelion/ShowState.ush"
 #include "/Project/Perihelion/StageConfettiLasers.ush"
 #include "/Project/Perihelion/StageLed.ush"
+#include "/Project/Perihelion/StageStrobe.ush"
 
 /**
  * The passes that find what light there is in the air the confetti falls through (`FConfettiPass`), cell by cell of a
@@ -106,7 +107,8 @@ void Screens(uint Index : SV_DispatchThreadID)
 StructuredBuffer<float4> ShownRegions;
 
 /**
- * The flames and the fountains of sparks, two rows to a light: where it burns, metres on the plan, and its candela.
+ * The flames, the fountains of sparks and the strobes' flashes, two rows to a light: where it burns, metres on the
+ * plan, then 1 for a flash, whose light goes only where the strobe's bar throws it, and 0 for a fire; and its candela.
  */
 StructuredBuffer<float4> Fires;
 
@@ -267,7 +269,8 @@ void Near(int3 Cell : SV_DispatchThreadID)
 		const float3 To = Fires[2 * Fire].xyz - Point;
 		const float Squared = max(dot(To, To), 1.0);
 		const float3 Way = To / sqrt(Squared);
-		const float3 Lux = Fires[2 * Fire + 1].rgb / Squared;
+		const float Fan = Fires[2 * Fire].w > 0.0 ? StageStrobeFan(-Way) : 1.0;
+		const float3 Lux = Fires[2 * Fire + 1].rgb * Fan / Squared;
 		Mean += 0.25 * Lux;
 		Ways += 0.5 * float3x3(Lux.r * Way, Lux.g * Way, Lux.b * Way);
 	}

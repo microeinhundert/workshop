@@ -9,7 +9,14 @@ import { stageSources } from '#tests/helpers/stage-sources.ts';
 /**
  * The colours the guard declares, by their paths.
  */
-const COLOURS = ['SetShow.Command.Palette.Primary', 'SetShow.Command.Palette.Secondary', 'SetShow.Command.Cue.Cue.Gel', 'SetFixtures.Command.Fixtures[].Parameters.Color', 'SetLasers.Command.Lasers[].Parameters.Color'];
+const COLOURS = [
+  'SetShow.Command.Palette.Primary',
+  'SetShow.Command.Palette.Secondary',
+  'SetShow.Command.Cue.Cue.Gel',
+  'SetFixtures.Command.Fixtures[].Parameters.Color',
+  'SetLasers.Command.Lasers[].Parameters.Color',
+  'SetStrobes.Command.Strobes[].Parameters.Color',
+];
 
 /**
  * Changes of the guard's ranges as a change of the stage would make them: a constant, the moving head's personality, a

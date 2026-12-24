@@ -1,4 +1,21 @@
-import type { FixtureEntry, FixtureGroup, FixtureId, FixtureIndex, FlownIndex, FlownParameters, GapColumn, LaserBank, LaserEntry, LaserIndex, RailIndex, TrussesCommand } from '@microeinhundert/perihelion-remote-control';
+import type {
+  FixtureEntry,
+  FixtureGroup,
+  FixtureId,
+  FixtureIndex,
+  FlownIndex,
+  FlownParameters,
+  GapColumn,
+  LaserBank,
+  LaserEntry,
+  LaserIndex,
+  RailIndex,
+  StrobeColumn,
+  StrobeEntry,
+  StrobeIndex,
+  StrobeRow,
+  TrussesCommand,
+} from '@microeinhundert/perihelion-remote-control';
 import { Function, Option, Predicate, Record, Result } from 'effect';
 
 import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
@@ -27,6 +44,15 @@ export interface LaserTarget {
   readonly bank: Option.Option<LaserBank>;
   readonly gap: Option.Option<GapColumn>;
   readonly index: Option.Option<LaserIndex>;
+}
+
+/**
+ * The flags of `set-strobes` that name the strobes to program.
+ */
+export interface StrobeTarget {
+  readonly column: Option.Option<StrobeColumn>;
+  readonly index: Option.Option<StrobeIndex>;
+  readonly row: Option.Option<StrobeRow>;
 }
 
 /**
@@ -106,6 +132,30 @@ export const requireLaserEntry = (target: LaserTarget, parameters: LaserEntry['p
       message: 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both',
     }),
   );
+};
+
+/**
+ * The entry of `setStrobes` that programs the strobes the flags name with the parameters: one by its index, a row, a
+ * column, the one where they cross, or the whole field where the flags name none. Fails with `ProgrammerTargetUnnamed`
+ * where they name one by its index beside a row or a column, which the stage refuses.
+ */
+export const requireStrobeEntry = (target: StrobeTarget, parameters: StrobeEntry['parameters']): Result.Result<StrobeEntry, ProgrammerTargetUnnamed> => {
+  const isPlaced = Option.isSome(target.row) || Option.isSome(target.column);
+
+  if (Option.isSome(target.index) && isPlaced) {
+    return Result.fail(
+      ProgrammerTargetUnnamed.make({
+        message: 'Name the strobes to program one way: --index <0 to 55> for one, --row <0 to 7> and --column <0 to 6> for a row, a column or the one where they cross, or none of them for the whole field',
+      }),
+    );
+  }
+
+  return Result.succeed({
+    ...fieldOf('column', target.column),
+    ...fieldOf('index', target.index),
+    parameters,
+    ...fieldOf('row', target.row),
+  });
 };
 
 /**

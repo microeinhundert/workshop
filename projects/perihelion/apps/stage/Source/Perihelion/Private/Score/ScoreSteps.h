@@ -55,4 +55,9 @@ namespace Perihelion::Score
 	 * through dark so no figure is seen to turn into another.
 	 */
 	FLaserState LaserAt(const FShowState& State, const FLaserProjector& Projector);
+
+	/**
+	 * What a strobe of the field under the roof plays in a show state (`FShowState::RoofBeat`).
+	 */
+	FStrobeState StrobeAt(const FShowState& State, int32 Strobe);
 }

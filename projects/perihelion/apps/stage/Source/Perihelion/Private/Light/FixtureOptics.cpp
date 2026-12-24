@@ -100,20 +100,24 @@ namespace Perihelion::FixtureOptics
 		}
 
 		/**
-		 * The share of an exposure window from `From` to `To` that falls inside flashes of a length starting at the
-		 * moments `Start(k)` of the cycles of a rate.
+		 * The latest flash of a length that shows between two moments, of those that start at the moments `Start(k)`
+		 * of the cycles of a rate: how much of it one exposure catches at most, and when it began. Between two flashes
+		 * it is dark, and belongs to the one before.
 		 */
-		template <typename FStart> double FlashOverlap(const double From, const double To, const double Rate, const double Flash, const FStart& Start)
+		template <typename FStart> FFlash LatestFlash(const double From, const double To, const double Hertz, const double Flash, const FStart& Start)
 		{
-			double Lit = 0.0;
-
-			for (int64 Cycle = FMath::FloorToInt64(From * Rate) - 1; Cycle <= FMath::FloorToInt64(To * Rate); ++Cycle)
+			for (int64 Cycle = FMath::FloorToInt64(To * Hertz); Cycle >= FMath::FloorToInt64(From * Hertz) - 1; --Cycle)
 			{
 				const double Begins = Start(Cycle);
-				Lit += FMath::Max(0.0, FMath::Min(To, Begins + Flash) - FMath::Max(From, Begins));
+
+				if (Begins <= To)
+				{
+					const bool bIsShowing = Begins + Flash > From;
+					return {.Light = bIsShowing ? FMath::Min(Flash / ExposureSeconds, 1.0) : 0.0, .BeganAt = Begins};
+				}
 			}
 
-			return Lit / (To - From);
+			return {.Light = 0.0};
 		}
 
 		/**
@@ -192,30 +196,28 @@ namespace Perihelion::FixtureOptics
 		return Gobo <= 0 ? -1 : (bIsRotating ? 0 : 6) + Gobo - 1;
 	}
 
-	double StrobeLevel(const EShutterMode Mode, const double Rate, const int32 Head, const double StrobeSeconds)
+	FFlash FlashIn(const EShutterMode Mode, const double Rate, const int32 Head, const double Seconds, const double Span)
 	{
-		const double Hertz = FMath::Min(Rate, Personalities::Profile.FastestStrobe);
-
-		if (Mode == EShutterMode::Steady || Hertz <= 0.0)
+		if (Mode == EShutterMode::Steady || Rate <= 0.0)
 		{
-			return 1.0;
+			return FFlash();
 		}
 
-		const double From = StrobeSeconds - ExposureSeconds;
-		const double To = StrobeSeconds;
+		const double Hertz = 1.0 / FlashLimits::PeriodOf(FMath::Min(Rate, Personalities::Profile.FastestStrobe));
+		const double From = Seconds - Span;
 		const double Flash = FMath::Min(FlashSeconds, 0.5 / Hertz);
 
 		switch (Mode)
 		{
 			case EShutterMode::Strobe:
-				return FlashOverlap(From, To, Hertz, Flash, [Hertz](const int64 Cycle) {
+				return LatestFlash(From, Seconds, Hertz, Flash, [Hertz](const int64 Cycle) {
 					return static_cast<double>(Cycle) / Hertz;
 				});
 
 			case EShutterMode::RandomStrobe:
 				// Each cycle's flash at a moment of its own within it, drawn from a stream seeded by the head and the
 				// cycle, so a show time always flashes alike and heads flash apart.
-				return FlashOverlap(From, To, Hertz, Flash, [Hertz, Flash, Head](const int64 Cycle) {
+				return LatestFlash(From, Seconds, Hertz, Flash, [Hertz, Flash, Head](const int64 Cycle) {
 					const FRandomStream Stream(static_cast<int32>(HashCombineFast(GetTypeHash(Head), GetTypeHash(Cycle))));
 					return (static_cast<double>(Cycle) + Stream.GetFraction() * (1.0 - Flash * Hertz)) / Hertz;
 				});
@@ -223,14 +225,14 @@ namespace Perihelion::FixtureOptics
 			case EShutterMode::PulseClose:
 			case EShutterMode::PulseOpen:
 			{
-				// The mean of the sawtooth over the window: the shutter snaps open and closes over the period, or opens
+				// The mean of the sawtooth over the span: the shutter snaps open and closes over the period, or opens
 				// over it and snaps closed.
-				const double Opening = (SawtoothIntegral(To * Hertz) - SawtoothIntegral(From * Hertz)) / ((To - From) * Hertz);
-				return Mode == EShutterMode::PulseOpen ? Opening : 1.0 - Opening;
+				const double Opening = (SawtoothIntegral(Seconds * Hertz) - SawtoothIntegral(From * Hertz)) / (Span * Hertz);
+				return {.Light = Mode == EShutterMode::PulseOpen ? Opening : 1.0 - Opening, .BeganAt = FMath::FloorToDouble(Seconds * Hertz) / Hertz};
 			}
 
 			default:
-				return 1.0;
+				return FFlash();
 		}
 	}
 

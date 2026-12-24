@@ -89,12 +89,12 @@ curl -X PUT http://127.0.0.1:30010/remote/object/call -H 'Content-Type: applicat
   --data '{"objectPath":"/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage","functionName":"GetState","parameters":{}}'
 ```
 
-Remote Control calls the stage actor's own ten functions (`GetApi` names the API's version) and reads its state, and answers 403 to anything else, to a property write and to a command with a field it does not take or a number outside its range, naming the field (ADR 0037, `Source/Perihelion/Private/Stage/RemoteControlGuard.h`).
+Remote Control calls the stage actor's own eleven functions (`GetApi` names the API's version) and reads its state, and answers 403 to anything else, to a property write and to a command with a field it does not take or a number outside its range, naming the field (ADR 0037, `Source/Perihelion/Private/Stage/RemoteControlGuard.h`).
 
 - **Through the client.** `npm run unreal:remote -- <command>` (`-- <command> --help` lists a flag for every field):
   - `get-api` prints the API's version and the stage's own WebSocket messages, `get-state` prints the stage's state as JSON, and `watch` prints it each time the stage pushes it; every command but `get-api` and `info` refuses a stage whose API has another version than the client's, naming both: build the stage again and restart it;
   - `set-view --view crane`, `set-transport --time 16.25` and `next-act` move the View and the transport;
-  - `set-show`, `set-fixtures --group rails --dimmer 1 --rotating-gobo 2`, `set-trusses` and `set-lasers` program the desk, and `release` hands a channel back to playback;
+  - `set-show`, `set-fixtures --group rails --dimmer 1 --rotating-gobo 2`, `set-trusses`, `set-lasers` and `set-strobes` program the desk, and `release` hands a channel back to playback;
   - `get-property --property Seconds` reads the stage actor's state (`Seconds`, `View`, `ControlSource`, the only reads the guard allows; there is no property write), and `info` lists the routes.
 
   Code reaches the same through `@microeinhundert/perihelion-remote-control` (`packages/remote-control/`), whose `src/shared/model/stage-object.ts` names the actor (`PerihelionStage`) and its object path and whose `src/shared/api/*-wire.ts` translate its commands and the stage's state to and from the C++ structs' wire form.

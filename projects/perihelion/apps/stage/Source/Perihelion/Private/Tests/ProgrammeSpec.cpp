@@ -9,6 +9,7 @@
 #include "RigLights.h"
 #include "Score.h"
 #include "Score/KeyLight.h"
+#include "StrobeField.h"
 #include "Views.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -106,6 +107,16 @@ namespace
 		TArray<double> Rig;
 
 		/**
+		 * The strobe field's light at each step, a share of all its bars at full.
+		 */
+		TArray<double> Field;
+
+		/**
+		 * The room's light at each step: the rig's, a share of its heads at full, and the field's.
+		 */
+		TArray<double> Room;
+
+		/**
 		 * One head at one step.
 		 */
 		const FPlayedHead& At(const int32 Step, const int32 Head) const
@@ -160,6 +171,15 @@ namespace
 
 				Played.Palettes.Add({.Primary = Frame.Show.Palette.Primary, .Secondary = Frame.Show.Palette.Secondary});
 				Played.Rig.Add(Rig);
+				double Field = 0.0;
+
+				for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
+				{
+					Field += StrobeField::ShareOf(StrobeField::AskedOf(Frame.Strobes[Strobe])) * StrobeField::FlashIn(Frame.Strobes[Strobe], Strobe, DeskStep).Light;
+				}
+
+				Played.Field.Add(Field);
+				Played.Room.Add(Rig / FixtureCount + Field);
 			}
 
 			return Played;
@@ -476,7 +496,7 @@ namespace
 		{
 			const FRigFixture& Fixture = RigLayout::Fixtures()[Head];
 			const FFixtureState& State = Frame.Fixtures[Head];
-			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
+			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), State.FocusDistance);
 			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
 			const FVector ToCamera = Camera - Pose.Pivot;
 			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToCamera.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
@@ -509,7 +529,7 @@ namespace
 			}
 
 			const FFixtureState& State = Frame.Fixtures[Head];
-			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), 1.0, State.FocusDistance);
+			const RigLights::FHeadLight Light = RigLights::LightFor(State, FixtureOptics::ImageFor(State, Personalities::Profile), State.FocusDistance);
 			const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
 			const FVector ToFace = Face - Pose.Pivot;
 			const double OffAxis = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(ToFace.GetSafeNormal() | Pose.Beam, -1.0, 1.0)));
@@ -692,16 +712,59 @@ namespace
 			});
 
 			// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the
-			// picture, and warns of flashing that goes on for more than five seconds even within that; the rig fills
-			// the picture in most views, so its whole light is held to both.
-			It(TEXT("flashes three times at most in any second, and five at most in any five"), [this]() {
+			// picture, and warns of flashing that goes on for more than five seconds even within that; the rig and the
+			// strobe field fill the picture in most views, so each one's light and both together are held to both.
+			It(TEXT("flashes three times at most in any second, and five at most in any five, the heads, the strobe field and the two together"), [this]() {
 				const FPlayedLoop& Loop = PlayedLoop();
-				const TArray<int32> Flashes = FlashesOf(Loop.Rig, 0.1 * FMath::Max(Loop.Rig));
-				const int32 InOneSecond = MostWithin(Flashes, 1.0);
-				const int32 InFiveSeconds = MostWithin(Flashes, 5.0);
+				const TPair<const TCHAR*, const TArray<double>*> Rooms[] = {{TEXT("the heads"), &Loop.Rig}, {TEXT("the field"), &Loop.Field}, {TEXT("the room"), &Loop.Room}};
 
-				TestTrue(FString::Printf(TEXT("%d flashes in one second"), InOneSecond), InOneSecond <= 3);
-				TestTrue(FString::Printf(TEXT("%d flashes in five seconds"), InFiveSeconds), InFiveSeconds <= 5);
+				for (const auto& [Name, Light] : Rooms)
+				{
+					// The heads' light is a sum of all of them, the other two are shares of a system at full, and a
+					// tenth of that is a flash, as the desk's own limit counts it.
+					const double Swing = 0.1 * (Light == &Loop.Rig ? FMath::Max(*Light) : 1.0);
+					const TArray<int32> Flashes = FlashesOf(*Light, Swing);
+					const int32 InOneSecond = MostWithin(Flashes, 1.0);
+					const int32 InFiveSeconds = MostWithin(Flashes, 5.0);
+
+					TestTrue(FString::Printf(TEXT("%d flashes of %s in one second"), InOneSecond, Name), InOneSecond <= 3);
+					TestTrue(FString::Printf(TEXT("%d flashes of %s in five seconds"), InFiveSeconds, Name), InFiveSeconds <= 5);
+				}
+			});
+
+			It(TEXT("strikes the whole strobe field six times, on the drop's first three beats and three of the accents after it, and on no other"), [this]() {
+				const FPlayedLoop& Loop = PlayedLoop();
+				TArray<int32> Struck;
+
+				for (int32 Step = 1; Step < LoopSteps; ++Step)
+				{
+					// The weakest hit gives over a fifth of the field's full light, and a chase, which lights some of
+					// its strobes, stays under that.
+					if (Loop.Field[Step] >= 0.2 && Loop.Field[Step - 1] < 0.2)
+					{
+						Struck.Add(FMath::RoundToInt32(BeatAt(Step)));
+					}
+				}
+
+				TestEqual(TEXT("The beats"), Struck, TArray<int32>({96, 97, 98, 104, 112, 120}));
+			});
+
+			It(TEXT("keeps the strobe field dark in the opening, the breakdown, the drop's breath and the finale"), [this]() {
+				const TPair<double, double> DarkBeats[] = {{0.0, 83.9}, {93.0, 95.9}, {99.0, 103.9}, {105.0, 111.9}, {128.0, 192.0}};
+
+				for (int32 Step = 0; Step < LoopSteps; ++Step)
+				{
+					const double Beat = BeatAt(Step);
+					const bool bIsDark = Algo::AnyOf(DarkBeats, [Beat](const TPair<double, double>& Span) {
+						return Beat >= Span.Key && Beat <= Span.Value;
+					});
+
+					if (bIsDark && PlayedLoop().Field[Step] > 0.0)
+					{
+						AddError(FString::Printf(TEXT("The field gives %.3f of its light at beat %.2f"), PlayedLoop().Field[Step], Beat));
+						return;
+					}
+				}
 			});
 
 			It(TEXT("draws every look on black: at least half the rig is out at every moment but an accent's, and two thirds at the median"), [this]() {

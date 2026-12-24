@@ -12,7 +12,7 @@ namespace Perihelion
 		/**
 		 * Every channel, in the order `Release` lists them.
 		 */
-		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers};
+		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes};
 
 		/**
 		 * A moment wrapped into the score's loop.
@@ -55,8 +55,10 @@ namespace Perihelion
 	FDesk::FDesk()
 	{
 		HeadTargets.SetNum(FixtureCount);
-		TargetAt(Transport.Seconds);
+		Asked = MakeUnique<FShowFrame>();
+		TargetAt(Transport.Seconds, Transport.Seconds);
 		Heads.Settle(HeadTargets, Transport.Seconds);
+		PlayLights(Transport.Seconds);
 		Hoists.Settle(HoistHeights, HoistHeights, MechanicsStepSeconds);
 		Exposures.Settle(ExposuresAsked);
 	}
@@ -96,18 +98,22 @@ namespace Perihelion
 		++Changes;
 	}
 
-	void FDesk::SetShow(const FPerihelionShowParameters& Command)
+	bool FDesk::SetShow(const FPerihelionShowParameters& Command)
 	{
 		Programmer.Program(Command);
 		Retarget();
 		++Changes;
+
+		return IsFlickerLimited();
 	}
 
-	void FDesk::SetFixtures(const FPerihelionFixtures& Command)
+	bool FDesk::SetFixtures(const FPerihelionFixtures& Command)
 	{
 		Programmer.Program(Command);
 		Retarget();
 		++Changes;
+
+		return IsFlickerLimited();
 	}
 
 	void FDesk::SetTrusses(const FPerihelionTrusses& Command)
@@ -121,6 +127,15 @@ namespace Perihelion
 	{
 		Programmer.Program(Command);
 		++Changes;
+	}
+
+	bool FDesk::SetStrobes(const FPerihelionStrobes& Command)
+	{
+		Programmer.Program(Command, Heads.ClockAt(SinceStep));
+		Retarget();
+		++Changes;
+
+		return IsFlickerLimited();
 	}
 
 	void FDesk::SetView(const FPerihelionViewCommand& Command)
@@ -185,12 +200,20 @@ namespace Perihelion
 		// with the show, and each takes its nearest.
 		SinceStep += bIsShowMoving ? World * Transport.Rate : World;
 
+		if (SinceStep >= MechanicsStepSeconds)
+		{
+			Lights.StartFrame();
+		}
+
 		while (SinceStep >= MechanicsStepSeconds)
 		{
 			const bool bAreHeadsMoving = Heads.Run(HeadTargets);
 			const bool bAreExposuresMoving = Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
 			SinceStep -= MechanicsStepSeconds;
-			TargetAt(bIsShowMoving ? Wrapped(MomentOf(FMath::RoundToInt32((Transport.Seconds - SinceStep) * MechanicsStepsASecond))) : Transport.Seconds);
+			const double DeviceSeconds = Heads.ClockAt(0.0);
+			StoodSince = bIsShowMoving ? DeviceSeconds : StoodSince;
+			TargetAt(bIsShowMoving ? Wrapped(MomentOf(FMath::RoundToInt32((Transport.Seconds - SinceStep) * MechanicsStepsASecond))) : Transport.Seconds, DeviceSeconds);
+			PlayLights(DeviceSeconds);
 			// The hoists hang where they are asked to at the step's end, so the score's trusses keep up with it.
 			const bool bAreHoistsMoving = Hoists.Run(HoistHeights, MechanicsStepSeconds);
 			bIsRigMoving = bAreHeadsMoving || bAreHoistsMoving || bAreExposuresMoving;
@@ -201,9 +224,9 @@ namespace Perihelion
 			FollowConfetti();
 		}
 
-		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way and a shot an effect
-		// device fired change what the stage shows.
-		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bWereDevicesShowing))
+		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way, a strobe's flash and a
+		// shot an effect device fired change what the stage shows.
+		if (!bIsShowMoving && World > 0.0 && (bWasRigMoving || bIsRigMoving || bWereDevicesShowing || Lights.HasChanged()))
 		{
 			++Changes;
 		}
@@ -226,7 +249,7 @@ namespace Perihelion
 
 	FShowFrame FDesk::Targets() const
 	{
-		return Programmer.FrameOver(ShowStateAt(Transport.Seconds));
+		return AskedAt(Transport.Seconds, Heads.ClockAt(SinceStep));
 	}
 
 	FShowFrame FDesk::Frame() const
@@ -242,6 +265,7 @@ namespace Perihelion
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
 		Hoists.Show(Shown, SinceStep);
 		Exposures.Show(Shown, SinceStep);
+		Lights.Show(Shown);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
 
@@ -263,6 +287,7 @@ namespace Perihelion
 		const bool bHoldsFixtures = Programmer.Holds(EPerihelionChannel::Fixtures);
 		const bool bHoldsTrusses = Programmer.Holds(EPerihelionChannel::Trusses);
 		const bool bHoldsLasers = Programmer.Holds(EPerihelionChannel::Lasers);
+		const bool bHoldsStrobes = Programmer.Holds(EPerihelionChannel::Strobes);
 
 		FPerihelionStageState State;
 		State.Seconds = Transport.Seconds;
@@ -275,11 +300,13 @@ namespace Perihelion
 		State.Yaw = ViewCommand.Yaw;
 		State.Pitch = ViewCommand.Pitch;
 		State.Zoom = ViewCommand.Zoom;
-		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers);
+		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers || bHoldsStrobes);
 		State.ShowSource = SourceOf(bHoldsShow);
 		State.FixturesSource = SourceOf(bHoldsFixtures);
 		State.TrussesSource = SourceOf(bHoldsTrusses);
 		State.LasersSource = SourceOf(bHoldsLasers);
+		State.StrobesSource = SourceOf(bHoldsStrobes);
+		State.FlashesHeldBack = Lights.HeldBack();
 
 		return State;
 	}
@@ -292,16 +319,35 @@ namespace Perihelion
 		return Programmer.StateOver(Playback);
 	}
 
-	void FDesk::TargetAt(const double Seconds)
+	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds) const
 	{
-		const FShowFrame Asked = Programmer.FrameOver(ShowStateAt(Seconds));
-		HoistHeights = FHoistMechanics::HeightsOf(Asked);
-		ExposuresAsked = FExposureRides::AskedOf(Asked, WorkingLight);
+		return Programmer.FrameOver(ShowStateAt(Seconds), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0));
+	}
+
+	void FDesk::TargetAt(const double Seconds, const double DeviceSeconds)
+	{
+		*Asked = AskedAt(Seconds, DeviceSeconds);
+		HoistHeights = FHoistMechanics::HeightsOf(*Asked);
+		ExposuresAsked = FExposureRides::AskedOf(*Asked, WorkingLight);
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
-			HeadTargets[Id] = Asked.Fixtures[Id];
+			HeadTargets[Id] = Asked->Fixtures[Id];
 		}
+	}
+
+	void FDesk::PlayLights(const double DeviceSeconds)
+	{
+		const double Speed = IsShowMoving() ? Transport.Rate : 1.0;
+
+		Lights.Play(*Asked, {.DeviceSeconds = DeviceSeconds, .WorldSeconds = MechanicsStepSeconds / Speed, .DeviceSpeed = Speed});
+	}
+
+	bool FDesk::IsFlickerLimited() const
+	{
+		const double DeviceSeconds = Heads.ClockAt(SinceStep);
+
+		return Lights.WouldHoldBack(AskedAt(Transport.Seconds, DeviceSeconds), {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = IsShowMoving() ? Transport.Rate : 1.0});
 	}
 
 	bool FDesk::IsShowMoving() const
@@ -447,7 +493,21 @@ namespace Perihelion
 		const int32 Last = FMath::FloorToInt32(Transport.Seconds * MechanicsStepsASecond);
 		const int32 First = Last - FMath::RoundToInt32(PreRollSeconds * MechanicsStepsASecond);
 
-		TargetAt(Wrapped(MomentOf(First)));
+		// The programmer's flashes run on across the jump, and the limit on flicker goes on counting: a jump lifts
+		// neither. Frozen, the lights are those of the run-up alone, so a moment always looks the same.
+		Programmer.OnClockSet(Transport.Seconds - Heads.ClockAt(SinceStep));
+		StoodSince = Transport.Seconds;
+
+		if (bIsFrozen)
+		{
+			Lights = FRoomLights();
+		}
+		else
+		{
+			Lights.OnClockSet();
+		}
+
+		TargetAt(Wrapped(MomentOf(First)), MomentOf(First));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
 		Heads.Settle(HeadTargets, MomentOf(First));
 		Exposures.Settle(ExposuresAsked);
@@ -458,7 +518,20 @@ namespace Perihelion
 			HeightsBefore = HoistHeights;
 			Heads.Run(HeadTargets);
 			Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
-			TargetAt(Wrapped(MomentOf(Step)));
+			TargetAt(Wrapped(MomentOf(Step)), MomentOf(Step));
+
+			if (bIsFrozen)
+			{
+				Lights.StartFrame();
+				PlayLights(MomentOf(Step));
+			}
+		}
+
+		if (!bIsFrozen)
+		{
+			// The jump takes no time, so its lights come at once behind those shown before it.
+			Lights.StartFrame();
+			Lights.Play(*Asked, {.DeviceSeconds = MomentOf(Last)});
 		}
 
 		// The trusses hang where they are asked to at once, moving on with a show that plays: a hoist takes longer to a

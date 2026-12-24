@@ -2,6 +2,7 @@
 
 #include "ConfettiFall.h"
 #include "FixturePersonality.h"
+#include "Flash.h"
 #include "LaserBeams.h"
 #include "Score.h"
 #include "ShowFrame.h"
@@ -80,6 +81,37 @@ namespace Perihelion::CommandRanges
 		 * The jet mask with every jet's bit set.
 		 */
 		constexpr uint32 AllJets = (1U << JetCount) - 1U;
+
+		/**
+		 * The segments of a strobe's bar with every one's bit set.
+		 */
+		constexpr uint32 AllSegments = (1U << StrobeSegmentCount) - 1U;
+
+		/**
+		 * The shortest flash a strobe gives, seconds.
+		 */
+		constexpr double ShortestFlash = 0.007;
+
+		/**
+		 * The longest it gives, seconds.
+		 */
+		constexpr double LongestFlash = 0.65;
+
+		/**
+		 * The longest a flash is asked to die away over, seconds.
+		 */
+		constexpr double LongestTail = 1.0;
+
+		/**
+		 * The most beats a chase is asked to take over the strobe field, either way.
+		 */
+		constexpr double WidestSpread = 4.0;
+
+		/**
+		 * The largest share of the field a sparkle lights at once: under what counts as a flash of the room, so a
+		 * sparkle never meets the limit on flicker.
+		 */
+		constexpr double DensestSparkle = 0.05;
 
 		/**
 		 * The most pieces of confetti a shot throws, which is what the graphics card keeps room for.
@@ -232,6 +264,18 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Fill"), 0.0, 1.0),
 				Wrapped(TEXT("SetLasers.Command.Lasers[].Parameters.Phase")),
 				Ranged(TEXT("SetLasers.Command.Lasers[].Parameters.Level"), 0.0, 1.0),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Index"), 0.0, StrobeCount - 1.0),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Row"), 0.0, StrobeRowCount - 1.0),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Column"), 0.0, StrobeColumnCount - 1.0),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Intensity"), 0.0, 1.0),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Plates"), 0.0, 1.0),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Segments"), 0.0, AllSegments),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Rate"), 0.0, FlashLimits::MostASecond),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.FlashSeconds"), ShortestFlash, LongestFlash),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.TailSeconds"), 0.0, LongestTail),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.SpreadAlong"), -WidestSpread, WidestSpread),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.SpreadAcross"), -WidestSpread, WidestSpread),
+				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Density"), 0.0, DensestSparkle),
 			};
 
 			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed"), TEXT("Confetti")})
@@ -239,8 +283,8 @@ namespace Perihelion::CommandRanges
 				AddEffect(Table, FString::Printf(TEXT("SetShow.Command.Effects.%s"), Effect));
 			}
 
-			for (const TCHAR* const Color :
-				{TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetFixtures.Command.Fixtures[].Parameters.Color"), TEXT("SetLasers.Command.Lasers[].Parameters.Color")})
+			for (const TCHAR* const Color : {TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetFixtures.Command.Fixtures[].Parameters.Color"),
+					 TEXT("SetLasers.Command.Lasers[].Parameters.Color"), TEXT("SetStrobes.Command.Strobes[].Parameters.Color")})
 			{
 				AddColor(Table, Color);
 			}

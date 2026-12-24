@@ -4,6 +4,7 @@ import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import { LaserCue } from '#src/shared/model/show-parameters.ts';
+import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
 import { StageState } from '#src/shared/model/stage-state.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
@@ -59,7 +60,7 @@ export const WireLaserCue = Schema.Literals(['Sheet', 'Split', 'Off', 'Orbit']).
 /**
  * `EPerihelionChannel` by the names Remote Control reads and writes.
  */
-const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers']).transform(ProgrammerChannel.literals);
+const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes']).transform(ProgrammerChannel.literals);
 
 /**
  * `FPerihelionTransport`, the command of `SetTransport`.
@@ -107,6 +108,15 @@ export const WireViewCommand = ViewCommand.mapFields(
 );
 
 /**
+ * `FPerihelionAnswer`, what `SetShow`, `SetFixtures` and `SetStrobes` answer.
+ */
+export const WireStageAnswer = StageAnswer.pipe(
+  Schema.encodeKeys({
+    isFlickerLimited: 'bIsFlickerLimited',
+  }),
+);
+
+/**
  * `FPerihelionApi`, what `GetApi` answers.
  */
 export const WireStageApi = StageApi.pipe(
@@ -125,6 +135,7 @@ export const WireStageState = StageState.mapFields(
     fixturesSource: Function.constant(WireControlSource),
     lasersSource: Function.constant(WireControlSource),
     showSource: Function.constant(WireControlSource),
+    strobesSource: Function.constant(WireControlSource),
     trussesSource: Function.constant(WireControlSource),
     view: Function.constant(UnrealView),
   }),
@@ -134,12 +145,16 @@ export const WireStageState = StageState.mapFields(
     beat: 'Beat',
     controlSource: 'ControlSource',
     fixturesSource: 'FixturesSource',
+    flashesHeldBack: 'FlashesHeldBack',
     isPlaying: 'bIsPlaying',
     lasersSource: 'LasersSource',
+    mostFlashesASecond: 'MostFlashesASecond',
+    mostFlashesInFiveSeconds: 'MostFlashesInFiveSeconds',
     pitch: 'Pitch',
     rate: 'Rate',
     seconds: 'Seconds',
     showSource: 'ShowSource',
+    strobesSource: 'StrobesSource',
     tempo: 'Tempo',
     trussesSource: 'TrussesSource',
     view: 'View',

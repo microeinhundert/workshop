@@ -6,7 +6,7 @@ export { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 
 export { webSocketRemoteControlLayer } from '#src/shared/api/web-socket-remote-control.ts';
 
-export { ConfettiPieces, Degrees, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+export { ConfettiPieces, Degrees, FlashCount, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 
 export { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMode } from '#src/shared/model/fixture-parameters.ts';
 
@@ -49,6 +49,8 @@ export { ACT_COUNT, ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, P
 
 export { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, LaserCue, ScreenLook, ScreenMotif, ScreenState, ShowClock, ShowPalette, ShowParameters } from '#src/shared/model/show-parameters.ts';
 
+export { StageAnswer } from '#src/shared/model/stage-answer.ts';
+
 export { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';
 
 export { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, StageProperty } from '#src/shared/model/stage-object.ts';
@@ -58,6 +60,25 @@ export { StageState } from '#src/shared/model/stage-state.ts';
 export { StageTransport } from '#src/shared/model/stage-transport.ts';
 
 export { StageView } from '#src/shared/model/stage-view.ts';
+
+export {
+  ChaseSpread,
+  FlashRate,
+  FlashSeconds,
+  SparkleDensity,
+  STROBE_COLUMN_COUNT,
+  STROBE_COUNT,
+  STROBE_ROW_COUNT,
+  StrobeColumn,
+  StrobeEntry,
+  StrobeIndex,
+  StrobeMode,
+  StrobeParameters,
+  StrobeRow,
+  StrobesCommand,
+  StrobeSegments,
+  TailSeconds,
+} from '#src/shared/model/strobes-command.ts';
 
 export { FLOWN_BATTEN_COUNT, FlownEntry, FlownIndex, FlownParameters, RAIL_COUNT, RailEntry, RailIndex, RailParameters, TrussesCommand } from '#src/shared/model/trusses-command.ts';
 

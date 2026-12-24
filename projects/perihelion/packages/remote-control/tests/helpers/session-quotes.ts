@@ -10,17 +10,17 @@ export const readJson = (text: string) => {
 
 /**
  * The requests and answers `docs/remote-control.md` ("A session with the stage") quotes from a running stage behind its
- * guard (Unreal 5.9.0, 21 December 2026, from a run of 22 December `setLasers` of a stage of version 2 of the API,
- * which changed it, and from one of 23 December `api` of a stage of version 4), each verbatim, the answers as the
- * stage sent them with their whitespace taken out: `firstState` is `GetState` a third of a second after the start,
- * `statePush` the push a subscriber received at once, and the `…Refused` answers what the guard said to a field past
- * its range, a function of another class and a read of another property. The client is checked against what the engine
- * really took and answered.
+ * guard (Unreal 5.9.0, 21 December 2026; from a run of 22 December `setLasers` of a stage of version 2 of the API, and
+ * from one of 24 December `api`, `firstState`, `setStrobes` and `statePush` of a stage of version 5), each verbatim,
+ * the answers as the stage sent them with their whitespace taken out: `firstState` is `GetState` of a stage nobody has
+ * programmed yet, `statePush` the push a subscriber received at once, and the `…Refused` answers what the guard said to
+ * a field past its range, a function of another class and a read of another property. The client is checked against
+ * what the engine really took and answered.
  */
 const SESSION_TEXT = unindent`
   {
-    "api": {"ReturnValue":{"Version":4,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}},
-    "firstState": {"ReturnValue":{"Seconds":3.0712031155824659,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.551899979909261,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}},
+    "api": {"ReturnValue":{"Version":5,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}},
+    "firstState": {"ReturnValue":{"Seconds":3.1714164718985556,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.7656884733835856,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0}},
     "fixtureIndexRefused": {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.","field":"Command.Fixtures[1].Index"},
     "functionRefused": {"errorMessage":"K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."},
     "nextAct": {"Command": {}},
@@ -32,11 +32,12 @@ const SESSION_TEXT = unindent`
     "setFixtures": {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}}}]}},
     "setLasers": {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Circle"}, "Level": {"Level": 0.5}}}]}},
     "setShow": {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}}},
+    "setStrobes": {"Command": {"Strobes": [{"Row": {"Row": 0}, "Parameters": {"Intensity": {"Intensity": 1}, "Mode": {"Mode": "Flash"}, "Rate": {"Rate": 2}, "FlashSeconds": {"FlashSeconds": 0.04}}}]}},
     "setTransport": {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}},
     "setTrusses": {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}},
     "setTrussesAnswer": {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}},
     "setView": {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}},
-    "statePush": {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback"}}
+    "statePush": {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":25}}
   }
 `;
 
@@ -58,6 +59,7 @@ const SessionQuotes = Schema.Struct({
   setFixtures: Schema.Json,
   setLasers: Schema.Json,
   setShow: Schema.Json,
+  setStrobes: Schema.Json,
   setTransport: Schema.Json,
   setTrusses: Schema.Json,
   setTrussesAnswer: Schema.Json,

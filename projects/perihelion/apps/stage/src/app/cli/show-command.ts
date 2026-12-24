@@ -1,18 +1,12 @@
 import { ActIndex, Beat, ClockTempo, ConfettiPieces, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
-import { Array, Console, Effect, Option, Record, Schema } from 'effect';
+import { Array, Effect, Option, Record, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { colourFlag } from '#src/app/cli/colour-flag.ts';
-import { type ConnectionFlags, onStage, webSocketFlag } from '#src/app/cli/remote-connection.ts';
+import { given } from '#src/app/cli/given-flag.ts';
+import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
-
-/**
- * A field of the show's state as a flag gives it, none where the flag is not given.
- */
-const given = <Value, Encoded>(schema: Schema.Codec<Value, Encoded>) => {
-  return Schema.OptionFromOptionalKey(Schema.toType(schema));
-};
 
 /**
  * The firing of an effect at a show time.
@@ -171,10 +165,11 @@ const showOf = (flags: ShowFlagValues): typeof ShowFlags.Type => {
 const setShow = Effect.fn('setShow')(function* (flags: ShowFlagValues) {
   const parameters = yield* showParameters(showOf(flags)).pipe(Effect.orDie);
 
-  yield* onStage(flags.webSocket, (stageRemote) => {
+  const answer = yield* onStage(flags.webSocket, (stageRemote) => {
     return stageRemote.setShow(parameters);
   });
-  yield* Console.log('programmed the show');
+
+  yield* printProgrammed('show', answer);
 });
 
 /**

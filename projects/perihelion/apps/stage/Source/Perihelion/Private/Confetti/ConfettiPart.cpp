@@ -153,7 +153,7 @@ void UPerihelionConfettiPart::ShowLight(const FShowFrame& Frame, UPerihelionLigh
 		Fallen.SmokeOnLights = LetThrough ? LetThrough->GameThread_GetRenderTargetResource() : nullptr;
 		Fallen.Regions = ConfettiLight::RegionsOf(Frame);
 		Fallen.Fires = ConfettiLight::FiresOf(Frame);
-		Fallen.HallNits = JetLights::HallLight(JetLights::LitHeads(Frame));
+		Fallen.HallNits = JetLights::HallLight(JetLights::LitHeads(Frame)) + JetLights::RoofLight(Frame);
 		Fallen.Turbulence = Turbulence ? Turbulence->TextureReference.TextureReferenceRHI : nullptr;
 		Fallen.ShowScalars = ShowParameters::ScalarsOf(Frame.Show);
 		Fallen.Primary = Frame.Show.Palette.Primary;

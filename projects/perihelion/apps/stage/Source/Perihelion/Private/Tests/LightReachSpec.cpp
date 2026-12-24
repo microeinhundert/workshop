@@ -170,7 +170,7 @@ private:
 			It(TEXT("has room for a run of every stretch the lasers can draw, and below them a tile for every moving head"), [this]() {
 				using namespace LightReachLayout;
 				TestTrue(TEXT("The lasers' runs end above the heads' tiles"), ReachWidth / LaserSamples * HeadRows >= LaserProjectorCount * LaserBeams::MaximumStretches);
-				TestTrue(TEXT("The heads' tiles end in the texture"), ReachWidth / HeadSamples * ((ReachHeight - HeadRows) / HeadSamples) >= RigLayout::Fixtures().Num());
+				TestTrue(TEXT("The heads' tiles end in the texture"), ReachWidth / HeadSamples * ((StrobeRows - HeadRows) / HeadSamples) >= RigLayout::Fixtures().Num());
 				TestTrue(TEXT("Nothing met is farther than the hall is long"), NothingMet > 10.0 * 100.0 * VenueLayout::HallLength);
 			});
 		});

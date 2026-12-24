@@ -65,6 +65,12 @@ namespace Perihelion::ConfettiLight
 			Rows.Add(FVector4f(Fire.Candelas, 0.0f));
 		}
 
+		for (const SmokeAir::FSmokeLight& Flash : SmokeAir::FlashesOf(Frame, {}))
+		{
+			Rows.Add(FVector4f(Flash.Apex, 1.0f));
+			Rows.Add(FVector4f(Flash.Candelas, 0.0f));
+		}
+
 		return Rows;
 	}
 

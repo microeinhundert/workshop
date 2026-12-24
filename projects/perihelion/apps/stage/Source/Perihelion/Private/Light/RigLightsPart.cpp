@@ -163,7 +163,7 @@ namespace
 			case 10:
 				State.ShutterMode = EShutterMode::Strobe;
 				State.StrobeRate = 10.0;
-				State.StrobeSeconds = ShowSeconds;
+				State.Flashed = FixtureOptics::FlashIn(State.ShutterMode, State.StrobeRate, Index, ShowSeconds, FixtureOptics::ExposureSeconds).Light;
 				break;
 
 			case 11:
@@ -402,7 +402,7 @@ namespace
 		bool bIsSame = A.Pan == B.Pan && A.Tilt == B.Tilt && A.Dimmer == B.Dimmer && A.Shutter == B.Shutter && A.ShutterMode == B.ShutterMode && A.StrobeRate == B.StrobeRate && A.Cyan == B.Cyan && A.Magenta == B.Magenta && A.Yellow == B.Yellow &&
 					   A.Cto == B.Cto && A.ColorWheel == B.ColorWheel && A.Zoom == B.Zoom && A.FocusDistance == B.FocusDistance && A.Iris == B.Iris && A.LightFrost == B.LightFrost && A.HeavyFrost == B.HeavyFrost && A.RotatingGobo == B.RotatingGobo &&
 					   A.RotatingGoboAngle == B.RotatingGoboAngle && A.StaticGobo == B.StaticGobo && A.AnimationWheel == B.AnimationWheel && A.AnimationWheelAngle == B.AnimationWheelAngle && A.Prism == B.Prism && A.PrismInsertion == B.PrismInsertion &&
-					   A.PrismAngle == B.PrismAngle && A.FramingRotation == B.FramingRotation && A.StrobeSeconds == B.StrobeSeconds;
+					   A.PrismAngle == B.PrismAngle && A.FramingRotation == B.FramingRotation && A.Flashed == B.Flashed;
 
 		for (int32 Blade = 0; Blade < 4 && bIsSame; ++Blade)
 		{
@@ -670,7 +670,6 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		}
 
 		const double Throw = RigLights::ThrowFor(Pose);
-		const double Strobe = FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, State.StrobeSeconds);
 		FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Profile);
 		const bool bIsLit = RigLights::Output(State) >= RigLights::DarkOutput;
 		int32 Tile = INDEX_NONE;
@@ -692,7 +691,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 			Tiles.Release(Index);
 		}
 
-		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, Strobe, Throw);
+		const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, Throw);
 		RigLights::FHeadBeam& Beam = HeadBeams[Index];
 		Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light, Throw) : RigLights::FHeadBeam();
 		const BeamCut::FBeamCut Cut = Light.bIsLit ? BeamCut::CutBy(Plumes, Beam) : BeamCut::FBeamCut();

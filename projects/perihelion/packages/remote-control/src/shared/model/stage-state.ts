@@ -1,14 +1,14 @@
 import { Schema } from 'effect';
 
-import { Degrees, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { Degrees, FlashCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 import { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { ActIndex, Beat, Rate, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
 import { StageView } from '#src/shared/model/stage-view.ts';
 
 /**
  * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
- * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; and where
- * the values come from, overall and per channel.
+ * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
+ * values come from, overall and per channel; and the limit on flicker with how many flashes it has left out.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -23,11 +23,20 @@ export const StageState = Schema.Struct({
   fixturesSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds any value of any Fixture.',
   }),
+  flashesHeldBack: FlashCount.annotate({
+    description: 'How many flashes the limit on flicker has left out since the Stage started, those of one moment together as one.',
+  }),
   isPlaying: Schema.Boolean.annotate({
     description: 'Whether the transport plays.',
   }),
   lasersSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds any value of any laser projector.',
+  }),
+  mostFlashesASecond: FlashCount.annotate({
+    description: 'The most flashes of the room the Stage plays in any second, whatever it is asked for. No command changes it.',
+  }),
+  mostFlashesInFiveSeconds: FlashCount.annotate({
+    description: 'The most it plays in any five seconds. No command changes it.',
   }),
   pitch: PitchDegrees.annotate({
     description: 'The tilt added to the View, degrees.',
@@ -40,6 +49,9 @@ export const StageState = Schema.Struct({
   }),
   showSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds any value of the Show’s state.',
+  }),
+  strobesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any strobe.',
   }),
   tempo: Tempo.annotate({
     description: 'Beats per minute: the programmed clock’s where one is programmed, otherwise the Score’s 128 times the rate.',

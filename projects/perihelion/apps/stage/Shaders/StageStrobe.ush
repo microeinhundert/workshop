@@ -1,0 +1,134 @@
+#pragma once
+
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/StageStrobeLayout.ush"
+
+/**
+ * A strobe of the field under the roof: how its light spreads, and its face, a bar parted into segments between two
+ * plates of colour cells, each drawn as the share of the pixel it fills, so the face gives the same light however few
+ * pixels hold it. Lengths are metres, on the face from its middle.
+ */
+
+/**
+ * What of a strobe's face a pixel sees.
+ */
+struct FStageStrobeFace
+{
+	/**
+	 * The share of the pixel on the bar.
+	 */
+	float Bar;
+
+	/**
+	 * The share of the pixel on the bar's segments, without the dark seams between them.
+	 */
+	float Segments;
+
+	/**
+	 * The share of the pixel on segments of the bar that burn.
+	 */
+	float Lit;
+
+	/**
+	 * The light of the plates' cells in the pixel, relative to a plate's mean.
+	 */
+	float Cells;
+};
+
+/**
+ * The share of a pixel, by its middle and its width, that lies on a stretch as long as `Size` about the origin.
+ */
+float StageStrobeShare(float Middle, float Footprint, float Size)
+{
+	const float Width = max(Footprint, 0.0002);
+	const float First = max(Middle - 0.5 * Width, -0.5 * Size);
+	const float Last = min(Middle + 0.5 * Width, 0.5 * Size);
+
+	return saturate((Last - First) / Width);
+}
+
+/**
+ * What the pixel round a place sees of the face. `Segments` holds a bit for each segment that burns, the first at the
+ * face's left.
+ */
+FStageStrobeFace StageStrobeFace(float2 Place, float Footprint, float2 BarSize, float2 PlateSize, float PlateOffset, float CellPitch, float CellRadius, int Segments, int SegmentCount)
+{
+	const float Across = StageStrobeShare(Place.x, Footprint, BarSize.x);
+
+	// The segments: each a little shorter than its pitch, all of them their mean where a pixel holds more than one.
+	const float Pitch = BarSize.x / SegmentCount;
+	const float Gap = 0.0016;
+	const float Along = clamp(Place.x / Pitch + 0.5 * SegmentCount, 0.0, SegmentCount - 0.001);
+	const int Segment = int(Along);
+	const float Burns = float((uint(Segments) >> uint(Segment)) & 1);
+	const float Own = StageStrobeShare((frac(Along) - 0.5) * Pitch, Footprint, Pitch - Gap);
+	const float Mean = 1.0 - Gap / Pitch;
+	const float Resolved = PerihelionResolved(Footprint / Pitch);
+
+	FStageStrobeFace Face;
+	Face.Bar = Across * StageStrobeShare(Place.y, Footprint, BarSize.y);
+	Face.Segments = Face.Bar * lerp(Mean, Own, Resolved);
+	Face.Lit = Face.Bar * lerp(Mean * countbits(uint(Segments)) / SegmentCount, Own * Burns, Resolved);
+
+	// The plates' cells: a bright spot under each lens, all of them their mean where they are finer than the pixel.
+	const float2 Plate = float2(Place.x, abs(Place.y) - PlateOffset);
+	const float2 Counts = round(PlateSize / CellPitch);
+	const float2 Cell = (frac(Plate / PlateSize * Counts + 0.5 * Counts) - 0.5) * PlateSize / Counts;
+	const float Spot = 1.0 - smoothstep(CellRadius - 0.5 * Footprint - 0.0002, CellRadius + 0.5 * Footprint + 0.0002, length(Cell));
+	const float Fill = PI * Square(CellRadius) * Counts.x * Counts.y / (PlateSize.x * PlateSize.y);
+	const float OnPlate = StageStrobeShare(Plate.x, Footprint, PlateSize.x) * StageStrobeShare(Plate.y, Footprint, PlateSize.y);
+	Face.Cells = OnPlate * lerp(1.0, Spot / Fill, PerihelionResolved(Footprint / CellPitch));
+
+	return Face;
+}
+
+/**
+ * As much of a face's light as the picture holds, in its colour: the engine keeps the picture exposed and in half
+ * floats, whose largest value is 65,504, and a bar at full passes it where a View is opened far.
+ */
+float3 StageStrobeHeld(float3 Light)
+{
+	const float Most = 60000.0 / ResolvedView.PreExposure;
+
+	return Light * min(1.0, Most / max(max3(Light.x, Light.y, Light.z), 1.0));
+}
+
+/**
+ * The share of an axis' intensity left some degrees off it, by where half and a tenth of it are left.
+ */
+float StageStrobeFall(float Degrees, float Half, float Tenth)
+{
+	const float Steepness = log(log(10.0) / log(2.0)) / log(Tenth / Half);
+
+	return exp(-log(2.0) * pow(max(abs(Degrees), 0.001) / Half, Steepness));
+}
+
+/**
+ * The share of its axis' intensity that a source of a strobe has left along a direction of the stage plan, by where
+ * half and a tenth of it are left across the hall and along it.
+ */
+float StageStrobeFanOf(float3 Way, float Half[2], float Tenth[2])
+{
+	float Down;
+	float Toward;
+	sincos(radians(StrobeTilt), Toward, Down);
+	const float Ahead = dot(Way, float3(0.0, -Down, Toward));
+
+	if (Ahead <= 0.0)
+	{
+		return 0.0;
+	}
+
+	const float Across = degrees(atan(Way.x / Ahead));
+	const float Along = degrees(atan(dot(Way, float3(0.0, Toward, Down)) / Ahead));
+
+	return StageStrobeFall(Across, Half[0], Tenth[0]) * StageStrobeFall(Along, Half[1], Tenth[1]);
+}
+
+/**
+ * The share a strobe's bar has left along a direction of the stage plan.
+ */
+float StageStrobeFan(float3 Way)
+{
+	return StageStrobeFanOf(Way, StrobeBarHalf, StrobeBarTenth);
+}

@@ -75,4 +75,9 @@ namespace Perihelion::JetLights
 	 * LED wall's light together (`Shaders/StageWallLight.ush`).
 	 */
 	PERIHELION_API FLinearColor HallLight(TConstArrayView<FJetLight> Lit);
+
+	/**
+	 * What they scatter of the light the lamps under the roof show in a frame, alike.
+	 */
+	PERIHELION_API FLinearColor RoofLight(const FShowFrame& Frame);
 }

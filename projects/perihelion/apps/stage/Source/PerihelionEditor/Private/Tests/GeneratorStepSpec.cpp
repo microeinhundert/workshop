@@ -155,7 +155,8 @@ void FGeneratorStepSpec::Define()
 			const TArray<FString> Only = {TEXT("StageMap")};
 			const FString Planned = Names(Plan(Perihelion::GeneratorSteps::Registered(), Only));
 
-			TestEqual(TEXT("Plan"), Planned, FString(TEXT("ShowCollection,FixtureOptics,SmokeTargets,StageAir,Textures,Confetti,EffectMaterials,Materials,StageHaze,EffectSystems,FixtureBeams,Hall,LaserBeams,Motes,Props,StageSmoke,Venue,StageMap")));
+			TestEqual(TEXT("Plan"), Planned,
+				FString(TEXT("ShowCollection,FixtureOptics,SmokeTargets,StageAir,StrobeFans,Textures,Confetti,EffectMaterials,Materials,StageHaze,EffectSystems,FixtureBeams,Hall,LaserBeams,Motes,Props,StageSmoke,StrobeGlow,Venue,StageMap")));
 		});
 	});
 }

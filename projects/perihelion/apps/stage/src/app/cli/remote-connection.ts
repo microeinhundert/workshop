@@ -7,6 +7,7 @@ import {
   type RemoteCommandRefused,
   type RemoteControlUnreachable,
   type RemoteEndpoint,
+  type StageAnswer,
   StageEndpoint,
   StageRemote,
   StageState,
@@ -109,4 +110,16 @@ export const printState = Effect.fn('printState')(function* (state: StageState) 
   const line = yield* encodeState(state).pipe(Effect.orDie);
 
   yield* Console.log(line);
+});
+
+/**
+ * Prints that lights were programmed, by their name, and where the stage's limit on flicker leaves out flashes of
+ * them, that it does.
+ */
+export const printProgrammed = Effect.fn('printProgrammed')(function* (what: string, { isFlickerLimited }: StageAnswer) {
+  yield* Console.log(`programmed the ${what}`);
+
+  if (isFlickerLimited) {
+    yield* Console.log('the stage leaves out flashes of this, to keep to its limit on flicker (get-state prints it)');
+  }
 });

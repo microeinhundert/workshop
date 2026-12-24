@@ -1,0 +1,159 @@
+#pragma once
+
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/StageHaze.ush"
+#include "/Project/Perihelion/StageSmoke.ush"
+#include "/Project/Perihelion/StageStrobe.ush"
+#include "/Project/Perihelion/StageStrobeLayout.ush"
+
+/**
+ * The glow of the haze right before a strobe that shines. A lamp's light is strongest where it leaves it, and the haze
+ * there glows as one over the distance the eye looks past the lamp at: a hot core round the face that falls off into
+ * the hall. The volumetric fog works in cells metres long, so it takes a light's inverse square no further in than a
+ * cell (`GetFroxelGridDistanceBiasSqrAndSoftFadeDistance`) and leaves the core out. The glow is what it leaves out and
+ * no more, so the two together are the haze's light once. Lengths are metres on the stage plan.
+ */
+
+/**
+ * How large a face is as a source, half its width: nearer than that the light rises no more.
+ */
+static const float StageStrobeGlowSource = 0.12;
+
+/**
+ * The view ray of a pixel, and what stands along it.
+ */
+struct FStageStrobeSight
+{
+	/**
+	 * Where the camera is.
+	 */
+	float3 Camera;
+
+	/**
+	 * The way the ray runs, of unit length.
+	 */
+	float3 Direction;
+
+	/**
+	 * How far it runs to the first opaque surface.
+	 */
+	float SceneDistance;
+
+	/**
+	 * How far the fog's cells round the lamp reach, corner to corner.
+	 */
+	float FogCell;
+
+	/**
+	 * How dense the haze is (`StageHaze::Densities`).
+	 */
+	float3 Densities;
+
+	/**
+	 * Where in its stretch of the ray a sample lies, 0 to 1.
+	 */
+	float Jitter;
+
+	/**
+	 * What of the smoke machines' smoke stands along the ray.
+	 */
+	FStageSmokeRun SmokeInView;
+};
+
+/**
+ * How far a cell in which the fog takes a light's light reaches from corner to corner, metres, `Depth` centimetres
+ * before the camera: the engine traces the lights' shadows in cells twice the fog's on a side
+ * (`r.MegaLights.Volume.DownsampleMode`) and holds the inverse square at that length.
+ */
+float StageStrobeFogCell(float Depth)
+{
+	const float Cells = 2.0;
+	const float Near = max(Depth, 100.0);
+	const float3 Slices = ResolvedView.VolumetricFogGridZParams;
+	const float Far = (exp2((ComputeZSliceFromDepth(Slices, Near) + Cells) / Slices.z) - Slices.y) / Slices.x;
+	const float2 Wide = 2.0 * Near * Cells * ResolvedView.VolumetricFogInvGridSize.xy / float2(ResolvedView.ViewToClip[0][0], ResolvedView.ViewToClip[1][1]);
+
+	return 0.01 * length(float3(Wide, Far - Near));
+}
+
+/**
+ * What a lens makes of a bar that is finer than the picture's pixels, nits: a bright line some pixels wide that holds
+ * all of the bar's light. The picture is smoothed over several frames, and a line that covers a part of a pixel loses
+ * nearly all of its light in that, and with it the glare it throws round itself. `Bar` is the bar's intensity on its
+ * axis, linear colour times candela, `BarSize` its size across the hall and along it, metres. Where the bar is wider
+ * than some pixels its face is all there is to see.
+ */
+float3 StageStrobeFlare(float3 Face, float3 Bar, float2 BarSize, FStageStrobeSight Sight)
+{
+	float Down;
+	float Toward;
+	sincos(radians(StrobeTilt), Toward, Down);
+	const float Facing = -dot(float3(0.0, -Down, Toward), Sight.Direction);
+	const float Closest = dot(Face - Sight.Camera, Sight.Direction);
+	const float Pixel = 2.0 * Closest / (ResolvedView.ViewToClip[1][1] * ResolvedView.ViewSizeAndInvSize.y);
+	const float Fine = 1.0 - PerihelionResolved(Pixel / max(4.0 * BarSize.y * Facing, 1e-3));
+
+	// A little before the face, so its own body stands in no pixel's way.
+	if (Facing <= 0.02 || Closest <= 0.0 || Fine <= 0.0 || Sight.SceneDistance < Closest - 0.4)
+	{
+		return 0.0;
+	}
+
+	const float3 Off = Sight.Camera + Sight.Direction * Closest - Face;
+	const float3 Up = normalize(cross(Sight.Direction, float3(1.0, 0.0, 0.0)));
+	const float3 Side = cross(Up, Sight.Direction);
+	const float2 Widths = sqrt(float2(Square(BarSize.x), Square(BarSize.y * Facing)) / 12.0 + Square(1.2 * Pixel));
+	const float2 Place = float2(dot(Off, Side), dot(Off, Up)) / Widths;
+	const float Share = exp(-0.5 * dot(Place, Place)) / (2.0 * PI * Widths.x * Widths.y);
+	const float Kept = StageSmokeKept(Sight.SmokeInView, Closest) * StageHazeClear(Sight.Camera, Face, Sight.Densities);
+
+	return StageStrobeHeld(Bar * (Facing * Share * Fine * Kept));
+}
+
+/**
+ * The luminance of the glow before a face along a view ray, nits: `Bar` and `Plates` are the intensities of its two
+ * lights on their axis, linear colour times candela.
+ */
+float3 StageStrobeGlow(float3 Face, float3 Bar, float3 Plates, FStageStrobeSight Sight)
+{
+	const int Samples = 12;
+	const float Closest = dot(Face - Sight.Camera, Sight.Direction);
+	const float Height = max(length(Sight.Camera + Sight.Direction * Closest - Face), 0.02);
+
+	if (Height >= StrobeGlowReach)
+	{
+		return 0.0;
+	}
+
+	const float Half = sqrt(Square(StrobeGlowReach) - Square(Height));
+	const float First = max(Closest - Half, 0.0);
+	const float Last = min(Closest + Half, Sight.SceneDistance);
+
+	if (First >= Last)
+	{
+		return 0.0;
+	}
+
+	// The samples stand at equal angles about the face, which spreads them as the inverse square they add up.
+	const float FirstAngle = atan2(First - Closest, Height);
+	const float AngleSpan = atan2(Last - Closest, Height) - FirstAngle;
+	float3 Sum = 0.0;
+
+	for (int Index = 0; Index < Samples; ++Index)
+	{
+		const float FromClosest = Height * tan(FirstAngle + AngleSpan * (Index + Sight.Jitter) / Samples);
+		const float3 Point = Sight.Camera + Sight.Direction * (Closest + FromClosest);
+		const float3 FromFace = Point - Face;
+		const float Squared = dot(FromFace, FromFace);
+		const float3 Way = FromFace / sqrt(Squared);
+		const float3 Light = Bar * StageStrobeFan(Way) + Plates * StageStrobeFanOf(Way, StrobePlateHalf, StrobePlateTenth);
+		const float LeftOut = 1.0 / (Squared + Square(StageStrobeGlowSource)) - 1.0 / (Squared + Square(Sight.FogCell));
+		const float Edge = Square(1.0 - Squared / Square(StrobeGlowReach));
+		const float Kept = StageSmokeKept(Sight.SmokeInView, Closest + FromClosest);
+		Sum += Light * (LeftOut * Edge * Kept * Squared * StageHazePhase(dot(Way, -Sight.Direction)));
+	}
+
+	const float Haze = StageHazeMean(Face, Sight.Densities);
+
+	return Sum * (Haze * StageHazeClear(Sight.Camera, Face, Sight.Densities) * AngleSpan / (Samples * Height));
+}

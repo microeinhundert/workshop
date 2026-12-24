@@ -33,8 +33,16 @@ The building round everything else of the **Stage**: its roof and the **Rigging 
 _Avoid_: Arena, room, shell, venue (for the building alone)
 
 **Rigging grid**:
-The fifteen beams under the **Hall**'s main trusses that everything the **Show** flies hangs from. Its underside is the clear height, 24 m.
+The fifteen beams under the **Hall**'s main trusses that everything the **Show** flies hangs from, and the **Strobe field** with it. Its underside is the clear height, 24 m.
 _Avoid_: Ceiling, girders, truss grid
+
+**Strobe field**:
+The fifty-six **Strobes** under the **Rigging grid**, eight rows of seven over the whole audience, that the **Score** fires together, by row, by column or singly.
+_Avoid_: Strobe wall, blinders, matrix
+
+**Strobe**:
+One lamp of the **Strobe field**: a white bar of twelve segments between two plates of colour, on a fixed bracket. It is no **Fixture**: it has no **Pan**, no **Zoom** and no beam.
+_Avoid_: Strobe (for a **Fixture**'s flashing **Shutter**), blinder, flasher
 
 **Stand**:
 A run of seats along a side or the back of the **Hall**, on one level: a balcony, or the upper tier over each side's third fascia. It is built in bays of 8 m from aisle to aisle.
@@ -160,7 +168,7 @@ _Avoid_: Pre-position, preset, move in black (as a noun)
 
 **Accent**:
 A strike of light the **Score** places on one beat of the music and lets ring out: the few moments a **Show** may jump instead of fade.
-_Avoid_: Hit (outside the code), pulse, flash, strobe
+_Avoid_: Hit (outside the code), pulse, flash (which is a **Strobe**'s), strobe (a lamp)
 
 **Director**:
 What plays a **Show**: it follows the music, chooses the **Score** and sends the **Stage** each **Cue** as it falls due. It runs in the browser, where the track is chosen.
@@ -169,7 +177,7 @@ _Avoid_: Controller, console, operator
 ### The desk
 
 **Desk**:
-The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its four channels are the **Show**'s state, the **Fixtures**, the trusses and the lasers.
+The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its five channels are the **Show**'s state, the **Fixtures**, the trusses, the lasers and the **Strobes**.
 _Avoid_: Console, controller, mixer
 
 **Playback**:
@@ -201,8 +209,16 @@ A **Fixture**'s intensity: 0 (dark) to 1. The light goes by its square, so half 
 _Avoid_: Brightness, level
 
 **Shutter**:
-How far a **Fixture**'s shutter is open, 0 (closed) to 1 (open), and how it moves: steady, strobing, at random or in pulses, a strobe at 0 to 20 flashes a second.
-_Avoid_: Strobe (for the shutter as a whole), blackout
+How far a **Fixture**'s shutter is open, 0 (closed) to 1 (open), and how it moves: steady, strobing, at random or in pulses, a strobe at 0 to 20 flashes a second, of which the **Flicker limit** lets three pass.
+_Avoid_: Strobe (for the shutter as a whole, and the lamp of the **Strobe field**), blackout
+
+**Flash**:
+One rise and fall of a **Strobe**'s or a **Shutter**'s light, full at once and gone at once, or with a tail where the **Cue** asks for one.
+_Avoid_: Pulse, blink, hit (outside the code)
+
+**Flicker limit**:
+How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
+_Avoid_: Safety mode, epilepsy filter
 
 **Zoom**:
 The full angle of a **Fixture**'s beam: degrees, 5 to 55.

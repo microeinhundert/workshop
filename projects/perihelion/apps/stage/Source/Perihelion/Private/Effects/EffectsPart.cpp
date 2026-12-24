@@ -18,6 +18,7 @@
 #include "RigLights.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
+#include "StrobeField.h"
 
 namespace
 {
@@ -317,6 +318,7 @@ void UPerihelionEffectsPart::Shine(UPointLightComponent& Light, const double Flu
 void UPerihelionEffectsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 {
 	ShownDevices = Frame.Show.Effects.Devices;
+	FieldLumens = StrobeField::FluxOf(Frame.Strobes).GetLuminance();
 	ShowDevices();
 
 	const bool bShines = Algo::AnyOf(Frame.Fixtures, [](const Perihelion::FFixtureState& State) {
@@ -414,7 +416,7 @@ void UPerihelionEffectsPart::ShowDevices()
 
 	WritePlumes(bIsShown ? Devices : FEffectDevicesState());
 
-	double Lumens = 0.0;
+	double Lumens = FieldLumens;
 	for (const TArray<TObjectPtr<UPointLightComponent>>* const Lights : {&FlameLights, &SparkLights})
 	{
 		for (const UPointLightComponent* const Light : *Lights)

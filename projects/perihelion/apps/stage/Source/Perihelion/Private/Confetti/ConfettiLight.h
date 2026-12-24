@@ -43,7 +43,8 @@ namespace Perihelion::ConfettiLight
 	TArray<FRegion> RegionsOf(const FShowFrame& Frame);
 
 	/**
-	 * The flames and the fountains that burn in a frame, two rows to each: where its light comes from, and its candela.
+	 * The flames and the fountains that burn in a frame and the strobes' flashes, two rows to each: where its light
+	 * comes from, then 1 for a strobe's, which goes only where its bar throws it, and 0 for a fire's; and its candela.
 	 */
 	TArray<FVector4f> FiresOf(const FShowFrame& Frame);
 

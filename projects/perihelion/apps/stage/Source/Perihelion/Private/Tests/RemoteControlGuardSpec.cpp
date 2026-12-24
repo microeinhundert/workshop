@@ -204,7 +204,7 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("The engine's list"), GetDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Num(), 0);
 		});
 
-		It(TEXT("are the stage actor's own ten, and none of what it inherits"), [this]() {
+		It(TEXT("are the stage actor's own eleven, and none of what it inherits"), [this]() {
 			const APerihelionStage& Stage = *GetDefault<APerihelionStage>();
 			int32 Own = 0;
 
@@ -217,8 +217,8 @@ void FRemoteControlGuardSpec::Define()
 				}
 			}
 
-			TestEqual(TEXT("The stage's own functions"), Own, 10);
-			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 10);
+			TestEqual(TEXT("The stage's own functions"), Own, 11);
+			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 11);
 
 			for (const TCHAR* const Inherited : {TEXT("K2_DestroyActor"), TEXT("SetActorHiddenInGame"), TEXT("SetActorTickEnabled")})
 			{
@@ -331,6 +331,17 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3, \"Bank\": {\"Bank\": \"Wing\"}}]}}"), TEXT("Command.Lasers[0].Index is not read beside a Bank or a Gap"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Gaps\"}}, {\"Index\": 0, \"Gap\": {\"Gap\": 2}}]}}"), TEXT("Command.Lasers[1].Index is not read beside a Bank or a Gap"));
 			TestTaken(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0}, {\"Index\": 1, \"Bank\": {}}, {\"Gap\": {\"Gap\": 2}}, {\"Bank\": {\"Bank\": \"Low\"}}]}}"));
+		});
+
+		It(TEXT("take strobes by index, row, column or the whole field, and refuse an index beside a row or a column"), [this]() {
+			TestTaken(
+				TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": {\"Intensity\": 1}, \"Mode\": {\"Mode\": \"Flash\"}, \"Rate\": {\"Rate\": 3}, \"FlashSeconds\": {\"FlashSeconds\": 0.007}}}, "
+										 "{\"Row\": {\"Row\": 7}, \"Column\": {\"Column\": 6}}, {\"Index\": {\"Index\": 55}, \"Parameters\": {\"Segments\": {\"Segments\": 4095}, \"SpreadAlong\": {\"SpreadAlong\": -4}, \"Density\": {\"Density\": 0.05}}}]}}"));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Index\": {\"Index\": 3}, \"Row\": {\"Row\": 1}}]}}"), TEXT("Command.Strobes[0].Index is not read beside a Row or a Column"));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Row\": {\"Row\": 8}}]}}"), TEXT("Command.Strobes[0].Row is 8, outside 0 to 7."));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Rate\": {\"Rate\": 16}}}]}}"), TEXT("Command.Strobes[0].Parameters.Rate is 16, outside 0 to 3."));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"FlashSeconds\": {\"FlashSeconds\": 0}}}]}}"), TEXT("Command.Strobes[0].Parameters.FlashSeconds is 0, outside 0.007 to 0.65."));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Color\": {\"Color\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}]}}"), TEXT("Command.Strobes[0].Parameters.Color.R is 2"));
 		});
 
 		It(TEXT("refuse a number outside its field's range, naming the field"), [this]() {

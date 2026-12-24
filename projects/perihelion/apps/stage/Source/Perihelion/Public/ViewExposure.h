@@ -57,8 +57,9 @@ namespace Perihelion
 		inline constexpr double LeastEv100 = 3.5;
 
 		/**
-		 * The brightest any lens is drawn, nits: past every View's white by ten stops and more, and under what a half
-		 * float holds at the least exposure value, 65,504 × 2^3.5.
+		 * The brightest any head's lens is drawn, nits: past every View's white by ten stops and more, and under what a
+		 * half float holds at the least exposure value, 65,504 × 2^3.5. A strobe's bar is brighter and is drawn at what
+		 * the View's picture holds.
 		 */
 		inline constexpr double BrightestNits = 500000.0;
 

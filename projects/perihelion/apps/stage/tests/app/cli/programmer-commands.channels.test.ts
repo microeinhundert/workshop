@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Effect } from 'effect';
 
-import { againstStage } from '#tests/helpers/remote-stage.ts';
+import { againstStage, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -11,7 +11,7 @@ layer(NodeServices.layer, {
 })('The channels of set-fixtures', (it) => {
   it.effect('programs every channel of a moving head, each framing blade by its edge, its insertion and its angle', () => {
     return Effect.gen(function* () {
-      const { bodies } = yield* againstStage(
+      const { bodies, printed } = yield* againstStage(
         [
           'set-fixtures',
           '--group',
@@ -79,7 +79,7 @@ layer(NodeServices.layer, {
           '60',
         ],
         200,
-        {},
+        PLAYED_AS_ASKED,
       );
 
       const expected = yield* readJson(`{"Command": {"Fixtures": [{"Group": {"Group": "GapColumns"}, "Index": {"Index": 113}, "Parameters": {
@@ -95,18 +95,20 @@ layer(NodeServices.layer, {
       }}]}}`);
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetFixtures', expected)]);
+      assert.deepStrictEqual(printed, ['programmed the Fixtures']);
     });
   });
 
   it.effect('sets one part of a framing blade alone, keeping the other and each blade before it', () => {
     return Effect.gen(function* () {
-      const angled = yield* againstStage(['set-fixtures', '--id', '0', '--blade-left-angle', '12'], 200, {});
-      const inserted = yield* againstStage(['set-fixtures', '--id', '0', '--blade-right', '0.3'], 200, {});
+      const angled = yield* againstStage(['set-fixtures', '--id', '0', '--blade-left-angle', '12'], 200, PLAYED_AS_ASKED);
+      const inserted = yield* againstStage(['set-fixtures', '--id', '0', '--blade-right', '0.3'], 200, PLAYED_AS_ASKED);
       const leftAngled = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 0}, "Parameters": {"Framing": [{}, {}, {}, {"Angle": {"Angle": 12}}]}}]}}');
       const rightInserted = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 0}, "Parameters": {"Framing": [{}, {"Insertion": {"Insertion": 0.3}}]}}]}}');
 
       assert.deepStrictEqual(angled.bodies, [stageCallOf('SetFixtures', leftAngled)]);
       assert.deepStrictEqual(inserted.bodies, [stageCallOf('SetFixtures', rightInserted)]);
+      assert.deepStrictEqual(inserted.printed, ['programmed the Fixtures', 'programmed the Fixtures']);
     });
   });
 });
