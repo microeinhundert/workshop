@@ -31,7 +31,7 @@ The tracker holds the state, your context does not: after a compaction, read thi
 
 ## The hand-off
 
-- **A worktree and a branch per ticket**, cut from the integration branch's tip, so two agents never write the same files: start the agent with worktree isolation (`AGENTS.md`, "Worktree agents" and "The owner's Mac", which also says how many agents the machine carries). A change of a few lines in files no running agent touches may be made by a `worker` in the integration checkout, on the integration branch.
+- **A worktree and a branch per ticket**, cut from the integration branch's tip, so two agents never write the same files: start the agent with worktree isolation (`docs/agents/worktree-agents.md`, and `AGENTS.md`, "The owner's Mac", which says how many agents the machine carries). A change of a few lines in files no running agent touches may be made by a `worker` in the integration checkout, on the integration branch.
 - **A worktree is its agent's alone**, since the app refuses Edit and Write in it to every other agent. Reuse a kept worktree only by resuming the agent that made it (`SendMessage` to its id, which also works after the session restarted); a new agent gets a new worktree. A hand-off to another session passes branches, never worktrees, and says who removes the old ones.
 - **The brief points; it does not retell.** It names the ticket and the spec, the research notes and maps, the earlier commits that matter, and what the tracker cannot hold: the worktree and its branch, the scratchpad folder, what else runs on the machine, and for a `worker` the files or symbols.
 - **Write the hand-off down.** Comment on the ticket with the agent, its branch and its worktree as you start it, and again when it reports, so the tracker shows who holds which ticket.
@@ -55,6 +55,6 @@ The tracker holds the state, your context does not: after a compaction, read thi
 
 - **`implement-spec`, step 2.** Its exploration subagent is the `mapper` (the map comes back in its report: put it on the ticket) or the `researcher` (its note lives where the project keeps research, inside the repository).
 - **Step 3.** The pull request opens when the spec is built, as "Work tracking" says, and no draft after the first merge.
-- **Step 4.** The implementer is a `builder` or a `worker`. It brings a worktree to the integration tip by a fast-forward or a new branch on the tip ("Worktree agents", step 1), since a reset is refused, and it follows `tdd` as `AGENTS.md` adapts it for an agent with no user to ask.
+- **Step 4.** The implementer is a `builder` or a `worker`. It brings a worktree to the integration tip by a fast-forward or a new branch on the tip (`docs/agents/worktree-agents.md`, step 1), since a reset is refused, and it follows `tdd` as `AGENTS.md` adapts it for an agent with no user to ask.
 - **Step 5.** There is no merger subagent: the merge is yours, since the review and the gates meet there.
 - **Step 7, and `code-review` wherever a skill names it.** It is Claude Code's own skill of that name, run once on the whole; the `tdd` skill's refactoring happens on its findings.
