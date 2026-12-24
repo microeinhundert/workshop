@@ -4,6 +4,7 @@
 #include "/Project/Perihelion/PerihelionCommon.ush"
 #include "/Project/Perihelion/StageHaze.ush"
 #include "/Project/Perihelion/StageSmoke.ush"
+#include "/Project/Perihelion/StageSmokeKept.ush"
 
 /**
  * The light of one stretch of a laser's figure (`Perihelion::LaserBeams`), as a camera sees it. A stretch is a wedge of
@@ -410,7 +411,8 @@ float StageLaserScattered(FStageLaserSight Sight, Texture3D Air, SamplerState Ai
 	const float Pixel = Sight.PixelAngle * length(Point - Sight.Camera);
 	const float Footprint = sqrt(Pixel * length(float2(Pixel / max(Slant, 0.005), Path)));
 	const float Haze = StageHazeMean(Plan, Sight.HazeDensities) * StageHazeFolds(Air, AirSampler, Plan, Sight.Seconds, Footprint, Sight.Mist);
-	return (Haze + StageLaserSmoke(Sight, Point, Path)) * StageHazePhase(dot(Point / max(FromAperture, 1e-3), -Sight.Direction)) * exp(-Sight.BeamExtinction * FromAperture) * StageLaserClear(Sight, Point);
+	const float Phase = StageHazePhase(dot(Point / max(FromAperture, 1e-3), -Sight.Direction));
+	return (Haze * Phase + StageLaserSmoke(Sight, Point, Path) * StageSmokeThrows(Phase, Sight.bHasSmoke ? Sight.SmokeInView.End : 1.0, StageSmokeStrays())) * exp(-Sight.BeamExtinction * FromAperture) * StageLaserClear(Sight, Point);
 }
 
 /**

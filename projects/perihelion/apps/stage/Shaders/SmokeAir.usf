@@ -203,19 +203,25 @@ void Fill(int3 Thread : SV_DispatchThreadID)
 }
 
 /**
- * What a ray has met of the smoke so far, as the marks of its run are set.
+ * The most stretches of smoke one ray is followed through.
+ */
+static const int MostStretches = 192;
+
+/**
+ * The stretches the thread's ray has gone through: from where, to where, and the share of its light that still passes
+ * there.
+ */
+static float3 Stretches[MostStretches];
+
+/**
+ * What a ray has met of the smoke so far.
  */
 struct FTrace
 {
 	/**
-	 * The run as far as the ray has come.
+	 * How many of `Stretches` it has gone through.
 	 */
-	FStageSmokeRun Run;
-
-	/**
-	 * How many of its marks are set.
-	 */
-	int Marked;
+	int Crossed;
 
 	/**
 	 * The share of the light that still passes.
@@ -229,53 +235,60 @@ struct FTrace
 FTrace NewTrace()
 {
 	FTrace Trace;
-	Trace.Run = StageSmokeNone();
-	Trace.Marked = 0;
+	Trace.Crossed = 0;
 	Trace.Kept = 1.0;
 	return Trace;
 }
 
 /**
- * The ray's record once it has gone on through a stretch of smoke, from one distance to another, that lets a share of
- * the light through.
+ * The ray's record once it has gone on through a stretch, from one distance to another, that lets a share of the light
+ * through.
  */
 FTrace Followed(FTrace Trace, float From, float To, float Through)
 {
 	FTrace On = Trace;
-	const float Kept = Trace.Kept * Through;
 
-	if (Through >= 0.99999)
+	if (Through < 0.99999 && Trace.Crossed < MostStretches)
 	{
-		return On;
+		On.Kept = Trace.Kept * Through;
+		Stretches[Trace.Crossed] = float3(From, To, On.Kept);
+		On.Crossed = Trace.Crossed + 1;
 	}
 
-	if (On.Run.End >= 1.0)
-	{
-		On.Run.Near = From;
-	}
-
-	for (int Mark = On.Marked; Mark < SmokeMarks && Kept <= SmokeMarkLevels[Mark]; ++Mark)
-	{
-		On.Run.Marks[Mark] = lerp(From, To, saturate((Trace.Kept - SmokeMarkLevels[Mark]) / max(Trace.Kept - Kept, 1e-5)));
-		On.Marked = Mark + 1;
-	}
-
-	On.Run.Far = To;
-	On.Run.End = Kept;
-	On.Kept = Kept;
 	return On;
 }
 
 /**
- * The run of a ray that has come to its end: a mark its light never fell to stands at the end.
+ * The run of a ray that has come to its end.
  */
 FStageSmokeRun Finished(FTrace Trace)
 {
-	FStageSmokeRun Run = Trace.Run;
+	FStageSmokeRun Run = StageSmokeNone();
 
-	for (int Mark = Trace.Marked; Mark < SmokeMarks; ++Mark)
+	if (Trace.Crossed == 0)
 	{
-		Run.Marks[Mark] = Run.Far;
+		return Run;
+	}
+
+	Run.Near = Stretches[0].x;
+	Run.Far = Stretches[Trace.Crossed - 1].y;
+	Run.Marks = Run.Far;
+	Run.End = Trace.Kept;
+	float Before = 1.0;
+	int Mark = 0;
+
+	for (int Index = 0; Index < Trace.Crossed && Mark < SmokeMarks; ++Index)
+	{
+		const float3 Stretch = Stretches[Index];
+
+		while (Mark < SmokeMarks && Stretch.z <= 1.0 - SmokeMarkShares[Mark] * (1.0 - Run.End))
+		{
+			const float Level = 1.0 - SmokeMarkShares[Mark] * (1.0 - Run.End);
+			Run.Marks[Mark] = lerp(Stretch.x, Stretch.y, saturate((Before - Level) / max(Before - Stretch.z, 1e-6)));
+			++Mark;
+		}
+
+		Before = Stretch.z;
 	}
 
 	return Run;
@@ -964,13 +977,12 @@ void See(int2 Block : SV_DispatchThreadID)
 	const float3 Direction = Ray.Direction;
 	const float2 Span = Ray.Span;
 	const float Jitter = InterleavedGradientNoise(Block + 0.5, PrimaryView.StateFrameIndexMod8);
-	const int MostLooks = 192;
 	float Distance = Span.x;
 	float3 Light = 0.0;
 	float Opened = 0.0;
 	FTrace Trace = NewTrace();
 
-	for (int Look = 0; Look < MostLooks && Distance < Span.y && Trace.Kept > 0.01; ++Look)
+	for (int Look = 0; Look < MostStretches && Distance < Span.y && Trace.Kept > 0.01; ++Look)
 	{
 		const float3 Here = Camera + Direction * Distance;
 		const float WideHere = SmokeVolume.SampleLevel(EdgeSampler, StageSmokeInAir(Here), 0.0).y;
@@ -1081,14 +1093,16 @@ void Refine(int2 Pixel : SV_DispatchThreadID)
 		Sum += Weight;
 		Kept += Weight * Run.End;
 
-		// The marks of rays side by side lie near one another; a ray that meets no smoke has none to blend.
-		if (Run.End < 1.0)
+		// The marks of rays side by side lie near one another, and count by how much smoke they mark.
+		const float Marked = Weight * (1.0 - Run.End);
+
+		if (Marked > 0.0)
 		{
-			Blended.Near += Weight * Run.Near;
-			Blended.Far += Weight * Run.Far;
-			Blended.Marks += Weight * Run.Marks;
-			Blended.Open += Weight * Run.Open;
-			Smoky += Weight;
+			Blended.Near += Marked * Run.Near;
+			Blended.Far += Marked * Run.Far;
+			Blended.Marks += Marked * Run.Marks;
+			Blended.Open += Marked * Run.Open;
+			Smoky += Marked;
 		}
 	}
 

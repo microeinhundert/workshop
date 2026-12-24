@@ -1,0 +1,79 @@
+#pragma once
+
+/**
+ * What the smoke along a camera's or a light's ray does with light, by how much of the ray's still passes.
+ *
+ * How much passes between the places where the smoke's looks marked it (`FStageSmokeRun`) runs along
+ * one smooth curve through the marks. What the light loses is what the smoke shows of it, so a curve with a corner at a
+ * mark would show as an edge in every beam, where the smoke has none. The C++ compiles this text too (`SmokeKeptSpec`),
+ * so it uses only what both languages have.
+ */
+
+/**
+ * How many places a curve runs through: where the smoke begins, its marks (`SmokeMarks`) and where it ends.
+ */
+static const int StageSmokePlaces = 6;
+
+/**
+ * How steeply the curve passes a place, from how steeply the ways before and after it fall: their harmonic mean, so
+ * that it never swings past a mark.
+ */
+float StageSmokeSteepness(float Before, float After)
+{
+	const float Both = Before + After;
+	return Before * After <= 0.0 ? 0.0 : 2.0 * Before * After / Both;
+}
+
+/**
+ * How steeply the light falls from one place to the next.
+ */
+float StageSmokeFall(float Places[6], float Levels[6], int From)
+{
+	return (Levels[From + 1] - Levels[From]) / max(Places[From + 1] - Places[From], 1e-3);
+}
+
+/**
+ * The share that passes at a distance, from the shares at the places, each as far as the last or further.
+ */
+float StageSmokeKeptAlong(float Places[6], float Levels[6], float Distance)
+{
+	if (Distance <= Places[0])
+	{
+		return Levels[0];
+	}
+
+	int From = 0;
+
+	while (From < StageSmokePlaces - 1 && Distance >= Places[From + 1])
+	{
+		++From;
+	}
+
+	if (From >= StageSmokePlaces - 1)
+	{
+		return Levels[StageSmokePlaces - 1];
+	}
+
+	// The smoke's own edges are soft: its light begins and ends to fall from nothing.
+	const float Here = StageSmokeFall(Places, Levels, From);
+	const float First = From > 0 ? StageSmokeSteepness(StageSmokeFall(Places, Levels, max(From - 1, 0)), Here) : 0.0;
+	const float Last = From < StageSmokePlaces - 2 ? StageSmokeSteepness(Here, StageSmokeFall(Places, Levels, min(From + 1, StageSmokePlaces - 2))) : 0.0;
+	const float Span = max(Places[From + 1] - Places[From], 1e-3);
+	const float Share = saturate((Distance - Places[From]) / Span);
+	const float Rest = 1.0 - Share;
+	return Levels[From] * Rest * Rest * (1.0 + 2.0 * Share) + Levels[From + 1] * Share * Share * (3.0 - 2.0 * Share) + Span * Share * Rest * (First * Rest - Last * Share);
+}
+
+/**
+ * How much of a beam's light the smoke throws toward an eye, per steradian, from how much of it a single droplet throws
+ * that way (`StageHazePhase`) and from the share of the eye's ray that passes the smoke. A droplet throws most light on
+ * nearly as it came, so thin smoke before a light glares; but where the smoke hides what is behind it, light has met
+ * many droplets on its way out and leaves evenly, lit from the back or from the front. Half of what falls on such smoke
+ * comes back at once and the rest goes on in it (`Spread`). The eye's ray fades by every droplet it meets and the beam
+ * by the light that strays alone (`StageSmokeStrays`), which would count that light up to twice.
+ */
+float StageSmokeThrows(float Droplet, float Kept, float Strays)
+{
+	const float Even = 0.5 * (1.0 + Strays) * 0.07957747;
+	return lerp(Even, Droplet, saturate(Kept));
+}

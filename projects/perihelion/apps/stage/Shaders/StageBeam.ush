@@ -5,6 +5,7 @@
 #include "/Project/Perihelion/StageLens.ush"
 #include "/Project/Perihelion/StageOptics.ush"
 #include "/Project/Perihelion/StageSmoke.ush"
+#include "/Project/Perihelion/StageSmokeKept.ush"
 
 /**
  * A moving head's shaft in the haze: the light its beam scatters toward the camera, integrated along the view ray where
@@ -455,10 +456,10 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		const float Crossed = InWay * exp(-BeamExtinction * (length(FromApex) - Start) * 0.01) * lerp(1.0, Cut.z, smoothstep(Cut.x, Cut.y, Along));
 
 		const float Seen = exp(-Before - 0.005 * (FromCamera - Span.x) * (Hazes[0] + Haze));
-		const float3 Shone = Phase * Crossed * Seen * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, Pick);
+		const float3 Shone = Crossed * Seen * StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanHalfAngle, Pick);
 
-		Sum += Scattering * Kept * Shone;
-		InSmoke += Stopped * Shone / (dot(FromApex, FromApex) * 1e-4);
+		Sum += Scattering * Kept * Phase * Shone;
+		InSmoke += Stopped * StageSmokeThrows(Phase, SmokeInView.End, StageSmokeStrays()) * Shone / (dot(FromApex, FromApex) * 1e-4);
 	}
 
 	// Each sample stands for (angle span / samples) of the inverse-square integral, whose density is 1 / Height: in

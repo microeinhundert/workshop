@@ -94,6 +94,67 @@ static TPair<double, double> SliceAt(const TConstArrayView<Perihelion::SmokePlum
 }
 
 /**
+ * How far a class's young jet, from half a metre to three, departs from a straight-sided cone: the root mean square of
+ * how far its edge lies from the straight line nearest it, as a share of the jet's own width there, over its upper side
+ * or its lower one.
+ */
+static double UnevennessOf(const Perihelion::SmokeMachines::EKind Kind, const double Side)
+{
+	using namespace Perihelion;
+	const SmokeMachines::FMachine Machine = MachineOf(Kind);
+	const TArray<SmokePlume::FPuff> Puffs = SmokePlume::PuffsOf(Machine, 0, BurstOf(3.0, 8.0));
+	TArray<FVector2D> Edge;
+
+	for (double Metres = 0.5; Metres <= 3.0; Metres += 0.05)
+	{
+		const SmokePlume::FStation Station = StationAt(Kind, Metres);
+		const FVector Middle = Station.Ahead * Machine.Ahead() + Station.Up * FVector::YAxisVector;
+		const FVector Out = Side * (FMath::Sqrt(1.0 - FMath::Square(Station.Rise)) * FVector::YAxisVector - Station.Rise * Machine.Ahead());
+		double Densest = 0.0;
+
+		for (double Off = -2.0 * Station.Radius; Off <= 2.0 * Station.Radius; Off += 0.05 * Station.Radius)
+		{
+			Densest = FMath::Max(Densest, SmokePlume::ExtinctionAt(Puffs, Middle + Off * Out));
+		}
+
+		double Reach = 4.0 * Station.Radius;
+
+		while (Reach > -Station.Radius && SmokePlume::ExtinctionAt(Puffs, Middle + Reach * Out) < Densest * FMath::Exp(-2.0))
+		{
+			Reach -= 0.01 * Station.Radius;
+		}
+
+		Edge.Add(FVector2D(Metres, Reach));
+	}
+
+	FVector2D Mean = FVector2D::ZeroVector;
+
+	for (const FVector2D& Point : Edge)
+	{
+		Mean += Point / Edge.Num();
+	}
+
+	double Along = 0.0;
+	double Both = 0.0;
+
+	for (const FVector2D& Point : Edge)
+	{
+		Along += FMath::Square(Point.X - Mean.X);
+		Both += (Point.X - Mean.X) * (Point.Y - Mean.Y);
+	}
+
+	double Squares = 0.0;
+
+	for (const FVector2D& Point : Edge)
+	{
+		const double Straight = Mean.Y + Both / Along * (Point.X - Mean.X);
+		Squares += FMath::Square((Point.Y - Straight) / Straight) / Edge.Num();
+	}
+
+	return FMath::Sqrt(Squares);
+}
+
+/**
  * The extinction of the densest puff.
  */
 static double DensestOf(const TConstArrayView<Perihelion::SmokePlume::FPuff> Puffs)
@@ -255,6 +316,14 @@ void FSmokePlumeSpec::Define()
 	});
 
 	Describe(TEXT("The bed"), [this]() {
+		It(TEXT("leaves the machine rolled up on every side: its edge swings in and out by a seventh of its width and more"), [this]() {
+			for (const double Side : {1.0, -1.0})
+			{
+				const double Unevenness = UnevennessOf(EKind::FogMachine, Side);
+				TestTrue(FString::Printf(TEXT("%s, %.0f %%"), Side > 0.0 ? TEXT("Over it") : TEXT("Under it"), 100.0 * Unevenness), Unevenness > 0.14 && Unevenness < 0.4);
+			}
+		});
+
 		It(TEXT("runs across the stage before its warmth lifts it: the fan's twelve metres and more, the plain machine's eight"), [this]() {
 			for (const auto& [Kind, Least] : {TPair<EKind, double>(EKind::FanGenerator, 12.0), TPair<EKind, double>(EKind::FogMachine, 8.0)})
 			{
