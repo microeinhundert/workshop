@@ -160,17 +160,18 @@ namespace Perihelion::PerformerCast
 			}
 
 			/**
-			 * The aim that rests the tip of a hand's middle finger on a point of the desk, the finger's own thickness
-			 * above it, the fingers nearly straight and the thumb held up off the desk; the pose's hand is left at it.
+			 * The aim that rests the tip of a hand's middle finger on a point of the desk, the bone half a finger's
+			 * thickness above it, centimetres, the fingers nearly straight and the thumb held up off the desk; the
+			 * pose's hand is left at it.
 			 */
-			FHandAim Touch(FPoseBuilder& Pose, const int32 Side, const FVector& Point, const FVector& Fingers) const
+			FHandAim Touch(FPoseBuilder& Pose, const int32 Side, const FVector& Point, const double Above, const FVector& Fingers) const
 			{
 				FHandAim Aim = {.Target = Point, .Pole = Pole(Side), .Fingers = Fingers, .Palm = -Axes.Up, .Grip = {.Curl = 12.0, .Spread = 2.0, .ThumbLift = 18.0}};
 				AimHand(Pose, Side, Aim);
 				const int32(&Middle)[3] = Rig.Fingers[Side][2];
 				// A finger's last bone is its last joint, and the tip most of the last but one's length past it.
 				const FVector Tip = Pose.Where(Middle[2]) + 0.8 * (Pose.Where(Middle[2]) - Pose.Where(Middle[1]));
-				Aim.Target += Point + Axes.Up * 1.4 - Tip;
+				Aim.Target += Point + Axes.Up * Above - Tip;
 				AimHand(Pose, Side, Aim);
 
 				return Aim;
@@ -182,7 +183,7 @@ namespace Perihelion::PerformerCast
 			void OnJog(FPoseBuilder& Pose, const double Beat, const bool bIsNudging) const
 			{
 				const double Nudge = bIsNudging ? 0.2 * FMath::Sin(UE_TWO_PI * Beat / 2.0) : 0.0;
-				Touch(Pose, 0, Jog + (Axes.Forward * 0.35 + Axes.Left * Nudge) * JogRadius, Axes.Forward - 0.2 * Axes.Up + 0.2 * Out(0));
+				Touch(Pose, 0, Jog + (Axes.Forward * 0.35 + Axes.Left * Nudge) * JogRadius, 1.0, Axes.Forward - 0.2 * Axes.Up + 0.2 * Out(0));
 			}
 
 			/**
@@ -191,7 +192,7 @@ namespace Perihelion::PerformerCast
 			 */
 			FHandAim OnCap(FPoseBuilder& Pose, const FVector& Cap, const double Offset) const
 			{
-				return Touch(Pose, 1, Cap + Axes.Forward * Offset, Axes.Forward - 0.35 * Axes.Up - 0.6 * Out(1));
+				return Touch(Pose, 1, Cap + Axes.Forward * Offset, 1.4, Axes.Forward - 0.35 * Axes.Up - 0.6 * Out(1));
 			}
 
 			/**
