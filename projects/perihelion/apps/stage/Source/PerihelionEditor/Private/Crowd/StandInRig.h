@@ -142,12 +142,13 @@ namespace Perihelion
 	void HandFrames(const FPoseBuilder& Rest, const FStandInRig& Rig, const FBodyAxes& Axes, FQuat (&Out)[2]);
 
 	/**
-	 * How a hand holds its fingers, from the hand at rest in the reference pose, which hangs half closed.
+	 * How a hand holds its fingers: the four from straight out, the thumb from where the reference pose has it.
 	 */
 	struct FGrip
 	{
 		/**
-		 * How far the four fingers close toward the palm, degrees at each joint; below 0 they open.
+		 * How far the four fingers close toward the palm, degrees at the knuckle and at the joint beyond it, and two
+		 * thirds of it at the last: a hand that hangs loose closes by about 20, a fist by 88.
 		 */
 		double Curl = 0.0;
 
@@ -163,9 +164,21 @@ namespace Perihelion
 		double Little = 0.0;
 
 		/**
-		 * How far the fingers spread, degrees from each to the next.
+		 * How much more the index finger closes than the others, degrees; far below 0 it points.
+		 */
+		double Index = 0.0;
+
+		/**
+		 * How far the fingers spread, degrees from each to the next: 0 lays them side by side, as a hand that nobody
+		 * thinks about holds them, and 8 is a hand flung open.
 		 */
 		double Spread = 0.0;
+
+		/**
+		 * How much farther the little finger lies from the others, to go round the edge of what they lie behind,
+		 * degrees.
+		 */
+		double LittleAside = 0.0;
 
 		/**
 		 * How far the thumb closes over the palm, degrees at each joint.
@@ -179,13 +192,18 @@ namespace Perihelion
 	};
 
 	/**
+	 * A grip a share of the way from one to another.
+	 */
+	FGrip Between(const FGrip& From, const FGrip& To, double Share);
+
+	/**
 	 * How a hand holds a phone (`CrowdAssets::PhoneInHand`): three fingers flat behind it, the little finger round one
 	 * edge and the thumb over the other.
 	 */
-	inline constexpr FGrip PhoneGrip{.Curl = -25.0, .Little = 18.0, .Thumb = 18.0, .ThumbLift = 24.0};
+	inline constexpr FGrip PhoneGrip{.Curl = 0.0, .Little = 18.0, .Spread = 3.0, .LittleAside = 11.0, .Thumb = 18.0, .ThumbLift = 24.0};
 
 	/**
-	 * Closes and spreads a hand's fingers from where the reference pose holds them.
+	 * Closes and spreads the fingers of a hand that holds them as the reference pose does.
 	 */
 	void HoldFingers(FPoseBuilder& Pose, const FStandInRig& Rig, int32 Side, const FGrip& Grip);
 

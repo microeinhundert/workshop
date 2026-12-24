@@ -9,6 +9,18 @@
 
 namespace Perihelion
 {
+	FGrip Between(const FGrip& From, const FGrip& To, const double Share)
+	{
+		return {.Curl = FMath::Lerp(From.Curl, To.Curl, Share),
+			.Roll = FMath::Lerp(From.Roll, To.Roll, Share),
+			.Little = FMath::Lerp(From.Little, To.Little, Share),
+			.Index = FMath::Lerp(From.Index, To.Index, Share),
+			.Spread = FMath::Lerp(From.Spread, To.Spread, Share),
+			.LittleAside = FMath::Lerp(From.LittleAside, To.LittleAside, Share),
+			.Thumb = FMath::Lerp(From.Thumb, To.Thumb, Share),
+			.ThumbLift = FMath::Lerp(From.ThumbLift, To.ThumbLift, Share)};
+	}
+
 	void HoldFingers(FPoseBuilder& Pose, const FStandInRig& Rig, const int32 Side, const FGrip& Grip)
 	{
 		const FVector Along = (Pose.Where(Rig.Knuckle[Side]) - Pose.Where(Rig.Hand[Side])).GetSafeNormal();
@@ -18,17 +30,36 @@ namespace Perihelion
 		FVector Palm = FVector::CrossProduct(Across, Along).GetSafeNormal();
 		Palm = FVector::DotProduct(Palm, Hang) < 0.0 ? -Palm : Palm;
 		const FVector Hinge = FVector::CrossProduct(Along, Palm).GetSafeNormal();
+		const FVector Beside = FVector::VectorPlaneProject(Across, Along).GetSafeNormal();
+		const FVector Back = FVector::CrossProduct(Along, Beside);
+
+		/**
+		 * The way a finger's bone points: the bones of a finger lie along one axis of their own, from each to the next.
+		 */
+		const auto WayOf = [&Pose](const int32(&Joints)[3], const int32 Joint) {
+			return Pose.Component[Joints[Joint]].TransformVectorNoScale(Pose.Bones.GetRefBonePose()[Joints[FMath::Min(Joint + 1, 2)]].GetTranslation());
+		};
 
 		for (int32 Finger = 1; Finger < 5; ++Finger)
 		{
-			const double Place = Finger - 2.5;
-			Pose.Turn(Rig.Fingers[Side][Finger][0], FQuat(FVector::CrossProduct(Along, Across).GetSafeNormal(), FMath::DegreesToRadians(-Grip.Spread * Place)));
+			const int32(&Joints)[3] = Rig.Fingers[Side][Finger];
+			// The resting hand has its fingers fanned and bent, each finger by its own angle, so each is turned to
+			// where the grip has it: angles added to the rest's make a claw.
+			const FVector Rests = WayOf(Joints, 0);
+			Pose.Turn(Joints[0], FQuat(Hinge, -FMath::Atan2(FVector::DotProduct(Rests, Palm), FVector::DotProduct(Rests, Along))));
+			const FVector Straight = WayOf(Joints, 0);
+			const double Fanned = FMath::Atan2(FVector::DotProduct(Straight, Beside), FVector::DotProduct(Straight, Along));
+			Pose.Turn(Joints[0], FQuat(Back, FMath::DegreesToRadians(Grip.Spread * (2.5 - Finger) - (Finger == 4 ? Grip.LittleAside : 0.0)) - Fanned));
+			const double Bend = FMath::DegreesToRadians(Grip.Curl + Grip.Roll * (Finger - 1) + (Finger == 1 ? Grip.Index : 0.0) + (Finger == 4 ? Grip.Little : 0.0));
+			double Closed = 0.0;
 
 			for (int32 Joint = 0; Joint < 3; ++Joint)
 			{
 				// The last joint follows the middle one at two thirds, as tendons make it.
-				const double Share = Joint == 0 ? 0.9 : Joint == 1 ? 1.15 : 0.75;
-				Pose.Turn(Rig.Fingers[Side][Finger][Joint], FQuat(Hinge, FMath::DegreesToRadians((Grip.Curl + Grip.Roll * (Finger - 1) + (Finger == 4 ? Grip.Little : 0.0)) * Share)));
+				Closed += Bend * (Joint == 0 ? 0.95 : Joint == 1 ? 1.1 : 0.7);
+				const FVector Way = WayOf(Joints, Joint);
+				const double Now = FMath::Atan2(FVector::DotProduct(Way, Palm), FVector::DotProduct(Way, Along));
+				Pose.Turn(Joints[Joint], FQuat(Hinge, Closed - Now));
 			}
 		}
 

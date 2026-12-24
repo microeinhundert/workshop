@@ -165,7 +165,7 @@ namespace Perihelion::PerformerCast
 			 */
 			FHandAim Touch(FPoseBuilder& Pose, const int32 Side, const FVector& Point, const FVector& Fingers) const
 			{
-				FHandAim Aim = {.Target = Point, .Pole = Pole(Side), .Fingers = Fingers, .Palm = -Axes.Up, .Grip = {.Curl = -9.0, .Spread = 2.0, .ThumbLift = 18.0}};
+				FHandAim Aim = {.Target = Point, .Pole = Pole(Side), .Fingers = Fingers, .Palm = -Axes.Up, .Grip = {.Curl = 12.0, .Spread = 2.0, .ThumbLift = 18.0}};
 				AimHand(Pose, Side, Aim);
 				const int32(&Middle)[3] = Rig.Fingers[Side][2];
 				// A finger's last bone is its last joint, and the tip most of the last but one's length past it.
@@ -204,7 +204,8 @@ namespace Perihelion::PerformerCast
 				return {.Target = Shoulder + Axes.Up * (0.74 + 0.1 * Pump) * ArmLength + Axes.Forward * (0.22 + 0.1 * Pump) * ArmLength + Out(1) * 0.12 * ArmLength,
 					.Pole = Shoulder + Out(1) * 0.6 * ArmLength - Axes.Forward * 0.2 * ArmLength,
 					.Fingers = Axes.Up + 0.2 * Axes.Forward,
-					.Palm = Axes.Forward};
+					.Palm = Axes.Forward,
+					.Grip = {.Curl = 18.0, .Roll = 3.0}};
 			}
 
 			/**
@@ -224,7 +225,7 @@ namespace Perihelion::PerformerCast
 					.Pole = FMath::Lerp(Low.Pole, High.Pole, Share),
 					.Fingers = FMath::Lerp(Low.Fingers.GetSafeNormal(), High.Fingers.GetSafeNormal(), Share),
 					.Palm = FMath::Lerp(Low.Palm, High.Palm, Share),
-					.Grip = {.Curl = Before * Low.Grip.Curl, .Spread = Before * Low.Grip.Spread, .ThumbLift = Before * Low.Grip.ThumbLift}};
+					.Grip = Between(Low.Grip, High.Grip, Share)};
 			}
 
 			/**
