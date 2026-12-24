@@ -10,7 +10,8 @@ class USkeletalMesh;
 /**
  * A body as a set of round bars along its bones, each as thick as the flesh and the cloth of the mesh round it: what a
  * pair of posed bodies is asked whether they pass through each other. Made from the mesh itself, so a sleeve, a belly
- * or a phone counts as it is drawn; hair and the lenses of glasses are left out, since they give way.
+ * or a phone counts as it is drawn; of the hair, which gives way, only what no longer does, and of the lenses of
+ * glasses nothing.
  */
 namespace Perihelion
 {
@@ -53,12 +54,17 @@ namespace Perihelion
 		 * The thigh, the shin and the foot.
 		 */
 		Leg,
+
+		/**
+		 * The hair round the skull and what falls from it.
+		 */
+		Hair,
 	};
 
 	/**
 	 * The parts of `EBodyPart`.
 	 */
-	inline constexpr int32 BodyPartCount = 7;
+	inline constexpr int32 BodyPartCount = 8;
 
 	/**
 	 * One bar, in the frame of the bone it hangs from, centimetres: round at both ends, its thickness running evenly
@@ -152,8 +158,14 @@ namespace Perihelion
 	namespace BodyVolumes
 	{
 		/**
+		 * How deep hair gives way before it holds, centimetres: a hand laid on a head of hair sinks in about that far,
+		 * and the strands lie aside.
+		 */
+		inline constexpr double HairGives = 4.0;
+
+		/**
 		 * The bars of a mesh of the crowd's cast. The mesh has to be of the cast's skeleton; one that lacks a bone the
-		 * bars run along gives none. The phone of who holds one is in it too.
+		 * bars run along gives none but its hair's. The phone of who holds one is in it too.
 		 */
 		TArray<FBodyVolume> Of(const USkeletalMesh& Mesh, bool bHoldsPhone = false);
 

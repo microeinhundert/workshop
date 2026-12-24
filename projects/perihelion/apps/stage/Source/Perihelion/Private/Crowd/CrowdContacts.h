@@ -6,6 +6,7 @@
 #if WITH_EDITOR
 
 #include "Crowd/BodyVolumes.h"
+#include "Crowd/PersonLife.h"
 #include "Score.h"
 #include "ShowFrame.h"
 
@@ -62,12 +63,17 @@ namespace Perihelion::CrowdContacts
 		 * A leg or a foot.
 		 */
 		Leg,
+
+		/**
+		 * The hair.
+		 */
+		Hair,
 	};
 
 	/**
 	 * The groups of `EGroup`.
 	 */
-	inline constexpr int32 GroupCount = 5;
+	inline constexpr int32 GroupCount = 6;
 
 	/**
 	 * The group a part belongs to.
@@ -98,6 +104,17 @@ namespace Perihelion::CrowdContacts
 		 * The track they play on.
 		 */
 		int32 Track = 0;
+
+		/**
+		 * Which of the crowd's people they are, by which they look about, breathe and lean on their own (`PersonLife`),
+		 * as whoever stands near a lens does; `INDEX_NONE` leaves them to their track.
+		 */
+		int32 Person = INDEX_NONE;
+
+		/**
+		 * How far to their left of the way they face the stage lies, degrees.
+		 */
+		double StageYaw = 0.0;
 	};
 
 	/**
@@ -225,6 +242,12 @@ namespace Perihelion::CrowdContacts
 		void Pose(FCrowdPose& Poser, const CrowdMotion::FTrackPose& Pose, bool bIsMirrored, TArrayView<FTransform> Bones) const;
 
 		/**
+		 * Writes the bones of somebody who lives on their own at a moment of the show: their track's pose with what
+		 * they do themselves laid over it, as the stage draws whoever stands near the lens.
+		 */
+		void PoseAlive(FCrowdPose& Poser, const FStanding& Person, double ShowSeconds, const FCrowdState& Desk, TArrayView<FTransform> Bones) const;
+
+		/**
 		 * Writes every track's bones in the mesh's space at a moment of the show, track by track, `BoneCount` each, the
 		 * crowd left to the music or held by the desk.
 		 */
@@ -240,9 +263,19 @@ namespace Perihelion::CrowdContacts
 
 	private:
 		/**
+		 * Takes the bones of a pose from their parents' space to the mesh's.
+		 */
+		void ToMesh(TArrayView<FTransform> Bones) const;
+
+		/**
 		 * The crowd, which its owner keeps.
 		 */
 		const UPerihelionCrowd& Crowd;
+
+		/**
+		 * What lays a person's own life over a pose.
+		 */
+		PersonLife::FLaidOver Life;
 
 		/**
 		 * The bars by body, empty-handed and with a phone.

@@ -108,17 +108,15 @@ namespace Perihelion::BodyVolumes
 		}
 
 		/**
-		 * The flesh and the cloth of a mesh, but for a phone in the hand.
+		 * The points of a mesh drawn in some of its slots.
 		 */
-		TArray<FPoint> PointsOf(const USkeletalMesh& Mesh)
+		TArray<FPoint> PointsOf(const USkeletalMesh& Mesh, const TConstArrayView<FName> Slots)
 		{
 			TArray<FPoint> Points;
 
 			for (const FSkelMeshSection& Section : Mesh.GetImportedModel()->LODModels[0].Sections)
 			{
-				const FName Slot = Mesh.GetMaterials()[Section.MaterialIndex].MaterialSlotName;
-
-				if (Slot != TEXT("Skin") && Slot != TEXT("Clothes"))
+				if (!Slots.Contains(Mesh.GetMaterials()[Section.MaterialIndex].MaterialSlotName))
 				{
 					continue;
 				}
@@ -148,7 +146,7 @@ namespace Perihelion::BodyVolumes
 			/**
 			 * Reads the mesh.
 			 */
-			explicit FFitter(const USkeletalMesh& Mesh) : Bones(Mesh.GetRefSkeleton()), Points(PointsOf(Mesh))
+			explicit FFitter(const USkeletalMesh& Mesh) : Bones(Mesh.GetRefSkeleton()), Points(PointsOf(Mesh, {TEXT("Skin"), TEXT("Clothes")}))
 			{
 			}
 
@@ -448,6 +446,74 @@ namespace Perihelion::BodyVolumes
 		};
 
 		/**
+		 * The bars of a mesh's hair, a layer above the other from where it ends to the crown, each as broad and as deep
+		 * as the hair is there without what gives way (`BodyVolumes::HairGives`), the head inside it included; none for
+		 * a bald head.
+		 */
+		TArray<FBodyVolume> HairOf(const USkeletalMesh& Mesh)
+		{
+			constexpr double LayerHeight = 5.0;
+			constexpr int32 FewestPoints = 24;
+			const TArray<FPoint> Points = PointsOf(Mesh, {TEXT("Hair"), TEXT("Locks")});
+			const FBones Bones(Mesh.GetRefSkeleton());
+			TArray<FBodyVolume> Volumes;
+			TArray<double> Up;
+
+			for (const FPoint& Point : Points)
+			{
+				Up.Add(Point.At.Z);
+			}
+
+			// Without the loosest strands.
+			const double Ends = Quantile(Up, 0.02);
+			const double Crown = Quantile(Up, 0.98);
+
+			for (int32 Layer = 0; Layer * LayerHeight < Crown - Ends; ++Layer)
+			{
+				const double Foot = Ends + Layer * LayerHeight;
+				TArray<double> Across;
+				TArray<double> Along;
+				TMap<int32, int32> Carriers;
+
+				for (const FPoint& Point : Points)
+				{
+					if (Point.At.Z >= Foot && Point.At.Z < Foot + LayerHeight)
+					{
+						Across.Add(Point.At.X);
+						Along.Add(Point.At.Y);
+						++Carriers.FindOrAdd(Point.Bone);
+					}
+				}
+
+				if (Across.Num() < FewestPoints)
+				{
+					continue;
+				}
+
+				Carriers.ValueSort(TGreater<>());
+				const FVector Least(Quantile(Across, 0.02), Quantile(Along, 0.02), 0.0);
+				const FVector Most(Quantile(Across, 0.98), Quantile(Along, 0.98), 0.0);
+				const FVector Half = 0.5 * (Most - Least);
+				const double Thickness = FMath::Min3(Half.X, Half.Y, 0.5 * (Crown - Ends));
+				// The middle of a thin tail holds too.
+				const double Radius = FMath::Max(0.5, Thickness - BodyVolumes::HairGives);
+				// A round bar stands out over its layer, so the first and the last are drawn in to where the hair ends.
+				const FVector Middle = 0.5 * (Least + Most) + FVector(0.0, 0.0, FMath::Clamp(Foot + 0.5 * LayerHeight, Ends + Thickness, Crown - Thickness));
+				const FVector Way = Half.X > Half.Y ? FVector(Half.X - Thickness, 0.0, 0.0) : FVector(0.0, Half.Y - Thickness, 0.0);
+				const int32 Carrier = Carriers.begin()->Key;
+				Volumes.Add({.Bone = Carrier,
+					.Part = EBodyPart::Hair,
+					.Side = INDEX_NONE,
+					.Start = Bones.Component[Carrier].InverseTransformPosition(Middle - Way),
+					.End = Bones.Component[Carrier].InverseTransformPosition(Middle + Way),
+					.StartRadius = Radius,
+					.EndRadius = Radius});
+			}
+
+			return Volumes;
+		}
+
+		/**
 		 * The point of a bar's middle line nearest another point, 0 to 1 of its way.
 		 */
 		float Along(const FPosedVolume& Volume, const FVector3f& Point)
@@ -461,7 +527,10 @@ namespace Perihelion::BodyVolumes
 
 	TArray<FBodyVolume> Of(const USkeletalMesh& Mesh, const bool bHoldsPhone)
 	{
-		return FFitter(Mesh).Fit(bHoldsPhone);
+		TArray<FBodyVolume> Volumes = FFitter(Mesh).Fit(bHoldsPhone);
+		Volumes.Append(HairOf(Mesh));
+
+		return Volumes;
 	}
 
 	void Pose(const TConstArrayView<FBodyVolume> Volumes, const TConstArrayView<FTransform> Bones, const FTransform& Placement, const TArrayView<FPosedVolume> Out)

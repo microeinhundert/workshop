@@ -170,7 +170,7 @@ namespace Perihelion::PerformerCast
 				const int32(&Middle)[3] = Rig.Fingers[Side][2];
 				// A finger's last bone is its last joint, and the tip most of the last but one's length past it.
 				const FVector Tip = Pose.Where(Middle[2]) + 0.8 * (Pose.Where(Middle[2]) - Pose.Where(Middle[1]));
-				Aim.Target += Point + Axes.Up * 1.2 - Tip;
+				Aim.Target += Point + Axes.Up * 1.4 - Tip;
 				AimHand(Pose, Side, Aim);
 
 				return Aim;
