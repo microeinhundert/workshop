@@ -109,7 +109,7 @@ void FStrobeFieldPartSpec::Define()
 		Stage = nullptr;
 	});
 
-	It(TEXT("hangs a body with a face at each of the 56 places, the face alone out of the scene that stops light"), [this]() {
+	It(TEXT("hangs a body with a face at each of the 56 places, both in the way of light"), [this]() {
 		const UInstancedStaticMeshComponent* const Bodies = Find<UInstancedStaticMeshComponent>(TEXT("Strobes"));
 		const UInstancedStaticMeshComponent* const Faces = Find<UInstancedStaticMeshComponent>(TEXT("StrobeFaces"));
 
@@ -120,8 +120,8 @@ void FStrobeFieldPartSpec::Define()
 
 		TestEqual(TEXT("Bodies"), Bodies->GetInstanceCount(), StrobeCount);
 		TestEqual(TEXT("Faces"), Faces->GetInstanceCount(), StrobeCount);
-		TestTrue(TEXT("A body stops light"), Bodies->bVisibleInRayTracing != 0);
-		TestFalse(TEXT("A face does not"), Faces->bVisibleInRayTracing != 0);
+		TestTrue(TEXT("A body stops light"), Bodies->bVisibleInRayTracing && Bodies->CastShadow);
+		TestTrue(TEXT("A face stops light"), Faces->bVisibleInRayTracing && Faces->CastShadow);
 
 		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 		{

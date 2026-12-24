@@ -95,13 +95,12 @@ void UPerihelionStrobeFieldPart::Build()
 
 	if (Faces)
 	{
-		// A face is drawn alone: the lights before it carry its light, and the body behind it stops others'.
+		// The light before a face carries its light, so it gives none to the hall itself. It stops others' light as the
+		// body does.
 		Faces->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Faces->SetNumCustomDataFloats(StrobeField::FaceDataFloats);
-		Faces->SetCastShadow(false);
 		Faces->SetAffectDistanceFieldLighting(false);
 		Faces->SetAffectDynamicIndirectLighting(false);
-		Faces->bVisibleInRayTracing = false;
 	}
 
 	GlowData.Init(0.0f, StrobeCount * StrobeField::GlowDataFloats);

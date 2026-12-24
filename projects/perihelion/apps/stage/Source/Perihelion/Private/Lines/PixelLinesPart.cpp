@@ -82,12 +82,11 @@ void UPerihelionPixelLinesPart::Build()
 
 	if (Faces)
 	{
-		// A face is drawn alone: the lights under it carry its light, and the body over it stops others'.
+		// The lights under a diffuser carry its light, so it gives none to the hall itself. It stands proud of the body
+		// and stops others' light as the body does.
 		Faces->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Faces->SetCastShadow(false);
 		Faces->SetAffectDistanceFieldLighting(false);
 		Faces->SetAffectDynamicIndirectLighting(false);
-		Faces->bVisibleInRayTracing = false;
 	}
 
 	// The engine lays a source's length along a light's own z: along the hall.

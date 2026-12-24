@@ -79,7 +79,7 @@ void FPixelLinesPartSpec::Define()
 		Stage = nullptr;
 	});
 
-	It(TEXT("hangs a body with a diffuser at each tube's place, the diffuser alone out of the scene that stops light"), [this]() {
+	It(TEXT("hangs a body with a diffuser at each tube's place, both in the way of light"), [this]() {
 		const UInstancedStaticMeshComponent* const Bodies = Find<UInstancedStaticMeshComponent>(TEXT("PixelTubes"));
 		const UInstancedStaticMeshComponent* const Faces = Find<UInstancedStaticMeshComponent>(TEXT("PixelTubeFaces"));
 
@@ -90,8 +90,8 @@ void FPixelLinesPartSpec::Define()
 
 		TestEqual(TEXT("Bodies"), Bodies->GetInstanceCount(), PixelLines::TubeCount());
 		TestEqual(TEXT("Diffusers"), Faces->GetInstanceCount(), PixelLines::TubeCount());
-		TestTrue(TEXT("A body stops light"), Bodies->bVisibleInRayTracing != 0);
-		TestFalse(TEXT("A diffuser does not"), Faces->bVisibleInRayTracing != 0);
+		TestTrue(TEXT("A body stops light"), Bodies->bVisibleInRayTracing && Bodies->CastShadow);
+		TestTrue(TEXT("A diffuser stops light"), Faces->bVisibleInRayTracing && Faces->CastShadow);
 
 		FTransform First;
 		Bodies->GetInstanceTransform(0, First, true);
