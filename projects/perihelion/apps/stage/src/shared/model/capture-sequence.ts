@@ -1,5 +1,5 @@
-import { SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Duration, Function, Number, Option, Result } from 'effect';
+import { between, SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Duration, Function, Number, Option, Result, Schema } from 'effect';
 
 import { CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
 
@@ -24,7 +24,12 @@ interface SequenceFlags {
 /**
  * The rate of a sequence whose capture names none, frames a second: about what the stage plays at on the M2 Max.
  */
-const DEFAULT_FRAME_RATE = 30;
+export const DEFAULT_FRAME_RATE = 30;
+
+/**
+ * The rate of a sequence, frames a second: 1 to 240.
+ */
+export const FrameRate = Schema.Int.check(between(1, 240));
 
 /**
  * The sequence the flags ask for, none where they ask for none. Fails with `CaptureSequenceRefused` where they also

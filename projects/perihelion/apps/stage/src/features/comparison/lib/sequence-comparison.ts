@@ -1,10 +1,9 @@
-import { Array, Console, Effect, FileSystem, Number, Order, Path, pipe, Ref, Schema, String } from 'effect';
+import { Array, Console, Effect, Number, Path, Ref, Schema } from 'effect';
 
 import { decodeImage } from '#src/features/comparison/api/raw-image.ts';
-import { SequenceTooShort } from '#src/features/comparison/model/comparison-failures.ts';
 import { frameBrightness, type FrameStep, SequenceChange, sequenceChange } from '#src/features/comparison/model/frame-steps.ts';
 import { imageDifference, type ReadImage, requireImagePair } from '#src/features/comparison/model/image-difference.ts';
-import { counted } from '#src/shared/model/counted.ts';
+import { sequenceFrames } from '#src/shared/api/sequence-frames.ts';
 
 /**
  * Encodes a report as its JSON text, indented by two spaces.
@@ -43,34 +42,18 @@ const rounded = <Part extends Measured>(part: Part): Part => {
 };
 
 /**
- * The frames of a sequence's folder, its PNGs in the order of their names. Fails with `SequenceTooShort`, naming the
- * folder, where it holds fewer than two.
+ * The files of the frames in a sequence's folder, the first and those after it. Fails with `SequenceTooShort` where it
+ * holds fewer than two.
  */
 const framesIn = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const files = yield* fileSystem.readDirectory(folder);
-
-  const frames = pipe(
-    files,
-    Array.filter(String.endsWith('.png')),
-    Array.sort(Order.String),
-    Array.map((file) => {
-      return path.join(folder, file);
-    }),
-  );
-
-  const rest = Array.drop(frames, 1);
-
-  if (!Array.isReadonlyArrayNonEmpty(frames) || !Array.isReadonlyArrayNonEmpty(rest)) {
-    return yield* SequenceTooShort.make({
-      message: `${folder} holds ${counted(frames.length, 'frame')} (.png), and a change from frame to frame takes two: write a sequence with \`npm run unreal:capture -- --sequence <frames>\`.`,
-    });
-  }
+  const { first, rest } = yield* sequenceFrames(folder);
 
   return {
-    first: Array.headNonEmpty(frames),
-    rest,
+    first: path.join(folder, first),
+    rest: Array.map(rest, (name) => {
+      return path.join(folder, name);
+    }),
   };
 });
 

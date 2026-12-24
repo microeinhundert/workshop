@@ -42,25 +42,6 @@ export class ImagesUnlike extends Schema.TaggedError<
 }
 
 /**
- * A folder to measure as a sequence holds fewer than two frames, so none changes into another.
- */
-export class SequenceTooShort extends Schema.TaggedError<
-  SequenceTooShort,
-  {
-    readonly brand: unique symbol;
-  }
->()('SequenceTooShort', {
-  message: Schema.String,
-}) {
-  /**
-   * What a person reads when the command stops: the message, which names the folder and the command that fills one.
-   */
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/**
  * The open shaft does not stand out in the middle of its picture, so what is measured there is not it alone.
  */
 export class OpenShaftOffCentre extends Schema.TaggedError<

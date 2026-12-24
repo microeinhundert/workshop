@@ -100,3 +100,22 @@ export class CaptureRecordUnreadable extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * A folder given as a sequence holds fewer than two frames, so nothing in it moves.
+ */
+export class SequenceTooShort extends Schema.TaggedError<
+  SequenceTooShort,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SequenceTooShort', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the folder and the command that fills one.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}

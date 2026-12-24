@@ -5,7 +5,8 @@ import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Path, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { ImagesUnlike, SequenceTooShort } from '#src/features/comparison/model/comparison-failures.ts';
+import { ImagesUnlike } from '#src/features/comparison/model/comparison-failures.ts';
+import { SequenceTooShort } from '#src/shared/model/capture-failures.ts';
 import { writeGrey } from '#tests/helpers/grey-images.ts';
 import { runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -95,7 +96,7 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         failure,
         SequenceTooShort.make({
-          message: `${folder} holds 1 frame (.png), and a change from frame to frame takes two: write a sequence with \`npm run unreal:capture -- --sequence <frames>\`.`,
+          message: `${folder} holds 1 frame (.png), and a sequence takes two: write one with \`npm run unreal:capture -- --sequence <frames>\`.`,
         }),
       );
     });

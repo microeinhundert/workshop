@@ -1,4 +1,4 @@
-import { atLeast, between } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { atLeast } from '@microeinhundert/perihelion-remote-control/stage-terms';
 import { Console, Effect, Option, Path, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -11,7 +11,7 @@ import { runGameCleanly } from '#src/shared/api/game-run.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { CaptureName, DEFAULT_CAPTURE_NAME } from '#src/shared/model/capture-name.ts';
 import { captureFiles, type CaptureRequest } from '#src/shared/model/capture-request.ts';
-import { requireSequence, sequenceFolder } from '#src/shared/model/capture-sequence.ts';
+import { FrameRate, requireSequence, sequenceFolder } from '#src/shared/model/capture-sequence.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
@@ -27,11 +27,6 @@ interface CaptureFlags extends PlacementFlags {
   readonly resolution: Resolution;
   readonly sequence: Option.Option<number>;
 }
-
-/**
- * The rate of a sequence, frames a second: 1 to 240.
- */
-const FrameRate = Schema.Int.check(between(1, 240));
 
 /**
  * How many frames a capture lets the image settle for where none are asked, the engine's own number: enough for two
