@@ -235,6 +235,12 @@ namespace Perihelion::SmokeAir
 	TArray<FSmokeLight> FiresOf(const FShowFrame& Frame);
 
 	/**
+	 * The strobe field's flash in a frame, three lights to a row of it. Each shines as it does toward a place, or as it
+	 * does on its own axis where none is given; a strobe throws next to nothing far off that.
+	 */
+	TArray<FSmokeLight> FlashesOf(const FShowFrame& Frame, const TOptional<FVector>& Toward);
+
+	/**
 	 * The regions the screens' light on the smoke is worked out from, `StageSmokeLayout::SmokeWallRegions` of them: the
 	 * LED wall's, then each wing's.
 	 */

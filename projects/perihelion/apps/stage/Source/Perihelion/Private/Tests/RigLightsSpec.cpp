@@ -122,11 +122,21 @@ static int32 FacesSeen(const UStaticMesh& Mesh, const FVector& Eye, const FVecto
 }
 
 /**
+ * A head that shows a share of its light, as the desk plays its flash.
+ */
+static Perihelion::FFixtureState FlashedBy(Perihelion::FFixtureState State, const double Share)
+{
+	State.Flashed = Share;
+
+	return State;
+}
+
+/**
  * A head's light with its strobe open, landing where it is focused.
  */
 static Perihelion::RigLights::FHeadLight OpenLight(const Perihelion::FFixtureState& State)
 {
-	return Perihelion::RigLights::LightFor(State, Perihelion::FixtureOptics::ImageFor(State, Perihelion::Personalities::Profile), 1.0, State.FocusDistance);
+	return Perihelion::RigLights::LightFor(State, Perihelion::FixtureOptics::ImageFor(State, Perihelion::Personalities::Profile), State.FocusDistance);
 }
 
 /**
@@ -140,7 +150,7 @@ static Perihelion::RigLights::FHeadLight Design(const Perihelion::FShowFrame& Fr
 	const FFixtureState& State = Frame.Fixtures[Index];
 	const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, RigLights::CarrierState(Frame, Fixture));
 	const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-	return RigLights::LightFor(State, Image, FixtureOptics::StrobeLevel(State.ShutterMode, State.StrobeRate, Index, State.StrobeSeconds), RigLights::ThrowFor(Pose));
+	return RigLights::LightFor(State, Image, RigLights::ThrowFor(Pose));
 }
 
 /**
@@ -588,10 +598,10 @@ void FRigLightsSpec::DescribeHead()
 		It(TEXT("dims a strobing head by its strobe's level, but keeps it lit"), [this]() {
 			const FFixtureState State = Head(1.0, 1.0, 6.0);
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-			const RigLights::FHeadLight Closed = RigLights::LightFor(State, Image, 0.0, State.FocusDistance);
+			const RigLights::FHeadLight Closed = RigLights::LightFor(FlashedBy(State, 0.0), Image, State.FocusDistance);
 			TestTrue(TEXT("Lit between flashes"), Closed.bIsLit);
 			TestEqual(TEXT("Candela between flashes"), Closed.Candelas, 0.0);
-			TestEqual(TEXT("Candela half through a flash"), RigLights::LightFor(State, Image, 0.5, State.FocusDistance).Candelas, 0.5 * RigLights::FullCandelas(6.0), 1e-6);
+			TestEqual(TEXT("Candela half through a flash"), RigLights::LightFor(FlashedBy(State, 0.5), Image, State.FocusDistance).Candelas, 0.5 * RigLights::FullCandelas(6.0), 1e-6);
 		});
 
 		It(TEXT("takes the colour wheel's brighter filter of each band for its light where the wheel is split"), [this]() {
@@ -599,7 +609,7 @@ void FRigLightsSpec::DescribeHead()
 			State.Cyan = State.Magenta = State.Yellow = 0.0;
 			State.ColorWheel = 1.5;
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-			const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, 1.0, State.FocusDistance);
+			const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, State.FocusDistance);
 			TestTrue(TEXT("Shaped"), Light.bIsShaped);
 			TestTrue(FString::Printf(TEXT("Colour %s, envelope %s"), *Light.Color.ToString(), *Image.Envelope.ToString()), Light.Color.Equals(Image.Envelope, 1e-4f));
 		});
@@ -609,11 +619,11 @@ void FRigLightsSpec::DescribeHead()
 			State.Iris = 0.0;
 			State.FocusDistance = 20.0;
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-			const RigLights::FHeadLight Sharp = RigLights::LightFor(State, Image, 1.0, 20.0);
+			const RigLights::FHeadLight Sharp = RigLights::LightFor(State, Image, 20.0);
 			const double TanHalf = FMath::Tan(FMath::DegreesToRadians(5.0));
 			TestEqual(TEXT("Outer half angle at the focus"), Sharp.OuterConeDegrees, FMath::RadiansToDegrees(FMath::Atan(0.1 * TanHalf)), 1e-9);
 
-			const RigLights::FHeadLight Soft = RigLights::LightFor(State, Image, 1.0, 5.0);
+			const RigLights::FHeadLight Soft = RigLights::LightFor(State, Image, 5.0);
 			const double Defocus = FMath::Tan(FMath::DegreesToRadians(FixtureOptics::DefocusDegrees(5.0, 20.0, Personalities::Profile))) / TanHalf;
 			TestEqual(TEXT("Outer half angle at a quarter of the focus"), Soft.OuterConeDegrees, FMath::RadiansToDegrees(FMath::Atan((0.1 + Defocus) * TanHalf)), 1e-9);
 			TestTrue(TEXT("The blur lowers the peak"), Soft.Candelas < Sharp.Candelas);
@@ -626,7 +636,7 @@ void FRigLightsSpec::DescribeHead()
 		 */
 		const auto Glow = [](const FFixtureState& State) {
 			const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-			return RigLights::GlowFor(State, Image, RigLights::LightFor(State, Image, 1.0, State.FocusDistance));
+			return RigLights::GlowFor(State, Image, RigLights::LightFor(State, Image, State.FocusDistance));
 		};
 
 		It(TEXT("spreads the share of the beam's flux the optics scatter over the front lens"), [this, Glow]() {
@@ -986,16 +996,13 @@ void FRigLightsSpec::DescribeRig()
 			}
 		});
 
-		It(TEXT("flash a strobing head on the strobe clock its mechanics report, whatever the show's moment"), [this]() {
+		It(TEXT("show a strobing head as much of its flash as the desk plays"), [this]() {
 			FShowFrame Frame = Score::FrameAt(41.75);
 			FFixtureState& State = Frame.Fixtures[0];
 			State.Dimmer = 1.0;
 			State.Shutter = 1.0;
 			State.ShutterMode = EShutterMode::Strobe;
 			State.StrobeRate = 10.0;
-			// At 10 Hz a flash starts every tenth of a second on the strobe's clock: a frame exposed within one is lit,
-			// a frame between two is dark.
-			State.StrobeSeconds = 1.0 + FixtureOptics::ExposureSeconds + 0.001;
 			Show(Frame);
 			const USpotLightComponent* const Light = Find<USpotLightComponent>(TEXT("FixtureLight000"));
 
@@ -1005,7 +1012,7 @@ void FRigLightsSpec::DescribeRig()
 			}
 
 			const float InFlash = Light->Intensity;
-			State.StrobeSeconds = 1.06;
+			State.Flashed = 0.0;
 			Show(Frame);
 
 			TestTrue(FString::Printf(TEXT("Inside a flash, %f cd"), InFlash), InFlash > 0.0f);

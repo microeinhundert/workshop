@@ -43,6 +43,12 @@ namespace Perihelion
 		};
 
 		/**
+		 * How bright the LED walls' picture is on the mean, a share of the opening's at the show's level: the look's,
+		 * crossing into the next one's, sunk behind a cue's graphic.
+		 */
+		static double ScreenBrightness(const FScreenState& Screens);
+
+		/**
 		 * What a frame of the show asks for, with a share of the hall's working light on.
 		 */
 		static FAsked AskedOf(const FShowFrame& Frame, double WorkingLight);

@@ -6,7 +6,7 @@ import { ShowParameters } from '#src/shared/model/show-parameters.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
-import { accepted, againstRemote } from '#tests/helpers/stage-remote-fixtures.ts';
+import { againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 describe('Stage remote ranges of the show and the transport', () => {
   it.effect('writes the screens’ wall level, and takes each clock and effect field up to the end of its range, the end included', () => {
@@ -37,7 +37,7 @@ describe('Stage remote ranges of the show and the transport', () => {
 
       const { requests } = yield* againstRemote((stageRemote) => {
         return Effect.andThen(stageRemote.setShow(show), stageRemote.setTransport(transport));
-      }, accepted);
+      }, programmed(false));
 
       const expectedShow = yield* readJson(`{"Command": {
         "Clock": {"Beat": {"Beat": 192}, "Seconds": {"Seconds": 90}, "Tempo": {"Tempo": 300}},

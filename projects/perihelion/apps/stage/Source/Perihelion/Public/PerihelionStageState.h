@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Flash.h"
 #include "PerihelionControlSource.h"
 #include "Views.h"
 
@@ -106,6 +107,36 @@ struct PERIHELION_API FPerihelionStageState
 	 */
 	UPROPERTY()
 	EPerihelionControlSource LasersSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any field of any strobe.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource StrobesSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any field of any pixel line.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource PixelLinesSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * The most flashes of the room the stage plays in any second, whatever it is asked for. No command changes it.
+	 */
+	UPROPERTY()
+	int32 MostFlashesASecond = Perihelion::FlashLimits::MostASecond;
+
+	/**
+	 * The most it plays in any five seconds. No command changes it.
+	 */
+	UPROPERTY()
+	int32 MostFlashesInFiveSeconds = Perihelion::FlashLimits::MostInFiveSeconds;
+
+	/**
+	 * How many flashes that limit has left out since the stage started, those of one moment together as one.
+	 */
+	UPROPERTY()
+	int32 FlashesHeldBack = 0;
 
 	/**
 	 * Whether two states report the same, field for field.

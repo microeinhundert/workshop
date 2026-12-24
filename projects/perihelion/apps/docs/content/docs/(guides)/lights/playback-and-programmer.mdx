@@ -15,22 +15,24 @@ This works the same everywhere:
 - A field you leave out keeps the value it has.
 - A field you never sent follows the Show.
 
-## Four channels
+## Six channels
 
-What you program lands in one of four channels:
+What you program lands in one of six channels:
 
-| Channel    | You program it with |
-| ---------- | ------------------- |
-| `Show`     | `SetShow`           |
-| `Fixtures` | `SetFixtures`       |
-| `Trusses`  | `SetTrusses`        |
-| `Lasers`   | `SetLasers`         |
+| Channel      | You program it with |
+| ------------ | ------------------- |
+| `Show`       | `SetShow`           |
+| `Fixtures`   | `SetFixtures`       |
+| `Trusses`    | `SetTrusses`        |
+| `Lasers`     | `SetLasers`         |
+| `Strobes`    | `SetStrobes`        |
+| `PixelLines` | `SetPixelLines`     |
 
 The camera and the transport belong to no channel. They stay where you put them, and releasing does not move them.
 
 ## The Show follows your Show channel
 
-`SetShow` changes what everything else is worked out from. Program the Act and Playback plays that Act's Looks on every head you have not programmed. Program the palette and every one of those heads takes the new colours. What you then set with `SetFixtures`, `SetTrusses` and `SetLasers` goes on top.
+`SetShow` changes what everything else is worked out from. Program the Act and Playback plays that Act's Looks on every head you have not programmed. Program the palette and every one of those heads takes the new colours. What you then set with `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes` and `SetPixelLines` goes on top.
 
 ## Give a channel back
 
@@ -51,7 +53,7 @@ npm run unreal:remote -- release --channel fixtures
 </Tab>
 </Tabs>
 
-Leave `Channels` out to release all four. There is no way to release a single field or a single head: release the channel and program the rest again.
+Leave `Channels` out to release all six. There is no way to release a single field or a single head: release the channel and program the rest again.
 
 <Callout title="Nothing releases itself" type="warn">
   Your values stay when your program ends. If the Stage looks stuck, release every channel.

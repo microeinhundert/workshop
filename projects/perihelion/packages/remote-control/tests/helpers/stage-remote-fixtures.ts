@@ -84,3 +84,16 @@ export const againstRemote = Effect.fnUntraced(function* <Value, Failure>(operat
 export const accepted = () => {
   return answered(200, {});
 };
+
+/**
+ * Every request answered as a command that programs lights: whether the limit on flicker leaves out a flash of it.
+ */
+export const programmed = (isFlickerLimited: boolean) => {
+  return () => {
+    return answered(200, {
+      ReturnValue: {
+        bIsFlickerLimited: isFlickerLimited,
+      },
+    });
+  };
+};

@@ -19,7 +19,7 @@ const subcommandNames = ({ subcommands }: Command.Command.Any) => {
 
 describe('Stage command subcommands', () => {
   it('offers the engine’s tasks, the stage’s own comparisons and profiles, and the care of its source', () => {
-    assert.deepStrictEqual(subcommandNames(stageCommand), ['build', 'generate', 'test', 'editor', 'mcp', 'game', 'capture', 'bench', 'compare', 'profile', 'format', 'comments', 'shaders', 'lint']);
+    assert.deepStrictEqual(subcommandNames(stageCommand), ['build', 'generate', 'test', 'editor', 'mcp', 'game', 'capture', 'bench', 'compare', 'film', 'profile', 'format', 'comments', 'shaders', 'lint']);
   });
 
   it('compare measures two images, the lights’ reaches, a sequence of frames and the heads’ shafts', () => {

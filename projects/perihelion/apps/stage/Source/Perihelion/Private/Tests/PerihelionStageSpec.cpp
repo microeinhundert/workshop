@@ -8,6 +8,7 @@
 #include "UObject/EnumProperty.h"
 #include "UObject/UnrealType.h"
 
+#include "PerihelionAnswer.h"
 #include "PerihelionApi.h"
 #include "PerihelionStage.h"
 #include "PerihelionStageState.h"
@@ -202,6 +203,8 @@ static TOptional<FString> ApiFingerprintError()
 		{2, 0x75C6FCCBu},
 		{3, 0xC54BCB64u},
 		{4, 0x35EADB19u},
+		{5, 0x6FBEE563u},
+		{6, 0xBAA8B703u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);
@@ -220,8 +223,8 @@ END_DEFINE_SPEC(FPerihelionStageSpec)
 void FPerihelionStageSpec::Define()
 {
 	Describe(TEXT("Remote Control surface"), [this]() {
-		It(TEXT("takes each command as a public, Blueprint-callable function of one struct named Command, returning nothing"), [this]() {
-			for (const TCHAR* const Name : {TEXT("SetTransport"), TEXT("Release"), TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetTrusses"), TEXT("SetLasers"), TEXT("SetView"), TEXT("NextAct")})
+		It(TEXT("takes each command as a public, Blueprint-callable function of one struct named Command, answering nothing but whether the flicker limit holds back what may flash"), [this]() {
+			for (const TCHAR* const Name : {TEXT("SetTransport"), TEXT("Release"), TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetTrusses"), TEXT("SetLasers"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetView"), TEXT("NextAct")})
 			{
 				const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(Name);
 
@@ -231,8 +234,12 @@ void FPerihelionStageSpec::Define()
 				}
 
 				TestTrue(FString::Printf(TEXT("%s is callable remotely"), Name), Function->HasAllFunctionFlags(FUNC_BlueprintCallable | FUNC_Public));
-				TestEqual(FString::Printf(TEXT("%s's parameters"), Name), static_cast<int32>(Function->NumParms), 1);
-				TestNull(FString::Printf(TEXT("%s's return value"), Name), Function->GetReturnProperty());
+				const bool bMayFlash = TArrayView<const TCHAR* const>({TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetStrobes"), TEXT("SetPixelLines")}).ContainsByPredicate([Name](const TCHAR* const Other) {
+					return FCString::Strcmp(Name, Other) == 0;
+				});
+				const FStructProperty* const Return = CastField<FStructProperty>(Function->GetReturnProperty());
+				TestEqual(FString::Printf(TEXT("%s's parameters, its answer among them"), Name), static_cast<int32>(Function->NumParms), bMayFlash ? 2 : 1);
+				TestTrue(FString::Printf(TEXT("%s's answer"), Name), bMayFlash ? Return && Return->Struct == FPerihelionAnswer::StaticStruct() : !Function->GetReturnProperty());
 
 				const FStructProperty* const Command = CastField<FStructProperty>(Function->FindPropertyByName(TEXT("Command")));
 				TestNotNull(FString::Printf(TEXT("%s's Command struct"), Name), Command);

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { between } from '#src/shared/model/measure-range.ts';
+import { atLeast, between } from '#src/shared/model/measure-range.ts';
 
 /**
  * A level from 0 (none, dark, closed) to 1 (full, open): a dimmer, a shutter, an output, how far a Cue has taken over.
@@ -52,3 +52,8 @@ export const JetMask = Schema.Int.check(between(0, 63)).pipe(Schema.brand('JetMa
  * How many pieces of confetti the cannons throw together, 0 to a million.
  */
 export const ConfettiPieces = Schema.Int.check(between(0, 1_000_000)).pipe(Schema.brand('ConfettiPieces'));
+
+/**
+ * A number of flashes of the room, 0 or more.
+ */
+export const FlashCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('FlashCount'));

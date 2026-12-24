@@ -461,6 +461,47 @@ namespace Perihelion
 	};
 
 	/**
+	 * The rows of the strobe field under the roof, across the hall, from the stage to the back.
+	 */
+	inline constexpr int32 StrobeRowCount = 8;
+
+	/**
+	 * Its columns, along the hall, from house left.
+	 */
+	inline constexpr int32 StrobeColumnCount = 7;
+
+	/**
+	 * The strobes of the field.
+	 */
+	inline constexpr int32 StrobeCount = StrobeRowCount * StrobeColumnCount;
+
+	/**
+	 * The segments of a strobe's bar, from its house left end.
+	 */
+	inline constexpr int32 StrobeSegmentCount = 12;
+
+	/**
+	 * All of a strobe's segments, a bit each.
+	 */
+	inline constexpr int32 AllStrobeSegments = 4095;
+	static_assert(FMath::CountBits(static_cast<uint32>(AllStrobeSegments)) == StrobeSegmentCount);
+
+	/**
+	 * The pixel lines under the roof, along the hall, from house left.
+	 */
+	inline constexpr int32 PixelLineCount = 7;
+
+	/**
+	 * The places a line has for a tube of a metre, from its end over the stage, those left out counted in.
+	 */
+	inline constexpr int32 PixelTubesPerLine = 87;
+
+	/**
+	 * The places of all lines.
+	 */
+	inline constexpr int32 PixelTubeCount = PixelLineCount * PixelTubesPerLine;
+
+	/**
 	 * The spark machines at the flame units' places, one beside each unit.
 	 */
 	inline constexpr int32 SparkMachineCount = FlameUnitCount;
@@ -736,6 +777,12 @@ namespace Perihelion
 		 * into the next over an act's last bar.
 		 */
 		bool bIsActHeld = false;
+
+		/**
+		 * The beat of the score the lights under the roof are struck and run on: playback's own whatever clock the
+		 * programmer holds, as the effects are, so that a held beat never leaves a flash burning.
+		 */
+		double RoofBeat = 0.0;
 	};
 
 	/**
@@ -969,14 +1016,11 @@ namespace Perihelion
 		double PrismInsertion = 0.0;
 
 		/**
-		 * The strobe generator's clock, seconds, while the shutter strobes (a mode but `Steady` at a rate above 0), and
-		 * 0 while it does not, as the head's mechanics report it; no command sets it, and in a target it is ignored. It
-		 * runs on the mechanics' time: with the show while it plays and with the world's time while the transport
-		 * holds, as a real head keeps flashing when the desk's playback stops; a jump sets it to the moment jumped to.
-		 * It does not wrap with the score's loop. The shutter's flash is at `FMath::Frac(StrobeSeconds * StrobeRate)`
-		 * of its cycle, taken in double precision, since the clock grows without bound.
+		 * How much of its light the head shows in the frame, 0 to 1, as the desk plays it: the flash its shutter is in
+		 * on the devices' clock (`FShowFrame::DeviceSeconds`), less what the limit on flicker leaves out
+		 * (`FFlickerLimit`). No command sets it, and in a target it is ignored.
 		 */
-		double StrobeSeconds = 0.0;
+		double Flashed = 1.0;
 	};
 
 	/**
@@ -1099,6 +1143,194 @@ namespace Perihelion
 	};
 
 	/**
+	 * What a strobe of the field does with its light.
+	 */
+	enum class EStrobeMode : uint8
+	{
+		/**
+		 * It burns.
+		 */
+		Steady,
+
+		/**
+		 * It flashes at its rate, or once where the rate is 0.
+		 */
+		Flash,
+
+		/**
+		 * It flashes at moments of its own, so that a share of the field is lit at once.
+		 */
+		Sparkle
+	};
+
+	/**
+	 * One strobe of the field under the roof, as a lighting desk addresses it: how bright its bar and its plates are
+	 * and when they flash.
+	 */
+	struct FStrobeState
+	{
+		/**
+		 * The dimmer of its bar, 0 to 1; the light goes by its square, as a head's.
+		 */
+		double Intensity = 0.0;
+
+		/**
+		 * The dimmer of the two plates beside the bar, 0 to 1, by the same curve.
+		 */
+		double Plates = 0.0;
+
+		/**
+		 * The plates' colour, linear, each channel 0 to 1 of what the plate gives; the bar is white.
+		 */
+		FLinearColor Color = FLinearColor::White;
+
+		/**
+		 * Which segments of the bar are lit, a bit each, the first its house left end's.
+		 */
+		int32 Segments = AllStrobeSegments;
+
+		/**
+		 * What it does with its light.
+		 */
+		EStrobeMode Mode = EStrobeMode::Steady;
+
+		/**
+		 * How often it flashes, flashes a second; 0 for a single flash.
+		 */
+		double Rate = 0.0;
+
+		/**
+		 * How long a flash holds its full light, seconds.
+		 */
+		double FlashSeconds = 0.05;
+
+		/**
+		 * How long the light then takes to die away, seconds.
+		 */
+		double TailSeconds = 0.0;
+
+		/**
+		 * How much later the last row flashes than the first, beats; under 0 the first follows the last.
+		 */
+		double SpreadAlong = 0.0;
+
+		/**
+		 * How much later the last column flashes than the first, beats; under 0 the first follows the last.
+		 */
+		double SpreadAcross = 0.0;
+
+		/**
+		 * The share of the field a sparkle lights at once.
+		 */
+		double Density = 0.05;
+
+		/**
+		 * How long its flashes have run, seconds: since the score struck it, or since the desk programmed it.
+		 */
+		double SinceStart = 0.0;
+
+		/**
+		 * How much of its light it shows in the frame, 0 to 1, as the desk plays it: the flash it is in, less what the
+		 * limit on flicker leaves out (`FFlickerLimit`). No command sets it, and in a target it is ignored.
+		 */
+		double Flashed = 1.0;
+
+		/**
+		 * Whether two strobes are the same, field for field.
+		 */
+		bool operator==(const FStrobeState& Other) const = default;
+	};
+
+	/**
+	 * What a pixel line draws.
+	 */
+	enum class EPixelLineSource : uint8
+	{
+		/**
+		 * Its colour, still.
+		 */
+		Plain,
+
+		/**
+		 * A wave between its two colours that travels along it.
+		 */
+		Wave,
+
+		/**
+		 * Stretches of its colour that run along it over its second colour.
+		 */
+		Runner,
+
+		/**
+		 * The screens' picture, which runs on over the whole roof.
+		 */
+		Screens
+	};
+
+	/**
+	 * What one tube of a pixel line shows, as a lighting desk addresses it. What travels is laid out along the whole
+	 * line, so it runs on from tube to tube where they are in one state.
+	 */
+	struct FPixelTubeState
+	{
+		/**
+		 * How bright it is, 0 to 1 of the pixels' full light.
+		 */
+		double Level = 0.0;
+
+		/**
+		 * Its colour, linear, each channel 0 to 1 of what the pixels give.
+		 */
+		FLinearColor Color = FLinearColor::White;
+
+		/**
+		 * The colour of a wave's troughs and of what lies between two runners.
+		 */
+		FLinearColor SecondColor = FLinearColor::Black;
+
+		/**
+		 * What it draws.
+		 */
+		EPixelLineSource Source = EPixelLineSource::Plain;
+
+		/**
+		 * How long a runner is, or a wave from crest to crest, metres.
+		 */
+		double Length = 8.0;
+
+		/**
+		 * How far behind a runner the next one follows, head to head, metres; 0 for one alone.
+		 */
+		double Spacing = 0.0;
+
+		/**
+		 * How fast it travels, metres a second, from the stage to the back of the hall; under 0 the other way.
+		 */
+		double Speed = 20.0;
+
+		/**
+		 * The share of a runner that fades out behind its head.
+		 */
+		double Tail = 0.5;
+
+		/**
+		 * How long it has travelled, seconds: since the score sent it, or since the desk programmed it.
+		 */
+		double SinceStart = 0.0;
+
+		/**
+		 * How much of its light the limit on flicker lets it show in the frame, 0 to 1 (`FFlickerLimit`). No command
+		 * sets it, and in a target it is ignored.
+		 */
+		double Passed = 1.0;
+
+		/**
+		 * Whether two tubes are the same, field for field.
+		 */
+		bool operator==(const FPixelTubeState& Other) const = default;
+	};
+
+	/**
 	 * The audience as the desk addresses it: the crowd follows the music unless the programmer holds its energy.
 	 */
 	struct FCrowdState
@@ -1152,6 +1384,17 @@ namespace Perihelion
 		 * The laser projectors, in `RigLayout::LaserProjectors()` order.
 		 */
 		TStaticArray<FLaserState, LaserProjectorCount> Lasers;
+
+		/**
+		 * The strobe field, row by row from the stage, each row from house left (`StrobeField`).
+		 */
+		TStaticArray<FStrobeState, StrobeCount> Strobes;
+
+		/**
+		 * The pixel lines' tubes, line by line from house left, each from its end over the stage (`PixelLines`); a
+		 * place left out of a line keeps a state that nothing shows.
+		 */
+		TStaticArray<FPixelTubeState, PixelTubeCount> PixelTubes;
 
 		/**
 		 * The audience.

@@ -56,6 +56,16 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* TurbulenceTexture = TEXT("T_Turbulence");
 
 	/**
+	 * How a strobe's bar spreads its light, as a light's profile (`StrobeField::BarFan`).
+	 */
+	inline constexpr const TCHAR* StrobeBarProfile = TEXT("T_StrobeBarFan");
+
+	/**
+	 * How its plates spread theirs (`StrobeField::PlateFan`).
+	 */
+	inline constexpr const TCHAR* StrobePlateProfile = TEXT("T_StrobePlateFan");
+
+	/**
 	 * The confetti: tissue that light shines through and film that mirrors it.
 	 */
 	inline constexpr const TCHAR* ConfettiMaterial = TEXT("M_Confetti");
@@ -99,6 +109,21 @@ namespace Perihelion::StageAssets
 	 * The balconies' strips.
 	 */
 	inline constexpr const TCHAR* StripMaterial = TEXT("M_Strip");
+
+	/**
+	 * The face of a strobe of the field under the roof: its bar and its two plates.
+	 */
+	inline constexpr const TCHAR* StrobeFaceMaterial = TEXT("M_StrobeFace");
+
+	/**
+	 * The round diffuser of a pixel line's tubes under the roof.
+	 */
+	inline constexpr const TCHAR* PixelTubeFaceMaterial = TEXT("M_PixelTubeFace");
+
+	/**
+	 * The parameter of that material that takes the lines' pixels (`PixelLines::TexelsOf`).
+	 */
+	inline constexpr const TCHAR* PixelsParameter = TEXT("Pixels");
 
 	/**
 	 * The LED lines along the roof's spines.
@@ -226,7 +251,7 @@ namespace Perihelion::StageAssets
 	 * the surface (one unit a metre, u along the piece's long axis), so it tiles by physical size; the second texture
 	 * coordinates run from 0 to 1 over each piece of a mesh (over each face of a block), for wear that follows a piece.
 	 */
-	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, ExitSignMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial};
+	inline constexpr const TCHAR* FaceLayoutMaterials[] = {BacklightMaterial, CanopyMaterial, EdgeLightMaterial, ExitSignMaterial, LaserSourceMaterial, LedMaterial, SpineLedMaterial, StripMaterial, StrobeFaceMaterial};
 
 	/**
 	 * The finishes laid out on a face as `FaceLayoutMaterials` are: the small screens and the lens glass, whose iris is
@@ -667,6 +692,26 @@ namespace Perihelion::StageAssets
 	 * A twin-barrelled confetti cannon under a roof truss, from its clamps down.
 	 */
 	inline constexpr const TCHAR* ConfettiCannonMesh = TEXT("SM_ConfettiCannon");
+
+	/**
+	 * A strobe of the field under the roof, from its clamps down, without its face.
+	 */
+	inline constexpr const TCHAR* StrobeMesh = TEXT("SM_Strobe");
+
+	/**
+	 * The face of a strobe, which its light leaves from.
+	 */
+	inline constexpr const TCHAR* StrobeFaceMesh = TEXT("SM_StrobeFace");
+
+	/**
+	 * A metre of a pixel line under the roof: a tube, the batten over it and the lead along that, without its diffuser.
+	 */
+	inline constexpr const TCHAR* PixelTubeMesh = TEXT("SM_PixelTube");
+
+	/**
+	 * The tube's diffuser, which its light leaves from.
+	 */
+	inline constexpr const TCHAR* PixelTubeFaceMesh = TEXT("SM_PixelTubeFace");
 
 	/**
 	 * The front of the stage: fascia, looms, stairs, risers, deck edges.

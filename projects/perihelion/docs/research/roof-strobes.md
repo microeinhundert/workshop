@@ -136,7 +136,7 @@ Sources, column by column: [data sheet, May 2026](https://glp.de/files/products/
 | Ramp                      | none: full and dark within a step                                  | 2015 manual, 2026 data sheet                |
 | Most flashes of the field | 3 in any second, 334 ms apart; 5 in any five seconds               | BT.1702-3; the five the stage's decision 15 |
 
-- **The bar's face is too bright to draw.** 2.6 million nits is five times the 500,000 the engine's picture holds (decision 18, on the lowest exposure). Drawn at 500,000 it is thirteen stops over the Floor's white and looks the same; the light it throws comes from the light and not from the face.
+- **The bar's face is too bright to draw.** 2.6 million nits is five times the 500,000 the engine's picture holds (decision 18, on the lowest exposure). Drawn at 500,000 it is thirteen stops over the Floor's white and its face looks the same, but the lens's glare round it is a fifth of what it should be, so the stage draws as much of the 2.6 million as the View's exposure lets the picture hold. The light it throws comes from the light and not from the face.
 - **A frame lasts longer than a flash.** The stage plays at 64 to 77 ms a frame, so a flash of 50 ms can fall between two frames and never be seen. Each flash needs its one frame: where a flash began since the last frame, the frame shows it.
 
 ## Open points

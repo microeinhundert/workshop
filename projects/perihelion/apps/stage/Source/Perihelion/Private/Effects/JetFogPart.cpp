@@ -133,7 +133,7 @@ void UPerihelionJetFogPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	});
 	ShownJets = Frame.Show.Effects.Devices.Co2Jets;
 	ShownHeads = bHasFog ? JetLights::LitHeads(Frame) : TArray<JetLights::FJetLight>();
-	ShownHall = JetLights::HallLight(ShownHeads);
+	ShownHall = JetLights::HallLight(ShownHeads) + JetLights::RoofLight(Frame);
 	ShowFogs();
 }
 

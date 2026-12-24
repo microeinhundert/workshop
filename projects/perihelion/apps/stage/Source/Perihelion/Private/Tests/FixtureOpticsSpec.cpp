@@ -36,6 +36,19 @@ void TestColor(const FString& What, const FLinearColor& Actual, const FLinearCol
 }
 
 /**
+ * How far apart the moments of these specs are sampled, seconds.
+ */
+static constexpr double OneMillisecond = 0.001;
+
+/**
+ * What a frame whose exposure ends on a moment sees of a strobe: its flash as a camera's exposure catches it.
+ */
+static double LevelAt(const Perihelion::EShutterMode Mode, const double Rate, const int32 Head, const double Seconds)
+{
+	return Perihelion::FixtureOptics::FlashIn(Mode, Rate, Head, Seconds, Perihelion::FixtureOptics::ExposureSeconds).Light;
+}
+
+/**
  * The share of a second's frames, every millisecond, at which a strobe is open more than half.
  */
 static double OpenShare(const Perihelion::EShutterMode Mode, const double Rate, const int32 Head, const double From)
@@ -44,7 +57,7 @@ static double OpenShare(const Perihelion::EShutterMode Mode, const double Rate, 
 
 	for (int32 Millisecond = 0; Millisecond < 1000; ++Millisecond)
 	{
-		Open += Perihelion::FixtureOptics::StrobeLevel(Mode, Rate, Head, From + Millisecond / 1000.0) > 0.5 ? 1 : 0;
+		Open += Perihelion::FixtureOptics::FlashIn(Mode, Rate, Head, From + Millisecond / 1000.0, OneMillisecond).Light > 0.5 ? 1 : 0;
 	}
 
 	return Open / 1000.0;
@@ -57,20 +70,26 @@ void FFixtureOpticsSpec::Define()
 	using namespace Perihelion;
 	using namespace Perihelion::FixtureOptics;
 
-	Describe(TEXT("StrobeLevel"), [this]() {
+	Describe(TEXT("FlashIn"), [this]() {
 		It(TEXT("holds a steady shutter, and a strobe with no rate, open"), [this]() {
-			TestEqual(TEXT("Steady"), StrobeLevel(EShutterMode::Steady, 10.0, 0, 3.21), 1.0);
-			TestEqual(TEXT("Strobe at 0 Hz"), StrobeLevel(EShutterMode::Strobe, 0.0, 0, 3.21), 1.0);
+			TestEqual(TEXT("Steady"), LevelAt(EShutterMode::Steady, 10.0, 0, 3.21), 1.0);
+			TestEqual(TEXT("Strobe at 0 Hz"), LevelAt(EShutterMode::Strobe, 0.0, 0, 3.21), 1.0);
 		});
 
-		It(TEXT("flashes evenly at its rate, each flash a fiftieth of a second, as the camera's exposure sees it"), [this]() {
+		It(TEXT("flashes evenly at its rate, each flash a fiftieth of a second, shown whole by a frame that saw any of it"), [this]() {
 			// At 10 Hz a flash starts every tenth of a second: a frame exposed within one is lit, a frame between two
 			// is dark.
-			TestEqual(TEXT("A frame inside the flash from 1 s"), StrobeLevel(EShutterMode::Strobe, 10.0, 0, 1.0 + ExposureSeconds + 0.001), 1.0, 1e-9);
-			TestEqual(TEXT("A frame between flashes"), StrobeLevel(EShutterMode::Strobe, 10.0, 0, 1.06), 0.0, 1e-9);
-			TestEqual(TEXT("A frame whose exposure ends half its length into a flash"), StrobeLevel(EShutterMode::Strobe, 10.0, 0, 1.0 + ExposureSeconds / 2.0), 0.5, 0.13);
+			TestEqual(TEXT("A frame inside the flash from 1 s"), LevelAt(EShutterMode::Strobe, 10.0, 0, 1.0 + ExposureSeconds + 0.001), 1.0, 1e-9);
+			TestEqual(TEXT("A frame between flashes"), LevelAt(EShutterMode::Strobe, 10.0, 0, 1.06), 0.0, 1e-9);
+			TestEqual(TEXT("A frame whose exposure ends half its length into a flash"), LevelAt(EShutterMode::Strobe, 10.0, 0, 1.0 + ExposureSeconds / 2.0), 1.0, 1e-9);
 			TestEqual(TEXT("Open share at 10 Hz"), OpenShare(EShutterMode::Strobe, 10.0, 0, 2.0), 10.0 * FlashSeconds, 0.02);
 			TestEqual(TEXT("Open share at 20 Hz"), OpenShare(EShutterMode::Strobe, 20.0, 0, 2.0), 20.0 * FlashSeconds, 0.02);
+		});
+
+		It(TEXT("flashes three times a second 334 ms apart, as closely as the limit on flicker lets them follow each other"), [this]() {
+			// The sixtieth flash begins at 20.04 s, where sixty thirds of a second would have it at 20.
+			TestEqual(TEXT("Twenty seconds on"), LevelAt(EShutterMode::Strobe, 3.0, 0, 20.01), 0.0, 1e-9);
+			TestEqual(TEXT("On the sixtieth flash"), LevelAt(EShutterMode::Strobe, 3.0, 0, 20.05), 1.0, 1e-9);
 		});
 
 		It(TEXT("flashes at random moments around its rate, the same at the same show time and apart between heads"), [this]() {
@@ -82,9 +101,9 @@ void FFixtureOpticsSpec::Define()
 			for (int32 Millisecond = 0; Millisecond < 2000; ++Millisecond)
 			{
 				const double Seconds = 30.0 + Millisecond / 1000.0;
-				const double Level = StrobeLevel(EShutterMode::RandomStrobe, 5.0, 7, Seconds);
-				Repeated += Level == StrobeLevel(EShutterMode::RandomStrobe, 5.0, 7, Seconds);
-				Apart += Level != StrobeLevel(EShutterMode::RandomStrobe, 5.0, 8, Seconds);
+				const double Level = LevelAt(EShutterMode::RandomStrobe, 5.0, 7, Seconds);
+				Repeated += Level == LevelAt(EShutterMode::RandomStrobe, 5.0, 7, Seconds);
+				Apart += Level != LevelAt(EShutterMode::RandomStrobe, 5.0, 8, Seconds);
 			}
 
 			TestEqual(TEXT("Moments that repeat"), Repeated, 2000);
@@ -92,9 +111,9 @@ void FFixtureOpticsSpec::Define()
 		});
 
 		It(TEXT("pulses: snaps open and closes over the period, or opens over it and snaps closed"), [this]() {
-			TestEqual(TEXT("Pulse close a quarter in"), StrobeLevel(EShutterMode::PulseClose, 1.0, 0, 5.25), 0.75, 0.01);
-			TestEqual(TEXT("Pulse close at the end"), StrobeLevel(EShutterMode::PulseClose, 1.0, 0, 5.95), 0.05, 0.01);
-			TestEqual(TEXT("Pulse open a quarter in"), StrobeLevel(EShutterMode::PulseOpen, 1.0, 0, 5.25), 0.25, 0.01);
+			TestEqual(TEXT("Pulse close a quarter in"), LevelAt(EShutterMode::PulseClose, 1.0, 0, 5.25), 0.75, 0.01);
+			TestEqual(TEXT("Pulse close at the end"), LevelAt(EShutterMode::PulseClose, 1.0, 0, 5.95), 0.05, 0.01);
+			TestEqual(TEXT("Pulse open a quarter in"), LevelAt(EShutterMode::PulseOpen, 1.0, 0, 5.25), 0.25, 0.01);
 		});
 	});
 

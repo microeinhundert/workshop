@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/perihelion-remote-control",
   "private": true,
-  "description": "A typed client of the Perihelion stage's Remote Control API: the stage's commands (transport, view, the programmer's show, Fixtures, trusses and lasers, release, next Act) and its state as Schemas in a lighting desk's words and units, sent to the stage actor over Unreal's Remote Control HTTP or WebSocket server, with its state's changes pushed over WebSocket, and, for tests (`./testing`), the requests and answers quoted from a running stage and a stand-in for its state pushes.",
+  "description": "A typed client of the Perihelion stage's Remote Control API: the stage's commands (transport, view, the programmer's show, Fixtures, trusses, lasers, strobes and pixel lines, release, next Act) and its state as Schemas in a lighting desk's words and units, sent to the stage actor over Unreal's Remote Control HTTP or WebSocket server, with its state's changes pushed over WebSocket, and, for tests (`./testing`), the requests and answers quoted from a running stage and a stand-in for its state pushes.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

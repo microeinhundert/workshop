@@ -1,18 +1,23 @@
 import { Option } from 'effect';
 
+import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
-import { WireNextAct, WireRelease, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
+import { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import { ShowParameters } from '#src/shared/model/show-parameters.ts';
+import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
 import type { StageStruct } from '#src/shared/model/stage-fields.ts';
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
 import { StageState } from '#src/shared/model/stage-state.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
+import { StrobesCommand } from '#src/shared/model/strobes-command.ts';
 import { TrussesCommand } from '#src/shared/model/trusses-command.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
@@ -41,6 +46,14 @@ export interface StageFunctionReference {
    */
   readonly takes: Option.Option<StageStruct>;
 }
+
+/**
+ * What a command that programs lights which can flash the room answers with.
+ */
+const LIGHTS_ANSWER: StageFunctionReference['answers'] = Option.some({
+  client: StageAnswer,
+  wire: WireStageAnswer,
+});
 
 /**
  * Every function of the stage actor Remote Control calls, the commands first, in the order a reader meets them.
@@ -77,7 +90,7 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     }),
   },
   {
-    answers: Option.none(),
+    answers: LIGHTS_ANSWER,
     description: 'Programs what the whole Stage follows: the clock the Looks read, the palette, the Cue, the screens, the effects and the baffles.',
     name: 'SetShow',
     operation: 'setShow',
@@ -87,7 +100,7 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     }),
   },
   {
-    answers: Option.none(),
+    answers: LIGHTS_ANSWER,
     description: 'Programs the channels of moving heads: one head, one group, or several entries at once.',
     name: 'SetFixtures',
     operation: 'setFixtures',
@@ -114,6 +127,26 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     takes: Option.some({
       client: LasersCommand,
       wire: WireLasers,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Programs the strobes under the roof: the whole field, a row, a column or one strobe.',
+    name: 'SetStrobes',
+    operation: 'setStrobes',
+    takes: Option.some({
+      client: StrobesCommand,
+      wire: WireStrobes,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Programs the pixel lines under the roof: all of them or one, whole or a stretch.',
+    name: 'SetPixelLines',
+    operation: 'setPixelLines',
+    takes: Option.some({
+      client: PixelLinesCommand,
+      wire: WirePixelLines,
     }),
   },
   {

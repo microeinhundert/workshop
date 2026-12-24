@@ -132,7 +132,7 @@ const FAR = 1e6;
 
 /**
  * Whether a field takes exactly the numbers a printed range says: each end and nothing right past it, a number far away
- * where an end is open, and a half where it takes more than whole numbers.
+ * where an end is open, and one between two whole numbers where it takes more than those.
  */
 export const isExactly = ({ takes }: NumberField, { highest, isWhole, lowest }: PrintedRange) => {
   const low = Option.getOrElse(lowest, Function.constant(-FAR));
@@ -140,7 +140,10 @@ export const isExactly = ({ takes }: NumberField, { highest, isWhole, lowest }: 
   const past = isWhole ? 1 : 0.001;
   const takesPast = [...(Option.isSome(lowest) ? [low - past] : []), ...(Option.isSome(highest) ? [high + past] : [])];
 
-  if (Array.some(takesPast, takes) || takes(low + 0.5) === isWhole) {
+  // A range may be narrower than one: the share of the field a sparkle lights goes to 0.05.
+  const between = low + Number.min(0.5, (high - low) / 2);
+
+  if (Array.some(takesPast, takes) || takes(between) === isWhole) {
     return false;
   }
 

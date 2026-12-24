@@ -15,6 +15,7 @@ export interface StageSources {
    * The headers of the stage actor and of its commands' structs, as one text.
    */
   readonly commandStructs: string;
+  readonly flash: string;
   readonly laserBeams: string;
   readonly laserPersonality: string;
   readonly personality: string;
@@ -53,6 +54,7 @@ const SOURCE_FILES: readonly SourceFile[] = [
   { file: 'Score.h', source: 'score' },
   { file: 'Backdrop.h', source: 'backdrop' },
   { file: 'ShowFrame.h', source: 'showFrame' },
+  { file: 'Flash.h', source: 'flash' },
   { file: 'PerihelionStage.h', source: 'stageActor' },
   { file: 'LaserBeams.h', source: 'laserBeams' },
   {

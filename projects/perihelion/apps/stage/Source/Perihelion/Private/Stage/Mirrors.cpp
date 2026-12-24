@@ -43,6 +43,10 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionShutterMode::Steady, EShutterMode::Steady) && IsSame(EPerihelionShutterMode::Strobe, EShutterMode::Strobe) && IsSame(EPerihelionShutterMode::RandomStrobe, EShutterMode::RandomStrobe) &&
 						  IsSame(EPerihelionShutterMode::PulseClose, EShutterMode::PulseClose) && IsSame(EPerihelionShutterMode::PulseOpen, EShutterMode::PulseOpen),
 			"EPerihelionShutterMode mirrors EShutterMode.");
+		static_assert(IsSame(EPerihelionStrobeMode::Steady, EStrobeMode::Steady) && IsSame(EPerihelionStrobeMode::Flash, EStrobeMode::Flash) && IsSame(EPerihelionStrobeMode::Sparkle, EStrobeMode::Sparkle), "EPerihelionStrobeMode mirrors EStrobeMode.");
+		static_assert(IsSame(EPerihelionPixelLineSource::Plain, EPixelLineSource::Plain) && IsSame(EPerihelionPixelLineSource::Wave, EPixelLineSource::Wave) && IsSame(EPerihelionPixelLineSource::Runner, EPixelLineSource::Runner) &&
+						  IsSame(EPerihelionPixelLineSource::Screens, EPixelLineSource::Screens),
+			"EPerihelionPixelLineSource mirrors EPixelLineSource.");
 		static_assert(IsSame(EPerihelionPrism::None, EPrism::None) && IsSame(EPerihelionPrism::Circular, EPrism::Circular) && IsSame(EPerihelionPrism::Linear, EPrism::Linear), "EPerihelionPrism mirrors EPrism.");
 
 		/**
@@ -238,6 +242,33 @@ namespace Perihelion::Mirrors
 		Hold(Held.Level, Command.Level);
 	}
 
+	void Hold(FPerihelionStrobeParameters& Held, const FPerihelionStrobeParameters& Command)
+	{
+		Hold(Held.Intensity, Command.Intensity);
+		Hold(Held.Plates, Command.Plates);
+		Hold(Held.Color, Command.Color);
+		Hold(Held.Segments, Command.Segments);
+		Hold(Held.Mode, Command.Mode);
+		Hold(Held.Rate, Command.Rate);
+		Hold(Held.FlashSeconds, Command.FlashSeconds);
+		Hold(Held.TailSeconds, Command.TailSeconds);
+		Hold(Held.SpreadAlong, Command.SpreadAlong);
+		Hold(Held.SpreadAcross, Command.SpreadAcross);
+		Hold(Held.Density, Command.Density);
+	}
+
+	void Hold(FPerihelionPixelLineParameters& Held, const FPerihelionPixelLineParameters& Command)
+	{
+		Hold(Held.Level, Command.Level);
+		Hold(Held.Color, Command.Color);
+		Hold(Held.SecondColor, Command.SecondColor);
+		Hold(Held.Source, Command.Source);
+		Hold(Held.Length, Command.Length);
+		Hold(Held.Spacing, Command.Spacing);
+		Hold(Held.Speed, Command.Speed);
+		Hold(Held.Tail, Command.Tail);
+	}
+
 	bool IsHeld(const FPerihelionShowParameters& Held)
 	{
 		const auto& [Clock, Palette, Cue, Screens, Effects, bAreBafflesFlownIn] = Held;
@@ -278,12 +309,26 @@ namespace Perihelion::Mirrors
 		return Pattern || Beams || Pan || Tilt || Width || Height || Roll || Fill || Phase || Color || Level;
 	}
 
+	bool IsHeld(const FPerihelionStrobeParameters& Held)
+	{
+		const auto& [Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, Density] = Held;
+
+		return Intensity || Plates || Color || Segments || Mode || Rate || FlashSeconds || TailSeconds || SpreadAlong || SpreadAcross || Density;
+	}
+
+	bool IsHeld(const FPerihelionPixelLineParameters& Held)
+	{
+		const auto& [Level, Color, SecondColor, Source, Length, Spacing, Speed, Tail] = Held;
+
+		return Level || Color || SecondColor || Source || Length || Spacing || Speed || Tail;
+	}
+
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
 	{
 		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so
 		// one added or removed stops the build here; whether the act and the cue are held follows from what the
 		// programmer holds of them, below.
-		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField] = State;
+		[[maybe_unused]] const auto& [ClockField, PaletteField, CueField, ScreensField, EffectsField, BafflesField, ActHeldField, RoofBeatField] = State;
 		[[maybe_unused]] const auto& [Seconds, Tempo, Beat, Pulse, Bar, Phrase, PhraseBeat, Act] = State.Clock;
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat, CueMarked] = State.Cue;
@@ -361,8 +406,8 @@ namespace Perihelion::Mirrors
 	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture)
 	{
 		[[maybe_unused]] const auto& [Pan, Tilt, MoveSpeed, Dimmer, Shutter, ShutterMode, StrobeRate, Cyan, Magenta, Yellow, Cto, ColorWheel, Zoom, FocusDistance, Iris, LightFrost, HeavyFrost, RotatingGobo, RotatingGoboAngle, RotatingGoboSpeed, StaticGobo,
-			StaticGoboSpeed, AnimationWheel, AnimationWheelSpeed, Prism, PrismAngle, PrismSpeed, Framing, FramingRotation, AnimationWheelAngle, PrismInsertion, StrobeSeconds] = Fixture;
-		// The last three are what the head's mechanics report, which no command sets.
+			StaticGoboSpeed, AnimationWheel, AnimationWheelSpeed, Prism, PrismAngle, PrismSpeed, Framing, FramingRotation, AnimationWheelAngle, PrismInsertion, Flashed] = Fixture;
+		// The last three are what the head's mechanics and the desk report, which no command sets.
 		Lay(Held.Pan, Fixture.Pan);
 		Lay(Held.Tilt, Fixture.Tilt);
 		Lay(Held.MoveSpeed, Fixture.MoveSpeed);
@@ -422,5 +467,38 @@ namespace Perihelion::Mirrors
 		Lay(Held.Phase, Laser.Phase);
 		Lay(Held.Color, Laser.Color);
 		Lay(Held.Level, Laser.Level);
+	}
+
+	void LayOver(const FPerihelionStrobeParameters& Held, FStrobeState& Strobe)
+	{
+		// The last two are the desk's: how long the flashes have run, and what the limit on flicker lets pass.
+		[[maybe_unused]] const auto& [Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, Density, SinceStart, Flashed] = Strobe;
+
+		Lay(Held.Intensity, Strobe.Intensity);
+		Lay(Held.Plates, Strobe.Plates);
+		Lay(Held.Color, Strobe.Color);
+		Lay(Held.Segments, Strobe.Segments);
+		Lay(Held.Mode, Strobe.Mode);
+		Lay(Held.Rate, Strobe.Rate);
+		Lay(Held.FlashSeconds, Strobe.FlashSeconds);
+		Lay(Held.TailSeconds, Strobe.TailSeconds);
+		Lay(Held.SpreadAlong, Strobe.SpreadAlong);
+		Lay(Held.SpreadAcross, Strobe.SpreadAcross);
+		Lay(Held.Density, Strobe.Density);
+	}
+
+	void LayOver(const FPerihelionPixelLineParameters& Held, FPixelTubeState& Tube)
+	{
+		// The last two are the desk's: how long what travels has, and what the limit on flicker lets pass.
+		[[maybe_unused]] const auto& [Level, Color, SecondColor, Source, Length, Spacing, Speed, Tail, SinceStart, Passed] = Tube;
+
+		Lay(Held.Level, Tube.Level);
+		Lay(Held.Color, Tube.Color);
+		Lay(Held.SecondColor, Tube.SecondColor);
+		Lay(Held.Source, Tube.Source);
+		Lay(Held.Length, Tube.Length);
+		Lay(Held.Spacing, Tube.Spacing);
+		Lay(Held.Speed, Tube.Speed);
+		Lay(Held.Tail, Tube.Tail);
 	}
 }

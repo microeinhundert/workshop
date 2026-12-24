@@ -284,11 +284,11 @@ namespace Perihelion::RigLights
 	PERIHELION_API double FullCandelas(double Zoom);
 
 	/**
-	 * A head's light for a state of its channels, its train's image, its strobe's level (`FixtureOptics::StrobeLevel`)
-	 * and how far its beam throws, metres: the field its image fills, the disc's cones softened by the lens's defocus
-	 * at the throw, the colour of its filters with the colour wheel's envelope, and the intensity on its axis.
+	 * A head's light for a state of its channels, its train's image and how far its beam throws, metres: the field its
+	 * image fills, the disc's cones softened by the lens's defocus at the throw, the colour of its filters with the
+	 * colour wheel's envelope, and the intensity on its axis.
 	 */
-	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double Strobe, double ThrowMetres);
+	PERIHELION_API FHeadLight LightFor(const FFixtureState& State, const FixtureOptics::FHeadImage& Image, double ThrowMetres);
 
 	/**
 	 * About how much of the gate's light a train's image lets through, 0 to 1: what the iris leaves open, and half of

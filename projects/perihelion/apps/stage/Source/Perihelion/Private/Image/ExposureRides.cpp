@@ -123,18 +123,6 @@ namespace Perihelion
 		}
 
 		/**
-		 * How bright the LED walls' picture is on the mean, a share of the opening's at the show's level: the look's,
-		 * crossing into the next one's, sunk behind a cue's graphic.
-		 */
-		double WallBrightness(const FScreenState& Screens)
-		{
-			const double Look = FMath::Lerp(LookBrightness[static_cast<int32>(Screens.Look)], LookBrightness[static_cast<int32>(Screens.NextLook)], Screens.ActCross);
-			const double Picture = Look * FMath::Lerp(1.0, Screens.BackdropLevel, Screens.MotifLevel) + MotifBrightness * Screens.MotifLevel;
-
-			return Picture * Screens.WallLevel / WallLevelIndoors;
-		}
-
-		/**
 		 * How fast a View's ride goes on its way from where it stands to where it heads: a camera's by a hand, a
 		 * person's by an eye, which closes for more light sooner than it opens for less.
 		 */
@@ -157,6 +145,14 @@ namespace Perihelion
 		}
 	}
 
+	double FExposureRides::ScreenBrightness(const FScreenState& Screens)
+	{
+		const double Look = FMath::Lerp(LookBrightness[static_cast<int32>(Screens.Look)], LookBrightness[static_cast<int32>(Screens.NextLook)], Screens.ActCross);
+		const double Picture = Look * FMath::Lerp(1.0, Screens.BackdropLevel, Screens.MotifLevel) + MotifBrightness * Screens.MotifLevel;
+
+		return Picture * Screens.WallLevel / WallLevelIndoors;
+	}
+
 	FExposureRides::FAsked FExposureRides::AskedOf(const FShowFrame& Frame, const double WorkingLight)
 	{
 		double Heads = 0.0;
@@ -168,7 +164,7 @@ namespace Perihelion
 
 		FAsked Asked;
 		Asked.WorkingLight = FMath::Clamp(WorkingLight, 0.0, 1.0);
-		Asked.Brightness = FMath::Log2(FMath::Max(FMath::Lerp(WallBrightness(Frame.Show.Screens), Heads / OpeningHeads, RigShare), Blackout));
+		Asked.Brightness = FMath::Log2(FMath::Max(FMath::Lerp(ScreenBrightness(Frame.Show.Screens), Heads / OpeningHeads, RigShare), Blackout));
 
 		for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::Crane})
 		{

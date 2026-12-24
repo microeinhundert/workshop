@@ -1,0 +1,90 @@
+---
+title: Flash the strobes
+description: Strike the whole hall white, run a chase along the roof, sparkle, or let it glow in colour.
+---
+
+Fifty-six strobes hang under the roof, over the whole audience. Each has a white bar of twelve segments between two plates that take any colour. `SetStrobes` takes a list of entries, each naming some strobes and what they do.
+
+## Strike the hall
+
+An entry that names no strobes takes all of them. A `Flash` with a `Rate` of 0 flashes once:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/strike-the-hall.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="strike-the-hall.ts"'>../../../../examples/client/strike-the-hall.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-strobes --mode flash --intensity 1 --rate 0 --flash-seconds 0.05 --tail-seconds 0.2
+```
+
+</Tab>
+</Tabs>
+
+Send it again and it strikes again: setting `Mode` starts the flashes at that moment, even where the mode was `Flash` already. Leave `Mode` out to change only how they look.
+
+- **`FlashSeconds`** is how long the light stays full. 0.05 is a hard hit.
+- **`TailSeconds`** is how long it takes to die away. 0 cuts it off.
+
+At an `Intensity` of 1 the haze turns the whole hall white. For lamps that stand out before a dark roof, go down to 0.67, as the Show's own hits do:
+
+<Capture name="strobes-hit">The drop's first hit from the crane, 45 seconds into the Show.</Capture>
+
+## Chase along the roof
+
+`SpreadAlong` is how many beats later the last row flashes than the first, so the light runs from the Stage to the back. Under 0 it runs toward the Stage. `SpreadAcross` does the same from the audience's left to its right:
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/chase-along-the-roof.json</include>
+
+The beats are the Stage's own, so a chase follows [the tempo you program](/docs/lights/show#follow-a-track).
+
+## Sparkle
+
+`Mode` `Sparkle` lights a few strobes at a time, each at a moment of its own. `Density` is the share of the field that is lit at once, up to 0.05: three strobes.
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-strobes --mode sparkle --density 0.05 --intensity 0.6 --flash-seconds 0.05
+```
+
+## Glow in colour
+
+`Plates` is the dimmer of the two plates and `Color` their colour. `Mode` `Steady` holds them:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-strobes --mode steady --plates 0.2 --color 1,0.1,0
+```
+
+`Intensity` is the dimmer of the white bar, which has no colour. Both go by the square, as a head's Dimmer does.
+
+## Name the strobes
+
+| You write          | You program                                                       |
+| ------------------ | ----------------------------------------------------------------- |
+| none of them       | The whole field                                                   |
+| `Row`              | The seven strobes of a row, 0 at the Stage to 7 at the back       |
+| `Column`           | The eight strobes of a column, 0 on the audience's left to 6      |
+| `Row` and `Column` | The one where they cross                                          |
+| `Index`            | One strobe, counted row by row from the Stage, each from the left |
+
+An `Index` beside a `Row` or a `Column` is refused.
+
+## Light part of the bar
+
+`Segments` says which of the bar's twelve segments are lit. Add up the number of each one you want, from 1 for the one on the audience's left, then 2, 4 and 8, to 2048 for the last. 4095 lights them all, and 1365 every second one.
+
+## How often they flash
+
+`Rate` goes up to 3 flashes a second. The Stage counts everything that flashes together, the heads' Shutters with the strobes, and plays at most five in any five seconds. [The limit on flicker](/docs/lights/flicker-limit) shows how to see what it left out.
+
+## Related
+
+- [SetStrobes in the API reference](/docs/reference/set-strobes)
+- [Program the moving heads](/docs/lights/heads#strobe), whose Shutters flash too

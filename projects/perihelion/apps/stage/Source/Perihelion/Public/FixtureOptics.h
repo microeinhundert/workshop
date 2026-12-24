@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 #include "FixturePersonality.h"
+#include "Flash.h"
 #include "ShowFrame.h"
 
 /**
@@ -381,11 +382,11 @@ namespace Perihelion::FixtureOptics
 	PERIHELION_API int32 GoboTile(bool bIsRotating, int32 Gobo);
 
 	/**
-	 * The flash-and-pulse part of a shutter's level at a moment of the head's strobe clock
-	 * (`FFixtureState::StrobeSeconds`), 0 to 1, averaged over the camera's exposure up to it: 1 for a steady shutter.
+	 * What a head's strobing shutter lets through over a span up to a moment of the head's clock, seconds: the most of
+	 * a flash a camera's exposure catches in it, and a pulse's mean over it; the whole light for a steady shutter.
 	 * `Head` seeds a random strobe, so heads flash apart.
 	 */
-	PERIHELION_API double StrobeLevel(EShutterMode Mode, double Rate, int32 Head, double StrobeSeconds);
+	PERIHELION_API FFlash FlashIn(EShutterMode Mode, double Rate, int32 Head, double Seconds, double Span);
 
 	/**
 	 * The image a head's train makes of its gate, from its channels and the positions its mechanics report (the wheels'
