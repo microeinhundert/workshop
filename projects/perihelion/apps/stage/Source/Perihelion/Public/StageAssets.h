@@ -116,6 +116,16 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* StrobeFaceMaterial = TEXT("M_StrobeFace");
 
 	/**
+	 * The round diffuser of a pixel line's tubes under the roof.
+	 */
+	inline constexpr const TCHAR* PixelTubeFaceMaterial = TEXT("M_PixelTubeFace");
+
+	/**
+	 * The parameter of that material that takes the lines' pixels (`PixelLines::TexelsOf`).
+	 */
+	inline constexpr const TCHAR* PixelsParameter = TEXT("Pixels");
+
+	/**
 	 * The LED lines along the roof's spines.
 	 */
 	inline constexpr const TCHAR* SpineLedMaterial = TEXT("M_SpineLed");
@@ -692,6 +702,16 @@ namespace Perihelion::StageAssets
 	 * The face of a strobe, which its light leaves from.
 	 */
 	inline constexpr const TCHAR* StrobeFaceMesh = TEXT("SM_StrobeFace");
+
+	/**
+	 * A metre of a pixel line under the roof: a tube, the batten over it and the lead along that, without its diffuser.
+	 */
+	inline constexpr const TCHAR* PixelTubeMesh = TEXT("SM_PixelTube");
+
+	/**
+	 * The tube's diffuser, which its light leaves from.
+	 */
+	inline constexpr const TCHAR* PixelTubeFaceMesh = TEXT("SM_PixelTubeFace");
 
 	/**
 	 * The front of the stage: fascia, looms, stairs, risers, deck edges.

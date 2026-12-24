@@ -1,22 +1,25 @@
-import type {
-  FixtureEntry,
-  FixtureGroup,
-  FixtureId,
-  FixtureIndex,
-  FlownIndex,
-  FlownParameters,
-  GapColumn,
-  LaserBank,
-  LaserEntry,
-  LaserIndex,
-  RailIndex,
-  StrobeColumn,
-  StrobeEntry,
-  StrobeIndex,
-  StrobeRow,
-  TrussesCommand,
+import {
+  type FixtureEntry,
+  type FixtureGroup,
+  type FixtureId,
+  type FixtureIndex,
+  type FlownIndex,
+  type FlownParameters,
+  type GapColumn,
+  type LaserBank,
+  type LaserEntry,
+  type LaserIndex,
+  type LineMetres,
+  PixelLineEntry,
+  type PixelLineIndex,
+  type RailIndex,
+  type StrobeColumn,
+  type StrobeEntry,
+  type StrobeIndex,
+  type StrobeRow,
+  type TrussesCommand,
 } from '@microeinhundert/perihelion-remote-control';
-import { Function, Option, Predicate, Record, Result } from 'effect';
+import { Function, Option, Predicate, Record, Result, Schema } from 'effect';
 
 import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
 
@@ -53,6 +56,15 @@ export interface StrobeTarget {
   readonly column: Option.Option<StrobeColumn>;
   readonly index: Option.Option<StrobeIndex>;
   readonly row: Option.Option<StrobeRow>;
+}
+
+/**
+ * The flags of `set-pixel-lines` that name the stretch to program.
+ */
+export interface PixelLineTarget {
+  readonly from: Option.Option<typeof LineMetres.Type>;
+  readonly line: Option.Option<PixelLineIndex>;
+  readonly to: Option.Option<typeof LineMetres.Type>;
 }
 
 /**
@@ -156,6 +168,33 @@ export const requireStrobeEntry = (target: StrobeTarget, parameters: StrobeEntry
     parameters,
     ...fieldOf('row', target.row),
   });
+};
+
+/**
+ * Whether an entry of `setPixelLines` is one the stage takes.
+ */
+const isPixelLineEntry = Schema.is(PixelLineEntry);
+
+/**
+ * The entry of `setPixelLines` that programs the stretch the flags name with the parameters: of one line, or of every
+ * line where they name none. Fails with `ProgrammerTargetUnnamed` where the stretch holds the middle of no tube, which
+ * the stage refuses.
+ */
+export const requirePixelLineEntry = (target: PixelLineTarget, parameters: PixelLineEntry['parameters']): Result.Result<PixelLineEntry, ProgrammerTargetUnnamed> => {
+  return Result.liftPredicate(
+    {
+      ...fieldOf('from', target.from),
+      ...fieldOf('line', target.line),
+      parameters,
+      ...fieldOf('to', target.to),
+    },
+    isPixelLineEntry,
+    () => {
+      return ProgrammerTargetUnnamed.make({
+        message: 'Name a stretch that holds a tube’s middle: the tubes are a metre long, their middles 0.5, 1.5 and on to 86.5 metres from the lines’ end over the stage, and --from <metres> and --to <metres> are its ends, both counted',
+      });
+    },
+  );
 };
 
 /**

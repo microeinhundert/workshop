@@ -298,6 +298,11 @@ namespace Perihelion::Score
 			Frame.Strobes[Strobe] = StrobeAt(State, Strobe);
 		}
 
+		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+		{
+			Frame.PixelTubes[Place] = PixelTubeAt(State, Place / PixelTubesPerLine, Place % PixelTubesPerLine);
+		}
+
 		return Frame;
 	}
 

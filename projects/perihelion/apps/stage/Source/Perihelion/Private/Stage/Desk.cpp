@@ -12,7 +12,7 @@ namespace Perihelion
 		/**
 		 * Every channel, in the order `Release` lists them.
 		 */
-		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes};
+		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes, EPerihelionChannel::PixelLines};
 
 		/**
 		 * A moment wrapped into the score's loop.
@@ -130,6 +130,15 @@ namespace Perihelion
 	}
 
 	bool FDesk::SetStrobes(const FPerihelionStrobes& Command)
+	{
+		Programmer.Program(Command, Heads.ClockAt(SinceStep));
+		Retarget();
+		++Changes;
+
+		return IsFlickerLimited();
+	}
+
+	bool FDesk::SetPixelLines(const FPerihelionPixelLines& Command)
 	{
 		Programmer.Program(Command, Heads.ClockAt(SinceStep));
 		Retarget();
@@ -288,6 +297,7 @@ namespace Perihelion
 		const bool bHoldsTrusses = Programmer.Holds(EPerihelionChannel::Trusses);
 		const bool bHoldsLasers = Programmer.Holds(EPerihelionChannel::Lasers);
 		const bool bHoldsStrobes = Programmer.Holds(EPerihelionChannel::Strobes);
+		const bool bHoldsPixelLines = Programmer.Holds(EPerihelionChannel::PixelLines);
 
 		FPerihelionStageState State;
 		State.Seconds = Transport.Seconds;
@@ -300,12 +310,13 @@ namespace Perihelion
 		State.Yaw = ViewCommand.Yaw;
 		State.Pitch = ViewCommand.Pitch;
 		State.Zoom = ViewCommand.Zoom;
-		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers || bHoldsStrobes);
+		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers || bHoldsStrobes || bHoldsPixelLines);
 		State.ShowSource = SourceOf(bHoldsShow);
 		State.FixturesSource = SourceOf(bHoldsFixtures);
 		State.TrussesSource = SourceOf(bHoldsTrusses);
 		State.LasersSource = SourceOf(bHoldsLasers);
 		State.StrobesSource = SourceOf(bHoldsStrobes);
+		State.PixelLinesSource = SourceOf(bHoldsPixelLines);
 		State.FlashesHeldBack = Lights.HeldBack();
 
 		return State;

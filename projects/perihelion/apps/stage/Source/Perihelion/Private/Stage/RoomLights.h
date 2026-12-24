@@ -9,9 +9,9 @@ namespace Perihelion
 {
 	/**
 	 * Every light that can flash a large part of the picture, as the desk plays it: the heads through their shutters,
-	 * the strobe field and the screens, all behind the one limit on flicker (`FFlickerLimit`). The desk plays it step
-	 * by step, and a frame shows the most each light gave in the steps since the frame before, so no flash falls
-	 * between two frames however short it is.
+	 * the strobe field, the pixel lines and the screens, all behind the one limit on flicker (`FFlickerLimit`). The
+	 * desk plays it step by step, and a frame shows the most each light gave in the steps since the frame before, so no
+	 * flash falls between two frames however short it is.
 	 */
 	class FRoomLights
 	{
@@ -28,7 +28,7 @@ namespace Perihelion
 
 		/**
 		 * Writes what the room shows into a frame: how much of its flash every head and strobe shows, the strobes as
-		 * they were asked for at the last step, and the screens' level as the limit lets it pass.
+		 * they were asked for at the last step, and the pixel lines' and the screens' level as the limit lets it pass.
 		 */
 		void Show(FShowFrame& Frame) const;
 
@@ -55,9 +55,14 @@ namespace Perihelion
 
 	private:
 		/**
-		 * The room's lights: the heads, the strobes and the screens as one, in that order.
+		 * The room's lights: the heads, the strobes, the pixel lines and the screens as one, in that order.
 		 */
-		static constexpr int32 LightCount = FixtureCount + StrobeCount + 1;
+		static constexpr int32 LightCount = FixtureCount + StrobeCount + PixelLineCount + 1;
+
+		/**
+		 * The place of the first pixel line's light among them.
+		 */
+		static constexpr int32 FirstLine = FixtureCount + StrobeCount;
 
 		/**
 		 * The place of the screens' light among them.
@@ -77,12 +82,12 @@ namespace Perihelion
 			/**
 			 * What each gives at the full of its flash, in the limit's shares.
 			 */
-			TStaticArray<double, LightCount> Levels;
+			TStaticArray<double, LightCount> Levels = TStaticArray<double, LightCount>(InPlace, 0.0);
 
 			/**
 			 * The share of its flash each is in.
 			 */
-			TStaticArray<double, LightCount> Flashes;
+			TStaticArray<double, LightCount> Flashes = TStaticArray<double, LightCount>(InPlace, 0.0);
 		};
 
 		/**

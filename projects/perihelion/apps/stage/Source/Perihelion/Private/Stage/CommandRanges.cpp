@@ -114,6 +114,16 @@ namespace Perihelion::CommandRanges
 		constexpr double DensestSparkle = 0.05;
 
 		/**
+		 * The shortest runner or wave a pixel line draws, metres.
+		 */
+		constexpr double ShortestPattern = 0.1;
+
+		/**
+		 * The fastest it is asked to run either way, metres a second: a metre a frame.
+		 */
+		constexpr double FastestRunner = 60.0;
+
+		/**
 		 * The most pieces of confetti a shot throws, which is what the graphics card keeps room for.
 		 */
 		constexpr double MostConfetti = 1000000.0;
@@ -276,6 +286,14 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.SpreadAlong"), -WidestSpread, WidestSpread),
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.SpreadAcross"), -WidestSpread, WidestSpread),
 				Ranged(TEXT("SetStrobes.Command.Strobes[].Parameters.Density"), 0.0, DensestSparkle),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].Line"), 0.0, PixelLineCount - 1.0),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].From"), 0.0, PixelTubesPerLine),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].To"), 0.0, PixelTubesPerLine),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Level"), 0.0, 1.0),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Length"), ShortestPattern, PixelTubesPerLine),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Spacing"), 0.0, PixelTubesPerLine),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Speed"), -FastestRunner, FastestRunner),
+				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Tail"), 0.0, 1.0),
 			};
 
 			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed"), TEXT("Confetti")})
@@ -284,7 +302,7 @@ namespace Perihelion::CommandRanges
 			}
 
 			for (const TCHAR* const Color : {TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetFixtures.Command.Fixtures[].Parameters.Color"),
-					 TEXT("SetLasers.Command.Lasers[].Parameters.Color"), TEXT("SetStrobes.Command.Strobes[].Parameters.Color")})
+					 TEXT("SetLasers.Command.Lasers[].Parameters.Color"), TEXT("SetStrobes.Command.Strobes[].Parameters.Color"), TEXT("SetPixelLines.Command.Lines[].Parameters.Color"), TEXT("SetPixelLines.Command.Lines[].Parameters.SecondColor")})
 			{
 				AddColor(Table, Color);
 			}

@@ -8,6 +8,7 @@
 #include "Props/FrontOfHouseMeshes.h"
 #include "Props/FrontOfStageMeshes.h"
 #include "Props/MountMeshes.h"
+#include "Props/PixelTubeMesh.h"
 #include "Props/SmokeMachineMeshes.h"
 #include "Props/StrobeMesh.h"
 #include "StageAssets.h"
@@ -35,6 +36,8 @@ namespace Perihelion::PropsMeshes
 			{.Name = StageAssets::ConfettiCannonMesh, .Slots = Finishes, .Settings = Solid, .Model = &ConfettiCannonMesh::Cannon},
 			{.Name = StageAssets::StrobeMesh, .Slots = Finishes, .Settings = Thin, .Model = &StrobeMesh::Body},
 			{.Name = StageAssets::StrobeFaceMesh, .Slots = {MaterialSlot(StageAssets::StrobeFaceMaterial)}, .Settings = NotNanite, .Model = &StrobeMesh::Face},
+			{.Name = StageAssets::PixelTubeMesh, .Slots = Finishes, .Settings = Thin, .Model = &PixelTubeMesh::Body},
+			{.Name = StageAssets::PixelTubeFaceMesh, .Slots = {MaterialSlot(StageAssets::PixelTubeFaceMaterial)}, .Settings = NotNanite, .Model = &PixelTubeMesh::Face},
 			{.Name = StageAssets::PitUnitMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfStageMeshes::PitUnit},
 			{.Name = StageAssets::BarricadeMesh, .Slots = Finishes, .Settings = Thin, .Model = &FrontOfStageMeshes::Barricade},
 			{.Name = StageAssets::FrontOfHouseMesh, .Slots = Finishes, .Settings = Solid, .Model = &FrontOfHouseMeshes::FrontOfHouse},

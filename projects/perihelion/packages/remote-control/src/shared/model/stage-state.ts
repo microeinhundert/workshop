@@ -41,6 +41,9 @@ export const StageState = Schema.Struct({
   pitch: PitchDegrees.annotate({
     description: 'The tilt added to the View, degrees.',
   }),
+  pixelLinesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any pixel line.',
+  }),
   rate: Rate.annotate({
     description: 'How fast the transport plays, a multiple of real time.',
   }),

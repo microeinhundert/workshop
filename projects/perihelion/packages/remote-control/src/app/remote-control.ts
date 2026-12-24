@@ -35,6 +35,8 @@ export { LightColour } from '#src/shared/model/light-colour.ts';
 
 export { atLeast, between } from '#src/shared/model/measure-range.ts';
 
+export { LineMetres, PatternMetres, PIXEL_LINE_COUNT, PIXEL_LINE_METRES, PixelLineEntry, PixelLineIndex, PixelLineParameters, PixelLinesCommand, PixelLineSource, RunnerSpacing, RunnerSpeed } from '#src/shared/model/pixel-lines-command.ts';
+
 export { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 
 export { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, RemoteControlUnreachable, StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';

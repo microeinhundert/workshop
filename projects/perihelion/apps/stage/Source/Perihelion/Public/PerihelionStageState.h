@@ -115,6 +115,12 @@ struct PERIHELION_API FPerihelionStageState
 	EPerihelionControlSource StrobesSource = EPerihelionControlSource::Playback;
 
 	/**
+	 * `Programmer` while the programmer holds any field of any pixel line.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource PixelLinesSource = EPerihelionControlSource::Playback;
+
+	/**
 	 * The most flashes of the room the stage plays in any second, whatever it is asked for. No command changes it.
 	 */
 	UPROPERTY()

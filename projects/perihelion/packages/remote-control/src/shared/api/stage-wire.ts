@@ -60,7 +60,7 @@ export const WireLaserCue = Schema.Literals(['Sheet', 'Split', 'Off', 'Orbit']).
 /**
  * `EPerihelionChannel` by the names Remote Control reads and writes.
  */
-const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes']).transform(ProgrammerChannel.literals);
+const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes', 'PixelLines']).transform(ProgrammerChannel.literals);
 
 /**
  * `FPerihelionTransport`, the command of `SetTransport`.
@@ -108,7 +108,7 @@ export const WireViewCommand = ViewCommand.mapFields(
 );
 
 /**
- * `FPerihelionAnswer`, what `SetShow`, `SetFixtures` and `SetStrobes` answer.
+ * `FPerihelionAnswer`, what `SetShow`, `SetFixtures`, `SetStrobes` and `SetPixelLines` answer.
  */
 export const WireStageAnswer = StageAnswer.pipe(
   Schema.encodeKeys({
@@ -134,6 +134,7 @@ export const WireStageState = StageState.mapFields(
     controlSource: Function.constant(WireControlSource),
     fixturesSource: Function.constant(WireControlSource),
     lasersSource: Function.constant(WireControlSource),
+    pixelLinesSource: Function.constant(WireControlSource),
     showSource: Function.constant(WireControlSource),
     strobesSource: Function.constant(WireControlSource),
     trussesSource: Function.constant(WireControlSource),
@@ -151,6 +152,7 @@ export const WireStageState = StageState.mapFields(
     mostFlashesASecond: 'MostFlashesASecond',
     mostFlashesInFiveSeconds: 'MostFlashesInFiveSeconds',
     pitch: 'Pitch',
+    pixelLinesSource: 'PixelLinesSource',
     rate: 'Rate',
     seconds: 'Seconds',
     showSource: 'ShowSource',

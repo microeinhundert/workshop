@@ -4,6 +4,7 @@
 
 #include "FixtureOptics.h"
 #include "Image/ExposureRides.h"
+#include "PixelLines.h"
 #include "RigLights.h"
 #include "StrobeField.h"
 
@@ -27,6 +28,36 @@ namespace Perihelion
 		 * The step it looks ahead in, seconds: the desk's.
 		 */
 		constexpr double AheadStep = 1.0 / 44.0;
+
+		/**
+		 * The share of its light a light shows that has gone on since the last step asked for it: all of it, but no
+		 * more than the step let pass where the limit holds the light, or where it has risen since by a swing, which
+		 * the next step has yet to ask for.
+		 */
+		double PassedSince(const double Asked, const double Passed, const bool bIsLimited, const double Swing)
+		{
+			const bool bIsHeld = bIsLimited || Asked - Passed >= Swing;
+
+			return bIsHeld && Asked > Passed ? Passed / Asked : 1.0;
+		}
+
+		/**
+		 * Whether the pixel lines' light can swing by a flash with no further command: patterns run along so many of
+		 * their tubes, and so bright, that their crests alone hold as much.
+		 */
+		bool CanPatternsFlash(const TConstArrayView<FPixelTubeState> Tubes)
+		{
+			double Crests = 0.0;
+
+			for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+			{
+				const FPixelTubeState& Tube = Tubes[Place];
+				const bool bRuns = Tube.Source == EPixelLineSource::Runner || Tube.Source == EPixelLineSource::Wave;
+				Crests += bRuns && PixelLines::HasTube(Place / PixelTubesPerLine, Place % PixelTubesPerLine) ? Tube.Level : 0.0;
+			}
+
+			return Crests / PixelLines::TubeCount() >= FFlickerLimit::Swing;
+		}
 	}
 
 	void FRoomLights::Ask(const FShowFrame& Frame, const double DeviceSeconds, const double Span, FAsked& Asked)
@@ -54,6 +85,11 @@ namespace Perihelion
 			const FStrobeState& Strobe = Frame.Strobes[Index];
 			const FFlash Flash = StrobeField::FlashIn(Strobe, Index, Span);
 			Take(FixtureCount + Index, StrobeField::ShareOf(StrobeField::AskedOf(Strobe)), Flash.Light, Flash.BeganAt ? DeviceSeconds - Strobe.SinceStart + *Flash.BeganAt : Flash.BeganAt);
+		}
+
+		for (int32 Line = 0; Line < PixelLineCount; ++Line)
+		{
+			Take(FirstLine + Line, PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Show), 1.0, {});
 		}
 
 		Take(Screens, FExposureRides::ScreenBrightness(Frame.Show.Screens) / BrightestPicture, 1.0, {});
@@ -96,12 +132,20 @@ namespace Perihelion
 			Frame.Strobes[Index].Flashed = Shown[FixtureCount + Index];
 		}
 
-		// Between two steps the picture may already be another than the one the limit last saw: it shows no brighter
-		// than that until the next step has asked.
-		const double Asked = FExposureRides::ScreenBrightness(Frame.Show.Screens);
-		const double Passed = FExposureRides::ScreenBrightness(AskedScreens) * Shown[Screens];
-		const bool bIsHeld = Shown[Screens] < 1.0 || Asked - Passed >= FFlickerLimit::Swing * BrightestPicture;
-		Frame.Show.Screens.WallLevel *= bIsHeld && Asked > Passed ? Passed / Asked : 1.0;
+		// Between two steps the lines have run on and the picture may already be another than the one the limit last
+		// saw: neither shows brighter than that until the next step has asked.
+		for (int32 Line = 0; Line < PixelLineCount; ++Line)
+		{
+			const int32 Light = FirstLine + Line;
+			const double Passed = PassedSince(PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Show), Last.Levels[Light] * Shown[Light], Shown[Light] < 1.0, FFlickerLimit::Swing / PixelLineCount);
+
+			for (int32 Tube = 0; Tube < PixelTubesPerLine; ++Tube)
+			{
+				Frame.PixelTubes[PixelLines::PlaceIn(Line, Tube)].Passed = Passed;
+			}
+		}
+
+		Frame.Show.Screens.WallLevel *= PassedSince(FExposureRides::ScreenBrightness(Frame.Show.Screens), FExposureRides::ScreenBrightness(AskedScreens) * Shown[Screens], Shown[Screens] < 1.0, FFlickerLimit::Swing * BrightestPicture);
 	}
 
 	bool FRoomLights::HasChanged() const
@@ -125,6 +169,7 @@ namespace Perihelion
 		const int32 HeldBefore = Ahead.HeldBack();
 		FAsked AskedAhead;
 		const double DeviceStep = AheadStep;
+		const bool bCanPatternsFlash = CanPatternsFlash(Asked.PixelTubes);
 		Step.WorldSeconds = DeviceStep / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
 
 		for (double World = 0.0; World < AheadSeconds; World += Step.WorldSeconds)
@@ -133,9 +178,11 @@ namespace Perihelion
 			Ahead.Play(Step, AskedAhead.Sources);
 
 			// A room in which nothing flashes stays as this step leaves it.
-			if (Ahead.HeldBack() > HeldBefore || !Algo::AnyOf(AskedAhead.Sources, [](const FFlickerLimit::FSource& Source) {
+			const bool bFlashes = bCanPatternsFlash || Algo::AnyOf(AskedAhead.Sources, [](const FFlickerLimit::FSource& Source) {
 				return Source.BeganAt.IsSet();
-			}))
+			});
+
+			if (Ahead.HeldBack() > HeldBefore || !bFlashes)
 			{
 				break;
 			}
@@ -145,6 +192,11 @@ namespace Perihelion
 			for (FStrobeState& Strobe : Asked.Strobes)
 			{
 				Strobe.SinceStart += DeviceStep;
+			}
+
+			for (FPixelTubeState& Tube : Asked.PixelTubes)
+			{
+				Tube.SinceStart += DeviceStep;
 			}
 		}
 

@@ -4,6 +4,7 @@
 
 #include "FixtureOptics.h"
 #include "FixturePersonality.h"
+#include "PixelLines.h"
 #include "RigLayout.h"
 #include "StageHaze.h"
 #include "StrobeField.h"
@@ -144,6 +145,6 @@ namespace Perihelion::JetLights
 
 	FLinearColor RoofLight(const FShowFrame& Frame)
 	{
-		return StrobeField::FluxOf(Frame.Strobes) * static_cast<float>(HallNitsPerLumen);
+		return (StrobeField::FluxOf(Frame.Strobes) + PixelLines::FluxOf(Frame)) * static_cast<float>(HallNitsPerLumen);
 	}
 }

@@ -309,6 +309,11 @@ FPerihelionAnswer APerihelionStage::SetStrobes(const FPerihelionStrobes& Command
 	return {Desk->SetStrobes(Command)};
 }
 
+FPerihelionAnswer APerihelionStage::SetPixelLines(const FPerihelionPixelLines& Command)
+{
+	return {Desk->SetPixelLines(Command)};
+}
+
 void APerihelionStage::SetView(const FPerihelionViewCommand& Command)
 {
 	Desk->SetView(Command);

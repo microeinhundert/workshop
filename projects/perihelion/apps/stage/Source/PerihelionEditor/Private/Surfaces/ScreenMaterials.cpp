@@ -1,8 +1,11 @@
+#include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialInstanceConstant.h"
 
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "PixelLines.h"
 #include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
@@ -297,6 +300,45 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
+		 * The diffuser of a pixel line's tubes: opal, so that a pixel is a soft bead of light from near and a line of
+		 * light from afar. The pixels are the desk's, which the lines' part writes into a texture; where a tube carries
+		 * the screens' picture the material draws it, at the tube's place under the roof.
+		 */
+		TValueOrError<void, FString> BuildPixelTubeFace(FGeneratorContext& Context, FMaterialGraph& Graph)
+		{
+			const TCHAR* const Names[] = {SurfaceTextures::Turbulence};
+			TValueOrError<TArray<UTexture*>, FString> Found = SurfaceGraph::FindTextures(Context, Names);
+
+			if (Found.HasError())
+			{
+				return MakeError(Found.StealError());
+			}
+
+			UMaterialExpressionTextureObjectParameter& Pixels = *CastChecked<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), UMaterialExpressionTextureObjectParameter::StaticClass()));
+			Pixels.ParameterName = StageAssets::PixelsParameter;
+			Pixels.Texture = LoadObject<UTexture>(nullptr, TEXT("/Engine/EngineResources/Black.Black"));
+			Pixels.AutoSetSampleType();
+
+			const FGraphValue Point = SurfaceGraph::PlanPoint(Graph);
+			const FGraphValue Along = Point.Z() - PixelLines::FirstZ;
+			const TPair<FName, FGraphValue> Inputs[] = {
+				{TEXT("Along"), Along},
+				{TEXT("Line"), Point.X() / PixelLines::LineSpacing + (PixelLineCount - 1) / 2.0},
+				{TEXT("Footprint"), CyclesPerPixel(Graph, Along)},
+				{TEXT("Pixels"), FGraphValue{.Graph = &Graph, .Expression = &Pixels}},
+				{TEXT("Turbulence"), Graph.TextureObject(*Found.GetValue()[0])},
+			};
+			const FGraphValue Light = Graph.Custom(TEXT("PixelLineLight"), CMOT_Float3, TEXT("return StagePixelLineLight(Along, int(round(Line)), Footprint, Pixels, Turbulence, TurbulenceSampler, Show);"), Inputs, {TEXT("StagePixelLine.ush")});
+
+			Graph.Connect(MP_BaseColor, Graph.Colour(TEXT("BaseColor"), FLinearColor(0.42f, 0.42f, 0.42f)));
+			Graph.Connect(MP_Metallic, Graph.Scalar(TEXT("Metallic"), 0.0f));
+			Graph.Connect(MP_Roughness, Graph.Scalar(TEXT("Roughness"), 0.4f));
+			Graph.Connect(MP_EmissiveColor, Light * Graph.Scalar(TEXT("Nits"), PixelLines::FullNits));
+
+			return MakeValue();
+		}
+
+		/**
 		 * The exit signs: the escape pictogram and its arrow in white on green, lit from inside at one level whatever
 		 * the show does.
 		 */
@@ -358,6 +400,10 @@ namespace Perihelion::ScreenMaterials
 			{StageAssets::CanopyMaterial, &BuildCanopy},
 			{StageAssets::StripMaterial, &BuildStrip},
 			{StageAssets::StrobeFaceMaterial, &BuildStrobeFace},
+			{StageAssets::PixelTubeFaceMaterial,
+				[&Context](FMaterialGraph& Graph) {
+			return BuildPixelTubeFace(Context, Graph);
+		}},
 			{StageAssets::ExitSignMaterial,
 				[&Context](FMaterialGraph& Graph) {
 			return BuildExitSign(Context, Graph);

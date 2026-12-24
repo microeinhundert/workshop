@@ -1,5 +1,6 @@
 import { Effect, Schema } from 'effect';
 
+import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import { readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
@@ -7,6 +8,7 @@ import { WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import type { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import type { LasersCommand } from '#src/shared/model/lasers-command.ts';
+import type { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import type { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import type { ShowParameters } from '#src/shared/model/show-parameters.ts';
 import type { StageFunction } from '#src/shared/model/stage-object.ts';
@@ -47,6 +49,11 @@ const encodeLasers = Schema.encodeEffect(WireLasers);
  * Writes a `SetStrobes` command as the stage actor takes it.
  */
 const encodeStrobes = Schema.encodeEffect(WireStrobes);
+
+/**
+ * Writes a `SetPixelLines` command as the stage actor takes it.
+ */
+const encodePixelLines = Schema.encodeEffect(WirePixelLines);
 
 /**
  * The answer of a command that programs lights which can flash the room.
@@ -127,5 +134,15 @@ export const setLasersOn = (stageConnection: StageConnection) => {
 export const setStrobesOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setStrobes')(function* (command: StrobesCommand) {
     return yield* programLights(stageConnection, 'SetStrobes', encodeStrobes(command));
+  });
+};
+
+/**
+ * Programs the stretches of the pixel lines under the roof it names (`SetPixelLines`), and gives whether the stage
+ * plays them as asked.
+ */
+export const setPixelLinesOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setPixelLines')(function* (command: PixelLinesCommand) {
+    return yield* programLights(stageConnection, 'SetPixelLines', encodePixelLines(command));
   });
 };

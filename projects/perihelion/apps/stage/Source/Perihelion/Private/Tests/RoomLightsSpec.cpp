@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "PixelLines.h"
 #include "Score.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
@@ -8,7 +9,7 @@
 
 /**
  * What the desk lets every light of the room show together, whoever asks for it: the one limit on flicker behind the
- * heads, the strobe field and the screens, and the flash that is shorter than a frame.
+ * heads, the strobe field, the pixel lines and the screens, and the flash that is shorter than a frame.
  */
 BEGIN_DEFINE_SPEC(FRoomLightsSpec, "Perihelion.RoomLights", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -83,6 +84,21 @@ static FPerihelionFixtures HeadsStrobing(const double Rate, const EPerihelionShu
 		Head.Parameters.ShutterMode = Mode;
 		Head.Parameters.StrobeRate = Rate;
 	}
+
+	return Command;
+}
+
+/**
+ * A command that programs a stretch of every pixel line, or all of them whole.
+ */
+static FPerihelionPixelLines Drawing(const FPerihelionPixelLineParameters& Parameters, const TOptional<double> From = {}, const TOptional<double> To = {})
+{
+	FPerihelionPixelLine Entry;
+	Entry.From = From;
+	Entry.To = To;
+	Entry.Parameters = Parameters;
+	FPerihelionPixelLines Command;
+	Command.Lines = {Entry};
 
 	return Command;
 }
@@ -253,6 +269,56 @@ void FRoomLightsSpec::Define()
 			TestLimited(TEXT("The screens"), Rises);
 		});
 
+		It(TEXT("holds a client that switches the pixel lines on and off ten times a second, and says so"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(At(QuietSeconds, false));
+			TArray<double> Rises;
+			double Before = 0.0;
+			bool bIsLimited = false;
+
+			for (int32 Step = 0; Step < 600; ++Step)
+			{
+				if (Step % 3 == 0)
+				{
+					FPerihelionPixelLineParameters Parameters;
+					Parameters.Level = Step % 6 == 0 ? 1.0 : 0.0;
+					Parameters.Color = FLinearColor::White;
+					Parameters.Source = EPerihelionPixelLineSource::Plain;
+					bIsLimited |= Desk.SetPixelLines(Drawing(Parameters));
+				}
+
+				Desk.Advance(Frame);
+				const FPixelTubeState& Tube = Desk.Frame().PixelTubes[0];
+				const double Level = Tube.Level * Tube.Passed;
+
+				if (Before < 0.5 && Level >= 0.5)
+				{
+					Rises.Add(Step * Frame);
+				}
+
+				Before = Level;
+			}
+
+			TestTrue(TEXT("An answer"), bIsLimited);
+			TestLimited(TEXT("The lines"), Rises);
+		});
+
+		It(TEXT("says so of a wave on the pixel lines alone whose light rises and falls over the whole roof more than five times in five seconds"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(At(QuietSeconds, false));
+			FPerihelionPixelLineParameters Parameters;
+			Parameters.Level = 1.0;
+			Parameters.Color = FLinearColor::White;
+			Parameters.SecondColor = FLinearColor::Black;
+			Parameters.Source = EPerihelionPixelLineSource::Wave;
+			Parameters.Length = 35.0;
+			Parameters.Speed = 6.0;
+			TestFalse(TEXT("At a sixth of a crest a second"), Desk.SetPixelLines(Drawing(Parameters)));
+			Desk.Advance(1.0);
+			Parameters.Speed = 60.0;
+			TestTrue(TEXT("At 1.7 crests a second"), Desk.SetPixelLines(Drawing(Parameters)));
+		});
+
 		It(TEXT("is not lifted by jumps of the transport or by a show that runs eight times as fast"), [this]() {
 			FDesk Desk;
 			TArray<double> Flashes;
@@ -352,6 +418,52 @@ void FRoomLightsSpec::Define()
 			Desk.Advance(Frame * 2.0);
 			TestEqual(TEXT("The score's dark field"), Desk.Frame().Strobes[0].Intensity, 0.0);
 			TestTrue(TEXT("The state says so"), Desk.State().StrobesSource == EPerihelionControlSource::Playback);
+		});
+	});
+
+	Describe(TEXT("The pixel lines"), [this]() {
+		It(TEXT("take a command on the tubes whose middles lie in its stretch, keep what it leaves out, and go back to the score with their channel"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(At(QuietSeconds, false));
+			FPerihelionPixelLineParameters Parameters;
+			Parameters.Level = 0.5;
+			Desk.SetPixelLines(Drawing(Parameters, 20.0, 30.4));
+			Desk.Advance(Frame * 2.0);
+			const FShowFrame& Shown = Desk.Frame();
+
+			for (const int32 Line : {0, PixelLineCount - 1})
+			{
+				TestEqual(TEXT("The stretch's first tube"), Shown.PixelTubes[PixelLines::PlaceIn(Line, 20)].Level, 0.5);
+				TestEqual(TEXT("Its last"), Shown.PixelTubes[PixelLines::PlaceIn(Line, 29)].Level, 0.5);
+				TestTrue(TEXT("The one before it"), Shown.PixelTubes[PixelLines::PlaceIn(Line, 19)].Level < 0.1);
+				TestTrue(TEXT("The one after it, whose middle lies past its end"), Shown.PixelTubes[PixelLines::PlaceIn(Line, 30)].Level < 0.1);
+			}
+
+			TestTrue(TEXT("The score's runner goes on in the stretch"), Shown.PixelTubes[25].Source == EPixelLineSource::Runner);
+			TestTrue(TEXT("The state says who plays them"), Desk.State().PixelLinesSource == EPerihelionControlSource::Programmer);
+
+			FPerihelionRelease Release;
+			Release.Channels = {EPerihelionChannel::PixelLines};
+			Desk.Release(Release);
+			Desk.Advance(Frame * 2.0);
+			TestTrue(TEXT("The score's level"), Desk.Frame().PixelTubes[25].Level < 0.1);
+			TestTrue(TEXT("The state says so"), Desk.State().PixelLinesSource == EPerihelionControlSource::Playback);
+		});
+
+		It(TEXT("send a runner off with the command that programs it, on while the transport holds and across a jump, and another with the next"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(At(QuietSeconds, false));
+			FPerihelionPixelLineParameters Parameters;
+			Parameters.Source = EPerihelionPixelLineSource::Runner;
+			Desk.SetPixelLines(Drawing(Parameters));
+			Desk.Advance(0.5);
+			TestEqual(TEXT("Half a second on its way"), Desk.Frame().PixelTubes[0].SinceStart, 0.5, 0.03);
+			Desk.SetTransport(At(QuietSeconds + 5.0, false));
+			Desk.Advance(0.5);
+			TestEqual(TEXT("A second after a jump"), Desk.Frame().PixelTubes[0].SinceStart, 1.0, 0.03);
+			Desk.SetPixelLines(Drawing(Parameters));
+			Desk.Advance(0.1);
+			TestEqual(TEXT("Sent again"), Desk.Frame().PixelTubes[0].SinceStart, 0.1, 0.03);
 		});
 	});
 }

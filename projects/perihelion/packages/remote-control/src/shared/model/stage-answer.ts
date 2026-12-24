@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 
 /**
  * What the stage answers to a command that programs lights which can flash the room (`setShow`, `setFixtures`,
- * `setStrobes`): whether it plays them as asked.
+ * `setStrobes`, `setPixelLines`): whether it plays them as asked.
  */
 export const StageAnswer = Schema.Struct({
   isFlickerLimited: Schema.Boolean.annotate({

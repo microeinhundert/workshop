@@ -216,6 +216,18 @@ _Avoid_: Strobe (for the shutter as a whole, and the lamp of the **Strobe field*
 One rise and fall of a **Strobe**'s or a **Shutter**'s light, full at once and gone at once, or with a tail where the **Cue** asks for one.
 _Avoid_: Pulse, blink, hit (outside the code)
 
+**Pixel line**:
+One of seven lines of light along the **Hall** under the **Rigging grid**, from over the **Stage** to the back, that carry colour and movement along their length.
+_Avoid_: Spine, LED strip (the **Rails**' and the balconies'), beam (the **Rigging grid**'s)
+
+**Pixel tube**:
+One metre of a **Pixel line**: a profile with fifty pixels under a round diffuser.
+_Avoid_: Batten (a **Flown batten**), neon, bar
+
+**Runner**:
+A lit stretch that travels along a **Pixel line**.
+_Avoid_: Chase (which goes from one lamp to the next), pulse, comet
+
 **Flicker limit**:
 How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
 _Avoid_: Safety mode, epilepsy filter

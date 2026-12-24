@@ -186,7 +186,7 @@ const release = Effect.fn('release')(function* ({ channels, webSocket }: Release
 const releaseCommand = Command.make(
   'release',
   {
-    channels: wordFlag('channel', ProgrammerChannel.literals).pipe(Flag.atLeast(0), Flag.withDescription('A channel to release (show, fixtures, trusses, lasers or strobes); repeatable; every channel when none is named')),
+    channels: wordFlag('channel', ProgrammerChannel.literals).pipe(Flag.atLeast(0), Flag.withDescription('A channel to release (show, fixtures, trusses, lasers, strobes or pixel-lines); repeatable; every channel when none is named')),
     webSocket: webSocketFlag,
   },
   release,

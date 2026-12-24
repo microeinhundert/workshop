@@ -39,6 +39,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { colourFlag } from '#src/app/cli/colour-flag.ts';
 import { given } from '#src/app/cli/given-flag.ts';
+import { pixelLinesCommand } from '#src/app/cli/pixel-lines-command.ts';
 import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
 import { showCommand } from '#src/app/cli/show-command.ts';
@@ -322,6 +323,7 @@ const setLasersCommand = Command.make(
 ).pipe(Command.withDescription('Program the look of a laser projector, a bank or a gap column until released (release --channel lasers)'));
 
 /**
- * The commands of the programmer: the show's state, the Fixtures, the trusses, the lasers and the strobes.
+ * The commands of the programmer: the show's state, the Fixtures, the trusses, the lasers, the strobes and the
+ * pixel lines.
  */
-export const programmerCommands = [showCommand, setFixturesCommand, setTrussesCommand, setLasersCommand, strobesCommand];
+export const programmerCommands = [showCommand, setFixturesCommand, setTrussesCommand, setLasersCommand, strobesCommand, pixelLinesCommand];

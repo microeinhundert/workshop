@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
-import { GapColumn, LaserIndex, Level, RailIndex } from '@microeinhundert/perihelion-remote-control';
+import { GapColumn, LaserIndex, Level, LineMetres, RailIndex, StrobeIndex, StrobeRow } from '@microeinhundert/perihelion-remote-control';
 import { Option, Result } from 'effect';
 
-import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaserEntry, requireTrussesCommand, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
+import { type FixtureTarget, type LaserTarget, type PixelLineTarget, requireFixtureEntry, requireLaserEntry, requirePixelLineEntry, requireStrobeEntry, requireTrussesCommand, type StrobeTarget, type TrussTarget } from '#src/shared/model/programmer-targets.ts';
 import { GapColumnMisplaced, ProgrammerTargetUnnamed, RailTravelRefused } from '#src/shared/model/stage-failures.ts';
 
 /**
@@ -38,6 +38,24 @@ const NO_FIXTURE: FixtureTarget = {
 const NO_TRUSS: TrussTarget = {
   flown: Option.none(),
   rail: Option.none(),
+};
+
+/**
+ * The flags of a `set-strobes` that name a strobe both by its index and by its row.
+ */
+const TWICE_NAMED_STROBE: StrobeTarget = {
+  column: Option.none(),
+  index: Option.some(StrobeIndex.make(3)),
+  row: Option.some(StrobeRow.make(0)),
+};
+
+/**
+ * The flags of a `set-pixel-lines` whose stretch lies between the middles of two tubes.
+ */
+const TUBELESS_STRETCH: PixelLineTarget = {
+  from: Option.some(LineMetres.make(10.6)),
+  line: Option.none(),
+  to: Option.some(LineMetres.make(11.4)),
 };
 
 describe('Programmer targets', () => {
@@ -157,10 +175,16 @@ describe('Programmer targets', () => {
 
     const laser = requireLaserEntry(NO_LASER, {}).pipe(Result.flip, Result.getOrThrow);
     const laserAgain = requireLaserEntry(NO_LASER, {}).pipe(Result.flip, Result.getOrThrow);
+    const strobe = requireStrobeEntry(TWICE_NAMED_STROBE, {}).pipe(Result.flip, Result.getOrThrow);
+    const strobeAgain = requireStrobeEntry(TWICE_NAMED_STROBE, {}).pipe(Result.flip, Result.getOrThrow);
+    const stretch = requirePixelLineEntry(TUBELESS_STRETCH, {}).pipe(Result.flip, Result.getOrThrow);
+    const stretchAgain = requirePixelLineEntry(TUBELESS_STRETCH, {}).pipe(Result.flip, Result.getOrThrow);
 
     assert.notStrictEqual(fixtures, fixturesAgain);
     assert.notStrictEqual(truss, trussAgain);
     assert.notStrictEqual(travel, travelAgain);
     assert.notStrictEqual(laser, laserAgain);
+    assert.notStrictEqual(strobe, strobeAgain);
+    assert.notStrictEqual(stretch, stretchAgain);
   });
 });

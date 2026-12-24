@@ -4,6 +4,7 @@
 
 #include "FixtureOptics.h"
 #include "FixturePersonality.h"
+#include "PixelLines.h"
 #include "PropsLayout.h"
 #include "RigLayout.h"
 #include "RigLights.h"
@@ -112,7 +113,12 @@ namespace
 		TArray<double> Field;
 
 		/**
-		 * The room's light at each step: the rig's, a share of its heads at full, and the field's.
+		 * The pixel lines' light at each step, a share of all of them at full.
+		 */
+		TArray<double> Lines;
+
+		/**
+		 * The room's light at each step: the rig's, a share of its heads at full, the field's and the lines'.
 		 */
 		TArray<double> Room;
 
@@ -179,7 +185,15 @@ namespace
 				}
 
 				Played.Field.Add(Field);
-				Played.Room.Add(Rig / FixtureCount + Field);
+				double Lines = 0.0;
+
+				for (int32 Line = 0; Line < PixelLineCount; ++Line)
+				{
+					Lines += PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Show);
+				}
+
+				Played.Lines.Add(Lines);
+				Played.Room.Add(Rig / FixtureCount + Field + Lines);
 			}
 
 			return Played;
@@ -713,14 +727,14 @@ namespace
 
 			// ITU-R BT.1702-3 (November 2023) allows no more than three flashes in any second over a quarter of the
 			// picture, and warns of flashing that goes on for more than five seconds even within that; the rig and the
-			// strobe field fill the picture in most views, so each one's light and both together are held to both.
-			It(TEXT("flashes three times at most in any second, and five at most in any five, the heads, the strobe field and the two together"), [this]() {
+			// strobe field fill the picture in most views, so each one's light and all of it together are held to both.
+			It(TEXT("flashes three times at most in any second, and five at most in any five, the heads, the strobe field, the pixel lines and all of them together"), [this]() {
 				const FPlayedLoop& Loop = PlayedLoop();
-				const TPair<const TCHAR*, const TArray<double>*> Rooms[] = {{TEXT("the heads"), &Loop.Rig}, {TEXT("the field"), &Loop.Field}, {TEXT("the room"), &Loop.Room}};
+				const TPair<const TCHAR*, const TArray<double>*> Rooms[] = {{TEXT("the heads"), &Loop.Rig}, {TEXT("the field"), &Loop.Field}, {TEXT("the lines"), &Loop.Lines}, {TEXT("the room"), &Loop.Room}};
 
 				for (const auto& [Name, Light] : Rooms)
 				{
-					// The heads' light is a sum of all of them, the other two are shares of a system at full, and a
+					// The heads' light is a sum of all of them, the others are shares of a system at full, and a
 					// tenth of that is a flash, as the desk's own limit counts it.
 					const double Swing = 0.1 * (Light == &Loop.Rig ? FMath::Max(*Light) : 1.0);
 					const TArray<int32> Flashes = FlashesOf(*Light, Swing);
@@ -764,6 +778,46 @@ namespace
 						AddError(FString::Printf(TEXT("The field gives %.3f of its light at beat %.2f"), PlayedLoop().Field[Step], Beat));
 						return;
 					}
+				}
+			});
+
+			It(TEXT("keeps the pixel lines under a sixth of their light but for the drop's first beat, so the roof stays dark with lines in it"), [this]() {
+				for (int32 Step = 0; Step < LoopSteps; ++Step)
+				{
+					const double Beat = BeatAt(Step);
+					const double Light = PlayedLoop().Lines[Step];
+
+					if (Light > 1.0 / 6.0 && (Beat < 95.9 || Beat > 97.0))
+					{
+						AddError(FString::Printf(TEXT("The lines give %.3f of their light at beat %.2f"), Light, Beat));
+						return;
+					}
+				}
+			});
+
+			It(TEXT("draws the pixel lines on from the stage, off toward it in the drop's breath and off toward the back at the end, and never leaves them dark between"), [this]() {
+				const TPair<double, double> LitBeats[] = {{8.0, 93.0}, {96.0, 103.4}, {112.6, 119.4}, {132.0, 188.0}};
+				const double DarkBeats[] = {0.0, 95.6, 191.6};
+
+				for (int32 Step = 0; Step < LoopSteps; ++Step)
+				{
+					const double Beat = BeatAt(Step);
+					const bool bIsLit = Algo::AnyOf(LitBeats, [Beat](const TPair<double, double>& Span) {
+						return Beat >= Span.Key && Beat <= Span.Value;
+					});
+
+					// The measure is luminance, of which the breakdown's deep blue, clear to see on a dark roof, holds
+					// a sixth of white's.
+					if (bIsLit && PlayedLoop().Lines[Step] < 0.002)
+					{
+						AddError(FString::Printf(TEXT("The lines give %.4f of their light at beat %.2f"), PlayedLoop().Lines[Step], Beat));
+						return;
+					}
+				}
+
+				for (const double Beat : DarkBeats)
+				{
+					TestTrue(FString::Printf(TEXT("Dark at beat %.1f"), Beat), PlayedLoop().Lines[FMath::Clamp(FMath::RoundToInt32(Beat / BeatAt(1)), 0, LoopSteps - 1)] < 0.0005);
 				}
 			});
 

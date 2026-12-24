@@ -231,8 +231,8 @@ void FPropsMeshesSpec::Define()
 			}
 		});
 
-		It(TEXT("renders every mesh with Nanite but the riser's edge lights and the strobes' faces, which glow"), [this]() {
-			const TSet<FString> Glowing = {StageAssets::RiserEdgeLightsMesh, StageAssets::StrobeFaceMesh};
+		It(TEXT("renders every mesh with Nanite but the riser's edge lights and the faces of the strobes and the pixel tubes, which glow"), [this]() {
+			const TSet<FString> Glowing = {StageAssets::RiserEdgeLightsMesh, StageAssets::StrobeFaceMesh, StageAssets::PixelTubeFaceMesh};
 
 			for (const FPlanMesh& Mesh : PropsMeshes::Catalogue())
 			{
@@ -241,7 +241,7 @@ void FPropsMeshesSpec::Define()
 		});
 
 		It(TEXT("keeps every triangle of the lattices of rods, cables and bars, and lets the bodies' fallbacks be reduced"), [this]() {
-			const TSet<FString> Thin = {StageAssets::FixtureClampMesh, StageAssets::StrobeMesh, StageAssets::BarricadeMesh, StageAssets::ApronLeadMesh, StageAssets::PropsRiggingMesh};
+			const TSet<FString> Thin = {StageAssets::FixtureClampMesh, StageAssets::StrobeMesh, StageAssets::PixelTubeMesh, StageAssets::BarricadeMesh, StageAssets::ApronLeadMesh, StageAssets::PropsRiggingMesh};
 
 			for (const FPlanMesh& Mesh : PropsMeshes::Catalogue())
 			{

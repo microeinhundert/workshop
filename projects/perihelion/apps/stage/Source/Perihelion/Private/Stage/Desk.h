@@ -6,6 +6,7 @@
 #include "Image/ExposureRides.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
+#include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStageState.h"
@@ -77,6 +78,11 @@ namespace Perihelion
 		 * Programs the strobes the command names, entry by entry, and answers as `SetShow` does.
 		 */
 		bool SetStrobes(const FPerihelionStrobes& Command);
+
+		/**
+		 * Programs the stretches of the pixel lines the command names, entry by entry, and answers as `SetShow` does.
+		 */
+		bool SetPixelLines(const FPerihelionPixelLines& Command);
 
 		/**
 		 * Changes the View.

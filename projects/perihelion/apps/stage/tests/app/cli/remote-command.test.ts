@@ -98,7 +98,7 @@ layer(NodeServices.layer, {
       const { printed } = yield* againstStage(['get-state'], 200, session.firstState);
 
       assert.deepStrictEqual(printed, [
-        '{"act":0,"beat":6.551899979909261,"controlSource":"playback","fixturesSource":"playback","flashesHeldBack":0,"isPlaying":true,"lasersSource":"playback","mostFlashesASecond":3,"mostFlashesInFiveSeconds":5,"pitch":0,"rate":1,"seconds":3.071203115582466,"showSource":"playback","strobesSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
+        '{"act":0,"beat":6.697619484265645,"controlSource":"playback","fixturesSource":"playback","flashesHeldBack":0,"isPlaying":true,"lasersSource":"playback","mostFlashesASecond":3,"mostFlashesInFiveSeconds":5,"pitch":0,"pixelLinesSource":"playback","rate":1,"seconds":3.139509133249521,"showSource":"playback","strobesSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
       ]);
     });
   });

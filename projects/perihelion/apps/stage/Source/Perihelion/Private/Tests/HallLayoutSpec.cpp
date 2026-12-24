@@ -2,6 +2,7 @@
 
 #include "Crowd/CrowdLayout.h"
 #include "HallLayout.h"
+#include "PixelLines.h"
 #include "RigLayout.h"
 #include "StageAssets.h"
 #include "StageHaze.h"
@@ -149,7 +150,7 @@ void FHallLayoutSpec::Define()
 			TestEqual(TEXT("Slings"), RoofTrussSlings().Num(), 11 * 8);
 			TestEqual(TEXT("Rods"), CarrierRods().Num(), Carriers.Num() * 7);
 
-			for (const TConstArrayView<FVector> Points : {RoofTrussSlings(), CarrierRods(), SpineWires()})
+			for (const TConstArrayView<FVector> Points : {RoofTrussSlings(), CarrierRods(), SpineWires(), PixelLines::Wires()})
 			{
 				for (const FVector& Point : Points)
 				{

@@ -204,7 +204,7 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("The engine's list"), GetDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Num(), 0);
 		});
 
-		It(TEXT("are the stage actor's own eleven, and none of what it inherits"), [this]() {
+		It(TEXT("are the stage actor's own twelve, and none of what it inherits"), [this]() {
 			const APerihelionStage& Stage = *GetDefault<APerihelionStage>();
 			int32 Own = 0;
 
@@ -217,8 +217,8 @@ void FRemoteControlGuardSpec::Define()
 				}
 			}
 
-			TestEqual(TEXT("The stage's own functions"), Own, 11);
-			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 11);
+			TestEqual(TEXT("The stage's own functions"), Own, 12);
+			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 12);
 
 			for (const TCHAR* const Inherited : {TEXT("K2_DestroyActor"), TEXT("SetActorHiddenInGame"), TEXT("SetActorTickEnabled")})
 			{
@@ -342,6 +342,16 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Rate\": {\"Rate\": 16}}}]}}"), TEXT("Command.Strobes[0].Parameters.Rate is 16, outside 0 to 3."));
 			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"FlashSeconds\": {\"FlashSeconds\": 0}}}]}}"), TEXT("Command.Strobes[0].Parameters.FlashSeconds is 0, outside 0.007 to 0.65."));
 			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Color\": {\"Color\": {\"R\": 2, \"G\": 0, \"B\": 0}}}}]}}"), TEXT("Command.Strobes[0].Parameters.Color.R is 2"));
+		});
+
+		It(TEXT("take a stretch of a pixel line by its two ends, every line whole where an entry names none, and refuse one that holds the middle of no tube"), [this]() {
+			TestTaken(TEXT("SetPixelLines"), TEXT("{\"Command\": {\"Lines\": [{\"Parameters\": {\"Level\": {\"Level\": 0.2}, \"Source\": {\"Source\": \"Runner\"}, \"Speed\": {\"Speed\": -60}, \"Spacing\": {\"Spacing\": 0}}}, "
+												  "{\"Line\": {\"Line\": 6}, \"From\": {\"From\": 0}, \"To\": {\"To\": 0.5}}, {\"From\": {\"From\": 86.5}, \"Parameters\": {\"Source\": {\"Source\": \"Screens\"}}}]}}"));
+			TestRefused(TEXT("SetPixelLines"), TEXT("{\"Command\": {\"Lines\": [{}, {\"From\": {\"From\": 10.6}, \"To\": {\"To\": 11.4}}]}}"), TEXT("Command.Lines[1].To ends the stretch at 11.4, and no tube has its middle between there and 10.6."));
+			TestRefused(TEXT("SetPixelLines"), TEXT("{\"Command\": {\"Lines\": [{\"From\": {\"From\": 87}}]}}"), TEXT("Command.Lines[0].To ends the stretch at 87"));
+			TestRefused(TEXT("SetPixelLines"), TEXT("{\"Command\": {\"Lines\": [{\"Line\": {\"Line\": 7}}]}}"), TEXT("Command.Lines[0].Line is 7, outside 0 to 6."));
+			TestRefused(TEXT("SetPixelLines"), TEXT("{\"Command\": {\"Lines\": [{\"Parameters\": {\"Speed\": {\"Speed\": 61}}}]}}"), TEXT("Command.Lines[0].Parameters.Speed is 61, outside -60 to 60."));
+			TestRefused(TEXT("SetPixelLines"), TEXT("{\"Command\": {\"Lines\": [{\"Parameters\": {\"SecondColor\": {\"SecondColor\": {\"R\": 0, \"G\": 2, \"B\": 0}}}}]}}"), TEXT("Command.Lines[0].Parameters.SecondColor.G is 2"));
 		});
 
 		It(TEXT("refuse a number outside its field's range, naming the field"), [this]() {

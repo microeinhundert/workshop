@@ -34,7 +34,7 @@ namespace Perihelion
 	{
 		/**
 		 * Writes the stage's light sources drawn as screens: the LED wall, the ribbons, the edge lights, the spine, the
-		 * canopy, the strips and the strobes' faces.
+		 * canopy, the strips, the strobes' faces and the pixel lines'.
 		 */
 		TValueOrError<void, FString> Write(FGeneratorContext& Context, FWrittenMaterials& Written);
 	}

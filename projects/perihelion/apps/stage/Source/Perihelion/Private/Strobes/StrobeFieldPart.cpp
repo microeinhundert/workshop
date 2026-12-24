@@ -253,7 +253,7 @@ void UPerihelionStrobeFieldPart::ShowZones(const TConstArrayView<FStrobeState> S
 		}
 
 		// A light's colour holds shares: the brightest channel's rides on the intensity.
-		const float Brightest = Zone.Candelas.GetMax();
+		const float Brightest = FMath::Max3(Zone.Candelas.R, Zone.Candelas.G, Zone.Candelas.B);
 		Light.SetLightColor(Zone.Candelas * (1.0f / Brightest));
 		Light.SetIntensity(Brightest);
 		Light.SetIESTexture(Zone.bIsBars ? BarProfile : PlateProfile);

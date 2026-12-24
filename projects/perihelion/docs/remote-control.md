@@ -15,8 +15,8 @@ The game serves Remote Control only on the loopback address (ADR 0037), started 
 
 What reaches the stage (ADR 0037):
 
-- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own eleven functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
-- **Functions.** `Config/DefaultRemoteControl.ini` names the eleven one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
+- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own twelve functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
+- **Functions.** `Config/DefaultRemoteControl.ini` names the twelve one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
 - **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with Remote Control's own `{"errorMessage": "<why>"}`, which starts with the field's path, and the path again as `field`, so a client need not read it out of the sentence: `{"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.", "field": "Command.Fixtures[3].Parameters.Pan"}`. Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
   - **The field.** It is the path the stage reads: each name as the struct declares it, whatever case the request wrote (`Pan` for a request's `pan`), a colour's channel in capitals (`Command.Palette.Primary.R`), and a name the struct does not have as the request wrote it (`Command.Fixtures[0].Parameters.spin`). A parameter the function does not take is its own field (`Command is no parameter of GetState.`), and a `SetLasers` entry that names no projector is the entry (`Command.Lasers[1]`).
   - **No field.** A refused route, property request or function, and a body or `parameters` that is not an object, concern the request as a whole: their answer holds `errorMessage` alone.
@@ -37,7 +37,7 @@ Every call names the stage actor's object path and passes its struct as the para
 }
 ```
 
-`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`) a field left out is not programmed at all. A value outside its range is refused with the whole command ([above](#where-it-listens)). A command answers with the `Command` it read, which shows what the stage took; `GetState` answers `{"ReturnValue": {…}}`.
+`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines`) a field left out is not programmed at all. A value outside its range is refused with the whole command ([above](#where-it-listens)). A command answers with the `Command` it read, which shows what the stage took; `GetState` answers `{"ReturnValue": {…}}`.
 
 ### Optional fields
 
@@ -50,9 +50,9 @@ A request preprocessor sees the request as `const`, so no stage code can rewrite
 
 ## How the programmer lies over playback
 
-The programmer lays itself over the show model in two steps. The show's state (`SetShow`) goes over the Score's state first, and playback builds the rig's frame from the state as programmed: a programmed act plays that act's Looks, a programmed beat moves every chase and truss, a programmed palette colours every Fixture. The rig's values (`SetTrusses`, `SetFixtures`, `SetLasers`, `SetStrobes`) then go over that frame: a Fixture on a programmed Rail or Flown batten hangs and aims from the truss as programmed, and a programmed laser projector's beams follow its programmed look.
+The programmer lays itself over the show model in two steps. The show's state (`SetShow`) goes over the Score's state first, and playback builds the rig's frame from the state as programmed: a programmed act plays that act's Looks, a programmed beat moves every chase and truss, a programmed palette colours every Fixture. The rig's values (`SetTrusses`, `SetFixtures`, `SetLasers`, `SetStrobes`, `SetPixelLines`) then go over that frame: a Fixture on a programmed Rail or Flown batten hangs and aims from the truss as programmed, and a programmed laser projector's beams follow its programmed look.
 
-Every command struct mirrors a type of the show model (`Source/Perihelion/Public/ShowFrame.h`) field for field, by the same names: `FPerihelionShowParameters` mirrors `FShowState`, `FPerihelionFixtureParameters` `FFixtureState`, `FPerihelionTrussParameters` `FTrussState`, `FPerihelionLaserParameters` `FLaserState` and `FPerihelionStrobeParameters` `FStrobeState`, and each enum the model's of the same name. The build fails when the two part (`Source/Perihelion/Private/Stage/Mirrors.cpp`).
+Every command struct mirrors a type of the show model (`Source/Perihelion/Public/ShowFrame.h`) field for field, by the same names: `FPerihelionShowParameters` mirrors `FShowState`, `FPerihelionFixtureParameters` `FFixtureState`, `FPerihelionTrussParameters` `FTrussState`, `FPerihelionLaserParameters` `FLaserState`, `FPerihelionStrobeParameters` `FStrobeState` and `FPerihelionPixelLineParameters` `FPixelTubeState`, and each enum the model's of the same name. The build fails when the two part (`Source/Perihelion/Private/Stage/Mirrors.cpp`).
 
 ## What the stage does with a command
 
@@ -103,11 +103,20 @@ An `Index` is the place in `StrobeField`'s order, 7 `Row` + `Column`. An entry n
 - **The chase.** `SpreadAlong` and `SpreadAcross` are beats of the desk's tempo from the first row or column to the last, so a chase follows a programmed `Tempo`.
 - **Held**, the transport stops the Score's flashes with it, so a held moment never leaves the room flashing; what the programmer started runs on as the heads' shutters do.
 
+### SetPixelLines
+
+A line's tubes are a metre long, 87 places from its end over the stage (`From` and `To` in metres from there), and an entry programs those whose middles lie in its stretch, both ends counted: a stretch that holds no middle is refused, naming `To`. A place left out of a line, under a strobe or where a hoist or a baffle passes, takes the command and shows nothing. The six spine LEDs beside the lines play the Score's chase and take no command.
+
+- **Setting `Source` starts the movement** at the moment the command is taken, also where the tube had the source already. A field sent without `Source` changes how what runs looks.
+- **What travels is laid out along the whole line**, so two stretches programmed in one command run on into each other.
+- **Held**, the transport stops the Score's runners with it; what the programmer started runs on.
+- **`Screens`** reads the LED wall's picture across its whole width, and from 10.4 to 18 m up as the line goes from the stage to the back: the wall's upper half laid over the hall.
+
 ### The limit on flicker
 
-One limit stands behind the desk (`Source/Perihelion/Private/Stage/FlickerLimit.h`, the design sheet's decision 15): at most 3 flashes in any second, 334 ms apart, and at most 5 in any 5 seconds, over the heads' shutters, the strobes and the LED walls together. It takes a command as it is, plays what the limit allows, and says so:
+One limit stands behind the desk (`Source/Perihelion/Private/Stage/FlickerLimit.h`, the design sheet's decision 15): at most 3 flashes in any second, 334 ms apart, and at most 5 in any 5 seconds, over the heads' shutters, the strobes, the pixel lines and the LED walls together. It takes a command as it is, plays what the limit allows, and says so:
 
-- **In the answer.** `SetShow`, `SetFixtures` and `SetStrobes` answer with `ReturnValue` beside the `Command`: `bIsFlickerLimited` is true where the limit will leave out a flash in the five seconds from the command on, as the desk stands then. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
+- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes` and `SetPixelLines` answer with `ReturnValue` beside the `Command`: `bIsFlickerLimited` is true where the limit will leave out a flash in the five seconds from the command on, as the desk stands then. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
 - **In the state.** `MostFlashesASecond` and `MostFlashesInFiveSeconds` are the two numbers, and `FlashesHeldBack` counts the flashes left out since the stage started, those of one moment as one. `SetTransport` and `Release` answer nothing of it, since the count tells.
 
 No field, route or console variable lifts it.
@@ -421,15 +430,15 @@ SetShow {"Command":{"Effects":{"ConfettiPieces":{"ConfettiPieces":1000001}}}}
 → 403 {"errorMessage":"Command.Effects.ConfettiPieces is 1000001, outside 0 to 1000000.","field":"Command.Effects.ConfettiPieces"}
 ```
 
-### A session with the strobes and the limit on flicker
+### A session with the strobes, the pixel lines and the limit on flicker
 
-Real requests and answers of a stage of version 5, sent from Node to the game (Unreal 5.9.0, 24 December 2026), in one run with some seconds between the programmes. Version 5 adds `SetStrobes`, the `Strobes` channel, the state's last four fields and the answer `bIsFlickerLimited` to `SetShow`, `SetFixtures` and `SetStrobes`; the sessions above stand but for those:
+Real requests and answers of a stage of version 6, sent from Node to the game (Unreal 5.9.0, 24 December 2026), in one run with some seconds between the programmes. Version 5 adds `SetStrobes`, the `Strobes` channel, the state's `StrobesSource` and last three fields, and the answer `bIsFlickerLimited` to `SetShow`, `SetFixtures` and `SetStrobes`; version 6 adds `SetPixelLines`, which answers so too, the `PixelLines` channel and the state's `PixelLinesSource`. The sessions above stand but for those:
 
 ```json
 GetApi {}
-→ 200 {"ReturnValue":{"Version":5,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
+→ 200 {"ReturnValue":{"Version":6,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
 GetState {}
-→ 200 {"ReturnValue":{"Seconds":3.1714164718985556,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.7656884733835856,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0}}
+→ 200 {"ReturnValue":{"Seconds":3.1395091332495211,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.6976194842656449,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0}}
 SetStrobes {"Command":{"Strobes":[{"Row":{"Row":0},"Parameters":{"Mode":{"Mode":"Steady"},"Plates":{"Plates":0.3},"Color":{"Color":{"R":1,"G":0.1,"B":0,"A":1}}}}]}}
 → 200 {"Command":{"Strobes":[{"Index":{},"Row":{"Row":0},"Column":{},"Parameters":{"Intensity":{},"Plates":{"Plates":0.29999999999999999},"Color":{"Color":{"R":1,"G":0.1,"B":0,"A":1}},"Segments":{},"Mode":{"Mode":"Steady"},"Rate":{},"FlashSeconds":{},"TailSeconds":{},"SpreadAlong":{},"SpreadAcross":{},"Density":{}}}]},"ReturnValue":{"bIsFlickerLimited":false}}
 SetStrobes {"Command":{"Strobes":[{"Row":{"Row":0},"Parameters":{"Intensity":{"Intensity":1},"Mode":{"Mode":"Flash"},"Rate":{"Rate":2},"FlashSeconds":{"FlashSeconds":0.04}}}]}}
@@ -442,22 +451,32 @@ SetStrobes {"Command":{"Strobes":[{"Parameters":{"Mode":{"Mode":"Flash"},"Intens
 → 200 {"Command":{"Strobes":[{"Index":{},"Row":{},"Column":{},"Parameters":{"Intensity":{"Intensity":0.40000000000000002},"Plates":{},"Color":{},"Segments":{},"Mode":{"Mode":"Flash"},"Rate":{"Rate":0.5},"FlashSeconds":{"FlashSeconds":0.10000000000000001},"TailSeconds":{"TailSeconds":0.25},"SpreadAlong":{"SpreadAlong":4},"SpreadAcross":{},"Density":{}}}]},"ReturnValue":{"bIsFlickerLimited":false}}
 Release {"Command":{}}
 → 200 {"Command":{"Channels":[]}}
+SetPixelLines {"Command":{"Lines":[{"Line":{"Line":3},"From":{"From":20},"To":{"To":40},"Parameters":{"Level":{"Level":0.2},"Color":{"Color":{"R":0,"G":0.4,"B":1,"A":1}}}}]}}
+→ 200 {"Command":{"Lines":[{"Line":{"Line":3},"From":{"From":20},"To":{"To":40},"Parameters":{"Level":{"Level":0.20000000000000001},"Color":{"Color":{"R":0,"G":0.4,"B":1,"A":1}},"SecondColor":{},"Source":{},"Length":{},"Spacing":{},"Speed":{},"Tail":{}}}]},"ReturnValue":{"bIsFlickerLimited":false}}
+SetPixelLines {"Command":{"Lines":[{"Parameters":{"Source":{"Source":"Runner"},"Level":{"Level":0.2},"Color":{"Color":{"R":0,"G":0.4,"B":1,"A":1}},"SecondColor":{"SecondColor":{"R":0,"G":0,"B":0,"A":1}},"Length":{"Length":8},"Spacing":{"Spacing":24},"Speed":{"Speed":-25},"Tail":{"Tail":0.7}}}]}}
+→ 200 {"Command":{"Lines":[{"Line":{},"From":{},"To":{},"Parameters":{"Level":{"Level":0.20000000000000001},"Color":{"Color":{"R":0,"G":0.4,"B":1,"A":1}},"SecondColor":{"SecondColor":{"R":0,"G":0,"B":0,"A":1}},"Source":{"Source":"Runner"},"Length":{"Length":8},"Spacing":{"Spacing":24},"Speed":{"Speed":-25},"Tail":{"Tail":0.69999999999999996}}}]},"ReturnValue":{"bIsFlickerLimited":false}}
+Release {"Command":{"Channels":["PixelLines"]}}
+→ 200 {"Command":{"Channels":["PixelLines"]}}
 SetFixtures {"Command":{"Fixtures":[{"Group":{"Group":"Apron"},"Parameters":{"ShutterMode":{"ShutterMode":"Strobe"},"StrobeRate":{"StrobeRate":10},"Dimmer":{"Dimmer":1}}}]}}
 → 200 {"Command":{"Fixtures":[{"Id":{},"Group":{"Group":"Apron"},"Index":{},"Parameters":{"Pan":{},"Tilt":{},"MoveSpeed":{},"Dimmer":{"Dimmer":1},"Shutter":{},"ShutterMode":{"ShutterMode":"Strobe"},"StrobeRate":{"StrobeRate":10},"Cyan":{},"Magenta":{},"Yellow":{},"Color":{},"Cto":{},"ColorWheel":{},"Zoom":{},"FocusDistance":{},"Iris":{},"LightFrost":{},"HeavyFrost":{},"RotatingGobo":{},"RotatingGoboAngle":{},"RotatingGoboSpeed":{},"StaticGobo":{},"StaticGoboSpeed":{},"AnimationWheel":{},"AnimationWheelSpeed":{},"Prism":{},"PrismAngle":{},"PrismSpeed":{},"Framing":[],"FramingRotation":{}}}]},"ReturnValue":{"bIsFlickerLimited":true}}
 GetState {}
-→ 200 {"ReturnValue":{"Seconds":24.507703888416291,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":52.283101628621424,"Act":1,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Programmer","ShowSource":"Playback","FixturesSource":"Programmer","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":24}}
+→ 200 {"ReturnValue":{"Seconds":30.584603510051966,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":65.247154154777533,"Act":2,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Programmer","ShowSource":"Playback","FixturesSource":"Programmer","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":31}}
 SetStrobes {"Command":{"Strobes":[{"Index":{"Index":3},"Row":{"Row":0},"Parameters":{}}]}}
 → 403 {"errorMessage":"Command.Strobes[0].Index is not read beside a Row or a Column: the entry names its strobes by one or the other.","field":"Command.Strobes[0].Index"}
 SetStrobes {"Command":{"Strobes":[{"Parameters":{"Rate":{"Rate":4}}}]}}
 → 403 {"errorMessage":"Command.Strobes[0].Parameters.Rate is 4, outside 0 to 3.","field":"Command.Strobes[0].Parameters.Rate"}
+SetPixelLines {"Command":{"Lines":[{"From":{"From":10.6},"To":{"To":11.4},"Parameters":{}}]}}
+→ 403 {"errorMessage":"Command.Lines[0].To ends the stretch at 11.4, and no tube has its middle between there and 10.6.","field":"Command.Lines[0].To"}
+SetPixelLines {"Command":{"Lines":[{"Parameters":{"Speed":{"Speed":61}}}]}}
+→ 403 {"errorMessage":"Command.Lines[0].Parameters.Speed is 61, outside -60 to 60.","field":"Command.Lines[0].Parameters.Speed"}
 Release {"Command":{}}
 → 200 {"Command":{"Channels":[]}}
 ```
 
-The second `GetState` comes three seconds after the heads were asked for ten flashes a second: five may play in that time, and the 24 others were left out. Then a subscriber of the same stage, held at 31.25 s with the Crane, received the first push, and after a `SetTransport` over the same connection the second:
+The second `GetState` comes three seconds after the heads were asked for ten flashes a second, of which five at most may play in that time: `FlashesHeldBack` counts what was left out since the start, the show's own rises beside the heads' among them. Then a subscriber of the same stage, held at 31.25 s with the Crane, received the first push, and after a `SetTransport` over the same connection the second:
 
 ```json
-← {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":25}}
+← {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":33}}
 ← {"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":46.25,"bIsPlaying":true,"Rate":1}}}
-← {"Type":"StageStateChanged","State":{"Seconds":46.38434037566185,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":98.953259468078613,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":25}}
+← {"Type":"StageStateChanged","State":{"Seconds":46.382984161376953,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":98.950366210937503,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":33}}
 ```

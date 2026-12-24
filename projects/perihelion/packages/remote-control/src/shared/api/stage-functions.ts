@@ -1,5 +1,6 @@
 import { Option } from 'effect';
 
+import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
@@ -7,6 +8,7 @@ import { WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
+import { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import { ShowParameters } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
@@ -135,6 +137,16 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     takes: Option.some({
       client: StrobesCommand,
       wire: WireStrobes,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Programs the pixel lines under the roof: all of them or one, whole or a stretch.',
+    name: 'SetPixelLines',
+    operation: 'setPixelLines',
+    takes: Option.some({
+      client: PixelLinesCommand,
+      wire: WirePixelLines,
     }),
   },
   {

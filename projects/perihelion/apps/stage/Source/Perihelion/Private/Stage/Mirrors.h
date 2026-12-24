@@ -2,6 +2,7 @@
 
 #include "PerihelionFixtureParameters.h"
 #include "PerihelionLaserParameters.h"
+#include "PerihelionPixelLineParameters.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStrobeParameters.h"
 #include "PerihelionTrussParameters.h"
@@ -42,6 +43,11 @@ namespace Perihelion::Mirrors
 	void Hold(FPerihelionStrobeParameters& Held, const FPerihelionStrobeParameters& Command);
 
 	/**
+	 * Holds the fields a command sets on a tube of a pixel line.
+	 */
+	void Hold(FPerihelionPixelLineParameters& Held, const FPerihelionPixelLineParameters& Command);
+
+	/**
 	 * Whether any field of the show's state is held.
 	 */
 	bool IsHeld(const FPerihelionShowParameters& Held);
@@ -67,6 +73,11 @@ namespace Perihelion::Mirrors
 	bool IsHeld(const FPerihelionStrobeParameters& Held);
 
 	/**
+	 * Whether any field of a tube of a pixel line is held.
+	 */
+	bool IsHeld(const FPerihelionPixelLineParameters& Held);
+
+	/**
 	 * Writes the held fields over the show's state; an effect fired at a held start runs on the state's show time.
 	 */
 	void LayOver(const FPerihelionShowParameters& Held, FShowState& State);
@@ -90,4 +101,9 @@ namespace Perihelion::Mirrors
 	 * Writes the held fields over a strobe.
 	 */
 	void LayOver(const FPerihelionStrobeParameters& Held, FStrobeState& Strobe);
+
+	/**
+	 * Writes the held fields over a tube of a pixel line.
+	 */
+	void LayOver(const FPerihelionPixelLineParameters& Held, FPixelTubeState& Tube);
 }

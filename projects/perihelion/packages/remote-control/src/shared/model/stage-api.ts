@@ -8,7 +8,7 @@ import { atLeast } from '#src/shared/model/measure-range.ts';
  * stage raises it with every change a client would see, so the client takes this version alone: it asks before its
  * first operation and fails with `StageVersionUnsupported` where the stage names another. Raise it with the schemas.
  */
-export const STAGE_API_VERSION = 5;
+export const STAGE_API_VERSION = 6;
 
 /**
  * What the stage's Remote Control API is (`api`): its version ({@link STAGE_API_VERSION}), and the stage's own

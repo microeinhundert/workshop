@@ -9,6 +9,7 @@
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionNextAct.h"
+#include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStageState.h"
@@ -52,7 +53,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 5;
+	static constexpr int32 ApiVersion = 6;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -127,6 +128,12 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionAnswer SetStrobes(const FPerihelionStrobes& Command);
+
+	/**
+	 * Programs the fields the command sets on the stretches of the pixel lines under the roof that it names.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetPixelLines(const FPerihelionPixelLines& Command);
 
 	/** Changes the view. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")

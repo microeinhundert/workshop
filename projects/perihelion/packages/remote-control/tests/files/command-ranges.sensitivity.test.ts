@@ -16,6 +16,8 @@ const COLOURS = [
   'SetFixtures.Command.Fixtures[].Parameters.Color',
   'SetLasers.Command.Lasers[].Parameters.Color',
   'SetStrobes.Command.Strobes[].Parameters.Color',
+  'SetPixelLines.Command.Lines[].Parameters.Color',
+  'SetPixelLines.Command.Lines[].Parameters.SecondColor',
 ];
 
 /**

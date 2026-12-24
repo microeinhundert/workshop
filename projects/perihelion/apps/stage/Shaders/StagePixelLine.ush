@@ -1,0 +1,64 @@
+#pragma once
+
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/ShowState.ush"
+#include "/Project/Perihelion/StageLed.ush"
+#include "/Project/Perihelion/StagePixelLineLayout.ush"
+
+/**
+ * The face of a pixel line under the roof: what the desk wrote for its pixels, seen through a frosted diffuser, or the
+ * screens' picture laid over the whole hall. Places along a line are metres from its end over the stage.
+ */
+
+/**
+ * How far apart on the LED wall the pictures of two neighbouring lines lie, metres: seven lines take its whole width.
+ */
+static const float StagePixelLineWallSpacing = 4.3;
+
+/**
+ * How high on the wall the picture over the stage's end lies, metres.
+ */
+static const float StagePixelLineWallFoot = 10.4;
+
+/**
+ * How much of the wall's height the hall's length takes, metres: its upper half.
+ */
+static const float StagePixelLineWallHeight = 7.6;
+
+/**
+ * What the texture holds for one line at a place between two of its texels.
+ */
+float4 StagePixelLineTexel(Texture2D Pixels, int Row, float Place, int Count)
+{
+	const float Below = floor(Place);
+	const int First = clamp(int(Below), 0, Count - 1);
+	const int Second = clamp(First + 1, 0, Count - 1);
+
+	return lerp(Pixels.Load(int3(First, Row, 0)), Pixels.Load(int3(Second, Row, 0)), smoothstep(0.0, 1.0, saturate(Place - Below)));
+}
+
+/**
+ * The light of a line's face at a place along it, a share of full white by colour, as one sees it whose pixel spans
+ * `Footprint` metres of it: near, each LED is a soft bead behind the diffuser, and from afar they are one line of
+ * light.
+ */
+float3 StagePixelLineLight(float Along, int Line, float Footprint, Texture2D Pixels, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+{
+	const float Pitch = PixelLineMetres / PixelLinePixels;
+	const float Resolved = PerihelionResolved(Footprint / Pitch);
+	const float Bead = 1.0 + 0.35 * cos(2.0 * PI * (Along / Pitch - 0.5)) * Resolved;
+	const float4 Fine = StagePixelLineTexel(Pixels, Line, Along / Pitch - 0.5, PixelLinePixels) * Bead;
+	const float4 Coarse = StagePixelLineTexel(Pixels, PixelLineRows + Line, Along / (Pitch * PixelLineMean) - 0.5, PixelLinePixels / PixelLineMean);
+	const float4 Held = lerp(Coarse, Fine, PerihelionResolved(0.15 * Footprint / Pitch));
+	float3 Light = Held.rgb;
+
+	BRANCH
+	if (Held.a > 0.0)
+	{
+		const float2 WallPoint = float2(StagePixelLineWallSpacing * (Line - 0.5 * (PixelLineRows - 1)), StagePixelLineWallFoot + StagePixelLineWallHeight * Along / PixelLineMetres);
+		const float2 WallFootprint = float2(0.3, max(StagePixelLineWallHeight * Footprint / PixelLineMetres, 0.02));
+		Light += saturate(StageLedContentWithin(WallPoint, WallFootprint, Turbulence, TurbulenceSampler, Show)) * Held.a;
+	}
+
+	return Light;
+}

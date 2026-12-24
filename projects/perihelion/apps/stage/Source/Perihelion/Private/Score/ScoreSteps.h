@@ -57,6 +57,12 @@ namespace Perihelion::Score
 	FLaserState LaserAt(const FShowState& State, const FLaserProjector& Projector);
 
 	/**
+	 * What a tube of a pixel line under the roof shows in a show state (`FShowState::RoofBeat`), by its line and its
+	 * place along it.
+	 */
+	FPixelTubeState PixelTubeAt(const FShowState& State, int32 Line, int32 Tube);
+
+	/**
 	 * What a strobe of the field under the roof plays in a show state (`FShowState::RoofBeat`).
 	 */
 	FStrobeState StrobeAt(const FShowState& State, int32 Strobe);

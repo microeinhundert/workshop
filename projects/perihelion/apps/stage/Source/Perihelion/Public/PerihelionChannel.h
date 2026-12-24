@@ -35,4 +35,9 @@ enum class EPerihelionChannel : uint8
 	 * The strobe field under the roof (`SetStrobes`).
 	 */
 	Strobes UMETA(DisplayName = "Strobes"),
+
+	/**
+	 * The pixel lines under the roof (`SetPixelLines`).
+	 */
+	PixelLines UMETA(DisplayName = "PixelLines"),
 };

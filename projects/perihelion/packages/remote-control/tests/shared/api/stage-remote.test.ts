@@ -7,6 +7,7 @@ import { Degrees, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom }
 import { FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
 import { PanDegrees, TiltDegrees } from '#src/shared/model/head-measures.ts';
 import { LaserIndex } from '#src/shared/model/lasers-command.ts';
+import { LineMetres, PixelLineIndex } from '#src/shared/model/pixel-lines-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { ActIndex, Rate, TransportSeconds } from '#src/shared/model/show-measures.ts';
 import { FlashRate, FlashSeconds, StrobeRow } from '#src/shared/model/strobes-command.ts';
@@ -97,6 +98,23 @@ describe('Stage remote commands', () => {
               },
             ],
           });
+          yield* stageRemote.setPixelLines({
+            lines: [
+              {
+                from: LineMetres.make(20),
+                line: PixelLineIndex.make(3),
+                parameters: {
+                  color: {
+                    blue: Level.make(1),
+                    green: Level.make(0.4),
+                    red: Level.make(0),
+                  },
+                  level: Level.make(0.2),
+                },
+                to: LineMetres.make(40),
+              },
+            ],
+          });
           yield* stageRemote.release({
             channels: ['fixtures'],
           });
@@ -109,7 +127,7 @@ describe('Stage remote commands', () => {
         Array.map(requests, (request) => {
           return [request.verb, request.route];
         }),
-        Array.replicate(['PUT', '/remote/object/call'], 10),
+        Array.replicate(['PUT', '/remote/object/call'], 11),
       );
       const session = yield* sessionQuotes;
 
@@ -121,6 +139,7 @@ describe('Stage remote commands', () => {
         stageCallOf('SetTrusses', session.setTrusses),
         stageCallOf('SetLasers', session.setLasers),
         stageCallOf('SetStrobes', session.setStrobes),
+        stageCallOf('SetPixelLines', session.setPixelLines),
         stageCallOf('Release', session.releaseFixtures),
         stageCallOf('NextAct', session.nextAct),
         stageCallOf('Release', session.releaseAll),
