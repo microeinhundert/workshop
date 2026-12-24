@@ -14,7 +14,10 @@ namespace Perihelion::SmokeKeptText
 // The numbers of the text are HLSL's floats, which C++ reads as doubles.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wimplicit-float-conversion"
+// How a loop is laid out is the shader compiler's to be told.
+#define UNROLL
 #include "StageSmokeKept.ush"
+#undef UNROLL
 #pragma clang diagnostic pop
 }
 

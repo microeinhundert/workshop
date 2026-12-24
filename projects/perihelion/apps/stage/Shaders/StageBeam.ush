@@ -425,7 +425,7 @@ float3 StageBeamInScattering(Texture2D Images, SamplerState ImagesSampler, Textu
 		const float FromCamera = Closest + Height * tan(Angle);
 		const float KeptAfter = bIsSmoky ? StageSmokeKept(SmokeInView, 0.01 * (Closest + Height * tan(FirstAngle + AngleSpan * (Index + 1) / Samples))) : 1.0;
 		const float Stopped = KeptBefore - KeptAfter;
-		const float Kept = bIsSmoky ? StageSmokeKept(SmokeInView, 0.01 * FromCamera) : 1.0;
+		const float Kept = lerp(KeptBefore, KeptAfter, Jitter);
 		KeptBefore = KeptAfter;
 		const float3 Point = Camera + Direction * FromCamera;
 		const float3 FromApex = Point - Apex;

@@ -34,34 +34,47 @@ float StageSmokeFall(float Places[6], float Levels[6], int From)
 
 /**
  * The share that passes at a distance, from the shares at the places, each as far as the last or further.
+ *
+ * Every sample of every beam asks it several times. A look-up by a number that only the sample knows would put the
+ * places into the graphics card's slow memory, which cost a fifth of the frame, so each way between two places is
+ * looked at in turn and the one the distance lies on is kept.
  */
 float StageSmokeKeptAlong(float Places[6], float Levels[6], float Distance)
 {
-	if (Distance <= Places[0])
-	{
-		return Levels[0];
-	}
-
-	int From = 0;
-
-	while (From < StageSmokePlaces - 1 && Distance >= Places[From + 1])
-	{
-		++From;
-	}
-
-	if (From >= StageSmokePlaces - 1)
-	{
-		return Levels[StageSmokePlaces - 1];
-	}
-
+	float Place = Places[0];
+	float Next = Places[1];
+	float Level = Levels[0];
+	float NextLevel = Levels[1];
 	// The smoke's own edges are soft: its light begins and ends to fall from nothing.
-	const float Here = StageSmokeFall(Places, Levels, From);
-	const float First = From > 0 ? StageSmokeSteepness(StageSmokeFall(Places, Levels, max(From - 1, 0)), Here) : 0.0;
-	const float Last = From < StageSmokePlaces - 2 ? StageSmokeSteepness(Here, StageSmokeFall(Places, Levels, min(From + 1, StageSmokePlaces - 2))) : 0.0;
-	const float Span = max(Places[From + 1] - Places[From], 1e-3);
-	const float Share = saturate((Distance - Places[From]) / Span);
+	float Before = 0.0;
+	float Here = StageSmokeFall(Places, Levels, 0);
+	float After = StageSmokeFall(Places, Levels, 1);
+	float Fallen = Here;
+
+	UNROLL
+	for (int From = 1; From < StageSmokePlaces - 1; ++From)
+	{
+		const bool bIsLast = From == StageSmokePlaces - 2;
+		const int Beyond = bIsLast ? From : From + 1;
+		const float Falls = StageSmokeFall(Places, Levels, From);
+		const float Later = bIsLast ? 0.0 : StageSmokeFall(Places, Levels, Beyond);
+		const bool bIsPast = Distance >= Places[From];
+		Place = bIsPast ? Places[From] : Place;
+		Next = bIsPast ? Places[From + 1] : Next;
+		Level = bIsPast ? Levels[From] : Level;
+		NextLevel = bIsPast ? Levels[From + 1] : NextLevel;
+		Before = bIsPast ? Fallen : Before;
+		Here = bIsPast ? Falls : Here;
+		After = bIsPast ? Later : After;
+		Fallen = Falls;
+	}
+
+	const float First = StageSmokeSteepness(Before, Here);
+	const float Last = StageSmokeSteepness(Here, After);
+	const float Span = max(Next - Place, 1e-3);
+	const float Share = saturate((Distance - Place) / Span);
 	const float Rest = 1.0 - Share;
-	return Levels[From] * Rest * Rest * (1.0 + 2.0 * Share) + Levels[From + 1] * Share * Share * (3.0 - 2.0 * Share) + Span * Share * Rest * (First * Rest - Last * Share);
+	return Level * Rest * Rest * (1.0 + 2.0 * Share) + NextLevel * Share * Share * (3.0 - 2.0 * Share) + Span * Share * Rest * (First * Rest - Last * Share);
 }
 
 /**

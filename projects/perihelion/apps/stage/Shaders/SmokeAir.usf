@@ -208,10 +208,16 @@ void Fill(int3 Thread : SV_DispatchThreadID)
 static const int MostStretches = 192;
 
 /**
- * The stretches the thread's ray has gone through: from where, to where, and the share of its light that still passes
- * there.
+ * How many places on its way a ray remembers: enough to set the marks of its run between them, and few enough that a
+ * ray's memory is quick to read.
  */
-static float3 Stretches[MostStretches];
+static const int MostPlaces = 24;
+
+/**
+ * The places the thread's ray has gone through in the smoke: how far along the ray, and the share of its light that
+ * still passes there.
+ */
+static float2 Places[MostPlaces];
 
 /**
  * What a ray has met of the smoke so far.
@@ -219,9 +225,29 @@ static float3 Stretches[MostStretches];
 struct FTrace
 {
 	/**
-	 * How many of `Stretches` it has gone through.
+	 * How many of `Places` it remembers.
 	 */
-	int Crossed;
+	int Remembered;
+
+	/**
+	 * How many stretches lie between two of them: once they are full, every other one is forgotten.
+	 */
+	int Apart;
+
+	/**
+	 * How many it has gone through since the last.
+	 */
+	int Since;
+
+	/**
+	 * Where the smoke begins.
+	 */
+	float Near;
+
+	/**
+	 * Where it ends so far.
+	 */
+	float Far;
 
 	/**
 	 * The share of the light that still passes.
@@ -235,9 +261,37 @@ struct FTrace
 FTrace NewTrace()
 {
 	FTrace Trace;
-	Trace.Crossed = 0;
+	Trace.Remembered = 0;
+	Trace.Apart = 1;
+	Trace.Since = 0;
+	Trace.Near = SmokeNowhere;
+	Trace.Far = SmokeNowhere;
 	Trace.Kept = 1.0;
 	return Trace;
+}
+
+/**
+ * The ray's record with where it is kept among the places it remembers.
+ */
+FTrace Remembering(FTrace Trace)
+{
+	FTrace On = Trace;
+	Places[On.Remembered] = float2(On.Far, On.Kept);
+	++On.Remembered;
+	On.Since = 0;
+
+	if (On.Remembered == MostPlaces)
+	{
+		for (int Place = 0; Place < MostPlaces / 2; ++Place)
+		{
+			Places[Place] = Places[2 * Place + 1];
+		}
+
+		On.Remembered = MostPlaces / 2;
+		On.Apart *= 2;
+	}
+
+	return On;
 }
 
 /**
@@ -248,11 +302,29 @@ FTrace Followed(FTrace Trace, float From, float To, float Through)
 {
 	FTrace On = Trace;
 
-	if (Through < 0.99999 && Trace.Crossed < MostStretches)
+	if (Through >= 0.99999)
 	{
-		On.Kept = Trace.Kept * Through;
-		Stretches[Trace.Crossed] = float3(From, To, On.Kept);
-		On.Crossed = Trace.Crossed + 1;
+		return On;
+	}
+
+	if (On.Kept >= 1.0)
+	{
+		On.Near = From;
+	}
+	else if (From > On.Far + 0.01)
+	{
+		// Clear air between two plumes takes nothing: the place where the second begins says so.
+		On.Far = From;
+		On = Remembering(On);
+	}
+
+	On.Far = To;
+	On.Kept *= Through;
+	++On.Since;
+
+	if (On.Since >= On.Apart)
+	{
+		On = Remembering(On);
 	}
 
 	return On;
@@ -265,30 +337,26 @@ FStageSmokeRun Finished(FTrace Trace)
 {
 	FStageSmokeRun Run = StageSmokeNone();
 
-	if (Trace.Crossed == 0)
+	if (Trace.Kept >= 1.0)
 	{
 		return Run;
 	}
 
-	Run.Near = Stretches[0].x;
-	Run.Far = Stretches[Trace.Crossed - 1].y;
-	Run.Marks = Run.Far;
+	Run.Near = Trace.Near;
+	Run.Far = Trace.Far;
 	Run.End = Trace.Kept;
-	float Before = 1.0;
-	int Mark = 0;
+	const float4 Shares = float4(SmokeMarkShares[0], SmokeMarkShares[1], SmokeMarkShares[2], SmokeMarkShares[3]);
+	const float4 Levels = 1.0 - Shares * (1.0 - Run.End);
+	float2 Before = float2(Run.Near, 1.0);
+	Run.Marks = Run.Far;
 
-	for (int Index = 0; Index < Trace.Crossed && Mark < SmokeMarks; ++Index)
+	// The ray's end is its last place, whether or not it remembers it.
+	for (int Index = 0; Index <= Trace.Remembered; ++Index)
 	{
-		const float3 Stretch = Stretches[Index];
-
-		while (Mark < SmokeMarks && Stretch.z <= 1.0 - SmokeMarkShares[Mark] * (1.0 - Run.End))
-		{
-			const float Level = 1.0 - SmokeMarkShares[Mark] * (1.0 - Run.End);
-			Run.Marks[Mark] = lerp(Stretch.x, Stretch.y, saturate((Before - Level) / max(Before - Stretch.z, 1e-6)));
-			++Mark;
-		}
-
-		Before = Stretch.z;
+		const float2 Here = Index < Trace.Remembered ? Places[min(Index, MostPlaces - 1)] : float2(Run.Far, Run.End);
+		const float4 Between = lerp(Before.x, Here.x, saturate((Before.y - Levels) / max(Before.y - Here.y, 1e-6)));
+		Run.Marks = select(and(Levels < Before.y, Levels >= Here.y), Between, Run.Marks);
+		Before = Here;
 	}
 
 	return Run;
