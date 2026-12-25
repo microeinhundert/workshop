@@ -1,8 +1,10 @@
 import { Predicate, Schema } from 'effect';
 
-import { Degrees, Level } from '#src/shared/model/desk-measures.ts';
+import { ANGLE, LEVEL, SCAN_OFFSET, SCAN_SIZE } from '#src/shared/model/channel-measures.ts';
+import { ChannelColour, countsOf, numbersOf } from '#src/shared/model/channel-value.ts';
+import { LaserBeamCount } from '#src/shared/model/laser-measures.ts';
 import { between } from '#src/shared/model/measure-range.ts';
-import { StageColour } from '#src/shared/model/stage-colour.ts';
+import { Selection } from '#src/shared/model/selection.ts';
 
 /**
  * How many laser projectors the Rig carries, 0 to 25: the low pair, the wing pair and the upper pair, each left before
@@ -22,22 +24,6 @@ export const GAP_COLUMN_COUNT = 10;
 export const LaserPattern = Schema.Literals(['line', 'circle']);
 
 /**
- * How many separate beams a laser's figure is drawn as, 1 to 48, or 0 to scan it whole.
- */
-export const LaserBeamCount = Schema.Int.check(between(0, 48)).pipe(Schema.brand('LaserBeamCount'));
-
-/**
- * Where the centre of a laser's figure lies in the scan field, degrees off the projector's axis, -25 to 25: positive to
- * the audience's right, or up.
- */
-export const ScanOffset = Schema.Finite.check(between(-25, 25)).pipe(Schema.brand('ScanOffset'));
-
-/**
- * The width or the height of a laser's figure, degrees of the scan field, 0 to 50.
- */
-export const ScanSize = Schema.Finite.check(between(0, 50)).pipe(Schema.brand('ScanSize'));
-
-/**
  * The laser projectors' banks: the low pair, the wing pair, the upper pair and the gap columns' twenty.
  */
 export const LaserBank = Schema.Literals(['low', 'wing', 'upper', 'gaps']);
@@ -52,39 +38,57 @@ export type LaserBank = typeof LaserBank.Type;
  * the scan field and how large, how it moves, and its light.
  */
 export const LaserParameters = Schema.Struct({
-  beams: LaserBeamCount.annotate({
-    description: 'How many separate beams the figure is drawn as, spread evenly along it. 0 scans it whole: a line is then a sheet of light and a circle a tunnel.',
-  }).pipe(Schema.optionalKey),
-  color: StageColour.annotate({
+  beams: countsOf(LaserBeamCount)
+    .annotate({
+      description: 'How many separate beams the figure is drawn as, spread evenly along it. 0 scans it whole: a line is then a sheet of light and a circle a tunnel.',
+    })
+    .pipe(Schema.optionalKey),
+  color: ChannelColour.annotate({
     description: 'The colour: each channel drives the projector’s red, green or blue diode. At the same power green looks five times as bright as red.',
   }).pipe(Schema.optionalKey),
-  fill: Level.annotate({
-    description: 'The share of the figure lit at once. Under 1 a lit stretch runs along the figure with the phase, a chase where it is drawn as beams.',
-  }).pipe(Schema.optionalKey),
-  height: ScanSize.annotate({
-    description: 'The figure’s height, degrees of the scan field. It bends a line into a wave of one and a half lengths.',
-  }).pipe(Schema.optionalKey),
-  level: Level.annotate({
-    description: 'The output: 0 is dark, 1 is full. Whatever the figure, it shares one beam’s light, so a single beam is the brightest and a wide sheet the faintest.',
-  }).pipe(Schema.optionalKey),
-  pan: ScanOffset.annotate({
-    description: 'Where the figure’s centre lies across the scan field, degrees off the projector’s axis. Positive is to the audience’s right.',
-  }).pipe(Schema.optionalKey),
+  fill: numbersOf(LEVEL)
+    .annotate({
+      description: 'The share of the figure lit at once. Under 1 a lit stretch runs along the figure with the phase, a chase where it is drawn as beams.',
+    })
+    .pipe(Schema.optionalKey),
+  height: numbersOf(SCAN_SIZE)
+    .annotate({
+      description: 'The figure’s height, degrees of the scan field. It bends a line into a wave of one and a half lengths.',
+    })
+    .pipe(Schema.optionalKey),
+  level: numbersOf(LEVEL)
+    .annotate({
+      description: 'The output: 0 is dark, 1 is full. Whatever the figure, it shares one beam’s light, so a single beam is the brightest and a wide sheet the faintest.',
+    })
+    .pipe(Schema.optionalKey),
+  pan: numbersOf(SCAN_OFFSET)
+    .annotate({
+      description: 'Where the figure’s centre lies across the scan field, degrees off the projector’s axis. Positive is to the audience’s right.',
+    })
+    .pipe(Schema.optionalKey),
   pattern: LaserPattern.annotate({
     description: 'The figure: a line from the left edge of its box to the right, or the ellipse that fills the box.',
   }).pipe(Schema.optionalKey),
-  phase: Degrees.annotate({
-    description: 'The figure’s movement, degrees. A turn of 360 sends a wave on by its length, a circle round once and a lit stretch once along the figure.',
-  }).pipe(Schema.optionalKey),
-  roll: Degrees.annotate({
-    description: 'The figure’s turn about its centre, degrees. Positive raises its end on the audience’s right; 90 stands a sheet upright.',
-  }).pipe(Schema.optionalKey),
-  tilt: ScanOffset.annotate({
-    description: 'Where the figure’s centre lies up the scan field, degrees off the projector’s axis. Positive is up.',
-  }).pipe(Schema.optionalKey),
-  width: ScanSize.annotate({
-    description: 'The figure’s width, degrees of the scan field.',
-  }).pipe(Schema.optionalKey),
+  phase: numbersOf(ANGLE)
+    .annotate({
+      description: 'The figure’s movement, degrees. A turn of 360 sends a wave on by its length, a circle round once and a lit stretch once along the figure.',
+    })
+    .pipe(Schema.optionalKey),
+  roll: numbersOf(ANGLE)
+    .annotate({
+      description: 'The figure’s turn about its centre, degrees. Positive raises its end on the audience’s right; 90 stands a sheet upright.',
+    })
+    .pipe(Schema.optionalKey),
+  tilt: numbersOf(SCAN_OFFSET)
+    .annotate({
+      description: 'Where the figure’s centre lies up the scan field, degrees off the projector’s axis. Positive is up.',
+    })
+    .pipe(Schema.optionalKey),
+  width: numbersOf(SCAN_SIZE)
+    .annotate({
+      description: 'The figure’s width, degrees of the scan field.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**
@@ -187,6 +191,9 @@ export const LaserEntry = Schema.Struct({
   parameters: LaserParameters.annotate({
     description: 'What to program on the projectors named.',
   }),
+  selection: Selection.annotate({
+    description: 'Which of the projectors named to program, and in which places a spread or a phaser counts them. Left out, all of them, each in a place of its own.',
+  }).pipe(Schema.optionalKey),
 }).check(Schema.makeFilter(namingRefusal));
 
 /**

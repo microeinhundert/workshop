@@ -1,5 +1,5 @@
 import { placedFields, requireStageFields, type StageFunctionReference, type StageStruct, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Function, Number, Option, Predicate, Result, Schema, SchemaAST, String } from 'effect';
+import { Array, Function, Match, Number, Option, Predicate, Result, Schema, SchemaAST, String } from 'effect';
 
 /**
  * A field of the client that takes a number: its path in a request or an answer (`.Rails[].Index`), and whether its
@@ -31,42 +31,69 @@ const heldIn = (ast: SchemaAST.Objects, path: string) => {
 };
 
 /**
+ * The nodes right below a node of a schema: a list's elements, an object's fields, or for a union its members, at the
+ * union's own path, so a channel's single value stands at the channel's path.
+ */
+const nodesBelow = ({ ast, path }: PlacedAst): readonly PlacedAst[] => {
+  return Match.value(ast).pipe(
+    Match.tag('Arrays', ({ rest }) => {
+      return Array.map(rest, (element): PlacedAst => {
+        return {
+          ast: element,
+          path: String.concat(path, '[]'),
+        };
+      });
+    }),
+    Match.tag('Objects', (struct) => {
+      return heldIn(struct, path);
+    }),
+    Match.tag('Union', ({ types }) => {
+      return Array.map(types, (type): PlacedAst => {
+        return {
+          ast: type,
+          path,
+        };
+      });
+    }),
+    Match.orElse(Function.constant([])),
+  );
+};
+
+/**
  * The fields at a node of a schema and below it that take a number, found by walking the schema itself, so what they
  * take is asked of their checks and of no document made from them. The walk stops at the colours, whose channels their
  * cells say in words.
  */
-const fieldsIn = ({ ast, path }: PlacedAst, colours: readonly string[]): readonly NumberField[] => {
+const fieldsIn = (placed: PlacedAst, colours: readonly string[]): readonly NumberField[] => {
+  const { ast, path } = placed;
+
   if (Array.contains(colours, path)) {
     return [];
   }
 
-  if (SchemaAST.isArrays(ast)) {
-    return Array.flatMap(ast.rest, (element) => {
-      const elements: PlacedAst = {
-        ast: element,
-        path: String.concat(path, '[]'),
-      };
-
-      return fieldsIn(elements, colours);
-    });
+  if (SchemaAST.isNumber(ast)) {
+    return [
+      {
+        path,
+        takes: Schema.is(Schema.make<Schema.Schema<unknown>>(ast)),
+      },
+    ];
   }
 
-  if (SchemaAST.isObjects(ast)) {
-    return Array.flatMap(heldIn(ast, path), (held) => {
-      return fieldsIn(held, colours);
-    });
+  return Array.flatMap(nodesBelow(placed), (below) => {
+    return fieldsIn(below, colours);
+  });
+};
+
+/**
+ * Whether a value is a colour, or a channel of colour.
+ */
+const isColour = (value: StageValue) => {
+  if (StageValue.$is('Channel')(value)) {
+    return StageValue.$is('Colour')(value.single);
   }
 
-  if (!SchemaAST.isNumber(ast)) {
-    return [];
-  }
-
-  return [
-    {
-      path,
-      takes: Schema.is(Schema.make<Schema.Schema<unknown>>(ast)),
-    },
-  ];
+  return StageValue.$is('Colour')(value);
 };
 
 /**
@@ -75,7 +102,7 @@ const fieldsIn = ({ ast, path }: PlacedAst, colours: readonly string[]): readonl
 const requireStructNumbers = (struct: StageStruct) => {
   return Result.map(requireStageFields(struct), (fields) => {
     const colours = Array.filter(placedFields(fields, ''), ({ field }) => {
-      return StageValue.$is('Colour')(field.value);
+      return isColour(field.value);
     });
 
     const root: PlacedAst = {
@@ -114,7 +141,7 @@ export interface PrintedRange {
  * The range a cell prints in one of the forms the stage's fields have, none for a cell that prints another.
  */
 export const printedRange = (cell: string): Option.Option<PrintedRange> => {
-  const matched = String.match(cell, /^(?<whole>whole number, )?(?:any number|(?<lowest>-?[\d.]+) (?:or more|to (?<highest>-?[\d.]+)))$/u);
+  const matched = String.match(cell, /^(?:list of (?:\d+ to|at most) \d+, each )?(?:\[channel\]\(#channels\): )?(?<whole>whole number, )?(?:any number|(?<lowest>-?[\d.]+) (?:or more|to (?<highest>-?[\d.]+)))$/u);
 
   return Option.map(matched, ({ groups = {} }) => {
     return {

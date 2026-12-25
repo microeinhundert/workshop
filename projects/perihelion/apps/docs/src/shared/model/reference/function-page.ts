@@ -3,7 +3,8 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { requireStageFields, type StageField, type StageFunctionReference } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Effect, Option, pipe, Result, String } from 'effect';
 
-import { fieldBlocks, hasRepeatedField } from '#src/shared/model/reference/field-sections.ts';
+import { channelBlocks } from '#src/shared/model/reference/channel-section.ts';
+import { fieldBlocks, firstRepeated } from '#src/shared/model/reference/field-sections.ts';
 import { valueBlocks } from '#src/shared/model/reference/field-values.ts';
 
 /**
@@ -97,9 +98,18 @@ const example = (folder: 'answers' | 'requests', slug: string, title: string) =>
 };
 
 /**
- * How a request writes the fields that repeat their names.
+ * A field that repeats its name, as a request writes it.
  */
-const REPEATED_NOTE = 'A field you leave out keeps the value it has. Write each field you set as an object that repeats its name, `"Dimmer": {"Dimmer": 1}`, unless its row says to write it plain. The groups that hold fields are plain too.';
+const REPEATED_FORM = '"Field": {"Field": …}';
+
+/**
+ * How a request writes the fields that repeat their names, by the first of a command's that does.
+ */
+const repeatedNote = (wireName: string, hasChannels: boolean) => {
+  const plain = hasChannels ? 'Channels and the groups that hold fields are plain too.' : 'The groups that hold fields are plain too.';
+
+  return `A field you leave out keeps the value it has. Write each field you set as an object that repeats its name, ${inlineCode(String.replaceAll(REPEATED_FORM, 'Field', wireName))}, unless its row says to write it plain. ${plain}`;
+};
 
 /**
  * What a command answers where its fields repeat their names: one left out is not set, and comes back empty.
@@ -125,11 +135,15 @@ const commandBlocks = (fields: readonly StageField[]) => {
     return ['The `Command` is empty.', '## Answer', 'It answers 200 with the empty `Command`.'];
   }
 
-  const isRepeated = hasRepeatedField(fields);
-  const note = isRepeated ? [REPEATED_NOTE] : [];
-  const echo = isRepeated ? REPEATED_ECHO : PLAIN_ECHO;
+  const channels = channelBlocks(fields);
 
-  return ['## What Command takes', ...note, ...fieldBlocks(fields, true), ...valueBlocks(fields), '## Answer', echo, REFUSAL];
+  const note = Option.map(firstRepeated(fields), ({ wireName }) => {
+    return repeatedNote(wireName, Array.isReadonlyArrayNonEmpty(channels));
+  });
+
+  const echo = Option.isSome(note) ? REPEATED_ECHO : PLAIN_ECHO;
+
+  return ['## What Command takes', ...Option.toArray(note), ...fieldBlocks(fields, true), ...channels, ...valueBlocks(fields), '## Answer', echo, REFUSAL];
 };
 
 /**

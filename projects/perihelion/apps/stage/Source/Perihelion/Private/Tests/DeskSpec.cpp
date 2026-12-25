@@ -94,11 +94,11 @@ namespace
 	{
 		const FPerihelionColor Color = FPerihelionColor::Following(Preset);
 		FPerihelionFixtureParameters Head;
-		Head.Color = Color;
+		Head.Color = FPerihelionColors::Hard(Color);
 		Desk.SetFixtures({{FixtureById(1, Head)}});
 		FPerihelionLaser Laser;
 		Laser.Index = 0;
-		Laser.Parameters.Color = Color;
+		Laser.Parameters.Color = FPerihelionColors::Hard(Color);
 		Desk.SetLasers({{Laser}});
 		FPerihelionStrobe Strobe;
 		Strobe.Index = 0;
@@ -129,7 +129,7 @@ namespace
 	FPerihelionFixtureParameters Dimmed(const double Dimmer)
 	{
 		FPerihelionFixtureParameters Parameters;
-		Parameters.Dimmer = Dimmer;
+		Parameters.Dimmer = FPerihelionNumbers::Hard(Dimmer);
 
 		return Parameters;
 	}
@@ -509,7 +509,7 @@ void FDeskSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Color = FPerihelionColor::Hard(FLinearColor(0.2f, 0.4f, 1.0f));
+			Parameters.Color = FPerihelionColors::Hard(FPerihelionColor::Hard(FLinearColor(0.2f, 0.4f, 1.0f)));
 			Desk.SetFixtures({{FixtureById(7, Parameters)}});
 			Desk.SetFixtures({{FixtureById(7, Dimmed(0.25))}});
 
@@ -562,37 +562,37 @@ void FDeskSpec::Define()
 		It(TEXT("sets every channel as programmed"), [this]() {
 			FDesk Desk;
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Pan = -250.0;
-			Parameters.Tilt = 35.0;
-			Parameters.MoveSpeed = 0.4;
-			Parameters.Dimmer = 0.75;
-			Parameters.Shutter = 0.25;
+			Parameters.Pan = FPerihelionNumbers::Hard(-250.0);
+			Parameters.Tilt = FPerihelionNumbers::Hard(35.0);
+			Parameters.MoveSpeed = FPerihelionNumbers::Hard(0.4);
+			Parameters.Dimmer = FPerihelionNumbers::Hard(0.75);
+			Parameters.Shutter = FPerihelionNumbers::Hard(0.25);
 			Parameters.ShutterMode = EPerihelionShutterMode::PulseOpen;
-			Parameters.StrobeRate = 7.5;
-			Parameters.Cyan = 0.1;
-			Parameters.Magenta = 0.2;
-			Parameters.Yellow = 0.3;
-			Parameters.Cto = 0.4;
-			Parameters.ColorWheel = 2.5;
-			Parameters.Zoom = 12.0;
-			Parameters.FocusDistance = 14.0;
-			Parameters.Iris = 0.6;
-			Parameters.LightFrost = 0.7;
-			Parameters.HeavyFrost = 0.8;
-			Parameters.RotatingGobo = 4;
-			Parameters.RotatingGoboAngle = 45.0;
-			Parameters.RotatingGoboSpeed = -90.0;
-			Parameters.StaticGobo = 3.5;
-			Parameters.StaticGoboSpeed = 0.5;
-			Parameters.AnimationWheel = 0.9;
-			Parameters.AnimationWheelSpeed = 30.0;
+			Parameters.StrobeRate = FPerihelionNumbers::Hard(7.5);
+			Parameters.Cyan = FPerihelionNumbers::Hard(0.1);
+			Parameters.Magenta = FPerihelionNumbers::Hard(0.2);
+			Parameters.Yellow = FPerihelionNumbers::Hard(0.3);
+			Parameters.Cto = FPerihelionNumbers::Hard(0.4);
+			Parameters.ColorWheel = FPerihelionNumbers::Hard(2.5);
+			Parameters.Zoom = FPerihelionNumbers::Hard(12.0);
+			Parameters.FocusDistance = FPerihelionNumbers::Hard(14.0);
+			Parameters.Iris = FPerihelionNumbers::Hard(0.6);
+			Parameters.LightFrost = FPerihelionNumbers::Hard(0.7);
+			Parameters.HeavyFrost = FPerihelionNumbers::Hard(0.8);
+			Parameters.RotatingGobo = FPerihelionCounts::Hard(4);
+			Parameters.RotatingGoboAngle = FPerihelionNumbers::Hard(45.0);
+			Parameters.RotatingGoboSpeed = FPerihelionNumbers::Hard(-90.0);
+			Parameters.StaticGobo = FPerihelionNumbers::Hard(3.5);
+			Parameters.StaticGoboSpeed = FPerihelionNumbers::Hard(0.5);
+			Parameters.AnimationWheel = FPerihelionNumbers::Hard(0.9);
+			Parameters.AnimationWheelSpeed = FPerihelionNumbers::Hard(30.0);
 			Parameters.Prism = EPerihelionPrism::Linear;
-			Parameters.PrismAngle = 15.0;
-			Parameters.PrismSpeed = 20.0;
+			Parameters.PrismAngle = FPerihelionNumbers::Hard(15.0);
+			Parameters.PrismSpeed = FPerihelionNumbers::Hard(20.0);
 			Parameters.Framing.SetNum(3);
-			Parameters.Framing[0].Insertion = 0.3;
-			Parameters.Framing[2].Angle = -20.0;
-			Parameters.FramingRotation = 40.0;
+			Parameters.Framing[0].Insertion = FPerihelionNumbers::Hard(0.3);
+			Parameters.Framing[2].Angle = FPerihelionNumbers::Hard(-20.0);
+			Parameters.FramingRotation = FPerihelionNumbers::Hard(40.0);
 			Desk.SetFixtures({{FixtureById(1, Parameters)}});
 
 			const FFixtureState Fixture = Desk.Targets().Fixtures[1];
@@ -632,11 +632,94 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("FramingRotation"), Fixture.FramingRotation, 40.0);
 		});
 
+		It(TEXT("lays a selection and a spread over a group as one entry per head would"), [this]() {
+			FDesk Ruled;
+			Ruled.SetTransport(HeldAt(Moment));
+			FDesk Named;
+			Named.SetTransport(HeldAt(Moment));
+			const FPerihelionColor Red = FPerihelionColor::Hard(FLinearColor::Red);
+			const FPerihelionColor Blue = FPerihelionColor::Hard(FLinearColor::Blue);
+
+			// The rear truss, its colours taking turns; a pan across the rails, one place a rail; and the front bank of
+			// battens, whose dimmers rise from both ends to the middle.
+			FPerihelionFixture Truss;
+			Truss.Group = EPerihelionFixtureGroup::RearTruss;
+			Truss.Selection.Groups = 2;
+			Truss.Parameters.Color.Values = {Red, Blue};
+			FPerihelionFixture Rails;
+			Rails.Group = EPerihelionFixtureGroup::Rails;
+			Rails.Selection.Order = EPerihelionSelectionOrder::Lines;
+			Rails.Parameters.Pan.Values = {-60.0, 60.0};
+			FPerihelionFixture Bank;
+			Bank.Group = EPerihelionFixtureGroup::FlownFront;
+			Bank.Selection.Wings = 2;
+			Bank.Parameters.Dimmer.Values = {0.0, 1.0};
+			Ruled.SetFixtures({{Truss, Rails, Bank}});
+
+			TArray<FPerihelionFixture> Heads;
+
+			for (int32 Index = 0; Index < 65; ++Index)
+			{
+				FPerihelionFixtureParameters Colour;
+				Colour.Color = FPerihelionColors::Hard(Index % 2 == 0 ? Red : Blue);
+				Heads.Add(FixtureById(55 + Index, Colour));
+			}
+
+			for (int32 Index = 0; Index < 49; ++Index)
+			{
+				FPerihelionFixtureParameters Turned;
+				const int32 Rail = Index / 7;
+				Turned.Pan = FPerihelionNumbers::Hard(-60.0 + 20.0 * Rail);
+				Heads.Add(FixtureById(120 + Index, Turned));
+			}
+
+			for (int32 Index = 0; Index < 48; ++Index)
+			{
+				FPerihelionFixture Head;
+				Head.Group = EPerihelionFixtureGroup::FlownFront;
+				Head.Index = Index;
+				Head.Parameters = Dimmed(FMath::Min(Index, 47 - Index) / 23.0);
+				Heads.Add(Head);
+			}
+
+			Named.SetFixtures({Heads});
+			const FShowFrame Left = Ruled.Targets();
+			const FShowFrame Right = Named.Targets();
+
+			for (int32 Id = 0; Id < FixtureCount; ++Id)
+			{
+				TestTrue(FString::Printf(TEXT("Head %d"), Id), IsSame(Left.Fixtures[Id], Right.Fixtures[Id]));
+			}
+		});
+
+		It(TEXT("counts a bank of flown battens from the audience's left"), [this]() {
+			FDesk Desk;
+			FPerihelionFixture First;
+			First.Group = EPerihelionFixtureGroup::FlownFront;
+			First.Index = 0;
+			First.Parameters = Dimmed(0.123);
+			Desk.SetFixtures({{First}});
+			const FShowFrame Frame = Desk.Targets();
+			double Leftmost = 0.0;
+			int32 Id = INDEX_NONE;
+
+			for (int32 Head = 224; Head < 272; ++Head)
+			{
+				if (RigLayout::Fixtures()[Head].PlanPosition.X < Leftmost)
+				{
+					Leftmost = RigLayout::Fixtures()[Head].PlanPosition.X;
+					Id = Head;
+				}
+			}
+
+			TestEqual(TEXT("The leftmost head"), Frame.Fixtures[Id].Dimmer, 0.123);
+		});
+
 		It(TEXT("holds a colour as the flags that make it, under any flag the same command sets"), [this]() {
 			FDesk Desk;
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Color = FPerihelionColor::Hard(FLinearColor(1.0f, 0.5f, 0.25f));
-			Parameters.Yellow = 0.0;
+			Parameters.Color = FPerihelionColors::Hard(FPerihelionColor::Hard(FLinearColor(1.0f, 0.5f, 0.25f)));
+			Parameters.Yellow = FPerihelionNumbers::Hard(0.0);
 			Desk.SetFixtures({{FixtureById(1, Parameters)}});
 
 			const FFixtureState Fixture = Desk.Targets().Fixtures[1];
@@ -738,9 +821,9 @@ void FDeskSpec::Define()
 			FDesk Desk;
 			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.5f, 0.25f)));
 			FPerihelionFixtureParameters Yellow;
-			Yellow.Yellow = 0.0;
+			Yellow.Yellow = FPerihelionNumbers::Hard(0.0);
 			FPerihelionFixtureParameters House;
-			House.Color = FPerihelionColor::Following(TEXT("House"));
+			House.Color = FPerihelionColors::Hard(FPerihelionColor::Following(TEXT("House")));
 			Desk.SetFixtures({{FixtureById(1, Yellow)}});
 			Desk.SetFixtures({{FixtureById(1, House)}});
 
@@ -795,19 +878,19 @@ void FDeskSpec::Define()
 			FPerihelionLaser Laser;
 			Laser.Index = 1;
 			Laser.Parameters.Pattern = EPerihelionLaserPattern::Circle;
-			Laser.Parameters.Beams = 12;
-			Laser.Parameters.Pan = -4.0;
-			Laser.Parameters.Tilt = 7.0;
-			Laser.Parameters.Width = 20.0;
-			Laser.Parameters.Height = 15.0;
-			Laser.Parameters.Roll = 30.0;
-			Laser.Parameters.Fill = 0.5;
-			Laser.Parameters.Phase = 45.0;
-			Laser.Parameters.Color = FPerihelionColor::Hard(FLinearColor(0.0f, 1.0f, 0.25f));
-			Laser.Parameters.Level = 0.6;
+			Laser.Parameters.Beams = FPerihelionCounts::Hard(12);
+			Laser.Parameters.Pan = FPerihelionNumbers::Hard(-4.0);
+			Laser.Parameters.Tilt = FPerihelionNumbers::Hard(7.0);
+			Laser.Parameters.Width = FPerihelionNumbers::Hard(20.0);
+			Laser.Parameters.Height = FPerihelionNumbers::Hard(15.0);
+			Laser.Parameters.Roll = FPerihelionNumbers::Hard(30.0);
+			Laser.Parameters.Fill = FPerihelionNumbers::Hard(0.5);
+			Laser.Parameters.Phase = FPerihelionNumbers::Hard(45.0);
+			Laser.Parameters.Color = FPerihelionColors::Hard(FPerihelionColor::Hard(FLinearColor(0.0f, 1.0f, 0.25f)));
+			Laser.Parameters.Level = FPerihelionNumbers::Hard(0.6);
 			FPerihelionLaser Outside;
 			Outside.Index = LaserProjectorCount;
-			Outside.Parameters.Level = 0.0;
+			Outside.Parameters.Level = FPerihelionNumbers::Hard(0.0);
 			Desk.SetLasers({{Laser, Outside}});
 
 			const FShowFrame Frame = Desk.Targets();
@@ -843,7 +926,7 @@ void FDeskSpec::Define()
 			};
 			FPerihelionLaser Laser;
 			Laser.Index = 7;
-			Laser.Parameters.Level = 0.25;
+			Laser.Parameters.Level = FPerihelionNumbers::Hard(0.25);
 
 			TestEqual(TEXT("The index"), Programmed(Laser), TArray<int32>{7});
 
@@ -873,7 +956,7 @@ void FDeskSpec::Define()
 			Desk.SetShow(Show);
 			Desk.SetFixtures({{FixtureById(3, Dimmed(1.0))}});
 			FPerihelionLaser Laser;
-			Laser.Parameters.Level = 1.0;
+			Laser.Parameters.Level = FPerihelionNumbers::Hard(1.0);
 			Desk.SetLasers({{Laser}});
 			Desk.Release({{EPerihelionChannel::Fixtures}});
 

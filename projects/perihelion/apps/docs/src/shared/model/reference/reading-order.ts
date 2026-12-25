@@ -30,6 +30,15 @@ const READING_ORDER: readonly string[] = [
   'View',
   'Yaw',
   'Pitch',
+  // What a channel takes.
+  'Values',
+  'bIsStepped',
+  'Phaser',
+  'Swing',
+  'Beats',
+  'Phases',
+  'Steps',
+  'Value',
   // The Show's groups.
   'Clock',
   'Palette',
@@ -80,6 +89,16 @@ const READING_ORDER: readonly string[] = [
   'From',
   'To',
   'Parameters',
+  // The rules of a selection, in the order they apply, and what the wings mirror.
+  'Selection',
+  'Order',
+  'Offset',
+  'Every',
+  'Blocks',
+  'Wings',
+  'Groups',
+  'bIsPanMirrored',
+  'bIsTiltMirrored',
   // What a pixel line draws.
   'Source',
   // A laser's figure.
@@ -97,6 +116,7 @@ const READING_ORDER: readonly string[] = [
   'MoveSpeed',
   'Travel',
   'Width',
+  'Transition',
   'Height',
   'Roll',
   'Fill',

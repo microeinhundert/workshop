@@ -122,13 +122,52 @@ const wordsText = (words: readonly StageWord[], wireName: string) => {
 };
 
 /**
- * What a list takes, from the most elements it has and what each of them is.
+ * How many elements a list has.
  */
-const listText = (most: Option.Option<number>, elements: string) => {
-  return Option.match(most, {
+type ListBounds = Pick<
+  Extract<
+    StageValue,
+    {
+      readonly _tag: 'List';
+    }
+  >,
+  'least' | 'most'
+>;
+
+/**
+ * How many elements a list has in words, none for one of any number of them.
+ */
+const boundsText = ({ least, most }: ListBounds) => {
+  return Option.map(most, (highest) => {
+    return Option.match(least, {
+      onNone: Function.constant(`at most ${highest}`),
+      onSome: (lowest) => {
+        return `${lowest} to ${highest}`;
+      },
+    });
+  });
+};
+
+/**
+ * What a list takes of words, of texts or of groups, the last by the name of the section their fields have.
+ */
+const namedListText = (bounds: ListBounds, elements: string) => {
+  return Option.match(boundsText(bounds), {
     onNone: Function.constant(`list of ${elements}`),
     onSome: (count) => {
-      return `list of at most ${count} ${elements}`;
+      return `list of ${count} ${elements}`;
+    },
+  });
+};
+
+/**
+ * What a list takes of numbers or colours, from what each of them takes.
+ */
+export const plainListText = (bounds: ListBounds, each: string) => {
+  return Option.match(boundsText(bounds), {
+    onNone: Function.constant(`list, each ${each}`),
+    onSome: (count) => {
+      return `list of ${count}, each ${each}`;
     },
   });
 };
@@ -159,19 +198,30 @@ const textText = (pattern: Option.Option<string>) => {
 };
 
 /**
- * What the field of the given name takes, as its cell says it: a group by the section it has below, any other value by
- * its range, its words or its elements.
+ * What the field of the given name takes, as its cell says it: a group by the section it has below, a channel by a
+ * single value of it and the section all channels share, any other value by its range, its words or its elements.
  */
 export const takesText = (value: StageValue, wireName: string): string => {
   return StageValue.$match(value, {
+    Channel: ({ single }) => {
+      return `[channel](#channels): ${takesText(single, wireName)}`;
+    },
     Colour: ({ mayFollowPreset }) => {
       return colourText(mayFollowPreset);
     },
     Group: Function.constant('fields of its own, below'),
-    List: ({ element, most }) => {
-      const isGroup = Option.isSome(heldFields(element));
+    List: ({ element, ...bounds }) => {
+      if (Option.isSome(heldFields(element))) {
+        return namedListText(bounds, inlineCode(`${wireName}[]`));
+      }
 
-      return listText(most, isGroup ? inlineCode(`${wireName}[]`) : takesText(element, wireName));
+      const taken = takesText(element, wireName);
+
+      if (StageValue.$is('Words')(element) || StageValue.$is('Text')(element)) {
+        return namedListText(bounds, taken);
+      }
+
+      return plainListText(bounds, taken);
     },
     Number: numberText,
     Switch: Function.constant('`true` or `false`'),
@@ -201,6 +251,15 @@ const tableOf = (value: StageValue) => {
 };
 
 /**
+ * The fields of the groups a value holds, none for a channel, whose fields stand in the section all channels share.
+ */
+export const groupFields = (value: StageValue) => {
+  return Option.filter(heldFields(value), () => {
+    return !StageValue.$is('Channel')(value);
+  });
+};
+
+/**
  * The table of every set of words a field or one below it takes, for the sets that have one.
  */
 const namedValues = (fields: readonly StageField[]): readonly NamedValues[] => {
@@ -212,7 +271,7 @@ const namedValues = (fields: readonly StageField[]): readonly NamedValues[] => {
       };
     });
 
-    const below = Option.match(heldFields(value), {
+    const below = Option.match(groupFields(value), {
       onNone: Function.constant([]),
       onSome: ({ fields: held }) => {
         return namedValues(held);

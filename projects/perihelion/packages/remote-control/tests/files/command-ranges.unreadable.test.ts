@@ -88,7 +88,7 @@ const UNREADABLE_RANGES: readonly Unreadable[] = [
     failure: cppUnreadable({
       file: GUARD,
       found: 'Count of type const float',
-      sought: 'a helper parameter of type FString, FDeclared, FFixturePersonality or int32',
+      sought: 'a helper parameter of type FString, FDeclared, FFixturePersonality, double or int32',
     }),
   },
   {

@@ -48,7 +48,7 @@ const UNREADABLE_STRUCTS: readonly Unreadable[] = [
   {
     change: {
       file: 'commandStructs',
-      from: 'TOptional<double> Fill;',
+      from: 'FPerihelionNumbers Fill;',
       to: 'TOptional<FVector2D> Fill;',
     },
     failure: cppUnreadable({

@@ -76,8 +76,8 @@ describe('requireStageFields on the checks of a field', () => {
       what: 'exactly one of two objects that are no colour',
     },
     {
-      schema: Schema.Array(Schema.Finite).check(Schema.isMinLength(1)),
-      what: 'a list with a least length',
+      schema: Schema.Array(Schema.Finite).check(Schema.isUnique()),
+      what: 'a list whose elements must differ',
     },
     {
       schema: Schema.String.check(Schema.isMaxLength(8)),
@@ -164,7 +164,7 @@ describe('requireStageFields on the checks of a field', () => {
   });
 
   it('fails with the failure of the read, where a field’s schema has a keyword no reference tells', () => {
-    const failure = pipe(requireLevel(Schema.Array(Schema.Finite).check(Schema.isMinLength(1))), Result.getFailure, Option.getOrThrow);
+    const failure = pipe(requireLevel(Schema.Array(Schema.Finite).check(Schema.isUnique())), Result.getFailure, Option.getOrThrow);
 
     assertTrue(Predicate.isTagged(failure, 'StageFieldUnread'));
     assertTrue(Schema.isSchemaError(failure.cause));

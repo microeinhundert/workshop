@@ -32,15 +32,17 @@ const watchTheStage = stateChanges.pipe(Stream.runForEach(Console.log));
 
 ## Documentation
 
-What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, the most elements of a list, and the words of a set.
+What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, how many elements a list has, the words of a set, and what a channel takes beside a single value.
 
-The reader names what it prints: a finite number, a yes or no, a text and its pattern, a word or a set of words, a colour, a list, and a group of named fields. A schema of any other kind fails the docs' build until the reader names it (another union, a record, a big integer, a symbol, a value of any kind), and so does anything else a field's schema says: a check of another kind (a least length, a `Schema.makeFilter`) or a value written in another form.
+The reader names what it prints: a finite number, a yes or no, a text and its pattern, a word or a set of words, a colour, a list, a group of named fields, and a channel (a union of a value and the fields that spread values or run a phaser). A schema of any other kind fails the docs' build until the reader names it (another union, a record, a big integer, a symbol, a value of any kind), and so does anything else a field's schema says: a check of another kind (a `Schema.makeFilter` on a single value) or a value written in another form.
 
 The build passes over two things: a check of a whole command, entry or group of fields (an `index` without a `group`, a `bank` beside an `index`), which the fields' descriptions say in words, and a check whose `toJsonSchema` annotation answers a bare `{}`, which says that it constrains nothing.
 
 ## Reference
 
-Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Dimmer": {"Dimmer": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given.
+Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Intensity": {"Intensity": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given.
+
+A channel of a head or a laser takes a value by itself (`dimmer: Level.make(1)`), or `{ values, phaser, swing }`: values spread over the places of the entry's `selection`, or steps the stage runs through in time with the beat. The client writes the one value as the list of one the stage reads (`{"Dimmer": {"Values": [1]}}`).
 
 Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value against the range the stage's guard takes, both ends included; a colour is `{ red, green, blue }`, linear from 0 to 1, or `{ preset }`, the name of the colour preset it follows.
 

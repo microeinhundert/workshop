@@ -56,10 +56,15 @@ namespace Perihelion
 		int32 HeldBack() const;
 
 		/**
-		 * Whether the limit would leave out a flash over the next five seconds if the desk went on asking for a frame,
-		 * its flashes running on from a step.
+		 * Has the lights a frame asks for run on: to so many seconds of the devices' clock ahead.
 		 */
-		bool WouldHoldBack(FShowFrame Asked, FFlickerLimit::FStep Step) const;
+		using FRunOn = TFunction<void(double Ahead, FShowFrame& Frame)>;
+
+		/**
+		 * Whether the limit would leave out a flash over the next five seconds if the desk went on asking for a frame,
+		 * its flashes running on from a step, and its phasers as `RunOn` has them, which is empty where none runs.
+		 */
+		bool WouldHoldBack(FShowFrame Asked, FFlickerLimit::FStep Step, const FRunOn& RunOn = {}) const;
 
 	private:
 		/**

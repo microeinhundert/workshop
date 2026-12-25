@@ -43,8 +43,9 @@ In `SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes` and `SetPix
 
 <include meta='title="Dim one head"'>../../../../examples/remote-control/dim-one-head.json</include>
 
-A bare `"Dimmer": 1` is refused, so a slip never goes unnoticed. Three things are written plain:
+A bare `"Index": 3` is refused, so a slip never goes unnoticed. These are written plain:
 
+- a channel of a moving head or a laser, which holds its value in a list: `"Dimmer": {"Values": [1]}`, so that it can take [several](/docs/lights/selection-rules) or [a phaser](/docs/lights/phasers);
 - a group of fields, such as `Clock` or `Parameters`;
 - a list, such as `Fixtures` or `Framing`;
 - the `Index` of `SetTrusses` and `SetLasers`.

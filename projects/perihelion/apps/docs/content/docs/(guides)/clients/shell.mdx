@@ -33,6 +33,16 @@ npm run unreal:remote -- set-fixtures --help
 
 Each flag is a field of the request in lower case with hyphens: `RotatingGobo` is `--rotating-gobo`, and `FlownFront` is `flown-front`.
 
+## Give a channel more than one value
+
+The channels of `set-fixtures` and `set-lasers` take three forms:
+
+| You write                    | The channel gets                                                     |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `--dimmer 0.5`               | One value                                                            |
+| `--dimmer 0/1`               | [A spread](/docs/lights/selection-rules), its values apart by `/`    |
+| `--dimmer '{"phaser": {…}}'` | [A phaser or a swing](/docs/lights/phasers), as the client writes it |
+
 ## Read the state into a script
 
 `get-state` prints one line of JSON, with the client's names:

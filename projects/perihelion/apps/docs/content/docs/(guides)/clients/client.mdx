@@ -57,16 +57,18 @@ The package lives in the repository, so a workspace of the repository depends on
 
 The client writes a request for you, so its commands are shorter:
 
-| In a request               | In the client                           |
-| -------------------------- | --------------------------------------- |
-| `RotatingGobo`             | `rotatingGobo`                          |
-| `bIsPlaying`               | `isPlaying`                             |
-| `"FlownFront"`             | `'flown-front'`                         |
-| `"Dimmer": {"Dimmer": 1}`  | `dimmer: Level.make(1)`                 |
-| `{"R": 1, "G": 0, "B": 0}` | `{ red, green, blue }`                  |
-| `{"Preset": "Accent"}`     | `{ preset: PresetName.make('Accent') }` |
+| In a request                | In the client                           |
+| --------------------------- | --------------------------------------- |
+| `RotatingGobo`              | `rotatingGobo`                          |
+| `bIsPlaying`                | `isPlaying`                             |
+| `"FlownFront"`              | `'flown-front'`                         |
+| `"Dimmer": {"Values": [1]}` | `dimmer: Level.make(1)`                 |
+| `{"R": 1, "G": 0, "B": 0}`  | `{ red, green, blue }`                  |
+| `{"Preset": "Accent"}`      | `{ preset: PresetName.make('Accent') }` |
 
 `setTransport` and `setView` want every field, where a request may leave some out for the Stage to fill with its defaults. In the other commands you leave out what you do not set, as in a request.
+
+A channel takes a value by itself, `{ values }` for [a spread](/docs/lights/selection-rules), or `{ phaser }` and `{ swing }` for [a movement](/docs/lights/phasers).
 
 A number with a range has a type of its own, such as `Level`, `PanDegrees` or `ShowSeconds`. Its `make` throws where the number is out of range, so check a number from a person with the schema instead.
 

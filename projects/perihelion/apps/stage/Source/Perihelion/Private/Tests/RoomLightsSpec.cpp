@@ -80,10 +80,10 @@ static FPerihelionFixtures HeadsStrobing(const double Rate, const EPerihelionShu
 	{
 		FPerihelionFixture& Head = Command.Fixtures.AddDefaulted_GetRef();
 		Head.Id = Id;
-		Head.Parameters.Dimmer = 1.0;
-		Head.Parameters.Shutter = 1.0;
+		Head.Parameters.Dimmer = FPerihelionNumbers::Hard(1.0);
+		Head.Parameters.Shutter = FPerihelionNumbers::Hard(1.0);
 		Head.Parameters.ShutterMode = Mode;
-		Head.Parameters.StrobeRate = Rate;
+		Head.Parameters.StrobeRate = FPerihelionNumbers::Hard(Rate);
 	}
 
 	return Command;

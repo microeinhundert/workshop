@@ -95,10 +95,10 @@ static FPerihelionFixtures AllHeads(const double Dimmer, const EPerihelionShutte
 	{
 		FPerihelionFixture& Head = Command.Fixtures.AddDefaulted_GetRef();
 		Head.Id = Id;
-		Head.Parameters.Dimmer = Dimmer;
-		Head.Parameters.Shutter = 1.0;
+		Head.Parameters.Dimmer = FPerihelionNumbers::Hard(Dimmer);
+		Head.Parameters.Shutter = FPerihelionNumbers::Hard(1.0);
 		Head.Parameters.ShutterMode = Mode;
-		Head.Parameters.StrobeRate = Rate;
+		Head.Parameters.StrobeRate = FPerihelionNumbers::Hard(Rate);
 	}
 
 	return Command;

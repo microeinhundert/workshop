@@ -105,11 +105,13 @@ export interface Definitions {
 }
 
 /**
- * Constants the check does not compute, each with its value: a lambda over a `constexpr` function of `Backdrop.h`.
+ * Constants the check does not compute, each with its value: lambdas that do more than add an array up.
  */
 const PINNED = {
   // A loop over `Backdrop::ColumnPlaces`, the places of each gap column's shelves.
   ColumnHeadCount: '114',
+  // The largest of `FixtureGroupSizes`, which is the gap columns'.
+  LargestGroup: '114',
 };
 
 /**

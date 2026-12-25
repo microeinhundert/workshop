@@ -1,8 +1,6 @@
 #include "Stage/Mirrors.h"
 
-#include "Algo/AnyOf.h"
 #include "EffectDevices.h"
-#include "FixtureColor.h"
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionLaserBank.h"
 #include "RigLayout.h"
@@ -65,10 +63,9 @@ namespace Perihelion::Mirrors
 		 */
 		void HardenColor(TOptional<FPerihelionColor>& Held, const FPerihelionColorPreset& Removed)
 		{
-			if (Held && Removed == FStringView(Held->Preset))
+			if (Held)
 			{
-				Held->Preset.Reset();
-				static_cast<FPerihelionColorValue&>(*Held) = Removed.Color;
+				FColorPresets::Harden(*Held, Removed);
 			}
 		}
 
@@ -180,80 +177,11 @@ namespace Perihelion::Mirrors
 		Hold(Held.bAreBafflesFlownIn, Command.bAreBafflesFlownIn);
 	}
 
-	void Hold(FPerihelionFixtureParameters& Held, const FPerihelionFixtureParameters& Command)
-	{
-		Hold(Held.Pan, Command.Pan);
-		Hold(Held.Tilt, Command.Tilt);
-		Hold(Held.MoveSpeed, Command.MoveSpeed);
-		Hold(Held.Dimmer, Command.Dimmer);
-		Hold(Held.Shutter, Command.Shutter);
-		Hold(Held.ShutterMode, Command.ShutterMode);
-		Hold(Held.StrobeRate, Command.StrobeRate);
-
-		// The colour sets all three flags, so none programmed before it stands over it.
-		if (Command.Color.IsSet())
-		{
-			Held.Color = Command.Color;
-			Held.Cyan.Reset();
-			Held.Magenta.Reset();
-			Held.Yellow.Reset();
-		}
-
-		Hold(Held.Cyan, Command.Cyan);
-		Hold(Held.Magenta, Command.Magenta);
-		Hold(Held.Yellow, Command.Yellow);
-		Hold(Held.Cto, Command.Cto);
-		Hold(Held.ColorWheel, Command.ColorWheel);
-		Hold(Held.Zoom, Command.Zoom);
-		Hold(Held.FocusDistance, Command.FocusDistance);
-		Hold(Held.Iris, Command.Iris);
-		Hold(Held.LightFrost, Command.LightFrost);
-		Hold(Held.HeavyFrost, Command.HeavyFrost);
-		Hold(Held.RotatingGobo, Command.RotatingGobo);
-		Hold(Held.RotatingGoboAngle, Command.RotatingGoboAngle);
-		Hold(Held.RotatingGoboSpeed, Command.RotatingGoboSpeed);
-		Hold(Held.StaticGobo, Command.StaticGobo);
-		Hold(Held.StaticGoboSpeed, Command.StaticGoboSpeed);
-		Hold(Held.AnimationWheel, Command.AnimationWheel);
-		Hold(Held.AnimationWheelSpeed, Command.AnimationWheelSpeed);
-		Hold(Held.Prism, Command.Prism);
-		Hold(Held.PrismAngle, Command.PrismAngle);
-		Hold(Held.PrismSpeed, Command.PrismSpeed);
-
-		if (Held.Framing.Num() < Command.Framing.Num())
-		{
-			Held.Framing.SetNum(Command.Framing.Num());
-		}
-
-		for (int32 Blade = 0; Blade < Command.Framing.Num(); ++Blade)
-		{
-			Hold(Held.Framing[Blade].Insertion, Command.Framing[Blade].Insertion);
-			Hold(Held.Framing[Blade].Angle, Command.Framing[Blade].Angle);
-		}
-
-		Hold(Held.FramingRotation, Command.FramingRotation);
-	}
-
 	void Hold(FPerihelionTrussParameters& Held, const FPerihelionTrussParameters& Command)
 	{
 		Hold(Held.Height, Command.Height);
 		Hold(Held.Tilt, Command.Tilt);
 		Hold(Held.Travel, Command.Travel);
-	}
-
-	void Hold(FPerihelionLaserParameters& Held, const FPerihelionLaserParameters& Command)
-	{
-		Hold(Held.Pattern, Command.Pattern);
-		Hold(Held.Beams, Command.Beams);
-		Hold(Held.Pan, Command.Pan);
-		Hold(Held.Tilt, Command.Tilt);
-		Hold(Held.Width, Command.Width);
-		Hold(Held.Height, Command.Height);
-		Hold(Held.Roll, Command.Roll);
-		Hold(Held.Fill, Command.Fill);
-		Hold(Held.Phase, Command.Phase);
-		Hold(Held.Color, Command.Color);
-		Hold(Held.Level, Command.Level);
 	}
 
 	void Hold(FPerihelionStrobeParameters& Held, const FPerihelionStrobeParameters& Command)
@@ -292,16 +220,6 @@ namespace Perihelion::Mirrors
 		HardenColor(Held.Screens.Secondary, Removed);
 	}
 
-	void Harden(FPerihelionFixtureParameters& Held, const FPerihelionColorPreset& Removed)
-	{
-		HardenColor(Held.Color, Removed);
-	}
-
-	void Harden(FPerihelionLaserParameters& Held, const FPerihelionColorPreset& Removed)
-	{
-		HardenColor(Held.Color, Removed);
-	}
-
 	void Harden(FPerihelionStrobeParameters& Held, const FPerihelionColorPreset& Removed)
 	{
 		HardenColor(Held.Color, Removed);
@@ -327,30 +245,11 @@ namespace Perihelion::Mirrors
 			   ScreenPrimary || ScreenSecondary || IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || IsHeld(SmokeColumns) || IsHeld(SmokeBed) || IsHeld(Confetti) || ConfettiPieces || bAreBafflesFlownIn;
 	}
 
-	bool IsHeld(const FPerihelionFixtureParameters& Held)
-	{
-		const auto& [Pan, Tilt, MoveSpeed, Dimmer, Shutter, ShutterMode, StrobeRate, Cyan, Magenta, Yellow, Color, Cto, ColorWheel, Zoom, FocusDistance, Iris, LightFrost, HeavyFrost, RotatingGobo, RotatingGoboAngle, RotatingGoboSpeed, StaticGobo,
-			StaticGoboSpeed, AnimationWheel, AnimationWheelSpeed, Prism, PrismAngle, PrismSpeed, Framing, FramingRotation] = Held;
-		const bool bIsBladeHeld = Algo::AnyOf(Framing, [](const FPerihelionFramingBlade& Blade) {
-			return Blade.Insertion || Blade.Angle;
-		});
-
-		return Pan || Tilt || MoveSpeed || Dimmer || Shutter || ShutterMode || StrobeRate || Cyan || Magenta || Yellow || Color || Cto || ColorWheel || Zoom || FocusDistance || Iris || LightFrost || HeavyFrost || RotatingGobo || RotatingGoboAngle ||
-			   RotatingGoboSpeed || StaticGobo || StaticGoboSpeed || AnimationWheel || AnimationWheelSpeed || Prism || PrismAngle || PrismSpeed || bIsBladeHeld || FramingRotation;
-	}
-
 	bool IsHeld(const FPerihelionTrussParameters& Held)
 	{
 		const auto& [Height, Tilt, Travel] = Held;
 
 		return Height || Tilt || Travel;
-	}
-
-	bool IsHeld(const FPerihelionLaserParameters& Held)
-	{
-		const auto& [Pattern, Beams, Pan, Tilt, Width, Height, Roll, Fill, Phase, Color, Level] = Held;
-
-		return Pattern || Beams || Pan || Tilt || Width || Height || Roll || Fill || Phase || Color || Level;
 	}
 
 	bool IsHeld(const FPerihelionStrobeParameters& Held)
@@ -453,79 +352,12 @@ namespace Perihelion::Mirrors
 		}
 	}
 
-	void LayOver(const FPerihelionFixtureParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FFixtureState& Fixture)
-	{
-		[[maybe_unused]] const auto& [Pan, Tilt, MoveSpeed, Dimmer, Shutter, ShutterMode, StrobeRate, Cyan, Magenta, Yellow, Cto, ColorWheel, Zoom, FocusDistance, Iris, LightFrost, HeavyFrost, RotatingGobo, RotatingGoboAngle, RotatingGoboSpeed, StaticGobo,
-			StaticGoboSpeed, AnimationWheel, AnimationWheelSpeed, Prism, PrismAngle, PrismSpeed, Framing, FramingRotation, AnimationWheelAngle, PrismInsertion, Flashed] = Fixture;
-		// The last three are what the head's mechanics and the desk report, which no command sets.
-		Lay(Held.Pan, Fixture.Pan);
-		Lay(Held.Tilt, Fixture.Tilt);
-		Lay(Held.MoveSpeed, Fixture.MoveSpeed);
-		Lay(Held.Dimmer, Fixture.Dimmer);
-		Lay(Held.Shutter, Fixture.Shutter);
-		Lay(Held.ShutterMode, Fixture.ShutterMode);
-		Lay(Held.StrobeRate, Fixture.StrobeRate);
-
-		if (Held.Color)
-		{
-			const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Presets.ColorOf(*Held.Color, Palette), Personalities::Profile);
-			Fixture.Cyan = Flags.Cyan;
-			Fixture.Magenta = Flags.Magenta;
-			Fixture.Yellow = Flags.Yellow;
-		}
-
-		Lay(Held.Cyan, Fixture.Cyan);
-		Lay(Held.Magenta, Fixture.Magenta);
-		Lay(Held.Yellow, Fixture.Yellow);
-		Lay(Held.Cto, Fixture.Cto);
-		Lay(Held.ColorWheel, Fixture.ColorWheel);
-		Lay(Held.Zoom, Fixture.Zoom);
-		Lay(Held.FocusDistance, Fixture.FocusDistance);
-		Lay(Held.Iris, Fixture.Iris);
-		Lay(Held.LightFrost, Fixture.LightFrost);
-		Lay(Held.HeavyFrost, Fixture.HeavyFrost);
-		Lay(Held.RotatingGobo, Fixture.RotatingGobo);
-		Lay(Held.RotatingGoboAngle, Fixture.RotatingGoboAngle);
-		Lay(Held.RotatingGoboSpeed, Fixture.RotatingGoboSpeed);
-		Lay(Held.StaticGobo, Fixture.StaticGobo);
-		Lay(Held.StaticGoboSpeed, Fixture.StaticGoboSpeed);
-		Lay(Held.AnimationWheel, Fixture.AnimationWheel);
-		Lay(Held.AnimationWheelSpeed, Fixture.AnimationWheelSpeed);
-		Lay(Held.Prism, Fixture.Prism);
-		Lay(Held.PrismAngle, Fixture.PrismAngle);
-		Lay(Held.PrismSpeed, Fixture.PrismSpeed);
-
-		for (int32 Blade = 0; Blade < Held.Framing.Num(); ++Blade)
-		{
-			Lay(Held.Framing[Blade].Insertion, Fixture.Framing[Blade].Insertion);
-			Lay(Held.Framing[Blade].Angle, Fixture.Framing[Blade].Angle);
-		}
-
-		Lay(Held.FramingRotation, Fixture.FramingRotation);
-	}
-
 	void LayOver(const FPerihelionTrussParameters& Held, FTrussState& Truss)
 	{
 		[[maybe_unused]] const auto& [Height, Tilt, Travel] = Truss;
 		Lay(Held.Height, Truss.Height);
 		Lay(Held.Tilt, Truss.Tilt);
 		Lay(Held.Travel, Truss.Travel);
-	}
-
-	void LayOver(const FPerihelionLaserParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FLaserState& Laser)
-	{
-		[[maybe_unused]] const auto& [Pattern, Beams, Pan, Tilt, Width, Height, Roll, Fill, Phase, Color, Level] = Laser;
-		Lay(Held.Pattern, Laser.Pattern);
-		Lay(Held.Beams, Laser.Beams);
-		Lay(Held.Pan, Laser.Pan);
-		Lay(Held.Tilt, Laser.Tilt);
-		Lay(Held.Width, Laser.Width);
-		Lay(Held.Height, Laser.Height);
-		Lay(Held.Roll, Laser.Roll);
-		Lay(Held.Fill, Laser.Fill);
-		Lay(Held.Phase, Laser.Phase);
-		LayColor(Held.Color, Presets, Palette, Laser.Color);
-		Lay(Held.Level, Laser.Level);
 	}
 
 	void LayOver(const FPerihelionStrobeParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FStrobeState& Strobe)

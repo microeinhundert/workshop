@@ -25,6 +25,7 @@
  */
 BEGIN_DEFINE_SPEC(FRemoteControlGuardSpec, "Perihelion.RemoteControlGuard", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The colour presets the desk holds as the guard is asked.
  */
@@ -245,6 +246,56 @@ void FRemoteControlGuardSpec::Define()
 		});
 	});
 
+	Describe(TEXT("A channel's values and phasers"), [this]() {
+		/**
+		 * A command that sets the dimmer of the back row to a channel's fields.
+		 */
+		const auto Dimmer = [](const TCHAR* const Fields) {
+			return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Group\": {\"Group\": \"BackRow\"}, \"Parameters\": {\"Dimmer\": {%s}}}]}}"), Fields);
+		};
+
+		It(TEXT("are taken as a spread, a phaser, a swing and a swing on a spread"), [this, Dimmer]() {
+			TestTaken(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [0, 0.5, 1], \"bIsStepped\": true")));
+			TestTaken(TEXT("SetFixtures"), Dimmer(TEXT("\"Phaser\": {\"Beats\": 2, \"Phases\": [0, 360], \"Steps\": [{\"Value\": 0}, {\"Value\": 1, \"Width\": 2, \"Transition\": 0}]}")));
+			TestTaken(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [0.5], \"Swing\": {\"Steps\": [{\"Value\": -0.25}, {\"Value\": 0.25}]}")));
+		});
+
+		It(TEXT("are refused where they give both, have too many or too few, or leave a range, each by its field"), [this, Dimmer]() {
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [1], \"Phaser\": {\"Steps\": [{}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Phaser"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(*FString::Printf(TEXT("\"Values\": [%s1]"), *FString::ChrN(32, TEXT('0')).Replace(TEXT("0"), TEXT("0, ")))), TEXT("Command.Fixtures[0].Parameters.Dimmer.Values"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [0.5, 1.5]")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Values[1]"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Phaser\": {\"Steps\": [{\"Value\": 1}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Phaser.Steps"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Swing\": {}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Swing.Steps"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Swing\": {\"Phases\": [0, 1, 2], \"Steps\": [{}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Swing.Phases"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Swing\": {\"Steps\": [{\"Value\": -1.5}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Swing.Steps[0].Value"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Phaser\": {\"Beats\": 0, \"Steps\": [{}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Phaser.Beats"));
+		});
+
+		It(TEXT("are refused where a colour of theirs names a preset the desk does not hold"), [this]() {
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Phaser\": {\"Steps\": [{\"Value\": {\"Preset\": \"Key\"}}, {\"Value\": {\"Preset\": \"Aisle\"}}]}}}}]}}"),
+				TEXT("Command.Fixtures[0].Parameters.Color.Phaser.Steps[1].Value.Preset"));
+		});
+	});
+
+	Describe(TEXT("A selection"), [this]() {
+		It(TEXT("is taken where it picks a head or a projector"), [this]() {
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Group\": {\"Group\": \"BackRow\"}, \"Selection\": {\"Every\": 2, \"Offset\": 28, \"Wings\": 2}}]}}"));
+			TestTaken(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Gaps\"}, \"Selection\": {\"Order\": \"Lines\", \"Offset\": 9}}]}}"));
+		});
+
+		It(TEXT("is refused where it picks none, by its offset"), [this]() {
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Group\": {\"Group\": \"BackRow\"}, \"Selection\": {\"Offset\": 29}}]}}"), TEXT("Command.Fixtures[0].Selection.Offset is 29, and the entry names 29 heads, so it picks none."));
+			TestRefused(
+				TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Group\": {\"Group\": \"Rails\"}, \"Selection\": {\"Order\": \"Lines\", \"Offset\": 7}}]}}"), TEXT("Command.Fixtures[1].Selection.Offset is 7, and the entry names 7 lines"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 3}, \"Selection\": {\"Offset\": 1}}]}}"), TEXT("Command.Fixtures[0].Selection.Offset"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Wing\"}, \"Selection\": {\"Offset\": 2}}]}}"), TEXT("Command.Lasers[0].Selection.Offset"));
+		});
+
+		It(TEXT("is refused where a rule of it counts none"), [this]() {
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Selection\": {\"Every\": 0}}]}}"), TEXT("Command.Fixtures[0].Selection.Every"));
+		});
+	});
+
 	Describe(TEXT("The routes"), [this]() {
 		It(TEXT("serve the routes' list, the stage's calls, reads of the stage's state and the preflight the engine's origin check answers"), [this]() {
 			const FString Read = FString::Printf(TEXT("{\"objectPath\": \"%s\", \"propertyName\": \"Seconds\", \"access\": \"READ_ACCESS\"}"), *GetDefault<APerihelionStage>()->GetPathName());
@@ -318,8 +369,8 @@ void FRemoteControlGuardSpec::Define()
 
 	Describe(TEXT("The parameters"), [this]() {
 		It(TEXT("take a command whose every field is the function's, of its kind and in its range"), [this]() {
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Pan\": -180}, \"Dimmer\": {}, \"Color\": {\"Color\": {\"R\": 1, \"G\": 0, \"B\": 0.5}}}}, "
-												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Zoom\": 55}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Values\": [-180]}, \"Dimmer\": {}, \"Color\": {\"Values\": [{\"R\": 1, \"G\": 0, \"B\": 0.5}]}}}, "
+												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Values\": [55]}}}]}}"));
 			TestTaken(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Crane\", \"Yaw\": 4000, \"Pitch\": -75, \"Zoom\": 7}}"));
 			TestTaken(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": -12.5, \"bIsPlaying\": false, \"Rate\": 0}}"));
 			TestTaken(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 6, \"Parameters\": {\"Tilt\": {\"Tilt\": 45}}}], \"Flown\": [{\"Index\": 19, \"Parameters\": {\"Travel\": {\"Travel\": 1}}}]}}"));
@@ -330,19 +381,24 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("refuse an optional field as a bare value, the form Remote Control would drop without a word"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is optional"));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": 1}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity is optional"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Bar\": 4}}}}"), TEXT("Command.Clock.Act is optional"));
-			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer"));
+			TestRefusedField(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": 1}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity"));
+		});
+
+		It(TEXT("refuse a channel as a bare value or under its own name, which Remote Control would drop without a word"), [this]() {
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is a number, not an object."));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer.Dimmer is no field of PerihelionNumbers."));
 		});
 
 		It(TEXT("refuse an optional field holding its value under another name than its own, which Remote Control would read all the same"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"Value\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {\"Dimmer\": <value>}, not {\"Value\": ...}."));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": {\"Value\": 1}}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {\"Intensity\": <value>}, not {\"Value\": ...}."));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Gap\": \"Low\"}}]}}"), TEXT("Command.Lasers[0].Bank is optional"));
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"dimmer\": 1}}}]}}"));
+			TestTaken(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": {\"intensity\": 1}}}]}}"));
 		});
 
 		It(TEXT("refuse a laser entry that names no projector, and an index beside a bank or a gap, which would be passed over"), [this]() {
-			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Parameters\": {\"Level\": {\"Level\": 1}}}]}}"), TEXT("Command.Lasers[0] names no projector"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Parameters\": {\"Level\": {\"Values\": [1]}}}]}}"), TEXT("Command.Lasers[0] names no projector"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3}, {\"Bank\": {}, \"Gap\": {}}]}}"), TEXT("Command.Lasers[1] names no projector"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3, \"Bank\": {\"Bank\": \"Wing\"}}]}}"), TEXT("Command.Lasers[0].Index is not read beside a Bank or a Gap"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Gaps\"}}, {\"Index\": 0, \"Gap\": {\"Gap\": 2}}]}}"), TEXT("Command.Lasers[1].Index is not read beside a Bank or a Gap"));
@@ -371,7 +427,7 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("refuse a number outside its field's range, naming the field"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan is 400"));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Values\": [400]}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan.Values[0] is 400"));
 			TestRefused(TEXT("SetFixtures"), FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": %d}}]}}"), FixtureCount), FString::Printf(TEXT("Command.Fixtures[0].Id is %d"), FixtureCount));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Gap\": {\"Gap\": 10}}]}}"), TEXT("Command.Lasers[0].Gap is 10"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 26}]}}"), TEXT("Command.Lasers[0].Index is 26"));
@@ -390,32 +446,33 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("take every channel of a moving head within its reach, and refuse one past it by name"), [this]() {
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Pan\": {\"Pan\": -270}, \"Tilt\": {\"Tilt\": 180}, \"MoveSpeed\": {\"MoveSpeed\": 0}, \"Shutter\": {\"Shutter\": 0.5}, "
-												"\"ShutterMode\": {\"ShutterMode\": \"RandomStrobe\"}, \"StrobeRate\": {\"StrobeRate\": 20}, \"Cyan\": {\"Cyan\": 1}, \"Magenta\": {\"Magenta\": 0}, \"Yellow\": {\"Yellow\": 0.5}, "
-												"\"Cto\": {\"Cto\": 1}, \"ColorWheel\": {\"ColorWheel\": 5}, \"Zoom\": {\"Zoom\": 5}, \"FocusDistance\": {\"FocusDistance\": 100}, \"Iris\": {\"Iris\": 0}, \"LightFrost\": {\"LightFrost\": 1}, "
-												"\"HeavyFrost\": {\"HeavyFrost\": 0}, \"RotatingGobo\": {\"RotatingGobo\": 6}, \"RotatingGoboAngle\": {\"RotatingGoboAngle\": 900}, \"RotatingGoboSpeed\": {\"RotatingGoboSpeed\": -600}, "
-												"\"StaticGobo\": {\"StaticGobo\": 6}, \"StaticGoboSpeed\": {\"StaticGoboSpeed\": 10}, \"AnimationWheel\": {\"AnimationWheel\": 1}, \"AnimationWheelSpeed\": {\"AnimationWheelSpeed\": -360}, "
-												"\"Prism\": {\"Prism\": \"Circular\"}, \"PrismAngle\": {\"PrismAngle\": -45}, \"PrismSpeed\": {\"PrismSpeed\": 600}, \"Framing\": [{\"Insertion\": {\"Insertion\": 1}, \"Angle\": {}}, {}, {}, "
-												"{\"Angle\": {\"Angle\": -30}}], \"FramingRotation\": {\"FramingRotation\": 60}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Pan\": {\"Values\": [-270]}, \"Tilt\": {\"Values\": [180]}, \"MoveSpeed\": {\"Values\": [0]}, \"Shutter\": {\"Values\": [0.5]}, "
+												"\"ShutterMode\": {\"ShutterMode\": \"RandomStrobe\"}, \"StrobeRate\": {\"Values\": [20]}, \"Cyan\": {\"Values\": [1]}, \"Magenta\": {\"Values\": [0]}, \"Yellow\": {\"Values\": [0.5]}, "
+												"\"Cto\": {\"Values\": [1]}, \"ColorWheel\": {\"Values\": [5]}, \"Zoom\": {\"Values\": [5]}, \"FocusDistance\": {\"Values\": [100]}, \"Iris\": {\"Values\": [0]}, \"LightFrost\": {\"Values\": [1]}, "
+												"\"HeavyFrost\": {\"Values\": [0]}, \"RotatingGobo\": {\"Values\": [6]}, \"RotatingGoboAngle\": {\"Values\": [900]}, \"RotatingGoboSpeed\": {\"Values\": [-600]}, "
+												"\"StaticGobo\": {\"Values\": [6]}, \"StaticGoboSpeed\": {\"Values\": [10]}, \"AnimationWheel\": {\"Values\": [1]}, \"AnimationWheelSpeed\": {\"Values\": [-360]}, "
+												"\"Prism\": {\"Prism\": \"Circular\"}, \"PrismAngle\": {\"Values\": [-45]}, \"PrismSpeed\": {\"Values\": [600]}, \"Framing\": [{\"Insertion\": {\"Values\": [1]}, \"Angle\": {}}, {}, {}, "
+												"{\"Angle\": {\"Values\": [-30]}}], \"FramingRotation\": {\"Values\": [60]}}}]}}"));
 
 			/**
 			 * The parameters that set one channel of head 1, its value as JSON.
 			 */
 			const auto Channel = [](const TCHAR* const Field, const TCHAR* const Value) {
-				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"%s\": {\"%s\": %s}}}]}}"), Field, Field, Value);
+				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"%s\": {\"Values\": [%s]}}}]}}"), Field, Value);
 			};
 
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Pan"), TEXT("271")), TEXT("Command.Fixtures[0].Parameters.Pan is 271, outside -270 to 270."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Zoom"), TEXT("4")), TEXT("Command.Fixtures[0].Parameters.Zoom is 4, outside 5 to 55."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("StrobeRate"), TEXT("21")), TEXT("Command.Fixtures[0].Parameters.StrobeRate is 21, outside 0 to 20."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ColorWheel"), TEXT("5.5")), TEXT("Command.Fixtures[0].Parameters.ColorWheel is 5.5, outside 0 to 5."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FocusDistance"), TEXT("1")), TEXT("Command.Fixtures[0].Parameters.FocusDistance is 1, outside 2 to 100."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("RotatingGobo"), TEXT("7")), TEXT("Command.Fixtures[0].Parameters.RotatingGobo is 7, outside 0 to 6."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("PrismSpeed"), TEXT("-601")), TEXT("Command.Fixtures[0].Parameters.PrismSpeed is -601, outside -600 to 600."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("MoveSpeed"), TEXT("1.5")), TEXT("Command.Fixtures[0].Parameters.MoveSpeed is 1.5, outside 0 to 1."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FramingRotation"), TEXT("61")), TEXT("Command.Fixtures[0].Parameters.FramingRotation is 61, outside -60 to 60."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ShutterMode"), TEXT("\"Blink\"")), TEXT("Command.Fixtures[0].Parameters.ShutterMode"));
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {\"Angle\": {\"Angle\": 31}}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing[1].Angle is 31, outside -30 to 30."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Pan"), TEXT("271")), TEXT("Command.Fixtures[0].Parameters.Pan.Values[0] is 271, outside -270 to 270."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Zoom"), TEXT("4")), TEXT("Command.Fixtures[0].Parameters.Zoom.Values[0] is 4, outside 5 to 55."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("StrobeRate"), TEXT("21")), TEXT("Command.Fixtures[0].Parameters.StrobeRate.Values[0] is 21, outside 0 to 20."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ColorWheel"), TEXT("5.5")), TEXT("Command.Fixtures[0].Parameters.ColorWheel.Values[0] is 5.5, outside 0 to 5."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FocusDistance"), TEXT("1")), TEXT("Command.Fixtures[0].Parameters.FocusDistance.Values[0] is 1, outside 2 to 100."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("RotatingGobo"), TEXT("7")), TEXT("Command.Fixtures[0].Parameters.RotatingGobo.Values[0] is 7, outside 0 to 6."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("PrismSpeed"), TEXT("-601")), TEXT("Command.Fixtures[0].Parameters.PrismSpeed.Values[0] is -601, outside -600 to 600."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("MoveSpeed"), TEXT("1.5")), TEXT("Command.Fixtures[0].Parameters.MoveSpeed.Values[0] is 1.5, outside 0 to 1."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FramingRotation"), TEXT("61")), TEXT("Command.Fixtures[0].Parameters.FramingRotation.Values[0] is 61, outside -60 to 60."));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"ShutterMode\": {\"ShutterMode\": \"Blink\"}}}]}}"), TEXT("Command.Fixtures[0].Parameters.ShutterMode"));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {\"Angle\": {\"Values\": [31]}}]}}]}}"),
+				TEXT("Command.Fixtures[0].Parameters.Framing[1].Angle.Values[0] is 31, outside -30 to 30."));
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing lists 5 blades; a head has 4."));
 		});
 
@@ -431,7 +488,7 @@ void FRemoteControlGuardSpec::Define()
 				 * The parameters that dim the group's head at an index, behind an entry that names no head.
 				 */
 				const auto Entry = [&Name](const int32 Index) {
-					return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {}}, {\"Group\": {\"Group\": \"%s\"}, \"Index\": {\"Index\": %d}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), *Name, Index);
+					return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {}}, {\"Group\": {\"Group\": \"%s\"}, \"Index\": {\"Index\": %d}, \"Parameters\": {\"Dimmer\": {\"Values\": [1]}}}]}}"), *Name, Index);
 				};
 
 				TestTaken(TEXT("SetFixtures"), Entry(0));
@@ -443,8 +500,8 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("refuse an index without the group it counts the heads of, unless an id names the head"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), TEXT("Command.Fixtures[1].Index counts the heads of a group, so it comes with Group."));
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 7}, \"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Values\": [1]}}}]}}"), TEXT("Command.Fixtures[1].Index counts the heads of a group, so it comes with Group."));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 7}, \"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Values\": [1]}}}]}}"));
 		});
 
 		It(TEXT("refuse a rail's travel, which only a flown batten has"), [this]() {
@@ -463,10 +520,10 @@ void FRemoteControlGuardSpec::Define()
 			Presets = {};
 			Store(TEXT("House"));
 
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Color\": {\"R\": 1, \"B\": 0.5}}}}]}}"));
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Color\": {\"Preset\": \"house\"}}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Values\": [{\"R\": 1, \"B\": 0.5}]}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Values\": [{\"Preset\": \"house\"}]}}}]}}"));
 			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Screens\": {\"Primary\": {\"Primary\": {\"Preset\": \"Accent\"}}}}}"));
-			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0, \"Parameters\": {\"Color\": {\"Color\": {\"Preset\": \"Aisle\"}}}}]}}"), TEXT("Command.Lasers[0].Parameters.Color.Preset"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0, \"Parameters\": {\"Color\": {\"Values\": [{\"Preset\": \"Aisle\"}]}}}]}}"), TEXT("Command.Lasers[0].Parameters.Color.Values[0].Preset"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"Preset\": \"Aisle\"}}}}}"), TEXT("Command.Palette.Primary.Preset is Aisle, and the desk holds no preset of that name."));
 			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Cue\": {\"Cue\": {\"Gel\": {\"Gel\": {\"preset\": \"House\", \"R\": 1}}}}}}"), TEXT("Command.Cue.Cue.Gel.Preset"));
 			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"A\": 1}}}}}"), TEXT("Command.Palette.Primary.A"));
@@ -517,9 +574,9 @@ void FRemoteControlGuardSpec::Define()
 
 	Describe(TEXT("The answer"), [this]() {
 		It(TEXT("names the refused field by its path, the whole entry where an entry names nothing, as the request wrote it where no field matches"), [this]() {
-			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Values\": [400]}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan.Values[0]"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"spin\": {\"spin\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.spin"));
-			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"command\": {\"fixtures\": [{\"parameters\": {\"pan\": {\"pan\": 400}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Pan"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"command\": {\"fixtures\": [{\"parameters\": {\"pan\": {\"Values\": [400]}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Pan.Values[0]"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 1000}}]}}"), TEXT("Command.Fixtures[1].Index"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Index\": {\"Index\": 3}}]}}"), TEXT("Command.Fixtures[0].Index"));

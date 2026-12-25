@@ -29,10 +29,12 @@ export const CHANNEL_ENUM = 'EPerihelionChannel';
  */
 export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionFixtureGroup.h', name: 'EPerihelionFixtureGroup', path: 'SetFixtures.Command.Fixtures[].Group' },
+  { header: 'PerihelionSelectionOrder.h', name: 'EPerihelionSelectionOrder', path: 'SetFixtures.Command.Fixtures[].Selection.Order' },
   { header: 'PerihelionShutterMode.h', name: 'EPerihelionShutterMode', path: 'SetFixtures.Command.Fixtures[].Parameters.ShutterMode' },
   { header: 'PerihelionPrism.h', name: 'EPerihelionPrism', path: 'SetFixtures.Command.Fixtures[].Parameters.Prism' },
   { header: 'PerihelionLaserBank.h', name: 'EPerihelionLaserBank', path: 'SetLasers.Command.Lasers[].Bank' },
   { header: 'PerihelionLaserPattern.h', name: 'EPerihelionLaserPattern', path: 'SetLasers.Command.Lasers[].Parameters.Pattern' },
+  { header: 'PerihelionSelectionOrder.h', name: 'EPerihelionSelectionOrder', path: 'SetLasers.Command.Lasers[].Selection.Order' },
   { header: 'PerihelionStrobeMode.h', name: 'EPerihelionStrobeMode', path: 'SetStrobes.Command.Strobes[].Parameters.Mode' },
   { header: 'PerihelionPixelLineSource.h', name: 'EPerihelionPixelLineSource', path: 'SetPixelLines.Command.Lines[].Parameters.Source' },
   { header: 'Views.h', name: 'EPerihelionView', path: 'SetView.Command.View' },

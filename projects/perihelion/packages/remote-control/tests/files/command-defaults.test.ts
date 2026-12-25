@@ -20,12 +20,36 @@ type Fallback = readonly [path: string, value: Schema.Json];
 const REFUSED_WITHOUT = 'SetLasers.Command.Lasers[].Index';
 
 /**
+ * Whether a path leads to the value of a phaser's step: the stage takes 0 for one left out, and the client never leaves
+ * it out.
+ */
+const isStepValue = (path: string) => {
+  return String.endsWith(path, '.Steps[].Value');
+};
+
+/**
  * Whether a path leads to a channel of a colour: the stage takes 0 for one left out, which the reference says of every
  * colour at once and the client never writes.
  */
 const isChannel = (path: string) => {
   return Array.some(['.R', '.G', '.B'], (channel) => {
     return String.endsWith(path, channel);
+  });
+};
+
+/**
+ * Whether a path leads to the default no request can rest on.
+ */
+const isRefusedWithout = (path: string) => {
+  return path === REFUSED_WITHOUT;
+};
+
+/**
+ * Whether the client always writes the field at a path, and so says no default for it.
+ */
+const isAlwaysWritten = (path: string) => {
+  return Array.some([isChannel, isStepValue, isRefusedWithout], (isKind) => {
+    return isKind(path);
   });
 };
 
@@ -82,7 +106,7 @@ layer(NodeServices.layer)('The defaults the client’s schemas give the commands
       });
 
       const rested = Array.filter(initials, ([path]) => {
-        return path !== REFUSED_WITHOUT && !isChannel(path);
+        return !isAlwaysWritten(path);
       });
 
       const fallbacks = Array.flatMap(Array.flatten(client), ({ field, path }) => {
@@ -91,7 +115,9 @@ layer(NodeServices.layer)('The defaults the client’s schemas give the commands
         });
       });
 
-      assert.lengthOf(rested, 9);
+      // Seven of the transport and the View, the Desk's own two, each selection's 8 and the isStepped, Beats, Width and
+      // Transition of every channel: a reading of the C++ that misses some reads fewer.
+      assert.lengthOf(rested, 282);
       assert.deepStrictEqual(Array.sort(fallbacks, BY_PATH), Array.sort(rested, BY_PATH));
     });
   });

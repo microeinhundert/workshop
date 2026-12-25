@@ -34,6 +34,7 @@ describe('placedFields', () => {
         element: StageValue.Group({
           fields: [look],
         }),
+        least: Option.none(),
         most: Option.none(),
       }),
     );

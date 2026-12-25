@@ -18,6 +18,21 @@ const isSectionOf = (group: string) => {
 };
 
 /**
+ * The row of the field at a path in the first of the sections that has one.
+ */
+const rowIn = (sections: readonly string[], name: string) => {
+  const field = String.replace(name, '[]', '');
+  const isRow = String.startsWith(`| \`${field}\` |`);
+
+  return pipe(sections, Array.flatMap(String.split('\n')), Array.findFirst(isRow));
+};
+
+/**
+ * A page's parts, each from its heading on.
+ */
+const partsOf = String.split(/\n(?=###? )/u);
+
+/**
  * The row a reference page has for the field at a path in a request or an answer (`.Rails[].Index`), by its place: in
  * the table of the group that holds it, since fields of one name stand in more than one group. A command that answers
  * more than itself has two tables of its own fields, what it takes and what it answers.
@@ -26,8 +41,18 @@ export const rowAt = (text: string, path: string) => {
   const names = String.split(path, '.');
   const group = pipe(Array.initNonEmpty(names), Array.drop(1), Array.join('.'));
   const isSection = String.isEmpty(group) ? holdsOwnFields : isSectionOf(group);
-  const sections = Array.filter(String.split(text, /\n(?=###? )/u), isSection);
-  const isRow = String.startsWith(`| \`${Array.lastNonEmpty(names)}\` |`);
 
-  return pipe(sections, Array.flatMap(String.split('\n')), Array.findFirst(isRow));
+  return rowIn(Array.filter(partsOf(text), isSection), Array.lastNonEmpty(names));
+};
+
+/**
+ * The row a reference page has for the field at a path below a channel (`.Phaser.Beats`), in the section all channels
+ * share.
+ */
+export const channelRowAt = (text: string, path: string) => {
+  const names = String.split(path, '.');
+  const group = pipe(Array.initNonEmpty(names), Array.drop(1), Array.join('.'));
+  const isSection = String.isEmpty(group) ? String.startsWith('### Channels') : isSectionOf(group);
+
+  return rowIn(Array.filter(partsOf(text), isSection), Array.lastNonEmpty(names));
 };

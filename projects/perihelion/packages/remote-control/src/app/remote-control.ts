@@ -6,13 +6,19 @@ export { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 
 export { webSocketRemoteControlLayer } from '#src/shared/api/web-socket-remote-control.ts';
 
+export { type Swing } from '#src/shared/model/channel-measures.ts';
+
+export { ChannelColour } from '#src/shared/model/channel-value.ts';
+
 export { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, PresetName } from '#src/shared/model/colour-preset.ts';
 
 export { ConfettiPieces, Degrees, FlashCount, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 
+export { FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixture-groups.ts';
+
 export { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMode } from '#src/shared/model/fixture-parameters.ts';
 
-export { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureEntry, FixtureGroup, FixtureId, FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
+export { FIXTURE_COUNT, FixtureEntry, FixtureId, FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 
 export { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 
@@ -33,11 +39,15 @@ export {
   TiltDegrees,
 } from '#src/shared/model/head-measures.ts';
 
-export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserBeamCount, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand, ScanOffset, ScanSize } from '#src/shared/model/lasers-command.ts';
+export { LaserBeamCount, ScanOffset, ScanSize } from '#src/shared/model/laser-measures.ts';
+
+export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand } from '#src/shared/model/lasers-command.ts';
 
 export { LightColour } from '#src/shared/model/light-colour.ts';
 
 export { atLeast, between } from '#src/shared/model/measure-range.ts';
+
+export { PassBeats, StepWidth } from '#src/shared/model/phaser.ts';
 
 export { LineMetres, PatternMetres, PIXEL_LINE_COUNT, PIXEL_LINE_METRES, PixelLineEntry, PixelLineIndex, PixelLineParameters, PixelLinesCommand, PixelLineSource, RunnerSpacing, RunnerSpeed } from '#src/shared/model/pixel-lines-command.ts';
 
@@ -50,6 +60,8 @@ export { RemoteControlPushes, type RemoteControlPushesPort } from '#src/shared/m
 export { RemoteControl, type RemoteControlPort, type RemoteRequest, type RemoteResponse } from '#src/shared/model/remote-control.ts';
 
 export { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint, STAGE_ENDPOINT, StageEndpoint } from '#src/shared/model/remote-endpoint.ts';
+
+export { Selection, SelectionCount, SelectionGroups, SelectionOffset, SelectionOrder } from '#src/shared/model/selection.ts';
 
 export { ACT_COUNT, ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Rate, Seconds, SHOW_LENGTH, ShowSeconds, Tempo, TransportSeconds } from '#src/shared/model/show-measures.ts';
 

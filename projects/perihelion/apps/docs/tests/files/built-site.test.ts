@@ -48,7 +48,7 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
     return Effect.gen(function* () {
       const html = yield* servedText('docs/');
 
-      assert.includeMembers([...referencedUrls(html)], Array.map(['docs/lights/selection-rules', 'docs/lights/phasers', 'docs/visuals/screen-content'], below));
+      assert.includeMembers([...referencedUrls(html)], Array.map(['docs/visuals/screen-content'], below));
     });
   });
 
@@ -70,7 +70,7 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
       assert.include(sitemap, `<loc>${SITE_URL}docs/reference/set-lasers</loc>`);
       assert.include(index, `(${SITE_URL}markdown/docs/lights/lasers.md)`);
       assert.match(markdown, /^# Program the lasers\n/u);
-      assert.include(markdown, '"Beams": { "Beams": 5 }');
+      assert.include(markdown, '"Beams": { "Values": [5] }');
     });
   });
 });

@@ -15,9 +15,10 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       const { sources } = yield* stageSources;
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
 
-      // Declare()'s 59 declarations, six effects' 18 fields, ten colours' 40 fields, a preset's 3 channels, a head's 28
-      // channels and two trusses' 6 fields: a reading of the C++ that misses some reads fewer.
-      assert.strictEqual(count, 154);
+      // A head's 314 fields and a laser's 105 (the values, phaser and swing of 35 channels of numbers are 11 each, of
+      // two of whole numbers 5 and of two colours 12), two selections' 10 and the 109 others: a reading of the C++ that
+      // misses some reads fewer.
+      assert.strictEqual(count, 538);
       assert.deepStrictEqual(differences, []);
     });
   });
@@ -37,7 +38,7 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       const { count, differences } = yield* Effect.fromResult(requireWholeDifferences(sources));
 
       // A walk of the client's schemas that misses some reads fewer.
-      assert.strictEqual(count, 141);
+      assert.strictEqual(count, 523);
       assert.deepStrictEqual(differences, []);
     });
   });

@@ -18,7 +18,7 @@ layer(NodeServices.layer, {
       const session = yield* sessionQuotes;
       const ofGroup = yield* againstStage(['set-fixtures', '--group', 'rails', '--index', '3', '--pan', '30', '--tilt', '45', '--dimmer', '1'], 200, PLAYED_AS_ASKED);
       const byId = yield* againstStage(['set-fixtures', '--id', '7', '--shutter', '0'], 200, PLAYED_AS_ASKED);
-      const idEntry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Shutter": {"Shutter": 0}}}]}}');
+      const idEntry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Shutter": {"Values": [0]}}}]}}');
 
       assert.deepStrictEqual(ofGroup.bodies, [stageCallOf('SetFixtures', session.setFixtures)]);
       assert.deepStrictEqual(byId.bodies, [stageCallOf('SetFixtures', idEntry)]);
@@ -42,7 +42,7 @@ layer(NodeServices.layer, {
       const spaced = yield* againstStage(['set-fixtures', '--id', '7', '--pan', '-90'], 200, PLAYED_AS_ASKED);
       const joined = yield* againstStage(['set-fixtures', '--id', '7', '--pan=-90'], 200, PLAYED_AS_ASKED);
       const help = yield* againstStage(['set-fixtures', '--help'], 200, PLAYED_AS_ASKED);
-      const entry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Pan": {"Pan": -90}}}]}}');
+      const entry = yield* readJson('{"Command": {"Fixtures": [{"Id": {"Id": 7}, "Parameters": {"Pan": {"Values": [-90]}}}]}}');
       const written = Inspectable.toStringUnknown(Array.last(help.printed).pipe(Option.getOrElse(Function.constant(''))));
 
       assert.deepStrictEqual([...spaced.bodies, ...joined.bodies], [stageCallOf('SetFixtures', entry), stageCallOf('SetFixtures', entry)]);
@@ -70,7 +70,7 @@ layer(NodeServices.layer, {
   it.effect('set-fixtures programs a whole group, its colour typed as red,green,blue', () => {
     return Effect.gen(function* () {
       const { bodies, printed } = yield* againstStage(['set-fixtures', '--group', 'flown-rear', '--color', '0.25,0,1'], 200, PLAYED_AS_ASKED);
-      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Color": {"R": 0.25, "G": 0, "B": 1}}}}]}}');
+      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Values": [{"R": 0.25, "G": 0, "B": 1}]}}}]}}');
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetFixtures', expected)]);
       assert.deepStrictEqual(printed, ['programmed the Fixtures']);

@@ -166,6 +166,22 @@ _Avoid_: Preset, scene, answer
 A colour the **Desk** holds under a name, which every colour that names it follows as it changes. `Key` and `Accent` are the two of the palette, always there; a person stores and removes the others.
 _Avoid_: Swatch, gel (a **Cue**'s), palette (the two colours of an **Act**), preset (without "colour")
 
+**Selection**:
+Which of the **Fixtures** or laser projectors a command names take part, and the place each has among them: every second one, neighbours together, halves mirrored.
+_Avoid_: Filter, query, group (a row of **Fixtures** the rig has)
+
+**Spread**:
+Several values of one channel laid over the places of a **Selection**, the first place taking the first and the last place the last.
+_Avoid_: Fan (a shape of beams), gradient (outside the docs' example), range (what a channel takes)
+
+**Phaser**:
+Steps a channel walks through over and over in time with the **Show**'s beat, each place of the **Selection** as far behind as its phase says: a chase, a wave.
+_Avoid_: Effect (the pyrotechnics and jets), animation, LFO
+
+**Swing**:
+A **Phaser** whose steps are added to what the channel shows, so it moves about a value.
+_Avoid_: Relative phaser, offset (which picks the first of a **Selection**), modulation
+
 **Mark**:
 The position a **Fixture** moves to in the dark before its **Cue** opens it, so the audience sees the light come on where it belongs and never the head turning.
 _Avoid_: Pre-position, preset, move in black (as a noun)

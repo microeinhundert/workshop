@@ -22,6 +22,15 @@ namespace Perihelion
 		return Name.Equals(KeyName, ESearchCase::IgnoreCase) || Name.Equals(AccentName, ESearchCase::IgnoreCase);
 	}
 
+	void FColorPresets::Harden(FPerihelionColor& Color, const FPerihelionColorPreset& Removed)
+	{
+		if (Removed == FStringView(Color.Preset))
+		{
+			Color.Preset.Reset();
+			static_cast<FPerihelionColorValue&>(Color) = Removed.Color;
+		}
+	}
+
 	void FColorPresets::Store(const FPerihelionColorPreset& Preset)
 	{
 		if (FPerihelionColorPreset* const Held = Stored.FindByKey(FStringView(Preset.Name)))
@@ -43,7 +52,7 @@ namespace Perihelion
 			return {};
 		}
 
-		const FPerihelionColorPreset Removed = Stored[Place];
+		FPerihelionColorPreset Removed = Stored[Place];
 		Stored.RemoveAt(Place);
 
 		return Removed;

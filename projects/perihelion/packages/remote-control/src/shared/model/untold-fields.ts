@@ -108,15 +108,39 @@ const isStructNode = (ast: SchemaAST.AST) => {
 };
 
 /**
+ * Whether the members of a union are a channel's: a single value, or the struct whose fields spread values or run a
+ * phaser.
+ */
+const isChannel = ([, programmed]: readonly SchemaAST.AST[]) => {
+  if (Predicate.isUndefined(programmed) || !SchemaAST.isObjects(programmed)) {
+    return false;
+  }
+
+  return (
+    isStruct(programmed) &&
+    Array.some(programmed.propertySignatures, ({ name }) => {
+      return name === 'values';
+    })
+  );
+};
+
+/**
+ * Whether the members of a union are all words, or all structs.
+ */
+const isAlike = (members: readonly SchemaAST.AST[]) => {
+  return Array.every(members, isWord) || Array.every(members, isStructNode);
+};
+
+/**
  * The kinds the reference prints whatever they hold: a number (one that may be `NaN` or infinite is written as a union,
  * which the reader of the document refuses), a yes or no, a text, and a suspended schema, which is what it stands for.
  */
 const PLAIN_KINDS = [SchemaAST.isNumber, SchemaAST.isBoolean, SchemaAST.isString, SchemaAST.isSuspend];
 
 /**
- * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list, a struct or a union
- * of structs, of which the reader of the document takes a colour's two forms alone. A kind not named here is not
- * printed, one of a later version of Effect included.
+ * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list, a struct, a channel
+ * or a union of structs, of which the reader of the document takes a colour's two forms alone. A kind not named here is
+ * not printed, one of a later version of Effect included.
  */
 const isPrinted = (ast: SchemaAST.AST) => {
   const isPlain = Array.some(PLAIN_KINDS, (isKind) => {
@@ -128,7 +152,7 @@ const isPrinted = (ast: SchemaAST.AST) => {
   }
 
   if (SchemaAST.isUnion(ast)) {
-    return Array.every(ast.types, isWord) || Array.every(ast.types, isStructNode);
+    return isChannel(ast.types) || isAlike(ast.types);
   }
 
   if (SchemaAST.isArrays(ast)) {

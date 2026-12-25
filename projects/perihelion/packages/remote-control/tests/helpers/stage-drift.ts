@@ -1,7 +1,8 @@
 import { Array, Function, Match, Option, Order, pipe, Predicate, Record, Result, type Schema, String, Struct, Tuple } from 'effect';
 
 import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
-import { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixtures-command.ts';
+import { FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixture-groups.ts';
+import { FIXTURE_COUNT } from '#src/shared/model/fixtures-command.ts';
 import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
 import { PIXEL_LINE_COUNT, PIXEL_LINE_METRES } from '#src/shared/model/pixel-lines-command.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';

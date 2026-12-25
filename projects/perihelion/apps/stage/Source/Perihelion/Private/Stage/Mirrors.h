@@ -24,19 +24,9 @@ namespace Perihelion::Mirrors
 	void Hold(FPerihelionShowParameters& Held, const FPerihelionShowParameters& Command);
 
 	/**
-	 * Holds the channels a command sets on a head.
-	 */
-	void Hold(FPerihelionFixtureParameters& Held, const FPerihelionFixtureParameters& Command);
-
-	/**
 	 * Holds the fields a command sets on a rail or flown batten.
 	 */
 	void Hold(FPerihelionTrussParameters& Held, const FPerihelionTrussParameters& Command);
-
-	/**
-	 * Holds the fields a command sets on a laser projector.
-	 */
-	void Hold(FPerihelionLaserParameters& Held, const FPerihelionLaserParameters& Command);
 
 	/**
 	 * Holds the fields a command sets on a strobe.
@@ -54,16 +44,6 @@ namespace Perihelion::Mirrors
 	void Harden(FPerihelionShowParameters& Held, const FPerihelionColorPreset& Removed);
 
 	/**
-	 * Gives a head's held colour that, where it follows the removed preset.
-	 */
-	void Harden(FPerihelionFixtureParameters& Held, const FPerihelionColorPreset& Removed);
-
-	/**
-	 * Gives a laser projector's held colour that, where it follows the removed preset.
-	 */
-	void Harden(FPerihelionLaserParameters& Held, const FPerihelionColorPreset& Removed);
-
-	/**
 	 * Gives a strobe's held colour that, where it follows the removed preset.
 	 */
 	void Harden(FPerihelionStrobeParameters& Held, const FPerihelionColorPreset& Removed);
@@ -79,19 +59,9 @@ namespace Perihelion::Mirrors
 	bool IsHeld(const FPerihelionShowParameters& Held);
 
 	/**
-	 * Whether any channel of a head is held.
-	 */
-	bool IsHeld(const FPerihelionFixtureParameters& Held);
-
-	/**
 	 * Whether any field of a truss is held.
 	 */
 	bool IsHeld(const FPerihelionTrussParameters& Held);
-
-	/**
-	 * Whether any field of a laser projector is held.
-	 */
-	bool IsHeld(const FPerihelionLaserParameters& Held);
 
 	/**
 	 * Whether any field of a strobe is held.
@@ -110,19 +80,9 @@ namespace Perihelion::Mirrors
 	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State);
 
 	/**
-	 * Writes the held channels over a head's, a held colour as its flags beneath the held flags.
-	 */
-	void LayOver(const FPerihelionFixtureParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FFixtureState& Fixture);
-
-	/**
 	 * Writes the held fields over a truss's.
 	 */
 	void LayOver(const FPerihelionTrussParameters& Held, FTrussState& Truss);
-
-	/**
-	 * Writes the held fields over a laser projector's look.
-	 */
-	void LayOver(const FPerihelionLaserParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FLaserState& Laser);
 
 	/**
 	 * Writes the held fields over a strobe.

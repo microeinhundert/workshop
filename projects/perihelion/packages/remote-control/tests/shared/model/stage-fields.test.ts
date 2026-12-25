@@ -134,6 +134,7 @@ describe('requireStageFields', () => {
           name: 'blades',
           value: StageValue.List({
             element: SHARE,
+            least: Option.none(),
             most: Option.some(4),
           }),
           wireName: 'Blades',

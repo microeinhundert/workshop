@@ -1,8 +1,8 @@
 import { inlineCode, mdxText, table, tableCell, valueText } from '@microeinhundert/docs/generators';
-import { heldFields, type StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Equal, Function, Option, pipe, String } from 'effect';
+import { heldFields, type StageField, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { Array, Equal, Function, Option, pipe, Predicate, String } from 'effect';
 
-import { listed, takesText } from '#src/shared/model/reference/field-values.ts';
+import { groupFields, listed, takesText } from '#src/shared/model/reference/field-values.ts';
 import { byHeadTopic, inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
 
 /**
@@ -28,9 +28,9 @@ interface FieldSection {
  * What a field is, with how it is written where the fields around it repeat their names and it does not.
  */
 const meaningText = (field: StageField, { hasRepeated, isCommand }: FieldUse) => {
-  const isGroup = Option.isSome(heldFields(field.value));
+  const isGroup = Option.isSome(groupFields(field.value));
 
-  if (!isCommand || !hasRepeated || field.isRepeated || isGroup) {
+  if (!isCommand || !hasRepeated || field.isRepeated || isGroup || StageValue.$is('Channel')(field.value)) {
     return tableCell(field.description);
   }
 
@@ -65,10 +65,17 @@ const columns = (isCommand: boolean, hasFallback: boolean) => {
 };
 
 /**
+ * What a field takes, as its cell says it.
+ */
+const takenText = ({ value, wireName }: StageField) => {
+  return takesText(value, wireName);
+};
+
+/**
  * Fields as a table: what each takes, what the stage takes without it where any of them has such a value, and what it
  * is.
  */
-const fieldTable = (fields: readonly StageField[], use: FieldUse) => {
+export const fieldTable = (fields: readonly StageField[], use: FieldUse, takes: (field: StageField) => string = takenText) => {
   const hasFallback =
     use.isCommand &&
     Array.some(fields, ({ fallback }) => {
@@ -78,7 +85,7 @@ const fieldTable = (fields: readonly StageField[], use: FieldUse) => {
   const rows = Array.map(inReadingOrder(fields), (field) => {
     const fallback = hasFallback ? [fallbackText(field)] : [];
 
-    return [inlineCode(field.wireName), takesText(field.value, field.wireName), ...fallback, meaningText(field, use)];
+    return [inlineCode(field.wireName), takes(field), ...fallback, meaningText(field, use)];
   });
 
   return table(columns(use.isCommand, hasFallback), rows);
@@ -89,7 +96,7 @@ const fieldTable = (fields: readonly StageField[], use: FieldUse) => {
  */
 const sectionsBelow = (fields: readonly StageField[], prefix: string): readonly FieldSection[] => {
   return Array.flatMap(inReadingOrder(fields), ({ description, value, wireName }) => {
-    return Option.match(heldFields(value), {
+    return Option.match(groupFields(value), {
       onNone: Function.constant([]),
       onSome: ({ fields: held, suffix }) => {
         const name = pipe(prefix, String.concat(wireName), String.concat(suffix));
@@ -148,18 +155,42 @@ const sectionTables = (fields: readonly StageField[], use: FieldUse): readonly s
 };
 
 /**
- * Whether any field, or any below it, is written as an object that repeats its name.
+ * Whether a field is written as an object that repeats its name.
  */
-export const hasRepeatedField = (fields: readonly StageField[]): boolean => {
-  return Array.some(fields, ({ isRepeated, value }) => {
-    if (isRepeated) {
-      return true;
+const isRepeatedField = ({ isRepeated }: StageField) => {
+  return isRepeated;
+};
+
+/**
+ * The first field in reading order, those below included, that is written as an object that repeats its name.
+ */
+export const firstRepeated = (fields: readonly StageField[]): Option.Option<StageField> => {
+  return Array.findFirst(inReadingOrder(fields), (field) => {
+    if (isRepeatedField(field)) {
+      return Option.some(field);
     }
 
-    return Option.exists(heldFields(value), ({ fields: held }) => {
-      return hasRepeatedField(held);
+    return Option.flatMap(groupFields(field.value), ({ fields: held }) => {
+      return firstRepeated(held);
     });
   });
+};
+
+/**
+ * How a request writes a group of fields none of which repeats its name, on a page where others do.
+ */
+const PLAIN_NOTE = 'Write these fields plain, without repeating their names.';
+
+/**
+ * Whether none of a group's fields repeats its name and more than one of them would have to say so, being neither a
+ * group nor a channel.
+ */
+const isAllPlain = (fields: readonly StageField[]) => {
+  const plain = Array.filter(fields, ({ isRepeated, value }) => {
+    return !isRepeated && Option.isNone(heldFields(value));
+  });
+
+  return Predicate.isTupleOfAtLeast(plain, 2) && !Array.some(fields, isRepeatedField);
 };
 
 /**
@@ -168,7 +199,7 @@ export const hasRepeatedField = (fields: readonly StageField[]): boolean => {
  */
 export const fieldBlocks = (fields: readonly StageField[], isCommand: boolean): readonly string[] => {
   const use: FieldUse = {
-    hasRepeated: hasRepeatedField(fields),
+    hasRepeated: Option.isSome(firstRepeated(fields)),
     isCommand,
   };
 
@@ -179,6 +210,18 @@ export const fieldBlocks = (fields: readonly StageField[], isCommand: boolean): 
     ...Array.flatMap(sections, ({ description, fields: held, names }) => {
       const heading = `### ${listed(Array.map(names, inlineCode), 'and')}`;
       const lead = String.isEmpty(description) ? [] : [mdxText(description)];
+
+      if (use.hasRepeated && isAllPlain(held)) {
+        return [
+          heading,
+          ...lead,
+          PLAIN_NOTE,
+          ...sectionTables(held, {
+            ...use,
+            hasRepeated: false,
+          }),
+        ];
+      }
 
       return [heading, ...lead, ...sectionTables(held, use)];
     }),

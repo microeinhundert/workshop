@@ -12,12 +12,8 @@
             "ShutterMode": {
               "ShutterMode": "Strobe"
             },
-            "StrobeRate": {
-              "StrobeRate": 10
-            },
-            "Dimmer": {
-              "Dimmer": 1
-            }
+            "StrobeRate": { "Values": [10] },
+            "Dimmer": { "Values": [1] }
           }
         }
       ]

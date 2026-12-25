@@ -25,6 +25,9 @@
 #include "ShowFrame.h"
 #include "Stage/ColorPresets.h"
 #include "Stage/CommandRanges.h"
+#include "Stage/NamedPlaces.h"
+#include "Stage/Selections.h"
+#include "Stage/SpreadLimits.h"
 #include "Stage/StageLog.h"
 
 namespace Perihelion::RemoteControlGuard
@@ -190,6 +193,77 @@ namespace Perihelion::RemoteControlGuard
 			}
 
 			return {};
+		}
+
+		/**
+		 * How many entries a list of an object has, none where the object leaves it out; the field checks took it, so
+		 * it is a list.
+		 */
+		int32 LengthOf(const FJsonObject& Object, const TCHAR* const Field)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			return Object.TryGetArrayField(Field, Entries) ? Entries->Num() : 0;
+		}
+
+		/**
+		 * Why a phaser or a swing a channel gives may not be taken: it has too few steps, too many or too many phases.
+		 */
+		TOptional<FRefusal> RefusalOfPhaser(const FJsonObject& Channel, const TCHAR* const Name, const FString& Path)
+		{
+			const TSharedPtr<FJsonObject>* Phaser = nullptr;
+
+			if (!Channel.TryGetObjectField(Name, Phaser))
+			{
+				return {};
+			}
+
+			const FString PhaserPath = Path + TEXT(".") + Name;
+			const int32 Steps = LengthOf(**Phaser, TEXT("Steps"));
+			const int32 Phases = LengthOf(**Phaser, TEXT("Phases"));
+
+			if (Steps < SpreadLimits::FewestSteps || Steps > SpreadLimits::MostSteps)
+			{
+				return Refused(PhaserPath + TEXT(".Steps"), FString::Printf(TEXT(" lists %d steps; a phaser runs through %d to %d."), Steps, SpreadLimits::FewestSteps, SpreadLimits::MostSteps));
+			}
+
+			if (Phases > SpreadLimits::MostPhases)
+			{
+				return Refused(PhaserPath + TEXT(".Phases"), FString::Printf(TEXT(" lists %d phases; it takes the first place's and the last's."), Phases));
+			}
+
+			return {};
+		}
+
+		/**
+		 * Whether a struct is what a command sets a channel of a head or a projector to.
+		 */
+		bool IsChannel(const UStruct* const Struct)
+		{
+			return Struct == FPerihelionNumbers::StaticStruct() || Struct == FPerihelionCounts::StaticStruct() || Struct == FPerihelionColors::StaticStruct();
+		}
+
+		/**
+		 * Why what a command sets a channel to may not be taken, though its fields are each well formed: it gives
+		 * values beside a phaser, more values than a spread has, or a phaser that has none of its own to run through.
+		 */
+		TOptional<FRefusal> RefusalOfChannel(const FJsonObject& Channel, const FString& Path)
+		{
+			const int32 Values = LengthOf(Channel, TEXT("Values"));
+
+			if (Values > SpreadLimits::MostValues)
+			{
+				return Refused(Path + TEXT(".Values"), FString::Printf(TEXT(" lists %d values; a spread has %d at most."), Values, SpreadLimits::MostValues));
+			}
+
+			if (Channel.HasField(TEXT("Values")) && Channel.HasField(TEXT("Phaser")))
+			{
+				return Refused(Path + TEXT(".Phaser"), TEXT(" is not read beside Values: a channel takes values or a phaser."));
+			}
+
+			const TOptional<FRefusal> Refusal = RefusalOfPhaser(Channel, TEXT("Phaser"), Path);
+
+			return Refusal ? Refusal : RefusalOfPhaser(Channel, TEXT("Swing"), Path);
 		}
 
 		/**
@@ -378,6 +452,11 @@ namespace Perihelion::RemoteControlGuard
 				return Refusal;
 			}
 
+			if (IsChannel(Field.Struct))
+			{
+				return RefusalOfChannel(**Object, Path);
+			}
+
 			return Field.Struct == FPerihelionColor::StaticStruct() ? RefusalOfColor(**Object, Path) : TOptional<FRefusal>();
 		}
 
@@ -528,6 +607,68 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * The entries a command lists in a field, none where it leaves the field out; the field checks took them, so
+		 * each is an object.
+		 */
+		TConstArrayView<TSharedPtr<FJsonValue>> EntriesOf(const FJsonObject& Parameters, const TCHAR* const Field)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			return Parameters.TryGetObjectField(TEXT("Command"), Command) && (*Command)->TryGetArrayField(Field, Entries) ? TConstArrayView<TSharedPtr<FJsonValue>>(*Entries) : TConstArrayView<TSharedPtr<FJsonValue>>();
+		}
+
+		/**
+		 * Why an entry's selection may not reach the desk: its offset lies past all it counts of what the entry names,
+		 * so it picks nothing. An entry that names nothing has nothing to pick from.
+		 */
+		TOptional<FRefusal> RefusalOfSelection(const FJsonObject& Entry, const FString& EntryPath, const TConstArrayView<FRigPlace> Named)
+		{
+			const TSharedPtr<FJsonObject>* Selection = nullptr;
+			FString OrderName;
+			int32 Offset = 0;
+
+			if (Named.IsEmpty() || !Entry.TryGetObjectField(TEXT("Selection"), Selection) || !(*Selection)->TryGetNumberField(TEXT("Offset"), Offset))
+			{
+				return {};
+			}
+
+			const bool bHasOrder = (*Selection)->TryGetStringField(TEXT("Order"), OrderName);
+			const UEnum* const Orders = StaticEnum<EPerihelionSelectionOrder>();
+			const EPerihelionSelectionOrder Order = bHasOrder ? static_cast<EPerihelionSelectionOrder>(Orders->GetValueByNameString(OrderName)) : FPerihelionSelection().Order;
+			const int32 Count = Selections::CountOf(Named, Order);
+
+			if (Offset < Count)
+			{
+				return {};
+			}
+
+			return Refused(EntryPath + TEXT(".Selection.Offset"), FString::Printf(TEXT(" is %d, and the entry names %d %s, so it picks none."), Offset, Count, *Orders->GetNameStringByValue(static_cast<int64>(Order)).ToLower()));
+		}
+
+		/**
+		 * The enumerator an entry's optional field holds; none where it holds none.
+		 */
+		template <typename EnumType> TOptional<EnumType> EnumeratorOf(const FJsonObject& Entry, const TCHAR* const Field)
+		{
+			const TSharedPtr<FJsonValue> Held = HeldValueOf(Entry, Field);
+			FString Name;
+
+			return Held && Held->TryGetString(Name) ? TOptional<EnumType>(static_cast<EnumType>(StaticEnum<EnumType>()->GetValueByNameString(Name))) : TOptional<EnumType>();
+		}
+
+		/**
+		 * The whole number an entry's optional field holds; none where it holds none.
+		 */
+		TOptional<int32> CountOf(const FJsonObject& Entry, const TCHAR* const Field)
+		{
+			const TSharedPtr<FJsonValue> Held = HeldValueOf(Entry, Field);
+			int32 Number = 0;
+
+			return Held && Held->TryGetNumber(Number) ? TOptional<int32>(Number) : TOptional<int32>();
+		}
+
+		/**
 		 * The framing blades of a head, as `FFixtureState::Framing` holds them.
 		 */
 		constexpr int32 FramingBladeCount = static_cast<int32>(sizeof(FFixtureState::Framing) / sizeof(FFramingBlade));
@@ -653,6 +794,54 @@ namespace Perihelion::RemoteControlGuard
 				if (Bank && Gap && Bank->TryGetString(BankName) && !BankName.Equals(GapsBank, ESearchCase::IgnoreCase))
 				{
 					return Refused(EntryPath + TEXT(".Gap"), FString::Printf(TEXT(" names a gap column, whose projectors are in the bank %s, not %s."), *GapsBank, *BankName));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why the selections of a `SetFixtures` command may not reach the desk, checked after its heads' indices.
+		 */
+		TOptional<FRefusal> RefusalOfHeadSelections(const FJsonObject& Parameters)
+		{
+			const TConstArrayView<TSharedPtr<FJsonValue>> Entries = EntriesOf(Parameters, TEXT("Fixtures"));
+
+			for (int32 Place = 0; Place < Entries.Num(); ++Place)
+			{
+				const FJsonObject& Fields = *Entries[Place]->AsObject();
+				FPerihelionFixture Entry;
+				Entry.Id = CountOf(Fields, TEXT("Id"));
+				Entry.Group = EnumeratorOf<EPerihelionFixtureGroup>(Fields, TEXT("Group"));
+				Entry.Index = CountOf(Fields, TEXT("Index"));
+
+				if (TOptional<FRefusal> Refusal = RefusalOfSelection(Fields, FString::Printf(TEXT("Command.Fixtures[%d]"), Place), NamedPlaces::HeadsOf(Entry)))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why the selections of a `SetLasers` command may not reach the desk, checked after what its entries name.
+		 */
+		TOptional<FRefusal> RefusalOfProjectorSelections(const FJsonObject& Parameters)
+		{
+			const TConstArrayView<TSharedPtr<FJsonValue>> Entries = EntriesOf(Parameters, TEXT("Lasers"));
+
+			for (int32 Place = 0; Place < Entries.Num(); ++Place)
+			{
+				const FJsonObject& Fields = *Entries[Place]->AsObject();
+				FPerihelionLaser Entry;
+				Fields.TryGetNumberField(TEXT("Index"), Entry.Index);
+				Entry.Bank = EnumeratorOf<EPerihelionLaserBank>(Fields, TEXT("Bank"));
+				Entry.Gap = CountOf(Fields, TEXT("Gap"));
+
+				if (TOptional<FRefusal> Refusal = RefusalOfSelection(Fields, FString::Printf(TEXT("Command.Lasers[%d]"), Place), NamedPlaces::ProjectorsOf(Entry)))
+				{
+					return Refusal;
 				}
 			}
 
@@ -977,12 +1166,16 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetFixtures))
 		{
-			return RefusalOfFixtureIndices(Parameters);
+			const TOptional<FRefusal> Refusal = RefusalOfFixtureIndices(Parameters);
+
+			return Refusal ? Refusal : RefusalOfHeadSelections(Parameters);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetLasers))
 		{
-			return RefusalOfLaserEntries(Parameters);
+			const TOptional<FRefusal> Refusal = RefusalOfLaserEntries(Parameters);
+
+			return Refusal ? Refusal : RefusalOfProjectorSelections(Parameters);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetStrobes))

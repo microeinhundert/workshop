@@ -6,14 +6,20 @@ import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testin
 import { Array, Effect, FileSystem, Layer, Option, Ref, Schema } from 'effect';
 
 import { aimAHead } from '#examples/client/aim-a-head.ts';
+import { alternateTwoColours } from '#examples/client/alternate-two-colours.ts';
+import { breatheAFan } from '#examples/client/breathe-a-fan.ts';
+import { chaseTwoColours } from '#examples/client/chase-two-colours.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
 import { flyABatten } from '#examples/client/fly-a-batten.ts';
 import { followAPreset } from '#examples/client/follow-a-preset.ts';
 import { followATrack } from '#examples/client/follow-a-track.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
+import { layAGradient } from '#examples/client/lay-a-gradient.ts';
+import { openTwoWings } from '#examples/client/open-two-wings.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
 import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
+import { sendAWave } from '#examples/client/send-a-wave.ts';
 import { softenTheFlashes } from '#examples/client/soften-the-flashes.ts';
 import { storeAColour } from '#examples/client/store-a-colour.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
@@ -133,6 +139,30 @@ const TABS = [
   {
     example: Effect.asVoid(followAPreset),
     file: 'lights/follow-a-preset.json',
+  },
+  {
+    example: Effect.asVoid(alternateTwoColours),
+    file: 'lights/alternate-two-colours.json',
+  },
+  {
+    example: Effect.asVoid(breatheAFan),
+    file: 'lights/breathe-a-fan.json',
+  },
+  {
+    example: Effect.asVoid(chaseTwoColours),
+    file: 'lights/chase-two-colours.json',
+  },
+  {
+    example: Effect.asVoid(layAGradient),
+    file: 'lights/lay-a-gradient.json',
+  },
+  {
+    example: Effect.asVoid(openTwoWings),
+    file: 'lights/open-two-wings.json',
+  },
+  {
+    example: Effect.asVoid(sendAWave),
+    file: 'lights/send-a-wave.json',
   },
   {
     example: laserFan,

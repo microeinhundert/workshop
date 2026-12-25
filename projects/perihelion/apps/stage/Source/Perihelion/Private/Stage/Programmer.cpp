@@ -7,121 +7,14 @@
 #include "Score.h"
 #include "Score/ScoreSteps.h"
 #include "Stage/Mirrors.h"
+#include "Stage/NamedPlaces.h"
+#include "Stage/Selections.h"
 #include "StrobeField.h"
 
 namespace Perihelion
 {
 	namespace
 	{
-		/**
-		 * An id for each fixture group, held in a struct so it can be worked out at compile time.
-		 */
-		struct FGroupFirstIds
-		{
-			/**
-			 * The ids, by `EFixtureGroup`.
-			 */
-			int32 Ids[FixtureGroupCount] = {};
-		};
-
-		/**
-		 * The id of each group's first head: the ids run through the groups in their order.
-		 */
-		constexpr FGroupFirstIds GroupFirstIds = [] {
-			FGroupFirstIds First;
-			int32 Id = 0;
-
-			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
-			{
-				First.Ids[Group] = Id;
-				Id += FixtureGroupSizes[Group];
-			}
-
-			return First;
-		}();
-
-		/**
-		 * The id of a group's first head.
-		 */
-		int32 FirstIdOf(const int32 Group)
-		{
-			return GroupFirstIds.Ids[Group];
-		}
-
-		/**
-		 * The head ids an entry names, none where it names no head of the rig.
-		 */
-		TArray<int32, TInlineAllocator<FixtureCount>> IdsOf(const FPerihelionFixture& Fixture)
-		{
-			TArray<int32, TInlineAllocator<FixtureCount>> Ids;
-
-			if (Fixture.Id.IsSet())
-			{
-				if (Fixture.Id.GetValue() >= 0 && Fixture.Id.GetValue() < FixtureCount)
-				{
-					Ids.Add(Fixture.Id.GetValue());
-				}
-
-				return Ids;
-			}
-
-			const int32 Group = Fixture.Group.IsSet() ? static_cast<int32>(Fixture.Group.GetValue()) : FixtureGroupCount;
-
-			if (Group >= FixtureGroupCount)
-			{
-				return Ids;
-			}
-
-			const int32 First = FirstIdOf(Group);
-			const int32 Size = FixtureGroupSizes[Group];
-
-			if (!Fixture.Index.IsSet())
-			{
-				for (int32 Index = 0; Index < Size; ++Index)
-				{
-					Ids.Add(First + Index);
-				}
-			}
-			else if (Fixture.Index.GetValue() >= 0 && Fixture.Index.GetValue() < Size)
-			{
-				Ids.Add(First + Fixture.Index.GetValue());
-			}
-
-			return Ids;
-		}
-
-		/**
-		 * The projector indices an entry names: its bank's and gap's where either is set, else its index's; none where
-		 * it names no projector of the rig.
-		 */
-		TArray<int32, TInlineAllocator<LaserProjectorCount>> ProjectorsOf(const FPerihelionLaser& Laser)
-		{
-			TArray<int32, TInlineAllocator<LaserProjectorCount>> Indices;
-
-			if (!Laser.Bank.IsSet() && !Laser.Gap.IsSet())
-			{
-				if (Laser.Index >= 0 && Laser.Index < LaserProjectorCount)
-				{
-					Indices.Add(Laser.Index);
-				}
-
-				return Indices;
-			}
-
-			for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
-			{
-				const bool bIsInBank = !Laser.Bank.IsSet() || static_cast<int32>(Laser.Bank.GetValue()) == static_cast<int32>(Projector.Bank);
-				const bool bIsInGap = !Laser.Gap.IsSet() || Projector.Gap == Laser.Gap;
-
-				if (bIsInBank && bIsInGap)
-				{
-					Indices.Add(Projector.Index);
-				}
-			}
-
-			return Indices;
-		}
-
 		/**
 		 * Whether an entry names a strobe: by its index, or by the row and the column it gives, the whole field where
 		 * it gives none.
@@ -187,10 +80,7 @@ namespace Perihelion
 	{
 		for (const FPerihelionFixture& Entry : Command.Fixtures)
 		{
-			for (const int32 Id : IdsOf(Entry))
-			{
-				Mirrors::Hold(Fixtures[Id], Entry.Parameters);
-			}
+			FHeldHead::Hold(Fixtures, Entry.Parameters, Entry.Selection, Selections::Of(NamedPlaces::HeadsOf(Entry), Entry.Selection));
 		}
 	}
 
@@ -204,10 +94,7 @@ namespace Perihelion
 	{
 		for (const FPerihelionLaser& Entry : Command.Lasers)
 		{
-			for (const int32 Index : ProjectorsOf(Entry))
-			{
-				Mirrors::Hold(Lasers[Index], Entry.Parameters);
-			}
+			FHeldLaser::Hold(Lasers, Entry.Parameters, Entry.Selection, Selections::Of(NamedPlaces::ProjectorsOf(Entry), Entry.Selection));
 		}
 	}
 
@@ -268,8 +155,17 @@ namespace Perihelion
 			if (const TOptional<FPerihelionColorPreset> Removed = Presets.Remove(Name))
 			{
 				Mirrors::Harden(Show, *Removed);
-				HardenAll(Fixtures, *Removed);
-				HardenAll(Lasers, *Removed);
+
+				for (FHeldHead& Head : Fixtures)
+				{
+					Head.Harden(*Removed);
+				}
+
+				for (FHeldLaser& Laser : Lasers)
+				{
+					Laser.Harden(*Removed);
+				}
+
 				HardenAll(Strobes, *Removed);
 				HardenAll(PixelTubes, *Removed);
 			}
@@ -327,11 +223,11 @@ namespace Perihelion
 			case EPerihelionChannel::Show:
 				return Mirrors::IsHeld(Show);
 			case EPerihelionChannel::Fixtures:
-				return HoldsAny(Fixtures);
+				return Algo::AnyOf(Fixtures, &FHeldHead::IsHeld);
 			case EPerihelionChannel::Trusses:
 				return HoldsAny(Rails) || HoldsAny(Flown);
 			case EPerihelionChannel::Lasers:
-				return HoldsAny(Lasers);
+				return Algo::AnyOf(Lasers, &FHeldLaser::IsHeld);
 			case EPerihelionChannel::Strobes:
 				return HoldsAny(Strobes);
 			case EPerihelionChannel::PixelLines:
@@ -349,7 +245,7 @@ namespace Perihelion
 		return State;
 	}
 
-	FShowFrame FProgrammer::FrameOver(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
+	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
 	{
 		FShowFrame Frame = Score::FrameFrom(State);
 
@@ -375,13 +271,13 @@ namespace Perihelion
 			{
 				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, bIsOnRail ? &Frame.Rails[Fixture.CarrierIndex] : &Frame.Flown[Fixture.CarrierIndex]);
 			}
-
-			Mirrors::LayOver(Fixtures[Id], Presets, State.Palette, Frame.Fixtures[Id]);
 		}
+
+		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Beat = State.Clock.Beat};
 
 		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
 		{
-			Mirrors::LayOver(Lasers[Projector], Presets, State.Palette, Frame.Lasers[Projector]);
+			Lasers[Projector].LayOver(Now, Frame.Lasers[Projector]);
 		}
 
 		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
@@ -399,5 +295,28 @@ namespace Perihelion
 		}
 
 		return Frame;
+	}
+
+	void FProgrammer::LayHeads(FShowFrame& Frame) const
+	{
+		const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Fixtures[Id].LayOver(Now, Frame.Fixtures[Id]);
+		}
+	}
+
+	bool FProgrammer::DoesLightRun() const
+	{
+		return Algo::AnyOf(Fixtures, &FHeldHead::DoesLightRun);
+	}
+
+	void FProgrammer::RunLight(const FShowFrame& Under, const double Beat, FShowFrame& Frame) const
+	{
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Fixtures[Id].RunLight(Under.Fixtures[Id], Beat, Frame.Fixtures[Id]);
+		}
 	}
 }

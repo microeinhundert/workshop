@@ -15,7 +15,7 @@ const Words = Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Eff
 const Properties = Schema.Record(Schema.String, Schema.JsonObject).pipe(Schema.withDecodingDefaultKey(Effect.succeed({})));
 
 /**
- * The nodes of the members of a union that takes exactly one of them, none where a node is no such union.
+ * The nodes of the members of a union, none where a node is none.
  */
 const Members = Schema.Array(Schema.JsonObject).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
 
@@ -31,6 +31,7 @@ const NodeType = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed
  */
 const ClientNodeSchema = Schema.Struct({
   additionalProperties: Schema.optionalKey(Schema.Boolean),
+  anyOf: Members,
   default: Schema.optionalKey(Schema.Json),
   description: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))),
   enum: Words,
@@ -40,6 +41,7 @@ const ClientNodeSchema = Schema.Struct({
   maximum: Schema.optionalKey(Schema.Finite),
   maxItems: Schema.optionalKey(Schema.Finite),
   minimum: Schema.optionalKey(Schema.Finite),
+  minItems: Schema.optionalKey(Schema.Finite),
   multipleOf: Schema.optionalKey(Schema.Finite),
   oneOf: Members,
   pattern: Schema.optionalKey(Schema.String),

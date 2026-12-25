@@ -9,6 +9,8 @@
     "lights/the-rig",
     "lights/playback-and-programmer",
     "lights/heads",
+    "lights/selection-rules",
+    "lights/phasers",
     "lights/trusses",
     "lights/lasers",
     "lights/strobes",
@@ -32,8 +34,6 @@
     "---Help---",
     "troubleshooting",
     "---Not built yet---",
-    "lights/selection-rules",
-    "lights/phasers",
     "visuals/screen-content"
   ]
 }

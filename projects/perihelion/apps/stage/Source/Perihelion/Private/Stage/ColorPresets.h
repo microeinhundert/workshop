@@ -39,6 +39,11 @@ namespace Perihelion
 		static bool IsPalette(FStringView Name);
 
 		/**
+		 * Gives a colour that follows a removed preset the colour it had last, as its own.
+		 */
+		static void Harden(FPerihelionColor& Color, const FPerihelionColorPreset& Removed);
+
+		/**
 		 * Stores a colour under a name, in place of the one it had.
 		 */
 		void Store(const FPerihelionColorPreset& Preset);

@@ -17,7 +17,7 @@ What reaches the stage (ADR 0037):
 
 - **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
 - **Functions.** `Config/DefaultRemoteControl.ini` names them one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
-- **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with Remote Control's own `{"errorMessage": "<why>"}`, which starts with the field's path, and the path again as `field`, so a client need not read it out of the sentence: `{"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.", "field": "Command.Fixtures[3].Parameters.Pan"}`. Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
+- **Values.** A command with a field its struct does not have, an optional field or a channel as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with Remote Control's own `{"errorMessage": "<why>"}`, which starts with the field's path, and the path again as `field`, so a client need not read it out of the sentence: `{"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.", "field": "Command.Fixtures[3].Parameters.Pan"}`. Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
   - **The field.** It is the path the stage reads: each name as the struct declares it, whatever case the request wrote (`Pan` for a request's `pan`), a colour's channel in capitals (`Command.Palette.Primary.R`), the preset it follows as `Command.Palette.Primary.Preset`, and a name the struct does not have as the request wrote it (`Command.Fixtures[0].Parameters.spin`). A parameter the function does not take is its own field (`Command is no parameter of GetState.`), and a `SetLasers` entry that names no projector is the entry (`Command.Lasers[1]`).
   - **No field.** A refused route, property request or function, and a body or `parameters` that is not an object, concern the request as a whole: their answer holds `errorMessage` alone.
 - **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes. The guard's 403 carries the CORS headers the engine's own answers carry (`Access-Control-Allow-Origin: http://127.0.0.1:5173`, `-Allow-Methods`, `-Allow-Headers` and `-Max-Age`), so the Director's page reads a refusal's `field`; it carries them to a request without an origin too, as the engine's answers do, and never to another origin's, which the engine refuses before the guard.
@@ -41,16 +41,24 @@ Every call names the stage actor's object path and passes its struct as the para
 
 ### Optional fields
 
-Every field of the programmer's commands is optional (a `TOptional` in C++), and Remote Control reads an optional only as an object that repeats the field's name: `{"Dimmer": {"Dimmer": 1}}` programs the dimmer, `{"Dimmer": {}}` or no `Dimmer` leaves it out. A bare value (`{"Dimmer": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}; a bare value is not read.`). The engine's 5.9 source decides this form:
+Every field of the programmer's commands is optional (a `TOptional` in C++, but for the [channels](#channels) of a head and a laser), and Remote Control reads an optional only as an object that repeats the field's name: `{"Intensity": {"Intensity": 1}}` programs a strobe's intensity, `{"Intensity": {}}` or no `Intensity` leaves it out. A bare value (`{"Intensity": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {"Intensity": <value>}; a bare value is not read.`). The engine's 5.9 source decides this form:
 `FStructDeserializer::Deserialize` (`Engine/Source/Runtime/Serialization/Private/StructDeserializer.cpp`) reads a bare value as a scalar (lines 299 to 315) and hands it, with the optional as its property, to the backend's `ReadProperty`: Remote Control's `FRCJsonStructDeserializerBackend::ReadProperty` (`Plugins/VirtualProduction/RemoteControl/Source/WebRemoteControl/Private/Serialization/RCJsonStructDeserializerBackend.cpp`, line 141), which passes what it does not handle to the JSON backend's (line 203, `Backends/JsonStructDeserializerBackend.cpp`). Neither has a case for an optional, so the read fails, is logged only at the `Verbose` level (line 313) and the value is dropped silently.
 
-An object opens the optional (lines 436 to 441, which mark it unset) and reads its one value into it whatever that value is named (lines 288 to 298), so the guard holds the strictest reading of the one form the engine takes and refuses any other inner name (`Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {"Dimmer": <value>}, not {"Value": ...}.`); the case of the name is free.
+An object opens the optional (lines 436 to 441, which mark it unset) and reads its one value into it whatever that value is named (lines 288 to 298), so the guard holds the strictest reading of the one form the engine takes and refuses any other inner name (`Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {"Intensity": <value>}, not {"Value": ...}.`); the case of the name is free.
 
 A request preprocessor sees the request as `const`, so no stage code can rewrite a bare value before Remote Control reads it. The fields of `SetTransport`, `SetView` and `Release`, the entries' `Index` of `SetTrusses` and `SetLasers`, and the groups of fields (`Clock`, `Palette`, `Cue`, `Screens`, `Effects`, `Parameters`) are plain.
+
+### Channels
+
+A channel of a head or a laser that takes a number or a colour is a struct (`FPerihelionNumbers`, `FPerihelionCounts`, `FPerihelionColors`), which a request writes plain: `{"Dimmer": {"Values": [0.5]}}` is one value for all the entry names, more values are a [spread](#selections-and-spreads), and `Phaser` and `Swing` are [phasers](#phasers). A struct and no `TOptional` of a union, since the engine reads neither a bare number for a struct nor a union, and one form for a value and for a list of them leaves one thing to learn. One without `Values`, `Phaser` and `Swing` is not programmed. `Values` beside a `Phaser` are refused, naming the `Phaser`, since each would say what the channel shows.
+
+The channels that take a word (`ShutterMode`, `Prism`, `Pattern`) stay optionals of one value, and so does everything of the strobes, the pixel lines, the trusses and the show: a strobe and a pixel line have chases of their own.
 
 ## How the programmer lies over playback
 
 The programmer lays itself over the show model in two steps. The show's state (`SetShow`) goes over the Score's state first, and playback builds the rig's frame from the state as programmed: a programmed act plays that act's Looks, a programmed beat moves every chase and truss, a programmed palette colours every Fixture. The rig's values (`SetTrusses`, `SetFixtures`, `SetLasers`, `SetStrobes`, `SetPixelLines`) then go over that frame: a Fixture on a programmed Rail or Flown batten hangs and aims from the truss as programmed, and a programmed laser projector's beams follow its programmed look.
+
+The programmer keeps what was asked, a preset's name, a place in a spread or a phaser, and never the number it came to: `HeldHead.h` and `HeldLaser.h` hold a line for each channel of each head and projector, and every frame evaluates them with that frame's presets and beat (`DeskMoment.h`). So a line changes with what it refers to, and a frame is a pure function of the lines and the moment. The last command that names a channel of a head replaces its line.
 
 Every command struct mirrors a type of the show model (`Source/Perihelion/Public/ShowFrame.h`) field for field, by the same names: `FPerihelionShowParameters` mirrors `FShowState`, `FPerihelionFixtureParameters` `FFixtureState`, `FPerihelionTrussParameters` `FTrussState`, `FPerihelionLaserParameters` `FLaserState`, `FPerihelionStrobeParameters` `FStrobeState` and `FPerihelionPixelLineParameters` `FPixelTubeState`, and each enum the model's of the same name. The build fails when the two part (`Source/Perihelion/Private/Stage/Mirrors.cpp`).
 
@@ -72,6 +80,42 @@ A colour of a command is either its channels or the name of a colour preset it f
 - **No channel holds them.** `Release` lets go of the colours that follow a preset and leaves the preset. The presets end with the run: the stage keeps them in no file.
 - **A preset holds channels only**, never the name of another preset, so no ring of names can form.
 - **A head's flags.** A programmed colour of a head is turned into its `Cyan`, `Magenta` and `Yellow` flags in the frame it is asked for. A command that sets the colour takes the place of flags programmed before; a flag set in the same command or a later one wins over the colour's.
+
+### Selections and spreads
+
+An entry of `SetFixtures` and `SetLasers` names heads or projectors, and its `Selection` says which of them take part and in which places. Without one, each has a place of its own.
+
+- **One order.** `RigOrder.h` puts each group and each bank in one fixed order, taken from the rig's layout: line after line from the audience's left, and within a line from the audience's left or from the floor up. A line is a rail, a Flown batten, a side ladder or a gap column; the apron, the rear truss, the back row and each pair of the stage's lasers are one line. `Index` counts along the same order. A `Gap` alone is one line, and an entry with an `Id` or an `Index` names one head.
+- **What is counted.** `Order` `Heads` gives each its own place, `Lines` one place to a whole line, and `Cells` the same place to the first of every line, to the second, and so on.
+- **The rules** apply in one order, each to what the one before left: `Offset` and `Every` pick, `Blocks` let neighbours share a place, `Wings` cut the places into parts of which every second runs backwards, and `Groups` start the places again after so many. On a row of ten (`-` is not picked):
+
+  | Rules                                        | Places                | Of  |
+  | -------------------------------------------- | --------------------- | --- |
+  | none                                         | `0 1 2 3 4 5 6 7 8 9` | 10  |
+  | `Every` 2                                    | `0 - 1 - 2 - 3 - 4 -` | 5   |
+  | `Every` 2, `Offset` 1                        | `- 0 - 1 - 2 - 3 - 4` | 5   |
+  | `Every` 3                                    | `0 - - 1 - - 2 - - 3` | 4   |
+  | `Blocks` 3                                   | `0 0 0 1 1 1 2 2 2 3` | 4   |
+  | `Wings` 2                                    | `0 1 2 3 4 4 3 2 1 0` | 5   |
+  | `Wings` 3                                    | `0 1 2 3 3 2 1 0 0 1` | 4   |
+  | `Groups` 2                                   | `0 1 0 1 0 1 0 1 0 1` | 2   |
+  | `Blocks` 2, `Wings` 2                        | `0 0 1 1 2 2 1 1 0 0` | 3   |
+  | `Wings` 2, `Groups` 3                        | `0 1 2 0 1 1 0 2 1 0` | 3   |
+  | `Every` 2, `Blocks` 2, `Wings` 2, `Groups` 2 | `0 - 0 - 1 - 1 - 0 -` | 2   |
+
+- **An odd row under two wings** gives its middle head the last place alone, so it takes the last value.
+- **Mirrored aim.** `bIsPanMirrored` negates the pan, its values and its swing, in the wings that run backwards. `bIsTiltMirrored` does the same with a projector's tilt, and with a head's swing alone: a head's tilt counts from its own axis, so its values are alike on both sides.
+- **A spread** gives the first place the first value and the last place the last, both ends included, and blends those between evenly; a colour blends in each of its channels as they are stored, after its presets are looked up. With `bIsStepped` the places are shared out among the values in order, `Place × Values / Places` rounded down. A channel of whole numbers is always stepped. Where all have one place, they take the first value.
+- **A rule that leaves nobody** is refused, naming `Selection.Offset`.
+
+### Phasers
+
+- **The clock.** A phaser takes the beat of the show, programmed or played, and nothing else, so a jump lands it where playing there would have, a pause holds it and the rate scales it. It has no start of its own: two phasers of the same `Beats` sent at different moments run together. There are no speed masters.
+- **The steps.** A pass is shared out among the steps by their `Width`. For the first `Transition` of its share a step goes over from the one before, and then holds.
+- **The phases** are degrees behind the clock. Two are spread over the places with both ends included, but for a spread of whole passes, which leaves the last out, since it would run with the first: `[0, 360]` on ten places is 0, 36, … 324.
+- **The Swing** is a phaser whose steps are added: to the `Values` or the `Phaser` beside it, or, where the command gives neither, to what the channel had, and to playback where nothing was programmed. A command that sets the channel without a `Swing` ends the one it had. The sum is held within the channel's range, the one place where the desk clamps, since no command can be refused for what playback adds to it.
+- **The mechanics** come after: a phaser moves a head's targets, and the head follows at its own speeds.
+- **The limit on flicker** comes last and takes a phaser as it takes any flash: it plays what it allows and leaves out the rest, and the answer's `bIsFlickerLimited` says so. No phaser is refused for its speed.
 
 ### SetShow
 

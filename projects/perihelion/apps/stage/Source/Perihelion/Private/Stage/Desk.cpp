@@ -388,7 +388,15 @@ namespace Perihelion
 
 	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds) const
 	{
-		return Programmer.FrameOver(ShowStateAt(Seconds), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0));
+		FShowFrame Frame = UnderHeadsAt(Seconds, DeviceSeconds);
+		Programmer.LayHeads(Frame);
+
+		return Frame;
+	}
+
+	FShowFrame FDesk::UnderHeadsAt(const double Seconds, const double DeviceSeconds) const
+	{
+		return Programmer.FrameUnderHeads(ShowStateAt(Seconds), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0));
 	}
 
 	void FDesk::TargetAt(const double Seconds, const double DeviceSeconds)
@@ -414,7 +422,19 @@ namespace Perihelion
 	{
 		const double DeviceSeconds = Heads.ClockAt(SinceStep);
 
-		return Lights.WouldHoldBack(AskedAt(Transport.Seconds, DeviceSeconds), {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = IsShowMoving() ? Transport.Rate : 1.0});
+		const FShowFrame Under = UnderHeadsAt(Transport.Seconds, DeviceSeconds);
+		FShowFrame Now = Under;
+		Programmer.LayHeads(Now);
+		FRoomLights::FRunOn RunOn;
+
+		if (IsShowMoving() && Programmer.DoesLightRun())
+		{
+			RunOn = [this, &Under](const double Ahead, FShowFrame& Frame) {
+				Programmer.RunLight(Under, ShowStateAt(Wrapped(Transport.Seconds + Ahead)).Clock.Beat, Frame);
+			};
+		}
+
+		return Lights.WouldHoldBack(MoveTemp(Now), {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = IsShowMoving() ? Transport.Rate : 1.0}, RunOn);
 	}
 
 	bool FDesk::ShouldSoften() const

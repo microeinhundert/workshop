@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import type { GeneratedPage } from '@microeinhundert/docs/generators';
 import { PRINT_TIMEOUT } from '@microeinhundert/docs/testing';
-import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, type StageFunctionReference } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Effect, Option, pipe, Result, String } from 'effect';
+import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, type StageFunctionReference, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { Array, Effect, Function, Option, pipe, Result, String } from 'effect';
 
 import { functionSlug } from '#src/shared/model/reference/function-page.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
-import { isExactly, type NumberField, printedRange, requireNumberFields } from '#tests/helpers/number-fields.ts';
-import { rowAt } from '#tests/helpers/page-rows.ts';
+import { isExactly, type PrintedRange, printedRange, requireNumberFields } from '#tests/helpers/number-fields.ts';
+import { channelRowAt, rowAt } from '#tests/helpers/page-rows.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
 
 /**
@@ -38,41 +38,119 @@ const requireFields = ({ answers, takes }: StageFunctionReference) => {
 };
 
 /**
- * Whether a page has a row at the field's place that says what it is. The first sentence of its description stands in
- * for the whole, since a cell escapes some characters.
+ * A path below a channel: the channel's own, and the rest from there on (`.Phaser.Beats`).
  */
-const hasRowFor = (text: string, { field, path }: PlacedField) => {
-  const sentence = Array.headNonEmpty(String.split(field.description, /[.:<{|]/u));
+interface ChannelPath {
+  readonly channel: string;
+  readonly rest: string;
+}
 
-  return Option.exists(rowAt(text, path), String.includes(sentence));
+/**
+ * Where a path lies below one of the channels, none for one that lies below none.
+ */
+const channelPath = (path: string, fields: readonly PlacedField[]) => {
+  return pipe(
+    fields,
+    Array.findFirst(({ field, path: channel }) => {
+      return StageValue.$is('Channel')(field.value) && pipe(path, String.startsWith(`${channel}.`));
+    }),
+    Option.map((placed): ChannelPath => {
+      return {
+        channel: placed.path,
+        rest: pipe(path, String.slice(String.length(placed.path))),
+      };
+    }),
+  );
 };
 
 /**
- * Every field of a function its page has no row for, as `<function>: <path>`.
+ * The row a page has for a field: at its own place, or in the section all channels share for one below a channel.
+ */
+const rowFor = (text: string, path: string, fields: readonly PlacedField[]) => {
+  return Option.match(channelPath(path, fields), {
+    onNone: () => {
+      return rowAt(text, path);
+    },
+    onSome: ({ rest }) => {
+      return channelRowAt(text, rest);
+    },
+  });
+};
+
+/**
+ * Every field of a function its page has no row for that says what it is, as `<function>: <path>`. The first sentence
+ * of its description stands in for the whole, since a cell escapes some characters.
  */
 const unwrittenFields = Effect.fnUntraced(function* (pages: readonly GeneratedPage[], stageFunction: StageFunctionReference) {
   const fields = yield* Effect.fromResult(requireFields(stageFunction));
-  const slug = pipe(stageFunction.name, String.pascalToSnake, String.snakeToKebab);
-  const text = yield* textOf(pages, `${slug}.mdx`);
+  const text = yield* textOf(pages, `${functionSlug(stageFunction.name)}.mdx`);
 
-  return Array.flatMap(fields, (field) => {
-    if (hasRowFor(text, field)) {
+  return Array.flatMap(fields, ({ field, path }) => {
+    const sentence = pipe(field.description, String.split(/[.:<{|]/u), Array.headNonEmpty);
+
+    const isWritten = Option.exists(rowFor(text, path, fields), (row) => {
+      // What a swing's step adds stands after what a phaser's shows, in the same row.
+      return pipe(row, String.toLowerCase, String.includes(String.toLowerCase(sentence)));
+    });
+
+    if (isWritten) {
       return [];
     }
 
-    return [`${stageFunction.name}: ${field.path}`];
+    return [`${stageFunction.name}: ${path}`];
   });
 });
 
 /**
- * Whether the row a page has at a field's place prints the range the field's schema takes, asked of its own checks.
+ * The range a row prints as what its field takes, none for one that prints another.
  */
-const isPrinted = (text: string, field: NumberField) => {
-  const cell = pipe(rowAt(text, field.path), Option.map(String.split(' | ')), Option.flatMap(Array.get(1)));
+const rangeIn = (row: Option.Option<string>) => {
+  return pipe(row, Option.map(String.split(' | ')), Option.flatMap(Array.get(1)), Option.flatMap(printedRange));
+};
 
-  return Option.exists(Option.flatMap(cell, printedRange), (range) => {
-    return isExactly(field, range);
+/**
+ * As far as a range is wide, either way, which is what a swing adds at most; any number for an open range.
+ */
+const swungRange = ({ highest, lowest }: PrintedRange): PrintedRange => {
+  const width = Option.map(Option.all([highest, lowest]), ([high, low]) => {
+    return high - low;
   });
+
+  return {
+    highest: width,
+    isWhole: false,
+    lowest: Option.map(width, (span) => {
+      return -span;
+    }),
+  };
+};
+
+/**
+ * Where a channel holds what a step of its swing adds.
+ */
+const SWUNG_VALUE = '.Swing.Steps[].Value';
+
+/**
+ * The range a page prints for a field: that of its row, or for a value of a channel that of the channel's own row, by
+ * the rule the shared section gives.
+ */
+const printedFor = (text: string, path: string, fields: readonly PlacedField[]) => {
+  const own = rangeIn(rowFor(text, path, fields));
+
+  const ofChannel = Option.flatMap(channelPath(path, fields), ({ channel, rest }) => {
+    const range = rangeIn(rowAt(text, channel));
+
+    const swung = Option.liftPredicate(range, () => {
+      return rest === SWUNG_VALUE;
+    });
+
+    return Option.match(swung, {
+      onNone: Function.constant(range),
+      onSome: Option.map(swungRange),
+    });
+  });
+
+  return Option.orElse(own, Function.constant(ofChannel));
 };
 
 /**
@@ -80,15 +158,18 @@ const isPrinted = (text: string, field: NumberField) => {
  * schema takes, as `<function>: <path>`.
  */
 const checkedRanges = Effect.fnUntraced(function* (pages: readonly GeneratedPage[], stageFunction: StageFunctionReference) {
-  const fields = yield* Effect.fromResult(requireNumberFields(stageFunction));
+  const numbers = yield* Effect.fromResult(requireNumberFields(stageFunction));
+  const fields = yield* Effect.fromResult(requireFields(stageFunction));
   const text = yield* textOf(pages, `${functionSlug(stageFunction.name)}.mdx`);
 
-  const misprinted = Array.filter(fields, (field) => {
-    return !isPrinted(text, field);
+  const misprinted = Array.filter(numbers, (number) => {
+    return !Option.exists(printedFor(text, number.path, fields), (range) => {
+      return isExactly(number, range);
+    });
   });
 
   return {
-    fields,
+    fields: numbers,
     misprinted: Array.map(misprinted, ({ path }) => {
       return `${stageFunction.name}: ${path}`;
     }),
@@ -155,8 +236,8 @@ layer(PrintedCommandLine.layer, {
       assert.match(transport, /\| `bIsPlaying` \| `true` or `false` \| `true` \|/u);
       assert.match(view, /\| `View` \| \[a value of `View`\]\(#values-of-view\) \| `"Floor"` \|/u);
       assert.match(view, /\| `InCrowd` \|/u);
-      assert.match(fixtures, /\| `Pan` \| -270 to 270 \|/u);
-      assert.match(fixtures, /\| `RotatingGobo` \| whole number, 0 to 6 \|/u);
+      assert.match(fixtures, /\| `Pan` \| \[channel\]\(#channels\): -270 to 270 \|/u);
+      assert.match(fixtures, /\| `RotatingGobo` \| \[channel\]\(#channels\): whole number, 0 to 6 \|/u);
       assert.match(fixtures, /\| `Index` \| whole number, 0 or more \|/u);
       assert.match(fixtures, /\| `Framing` \| list of at most 4 `Framing\[\]` \|/u);
       assert.match(release, /\| `Channels` \| list of `Show`, `Fixtures`, `Trusses`, `Lasers`, `Strobes` or `PixelLines` \|/u);
@@ -186,7 +267,7 @@ layer(PrintedCommandLine.layer, {
         return ranges.misprinted;
       });
 
-      assert.isAbove(fields.length, 70);
+      assert.isAbove(fields.length, 400);
       assert.deepStrictEqual(misprinted, []);
     });
   });

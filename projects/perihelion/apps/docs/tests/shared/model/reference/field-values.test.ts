@@ -129,6 +129,7 @@ describe('takesText', () => {
           },
         ],
       }),
+      least: Option.none(),
       most: Option.none(),
     });
 

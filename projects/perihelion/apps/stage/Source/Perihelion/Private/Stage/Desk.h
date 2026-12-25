@@ -231,6 +231,11 @@ namespace Perihelion
 		FShowFrame AskedAt(double Seconds, double DeviceSeconds) const;
 
 		/**
+		 * The same with the heads as playback has them.
+		 */
+		FShowFrame UnderHeadsAt(double Seconds, double DeviceSeconds) const;
+
+		/**
 		 * Has the room's lights play the step that ends on a moment of the devices' clock, seconds, as the last targets
 		 * ask them.
 		 */

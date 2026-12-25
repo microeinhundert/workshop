@@ -219,7 +219,7 @@ namespace Perihelion
 		return Limit.HeldBack();
 	}
 
-	bool FRoomLights::WouldHoldBack(FShowFrame Asked, FFlickerLimit::FStep Step) const
+	bool FRoomLights::WouldHoldBack(FShowFrame Asked, FFlickerLimit::FStep Step, const FRunOn& RunOn) const
 	{
 		FFlickerLimit Ahead = Limit;
 		const int32 HeldBefore = Ahead.HeldBack();
@@ -234,7 +234,7 @@ namespace Perihelion
 			Ask(Asked, Step.DeviceSeconds, DeviceStep, AskedAhead);
 
 			// A room in which nothing flashes stays as this step leaves it.
-			const bool bFlashes = bCanPatternsFlash || Algo::AnyOf(AskedAhead.Sources, [](const FFlickerLimit::FSource& Source) {
+			const bool bFlashes = RunOn || bCanPatternsFlash || Algo::AnyOf(AskedAhead.Sources, [](const FFlickerLimit::FSource& Source) {
 				return Source.BeganAt.IsSet();
 			});
 
@@ -251,6 +251,11 @@ namespace Perihelion
 			}
 
 			Step.DeviceSeconds += DeviceStep;
+
+			if (RunOn)
+			{
+				RunOn((Played + 1) * DeviceStep, Asked);
+			}
 
 			for (FStrobeState& Strobe : Asked.Strobes)
 			{

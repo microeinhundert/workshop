@@ -17,12 +17,17 @@ export interface StageWord {
 }
 
 /**
- * What a field takes: a colour, by its channels alone or also by the preset it follows; a group of fields; a list of
- * values, at most so many where it is bounded; a number with the ends of its range, each none where it is open, and the
- * steps it goes in, none where it takes any number between them; a yes or no; a text, with the pattern it matches where
- * it has one; or one of a few words.
+ * What a field takes: a channel, by a single value or by the fields that spread values or run a phaser; a colour, by
+ * its channels alone or also by the preset it follows; a group of fields; a list of values, at least and at most so
+ * many where it is bounded; a number with the ends of its range, each none where it is open, and the steps it goes in,
+ * none where it takes any number between them; a yes or no; a text, with the pattern it matches where it has one; or
+ * one of a few words.
  */
 export type StageValue = Data.TaggedEnum<{
+  readonly Channel: {
+    readonly fields: readonly StageField[];
+    readonly single: StageValue;
+  };
   readonly Colour: {
     readonly mayFollowPreset: boolean;
   };
@@ -31,6 +36,7 @@ export type StageValue = Data.TaggedEnum<{
   };
   readonly List: {
     readonly element: StageValue;
+    readonly least: Option.Option<number>;
     readonly most: Option.Option<number>;
   };
   readonly Number: {
@@ -66,7 +72,7 @@ export interface StageField {
    */
   readonly fallback: Option.Option<Schema.Json>;
   /**
-   * Whether Remote Control takes it as an object that repeats its name, `{"Pan": {"Pan": 30}}`.
+   * Whether Remote Control takes it as an object that repeats its name, `{"Travel": {"Travel": 1}}`.
    */
   readonly isRepeated: boolean;
   /**
@@ -102,14 +108,20 @@ interface HeldFields {
 export const heldFields = (value: StageValue): Option.Option<HeldFields> => {
   const holdsNone = Function.constant(Option.none<HeldFields>());
 
+  /**
+   * Fields held under the value's own path.
+   */
+  const holds = ({ fields }: Pick<HeldFields, 'fields'>) => {
+    return Option.some({
+      fields,
+      suffix: '',
+    });
+  };
+
   return StageValue.$match(value, {
+    Channel: holds,
     Colour: holdsNone,
-    Group: ({ fields }) => {
-      return Option.some({
-        fields,
-        suffix: '',
-      });
-    },
+    Group: holds,
     List: ({ element }) => {
       return Option.map(heldFields(element), ({ fields, suffix }) => {
         return {
@@ -132,6 +144,9 @@ export const wordsOf = (value: StageValue): readonly StageWord[] => {
   const hasNone = Function.constant(Array.empty<StageWord>());
 
   return StageValue.$match(value, {
+    Channel: ({ single }) => {
+      return wordsOf(single);
+    },
     Colour: hasNone,
     Group: hasNone,
     List: ({ element }) => {

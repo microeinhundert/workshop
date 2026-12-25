@@ -65,28 +65,28 @@ A colour is linear red, green and blue from 0 to 1. The Stage ignores `A`. It se
 Set one of these on a head that is lit:
 
 <Looks>
-  <Look name="head-open" title="Open" fields='"Zoom": {"Zoom": 14}'>
+  <Look name="head-open" title="Open" fields='"Zoom": {"Values": [14]}'>
     A clean pool of light. Zoom sets its width.
   </Look>
-  <Look name="head-iris" title="Iris" fields='"Iris": {"Iris": 0.3}'>
+  <Look name="head-iris" title="Iris" fields='"Iris": {"Values": [0.3]}'>
     Closes the beam to a smaller circle.
   </Look>
-  <Look name="head-rotating-leaves" title="Rotating gobo" fields='"RotatingGobo": {"RotatingGobo": 3}'>
+  <Look name="head-rotating-leaves" title="Rotating gobo" fields='"RotatingGobo": {"Values": [3]}'>
     Puts an image in the beam. Give it a speed and it turns.
   </Look>
-  <Look name="head-static-dots" title="Static gobo" fields='"StaticGobo": {"StaticGobo": 3}'>
+  <Look name="head-static-dots" title="Static gobo" fields='"StaticGobo": {"Values": [3]}'>
     The second wheel, with images of its own.
   </Look>
   <Look name="head-prism-circular" title="Prism" fields='"Prism": {"Prism": "Circular"}'>
     Shows the gobo three times over. Here the slashes, gobo 2.
   </Look>
-  <Look name="head-animation" title="Animation wheel" fields='"AnimationWheel": {"AnimationWheel": 1}'>
+  <Look name="head-animation" title="Animation wheel" fields='"AnimationWheel": {"Values": [1]}'>
     A ragged disc across the beam. Turning, it looks like water or fire.
   </Look>
-  <Look name="head-blades" title="Framing blades" fields='"Framing": [{"Insertion": {"Insertion": 0.45}, "Angle": {"Angle": 20}}]'>
+  <Look name="head-blades" title="Framing blades" fields='"Framing": [{"Insertion": {"Values": [0.45]}, "Angle": {"Values": [20]}}]'>
     Up to four blades cut straight edges. `Framing` is a plain list, the top blade first.
   </Look>
-  <Look name="head-colour-split" title="Split colour" fields='"ColorWheel": {"ColorWheel": 1.5}'>
+  <Look name="head-colour-split" title="Split colour" fields='"ColorWheel": {"Values": [1.5]}'>
     Halfway between two slots of the colour wheel shows both.
   </Look>
 </Looks>
@@ -123,14 +123,18 @@ Set the mode back to `steady` to stop, or release the channel.
 
 Put several entries in one request and they all change in the same frame. Entries apply in order, so where two name the same head the later one wins. Set a whole group first and its exceptions after it.
 
+For every second head, a gradient or two mirrored halves you need no list of heads: [spread values over the group](/docs/lights/selection-rules) in one entry.
+
 ## What goes wrong
 
-- **The head stays dark.** The Shutter may be closed or the Dimmer at 0 in the Show. Set `"Shutter": {"Shutter": 1}` and `Dimmer` yourself.
+- **The head stays dark.** The Shutter may be closed or the Dimmer at 0 in the Show. Set `"Shutter": {"Values": [1]}` and `Dimmer` yourself.
 - **The request answers 403 and names `Index`.** The group has fewer heads than you counted. The message says how many.
-- **The request answers 403 and says a field "is optional".** You wrote `"Dimmer": 1`. Write `"Dimmer": {"Dimmer": 1}`.
+- **The request answers 403 and says "is a number, not an object".** You wrote `"Dimmer": 1`. Write `"Dimmer": {"Values": [1]}`: a channel takes [several values](/docs/lights/selection-rules) or [a phaser](/docs/lights/phasers) as well.
 
 ## Related
 
 - [SetFixtures in the API reference](/docs/reference/set-fixtures), with every channel and its range
+- [Spread values over a group](/docs/lights/selection-rules)
+- [Chases and waves](/docs/lights/phasers)
 - [Playback and the Programmer](/docs/lights/playback-and-programmer)
 - [Fly the trusses](/docs/lights/trusses)

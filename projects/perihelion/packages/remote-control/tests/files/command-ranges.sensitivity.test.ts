@@ -15,8 +15,10 @@ const COLOURS = [
   'SetShow.Command.Cue.Cue.Gel',
   'SetShow.Command.Screens.Primary',
   'SetShow.Command.Screens.Secondary',
-  'SetFixtures.Command.Fixtures[].Parameters.Color',
-  'SetLasers.Command.Lasers[].Parameters.Color',
+  'SetFixtures.Command.Fixtures[].Parameters.Color.Values[]',
+  'SetFixtures.Command.Fixtures[].Parameters.Color.Phaser.Steps[].Value',
+  'SetLasers.Command.Lasers[].Parameters.Color.Values[]',
+  'SetLasers.Command.Lasers[].Parameters.Color.Phaser.Steps[].Value',
   'SetStrobes.Command.Strobes[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.SecondColor',
@@ -44,8 +46,8 @@ const RANGE_CHANGES: readonly Change[] = [
  * renamed.
  */
 const TYPE_CHANGES: readonly Change[] = [
-  { file: 'commandStructs', from: 'TOptional<int32> Beams;', to: 'TOptional<double> Beams;' },
-  { file: 'commandStructs', from: 'TOptional<double> Cto;', to: 'TOptional<int32> Cto;' },
+  { file: 'commandStructs', from: 'TOptional<int32> Segments;', to: 'TOptional<double> Segments;' },
+  { file: 'commandStructs', from: 'TOptional<double> Plates;', to: 'TOptional<int32> Plates;' },
   { file: 'commandStructs', from: 'TOptional<double> PhraseBeat;', to: 'TOptional<double> BeatOfPhrase;' },
 ];
 
@@ -77,7 +79,11 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
 
       assert.deepStrictEqual(differences, [
         ['SetShow.Command.Clock.Tempo: the stage takes 0 to 400, the client 0 to 300'],
-        ['SetFixtures.Command.Fixtures[].Parameters.FramingRotation: the stage takes -50 to 50, the client -60 to 60'],
+        [
+          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Values[]: the stage takes -50 to 50, the client -60 to 60',
+          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Phaser.Steps[].Value: the stage takes -50 to 50, the client -60 to 60',
+          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Swing.Steps[].Value: the stage takes -100 to 100, the client -120 to 120',
+        ],
         ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field'],
         ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
         Array.cartesianWith(COLOURS, ['R', 'G', 'B'], (colour, channel) => {
@@ -113,8 +119,8 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
       );
 
       assert.deepStrictEqual(differences, [
-        ['SetLasers.Command.Lasers[].Parameters.Beams: the stage takes fractions too, the client whole numbers alone'],
-        ['SetFixtures.Command.Fixtures[].Parameters.Cto: the stage takes whole numbers alone, the client fractions too'],
+        ['SetStrobes.Command.Strobes[].Parameters.Segments: the stage takes fractions too, the client whole numbers alone'],
+        ['SetStrobes.Command.Strobes[].Parameters.Plates: the stage takes whole numbers alone, the client fractions too'],
         ['SetShow.Command.Clock.PhraseBeat: the stage takes no number, the client fractions too'],
       ]);
     });

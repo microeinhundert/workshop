@@ -1,8 +1,9 @@
-import { Array, Function, Match, Option, pipe, Record, Result, type Schema, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, Result, type Schema, String } from 'effect';
 
+import { numberOf } from '#src/shared/model/number-value.ts';
 import { type ClientNode, requireClientNode, requireClientObject, requireWireNode, requireWireObject, type WireNode } from '#src/shared/model/schema-node.ts';
 import { type StageFieldFailure, StageFieldUnnamed, StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
-import { type RangeEnd, type StageField, StageValue, type StageWord } from '#src/shared/model/stage-field.ts';
+import { type StageField, StageValue, type StageWord } from '#src/shared/model/stage-field.ts';
 
 /**
  * A command or an answer of the stage: the client's schema, whose fields say what they are (`description`), the range
@@ -228,7 +229,7 @@ const requireGroup = ({ client, wire }: NamedNodes, readValue: ReadValue): Value
 };
 
 /**
- * What a list takes: its elements, and how many at most.
+ * What a list takes: its elements, and how many at least and at most.
  */
 const requireList = ({ client, name, wire }: NamedNodes, readValue: ReadValue): ValueRead => {
   return Result.gen(function* () {
@@ -240,48 +241,9 @@ const requireList = ({ client, name, wire }: NamedNodes, readValue: ReadValue): 
 
     return StageValue.List({
       element,
+      least: Option.fromUndefinedOr(client.minItems),
       most: Option.fromUndefinedOr(client.maxItems),
     });
-  });
-};
-
-/**
- * An end of a number's range, none where neither keyword gives one: a whole number's document names the largest whole
- * number JavaScript counts exactly where its schema gives no end.
- */
-const endOf = (included: number | undefined, excluded: number | undefined): Option.Option<RangeEnd> => {
-  const stop = Option.map(Option.fromUndefinedOr(excluded), (value) => {
-    return {
-      isIncluded: false,
-      value,
-    };
-  });
-
-  return Option.orElse(stop, () => {
-    return pipe(
-      Option.fromUndefinedOr(included),
-      Option.filter((value) => {
-        return Math.abs(value) !== Number.MAX_SAFE_INTEGER;
-      }),
-      Option.map((value) => {
-        return {
-          isIncluded: true,
-          value,
-        };
-      }),
-    );
-  });
-};
-
-/**
- * What a number takes: the ends of its range and the steps it goes in.
- */
-const numberOf = (client: ClientNode, isWhole: boolean) => {
-  return StageValue.Number({
-    highest: endOf(client.maximum, client.exclusiveMaximum),
-    isWhole,
-    lowest: endOf(client.minimum, client.exclusiveMinimum),
-    step: Option.fromUndefinedOr(client.multipleOf),
   });
 };
 
@@ -312,17 +274,45 @@ const untold = ({ client, name }: NamedNodes) => {
 };
 
 /**
- * What a union takes: a colour that may follow a preset, the one union but a set of words a reference tells.
+ * What a channel takes: a single value, which the wire writes as a list of one, or its fields.
  */
-const requireUnion = (nodes: NamedNodes): ValueRead => {
+const requireChannel = ({ name, wire }: NamedNodes, [single, programmed]: readonly [ClientNode, ClientNode], readValue: ReadValue): ValueRead => {
   return Result.gen(function* () {
+    const values = yield* requireHeldNode('values', 'Values', wire);
+
+    return StageValue.Channel({
+      fields: yield* requireFields(programmed, wire, readValue),
+      single: yield* readValue({
+        client: single,
+        name,
+        wire: yield* requireWireNode(name, values.items),
+      }),
+    });
+  });
+};
+
+/**
+ * What a union takes: a colour that may follow a preset, or a channel, the two unions but a set of words a reference
+ * tells. The document writes members of different JSON types, as a channel's number and object, as `anyOf` though the
+ * schema takes exactly one, since no value is of both.
+ */
+const requireUnion = (nodes: NamedNodes, readValue: ReadValue): ValueRead => {
+  return Result.gen(function* () {
+    const { anyOf, oneOf } = nodes.client;
+
     const members = yield* Result.all(
-      Array.map(nodes.client.oneOf, (member) => {
+      Array.map([...anyOf, ...oneOf], (member) => {
         return requireClientNode(nodes.name, member);
       }),
     );
 
-    if (Array.join(Array.map(members, fieldNames), '; ') !== COLOUR_MEMBERS) {
+    const [single, programmed] = members;
+
+    if (members.length === 2 && Predicate.isNotUndefined(single) && Predicate.isNotUndefined(programmed) && Record.has(programmed.properties, 'values')) {
+      return yield* requireChannel(nodes, [single, programmed], readValue);
+    }
+
+    if (Array.isReadonlyArrayEmpty(oneOf) || Array.join(Array.map(members, fieldNames), '; ') !== COLOUR_MEMBERS) {
       return yield* Result.fail(untold(nodes));
     }
 
@@ -359,7 +349,7 @@ const requireStageValue: ReadValue = (nodes) => {
       return requireText(nodes);
     }),
     Match.when('union', () => {
-      return requireUnion(nodes);
+      return requireUnion(nodes, requireStageValue);
     }),
     Match.orElse(() => {
       return Result.fail(untold(nodes));
@@ -371,14 +361,14 @@ const requireStageValue: ReadValue = (nodes) => {
  * The fields of a command or an answer of the stage, as its reference tells them: each with its name in the client and
  * in a request, what it is, what it takes and what the stage takes without it. They are read from the schemas the
  * client writes and reads with, so a reference made of them says what the client does: a number's range, steps and
- * whether it is whole, a list's most elements, and a field's words, default and description. Fails with
+ * whether it is whole, a list's least and most elements, and a field's words, default and description. Fails with
  * `StageFieldUnnamed` where the wire has no field of a client's field's name, and with `StageFieldUnread` where a
  * schema says something else, or is of a kind the reader does not name, rather than leave it out: a check the document
- * has (a least length, a union other than of words and of a colour's two forms), one it cannot have (a field's own
- * `Schema.makeFilter`, a pattern's flags), a record, a value of any kind, a value written in another form, a kind added
- * by a later version of Effect, or a command that is no object. Two things alone pass: a check of a whole struct (an
- * index beside a bank), which the fields' descriptions tell, and a check whose `toJsonSchema` annotation answers a bare
- * `{}`, which says that it constrains nothing.
+ * has (a text's length, a union other than of words, of a colour's two forms and of a channel's), one it cannot have (a
+ * field's own `Schema.makeFilter`, a pattern's flags), a record, a value of any kind, a value written in another form,
+ * a kind added by a later version of Effect, or a command that is no object. Two things alone pass: a check of a whole
+ * struct (an index beside a bank), which the fields' descriptions tell, and a check whose `toJsonSchema` annotation
+ * answers a bare `{}`, which says that it constrains nothing.
  */
 export const requireStageFields = ({ client, wire }: StageStruct) => {
   return Result.gen(function* () {

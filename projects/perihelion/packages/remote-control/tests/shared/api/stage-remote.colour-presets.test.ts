@@ -74,7 +74,7 @@ layer(NodeServices.layer)('Stage remote colour presets', (it) => {
         );
       }, programmed(false));
 
-      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Parameters": {"Color": {"Color": {"Preset": "Accent"}}}}]}}');
+      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Parameters": {"Color": {"Values": [{"Preset": "Accent"}]}}}]}}');
 
       assert.deepStrictEqual(Option.getOrThrow(requests[0]?.body ?? Option.none()), stageCallOf('SetFixtures', expected));
     });

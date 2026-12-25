@@ -13,6 +13,8 @@
 #include "PerihelionTrusses.h"
 #include "ShowFrame.h"
 #include "Stage/ColorPresets.h"
+#include "Stage/HeldHead.h"
+#include "Stage/HeldLaser.h"
 
 namespace Perihelion
 {
@@ -93,12 +95,27 @@ namespace Perihelion
 		FShowState StateOver(const FShowState& Playback) const;
 
 		/**
-		 * The rig's frame for a show state that `StateOver` gave, with the held trusses, heads and lasers over
-		 * playback's: a head on a held truss hangs and aims from the truss as held, and a held projector's beams follow
-		 * its held look. Held strobes flash and held pixel lines run on the devices' clock, seconds; playback's play
-		 * out a flash and run on while the show stands, for as long as it has stood, seconds.
+		 * The rig's frame for a show state that `StateOver` gave, with the held trusses and lasers over playback's and
+		 * the heads as playback has them: a head on a held truss hangs and aims from the truss as held, and a held
+		 * projector's beams follow its held look. Held strobes flash and held pixel lines run on the devices' clock,
+		 * seconds; playback's play out a flash and run on while the show stands, for as long as it has stood, seconds.
 		 */
-		FShowFrame FrameOver(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
+		FShowFrame FrameUnderHeads(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
+
+		/**
+		 * Lays the held heads over a frame that `FrameUnderHeads` gave.
+		 */
+		void LayHeads(FShowFrame& Frame) const;
+
+		/**
+		 * Whether a held head's light moves with the show's beat, as a phaser on its dimmer has it.
+		 */
+		bool DoesLightRun() const;
+
+		/**
+		 * Has the held heads' light in a frame run on to a beat, over the frame that `FrameUnderHeads` gave.
+		 */
+		void RunLight(const FShowFrame& Under, double Beat, FShowFrame& Frame) const;
 
 	private:
 		/**
@@ -114,7 +131,7 @@ namespace Perihelion
 		/**
 		 * Each head's channels held, in `RigLayout::Fixtures()` order.
 		 */
-		TStaticArray<FPerihelionFixtureParameters, FixtureCount> Fixtures;
+		TStaticArray<FHeldHead, FixtureCount> Fixtures;
 
 		/**
 		 * Each rail's fields held.
@@ -129,7 +146,7 @@ namespace Perihelion
 		/**
 		 * Each laser projector's look held.
 		 */
-		TStaticArray<FPerihelionLaserParameters, LaserProjectorCount> Lasers;
+		TStaticArray<FHeldLaser, LaserProjectorCount> Lasers;
 
 		/**
 		 * Each strobe's fields held.

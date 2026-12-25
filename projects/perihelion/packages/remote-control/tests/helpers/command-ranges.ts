@@ -69,12 +69,13 @@ interface Parameter {
 }
 
 /**
- * What a helper's calls are read with: `Declare()`'s body and texts, and the definitions of the C++.
+ * What every function's body is read with: the text of `CommandRanges.cpp`, the helpers it holds that declare into the
+ * table (`AddHead`), and the definitions of the C++.
  */
-interface Caller {
-  readonly body: string;
+interface Reading {
+  readonly commandRanges: string;
   readonly definitions: Definitions;
-  readonly texts: Texts;
+  readonly helpers: readonly string[];
 }
 
 /**
@@ -145,23 +146,16 @@ const requireCall = ({ kind }: Declaration, call: readonly string[], scope: Scop
 };
 
 /**
- * Every declaration a function's body makes, its paths and bounds read in the bindings given.
+ * Every declaration a function's body makes itself, its paths and bounds read in the scope given.
  */
-const requireDeclared = (body: string, bindings: Bindings, definitions: Definitions) => {
-  return Result.flatMap(requireTexts(body, bindings.texts), (texts) => {
-    const scope: Scope = {
-      resolve: resolverOf(definitions, bindings.numbers),
-      texts,
-    };
-
-    const calls = Array.flatMap(DECLARATIONS, (declaration) => {
-      return Array.map(callsOf(body, declaration.maker), (call) => {
-        return requireCall(declaration, call, scope);
-      });
+const requireOwn = (body: string, scope: Scope) => {
+  const calls = Array.flatMap(DECLARATIONS, (declaration) => {
+    return Array.map(callsOf(body, declaration.maker), (call) => {
+      return requireCall(declaration, call, scope);
     });
-
-    return Result.map(Result.all(calls), Array.flatten);
   });
+
+  return Result.map(Result.all(calls), Array.flatten);
 };
 
 /**
@@ -188,7 +182,7 @@ const unreadParameter = ({ name, type }: Parameter) => {
   return cppUnreadable({
     file: COMMAND_RANGES_FILE,
     found: `${name} of type ${type}`,
-    sought: 'a helper parameter of type FString, FDeclared, FFixturePersonality or int32',
+    sought: 'a helper parameter of type FString, FDeclared, FFixturePersonality, double or int32',
   });
 };
 
@@ -212,7 +206,7 @@ const requireBinding = (bindings: Bindings, [parameter, argument]: readonly [Par
     Match.when(String.includes('FFixturePersonality'), () => {
       return requireProfile(bindings, parameter, argument);
     }),
-    Match.when(String.includes('int32'), () => {
+    Match.whenOr(String.includes('double'), String.includes('int32'), () => {
       return Result.succeed(
         Struct.assign(bindings, {
           numbers: Record.set(bindings.numbers, parameter.name, argument),
@@ -226,17 +220,18 @@ const requireBinding = (bindings: Bindings, [parameter, argument]: readonly [Par
 };
 
 /**
- * The bindings of one call of a helper, each argument after the table bound to its parameter.
+ * The bindings of one call of a helper, each argument after the table bound to its parameter, over the caller's
+ * numbers, which an argument may name.
  */
-const requireBindings = (parameters: readonly Parameter[], call: readonly string[], callerTexts: Texts) => {
+const requireBindings = (parameters: readonly Parameter[], call: readonly string[], caller: Bindings) => {
   const initial: Result.Result<Bindings, CppUnreadable> = Result.succeed({
-    numbers: {},
+    numbers: caller.numbers,
     texts: {},
   });
 
   return Array.reduce(Array.zip(parameters, Array.drop(call, 1)), initial, (result, pair) => {
     return Result.flatMap(result, (bindings) => {
-      return requireBinding(bindings, pair, callerTexts);
+      return requireBinding(bindings, pair, caller.texts);
     });
   });
 };
@@ -273,52 +268,101 @@ const requireParameters = (text: string, helper: string) => {
 };
 
 /**
- * The declarations of every call `Declare()` makes of one helper (`AddHead`), the helper's body read with each call's
- * arguments bound to its parameters.
+ * Reads every declaration a function's body makes, in the bindings given.
  */
-const requireHelper = (helper: string, commandRanges: string, caller: Caller) => {
-  return Result.gen(function* () {
-    const body = yield* requireBody(COMMAND_RANGES_FILE, commandRanges, `void ${helper}(`);
-    const parameters = yield* requireParameters(commandRanges, helper);
+type Declare = (body: string, bindings: Bindings, reading: Reading) => Result.Result<readonly Declared[], CppUnreadable>;
 
-    const calls = Array.map(callsOf(caller.body, helper), (call) => {
-      return Result.flatMap(requireBindings(parameters, call, caller.texts), (bindings) => {
-        return requireDeclared(body, bindings, caller.definitions);
+/**
+ * A helper of the guard, by its name, with what its body is read with and by.
+ */
+interface Helper {
+  readonly name: string;
+  readonly reading: Reading;
+  readonly requireDeclared: Declare;
+}
+
+/**
+ * The declarations of every call a body makes of a helper, the helper's body read with each call's arguments bound to
+ * its parameters.
+ */
+const requireHelped = ({ name, reading, requireDeclared }: Helper, body: string, caller: Bindings) => {
+  const calls = callsOf(body, name);
+
+  if (Array.isReadonlyArrayEmpty(calls)) {
+    return Result.succeed([]);
+  }
+
+  return Result.gen(function* () {
+    const held = yield* requireBody(COMMAND_RANGES_FILE, reading.commandRanges, `void ${name}(`);
+    const parameters = yield* requireParameters(reading.commandRanges, name);
+
+    const made = Array.map(calls, (call) => {
+      return Result.flatMap(requireBindings(parameters, call, caller), (bound) => {
+        return requireDeclared(held, bound, reading);
       });
     });
 
-    return Array.flatten(yield* Result.all(calls));
+    return Array.flatten(yield* Result.all(made));
+  });
+};
+
+/**
+ * Every declaration a function's body makes, itself and through the helpers it calls.
+ */
+const requireDeclared: Declare = (body, bindings, reading) => {
+  return Result.gen(function* () {
+    const texts = yield* requireTexts(body, bindings.texts);
+
+    const caller: Bindings = {
+      numbers: bindings.numbers,
+      texts,
+    };
+
+    const own = yield* requireOwn(body, {
+      resolve: resolverOf(reading.definitions, bindings.numbers),
+      texts,
+    });
+
+    const helped = Array.map(reading.helpers, (name) => {
+      const helper: Helper = {
+        name,
+        reading,
+        requireDeclared,
+      };
+
+      return requireHelped(helper, body, caller);
+    });
+
+    return [...own, ...Array.flatten(yield* Result.all(helped))];
   });
 };
 
 /**
  * Every field the stage's guard declares, read from `CommandRanges.cpp` with the constants of the headers it names:
- * `Declare()`'s own declarations and those of each helper it calls with a table (`AddEffect`, `AddHead`, `AddTruss`).
- * Fails, naming what it could not read, where the C++ takes a form the check does not know.
+ * `Declare()`'s own declarations and those of each helper it calls with a table (`AddEffect`, `AddHead`, `AddTruss`),
+ * and of those a helper calls in turn (`AddNumbers`). Fails, naming what it could not read, where the C++ takes a form
+ * the check does not know.
  */
 export const requireDeclaredFields = (sources: StageSources) => {
   return Result.gen(function* () {
     const definitions = yield* requireDefinitions(sources);
     const body = yield* requireBody(COMMAND_RANGES_FILE, sources.commandRanges, 'TArray<FDeclared> Declare()');
-    const texts = yield* requireTexts(body, {});
 
-    const own = yield* requireDeclared(
+    const helpers = Array.map(groupsOf(sources.commandRanges, /void (?<name>\w+)\(TArray<FDeclared>& Table/gu), ({ name = '' }) => {
+      return name;
+    });
+
+    return yield* requireDeclared(
       body,
       {
         numbers: {},
-        texts,
+        texts: {},
       },
-      definitions,
-    );
-
-    const helpers = Array.map(groupsOf(sources.commandRanges, /void (?<name>\w+)\(TArray<FDeclared>& Table/gu), ({ name = '' }) => {
-      return requireHelper(name, sources.commandRanges, {
-        body,
+      {
+        commandRanges: sources.commandRanges,
         definitions,
-        texts,
-      });
-    });
-
-    return [...own, ...Array.flatten(yield* Result.all(helpers))];
+        helpers,
+      },
+    );
   });
 };
