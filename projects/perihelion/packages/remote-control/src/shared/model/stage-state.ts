@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 
+import { ColourPreset } from '#src/shared/model/colour-preset.ts';
 import { Degrees, FlashCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 import { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { ActIndex, Beat, Rate, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
@@ -8,8 +9,8 @@ import { StageView } from '#src/shared/model/stage-view.ts';
 /**
  * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
  * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
- * values come from, overall and per channel; the limit on flicker with how many flashes it has left out; and what the
- * viewer chose about the flashes, with whether the viewer has been warned of them.
+ * values come from, overall and per channel; the colour presets; the limit on flicker with how many flashes it has left
+ * out; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -20,6 +21,9 @@ export const StageState = Schema.Struct({
   }),
   beat: Beat.annotate({
     description: 'The beat the Looks stand on: the programmed clock’s where one is programmed, otherwise the transport’s.',
+  }),
+  colorPresets: Schema.Array(ColourPreset).annotate({
+    description: 'Every preset a colour may follow: the palette’s `Key` and `Accent` as they stand, then the stored ones in the order they were first stored.',
   }),
   controlSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds any value on any channel.',

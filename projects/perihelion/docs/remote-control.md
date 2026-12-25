@@ -18,7 +18,7 @@ What reaches the stage (ADR 0037):
 - **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
 - **Functions.** `Config/DefaultRemoteControl.ini` names them one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
 - **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with Remote Control's own `{"errorMessage": "<why>"}`, which starts with the field's path, and the path again as `field`, so a client need not read it out of the sentence: `{"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.", "field": "Command.Fixtures[3].Parameters.Pan"}`. Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
-  - **The field.** It is the path the stage reads: each name as the struct declares it, whatever case the request wrote (`Pan` for a request's `pan`), a colour's channel in capitals (`Command.Palette.Primary.R`), and a name the struct does not have as the request wrote it (`Command.Fixtures[0].Parameters.spin`). A parameter the function does not take is its own field (`Command is no parameter of GetState.`), and a `SetLasers` entry that names no projector is the entry (`Command.Lasers[1]`).
+  - **The field.** It is the path the stage reads: each name as the struct declares it, whatever case the request wrote (`Pan` for a request's `pan`), a colour's channel in capitals (`Command.Palette.Primary.R`), the preset it follows as `Command.Palette.Primary.Preset`, and a name the struct does not have as the request wrote it (`Command.Fixtures[0].Parameters.spin`). A parameter the function does not take is its own field (`Command is no parameter of GetState.`), and a `SetLasers` entry that names no projector is the entry (`Command.Lasers[1]`).
   - **No field.** A refused route, property request or function, and a body or `parameters` that is not an object, concern the request as a whole: their answer holds `errorMessage` alone.
 - **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes. The guard's 403 carries the CORS headers the engine's own answers carry (`Access-Control-Allow-Origin: http://127.0.0.1:5173`, `-Allow-Methods`, `-Allow-Headers` and `-Max-Age`), so the Director's page reads a refusal's `field`; it carries them to a request without an origin too, as the engine's answers do, and never to another origin's, which the engine refuses before the guard.
 - **Bodies.** A `PUT` carries `Content-Length`: the engine's HTTP server reads no chunked body, and answers a `PUT` without the header 411 (`errors.com.epicgames.httpserver.missing_content_length_header`) before Remote Control or the guard sees it, then closes the connection ([the second session](#a-second-session)). A browser's `fetch` and Node's set the header for a body of known length, which is how the client sends every request.
@@ -62,8 +62,20 @@ What each function takes is the docs' API reference. This is what a change to th
 
 Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while the rig's devices run on in real time, as a real rig keeps strobing and spinning with its timecode stopped: a head finishes its move and keeps flashing, a gobo keeps turning, a flame burns out; a laser's figure stands, since the eye sees the mean of its scans. A capture's hold (`-PerihelionPaused`, [below](#command-line)) is another state, which no command enters: there every device stands with the moment, so a capture of one moment is the same picture every time; `SetTransport` ends it.
 
+### SetColorPresets and RemoveColorPresets
+
+A colour of a command is either its channels or the name of a colour preset it follows (`{"Preset": "House red"}`). The Desk holds the presets (`ColorPresets.h`) and looks a name up in every frame, never once at the command, so a preset stored again changes everything that follows it from the next frame on.
+
+- **Names.** `Key` and `Accent` are the palette's `Primary` and `Secondary` as the show has them in that frame, programmed or played, so they are neither stored nor removed (`Command.Presets[0].Name`, `Command.Names[0]`). Within the palette itself the two mean playback's own colours, since a palette that followed itself would have none.
+- **A name nobody stored** is refused with the whole command, naming the field, in a colour and in `RemoveColorPresets`. So is a preset past the 64th.
+- **A preset removed** leaves what followed it with the colour it had last, as a value of its own, so removing one changes nothing on the stage. A preset stored later under the same name is a new one, which nothing follows until a command says so.
+- **No channel holds them.** `Release` lets go of the colours that follow a preset and leaves the preset. The presets end with the run: the stage keeps them in no file.
+- **A preset holds channels only**, never the name of another preset, so no ring of names can form.
+- **A head's flags.** A programmed colour of a head is turned into its `Cyan`, `Magenta` and `Yellow` flags in the frame it is asked for. A command that sets the colour takes the place of flags programmed before; a flag set in the same command or a later one wins over the colour's.
+
 ### SetShow
 
+- **The screens' colours.** `Screens.Primary` and `Screens.Secondary` colour the LED wall, the light it throws on the smoke and the confetti, the pixel lines that show its picture and the picture on the crowd's phones. Left out, they are the palette's. The ribbons, the canopy, the LED strips and the props' markers stay on the palette.
 - **The kick.** `Pulse` rises to 1 within a sixth of each beat and falls until the next.
 - **The Cue.** Its heads go dark and move onto their marks over the eight beats before it, by the Cue's `Beat`; a `Level` programmed without a `Beat` has no beat to be marked for, so its heads move with the level, in the light.
 - **The Act.** Programmed without a `Beat` it plays on and crosses into no other; with one it crosses into the next over its last bar, as the Score's own does.
@@ -116,7 +128,7 @@ A line's tubes are a metre long, 87 places from its end over the stage (`From` a
 
 One limit stands behind the desk (`Source/Perihelion/Private/Stage/FlickerLimit.h`, the design sheet's decision 15): at most 3 flashes in any second, 334 ms apart, and at most 5 in any 5 seconds, over the heads' shutters, the strobes, the pixel lines and the LED walls together. It takes a command as it is, plays what the limit allows, and says so:
 
-- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes` and `SetPixelLines` answer with `ReturnValue` beside the `Command`: `bIsFlickerLimited` is true where the limit will leave out a flash in the five seconds from the command on, as the desk stands then. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
+- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines` and `SetColorPresets` answer with `ReturnValue` beside the `Command`: `bIsFlickerLimited` is true where the limit will leave out a flash in the five seconds from the command on, as the desk stands then. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
 - **In the state.** `MostFlashesASecond` and `MostFlashesInFiveSeconds` are the two numbers, and `FlashesHeldBack` counts the flashes left out since the stage started, those of one moment as one. `SetTransport` and `Release` answer nothing of it, since the count tells.
 
 No field, route or console variable lifts it.
@@ -131,6 +143,8 @@ The limit makes flashes rarer; this softens them for a viewer sensitive to them,
 - **A run nobody watches** (agent mode, the Automation tests, a run without a window) gives no warning, and neither reads nor writes the kept choice, so a capture shows the same picture whatever the last viewer chose.
 
 ### GetState
+
+`ColorPresets` lists the colour presets as they stand: `Key`, `Accent`, then the stored ones in the order they were first stored.
 
 `Tempo`, `Beat` and `Act` are the programmed clock's where it is programmed, and the transport's otherwise: the tempo is then 128 times the rate.
 

@@ -51,19 +51,9 @@ private:
 		double Seconds = 0.0;
 
 		/**
-		 * The screens' look, motif, levels and master level.
+		 * The screens' look, motif, levels, master level and colours.
 		 */
 		Perihelion::FScreenState Screens;
-
-		/**
-		 * The act's key colour, which the looks are painted in.
-		 */
-		FLinearColor Primary;
-
-		/**
-		 * The act's accent colour, which the looks are painted in.
-		 */
-		FLinearColor Secondary;
 
 		/**
 		 * Whether two frames show the same picture.

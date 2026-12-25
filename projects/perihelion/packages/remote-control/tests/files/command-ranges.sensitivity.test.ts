@@ -13,11 +13,14 @@ const COLOURS = [
   'SetShow.Command.Palette.Primary',
   'SetShow.Command.Palette.Secondary',
   'SetShow.Command.Cue.Cue.Gel',
+  'SetShow.Command.Screens.Primary',
+  'SetShow.Command.Screens.Secondary',
   'SetFixtures.Command.Fixtures[].Parameters.Color',
   'SetLasers.Command.Lasers[].Parameters.Color',
   'SetStrobes.Command.Strobes[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.SecondColor',
+  'SetColorPresets.Command.Presets[].Color',
 ];
 
 /**

@@ -20,6 +20,16 @@ type Fallback = readonly [path: string, value: Schema.Json];
 const REFUSED_WITHOUT = 'SetLasers.Command.Lasers[].Index';
 
 /**
+ * Whether a path leads to a channel of a colour: the stage takes 0 for one left out, which the reference says of every
+ * colour at once and the client never writes.
+ */
+const isChannel = (path: string) => {
+  return Array.some(['.R', '.G', '.B'], (channel) => {
+    return String.endsWith(path, channel);
+  });
+};
+
+/**
  * Reads a default of the C++ that is a number or a yes or no.
  */
 const decodeJson = Schema.decodeOption(Schema.fromJsonString(Schema.Json));
@@ -72,7 +82,7 @@ layer(NodeServices.layer)('The defaults the client’s schemas give the commands
       });
 
       const rested = Array.filter(initials, ([path]) => {
-        return path !== REFUSED_WITHOUT;
+        return path !== REFUSED_WITHOUT && !isChannel(path);
       });
 
       const fallbacks = Array.flatMap(Array.flatten(client), ({ field, path }) => {

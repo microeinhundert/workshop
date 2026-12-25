@@ -34,7 +34,7 @@ const watchTheStage = stateChanges.pipe(Stream.runForEach(Console.log));
 
 What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, the most elements of a list, and the words of a set.
 
-The reader names what it prints: a finite number, a yes or no, a text, a word or a set of words, a list, and a group of named fields. A schema of any other kind fails the docs' build until the reader names it (another union, a record, a big integer, a symbol, a value of any kind), and so does anything else a field's schema says: a check of another kind (a least length, a pattern, a `Schema.makeFilter`) or a value written in another form.
+The reader names what it prints: a finite number, a yes or no, a text and its pattern, a word or a set of words, a colour, a list, and a group of named fields. A schema of any other kind fails the docs' build until the reader names it (another union, a record, a big integer, a symbol, a value of any kind), and so does anything else a field's schema says: a check of another kind (a least length, a `Schema.makeFilter`) or a value written in another form.
 
 The build passes over two things: a check of a whole command, entry or group of fields (an `index` without a `group`, a `bank` beside an `index`), which the fields' descriptions say in words, and a check whose `toJsonSchema` annotation answers a bare `{}`, which says that it constrains nothing.
 
@@ -42,7 +42,7 @@ The build passes over two things: a check of a whole command, entry or group of 
 
 Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Dimmer": {"Dimmer": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given.
 
-Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value against the range the stage's guard takes, both ends included; colours are `{ red, green, blue }`, linear from 0 to 1, written with an alpha of 1, which the stage reads and ignores.
+Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value against the range the stage's guard takes, both ends included; a colour is `{ red, green, blue }`, linear from 0 to 1, or `{ preset }`, the name of the colour preset it follows.
 
 `@microeinhundert/perihelion-remote-control/stage-terms` holds what a program needs that names the stage's moments and Views without driving it: `StageView` and `UnrealView` (the names the stage's own command line takes), `ShowSeconds`, `SHOW_LENGTH`, and the range checks `between` and `atLeast`. It is an entry of its own so that such a program loads none of the client, and a client that does not load, as in the middle of an edit, does not stop it.
 
@@ -56,7 +56,9 @@ The failures an operation has are on the page [From TypeScript](<../../apps/docs
 - `RemoteCommandRefused` has its `field` (such as `Command.Fixtures[1].Index`) from the answer's own `field` key, never from the reason's words, checked against the key the guard's C++ writes; a 403 without the key is a `RemoteCallRefused`. A stage built from other C++ than the client knows can still refuse what the client checked.
 - `RemoteCallRefused` is any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow. The client follows no redirect and fails on one the same way, naming its status and target, and it tells `fetch` not to follow one, so a command is not carried to another host. An HTTP client the context gives that follows redirects itself (one built with `HttpClient.followRedirects`) does so before the client sees the answer: following one is the caller's choice, never the default.
 
-`setShow`, `setFixtures`, `setStrobes` and `setPixelLines` answer a `StageAnswer`: `isFlickerLimited` says whether the stage's limit on flicker leaves out a flash of what it was asked for. The command is taken all the same.
+`setShow`, `setFixtures`, `setStrobes`, `setPixelLines` and `setColourPresets` answer a `StageAnswer`: `isFlickerLimited` says whether the stage's limit on flicker leaves out a flash of what it was asked for. The command is taken all the same.
+
+`setColourPresets` stores colours under names and `removeColourPresets` removes them; `state` lists them (`colorPresets`). The client takes any name of the right form, and the stage refuses one it does not hold, and `Key` and `Accent` where they would be stored or removed.
 
 `setFlashes` softens the flashes and answers the stage's flash warning, each where it is given; `state` reads both back (`areFlashesSoftened`, `isFlashWarningGiven`).
 

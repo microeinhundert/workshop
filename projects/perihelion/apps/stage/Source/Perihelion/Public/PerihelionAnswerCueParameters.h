@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionColor.h"
 #include "PerihelionCueFocus.h"
 #include "PerihelionLaserCue.h"
 #include "PerihelionScreenMotif.h"
@@ -41,8 +42,8 @@ struct PERIHELION_API FPerihelionAnswerCueParameters
 	TOptional<EPerihelionLaserCue> Laser;
 
 	/**
-	 * The gel the heads take on, linear, each channel 0 to 1.
+	 * The gel the heads take on.
 	 */
 	UPROPERTY()
-	TOptional<FLinearColor> Gel;
+	TOptional<FPerihelionColor> Gel;
 };

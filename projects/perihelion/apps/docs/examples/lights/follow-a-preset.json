@@ -1,0 +1,6 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": { "Command": { "Fixtures": [{ "Group": { "Group": "Rails" }, "Parameters": { "Dimmer": { "Dimmer": 1 }, "Color": { "Color": { "Preset": "House red" } } } }] } },
+  "generateTransaction": false
+}

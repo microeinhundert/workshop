@@ -118,8 +118,7 @@ namespace Perihelion::SmokeAir
 			SHADER_PARAMETER_TEXTURE(Texture2D, Turbulence)
 			SHADER_PARAMETER_SAMPLER(SamplerState, WrapSampler)
 			SHADER_PARAMETER_ARRAY(FVector4f, ShowScalars, [ScalarVectors])
-			SHADER_PARAMETER(FVector4f, ShowPrimary)
-			SHADER_PARAMETER(FVector4f, ShowSecondary)
+			SHADER_PARAMETER_ARRAY(FVector4f, ShowVectors, [ShowParameters::VectorCount])
 			SHADER_PARAMETER(float, WhiteNits)
 			END_SHADER_PARAMETER_STRUCT()
 		};
@@ -369,8 +368,11 @@ namespace Perihelion::SmokeAir
 				Parameters->ShowScalars[Scalar / 4][Scalar % 4] = Frame.ShowScalars.IsValidIndex(Scalar) ? Frame.ShowScalars[Scalar] : 0.0f;
 			}
 
-			Parameters->ShowPrimary = FVector4f(Frame.Primary);
-			Parameters->ShowSecondary = FVector4f(Frame.Secondary);
+			for (int32 Vector = 0; Vector < ShowParameters::VectorCount; ++Vector)
+			{
+				Parameters->ShowVectors[Vector] = FVector4f(Frame.ShowVectors[Vector]);
+			}
+
 			Parameters->WhiteNits = Frame.WhiteNits;
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Screens"), TShaderMapRef<FSmokeScreensCS>(Shaders), Parameters, FIntVector(1, 1, 1));
 		}

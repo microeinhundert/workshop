@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionColor.h"
 #include "PerihelionScreenLook.h"
 #include "PerihelionScreenMotif.h"
 
@@ -45,4 +46,16 @@ struct PERIHELION_API FPerihelionScreenParameters
 	 */
 	UPROPERTY()
 	TOptional<double> WallLevel;
+
+	/**
+	 * The colour of the picture's highlights, which is the palette's key where nothing is programmed.
+	 */
+	UPROPERTY()
+	TOptional<FPerihelionColor> Primary;
+
+	/**
+	 * The colour of the picture's depths, which is the palette's accent where nothing is programmed.
+	 */
+	UPROPERTY()
+	TOptional<FPerihelionColor> Secondary;
 };

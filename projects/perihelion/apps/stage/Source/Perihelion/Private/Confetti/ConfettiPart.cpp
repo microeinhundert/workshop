@@ -159,8 +159,7 @@ void UPerihelionConfettiPart::ShowLight(const FShowFrame& Frame, UPerihelionLigh
 		Fallen.HallNits = JetLights::HallLight(JetLights::LitHeads(Frame)) + JetLights::RoofLight(Frame);
 		Fallen.Turbulence = Turbulence ? Turbulence->TextureReference.TextureReferenceRHI : nullptr;
 		Fallen.ShowScalars = ShowParameters::ScalarsOf(Frame.Show);
-		Fallen.Primary = Frame.Show.Palette.Primary;
-		Fallen.Secondary = Frame.Show.Palette.Secondary;
+		Fallen.ShowVectors = ShowParameters::VectorsOf(Frame.Show);
 		Fallen.WhiteNits = ScreenLuminance::LedWall * static_cast<float>(Frame.Show.Screens.WallLevel);
 		Fallen.bIsLitWhole = UPerihelionWorkingLightPart::Share() > 0.0;
 	}

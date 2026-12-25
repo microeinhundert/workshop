@@ -162,6 +162,10 @@ _Avoid_: State, frame, preset
 A stored **Look** the **Score** fades into at a set beat and out of again: in each **Phrase**, where the **Fixtures** aim, the LED motif, the backdrop's level, the laser pattern and the gel.
 _Avoid_: Preset, scene, answer
 
+**Colour preset**:
+A colour the **Desk** holds under a name, which every colour that names it follows as it changes. `Key` and `Accent` are the two of the palette, always there; a person stores and removes the others.
+_Avoid_: Swatch, gel (a **Cue**'s), palette (the two colours of an **Act**), preset (without "colour")
+
 **Mark**:
 The position a **Fixture** moves to in the dark before its **Cue** opens it, so the audience sees the light come on where it belongs and never the head turning.
 _Avoid_: Pre-position, preset, move in black (as a noun)

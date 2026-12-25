@@ -94,7 +94,7 @@ describe('Stage remote strobe commands', () => {
 
       const expected = yield* readJson(`{"Command": {"Strobes": [
         {"Parameters": {
-          "Intensity": {"Intensity": 1}, "Plates": {"Plates": 0.5}, "Color": {"Color": {"R": 0.25, "G": 0, "B": 1, "A": 1}}, "Segments": {"Segments": 4095},
+          "Intensity": {"Intensity": 1}, "Plates": {"Plates": 0.5}, "Color": {"Color": {"R": 0.25, "G": 0, "B": 1}}, "Segments": {"Segments": 4095},
           "Mode": {"Mode": "Sparkle"}, "Rate": {"Rate": 3}, "FlashSeconds": {"FlashSeconds": 0.04}, "TailSeconds": {"TailSeconds": 0.25},
           "SpreadAlong": {"SpreadAlong": 4}, "SpreadAcross": {"SpreadAcross": -4}, "Density": {"Density": 0.05}
         }},

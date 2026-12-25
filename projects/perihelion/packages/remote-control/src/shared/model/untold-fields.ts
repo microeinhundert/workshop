@@ -97,14 +97,26 @@ const isStruct = ({ indexSignatures, propertySignatures }: SchemaAST.Objects) =>
 };
 
 /**
+ * Whether a node of any kind is a struct.
+ */
+const isStructNode = (ast: SchemaAST.AST) => {
+  if (SchemaAST.isObjects(ast)) {
+    return isStruct(ast);
+  }
+
+  return false;
+};
+
+/**
  * The kinds the reference prints whatever they hold: a number (one that may be `NaN` or infinite is written as a union,
  * which the reader of the document refuses), a yes or no, a text, and a suspended schema, which is what it stands for.
  */
 const PLAIN_KINDS = [SchemaAST.isNumber, SchemaAST.isBoolean, SchemaAST.isString, SchemaAST.isSuspend];
 
 /**
- * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list or a struct. A kind
- * not named here is not printed, one of a later version of Effect included.
+ * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list, a struct or a union
+ * of structs, of which the reader of the document takes a colour's two forms alone. A kind not named here is not
+ * printed, one of a later version of Effect included.
  */
 const isPrinted = (ast: SchemaAST.AST) => {
   const isPlain = Array.some(PLAIN_KINDS, (isKind) => {
@@ -116,7 +128,7 @@ const isPrinted = (ast: SchemaAST.AST) => {
   }
 
   if (SchemaAST.isUnion(ast)) {
-    return Array.every(ast.types, isWord);
+    return Array.every(ast.types, isWord) || Array.every(ast.types, isStructNode);
   }
 
   if (SchemaAST.isArrays(ast)) {
@@ -183,7 +195,8 @@ const fieldsOf = ({ propertySignatures }: SchemaAST.Objects, path: string): read
 
 /**
  * The nodes a told node holds: the elements of a list, the fields of a struct by their paths, the words of a set and
- * the node a suspended schema stands for, each but a field by the name of the node that holds it.
+ * members of a union of structs, and the node a suspended schema stands for, each but a field by the name of the node
+ * that holds it.
  */
 const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
   /**

@@ -432,6 +432,16 @@ namespace Perihelion
 		 * `WallLevelIndoors`.
 		 */
 		double WallLevel = WallLevelIndoors;
+
+		/**
+		 * The colour of the picture's highlights, linear: the palette's key, unless the screens are given their own.
+		 */
+		FLinearColor Primary = FLinearColor::Black;
+
+		/**
+		 * The colour of the picture's depths, linear: the palette's accent, unless the screens are given their own.
+		 */
+		FLinearColor Secondary = FLinearColor::Black;
 	};
 
 	/**

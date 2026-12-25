@@ -39,10 +39,22 @@ type ReadValue = (nodes: NamedNodes) => ValueRead;
 const CHANNELS = 'blue, green, red';
 
 /**
- * Whether a node is the client's colour, whose channels the wire writes as `R`, `G`, `B` and `A`.
+ * The names of the fields of a colour's two forms, by its channels and by the preset it follows, in their order.
  */
-const isColour = ({ properties }: ClientNode) => {
-  return Array.join(Record.keys(properties), ', ') === CHANNELS;
+const COLOUR_MEMBERS = `${CHANNELS}; preset`;
+
+/**
+ * The names of the fields of an object, in their order.
+ */
+const fieldNames = ({ properties }: ClientNode) => {
+  return Array.join(Record.keys(properties), ', ');
+};
+
+/**
+ * Whether a node is the client's colour by its channels, which the wire writes as `R`, `G` and `B`.
+ */
+const isColour = (node: ClientNode) => {
+  return fieldNames(node) === CHANNELS;
 };
 
 /**
@@ -201,7 +213,11 @@ const requireFields = (client: ClientNode, wire: WireNode, readValue: ReadValue)
  */
 const requireGroup = ({ client, wire }: NamedNodes, readValue: ReadValue): ValueRead => {
   if (isColour(client)) {
-    return Result.succeed(StageValue.Colour());
+    return Result.succeed(
+      StageValue.Colour({
+        mayFollowPreset: false,
+      }),
+    );
   }
 
   return Result.map(requireFields(client, wire, readValue), (fields) => {
@@ -275,7 +291,9 @@ const numberOf = (client: ClientNode, isWhole: boolean) => {
 const requireText = (nodes: NamedNodes): ValueRead => {
   return Result.map(requireWords(nodes), (words) => {
     if (Array.isReadonlyArrayEmpty(words)) {
-      return StageValue.Text();
+      return StageValue.Text({
+        pattern: Option.fromUndefinedOr(nodes.client.pattern),
+      });
     }
 
     return StageValue.Words({
@@ -290,6 +308,27 @@ const requireText = (nodes: NamedNodes): ValueRead => {
 const untold = ({ client, name }: NamedNodes) => {
   return StageFieldUnread.make({
     message: `The client’s field ${name} is of the type ${client.type}, which its reference does not tell.`,
+  });
+};
+
+/**
+ * What a union takes: a colour that may follow a preset, the one union but a set of words a reference tells.
+ */
+const requireUnion = (nodes: NamedNodes): ValueRead => {
+  return Result.gen(function* () {
+    const members = yield* Result.all(
+      Array.map(nodes.client.anyOf, (member) => {
+        return requireClientNode(nodes.name, member);
+      }),
+    );
+
+    if (Array.join(Array.map(members, fieldNames), '; ') !== COLOUR_MEMBERS) {
+      return yield* Result.fail(untold(nodes));
+    }
+
+    return StageValue.Colour({
+      mayFollowPreset: true,
+    });
   });
 };
 
@@ -319,6 +358,9 @@ const requireStageValue: ReadValue = (nodes) => {
     Match.when('string', () => {
       return requireText(nodes);
     }),
+    Match.when('union', () => {
+      return requireUnion(nodes);
+    }),
     Match.orElse(() => {
       return Result.fail(untold(nodes));
     }),
@@ -332,11 +374,11 @@ const requireStageValue: ReadValue = (nodes) => {
  * whether it is whole, a list's most elements, and a field's words, default and description. Fails with
  * `StageFieldUnnamed` where the wire has no field of a client's field's name, and with `StageFieldUnread` where a
  * schema says something else, or is of a kind the reader does not name, rather than leave it out: a check the document
- * has (a least length, a union other than of words), one it cannot have (a field's own `Schema.makeFilter`, a pattern's
- * flags), a record, a value of any kind, a value written in another form, a kind added by a later version of Effect, or
- * a command that is no object. Two things alone pass: a check of a whole struct (an index beside a bank), which the
- * fields' descriptions tell, and a check whose `toJsonSchema` annotation answers a bare `{}`, which says that it
- * constrains nothing.
+ * has (a least length, a union other than of words and of a colour's two forms), one it cannot have (a field's own
+ * `Schema.makeFilter`, a pattern's flags), a record, a value of any kind, a value written in another form, a kind added
+ * by a later version of Effect, or a command that is no object. Two things alone pass: a check of a whole struct (an
+ * index beside a bank), which the fields' descriptions tell, and a check whose `toJsonSchema` annotation answers a bare
+ * `{}`, which says that it constrains nothing.
  */
 export const requireStageFields = ({ client, wire }: StageStruct) => {
   return Result.gen(function* () {

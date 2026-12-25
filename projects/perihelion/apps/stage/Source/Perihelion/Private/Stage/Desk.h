@@ -4,6 +4,8 @@
 #include "Fixtures/HoistMechanics.h"
 #include "Fixtures/RigMechanics.h"
 #include "Image/ExposureRides.h"
+#include "PerihelionColorPresetRemoval.h"
+#include "PerihelionColorPresets.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionFlashes.h"
 #include "PerihelionLasers.h"
@@ -84,6 +86,22 @@ namespace Perihelion
 		 * Programs the stretches of the pixel lines the command names, entry by entry, and answers as `SetShow` does.
 		 */
 		bool SetPixelLines(const FPerihelionPixelLines& Command);
+
+		/**
+		 * Stores the colour presets the command gives, which whatever names one shows from the next frame on, and
+		 * answers as `SetShow` does.
+		 */
+		bool SetColorPresets(const FPerihelionColorPresets& Command);
+
+		/**
+		 * Removes the colour presets the command names; what followed one keeps the colour it had.
+		 */
+		void RemoveColorPresets(const FPerihelionColorPresetRemoval& Command);
+
+		/**
+		 * The colour presets a command's colour may name.
+		 */
+		const FColorPresets& ColorPresets() const;
 
 		/**
 		 * Sets whether the flashes are softened, and whether the viewer has been warned of them. Until the warning is

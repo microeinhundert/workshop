@@ -93,6 +93,32 @@ describe('takesText', () => {
     assert.strictEqual(takesText(value, 'Level'), text);
   });
 
+  it('says what a colour takes, a preset only where one may be followed', () => {
+    const own = StageValue.Colour({
+      mayFollowPreset: false,
+    });
+
+    const following = StageValue.Colour({
+      mayFollowPreset: true,
+    });
+
+    assert.strictEqual(takesText(own, 'Color'), 'a colour: `R`, `G` and `B`, each 0 to 1 and 0 where left out');
+    assert.strictEqual(takesText(following, 'Color'), 'a colour: `R`, `G` and `B`, each 0 to 1 and 0 where left out, or `Preset` alone, the name of a [colour preset](/docs/lights/presets)');
+  });
+
+  it('says the pattern of a text where it has one', () => {
+    const any = StageValue.Text({
+      pattern: Option.none(),
+    });
+
+    const named = StageValue.Text({
+      pattern: Option.some('^[a-z]+$'),
+    });
+
+    assert.strictEqual(takesText(any, 'Name'), 'text');
+    assert.strictEqual(takesText(named, 'Name'), 'text that matches `^[a-z]+$`');
+  });
+
   it('links a list of words to a table of them the page has', () => {
     const value = StageValue.List({
       element: StageValue.Words({

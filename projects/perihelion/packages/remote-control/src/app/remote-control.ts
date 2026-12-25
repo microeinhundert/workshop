@@ -6,6 +6,8 @@ export { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 
 export { webSocketRemoteControlLayer } from '#src/shared/api/web-socket-remote-control.ts';
 
+export { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, PresetName } from '#src/shared/model/colour-preset.ts';
+
 export { ConfettiPieces, Degrees, FlashCount, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 
 export { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMode } from '#src/shared/model/fixture-parameters.ts';
@@ -56,6 +58,8 @@ export { AnswerCue, CueFocus, CueState, EffectCue, EffectsState, LaserCue, Scree
 export { StageAnswer } from '#src/shared/model/stage-answer.ts';
 
 export { STAGE_API_VERSION, StageApi } from '#src/shared/model/stage-api.ts';
+
+export { PresetColour, StageColour } from '#src/shared/model/stage-colour.ts';
 
 export { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, StageProperty } from '#src/shared/model/stage-object.ts';
 

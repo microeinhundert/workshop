@@ -6,7 +6,7 @@ import { Array, Effect, Option, String } from 'effect';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
-import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
+import { SESSION_PALETTE, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
@@ -35,6 +35,7 @@ describe('Stage remote reads', () => {
         act: 0,
         areFlashesSoftened: false,
         beat: 11.54486622651418,
+        colorPresets: SESSION_PALETTE,
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 0,

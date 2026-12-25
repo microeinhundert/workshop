@@ -157,6 +157,17 @@ namespace Perihelion
 		}
 
 		/**
+		 * Gives what follows a removed preset, in every entry of a held array, the colour it had last.
+		 */
+		template <typename HeldType, uint32 Count> void HardenAll(TStaticArray<HeldType, Count>& Held, const FPerihelionColorPreset& Removed)
+		{
+			for (HeldType& Entry : Held)
+			{
+				Mirrors::Harden(Entry, Removed);
+			}
+		}
+
+		/**
 		 * Whether any entry of a held array holds a value.
 		 */
 		template <typename HeldType, uint32 Count> bool HoldsAny(const TStaticArray<HeldType, Count>& Held)
@@ -242,6 +253,34 @@ namespace Perihelion
 		}
 	}
 
+	void FProgrammer::Store(const FPerihelionColorPresets& Command)
+	{
+		for (const FPerihelionColorPreset& Preset : Command.Presets)
+		{
+			Presets.Store(Preset);
+		}
+	}
+
+	void FProgrammer::Remove(const FPerihelionColorPresetRemoval& Command)
+	{
+		for (const FString& Name : Command.Names)
+		{
+			if (const TOptional<FPerihelionColorPreset> Removed = Presets.Remove(Name))
+			{
+				Mirrors::Harden(Show, *Removed);
+				HardenAll(Fixtures, *Removed);
+				HardenAll(Lasers, *Removed);
+				HardenAll(Strobes, *Removed);
+				HardenAll(PixelTubes, *Removed);
+			}
+		}
+	}
+
+	const FColorPresets& FProgrammer::ColorPresets() const
+	{
+		return Presets;
+	}
+
 	void FProgrammer::OnClockSet(const double By)
 	{
 		for (double& StartedAt : StrobesStartedAt)
@@ -305,7 +344,7 @@ namespace Perihelion
 	FShowState FProgrammer::StateOver(const FShowState& Playback) const
 	{
 		FShowState State = Playback;
-		Mirrors::LayOver(Show, State);
+		Mirrors::LayOver(Show, Presets, State);
 
 		return State;
 	}
@@ -337,17 +376,17 @@ namespace Perihelion
 				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, bIsOnRail ? &Frame.Rails[Fixture.CarrierIndex] : &Frame.Flown[Fixture.CarrierIndex]);
 			}
 
-			Mirrors::LayOver(Fixtures[Id], Frame.Fixtures[Id]);
+			Mirrors::LayOver(Fixtures[Id], Presets, State.Palette, Frame.Fixtures[Id]);
 		}
 
 		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
 		{
-			Mirrors::LayOver(Lasers[Projector], Frame.Lasers[Projector]);
+			Mirrors::LayOver(Lasers[Projector], Presets, State.Palette, Frame.Lasers[Projector]);
 		}
 
 		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 		{
-			Mirrors::LayOver(Strobes[Strobe], Frame.Strobes[Strobe]);
+			Mirrors::LayOver(Strobes[Strobe], Presets, State.Palette, Frame.Strobes[Strobe]);
 
 			Frame.Strobes[Strobe].SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Frame.Strobes[Strobe].SinceStart + StoodSeconds;
 		}
@@ -355,7 +394,7 @@ namespace Perihelion
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
 		{
 			FPixelTubeState& Tube = Frame.PixelTubes[Place];
-			Mirrors::LayOver(PixelTubes[Place], Tube);
+			Mirrors::LayOver(PixelTubes[Place], Presets, State.Palette, Tube);
 			Tube.SinceStart = PixelTubes[Place].Source ? DeviceSeconds - PixelTubesStartedAt[Place] : Tube.SinceStart + StoodSeconds;
 		}
 

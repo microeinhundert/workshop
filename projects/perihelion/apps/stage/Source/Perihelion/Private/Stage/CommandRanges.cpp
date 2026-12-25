@@ -129,7 +129,7 @@ namespace Perihelion::CommandRanges
 		 */
 		FDeclared Ranged(const FString& Pattern, const double Lowest, const double Highest)
 		{
-			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRange>(), FRange{Lowest, Highest})};
+			return {Pattern, FBound(TInPlaceType<FRange>(), FRange{Lowest, Highest})};
 		}
 
 		/**
@@ -137,7 +137,7 @@ namespace Perihelion::CommandRanges
 		 */
 		FDeclared Wrapped(const FString& Pattern)
 		{
-			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FWrapped>())};
+			return {Pattern, FBound(TInPlaceType<FWrapped>())};
 		}
 
 		/**
@@ -145,7 +145,7 @@ namespace Perihelion::CommandRanges
 		 */
 		FDeclared GroupIndex(const FString& Pattern)
 		{
-			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FGroupIndex>())};
+			return {Pattern, FBound(TInPlaceType<FGroupIndex>())};
 		}
 
 		/**
@@ -153,7 +153,15 @@ namespace Perihelion::CommandRanges
 		 */
 		FDeclared Refused(const FString& Pattern, const TCHAR* const Reason)
 		{
-			return {Pattern, TVariant<FRange, FWrapped, FGroupIndex, FRefused>(TInPlaceType<FRefused>(), FRefused{Reason})};
+			return {Pattern, FBound(TInPlaceType<FRefused>(), FRefused{Reason})};
+		}
+
+		/**
+		 * A field that names a colour preset, and what for.
+		 */
+		FDeclared PresetName(const FString& Pattern, const EPresetUse Use)
+		{
+			return {Pattern, FBound(TInPlaceType<FPresetName>(), FPresetName{Use})};
 		}
 
 		/**
@@ -201,17 +209,14 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * The channels of a colour under a path: red, green and blue each 0 to 1, and alpha, which the stage ignores,
-		 * any finite number.
+		 * The channels of a colour under a path: red, green and blue, each 0 to 1.
 		 */
-		void AddColor(TArray<FDeclared>& Table, const FString& Path)
+		void AddChannels(TArray<FDeclared>& Table, const FString& Path)
 		{
 			for (const TCHAR* const Channel : {TEXT(".R"), TEXT(".G"), TEXT(".B")})
 			{
 				Table.Add(Ranged(Path + Channel, 0.0, 1.0));
 			}
-
-			Table.Add(Wrapped(Path + TEXT(".A")));
 		}
 
 		/**
@@ -289,6 +294,9 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Spacing"), 0.0, PixelTubesPerLine),
 				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Speed"), -FastestRunner, FastestRunner),
 				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Tail"), 0.0, 1.0),
+
+				PresetName(TEXT("SetColorPresets.Command.Presets[].Name"), EPresetUse::Stores),
+				PresetName(TEXT("RemoveColorPresets.Command.Names[]"), EPresetUse::Removes),
 			};
 
 			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed"), TEXT("Confetti")})
@@ -296,12 +304,15 @@ namespace Perihelion::CommandRanges
 				AddEffect(Table, FString::Printf(TEXT("SetShow.Command.Effects.%s"), Effect));
 			}
 
-			for (const TCHAR* const Color : {TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetFixtures.Command.Fixtures[].Parameters.Color"),
-					 TEXT("SetLasers.Command.Lasers[].Parameters.Color"), TEXT("SetStrobes.Command.Strobes[].Parameters.Color"), TEXT("SetPixelLines.Command.Lines[].Parameters.Color"), TEXT("SetPixelLines.Command.Lines[].Parameters.SecondColor")})
+			for (const TCHAR* const Color : {TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetShow.Command.Screens.Primary"), TEXT("SetShow.Command.Screens.Secondary"),
+					 TEXT("SetFixtures.Command.Fixtures[].Parameters.Color"), TEXT("SetLasers.Command.Lasers[].Parameters.Color"), TEXT("SetStrobes.Command.Strobes[].Parameters.Color"), TEXT("SetPixelLines.Command.Lines[].Parameters.Color"),
+					 TEXT("SetPixelLines.Command.Lines[].Parameters.SecondColor")})
 			{
-				AddColor(Table, Color);
+				AddChannels(Table, Color);
+				Table.Add(PresetName(FString::Printf(TEXT("%s.Preset"), Color), EPresetUse::Follows));
 			}
 
+			AddChannels(Table, TEXT("SetColorPresets.Command.Presets[].Color"));
 			AddHead(Table, TEXT("SetFixtures.Command.Fixtures[]"), Personalities::Profile);
 			AddTruss(Table, TEXT("SetTrusses.Command.Rails[]"), RailCount, Refused(TEXT("SetTrusses.Command.Rails[].Parameters.Travel"), TEXT("a flown batten's: a rail stands on the deck and travels nowhere")));
 			AddTruss(Table, TEXT("SetTrusses.Command.Flown[]"), FlownBattenCount, Ranged(TEXT("SetTrusses.Command.Flown[].Parameters.Travel"), 0.0, 1.0));

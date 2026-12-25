@@ -1,7 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 
-import { nextAct, releaseOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
+import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { accepted, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
 import { WireControlSource, WireFlashes, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
@@ -216,10 +216,10 @@ const readPropertyOn = (stageConnection: StageConnection) => {
 
 /**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
- * Fixtures, the trusses, the lasers, the strobes, the pixel lines) and their release, the jump to the next Act, what
- * its viewer chose about the flashes, its state read back whole or by property, its API's version and messages, and the
- * routes Remote Control serves. Every operation but the last two goes to a stage of the client's own version alone
- * (`checkedConnection`).
+ * Fixtures, the trusses, the lasers, the strobes, the pixel lines) and their release, the colour presets, the jump to
+ * the next Act, what its viewer chose about the flashes, its state read back whole or by property, its API's version
+ * and messages, and the routes Remote Control serves. Every operation but the last two goes to a stage of the client's
+ * own version alone (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
@@ -231,6 +231,8 @@ const make = Effect.gen(function* () {
     nextAct: nextAct(stageConnection),
     readProperty: readPropertyOn(stageConnection),
     release: releaseOn(stageConnection),
+    removeColourPresets: removeColourPresetsOn(stageConnection),
+    setColourPresets: setColourPresetsOn(stageConnection),
     setFixtures: setFixturesOn(stageConnection),
     setFlashes: setFlashesOn(stageConnection),
     setLasers: setLasersOn(stageConnection),

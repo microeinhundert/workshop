@@ -1,4 +1,4 @@
-import { ChaseSpread, FlashRate, FlashSeconds, Level, LightColour, SparkleDensity, StrobeColumn, StrobeIndex, StrobeMode, StrobeRow, StrobeSegments, TailSeconds } from '@microeinhundert/perihelion-remote-control';
+import { ChaseSpread, FlashRate, FlashSeconds, Level, SparkleDensity, StageColour, StrobeColumn, StrobeIndex, StrobeMode, StrobeRow, StrobeSegments, TailSeconds } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -13,7 +13,7 @@ import { requireStrobeEntry, type StrobeTarget } from '#src/shared/model/program
  * A strobe's light as its flags give it, written as the client's parameters with only the fields given.
  */
 const StrobeLook = Schema.Struct({
-  color: given(LightColour),
+  color: given(StageColour),
   density: given(SparkleDensity),
   flashSeconds: given(FlashSeconds),
   intensity: given(Level),

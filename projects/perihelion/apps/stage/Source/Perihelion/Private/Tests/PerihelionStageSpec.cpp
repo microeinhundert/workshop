@@ -12,6 +12,7 @@
 #include "PerihelionApi.h"
 #include "PerihelionStage.h"
 #include "PerihelionStageState.h"
+#include "Stage/ColorPresets.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/RemoteControlGuard.h"
 #include "Stage/StateSubscriptions.h"
@@ -134,6 +135,11 @@ static FString ApiDescription()
 		{
 			Bound = FString::Printf(TEXT("refused: %s"), Refused->Reason);
 		}
+		else if (const Perihelion::CommandRanges::FPresetName* const Preset = Declared.Bound.TryGet<Perihelion::CommandRanges::FPresetName>())
+		{
+			const TCHAR* const Uses[] = {TEXT("any the desk holds"), TEXT("any but the palette's"), TEXT("one the Director stored")};
+			Bound = FString::Printf(TEXT("a preset's name of %d characters at most, %s, of %d at most"), Perihelion::FColorPresets::LongestName, Uses[static_cast<int32>(Preset->Use)], Perihelion::FColorPresets::MostStored);
+		}
 		else
 		{
 			Bound = Declared.Bound.IsType<Perihelion::CommandRanges::FWrapped>() ? TEXT("wrapped") : TEXT("a head of its group");
@@ -205,6 +211,7 @@ static TOptional<FString> ApiFingerprintError()
 		{5, 0x6FBEE563u},
 		{6, 0xBAA8B703u},
 		{7, 0x4740C6DBu},
+		{8, 0x224C7E03u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);
@@ -224,7 +231,8 @@ void FPerihelionStageSpec::Define()
 {
 	Describe(TEXT("Remote Control surface"), [this]() {
 		It(TEXT("takes each command as a public, Blueprint-callable function of one struct named Command, answering nothing but whether the flicker limit holds back what may flash"), [this]() {
-			for (const TCHAR* const Name : {TEXT("SetTransport"), TEXT("Release"), TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetTrusses"), TEXT("SetLasers"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct")})
+			for (const TCHAR* const Name : {TEXT("SetTransport"), TEXT("Release"), TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetTrusses"), TEXT("SetLasers"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetColorPresets"), TEXT("RemoveColorPresets"),
+					 TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct")})
 			{
 				const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(Name);
 
@@ -234,7 +242,7 @@ void FPerihelionStageSpec::Define()
 				}
 
 				TestTrue(FString::Printf(TEXT("%s is callable remotely"), Name), Function->HasAllFunctionFlags(FUNC_BlueprintCallable | FUNC_Public));
-				const bool bMayFlash = TArrayView<const TCHAR* const>({TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetStrobes"), TEXT("SetPixelLines")}).ContainsByPredicate([Name](const TCHAR* const Other) {
+				const bool bMayFlash = TArrayView<const TCHAR* const>({TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetColorPresets")}).ContainsByPredicate([Name](const TCHAR* const Other) {
 					return FCString::Strcmp(Name, Other) == 0;
 				});
 				const FStructProperty* const Return = CastField<FStructProperty>(Function->GetReturnProperty());

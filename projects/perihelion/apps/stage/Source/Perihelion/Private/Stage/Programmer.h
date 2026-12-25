@@ -3,6 +3,8 @@
 #include "Containers/StaticArray.h"
 
 #include "PerihelionChannel.h"
+#include "PerihelionColorPresetRemoval.h"
+#include "PerihelionColorPresets.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionPixelLines.h"
@@ -10,6 +12,7 @@
 #include "PerihelionStrobes.h"
 #include "PerihelionTrusses.h"
 #include "ShowFrame.h"
+#include "Stage/ColorPresets.h"
 
 namespace Perihelion
 {
@@ -54,6 +57,21 @@ namespace Perihelion
 		void Program(const FPerihelionPixelLines& Command, double DeviceSeconds);
 
 		/**
+		 * Stores the presets a command gives, which every held colour that names one follows.
+		 */
+		void Store(const FPerihelionColorPresets& Command);
+
+		/**
+		 * Removes the presets a command names; what followed one holds the colour it had last as its own.
+		 */
+		void Remove(const FPerihelionColorPresetRemoval& Command);
+
+		/**
+		 * The colour presets.
+		 */
+		const FColorPresets& ColorPresets() const;
+
+		/**
 		 * Follows the devices' clock to another moment, so that the held flashes and runners go on as they were: by how
 		 * far it was set on, seconds.
 		 */
@@ -83,6 +101,11 @@ namespace Perihelion
 		FShowFrame FrameOver(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
 
 	private:
+		/**
+		 * The colour presets, which belong to no channel and outlive a release.
+		 */
+		FColorPresets Presets;
+
 		/**
 		 * The show's state held.
 		 */

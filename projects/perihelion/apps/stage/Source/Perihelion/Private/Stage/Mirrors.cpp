@@ -61,13 +61,14 @@ namespace Perihelion::Mirrors
 		}
 
 		/**
-		 * Holds a colour with an opaque alpha, which the stage ignores, where the command sets it.
+		 * Gives a held colour that follows a removed preset the colour that had last.
 		 */
-		void Hold(TOptional<FLinearColor>& Held, const TOptional<FLinearColor>& Value)
+		void HardenColor(TOptional<FPerihelionColor>& Held, const FPerihelionColorPreset& Removed)
 		{
-			if (Value.IsSet())
+			if (Held && Removed == FStringView(Held->Preset))
 			{
-				Held = FLinearColor(Value->R, Value->G, Value->B, 1.0f);
+				Held->Preset.Reset();
+				static_cast<FPerihelionColorValue&>(*Held) = Removed.Color;
 			}
 		}
 
@@ -79,6 +80,17 @@ namespace Perihelion::Mirrors
 			if (Held.IsSet())
 			{
 				Field = static_cast<TModel>(Held.GetValue());
+			}
+		}
+
+		/**
+		 * Writes what a held colour is now over the model's.
+		 */
+		void LayColor(const TOptional<FPerihelionColor>& Held, const FColorPresets& Presets, const FShowPalette& Palette, FLinearColor& Field)
+		{
+			if (Held)
+			{
+				Field = Presets.ColorOf(*Held, Palette);
 			}
 		}
 
@@ -152,6 +164,8 @@ namespace Perihelion::Mirrors
 		Hold(Held.Screens.MotifLevel, Command.Screens.MotifLevel);
 		Hold(Held.Screens.BackdropLevel, Command.Screens.BackdropLevel);
 		Hold(Held.Screens.WallLevel, Command.Screens.WallLevel);
+		Hold(Held.Screens.Primary, Command.Screens.Primary);
+		Hold(Held.Screens.Secondary, Command.Screens.Secondary);
 
 		Hold(Held.Effects.Flames, Command.Effects.Flames);
 		Hold(Held.Effects.Sparks, Command.Effects.Sparks);
@@ -176,13 +190,13 @@ namespace Perihelion::Mirrors
 		Hold(Held.ShutterMode, Command.ShutterMode);
 		Hold(Held.StrobeRate, Command.StrobeRate);
 
-		// The colour shorthand becomes the flags that make it, under any flag the command sets itself.
+		// The colour sets all three flags, so none programmed before it stands over it.
 		if (Command.Color.IsSet())
 		{
-			const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Command.Color.GetValue(), Personalities::Profile);
-			Held.Cyan = Flags.Cyan;
-			Held.Magenta = Flags.Magenta;
-			Held.Yellow = Flags.Yellow;
+			Held.Color = Command.Color;
+			Held.Cyan.Reset();
+			Held.Magenta.Reset();
+			Held.Yellow.Reset();
 		}
 
 		Hold(Held.Cyan, Command.Cyan);
@@ -269,6 +283,36 @@ namespace Perihelion::Mirrors
 		Hold(Held.Tail, Command.Tail);
 	}
 
+	void Harden(FPerihelionShowParameters& Held, const FPerihelionColorPreset& Removed)
+	{
+		HardenColor(Held.Palette.Primary, Removed);
+		HardenColor(Held.Palette.Secondary, Removed);
+		HardenColor(Held.Cue.Cue.Gel, Removed);
+		HardenColor(Held.Screens.Primary, Removed);
+		HardenColor(Held.Screens.Secondary, Removed);
+	}
+
+	void Harden(FPerihelionFixtureParameters& Held, const FPerihelionColorPreset& Removed)
+	{
+		HardenColor(Held.Color, Removed);
+	}
+
+	void Harden(FPerihelionLaserParameters& Held, const FPerihelionColorPreset& Removed)
+	{
+		HardenColor(Held.Color, Removed);
+	}
+
+	void Harden(FPerihelionStrobeParameters& Held, const FPerihelionColorPreset& Removed)
+	{
+		HardenColor(Held.Color, Removed);
+	}
+
+	void Harden(FPerihelionPixelLineParameters& Held, const FPerihelionColorPreset& Removed)
+	{
+		HardenColor(Held.Color, Removed);
+		HardenColor(Held.SecondColor, Removed);
+	}
+
 	bool IsHeld(const FPerihelionShowParameters& Held)
 	{
 		const auto& [Clock, Palette, Cue, Screens, Effects, bAreBafflesFlownIn] = Held;
@@ -276,11 +320,11 @@ namespace Perihelion::Mirrors
 		const auto& [Primary, Secondary] = Palette;
 		const auto& [AnswerCue, CueLevel, CueBeat] = Cue;
 		const auto& [Focus, Motif, BackdropLevel, Laser, Gel] = AnswerCue;
-		const auto& [Look, ScreenMotif, MotifLevel, ScreenBackdropLevel, WallLevel] = Screens;
+		const auto& [Look, ScreenMotif, MotifLevel, ScreenBackdropLevel, WallLevel, ScreenPrimary, ScreenSecondary] = Screens;
 		const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces] = Effects;
 
 		return Seconds || Tempo || Beat || Pulse || Bar || Phrase || PhraseBeat || Act || Primary || Secondary || Focus || Motif || BackdropLevel || Laser || Gel || CueLevel || CueBeat || Look || ScreenMotif || MotifLevel || ScreenBackdropLevel || WallLevel ||
-			   IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || IsHeld(SmokeColumns) || IsHeld(SmokeBed) || IsHeld(Confetti) || ConfettiPieces || bAreBafflesFlownIn;
+			   ScreenPrimary || ScreenSecondary || IsHeld(Flames) || IsHeld(Sparks) || FlameLevel || IsHeld(Jets) || JetMask || IsHeld(SmokeColumns) || IsHeld(SmokeBed) || IsHeld(Confetti) || ConfettiPieces || bAreBafflesFlownIn;
 	}
 
 	bool IsHeld(const FPerihelionFixtureParameters& Held)
@@ -323,7 +367,7 @@ namespace Perihelion::Mirrors
 		return Level || Color || SecondColor || Source || Length || Spacing || Speed || Tail;
 	}
 
-	void LayOver(const FPerihelionShowParameters& Held, FShowState& State)
+	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State)
 	{
 		// Each mirror is written to the model's field of its own name. The bindings only count the model's fields, so
 		// one added or removed stops the build here; whether the act and the cue are held follows from what the
@@ -333,7 +377,7 @@ namespace Perihelion::Mirrors
 		[[maybe_unused]] const auto& [Primary, Secondary] = State.Palette;
 		[[maybe_unused]] const auto& [AnswerCue, CueLevel, CueBeat, CueMarked] = State.Cue;
 		[[maybe_unused]] const auto& [Focus, CueMotif, CueBackdropLevel, Laser, Gel] = State.Cue.Cue;
-		[[maybe_unused]] const auto& [Look, NextLook, ActCross, Motif, MotifLevel, BackdropLevel, WallLevel] = State.Screens;
+		[[maybe_unused]] const auto& [Look, NextLook, ActCross, Motif, MotifLevel, BackdropLevel, WallLevel, ScreenPrimary, ScreenSecondary] = State.Screens;
 		[[maybe_unused]] const auto& [Flames, Sparks, FlameLevel, Jets, JetMask, SmokeColumns, SmokeBed, Confetti, ConfettiPieces, Devices] = State.Effects;
 
 		Lay(Held.Clock.Seconds, State.Clock.Seconds);
@@ -347,14 +391,16 @@ namespace Perihelion::Mirrors
 		// An act held without its beat has no last bar to cross into the next over.
 		State.bIsActHeld = Held.Clock.Act.IsSet() && !Held.Clock.Beat.IsSet();
 
-		Lay(Held.Palette.Primary, State.Palette.Primary);
-		Lay(Held.Palette.Secondary, State.Palette.Secondary);
+		// The palette is what the key and the accent are, so within it the two names mean playback's own.
+		const FShowPalette Playback = State.Palette;
+		LayColor(Held.Palette.Primary, Presets, Playback, State.Palette.Primary);
+		LayColor(Held.Palette.Secondary, Presets, Playback, State.Palette.Secondary);
 
 		Lay(Held.Cue.Cue.Focus, State.Cue.Cue.Focus);
 		Lay(Held.Cue.Cue.Motif, State.Cue.Cue.Motif);
 		Lay(Held.Cue.Cue.BackdropLevel, State.Cue.Cue.BackdropLevel);
 		Lay(Held.Cue.Cue.Laser, State.Cue.Cue.Laser);
-		Lay(Held.Cue.Cue.Gel, State.Cue.Cue.Gel);
+		LayColor(Held.Cue.Cue.Gel, Presets, State.Palette, State.Cue.Cue.Gel);
 		Lay(Held.Cue.Level, State.Cue.Level);
 		Lay(Held.Cue.Beat, State.Cue.Beat);
 		// A cue levelled by hand has no beat to be marked for.
@@ -367,6 +413,10 @@ namespace Perihelion::Mirrors
 		Lay(Held.Screens.MotifLevel, State.Screens.MotifLevel);
 		Lay(Held.Screens.BackdropLevel, State.Screens.BackdropLevel);
 		Lay(Held.Screens.WallLevel, State.Screens.WallLevel);
+		State.Screens.Primary = State.Palette.Primary;
+		State.Screens.Secondary = State.Palette.Secondary;
+		LayColor(Held.Screens.Primary, Presets, State.Palette, State.Screens.Primary);
+		LayColor(Held.Screens.Secondary, Presets, State.Palette, State.Screens.Secondary);
 
 		LayOver(Held.Effects.Flames, State.Effects.Flames, State.Clock.Seconds);
 		LayOver(Held.Effects.Sparks, State.Effects.Sparks, State.Clock.Seconds);
@@ -403,7 +453,7 @@ namespace Perihelion::Mirrors
 		}
 	}
 
-	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture)
+	void LayOver(const FPerihelionFixtureParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FFixtureState& Fixture)
 	{
 		[[maybe_unused]] const auto& [Pan, Tilt, MoveSpeed, Dimmer, Shutter, ShutterMode, StrobeRate, Cyan, Magenta, Yellow, Cto, ColorWheel, Zoom, FocusDistance, Iris, LightFrost, HeavyFrost, RotatingGobo, RotatingGoboAngle, RotatingGoboSpeed, StaticGobo,
 			StaticGoboSpeed, AnimationWheel, AnimationWheelSpeed, Prism, PrismAngle, PrismSpeed, Framing, FramingRotation, AnimationWheelAngle, PrismInsertion, Flashed] = Fixture;
@@ -415,6 +465,15 @@ namespace Perihelion::Mirrors
 		Lay(Held.Shutter, Fixture.Shutter);
 		Lay(Held.ShutterMode, Fixture.ShutterMode);
 		Lay(Held.StrobeRate, Fixture.StrobeRate);
+
+		if (Held.Color)
+		{
+			const FixtureColor::FFilters Flags = FixtureColor::FiltersFor(Presets.ColorOf(*Held.Color, Palette), Personalities::Profile);
+			Fixture.Cyan = Flags.Cyan;
+			Fixture.Magenta = Flags.Magenta;
+			Fixture.Yellow = Flags.Yellow;
+		}
+
 		Lay(Held.Cyan, Fixture.Cyan);
 		Lay(Held.Magenta, Fixture.Magenta);
 		Lay(Held.Yellow, Fixture.Yellow);
@@ -453,7 +512,7 @@ namespace Perihelion::Mirrors
 		Lay(Held.Travel, Truss.Travel);
 	}
 
-	void LayOver(const FPerihelionLaserParameters& Held, FLaserState& Laser)
+	void LayOver(const FPerihelionLaserParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FLaserState& Laser)
 	{
 		[[maybe_unused]] const auto& [Pattern, Beams, Pan, Tilt, Width, Height, Roll, Fill, Phase, Color, Level] = Laser;
 		Lay(Held.Pattern, Laser.Pattern);
@@ -465,18 +524,18 @@ namespace Perihelion::Mirrors
 		Lay(Held.Roll, Laser.Roll);
 		Lay(Held.Fill, Laser.Fill);
 		Lay(Held.Phase, Laser.Phase);
-		Lay(Held.Color, Laser.Color);
+		LayColor(Held.Color, Presets, Palette, Laser.Color);
 		Lay(Held.Level, Laser.Level);
 	}
 
-	void LayOver(const FPerihelionStrobeParameters& Held, FStrobeState& Strobe)
+	void LayOver(const FPerihelionStrobeParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FStrobeState& Strobe)
 	{
 		// The last two are the desk's: how long the flashes have run, and what the limit on flicker lets pass.
 		[[maybe_unused]] const auto& [Intensity, Plates, Color, Segments, Mode, Rate, FlashSeconds, TailSeconds, SpreadAlong, SpreadAcross, Density, SinceStart, Flashed] = Strobe;
 
 		Lay(Held.Intensity, Strobe.Intensity);
 		Lay(Held.Plates, Strobe.Plates);
-		Lay(Held.Color, Strobe.Color);
+		LayColor(Held.Color, Presets, Palette, Strobe.Color);
 		Lay(Held.Segments, Strobe.Segments);
 		Lay(Held.Mode, Strobe.Mode);
 		Lay(Held.Rate, Strobe.Rate);
@@ -487,14 +546,14 @@ namespace Perihelion::Mirrors
 		Lay(Held.Density, Strobe.Density);
 	}
 
-	void LayOver(const FPerihelionPixelLineParameters& Held, FPixelTubeState& Tube)
+	void LayOver(const FPerihelionPixelLineParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FPixelTubeState& Tube)
 	{
 		// The last two are the desk's: how long what travels has, and what the limit on flicker lets pass.
 		[[maybe_unused]] const auto& [Level, Color, SecondColor, Source, Length, Spacing, Speed, Tail, SinceStart, Passed] = Tube;
 
 		Lay(Held.Level, Tube.Level);
-		Lay(Held.Color, Tube.Color);
-		Lay(Held.SecondColor, Tube.SecondColor);
+		LayColor(Held.Color, Presets, Palette, Tube.Color);
+		LayColor(Held.SecondColor, Presets, Palette, Tube.SecondColor);
 		Lay(Held.Source, Tube.Source);
 		Lay(Held.Length, Tube.Length);
 		Lay(Held.Spacing, Tube.Spacing);

@@ -42,7 +42,7 @@ const UNREADABLE_STRUCTS: readonly Unreadable[] = [
     failure: cppUnreadable({
       file: COMMAND_STRUCTS_FILE,
       found: 'the type FPerihelionLaserParameters',
-      sought: 'a number, a bool, a colour, an enum or a struct of the stage at SetLasers.Command.Lasers[].Parameters',
+      sought: 'a number, a bool, a text, an enum or a struct of the stage at SetLasers.Command.Lasers[].Parameters',
     }),
   },
   {
@@ -54,7 +54,7 @@ const UNREADABLE_STRUCTS: readonly Unreadable[] = [
     failure: cppUnreadable({
       file: COMMAND_STRUCTS_FILE,
       found: 'the type FVector2D',
-      sought: 'a number, a bool, a colour, an enum or a struct of the stage at SetLasers.Command.Lasers[].Parameters.Fill',
+      sought: 'a number, a bool, a text, an enum or a struct of the stage at SetLasers.Command.Lasers[].Parameters.Fill',
     }),
   },
 ];

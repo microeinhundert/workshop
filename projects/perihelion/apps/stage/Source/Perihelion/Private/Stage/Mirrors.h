@@ -7,6 +7,7 @@
 #include "PerihelionStrobeParameters.h"
 #include "PerihelionTrussParameters.h"
 #include "ShowFrame.h"
+#include "Stage/ColorPresets.h"
 
 /**
  * Between the Remote Control commands and the show model they mirror field for field: holding a command's fields in the
@@ -48,6 +49,31 @@ namespace Perihelion::Mirrors
 	void Hold(FPerihelionPixelLineParameters& Held, const FPerihelionPixelLineParameters& Command);
 
 	/**
+	 * Gives the show's held colours that follow a preset the desk removed the colour it had last, as their own.
+	 */
+	void Harden(FPerihelionShowParameters& Held, const FPerihelionColorPreset& Removed);
+
+	/**
+	 * Gives a head's held colour that, where it follows the removed preset.
+	 */
+	void Harden(FPerihelionFixtureParameters& Held, const FPerihelionColorPreset& Removed);
+
+	/**
+	 * Gives a laser projector's held colour that, where it follows the removed preset.
+	 */
+	void Harden(FPerihelionLaserParameters& Held, const FPerihelionColorPreset& Removed);
+
+	/**
+	 * Gives a strobe's held colour that, where it follows the removed preset.
+	 */
+	void Harden(FPerihelionStrobeParameters& Held, const FPerihelionColorPreset& Removed);
+
+	/**
+	 * Gives the held colours of a tube of a pixel line that, where they follow the removed preset.
+	 */
+	void Harden(FPerihelionPixelLineParameters& Held, const FPerihelionColorPreset& Removed);
+
+	/**
 	 * Whether any field of the show's state is held.
 	 */
 	bool IsHeld(const FPerihelionShowParameters& Held);
@@ -78,14 +104,15 @@ namespace Perihelion::Mirrors
 	bool IsHeld(const FPerihelionPixelLineParameters& Held);
 
 	/**
-	 * Writes the held fields over the show's state; an effect fired at a held start runs on the state's show time.
+	 * Writes the held fields over the show's state; an effect fired at a held start runs on the state's show time. A
+	 * held palette that names the key or the accent takes the state's own, and every other colour the held palette's.
 	 */
-	void LayOver(const FPerihelionShowParameters& Held, FShowState& State);
+	void LayOver(const FPerihelionShowParameters& Held, const FColorPresets& Presets, FShowState& State);
 
 	/**
-	 * Writes the held channels over a head's.
+	 * Writes the held channels over a head's, a held colour as its flags beneath the held flags.
 	 */
-	void LayOver(const FPerihelionFixtureParameters& Held, FFixtureState& Fixture);
+	void LayOver(const FPerihelionFixtureParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FFixtureState& Fixture);
 
 	/**
 	 * Writes the held fields over a truss's.
@@ -95,15 +122,15 @@ namespace Perihelion::Mirrors
 	/**
 	 * Writes the held fields over a laser projector's look.
 	 */
-	void LayOver(const FPerihelionLaserParameters& Held, FLaserState& Laser);
+	void LayOver(const FPerihelionLaserParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FLaserState& Laser);
 
 	/**
 	 * Writes the held fields over a strobe.
 	 */
-	void LayOver(const FPerihelionStrobeParameters& Held, FStrobeState& Strobe);
+	void LayOver(const FPerihelionStrobeParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FStrobeState& Strobe);
 
 	/**
 	 * Writes the held fields over a tube of a pixel line.
 	 */
-	void LayOver(const FPerihelionPixelLineParameters& Held, FPixelTubeState& Tube);
+	void LayOver(const FPerihelionPixelLineParameters& Held, const FColorPresets& Presets, const FShowPalette& Palette, FPixelTubeState& Tube);
 }

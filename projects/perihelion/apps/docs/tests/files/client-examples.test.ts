@@ -8,12 +8,14 @@ import { Array, Effect, FileSystem, Layer, Option, Ref, Schema } from 'effect';
 import { aimAHead } from '#examples/client/aim-a-head.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
 import { flyABatten } from '#examples/client/fly-a-batten.ts';
+import { followAPreset } from '#examples/client/follow-a-preset.ts';
 import { followATrack } from '#examples/client/follow-a-track.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
 import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
 import { softenTheFlashes } from '#examples/client/soften-the-flashes.ts';
+import { storeAColour } from '#examples/client/store-a-colour.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
 
 /**
@@ -123,6 +125,14 @@ const TABS = [
   {
     example: Effect.asVoid(redRails),
     file: 'lights/red-rails.json',
+  },
+  {
+    example: Effect.asVoid(storeAColour),
+    file: 'requests/set-color-presets.json',
+  },
+  {
+    example: Effect.asVoid(followAPreset),
+    file: 'lights/follow-a-preset.json',
   },
   {
     example: laserFan,

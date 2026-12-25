@@ -183,7 +183,7 @@ layer(NodeServices.layer, {
 
       const expected = yield* readJson(
         '{"Command": {"Lasers": [{"Index": 2, "Parameters": {"Beams": {"Beams": 12}, "Pan": {"Pan": -10}, "Tilt": {"Tilt": 5}, "Width": {"Width": 40}, "Height": {"Height": 8}, ' +
-          '"Roll": {"Roll": 90}, "Fill": {"Fill": 0.25}, "Phase": {"Phase": -45}, "Color": {"Color": {"R": 0, "G": 1, "B": 0.5, "A": 1}}}}]}}',
+          '"Roll": {"Roll": 90}, "Fill": {"Fill": 0.25}, "Phase": {"Phase": -45}, "Color": {"Color": {"R": 0, "G": 1, "B": 0.5}}}}]}}',
       );
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetLasers', expected)]);

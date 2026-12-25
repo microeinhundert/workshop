@@ -9,7 +9,8 @@ import { bracketedAt, callsOf, type Dictionary, groupsOf, partsOf, requireBody }
 /**
  * A field of a command the stage's guard declares in `CommandRanges.cpp`, by its path from the function's name
  * (`SetFixtures.Command.Fixtures[].Parameters.Pan`): one ranged from its lowest to its highest value, one that takes
- * any finite number (the stage wraps it), a head's index within the group its entry names, or one refused.
+ * any finite number (the stage wraps it), a head's index within the group its entry names, a colour preset's name, or
+ * one refused.
  */
 export type Declared =
   | {
@@ -19,7 +20,7 @@ export type Declared =
       readonly path: string;
     }
   | {
-      readonly kind: 'group-index' | 'refused' | 'wrapped';
+      readonly kind: 'group-index' | 'preset-name' | 'refused' | 'wrapped';
       readonly path: string;
     };
 
@@ -38,6 +39,7 @@ const DECLARATIONS: readonly Declaration[] = [
   { kind: 'ranged', maker: 'Ranged' },
   { kind: 'wrapped', maker: 'Wrapped' },
   { kind: 'group-index', maker: 'GroupIndex' },
+  { kind: 'preset-name', maker: 'PresetName' },
   { kind: 'refused', maker: 'Refused' },
 ];
 
@@ -114,7 +116,7 @@ const requireRanged = (paths: readonly string[], call: readonly string[], resolv
 };
 
 /**
- * The declarations of one call of `Wrapped`, `GroupIndex` or `Refused`.
+ * The declarations of one call of `Wrapped`, `GroupIndex`, `PresetName` or `Refused`.
  */
 const unrangedAt = (paths: readonly string[], kind: Exclude<Declared['kind'], 'ranged'>) => {
   return Array.map(paths, (path): Declared => {
@@ -134,7 +136,7 @@ const requireCall = ({ kind }: Declaration, call: readonly string[], scope: Scop
       Match.when('ranged', () => {
         return requireRanged(paths, call, scope.resolve);
       }),
-      Match.when(Match.is('wrapped', 'group-index', 'refused'), (unranged) => {
+      Match.when(Match.is('wrapped', 'group-index', 'preset-name', 'refused'), (unranged) => {
         return Result.succeed(unrangedAt(paths, unranged));
       }),
       Match.exhaustive,

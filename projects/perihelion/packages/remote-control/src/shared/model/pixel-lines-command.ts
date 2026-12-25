@@ -1,8 +1,8 @@
 import { Array, Number, Schema } from 'effect';
 
 import { Level } from '#src/shared/model/desk-measures.ts';
-import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between } from '#src/shared/model/measure-range.ts';
+import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
  * How many pixel lines hang under the roof, 0 at house left to 6 at house right.
@@ -46,7 +46,7 @@ export const RunnerSpeed = Schema.Finite.check(between(-60, 60)).pipe(Schema.bra
  * runs along it.
  */
 export const PixelLineParameters = Schema.Struct({
-  color: LightColour.annotate({
+  color: StageColour.annotate({
     description: 'Its colour, and the colour of a runner and of a wave’s crests.',
   }).pipe(Schema.optionalKey),
   length: PatternMetres.annotate({
@@ -55,7 +55,7 @@ export const PixelLineParameters = Schema.Struct({
   level: Level.annotate({
     description: 'How bright it is: 0 is dark, 1 is the pixels’ full light, which fills the hall. 0.03 reads as a clear line.',
   }).pipe(Schema.optionalKey),
-  secondColor: LightColour.annotate({
+  secondColor: StageColour.annotate({
     description: 'The colour of a `Wave`’s troughs and of what lies between two runners.',
   }).pipe(Schema.optionalKey),
   source: PixelLineSource.annotate({

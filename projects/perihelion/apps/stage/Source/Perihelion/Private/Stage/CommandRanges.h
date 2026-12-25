@@ -6,10 +6,10 @@
 #include "Misc/TVariant.h"
 
 /**
- * The bounds of every number the stage's Remote Control functions take, in one table: Remote Control's guard refuses a
- * call with a number outside its field's bounds, and the desk takes what the guard let through as it is. A field is
- * named by the pattern of its path, the function, its parameter and the fields down to it, an array's entries as `[]`:
- * `SetFixtures.Command.Fixtures[].Parameters.Pan`.
+ * The bounds of every number and name the stage's Remote Control functions take, in one table: Remote Control's guard
+ * refuses a call with a value outside its field's bounds, and the desk takes what the guard let through as it is. A
+ * field is named by the pattern of its path, the function, its parameter and the fields down to it, an array's entries
+ * as `[]`: `SetFixtures.Command.Fixtures[].Parameters.Pan`.
  *
  * The patterns are strings, not metadata on the structs' properties, by decision (#2403): a bound is computed from the
  * stage's own numbers (a head's personality, the Score's counts), which a property's `ClampMin`/`ClampMax` metadata, a
@@ -64,6 +64,43 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
+	 * What a field that names a colour preset does with it, which decides the names it takes.
+	 */
+	enum class EPresetUse : uint8
+	{
+		/**
+		 * A colour follows it: any the desk holds, the palette's two among them.
+		 */
+		Follows,
+
+		/**
+		 * It is stored: any well-formed name but the palette's two.
+		 */
+		Stores,
+
+		/**
+		 * It is removed: one the Director stored.
+		 */
+		Removes,
+	};
+
+	/**
+	 * The bound of a field that names a colour preset.
+	 */
+	struct FPresetName
+	{
+		/**
+		 * What the field does with the preset.
+		 */
+		EPresetUse Use = EPresetUse::Follows;
+	};
+
+	/**
+	 * What a field may take.
+	 */
+	using FBound = TVariant<FRange, FWrapped, FGroupIndex, FRefused, FPresetName>;
+
+	/**
 	 * What the table declares for a field.
 	 */
 	struct FDeclared
@@ -76,7 +113,7 @@ namespace Perihelion::CommandRanges
 		/**
 		 * The field's bound.
 		 */
-		TVariant<FRange, FWrapped, FGroupIndex, FRefused> Bound;
+		FBound Bound;
 	};
 
 	/**

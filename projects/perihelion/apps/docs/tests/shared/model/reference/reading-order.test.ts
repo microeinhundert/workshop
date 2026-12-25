@@ -41,7 +41,9 @@ const UNPLACED: StageField = {
   fallback: Option.none(),
   isRepeated: false,
   name: 'unplaced',
-  value: StageValue.Text(),
+  value: StageValue.Text({
+    pattern: Option.none(),
+  }),
   wireName: 'Unplaced',
 };
 

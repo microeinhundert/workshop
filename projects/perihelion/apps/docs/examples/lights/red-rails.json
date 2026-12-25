@@ -9,7 +9,7 @@
           "Parameters": {
             "Dimmer": { "Dimmer": 1 },
             "Zoom": { "Zoom": 10 },
-            "Color": { "Color": { "R": 1, "G": 0, "B": 0, "A": 1 } }
+            "Color": { "Color": { "R": 1, "G": 0, "B": 0 } }
           }
         }
       ]

@@ -11,7 +11,7 @@ import { requireConstant, requireDefinitions, type StageSources } from '#tests/h
 import { requireCommandNumbers } from '#tests/helpers/cpp-fields.ts';
 import { type Dictionary, requireEnumNames } from '#tests/helpers/cpp-text.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
-import { wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
+import { isWireText, wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
 import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
 
 /**
@@ -128,7 +128,7 @@ const listed = (values: readonly (number | string)[]) => {
 };
 
 /**
- * What the client writes at a path: a range, any number, or no field.
+ * What the client writes at a path: a range, any number, a text, or no field.
  */
 const writtenAt = (path: string) => {
   const field = Array.findFirst(wireNumbers(WIRE), (number) => {
@@ -136,7 +136,13 @@ const writtenAt = (path: string) => {
   });
 
   return Option.match(field, {
-    onNone: Function.constant('no field'),
+    onNone: () => {
+      if (isWireText(WIRE, path)) {
+        return 'a text';
+      }
+
+      return 'no field';
+    },
     onSome: ({ range }) => {
       return rangeWorded(range);
     },
@@ -153,6 +159,7 @@ const declaredAs = (declared: Declared) => {
       'group-index': () => {
         return worded(0, Number.POSITIVE_INFINITY);
       },
+      'preset-name': Function.constant('a text'),
       ranged: ({ highest, lowest }) => {
         return worded(lowest, highest);
       },
@@ -167,7 +174,7 @@ const declaredAs = (declared: Declared) => {
  * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, a field
  * the client bounds that the guard does not declare, which it would refuse where the stage takes any number, and a
  * node of the client the check cannot read. A colour's channels are declared fields like any other (`R`, `G` and `B`
- * 0 to 1, `A` any number), which the client bounds on the wire as the colour does.
+ * 0 to 1), and so is the preset it follows, a text.
  *
  * Not compared: what the guard bounds outside its table, in `RemoteControlGuard.cpp` itself: an integer field's type
  * limits (a byte's 0 to 255, an `int32`'s), how many framing blades a command lists (`FramingBladeCount`), and a

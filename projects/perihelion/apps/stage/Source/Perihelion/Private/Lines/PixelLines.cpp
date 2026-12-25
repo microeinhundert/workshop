@@ -245,7 +245,7 @@ namespace Perihelion::PixelLines
 			Screens.WallLevel = FScreenState().WallLevel;
 			const double Brightness = FMath::Min(OpeningPicture * FExposureRides::ScreenBrightness(Screens), 1.0);
 
-			return (Show.Palette.Primary + Show.Palette.Secondary) * static_cast<float>(0.5 * Brightness);
+			return (Screens.Primary + Screens.Secondary) * static_cast<float>(0.5 * Brightness);
 		}
 	}
 

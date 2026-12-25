@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 
 #include "Flash.h"
+#include "PerihelionColorPreset.h"
 #include "PerihelionControlSource.h"
 #include "Views.h"
 
@@ -151,6 +152,12 @@ struct PERIHELION_API FPerihelionStageState
 	 */
 	UPROPERTY()
 	bool bIsFlashWarningGiven = true;
+
+	/**
+	 * Every preset a colour may name: the palette's `Key` and `Accent` as they stand, then those the Director stored.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionColorPreset> ColorPresets;
 
 	/**
 	 * Whether two states report the same, field for field.

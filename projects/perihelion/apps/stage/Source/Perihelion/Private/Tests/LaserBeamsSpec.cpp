@@ -183,7 +183,7 @@ static FPerihelionLasers OneBeam(const int32 Projector, const FVector2D& Aim)
 	Parameters.Height = 0.0;
 	Parameters.Pan = Aim.X;
 	Parameters.Tilt = Aim.Y;
-	Parameters.Color = FLinearColor::Green;
+	Parameters.Color = FPerihelionColor::Hard(FLinearColor::Green);
 
 	return Command;
 }

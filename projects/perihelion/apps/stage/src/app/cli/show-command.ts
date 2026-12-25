@@ -1,4 +1,4 @@
-import { ActIndex, Beat, ClockTempo, ConfettiPieces, JetMask, Level, LightColour, ScreenLook, ScreenMotif, ShowSeconds } from '@microeinhundert/perihelion-remote-control';
+import { ActIndex, Beat, ClockTempo, ConfettiPieces, JetMask, Level, ScreenLook, ScreenMotif, ShowSeconds, StageColour } from '@microeinhundert/perihelion-remote-control';
 import { Array, Effect, Option, Record, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -43,8 +43,8 @@ const ShowFlags = Schema.Struct({
   ),
   palette: Schema.OptionFromOptionalKey(
     Schema.Struct({
-      primary: given(LightColour),
-      secondary: given(LightColour),
+      primary: given(StageColour),
+      secondary: given(StageColour),
     }),
   ),
   screens: Schema.OptionFromOptionalKey(
@@ -53,6 +53,8 @@ const ShowFlags = Schema.Struct({
       look: given(ScreenLook),
       motif: given(ScreenMotif),
       motifLevel: given(Level),
+      primary: given(StageColour),
+      secondary: given(StageColour),
       wallLevel: given(Level),
     }),
   ),
@@ -96,8 +98,10 @@ interface ShowFlagValues extends ConnectionFlags {
   readonly look: Option.Option<ScreenLook>;
   readonly motif: Option.Option<ScreenMotif>;
   readonly motifLevel: Option.Option<Level>;
-  readonly primary: Option.Option<LightColour>;
-  readonly secondary: Option.Option<LightColour>;
+  readonly primary: Option.Option<StageColour>;
+  readonly screenPrimary: Option.Option<StageColour>;
+  readonly screenSecondary: Option.Option<StageColour>;
+  readonly secondary: Option.Option<StageColour>;
   readonly smokeBedAt: Option.Option<ShowSeconds>;
   readonly smokeColumnsAt: Option.Option<ShowSeconds>;
   readonly sparksAt: Option.Option<ShowSeconds>;
@@ -154,6 +158,8 @@ const showOf = (flags: ShowFlagValues): typeof ShowFlags.Type => {
       look: flags.look,
       motif: flags.motif,
       motifLevel: flags.motifLevel,
+      primary: flags.screenPrimary,
+      secondary: flags.screenSecondary,
       wallLevel: flags.wallLevel,
     }),
   };
@@ -200,6 +206,8 @@ export const showCommand = Command.make(
     motif: wordFlag('motif', ScreenMotif.literals).pipe(Flag.optional, Flag.withDescription('The LED wall’s graphic over the look')),
     motifLevel: schemaFlag(Primitive.Finite, 'motif-level', Level).pipe(Flag.optional, Flag.withDescription('How strongly the graphic shows, 0 to 1')),
     primary: colourFlag('primary', 'The key colour: the apron, the Rails, the screens’ highlights'),
+    screenPrimary: colourFlag('screen-primary', 'The LED wall’s highlights, the key colour where not given'),
+    screenSecondary: colourFlag('screen-secondary', 'The LED wall’s depths, the accent colour where not given'),
     secondary: colourFlag('secondary', 'The accent colour: the rear truss, the ladders, the back row, the screens’ depths'),
     smokeBedAt: firedAtFlag('smoke-bed-at', 'smoke machines upstage and in the wings'),
     smokeColumnsAt: firedAtFlag('smoke-columns-at', 'smoke machines along the stage lip'),

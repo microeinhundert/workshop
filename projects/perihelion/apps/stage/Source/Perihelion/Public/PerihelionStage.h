@@ -6,6 +6,8 @@
 
 #include "PerihelionAnswer.h"
 #include "PerihelionApi.h"
+#include "PerihelionColorPresetRemoval.h"
+#include "PerihelionColorPresets.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionFlashes.h"
 #include "PerihelionLasers.h"
@@ -31,6 +33,7 @@ class UPerihelionStagePart;
 
 namespace Perihelion
 {
+	class FColorPresets;
 	class FDesk;
 	class FFlashWarningHost;
 	class FStateSubscriptions;
@@ -56,7 +59,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 7;
+	static constexpr int32 ApiVersion = 8;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -66,6 +69,11 @@ public:
 	 * from then on.
 	 */
 	void ShowAgain();
+
+	/**
+	 * The colour presets the desk holds, by which the guard knows the names a colour may follow.
+	 */
+	const Perihelion::FColorPresets& ColorPresets() const;
 
 	/** Lets every part build itself from the Generator's assets. */
 	void OnConstruction(const FTransform& Transform) override;
@@ -128,6 +136,18 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionAnswer SetPixelLines(const FPerihelionPixelLines& Command);
+
+	/**
+	 * Stores colours under names, which every colour of a command may follow.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetColorPresets(const FPerihelionColorPresets& Command);
+
+	/**
+	 * Removes stored colours by their names; what followed one keeps the colour it had.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void RemoveColorPresets(const FPerihelionColorPresetRemoval& Command);
 
 	/**
 	 * Sets whether the stage softens its flashes, which it keeps for its viewer's next session, and whether that viewer

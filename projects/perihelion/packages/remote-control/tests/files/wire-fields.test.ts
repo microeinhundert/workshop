@@ -105,6 +105,10 @@ describe('The client’s side of the drift check', () => {
         path: 'Probe.Command.Value[0]',
         range: Option.none(),
       },
+      {
+        kind: 'text',
+        path: 'Probe.Command.Value[1]',
+      },
     ]);
   });
 

@@ -17,12 +17,15 @@ export interface StageWord {
 }
 
 /**
- * What a field takes: a colour of four channels; a group of fields; a list of values, at most so many where it is
- * bounded; a number with the ends of its range, each none where it is open, and the steps it goes in, none where it
- * takes any number between them; a yes or no; a text; or one of a few words.
+ * What a field takes: a colour, by its channels alone or also by the preset it follows; a group of fields; a list of
+ * values, at most so many where it is bounded; a number with the ends of its range, each none where it is open, and the
+ * steps it goes in, none where it takes any number between them; a yes or no; a text, with the pattern it matches where
+ * it has one; or one of a few words.
  */
 export type StageValue = Data.TaggedEnum<{
-  readonly Colour: { readonly [Key in never]: never };
+  readonly Colour: {
+    readonly mayFollowPreset: boolean;
+  };
   readonly Group: {
     readonly fields: readonly StageField[];
   };
@@ -37,7 +40,9 @@ export type StageValue = Data.TaggedEnum<{
     readonly step: Option.Option<number>;
   };
   readonly Switch: { readonly [Key in never]: never };
-  readonly Text: { readonly [Key in never]: never };
+  readonly Text: {
+    readonly pattern: Option.Option<string>;
+  };
   readonly Words: {
     readonly words: readonly StageWord[];
   };

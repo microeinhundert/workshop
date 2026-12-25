@@ -4,8 +4,9 @@ import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
-import { WireFlashes, WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireColourPresetRemoval, WireColourPresets, WireFlashes, WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
+import { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
@@ -148,6 +149,26 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     takes: Option.some({
       client: PixelLinesCommand,
       wire: WirePixelLines,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Stores colours under names. A colour of any command may follow one by its name, and changes with it.',
+    name: 'SetColorPresets',
+    operation: 'setColourPresets',
+    takes: Option.some({
+      client: ColourPresetsCommand,
+      wire: WireColourPresets,
+    }),
+  },
+  {
+    answers: Option.none(),
+    description: 'Removes stored colours by their names. What followed one keeps the colour it had last.',
+    name: 'RemoveColorPresets',
+    operation: 'removeColourPresets',
+    takes: Option.some({
+      client: ColourPresetRemoval,
+      wire: WireColourPresetRemoval,
     }),
   },
   {

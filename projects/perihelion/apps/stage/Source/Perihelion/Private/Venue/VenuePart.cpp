@@ -160,7 +160,7 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 
 	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what
 	// they show.
-	const FScreenPicture Picture{Frame.Show.Clock.Seconds, Frame.Show.Screens, Frame.Show.Palette.Primary, Frame.Show.Palette.Secondary};
+	const FScreenPicture Picture{Frame.Show.Clock.Seconds, Frame.Show.Screens};
 
 	if (!PictureShown.IsSet() || !(*PictureShown == Picture))
 	{
@@ -187,5 +187,5 @@ bool UPerihelionVenuePart::FScreenPicture::operator==(const FScreenPicture& Othe
 	const FScreenState& B = Other.Screens;
 
 	return Seconds == Other.Seconds && A.Look == B.Look && A.NextLook == B.NextLook && A.ActCross == B.ActCross && A.Motif == B.Motif && A.MotifLevel == B.MotifLevel && A.BackdropLevel == B.BackdropLevel && A.WallLevel == B.WallLevel &&
-		   Primary == Other.Primary && Secondary == Other.Secondary;
+		   A.Primary == B.Primary && A.Secondary == B.Secondary;
 }

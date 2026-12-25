@@ -48,7 +48,7 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
     return Effect.gen(function* () {
       const html = yield* servedText('docs/');
 
-      assert.includeMembers([...referencedUrls(html)], Array.map(['docs/lights/presets', 'docs/lights/selection-rules', 'docs/lights/phasers', 'docs/visuals/screen-content'], below));
+      assert.includeMembers([...referencedUrls(html)], Array.map(['docs/lights/selection-rules', 'docs/lights/phasers', 'docs/visuals/screen-content'], below));
     });
   });
 

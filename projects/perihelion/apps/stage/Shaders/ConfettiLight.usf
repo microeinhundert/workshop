@@ -70,14 +70,9 @@ SamplerState WrapSampler;
 float4 ShowScalars[5];
 
 /**
- * The act's key colour.
+ * The show's colours, in `ShowParameters::Vectors`' order.
  */
-float4 ShowPrimary;
-
-/**
- * Its accent colour.
- */
-float4 ShowSecondary;
+float4 ShowVectors[4];
 
 /**
  * A full white of the screens at their master level, nits.
@@ -98,7 +93,7 @@ void Screens(uint Index : SV_DispatchThreadID)
 
 	const FConfettiRegion Region = Regions[Index];
 	const float2 Size = float2(Region.Wide, Region.Area / Region.Wide);
-	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, Size, Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowPrimary, ShowSecondary))), 0.0);
+	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, Size, Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowVectors))), 0.0);
 }
 
 /**

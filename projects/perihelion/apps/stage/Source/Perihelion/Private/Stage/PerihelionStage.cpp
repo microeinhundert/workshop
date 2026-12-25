@@ -333,6 +333,16 @@ FPerihelionAnswer APerihelionStage::SetPixelLines(const FPerihelionPixelLines& C
 	return {Desk->SetPixelLines(Command)};
 }
 
+FPerihelionAnswer APerihelionStage::SetColorPresets(const FPerihelionColorPresets& Command)
+{
+	return {Desk->SetColorPresets(Command)};
+}
+
+void APerihelionStage::RemoveColorPresets(const FPerihelionColorPresetRemoval& Command)
+{
+	Desk->RemoveColorPresets(Command);
+}
+
 void APerihelionStage::SetFlashes(const FPerihelionFlashes& Command)
 {
 	Desk->SetFlashes(Command);
@@ -380,6 +390,11 @@ FPerihelionStageState APerihelionStage::GetState() const
 FPerihelionApi APerihelionStage::GetApi() const
 {
 	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage}};
+}
+
+const Perihelion::FColorPresets& APerihelionStage::ColorPresets() const
+{
+	return Desk->ColorPresets();
 }
 
 void APerihelionStage::ShowAgain()

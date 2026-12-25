@@ -202,7 +202,7 @@ void FStrobeFieldPartSpec::Define()
 		Row.Row = 2;
 		Row.Parameters.Mode = EPerihelionStrobeMode::Steady;
 		Row.Parameters.Plates = 1.0;
-		Row.Parameters.Color = FLinearColor::Red;
+		Row.Parameters.Color = FPerihelionColor::Hard(FLinearColor::Red);
 		Stage->SetStrobes(Command);
 		Show(20.0);
 

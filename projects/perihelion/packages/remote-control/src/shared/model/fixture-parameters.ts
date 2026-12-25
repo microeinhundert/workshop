@@ -17,7 +17,7 @@ import {
   StrobeRate,
   TiltDegrees,
 } from '#src/shared/model/head-measures.ts';
-import { LightColour } from '#src/shared/model/light-colour.ts';
+import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
  * How many framing blades a moving head has, clockwise from the top as it looks down its beam.
@@ -72,7 +72,7 @@ export const FixtureParameters = Schema.Struct({
   animationWheelSpeed: AnimationRotationSpeed.annotate({
     description: 'The animation wheel’s rotation, degrees a second.',
   }).pipe(Schema.optionalKey),
-  color: LightColour.annotate({
+  color: StageColour.annotate({
     description: 'A colour the Desk turns into the cyan, magenta and yellow flags that make its hue and saturation. A flag set beside it wins. The brightness stays the Dimmer’s.',
   }).pipe(Schema.optionalKey),
   colorWheel: ColourWheelSlot.annotate({

@@ -16,7 +16,7 @@ layer(NodeServices.layer, {
       const session = yield* sessionQuotes;
       const stretch = yield* againstStage(['set-pixel-lines', '--line', '3', '--from', '20', '--to', '40', '--level', '0.2', '--color', '0,0.4,1'], 200, PLAYED_AS_ASKED);
       const whole = yield* againstStage(['set-pixel-lines', '--source', 'runner', '--speed', '-50', '--second-color', '0,0,0'], 200, FLICKER_LIMITED);
-      const everyLine = yield* readJson('{"Command": {"Lines": [{"Parameters": {"Source": {"Source": "Runner"}, "Speed": {"Speed": -50}, "SecondColor": {"SecondColor": {"R": 0, "G": 0, "B": 0, "A": 1}}}}]}}');
+      const everyLine = yield* readJson('{"Command": {"Lines": [{"Parameters": {"Source": {"Source": "Runner"}, "Speed": {"Speed": -50}, "SecondColor": {"SecondColor": {"R": 0, "G": 0, "B": 0}}}}]}}');
 
       assert.deepStrictEqual(stretch.bodies, [stageCallOf('SetPixelLines', session.setPixelLines)]);
       assert.deepStrictEqual(whole.bodies, [stageCallOf('SetPixelLines', everyLine)]);

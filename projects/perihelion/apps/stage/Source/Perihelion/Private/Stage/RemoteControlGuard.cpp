@@ -1,5 +1,6 @@
 #include "Stage/RemoteControlGuard.h"
 
+#include "Algo/AllOf.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
 #include "HttpServerRequest.h"
@@ -17,10 +18,12 @@
 #include "UObject/EnumProperty.h"
 #include "UObject/UnrealType.h"
 
+#include "PerihelionColor.h"
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionLaserBank.h"
 #include "PerihelionStage.h"
 #include "ShowFrame.h"
+#include "Stage/ColorPresets.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/StageLog.h"
 
@@ -148,13 +151,13 @@ namespace Perihelion::RemoteControlGuard
 			return {MoveTemp(Message), {}};
 		}
 
-		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern);
+		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FColorPresets& Presets);
 
 		/**
 		 * Why an object may not stand for a struct: a key that names no field, or a field's value that may not stand
 		 * for it.
 		 */
-		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern, const FColorPresets& Presets)
 		{
 			for (const FJsonEntry& Entry : Object.Values)
 			{
@@ -166,7 +169,7 @@ namespace Perihelion::RemoteControlGuard
 					return Refused(Path + TEXT(".") + Key, FString::Printf(TEXT(" is no field of %s."), *Struct.GetName()));
 				}
 
-				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName()))
+				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName(), Presets))
 				{
 					return Refusal;
 				}
@@ -176,42 +179,79 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
-		 * Why a colour may not be taken: each channel is R, G, B or A, a finite number within the bound its pattern
-		 * declares (`CommandRanges`, `<colour's pattern>.R`).
+		 * Why a colour whose fields are each well formed may not be taken: it names a preset beside channels of its
+		 * own.
 		 */
-		TOptional<FRefusal> RefusalOfColor(const FJsonObject& Color, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfColor(const FJsonObject& Color, const FString& Path)
 		{
-			for (const FJsonEntry& Channel : Color.Values)
+			if (Color.HasField(TEXT("Preset")) && Color.Values.Num() > 1)
 			{
-				const FString Key(*Channel.Key);
-				double Number = 0.0;
+				return Refused(Path + TEXT(".Preset"), TEXT(" is not read beside R, G or B: a colour follows a preset or gives its own channels."));
+			}
 
-				if (!Key.Equals(TEXT("R"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("G"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("B"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("A"), ESearchCase::IgnoreCase))
-				{
-					return Refused(Path + TEXT(".") + Key, TEXT(" is no channel of a colour: R, G, B and A are."));
-				}
+			return {};
+		}
 
-				const FString ChannelPath = Path + TEXT(".") + Key.ToUpper();
+		/**
+		 * Whether a character is a letter a name may hold: one of the 26 of the English alphabet, large or small.
+		 */
+		bool IsNameLetter(const TCHAR Character)
+		{
+			return (Character >= TEXT('A') && Character <= TEXT('Z')) || (Character >= TEXT('a') && Character <= TEXT('z'));
+		}
 
-				if (Channel.Value->Type != EJson::Number || !Channel.Value->TryGetNumber(Number) || !FMath::IsFinite(Number))
-				{
-					return Refused(ChannelPath, FString::Printf(TEXT(" is %s, not a finite number."), KindOf(*Channel.Value)));
-				}
+		/**
+		 * Whether a character may stand in a name after its first.
+		 */
+		bool IsNameCharacter(const TCHAR Character)
+		{
+			return IsNameLetter(Character) || (Character >= TEXT('0') && Character <= TEXT('9')) || Character == TEXT(' ') || Character == TEXT('-') || Character == TEXT('_');
+		}
 
-				const FString ChannelPattern = Pattern + TEXT(".") + Key.ToUpper();
-				const CommandRanges::FDeclared* const Declared = CommandRanges::Find(ChannelPattern);
+		/**
+		 * Whether a text may name a colour preset: a letter, then letters, digits, spaces, `-` and `_`, as many
+		 * characters as a name has at most.
+		 */
+		bool IsPresetName(const FString& Name)
+		{
+			return !Name.IsEmpty() && Name.Len() <= FColorPresets::LongestName && IsNameLetter(Name[0]) && Algo::AllOf(FStringView(Name), IsNameCharacter);
+		}
 
-				if (!Declared)
-				{
-					return Refused(ChannelPath, FString::Printf(TEXT(" has no declared range (%s), so the stage takes none of it."), *ChannelPattern));
-				}
+		/**
+		 * Why a value may not name a colour preset for what its field does with it.
+		 */
+		TOptional<FRefusal> RefusalOfPresetName(const FJsonValue& Value, const FString& Path, const FString& Pattern, const FColorPresets& Presets)
+		{
+			FString Name;
 
-				const CommandRanges::FRange* const Range = Declared->Bound.TryGet<CommandRanges::FRange>();
+			if (Value.Type != EJson::String || !Value.TryGetString(Name))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not a preset's name."), KindOf(Value)));
+			}
 
-				if (Range && (Number < Range->Lowest || Number > Range->Highest))
-				{
-					return Refused(ChannelPath, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g."), Number, Range->Lowest, Range->Highest));
-				}
+			if (!IsPresetName(Name))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is no name of a preset: a letter, then letters, digits, spaces, - and _, %d characters at most."), FColorPresets::LongestName));
+			}
+
+			const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern);
+			const CommandRanges::FPresetName* const Bound = Declared ? Declared->Bound.TryGet<CommandRanges::FPresetName>() : nullptr;
+
+			if (!Bound)
+			{
+				return Refused(Path, FString::Printf(TEXT(" has no declared use of a name (%s), so the stage takes none of it."), *Pattern));
+			}
+
+			const bool bIsPalette = FColorPresets::IsPalette(Name);
+
+			if (bIsPalette && Bound->Use != CommandRanges::EPresetUse::Follows)
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, which follows the palette: SetShow programs it."), *Name));
+			}
+
+			if (Bound->Use != CommandRanges::EPresetUse::Stores && !bIsPalette && !Presets.IsStored(Name))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, and the desk holds no preset of that name."), *Name));
 			}
 
 			return {};
@@ -273,7 +313,7 @@ namespace Perihelion::RemoteControlGuard
 		/**
 		 * Why a value may not stand for an optional field: it is neither empty nor the field's value under its name.
 		 */
-		TOptional<FRefusal> RefusalOfOptional(const FOptionalProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfOptional(const FOptionalProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FColorPresets& Presets)
 		{
 			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
 
@@ -295,13 +335,13 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Key));
 			}
 
-			return RefusalOfValue(*Field.GetValueProperty(), *Held.Value, Path, Pattern);
+			return RefusalOfValue(*Field.GetValueProperty(), *Held.Value, Path, Pattern, Presets);
 		}
 
 		/**
 		 * Why a value may not stand for an array: it is none, or one of its entries may not stand for the array's kind.
 		 */
-		TOptional<FRefusal> RefusalOfArray(const FArrayProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfArray(const FArrayProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FColorPresets& Presets)
 		{
 			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
 
@@ -312,7 +352,7 @@ namespace Perihelion::RemoteControlGuard
 
 			for (int32 Index = 0; Index < Entries->Num(); ++Index)
 			{
-				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field.Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]")))
+				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field.Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]"), Presets))
 				{
 					return Refusal;
 				}
@@ -324,7 +364,7 @@ namespace Perihelion::RemoteControlGuard
 		/**
 		 * Why a value may not stand for a struct: it is no object, or not one of the struct's.
 		 */
-		TOptional<FRefusal> RefusalOfStruct(const FStructProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfStruct(const FStructProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FColorPresets& Presets)
 		{
 			const TSharedPtr<FJsonObject>* Object = nullptr;
 
@@ -333,7 +373,12 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(Path, FString::Printf(TEXT(" is %s, not an object."), KindOf(Value)));
 			}
 
-			return Field.Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path, Pattern) : RefusalOfObject(*Field.Struct, **Object, Path, Pattern);
+			if (TOptional<FRefusal> Refusal = RefusalOfObject(*Field.Struct, **Object, Path, Pattern, Presets))
+			{
+				return Refusal;
+			}
+
+			return Field.Struct == FPerihelionColor::StaticStruct() ? RefusalOfColor(**Object, Path) : TOptional<FRefusal>();
 		}
 
 		/**
@@ -355,21 +400,21 @@ namespace Perihelion::RemoteControlGuard
 		/**
 		 * Why a JSON value may not stand for a field, naming the field by its path.
 		 */
-		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FColorPresets& Presets)
 		{
 			if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
 			{
-				return RefusalOfOptional(*Optional, Value, Path, Pattern);
+				return RefusalOfOptional(*Optional, Value, Path, Pattern, Presets);
 			}
 
 			if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
 			{
-				return RefusalOfArray(*Array, Value, Path, Pattern);
+				return RefusalOfArray(*Array, Value, Path, Pattern, Presets);
 			}
 
 			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
 			{
-				return RefusalOfStruct(*Struct, Value, Path, Pattern);
+				return RefusalOfStruct(*Struct, Value, Path, Pattern, Presets);
 			}
 
 			if (const UEnum* const Enum = EnumOf(Field))
@@ -385,6 +430,11 @@ namespace Perihelion::RemoteControlGuard
 			if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field))
 			{
 				return RefusalOfNumber(*Numeric, Value, Path, Pattern);
+			}
+
+			if (Field.IsA<FStrProperty>())
+			{
+				return RefusalOfPresetName(Value, Path, Pattern, Presets);
 			}
 
 			return Refused(Path, TEXT(" is a field the stage takes no value for."));
@@ -683,6 +733,52 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * Why a `SetColorPresets` command may not reach the desk, checked after the field checks: an entry lacks its
+		 * name or its colour, or the desk would hold more presets than it can.
+		 */
+		TOptional<FRefusal> RefusalOfColorPresets(const FJsonObject& Parameters, const FColorPresets& Presets)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Presets"), Entries))
+			{
+				return {};
+			}
+
+			TSet<FString> Added;
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>& Fields = (*Entries)[Entry]->AsObject();
+				const FString EntryPath = FString::Printf(TEXT("Command.Presets[%d]"), Entry);
+				FString Name;
+
+				if (!Fields->TryGetStringField(TEXT("Name"), Name))
+				{
+					return Refused(EntryPath, TEXT(" gives no Name to store its colour under."));
+				}
+
+				if (!Fields->HasField(TEXT("Color")))
+				{
+					return Refused(EntryPath, FString::Printf(TEXT(" gives no Color to store under %s."), *Name));
+				}
+
+				if (!Presets.IsStored(Name))
+				{
+					Added.Add(Name);
+				}
+
+				if (Presets.Num() + Added.Num() > FColorPresets::MostStored)
+				{
+					return Refused(EntryPath, FString::Printf(TEXT(" is one preset more than the desk holds, %d."), FColorPresets::MostStored));
+				}
+			}
+
+			return {};
+		}
+
+		/**
 		 * Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its
 		 * parameters may not reach it.
 		 */
@@ -712,7 +808,7 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(TEXT("parameters is not an object."));
 			}
 
-			return RefusalOf(*Function, **Parameters);
+			return RefusalOf(*Function, **Parameters, CastChecked<APerihelionStage>(Object)->ColorPresets());
 		}
 
 		/**
@@ -861,7 +957,7 @@ namespace Perihelion::RemoteControlGuard
 		return bIsCall ? RefusalOfCall(*Request) : RefusalOfProperty(*Request);
 	}
 
-	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
+	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters, const FColorPresets& Presets)
 	{
 		for (const FJsonEntry& Entry : Parameters.Values)
 		{
@@ -873,7 +969,7 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(Key, FString::Printf(TEXT(" is no parameter of %s."), *Function.GetName()));
 			}
 
-			if (TOptional<FRefusal> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName()))
+			if (TOptional<FRefusal> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName(), Presets))
 			{
 				return Refusal;
 			}
@@ -897,6 +993,11 @@ namespace Perihelion::RemoteControlGuard
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetPixelLines))
 		{
 			return RefusalOfPixelLineEntries(Parameters);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetColorPresets))
+		{
+			return RefusalOfColorPresets(Parameters, Presets);
 		}
 
 		return {};

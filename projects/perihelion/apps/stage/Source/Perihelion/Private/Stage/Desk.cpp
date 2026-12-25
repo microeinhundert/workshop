@@ -148,6 +148,26 @@ namespace Perihelion
 		return IsFlickerLimited();
 	}
 
+	bool FDesk::SetColorPresets(const FPerihelionColorPresets& Command)
+	{
+		Programmer.Store(Command);
+		Retarget();
+		++Changes;
+
+		return IsFlickerLimited();
+	}
+
+	void FDesk::RemoveColorPresets(const FPerihelionColorPresetRemoval& Command)
+	{
+		Programmer.Remove(Command);
+		++Changes;
+	}
+
+	const FColorPresets& FDesk::ColorPresets() const
+	{
+		return Programmer.ColorPresets();
+	}
+
 	void FDesk::SetFlashes(const FPerihelionFlashes& Command)
 	{
 		const bool bWasWarningGiven = bIsWarningGiven;
@@ -353,6 +373,7 @@ namespace Perihelion
 		State.FlashesHeldBack = Lights.HeldBack();
 		State.bAreFlashesSoftened = bAreFlashesSoftened;
 		State.bIsFlashWarningGiven = bIsWarningGiven;
+		State.ColorPresets = Programmer.ColorPresets().All(Shown.Show.Palette);
 
 		return State;
 	}

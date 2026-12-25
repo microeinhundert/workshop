@@ -15,12 +15,23 @@ const Words = Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Eff
 const Properties = Schema.Record(Schema.String, Schema.JsonObject).pipe(Schema.withDecodingDefaultKey(Effect.succeed({})));
 
 /**
+ * The nodes of a union's members, none where a node is no union.
+ */
+const Members = Schema.Array(Schema.JsonObject).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
+
+/**
+ * The type of a node, `union` for one that names none and gives its members' instead.
+ */
+const NodeType = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed('union')));
+
+/**
  * The keywords of a node of the client's schema, which are those its reference tells, beside the two every object has
  * (`additionalProperties`, which says of a record what its fields take, and is then not read, and `required`). A node
- * with any other is not read: an end of a range or a union passed over would be printed as if it were not there.
+ * with any other is not read: an end of a range passed over would be printed as if it were not there.
  */
 const ClientNodeSchema = Schema.Struct({
   additionalProperties: Schema.optionalKey(Schema.Boolean),
+  anyOf: Members,
   default: Schema.optionalKey(Schema.Json),
   description: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))),
   enum: Words,
@@ -31,9 +42,10 @@ const ClientNodeSchema = Schema.Struct({
   maxItems: Schema.optionalKey(Schema.Finite),
   minimum: Schema.optionalKey(Schema.Finite),
   multipleOf: Schema.optionalKey(Schema.Finite),
+  pattern: Schema.optionalKey(Schema.String),
   properties: Properties,
   required: Schema.optionalKey(Schema.Json),
-  type: Schema.String,
+  type: NodeType,
 });
 
 /**
@@ -47,7 +59,7 @@ const WireNodeSchema = Schema.Struct({
   propertyNames: Schema.Struct({
     enum: Words,
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  type: Schema.String,
+  type: NodeType,
 });
 
 /**

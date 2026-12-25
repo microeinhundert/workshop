@@ -547,14 +547,9 @@ Texture2D Turbulence;
 float4 ShowScalars[5];
 
 /**
- * The act's key colour.
+ * The show's colours, in `ShowParameters::Vectors`' order.
  */
-float4 ShowPrimary;
-
-/**
- * Its accent colour.
- */
-float4 ShowSecondary;
+float4 ShowVectors[4];
 
 /**
  * A full white of the screens at their master level, nits.
@@ -568,7 +563,7 @@ float WhiteNits;
 void Screens(uint Index : SV_DispatchThreadID)
 {
 	const FSmokeRegion Region = Regions[Index];
-	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, float2(Region.Wide, Region.High), Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowPrimary, ShowSecondary))), 0.0);
+	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, float2(Region.Wide, Region.High), Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowVectors))), 0.0);
 }
 
 /**

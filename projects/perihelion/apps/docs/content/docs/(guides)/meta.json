@@ -13,6 +13,7 @@
     "lights/lasers",
     "lights/strobes",
     "lights/pixel-lines",
+    "lights/presets",
     "lights/flicker-limit",
     "lights/flash-warning",
     "lights/show",
@@ -31,7 +32,6 @@
     "---Help---",
     "troubleshooting",
     "---Not built yet---",
-    "lights/presets",
     "lights/selection-rules",
     "lights/phasers",
     "visuals/screen-content"

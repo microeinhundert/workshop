@@ -11,6 +11,11 @@ class FJsonObject;
 class UFunction;
 struct FHttpServerResponse;
 
+namespace Perihelion
+{
+	class FColorPresets;
+}
+
 /**
  * What Remote Control lets through to the stage, decided before the engine reads a request: a request preprocessor on
  * Remote Control's router, which every HTTP request, every request a WebSocket `http` message wraps and every entry of
@@ -25,8 +30,9 @@ struct FHttpServerResponse;
  * - a call of anything but one of the stage actor's own functions on the stage actor;
  * - a call whose parameters hold a field the function does not take, an optional field as a bare value, a value of the
  *   wrong kind, an enumerator the enum does not name, a fraction for an integer, a number that is not finite, or a
- *   number outside the range `CommandRanges` declares for its field, and a `SetFixtures` entry whose index lies past
- *   its group's last head. The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`.
+ *   number outside the range `CommandRanges` declares for its field, a colour preset the desk does not hold, and a
+ *   `SetFixtures` entry whose index lies past its group's last head. The answer names the field by its path:
+ *   `Command.Fixtures[3].Parameters.Pan`.
  *
  * At its start it also empties the engine's own list of functions any client may call
  * (`URemoteControlSettings::AllowedRemoteFunctionCalls`, filled in its constructor with functions of `AActor` and
@@ -61,9 +67,9 @@ namespace Perihelion::RemoteControlGuard
 
 	/**
 	 * Why the parameters of a call of a function of the stage actor may not reach it, naming the field; none where they
-	 * may.
+	 * may. A colour may name the presets the desk holds.
 	 */
-	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters);
+	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters, const FColorPresets& Presets);
 
 	/**
 	 * The body of the 403 a refusal answers with: Remote Control's own `errorMessage`, and `field` where the refusal

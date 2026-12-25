@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "SceneViewExtension.h"
 
+#include "ShowParameters.h"
 #include "Smoke/SmokeFrame.h"
 
 class FTextureRenderTargetResource;
@@ -41,14 +42,9 @@ namespace Perihelion::SmokeAir
 		TArray<float> ShowScalars;
 
 		/**
-		 * The act's key colour.
+		 * The show's colours, in the order of `ShowParameters::Vectors`.
 		 */
-		FLinearColor Primary = FLinearColor::Black;
-
-		/**
-		 * Its accent colour.
-		 */
-		FLinearColor Secondary = FLinearColor::Black;
+		TStaticArray<FLinearColor, ShowParameters::VectorCount> ShowVectors{InPlace, FLinearColor::Black};
 
 		/**
 		 * A full white of the screens at their master level, nits.

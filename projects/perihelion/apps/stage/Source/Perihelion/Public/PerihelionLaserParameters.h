@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionColor.h"
 #include "PerihelionLaserPattern.h"
 
 #include "PerihelionLaserParameters.generated.h"
@@ -74,11 +75,10 @@ struct PERIHELION_API FPerihelionLaserParameters
 	TOptional<double> Phase;
 
 	/**
-	 * The colour: each channel the modulation of the projector's red, green or blue diode line, 0 to 1; alpha is
-	 * ignored.
+	 * The colour: each channel the modulation of the projector's red, green or blue diode line, 0 to 1.
 	 */
 	UPROPERTY()
-	TOptional<FLinearColor> Color;
+	TOptional<FPerihelionColor> Color;
 
 	/**
 	 * The output, 0 to 1.

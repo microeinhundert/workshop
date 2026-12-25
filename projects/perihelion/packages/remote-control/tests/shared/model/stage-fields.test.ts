@@ -3,9 +3,10 @@ import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Option, Schema } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireColour } from '#src/shared/api/stage-wire.ts';
+import { WireColour, WireLightColour } from '#src/shared/api/stage-wire.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between } from '#src/shared/model/measure-range.ts';
+import { StageColour } from '#src/shared/model/stage-colour.ts';
 import { StageFieldUnnamed } from '#src/shared/model/stage-field-failures.ts';
 import { StageValue } from '#src/shared/model/stage-field.ts';
 import { requireStageFields } from '#src/shared/model/stage-fields.ts';
@@ -83,10 +84,12 @@ describe('requireStageFields', () => {
     );
   });
 
-  it('reads a yes or no by its C++ name, words with the stage’s for each, a colour, a text, a list with its most and a group', () => {
+  it('reads a yes or no by its C++ name, words with the stage’s for each, a colour with and without a preset, a text with and without a pattern, a list with its most and a group', () => {
     const client = Schema.Struct({
       blades: Schema.Array(Share).check(Schema.isMaxLength(4)),
+      code: Schema.String.check(Schema.isPattern(/^[A-Z]+$/u)),
       colour: LightColour,
+      gel: StageColour,
       isOpen: Schema.Boolean,
       look: Schema.Struct({
         mode: Schema.Literals(['slow-fade', 'cut']).annotate({
@@ -99,7 +102,9 @@ describe('requireStageFields', () => {
     const wire = Schema.Struct({
       bIsOpen: Schema.Boolean,
       Blades: Schema.Array(Share).check(Schema.isMaxLength(4)),
-      Colour: WireColour,
+      Code: Schema.String,
+      Colour: WireLightColour,
+      Gel: WireColour,
       Look: Schema.Struct({
         Mode: Schema.Literals(['SlowFade', 'Cut']),
       }),
@@ -129,9 +134,27 @@ describe('requireStageFields', () => {
         },
         {
           ...undescribed,
+          name: 'code',
+          value: StageValue.Text({
+            pattern: Option.some('^[A-Z]+$'),
+          }),
+          wireName: 'Code',
+        },
+        {
+          ...undescribed,
           name: 'colour',
-          value: StageValue.Colour(),
+          value: StageValue.Colour({
+            mayFollowPreset: false,
+          }),
           wireName: 'Colour',
+        },
+        {
+          ...undescribed,
+          name: 'gel',
+          value: StageValue.Colour({
+            mayFollowPreset: true,
+          }),
+          wireName: 'Gel',
         },
         {
           ...undescribed,
@@ -169,7 +192,9 @@ describe('requireStageFields', () => {
         {
           ...undescribed,
           name: 'title',
-          value: StageValue.Text(),
+          value: StageValue.Text({
+            pattern: Option.none(),
+          }),
           wireName: 'Title',
         },
       ],

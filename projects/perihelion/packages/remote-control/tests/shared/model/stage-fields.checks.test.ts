@@ -49,6 +49,17 @@ describe('requireStageFields on the checks of a field', () => {
       what: 'one of two kinds of value',
     },
     {
+      schema: Schema.Union([
+        Schema.Struct({
+          beat: Schema.Finite,
+        }),
+        Schema.Struct({
+          bar: Schema.Finite,
+        }),
+      ]),
+      what: 'one of two objects that are no colour',
+    },
+    {
       schema: Schema.Array(Schema.Finite).check(Schema.isMinLength(1)),
       what: 'a list with a least length',
     },

@@ -28,7 +28,23 @@ npm run unreal:remote -- set-show --look rings --motif ripple --motif-level 0.8 
 - `Motif` is the graphic over it, and `MotifLevel` how strongly it shows.
 - `BackdropLevel` is what is left of the look under the graphic.
 
-The screens take their colours from the palette, so [change the palette](/docs/lights/show#play-another-act-in-another-colour) to change theirs. [The reference](/docs/reference/set-show#values-of-look) says what each look and graphic draws.
+[The reference](/docs/reference/set-show#values-of-look) says what each look and graphic draws.
+
+## Give the wall its own colours
+
+The screens take their colours from the palette, so [change the palette](/docs/lights/show#play-another-act-in-another-colour) and theirs change too. To colour the LED wall apart from the lights, program `Primary` for its highlights and `Secondary` for its depths in the `Screens` group:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --screen-primary 0,0.6,1 --screen-secondary Accent
+```
+
+Each takes channels or a [colour preset](/docs/lights/presets). `Key` and `Accent` are the palette's two colours, so this swaps them on the wall alone:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --screen-primary Accent --screen-secondary Key
+```
+
+The ribbons and the LED strips stay on the palette.
 
 ## Set the brightness
 

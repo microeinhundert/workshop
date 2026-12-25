@@ -1,52 +1,76 @@
-import { Function, Schema, SchemaTransformation, Struct } from 'effect';
+import { Function, Schema, Struct } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { ColourPreset, ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import { LaserCue } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
+import { PresetColour } from '#src/shared/model/stage-colour.ts';
 import { StageState } from '#src/shared/model/stage-state.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
 /**
- * An `FLinearColor` as Remote Control writes it, opaque, each of red, green and blue bounded on the wire as the colour
- * bounds it (0 to 1, the bound the stage declares for `R`, `G` and `B`): the stage reads alpha and ignores it, so the
- * client writes 1 and reads none.
+ * `FPerihelionColorValue`, a colour by its own channels.
  */
-export const WireColour = Schema.Struct({
-  alpha: Schema.Finite,
-  blue: LightColour.fields.blue,
-  green: LightColour.fields.green,
-  red: LightColour.fields.red,
-}).pipe(
+export const WireLightColour = LightColour.pipe(
   Schema.encodeKeys({
-    alpha: 'A',
     blue: 'B',
     green: 'G',
     red: 'R',
   }),
-  Schema.decodeTo(
-    Schema.toType(LightColour),
-    SchemaTransformation.transform({
-      decode: (wire) => {
-        return {
-          blue: wire.blue,
-          green: wire.green,
-          red: wire.red,
-        };
-      },
-      encode: (colour) => {
-        return {
-          ...colour,
-          alpha: 1,
-        };
-      },
+);
+
+/**
+ * `FPerihelionColor`, a colour by its own channels or by the preset it follows; the stage refuses one that gives both.
+ */
+export const WireColour = Schema.Union([
+  WireLightColour,
+  PresetColour.pipe(
+    Schema.encodeKeys({
+      preset: 'Preset',
     }),
   ),
+]);
+
+/**
+ * `FPerihelionColorPreset`, a colour under a name.
+ */
+const WireColourPreset = ColourPreset.mapFields(
+  Struct.evolve({
+    color: Function.constant(WireLightColour),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    color: 'Color',
+    name: 'Name',
+  }),
+);
+
+/**
+ * `FPerihelionColorPresets`, the command of `SetColorPresets`.
+ */
+export const WireColourPresets = ColourPresetsCommand.mapFields(
+  Struct.evolve({
+    presets: Function.constant(Schema.Array(WireColourPreset)),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    presets: 'Presets',
+  }),
+);
+
+/**
+ * `FPerihelionColorPresetRemoval`, the command of `RemoveColorPresets`.
+ */
+export const WireColourPresetRemoval = ColourPresetRemoval.pipe(
+  Schema.encodeKeys({
+    names: 'Names',
+  }),
 );
 
 /**
@@ -125,7 +149,7 @@ export const WireFlashes = FlashesCommand.mapFields(
 );
 
 /**
- * `FPerihelionAnswer`, what `SetShow`, `SetFixtures`, `SetStrobes` and `SetPixelLines` answer.
+ * `FPerihelionAnswer`, what `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines` and `SetColorPresets` answer.
  */
 export const WireStageAnswer = StageAnswer.pipe(
   Schema.encodeKeys({
@@ -148,6 +172,7 @@ export const WireStageApi = StageApi.pipe(
  */
 export const WireStageState = StageState.mapFields(
   Struct.evolve({
+    colorPresets: Function.constant(Schema.Array(WireColourPreset)),
     controlSource: Function.constant(WireControlSource),
     fixturesSource: Function.constant(WireControlSource),
     lasersSource: Function.constant(WireControlSource),
@@ -162,6 +187,7 @@ export const WireStageState = StageState.mapFields(
     act: 'Act',
     areFlashesSoftened: 'bAreFlashesSoftened',
     beat: 'Beat',
+    colorPresets: 'ColorPresets',
     controlSource: 'ControlSource',
     fixturesSource: 'FixturesSource',
     flashesHeldBack: 'FlashesHeldBack',

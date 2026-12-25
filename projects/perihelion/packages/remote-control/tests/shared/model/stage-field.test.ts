@@ -19,7 +19,7 @@ const fieldOf = (wireName: string, value: StageValue): StageField => {
 
 describe('placedFields', () => {
   it('places every field at its path, a list’s elements by [], each before the ones it holds', () => {
-    const level = fieldOf('Level', StageValue.Text());
+    const level = fieldOf('Level', StageValue.Switch());
 
     const look = fieldOf(
       'Look',

@@ -1,8 +1,8 @@
 import { Predicate, Schema } from 'effect';
 
 import { Degrees, Level } from '#src/shared/model/desk-measures.ts';
-import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between } from '#src/shared/model/measure-range.ts';
+import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
  * How many laser projectors the Rig carries, 0 to 25: the low pair, the wing pair and the upper pair, each left before
@@ -55,7 +55,7 @@ export const LaserParameters = Schema.Struct({
   beams: LaserBeamCount.annotate({
     description: 'How many separate beams the figure is drawn as, spread evenly along it. 0 scans it whole: a line is then a sheet of light and a circle a tunnel.',
   }).pipe(Schema.optionalKey),
-  color: LightColour.annotate({
+  color: StageColour.annotate({
     description: 'The colour: each channel drives the projector’s red, green or blue diode. At the same power green looks five times as bright as red.',
   }).pipe(Schema.optionalKey),
   fill: Level.annotate({

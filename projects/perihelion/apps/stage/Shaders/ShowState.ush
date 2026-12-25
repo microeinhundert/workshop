@@ -116,13 +116,23 @@ struct FPerihelionShow
 	 * The act's accent colour, linear.
 	 */
 	float3 Secondary;
+
+	/**
+	 * The colour of the LED wall's highlights, linear: the act's key colour unless the desk gives the wall its own.
+	 */
+	float3 ScreenPrimary;
+
+	/**
+	 * The colour of its depths, linear: the act's accent colour unless the desk gives the wall its own.
+	 */
+	float3 ScreenSecondary;
 };
 
 /**
  * The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
  */
 FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float PhraseBeat, float Act, float CueLevel, float ScreenLook, float NextScreenLook, float ActCross, float ScreenMotif, float MotifLevel, float BackdropLevel, float FlameLevel,
-	float FlameAge, float WallLevel, float Mist, float Haze, float Smoke, float4 Primary, float4 Secondary)
+	float FlameAge, float WallLevel, float Mist, float Haze, float Smoke, float4 Primary, float4 Secondary, float4 ScreenPrimary, float4 ScreenSecondary)
 {
 	FPerihelionShow Show;
 	Show.Time = Time;
@@ -145,14 +155,16 @@ FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float Ph
 	Show.Smoke = Smoke;
 	Show.Primary = Primary.rgb;
 	Show.Secondary = Secondary.rgb;
+	Show.ScreenPrimary = ScreenPrimary.rgb;
+	Show.ScreenSecondary = ScreenSecondary.rgb;
 	return Show;
 }
 
 /**
- * The show from its scalars packed four to a vector, in the same order, as a compute pass takes them.
+ * The show from its scalars packed four to a vector and its vectors, in the same order, as a compute pass takes them.
  */
-FPerihelionShow PerihelionShowOf(float4 Scalars[5], float4 Primary, float4 Secondary)
+FPerihelionShow PerihelionShowOf(float4 Scalars[5], float4 Vectors[4])
 {
 	return PerihelionMakeShow(Scalars[0].x, Scalars[0].y, Scalars[0].z, Scalars[0].w, Scalars[1].x, Scalars[1].y, Scalars[1].z, Scalars[1].w, Scalars[2].x, Scalars[2].y, Scalars[2].z, Scalars[2].w, Scalars[3].x, Scalars[3].y, Scalars[3].z, Scalars[3].w,
-		Scalars[4].x, Scalars[4].y, Primary, Secondary);
+		Scalars[4].x, Scalars[4].y, Vectors[0], Vectors[1], Vectors[2], Vectors[3]);
 }

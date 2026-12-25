@@ -9,6 +9,7 @@
 
 #include "Confetti/ConfettiLight.h"
 #include "ConfettiCatchUp.h"
+#include "ShowParameters.h"
 
 class FTextureRenderTargetResource;
 
@@ -100,14 +101,9 @@ namespace Perihelion
 		TArray<float> ShowScalars;
 
 		/**
-		 * The act's key colour.
+		 * The show's colours, in the order of `ShowParameters::Vectors`.
 		 */
-		FLinearColor Primary = FLinearColor::White;
-
-		/**
-		 * Its accent colour.
-		 */
-		FLinearColor Secondary = FLinearColor::White;
+		TStaticArray<FLinearColor, ShowParameters::VectorCount> ShowVectors{InPlace, FLinearColor::White};
 
 		/**
 		 * A full white of the screens at their master level, nits.

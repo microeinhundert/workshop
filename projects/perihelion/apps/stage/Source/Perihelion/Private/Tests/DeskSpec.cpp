@@ -2,6 +2,7 @@
 
 #include "FixtureAim.h"
 #include "FixtureColor.h"
+#include "PixelLines.h"
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
@@ -61,6 +62,65 @@ namespace
 		Fixture.Parameters = Parameters;
 
 		return Fixture;
+	}
+
+	/**
+	 * The command that stores one colour under a name.
+	 */
+	FPerihelionColorPresets Stored(const FString& Name, const FLinearColor& Color)
+	{
+		FPerihelionColorPreset Preset;
+		Preset.Name = Name;
+		Preset.Color.Take(Color);
+
+		return {{Preset}};
+	}
+
+	/**
+	 * Whether a head's flags are what makes a colour.
+	 */
+	bool HasFlagsOf(const Perihelion::FFixtureState& Fixture, const FLinearColor& Color)
+	{
+		const Perihelion::FixtureColor::FFilters Flags = Perihelion::FixtureColor::FiltersFor(Color, Perihelion::Personalities::Profile);
+
+		return Fixture.Cyan == Flags.Cyan && Fixture.Magenta == Flags.Magenta && Fixture.Yellow == Flags.Yellow;
+	}
+
+	/**
+	 * Programs head 1, the first laser projector, the first strobe, the first stretch of pixel lines and the wall's
+	 * highlights to follow a preset.
+	 */
+	void PointAt(Perihelion::FDesk& Desk, const FString& Preset)
+	{
+		const FPerihelionColor Color = FPerihelionColor::Following(Preset);
+		FPerihelionFixtureParameters Head;
+		Head.Color = Color;
+		Desk.SetFixtures({{FixtureById(1, Head)}});
+		FPerihelionLaser Laser;
+		Laser.Index = 0;
+		Laser.Parameters.Color = Color;
+		Desk.SetLasers({{Laser}});
+		FPerihelionStrobe Strobe;
+		Strobe.Index = 0;
+		Strobe.Parameters.Color = Color;
+		Desk.SetStrobes({{Strobe}});
+		FPerihelionPixelLine Line;
+		Line.Parameters.Color = Color;
+		Desk.SetPixelLines({{Line}});
+		FPerihelionShowParameters Show;
+		Show.Screens.Primary = Color;
+		Desk.SetShow(Show);
+	}
+
+	/**
+	 * Whether all that `PointAt` programs shows a colour in the desk's next frame.
+	 */
+	bool AllShow(const Perihelion::FDesk& Desk, const FLinearColor& Color)
+	{
+		const Perihelion::FShowFrame Frame = Desk.Targets();
+		const int32 Tube = Perihelion::PixelLines::PlaceIn(0, Perihelion::PixelTubesPerLine / 2);
+
+		return HasFlagsOf(Frame.Fixtures[1], Color) && Frame.Lasers[0].Color.Equals(Color) && Frame.Strobes[0].Color.Equals(Color) && Frame.PixelTubes[Tube].Color.Equals(Color) && Frame.Show.Screens.Primary.Equals(Color);
 	}
 
 	/**
@@ -317,10 +377,10 @@ void FDeskSpec::Define()
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionShowParameters First;
 			First.Clock.Act = 5;
-			First.Palette.Primary = FLinearColor(1.0f, 0.5f, 0.0f, 0.2f);
+			First.Palette.Primary = FPerihelionColor::Hard(FLinearColor(1.0f, 0.5f, 0.0f, 0.2f));
 			Desk.SetShow(First);
 			FPerihelionShowParameters Second;
-			Second.Palette.Secondary = FLinearColor(0.0f, 0.0f, 1.0f, 1.0f);
+			Second.Palette.Secondary = FPerihelionColor::Hard(FLinearColor::Blue);
 			Desk.SetShow(Second);
 
 			const FShowFrame Frame = Desk.Targets();
@@ -449,7 +509,7 @@ void FDeskSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Color = FLinearColor(0.2f, 0.4f, 1.0f, 1.0f);
+			Parameters.Color = FPerihelionColor::Hard(FLinearColor(0.2f, 0.4f, 1.0f));
 			Desk.SetFixtures({{FixtureById(7, Parameters)}});
 			Desk.SetFixtures({{FixtureById(7, Dimmed(0.25))}});
 
@@ -575,7 +635,7 @@ void FDeskSpec::Define()
 		It(TEXT("holds a colour as the flags that make it, under any flag the same command sets"), [this]() {
 			FDesk Desk;
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Color = FLinearColor(1.0f, 0.5f, 0.25f);
+			Parameters.Color = FPerihelionColor::Hard(FLinearColor(1.0f, 0.5f, 0.25f));
 			Parameters.Yellow = 0.0;
 			Desk.SetFixtures({{FixtureById(1, Parameters)}});
 
@@ -585,6 +645,110 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("Cyan from the colour"), Fixture.Cyan, Flags.Cyan);
 			TestEqual(TEXT("Magenta from the colour"), Fixture.Magenta, Flags.Magenta);
 			TestEqual(TEXT("Yellow as set"), Fixture.Yellow, 0.0);
+		});
+	});
+
+	Describe(TEXT("colour presets"), [this]() {
+		It(TEXT("are followed by a head, a laser, a strobe, a pixel line and the wall, which show a preset's new colour without their command"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.25f, 0.5f)));
+			PointAt(Desk, TEXT("House"));
+
+			TestTrue(TEXT("The colour stored"), AllShow(Desk, FLinearColor(1.0f, 0.25f, 0.5f)));
+
+			Desk.SetColorPresets(Stored(TEXT("house"), FLinearColor(0.25f, 1.0f, 0.5f)));
+
+			TestTrue(TEXT("The new colour, its name in other capitals"), AllShow(Desk, FLinearColor(0.25f, 1.0f, 0.5f)));
+			TestEqual(TEXT("Presets stored"), Desk.ColorPresets().Num(), 1);
+		});
+
+		It(TEXT("leave the colour they had last where they are removed, for a later one of the name to leave alone"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.25f, 0.5f)));
+			PointAt(Desk, TEXT("House"));
+			Desk.RemoveColorPresets({{TEXT("House")}});
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Green));
+
+			TestTrue(TEXT("The colour removed"), AllShow(Desk, FLinearColor(1.0f, 0.25f, 0.5f)));
+		});
+
+		It(TEXT("outlive a release, which gives what followed them back to playback"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Green));
+			PointAt(Desk, TEXT("House"));
+			Desk.Release({});
+
+			TestTrue(TEXT("Still stored"), Desk.ColorPresets().IsStored(TEXT("House")));
+			TestTrue(TEXT("The head is playback's"), IsSame(Desk.Targets().Fixtures[1], Score::FrameAt(Moment).Fixtures[1]));
+			TestTrue(TEXT("The source is playback"), Desk.State().ControlSource == EPerihelionControlSource::Playback);
+		});
+
+		It(TEXT("hold the act's key and accent, which a head follows from act to act and under a programmed palette"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			PointAt(Desk, TEXT("Accent"));
+
+			TestTrue(TEXT("The second act's accent"), AllShow(Desk, Score::StateAt(Moment).Palette.Secondary));
+
+			Desk.SetTransport(HeldAt(Moment + 15.0));
+
+			TestTrue(TEXT("The third act's accent"), AllShow(Desk, Score::StateAt(Moment + 15.0).Palette.Secondary));
+
+			FPerihelionShowParameters Show;
+			Show.Palette.Secondary = FPerihelionColor::Hard(FLinearColor::Green);
+			Desk.SetShow(Show);
+
+			TestTrue(TEXT("The accent programmed"), AllShow(Desk, FLinearColor::Green));
+		});
+
+		It(TEXT("swap the palette's two where each names the other"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionShowParameters Show;
+			Show.Palette.Primary = FPerihelionColor::Following(TEXT("Accent"));
+			Show.Palette.Secondary = FPerihelionColor::Following(TEXT("Key"));
+			Desk.SetShow(Show);
+
+			const FShowPalette Playback = Score::StateAt(Moment).Palette;
+			const FShowPalette Shown = Desk.Targets().Show.Palette;
+
+			TestTrue(TEXT("The key is playback's accent"), Shown.Primary.Equals(Playback.Secondary));
+			TestTrue(TEXT("The accent is playback's key"), Shown.Secondary.Equals(Playback.Primary));
+		});
+
+		It(TEXT("are told with the state, the palette's two first"), [this]() {
+			FDesk Desk;
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Green));
+			Desk.SetColorPresets(Stored(TEXT("Aisle"), FLinearColor::Red));
+			TArray<FString> Names;
+
+			for (const FPerihelionColorPreset& Preset : Desk.State().ColorPresets)
+			{
+				Names.Add(Preset.Name);
+			}
+
+			TestEqual(TEXT("Names"), FString::Join(Names, TEXT(", ")), FString(TEXT("Key, Accent, House, Aisle")));
+			TestTrue(TEXT("The colour of one"), Desk.State().ColorPresets[2].Color.Linear().Equals(FLinearColor::Green));
+		});
+
+		It(TEXT("take the place of a flag set before them, under one set after"), [this]() {
+			FDesk Desk;
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.5f, 0.25f)));
+			FPerihelionFixtureParameters Yellow;
+			Yellow.Yellow = 0.0;
+			FPerihelionFixtureParameters House;
+			House.Color = FPerihelionColor::Following(TEXT("House"));
+			Desk.SetFixtures({{FixtureById(1, Yellow)}});
+			Desk.SetFixtures({{FixtureById(1, House)}});
+
+			TestTrue(TEXT("All three flags are the preset's"), HasFlagsOf(Desk.Targets().Fixtures[1], FLinearColor(1.0f, 0.5f, 0.25f)));
+
+			Desk.SetFixtures({{FixtureById(1, Yellow)}});
+
+			TestEqual(TEXT("The flag set after"), Desk.Targets().Fixtures[1].Yellow, 0.0);
 		});
 	});
 
@@ -639,7 +803,7 @@ void FDeskSpec::Define()
 			Laser.Parameters.Roll = 30.0;
 			Laser.Parameters.Fill = 0.5;
 			Laser.Parameters.Phase = 45.0;
-			Laser.Parameters.Color = FLinearColor(0.0f, 1.0f, 0.25f, 1.0f);
+			Laser.Parameters.Color = FPerihelionColor::Hard(FLinearColor(0.0f, 1.0f, 0.25f));
 			Laser.Parameters.Level = 0.6;
 			FPerihelionLaser Outside;
 			Outside.Index = LaserProjectorCount;

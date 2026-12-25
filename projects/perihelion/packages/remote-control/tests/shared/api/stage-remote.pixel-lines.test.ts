@@ -89,7 +89,7 @@ describe('Stage remote pixel line commands', () => {
 
       const expected = yield* readJson(`{"Command": {"Lines": [
         {"Parameters": {
-          "Level": {"Level": 0.03}, "Color": {"Color": {"R": 0.25, "G": 0, "B": 1, "A": 1}}, "SecondColor": {"SecondColor": {"R": 0, "G": 0, "B": 0, "A": 1}},
+          "Level": {"Level": 0.03}, "Color": {"Color": {"R": 0.25, "G": 0, "B": 1}}, "SecondColor": {"SecondColor": {"R": 0, "G": 0, "B": 0}},
           "Source": {"Source": "Runner"}, "Length": {"Length": 8}, "Spacing": {"Spacing": 24}, "Speed": {"Speed": -50}, "Tail": {"Tail": 0.5}
         }},
         {"Line": {"Line": 6}, "From": {"From": 0}, "To": {"To": 0.5}, "Parameters": {"Source": {"Source": "Screens"}}},

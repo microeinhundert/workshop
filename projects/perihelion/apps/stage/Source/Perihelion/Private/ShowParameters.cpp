@@ -155,18 +155,16 @@ namespace Perihelion::ShowParameters
 	void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State)
 	{
 		static const TStaticArray<FName, StateScalarCount> ScalarNames = NamesOf<StateScalarCount>(Scalars);
-		static const TStaticArray<FName, UE_ARRAY_COUNT(Vectors)> VectorNames = NamesOf<UE_ARRAY_COUNT(Vectors)>(Vectors);
+		static const TStaticArray<FName, VectorCount> VectorNames = NamesOf<VectorCount>(Vectors);
 
 		for (int32 Field = 0; Field < StateScalarCount; ++Field)
 		{
 			Collection.SetScalarParameterValue(ScalarNames[Field], static_cast<float>(ValueOf(Scalars[Field].Field, State)));
 		}
 
-		// In the order of `Vectors`.
-		const FLinearColor Colors[] = {State.Palette.Primary, State.Palette.Secondary};
-		static_assert(UE_ARRAY_COUNT(Colors) == UE_ARRAY_COUNT(Vectors), "Every vector field is written.");
+		const TStaticArray<FLinearColor, VectorCount> Colors = VectorsOf(State);
 
-		for (int32 Field = 0; Field < UE_ARRAY_COUNT(Colors); ++Field)
+		for (int32 Field = 0; Field < VectorCount; ++Field)
 		{
 			Collection.SetVectorParameterValue(VectorNames[Field], Colors[Field]);
 		}
@@ -198,6 +196,11 @@ namespace Perihelion::ShowParameters
 		static const FName Name = Smoke;
 
 		Collection.SetScalarParameterValue(Name, bHasSmoke ? 1.0f : 0.0f);
+	}
+
+	TStaticArray<FLinearColor, VectorCount> VectorsOf(const FShowState& State)
+	{
+		return {State.Palette.Primary, State.Palette.Secondary, State.Screens.Primary, State.Screens.Secondary};
 	}
 
 	TArray<float> ScalarsOf(const FShowState& State)

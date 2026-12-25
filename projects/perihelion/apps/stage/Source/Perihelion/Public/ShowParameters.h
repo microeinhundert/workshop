@@ -92,6 +92,16 @@ namespace Perihelion::ShowParameters
 	/** The act's accent colour, linear (`FShowPalette::Secondary`). */
 	inline constexpr const TCHAR* Secondary = TEXT("Secondary");
 
+	/**
+	 * The colour of the highlights of the LED wall's picture, linear (`FScreenState::Primary`).
+	 */
+	inline constexpr const TCHAR* ScreenPrimary = TEXT("ScreenPrimary");
+
+	/**
+	 * The colour of its depths, linear (`FScreenState::Secondary`).
+	 */
+	inline constexpr const TCHAR* ScreenSecondary = TEXT("ScreenSecondary");
+
 	/** The flame age while the flames do not burn: negative, so a material tests `FlameAge >= 0` (`PerihelionFlameAgeWhenOut` in `ShowState.ush`). */
 	inline constexpr double FlameAgeWhenOut = -1.0;
 
@@ -192,7 +202,12 @@ namespace Perihelion::ShowParameters
 	inline constexpr int32 HeldScalarCount = 4;
 
 	/** The vector fields, in the order the collection holds them. */
-	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
+	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary, ScreenPrimary, ScreenSecondary};
+
+	/**
+	 * How many vector fields there are.
+	 */
+	inline constexpr int32 VectorCount = UE_ARRAY_COUNT(Vectors);
 
 	/**
 	 * The show's parameter collection, to find once and keep in a property; null, with an error naming the asset, where
@@ -231,6 +246,11 @@ namespace Perihelion::ShowParameters
 	 * show: the held ones that no state has stand at their defaults.
 	 */
 	PERIHELION_API TArray<float> ScalarsOf(const FShowState& State);
+
+	/**
+	 * A show state's colours in the order of `Vectors`, for the materials and for a pass of the stage's own.
+	 */
+	PERIHELION_API TStaticArray<FLinearColor, VectorCount> VectorsOf(const FShowState& State);
 
 	/**
 	 * Has Lumen capture a screen's light again, so the hall's bounce follows the content the frame moved rather than trailing it by seconds; a screen's part calls it for each of its components

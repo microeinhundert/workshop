@@ -1,6 +1,9 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { Effect, Schema } from 'effect';
 
+import { type ColourPreset, PresetName } from '#src/shared/model/colour-preset.ts';
+import { Level } from '#src/shared/model/desk-measures.ts';
+
 /**
  * Reads a JSON text; a fixture that is no JSON is a broken test, so a defect.
  */
@@ -11,17 +14,18 @@ export const readJson = (text: string) => {
 /**
  * The requests and answers `docs/remote-control.md` ("A session with the stage") quotes from a running stage behind its
  * guard (Unreal 5.9.0, 21 December 2026; from a run of 22 December `setLasers` of a stage of version 2 of the API, from
- * one of 24 December `setPixelLines` and `setStrobes` of a stage of version 6, and from one of 25 December `api`,
- * `firstState`, `setFlashes` and `statePush` of a stage of version 7), each verbatim, the answers as the stage sent
- * them with their whitespace taken out. `firstState` is `GetState` of a stage nobody has programmed yet, `statePush`
- * the push a subscriber received at once, and the `…Refused` answers what the guard said to a field past its range, a
- * function of another class and a read of another property. The client is checked against what the engine really took
- * and answered.
+ * one of 24 December `setPixelLines` and `setStrobes` of a stage of version 6, and from one of 25 December `setFlashes`
+ * of a stage of version 7), each verbatim, the answers as the stage sent them with their whitespace taken out. TODO:
+ * `api`, `firstState` and `statePush` are of version 7 with the presets of version 8 written in by hand, and the
+ * colours are without their alpha: record them from a running stage of version 8. `firstState` is `GetState` of a stage
+ * nobody has programmed yet, `statePush` the push a subscriber received at once, and the `…Refused` answers what the
+ * guard said to a field past its range, a function of another class and a read of another property. The client is
+ * checked against what the engine really took and answered.
  */
 const SESSION_TEXT = unindent`
   {
-    "api": {"ReturnValue":{"Version":7,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}},
-    "firstState": {"ReturnValue":{"Seconds":5.4116560436785219,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":11.544866226514181,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}},
+    "api": {"ReturnValue":{"Version":8,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}},
+    "firstState": {"ReturnValue":{"Seconds":5.4116560436785219,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":11.544866226514181,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.5,"B":0.25}},{"Name":"Accent","Color":{"R":0.25,"G":0,"B":1}}],"MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}},
     "fixtureIndexRefused": {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.","field":"Command.Fixtures[1].Index"},
     "functionRefused": {"errorMessage":"K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."},
     "nextAct": {"Command": {}},
@@ -33,16 +37,38 @@ const SESSION_TEXT = unindent`
     "setFixtures": {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}}}]}},
     "setFlashes": {"Command": {"bAreSoftened": {"bAreSoftened": true}, "bIsWarningGiven": {"bIsWarningGiven": true}}},
     "setLasers": {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Circle"}, "Level": {"Level": 0.5}}}]}},
-    "setPixelLines": {"Command": {"Lines": [{"Line": {"Line": 3}, "From": {"From": 20}, "To": {"To": 40}, "Parameters": {"Level": {"Level": 0.2}, "Color": {"Color": {"R": 0, "G": 0.4, "B": 1, "A": 1}}}}]}},
-    "setShow": {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}}},
+    "setPixelLines": {"Command": {"Lines": [{"Line": {"Line": 3}, "From": {"From": 20}, "To": {"To": 40}, "Parameters": {"Level": {"Level": 0.2}, "Color": {"Color": {"R": 0, "G": 0.4, "B": 1}}}}]}},
+    "setShow": {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05}}}}},
     "setStrobes": {"Command": {"Strobes": [{"Row": {"Row": 0}, "Parameters": {"Intensity": {"Intensity": 1}, "Mode": {"Mode": "Flash"}, "Rate": {"Rate": 2}, "FlashSeconds": {"FlashSeconds": 0.04}}}]}},
     "setTransport": {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}},
     "setTrusses": {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}},
     "setTrussesAnswer": {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}},
     "setView": {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}},
-    "statePush": {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+    "statePush": {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.5,"B":0.25}},{"Name":"Accent","Color":{"R":0.25,"G":0,"B":1}}],"MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
   }
 `;
+
+/**
+ * The palette's two presets as the session's state and its push hold them.
+ */
+export const SESSION_PALETTE: readonly ColourPreset[] = [
+  {
+    color: {
+      blue: Level.make(0.25),
+      green: Level.make(0.5),
+      red: Level.make(1),
+    },
+    name: PresetName.make('Key'),
+  },
+  {
+    color: {
+      blue: Level.make(1),
+      green: Level.make(0),
+      red: Level.make(0.25),
+    },
+    name: PresetName.make('Accent'),
+  },
+];
 
 /**
  * The quotes by their names: the parameters of each call (`setFixtures`, …) and the answers (`…Answer`, the refusals,

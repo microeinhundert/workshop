@@ -1,13 +1,84 @@
 ---
-title: Colour presets
-description: Colours stored under a name that heads, lasers and the LED wall follow. Not built yet.
+title: Name your colours
+description: Store a colour under a name, use the name wherever a request takes a colour, and change everything that uses it at once.
 ---
 
-<NotBuilt issue="2552">The Stage takes no presets.</NotBuilt>
+A colour preset is a colour under a name. Heads, lasers, strobes, pixel lines, the palette and the LED wall can all follow one. Change the preset, and everything that follows it changes with it.
 
-You will store a colour once under a name and use the name wherever a request takes a colour. Change the preset, and everything that uses it changes with it.
+## Store a colour
 
-## Until then
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
 
-- To recolour the whole Stage at once, [change the palette](/docs/lights/show#play-another-act-in-another-colour).
-- To recolour one group, [set its colour](/docs/lights/heads#colour-a-whole-group).
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-color-presets.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="store-a-colour.ts"'>../../../../examples/client/store-a-colour.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-color-presets --name "House red" --color 1,0.1,0.05
+```
+
+</Tab>
+</Tabs>
+
+A name starts with a letter and has at most 32 characters: letters, digits, spaces, `-` and `_`. Capitals make no difference, so `House red` and `house red` are one preset. The Desk holds 64.
+
+Storing a preset lights nothing by itself.
+
+## Use it
+
+Give a colour its `Preset` in place of its channels:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/follow-a-preset.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="follow-a-preset.ts"'>../../../../examples/client/follow-a-preset.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group rails --dimmer 1 --color "House red"
+```
+
+</Tab>
+</Tabs>
+
+A colour has either channels or a preset, never both. A name the Desk does not hold is refused, so store a preset before you use it.
+
+## Change it
+
+Store the name again with another colour. Everything that follows it shows the new colour from the next frame on, and you send nothing else.
+
+## Follow the palette
+
+Two presets are always there: `Key` and `Accent`, the palette's `Primary` and `Secondary` as the Stage shows them. A head that follows `Key` changes colour with the Acts. You cannot store or remove these two. To change them, [change the palette](/docs/lights/show#play-another-act-in-another-colour).
+
+## Remove it
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- remove-color-presets --name "House red"
+```
+
+What followed the preset keeps the colour it had last, and nothing changes on the Stage.
+
+<Callout title="Releasing keeps your presets" type="info">
+  A preset belongs to no channel, so `Release` clears the colours that follow it and leaves the preset. It stays until you remove it or the Stage stops.
+</Callout>
+
+## Related
+
+- [SetColorPresets in the API reference](/docs/reference/set-color-presets)
+- [RemoveColorPresets in the API reference](/docs/reference/remove-color-presets)
+- [Read and follow the state](/docs/remote-control/state), which lists the presets the Desk holds

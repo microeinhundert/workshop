@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionColor.h"
 #include "PerihelionPrism.h"
 #include "PerihelionShutterMode.h"
 
@@ -102,12 +103,12 @@ struct PERIHELION_API FPerihelionFixtureParameters
 	TOptional<double> Yellow;
 
 	/**
-	 * A desk's shorthand for the flags: a linear colour, each channel 0 to 1, alpha ignored, which the programmer holds
-	 * as the flags that make its hue and saturation (`FixtureColor::FiltersFor`). A flag set in the same command wins
-	 * over it.
+	 * A desk's shorthand for the flags: a colour, which sets the three to what makes its hue and saturation
+	 * (`FixtureColor::FiltersFor`). It takes the place of flags programmed before it, and a flag set in the same
+	 * command or a later one wins over it.
 	 */
 	UPROPERTY()
-	TOptional<FLinearColor> Color;
+	TOptional<FPerihelionColor> Color;
 
 	/**
 	 * The colour temperature correction, 0 (the source's white) to 1 (the warmest the head reaches).

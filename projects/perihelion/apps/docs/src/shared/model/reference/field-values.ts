@@ -134,12 +134,39 @@ const listText = (most: Option.Option<number>, elements: string) => {
 };
 
 /**
+ * What a colour takes: its channels and, where it may follow a preset, the preset's name.
+ */
+const colourText = (mayFollowPreset: boolean) => {
+  const channels = 'a colour: `R`, `G` and `B`, each 0 to 1 and 0 where left out';
+
+  if (mayFollowPreset) {
+    return `${channels}, or \`Preset\` alone, the name of a [colour preset](/docs/lights/presets)`;
+  }
+
+  return channels;
+};
+
+/**
+ * What a text takes, from the pattern it has to match.
+ */
+const textText = (pattern: Option.Option<string>) => {
+  return Option.match(pattern, {
+    onNone: Function.constant('text'),
+    onSome: (form) => {
+      return `text that matches ${inlineCode(form)}`;
+    },
+  });
+};
+
+/**
  * What the field of the given name takes, as its cell says it: a group by the section it has below, any other value by
  * its range, its words or its elements.
  */
 export const takesText = (value: StageValue, wireName: string): string => {
   return StageValue.$match(value, {
-    Colour: Function.constant('a colour, each of `R`, `G` and `B` 0 to 1'),
+    Colour: ({ mayFollowPreset }) => {
+      return colourText(mayFollowPreset);
+    },
     Group: Function.constant('fields of its own, below'),
     List: ({ element, most }) => {
       const isGroup = Option.isSome(heldFields(element));
@@ -148,7 +175,9 @@ export const takesText = (value: StageValue, wireName: string): string => {
     },
     Number: numberText,
     Switch: Function.constant('`true` or `false`'),
-    Text: Function.constant('text'),
+    Text: ({ pattern }) => {
+      return textText(pattern);
+    },
     Words: ({ words }) => {
       return wordsText(words, wireName);
     },

@@ -7,7 +7,7 @@ import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Op
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
 import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
-import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
+import { SESSION_PALETTE, sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 
@@ -21,6 +21,7 @@ const HALL_PUSH = {
     Beat: 34.666666666666664,
     bIsFlashWarningGiven: true,
     bIsPlaying: false,
+    ColorPresets: [],
     ControlSource: 'Playback',
     FixturesSource: 'Playback',
     FlashesHeldBack: 0,
@@ -106,6 +107,7 @@ layer(NodeServices.layer, {
         act: 2,
         areFlashesSoftened: false,
         beat: 66.66666666666667,
+        colorPresets: SESSION_PALETTE,
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 0,

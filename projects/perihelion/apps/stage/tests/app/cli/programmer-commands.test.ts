@@ -70,7 +70,7 @@ layer(NodeServices.layer, {
   it.effect('set-fixtures programs a whole group, its colour typed as red,green,blue', () => {
     return Effect.gen(function* () {
       const { bodies, printed } = yield* againstStage(['set-fixtures', '--group', 'flown-rear', '--color', '0.25,0,1'], 200, PLAYED_AS_ASKED);
-      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Color": {"R": 0.25, "G": 0, "B": 1, "A": 1}}}}]}}');
+      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Color": {"R": 0.25, "G": 0, "B": 1}}}}]}}');
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetFixtures', expected)]);
       assert.deepStrictEqual(printed, ['programmed the Fixtures']);
@@ -108,7 +108,7 @@ layer(NodeServices.layer, {
       const screensAndBaffles = yield* againstStage(['set-show', '--look', 'amber-stripes', '--motif-level', '0.5', '--wall-level', '0.035', '--no-baffles'], 200, PLAYED_AS_ASKED);
       const tempo = yield* againstStage(['set-show', '--tempo', '300'], 200, PLAYED_AS_ASKED);
 
-      const first = yield* readJson('{"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}, "Effects": {"Flames": {"StartSeconds": {"StartSeconds": 61}}}}}');
+      const first = yield* readJson('{"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05}}}, "Effects": {"Flames": {"StartSeconds": {"StartSeconds": 61}}}}}');
 
       const second = yield* readJson('{"Command": {"Screens": {"Look": {"Look": "AmberStripes"}, "MotifLevel": {"MotifLevel": 0.5}, "WallLevel": {"WallLevel": 0.035}}, "bAreBafflesFlownIn": {"bAreBafflesFlownIn": false}}}');
 

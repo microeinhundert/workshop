@@ -4,8 +4,9 @@ import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import { readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
-import { WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
+import { WireColourPresetRemoval, WireColourPresets, WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
+import type { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import type { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import type { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import type { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
@@ -54,6 +55,16 @@ const encodeStrobes = Schema.encodeEffect(WireStrobes);
  * Writes a `SetPixelLines` command as the stage actor takes it.
  */
 const encodePixelLines = Schema.encodeEffect(WirePixelLines);
+
+/**
+ * Writes a `SetColorPresets` command as the stage actor takes it.
+ */
+const encodeColourPresets = Schema.encodeEffect(WireColourPresets);
+
+/**
+ * Writes a `RemoveColorPresets` command as the stage actor takes it.
+ */
+const encodeColourPresetRemoval = Schema.encodeEffect(WireColourPresetRemoval);
 
 /**
  * The answer of a command that programs lights which can flash the room.
@@ -144,5 +155,24 @@ export const setStrobesOn = (stageConnection: StageConnection) => {
 export const setPixelLinesOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setPixelLines')(function* (command: PixelLinesCommand) {
     return yield* programLights(stageConnection, 'SetPixelLines', encodePixelLines(command));
+  });
+};
+
+/**
+ * Stores colours under names, which every colour of a command may follow (`SetColorPresets`), and gives whether the
+ * stage plays what follows them as asked.
+ */
+export const setColourPresetsOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setColourPresets')(function* (command: ColourPresetsCommand) {
+    return yield* programLights(stageConnection, 'SetColorPresets', encodeColourPresets(command));
+  });
+};
+
+/**
+ * Removes stored colours by their names; what followed one keeps the colour it had (`RemoveColorPresets`).
+ */
+export const removeColourPresetsOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.removeColourPresets')(function* (command: ColourPresetRemoval) {
+    yield* sendCommand(stageConnection, 'RemoveColorPresets', encodeColourPresetRemoval(command));
   });
 };

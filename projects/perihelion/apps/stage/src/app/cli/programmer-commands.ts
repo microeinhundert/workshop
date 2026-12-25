@@ -19,7 +19,6 @@ import {
   LaserIndex,
   LaserPattern,
   Level,
-  LightColour,
   PanDegrees,
   Prism,
   PrismRotationSpeed,
@@ -28,6 +27,7 @@ import {
   ScanOffset,
   ScanSize,
   ShutterMode,
+  StageColour,
   StaticGoboSlot,
   StrobeRate,
   TiltDegrees,
@@ -55,7 +55,7 @@ import { type FixtureTarget, type LaserTarget, requireFixtureEntry, requireLaser
 const FixtureChannels = Schema.Struct({
   animationWheel: given(Level),
   animationWheelSpeed: given(AnimationRotationSpeed),
-  color: given(LightColour),
+  color: given(StageColour),
   colorWheel: given(ColourWheelSlot),
   cto: given(Level),
   cyan: given(Level),
@@ -98,7 +98,7 @@ const TrussPosition = Schema.Struct({
  */
 const LaserLook = Schema.Struct({
   beams: given(LaserBeamCount),
-  color: given(LightColour),
+  color: given(StageColour),
   fill: given(Level),
   height: given(ScanSize),
   level: given(Level),

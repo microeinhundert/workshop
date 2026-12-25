@@ -284,7 +284,7 @@ void FRoomLightsSpec::Define()
 				{
 					FPerihelionPixelLineParameters Parameters;
 					Parameters.Level = Step % 6 == 0 ? 1.0 : 0.0;
-					Parameters.Color = FLinearColor::White;
+					Parameters.Color = FPerihelionColor::Hard(FLinearColor::White);
 					Parameters.Source = EPerihelionPixelLineSource::Plain;
 					bIsLimited |= Desk.SetPixelLines(Drawing(Parameters));
 				}
@@ -310,8 +310,8 @@ void FRoomLightsSpec::Define()
 			Desk.SetTransport(At(QuietSeconds, false));
 			FPerihelionPixelLineParameters Parameters;
 			Parameters.Level = 1.0;
-			Parameters.Color = FLinearColor::White;
-			Parameters.SecondColor = FLinearColor::Black;
+			Parameters.Color = FPerihelionColor::Hard(FLinearColor::White);
+			Parameters.SecondColor = FPerihelionColor::Hard(FLinearColor::Black);
 			Parameters.Source = EPerihelionPixelLineSource::Wave;
 			Parameters.Length = 35.0;
 			Parameters.Speed = 6.0;

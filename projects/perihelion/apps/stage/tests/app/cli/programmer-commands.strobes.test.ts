@@ -18,7 +18,7 @@ layer(NodeServices.layer, {
       const row = yield* againstStage(['set-strobes', '--row', '0', '--intensity', '1', '--mode', 'flash', '--rate', '2', '--flash-seconds', '0.04'], 200, PLAYED_AS_ASKED);
       const whole = yield* againstStage(['set-strobes', '--spread-along', '-1.5', '--segments', '65', '--color', '1,0,0'], 200, FLICKER_LIMITED);
 
-      const everyStrobe = yield* readJson('{"Command": {"Strobes": [{"Parameters": {"SpreadAlong": {"SpreadAlong": -1.5}, "Segments": {"Segments": 65}, "Color": {"Color": {"R": 1, "G": 0, "B": 0, "A": 1}}}}]}}');
+      const everyStrobe = yield* readJson('{"Command": {"Strobes": [{"Parameters": {"SpreadAlong": {"SpreadAlong": -1.5}, "Segments": {"Segments": 65}, "Color": {"Color": {"R": 1, "G": 0, "B": 0}}}}]}}');
 
       assert.deepStrictEqual(row.bodies, [stageCallOf('SetStrobes', session.setStrobes)]);
       assert.deepStrictEqual(whole.bodies, [stageCallOf('SetStrobes', everyStrobe)]);

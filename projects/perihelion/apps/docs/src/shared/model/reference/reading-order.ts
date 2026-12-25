@@ -8,6 +8,10 @@ import { Array, Option, Order, pipe, Record } from 'effect';
  * is about first, then what it changes. The client keeps its fields by the alphabet.
  */
 const READING_ORDER: readonly string[] = [
+  // The colour presets.
+  'Presets',
+  'Names',
+  'Name',
   // What an entry names.
   'Id',
   'Group',
@@ -143,6 +147,7 @@ const READING_ORDER: readonly string[] = [
   'LasersSource',
   'StrobesSource',
   'PixelLinesSource',
+  'ColorPresets',
   // The limit on flicker.
   'bIsFlickerLimited',
   'MostFlashesASecond',

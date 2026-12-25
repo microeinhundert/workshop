@@ -13,6 +13,7 @@
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionStage.h"
 #include "ShowFrame.h"
+#include "Stage/ColorPresets.h"
 #include "Stage/CommandRanges.h"
 #include "Stage/RemoteControlGuard.h"
 
@@ -23,6 +24,21 @@
  * is asked directly, with no server between.
  */
 BEGIN_DEFINE_SPEC(FRemoteControlGuardSpec, "Perihelion.RemoteControlGuard", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * The colour presets the desk holds as the guard is asked.
+ */
+Perihelion::FColorPresets Presets;
+
+/**
+ * Stores a preset for the guard to find.
+ */
+void Store(const FString& Name)
+{
+	FPerihelionColorPreset Preset;
+	Preset.Name = Name;
+	Presets.Store(Preset);
+}
 
 /**
  * A JSON text as an object.
@@ -43,7 +59,7 @@ TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Funct
 {
 	const TSharedPtr<FJsonObject> Object = Parse(Parameters);
 
-	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object) : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
+	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object, Presets) : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
 }
 
 /**
@@ -119,27 +135,27 @@ static bool IsCallable(const UObject& Object, const TCHAR* Function)
 }
 
 /**
- * The patterns of every number a function's parameters hold, as `CommandRanges` names them, a colour's channels among
- * them (`…Color.R`).
+ * The patterns of every number and name a function's parameters hold, as `CommandRanges` names them, a colour's
+ * channels among them (`…Color.R`).
  */
-static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<FString>& Patterns)
+static void CollectBounded(const FProperty& Field, const FString& Pattern, TSet<FString>& Patterns)
 {
 	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
 	{
-		CollectNumbers(*Optional->GetValueProperty(), Pattern, Patterns);
+		CollectBounded(*Optional->GetValueProperty(), Pattern, Patterns);
 	}
 	else if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
 	{
-		CollectNumbers(*Array->Inner, Pattern + TEXT("[]"), Patterns);
+		CollectBounded(*Array->Inner, Pattern + TEXT("[]"), Patterns);
 	}
 	else if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
 	{
 		for (TFieldIterator<FProperty> Inner(Struct->Struct); Inner; ++Inner)
 		{
-			CollectNumbers(**Inner, Pattern + TEXT(".") + Inner->GetName(), Patterns);
+			CollectBounded(**Inner, Pattern + TEXT(".") + Inner->GetName(), Patterns);
 		}
 	}
-	else if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field); Numeric && !Numeric->IsEnum())
+	else if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field); (Numeric && !Numeric->IsEnum()) || Field.IsA<FStrProperty>())
 	{
 		Patterns.Add(Pattern);
 	}
@@ -302,7 +318,7 @@ void FRemoteControlGuardSpec::Define()
 
 	Describe(TEXT("The parameters"), [this]() {
 		It(TEXT("take a command whose every field is the function's, of its kind and in its range"), [this]() {
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Pan\": -180}, \"Dimmer\": {}, \"Color\": {\"Color\": {\"R\": 1, \"G\": 0, \"B\": 0.5, \"A\": 7}}}}, "
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Pan\": -180}, \"Dimmer\": {}, \"Color\": {\"Color\": {\"R\": 1, \"G\": 0, \"B\": 0.5}}}}, "
 												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Zoom\": 55}}}]}}"));
 			TestTaken(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Crane\", \"Yaw\": 4000, \"Pitch\": -75, \"Zoom\": 7}}"));
 			TestTaken(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": -12.5, \"bIsPlaying\": false, \"Rate\": 0}}"));
@@ -443,6 +459,54 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"bIsPlaying\": 1}}"), TEXT("Command.bIsPlaying is a number"));
 		});
 
+		It(TEXT("take a colour by its channels or by a preset the desk holds, and refuse both at once and a name it does not hold"), [this]() {
+			Presets = {};
+			Store(TEXT("House"));
+
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Color\": {\"R\": 1, \"B\": 0.5}}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Color\": {\"Preset\": \"house\"}}}}]}}"));
+			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Screens\": {\"Primary\": {\"Primary\": {\"Preset\": \"Accent\"}}}}}"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0, \"Parameters\": {\"Color\": {\"Color\": {\"Preset\": \"Aisle\"}}}}]}}"), TEXT("Command.Lasers[0].Parameters.Color.Preset"));
+			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"Preset\": \"Aisle\"}}}}}"), TEXT("Command.Palette.Primary.Preset is Aisle, and the desk holds no preset of that name."));
+			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Cue\": {\"Cue\": {\"Gel\": {\"Gel\": {\"preset\": \"House\", \"R\": 1}}}}}}"), TEXT("Command.Cue.Cue.Gel.Preset"));
+			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"A\": 1}}}}}"), TEXT("Command.Palette.Primary.A"));
+			Presets = {};
+		});
+
+		It(TEXT("store a preset under a well-formed name but the palette's own, up to as many as the desk holds, and remove those stored alone"), [this]() {
+			/**
+			 * The parameters that store a colour under a name.
+			 */
+			const auto Named = [](const FString& Name) {
+				return FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"%s\", \"Color\": {\"R\": 1}}]}}"), *Name);
+			};
+
+			Presets = {};
+			TestTaken(TEXT("SetColorPresets"), Named(TEXT("House warm-2_b")));
+			TestTaken(TEXT("SetColorPresets"), Named(FString::ChrN(FColorPresets::LongestName, TEXT('a'))));
+
+			for (const FString& Name : {FString(), FString(TEXT("2nd")), FString(TEXT("Rosé")), FString(TEXT("a.b")), FString::ChrN(FColorPresets::LongestName + 1, TEXT('a')), FString(TEXT("Key")), FString(TEXT("accent"))})
+			{
+				TestRefusedField(TEXT("SetColorPresets"), Named(Name), TEXT("Command.Presets[0].Name"));
+			}
+
+			TestRefusedField(TEXT("SetColorPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"House\"}]}}"), TEXT("Command.Presets[0]"));
+			TestRefusedField(TEXT("SetColorPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Color\": {\"R\": 1}}]}}"), TEXT("Command.Presets[0]"));
+			TestRefusedField(TEXT("SetColorPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"House\", \"Color\": {\"G\": 2}}]}}"), TEXT("Command.Presets[0].Color.G"));
+
+			for (int32 Preset = 0; Preset < FColorPresets::MostStored; ++Preset)
+			{
+				Store(FString::Printf(TEXT("P%d"), Preset));
+			}
+
+			TestTaken(TEXT("SetColorPresets"), Named(TEXT("p0")));
+			TestRefusedField(TEXT("SetColorPresets"), Named(TEXT("House")), TEXT("Command.Presets[0]"));
+			TestTaken(TEXT("RemoveColorPresets"), TEXT("{\"Command\": {\"Names\": [\"P0\", \"p1\"]}}"));
+			TestRefusedField(TEXT("RemoveColorPresets"), TEXT("{\"Command\": {\"Names\": [\"P0\", \"House\"]}}"), TEXT("Command.Names[1]"));
+			TestRefusedField(TEXT("RemoveColorPresets"), TEXT("{\"Command\": {\"Names\": [\"Key\"]}}"), TEXT("Command.Names[0]"));
+			Presets = {};
+		});
+
 		It(TEXT("refuse a field the command does not have, a parameter the function does not take and an enumerator its enum does not name"), [this]() {
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Spin\": {\"Spin\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Spin is no field"));
 			TestRefused(TEXT("GetState"), TEXT("{\"Command\": {}}"), TEXT("Command is no parameter of GetState."));
@@ -511,14 +575,14 @@ void FRemoteControlGuardSpec::Define()
 	});
 
 	Describe(TEXT("The ranges"), [this]() {
-		It(TEXT("declare every number the stage's functions take, and nothing else"), [this]() {
-			TSet<FString> Numbers;
+		It(TEXT("declare every number and name the stage's functions take, and nothing else"), [this]() {
+			TSet<FString> Bounded;
 
 			for (TFieldIterator<UFunction> Function(APerihelionStage::StaticClass(), EFieldIteratorFlags::ExcludeSuper); Function; ++Function)
 			{
 				for (TFieldIterator<FProperty> Parameter(*Function); Parameter && Parameter->HasAnyPropertyFlags(CPF_Parm) && !Parameter->HasAnyPropertyFlags(CPF_ReturnParm); ++Parameter)
 				{
-					CollectNumbers(**Parameter, Function->GetName() + TEXT(".") + Parameter->GetName(), Numbers);
+					CollectBounded(**Parameter, Function->GetName() + TEXT(".") + Parameter->GetName(), Bounded);
 				}
 			}
 
@@ -527,12 +591,12 @@ void FRemoteControlGuardSpec::Define()
 			for (const CommandRanges::FDeclared& Declaration : CommandRanges::All())
 			{
 				Declared.Add(Declaration.Pattern);
-				TestTrue(FString::Printf(TEXT("%s is a number of a command"), *Declaration.Pattern), Numbers.Contains(Declaration.Pattern));
+				TestTrue(FString::Printf(TEXT("%s is a number or a name of a command"), *Declaration.Pattern), Bounded.Contains(Declaration.Pattern));
 			}
 
-			for (const FString& Number : Numbers)
+			for (const FString& Field : Bounded)
 			{
-				TestTrue(FString::Printf(TEXT("%s has a declared range"), *Number), Declared.Contains(Number));
+				TestTrue(FString::Printf(TEXT("%s has a declared bound"), *Field), Declared.Contains(Field));
 			}
 		});
 	});

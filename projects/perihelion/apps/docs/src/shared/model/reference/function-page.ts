@@ -23,6 +23,14 @@ const TRANSPORT_GUIDE: Guide = {
 };
 
 /**
+ * The guide that stores and removes the colour presets.
+ */
+const PRESETS_GUIDE: Guide = {
+  page: 'lights/presets',
+  says: 'Name your colours',
+};
+
+/**
  * The guide that teaches each function, so a function the client adds fails the type check until it has one.
  */
 const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
@@ -39,6 +47,8 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'lights/playback-and-programmer',
     says: 'Playback and the Programmer',
   },
+  RemoveColorPresets: PRESETS_GUIDE,
+  SetColorPresets: PRESETS_GUIDE,
   SetFixtures: {
     page: 'lights/heads',
     says: 'Program the moving heads',

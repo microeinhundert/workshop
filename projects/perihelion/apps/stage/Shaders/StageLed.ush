@@ -182,12 +182,12 @@ float StageChevronLight(FStageCorona Corona)
 }
 
 /**
- * The colour of the looks drawn in the act's palette: the accent low and the key high, running to white where the light
- * is strongest.
+ * The colour of the looks drawn in the wall's two colours: the one of its depths low and the one of its highlights
+ * high, running to white where the light is strongest.
  */
 float3 StagePaletteColour(FStageCorona Corona, float Light, FPerihelionShow Show)
 {
-	const float3 Colour = lerp(Show.Secondary, Show.Primary, saturate(Corona.Swirl * 1.8 - 0.4 + Corona.Point.y * 0.23));
+	const float3 Colour = lerp(Show.ScreenSecondary, Show.ScreenPrimary, saturate(Corona.Swirl * 1.8 - 0.4 + Corona.Point.y * 0.23));
 	return Colour * Light + float3(0.55, 0.74, 1.0) * Light * Light * 0.24;
 }
 
@@ -309,7 +309,7 @@ float3 StageLedContentWithin(float2 WallPoint, float2 Footprint, Texture2D Turbu
 
 	const float Distance = StageMotifDistance(WallPoint, Show);
 	const float Trace = exp(-Distance * 2.7) + 0.16 * exp(-Distance * 0.48);
-	const float3 Ink = lerp(Show.Primary, Show.Secondary, 0.5 + 0.48 * sin(abs(WallPoint.x) * 0.31 + Show.Beat * PI * 0.25));
+	const float3 Ink = lerp(Show.ScreenPrimary, Show.ScreenSecondary, 0.5 + 0.48 * sin(abs(WallPoint.x) * 0.31 + Show.Beat * PI * 0.25));
 	const float3 Cued = Look * Show.BackdropLevel + Trace * (Ink + 0.12) * 0.96;
 
 	return lerp(Look, Cued, Show.MotifLevel);
