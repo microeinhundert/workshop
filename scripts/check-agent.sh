@@ -5,10 +5,11 @@
 #   npm run -s check:agent            starts the check in the background and returns at once, printing its log's path
 #   npm run -s check:agent -- wait    waits for it, then prints the verdict and exits with the check's own status
 #
-# `wait` gives up after CHECK_AGENT_WAIT seconds (570 by default, inside one 600000 ms tool call) with exit 124 while
-# the check still runs: run it again. A start while a check of the same checkout runs refuses and names its log. The
-# files live outside the repository, under CHECK_AGENT_DIR (TMPDIR or /tmp by default), in a folder per checkout, so a
-# worktree's check and the main checkout's never meet.
+# `wait` gives up with exit 124 while the check still runs: run it again. It gives up after the seconds named after it
+# (`npm run -s check:agent -- wait 150`), else those of CHECK_AGENT_WAIT, else 570 (inside one 600000 ms tool call). A
+# start while a check of the same checkout runs refuses and names its log. The files live outside the repository, under
+# CHECK_AGENT_DIR (TMPDIR or /tmp by default), in a folder per checkout, so a worktree's check and the main checkout's
+# never meet.
 set -eu
 
 root="$(git rev-parse --show-toplevel)"
@@ -61,21 +62,43 @@ verdict() {
 }
 
 wait_for_check() {
+  if [ -n "$1" ]; then
+    limit="$1"
+    origin="wait's argument"
+  else
+    limit="${CHECK_AGENT_WAIT:-570}"
+    origin='CHECK_AGENT_WAIT'
+  fi
+  case "$limit" in
+    *[!0-9]*)
+      echo "check:agent: $origin '$limit' is not a whole number of seconds." >&2
+      echo "Name the limit with: npm run -s check:agent -- wait [seconds]" >&2
+      exit 2
+      ;;
+  esac
+
   if [ ! -f "$pid_file" ]; then
     echo "check:agent: no check of $root was started. Start one with: npm run -s check:agent" >&2
     exit 2
   fi
 
-  limit="${CHECK_AGENT_WAIT:-570}"
+  # The limit is looked at last in a round, so a check that has finished gets its verdict whatever the limit.
   waited=0
-  while [ "$waited" -lt "$limit" ]; do
+  while :; do
     if [ -f "$status_file" ]; then
       verdict
     fi
     if ! kill -0 "$(cat "$pid_file")" 2> /dev/null; then
+      # The check may have written its status and ended since the test above.
+      if [ -f "$status_file" ]; then
+        verdict
+      fi
       echo "check:agent: the check (pid $(cat "$pid_file")) ended without a status, so it was killed. Its log: $log" >&2
       tail -n 20 "$log" >&2
       exit 1
+    fi
+    if [ "$waited" -ge "$limit" ]; then
+      break
     fi
     sleep 2
     waited=$((waited + 2))
@@ -87,9 +110,9 @@ wait_for_check() {
 
 case "${1:-start}" in
   start) start ;;
-  wait) wait_for_check ;;
+  wait) wait_for_check "${2:-}" ;;
   *)
-    echo "check:agent: unknown command '$1'. Use: npm run -s check:agent [-- start|wait]" >&2
+    echo "check:agent: unknown command '$1'. Use: npm run -s check:agent [-- start|wait [seconds]]" >&2
     exit 2
     ;;
 esac
