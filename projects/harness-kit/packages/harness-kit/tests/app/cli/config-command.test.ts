@@ -4,25 +4,15 @@ import { Effect, FileSystem, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
+import { CAPABLE_TRACKER, EXECUTABLE_MODE, fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
 import { ghFailure, ghJson, scriptedGh } from '#tests/helpers/scripted-gh.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { failureMessage, harnessKitIn } from '#tests/helpers/settings-project.ts';
 
 /**
- * A script that answers a tracker's `capabilities` with two tracker operations.
- */
-const CAPABLE = `printf '{"protocol":1,"output":{"operations":["count","search"],"key_pattern":"T-[0-9]+","issue_url_template":"https://t.example/{key}","mcp_write_tools":[],"cli_write_patterns":[],"create_patterns":[]}}'`;
-
-/**
  * A script that fails as an adapter whose CLI is missing.
  */
 const MISSING_CLI = `echo 'tracker-cli: not installed' >&2; exit 2`;
-
-/**
- * Read, write and execute for the owner.
- */
-const EXECUTABLE_MODE = 0o700;
 
 /**
  * A project whose JSON configuration names a tracker adapter running the given script, and whose settings are synced.
@@ -75,7 +65,7 @@ layer(SESSION_STATE_LAYER, {
 })('Config command', (it) => {
   it.effect('passes a configuration that loads, whose adapters answer capabilities and whose settings hold its hook entries', () => {
     return Effect.gen(function* () {
-      const root = yield* projectWithTracker(CAPABLE);
+      const root = yield* projectWithTracker(CAPABLE_TRACKER);
 
       yield* harnessKitIn(root, ['config', 'check']);
 
@@ -89,7 +79,7 @@ layer(SESSION_STATE_LAYER, {
 
   it.effect('checks the configuration and settings of the folder --root names, from another project', () => {
     return Effect.gen(function* () {
-      const root = yield* projectWithTracker(CAPABLE);
+      const root = yield* projectWithTracker(CAPABLE_TRACKER);
       const elsewhere = yield* temporaryDirectory();
 
       yield* harnessKitIn(elsewhere, ['config', 'check', '--root', root]);
@@ -116,7 +106,7 @@ layer(SESSION_STATE_LAYER, {
       const path = yield* Path.Path;
 
       const root = yield* temporaryDirectory({
-        'bin/tracker': `#!/bin/sh\n${CAPABLE}\n`,
+        'bin/tracker': `#!/bin/sh\n${CAPABLE_TRACKER}\n`,
         'harness/harness.config.json': {
           adapters: {
             tracker: {

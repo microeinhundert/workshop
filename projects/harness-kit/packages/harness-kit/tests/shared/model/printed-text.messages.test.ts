@@ -1,8 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Function, Option, Result } from 'effect';
 
+import { ownPlace } from '#src/features/config/model/config-place.ts';
 import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
 import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
+import { PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { editedNote } from '#src/features/shell-edits/model/shell-edits.ts';
 import { owedStatusReason } from '#src/features/status-sync/model/status-sync.ts';
 import { failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
@@ -125,11 +127,31 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
       says: driftMessage(
         {
           configFile: `${HOSTILE_FOLDER}/a`,
+          configPlace: ownPlace(`${HOSTILE_FOLDER}/a`),
           file: `${HOSTILE_FOLDER}/b`,
+          target: PROJECT_TARGET,
         },
         ['a rule'],
       ),
       what: 'driftMessage',
+    },
+    {
+      says: driftMessage(
+        {
+          configFile: `${HOSTILE_FOLDER}/a`,
+          configPlace: {
+            path: `${HOSTILE_FOLDER}/c`,
+            replaced: `${HOSTILE_FOLDER}/d`,
+          },
+          file: `${HOSTILE_FOLDER}/b`,
+          target: {
+            ...PROJECT_TARGET,
+            config: Option.some('c'),
+          },
+        },
+        ['a rule'],
+      ),
+      what: 'driftMessage of a proposed configuration',
     },
     {
       says: gapFixes([

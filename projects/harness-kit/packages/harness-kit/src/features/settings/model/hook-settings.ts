@@ -315,7 +315,7 @@ const wantedGroup = (target: HookTarget, policies: readonly HookedPolicy[]) => {
 /**
  * Whether a handler is one the kit wrote.
  */
-const isOwnHandler = ({ command }: HookGroup['hooks'][number]) => {
+export const isOwnHandler = ({ command }: HookGroup['hooks'][number]) => {
   return (
     Predicate.isNotUndefined(command) &&
     Array.some(OWN_MARKERS, (marker) => {

@@ -38,6 +38,12 @@ npx harness-kit settings sync
 
 Commit both files, and run `npx harness-kit settings check` in CI so they never drift apart.
 
+To prove a changed configuration before it replaces yours, name it with `--config`, wherever it lies. The check treats it as if it were already in place of the configuration your hooks run:
+
+```sh
+npx harness-kit config check --config drafts/harness.config.ts
+```
+
 ## Documentation
 
 The guides, the recipes and the generated reference of every command, configuration key, preset, protocol operation and built-in Policy are on the [documentation site](https://microeinhundert.com/harness-kit/). The [quick start](https://microeinhundert.com/harness-kit/docs/getting-started/quick-start) walks through the steps above.

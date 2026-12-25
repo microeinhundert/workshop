@@ -4,8 +4,9 @@ import { ConfigCheckFailed } from '#src/features/check/model/check-failures.ts';
 import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { type BuiltInAdapter, type ConfiguredAdapter, type ExternalAdapter, FORGE_ADAPTER, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
+import { hookedConfigPlace, ownConfigPlace, type SettingsPlace, type SettingsScope } from '#src/features/settings/lib/settings-place.ts';
 import { checkedDrift, printProjectOnly } from '#src/features/settings/lib/settings-sync-policies.ts';
-import { driftMessage, settingsOf, type SettingsScope } from '#src/features/settings/lib/settings-sync.ts';
+import { driftMessage, settingsOf } from '#src/features/settings/lib/settings-sync.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { callExternal } from '#src/shared/api/external-call.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
@@ -143,22 +144,29 @@ const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readon
 }, Effect.scoped);
 
 /**
- * Prints that the configuration loads with its number of Policies, then the note of each key it sets that its place
- * cannot hold (a plugin's permission rules, sandbox and sync entries).
+ * Prints that the configuration loads with its number of Policies, where it counts as lying when that is not its own
+ * path, then the note of each key it sets that its place cannot hold (a plugin's permission rules, sandbox and sync
+ * entries).
  */
-const printLoaded = Effect.fnUntraced(function* (configFile: string, count: number, projectOnly: readonly string[]) {
+const printLoaded = Effect.fnUntraced(function* ({ configFile, configPlace }: SettingsPlace, count: number, projectOnly: readonly string[]) {
   yield* Console.log(`${shownName(configFile)} loads, with ${count} ${count === 1 ? 'Policy' : 'Policies'}.`);
+
+  if (configFile !== configPlace.path) {
+    yield* Console.log(`${shownName(configFile)} is checked as if it were at ${shownName(configPlace.path)}, in place of the configuration the hooks run.`);
+  }
+
   yield* printProjectOnly(projectOnly);
 });
 
 /**
  * Checks the configuration `--config` names, or the one of the scope: that it loads and decodes, that each of its
  * adapters answers `capabilities`, and that the scope's settings file holds the hook entries and permission rules it
- * needs, as `harness-kit settings check` does. Prints what passed; fails with `ConfigCheckFailed`, naming every problem
- * and its fix, when anything did not.
+ * needs, as `harness-kit settings check` does. A configuration `--config` names is checked as if it lay in the place of
+ * the one the settings' hooks run (`hookedConfigPlace`), so a proposed one passes or fails by what it holds, wherever
+ * it lies. Prints what passed; fails with `ConfigCheckFailed`, naming every problem and its fix, when anything did not.
  */
 export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const { config, current, place, projectOnly, synced } = yield* settingsOf(scope, flag).pipe(
+  const { config, current, place, projectOnly, synced } = yield* settingsOf(scope, flag, Option.isSome(flag) ? hookedConfigPlace : ownConfigPlace).pipe(
     Effect.catchTag('SettingsConfigBroken', (broken) => {
       return Effect.fail(
         ConfigCheckFailed.make({
@@ -168,7 +176,7 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
     }),
   );
 
-  yield* printLoaded(place.configFile, config.policies.length, projectOnly);
+  yield* printLoaded(place, config.policies.length, projectOnly);
 
   const unanswered = yield* adapterProblems(config.adapters);
 
