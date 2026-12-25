@@ -42,7 +42,7 @@
     "effect": "4.2.1",
     "everystate": "0.4.11",
     "turbo": "2.11.14",
-    "vite-plus": "1.10.0"
+    "vite-plus": "1.11.1"
   },
   "peerDependencies": {
     "@microeinhundert/harness-kit": "*",
