@@ -73,9 +73,10 @@ const causeOf = (log: string) => {
 };
 
 /**
- * The crash that ended a run of the Automation tests, from the log the run wrote into a file: when it came (the Spec
- * that ran), the assertion or the fatal error in the engine's words, the first function of the stage's own in the
- * stack where there is one, and the file. None where the log holds no crash.
+ * The crash that ended a run of the Automation tests before it had written their report, from the log the run wrote
+ * into a file: when it came (the Spec that ran), the assertion or the fatal error in the engine's words, the first
+ * function of the stage's own in the stack where there is one, that there is no report, and the file. None where the
+ * log holds no crash.
  */
 export const crashOf = (log: string, file: string): Option.Option<AutomationTestsCrashed> => {
   return Option.map(causeOf(log), (cause) => {
@@ -84,7 +85,7 @@ export const crashOf = (log: string, file: string): Option.Option<AutomationTest
     });
 
     return AutomationTestsCrashed.make({
-      message: Array.join([`The Automation tests crashed ${momentOf(log)}:`, ...cause, ...Option.toArray(frame), `The run’s log: ${file}`], '\n'),
+      message: Array.join([`The Automation tests crashed ${momentOf(log)}:`, ...cause, ...Option.toArray(frame), `No report was written; the run’s log: ${file}`], '\n'),
     });
   });
 };

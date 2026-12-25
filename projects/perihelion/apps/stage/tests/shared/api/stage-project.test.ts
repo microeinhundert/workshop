@@ -29,6 +29,14 @@ layer(MAC_STAGE)('The stage project', (it) => {
     });
   });
 
+  it.effect('reads the crash reports where an installed engine keeps those of every project, in the home folder', () => {
+    return Effect.gen(function* () {
+      const { crashReports } = yield* StageProject;
+
+      assert.strictEqual(crashReports, '/Users/stand-in/Library/Application Support/Epic/UnrealEngine/5.9/Saved/Crashes');
+    });
+  });
+
   it.effect('keeps the engine line in the home folder’s caches, where every checkout of the host finds the same line, in a folder of its protocol’s version, so that no checkout of another version reads its files', () => {
     return Effect.gen(function* () {
       const { engineLine } = yield* StageProject;

@@ -5,20 +5,12 @@ import { unindent } from '@microeinhundert/effect-kit';
 import { type ProcessAnswer, signalled } from '@microeinhundert/test-kit';
 import { Effect, pipe, Runtime, String } from 'effect';
 
-import { AutomationReportUnreadable, AutomationTestsCrashed, EngineRunFailed } from '#src/shared/model/stage-failures.ts';
+import { AutomationReportUnreadable, AutomationTestsCrashed } from '#src/shared/model/stage-failures.ts';
 import { runFilesStem, withRunLog } from '#tests/helpers/agent-runs.ts';
-import { ASSERTION_CRASH_LOG, BAD_ACCESS_CRASH_LOG, LOADING_CRASH_LOG, SHADER_CRASH_LOG, UNCRASHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
+import { ASSERTION_CRASH_LOG, BAD_ACCESS_CRASH_LOG, LOADING_CRASH_LOG, SHADER_CRASH_LOG } from '#tests/helpers/crash-logs.ts';
+import { CRASHED } from '#tests/helpers/crash-reports.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
-
-/**
- * How the engine ends as it crashes in agent mode.
- */
-const CRASHED: ProcessAnswer = {
-  exitCode: 3,
-  stderr: '',
-  stdout: '',
-};
 
 /**
  * How `test` fails where the engine leaves a log and no report: the failure, and the log the run gave itself.
@@ -63,7 +55,7 @@ layer(NodeServices.layer)('Test command, where the engine crashes', (it) => {
           Assertion failed: (Index >= 0) & (Index < ArrayNum) [File:Runtime/Core/Public/Containers/Array.h] [Line: 1311]
           Array index out of bounds: 11 into an array of size 0
           at FFlashWarningInputSpec::Click(TSharedRef<SWidget, (ESPMode)1> const&)
-          The run’s log: ${file}
+          No report was written; the run’s log: ${file}
         `,
       });
 
@@ -83,7 +75,7 @@ layer(NodeServices.layer)('Test command, where the engine crashes', (it) => {
             The Automation tests crashed in Perihelion.PlanModel.Texture coordinates.mirror no layout of any piece, seen from outside in Unreal's world:
             SIGSEGV: invalid attempt to access memory at address 0xb1a70d9a1f8
             at FPlanModelSpec::MirroredTriangles(UE::Geometry::FDynamicMesh3 const&, int)
-            The run’s log: ${file}
+            No report was written; the run’s log: ${file}
           `,
         }),
       );
@@ -101,7 +93,7 @@ layer(NodeServices.layer)('Test command, where the engine crashes', (it) => {
             The Automation tests crashed before a Spec started:
             SIGSEGV: invalid attempt to access memory at address 0x290
             at UPerihelionStagePart::Assemble()
-            The run’s log: ${file}
+            No report was written; the run’s log: ${file}
           `,
         }),
       );
@@ -119,32 +111,20 @@ layer(NodeServices.layer)('Test command, where the engine crashes', (it) => {
             The Automation tests crashed after Perihelion.StageSpace.stands upstage had ended:
             Fatal error: [File:./Runtime/Engine/Private/ShaderCompiler/ShaderCompiler.cpp] [Line: 2374]
             Failed to compile default material /Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial!
-            The run’s log: ${file}
+            No report was written; the run’s log: ${file}
           `,
         }),
       );
     });
   });
 
-  it.effect('test keeps the failure of the run where its log holds no crash, and where it left no log', () => {
+  it.effect('test says that there is no report where the engine ended with 0 and left neither one nor a log', () => {
     return Effect.gen(function* () {
-      const uncrashed = yield* failureOf(UNCRASHED_TEST_LOG, {
-        ...CRASHED,
-        exitCode: 125,
-      });
-
       const { project, result } = yield* runStage(['test']);
-      const unlogged = yield* Effect.flip(Effect.fromResult(result));
+      const failure = yield* Effect.flip(Effect.fromResult(result));
 
       deepStrictEqual(
-        uncrashed.failure,
-        EngineRunFailed.make({
-          exitCode: 125,
-          message: 'The Automation tests ended with exit code 125',
-        }),
-      );
-      deepStrictEqual(
-        unlogged,
+        failure,
         AutomationReportUnreadable.make({
           message: `The Automation tests left no readable report in ${project}/Saved/Automation/Report: NotFound: FileSystem.readFile (${project}/Saved/Automation/Report/index.json)`,
         }),

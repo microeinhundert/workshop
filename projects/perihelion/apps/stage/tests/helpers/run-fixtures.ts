@@ -18,6 +18,7 @@ export const STAGE: StageLayout = {
   buildFiles: '/stage/Intermediate/Build',
   captures: '/stage/Saved/Agent',
   content: '/stage/Content',
+  crashReports: '/stage/Saved/Crashes',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
   engineLine: '/stage/Saved/EngineLine',
   firstRunContent: '/stage/Saved/Generator/FirstRun',

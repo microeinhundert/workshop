@@ -10,10 +10,21 @@ import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 const MAC_ENGINE_LINE = 'Library/Caches/Perihelion/EngineLine-3';
 
 /**
- * The layout of the stage's Unreal project in a folder, its runs taking their turn on the engine line in the given
- * folder outside it.
+ * Where an installed engine writes the report of every crash of its programs on the Mac, under the home folder, one
+ * folder per crash, whichever project they ran (`FPaths::GameAgnosticSavedDir`).
  */
-const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: string) {
+const MAC_CRASH_REPORTS = 'Library/Application Support/Epic/UnrealEngine/5.9/Saved/Crashes';
+
+/**
+ * The folders of the stage outside its project, which every checkout of the host shares.
+ */
+type HostFolders = Pick<StageLayout, 'crashReports' | 'engineLine'>;
+
+/**
+ * The layout of the stage's Unreal project in a folder, its runs taking their turn on the engine line and leaving their
+ * crash reports in the given folders outside it.
+ */
+const stageLayoutAt = Effect.fnUntraced(function* (root: string, { crashReports, engineLine }: HostFolders) {
   const path = yield* Path.Path;
 
   const layout: StageLayout = {
@@ -21,6 +32,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
     buildFiles: path.join(root, 'Intermediate/Build'),
     captures: path.join(root, 'Saved/Agent'),
     content: path.join(root, 'Content'),
+    crashReports,
     editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),
     engineLine,
     firstRunContent: path.join(root, 'Saved/Generator/FirstRun'),
@@ -39,24 +51,30 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
 
 /**
  * The layout of the workspace this module belongs to, which is the Unreal project, its runs taking their turn on the
- * home folder's engine line.
+ * home folder's engine line and leaving their crash reports where the engine keeps them there.
  */
 const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const root = yield* packageRoot(import.meta.dirname);
   const home = yield* Config.String('HOME');
 
-  return yield* stageLayoutAt(root, path.join(home, MAC_ENGINE_LINE));
+  return yield* stageLayoutAt(root, {
+    crashReports: path.join(home, MAC_CRASH_REPORTS),
+    engineLine: path.join(home, MAC_ENGINE_LINE),
+  });
 });
 
 /**
  * The layout of a stand-in project in a folder, its runs taking their turn on a line of its own below its `Saved`, so
- * that no test waits for the host's engine runs.
+ * that no test waits for the host's engine runs, and its crash reports beside it, so that none reads the host's.
  */
 const standInLayoutAt = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
 
-  return yield* stageLayoutAt(root, path.join(root, 'Saved/EngineLine'));
+  return yield* stageLayoutAt(root, {
+    crashReports: path.join(root, 'Saved/Crashes'),
+    engineLine: path.join(root, 'Saved/EngineLine'),
+  });
 });
 
 /**

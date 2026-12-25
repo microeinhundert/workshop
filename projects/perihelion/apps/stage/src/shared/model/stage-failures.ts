@@ -231,6 +231,35 @@ export class AutomationTestsCrashed extends Schema.TaggedError<
 }
 
 /**
+ * The engine ended the Automation tests otherwise than it should, before it had written their report, and its log holds
+ * no crash that would say why.
+ */
+export class AutomationTestsUnreported extends Schema.TaggedError<
+  AutomationTestsUnreported,
+  {
+    readonly brand: unique symbol;
+  }
+>()('AutomationTestsUnreported', {
+  exitCode: Schema.Int,
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names how the engine ended, that there is no report,
+   * the crash report where there is one, and the log.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+
+  /**
+   * The exit code the process ends with: the engine's own, or 1 where a signal or the deadline ended it.
+   */
+  override get [Runtime.errorExitCode]() {
+    return this.exitCode;
+  }
+}
+
+/**
  * The engine ended without a readable report of its Automation tests: it wrote none, as a run that stopped before the
  * tests ended leaves it, or one that is not a report.
  */
