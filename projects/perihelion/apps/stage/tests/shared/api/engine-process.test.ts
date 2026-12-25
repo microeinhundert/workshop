@@ -34,9 +34,17 @@ const CAPTURE_RUN = {
 };
 
 /**
+ * A run whose title is a plural.
+ */
+const TESTS_RUN = {
+  ...CAPTURE_RUN,
+  title: 'The Automation tests',
+};
+
+/**
  * What the failure says of an editor the platform lost.
  */
-const LOST_EDITOR = 'The editor started, but its end could not be observed, so it may still run: ChildProcess.exitCode failed with Unknown (the child was lost).';
+const LOST_EDITOR = "The editor started, but the run's end could not be observed, so it may still run: ChildProcess.exitCode failed with Unknown (the child was lost).";
 
 /**
  * A process that ends with the given exit code.
@@ -109,7 +117,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       deepStrictEqual(
         failure,
         EngineRunSignalled.make({
-          message: 'The editor was ended by SIGTERM.',
+          message: 'The editor ended with the signal SIGTERM.',
           signal: 'SIGTERM',
         }),
       );
@@ -124,7 +132,7 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       deepStrictEqual(
         failure,
         EngineRunSignalled.make({
-          message: 'The editor was ended by SIGKILL, which the system sends to the largest process when it runs out of memory: run it again with no other engine run, build or test beside it.',
+          message: 'The editor ended with the signal SIGKILL, which the system sends to the largest process when it runs out of memory: run it again with no other engine run, build or test beside it.',
           signal: 'SIGKILL',
         }),
       );
@@ -205,8 +213,31 @@ layer(NodeServices.layer)('Running an engine program', (it) => {
       deepStrictEqual(
         failure,
         EngineRunTimedOut.make({
-          message: 'The capture had not finished after 1h 5m, and was stopped.',
+          message: 'The capture had not finished after 1h 5m, so the run was stopped.',
         }),
+      );
+    });
+  });
+
+  it.effect('says of a run whose title is a plural what ended it in words that read right of several', () => {
+    return Effect.gen(function* () {
+      const { result: ended } = yield* withScriptedProcesses(runEngine(TESTS_RUN), Function.constant(signalled('SIGSEGV')));
+      const crashed = yield* Effect.flip(Effect.fromResult(ended));
+      const lost = yield* runEngine(TESTS_RUN).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, lostSpawner), Effect.flip);
+      const fiber = yield* forkUntilSleeping(withScriptedProcesses(runEngine(TESTS_RUN), Function.constant(HANGING)), TESTS_RUN.deadline);
+
+      yield* TestClock.adjust(TESTS_RUN.deadline);
+
+      const { result: stopped } = yield* Fiber.join(fiber);
+      const late = yield* Effect.flip(Effect.fromResult(stopped));
+
+      assert.deepStrictEqual(
+        [crashed.message, lost.message, late.message],
+        [
+          'The Automation tests ended with the signal SIGSEGV.',
+          "The Automation tests started, but the run's end could not be observed, so it may still run: ChildProcess.exitCode failed with Unknown (the child was lost).",
+          'The Automation tests had not finished after 1h 5m, so the run was stopped.',
+        ],
       );
     });
   });

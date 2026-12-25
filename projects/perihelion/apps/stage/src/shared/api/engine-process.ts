@@ -68,7 +68,7 @@ const signalCause = (signal: string) => {
 const signalledRun = (run: EngineRun) => {
   return ({ signal }: { readonly signal: string }) => {
     return EngineRunSignalled.make({
-      message: `${run.title} was ended by ${signal}${signalCause(signal)}.`,
+      message: `${run.title} ended with the signal ${signal}${signalCause(signal)}.`,
       signal,
     });
   };
@@ -133,12 +133,12 @@ const unfinishedRun = (run: EngineRun) => {
       Match.tag('ProcessSignalled', signalledRun(run)),
       Match.tag('ProcessTimedOut', ({ after }) => {
         return EngineRunTimedOut.make({
-          message: `${run.title} had not finished after ${Duration.format(after)}, and was stopped.`,
+          message: `${run.title} had not finished after ${Duration.format(after)}, so the run was stopped.`,
         });
       }),
       Match.tag('ProcessLost', (lost) => {
         return EngineRunUnfinished.make({
-          message: `${run.title} started, but its end could not be observed, so it may still run: ${unfinishedReason(lost)}.`,
+          message: `${run.title} started, but the run's end could not be observed, so it may still run: ${unfinishedReason(lost)}.`,
         });
       }),
       Match.tag('ProcessNotStarted', (unstarted) => {

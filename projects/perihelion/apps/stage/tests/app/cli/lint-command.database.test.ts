@@ -61,7 +61,7 @@ layer(NodeServices.layer, {
       deepStrictEqual(
         failure,
         EngineRunTimedOut.make({
-          message: `The compile database had not finished after ${Duration.format(COMPILE_DATABASE_DEADLINE)}, and was stopped.`,
+          message: `The compile database had not finished after ${Duration.format(COMPILE_DATABASE_DEADLINE)}, so the run was stopped.`,
         }),
       );
 
