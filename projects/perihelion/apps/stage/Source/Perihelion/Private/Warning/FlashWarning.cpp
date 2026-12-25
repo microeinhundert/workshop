@@ -490,7 +490,8 @@ namespace Perihelion
 			return FNavigationReply::Stop();
 		}
 
-		return FNavigationReply::Explicit(Focused == Start ? Choice : Start);
+		// `Focused` is the last frame's, and two presses may come within one.
+		return FNavigationReply::Explicit(Choice->HasAnyUserFocus().IsSet() ? Start : Choice);
 	}
 
 	FReply SFlashWarning::OnMouseButtonDown(const FGeometry& /*MyGeometry*/, const FPointerEvent& /*Event*/)

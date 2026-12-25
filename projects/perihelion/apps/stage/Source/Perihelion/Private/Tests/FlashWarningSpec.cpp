@@ -1,9 +1,5 @@
 #include "Misc/AutomationTest.h"
 
-#include "Input/Events.h"
-#include "Input/NavigationReply.h"
-#include "InputCoreTypes.h"
-
 #include "Stage/FlickerLimit.h"
 #include "Warning/FlashCurve.h"
 #include "Warning/FlashWarning.h"
@@ -11,55 +7,18 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * What the flash warning does with a viewer's keys and tells its host, without a window. How it looks is for a capture
- * to show, and that it takes the focus for a run of the game.
+ * How the flash warning comes, goes and sizes itself, and what it says. How it looks is for a capture to show, and
+ * `FlashWarningInputSpec.cpp` holds what it does with a viewer's input.
  */
 BEGIN_DEFINE_SPEC(FFlashWarningSpec, "Perihelion.FlashWarning", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 private:
 /**
- * Whether the host has the flashes softened.
+ * A warning, which moves or stands settled from its first frame.
  */
-bool bAreSoftened = false;
-
-/**
- * How often the viewer started the show.
- */
-int32 Starts = 0;
-
-/**
- * A warning whose host does what it is told.
- */
-TSharedRef<Perihelion::SFlashWarning> Open(const bool bIsSettled = false)
+static TSharedRef<Perihelion::SFlashWarning> Open(const bool bIsSettled)
 {
-	return SNew(Perihelion::SFlashWarning)
-		.IsSettled(bIsSettled)
-		.AreFlashesSoftened_Lambda([this]() {
-		return bAreSoftened;
-	})
-		.OnSoftened_Lambda([this](const bool bShouldSoften) {
-		bAreSoftened = bShouldSoften;
-	}).OnStart_Lambda([this]() {
-		++Starts;
-	});
-}
-
-/**
- * Presses a key on a control and lets it go.
- */
-static void Press(SWidget& Control, const FKey& Key)
-{
-	const FKeyEvent Event(Key, FModifierKeysState(), 0, false, 0, 0);
-	Control.OnKeyDown(FGeometry(), Event);
-	Control.OnKeyUp(FGeometry(), Event);
-}
-
-/**
- * The control the focus moves to from another one.
- */
-static TSharedPtr<SWidget> NextFrom(Perihelion::SFlashWarning& Warning, const EUINavigation Direction)
-{
-	return Warning.OnNavigation(FGeometry(), FNavigationEvent(FModifierKeysState(), 0, Direction, ENavigationGenesis::Keyboard)).GetFocusRecipient();
+	return SNew(Perihelion::SFlashWarning).IsSettled(bIsSettled);
 }
 
 /**
@@ -82,43 +41,8 @@ void FFlashWarningSpec::Define()
 {
 	using namespace Perihelion;
 
-	BeforeEach([this]() {
-		bAreSoftened = false;
-		Starts = 0;
-	});
-
-	It(TEXT("starts the show with Enter, Space and the controller's lower button"), [this]() {
-		const TSharedRef<SFlashWarning> Warning = Open();
-
-		for (const FKey& Key : {EKeys::Enter, EKeys::SpaceBar, EKeys::Virtual_Gamepad_Accept.GetVirtualKey()})
-		{
-			Starts = 0;
-			Press(*Warning->Control(EFlashWarningControl::Start), Key);
-			TestEqual(Key.ToString(), Starts, 1);
-		}
-
-		TestFalse(TEXT("The choice is untouched"), bAreSoftened);
-	});
-
-	It(TEXT("asks for softened flashes with the switch, and for flashes again"), [this]() {
-		const TSharedRef<SFlashWarning> Warning = Open();
-		Press(*Warning->Control(EFlashWarningControl::Choice), EKeys::SpaceBar);
-		TestTrue(TEXT("Softened"), bAreSoftened);
-		Press(*Warning->Control(EFlashWarningControl::Choice), EKeys::SpaceBar);
-		TestFalse(TEXT("Flashing"), bAreSoftened);
-		TestEqual(TEXT("Nothing starts"), Starts, 0);
-	});
-
-	It(TEXT("moves between its two controls up, down and with Tab, and never out of the warning"), [this]() {
-		const TSharedRef<SFlashWarning> Warning = Open();
-		TestTrue(TEXT("Up from the button"), NextFrom(*Warning, EUINavigation::Up) == Warning->Control(EFlashWarningControl::Choice));
-		TestTrue(TEXT("Tab from the button"), NextFrom(*Warning, EUINavigation::Next) == Warning->Control(EFlashWarningControl::Choice));
-		const FNavigationReply Sideways = Warning->OnNavigation(FGeometry(), FNavigationEvent(FModifierKeysState(), 0, EUINavigation::Left, ENavigationGenesis::Keyboard));
-		TestTrue(TEXT("Sideways stays"), Sideways.GetBoundaryRule() == EUINavigationRule::Stop);
-	});
-
 	It(TEXT("eases away within half a second once it is told to leave, and is gone at once where it stands settled"), [this]() {
-		const TSharedRef<SFlashWarning> Warning = Open();
+		const TSharedRef<SFlashWarning> Warning = Open(false);
 		Run(*Warning, 1.0);
 		TestFalse(TEXT("There until it is told"), Warning->HasLeft());
 		Warning->Leave();
