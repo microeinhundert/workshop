@@ -1,0 +1,323 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenGenerators.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * What a layer of the screens' content does round its generator: where the generator is asked, when, through which
+ * effects, in which colours, and how its light goes over the layers beneath. The C++ compiles this same text for the
+ * stage's own estimate of the picture's light and for the Specs.
+ */
+
+/**
+ * A layer whose cycle stands a number of cycles further, by its direction and its curve.
+ */
+FStageLayer StageLayerAt(FStageScreenLayer Drawn, float Cycles)
+{
+	FStageLayer Layer = Drawn.Layer;
+	const float Run = Layer.Cycle + Cycles;
+	const float Whole = floor(Run);
+	float Cycle = Run - Whole;
+	Layer.Turn = Layer.Turn + int(Whole);
+
+	if (Drawn.Curve == StageCurveSine)
+	{
+		Cycle = 0.5 - 0.5 * cos(StageHalfTurn * Cycle);
+	}
+	else if (Drawn.Curve == StageCurveSnap)
+	{
+		Cycle = 1.0 - pow(1.0 - Cycle, 4.0);
+	}
+	else if (Drawn.Curve == StageCurveSwing)
+	{
+		Cycle = saturate(Cycle + 0.35 * sin(StageFullTurn * Cycle) * Cycle);
+	}
+
+	const bool bIsOddTurn = Layer.Turn - 2 * int(floor(0.5 * float(Layer.Turn))) == 1;
+
+	if (Drawn.Direction == StageRunsBackward)
+	{
+		Cycle = 1.0 - Cycle;
+		Layer.Turn = -Layer.Turn;
+	}
+	else if (Drawn.Direction == StageRunsAlternate)
+	{
+		Cycle = bIsOddTurn ? 1.0 - Cycle : Cycle;
+		Layer.Turn = 0;
+	}
+
+	Layer.Cycle = min(Cycle, 0.999999);
+	return Layer;
+}
+
+/**
+ * The place an effect asks for in place of another: the same for an effect that moves none.
+ */
+float2 StageMoved(float2 Place, FStageEffect Effect)
+{
+	float2 Moved = Place;
+
+	if (Effect.Kind == StageEffectPixelate)
+	{
+		const float Block = max(Effect.Size, 0.001);
+		Moved = float2((floor(Place.x / Block) + 0.5) * Block, (floor(Place.y / Block) + 0.5) * Block);
+	}
+	else if (Effect.Kind == StageEffectTwirl)
+	{
+		const float Near = 1.0 - smoothstep(0.0, max(Effect.Size, 0.001), length(Place));
+		Moved = StageTurned(Place, Effect.Amount * Near);
+	}
+	else if (Effect.Kind == StageEffectWarp)
+	{
+		const float Scale = 1.0 / max(Effect.Size, 0.05);
+		const float Along = StageFullTurn * Effect.Cycle;
+		const float2 Read = float2(Scale * Place.x + cos(Along), Scale * Place.y + sin(Along));
+		const float Across = StageFractalNoise(Read, 2, Effect.Seed) - 0.5;
+		const float Up = StageFractalNoise(Read, 2, Effect.Seed + 17) - 0.5;
+		Moved = float2(Place.x + Effect.Amount * Across, Place.y + Effect.Amount * Up);
+	}
+	else if (Effect.Kind == StageEffectGlitch)
+	{
+		// The bands are dealt anew eight times a cycle.
+		const int Deal = 8 * Effect.Turn + int(8.0 * Effect.Cycle);
+		const int Band = int(floor(Place.y / max(Effect.Size, 0.01)));
+		const float Jump = StageChance(Band, Deal, Effect.Seed) < 0.3 ? 1.0 : 0.0;
+		Moved = float2(Place.x + Jump * Effect.Amount * (2.0 * StageChance(Band, Deal, Effect.Seed + 1) - 1.0), Place.y);
+	}
+	else if (Effect.Kind == StageEffectZoomPulse)
+	{
+		Moved = (1.0 / (1.0 + Effect.Amount * exp(-6.0 * Effect.Cycle))) * Place;
+	}
+
+	return Effect.Wet * Moved + (1.0 - Effect.Wet) * Place;
+}
+
+/**
+ * A colour's light, as an eye weighs it.
+ */
+float StageLuminance(float3 Colour)
+{
+	return dot(Colour, float3(0.2126, 0.7152, 0.0722));
+}
+
+/**
+ * The colour an effect makes of another: the same for an effect that changes none.
+ */
+float3 StageTinted(float3 Colour, FStageEffect Effect)
+{
+	float3 Tinted = Colour;
+
+	if (Effect.Kind == StageEffectHueShift)
+	{
+		// A turn about the grey axis.
+		const float Angle = StageFullTurn * (Effect.Amount + Effect.Cycle);
+		const float3 Grey = float3(0.57735, 0.57735, 0.57735);
+		const float3 Turned = cos(Angle) * Colour + sin(Angle) * cross(Grey, Colour) + dot(Grey, Colour) * (1.0 - cos(Angle)) * Grey;
+		Tinted = float3(max(Turned.x, 0.0), max(Turned.y, 0.0), max(Turned.z, 0.0));
+	}
+	else if (Effect.Kind == StageEffectThreshold)
+	{
+		const float Half = 0.5 * max(Effect.Size, 0.01);
+		Tinted = smoothstep(Effect.Amount - Half, Effect.Amount + Half, StageLuminance(Colour)) * Colour;
+	}
+	else if (Effect.Kind == StageEffectPosterise)
+	{
+		const float Light = max(Colour.x, max(Colour.y, Colour.z));
+		const float Steps = float(max(Effect.Count, 1));
+		Tinted = (floor(Light * Steps + 0.5) / (Steps * max(Light, 0.0001))) * Colour;
+	}
+	else if (Effect.Kind == StageEffectInvert)
+	{
+		Tinted = float3(saturate(1.0 - Colour.x), saturate(1.0 - Colour.y), saturate(1.0 - Colour.z));
+	}
+	else if (Effect.Kind == StageEffectStrobe)
+	{
+		// Lit for a share of the cycle, then dying away.
+		const float Dying = exp(-max(Effect.Cycle - Effect.Amount, 0.0) / max(Effect.Size, 0.001));
+		Tinted = Dying * Colour;
+	}
+
+	return Effect.Wet * Tinted + (1.0 - Effect.Wet) * Colour;
+}
+
+/**
+ * The palette's colour at a place along it, 0 to 1.
+ */
+float3 StagePaletteAt(FStageScreenLayer Drawn, float Tone)
+{
+	// A shifted palette comes round again, and goes back as it came, so no step shows where it ends.
+	const float Shifted = Tone + 2.0 * Drawn.PaletteShift;
+	const float Folded = 1.0 - abs(1.0 - (Shifted - 2.0 * floor(0.5 * Shifted)));
+	const float Along = Folded * float(Drawn.StopCount - 1);
+	const int First = clamp(int(Along), 0, StagePaletteStops - 1);
+	const int Second = min(First + 1, Drawn.StopCount - 1);
+	const float Share = Along - float(First);
+	const float4 From = Drawn.Stops[First];
+	const float4 To = Drawn.Stops[Second];
+	return (1.0 - Share) * float3(From.x, From.y, From.z) + Share * float3(To.x, To.y, To.z);
+}
+
+/**
+ * The point a layer asks its generator for, where the picture has another: moved, turned, sized, folded and repeated.
+ */
+FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer Drawn)
+{
+	FStagePicturePoint Asked = Point;
+	const float2 Turned = StageTurned(Point.Place - Drawn.Position, -Drawn.Rotation);
+	float2 Place = float2(Turned.x / Drawn.Size.x, Turned.y / Drawn.Size.y);
+	Asked.Footprint = Point.Footprint / min(Drawn.Size.x, Drawn.Size.y);
+
+	if (Drawn.Segments > 1)
+	{
+		const float Wedge = StageFullTurn / float(Drawn.Segments);
+		const float Radius = length(Place);
+		const float Angle = Radius > 0.0 ? atan2(Place.y, Place.x) : 0.0;
+		const float Within = abs(Angle - Wedge * floor(Angle / Wedge + 0.5));
+		Place = float2(Radius * cos(Within), Radius * sin(Within));
+	}
+
+	if (Drawn.IsMirroredAcross == 1)
+	{
+		Place.x = abs(Place.x);
+	}
+
+	if (Drawn.IsMirroredUp == 1)
+	{
+		Place.y = abs(Place.y);
+	}
+
+	if (Drawn.RepeatAcross * Drawn.RepeatUp > 1)
+	{
+		// Each tile holds the whole frame, at the scale that lets it stand whole in its tile.
+		const float TileWide = 2.0 * Point.Aspect / float(Drawn.RepeatAcross);
+		const float TileHigh = 2.0 / float(Drawn.RepeatUp);
+		const float Left = (floor(Place.x / TileWide + 0.5 * float(Drawn.RepeatAcross)) + 0.5 - 0.5 * float(Drawn.RepeatAcross)) * TileWide;
+		const float Below = (floor(Place.y / TileHigh + 0.5 * float(Drawn.RepeatUp)) + 0.5 - 0.5 * float(Drawn.RepeatUp)) * TileHigh;
+		const float Enlarged = 2.0 / TileHigh;
+		Place = float2(Enlarged * (Place.x - Left), Enlarged * (Place.y - Below));
+		Asked.Footprint = Asked.Footprint * Enlarged;
+		Asked.Aspect = 0.5 * TileWide * Enlarged;
+	}
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		Place = StageMoved(Place, Drawn.Effects[Index]);
+	}
+
+	Asked.Place = Place;
+	return Asked;
+}
+
+/**
+ * A layer's light over what lies beneath it.
+ */
+float3 StageBlended(float3 Beneath, float3 Colour, int Blend, float Level)
+{
+	float3 Over = Beneath + Colour;
+
+	if (Blend == StageBlendNormal)
+	{
+		Over = Colour;
+	}
+	else if (Blend == StageBlendMax)
+	{
+		Over = float3(max(Beneath.x, Colour.x), max(Beneath.y, Colour.y), max(Beneath.z, Colour.z));
+	}
+	else if (Blend == StageBlendSubtract)
+	{
+		Over = float3(max(Beneath.x - Colour.x, 0.0), max(Beneath.y - Colour.y, 0.0), max(Beneath.z - Colour.z, 0.0));
+	}
+	else if (Blend == StageBlendMultiply)
+	{
+		Over = float3(Beneath.x * Colour.x, Beneath.y * Colour.y, Beneath.z * Colour.z);
+	}
+	else if (Blend == StageBlendScreen)
+	{
+		Over = float3(Beneath.x + Colour.x * saturate(1.0 - Beneath.x), Beneath.y + Colour.y * saturate(1.0 - Beneath.y), Beneath.z + Colour.z * saturate(1.0 - Beneath.z));
+	}
+	else if (Blend == StageBlendMask)
+	{
+		Over = saturate(StageLuminance(Colour)) * Beneath;
+	}
+
+	return Level * Over + (1.0 - Level) * Beneath;
+}
+
+/**
+ * The point of a use's picture that a face shows at a place of its own, across and up from its centre, each -1 to 1
+ * on the face and beyond it in the gutter.
+ */
+FStagePicturePoint StageFacePoint(FStageFaceMap Map, float2 Within)
+{
+	FStagePicturePoint Point;
+	Point.Place = Map.Centre + Within.x * Map.Right + Within.y * Map.Up;
+	Point.Within = Within;
+	Point.Footprint = Map.Footprint;
+	Point.Aspect = Map.Aspect;
+	Point.Panel = Map.Panel;
+	Point.PanelCount = Map.PanelCount;
+	return Point;
+}
+
+/**
+ * A layer's colour at a point of a use's picture, on a face that runs a number of cycles ahead of the others.
+ */
+float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+{
+	int EchoCount = 1;
+	float EchoSpacing = 0.0;
+	float EchoKept = 1.0;
+	int SplitCount = 1;
+	float2 SplitAway = float2(0.0, 0.0);
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		const FStageEffect Effect = Drawn.Effects[Index];
+
+		if (Effect.Kind == StageEffectEcho)
+		{
+			EchoCount = clamp(Effect.Count, 1, 8);
+			EchoSpacing = Effect.Size;
+			EchoKept = Effect.Wet * Effect.Amount;
+		}
+		else if (Effect.Kind == StageEffectSplit)
+		{
+			SplitCount = 3;
+			SplitAway = float2(Effect.Wet * Effect.Size * cos(Effect.Amount), Effect.Wet * Effect.Size * sin(Effect.Amount));
+		}
+	}
+
+	float3 Colour = float3(0.0, 0.0, 0.0);
+
+	for (int Ask = 0; Ask < EchoCount * SplitCount; ++Ask)
+	{
+		const int Echo = Ask / SplitCount;
+		const int Part = Ask - Echo * SplitCount;
+		FStagePicturePoint Moved = Point;
+
+		if (SplitCount == 3)
+		{
+			Moved.Place = Point.Place + float(Part - 1) * SplitAway;
+		}
+
+		const FStageLayer Layer = StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing);
+		const FStageInk Ink = StageGenerated(Drawn.Generator, StageLayerPoint(Moved, Drawn), Layer);
+		const float Light = pow(max(Ink.Light, 0.0), Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo)));
+		// Light past full runs to white, as the core of a flame does.
+		const float White = 0.5 * max(Light - 1.0, 0.0);
+		const float3 Tinted = min(Light, 1.0) * StagePaletteAt(Drawn, Ink.Tone) + float3(White, White, White);
+		Colour.x = SplitCount == 3 && Part != 0 ? Colour.x : max(Colour.x, Tinted.x);
+		Colour.y = SplitCount == 3 && Part != 1 ? Colour.y : max(Colour.y, Tinted.y);
+		Colour.z = SplitCount == 3 && Part != 2 ? Colour.z : max(Colour.z, Tinted.z);
+	}
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		Colour = StageTinted(Colour, Drawn.Effects[Index]);
+	}
+
+	return Colour;
+}

@@ -117,6 +117,32 @@ namespace Perihelion::HlslNames
 	};
 
 	/**
+	 * Four floats.
+	 */
+	struct float4
+	{
+		/**
+		 * The first.
+		 */
+		float x = 0.0f;
+
+		/**
+		 * The second.
+		 */
+		float y = 0.0f;
+
+		/**
+		 * The third.
+		 */
+		float z = 0.0f;
+
+		/**
+		 * The fourth.
+		 */
+		float w = 0.0f;
+	};
+
+	/**
 	 * Adds two.
 	 */
 	inline float3 operator+(const float3& First, const float3& Second)

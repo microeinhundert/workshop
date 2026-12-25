@@ -1,0 +1,149 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of pattern and op art: a maze of arcs, a field of dots and a vortex. The C++, which reads this text
+ * too, knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * The place of a whole number in a run of `Length` that repeats, 0 to `Length - 1`, below zero too.
+ */
+int StagePatternPlace(int Number, int Length)
+{
+	const int Rest = Number % Length;
+	return (Rest + Length) % Length;
+}
+
+/**
+ * How bright a stretch of the wall is, 0 to 1, from a broad noise that wanders round once in eight cycles, `Density` of
+ * it lit: it lies over a regular pattern so that no two of its repeats are equal.
+ */
+float StagePatternDrift(float2 Place, FStageLayer Layer)
+{
+	const float Way = StageFullTurn * (float(StagePatternPlace(Layer.Turn, 8)) + Layer.Cycle) / 8.0;
+	const float Broad = StageSmoothNoise(float2(1.3 * Place.x + 0.9 * cos(Way), 1.3 * Place.y + 0.9 * sin(Way)), Layer.Seed + 71);
+	const float Edge = 1.0 - Layer.Density;
+	return smoothstep(Edge - 0.3, Edge + 0.3, Broad);
+}
+
+/**
+ * Truchet: a maze of arcs with light running through it, laid from square tiles of which a quarter make a quarter turn
+ * in each cycle, one after the other. `Count` is how many tiles stand across the frame and `Density` how much of the
+ * maze is lit.
+ */
+FStageInk StageTruchet(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Tile = 2.0 * Point.Aspect / float(Layer.Count);
+	const float2 Scaled = (1.0 / Tile) * Point.Place;
+	const int Column = int(floor(Scaled.x));
+	const int Row = int(floor(Scaled.y));
+	const float2 Local = float2(frac(Scaled.x) - 0.5, frac(Scaled.y) - 0.5);
+
+	const int Moment = StagePatternPlace(Layer.Turn, 8) + int(4.0 * StageChance(Column, Row, Layer.Seed + 1));
+	const float Start = 0.25 * floor(3.0 * StageChance(Column, Row, Layer.Seed + 2));
+	const float Turning = Moment % 4 == 3 ? smoothstep(Start, Start + 0.3, Layer.Cycle) : 0.0;
+	const int Quarters = int(2.0 * StageChance(Column, Row, Layer.Seed)) + Moment / 4;
+	const float2 Spun = StageTurned(Local, -0.5 * StageHalfTurn * (float(Quarters) + Turning));
+
+	const float Corner = Spun.x + Spun.y > 0.0 ? 0.5 : -0.5;
+	const float2 FromCorner = float2(abs(Spun.x - Corner), abs(Spun.y - Corner));
+	const float Distance = length(FromCorner) - 0.5;
+
+	// The corners of a chessboard's one colour are always on the light's left, so it runs on from tile to tile.
+	const float Counted = atan2(FromCorner.y, FromCorner.x + 1e-6) / (0.5 * StageHalfTurn);
+	const bool bIsBackwards = StagePatternPlace(Column + Row + Quarters + int(Turning + 0.5), 2) == 1;
+	const float Behind = frac((bIsBackwards ? 1.0 - Counted : Counted) - Layer.Cycle);
+	const float Pulse = Behind * Behind * smoothstep(1.0, 0.88, Behind);
+
+	const float Moving = 4.0 * Turning * (1.0 - Turning);
+	const float Inside = 1.0 - Moving * smoothstep(0.47, 0.53, length(Local));
+	const float Heat = lerp(Pulse, 0.9, Moving);
+	const float Drift = StagePatternDrift(Point.Place, Layer);
+	const float Line = StageStroke(Distance * Tile, 0.25 * Tile * Layer.Width, Layer.Softness, Layer.Glow * (1.0 - Moving), Point.Footprint);
+	return StageInkOf(Line * Inside * Drift * (0.16 + 1.2 * Heat), saturate(0.45 * Drift + 0.5 * Heat));
+}
+
+/**
+ * Dots: a field of dots in staggered rows whose sizes carry a wave out from the centre, swelling behind its steep
+ * front. `Count` is how many dots stand between the centre and a side edge and `Density` the share of them that light.
+ * `First` is how many waves lie between the centre and a side edge, 1 at 0 to 4 at 1.
+ */
+FStageInk StageDots(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Spacing = Point.Aspect / float(Layer.Count);
+	const float RowHeight = 0.8660254 * Spacing;
+	const int Below = int(floor(Point.Place.y / RowHeight));
+	float2 Centre = float2(0.0, 0.0);
+	float Distance = 1e4;
+	int Column = 0;
+	int Row = 0;
+
+	for (int Step = 0; Step < 2; ++Step)
+	{
+		const int Tried = Below + Step;
+		const float Shift = StagePatternPlace(Tried, 2) == 1 ? 0.5 : 0.0;
+		const float Nearest = floor(Point.Place.x / Spacing - Shift + 0.5);
+		const float2 Middle = float2((Nearest + Shift) * Spacing, float(Tried) * RowHeight);
+		const float Away = length(Point.Place - Middle);
+
+		if (Away < Distance)
+		{
+			Distance = Away;
+			Centre = Middle;
+			Column = int(Nearest);
+			Row = Tried;
+		}
+	}
+
+	const float Travelled = length(Centre) / Point.Aspect;
+	const float Bent = 0.5 * Layer.Distortion * (StageFractalNoise(float2(1.7 * Centre.x, 1.7 * Centre.y), Layer.Detail, Layer.Seed) - 0.5);
+	const float Along = Travelled * lerp(1.0, 4.0, Layer.First) + Bent - Layer.Cycle;
+	const float Wave = floor(Along);
+	const float Into = Along - Wave;
+	const float Accent = lerp(0.6, 1.0, StageChance(int(Wave) - Layer.Turn, 3, Layer.Seed));
+	const float Swell = Into * Into * smoothstep(1.0, 0.85, Into) * Accent;
+
+	const float Radius = Spacing * lerp(0.1, 0.62, Layer.Width) * Swell;
+	const float Core = max(Radius, 0.5 * Point.Footprint);
+	const float Disc = StageFill(Distance - Core, 2.0 * Core * Layer.Softness, Point.Footprint) * (Radius / Core) * (Radius / Core);
+	const float Halo = 0.35 * Layer.Glow * Swell * exp(-3.0 * max(Distance - Core, 0.0) / Spacing) * smoothstep(0.56, 0.3, Distance / Spacing);
+	const float Lit = step(StageChance(Column, Row, Layer.Seed + 5), Layer.Density);
+	const float Hot = 0.45 + 1.0 * Swell;
+	return StageInkOf(Lit * (Disc * Hot + (1.0 - Disc) * Halo), saturate(1.15 * Swell));
+}
+
+/**
+ * Vortex: spiral arms winding into a dark eye, each with a sharp lit edge ahead and silk trailing from it. `Count` is
+ * how many arms there are and `Distortion` how much of the silk is torn. `First` is how far an arm winds, from straight
+ * rays at 0 to nearly a whole turn between the eye and the side edges at 1.
+ */
+FStageInk StageVortex(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = max(length(Point.Place), 1e-3);
+	const float Depth = log(Radius);
+	const float Angle = atan2(Point.Place.y, abs(Point.Place.x) < 1e-6 ? 1e-6 : Point.Place.x);
+	const float Arms = float(Layer.Count);
+	const float Run = (float(StagePatternPlace(Layer.Turn, Layer.Count)) + Layer.Cycle) / Arms;
+	const float Unwound = Angle / StageFullTurn + 0.32 * Layer.First * Depth + Run;
+
+	const float2 Way = float2(cos(StageFullTurn * Unwound), sin(StageFullTurn * Unwound));
+	const float Silk = StageFractalNoise(float2(5.0 * Way.x + 0.8 * Depth, 5.0 * Way.y - 0.6 * Depth), Layer.Detail, Layer.Seed);
+	const float Along = Unwound * Arms + 0.8 * Layer.Distortion * (Silk - 0.5);
+	const float Arm = floor(Along);
+	const float Into = Along - Arm;
+	const float Accent = lerp(0.3, 1.0, StageChance(StagePatternPlace(int(Arm), Layer.Count), 0, Layer.Seed));
+
+	const float ArmWidth = StageFullTurn * Radius / Arms;
+	const float Edge = max(0.02 + 0.3 * Layer.Softness, Point.Footprint / ArmWidth);
+	const float Trail = pow(saturate(1.0 - Into), lerp(9.0, 1.2, Layer.Width));
+	const float Whole = Trail * smoothstep(0.0, min(Edge, 1.0), Into);
+	const float Eye = smoothstep(0.1, 0.4, Radius);
+	const float Outward = saturate(Radius / Point.Aspect);
+	const float Light = Whole * Accent * lerp(1.0, 0.25 + 1.5 * Silk, 0.8) * Eye * lerp(1.8, 0.8, Outward);
+	return StageInkOf(min(Light, 1.8), saturate(1.1 * Whole * (1.0 - 0.6 * Outward)));
+}

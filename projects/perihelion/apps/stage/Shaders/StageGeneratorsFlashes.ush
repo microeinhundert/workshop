@@ -1,0 +1,119 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of strobe and flash: the whole frame, panel by panel, and rows of lamps. The C++, which reads this
+ * text too, knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * Flash: the frame lit from its centre on the beat, which rings out from the sides inward and cools as it dies. `Width`
+ * is how far the light reaches. `First` is how long it takes to open, at once at 0 to a third of the cycle at 1, and
+ * `Second` how long it rings, a twentieth of the cycle at 0 to half of it at 1.
+ */
+FStageInk StageFlash(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Away = length(float2(Point.Place.x / Point.Aspect, 0.45 * Point.Place.y));
+	const float Opening = lerp(0.0, 0.33, Layer.First * Layer.First);
+	const float Reach = lerp(0.25, 1.6, Layer.Width);
+	const float Opened = saturate((Layer.Cycle + 1e-3) / (Opening + 1e-3));
+	const float Front = smoothstep(Reach * Opened * 1.4 + 0.3, Reach * Opened * 0.3, Away);
+
+	const float Ringing = lerp(0.05, 0.5, Layer.Second) * lerp(1.0, 0.35, saturate(Away / Reach));
+	const float Left = exp(-max(Layer.Cycle - Opening, 0.0) / Ringing) * smoothstep(1.0, 0.8, Layer.Cycle);
+	const float Hot = 0.9 * exp(-7.0 * Away * Away) * Left * Left;
+	const float Rung = max(Layer.Cycle - Opening, 0.0) * 1.8;
+	const float Ring = exp(-60.0 * (Away - Rung) * (Away - Rung)) * smoothstep(0.1, 0.6, Rung) * smoothstep(1.1, 0.4, Rung) * smoothstep(Reach + 0.3, Reach, Away);
+	const float Light = Front * Left + Hot * Opened + 0.3 * Ring;
+	return StageInkOf(Light, saturate(Left * lerp(1.15, 0.45, saturate(Away)) + 0.3 * Ring));
+}
+
+/**
+ * When in a turn a panel's chance to flash comes, 0 to 1. The panels are counted off in strides, so that they light
+ * scattered over the wall and at even times.
+ */
+float StageFlashSlot(int Panel, int PanelCount, int Turn, int Seed)
+{
+	const int Stride = 3 + int(float(max(PanelCount - 5, 1)) * StageChance(Turn, 1, Seed));
+	const int Offset = int(float(PanelCount) * StageChance(Turn, 2, Seed));
+	return float((Panel * Stride + Offset) % PanelCount) / float(PanelCount);
+}
+
+/**
+ * PanelChase: the wall's panels flash one after another, a run of them a cycle. `Width` is how many light at once, one
+ * at 0 to half of them at 1. `First` is the order, across the wall at 0, out from the centre at 0.5 and by chance at 1,
+ * and `Second` how long a panel takes to die, a tenth of the cycle at 0 to all of it at 1.
+ */
+FStageInk StagePanelChase(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const int Order = int(2.0 * Layer.First + 0.5);
+	const float Middle = 0.5 * float(Point.PanelCount - 1);
+	float Slot = float(Point.Panel) / float(Point.PanelCount);
+	float Before = Slot;
+
+	if (Order == 1)
+	{
+		Slot = abs(float(Point.Panel) - Middle) / (Middle + 1.0);
+		Before = Slot;
+	}
+
+	if (Order == 2)
+	{
+		Slot = StageFlashSlot(Point.Panel, Point.PanelCount, Layer.Turn, Layer.Seed);
+		Before = StageFlashSlot(Point.Panel, Point.PanelCount, Layer.Turn - 1, Layer.Seed);
+	}
+
+	const float Age = Layer.Cycle >= Slot ? Layer.Cycle - Slot : Layer.Cycle + 1.0 - Before;
+	const float Held = 0.5 * Layer.Width;
+	const float Dying = max(Age - Held, 0.0) / lerp(0.03, 0.33, Layer.Second);
+	const float Left = exp(-Dying) * smoothstep(1.0, 0.8, Age);
+	const float Rise = 0.5 + 0.5 * Point.Within.y;
+	const float Fall = lerp(1.0, 0.3, Rise * saturate(0.4 + Dying));
+	const float Rim = pow(saturate(max(abs(Point.Within.x), abs(Point.Within.y))), 8.0);
+	const float Light = Left * Fall * (0.8 + 0.5 * Rim * Left);
+	return StageInkOf(Light, saturate(Left * (0.6 + 0.4 * (1.0 - Rise)) + 0.05));
+}
+
+/**
+ * Blinders: rows of large lamps that fire on the beat and die slowly, like tungsten: the filament last, from white
+ * through amber to a deep glow. `Count` is how many lamps stand across the frame, `Width` how much of its place a lamp
+ * fills and `Density` the share of them that fire. `First` is how many rows there are, 1 at 0 to 4 at 1.
+ */
+FStageInk StageBlinders(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const int Rows = 1 + int(3.0 * Layer.First + 0.5);
+	const float RowHeight = 1.7 / float(Rows);
+	const float Spacing = 2.0 * Point.Aspect / float(Layer.Count);
+	const float Radius = 0.5 * min(Spacing, RowHeight) * lerp(0.4, 0.95, Layer.Width);
+	const float Across = Point.Place.x / Spacing + 0.5 * float(Layer.Count);
+	const float Up = Point.Place.y / RowHeight + 0.5 * float(Rows);
+	float Light = 0.0;
+	float Warmth = 0.0;
+
+	for (int Near = 0; Near < 9; ++Near)
+	{
+		const int Column = int(floor(Across)) + Near % 3 - 1;
+		const int Row = int(floor(Up)) + Near / 3 - 1;
+
+		if (Row >= 0 && Row < Rows && Column >= 0 && Column < Layer.Count && StageChance(Column, Row + 8 * Layer.Turn, Layer.Seed) <= Layer.Density)
+		{
+			const float2 Off = float2((Across - float(Column) - 0.5) * Spacing, (Up - float(Row) - 0.5) * RowHeight);
+			const float Away = length(Off) / Radius;
+			const float Own = StageChance(Column, Row, Layer.Seed + 3);
+			const float Power = lerp(0.75, 1.0, smoothstep(0.0, 0.04, Layer.Cycle)) * exp(-Layer.Cycle * lerp(2.2, 4.2, Own)) * smoothstep(1.0, 0.85, Layer.Cycle);
+			const float Disc = StageFill((Away - 1.0) * Radius, Layer.Softness * Radius, Point.Footprint);
+			const float Filament = exp(-lerp(16.0, 2.6, Power) * Away * Away);
+			const float Glass = 0.42 - 0.08 * min(Away, 1.0);
+			const float Halo = 0.42 * Layer.Glow * exp(-3.0 * max(Away - 1.0, 0.0)) * smoothstep(2.0, 1.2, Away);
+			const float Given = Power * (Disc * (Glass * Power + 1.55 * Filament) + (1.0 - Disc) * Halo * Power);
+			Light += Given;
+			Warmth += Given * saturate(Power * (0.45 + 0.75 * Filament));
+		}
+	}
+
+	return StageInkOf(min(Light, 1.9), saturate(Warmth / max(Light, 1e-4)));
+}

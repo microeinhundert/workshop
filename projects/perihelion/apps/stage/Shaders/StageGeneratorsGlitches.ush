@@ -1,0 +1,181 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of scan and glitch: a passing bar, a barcode and signal noise. The C++, which reads this text too,
+ * knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * The part of a line that a place falls into, where chance has moved the marks between the parts.
+ */
+struct FStageGlitchPart
+{
+	/**
+	 * Which part it is.
+	 */
+	int Index;
+
+	/**
+	 * Where it begins.
+	 */
+	float From;
+
+	/**
+	 * Where it ends.
+	 */
+	float To;
+};
+
+/**
+ * The part a place falls into on a line cut into parts about 1 long, each between a third and five thirds.
+ */
+FStageGlitchPart StageGlitchPartAt(float Along, int Row, int Seed)
+{
+	const int Nearest = int(floor(Along + 0.5));
+	const float Mark = float(Nearest) + 0.66 * (StageChance(Nearest, Row, Seed) - 0.5);
+	const int Index = Along < Mark ? Nearest - 1 : Nearest;
+	FStageGlitchPart Part;
+	Part.Index = Index;
+	Part.From = float(Index) + 0.66 * (StageChance(Index, Row, Seed) - 0.5);
+	Part.To = float(Index + 1) + 0.66 * (StageChance(Index + 1, Row, Seed) - 0.5);
+	return Part;
+}
+
+/**
+ * How many whole times a length goes into a number, below zero too.
+ */
+int StageGlitchTimes(int Number, int Length)
+{
+	return int(floor((float(Number) + 0.5) / float(Length)));
+}
+
+/**
+ * Scanner: a thick bar that passes over the frame once a cycle with a hot front, and an afterglow that dies row by row
+ * behind it. `Count` is how many rows the afterglow has up the frame. `First` is how long the afterglow is, from the
+ * bar alone at 0 to most of the frame at 1, and `Second` how many bars pass, 1 at 0 to 4 at 1.
+ */
+FStageInk StageScanner(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const int Bars = 1 + int(3.0 * Layer.Second + 0.5);
+	const float Loop = 2.0 * Point.Aspect + 0.6;
+	const float Spacing = Loop / float(Bars);
+	const float Along = (Layer.Cycle * Loop - Point.Place.x - Point.Aspect) / Spacing;
+	const float Behind = frac(Along) * Spacing;
+	const float Ahead = Spacing - Behind;
+
+	const float Bar = lerp(0.03, 0.3, Layer.Width);
+	const float Edge = max(0.5 * Bar * Layer.Softness, Point.Footprint);
+	const float Body = smoothstep(0.0, Edge, Behind) * smoothstep(Bar + Edge, Bar, Behind);
+	const float Front = exp(-3.5 * Behind / Bar);
+
+	const float RowHeight = 2.0 / float(Layer.Count);
+	const float Rows = Point.Place.y / RowHeight;
+	const int Row = int(floor(Rows));
+	const float Into = abs(frac(Rows) - 0.5) * RowHeight;
+	const float Slit = lerp(1.0, StageFill(Into - 0.36 * RowHeight, 0.0, Point.Footprint), smoothstep(Bar, 2.0 * Bar, Behind));
+	const float Lasting = lerp(0.35, 1.0, StageChance(Row, 0, Layer.Seed)) * lerp(0.05, 2.4, Layer.First);
+	const float Tail = 0.75 * lerp(0.4, 1.0, StageChance(Row, 1, Layer.Seed)) * exp(-3.0 * max(Behind - Bar, 0.0) / Lasting) * smoothstep(Spacing, 0.6 * Spacing, Behind) * smoothstep(0.6 * Bar, Bar, Behind);
+	const float Spill = 0.45 * Layer.Glow * exp(-22.0 * Ahead) * smoothstep(0.35, 0.1, Ahead);
+
+	const float Uneven = lerp(1.0, 0.7, smoothstep(0.2, 1.0, abs(Point.Place.y)));
+	const float Light = max(Body * (0.55 + 1.15 * Front), Tail * Slit) + Spill;
+	return StageInkOf(min(Light * Uneven, 1.8), saturate(0.5 * Body + 0.5 * Front * Body + 0.75 * Tail));
+}
+
+/**
+ * Barcode: bars of chance widths, dealt anew at the cycle's start and hottest as they land,
+ * with a light that reads along each row once a cycle. `Count` is how many places
+ * for a bar stand across the frame. `First` is how many rows of bars there are, 1 at 0 to 6 at 1: a row keeps its deal
+ * for one to three cycles, so they never all jump at once.
+ */
+FStageInk StageBarcode(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const int Rows = 1 + int(5.0 * Layer.First + 0.5);
+	const float RowHeight = 2.0 / float(Rows);
+	const FStageGlitchPart Row = StageGlitchPartAt((Point.Place.y + 1.0) / RowHeight, 0, Layer.Seed + 11);
+	const int Held = Rows == 1 ? 1 : 1 + int(3.0 * StageChance(Row.Index, 1, Layer.Seed));
+	const int Deal = StageGlitchTimes(Layer.Turn + Row.Index, Held);
+	const float Since = float(Layer.Turn + Row.Index - Deal * Held) + Layer.Cycle;
+	const int Dealt = Layer.Seed + 131 * Deal;
+
+	const float Spacing = 2.0 * Point.Aspect / float(Layer.Count);
+	const FStageGlitchPart Slot = StageGlitchPartAt(Point.Place.x / Spacing + 0.5, Row.Index, Dealt);
+	const float Middle = 0.5 * (Slot.From + Slot.To);
+	const float Crowd = StageSmoothNoise(float2(Middle * Spacing * 1.6, 3.7 * float(Row.Index)), Dealt + 5);
+	const float Lit = step(StageChance(Slot.Index, Row.Index, Dealt + 1), Layer.Density * smoothstep(0.1, 0.6, Crowd) * 1.7);
+
+	const float Whole = (Slot.To - Slot.From) * Spacing;
+	const float Thick = max(Whole * lerp(0.2, 1.0, saturate(StageChance(Slot.Index, Row.Index, Dealt + 2) + Layer.Width - 0.5)), 0.015);
+	const float Distance = abs((Point.Place.x / Spacing + 0.5 - Middle) * Spacing) - 0.5 * Thick;
+	const float Bar = StageFill(Distance, Layer.Softness * Thick, Point.Footprint);
+	const float Above = (Row.To * RowHeight - 1.0) - Point.Place.y;
+	const float Under = Point.Place.y - (Row.From * RowHeight - 1.0);
+	const float Gap = Rows == 1 ? 1.0 : StageFill(0.012 - min(Above, Under), 0.0, Point.Footprint);
+
+	const float Level = StageChance(Slot.Index, Row.Index, Dealt + 3);
+	const float Punch = exp(-3.5 * Since);
+	const float Side = StageChance(Row.Index, 2, Dealt) < 0.5 ? -1.0 : 1.0;
+	const float Reader = Side * Middle * Spacing / Point.Aspect - (3.2 * Layer.Cycle - 1.6);
+	const float Read = exp(-14.0 * Reader * Reader);
+	const float Foot = Under / max(Above + Under, 1e-3);
+	const float Shade = lerp(1.0, 0.45, Level < 0.5 ? Foot : 1.0 - Foot);
+	const float Strength = lerp(0.05, 0.9, Level * Level * Level) * (0.5 + 0.8 * Punch) + 0.9 * Read * lerp(0.1, 1.0, Level * Level);
+	return StageInkOf(min(Lit * Bar * Gap * Shade * Strength, 1.7), saturate(0.75 * Level + 0.3 * max(Punch, Read) - 0.05));
+}
+
+/**
+ * Static: coarse blocks of a broken signal, eight pictures of it a cycle, that arrive in a burst on the beat and thin
+ * out after it. `Density` is how full the burst is. `First` is how high the smallest block is, 0.2 m at 0 to 1.2 m at
+ * 1.
+ */
+FStageInk StageStatic(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const int Picture = min(int(8.0 * Layer.Cycle), 7);
+	const int Now = 8 * Layer.Turn + Picture;
+	const float Block = lerp(0.02, 0.12, Layer.First);
+	const float Passed = float(Picture) / 8.0;
+	const int Echo = 3 + int(4.0 * StageChance(Layer.Turn, 0, Layer.Seed));
+	const float Loud = Picture == Echo ? 0.8 : exp(-3.0 * Passed);
+
+	const int Band = int(floor(Point.Place.y / (4.0 * Block)));
+	const float Torn = step(StageChance(Band, Now, Layer.Seed + 1), 0.4) * (StageChance(Band, Now, Layer.Seed + 2) - 0.5);
+	const float2 Place = float2(Point.Place.x + 1.2 * Torn, Point.Place.y);
+
+	float Size = 4.0 * Block;
+	int Column = 0;
+	int Row = 0;
+	int Level = 0;
+
+	for (int Cut = 0; Cut < 3; ++Cut)
+	{
+		Size = 4.0 * Block / float(1 << Cut);
+		Column = int(floor(Place.x / (2.5 * Size)));
+		Row = int(floor(Place.y / Size));
+		Level = Cut;
+
+		if (StageChance(Column, Row, Layer.Seed + 13 * Now + Cut) < 0.3)
+		{
+			break;
+		}
+	}
+
+	const int Drawn = Layer.Seed + 17 * Now + Level;
+	const float Crowd = StageSmoothNoise(float2(2.25 * Size * float(Column), 1.8 * Size * float(Row)), Layer.Seed + 7 * Now);
+	const float Filled = Layer.Density * Loud * smoothstep(0.25, 0.75, Crowd);
+	const float Lit = step(StageChance(Column, Row, Drawn + 40), Filled);
+	const float Kind = StageChance(Column, Row, Drawn + 50);
+	const float Strength = StageChance(Column, Row, Drawn + 60);
+	const float Across = frac(Place.x / (2.5 * Size));
+	const float Upward = frac(Place.y / Size);
+	const float Inside = min(2.5 * Size * min(Across, 1.0 - Across), Size * min(Upward, 1.0 - Upward));
+	const float Edge = StageFill(0.5 * Point.Footprint - Inside, 0.0, Point.Footprint);
+	const float Pitch = max(Block, 0.03);
+	const float Hatch = Kind < 0.3 ? StageFill((abs(frac(Place.x / Pitch) - 0.5) - 0.25) * Pitch, 0.0, Point.Footprint) : 1.0;
+	const float Ramp = Kind > 0.7 ? Across : 1.0;
+	return StageInkOf(Lit * Edge * Hatch * Ramp * lerp(0.2, 1.25, Strength * Strength), saturate(0.15 + 0.85 * Strength));
+}

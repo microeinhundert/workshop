@@ -1,0 +1,166 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of bars and blocks: columns that jump with the beat, a patchwork dealt anew each cycle, and the
+ * stripes of the show.
+ */
+
+/**
+ * The share of the cycle in which the columns jump to their new heights.
+ */
+static const float StageColumnJump = 0.1;
+
+/**
+ * How high a column stands at its jump of a cycle, 0 to 1: near its neighbours' height, and higher towards the middle.
+ */
+float StageColumnHeight(int Column, float Aside, int Turn, int Seed)
+{
+	const int Dealt = Seed + 13 * Turn;
+	const float Swell = StageSmoothNoise(float2(0.31 * float(Column), 0.5), Dealt);
+	const float Height = 0.12 + 0.7 * saturate(1.5 * Swell - 0.2) + 0.18 * StageChance(Column, 1, Dealt);
+	return Height * lerp(1.0, 0.5, saturate(Aside));
+}
+
+/**
+ * Columns: upright bars that jump on the beat and sink slowly, neighbours at like heights, each hot at its top and dark
+ * towards its foot, with a cap that hangs above it and sinks more slowly. `Count` is how many the frame holds, `First`
+ * how high the tallest jumps, from a third of the picture at 0 to all of it at 1, and `Second` how fast they sink, from
+ * barely at 0 to down to the foot before the next beat at 1.
+ */
+FStageInk StageColumns(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Pitch = 2.0 * Point.Aspect / float(Layer.Count);
+	const float Across = Point.Place.x / Pitch + 0.5;
+	const int Column = int(floor(Across));
+	const float Aside = abs(float(Column) * Pitch) / Point.Aspect;
+	const float Most = lerp(0.7, 2.0, Layer.First);
+	const float Fresh = Most * StageColumnHeight(Column, Aside, Layer.Turn, Layer.Seed);
+	const float Former = Most * StageColumnHeight(Column, Aside, Layer.Turn - 1, Layer.Seed);
+	const float Sinking = lerp(0.3, 3.3, Layer.Second);
+	const float Sunk = max(Layer.Cycle - StageColumnJump, 0.0);
+	const float Whole = 1.0 - StageColumnJump;
+	const float Jump = smoothstep(0.0, StageColumnJump, Layer.Cycle);
+	const float Height = lerp(Former * exp(-Sinking * Whole), Fresh, Jump) * exp(-Sinking * Sunk);
+	const float Hanging = 0.35 * Sinking;
+	const float Cap = max(Former * exp(-Hanging * (Whole + Layer.Cycle)) * smoothstep(1.0, 0.4, Layer.Cycle), Fresh * Jump * exp(-Hanging * Sunk)) + 0.05;
+
+	const float Up = Point.Place.y + 1.0;
+	const float HalfWidth = 0.5 * Pitch * lerp(0.15, 0.95, Layer.Width);
+	const float Beside = abs(Across - float(Column) - 0.5) * Pitch - HalfWidth;
+	const float Soft = Layer.Softness * HalfWidth;
+	const float Side = StageFill(Beside, Soft, Point.Footprint);
+	const float Under = Height - Up;
+	const float Body = Side * StageFill(-Under, Soft, Point.Footprint);
+	const float Heat = exp(-2.6 * max(Under, 0.0));
+	const float Top = exp(-28.0 * max(Under, 0.0));
+	const float CapLine = Side * StageFill(abs(Up - Cap) - 0.011, 0.0, Point.Footprint);
+	const float Halo = 0.5 * Layer.Glow * exp(-30.0 * length(float2(max(Beside, 0.0), max(-Under, 0.0)))) * Heat * smoothstep(0.5 * Pitch, 0.35 * Pitch, Beside + HalfWidth);
+	const float Struck = 0.75 + 0.5 * Jump * exp(-5.0 * Layer.Cycle);
+	const float Light = max(Body * (0.03 + 0.7 * Heat * Heat + 0.6 * Top) * Struck, Halo) + 0.55 * CapLine * smoothstep(0.08, 0.2, Cap);
+	return StageInkOf(min(Light, 2.0), saturate(max(0.75 * Heat + 0.25 * Top, 0.9 * CapLine) * lerp(0.6, 1.0, saturate(Up / Most))));
+}
+
+/**
+ * The level a block is dealt in a cycle, 0 for a dark one. `Lit` is the share of the blocks that are lit.
+ */
+float StageBlockLevel(int Column, int Row, int Turn, int Seed, float Lit)
+{
+	const int Dealt = Seed + 29 * Turn;
+	return StageChance(Column, Row, Dealt) < Lit ? 0.3 + 0.7 * StageChance(Column, Row, Dealt + 11) : 0.0;
+}
+
+/**
+ * Patchwork: blocks of four shapes fitted together, a few of them lit, dealt new levels one after another as the cycle
+ * starts and held for its rest. `Count` is how many blocks lie side by side in the frame, `Density` how many are lit,
+ * `Width` how much of its place a block fills, and `First` how much of the cycle they are held, from none at 0 to all
+ * but a snap at 1.
+ */
+FStageInk StagePatchwork(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Pitch = 4.0 * Point.Aspect / float(Layer.Count);
+	const float Tall = 1.25 * Pitch;
+	const float Across = Point.Place.x / Pitch + 0.5;
+	const int Column = int(floor(Across));
+	const float Up = Point.Place.y / Tall + StageChance(Column, 0, Layer.Seed + 2);
+	const int Row = int(floor(Up));
+
+	// A place holds one block, two upright ones, two flat ones or four.
+	const float Shape = StageChance(Column, Row, Layer.Seed + 3);
+	const float CutsAcross = Shape > 0.25 && Shape < 0.8 ? 2.0 : 1.0;
+	const float CutsUp = Shape > 0.62 ? 2.0 : 1.0;
+	const float PartAcross = (Across - float(Column)) * CutsAcross;
+	const float PartUp = (Up - float(Row)) * CutsUp;
+	const int BlockColumn = 2 * Column + int(floor(PartAcross));
+	const int BlockRow = 2 * Row + int(floor(PartUp));
+	const float2 Within = float2(frac(PartAcross), frac(PartUp));
+
+	const float Moving = lerp(1.0, 0.08, Layer.First);
+	const float Late = 0.65 * Moving * StageChance(BlockColumn, BlockRow, Layer.Seed + 5);
+	const float Dealt = smoothstep(Late, Late + 0.35 * Moving, Layer.Cycle);
+	const float Lit = 0.8 * Layer.Density;
+	const float Former = StageBlockLevel(BlockColumn, BlockRow, Layer.Turn - 1, Layer.Seed, Lit);
+	const float Fresh = StageBlockLevel(BlockColumn, BlockRow, Layer.Turn, Layer.Seed, Lit);
+	const float Flash = Fresh * Dealt * exp(-9.0 * max(Layer.Cycle - Late, 0.0)) * (1.0 - Layer.Cycle);
+	const float Level = lerp(Former, Fresh, Dealt);
+
+	const float Gap = lerp(0.3, 0.02, Layer.Width) * 0.5 * Pitch;
+	const float EdgeAcross = min(Within.x, 1.0 - Within.x) * Pitch / CutsAcross;
+	const float EdgeUp = min(Within.y, 1.0 - Within.y) * Tall / CutsUp;
+	const float Inside = min(EdgeAcross, EdgeUp) - 0.5 * Gap;
+	const float Block = StageFill(-Inside, Layer.Softness * 0.3 * Pitch, Point.Footprint);
+	const float Side = StageChance(BlockColumn, BlockRow, Layer.Seed + 7);
+	const float Along = Side < 0.5 ? Within.y : 1.0 - Within.y;
+	const float Shade = 0.22 + 0.78 * pow(Along, 1.8);
+	const float Hot = exp(-14.0 * (1.0 - Along));
+	const float Sweep = 0.55 + 0.45 * cos(1.6 * Point.Place.x + 0.8 * Point.Place.y - StageFullTurn * Layer.Cycle);
+	const float Light = Block * (Level * (Shade * Sweep + 0.35 * Hot) + 0.6 * Flash);
+	return StageInkOf(min(Light, 2.0), saturate(0.15 + 0.5 * Level * Shade + 0.25 * Hot * Level + 0.6 * Flash));
+}
+
+/**
+ * The level of a panel of the stripes' patchwork: it fades to its next over the cycle's first half and holds it for the
+ * other.
+ */
+float StageStripePatch(int Column, int Row, FStageLayer Layer)
+{
+	const float Former = StageChance(Column, Row, Layer.Seed + 17 * (Layer.Turn - 1));
+	const float Fresh = StageChance(Column, Row, Layer.Seed + 17 * Layer.Turn);
+	const float Level = lerp(Former, Fresh, smoothstep(0.0, 0.5, Layer.Cycle));
+	return smoothstep(1.0 - Layer.Density, 1.35 - 0.7 * Layer.Density, Level);
+}
+
+/**
+ * Stripes: dense upright bars, cut into rows, over a patchwork of panels dealt anew each cycle, with a brightness
+ * sweeping across, on the picture's lower part only under a wall that is all but dark. `Count` is how many bars lie
+ * side by side to the picture's height, `Density` how much of the patchwork is bright, and `Distortion` how far the
+ * bars sway.
+ */
+FStageInk StageStripes(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Pitch = 2.0 / float(Layer.Count);
+	const float Sway = 0.5 * Layer.Distortion * sin(7.6 * Point.Place.y + StageFullTurn * Layer.Cycle);
+	const float Across = Point.Place.x / Pitch + Sway;
+	const float Bar = floor(Across);
+	const float Bars = StageStroke((Across - Bar - 0.5) * Pitch, 0.5 * Pitch * Layer.Width, max(Layer.Softness, 0.2), Layer.Glow, Point.Footprint);
+	const float Resolved = smoothstep(2.0, 5.0, Pitch / Point.Footprint);
+	const float Lines = lerp(0.9 * Layer.Width, Bars, Resolved);
+
+	const float Up = Point.Place.y / Pitch;
+	const float InRow = Up - floor(Up);
+	const float Rows = lerp(0.85, 0.35 + 0.65 * StageFill((abs(InRow - 0.5) - 0.38) * Pitch, 0.1 * Pitch, Point.Footprint), Resolved);
+
+	const int PatchColumn = int(floor(Bar / 3.0));
+	const int PatchRow = int(floor(Up / 8.0));
+	const float Patch = StageStripePatch(PatchColumn, PatchRow, Layer);
+	const float Sweep = pow(0.5 + 0.5 * cos(3.5 * Point.Place.x - StageFullTurn * Layer.Cycle), 3.0);
+	const float Lower = StageFill(Point.Place.y + 0.137, 0.012, Point.Footprint);
+	const float Aside = lerp(1.0, 0.3, smoothstep(1.7, 3.2, abs(Point.Place.x)));
+	const float Level = (0.1 + 0.9 * Patch) * Lines * Rows * (0.45 + 1.05 * Sweep) * Aside;
+	const float Ghost = 0.01 * Patch * (1.0 - Lower);
+	return StageInkOf(min(Level * Lower + Ghost, 2.0), saturate(0.15 + Lower * (0.35 * Patch + 0.5 * Sweep * Patch * Bars)));
+}

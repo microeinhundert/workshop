@@ -1,0 +1,466 @@
+#pragma once
+
+/**
+ * What the C++ hands the shaders to draw the screens' content with: a layer, its effects, and how a face shows a
+ * picture. The C++ compiles this same text (`Perihelion::ScreenText`) and fills the structs as they stand here, so
+ * each is a whole number of 16 bytes.
+ */
+
+/**
+ * How many colours a palette holds.
+ */
+static const int StagePaletteStops = 5;
+
+/**
+ * How many effects a layer runs through.
+ */
+static const int StageLayerEffects = 4;
+
+/**
+ * The effects, by `FStageEffect::Kind`: first those that move the place the generator is asked for.
+ */
+static const int StageEffectNone = 0;
+
+/**
+ * Blocks of one colour.
+ */
+static const int StageEffectPixelate = 1;
+
+/**
+ * A turn that is strongest at the centre.
+ */
+static const int StageEffectTwirl = 2;
+
+/**
+ * Noise that bends the place.
+ */
+static const int StageEffectWarp = 3;
+
+/**
+ * Bands that jump aside.
+ */
+static const int StageEffectGlitch = 4;
+
+/**
+ * A push forward at the start of each cycle.
+ */
+static const int StageEffectZoomPulse = 5;
+
+/**
+ * Then those that change the colour: every colour turned round the wheel.
+ */
+static const int StageEffectHueShift = 6;
+
+/**
+ * Only what is brighter than a level.
+ */
+static const int StageEffectThreshold = 7;
+
+/**
+ * Light in steps.
+ */
+static const int StageEffectPosterise = 8;
+
+/**
+ * Dark for light.
+ */
+static const int StageEffectInvert = 9;
+
+/**
+ * Light for a share of each cycle.
+ */
+static const int StageEffectStrobe = 10;
+
+/**
+ * Then those that ask the generator several times: how the picture was some time ago, over how it is.
+ */
+static const int StageEffectEcho = 11;
+
+/**
+ * Red, green and blue drawn apart.
+ */
+static const int StageEffectSplit = 12;
+
+/**
+ * How a layer's light goes over what lies beneath, by `FStageScreenLayer::Blend`: added to it.
+ */
+static const int StageBlendAdd = 0;
+
+/**
+ * In its place.
+ */
+static const int StageBlendNormal = 1;
+
+/**
+ * The brighter of the two.
+ */
+static const int StageBlendMax = 2;
+
+/**
+ * Taken from it.
+ */
+static const int StageBlendSubtract = 3;
+
+/**
+ * As a filter before it.
+ */
+static const int StageBlendMultiply = 4;
+
+/**
+ * Added, and held below full.
+ */
+static const int StageBlendScreen = 5;
+
+/**
+ * What lies beneath shows where this layer is light.
+ */
+static const int StageBlendMask = 6;
+
+/**
+ * Which way a cycle runs, by `FStageScreenLayer::Direction`.
+ */
+static const int StageRunsForward = 0;
+
+/**
+ * From its end to its start.
+ */
+static const int StageRunsBackward = 1;
+
+/**
+ * There in one cycle and back in the next.
+ */
+static const int StageRunsAlternate = 2;
+
+/**
+ * How a cycle runs through, by `FStageScreenLayer::Curve`: evenly.
+ */
+static const int StageCurveLinear = 0;
+
+/**
+ * Slow at both ends.
+ */
+static const int StageCurveSine = 1;
+
+/**
+ * Fast from its start, settling.
+ */
+static const int StageCurveSnap = 2;
+
+/**
+ * Past its end and back.
+ */
+static const int StageCurveSwing = 3;
+
+/**
+ * How one picture crosses into the next (`StageCrossing.ush`): all at once, half way through.
+ */
+static const int StageCrossingCut = 0;
+
+/**
+ * One fades as the other comes.
+ */
+static const int StageCrossingCross = 1;
+
+/**
+ * One fades to black before the other comes.
+ */
+static const int StageCrossingDip = 2;
+
+/**
+ * An edge passes from left to right.
+ */
+static const int StageCrossingWipe = 3;
+
+/**
+ * A circle opens from the centre.
+ */
+static const int StageCrossingIris = 4;
+
+/**
+ * One effect of a layer.
+ */
+struct FStageEffect
+{
+	/**
+	 * Which effect.
+	 */
+	int Kind;
+
+	/**
+	 * Which of its variations.
+	 */
+	int Seed;
+
+	/**
+	 * How much of it shows, 0 to 1.
+	 */
+	float Wet;
+
+	/**
+	 * How strong it is, in the effect's own measure.
+	 */
+	float Amount;
+
+	/**
+	 * How large its forms are, in the effect's own measure.
+	 */
+	float Size;
+
+	/**
+	 * How far its own cycle has run, 0 to 1.
+	 */
+	float Cycle;
+
+	/**
+	 * How many of its cycles have gone, whole.
+	 */
+	int Turn;
+
+	/**
+	 * How many times it asks the generator, for one that does so more than once.
+	 */
+	int Count;
+};
+
+/**
+ * A layer's parameters as a generator reads them, each already where the clock and the phasers have it.
+ */
+struct FStageLayer
+{
+	/**
+	 * How far the layer's cycle has run, 0 to 1: it starts on the beat.
+	 */
+	float Cycle;
+
+	/**
+	 * How many cycles have gone before it, whole: a drawing that changes from cycle to cycle takes its chance from it.
+	 */
+	int Turn;
+
+	/**
+	 * How many forms there are, 1 to 64.
+	 */
+	int Count;
+
+	/**
+	 * How many octaves of noise, 1 to 5.
+	 */
+	int Detail;
+
+	/**
+	 * Which of the drawing's variations.
+	 */
+	int Seed;
+
+	/**
+	 * The share of the places that are filled, 0 to 1.
+	 */
+	float Density;
+
+	/**
+	 * How thick a form is, as a share of the spacing, 0 to 1.
+	 */
+	float Width;
+
+	/**
+	 * How soft its edge is, as a share of its width, 0 to 1.
+	 */
+	float Softness;
+
+	/**
+	 * The share of its light that lies in the glow round it, 0 to 1.
+	 */
+	float Glow;
+
+	/**
+	 * How far noise bends the place, as a share of the spacing, 0 to 2.
+	 */
+	float Distortion;
+
+	/**
+	 * The first parameter of the generator's own.
+	 */
+	float First;
+
+	/**
+	 * The second.
+	 */
+	float Second;
+};
+
+/**
+ * A layer as it is drawn at one moment.
+ */
+struct FStageScreenLayer
+{
+	/**
+	 * What the generator reads.
+	 */
+	FStageLayer Layer;
+
+	/**
+	 * Which generator draws it.
+	 */
+	int Generator;
+
+	/**
+	 * How it goes over what lies beneath.
+	 */
+	int Blend;
+
+	/**
+	 * Which way its cycle runs.
+	 */
+	int Direction;
+
+	/**
+	 * How its cycle runs through.
+	 */
+	int Curve;
+
+	/**
+	 * How strongly it shows, 0 to 1.
+	 */
+	float Level;
+
+	/**
+	 * The power its light is raised to: above 1 only its brightest stays.
+	 */
+	float Contrast;
+
+	/**
+	 * How far its colours are moved along the palette, 0 to 1 for once round.
+	 */
+	float PaletteShift;
+
+	/**
+	 * How many of the palette's colours it has, 1 to `StagePaletteStops`.
+	 */
+	int StopCount;
+
+	/**
+	 * Where its centre lies, picture space.
+	 */
+	float2 Position;
+
+	/**
+	 * How large it is across and up, 1 as drawn.
+	 */
+	float2 Size;
+
+	/**
+	 * How far it is turned, radians, counter-clockwise.
+	 */
+	float Rotation;
+
+	/**
+	 * How many segments it is folded into about its centre, 0 for none.
+	 */
+	int Segments;
+
+	/**
+	 * Whether its left half mirrors its right, 1 or 0.
+	 */
+	int IsMirroredAcross;
+
+	/**
+	 * Whether its lower half mirrors its upper.
+	 */
+	int IsMirroredUp;
+
+	/**
+	 * How many times it stands side by side.
+	 */
+	int RepeatAcross;
+
+	/**
+	 * How many times it stands one over another.
+	 */
+	int RepeatUp;
+
+	/**
+	 * Fills the struct to whole 16 bytes, and begins the effects on one.
+	 */
+	float2 Filler;
+
+	/**
+	 * Its effects, in the order they work.
+	 */
+	FStageEffect Effects[StageLayerEffects];
+
+	/**
+	 * The palette, linear, the deepest colour first; the fourth number of each is not read.
+	 */
+	float4 Stops[StagePaletteStops];
+};
+
+/**
+ * How one LED face shows a use's picture.
+ */
+struct FStageFaceMap
+{
+	/**
+	 * Where the face's centre lies in the picture, picture space.
+	 */
+	float2 Centre;
+
+	/**
+	 * What takes the centre to the middle of the face's right edge, seen from in front of it.
+	 */
+	float2 Right;
+
+	/**
+	 * What takes the centre to the middle of its upper edge.
+	 */
+	float2 Up;
+
+	/**
+	 * How far one texel reaches in picture space.
+	 */
+	float Footprint;
+
+	/**
+	 * How many times as wide as high the picture's frame is.
+	 */
+	float Aspect;
+
+	/**
+	 * How far ahead this face is in every cycle, cycles.
+	 */
+	float Phase;
+
+	/**
+	 * Which of the use's panels it is, from the left.
+	 */
+	int Panel;
+
+	/**
+	 * How many panels the use has.
+	 */
+	int PanelCount;
+
+	/**
+	 * The texel of the atlas its picture begins at, across.
+	 */
+	int CornerAcross;
+
+	/**
+	 * The same, down.
+	 */
+	int CornerDown;
+
+	/**
+	 * Its picture's width, texels.
+	 */
+	int TexelsAcross;
+
+	/**
+	 * Its picture's height, texels.
+	 */
+	int TexelsDown;
+
+	/**
+	 * Fills the struct to whole 16 bytes.
+	 */
+	int Filler;
+};

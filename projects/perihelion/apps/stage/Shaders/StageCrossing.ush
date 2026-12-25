@@ -1,0 +1,63 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * How one picture crosses into the next. The C++ compiles this same text for the stage's own estimate of the picture's
+ * light and for the Specs.
+ */
+
+/**
+ * How much of each picture shows at a point.
+ */
+struct FStageCrossing
+{
+	/**
+	 * The share of the one that goes.
+	 */
+	float From;
+
+	/**
+	 * The share of the one that comes.
+	 */
+	float To;
+};
+
+/**
+ * How much of each picture shows at a point of picture space, in a frame so many times as wide as high, once a share
+ * of the crossing has gone.
+ */
+FStageCrossing StageCrossingAt(int Crossing, float Crossed, float2 Place, float Aspect)
+{
+	float To = Crossed;
+
+	if (Crossing == StageCrossingCut)
+	{
+		To = Crossed < 0.5 ? 0.0 : 1.0;
+	}
+	else if (Crossing == StageCrossingWipe)
+	{
+		// The edge is a fifth of the frame's height wide, and starts and ends outside the frame.
+		const float Edge = lerp(-Aspect - 0.2, Aspect + 0.2, Crossed);
+		To = 1.0 - smoothstep(Edge - 0.2, Edge + 0.2, Place.x);
+	}
+	else if (Crossing == StageCrossingIris)
+	{
+		const float Edge = lerp(-0.2, sqrt(Aspect * Aspect + 1.0) + 0.2, Crossed);
+		To = 1.0 - smoothstep(Edge - 0.2, Edge + 0.2, length(Place));
+	}
+
+	FStageCrossing Shares;
+	Shares.From = 1.0 - To;
+	Shares.To = To;
+
+	if (Crossing == StageCrossingDip)
+	{
+		Shares.From = saturate(1.0 - 2.0 * Crossed);
+		Shares.To = saturate(2.0 * Crossed - 1.0);
+	}
+
+	return Shares;
+}

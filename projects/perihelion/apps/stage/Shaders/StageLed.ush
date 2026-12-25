@@ -206,7 +206,7 @@ float StagePatch(float2 Panel, FPerihelionShow Show)
  * on the wall's lower half only. `Footprint` is the metres one pixel spans across and up, which fades the bars and rows
  * the pixel cannot hold.
  */
-float3 StageStripes(float2 WallPoint, float2 Footprint, FPerihelionShow Show, float3 Colour)
+float3 StageLedStripes(float2 WallPoint, float2 Footprint, FPerihelionShow Show, float3 Colour)
 {
 	const float Phase = WallPoint.x * 13.0 + 0.48 * sin(WallPoint.y * 0.74 + StageTurns(Show.Time, 14.0));
 	const float PhaseFootprint = Footprint.x * 13.0;
@@ -238,7 +238,7 @@ float3 StageScreenLook(int Look, float2 WallPoint, float2 Footprint, Texture2D T
 {
 	if (Look == PERIHELION_LOOK_AMBER_STRIPES || Look == PERIHELION_LOOK_MAGENTA_STRIPES)
 	{
-		return StageStripes(WallPoint, Footprint, Show, Look == PERIHELION_LOOK_AMBER_STRIPES ? StageAmberStripes : StageMagentaStripes);
+		return StageLedStripes(WallPoint, Footprint, Show, Look == PERIHELION_LOOK_AMBER_STRIPES ? StageAmberStripes : StageMagentaStripes);
 	}
 
 	const FStageCorona Corona = StageCoronaAt(WallPoint, Turbulence, TurbulenceSampler, Show);

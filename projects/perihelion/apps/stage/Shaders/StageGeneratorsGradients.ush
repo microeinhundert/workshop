@@ -1,0 +1,127 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of gradients and fields: a slow ramp, a plasma of crossing waves, an aurora and one sweeping beam. The
+ * C++, which reads this text too, knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * Gradient: a slow swell of light that rolls up from the floor or out from the centre and never reaches full
+ * brightness, so it carries what lies over it. `Softness` is how gently its front comes in, `First` its form, a level
+ * ramp at 0 to a round one at 1, and `Second` how far it reaches, 8 m at 0 to 40 at 1.
+ */
+FStageInk StageGradient(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Reach = lerp(0.8, 4.0, Layer.Second);
+	const float Run = lerp(Point.Place.y + 1.0, sqrt(dot(Point.Place, Point.Place) + 0.06), Layer.First);
+	const float Lean = 0.1 * cos(StageHalfTurn * Point.Place.x / Point.Aspect);
+	const float Phase = Run / Reach + Lean - Layer.Cycle;
+	const float Behind = floor(Phase) + 1.0 - Phase;
+	const float Front = smoothstep(0.0, max(0.6 * Layer.Softness, Point.Footprint / Reach), Behind);
+	const float Body = pow(1.0 - Behind, 2.6);
+	const float Drift = 0.8 + 0.2 * cos(StageFullTurn * (Layer.Cycle - 0.2 * Point.Place.y)) * cos(1.9 * Point.Place.x);
+	const float Light = (0.7 + 0.5 * Layer.Softness) * Front * Body * Drift;
+	return StageInkOf(Light, 0.62 * pow(Front * Body, 0.6));
+}
+
+/**
+ * Plasma: crossing waves cut into a few bands, each with a hot edge that fades out behind it. `Count` is how many waves
+ * the frame is wide, `Detail` how many cross, and `Width` how much of the way to the next edge a band fills.
+ */
+FStageInk StagePlasma(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Bands = 1.7;
+	const float Pitch = 0.5 * StageFullTurn * float(Layer.Count) / Point.Aspect;
+	const float Bend = 0.6 * Layer.Distortion;
+	const float2 Bent = Point.Place + Bend * float2(sin(1.7 * Point.Place.y + StageFullTurn * Layer.Cycle), sin(1.3 * Point.Place.x - StageFullTurn * Layer.Cycle));
+	float Height = 0.0;
+	float2 Climb = float2(0.0, 0.0);
+
+	for (int Wave = 0; Wave < Layer.Detail; ++Wave)
+	{
+		const float Angle = StageFullTurn * (0.382 * float(Wave) + StageChance(0, 0, Layer.Seed));
+		const float Fineness = Pitch * lerp(0.35, 0.8, StageChance(Wave, 1, Layer.Seed));
+		const float2 Way = Fineness * float2(cos(Angle), sin(Angle));
+		const float Speed = StageChance(Wave, 2, Layer.Seed) < 0.5 ? -1.0 : 1.0;
+		const float Phase = dot(Way, Bent) + StageFullTurn * (StageChance(Wave, 3, Layer.Seed) + Speed * Layer.Cycle);
+		Height += sin(Phase);
+		Climb = Climb + cos(Phase) * Way;
+	}
+
+	const float Share = 1.0 / sqrt(float(Layer.Detail));
+	const float Level = Bands * Share * Height;
+	const float Texel = Bands * Share * length(Climb) * Point.Footprint * (1.0 + 1.7 * Bend);
+	const float Into = Level - floor(Level);
+	const float Edge = smoothstep(0.0, max(max(0.5 * Layer.Softness * Layer.Width, min(Texel, 1.0)), 1e-3), Into);
+	const float Body = saturate(1.0 - Into / max(Layer.Width, 0.05));
+	const float Accent = lerp(0.35, 1.7, StageChance(int(floor(Level)), 4, Layer.Seed));
+	const float Lit = lerp(Edge * Body * Body, 0.33 * Layer.Width, smoothstep(0.5, 1.5, Texel));
+	return StageInkOf(Accent * Lit, saturate(0.95 * Accent * Lit));
+}
+
+/**
+ * The light of one of the aurora's curtains at a place, by its number: a bright lower hem that swings and folds, with
+ * rays standing on it that fade out upwards, each to its own height.
+ */
+float StageCurtain(float2 Place, int Curtain, float Footprint, FStageLayer Layer)
+{
+	const int Seed = Layer.Seed + 31 * Curtain;
+	const float Time = float(Layer.Turn) + Layer.Cycle;
+	const float Way = Curtain == 1 ? -1.0 : 1.0;
+	const float Swing = StageSmoothNoise(float2(0.8 * Place.x + 0.6 * Way * Time, 0.5 * Time), Seed) - 0.5;
+	const float Fold = StageSmoothNoise(float2(2.9 * Place.x + 2.0 * Swing - Way * Time, 0.7 * Time), Seed + 1) - 0.5;
+	const float Hem = -0.5 + 0.34 * float(Curtain) + (0.3 + 0.5 * Layer.Distortion) * Swing + 0.35 * Layer.Distortion * Fold;
+	const float Along = 0.5 * float(Layer.Count) * (Place.x + 0.5 * Layer.Distortion * Fold);
+	const float Ray = StageSmoothNoise(float2(1.7 * Along + 0.5 * Way * Time, Time), Seed + 2);
+	const float Broad = StageSmoothNoise(float2(0.9 * Place.x - 0.7 * Way * Time, 0.3 * Time), Seed + 3);
+	const float Lit = smoothstep(1.0 - Layer.Density - 0.12, 1.0 - Layer.Density + 0.25, Broad);
+	const float Above = Place.y - Hem;
+	const float Reach = lerp(0.08, 0.6, Layer.First) * lerp(0.35, 1.4, Ray);
+	const float Foot = smoothstep(0.0, max(0.03 + 0.2 * Layer.Softness, Footprint), Above + 0.02);
+	const float Rays = Foot * exp(-max(Above, 0.0) / Reach) * lerp(0.06, 1.1, Ray * Ray);
+	const float Seam = lerp(0.35, 0.9, Ray) * Foot * exp(-max(Above, 0.0) / 0.06);
+	const float Spill = 0.25 * Layer.Glow * exp(-9.0 * abs(Above));
+	return Lit * lerp(1.0, 0.45, 0.5 * float(Curtain)) * (Rays + Seam + Spill);
+}
+
+/**
+ * Aurora: three curtains hanging one behind another, their hems bright and folding, their rays drifting along them.
+ * `Count` is how fine the rays are, `Density` how much of each curtain is lit, `Distortion` how deep its folds, and
+ * `First` how tall the rays stand, a metre at 0 to eight at 1.
+ */
+FStageInk StageAurora(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Front = StageCurtain(Point.Place, 0, Point.Footprint, Layer);
+	const float Middle = StageCurtain(Point.Place, 1, Point.Footprint, Layer);
+	const float Back = StageCurtain(Point.Place, 2, Point.Footprint, Layer);
+	const float Light = Front + Middle + Back;
+	return StageInkOf(min(Light, 2.0), saturate(0.75 * Light));
+}
+
+/**
+ * Sweep: one beam that crosses the picture once a cycle, its leading edge hard and hot and its trail long, combed into
+ * streaks of uneven length. `Width` is how thick the beam is, up to six metres, `Count` how many streaks the trail is
+ * high, `Distortion` how unevenly they end, and `First` how long it is, a tenth of the frame at 0 to all of it at 1.
+ */
+FStageInk StageSweep(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Whole = 2.0 * Point.Aspect;
+	const float Along = Point.Place.x / Whole + 0.5 - Layer.Cycle;
+	const float Behind = floor(Along) + 1.0 - Along;
+	const float Nearest = min(Behind, 1.0 - Behind) * Whole;
+	const float Side = Behind < 0.5 ? 1.0 : -1.0;
+	const float HalfWidth = max(0.3 * Layer.Width, 0.0075);
+	const float Streak = StageSmoothNoise(float2(0.0, float(Layer.Count) * Point.Place.y), Layer.Seed);
+	const float Reach = lerp(0.1, 1.0, Layer.First) * lerp(1.0, lerp(0.25, 1.0, Streak), saturate(Layer.Distortion));
+	const float Lip = max(0.3 * HalfWidth, 0.0075);
+	const float Body = StageFill(-Side * Nearest, Lip, Point.Footprint) * pow(saturate(1.0 - Behind * Whole / (2.0 * HalfWidth)), 1.5);
+	const float Beam = 0.8 * Body + StageStroke(Side * Nearest - Lip, Lip, Layer.Softness, Layer.Glow, Point.Footprint);
+	const float Trail = 0.55 * StageFill(-Side * Nearest, Lip, Point.Footprint) * pow(saturate(1.0 - Behind / Reach), 2.2);
+	const float Comb = lerp(1.0, 0.45 + 0.75 * Streak, saturate(Layer.Distortion));
+	return StageInkOf(min(Beam + Trail * Comb, 2.0), saturate(0.8 * Beam + 0.9 * Trail * Comb));
+}
