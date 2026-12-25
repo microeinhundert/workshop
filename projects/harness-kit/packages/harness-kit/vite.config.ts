@@ -130,18 +130,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       ],
     },
   },
-  {
-    // A clock of a test answers from the clock it stands in for, and a clock's own readings are synchronous.
-    files: ['tests/helpers/stepped-clock.ts'],
-    rules: {
-      'house/no-unsafe-effect-apis': [
-        'error',
-        {
-          allow: ['.currentTimeMillisUnsafe', '.monotonicTimeNanosUnsafe'],
-        },
-      ],
-    },
-  },
 ];
 
 /**

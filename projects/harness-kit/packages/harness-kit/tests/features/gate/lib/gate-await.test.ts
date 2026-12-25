@@ -1,12 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedText, temporaryDirectory, withRunawayWall } from '@microeinhundert/test-kit';
 import { Effect, Fiber, FileSystem, Function, Layer, Option, Path, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { awaitGateCall } from '#src/features/gate/lib/gate-await.ts';
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
 import { awaitRunFile, DEAD_PID, GATE_SERVICES, inGateStore, ownGroup, printedLines, shellGate } from '#tests/helpers/gate-runs.ts';
-import { withRunawayWall } from '#tests/helpers/stepped-clock.ts';
 
 /**
  * The exit code an await ended with: 0 for success, else the code its failure names.

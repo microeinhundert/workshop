@@ -1,4 +1,4 @@
-export { type Deadline, deadlineAfter, timeLeft } from '#src/shared/lib/deadline.ts';
+export { type Deadline, deadlineAfter, forAtMost, timeLeft } from '#src/shared/lib/deadline.ts';
 
 export { DigitsNumberSchema } from '#src/shared/lib/digits-number.ts';
 

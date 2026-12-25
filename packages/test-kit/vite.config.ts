@@ -67,6 +67,18 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // A clock of a test answers from the clock it stands in for, and a clock's own readings are synchronous.
+    files: ['src/shared/lib/stepped-clock.ts'],
+    rules: {
+      'house/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['.currentTimeMillisUnsafe', '.monotonicTimeNanosUnsafe'],
+        },
+      ],
+    },
+  },
+  {
     // Test PNGs need synchronous deflate and CRC-32, which neither Effect nor purejsimage exposes.
     files: ['src/features/images/lib/png-images.ts'],
     rules: {

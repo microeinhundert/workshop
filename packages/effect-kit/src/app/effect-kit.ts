@@ -6,7 +6,7 @@ export { answering, AnswerRecord, failWithoutAnswer } from '#src/shared/lib/answ
 
 export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 
-export { type Deadline, deadlineAfter, timeLeft } from '#src/shared/lib/deadline.ts';
+export { type Deadline, deadlineAfter, forAtMost, timeLeft } from '#src/shared/lib/deadline.ts';
 
 export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
 

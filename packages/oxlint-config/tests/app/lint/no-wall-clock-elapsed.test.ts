@@ -2,10 +2,17 @@ import { noWallClockElapsed } from '#src/app/lint/no-wall-clock-elapsed.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * The diagnostic each rejected case reports.
+ * The diagnostic of a difference of two readings.
  */
 const ERROR = {
   messageId: 'elapsed',
+};
+
+/**
+ * The diagnostic of a schedule that measures how long it runs.
+ */
+const SCHEDULE_ERROR = {
+  messageId: 'schedule',
 };
 
 ruleTester.run('house/no-wall-clock-elapsed', noWallClockElapsed, {
@@ -55,8 +62,40 @@ ruleTester.run('house/no-wall-clock-elapsed', noWallClockElapsed, {
       errors: [ERROR],
       name: 'both readings as parameters',
     },
+    {
+      code: 'const policy = Schedule.spaced(Duration.millis(50)).pipe(Schedule.upTo({ duration: Duration.seconds(10) }));',
+      errors: [SCHEDULE_ERROR],
+      name: 'a schedule ended after a duration',
+    },
+    {
+      code: 'const policy = Schedule.upTo(Schedule.spaced(Duration.millis(50)), { duration: Duration.seconds(10), times: 5 });',
+      errors: [SCHEDULE_ERROR],
+      name: 'a schedule ended after a duration, given first, or after a count',
+    },
+    {
+      code: 'const LIMITS = { duration: Duration.seconds(10) }; const policy = Schedule.forever.pipe(Schedule.upTo(LIMITS));',
+      errors: [SCHEDULE_ERROR],
+      name: 'the limits of a schedule in a const',
+    },
+    {
+      code: 'const policy = Schedule.min([Schedule.spaced(Duration.millis(50)), Schedule.during(Duration.seconds(10))]);',
+      errors: [SCHEDULE_ERROR],
+      name: 'a schedule that lasts a duration',
+    },
   ],
   valid: [
+    {
+      code: 'const policy = Schedule.spaced(Duration.millis(50)).pipe(Schedule.upTo({ times: 5 }));',
+      name: 'a schedule ended after a count',
+    },
+    {
+      code: 'const policy = Schedule.spaced(Duration.millis(50)).pipe(forAtMost(Duration.seconds(10)));',
+      name: 'a schedule bounded on the monotonic clock',
+    },
+    {
+      code: 'const Schedule = { during, upTo }; const policy = Schedule.upTo({ duration }); const other = Schedule.during(duration);',
+      name: "a Schedule that is not Effect's",
+    },
     {
       code: 'Effect.gen(function* () { const started = yield* Clock.monotonicTimeNanos; yield* work; return Duration.nanos((yield* Clock.monotonicTimeNanos) - started); });',
       name: 'two readings of the monotonic clock',

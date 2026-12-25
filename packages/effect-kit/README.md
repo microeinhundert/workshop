@@ -39,7 +39,13 @@ const planned = Effect.gen(function* () {
 });
 ```
 
-It counts on the monotonic clock, so a time of day that is set forward or back neither cuts the work short nor gives it longer, and holds for the process and the clock it was made on alone. Whether the time a suspended machine sleeps counts depends on the runtime. A deadline another process reads is a time of day, and one step alone takes `Effect.timeout`. Both entries hold it.
+`forAtMost(limit)` ends a schedule once the limit has gone by since its run began, for a wait that polls; each run has the whole limit:
+
+```ts
+const waited = Effect.retry(findReport, Schedule.spaced(Duration.millis(50)).pipe(forAtMost(Duration.seconds(10))));
+```
+
+All count on the monotonic clock, so a time of day that is set forward or back neither cuts the work short nor gives it longer (`Schedule.upTo({ duration })` and `Schedule.during` read the time of day). A deadline holds for the process and the clock it was made on alone. Whether the time a suspended machine sleeps counts depends on the runtime. A deadline another process reads is a time of day, and one step alone takes `Effect.timeout`. Both entries hold it.
 
 ### DigitsNumberSchema
 

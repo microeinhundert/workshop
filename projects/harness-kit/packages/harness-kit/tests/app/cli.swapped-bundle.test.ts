@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@microeinhundert/effect-kit';
+import { forAtMost, unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Cause, Duration, Effect, Fiber, FileSystem, Path, pipe, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -92,11 +92,7 @@ const loaded = Effect.fn('loaded')(function* (project: string) {
     ),
     // Only the wait itself is retried: a failure of the file system shows as itself.
     Effect.retry({
-      schedule: Schedule.spaced(Duration.millis(20)).pipe(
-        Schedule.upTo({
-          duration: LOAD_WAIT,
-        }),
-      ),
+      schedule: Schedule.spaced(Duration.millis(20)).pipe(forAtMost(LOAD_WAIT)),
       while: Cause.isNoSuchElementError,
     }),
   );

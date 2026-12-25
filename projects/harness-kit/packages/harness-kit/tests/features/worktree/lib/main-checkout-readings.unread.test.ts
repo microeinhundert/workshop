@@ -2,6 +2,7 @@ import { NodeFileSystem, NodePath } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { thrownText } from '@microeinhundert/effect-kit';
 import { ParseStop } from '@microeinhundert/harness-kit-shell-syntax';
+import { steppedClock } from '@microeinhundert/test-kit';
 import { Array, BigInt, Cause, Clock, Effect, Exit, FileSystem, Function, Layer, Match, MutableRef, Option, pipe, PlatformError, Result, Schema, String } from 'effect';
 
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
@@ -10,7 +11,6 @@ import { LineReadFailed } from '#src/features/worktree/model/main-checkout-failu
 import type { LineReading, ScreenedLine } from '#src/shared/model/screened-commands.ts';
 import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import { ALLOWING, judging, reading, refusal, refusals, REFUSING } from '#tests/helpers/line-readings.ts';
-import { steppedClock } from '#tests/helpers/stepped-clock.ts';
 
 /**
  * The reading of a line whose parse, or that of a script it runs, stopped for the given kind of reason: what the line

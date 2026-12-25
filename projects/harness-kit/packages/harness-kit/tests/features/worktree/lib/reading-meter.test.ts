@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { limitReached, spend } from '@microeinhundert/harness-kit-shell-syntax';
+import { steppedClock } from '@microeinhundert/test-kit';
 import { Clock, Duration, Effect, Function, MutableRef, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
-import { steppedClock } from '#tests/helpers/stepped-clock.ts';
 
 /**
  * A time of day, in milliseconds.

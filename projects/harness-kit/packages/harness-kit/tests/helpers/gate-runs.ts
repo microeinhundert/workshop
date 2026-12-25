@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
+import { forAtMost, PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Cause, ConfigProvider, Duration, Effect, FileSystem, Inspectable, Layer, Option, Path, pipe, Schedule, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
@@ -101,11 +101,7 @@ const RUN_FILE_WAIT = Duration.seconds(10);
 export const awaitRunFile = Effect.fn('awaitRunFile')(function* (store: string, name: string, suffix: string) {
   return yield* firstRunFile(store, name, suffix).pipe(
     Effect.retry({
-      schedule: Schedule.spaced(Duration.millis(50)).pipe(
-        Schedule.upTo({
-          duration: RUN_FILE_WAIT,
-        }),
-      ),
+      schedule: Schedule.spaced(Duration.millis(50)).pipe(forAtMost(RUN_FILE_WAIT)),
       while: Cause.isNoSuchElementError,
     }),
     Effect.catchTag('NoSuchElementError', () => {

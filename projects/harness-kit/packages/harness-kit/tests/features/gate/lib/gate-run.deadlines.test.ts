@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
+import { withRunawayWall } from '@microeinhundert/test-kit';
 import { Effect, Fiber, Layer } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
 import { GateNameSchema } from '#src/features/gate/model/gate.ts';
 import { awaitStarted, exitCodeOf, GATE_SERVICES, inGateStore, onlyRunFile, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
-import { withRunawayWall } from '#tests/helpers/stepped-clock.ts';
 
 layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
   buildPerTest: true,

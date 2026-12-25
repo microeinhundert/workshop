@@ -1,4 +1,4 @@
-import { unindent } from '@microeinhundert/effect-kit';
+import { forAtMost, unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Array, Cause, Duration, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -345,16 +345,7 @@ export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) 
   });
 
   yield* Effect.addFinalizer(() => {
-    const ended = buildsEnded(root).pipe(
-      Effect.filterOrFail(Predicate.isTruthy),
-      Effect.retry(
-        Schedule.spaced(Duration.millis(50)).pipe(
-          Schedule.upTo({
-            duration: BUILD_WAIT,
-          }),
-        ),
-      ),
-    );
+    const ended = buildsEnded(root).pipe(Effect.filterOrFail(Predicate.isTruthy), Effect.retry(Schedule.spaced(Duration.millis(50)).pipe(forAtMost(BUILD_WAIT))));
 
     // Live clock: the builds run in real processes, which end on real time, never on the test clock.
     return Effect.andThen(releaseBuild(root), TestClock.withLive(ended)).pipe(
@@ -390,13 +381,7 @@ export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (r
     Effect.filterOrFail((builds) => {
       return builds.length >= count;
     }),
-    Effect.retry(
-      Schedule.spaced(Duration.millis(50)).pipe(
-        Schedule.upTo({
-          duration: BUILD_WAIT,
-        }),
-      ),
-    ),
+    Effect.retry(Schedule.spaced(Duration.millis(50)).pipe(forAtMost(BUILD_WAIT))),
     Effect.mapError(() => {
       return new Cause.NoSuchElementError(`Fewer than ${count} builds of CodeGraph's index started in ${root} within ${Duration.format(BUILD_WAIT)}.`);
     }),
@@ -413,13 +398,7 @@ export const awaitEndedBuildLog = Effect.fn('awaitEndedBuildLog')(function* (roo
 
   return yield* fileSystem.readFileString(path.join(root, '.git', 'harness-kit', 'codegraph-index.log.1')).pipe(
     Effect.filterOrFail(String.includes('ended with exit code')),
-    Effect.retry(
-      Schedule.spaced(Duration.millis(50)).pipe(
-        Schedule.upTo({
-          duration: BUILD_WAIT,
-        }),
-      ),
-    ),
+    Effect.retry(Schedule.spaced(Duration.millis(50)).pipe(forAtMost(BUILD_WAIT))),
     Effect.mapError(() => {
       return new Cause.NoSuchElementError(`The build of CodeGraph's index in ${root} did not end within ${Duration.format(BUILD_WAIT)}.`);
     }),

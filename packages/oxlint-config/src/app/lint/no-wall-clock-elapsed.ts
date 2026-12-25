@@ -4,6 +4,7 @@ import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 import { isFunctionLike, stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { parentOfType } from '../../shared/lib/node-types.ts';
+import { propertyValue } from '../../shared/lib/property-value.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -122,54 +123,111 @@ const areTwoReadings = (references: References, operands: readonly ESTree.Node[]
 };
 
 /**
- * Bans elapsed time measured as the difference of two readings of the time of day (`Clock.currentTimeMillis`,
- * `DateTime.now`, `Date.now()`), written as a subtraction or as `DateTime.distance`: the time of day is set forward and
- * back while a program runs, by the network's time or by a person, and the difference with it. The monotonic clock only
- * goes forward. A reading set against a time from elsewhere (a file's modification time, a header, a stored timestamp)
- * is not reported, since only the time of day compares with one.
+ * What an argument is written as: the value of the `const` it names, or the argument itself.
+ */
+const writtenArgument = (references: References, argument: ESTree.Node): ESTree.Node => {
+  const written = unwrapSyntax(argument);
+
+  return pipe(
+    Option.liftPredicate(written, (node): node is ESTree.IdentifierReference => {
+      return node.type === 'Identifier';
+    }),
+    Option.flatMap((identifier) => {
+      return resolveVariable(references.sourceCode, identifier);
+    }),
+    Option.flatMap(stableConstInitializer),
+    Option.match({
+      onNone: Function.constant(written),
+      onSome: unwrapSyntax<ESTree.Node>,
+    }),
+  );
+};
+
+/**
+ * Whether an argument of `Schedule.upTo` names a duration: an object with the key `duration`, written in place or held
+ * by a `const`.
+ */
+const namesDuration = (references: References, argument: ESTree.Node): boolean => {
+  const limits = writtenArgument(references, argument);
+
+  return limits.type === 'ObjectExpression' && Option.isSome(propertyValue(limits, 'duration'));
+};
+
+/**
+ * Whether a call makes a schedule that ends after a duration, which Effect measures by the time of day.
+ */
+const isTimedSchedule = (references: References, call: ESTree.CallExpression) => {
+  if (isReferenceTo(references, call.callee, ['Schedule.during'])) {
+    return true;
+  }
+
+  return (
+    isReferenceTo(references, call.callee, ['Schedule.upTo']) &&
+    Array.some(call.arguments, (argument) => {
+      return namesDuration(references, argument);
+    })
+  );
+};
+
+/**
+ * The message of a call that measures elapsed time by the time of day: a schedule that ends after a duration, or the
+ * distance of two readings.
+ */
+const measuringCall = (references: References, call: ESTree.CallExpression): Option.Option<'elapsed' | 'schedule'> => {
+  if (isTimedSchedule(references, call)) {
+    return Option.some('schedule');
+  }
+
+  if (isReferenceTo(references, call.callee, ['DateTime.distance']) && areTwoReadings(references, call.arguments)) {
+    return Option.some('elapsed');
+  }
+
+  return Option.none();
+};
+
+/**
+ * Bans elapsed time measured by the time of day: as the difference of two readings of it (`Clock.currentTimeMillis`,
+ * `DateTime.now`, `Date.now()`), written as a subtraction or as `DateTime.distance`, and by a schedule that ends after
+ * a duration (`Schedule.upTo({ duration })`, `Schedule.during`), whose elapsed time Effect takes from the time of day.
+ * The time of day is set forward and back while a program runs, by the network's time or by a person, and the
+ * difference with it. The monotonic clock only goes forward. A reading set against a time from elsewhere (a file's
+ * modification time, a header, a stored timestamp) is not reported, since only the time of day compares with one.
  */
 export const noWallClockElapsed = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect');
 
-    /**
-     * Reports a node that takes the difference of the given expressions, where both are readings of the time of day.
-     */
-    const reportDifference = (node: ESTree.Node, operands: readonly ESTree.Node[]) => {
-      if (!areTwoReadings(references, operands)) {
-        return;
-      }
-
-      context.report({
-        messageId: 'elapsed',
-        node,
-      });
-    };
-
     return {
       BinaryExpression: (node) => {
-        if (node.operator !== '-') {
-          return;
+        if (node.operator === '-' && areTwoReadings(references, [node.left, node.right])) {
+          context.report({
+            messageId: 'elapsed',
+            node,
+          });
         }
-
-        reportDifference(node, [node.left, node.right]);
       },
       CallExpression: (node) => {
-        if (!isReferenceTo(references, node.callee, ['DateTime.distance'])) {
-          return;
-        }
-
-        reportDifference(node, node.arguments);
+        Option.match(measuringCall(references, node), {
+          onNone: Function.constVoid,
+          onSome: (messageId) => {
+            context.report({
+              messageId,
+              node,
+            });
+          },
+        });
       },
     };
   },
   meta: {
     docs: {
-      description: 'Disallow measuring elapsed time as the difference of two readings of the time of day; read the monotonic clock.',
+      description: 'Disallow measuring elapsed time by the time of day, as the difference of two readings or in a schedule that ends after a duration; read the monotonic clock.',
     },
     messages: {
       elapsed:
         'Measure elapsed time on the monotonic clock: `Effect.timed(effect)`, or `Duration.nanos(now - startedAt)` of two `Clock.monotonicTimeNanos` readings (`performance.now()` in a module that runs before Effect loads). The time of day is set forward and back while a program runs, and the difference of two readings of it with it.',
+      schedule:
+        'End the schedule on the monotonic clock: `schedule.pipe(forAtMost(limit))` of `@microeinhundert/effect-kit`. `Schedule.upTo({ duration })` and `Schedule.during` measure how long they ran by the time of day, so a clock that is set forward ends them early and one that is set back late. A count of tries stays `Schedule.upTo({ times })`.',
     },
     type: 'problem',
   },
