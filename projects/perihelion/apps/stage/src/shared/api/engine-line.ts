@@ -6,6 +6,7 @@ import { type PermitLine, withPermit } from '#src/shared/api/permit-line.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { EngineLineBusy } from '#src/shared/model/engine-line-failures.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
+import { spokenDuration } from '#src/shared/model/spoken-duration.ts';
 import { spokenList } from '#src/shared/model/spoken-list.ts';
 
 /**
@@ -72,12 +73,12 @@ const busyLine = (folder: string, runner: string) => {
 /**
  * Tells how long the title's runs waited, in whole seconds rounded up, where they waited.
  */
-const printWaited = Effect.fnUntraced(function* (title: string, queuedAt: Ref.Ref<Option.Option<number>>) {
+const printWaited = Effect.fnUntraced(function* (title: string, queuedAt: Ref.Ref<Option.Option<bigint>>) {
   const since = yield* Ref.get(queuedAt);
-  const now = yield* Clock.currentTimeMillis;
+  const now = yield* Clock.monotonicTimeNanos;
 
   if (Option.isSome(since)) {
-    yield* Console.error(`${title} took its turn after ${Duration.format(Duration.seconds(Math.ceil((now - since.value) / 1000)))}.`);
+    yield* Console.error(`${title} took its turn after ${spokenDuration(Duration.nanos(now - since.value))}.`);
   }
 });
 
@@ -92,7 +93,7 @@ const printWaited = Effect.fnUntraced(function* (title: string, queuedAt: Ref.Re
  */
 export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure, Requirements>(title: string, work: Effect.Effect<Value, Failure, Requirements>) {
   const stageProject = yield* StageProject;
-  const queuedAt = yield* Ref.make(Option.none<number>());
+  const queuedAt = yield* Ref.make(Option.none<bigint>());
   const runner = String.uncapitalize(title);
 
   return yield* withPermit(engineLine(stageProject.engineLine), {
@@ -100,7 +101,7 @@ export const inEngineTurn = Effect.fn('inEngineTurn')(function* <Value, Failure,
     holder: `${runner} in ${stageProject.root}`,
     onQueued: (ahead) => {
       return Effect.andThen(
-        Effect.flatMap(Clock.currentTimeMillis, (now) => {
+        Effect.flatMap(Clock.monotonicTimeNanos, (now) => {
           return Ref.set(queuedAt, Option.some(now));
         }),
         Console.error(`Waiting for the engine line, which lets one engine run of the host go at a time: ahead of ${runner} ${aheadInWords(ahead)}.`),

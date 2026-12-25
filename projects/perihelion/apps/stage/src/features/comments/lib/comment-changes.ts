@@ -1,20 +1,15 @@
-import { gitStdout, mergeBase } from '@microeinhundert/git';
-import { Array, Effect, HashMap, Option, pipe, String, Tuple } from 'effect';
+import { gitStdout } from '@microeinhundert/git';
+import { Array, Effect, HashMap, Option, String, Tuple } from 'effect';
 
 import { changedLinesIn, type LineRange } from '#src/features/comments/model/changed-lines.ts';
 import { SOURCE_FOLDERS } from '#src/shared/lib/named-sources.ts';
-import { askGit, GIT_DEADLINE } from '#src/shared/lib/source-git.ts';
+import { askGit, GIT_DEADLINE, newFiles, sharedCommit } from '#src/shared/lib/source-git.ts';
 import { SourceGitUnanswered } from '#src/shared/model/source-failures.ts';
 
 /**
  * The lines of files that have changed, by the file's path from the stage's folder.
  */
 export type Changes = HashMap.HashMap<string, readonly LineRange[]>;
-
-/**
- * What to do where git does not know the commit to look back to.
- */
-const NEEDS_COMMIT = 'Name a commit this checkout has, and fetch it first where it is on a remote alone.';
 
 /**
  * Every line of a file.
@@ -33,15 +28,6 @@ const WHOLE_FILE: readonly LineRange[] = [
 const differenceSince = (commit: string) => {
   return ['-c', 'core.quotePath=false', 'diff', '--unified=0', '--inter-hunk-context=0', '--no-color', '--no-ext-diff', '--no-textconv', '--find-renames', '--src-prefix=a/', '--dst-prefix=b/', '--relative', commit, '--', ...SOURCE_FOLDERS];
 };
-
-/**
- * The files of the source folders that git does not know yet and does not ignore.
- */
-const newFiles = Effect.fnUntraced(function* (root: string) {
-  const listed = yield* gitStdout(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...SOURCE_FOLDERS], GIT_DEADLINE).pipe(askGit());
-
-  return pipe(listed, String.split('\0'), Array.filter(String.isNonEmpty));
-});
 
 /**
  * The changes of a difference, each under the path of its file; a failure where git quotes a name, which is then none.
@@ -68,17 +54,10 @@ const namedByGit = (changes: Changes) => {
  * changed file.
  */
 export const changesSince = Effect.fn('changesSince')(function* (root: string, base: string) {
-  const shared = yield* mergeBase(root, base, GIT_DEADLINE).pipe(askGit(Option.some(NEEDS_COMMIT)));
-
-  if (Option.isNone(shared)) {
-    return yield* SourceGitUnanswered.make({
-      message: `${base} and HEAD share no commit, so git cannot tell what has changed since it. ${NEEDS_COMMIT}`,
-    });
-  }
-
-  const difference = yield* gitStdout(root, differenceSince(shared.value), GIT_DEADLINE).pipe(askGit());
+  const shared = yield* sharedCommit(root, base);
+  const difference = yield* gitStdout(root, differenceSince(shared), GIT_DEADLINE).pipe(askGit());
   const changed = yield* namedByGit(changedLinesIn(difference));
-  const files = yield* newFiles(root);
+  const files = yield* newFiles(root, SOURCE_FOLDERS);
 
   const whole = Array.map(files, (file) => {
     return Tuple.make(file, WHOLE_FILE);

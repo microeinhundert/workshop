@@ -1,14 +1,16 @@
-import { Array, Console, Effect, Option, Path } from 'effect';
+import { Array, Console, Effect, Function, Option, Path } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import { analysisUnits } from '#src/shared/lib/analysis-database.ts';
+import { filesToCheck, lookBack } from '#src/shared/lib/changed-units.ts';
 import { readyStage } from '#src/shared/lib/stage-readiness.ts';
 import type { FoundClangTidy, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
 import { counted } from '#src/shared/model/counted.ts';
 import { ClangTidyFailed, type ClangTidyTimedOut, LintFindingsReported, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
 import { findingsIn, isCompileError, type LintFinding, outputTail, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
 import { isSafelyFixed, safeFixChecksOf } from '#src/shared/model/lint-fixes.ts';
+import { failedScopeInWords, type LintScope, scopeInWords } from '#src/shared/model/lint-selection.ts';
 
 /**
  * How many translation units clang-tidy analyses at once: one per performance core of the M2 Max, which analyses the
@@ -50,10 +52,21 @@ interface UnitsOutcome {
 }
 
 /**
- * The translation units of a lint as it ends, and how many units the project has.
+ * What a lint is asked for: to apply the fixes of the safely fixed checks first, and the commit since which to check
+ * only what has changed, none for the whole of `Source/`.
+ */
+interface LintRequest {
+  readonly shouldFix: boolean;
+  readonly since: Option.Option<string>;
+}
+
+/**
+ * The translation units of a lint as it ends, how many of the project's they are, and the commit it looked back to,
+ * none where it checked them all.
  */
 interface LintOutcome extends UnitsOutcome {
-  readonly total: number;
+  readonly scope: LintScope;
+  readonly since: Option.Option<string>;
 }
 
 /**
@@ -189,16 +202,55 @@ const fixPass = (clangTidy: FoundClangTidy, root: string, database: string) => {
 };
 
 /**
- * What the message of the lint's failure adds where some findings are of checks whose fixes `--fix` applies.
+ * Analyses translation units, as many at once as {@link LINT_CONCURRENCY} says, every one to its end, and with
+ * `shouldFix` applies the fixes of the safely fixed checks to them: what it found, or what is left, and the units
+ * clang-tidy did not finish or refused to fix.
  */
-const fixHint = (findings: readonly LintFinding[]) => {
+const lintFiles = (clangTidy: FoundClangTidy, root: string, database: string) => {
+  return Effect.fnUntraced(function* (files: readonly string[], shouldFix: boolean) {
+    const [analysed, failed] = yield* Effect.partition(files, findingsOfUnit(clangTidy, root, database), {
+      concurrency: LINT_CONCURRENCY,
+    });
+
+    if (!shouldFix) {
+      const found: UnitsOutcome = {
+        failed,
+        units: analysed,
+      };
+
+      return found;
+    }
+
+    const fixed = yield* fixPass(clangTidy, root, database)(analysed);
+
+    const left: UnitsOutcome = {
+      failed: Array.appendAll(failed, fixed.failed),
+      units: fixed.units,
+    };
+
+    return left;
+  });
+};
+
+/**
+ * What the message of the lint's failure adds where some findings are of checks whose fixes `--fix` applies, to the
+ * units the lint checked.
+ */
+const fixHint = (findings: readonly LintFinding[], since: Option.Option<string>) => {
   const fixable = Array.filter(findings, isSafelyFixed);
 
   if (!Array.isReadonlyArrayNonEmpty(fixable)) {
     return '';
   }
 
-  return `; \`npm run unreal:lint -- --fix\` fixes ${fixable.length} of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out`;
+  const flags = Option.match(since, {
+    onNone: Function.constant('--fix'),
+    onSome: (base) => {
+      return `--fix --since ${base}`;
+    },
+  });
+
+  return `; \`npm run unreal:lint -- ${flags}\` fixes ${fixable.length} of them, whose checks' fixes only rewrite in place, then \`npm run fmt:source\` lays the fixed code out`;
 };
 
 /**
@@ -226,10 +278,10 @@ const printFindings = Effect.fnUntraced(function* (units: readonly UnitFindings[
 });
 
 /**
- * The failure of a lint some of whose translation units failed: how many of all, what it found, and each unit's
- * failure as a person reads it.
+ * The failure of a lint some of whose translation units failed: how many of those it checked, what it found, and each
+ * unit's failure as a person reads it.
  */
-const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: readonly LintFinding[]) => {
+const unitsFailed = (failed: readonly UnitFailure[], scope: LintScope, findings: readonly LintFinding[]) => {
   const found = Array.isReadonlyArrayNonEmpty(findings) ? `, and found ${counted(findings.length, 'problem')}, listed above` : '';
 
   const reasons = Array.map(failed, (failure) => {
@@ -240,7 +292,7 @@ const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: re
     files: Array.map(failed, ({ file }) => {
       return file;
     }),
-    message: `clang-tidy did not finish or did not fix ${failed.length} of the ${counted(total, 'translation unit')} of Source/${found}:\n${Array.join(reasons, '\n')}`,
+    message: `clang-tidy did not finish or did not fix ${failed.length} of ${failedScopeInWords(scope)}${found}:\n${Array.join(reasons, '\n')}`,
   });
 };
 
@@ -249,58 +301,56 @@ const unitsFailed = (failed: readonly UnitFailure[], total: number, findings: re
  * unit failed, with `LintFindingsReported` where there is any finding, and prints that clang-tidy found nothing
  * otherwise.
  */
-const reportUnits = Effect.fnUntraced(function* ({ failed, total, units }: LintOutcome, version: string) {
+const reportUnits = Effect.fnUntraced(function* ({ failed, scope, since, units }: LintOutcome, version: string) {
   const findings = yield* printFindings(units);
 
   if (Array.isReadonlyArrayNonEmpty(failed)) {
-    return yield* unitsFailed(failed, total, findings);
+    return yield* unitsFailed(failed, scope, findings);
   }
 
   if (!Array.isReadonlyArrayNonEmpty(findings)) {
-    return yield* Console.log(`clang-tidy ${version} found nothing in the ${counted(total, 'translation unit')} of Source/`);
+    return yield* Console.log(`clang-tidy ${version} found nothing in ${scopeInWords(scope)}`);
   }
+
+  const where = scope.checked === scope.total ? 'the C++ of Source/' : scopeInWords(scope);
 
   return yield* LintFindingsReported.make({
     count: findings.length,
-    message: `clang-tidy ${version} found ${counted(findings.length, 'problem')} in the C++ of Source/, listed above${fixHint(findings)}.`,
+    message: `clang-tidy ${version} found ${counted(findings.length, 'problem')} in ${where}, listed above${fixHint(findings, since)}.`,
   });
 });
 
 /**
  * Analyses the project's C++ with clang-tidy, in the checks of its `.clang-tidy`, over the compile database the build
- * tool writes, every translation unit to its end, and prints every finding; with `shouldFix`, applies the fixes of the
+ * tool writes, every translation unit to its end, and prints every finding; with `since`, only the units a change since
+ * that commit reaches (`filesToCheck`), and none where it reaches none; with `shouldFix`, applies the fixes of the
  * safely fixed checks first and prints what is left, and the findings of a unit whose fixes clang-tidy refused. Fails
  * with `LintUnitsFailed` where a unit failed or its fixes were refused, after printing the findings of the units it
- * finished, and with `LintFindingsReported` where anything is found.
+ * finished, with `LintFindingsReported` where anything is found, and with `SourceGitUnanswered` where git cannot tell
+ * what has changed: before the build tool starts where it knows no such commit.
  */
-export const lintSources = Effect.fn('lintSources')(function* (shouldFix: boolean) {
+export const lintSources = Effect.fn('lintSources')(function* ({ shouldFix, since }: LintRequest) {
   const { engine, stage } = yield* readyStage;
   const clangTidy = yield* ClangTidy;
   const found = yield* clangTidy.find;
-  const { database, files } = yield* analysisUnits(engine, stage);
+  const lookedBack = yield* lookBack(stage.root, since);
+  const { database, units } = yield* analysisUnits(engine, stage);
+  const files = yield* filesToCheck(stage.root, units, lookedBack);
 
-  const [analysed, failed] = yield* Effect.partition(files, findingsOfUnit(found, stage.root, database), {
-    concurrency: LINT_CONCURRENCY,
-  });
-
-  if (!shouldFix) {
-    return yield* reportUnits(
-      {
-        failed,
-        total: files.length,
-        units: analysed,
-      },
-      found.version,
-    );
+  if (Array.isReadonlyArrayEmpty(files)) {
+    return;
   }
 
-  const fixed = yield* fixPass(found, stage.root, database)(analysed);
+  const linted = yield* lintFiles(found, stage.root, database)(files, shouldFix);
 
   return yield* reportUnits(
     {
-      failed: Array.appendAll(failed, fixed.failed),
-      total: files.length,
-      units: fixed.units,
+      ...linted,
+      scope: {
+        checked: files.length,
+        total: units.length,
+      },
+      since,
     },
     found.version,
   );

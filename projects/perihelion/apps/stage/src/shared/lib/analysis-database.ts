@@ -1,7 +1,7 @@
-import { Array, Effect, FileSystem, Path, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, Schema, String } from 'effect';
 
 import { runEngine } from '#src/shared/api/engine-process.ts';
-import { analysedArguments, type AnalysedCommand, AnalysisDatabase, commandWords, type CompileCommand, CompileDatabase, isProjectSource } from '#src/shared/model/compile-database.ts';
+import { analysedArguments, type AnalysedCommand, AnalysisDatabase, commandWords, type CompileCommand, CompileDatabase, dependencyFileOf, isProjectSource } from '#src/shared/model/compile-database.ts';
 import { compileDatabaseRun } from '#src/shared/model/engine-runs.ts';
 import { AnalysisDatabaseUnwritable, CompileDatabaseUnreadable } from '#src/shared/model/lint-failures.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
@@ -24,11 +24,28 @@ const ANALYSIS_FOLDER = 'Analysis';
 const RESPONSE_FILE_PREFIX = '@';
 
 /**
- * The analysis's own compile database, and the source file of each of its translation units.
+ * A translation unit of the analysis: its source file, and the dependency file a build writes as it compiles it, none
+ * where the build's command writes none.
+ */
+export interface AnalysisUnit {
+  readonly dependencyFile: Option.Option<string>;
+  readonly file: string;
+}
+
+/**
+ * The analysis's own compile database, and its translation units.
  */
 interface AnalysisUnits {
   readonly database: string;
-  readonly files: readonly string[];
+  readonly units: readonly AnalysisUnit[];
+}
+
+/**
+ * A translation unit of the build tool's compile database, read: as clang-tidy analyses it, and its dependency file.
+ */
+interface ReadCommand {
+  readonly analysed: AnalysedCommand;
+  readonly dependencyFile: Option.Option<string>;
 }
 
 /**
@@ -84,19 +101,25 @@ const spelledWords = (words: readonly string[], directory: string): Effect.Effec
 };
 
 /**
- * A translation unit of the build tool's compile database as clang-tidy analyses it: the compiler, then the arguments
- * that decide the parse.
+ * A translation unit of the build tool's compile database as clang-tidy analyses it, the compiler, then the arguments
+ * that decide the parse, with the dependency file its command writes.
  */
-const analysedCommand = Effect.fnUntraced(function* ({ command, directory, file }: CompileCommand) {
+const readCommand = Effect.fnUntraced(function* ({ command, directory, file }: CompileCommand) {
+  const path = yield* Path.Path;
   const words = yield* spelledWords(commandWords(command), directory);
 
-  const analysed: AnalysedCommand = {
-    arguments: Array.appendAll(Array.take(words, 1), analysedArguments(Array.drop(words, 1))),
-    directory,
-    file,
+  const read: ReadCommand = {
+    analysed: {
+      arguments: Array.appendAll(Array.take(words, 1), analysedArguments(Array.drop(words, 1))),
+      directory,
+      file,
+    },
+    dependencyFile: Option.map(dependencyFileOf(words), (dependencyFile) => {
+      return path.resolve(directory, dependencyFile);
+    }),
   };
 
-  return analysed;
+  return read;
 });
 
 /**
@@ -183,18 +206,26 @@ export const analysisUnits = Effect.fn('analysisUnits')(function* (engine: Unrea
 
   const commands = yield* projectCommands(stage);
 
-  const analysed = yield* Effect.forEach(commands, analysedCommand, {
+  const read = yield* Effect.forEach(commands, readCommand, {
     concurrency: 1,
   });
 
-  yield* writeAnalysisDatabase(database, analysed);
-
-  const units: AnalysisUnits = {
+  yield* writeAnalysisDatabase(
     database,
-    files: Array.map(analysed, ({ file }) => {
-      return file;
+    Array.map(read, ({ analysed }) => {
+      return analysed;
+    }),
+  );
+
+  const analysis: AnalysisUnits = {
+    database,
+    units: Array.map(read, ({ analysed, dependencyFile }) => {
+      return {
+        dependencyFile,
+        file: analysed.file,
+      };
     }),
   };
 
-  return units;
+  return analysis;
 });

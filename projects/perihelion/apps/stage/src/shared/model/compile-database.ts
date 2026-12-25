@@ -1,4 +1,4 @@
-import { Array, Match, pipe, type Predicate, Schema, String } from 'effect';
+import { Array, Match, Option, pipe, type Predicate, Schema, String } from 'effect';
 
 /**
  * One translation unit of the compile database UnrealBuildTool writes (`-Mode=GenerateClangDatabase`): the source file,
@@ -189,6 +189,22 @@ interface ArgumentsKept {
  */
 const isJoinedDependencyFile = (word: string) => {
   return String.startsWith(word, DEPENDENCY_FILE_PREFIX) && word !== DEPENDENCY_FILE_PREFIX;
+};
+
+/**
+ * The dependency file a build's compile command (its response files spelled out) writes as it compiles: the word after
+ * `-MF`, or the rest of the word it is joined with. None for a command that writes none.
+ */
+export const dependencyFileOf = (words: readonly string[]) => {
+  return pipe(
+    Array.findFirstIndex(words, String.startsWith(DEPENDENCY_FILE_PREFIX)),
+    Option.flatMap((index) => {
+      return Array.findFirst(Array.drop(words, index), (word) => {
+        return word !== DEPENDENCY_FILE_PREFIX;
+      });
+    }),
+    Option.map(String.replace(/^-MF/u, '')),
+  );
 };
 
 /**

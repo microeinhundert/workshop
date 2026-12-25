@@ -8,18 +8,13 @@ import { Array, Duration, Effect, Exit, Fiber, Number, Option, Ref, String } fro
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
 import { LintFindingsReported } from '#src/shared/model/lint-failures.ts';
-import { CUES, LASERS, printingTidy, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
+import { CUES, LASERS, printingTidy, SCORE_HEADER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, findingNothing, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 
 /**
  * How many translation units the lint analyses at once: one per performance core of the M2 Max.
  */
 const LINT_CONCURRENCY = 8;
-
-/**
- * A header both stand-in sources include.
- */
-const SCORE_HEADER = 'Source/Perihelion/Private/Score/Score.h';
 
 /**
  * A finding in a header both stand-in sources include, which each of their runs reports.

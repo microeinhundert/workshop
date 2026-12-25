@@ -28,6 +28,11 @@ export const CUES = 'Source/Perihelion/Private/Score/Cues.cpp';
 export const LASERS = 'Source/Perihelion/Private/Score/Lasers.cpp';
 
 /**
+ * The header {@link CUES} and {@link LASERS} both include.
+ */
+export const SCORE_HEADER = 'Source/Perihelion/Private/Score/Score.h';
+
+/**
  * The folder the build tool writes the compile database into, relative to the project.
  */
 export const LINT_FOLDER = 'Intermediate/Lint';
@@ -51,11 +56,18 @@ const compileCommand = (project: string, source: string) => {
 };
 
 /**
+ * The dependency file the build writes for a translation unit as it compiles it, relative to the project.
+ */
+export const dependencyFileOf = (source: string) => {
+  return `Intermediate/Build/Mac/arm64/UnrealEditor/Development/Perihelion/${String.replace(source, /^.*\//u, '')}.d`;
+};
+
+/**
  * The response file of a translation unit: what only the build needs, the shared response file, the source and the
- * object file.
+ * object file, and the dependency file the build writes beside it ({@link dependencyFileOf}).
  */
 const responseFile = (project: string, source: string) => {
-  return `-c\n-pipe\n@"Shared.rsp"\n"${project}/${source}"\n-o "${project}/Intermediate/${source}.o"\n`;
+  return `-c\n-pipe\n@"Shared.rsp"\n"${project}/${source}"\n-o "${project}/Intermediate/${source}.o"\n-MD -MF"${project}/${dependencyFileOf(source)}"\n`;
 };
 
 /**

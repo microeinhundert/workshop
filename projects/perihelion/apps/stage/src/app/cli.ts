@@ -4,6 +4,7 @@ import { Effect, Layer, Runtime } from 'effect';
 
 import { REFUSALS_ON_STANDARD_ERROR } from '#src/app/cli/refusal-presenter.ts';
 import { runStageCommand } from '#src/app/cli/run-stage-command.ts';
+import { withRunTime } from '#src/app/cli/run-time.ts';
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 
@@ -12,13 +13,14 @@ import { StageProject } from '#src/shared/api/stage-project.ts';
  * step: an engine run ends with the engine's own exit code, a missing tool or build with 1 and a message that names the
  * fix. Standard output holds what a command answers alone, JSON for a program to read included, or the help asked for.
  * What it logs goes to standard error, and so do an invocation it refuses with the help beside it
- * (`REFUSALS_ON_STANDARD_ERROR`), a failure or defect that `Command.run` did not print (`withFailureReport`) and the
- * cause of a layer that could not be built (`withLayerFailureReport`), which `runMain`'s own report would log on
- * standard output. The process ends once both outputs have flushed (`exitingTeardown`), so a slow reader gets a long
- * answer whole.
+ * (`REFUSALS_ON_STANDARD_ERROR`), a failure or defect that `Command.run` did not print (`withFailureReport`), below
+ * them how long a command of the engine ran (`withRunTime`), and the cause of a layer that could not be built
+ * (`withLayerFailureReport`), which `runMain`'s own report would log on standard output. The process ends once both
+ * outputs have flushed (`exitingTeardown`), so a slow reader gets a long answer whole.
  */
 runStageCommand.pipe(
   withFailureReport,
+  withRunTime,
   Effect.provide(Layer.mergeAll(StageProject.layerNoDeps, ClangTidy.layerNoDeps).pipe(withLayerFailureReport, Layer.provideMerge(Layer.mergeAll(NodeServices.layer, LOGS_ON_STANDARD_ERROR, REFUSALS_ON_STANDARD_ERROR)))),
   NodeRuntime.runMain({
     disableErrorReporting: true,

@@ -41,6 +41,26 @@ export class CompileDatabaseUnreadable extends Schema.TaggedError<
 }
 
 /**
+ * A file that tells what a translation unit includes, its dependency file or a file it includes, is there and cannot
+ * be read, so whether a change reaches the unit cannot be told.
+ */
+export class IncludesUnreadable extends Schema.TaggedError<
+  IncludesUnreadable,
+  {
+    readonly brand: unique symbol;
+  }
+>()('IncludesUnreadable', {
+  message: Schema.String,
+}) {
+  /**
+   * What a person reads when the command stops: the message, which names the file and why.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}
+
+/**
  * A message, and below it the last lines clang-tidy printed, where it printed any.
  */
 const withPrinted = (message: string, output: string) => {

@@ -6,7 +6,7 @@ import { Array, Effect, Function, Option, Ref, String } from 'effect';
 
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
 import { ClangTidyUnusable, LintFindingsReported, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
-import { CUES, LASERS, MISSING_CLANG_TIDY, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
+import { CUES, LASERS, MISSING_CLANG_TIDY, SCORE_HEADER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
 import { answering, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 
 /**
@@ -42,7 +42,7 @@ const LASERS_FINDING: StandInFinding = {
 const SHARED_HEADER_FINDING: StandInFinding = {
   check: 'modernize-use-nullptr',
   message: 'use nullptr',
-  place: 'Source/Perihelion/Private/Score/Score.h:12:20',
+  place: `${SCORE_HEADER}:12:20`,
 };
 
 /**

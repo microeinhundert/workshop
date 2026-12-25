@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array } from 'effect';
+import { Array, Option } from 'effect';
 
-import { analysedArguments, commandWords, isProjectSource } from '#src/shared/model/compile-database.ts';
+import { analysedArguments, commandWords, dependencyFileOf, isProjectSource } from '#src/shared/model/compile-database.ts';
 
 /**
  * The stage project's folder in the examples.
@@ -96,6 +96,13 @@ describe('Compile database', () => {
       '-stdlib=libc++',
       '/work/stage/Source/Perihelion/Private/Score/Cues.cpp',
     ]);
+  });
+
+  it('dependencyFileOf gives the dependency file a command writes, joined with its flag or the word after it, and none for a command that writes none', () => {
+    assert.deepStrictEqual(dependencyFileOf(['-MD', '-MF/work/a b/Cues.cpp.d', '-o', 'Cues.cpp.o']), Option.some('/work/a b/Cues.cpp.d'));
+    assert.deepStrictEqual(dependencyFileOf(['-MD', '-MF', '/work/Cues.cpp.d']), Option.some('/work/Cues.cpp.d'));
+    assert.deepStrictEqual(dependencyFileOf(['-MD', '-o', 'Cues.cpp.o']), Option.none());
+    assert.deepStrictEqual(dependencyFileOf(['-MF']), Option.none());
   });
 
   it('analysedArguments keeps an -Xclang that passes something the analysis needs', () => {

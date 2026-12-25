@@ -121,6 +121,22 @@ layer(NodeServices.layer)('The command line where the Remote Control client does
     Duration.toMillis(CASE_TIMEOUT),
   );
 
+  it.effect(
+    'says how long a command of the engine ran below everything else, a failure it did not word itself included, and on standard error alone',
+    () => {
+      return Effect.gen(function* () {
+        const refused = yield* runStage(['lint']);
+        const defect = yield* runStage(['remote', 'get-state']);
+
+        assert.match(refused.stderr, /the stand-in license is not accepted[\s\S]*\nunreal:lint ran for \d+s\.\n$/u);
+        assert.match(defect.stderr, /the client is in the middle of an edit[\s\S]*\nunreal:remote ran for \d+s\.\n$/u);
+        assert.strictEqual(refused.stdout, '');
+        assert.strictEqual(defect.stdout, '');
+      });
+    },
+    Duration.toMillis(CASE_TIMEOUT),
+  );
+
   it.effect.each([
     {
       args: ['generate', '--only', 'Map;Crowd'],
