@@ -223,12 +223,25 @@ const isLongFlag = (word: string) => {
 };
 
 /**
+ * Every form a command line takes of a flag: its name, its aliases and, for a boolean flag, the `--no-<name>` that sets
+ * it to false, which `effect/cli` reads for each one and its help lists for none. The help does not say either where a
+ * flag renames that form or has none (`Flag.withNegation`, `Flag.withoutNegation`), which no flag of a kit does.
+ */
+export const flagForms = ({ aliases, name, type }: ReferenceFlag): readonly string[] => {
+  const named = [`--${name}`, ...aliases];
+
+  if (type !== 'boolean') {
+    return named;
+  }
+
+  return [...named, `--no-${name}`];
+};
+
+/**
  * What is wrong with the flags of a command line: each `--flag` its command and the global flags do not have.
  */
 const flagProblems = (reference: CommandLineReference, command: ReferenceCommand, words: readonly string[]): readonly string[] => {
-  const known = Array.flatMap([...command.flags, ...reference.globalFlags], (flag) => {
-    return [`--${flag.name}`, ...flag.aliases];
-  });
+  const known = Array.flatMap([...command.flags, ...reference.globalFlags], flagForms);
 
   const flags = Array.filterMap(words, (word) => {
     return Result.liftPredicate(flagOf(word), isLongFlag, Function.constVoid);

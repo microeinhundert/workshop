@@ -45,7 +45,7 @@ npm run unreal:remote -- set-flashes --soften
 
 The rest of the Show stays as it is.
 
-Send `false` to let the lights flash again.
+Send `false`, or `--no-soften` in the shell, to let the lights flash again.
 
 ## Answer it from your program
 
@@ -56,6 +56,8 @@ If your own page has warned the viewer, take the Stage's warning down:
 Send this only once the viewer has read a warning. The Show starts right away.
 
 `"bIsWarningGiven": false` does the opposite. It holds the Show where it is and shows the warning, for the next person who sits down.
+
+In the shell, `--warned` and `--no-warned` of the same command do this.
 
 The [state](/docs/remote-control/state) tells you both: `bAreFlashesSoftened` and `bIsFlashWarningGiven`.
 
