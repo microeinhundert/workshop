@@ -1,7 +1,10 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import type { ProcessAnswer } from '@microeinhundert/test-kit';
-import { Array, type Effect, flow, Option, pipe, String, Tuple } from 'effect';
+import { Array, Clock, Duration, Effect, FileSystem, flow, Option, Path, String, Tuple } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+import { TestClock } from 'effect/testing';
 
+import { StageProject } from '#src/shared/api/stage-project.ts';
 import { withEngineResult } from '#tests/helpers/agent-runs.ts';
 import { argumentsOf, withWrittenFiles } from '#tests/helpers/stage-fixtures.ts';
 
@@ -38,21 +41,77 @@ export const CRASHED_RESULT_TEXT = unindent`
 `;
 
 /**
+ * The folder the report of a crash is written into, among the crash reports of the stand-in project an engine program
+ * is started on; none for another program.
+ */
+const crashReportOfRun = flow(argumentsOf, Array.head, Option.filter(String.endsWith('Perihelion.uproject')), Option.map(String.replace(/[^/]+$/u, `Saved/Crashes/${CRASH_REPORT}`)));
+
+/**
  * Runs an effect whose engine writes the report of its crash among the crash reports of the stand-in project, and the
  * result file of a crash where its command line names it; for an effect run under `withScriptedProcesses`.
  */
 export const withCrashReport = <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
   return withWrittenFiles(withEngineResult(CRASHED_RESULT_TEXT)(effect), {
-    filesOf: flow(argumentsOf, (args) => {
-      return pipe(
-        Array.head(args),
-        Option.filter(String.endsWith('Perihelion.uproject')),
-        Option.map((project) => {
-          return Tuple.make(pipe(project, String.replace(/[^/]+$/u, `Saved/Crashes/${CRASH_REPORT}`)), 'CrashContext.runtime-xml');
-        }),
-        Option.toArray,
-      );
-    }),
+    filesOf: flow(
+      crashReportOfRun,
+      Option.map((report) => {
+        return Tuple.make(report, 'CrashContext.runtime-xml');
+      }),
+      Option.toArray,
+    ),
     text: '<FGenericCrashContext/>',
   });
 };
+
+/**
+ * Runs an effect whose engine crashes as under {@link withCrashReport}, a minute into its run and a minute before its
+ * end by the test's clock, which dates the report.
+ */
+export const withCrashReportMidRun = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  /**
+   * Lets the run's two minutes pass and dates its crash report to the moment between them.
+   */
+  const crash = Effect.fnUntraced(function* (report: string) {
+    yield* TestClock.adjust(Duration.minutes(1));
+
+    const crashedAt = (yield* Clock.currentTimeMillis) / 1000;
+
+    yield* fileSystem.utimes(report, crashedAt, crashedAt);
+    yield* TestClock.adjust(Duration.minutes(1));
+  });
+
+  const run = Effect.updateService(effect, ChildProcessSpawner.ChildProcessSpawner, (spawner) => {
+    return ChildProcessSpawner.make(
+      Effect.fnUntraced(function* (command) {
+        const handle = yield* spawner.spawn(command);
+
+        yield* Effect.forEach(Option.toArray(crashReportOfRun(command)), crash, {
+          concurrency: 1,
+          discard: true,
+        });
+
+        return handle;
+      }),
+    );
+  });
+
+  return yield* withCrashReport(run);
+});
+
+/**
+ * Runs an effect whose engine crashes and leaves no crash report, where an earlier process of the same id left one
+ * before the effect began.
+ */
+export const withEarlierCrashReport = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const { crashReports } = yield* StageProject;
+
+  yield* fileSystem.makeDirectory(path.join(crashReports, CRASH_REPORT), {
+    recursive: true,
+  });
+
+  return yield* withEngineResult(CRASHED_RESULT_TEXT)(effect);
+});

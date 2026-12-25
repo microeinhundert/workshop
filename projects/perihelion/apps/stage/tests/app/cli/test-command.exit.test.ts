@@ -9,7 +9,7 @@ import { TestClock } from 'effect/testing';
 import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/shared/model/stage-failures.ts';
 import { runFilesStem, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { UNCRASHED_TEST_LOG } from '#tests/helpers/crash-logs.ts';
-import { CRASH_REPORT, CRASHED, withCrashReport } from '#tests/helpers/crash-reports.ts';
+import { CRASH_REPORT, CRASHED, withCrashReport, withCrashReportMidRun, withEarlierCrashReport } from '#tests/helpers/crash-reports.ts';
 import { AUTOMATION_REPORT_TEXT, passingTools, withAutomationReport } from '#tests/helpers/stage-fixtures.ts';
 import { type EngineWrites, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
 
@@ -47,7 +47,7 @@ layer(NodeServices.layer, {
   it.effect('test passes on a report the engine wrote before it crashed as it exited, and names its crash report', () => {
     return Effect.gen(function* () {
       const { errorText, logLines, value } = yield* endingWith(CRASHED, (effect) => {
-        return withCrashReport(passingReport(effect));
+        return withCrashReportMidRun(passingReport(effect));
       });
 
       assertSuccess(value.result, undefined);
@@ -100,7 +100,7 @@ layer(NodeServices.layer, {
       yield* TestClock.setTime(AFTER_EVERY_REPORT);
 
       const { errorText, value } = yield* endingWith(CRASHED, (effect) => {
-        return withCrashReport(passingReport(effect));
+        return withEarlierCrashReport(passingReport(effect));
       });
 
       assertSuccess(value.result, undefined);

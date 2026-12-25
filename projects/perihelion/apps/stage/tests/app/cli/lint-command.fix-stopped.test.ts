@@ -8,7 +8,7 @@ import { TestConsole } from 'effect/testing';
 import { ClangTidy } from '#src/shared/api/clang-tidy.ts';
 import type { TidyRequest, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
 import { ClangTidyTimedOut, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
-import { CUES, LASERS, SCORE_HEADER } from '#tests/helpers/lint-fixtures.ts';
+import { CUES, LASERS, SCORE_HEADER, STOPPED_IN_HEADER } from '#tests/helpers/lint-fixtures.ts';
 import { answering, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
 
@@ -95,7 +95,7 @@ layer(NodeServices.layer, {
 
       const told = yield* TestConsole.errorLines;
 
-      assert.deepStrictEqual(told, [`The lint stopped while it fixed a header through ${CUES}, so the reflection headers may be stale, and clang-tidy then reports errors that are none: run \`npm run unreal:build\`, which generates them again.`]);
+      assert.deepStrictEqual(told, [STOPPED_IN_HEADER]);
     });
   });
 });

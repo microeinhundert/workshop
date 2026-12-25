@@ -33,6 +33,11 @@ export const LASERS = 'Source/Perihelion/Private/Score/Lasers.cpp';
 export const SCORE_HEADER = 'Source/Perihelion/Private/Score/Score.h';
 
 /**
+ * What a lint that stopped while it fixed {@link SCORE_HEADER} through {@link CUES} says on standard error.
+ */
+export const STOPPED_IN_HEADER = `The lint stopped while it fixed a header through ${CUES}, so the reflection headers may be stale, and clang-tidy then reports errors that are none: run \`npm run unreal:build\`, which generates them again.`;
+
+/**
  * The folder the build tool writes the compile database into, relative to the project.
  */
 export const LINT_FOLDER = 'Intermediate/Lint';

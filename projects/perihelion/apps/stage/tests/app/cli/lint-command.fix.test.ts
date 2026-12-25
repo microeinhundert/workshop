@@ -3,10 +3,11 @@ import { assert, layer } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
 import { failing } from '@microeinhundert/test-kit';
 import { Array, Effect, Function, MutableRef, Option, Ref, String } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import type { TidyRequest } from '#src/shared/model/clang-tidy-port.ts';
 import { EngineRunFailed } from '#src/shared/model/stage-failures.ts';
-import { CUES, LASERS, printingTidy, SCORE_HEADER, scriptedClangTidy } from '#tests/helpers/lint-fixtures.ts';
+import { CUES, LASERS, printingTidy, SCORE_HEADER, scriptedClangTidy, STOPPED_IN_HEADER } from '#tests/helpers/lint-fixtures.ts';
 import { answering, listing, projectOf, runLint, type StandInFinding } from '#tests/helpers/lint-runs.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
 
@@ -170,7 +171,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with EngineRunFailed where the build tool cannot generate them again', () => {
+  it.effect('fails with EngineRunFailed where the build tool cannot generate them again, and says that they may be stale', () => {
     return Effect.gen(function* () {
       const generated = MutableRef.make(0);
       const { clangTidy, requests } = yield* sharingHeader([], Function.identity);
@@ -188,9 +189,11 @@ layer(NodeServices.layer, {
 
       const failure = yield* Effect.flip(Effect.fromResult(result));
       const asked = yield* Ref.get(requests);
+      const told = yield* TestConsole.errorLines;
 
       assert.instanceOf(failure, EngineRunFailed);
       assert.deepStrictEqual(runsAfterAnalysis(asked), [`fix ${CUES}`]);
+      assert.include(told, STOPPED_IN_HEADER);
     });
   });
 
