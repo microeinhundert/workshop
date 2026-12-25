@@ -436,6 +436,85 @@ namespace Perihelion
 				IdNameField->SetPropertyValue_InContainer(&Handle, FName(*Handle.GetId().ToString()));
 			}
 		}
+
+		/**
+		 * A static mesh's source models each keep their description in bulk data.
+		 */
+		void StabiliseStaticMesh(UStaticMesh& Mesh)
+		{
+			for (int32 Model = 0; Model < Mesh.GetNumSourceModels(); ++Model)
+			{
+				if (FMeshDescriptionBulkData* const Source = Mesh.GetSourceModel(Model).GetMeshDescriptionBulkData())
+				{
+					SetStableBulkDataId(Source->*PerihelionMeshDescriptionBulkData, Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
+				}
+			}
+		}
+
+		/**
+		 * A skeletal mesh's source bulk data, as a static mesh's: an identity in the editor's bulk data registry, while
+		 * the mesh's derived data keys on the payload's hash.
+		 */
+		void StabiliseSkeletalMesh(USkeletalMesh& Mesh)
+		{
+			for (int32 Model = 0; Model < Mesh.GetNumSourceModels(); ++Model)
+			{
+				if (USkeletalMeshDescriptionBulkData* const Source = Mesh.GetSourceModel(Model).*PerihelionSkeletalMeshSourceBulkData)
+				{
+					SetStableBulkDataId(Source->GetBulkData().*PerihelionMeshDescriptionBulkData, Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
+				}
+			}
+		}
+
+		/**
+		 * An animation sequence keeps its keys in a movie scene whose objects each sign their state with a GUID drawn
+		 * at random at every change. A signature stands for the state it signs (the engine can be set to key a
+		 * sequence's derived data by it), so each derives from its object's path and the content GUID the engine hashes
+		 * from the keys.
+		 */
+		void StabiliseSequence(const UAnimSequence& Sequence)
+		{
+			const FString Keys = Sequence.GetDataModel()->GenerateGuid().ToString();
+			const UClass& Signed = SignedObjectClass();
+
+			ForEachObjectWithOuter(&Sequence, [&Keys, &Signed](UObject* const Inner) {
+				if (Inner->IsA(&Signed))
+				{
+					SetGuid(*Inner, Signed, TEXT("Signature"), FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/Signature/%s"), *Inner->GetPathName(), *Keys)));
+				}
+			}, EGetObjectsFlags::IncludeNestedObjects);
+		}
+
+		/**
+		 * An actor of a map draws a GUID at random for itself and for each of its lights, and a seed for its instances.
+		 */
+		void StabiliseActor(AActor& Actor)
+		{
+			SetStableGuid(Actor, *AActor::StaticClass(), TEXT("ActorGuid"));
+
+			// A material instance an actor's part makes as it is built (the haze's) is saved with the map, its lighting
+			// key drawn at random like an asset's.
+			ForEachObjectWithOuter(&Actor, [](UObject* const Inner) {
+				if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Inner))
+				{
+					SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
+				}
+			}, EGetObjectsFlags::IncludeNestedObjects);
+
+			for (ULightComponentBase* const Light : TInlineComponentArray<ULightComponentBase*>(&Actor))
+			{
+				SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("LightGuid"));
+				SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("OriginalLightGuid"));
+			}
+
+			// The save draws a seed at random for a component without one, and draws again for one equal to the hash of
+			// its path, so the seed derives from the path another way.
+			for (UInstancedStaticMeshComponent* const Instances : TInlineComponentArray<UInstancedStaticMeshComponent*>(&Actor))
+			{
+				const FGuid Seed = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/InstancingRandomSeed"), *Instances->GetPathName()));
+				Instances->InstancingRandomSeed = static_cast<int32>(Seed.A | 1u);
+			}
+		}
 	}
 
 	FGeneratorContext::FGeneratorContext() = default;
@@ -488,26 +567,12 @@ namespace Perihelion
 	{
 		if (UStaticMesh* const Mesh = Cast<UStaticMesh>(&Asset))
 		{
-			for (int32 Model = 0; Model < Mesh->GetNumSourceModels(); ++Model)
-			{
-				if (FMeshDescriptionBulkData* const Source = Mesh->GetSourceModel(Model).GetMeshDescriptionBulkData())
-				{
-					SetStableBulkDataId(Source->*PerihelionMeshDescriptionBulkData, *Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
-				}
-			}
+			StabiliseStaticMesh(*Mesh);
 		}
 
-		// A skeletal mesh's source bulk data, as a static mesh's: an identity in the editor's bulk data registry, while
-		// the mesh's derived data keys on the payload's hash.
 		if (USkeletalMesh* const Mesh = Cast<USkeletalMesh>(&Asset))
 		{
-			for (int32 Model = 0; Model < Mesh->GetNumSourceModels(); ++Model)
-			{
-				if (USkeletalMeshDescriptionBulkData* const Source = Mesh->GetSourceModel(Model).*PerihelionSkeletalMeshSourceBulkData)
-				{
-					SetStableBulkDataId(Source->GetBulkData().*PerihelionMeshDescriptionBulkData, *Mesh, *FString::Printf(TEXT("SourceModel%d"), Model));
-				}
-			}
+			StabiliseSkeletalMesh(*Mesh);
 		}
 
 		// A skeleton's GUID keys its animations' derived data and tells them and its mirror tables whether its bones
@@ -517,21 +582,9 @@ namespace Perihelion
 			Skeleton->*PerihelionSkeletonGuid = StableGuid(FString::Printf(TEXT("%s/Guid/%s"), *Skeleton->GetPathName(), *BoneHierarchy(Skeleton->GetReferenceSkeleton())));
 		}
 
-		// An animation sequence keeps its keys in a movie scene whose objects each sign their state with a GUID drawn
-		// at random at every change. A signature stands for the state it signs (the engine can be set to key a
-		// sequence's derived data by it), so each derives from its object's path and the content GUID the engine hashes
-		// from the keys.
 		if (const UAnimSequence* const Sequence = Cast<UAnimSequence>(&Asset))
 		{
-			const FString Keys = Sequence->GetDataModel()->GenerateGuid().ToString();
-			const UClass& Signed = SignedObjectClass();
-
-			ForEachObjectWithOuter(Sequence, [&Keys, &Signed](UObject* const Inner) {
-				if (Inner->IsA(&Signed))
-				{
-					SetGuid(*Inner, Signed, TEXT("Signature"), StableGuid(FString::Printf(TEXT("%s/Signature/%s"), *Inner->GetPathName(), *Keys)));
-				}
-			}, EGetObjectsFlags::IncludeNestedObjects);
+			StabiliseSequence(*Sequence);
 		}
 
 		if (UMaterialInterface* const Material = Cast<UMaterialInterface>(&Asset))
@@ -556,34 +609,9 @@ namespace Perihelion
 
 			for (AActor* const Actor : World->PersistentLevel->Actors)
 			{
-				if (!Actor)
+				if (Actor)
 				{
-					continue;
-				}
-
-				SetStableGuid(*Actor, *AActor::StaticClass(), TEXT("ActorGuid"));
-
-				// A material instance an actor's part makes as it is built (the haze's) is saved with the map, its
-				// lighting key drawn at random like an asset's.
-				ForEachObjectWithOuter(Actor, [](UObject* const Inner) {
-					if (UMaterialInterface* const Material = Cast<UMaterialInterface>(Inner))
-					{
-						SetStableGuid(*Material, *UMaterialInterface::StaticClass(), TEXT("LightingGuid"));
-					}
-				}, EGetObjectsFlags::IncludeNestedObjects);
-
-				for (ULightComponentBase* const Light : TInlineComponentArray<ULightComponentBase*>(Actor))
-				{
-					SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("LightGuid"));
-					SetStableGuid(*Light, *ULightComponentBase::StaticClass(), TEXT("OriginalLightGuid"));
-				}
-
-				// The save draws a seed at random for a component without one, and draws again for one equal to the
-				// hash of its path, so the seed derives from the path another way.
-				for (UInstancedStaticMeshComponent* const Instances : TInlineComponentArray<UInstancedStaticMeshComponent*>(Actor))
-				{
-					const FGuid Seed = FGeneratorContext::StableGuid(FString::Printf(TEXT("%s/InstancingRandomSeed"), *Instances->GetPathName()));
-					Instances->InstancingRandomSeed = static_cast<int32>(Seed.A | 1u);
+					StabiliseActor(*Actor);
 				}
 			}
 		}
