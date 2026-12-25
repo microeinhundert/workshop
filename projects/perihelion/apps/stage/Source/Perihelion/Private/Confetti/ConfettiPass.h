@@ -3,11 +3,14 @@
 #include <atomic>
 
 #include "CoreMinimal.h"
+#include "RHIGPUReadback.h"
 #include "RenderGraphResources.h"
 #include "SceneViewExtension.h"
 
 #include "Confetti/ConfettiLight.h"
 #include "ConfettiCatchUp.h"
+
+class FTextureRenderTargetResource;
 
 namespace Perihelion
 {
