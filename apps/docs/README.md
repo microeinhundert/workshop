@@ -107,6 +107,12 @@ assembles the deployment into `<out>` (an absolute path, or relative to this fol
 - `commandLinePage` shows a flag's negated form only where the flag is on in every run that leaves it out:
   - A flag with no default, or one the environment, a prompt or an effect may decide, shows none, so its description must name the negated form where it matters. Nor does the page say that a flag without a negated form is on.
   - The default is read as the flag's own value, so a boolean flag that is mapped (`Flag.map`) or is one of an `orElse` may be shown wrongly.
+- `commandLineProblems` reads the command line a page writes as `effect/cli` does, with these exceptions:
+  - The reference lists no command aliases and no hidden flags or commands, so a page that writes one is told the tool lacks it. Nor does it mark a boolean flag that shows a value name and has no negated form, so the word after such a flag is read as its value.
+  - A command's own flag with the name of a global one, or of one a command further up shares, is always read as the command's own, where `effect/cli` may take the other.
+  - An unknown short flag (`-z`), a missing value, an unknown command with a digit or a capital in its name, and what follows a `|` between round brackets (`(--a | --b)`) go unnoticed.
+  - A hidden flag of a command with the name of one shared from two or more levels up gives that shared flag's entry in the reference its own negated form, default and `required`.
+  - A flag that a command and its subcommand each declare alike counts as shared, so the check accepts it before the subcommand too.
 
 ## Development
 

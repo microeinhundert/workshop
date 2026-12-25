@@ -317,6 +317,30 @@ const wordProblems = (reference: CommandLineReference, { command, earlier }: Rea
 };
 
 /**
+ * Whether the words of a line leave a square bracket open, as a usage line does before the `|` of `[--a | --b]`. A
+ * bracket in a quoted text opens nothing.
+ */
+const hasOpenBracket = (words: readonly string[]) => {
+  const unquoted = pipe(words, Array.join(' '), String.replaceAll(/"[^"]*"|'[^']*'/gu, ''));
+
+  return pipe(unquoted, String.split('[')).length > pipe(unquoted, String.split(']')).length;
+};
+
+/**
+ * The words of a line up to the sign that joins another command to it, and that sign with the words after it. A `|`
+ * between the brackets of a usage line parts two choices and joins nothing.
+ */
+const splitAtJoin = (words: readonly string[]) => {
+  return Array.splitWhere(words, (word, index) => {
+    if (word !== '|') {
+      return /^(?:&&?|\|\||;)$/u.test(word);
+    }
+
+    return !hasOpenBracket(Array.take(words, index));
+  });
+};
+
+/**
  * What is wrong with a command line of the named kit that a page writes (`<tool> …`, behind `npx` and the `$ ` prompt
  * of a console session too): each command and long flag it names that the kit's command line does not have; none when
  * the code is no command line of the kit, or a message the kit prints. A command joined to it by `&&`, `|` or the like
@@ -324,9 +348,7 @@ const wordProblems = (reference: CommandLineReference, { command, earlier }: Rea
  * redirection are left alone.
  */
 export const commandLineProblems = (tool: string, reference: CommandLineReference, code: string): readonly string[] => {
-  const [words, joined] = Array.splitWhere(commandWords(code), (word) => {
-    return /^(?:&&?|\|\|?|;)$/u.test(word);
-  });
+  const [words, joined] = splitAtJoin(commandWords(code));
 
   if (!Array.head(words).pipe(Option.contains(tool)) || isMessage(code)) {
     return [];
