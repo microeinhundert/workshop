@@ -34,6 +34,8 @@ Every read runs with `GIT_OPTIONAL_LOCKS=0` (a `git status` never writes the ind
 
 `GitFailed` carries `args`, `folder`, a `message` (`git <args> in <folder>: <why>`) and a `reason`: effect-kit's `ProcessNotStarted`, `ProcessLost`, `ProcessSignalled` and `ProcessTimedOut`, or `GitRefused` (`exitCode`, `stderr`) for an exit code that was no answer. A caller words its own failure by matching the `reason` in one place (its own failure type, with its own `Fix:` line); retries stay with the caller.
 
+`isUnderGitEntry(folder)` asks the file system, not git, whether the folder's real path or one above it holds a `.git` entry. A caller to whom "no repository" is an answer asks it where git refuses, since git words that refusal in the machine's language and also gives it for a repository it cannot read. It runs on `FileSystem` and `Path`, needs no deadline and fails with `PlatformError` where it cannot look. It does not follow `GIT_CEILING_DIRECTORIES`, a file system boundary or `GIT_DIR`.
+
 ### GitHub's command line
 
 `ghRun({ args, cwd?, input? }, { deadline, grace? })` runs `gh` on the same bounded process and gives its exit code and both outputs; it fails with `ProcessUnfinished` when `gh` does not run to an exit code. What an exit code means is the caller's to word.

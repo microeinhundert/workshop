@@ -75,6 +75,8 @@ Checks each `--page` of the URL (`/` where none is given) and exits with Playwri
 
 Prints the cases Claude would run for the pull request, as JSON, and runs nothing. Claude (`--model`, `claude-sonnet-5-5` where it is left out) reads the pull request's title, body and diff through GitHub's API and explores the working directory, which must be the pull request's checkout, with read-only tools. A case is a user story, the path it starts on and its steps. A pull request without a change a browser shows yields no cases. Every list item of the body's `## Test plan` section is covered by a case that quotes it. `--max-cases` (5) caps the cases: the test plan's first, Claude's own in the order it ranked them, the rest listed as not tested.
 
+Claude's tools, in `plan` as in `run`, read the checkout and a scratch folder of the task, and what they read goes to the Anthropic API. Of the checkout they do not read Git's own files (every `.git`, a nested repository's and a submodule's too), which can hold credentials such as the token `actions/checkout` keeps there, nor, outside `node_modules`, a file Git ignores, such as `.env` or `.dev.vars`, which a search skips. Where Git cannot say what a repository ignores, a read or a search of it is refused. A listing shows the names of the entries, those of ignored files and `.git` included.
+
 ### `browser-tests run <url> --pr <n>`
 
 Plans the cases, then has Claude write a spec for each and runs it in Chromium at 1280 pixels, with the checks of `browserTest`. A passing spec settles the case as `passed`. A failing one is judged by Claude from the spec, Playwright's failure and the screenshot: the site is at fault (`failed`, with the reason), or the spec is and Claude repairs it, at most twice, after which the case is `inconclusive`. `--start`, `--ready-url`, `--header` and `--ignore` work as in `check`; the start command runs once per spec. `--time-limit` (20 minutes) bounds the whole run, planning included, and the cases it cuts are listed as not tested.
@@ -116,7 +118,7 @@ On CI (`CI` set) the run refuses `test.only` and never reuses a running server. 
 
 ### Testing a pull request in CI
 
-A project runs `run` and `report` in a workflow of its own, started by hand for a pull request. The `test` job runs the pull request's code, so it gets read-only permissions and the Claude key and nothing that writes; the `report` job runs the default branch's code on the downloaded results and alone holds the token that writes the comment:
+A project runs `run` and `report` in a workflow of its own, started by hand for a pull request. The `test` job runs the pull request's code, so it gets read-only permissions and the Claude key and nothing that writes; the `report` job runs the default branch's code on the downloaded results and alone holds the token that writes the comment. The tool needs no git credentials, since it reaches GitHub through `gh` with `GH_TOKEN`, so neither checkout keeps the job's token (`persist-credentials: false`); a project whose install or start command needs git credentials is the exception:
 
 ```yaml
 # .github/workflows/<project>-browser-tests.yml
@@ -137,6 +139,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: refs/pull/${{ inputs.pr }}/head
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
@@ -162,6 +165,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version

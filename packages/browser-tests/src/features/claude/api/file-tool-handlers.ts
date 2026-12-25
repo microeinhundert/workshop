@@ -1,5 +1,5 @@
 import { folderEntries, LookupTable } from '@microeinhundert/effect-kit';
-import { gitRun, isIgnored } from '@microeinhundert/git';
+import { gitRun, isIgnored, isUnderGitEntry } from '@microeinhundert/git';
 import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -47,6 +47,29 @@ const refused = (message: string) => {
 const DEPENDENCIES = 'node_modules';
 
 /**
+ * The name of a repository's folder, or of the file that stands for it in a worktree or a submodule.
+ */
+const GIT_ENTRY = '.git';
+
+/**
+ * A path Claude may name, as resolved against the readable folders.
+ */
+interface ReadablePath {
+  /**
+   * The path with its links resolved.
+   */
+  readonly absolute: string;
+  /**
+   * The path from the readable folder it lies in, empty for that folder itself.
+   */
+  readonly relative: string;
+  /**
+   * The readable folder it lies in: the checkout or the scratch folder, as the task's access names it.
+   */
+  readonly root: string;
+}
+
+/**
  * The path Claude means, with its links resolved, and the readable folder it lies in, or a refusal for a path
  * outside them. Links are resolved on both sides, so a link inside a readable folder cannot lead out of it.
  */
@@ -81,20 +104,89 @@ const isDependency = (relative: string, separator: string) => {
 };
 
 /**
- * A file Claude may read: a readable path, refused when it lies in the checkout and Git ignores it, outside the
- * installed packages; local secrets such as `.dev.vars` and `.env` live there. A checkout that is no Git repository
- * ignores nothing.
+ * Whether a path of the checkout is one of Git's own: a `.git`, or what lies in one, in any spelling of letter case,
+ * since a file system that does not tell them apart opens `.git` for `.GIT` and keeps the spelling it was asked for.
  */
-const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
+const isGitFile = (relative: string, separator: string) => {
+  return pipe(String.split(relative, separator), Array.map(String.toLowerCase), Array.contains(GIT_ENTRY));
+};
+
+/**
+ * A readable path that is none of the checkout's Git files, a nested repository's and a submodule's among them: those
+ * hold credentials (`actions/checkout` keeps the job's token in `.git/config`), and Git does not call them ignored.
+ */
+const resolveOutsideGit = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
   const path = yield* Path.Path;
   const resolved = yield* resolveReadable(access, requested);
 
-  if (resolved.root !== access.checkout || isDependency(resolved.relative, path.sep)) {
-    return resolved;
+  if (resolved.root === access.checkout && isGitFile(resolved.relative, path.sep)) {
+    return yield* refused(`${requested} is one of Git's own files (\`.git\`), which are not read, since they can hold credentials.`);
   }
 
-  // A checkout that is no Git repository ignores nothing: there git refuses (`GitRefused`), which is no failure here.
-  const isSecret = yield* isIgnored(resolved.root, resolved.relative, QUICK_TOOL).pipe(Effect.catchReason('GitFailed', 'GitRefused', Function.constant(Effect.succeed(false))));
+  return resolved;
+});
+
+/**
+ * A folder as it is, and the folder that holds anything else.
+ */
+const holdingFolder = Effect.fnUntraced(function* (absolute: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const info = yield* fileSystem.stat(absolute);
+
+  if (info.type !== 'Directory') {
+    return path.dirname(absolute);
+  }
+
+  return absolute;
+});
+
+/**
+ * What stands for Git's answer where Git refuses to say whether it ignores a path, told by the file system and never by
+ * Git's words. With a `.git` entry in the path's folder or above it, what Git ignores stays open, so this fails with
+ * the refusal. With none, the path is taken to lie in no repository, which ignores nothing, although a `GIT_DIR`
+ * inherited from a hook names one without an entry. The walk starts at the path and not at the checkout, which may be
+ * no repository and hold one.
+ */
+const ignoredWhereGitRefuses = Effect.fnUntraced(function* (absolute: string, refusal: string) {
+  const folder = yield* holdingFolder(absolute);
+  const inRepository = yield* isUnderGitEntry(folder);
+
+  if (inRepository) {
+    return yield* refused(refusal);
+  }
+
+  return false;
+});
+
+/**
+ * Whether Git ignores a path, asked at the checkout's root, for the paths that may hold local secrets: those of the
+ * checkout outside the installed packages, and false for any other. Where Git refuses, `ignoredWhereGitRefuses`
+ * answers, failing with `refusal` where it cannot (a repository of another user, one it cannot read, one inside a
+ * checkout that is none).
+ */
+const ignoredByGit = Effect.fnUntraced(function* (access: FileAccess, resolved: ReadablePath, refusal: string) {
+  const path = yield* Path.Path;
+
+  if (resolved.root !== access.checkout || isDependency(resolved.relative, path.sep)) {
+    return false;
+  }
+
+  return yield* isIgnored(resolved.root, resolved.relative || '.', QUICK_TOOL).pipe(
+    Effect.catchReason('GitFailed', 'GitRefused', () => {
+      return ignoredWhereGitRefuses(resolved.absolute, refusal);
+    }),
+  );
+});
+
+/**
+ * A file Claude may read: a readable path that is none of Git's own files, refused when it lies in the checkout and
+ * Git ignores it, outside the installed packages; local secrets such as `.dev.vars` and `.env` live there. It is
+ * refused too where Git cannot say whether it is ignored (`ignoredByGit`).
+ */
+const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
+  const resolved = yield* resolveOutsideGit(access, requested);
+  const isSecret = yield* ignoredByGit(access, resolved, `Git could not say whether ${requested} is ignored, so it is not read: an ignored file may hold local secrets.`);
 
   if (isSecret) {
     return yield* refused(`${requested} is ignored by Git, like local secrets and build output; read the files Git tracks.`);
@@ -151,10 +243,10 @@ const entryName = ({ name, type }: FileSystem.DirectoryEntry) => {
 
 /**
  * Lists a folder's entries, sorted, each folder marked with a trailing slash; a symbolic link is listed by its bare
- * name, whatever it names.
+ * name, whatever it names. A `.git` folder of the checkout is named among its folder's entries and is not listed into.
  */
 const listFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
-  const { absolute } = yield* resolveReadable(access, requested);
+  const { absolute } = yield* resolveOutsideGit(access, requested);
   const entries = yield* folderEntries(absolute);
 
   return Array.sort(Array.map(entries, entryName), String.Order);
@@ -204,10 +296,16 @@ const matchPathPrefix = (root: string, checkout: string) => {
 };
 
 /**
- * Searches the files under a folder for an extended regular expression.
+ * Searches the files under a folder for an extended regular expression. Where Git cannot say what it ignores in the
+ * folder, the search is refused: it would not know all that a repository ignores there, and reports nothing of it.
  */
 const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string, pattern: string) {
-  const { relative, root } = yield* resolveReadable(access, requested);
+  const resolved = yield* resolveReadable(access, requested);
+
+  // Only the refusal matters here: what Git ignores, the search itself leaves out (`--exclude-standard`).
+  yield* ignoredByGit(access, resolved, `Git could not say what it ignores in ${requested}, so it is not searched: a search could print ignored files.`);
+
+  const { relative, root } = resolved;
   const args = searchArguments(pattern, relative || '.', root === access.checkout);
 
   const run = yield* gitRun(root, args, QUICK_TOOL);

@@ -19,6 +19,7 @@ export {
   headCommit,
   ignoredPaths,
   isIgnored,
+  isUnderGitEntry,
   mergeBase,
   originUrl,
   type ProcessEnvironment,
