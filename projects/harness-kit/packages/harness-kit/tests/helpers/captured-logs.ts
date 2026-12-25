@@ -1,4 +1,5 @@
-import { Array, Effect, Layer, Logger, MutableRef, References } from 'effect';
+import { provideBuilt } from '@microeinhundert/effect-kit';
+import { Array, Effect, Logger, MutableRef, References } from 'effect';
 
 /**
  * What an effect did and said: its result and every log line it wrote, as `logfmt` text, debug lines included.
@@ -19,10 +20,7 @@ export const capturedLogs = Effect.fnUntraced(function* <Success, Failure, Requi
     MutableRef.update(lines, Array.append(Logger.formatLogFmt.log(options)));
   });
 
-  // The capture's layer holds no finalizer, so its scope closes at once and the effect keeps its own requirements.
-  const loggers = yield* Effect.scoped(Layer.build(Logger.layer([capture])));
-
-  const value = yield* effect.pipe(Effect.provideContext(loggers), Effect.provideService(References.MinimumLogLevel, 'Debug'));
+  const value = yield* effect.pipe(provideBuilt(Logger.layer([capture])), Effect.provideService(References.MinimumLogLevel, 'Debug'));
 
   const captured: CapturedLogs<Success> = {
     lines: MutableRef.get(lines),
