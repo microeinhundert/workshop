@@ -172,6 +172,92 @@ namespace Perihelion::PropsLayout
 	/** Where the stair of side -1 (house left) or +1 (house right) stands, from the deck up to the booth's platform: its frame's origin, on the hall floor under the stair's centre line, which its heights are measured from. */
 	PERIHELION_API FVector Stair(int32 Side);
 
+	/**
+	 * How deep a tread of a booth stair is, metres: its front edge lies half of it in front of its middle.
+	 */
+	inline constexpr double StairTreadDepth = 0.336;
+
+	/**
+	 * The treads of a booth stair from the lowest up: the middle of each one's top, in the stair's frame.
+	 */
+	PERIHELION_API TArray<FVector> StairTreads();
+
+	/**
+	 * How high the top of a stair's handrail lies over the front edge of every tread and over the landing, metres.
+	 */
+	inline constexpr double StairRailHeight = 1.0;
+
+	/**
+	 * Half the thickness of a stair's handrail, metres: a scaffold tube, 48.3 mm across.
+	 */
+	inline constexpr double StairRailRadius = 0.0483 / 2.0;
+
+	/**
+	 * The radius a stair's rails turn their bends on, to the tube's axis, metres.
+	 */
+	inline constexpr double StairRailBend = 0.145;
+
+	/**
+	 * Half the thickness of the posts between a handrail's legs, metres: a tube 42.4 mm across, which ends within the
+	 * rail.
+	 */
+	inline constexpr double StairPostRadius = 0.0424 / 2.0;
+
+	/**
+	 * Half the thickness of a stair's knee rail, metres: a tube 33.7 mm across.
+	 */
+	inline constexpr double StairKneeRailRadius = 0.0337 / 2.0;
+
+	/**
+	 * How far apart the feet of two neighbouring supports of a stair's handrail stand at most, metres.
+	 */
+	inline constexpr double StairPostSpacing = 1.2;
+
+	/**
+	 * A post of a stair's handrail.
+	 */
+	struct FStairPost
+	{
+		/**
+		 * Where it stands, metres.
+		 */
+		FVector Foot = FVector::ZeroVector;
+
+		/**
+		 * Where it ends, on the rail's axis, metres.
+		 */
+		FVector Top = FVector::ZeroVector;
+	};
+
+	/**
+	 * The handrail on one side of a booth stair, in the stair's frame: tubes given by their axes, a bent one by the
+	 * corners where its straight runs would meet.
+	 */
+	struct FStairHandrail
+	{
+		/**
+		 * The rail: one tube from its foot on the lowest tread, up along the flight and level over the landing, to its
+		 * foot on the landing.
+		 */
+		TArray<FVector> Rail;
+
+		/**
+		 * The knee rail under it, from the rail's first leg to its last.
+		 */
+		TArray<FVector> KneeRail;
+
+		/**
+		 * The posts between the rail's two legs, from the lowest up.
+		 */
+		TArray<FStairPost> Posts;
+	};
+
+	/**
+	 * The handrail on the inner side (beside the booth) or the outer side of the stair of side -1 (house left) or +1
+	 * (house right), placed from the treads it runs over.
+	 */
+	PERIHELION_API FStairHandrail StairHandrail(int32 Side, bool bIsInner);
+
 	/** The four players on the booth's desk, from house left; the outer two wear red side rails. */
 	PERIHELION_API TArray<FTransform> BoothPlayers();
 

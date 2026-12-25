@@ -50,9 +50,14 @@ namespace Perihelion::FrontOfStageMeshes
 					Model.Block(FVector(X, DeckTop + 0.1 + 0.43 * Bracket, -1.624), FVector(0.093, 0.092, 0.057), 0.013, Body);
 				}
 
+				// The struts run back beside the shell, so a clamp holds each one's end to its side.
+				const double ShellX = 0.5 * VenueLayout::BoothBlockSize.X * Side;
+
 				for (int32 Strut = 0; Strut < 4; ++Strut)
 				{
-					Model.Rod(FVector(X, DeckTop + 0.09 + 0.48 * Strut, -2.98), FVector(X, DeckTop + 0.09 + 0.48 * Strut, -1.65), 0.021, Body);
+					const double Y = DeckTop + 0.09 + 0.48 * Strut;
+					Model.Rod(FVector(X, Y, -2.98), FVector(X, Y, -1.65), 0.021, Body);
+					Model.Block(FVector(0.5 * (ShellX + X) + 0.0125 * Side, Y, -2.955), FVector(FMath::Abs(X - ShellX) + 0.045, 0.062, 0.062), 0.008, Body);
 				}
 			}
 
@@ -110,8 +115,30 @@ namespace Perihelion::FrontOfStageMeshes
 		}
 
 		/**
+		 * One handrail of a booth stair, welded up of tubes: the rail bent from one, the knee rail and the posts ending
+		 * inside it, and each foot in a socket on what it stands on.
+		 */
+		void AddHandrail(FPlanModel& Stair, const PropsLayout::FStairHandrail& Handrail)
+		{
+			Stair.BentTube(Handrail.Rail, PropsLayout::StairRailBend, PropsLayout::StairRailRadius, Trim);
+			Stair.BentTube(Handrail.KneeRail, PropsLayout::StairRailBend, PropsLayout::StairKneeRailRadius, Trim);
+			TArray<FVector> Feet = {Handrail.Rail[0], Handrail.Rail.Last()};
+
+			for (const PropsLayout::FStairPost& Post : Handrail.Posts)
+			{
+				Stair.Rod(Post.Foot, Post.Top, PropsLayout::StairPostRadius, Trim);
+				Feet.Add(Post.Foot);
+			}
+
+			for (const FVector& Foot : Feet)
+			{
+				Stair.Drum(Foot + FVector(0.0, 0.028, 0.0), FVector::YAxisVector, 0.033, 0.064, 0.003, Body);
+			}
+		}
+
+		/**
 		 * One stair from the deck up to the booth's platform: a landing turned toward the centre line, six treads with
-		 * nosings, stringers, posts and a handrail on the outer side.
+		 * nosings, stringers and a handrail on either side.
 		 */
 		void AddStair(FPlanModel& Model, const int32 Side)
 		{
@@ -120,8 +147,6 @@ namespace Perihelion::FrontOfStageMeshes
 			FPlanModel Stair = FPlanModel::ForProp();
 			// The landing level with the riser's top, so every height of the stair is the landing's or the deck's.
 			const double Landing = VenueLayout::BoothRiserTop;
-			constexpr int32 Treads = 6;
-			const double Rise = (Landing - DeckTop) / Treads;
 			Stair.Block(FVector(0.0, Landing - 0.063, -0.38), FVector(1.86, 0.13, 3.47), 0.038, Body);
 			Stair.Block(FVector(-S * 1.35, Landing - 0.067, -1.13), FVector(0.91, 0.13, 2.19), 0.027, Body);
 
@@ -130,18 +155,19 @@ namespace Perihelion::FrontOfStageMeshes
 				Stair.Rod(FVector(Face * 0.861, DeckTop, -1.84), FVector(Face * 0.861, Landing - 0.091, -1.84), 0.05, Body);
 				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, Landing - 0.091, 1.22), 0.05, Body);
 				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, Landing - 0.117, -1.84), 0.027, Body);
-				Stair.Rod(FVector(0.9 * Face, Landing - 0.057, 3.12), FVector(0.9 * Face, Landing + 0.763, 1.51), 0.026, Trim);
 				Stair.Rod(FVector(Face * 0.857, DeckTop, 3.12), FVector(Face * 0.857, Landing - 0.127, 1.34), 0.066, Body);
 			}
 
-			Stair.Rod(FVector(S * 0.9, Landing + 0.763, 1.51), FVector(S * 0.9, Landing + 0.763, -1.95), 0.026, Trim);
-			Stair.Rod(FVector(S * 0.9, Landing + 0.763, -1.95), FVector(S * 0.9, Landing - 0.047, -1.95), 0.026, Trim);
-
-			for (int32 Tread = 0; Tread < Treads; ++Tread)
+			for (const bool bIsInner : {true, false})
 			{
-				const double Y = DeckTop + 0.06 + Rise * Tread;
-				const double Z = 3.12 - 0.322 * Tread;
-				Stair.Block(FVector(0.0, Y, Z), FVector(1.85, 0.092, 0.336), 0.014, Body);
+				AddHandrail(Stair, PropsLayout::StairHandrail(Side, bIsInner));
+			}
+
+			for (const FVector& Tread : PropsLayout::StairTreads())
+			{
+				const double Y = Tread.Y - 0.046;
+				const double Z = Tread.Z;
+				Stair.Block(FVector(0.0, Y, Z), FVector(1.85, 0.092, PropsLayout::StairTreadDepth), 0.014, Body);
 
 				// The tread's anti-slip grooves, its studs and its nosing.
 				for (int32 Groove = -3; Groove <= 3; ++Groove)
@@ -157,11 +183,6 @@ namespace Perihelion::FrontOfStageMeshes
 					}
 
 					Stair.Block(FVector(0.857 * Face, Y - 0.08, Z), FVector(0.066, 0.213, 0.325), 0.01, Matte);
-
-					if (Tread == 0 || Tread == Treads - 1)
-					{
-						Stair.Rod(FVector(Face * 0.9, Y, Z), FVector(Face * 0.9, Y + 0.86, Z), 0.024, Body);
-					}
 				}
 
 				Stair.Rod(FVector(-0.92, Y + 0.046, Z + 0.151), FVector(0.92, Y + 0.046, Z + 0.151), 0.012, Trim);

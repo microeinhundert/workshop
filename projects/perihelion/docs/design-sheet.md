@@ -65,7 +65,12 @@ The working plan of the stage (issue #2317 and its sub-issues), under [ADR 0038]
   - 40 pit units with a perforated grille at x = 2 j − 39, z 5.08;
   - 54 barricade sections at x = (j − 26.5) · 1.18, z 6.51;
   - looms: 4 runs, plus 2 leads and a pad at each of the 55 apron fixtures;
-  - 2 stairs at (±5.63, 0, −3), 6 treads each;
+  - 2 stairs at (±5.63, 0, −3), 6 treads each, with a handrail on either side .87 m from the stair's centre line, welded up of three sizes of tube:
+    - the **rail**, one tube 48.3 mm across, stands with its first leg on the first tread, rises along the flight, runs level over the landing and stands with its last leg on it. Its top is 1 m over every tread's front edge and over the landing, and its axis turns each bend on a radius of 145 mm, three times the tube.
+    - The outer rail runs to the landing's back (z −4.95). The inner one stands beside the booth's block and ends at z −2.95, before the way onto the booth's riser.
+    - The **posts** between the legs, 42.4 mm across, stand on the fourth tread and on the landing, their tops in the rail, two supports 1.2 m apart at most.
+    - A **knee rail**, 33.7 mm across, runs from leg to leg along half the rail's height.
+    - **Sourced:** the height, a knee rail with no gap over 50 cm and a rail of 2.5 to 6 cm without a break along the flight (DGUV [Information 208-005](https://vorschriften.bgn-branchenwissen.de/daten/dguv/208_005/3.htm), 3.3 and 3.4); posts under 1.5 m apart (mk Technology's [railing guide](https://www.mk-group.com/fileadmin/media/ebook/en/profile-technology_60/page_336.html)); the three tubes, which handrail bends are sold in ([F.H. Brundle](https://www.fhbrundle.co.uk/handrailing-and-balustrade/handrail-bends)). The bend is the radius of a tube bender's former for that tube.
   - risers: 3 tiers at z = −9.85 − 2.49 j, width 46 − 5 j, height .42 (j + 1), from y 1.47, each with an edge-light strip;
   - deck edge rods at x = ±7.6 and ±18.3.
 - **Hall**: an arena for about 13,000, of whom 7,198 stand on the floor and 5,928 have a seat (decision 17; `HallLayout.h` holds its measures). What each part follows is in [`research/arena-hall.md`](research/arena-hall.md).

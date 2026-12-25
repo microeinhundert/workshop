@@ -1,10 +1,15 @@
 #include "Misc/AutomationTest.h"
 
 #include "DynamicMesh/DynamicMesh3.h"
+#include "DynamicMesh/DynamicMeshAABBTree3.h"
 #include "DynamicMesh/DynamicMeshAttributeSet.h"
+#include "DynamicSubmesh3.h"
+#include "Selections/MeshConnectedComponents.h"
+#include "Spatial/FastWinding.h"
 
 #include "Props/DeviceMeshes.h"
 #include "Props/FixtureMeshes.h"
+#include "Props/FrontOfStageMeshes.h"
 #include "Props/MountMeshes.h"
 #include "Props/PropsMeshes.h"
 #include "Props/SmokeMachineMeshes.h"
@@ -110,6 +115,72 @@ static FVector MouthOf(const Perihelion::FPlanModel& Model, const Perihelion::Sm
 	return Mouth.GetCenter();
 }
 
+/**
+ * The pieces a model's mesh falls into where no triangle of one shares an edge with another's, centimetres.
+ */
+static TArray<UE::Geometry::FDynamicMesh3> PiecesOf(const Perihelion::FPlanModel& Model)
+{
+	UE::Geometry::FMeshConnectedComponents Components(&Model.Mesh());
+	Components.FindConnectedTriangles();
+	TArray<UE::Geometry::FDynamicMesh3> Pieces;
+
+	for (const UE::Geometry::FMeshConnectedComponents::FComponent& Component : Components)
+	{
+		const UE::Geometry::FDynamicSubmesh3 Piece(&Model.Mesh(), Component.Indices, static_cast<int32>(UE::Geometry::EMeshComponents::None), false);
+		Pieces.Add(Piece.GetSubmesh());
+	}
+
+	return Pieces;
+}
+
+/**
+ * Whether a piece has an end of a tube of a radius at a point of the plan (metres): vertices round it at that radius,
+ * on every side of it.
+ */
+static bool HasEndAt(const UE::Geometry::FDynamicMesh3& Piece, const FVector& Point, const double Radius)
+{
+	const FVector3d Centre = Point * Perihelion::StageSpace::CentimetresPerMetre;
+	const double Reach = Radius * Perihelion::StageSpace::CentimetresPerMetre + 0.05;
+	FBox Round(ForceInit);
+
+	for (const int32 Vertex : Piece.VertexIndicesItr())
+	{
+		if (FVector3d::Distance(Piece.GetVertex(Vertex), Centre) < Reach)
+		{
+			Round += Piece.GetVertex(Vertex);
+		}
+	}
+
+	return Round.IsValid != 0 && Round.GetSize().X > 1.8 * Radius * Perihelion::StageSpace::CentimetresPerMetre && FVector::Distance(Round.GetCenter(), Centre) < 0.3;
+}
+
+/**
+ * Whether a tube has the middle of a flat end within a millimetre of a point of the plan (metres).
+ */
+static bool ReachesTo(const UE::Geometry::FDynamicMesh3& Piece, const FVector& Point)
+{
+	for (const int32 Vertex : Piece.VertexIndicesItr())
+	{
+		if (FVector3d::Distance(Piece.GetVertex(Vertex), Point * Perihelion::StageSpace::CentimetresPerMetre) < 0.1)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Whether a point of the plan (metres) lies inside a closed piece.
+ */
+static bool IsInside(const UE::Geometry::FDynamicMesh3& Piece, const FVector& Point)
+{
+	UE::Geometry::FDynamicMeshAABBTree3 Tree(&Piece);
+	const UE::Geometry::TFastWindingTree<UE::Geometry::FDynamicMesh3> Winding(&Tree);
+
+	return FMath::Abs(Winding.FastWindingNumber(Point * Perihelion::StageSpace::CentimetresPerMetre)) > 0.5;
+}
+
 END_DEFINE_SPEC(FPropsMeshesSpec)
 
 void FPropsMeshesSpec::Define()
@@ -209,6 +280,58 @@ void FPropsMeshesSpec::Define()
 						const FVector Along(0.03, 0.0, 0.0);
 						TestTrue(FString::Printf(TEXT("A coupler at %s"), *OnChord.ToString()), MeshFacts::VerticesNearLine(Rigging, OnChord - Along, OnChord + Along, 0.055) > 0);
 					}
+				}
+			}
+		});
+	});
+
+	Describe(TEXT("The booth's stairs"), [this]() {
+		It(TEXT("have four handrails of one unbroken tube each, from its foot on the lowest tread to its foot on the landing"), [this]() {
+			const FPlanModel Model = FrontOfStageMeshes::FrontOfStage();
+			const TArray<UE::Geometry::FDynamicMesh3> Pieces = PiecesOf(Model);
+
+			for (const int32 Side : {-1, 1})
+			{
+				for (const bool bIsInner : {true, false})
+				{
+					const FString Name = FString::Printf(TEXT("The %s rail of the stair of side %d"), bIsInner ? TEXT("inner") : TEXT("outer"), Side);
+					const PropsLayout::FStairHandrail Handrail = PropsLayout::StairHandrail(Side, bIsInner);
+					const FVector Origin = PropsLayout::Stair(Side);
+					const FVector First = Origin + Handrail.Rail[0];
+					const FVector Last = Origin + Handrail.Rail.Last();
+					int32 Unbroken = 0;
+
+					for (const UE::Geometry::FDynamicMesh3& Piece : Pieces)
+					{
+						if (!HasEndAt(Piece, First, PropsLayout::StairRailRadius) || !HasEndAt(Piece, Last, PropsLayout::StairRailRadius))
+						{
+							continue;
+						}
+
+						++Unbroken;
+
+						for (const PropsLayout::FStairPost& Post : Handrail.Posts)
+						{
+							const FString At = FString::Printf(TEXT("%s: the post at z %.2f"), *Name, Post.Top.Z);
+							TestTrue(At + TEXT(" ends inside the rail"), IsInside(Piece, Origin + Post.Top));
+							TestTrue(At + TEXT(" is one tube from its foot to there"), Pieces.ContainsByPredicate([&Post, &Origin](const UE::Geometry::FDynamicMesh3& Other) {
+								return HasEndAt(Other, Origin + Post.Foot, PropsLayout::StairPostRadius) && HasEndAt(Other, Origin + Post.Top, PropsLayout::StairPostRadius);
+							}));
+						}
+
+						const bool bHasKneeRail = Pieces.ContainsByPredicate([&Handrail, &Origin](const UE::Geometry::FDynamicMesh3& Other) {
+							return !Handrail.KneeRail.IsEmpty() && ReachesTo(Other, Origin + Handrail.KneeRail[0]) && ReachesTo(Other, Origin + Handrail.KneeRail.Last());
+						});
+						TestTrue(Name + TEXT(": the knee rail is one tube from leg to leg"), bHasKneeRail);
+
+						for (const FVector& Corner : Handrail.KneeRail)
+						{
+							const bool bIsEnd = Corner == Handrail.KneeRail[0] || Corner == Handrail.KneeRail.Last();
+							TestEqual(FString::Printf(TEXT("%s: the knee rail at z %.2f lies inside the leg"), *Name, Corner.Z), IsInside(Piece, Origin + Corner), bIsEnd);
+						}
+					}
+
+					TestEqual(Name + TEXT(": tubes that run from its first foot to its last"), Unbroken, 1);
 				}
 			}
 		});
