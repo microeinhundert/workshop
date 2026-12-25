@@ -103,6 +103,9 @@ protected:
 	void Build() override;
 
 private:
+	struct FAir;
+	struct FChanges;
+
 	/**
 	 * An instanced piece showing a Generator mesh, one instance per head, each at the transform it starts from until a
 	 * frame poses it; null where the mesh has not been generated.
@@ -116,10 +119,31 @@ private:
 	void PrepareCaches();
 
 	/**
-	 * Creates the images' atlas, its materials' instances and the beams' instance once, in a game world that renders;
-	 * says whether the rig draws images.
+	 * Creates the images' atlas, its materials' instances and the beams' instance once, in a game world that renders.
 	 */
-	bool PrepareImages();
+	void PrepareImages();
+
+	/**
+	 * Turns a head to a pose: its base, its yoke and itself, its image and its light.
+	 */
+	void TurnHead(int32 Head, const Perihelion::RigLights::FHeadPose& Pose);
+
+	/**
+	 * The tile of the atlas a head's image takes; none where the head is dark, its image is a disc or no tile is free,
+	 * where it becomes the disc of its gate.
+	 */
+	int32 TakeTile(int32 Head, const Perihelion::FFixtureState& State, double Throw, Perihelion::FixtureOptics::FHeadImage& Image);
+
+	/**
+	 * Lights a posed head as its state says: its spot light, its lens and its beam as far as the air lets it through.
+	 */
+	void LightHead(int32 Head, const Perihelion::FFixtureState& State, const Perihelion::RigLights::FHeadPose& Pose, const FAir& Air, FChanges& Changes);
+
+	/**
+	 * Hands the meshes what changed: one batch per mesh over the range of heads that did, each render state marked
+	 * dirty once.
+	 */
+	void WriteChanges(const FChanges& Changes);
 
 	/**
 	 * Brings the atlas and the light functions up to the heads' tiles: draws the images and sets the blurs that changed
