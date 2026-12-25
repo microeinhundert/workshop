@@ -56,7 +56,7 @@ namespace
 	 * distance: rays all round it are tried, down to a thirty-second of the grazing distance, since a surface met at
 	 * a glance falls away by decimetres within a few millimetres.
 	 */
-	bool HoldsBeside(const FVector& Along, const double Distance, const TFunctionRef<bool(const FVector&)> Holds)
+	bool HoldsBeside(const FVector& Along, const double Distance, const TFunctionRef<bool(const FVector&)>& Holds)
 	{
 		constexpr int32 Beside = 16;
 		constexpr int32 Halvings = 6;

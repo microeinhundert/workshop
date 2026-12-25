@@ -187,7 +187,7 @@ namespace Perihelion
 
 	namespace MaterialAssetWriter
 	{
-		TValueOrError<UMaterial*, FString> WriteGraphMaterial(FGeneratorContext& Context, const FStringView Name, const FMaterialSettings& Settings, const FBuildGraph Build)
+		TValueOrError<UMaterial*, FString> WriteGraphMaterial(FGeneratorContext& Context, const FStringView Name, const FMaterialSettings& Settings, const FBuildGraph& Build)
 		{
 			UMaterialParameterCollection* const Collection = Context.FindShowCollection();
 

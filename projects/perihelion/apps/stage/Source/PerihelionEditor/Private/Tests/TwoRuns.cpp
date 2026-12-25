@@ -13,7 +13,7 @@ namespace Perihelion::TwoRuns
 		return FPackageName::LongPackageNameToFilename(PackageName, FPackageName::GetAssetPackageExtension());
 	}
 
-	TArray<TArray<uint8>> SavedBytes(FAutomationTestBase& Test, const TConstArrayView<FString> Files, const TFunctionRef<void(FGeneratorContext&)> Write)
+	TArray<TArray<uint8>> SavedBytes(FAutomationTestBase& Test, const TConstArrayView<FString> Files, const TFunctionRef<void(FGeneratorContext&)>& Write)
 	{
 		FGeneratorContext Run;
 		Write(Run);

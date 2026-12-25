@@ -57,7 +57,7 @@ static FBends BendsOf(const Perihelion::FPoseBuilder& Pose, const Perihelion::FS
  * Poses the cast's hands with a grip and hands on the bends of every finger, 1 the index and 4 the little finger, a
  * failure being the test's error.
  */
-void ForEachFinger(const Perihelion::FGrip& Grip, const TFunctionRef<void(const FString& Name, int32 Finger, const FBends& Bends)> Then)
+void ForEachFinger(const Perihelion::FGrip& Grip, const TFunctionRef<void(const FString& Name, int32 Finger, const FBends& Bends)>& Then)
 {
 	using namespace Perihelion;
 

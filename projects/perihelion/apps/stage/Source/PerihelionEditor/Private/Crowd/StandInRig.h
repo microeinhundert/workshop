@@ -259,5 +259,5 @@ namespace Perihelion
 	 * Records a clip of a number of the score's beats on a skeleton, a pose (local transforms) per frame from the
 	 * function given each frame's beat, as an asset at a path.
 	 */
-	UAnimSequence& WriteClip(FGeneratorContext& Context, const FString& Path, USkeleton& Skeleton, int32 Beats, TFunctionRef<TArray<FTransform>(double Beat)> PoseAt);
+	UAnimSequence& WriteClip(FGeneratorContext& Context, const FString& Path, USkeleton& Skeleton, int32 Beats, const TFunctionRef<TArray<FTransform>(double Beat)>& PoseAt);
 }

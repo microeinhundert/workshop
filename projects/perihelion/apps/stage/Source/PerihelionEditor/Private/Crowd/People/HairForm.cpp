@@ -21,7 +21,7 @@ namespace Perihelion::HairForm
 		/**
 		 * The direction a solid's surface faces at a point.
 		 */
-		FVector Facing(const TFunctionRef<double(const FVector&)> Solid, const FVector& Point)
+		FVector Facing(const TFunctionRef<double(const FVector&)>& Solid, const FVector& Point)
 		{
 			constexpr double Step = 0.05;
 

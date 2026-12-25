@@ -154,7 +154,7 @@ namespace Perihelion
 		 * Changes the mesh as it stands (centimetres along the plan's axes) where no piece shapes it: a drape's folds,
 		 * a face's material by where it faces.
 		 */
-		void Reshape(TFunctionRef<void(UE::Geometry::FDynamicMesh3&)> Change);
+		void Reshape(const TFunctionRef<void(UE::Geometry::FDynamicMesh3&)>& Change);
 
 		/**
 		 * The model as it stands, in centimetres along the stage plan's axes.

@@ -25,7 +25,7 @@ namespace Perihelion::PersonParts
 		/**
 		 * Meshes the skin in a box and keeps the triangles asked for.
 		 */
-		const auto Shell = [&](const FBox& Bounds, const double CellSize, const int32 Triangles, const TFunctionRef<bool(const FVector& Point)> IsKept) {
+		const auto Shell = [&](const FBox& Bounds, const double CellSize, const int32 Triangles, const TFunctionRef<bool(const FVector& Point)>& IsKept) {
 			FDynamicMesh3 Mesh = FormMesher::Closed(Form, Bounds, CellSize, Triangles);
 			// The line between the lips opens to a mouth, so it takes rows of its own.
 			FormMesher::Refine(Mesh, Form, 0.06, [&Person](const FVector& Point) {

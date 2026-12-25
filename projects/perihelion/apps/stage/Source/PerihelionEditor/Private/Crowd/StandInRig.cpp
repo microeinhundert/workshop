@@ -98,7 +98,7 @@ namespace Perihelion
 		return 0.5 + 0.5 * FMath::Cos(UE_TWO_PI * Phase);
 	}
 
-	UAnimSequence& WriteClip(FGeneratorContext& Context, const FString& Path, USkeleton& Skeleton, const int32 Beats, const TFunctionRef<TArray<FTransform>(double Beat)> PoseAt)
+	UAnimSequence& WriteClip(FGeneratorContext& Context, const FString& Path, USkeleton& Skeleton, const int32 Beats, const TFunctionRef<TArray<FTransform>(double Beat)>& PoseAt)
 	{
 		const FReferenceSkeleton& Bones = Skeleton.GetReferenceSkeleton();
 		const int32 Frames = FMath::RoundToInt32(Beats * 60.0 / Score::Tempo * ClipFramesPerSecond);

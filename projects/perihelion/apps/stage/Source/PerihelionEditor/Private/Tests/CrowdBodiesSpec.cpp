@@ -51,7 +51,7 @@ static int32 TrianglesOf(const USkeletalMesh& Mesh)
 /**
  * The slots of a mesh's sections that a condition on the section holds for, by name.
  */
-static TArray<FString> SlotsWhere(const USkeletalMesh& Mesh, const TFunctionRef<bool(const FSkelMeshRenderSection& Section)> Meets)
+static TArray<FString> SlotsWhere(const USkeletalMesh& Mesh, const TFunctionRef<bool(const FSkelMeshRenderSection& Section)>& Meets)
 {
 	TArray<FString> Slots;
 

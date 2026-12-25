@@ -80,7 +80,7 @@ void SaveAndUnload(const FString& PackageName)
 /**
  * The bytes one run saves of one file.
  */
-TArray<uint8> SavedBytes(const FString& File, const TFunctionRef<void(Perihelion::FGeneratorContext&)> Write)
+TArray<uint8> SavedBytes(const FString& File, const TFunctionRef<void(Perihelion::FGeneratorContext&)>& Write)
 {
 	return Perihelion::TwoRuns::SavedBytes(*this, {File}, Write)[0];
 }

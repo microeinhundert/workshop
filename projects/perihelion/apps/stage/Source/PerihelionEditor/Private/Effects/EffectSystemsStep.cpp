@@ -115,7 +115,7 @@ namespace Perihelion::EffectSystems
 		/**
 		 * Grows an emitter's sprites over their life by a factor of their normalised age.
 		 */
-		void Grow(UNiagaraStatelessEmitter& Emitter, TFunctionRef<float(float Age)> Factor)
+		void Grow(UNiagaraStatelessEmitter& Emitter, const TFunctionRef<float(float Age)>& Factor)
 		{
 			auto& Scale = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleSpriteSize>(Emitter);
 			StatelessEmitters::Curve(Scale.ScaleDistribution, 2, 33, [&Factor](const float Age, TArray<float>& Values) {
@@ -128,7 +128,7 @@ namespace Perihelion::EffectSystems
 		 * Colours an emitter's particles over their life: linear RGB (a luminance in nits, or light per metre for a
 		 * spark) and alpha.
 		 */
-		void Paint(UNiagaraStatelessEmitter& Emitter, TFunctionRef<FLinearColor(float Age)> Color)
+		void Paint(UNiagaraStatelessEmitter& Emitter, const TFunctionRef<FLinearColor(float Age)>& Color)
 		{
 			auto& Scale = StatelessEmitters::Enable<UNiagaraStatelessModule_ScaleColor>(Emitter);
 			StatelessEmitters::Curve(Scale.ScaleDistribution, 4, 49, [&Color](const float Age, TArray<float>& Values) {

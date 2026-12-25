@@ -89,7 +89,7 @@ namespace Perihelion::ConfettiFall
 	 * A piece one step on, `Step` steps after the shot, over ground whose height is given across and along the hall. A
 	 * piece that lies stays as it is.
 	 */
-	PERIHELION_API FPiece Stepped(int32 Index, const FPiece& Piece, int32 Step, double Load, TFunctionRef<double(double X, double Z)> Ground);
+	PERIHELION_API FPiece Stepped(int32 Index, const FPiece& Piece, int32 Step, double Load, const TFunctionRef<double(double X, double Z)>& Ground);
 
 	/**
 	 * Where a piece that would go into a person of the audience goes instead, who stands at a foot and is so tall.

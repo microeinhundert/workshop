@@ -197,7 +197,7 @@ namespace Perihelion::EffectDevices
 		 * Calls back for each of the granules' lifetimes that has some in the air at a shot's moment, with the ages of
 		 * the youngest and the oldest of them, seconds: those thrown within that lifetime while the valve was open.
 		 */
-		void ForEachAirborne(const FDeviceShot& Shot, TFunctionRef<void(double Youngest, double Oldest)> Visit)
+		void ForEachAirborne(const FDeviceShot& Shot, const TFunctionRef<void(double Youngest, double Oldest)>& Visit)
 		{
 			for (int32 Life = 0; Life < GranuleLives; ++Life)
 			{

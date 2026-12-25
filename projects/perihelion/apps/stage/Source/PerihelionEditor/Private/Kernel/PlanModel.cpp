@@ -438,7 +438,7 @@ namespace Perihelion
 		UGeometryScriptLibrary_MeshBasicEditFunctions::AppendMesh(Target->Get(), Other.Target->Get(), InUnit(Placement), false, FGeometryScriptAppendMeshOptions(), Target->Debug());
 	}
 
-	void FPlanModel::Reshape(const TFunctionRef<void(UE::Geometry::FDynamicMesh3&)> Change)
+	void FPlanModel::Reshape(const TFunctionRef<void(UE::Geometry::FDynamicMesh3&)>& Change)
 	{
 		Target->Get()->EditMesh([&Change](UE::Geometry::FDynamicMesh3& Mesh) {
 			Change(Mesh);

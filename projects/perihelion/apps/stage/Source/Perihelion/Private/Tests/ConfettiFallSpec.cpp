@@ -44,7 +44,7 @@ static double Floor(double /*X*/, double /*Z*/)
 /**
  * Lets the followed pieces fall, asking after every step whether to go on.
  */
-static void Follow(const double Load, const TFunctionRef<double(double, double)> Ground, const TFunctionRef<bool(int32 Step, const TArray<Perihelion::ConfettiFall::FPiece>& Pieces)>& See)
+static void Follow(const double Load, const TFunctionRef<double(double, double)>& Ground, const TFunctionRef<bool(int32 Step, const TArray<Perihelion::ConfettiFall::FPiece>& Pieces)>& See)
 {
 	using namespace Perihelion;
 

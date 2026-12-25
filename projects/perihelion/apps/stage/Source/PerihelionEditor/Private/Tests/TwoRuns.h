@@ -24,7 +24,7 @@ namespace Perihelion::TwoRuns
 	 * Saves what one run writes, in a run of its own, and gives back the bytes of the files it saved, in the order
 	 * given; a failed save is the test's error.
 	 */
-	TArray<TArray<uint8>> SavedBytes(FAutomationTestBase& Test, TConstArrayView<FString> Files, TFunctionRef<void(FGeneratorContext&)> Write);
+	TArray<TArray<uint8>> SavedBytes(FAutomationTestBase& Test, TConstArrayView<FString> Files, const TFunctionRef<void(FGeneratorContext&)>& Write);
 
 	/**
 	 * Checks that two runs saved a file with the same bytes, naming the first that differs.

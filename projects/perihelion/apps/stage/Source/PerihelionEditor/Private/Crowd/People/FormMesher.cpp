@@ -43,7 +43,7 @@ namespace Perihelion::FormMesher
 		 * people, with nothing different in what they are given, and the Generator has to write the same person every
 		 * time.
 		 */
-		FDynamicMesh3 Agreed(const TCHAR* const Step, const TFunctionRef<FDynamicMesh3()> Make)
+		FDynamicMesh3 Agreed(const TCHAR* const Step, const TFunctionRef<FDynamicMesh3()>& Make)
 		{
 			constexpr int32 MostRuns = 8;
 			FDynamicMesh3 Mesh = Make();
@@ -96,7 +96,7 @@ namespace Perihelion::FormMesher
 		/**
 		 * Moves every vertex that asks for it onto the surface where a function is 0, along the function's slope.
 		 */
-		void Settle(FDynamicMesh3& Mesh, const FForm& Onto, const TFunctionRef<bool(int32 Vertex)> IsAsked)
+		void Settle(FDynamicMesh3& Mesh, const FForm& Onto, const TFunctionRef<bool(int32 Vertex)>& IsAsked)
 		{
 			TArray<FVector> Settled;
 			Settled.SetNumUninitialized(Mesh.MaxVertexID());
@@ -127,7 +127,7 @@ namespace Perihelion::FormMesher
 		/**
 		 * Edits a mesh with Geometry Script, which works on a mesh object of its own.
 		 */
-		void Script(FDynamicMesh3& Mesh, const TFunctionRef<void(UDynamicMesh* Target, UGeometryScriptDebug* Debug)> Edit)
+		void Script(FDynamicMesh3& Mesh, const TFunctionRef<void(UDynamicMesh* Target, UGeometryScriptDebug* Debug)>& Edit)
 		{
 			const FTransientDynamicMesh Edited;
 			Edited.Get()->SetMesh(MoveTemp(Mesh));
@@ -230,7 +230,7 @@ namespace Perihelion::FormMesher
 		}
 	}
 
-	void Refine(FDynamicMesh3& Mesh, const FForm& Form, const double EdgeLength, const TFunctionRef<bool(const FVector& Point)> IsFine)
+	void Refine(FDynamicMesh3& Mesh, const FForm& Form, const double EdgeLength, const TFunctionRef<bool(const FVector& Point)>& IsFine)
 	{
 		Mesh.DiscardAttributes();
 		constexpr int32 MostPasses = 4;

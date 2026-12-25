@@ -210,7 +210,7 @@ namespace Perihelion::PersonMesher
 		 * Leaves a vertex a part of what some bones give it and the rest to its other bones, in the shares it has them,
 		 * or to one named where it has no other.
 		 */
-		void Relieve(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const int32 Vertex, const double Kept, const TFunctionRef<bool(int32 Bone)> IsRelieved, const int32 Otherwise)
+		void Relieve(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const int32 Vertex, const double Kept, const TFunctionRef<bool(int32 Bone)>& IsRelieved, const int32 Otherwise)
 		{
 			UE::AnimationCore::FBoneWeights Given;
 			Weights.GetValue(Vertex, Given);

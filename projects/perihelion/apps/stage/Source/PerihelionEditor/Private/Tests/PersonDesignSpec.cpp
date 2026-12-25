@@ -12,7 +12,7 @@ BEGIN_DEFINE_SPEC(FPersonDesignSpec, "Perihelion.PersonDesign", EAutomationTestF
 /**
  * How many of the designs meet a condition.
  */
-static int32 Count(const TFunctionRef<bool(const Perihelion::FPersonDesign& Design)> Meets)
+static int32 Count(const TFunctionRef<bool(const Perihelion::FPersonDesign& Design)>& Meets)
 {
 	int32 Met = 0;
 

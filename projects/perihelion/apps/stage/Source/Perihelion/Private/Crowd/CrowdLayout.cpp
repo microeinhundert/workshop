@@ -220,7 +220,7 @@ namespace Perihelion::CrowdLayout
 			/**
 			 * Calls a function with everyone in the cells within a number of cells of a point's.
 			 */
-			void ForEachNear(const FVector2D Point, const int32 Around, const TFunctionRef<void(int32 Index)> Call) const
+			void ForEachNear(const FVector2D Point, const int32 Around, const TFunctionRef<void(int32 Index)>& Call) const
 			{
 				const int32 Column = ColumnOf(Point.X);
 				const int32 Row = RowOf(Point.Y);

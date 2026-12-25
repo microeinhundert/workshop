@@ -107,7 +107,7 @@ namespace Perihelion
 		 * identities derived from its path and its shader key (its state) from its path and its graph. Fails, saying
 		 * why, where the build fails, an expression cannot be wired or the run has no show collection.
 		 */
-		TValueOrError<UMaterial*, FString> WriteGraphMaterial(FGeneratorContext& Context, FStringView Name, const FMaterialSettings& Settings, FBuildGraph Build);
+		TValueOrError<UMaterial*, FString> WriteGraphMaterial(FGeneratorContext& Context, FStringView Name, const FMaterialSettings& Settings, const FBuildGraph& Build);
 
 		/**
 		 * Writes an instance at `StageAssets::MaterialPath(Name)` of the material or instance named `Parent`, its

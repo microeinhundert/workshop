@@ -92,7 +92,7 @@ namespace Perihelion::ConfettiFall
 		return {.Place = ConfettiCannons::Barrels()[Index % ConfettiLayout::ConfettiBarrels].Muzzle};
 	}
 
-	FPiece Stepped(const int32 Index, const FPiece& Piece, const int32 Step, const double Load, const TFunctionRef<double(double X, double Z)> Ground)
+	FPiece Stepped(const int32 Index, const FPiece& Piece, const int32 Step, const double Load, const TFunctionRef<double(double X, double Z)>& Ground)
 	{
 		if (Piece.Landed > 0)
 		{
