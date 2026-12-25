@@ -7,7 +7,7 @@ import { configDefaults } from 'vite-plus/test/config';
  * every other suite has finished, so that no other suite competes for the machine while they measure; list a suite here
  * to move it.
  */
-const TIMING_SUITES = ['tests/app/cli.main-checkout.test.ts', 'tests/app/cli.startup.test.ts'];
+const TIMING_SUITES = ['tests/app/cli.main-checkout.test.ts', 'tests/app/cli.repository-config.timing.test.ts', 'tests/app/cli.startup.test.ts'];
 
 /**
  * The model checks: suites that run `everystate` over the TLA+ models of `tooling/models/`, about 6 s for each of the

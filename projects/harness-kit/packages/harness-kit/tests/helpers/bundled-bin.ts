@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { BigInt, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
+import { BigInt, Config, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
@@ -258,6 +258,29 @@ export const runBundledBinOn = (environment: SimulatedEnvironment) => {
       input,
     );
   };
+};
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does, with the programs of the given folder in front of every other
+ * on `PATH`, so a stand-in there answers in place of the program it is named after.
+ */
+export const runBundledBinWithPrograms = (folder: string) => {
+  return Effect.fnUntraced(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
+    const programs = yield* Config.String('PATH');
+
+    return yield* runNode(
+      {
+        bin: Option.none(),
+        env: {
+          PATH: `${folder}:${programs}`,
+        },
+        nodeOptions: [],
+        project: Option.some(project),
+      },
+      args,
+      input,
+    );
+  });
 };
 
 /**
