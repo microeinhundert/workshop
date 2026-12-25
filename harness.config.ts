@@ -84,11 +84,19 @@ const MERGE_RULES = ['Bash(gh pr merge*)', 'Bash(gh api *pulls/*/merge*)'];
 const REPOSITORY = 'microeinhundert/workshop';
 
 /**
- * Whether a command line merges a pull request anywhere in it, also behind another command: `gh pr merge`, or a
- * `gh api` call on a pull request's `merge` endpoint that names a method, a field or an input (a call with none of
- * them only reads whether the pull request is merged).
+ * What may stand between two words of a `gh` command, as a pattern's source: white space, and in front of it a flag and
+ * the words behind it up to the command's end, since `gh` takes a flag and its value anywhere (`gh -R <repository> pr
+ * merge`). It reads at most twenty words, so that the search's time grows with the line's length and not its square.
  */
-const mergesPullRequest = matchesAny([/\bgh\s+pr\s+merge\b/u, /\bgh\s+api\b(?=.*\bpulls\/[^\s/]+\/merge(?:\s|$))(?=.*\s(?:-X|--method|-f|-F|--field|--raw-field|--input)(?:\s|=|$))/u]);
+const GH_GAP = `(?:${BLANK}+-\\S*(?:${BLANK}+[^\\s;&|]+){0,19})?\\s+`;
+
+/**
+ * Whether a command line merges a pull request anywhere in it, also behind another command: `gh pr merge`, or a
+ * `gh api` call that names, further along its line, a pull request's `merge` endpoint and a method, a field or an input
+ * (a call with none of them only reads whether the pull request is merged). The first `gh api` of a line answers for
+ * the later ones, since all they see is behind it too, so each line is read once.
+ */
+const mergesPullRequest = matchesAny([new RegExp(`\\bgh${GH_GAP}pr${GH_GAP}merge\\b`, 'u'), new RegExp(`^(?=(.*?\\bgh(?=${GH_GAP}api\\b)))\\1(?=.*\\bpulls/[^\\n/]*/merge(?![\\w-]))(?=.*\\s(?:-i*[XfF]|--(?:method|field|raw-field|input)))`, 'mu')]);
 
 /**
  * The one flag a `gh api` merge may carry besides its method: how the pull request is merged.
@@ -208,13 +216,21 @@ const targetDecision = Effect.fnUntraced(function* (number: string) {
 /**
  * Refuses a merge into `main`, and a merge whose target it cannot read: one with no pull request number, with shell
  * syntax or another command around it, a flag beside how to merge, into another repository, or of a pull request
- * GitHub does not answer for. Any other Bash call passes. A merge inside a script file is out of its reach, as it was
- * out of the deny rules'.
+ * GitHub does not answer for. Any other Bash call passes, and so does the merge command's help, which merges nothing,
+ * where it is the whole line. Out of its reach is a merge inside a script file, as it was out of the deny rules', one
+ * whose words the line does not hold (a variable, an alias, another program), and one with an argument the search does
+ * not read past: a line break in quotes in front of `merge`, the endpoint or the method, or, between two words of `gh`,
+ * a `;`, `&` or `|` or more than twenty words.
+ *
+ * The search takes a quote, a backslash and a line's continuation out of the middle of a word, as the shell does, and
+ * reads any other as a blank, as it does a line break after `gh`. So a merge with a quoted word or over continued lines
+ * is found, and text that only quotes a merge is refused with it. In front of `gh` and `pulls/` and behind `api` and
+ * `merge` a quote always ends the word, so that a merge in a quoted script (`sh -c"gh pr merge 5"`) is found too.
  */
 const mergeTargetDecision = Effect.fnUntraced(function* (input: HookInput) {
-  const merge = Option.filter(commandLine(input), mergesPullRequest);
+  const merge = Option.filter(commandLine(input), Function.flow(String.replaceAll(/(?<=[\w/-])(?<!\b(?:api|merge))(?:\\\n|["'\\])+(?=[\w/]|(?<!\n)-)(?!gh\b|pulls\/)/gu, ''), String.replaceAll(/\\\n|["'\\]|(?<=\bgh)\s+/gu, ' '), mergesPullRequest));
 
-  if (Option.isNone(merge)) {
+  if (Option.isNone(merge) || /^gh pr merge (?:--help|-h)$/u.test(merge.value)) {
     return ALLOW;
   }
 
@@ -228,21 +244,23 @@ const mergeTargetDecision = Effect.fnUntraced(function* (input: HookInput) {
 });
 
 /**
- * A folder the verifier may aim a command at, as a pattern's source: an absolute path with no `..` in it, so the
- * checkout or worktree a check runs in is the one the command names.
+ * A folder or file the verifier may name, as a pattern's source: an absolute path with no `..` in it, so the checkout
+ * or worktree a check runs in is the one the command names.
  */
-const VERIFIER_FOLDER = '/(?!\\S*\\.\\.)\\S*';
+const PLAIN_PATH = '/(?!\\S*\\.\\.)\\S*';
 
 /**
- * Whether a command line is one the verifier may run, matched whole: a check with no option that writes (`--fix`,
- * `-u`, `--write`), in the folder it runs from or the one `--prefix` names, among them the root check's background form
- * (`check:agent`, then `check:agent -- wait`); read-only git without `--output`, there or in the folder `-C` names; and
- * the version of node.
+ * Whether a command line is one the verifier may run, matched whole: a check with no option that writes (`--fix`, `-u`,
+ * `--write`), in the folder it runs from or the one `--prefix` names, given once in front of the script or behind it,
+ * among them the root check's background form (`check:agent`, then `check:agent -- wait`); read-only git without
+ * `--output`, there or in the folder `-C` names, of `rev-parse` and `branch` only the forms that print the tip's commit
+ * and branch; the version of node; and the last lines of a file, for the verdict of an output longer than the Read tool
+ * takes.
  */
 const isListedVerifierCommand = matchesAny([
-  new RegExp(`^npm run (?:-s )?(?:check|check:agent|workspace:check|test:coverage|lint|typecheck|test|fmt:check|boundaries)(?: --prefix ${VERIFIER_FOLDER})?(?: --(?: --filter(?:=\\S+)?| [^\\s-]\\S*)*)?$`, 'u'),
-  new RegExp(`^git (?:-C ${VERIFIER_FOLDER} )?(?:status|diff|log|show)(?: (?!--output)\\S+)*$`, 'u'),
-  /^node (?:-v|--version)$/u,
+  new RegExp(`^npm run (?:-s )?(?!--prefix .* --prefix )(?:--prefix ${PLAIN_PATH} )?(?:check|check:agent|workspace:check|test:coverage|lint|typecheck|test|fmt:check|boundaries)(?: --prefix ${PLAIN_PATH})?(?: --(?: --filter(?:=\\S+)?| [^\\s-]\\S*)*)?$`, 'u'),
+  new RegExp(`^git (?:-C ${PLAIN_PATH} )?(?:(?:status|diff|log|show)(?: (?!--output)\\S+)*|rev-parse (?:--short )?HEAD|branch --show-current)$`, 'u'),
+  new RegExp(`^(?:node (?:-v|--version)|tail -n \\d+ ${PLAIN_PATH})$`, 'u'),
 ]);
 
 /**
@@ -257,7 +275,8 @@ const isVerifierCommand = (line: string) => {
  */
 const VERIFIER_REFUSAL = DecisionSchema.cases.Deny.make({
   fix: 'Report the check to the orchestrator instead of running it.',
-  reason: 'The verifier runs only, each alone: npm run check|check:agent|workspace:check|test:coverage|lint|typecheck|test|fmt:check|boundaries (-s, --prefix /<folder>, arguments after --); git [-C /<folder>] status|diff|log|show without --output; node -v.',
+  reason:
+    'The verifier runs only, each alone: npm run [-s] check|check:agent|workspace:check|test:coverage|lint|typecheck|test|fmt:check|boundaries [-- <words>|--filter], --prefix /<folder> before or after the script; git [-C /<folder>] status|diff|log|show (no --output)|rev-parse [--short] HEAD|branch --show-current; tail -n <count> /<file>; node -v.',
 });
 
 /**
@@ -515,8 +534,8 @@ const RELEASE_CHECK = 'MICROEINHUNDERT_SOURCE=true node projects/release-kit/pac
  *   sync adds its own deny rules for this file, the settings and the kit's state.
  * - A merge of a pull request passes only as one plain command that names its number, and only when GitHub says it
  *   merges into a branch other than `main` (`merge-target`): a merge into `main` is the owner's.
- * - The `verifier` agent runs only its checks, read-only git and `node -v`, in the checkout it runs from or the folder
- *   the command names (`verifier-commands`), since permission rules apply to every agent alike.
+ * - The `verifier` agent runs only its checks, read-only git, `tail` and `node -v`, in the checkout it runs from or the
+ *   folder the command names (`verifier-commands`), since permission rules apply to every agent alike.
  * - A Bash command that runs CommonJS (`node -p`, `require` in an inline `node -e`, a `.cjs` file) is refused, with the
  *   part of the line that does (`es-module-commands`): the repository writes ES modules only.
  * - A Bash command that changes the stash in a linked worktree is refused, also behind a `cd` into one
