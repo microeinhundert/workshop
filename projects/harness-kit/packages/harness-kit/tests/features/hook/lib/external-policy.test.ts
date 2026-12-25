@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import type { FileTree } from '@microeinhundert/test-kit';
-import { Duration, Effect, Function, Option, String } from 'effect';
+import { Array, Duration, Effect, Function, Option, String } from 'effect';
 
 import { externalPolicy } from '#src/features/hook/lib/external-policy.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
@@ -9,6 +9,7 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type FailMode, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
+import { capturedLogs } from '#tests/helpers/captured-logs.ts';
 import { fixtureExecutable, fixtureJsonRecord, fixtureRecord, RECORD_CALL } from '#tests/helpers/fixture-executables.ts';
 
 /**
@@ -172,11 +173,18 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('allows by its open fail mode when it does not answer within its timeout', () => {
+  it.effect('allows by its open fail mode, logging the call that ran out of time, when it does not answer within its timeout', () => {
     return Effect.gen(function* () {
-      const verdict = yield* verdictOf('open', ['exec sleep 10', {}], Duration.millis(300));
+      const { lines, value: verdict } = yield* capturedLogs(verdictOf('open', ['exec sleep 10', {}], Duration.millis(300)));
 
       assert.isTrue(Option.isNone(verdict.denial));
+
+      const warnings = Array.filter(lines, String.includes(' level=WARN '));
+      const warning = Array.head(warnings);
+
+      assert.lengthOf(warnings, 1);
+      assert.isTrue(Option.exists(warning, String.includes(' message=policy_failed_open policy=force-push ')));
+      assert.isTrue(Option.exists(warning, String.includes(' decide: no answer within 300ms"')));
     });
   });
 });
