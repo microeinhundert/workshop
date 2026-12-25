@@ -18,6 +18,7 @@ const stageLayoutAt = Effect.fnUntraced(function* (root: string, engineLine: str
 
   const layout: StageLayout = {
     automationReport: path.join(root, 'Saved/Automation/Report'),
+    buildFiles: path.join(root, 'Intermediate/Build'),
     captures: path.join(root, 'Saved/Agent'),
     content: path.join(root, 'Content'),
     editorModules: path.join(root, 'Binaries/Mac/UnrealEditor.modules'),

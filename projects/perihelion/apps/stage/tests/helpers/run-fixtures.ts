@@ -15,6 +15,7 @@ export const OFFLINE = ['-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacyS
  */
 export const STAGE: StageLayout = {
   automationReport: '/stage/Saved/Automation/Report',
+  buildFiles: '/stage/Intermediate/Build',
   captures: '/stage/Saved/Agent',
   content: '/stage/Content',
   editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',

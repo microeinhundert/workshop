@@ -1,6 +1,7 @@
 import { absentWhenMissing } from '@microeinhundert/effect-kit';
-import { Array, Console, Effect, FileSystem, Function, HashMap, HashSet, Option, Path, pipe, type PlatformError, Predicate, String, Tuple } from 'effect';
+import { Array, Console, Effect, FileSystem, Function, HashMap, HashSet, Option, Path, type PlatformError, Predicate, String, Tuple } from 'effect';
 
+import { lastWritten } from '#src/shared/api/file-times.ts';
 import type { AnalysisUnit } from '#src/shared/lib/analysis-database.ts';
 import { filesChangedSince, sharedCommit } from '#src/shared/lib/source-git.ts';
 import { includedFiles } from '#src/shared/model/dependency-file.ts';
@@ -27,36 +28,15 @@ interface LookBack {
 }
 
 /**
- * What the disk answers about a file, none where the file is not there; a failure naming the file where the disk
- * refuses.
+ * Names the file, one that tells what a translation unit includes, where the disk refuses an answer about it.
  */
-const whereThere = (file: string) => {
-  return <Value, Requirements>(asked: Effect.Effect<Value, PlatformError.PlatformError, Requirements>) => {
-    return Effect.mapError(absentWhenMissing(asked), (cause) => {
-      return IncludesUnreadable.make({
-        message: `${file}, which tells what a translation unit includes, cannot be read: ${cause.message}`,
-      });
+const orUnreadable = (file: string) => {
+  return Effect.mapError((cause: PlatformError.PlatformError) => {
+    return IncludesUnreadable.make({
+      message: `${file}, which tells what a translation unit includes, cannot be read: ${cause.message}`,
     });
-  };
+  });
 };
-
-/**
- * When a file was last written, in milliseconds, none where it is not there.
- */
-const lastWritten = Effect.fnUntraced(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const info = yield* fileSystem.stat(file).pipe(whereThere(file));
-
-  return pipe(
-    info,
-    Option.flatMap(({ mtime }) => {
-      return mtime;
-    }),
-    Option.map((time) => {
-      return time.getTime();
-    }),
-  );
-});
 
 /**
  * The project's own files that a dependency file names.
@@ -77,8 +57,8 @@ const projectFiles = Effect.fnUntraced(function* (root: string, text: string) {
 const noteIn = (root: string) => {
   return Effect.fnUntraced(function* (dependencyFile: string) {
     const fileSystem = yield* FileSystem.FileSystem;
-    const written = yield* lastWritten(dependencyFile);
-    const text = yield* fileSystem.readFileString(dependencyFile).pipe(whereThere(dependencyFile));
+    const written = yield* lastWritten(dependencyFile).pipe(orUnreadable(dependencyFile));
+    const text = yield* absentWhenMissing(fileSystem.readFileString(dependencyFile)).pipe(orUnreadable(dependencyFile));
 
     const files = yield* Effect.transposeOption(
       Option.map(text, (names) => {
@@ -129,11 +109,13 @@ const writtenTimes = Effect.fnUntraced(function* (units: readonly NotedUnit[]) {
   const times = yield* Effect.forEach(
     named,
     (file) => {
-      return Effect.map(
-        lastWritten(file),
-        Option.map((time) => {
-          return Tuple.make(file, time);
-        }),
+      return lastWritten(file).pipe(
+        orUnreadable(file),
+        Effect.map(
+          Option.map((time) => {
+            return Tuple.make(file, time);
+          }),
+        ),
       );
     },
     {

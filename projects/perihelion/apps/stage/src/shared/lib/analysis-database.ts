@@ -1,5 +1,6 @@
 import { Array, Effect, FileSystem, Option, Path, Schema, String } from 'effect';
 
+import { keepingResponseFiles } from '#src/shared/api/build-files.ts';
 import { runEngine } from '#src/shared/api/engine-process.ts';
 import { analysedArguments, type AnalysedCommand, AnalysisDatabase, commandWords, type CompileCommand, CompileDatabase, dependencyFileOf, isProjectSource } from '#src/shared/model/compile-database.ts';
 import { compileDatabaseRun } from '#src/shared/model/engine-runs.ts';
@@ -193,22 +194,31 @@ const writeAnalysisDatabase = Effect.fnUntraced(function* (database: string, ana
 });
 
 /**
- * Has the build tool write the compile database of the editor target, within the run's deadline, into a
- * folder made first, then writes the analysis's own beside it from the project's translation units: what clang-tidy
- * reads.
+ * Has the build tool write the compile database of the editor target, within the run's deadline, and reads the
+ * project's translation units from it with the response files their commands name, before those of the build take their
+ * place again ({@link keepingResponseFiles}).
+ */
+const readCommands = Effect.fnUntraced(function* (engine: UnrealEngine, stage: StageLayout) {
+  yield* runEngine(compileDatabaseRun(engine, stage));
+
+  const commands = yield* projectCommands(stage);
+
+  return yield* Effect.forEach(commands, readCommand, {
+    concurrency: 1,
+  });
+});
+
+/**
+ * Has the build tool write the compile database of the editor target into a folder made first, then writes the
+ * analysis's own beside it from the project's translation units: what clang-tidy reads.
  */
 export const analysisUnits = Effect.fn('analysisUnits')(function* (engine: UnrealEngine, stage: StageLayout) {
   const path = yield* Path.Path;
   const database = path.join(stage.lintDatabase, ANALYSIS_FOLDER);
 
   yield* makeAnalysisFolder(database);
-  yield* runEngine(compileDatabaseRun(engine, stage));
 
-  const commands = yield* projectCommands(stage);
-
-  const read = yield* Effect.forEach(commands, readCommand, {
-    concurrency: 1,
-  });
+  const read = yield* readCommands(engine, stage).pipe(keepingResponseFiles(stage.buildFiles));
 
   yield* writeAnalysisDatabase(
     database,
