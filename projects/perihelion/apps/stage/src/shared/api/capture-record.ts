@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Record, Schema, Tuple } from 'effect';
 
 import { CaptureRecordUnreadable } from '#src/shared/model/capture-failures.ts';
-import type { ConsoleSetting } from '#src/shared/model/console-setting.ts';
+import { type CaptureRequest, takenAt } from '#src/shared/model/capture-request.ts';
 import { requireInternalResolution } from '#src/shared/model/internal-resolution.ts';
 
 /**
@@ -35,16 +35,23 @@ const SET_CVARS = 'set_cvars';
 const INTERNAL_RESOLUTION = 'internal_resolution';
 
 /**
- * Adds to the record of a capture the console variables its command line set and the internal resolution its run's log
- * names, so that a frame says what it was taken with and at. Fails with `CaptureRecordUnreadable`, naming the record,
- * where it cannot be read as a JSON object or written back, or where the log names no internal resolution.
+ * The key of a capture's record that holds where and when it was taken, each value as the flag of its name takes it
+ * ({@link takenAt}), so that the frame can be taken again; beside the engine's own `camera`, which gives a place in
+ * the engine's units and neither the View nor the second of the Show.
  */
-export const completeRecord = Effect.fn('completeRecord')(function* (record: string, settings: readonly ConsoleSetting[], logged: string) {
+const TAKEN = 'taken';
+
+/**
+ * Adds to the record of a capture where and when it was taken, the console variables its command line set and the
+ * internal resolution its run's log names. Fails with `CaptureRecordUnreadable`, naming the record, where it cannot be
+ * read as a JSON object or written back, or where the log names no internal resolution.
+ */
+export const completeRecord = Effect.fn('completeRecord')(function* (record: string, request: CaptureRequest, logged: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const internalResolution = yield* Effect.fromResult(requireInternalResolution(logged, record));
 
   const set = Record.fromEntries(
-    Array.map(settings, ({ name, value }) => {
+    Array.map(request.settings, ({ name, value }) => {
       return Tuple.make(name, value);
     }),
   );
@@ -57,13 +64,14 @@ export const completeRecord = Effect.fn('completeRecord')(function* (record: str
       ...fields,
       [INTERNAL_RESOLUTION]: internalResolution,
       [SET_CVARS]: set,
+      [TAKEN]: takenAt(request),
     });
 
     yield* fileSystem.writeFileString(record, recorded);
   }).pipe(
     Effect.mapError((cause) => {
       return CaptureRecordUnreadable.make({
-        message: `The capture's record ${record} could not be extended with the console variables it set: ${cause.message}`,
+        message: `The capture's record ${record} could not be extended with where, when and with which console variables it was taken: ${cause.message}`,
       });
     }),
   );

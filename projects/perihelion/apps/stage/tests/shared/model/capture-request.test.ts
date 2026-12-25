@@ -41,6 +41,7 @@ const SEQUENCE: CaptureRequest = {
     frames: 60,
   }),
   settings: [],
+  view: 'floor',
   viewName: Option.none(),
   warning: Option.none(),
 };

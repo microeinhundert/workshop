@@ -1,5 +1,5 @@
 import { atLeast } from '@microeinhundert/perihelion-remote-control/stage-terms';
-import { Console, Effect, Option, Path, Schema } from 'effect';
+import { Console, Effect, Function, Option, Path, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
@@ -17,6 +17,7 @@ import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
 import { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
+import { OPENING_VIEW } from '#src/shared/model/stage-opening.ts';
 
 /**
  * The flags of `capture`: those that place the run, and those of what it records.
@@ -49,6 +50,7 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
     perfSeconds: flags.perf,
     resolution: flags.resolution,
     sequence: yield* Effect.fromResult(requireSequence(flags)),
+    view: Option.getOrElse(flags.view, Function.constant(OPENING_VIEW)),
     warning: flags.warning,
   };
 
@@ -88,9 +90,9 @@ const printCaptured = Effect.fn('printCaptured')(function* (captures: string, re
 });
 
 /**
- * Runs a capture in place of an earlier one of its name, and records in the frame's record the console variables the
- * run set and the internal resolution it rendered at, once the run is clean and every file is there: all in the run's
- * own turn, since every capture of the name in the checkout writes the same files.
+ * Runs a capture in place of an earlier one of its name, and records in the frame's record where and when it was taken,
+ * the console variables the run set and the internal resolution it rendered at, once the run is clean and every file is
+ * there: all in the run's own turn, since every capture of the name in the checkout writes the same files.
  */
 const takeCapture = Effect.fnUntraced(function* (run: EngineRun, captures: string, request: CaptureRequest) {
   const path = yield* Path.Path;
@@ -101,7 +103,7 @@ const takeCapture = Effect.fnUntraced(function* (run: EngineRun, captures: strin
   const logged = yield* runGameCleanly(run);
 
   yield* verifyCapture(captures, request);
-  yield* completeRecord(path.join(captures, `${request.name}.json`), request.settings, logged);
+  yield* completeRecord(path.join(captures, `${request.name}.json`), request, logged);
 });
 
 /**

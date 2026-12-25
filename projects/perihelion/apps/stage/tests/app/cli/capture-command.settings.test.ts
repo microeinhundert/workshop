@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { Effect, FileSystem, Path, Schema } from 'effect';
+import { Effect, Path } from 'effect';
 
 import { CaptureRecordUnreadable, CaptureSettingRepeated } from '#src/shared/model/capture-failures.ts';
 import { withCapture } from '#tests/helpers/agent-runs.ts';
+import { recordOf } from '#tests/helpers/capture-records.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -16,22 +17,6 @@ const CAPTURE = ['stage', 'capture'];
  * What `--set` asks for where it refuses a setting.
  */
 const SETTING_EXPECTED = 'Expected <name>=<number> for a console variable of r., sg., fx., t. or Perihelion., such as r.Lumen.Reflections.Allow=0';
-
-/**
- * A capture's record as the stage leaves it, read back.
- */
-const decodeRecord = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
-
-/**
- * Reads back the record a capture of the name left beside its frame in the project.
- */
-const recordOf = Effect.fnUntraced(function* (project: string, name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(project, 'Saved/Agent', `${name}.json`));
-
-  return yield* decodeRecord(text);
-});
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -57,6 +42,11 @@ layer(NodeServices.layer, {
           'Perihelion.Air.Haze': '0.5',
           'r.Lumen.Reflections.Allow': '0',
           'r.ScreenPercentage': '50',
+        },
+        taken: {
+          playing: true,
+          seconds: 2.8,
+          view: 'floor',
         },
       });
     });
@@ -142,7 +132,7 @@ layer(NodeServices.layer, {
       const failure = yield* Effect.flip(Effect.fromResult(result));
 
       assert.instanceOf(failure, CaptureRecordUnreadable);
-      assert.include(failure.message, `The capture's record ${path.join(project, 'Saved/Agent/broken.json')} could not be extended with the console variables it set: `);
+      assert.include(failure.message, `The capture's record ${path.join(project, 'Saved/Agent/broken.json')} could not be extended with where, when and with which console variables it was taken: `);
     });
   });
 

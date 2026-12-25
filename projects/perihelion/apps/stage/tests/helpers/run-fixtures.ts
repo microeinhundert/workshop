@@ -55,6 +55,7 @@ export const FRONT: CaptureRequest = {
   seconds: Option.none(),
   sequence: Option.none(),
   settings: [],
+  view: 'floor',
   viewName: Option.none(),
   warning: Option.none(),
 };
