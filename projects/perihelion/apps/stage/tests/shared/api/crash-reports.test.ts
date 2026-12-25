@@ -8,6 +8,11 @@ import { crashReportOf } from '#src/shared/api/crash-reports.ts';
 import { CRASH_REPORT, CRASHED_RESULT_TEXT } from '#tests/helpers/crash-reports.ts';
 
 /**
+ * When the run started, milliseconds: after the report the test dates back, and before those it writes.
+ */
+const STARTED_AT = 2_000_000;
+
+/**
  * A folder of crash reports, with the result file of a run beside them.
  */
 const crashFolder = Effect.fnUntraced(function* (result: string, reports: readonly string[]) {
@@ -35,7 +40,7 @@ const crashFolder = Effect.fnUntraced(function* (result: string, reports: readon
 });
 
 layer(NodeServices.layer)('The crash report of a run', (it) => {
-  it.effect('is the newest of its process, since the system gives an id again, among those of other processes and of ensures', () => {
+  it.effect('is the one of its process written since the run started, since the system gives an id again, among those of other processes and of ensures', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -44,7 +49,7 @@ layer(NodeServices.layer)('The crash report of a run', (it) => {
 
       yield* fileSystem.utimes(path.join(folder, earlier), 1000, 1000);
 
-      const report = yield* crashReportOf(file, folder);
+      const report = yield* crashReportOf(file, folder, STARTED_AT);
 
       assertSome(report, path.join(folder, CRASH_REPORT));
     });
@@ -54,9 +59,9 @@ layer(NodeServices.layer)('The crash report of a run', (it) => {
     return Effect.gen(function* () {
       const short = yield* crashFolder('{"schema": 1, "exit_code": 3, "reason": "fatal_or_crash", "partial": true}', [CRASH_REPORT]);
       const whole = yield* crashFolder(CRASHED_RESULT_TEXT, [CRASH_REPORT]);
-      const unnamed = yield* crashReportOf(short.file, short.folder);
-      const unwritten = yield* crashReportOf(whole.file, `${whole.folder}/Crashes`);
-      const unread = yield* crashReportOf(`${whole.folder}/none.result.json`, whole.folder);
+      const unnamed = yield* crashReportOf(short.file, short.folder, STARTED_AT);
+      const unwritten = yield* crashReportOf(whole.file, `${whole.folder}/Crashes`, STARTED_AT);
+      const unread = yield* crashReportOf(`${whole.folder}/none.result.json`, whole.folder, STARTED_AT);
 
       assertNone(unnamed);
       assertNone(unwritten);

@@ -1,4 +1,4 @@
-import { Console, Effect, Function, Option, pipe } from 'effect';
+import { Clock, Console, Effect, Function, Option, pipe } from 'effect';
 
 import { readAutomationReport } from '#src/shared/api/automation-report.ts';
 import { crashReportOf } from '#src/shared/api/crash-reports.ts';
@@ -28,12 +28,13 @@ interface RunEnd {
  */
 const endOf = Effect.fnUntraced(function* (run: EngineRun, crashReports: string) {
   const files = yield* runFilesOf(run);
+  const startedAt = yield* Clock.currentTimeMillis;
 
   const badEnd = yield* runEngine(writingInto(run, files)).pipe(Effect.andThen(dropMarkers(files.result)), Effect.as(Option.none<BadEnd>()), Effect.catchTag(['EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut'], Effect.succeedSome));
 
   const end: RunEnd = {
     badEnd,
-    crashReport: yield* crashReportOf(files.result, crashReports),
+    crashReport: yield* crashReportOf(files.result, crashReports, startedAt),
     log: files.log,
   };
 

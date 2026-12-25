@@ -4,6 +4,7 @@ import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { unindent } from '@microeinhundert/effect-kit';
 import { printedBy, type ProcessAnswer, signalled } from '@microeinhundert/test-kit';
 import { Effect, pipe, Runtime, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { AutomationTestsFailed, AutomationTestsUnreported } from '#src/shared/model/stage-failures.ts';
 import { runFilesStem, withRunLog } from '#tests/helpers/agent-runs.ts';
@@ -34,7 +35,15 @@ const endingWith = (answer: ProcessAnswer, engineWrites: EngineWrites) => {
   );
 };
 
-layer(NodeServices.layer)('Test command, where the engine ends otherwise than it should', (it) => {
+/**
+ * A moment after every file a test writes, milliseconds: the start of the year 2100.
+ */
+const AFTER_EVERY_REPORT = 4_102_444_800_000;
+
+// A test clock per case, since one moves its own.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Test command, where the engine ends otherwise than it should', (it) => {
   it.effect('test passes on a report the engine wrote before it crashed as it exited, and names its crash report', () => {
     return Effect.gen(function* () {
       const { errorText, logLines, value } = yield* endingWith(CRASHED, (effect) => {
@@ -83,6 +92,19 @@ layer(NodeServices.layer)('Test command, where the engine ends otherwise than it
 
       assertSuccess(value.result, undefined);
       assert.strictEqual(errorText, 'The engine did not exit as it should, after the tests had written their report: The Automation tests ended with exit code 126');
+    });
+  });
+
+  it.effect('test names no crash report written before the run started, which an earlier process of the same id left', () => {
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(AFTER_EVERY_REPORT);
+
+      const { errorText, value } = yield* endingWith(CRASHED, (effect) => {
+        return withCrashReport(passingReport(effect));
+      });
+
+      assertSuccess(value.result, undefined);
+      assert.strictEqual(errorText, 'The engine did not exit as it should, after the tests had written their report: The Automation tests ended with exit code 3');
     });
   });
 
