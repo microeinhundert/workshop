@@ -31,7 +31,8 @@ const BUILDER: Caller = {
 const VERIFIER_RUNS = 'The verifier runs only, each alone:';
 
 /**
- * Commands the verifier may run: a check, read-only git, both also aimed at a folder, and the version of node.
+ * Commands the verifier may run: a check and read-only git, both also aimed at a folder, the last lines of a file and
+ * the version of node.
  */
 const LISTED_COMMANDS = [
   'npm run check',
@@ -41,16 +42,49 @@ const LISTED_COMMANDS = [
   'npm run -s check:agent -- wait',
   'npm run test -- --filter=@microeinhundert/harness-kit',
   'npm run -s lint --prefix WORKTREE/packages/x -- src/a.ts',
+  'npm run -s --prefix WORKTREE test:coverage',
+  'npm run --prefix WORKTREE/packages/x lint -- src/a.ts',
   'git -C WORKTREE status',
   'git diff --stat HEAD~1',
+  'git rev-parse HEAD',
+  'git -C WORKTREE rev-parse --short HEAD',
+  'git branch --show-current',
+  'git -C WORKTREE branch --show-current',
+  'tail -n 60 WORKTREE/check.log',
   'node -v',
 ];
 
 /**
  * Commands the verifier may not run: a check that writes, in a folder it does not name whole or beside another command,
- * git that writes, a script that is no check and any other program.
+ * git that writes or asks for anything but the tip, a script that is no check, a file it does not name whole or follows
+ * without end, and any other program.
  */
-const UNLISTED_COMMANDS = ['npm run -s lint -- --fix', 'npm run -s lint --prefix ../x', 'npm run -s lint --prefix WORKTREE/../../..', 'npm run check && rm -rf x', 'npm run build', 'git -C WORKTREE commit -m x', 'git diff --output=x', 'ls'];
+const UNLISTED_COMMANDS = [
+  'npm run -s lint -- --fix',
+  'npm run -s lint --prefix ../x',
+  'npm run -s lint --prefix WORKTREE/../../..',
+  'npm run -s --prefix ../x lint',
+  'npm run -s --prefix WORKTREE/../../.. lint',
+  'npm run -s --prefix WORKTREE lint -- --fix',
+  'npm run -s --prefix WORKTREE build',
+  'npm run -s --prefix WORKTREE lint --prefix MAIN',
+  'npm run check && rm -rf x',
+  'npm run build',
+  'git -C WORKTREE commit -m x',
+  'git diff --output=x',
+  'git branch',
+  'git branch x',
+  'git branch -D x',
+  'git branch --show-current x',
+  'git -C WORKTREE branch x',
+  'git rev-parse main',
+  'git rev-parse --short HEAD --git-dir',
+  'tail -n 60 check.log',
+  'tail -n 60 WORKTREE/../check.log',
+  'tail -n 60 WORKTREE/check.log > WORKTREE/x',
+  'tail -f WORKTREE/check.log',
+  'ls',
+];
 
 /**
  * What the `merge-target` Policy refuses a merge with whose target it cannot read.
@@ -59,9 +93,64 @@ const PLAIN_MERGE = 'A merge is allowed only as one plain `gh pr merge <number>`
 
 /**
  * Merges whose target cannot be read from the line: no number, a flag beside how to merge, another command around it,
- * another repository.
+ * another repository, a script a shell runs.
  */
-const UNREADABLE_MERGES = ['gh pr merge --auto', `gh pr merge ${PULL_REQUESTS.intoBranch} --admin`, `cd x && gh pr merge ${PULL_REQUESTS.intoBranch}`, 'gh api -X PUT repos/o/r/pulls/5/merge'];
+const UNREADABLE_MERGES = ['gh pr merge --auto', `gh pr merge ${PULL_REQUESTS.intoBranch} --admin`, `cd x && gh pr merge ${PULL_REQUESTS.intoBranch}`, 'gh api -X PUT repos/o/r/pulls/5/merge', 'sh -c"gh pr merge 5"'];
+
+/**
+ * Merges written in another way than one plain line: a word quoted whole or in part, a command right behind the
+ * endpoint, a number a command prints, a flag with its value attached or bundled with another, one in front of a word
+ * of `gh`, and a line continued by a backslash.
+ */
+const SPELLED_MERGES = [
+  'gh api -X PUT "repos/o/r/pulls/5/merge"',
+  "gh api -X PUT 'repos/o/r/pulls/5/merge'",
+  'gh api "-X" "PUT" repos/o/r/pulls/5/merge',
+  'gh "api" -X PUT repos/o/r/pulls/5/merge',
+  'gh "pr" "merge" 5 --squash',
+  'gh api -X PUT repos/o/r/pulls/5/merge; echo done',
+  'gh api -X PUT repos/o/r/pulls/5/merge|cat',
+  '(gh api -X PUT repos/o/r/pulls/5/merge)',
+  'gh api -X PUT repos/o/r/pulls/$(gh pr view --json number --jq .number)/merge',
+  'gh api -XPUT repos/o/r/pulls/5/merge',
+  'gh api -iXPUT repos/o/r/pulls/5/merge',
+  'gh api repos/o/r/pulls/5/merge -fmerge_method=squash',
+  'gh api repos/o/r/pulls/5/merge -Fmerge_method=squash',
+  'gh -X PUT api repos/o/r/pulls/5/merge',
+  'gh --method=PUT api repos/o/r/pulls/5/merge',
+  'gh pr -R o/r merge 5 --squash',
+  'gh pr --repo=o/r merge 5 --squash',
+  'gh -R o/r pr merge 5 --squash',
+  'gh pr --subject "Merge it" merge 5',
+  'gh -H "Accept: application/json" api -X PUT repos/o/r/pulls/5/merge',
+  'gh -R $(gh repo view --json name --jq .name) pr merge 5',
+  'gh pr mer"ge" 5',
+  String.raw`gh pr m\erge 5`,
+  'gh api -X PUT repos/o/r/pulls/5/"merge"',
+  'gh api -X PUT repos/o/r/pulls/""/merge',
+  'gh api -"-method" PUT repos/o/r/pulls/5/merge',
+  'gh api -X PUT "repos/o/r/pulls"/5/merge',
+  'gh api \\\n  -X PUT repos/o/r/pulls/5/merge',
+  'gh api -X PUT \\\n  repos/o/r/pulls/5/merge',
+  'gh pr \\\n  merge 5 --squash',
+  'gh \\\n  pr merge 5 --squash',
+];
+
+/**
+ * Commands near a merge that merge nothing: a pull request read or searched for, a call that only reads whether one is
+ * merged, also in front of another command's `-F`, and a call on another endpoint.
+ */
+const MERGELESS_COMMANDS = [
+  `gh pr view ${PULL_REQUESTS.intoMain}`,
+  'gh pr -R o/r view 5',
+  'gh pr list --search merge',
+  'gh api repos/o/r/pulls/5/merge',
+  'gh api "repos/o/r/pulls/5/merge" --silent',
+  'gh api repos/o/r/pulls/5/merge\ngit commit -F message.txt',
+  'gh api repos/o/r/pulls/5/merge-notes -f a=b',
+  'gh api repos/o/r/pulls/5/comments -f body=x -f path=src/merge.ts',
+  'gh api repos/o/r/issues/5/comments -F body=@note.md',
+];
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
@@ -84,7 +173,7 @@ layer(NodeServices.layer, {
     },
     {
       caller: IN_MAIN,
-      commands: [`gh pr view ${PULL_REQUESTS.intoMain}`],
+      commands: MERGELESS_COMMANDS,
       kind: 'a command that merges nothing',
     },
   ])(
@@ -122,6 +211,12 @@ layer(NodeServices.layer, {
       caller: IN_MAIN,
       commands: UNREADABLE_MERGES,
       kind: 'a merge whose target the line does not show',
+      reason: PLAIN_MERGE,
+    },
+    {
+      caller: IN_MAIN,
+      commands: SPELLED_MERGES,
+      kind: 'a merge written in another way than one plain line',
       reason: PLAIN_MERGE,
     },
   ])(

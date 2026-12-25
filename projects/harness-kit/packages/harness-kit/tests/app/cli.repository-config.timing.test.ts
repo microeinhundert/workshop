@@ -8,18 +8,11 @@ import { type Caller, IN_MAIN, IN_WORKTREE, isPassed, isRefusedFor, timedAnswer 
  * The most CPU time the hook may use to answer a line, from starting Node to its exit; it used 127 to 265 ms for the
  * lines below on an idle Mac. Two of the Policies read no line longer than 10,000 characters (`READ_LIMIT` of the
  * configuration), up to which a pattern whose time grows with the square of the line stays within the bound. One that
- * grows faster, or reads a far longer line, goes past it. It is CPU time, not the time the run took, so that a hook
- * that waits for a loaded machine is not held for it.
+ * grows faster, or reads a far longer line, goes past it: the `merge-target` Policy reads every line whole, since it
+ * would let the merge of a line it left unread pass, so its time may grow only with the line's length. The bound is CPU
+ * time, not the time the run took, so that a hook that waits for a loaded machine is not held for it.
  */
 const ANSWER_TIME = Duration.seconds(1);
-
-/**
- * The most CPU time for a line of ninety thousand characters that the `merge-target` Policy reads whole: it has no
- * limit, since it would let the merge of a line it left unread pass. Its search for `gh api` grows with the square of
- * the line, which is a flaw (#2850): 0.8 s for the line below and more than the ten seconds of the Policy's timeout
- * from about 340,000 characters on. The bound is half that timeout.
- */
-const UNLIMITED_ANSWER_TIME = Duration.seconds(5);
 
 /**
  * How often a slow answer is measured again: other work on the machine inflates CPU time too, for seconds at a time
@@ -37,6 +30,11 @@ const RUNS_COMMONJS = isRefusedFor('This command runs CommonJS (`node -p`, at ')
  * The refusal of a stash in a linked worktree.
  */
 const CHANGES_STASH = isRefusedFor('Every worktree of the repository shares one stash');
+
+/**
+ * The refusal of a merge whose target the line does not show.
+ */
+const UNREADABLE_MERGE = isRefusedFor('A merge is allowed only as one plain `gh pr merge <number>`');
 
 /**
  * A long line, what it is made of, and what the hook is expected to answer.
@@ -168,39 +166,55 @@ const STASH_LINES: readonly LongLine[] = [
 ];
 
 /**
- * Lines that keep a pattern that searches for a merge trying, each with the time its answer may take.
+ * Lines that keep a pattern that searches for a merge trying: a run of what it searches for, and of what may stand
+ * between two words of a merge.
  */
-const MERGE_LINES: readonly (LongLine & {
-  readonly within: Duration.Duration;
-})[] = [
+const MERGE_LINES: readonly LongLine[] = [
   {
-    expected: isRefusedFor('A merge is allowed only as one plain `gh pr merge <number>`'),
+    expected: UNREADABLE_MERGE,
     kind: 'ninety thousand line breaks after a merge',
     line: `gh pr merge 5${pipe('\n', String.repeat(90_000))}x`,
-    within: ANSWER_TIME,
   },
   {
     expected: isPassed,
     kind: 'fourteen hundred gh api calls',
     line: pipe('gh api ', String.repeat(1400)),
-    within: ANSWER_TIME,
   },
   {
     expected: isPassed,
     kind: 'fourteen thousand gh api calls',
     line: pipe('gh api ', String.repeat(14_000)),
-    within: UNLIMITED_ANSWER_TIME,
+  },
+  {
+    expected: isPassed,
+    kind: 'twenty-eight thousand gh api calls',
+    line: pipe('gh api ', String.repeat(28_000)),
+  },
+  {
+    expected: isPassed,
+    kind: 'ten thousand gh calls with a flag and no merge',
+    line: pipe('gh -a pr ', String.repeat(10_000)),
+  },
+  {
+    expected: isPassed,
+    kind: 'ten thousand gh pr calls, each a flag of the one before',
+    line: `gh pr ${pipe('-a=gh pr ', String.repeat(10_000))}`,
+  },
+  {
+    expected: UNREADABLE_MERGE,
+    kind: 'fourteen thousand gh api calls in front of a merge over several lines',
+    line: `${pipe('gh api ', String.repeat(14_000))}\\\n -X PUT "repos/o/r/pulls/5/merge"`,
   },
 ];
 
 /**
- * Asserts that the hook answers a caller's call of a long line as expected, within the given CPU time.
+ * Asserts that the hook answers a caller's call of a long line as expected, within {@link ANSWER_TIME}.
  */
-const assertAnswered = Effect.fnUntraced(function* (caller: Caller, { expected, line }: LongLine, within: Duration.Duration) {
+const assertAnswered = Effect.fnUntraced(function* (caller: Caller, { expected, line }: LongLine) {
   const { cpu, run } = yield* timedAnswer(caller, line);
 
   assert.isTrue(expected(run), `the hook exited ${run.exitCode}: ${run.stdout}${run.stderr}`);
-  assert.isTrue(Duration.isLessThan(cpu, within), `the hook used ${Duration.format(cpu)} of CPU time, more than ${Duration.format(within)}`);
+  assert.isTrue(Duration.isLessThan(cpu, ANSWER_TIME), `the hook used ${Duration.format(cpu)} of CPU time, more than ${Duration.format(ANSWER_TIME)}`);
 });
 
 // A live clock, since the hook runs in a process of its own.
@@ -210,7 +224,7 @@ layer(NodeServices.layer, {
   it.effect.each(NODE_LINES)(
     'answer in time whether a line runs CommonJS: $kind',
     (row) => {
-      return assertAnswered(IN_MAIN, row, ANSWER_TIME);
+      return assertAnswered(IN_MAIN, row);
     },
     {
       retry: RETRIES,
@@ -220,7 +234,7 @@ layer(NodeServices.layer, {
   it.effect.each(STASH_LINES)(
     'answer in time whether a line changes the stash: $kind',
     (row) => {
-      return assertAnswered(IN_WORKTREE, row, ANSWER_TIME);
+      return assertAnswered(IN_WORKTREE, row);
     },
     {
       retry: RETRIES,
@@ -230,7 +244,7 @@ layer(NodeServices.layer, {
   it.effect.each(MERGE_LINES)(
     'answer in time whether a line merges a pull request: $kind',
     (row) => {
-      return assertAnswered(IN_MAIN, row, row.within);
+      return assertAnswered(IN_MAIN, row);
     },
     {
       retry: RETRIES,
