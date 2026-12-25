@@ -1,5 +1,5 @@
-import { writeFileAtomic } from '@microeinhundert/effect-kit';
-import { Cause, Clock, Console, DateTime, Duration, Effect, Function, Number, Option, Path } from 'effect';
+import { type Deadline, deadlineAfter, timeLeft, writeFileAtomic } from '@microeinhundert/effect-kit';
+import { Cause, Console, DateTime, Effect, Function, Option, Path } from 'effect';
 
 import { runCommand, runnerPid } from '#src/features/gate/api/gate-processes.ts';
 import { type GateStore, lockOf, openStore, pollInterval, type RunFiles, runFilesIn } from '#src/features/gate/api/gate-store.ts';
@@ -14,10 +14,10 @@ import { exitWith, interruptWith } from '#src/shared/lib/command-exit.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
- * A started run: what was asked, the store and the run's id and files, and when (epoch milliseconds) its time is up.
+ * A started run: when its time is up, its files, what was asked, the run's id and the store.
  */
 interface StartedRun {
-  readonly deadline: number;
+  readonly deadline: Deadline;
   readonly files: RunFiles;
   readonly request: GateRequest;
   readonly runId: RunId;
@@ -41,11 +41,11 @@ const say = (run: StartedRun, text: string) => {
  * Runs the command under the rest of the time limit; one that outlasts it is stopped with its whole group.
  */
 const runUntilDeadline = Effect.fnUntraced(function* (run: StartedRun) {
-  const now = yield* Clock.currentTimeMillis;
+  const left = yield* timeLeft(run.deadline);
 
   yield* say(run, 'started');
 
-  const ended = yield* runCommand(run.request.command, run.files, run.request.cwd).pipe(Effect.timeoutOption(Duration.millis(Number.max(0, run.deadline - now))));
+  const ended = yield* runCommand(run.request.command, run.files, run.request.cwd).pipe(Effect.timeoutOption(left));
 
   return Option.getOrElse(
     ended,
@@ -170,15 +170,19 @@ const startRun = Effect.fnUntraced(function* (request: GateRequest) {
   const path = yield* Path.Path;
   const store = yield* Effect.tap(openStore(), sweepDropped);
   const pid = yield* runnerPid();
-  const now = yield* DateTime.now;
-  const runId = runIdOf(request.name, now, pid);
+  const deadline = yield* deadlineAfter(request.timeout);
+
+  const runId = yield* Effect.map(DateTime.now, (now) => {
+    return runIdOf(request.name, now, pid);
+  });
+
   const files = runFilesIn(path, store.runs, runId);
 
   yield* writeFileAtomic(files.pid, `${pid}\n`);
   yield* Console.log(`harness-kit gate: ${request.name} · log ${shownName(files.log)} · record ${shownName(files.exit)}`);
 
   const run: StartedRun = {
-    deadline: DateTime.toEpochMillis(now) + Duration.toMillis(request.timeout),
+    deadline,
     files,
     request,
     runId,

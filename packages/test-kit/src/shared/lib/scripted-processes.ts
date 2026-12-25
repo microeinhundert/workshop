@@ -186,12 +186,12 @@ export const recordingStandIn = recordingSpawner.pipe(Effect.provideService(Chil
 
 /**
  * A process a scripted spawner started: its command line as one string (`npm stage publish …`), the folder it ran in,
- * the variables it was given,
- * the clock's time it started at (in milliseconds) and whether it shared the terminal (`stdin`, `stdout` and `stderr`
+ * the variables it was given, the reading of the monotonic clock (`Clock.monotonicTimeNanos`) it started at, which only
+ * another process's reading compares with, and whether it shared the terminal (`stdin`, `stdout` and `stderr`
  * inherited).
  */
 export interface StartedProcess {
-  readonly at: number;
+  readonly at: bigint;
   readonly cwd: Option.Option<string>;
   /**
    * The variables the command set for the process, `undefined` for one it removes, and whether they extend the
@@ -291,7 +291,7 @@ export const failing = (stderr: string): ProcessAnswer => {
 /**
  * What a pipeline started at a time: it has no command line, folder, environment or grace of its own.
  */
-const startedPipeline = (at: number): StartedProcess => {
+const startedPipeline = (at: bigint): StartedProcess => {
   return {
     at,
     cwd: Option.none(),
@@ -309,7 +309,7 @@ const startedPipeline = (at: number): StartedProcess => {
  * What a command started at a time: its command line, none for a pipeline, the folder it ran in and whether it shares
  * the terminal.
  */
-const startedOf = (command: ChildProcess.Command, at: number): StartedProcess => {
+const startedOf = (command: ChildProcess.Command, at: bigint): StartedProcess => {
   return Match.value(command).pipe(
     Match.tag('StandardCommand', (standard): StartedProcess => {
       const cwd: unknown = standard.options.cwd;
@@ -372,7 +372,7 @@ const endedHandle = (answer: ProcessAnswer) => {
 export const scriptedSpawner = (started: Ref.Ref<readonly StartedProcess[]>, answer: (line: string) => ProcessAnswer) => {
   return ChildProcessSpawner.make(
     Effect.fnUntraced(function* (command) {
-      const at = yield* Clock.currentTimeMillis;
+      const at = yield* Clock.monotonicTimeNanos;
       const process = startedOf(command, at);
 
       yield* Ref.update(started, Array.append(process));

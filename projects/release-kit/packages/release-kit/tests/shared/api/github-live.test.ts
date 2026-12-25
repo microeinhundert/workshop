@@ -133,7 +133,7 @@ layer(NodeServices.layer)('GitHub over REST: reads and retries', (it) => {
         'x-ratelimit-remaining': '0',
       });
 
-      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const sentAt = yield* Ref.make<readonly bigint[]>([]);
 
       const failure = yield* withRetriesElapsed(
         withGitHub((gitHub) => {

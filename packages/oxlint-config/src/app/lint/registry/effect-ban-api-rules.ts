@@ -33,6 +33,7 @@ import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedFolderWalk } from '../no-untyped-folder-walk.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
+import { noWallClockElapsed } from '../no-wall-clock-elapsed.ts';
 
 /**
  * Rules that ban an Effect or platform API, by the call, the constructor or the import: the calls the playbook
@@ -191,5 +192,9 @@ export const effectBanApiRules: RuleTable = {
   'no-url-constructor': {
     level: 'error',
     rule: noUrlConstructor,
+  },
+  'no-wall-clock-elapsed': {
+    level: 'error',
+    rule: noWallClockElapsed,
   },
 };

@@ -56,9 +56,9 @@ const withNpm = Effect.fnUntraced(function* <Value, Failure>(operation: (npm: (t
 
 /**
  * What a run over the scripted command line and registry did: its exit, the command lines it ran, the processes it
- * started and the clock's times of the requests it sent.
+ * started and the monotonic clock's readings at the requests it sent.
  */
-const runOf = Effect.fnUntraced(function* <Value, Failure>(exit: Exit.Exit<Value, Failure>, started: Ref.Ref<readonly StartedProcess[]>, sentAt: Ref.Ref<readonly number[]>) {
+const runOf = Effect.fnUntraced(function* <Value, Failure>(exit: Exit.Exit<Value, Failure>, started: Ref.Ref<readonly StartedProcess[]>, sentAt: Ref.Ref<readonly bigint[]>) {
   const processes = yield* Ref.get(started);
   const sent = yield* Ref.get(sentAt);
 
@@ -75,12 +75,12 @@ const runOf = Effect.fnUntraced(function* <Value, Failure>(exit: Exit.Exit<Value
 /**
  * Runs an operation of the live npm service over a scripted command line and a scripted registry, in the given
  * environment, moving the test clock past every retry, and returns its exit with the command lines it ran, the
- * processes it started and the clock's times of the requests it sent to the registry.
+ * processes it started and the monotonic clock's readings at the requests it sent to the registry.
  */
 export const overScriptedNpmIn = (env: { readonly [Name in string]: string }) => {
   return Effect.fn('overScriptedNpm')(function* <Value, Failure>(answer: (line: string) => ProcessAnswer, fetch: FetchStub, operation: (npm: (typeof Npm)['Service']) => Effect.Effect<Value, Failure>) {
     const started = yield* Ref.make<readonly StartedProcess[]>([]);
-    const sentAt = yield* Ref.make<readonly number[]>([]);
+    const sentAt = yield* Ref.make<readonly bigint[]>([]);
     const client = yield* timedClient(fetch, sentAt);
 
     const exit = yield* withRetriesElapsed(
