@@ -90,7 +90,7 @@ namespace Perihelion
 		FNavigationReply OnNavigation(const FGeometry& MyGeometry, const FNavigationEvent& Event) override;
 
 		/**
-		 * Keeps a click beside the controls from the stage behind.
+		 * Keeps a click beside the controls from the stage behind, and the focus where it is.
 		 */
 		FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& Event) override;
 

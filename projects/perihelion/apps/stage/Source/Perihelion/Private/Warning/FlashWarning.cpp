@@ -496,6 +496,9 @@ namespace Perihelion
 
 	FReply SFlashWarning::OnMouseButtonDown(const FGeometry& /*MyGeometry*/, const FPointerEvent& /*Event*/)
 	{
-		return FReply::Handled();
+		// Slate gives the focus to the widget behind unless the answer names one.
+		const TSharedPtr<SWidget>& Held = Choice->HasAnyUserFocus().IsSet() ? Choice : Start;
+
+		return FReply::Handled().SetUserFocus(Held.ToSharedRef(), EFocusCause::SetDirectly);
 	}
 }
