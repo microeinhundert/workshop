@@ -32,7 +32,8 @@ The four steps are the session's, which for handed-off work is the orchestrator 
 3. **When the work is done**, push the branch and open the pull request without waiting to be asked. The work is done when:
    - It is committed on its own branch off `main`.
    - The gates of the changed files pass, as the package's `README.md` ("Development") or `AGENTS.md` scopes them, and `npm run -s test:coverage` passes in every package whose source or tests changed (it holds the 90% thresholds of CI's `Coverage` job, which `npm run check` does not apply).
-   - A gate runs once per merge, or once after a major change: not after every commit, and not a second time on a commit a subagent already gated, whose output the session reads instead. A merge that brings more than the subagent gated (a conflict resolved, another branch merged since) is gated once on the merged tip, and several branches merged in a row are gated once together.
+   - **A ticket runs its own checks; a batch is gated once.** A subagent that builds a ticket runs the **ticket's checks**: the tests of what it changed (a file, a filter, or the package's suite where it has nothing narrower), the format, lint and type checks of the files it changed, and `workspace:check`. The **batch gate** is every gate of this list, run once on the merged tip of the tickets merged since the last one: before each push, and at the end of a sitting. A project's `AGENTS.md` says what each is for its tools. A batch gate that fails goes back to the agent whose files the failure names; where it names none, the batch's merges are gated one by one until it does.
+   - **Every check's time is written down.** A report gives each check's last line with how long it ran (`time <command>`), and the session notes the batch gate's times on the pull request's issue: what is slow is then read off, and the slowest gets a ticket.
    - `npm run -s workspace:check` passes at the repository root after every commit, a subagent's included: it takes seconds, and its Checks see across packages what no package gate sees, such as an export only tests import or a document line over the limit.
    - `npm run check` passes at the repository root, which CI runs again on the pull request. The root check can outlast a 10-minute tool call, so start it with `npm run -s check:agent` and wait for its verdict with `npm run -s check:agent -- wait` in a call with the tool's 600000 ms timeout, which exits with the check's status, or 124 while it still runs, then run it again.
    - The `effect-auditor` findings are fixed, a subagent's Effect changes included ([Agent resources](#agent-resources) says who runs the audit).
@@ -147,6 +148,14 @@ The agent harness lives here, at the repository root, for agents started anywher
   - **After the second round.** A finding that is wrong for code the workspace has is still fixed before the merge. A finding about a case no code of the workspace reaches is filed as an issue and fixed as a papercut ([Papercuts](#papercuts)), and the change merges.
 
   Also run it before relying on the playbook for a new pattern.
+
+  **The light lane.** A small fix takes the light lane, which its brief names: a change its ticket already decides, in one module, that changes no API, no setting and no behaviour a document states (a mesh's joint, a wrong number, a message). On it:
+  - **One test** that fails first, where a seam reaches the change; where none does, the report says so.
+  - **One picture before and one after** of the place itself, for work judged by eye.
+  - **One audit round** where it changes Effect code, its findings fixed without a second.
+  - **A report of a dozen lines**: the commit, each check's last line with its time, the pictures, what is unverified, the papercuts.
+
+  The batch gate ([Work tracking](#work-tracking), step 3) still runs on what the lane leaves out. A ticket that grows past one module or turns up a decision leaves the lane: its agent says so, and the orchestrator briefs it anew.
 
   **Skills for an agent with no user.** A subagent that builds a ticket has no user to ask, so where the vendored `tdd` skill says to confirm the seams with the user, it chooses the seams itself from the ticket and the code, writes them down, and still goes red first: each test fails for the missing behaviour before the code that passes it. An agent without the Skill tool reads `.agents/skills/tdd/SKILL.md`.
 

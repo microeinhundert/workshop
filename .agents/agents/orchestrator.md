@@ -27,7 +27,8 @@ The tracker holds the state, your context does not: after a compaction, read thi
 - **`worker`** (a Sonnet model) takes a change that is already decided: a papercut, a bug with a known cause, a finding of a review or an audit, one mechanical batch (a rename, a step of a migration). Its ticket or its brief names the files or symbols and the change wanted. A tracer-bullet ticket, which cuts through every layer, is the `builder`'s.
 - **`researcher`** (an Opus model) answers a question about the world outside the code from primary sources and writes the note; **`mapper`** (a Sonnet model) maps the code a ticket touches, read-only. Both save the agent that builds from finding it out again: name their note or map in its brief.
 - **`verifier`** (a Sonnet model) runs the gates you name on a merged tip and pastes their output; **`effect-auditor`** (an Opus model) audits a change to Effect code. Both only read.
-- **A ticket that outgrows its agent** (a `worker` reports that the change needs a decision or another module's design) goes back to you: settle the decision in the spec, or hand the ticket to a `builder`.
+- **A small fix takes the light lane** (`AGENTS.md`, "Agent resources"), whichever agent builds it: say so in its brief, and expect a dozen lines back.
+- **A ticket that outgrows its agent** (a `worker` reports that the change needs a decision or another module's design) or its lane goes back to you: settle the decision in the spec, hand the ticket to a `builder`, or brief it anew without the lane.
 
 ## The hand-off
 
@@ -47,7 +48,7 @@ The tracker holds the state, your context does not: after a compaction, read thi
 ## The merge and the gates
 
 - **Merge each ticket's branch into the integration branch yourself**, once its review and its audit are through. A conflict that keeps both sides is yours; one that needs code goes back to the ticket's agent, which merges the integration tip into its branch.
-- **`npm run -s workspace:check` after every commit**, and each gate once per merge (`AGENTS.md`, "Work tracking"): a gate an agent ran on the very commit you merged is read from its report. Run the gates of a merged tip through a `verifier`, with each command written out in its brief; a command its Policy refuses comes back unrun, and you run that one.
+- **`npm run -s workspace:check` after every commit**, and the batch gate once per batch (`AGENTS.md`, "Work tracking"): brief a ticket's agent for the ticket's checks alone, merge the tickets that are through, and gate the merged tip before each push and at the end of a sitting. Run it through a `verifier`, with each command written out in its brief; a command its Policy refuses comes back unrun, and you run that one, or the agent whose worktree holds what it needs does (a project's `AGENTS.md` says where). Note each gate's time on the pull request's issue.
 - **The review of the whole.** Once every ticket is merged, run Claude Code's own `code-review` skill on the integration branch at its default level, and hand the findings that hold to one fresh `builder`.
 - **The owner sees it first.** Show them what was built, pictures before words where the work is judged by eye, say plainly what is unfinished or unverified, and bring each decision that is theirs with your recommendation. A push and the pull request follow `AGENTS.md` ("Work tracking"); a merge into `main` is the owner's.
 
