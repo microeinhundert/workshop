@@ -8,11 +8,15 @@ import { StageView } from '#src/shared/model/stage-view.ts';
 /**
  * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
  * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
- * values come from, overall and per channel; and the limit on flicker with how many flashes it has left out.
+ * values come from, overall and per channel; the limit on flicker with how many flashes it has left out; and what the
+ * viewer chose about the flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
     description: 'The Act that plays: the programmed clock’s where one is programmed, otherwise the transport’s.',
+  }),
+  areFlashesSoftened: Schema.Boolean.annotate({
+    description: 'Whether the viewer chose softened flashes, which the Stage keeps from one session to the next.',
   }),
   beat: Beat.annotate({
     description: 'The beat the Looks stand on: the programmed clock’s where one is programmed, otherwise the transport’s.',
@@ -25,6 +29,9 @@ export const StageState = Schema.Struct({
   }),
   flashesHeldBack: FlashCount.annotate({
     description: 'How many flashes the limit on flicker has left out since the Stage started, those of one moment together as one.',
+  }),
+  isFlashWarningGiven: Schema.Boolean.annotate({
+    description: 'Whether the viewer has been warned of the flashes. Until then every flash is softened, whatever the viewer chose. A run with no viewer to warn, such as a capture, reports `true` from its start.',
   }),
   isPlaying: Schema.Boolean.annotate({
     description: 'Whether the transport plays.',

@@ -33,10 +33,12 @@ describe('Stage remote reads', () => {
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('GetState', {})]);
       assert.deepStrictEqual(result, {
         act: 0,
+        areFlashesSoftened: false,
         beat: 6.697619484265645,
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 0,
+        isFlashWarningGiven: true,
         isPlaying: true,
         lasersSource: 'playback',
         mostFlashesASecond: 3,

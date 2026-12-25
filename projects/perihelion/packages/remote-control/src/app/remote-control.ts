@@ -12,6 +12,8 @@ export { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMod
 
 export { FIXTURE_COUNT, FIXTURE_GROUP_SIZES, FixtureEntry, FixtureGroup, FixtureId, FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 
+export { FlashesCommand } from '#src/shared/model/flashes-command.ts';
+
 export {
   AnimationRotationSpeed,
   BeamDegrees,

@@ -4,9 +4,10 @@ import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
-import { WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireFlashes, WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
+import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
@@ -147,6 +148,16 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     takes: Option.some({
       client: PixelLinesCommand,
       wire: WirePixelLines,
+    }),
+  },
+  {
+    answers: Option.none(),
+    description: 'Softens the flashes for a viewer who asks for it, and says whether the viewer has been warned of them.',
+    name: 'SetFlashes',
+    operation: 'setFlashes',
+    takes: Option.some({
+      client: FlashesCommand,
+      wire: WireFlashes,
     }),
   },
   {

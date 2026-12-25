@@ -115,6 +115,10 @@ describe('Stage remote commands', () => {
               },
             ],
           });
+          yield* stageRemote.setFlashes({
+            areSoftened: true,
+            isWarningGiven: true,
+          });
           yield* stageRemote.release({
             channels: ['fixtures'],
           });
@@ -127,7 +131,7 @@ describe('Stage remote commands', () => {
         Array.map(requests, (request) => {
           return [request.verb, request.route];
         }),
-        Array.replicate(['PUT', '/remote/object/call'], 11),
+        Array.replicate(['PUT', '/remote/object/call'], 12),
       );
       const session = yield* sessionQuotes;
 
@@ -140,6 +144,7 @@ describe('Stage remote commands', () => {
         stageCallOf('SetLasers', session.setLasers),
         stageCallOf('SetStrobes', session.setStrobes),
         stageCallOf('SetPixelLines', session.setPixelLines),
+        stageCallOf('SetFlashes', session.setFlashes),
         stageCallOf('Release', session.releaseFixtures),
         stageCallOf('NextAct', session.nextAct),
         stageCallOf('Release', session.releaseAll),

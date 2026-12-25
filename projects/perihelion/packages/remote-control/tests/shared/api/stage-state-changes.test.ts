@@ -17,7 +17,9 @@ import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 const HALL_PUSH = {
   State: {
     Act: 1,
+    bAreFlashesSoftened: false,
     Beat: 34.666666666666664,
+    bIsFlashWarningGiven: true,
     bIsPlaying: false,
     ControlSource: 'Playback',
     FixturesSource: 'Playback',
@@ -102,10 +104,12 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(received, ['stage.subscribe', 'stage.unsubscribe']);
       assert.deepStrictEqual(states[0], {
         act: 2,
+        areFlashesSoftened: false,
         beat: 66.66666666666667,
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 33,
+        isFlashWarningGiven: true,
         isPlaying: false,
         lasersSource: 'playback',
         mostFlashesASecond: 3,

@@ -4,8 +4,9 @@ import { Context, Effect, Layer, Option, Schema } from 'effect';
 import { nextAct, releaseOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { accepted, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
-import { WireControlSource, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireControlSource, WireFlashes, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import type { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
 import { ShowSeconds } from '#src/shared/model/show-measures.ts';
@@ -133,6 +134,11 @@ const encodeTransport = Schema.encodeEffect(WireTransport);
 const encodeViewCommand = Schema.encodeEffect(WireViewCommand);
 
 /**
+ * Writes a `SetFlashes` command as the stage actor takes it.
+ */
+const encodeFlashes = Schema.encodeEffect(WireFlashes);
+
+/**
  * Moves the transport to a moment of the Score, held or playing (`SetTransport`).
  */
 const setTransportOn = (stageConnection: StageConnection) => {
@@ -147,6 +153,16 @@ const setTransportOn = (stageConnection: StageConnection) => {
 const setViewOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setView')(function* (view: ViewCommand) {
     yield* sendCommand(stageConnection, 'SetView', encodeViewCommand(view));
+  });
+};
+
+/**
+ * Softens the stage's flashes for its viewer or lets them flash, and says whether the viewer has been warned of them
+ * (`SetFlashes`).
+ */
+const setFlashesOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setFlashes')(function* (command: FlashesCommand) {
+    yield* sendCommand(stageConnection, 'SetFlashes', encodeFlashes(command));
   });
 };
 
@@ -200,9 +216,10 @@ const readPropertyOn = (stageConnection: StageConnection) => {
 
 /**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
- * Fixtures, the trusses, the lasers, the strobes, the pixel lines) and their release, the jump to the next Act, its
- * state read back whole or by property, its API's version and messages, and the routes Remote Control serves. Every
- * operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
+ * Fixtures, the trusses, the lasers, the strobes, the pixel lines) and their release, the jump to the next Act, what
+ * its viewer chose about the flashes, its state read back whole or by property, its API's version and messages, and the
+ * routes Remote Control serves. Every operation but the last two goes to a stage of the client's own version alone
+ * (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
@@ -215,6 +232,7 @@ const make = Effect.gen(function* () {
     readProperty: readPropertyOn(stageConnection),
     release: releaseOn(stageConnection),
     setFixtures: setFixturesOn(stageConnection),
+    setFlashes: setFlashesOn(stageConnection),
     setLasers: setLasersOn(stageConnection),
     setPixelLines: setPixelLinesOn(stageConnection),
     setShow: setShowOn(stageConnection),

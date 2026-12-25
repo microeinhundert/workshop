@@ -1,6 +1,8 @@
 import { Function, Schema, SchemaTransformation, Struct } from 'effect';
 
+import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import { LaserCue } from '#src/shared/model/show-parameters.ts';
@@ -108,6 +110,21 @@ export const WireViewCommand = ViewCommand.mapFields(
 );
 
 /**
+ * `FPerihelionFlashes`, the command of `SetFlashes`, each field a `TOptional`.
+ */
+export const WireFlashes = FlashesCommand.mapFields(
+  Struct.evolve({
+    areSoftened: Function.constant(deskOptional('bAreSoftened', Schema.Boolean)),
+    isWarningGiven: Function.constant(deskOptional('bIsWarningGiven', Schema.Boolean)),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    areSoftened: 'bAreSoftened',
+    isWarningGiven: 'bIsWarningGiven',
+  }),
+);
+
+/**
  * `FPerihelionAnswer`, what `SetShow`, `SetFixtures`, `SetStrobes` and `SetPixelLines` answer.
  */
 export const WireStageAnswer = StageAnswer.pipe(
@@ -143,10 +160,12 @@ export const WireStageState = StageState.mapFields(
 ).pipe(
   Schema.encodeKeys({
     act: 'Act',
+    areFlashesSoftened: 'bAreFlashesSoftened',
     beat: 'Beat',
     controlSource: 'ControlSource',
     fixturesSource: 'FixturesSource',
     flashesHeldBack: 'FlashesHeldBack',
+    isFlashWarningGiven: 'bIsFlashWarningGiven',
     isPlaying: 'bIsPlaying',
     lasersSource: 'LasersSource',
     mostFlashesASecond: 'MostFlashesASecond',
