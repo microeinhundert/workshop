@@ -24,6 +24,7 @@
 
 BEGIN_DEFINE_SPEC(FEffectsSpec, "Perihelion.Effects", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /** The world the stage stands in while a test runs. */
 UWorld* World = nullptr;
 

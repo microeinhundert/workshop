@@ -11,6 +11,8 @@
  * measured with its own settings alone.
  */
 BEGIN_DEFINE_SPEC(FAlternationSpec, "Perihelion.Alternation", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
 /**
  * A console variable of the spec's own, 0 until a variant sets it, registered for each test and removed after it.
  */

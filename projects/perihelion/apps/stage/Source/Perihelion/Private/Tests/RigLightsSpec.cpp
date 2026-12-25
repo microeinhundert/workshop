@@ -35,6 +35,7 @@
  */
 BEGIN_DEFINE_SPEC(FRigLightsSpec, "Perihelion.RigLights", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * A millimetre in Unreal's centimetres.
  */

@@ -23,6 +23,7 @@
  */
 BEGIN_DEFINE_SPEC(FSmokeAirSpec, "Perihelion.SmokeAir", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world the stage stands in while a test runs.
  */

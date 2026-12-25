@@ -17,6 +17,7 @@
  */
 BEGIN_DEFINE_SPEC(FCrowdBodiesSpec, "Perihelion.CrowdBodies", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The generated crowd.
  */

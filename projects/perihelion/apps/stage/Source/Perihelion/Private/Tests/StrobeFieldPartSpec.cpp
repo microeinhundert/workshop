@@ -20,6 +20,7 @@
  */
 BEGIN_DEFINE_SPEC(FStrobeFieldPartSpec, "Perihelion.StrobeFieldPart", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * A moment in the drop's first flash, seconds.
  */

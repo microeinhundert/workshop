@@ -116,19 +116,43 @@ namespace Perihelion
 		/**
 		 * The design built.
 		 */
-		const FPersonDesign& Design;
+		const FPersonDesign& GetDesign() const
+		{
+			return Design;
+		}
 
 		/**
 		 * The skeleton's joints.
 		 */
-		const BodyForm::FJoints& Joints;
+		const BodyForm::FJoints& GetJoints() const
+		{
+			return Joints;
+		}
 
 		/**
 		 * Where the head's frame (`HeadForm`) has its origin.
 		 */
-		const FVector Origin;
+		const FVector& GetOrigin() const
+		{
+			return Origin;
+		}
 
 	private:
+		/**
+		 * The design built, which its owner keeps.
+		 */
+		const FPersonDesign& Design;
+
+		/**
+		 * The skeleton's joints, which their owner keeps.
+		 */
+		const BodyForm::FJoints& Joints;
+
+		/**
+		 * Where the head's frame has its origin.
+		 */
+		const FVector Origin;
+
 		/**
 		 * The way from the shoulder to the elbow.
 		 */

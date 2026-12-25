@@ -16,6 +16,7 @@
 
 BEGIN_DEFINE_SPEC(FPlumeBlockSpec, "Perihelion.PlumeBlock", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world the stage stands in while a test runs.
  */

@@ -80,7 +80,7 @@ namespace Perihelion::PersonParts
 					for (const double Edge : {-1.0, 1.0})
 					{
 						// The card's normals fan out as a round lock's do.
-						Mesh.AppendVertex(Person.Origin + Lock.Points[Point] + Across * 0.5 * Edge * Width);
+						Mesh.AppendVertex(Person.GetOrigin() + Lock.Points[Point] + Across * 0.5 * Edge * Width);
 						Normals.AppendElement(FVector3f((Lock.Facings[Point] + Across * 0.45 * Edge).GetSafeNormal()));
 						const float Within = (Edge > 0.0) != bIsFlipped ? 0.97f : 0.03f;
 						Layout.AppendElement(FVector2f((static_cast<float>(Column) + Within) / static_cast<float>(PeopleTextures::StrandColumns), Share));
@@ -108,7 +108,7 @@ namespace Perihelion::PersonParts
 				return Marks[Vertex];
 			};
 			Part.Follows = [&Person, Follows](const int32 /*Vertex*/, const FVector& Point) {
-				return Follows(Point - Person.Origin);
+				return Follows(Point - Person.GetOrigin());
 			};
 		}
 
@@ -130,7 +130,7 @@ namespace Perihelion::PersonParts
 
 			for (int32 Step = 0; Step < 14; ++Step)
 			{
-				At.Y -= HeadForm::Distance(Person.Design.Shape.Head, At);
+				At.Y -= HeadForm::Distance(Person.GetDesign().Shape.Head, At);
 			}
 
 			return At;
@@ -142,12 +142,12 @@ namespace Perihelion::PersonParts
 		void Brows(FPersonParts& Parts, const FPersonMeasures& Person, const FRandomStream& Stream)
 		{
 			TArray<HairForm::FLock> Locks;
-			const double Fine = Person.Design.Shape.Feminine;
+			const double Fine = Person.GetDesign().Shape.Feminine;
 			/**
 			 * The skin the hairs lie on.
 			 */
 			const FForm Skin = [&Person](const FVector& Point) {
-				return HeadForm::Distance(Person.Design.Shape.Head, Point);
+				return HeadForm::Distance(Person.GetDesign().Shape.Head, Point);
 			};
 
 			for (const double Side : {1.0, -1.0})
@@ -206,7 +206,7 @@ namespace Perihelion::PersonParts
 					{
 						const double Share = FMath::Lerp(0.1, 0.97, (Index + Stream.GetFraction()) / Count);
 						const FVector Root = bIsUpper ? HeadForm::UpperMargin(Share) : HeadForm::LowerMargin(Share);
-						const double Length = (bIsUpper ? 0.62 : 0.3) * (1.0 + 0.5 * Person.Design.Makeup) * (0.6 + 0.4 * FMath::Sin(UE_DOUBLE_PI * Share)) * Stream.FRandRange(0.8, 1.15);
+						const double Length = (bIsUpper ? 0.62 : 0.3) * (1.0 + 0.5 * Person.GetDesign().Makeup) * (0.6 + 0.4 * FMath::Sin(UE_DOUBLE_PI * Share)) * Stream.FRandRange(0.8, 1.15);
 						FVector Way = FVector(0.55 * (Root.X - HeadForm::EyeCentre.X) + Stream.FRandRange(-0.1, 0.1), 1.0, bIsUpper ? -0.05 : -0.35).GetSafeNormal();
 						FVector At = Root;
 						HairForm::FLock& Lock = Locks.AddDefaulted_GetRef();
@@ -238,7 +238,7 @@ namespace Perihelion::PersonParts
 		 */
 		void Beard(FPersonParts& Parts, const FPersonMeasures& Person, const FRandomStream& Stream)
 		{
-			if (Person.Design.Beard <= 0.0)
+			if (Person.GetDesign().Beard <= 0.0)
 			{
 				return;
 			}
@@ -248,7 +248,7 @@ namespace Perihelion::PersonParts
 			 * The head the beard grows on and never sinks into.
 			 */
 			const FForm Head = [&Person](const FVector& Point) {
-				return HeadForm::Distance(Person.Design.Shape.Head, Point);
+				return HeadForm::Distance(Person.GetDesign().Shape.Head, Point);
 			};
 
 			for (int32 Try = 0; Try < 90000 && Locks.Num() < 3400; ++Try)
@@ -277,7 +277,7 @@ namespace Perihelion::PersonParts
 				Lock.Width = 0.28;
 				Lock.Draw = Stream.GetFraction();
 				Lock.Depth = Stream.GetFraction();
-				const double Length = (Root.Y > 6.0 && Root.Z > -6.8 ? 0.6 : 1.0) * Person.Design.Beard * FMath::Lerp(0.3, 1.0, Thick) * Stream.FRandRange(0.6, 1.1);
+				const double Length = (Root.Y > 6.0 && Root.Z > -6.8 ? 0.6 : 1.0) * Person.GetDesign().Beard * FMath::Lerp(0.3, 1.0, Thick) * Stream.FRandRange(0.6, 1.1);
 
 				for (int32 Point = 0; Point < 4; ++Point)
 				{
@@ -291,26 +291,26 @@ namespace Perihelion::PersonParts
 			}
 
 			AddLocks(Parts, Person, Locks, [&Person](const FVector& Point) {
-				return Person.HeadShares(Point + Person.Origin);
+				return Person.HeadShares(Point + Person.GetOrigin());
 			});
 		}
 	}
 
 	void Hair(FPersonParts& Parts, const FPersonMeasures& Person)
 	{
-		const FRandomStream Stream(static_cast<int32>(GetTypeHash(FString(Person.Design.Name))));
+		const FRandomStream Stream(static_cast<int32>(GetTypeHash(FString(Person.GetDesign().Name))));
 		/**
 		 * What the hair falls on: the head, and below it the clothed shoulders.
 		 */
 		const HairForm::FObstacle Obstacle = [&Person](const FVector& Point) {
-			const double Shoulders = Point.Z < -8.0 ? Person.ClothedDistance(Point + Person.Origin) - 0.6 : 100.0;
+			const double Shoulders = Point.Z < -8.0 ? Person.ClothedDistance(Point + Person.GetOrigin()) - 0.6 : 100.0;
 
-			return FMath::Min(HeadForm::Distance(Person.Design.Shape.Head, Point), Shoulders);
+			return FMath::Min(HeadForm::Distance(Person.GetDesign().Shape.Head, Point), Shoulders);
 		};
 
-		if (Person.Design.Hair.Locks > 0)
+		if (Person.GetDesign().Hair.Locks > 0)
 		{
-			TArray<HairForm::FLock> Locks = HairForm::Grow(Person.Design.Hair, Person.Design.Shape.Head, Obstacle, static_cast<int32>(GetTypeHash(FString(Person.Design.Name))));
+			TArray<HairForm::FLock> Locks = HairForm::Grow(Person.GetDesign().Hair, Person.GetDesign().Shape.Head, Obstacle, static_cast<int32>(GetTypeHash(FString(Person.GetDesign().Name))));
 			Locks.RemoveAll([&Person](const HairForm::FLock& Lock) {
 				return Person.HatDistance(Lock.Points[0]) < 0.2;
 			});

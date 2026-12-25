@@ -29,7 +29,7 @@ namespace Perihelion::PersonParts
 			FDynamicMesh3 Mesh = FormMesher::Closed(Form, Bounds, CellSize, Triangles);
 			// The line between the lips opens to a mouth, so it takes rows of its own.
 			FormMesher::Refine(Mesh, Form, 0.06, [&Person](const FVector& Point) {
-				return HeadForm::MouthShare(Point - Person.Origin) > 0.05;
+				return HeadForm::MouthShare(Point - Person.GetOrigin()) > 0.05;
 			});
 			TArray<int32> Away;
 
@@ -68,7 +68,7 @@ namespace Perihelion::PersonParts
 				return Person.InCuff(Point);
 			};
 
-			if (Person.Design.Top == ETop::Tank)
+			if (Person.GetDesign().Top == ETop::Tank)
 			{
 				// Under a strap and just beside it the skin stays with the trunk as the strap does, or the shoulder
 				// came up through it.
@@ -78,21 +78,21 @@ namespace Perihelion::PersonParts
 			}
 
 			Part.Follows = [&Person](const int32 /*Vertex*/, const FVector& Point) {
-				return Point.Z > Person.Origin.Z - 18.0 && FMath::Abs(Point.X) < 12.0 ? Person.HeadShares(Point) : FBoneShares();
+				return Point.Z > Person.GetOrigin().Z - 18.0 && FMath::Abs(Point.X) < 12.0 ? Person.HeadShares(Point) : FBoneShares();
 			};
 		};
 
-		Shell(FBox(Person.Origin + FVector(-10.0, -12.5, HeadForm::NeckCut - 2.0), Person.Origin + FVector(10.0, 13.0, 13.0)), 0.16, 42000, [&Person](const FVector& Point) {
-			return Point.Z > Person.Origin.Z + HeadForm::NeckCut - 0.8;
+		Shell(FBox(Person.GetOrigin() + FVector(-10.0, -12.5, HeadForm::NeckCut - 2.0), Person.GetOrigin() + FVector(10.0, 13.0, 13.0)), 0.16, 42000, [&Person](const FVector& Point) {
+			return Point.Z > Person.GetOrigin().Z + HeadForm::NeckCut - 0.8;
 		});
-		Shell(FBox(FVector(-62.0, -20.0, 2.0), FVector(62.0, 34.0, Person.Origin.Z + HeadForm::NeckCut + 2.0)), 0.55, 26000, [&Person](const FVector& Point) {
-			return !Person.IsHidden(Point) && Person.PastWrist(Point) < 2.0 && Point.Z < Person.Origin.Z + HeadForm::NeckCut + 0.8;
+		Shell(FBox(FVector(-62.0, -20.0, 2.0), FVector(62.0, 34.0, Person.GetOrigin().Z + HeadForm::NeckCut + 2.0)), 0.55, 26000, [&Person](const FVector& Point) {
+			return !Person.IsHidden(Point) && Person.PastWrist(Point) < 2.0 && Point.Z < Person.GetOrigin().Z + HeadForm::NeckCut + 0.8;
 		});
 
 		// The hand and the arm reach into each other by a wrist's width, so no gap opens as the hand bends.
 		FBox Hand(ForceInit);
 
-		for (const FVector(&Finger)[BodyForm::FingerPointCount] : Person.Joints.Fingers)
+		for (const FVector(&Finger)[BodyForm::FingerPointCount] : Person.GetJoints().Fingers)
 		{
 			for (const FVector& Point : Finger)
 			{
@@ -100,7 +100,7 @@ namespace Perihelion::PersonParts
 			}
 		}
 
-		Hand += Person.Joints.Wrist;
+		Hand += Person.GetJoints().Wrist;
 		Hand = Hand.ExpandBy(4.2);
 
 		for (const double Side : {1.0, -1.0})
@@ -132,7 +132,7 @@ namespace Perihelion::PersonParts
 			{
 				const FVector From = Mesh.GetVertex(Vertex) - Middle;
 				Layout.AppendElement(FVector2f(static_cast<float>(From.X), static_cast<float>(From.Z)));
-				Mesh.SetVertex(Vertex, Mesh.GetVertex(Vertex) + Person.Origin);
+				Mesh.SetVertex(Vertex, Mesh.GetVertex(Vertex) + Person.GetOrigin());
 			}
 
 			for (const int32 Triangle : Mesh.TriangleIndicesItr())
@@ -145,7 +145,7 @@ namespace Perihelion::PersonParts
 			Part.bIsLaidOut = true;
 			Part.Mark = [&Person, Middle](const int32 /*Vertex*/, const FVector& Point, const FVector& /*Normal*/) {
 				// The lids and lashes shade the ball under them: darkest at the upper margin.
-				const FVector At = Point - Person.Origin - Middle;
+				const FVector At = Point - Person.GetOrigin() - Middle;
 				const double Under = FMath::SmoothStep(-0.75, 0.62, At.Z);
 
 				return FPersonMark{.Open = static_cast<float>(1.0 - 0.72 * Under * Under - 0.25 * FMath::SmoothStep(0.8, 1.35, FMath::Abs(At.X)))};

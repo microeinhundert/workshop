@@ -26,7 +26,7 @@ namespace Perihelion::PersonParts
 
 			for (const int32 Vertex : Mesh.VertexIndicesItr())
 			{
-				Mesh.SetVertex(Vertex, Mesh.GetVertex(Vertex) + Person.Origin);
+				Mesh.SetVertex(Vertex, Mesh.GetVertex(Vertex) + Person.GetOrigin());
 			}
 
 			Parts.Add(MoveTemp(Mesh), Surface, Region).Follows = [](const int32 /*Vertex*/, const FVector& /*Point*/) {
@@ -39,9 +39,9 @@ namespace Perihelion::PersonParts
 	{
 		const FBox Round(FVector(-13.0, -21.0, -6.0), FVector(13.0, 21.0, 16.0));
 
-		if (Person.Design.Headwear == EHeadwear::Cap || Person.Design.Headwear == EHeadwear::CapBackwards)
+		if (Person.GetDesign().Headwear == EHeadwear::Cap || Person.GetDesign().Headwear == EHeadwear::CapBackwards)
 		{
-			const double Way = Person.Design.Headwear == EHeadwear::Cap ? 1.0 : -1.0;
+			const double Way = Person.GetDesign().Headwear == EHeadwear::Cap ? 1.0 : -1.0;
 			AddOnHead(Parts, Person, [&Person, Way](const FVector& Point) {
 				// The crown's six panels meet in seams; the button sits where they do.
 				const double Turn = FMath::Atan2(Point.X, Point.Y) * 3.0 / UE_DOUBLE_PI;
@@ -60,7 +60,7 @@ namespace Perihelion::PersonParts
 				return Join(Crown, Peak, 0.35);
 			}, Round, 0.22, 12000, EPersonSurface::Clothes, EPersonRegion::Headwear);
 		}
-		else if (Person.Design.Headwear == EHeadwear::Beanie)
+		else if (Person.GetDesign().Headwear == EHeadwear::Beanie)
 		{
 			AddOnHead(Parts, Person, [&Person](const FVector& Point) {
 				// The cuff is folded up over the crown, whose top slumps back.
@@ -71,7 +71,7 @@ namespace Perihelion::PersonParts
 				return Join(Join(Person.HatDistance(Point), Slump, 2.5), Cuff, 0.25) + 0.05 * FMath::Sin(9.0 * FMath::Atan2(Point.X, Point.Y + 1.0)) * FMath::SmoothStep(6.0, 11.0, Point.Z);
 			}, Round, 0.3, 9000, EPersonSurface::Clothes, EPersonRegion::Headwear);
 		}
-		else if (Person.Design.Headwear == EHeadwear::Headphones)
+		else if (Person.GetDesign().Headwear == EHeadwear::Headphones)
 		{
 			AddOnHead(Parts, Person, [](const FVector& Point) {
 				const FVector At = FPersonMeasures::Left(Point);
@@ -90,7 +90,7 @@ namespace Perihelion::PersonParts
 
 	void Glasses(FPersonParts& Parts, const FPersonMeasures& Person)
 	{
-		if (!Person.Design.bWearsGlasses)
+		if (!Person.GetDesign().bWearsGlasses)
 		{
 			return;
 		}

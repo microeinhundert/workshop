@@ -11,6 +11,7 @@
  */
 BEGIN_DEFINE_SPEC(FCrowdMotionSpec, "Perihelion.CrowdMotion", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * A beat of the score at 128 beats a minute, seconds.
  */

@@ -17,6 +17,7 @@
  */
 BEGIN_DEFINE_SPEC(FCrowdChangesSpec, "Perihelion.CrowdChanges", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * How much farther than the two moves it joins a change may reach, centimetres: what a loose sleeve gives.
  */

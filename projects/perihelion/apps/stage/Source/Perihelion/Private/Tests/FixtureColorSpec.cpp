@@ -10,6 +10,7 @@
  */
 BEGIN_DEFINE_SPEC(FFixtureColorSpec, "Perihelion.FixtureColor", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The rig's moving head.
  */

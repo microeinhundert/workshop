@@ -18,6 +18,7 @@
  */
 BEGIN_DEFINE_SPEC(FPerformerPoseSpec, "Perihelion.PerformerPose", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * A beat of the score at 128 beats a minute, seconds.
  */

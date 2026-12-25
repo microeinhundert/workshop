@@ -14,6 +14,7 @@
  */
 BEGIN_DEFINE_SPEC(FFixtureOpticsSpec, "Perihelion.FixtureOptics", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The rig's moving head.
  */

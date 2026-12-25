@@ -21,6 +21,7 @@
  */
 BEGIN_DEFINE_SPEC(FStageCameraSpec, "Perihelion.StageCamera", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world the stage plays in while a test runs.
  */

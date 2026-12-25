@@ -20,6 +20,7 @@
  */
 BEGIN_DEFINE_SPEC(FHallMeshesSpec, "Perihelion.HallMeshes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * A mesh of the catalogue with a tree to ask it of.
  */

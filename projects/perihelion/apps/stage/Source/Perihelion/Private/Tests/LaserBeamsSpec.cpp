@@ -23,6 +23,7 @@
 
 BEGIN_DEFINE_SPEC(FLaserBeamsSpec, "Perihelion.LaserBeams", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /** A millimetre, in metres. */
 static constexpr double Millimetre = 0.001;
 

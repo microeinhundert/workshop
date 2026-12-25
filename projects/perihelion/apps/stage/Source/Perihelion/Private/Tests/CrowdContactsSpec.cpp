@@ -36,6 +36,7 @@
  */
 BEGIN_DEFINE_SPEC(FCrowdContactsSpec, "Perihelion.CrowdContacts", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * How deep two people may lie in each other, centimetres: in a press they touch, and cloth gives by about this before
  * the eye sees one body in another; nothing of a hand or a sleeve is as thin.

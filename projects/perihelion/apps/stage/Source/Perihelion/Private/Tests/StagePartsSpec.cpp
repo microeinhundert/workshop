@@ -20,6 +20,7 @@
 
 BEGIN_DEFINE_SPEC(FStagePartsSpec, "Perihelion.StageParts", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /** A millimetre in Unreal's centimetres. */
 static constexpr double Millimetre = 0.1;
 

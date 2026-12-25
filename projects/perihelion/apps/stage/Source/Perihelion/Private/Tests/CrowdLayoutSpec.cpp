@@ -10,6 +10,7 @@
  */
 BEGIN_DEFINE_SPEC(FCrowdLayoutSpec, "Perihelion.CrowdLayout", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The cast's standing heights the specs lay the crowd for: men and women by turns, as the cast has them.
  */

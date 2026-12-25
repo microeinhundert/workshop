@@ -25,6 +25,7 @@
  */
 BEGIN_DEFINE_SPEC(FConfettiLightSpec, "Perihelion.ConfettiLight", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world of a case with a stage.
  */

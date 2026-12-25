@@ -21,6 +21,7 @@
  */
 BEGIN_DEFINE_SPEC(FJetFogSpec, "Perihelion.JetFog", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world the stage stands in while a test runs.
  */

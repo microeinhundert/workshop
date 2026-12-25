@@ -19,6 +19,7 @@
  */
 BEGIN_DEFINE_SPEC(FStageCollectionsSpec, "Perihelion.StageCollections", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world the stage stands in while a test runs.
  */

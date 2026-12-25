@@ -18,6 +18,7 @@
  */
 BEGIN_DEFINE_SPEC(FMotesSpec, "Perihelion.Motes", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world the stage stands in while a test runs.
  */

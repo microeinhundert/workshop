@@ -106,7 +106,7 @@ namespace Perihelion::PersonParts
 			 */
 			const FForm Form = [&Person](const FVector& Point) {
 				const FVector At = FPersonMeasures::Left(Point);
-				const double Collar = Person.Origin.Z - 17.0;
+				const double Collar = Person.GetOrigin().Z - 17.0;
 				double Roll = 1000.0;
 				FVector Last = FVector::ZeroVector;
 
@@ -125,7 +125,7 @@ namespace Perihelion::PersonParts
 
 				return Hollow(Join(Roll, Bag, 2.2), Mouth, 0.8) + Crease;
 			};
-			Parts.Add(FormMesher::Closed(Form, FBox(FVector(-14.0, -20.0, Person.Origin.Z - 38.0), FVector(14.0, 10.0, Person.Origin.Z - 8.0)), 0.5, 6000), EPersonSurface::Clothes, EPersonRegion::Top);
+			Parts.Add(FormMesher::Closed(Form, FBox(FVector(-14.0, -20.0, Person.GetOrigin().Z - 38.0), FVector(14.0, 10.0, Person.GetOrigin().Z - 8.0)), 0.5, 6000), EPersonSurface::Clothes, EPersonRegion::Top);
 		}
 
 		/**
@@ -152,10 +152,11 @@ namespace Perihelion::PersonParts
 			 */
 			const FForm Form = [&Person](const FVector& Point) {
 				const FVector At = FPersonMeasures::Left(Point);
-				const FVector Way = FVector(Person.Joints.Toes.X - Person.Joints.Ankle.X, Person.Joints.Toes.Y - Person.Joints.Ankle.Y, 0.0).GetSafeNormal();
-				const FVector Heel = FVector(Person.Joints.Ankle.X, Person.Joints.Ankle.Y, 0.0) - Way * 3.5;
-				const FVector Tip = FVector(Person.Joints.Toes.X, Person.Joints.Toes.Y, 0.0) + Way * 4.5;
-				const double Upper = Join(Limb(At, Heel + FVector(0.0, 0.0, 4.2), Tip + FVector(0.0, 0.0, 2.6), 3.7, 2.9), Limb(At, FVector(Person.Joints.Ankle.X, Person.Joints.Ankle.Y, 4.0), Person.Joints.Ankle + FVector(0.0, 0.0, 1.5), 4.4, 4.2), 2.5);
+				const FVector Way = FVector(Person.GetJoints().Toes.X - Person.GetJoints().Ankle.X, Person.GetJoints().Toes.Y - Person.GetJoints().Ankle.Y, 0.0).GetSafeNormal();
+				const FVector Heel = FVector(Person.GetJoints().Ankle.X, Person.GetJoints().Ankle.Y, 0.0) - Way * 3.5;
+				const FVector Tip = FVector(Person.GetJoints().Toes.X, Person.GetJoints().Toes.Y, 0.0) + Way * 4.5;
+				const double Upper =
+					Join(Limb(At, Heel + FVector(0.0, 0.0, 4.2), Tip + FVector(0.0, 0.0, 2.6), 3.7, 2.9), Limb(At, FVector(Person.GetJoints().Ankle.X, Person.GetJoints().Ankle.Y, 4.0), Person.GetJoints().Ankle + FVector(0.0, 0.0, 1.5), 4.4, 4.2), 2.5);
 				const double Sole = Within(Limb(FVector(At.X, At.Y, 0.0), Heel, Tip, 4.2, 4.3), FMath::Abs(At.Z - 1.4) - 1.4, 0.6);
 
 				return FMath::Min(Within(Upper, 0.4 - At.Z, 0.3), Sole);
@@ -178,8 +179,8 @@ namespace Perihelion::PersonParts
 		const FForm Cut = [&Person](const FVector& Point) {
 			return Person.TopCut(Point);
 		};
-		const bool bIsHeavy = Person.Design.Top == ETop::Hoodie;
-		FDynamicMesh3 Sheet = FormMesher::Sheet(Form, Cut, FBox(FVector(-60.0, -24.0, Person.Hem() - 6.0), FVector(60.0, 28.0, Person.Origin.Z - 5.0)), 1.1);
+		const bool bIsHeavy = Person.GetDesign().Top == ETop::Hoodie;
+		FDynamicMesh3 Sheet = FormMesher::Sheet(Form, Cut, FBox(FVector(-60.0, -24.0, Person.Hem() - 6.0), FVector(60.0, 28.0, Person.GetOrigin().Z - 5.0)), 1.1);
 		TArray<FVector> Pattern;
 
 		for (int32 Vertex = 0; Vertex < Sheet.VertexCount(); ++Vertex)
@@ -187,12 +188,16 @@ namespace Perihelion::PersonParts
 			const FVector At = Sheet.GetVertex(Vertex);
 			// The cut is easy over the belly and the back and as wide at a shirt's hem, close on the shoulders, and
 			// gathered at a ribbed edge.
-			double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.Joints.Shoulder.Z - 26.0, Person.Joints.Shoulder.Z - 2.0, At.Z)) * (Person.Design.Top == ETop::Tank ? 0.35 : bIsHeavy ? 1.25 : 1.0) * (1.0 - 0.45 * Person.Design.Shape.Feminine);
+			double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.GetJoints().Shoulder.Z - 26.0, Person.GetJoints().Shoulder.Z - 2.0, At.Z)) *
+						   (Person.GetDesign().Top == ETop::Tank ? 0.35
+							   : bIsHeavy                        ? 1.25
+																 : 1.0) *
+						   (1.0 - 0.45 * Person.GetDesign().Shape.Feminine);
 			// The collar holds its place on the neck; a hoodie's hem and cuffs draw in.
-			const bool bIsAtCollar = At.Z > Person.Joints.Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0;
+			const bool bIsAtCollar = At.Z > Person.GetJoints().Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0;
 			// A long sleeve lies along the arm: with cloth to spare it sags at the elbow and swings out as the arm goes
 			// up.
-			Slack *= Person.OnArm(FPersonMeasures::Left(At)) > 0.0 ? (Person.Design.Top == ETop::Tee ? 0.5 : 0.1) : 1.0;
+			Slack *= Person.OnArm(FPersonMeasures::Left(At)) > 0.0 ? (Person.GetDesign().Top == ETop::Tee ? 0.5 : 0.1) : 1.0;
 			Slack = Person.TopCut(At) > -(bIsHeavy ? 5.0 : 1.6) ? (bIsAtCollar ? -0.15 : bIsHeavy ? -0.9 : Slack) : Slack;
 			Pattern.Add(At + FormMesher::Facing(Form, At) * Slack);
 		}
@@ -205,8 +210,8 @@ namespace Perihelion::PersonParts
 
 			return Point.Z < 108.0 ? FMath::Min(Flesh, Person.TrousersDistance(Point) - 0.2) : Flesh;
 		};
-		Drape::Hang(Sheet, Pattern, Body, FBox(FVector(-62.0, -32.0, 60.0), FVector(62.0, 34.0, Person.Origin.Z)),
-			{.Weight = bIsHeavy ? 0.34 : 0.17, .Stiffness = bIsHeavy ? 0.05 : 0.004, .Thickness = bIsHeavy ? 0.45 : 0.25, .Grip = 0.6, .GripFrom = Person.Joints.Shoulder.Z - 24.0, .Seconds = 1.8});
+		Drape::Hang(Sheet, Pattern, Body, FBox(FVector(-62.0, -32.0, 60.0), FVector(62.0, 34.0, Person.GetOrigin().Z)),
+			{.Weight = bIsHeavy ? 0.34 : 0.17, .Stiffness = bIsHeavy ? 0.05 : 0.004, .Thickness = bIsHeavy ? 0.45 : 0.25, .Grip = 0.6, .GripFrom = Person.GetJoints().Shoulder.Z - 24.0, .Seconds = 1.8});
 		TurnBorders(Sheet, bIsHeavy ? 0.5 : 0.25, 1.4);
 		FPersonPart& Top = Parts.Add(MoveTemp(Sheet), EPersonSurface::Clothes, EPersonRegion::Top);
 		Top.OnArms = [&Person](const FVector& Point) {
