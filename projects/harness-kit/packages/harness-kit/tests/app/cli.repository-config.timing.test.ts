@@ -16,8 +16,8 @@ const ANSWER_TIME = Duration.seconds(1);
 /**
  * The most CPU time for a line of ninety thousand characters that the `merge-target` Policy reads whole: it has no
  * limit, since it would let the merge of a line it left unread pass. Its search for `gh api` grows with the square of
- * the line, which is a flaw: 0.8 s for the line below and more than the ten seconds of the Policy's timeout from about
- * 340,000 characters on. The bound is half that timeout.
+ * the line, which is a flaw (#2850): 0.8 s for the line below and more than the ten seconds of the Policy's timeout
+ * from about 340,000 characters on. The bound is half that timeout.
  */
 const UNLIMITED_ANSWER_TIME = Duration.seconds(5);
 
