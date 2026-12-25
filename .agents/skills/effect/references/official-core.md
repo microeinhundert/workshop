@@ -134,6 +134,7 @@ Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `que
 Sources: `ai-docs/src/06_schedule/10_schedules.ts`, https://effect.website/docs/v4/scheduling/using-schedules
 
 - Building blocks: `Schedule.exponential(Duration.millis(250))`, `Schedule.spaced`, `Schedule.fixed`, `Schedule.fibonacci`, `Schedule.recurs(n)`, `Schedule.cron`, `Schedule.forever`, `Schedule.once`.
+  - `Schedule.fixed` and `Schedule.windowed` take each delay from the time of day (`now` and `elapsed` of the metadata, read in the 4.2.1 source), so a clock set back stretches one delay to almost two intervals; no code of the workspace uses either. Where a set clock must not move the delay, use `Schedule.spaced`, which sleeps the interval itself.
 - Combine: `Schedule.min([a, b])` (both must continue, longer delay; v3 `intersect`), `Schedule.max([a, b])` (either continues; v3 `union`), `Schedule.concat`.
 - Modify: `Schedule.jittered`, `Schedule.upTo({ times })`, `Schedule.while(({ input }) => …)`, `Schedule.setInputType<E>()`, `Schedule.tap`, `Schedule.addDelay`, `Schedule.modifyDelay`.
 - Use: `Effect.retry(schedule)`, `Effect.retry(($) => $(Schedule.spaced(Duration.seconds(1))).pipe(Schedule.while(…)))` for input inference, `Effect.repeat`, `Effect.schedule`, `Stream.fromEffectSchedule`.
