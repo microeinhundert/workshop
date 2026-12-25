@@ -37,6 +37,7 @@ export const compareReaches = Effect.fn('compareReaches')(function* () {
   const run = commandedRun(engine, stage, {
     commands: REACH_COMMANDS,
     placement: {
+      areFlashesSoftened: false,
       camera: Option.none(),
       isPlaying: false,
       seconds: Option.some(REACHES_START),

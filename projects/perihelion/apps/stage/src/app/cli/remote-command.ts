@@ -2,6 +2,7 @@ import { Degrees, PitchDegrees, ProgrammerChannel, Rate, StageApi, StageView, Tr
 import { Array, Console, Effect, Function, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
+import { flashesCommand } from '#src/app/cli/flashes-command.ts';
 import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
 import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
@@ -60,7 +61,7 @@ const getStateCommand = Command.make(
     webSocket: webSocketFlag,
   },
   getState,
-).pipe(Command.withDescription('Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, and where each channel’s values come from'));
+).pipe(Command.withDescription('Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, where each channel’s values come from, and how it has the flashes'));
 
 /**
  * Writes what the stage's API is as one line of JSON.
@@ -217,6 +218,6 @@ const nextActCommand = Command.make(
  * `remote`: changes and reads the running stage over Remote Control, in a lighting desk's words and units.
  */
 export const remoteCommand = Command.make('remote').pipe(
-  Command.withSubcommands([infoCommand, getApiCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, releaseCommand, getPropertyCommand]),
+  Command.withSubcommands([infoCommand, getApiCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, flashesCommand, releaseCommand, getPropertyCommand]),
   Command.withDescription('Change and read the running stage (npm run unreal:game) over Remote Control'),
 );

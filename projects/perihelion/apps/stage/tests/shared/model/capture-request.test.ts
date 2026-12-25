@@ -5,6 +5,7 @@ import { Option, Result } from 'effect';
 import { CameraUnplaced, CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
 import { capturePlacement, type CaptureRequest, captureSwitches } from '#src/shared/model/capture-request.ts';
 import { requireSequence } from '#src/shared/model/capture-sequence.ts';
+import type { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 import { type CameraFlags, requireCameraPlacement } from '#src/shared/model/stage-placement.ts';
 
 /**
@@ -24,6 +25,7 @@ const HALF_A_CAMERA: CameraFlags = {
  * A sequence of 60 frames of the moment 16.25 s, 30 a second, once the image settled for the engine's own 30 frames.
  */
 const SEQUENCE: CaptureRequest = {
+  areFlashesSoftened: false,
   camera: Option.none(),
   frames: 30,
   isPlaying: false,
@@ -40,6 +42,7 @@ const SEQUENCE: CaptureRequest = {
   }),
   settings: [],
   viewName: Option.none(),
+  warning: Option.none(),
 };
 
 describe('Capture request', () => {
@@ -90,6 +93,7 @@ describe('Capture request', () => {
       frameRate: Option.none<number>(),
       perf: Option.none<number>(),
       sequence: Option.none<number>(),
+      warning: Option.none<FlashWarningControl>(),
     };
 
     assertSuccess(requireSequence(none), Option.none());

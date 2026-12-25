@@ -4,6 +4,7 @@ import { Command, Flag, Primitive } from 'effect/cli';
 
 import { type PlacementFlags, placementFlags, stagePlacement } from '#src/app/cli/placement-flags.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { wordFlag } from '#src/app/cli/word-flag.ts';
 import { clearCaptureFiles, verifyCaptureFiles, verifySequence } from '#src/shared/api/capture-files.ts';
 import { completeRecord } from '#src/shared/api/capture-record.ts';
 import { inEngineTurn } from '#src/shared/api/engine-line.ts';
@@ -14,6 +15,7 @@ import { captureFiles, type CaptureRequest } from '#src/shared/model/capture-req
 import { FrameRate, requireSequence, sequenceFolder } from '#src/shared/model/capture-sequence.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { captureRun } from '#src/shared/model/engine-runs.ts';
+import { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
 
 /**
@@ -26,6 +28,7 @@ interface CaptureFlags extends PlacementFlags {
   readonly perf: Option.Option<number>;
   readonly resolution: Resolution;
   readonly sequence: Option.Option<number>;
+  readonly warning: Option.Option<FlashWarningControl>;
 }
 
 /**
@@ -46,6 +49,7 @@ const captureRequest = Effect.fn('captureRequest')(function* (flags: CaptureFlag
     perfSeconds: flags.perf,
     resolution: flags.resolution,
     sequence: yield* Effect.fromResult(requireSequence(flags)),
+    warning: flags.warning,
   };
 
   return request;
@@ -138,6 +142,7 @@ export const captureCommand = Command.make(
         'Also write this many frames one after the other into Saved/Agent/<name>.frames/, once the image settled: of the held moment, where only the renderer changes, or with --playing of the show from --time on. Measure them with `npm run compare:sequence -- <folder>`',
       ),
     ),
+    warning: wordFlag('warning', FlashWarningControl.literals).pipe(Flag.optional, Flag.withDescription('Show the flash warning over the stage, opened on the button that starts the show or on the choice to soften the flashes; not in a --sequence')),
   },
   capture,
 ).pipe(Command.withDescription("Capture one settled frame of the game into Saved/Agent/<name>.png, with --perf its frame times and with --sequence a run of consecutive frames, with the engine's agent capture; the verdict comes from the files it wrote"));

@@ -71,6 +71,14 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('capture shows the show with its flashes softened with --soft-flashes, and the flash warning opened on the control --warning names', () => {
+    return Effect.gen(function* () {
+      const { lines } = yield* runStage(['capture', '--time', '2.8', '--soft-flashes', '--warning', 'choice'], withCapture());
+
+      assert.include(lastLine(lines), '-PerihelionTime=2.8 -PerihelionPaused -PerihelionSoftFlashes -AgentMode -PerihelionWarning=choice -AgentCapture=front');
+    });
+  });
+
   it.effect('capture places the stage at a View and a held moment at a screen percentage', () => {
     return Effect.gen(function* () {
       const { lines } = yield* runStage(['capture', '--view', 'front-row', '--time', '16.25', '--screen-percentage', '50'], withCapture());

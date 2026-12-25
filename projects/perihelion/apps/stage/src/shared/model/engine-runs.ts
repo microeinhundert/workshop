@@ -224,12 +224,23 @@ export const mcpListRun = (engine: UnrealEngine, stage: StageLayout, call: Optio
 };
 
 /**
- * The game in a window of the given resolution, with the Remote Control servers started, which outside the editor start
- * only for `-RCWebControlEnable`.
+ * What a run of the game for a person is made from: the size of its window, and whether its viewer has been warned of
+ * the flashes already, so that the show starts without the flash warning.
  */
-export const gameRun = (engine: UnrealEngine, stage: StageLayout, resolution: Resolution): EngineRun => {
+interface GameRequest {
+  readonly isWarned: boolean;
+  readonly resolution: Resolution;
+}
+
+/**
+ * The game in a window of the given resolution, with the Remote Control servers started, which outside the editor start
+ * only for `-RCWebControlEnable`, and without the flash warning where its viewer has been warned (`-PerihelionWarned`).
+ */
+export const gameRun = (engine: UnrealEngine, stage: StageLayout, { isWarned, resolution }: GameRequest): EngineRun => {
+  const warned = isWarned ? ['-PerihelionWarned'] : [];
+
   return {
-    args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable'],
+    args: [stage.project, ...OFFLINE_SWITCHES, '-game', '-windowed', ...resolutionSwitches(resolution), '-RCWebControlEnable', ...warned],
     command: engine.editor,
     cwd: stage.root,
     deadline: Duration.infinity,

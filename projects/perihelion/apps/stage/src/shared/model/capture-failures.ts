@@ -42,8 +42,8 @@ export class CameraUnplaced extends Schema.TaggedError<
 }
 
 /**
- * A capture asks for a sequence of frames in a way it cannot give: with frame times measured beside it, or by its frame
- * rate alone.
+ * A capture asks for a sequence of frames in a way it cannot give: with frame times measured beside it, with the flash
+ * warning over it, or by its frame rate alone.
  */
 export class CaptureSequenceRefused extends Schema.TaggedError<
   CaptureSequenceRefused,

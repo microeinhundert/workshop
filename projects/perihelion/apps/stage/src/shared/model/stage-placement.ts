@@ -57,10 +57,12 @@ export const requireCameraPlacement = ({ camera, focalLength, target }: CameraFl
 /**
  * Where a run of the game holds the stage: the place it is watched from (the View of the stage's camera,
  * `PerihelionCamera`, by its `EPerihelionView` name, `Floor` where none is given, or a camera placed by hand, which the
- * frame is taken through whatever the View), the moment of the Score it starts at, held there unless it plays on, and
- * the console variables it sets for its run alone (the screen percentage it renders at among them).
+ * frame is taken through whatever the View), the moment of the Score it starts at, held there unless it plays on,
+ * whether it softens the flashes, and the console variables it sets for its run alone (the screen percentage it renders
+ * at among them).
  */
 export interface StagePlacement {
+  readonly areFlashesSoftened: boolean;
   readonly camera: Option.Option<CameraPlacement>;
   readonly isPlaying: boolean;
   readonly seconds: Option.Option<number>;
@@ -78,10 +80,10 @@ const cameraSwitches = ({ focalLength, position, target }: CameraPlacement): rea
 
 /**
  * The switches that place the stage for a run: its View, its moment and, for a moment that does not play on, the pause
- * that holds it there (`-PerihelionView=`, `-PerihelionTime=`, `-PerihelionPaused`), the console variables it sets in
- * the order given, and the camera placed by hand.
+ * that holds it there (`-PerihelionView=`, `-PerihelionTime=`, `-PerihelionPaused`), its flashes softened
+ * (`-PerihelionSoftFlashes`), the console variables it sets in the order given, and the camera placed by hand.
  */
-export const placementSwitches = ({ camera, isPlaying, seconds, settings, viewName }: StagePlacement): readonly string[] => {
+export const placementSwitches = ({ areFlashesSoftened, camera, isPlaying, seconds, settings, viewName }: StagePlacement): readonly string[] => {
   const held = Option.filter(seconds, Function.constant(!isPlaying));
 
   const placed = Option.match(camera, {
@@ -99,5 +101,7 @@ export const placementSwitches = ({ camera, isPlaying, seconds, settings, viewNa
     Option.as(held, '-PerihelionPaused'),
   ]);
 
-  return Array.flatten([stage, Array.map(settings, settingSwitch), placed]);
+  const softened = areFlashesSoftened ? ['-PerihelionSoftFlashes'] : [];
+
+  return Array.flatten([stage, softened, Array.map(settings, settingSwitch), placed]);
 };

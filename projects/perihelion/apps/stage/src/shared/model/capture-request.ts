@@ -1,6 +1,7 @@
 import { Array, Function, Option } from 'effect';
 
 import { type FrameSequence, playedInFrom, sequenceSwitches } from '#src/shared/model/capture-sequence.ts';
+import type { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 import type { Resolution } from '#src/shared/model/resolution.ts';
 import type { StagePlacement } from '#src/shared/model/stage-placement.ts';
 
@@ -8,7 +9,7 @@ import type { StagePlacement } from '#src/shared/model/stage-placement.ts';
  * What a capture records, and where it places the stage for it: its name, the resolution of its frame and, where
  * given, how many seconds of frame times it measures after the frame; how many frames the image settles for before it
  * is written, which quiets the temporal history the more there are, and, where given, the sequence of frames it writes
- * beside the settled one.
+ * beside the settled one; and, where the flash warning is to stand over the stage, the control it opens on.
  */
 export interface CaptureRequest extends StagePlacement {
   readonly frames: number;
@@ -16,6 +17,7 @@ export interface CaptureRequest extends StagePlacement {
   readonly perfSeconds: Option.Option<number>;
   readonly resolution: Resolution;
   readonly sequence: Option.Option<FrameSequence>;
+  readonly warning: Option.Option<FlashWarningControl>;
 }
 
 /**
@@ -43,11 +45,11 @@ export const capturePlacement = (request: CaptureRequest): StagePlacement => {
 
 /**
  * The switches of the capture itself: one frame settled for the frames asked (`-AgentCaptureFrames=`) and, where asked,
- * the frame times after it (`-AgentPerf=`), then the end of the run; or, for a sequence, those that write its frames
- * into the captures folder too ({@link sequenceSwitches}).
+ * the frame times after it (`-AgentPerf=`) and the flash warning in it (`-PerihelionWarning=`), then the end of the
+ * run; or, for a sequence, those that write its frames into the captures folder too ({@link sequenceSwitches}).
  */
 export const captureSwitches = (request: CaptureRequest, captures: string): readonly string[] => {
-  const { frames, isPlaying, name, perfSeconds, sequence } = request;
+  const { frames, isPlaying, name, perfSeconds, sequence, warning } = request;
 
   if (Option.isSome(sequence)) {
     return sequenceSwitches(
@@ -65,7 +67,11 @@ export const captureSwitches = (request: CaptureRequest, captures: string): read
     return `-AgentPerf=${seconds}`;
   });
 
-  return [`-AgentCapture=${name}`, `-AgentCaptureFrames=${frames}`, ...Option.toArray(perf), '-AgentCaptureExit'];
+  const shown = Option.map(warning, (control) => {
+    return `-PerihelionWarning=${control}`;
+  });
+
+  return [...Option.toArray(shown), `-AgentCapture=${name}`, `-AgentCaptureFrames=${frames}`, ...Option.toArray(perf), '-AgentCaptureExit'];
 };
 
 /**

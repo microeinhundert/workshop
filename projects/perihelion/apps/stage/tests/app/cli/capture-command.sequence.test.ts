@@ -122,6 +122,21 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('capture fails with CaptureSequenceRefused where a sequence is to show the flash warning, which the frames would lack, before anything runs', () => {
+    return Effect.gen(function* () {
+      const { lines, result } = yield* runStage(['capture', '--sequence', '60', '--warning', 'start']);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        CaptureSequenceRefused.make({
+          message: 'The frames of a sequence show the stage without the flash warning over it: capture the --warning without --sequence.',
+        }),
+      );
+      assert.deepStrictEqual(lines, []);
+    });
+  });
+
   it.effect('capture refuses a sequence of one frame, which has no change to measure, before anything runs', () => {
     return Effect.gen(function* () {
       const { lines, result } = yield* runStage(['capture', '--sequence', '1']);

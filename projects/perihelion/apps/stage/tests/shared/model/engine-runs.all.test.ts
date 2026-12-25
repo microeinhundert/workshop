@@ -31,7 +31,13 @@ const RUNS = [
   ),
   Tuple.make('compileDatabaseRun', compileDatabaseRun(STAND_IN_ENGINE, STAGE)),
   Tuple.make('editorRun', editorRun(STAND_IN_ENGINE, STAGE)),
-  Tuple.make('gameRun', gameRun(STAND_IN_ENGINE, STAGE, QHD)),
+  Tuple.make(
+    'gameRun',
+    gameRun(STAND_IN_ENGINE, STAGE, {
+      isWarned: false,
+      resolution: QHD,
+    }),
+  ),
   Tuple.make('generateRun', generateRun(STAND_IN_ENGINE, STAGE, Option.none())),
   Tuple.make('mcpListRun', mcpListRun(STAND_IN_ENGINE, STAGE, Option.none())),
   Tuple.make('mcpWaitRun', mcpWaitRun(STAND_IN_ENGINE, STAGE)),

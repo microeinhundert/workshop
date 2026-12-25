@@ -16,6 +16,7 @@ export interface PlacementFlags extends CameraFlags {
   readonly playing: boolean;
   readonly screenPercentage: Option.Option<number>;
   readonly set: readonly ConsoleSetting[];
+  readonly softFlashes: boolean;
   readonly time: Option.Option<number>;
   readonly view: Option.Option<StageView>;
 }
@@ -56,6 +57,7 @@ export const placementFlags = {
       "Set a console variable of r., sg., fx., t. or Perihelion. to a number for this run alone, as r.Lumen.Reflections.Allow=0; repeat it for more. A capture's record names them under set_cvars. The engine passes over a name it does not know and a variable marked as a cheat",
     ),
   ),
+  softFlashes: Flag.Boolean('soft-flashes').pipe(Flag.withDefault(false), Flag.withDescription('Soften the flashes to glows, as for a viewer sensitive to them, for this run alone')),
   target: schemaFlag(Primitive.String, 'target', PlanPointText).pipe(
     Flag.optional,
     Flag.withMetavar('X,Y,Z'),
@@ -74,6 +76,7 @@ export const stagePlacement = Effect.fn('stagePlacement')(function* (flags: Plac
   const settings = pipe(flags.screenPercentage, Option.map(screenPercentageSetting), Option.toArray, Array.appendAll(flags.set));
 
   const placement: StagePlacement = {
+    areFlashesSoftened: flags.softFlashes,
     camera: yield* Effect.fromResult(requireCameraPlacement(flags)),
     isPlaying: flags.playing,
     seconds: flags.time,

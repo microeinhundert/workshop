@@ -43,6 +43,7 @@ export const QHD = {
  * own 30 frames.
  */
 export const FRONT: CaptureRequest = {
+  areFlashesSoftened: false,
   camera: Option.none(),
   frames: 30,
   isPlaying: false,
@@ -53,4 +54,5 @@ export const FRONT: CaptureRequest = {
   sequence: Option.none(),
   settings: [],
   viewName: Option.none(),
+  warning: Option.none(),
 };

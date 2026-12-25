@@ -2,6 +2,7 @@ import { between, SHOW_LENGTH } from '@microeinhundert/perihelion-remote-control
 import { Duration, Function, Number, Option, Result, Schema } from 'effect';
 
 import { CaptureSequenceRefused } from '#src/shared/model/capture-failures.ts';
+import type { FlashWarningControl } from '#src/shared/model/flash-warning.ts';
 
 /**
  * Consecutive frames a capture writes: how many, and at what rate, which is how far the show moves on from one to the
@@ -13,12 +14,14 @@ export interface FrameSequence {
 }
 
 /**
- * What a command line gives of a sequence, each where given, and the seconds of frame times it asks for beside it.
+ * What a command line gives of a sequence, each where given, and what it asks for beside it: the seconds of frame times
+ * and the flash warning over the stage.
  */
 interface SequenceFlags {
   readonly frameRate: Option.Option<number>;
   readonly perf: Option.Option<number>;
   readonly sequence: Option.Option<number>;
+  readonly warning: Option.Option<FlashWarningControl>;
 }
 
 /**
@@ -33,10 +36,10 @@ export const FrameRate = Schema.Int.check(between(1, 240));
 
 /**
  * The sequence the flags ask for, none where they ask for none. Fails with `CaptureSequenceRefused` where they also
- * measure frame times, which writing every frame to disk makes long, or give a frame rate without a sequence, which
- * would be passed over in silence.
+ * measure frame times, which writing every frame to disk makes long, or show the flash warning, which the engine leaves
+ * out of a sequence's frames, or give a frame rate without a sequence, which would be passed over in silence.
  */
-export const requireSequence = ({ frameRate, perf, sequence }: SequenceFlags): Result.Result<Option.Option<FrameSequence>, CaptureSequenceRefused> => {
+export const requireSequence = ({ frameRate, perf, sequence, warning }: SequenceFlags): Result.Result<Option.Option<FrameSequence>, CaptureSequenceRefused> => {
   if (Option.isNone(sequence)) {
     if (Option.isSome(frameRate)) {
       return Result.fail(
@@ -53,6 +56,14 @@ export const requireSequence = ({ frameRate, perf, sequence }: SequenceFlags): R
     return Result.fail(
       CaptureSequenceRefused.make({
         message: 'A sequence writes every frame to disk as it renders it, so its frame times are not the show’s: measure them with --perf in a capture without --sequence.',
+      }),
+    );
+  }
+
+  if (Option.isSome(warning)) {
+    return Result.fail(
+      CaptureSequenceRefused.make({
+        message: 'The frames of a sequence show the stage without the flash warning over it: capture the --warning without --sequence.',
       }),
     );
   }

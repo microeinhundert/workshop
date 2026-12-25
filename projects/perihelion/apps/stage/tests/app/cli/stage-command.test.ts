@@ -119,6 +119,16 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('game warns its viewer of the flashes, but where --warned says that is done', () => {
+    return Effect.gen(function* () {
+      const usual = yield* runStage(['game']);
+      const warned = yield* runStage(['game', '--warned']);
+
+      assert.notInclude(lastLine(usual.lines), '-PerihelionWarned');
+      assert.include(lastLine(warned.lines), '-RCWebControlEnable -PerihelionWarned');
+    });
+  });
+
   it.effect('game runs at 1920x1080 where no resolution is asked', () => {
     return Effect.gen(function* () {
       const { lines } = yield* runStage(['game']);
