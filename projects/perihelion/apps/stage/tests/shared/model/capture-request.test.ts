@@ -83,10 +83,20 @@ describe('Capture request', () => {
     const { seconds } = capturePlacement({
       ...SEQUENCE,
       isPlaying: true,
-      seconds: Option.none(),
+      seconds: Option.some(0),
     });
 
     assertSome(seconds, 88.833333);
+  });
+
+  it('capturePlacement starts a playing sequence with no moment asked so that its first frame shows where the stage opens', () => {
+    const { seconds } = capturePlacement({
+      ...SEQUENCE,
+      isPlaying: true,
+      seconds: Option.none(),
+    });
+
+    assertSome(seconds, 1.633333);
   });
 
   it('requireSequence refuses frame times beside a sequence, and a frame rate without one', () => {
