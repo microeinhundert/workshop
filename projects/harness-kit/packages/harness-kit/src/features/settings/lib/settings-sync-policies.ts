@@ -6,9 +6,9 @@ import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claud
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import type { SettingsPlace } from '#src/features/settings/lib/settings-place.ts';
+import { configBroken } from '#src/features/settings/model/config-broken.ts';
 import { hookDrift, type SettingsFile } from '#src/features/settings/model/hook-settings.ts';
 import { permissionDrift } from '#src/features/settings/model/permission-settings.ts';
-import { configBroken } from '#src/features/settings/model/settings-failures.ts';
 import { DryRun, DryRunDrift, reportedDrift } from '#src/shared/lib/dry-run.ts';
 
 /**

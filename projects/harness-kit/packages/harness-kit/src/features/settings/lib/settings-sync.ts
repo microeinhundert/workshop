@@ -9,9 +9,10 @@ import { readSettings, type SettingsRead, writeSettings } from '#src/features/se
 import { chainedPlace } from '#src/features/settings/lib/chained-place.ts';
 import { type ConfigPlacing, ownConfigPlace, settingsFiles, settingsPlace, type SettingsPlace, type SettingsScope } from '#src/features/settings/lib/settings-place.ts';
 import { checkedDrift, printedReports, printProjectOnly, settingsDrift } from '#src/features/settings/lib/settings-sync-policies.ts';
+import { configBroken } from '#src/features/settings/model/config-broken.ts';
 import { DEFAULT_RUNTIME, type HookBin, type HookTarget, KIT_BIN, KIT_PACKAGE, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { placedPermissions, projectOnlyNotes } from '#src/features/settings/model/permission-settings.ts';
-import { configBroken, SettingsDrifted } from '#src/features/settings/model/settings-failures.ts';
+import { SettingsDrifted } from '#src/features/settings/model/settings-failures.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**

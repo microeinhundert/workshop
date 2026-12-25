@@ -4,10 +4,11 @@ import { CONFIG_FILE_NAMES, harnessConfigPathIn } from '#src/features/config/lib
 import { type ConfigPlace, ownPlace } from '#src/features/config/model/config-place.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings } from '#src/features/settings/api/settings-file.ts';
+import { configBroken } from '#src/features/settings/model/config-broken.ts';
 import { type HookTarget, pluginTarget, PROJECT_TARGET, type SettingsFile } from '#src/features/settings/model/hook-settings.ts';
 import { hookedConfig } from '#src/features/settings/model/hooked-config.ts';
 import { protectionRules } from '#src/features/settings/model/permission-settings.ts';
-import { configBroken, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
+import { SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
@@ -58,27 +59,26 @@ export const settingsScope = (plugin: Option.Option<string>, root: Option.Option
 };
 
 /**
- * A settings file, the folder it belongs to and the harness configuration it is synced with.
- */
-export interface SettingsFiles {
-  readonly configFile: string;
-  readonly file: string;
-  readonly root: string;
-}
-
-/**
  * A settings file and its configuration, with where that configuration counts as lying, the folder its hooks run the
  * kit from, and how its entries reach the kit.
  */
-export interface SettingsPlace extends SettingsFiles {
+export interface SettingsPlace {
+  readonly configFile: string;
   readonly configPlace: ConfigPlace;
+  readonly file: string;
   /**
    * The kit's protection rules, where the file holds permission rules and a sandbox: a project's
    * `.claude/settings.json` does, a plugin's `hooks/hooks.json` cannot.
    */
   readonly protection: Option.Option<readonly string[]>;
+  readonly root: string;
   readonly target: HookTarget;
 }
+
+/**
+ * A settings file, the folder it belongs to and the harness configuration it is synced with.
+ */
+type SettingsFiles = Pick<SettingsPlace, 'configFile' | 'file' | 'root'>;
 
 /**
  * The project folder `--root` names, else the repository root.

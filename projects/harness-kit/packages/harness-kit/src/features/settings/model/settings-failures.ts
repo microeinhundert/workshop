@@ -1,8 +1,5 @@
-import { type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
 import { Schema } from 'effect';
 import { CliError } from 'effect/cli';
-
-import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 
 /**
  * A settings file's hook entries do not match what the harness configuration runs: an event with an active Policy has
@@ -87,16 +84,6 @@ export class SettingsConfigBroken extends Schema.TaggedError<
     return this.message;
   }
 }
-
-/**
- * The failure for a configuration the settings cannot be synced with, or a project whose package manager the kit cannot
- * name.
- */
-export const configBroken = (failure: ConfigFailure | PackageManagerFailure) => {
-  return SettingsConfigBroken.make({
-    message: withFixLine(failure),
-  });
-};
 
 /**
  * The command line names two settings files at once: a project's folder with `--root` and a plugin's with `--plugin`.
