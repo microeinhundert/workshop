@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 
 /**
- * The few names of HLSL that a shader's text uses where the C++ compiles it too (`Shaders/StageConfettiFall.ush`), each
- * as HLSL means it: such a text is included into a namespace that uses this one.
+ * The few names of HLSL that a shader's text uses where the C++ compiles it too (`Shaders/StageConfettiFall.ush`,
+ * `Shaders/StageLayer.ush`), each as HLSL means it: such a text is included into a namespace that uses this one.
  */
 namespace Perihelion::HlslNames
 {
@@ -14,6 +14,74 @@ namespace Perihelion::HlslNames
 	 * A whole number without a sign.
 	 */
 	using uint = uint32;
+
+	/**
+	 * Two floats.
+	 */
+	struct float2
+	{
+		/**
+		 * The first.
+		 */
+		float x = 0.0f;
+
+		/**
+		 * The second.
+		 */
+		float y = 0.0f;
+
+		/**
+		 * Two zeros.
+		 */
+		float2() = default;
+
+		/**
+		 * Two numbers.
+		 */
+		float2(const double First, const double Second) : x(static_cast<float>(First)), y(static_cast<float>(Second))
+		{
+		}
+	};
+
+	/**
+	 * Adds two.
+	 */
+	inline float2 operator+(const float2& First, const float2& Second)
+	{
+		return {First.x + Second.x, First.y + Second.y};
+	}
+
+	/**
+	 * Takes one from another.
+	 */
+	inline float2 operator-(const float2& First, const float2& Second)
+	{
+		return {First.x - Second.x, First.y - Second.y};
+	}
+
+	/**
+	 * Scales one.
+	 */
+	inline float2 operator*(const double Scale, const float2& Vector)
+	{
+		return {Scale * Vector.x, Scale * Vector.y};
+	}
+
+	/**
+	 * How far two point the same way, times both lengths.
+	 */
+	inline double dot(const float2& First, const float2& Second)
+	{
+		return First.x * Second.x + First.y * Second.y;
+	}
+
+	/**
+	 * A vector's length.
+	 */
+	inline double length(const float2& Vector)
+	{
+		return FMath::Sqrt(dot(Vector, Vector));
+	}
 
 	/**
 	 * Three floats.
@@ -150,6 +218,48 @@ namespace Perihelion::HlslNames
 	inline double abs(const double Value)
 	{
 		return FMath::Abs(Value);
+	}
+
+	/**
+	 * The whole number at or below a number.
+	 */
+	inline double floor(const double Value)
+	{
+		return FMath::FloorToDouble(Value);
+	}
+
+	/**
+	 * What a number has over the whole number at or below it.
+	 */
+	inline double frac(const double Value)
+	{
+		return Value - FMath::FloorToDouble(Value);
+	}
+
+	/**
+	 * A number held between two others.
+	 */
+	inline double clamp(const double Value, const double Least, const double Most)
+	{
+		return FMath::Min(FMath::Max(Value, Least), Most);
+	}
+
+	/**
+	 * 0 at one edge and before it, 1 at the other and past it, eased between them.
+	 */
+	inline double smoothstep(const double From, const double To, const double Value)
+	{
+		const double Share = saturate((Value - From) / (To - From));
+
+		return Share * Share * (3.0 - 2.0 * Share);
+	}
+
+	/**
+	 * The angle of a point, radians, from its place up and across.
+	 */
+	inline double atan2(const double Up, const double Across)
+	{
+		return FMath::Atan2(Up, Across);
 	}
 
 	/**

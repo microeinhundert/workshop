@@ -80,6 +80,15 @@ describe('Shader findings about files', () => {
     assert.deepStrictEqual(found, [`Shaders/StageFirst.ush:3 ${UNDESCRIBED}`, `Shaders/StageSecond.ush:3 ${UNDESCRIBED}`, 'Shaders/StageThird.ush:7 include: this include stands below the description or the code: move it up, below the guard.']);
   });
 
+  it('pass a description below includes that the C++, which reads the shader too, passes over', () => {
+    const found = shaderReports({
+      'Shaders/StageBar.ush': BAR,
+      'Shaders/StageTwo.ush': '#pragma once\n\n#ifndef __cplusplus\n#include "/Project/Perihelion/StageBar.ush"\n#endif\n\n/**\n * Two bars.\n */\n\nstatic const float StageTwo = StageBarWidth;\n',
+    });
+
+    assert.deepStrictEqual(found, []);
+  });
+
   it('report an include by another path than the one the engine maps, and out of order', () => {
     const files = {
       'Shaders/StageBar.ush': BAR,

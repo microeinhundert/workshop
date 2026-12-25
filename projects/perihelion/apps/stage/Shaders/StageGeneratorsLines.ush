@@ -1,0 +1,28 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#endif
+
+/**
+ * The generators of line work: lines, chevrons, rings, frames, one bold polygon and a grid of wires. The C++, which
+ * reads this text too, knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * Rings: concentric rings that pulse out from the centre, thinning and dimming as they grow, their rims a little
+ * ragged. `First` is how fast they dim on their way out, 0 to 1.
+ */
+FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = length(Point.Place);
+	const float Spacing = Point.Aspect / float(Layer.Count);
+	const float Ragged = Layer.Distortion * (StageFractalNoise(float2(3.0 * Point.Place.x, 3.0 * Point.Place.y), Layer.Detail, Layer.Seed) - 0.5);
+	const float Along = Radius / Spacing + Ragged - Layer.Cycle;
+	const float Ring = floor(Along + 0.5);
+	const float Travelled = saturate(Radius / Point.Aspect);
+	const float HalfWidth = 0.5 * Spacing * Layer.Width * lerp(1.0, 0.45, Travelled);
+	const float Line = StageStroke((Along - Ring) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+	const float Accent = 0.35 + 0.65 * StageChance(int(Ring) - Layer.Turn, 0, Layer.Seed);
+	return StageInkOf(Line * Accent * pow(1.0 - Travelled, 3.0 * Layer.First) * smoothstep(0.0, Spacing, Radius), 1.0 - Travelled);
+}

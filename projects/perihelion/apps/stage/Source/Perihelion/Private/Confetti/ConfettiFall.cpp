@@ -1,7 +1,7 @@
 #include "ConfettiFall.h"
 
-#include "Confetti/HlslNames.h"
 #include "ConfettiCannons.h"
+#include "Stage/HlslNames.h"
 
 /**
  * The shaders' text of the fall.

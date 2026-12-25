@@ -10,9 +10,10 @@ import type { SourceText } from '#src/shared/model/source-text.ts';
 export const STANDS_APART = /^[\t ]*\r?\n[\t ]*(?:\r?\n|(?![\s\S]))/u;
 
 /**
- * The directives that may stand before the description of a file.
+ * The directives that may stand before the description of a file: its guard, its includes, and the condition round
+ * includes that the C++, which reads a shader too, passes over.
  */
-const PREAMBLE = /^#\s*(?:include|pragma)\b/u;
+const PREAMBLE = /^#\s*(?:include|pragma|ifndef\s+__cplusplus|endif)\b/u;
 
 /**
  * The offset of the first thing a file declares or runs, past its includes.
