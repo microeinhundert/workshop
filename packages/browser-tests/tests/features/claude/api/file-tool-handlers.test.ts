@@ -70,6 +70,17 @@ const danglingGitFile = Effect.fnUntraced(function* (checkout: string) {
 });
 
 /**
+ * Makes the checkout a Git repository whose `HEAD` Git cannot read, which Git then takes for no repository.
+ */
+const corruptHead = Effect.fnUntraced(function* (checkout: string) {
+  yield* git(checkout, ['init', '--quiet']);
+
+  yield* writeFiles(checkout, {
+    '.git/HEAD': 'no head\n',
+  });
+});
+
+/**
  * Calls one file tool as Claude would, with the handlers of a task over the given folders, and returns its result.
  */
 const callTool = Effect.fnUntraced(function* (
@@ -192,6 +203,10 @@ layer(NodeServices.layer)('File tools', (it) => {
   });
 
   it.effect.each([
+    {
+      breakGit: corruptHead,
+      broken: 'its `HEAD` cannot be read',
+    },
     {
       breakGit: corruptIndex,
       broken: 'its index cannot be read',

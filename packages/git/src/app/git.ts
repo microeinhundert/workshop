@@ -1,4 +1,4 @@
-export { GitFailed, GitRefused, saysNoRepository } from '#src/shared/lib/git-failures.ts';
+export { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
 
 export { type GhCall, ghRun } from '#src/shared/lib/github-cli.ts';
 
@@ -19,6 +19,7 @@ export {
   headCommit,
   ignoredPaths,
   isIgnored,
+  isUnderGitEntry,
   mergeBase,
   originUrl,
   type ProcessEnvironment,

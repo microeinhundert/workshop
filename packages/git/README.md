@@ -34,7 +34,7 @@ Every read runs with `GIT_OPTIONAL_LOCKS=0` (a `git status` never writes the ind
 
 `GitFailed` carries `args`, `folder`, a `message` (`git <args> in <folder>: <why>`) and a `reason`: effect-kit's `ProcessNotStarted`, `ProcessLost`, `ProcessSignalled` and `ProcessTimedOut`, or `GitRefused` (`exitCode`, `stderr`) for an exit code that was no answer. A caller words its own failure by matching the `reason` in one place (its own failure type, with its own `Fix:` line); retries stay with the caller.
 
-`saysNoRepository(refusal)` says whether a `GitRefused` is git's answer for a folder that lies in no repository. It is false for every other refusal (a repository of another user, a corrupt index, a `.git` file that points nowhere), so a caller that reads "no repository" as an answer fails on those. It reads git's English words: a git with translations that runs in another language gives false.
+`isUnderGitEntry(folder)` asks the file system, not git, whether the folder's real path or one above it holds a `.git` entry. A caller to whom "no repository" is an answer asks it where git refuses, since git words that refusal in the machine's language and also gives it for a repository it cannot read. It runs on `FileSystem` and `Path`, needs no deadline and fails with `PlatformError` where it cannot look. It does not follow `GIT_CEILING_DIRECTORIES`, a file system boundary or `GIT_DIR`.
 
 ### GitHub's command line
 

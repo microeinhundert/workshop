@@ -1,5 +1,5 @@
 import { folderEntries, LookupTable } from '@microeinhundert/effect-kit';
-import { gitRun, isIgnored, saysNoRepository } from '@microeinhundert/git';
+import { gitRun, isIgnored, isUnderGitEntry } from '@microeinhundert/git';
 import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -82,9 +82,9 @@ const isDependency = (relative: string, separator: string) => {
 
 /**
  * A file Claude may read: a readable path, refused when it lies in the checkout and Git ignores it, outside the
- * installed packages; local secrets such as `.dev.vars` and `.env` live there. A checkout that is no Git repository
- * ignores nothing. Where Git cannot say whether the file is ignored for another reason (a repository of another user,
- * one it cannot read), the file is refused too.
+ * installed packages; local secrets such as `.dev.vars` and `.env` live there. A checkout with no `.git` entry at or
+ * above it is no Git repository and ignores nothing. Below one, the file is also refused where Git cannot say whether
+ * it is ignored (a repository of another user, one it cannot read).
  */
 const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
   const path = yield* Path.Path;
@@ -94,15 +94,17 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     return resolved;
   }
 
-  // A checkout that is no Git repository ignores nothing: git's refusal that says so is no failure here. Any other
-  // refusal leaves open whether the file is a secret, so it refuses the read.
+  // Where git refuses, the file system says whether that matters, never git's words: with no `.git` entry there is no
+  // repository that could ignore the file. With one, it is open whether the file is a secret, so the read is refused.
   const isSecret = yield* isIgnored(resolved.root, resolved.relative, QUICK_TOOL).pipe(
-    Effect.catchReason('GitFailed', 'GitRefused', (refusal) => {
-      if (saysNoRepository(refusal)) {
-        return Effect.succeed(false);
-      }
+    Effect.catchReason('GitFailed', 'GitRefused', () => {
+      return Effect.flatMap(isUnderGitEntry(resolved.root), (inRepository) => {
+        if (inRepository) {
+          return Effect.fail(refused(`Git could not say whether ${requested} is ignored, so it is not read: an ignored file may hold local secrets.`));
+        }
 
-      return Effect.fail(refused(`Git could not say whether ${requested} is ignored, so it is not read: an ignored file may hold local secrets.`));
+        return Effect.succeed(false);
+      });
     }),
   );
 
