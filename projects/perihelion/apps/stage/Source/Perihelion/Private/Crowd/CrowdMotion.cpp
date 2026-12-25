@@ -501,6 +501,21 @@ namespace Perihelion::CrowdMotion
 				Arms.Weight = FMath::Lerp(Leaves.Weight, Takes.Weight, FMath::SmoothStep(0.0, 1.0, Share));
 			}
 		}
+
+		/**
+		 * Takes some of a person's neighbours into how far away the nearest on each track of the person's kind stands,
+		 * metres; those tracks run on from `First`.
+		 */
+		void FindNearer(const CrowdLayout::FPerson& Person, const TConstArrayView<int32> Neighbours, const TConstArrayView<CrowdLayout::FPerson> People, const TConstArrayView<int32> Tracks, const int32 First, const TArrayView<double> Nearest)
+		{
+			for (const int32 Other : Neighbours)
+			{
+				if (const int32 Among = Tracks[Other] - First; Nearest.IsValidIndex(Among))
+				{
+					Nearest[Among] = FMath::Min(Nearest[Among], FVector::Dist2D(FVector(Person.Position.X, Person.Position.Z, 0.0), FVector(People[Other].Position.X, People[Other].Position.Z, 0.0)));
+				}
+			}
+		}
 	}
 
 	bool IsFilming(const EPerihelionCrowdMotion Motion)
@@ -559,14 +574,9 @@ namespace Perihelion::CrowdMotion
 
 			for (int32 Beside = 0; Beside < 9; ++Beside)
 			{
-				const TArray<int32>* const Neighbours = Cells.Find(Cell + FIntPoint(Beside % 3 - 1, Beside / 3 - 1));
-
-				for (const int32 Other : Neighbours ? MakeArrayView(*Neighbours) : TConstArrayView<int32>())
+				if (const TArray<int32>* const Neighbours = Cells.Find(Cell + FIntPoint(Beside % 3 - 1, Beside / 3 - 1)))
 				{
-					if (const int32 Among = Tracks[Other] - First; Among >= 0 && Among < Count)
-					{
-						Nearest[Among] = FMath::Min(Nearest[Among], FVector::Dist2D(FVector(Person.Position.X, Person.Position.Z, 0.0), FVector(People[Other].Position.X, People[Other].Position.Z, 0.0)));
-					}
+					FindNearer(Person, *Neighbours, People, Tracks, First, MakeArrayView(Nearest.GetData(), Count));
 				}
 			}
 

@@ -9,6 +9,11 @@
 class AActor;
 class UPrimitiveComponent;
 
+namespace Chaos
+{
+	class FTriangleMeshImplicitObject;
+}
+
 /**
  * What of the hall stands where people do, and whether a body passes through it: the barriers, the desks, the booth, a
  * truss's foot, by the triangles of their own collision, the engine's simplified copy of each mesh within 3 mm of it.
@@ -89,6 +94,12 @@ namespace Perihelion::HallContacts
 			 */
 			FBox Bounds = FBox(ForceInit);
 		};
+
+		/**
+		 * Gathers the triangles of a mesh that stands somewhere in the world, those inside a box of the world and not
+		 * of the floor, as a piece of a name.
+		 */
+		void Gather(const FString& Piece, const Chaos::FTriangleMeshImplicitObject& Mesh, const FTransform& ToWorld, const FBox& Box);
 
 		/**
 		 * The triangles.

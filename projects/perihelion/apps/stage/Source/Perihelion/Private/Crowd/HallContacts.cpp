@@ -119,8 +119,6 @@ namespace Perihelion::HallContacts
 				continue;
 			}
 
-			const Chaos::FTriangleMeshImplicitObject& Mesh = *Setup->TriMeshGeometries[0];
-			const Chaos::FAABB3 Around = Mesh.BoundingBox();
 			const UInstancedStaticMeshComponent* const Instanced = Cast<UInstancedStaticMeshComponent>(Component);
 
 			for (int32 Instance = 0; Instance < (Instanced ? Instanced->GetInstanceCount() : 1); ++Instance)
@@ -132,46 +130,53 @@ namespace Perihelion::HallContacts
 					Instanced->GetInstanceTransform(Instance, ToWorld, true);
 				}
 
-				if (ToWorld.GetScale3D().IsNearlyZero() || !FBox(Around.Min(), Around.Max()).TransformBy(ToWorld).Intersect(Box))
+				Gather(Component->GetName(), *Setup->TriMeshGeometries[0], ToWorld, Box);
+			}
+		}
+	}
+
+	void FHall::Gather(const FString& Piece, const Chaos::FTriangleMeshImplicitObject& Mesh, const FTransform& ToWorld, const FBox& Box)
+	{
+		const Chaos::FAABB3 Around = Mesh.BoundingBox();
+
+		if (ToWorld.GetScale3D().IsNearlyZero() || !FBox(Around.Min(), Around.Max()).TransformBy(ToWorld).Intersect(Box))
+		{
+			return;
+		}
+
+		/**
+		 * Takes the triangles of one index width.
+		 */
+		const auto Take = [&](const auto& Elements) {
+			for (const auto& Element : Elements)
+			{
+				FFace Face;
+
+				for (int32 Corner = 0; Corner < 3; ++Corner)
+				{
+					Face.Corners[Corner] = ToWorld.TransformPosition(FVector(Mesh.Particles().GetX(Element[Corner])));
+				}
+
+				const FBox Bounds(Face.Corners, 3);
+
+				if (!Bounds.Intersect(Box) || IsFloor(Face.Corners))
 				{
 					continue;
 				}
 
-				/**
-				 * Takes the triangles of one index width.
-				 */
-				const auto Take = [&](const auto& Elements) {
-					for (const auto& Element : Elements)
-					{
-						FFace Face;
-
-						for (int32 Corner = 0; Corner < 3; ++Corner)
-						{
-							Face.Corners[Corner] = ToWorld.TransformPosition(FVector(Mesh.Particles().GetX(Element[Corner])));
-						}
-
-						const FBox Bounds(Face.Corners, 3);
-
-						if (!Bounds.Intersect(Box) || IsFloor(Face.Corners))
-						{
-							continue;
-						}
-
-						Face.Piece = Names.AddUnique(Component->GetName());
-						Face.Bounds = Bounds;
-						Faces.Add(Face);
-					}
-				};
-
-				if (Mesh.Elements().RequiresLargeIndices())
-				{
-					Take(Mesh.Elements().GetLargeIndexBuffer());
-				}
-				else
-				{
-					Take(Mesh.Elements().GetSmallIndexBuffer());
-				}
+				Face.Piece = Names.AddUnique(Piece);
+				Face.Bounds = Bounds;
+				Faces.Add(Face);
 			}
+		};
+
+		if (Mesh.Elements().RequiresLargeIndices())
+		{
+			Take(Mesh.Elements().GetLargeIndexBuffer());
+		}
+		else
+		{
+			Take(Mesh.Elements().GetSmallIndexBuffer());
 		}
 	}
 

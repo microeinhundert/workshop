@@ -445,6 +445,72 @@ namespace Perihelion::CrowdLayout
 		}
 
 		/**
+		 * A place for a further member of a group beside one of those already placed, the first of whom is `First`: at
+		 * a friend's distance, on whichever side is free, within the group's reach of its anchor. None where a dozen
+		 * tries find none.
+		 */
+		TOptional<FVector2D> BesideFriend(const FRandomStream& Stream, const FFloorGrid& Grid, const TArray<FPerson>& People, const int32 First, const FVector2D& Anchor, const double Spacing)
+		{
+			for (int32 Attempt = 0; Attempt < 12; ++Attempt)
+			{
+				const FVector& Friend = People[Stream.RandRange(First, People.Num() - 1)].Position;
+				const FVector2D Beside(Friend.X, Friend.Z);
+				const double Angle = Stream.FRandRange(0.0, UE_TWO_PI);
+				const FVector2D Point = Beside + Stream.FRandRange(MemberSpacingMinimum, MemberSpacingMaximum) * FVector2D(FMath::Cos(Angle), FMath::Sin(Angle));
+
+				if (FVector2D::Distance(Point, Anchor) <= GroupReach && IsStandingArea(Point) && Grid.IsFree(People, Point, Spacing, People[First].Group))
+				{
+					return Point;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Lets a new person of a group join the floor at a point, dressed and built like nobody in sight as far as
+		 * `MostChanges` of clothes reach.
+		 */
+		void Join(const FRandomStream& Stream, FFloorGrid& Grid, TArray<FPerson>& People, const FVector2D& Point, const int32 Group, const TConstArrayView<double> BodyHeights)
+		{
+			FPerson& Person = People.AddDefaulted_GetRef();
+			Person.Position = FVector(Point.X, FloorHeight(Point.Y), Point.Y);
+			Person.Group = Group;
+			bool bIsTheirOwn = false;
+
+			for (int32 Change = 0; Change < MostChanges && !bIsTheirOwn; ++Change)
+			{
+				Dress(Stream, Person);
+				bIsTheirOwn = Embody(Stream, Grid, People, Person, BodyHeights.Num());
+			}
+
+			Person.Height = FMath::Clamp(Normal(Stream, BodyHeights[Person.Body], HeightDeviation), BodyHeights[Person.Body] - 0.2, BodyHeights[Person.Body] + 0.2);
+			Person.Build = FMath::Clamp(Normal(Stream, 1.0, BuildDeviation), 0.88, 1.16);
+			Person.bHoldsPhone = Stream.GetFraction() < PhoneShare;
+			Person.Facing = Stream.GetFraction() < LookingAroundShare ? Stream.FRandRange(-180.0, 180.0) : FacingStage(Point.X, Point.Y) + Normal(Stream, 0.0, WatchingSpread);
+			Grid.Add(Person, People.Num() - 1);
+		}
+
+		/**
+		 * Turns a talking group in toward its own middle, each a little toward the stage still.
+		 */
+		void TurnInward(const FRandomStream& Stream, const TArrayView<FPerson> Members)
+		{
+			FVector2D Middle = FVector2D::ZeroVector;
+
+			for (const FPerson& Member : Members)
+			{
+				Middle += FVector2D(Member.Position.X, Member.Position.Z) / Members.Num();
+			}
+
+			for (FPerson& Member : Members)
+			{
+				const FVector2D Toward = Middle - FVector2D(Member.Position.X, Member.Position.Z);
+				Member.Facing = FMath::RadiansToDegrees(FMath::Atan2(-Toward.X, -Toward.Y)) + Stream.FRandRange(-15.0, 15.0);
+			}
+		}
+
+		/**
 		 * The density relative to the back's, before it is scaled to the crowd's count.
 		 */
 		double RelativeDensity(const double X, const double Z)
@@ -534,67 +600,35 @@ namespace Perihelion::CrowdLayout
 			}) + 1,
 				PeopleCount - People.Num());
 			const bool bIsTalking = Size > 1 && Stream.GetFraction() < TalkingGroupShare;
-			const int32 First = People.Num();
 
-			for (int32 Member = 0; Member < Size; ++Member)
+			if (!Grid.IsFree(People, Anchor, Spacing, Group))
 			{
-				// Each further member stands beside one already placed, at a friend's distance, on whichever side is
-				// free.
-				FVector2D Point = Anchor;
-				bool bIsPlaced = Member == 0 && Grid.IsFree(People, Anchor, Spacing, Group);
+				continue;
+			}
 
-				for (int32 Attempt = 0; Member > 0 && Attempt < 12 && !bIsPlaced; ++Attempt)
-				{
-					const FVector& Friend = People[Stream.RandRange(First, People.Num() - 1)].Position;
-					const FVector2D Beside(Friend.X, Friend.Z);
-					const double Angle = Stream.FRandRange(0.0, UE_TWO_PI);
-					Point = Beside + Stream.FRandRange(MemberSpacingMinimum, MemberSpacingMaximum) * FVector2D(FMath::Cos(Angle), FMath::Sin(Angle));
-					bIsPlaced = FVector2D::Distance(Point, Anchor) <= GroupReach && IsStandingArea(Point) && Grid.IsFree(People, Point, Spacing, Group);
-				}
+			const int32 First = People.Num();
+			Join(Stream, Grid, People, Anchor, Group, BodyHeights);
 
-				if (!bIsPlaced)
+			for (int32 Member = 1; Member < Size; ++Member)
+			{
+				const TOptional<FVector2D> Point = BesideFriend(Stream, Grid, People, First, Anchor, Spacing);
+
+				if (!Point)
 				{
 					break;
 				}
 
-				FPerson& Person = People.AddDefaulted_GetRef();
-				Person.Position = FVector(Point.X, FloorHeight(Point.Y), Point.Y);
-				Person.Group = Group;
-				bool bIsTheirOwn = false;
-
-				for (int32 Change = 0; Change < MostChanges && !bIsTheirOwn; ++Change)
-				{
-					Dress(Stream, Person);
-					bIsTheirOwn = Embody(Stream, Grid, People, Person, BodyHeights.Num());
-				}
-
-				Person.Height = FMath::Clamp(Normal(Stream, BodyHeights[Person.Body], HeightDeviation), BodyHeights[Person.Body] - 0.2, BodyHeights[Person.Body] + 0.2);
-				Person.Build = FMath::Clamp(Normal(Stream, 1.0, BuildDeviation), 0.88, 1.16);
-				Person.bHoldsPhone = Stream.GetFraction() < PhoneShare;
-				Person.Facing = Stream.GetFraction() < LookingAroundShare ? Stream.FRandRange(-180.0, 180.0) : FacingStage(Point.X, Point.Y) + Normal(Stream, 0.0, WatchingSpread);
-				Grid.Add(Person, People.Num() - 1);
+				Join(Stream, Grid, People, *Point, Group, BodyHeights);
 			}
 
-			// A talking group turns in toward its own middle, each a little toward the stage still.
 			const int32 Placed = People.Num() - First;
 
 			if (bIsTalking && Placed > 1)
 			{
-				FVector2D Middle = FVector2D::ZeroVector;
-
-				for (int32 Index = First; Index < People.Num(); ++Index)
-				{
-					Middle += FVector2D(People[Index].Position.X, People[Index].Position.Z) / Placed;
-				}
-
-				for (int32 Index = First; Index < People.Num(); ++Index)
-				{
-					const FVector2D Toward = Middle - FVector2D(People[Index].Position.X, People[Index].Position.Z);
-					People[Index].Facing = FMath::RadiansToDegrees(FMath::Atan2(-Toward.X, -Toward.Y)) + Stream.FRandRange(-15.0, 15.0);
-				}
+				TurnInward(Stream, MakeArrayView(People).Slice(First, Placed));
 			}
 
-			Group += Placed > 0 ? 1 : 0;
+			++Group;
 		}
 
 		return People;

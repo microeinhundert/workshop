@@ -121,6 +121,27 @@ void UPerihelionCrowdPart::EndPlay(const EEndPlayReason::Type Reason)
 
 bool UPerihelionCrowdPart::Lay()
 {
+	if (!LoadCrowd())
+	{
+		return false;
+	}
+
+	for (const FPerihelionCrowdBody& Body : Crowd->Bodies)
+	{
+		Draws.Add(DrawBody(Body.Mesh, Body.Animation, false));
+		Draws.Add(DrawBody(Body.PhoneMesh, Body.PhoneAnimation, true));
+	}
+
+	const FStandingCrowd Floor = FStandingCrowd::Of(*Crowd);
+	People = Floor.People;
+	StandPeople(Floor.Tracks);
+	PoolCloseMeshes();
+
+	return !Components.IsEmpty();
+}
+
+bool UPerihelionCrowdPart::LoadCrowd()
+{
 	Crowd = LoadObject<UPerihelionCrowd>(nullptr, *FString::Printf(TEXT("%s.%s"), *CrowdAssets::Path(CrowdAssets::Crowd), CrowdAssets::Crowd), nullptr, LOAD_NoWarn | LOAD_Quiet);
 
 	if (!Crowd || Crowd->Bodies.IsEmpty() || Crowd->Motions.Num() != PerihelionCrowdMotionCount)
@@ -130,9 +151,6 @@ bool UPerihelionCrowdPart::Lay()
 		return false;
 	}
 
-	const FStandingCrowd Floor = FStandingCrowd::Of(*Crowd);
-	People = Floor.People;
-
 	for (int32 Motion = 0; Motion < PerihelionCrowdMotionCount; ++Motion)
 	{
 		const FPerihelionCrowdMotionClip& Clip = Crowd->Clip(static_cast<EPerihelionCrowdMotion>(Motion));
@@ -140,82 +158,77 @@ bool UPerihelionCrowdPart::Lay()
 		ClipSeconds[Motion] = Clip.Clip ? Clip.Clip->GetPlayLength() : 1.0;
 	}
 
-	// One instanced mesh per body, empty-handed and with a phone, each with its own animation of its kind's tracks.
-	for (const FPerihelionCrowdBody& Body : Crowd->Bodies)
+	return true;
+}
+
+UPerihelionCrowdPart::FBodyDraw UPerihelionCrowdPart::DrawBody(USkeletalMesh* const Mesh, UAnimSequenceTransformProviderData* const Data, const bool bHoldsPhone)
+{
+	if (!Mesh || !Data)
 	{
-		for (const bool bHoldsPhone : {false, true})
+		return {};
+	}
+
+	UInstancedSkinnedMeshComponent& Component = NewPiece<UInstancedSkinnedMeshComponent>(*FString::Printf(TEXT("Crowd%s"), *Mesh->GetName()), *this);
+	Component.SetMobility(EComponentMobility::Movable);
+	Component.SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Component.SetCastShadow(true);
+	Component.bVisibleInRayTracing = bIsCrowdRayTraced != 0;
+	Component.SetVisibility(bIsCrowdShown != 0);
+	Component.bAffectDistanceFieldLighting = false;
+	Component.SetNumCustomDataFloats(PerihelionCrowdLookCount);
+	Component.SetSkinnedAssetAndUpdate(Mesh);
+
+	TArray<FText> Errors;
+	UAnimSequenceTransformProviderDataInstance* const Animation = UAnimSequenceTransformProviderBuilder::MakeBuilderFromProvider(Data)->Build(&Component, Errors);
+
+	for (const FText& Error : Errors)
+	{
+		UE_LOGFMT(LogPerihelionCrowd, Error, "The crowd's animation {Animation} does not build: {Error}", Data->GetPathName(), Error.ToString());
+	}
+
+	if (!Animation)
+	{
+		return {};
+	}
+
+	// Every layer over the body starts showing nothing, as the part's record of what it showed says.
+	for (int32 Track = 0; Track < CrowdMotion::KindTrackCount(bHoldsPhone); ++Track)
+	{
+		const int32 Allocated = Animation->AllocateTrack();
+		check(Allocated == Track);
+
+		for (int32 Layer = static_cast<int32>(CrowdAssets::ELayer::Body) + 1; Layer < CrowdAssets::LayerCount; ++Layer)
 		{
-			USkeletalMesh* const Mesh = bHoldsPhone ? Body.PhoneMesh : Body.Mesh;
-			UAnimSequenceTransformProviderData* const Data = bHoldsPhone ? Body.PhoneAnimation : Body.Animation;
-			FBodyDraw& Draw = Draws.AddDefaulted_GetRef();
-
-			if (!Mesh || !Data)
-			{
-				continue;
-			}
-
-			UInstancedSkinnedMeshComponent& Component = NewPiece<UInstancedSkinnedMeshComponent>(*FString::Printf(TEXT("Crowd%s"), *Mesh->GetName()), *this);
-			Component.SetMobility(EComponentMobility::Movable);
-			Component.SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Component.SetCastShadow(true);
-			Component.bVisibleInRayTracing = bIsCrowdRayTraced != 0;
-			Component.SetVisibility(bIsCrowdShown != 0);
-			Component.bAffectDistanceFieldLighting = false;
-			Component.SetNumCustomDataFloats(PerihelionCrowdLookCount);
-			Component.SetSkinnedAssetAndUpdate(Mesh);
-
-			TArray<FText> Errors;
-			UAnimSequenceTransformProviderDataInstance* const Animation = UAnimSequenceTransformProviderBuilder::MakeBuilderFromProvider(Data)->Build(&Component, Errors);
-
-			for (const FText& Error : Errors)
-			{
-				UE_LOGFMT(LogPerihelionCrowd, Error, "The crowd's animation {Animation} does not build: {Error}", Data->GetPathName(), Error.ToString());
-			}
-
-			if (!Animation)
-			{
-				continue;
-			}
-
-			// Every layer over the body starts showing nothing, as the part's record of what it showed says.
-			for (int32 Track = 0; Track < CrowdMotion::KindTrackCount(bHoldsPhone); ++Track)
-			{
-				const int32 Allocated = Animation->AllocateTrack();
-				check(Allocated == Track);
-
-				for (int32 Layer = static_cast<int32>(CrowdAssets::ELayer::Body) + 1; Layer < CrowdAssets::LayerCount; ++Layer)
-				{
-					Animation->SetLayerWeight(Track, Layer, 0.0f);
-				}
-			}
-
-			Component.SetTransformProvider(Animation);
-			Draw.Component = &Component;
-			Draw.Animation = Animation;
-			Draw.Pose = MakeUnique<FCrowdPose>(*Crowd, *Mesh);
-			// The cast stands on one skeleton, so one finds the bones for all.
-			Life = Life ? MoveTemp(Life) : MakeUnique<PersonLife::FLaidOver>(Mesh->GetRefSkeleton());
-			Components.Add(&Component);
-			Animations.Add(Animation);
+			Animation->SetLayerWeight(Track, Layer, 0.0f);
 		}
 	}
 
-	// Every person onto their body's mesh, on their track, wearing their look.
+	Component.SetTransformProvider(Animation);
+	Components.Add(&Component);
+	Animations.Add(Animation);
+	// The cast stands on one skeleton, so one finds the bones for all.
+	Life = Life ? MoveTemp(Life) : MakeUnique<PersonLife::FLaidOver>(Mesh->GetRefSkeleton());
+
+	return {.Component = &Component, .Animation = Animation, .Pose = MakeUnique<FCrowdPose>(*Crowd, *Mesh)};
+}
+
+void UPerihelionCrowdPart::StandPeople(const TConstArrayView<int32> Tracks)
+{
 	PhonesByTrack.SetNum(CrowdMotion::TrackCount);
 	PersonDraws.SetNum(People.Num());
 	TArray<TArray<FTransform>> Transforms;
-	TArray<TArray<int32>> Tracks;
+	TArray<TArray<int32>> KindTracks;
 	TArray<TArray<int32>> Owners;
 	Transforms.SetNum(Draws.Num());
-	Tracks.SetNum(Draws.Num());
+	KindTracks.SetNum(Draws.Num());
 	Owners.SetNum(Draws.Num());
 
 	for (int32 Index = 0; Index < People.Num(); ++Index)
 	{
 		const int32 Draw = DrawOf(People[Index]);
-		const int32 Track = Floor.Tracks[Index];
+		const int32 Track = Tracks[Index];
 		Transforms[Draw].Add(PersonTransform(Index));
-		Tracks[Draw].Add(CrowdMotion::KindIndexOf(Track));
+		KindTracks[Draw].Add(CrowdMotion::KindIndexOf(Track));
 		Owners[Draw].Add(Index);
 		PersonDraws[Index].Draw = Draw;
 		PersonDraws[Index].Track = Track;
@@ -233,7 +246,7 @@ bool UPerihelionCrowdPart::Lay()
 			continue;
 		}
 
-		const TArray<FPrimitiveInstanceId> Ids = Draws[Draw].Component->AddInstances(Transforms[Draw], Tracks[Draw], true, true);
+		const TArray<FPrimitiveInstanceId> Ids = Draws[Draw].Component->AddInstances(Transforms[Draw], KindTracks[Draw], true, true);
 
 		for (int32 Instance = 0; Instance < Ids.Num(); ++Instance)
 		{
@@ -242,9 +255,10 @@ bool UPerihelionCrowdPart::Lay()
 			Draws[Draw].Component->SetCustomData(Ids[Instance], People[Person].Look);
 		}
 	}
+}
 
-	// The pool of meshes for the people near the lens: hidden, posed only when the show or the lens moves, ticking only
-	// the frame after a pose.
+void UPerihelionCrowdPart::PoolCloseMeshes()
+{
 	for (int32 Slot = 0; Slot < CrowdLens::MaximumPeople; ++Slot)
 	{
 		UPerihelionPosedMeshComponent& Close = NewPiece<UPerihelionPosedMeshComponent>(*FString::Printf(TEXT("ClosePerson%02d"), Slot), *this);
@@ -257,8 +271,6 @@ bool UPerihelionCrowdPart::Lay()
 		ClosePeople.Add(&Close);
 		Standing[Slot] = INDEX_NONE;
 	}
-
-	return !Components.IsEmpty();
 }
 
 void UPerihelionCrowdPart::ApplySwitches()
@@ -294,71 +306,14 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 
 	for (int32 Track = 0; Track < CrowdMotion::TrackCount; ++Track)
 	{
-		const CrowdMotion::FTrackCharacter& Character = CrowdMotion::Character(Track);
-		const CrowdMotion::FTrackPose& Playing = Poses[Track] = CrowdMotion::PoseAt(Character, Seconds, Frame.Crowd);
-		const int32 Kind = CrowdMotion::KindIndexOf(Track);
-		FTrackShown& Last = Shown[Track];
+		Poses[Track] = CrowdMotion::PoseAt(CrowdMotion::Character(Track), Seconds, Frame.Crowd);
 
 		for (int32 Layer = 0; Layer < CrowdAssets::LayerCount; ++Layer)
 		{
-			const CrowdMotion::FLayerPose& Now = Playing.Layers[Layer];
-			const int32 Motion = static_cast<int32>(Now.Motion);
-			const int32 Sequence = CrowdAssets::SequenceOf(Now.Motion, Character.bIsMirrored);
-			const float Position = static_cast<float>(CrowdMotion::ClipSeconds(Now.Beat, ClipBeats[Motion], ClipSeconds[Motion]));
-			const float Weight = static_cast<float>(Now.Weight);
-			const bool bIsBody = Layer == static_cast<int32>(CrowdAssets::ELayer::Body);
-			FLayerShown& LayerShown = Last.Layers[Layer];
-
-			// The meshes of the track's kind: the bodies' empty-handed ones, or those with a phone.
-			for (int32 Draw = Character.bHoldsPhone ? 1 : 0; Draw < Draws.Num(); Draw += 2)
-			{
-				UAnimSequenceTransformProviderDataInstance* const Animation = Draws[Draw].Animation;
-
-				if (!Animation)
-				{
-					continue;
-				}
-
-				// A layer that shows nothing keeps its clip, so it costs no change of sequence; the body layer always
-				// shows, at the weight every track starts with.
-				if (bIsBody || Weight > 0.0f)
-				{
-					if (Sequence != LayerShown.Sequence)
-					{
-						Animation->SetManualData(Kind, Layer, {.SequenceIndex = Sequence, .Position = Position});
-					}
-					else
-					{
-						Animation->SetManualPosition(Kind, Layer, Position);
-					}
-				}
-
-				if (!bIsBody && Weight != LayerShown.Weight)
-				{
-					Animation->SetLayerWeight(Kind, Layer, Weight);
-				}
-			}
-
-			LayerShown = {.Sequence = bIsBody || Weight > 0.0f ? Sequence : LayerShown.Sequence, .Weight = Weight};
+			PlayLayer(Track, Layer);
 		}
 
-		const float ScreenLevel = static_cast<float>(Playing.ScreenLevel);
-
-		if (ScreenLevel != Last.ScreenLevel)
-		{
-			for (const int32 Person : PhonesByTrack[Track])
-			{
-				const FPersonDraw& Drawn = PersonDraws[Person];
-
-				// A phone of a person drawn in full is lit with their pose.
-				if (Drawn.Instance.IsValid())
-				{
-					Draws[Drawn.Draw].Component->SetCustomDataValue(Drawn.Instance, static_cast<int32>(EPerihelionCrowdLook::ScreenLevel), ScreenLevel);
-				}
-			}
-
-			Last.ScreenLevel = ScreenLevel;
-		}
+		LightScreens(Track);
 	}
 
 	if (!bHasPoses)
@@ -374,6 +329,74 @@ void UPerihelionCrowdPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 			Pose(Slot);
 		}
 	}
+}
+
+void UPerihelionCrowdPart::PlayLayer(const int32 Track, const int32 Layer)
+{
+	const CrowdMotion::FTrackCharacter& Character = CrowdMotion::Character(Track);
+	const CrowdMotion::FLayerPose& Now = Poses[Track].Layers[Layer];
+	const int32 Kind = CrowdMotion::KindIndexOf(Track);
+	const int32 Motion = static_cast<int32>(Now.Motion);
+	const int32 Sequence = CrowdAssets::SequenceOf(Now.Motion, Character.bIsMirrored);
+	const float Position = static_cast<float>(CrowdMotion::ClipSeconds(Now.Beat, ClipBeats[Motion], ClipSeconds[Motion]));
+	const float Weight = static_cast<float>(Now.Weight);
+	const bool bIsBody = Layer == static_cast<int32>(CrowdAssets::ELayer::Body);
+	FLayerShown& Last = Shown[Track].Layers[Layer];
+
+	// The meshes of the track's kind: the bodies' empty-handed ones, or those with a phone.
+	for (int32 Draw = Character.bHoldsPhone ? 1 : 0; Draw < Draws.Num(); Draw += 2)
+	{
+		UAnimSequenceTransformProviderDataInstance* const Animation = Draws[Draw].Animation;
+
+		if (!Animation)
+		{
+			continue;
+		}
+
+		// A layer that shows nothing keeps its clip, so it costs no change of sequence; the body layer always shows, at
+		// the weight every track starts with.
+		if (bIsBody || Weight > 0.0f)
+		{
+			if (Sequence != Last.Sequence)
+			{
+				Animation->SetManualData(Kind, Layer, {.SequenceIndex = Sequence, .Position = Position});
+			}
+			else
+			{
+				Animation->SetManualPosition(Kind, Layer, Position);
+			}
+		}
+
+		if (!bIsBody && Weight != Last.Weight)
+		{
+			Animation->SetLayerWeight(Kind, Layer, Weight);
+		}
+	}
+
+	Last = {.Sequence = bIsBody || Weight > 0.0f ? Sequence : Last.Sequence, .Weight = Weight};
+}
+
+void UPerihelionCrowdPart::LightScreens(const int32 Track)
+{
+	const float ScreenLevel = static_cast<float>(Poses[Track].ScreenLevel);
+
+	if (ScreenLevel == Shown[Track].ScreenLevel)
+	{
+		return;
+	}
+
+	for (const int32 Person : PhonesByTrack[Track])
+	{
+		const FPersonDraw& Drawn = PersonDraws[Person];
+
+		// A phone of a person drawn in full is lit with their pose.
+		if (Drawn.Instance.IsValid())
+		{
+			Draws[Drawn.Draw].Component->SetCustomDataValue(Drawn.Instance, static_cast<int32>(EPerihelionCrowdLook::ScreenLevel), ScreenLevel);
+		}
+	}
+
+	Shown[Track].ScreenLevel = ScreenLevel;
 }
 
 void UPerihelionCrowdPart::FindLens()

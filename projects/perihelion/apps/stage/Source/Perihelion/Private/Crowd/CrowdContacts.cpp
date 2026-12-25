@@ -216,6 +216,105 @@ namespace Perihelion::CrowdContacts
 			 */
 			FBounds All;
 		};
+
+		/**
+		 * Takes a meeting of two groups into what is known of the two: the deeper of both, the earlier of two as deep,
+		 * for as long as both lasted and seen by whoever saw either.
+		 */
+		void Join(FMeeting& Known, const FMeeting& Other)
+		{
+			const int32 Lasted = Known.Moments + Other.Moments;
+			const uint32 Seen = Known.SeenBy | Other.SeenBy;
+
+			if (Other.Depth > Known.Depth || (Other.Depth == Known.Depth && Other.Seconds < Known.Seconds))
+			{
+				Known = Other;
+			}
+
+			Known.Moments = Lasted;
+			Known.SeenBy = Seen;
+		}
+
+		/**
+		 * One thread's search through moments of the show for the people who go into each other.
+		 */
+		class FSearch
+		{
+		public:
+			/**
+			 * Searches people for what is asked; they, the bodies and the question outlive it.
+			 */
+			FSearch(const FBodies& InBodies, TConstArrayView<FStanding> InPeople, const FQuestion& InQuestion);
+
+			/**
+			 * Looks over at a moment of the show every one of the pairs whose boxes meet.
+			 */
+			void LookAt(double Seconds, TConstArrayView<FIntPoint> Pairs);
+
+			/**
+			 * The deepest meetings so far, by the pair.
+			 */
+			const TMap<FIntPoint, FPairMeetings>& Found() const
+			{
+				return Meetings;
+			}
+
+		private:
+			/**
+			 * Poses everybody at a moment, with the boxes round them.
+			 */
+			void Pose(double Seconds);
+
+			/**
+			 * Looks one pair over at the moment they are posed at, which the Views see through their eyes.
+			 */
+			void LookOver(const FIntPoint& Pair, double Seconds, TConstArrayView<FEye> Eyes);
+
+			/**
+			 * The bodies of the crowd.
+			 */
+			const FBodies& Bodies;
+
+			/**
+			 * The people.
+			 */
+			TConstArrayView<FStanding> People;
+
+			/**
+			 * What is asked.
+			 */
+			const FQuestion& Question;
+
+			/**
+			 * What poses the tracks for this thread.
+			 */
+			TUniquePtr<FCrowdPose> Poser;
+
+			/**
+			 * Every track's bones.
+			 */
+			TArray<FTransform> Poses;
+
+			/**
+			 * The bones of somebody who lives on their own.
+			 */
+			TArray<FTransform> Alive;
+
+			/**
+			 * The people's bars, as many places for each as any body has bars.
+			 */
+			TArray<FPosedVolume> Posed;
+
+			/**
+			 * The boxes round each of them.
+			 */
+			TArray<FPosed> Boxes;
+
+			/**
+			 * The deepest meetings so far, by the pair.
+			 */
+			TMap<FIntPoint, FPairMeetings> Meetings;
+		};
 	}
 
 	EGroup GroupOf(const EBodyPart Part)
@@ -300,6 +399,104 @@ namespace Perihelion::CrowdContacts
 		}
 	}
 
+	FSearch::FSearch(const FBodies& InBodies, const TConstArrayView<FStanding> InPeople, const FQuestion& InQuestion) : Bodies(InBodies), People(InPeople), Question(InQuestion), Poser(InBodies.Poser())
+	{
+		Alive.SetNum(Bodies.BoneCount());
+		Posed.SetNumUninitialized(People.Num() * Bodies.MostVolumes());
+		Boxes.SetNum(People.Num());
+	}
+
+	void FSearch::LookAt(const double Seconds, const TConstArrayView<FIntPoint> Pairs)
+	{
+		Pose(Seconds);
+		const TArray<FEye> Eyes = EyesAt(Seconds);
+
+		for (const FIntPoint& Pair : Pairs)
+		{
+			if (Boxes[Pair.X].All.Meets(Boxes[Pair.Y].All))
+			{
+				LookOver(Pair, Seconds, Eyes);
+			}
+		}
+	}
+
+	void FSearch::Pose(const double Seconds)
+	{
+		Bodies.PosesAt(*Poser, Seconds, Poses, Question.Desk);
+
+		for (int32 Index = 0; Index < People.Num(); ++Index)
+		{
+			const FStanding& Person = People[Index];
+			const TArray<FBodyVolume>& Volumes = Bodies.Volumes(Person.Body, Person.bHoldsPhone);
+			const TArrayView<FPosedVolume> Into(&Posed[Index * Bodies.MostVolumes()], Volumes.Num());
+			TConstArrayView<FTransform> Bones(&Poses[Person.Track * Bodies.BoneCount()], Bodies.BoneCount());
+
+			if (Person.Person != INDEX_NONE)
+			{
+				Bodies.PoseAlive(*Poser, Person, Seconds, Question.Desk, Alive);
+				Bones = Alive;
+			}
+
+			BodyVolumes::Pose(Volumes, Bones, Person.Placement, Into);
+			Boxes[Index] = FPosed();
+
+			for (int32 Volume = 0; Volume < Volumes.Num(); ++Volume)
+			{
+				Boxes[Index].Bundles[BundleOf(Volumes[Volume])].Add(Into[Volume]);
+				Boxes[Index].All.Add(Into[Volume]);
+			}
+		}
+	}
+
+	void FSearch::LookOver(const FIntPoint& Pair, const double Seconds, const TConstArrayView<FEye> Eyes)
+	{
+		const TArray<FBodyVolume>& FirstVolumes = Bodies.Volumes(People[Pair.X].Body, People[Pair.X].bHoldsPhone);
+		const TArray<FBodyVolume>& SecondVolumes = Bodies.Volumes(People[Pair.Y].Body, People[Pair.Y].bHoldsPhone);
+		FPairMeetings* Known = nullptr;
+		TStaticArray<bool, GroupCount * GroupCount> bMetNow(InPlace, false);
+
+		for (int32 A = 0; A < FirstVolumes.Num(); ++A)
+		{
+			const FBounds& Bundle = Boxes[Pair.X].Bundles[BundleOf(FirstVolumes[A])];
+
+			if (!Bundle.Meets(Boxes[Pair.Y].All))
+			{
+				continue;
+			}
+
+			for (int32 B = 0; B < SecondVolumes.Num(); ++B)
+			{
+				if (!Bundle.Meets(Boxes[Pair.Y].Bundles[BundleOf(SecondVolumes[B])]))
+				{
+					continue;
+				}
+
+				const FVolumeContact Contact = BodyVolumes::Contact(Posed[Pair.X * Bodies.MostVolumes() + A], Posed[Pair.Y * Bodies.MostVolumes() + B]);
+
+				if (Contact.Depth <= Question.Allowed)
+				{
+					continue;
+				}
+
+				const EGroup FirstGroup = GroupOf(FirstVolumes[A].Part);
+				const EGroup SecondGroup = GroupOf(SecondVolumes[B].Part);
+				const int32 Slot = static_cast<int32>(FirstGroup) * GroupCount + static_cast<int32>(SecondGroup);
+				Known = Known ? Known : &Meetings.FindOrAdd(Pair);
+				Join((*Known)[Slot], {.First = Pair.X,
+										 .Second = Pair.Y,
+										 .FirstGroup = FirstGroup,
+										 .SecondGroup = SecondGroup,
+										 .Depth = Contact.Depth,
+										 .Seconds = static_cast<float>(Seconds),
+										 .Moments = bMetNow[Slot] ? 0 : 1,
+										 .Where = Contact.Where,
+										 .Away = Contact.Away,
+										 .SeenBy = SeenBy(Eyes, Contact.Where, Contact.Depth)});
+				bMetNow[Slot] = true;
+			}
+		}
+	}
+
 	TArray<FMeeting> Find(const FBodies& Bodies, const TConstArrayView<FStanding> People, const FQuestion& Question)
 	{
 		const TArray<FIntPoint> Pairs = PairsOf(People);
@@ -309,130 +506,22 @@ namespace Perihelion::CrowdContacts
 		FCriticalSection Lock;
 
 		ParallelFor(FMath::DivideAndRoundUp(Moments, Batch), [&](const int32 Part) {
-			TMap<FIntPoint, FPairMeetings> Mine;
-			TArray<FPosedVolume> Posed;
-			TArray<FPosed> Boxes;
-			TArray<FTransform> Poses;
-			TArray<FTransform> Alive;
-			Alive.SetNum(Bodies.BoneCount());
-			const TUniquePtr<FCrowdPose> Poser = Bodies.Poser();
-			const int32 Stride = Bodies.MostVolumes();
-			Posed.SetNumUninitialized(People.Num() * Stride);
-			Boxes.SetNum(People.Num());
+			FSearch Search(Bodies, People, Question);
 
 			for (int32 Moment = Part * Batch; Moment < FMath::Min((Part + 1) * Batch, Moments); ++Moment)
 			{
-				const double Seconds = Question.From + static_cast<double>(Moment) / Question.MomentsPerSecond;
-				Bodies.PosesAt(*Poser, Seconds, Poses, Question.Desk);
-				const TArray<FEye> Eyes = EyesAt(Seconds);
-
-				for (int32 Index = 0; Index < People.Num(); ++Index)
-				{
-					const FStanding& Person = People[Index];
-					const TArray<FBodyVolume>& Volumes = Bodies.Volumes(Person.Body, Person.bHoldsPhone);
-					const TArrayView<FPosedVolume> Into(&Posed[Index * Stride], Volumes.Num());
-					TConstArrayView<FTransform> Bones(&Poses[Person.Track * Bodies.BoneCount()], Bodies.BoneCount());
-
-					if (Person.Person != INDEX_NONE)
-					{
-						Bodies.PoseAlive(*Poser, Person, Seconds, Question.Desk, Alive);
-						Bones = Alive;
-					}
-
-					BodyVolumes::Pose(Volumes, Bones, Person.Placement, Into);
-					Boxes[Index] = FPosed();
-
-					for (int32 Volume = 0; Volume < Volumes.Num(); ++Volume)
-					{
-						Boxes[Index].Bundles[BundleOf(Volumes[Volume])].Add(Into[Volume]);
-						Boxes[Index].All.Add(Into[Volume]);
-					}
-				}
-
-				/**
-				 * Looks two people over.
-				 */
-				const auto Look = [&](const int32 First, const int32 Second) {
-					const TArray<FBodyVolume>& FirstVolumes = Bodies.Volumes(People[First].Body, People[First].bHoldsPhone);
-					const TArray<FBodyVolume>& SecondVolumes = Bodies.Volumes(People[Second].Body, People[Second].bHoldsPhone);
-					FPairMeetings* Into = nullptr;
-					TStaticArray<bool, GroupCount * GroupCount> bMetNow(InPlace, false);
-
-					for (int32 A = 0; A < FirstVolumes.Num(); ++A)
-					{
-						const int32 Bundle = BundleOf(FirstVolumes[A]);
-
-						if (!Boxes[First].Bundles[Bundle].Meets(Boxes[Second].All))
-						{
-							continue;
-						}
-
-						for (int32 B = 0; B < SecondVolumes.Num(); ++B)
-						{
-							if (!Boxes[First].Bundles[Bundle].Meets(Boxes[Second].Bundles[BundleOf(SecondVolumes[B])]))
-							{
-								continue;
-							}
-
-							const FVolumeContact Contact = BodyVolumes::Contact(Posed[First * Stride + A], Posed[Second * Stride + B]);
-
-							if (Contact.Depth <= Question.Allowed)
-							{
-								continue;
-							}
-
-							Into = Into ? Into : &Mine.FindOrAdd(FIntPoint(First, Second));
-							const EGroup FirstGroup = GroupOf(FirstVolumes[A].Part);
-							const EGroup SecondGroup = GroupOf(SecondVolumes[B].Part);
-							const int32 Slot = static_cast<int32>(FirstGroup) * GroupCount + static_cast<int32>(SecondGroup);
-							FMeeting& Meeting = (*Into)[Slot];
-							Meeting.Moments += bMetNow[Slot] ? 0 : 1;
-							bMetNow[Slot] = true;
-							Meeting.SeenBy |= SeenBy(Eyes, Contact.Where, Contact.Depth);
-
-							if (Contact.Depth > Meeting.Depth)
-							{
-								const int32 Lasted = Meeting.Moments;
-								const uint32 Seen = Meeting.SeenBy;
-								Meeting = {.First = First,
-									.Second = Second,
-									.FirstGroup = FirstGroup,
-									.SecondGroup = SecondGroup,
-									.Depth = Contact.Depth,
-									.Seconds = static_cast<float>(Seconds),
-									.Moments = Lasted,
-									.Where = Contact.Where,
-									.Away = Contact.Away,
-									.SeenBy = Seen};
-							}
-						}
-					}
-				};
-
-				for (const FIntPoint& Pair : Pairs)
-				{
-					if (Boxes[Pair.X].All.Meets(Boxes[Pair.Y].All))
-					{
-						Look(Pair.X, Pair.Y);
-					}
-				}
+				Search.LookAt(Question.From + static_cast<double>(Moment) / Question.MomentsPerSecond, Pairs);
 			}
 
 			const FScopeLock Merging(&Lock);
 
-			for (const TPair<FIntPoint, FPairMeetings>& Pair : Mine)
+			for (const TPair<FIntPoint, FPairMeetings>& Pair : Search.Found())
 			{
-				FPairMeetings& Into = Found.FindOrAdd(Pair.Key);
+				FPairMeetings& Known = Found.FindOrAdd(Pair.Key);
 
 				for (int32 Slot = 0; Slot < GroupCount * GroupCount; ++Slot)
 				{
-					const FMeeting& From = Pair.Value[Slot];
-					const int32 Lasted = Into[Slot].Moments + From.Moments;
-					const uint32 Seen = Into[Slot].SeenBy | From.SeenBy;
-					const bool bIsDeeper = From.Depth > Into[Slot].Depth || (From.Depth == Into[Slot].Depth && From.Seconds < Into[Slot].Seconds);
-					Into[Slot] = bIsDeeper ? From : Into[Slot];
-					Into[Slot].Moments = Lasted;
-					Into[Slot].SeenBy = Seen;
+					Join(Known[Slot], Pair.Value[Slot]);
 				}
 			}
 		});

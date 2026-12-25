@@ -14,10 +14,12 @@
 #include "CrowdPart.generated.h"
 
 class ACineCameraActor;
+class UAnimSequenceTransformProviderData;
 class UAnimSequenceTransformProviderDataInstance;
 class UInstancedSkinnedMeshComponent;
 class UPerihelionCrowd;
 class UPerihelionPosedMeshComponent;
+class USkeletalMesh;
 enum class ETeleportType : uint8;
 enum class EUpdateTransformFlags : int32;
 
@@ -161,6 +163,37 @@ private:
 	 * Lays the crowd and starts its animation; false, with a warning, where the Generator has not written the crowd.
 	 */
 	bool Lay();
+
+	/**
+	 * Loads the crowd's assets; false, with a warning, where the Generator has not written them.
+	 */
+	bool LoadCrowd();
+
+	/**
+	 * Builds the instanced mesh of a body, empty-handed or with a phone, with its own animation of its kind's tracks.
+	 */
+	FBodyDraw DrawBody(USkeletalMesh* Mesh, UAnimSequenceTransformProviderData* Data, bool bHoldsPhone);
+
+	/**
+	 * Puts every person onto their body's mesh, on their track, wearing their look.
+	 */
+	void StandPeople(TConstArrayView<int32> Tracks);
+
+	/**
+	 * Builds the pool of meshes for the people near the lens: hidden, posed only when the show or the lens moves,
+	 * ticking only the frame after a pose.
+	 */
+	void PoolCloseMeshes();
+
+	/**
+	 * Plays one layer of a track's pose on the meshes of the track's kind, telling them only what changed.
+	 */
+	void PlayLayer(int32 Track, int32 Layer);
+
+	/**
+	 * Lights the screens of a track's phones as its pose has them, where that changed.
+	 */
+	void LightScreens(int32 Track);
 
 	/**
 	 * Finds the stage's camera and follows it from now on.
