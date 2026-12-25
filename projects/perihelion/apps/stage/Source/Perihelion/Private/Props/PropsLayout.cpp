@@ -265,8 +265,8 @@ namespace Perihelion::PropsLayout
 		const double Slope = (Treads[1].Y - Treads[0].Y) / (Treads[0].Z - Treads[1].Z);
 		const double FirstZ = Treads[0].Z;
 		const double FrontZ = FirstZ + 0.5 * StairTreadDepth;
-		// Beside the booth's block, short of the way onto its riser; or at the landing's back.
-		const double LastZ = bIsInner ? 0.05 : -1.95;
+		// Beside the booth's block, short of the way onto its riser; or along the landing's back edge.
+		const double LastZ = bIsInner ? 0.05 : -2.055;
 
 		/**
 		 * How high a line through the treads' front edges, raised by a height, lies at a depth.
@@ -278,16 +278,44 @@ namespace Perihelion::PropsLayout
 		// Where that line has climbed to the same height over the landing.
 		const double TurnZ = FrontZ - (BoothRiserTop - Treads[0].Y) / Slope;
 		const double KneeHeight = 0.5 * AxisHeight;
-		FStairHandrail Handrail;
-		Handrail.Rail = {FVector(X, Treads[0].Y, FirstZ), FVector(X, Along(AxisHeight, FirstZ), FirstZ), FVector(X, BoothRiserTop + AxisHeight, TurnZ), FVector(X, BoothRiserTop + AxisHeight, LastZ), FVector(X, BoothRiserTop, LastZ)};
-		Handrail.KneeRail = {FVector(X, Along(KneeHeight, FirstZ), FirstZ), FVector(X, BoothRiserTop + KneeHeight, TurnZ), FVector(X, BoothRiserTop + KneeHeight, LastZ)};
-		Handrail.Posts.Add({.Foot = FVector(X, Treads[PostTread].Y, Treads[PostTread].Z), .Top = FVector(X, Along(AxisHeight, Treads[PostTread].Z), Treads[PostTread].Z)});
-		const int32 Bays = FMath::CeilToInt32((FirstOnLanding - LastZ) / StairPostSpacing);
+		// The rails' corners over the landing, and the feet that hold them there up to the last leg's: the posts share
+		// the way from one to the next out evenly.
+		TArray<FVector> Corners = {FVector(X, BoothRiserTop, TurnZ), FVector(X, BoothRiserTop, LastZ)};
+		TArray<FVector> Feet = {FVector(X, BoothRiserTop, FirstOnLanding)};
 
-		for (int32 Bay = 0; Bay < Bays; ++Bay)
+		if (!bIsInner)
 		{
-			const double Z = FMath::Lerp(FirstOnLanding, LastZ, static_cast<double>(Bay) / Bays);
-			Handrail.Posts.Add({.Foot = FVector(X, BoothRiserTop, Z), .Top = FVector(X, BoothRiserTop + AxisHeight, Z)});
+			// Round the corner to a leg on the riser's side, 6 cm short of it. A post cannot stand in the corner's
+			// bend, so one stands before it.
+			constexpr double BeforeCorner = 0.25;
+			const double GuardX = Side * (BoothBox().Max.X + 0.06) - Stair(Side).X;
+			Corners.Add(FVector(GuardX, BoothRiserTop, LastZ));
+			Feet.Append({FVector(X, BoothRiserTop, LastZ + BeforeCorner), FVector(0.5 * (X + GuardX), BoothRiserTop, LastZ)});
+		}
+
+		Feet.Add(Corners.Last());
+		FStairHandrail Handrail;
+		Handrail.Rail = {FVector(X, Treads[0].Y, FirstZ), FVector(X, Along(AxisHeight, FirstZ), FirstZ)};
+		Handrail.KneeRail = {FVector(X, Along(KneeHeight, FirstZ), FirstZ)};
+
+		for (const FVector& Corner : Corners)
+		{
+			Handrail.Rail.Add(Corner + AxisHeight * FVector::YAxisVector);
+			Handrail.KneeRail.Add(Corner + KneeHeight * FVector::YAxisVector);
+		}
+
+		Handrail.Rail.Add(Corners.Last());
+		Handrail.Posts.Add({.Foot = FVector(X, Treads[PostTread].Y, Treads[PostTread].Z), .Top = FVector(X, Along(AxisHeight, Treads[PostTread].Z), Treads[PostTread].Z)});
+
+		for (int32 Foot = 1; Foot < Feet.Num(); ++Foot)
+		{
+			const int32 Bays = FMath::CeilToInt32(FVector::Distance(Feet[Foot - 1], Feet[Foot]) / StairPostSpacing);
+
+			for (int32 Bay = 0; Bay < Bays; ++Bay)
+			{
+				const FVector Place = FMath::Lerp(Feet[Foot - 1], Feet[Foot], static_cast<double>(Bay) / Bays);
+				Handrail.Posts.Add({.Foot = Place, .Top = Place + AxisHeight * FVector::YAxisVector});
+			}
 		}
 
 		return Handrail;

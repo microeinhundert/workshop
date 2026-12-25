@@ -237,7 +237,8 @@ namespace Perihelion::PropsLayout
 	{
 		/**
 		 * The rail: one tube from its foot on the lowest tread, up along the flight and level over the landing, to its
-		 * foot on the landing.
+		 * foot on the landing. The outer side's turns the landing's back corner and guards its back edge as far as the
+		 * booth's riser.
 		 */
 		TArray<FVector> Rail;
 

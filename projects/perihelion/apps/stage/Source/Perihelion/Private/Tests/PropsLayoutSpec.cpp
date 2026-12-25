@@ -193,12 +193,45 @@ void FPropsLayoutSpec::Define()
 				TestEqual(Name + TEXT(": the first foot's depth, the middle of that tread"), First.Z, 3.12, Millimetre);
 				TestEqual(Name + TEXT(": the last foot's height, the landing"), Last.Y, 2.5595, Millimetre);
 				TestTrue(FString::Printf(TEXT("%s: the last foot, at z %.3f, is on the landing"), *Name, Last.Z), Last.Z > -2.115 && Last.Z < 1.355);
-
-				for (const FVector& Foot : {First, Last})
-				{
-					TestTrue(FString::Printf(TEXT("%s: the foot at x %.3f is on the tread's width"), *Name, Foot.X), FMath::Abs(Foot.X) + StairRailRadius < 0.925);
-				}
+				TestTrue(FString::Printf(TEXT("%s: the first foot, at x %.3f, is on the tread's width"), *Name, First.X), FMath::Abs(First.X) + StairRailRadius < 0.925);
 			});
+		});
+
+		It(TEXT("close every edge of the landing but the way down the flight and the way onto the booth's riser"), [this]() {
+			for (const int32 Side : {-1, 1})
+			{
+				const TArray<FVector> Inner = StairHandrail(Side, true).Rail;
+				const TArray<FVector> Outer = StairHandrail(Side, false).Rail;
+				const double RailHeight = Outer[2].Y;
+				// The landing's outline from the flight round its back to the riser's side, and beside the booth's
+				// block to the riser's front.
+				const TArray<TArray<FVector2D>> Edges = {
+					{FVector2D(0.93, 1.355), FVector2D(0.93, -2.115), FVector2D(-0.895, -2.115), FVector2D(-0.895, -2.225), FVector2D(-1.13, -2.225)},
+					{FVector2D(-0.93, 1.355), FVector2D(-0.93, -0.025)},
+				};
+
+				for (const TArray<FVector2D>& Edge : Edges)
+				{
+					double Open = 0.0;
+					double LongestOpen = 0.0;
+
+					for (int32 Corner = 1; Corner < Edge.Num(); ++Corner)
+					{
+						constexpr double Step = 0.01;
+						const double Length = FVector2D::Distance(Edge[Corner - 1], Edge[Corner]);
+
+						for (double Along = 0.0; Along < Length; Along += Step)
+						{
+							const FVector2D Point = FMath::Lerp(Edge[Corner - 1], Edge[Corner], Along / Length);
+							const FVector Over(Side * Point.X, RailHeight, Point.Y);
+							Open = FMath::Min(DistanceToRuns(Inner, Over), DistanceToRuns(Outer, Over)) < 0.2 ? 0.0 : Open + Step;
+							LongestOpen = FMath::Max(LongestOpen, Open);
+						}
+					}
+
+					TestTrue(FString::Printf(TEXT("The landing of side %d, from x %.2f on: %.2f m of its edge lie open"), Side, Edge[0].X, LongestOpen), LongestOpen < 0.2);
+				}
+			}
 		});
 
 		It(TEXT("end every post on its handrail's axis, on a straight run of it"), [this]() {
@@ -274,6 +307,12 @@ void FPropsLayoutSpec::Define()
 			{
 				const double End = Stair(Side).Z + StairHandrail(Side, true).Rail.Last().Z;
 				TestTrue(FString::Printf(TEXT("The inner rail of the stair of side %d ends at z %.3f, before the riser's front"), Side, End), End - StairRailRadius > BoothBox().Max.Z);
+
+				for (const FVector& Corner : StairHandrail(Side, false).Rail)
+				{
+					const double Across = FMath::Abs(Stair(Side).X + Corner.X);
+					TestTrue(FString::Printf(TEXT("The outer rail of the stair of side %d, at x %.3f, stands clear of the riser's side"), Side, Across), Across - StairRailRadius > BoothBox().Max.X);
+				}
 			}
 		});
 	});
