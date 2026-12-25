@@ -1,4 +1,5 @@
-import { Clock, Console, Duration, Effect, type FileSystem, Function, Option, Path, pipe, type PlatformError, String } from 'effect';
+import { type Deadline, deadlineAfter, timeLeft } from '@microeinhundert/effect-kit';
+import { Console, Duration, Effect, type FileSystem, Function, Option, Path, pipe, type PlatformError, String } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
@@ -28,13 +29,12 @@ const NO_RECORD = 125;
 const NO_RUN = 2;
 
 /**
- * A run being awaited: its files, its runner's process id, and when (epoch milliseconds) the await gives up.
+ * A run being awaited: when the await gives up, the run's files and its runner's process id.
  */
 interface AwaitedRun {
+  readonly deadline: Deadline;
   readonly files: RunFiles;
-  readonly limit: Duration.Duration;
   readonly pid: number;
-  readonly until: number;
 }
 
 /**
@@ -104,15 +104,15 @@ const answerEnded = Effect.fnUntraced(function* (run: AwaitedRun) {
  * Answers that the run goes on once the await's limit has passed, else sleeps until the next look: none to look again.
  */
 const waitOrGiveUp = Effect.fnUntraced(function* (run: AwaitedRun) {
-  const now = yield* Clock.currentTimeMillis;
+  const left = yield* timeLeft(run.deadline);
 
-  if (now >= run.until) {
-    return yield* answer(`still running after ${Duration.toSeconds(run.limit)}s`, STILL_RUNNING, 'The gate run goes on: await it again with the same record.');
+  if (Duration.isZero(left)) {
+    return yield* answer(`still running after ${Duration.toSeconds(run.deadline.limit)}s`, STILL_RUNNING, 'The gate run goes on: await it again with the same record.');
   }
 
   const poll = yield* pollInterval;
 
-  return yield* Effect.sleep(Duration.min(poll, Duration.millis(run.until - now)));
+  return yield* Effect.sleep(Duration.min(poll, left));
 });
 
 /**
@@ -175,13 +175,12 @@ const awaitRun = Effect.fn('awaitRun')(function* (target: string, limit: Duratio
     }),
   );
 
-  const now = yield* Clock.currentTimeMillis;
+  const deadline = yield* deadlineAfter(limit);
 
   return yield* watch({
+    deadline,
     files,
-    limit,
     pid,
-    until: now + Duration.toMillis(limit),
   });
 });
 

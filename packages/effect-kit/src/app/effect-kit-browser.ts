@@ -1,3 +1,5 @@
+export { type Deadline, deadlineAfter, timeLeft } from '#src/shared/lib/deadline.ts';
+
 export { DigitsNumberSchema } from '#src/shared/lib/digits-number.ts';
 
 export { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';

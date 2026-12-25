@@ -1,63 +1,16 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@microeinhundert/git/testing';
 import { writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, Function, Option, pipe, Record, type Schema, String, Tuple } from 'effect';
+import { Array, Effect, Function, Option, pipe, Record, String, Tuple } from 'effect';
 
-import { bashAfter, bashBefore, formatOutcome, type FormatProject, formatProject } from '#tests/helpers/format-project.ts';
+import { A_CHANGED, editsProject, type Files, firstSentence } from '#tests/helpers/edits-project.ts';
+import { bashAfter, bashBefore, formatOutcome, type FormatProject } from '#tests/helpers/format-project.ts';
 import { commitAll } from '#tests/helpers/git-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * Files by path, each with its text.
- */
-type Files = { readonly [Path in string]: string };
-
-/**
- * The files every project starts with, committed: two tracked files and a `.gitignore` that ignores `dist/`.
- */
-const COMMITTED: Files = {
-  '.gitignore': 'dist/\n',
-  'README.md': '# Readme\n',
-  'src/a.ts': 'export const a = 1;\n',
-};
-
-/**
- * What the calls of a test write: a new text for the tracked `src/a.ts`.
- */
-const A_CHANGED: Files = {
-  'src/a.ts': 'export const a = 2;\n',
-};
 
 /**
  * What a test reads where the Policy gave no note.
  */
 const NONE = 'none';
-
-/**
- * A committed git working copy of {@link COMMITTED} whose configuration holds one `shell-edits` entry with the given
- * options.
- */
-const editsProject = Effect.fnUntraced(function* (options: Schema.Json = {}) {
-  const project = yield* formatProject(
-    {
-      policies: [
-        {
-          id: 'shell-edits',
-          options,
-          use: 'shell-edits',
-        },
-      ],
-    },
-    {
-      files: COMMITTED,
-    },
-  );
-
-  yield* git(project.root, ['init', '--quiet']);
-  yield* commitAll(project.root, 'first', '2026-01-01T10:00:00Z');
-
-  return project;
-});
 
 /**
  * Runs a Bash call of the given command that writes the given files: its `PreToolUse`, the write, its `PostToolUse`;
@@ -93,21 +46,6 @@ const notesOf = (commands: readonly string[], files: Files) => {
     {
       concurrency: 1,
     },
-  );
-};
-
-/**
- * The first sentence of a note: what the call changed and through what.
- */
-const firstSentence = (note: string) => {
-  return pipe(
-    String.indexOf(note, '. '),
-    Option.match({
-      onNone: Function.constant(note),
-      onSome: (end) => {
-        return pipe(note, String.slice(0, end));
-      },
-    }),
   );
 };
 

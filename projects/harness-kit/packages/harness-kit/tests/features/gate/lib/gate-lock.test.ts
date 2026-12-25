@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { deadlineAfter } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, Exit, FileSystem, Function, Layer, Option, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
@@ -146,10 +147,11 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
       const store = yield* temporaryDirectory({});
       const opened = yield* openStore().pipe(inGateStore(store));
       const lock = yield* lockOf(opened, store);
+      const deadline = yield* deadlineAfter(Duration.infinity);
 
       const ended = yield* withLock(
         {
-          deadline: Number.MAX_SAFE_INTEGER,
+          deadline,
           lock,
           onQueued: Function.constant(Effect.void),
           poll: Duration.millis(50),

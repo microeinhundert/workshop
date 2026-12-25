@@ -97,9 +97,9 @@ export interface GitHubScript {
    */
   readonly processes?: (line: string) => ProcessAnswer;
   /**
-   * Where the clock's time of each request sent goes, where the case records them.
+   * Where the monotonic clock's reading at each request sent goes, where the case records them.
    */
-  readonly sentAt?: Ref.Ref<readonly number[]>;
+  readonly sentAt?: Ref.Ref<readonly bigint[]>;
   /**
    * Where each command started goes, where the case records them.
    */
@@ -111,7 +111,7 @@ export interface GitHubScript {
  */
 export const overScriptedGitHub = (script: GitHubScript) => {
   return Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) {
-    const times = script.sentAt ?? (yield* Ref.make<readonly number[]>([]));
+    const times = script.sentAt ?? (yield* Ref.make<readonly bigint[]>([]));
     const started = script.started ?? (yield* Ref.make<readonly StartedProcess[]>([]));
     const client = yield* timedClient(script.fetch, times);
     const answer = script.processes ?? Function.constant(failing('command not found'));
@@ -133,9 +133,9 @@ export const overScriptedGitHub = (script: GitHubScript) => {
 
 /**
  * Runs an effect against the live GitHub service over a scripted `fetch`, in the given environment, with the file
- * system of the case's platform; the clock's time of each request sent (in milliseconds) goes to `sentAt` where given.
+ * system of the case's platform; the monotonic clock's reading at each request sent goes to `sentAt` where given.
  */
-export const overScriptedHttp = (fetch: FetchStub, env: { readonly [Name in string]: string } = JOB_ENVIRONMENT, sentAt?: Ref.Ref<readonly number[]>) => {
+export const overScriptedHttp = (fetch: FetchStub, env: { readonly [Name in string]: string } = JOB_ENVIRONMENT, sentAt?: Ref.Ref<readonly bigint[]>) => {
   if (Predicate.isUndefined(sentAt)) {
     return overScriptedGitHub({
       env,
