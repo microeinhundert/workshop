@@ -47,6 +47,11 @@ const refused = (message: string) => {
 const DEPENDENCIES = 'node_modules';
 
 /**
+ * The name of a repository's folder, or of the file that stands for it in a worktree or a submodule.
+ */
+const GIT_ENTRY = '.git';
+
+/**
  * A path Claude may name, as resolved against the readable folders.
  */
 interface ReadablePath {
@@ -97,6 +102,29 @@ const resolveReadable = Effect.fnUntraced(function* (access: FileAccess, request
 const isDependency = (relative: string, separator: string) => {
   return Array.contains(String.split(relative, separator), DEPENDENCIES);
 };
+
+/**
+ * Whether a path of the checkout is one of Git's own: a `.git`, or what lies in one, in any spelling of letter case,
+ * since a file system that does not tell them apart opens `.git` for `.GIT` and keeps the spelling it was asked for.
+ */
+const isGitFile = (relative: string, separator: string) => {
+  return pipe(String.split(relative, separator), Array.map(String.toLowerCase), Array.contains(GIT_ENTRY));
+};
+
+/**
+ * A readable path that is none of the checkout's Git files, a nested repository's and a submodule's among them: those
+ * hold credentials (`actions/checkout` keeps the job's token in `.git/config`), and Git does not call them ignored.
+ */
+const resolveOutsideGit = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
+  const path = yield* Path.Path;
+  const resolved = yield* resolveReadable(access, requested);
+
+  if (resolved.root === access.checkout && isGitFile(resolved.relative, path.sep)) {
+    return yield* refused(`${requested} is one of Git's own files (\`.git\`), which are not read, since they can hold credentials.`);
+  }
+
+  return resolved;
+});
 
 /**
  * A folder as it is, and the folder that holds anything else.
@@ -152,12 +180,12 @@ const ignoredByGit = Effect.fnUntraced(function* (access: FileAccess, resolved: 
 });
 
 /**
- * A file Claude may read: a readable path, refused when it lies in the checkout and Git ignores it, outside the
- * installed packages; local secrets such as `.dev.vars` and `.env` live there. It is refused too where Git cannot say
- * whether it is ignored (`ignoredByGit`).
+ * A file Claude may read: a readable path that is none of Git's own files, refused when it lies in the checkout and
+ * Git ignores it, outside the installed packages; local secrets such as `.dev.vars` and `.env` live there. It is
+ * refused too where Git cannot say whether it is ignored (`ignoredByGit`).
  */
 const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
-  const resolved = yield* resolveReadable(access, requested);
+  const resolved = yield* resolveOutsideGit(access, requested);
   const isSecret = yield* ignoredByGit(access, resolved, `Git could not say whether ${requested} is ignored, so it is not read: an ignored file may hold local secrets.`);
 
   if (isSecret) {
@@ -215,10 +243,10 @@ const entryName = ({ name, type }: FileSystem.DirectoryEntry) => {
 
 /**
  * Lists a folder's entries, sorted, each folder marked with a trailing slash; a symbolic link is listed by its bare
- * name, whatever it names.
+ * name, whatever it names. A `.git` folder of the checkout is named among its folder's entries and is not listed into.
  */
 const listFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
-  const { absolute } = yield* resolveReadable(access, requested);
+  const { absolute } = yield* resolveOutsideGit(access, requested);
   const entries = yield* folderEntries(absolute);
 
   return Array.sort(Array.map(entries, entryName), String.Order);
