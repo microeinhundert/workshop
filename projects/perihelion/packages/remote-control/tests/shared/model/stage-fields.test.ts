@@ -3,7 +3,7 @@ import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Option, Schema } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireColour, WireLightColour } from '#src/shared/api/stage-wire.ts';
+import { WireColour } from '#src/shared/api/stage-wire.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between } from '#src/shared/model/measure-range.ts';
 import { StageColour } from '#src/shared/model/stage-colour.ts';
@@ -103,7 +103,13 @@ describe('requireStageFields', () => {
       bIsOpen: Schema.Boolean,
       Blades: Schema.Array(Share).check(Schema.isMaxLength(4)),
       Code: Schema.String,
-      Colour: WireLightColour,
+      Colour: LightColour.pipe(
+        Schema.encodeKeys({
+          blue: 'B',
+          green: 'G',
+          red: 'R',
+        }),
+      ),
       Gel: WireColour,
       Look: Schema.Struct({
         Mode: Schema.Literals(['SlowFade', 'Cut']),

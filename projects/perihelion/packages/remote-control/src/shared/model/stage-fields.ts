@@ -317,7 +317,7 @@ const untold = ({ client, name }: NamedNodes) => {
 const requireUnion = (nodes: NamedNodes): ValueRead => {
   return Result.gen(function* () {
     const members = yield* Result.all(
-      Array.map(nodes.client.anyOf, (member) => {
+      Array.map(nodes.client.oneOf, (member) => {
         return requireClientNode(nodes.name, member);
       }),
     );

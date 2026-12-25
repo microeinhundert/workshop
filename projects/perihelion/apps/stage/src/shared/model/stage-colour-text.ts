@@ -23,6 +23,26 @@ const PresetText = PresetColour.fields.preset.pipe(
 );
 
 /**
+ * Reads a preset's name.
+ */
+const decodePreset = SchemaParser.decodeEffect(PresetText);
+
+/**
+ * Writes the name of the preset a colour follows.
+ */
+const encodePreset = SchemaParser.encodeEffect(PresetText);
+
+/**
+ * Reads a colour's channels.
+ */
+const decodeChannels = SchemaParser.decodeEffect(ColourText);
+
+/**
+ * Writes a colour's channels.
+ */
+const encodeChannels = SchemaParser.encodeEffect(ColourText);
+
+/**
  * Whether a text names a preset: every name starts with a letter, which no channel does.
  */
 const isPresetText = Schema.is(Schema.String.check(Schema.isPattern(/^[A-Za-z]/u)));
@@ -40,19 +60,19 @@ export const StageColourText = Schema.String.pipe(
   Schema.decodeTo(
     Schema.toType(StageColour),
     SchemaTransformation.transformEffect<StageColour, string>({
-      decode: (text) => {
+      decode: (text, options) => {
         if (isPresetText(text)) {
-          return SchemaParser.decodeEffect(PresetText)(text);
+          return decodePreset(text, options);
         }
 
-        return SchemaParser.decodeEffect(ColourText)(text);
+        return decodeChannels(text, options);
       },
-      encode: (colour) => {
+      encode: (colour, options) => {
         if (isPresetColour(colour)) {
-          return SchemaParser.encodeEffect(PresetText)(colour);
+          return encodePreset(colour, options);
         }
 
-        return SchemaParser.encodeEffect(ColourText)(colour);
+        return encodeChannels(colour, options);
       },
     }),
   ),

@@ -18,9 +18,11 @@ export const PresetColour = Schema.Struct({
 export type PresetColour = typeof PresetColour.Type;
 
 /**
- * A colour as every command takes one: by its own channels, or by the preset it follows.
+ * A colour as every command takes one: by its own channels, or by the preset it follows, never both.
  */
-export const StageColour = Schema.Union([LightColour, PresetColour]);
+export const StageColour = Schema.Union([LightColour, PresetColour], {
+  mode: 'oneOf',
+});
 
 /**
  * A colour as every command takes one.

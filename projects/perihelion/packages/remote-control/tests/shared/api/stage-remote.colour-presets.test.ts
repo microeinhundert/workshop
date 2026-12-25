@@ -80,6 +80,31 @@ layer(NodeServices.layer)('Stage remote colour presets', (it) => {
     });
   });
 
+  it.effect('fails with RemoteCommandInvalid, and sends nothing, where a colour gives its channels and a preset', () => {
+    return Effect.gen(function* () {
+      const { requests, result } = yield* againstRemote((stageRemote) => {
+        return Effect.flip(
+          stageRemote.setFixtures({
+            fixtures: [
+              {
+                group: 'rails',
+                parameters: {
+                  color: {
+                    ...HOUSE_RED.color,
+                    preset: PresetName.make('Accent'),
+                  },
+                },
+              },
+            ],
+          }),
+        );
+      }, programmed(false));
+
+      assert.isTrue(Predicate.isTagged(result, 'RemoteCommandInvalid'));
+      assert.lengthOf(requests, 0);
+    });
+  });
+
   it.effect('fails with RemoteCommandRefused where the stage refuses a name, which names its field', () => {
     return Effect.gen(function* () {
       const { result } = yield* againstRemote(

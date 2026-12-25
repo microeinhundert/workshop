@@ -17,7 +17,7 @@ import { ViewCommand } from '#src/shared/model/view-command.ts';
 /**
  * `FPerihelionColorValue`, a colour by its own channels.
  */
-export const WireLightColour = LightColour.pipe(
+const WireLightColour = LightColour.pipe(
   Schema.encodeKeys({
     blue: 'B',
     green: 'G',
@@ -26,16 +26,22 @@ export const WireLightColour = LightColour.pipe(
 );
 
 /**
- * `FPerihelionColor`, a colour by its own channels or by the preset it follows; the stage refuses one that gives both.
+ * `FPerihelionColor`, a colour by its own channels or by the preset it follows. One that gives both is not written, as
+ * the stage refuses it.
  */
-export const WireColour = Schema.Union([
-  WireLightColour,
-  PresetColour.pipe(
-    Schema.encodeKeys({
-      preset: 'Preset',
-    }),
-  ),
-]);
+export const WireColour = Schema.Union(
+  [
+    WireLightColour,
+    PresetColour.pipe(
+      Schema.encodeKeys({
+        preset: 'Preset',
+      }),
+    ),
+  ],
+  {
+    mode: 'oneOf',
+  },
+);
 
 /**
  * `FPerihelionColorPreset`, a colour under a name.
