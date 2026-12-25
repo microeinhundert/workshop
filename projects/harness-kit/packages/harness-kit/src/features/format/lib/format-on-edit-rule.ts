@@ -186,7 +186,8 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
   return Effect.fnUntraced(function* (input: HookInput) {
     const { root } = yield* PolicyRoot;
 
-    const written = yield* writtenSince(input, root, {
+    const written = yield* writtenSince(input, {
+      folder: root,
       policy: entry.id,
       toolUse: toolUseOf(input),
     });

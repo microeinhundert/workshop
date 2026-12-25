@@ -42,6 +42,7 @@ export const markWorkingCopy = (entry: ConstructedEntry) => {
 
     yield* takeMark(input, {
       checkout: checkout.value,
+      folder: root,
       policy: entry.id,
       time,
       toolUse: toolUseOf(input),

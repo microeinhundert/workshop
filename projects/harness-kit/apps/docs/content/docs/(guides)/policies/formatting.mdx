@@ -47,7 +47,7 @@ A generator, a script or a heredoc writes files the edit tools never see. Set `s
 - A call that runs in a linked worktree of the repository (`git worktree`) is judged there: the worktree's files are formatted, in the worktree, and what other sessions change in the main checkout meanwhile is left alone.
 - Nothing is formatted while a merge, a rebase or a cherry-pick is in progress.
 - At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted and a note names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
-- The mark is kept in the session's state, one per Policy and tool call, so `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark. Outside a git working copy nothing is marked or formatted.
+- The mark is kept in the session's state, one per Policy, folder it works in and tool call. So `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark, and a Policy limited by `stack` or `whenFile` formats in every folder a command writes in. Outside a git working copy nothing is marked or formatted.
 
 ## Turn it off
 

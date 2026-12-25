@@ -57,7 +57,8 @@ const editingLine = Effect.fnUntraced(function* (line: string, cwd: string) {
 const changedTracked = Effect.fnUntraced(function* (input: HookInput, entry: ConstructedEntry) {
   const { root } = yield* PolicyRoot;
 
-  const written = yield* writtenSince(input, root, {
+  const written = yield* writtenSince(input, {
+    folder: root,
     policy: entry.id,
     toolUse: toolUseOf(input),
   });
