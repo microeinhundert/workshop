@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { overridingFileSystem } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Layer, Option, Path, PlatformError } from 'effect';
+import { Effect, FileSystem, Layer, Option, Path, PlatformError } from 'effect';
 
 import { recordSourcesAtStart, sourceRecordPlugin, takeRecordedSources } from '#src/app/vite/source-record-plugin.ts';
 import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
-import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
  * A docs app in a folder of its own with one page: the folder of the app, the file of the page and the file its build
@@ -27,20 +27,6 @@ const appWithPage = Effect.fn('appWithPage')(function* () {
     page,
     record: path.join(directory, SOURCE_HASHES_FILE),
   };
-});
-
-/**
- * The first source of a docs app that differs from what the record holds, none when the record matches.
- */
-const changedSource = Effect.fn('changedSource')(function* (directory: string, record: string) {
-  const path = yield* Path.Path;
-
-  return yield* changedSinceBuild(
-    record,
-    Array.map(SITE_SOURCES, (source) => {
-      return path.join(directory, source);
-    }),
-  );
 });
 
 /**
@@ -74,7 +60,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       yield* fileSystem.writeFileString(page, '# Edited while the build ran');
       yield* takeRecordedSources(directory, record);
 
-      const changed = yield* changedSource(directory, record);
+      const changed = yield* changedSinceBuild(record, directory);
 
       assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
     });
@@ -87,7 +73,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       yield* recordSourcesAtStart(directory);
       yield* takeRecordedSources(directory, record);
 
-      const changed = yield* changedSource(directory, record);
+      const changed = yield* changedSinceBuild(record, directory);
 
       assert.deepStrictEqual(changed, Option.none());
     });
@@ -105,7 +91,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       yield* Effect.promise(buildStart.handler);
       yield* takeRecordedSources(directory, record);
 
-      const changed = yield* changedSource(directory, record);
+      const changed = yield* changedSinceBuild(record, directory);
 
       assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
     });
@@ -125,7 +111,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       yield* takeRecordedSources(directory, record);
       yield* fileSystem.writeFileString(page, '# As the build that broke off read it');
 
-      const changed = yield* changedSource(directory, record);
+      const changed = yield* changedSinceBuild(record, directory);
 
       assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));
     });
@@ -142,7 +128,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       yield* recordSourcesAtStart(directory);
       yield* takeRecordedSources(directory, record);
 
-      const changed = yield* changedSource(directory, record);
+      const changed = yield* changedSinceBuild(record, directory);
 
       assert.deepStrictEqual(changed, Option.none());
     });
@@ -171,7 +157,7 @@ layer(NodeServices.layer)("The record of a docs app's sources", (it) => {
       yield* Effect.promise(buildStart.handler);
       yield* takeRecordedSources(directory, record);
 
-      const changed = yield* changedSource(directory, record);
+      const changed = yield* changedSinceBuild(record, directory);
 
       assert.strictEqual(apply, 'build');
       assert.isTrue(sharedDuringBuild);

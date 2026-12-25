@@ -1,9 +1,6 @@
 import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
-/**
- * The folder React Router names a route's typings by.
- */
-const TYPINGS_FOLDER = '+types';
+import { TYPINGS_FOLDER } from '#src/shared/model/site-sources.ts';
 
 /**
  * Removes the route typings React Router wrote into a project's own sources. A project builds with the shell's app,
