@@ -5,10 +5,11 @@
 #   npm run -s check:agent            starts the check in the background and returns at once, printing its log's path
 #   npm run -s check:agent -- wait    waits for it, then prints the verdict and exits with the check's own status
 #
-# `wait` gives up after CHECK_AGENT_WAIT seconds (570 by default, inside one 600000 ms tool call) with exit 124 while
-# the check still runs: run it again. A start while a check of the same checkout runs refuses and names its log. The
-# files live outside the repository, under CHECK_AGENT_DIR (TMPDIR or /tmp by default), in a folder per checkout, so a
-# worktree's check and the main checkout's never meet.
+# `wait` gives up with exit 124 while the check still runs: run it again. It gives up after the seconds named after it
+# (`npm run -s check:agent -- wait 150`), else those of CHECK_AGENT_WAIT, else 570 (inside one 600000 ms tool call). A
+# start while a check of the same checkout runs refuses and names its log. The files live outside the repository, under
+# CHECK_AGENT_DIR (TMPDIR or /tmp by default), in a folder per checkout, so a worktree's check and the main checkout's
+# never meet.
 set -eu
 
 root="$(git rev-parse --show-toplevel)"
@@ -61,12 +62,19 @@ verdict() {
 }
 
 wait_for_check() {
+  case "$1" in
+    *[!0-9]*)
+      echo "check:agent: '$1' is not a whole number of seconds. Use: npm run -s check:agent -- wait [seconds]" >&2
+      exit 2
+      ;;
+  esac
+
   if [ ! -f "$pid_file" ]; then
     echo "check:agent: no check of $root was started. Start one with: npm run -s check:agent" >&2
     exit 2
   fi
 
-  limit="${CHECK_AGENT_WAIT:-570}"
+  limit="${1:-${CHECK_AGENT_WAIT:-570}}"
   waited=0
   while [ "$waited" -lt "$limit" ]; do
     if [ -f "$status_file" ]; then
@@ -87,7 +95,7 @@ wait_for_check() {
 
 case "${1:-start}" in
   start) start ;;
-  wait) wait_for_check ;;
+  wait) wait_for_check "${2:-}" ;;
   *)
     echo "check:agent: unknown command '$1'. Use: npm run -s check:agent [-- start|wait]" >&2
     exit 2
