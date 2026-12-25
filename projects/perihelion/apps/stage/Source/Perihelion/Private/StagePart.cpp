@@ -14,7 +14,13 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionStagePart, Log, All);
+namespace
+{
+	/**
+	 * What every part of the stage says of itself: that it built its pieces again.
+	 */
+	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionStagePart, Log, All);
+}
 
 void UPerihelionStagePart::Assemble()
 {

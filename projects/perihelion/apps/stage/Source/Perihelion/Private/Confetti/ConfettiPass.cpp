@@ -31,16 +31,16 @@
 
 DECLARE_GPU_STAT_NAMED(PerihelionConfetti, TEXT("PerihelionConfetti"));
 
-/**
- * What the confetti says of itself.
- */
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionConfetti, Log, All);
-
 namespace Perihelion
 {
 	namespace
 	{
 		using namespace ConfettiLayout;
+
+		/**
+		 * What the confetti says of itself.
+		 */
+		DEFINE_LOG_CATEGORY_STATIC(LogPerihelionConfetti, Log, All);
 
 		/**
 		 * The frames in which the map of the ground is drawn: at once, so a held moment shows its confetti soon, and

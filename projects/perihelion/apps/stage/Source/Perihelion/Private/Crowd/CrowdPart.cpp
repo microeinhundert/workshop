@@ -19,15 +19,15 @@
 #include "ShowFrame.h"
 #include "StageSpace.h"
 
-/**
- * What the crowd says of itself: who stands, who is drawn in full near the lens, and what the Generator has not
- * written.
- */
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionCrowd, Log, All);
-
 namespace
 {
 	using namespace Perihelion;
+
+	/**
+	 * What the crowd says of itself: who stands, who is drawn in full near the lens, and what the Generator has not
+	 * written.
+	 */
+	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionCrowd, Log, All);
 
 	/**
 	 * The draw a person's body and phone put them in: by body, then empty-handed and with a phone.

@@ -6,8 +6,10 @@
 #include "ShaderDirectory.h"
 #include "Stage/RemoteControlGuard.h"
 
-namespace Perihelion
+namespace
 {
+	using namespace Perihelion;
+
 	/**
 	 * The runtime module: the materials' way to the stage's HLSL, and the guard of Remote Control.
 	 */
@@ -36,4 +38,4 @@ namespace Perihelion
 	};
 }
 
-IMPLEMENT_PRIMARY_GAME_MODULE(Perihelion::FPerihelionModule, Perihelion, "Perihelion");
+IMPLEMENT_PRIMARY_GAME_MODULE(FPerihelionModule, Perihelion, "Perihelion");

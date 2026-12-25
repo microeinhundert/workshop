@@ -8,34 +8,39 @@
 
 #include "ConfettiFall.h"
 
-/**
- * Hands a pass the pieces in the picture.
- */
-class FPerihelionConfettiVertexFactoryParameters final : public FVertexFactoryShaderParameters
+namespace
 {
-	DECLARE_TYPE_LAYOUT(FPerihelionConfettiVertexFactoryParameters, NonVirtual);
-
-public:
 	/**
-	 * Finds the list in a compiled shader.
+	 * Hands a pass the pieces in the picture.
 	 */
-	void Bind(const FShaderParameterMap& ParameterMap)
+	class FPerihelionConfettiVertexFactoryParameters final : public FVertexFactoryShaderParameters
 	{
-		Shown.Bind(ParameterMap, TEXT("ConfettiShown"));
-	}
+		DECLARE_TYPE_LAYOUT(FPerihelionConfettiVertexFactoryParameters, NonVirtual);
 
-	/**
-	 * Binds it for a draw.
-	 */
-	void GetElementShaderBindings(const FSceneInterface* /*Scene*/, const FSceneView* /*View*/, const FMeshMaterialShader* /*Shader*/, const EVertexInputStreamType /*InputStreamType*/, const ERHIFeatureLevel::Type /*FeatureLevel*/,
-		const FVertexFactory* const VertexFactory, const FMeshBatchElement& /*BatchElement*/, FMeshDrawSingleShaderBindings& ShaderBindings, FVertexInputStreamArray& /*VertexStreams*/) const
-	{
-		ShaderBindings.Add(Shown, static_cast<const FPerihelionConfettiVertexFactory*>(VertexFactory)->Shown);
-	}
+	public:
+		/**
+		 * Finds the list in a compiled shader.
+		 */
+		// NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method): the engine's macros below call it by this type, as they do every vertex factory's.
+		void Bind(const FShaderParameterMap& ParameterMap)
+		{
+			Shown.Bind(ParameterMap, TEXT("ConfettiShown"));
+		}
 
-private:
-	LAYOUT_FIELD(FShaderResourceParameter, Shown);
-};
+		/**
+		 * Binds it for a draw.
+		 */
+		// NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method): the engine's macros below call it by this type, as they do every vertex factory's.
+		void GetElementShaderBindings(const FSceneInterface* /*Scene*/, const FSceneView* /*View*/, const FMeshMaterialShader* /*Shader*/, const EVertexInputStreamType /*InputStreamType*/, const ERHIFeatureLevel::Type /*FeatureLevel*/,
+			const FVertexFactory* const VertexFactory, const FMeshBatchElement& /*BatchElement*/, FMeshDrawSingleShaderBindings& ShaderBindings, FVertexInputStreamArray& /*VertexStreams*/) const
+		{
+			ShaderBindings.Add(Shown, static_cast<const FPerihelionConfettiVertexFactory*>(VertexFactory)->Shown);
+		}
+
+	private:
+		LAYOUT_FIELD(FShaderResourceParameter, Shown);
+	};
+}
 
 IMPLEMENT_TYPE_LAYOUT(FPerihelionConfettiVertexFactoryParameters);
 IMPLEMENT_VERTEX_FACTORY_PARAMETER_TYPE(FPerihelionConfettiVertexFactory, SF_Vertex, FPerihelionConfettiVertexFactoryParameters);
@@ -56,7 +61,7 @@ void FPerihelionConfettiVertexFactory::InitRHI(FRHICommandListBase& /*RHICmdList
 	None.Offset = 0;
 	None.VertexStreamUsage = EVertexStreamUsage::ManualFetch;
 	Streams.Add(None);
-	FVertexDeclarationElementList Nothing;
+	const FVertexDeclarationElementList Nothing;
 	InitDeclaration(Nothing);
 }
 

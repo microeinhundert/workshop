@@ -28,14 +28,14 @@
 #include "StageSmoke.h"
 #include "StageSpace.h"
 
-/**
- * What the smoke machines' smoke says of itself.
- */
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionSmoke, Log, All);
-
 namespace
 {
 	using namespace Perihelion;
+
+	/**
+	 * What the smoke machines' smoke says of itself.
+	 */
+	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionSmoke, Log, All);
 
 	/**
 	 * Whether the machines' smoke is shown: a switch to see and to measure the stage without it.

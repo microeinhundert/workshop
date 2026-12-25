@@ -10,12 +10,15 @@
 
 #include "StageAssets.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionShowParameters, Log, All);
-
 namespace Perihelion::ShowParameters
 {
 	namespace
 	{
+		/**
+		 * What the show's parameters say of the collection they are written to.
+		 */
+		DEFINE_LOG_CATEGORY_STATIC(LogPerihelionShowParameters, Log, All);
+
 		/**
 		 * The scalar fields the show state writes: every scalar but the held ones.
 		 */

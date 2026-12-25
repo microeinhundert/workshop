@@ -3,13 +3,13 @@
 #include "HAL/IConsoleManager.h"
 #include "Logging/StructuredLog.h"
 
-/**
- * What the effects say of the fog's history.
- */
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionFogHistory, Log, All);
-
 namespace
 {
+	/**
+	 * What the effects say of the fog's history.
+	 */
+	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionFogHistory, Log, All);
+
 	/**
 	 * How much of the light may change from one frame to the next for the haze to count as steady: a hundredth, under
 	 * what an eye tells.

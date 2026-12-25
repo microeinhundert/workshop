@@ -120,8 +120,17 @@ namespace Perihelion
  *         …
  *         return MakeValue();
  *     }
+ *
+ * The step is its file's alone, a function of a struct in an anonymous namespace: only a member may be declared in one
+ * and have its body follow outside it.
  */
 #define PERIHELION_GENERATOR_STEP(StepName, StepOrder, ...)                                                                                                                                                                                                        \
-	static TValueOrError<void, FString> PerihelionGeneratorStep##StepName(Perihelion::FGeneratorContext& Context);                                                                                                                                                 \
-	static const Perihelion::FGeneratorStepRegistrar PerihelionGeneratorStepRegistrar##StepName(TEXT(#StepName), StepOrder, TEXT(#__VA_ARGS__), &PerihelionGeneratorStep##StepName);                                                                               \
-	static TValueOrError<void, FString> PerihelionGeneratorStep##StepName(Perihelion::FGeneratorContext& Context)
+	namespace                                                                                                                                                                                                                                                      \
+	{                                                                                                                                                                                                                                                              \
+		struct FPerihelionGeneratorStep##StepName                                                                                                                                                                                                                  \
+		{                                                                                                                                                                                                                                                          \
+			static TValueOrError<void, FString> Run(Perihelion::FGeneratorContext& Context);                                                                                                                                                                       \
+		};                                                                                                                                                                                                                                                         \
+		const Perihelion::FGeneratorStepRegistrar PerihelionGeneratorStepRegistrar##StepName(TEXT(#StepName), StepOrder, TEXT(#__VA_ARGS__), &FPerihelionGeneratorStep##StepName::Run);                                                                            \
+	}                                                                                                                                                                                                                                                              \
+	TValueOrError<void, FString> FPerihelionGeneratorStep##StepName::Run(Perihelion::FGeneratorContext& Context)

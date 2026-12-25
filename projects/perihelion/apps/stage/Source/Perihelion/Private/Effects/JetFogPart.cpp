@@ -21,14 +21,14 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 
-/**
- * What the jets' fog says of itself.
- */
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionJetFog, Log, All);
-
 namespace
 {
 	using namespace Perihelion;
+
+	/**
+	 * What the jets' fog says of itself.
+	 */
+	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionJetFog, Log, All);
 
 	/**
 	 * The engine's cube, a metre across.

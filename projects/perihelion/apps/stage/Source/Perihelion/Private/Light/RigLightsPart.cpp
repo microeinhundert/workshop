@@ -28,15 +28,15 @@
 #include "StageAssets.h"
 #include "StageSpace.h"
 
-/**
- * What the rig's light says of itself: what the Generator has not written, and what of the heads' images the atlases
- * have no room for.
- */
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionLight, Log, All);
-
 namespace
 {
 	using namespace Perihelion;
+
+	/**
+	 * What the rig's light says of itself: what the Generator has not written, and what of the heads' images the
+	 * atlases have no room for.
+	 */
+	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionLight, Log, All);
 
 	/**
 	 * Whether the volumetric fog draws the heads' shafts in place of their beams, to measure the one against the other.

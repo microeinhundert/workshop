@@ -9,12 +9,15 @@
 #include "EffectDevices.h"
 #include "StageAssets.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionPlumes, Log, All);
-
 namespace Perihelion::PlumeBlock
 {
 	namespace
 	{
+		/**
+		 * What the plumes' block says of itself.
+		 */
+		DEFINE_LOG_CATEGORY_STATIC(LogPerihelionPlumes, Log, All);
+
 		/**
 		 * The puffs of a stream that are in the air, gathered: how much they hide and where, as the moments of their fog about the nozzle's axis.
 		 */

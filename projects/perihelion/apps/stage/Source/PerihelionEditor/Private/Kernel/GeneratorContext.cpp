@@ -41,6 +41,8 @@
 #include "PerihelionGenerateLog.h"
 #include "StageAssets.h"
 
+// NOLINTBEGIN(misc-use-internal-linkage): the engine's macro instantiates its own template beside each pointer, which C++ allows only outside an anonymous namespace.
+
 /**
  * A bulk data's identifier. The editor draws it at random when the bulk data first gets a payload
  * (`FEditorBulkData::UpdatePayloadImpl`) and offers no way to set it, so it is reached past its access, with the
@@ -80,6 +82,8 @@ UE_DEFINE_PRIVATE_MEMBER_PTR(TObjectPtr<USkeletalMeshDescriptionBulkData>, Perih
  * same way.
  */
 UE_DEFINE_PRIVATE_MEMBER_PTR(FGuid, PerihelionSkeletonGuid, USkeleton, Guid);
+
+// NOLINTEND(misc-use-internal-linkage)
 
 namespace Perihelion
 {

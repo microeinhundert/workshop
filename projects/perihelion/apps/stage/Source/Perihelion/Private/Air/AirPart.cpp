@@ -16,11 +16,15 @@
 #include "StageHaze.h"
 #include "StageSpace.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionAir, Log, All);
-
 namespace
 {
 	using namespace Perihelion;
+
+	/**
+	 * What the hall's air says of itself: whose height fog it takes the place of, and what the Generator has not
+	 * written.
+	 */
+	DEFINE_LOG_CATEGORY_STATIC(LogPerihelionAir, Log, All);
 
 	/**
 	 * How strongly the mist in the air shows, so the shafts can be seen and measured with it and without.
