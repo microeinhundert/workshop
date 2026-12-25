@@ -1,22 +1,7 @@
-import { Array, Boolean, Effect, Function, Option, pipe, Result, Schema, String } from 'effect';
+import { Array, Boolean, Effect, Function, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
+import { clusteredFlags, flagForms, flagOf, type FlagRounds, fromFirstValue, type ReferenceFlag, ReferenceFlagSchema } from '#src/shared/model/command-line-flag.ts';
 import { codeBlock, frontMatter, type GeneratedPage, inlineCode, mdxText, pageText, table, tableCell } from '#src/shared/model/markdown.ts';
-
-/**
- * A flag of a command, as its help shows it; `description` is empty when the flag has none.
- */
-export const ReferenceFlagSchema = Schema.Struct({
-  aliases: Schema.String.pipe(Schema.Array),
-  description: Schema.String,
-  name: Schema.String,
-  required: Schema.Boolean,
-  type: Schema.String,
-});
-
-/**
- * A flag of a command.
- */
-type ReferenceFlag = typeof ReferenceFlagSchema.Type;
 
 /**
  * A positional argument of a command, as its help shows it.
@@ -30,8 +15,8 @@ const ReferenceArgumentSchema = Schema.Struct({
 });
 
 /**
- * A command of a kit's command line: its words from the kit's name on, what it does, how it is called, its own flags
- * and arguments, and the names of its subcommands.
+ * A command of a kit's command line: its words from the kit's name on, what it does, how it is called, its arguments,
+ * its flags (its own, then those a command above it shares with it), and the names of its subcommands.
  */
 export const ReferenceCommandSchema = Schema.Struct({
   arguments: Schema.Array(ReferenceArgumentSchema),
@@ -121,7 +106,7 @@ interface CommandLinePageInput {
 
 /**
  * A kit's command-line reference page: the global flags every command takes, then every command of its `effect/cli`
- * tree, each with its own flags and arguments.
+ * tree, each with its arguments and flags.
  */
 export const commandLinePage = Effect.fn('commandLinePage')(function* ({ description, file, reference, title }: CommandLinePageInput) {
   const header = yield* frontMatter(title, description);
@@ -179,11 +164,17 @@ const isMessage = (code: string) => {
 };
 
 /**
- * The words of a command line after the launcher that runs the kit: the `$ ` prompt of a console session, then `npx`
- * with an optional `--prefix <folder>`.
+ * A word of a command line, as a shell cuts it: a quoted text and a placeholder, `<a name>`, are whole, and a `;` ends
+ * the word before it.
+ */
+const LINE_WORD = /(?<word>(?:"[^"]*"|'[^']*'|<[^<>\s][^<>]*>|[^\s;])+|;)/gu;
+
+/**
+ * The words of a command line after the launcher that runs the kit, up to a comment: the `$ ` prompt of a console
+ * session, then `npx` with an optional `--prefix <folder>`.
  */
 const commandWords = (code: string) => {
-  const words = pipe(String.trim(code), String.split(' '), Array.filter(String.isNonEmpty));
+  const words = Array.takeWhile(groupValues(code, LINE_WORD, 'word'), Predicate.not(String.startsWith('#')));
   const prompted = Array.head(words).pipe(Option.contains('$')) ? Array.drop(words, 1) : words;
 
   if (!Array.head(prompted).pipe(Option.contains('npx'))) {
@@ -209,13 +200,6 @@ const commandAt = (reference: CommandLineReference, path: readonly string[]) => 
 };
 
 /**
- * The flag a word of a command line names, without the brackets of an optional one or the value written with `=`.
- */
-const flagOf = (word: string) => {
-  return pipe(word, String.replace(/^\[/u, ''), String.replace(/[=\]].*$/u, ''));
-};
-
-/**
  * Whether a word is a long flag, `--name`, rather than the `--` that ends the flags.
  */
 const isLongFlag = (word: string) => {
@@ -223,33 +207,16 @@ const isLongFlag = (word: string) => {
 };
 
 /**
- * Every form a command line takes of a flag: its name, its aliases and, for a boolean flag, the `--no-<name>` that sets
- * it to false, which `effect/cli` reads for each one and its help lists for none. The help does not say either where a
- * flag renames that form or has none (`Flag.withNegation`, `Flag.withoutNegation`), which no flag of a kit does.
+ * Each `--flag` among the words that is a form neither of the given flags nor of a global one.
  */
-export const flagForms = ({ aliases, name, type }: ReferenceFlag): readonly string[] => {
-  const named = [`--${name}`, ...aliases];
+const unknownFlags = (reference: CommandLineReference, flags: readonly ReferenceFlag[], words: readonly string[]): readonly string[] => {
+  const known = Array.flatMap([...flags, ...reference.globalFlags], flagForms);
 
-  if (type !== 'boolean') {
-    return named;
-  }
-
-  return [...named, `--no-${name}`];
-};
-
-/**
- * What is wrong with the flags of a command line: each `--flag` its command and the global flags do not have.
- */
-const flagProblems = (reference: CommandLineReference, command: ReferenceCommand, words: readonly string[]): readonly string[] => {
-  const known = Array.flatMap([...command.flags, ...reference.globalFlags], flagForms);
-
-  const flags = Array.filterMap(words, (word) => {
+  const named = Array.filterMap(words, (word) => {
     return Result.liftPredicate(flagOf(word), isLongFlag, Function.constVoid);
   });
 
-  return Array.map(Array.difference(flags, known), (flag) => {
-    return `${Array.join(command.path, ' ')} has no flag ${flag}`;
-  });
+  return Array.difference(named, known);
 };
 
 /**
@@ -260,35 +227,93 @@ const isCommandWord = (word: string) => {
 };
 
 /**
- * What is wrong with the words of a command line below the given command: a word that names no subcommand where the
- * command has subcommands, or a flag the command does not take.
+ * The words of a command line below a command, split at its first value.
  */
-const wordProblems = (reference: CommandLineReference, command: ReferenceCommand, words: readonly string[]): readonly string[] => {
-  const next = Array.head(words);
+interface SplitWords {
+  readonly before: readonly string[];
+  readonly named: readonly string[];
+}
 
-  if (Array.isReadonlyArrayEmpty(command.subcommands) || Option.isNone(Option.filter(next, isCommandWord))) {
-    return flagProblems(reference, command, words);
-  }
+/**
+ * What is wrong with the words of a command line whose first value, the head of `named`, is no subcommand of the given
+ * command: that word, where the command has subcommands and takes no argument, and each flag the command does not take.
+ */
+const ownProblems = (reference: CommandLineReference, command: ReferenceCommand, { before, named }: SplitWords): readonly string[] => {
+  const line = Array.join(command.path, ' ');
+  const hasPlaceForCommand = Array.isReadonlyArrayNonEmpty(command.subcommands) && Array.isReadonlyArrayEmpty(command.arguments);
+  const unknown = hasPlaceForCommand ? pipe(Array.head(named), Option.filter(isCommandWord)) : Option.none();
 
-  const word = Option.getOrElse(next, Function.constant(''));
+  // The flags after an unknown command or a placeholder, `<command>`, are that one's, which nothing here knows.
+  const flags = unknownFlags(reference, command.flags, hasPlaceForCommand ? before : [...before, ...named]);
 
-  return Option.match(commandAt(reference, [...command.path, word]), {
+  return [
+    ...Array.map(flags, (flag) => {
+      return `${line} has no flag ${flag}`;
+    }),
+    ...Array.map(Option.toArray(unknown), (word) => {
+      return `${line} has no command ${word}`;
+    }),
+  ];
+};
+
+/**
+ * A command a line reached, with the flags taken out of the line before the command's own.
+ */
+interface ReachedCommand {
+  readonly command: ReferenceCommand;
+  readonly earlier: FlagRounds;
+}
+
+/**
+ * What is wrong with the words of a command line below the given command: a word in the place of a subcommand that is
+ * none, or a flag that is not taken where it stands. Before a subcommand `effect/cli` takes the global flags and those
+ * the command shares with it, which the reference lists with both, and no other of the command's.
+ */
+const wordProblems = (reference: CommandLineReference, { command, earlier }: ReachedCommand, words: readonly string[]): readonly string[] => {
+  const line = Array.join(command.path, ' ');
+  const own = Array.difference(command.flags, Array.flatten(Array.drop(earlier, 1)));
+  const named = fromFirstValue([...earlier, own], words);
+  const before = Array.dropRight(words, named.length);
+
+  const subcommand = Option.flatMap(Array.head(named), (word) => {
+    return commandAt(reference, [...command.path, word]);
+  });
+
+  return Option.match(subcommand, {
     onNone: () => {
-      return [`${Array.join(command.path, ' ')} has no command ${word}`];
+      return ownProblems(reference, command, {
+        before,
+        named,
+      });
     },
-    onSome: (subcommand) => {
-      return wordProblems(reference, subcommand, Array.drop(words, 1));
+    onSome: (found) => {
+      const shared = Array.intersection(command.flags, found.flags);
+
+      const misplaced = Array.map(unknownFlags(reference, shared, before), (flag) => {
+        return `${line} takes no flag ${flag} before a subcommand`;
+      });
+
+      const below = {
+        command: found,
+        earlier: [...earlier, Array.intersection(own, found.flags)],
+      };
+
+      return [...misplaced, ...wordProblems(reference, below, Array.drop(named, 1))];
     },
   });
 };
 
 /**
  * What is wrong with a command line of the named kit that a page writes (`<tool> …`, behind `npx` and the `$ ` prompt
- * of a console session too): each command and flag it names that the kit's command line does not have; none when the
- * code is no command line of the kit, or a message the kit prints.
+ * of a console session too): each command and long flag it names that the kit's command line does not have; none when
+ * the code is no command line of the kit, or a message the kit prints. A command joined to it by `&&`, `|` or the like
+ * is read on its own, and the words after `--`, which are arguments whatever they look like, and those after a
+ * redirection are left alone.
  */
 export const commandLineProblems = (tool: string, reference: CommandLineReference, code: string): readonly string[] => {
-  const words = commandWords(code);
+  const [words, joined] = Array.splitWhere(commandWords(code), (word) => {
+    return /^(?:&&?|\|\|?|;)$/u.test(word);
+  });
 
   if (!Array.head(words).pipe(Option.contains(tool)) || isMessage(code)) {
     return [];
@@ -299,7 +324,16 @@ export const commandLineProblems = (tool: string, reference: CommandLineReferenc
       return [`the reference has no ${tool} command`];
     },
     onSome: (root) => {
-      return wordProblems(reference, root, Array.drop(words, 1));
+      const [line] = Array.splitWhere(words, (word) => {
+        return /^(?:--|\d?>>?|<)$/u.test(word);
+      });
+
+      const reached = {
+        command: root,
+        earlier: [reference.globalFlags],
+      };
+
+      return [...wordProblems(reference, reached, pipe(line, Array.drop(1), Array.flatMap(clusteredFlags))), ...commandLineProblems(tool, reference, pipe(joined, Array.drop(1), Array.join(' ')))];
     },
   });
 };

@@ -1,5 +1,5 @@
-import { answering, ToolFailed } from '@microeinhundert/effect-kit';
-import { Array, Console, DateTime, Duration, Effect, Match, Path, pipe } from 'effect';
+import { answering, type Deadline, deadlineAfter, timeLeft, ToolFailed } from '@microeinhundert/effect-kit';
+import { Array, Console, Duration, Effect, Match, Path, pipe } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { planningFlags, planningOptions } from '#src/app/cli/planning-flags.ts';
@@ -14,7 +14,7 @@ import { checkPullRequestCheckout } from '#src/features/pull-request/api/pull-re
 import { PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
 import { prepareResultsFolder, writeManifest } from '#src/features/results/api/results-folder.ts';
 import type { CasesManifest, Manifest } from '#src/features/results/model/manifest.ts';
-import { runCases, timeLeft } from '#src/features/run/lib/plan-run.ts';
+import { runCases } from '#src/features/run/lib/plan-run.ts';
 import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
@@ -70,7 +70,7 @@ const planOf = Effect.fnUntraced(function* ({ planning, pr }: RunRequest) {
 /**
  * Plans within the run's time; a planning that is not done by the deadline fails the run.
  */
-const planWithin = Effect.fnUntraced(function* (request: RunRequest, deadline: DateTime.Utc) {
+const planWithin = Effect.fnUntraced(function* (request: RunRequest, deadline: Deadline) {
   const left = yield* timeLeft(deadline);
 
   return yield* Effect.timeoutOrElse(planOf(request), {
@@ -104,7 +104,7 @@ const authorOf = ({ planning }: RunRequest, workspace: SpecWorkspace) => {
  * Runs the cases of a plan in a fresh workspace until they are done or the deadline is reached, and returns the
  * manifest: every case that ran, then the planned cases that did not.
  */
-const executeCases = Effect.fnUntraced(function* (plan: CasesPlan, request: RunRequest, deadline: DateTime.Utc) {
+const executeCases = Effect.fnUntraced(function* (plan: CasesPlan, request: RunRequest, deadline: Deadline) {
   const workspace = yield* specWorkspace(request.planning.checkout);
 
   const ran = yield* runCases(plan.cases, {
@@ -127,7 +127,7 @@ const executeCases = Effect.fnUntraced(function* (plan: CasesPlan, request: RunR
 /**
  * Executes a plan: its cases, or nothing when the pull request has nothing to test.
  */
-const executePlan = (plan: Plan, request: RunRequest, deadline: DateTime.Utc) => {
+const executePlan = (plan: Plan, request: RunRequest, deadline: Deadline) => {
   return Match.value(plan).pipe(
     Match.discriminatorsExhaustive('kind')({
       cases: (cases) => {
@@ -174,7 +174,7 @@ const summary = (manifest: Manifest) => {
  * the results folder.
  */
 const run = Effect.fn('run')(function* (request: RunRequest) {
-  const deadline = yield* Effect.map(DateTime.now, DateTime.addDuration(Duration.minutes(request.timeLimitMinutes)));
+  const deadline = yield* deadlineAfter(Duration.minutes(request.timeLimitMinutes));
 
   yield* prepareResultsFolder(request.results);
   const plan = yield* planWithin(request, deadline);

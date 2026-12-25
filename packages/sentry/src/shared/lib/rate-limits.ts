@@ -8,9 +8,9 @@ import { type SentryDataCategory, SentryDataCategorySchema } from '#src/shared/l
 type RateLimitKey = 'all' | SentryDataCategory;
 
 /**
- * Until when, in milliseconds since the epoch, Sentry refuses each category.
+ * Until when, on the monotonic clock ({@link RateLimitResponse}), Sentry refuses each category.
  */
-export type RateLimits = { readonly [Key in RateLimitKey]?: number };
+export type RateLimits = { readonly [Key in RateLimitKey]?: Duration.Duration };
 
 /**
  * The limits before Sentry has answered.
@@ -23,13 +23,6 @@ export const NO_RATE_LIMITS: RateLimits = {};
 const DEFAULT_RETRY_AFTER = Duration.seconds(60);
 
 /**
- * The milliseconds of the default wait, for a limit Sentry does not time.
- */
-const defaultRetryAfterMillis = () => {
-  return Duration.toMillis(DEFAULT_RETRY_AFTER);
-};
-
-/**
  * The status Sentry answers a request with once it refuses it for a limit.
  */
 const TOO_MANY_REQUESTS = 429;
@@ -40,10 +33,17 @@ const TOO_MANY_REQUESTS = 429;
 const DIGITS = /^\d+$/u;
 
 /**
- * What a response says about the limits.
+ * What a response says about the limits, and when it arrived.
  */
 interface RateLimitResponse {
-  readonly now: number;
+  /**
+   * The time of day, which a `Retry-After` that names a date is read against.
+   */
+  readonly date: DateTime.Utc;
+  /**
+   * The monotonic clock's reading, which the limits are counted from.
+   */
+  readonly now: Duration.Duration;
   readonly rateLimits: Option.Option<string>;
   readonly retryAfter: Option.Option<string>;
   readonly status: number;
@@ -55,53 +55,51 @@ interface RateLimitResponse {
 const isKnownCategory = Schema.is(SentryDataCategorySchema);
 
 /**
- * The milliseconds of a number of seconds, or the default when the text is no number.
+ * The time a number of seconds lasts, or the default when the text is no number.
  */
-const millisOfSeconds = (seconds: string) => {
+const waitOfSeconds = (seconds: string) => {
   return pipe(
     Option.some(String.trim(seconds)),
     Option.filter((trimmed) => {
       return DIGITS.test(trimmed);
     }),
     Option.flatMap(Number.parse),
-    Option.map((value) => {
-      return Duration.toMillis(Duration.seconds(value));
-    }),
-    Option.getOrElse(defaultRetryAfterMillis),
+    Option.map(Duration.seconds),
+    Option.getOrElse(Function.constant(DEFAULT_RETRY_AFTER)),
   );
 };
 
 /**
- * The milliseconds a `Retry-After` header waits: a number of seconds, or the time until an HTTP date.
+ * How long a `Retry-After` header waits: a number of seconds, or the time until an HTTP date.
  */
-const millisOfRetryAfter = (retryAfter: string, now: number) => {
+const waitOfRetryAfter = (retryAfter: string, date: DateTime.Utc) => {
   const trimmed = String.trim(retryAfter);
 
   if (DIGITS.test(trimmed)) {
-    return millisOfSeconds(trimmed);
+    return waitOfSeconds(trimmed);
   }
 
   return pipe(
     DateTime.make(trimmed),
-    Option.map((date) => {
-      return Number.max(0, DateTime.toEpochMillis(date) - now);
+    Option.map((until) => {
+      return Duration.max(Duration.zero, DateTime.distance(date, until));
     }),
-    Option.getOrElse(defaultRetryAfterMillis),
+    Option.getOrElse(Function.constant(DEFAULT_RETRY_AFTER)),
   );
 };
 
 /**
  * The keys and durations of one `X-Sentry-Rate-Limits` entry, `seconds:categories:scope…`.
  */
-const limitsOfEntry = (entry: string): readonly (readonly [RateLimitKey, number])[] => {
+const limitsOfEntry = (entry: string): readonly (readonly [RateLimitKey, Duration.Duration])[] => {
   const fields = String.split(String.trim(entry), ':');
 
-  const millis = millisOfSeconds(Option.getOrElse(Array.get(fields, 0), Function.constant('')));
+  const wait = waitOfSeconds(Option.getOrElse(Array.get(fields, 0), Function.constant('')));
 
   const named = pipe(Array.get(fields, 1), Option.getOrElse(Function.constant('')), String.split(';'), Array.filter(String.isNonEmpty));
 
   if (Array.isReadonlyArrayEmpty(named)) {
-    return [Tuple.make<readonly [RateLimitKey, number]>('all', millis)];
+    return [Tuple.make<readonly [RateLimitKey, Duration.Duration]>('all', wait)];
   }
 
   return Array.filterMap(named, (category) => {
@@ -109,17 +107,17 @@ const limitsOfEntry = (entry: string): readonly (readonly [RateLimitKey, number]
       return Result.failVoid;
     }
 
-    return Result.succeed(Tuple.make(category, millis));
+    return Result.succeed(Tuple.make(category, wait));
   });
 };
 
 /**
  * Adds a limit, keeping the later end where one is already set.
  */
-const extendLimit = (limits: RateLimits, [key, until]: readonly [RateLimitKey, number]): RateLimits => {
+const extendLimit = (limits: RateLimits, [key, until]: readonly [RateLimitKey, Duration.Duration]): RateLimits => {
   return {
     ...limits,
-    [key]: Number.max(limits[key] ?? 0, until),
+    [key]: Duration.max(limits[key] ?? until, until),
   };
 };
 
@@ -135,8 +133,8 @@ export const updateRateLimits = (limits: RateLimits, response: RateLimitResponse
         return String.isNonEmpty(String.trim(entry));
       }),
       Array.flatMap(limitsOfEntry),
-      Array.reduce(limits, (current, [key, millis]) => {
-        return extendLimit(current, [key, response.now + millis]);
+      Array.reduce(limits, (current, [key, wait]) => {
+        return extendLimit(current, [key, Duration.sum(response.now, wait)]);
       }),
     );
   }
@@ -145,25 +143,26 @@ export const updateRateLimits = (limits: RateLimits, response: RateLimitResponse
     return limits;
   }
 
-  const millis = pipe(
+  const wait = pipe(
     response.retryAfter,
     Option.map((retryAfter) => {
-      return millisOfRetryAfter(retryAfter, response.now);
+      return waitOfRetryAfter(retryAfter, response.date);
     }),
-    Option.getOrElse(defaultRetryAfterMillis),
+    Option.getOrElse(Function.constant(DEFAULT_RETRY_AFTER)),
   );
 
-  return extendLimit(limits, ['all', response.now + millis]);
+  return extendLimit(limits, ['all', Duration.sum(response.now, wait)]);
 };
 
 /**
- * Whether Sentry still refuses a category, by its own limit or one on every category.
+ * Whether Sentry still refuses a category at a reading of the monotonic clock, by its own limit or one on every
+ * category.
  */
-export const isRateLimited = (limits: RateLimits, category: SentryDataCategory, now: number) => {
+export const isRateLimited = (limits: RateLimits, category: SentryDataCategory, now: Duration.Duration) => {
   return pipe(
     [limits[category], limits.all],
     Array.some((until) => {
-      return Predicate.isNotUndefined(until) && now < until;
+      return Predicate.isNotUndefined(until) && Duration.isLessThan(now, until);
     }),
   );
 };

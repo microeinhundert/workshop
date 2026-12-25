@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { captureException, captureMessage, flush } from '#src/app/sentry.ts';
 import { markInternal } from '#src/shared/lib/sentry-internal.ts';
@@ -47,6 +48,31 @@ describe('the transport', () => {
       );
 
       assert.strictEqual(sent.length, 1);
+    });
+  });
+
+  it.effect('ends a rate limit once its time has gone by, though the time of day was set back meanwhile', () => {
+    return Effect.gen(function* () {
+      yield* TestClock.adjust(Duration.hours(2));
+
+      const { sent } = yield* runWithSentry(
+        Effect.gen(function* () {
+          yield* twoErrors;
+          yield* TestClock.setTime(0);
+          yield* TestClock.adjust(Duration.seconds(61));
+          yield* captureException(new TypeError('third'));
+        }),
+        {},
+        {
+          headers: {
+            'x-sentry-rate-limits': '60:error:organization',
+          },
+          status: 429,
+        },
+      );
+
+      assert.strictEqual(sent.length, 2);
+      assert.isTrue(sentText(sent, 'third'));
     });
   });
 

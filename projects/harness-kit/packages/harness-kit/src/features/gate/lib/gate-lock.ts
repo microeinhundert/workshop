@@ -1,4 +1,5 @@
-import { Clock, Duration, Effect, type FileSystem, Function, Option, Path, type PlatformError, Ref } from 'effect';
+import { type Deadline, timeLeft } from '@microeinhundert/effect-kit';
+import { Duration, Effect, type FileSystem, Function, Option, Path, type PlatformError, Ref } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
@@ -13,12 +14,11 @@ import { pidOf, type RunId, runnerPidOf } from '#src/features/gate/model/gate-ru
 const MUTEX_STALE_AGE = Duration.seconds(10);
 
 /**
- * A run waiting for the lock of its repository root: the lock, the run's id, the store, the time (epoch milliseconds)
- * it gives up at, how long it sleeps between tries, and what it does the first time it finds the lock held, with the
- * holder's id.
+ * A run waiting for the lock of its repository root: when it gives up, the lock, what it does the first time it finds
+ * the lock held, with the holder's id, how long it sleeps between tries, the run's id and the store.
  */
 export interface LockWait {
-  readonly deadline: number;
+  readonly deadline: Deadline;
   readonly lock: string;
   readonly onQueued: (holder: RunId) => Effect.Effect<void>;
   readonly poll: Duration.Duration;
@@ -121,13 +121,13 @@ const clearStale = Effect.fnUntraced(function* <Requirements>(lock: string, stal
  * Sleeps until the next try, or answers that the run gives up: false once its deadline has passed.
  */
 const waitForTurn = Effect.fnUntraced(function* (wait: LockWait) {
-  const now = yield* Clock.currentTimeMillis;
+  const left = yield* timeLeft(wait.deadline);
 
-  if (now >= wait.deadline) {
+  if (Duration.isZero(left)) {
     return false;
   }
 
-  yield* Effect.sleep(Duration.min(wait.poll, Duration.millis(wait.deadline - now)));
+  yield* Effect.sleep(Duration.min(wait.poll, left));
 
   return true;
 });

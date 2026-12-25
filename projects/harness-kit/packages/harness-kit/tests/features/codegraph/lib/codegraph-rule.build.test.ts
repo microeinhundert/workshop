@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { forAtMost } from '@microeinhundert/effect-kit';
 import { forkUntilSleeping, hangingSpawner, recordingStandIn, signalledSpawner, unspawnableSpawner, writeFiles } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber, FileSystem, Function, Path, Schedule } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
@@ -38,16 +39,7 @@ const buildLogIn = Effect.fnUntraced(function* (root: string) {
 const awaitLog = (log: string) => {
   return FileSystem.FileSystem.use((fileSystem) => {
     return fileSystem.exists(log);
-  }).pipe(
-    Effect.filterOrFail(Function.identity),
-    Effect.retry(
-      Schedule.spaced(Duration.millis(10)).pipe(
-        Schedule.upTo({
-          duration: Duration.seconds(10),
-        }),
-      ),
-    ),
-  );
+  }).pipe(Effect.filterOrFail(Function.identity), Effect.retry(Schedule.spaced(Duration.millis(10)).pipe(forAtMost(Duration.seconds(10)))));
 };
 
 layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index', (it) => {

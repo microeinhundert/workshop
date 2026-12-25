@@ -11,6 +11,7 @@ import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
+import { folderForFile } from '#src/features/project/lib/call-checkout.ts';
 import { PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 
 /**
@@ -90,40 +91,6 @@ const chosenFormatter = (formatters: readonly Formatter[], root: string, relativ
 };
 
 /**
- * Formats the file an editing call changed with the first formatter that takes it, when it is a regular file inside
- * the folder the Policy works in; anything else is left alone without a word.
- */
-const formatEdited = (formatters: readonly Formatter[], deadline: Duration.Duration) => {
-  return Effect.fnUntraced(function* (input: HookInput) {
-    const { root } = yield* PolicyRoot;
-    const file = yield* editedPath(input);
-
-    if (Option.isNone(file)) {
-      return;
-    }
-
-    const relative = yield* fileInRoot(root, file.value);
-
-    if (Option.isNone(relative)) {
-      return;
-    }
-
-    const formatter = yield* chosenFormatter(formatters, root, relative.value);
-
-    if (Option.isSome(formatter)) {
-      yield* formatWith(
-        formatter.value,
-        {
-          file: file.value,
-          root,
-        },
-        deadline,
-      );
-    }
-  });
-};
-
-/**
  * A file with the formatter that takes it.
  */
 interface TakenFile {
@@ -132,8 +99,8 @@ interface TakenFile {
 }
 
 /**
- * The files of a `Bash` call's writing that a formatter takes, each with the formatter that takes it: inside the folder
- * the Policy works in, regular files only.
+ * The files a call changed that a formatter takes, each with the first formatter that takes it: regular files inside
+ * the given folder only.
  */
 const takenFiles = (formatters: readonly Formatter[], root: string) => {
   return Effect.fnUntraced(function* (files: readonly string[]) {
@@ -188,7 +155,29 @@ const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration
 };
 
 /**
- * Formats the files a `Bash` call wrote (`writtenSince`): none past `shellWritesLimit`, where a note names the count.
+ * Formats the file an editing call changed in the folder the Policy works in for it (`folderForFile`), so a linked
+ * worktree's file is formatted by the worktree's own formatter and configuration; a file no formatter takes there is
+ * left alone without a word.
+ */
+const formatEdited = (formatters: readonly Formatter[], deadline: Duration.Duration) => {
+  return Effect.fnUntraced(function* (input: HookInput) {
+    const { root } = yield* PolicyRoot;
+    const file = yield* editedPath(input);
+
+    if (Option.isNone(file)) {
+      return;
+    }
+
+    const folder = yield* folderForFile(root, file.value);
+    const taken = yield* takenFiles(formatters, folder)([file.value]);
+
+    yield* formatAll(taken, folder, deadline);
+  });
+};
+
+/**
+ * Formats the files a `Bash` call wrote (`writtenSince`) in the checkout it ran in: none past `shellWritesLimit`, where
+ * a note names the count.
  */
 const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
   const deadline = formatDeadline(options);
@@ -203,7 +192,12 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
       toolUse: toolUseOf(input),
     });
 
-    const taken = yield* takenFiles(formatters, root)(written);
+    if (Option.isNone(written)) {
+      return;
+    }
+
+    const { files, folder } = written.value;
+    const taken = yield* takenFiles(formatters, folder)(files);
 
     if (taken.length > limit) {
       yield* skipNote(`the command wrote ${taken.length} files a formatter takes, more than shellWritesLimit (${limit}), so none was formatted.`);
@@ -211,7 +205,7 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
       return;
     }
 
-    yield* formatAll(taken, root, deadline);
+    yield* formatAll(taken, folder, deadline);
   });
 };
 

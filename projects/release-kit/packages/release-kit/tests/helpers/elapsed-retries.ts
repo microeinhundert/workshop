@@ -44,12 +44,12 @@ export const withRetriesElapsed = Effect.fnUntraced(function* <Value, Failure, R
 export const TRANSIENT_TRY_SECONDS = [0, 2, 6, 14, 30];
 
 /**
- * The whole seconds of each of the times (in milliseconds) after the first.
+ * The whole seconds from the first of the readings of the monotonic clock to each.
  */
-export const secondsFromFirst = (times: readonly number[]) => {
-  const first = Option.getOrElse(Array.head(times), Function.constant(0));
+export const secondsFromFirst = (readings: readonly bigint[]) => {
+  const first = Option.getOrElse(Array.head(readings), Function.constant(0n));
 
-  return Array.map(times, (time) => {
-    return Math.floor((time - first) / 1000);
+  return Array.map(readings, (reading) => {
+    return Math.floor(Duration.toSeconds(Duration.nanos(reading - first)));
   });
 };

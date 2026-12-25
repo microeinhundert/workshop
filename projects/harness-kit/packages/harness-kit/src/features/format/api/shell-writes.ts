@@ -2,22 +2,24 @@ import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, ByteSize, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
-import type { Checkout } from '#src/features/session/api/git-checkout.ts';
+import { type Checkout, counterpartIn } from '#src/features/session/api/git-checkout.ts';
 import { MAX_ENTRY_SIZE, SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
-import { stateName } from '#src/features/session/model/state-name.ts';
 import { operationInProgress } from '#src/features/work-saved/api/branch-status.ts';
 import { skipMarkers } from '#src/features/work-saved/model/work-saved.ts';
 
 /**
- * What a `Bash` call found: when the mark was taken, each file git listed as changed or untracked, by absolute path,
- * with its modification time in milliseconds, and whose mark it is, the Policy's id and the call's (absent from a
- * Claude Code that sends none), by which a later call finds the entry of a mark that was never used
- * ({@link dropUnusedMarks}). A mark of a kit that did not write whose it is names no Policy.
+ * What a `Bash` call found: the root of the checkout it works in, which the survey after the call reads again wherever
+ * the command left the shell, when the mark was taken, each file git listed as changed or untracked, by absolute path,
+ * with its modification time in milliseconds, and whose mark it is, the Policy's id, the folder it works in and the
+ * call's id (absent from a Claude Code that sends none), by which a later call finds the entry of a mark that was never
+ * used ({@link dropUnusedMarks}).
  */
 const ShellMarkSchema = Schema.Struct({
+  checkout: Schema.String,
   files: Schema.Record(Schema.String, Schema.Finite),
-  policy: Schema.OptionFromOptionalKey(Schema.String),
+  folder: Schema.String,
+  policy: Schema.String,
   time: Schema.Finite,
   toolUse: Schema.OptionFromOptionalKey(Schema.String),
 });
@@ -43,14 +45,6 @@ const encodeMark = Schema.encodeEffect(Schema.fromJsonString(ShellMarkSchema));
 type ModificationTimes = typeof ShellMarkSchema.fields.files.Type;
 
 /**
- * A working copy with the files git lists as changed or untracked in it.
- */
-interface Survey {
-  readonly checkout: Checkout;
-  readonly files: ModificationTimes;
-}
-
-/**
  * The folder of the session state that holds the marks.
  */
 const MARKS = 'shell-marks';
@@ -62,12 +56,14 @@ const MARKS = 'shell-marks';
 const UNUSED_AGE = Duration.hours(1);
 
 /**
- * Where a mark is taken: the Policy's id, the folder it works in and the time.
+ * Whose mark it is: the Policy's id, the folder it works in and the tool call's id.
  */
-interface MarkPlace {
+interface MarkOwner {
+  /**
+   * The folder the Policy works in (`PolicyRoot`): an entry limited to folders runs once in each that a call touches.
+   */
   readonly folder: string;
   readonly policy: string;
-  readonly time: number;
   /**
    * The id Claude Code gives the tool call, the same before and after it; none from a Claude Code that sends none.
    */
@@ -75,20 +71,24 @@ interface MarkPlace {
 }
 
 /**
- * The state entry of a Policy's mark for a tool call: one per call where the call has an id, so calls of one session
- * that overlap (parallel tool calls, a subagent beside the main agent) each keep their own; one per Policy where it has
- * none, which such calls share. A state name holds no `.`, so the two forms never name the same entry.
+ * A mark to take: whose it is, the checkout the call works in and the time.
  */
-const markName = (policy: string, toolUse: Option.Option<string>) => {
-  const shared = `${MARKS}/${stateName(policy)}`;
+interface MarkPlace extends MarkOwner {
+  readonly checkout: Checkout;
+  readonly time: number;
+}
 
-  return Option.match(toolUse, {
-    onNone: Function.constant(shared),
-    onSome: (id) => {
-      return `${shared}.${stateName(id)}`;
-    },
-  });
-};
+/**
+ * The state entry of a mark, one for each owner: a Policy that works in two folders for one call keeps a mark for each,
+ * and calls of one session that overlap (parallel tool calls, a subagent beside the main agent) each keep their own.
+ * Calls without an id share the entry of their Policy and folder.
+ */
+const markName = Effect.fnUntraced(function* ({ folder, policy, toolUse }: MarkOwner) {
+  const sessionState = yield* SessionState;
+  const id = Option.getOrElse(toolUse, Function.constant(''));
+
+  return yield* sessionState.keyed(MARKS, `${policy}\n${id}\n${folder}`);
+});
 
 /**
  * The git dir entries that show a merge, a rebase or a cherry-pick in progress.
@@ -176,26 +176,28 @@ const modifiedAt = Effect.fnUntraced(function* (file: string) {
 const MODIFIED_AT_CONCURRENCY = 16;
 
 /**
- * The working copy of the folder with its changed files and their modification times; none outside a working copy.
+ * The files git lists as changed or untracked in a working copy, with their modification times.
  */
-const surveyed = Effect.fnUntraced(function* (folder: string) {
-  const sessionState = yield* SessionState;
-  const checkout = yield* sessionState.checkout(folder);
-
-  if (Option.isNone(checkout)) {
-    return Option.none<Survey>();
-  }
-
-  const files = yield* changedFiles(checkout.value);
+const surveyed = Effect.fnUntraced(function* (checkout: Checkout) {
+  const files = yield* changedFiles(checkout);
 
   const times = yield* Effect.forEach(files, modifiedAt, {
     concurrency: MODIFIED_AT_CONCURRENCY,
   });
 
-  return Option.some<Survey>({
-    checkout: checkout.value,
-    files: Record.fromEntries(Array.getSomes(times)),
-  });
+  const survey: ModificationTimes = Record.fromEntries(Array.getSomes(times));
+
+  return survey;
+});
+
+/**
+ * Removes a mark from the session's state.
+ */
+const dropMark = Effect.fnUntraced(function* (call: SessionCall, owner: MarkOwner) {
+  const sessionState = yield* SessionState;
+  const name = yield* markName(owner);
+
+  yield* sessionState.remove(call, name);
 });
 
 /**
@@ -213,14 +215,14 @@ const dropUnusedMarks = Effect.fnUntraced(function* (call: SessionCall, { policy
     }),
     Array.getSomes,
     Array.filter((mark) => {
-      return Option.contains(mark.policy, policy) && time - mark.time > Duration.toMillis(UNUSED_AGE);
+      return mark.policy === policy && time - mark.time > Duration.toMillis(UNUSED_AGE);
     }),
   );
 
   yield* Effect.forEach(
     unused,
     (mark) => {
-      return sessionState.remove(call, markName(policy, mark.toolUse));
+      return dropMark(call, mark);
     },
     {
       concurrency: 1,
@@ -251,22 +253,20 @@ const tooLarge = Effect.fnUntraced(function* (text: string) {
 });
 
 /**
- * Stores the mark of the folder's working copy before a `Bash` call in the session's state, after dropping the
- * Policy's marks that were never used ({@link dropUnusedMarks}); nothing outside a working copy.
+ * Stores the mark of the checkout a `Bash` call works in, taken before the call, in the session's state, after dropping
+ * the Policy's marks that were never used ({@link dropUnusedMarks}).
  */
 export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: MarkPlace) {
   const sessionState = yield* SessionState;
-  const survey = yield* surveyed(place.folder);
-
-  if (Option.isNone(survey)) {
-    return;
-  }
+  const files = yield* surveyed(place.checkout);
 
   yield* dropUnusedMarks(call, place);
 
   const text = yield* encodeMark({
-    files: survey.value.files,
-    policy: Option.some(place.policy),
+    checkout: place.checkout.root,
+    files,
+    folder: place.folder,
+    policy: place.policy,
     time: place.time,
     toolUse: place.toolUse,
   });
@@ -274,35 +274,39 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
   // A working copy with that many changed files takes no mark, and a call's own writes go unformatted, as they do where
   // no mark can be read; a mark of the same name that an earlier call left goes too, so none is read in its place.
   if (yield* tooLarge(text)) {
-    yield* sessionState.remove(call, markName(place.policy, place.toolUse));
+    yield* dropMark(call, place);
 
     return;
   }
 
-  yield* sessionState.write(call, markName(place.policy, place.toolUse), text);
+  const name = yield* markName(place);
+
+  yield* sessionState.write(call, name, text);
 });
 
 /**
  * The files a survey lists that the mark did not, or that are modified later than the mark has them (later than the
  * mark's time where it lacks them).
  */
-const writtenAfter = (mark: ShellMark, survey: Survey) => {
-  return Array.filterMap(Record.toEntries(survey.files), ([file, modified]) => {
-    if (modified > (mark.files[file] ?? mark.time)) {
-      return Result.succeed(file);
-    }
+const writtenAfter = (mark: ShellMark) => {
+  return (survey: ModificationTimes) => {
+    return Array.filterMap(Record.toEntries(survey), ([file, modified]) => {
+      if (modified > (mark.files[file] ?? mark.time)) {
+        return Result.succeed(file);
+      }
 
-    return Result.failVoid;
-  });
+      return Result.failVoid;
+    });
+  };
 };
 
 /**
  * The mark of a `Bash` call ({@link markName}), removed from the session's state as it is read, so it is used once;
  * none where no mark was taken.
  */
-const usedMark = Effect.fnUntraced(function* (call: SessionCall, policy: string, toolUse: Option.Option<string>) {
+const usedMark = Effect.fnUntraced(function* (call: SessionCall, owner: MarkOwner) {
   const sessionState = yield* SessionState;
-  const name = markName(policy, toolUse);
+  const name = yield* markName(owner);
   const mark = yield* Effect.map(sessionState.read(call, name), Option.flatMap(decodeMark));
 
   yield* sessionState.remove(call, name);
@@ -311,27 +315,76 @@ const usedMark = Effect.fnUntraced(function* (call: SessionCall, policy: string,
 });
 
 /**
- * The files a `Bash` call added or touched once it ended, by absolute path: those changed or untracked now that the
- * mark of the call ({@link markName}) did not list, or whose modification time is later than the mark's. The mark is
- * used once. None while a merge, a rebase or a cherry-pick is in progress, and where no mark was taken, which leaves
- * git unasked.
+ * The checkout with the given root, as it is now; none once a call removed it, even where it lay inside another
+ * checkout, whose files are none of the mark's.
  */
-export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, { folder, policy, toolUse }: Omit<MarkPlace, 'time'>) {
-  const mark = yield* usedMark(call, policy, toolUse);
+const checkoutWithRoot = Effect.fnUntraced(function* (root: string) {
+  const sessionState = yield* SessionState;
+  const found = yield* sessionState.checkout(root);
+
+  return Option.filter(found, (checkout) => {
+    return checkout.root === root;
+  });
+});
+
+/**
+ * The folder of a checkout that stands where the given folder does in its own: the folder itself where it lies in that
+ * checkout, else, for a Policy that works in the session's checkout, its counterpart in the one the call ran in.
+ */
+const folderIn = Effect.fnUntraced(function* (checkout: Checkout, folder: string) {
+  const sessionState = yield* SessionState;
+  const own = yield* sessionState.checkout(folder);
+
+  if (Option.isNone(own)) {
+    return folder;
+  }
+
+  return yield* counterpartIn(checkout, own.value, folder);
+});
+
+/**
+ * The files a `Bash` call wrote, by absolute path, and the folder the Policy works in for the call: its own, or its
+ * counterpart in another checkout of the repository the call ran in ({@link folderIn}).
+ */
+export interface ShellWritten {
+  readonly files: readonly string[];
+  readonly folder: string;
+}
+
+/**
+ * Whether what a `Bash` call wrote names any file.
+ */
+export const wroteAny = ({ files }: ShellWritten) => {
+  return Array.isReadonlyArrayNonEmpty(files);
+};
+
+/**
+ * The files a `Bash` call added or touched once it ended, in the checkout its mark ({@link markName}) was taken of,
+ * with the counterpart there of the folder the Policy works in: those changed or untracked now that the mark did not
+ * list, or whose modification time is later than the mark's. The mark is used once. None where it wrote none, while a
+ * merge, a rebase or a cherry-pick is in progress, and where no mark was taken, which leaves git unasked.
+ */
+export const writtenSince = Effect.fnUntraced(function* (call: SessionCall, owner: MarkOwner) {
+  const mark = yield* usedMark(call, owner);
 
   if (Option.isNone(mark)) {
-    return Array.empty<string>();
+    return Option.none<ShellWritten>();
   }
 
-  const survey = yield* surveyed(folder);
+  const checkout = yield* checkoutWithRoot(mark.value.checkout);
 
-  if (Option.isNone(survey)) {
-    return Array.empty<string>();
+  if (Option.isNone(checkout) || (yield* operationInProgress(checkout.value.gitDir, stoppingOperations()))) {
+    return Option.none<ShellWritten>();
   }
 
-  if (yield* operationInProgress(survey.value.checkout.gitDir, stoppingOperations())) {
-    return Array.empty<string>();
-  }
+  const files = yield* Effect.map(surveyed(checkout.value), writtenAfter(mark.value));
+  const counterpart = yield* folderIn(checkout.value, owner.folder);
 
-  return writtenAfter(mark.value, survey.value);
+  return Option.liftPredicate<ShellWritten>(
+    {
+      files,
+      folder: counterpart,
+    },
+    wroteAny,
+  );
 });

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
+import { printedText, temporaryDirectory, withRunawayWall } from '@microeinhundert/test-kit';
 import { Effect, Fiber, FileSystem, Function, Layer, Option, Path, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -69,6 +69,18 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
   buildPerTest: true,
   excludeTestServices: true,
 })('Gate await', (it) => {
+  it.effect('an await keeps to its limit while the time of day jumps ahead, and waits until the run ends', () => {
+    return Effect.gen(function* () {
+      const store = yield* temporaryDirectory({});
+      const { fiber, record } = yield* startRun(store, 'sleep 0.5');
+      const code = yield* withRunawayWall(awaitCode(store, record, Option.none()));
+
+      yield* Fiber.join(fiber);
+
+      assert.strictEqual(code, 0);
+    });
+  });
+
   it.effect('an await that ends first says the run still runs and exits 75', () => {
     return Effect.gen(function* () {
       const store = yield* temporaryDirectory({});

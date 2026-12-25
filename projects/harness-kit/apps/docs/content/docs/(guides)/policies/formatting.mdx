@@ -35,6 +35,8 @@ When the program is missing, cannot start or outlasts `deadlineMillis` (10 secon
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
+A file in a linked worktree of the repository (`git worktree`) is formatted there, by the formatter installed in that worktree and with its configuration, wherever the session started.
+
 A file that is missing, not a regular file or outside the Policy's folder (a symbolic link out of it included) is left alone. A program below `node_modules/` is looked up in every folder the project's package manager installs into, so pnpm's layout works too.
 
 ## Format what a shell command writes
@@ -42,9 +44,10 @@ A file that is missing, not a regular file or outside the Policy's folder (a sym
 A generator, a script or a heredoc writes files the edit tools never see. Set `shellWrites: true` and the Policy also watches `Bash` calls: before the call it marks the working copy (its changed and untracked files with their modification times), and after it formats the files that are new or newer than the mark and that a formatter takes.
 
 - A file that was already changed before the call and the call did not touch is left alone, and so is a file git ignores.
+- A call that runs in a linked worktree of the repository (`git worktree`) is judged there: the worktree's files are formatted, in the worktree, and what other sessions change in the main checkout meanwhile is left alone.
 - Nothing is formatted while a merge, a rebase or a cherry-pick is in progress.
 - At most `shellWritesLimit` files are formatted (50 when absent). Past it none is formatted and a note names the count: `format-on-edit: the command wrote 120 files a formatter takes, more than shellWritesLimit (50), so none was formatted.`
-- The mark is kept in the session's state, one per Policy and tool call, so `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark. Outside a git working copy nothing is marked or formatted.
+- The mark is kept in the session's state, one per Policy, folder it works in and tool call. So `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark, and a Policy limited by `stack` or `whenFile` formats in every folder a command writes in. Outside a git working copy nothing is marked or formatted.
 
 ## Turn it off
 
@@ -58,7 +61,7 @@ An agent that rewrites a file with `python3`, `sed -i` or `printf … > file` sk
 
 <Callout title="API reference">The defaults and every option, with its type: [`shell-edits`](/docs/reference/policies/shell-edits).</Callout>
 
-It judges by what the working copy shows. A file git ignores or does not track (a build's outputs, an install) is never named. On a line that runs none of `editors` (interpreters, stream editors and `tee` by default), only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
+It judges by what the working copy the call ran in shows, so an agent in a linked worktree never hears of what other sessions change in the main checkout. A file git ignores or does not track (a build's outputs, an install) is never named. On a line that runs none of `editors` (interpreters, stream editors and `tee` by default), only a tracked file a redirection (`>`, `>>`) wrote is named, so a formatter, git or a package manager changes files without a word.
 
 The agent reads <Decision kind="context" />:
 
@@ -73,6 +76,7 @@ What it still gets wrong:
 - A line that runs an editor is blamed for every tracked file it changed, including what a formatter on the same line wrote (`npx vp fmt src && node check.mjs`).
 - An editor started by another program (`npm run codemod`, `npx jscodeshift`) is not seen, unless its name is in `editors`.
 - A file another process changed while the call ran (a second agent in the same checkout, a watcher) counts as the call's.
+- A file the command changed in another checkout than the one it ran in is not seen, such as one of the main checkout edited by its absolute path from a worktree.
 
 ## Choose and write formatters
 

@@ -24,6 +24,29 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 
 `changedSource(built, current)` returns the first added, removed or edited path in lexical order, or `Option.none()` when the records agree. Both functions belong to the Node entry.
 
+### Deadline
+
+`deadlineAfter(limit)` is the `Deadline` of work that starts now, and `timeLeft(deadline)` how long it still has, zero from the moment it has passed, for work whose one limit covers several steps:
+
+```ts
+const planned = Effect.gen(function* () {
+  const deadline = yield* deadlineAfter(Duration.minutes(20));
+
+  yield* prepare;
+  const left = yield* timeLeft(deadline);
+
+  return yield* Effect.timeoutOption(plan, left);
+});
+```
+
+`forAtMost(limit)` ends a schedule once the limit has gone by since its run began, for a wait that polls; each run has the whole limit:
+
+```ts
+const waited = Effect.retry(findReport, Schedule.spaced(Duration.millis(50)).pipe(forAtMost(Duration.seconds(10))));
+```
+
+All count on the monotonic clock, so a time of day that is set forward or back neither cuts the work short nor gives it longer (`Schedule.upTo({ duration })` and `Schedule.during` read the time of day). A deadline holds for the process and the clock it was made on alone. Whether the time a suspended machine sleeps counts depends on the runtime. A deadline another process reads is a time of day, and one step alone takes `Effect.timeout`. Both entries hold it.
+
 ### DigitsNumberSchema
 
 A whole number of at least 0 written as decimal digits, as a program prints a count, a process id or a time: `Schema.decodeOption(DigitsNumberSchema)('42')` is `Option.some(42)`. `Number.parse` and `Schema.FiniteFromString` read their text as `Number()` does and take `0x2A`, `4.2e1` and `42.` for the same number; here only digits pass, up to the largest number that is exact. It is in both entries.

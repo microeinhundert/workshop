@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Clock, Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
+import { Duration, Effect, FileSystem, Option, Path, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GitFailed, GitRefused } from '#src/shared/lib/git-failures.ts';
@@ -81,19 +81,13 @@ layer(NodeServices.layer, {
         mode: 0o755,
       });
 
-      const started = yield* Clock.currentTimeMillis;
-
-      const failure = yield* Effect.flip(
-        gitRunWithin(root, ['checkout', '--quiet', '-b', 'other'], {
-          deadline: Duration.millis(300),
-          grace: Duration.millis(2500),
-        }),
-      );
-
-      const elapsed = (yield* Clock.currentTimeMillis) - started;
+      const [elapsed, failure] = yield* gitRunWithin(root, ['checkout', '--quiet', '-b', 'other'], {
+        deadline: Duration.millis(300),
+        grace: Duration.millis(2500),
+      }).pipe(Effect.flip, Effect.timed);
 
       assert.strictEqual(failure.reason._tag, 'ProcessTimedOut');
-      assert.isAtLeast(elapsed, 2500);
+      assert.isAtLeast(Duration.toMillis(elapsed), 2500);
     });
   });
 
