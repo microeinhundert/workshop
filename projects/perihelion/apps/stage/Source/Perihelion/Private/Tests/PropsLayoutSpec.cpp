@@ -24,6 +24,54 @@ void TestPlace(const FString& What, const FVector& Actual, const FVector& Expect
 	TestTrue(FString::Printf(TEXT("%s at %s, designed at %s"), *What, *Actual.ToString(), *Expected.ToString()), Actual.Equals(Expected, Millimetre));
 }
 
+/**
+ * Hands each of the four handrails of the booth's stairs on, with a name to report it by.
+ */
+static void ForEachHandrail(const TFunctionRef<void(const FString& Name, const Perihelion::PropsLayout::FStairHandrail& Handrail)>& Visit)
+{
+	for (const int32 Side : {-1, 1})
+	{
+		for (const bool bIsInner : {true, false})
+		{
+			Visit(FString::Printf(TEXT("House %s's %s handrail"), Side < 0 ? TEXT("left") : TEXT("right"), bIsInner ? TEXT("inner") : TEXT("outer")), Perihelion::PropsLayout::StairHandrail(Side, bIsInner));
+		}
+	}
+}
+
+/**
+ * How far a point lies from the straight runs between a tube's corners, metres.
+ */
+static double DistanceToRuns(const TConstArrayView<FVector> Corners, const FVector& Point)
+{
+	double Least = UE_DOUBLE_BIG_NUMBER;
+
+	for (int32 Corner = 1; Corner < Corners.Num(); ++Corner)
+	{
+		Least = FMath::Min(Least, FMath::PointDistToSegment(Point, Corners[Corner - 1], Corners[Corner]));
+	}
+
+	return Least;
+}
+
+/**
+ * How high a tube's axis lies at a depth along the stair, metres; 0 where no slanting or level run of it does.
+ */
+static double HeightAt(const TConstArrayView<FVector> Corners, const double Z)
+{
+	for (int32 Corner = 1; Corner < Corners.Num(); ++Corner)
+	{
+		const FVector From = Corners[Corner - 1];
+		const FVector To = Corners[Corner];
+
+		if (From.Z - To.Z > Millimetre && Z <= From.Z && Z >= To.Z)
+		{
+			return FMath::Lerp(From.Y, To.Y, (From.Z - Z) / (From.Z - To.Z));
+		}
+	}
+
+	return 0.0;
+}
+
 END_DEFINE_SPEC(FPropsLayoutSpec)
 
 void FPropsLayoutSpec::Define()
@@ -114,6 +162,107 @@ void FPropsLayoutSpec::Define()
 			TestEqual(TEXT("The last tier's depth"), Tiers[2].Z, -14.83, Millimetre);
 			TestEqual(TEXT("The last tier's width"), Tiers[2].Width, 36.0, Millimetre);
 			TestEqual(TEXT("The last tier's height"), Tiers[2].Height, 1.26, Millimetre);
+		});
+	});
+
+	Describe(TEXT("The booth's stairs"), [this]() {
+		It(TEXT("climb from the deck to just under the booth's riser in six treads"), [this]() {
+			const TArray<FVector> Treads = StairTreads();
+			TestEqual(TEXT("Treads"), Treads.Num(), 6);
+			TestPlace(TEXT("The lowest tread"), Treads[0], FVector(0.0, 1.576, 3.12));
+			TestPlace(TEXT("The highest tread"), Treads.Last(), FVector(0.0, 2.484, 1.51));
+		});
+
+		It(TEXT("stand each handrail on the lowest tread and on the landing, so neither end hangs in the air"), [this]() {
+			ForEachHandrail([this](const FString& Name, const FStairHandrail& Handrail) {
+				const FVector First = Handrail.Rail[0];
+				const FVector Last = Handrail.Rail.Last();
+				TestEqual(Name + TEXT(": the first foot's height, the lowest tread's top"), First.Y, 1.576, Millimetre);
+				TestEqual(Name + TEXT(": the first foot's depth, the middle of that tread"), First.Z, 3.12, Millimetre);
+				TestEqual(Name + TEXT(": the last foot's height, the landing"), Last.Y, 2.5595, Millimetre);
+				TestTrue(FString::Printf(TEXT("%s: the last foot, at z %.3f, is on the landing"), *Name, Last.Z), Last.Z > -2.115 && Last.Z < 1.355);
+
+				for (const FVector& Foot : {First, Last})
+				{
+					TestTrue(FString::Printf(TEXT("%s: the foot at x %.3f is on the tread's width"), *Name, Foot.X), FMath::Abs(Foot.X) + StairRailRadius < 0.925);
+				}
+			});
+		});
+
+		It(TEXT("end every post on its handrail's axis, on a straight run of it"), [this]() {
+			ForEachHandrail([this](const FString& Name, const FStairHandrail& Handrail) {
+				TestTrue(Name + TEXT(" has posts"), !Handrail.Posts.IsEmpty());
+
+				for (const FStairPost& Post : Handrail.Posts)
+				{
+					const FString At = FString::Printf(TEXT("%s: the post at z %.3f"), *Name, Post.Top.Z);
+					TestTrue(At + TEXT(" stands upright"), FVector2D(Post.Top.X - Post.Foot.X, Post.Top.Z - Post.Foot.Z).Size() < Millimetre);
+					TestTrue(FString::Printf(TEXT("%s ends %.1f mm off the axis"), *At, 1000.0 * DistanceToRuns(Handrail.Rail, Post.Top)), DistanceToRuns(Handrail.Rail, Post.Top) < Millimetre);
+
+					for (int32 Corner = 1; Corner + 1 < Handrail.Rail.Num(); ++Corner)
+					{
+						TestTrue(At + TEXT(" is clear of a bend"), FVector::Distance(Handrail.Rail[Corner], Post.Top) > StairRailBend);
+					}
+				}
+			});
+		});
+
+		It(TEXT("stand two neighbouring supports of a handrail 1.2 m apart at most"), [this]() {
+			ForEachHandrail([this](const FString& Name, const FStairHandrail& Handrail) {
+				TArray<FVector> Feet = {Handrail.Rail[0]};
+
+				for (const FStairPost& Post : Handrail.Posts)
+				{
+					Feet.Add(Post.Foot);
+				}
+
+				Feet.Add(Handrail.Rail.Last());
+
+				for (int32 Foot = 1; Foot < Feet.Num(); ++Foot)
+				{
+					const double Apart = FVector::Distance(Feet[Foot - 1], Feet[Foot]);
+					TestTrue(FString::Printf(TEXT("%s: %.2f m between the feet at z %.2f and %.2f"), *Name, Apart, Feet[Foot - 1].Z, Feet[Foot].Z), Apart > 0.3 && Apart <= 1.2);
+				}
+			});
+		});
+
+		It(TEXT("hold each handrail's top a metre over every tread's front edge and over the landing"), [this]() {
+			ForEachHandrail([this](const FString& Name, const FStairHandrail& Handrail) {
+				const TArray<FVector> Treads = StairTreads();
+
+				for (int32 Tread = 1; Tread < Treads.Num(); ++Tread)
+				{
+					// A slanting tube's top lies its radius over its axis, measured square to it.
+					const double Front = Treads[Tread].Z + 0.168;
+					TestEqual(FString::Printf(TEXT("%s: over the front edge of tread %d"), *Name, Tread + 1), HeightAt(Handrail.Rail, Front) + StairRailRadius - Treads[Tread].Y, 1.0, 0.005);
+				}
+
+				TestEqual(Name + TEXT(": over the landing's front edge"), HeightAt(Handrail.Rail, 1.355) + StairRailRadius - 2.5595, 1.0, 0.005);
+			});
+		});
+
+		It(TEXT("run a knee rail from leg to leg, with no gap over half a metre above or below it"), [this]() {
+			ForEachHandrail([this](const FString& Name, const FStairHandrail& Handrail) {
+				if (!TestTrue(Name + TEXT(" has a knee rail"), Handrail.KneeRail.Num() > 1))
+				{
+					return;
+				}
+
+				TestTrue(Name + TEXT(": it starts at the first leg"), DistanceToRuns(MakeConstArrayView(Handrail.Rail).Left(2), Handrail.KneeRail[0]) < Millimetre);
+				TestTrue(Name + TEXT(": it ends at the last leg"), DistanceToRuns(MakeConstArrayView(Handrail.Rail).Right(2), Handrail.KneeRail.Last()) < Millimetre);
+
+				const double KneeOverLanding = HeightAt(Handrail.KneeRail, 1.355);
+				TestTrue(Name + TEXT(": the gap under the rail"), HeightAt(Handrail.Rail, 1.355) - StairRailRadius - (KneeOverLanding + StairKneeRailRadius) <= 0.5);
+				TestTrue(Name + TEXT(": the gap over the landing"), KneeOverLanding - StairKneeRailRadius - 2.5595 <= 0.5);
+			});
+		});
+
+		It(TEXT("leave the way from the landing onto the booth's riser open"), [this]() {
+			for (const int32 Side : {-1, 1})
+			{
+				const double End = Stair(Side).Z + StairHandrail(Side, true).Rail.Last().Z;
+				TestTrue(FString::Printf(TEXT("The inner rail of the stair of side %d ends at z %.3f, before the riser's front"), Side, End), End - StairRailRadius > BoothBox().Max.Z);
+			}
 		});
 	});
 

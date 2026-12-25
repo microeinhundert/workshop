@@ -115,6 +115,13 @@ namespace Perihelion
 		void Cable(TConstArrayView<FVector> Points, double Radius, int32 Material);
 
 		/**
+		 * One tube of a radius as a tube bender bends it: straight between corners, turned at each of them on an arc of
+		 * a bend radius (to the tube's axis) that begins and ends on the runs either side, its ends capped flat. The
+		 * runs are long enough for the arcs at their ends.
+		 */
+		void BentTube(TConstArrayView<FVector> Corners, double BendRadius, double Radius, int32 Material);
+
+		/**
 		 * How long a straight piece may be before it is built of several, metres. The graphics card measures the way to
 		 * a triangle wrong the longer and thinner it is, by 20 cm at 80 m, and the copy of a mesh it traces joins every
 		 * flat face into the longest triangles it can; a bay of a stand, 8 m long, stays whole.
@@ -213,6 +220,11 @@ namespace Perihelion
 		 * material id and placed into the model.
 		 */
 		void Revolve(TConstArrayView<FVector2D> Profile, bool bIsCapped, int32 Sides, int32 Material, const FTransform& Placement);
+
+		/**
+		 * Adds a round tube of a radius along a line of points (metres), its ends capped flat.
+		 */
+		void Sweep(TConstArrayView<FVector> Line, double Radius, int32 Material);
 
 		/**
 		 * Adds the piece modelled in `Piece`, placed (centimetres).

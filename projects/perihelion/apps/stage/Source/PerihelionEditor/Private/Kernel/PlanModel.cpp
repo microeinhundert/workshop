@@ -288,6 +288,20 @@ namespace Perihelion
 		AddPiece(Placement);
 	}
 
+	void FPlanModel::Sweep(const TConstArrayView<FVector> Line, const double Radius, const int32 Material)
+	{
+		TArray<FVector3d> Centimetres;
+		Centimetres.Reserve(Line.Num());
+
+		for (const FVector& Point : Line)
+		{
+			Centimetres.Add(Point * Unit);
+		}
+
+		Piece->Get()->SetMesh(TubeSweep::Sweep(Centimetres, Radius * Unit, SidesFor(Radius), Material));
+		AddPiece(FTransform::Identity);
+	}
+
 	void FPlanModel::Block(const FVector& Centre, const FVector& Size, const double EdgeRadius, const int32 Material, const FQuat& Rotation)
 	{
 		const double Radius = FMath::Min(FMath::Max(EdgeRadius, Detail.LeastEdgeRadius), 0.45 * Size.GetMin());
@@ -367,15 +381,55 @@ namespace Perihelion
 
 	void FPlanModel::Cable(const TConstArrayView<FVector> Points, const double Radius, const int32 Material)
 	{
-		TArray<FVector3d> Line;
+		Sweep(Smooth(Points), Radius, Material);
+	}
 
-		for (const FVector& Point : Smooth(Points))
+	void FPlanModel::BentTube(const TConstArrayView<FVector> Corners, const double BendRadius, const double Radius, const int32 Material)
+	{
+		TArray<FVector> Line = {Corners[0]};
+
+		/**
+		 * Runs straight on to a point, in steps no longer than the detail's segment.
+		 */
+		const auto RunTo = [this, &Line](const FVector& Point) {
+			const FVector From = Line.Last();
+			const int32 Steps = FMath::Max(1, FMath::CeilToInt32(FVector::Distance(From, Point) / Detail.SegmentLength));
+
+			for (int32 Step = 1; Step <= Steps; ++Step)
+			{
+				Line.Add(FMath::Lerp(From, Point, static_cast<double>(Step) / Steps));
+			}
+		};
+
+		for (int32 Corner = 1; Corner + 1 < Corners.Num(); ++Corner)
 		{
-			Line.Add(Point * Unit);
+			const FVector In = (Corners[Corner] - Corners[Corner - 1]).GetSafeNormal();
+			const FVector Out = (Corners[Corner + 1] - Corners[Corner]).GetSafeNormal();
+			const double Angle = FMath::Acos(FMath::Clamp(In | Out, -1.0, 1.0));
+
+			if (Angle < UE_KINDA_SMALL_NUMBER)
+			{
+				continue;
+			}
+
+			// The arc leaves the run before the corner and meets the run after it as far from the corner.
+			const FVector ToPivot = (Out - (Out | In) * In).GetSafeNormal();
+			const FVector Start = Corners[Corner] - BendRadius * FMath::Tan(0.5 * Angle) * In;
+			checkf(((Start - Line.Last()) | In) > 0.0, TEXT("The run to corner %d is too short for the bends at its ends"), Corner);
+			RunTo(Start);
+			const FVector Pivot = Start + BendRadius * ToPivot;
+			const int32 Faces = FacesFor(BendRadius + Radius, Angle);
+
+			for (int32 Face = 1; Face <= Faces; ++Face)
+			{
+				const double Turned = Angle * Face / Faces;
+				Line.Add(Pivot + BendRadius * (FMath::Sin(Turned) * In - FMath::Cos(Turned) * ToPivot));
+			}
 		}
 
-		Piece->Get()->SetMesh(TubeSweep::Sweep(Line, Radius * Unit, SidesFor(Radius), Material));
-		AddPiece(FTransform::Identity);
+		checkf(((Corners.Last() - Line.Last()) | (Corners.Last() - Corners.Last(1))) > 0.0, TEXT("The last run is too short for the bend before it"));
+		RunTo(Corners.Last());
+		Sweep(Line, Radius, Material);
 	}
 
 	void FPlanModel::Profile(const TConstArrayView<FVector2D> Outline, const FVector& Start, const FVector& End, const FVector& Up, const int32 Material)

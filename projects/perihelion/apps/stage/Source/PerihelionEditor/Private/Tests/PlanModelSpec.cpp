@@ -272,6 +272,84 @@ void FPlanModelSpec::Define()
 		});
 	});
 
+	Describe(TEXT("Bent tubes"), [this]() {
+		It(TEXT("are one piece from end to end, as thick in their bends as on their straight runs"), [this]() {
+			// A rail's end: 1 m along, then down over a quarter turn on a radius of 14.5 cm.
+			const FVector From(0.0, 1.0, 0.0);
+			const FVector Turn(0.0, 1.0, -1.0);
+			const FVector To(0.0, 0.0, -1.0);
+			const FVector Pivot = Turn + FVector(0.0, -0.145, 0.145);
+			FPlanModel Model = FPlanModel::ForProp();
+			Model.BentTube({From, Turn, To}, 0.145, 0.024, 0);
+
+			UE::Geometry::FMeshConnectedComponents Pieces(&Model.Mesh());
+			Pieces.FindConnectedTriangles();
+			TestEqual(TEXT("Pieces"), Pieces.Num(), 1);
+
+			double Thinnest = 1.0;
+			double Thickest = 0.0;
+			int32 InBend = 0;
+
+			for (const int32 Vertex : Model.Mesh().VertexIndicesItr())
+			{
+				const FVector Point = Model.Mesh().GetVertex(Vertex) / StageSpace::CentimetresPerMetre;
+				const FVector FromPivot(0.0, Point.Y - Pivot.Y, Point.Z - Pivot.Z);
+				const bool bIsInBend = FromPivot.Y > 0.001 && FromPivot.Z < -0.001;
+				const double Off = bIsInBend ? FVector2D(FromPivot.Size() - 0.145, Point.X).Size() : FMath::Min(FMath::PointDistToSegment(Point, From, Turn), FMath::PointDistToSegment(Point, Turn, To));
+
+				// The middle of a cap lies on the axis.
+				if (Off > 0.001)
+				{
+					Thinnest = FMath::Min(Thinnest, Off);
+					Thickest = FMath::Max(Thickest, Off);
+				}
+
+				InBend += bIsInBend ? 1 : 0;
+			}
+
+			TestTrue(TEXT("The bend is sampled"), InBend > 0);
+			TestEqual(TEXT("The thinnest, metres"), Thinnest, 0.024, 0.0002);
+			TestEqual(TEXT("The thickest, metres"), Thickest, 0.024, 0.0002);
+			TestTrue(TEXT("Modelled without error"), !Model.Error().IsSet());
+		});
+
+		It(TEXT("follow their bend within a tenth of a millimetre on its outer side"), [this]() {
+			FPlanModel Model = FPlanModel::ForProp();
+			Model.BentTube({FVector(0.0, 1.0, 0.0), FVector(0.0, 1.0, -1.0), FVector(0.0, 0.0, -1.0)}, 0.145, 0.024, 0);
+			const FVector Pivot(0.0, 0.855, -0.855);
+			double Stray = 0.0;
+
+			for (const int32 Edge : Model.Mesh().EdgeIndicesItr())
+			{
+				const UE::Geometry::FIndex2i Ends = Model.Mesh().GetEdgeV(Edge);
+				const FVector A = Model.Mesh().GetVertex(Ends.A) / StageSpace::CentimetresPerMetre - Pivot;
+				const FVector B = Model.Mesh().GetVertex(Ends.B) / StageSpace::CentimetresPerMetre - Pivot;
+
+				// An edge along the outermost line of the bend: both ends on its radius, in its plane.
+				if (FMath::Abs(A.X) < 1e-6 && FMath::Abs(B.X) < 1e-6 && FMath::IsNearlyEqual(A.Size(), 0.169, 1e-5) && FMath::IsNearlyEqual(B.Size(), 0.169, 1e-5))
+				{
+					Stray = FMath::Max(Stray, 0.169 - (0.5 * (A + B)).Size());
+				}
+			}
+
+			TestTrue(FString::Printf(TEXT("The facets stray %.4f mm from the bend"), Stray * 1000.0), Stray > 0.0 && Stray <= 0.0001 + 1e-6);
+		});
+
+		It(TEXT("run straight through a corner that does not turn, cut into facets no longer than the detail's segment"), [this]() {
+			FPlanModel Model = FPlanModel::ForProp();
+			Model.BentTube({FVector::ZeroVector, FVector(0.9, 0.6, 0.0), FVector(1.8, 1.2, 0.0)}, 0.145, 0.024, 0);
+			double Longest = 0.0;
+
+			for (const int32 Triangle : Model.Mesh().TriangleIndicesItr())
+			{
+				Longest = FMath::Max(Longest, Model.Mesh().GetTriBounds(Triangle).DiagonalLength() / StageSpace::CentimetresPerMetre);
+			}
+
+			TestTrue(FString::Printf(TEXT("The longest facet's box, %.3f m across"), Longest), Longest > 0.0 && Longest <= 0.51);
+			TestEqual(TEXT("Triangles against their normals"), MeshFacts::TrianglesFacingAgainstNormals(Model.Mesh()), 0);
+		});
+	});
+
 	Describe(TEXT("Profiles"), [this, Finishes]() {
 		It(TEXT("run a section from one point to another, its first axis to the left of the way and its second up"), [this]() {
 			// An angle of steel 20 cm wide at its foot and 10 cm tall, run 4 m toward the audience from z 1.
@@ -576,6 +654,7 @@ void FPlanModelSpec::Define()
 			Model.Turned(FVector(4.0, 0.0, 0.0), FVector::YAxisVector, {FVector2D(0.0, 0.3), FVector2D(0.1, 0.25), FVector2D(0.15, 0.1), FVector2D(0.15, 0.0), FVector2D(0.0, 0.0)}, FinishMaterialId(EFinish::Matte));
 			Model.Cable({FVector(5.0, 0.0, 0.0), FVector(5.5, 0.3, 0.1), FVector(6.0, 0.0, 0.4)}, 0.01, FinishMaterialId(EFinish::Matte));
 			Model.Plane(FVector2D(1.0, 0.5), FTransform(FVector(7.0, 0.0, 0.0)), FinishMaterialId(EFinish::Matte));
+			Model.BentTube({FVector(8.0, 0.0, 0.0), FVector(8.0, 1.0, 0.0), FVector(8.8, 1.5, 0.3)}, 0.145, 0.024, FinishMaterialId(EFinish::Matte));
 
 			const UE::Geometry::FDynamicMesh3 Mesh = MoveTemp(Model).InWorld(Finishes);
 
