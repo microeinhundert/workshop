@@ -35,6 +35,9 @@ public:
 	 */
 	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
+	/**
+	 * Turns off every other height fog of the world, so the hall's haze is the one that is drawn.
+	 */
 	void BeginPlay() override;
 
 protected:

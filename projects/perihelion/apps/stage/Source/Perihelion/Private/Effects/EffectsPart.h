@@ -50,6 +50,9 @@ public:
 	static void ShowSettings();
 
 protected:
+	/**
+	 * Makes every device's system on its outlet and the lights the flames and the fountains cast.
+	 */
 	void Build() override;
 
 private:
