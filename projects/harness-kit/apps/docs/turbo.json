@@ -7,18 +7,18 @@
       "description": "Generates the reference pages from harness-kit's build (dist/reference.json) and the Glossary page from harness-kit's GLOSSARY.md, then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /harness-kit/: every page as HTML, the data a navigation in the browser loads, the search index and the fallback page, with dist/project.json beside it for the assembler.",
       "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/harness-kit#build"],
       "env": ["DOCS_BASE_PATH"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/projects/harness-kit/packages/harness-kit/docs/diagrams/**"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/tooling/harness/**", "$TURBO_ROOT$/projects/harness-kit/packages/harness-kit/docs/diagrams/**"]
     },
     "test": {
       "description": "Runs every suite, including the ones that serve the built sub-site from dist/pages below the base path.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
       "env": ["DOCS_BASE_PATH"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/projects/harness-kit/packages/harness-kit/docs/diagrams/**"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/tooling/harness/**", "$TURBO_ROOT$/projects/harness-kit/packages/harness-kit/docs/diagrams/**"]
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
       "env": ["DOCS_BASE_PATH"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/projects/harness-kit/packages/harness-kit/docs/diagrams/**"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/harness-kit/GLOSSARY.md", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/tooling/harness/**", "$TURBO_ROOT$/projects/harness-kit/packages/harness-kit/docs/diagrams/**"]
     },
     "lint": {
       "description": "Lints the docs with their type-aware rules, which read harness-kit's types from the declarations the kit's build writes.",

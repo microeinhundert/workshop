@@ -32,3 +32,46 @@ export const NO_PUSH_CONFIG = unindent`
     ],
   });
 `;
+
+/**
+ * The files of a configuration that keeps its Policy in a TypeScript module beside it, as a repository whose
+ * configuration outgrows one file splits it: the root file imports the module by its relative path, with its ending,
+ * since Node strips the types and resolves the path itself.
+ */
+export const NO_PUSH_MODULES = {
+  'harness.config.ts': unindent`
+    import { defineConfig } from '@microeinhundert/harness-kit';
+    import { Duration } from '@microeinhundert/harness-kit/effect';
+
+    import { noPushDecision } from './tooling/harness/no-push.ts';
+
+    export default defineConfig({
+      policies: [
+        {
+          events: ['PreToolUse'],
+          failMode: 'closed',
+          id: 'no-push',
+          run: noPushDecision,
+          timeout: Duration.seconds(1),
+          tools: ['Bash'],
+        },
+      ],
+    });
+  `,
+  'tooling/harness/no-push.ts': unindent`
+    import { DecisionSchema, type HookInput } from '@microeinhundert/harness-kit';
+    import { Effect, Option } from '@microeinhundert/harness-kit/effect';
+
+    const ALLOW = DecisionSchema.cases.Allow.make({});
+
+    const REFUSAL = DecisionSchema.cases.Deny.make({ fix: 'Open a pull request instead.', reason: 'Pushing is not allowed here.' });
+
+    export const noPushDecision = (input: HookInput) => {
+      if (input._tag === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.startsWith('git push'))) {
+        return Effect.succeed(REFUSAL);
+      }
+
+      return Effect.succeed(ALLOW);
+    };
+  `,
+};
