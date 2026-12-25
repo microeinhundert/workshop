@@ -495,7 +495,15 @@ namespace Perihelion::SmokePlume
 			static const TStaticArray<double, Levels> FanGenerator = Outgrown(SolvedPath(EKind::FanGenerator));
 			static const TStaticArray<double, Levels> FogMachine = Outgrown(SolvedPath(EKind::FogMachine));
 
-			return Kind == EKind::VerticalFogger ? VerticalFogger[Level] : Kind == EKind::FanGenerator ? FanGenerator[Level] : FogMachine[Level];
+			switch (Kind)
+			{
+				case EKind::VerticalFogger:
+					return VerticalFogger[Level];
+				case EKind::FanGenerator:
+					return FanGenerator[Level];
+				default:
+					return FogMachine[Level];
+			}
 		}
 
 		/**

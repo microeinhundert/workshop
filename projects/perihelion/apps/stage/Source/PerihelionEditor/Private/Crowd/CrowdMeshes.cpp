@@ -178,7 +178,7 @@ namespace Perihelion::CrowdMeshes
 					const FVector3f U = Axes[(Axis + 1) % 3];
 					const FVector3f V = FVector3f::CrossProduct(Normal, U);
 					const float HalfU = Half[(Axis + 1) % 3];
-					const float HalfV = Axis == 0 ? Half[2] : Axis == 1 ? Half[0] : Half[1];
+					const float HalfV = Half[(Axis + 2) % 3];
 					const bool bIsScreen = Axis == 2 && Sign > 0.0f;
 					const float Inset = bIsScreen ? 0.3f : 0.0f;
 					FVertexInstanceID Corners[4];

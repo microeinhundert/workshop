@@ -237,7 +237,14 @@ namespace Perihelion::SurfaceLayout
 		for (const int32 Triangle : Mesh.TriangleIndicesItr())
 		{
 			const FVector3d Normal = Mesh.GetTriNormal(Triangle);
-			const int32 Facing = FMath::Abs(Normal.X) >= FMath::Abs(Normal.Y) && FMath::Abs(Normal.X) >= FMath::Abs(Normal.Z) ? 0 : (FMath::Abs(Normal.Y) >= FMath::Abs(Normal.Z) ? 1 : 2);
+			const FVector3d Slants = Normal.GetAbs();
+			int32 Facing = Slants.Y >= Slants.Z ? 1 : 2;
+
+			if (Slants.X >= Slants.Y && Slants.X >= Slants.Z)
+			{
+				Facing = 0;
+			}
+
 			const FVector3d Face = Axis(Facing, FMath::Sign(Normal[Facing]));
 			const int32 First = (Facing + 1) % 3;
 			const int32 Second = (Facing + 2) % 3;

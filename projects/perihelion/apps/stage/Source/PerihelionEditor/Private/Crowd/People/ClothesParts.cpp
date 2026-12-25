@@ -97,6 +97,43 @@ namespace Perihelion::PersonParts
 		}
 
 		/**
+		 * How far the top's pattern stands off the clothed body at a point of it, centimetres, negative where the cloth
+		 * is gathered: the cut is easy over the belly and the back and as wide at a shirt's hem, and close on the
+		 * shoulders.
+		 */
+		double SlackAt(const FPersonMeasures& Person, const FVector& At)
+		{
+			const ETop Top = Person.GetDesign().Top;
+			const bool bIsHeavy = Top == ETop::Hoodie;
+
+			// The collar holds its place on the neck; a hoodie's hem and cuffs draw in.
+			if (Person.TopCut(At) > -(bIsHeavy ? 5.0 : 1.6))
+			{
+				if (At.Z > Person.GetJoints().Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0)
+				{
+					return -0.15;
+				}
+
+				if (bIsHeavy)
+				{
+					return -0.9;
+				}
+			}
+
+			const double Wide = bIsHeavy ? 1.25 : 1.0;
+			const double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.GetJoints().Shoulder.Z - 26.0, Person.GetJoints().Shoulder.Z - 2.0, At.Z)) * (Top == ETop::Tank ? 0.35 : Wide) * (1.0 - 0.45 * Person.GetDesign().Shape.Feminine);
+
+			if (Person.OnArm(FPersonMeasures::Left(At)) <= 0.0)
+			{
+				return Slack;
+			}
+
+			// A long sleeve lies along the arm: with cloth to spare it sags at the elbow and swings out as the arm goes
+			// up.
+			return Slack * (Top == ETop::Tee ? 0.5 : 0.1);
+		}
+
+		/**
 		 * A hood lying on the shoulders behind the neck.
 		 */
 		void Hood(FPersonParts& Parts, const FPersonMeasures& Person)
@@ -186,20 +223,7 @@ namespace Perihelion::PersonParts
 		for (int32 Vertex = 0; Vertex < Sheet.VertexCount(); ++Vertex)
 		{
 			const FVector At = Sheet.GetVertex(Vertex);
-			// The cut is easy over the belly and the back and as wide at a shirt's hem, close on the shoulders, and
-			// gathered at a ribbed edge.
-			double Slack = FMath::Lerp(4.2, 1.1, FMath::SmoothStep(Person.GetJoints().Shoulder.Z - 26.0, Person.GetJoints().Shoulder.Z - 2.0, At.Z)) *
-						   (Person.GetDesign().Top == ETop::Tank ? 0.35
-							   : bIsHeavy                        ? 1.25
-																 : 1.0) *
-						   (1.0 - 0.45 * Person.GetDesign().Shape.Feminine);
-			// The collar holds its place on the neck; a hoodie's hem and cuffs draw in.
-			const bool bIsAtCollar = At.Z > Person.GetJoints().Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0;
-			// A long sleeve lies along the arm: with cloth to spare it sags at the elbow and swings out as the arm goes
-			// up.
-			Slack *= Person.OnArm(FPersonMeasures::Left(At)) > 0.0 ? (Person.GetDesign().Top == ETop::Tee ? 0.5 : 0.1) : 1.0;
-			Slack = Person.TopCut(At) > -(bIsHeavy ? 5.0 : 1.6) ? (bIsAtCollar ? -0.15 : bIsHeavy ? -0.9 : Slack) : Slack;
-			Pattern.Add(At + FormMesher::Facing(Form, At) * Slack);
+			Pattern.Add(At + FormMesher::Facing(Form, At) * SlackAt(Person, At));
 		}
 
 		/**

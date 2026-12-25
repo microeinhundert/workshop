@@ -66,7 +66,17 @@ namespace Perihelion::BoothMeshes
 
 				for (int32 Segment = 0; Segment < 9; ++Segment)
 				{
-					const int32 Lit = Segment < 5 ? FinishMaterialId(EFinish::LitControlGreen) : Segment < 7 ? FinishMaterialId(EFinish::LitControlAmber) : Matte;
+					int32 Lit = Matte;
+
+					if (Segment < 5)
+					{
+						Lit = FinishMaterialId(EFinish::LitControlGreen);
+					}
+					else if (Segment < 7)
+					{
+						Lit = FinishMaterialId(EFinish::LitControlAmber);
+					}
+
 					Model.Block(FVector(X + 0.032, 0.071, 0.047 + 0.018 * Segment), FVector(0.007, 0.004, 0.011), 0.0, Lit);
 				}
 			}

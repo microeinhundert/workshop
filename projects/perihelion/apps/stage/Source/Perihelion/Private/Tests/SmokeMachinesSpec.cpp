@@ -90,7 +90,17 @@ void FSmokeMachinesSpec::Define()
 
 		for (int32 Place = 0; Place < Machines.Num(); ++Place)
 		{
-			const SmokeMachines::EKind Expected = Place < SmokeColumnCount ? SmokeMachines::EKind::VerticalFogger : Place < 10 ? SmokeMachines::EKind::FanGenerator : SmokeMachines::EKind::FogMachine;
+			SmokeMachines::EKind Expected = SmokeMachines::EKind::FogMachine;
+
+			if (Place < SmokeColumnCount)
+			{
+				Expected = SmokeMachines::EKind::VerticalFogger;
+			}
+			else if (Place < 10)
+			{
+				Expected = SmokeMachines::EKind::FanGenerator;
+			}
+
 			TestTrue(FString::Printf(TEXT("Machine %d's class"), Place), Machines[Place].Kind == Expected);
 		}
 	});

@@ -68,7 +68,16 @@ namespace Perihelion::PersonLife
 				return (Place + 0.8 * (Draw(Person, Series + 1, Place) - 0.5)) * Length;
 			};
 
-			const int32 Place = Shifted < Begins(Even) ? Even - 1 : Shifted >= Begins(Even + 1) ? Even + 1 : Even;
+			int32 Place = Even;
+
+			if (Shifted < Begins(Even))
+			{
+				Place = Even - 1;
+			}
+			else if (Shifted >= Begins(Even + 1))
+			{
+				Place = Even + 1;
+			}
 
 			return {Place, Shifted - Begins(Place)};
 		}

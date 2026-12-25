@@ -52,7 +52,15 @@ namespace Perihelion
 
 	double FPersonMeasures::Ease() const
 	{
-		return Design.Top == ETop::Hoodie ? 1.4 : Design.Top == ETop::Tank ? 0.4 : 0.6;
+		switch (Design.Top)
+		{
+			case ETop::Hoodie:
+				return 1.4;
+			case ETop::Tank:
+				return 0.4;
+			default:
+				return 0.6;
+		}
 	}
 
 	double FPersonMeasures::OnArm(const FVector& Point) const
@@ -62,13 +70,22 @@ namespace Perihelion
 
 	double FPersonMeasures::Hem() const
 	{
-		return Design.Top == ETop::Tank ? 98.0 : Design.Top == ETop::Hoodie ? 94.0 : 92.0;
+		switch (Design.Top)
+		{
+			case ETop::Tank:
+				return 98.0;
+			case ETop::Hoodie:
+				return 94.0;
+			default:
+				return 92.0;
+		}
 	}
 
 	double FPersonMeasures::TopCut(const FVector& Point) const
 	{
 		const FVector At = Left(Point);
-		const double Opening = Design.Top == ETop::Hoodie ? 0.95 : Design.Shape.Feminine > 0.5 ? 1.16 : 1.0;
+		const double Easy = Design.Shape.Feminine > 0.5 ? 1.16 : 1.0;
+		const double Opening = Design.Top == ETop::Hoodie ? 0.95 : Easy;
 		double Collar = -Ellipsoid(At, FVector(0.0, 0.5, Origin.Z - 15.4), FVector(6.6, 7.0, 6.6) * Opening);
 		const double AlongArm = FVector::DotProduct(At - Joints.Shoulder, Down);
 		double Sleeve = -1000.0;
@@ -119,7 +136,21 @@ namespace Perihelion
 	{
 		// A cuff turns with the hand over it, a short sleeve with the arm that goes up and a strap with the trunk the
 		// arm leaves, so the skin ends just inside.
-		const double Inside = IsByArmhole(Point) ? 1.0 : PastWrist(Point) > -8.0 ? 1.5 : Point.Z > Joints.Shoulder.Z - 12.0 ? 4.0 : 6.0;
+		double Inside = 6.0;
+
+		if (IsByArmhole(Point))
+		{
+			Inside = 1.0;
+		}
+		else if (PastWrist(Point) > -8.0)
+		{
+			Inside = 1.5;
+		}
+		else if (Point.Z > Joints.Shoulder.Z - 12.0)
+		{
+			Inside = 4.0;
+		}
+
 		const bool bIsUnderTop = UnderTop(Point) > Inside;
 		const double LegHem = Design.bWearsShorts ? Joints.Knee.Z + 6.0 : Joints.Ankle.Z - 2.0;
 
@@ -147,7 +178,8 @@ namespace Perihelion
 		// The skin under a brow's hairs is shaded as a beard's is; from farther off it is all that is left of it.
 		const double Beard = bIsHead ? FMath::Max(HeadForm::BeardShare(At) * Design.Stubble, 0.9 * HeadForm::BrowShare(At)) : 0.0;
 		const double Scalp = bIsHead && HeadForm::EarDistance(Design.Shape.Head, At) > 0.3 ? (Design.Hair.Locks > 0 ? 1.0 : 0.4) * FMath::SmoothStep(-0.35, 0.9, HeadForm::ScalpDepth(At, Design.Hair.Receding)) : 0.0;
-		const double Flush = bIsHead ? HeadForm::FlushShare(At) : PastWrist(Point) > 8.0 ? 0.6 : 0.0;
+		const double OfHands = PastWrist(Point) > 8.0 ? 0.6 : 0.0;
+		const double Flush = bIsHead ? HeadForm::FlushShare(At) : OfHands;
 
 		return {.Shares = FVector4f(static_cast<float>(Flush), static_cast<float>(Beard), static_cast<float>(bIsHead ? HeadForm::LipShare(At) + HeadForm::MouthShare(At) : 0.0), static_cast<float>(Scalp)), .Open = Openness(Point, Normal)};
 	}

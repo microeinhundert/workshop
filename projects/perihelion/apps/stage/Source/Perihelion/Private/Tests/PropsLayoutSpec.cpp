@@ -50,8 +50,17 @@ void FPropsLayoutSpec::Define()
 		It(TEXT("stands the apron and the back row on pads, hangs the ladders and the gap columns under shelves and the rest on clamps"), [this]() {
 			for (const FRigFixture& Fixture : RigLayout::Fixtures())
 			{
-				const bool bIsShelved = Fixture.Group == EFixtureGroup::Ladders || Fixture.Group == EFixtureGroup::GapColumns;
-				const EFixtureMount Expected = Fixture.Group == EFixtureGroup::Apron || Fixture.Group == EFixtureGroup::BackRow ? EFixtureMount::Pad : bIsShelved ? EFixtureMount::Shelf : EFixtureMount::Clamp;
+				EFixtureMount Expected = EFixtureMount::Clamp;
+
+				if (Fixture.Group == EFixtureGroup::Apron || Fixture.Group == EFixtureGroup::BackRow)
+				{
+					Expected = EFixtureMount::Pad;
+				}
+				else if (Fixture.Group == EFixtureGroup::Ladders || Fixture.Group == EFixtureGroup::GapColumns)
+				{
+					Expected = EFixtureMount::Shelf;
+				}
+
 				TestEqual(FString::Printf(TEXT("Group %d's mount"), static_cast<int32>(Fixture.Group)), MountOf(Fixture), Expected);
 			}
 

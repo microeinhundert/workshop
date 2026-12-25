@@ -84,18 +84,19 @@ namespace Perihelion::HallModels
 		 */
 		TArray<FVector2D> Terraces(const FStand& Stand, const int32 First, const int32 End, const bool bHasWalkway, const bool bHasRiser)
 		{
+			const double Last = bHasWalkway ? Stand.Back() : Stand.Front(End);
 			TArray<FVector2D> Outline;
 
 			for (int32 Row = First; Row < End; ++Row)
 			{
-				const double Rear = Row + 1 == End && bHasWalkway ? Stand.Back() : Stand.Front(Row + 1);
+				const double Rear = Row + 1 == End ? Last : Stand.Front(Row + 1);
 				Outline.Append({FVector2D(Stand.Front(Row), Stand.Floor(Row)), FVector2D(Rear, Stand.Floor(Row))});
 			}
 
 			for (int32 Row = End - 1; Row >= First; --Row)
 			{
 				const double Under = Stand.Floor(Row) - TerraceThickness;
-				const double Rear = Row + 1 == End ? (bHasWalkway ? Stand.Back() : Stand.Front(End)) : Stand.Front(Row + 1) + TerraceThickness;
+				const double Rear = Row + 1 == End ? Last : Stand.Front(Row + 1) + TerraceThickness;
 
 				if (Row > First)
 				{
@@ -431,10 +432,12 @@ namespace Perihelion::HallModels
 		const double Deep = Back - ControlRoomFront;
 		FPlanModel Room = FPlanModel::ForStructure();
 
-		// Beams out of the wall carry the floor; the channel along the front closes their ends.
+		// Beams out of the wall carry the floor, the outer two within its sides; the channel along the front closes
+		// their ends.
 		for (int32 Each = 0; Each <= WindowPanes / 2; ++Each)
 		{
-			Bar(Room, FVector(Middle, ControlRoomUnderside + Beam / 2.0, Each * 2.0 * WindowPane - Half + (Each == 0 ? 0.06 : (2 * Each == WindowPanes ? -0.06 : 0.0))), FVector(Deep, Beam, 0.12), ESurface::RoofSteel);
+			const double Along = FMath::Clamp(Each * 2.0 * WindowPane - Half, 0.06 - Half, Half - 0.06);
+			Bar(Room, FVector(Middle, ControlRoomUnderside + Beam / 2.0, Along), FVector(Deep, Beam, 0.12), ESurface::RoofSteel);
 		}
 
 		Bar(Room, FVector(Middle, ControlRoomUnderside + Beam + 0.025, 0.0), FVector(Deep, 0.05, ControlRoomWidth), ESurface::RoofSteel);

@@ -512,7 +512,16 @@ namespace Perihelion::CrowdMotion
 	{
 		const EPerihelionCrowdMotion Body = Pose.Layer(CrowdAssets::ELayer::Body).Motion;
 		const FLayerPose& Arms = Pose.Layer(CrowdAssets::ELayer::Arms);
-		const double Moved = Body == EPerihelionCrowdMotion::Jump ? 0.75 : Body == EPerihelionCrowdMotion::Bounce || Body == EPerihelionCrowdMotion::BounceAtRail ? 0.45 : 0.15;
+		double Moved = 0.15;
+
+		if (Body == EPerihelionCrowdMotion::Jump)
+		{
+			Moved = 0.75;
+		}
+		else if (Body == EPerihelionCrowdMotion::Bounce || Body == EPerihelionCrowdMotion::BounceAtRail)
+		{
+			Moved = 0.45;
+		}
 
 		return FMath::Min(1.0, Moved + (IsFilming(Arms.Motion) || Arms.Motion == EPerihelionCrowdMotion::TakeUpHands ? 0.0 : 0.3 * Arms.Weight));
 	}

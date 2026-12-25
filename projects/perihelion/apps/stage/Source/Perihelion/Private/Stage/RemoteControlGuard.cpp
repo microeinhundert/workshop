@@ -116,6 +116,21 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * The enum a field holds one enumerator of, none where it holds something else.
+		 */
+		const UEnum* EnumOf(const FProperty& Field)
+		{
+			if (const FEnumProperty* const Enum = CastField<FEnumProperty>(&Field))
+			{
+				return Enum->GetEnum();
+			}
+
+			const FByteProperty* const Byte = CastField<FByteProperty>(&Field);
+
+			return Byte ? Byte->Enum.Get() : nullptr;
+		}
+
+		/**
 		 * A refusal of one field: the message starts with the field's path, and the rest says why
 		 * (` is 400, outside -270 to 270.`). A number in it has ten digits at most (`%.10g`), so every whole number an
 		 * integer field takes is written out.
@@ -317,9 +332,7 @@ namespace Perihelion::RemoteControlGuard
 				return Struct->Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path, Pattern) : RefusalOfObject(*Struct->Struct, **Object, Path, Pattern);
 			}
 
-			const UEnum* const Enum = Field.IsA<FEnumProperty>() ? CastField<FEnumProperty>(&Field)->GetEnum() : Field.IsA<FByteProperty>() ? CastField<FByteProperty>(&Field)->Enum.Get() : nullptr;
-
-			if (Enum)
+			if (const UEnum* const Enum = EnumOf(Field))
 			{
 				FString Name;
 				const int32 Index = Value.Type == EJson::String && Value.TryGetString(Name) ? Enum->GetIndexByNameString(Name) : INDEX_NONE;

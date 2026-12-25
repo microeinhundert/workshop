@@ -54,7 +54,15 @@ namespace Perihelion::TubeSweep
 			}
 
 			const FVector3d First = Rings[0].Tangent;
-			const FVector3d Least = FMath::Abs(First.X) < FMath::Abs(First.Y) ? (FMath::Abs(First.X) < FMath::Abs(First.Z) ? FVector3d::UnitX() : FVector3d::UnitZ()) : (FMath::Abs(First.Y) < FMath::Abs(First.Z) ? FVector3d::UnitY() : FVector3d::UnitZ());
+			const FVector3d Slants = First.GetAbs();
+			// The axis the line runs along the least.
+			FVector3d Least = Slants.X < Slants.Y ? FVector3d::UnitX() : FVector3d::UnitY();
+
+			if (Slants.Z <= FMath::Min(Slants.X, Slants.Y))
+			{
+				Least = FVector3d::UnitZ();
+			}
+
 			Rings[0].Normal = First.Cross(Least).GetSafeNormal();
 
 			for (int32 Index = 0; Index + 1 < Rings.Num(); ++Index)
