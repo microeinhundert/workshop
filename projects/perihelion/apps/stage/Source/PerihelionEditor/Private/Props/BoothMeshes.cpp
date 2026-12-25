@@ -366,7 +366,7 @@ namespace Perihelion::BoothMeshes
 		constexpr int32 Folds = 24;
 		FPlanModel Drape = FPlanModel::ForProp();
 		Drape.Plane(FVector2D(Width, Depth), FTransform::Identity, 0, 240, 48);
-		FRandomStream Gathering(0x5C1A7);
+		const FRandomStream Gathering(0x5C1A7);
 		TArray<double> FoldPhases;
 
 		for (int32 Fold = 0; Fold <= Folds + 1; ++Fold)

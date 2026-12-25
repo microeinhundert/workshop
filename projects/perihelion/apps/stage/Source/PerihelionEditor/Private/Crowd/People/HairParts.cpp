@@ -158,8 +158,8 @@ namespace Perihelion::PersonParts
 					const double Thickness = FMath::Lerp(0.34, 0.2, Fine) * (1.0 - 0.75 * FMath::SmoothStep(0.55, 1.0, Share)) * FMath::SmoothStep(-0.25, 0.2, Share);
 					const FVector Middle = HeadForm::Brow(Share);
 					const FVector Ahead = HeadForm::Brow(Share + 0.1);
-					FVector Root = OnFace(Person, Middle + FVector(0.0, 0.0, Stream.FRandRange(-1.0, 1.0) * Thickness));
-					FVector Way = (Ahead - Middle).GetSafeNormal() + FVector(0.0, 0.0, FMath::Lerp(0.7, -0.15, Share) + Stream.FRandRange(-0.2, 0.2));
+					const FVector Root = OnFace(Person, Middle + FVector(0.0, 0.0, Stream.FRandRange(-1.0, 1.0) * Thickness));
+					const FVector Way = (Ahead - Middle).GetSafeNormal() + FVector(0.0, 0.0, FMath::Lerp(0.7, -0.15, Share) + Stream.FRandRange(-0.2, 0.2));
 					HairForm::FLock& Lock = Locks.AddDefaulted_GetRef();
 					Lock.Width = 0.11;
 					Lock.Draw = Stream.GetFraction();

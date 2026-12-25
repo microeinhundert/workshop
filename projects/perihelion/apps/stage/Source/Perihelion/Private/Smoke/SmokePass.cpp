@@ -243,7 +243,7 @@ namespace Perihelion::SmokeAir
 		/**
 		 * What a texture shows a shader, black where it is not there.
 		 */
-		FRHITexture* TextureOf(const UTexture* const Texture, FTexture* const Black)
+		FRHITexture* TextureOf(const UTexture* const Texture, const FTexture* const Black)
 		{
 			FRHITexture* const Referenced = Texture ? Texture->TextureReference.TextureReferenceRHI.GetReference() : nullptr;
 			return Referenced ? Referenced : Black->TextureRHI.GetReference();

@@ -153,7 +153,7 @@ namespace Perihelion::SmokeAir
 
 		for (const SmokePlume::FPuff& Puff : Puffs)
 		{
-			FSmokePuffData& Data = Lists.Puffs.Add_GetRef({.Middle = FVector3f(Puff.Middle),
+			const FSmokePuffData& Data = Lists.Puffs.Add_GetRef({.Middle = FVector3f(Puff.Middle),
 				.Across = static_cast<float>(Puff.Across),
 				.Axis = FVector3f(Puff.Axis),
 				.Along = static_cast<float>(Puff.Along),

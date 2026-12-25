@@ -95,7 +95,7 @@ namespace Perihelion::SurfaceTextures
 		 */
 		TArray<FSegment> Scatter(const int32 Seed, const int32 Count, const FVector2D Lengths, const FVector2D HalfWidths, const double Heading, const double Spread)
 		{
-			FRandomStream Random(Seed);
+			const FRandomStream Random(Seed);
 			TArray<FSegment> Segments;
 
 			for (int32 Index = 0; Index < Count; ++Index)
@@ -165,7 +165,7 @@ namespace Perihelion::SurfaceTextures
 		 */
 		FTexturePattern SmudgePattern()
 		{
-			FRandomStream Random(223);
+			const FRandomStream Random(223);
 			TArray<TPair<FVector2D, FVector2D>> Prints;
 
 			for (int32 Hand = 0; Hand < 5; ++Hand)
@@ -292,7 +292,7 @@ namespace Perihelion::SurfaceTextures
 		 */
 		FTexturePattern DeckWearPattern()
 		{
-			FRandomStream Random(241);
+			const FRandomStream Random(241);
 			TArray<FTape> Tapes;
 
 			for (int32 Run = 0; Run < 5; ++Run)

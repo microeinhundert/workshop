@@ -161,7 +161,7 @@ namespace Perihelion::MoteAssets
 			const TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
 			const TVertexInstanceAttributesRef<FVector2f> Coordinates = Attributes.GetVertexInstanceUVs();
 			const TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
-			FRandomStream Places(PlacesSeed);
+			const FRandomStream Places(PlacesSeed);
 
 			for (int32 Mote = 0; Mote < Motes; ++Mote)
 			{

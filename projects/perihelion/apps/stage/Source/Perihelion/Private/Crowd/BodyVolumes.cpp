@@ -214,7 +214,7 @@ namespace Perihelion::BodyVolumes
 			 */
 			static FRound Round(const TArray<FVector>& Off)
 			{
-				FBox Around(Off);
+				const FBox Around(Off);
 				FRound Found{.Middle = Off.IsEmpty() ? FVector::ZeroVector : Around.GetCenter()};
 				TArray<double> Out;
 

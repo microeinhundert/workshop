@@ -76,7 +76,7 @@ namespace Perihelion::FrontOfStageMeshes
 		{
 			constexpr double FirstZ = 4.34;
 			constexpr double Spacing = 0.055;
-			FRandomStream Wander(0x100A);
+			const FRandomStream Wander(0x100A);
 
 			for (int32 Loom = 0; Loom < 4; ++Loom)
 			{

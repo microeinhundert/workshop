@@ -98,7 +98,7 @@ void FStageAirSpec::Define()
 
 		for (const double Seconds : {0.0, 7.8, 18.0, 47.5, 71.3})
 		{
-			FRandomStream Places(2570);
+			const FRandomStream Places(2570);
 			constexpr int32 Reads = 60000;
 			double Sum = 0.0;
 			double Squares = 0.0;

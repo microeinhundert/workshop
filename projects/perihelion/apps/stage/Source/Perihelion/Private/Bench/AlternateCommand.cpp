@@ -73,11 +73,11 @@ namespace
 			}
 
 			const double Seconds = FCString::Atod(*Arguments[0]);
-			TSharedRef<FAlternation> Alternation = MakeShared<FAlternation>();
+			const TSharedRef<FAlternation> Alternation = MakeShared<FAlternation>();
 			Alternation->Rounds = FCString::Atoi(*Arguments[1]);
 			Alternation->World = World;
 
-			TArray<FString> Rest(Arguments.GetData() + 2, Arguments.Num() - 2);
+			const TArray<FString> Rest(Arguments.GetData() + 2, Arguments.Num() - 2);
 			FString::Join(Rest, TEXT(" ")).ParseIntoArray(Alternation->Variants, TEXT("|"));
 			Alternation->Start = Perihelion::Alternation::FStartingValues::Of(Alternation->Variants);
 

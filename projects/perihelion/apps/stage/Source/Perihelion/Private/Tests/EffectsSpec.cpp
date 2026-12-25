@@ -774,7 +774,7 @@ void FEffectsSpec::Define()
 
 			Rise();
 			TestEqual(TEXT("dropped again"), Weight->GetFloat(), 0.0f);
-			TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter + 2);
+			const TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter + 2);
 			Part->TickComponent(0.0f, LEVELTICK_PauseTick, nullptr);
 			TestEqual(TEXT("the weight in a world that stands still"), Weight->GetFloat(), Found);
 

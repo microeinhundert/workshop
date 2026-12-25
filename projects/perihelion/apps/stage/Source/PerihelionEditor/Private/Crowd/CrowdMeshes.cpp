@@ -64,9 +64,9 @@ namespace Perihelion::CrowdMeshes
 			}
 
 			FStaticMeshAttributes Attributes(Description);
-			TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
-			TVertexAttributesRef<TArrayAttribute<int32>> Weights = SkinWeights(Description);
-			TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
+			const TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
+			const TVertexAttributesRef<TArrayAttribute<int32>> Weights = SkinWeights(Description);
+			const TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
 
 			for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
 			{
@@ -157,12 +157,12 @@ namespace Perihelion::CrowdMeshes
 			const FVector3f Centre(Held.GetLocation());
 
 			FStaticMeshAttributes Attributes(Description);
-			TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
-			TVertexAttributesRef<TArrayAttribute<int32>> Weights = SkinWeights(Description);
-			TVertexInstanceAttributesRef<FVector2f> UVs = Attributes.GetVertexInstanceUVs();
-			TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
-			TVertexInstanceAttributesRef<FVector3f> Tangents = Attributes.GetVertexInstanceTangents();
-			TVertexInstanceAttributesRef<float> Signs = Attributes.GetVertexInstanceBinormalSigns();
+			const TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
+			const TVertexAttributesRef<TArrayAttribute<int32>> Weights = SkinWeights(Description);
+			const TVertexInstanceAttributesRef<FVector2f> UVs = Attributes.GetVertexInstanceUVs();
+			const TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
+			const TVertexInstanceAttributesRef<FVector3f> Tangents = Attributes.GetVertexInstanceTangents();
+			const TVertexInstanceAttributesRef<float> Signs = Attributes.GetVertexInstanceBinormalSigns();
 			const UE::AnimationCore::FBoneWeight HeldByHand(static_cast<FBoneIndexType>(Hand), 1.0f);
 
 			// The box's six faces, each a quad of its own corners so its edges stay sharp: the face out of the palm is

@@ -47,7 +47,7 @@ namespace
 	{
 		FVector2D Size = FVector2D::ZeroVector;
 
-		if (UGameViewportClient* const Viewport = World.GetGameViewport())
+		if (const UGameViewportClient* const Viewport = World.GetGameViewport())
 		{
 			Viewport->GetViewportSize(Size);
 		}
