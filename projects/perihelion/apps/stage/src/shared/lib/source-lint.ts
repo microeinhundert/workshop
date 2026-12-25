@@ -7,12 +7,12 @@ import { readyStage } from '#src/shared/lib/stage-readiness.ts';
 import type { FoundClangTidy, TidyRun } from '#src/shared/model/clang-tidy-port.ts';
 import { counted } from '#src/shared/model/counted.ts';
 import { ClangTidyFailed, type ClangTidyTimedOut, LintFindingsReported, LintUnitsFailed } from '#src/shared/model/lint-failures.ts';
-import { findingsIn, type LintFinding, outputTail, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
+import { findingsIn, isCompileError, type LintFinding, outputTail, printedFinding, sortedFindings } from '#src/shared/model/lint-finding.ts';
 import { isSafelyFixed, safeFixChecksOf } from '#src/shared/model/lint-fixes.ts';
 
 /**
  * How many translation units clang-tidy analyses at once: one per performance core of the M2 Max, which analyses the
- * stage's hundred-odd units in about three minutes so.
+ * stage's three hundred units in about eleven minutes so.
  */
 const LINT_CONCURRENCY = 8;
 
@@ -91,8 +91,10 @@ const refusedUnit = (message: string, run: TidyRun) => {
 
 /**
  * Analyses one translation unit with clang-tidy, reading the compile database in the given folder: what it found in
- * the project's C++. Fails with `ClangTidyFailed`, naming the file relative to the project, where clang-tidy ends with
- * another code than 0 and reports nothing (a compile error is a finding of its own, `clang-diagnostic-error`).
+ * the project's C++. A compile error there is a finding of its own; where clang-tidy ends with another code than 0 and
+ * none of the findings is one, it fails with `ClangTidyFailed`, naming the file relative to the project, whatever else
+ * it found: a crash, or a compile error it places in an engine header (a template instantiated for a type the unit has
+ * only declared), leaves the rest of the unit unread.
  */
 const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: string) => {
   return Effect.fnUntraced(function* (file: string) {
@@ -107,10 +109,10 @@ const findingsOfUnit = (clangTidy: FoundClangTidy, root: string, database: strin
 
     const findings = findingsIn(run.output, root);
 
-    if (run.exitCode !== 0 && !Array.isReadonlyArrayNonEmpty(findings)) {
+    if (run.exitCode !== 0 && !Array.some(findings, isCompileError)) {
       return yield* ClangTidyFailed.make({
         file,
-        message: `clang-tidy ended with exit code ${run.exitCode} on ${path.relative(root, file)} without reporting a finding.`,
+        message: `clang-tidy ended with exit code ${run.exitCode} on ${path.relative(root, file)}, with no compile error among its findings.`,
         output: outputTail(run.output),
       });
     }
@@ -268,8 +270,8 @@ const reportUnits = Effect.fnUntraced(function* ({ failed, total, units }: LintO
  * Analyses the project's C++ with clang-tidy, in the checks of its `.clang-tidy`, over the compile database the build
  * tool writes, every translation unit to its end, and prints every finding; with `shouldFix`, applies the fixes of the
  * safely fixed checks first and prints what is left, and the findings of a unit whose fixes clang-tidy refused. Fails
- * with `LintUnitsFailed` where a unit failed or its fixes were refused, after printing every finding, and with
- * `LintFindingsReported` where anything is found.
+ * with `LintUnitsFailed` where a unit failed or its fixes were refused, after printing the findings of the units it
+ * finished, and with `LintFindingsReported` where anything is found.
  */
 export const lintSources = Effect.fn('lintSources')(function* (shouldFix: boolean) {
   const { engine, stage } = yield* readyStage;

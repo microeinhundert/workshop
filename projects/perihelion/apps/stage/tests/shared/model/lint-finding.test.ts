@@ -50,8 +50,6 @@ describe('Lint finding', () => {
             |         ^
       Runtime/CoreUObject/Public/UObject/ObjectMacros.h:801:29: note: expanded from macro 'GENERATED_BODY'
       /work/stage/Intermediate/Build/Mac/UnrealEditor/Inc/Perihelion/UHT/PropsPart.generated.h:14:1: note: expanded from macro 'FID_PropsPart_h_20_GENERATED_BODY'
-      /work/stage/Source/Perihelion/Private/Tests/RigLayoutSpec.cpp:8:19: warning: class 'FRigLayoutSpec' can be moved into an anonymous namespace to enforce internal linkage [misc-use-internal-linkage]
-      Runtime/Core/Public/Misc/AutomationTest.h:4748:3: note: expanded from macro 'BEGIN_DEFINE_SPEC'
       /work/stage/Source/Perihelion/Private/Crowd/CrowdLens.cpp:9:3: warning: boolean expression can be simplified by DeMorgan's theorem [readability-simplify-boolean-expr]
           9 |                 check(Selected.Num() > 0 && Selected.Num() <= MaximumPeople);
             |                 ^
@@ -65,16 +63,66 @@ describe('Lint finding', () => {
 
   it("findingsIn keeps a finding of the project's own code whose explanation passes through an engine's macro, which places a step of it and not the finding", () => {
     const output = unindent`
-      /work/stage/Source/Perihelion/Private/Crowd/CrowdPart.cpp:132:28: warning: function 'Lay' has cognitive complexity of 94 (threshold 25) [readability-function-cognitive-complexity]
-        132 | void UPerihelionCrowdPart::Lay()
+      /work/stage/Source/Perihelion/Private/Crowd/CrowdPart.cpp:122:28: warning: function 'Lay' has cognitive complexity of 93 (threshold 25) [readability-function-cognitive-complexity]
+        122 | bool UPerihelionCrowdPart::Lay()
             |                            ^
-      /work/stage/Source/Perihelion/Private/Crowd/CrowdPart.cpp:136:2: note: +1, including nesting penalty of 0, nesting level increased to 1
-        136 |         check(Crowd);
+      /work/stage/Source/Perihelion/Private/Crowd/CrowdPart.cpp:126:2: note: +1, including nesting penalty of 0, nesting level increased to 1
+        126 |         if (!Crowd || Crowd->Bodies.IsEmpty() || Crowd->Motions.Num() != PerihelionCrowdMotionCount)
             |         ^
-      Runtime/Core/Public/Misc/AssertionMacros.h:244:38: note: expanded from macro 'check'
+      /work/stage/Source/Perihelion/Private/Crowd/CrowdPart.cpp:128:3: note: +2, including nesting penalty of 1, nesting level increased to 2
+        128 |                 UE_LOGFMT(LogPerihelionCrowd, Warning, "The crowd {Crowd} has not been generated: the floor stays empty.", CrowdAssets::Path(CrowdAssets::Crowd));
+            |                 ^
+      Runtime/Core/Public/Logging/StructuredLog.h:49:80: note: expanded from macro 'UE_LOGFMT'
+         49 | #define UE_LOGFMT(CategoryName, Verbosity, Format, ...) UE_PRIVATE_LOGFMT_CALL(UE_LOGFMT_EX, (CategoryName, Verbosity, Format UE_PRIVATE_LOGFMT_FIELDS(__VA_ARGS__)))
+            |                                                                                ^
     `;
 
-    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), ["Source/Perihelion/Private/Crowd/CrowdPart.cpp:132:28 readability-function-cognitive-complexity function 'Lay' has cognitive complexity of 94 (threshold 25)"]);
+    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), ["Source/Perihelion/Private/Crowd/CrowdPart.cpp:122:28 readability-function-cognitive-complexity function 'Lay' has cognitive complexity of 93 (threshold 25)"]);
+  });
+
+  it("findingsIn drops a finding whose own backtrace, printed before the notes that explain it, lies in the engine's macros, though the explanation names a place in the project's code", () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Air/AirPart.h:28:2: warning: 'UPerihelionAirPart::operator delete' shadows method with the same name in class 'UPerihelionStagePart' [bugprone-derived-method-shadowing-base-method]
+         28 |         GENERATED_BODY()
+            |         ^
+      Runtime/CoreUObject/Public/UObject/ObjectMacros.h:795:43: note: expanded from macro 'BODY_MACRO_COMBINE_INNER'
+      note: (skipping 1 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+        795 | #define BODY_MACRO_COMBINE_INNER(A,B,C,D) A##B##C##D
+            |                                           ^
+      Runtime/CoreUObject/Public/UObject/ObjectMacros.h:1943:2: note: expanded from macro 'DECLARE_CLASS2'
+       1943 |         inline void operator delete(void* InMem) \
+            |         ^
+      /work/stage/Source/Perihelion/Public/StagePart.h:31:2: note: previous definition of 'operator delete' is here
+         31 |         GENERATED_BODY()
+            |         ^
+      Runtime/CoreUObject/Public/UObject/ObjectMacros.h:801:29: note: expanded from macro 'GENERATED_BODY'
+        801 | #define GENERATED_BODY(...) BODY_MACRO_COMBINE(CURRENT_FILE_ID,_,__LINE__,_GENERATED_BODY);
+            |                             ^
+    `;
+
+    assert.deepStrictEqual(findingsIn(output, ROOT), []);
+  });
+
+  it('findingsIn keeps a finding at a name the project hands to an engine macro, below which clang-tidy notes no expansion, and drops one of the macro itself on the same line', () => {
+    const output = unindent`
+      /work/stage/Source/Perihelion/Private/Tests/AlternationSpec.cpp:13:19: warning: class 'FAlternationSpec' can be moved into an anonymous namespace to enforce internal linkage [misc-use-internal-linkage]
+         13 | BEGIN_DEFINE_SPEC(FAlternationSpec, "Perihelion.Alternation", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+            |                   ^
+      /work/stage/Source/Perihelion/Private/Tests/AlternationSpec.cpp:13:19: warning: single-argument constructors must be marked explicit to avoid unintentional implicit conversions [misc-explicit-constructor]
+         13 | BEGIN_DEFINE_SPEC(FAlternationSpec, "Perihelion.Alternation", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+            |                   ^
+            |                   explicit
+      Runtime/Core/Public/Misc/AutomationTest.h:4827:29: note: expanded from macro 'BEGIN_DEFINE_SPEC'
+       4827 |                 BEGIN_DEFINE_SPEC_PRIVATE(TClass, PrettyName, TFlags, __FILE__, __LINE__, ##__VA_ARGS__)
+            |                                           ^
+      Runtime/Core/Public/Misc/AutomationTest.h:4748:3: note: expanded from macro 'BEGIN_DEFINE_SPEC_PRIVATE'
+       4748 |                 TClass( const FString& InName ) \
+            |                 ^
+    `;
+
+    assert.deepStrictEqual(Array.map(findingsIn(output, ROOT), printedFinding), [
+      "Source/Perihelion/Private/Tests/AlternationSpec.cpp:13:19 misc-use-internal-linkage class 'FAlternationSpec' can be moved into an anonymous namespace to enforce internal linkage",
+    ]);
   });
 
   it("findingsIn reads past a line of a macro's backtrace that names no place, which begins no explanation of the finding", () => {

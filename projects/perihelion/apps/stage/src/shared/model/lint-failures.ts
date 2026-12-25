@@ -96,8 +96,8 @@ export class ClangTidyNotRunnable extends Schema.TaggedError<
 
 /**
  * clang-tidy ended without a verdict on a source file: it could not be started, it was lost, a signal ended it, it
- * exited with another code than 0 and reported nothing it found, or it refused to apply fixes. It keeps the last lines
- * clang-tidy printed, none where it printed nothing.
+ * exited with another code than 0 and had no compile error among its findings, or it refused to apply fixes. It
+ * keeps the last lines clang-tidy printed, none where it printed nothing.
  */
 export class ClangTidyFailed extends Schema.TaggedError<
   ClangTidyFailed,
@@ -179,8 +179,8 @@ export class AnalysisDatabaseUnwritable extends Schema.TaggedError<
 
 /**
  * clang-tidy did not finish some of the project's translation units, or refused to apply their fixes: every finding it
- * made, a refused unit's included, is printed above, and the message names each unit, relative to the project, and
- * why.
+ * made in the units it finished, a refused unit's included, is printed above, and the message names each unit, relative
+ * to the project, and why.
  */
 export class LintUnitsFailed extends Schema.TaggedError<
   LintUnitsFailed,

@@ -195,6 +195,14 @@ export const findingsIn = (output: string, root: string) => {
 };
 
 /**
+ * Whether a finding is an error of the compiler, at which clang-tidy stops reading the translation unit or reads on
+ * with a hole in it.
+ */
+export const isCompileError = ({ check }: LintFinding) => {
+  return check === 'clang-diagnostic-error';
+};
+
+/**
  * A finding as the lint prints it, one line: `<file>:<line>:<column> <check> <message>`.
  */
 export const printedFinding = ({ check, column, file, line, message }: LintFinding) => {
