@@ -204,7 +204,7 @@ void FRemoteControlGuardSpec::Define()
 			TestEqual(TEXT("The engine's list"), GetDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Num(), 0);
 		});
 
-		It(TEXT("are the stage actor's own twelve, and none of what it inherits"), [this]() {
+		It(TEXT("are every function of the stage actor's own, and none of what it inherits"), [this]() {
 			const APerihelionStage& Stage = *GetDefault<APerihelionStage>();
 			int32 Own = 0;
 
@@ -217,8 +217,8 @@ void FRemoteControlGuardSpec::Define()
 				}
 			}
 
-			TestEqual(TEXT("The stage's own functions"), Own, 12);
-			TestEqual(TEXT("The project's list"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), 12);
+			TestTrue(TEXT("The stage has functions of its own"), Own > 0);
+			TestEqual(TEXT("The project's list holds them and nothing else"), GetDefault<URemoteControlSettings>()->CustomAllowedRemoteFunctionCalls.Num(), Own);
 
 			for (const TCHAR* const Inherited : {TEXT("K2_DestroyActor"), TEXT("SetActorHiddenInGame"), TEXT("SetActorTickEnabled")})
 			{

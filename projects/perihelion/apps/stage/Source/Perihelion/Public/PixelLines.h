@@ -160,6 +160,11 @@ namespace Perihelion::PixelLines
 	PERIHELION_API FLinearColor MeanOf(const FPixelTubeState& State, int32 Tube, const FShowState& Show);
 
 	/**
+	 * The light one line is asked for, linear colour, 1 a channel's full light of all the lines.
+	 */
+	PERIHELION_API FLinearColor AskedOf(TConstArrayView<FPixelTubeState> Tubes, int32 Line, const FShowState& Show);
+
+	/**
 	 * The share of all lines' full light that one line is asked for.
 	 */
 	PERIHELION_API double ShareOf(TConstArrayView<FPixelTubeState> Tubes, int32 Line, const FShowState& Show);

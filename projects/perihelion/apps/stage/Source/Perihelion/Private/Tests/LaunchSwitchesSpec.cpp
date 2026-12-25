@@ -37,12 +37,43 @@ void FLaunchSwitchesSpec::Define()
 		TestFalse(TEXT("Paused"), Switches.bIsPaused);
 	});
 
-	It(TEXT("reports a moment or a view it cannot read instead of guessing"), [this]() {
-		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("-PerihelionTime=soon -PerihelionView=balcony"));
+	It(TEXT("reads softened flashes and the control the flash warning opens on"), [this]() {
+		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("-PerihelionSoftFlashes -PerihelionWarning=choice"));
+
+		TestTrue(TEXT("Softened"), Switches.bAreFlashesSoftened);
+		TestTrue(TEXT("Warning"), Switches.Warning == EFlashWarningControl::Choice);
+		TestTrue(TEXT("Warning on its button"), FLaunchSwitches::Parse(TEXT("-PerihelionWarning=start")).Warning == EFlashWarningControl::Start);
+		TestFalse(TEXT("Softened without the switch"), FLaunchSwitches::Parse(TEXT("-PerihelionWarning=choice")).bAreFlashesSoftened);
+	});
+
+	It(TEXT("reports a moment, a view or a control it cannot read instead of guessing"), [this]() {
+		const FLaunchSwitches Switches = FLaunchSwitches::Parse(TEXT("-PerihelionTime=soon -PerihelionView=balcony -PerihelionWarning=loud"));
 
 		TestFalse(TEXT("Seconds"), Switches.Seconds.IsSet());
 		TestFalse(TEXT("View"), Switches.View.IsSet());
-		TestEqual(TEXT("Unreadable"), Switches.Unreadable, TArray<FString>{TEXT("-PerihelionTime=soon"), TEXT("-PerihelionView=balcony")});
+		TestFalse(TEXT("Warning"), Switches.Warning.IsSet());
+		TestEqual(TEXT("Unreadable"), Switches.Unreadable, TArray<FString>{TEXT("-PerihelionTime=soon"), TEXT("-PerihelionView=balcony"), TEXT("-PerihelionWarning=loud")});
+	});
+
+	Describe(TEXT("the flash warning"), [this]() {
+		It(TEXT("stands in a run that a person may watch, unless the person has been warned, and in no other"), [this]() {
+			TestTrue(TEXT("Watched"), FLaunchSwitches::Parse(TEXT("Perihelion.uproject -game -RCWebControlEnable")).Warns(true));
+			TestFalse(TEXT("Watched by a person who was warned"), FLaunchSwitches::Parse(TEXT("-game -PerihelionWarned")).Warns(true));
+			TestFalse(TEXT("Not watched"), FLaunchSwitches::Parse(TEXT("-game -PerihelionTime=40")).Warns(false));
+			TestFalse(TEXT("A capture that is not in agent mode"), FLaunchSwitches::Parse(TEXT("-game -AgentCapture=stage -AgentCaptureExit")).Warns(true));
+		});
+
+		It(TEXT("stands in a run that asks for it, watched or not"), [this]() {
+			TestTrue(TEXT("Not watched"), FLaunchSwitches::Parse(TEXT("-game -PerihelionWarning=start")).Warns(false));
+			TestTrue(TEXT("A capture"), FLaunchSwitches::Parse(TEXT("-game -PerihelionWarning=choice -AgentCapture=warning")).Warns(true));
+		});
+	});
+
+	It(TEXT("keeps a viewer's settings only in a run that a person may watch"), [this]() {
+		TestTrue(TEXT("Watched"), FLaunchSwitches::Parse(TEXT("-game")).KeepsSettings(true));
+		TestTrue(TEXT("Watched by a person who was warned"), FLaunchSwitches::Parse(TEXT("-game -PerihelionWarned")).KeepsSettings(true));
+		TestFalse(TEXT("Not watched"), FLaunchSwitches::Parse(TEXT("-game")).KeepsSettings(false));
+		TestFalse(TEXT("A capture that is not in agent mode"), FLaunchSwitches::Parse(TEXT("-game -AgentCapture=stage")).KeepsSettings(true));
 	});
 }
 

@@ -65,10 +65,12 @@ namespace Perihelion
 		Asked.Sources.SetNum(LightCount);
 
 		/**
-		 * Takes a light down: its level, the flash it is in and when that began on the devices' clock.
+		 * Takes a light down: its level, that of its own at full, the flash it is in and when that began on the
+		 * devices' clock.
 		 */
-		const auto Take = [&Asked](const int32 Light, const double Level, const double Flashed, const TOptional<double>& BeganAt) {
+		const auto Take = [&Asked](const int32 Light, const double Level, const double Full, const double Flashed, const TOptional<double>& BeganAt) {
 			Asked.Levels[Light] = Level;
+			Asked.Fulls[Light] = Full;
 			Asked.Flashes[Light] = Flashed;
 			Asked.Sources[Light] = {.Light = Level * Flashed, .BeganAt = BeganAt};
 		};
@@ -77,27 +79,82 @@ namespace Perihelion
 		{
 			const FFixtureState& Head = Frame.Fixtures[Id];
 			const FFlash Flash = FixtureOptics::FlashIn(Head.ShutterMode, Head.StrobeRate, Id, DeviceSeconds, Span);
-			Take(Id, RigLights::Output(Head) / FixtureCount, Flash.Light, Flash.BeganAt);
+			Take(Id, RigLights::Output(Head) / FixtureCount, 1.0 / FixtureCount, Flash.Light, Flash.BeganAt);
 		}
 
 		for (int32 Index = 0; Index < StrobeCount; ++Index)
 		{
 			const FStrobeState& Strobe = Frame.Strobes[Index];
 			const FFlash Flash = StrobeField::FlashIn(Strobe, Index, Span);
-			Take(FixtureCount + Index, StrobeField::ShareOf(StrobeField::AskedOf(Strobe)), Flash.Light, Flash.BeganAt ? DeviceSeconds - Strobe.SinceStart + *Flash.BeganAt : Flash.BeganAt);
+			Take(FixtureCount + Index, StrobeField::ShareOf(StrobeField::AskedOf(Strobe)), 1.0 / StrobeCount, Flash.Light, Flash.BeganAt ? DeviceSeconds - Strobe.SinceStart + *Flash.BeganAt : Flash.BeganAt);
 		}
 
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)
 		{
-			Take(FirstLine + Line, PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Show), 1.0, {});
+			// A line in one colour is at full where that colour is: a red line's full light is under a third of a white
+			// one's, and it strikes as hard.
+			const FLinearColor Light = PixelLines::AskedOf(Frame.PixelTubes, Line, Frame.Show);
+			const double Level = Light.GetLuminance();
+			const double Brightest = Light.GetMax();
+			Take(FirstLine + Line, Level, (Level > 0.0 ? Level / Brightest : 1.0) / PixelLineCount, 1.0, {});
 		}
 
-		Take(Screens, FExposureRides::ScreenBrightness(Frame.Show.Screens) / BrightestPicture, 1.0, {});
+		Take(Screens, FExposureRides::ScreenBrightness(Frame.Show.Screens) / BrightestPicture, 1.0, 1.0, {});
+	}
+
+	void FRoomLights::FSoftened::Play(FAsked& Asked, const double WorldSeconds)
+	{
+		for (int32 Light = 0; Light < Screens; ++Light)
+		{
+			const bool bIsStrobe = Light >= FixtureCount && Light < FirstLine;
+			const double Full = Asked.Fulls[Light];
+			FFlickerLimit::FSource& Source = Asked.Sources[Light];
+			double& Level = Asked.Levels[Light];
+			const double Given = Lights[Light].Play({.Level = Level / Full, .Share = Asked.Flashes[Light], .bFlashes = bIsStrobe || Source.BeganAt.IsSet()}, WorldSeconds);
+
+			if (bIsStrobe)
+			{
+				double& LampLevel = LampLevels[Light - FixtureCount];
+				LampLevel = Level > 0.0 ? Level : LampLevel;
+				Level = LampLevel;
+			}
+
+			Asked.Flashes[Light] = Level > 0.0 ? FMath::Min(Given / (Level / Full), 1.0) : 1.0;
+			Source = {.Light = Level * Asked.Flashes[Light]};
+		}
+	}
+
+	void FRoomLights::Soften(const bool bShouldSoften)
+	{
+		if (Softened.IsSet() == bShouldSoften)
+		{
+			return;
+		}
+
+		Softened.Reset();
+
+		if (bShouldSoften)
+		{
+			Softened.Emplace();
+		}
 	}
 
 	void FRoomLights::Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step)
 	{
 		Ask(Asked, Step.DeviceSeconds, AheadStep, Last);
+
+		for (int32 Index = 0; Index < StrobeCount; ++Index)
+		{
+			// A glow outlasts the cue that lit it, in that cue's colour.
+			const bool bIsAsked = Last.Levels[FixtureCount + Index] > 0.0;
+			Strobes[Index] = Softened && !bIsAsked ? Strobes[Index] : Asked.Strobes[Index];
+		}
+
+		if (Softened)
+		{
+			Softened->Play(Last, Step.WorldSeconds);
+		}
+
 		Limit.Play(Step, Last.Sources);
 
 		for (int32 Light = 0; Light < LightCount; ++Light)
@@ -108,7 +165,6 @@ namespace Perihelion
 			Shown[Light] = Level > 0.0 ? FMath::Min(Most[Light] / Level, 1.0) : Share;
 		}
 
-		Strobes = Asked.Strobes;
 		AskedScreens = Asked.Show.Screens;
 		bIsFrameNew = false;
 	}
@@ -167,6 +223,7 @@ namespace Perihelion
 	{
 		FFlickerLimit Ahead = Limit;
 		const int32 HeldBefore = Ahead.HeldBack();
+		TOptional<FSoftened> SoftenedAhead = Softened;
 		FAsked AskedAhead;
 		const double DeviceStep = AheadStep;
 		const bool bCanPatternsFlash = CanPatternsFlash(Asked.PixelTubes);
@@ -175,12 +232,18 @@ namespace Perihelion
 		for (int32 Played = 0; Played * Step.WorldSeconds < AheadSeconds; ++Played)
 		{
 			Ask(Asked, Step.DeviceSeconds, DeviceStep, AskedAhead);
-			Ahead.Play(Step, AskedAhead.Sources);
 
 			// A room in which nothing flashes stays as this step leaves it.
 			const bool bFlashes = bCanPatternsFlash || Algo::AnyOf(AskedAhead.Sources, [](const FFlickerLimit::FSource& Source) {
 				return Source.BeganAt.IsSet();
 			});
+
+			if (SoftenedAhead)
+			{
+				SoftenedAhead->Play(AskedAhead, Step.WorldSeconds);
+			}
+
+			Ahead.Play(Step, AskedAhead.Sources);
 
 			if (Ahead.HeldBack() > HeldBefore || !bFlashes)
 			{

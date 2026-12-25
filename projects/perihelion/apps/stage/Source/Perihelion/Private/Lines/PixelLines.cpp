@@ -379,9 +379,9 @@ namespace Perihelion::PixelLines
 		return Sum * (1.0f / MeanReads);
 	}
 
-	double ShareOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FShowState& Show)
+	FLinearColor AskedOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FShowState& Show)
 	{
-		double Sum = 0.0;
+		FLinearColor Sum = FLinearColor::Black;
 
 		for (int32 Tube = 0; Tube < PixelTubesPerLine; ++Tube)
 		{
@@ -389,11 +389,16 @@ namespace Perihelion::PixelLines
 
 			if (State.Level > 0.0 && HasTube(Line, Tube))
 			{
-				Sum += MeanOf(State, Tube, Show).GetLuminance();
+				Sum += MeanOf(State, Tube, Show);
 			}
 		}
 
-		return Sum / TubeCount();
+		return Sum * (1.0f / static_cast<float>(TubeCount()));
+	}
+
+	double ShareOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FShowState& Show)
+	{
+		return AskedOf(Tubes, Line, Show).GetLuminance();
 	}
 
 	FLinearColor FluxOf(const FShowFrame& Frame)

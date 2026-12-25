@@ -68,6 +68,7 @@ namespace Perihelion
 		const double Seconds = Wrapped(Command.Seconds);
 		const bool bIsJump = Seconds != Transport.Seconds;
 		bIsFrozen = false;
+		bWaitsToPlay = false;
 		Transport.Seconds = Seconds;
 		Transport.bIsPlaying = Command.bIsPlaying;
 		Transport.Rate = Command.Rate;
@@ -147,6 +148,28 @@ namespace Perihelion
 		return IsFlickerLimited();
 	}
 
+	void FDesk::SetFlashes(const FPerihelionFlashes& Command)
+	{
+		const bool bWasWarningGiven = bIsWarningGiven;
+		bAreFlashesSoftened = Command.bAreSoftened.Get(bAreFlashesSoftened);
+		bIsWarningGiven = Command.bIsWarningGiven.Get(bIsWarningGiven);
+		Lights.Soften(ShouldSoften());
+
+		if (bWasWarningGiven && !bIsWarningGiven)
+		{
+			bWaitsToPlay = Transport.bIsPlaying;
+			Transport.bIsPlaying = false;
+		}
+		else if (!bWasWarningGiven && bIsWarningGiven)
+		{
+			Transport.bIsPlaying |= bWaitsToPlay;
+			bWaitsToPlay = false;
+		}
+
+		Retarget();
+		++Changes;
+	}
+
 	void FDesk::SetView(const FPerihelionViewCommand& Command)
 	{
 		ViewCommand = Command;
@@ -178,6 +201,7 @@ namespace Perihelion
 	void FDesk::Freeze()
 	{
 		Transport.bIsPlaying = false;
+		bWaitsToPlay = false;
 		bIsFrozen = true;
 		PreRoll();
 		++Changes;
@@ -256,6 +280,15 @@ namespace Perihelion
 		return ViewCommand;
 	}
 
+	FPerihelionFlashes FDesk::Flashes() const
+	{
+		FPerihelionFlashes Flashes;
+		Flashes.bAreSoftened = bAreFlashesSoftened;
+		Flashes.bIsWarningGiven = bIsWarningGiven;
+
+		return Flashes;
+	}
+
 	FShowFrame FDesk::Targets() const
 	{
 		return AskedAt(Transport.Seconds, Heads.ClockAt(SinceStep));
@@ -318,6 +351,8 @@ namespace Perihelion
 		State.StrobesSource = SourceOf(bHoldsStrobes);
 		State.PixelLinesSource = SourceOf(bHoldsPixelLines);
 		State.FlashesHeldBack = Lights.HeldBack();
+		State.bAreFlashesSoftened = bAreFlashesSoftened;
+		State.bIsFlashWarningGiven = bIsWarningGiven;
 
 		return State;
 	}
@@ -359,6 +394,11 @@ namespace Perihelion
 		const double DeviceSeconds = Heads.ClockAt(SinceStep);
 
 		return Lights.WouldHoldBack(AskedAt(Transport.Seconds, DeviceSeconds), {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = IsShowMoving() ? Transport.Rate : 1.0});
+	}
+
+	bool FDesk::ShouldSoften() const
+	{
+		return bAreFlashesSoftened || !bIsWarningGiven;
 	}
 
 	bool FDesk::IsShowMoving() const
@@ -523,6 +563,7 @@ namespace Perihelion
 		if (bIsFrozen)
 		{
 			Lights = FRoomLights();
+			Lights.Soften(ShouldSoften());
 		}
 		else
 		{

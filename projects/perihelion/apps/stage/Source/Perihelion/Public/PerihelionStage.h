@@ -7,6 +7,7 @@
 #include "PerihelionAnswer.h"
 #include "PerihelionApi.h"
 #include "PerihelionFixtures.h"
+#include "PerihelionFlashes.h"
 #include "PerihelionLasers.h"
 #include "PerihelionNextAct.h"
 #include "PerihelionPixelLines.h"
@@ -31,7 +32,9 @@ class UPerihelionStagePart;
 namespace Perihelion
 {
 	class FDesk;
+	class FFlashWarningHost;
 	class FStateSubscriptions;
+	struct FLaunchSwitches;
 }
 
 /**
@@ -53,7 +56,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 6;
+	static constexpr int32 ApiVersion = 7;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -126,6 +129,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionAnswer SetPixelLines(const FPerihelionPixelLines& Command);
 
+	/**
+	 * Sets whether the stage softens its flashes, which it keeps for its viewer's next session, and whether that viewer
+	 * has been warned of them.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void SetFlashes(const FPerihelionFlashes& Command);
+
 	/** Changes the view. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void SetView(const FPerihelionViewCommand& Command);
@@ -155,6 +165,12 @@ protected:
 	void EndPlay(EEndPlayReason::Type Reason) override;
 
 private:
+	/**
+	 * Takes up whether the viewer kept softened flashes, and has the show wait for the flash warning in a run that
+	 * gives it.
+	 */
+	void PrepareFlashes(const Perihelion::FLaunchSwitches& Switches);
+
 	/** Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties. */
 	void ShowFrame();
 
@@ -222,6 +238,16 @@ private:
 
 	/** The WebSocket clients the stage pushes its state to. */
 	TSharedPtr<Perihelion::FStateSubscriptions> Subscriptions;
+
+	/**
+	 * What shows the viewer the flash warning, from play on.
+	 */
+	TSharedPtr<Perihelion::FFlashWarningHost> Warning;
+
+	/**
+	 * Whether the run keeps what its viewer chooses for the next session.
+	 */
+	bool bKeepsSettings = false;
 
 	/** What logs the size the view renders at while the stage plays, for a capture's record (`Perihelion::FRenderedSize`). */
 	TSharedPtr<ISceneViewExtension, ESPMode::ThreadSafe> RenderedSizeLog;

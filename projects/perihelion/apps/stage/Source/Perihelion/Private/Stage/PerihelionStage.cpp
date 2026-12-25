@@ -10,6 +10,7 @@
 #include "Logging/StructuredLog.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "Misc/AgentMode.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
@@ -23,6 +24,7 @@
 #include "LightReach.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
+#include "Stage/KeptSettings.h"
 #include "Stage/LaunchSwitches.h"
 #include "Stage/MaterialFallbacks.h"
 #include "Stage/StageLog.h"
@@ -32,6 +34,7 @@
 #include "StagePart.h"
 #include "StageSpace.h"
 #include "ViewExposure.h"
+#include "Warning/FlashWarningHost.h"
 
 DEFINE_LOG_CATEGORY(LogPerihelionStage);
 
@@ -53,6 +56,14 @@ namespace
 		}
 
 		return Size.X > 0.0 && Size.Y > 0.0 ? Size.X / Size.Y : DefaultAspect;
+	}
+
+	/**
+	 * Whether a person may be watching a world: the game's own, drawn in a window, and no unattended run's.
+	 */
+	bool IsWatched(const UWorld& World)
+	{
+		return World.WorldType == EWorldType::Game && World.GetGameViewport() && FApp::CanEverRender() && !UE::AgentMode::IsEnabled();
 	}
 
 	/** A zoom lens wide and long enough for every view at every zoom, and open enough for a shallow focus. */
@@ -141,7 +152,7 @@ void APerihelionStage::BeginPlay()
 
 	for (const FString& Switch : Switches.Unreadable)
 	{
-		UE_LOGFMT(LogPerihelionStage, Warning, "The stage ignores {Switch}: it names no moment or no view.", Switch);
+		UE_LOGFMT(LogPerihelionStage, Warning, "The stage ignores {Switch}, whose value it cannot read.", Switch);
 	}
 
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
@@ -160,6 +171,7 @@ void APerihelionStage::BeginPlay()
 	FPerihelionViewCommand ViewCommand;
 	ViewCommand.View = Switches.View.Get(ViewCommand.View);
 	Desk->SetView(ViewCommand);
+	PrepareFlashes(Switches);
 
 	Collection = ShowParameters::FindCollection();
 
@@ -191,6 +203,7 @@ void APerihelionStage::BeginPlay()
 void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 {
 	RenderedSizeLog.Reset();
+	Warning.Reset();
 
 	if (Subscriptions)
 	{
@@ -216,6 +229,12 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	ShowFrame();
 	PlaceCamera();
 	ReportMaterialFallbacks();
+
+	// A stage that only ticks, as in a spec, has no viewer to warn.
+	if (Warning)
+	{
+		Warning->Follow(*GetWorld(), Desk->Flashes());
+	}
 
 	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
 	if (Subscriptions && Subscriptions->HasSubscribers())
@@ -312,6 +331,34 @@ FPerihelionAnswer APerihelionStage::SetStrobes(const FPerihelionStrobes& Command
 FPerihelionAnswer APerihelionStage::SetPixelLines(const FPerihelionPixelLines& Command)
 {
 	return {Desk->SetPixelLines(Command)};
+}
+
+void APerihelionStage::SetFlashes(const FPerihelionFlashes& Command)
+{
+	Desk->SetFlashes(Command);
+
+	UPerihelionKeptSettings& Kept = *GetMutableDefault<UPerihelionKeptSettings>();
+
+	if (bKeepsSettings && Command.bAreSoftened.Get(Kept.bAreFlashesSoftened) != Kept.bAreFlashesSoftened)
+	{
+		Kept.bAreFlashesSoftened = *Command.bAreSoftened;
+		Kept.SaveConfig();
+	}
+}
+
+void APerihelionStage::PrepareFlashes(const FLaunchSwitches& Switches)
+{
+	const bool bIsWatched = IsWatched(*GetWorld());
+	bKeepsSettings = Switches.KeepsSettings(bIsWatched);
+
+	FPerihelionFlashes Flashes;
+	Flashes.bAreSoftened = Switches.bAreFlashesSoftened || (bKeepsSettings && GetDefault<UPerihelionKeptSettings>()->bAreFlashesSoftened);
+	Flashes.bIsWarningGiven = !Switches.Warns(bIsWatched);
+	Desk->SetFlashes(Flashes);
+
+	Warning = MakeShared<FFlashWarningHost>(Switches.Warning, [this](const FPerihelionFlashes& Answer) {
+		SetFlashes(Answer);
+	});
 }
 
 void APerihelionStage::SetView(const FPerihelionViewCommand& Command)

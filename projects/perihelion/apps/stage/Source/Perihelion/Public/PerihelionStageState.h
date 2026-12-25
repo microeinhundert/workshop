@@ -139,6 +139,20 @@ struct PERIHELION_API FPerihelionStageState
 	int32 FlashesHeldBack = 0;
 
 	/**
+	 * Whether the viewer chose a show whose flashes are softened to glows, which the stage keeps from one session to
+	 * the next.
+	 */
+	UPROPERTY()
+	bool bAreFlashesSoftened = false;
+
+	/**
+	 * Whether the viewer has been warned of the show's flashes, which are softened until then whatever the viewer
+	 * chose. A run with no viewer to warn, such as a capture, reports `true` from its start.
+	 */
+	UPROPERTY()
+	bool bIsFlashWarningGiven = true;
+
+	/**
 	 * Whether two states report the same, field for field.
 	 */
 	bool operator==(const FPerihelionStageState& Other) const = default;

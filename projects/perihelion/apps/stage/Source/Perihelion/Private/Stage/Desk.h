@@ -5,6 +5,7 @@
 #include "Fixtures/RigMechanics.h"
 #include "Image/ExposureRides.h"
 #include "PerihelionFixtures.h"
+#include "PerihelionFlashes.h"
 #include "PerihelionLasers.h"
 #include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
@@ -85,6 +86,13 @@ namespace Perihelion
 		bool SetPixelLines(const FPerihelionPixelLines& Command);
 
 		/**
+		 * Sets whether the flashes are softened, and whether the viewer has been warned of them. Until the warning is
+		 * given they are softened whatever the viewer chose, and the transport stands; giving it plays the show on
+		 * where the transport played before and no command has set it meanwhile. A desk starts with the warning given.
+		 */
+		void SetFlashes(const FPerihelionFlashes& Command);
+
+		/**
 		 * Changes the View.
 		 */
 		void SetView(const FPerihelionViewCommand& Command);
@@ -130,6 +138,11 @@ namespace Perihelion
 		 * The View, with the watcher's turn, tilt and zoom.
 		 */
 		const FPerihelionViewCommand& View() const;
+
+		/**
+		 * Whether the viewer chose softened flashes, and whether the viewer has been warned; both set.
+		 */
+		FPerihelionFlashes Flashes() const;
 
 		/**
 		 * What the stage shows now: the score's frame at the transport's moment, for the View's set, with the
@@ -209,6 +222,11 @@ namespace Perihelion
 		 * Whether the limit on flicker leaves out a flash of what the desk is now asked for.
 		 */
 		bool IsFlickerLimited() const;
+
+		/**
+		 * Whether the flashes are softened now: where the viewer chose it, and until the viewer has been warned.
+		 */
+		bool ShouldSoften() const;
 
 		/**
 		 * Whether the show's moment moves with the mechanics' time: playing at a rate above 0.
@@ -355,6 +373,22 @@ namespace Perihelion
 		 * The programmer.
 		 */
 		FProgrammer Programmer;
+
+		/**
+		 * Whether the viewer chose softened flashes.
+		 */
+		bool bAreFlashesSoftened = false;
+
+		/**
+		 * Whether the viewer has been warned of the flashes.
+		 */
+		bool bIsWarningGiven = true;
+
+		/**
+		 * Whether the show plays on once the warning is given: it played when the warning stopped it, and nobody has
+		 * set the transport since.
+		 */
+		bool bWaitsToPlay = false;
 
 		/**
 		 * The count `Revision` reports.

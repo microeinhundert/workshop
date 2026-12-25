@@ -4,6 +4,7 @@
 
 #include "ShowFrame.h"
 #include "Stage/FlickerLimit.h"
+#include "Stage/SoftenedLight.h"
 
 namespace Perihelion
 {
@@ -17,6 +18,12 @@ namespace Perihelion
 	{
 	public:
 		/**
+		 * Softens the flashes from the next step on, or lets them flash again: the strobes, the heads whose shutters
+		 * flash and what strikes swell and fade (`FSoftenedLight`), before the limit on flicker takes them.
+		 */
+		void Soften(bool bShouldSoften);
+
+		/**
 		 * Plays a step of what the desk asks.
 		 */
 		void Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step);
@@ -28,7 +35,8 @@ namespace Perihelion
 
 		/**
 		 * Writes what the room shows into a frame: how much of its flash every head and strobe shows, the strobes as
-		 * they were asked for at the last step, and the pixel lines' and the screens' level as the limit lets it pass.
+		 * they were asked for at the last step, or were last lit where a softened glow outlasts what asked for it, and
+		 * the pixel lines' and the screens' level as the limit lets it pass.
 		 */
 		void Show(FShowFrame& Frame) const;
 
@@ -85,9 +93,35 @@ namespace Perihelion
 			TStaticArray<double, LightCount> Levels = TStaticArray<double, LightCount>(InPlace, 0.0);
 
 			/**
+			 * What each gives at its own full, in the limit's shares.
+			 */
+			TStaticArray<double, LightCount> Fulls = TStaticArray<double, LightCount>(InPlace, 1.0);
+
+			/**
 			 * The share of its flash each is in.
 			 */
 			TStaticArray<double, LightCount> Flashes = TStaticArray<double, LightCount>(InPlace, 0.0);
+		};
+
+		/**
+		 * The lights of a room whose flashes are softened, each with the glow it shows.
+		 */
+		struct FSoftened
+		{
+			/**
+			 * Every light that can flash or strike: all but the screens.
+			 */
+			TStaticArray<FSoftenedLight, Screens> Lights;
+
+			/**
+			 * What each strobe gave at the full of its flash when it was last lit, in the limit's shares.
+			 */
+			TStaticArray<double, StrobeCount> LampLevels = TStaticArray<double, StrobeCount>(InPlace, 0.0);
+
+			/**
+			 * Turns what a step asks, which lasts a time of the world, seconds, into what the softened lights show.
+			 */
+			void Play(FAsked& Asked, double WorldSeconds);
 		};
 
 		/**
@@ -95,6 +129,11 @@ namespace Perihelion
 		 * over a span up to that.
 		 */
 		static void Ask(const FShowFrame& Frame, double DeviceSeconds, double Span, FAsked& Asked);
+
+		/**
+		 * The softened lights; none where the flashes flash.
+		 */
+		TOptional<FSoftened> Softened;
 
 		/**
 		 * The limit.
@@ -128,7 +167,7 @@ namespace Perihelion
 		bool bIsFrameNew = true;
 
 		/**
-		 * The strobes as the last step was asked for them.
+		 * The strobes as the last step was asked for them, or were last lit where a softened glow outlasts that.
 		 */
 		TStaticArray<FStrobeState, StrobeCount> Strobes;
 

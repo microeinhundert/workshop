@@ -7,6 +7,7 @@
 #include "Score.h"
 #include "Score/ScoreSteps.h"
 #include "Stage/Desk.h"
+#include "StrobeField.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -27,6 +28,27 @@ namespace
 		Transport.bIsPlaying = false;
 
 		return Transport;
+	}
+
+	/**
+	 * The command that says whether the viewer has been warned.
+	 */
+	FPerihelionFlashes Warned(const bool bIsGiven)
+	{
+		FPerihelionFlashes Command;
+		Command.bIsWarningGiven = bIsGiven;
+
+		return Command;
+	}
+
+	/**
+	 * The light the middle strobe of the field's first row shows, a share of its bar's at full.
+	 */
+	double MiddleStrobe(const Perihelion::FDesk& Desk)
+	{
+		using namespace Perihelion;
+
+		return StrobeField::ShareOf(StrobeField::ShownOf(Desk.Frame().Strobes[StrobeColumnCount / 2])) * StrobeCount;
 	}
 
 	/**
@@ -178,6 +200,100 @@ void FDeskSpec::Define()
 			Desk.NextAct();
 
 			TestEqual(TEXT("First act"), Desk.Seconds(), 1.25, Millisecond);
+		});
+	});
+
+	Describe(TEXT("flash warning"), [this]() {
+		It(TEXT("holds the show where it is until it is given, and plays it on from there"), [this]() {
+			FDesk Desk;
+			Desk.SetFlashes(Warned(false));
+			const uint64 Asked = Desk.Revision();
+			Desk.Advance(0.4);
+
+			TestEqual(TEXT("Seconds while it stands"), Desk.Seconds(), 2.8, Millisecond);
+			TestFalse(TEXT("Playing while it stands"), Desk.State().bIsPlaying);
+			TestFalse(TEXT("Given while it stands"), Desk.State().bIsFlashWarningGiven);
+
+			Desk.SetFlashes(Warned(false));
+			Desk.SetFlashes(Warned(true));
+			Desk.Advance(0.4);
+
+			TestEqual(TEXT("Seconds once it is given, though it was asked for twice"), Desk.Seconds(), 3.2, Millisecond);
+			TestTrue(TEXT("Playing"), Desk.State().bIsPlaying);
+			TestTrue(TEXT("Given"), Desk.State().bIsFlashWarningGiven);
+			TestTrue(TEXT("The frame changes with it"), Desk.Revision() > Asked);
+		});
+
+		It(TEXT("leaves a held show held once it is given, and a capture's moment frozen"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetFlashes(Warned(false));
+			Desk.SetFlashes(Warned(true));
+			Desk.Advance(0.4);
+
+			TestEqual(TEXT("Seconds"), Desk.Seconds(), Moment, Millisecond);
+			TestFalse(TEXT("Playing"), Desk.State().bIsPlaying);
+
+			Desk.Freeze();
+			Desk.SetFlashes(Warned(false));
+			const uint64 Frozen = Desk.Revision();
+			Desk.Advance(0.4);
+			TestEqual(TEXT("Nothing moves while it stands"), Desk.Revision(), Frozen);
+			Desk.SetFlashes(Warned(true));
+			const uint64 Given = Desk.Revision();
+			Desk.Advance(0.4);
+			TestEqual(TEXT("Nor once it is given"), Desk.Revision(), Given);
+		});
+
+		It(TEXT("does as a client's transport says meanwhile, and leaves that as it is once it is given"), [this]() {
+			FDesk Desk;
+			Desk.SetFlashes(Warned(false));
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetFlashes(Warned(true));
+			Desk.Advance(0.4);
+			TestEqual(TEXT("Held by the client"), Desk.Seconds(), Moment, Millisecond);
+
+			Desk.SetFlashes(Warned(false));
+			FPerihelionTransport Playing;
+			Playing.Seconds = Moment;
+			Desk.SetTransport(Playing);
+			Desk.Advance(0.4);
+			TestEqual(TEXT("Played by the client"), Desk.Seconds(), Moment + 0.4, Millisecond);
+			TestFalse(TEXT("Still not given"), Desk.State().bIsFlashWarningGiven);
+		});
+
+		It(TEXT("softens the flashes until it is given, whatever the viewer chose, and then as the viewer chose"), [this]() {
+			FDesk Desk;
+			Desk.SetFlashes(Warned(false));
+			FPerihelionTransport Playing;
+			Playing.Seconds = 44.9;
+			Desk.SetTransport(Playing);
+			double Brightest = 0.0;
+
+			while (Desk.Seconds() < 45.3)
+			{
+				Desk.Advance(1.0 / 60.0);
+				Brightest = FMath::Max(Brightest, MiddleStrobe(Desk));
+			}
+
+			TestTrue(FString::Printf(TEXT("%.3f of full at the drop"), Brightest), Brightest > 0.0 && Brightest <= 0.0501);
+			TestFalse(TEXT("The viewer chose nothing"), Desk.State().bAreFlashesSoftened);
+
+			Desk.SetFlashes(Warned(true));
+			Desk.SetTransport(HeldAt(45.0));
+			TestTrue(TEXT("The hit flashes for a viewer who was warned"), MiddleStrobe(Desk) > 0.9);
+		});
+
+		It(TEXT("keeps a field a command leaves out"), [this]() {
+			FDesk Desk;
+			FPerihelionFlashes Softened;
+			Softened.bAreSoftened = true;
+			Desk.SetFlashes(Softened);
+			Desk.SetFlashes(Warned(false));
+
+			TestTrue(TEXT("Still softened"), Desk.State().bAreFlashesSoftened);
+			Desk.SetFlashes(Softened);
+			TestFalse(TEXT("Still not given"), Desk.State().bIsFlashWarningGiven);
 		});
 	});
 

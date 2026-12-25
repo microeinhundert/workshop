@@ -20,6 +20,26 @@ namespace Perihelion
 		 * The switch that holds the transport.
 		 */
 		constexpr const TCHAR* PausedSwitch = TEXT("PerihelionPaused");
+
+		/**
+		 * The switch that softens the flashes.
+		 */
+		constexpr const TCHAR* SoftFlashesSwitch = TEXT("PerihelionSoftFlashes");
+
+		/**
+		 * The switch that says the viewer has been warned.
+		 */
+		constexpr const TCHAR* WarnedSwitch = TEXT("PerihelionWarned");
+
+		/**
+		 * The switch that shows the flash warning, opened on a control.
+		 */
+		constexpr const TCHAR* WarningSwitch = TEXT("PerihelionWarning=");
+
+		/**
+		 * The engine's own switch that names a frame to write (`AgentCapture.cpp`).
+		 */
+		constexpr const TCHAR* CaptureSwitch = TEXT("AgentCapture=");
 	}
 
 	FLaunchSwitches FLaunchSwitches::Parse(const TCHAR* const CommandLine)
@@ -27,6 +47,8 @@ namespace Perihelion
 		FLaunchSwitches Switches;
 		FString Time;
 		FString View;
+		FString Warning;
+		FString Capture;
 
 		if (FParse::Value(CommandLine, TimeSwitch, Time))
 		{
@@ -51,8 +73,33 @@ namespace Perihelion
 			}
 		}
 
+		if (FParse::Value(CommandLine, WarningSwitch, Warning))
+		{
+			if (Warning == TEXT("start") || Warning == TEXT("choice"))
+			{
+				Switches.Warning = Warning == TEXT("start") ? EFlashWarningControl::Start : EFlashWarningControl::Choice;
+			}
+			else
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), WarningSwitch, *Warning));
+			}
+		}
+
 		Switches.bIsPaused = FParse::Param(CommandLine, PausedSwitch);
+		Switches.bAreFlashesSoftened = FParse::Param(CommandLine, SoftFlashesSwitch);
+		Switches.bIsWarned = FParse::Param(CommandLine, WarnedSwitch);
+		Switches.bIsCapture = FParse::Value(CommandLine, CaptureSwitch, Capture);
 
 		return Switches;
+	}
+
+	bool FLaunchSwitches::Warns(const bool bIsWatched) const
+	{
+		return Warning.IsSet() || (bIsWatched && !bIsCapture && !bIsWarned);
+	}
+
+	bool FLaunchSwitches::KeepsSettings(const bool bIsWatched) const
+	{
+		return bIsWatched && !bIsCapture;
 	}
 }

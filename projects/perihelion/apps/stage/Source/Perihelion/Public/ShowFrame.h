@@ -845,6 +845,11 @@ namespace Perihelion
 		 * Its angle against its own edge of the gate, degrees, -30 to 30.
 		 */
 		double Angle = 0.0;
+
+		/**
+		 * Whether two blades stand the same, field for field.
+		 */
+		bool operator==(const FFramingBlade& Other) const = default;
 	};
 
 	/**
@@ -1021,6 +1026,11 @@ namespace Perihelion
 		 * (`FFlickerLimit`). No command sets it, and in a target it is ignored.
 		 */
 		double Flashed = 1.0;
+
+		/**
+		 * Whether two heads are the same, field for field.
+		 */
+		bool operator==(const FFixtureState& Other) const = default;
 	};
 
 	/**
