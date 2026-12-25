@@ -58,7 +58,7 @@ namespace
 		const USkinnedMeshComponent* const Body = Cast<USkinnedMeshComponent>(&Component);
 		const FSkeletalMeshRenderData* const Drawn = Body ? Body->GetSkeletalMeshRenderData() : nullptr;
 
-		return !Drawn || Drawn->LODRenderData[0].RenderSections.ContainsByPredicate([Slot](const FSkelMeshRenderSection& Section) {
+		return Drawn == nullptr || Drawn->LODRenderData[0].RenderSections.ContainsByPredicate([Slot](const FSkelMeshRenderSection& Section) {
 			return Section.MaterialIndex == Slot && Section.bVisibleInRayTracing;
 		});
 	}

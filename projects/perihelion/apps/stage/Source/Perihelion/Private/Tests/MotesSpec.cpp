@@ -62,7 +62,7 @@ bool AreShownBefore(const FVector& Camera, const FVector& Looking) const
 {
 	Stage->FindComponentByClass<UPerihelionMotesPart>()->ShowBefore(Camera, Looking);
 	const UStaticMeshComponent* const Dust = FindObjectFast<UStaticMeshComponent>(Stage, TEXT("Motes"));
-	return Dust && Dust->IsVisible();
+	return Dust != nullptr && Dust->IsVisible();
 }
 
 END_DEFINE_SPEC(FMotesSpec)

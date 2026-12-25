@@ -136,7 +136,7 @@ namespace Perihelion
 		{
 			const FStructProperty* const Struct = CastField<FStructProperty>(&Property);
 
-			return !Property.HasAnyPropertyFlags(CPF_Transient | CPF_DuplicateTransient) && !(Struct && Struct->Struct == TBaseStructure<FGuid>::Get()) && !Property.IsA<FDelegateProperty>() && !Property.IsA<FMulticastDelegateProperty>();
+			return !Property.HasAnyPropertyFlags(CPF_Transient | CPF_DuplicateTransient) && !(Struct != nullptr && Struct->Struct == TBaseStructure<FGuid>::Get()) && !Property.IsA<FDelegateProperty>() && !Property.IsA<FMulticastDelegateProperty>();
 		}
 
 		/**

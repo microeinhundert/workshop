@@ -20,7 +20,7 @@ bool UPerihelionCaptureCamera::ShouldCreateSubsystem(UObject* const Outer) const
 {
 	const TCHAR* const CommandLine = FCommandLine::Get();
 
-	return Super::ShouldCreateSubsystem(Outer) && (FCString::Strifind(CommandLine, TEXT("-PerihelionCamera=")) || FCString::Strifind(CommandLine, TEXT("-PerihelionTarget=")));
+	return Super::ShouldCreateSubsystem(Outer) && (FCString::Strifind(CommandLine, TEXT("-PerihelionCamera=")) != nullptr || FCString::Strifind(CommandLine, TEXT("-PerihelionTarget=")) != nullptr);
 }
 
 bool UPerihelionCaptureCamera::DoesSupportWorldType(const EWorldType::Type WorldType) const

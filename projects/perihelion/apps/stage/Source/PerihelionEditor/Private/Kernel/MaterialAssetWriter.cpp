@@ -181,7 +181,7 @@ namespace Perihelion
 		{
 			const UMaterialInstance* const Instance = Cast<UMaterialInstance>(&Material);
 
-			return !Instance || Instance->bHasStaticPermutationResource;
+			return Instance == nullptr || Instance->bHasStaticPermutationResource;
 		}
 	}
 

@@ -200,7 +200,9 @@ void UPerihelionSmokePart::EndPlay(const EEndPlayReason::Type Reason)
 
 bool UPerihelionSmokePart::CanDraw() const
 {
-	return OnLights && InView && Seen && FApp::CanEverRender() && GetWorld() && GetWorld()->IsGameWorld();
+	const UWorld* const World = GetWorld();
+
+	return OnLights && InView && Seen && FApp::CanEverRender() && World != nullptr && World->IsGameWorld();
 }
 
 TConstArrayView<SmokePlume::FPuff> UPerihelionSmokePart::SmokeOf(const FShowFrame& Frame)

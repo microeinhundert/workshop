@@ -550,7 +550,7 @@ namespace Perihelion
 
 	bool FConfettiPass::IsGroundDue() const
 	{
-		return Algo::Find(GroundFrames, Frames) != nullptr || (Frames > GroundFrames[0] && !Ground);
+		return Algo::Find(GroundFrames, Frames) != nullptr || (Frames > GroundFrames[0] && !Ground.IsValid());
 	}
 
 	ESceneViewExtensionFlags FConfettiPass::GetFlags() const
