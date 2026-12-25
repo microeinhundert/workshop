@@ -78,24 +78,26 @@ namespace Perihelion::FrontOfStageMeshes
 			constexpr double Spacing = 0.055;
 			const FRandomStream Wander(0x100A);
 
+			// The points and the tapes each lie a step on from the last. A multiple of the step differs from that in
+			// the last bit at the stage's middle, which is enough to change how the light settles in a picture.
 			for (int32 Loom = 0; Loom < 4; ++Loom)
 			{
 				TArray<FVector> Route;
+				double X = -40.0;
 
-				for (int32 Point = 0; Point < 50; ++Point)
+				for (int32 Point = 0; Point < 50; ++Point, X += 1.6)
 				{
-					Route.Add(FVector(-40.0 + 1.6 * Point, DeckTop + LoomRadius, FirstZ + Spacing * Loom + Wander.FRandRange(-0.012, 0.012)));
+					Route.Add(FVector(X, DeckTop + LoomRadius, FirstZ + Spacing * Loom + Wander.FRandRange(-0.012, 0.012)));
 				}
 
 				Model.Cable(Route, LoomRadius, Loom == 2 ? Body : Matte);
 			}
 
 			const double Width = 3.0 * Spacing + 2.0 * LoomRadius + 0.08;
+			double X = -38.4;
 
-			for (int32 Tape = 0; Tape < 33; ++Tape)
+			for (int32 Tape = 0; Tape < 33; ++Tape, X += 2.4)
 			{
-				const double X = -38.4 + 2.4 * Tape;
-
 				// Over the looms, then down to the deck at either end.
 				Model.Block(FVector(X, DeckTop + 2.0 * LoomRadius + 0.0005, FirstZ + 1.5 * Spacing), FVector(0.05, 0.001, Width - 0.06), 0.0004, Matte);
 
