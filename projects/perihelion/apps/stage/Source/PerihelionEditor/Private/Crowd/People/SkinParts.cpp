@@ -13,19 +13,19 @@ namespace Perihelion::PersonParts
 	using UE::Geometry::FDynamicMesh3;
 	using namespace FormShapes;
 
-	void Skin(FPersonParts& Parts, const FPersonMeasures& Person)
+	namespace
 	{
 		/**
-		 * The whole body's skin.
+		 * Meshes the skin in a box, keeps the triangles asked for and adds them as a part.
 		 */
-		const FForm Form = [&Person](const FVector& Point) {
-			return Person.SkinDistance(Point);
-		};
-
-		/**
-		 * Meshes the skin in a box and keeps the triangles asked for.
-		 */
-		const auto Shell = [&](const FBox& Bounds, const double CellSize, const int32 Triangles, const TFunctionRef<bool(const FVector& Point)>& IsKept) {
+		void AddShell(FPersonParts& Parts, const FPersonMeasures& Person, const FBox& Bounds, const double CellSize, const int32 Triangles, const TFunctionRef<bool(const FVector& Point)>& IsKept)
+		{
+			/**
+			 * The whole body's skin.
+			 */
+			const FForm Form = [&Person](const FVector& Point) {
+				return Person.SkinDistance(Point);
+			};
 			FDynamicMesh3 Mesh = FormMesher::Closed(Form, Bounds, CellSize, Triangles);
 			// The line between the lips opens to a mouth, so it takes rows of its own.
 			FormMesher::Refine(Mesh, Form, 0.06, [&Person](const FVector& Point) {
@@ -80,12 +80,15 @@ namespace Perihelion::PersonParts
 			Part.Follows = [&Person](const int32 /*Vertex*/, const FVector& Point) {
 				return Point.Z > Person.GetOrigin().Z - 18.0 && FMath::Abs(Point.X) < 12.0 ? Person.HeadShares(Point) : FBoneShares();
 			};
-		};
+		}
+	}
 
-		Shell(FBox(Person.GetOrigin() + FVector(-10.0, -12.5, HeadForm::NeckCut - 2.0), Person.GetOrigin() + FVector(10.0, 13.0, 13.0)), 0.16, 42000, [&Person](const FVector& Point) {
+	void Skin(FPersonParts& Parts, const FPersonMeasures& Person)
+	{
+		AddShell(Parts, Person, FBox(Person.GetOrigin() + FVector(-10.0, -12.5, HeadForm::NeckCut - 2.0), Person.GetOrigin() + FVector(10.0, 13.0, 13.0)), 0.16, 42000, [&Person](const FVector& Point) {
 			return Point.Z > Person.GetOrigin().Z + HeadForm::NeckCut - 0.8;
 		});
-		Shell(FBox(FVector(-62.0, -20.0, 2.0), FVector(62.0, 34.0, Person.GetOrigin().Z + HeadForm::NeckCut + 2.0)), 0.55, 26000, [&Person](const FVector& Point) {
+		AddShell(Parts, Person, FBox(FVector(-62.0, -20.0, 2.0), FVector(62.0, 34.0, Person.GetOrigin().Z + HeadForm::NeckCut + 2.0)), 0.55, 26000, [&Person](const FVector& Point) {
 			return !Person.IsHidden(Point) && Person.PastWrist(Point) < 2.0 && Point.Z < Person.GetOrigin().Z + HeadForm::NeckCut + 0.8;
 		});
 
@@ -106,7 +109,7 @@ namespace Perihelion::PersonParts
 		for (const double Side : {1.0, -1.0})
 		{
 			const FBox Mirrored(FVector(Side > 0.0 ? Hand.Min.X : -Hand.Max.X, Hand.Min.Y, Hand.Min.Z), FVector(Side > 0.0 ? Hand.Max.X : -Hand.Min.X, Hand.Max.Y, Hand.Max.Z));
-			Shell(Mirrored, 0.2, 7000, [&Person](const FVector& Point) {
+			AddShell(Parts, Person, Mirrored, 0.2, 7000, [&Person](const FVector& Point) {
 				return Person.PastWrist(Point) > -2.0;
 			});
 		}

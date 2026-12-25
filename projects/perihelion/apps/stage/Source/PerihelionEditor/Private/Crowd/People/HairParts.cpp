@@ -190,6 +190,31 @@ namespace Perihelion::PersonParts
 		}
 
 		/**
+		 * One lash at a share of the way along a lid's margin on a side, bending up on the upper lid and down on the
+		 * lower.
+		 */
+		HairForm::FLock Lash(const FPersonMeasures& Person, const FRandomStream& Stream, const double Side, const bool bIsUpper, const double Share)
+		{
+			const FVector Root = bIsUpper ? HeadForm::UpperMargin(Share) : HeadForm::LowerMargin(Share);
+			const double Length = (bIsUpper ? 0.62 : 0.3) * (1.0 + 0.5 * Person.GetDesign().Makeup) * (0.6 + 0.4 * FMath::Sin(UE_DOUBLE_PI * Share)) * Stream.FRandRange(0.8, 1.15);
+			FVector Way = FVector(0.55 * (Root.X - HeadForm::EyeCentre.X) + Stream.FRandRange(-0.1, 0.1), 1.0, bIsUpper ? -0.05 : -0.35).GetSafeNormal();
+			FVector At = Root;
+			HairForm::FLock Lock;
+			Lock.Width = 0.07;
+			Lock.Draw = Stream.GetFraction();
+
+			for (int32 Point = 0; Point < 4; ++Point)
+			{
+				Lock.Points.Add(FVector(At.X * Side, At.Y, At.Z));
+				Lock.Facings.Add(FVector(0.0, -Way.Z, Way.Y).GetSafeNormal());
+				At += Way * Length / 3.0;
+				Way = (Way + FVector(0.0, 0.0, bIsUpper ? 0.38 : -0.12)).GetSafeNormal();
+			}
+
+			return Lock;
+		}
+
+		/**
 		 * The lashes along both lids' margins, the upper ones going with their lid.
 		 */
 		void Lashes(FPersonParts& Parts, const FPersonMeasures& Person, const FRandomStream& Stream)
@@ -205,21 +230,7 @@ namespace Perihelion::PersonParts
 					for (int32 Index = 0; Index < Count; ++Index)
 					{
 						const double Share = FMath::Lerp(0.1, 0.97, (static_cast<float>(Index) + Stream.GetFraction()) / static_cast<float>(Count));
-						const FVector Root = bIsUpper ? HeadForm::UpperMargin(Share) : HeadForm::LowerMargin(Share);
-						const double Length = (bIsUpper ? 0.62 : 0.3) * (1.0 + 0.5 * Person.GetDesign().Makeup) * (0.6 + 0.4 * FMath::Sin(UE_DOUBLE_PI * Share)) * Stream.FRandRange(0.8, 1.15);
-						FVector Way = FVector(0.55 * (Root.X - HeadForm::EyeCentre.X) + Stream.FRandRange(-0.1, 0.1), 1.0, bIsUpper ? -0.05 : -0.35).GetSafeNormal();
-						FVector At = Root;
-						HairForm::FLock& Lock = Locks.AddDefaulted_GetRef();
-						Lock.Width = 0.07;
-						Lock.Draw = Stream.GetFraction();
-
-						for (int32 Point = 0; Point < 4; ++Point)
-						{
-							Lock.Points.Add(FVector(At.X * Side, At.Y, At.Z));
-							Lock.Facings.Add(FVector(0.0, -Way.Z, Way.Y).GetSafeNormal());
-							At += Way * Length / 3.0;
-							Way = (Way + FVector(0.0, 0.0, bIsUpper ? 0.38 : -0.12)).GetSafeNormal();
-						}
+						Locks.Add(Lash(Person, Stream, Side, bIsUpper, Share));
 					}
 				}
 			}

@@ -247,6 +247,44 @@ namespace Perihelion::PersonMesher
 		}
 
 		/**
+		 * Gives the vertices of a person from `First` up to `End`, which are a part's, the weights the part asks for
+		 * over those the body's skin gave them.
+		 */
+		void WeighPart(UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights, const FDynamicMesh3& Person, const FPersonPart& Part, const int32 First, const int32 End, const FReferenceSkeleton& Bones)
+		{
+			for (int32 Vertex = First; Vertex < End; ++Vertex)
+			{
+				const FVector At = Person.GetVertex(Vertex);
+
+				if (Part.OnArms)
+				{
+					Relieve(Weights, Vertex, Part.OnArms(At), [&Bones](const int32 Bone) {
+						return HangsFrom(Bones, Bone, TEXT("upperarm_"));
+					}, Bones.FindBoneIndex(TEXT("spine_04")));
+				}
+
+				if (Part.OffHand)
+				{
+					Relieve(Weights, Vertex, 1.0 - Part.OffHand(At), [&Bones](const int32 Bone) {
+						return HangsFrom(Bones, Bone, TEXT("hand_"));
+					}, Bones.FindBoneIndex(At.X > 0.0 ? TEXT("lowerarm_l") : TEXT("lowerarm_r")));
+				}
+
+				if (Part.InHand)
+				{
+					Relieve(Weights, Vertex, 1.0 - Part.InHand(At), [&Bones](const int32 Bone) {
+						return !HangsFrom(Bones, Bone, TEXT("hand_"));
+					}, Bones.FindBoneIndex(At.X > 0.0 ? TEXT("hand_l") : TEXT("hand_r")));
+				}
+
+				if (Part.Follows)
+				{
+					Weigh(Weights, Vertex, Part.Follows(Vertex - First, At), Bones);
+				}
+			}
+		}
+
+		/**
 		 * Joins the parts of one of a person's meshes and weights them to the skeleton, the nearest skin of the body
 		 * given saying how flesh and cloth follow it.
 		 */
@@ -293,39 +331,7 @@ namespace Perihelion::PersonMesher
 			for (int32 Index = 0; Index < Firsts.Num(); ++Index)
 			{
 				const int32 End = Index + 1 < Firsts.Num() ? Firsts[Index + 1].Value : Count;
-
-				const FPersonPart& Part = *Firsts[Index].Key;
-
-				for (int32 Vertex = Firsts[Index].Value; Vertex < End; ++Vertex)
-				{
-					const FVector At = Person.GetVertex(Vertex);
-
-					if (Part.OnArms)
-					{
-						Relieve(*Weights, Vertex, Part.OnArms(At), [&Bones](const int32 Bone) {
-							return HangsFrom(Bones, Bone, TEXT("upperarm_"));
-						}, Bones.FindBoneIndex(TEXT("spine_04")));
-					}
-
-					if (Part.OffHand)
-					{
-						Relieve(*Weights, Vertex, 1.0 - Part.OffHand(At), [&Bones](const int32 Bone) {
-							return HangsFrom(Bones, Bone, TEXT("hand_"));
-						}, Bones.FindBoneIndex(At.X > 0.0 ? TEXT("lowerarm_l") : TEXT("lowerarm_r")));
-					}
-
-					if (Part.InHand)
-					{
-						Relieve(*Weights, Vertex, 1.0 - Part.InHand(At), [&Bones](const int32 Bone) {
-							return !HangsFrom(Bones, Bone, TEXT("hand_"));
-						}, Bones.FindBoneIndex(At.X > 0.0 ? TEXT("hand_l") : TEXT("hand_r")));
-					}
-
-					if (Part.Follows)
-					{
-						Weigh(*Weights, Vertex, Part.Follows(Vertex - Firsts[Index].Value, At), Bones);
-					}
-				}
+				WeighPart(*Weights, Person, *Firsts[Index].Key, Firsts[Index].Value, End, Bones);
 			}
 
 			return MakeValue(MoveTemp(Person));

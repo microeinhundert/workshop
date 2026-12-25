@@ -47,6 +47,50 @@ namespace Perihelion::CrowdStep
 
 			return MakeValue(&Animation);
 		}
+
+		/**
+		 * Writes a body of the cast for the crowd, empty-handed and with a phone: the mesh its instances draw, the one
+		 * it wears near the lens and its GPU animation of the crowd's motions.
+		 */
+		TValueOrError<void, FString> WriteBody(FGeneratorContext& Context, const CrowdCast::FBody& Source, const FReferenceSkeleton& Bones, USkeleton& Skeleton, const TConstArrayView<UMaterialInterface*> Materials, UPerihelionCrowd& Crowd)
+		{
+			FPerihelionCrowdBody& Body = Crowd.Bodies.AddDefaulted_GetRef();
+			Body.HeightMetres = static_cast<float>(Source.HeightMetres);
+			Body.TypicalHeightMetres = static_cast<float>(Source.TypicalHeightMetres);
+
+			for (int32 Look = 0; Look < PerihelionCrowdLookCount; ++Look)
+			{
+				Body.LookLayout.Add(static_cast<EPerihelionCrowdLook>(Look));
+			}
+
+			for (const bool bHoldsPhone : {false, true})
+			{
+				const FString Name = FString::Printf(TEXT("%s%s"), *Source.Name, bHoldsPhone ? TEXT("Phone") : TEXT(""));
+				TValueOrError<USkeletalMesh*, FString> Mesh = CrowdMeshes::Write(Context, FString::Printf(TEXT("SKM_Crowd_%s"), *Name), Source.Meshes->Crowd, Bones, Skeleton, Materials, bHoldsPhone);
+				TValueOrError<USkeletalMesh*, FString> Near = CrowdMeshes::Write(Context, FString::Printf(TEXT("SKM_Near_%s"), *Name), Source.Meshes->Near, Bones, Skeleton, Materials, bHoldsPhone);
+
+				for (TValueOrError<USkeletalMesh*, FString>* const Each : {&Mesh, &Near})
+				{
+					if (Each->HasError())
+					{
+						return MakeError(Each->StealError());
+					}
+				}
+
+				TValueOrError<UAnimSequenceTransformProviderData*, FString> Animation = WriteAnimation(Context, FString::Printf(TEXT("ATP_Crowd_%s"), *Name), *Mesh.GetValue(), Crowd.Motions, *Crowd.MirrorTable);
+
+				if (Animation.HasError())
+				{
+					return MakeError(Animation.StealError());
+				}
+
+				(bHoldsPhone ? Body.PhoneMesh : Body.Mesh) = Mesh.GetValue();
+				(bHoldsPhone ? Body.ActorPhoneMesh : Body.ActorMesh) = Near.GetValue();
+				(bHoldsPhone ? Body.PhoneAnimation : Body.Animation) = Animation.GetValue();
+			}
+
+			return MakeValue();
+		}
 	}
 }
 
@@ -78,7 +122,6 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection, T
 	}
 
 	USkeleton& Skeleton = *Written.GetValue().Skeleton;
-	UMirrorDataTable& MirrorTable = *Written.GetValue().MirrorTable;
 
 	TValueOrError<TArray<UMaterialInterface*>, FString> Materials = PeopleMaterials::Write(Context);
 
@@ -96,44 +139,14 @@ PERIHELION_GENERATOR_STEP(Crowd, Perihelion::StepOrder::Crowd, ShowCollection, T
 
 	UPerihelionCrowd& Crowd = Context.NewAsset<UPerihelionCrowd>(CrowdAssets::Path(CrowdAssets::Crowd));
 	Crowd.Motions = Repertoire.GetValue();
-	Crowd.MirrorTable = &MirrorTable;
+	Crowd.MirrorTable = Written.GetValue().MirrorTable;
 	Crowd.ArmsMask = ArmsMask;
 
 	for (const CrowdCast::FBody& Source : Cast.Bodies)
 	{
-		FPerihelionCrowdBody& Body = Crowd.Bodies.AddDefaulted_GetRef();
-		Body.HeightMetres = static_cast<float>(Source.HeightMetres);
-		Body.TypicalHeightMetres = static_cast<float>(Source.TypicalHeightMetres);
-
-		for (int32 Look = 0; Look < PerihelionCrowdLookCount; ++Look)
+		if (TValueOrError<void, FString> Body = WriteBody(Context, Source, Cast.Bones, Skeleton, Materials.GetValue(), Crowd); Body.HasError())
 		{
-			Body.LookLayout.Add(static_cast<EPerihelionCrowdLook>(Look));
-		}
-
-		for (const bool bHoldsPhone : {false, true})
-		{
-			const FString Name = FString::Printf(TEXT("%s%s"), *Source.Name, bHoldsPhone ? TEXT("Phone") : TEXT(""));
-			TValueOrError<USkeletalMesh*, FString> Mesh = CrowdMeshes::Write(Context, FString::Printf(TEXT("SKM_Crowd_%s"), *Name), Source.Meshes->Crowd, Cast.Bones, Skeleton, Materials.GetValue(), bHoldsPhone);
-			TValueOrError<USkeletalMesh*, FString> Near = CrowdMeshes::Write(Context, FString::Printf(TEXT("SKM_Near_%s"), *Name), Source.Meshes->Near, Cast.Bones, Skeleton, Materials.GetValue(), bHoldsPhone);
-
-			for (TValueOrError<USkeletalMesh*, FString>* const Each : {&Mesh, &Near})
-			{
-				if (Each->HasError())
-				{
-					return MakeError(Each->StealError());
-				}
-			}
-
-			TValueOrError<UAnimSequenceTransformProviderData*, FString> Animation = WriteAnimation(Context, FString::Printf(TEXT("ATP_Crowd_%s"), *Name), *Mesh.GetValue(), Repertoire.GetValue(), MirrorTable);
-
-			if (Animation.HasError())
-			{
-				return MakeError(Animation.StealError());
-			}
-
-			(bHoldsPhone ? Body.PhoneMesh : Body.Mesh) = Mesh.GetValue();
-			(bHoldsPhone ? Body.ActorPhoneMesh : Body.ActorMesh) = Near.GetValue();
-			(bHoldsPhone ? Body.PhoneAnimation : Body.Animation) = Animation.GetValue();
+			return MakeError(Body.StealError());
 		}
 	}
 

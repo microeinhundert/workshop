@@ -37,6 +37,23 @@ namespace Perihelion::CrowdMeshes
 		}
 
 		/**
+		 * Gives a hand a share of a vertex, over what it holds of it already.
+		 */
+		void GiveToHand(const FBoneIndexType Hand, const double Share, TArray<UE::AnimationCore::FBoneWeight>& Holds)
+		{
+			if (UE::AnimationCore::FBoneWeight* const OfHand = Holds.FindByPredicate([Hand](const UE::AnimationCore::FBoneWeight& Weight) {
+				return Weight.GetBoneIndex() == Hand;
+			}))
+			{
+				OfHand->SetWeight(static_cast<float>(Share + OfHand->GetWeight()));
+			}
+			else
+			{
+				Holds.Emplace(Hand, static_cast<float>(Share));
+			}
+		}
+
+		/**
 		 * Closes the right hand's fingers round the phone it holds and gives them to the hand, so that no motion takes
 		 * them through it, whatever it does with the fingers of an empty hand.
 		 */
@@ -111,19 +128,7 @@ namespace Perihelion::CrowdMeshes
 				}
 
 				Positions[Vertex] = FVector3f(Moved);
-				const FBoneIndexType Hand = static_cast<FBoneIndexType>(Rig.GetValue().Hand[Right]);
-
-				if (UE::AnimationCore::FBoneWeight* const OfHand = Others.FindByPredicate([Hand](const UE::AnimationCore::FBoneWeight& Weight) {
-					return Weight.GetBoneIndex() == Hand;
-				}))
-				{
-					OnFingers += OfHand->GetWeight();
-					OfHand->SetWeight(static_cast<float>(OnFingers));
-				}
-				else
-				{
-					Others.Emplace(Hand, static_cast<float>(OnFingers));
-				}
+				GiveToHand(static_cast<FBoneIndexType>(Rig.GetValue().Hand[Right]), OnFingers, Others);
 
 				TArrayAttribute<int32> Held = Weights.Get(Vertex);
 				Held.SetNum(Others.Num());

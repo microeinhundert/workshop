@@ -17,6 +17,42 @@ namespace Perihelion::PersonParts
 	namespace
 	{
 		/**
+		 * Evens directions round a closed border, each toward those beside it.
+		 */
+		void Even(TArray<FVector>& Directions)
+		{
+			for (int32 Pass = 0; Pass < 4; ++Pass)
+			{
+				const TArray<FVector> Last = Directions;
+
+				for (int32 Index = 0; Index < Last.Num(); ++Index)
+				{
+					Directions[Index] = (Last[(Index + Last.Num() - 1) % Last.Num()] + Last[Index] + Last[(Index + 1) % Last.Num()]).GetSafeNormal();
+				}
+			}
+		}
+
+		/**
+		 * Joins a ring of a sheet's vertices to the next ring over by two faces a piece, wound as the faces on the
+		 * ring's other side are.
+		 */
+		void JoinRings(FDynamicMesh3& Sheet, const TArray<int32>& Ring, const TArray<int32>& Next)
+		{
+			for (int32 Index = 0; Index < Ring.Num(); ++Index)
+			{
+				const int32 After = (Index + 1) % Ring.Num();
+				const int32 Neighbour = Sheet.FindEdge(Ring[Index], Ring[After]);
+				const UE::Geometry::FIndex3i Existing = Sheet.GetTriangle(Sheet.GetEdgeT(Neighbour).A);
+				const bool bRunsAlong = (Existing.A == Ring[Index] && Existing.B == Ring[After]) || (Existing.B == Ring[Index] && Existing.C == Ring[After]) || (Existing.C == Ring[Index] && Existing.A == Ring[After]);
+				// The new faces run against the edge as the ones there run along it.
+				const int32 From = bRunsAlong ? After : Index;
+				const int32 To = bRunsAlong ? Index : After;
+				Sheet.AppendTriangle(Ring[From], Ring[To], Next[To]);
+				Sheet.AppendTriangle(Ring[From], Next[To], Next[From]);
+			}
+		}
+
+		/**
 		 * Turns a sheet's borders in, so a hem, a cuff and a collar have a thickness and an inside.
 		 */
 		void TurnBorders(FDynamicMesh3& Sheet, const double Thickness, const double Depth)
@@ -44,19 +80,8 @@ namespace Perihelion::PersonParts
 				}
 
 				// A border the cloth left crumpled is turned as evenly as a seam would hold it.
-				for (int32 Pass = 0; Pass < 4; ++Pass)
-				{
-					const TArray<FVector> LastOuts = Outs;
-					const TArray<FVector> LastFaces = Faces;
-
-					for (int32 Index = 0; Index < Count; ++Index)
-					{
-						const int32 Previous = (Index + Count - 1) % Count;
-						const int32 Following = (Index + 1) % Count;
-						Outs[Index] = (LastOuts[Previous] + LastOuts[Index] + LastOuts[Following]).GetSafeNormal();
-						Faces[Index] = (LastFaces[Previous] + LastFaces[Index] + LastFaces[Following]).GetSafeNormal();
-					}
-				}
+				Even(Outs);
+				Even(Faces);
 
 				// A border's loop runs with the sheet on its left, so this points off the sheet or into it by the
 				// sheet's winding: the side away from the ring's own triangles is out.
@@ -78,19 +103,7 @@ namespace Perihelion::PersonParts
 						Next.Add(Sheet.AppendVertex(Points[Index] + Outs[Index] * Sign * Turn[0] - Faces[Index] * Turn[1]));
 					}
 
-					for (int32 Index = 0; Index < Count; ++Index)
-					{
-						const int32 After = (Index + 1) % Count;
-						const int32 Neighbour = Sheet.FindEdge(Ring[Index], Ring[After]);
-						const UE::Geometry::FIndex3i Existing = Sheet.GetTriangle(Sheet.GetEdgeT(Neighbour).A);
-						const bool bRunsAlong = (Existing.A == Ring[Index] && Existing.B == Ring[After]) || (Existing.B == Ring[Index] && Existing.C == Ring[After]) || (Existing.C == Ring[Index] && Existing.A == Ring[After]);
-						// The new faces run against the edge as the ones there run along it.
-						const int32 From = bRunsAlong ? After : Index;
-						const int32 To = bRunsAlong ? Index : After;
-						Sheet.AppendTriangle(Ring[From], Ring[To], Next[To]);
-						Sheet.AppendTriangle(Ring[From], Next[To], Next[From]);
-					}
-
+					JoinRings(Sheet, Ring, Next);
 					Ring = MoveTemp(Next);
 				}
 			}
