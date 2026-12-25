@@ -19,12 +19,13 @@ class UPerihelionCrowdLineupPart : public UPerihelionStagePart
 {
 	GENERATED_BODY()
 
-protected:
+public:
 	/**
 	 * Stands the people up, where the console asks for them.
 	 */
 	void BeginPlay() override;
 
+protected:
 	/**
 	 * Builds nothing into the map.
 	 */

@@ -43,6 +43,16 @@ class UPerihelionCrowdPart : public UPerihelionStagePart
 
 public:
 	/**
+	 * Lays the crowd on the floor.
+	 */
+	void BeginPlay() override;
+
+	/**
+	 * Stops following the stage's camera.
+	 */
+	void EndPlay(EEndPlayReason::Type Reason) override;
+
+	/**
 	 * Moves the crowd to a frame of the show: for each of the 96 tracks, one pose (`CrowdMotion::PoseAt`, a few dozen
 	 * flops) and, on each body's mesh of its kind, one position per layer that shows, a sequence only where a layer's
 	 * motion changes and a weight only where it changes; a phone's screen level is written only on a frame where its
@@ -65,16 +75,6 @@ public:
 	void ApplySwitches();
 
 protected:
-	/**
-	 * Lays the crowd on the floor.
-	 */
-	void BeginPlay() override;
-
-	/**
-	 * Stops following the stage's camera.
-	 */
-	void EndPlay(EEndPlayReason::Type Reason) override;
-
 	/**
 	 * Builds nothing into the map: the crowd is laid when play begins.
 	 */

@@ -29,6 +29,7 @@ public:
 	 */
 	void ShowPose();
 
+protected:
 	/**
 	 * In the first frame that brings no new pose, tells the renderer the last one stands still and stops ticking until
 	 * the next.

@@ -67,15 +67,6 @@ public:
 	/** Lets every part build itself from the Generator's assets. */
 	void OnConstruction(const FTransform& Transform) override;
 
-	/**
-	 * Applies the command line's switches, finds the show's parameter collection, spawns the cine camera, makes it the player's view and starts serving the stage's state to WebSocket
-	 * subscribers.
-	 */
-	void BeginPlay() override;
-
-	/** Stops serving the stage's state and lets the camera go. */
-	void EndPlay(EEndPlayReason::Type Reason) override;
-
 	/** Advances the desk, shows its frame where it changed, stands the camera at the View and pushes the state to its subscribers when they are due one. */
 	void Tick(float DeltaSeconds) override;
 
@@ -150,6 +141,18 @@ public:
 	/** What the stage's Remote Control API is: its version and the stage's own WebSocket messages. */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionApi GetApi() const;
+
+protected:
+	/**
+	 * Applies the command line's switches, finds the show's parameter collection, spawns the cine camera, makes it the
+	 * player's view and starts serving the stage's state to WebSocket subscribers.
+	 */
+	void BeginPlay() override;
+
+	/**
+	 * Stops serving the stage's state and lets the camera go.
+	 */
+	void EndPlay(EEndPlayReason::Type Reason) override;
 
 private:
 	/** Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties. */
