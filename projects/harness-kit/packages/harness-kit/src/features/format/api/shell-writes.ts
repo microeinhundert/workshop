@@ -14,12 +14,12 @@ import { skipMarkers } from '#src/features/work-saved/model/work-saved.ts';
  * the command left the shell, when the mark was taken, each file git listed as changed or untracked, by absolute path,
  * with its modification time in milliseconds, and whose mark it is, the Policy's id and the call's (absent from a
  * Claude Code that sends none), by which a later call finds the entry of a mark that was never used
- * ({@link dropUnusedMarks}). A mark of a kit that did not write whose it is names no Policy.
+ * ({@link dropUnusedMarks}).
  */
 const ShellMarkSchema = Schema.Struct({
   checkout: Schema.String,
   files: Schema.Record(Schema.String, Schema.Finite),
-  policy: Schema.OptionFromOptionalKey(Schema.String),
+  policy: Schema.String,
   time: Schema.Finite,
   toolUse: Schema.OptionFromOptionalKey(Schema.String),
 });
@@ -205,7 +205,7 @@ const dropUnusedMarks = Effect.fnUntraced(function* (call: SessionCall, { policy
     }),
     Array.getSomes,
     Array.filter((mark) => {
-      return Option.contains(mark.policy, policy) && time - mark.time > Duration.toMillis(UNUSED_AGE);
+      return mark.policy === policy && time - mark.time > Duration.toMillis(UNUSED_AGE);
     }),
   );
 
@@ -255,7 +255,7 @@ export const takeMark = Effect.fnUntraced(function* (call: SessionCall, place: M
   const text = yield* encodeMark({
     checkout: place.checkout.root,
     files,
-    policy: Option.some(place.policy),
+    policy: place.policy,
     time: place.time,
     toolUse: place.toolUse,
   });
