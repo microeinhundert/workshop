@@ -5,7 +5,7 @@ APerihelionGameMode::APerihelionGameMode()
 	DefaultPawnClass = nullptr;
 }
 
-bool APerihelionGameMode::PlayerCanRestart_Implementation(APlayerController* const Player)
+bool APerihelionGameMode::PlayerCanRestart_Implementation(APlayerController* const /*Player*/)
 {
 	return false;
 }

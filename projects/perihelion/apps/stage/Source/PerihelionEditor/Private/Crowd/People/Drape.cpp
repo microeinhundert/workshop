@@ -85,7 +85,8 @@ namespace Perihelion::Drape
 		const Chaos::FTriangleMesh Surface(CopyTemp(Triangles));
 		FXPBDSpringConstraints Threads(Particles, 0, Count, Triangles, Even, Even, FSolverVec2(ThreadStiffness), FSolverVec2(0.0f));
 		Threads.ResetRestLengths(Threaded);
-		FXPBDBendingConstraints Bends(Particles, 0, Count, Surface.GetUniqueAdjacentElements(), Even, Even, Even, Stiffness, 0.0f, Stiffness, FSolverVec2(0.0f));
+		FXPBDBendingConstraints Bends(
+			Particles, 0, Count, Surface.GetUniqueAdjacentElements(), Even, Even, Even, Even, Even, Stiffness, FSolverVec2(0.0f), Stiffness, FSolverVec2(0.0f), FSolverVec2(0.0f), FXPBDBendingConstraints::ERestAngleConstructionType::Use3DRestAngles);
 
 		const int32 Start = Evolution.AddConstraintInitRange(1, true);
 		Evolution.ConstraintInits()[Start] = [&](FSolverParticles& Of, const FSolverReal Dt) {

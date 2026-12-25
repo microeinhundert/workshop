@@ -83,7 +83,7 @@ namespace Perihelion
 		{
 			const UMaterialInstanceConstant* const Instance = Cast<UMaterialInstanceConstant>(&Parent);
 
-			return Instance ? Instance->ParameterStateId : Parent.GetMaterial()->StateId;
+			return Instance ? Instance->ParameterStateId : CastChecked<UMaterial>(&Parent)->StateId;
 		}
 
 		/**

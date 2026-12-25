@@ -319,7 +319,7 @@ void APerihelionStage::SetView(const FPerihelionViewCommand& Command)
 	Desk->SetView(Command);
 }
 
-void APerihelionStage::NextAct(const FPerihelionNextAct& Command)
+void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 {
 	Desk->NextAct();
 }

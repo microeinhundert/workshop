@@ -243,6 +243,7 @@ namespace Perihelion
 		END_SHADER_PARAMETER_STRUCT()
 
 		// A shot's pieces at the frame's moment, and how the picture sees them.
+		// NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject): the engine's macro writes a constructor that sets nothing, and whoever makes one sets every field.
 		BEGIN_SHADER_PARAMETER_STRUCT(FConfettiSeen, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Barrels)
 		SHADER_PARAMETER(float, Load)

@@ -6,20 +6,22 @@
 
 BEGIN_DEFINE_SPEC(FGeneratorStepSpec, "Perihelion.GeneratorStep", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
-/** A step that writes nothing, for plans that are never run. */
-static TValueOrError<void, FString> Nothing(Perihelion::FGeneratorContext&)
+/**
+ * A step that writes nothing, for plans that are never run.
+ */
+static TValueOrError<void, FString> Nothing(Perihelion::FGeneratorContext& /*Context*/)
 {
 	return MakeValue();
 }
 
 /** Steps registered out of order, two of them on one order. */
-TArray<Perihelion::FGeneratorStep> Steps() const
+static TArray<Perihelion::FGeneratorStep> Steps()
 {
 	return {{.Name = TEXT("Map"), .Order = 900, .Run = &Nothing}, {.Name = TEXT("Meshes"), .Order = 300, .Run = &Nothing}, {.Name = TEXT("Materials"), .Order = 200, .Run = &Nothing}, {.Name = TEXT("Lasers"), .Order = 300, .Run = &Nothing}};
 }
 
 /** The steps above with what each reads: the map the meshes, the meshes the materials and the materials the textures, which come last in registration order. */
-TArray<Perihelion::FGeneratorStep> Needing() const
+static TArray<Perihelion::FGeneratorStep> Needing()
 {
 	TArray<Perihelion::FGeneratorStep> Needing = Steps();
 	Needing[0].Needs = {TEXT("Meshes")};
@@ -31,7 +33,7 @@ TArray<Perihelion::FGeneratorStep> Needing() const
 }
 
 /** The names of a plan's steps in its order, or the plan's failure. */
-FString Names(const TValueOrError<TArray<Perihelion::FGeneratorStep>, FString>& Plan) const
+static FString Names(const TValueOrError<TArray<Perihelion::FGeneratorStep>, FString>& Plan)
 {
 	if (Plan.HasError())
 	{

@@ -67,9 +67,9 @@ private:
 	bool Prepare();
 
 	/**
-	 * Hands the lights to the material, where they changed.
+	 * Hands the lights that cross the motes to the material, where they changed.
 	 */
-	void Light(const Perihelion::Motes::FMoteLights& Lights);
+	void Light(const Perihelion::Motes::FMoteLights& Crossing);
 
 	/**
 	 * The motes; null where the Generator has not written their mesh.

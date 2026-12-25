@@ -191,7 +191,7 @@ void FPerformerPoseSpec::Define()
 			{
 				const TArray<FTransform> World = WorldTransforms((1.0 + 2.0 * Moment / Moments) * Beat);
 				const int32 Head = Performer->Mesh->GetRefSkeleton().FindBoneIndex(TEXT("head"));
-				Ears += (World[Head].TransformPosition(EarsInHead(*Performer->Mesh))) / Moments;
+				Ears += World[Head].TransformPosition(EarsInHead(*Performer->Mesh)) / Moments;
 			}
 
 			const FVector Off = StageSpace::PlanPosition(Ears) - PropsLayout::PerformerHead();

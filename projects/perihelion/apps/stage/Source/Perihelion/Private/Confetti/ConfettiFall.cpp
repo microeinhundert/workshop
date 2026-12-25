@@ -22,6 +22,7 @@ namespace Perihelion::ConfettiFall
 {
 	namespace
 	{
+		// NOLINTNEXTLINE(readability-identifier-naming): the name is HLSL's own, which the shaders' text calls it by.
 		using HlslNames::float3;
 
 		/**

@@ -40,6 +40,7 @@ namespace Perihelion::SmokeAir
 		constexpr int32 ScalarVectors = 5;
 		static_assert(UE_ARRAY_COUNT(ShowParameters::Scalars) <= 4 * ScalarVectors, "The show's scalars fit the shader's vectors.");
 
+		// NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject): the engine's macro writes a constructor that sets nothing, and whoever makes one sets every field.
 		BEGIN_SHADER_PARAMETER_STRUCT(FPuffParameters, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageSmokePuff>, Puffs)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float2>, Middles)

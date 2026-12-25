@@ -155,7 +155,7 @@ namespace Perihelion
 	TConstArrayView<FPersonDesign> CrowdDesigns()
 	{
 		static const FPersonDesign Designs[] = {
-			{.Name = TEXT("Jonas"), .Shape = Man(0.0, {.Jaw = 1.04, .Nose = 1.0, .Fullness = 0.98}), .Hair = Short(5.2, 1.3, 35.0, 1.3, 0.0, 0.9), .Stubble = 0.45, .Top = ETop::Tee},
+			{.Name = TEXT("Jonas"), .Shape = Man(0.0, {.Jaw = 1.04, .Fullness = 0.98, .Nose = 1.0}), .Hair = Short(5.2, 1.3, 35.0, 1.3, 0.0, 0.9), .Stubble = 0.45, .Top = ETop::Tee},
 			{.Name = TEXT("Mia"), .TypicalHeight = 1.67, .Shape = Woman(0.0, {.Breadth = 1.0, .Jaw = 0.97, .Nose = 0.98, .Lips = 1.05}), .Hair = Long(42.0, 1.5, 0.3, 14.0, 2.5), .Makeup = 0.5, .Top = ETop::Tank},
 			{.Name = TEXT("Marek"),
 				.Shape = Man(0.14, {.Breadth = 1.07, .FaceLength = 0.95, .Jaw = 1.12, .Chin = 1.15, .Fullness = 1.12, .Brow = 1.25, .Nose = 1.15, .NoseBreadth = 1.22, .Folds = 1.5, .Ears = 1.1, .Neck = 1.12}),

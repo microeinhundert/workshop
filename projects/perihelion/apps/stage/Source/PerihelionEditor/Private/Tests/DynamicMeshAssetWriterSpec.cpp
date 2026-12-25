@@ -35,7 +35,7 @@ static constexpr const TCHAR* SpecMesh = TEXT("SM_DynamicMeshAssetWriterSpec");
  * rounded by 2 cm, in the coated body finish, and on its front, toward the audience, a perforated grille 0.5 by 0.7 m
  * and 1 cm proud, 0.1 m above the floor.
  */
-void ModelCabinet(const Perihelion::FTransientDynamicMesh& Mesh) const
+static void ModelCabinet(const Perihelion::FTransientDynamicMesh& Mesh)
 {
 	using Perihelion::StageSpace::Position;
 	using Perihelion::StageSpace::Size;
@@ -225,7 +225,7 @@ void FDynamicMeshAssetWriterSpec::Define()
 
 			if (TestNotNull(TEXT("Render data"), RenderData))
 			{
-				TestEqual(TEXT("The fallback's triangles"), static_cast<int32>(RenderData->LODResources[0].GetNumTriangles()), TriangleCount(Cabinet));
+				TestEqual(TEXT("The fallback's triangles"), RenderData->LODResources[0].GetNumTriangles(), TriangleCount(Cabinet));
 			}
 		});
 

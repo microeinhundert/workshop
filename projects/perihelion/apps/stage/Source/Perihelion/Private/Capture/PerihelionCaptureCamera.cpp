@@ -44,7 +44,7 @@ void UPerihelionCaptureCamera::Initialize(FSubsystemCollectionBase& Collection)
 	Placed = Parsed.StealValue();
 }
 
-void UPerihelionCaptureCamera::Tick(const float DeltaTime)
+void UPerihelionCaptureCamera::Tick(const float /*DeltaTime*/)
 {
 	if (!Placed)
 	{

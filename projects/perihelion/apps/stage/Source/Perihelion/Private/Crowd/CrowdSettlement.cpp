@@ -445,14 +445,14 @@ namespace Perihelion::CrowdSettlement
 
 						if (Least <= 0.0f)
 						{
-							Settler = Best;
+							Settler = MoveTemp(Best);
 
 							return;
 						}
 					}
 				}
 
-				Settler = Best;
+				Settler = MoveTemp(Best);
 			}
 
 			/**
