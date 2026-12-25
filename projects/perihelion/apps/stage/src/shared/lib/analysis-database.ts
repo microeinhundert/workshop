@@ -194,6 +194,15 @@ const writeAnalysisDatabase = Effect.fnUntraced(function* (database: string, ana
 });
 
 /**
+ * Has the reflection tool generate its headers again, as the build tool does before it writes the compile database,
+ * once a header of the project has changed: a generated header names the lines `GENERATED_BODY` and its like are on, so
+ * clang-tidy cannot read a unit whose header has a line more or less than it had then.
+ */
+export const renewReflection = Effect.fn('renewReflection')(function* (engine: UnrealEngine, stage: StageLayout) {
+  yield* runEngine(compileDatabaseRun(engine, stage)).pipe(keepingResponseFiles(stage.buildFiles));
+});
+
+/**
  * Has the build tool write the compile database of the editor target, within the run's deadline, and reads the
  * project's translation units from it with the response files their commands name, before those of the build take their
  * place again ({@link keepingResponseFiles}).

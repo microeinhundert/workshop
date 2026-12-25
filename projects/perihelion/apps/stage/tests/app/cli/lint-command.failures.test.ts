@@ -156,7 +156,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect("with --fix analyses a unit whose fixes clang-tidy refuses again, so a finding in a header an earlier unit's fixes fixed is not printed", () => {
+  it.effect("with --fix analyses a unit whose fixes clang-tidy refuses again, so a finding in a header another unit's fixes fixed is not printed", () => {
     return Effect.gen(function* () {
       const { clangTidy } = yield* scriptedClangTidy((request, isFixed, earlier) => {
         if (Option.isSome(request.fixes) && String.endsWith(request.file, CUES)) {
@@ -178,7 +178,7 @@ layer(NodeServices.layer, {
       });
 
       const { printed, project, result } = yield* runLint(['--fix'], clangTidy, {
-        writeDatabase: listing([LASERS, CUES]),
+        writeDatabase: listing([CUES, LASERS]),
       });
 
       const failure = yield* Effect.flip(Effect.fromResult(result));

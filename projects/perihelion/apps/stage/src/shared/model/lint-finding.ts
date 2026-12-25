@@ -13,6 +13,14 @@ export interface LintFinding {
 }
 
 /**
+ * What a run of clang-tidy over one translation unit found.
+ */
+export interface UnitFindings {
+  readonly file: string;
+  readonly findings: readonly LintFinding[];
+}
+
+/**
  * A line in which clang-tidy reports a finding, `<file>:<line>:<column>: <warning|error>: <message> [<check>]`; a
  * `note:` line, which explains the finding above it, and the excerpt of the source below it do not decode.
  */
