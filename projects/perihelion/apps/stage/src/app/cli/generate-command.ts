@@ -1,4 +1,4 @@
-import { Console, Effect, Option, Schema } from 'effect';
+import { Console, Effect, HashMap, Option, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 import { Digest } from 'effect/crypto';
 
@@ -11,6 +11,7 @@ import { keepContent } from '#src/shared/api/kept-content.ts';
 import { StageProject } from '#src/shared/api/stage-project.ts';
 import { builtStage } from '#src/shared/lib/stage-readiness.ts';
 import { requireSameContent, requireSavedContent } from '#src/shared/model/content-digests.ts';
+import { counted } from '#src/shared/model/counted.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { generateRun } from '#src/shared/model/engine-runs.ts';
 import { requireRegisteredSteps } from '#src/shared/model/generator-steps.ts';
@@ -90,7 +91,8 @@ const runOnce = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout)
 
 /**
  * After a first run of the Generator, keeps a copy of what it saved below `Saved/`, runs it again and compares the
- * files each run saved, as each lists them, so that a file an earlier run left in `Content/` counts for neither: fails
+ * files each run saved, as each lists them, so that a file an earlier run left in `Content/` counts for neither, and
+ * prints how many both saved alike, so that a run of few steps does not read as one of the whole content: fails
  * with `ContentNotSaved` where the first run saved no file, with `ContentNotKept` where its copy cannot be made, and
  * with `ContentNotReproducible`, naming every file whose bytes differ or that only one run saved and where the first
  * run's copy is, where the second run saved any otherwise or none at all.
@@ -104,6 +106,7 @@ const runAgain = Effect.fnUntraced(function* (run: EngineRun, stage: StageLayout
   const second = yield* savedDigests(stage.content, stage.savedList);
 
   yield* Effect.fromResult(requireSameContent(first, second, stage.firstRunContent));
+  yield* Console.log(`saved ${counted(HashMap.size(second), 'file')} of Content/ alike in both runs`);
 });
 
 /**

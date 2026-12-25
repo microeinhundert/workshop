@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
-import { missingAt } from '@microeinhundert/test-kit';
+import { missingAt, printedBy } from '@microeinhundert/test-kit';
 import { Array, Effect, Path, Predicate, String } from 'effect';
 
 import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
@@ -50,17 +50,18 @@ layer(NodeServices.layer)('Generate command', (it) => {
     });
   });
 
-  it.effect('generate --twice runs the Generator twice, and passes where the second run saves every file of Content/ byte for byte as the first', () => {
+  it.effect('generate --twice runs the Generator twice, passes where the second run saves every file of Content/ byte for byte as the first, and ends with how many they are', () => {
     return Effect.gen(function* () {
       const content = {
         'Generated/Maps/Stage.umap': 'map',
         'Generated/Meshes/SM_Truss.uasset': 'truss',
       };
 
-      const { lines, result } = yield* runStage(['generate', '--twice'], generatingCleanly([content, content]));
+      const { logLines, value } = yield* printedBy(runStage(['generate', '--twice'], generatingCleanly([content, content])));
 
-      assertSuccess(result, undefined);
-      assert.lengthOf(generatorRuns(lines), 2);
+      assertSuccess(value.result, undefined);
+      assert.lengthOf(generatorRuns(value.lines), 2);
+      assert.deepStrictEqual(logLines, ['saved 2 files of Content/ alike in both runs']);
     });
   });
 
