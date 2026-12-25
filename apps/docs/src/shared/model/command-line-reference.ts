@@ -3,12 +3,15 @@ import { Array, Boolean, Effect, Function, Option, pipe, Result, Schema, String 
 import { codeBlock, frontMatter, type GeneratedPage, inlineCode, mdxText, pageText, table, tableCell } from '#src/shared/model/markdown.ts';
 
 /**
- * A flag of a command, as its help shows it; `description` is empty when the flag has none.
+ * A flag of a command, as its help shows it; `description` is empty when the flag has none. `negation` is the form that
+ * sets a boolean flag to false (`--no-<name>` unless the flag renames it), `null` when it has none; a reference that
+ * does not say which is refused, since nothing else in it tells.
  */
 export const ReferenceFlagSchema = Schema.Struct({
   aliases: Schema.String.pipe(Schema.Array),
   description: Schema.String,
   name: Schema.String,
+  negation: Schema.NullOr(Schema.String),
   required: Schema.Boolean,
   type: Schema.String,
 });
@@ -223,18 +226,10 @@ const isLongFlag = (word: string) => {
 };
 
 /**
- * Every form a command line takes of a flag: its name, its aliases and, for a boolean flag, the `--no-<name>` that sets
- * it to false, which `effect/cli` reads for each one and its help lists for none. The help does not say either where a
- * flag renames that form or has none (`Flag.withNegation`, `Flag.withoutNegation`), which no flag of a kit does.
+ * Every form a command line takes of a flag: its name, its aliases and its negated form, where the reference gives one.
  */
-export const flagForms = ({ aliases, name, type }: ReferenceFlag): readonly string[] => {
-  const named = [`--${name}`, ...aliases];
-
-  if (type !== 'boolean') {
-    return named;
-  }
-
-  return [...named, `--no-${name}`];
+export const flagForms = ({ aliases, name, negation }: ReferenceFlag): readonly string[] => {
+  return [`--${name}`, ...aliases, ...Array.fromNullishOr(negation)];
 };
 
 /**

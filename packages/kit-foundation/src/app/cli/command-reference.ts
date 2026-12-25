@@ -1,8 +1,8 @@
-import { Array, Effect, Function, HashSet, Match, Option, pipe, Predicate, Ref, Result } from 'effect';
-import { CliOutput, Command, CommandSpec, type HelpDoc } from 'effect/cli';
+import { Array, Effect, Function, Match, Option, pipe, Predicate, Ref } from 'effect';
+import { CliConfig, CliOutput, Command, CommandSpec, type GlobalFlag, type HelpDoc } from 'effect/cli';
 
 /**
- * A flag of a command, as its help shows it.
+ * A flag of a command, as its help shows it, with its negated form.
  */
 export interface FlagReference {
   readonly aliases: readonly string[];
@@ -11,6 +11,11 @@ export interface FlagReference {
    */
   readonly description: string;
   readonly name: string;
+  /**
+   * The form that sets a boolean flag to false, which its help does not show: `--no-<name>` unless the flag renames it
+   * (`Flag.withNegation`); `null` when the flag has none, as every flag that is not boolean.
+   */
+  readonly negation: null | string;
   readonly required: boolean;
   readonly type: string;
 }
@@ -46,46 +51,66 @@ export interface CommandReference {
 const descriptionOf = Option.getOrElse(Function.constant(''));
 
 /**
- * A flag as its help shows it, required unless the help or the given names of the flags that may be left out say it is
- * not.
+ * Whether a flag of a command's spec is a variadic that may be left out (`Flag.atLeast(0)`): help marks a flag required
+ * unless it is `Flag.optional`, so such a flag reads as required there.
  */
-const flagReference = (leftOut: HashSet.HashSet<string>) => {
+const isLeftOutVariadic = (flag: CommandSpec.Flag) => {
+  return Predicate.isNotUndefined(flag.variadic) && !flag.required;
+};
+
+/**
+ * A flag as its help shows it, with what the help leaves out read from the flag of the same name in the given ones of
+ * the command's spec: its negated form, and that a variadic may be left out.
+ */
+const flagReference = (specFlags: readonly CommandSpec.Flag[]) => {
   return (flag: HelpDoc.FlagDoc): FlagReference => {
+    const specFlag = Array.findFirst(specFlags, ({ name }) => {
+      return name === flag.name;
+    });
+
+    const negation = Option.flatMapNullishOr(specFlag, (found) => {
+      return found.negation;
+    });
+
     return {
       aliases: flag.aliases,
       description: descriptionOf(flag.description),
       name: flag.name,
-      required: flag.required && !HashSet.has(leftOut, flag.name),
+      negation: pipe(
+        negation,
+        Option.map((name) => {
+          return `--${name}`;
+        }),
+        Option.getOrNull,
+      ),
+      required: flag.required && !Option.exists(specFlag, isLeftOutVariadic),
       type: flag.type,
     };
   };
 };
 
 /**
- * The name of a flag of a command's spec when it is a variadic that may be left out (`Flag.atLeast(0)`): help marks a
- * flag required unless it is `Flag.optional`, so such a flag reads as required there.
+ * Whether a flag of a command's spec is a global one, which may share its name with one of the command's own.
  */
-const requireLeftOutVariadicName = (flag: CommandSpec.Flag): Result.Result<string, void> => {
-  if (Predicate.isUndefined(flag.variadic) || flag.required) {
-    return Result.failVoid;
-  }
-
-  return Result.succeed(flag.name);
+const isGlobal = (flag: CommandSpec.Flag) => {
+  return Predicate.isTagged(flag.scope, 'Global');
 };
 
 /**
- * The names of the flags of a command that accept zero occurrences, from the spec `CommandSpec.resolve` reads at the
- * command's path below the root (root name first).
+ * The flags of the command at the given path below the root as its spec has them, the global ones and the given
+ * built-in ones included.
  */
-const leftOutFlags = (root: Command.Command.Any, path: readonly string[]): HashSet.HashSet<string> => {
-  const flags = Option.match(CommandSpec.resolve(root, [root.name, ...path]), {
+const specFlagsAt = (root: Command.Command.Any, path: readonly string[], builtIns: readonly GlobalFlag.BuiltIn[]) => {
+  const command = CommandSpec.resolve(root, [root.name, ...path], {
+    builtIns,
+  });
+
+  return Option.match(command, {
     onNone: Function.constant<readonly CommandSpec.Flag[]>([]),
     onSome: (spec) => {
       return spec.flags;
     },
   });
-
-  return pipe(flags, Array.filterMap(requireLeftOutVariadicName), HashSet.fromIterable);
 };
 
 /**
@@ -102,14 +127,17 @@ const argumentReference = (argument: HelpDoc.ArgDoc): ArgumentReference => {
 };
 
 /**
- * The help of a command, as the reference holds it.
+ * The help of a command, as the reference holds it, with the flags of the command's spec.
  */
-const commandReference = (doc: HelpDoc.HelpDoc, leftOut: HashSet.HashSet<string>): CommandReference => {
+const commandReference = (doc: HelpDoc.HelpDoc, specFlags: readonly CommandSpec.Flag[]): CommandReference => {
+  const globalSpecFlags = Array.filter(specFlags, isGlobal);
+  const ownSpecFlags = Array.filter(specFlags, Predicate.not(isGlobal));
+
   return {
     arguments: Array.map(doc.args ?? [], argumentReference),
     description: doc.description,
-    flags: Array.map(doc.flags, flagReference(leftOut)),
-    globalFlags: Array.map(doc.globalFlags ?? [], flagReference(HashSet.empty())),
+    flags: Array.map(doc.flags, flagReference(ownSpecFlags)),
+    globalFlags: Array.map(doc.globalFlags ?? [], flagReference(globalSpecFlags)),
     path: doc.commandPath ?? [],
     subcommands: Array.flatMap(doc.subcommands ?? [], (group) => {
       return Array.map(group.commands, (command) => {
@@ -160,10 +188,11 @@ const keepingHelp = (docs: Ref.Ref<readonly HelpDoc.HelpDoc[]>): CliOutput.Prese
 /**
  * Every command of a kit's command line, from the help `--help` gives for each, read from its `effect/cli` tree itself:
  * a presenter keeps each help document instead of printing it, the root's first, each command before its subcommands.
- * Help runs no command, so the services the tree names are never used. A kit's docs generate their command-line
- * reference from it.
+ * Help runs no command, so the services the tree names are never used. What the help leaves out of a flag comes from
+ * the command's spec (`CommandSpec`). A kit's docs generate their command-line reference from it.
  */
 export const commandReferences = Effect.fn('commandReferences')(function* <Name extends string, Input, ContextInput, Failure, Requirements>(command: Command.Command<Name, Input, ContextInput, Failure, Requirements>) {
+  const { builtIns } = yield* CliConfig.CliConfig;
   const docs = yield* Ref.make<readonly HelpDoc.HelpDoc[]>([]);
 
   const presenter = keepingHelp(docs);
@@ -188,6 +217,6 @@ export const commandReferences = Effect.fn('commandReferences')(function* <Name 
   const helps = yield* Ref.get(docs);
 
   return Array.map(Array.zip(helps, commands), ([help, [, path]]) => {
-    return commandReference(help, leftOutFlags(command, path));
+    return commandReference(help, specFlagsAt(command, path, builtIns));
   });
 });

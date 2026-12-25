@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Function } from 'effect';
-import { Argument, Command, Flag } from 'effect/cli';
+import { Argument, CliConfig, Command, Flag, GlobalFlag } from 'effect/cli';
 
-import { commandReferences } from '#src/app/cli/command-reference.ts';
+import { commandReferences, type FlagReference } from '#src/app/cli/command-reference.ts';
 
 /**
  * A command tree as a kit writes one: a root with a described subcommand that takes a flag and an argument, and a
@@ -25,6 +25,55 @@ const DEMO_COMMAND = Command.make('demo-kit').pipe(
     Command.make('job').pipe(Command.withSubcommands([Command.make('plan', {}, Function.constant(Effect.void))])),
   ]),
 );
+
+/**
+ * `--colour`, a flag of every command below the one that declares it, whose negated form has a name of its own.
+ */
+const ColourFlag = GlobalFlag.Setting('colour')({
+  flag: Flag.Boolean('colour').pipe(Flag.withNegation('plain'), Flag.withDefault(true)),
+});
+
+/**
+ * A command with a boolean flag of every kind of negation: `--quiet` with the default one, `--validate` with a renamed
+ * one and `--colour`, which has none, beside the global flag of the same name, which has.
+ */
+const NEGATED_COMMAND = Command.make('demo-kit').pipe(
+  Command.withSubcommands([
+    Command.make(
+      'format',
+      {
+        colour: Flag.Boolean('colour').pipe(Flag.withoutNegation),
+        quiet: Flag.Boolean('quiet'),
+        validate: Flag.Boolean('validate').pipe(Flag.withNegation('skip-validate')),
+        width: Flag.Int('width'),
+      },
+      Function.constant(Effect.void),
+    ),
+  ]),
+  Command.withGlobalFlags([ColourFlag]),
+);
+
+/**
+ * A command line whose built-in flags are `--help` and one of its own, `--guide`.
+ */
+const GUIDED_CONFIG = CliConfig.make({
+  builtIns: [
+    GlobalFlag.Help,
+    GlobalFlag.Action({
+      flag: Flag.Boolean('guide').pipe(Flag.withNegation('unguided'), Flag.withDefault(false)),
+      run: Function.constant(Effect.void),
+    }),
+  ],
+});
+
+/**
+ * The name of each flag with its negated form.
+ */
+const negations = (flags: readonly FlagReference[]) => {
+  return Array.map(flags, (flag) => {
+    return [flag.name, flag.negation];
+  });
+};
 
 layer(NodeServices.layer)('commandReferences', (it) => {
   it.effect('lists every command of the tree from its help, each before its subcommands, with its flags and arguments', () => {
@@ -65,5 +114,39 @@ layer(NodeServices.layer)('commandReferences', (it) => {
         }),
       );
     });
+  });
+
+  it.effect("gives each flag's negated form as the command line reads it, renamed or not, and none where it has none", () => {
+    return Effect.gen(function* () {
+      const references = yield* commandReferences(NEGATED_COMMAND);
+      const format = yield* Effect.fromOption(Array.last(references));
+
+      assert.deepStrictEqual(negations(format.flags), [
+        ['colour', null],
+        ['quiet', '--no-quiet'],
+        ['validate', '--skip-validate'],
+        ['width', null],
+      ]);
+      assert.deepStrictEqual(negations(format.globalFlags), [
+        ['help', '--no-help'],
+        ['version', '--no-version'],
+        ['wizard', '--no-wizard'],
+        ['completions', null],
+        ['log-level', null],
+        ['colour', '--plain'],
+      ]);
+    });
+  });
+
+  it.effect('reads the built-in flags a command line is configured with, as its help lists them', () => {
+    return Effect.gen(function* () {
+      const [root] = yield* commandReferences(NEGATED_COMMAND);
+
+      assert.deepStrictEqual(negations(root?.globalFlags ?? []), [
+        ['help', '--no-help'],
+        ['guide', '--unguided'],
+        ['colour', '--plain'],
+      ]);
+    }).pipe(Effect.provideService(CliConfig.CliConfig, GUIDED_CONFIG));
   });
 });
