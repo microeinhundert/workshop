@@ -56,5 +56,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
 export default defineConfig(
   packageConfig({
     exemptions: PACKAGE_EXEMPTIONS,
+    test: {
+      // The kit launcher's tests ask for a Node.js too old for the kits, once, before the files load.
+      globalSetup: ['tests/helpers/old-node-probe.ts'],
+    },
   }),
 );

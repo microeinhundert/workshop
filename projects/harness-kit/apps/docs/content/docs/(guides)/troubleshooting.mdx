@@ -108,11 +108,11 @@ Fix the cause, or ask the agent to say in its hand-off why it stops. To end one 
 
 ## "harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer"
 
-**Cause:** the hook runs with the Node on Claude Code's `PATH`, which can differ from your shell's, for example when a version manager is set up only in your interactive shell. The hook prints this note and runs no Policy; it blocks nothing.
+**Cause:** the hook runs with the Node on Claude Code's `PATH`, which can differ from your shell's, for example when a version manager is set up only in your interactive shell. The desktop app reads your shell's environment as it starts, and goes on without it when your shell answers too slowly, as it can right after you log in. The hook prints this note and runs no Policy; it blocks nothing.
 
 <Callout type="success" title="Fix">
 
-Make Node 26 or newer the default, or start Claude Code from a shell where it is.
+Quit the app and open it again, or start Claude Code from a shell whose `node -v` says 26 or newer. If the note comes back, make Node 26 or newer your version manager's default.
 
 </Callout>
 
