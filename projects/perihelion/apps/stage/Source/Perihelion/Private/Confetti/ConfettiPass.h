@@ -269,6 +269,8 @@ namespace Perihelion
 			bool bIsGameOnly = false;
 		};
 
+		struct FPicture;
+
 		/**
 		 * Takes a shot's pieces toward a moment as far as the frame's work reaches, from the start where the moment
 		 * lies before theirs or they are another count. Returns whether they are there.
@@ -280,6 +282,37 @@ namespace Perihelion
 		 * whether they are there.
 		 */
 		bool CatchUp(FRDGBuilder& GraphBuilder, const FSceneView& View, FRDGBufferSRV* Barrels);
+
+		/**
+		 * Makes room for what the draw reads of so many pieces, where there is too little.
+		 */
+		void MakeRoom(uint32 Pieces);
+
+		/**
+		 * The shots at the frame's moment as the picture sees them, which is then the moment they were shown at, and
+		 * what their passes write into.
+		 */
+		FPicture PictureOf(FRDGBuilder& GraphBuilder, const FSceneView& View, FRDGBufferSRV* Barrels);
+
+		/**
+		 * Picks each shot's pieces in the picture, and those near enough to cast a shadow.
+		 */
+		void Pick(FRDGBuilder& GraphBuilder, const FPicture& Picture) const;
+
+		/**
+		 * Tells the draw and the pass that lights the picked pieces how many there are.
+		 */
+		static void Arrange(FRDGBuilder& GraphBuilder, const FPicture& Picture);
+
+		/**
+		 * Lights the picked pieces and hands them to the draw.
+		 */
+		void Shine(FRDGBuilder& GraphBuilder, const FPicture& Picture) const;
+
+		/**
+		 * Hands the pieces near the lens to the lights' shadows.
+		 */
+		void CastShadows(FRDGBuilder& GraphBuilder, const FPicture& Picture) const;
 
 		/**
 		 * Lets the pieces fall anew where a later map of the ground shows another one than they fell on.

@@ -530,6 +530,62 @@ namespace Perihelion
 	IMPLEMENT_GLOBAL_SHADER(FConfettiCastCS, "/Project/Perihelion/ConfettiAir.usf", "Cast", SF_Compute);
 	IMPLEMENT_GLOBAL_SHADER(FConfettiArrangeCS, "/Project/Perihelion/ConfettiAir.usf", "Arrange", SF_Compute);
 
+	/**
+	 * What the passes of one picture hand each other.
+	 */
+	struct FConfettiPass::FPicture
+	{
+		/**
+		 * The engine's shaders for the picture's feature level.
+		 */
+		const FGlobalShaderMap* Shaders = nullptr;
+
+		/**
+		 * Where its camera stands in the stage's own space.
+		 */
+		FVector Camera = FVector::ZeroVector;
+
+		/**
+		 * The last shot as the picture sees it and, where there is one, the shot before it.
+		 */
+		TArray<FConfettiSeen, TInlineAllocator<2>> Shots;
+
+		/**
+		 * How many pieces are where, `CountNumbers` numbers.
+		 */
+		FRDGBuffer* Counts = nullptr;
+
+		/**
+		 * The pieces in the picture.
+		 */
+		FRDGBuffer* Picked = nullptr;
+
+		/**
+		 * The pieces near the lens.
+		 */
+		FRDGBuffer* Casting = nullptr;
+
+		/**
+		 * How many groups light each shot's picked pieces.
+		 */
+		FRDGBuffer* Groups = nullptr;
+
+		/**
+		 * `FConfettiDraw::Shown` in the graph.
+		 */
+		FRDGBuffer* Shown = nullptr;
+
+		/**
+		 * `FConfettiDraw::Arguments` in the graph.
+		 */
+		FRDGBuffer* Arguments = nullptr;
+
+		/**
+		 * `FConfettiDraw::Cast` in the graph.
+		 */
+		FRDGBuffer* Cast = nullptr;
+	};
+
 	FConfettiPass::FConfettiPass(const FAutoRegister& AutoRegister, UWorld* const World) : FWorldSceneViewExtension(AutoRegister, World), Drawn(MakeShared<FConfettiDraw, ESPMode::ThreadSafe>())
 	{
 	}
@@ -719,7 +775,6 @@ namespace Perihelion
 		}
 
 		FRDGBufferSRV* const Barrels = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Confetti.Barrels"), BarrelRows()));
-		const bool bHasEarlier = Frame.EarlierPieces > 0;
 
 		// On the way to its moment the confetti is where no moment of the show has it, so it is left out of the
 		// picture.
@@ -728,9 +783,29 @@ namespace Perihelion
 			return;
 		}
 
-		// Room for every piece there is, for the quads the near ones are bent over, and for what fills the last
-		// instance up.
-		const uint32 Pieces = Frame.Pieces + Frame.EarlierPieces;
+		MakeRoom(Frame.Pieces + Frame.EarlierPieces);
+		const FPicture Picture = PictureOf(GraphBuilder, View, Barrels);
+		Pick(GraphBuilder, Picture);
+		Arrange(GraphBuilder, Picture);
+		Shine(GraphBuilder, Picture);
+		CastShadows(GraphBuilder, Picture);
+
+		if (Frame.bIsCounted && !Counted)
+		{
+			Counted = MakeUnique<FRHIGPUBufferReadback>(TEXT("Perihelion.Confetti.Counts"));
+			AddEnqueueCopyPass(GraphBuilder, Counted.Get(), Picture.Counts, CountNumbers * sizeof(uint32));
+		}
+
+		// The engine's passes read them outside the graph for the rest of the frame.
+		GraphBuilder.UseExternalAccessMode(Picture.Shown, ERHIAccess::SRVMask);
+		GraphBuilder.UseExternalAccessMode(Picture.Cast, ERHIAccess::SRVMask);
+		GraphBuilder.UseExternalAccessMode(Picture.Arguments, ERHIAccess::IndirectArgs);
+		Drawn->bIsReady = true;
+	}
+
+	void FConfettiPass::MakeRoom(const uint32 Pieces)
+	{
+		// The quads the near pieces are bent over come on top, and what fills the last instance up.
 		const uint32 Room = Pieces + ConfettiQuadsMore + ConfettiPerInstance;
 
 		if (!Drawn->Shown || Drawn->Shown->Desc.NumElements < Room)
@@ -743,20 +818,23 @@ namespace Perihelion
 		{
 			Drawn->Cast = AllocatePooledBuffer(FRDGBufferDesc::CreateStructuredDesc(ShownBytes, ConfettiCastQuads), TEXT("Perihelion.Confetti.Cast"));
 		}
+	}
 
-		FRDGBuffer* const Cast = GraphBuilder.RegisterExternalBuffer(Drawn->Cast);
-		FRDGBuffer* const Shown = GraphBuilder.RegisterExternalBuffer(Drawn->Shown);
-		FRDGBuffer* const Arguments = GraphBuilder.RegisterExternalBuffer(Drawn->Arguments);
-		FRDGBuffer* const Counts = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), CountNumbers), TEXT("Perihelion.Confetti.Counts"));
-		AddClearUAVPass(GraphBuilder, GraphBuilder.CreateUAV(Counts), 0U);
-		const FGlobalShaderMap* const Shaders = GetGlobalShaderMap(View.GetFeatureLevel());
+	FConfettiPass::FPicture FConfettiPass::PictureOf(FRDGBuilder& GraphBuilder, const FSceneView& View, FRDGBufferSRV* const Barrels)
+	{
+		FPicture Picture;
+		Picture.Shaders = GetGlobalShaderMap(View.GetFeatureLevel());
+		Picture.Camera = Frame.Stage.InverseTransformPosition(View.ViewLocation);
+		Picture.Cast = GraphBuilder.RegisterExternalBuffer(Drawn->Cast);
+		Picture.Shown = GraphBuilder.RegisterExternalBuffer(Drawn->Shown);
+		Picture.Arguments = GraphBuilder.RegisterExternalBuffer(Drawn->Arguments);
+		Picture.Counts = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), CountNumbers), TEXT("Perihelion.Confetti.Counts"));
+		AddClearUAVPass(GraphBuilder, GraphBuilder.CreateUAV(Picture.Counts), 0U);
+		Picture.Picked = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(FUintVector2), Frame.Pieces + Frame.EarlierPieces), TEXT("Perihelion.Confetti.Picked"));
+		Picture.Casting = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), ConfettiCastMost), TEXT("Perihelion.Confetti.Casting"));
+		Picture.Groups = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateIndirectDesc<FRHIDispatchIndirectParameters>(2), TEXT("Perihelion.Confetti.Groups"));
 		const FMatrix StageToClip = Frame.Stage.ToMatrixWithScale() * View.ViewMatrices.GetWorldToClip();
 		const FIntRect Rect = UE::FXRenderingUtils::GetRawViewRectUnsafe(View);
-		FRDGTexture* const Cover = Covered ? GraphBuilder.RegisterExternalTexture(Covered) : TextureOf(GraphBuilder, nullptr, TEXT("Perihelion.Confetti.Covered"));
-		FRDGBuffer* const Picked = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(FUintVector2), Pieces), TEXT("Perihelion.Confetti.Picked"));
-
-		FRDGBuffer* const Casting = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateStructuredDesc(sizeof(uint32), ConfettiCastMost), TEXT("Perihelion.Confetti.Casting"));
-		const FVector Camera = Frame.Stage.InverseTransformPosition(View.ViewLocation);
 
 		/**
 		 * A shot at the frame's moment as the picture sees it, its place among the counts and in the list of the picked
@@ -779,84 +857,83 @@ namespace Perihelion
 			Seen.ListFrom = bIsEarlier ? Last.Count : 0;
 			return Seen;
 		};
-		TArray<FConfettiSeen, TInlineAllocator<2>> Shots = {SeenOf(Last, Frame.Seconds)};
+		Picture.Shots.Add(SeenOf(Last, Frame.Seconds));
 		Last.Seconds = Frame.Seconds;
 
-		if (bHasEarlier)
+		if (Frame.EarlierPieces > 0)
 		{
-			Shots.Add(SeenOf(Earlier, Frame.EarlierSeconds));
+			Picture.Shots.Add(SeenOf(Earlier, Frame.EarlierSeconds));
 			Earlier.Seconds = Frame.EarlierSeconds;
 		}
 
-		for (const FConfettiSeen& Seen : Shots)
+		return Picture;
+	}
+
+	void FConfettiPass::Pick(FRDGBuilder& GraphBuilder, const FPicture& Picture) const
+	{
+		FRDGTexture* const Cover = Covered ? GraphBuilder.RegisterExternalTexture(Covered) : TextureOf(GraphBuilder, nullptr, TEXT("Perihelion.Confetti.Covered"));
+
+		for (const FConfettiSeen& Seen : Picture.Shots)
 		{
-			const bool bIsEarlier = Seen.CountPlace > 0;
-			const int32 Count = bIsEarlier ? Earlier.Count : Last.Count;
 			FConfettiPickCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiPickCS::FParameters>();
 			Parameters->Seen = Seen;
-			Parameters->Later = Shots[0].Pieces;
-			Parameters->HasLater = bIsEarlier ? 1 : 0;
+			Parameters->Later = Picture.Shots[0].Pieces;
+			Parameters->HasLater = Seen.CountPlace > 0 ? 1 : 0;
 			Parameters->Covered = Cover;
 			Parameters->CoveredBlocks = Covered ? FVector2f(CoveredBlocks) : FVector2f::ZeroVector;
 			Parameters->StageToCovered = FMatrix44f(StageToCovered);
-			Parameters->Picked = GraphBuilder.CreateUAV(Picked);
-			Parameters->Counts = GraphBuilder.CreateUAV(Counts);
-			Parameters->Casting = GraphBuilder.CreateUAV(Casting);
-			Parameters->Camera = FVector3f(Camera);
+			Parameters->Picked = GraphBuilder.CreateUAV(Picture.Picked);
+			Parameters->Counts = GraphBuilder.CreateUAV(Picture.Counts);
+			Parameters->Casting = GraphBuilder.CreateUAV(Picture.Casting);
+			Parameters->Camera = FVector3f(Picture.Camera);
 			Parameters->IsCounted = Frame.bIsCounted ? 1 : 0;
-			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Pick of %d pieces", Count), TShaderMapRef<FConfettiPickCS>(Shaders), Parameters, GroupsFor(Count));
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Pick of %d pieces", Seen.PieceCount), TShaderMapRef<FConfettiPickCS>(Picture.Shaders), Parameters, GroupsFor(Seen.PieceCount));
 		}
+	}
 
-		FRDGBuffer* const Groups = GraphBuilder.CreateBuffer(FRDGBufferDesc::CreateIndirectDesc<FRHIDispatchIndirectParameters>(2), TEXT("Perihelion.Confetti.Groups"));
-		{
-			FConfettiArrangeCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiArrangeCS::FParameters>();
-			Parameters->CountedInPicture = GraphBuilder.CreateSRV(Counts);
-			Parameters->Shown = GraphBuilder.CreateUAV(Shown);
-			Parameters->DrawArguments = GraphBuilder.CreateUAV(Arguments, PF_R32_UINT);
-			Parameters->LightArguments = GraphBuilder.CreateUAV(Groups, PF_R32_UINT);
-			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Arrange"), TShaderMapRef<FConfettiArrangeCS>(Shaders), Parameters, FIntVector(1, 1, 1));
-		}
+	void FConfettiPass::Arrange(FRDGBuilder& GraphBuilder, const FPicture& Picture)
+	{
+		FConfettiArrangeCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiArrangeCS::FParameters>();
+		Parameters->CountedInPicture = GraphBuilder.CreateSRV(Picture.Counts);
+		Parameters->Shown = GraphBuilder.CreateUAV(Picture.Shown);
+		Parameters->DrawArguments = GraphBuilder.CreateUAV(Picture.Arguments, PF_R32_UINT);
+		Parameters->LightArguments = GraphBuilder.CreateUAV(Picture.Groups, PF_R32_UINT);
+		FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Arrange"), TShaderMapRef<FConfettiArrangeCS>(Picture.Shaders), Parameters, FIntVector(1, 1, 1));
+	}
 
-		const FConfettiLit Lit = LightIn(GraphBuilder, Shaders, Frame, Camera);
+	void FConfettiPass::Shine(FRDGBuilder& GraphBuilder, const FPicture& Picture) const
+	{
+		const FConfettiLit Lit = LightIn(GraphBuilder, Picture.Shaders, Frame, Picture.Camera);
 
-		for (int32 Shot = 0; Shot < Shots.Num(); ++Shot)
+		for (int32 Shot = 0; Shot < Picture.Shots.Num(); ++Shot)
 		{
 			FConfettiShineCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiShineCS::FParameters>();
-			Parameters->Seen = Shots[Shot];
+			Parameters->Seen = Picture.Shots[Shot];
 			Parameters->Lit = Lit;
 			Parameters->GroundMap = GraphBuilder.RegisterExternalTexture(Ground);
 			Parameters->Standing = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Standing));
 			Parameters->People = GraphBuilder.CreateSRV(GraphBuilder.RegisterExternalBuffer(Audience));
 			Parameters->PersonCount = People.Num();
-			Parameters->PickedOnes = GraphBuilder.CreateSRV(Picked);
-			Parameters->CountedInPicture = GraphBuilder.CreateSRV(Counts);
-			Parameters->Shown = GraphBuilder.CreateUAV(Shown);
-			Parameters->Groups = Groups;
-			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Shine"), TShaderMapRef<FConfettiShineCS>(Shaders), Parameters, Groups, Shot * sizeof(FRHIDispatchIndirectParameters));
+			Parameters->PickedOnes = GraphBuilder.CreateSRV(Picture.Picked);
+			Parameters->CountedInPicture = GraphBuilder.CreateSRV(Picture.Counts);
+			Parameters->Shown = GraphBuilder.CreateUAV(Picture.Shown);
+			Parameters->Groups = Picture.Groups;
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Shine"), TShaderMapRef<FConfettiShineCS>(Picture.Shaders), Parameters, Picture.Groups, Shot * sizeof(FRHIDispatchIndirectParameters));
 		}
+	}
 
-		for (int32 Shot = 0; Shot < Shots.Num(); ++Shot)
+	void FConfettiPass::CastShadows(FRDGBuilder& GraphBuilder, const FPicture& Picture) const
+	{
+		for (const FConfettiSeen& Seen : Picture.Shots)
 		{
 			FConfettiCastCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FConfettiCastCS::FParameters>();
-			Parameters->Seen = Shots[Shot];
+			Parameters->Seen = Seen;
 			Parameters->GroundMap = GraphBuilder.RegisterExternalTexture(Ground);
-			Parameters->CastingOnes = GraphBuilder.CreateSRV(Casting);
-			Parameters->CountedInPicture = GraphBuilder.CreateSRV(Counts);
-			Parameters->Shown = GraphBuilder.CreateUAV(Cast);
-			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Cast"), TShaderMapRef<FConfettiCastCS>(Shaders), Parameters, GroupsFor(ConfettiCastMost));
+			Parameters->CastingOnes = GraphBuilder.CreateSRV(Picture.Casting);
+			Parameters->CountedInPicture = GraphBuilder.CreateSRV(Picture.Counts);
+			Parameters->Shown = GraphBuilder.CreateUAV(Picture.Cast);
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Cast"), TShaderMapRef<FConfettiCastCS>(Picture.Shaders), Parameters, GroupsFor(ConfettiCastMost));
 		}
-
-		if (Frame.bIsCounted && !Counted)
-		{
-			Counted = MakeUnique<FRHIGPUBufferReadback>(TEXT("Perihelion.Confetti.Counts"));
-			AddEnqueueCopyPass(GraphBuilder, Counted.Get(), Counts, CountNumbers * sizeof(uint32));
-		}
-
-		// The engine's passes read them outside the graph for the rest of the frame.
-		GraphBuilder.UseExternalAccessMode(Shown, ERHIAccess::SRVMask);
-		GraphBuilder.UseExternalAccessMode(Cast, ERHIAccess::SRVMask);
-		GraphBuilder.UseExternalAccessMode(Arguments, ERHIAccess::IndirectArgs);
-		Drawn->bIsReady = true;
 	}
 
 	void FConfettiPass::PreRenderTranslucencyDeferred_RenderThread(FRDGBuilder& GraphBuilder, const FSceneView& View)
