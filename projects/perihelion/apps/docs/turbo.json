@@ -4,7 +4,8 @@
   "tags": ["artifact"],
   "tasks": {
     "build": {
-      "description": "Generates the reference pages from the schemas of the stage's Remote Control client and from the commands of the stage's command line (printed by its tooling/reference/print-reference.ts), then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /perihelion/, with dist/project.json beside it for the assembler.",
+      "description": "Generates the reference pages from the schemas of the stage's Remote Control client and from the commands of the stage's command line (printed by its tooling/reference/print-reference.ts), then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /perihelion/, with dist/project.json beside it for the assembler. The app depends on no package of the stage's, so what the printer runs is named here: the stage's files among the inputs, and kit-foundation, the one workspace it imports that the app does not.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/kit-foundation#transit"],
       "env": ["DOCS_BASE_PATH"],
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/apps/stage/src/**", "$TURBO_ROOT$/projects/perihelion/apps/stage/tooling/reference/**"]
     },
