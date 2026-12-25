@@ -118,7 +118,7 @@ On CI (`CI` set) the run refuses `test.only` and never reuses a running server. 
 
 ### Testing a pull request in CI
 
-A project runs `run` and `report` in a workflow of its own, started by hand for a pull request. The `test` job runs the pull request's code, so it gets read-only permissions and the Claude key and nothing that writes; the `report` job runs the default branch's code on the downloaded results and alone holds the token that writes the comment:
+A project runs `run` and `report` in a workflow of its own, started by hand for a pull request. The `test` job runs the pull request's code, so it gets read-only permissions and the Claude key and nothing that writes; the `report` job runs the default branch's code on the downloaded results and alone holds the token that writes the comment. The tool needs no git credentials, since it reaches GitHub through `gh` with `GH_TOKEN`, so neither checkout keeps the job's token (`persist-credentials: false`); a project whose install or start command needs git credentials is the exception:
 
 ```yaml
 # .github/workflows/<project>-browser-tests.yml
@@ -139,6 +139,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: refs/pull/${{ inputs.pr }}/head
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
@@ -164,6 +165,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
