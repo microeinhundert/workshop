@@ -1,17 +1,16 @@
-import { Array, Console, Effect, HashSet, Option, Path, pipe, Predicate, Ref, Result } from 'effect';
+import { Array, Console, Effect, Function, HashSet, Option, Path, pipe, Predicate, Ref, Result } from 'effect';
 
 import { renewReflection } from '#src/shared/lib/analysis-database.ts';
-import { analyseUnits, type TidySetup, type UnitsOutcome } from '#src/shared/lib/unit-analysis.ts';
+import { analyseUnits, type TidySetup, type UnitFailure, type UnitsOutcome } from '#src/shared/lib/unit-analysis.ts';
 import { ClangTidyFailed } from '#src/shared/model/lint-failures.ts';
 import { type LintFinding, outputTail, type UnitFindings } from '#src/shared/model/lint-finding.ts';
 import { findingsOf, isInHeader, isSafelyFixed, movedUnits, safeFixChecksOf, untold } from '#src/shared/model/lint-fixes.ts';
 
 /**
- * A translation unit after its turn to be fixed: whether a fix run went through it and whether that changed a header,
- * and why clang-tidy refused its fixes, none where it applied them or the unit needed no run.
+ * A translation unit after its turn to be fixed: whether a fix run went through it, and why clang-tidy refused its
+ * fixes, none where it applied them or the unit needed no run.
  */
 interface FixTurn {
-  readonly hasChangedHeader: boolean;
   readonly isRun: boolean;
   readonly refused: Option.Option<ClangTidyFailed>;
   readonly unit: UnitFindings;
@@ -49,11 +48,68 @@ const applyFixes = Effect.fnUntraced(function* ({ clangTidy, database, stage: { 
 });
 
 /**
- * Applies the fixes of the safely fixed checks among a translation unit's findings that no earlier unit's run has
- * fixed, and notes them in `fixed` where clang-tidy applied them: a header's finding is fixed once, through the first
- * unit that reports it and whose fixes clang-tidy does not refuse.
+ * Applies the fixes of the open findings of a translation unit, those of the safely fixed checks that no earlier unit's
+ * run has fixed, and notes them in `fixed` where clang-tidy applied them: the turn, or why the fix run did not finish.
  */
 const takeFixTurn = (setup: TidySetup, fixed: Ref.Ref<HashSet.HashSet<LintFinding>>) => {
+  return Effect.fnUntraced(function* (unit: UnitFindings, open: readonly LintFinding[]) {
+    const refused = yield* applyFixes(setup, unit.file, safeFixChecksOf(open));
+
+    if (Option.isNone(refused)) {
+      yield* Ref.update(fixed, HashSet.union(HashSet.fromIterable(open)));
+    }
+
+    const turn: FixTurn = {
+      isRun: true,
+      refused,
+      unit,
+    };
+
+    return turn;
+  }, Effect.result);
+};
+
+/**
+ * Whether the run of a turn may have written the files its findings are in: clang-tidy writes none where it refuses
+ * the fixes, and a run that did not finish may have written them before it stopped.
+ */
+const mayHaveWritten = Result.match({
+  onFailure: Function.constTrue,
+  onSuccess: ({ refused }: FixTurn) => {
+    return Option.isNone(refused);
+  },
+});
+
+/**
+ * Ends a turn that fixes a header with the reflection headers generated again where its run may have written the
+ * header, before clang-tidy reads another unit. Where the lint stops before that, by an interruption or because the
+ * build tool cannot generate them, says on standard error that they may be stale and which command renews them.
+ */
+const withReflection = ({ engine, stage }: TidySetup, unit: UnitFindings) => {
+  return <Failure, Requirements>(turn: Effect.Effect<Result.Result<FixTurn, UnitFailure>, Failure, Requirements>) => {
+    return turn.pipe(
+      Effect.tap((taken) => {
+        return Effect.when(renewReflection(engine, stage), Effect.succeed(mayHaveWritten(taken)));
+      }),
+      Effect.onError(
+        Effect.fnUntraced(function* () {
+          const path = yield* Path.Path;
+
+          yield* Console.error(
+            `The lint stopped while it fixed a header through ${path.relative(stage.root, unit.file)}, so the reflection headers may be stale, and clang-tidy then reports errors that are none: run \`npm run unreal:build\`, which generates them again.`,
+          );
+        }),
+      ),
+    );
+  };
+};
+
+/**
+ * Gives a translation unit its turn to be fixed ({@link takeFixTurn}), which spares it a run where it has no open
+ * finding: a header's finding is fixed once, through the first unit that reports it and whose fixes clang-tidy does not
+ * refuse.
+ */
+const fixUnit = (setup: TidySetup, fixed: Ref.Ref<HashSet.HashSet<LintFinding>>) => {
   return Effect.fnUntraced(function* (unit: UnitFindings) {
     const alreadyFixed = yield* Ref.get(fixed);
 
@@ -63,45 +119,21 @@ const takeFixTurn = (setup: TidySetup, fixed: Ref.Ref<HashSet.HashSet<LintFindin
 
     if (!Array.isReadonlyArrayNonEmpty(open)) {
       const spared: FixTurn = {
-        hasChangedHeader: false,
         isRun: false,
         refused: Option.none(),
         unit,
       };
 
-      return spared;
+      return Result.succeed(spared);
     }
 
-    const refused = yield* applyFixes(setup, unit.file, safeFixChecksOf(open));
+    const turn = takeFixTurn(setup, fixed)(unit, open);
 
-    if (Option.isNone(refused)) {
-      yield* Ref.update(fixed, HashSet.union(HashSet.fromIterable(open)));
+    if (!Array.some(open, isInHeader)) {
+      return yield* turn;
     }
 
-    const turn: FixTurn = {
-      hasChangedHeader: Option.isNone(refused) && Array.some(open, isInHeader),
-      isRun: true,
-      refused,
-      unit,
-    };
-
-    return turn;
-  });
-};
-
-/**
- * Gives a translation unit its turn to be fixed ({@link takeFixTurn}), and has the reflection headers generated again
- * where that changed a header, before clang-tidy reads another unit: the turn, or why the fix run did not finish.
- */
-const fixUnit = (setup: TidySetup, fixed: Ref.Ref<HashSet.HashSet<LintFinding>>) => {
-  return Effect.fnUntraced(function* (unit: UnitFindings) {
-    const turn = yield* Effect.result(takeFixTurn(setup, fixed)(unit));
-
-    if (Result.isSuccess(turn) && turn.success.hasChangedHeader) {
-      yield* renewReflection(setup.engine, setup.stage);
-    }
-
-    return turn;
+    return yield* withReflection(setup, unit)(turn);
   });
 };
 
