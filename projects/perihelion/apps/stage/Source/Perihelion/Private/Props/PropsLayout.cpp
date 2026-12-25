@@ -242,12 +242,13 @@ namespace Perihelion::PropsLayout
 	TArray<FVector> StairTreads()
 	{
 		constexpr int32 Count = 6;
-		constexpr double Rise = (BoothRiserTop - DeckTop) / Count;
+		// The landing is the last step up, so the flight has one rise more than it has treads.
+		constexpr double Rise = (BoothRiserTop - DeckTop) / (Count + 1);
 		TArray<FVector> Treads;
 
 		for (int32 Tread = 0; Tread < Count; ++Tread)
 		{
-			Treads.Add(FVector(0.0, DeckTop + 0.106 + Rise * Tread, 3.12 - 0.322 * Tread));
+			Treads.Add(FVector(0.0, DeckTop + Rise * (Tread + 1), 3.12 - 0.322 * Tread));
 		}
 
 		return Treads;

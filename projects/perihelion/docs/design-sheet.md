@@ -65,7 +65,7 @@ The working plan of the stage (issue #2317 and its sub-issues), under [ADR 0038]
   - 40 pit units with a perforated grille at x = 2 j − 39, z 5.08;
   - 54 barricade sections at x = (j − 26.5) · 1.18, z 6.51;
   - looms: 4 runs, plus 2 leads and a pad at each of the 55 apron fixtures;
-  - 2 stairs at (±5.63, 0, −3), 6 treads each, with a handrail on either side .87 m from the stair's centre line, welded up of three sizes of tube:
+  - 2 stairs at (±5.63, 0, −3), 6 treads each. Their steps are even: 7 rises of 15.6 cm, the step from the deck and the one onto the landing (2.5595) included, and a going of 32.2 cm. Each has a handrail on either side .87 m from the stair's centre line, welded up of three sizes of tube:
     - the **rail**, one tube 48.3 mm across, stands with its first leg on the first tread, rises along the flight, runs level over the landing and stands with its last leg on it. Its top is 1 m over every tread's front edge and over the landing, and its axis turns each bend on a radius of 145 mm, three times the tube.
     - The outer rail runs to the landing's back (z −4.95). The inner one stands beside the booth's block and ends at z −2.95, before the way onto the booth's riser.
     - The **posts** between the legs, 42.4 mm across, stand on the fourth tread and on the landing, their tops in the rail, two supports 1.2 m apart at most.

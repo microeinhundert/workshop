@@ -150,12 +150,20 @@ namespace Perihelion::FrontOfStageMeshes
 			Stair.Block(FVector(0.0, Landing - 0.063, -0.38), FVector(1.86, 0.13, 3.47), 0.038, Body);
 			Stair.Block(FVector(-S * 1.35, Landing - 0.067, -1.13), FVector(0.91, 0.13, 2.19), 0.027, Body);
 
+			// The stringers run 12 cm under the treads' tops, from the lowest tread to the landing's front legs.
+			constexpr double LegZ = 1.22;
+			const TArray<FVector> Treads = PropsLayout::StairTreads();
+			const FVector StringerFoot(0.0, Treads[0].Y - 0.12, Treads[0].Z);
+			const FVector Pitch = Treads[1] - Treads[0];
+			const FVector StringerHead = StringerFoot + Pitch * (LegZ - StringerFoot.Z) / Pitch.Z;
+
 			for (const double Face : {-1.0, 1.0})
 			{
 				Stair.Rod(FVector(Face * 0.861, DeckTop, -1.84), FVector(Face * 0.861, Landing - 0.091, -1.84), 0.05, Body);
-				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, Landing - 0.091, 1.22), 0.05, Body);
-				Stair.Rod(FVector(Face * 0.861, DeckTop, 1.22), FVector(Face * 0.861, Landing - 0.117, -1.84), 0.027, Body);
-				Stair.Rod(FVector(Face * 0.857, DeckTop, 3.12), FVector(Face * 0.857, Landing - 0.127, 1.34), 0.066, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, LegZ), FVector(Face * 0.861, Landing - 0.091, LegZ), 0.05, Body);
+				Stair.Rod(FVector(Face * 0.861, DeckTop, LegZ), FVector(Face * 0.861, Landing - 0.117, -1.84), 0.027, Body);
+				const FVector Flank(Face * 0.857, 0.0, 0.0);
+				Stair.Rod(StringerFoot + Flank, StringerHead + Flank, 0.066, Body);
 			}
 
 			for (const bool bIsInner : {true, false})
@@ -163,7 +171,7 @@ namespace Perihelion::FrontOfStageMeshes
 				AddHandrail(Stair, PropsLayout::StairHandrail(Side, bIsInner));
 			}
 
-			for (const FVector& Tread : PropsLayout::StairTreads())
+			for (const FVector& Tread : Treads)
 			{
 				const double Y = Tread.Y - 0.046;
 				const double Z = Tread.Z;

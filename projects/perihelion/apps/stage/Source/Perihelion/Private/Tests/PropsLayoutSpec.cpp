@@ -166,18 +166,30 @@ void FPropsLayoutSpec::Define()
 	});
 
 	Describe(TEXT("The booth's stairs"), [this]() {
-		It(TEXT("climb from the deck to just under the booth's riser in six treads"), [this]() {
+		It(TEXT("climb from the deck to the landing in six treads"), [this]() {
 			const TArray<FVector> Treads = StairTreads();
 			TestEqual(TEXT("Treads"), Treads.Num(), 6);
-			TestPlace(TEXT("The lowest tread"), Treads[0], FVector(0.0, 1.576, 3.12));
-			TestPlace(TEXT("The highest tread"), Treads.Last(), FVector(0.0, 2.484, 1.51));
+			TestPlace(TEXT("The lowest tread"), Treads[0], FVector(0.0, 1.626, 3.12));
+			TestPlace(TEXT("The highest tread"), Treads.Last(), FVector(0.0, 2.404, 1.51));
+		});
+
+		It(TEXT("rise and go evenly, the step from the deck and the step onto the landing included"), [this]() {
+			TArray<FVector> Levels = {FVector(0.0, 1.47, 3.442)};
+			Levels.Append(StairTreads());
+			Levels.Add(FVector(0.0, 2.5595, 1.188));
+
+			for (int32 Step = 1; Step < Levels.Num(); ++Step)
+			{
+				TestEqual(FString::Printf(TEXT("The rise of step %d"), Step), Levels[Step].Y - Levels[Step - 1].Y, 0.1556, Millimetre);
+				TestEqual(FString::Printf(TEXT("The going of step %d"), Step), Levels[Step - 1].Z - Levels[Step].Z, 0.322, Millimetre);
+			}
 		});
 
 		It(TEXT("stand each handrail on the lowest tread and on the landing, so neither end hangs in the air"), [this]() {
 			ForEachHandrail([this](const FString& Name, const FStairHandrail& Handrail) {
 				const FVector First = Handrail.Rail[0];
 				const FVector Last = Handrail.Rail.Last();
-				TestEqual(Name + TEXT(": the first foot's height, the lowest tread's top"), First.Y, 1.576, Millimetre);
+				TestEqual(Name + TEXT(": the first foot's height, the lowest tread's top"), First.Y, 1.626, Millimetre);
 				TestEqual(Name + TEXT(": the first foot's depth, the middle of that tread"), First.Z, 3.12, Millimetre);
 				TestEqual(Name + TEXT(": the last foot's height, the landing"), Last.Y, 2.5595, Millimetre);
 				TestTrue(FString::Printf(TEXT("%s: the last foot, at z %.3f, is on the landing"), *Name, Last.Z), Last.Z > -2.115 && Last.Z < 1.355);
