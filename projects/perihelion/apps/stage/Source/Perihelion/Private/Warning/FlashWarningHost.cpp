@@ -50,9 +50,7 @@ namespace Perihelion
 		{
 			if (FScreenshotRequest::IsScreenshotRequested() && !FScreenshotRequest::ShouldShowUI())
 			{
-				// A copy, since asking anew clears the name first.
-				const FString Name = FScreenshotRequest::GetFilename();
-				FScreenshotRequest::RequestScreenshot(Name, true, false);
+				FScreenshotRequest::RequestScreenshot(FScreenshotRequest::GetFilename(), true, false);
 			}
 		}
 	}

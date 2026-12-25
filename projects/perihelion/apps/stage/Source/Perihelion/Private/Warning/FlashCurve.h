@@ -41,6 +41,7 @@ namespace Perihelion
 		 */
 		static float LightAt(float Along, float Softness);
 
+	private:
 		/**
 		 * Draws the line, and below it its light, which fades toward the ground.
 		 */
@@ -51,7 +52,6 @@ namespace Perihelion
 		 */
 		FVector2D ComputeDesiredSize(float LayoutScale) const override;
 
-	private:
 		/**
 		 * How far the flashes are softened, 0 to 1.
 		 */

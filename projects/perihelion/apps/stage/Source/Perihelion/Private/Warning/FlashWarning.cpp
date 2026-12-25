@@ -223,7 +223,7 @@ namespace Perihelion
 		 */
 		template <typename WidgetType> class TPanelControl final : public WidgetType
 		{
-		public:
+		protected:
 			/**
 			 * None: `Ringed` shows the focus.
 			 */

@@ -16,6 +16,7 @@
  */
 BEGIN_DEFINE_SPEC(FFlashWarningSpec, "Perihelion.FlashWarning", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * Whether the host has the flashes softened.
  */
@@ -66,9 +67,12 @@ static TSharedPtr<SWidget> NextFrom(Perihelion::SFlashWarning& Warning, const EU
  */
 static void Run(Perihelion::SFlashWarning& Warning, const double Seconds)
 {
-	for (double Now = 0.0; Now < Seconds; Now += 1.0 / 60.0)
+	constexpr double Frame = 1.0 / 60.0;
+	const int32 Frames = FMath::CeilToInt32(Seconds / Frame);
+
+	for (int32 Index = 0; Index < Frames; ++Index)
 	{
-		Warning.Tick(FGeometry(), Now, 1.0f / 60.0f);
+		Warning.Tick(FGeometry(), Index * Frame, static_cast<float>(Frame));
 	}
 }
 

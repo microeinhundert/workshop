@@ -63,7 +63,7 @@ namespace
 	 */
 	bool IsWatched(const UWorld& World)
 	{
-		return World.WorldType == EWorldType::Game && World.GetGameViewport() && FApp::CanEverRender() && !UE::AgentMode::IsEnabled();
+		return World.WorldType == EWorldType::Game && World.GetGameViewport() != nullptr && FApp::CanEverRender() && !UE::AgentMode::IsEnabled();
 	}
 
 	/** A zoom lens wide and long enough for every view at every zoom, and open enough for a shallow focus. */

@@ -1,5 +1,6 @@
 #include "Warning/FlashCurve.h"
 
+#include "Application/SlateApplicationBase.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 

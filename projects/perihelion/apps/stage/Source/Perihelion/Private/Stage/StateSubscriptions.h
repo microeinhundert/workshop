@@ -7,7 +7,6 @@
 
 #include "PerihelionStageState.h"
 
-// NOLINTNEXTLINE(readability-identifier-naming): the interface is the engine's, declared here by its own name.
 class IWebRemoteControlModule;
 struct FRemoteControlWebSocketMessage;
 
