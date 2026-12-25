@@ -34,7 +34,7 @@ The project's rule is that [the docs follow the stage](../../AGENTS.md#gates). W
 
    Then record both in [`docs/remote-control.md`](../../docs/remote-control.md), in the last session or one of its own with the day and the API's version: a call as its function with its parameters, any other request and a message whole, and the answer with its white space taken out and every digit as it came. `npx vp test run tests/files/examples.test.ts` names the file of each example the record lacks. An example with a client program beside it changes with it.
 
-4. **A picture.** Capture the View and the second its caption names, look at it, and write it over the old one, in the stage's folder:
+4. **A picture.** Capture the View and the second it names in `captures.ts` (`taken`), look at it, and write it over the old one, in the stage's folder:
 
    ```sh
    npm run unreal:capture -- --view floor --time 7.9 --name docs_flames --frames 60 --resolution 1920x1080
@@ -44,6 +44,6 @@ The project's rule is that [the docs follow the stage](../../AGENTS.md#gates). W
    - A picture beside a request is taken of a stage that was sent that request ([Show what Remote Control changed](../../AGENTS.md#engine-runs)).
    - The opening's picture (`floor-wings.webp`, the Floor at 42 s) is captured at 2560 by 1440. The landing page shows it across the whole opening with the words in its crowd, so a new one needs a dark lower quarter; the words keep 4.5:1 on it (3:1 the headline), which no check measures.
    - The opening's picture is 2560 px wide, the Views' 800, the heads' 640, all of them under 300 KB; `social-card.jpg` is the opening's, 1200 by 630.
-   - Its alt text in `captures.ts` says what the new picture shows, and its caption the second it was taken at. `rig-places.ts` places the numbers on the picture of the Rig.
+   - Its alt text in `captures.ts` says what the new picture shows, and its `taken` the View and the second the capture was given, to the digit, where the Show plays by itself; a caption that says a second says the same one, rounded at most. `view-booth.webp` and `view-stage.webp` name none, since nobody wrote theirs down: choose a second for the next one, name it, and take the View off the list in `tests/shared/model/captures.test.ts`. `rig-places.ts` places the numbers on the picture of the Rig.
 
 5. **The whole.** `npm run build`, then `npm test`, and look at each changed page at a phone's and a desktop's width.
