@@ -2,7 +2,7 @@ import { Array, Effect, Option, Path } from 'effect';
 
 import type { RuleAfterVerdict, RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
-import { writtenSince } from '#src/features/format/api/shell-writes.ts';
+import { type ShellWritten, writtenSince, wroteAny } from '#src/features/format/api/shell-writes.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
@@ -51,23 +51,31 @@ const editingLine = Effect.fnUntraced(function* (line: string, cwd: string) {
 });
 
 /**
- * The tracked files a `Bash` call changed in the folder the Policy works in, by absolute path: those it wrote
- * (`writtenSince`) that git tracks.
+ * What a `Bash` call wrote (`writtenSince`) with only the files git tracks in the folder the Policy works in for it;
+ * none where it changed none.
  */
-const changedTracked = Effect.fnUntraced(function* (input: HookInput, entry: ConstructedEntry, root: string) {
-  const written = yield* writtenSince(input, {
-    folder: root,
+const changedTracked = Effect.fnUntraced(function* (input: HookInput, entry: ConstructedEntry) {
+  const { root } = yield* PolicyRoot;
+
+  const written = yield* writtenSince(input, root, {
     policy: entry.id,
     toolUse: toolUseOf(input),
   });
 
-  if (!Array.isReadonlyArrayNonEmpty(written)) {
-    return Array.empty<string>();
+  if (Option.isNone(written)) {
+    return Option.none<ShellWritten>();
   }
 
-  const tracked = yield* trackedFiles(root);
+  const { files, folder } = written.value;
+  const tracked = yield* trackedFiles(folder);
 
-  return Array.intersection(written, tracked);
+  return Option.liftPredicate<ShellWritten>(
+    {
+      files: Array.intersection(files, tracked),
+      folder,
+    },
+    wroteAny,
+  );
 });
 
 /**
@@ -80,22 +88,21 @@ interface ShellEditsEntry {
 
 /**
  * The note on the tracked files a `Bash` call edited through code, by their paths relative to the folder the Policy
- * works in; none where it edited none.
+ * works in for the call; none where it edited none.
  */
 const noteOf = Effect.fnUntraced(function* (input: HookInput, line: string, { entry, options }: ShellEditsEntry) {
   const path = yield* Path.Path;
-  const { root } = yield* PolicyRoot;
-  const changed = yield* changedTracked(input, entry, root);
+  const changed = yield* changedTracked(input, entry);
 
-  if (!Array.isReadonlyArrayNonEmpty(changed)) {
+  if (Option.isNone(changed)) {
     return Option.none<string>();
   }
 
   const read = yield* editingLine(line, input.cwd);
 
-  return Option.map(editedFiles(changed, read, options.editors), (edited) => {
+  return Option.map(editedFiles(changed.value.files, read, options.editors), (edited) => {
     const files = Array.map(edited.files, (file) => {
-      return path.relative(root, file);
+      return path.relative(changed.value.folder, file);
     });
 
     return editedNote(

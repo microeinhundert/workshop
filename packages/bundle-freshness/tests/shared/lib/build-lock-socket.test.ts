@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
 import { printedBy, structuredLogs, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Clock, Duration, Effect, Exit, Fiber, FileSystem, Inspectable, Layer, Option, Path, Ref, References, Schedule } from 'effect';
+import { Duration, Effect, Exit, Fiber, FileSystem, Inspectable, Layer, Option, Path, Ref, References, Schedule } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
@@ -82,13 +82,10 @@ const startHolder = Effect.fn('startHolder')(function* (root: string) {
 });
 
 /**
- * How long a retry of the effect takes to see it answer as taken, in milliseconds; none where it never did within
- * {@link RELEASED_WITHIN}.
+ * Whether a retry of the effect sees it answer as taken within {@link RELEASED_WITHIN}.
  */
-const untilTaken = Effect.fn('untilTaken')(function* <Failure, Services>(attempt: Effect.Effect<boolean, Failure, Services>) {
-  const started = yield* Clock.currentTimeMillis;
-
-  const taken = yield* attempt.pipe(
+const isTakenInTime = <Failure, Services>(attempt: Effect.Effect<boolean, Failure, Services>) => {
+  return attempt.pipe(
     Effect.repeat({
       schedule: Schedule.spaced(Duration.millis(20)),
       until: (answer) => {
@@ -96,12 +93,9 @@ const untilTaken = Effect.fn('untilTaken')(function* <Failure, Services>(attempt
       },
     }),
     Effect.timeoutOption(RELEASED_WITHIN),
+    Effect.map(Option.isSome),
   );
-
-  const ended = yield* Clock.currentTimeMillis;
-
-  return Option.as(taken, ended - started);
-});
+};
 
 // A live clock, since the tests wait for a process on it. A test that holds the mutex skips where the system binds no
 // abstract socket name (macOS), since there the mutex steps aside for the folder protocol and nothing holds it.
@@ -230,7 +224,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
 
         yield* Fiber.interrupt(holder);
 
-        const released = yield* untilTaken(
+        const released = yield* isTakenInTime(
           nested(root).pipe(
             Effect.map(({ taken }) => {
               return taken;
@@ -238,7 +232,7 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
           ),
         );
 
-        assert.isTrue(Option.isSome(released));
+        assert.isTrue(released);
       });
     },
     PROCESS_TEST,
@@ -262,9 +256,9 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, structuredLogs, 
 
         yield* Fiber.interrupt(holder);
 
-        const released = yield* untilTaken(guarded(root, run, Effect.void).pipe(Effect.map(Option.isSome)));
+        const released = yield* isTakenInTime(guarded(root, run, Effect.void).pipe(Effect.map(Option.isSome)));
 
-        assert.isTrue(Option.isSome(released));
+        assert.isTrue(released);
       });
     },
     PROCESS_TEST,

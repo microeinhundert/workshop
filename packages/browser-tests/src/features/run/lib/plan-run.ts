@@ -1,5 +1,5 @@
-import type { ToolFailed } from '@microeinhundert/effect-kit';
-import { Array, DateTime, Duration, Effect, Function, Option, Result } from 'effect';
+import { type Deadline, timeLeft, type ToolFailed } from '@microeinhundert/effect-kit';
+import { Array, Duration, Effect, Function, Option, Result } from 'effect';
 
 import type { CaseAuthor } from '#src/features/authoring/model/case-author.ts';
 import type { PlannedCase } from '#src/features/plan/model/plan.ts';
@@ -17,7 +17,7 @@ const OUT_OF_TIME = "The run's time limit was reached before this case finished.
  */
 interface PlanRunOptions<Requirements> extends RunOptions {
   readonly authorFor: (planned: PlannedCase) => Effect.Effect<CaseAuthor, ToolFailed, Requirements>;
-  readonly deadline: DateTime.Utc;
+  readonly deadline: Deadline;
 }
 
 /**
@@ -31,15 +31,6 @@ const outOfTime = (planned: PlannedCase): NotTested => {
 };
 
 /**
- * The time left until a deadline; zero or less once it has passed.
- */
-export const timeLeft = (deadline: DateTime.Utc) => {
-  return Effect.map(DateTime.now, (now) => {
-    return DateTime.distance(now, deadline);
-  });
-};
-
-/**
  * Runs one case within the time the run has left before its deadline. A case that would start after the deadline
  * does not start; a case the deadline interrupts stops with its Playwright run. Both are reported as not tested.
  */
@@ -47,7 +38,7 @@ const runUntil = <Requirements>(options: PlanRunOptions<Requirements>) => {
   return Effect.fnUntraced(function* (planned: PlannedCase) {
     const left = yield* timeLeft(options.deadline);
 
-    if (!Duration.isPositive(left)) {
+    if (Duration.isZero(left)) {
       return Result.fail(outOfTime(planned));
     }
 

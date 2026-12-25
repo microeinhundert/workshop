@@ -6,6 +6,7 @@ import { TestConsole } from 'effect/testing';
 import { awaitGateCall } from '#src/features/gate/lib/gate-await.ts';
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
 import { awaitRunFile, DEAD_PID, GATE_SERVICES, inGateStore, ownGroup, printedLines, shellGate } from '#tests/helpers/gate-runs.ts';
+import { withRunawayWall } from '#tests/helpers/stepped-clock.ts';
 
 /**
  * The exit code an await ended with: 0 for success, else the code its failure names.
@@ -69,6 +70,18 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
   buildPerTest: true,
   excludeTestServices: true,
 })('Gate await', (it) => {
+  it.effect('an await keeps to its limit while the time of day jumps ahead, and waits until the run ends', () => {
+    return Effect.gen(function* () {
+      const store = yield* temporaryDirectory({});
+      const { fiber, record } = yield* startRun(store, 'sleep 0.5');
+      const code = yield* withRunawayWall(awaitCode(store, record, Option.none()));
+
+      yield* Fiber.join(fiber);
+
+      assert.strictEqual(code, 0);
+    });
+  });
+
   it.effect('an await that ends first says the run still runs and exits 75', () => {
     return Effect.gen(function* () {
       const store = yield* temporaryDirectory({});

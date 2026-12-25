@@ -20,10 +20,11 @@ With `shellWrites: true` (default `false`) the Policy also runs for `Bash`, on `
 
 - **The mark** (`takeMark`, `src/features/format/api/shell-writes.ts`): before the call, the time and each file `git status --porcelain -z --untracked-files=all` lists (ignored files are not listed) with its modification time, stored as the session state entry `shell-marks/<Policy id>.<tool call id>` (ADR 0012, `SessionState`), by the `tool_use_id` Claude Code sends with the call's `PreToolUse` and `PostToolUse` (its hooks reference documents the field, read in December 2026), so `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark.
   - A Claude Code that sends no id gets the entry `shell-marks/<Policy id>`, which such calls share, the later `PreToolUse` replacing the earlier mark.
+  - **Which checkout**: the one the call ran in (`callCheckout`), where the payload's `cwd` lies in a working copy of the session's repository: an agent in a linked worktree of a session that started in the main checkout is judged by its worktree, never by what other sessions change in the main checkout. A `cwd` in another repository or in none leaves the checkout of the folder the Policy works in. The mark keeps the checkout's root, so the survey after the call reads the same one wherever a `cd` left the shell, and nothing once the call removed it.
   - Outside a working copy no mark is taken, nor for a call the Verdict refuses, which never runs.
   - A call the user declines, or one that never ends, leaves its mark unused: each mark names its Policy and call, and the next `Bash` call drops the Policy's marks taken over an hour before (`dropUnusedMarks`).
 - **After the call** (`writtenSince`): the mark is read and removed, and the files listed now that the mark lacked, or whose modification time is later than the mark's (later than the mark's time for a file it lacked), are those the call wrote. Nothing is formatted while `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `rebase-merge` or `rebase-apply` is in the git dir (`operationInProgress`).
-- **Which are formatted**: the files inside the folder the Policy works in that a formatter takes, as for an edit. When more than `shellWritesLimit` (50 when absent) remain, none is formatted and a note names the count. They are formatted four at a time, and the Policy's timeout holds three deadlines instead of one.
+- **Which are formatted**: the files inside the folder the Policy works in, or its counterpart in the checkout the call ran in, that a formatter takes, as for an edit; the formatter runs in that folder. When more than `shellWritesLimit` (50 when absent) remain, none is formatted and a note names the count. They are formatted four at a time, and the Policy's timeout holds three deadlines instead of one.
 
 ## Edits made through the shell: `shell-edits`
 
@@ -32,9 +33,9 @@ The constructor `shell-edits` (its rule `shell-edits-rule.ts`, listed in `BUILT_
 - **The mark** is format-on-edit's (`markWorkingCopy`, `src/features/format/lib/shell-marks.ts`): taken after the `PreToolUse` Verdict of a `Bash` call that runs, under the Policy's own id, and read once by `writtenSince` after the call.
 - **The tracked files the call changed**: those `writtenSince` names that `git ls-files` lists (`trackedFiles`), so an untracked file and one git ignores, a build's outputs and an install, are never named, and none while a merge, a rebase or a cherry-pick is in progress.
 - **Through code**: where the line runs one of `editors` (by its name without a folder, as the shell parser reads the line, `screenedLine`), all of them; otherwise those a redirection of the line opens (`>`, `>>`); otherwise none. The default `editors` (`DEFAULT_EDITORS`) are interpreters, stream editors and `tee`, and leave out formatters, git, package managers and builds, whose writes are meant.
-- **The note** is a `Context` Decision of the call's `PostToolUse`, which Claude Code hands the agent: the first ten files relative to the folder the Policy works in and the count of the rest, the editor or the redirection, and the step, which `hint` replaces. It refuses nothing and fails open.
+- **The note** is a `Context` Decision of the call's `PostToolUse`, which Claude Code hands the agent: the first ten files relative to the folder the Policy works in (its counterpart in the checkout the call ran in) and the count of the rest, the editor or the redirection, and the step, which `hint` replaces. It refuses nothing and fails open.
 
-What it still gets wrong: a line that runs an editor is blamed for every tracked file it changed, a formatter's writes on the same line included; an editor that another program starts (`npm run codemod`) is not seen unless its name is in `editors`; a file another process changed while the call ran counts as the call's.
+What it still gets wrong: a line that runs an editor is blamed for every tracked file it changed, a formatter's writes on the same line included; an editor that another program starts (`npm run codemod`) is not seen unless its name is in `editors`; a file another process changed in the same checkout while the call ran counts as the call's; a file the line changed in another checkout than the one it ran in (`sed -i … <main checkout>/a.ts` from a worktree) is not seen.
 
 ## Where it lives
 
@@ -54,6 +55,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `findProgram`           | `src/features/format/api/formatter-program.ts`          |
 | `takeMark`              | `src/features/format/api/shell-writes.ts`               |
 | `markWorkingCopy`       | `src/features/format/lib/shell-marks.ts`                |
+| `callCheckout`          | `src/features/project/lib/call-checkout.ts`             |
 | `trackedFiles`          | `src/features/shell-edits/api/tracked-files.ts`         |
 | `DEFAULT_EDITORS`       | `src/features/shell-edits/model/shell-edits-options.ts` |
 | `screenedLine`          | `src/shared/model/screened-commands.ts`                 |

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
-import { Clock, Duration, Effect, PlatformError } from 'effect';
+import { Duration, Effect, PlatformError } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
@@ -49,17 +49,12 @@ layer(NodeServices.layer, {
     'fails as timed out after the deadline, once a process that ignores SIGTERM is killed after its grace',
     () => {
       return Effect.gen(function* () {
-        const started = yield* Clock.currentTimeMillis;
-
-        const failure = yield* runBoundedProcess(node(`process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);`), Duration.millis(400)).pipe(Effect.flip);
-
-        const elapsed = (yield* Clock.currentTimeMillis) - started;
-
+        const [elapsed, failure] = yield* runBoundedProcess(node(`process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);`), Duration.millis(400)).pipe(Effect.flip, Effect.timed);
         assert.instanceOf(failure, ProcessUnfinished);
         assert.instanceOf(failure.reason, ProcessTimedOut);
         assert.strictEqual(Duration.toMillis(failure.reason.after), 400);
-        assert.isAtLeast(elapsed, 400 + Duration.toMillis(PROCESS_GRACE) - 50);
-        assert.isBelow(elapsed, Duration.toMillis(CASE_TIMEOUT));
+        assert.isAtLeast(Duration.toMillis(elapsed), 400 + Duration.toMillis(PROCESS_GRACE) - 50);
+        assert.isBelow(Duration.toMillis(elapsed), Duration.toMillis(CASE_TIMEOUT));
       });
     },
     {

@@ -188,7 +188,8 @@ const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration
 };
 
 /**
- * Formats the files a `Bash` call wrote (`writtenSince`): none past `shellWritesLimit`, where a note names the count.
+ * Formats the files a `Bash` call wrote (`writtenSince`) in the checkout it ran in: none past `shellWritesLimit`, where
+ * a note names the count.
  */
 const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
   const deadline = formatDeadline(options);
@@ -197,13 +198,17 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
   return Effect.fnUntraced(function* (input: HookInput) {
     const { root } = yield* PolicyRoot;
 
-    const written = yield* writtenSince(input, {
-      folder: root,
+    const written = yield* writtenSince(input, root, {
       policy: entry.id,
       toolUse: toolUseOf(input),
     });
 
-    const taken = yield* takenFiles(formatters, root)(written);
+    if (Option.isNone(written)) {
+      return;
+    }
+
+    const { files, folder } = written.value;
+    const taken = yield* takenFiles(formatters, folder)(files);
 
     if (taken.length > limit) {
       yield* skipNote(`the command wrote ${taken.length} files a formatter takes, more than shellWritesLimit (${limit}), so none was formatted.`);
@@ -211,7 +216,7 @@ const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOp
       return;
     }
 
-    yield* formatAll(taken, root, deadline);
+    yield* formatAll(taken, folder, deadline);
   });
 };
 

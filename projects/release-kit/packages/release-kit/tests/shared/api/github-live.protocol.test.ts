@@ -56,7 +56,7 @@ layer(NodeServices.layer, {
   it.effect('gives a read up after five tries, pausing 2, 4, 8 and 16 seconds between them', () => {
     return Effect.gen(function* () {
       const fetch = refusal(503, 'Service Unavailable');
-      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const sentAt = yield* Ref.make<readonly bigint[]>([]);
 
       const failure = yield* withRetriesElapsed(readBranch.pipe(overScriptedHttp(fetch, JOB_ENVIRONMENT, sentAt), Effect.flip));
 
@@ -72,7 +72,7 @@ layer(NodeServices.layer, {
   it.effect('gives a read up after five tries in all where 503s alternate with silences', () => {
     return Effect.gen(function* () {
       const fetch = answeringBranch();
-      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const sentAt = yield* Ref.make<readonly bigint[]>([]);
 
       answerOutagesAlternating(fetch);
 
@@ -89,7 +89,7 @@ layer(NodeServices.layer, {
   it.effect('waits as long as `Retry-After` asks before the next try of a read', () => {
     return Effect.gen(function* () {
       const fetch = answeringBranch();
-      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const sentAt = yield* Ref.make<readonly bigint[]>([]);
 
       answerNextWith(fetch, 503, {
         'retry-after': '10',
@@ -107,7 +107,7 @@ layer(NodeServices.layer, {
   it.effect('waits for a spent rate limit to reset before the next try of a read', () => {
     return Effect.gen(function* () {
       const fetch = answeringBranch();
-      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const sentAt = yield* Ref.make<readonly bigint[]>([]);
       const now = yield* Clock.currentTimeMillis;
 
       answerNextWith(fetch, 403, {
@@ -140,7 +140,7 @@ layer(NodeServices.layer, {
   ])('waits its ordinary pause where the reset of a spent rate limit is written $form, which GitHub never does', ({ after }) => {
     return Effect.gen(function* () {
       const fetch = answeringBranch();
-      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const sentAt = yield* Ref.make<readonly bigint[]>([]);
       const now = yield* Clock.currentTimeMillis;
 
       answerNextWith(fetch, 403, {
@@ -221,7 +221,7 @@ layer(NodeServices.layer, {
   it.effect('stops a request GitHub does not answer within 30 seconds, and tries it again', () => {
     return Effect.gen(function* () {
       const fetch = answeringBranch();
-      const sentAt = yield* Ref.make<readonly number[]>([]);
+      const sentAt = yield* Ref.make<readonly bigint[]>([]);
 
       answerNext(fetch, () => {
         return Promise.withResolvers<Response>().promise;
