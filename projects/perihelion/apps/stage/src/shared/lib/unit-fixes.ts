@@ -75,7 +75,7 @@ const takeFixTurn = (setup: TidySetup, fixed: Ref.Ref<HashSet.HashSet<LintFindin
     const refused = yield* applyFixes(setup, unit.file, safeFixChecksOf(open));
 
     if (Option.isNone(refused)) {
-      yield* Ref.set(fixed, HashSet.union(alreadyFixed, HashSet.fromIterable(open)));
+      yield* Ref.update(fixed, HashSet.union(HashSet.fromIterable(open)));
     }
 
     const turn: FixTurn = {

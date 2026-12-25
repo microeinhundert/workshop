@@ -109,7 +109,8 @@ const rewritten = (before: FileTimes, after: FileTimes) => {
 
 /**
  * Moves the version before of every response file written since back into its place, which keeps its text and its time.
- * Where a build ran meanwhile, which writes its makefile, all stay: they may be that build's own.
+ * Every one is tried, and the first the disk refuses to move is the failure. Where a build ran meanwhile, which writes
+ * its makefile, all stay: they may be that build's own.
  */
 const putBack = Effect.fnUntraced(function* (folder: string, before: BuildTimes) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -119,16 +120,19 @@ const putBack = Effect.fnUntraced(function* (folder: string, before: BuildTimes)
     return;
   }
 
-  yield* Effect.forEach(
+  const [, refused] = yield* Effect.partition(
     rewritten(before.responseFiles, after.responseFiles),
     (file) => {
       return fileSystem.rename(String.concat(file, REPLACED_END), file);
     },
     {
       concurrency: FILES_AT_ONCE,
-      discard: true,
     },
   );
+
+  if (Array.isReadonlyArrayNonEmpty(refused)) {
+    return yield* Array.headNonEmpty(refused);
+  }
 });
 
 /**
@@ -141,7 +145,7 @@ const orUnkept = (folder: string) => {
       onFailure: ({ message }) => {
         return Effect.logWarning('response_files_not_kept').pipe(
           Effect.annotateLogs({
-            consequence: 'the next build compiles every file again',
+            consequence: 'the next build compiles files again that have not changed',
             folder,
             reason: message,
           }),
