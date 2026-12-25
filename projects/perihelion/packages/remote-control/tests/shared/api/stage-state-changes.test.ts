@@ -108,7 +108,7 @@ layer(NodeServices.layer, {
         beat: 66.66666666666667,
         controlSource: 'playback',
         fixturesSource: 'playback',
-        flashesHeldBack: 33,
+        flashesHeldBack: 0,
         isFlashWarningGiven: true,
         isPlaying: false,
         lasersSource: 'playback',

@@ -1,10 +1,10 @@
 {
   "ReturnValue": {
-    "Seconds": 3.1395091332495211,
+    "Seconds": 5.4116560436785219,
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 6.6976194842656449,
+    "Beat": 11.544866226514181,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -19,6 +19,8 @@
     "PixelLinesSource": "Playback",
     "MostFlashesASecond": 3,
     "MostFlashesInFiveSeconds": 5,
-    "FlashesHeldBack": 0
+    "FlashesHeldBack": 0,
+    "bAreFlashesSoftened": false,
+    "bIsFlashWarningGiven": true
   }
 }

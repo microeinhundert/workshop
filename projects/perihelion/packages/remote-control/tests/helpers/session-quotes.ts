@@ -10,19 +10,18 @@ export const readJson = (text: string) => {
 
 /**
  * The requests and answers `docs/remote-control.md` ("A session with the stage") quotes from a running stage behind its
- * guard (Unreal 5.9.0, 21 December 2026; from a run of 22 December `setLasers` of a stage of version 2 of the API, and
- * from one of 24 December `api`, `firstState`, `setPixelLines`, `setStrobes` and `statePush` of a stage of version 6),
- * each verbatim, the answers as the stage sent them with their whitespace taken out. NOT YET RECORDED, written by hand
- * from the C++ of version 7 and to be replaced by a run's own: `setFlashes`, the `Version` of `api`, and
- * `bAreFlashesSoftened` and `bIsFlashWarningGiven` in `firstState` and `statePush`. `firstState` is `GetState` of a
- * stage nobody has programmed yet, `statePush` the push a subscriber received at once, and the `…Refused` answers what
- * the guard said to a field past its range, a function of another class and a read of another property. The client is
- * checked against what the engine really took and answered.
+ * guard (Unreal 5.9.0, 21 December 2026; from a run of 22 December `setLasers` of a stage of version 2 of the API, from
+ * one of 24 December `setPixelLines` and `setStrobes` of a stage of version 6, and from one of 25 December `api`,
+ * `firstState`, `setFlashes` and `statePush` of a stage of version 7), each verbatim, the answers as the stage sent
+ * them with their whitespace taken out. `firstState` is `GetState` of a stage nobody has programmed yet, `statePush`
+ * the push a subscriber received at once, and the `…Refused` answers what the guard said to a field past its range, a
+ * function of another class and a read of another property. The client is checked against what the engine really took
+ * and answered.
  */
 const SESSION_TEXT = unindent`
   {
     "api": {"ReturnValue":{"Version":7,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}},
-    "firstState": {"ReturnValue":{"Seconds":3.1395091332495211,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.6976194842656449,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}},
+    "firstState": {"ReturnValue":{"Seconds":5.4116560436785219,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":11.544866226514181,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}},
     "fixtureIndexRefused": {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.","field":"Command.Fixtures[1].Index"},
     "functionRefused": {"errorMessage":"K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."},
     "nextAct": {"Command": {}},
@@ -41,7 +40,7 @@ const SESSION_TEXT = unindent`
     "setTrusses": {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}},
     "setTrussesAnswer": {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}},
     "setView": {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}},
-    "statePush": {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":33,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+    "statePush": {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
   }
 `;
 

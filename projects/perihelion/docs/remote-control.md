@@ -491,3 +491,47 @@ The second `GetState` comes three seconds after the heads were asked for ten fla
 ← {"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":46.25,"bIsPlaying":true,"Rate":1}}}
 ← {"Type":"StageStateChanged","State":{"Seconds":46.382984161376953,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":98.950366210937503,"Act":3,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":33}}
 ```
+
+### A session with the flash warning and the softened flashes
+
+Real requests and answers of a stage of version 7, sent from Node to a game started with `npm run unreal:game`, its warning unanswered (Unreal 5.9.0, 25 December 2026), in one run. Version 7 adds `SetFlashes` and the state's last two fields. The sessions above stand but for those:
+
+```json
+GetApi {}
+→ 200 {"ReturnValue":{"Version":7,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":2.7999999999999998,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":5.9733333333333327,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":false}}
+SetFlashes {"Command":{"bAreSoftened":{"bAreSoftened":true}}}
+→ 200 {"Command":{"bAreSoftened":{"bAreSoftened":true},"bIsWarningGiven":{}}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":2.7999999999999998,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":5.9733333333333327,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":true,"bIsFlashWarningGiven":false}}
+SetFlashes {"Command":{"bAreSoftened":{"bAreSoftened":true},"bIsWarningGiven":{"bIsWarningGiven":true}}}
+→ 200 {"Command":{"bAreSoftened":{"bAreSoftened":true},"bIsWarningGiven":{"bIsWarningGiven":true}}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":4.3575627908110617,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":9.2961339537302656,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":true,"bIsFlashWarningGiven":true}}
+SetFlashes {"Command":{"bIsWarningGiven":{"bIsWarningGiven":false}}}
+→ 200 {"Command":{"bAreSoftened":{},"bIsWarningGiven":{"bIsWarningGiven":false}}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":4.3575627908110617,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":9.2961339537302656,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":true,"bIsFlashWarningGiven":false}}
+SetFlashes {"Command":{"bAreSoftened":{"bAreSoftened":false},"bIsWarningGiven":{"bIsWarningGiven":true}}}
+→ 200 {"Command":{"bAreSoftened":{"bAreSoftened":false},"bIsWarningGiven":{"bIsWarningGiven":true}}}
+GetState {}
+→ 200 {"ReturnValue":{"Seconds":5.4116560436785219,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":11.544866226514181,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+SetFlashes {"Command":{"bAreSoftened":true}}
+→ 403 {"errorMessage":"Command.bAreSoftened is optional, so it is {} or {\"bAreSoftened\": <value>}; a bare value is not read.","field":"Command.bAreSoftened"}
+SetFlashes {"Command":{"bAreSoftened":{"bAreSoftened":1}}}
+→ 403 {"errorMessage":"Command.bAreSoftened is a number, not a boolean.","field":"Command.bAreSoftened"}
+SetView {"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}}
+→ 200 {"Command":{"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5}}
+SetTransport {"Command":{"Seconds":31.25,"bIsPlaying":false,"Rate":1}}
+→ 200 {"Command":{"Seconds":31.25,"bIsPlaying":false,"Rate":1}}
+```
+
+The third and the last `GetState` come 1.5 s and 1 s after the warning was given, and find the show playing on from where it stood; the fourth, right after the warning was asked for again, finds it stopped where it was. Then a subscriber received the first push, and after a `SetTransport` over the same connection the others:
+
+```json
+← {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+← {"RequestId":1,"ResponseCode":200,"ResponseBody":{"Command":{"Seconds":40,"bIsPlaying":true,"Rate":1}}}
+← {"Type":"StageStateChanged","State":{"Seconds":40.118719205260277,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":85.586600971221927,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+← {"Type":"StageStateChanged","State":{"Seconds":40.268945835530758,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":85.907084449132284,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+```

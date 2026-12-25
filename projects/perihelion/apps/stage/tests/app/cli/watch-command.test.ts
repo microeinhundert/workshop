@@ -43,7 +43,7 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(
         line,
-        '{"act":2,"areFlashesSoftened":false,"beat":66.66666666666667,"controlSource":"playback","fixturesSource":"playback","flashesHeldBack":33,"isFlashWarningGiven":true,"isPlaying":false,"lasersSource":"playback","mostFlashesASecond":3,"mostFlashesInFiveSeconds":5,"pitch":0,"pixelLinesSource":"playback","rate":1,"seconds":31.25,"showSource":"playback","strobesSource":"playback","tempo":128,"trussesSource":"playback","view":"crane","yaw":0,"zoom":1.5}',
+        '{"act":2,"areFlashesSoftened":false,"beat":66.66666666666667,"controlSource":"playback","fixturesSource":"playback","flashesHeldBack":0,"isFlashWarningGiven":true,"isPlaying":false,"lasersSource":"playback","mostFlashesASecond":3,"mostFlashesInFiveSeconds":5,"pitch":0,"pixelLinesSource":"playback","rate":1,"seconds":31.25,"showSource":"playback","strobesSource":"playback","tempo":128,"trussesSource":"playback","view":"crane","yaw":0,"zoom":1.5}',
       );
       assert.deepStrictEqual(received, ['stage.subscribe', 'stage.unsubscribe']);
     });

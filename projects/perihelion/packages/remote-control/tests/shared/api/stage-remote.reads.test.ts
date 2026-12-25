@@ -34,7 +34,7 @@ describe('Stage remote reads', () => {
       assert.deepStrictEqual(result, {
         act: 0,
         areFlashesSoftened: false,
-        beat: 6.697619484265645,
+        beat: 11.54486622651418,
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 0,
@@ -46,7 +46,7 @@ describe('Stage remote reads', () => {
         pitch: 0,
         pixelLinesSource: 'playback',
         rate: 1,
-        seconds: 3.139509133249521,
+        seconds: 5.411656043678522,
         showSource: 'playback',
         strobesSource: 'playback',
         tempo: 128,
