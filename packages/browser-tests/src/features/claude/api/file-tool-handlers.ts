@@ -296,14 +296,14 @@ const matchPathPrefix = (root: string, checkout: string) => {
 };
 
 /**
- * Searches the files under a folder for an extended regular expression. In a repository Git cannot read, the search is
- * refused: it would not know all that the repository ignores, and Git reports nothing of it.
+ * Searches the files under a folder for an extended regular expression. Where Git cannot say what it ignores in the
+ * folder, the search is refused: it would not know all that a repository ignores there, and reports nothing of it.
  */
 const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: string, pattern: string) {
   const resolved = yield* resolveReadable(access, requested);
 
   // Only the refusal matters here: what Git ignores, the search itself leaves out (`--exclude-standard`).
-  yield* ignoredByGit(access, resolved, `Git cannot read this repository, so ${requested} is not searched: a search could print ignored files.`);
+  yield* ignoredByGit(access, resolved, `Git could not say what it ignores in ${requested}, so it is not searched: a search could print ignored files.`);
 
   const { relative, root } = resolved;
   const args = searchArguments(pattern, relative || '.', root === access.checkout);

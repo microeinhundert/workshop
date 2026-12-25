@@ -222,7 +222,7 @@ layer(NodeServices.layer)('File tools and what Git ignores', (it) => {
       deepStrictEqual(
         found.result,
         FileToolRefused.make({
-          message: 'Git cannot read this repository, so . is not searched: a search could print ignored files.',
+          message: 'Git could not say what it ignores in ., so it is not searched: a search could print ignored files.',
         }),
       );
     });

@@ -103,16 +103,20 @@ layer(NodeServices.layer)('File tools and the files of Git', (it) => {
     });
   });
 
-  // Where the file system takes letter case apart, there is no such file and the refusal says that instead.
   it.effect('refuses to read `.git` spelled in capitals, which names it where letter case does not count', () => {
     return Effect.gen(function* () {
-      const folders = yield* makeRepositories();
+      const folders = yield* makeFolders();
+
+      // A folder of this spelling, so the file is there also where the file system takes letter case apart.
+      yield* writeFiles(folders.checkout, {
+        '.GIT/config': CREDENTIAL,
+      });
 
       const read = yield* callTool(folders, 'read_file', {
         path: '.GIT/config',
       });
 
-      assert.isTrue(read.isFailure);
+      deepStrictEqual(read.result, gitFileRefusal('.GIT/config'));
     });
   });
 
