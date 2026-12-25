@@ -65,19 +65,19 @@ public:
 	void ShowAgain();
 
 	/** Lets every part build itself from the Generator's assets. */
-	virtual void OnConstruction(const FTransform& Transform) override;
+	void OnConstruction(const FTransform& Transform) override;
 
 	/**
 	 * Applies the command line's switches, finds the show's parameter collection, spawns the cine camera, makes it the player's view and starts serving the stage's state to WebSocket
 	 * subscribers.
 	 */
-	virtual void BeginPlay() override;
+	void BeginPlay() override;
 
 	/** Stops serving the stage's state and lets the camera go. */
-	virtual void EndPlay(EEndPlayReason::Type Reason) override;
+	void EndPlay(EEndPlayReason::Type Reason) override;
 
 	/** Advances the desk, shows its frame where it changed, stands the camera at the View and pushes the state to its subscribers when they are due one. */
-	virtual void Tick(float DeltaSeconds) override;
+	void Tick(float DeltaSeconds) override;
 
 	/** The root of what a carrier holds: a rail's or flown batten's, which the stage moves as the show poses it, or the stage's own root for `ECarrier::Fixed`. */
 	USceneComponent& Carrier(Perihelion::ECarrier Carrier, int32 Index) const;

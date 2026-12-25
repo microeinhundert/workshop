@@ -28,5 +28,5 @@ public:
 	 * Runs the steps the command line names; the process exits with what it returns: 0 once everything it writes is
 	 * saved, 1 at the first failure.
 	 */
-	virtual int32 Main(const FString& Params) override;
+	int32 Main(const FString& Params) override;
 };

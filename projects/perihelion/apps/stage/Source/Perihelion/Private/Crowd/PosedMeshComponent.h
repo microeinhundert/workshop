@@ -33,7 +33,7 @@ public:
 	 * In the first frame that brings no new pose, tells the renderer the last one stands still and stops ticking until
 	 * the next.
 	 */
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
 	/**

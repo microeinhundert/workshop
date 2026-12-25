@@ -73,8 +73,8 @@ namespace Perihelion::PersonParts
 		}
 		else if (Person.Design.Headwear == EHeadwear::Headphones)
 		{
-			AddOnHead(Parts, Person, [&Person](const FVector& Point) {
-				const FVector At = Person.Left(Point);
+			AddOnHead(Parts, Person, [](const FVector& Point) {
+				const FVector At = FPersonMeasures::Left(Point);
 				// The band runs over the crown from cup to cup.
 				const double Ring = FMath::Sqrt(FMath::Square(At.X / 0.86) + FMath::Square(At.Z - 1.0)) - 12.4;
 				const double Band = Within(FMath::Max(FMath::Abs(Ring) - 0.32, FMath::Abs(At.Y + 0.8) - 1.25), 0.5 - At.Z, 0.3) - 0.12;
@@ -111,7 +111,7 @@ namespace Perihelion::PersonParts
 
 		const FBox Round(FVector(-9.5, -4.0, -3.5), FVector(9.5, 11.5, 2.8));
 		AddOnHead(Parts, Person, [&](const FVector& Point) {
-			const FVector At = Person.Left(Point);
+			const FVector At = FPersonMeasures::Left(Point);
 			const double Rim = FMath::Sqrt(FMath::Square(Outline(At)) + FMath::Square(Before(At))) - 0.17;
 			const double Bridge = Limb(At, FVector(0.0, 10.05, 0.35), FVector(1.05, 9.75, 0.15), 0.16, 0.16);
 			const double Arm =
@@ -120,7 +120,7 @@ namespace Perihelion::PersonParts
 			return Join(FMath::Min(Rim, Arm), Bridge, 0.2);
 		}, Round, 0.13, 7000, EPersonSurface::Clothes, EPersonRegion::Plastic);
 		AddOnHead(Parts, Person, [&](const FVector& Point) {
-			const FVector At = Person.Left(Point);
+			const FVector At = FPersonMeasures::Left(Point);
 
 			return Within(Outline(At), FMath::Abs(Before(At)) - 0.07, 0.03);
 		}, Round, 0.13, 1600, EPersonSurface::Lenses, EPersonRegion::Plastic);

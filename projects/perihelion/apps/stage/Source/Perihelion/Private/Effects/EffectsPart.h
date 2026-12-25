@@ -44,13 +44,13 @@ public:
 	/**
 	 * Reads `Show.Effects.Devices`.
 	 */
-	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/** Shows every game world's effects again at their last frame, under the effects' console settings as they now stand. */
 	static void ShowSettings();
 
 protected:
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/** A device's Niagara system, held at the age the stage gives it, drawn from its outlet (metres in the stage plan). */

@@ -32,13 +32,13 @@ public:
 	/**
 	 * Follows the switch.
 	 */
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 protected:
 	/**
 	 * Lights the hall where the switch is on as the part is built.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**

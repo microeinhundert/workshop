@@ -23,12 +23,12 @@ protected:
 	/**
 	 * Stands the people up, where the console asks for them.
 	 */
-	virtual void BeginPlay() override;
+	void BeginPlay() override;
 
 	/**
 	 * Builds nothing into the map.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**

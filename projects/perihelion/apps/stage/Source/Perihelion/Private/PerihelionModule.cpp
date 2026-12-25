@@ -20,7 +20,7 @@ namespace Perihelion
 		 * system starts, so the module loads in the `PostConfigInit` phase (`Perihelion.uproject`), before Remote
 		 * Control's web module.
 		 */
-		virtual void StartupModule() override
+		void StartupModule() override
 		{
 			AddShaderSourceDirectoryMapping(ShaderDirectory, FPaths::Combine(FPaths::ProjectDir(), TEXT("Shaders")));
 			FCoreDelegates::GetOnPostEngineInit().AddStatic(&RemoteControlGuard::Start);
@@ -29,7 +29,7 @@ namespace Perihelion
 		/**
 		 * Takes the guard off Remote Control.
 		 */
-		virtual void ShutdownModule() override
+		void ShutdownModule() override
 		{
 			RemoteControlGuard::Stop();
 		}

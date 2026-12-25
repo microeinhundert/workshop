@@ -33,15 +33,15 @@ public:
 	/**
 	 * Follows `Perihelion.Air.Haze` and `Perihelion.Air.Mist`, which the console changes outside the show.
 	 */
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	virtual void BeginPlay() override;
+	void BeginPlay() override;
 
 protected:
 	/**
 	 * Makes the height fog the volumetric fog needs and the haze's box.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/** Sets every density to its design's share `Amount` (`Perihelion.Air.Haze`), where it changed. */

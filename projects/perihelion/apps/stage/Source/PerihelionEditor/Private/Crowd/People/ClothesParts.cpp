@@ -105,7 +105,7 @@ namespace Perihelion::PersonParts
 			 * The hood: a roll round the back of the neck, the bag hanging from it and its mouth folded in.
 			 */
 			const FForm Form = [&Person](const FVector& Point) {
-				const FVector At = Person.Left(Point);
+				const FVector At = FPersonMeasures::Left(Point);
 				const double Collar = Person.Origin.Z - 17.0;
 				double Roll = 1000.0;
 				FVector Last = FVector::ZeroVector;
@@ -151,7 +151,7 @@ namespace Perihelion::PersonParts
 			 * A pair of shoes: an upper from the heel to the toes, round the ankle, on a flat sole.
 			 */
 			const FForm Form = [&Person](const FVector& Point) {
-				const FVector At = Person.Left(Point);
+				const FVector At = FPersonMeasures::Left(Point);
 				const FVector Way = FVector(Person.Joints.Toes.X - Person.Joints.Ankle.X, Person.Joints.Toes.Y - Person.Joints.Ankle.Y, 0.0).GetSafeNormal();
 				const FVector Heel = FVector(Person.Joints.Ankle.X, Person.Joints.Ankle.Y, 0.0) - Way * 3.5;
 				const FVector Tip = FVector(Person.Joints.Toes.X, Person.Joints.Toes.Y, 0.0) + Way * 4.5;
@@ -192,7 +192,7 @@ namespace Perihelion::PersonParts
 			const bool bIsAtCollar = At.Z > Person.Joints.Shoulder.Z - 6.0 && FMath::Abs(At.X) < 13.0;
 			// A long sleeve lies along the arm: with cloth to spare it sags at the elbow and swings out as the arm goes
 			// up.
-			Slack *= Person.OnArm(Person.Left(At)) > 0.0 ? (Person.Design.Top == ETop::Tee ? 0.5 : 0.1) : 1.0;
+			Slack *= Person.OnArm(FPersonMeasures::Left(At)) > 0.0 ? (Person.Design.Top == ETop::Tee ? 0.5 : 0.1) : 1.0;
 			Slack = Person.TopCut(At) > -(bIsHeavy ? 5.0 : 1.6) ? (bIsAtCollar ? -0.15 : bIsHeavy ? -0.9 : Slack) : Slack;
 			Pattern.Add(At + FormMesher::Facing(Form, At) * Slack);
 		}

@@ -30,19 +30,19 @@ public:
 	/**
 	 * Poses the performer for the show's time and the crowd's energy.
 	 */
-	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 protected:
 	/**
 	 * Stands the performer at the decks in their clothes; where the Generator has not written them, the booth stays
 	 * empty, with a warning.
 	 */
-	virtual void BeginPlay() override;
+	void BeginPlay() override;
 
 	/**
 	 * Builds nothing into the map: the performer stands when play begins.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**

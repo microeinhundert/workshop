@@ -30,14 +30,14 @@ public:
 	 * when they did, and has Lumen capture the screens' light again only when the frame changed their picture (the
 	 * clock, the screens' state or the palette).
 	 */
-	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 protected:
 	/**
 	 * Places the venue's pieces, the carriers' trusses, frames and screens on their carriers, the cables at rest and
 	 * the baffles hidden.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**

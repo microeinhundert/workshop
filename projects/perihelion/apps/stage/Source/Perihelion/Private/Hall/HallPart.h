@@ -17,7 +17,7 @@ protected:
 	/**
 	 * Places every mesh of the hall, one instanced piece each, and the lights that burn in its ways in.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**

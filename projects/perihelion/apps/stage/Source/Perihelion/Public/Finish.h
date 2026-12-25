@@ -111,7 +111,7 @@ namespace Perihelion
 	 * The material id of a mesh's triangles in a finish: its index, 0 to 16, at which `MeshAssetWriter::FinishSlots`
 	 * holds its slot.
 	 */
-	inline constexpr int32 FinishMaterialId(const EFinish Finish)
+	constexpr int32 FinishMaterialId(const EFinish Finish)
 	{
 		return static_cast<int32>(Finish);
 	}

@@ -24,7 +24,7 @@ protected:
 	/**
 	 * Makes the post-process component that holds the image's settings, unbound, over the whole hall.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**

@@ -19,11 +19,11 @@ public:
 	 * Adds the fixtures themselves at rest where the command line asks for them (`-PropsPreviewFixtures`), for a look
 	 * at the props before the light's part poses them.
 	 */
-	virtual void BeginPlay() override;
+	void BeginPlay() override;
 
 protected:
 	/**
 	 * Places every prop.
 	 */
-	virtual void Build() override;
+	void Build() override;
 };

@@ -49,7 +49,7 @@ public:
 	 * track's level changes. With people drawn in full, their poses too: one to four clip samples each. Nothing
 	 * allocates.
 	 */
-	virtual void ShowFrame(const Perihelion::FShowFrame& Frame) override;
+	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
 	/**
 	 * Who stands where on the floor; nobody before the crowd is laid.
@@ -68,17 +68,17 @@ protected:
 	/**
 	 * Lays the crowd on the floor.
 	 */
-	virtual void BeginPlay() override;
+	void BeginPlay() override;
 
 	/**
 	 * Stops following the stage's camera.
 	 */
-	virtual void EndPlay(EEndPlayReason::Type Reason) override;
+	void EndPlay(EEndPlayReason::Type Reason) override;
 
 	/**
 	 * Builds nothing into the map: the crowd is laid when play begins.
 	 */
-	virtual void Build() override;
+	void Build() override;
 
 private:
 	/**

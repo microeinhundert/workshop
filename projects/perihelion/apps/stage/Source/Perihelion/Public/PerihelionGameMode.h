@@ -23,5 +23,5 @@ public:
 	/**
 	 * Spawns no pawn for any player.
 	 */
-	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
+	bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 };
