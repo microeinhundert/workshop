@@ -4,6 +4,7 @@ import type { ConstructedEntry } from '#src/features/config/model/policy-constru
 import { takeMark } from '#src/features/format/api/shell-writes.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
+import { callCheckout } from '#src/features/project/lib/call-checkout.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 
 /**
@@ -19,9 +20,10 @@ export const toolUseOf = (input: HookInput) => {
 };
 
 /**
- * Marks the working copy before a `Bash` call, for the files it writes to be told after it (`writtenSince`); not for a
- * call the Verdict refuses, which never runs. A call the Verdict asks the user about is marked, since it runs once they
- * allow it; the mark of one they decline is dropped by a later call (`takeMark`).
+ * Marks the working copy a `Bash` call runs in (`callCheckout`) before it, for the files it writes to be told after it
+ * (`writtenSince`); not for a call the Verdict refuses, which never runs. A call the Verdict asks the user about is
+ * marked, since it runs once they allow it; the mark of one they decline is dropped by a later call (`takeMark`).
+ * Nothing outside a working copy.
  */
 export const markWorkingCopy = (entry: ConstructedEntry) => {
   return Effect.fnUntraced(function* (input: HookInput, verdict: Verdict) {
@@ -30,10 +32,16 @@ export const markWorkingCopy = (entry: ConstructedEntry) => {
     }
 
     const { root } = yield* PolicyRoot;
+    const checkout = yield* callCheckout(root, input.cwd);
+
+    if (Option.isNone(checkout)) {
+      return;
+    }
+
     const time = yield* Clock.currentTimeMillis;
 
     yield* takeMark(input, {
-      folder: root,
+      checkout: checkout.value,
       policy: entry.id,
       time,
       toolUse: toolUseOf(input),

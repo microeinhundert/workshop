@@ -1,5 +1,5 @@
 import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 
 /**
  * A git working copy as the session state reads it.
@@ -29,6 +29,11 @@ const GITDIR_LINE = /^gitdir: ([^\r\n]+)/u;
  * a branch may hold a line separator (U+2028) or end with a no-break space, and the name without it is another branch.
  */
 const BRANCH_LINE = /^ref: refs\/heads\/([^\r\n]+)/u;
+
+/**
+ * The line a linked worktree's git dir names its repository's common git dir with, in its `commondir` file.
+ */
+const COMMON_DIR_LINE = /^([^\r\n]+)/u;
 
 /**
  * The text the first group of a pattern captures in the text, if it matches.
@@ -139,4 +144,30 @@ export const findCheckout = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
 
   return yield* climb(path.resolve(folder));
+});
+
+/**
+ * The git dir every working copy of the checkout's repository shares, where the file system puts it: the one a linked
+ * worktree's `commondir` file names, else the checkout's own. Two checkouts are of one repository exactly where it is
+ * the same; a submodule's is its own.
+ */
+export const commonGitDir = Effect.fnUntraced(function* ({ gitDir }: Checkout) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* absentWhenUnreadable(fileSystem.readFileString(path.join(gitDir, 'commondir')));
+
+  const named = pipe(
+    text,
+    Option.flatMap(captured(COMMON_DIR_LINE)),
+    Option.match({
+      onNone: Function.constant(gitDir),
+      onSome: (folder) => {
+        return path.resolve(gitDir, folder);
+      },
+    }),
+  );
+
+  const real = yield* absentWhenUnreadable(fileSystem.realPath(named));
+
+  return Option.getOrElse(real, Function.constant(named));
 });
