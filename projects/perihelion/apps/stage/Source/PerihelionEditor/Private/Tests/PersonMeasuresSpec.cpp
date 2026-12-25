@@ -78,6 +78,7 @@ void FPersonMeasuresSpec::Define()
 			}
 
 			const FPersonMeasures Person(Design, *Skeleton);
+
 			/**
 			 * The top, as it is cut.
 			 */
@@ -88,8 +89,9 @@ void FPersonMeasuresSpec::Define()
 			const double Belly = Skeleton->Shoulder.Z - 40.0;
 			double Deepest = 0.0;
 
-			for (double Share = 0.1; Share < 1.0; Share += 0.1)
+			for (int32 Tenth = 1; Tenth < 10; ++Tenth)
 			{
+				const double Share = Tenth / 10.0;
 				const double Straight = FMath::Lerp(Front(Top, 7.5, Bust), Front(Top, 7.5, Belly), Share);
 				Deepest = FMath::Max(Deepest, Straight - Front(Top, 7.5, FMath::Lerp(Bust, Belly, Share)));
 			}

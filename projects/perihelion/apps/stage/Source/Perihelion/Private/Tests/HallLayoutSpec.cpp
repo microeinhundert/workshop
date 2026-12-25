@@ -72,9 +72,9 @@ static TArray<FVector2D> FloorPlaces()
 {
 	TArray<FVector2D> Places;
 
-	for (double X = -30.0; X <= 30.0; X += 2.0)
+	for (int32 X = -30; X <= 30; X += 2)
 	{
-		for (double Z = 8.0; Z <= 72.0; Z += 2.0)
+		for (int32 Z = 8; Z <= 72; Z += 2)
 		{
 			Places.Add(FVector2D(X, Z));
 		}
@@ -375,17 +375,19 @@ void FHallLayoutSpec::Define()
 		});
 
 		It(TEXT("lie within 30 m of every place on the floor"), [this]() {
+			constexpr double Apart = 0.5;
 			double Farthest = 0.0;
 
-			for (double Z = CrowdLayout::FrontEdge; Z <= CrowdLayout::BackEdge; Z += 0.5)
+			for (int32 Row = 0; Row <= FMath::FloorToInt32((CrowdLayout::BackEdge - CrowdLayout::FrontEdge) / Apart); ++Row)
 			{
-				for (double X = -CrowdLayout::HalfWidth; X <= CrowdLayout::HalfWidth; X += 0.5)
+				for (int32 Column = 0; Column <= FMath::FloorToInt32(2.0 * CrowdLayout::HalfWidth / Apart); ++Column)
 				{
+					const FVector2D Place(Apart * Column - CrowdLayout::HalfWidth, CrowdLayout::FrontEdge + Apart * Row);
 					double Nearest = TNumericLimits<double>::Max();
 
 					for (const FExit& Exit : FloorExits())
 					{
-						Nearest = FMath::Min(Nearest, FVector2D::Distance(FVector2D(X, Z), FVector2D(Exit.Threshold.X, Exit.Threshold.Z)));
+						Nearest = FMath::Min(Nearest, FVector2D::Distance(Place, FVector2D(Exit.Threshold.X, Exit.Threshold.Z)));
 					}
 
 					Farthest = FMath::Max(Farthest, Nearest);

@@ -462,13 +462,16 @@ namespace Perihelion::CrowdLayout
 		double DensityScale()
 		{
 			constexpr double Step = 0.1;
+			const int32 Rows = FMath::RoundToInt32((BackEdge - FrontEdge) / Step);
+			const int32 Columns = FMath::RoundToInt32(2.0 * HalfWidth / Step);
 			double People = 0.0;
 
-			for (double Z = FrontEdge + 0.5 * Step; Z < BackEdge; Z += Step)
+			for (int32 Row = 0; Row < Rows; ++Row)
 			{
-				for (double X = -HalfWidth + 0.5 * Step; X < HalfWidth; X += Step)
+				for (int32 Column = 0; Column < Columns; ++Column)
 				{
-					People += IsStandingArea(FVector2D(X, Z)) ? RelativeDensity(X, Z) * Step * Step : 0.0;
+					const FVector2D Middle(-HalfWidth + (Column + 0.5) * Step, FrontEdge + (Row + 0.5) * Step);
+					People += IsStandingArea(Middle) ? RelativeDensity(Middle.X, Middle.Y) * Step * Step : 0.0;
 				}
 			}
 

@@ -88,23 +88,22 @@ namespace
 		using namespace Perihelion;
 
 		constexpr double Step = 3.0;
-		const FVector Low = StageHaze::BoxCentre - StageHaze::BoxSize / 2.0;
+		const FVector First = StageHaze::BoxCentre - StageHaze::BoxSize / 2.0 + FVector(Step / 2.0);
+		const FIntVector Reads(FMath::RoundToInt32(StageHaze::BoxSize.X / Step), FMath::RoundToInt32(StageHaze::BoxSize.Y / Step), FMath::RoundToInt32(StageHaze::BoxSize.Z / Step));
 		double Sum = 0.0;
-		int32 Reads = 0;
 
-		for (double X = Step / 2.0; X < StageHaze::BoxSize.X; X += Step)
+		for (int32 X = 0; X < Reads.X; ++X)
 		{
-			for (double Y = Step / 2.0; Y < StageHaze::BoxSize.Y; Y += Step)
+			for (int32 Y = 0; Y < Reads.Y; ++Y)
 			{
-				for (double Z = Step / 2.0; Z < StageHaze::BoxSize.Z; Z += Step)
+				for (int32 Z = 0; Z < Reads.Z; ++Z)
 				{
-					Sum += HazeAt(Low + FVector(X, Y, Z));
-					++Reads;
+					Sum += HazeAt(First + Step * FVector(X, Y, Z));
 				}
 			}
 		}
 
-		return Sum / Reads;
+		return Sum / (Reads.X * Reads.Y * Reads.Z);
 	}
 
 	/**

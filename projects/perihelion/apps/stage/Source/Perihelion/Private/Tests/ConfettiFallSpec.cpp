@@ -310,9 +310,9 @@ void FConfettiFallSpec::Define()
 		int32 Rising = 0;
 		int32 Points = 0;
 
-		for (double X = -30.0; X <= 30.0; X += 3.0)
+		for (int32 X = -30; X <= 30; X += 3)
 		{
-			for (double Z = 0.0; Z <= 60.0; Z += 3.0)
+			for (int32 Z = 0; Z <= 60; Z += 3)
 			{
 				const FVector Air = ConfettiFall::AirAt(FVector(X, 12.0, Z), 25.0);
 				Squared += Air.SizeSquared();

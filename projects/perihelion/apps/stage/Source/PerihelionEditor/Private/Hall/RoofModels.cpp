@@ -379,8 +379,9 @@ namespace Perihelion::HallModels
 			Wall.Profile(Outline, FVector(OuterWall, 0.0, 0.0), FVector(OuterWall, DeckHeight, 0.0), FVector::XAxisVector, static_cast<int32>(ESurface::Liner));
 		}
 
-		for (double Height = RailSpacing; Height < DeckHeight; Height += RailSpacing)
+		for (int32 Rail = 1; Rail < FMath::CeilToInt32(DeckHeight / RailSpacing); ++Rail)
 		{
+			const double Height = RailSpacing * Rail;
 			Wall.Profile(HSection(0.1, 0.2, 0.006, 0.008), FVector(OuterWall - 0.1, Height, -Half), FVector(OuterWall - 0.1, Height, Half), FVector::XAxisVector, static_cast<int32>(ESurface::RoofSteel));
 		}
 

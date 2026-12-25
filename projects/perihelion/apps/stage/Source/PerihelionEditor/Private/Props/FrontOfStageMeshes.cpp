@@ -82,9 +82,9 @@ namespace Perihelion::FrontOfStageMeshes
 			{
 				TArray<FVector> Route;
 
-				for (double X = -40.0; X <= 40.0; X += 1.6)
+				for (int32 Point = 0; Point < 50; ++Point)
 				{
-					Route.Add(FVector(X, DeckTop + LoomRadius, FirstZ + Spacing * Loom + Wander.FRandRange(-0.012, 0.012)));
+					Route.Add(FVector(-40.0 + 1.6 * Point, DeckTop + LoomRadius, FirstZ + Spacing * Loom + Wander.FRandRange(-0.012, 0.012)));
 				}
 
 				Model.Cable(Route, LoomRadius, Loom == 2 ? Body : Matte);
@@ -92,8 +92,10 @@ namespace Perihelion::FrontOfStageMeshes
 
 			const double Width = 3.0 * Spacing + 2.0 * LoomRadius + 0.08;
 
-			for (double X = -38.4; X <= 38.4; X += 2.4)
+			for (int32 Tape = 0; Tape < 33; ++Tape)
 			{
+				const double X = -38.4 + 2.4 * Tape;
+
 				// Over the looms, then down to the deck at either end.
 				Model.Block(FVector(X, DeckTop + 2.0 * LoomRadius + 0.0005, FirstZ + 1.5 * Spacing), FVector(0.05, 0.001, Width - 0.06), 0.0004, Matte);
 
@@ -177,9 +179,9 @@ namespace Perihelion::FrontOfStageMeshes
 				Model.Block(FVector(0.0, DeckTop + 0.5 * Tier.Height, Tier.Z), FVector(Tier.Width, Tier.Height, 2.48), 0.028, Matte);
 				Model.Rod(FVector(-0.5 * Tier.Width, Top, Tier.Z + 1.236), FVector(0.5 * Tier.Width, Top, Tier.Z + 1.236), 0.019, Trim);
 
-				for (double X = -0.5 * Tier.Width; X <= 0.5 * Tier.Width; X += 1.98)
+				for (int32 Batten = 0; Batten <= FMath::FloorToInt32(Tier.Width / 1.98); ++Batten)
 				{
-					Model.Block(FVector(X, DeckTop + 0.5 * Tier.Height, Tier.Z + 1.245), FVector(0.034, Tier.Height, 0.025), 0.0, Body);
+					Model.Block(FVector(1.98 * Batten - 0.5 * Tier.Width, DeckTop + 0.5 * Tier.Height, Tier.Z + 1.245), FVector(0.034, Tier.Height, 0.025), 0.0, Body);
 				}
 			}
 		}

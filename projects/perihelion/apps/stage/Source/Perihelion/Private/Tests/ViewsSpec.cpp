@@ -255,9 +255,9 @@ void FViewsSpec::Define()
 				double Least = TNumericLimits<double>::Max();
 				double Most = -TNumericLimits<double>::Max();
 
-				for (double Seconds = Mark.Seconds - 1.0; Seconds <= Mark.Seconds + 1.0; Seconds += CraneStep)
+				for (int32 Frame = -60; Frame <= 60; ++Frame)
 				{
-					const FViewPose Pose = CraneAt(Seconds);
+					const FViewPose Pose = CraneAt(Mark.Seconds + CraneStep * Frame);
 					const double Turn = Pose.Yaw - FMath::RadiansToDegrees(FMath::Atan2(Pose.Position.X, Pose.Position.Z));
 					Least = FMath::Min(Least, Turn);
 					Most = FMath::Max(Most, Turn);
@@ -302,8 +302,9 @@ void FViewsSpec::Define()
 		});
 
 		It(TEXT("does not cut where the crane is flown, however long a frame takes, nor where the watcher turns, tilts or zooms"), [this]() {
-			for (double Seconds = 0.0; Seconds < 40.0; Seconds += 0.5)
+			for (int32 HalfSecond = 0; HalfSecond < 80; ++HalfSecond)
 			{
+				const double Seconds = 0.5 * HalfSecond;
 				TestFalse(FString::Printf(TEXT("The crane from %.1f s"), Seconds), Views::IsCut(Views::At(EPerihelionView::Crane, 0, Seconds, 1.0, 0.0, 0.0), Views::At(EPerihelionView::Crane, 0, Seconds + 0.5, 1.0, 0.0, 0.0)));
 			}
 

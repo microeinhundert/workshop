@@ -180,12 +180,15 @@ void TestEased(const TCHAR* const When, const FFastest& Fastest)
 }
 
 /**
- * Tests that a View stands so far open through a span of beats, stops.
+ * Tests that a View stands so far open through a span of whole bars given in beats, stops.
  */
 void TestHeld(const EPerihelionView View, const double FromBeat, const double ToBeat, const double Stops)
 {
-	for (double Beat = FromBeat; Beat <= ToBeat; Beat += 4.0)
+	using namespace Perihelion;
+
+	for (int32 Bar = 0; Bar <= FMath::RoundToInt32((ToBeat - FromBeat) / Score::BeatsPerBar); ++Bar)
 	{
+		const double Beat = FromBeat + Score::BeatsPerBar * Bar;
 		TestEqual(FString::Printf(TEXT("View %d at beat %.0f"), IndexOf(View), Beat), OpenAt(View, SecondsAt(Beat)), Stops, 0.02);
 	}
 }

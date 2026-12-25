@@ -126,13 +126,14 @@ void FHallMeshesSpec::Define()
 			double Lowest = TNumericLimits<double>::Max();
 			double Highest = 0.0;
 
-			for (double Z = -1.0; Z < 1.0; Z += 0.01)
+			// From a centimetre to the next, over two metres of the deck.
+			for (int32 Z = -100; Z < 100; ++Z)
 			{
 				double Distance = 0.0;
 				int32 Triangle = INDEX_NONE;
 				FVector3d Weights;
 
-				if (Tree.FindNearestHitTriangle(FRay3d(FVector(0.0, 3000.0, 100.0 * Z), FVector::YAxisVector), Distance, Triangle, Weights))
+				if (Tree.FindNearestHitTriangle(FRay3d(FVector(0.0, 3000.0, Z), FVector::YAxisVector), Distance, Triangle, Weights))
 				{
 					Lowest = FMath::Min(Lowest, 30.0 + Distance / 100.0);
 					Highest = FMath::Max(Highest, 30.0 + Distance / 100.0);
@@ -180,9 +181,9 @@ void FHallMeshesSpec::Define()
 			ModelAll();
 			constexpr double Unit = StageSpace::CentimetresPerMetre;
 
-			for (double Seconds = 0.0; Seconds < 90.0; Seconds += 5.0)
+			for (int32 Seconds = 0; Seconds < 90; Seconds += 5)
 			{
-				for (const FVector& Eye : Views::Places(Seconds < 60.0 ? 0 : 4, Seconds))
+				for (const FVector& Eye : Views::Places(Seconds < 60 ? 0 : 4, Seconds))
 				{
 					for (const HallLayout::FPiece& Piece : HallLayout::Pieces())
 					{

@@ -274,8 +274,9 @@ namespace Perihelion::RigLayout
 
 			for (const FFlownBatten& Batten : Battens)
 			{
-				for (double Cell = -3.5; Cell <= 3.5; Cell += 1.0)
+				for (int32 Head = 0; Head < 8; ++Head)
 				{
+					const double Cell = Head - 3.5;
 					const EFixtureGroup Group = static_cast<EFixtureGroup>(static_cast<int32>(EFixtureGroup::FlownFront) + Batten.Bank);
 					Add(Group, Cell, FVector(Cell * 1.09, -HangDrop, 0.0), Batten.Position, EMounting::Hung, ECarrier::FlownBatten, Batten.Index);
 				}

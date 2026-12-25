@@ -563,9 +563,9 @@ namespace
 		double Lux = 0.0;
 		int32 Faces = 0;
 
-		for (double Along = 14.0; Along <= 48.0; Along += 2.0)
+		for (int32 Along = 14; Along <= 48; Along += 2)
 		{
-			for (double Across = -26.0; Across <= 26.0; Across += 2.0)
+			for (int32 Across = -26; Across <= 26; Across += 2)
 			{
 				Lux += LightOnAFace(Frame, Across, Along);
 				++Faces;

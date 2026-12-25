@@ -228,17 +228,33 @@ namespace
 	 */
 	TArray<FVector> Over(const FVector& Low, const FVector& High)
 	{
+		constexpr double Apart = 0.25;
 		TArray<FVector> Places;
 
-		for (double X = Low.X; X <= High.X; X += 0.25)
+		for (int32 Column = 0; Column <= FMath::FloorToInt32((High.X - Low.X) / Apart); ++Column)
 		{
-			for (double Y = Low.Y; Y <= High.Y; Y += 0.25)
+			for (int32 Row = 0; Row <= FMath::FloorToInt32((High.Y - Low.Y) / Apart); ++Row)
 			{
-				Places.Add(FVector(X, Y, Low.Z));
+				Places.Add(Low + Apart * FVector(Column, Row, 0.0));
 			}
 		}
 
 		return Places;
+	}
+
+	/**
+	 * The beats from one to another, both included, a step apart.
+	 */
+	TArray<double> Beats(const double From, const double To, const double Step)
+	{
+		TArray<double> Taken;
+
+		for (int32 Index = 0; Index <= FMath::RoundToInt32((To - From) / Step); ++Index)
+		{
+			Taken.Add(From + Step * Index);
+		}
+
+		return Taken;
 	}
 }
 
@@ -261,7 +277,7 @@ void FKeyLightSpec::Define()
 				double Most = 0.0;
 
 				// Up to the act's last bar, over which the light crosses into the next one's.
-				for (double Beat = Act * Score::BeatsPerAct; Beat <= (Act + 1) * Score::BeatsPerAct - Score::BeatsPerBar; Beat += BeatStep)
+				for (const double Beat : Beats(Act * Score::BeatsPerAct, (Act + 1) * Score::BeatsPerAct - Score::BeatsPerBar, BeatStep))
 				{
 					const double Lux = KeyLux(Beat);
 					Least = FMath::Min(Least, Lux);
@@ -273,7 +289,7 @@ void FKeyLightSpec::Define()
 		});
 
 		It(TEXT("is lit by a key and a weaker fill from either side, from where a front truss hangs: 20 to 45 degrees up and 25 to 45 off to the side"), [this]() {
-			for (double Beat = 0.0; Beat <= 4.0 * Score::BeatsPerAct - Score::BeatsPerBar; Beat += 4.0)
+			for (const double Beat : Beats(0.0, 4 * Score::BeatsPerAct - Score::BeatsPerBar, Score::BeatsPerBar))
 			{
 				const TArray<FThrownLight> Keys = KeysOnTheFace(Beat);
 
@@ -294,7 +310,7 @@ void FKeyLightSpec::Define()
 		});
 
 		It(TEXT("keeps its light through the breath before the drop, when the rig sinks round it"), [this]() {
-			for (double Beat = 93.0; Beat < 96.0; Beat += BeatStep)
+			for (const double Beat : Beats(93.0, 95.5, BeatStep))
 			{
 				TestTrue(FString::Printf(TEXT("%.0f lx at beat %.1f"), KeyLux(Beat), Beat), KeyLux(Beat) >= FaceLux[2] * (1.0 - LuxTolerance));
 			}
@@ -303,7 +319,7 @@ void FKeyLightSpec::Define()
 
 	Describe(TEXT("The performer's back"), [this]() {
 		It(TEXT("is burnt by none of the gap columns through the build and its blade: they throw less on it than his key does on his face"), [this]() {
-			for (double Beat = 72.0; Beat <= 80.0; Beat += BeatStep)
+			for (const double Beat : Beats(72.0, 80.0, BeatStep))
 			{
 				const double Lux = BacklightLux(Beat);
 				TestTrue(FString::Printf(TEXT("%.0f lx at beat %.1f"), Lux, Beat), Lux <= FaceLux[2]);
@@ -331,7 +347,7 @@ void FKeyLightSpec::Define()
 			const double ScreensZ = VenueLayout::BoothBlockCentre.Z + VenueLayout::BoothBlockSize.Z / 2.0;
 			const TArray<FVector> Screens = Over(FVector(-4.4, VenueLayout::DeckTop, ScreensZ), FVector(4.4, VenueLayout::BoothDeskTop - 0.1, ScreensZ));
 
-			for (double Beat = 0.0; Beat <= 4.0 * Score::BeatsPerAct - Score::BeatsPerBar; Beat += 4.0)
+			for (const double Beat : Beats(0.0, 4 * Score::BeatsPerAct - Score::BeatsPerBar, Score::BeatsPerBar))
 			{
 				TestTrue(FString::Printf(TEXT("%.2f lx on the wall at beat %.0f"), KeySpill(Beat, Wall), Beat), KeySpill(Beat, Wall) <= Unlit);
 				TestTrue(FString::Printf(TEXT("%.2f lx on the booth's screens at beat %.0f"), KeySpill(Beat, Screens), Beat), KeySpill(Beat, Screens) <= Unlit);

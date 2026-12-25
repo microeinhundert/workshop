@@ -696,8 +696,9 @@ namespace Perihelion::HallModels
 			const double LeftTop = TierHeight + TierWallTop(Left);
 			const double RightTop = TierHeight + TierWallTop(Right);
 
-			for (double Low = 0.0; Low < RightTop; Low += Storey)
+			for (int32 Level = 0; Level < FMath::CeilToInt32(RightTop / Storey); ++Level)
 			{
+				const double Low = Storey * Level;
 				const double High = Low + Storey - Joint;
 
 				if (Low >= LeftTop)
@@ -721,9 +722,12 @@ namespace Perihelion::HallModels
 		}
 
 		// The wall toward the audience floor, and the one that closes the upper tier's rows behind it.
-		for (double Low = 0.0; Low < TierHeight - 0.65; Low += Storey)
+		const double InnerTop = TierHeight - 0.65;
+
+		for (int32 Level = 0; Level < FMath::CeilToInt32(InnerTop / Storey); ++Level)
 		{
-			const double High = FMath::Min(Low + Storey - Joint, TierHeight - 0.65);
+			const double Low = Storey * Level;
+			const double High = FMath::Min(Low + Storey - Joint, InnerTop);
 			Beside(FVector(Inner + Thickness / 2.0, (Low + High) / 2.0, (Front + StandStart) / 2.0), FVector(Thickness, High - Low, StandStart - Front), 0.008, ESurface::Concrete);
 		}
 
@@ -787,8 +791,9 @@ namespace Perihelion::HallModels
 
 		for (int32 Column = 0; Column < Across; ++Column)
 		{
-			for (double Low = 0.0; Low < Top; Low += Storey)
+			for (int32 Level = 0; Level < FMath::CeilToInt32(Top / Storey); ++Level)
 			{
+				const double Low = Storey * Level;
 				const double High = FMath::Min(Low + Storey - Joint, Top);
 				Core.Block(FVector(StandFront + (Column + 0.5) * Width, (Low + High) / 2.0, BackStandFront + Depth / 2.0), FVector(Width - Joint, High - Low, Depth), 0.01, static_cast<int32>(ESurface::Concrete));
 			}

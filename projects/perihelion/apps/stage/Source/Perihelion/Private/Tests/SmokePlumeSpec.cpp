@@ -502,11 +502,11 @@ void FSmokePlumeSpec::Define()
 				double Sum = 0.0;
 				int32 Count = 0;
 
-				for (double X = -30.0; X <= 30.0; X += 4.0)
+				for (int32 X = -30; X <= 30; X += 4)
 				{
-					for (double Y = 2.0; Y <= 10.0; Y += 2.0)
+					for (int32 Y = 2; Y <= 10; Y += 2)
 					{
-						for (double Z = -8.0; Z <= 6.0; Z += 2.0)
+						for (int32 Z = -8; Z <= 6; Z += 2)
 						{
 							Sum += SmokePlume::ExtinctionAt(Smoke, FVector(X, Y, Z));
 							++Count;
@@ -523,10 +523,10 @@ void FSmokePlumeSpec::Define()
 		});
 
 		It(TEXT("never puts the performer in more of it than people may stand in, a fifth of the light lost in a metre"), [this]() {
-			for (double Seconds = 30.0; Seconds < 90.0; Seconds += 1.0)
+			for (int32 Seconds = 30; Seconds < 90; ++Seconds)
 			{
 				const double Extinction = SmokePlume::ExtinctionAt(SmokePlume::SmokeIn(Score::FrameAt(Seconds).Show.Effects.Devices), PropsLayout::PerformerHead());
-				TestTrue(FString::Printf(TEXT("At %.0f s, %.3f a metre"), Seconds, Extinction), Extinction < 0.2);
+				TestTrue(FString::Printf(TEXT("At %d s, %.3f a metre"), Seconds, Extinction), Extinction < 0.2);
 			}
 		});
 	});
