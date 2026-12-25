@@ -177,7 +177,7 @@ _Avoid_: Controller, console, operator
 ### The desk
 
 **Desk**:
-The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its five channels are the **Show**'s state, the **Fixtures**, the trusses, the lasers and the **Strobes**.
+The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its channels are the **Show**'s state, the **Fixtures**, the trusses, the lasers, the **Strobes** and the **Pixel lines**.
 _Avoid_: Console, controller, mixer
 
 **Playback**:
@@ -231,6 +231,14 @@ _Avoid_: Chase (which goes from one lamp to the next), pulse, comet
 **Flicker limit**:
 How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
 _Avoid_: Safety mode, epilepsy filter
+
+**Flash warning**:
+What stands before the first **Show** of a session: it says that the lights flash and whom that can harm, offers **Softened flashes**, and holds the **Show** on its opening moment until the viewer answers.
+_Avoid_: Epilepsy warning, splash screen, disclaimer
+
+**Softened flash**:
+What the **Desk** gives in place of a **Flash** or an **Accent** where the viewer asked for none: light that swells and fades, a **Strobe**'s and a flashing **Shutter**'s at a twentieth of full. The rest of the **Show** stays as it is, and the **Stage** keeps the choice from one session to the next.
+_Avoid_: Safe mode, reduced motion, dimmed flash
 
 **Zoom**:
 The full angle of a **Fixture**'s beam: degrees, 5 to 55.

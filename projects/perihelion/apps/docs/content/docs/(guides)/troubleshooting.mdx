@@ -26,7 +26,9 @@ If a request worked yesterday, the Stage may have been updated: [check the API v
 
 ## The Show looks stuck
 
-Someone still holds values, or the transport is held. This gives everything back and plays on:
+**A warning stands in the window.** The Show waits for someone to [answer it](/docs/lights/flash-warning). Until then your strobes glow and do not flash.
+
+**No warning is there.** Someone still holds values, or the transport is held. This gives everything back and plays on:
 
 ```sh title="In projects/perihelion/apps/stage"
 npm run unreal:remote -- release

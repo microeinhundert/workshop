@@ -1,5 +1,6 @@
 import CRANE_CROWN from '#src/shared/assets/captures/crane-crown.webp';
 import FLAMES from '#src/shared/assets/captures/flames.webp';
+import FLASH_WARNING from '#src/shared/assets/captures/flash-warning.webp';
 import FLOOR_RISE from '#src/shared/assets/captures/floor-rise.webp';
 import FLOOR_TUNNELS from '#src/shared/assets/captures/floor-tunnels.webp';
 import FLOOR_WINGS from '#src/shared/assets/captures/floor-wings.webp';
@@ -36,6 +37,10 @@ export const CAPTURES = {
   flames: {
     alt: 'Ten columns of fire along the front of the Stage light the haze and the raised hands of the crowd in orange, before the LED wall and under two pale laser tunnels.',
     source: FLAMES,
+  },
+  'flash-warning': {
+    alt: 'A dark panel over the blurred Stage. It says that this Show has flashing lights and what they can do to people with photosensitive epilepsy, and holds a switch named Soften the flashes and a button named Start the Show.',
+    source: FLASH_WARNING,
   },
   'floor-rise': {
     alt: 'The Stage from the floor: blue and violet beams and thin green lasers round a dark ring on the LED wall, and the lit phones of the crowd before it.',

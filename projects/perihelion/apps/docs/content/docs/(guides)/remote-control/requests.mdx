@@ -3,7 +3,7 @@ title: Requests and answers
 description: The address, the routes and the form of a request, for any language that speaks HTTP.
 ---
 
-The Stage serves Unreal's Remote Control on your own Mac. You call one of its twelve functions with a `PUT` that carries JSON, and it answers with JSON.
+The Stage serves Unreal's Remote Control on your own Mac. You call one of its functions with a `PUT` that carries JSON, and it answers with JSON.
 
 | Server    | Address                  | Use it for                                                                            |
 | --------- | ------------------------ | ------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Send every call to `PUT /remote/object/call`, with this body:
 <include meta='title="Body"'>../../../../examples/requests/set-view.json</include>
 
 - `objectPath` names the Stage. It is the same in every request.
-- `functionName` is one of the twelve in the [API reference](/docs/reference/set-transport).
+- `functionName` is one of those in the [API reference](/docs/reference/set-transport).
 - `parameters` holds the command as `Command`. `GetState` and `GetApi` take an empty object.
 - `generateTransaction` belongs to the editor's undo. Send `false`.
 

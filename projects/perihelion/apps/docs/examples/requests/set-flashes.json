@@ -1,0 +1,11 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFlashes",
+  "parameters": {
+    "Command": {
+      "bAreSoftened": { "bAreSoftened": true },
+      "bIsWarningGiven": { "bIsWarningGiven": true }
+    }
+  },
+  "generateTransaction": false
+}

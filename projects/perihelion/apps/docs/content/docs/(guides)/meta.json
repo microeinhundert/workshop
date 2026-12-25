@@ -14,6 +14,7 @@
     "lights/strobes",
     "lights/pixel-lines",
     "lights/flicker-limit",
+    "lights/flash-warning",
     "lights/show",
     "lights/transport-and-views",
     "---Program the visuals---",

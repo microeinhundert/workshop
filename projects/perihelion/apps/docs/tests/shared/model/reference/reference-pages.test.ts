@@ -163,7 +163,7 @@ layer(PrintedCommandLine.layer, {
     });
   });
 
-  it.effect('prints for every number of the twelve functions the range its schema takes, asked of the schema at each end and past it', () => {
+  it.effect('prints for every number of every function the range its schema takes, asked of the schema at each end and past it', () => {
     return Effect.gen(function* () {
       const printedCommandLine = yield* PrintedCommandLine;
       const pages = yield* referencePages(printedCommandLine);

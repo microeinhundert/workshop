@@ -58,6 +58,8 @@ The failures an operation has are on the page [From TypeScript](<../../apps/docs
 
 `setShow`, `setFixtures`, `setStrobes` and `setPixelLines` answer a `StageAnswer`: `isFlickerLimited` says whether the stage's limit on flicker leaves out a flash of what it was asked for. The command is taken all the same.
 
+`setFlashes` softens the flashes and answers the stage's flash warning, each where it is given; `state` reads both back (`areFlashesSoftened`, `isFlashWarningGiven`).
+
 ### The version of the stage's API
 
 The client is built for one version, `STAGE_API_VERSION`, and takes no other, a higher one neither: the stage raises its version with every change a client would see, whether it adds, removes or renames, so no number says that a stage only adds to what the client knows.

@@ -43,6 +43,10 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'lights/heads',
     says: 'Program the moving heads',
   },
+  SetFlashes: {
+    page: 'lights/flash-warning',
+    says: 'Warn a viewer of the flashes',
+  },
   SetLasers: {
     page: 'lights/lasers',
     says: 'Program the lasers',

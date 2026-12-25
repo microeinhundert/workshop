@@ -175,7 +175,7 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
       client: StageState,
       wire: WireStageState,
     }),
-    description: 'Reads where the Show stands, the View, and where each channel’s values come from.',
+    description: 'Reads where the Show stands, the View, where each channel’s values come from, and how the Stage has the flashes.',
     name: 'GetState',
     operation: 'state',
     takes: Option.none(),

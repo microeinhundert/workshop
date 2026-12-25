@@ -148,6 +148,11 @@ const READING_ORDER: readonly string[] = [
   'MostFlashesASecond',
   'MostFlashesInFiveSeconds',
   'FlashesHeldBack',
+  // The viewer's choice, and the warning before it.
+  'bAreSoftened',
+  'bIsWarningGiven',
+  'bAreFlashesSoftened',
+  'bIsFlashWarningGiven',
   'Version',
   'WebSocketMessages',
 ];

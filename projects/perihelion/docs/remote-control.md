@@ -15,8 +15,8 @@ The game serves Remote Control only on the loopback address (ADR 0037), started 
 
 What reaches the stage (ADR 0037):
 
-- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own twelve functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
-- **Functions.** `Config/DefaultRemoteControl.ini` names the twelve one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
+- **Routes.** `GET /remote/info`, `PUT /remote/object/call` on the stage actor's own functions, and reads of the stage actor's state (`PUT /remote/object/property` with `READ_ACCESS` and one of `Seconds`, `View` and `ControlSource` as `propertyName`). Every other route (`/remote/batch`, the presets, `/remote/object/describe`, the search) answers 403, and so do a property write and a read of any other property or object.
+- **Functions.** `Config/DefaultRemoteControl.ini` names them one by one; an inherited function (`K2_DestroyActor`, `SetActorHiddenInGame`, `SetActorTickEnabled`) or a function of any other object answers 403. Console commands and Python stay off.
 - **Values.** A command with a field its struct does not have, an optional field as a bare value, a value of the wrong kind, an enumerator its enum does not name, a fraction for a whole number, a number that is not finite or one outside its field's range answers 403 with Remote Control's own `{"errorMessage": "<why>"}`, which starts with the field's path, and the path again as `field`, so a client need not read it out of the sentence: `{"errorMessage": "Command.Fixtures[3].Parameters.Pan is 400, outside -270 to 270.", "field": "Command.Fixtures[3].Parameters.Pan"}`. Nothing of a refused command is taken. No value is clamped: a value is in its range or refused; the moment (`SetTransport`'s `Seconds`), the watcher's turn (`SetView`'s `Yaw`) and the lasers' phases take any finite number and are wrapped into a loop or a circle.
   - **The field.** It is the path the stage reads: each name as the struct declares it, whatever case the request wrote (`Pan` for a request's `pan`), a colour's channel in capitals (`Command.Palette.Primary.R`), and a name the struct does not have as the request wrote it (`Command.Fixtures[0].Parameters.spin`). A parameter the function does not take is its own field (`Command is no parameter of GetState.`), and a `SetLasers` entry that names no projector is the entry (`Command.Lasers[1]`).
   - **No field.** A refused route, property request or function, and a body or `parameters` that is not an object, concern the request as a whole: their answer holds `errorMessage` alone.
@@ -121,6 +121,15 @@ One limit stands behind the desk (`Source/Perihelion/Private/Stage/FlickerLimit.
 
 No field, route or console variable lifts it.
 
+### SetFlashes
+
+The limit makes flashes rarer; this softens them for a viewer sensitive to them, and answers the warning that stands before the first Show of a session (the design sheet's decision 15). A field left out stays as it is.
+
+- **`bAreSoftened`** goes through the desk (`SoftenedLight.h`), after the Score and the Programmer and before the limit: a Strobe swells to 0.05 of full and fades, a Fixture whose Shutter flashes stands open at the same 0.05, and a Fixture or a pixel line asked to brighten by more than a tenth of its light in one step swells there by 0.2 of full a second. Nothing else of the frame changes.
+  - **Kept.** The stage writes the choice into its own settings file (`Saved/Config/MacEditor/GameUserSettings.ini`) when a command or the warning's switch changes it, and starts the next session with it.
+- **`bIsWarningGiven`** set to true takes the warning down and lets a show that waited for it play. Set to false it stops the show where it is and warns the next viewer. While it is false every flash is softened, whatever `bAreSoftened` says, so the state's `bAreFlashesSoftened` is the viewer's choice and not what the lights do then.
+- **A run nobody watches** (agent mode, the Automation tests, a run without a window) gives no warning, and neither reads nor writes the kept choice, so a capture shows the same picture whatever the last viewer chose.
+
 ### GetState
 
 `Tempo`, `Beat` and `Act` are the programmed clock's where it is programmed, and the transport's otherwise: the tempo is then 128 times the rate.
@@ -149,6 +158,8 @@ They read the C++ itself rather than data the engine writes out (#2488): CI runs
 ## Command line
 
 A run holds a View and moment from the start, so a capture shows the same picture every time: `-PerihelionView=<View>` (its name, or in kebab case, `in-crowd`), `-PerihelionTime=<seconds>` and `-PerihelionPaused`. A value the stage cannot read is logged (`LogPerihelionStage`) and ignored.
+
+Three switches are about the flashes: `-PerihelionSoftFlashes` softens them for the run alone (`unreal:capture -- --soft-flashes`), `-PerihelionWarned` starts the show without the warning (`unreal:game -- --warned`), and `-PerihelionWarning=start` or `=choice` shows the warning in a run that would give none, opened on its button or on its switch (`unreal:capture -- --warning start`).
 
 `-PerihelionPaused` is a capture's hold, not a desk's: it freezes the moment with every device in it (`FDesk::Freeze`), so a strobe stands at its phase at that moment and a gobo and the animation wheel at the angle they reach there, however long the engine takes to load before the frame is written; a command lands the heads as a jump to the moment would, and `SetTransport` ends the freeze.
 

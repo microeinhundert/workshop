@@ -13,6 +13,7 @@ import { laserFan } from '#examples/client/laser-fan.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
 import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
+import { softenTheFlashes } from '#examples/client/soften-the-flashes.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
 
 /**
@@ -146,6 +147,10 @@ const TABS = [
   {
     example: Effect.asVoid(runAlongTheRoof),
     file: 'lights/run-along-the-roof.json',
+  },
+  {
+    example: softenTheFlashes,
+    file: 'lights/soften-the-flashes.json',
   },
   {
     example: Effect.asVoid(readTheStage),
