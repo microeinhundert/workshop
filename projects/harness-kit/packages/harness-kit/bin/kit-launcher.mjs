@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import nodeModule from 'node:module';
 import { inspect } from 'node:util';
 
@@ -6,8 +6,13 @@ import { inspect } from 'node:util';
  * The launcher of a kit's command, which each kit's `bin/` holds a byte copy of beside its stand-in
  * (`bin/<kit>.mjs`): the package manager links the stand-in when the package is installed, before `dist/` is built, so
  * the launcher cannot come from a build, and a published install holds no kit-foundation to import it from. The
- * repository's `kit-launchers` Check fails on a copy that differs from this file. It imports only Node builtins, so it
- * runs on whatever Node starts it, and the bin then checks the platform and Node version itself.
+ * repository's `kit-launchers` Check fails on a copy that differs from this file. It imports only Node builtins, and
+ * uses only what Node 16 has already until it knows that Node is new enough, so it runs on any Node the kit may meet.
+ *
+ * On a Node older than the kit needs, a built bundle still answers, since the bin checks the platform and the Node
+ * version before it loads anything else and knows how each of its commands reports them (a hook call must not block).
+ * Where the launcher would run the source or report a missing build instead, it says itself that Node is too old: an
+ * old Node cannot run the source, and a build would not help it.
  *
  * It loads the bundled bin, `dist/cli.mjs` beside the copy's `bin/`, which reads the arguments and sets the exit code.
  * Where the bundle is missing or cannot be loaded (a build stopped half-way), it runs the bin's source,
@@ -26,6 +31,11 @@ const bundle = new URL('../dist/cli.mjs', import.meta.url);
  * `dist/` alone.
  */
 const source = new URL('../src/app/bin.ts', import.meta.url);
+
+/**
+ * The kit's manifest, which every install holds: the stand-in's import of the launcher resolves through it.
+ */
+const manifest = new URL('../package.json', import.meta.url);
 
 /**
  * The export condition under which a kit's manifest maps each of its entries to its source, so a configuration that
@@ -83,6 +93,41 @@ const loadFailureText = (cause) => {
 };
 
 /**
+ * The oldest major version of Node the kit runs on, as the `engines.node` of its manifest says (`>=26.0.0`), which the
+ * bin's own check is held to; `NaN` where the manifest names none, which no version is older than.
+ *
+ * @returns {number} The major version.
+ */
+const neededNodeMajor = () => {
+  const named = /"engines"\s*:\s*\{[^}]*"node"\s*:\s*"\D*(\d+)/u.exec(readFileSync(manifest, 'utf8'));
+
+  return Number(named?.[1]);
+};
+
+/**
+ * Reports that the kit cannot run where the Node that runs the launcher is too old for it, on one line that names the
+ * version the kit needs, the one it found and how to get the right one. The bin says the same of a Node too old for it
+ * (`src/app/supported-environment.ts` of kit-foundation), which this file cannot import.
+ *
+ * @param {KitLaunch} kit - The kit.
+ * @returns {boolean} Whether that Node is too old, so nothing of the kit may run.
+ */
+const reportsOldNode = (kit) => {
+  const found = globalThis.process.versions.node;
+  const needed = neededNodeMajor();
+  const isTooOld = Number(found.split('.')[0]) < needed;
+
+  if (isTooOld) {
+    reportNotRunnable(
+      kit,
+      `${kit.name} cannot run here: it needs Node.js ${needed} or newer, and found Node.js ${found}. To fix it, quit the app that ran this command and open it again, or start the app or the command from a shell whose \`node -v\` says ${needed} or newer.\n`,
+    );
+  }
+
+  return isTooOld;
+};
+
+/**
  * Runs the bin from its source, resolving the kit's own entries to their sources too: Node strips the types, which
  * costs a few hundred milliseconds per run against the bundle.
  *
@@ -109,7 +154,8 @@ const runSource = (kit) => {
 
 /**
  * Runs the bin from its source where that is there, after saying on standard error why the bundle is not used, and
- * otherwise reports that the kit cannot run.
+ * otherwise reports that the kit cannot run: for a Node too old for it, which neither the source nor a build would run
+ * on, or for the bundle.
  *
  * @param {KitLaunch} kit - The kit.
  * @param {string} problem - What is wrong with the bundle.
@@ -117,6 +163,10 @@ const runSource = (kit) => {
  * @returns {Promise<unknown>} Settles once the source has run or the report is written.
  */
 const fallBack = (kit, problem, fix) => {
+  if (reportsOldNode(kit)) {
+    return Promise.resolve();
+  }
+
   if (!existsSync(source)) {
     reportNotRunnable(kit, `${kit.name} cannot run: ${problem}.\nFix: ${fix}\n`);
 
@@ -130,13 +180,17 @@ const fallBack = (kit, problem, fix) => {
 
 /**
  * Starts the kit's command: the source where `MICROEINHUNDERT_SOURCE=true` asks for it, else the bundle, else the
- * source with a note, else a report and the kit's failure code.
+ * source with a note, else a report and the kit's failure code. The source is only run on a Node the kit runs on.
  *
  * @param {KitLaunch} kit - The kit.
  * @returns {Promise<unknown>} Settles once the command has loaded, or its failure to is reported.
  */
 export const launchKit = (kit) => {
   if (globalThis.process.env[SOURCE_VARIABLE] === 'true') {
+    if (reportsOldNode(kit)) {
+      return Promise.resolve();
+    }
+
     if (existsSync(source)) {
       return runSource(kit);
     }
