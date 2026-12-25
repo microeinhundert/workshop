@@ -89,6 +89,10 @@ wait_for_check() {
       verdict
     fi
     if ! kill -0 "$(cat "$pid_file")" 2> /dev/null; then
+      # The check may have written its status and ended since the test above.
+      if [ -f "$status_file" ]; then
+        verdict
+      fi
       echo "check:agent: the check (pid $(cat "$pid_file")) ended without a status, so it was killed. Its log: $log" >&2
       tail -n 20 "$log" >&2
       exit 1
