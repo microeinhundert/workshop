@@ -42,7 +42,7 @@ PointerAlignment: Left
 RawStringFormats:
   - Language: Cpp
     Delimiters: [hlsl]
-ReflowComments: false
+ReflowComments: IndentOnly
 SortIncludes: CaseSensitive
 TabWidth: 4
 UseTab: ForContinuationAndIndentation

@@ -88,6 +88,26 @@ layer(NodeServices.layer, {
     }).pipe(hermeticGit);
   });
 
+  it.effect('moves every line of a block comment with the declaration below it, into a namespace and out of one', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* projectWith({
+        [BEATS]: 'namespace\n{\n/**\n * The beats of a bar,\n * counted.\n */\nint32 Beats();\n}\n',
+        'Source/Perihelion/Public/Beats.h': '\t/**\n\t * The beats of a bar,\n\t * counted.\n\t */\n\tint32 Beats();\n',
+      });
+
+      yield* writeSources(root);
+
+      const nested = yield* fileSystem.readFileString(path.join(root, BEATS));
+      const outer = yield* fileSystem.readFileString(path.join(root, 'Source/Perihelion/Public/Beats.h'));
+
+      assert.strictEqual(nested, 'namespace\n{\n\t/**\n\t * The beats of a bar,\n\t * counted.\n\t */\n\tint32 Beats();\n}\n');
+      assert.strictEqual(outer, '/**\n * The beats of a bar,\n * counted.\n */\nint32 Beats();\n');
+    }).pipe(hermeticGit);
+  });
+
   it.effect('fails with SourceUnformattable, naming the file, where clang-format refuses the style', () => {
     return Effect.gen(function* () {
       const root = yield* projectOf({
