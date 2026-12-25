@@ -225,9 +225,9 @@ namespace Perihelion::HallLayout
 		}
 
 		/**
-		 * Where a row begins behind the front of the fascia.
+		 * Where a row of any stand begins behind the front of the fascia.
 		 */
-		constexpr double Front(const int32 Row) const
+		static constexpr double Front(const int32 Row)
 		{
 			return FirstRow + RowDepth * Row;
 		}
@@ -397,7 +397,7 @@ namespace Perihelion::HallLayout
 	/**
 	 * Where that batten hangs in the upper tier's bay: under the rows over the mouth, behind the wall that guards them.
 	 */
-	inline const FVector VomitoryLightPlace(UpperTier.Front(VomitoryEndRow) + 1.1, UpperTier.Floor(VomitoryEndRow) - 0.24, 0.0);
+	inline const FVector VomitoryLightPlace(FStand::Front(VomitoryEndRow) + 1.1, UpperTier.Floor(VomitoryEndRow) - 0.24, 0.0);
 
 	/**
 	 * How deep, how wide and how high the piece of concourse behind an open door is.

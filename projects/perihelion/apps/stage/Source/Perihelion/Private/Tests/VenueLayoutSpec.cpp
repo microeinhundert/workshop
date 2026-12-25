@@ -31,7 +31,7 @@ static constexpr double HeadHeight = 2.5;
 /**
  * The trusses a kind of carrier holds.
  */
-int32 TrussesOn(const Perihelion::ECarrier Carrier) const
+static int32 TrussesOn(const Perihelion::ECarrier Carrier)
 {
 	return Perihelion::VenueLayout::Trusses()
 		.FilterByPredicate([Carrier](const Perihelion::VenueLayout::FTruss& Truss) {
@@ -42,7 +42,7 @@ int32 TrussesOn(const Perihelion::ECarrier Carrier) const
 /**
  * The trusses of a length, to a millimetre.
  */
-int32 TrussesOfLength(const double Length) const
+static int32 TrussesOfLength(const double Length)
 {
 	return Perihelion::VenueLayout::Trusses()
 		.FilterByPredicate([Length](const Perihelion::VenueLayout::FTruss& Truss) {

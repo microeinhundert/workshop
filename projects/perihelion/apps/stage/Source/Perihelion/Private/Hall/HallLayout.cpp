@@ -587,7 +587,7 @@ namespace Perihelion::HallLayout
 
 				for (int32 Row = 0; Row < Stand.Rows; ++Row)
 				{
-					const FVector Foot(Stand.Front(Row) + RowDepth, Stand.Floor(Row), 0.0);
+					const FVector Foot(FStand::Front(Row) + RowDepth, Stand.Floor(Row), 0.0);
 
 					if (Row < FirstParted || Row >= EndParted)
 					{
@@ -667,7 +667,7 @@ namespace Perihelion::HallLayout
 					// The portal's lid lies in the place of the first two rows.
 					for (int32 Row = bHasPortal ? 2 : 0; Row < Balcony.Rows; ++Row)
 					{
-						Seats.Places.Add(FTransform(FVector(Balcony.Front(Row) + RowDepth, Balcony.Floor(Row), 0.0)) * Frame);
+						Seats.Places.Add(FTransform(FVector(FStand::Front(Row) + RowDepth, Balcony.Floor(Row), 0.0)) * Frame);
 					}
 
 					if (Holds(BackDoorBays, Bay))
@@ -1065,7 +1065,7 @@ namespace Perihelion::HallLayout
 					}
 
 					// Over a vomitory, on the wall that guards the row above its mouth.
-					const FVector OverMouth(UpperTier.Front(VomitoryEndRow) - 0.1 - ExitSignDepth, UpperTier.Floor(VomitoryEndRow) + 0.3, 0.0);
+					const FVector OverMouth(FStand::Front(VomitoryEndRow) - 0.1 - ExitSignDepth, UpperTier.Floor(VomitoryEndRow) + 0.3, 0.0);
 					Signs.Add(FTransform(Inward, OverMouth) * BayFrame(Run, LevelHeight(SideBalconies), Bay));
 				}
 			}

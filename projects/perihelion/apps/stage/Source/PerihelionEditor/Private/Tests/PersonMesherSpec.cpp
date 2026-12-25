@@ -90,7 +90,7 @@ static int32 Differing(const UE::Geometry::FDynamicMesh3& First, const UE::Geome
 /**
  * How much of each vertex of a mesh the arms' bones hold, 0 to 1.
  */
-TArray<double> SharesOfArms(const UE::Geometry::FDynamicMesh3& Mesh)
+static TArray<double> SharesOfArms(const UE::Geometry::FDynamicMesh3& Mesh)
 {
 	const FReferenceSkeleton Bones = Perihelion::CrowdCast::Bones().StealValue();
 	const UE::Geometry::FDynamicMeshVertexSkinWeightsAttribute& Weights = *Mesh.Attributes()->GetSkinWeightsAttribute(TEXT("Default"));

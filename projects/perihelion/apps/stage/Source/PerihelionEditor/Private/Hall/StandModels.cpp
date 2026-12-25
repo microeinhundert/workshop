@@ -84,32 +84,32 @@ namespace Perihelion::HallModels
 		 */
 		TArray<FVector2D> Terraces(const FStand& Stand, const int32 First, const int32 End, const bool bHasWalkway, const bool bHasRiser)
 		{
-			const double Last = bHasWalkway ? Stand.Back() : Stand.Front(End);
+			const double Last = bHasWalkway ? Stand.Back() : FStand::Front(End);
 			TArray<FVector2D> Outline;
 
 			for (int32 Row = First; Row < End; ++Row)
 			{
-				const double Rear = Row + 1 == End ? Last : Stand.Front(Row + 1);
-				Outline.Append({FVector2D(Stand.Front(Row), Stand.Floor(Row)), FVector2D(Rear, Stand.Floor(Row))});
+				const double Rear = Row + 1 == End ? Last : FStand::Front(Row + 1);
+				Outline.Append({FVector2D(FStand::Front(Row), Stand.Floor(Row)), FVector2D(Rear, Stand.Floor(Row))});
 			}
 
 			for (int32 Row = End - 1; Row >= First; --Row)
 			{
 				const double Under = Stand.Floor(Row) - TerraceThickness;
-				const double Rear = Row + 1 == End ? Last : Stand.Front(Row + 1) + TerraceThickness;
+				const double Rear = Row + 1 == End ? Last : FStand::Front(Row + 1) + TerraceThickness;
 
 				if (Row > First)
 				{
-					Outline.Append({FVector2D(Rear, Under), FVector2D(Stand.Front(Row) + TerraceThickness, Under)});
+					Outline.Append({FVector2D(Rear, Under), FVector2D(FStand::Front(Row) + TerraceThickness, Under)});
 					continue;
 				}
 
 				const double Foot = bHasRiser ? Under - Stand.RowRise : Under;
-				Outline.Append({FVector2D(Rear, Under), FVector2D(Stand.Front(Row) + (bHasRiser ? TerraceThickness : 0.0), Under)});
+				Outline.Append({FVector2D(Rear, Under), FVector2D(FStand::Front(Row) + (bHasRiser ? TerraceThickness : 0.0), Under)});
 
 				if (bHasRiser)
 				{
-					Outline.Append({FVector2D(Stand.Front(Row) + TerraceThickness, Foot), FVector2D(Stand.Front(Row), Foot)});
+					Outline.Append({FVector2D(FStand::Front(Row) + TerraceThickness, Foot), FVector2D(FStand::Front(Row), Foot)});
 				}
 			}
 
@@ -137,7 +137,7 @@ namespace Perihelion::HallModels
 		 */
 		FVector StepLens(const FStand& Stand, const int32 Row, const double Middle)
 		{
-			return FVector(Stand.Front(Row), Stand.Floor(Row) - 0.03, Middle);
+			return FVector(FStand::Front(Row), Stand.Floor(Row) - 0.03, Middle);
 		}
 
 		/**
@@ -148,7 +148,7 @@ namespace Perihelion::HallModels
 			constexpr double Width = 0.35;
 			const double Low = Stand.Floor(0) - TerraceThickness;
 			const double High = Stand.Floor(Stand.Rows - 1) - TerraceThickness;
-			const TArray<FVector2D> Outline = {{FirstRow, Low - 0.32}, {Stand.Front(Stand.Rows) + 0.2, High - Depth}, {Stand.Back(), High - Depth}, {Stand.Back(), High}, {Stand.Front(Stand.Rows), High}, {FirstRow, Low}};
+			const TArray<FVector2D> Outline = {{FirstRow, Low - 0.32}, {FStand::Front(Stand.Rows) + 0.2, High - Depth}, {Stand.Back(), High - Depth}, {Stand.Back(), High}, {FStand::Front(Stand.Rows), High}, {FirstRow, Low}};
 
 			for (const double Middle : {-0.62 * HalfBay, 0.62 * HalfBay})
 			{
@@ -171,7 +171,7 @@ namespace Perihelion::HallModels
 
 				for (int32 Row = First; Row < End; ++Row)
 				{
-					Bar(Model, FVector(Stand.Front(Row) + Nosing / 2.0, Stand.Floor(Row) + 0.002, Middle), FVector(Nosing, 0.008, Half), ESurface::Zinc);
+					Bar(Model, FVector(FStand::Front(Row) + Nosing / 2.0, Stand.Floor(Row) + 0.002, Middle), FVector(Nosing, 0.008, Half), ESurface::Zinc);
 
 					if (Row > 0)
 					{
@@ -180,9 +180,9 @@ namespace Perihelion::HallModels
 
 					for (int32 Step = 1; Row + 1 < End && Step < Stand.StepsPerRow; ++Step)
 					{
-						const double Front = Stand.Front(Row + 1) - RowDepth * (Stand.StepsPerRow - Step) / Stand.StepsPerRow;
+						const double Front = FStand::Front(Row + 1) - RowDepth * (Stand.StepsPerRow - Step) / Stand.StepsPerRow;
 						const double Rise = Stand.RowRise * Step / Stand.StepsPerRow;
-						const double Rear = Stand.Front(Row + 1);
+						const double Rear = FStand::Front(Row + 1);
 						Bar(Model, FVector((Front + Rear) / 2.0, Stand.Floor(Row) + Rise / 2.0, Middle), FVector(Rear - Front, Rise, Half), ESurface::Terrace);
 						Bar(Model, FVector(Front + Nosing / 2.0, Stand.Floor(Row) + Rise + 0.002, Middle), FVector(Nosing, 0.008, Half), ESurface::Zinc);
 					}
@@ -539,8 +539,8 @@ namespace Perihelion::HallModels
 		{
 			const double Mouth = ExitWidth / 2.0 + MouthWall;
 			const double Floor = Tier.Floor(VomitoryFirstRow);
-			const double Front = Tier.Front(VomitoryFirstRow);
-			const double Over = Tier.Front(VomitoryEndRow);
+			const double Front = FStand::Front(VomitoryFirstRow);
+			const double Over = FStand::Front(VomitoryEndRow);
 			const double Head = Tier.Floor(VomitoryEndRow) - TerraceThickness;
 			const double Rear = Over + 3.0;
 			Run(Bay, Terraces(Tier, 0, VomitoryFirstRow, false, false), -HalfBay, HalfBay, ESurface::Terrace);
@@ -573,8 +573,8 @@ namespace Perihelion::HallModels
 		// it.
 		for (int32 Row = 1; Row + 1 < Tier.Rows; Row += 2)
 		{
-			const FVector Foot(Tier.Front(Row) + 0.15, Tier.Floor(Row), HalfBay);
-			const FVector Head(Tier.Front(Row + 1) + 0.15, Tier.Floor(Row + 1), HalfBay);
+			const FVector Foot(FStand::Front(Row) + 0.15, Tier.Floor(Row), HalfBay);
+			const FVector Head(FStand::Front(Row + 1) + 0.15, Tier.Floor(Row + 1), HalfBay);
 			const FVector Up(0.0, 0.95, 0.0);
 
 			for (const FVector& Post : {Foot, Head})
@@ -736,7 +736,7 @@ namespace Perihelion::HallModels
 
 		// Its edge stands behind the fascias' panels, not in their plane.
 		constexpr double Edge = 0.06;
-		Across({{Edge, 3.35}, {Outer, 3.35}, {Outer, TierHeight + TierWallTop(Outer)}, {UpperTier.Front(UpperTier.Rows), TierHeight + TierWallTop(Outer)}, {Edge, TierHeight + TierWallTop(Edge)}}, StandStart - 0.2, StandStart, ESurface::Concrete);
+		Across({{Edge, 3.35}, {Outer, 3.35}, {Outer, TierHeight + TierWallTop(Outer)}, {FStand::Front(UpperTier.Rows), TierHeight + TierWallTop(Outer)}, {Edge, TierHeight + TierWallTop(Edge)}}, StandStart - 0.2, StandStart, ESurface::Concrete);
 
 		for (int32 Column = 0; Column < Columns; ++Column)
 		{
@@ -758,7 +758,7 @@ namespace Perihelion::HallModels
 		for (const double Z : {Front + Thickness / 2.0, StandStart - 0.1})
 		{
 			const FVector Foot(Side * (StandFront + (Z < 7.0 ? Inner : 0.0)), TierHeight + TierWallTop(Z < 7.0 ? Inner : 0.0) + 0.03, Z);
-			const FVector Head(Side * (StandFront + UpperTier.Front(UpperTier.Rows)), TierHeight + TierWallTop(Outer) + 0.03, Z);
+			const FVector Head(Side * (StandFront + FStand::Front(UpperTier.Rows)), TierHeight + TierWallTop(Outer) + 0.03, Z);
 			Tube(Tower, Foot, Head, 0.03, ESurface::Zinc);
 			Tower.Rod(Head, FVector(Side * (StandFront + Outer), Head.Y, Z), 0.03, static_cast<int32>(ESurface::Zinc));
 		}

@@ -88,7 +88,7 @@ namespace Perihelion
 		 * The asset of a class at a package path: the run's own, else the one saved under `Content/`; null where there
 		 * is neither.
 		 */
-		UObject* FindOfClass(const FString& PackageName, UClass& Class);
+		static UObject* FindOfClass(const FString& PackageName, UClass& Class);
 
 		/**
 		 * The material or material instance named as `StageAssets` names it, found as `Find` finds an asset.
@@ -172,7 +172,7 @@ namespace Perihelion
 		 * Creates a package at a path, giving it a GUID its path derives; an asset of the same name an earlier `Find`
 		 * loaded gives way to the new one.
 		 */
-		UPackage& CreateAssetPackage(const FString& PackageName);
+		static UPackage& CreateAssetPackage(const FString& PackageName);
 
 		/**
 		 * Saves an asset's package to its file under `Content/`, replacing the earlier run's.
