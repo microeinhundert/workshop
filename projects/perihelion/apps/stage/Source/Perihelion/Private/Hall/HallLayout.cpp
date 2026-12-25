@@ -557,31 +557,95 @@ namespace Perihelion::HallLayout
 		}
 
 		/**
-		 * The stands: their bays, the walls behind and under them, their seats and what closes their ends.
+		 * The stands' bays with what stands in them and behind them, gathered bay by bay.
 		 */
-		void AddStands(TArray<FPiece>& Pieces)
+		struct FStandPieces
 		{
+			/**
+			 * The balconies' bays.
+			 */
 			FPiece Balconies{.Name = StageAssets::BalconyBayMesh, .Mesh = StageAssets::BalconyBayMesh};
+
+			/**
+			 * The bays a portal opens in.
+			 */
 			FPiece Portals{.Name = StageAssets::PortalBayMesh, .Mesh = StageAssets::PortalBayMesh};
+
+			/**
+			 * The walls behind the balconies.
+			 */
 			FPiece Walls{.Name = StageAssets::BalconyWallMesh, .Mesh = StageAssets::BalconyWallMesh};
+
+			/**
+			 * The walls behind a run's highest balcony, up to what lies over it.
+			 */
 			FPiece TallWalls{.Name = StageAssets::BalconyTallWallMesh, .Mesh = StageAssets::BalconyTallWallMesh};
+
+			/**
+			 * The upper tier's bays.
+			 */
 			FPiece Tiers{.Name = StageAssets::UpperTierBayMesh, .Mesh = StageAssets::UpperTierBayMesh};
+
+			/**
+			 * The upper tier's bays a vomitory opens in.
+			 */
 			FPiece Vomitories{.Name = StageAssets::VomitoryBayMesh, .Mesh = StageAssets::VomitoryBayMesh};
+
+			/**
+			 * The walls under the stands.
+			 */
 			FPiece FloorWalls{.Name = StageAssets::FloorWallBayMesh, .Mesh = StageAssets::FloorWallBayMesh};
+
+			/**
+			 * The walls under the stands with an exit from the level floor.
+			 */
 			FPiece ExitWalls{.Name = StageAssets::FloorExitBayMesh, .Mesh = StageAssets::FloorExitBayMesh};
+
+			/**
+			 * The walls under the stands with an exit from the raked floor.
+			 */
 			FPiece RaisedExitWalls{.Name = StageAssets::RaisedExitBayMesh, .Mesh = StageAssets::RaisedExitBayMesh};
+
+			/**
+			 * The whole rows of seats.
+			 */
 			FPiece Seats{.Name = StageAssets::SeatRowMesh, .Mesh = StageAssets::SeatRowMesh, .bBouncesLight = false};
+
+			/**
+			 * The rows beside an opening.
+			 */
 			FPiece ShortSeats{.Name = StageAssets::ShortSeatRowMesh, .Mesh = StageAssets::ShortSeatRowMesh, .bBouncesLight = false};
+
+			/**
+			 * The exits' doors.
+			 */
 			FPiece ExitDoors{.Name = StageAssets::ExitDoorMesh, .Mesh = StageAssets::ExitDoorMesh};
+
+			/**
+			 * The portals' doors.
+			 */
 			FPiece PortalDoors{.Name = StageAssets::PortalDoorMesh, .Mesh = StageAssets::PortalDoorMesh};
+
+			/**
+			 * The closed doors behind the balconies.
+			 */
 			FPiece Doors{.Name = StageAssets::BalconyDoorMesh, .Mesh = StageAssets::BalconyDoorMesh};
+
+			/**
+			 * The walls round an open door.
+			 */
 			FPiece DoorwayWalls{.Name = StageAssets::DoorwayWallMesh, .Mesh = StageAssets::DoorwayWallMesh};
+
+			/**
+			 * The walls round an open door behind a run's highest balcony.
+			 */
 			FPiece TallDoorwayWalls{.Name = StageAssets::TallDoorwayWallMesh, .Mesh = StageAssets::TallDoorwayWallMesh};
 
 			/**
 			 * Seats a bay row by row: whole rows, and two short ones where a vomitory takes a row's middle.
 			 */
-			const auto Seat = [&Seats, &ShortSeats](const FTransform& Bay, const FStand& Stand, const int32 FirstParted, const int32 EndParted) {
+			void Seat(const FTransform& Bay, const FStand& Stand, const int32 FirstParted, const int32 EndParted)
+			{
 				// A short row fills what is left between an opening's wall and the aisle.
 				constexpr double ShortRowOffset = 2.4;
 
@@ -600,18 +664,94 @@ namespace Perihelion::HallLayout
 						ShortSeats.Places.Add(FTransform(Foot + FVector(0.0, 0.0, Side * ShortRowOffset)) * Bay);
 					}
 				}
-			};
+			}
 
 			/**
-			 * Whether the door behind a bay of a balcony stands open.
+			 * Adds a bay of a side run's balcony with its seats, the wall behind it and its door, open or closed.
 			 */
-			const auto IsOpen = [](const FTransform& Bay) {
-				const FVector Threshold = Doorway(Bay).GetTranslation();
-
-				return OpenDoors().ContainsByPredicate([&Threshold](const FTransform& Door) {
+			void AddSideBalcony(const ERun Run, const int32 Level, const int32 Bay)
+			{
+				const FTransform Frame = BayFrame(Run, LevelHeight(Level), Bay);
+				const FVector Threshold = Doorway(Frame).GetTranslation();
+				const bool bIsDoorOpen = OpenDoors().ContainsByPredicate([&Threshold](const FTransform& Door) {
 					return Door.GetTranslation().Equals(Threshold, 0.01);
 				});
-			};
+				Balconies.Places.Add(Frame);
+				Seat(Frame, Balcony, 0, 0);
+
+				if (bIsDoorOpen)
+				{
+					(Level == 0 ? DoorwayWalls : TallDoorwayWalls).Places.Add(Frame);
+
+					return;
+				}
+
+				(Level == 0 ? Walls : TallWalls).Places.Add(Frame);
+
+				if (Holds(DoorBays, Bay))
+				{
+					Doors.Places.Add(Doorway(Frame));
+				}
+			}
+
+			/**
+			 * Adds a bay of a side run's upper tier with its seats, and the wall under the run with its exit.
+			 */
+			void AddSideTier(const ERun Run, const int32 Bay)
+			{
+				const FTransform Tier = BayFrame(Run, LevelHeight(SideBalconies), Bay);
+				const bool bHasVomitory = Holds(DoorBays, Bay);
+				(bHasVomitory ? Vomitories : Tiers).Places.Add(Tier);
+				Seat(Tier, UpperTier, bHasVomitory ? VomitoryFirstRow : 0, bHasVomitory ? VomitoryEndRow : 0);
+
+				const FTransform Ground = BayFrame(Run, 0.0, Bay);
+
+				if (Bay >= SideExitBays)
+				{
+					FloorWalls.Places.Add(Ground);
+
+					return;
+				}
+
+				(SideThreshold(Bay) > 0.0 ? RaisedExitWalls : ExitWalls).Places.Add(Ground);
+				ExitDoors.Places.Add(FTransform(FVector(FloorWall - StandFront, SideThreshold(Bay), 0.0)) * Ground);
+			}
+
+			/**
+			 * Adds a bay of the back run's balcony with its seats, the wall behind it, its door and its portal.
+			 */
+			void AddBackBalcony(const int32 Level, const int32 Bay)
+			{
+				const FTransform Frame = BayFrame(ERun::Back, LevelHeight(Level), Bay);
+				const bool bHasPortal = Level == 0 && Holds(PortalBays, Bay);
+				(bHasPortal ? Portals : Balconies).Places.Add(Frame);
+				(Level + 1 == VenueLayout::BalconyCount ? TallWalls : Walls).Places.Add(Frame);
+
+				// The portal's lid lies in the place of the first two rows.
+				for (int32 Row = bHasPortal ? 2 : 0; Row < Balcony.Rows; ++Row)
+				{
+					Seats.Places.Add(FTransform(FVector(FStand::Front(Row) + RowDepth, Balcony.Floor(Row), 0.0)) * Frame);
+				}
+
+				if (Holds(BackDoorBays, Bay))
+				{
+					Doors.Places.Add(Doorway(Frame));
+				}
+
+				if (bHasPortal)
+				{
+					const double Rake = (VenueLayout::BackWall - VenueLayout::RakeStart) * VenueLayout::RakeSlope;
+					PortalDoors.Places.Add(FTransform(FVector(Balcony.Back() - 0.6, Rake - LevelHeight(0), 0.0)) * Frame);
+				}
+			}
+		};
+
+		/**
+		 * The stands: their bays, the walls behind and under them, their seats and what closes their ends.
+		 */
+		void AddStands(TArray<FPiece>& Pieces)
+		{
+			FStandPieces Stands;
 
 			for (const ERun Run : {ERun::Right, ERun::Left})
 			{
@@ -619,39 +759,10 @@ namespace Perihelion::HallLayout
 				{
 					for (int32 Level = 0; Level < SideBalconies; ++Level)
 					{
-						const FTransform Frame = BayFrame(Run, LevelHeight(Level), Bay);
-						Balconies.Places.Add(Frame);
-						Seat(Frame, Balcony, 0, 0);
-
-						if (IsOpen(Frame))
-						{
-							(Level == 0 ? DoorwayWalls : TallDoorwayWalls).Places.Add(Frame);
-							continue;
-						}
-
-						(Level == 0 ? Walls : TallWalls).Places.Add(Frame);
-
-						if (Holds(DoorBays, Bay))
-						{
-							Doors.Places.Add(Doorway(Frame));
-						}
+						Stands.AddSideBalcony(Run, Level, Bay);
 					}
 
-					const FTransform Tier = BayFrame(Run, LevelHeight(SideBalconies), Bay);
-					const bool bHasVomitory = Holds(DoorBays, Bay);
-					(bHasVomitory ? Vomitories : Tiers).Places.Add(Tier);
-					Seat(Tier, UpperTier, bHasVomitory ? VomitoryFirstRow : 0, bHasVomitory ? VomitoryEndRow : 0);
-
-					const FTransform Ground = BayFrame(Run, 0.0, Bay);
-
-					if (Bay >= SideExitBays)
-					{
-						FloorWalls.Places.Add(Ground);
-						continue;
-					}
-
-					(SideThreshold(Bay) > 0.0 ? RaisedExitWalls : ExitWalls).Places.Add(Ground);
-					ExitDoors.Places.Add(FTransform(FVector(FloorWall - StandFront, SideThreshold(Bay), 0.0)) * Ground);
+					Stands.AddSideTier(Run, Bay);
 				}
 			}
 
@@ -659,27 +770,7 @@ namespace Perihelion::HallLayout
 			{
 				for (int32 Level = 0; Level < VenueLayout::BalconyCount; ++Level)
 				{
-					const FTransform Frame = BayFrame(ERun::Back, LevelHeight(Level), Bay);
-					const bool bHasPortal = Level == 0 && Holds(PortalBays, Bay);
-					(bHasPortal ? Portals : Balconies).Places.Add(Frame);
-					(Level + 1 == VenueLayout::BalconyCount ? TallWalls : Walls).Places.Add(Frame);
-
-					// The portal's lid lies in the place of the first two rows.
-					for (int32 Row = bHasPortal ? 2 : 0; Row < Balcony.Rows; ++Row)
-					{
-						Seats.Places.Add(FTransform(FVector(FStand::Front(Row) + RowDepth, Balcony.Floor(Row), 0.0)) * Frame);
-					}
-
-					if (Holds(BackDoorBays, Bay))
-					{
-						Doors.Places.Add(Doorway(Frame));
-					}
-
-					if (bHasPortal)
-					{
-						const double Rake = (VenueLayout::BackWall - VenueLayout::RakeStart) * VenueLayout::RakeSlope;
-						PortalDoors.Places.Add(FTransform(FVector(Balcony.Back() - 0.6, Rake - LevelHeight(0), 0.0)) * Frame);
-					}
+					Stands.AddBackBalcony(Level, Bay);
 				}
 			}
 
@@ -687,18 +778,19 @@ namespace Perihelion::HallLayout
 			Cores.Places.Add(FTransform::Identity);
 			Cores.Places.Add(FTransform(PlanTurn(FVector::YAxisVector, 180.0), FVector(0.0, 0.0, BackStandFront + VenueLayout::HallEnd)));
 
-			Pieces.Append({MoveTemp(DoorwayWalls), MoveTemp(TallDoorwayWalls), FPiece{.Name = StageAssets::ConcourseMesh, .Mesh = StageAssets::ConcourseMesh, .Places = TArray<FTransform>(OpenDoors())},
+			Pieces.Append({MoveTemp(Stands.DoorwayWalls), MoveTemp(Stands.TallDoorwayWalls), FPiece{.Name = StageAssets::ConcourseMesh, .Mesh = StageAssets::ConcourseMesh, .Places = TArray<FTransform>(OpenDoors())},
 				FPiece{.Name = StageAssets::ConcoursePanelMesh, .Mesh = StageAssets::ConcoursePanelMesh, .Places = TArray<FTransform>(OpenDoors()), .bBouncesLight = false},
 				FPiece{.Name = StageAssets::ControlRoomMesh, .Mesh = StageAssets::ControlRoomMesh, .Places = {ControlRoom()}},
 				FPiece{.Name = StageAssets::ControlRoomGlassMesh, .Mesh = StageAssets::ControlRoomGlassMesh, .Places = {ControlRoom()}, .bBouncesLight = false, .bIsGlass = true}});
 
-			FPiece BalconyLenses{.Name = StageAssets::BalconyStepLightsMesh, .Mesh = StageAssets::BalconyStepLightsMesh, .Places = Balconies.Places};
-			BalconyLenses.Places.Append(Portals.Places);
-			FPiece TierLenses{.Name = StageAssets::TierStepLightsMesh, .Mesh = StageAssets::TierStepLightsMesh, .Places = Tiers.Places};
-			TierLenses.Places.Append(Vomitories.Places);
+			FPiece BalconyLenses{.Name = StageAssets::BalconyStepLightsMesh, .Mesh = StageAssets::BalconyStepLightsMesh, .Places = Stands.Balconies.Places};
+			BalconyLenses.Places.Append(Stands.Portals.Places);
+			FPiece TierLenses{.Name = StageAssets::TierStepLightsMesh, .Mesh = StageAssets::TierStepLightsMesh, .Places = Stands.Tiers.Places};
+			TierLenses.Places.Append(Stands.Vomitories.Places);
 
-			Pieces.Append({MoveTemp(BalconyLenses), MoveTemp(TierLenses), MoveTemp(Balconies), MoveTemp(Portals), MoveTemp(Walls), MoveTemp(TallWalls), MoveTemp(Tiers), MoveTemp(Vomitories), MoveTemp(FloorWalls), MoveTemp(ExitWalls), MoveTemp(RaisedExitWalls),
-				MoveTemp(Seats), MoveTemp(ShortSeats), MoveTemp(ExitDoors), MoveTemp(PortalDoors), MoveTemp(Doors), MoveTemp(Cores), FPiece{.Name = StageAssets::StairTowerMesh(-1), .Mesh = StageAssets::StairTowerMesh(-1), .Places = {FTransform::Identity}},
+			Pieces.Append({MoveTemp(BalconyLenses), MoveTemp(TierLenses), MoveTemp(Stands.Balconies), MoveTemp(Stands.Portals), MoveTemp(Stands.Walls), MoveTemp(Stands.TallWalls), MoveTemp(Stands.Tiers), MoveTemp(Stands.Vomitories),
+				MoveTemp(Stands.FloorWalls), MoveTemp(Stands.ExitWalls), MoveTemp(Stands.RaisedExitWalls), MoveTemp(Stands.Seats), MoveTemp(Stands.ShortSeats), MoveTemp(Stands.ExitDoors), MoveTemp(Stands.PortalDoors), MoveTemp(Stands.Doors), MoveTemp(Cores),
+				FPiece{.Name = StageAssets::StairTowerMesh(-1), .Mesh = StageAssets::StairTowerMesh(-1), .Places = {FTransform::Identity}},
 				FPiece{.Name = StageAssets::StairTowerMesh(1), .Mesh = StageAssets::StairTowerMesh(1), .Places = {FTransform::Identity}}});
 		}
 

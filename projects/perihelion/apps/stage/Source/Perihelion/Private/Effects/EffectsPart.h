@@ -110,6 +110,21 @@ private:
 	void ShowDevices();
 
 	/**
+	 * Shows a flame unit's flame and its light as the last frame has them.
+	 */
+	void ShowFlame(int32 Unit);
+
+	/**
+	 * Shows a spark machine's fountain and its light as the last frame has them.
+	 */
+	void ShowSparks(int32 Machine);
+
+	/**
+	 * Lets the fog's history follow what the flames, the fountains and the strobe field shine.
+	 */
+	void FollowLight();
+
+	/**
 	 * The volumetric fog's history, dropped while the flames' and the fountains' light changes.
 	 */
 	FFogHistory FogHistory;

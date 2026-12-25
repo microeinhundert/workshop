@@ -392,8 +392,6 @@ namespace Perihelion
 		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
 		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
 
-		// The record rebuilt at a jump goes from each device's latest shot back to the show's start, as playing up to
-		// the moment fires them: the shot before one is the device's shot just before it started.
 		TArray<TPair<double, FEffectDevicesState>> Sampled;
 
 		/**
@@ -415,29 +413,7 @@ namespace Perihelion
 
 			if (bIsJump)
 			{
-				Record = FDeviceFirings{.LatestFiredAt = Latest.bHasFired ? Now - Latest.SinceFiredSeconds : 0.0};
-				double Start = Transport.Seconds - Latest.SinceFiredSeconds;
-
-				for (int32 Earlier = 0; Latest.bHasFired && Earlier < MostEarlierShots && Start - ShotGapSeconds >= 0.0; ++Earlier)
-				{
-					const FDeviceShot Before = *EffectDevices::ShotsOf(DevicesAt(Start - ShotGapSeconds))[Shot];
-					if (!Before.bHasFired)
-					{
-						break;
-					}
-
-					const double BeforeStart = Start - ShotGapSeconds - Before.SinceFiredSeconds;
-					const double OnSeconds = FMath::Min(Before.DurationSeconds, Start - BeforeStart);
-
-					if (Earlier == 0)
-					{
-						Record.BeforeFiredAt = Now - (Transport.Seconds - BeforeStart);
-						Record.BeforeOnSeconds = OnSeconds;
-					}
-
-					Record.EarlierOnSeconds += OnSeconds;
-					Start = BeforeStart;
-				}
+				Record = FiringsUpTo(Latest, Shot, Now, DevicesAt);
 			}
 			else if (Latest.bHasFired && !EffectDevices::IsSameShot(Latest, *Held[Shot]))
 			{
@@ -459,6 +435,41 @@ namespace Perihelion
 		}
 
 		FollowConfetti();
+	}
+
+	EffectDevices::FDeviceFirings FDesk::FiringsUpTo(const FDeviceShot& Latest, const int32 Shot, const double Now, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const
+	{
+		if (!Latest.bHasFired)
+		{
+			return {};
+		}
+
+		EffectDevices::FDeviceFirings Record{.LatestFiredAt = Now - Latest.SinceFiredSeconds};
+		double Start = Transport.Seconds - Latest.SinceFiredSeconds;
+
+		for (int32 Earlier = 0; Earlier < MostEarlierShots && Start - ShotGapSeconds >= 0.0; ++Earlier)
+		{
+			const FDeviceShot Before = *EffectDevices::ShotsOf(DevicesAt(Start - ShotGapSeconds))[Shot];
+
+			if (!Before.bHasFired)
+			{
+				break;
+			}
+
+			const double BeforeStart = Start - ShotGapSeconds - Before.SinceFiredSeconds;
+			const double OnSeconds = FMath::Min(Before.DurationSeconds, Start - BeforeStart);
+
+			if (Earlier == 0)
+			{
+				Record.BeforeFiredAt = Now - (Transport.Seconds - BeforeStart);
+				Record.BeforeOnSeconds = OnSeconds;
+			}
+
+			Record.EarlierOnSeconds += OnSeconds;
+			Start = BeforeStart;
+		}
+
+		return Record;
 	}
 
 	void FDesk::FollowConfetti()

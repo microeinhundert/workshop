@@ -237,6 +237,14 @@ namespace Perihelion
 		void TakeShots(bool bIsJump);
 
 		/**
+		 * A device's firings as playing up to the transport's moment has them, rebuilt from its latest shot back to the
+		 * show's start and written on the devices' clock, which reads `Now`: the shot before one is the device's shot
+		 * just before it started. `Shot` is the device's place in `EffectDevices::ShotsOf`'s order, and `DevicesAt` the
+		 * devices as the show has them at a moment.
+		 */
+		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, double Now, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
+
+		/**
 		 * Has the desk remember the confetti cannons as the show's moment has them.
 		 */
 		void FollowConfetti();

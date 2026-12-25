@@ -271,78 +271,110 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * Why a value may not stand for an optional field: it is neither empty nor the field's value under its name.
+		 */
+		TOptional<FRefusal> RefusalOfOptional(const FOptionalProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
+
+			if (Value.Type != EJson::Object || !Value.TryGetObject(Wrapper) || (*Wrapper)->Values.Num() > 1)
+			{
+				return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}; a bare value is not read."), *Field.GetName()));
+			}
+
+			if ((*Wrapper)->Values.IsEmpty())
+			{
+				return {};
+			}
+
+			const FJsonEntry& Held = *(*Wrapper)->Values.CreateConstIterator();
+			const FString Key(*Held.Key);
+
+			if (!Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Key));
+			}
+
+			return RefusalOfValue(*Field.GetValueProperty(), *Held.Value, Path, Pattern);
+		}
+
+		/**
+		 * Why a value may not stand for an array: it is none, or one of its entries may not stand for the array's kind.
+		 */
+		TOptional<FRefusal> RefusalOfArray(const FArrayProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (Value.Type != EJson::Array || !Value.TryGetArray(Entries))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not an array."), KindOf(Value)));
+			}
+
+			for (int32 Index = 0; Index < Entries->Num(); ++Index)
+			{
+				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field.Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]")))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a value may not stand for a struct: it is no object, or not one of the struct's.
+		 */
+		TOptional<FRefusal> RefusalOfStruct(const FStructProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			const TSharedPtr<FJsonObject>* Object = nullptr;
+
+			if (Value.Type != EJson::Object || !Value.TryGetObject(Object))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not an object."), KindOf(Value)));
+			}
+
+			return Field.Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path, Pattern) : RefusalOfObject(*Field.Struct, **Object, Path, Pattern);
+		}
+
+		/**
+		 * Why a value may not stand for an enumerator: it names none of the enum's, or the one that only counts them.
+		 */
+		TOptional<FRefusal> RefusalOfEnumerator(const UEnum& Enum, const FJsonValue& Value, const FString& Path)
+		{
+			FString Name;
+			const int32 Index = Value.Type == EJson::String && Value.TryGetString(Name) ? Enum.GetIndexByNameString(Name) : INDEX_NONE;
+
+			if (Index == INDEX_NONE || (Enum.ContainsExistingMax() && Index == Enum.NumEnums() - 1))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is no enumerator of %s."), *Enum.GetName()));
+			}
+
+			return {};
+		}
+
+		/**
 		 * Why a JSON value may not stand for a field, naming the field by its path.
 		 */
 		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
 		{
 			if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
 			{
-				const TSharedPtr<FJsonObject>* Wrapper = nullptr;
-
-				if (Value.Type != EJson::Object || !Value.TryGetObject(Wrapper) || (*Wrapper)->Values.Num() > 1)
-				{
-					return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}; a bare value is not read."), *Field.GetName()));
-				}
-
-				if ((*Wrapper)->Values.IsEmpty())
-				{
-					return {};
-				}
-
-				const FJsonEntry& Held = *(*Wrapper)->Values.CreateConstIterator();
-				const FString Key(*Held.Key);
-
-				if (!Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
-				{
-					return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Key));
-				}
-
-				return RefusalOfValue(*Optional->GetValueProperty(), *Held.Value, Path, Pattern);
+				return RefusalOfOptional(*Optional, Value, Path, Pattern);
 			}
 
 			if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
 			{
-				const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
-
-				if (Value.Type != EJson::Array || !Value.TryGetArray(Entries))
-				{
-					return Refused(Path, FString::Printf(TEXT(" is %s, not an array."), KindOf(Value)));
-				}
-
-				for (int32 Index = 0; Index < Entries->Num(); ++Index)
-				{
-					if (TOptional<FRefusal> Refusal = RefusalOfValue(*Array->Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]")))
-					{
-						return Refusal;
-					}
-				}
-
-				return {};
+				return RefusalOfArray(*Array, Value, Path, Pattern);
 			}
 
 			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
 			{
-				const TSharedPtr<FJsonObject>* Object = nullptr;
-
-				if (Value.Type != EJson::Object || !Value.TryGetObject(Object))
-				{
-					return Refused(Path, FString::Printf(TEXT(" is %s, not an object."), KindOf(Value)));
-				}
-
-				return Struct->Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path, Pattern) : RefusalOfObject(*Struct->Struct, **Object, Path, Pattern);
+				return RefusalOfStruct(*Struct, Value, Path, Pattern);
 			}
 
 			if (const UEnum* const Enum = EnumOf(Field))
 			{
-				FString Name;
-				const int32 Index = Value.Type == EJson::String && Value.TryGetString(Name) ? Enum->GetIndexByNameString(Name) : INDEX_NONE;
-
-				if (Index == INDEX_NONE || (Enum->ContainsExistingMax() && Index == Enum->NumEnums() - 1))
-				{
-					return Refused(Path, FString::Printf(TEXT(" is no enumerator of %s."), *Enum->GetName()));
-				}
-
-				return {};
+				return RefusalOfEnumerator(*Enum, Value, Path);
 			}
 
 			if (Field.IsA<FBoolProperty>())

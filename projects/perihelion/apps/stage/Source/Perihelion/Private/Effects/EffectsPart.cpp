@@ -351,7 +351,6 @@ void UPerihelionEffectsPart::ShowDevices()
 	const FEffectDevicesState& Devices = ShownDevices;
 	const bool bIsShown = EffectSettings::AreShown();
 	const bool bHasPuffs = bIsShown && !EffectSettings::AreJetsMarched();
-	const bool bCastsShadows = FlameShadows.GetValueOnGameThread();
 
 	for (UPointLightComponent* const Spot : JudgingLights)
 	{
@@ -367,56 +366,78 @@ void UPerihelionEffectsPart::ShowDevices()
 
 	for (int32 Unit = 0; Unit < FlameUnits.Num() && Unit < FlameUnitCount; ++Unit)
 	{
-		const FFlameUnitState& State = Devices.FlameUnits[Unit];
-		const EffectDevices::FFlameBurn Burn = EffectDevices::FlameAt(State);
-		const double Height = State.bIsBigFlame ? EffectDevices::FlameUnit.BigFlameHeightMetres : EffectDevices::FlameUnit.HeightMetres;
-		const float Valve = static_cast<float>(FMath::Max(State.Shot.DurationSeconds, EffectDevices::FlameUnit.MinimumBurnSeconds));
-		const bool bIsDrawn = bIsShown && State.bIsArmed && EffectDevices::IsShowing(State.Shot, EffectDevices::FlameVisibleSeconds(State.Shot));
-		Draw(*FlameUnits[Unit], DrawnFlames[Unit], bIsDrawn, State.Shot, Valve, EffectDevices::SystemParameters::FlameSpeed, static_cast<float>(EffectDevices::FlameSpeedFor(Height)), nullptr, -1.0f);
-
-		UPointLightComponent& Light = *FlameLights[Unit];
-		Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
-
-		Shadow(Light, bCastsShadows);
-
-		if (Light.IsVisible())
-		{
-			const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.MiddleMetres, 0.0));
-			const float Length = static_cast<float>((Burn.HeightMetres - Burn.FootMetres) * StageSpace::CentimetresPerMetre);
-
-			if (!Light.GetRelativeLocation().Equals(Middle, 0.01))
-			{
-				Light.SetRelativeLocation(Middle);
-			}
-
-			if (Light.SourceLength != Length)
-			{
-				Light.SetSourceLength(Length);
-			}
-		}
+		ShowFlame(Unit);
 	}
 
 	for (int32 Machine = 0; Machine < SparkMachines.Num() && Machine < SparkMachineCount; ++Machine)
 	{
-		const FSparkMachineState& State = Devices.SparkMachines[Machine];
-		const bool bIsDrawn = bIsShown && EffectDevices::IsShowing(State.Shot, EffectDevices::SparksVisibleSeconds(State.Shot));
-		const float Speed = bIsDrawn ? static_cast<float>(EffectDevices::LaunchSpeedFor(FMath::Clamp(State.HeightMetres, EffectDevices::SparkMachine.MinimumHeightMetres, EffectDevices::SparkMachine.MaximumHeightMetres))) : -1.0f;
-		Draw(*SparkMachines[Machine], DrawnSparks[Machine], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), EffectDevices::SystemParameters::LaunchSpeed, Speed, EffectDevices::SystemParameters::GranuleRate,
-			static_cast<float>(EffectDevices::GranuleRate(State)));
-
-		UPointLightComponent& Light = *SparkLights[Machine];
-		Shine(Light, bIsShown ? EffectDevices::FountainFluxAt(State) : 0.0);
-		Shadow(Light, SparkShadows.GetValueOnGameThread());
-
-		if (Light.IsVisible())
-		{
-			Light.SetRelativeLocation(SparkMachines[Machine]->GetRelativeLocation() + FVector(0.0, 0.0, EffectDevices::FountainMiddleAt(State) * StageSpace::CentimetresPerMetre));
-		}
+		ShowSparks(Machine);
 	}
 
 	WritePlumes(bIsShown ? Devices : FEffectDevicesState());
+	FollowLight();
+}
 
+void UPerihelionEffectsPart::ShowFlame(const int32 Unit)
+{
+	using namespace Perihelion;
+
+	const FFlameUnitState& State = ShownDevices.FlameUnits[Unit];
+	const bool bIsShown = EffectSettings::AreShown();
+	const EffectDevices::FFlameBurn Burn = EffectDevices::FlameAt(State);
+	const double Height = State.bIsBigFlame ? EffectDevices::FlameUnit.BigFlameHeightMetres : EffectDevices::FlameUnit.HeightMetres;
+	const float Valve = static_cast<float>(FMath::Max(State.Shot.DurationSeconds, EffectDevices::FlameUnit.MinimumBurnSeconds));
+	const bool bIsDrawn = bIsShown && State.bIsArmed && EffectDevices::IsShowing(State.Shot, EffectDevices::FlameVisibleSeconds(State.Shot));
+	Draw(*FlameUnits[Unit], DrawnFlames[Unit], bIsDrawn, State.Shot, Valve, EffectDevices::SystemParameters::FlameSpeed, static_cast<float>(EffectDevices::FlameSpeedFor(Height)), nullptr, -1.0f);
+
+	UPointLightComponent& Light = *FlameLights[Unit];
+	Shine(Light, bIsShown ? Burn.LuminousFlux : 0.0);
+	Shadow(Light, FlameShadows.GetValueOnGameThread());
+
+	if (!Light.IsVisible())
+	{
+		return;
+	}
+
+	const FVector Middle = StageSpace::Position(Burners[Unit] + FVector(0.0, Burn.MiddleMetres, 0.0));
+	const float Length = static_cast<float>((Burn.HeightMetres - Burn.FootMetres) * StageSpace::CentimetresPerMetre);
+
+	if (!Light.GetRelativeLocation().Equals(Middle, 0.01))
+	{
+		Light.SetRelativeLocation(Middle);
+	}
+
+	if (Light.SourceLength != Length)
+	{
+		Light.SetSourceLength(Length);
+	}
+}
+
+void UPerihelionEffectsPart::ShowSparks(const int32 Machine)
+{
+	using namespace Perihelion;
+
+	const FSparkMachineState& State = ShownDevices.SparkMachines[Machine];
+	const bool bIsShown = EffectSettings::AreShown();
+	const bool bIsDrawn = bIsShown && EffectDevices::IsShowing(State.Shot, EffectDevices::SparksVisibleSeconds(State.Shot));
+	const float Speed = bIsDrawn ? static_cast<float>(EffectDevices::LaunchSpeedFor(FMath::Clamp(State.HeightMetres, EffectDevices::SparkMachine.MinimumHeightMetres, EffectDevices::SparkMachine.MaximumHeightMetres))) : -1.0f;
+	Draw(*SparkMachines[Machine], DrawnSparks[Machine], bIsDrawn, State.Shot, static_cast<float>(State.Shot.DurationSeconds), EffectDevices::SystemParameters::LaunchSpeed, Speed, EffectDevices::SystemParameters::GranuleRate,
+		static_cast<float>(EffectDevices::GranuleRate(State)));
+
+	UPointLightComponent& Light = *SparkLights[Machine];
+	Shine(Light, bIsShown ? EffectDevices::FountainFluxAt(State) : 0.0);
+	Shadow(Light, SparkShadows.GetValueOnGameThread());
+
+	if (Light.IsVisible())
+	{
+		Light.SetRelativeLocation(SparkMachines[Machine]->GetRelativeLocation() + FVector(0.0, 0.0, EffectDevices::FountainMiddleAt(State) * StageSpace::CentimetresPerMetre));
+	}
+}
+
+void UPerihelionEffectsPart::FollowLight()
+{
 	double Lumens = FieldLumens;
+
 	for (const TArray<TObjectPtr<UPointLightComponent>>* const Lights : {&FlameLights, &SparkLights})
 	{
 		for (const UPointLightComponent* const Light : *Lights)
