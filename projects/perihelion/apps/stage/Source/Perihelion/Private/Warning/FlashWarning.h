@@ -22,6 +22,9 @@ namespace Perihelion
 		 */
 		DECLARE_DELEGATE_OneParam(FOnSoftened, bool);
 
+		/**
+		 * What `SNew(SFlashWarning)` takes.
+		 */
 		SLATE_BEGIN_ARGS(SFlashWarning)
 		{
 		}

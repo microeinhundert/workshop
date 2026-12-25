@@ -13,24 +13,21 @@ namespace Perihelion
 	class SFlashCurve final : public SLeafWidget
 	{
 	public:
-		SLATE_BEGIN_ARGS(SFlashCurve) : _Softness(0.0f), _FlashColor(FLinearColor::White), _GlowColor(FLinearColor::White)
+		/**
+		 * What `SNew(SFlashCurve)` takes.
+		 */
+		SLATE_BEGIN_ARGS(SFlashCurve)
 		{
 		}
 
-		/**
-		 * How far the flashes are softened, 0 to 1.
-		 */
+		// How far the flashes are softened, 0 to 1.
 		SLATE_ATTRIBUTE(float, Softness)
 
-		/**
-		 * The line's colour where the hits flash.
-		 */
-		SLATE_ARGUMENT(FLinearColor, FlashColor)
+		// The line's colour where the hits flash.
+		SLATE_ARGUMENT_DEFAULT(FLinearColor, FlashColor) = FLinearColor::White;
 
-		/**
-		 * The line's colour where they are softened.
-		 */
-		SLATE_ARGUMENT(FLinearColor, GlowColor)
+		// The line's colour where they are softened.
+		SLATE_ARGUMENT_DEFAULT(FLinearColor, GlowColor) = FLinearColor::White;
 
 		SLATE_END_ARGS()
 

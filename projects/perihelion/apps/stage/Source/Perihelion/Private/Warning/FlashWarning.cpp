@@ -64,15 +64,23 @@ namespace Perihelion
 		constexpr float BlurStrength = 14.0f;
 
 		/**
-		 * The switch.
+		 * The switch, across.
 		 */
 		constexpr float SwitchWidth = 46.0f;
+
+		/**
+		 * The switch, from top to bottom.
+		 */
 		constexpr float SwitchHeight = 28.0f;
 
 		/**
-		 * The switch's knob, and how far it stands within the track.
+		 * The switch's round knob.
 		 */
 		constexpr float KnobSize = 22.0f;
+
+		/**
+		 * How far the knob stands within the switch's track.
+		 */
 		constexpr float KnobInset = (SwitchHeight - KnobSize) / 2.0f;
 
 		/**
@@ -151,9 +159,13 @@ namespace Perihelion
 			FSlateRoundedBoxBrush Panel = FSlateRoundedBoxBrush(Picked(TEXT("17181C"), 0.94f), 24.0f, Picked(TEXT("34363D")), 1.0f);
 
 			/**
-			 * The switch's track and its knob, white, tinted where they are used.
+			 * The switch's track, white, tinted where it is used.
 			 */
 			FSlateRoundedBoxBrush Pill = FSlateRoundedBoxBrush(FLinearColor::White, SwitchHeight / 2.0f);
+
+			/**
+			 * The switch's knob, white, tinted where it is used.
+			 */
 			FSlateRoundedBoxBrush Disc = FSlateRoundedBoxBrush(FLinearColor::White, KnobSize / 2.0f);
 
 			/**
@@ -336,12 +348,24 @@ namespace Perihelion
 	TSharedRef<SWidget> SFlashWarning::BuildSwitch()
 	{
 		const FLook& Look = FLook::Get();
+
+		/**
+		 * The track, which takes the glow's colour as the knob crosses it.
+		 */
 		const auto TrackColor = [this, &Look]() {
 			return FMath::Lerp(Look.Track, Look.Glow, Across());
 		};
+
+		/**
+		 * The knob, which darkens as the track behind it brightens.
+		 */
 		const auto KnobColor = [this, &Look]() {
 			return FMath::Lerp(Look.Ink, Look.OnBright, Across());
 		};
+
+		/**
+		 * How far across the track the knob stands.
+		 */
 		const auto KnobPlace = [this]() {
 			return FMargin(FMath::Lerp(KnobInset, SwitchWidth - KnobSize - KnobInset, Across()), 0.0f, 0.0f, 0.0f);
 		};
@@ -357,6 +381,10 @@ namespace Perihelion
 	TSharedRef<SWidget> SFlashWarning::BuildStart()
 	{
 		const FLook& Look = FLook::Get();
+
+		/**
+		 * Hands the press on to the host.
+		 */
 		const auto Press = [this]() {
 			OnStart.ExecuteIfBound();
 

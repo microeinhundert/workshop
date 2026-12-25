@@ -109,11 +109,19 @@ namespace Perihelion
 		const auto Softened = [this]() {
 			return bAreSoftened;
 		};
+
+		/**
+		 * Answers with the choice alone, so the warning stays up.
+		 */
 		const auto Choose = [this](const bool bShouldSoften) {
 			FPerihelionFlashes Flashes;
 			Flashes.bAreSoftened = bShouldSoften;
 			Answer(Flashes);
 		};
+
+		/**
+		 * Answers that the viewer has been warned, which lets the show play.
+		 */
 		const auto Start = [this]() {
 			FPerihelionFlashes Flashes;
 			Flashes.bIsWarningGiven = true;

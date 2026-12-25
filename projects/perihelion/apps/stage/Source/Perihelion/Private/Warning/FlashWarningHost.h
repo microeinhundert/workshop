@@ -38,7 +38,12 @@ namespace Perihelion
 		/**
 		 * Not copied: it owns what it put on the viewport.
 		 */
-		UE_NONCOPYABLE(FFlashWarningHost);
+		FFlashWarningHost(const FFlashWarningHost&) = delete;
+
+		/**
+		 * Not assigned either.
+		 */
+		FFlashWarningHost& operator=(const FFlashWarningHost&) = delete;
 
 		/**
 		 * Puts the warning up, moves its switch or sends it away as the desk has it now (`FDesk::Flashes`): once a
