@@ -76,6 +76,29 @@ namespace Perihelion::HallModels
 				}
 			}
 		}
+
+		/**
+		 * A bolted splice of a chord, where two lengths a lorry carried were joined on the ground: a cover plate on
+		 * each face, eight bolts either side of the joint.
+		 */
+		void Splice(FPlanModel& Model, const FVector& Joint)
+		{
+			for (const double Side : {-1.0, 1.0})
+			{
+				const double Face = Side * (ChordSize / 2.0 + 0.012);
+				Bar(Model, FVector(Joint.X, Joint.Y, Face), FVector(0.9, ChordSize - 0.03, 0.024), ESurface::RoofSteel);
+
+				for (int32 Hole = 0; Hole < 8; ++Hole)
+				{
+					const double Across = (0.1 + 0.1 * (Hole % 4)) * (Hole < 4 ? -1.0 : 1.0);
+
+					for (const double Up : {-0.12, 0.12})
+					{
+						Bolt(Model, FVector(Joint.X + Across, Joint.Y + Up, Face + Side * 0.012), FVector(0.0, 0.0, Side), 0.016);
+					}
+				}
+			}
+		}
 	}
 
 	TArray<FVector2D> HSection(const double Width, const double Height, const double Web, const double Flange)
@@ -123,24 +146,9 @@ namespace Perihelion::HallModels
 		{
 			Truss.Profile(Chord, FVector(-MainTrussReach, Height, 0.0), FVector(MainTrussReach, Height, 0.0), FVector::ZAxisVector, Steel);
 
-			// Four bolted splices, where the lengths a lorry carries were joined on the ground.
-			for (const double Splice : {-27.0, -9.0, 9.0, 27.0})
+			for (const double Joint : {-27.0, -9.0, 9.0, 27.0})
 			{
-				for (const double Side : {-1.0, 1.0})
-				{
-					const double Face = Side * (ChordSize / 2.0 + 0.012);
-					Bar(Truss, FVector(Splice, Height, Face), FVector(0.9, ChordSize - 0.03, 0.024), ESurface::RoofSteel);
-
-					for (int32 Hole = 0; Hole < 8; ++Hole)
-					{
-						const double Across = (0.1 + 0.1 * (Hole % 4)) * (Hole < 4 ? -1.0 : 1.0);
-
-						for (const double Up : {-0.12, 0.12})
-						{
-							Bolt(Truss, FVector(Splice + Across, Height + Up, Face + Side * 0.012), FVector(0.0, 0.0, Side), 0.016);
-						}
-					}
-				}
+				Splice(Truss, FVector(Joint, Height, 0.0));
 			}
 
 			// The bearing on the column at each end: a plate across the chord's section, bolted through.

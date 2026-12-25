@@ -97,6 +97,100 @@ namespace Perihelion::VenueModels
 		}
 
 		/**
+		 * Where a node of a truss's lattice lies along it, metres from its middle. The end nodes sit just inside the
+		 * couplers, so the end frames are welded to the chords and two trusses meet flush, coupler to coupler.
+		 */
+		double NodeX(const FTrussType& Type, const int32 Node)
+		{
+			const double HalfLength = Type.Length / 2.0;
+			const double EndNode = HalfLength - TrussCouplerLength - TrussSection(Type.Section).VerticalRadius - WeldSize;
+
+			return FMath::Clamp(-HalfLength + Type.Length / TrussBays(Type.Length) * Node, -EndNode, EndNode);
+		}
+
+		/**
+		 * Lays a brace of a truss's lattice from chord to chord, welded at both ends.
+		 */
+		void AddBrace(FPlanModel& Model, const FVector& From, const FVector& To, const double Radius, const double ChordRadius)
+		{
+			Model.Rod(From, To, Radius, Coated);
+			AddWeld(Model, From, To - From, Radius, ChordRadius);
+			AddWeld(Model, To, From - To, Radius, ChordRadius);
+		}
+
+		/**
+		 * Lays a truss's lattice over its bays: a diagonal on both sides, up in one bay and down in the next, and one
+		 * across the top and the bottom in every other.
+		 */
+		void AddLattice(FPlanModel& Model, const FTrussType& Type)
+		{
+			const FTrussSection Section = TrussSection(Type.Section);
+			const double HalfHeight = Section.Height / 2.0;
+			const double HalfDepth = Section.Depth / 2.0;
+
+			for (int32 Node = 0; Node < TrussBays(Type.Length); ++Node)
+			{
+				const double X = NodeX(Type, Node);
+				const double NextX = NodeX(Type, Node + 1);
+				const double Rise = Node % 2 == 0 ? HalfHeight : -HalfHeight;
+
+				for (const double Z : {-HalfDepth, HalfDepth})
+				{
+					AddBrace(Model, FVector(X, -Rise, Z), FVector(NextX, Rise, Z), Section.DiagonalRadius, Section.ChordRadius);
+				}
+
+				if (Node % 2 == 0)
+				{
+					for (const double Y : {-HalfHeight, HalfHeight})
+					{
+						AddBrace(Model, FVector(X, Y, -HalfDepth), FVector(NextX, Y, HalfDepth), Section.CrossRadius, Section.ChordRadius);
+					}
+				}
+			}
+		}
+
+		/**
+		 * Lays a truss's square frames: a vertical on both sides at every node that has one, and at the ends the bars
+		 * across the top and the bottom that close the frame.
+		 */
+		void AddFrames(FPlanModel& Model, const FTrussType& Type)
+		{
+			const FTrussSection Section = TrussSection(Type.Section);
+			const double HalfHeight = Section.Height / 2.0;
+			const double HalfDepth = Section.Depth / 2.0;
+			const int32 Bays = TrussBays(Type.Length);
+
+			for (int32 Node = 0; Node <= Bays; ++Node)
+			{
+				const bool bIsEnd = Node == 0 || Node == Bays;
+
+				if (!bIsEnd && Node % VerticalEvery != 0)
+				{
+					continue;
+				}
+
+				const double X = NodeX(Type, Node);
+
+				for (const double Z : {-HalfDepth, HalfDepth})
+				{
+					Model.Rod(FVector(X, -HalfHeight, Z), FVector(X, HalfHeight, Z), Section.VerticalRadius, Machined);
+					AddWeld(Model, FVector(X, -HalfHeight, Z), FVector::YAxisVector, Section.VerticalRadius, Section.ChordRadius);
+					AddWeld(Model, FVector(X, HalfHeight, Z), -FVector::YAxisVector, Section.VerticalRadius, Section.ChordRadius);
+				}
+
+				if (bIsEnd)
+				{
+					for (const double Y : {-HalfHeight, HalfHeight})
+					{
+						Model.Rod(FVector(X, Y, -HalfDepth), FVector(X, Y, HalfDepth), Section.VerticalRadius, Machined);
+						AddWeld(Model, FVector(X, Y, -HalfDepth), FVector::ZAxisVector, Section.VerticalRadius, Section.ChordRadius);
+						AddWeld(Model, FVector(X, Y, HalfDepth), -FVector::ZAxisVector, Section.VerticalRadius, Section.ChordRadius);
+					}
+				}
+			}
+		}
+
+		/**
 		 * How far above and below a carrier's centre line its flanges' middles lie, metres.
 		 */
 		constexpr double FlangeOffset = 0.19;
@@ -333,20 +427,7 @@ namespace Perihelion::VenueModels
 		const double HalfLength = Type.Length / 2.0;
 		const double HalfHeight = Section.Height / 2.0;
 		const double HalfDepth = Section.Depth / 2.0;
-		const int32 Bays = TrussBays(Type.Length);
-		const double Bay = Type.Length / Bays;
 		FPlanModel Model = FPlanModel::ForStructure();
-
-		// The end nodes sit just inside the couplers, so the end frames are welded to the chords and two trusses meet
-		// flush, coupler to coupler.
-		const double EndNode = HalfLength - TrussCouplerLength - Section.VerticalRadius - WeldSize;
-
-		/**
-		 * Where a node of the lattice lies along the truss, metres from its middle.
-		 */
-		const auto NodeX = [&](const int32 Node) {
-			return FMath::Clamp(-HalfLength + Bay * Node, -EndNode, EndNode);
-		};
 
 		for (const double Y : {-HalfHeight, HalfHeight})
 		{
@@ -361,62 +442,8 @@ namespace Perihelion::VenueModels
 			}
 		}
 
-		for (int32 Node = 0; Node < Bays; ++Node)
-		{
-			const double X = NodeX(Node);
-			const double NextX = NodeX(Node + 1);
-			const double Rise = Node % 2 == 0 ? HalfHeight : -HalfHeight;
-
-			for (const double Z : {-HalfDepth, HalfDepth})
-			{
-				const FVector From(X, -Rise, Z);
-				const FVector To(NextX, Rise, Z);
-				Model.Rod(From, To, Section.DiagonalRadius, Coated);
-				AddWeld(Model, From, To - From, Section.DiagonalRadius, Section.ChordRadius);
-				AddWeld(Model, To, From - To, Section.DiagonalRadius, Section.ChordRadius);
-			}
-
-			if (Node % 2 == 0)
-			{
-				for (const double Y : {-HalfHeight, HalfHeight})
-				{
-					const FVector From(X, Y, -HalfDepth);
-					const FVector To(NextX, Y, HalfDepth);
-					Model.Rod(From, To, Section.CrossRadius, Coated);
-					AddWeld(Model, From, To - From, Section.CrossRadius, Section.ChordRadius);
-					AddWeld(Model, To, From - To, Section.CrossRadius, Section.ChordRadius);
-				}
-			}
-		}
-
-		for (int32 Node = 0; Node <= Bays; ++Node)
-		{
-			const bool bIsEnd = Node == 0 || Node == Bays;
-
-			if (!bIsEnd && Node % VerticalEvery != 0)
-			{
-				continue;
-			}
-
-			const double X = NodeX(Node);
-
-			for (const double Z : {-HalfDepth, HalfDepth})
-			{
-				Model.Rod(FVector(X, -HalfHeight, Z), FVector(X, HalfHeight, Z), Section.VerticalRadius, Machined);
-				AddWeld(Model, FVector(X, -HalfHeight, Z), FVector::YAxisVector, Section.VerticalRadius, Section.ChordRadius);
-				AddWeld(Model, FVector(X, HalfHeight, Z), -FVector::YAxisVector, Section.VerticalRadius, Section.ChordRadius);
-			}
-
-			if (bIsEnd)
-			{
-				for (const double Y : {-HalfHeight, HalfHeight})
-				{
-					Model.Rod(FVector(X, Y, -HalfDepth), FVector(X, Y, HalfDepth), Section.VerticalRadius, Machined);
-					AddWeld(Model, FVector(X, Y, -HalfDepth), FVector::ZAxisVector, Section.VerticalRadius, Section.ChordRadius);
-					AddWeld(Model, FVector(X, Y, HalfDepth), -FVector::ZAxisVector, Section.VerticalRadius, Section.ChordRadius);
-				}
-			}
-		}
+		AddLattice(Model, Type);
+		AddFrames(Model, Type);
 
 		return Model;
 	}
