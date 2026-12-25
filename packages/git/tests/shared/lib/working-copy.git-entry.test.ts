@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Path, PlatformError } from 'effect';
 
 import { isUnderGitEntry } from '#src/shared/lib/working-copy.ts';
 import { git } from '#tests/helpers/hermetic-git.ts';
@@ -93,13 +93,50 @@ layer(NodeServices.layer)('isUnderGitEntry', (it) => {
     });
   });
 
-  it.effect('fails where it cannot look for the entry, rather than answering that there is none', () => {
+  it.effect('fails for a folder that does not exist', () => {
     return Effect.gen(function* () {
       const { folder } = yield* nestedFolder();
 
       const failure = yield* Effect.flip(isUnderGitEntry(`${folder}/missing`));
 
       assert.strictEqual(failure.reason._tag, 'NotFound');
+    });
+  });
+
+  it.effect('fails for a file, below which it cannot look for an entry, rather than answering that there is none', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { folder } = yield* nestedFolder();
+      const file = path.join(folder, 'page.ts');
+
+      yield* fileSystem.writeFileString(file, 'export {};\n');
+
+      const failure = yield* Effect.flip(isUnderGitEntry(file));
+
+      assert.strictEqual(failure.reason._tag, 'BadResource');
+    });
+  });
+
+  it.effect('fails where it may not look for the entry, rather than answering that there is none', () => {
+    return Effect.gen(function* () {
+      const forbidden = FileSystem.makeNoop({
+        lstat: () => {
+          return Effect.fail(
+            PlatformError.systemError({
+              _tag: 'PermissionDenied',
+              method: 'lstat',
+              module: 'FileSystem',
+            }),
+          );
+        },
+        realPath: Effect.succeed,
+      });
+
+      const failure = yield* isUnderGitEntry('/site').pipe(Effect.provideService(FileSystem.FileSystem, forbidden), Effect.flip);
+
+      assert.strictEqual(failure.reason._tag, 'PermissionDenied');
+      assert.strictEqual(failure.reason.method, 'lstat');
     });
   });
 });

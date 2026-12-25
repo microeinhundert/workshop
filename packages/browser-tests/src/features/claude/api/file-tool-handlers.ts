@@ -82,9 +82,11 @@ const isDependency = (relative: string, separator: string) => {
 
 /**
  * A file Claude may read: a readable path, refused when it lies in the checkout and Git ignores it, outside the
- * installed packages; local secrets such as `.dev.vars` and `.env` live there. A checkout with no `.git` entry at or
- * above it is no Git repository and ignores nothing. Below one, the file is also refused where Git cannot say whether
- * it is ignored (a repository of another user, one it cannot read).
+ * installed packages; local secrets such as `.dev.vars` and `.env` live there. Git is asked at the checkout's root.
+ * Where it refuses, a file with no `.git` entry in its folder or above it is taken to lie in no Git repository, which
+ * ignores nothing; this misses a repository that `GIT_DIR` alone names, which needs no entry. With an entry, the file
+ * is refused, since Git cannot say whether it is ignored (a repository of another user, one it cannot read, one inside
+ * a checkout that is none).
  */
 const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: string) {
   const path = yield* Path.Path;
@@ -94,11 +96,13 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     return resolved;
   }
 
-  // Where git refuses, the file system says whether that matters, never git's words: with no `.git` entry there is no
-  // repository that could ignore the file. With one, it is open whether the file is a secret, so the read is refused.
-  const isSecret = yield* isIgnored(resolved.root, resolved.relative, QUICK_TOOL).pipe(
+  // Where git refuses, the file system says whether that matters, never git's words: with a `.git` entry at or above
+  // the file it is open whether the file is a secret, so the read is refused. With none, the file is taken to lie in no
+  // repository, although a `GIT_DIR` inherited from a hook names one without an entry. The walk starts at the file and
+  // not at the checkout, which may be no repository and hold one.
+  const isSecret = yield* isIgnored(resolved.root, resolved.relative || '.', QUICK_TOOL).pipe(
     Effect.catchReason('GitFailed', 'GitRefused', () => {
-      return Effect.flatMap(isUnderGitEntry(resolved.root), (inRepository) => {
+      return Effect.flatMap(isUnderGitEntry(path.dirname(resolved.absolute)), (inRepository) => {
         if (inRepository) {
           return Effect.fail(refused(`Git could not say whether ${requested} is ignored, so it is not read: an ignored file may hold local secrets.`));
         }
