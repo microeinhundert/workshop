@@ -69,7 +69,7 @@ namespace Perihelion::BodyForm
 				 * The measure at a level, between the man's and the woman's.
 				 */
 				const auto At = [&Shape, Which](const int32 Level) {
-					const int32 Kept = FMath::Clamp(Level, 0, UE_ARRAY_COUNT(Man) - 1);
+					const int32 Kept = FMath::Clamp(Level, 0, static_cast<int32>(UE_ARRAY_COUNT(Man)) - 1);
 
 					return FMath::Lerp(Man[Kept].*Which, Woman[Kept].*Which, Shape.Feminine);
 				};

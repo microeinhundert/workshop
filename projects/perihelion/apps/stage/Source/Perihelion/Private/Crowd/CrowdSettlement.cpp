@@ -268,9 +268,9 @@ namespace Perihelion::CrowdSettlement
 			 */
 			explicit FFloor(const UPerihelionCrowd& InCrowd) : Crowd(InCrowd), Bodies(InCrowd), Sweeps(InCrowd, Bodies), Obstacles(ObstaclesOf()), Standing(FStandingCrowd::Laid(InCrowd))
 			{
-				Settlers.SetNum(Algo::CountIf(Standing.People, [](const FPerson& Person) {
+				Settlers.SetNum(static_cast<int32>(Algo::CountIf(Standing.People, [](const FPerson& Person) {
 					return !Person.bIsWorking;
-				}));
+				})));
 
 				for (int32 Index = 0; Index < Settlers.Num(); ++Index)
 				{

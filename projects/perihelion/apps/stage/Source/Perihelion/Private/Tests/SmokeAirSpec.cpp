@@ -84,7 +84,8 @@ static TPair<double, bool> ListedAt(const Perihelion::SmokeAir::FSmokeLists& Lis
 
 	for (uint32 Index = 0; Index < Head >> 20U; ++Index)
 	{
-		const Perihelion::SmokeAir::FSmokePuffData& Puff = Lists.Puffs[Lists.Listed[(Head & 0xfffffU) + Index]];
+		const uint32 Listed = Lists.Listed[static_cast<int32>((Head & 0xfffffU) + Index)];
+		const Perihelion::SmokeAir::FSmokePuffData& Puff = Lists.Puffs[static_cast<int32>(Listed)];
 		Sum += Share(Puff.Across) * At(Puff, Point);
 		bIsSorted &= Puff.Across >= Before;
 		Before = Puff.Across;

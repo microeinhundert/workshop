@@ -204,7 +204,7 @@ namespace Perihelion::PersonParts
 
 					for (int32 Index = 0; Index < Count; ++Index)
 					{
-						const double Share = FMath::Lerp(0.1, 0.97, (Index + Stream.GetFraction()) / Count);
+						const double Share = FMath::Lerp(0.1, 0.97, (static_cast<float>(Index) + Stream.GetFraction()) / static_cast<float>(Count));
 						const FVector Root = bIsUpper ? HeadForm::UpperMargin(Share) : HeadForm::LowerMargin(Share);
 						const double Length = (bIsUpper ? 0.62 : 0.3) * (1.0 + 0.5 * Person.GetDesign().Makeup) * (0.6 + 0.4 * FMath::Sin(UE_DOUBLE_PI * Share)) * Stream.FRandRange(0.8, 1.15);
 						FVector Way = FVector(0.55 * (Root.X - HeadForm::EyeCentre.X) + Stream.FRandRange(-0.1, 0.1), 1.0, bIsUpper ? -0.05 : -0.35).GetSafeNormal();

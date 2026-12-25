@@ -308,8 +308,7 @@ void FCrowdLayoutSpec::Define()
 				const FLinearColor Top(Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopRed)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopGreen)], Person.Look[static_cast<int32>(EPerihelionCrowdLook::TopBlue)]);
 				// Judged as the eye sees it, in sRGB: dark below a quarter of white, vivid where saturated and bright
 				// enough to read as a colour.
-				const FColor Encoded = Top.ToFColorSRGB();
-				const FLinearColor Hsv = FLinearColor(Encoded.R / 255.0f, Encoded.G / 255.0f, Encoded.B / 255.0f).LinearRGBToHSV();
+				const FLinearColor Hsv = Top.ToFColorSRGB().ReinterpretAsLinear().LinearRGBToHSV();
 				Dark += Hsv.B < 0.25f ? 1 : 0;
 				Saturated += Hsv.G > 0.65f && Hsv.B > 0.35f ? 1 : 0;
 			}

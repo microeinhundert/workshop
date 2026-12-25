@@ -324,7 +324,7 @@ void FSurfaceMaterialsSpec::Define()
 
 			// The tests run without a renderer, so the texture's platform data is not built: its source and its
 			// settings are what the Generator wrote.
-			TestEqual(TEXT("Size"), FIntPoint(Loaded->Source.GetSizeX(), Loaded->Source.GetSizeY()), Texture.Size);
+			TestEqual(TEXT("Size"), FIntPoint(static_cast<int32>(Loaded->Source.GetSizeX()), static_cast<int32>(Loaded->Source.GetSizeY())), Texture.Size);
 			TestTrue(TEXT("Mips"), Loaded->MipGenSettings != TMGS_NoMipmaps && Loaded->MipGenSettings != TMGS_LeaveExistingMips);
 			TestEqual(TEXT("Compression"), Loaded->CompressionSettings.GetValue(), Texture.Compression);
 			TestFalse(TEXT("sRGB"), Loaded->SRGB);

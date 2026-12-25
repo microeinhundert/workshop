@@ -455,7 +455,8 @@ namespace Perihelion::SurfaceTextures
 
 			for (int32 Cell = 0; Cell < Cells * Cells; ++Cell)
 			{
-				Seeds.Add(FVector2D(Cell % Cells + Random.FRand(), Cell / Cells + Random.FRand()) / Cells);
+				const FVector2f Corner(FIntPoint(Cell % Cells, Cell / Cells));
+				Seeds.Add(FVector2D(Corner.X + Random.FRand(), Corner.Y + Random.FRand()) / Cells);
 				Shines.Add(Random.FRand());
 			}
 

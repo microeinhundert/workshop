@@ -165,12 +165,12 @@ namespace Perihelion::MoteAssets
 
 			for (int32 Mote = 0; Mote < Motes; ++Mote)
 			{
-				const FVector3f Place = FVector3f(Places.RandRange(0, Cells - 1), Places.RandRange(0, Cells - 1), Places.RandRange(0, Cells - 1)) / Cells - FVector3f(0.5f);
+				const FVector3f Place = FVector3f(FIntVector(Places.RandRange(0, Cells - 1), Places.RandRange(0, Cells - 1), Places.RandRange(0, Cells - 1))) / Cells - FVector3f(0.5f);
 				FVertexInstanceID Corners[4];
 
 				for (int32 Corner = 0; Corner < 4; ++Corner)
 				{
-					const FVector2f Across(static_cast<float>(Corner % 2), static_cast<float>(Corner / 2));
+					const FVector2f Across(FIntPoint(Corner % 2, Corner / 2));
 					const FVertexID Vertex = Description.CreateVertex();
 					Positions[Vertex] = Place * static_cast<float>(StageSpace::CentimetresPerMetre) + CornerOffset * FVector3f(Across.X - 0.5f, Across.Y - 0.5f, 0.0f);
 					Corners[Corner] = Description.CreateVertexInstance(Vertex);

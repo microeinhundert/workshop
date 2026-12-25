@@ -292,7 +292,9 @@ static void ReadSlot(const USkeletalMesh& Mesh, const FName Slot, TArray<FHeld>&
 			}
 		}
 
-		for (uint32 Corner = Section.BaseIndex; Corner < Section.BaseIndex + 3 * Section.NumTriangles; Corner += 3)
+		const int32 Start = static_cast<int32>(Section.BaseIndex);
+
+		for (int32 Corner = Start; Corner < Start + 3 * static_cast<int32>(Section.NumTriangles); Corner += 3)
 		{
 			Triangles.Emplace(First + static_cast<int32>(Model.IndexBuffer[Corner]), First + static_cast<int32>(Model.IndexBuffer[Corner + 1]), First + static_cast<int32>(Model.IndexBuffer[Corner + 2]));
 		}
@@ -402,7 +404,7 @@ TArray<TArray<FTransform>> PosesOfEveryMotion(const Perihelion::CrowdContacts::F
 	{
 		for (int32 Moment = 0; Moment < 8; ++Moment)
 		{
-			const double Beat = Clip.LoopBeats * Moment / 8.0;
+			const double Beat = Clip.LoopBeats * (Moment / 8.0);
 			CrowdMotion::FTrackPose Pose;
 
 			for (CrowdMotion::FLayerPose& Layer : Pose.Layers)

@@ -50,7 +50,7 @@ void FSmokeLobesSpec::Define()
 
 		for (const float Height : Heights)
 		{
-			Mean += Height / Heights.Num();
+			Mean += Height / static_cast<float>(Heights.Num());
 			Lowest = FMath::Min(Lowest, Height);
 			Highest = FMath::Max(Highest, Height);
 		}

@@ -157,7 +157,7 @@ namespace Perihelion::BoothMeshes
 
 			for (int32 Step = 0; Step <= 32; ++Step)
 			{
-				const double Angle = UE_PI * Step / 32.0 - UE_HALF_PI;
+				const double Angle = UE_PI * static_cast<float>(Step) / 32.0 - UE_HALF_PI;
 				Ball.Add(FVector2D(0.052 * FMath::Cos(Angle), 0.052 * FMath::Sin(Angle)));
 			}
 
@@ -209,7 +209,7 @@ namespace Perihelion::BoothMeshes
 
 		for (int32 Dot = 0; Dot < 40; ++Dot)
 		{
-			const double Angle = UE_TWO_PI * Dot / 40.0;
+			const double Angle = UE_TWO_PI * static_cast<float>(Dot) / 40.0;
 			Model.Drum(Platter + FVector(0.171 * FMath::Cos(Angle), 0.115, 0.171 * FMath::Sin(Angle)), FVector::YAxisVector, 0.004, 0.006, 0.0, Matte);
 		}
 

@@ -108,14 +108,14 @@ namespace Perihelion::SmokeAir
 			}
 
 			checkf(First < 1U << FirstBits, TEXT("The smoke's lists fit the bits that say where they begin."));
-			Listed.SetNumUninitialized(First);
+			Listed.SetNumUninitialized(static_cast<int32>(First));
 			TArray<uint32> Filled;
 			Filled.SetNumZeroed(Counts.Num());
 
 			ForEachCell([&Heads, &Counts, &Filled, &Listed](const int32 Cell, const int32 Puff) {
 				if (Filled[Cell] < Counts[Cell])
 				{
-					Listed[Heads[Cell] + Filled[Cell]++] = Puff;
+					Listed[static_cast<int32>(Heads[Cell] + Filled[Cell]++)] = Puff;
 				}
 			});
 

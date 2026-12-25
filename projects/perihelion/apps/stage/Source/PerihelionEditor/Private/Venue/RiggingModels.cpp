@@ -313,7 +313,7 @@ namespace Perihelion::VenueModels
 
 		for (int32 Point = 0; Point <= WeldPoints; ++Point)
 		{
-			const double Angle = UE_TWO_PI * Point / WeldPoints;
+			const double Angle = UE_TWO_PI * static_cast<float>(Point) / static_cast<float>(WeldPoints);
 			const FVector Out = OnBrace * (FMath::Cos(Angle) * Across + FMath::Sin(Angle) * Up);
 
 			// Where the line along the brace at this angle leaves the chord's surface: the larger root of |(Along t +

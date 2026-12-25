@@ -204,7 +204,7 @@ namespace Perihelion
 
 			for (int32 Face = 0; Face <= RimFaces; ++Face)
 			{
-				const double Angle = UE_HALF_PI * Face / RimFaces;
+				const double Angle = UE_HALF_PI * static_cast<float>(Face) / static_cast<float>(RimFaces);
 				Profile.Add(FVector2D(Radius - Round + Round * FMath::Sin(Angle), Round - Round * FMath::Cos(Angle)));
 			}
 
@@ -217,7 +217,7 @@ namespace Perihelion
 
 			for (int32 Face = 0; Face <= RimFaces; ++Face)
 			{
-				const double Angle = UE_HALF_PI * Face / RimFaces;
+				const double Angle = UE_HALF_PI * static_cast<float>(Face) / static_cast<float>(RimFaces);
 				Profile.Add(FVector2D(Radius - Round + Round * FMath::Cos(Angle), Length - Round + Round * FMath::Sin(Angle)));
 			}
 

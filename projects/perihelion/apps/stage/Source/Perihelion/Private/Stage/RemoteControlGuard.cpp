@@ -727,7 +727,7 @@ namespace Perihelion::RemoteControlGuard
 			// other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
 			if (Request.Headers.Contains(WrappedRequestHeader))
 			{
-				const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / sizeof(TCHAR));
+				const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / static_cast<int32>(sizeof(TCHAR)));
 				Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, Body);
 			}
 			else

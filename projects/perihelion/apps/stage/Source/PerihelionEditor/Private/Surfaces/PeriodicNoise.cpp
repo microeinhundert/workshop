@@ -14,7 +14,7 @@ namespace Perihelion::PeriodicNoise
 	float Value(const FVector2D Point, const FIntPoint Period, const uint32 Seed)
 	{
 		const FVector2D Scaled(Point.X * Period.X, Point.Y * Period.Y);
-		const FIntPoint Cell(FMath::FloorToInt(Scaled.X), FMath::FloorToInt(Scaled.Y));
+		const FIntPoint Cell(FMath::FloorToInt32(Scaled.X), FMath::FloorToInt32(Scaled.Y));
 		const FVector2D Within(FMath::SmoothStep(0.0, 1.0, Scaled.X - Cell.X), FMath::SmoothStep(0.0, 1.0, Scaled.Y - Cell.Y));
 
 		/**

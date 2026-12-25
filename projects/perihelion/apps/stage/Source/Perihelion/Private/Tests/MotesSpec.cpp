@@ -124,7 +124,7 @@ void FMotesSpec::Define()
 
 			for (int32 Head = 0; Head < StageMoteLayout::MoteLights + 20; ++Head)
 			{
-				Lights.Take(BeamUpFrom(FVector(0.0, 0.5, 0.0)), DataOf(100.0f + Head, static_cast<float>(Head)));
+				Lights.Take(BeamUpFrom(FVector(0.0, 0.5, 0.0)), DataOf(100.0f + static_cast<float>(Head), static_cast<float>(Head)));
 			}
 
 			TestEqual(TEXT("Lights"), Lights.Num(), StageMoteLayout::MoteLights);

@@ -98,9 +98,10 @@ namespace
 
 		for (const FSkelMeshRenderSection& Section : Skin.RenderSections)
 		{
-			const uint32 End = Section.bVisibleInRayTracing ? Section.BaseIndex + 3 * Section.NumTriangles : Section.BaseIndex;
+			const int32 First = static_cast<int32>(Section.BaseIndex);
+			const int32 End = Section.bVisibleInRayTracing ? First + 3 * static_cast<int32>(Section.NumTriangles) : First;
 
-			for (uint32 Corner = Section.BaseIndex; Corner < End; Corner += 3)
+			for (int32 Corner = First; Corner < End; Corner += 3)
 			{
 				Triangles.Emplace(static_cast<int32>(Indices[Corner]), static_cast<int32>(Indices[Corner + 1]), static_cast<int32>(Indices[Corner + 2]));
 			}
