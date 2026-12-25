@@ -137,6 +137,36 @@ const SPELLED_MERGES = [
 ];
 
 /**
+ * The two lines that print the help of the merge command.
+ */
+const MERGE_HELP = ['gh pr merge --help', 'gh pr merge -h'];
+
+/**
+ * Lines near those two, which are read as any other merge: a help flag beside a number or another flag, with a value or
+ * bundled, another command around it, a quoted word, a flag in front of a word of `gh`, and a second or a continued
+ * line.
+ */
+const NEAR_MERGE_HELP = [
+  'gh pr merge --help 5',
+  'gh pr merge 5 --help',
+  'gh pr merge -h 5',
+  'gh pr merge 5 -h',
+  'gh pr merge --squash --help',
+  'gh pr merge --help=false',
+  'gh pr merge -hs',
+  'gh pr merge --help; gh pr merge 5',
+  'gh pr merge --help && gh pr merge 5',
+  'gh pr merge --help | cat',
+  'cd x && gh pr merge --help',
+  'gh pr merge "--help"',
+  'gh -R o/r pr merge --help',
+  'gh pr -R o/r merge --help',
+  'gh pr merge --help\ngh pr merge 5',
+  'gh pr merge\n--help',
+  'gh pr merge \\\n  --help',
+];
+
+/**
  * Commands near a merge that merge nothing: a pull request read or searched for, a call that only reads whether one is
  * merged, also in front of another command's `-F`, and a call on another endpoint.
  */
@@ -175,6 +205,11 @@ layer(NodeServices.layer, {
       caller: IN_MAIN,
       commands: MERGELESS_COMMANDS,
       kind: 'a command that merges nothing',
+    },
+    {
+      caller: IN_MAIN,
+      commands: MERGE_HELP,
+      kind: 'the help of the merge command',
     },
   ])(
     'let a command pass: $kind',
@@ -217,6 +252,12 @@ layer(NodeServices.layer, {
       caller: IN_MAIN,
       commands: SPELLED_MERGES,
       kind: 'a merge written in another way than one plain line',
+      reason: PLAIN_MERGE,
+    },
+    {
+      caller: IN_MAIN,
+      commands: NEAR_MERGE_HELP,
+      kind: 'a merge with a help flag that is not the whole line',
       reason: PLAIN_MERGE,
     },
   ])(
