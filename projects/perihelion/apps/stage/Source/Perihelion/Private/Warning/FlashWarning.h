@@ -29,19 +29,29 @@ namespace Perihelion
 		{
 		}
 
-		// Whether the flashes are softened now, as the switch and the pictogram show it.
+		/**
+		 * Whether the flashes are softened now, as the switch and the pictogram show it.
+		 */
 		SLATE_ATTRIBUTE(bool, AreFlashesSoftened)
 
-		// The control that takes the first key.
+		/**
+		 * The control that takes the first key.
+		 */
 		SLATE_ARGUMENT_DEFAULT(EFlashWarningControl, OpensOn) = EFlashWarningControl::Start;
 
-		// Whether it stands complete from its first frame and changes at once, for a picture of it.
+		/**
+		 * Whether it stands complete from its first frame and changes at once, for a picture of it.
+		 */
 		SLATE_ARGUMENT_DEFAULT(bool, IsSettled) = false;
 
-		// Told as the viewer moves the switch.
+		/**
+		 * Told as the viewer moves the switch.
+		 */
 		SLATE_EVENT(FOnSoftened, OnSoftened)
 
-		// Told as the viewer starts the show.
+		/**
+		 * Told as the viewer starts the show.
+		 */
 		SLATE_EVENT(FSimpleDelegate, OnStart)
 
 		SLATE_END_ARGS()
