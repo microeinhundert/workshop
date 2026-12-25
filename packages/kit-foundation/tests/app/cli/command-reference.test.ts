@@ -54,6 +54,30 @@ const NEGATED_COMMAND = Command.make('demo-kit').pipe(
 );
 
 /**
+ * A command that shares `--strict` with every command below it, and a group that shares `--out` with its own alone.
+ */
+const SHARING_COMMAND = Command.make('demo-kit').pipe(
+  Command.withSharedFlags({
+    strict: Flag.Boolean('strict').pipe(Flag.withAlias('s'), Flag.withNegation('lenient'), Flag.withDescription('Fail on a warning')),
+  }),
+  Command.withSubcommands([
+    Command.make(
+      'plan',
+      {
+        quiet: Flag.Boolean('quiet'),
+      },
+      Function.constant(Effect.void),
+    ),
+    Command.make('job').pipe(
+      Command.withSharedFlags({
+        out: Flag.String('out').pipe(Flag.atLeast(0)),
+      }),
+      Command.withSubcommands([Command.make('build', {}, Function.constant(Effect.void))]),
+    ),
+  ]),
+);
+
+/**
  * A command line whose built-in flags are `--help` and one of its own, `--guide`.
  */
 const GUIDED_CONFIG = CliConfig.make({
@@ -135,6 +159,51 @@ layer(NodeServices.layer)('commandReferences', (it) => {
         ['log-level', null],
         ['colour', '--plain'],
       ]);
+    });
+  });
+
+  it.effect('lists the flags a command inherits from the commands above it after its own, on the commands they reach alone', () => {
+    return Effect.gen(function* () {
+      const references = yield* commandReferences(SHARING_COMMAND);
+
+      const strict = {
+        aliases: ['-s'],
+        description: 'Fail on a warning',
+        name: 'strict',
+        negation: '--lenient',
+        required: false,
+        type: 'boolean',
+      };
+
+      const quiet = {
+        aliases: [],
+        description: '',
+        name: 'quiet',
+        negation: '--no-quiet',
+        required: false,
+        type: 'boolean',
+      };
+
+      const out = {
+        aliases: [],
+        description: '',
+        name: 'out',
+        negation: null,
+        required: false,
+        type: 'string',
+      };
+
+      assert.deepStrictEqual(
+        Array.map(references, (reference) => {
+          return [Array.join(reference.path, ' '), reference.flags];
+        }),
+        [
+          ['demo-kit', [strict]],
+          ['demo-kit plan', [quiet, strict]],
+          ['demo-kit job', [out, strict]],
+          ['demo-kit job build', [strict, out]],
+        ],
+      );
     });
   });
 

@@ -33,8 +33,8 @@ const ReferenceArgumentSchema = Schema.Struct({
 });
 
 /**
- * A command of a kit's command line: its words from the kit's name on, what it does, how it is called, its own flags
- * and arguments, and the names of its subcommands.
+ * A command of a kit's command line: its words from the kit's name on, what it does, how it is called, its arguments,
+ * its flags (its own, then those a command above it shares with it), and the names of its subcommands.
  */
 export const ReferenceCommandSchema = Schema.Struct({
   arguments: Schema.Array(ReferenceArgumentSchema),
@@ -124,7 +124,7 @@ interface CommandLinePageInput {
 
 /**
  * A kit's command-line reference page: the global flags every command takes, then every command of its `effect/cli`
- * tree, each with its own flags and arguments.
+ * tree, each with its arguments and flags.
  */
 export const commandLinePage = Effect.fn('commandLinePage')(function* ({ description, file, reference, title }: CommandLinePageInput) {
   const header = yield* frontMatter(title, description);
@@ -233,18 +233,16 @@ export const flagForms = ({ aliases, name, negation }: ReferenceFlag): readonly 
 };
 
 /**
- * What is wrong with the flags of a command line: each `--flag` its command and the global flags do not have.
+ * Each `--flag` among the words that is a form neither of the given flags nor of a global one.
  */
-const flagProblems = (reference: CommandLineReference, command: ReferenceCommand, words: readonly string[]): readonly string[] => {
-  const known = Array.flatMap([...command.flags, ...reference.globalFlags], flagForms);
+const unknownFlags = (reference: CommandLineReference, flags: readonly ReferenceFlag[], words: readonly string[]): readonly string[] => {
+  const known = Array.flatMap([...flags, ...reference.globalFlags], flagForms);
 
-  const flags = Array.filterMap(words, (word) => {
+  const named = Array.filterMap(words, (word) => {
     return Result.liftPredicate(flagOf(word), isLongFlag, Function.constVoid);
   });
 
-  return Array.map(Array.difference(flags, known), (flag) => {
-    return `${Array.join(command.path, ' ')} has no flag ${flag}`;
-  });
+  return Array.difference(named, known);
 };
 
 /**
@@ -255,24 +253,46 @@ const isCommandWord = (word: string) => {
 };
 
 /**
- * What is wrong with the words of a command line below the given command: a word that names no subcommand where the
- * command has subcommands, or a flag the command does not take.
+ * What is wrong with the words of a command line below the given command: a first word that names no subcommand where
+ * the command has subcommands, or a flag that is not taken where it stands. Before a subcommand `effect/cli` takes the
+ * global flags and those the command shares with it, which the reference lists with both, and no other of the
+ * command's.
  */
 const wordProblems = (reference: CommandLineReference, command: ReferenceCommand, words: readonly string[]): readonly string[] => {
-  const next = Array.head(words);
+  /**
+   * The command below the given one that a word names.
+   */
+  const subcommandOf = (word: string) => {
+    return commandAt(reference, [...command.path, word]);
+  };
 
-  if (Array.isReadonlyArrayEmpty(command.subcommands) || Option.isNone(Option.filter(next, isCommandWord))) {
-    return flagProblems(reference, command, words);
+  const [before, named] = Array.splitWhere(words, (word) => {
+    return Option.isSome(subcommandOf(word));
+  });
+
+  const line = Array.join(command.path, ' ');
+  const unknown = pipe(Array.head(before), Option.filter(isCommandWord));
+
+  if (Array.isReadonlyArrayNonEmpty(command.subcommands) && Option.isSome(unknown)) {
+    return [`${line} has no command ${unknown.value}`];
   }
 
-  const word = Option.getOrElse(next, Function.constant(''));
+  const subcommand = pipe(Array.head(named), Option.flatMap(subcommandOf));
 
-  return Option.match(commandAt(reference, [...command.path, word]), {
+  return Option.match(subcommand, {
     onNone: () => {
-      return [`${Array.join(command.path, ' ')} has no command ${word}`];
+      return Array.map(unknownFlags(reference, command.flags, before), (flag) => {
+        return `${line} has no flag ${flag}`;
+      });
     },
-    onSome: (subcommand) => {
-      return wordProblems(reference, subcommand, Array.drop(words, 1));
+    onSome: (found) => {
+      const shared = Array.intersection(command.flags, found.flags);
+
+      const misplaced = Array.map(unknownFlags(reference, shared, before), (flag) => {
+        return `${line} takes no flag ${flag} before a subcommand`;
+      });
+
+      return [...misplaced, ...wordProblems(reference, found, Array.drop(named, 1))];
     },
   });
 };

@@ -33,7 +33,8 @@ export interface ArgumentReference {
 
 /**
  * One command of the command line: its words from the root on (the tool's name first), what it does, how it is called,
- * its own flags and arguments, the names of its subcommands, and the global flags it takes.
+ * its arguments, its flags (its own, then those a command above it shares with it, `Command.withSharedFlags`), the
+ * names of its subcommands, and the global flags it takes.
  */
 export interface CommandReference {
   readonly arguments: readonly ArgumentReference[];
@@ -90,7 +91,7 @@ const flagReference = (specFlags: readonly CommandSpec.Flag[]) => {
 };
 
 /**
- * Whether a flag of a command's spec is a global one, which may share its name with one of the command's own.
+ * Whether a flag of a command's spec is a global one, which may have the name of one of the command's flags.
  */
 const isGlobal = (flag: CommandSpec.Flag) => {
   return Predicate.isTagged(flag.scope, 'Global');
@@ -131,12 +132,12 @@ const argumentReference = (argument: HelpDoc.ArgDoc): ArgumentReference => {
  */
 const commandReference = (doc: HelpDoc.HelpDoc, specFlags: readonly CommandSpec.Flag[]): CommandReference => {
   const globalSpecFlags = Array.filter(specFlags, isGlobal);
-  const ownSpecFlags = Array.filter(specFlags, Predicate.not(isGlobal));
+  const commandSpecFlags = Array.filter(specFlags, Predicate.not(isGlobal));
 
   return {
     arguments: Array.map(doc.args ?? [], argumentReference),
     description: doc.description,
-    flags: Array.map(doc.flags, flagReference(ownSpecFlags)),
+    flags: Array.map([...doc.flags, ...(doc.inheritedFlags ?? [])], flagReference(commandSpecFlags)),
     globalFlags: Array.map(doc.globalFlags ?? [], flagReference(globalSpecFlags)),
     path: doc.commandPath ?? [],
     subcommands: Array.flatMap(doc.subcommands ?? [], (group) => {
