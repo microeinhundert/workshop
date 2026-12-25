@@ -1,0 +1,105 @@
+#include "Stage/LaunchSwitches.h"
+
+#include "Misc/Parse.h"
+
+namespace Perihelion
+{
+	namespace
+	{
+		/**
+		 * The switch that fixes the moment.
+		 */
+		constexpr const TCHAR* TimeSwitch = TEXT("PerihelionTime=");
+
+		/**
+		 * The switch that fixes the view.
+		 */
+		constexpr const TCHAR* ViewSwitch = TEXT("PerihelionView=");
+
+		/**
+		 * The switch that holds the transport.
+		 */
+		constexpr const TCHAR* PausedSwitch = TEXT("PerihelionPaused");
+
+		/**
+		 * The switch that softens the flashes.
+		 */
+		constexpr const TCHAR* SoftFlashesSwitch = TEXT("PerihelionSoftFlashes");
+
+		/**
+		 * The switch that says the viewer has been warned.
+		 */
+		constexpr const TCHAR* WarnedSwitch = TEXT("PerihelionWarned");
+
+		/**
+		 * The switch that shows the flash warning, opened on a control.
+		 */
+		constexpr const TCHAR* WarningSwitch = TEXT("PerihelionWarning=");
+
+		/**
+		 * The engine's own switch that names a frame to write (`AgentCapture.cpp`).
+		 */
+		constexpr const TCHAR* CaptureSwitch = TEXT("AgentCapture=");
+	}
+
+	FLaunchSwitches FLaunchSwitches::Parse(const TCHAR* const CommandLine)
+	{
+		FLaunchSwitches Switches;
+		FString Time;
+		FString View;
+		FString Warning;
+		FString Capture;
+
+		if (FParse::Value(CommandLine, TimeSwitch, Time))
+		{
+			// A number too long for a double reads as infinite, and the desk takes finite moments only.
+			if (Time.IsNumeric() && FMath::IsFinite(FCString::Atod(*Time)))
+			{
+				Switches.Seconds = FCString::Atod(*Time);
+			}
+			else
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), TimeSwitch, *Time));
+			}
+		}
+
+		if (FParse::Value(CommandLine, ViewSwitch, View))
+		{
+			Switches.View = Views::FromName(View);
+
+			if (!Switches.View.IsSet())
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), ViewSwitch, *View));
+			}
+		}
+
+		if (FParse::Value(CommandLine, WarningSwitch, Warning))
+		{
+			if (Warning == TEXT("start") || Warning == TEXT("choice"))
+			{
+				Switches.Warning = Warning == TEXT("start") ? EFlashWarningControl::Start : EFlashWarningControl::Choice;
+			}
+			else
+			{
+				Switches.Unreadable.Add(FString::Printf(TEXT("-%s%s"), WarningSwitch, *Warning));
+			}
+		}
+
+		Switches.bIsPaused = FParse::Param(CommandLine, PausedSwitch);
+		Switches.bAreFlashesSoftened = FParse::Param(CommandLine, SoftFlashesSwitch);
+		Switches.bIsWarned = FParse::Param(CommandLine, WarnedSwitch);
+		Switches.bIsCapture = FParse::Value(CommandLine, CaptureSwitch, Capture);
+
+		return Switches;
+	}
+
+	bool FLaunchSwitches::Warns(const bool bIsWatched) const
+	{
+		return Warning.IsSet() || (bIsWatched && !bIsCapture && !bIsWarned);
+	}
+
+	bool FLaunchSwitches::KeepsSettings(const bool bIsWatched) const
+	{
+		return bIsWatched && !bIsCapture;
+	}
+}

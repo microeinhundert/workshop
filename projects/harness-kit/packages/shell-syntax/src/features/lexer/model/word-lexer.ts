@@ -11,12 +11,14 @@ import { Escaped, Literal } from '#src/features/syntax/model/word-parts.ts';
 /**
  * Unquoted text up to the next blank, quote, backslash, expansion or operator character.
  */
-const UNQUOTED_TEXT = /^[^\s'"\\$`|&;()<>]+/u;
+const UNQUOTED_TEXT = /^[^ \t\r\n'"\\$`|&;()<>]+/u;
 
 /**
- * A blank or an operator character, which ends a word.
+ * A blank, a newline or an operator character, which ends a word. Only the blanks `token-lexer.ts` skips count: bash
+ * parts words at a space and a tab alone, and any other character that shows as a gap (a no-break space, a form feed)
+ * is a part of the word to it.
  */
-const WORD_END = /^[\s|&;()<>]/u;
+const WORD_END = /^[ \t\r\n|&;()<>]/u;
 
 /**
  * The text before an array value: a name, then `=` or `+=`.
@@ -26,7 +28,7 @@ const ARRAY_ASSIGNMENT = /^[A-Za-z_]\w*\+?=$/u;
 /**
  * What separates the elements of an array value: blanks, newlines, a backslash before a newline and comments.
  */
-const ELEMENT_GAP = /^(?:\s|\\\n|#[^\n]*)+/u;
+const ELEMENT_GAP = /^(?:[ \t\r\n]|\\\n|#[^\n]*)+/u;
 
 /**
  * A backslash and the character it escapes; a backslash before a newline joins the lines.
@@ -100,11 +102,15 @@ const lexQuoted = (lexer: Lexer): Option.Option<WordPart> => {
 const lexWordPart = (lexer: Lexer): Option.Option<WordPart> => {
   const start = position(lexer);
 
+  if (isAtEnd(lexer)) {
+    return Option.none();
+  }
+
   if (isAt(lexer, '<(') || isAt(lexer, '>(')) {
     return Option.some(lexProcessSubstitution(lexer));
   }
 
-  if (isAtEnd(lexer) || WORD_END.test(pipe(lexer.source, String.slice(start, start + 1)))) {
+  if (WORD_END.test(pipe(lexer.source, String.slice(start, start + 1)))) {
     return Option.none();
   }
 
@@ -167,13 +173,18 @@ const lexArrayValue = (lexer: Lexer) => {
 };
 
 /**
+ * Whether a part of a word is literal text.
+ */
+const isLiteral = Schema.is(Literal);
+
+/**
  * Whether the parts of a word so far open an array assignment at the cursor: a name and `=` or `+=`, then `(`.
  */
 const opensArray = (lexer: Lexer, parts: readonly WordPart[]) => {
   return (
     isAt(lexer, '(') &&
     Option.exists(Option.liftPredicate(parts, Predicate.isTupleOf(1)), ([first]) => {
-      return Schema.is(Literal)(first) && ARRAY_ASSIGNMENT.test(first.text);
+      return isLiteral(first) && ARRAY_ASSIGNMENT.test(first.text);
     })
   );
 };
@@ -191,7 +202,10 @@ const subscriptEnd = (lexer: Lexer, depth: number) => {
   const text = pipe(lexer.source, String.slice(position(lexer)));
 
   return pipe(
-    closingIndex(text, '[]', depth),
+    closingIndex(lexer, text, {
+      brackets: '[]',
+      depth,
+    }),
     Option.filter((index) => {
       return !pipe(text, String.slice(0, index), String.includes('\n')) && ELEMENT_OPERATOR.test(pipe(text, String.slice(index + 1)));
     }),
@@ -207,7 +221,7 @@ const subscriptEnd = (lexer: Lexer, depth: number) => {
  */
 const lexPartsThrough = (lexer: Lexer, end: number) => {
   const runs = collectUntilNone((): Option.Option<readonly WordPart[]> => {
-    if (position(lexer) >= end) {
+    if (position(lexer) >= end || isAtEnd(lexer)) {
       return Option.none();
     }
 

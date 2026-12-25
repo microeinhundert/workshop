@@ -122,7 +122,7 @@ const sweptStore = Effect.fn('sweptStore')(function* () {
  * A file system that notes every path whose information is read without following a link, in the given list.
  */
 const notingLooks = (fileSystem: FileSystem.FileSystem, looked: Ref.Ref<readonly string[]>): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     lstat: (entry) => {
       return Effect.andThen(
@@ -132,7 +132,7 @@ const notingLooks = (fileSystem: FileSystem.FileSystem, looked: Ref.Ref<readonly
         fileSystem.lstat(entry),
       );
     },
-  };
+  });
 };
 
 layer(GATE_SERVICES)('The sweep of the gate runs', (it) => {

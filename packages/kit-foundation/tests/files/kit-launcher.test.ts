@@ -1,76 +1,18 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Effect, FileSystem, Path, Record, Struct } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Effect } from 'effect';
+
+import { BUNDLE, CUT_OFF_BUNDLE, PUBLISHED, runProbe, SOURCE } from '#tests/helpers/probe-kit.ts';
 
 /**
- * The stand-in of a probe kit, as a kit's `bin/<kit>.mjs` is: it hands the launcher the kit's name, build and failure
- * code.
+ * A module that throws a value without a prototype while it loads, which has no conversion to a text.
  */
-const STAND_IN = "import { launchKit } from './kit-launcher.mjs';\n\nawait launchKit({ build: '`npm run build`', failureExitCode: 3, name: 'probe' });\n";
+const UNTELLING_MODULE = "throw Object.create(null, { code: { enumerable: true, value: 'ENOLOAD' } });\n";
 
 /**
- * A bundle that answers with where it runs from and its arguments.
+ * How the launcher tells the value {@link UNTELLING_MODULE} throws.
  */
-const BUNDLE = "process.stdout.write('bundle: ' + process.argv.slice(2).join(' ') + '\\n');\n";
-
-/**
- * A bundle cut off half-way, as a build stopped half-way leaves it.
- */
-const CUT_OFF_BUNDLE = 'export const truncated = (';
-
-/**
- * The probe kit's manifest and source, laid out as a kit is in its repository: the bin's source answers from a module
- * it imports by the kit's own name, which reaches `src/` only under the export condition the launcher adds.
- */
-const SOURCE = {
-  // JSON as text, since the order of an export's conditions is what Node matches them in: `default` comes last.
-  'package.json': '{"name":"probe-kit","type":"module","exports":{".":{"microeinhundert-source":"./src/app/entry.ts","default":"./dist/entry.mjs"}}}\n',
-  'src/app/bin.ts': "import { origin } from 'probe-kit';\n\nprocess.stdout.write(origin + ': ' + process.argv.slice(2).join(' ') + '\\n');\n",
-  'src/app/entry.ts': "export const origin: string = 'source';\n",
-};
-
-/**
- * The manifest of the probe kit as it is published, without its source.
- */
-const PUBLISHED = {
-  'package.json': '{"name":"probe-kit","type":"module"}\n',
-};
-
-/**
- * Texts by name: the files of a layout by path, or the variables of a run.
- */
-type Texts<Value> = { readonly [Key in string]: Value };
-
-/**
- * Lays out the probe kit with the given files, the launcher copied into its `bin/` beside the stand-in, and runs the
- * stand-in with `check` and the given variables.
- */
-const runProbe = Effect.fnUntraced(function* (files: Texts<string>, env: Texts<string | undefined> = {}) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const launcher = path.resolve(import.meta.dirname, '../../src/app/kit-launcher.mjs');
-
-  const root = yield* temporaryDirectory({
-    ...files,
-    'bin/probe.mjs': STAND_IN,
-  });
-
-  yield* fileSystem.copyFile(launcher, path.join(root, 'bin', 'kit-launcher.mjs'));
-
-  return yield* runProcess(
-    ChildProcess.make('node', [path.join(root, 'bin', 'probe.mjs'), 'check'], {
-      cwd: root,
-      // A run is told only what the case sets: the source variable of the shell that runs the suite is left out.
-      env: Struct.assign(Record.fromEntries([['MICROEINHUNDERT_SOURCE', undefined]]), env),
-      extendEnv: true,
-      forceKillAfter: PROCESS_GRACE,
-      stdin: 'ignore',
-    }),
-  );
-});
+const THROWN = "[Object: null prototype] { code: 'ENOLOAD' }";
 
 layer(NodeServices.layer)('The kit launcher', (it) => {
   it.effect('runs the bundle where it is built, and says nothing of its own', () => {
@@ -120,6 +62,22 @@ layer(NodeServices.layer)('The kit launcher', (it) => {
     });
   });
 
+  it.effect('runs the source on any Node.js where the kit’s manifest names none it needs', () => {
+    return Effect.gen(function* () {
+      const run = yield* runProbe(
+        {
+          'package.json': '{"name":"probe-kit","type":"module"}\n',
+          'src/app/bin.ts': "process.stdout.write('source\\n');\n",
+        },
+        {
+          MICROEINHUNDERT_SOURCE: 'true',
+        },
+      );
+
+      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [0, 'source\n', '']);
+    });
+  });
+
   it.effect('ends with the kit’s failure code, naming the build, where the bundle is not built and there is no source', () => {
     return Effect.gen(function* () {
       const run = yield* runProbe(PUBLISHED);
@@ -155,6 +113,30 @@ layer(NodeServices.layer)('The kit launcher', (it) => {
 
       assert.deepStrictEqual([run.exitCode, run.stdout], [3, '']);
       assert.include(run.stderr, 'probe has no src/ to run, which MICROEINHUNDERT_SOURCE=true asks for');
+    });
+  });
+
+  it.effect('ends with the kit’s failure code, telling what was thrown, where the bundle throws a value no conversion turns into a text', () => {
+    return Effect.gen(function* () {
+      const run = yield* runProbe({
+        ...PUBLISHED,
+        'dist/cli.mjs': UNTELLING_MODULE,
+      });
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [3, '']);
+      assert.include(run.stderr, `probe cannot run: dist/cli.mjs could not be loaded (${THROWN}).\nFix: `);
+    });
+  });
+
+  it.effect('ends with the kit’s failure code, telling what was thrown, where the source throws such a value', () => {
+    return Effect.gen(function* () {
+      const run = yield* runProbe({
+        ...SOURCE,
+        'src/app/bin.ts': UNTELLING_MODULE,
+      });
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [3, '']);
+      assert.include(run.stderr, `probe could not load its source: ${THROWN}\nFix: `);
     });
   });
 

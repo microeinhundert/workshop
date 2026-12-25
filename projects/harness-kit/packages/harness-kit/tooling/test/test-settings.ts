@@ -1,4 +1,4 @@
-import { HOUSE_COVERAGE } from '@microeinhundert/oxlint-config/package-config';
+import { HOUSE_CHAI_CONFIG, HOUSE_COVERAGE } from '@microeinhundert/oxlint-config/package-config';
 import type { UserConfig } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
@@ -7,7 +7,7 @@ import { configDefaults } from 'vite-plus/test/config';
  * every other suite has finished, so that no other suite competes for the machine while they measure; list a suite here
  * to move it.
  */
-const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
+const TIMING_SUITES = ['tests/app/cli.main-checkout.test.ts', 'tests/app/cli.repository-config.timing.test.ts', 'tests/app/cli.startup.test.ts'];
 
 /**
  * The model checks: suites that run `everystate` over the TLA+ models of `tooling/models/`, about 6 s for each of the
@@ -30,6 +30,7 @@ const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
  * of the bundle.
  */
 export const TEST_SETTINGS: NonNullable<UserConfig['test']> = {
+  chaiConfig: HOUSE_CHAI_CONFIG,
   coverage: {
     ...HOUSE_COVERAGE,
     // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,

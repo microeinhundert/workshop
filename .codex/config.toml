@@ -18,3 +18,8 @@ args = ["-y", "effect-mcp@0.1.16"]
 [mcp_servers.codegraph]
 command = "sh"
 args = ["-c", "exec \"$(git rev-parse --show-toplevel)/node_modules/.bin/codegraph\" serve --mcp --no-telemetry"]
+
+# Unreal Editor: the MCP server of the engine's own Model Context Protocol plugin (Unreal Engine 5.9), which serves the
+# running editor's toolsets. It answers only while an editor runs with `-ModelContextProtocolStartServer -ModelContextProtocolPort=8111`.
+[mcp_servers.unreal-editor]
+url = "http://127.0.0.1:8111/mcp"

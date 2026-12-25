@@ -15,8 +15,40 @@ const ANONYMOUS_ERROR = {
   messageId: 'anonymous',
 };
 
+/**
+ * The diagnostic of a span name that is no string literal.
+ */
+const ASSEMBLED_ERROR = {
+  messageId: 'assembled',
+};
+
 ruleTester.run('house/effect-fn-span-name', effectFnSpanName, {
   invalid: [
+    {
+      code: "import { Effect } from 'effect'; const program = Effect.fn(function* () {})();",
+      errors: [ANONYMOUS_ERROR],
+      name: 'a generator given without a span name and called at once, reported once',
+    },
+    {
+      code: "import { Effect } from 'effect'; const setView = Effect.fn(`StageRemote.${name}`)(function* () {});",
+      errors: [
+        {
+          message:
+            "This span name is put together at run time, so nothing checks it against the function it names, and it drifts from it. Write it out as a string literal that ends in the function's name, `Effect.fn('Owner.name')`; what varies between calls is an attribute of the span (`Effect.annotateCurrentSpan`).",
+        },
+      ],
+      name: 'a span name built by a template',
+    },
+    {
+      code: "import { Effect as Fx } from 'effect'; const call = (name) => Fx.fn('Remote.' + name)(function* () {});",
+      errors: [ASSEMBLED_ERROR],
+      name: 'a span name joined with +',
+    },
+    {
+      code: "import { Effect } from 'effect'; const span = 'Records.readRecord'; const readRecord = Effect.fn(span)(function* () {});",
+      errors: [ASSEMBLED_ERROR],
+      name: 'a span name held in a constant, which the rule does not follow',
+    },
     {
       code: "import { Effect } from 'effect'; const readRecord = Effect.fn(function* () {});",
       errors: [ANONYMOUS_ERROR],
@@ -142,10 +174,11 @@ ruleTester.run('house/effect-fn-span-name', effectFnSpanName, {
     "import { Effect } from 'effect'; const readRecord = Effect.fnUntraced(function* () {}, Effect.orDie);",
     "import { Effect } from 'effect'; const readRecord = Effect.fn('Records.readRecord')(function* () {});",
     "import { Effect } from 'effect'; const readRecord = Effect.fn(read);",
-    "import { Effect } from 'effect'; const span = 'Records.readRecord'; const readRecord = Effect.fn(span)(function* () {});",
+    "import { Effect } from 'effect'; const read = () => Effect.void; const program = Effect.fn(read)();",
+    "import { Effect } from 'effect'; const program = Effect.fn(() => Effect.void)();",
+    "import { Effect } from 'effect'; const readRecord = Effect.fn(`Records.readRecord`)(function* () {});",
     "import { Effect } from 'effect'; class Images { readonly download = Effect.fn('Images.download')({ self: this }, function* () {}); }",
     "import { Effect } from 'effect'; const read = () => Effect.void; const readRecord = Effect.fn(read);",
-    'const named = Effect.fn(spanName)(function* () {});',
     "const handlers = Array.map(tools, (tool) => { return Effect.fn('Tools.call')(function* () {}); });",
   ],
 });

@@ -1,7 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Bytes, Result } from 'effect';
+import { Bytes, Option, Result } from 'effect';
 
 import { animatedGif } from '#src/features/images/lib/gif-animation.ts';
+
+/**
+ * What Effect throws where a value is asked of a `None`, such as the frame of an image that has none.
+ */
+const noValue = Result.try(() => {
+  return Option.getOrThrow(Option.none());
+});
 
 /**
  * A GIF89a signature and the logical screen descriptor of a 1×1 image with a two-color global color table.
@@ -66,10 +73,10 @@ describe('GIF animation', () => {
   it('throws for bytes that hold no frame', () => {
     const gif = Bytes.concat([SCREEN, GLOBAL_COLORS, TRAILER]);
 
-    const outcome = Result.try(() => {
+    const refused = Result.try(() => {
       return animatedGif(gif);
     });
 
-    assert.isTrue(Result.isFailure(outcome));
+    assert.deepStrictEqual(refused, noValue);
   });
 });

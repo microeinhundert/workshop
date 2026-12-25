@@ -6,7 +6,7 @@ import { configPolicies } from '#src/features/config/lib/config-loading.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { filesBelow } from '#tests/helpers/rules-world.ts';
+import { fileTextsBelow } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -79,7 +79,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR in a configuration', (it) => {
         },
       );
 
-      const written = yield* filesBelow(path.join(cwd, '.claude', 'rules'));
+      const written = yield* fileTextsBelow(path.join(cwd, '.claude', 'rules'));
 
       assert.lengthOf(contexts, 2);
       assert.deepStrictEqual(

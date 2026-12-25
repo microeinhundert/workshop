@@ -1,7 +1,9 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
+import { noChaiFailureComparison } from '../no-chai-failure-comparison.ts';
 import { noEffectInPlainTest } from '../no-effect-in-plain-test.ts';
 import { noExitFailureAssertion } from '../no-exit-failure-assertion.ts';
+import { noExpectedFailure } from '../no-expected-failure.ts';
 import { noLiveClockInEffectTests } from '../no-live-clock-in-effect-tests.ts';
 import { noModuleMocking } from '../no-module-mocking.ts';
 import { noPerTestLayerTimeout } from '../no-per-test-layer-timeout.ts';
@@ -12,6 +14,7 @@ import { noTryCatchInTests } from '../no-try-catch-in-tests.ts';
 import { noVitestSpies } from '../no-vitest-spies.ts';
 import { noWidenThenAssert } from '../no-widen-then-assert.ts';
 import { preferChaiAssert } from '../prefer-chai-assert.ts';
+import { requirePlainCommandRuns } from '../require-plain-command-runs.ts';
 import { singleTopLevelSuite } from '../single-top-level-suite.ts';
 import { testHostBeneathAppLayers } from '../test-host-beneath-app-layers.ts';
 import { vitestEnvironmentFirst } from '../vitest-environment-first.ts';
@@ -24,6 +27,11 @@ export const testsRules: RuleTable = {
     level: 'error',
     rule: effectUiTestFileKind,
   },
+  'no-chai-failure-comparison': {
+    level: 'off',
+    note: 'Enabled for tests below; source code makes no assertions.',
+    rule: noChaiFailureComparison,
+  },
   'no-effect-in-plain-test': {
     level: 'error',
     rule: noEffectInPlainTest,
@@ -32,6 +40,10 @@ export const testsRules: RuleTable = {
     level: 'off',
     note: 'Enabled for tests below; source code makes no assertions.',
     rule: noExitFailureAssertion,
+  },
+  'no-expected-failure': {
+    level: 'error',
+    rule: noExpectedFailure,
   },
   'no-live-clock-in-effect-tests': {
     level: 'error',
@@ -76,6 +88,11 @@ export const testsRules: RuleTable = {
   'prefer-chai-assert': {
     level: 'error',
     rule: preferChaiAssert,
+  },
+  'require-plain-command-runs': {
+    level: 'off',
+    note: "Enabled for tests below; a program prints under the terminal's formatter.",
+    rule: requirePlainCommandRuns,
   },
   'single-top-level-suite': {
     level: 'off',

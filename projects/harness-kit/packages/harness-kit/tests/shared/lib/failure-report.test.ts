@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { printedText } from '@microeinhundert/test-kit';
 import { Effect } from 'effect';
 import { CliError, TerminalCapabilities } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
@@ -29,7 +30,7 @@ describe('Failure report', () => {
     return Effect.gen(function* () {
       const lines = yield* reportOf(Effect.die('stdin unavailable'));
 
-      assert.include(String(lines), 'stdin unavailable');
+      assert.include(printedText(lines), 'stdin unavailable');
     });
   });
 
@@ -83,7 +84,7 @@ describe('Failure report', () => {
       yield* withFailureReport(Effect.logWarning('config_reloaded'));
 
       const lines = yield* TestConsole.errorLines;
-      assert.include(String(lines), 'config_reloaded');
+      assert.include(printedText(lines), 'config_reloaded');
     });
   });
 });

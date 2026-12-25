@@ -5,6 +5,7 @@ import { lexHeredocParts } from '#src/features/lexer/model/quoted-parts.ts';
 import { Span } from '#src/features/syntax/model/span.ts';
 import type { DoubleQuotedPart } from '#src/features/syntax/model/syntax-tree.ts';
 import { Literal } from '#src/features/syntax/model/word-parts.ts';
+import { NODE_COST, spend } from '#src/features/syntax/model/work-meter.ts';
 
 /**
  * How a heredoc opens: the delimiter that closes it, whether the delimiter is quoted, which keeps the body literal, and
@@ -31,16 +32,24 @@ export interface HeredocBody {
 const LEADING_TABS = /^\t+/gmu;
 
 /**
- * Where the next heredoc body of the current line starts: after the bodies already read for the line, or where the
- * next line starts; nothing when the line is the last.
+ * Finds where the line after a lexer's current one starts, by reading the rest of that line ahead; nothing when it is
+ * the last. The token lexer does (`nextLineStart`), which reads heredocs with this module.
  */
-const nextBodyStart = (lexer: Lexer, lineStart: Option.Option<number>) => {
+type NextLine = (lexer: Lexer) => Option.Option<number>;
+
+/**
+ * Where the next heredoc body of the current line starts: after the bodies already read for the line, or where the
+ * next line starts, which is looked for only then; nothing when the line is the last.
+ */
+const nextBodyStart = (lexer: Lexer, nextLine: NextLine) => {
   return pipe(
     MutableRef.get(lexer.heredocLine),
     Option.map(({ resume }) => {
       return resume;
     }),
-    Option.orElse(Function.constant(lineStart)),
+    Option.orElse(() => {
+      return nextLine(lexer);
+    }),
   );
 };
 
@@ -48,7 +57,7 @@ const nextBodyStart = (lexer: Lexer, lineStart: Option.Option<number>) => {
  * The line that closes a heredoc: its delimiter alone on a line, after tabs for `<<-`.
  */
 const closingLine = ({ delimiter, stripTabs }: HeredocOpener) => {
-  return new RegExp.RegExp(`^${stripTabs ? globalThis.String.raw`\t*` : ''}${RegExp.escape(delimiter)}$`, 'mu');
+  return new RegExp.RegExp(`^${stripTabs ? String.String.raw`\t*` : ''}${RegExp.escape(delimiter)}$`, 'mu');
 };
 
 /**
@@ -130,13 +139,17 @@ const bodyParts = (body: Lexer, opener: HeredocOpener): readonly DoubleQuotedPar
 };
 
 /**
- * Reads the body of a heredoc opened on the current line, given where the next line starts, which the lexer then
- * skips, or nothing when its delimiter never arrives: the held lines are then read as commands, as if the opener were
- * none.
+ * Reads the body of a heredoc opened on the current line, given how to find where the next line starts, which the lexer
+ * then skips, or nothing when its delimiter never arrives: the held lines are then read as commands, as if the opener
+ * were none.
  */
-export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener, lineStart: Option.Option<number>): Option.Option<HeredocBody> => {
-  return Option.flatMap(nextBodyStart(lexer, lineStart), (bodyStart) => {
+export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener, nextLine: NextLine): Option.Option<HeredocBody> => {
+  return Option.flatMap(nextBodyStart(lexer, nextLine), (bodyStart) => {
     const text = pipe(lexer.source, String.slice(bodyStart));
+
+    if (!spend(lexer.meter, NODE_COST + text.length + opener.delimiter.length, 'parsing')) {
+      return Option.none();
+    }
 
     return Option.map(closingLineIn(text, opener), (closing) => {
       const resume = Number.min(bodyStart + closing.index + closing.length + 1, lexer.source.length);

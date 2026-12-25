@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { AnswerRecord, unindent } from '@microeinhundert/effect-kit';
-import { printedBy } from '@microeinhundert/test-kit';
+import { commandRuns, printedBy, printedText } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Layer, Option, Path, pipe, Schema, Struct } from 'effect';
-import { CliError, Command } from 'effect/cli';
+import { CliError } from 'effect/cli';
 
 import { workspaceChecksCommand } from '#src/app/cli/workspace-checks-command.ts';
 import { BASELINE, CLEAN, VIOLATING_REPOSITORY } from '#tests/helpers/bin-repositories.ts';
@@ -12,9 +12,7 @@ import { binRepository } from '#tests/helpers/bundled-bin.ts';
 /**
  * The command tree, run in process on the given arguments.
  */
-const workspaceChecks = Command.runWith(workspaceChecksCommand, {
-  version: '0.0.0',
-});
+const workspaceChecks = commandRuns(workspaceChecksCommand);
 
 /**
  * Runs the command tree on the given arguments against the repository at the given root.
@@ -37,19 +35,12 @@ const failureAt = (root: string, args: readonly string[]) => {
 };
 
 /**
- * The lines a run printed on standard output, joined.
- */
-const joined = (lines: readonly unknown[]) => {
-  return Array.join(Array.map(lines, globalThis.String), '\n');
-};
-
-/**
  * Runs the command tree as `runAt` does and gives what that run alone printed on standard output.
  */
 const printedAt = (root: string, args: readonly string[]) => {
   return printedBy(runAt(root, args)).pipe(
     Effect.map((printed) => {
-      return joined(printed.logLines);
+      return printedText(printed.logLines);
     }),
   );
 };
@@ -140,7 +131,7 @@ layer(Layer.merge(NodeServices.layer, AnswerRecord.layer))('workspace-checks com
       const root = yield* binRepository(VIOLATING_REPOSITORY);
 
       const printed = yield* printedBy(failureAt(root, ['check', '--json']));
-      const report = yield* decodeReport(joined(printed.logLines));
+      const report = yield* decodeReport(printedText(printed.logLines));
 
       assert.deepStrictEqual([printed.value, report.ran], ['workspace-checks check found 2 new Violations and 0 stale baseline entries.', ['secrets', 'mcp']]);
     });

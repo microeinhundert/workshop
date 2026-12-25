@@ -187,10 +187,8 @@ layer(NodeServices.layer, {
         const recorded = yield* Ref.get(pids);
         assert.strictEqual(recorded.length, 1);
 
-        const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
         // `kill -0` exits with an error for a process that is gone.
-        const probe = yield* childProcessSpawner.exitCode(
+        const probe = yield* runProcess(
           ChildProcess.make('kill', ['-0', `${recorded[0]}`], {
             forceKillAfter: PROCESS_GRACE,
             stderr: 'ignore',
@@ -199,7 +197,7 @@ layer(NodeServices.layer, {
           }),
         );
 
-        assert.notStrictEqual(probe, ChildProcessSpawner.ExitCode(0));
+        assert.notStrictEqual(probe.exitCode, ChildProcessSpawner.ExitCode(0));
       });
     },
     {

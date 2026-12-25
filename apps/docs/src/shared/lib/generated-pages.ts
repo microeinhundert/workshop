@@ -1,29 +1,15 @@
+import { filesAndLinksBelow } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Order, Path, pipe } from 'effect';
 
 import type { GeneratedPage } from '#src/shared/model/markdown.ts';
 
 /**
- * The files of a folder below a content folder, however deep, as paths below the content folder; not its subfolders.
+ * The files of a folder below a content folder, however deep, as paths below the content folder, and its symbolic
+ * links, whatever they name, since a stale one has to go too; not its subfolders.
  */
-const filesBelow = Effect.fnUntraced(function* (contentFolder: string, folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const contentFilesBelow = Effect.fnUntraced(function* (contentFolder: string, folder: string) {
   const path = yield* Path.Path;
-
-  const entries = yield* fileSystem.readDirectory(path.join(contentFolder, folder), {
-    recursive: true,
-  });
-
-  const files = yield* Effect.filter(
-    entries,
-    (entry) => {
-      return Effect.map(fileSystem.stat(path.join(contentFolder, folder, entry)), (info) => {
-        return info.type === 'File';
-      });
-    },
-    {
-      concurrency: 8,
-    },
-  );
+  const files = yield* filesAndLinksBelow(path.join(contentFolder, folder));
 
   return Array.map(files, (file) => {
     return path.join(folder, file);
@@ -47,7 +33,7 @@ const filesOf = Effect.fnUntraced(function* (contentFolder: string, generated: s
   const info = yield* fileSystem.stat(target);
 
   if (info.type !== 'File') {
-    return yield* filesBelow(contentFolder, generated);
+    return yield* contentFilesBelow(contentFolder, generated);
   }
 
   return [generated];

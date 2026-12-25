@@ -88,7 +88,7 @@ layer(SESSION_STATE_LAYER)('pull request exists: bases and siblings', (it) => {
           'feature/hap-4-filter': pullRequestOf('feature/hap-4-filter'),
         });
 
-        assert.include(blockText(epic.decision), 'No pull request carries the commits of epic/search.');
+        assert.include(blockText(epic.decision), 'No pull request carries the commits of `epic/search`.');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -174,9 +174,9 @@ layer(SESSION_STATE_LAYER)('pull request exists: bases and siblings', (it) => {
         const behind = yield* existsAnswer(root, pullRequests);
 
         assert.strictEqual(passed.decision._tag, 'Allow');
-        assert.include(blockText(diverged.decision), 'git push origin HEAD:feature/hap-1-x');
+        assert.include(blockText(diverged.decision), 'git push origin HEAD:refs/heads/feature/hap-1-x');
         assert.notInclude(blockText(diverged.decision), 'git merge');
-        assert.include(blockText(behind.decision), 'git merge origin/feature/hap-1-x\ngit push origin HEAD:feature/hap-1-x');
+        assert.include(blockText(behind.decision), 'git merge refs/remotes/origin/feature/hap-1-x\ngit push origin HEAD:refs/heads/feature/hap-1-x');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -209,7 +209,7 @@ layer(SESSION_STATE_LAYER)('pull request exists: bases and siblings', (it) => {
         assert.include(blockText(without.decision), 'open a draft pull request');
         assert.include(blockText(merged.decision), 'open a draft pull request');
         assert.include(blockText(closed.decision), 'open a draft pull request');
-        assert.include(blockText(onto.decision), 'No pull request carries the commits of feature/hap-1-x-onto-release-3.');
+        assert.include(blockText(onto.decision), 'No pull request carries the commits of `feature/hap-1-x-onto-release-3`.');
         assert.notInclude(blockText(onto.decision), 'sibling');
       }).pipe(withEnvironment({}));
     },

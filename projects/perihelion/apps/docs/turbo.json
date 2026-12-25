@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["artifact"],
+  "tasks": {
+    "build": {
+      "description": "Generates the reference pages from the schemas of the stage's Remote Control client and from the commands of the stage's command line (printed by its tooling/reference/print-reference.ts), then prerenders the sub-site with the docs shell's app and lays it out in dist/pages as GitHub Pages serves it below the base path and /perihelion/, with dist/project.json beside it for the assembler. The app does not depend on the stage's package, so ^transit leaves out what the printer runs: the stage's reference task covers it.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/perihelion-stage#reference"],
+      "env": ["DOCS_BASE_PATH"]
+    },
+    "test": {
+      "description": "Runs every suite, including the ones that serve the built sub-site from dist/pages below the base path, and the checks of the pages and examples against the client's schemas, the stage's command line and scripts and the session recorded with a running stage. A change to the stage's command line or package.json reruns it through build.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"],
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/docs/remote-control.md"]
+    },
+    "test:coverage": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"],
+      "env": ["DOCS_BASE_PATH"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/projects/perihelion/docs/remote-control.md"]
+    }
+  }
+}

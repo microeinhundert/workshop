@@ -3,7 +3,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Option, Path, type Schema } from 'effect';
 
 import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings, ProjectSource } from '#src/features/project/model/project-settings.ts';
-import { filesBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
+import { fileTextsBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -94,7 +94,7 @@ const catalogFor = (name: string): ProjectSettings => {
 const writtenRules = Effect.fnUntraced(function* (cwd: string) {
   const path = yield* Path.Path;
 
-  return yield* filesBelow(path.join(cwd, '.claude', 'rules', 'harness'));
+  return yield* fileTextsBelow(path.join(cwd, '.claude', 'rules', 'harness'));
 });
 
 layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR stacks and groups', (it) => {

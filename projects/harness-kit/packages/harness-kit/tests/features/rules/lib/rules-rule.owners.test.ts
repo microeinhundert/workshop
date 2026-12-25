@@ -4,7 +4,7 @@ import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { DryRun } from '#src/shared/lib/dry-run.ts';
-import { filesBelow, gitRepository, optionsFor, rulesStart } from '#tests/helpers/rules-world.ts';
+import { fileTextsBelow, gitRepository, optionsFor, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -13,7 +13,7 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 const written = Effect.fnUntraced(function* (cwd: string) {
   const path = yield* Path.Path;
 
-  return yield* filesBelow(path.join(cwd, '.claude', 'rules', 'harness'));
+  return yield* fileTextsBelow(path.join(cwd, '.claude', 'rules', 'harness'));
 });
 
 /**

@@ -16,6 +16,7 @@ import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-r
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A call the check lets through.
@@ -41,7 +42,7 @@ const overridePath = Effect.fnUntraced(function* (file: string, input: HookInput
 const unreadableOverride = (file: string) => {
   return (problem: { readonly message: string }) => {
     return OverrideFileUnreadable.make({
-      message: `the override file ${file} cannot be used: ${problem.message}`,
+      message: `the override file ${shownName(file)} cannot be used: ${problem.message}`,
       path: file,
     });
   };

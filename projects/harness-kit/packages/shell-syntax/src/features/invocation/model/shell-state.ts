@@ -1,16 +1,21 @@
-import { Array, Chunk, Function, HashMap, Match, Option, pipe, Record, String } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, Record } from 'effect';
 
 import type { Location } from '#src/features/invocation/model/invocation.ts';
+import { resolveFrom } from '#src/features/invocation/model/path-resolution.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { Assignment, Word } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * What the walk knows of the shell at a point of a command line: its folder (nothing once a `cd` went somewhere it
  * cannot follow), the folder before the last `cd`, the `pushd` stack, the variables the line assigned and the functions
- * it defined that move the shell.
+ * it defined that move the shell, and those it made read-only.
  */
 export interface Shell {
   readonly cwd: Option.Option<string>;
+  /**
+   * The variables the line made read-only, which only the reading of the shells it may leave tells apart.
+   */
+  readonly locked: HashSet.HashSet<string>;
   readonly movers: readonly string[];
   readonly previous: Option.Option<string>;
   readonly stack: readonly Option.Option<string>[];
@@ -28,6 +33,7 @@ const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
 export const makeShell = (location: Location): Shell => {
   return {
     cwd: Option.some(location.cwd),
+    locked: HashSet.empty(),
     movers: [],
     previous: Record.get(location.environment, 'OLDPWD'),
     stack: [],
@@ -51,40 +57,6 @@ export const variableLookup = (shell: Shell, location: Location): VariableLookup
       }),
     );
   };
-};
-
-/**
- * A path with its `.` and `..` segments resolved and its slashes collapsed.
- */
-const normalize = (path: string) => {
-  const written = pipe(path, String.split('/'));
-
-  const segments = Array.reduce(written, Chunk.empty<string>(), (kept, segment) => {
-    return Match.value(segment).pipe(
-      Match.when('..', () => {
-        return Chunk.dropRight(kept, 1);
-      }),
-      Match.whenOr('', '.', Function.constant(kept)),
-      Match.orElse(() => {
-        return Chunk.append(kept, segment);
-      }),
-    );
-  });
-
-  return String.concat('/', Array.join(segments, '/'));
-};
-
-/**
- * The folder a path names from a folder: an absolute path alone, a relative one below the folder.
- */
-export const resolveFrom = (cwd: Option.Option<string>, path: string) => {
-  if (pipe(path, String.startsWith('/'))) {
-    return Option.some(normalize(path));
-  }
-
-  return Option.map(cwd, (folder) => {
-    return normalize(`${folder}/${path}`);
-  });
 };
 
 /**
@@ -150,16 +122,32 @@ export const childShell = (shell: Shell): Shell => {
 };
 
 /**
- * The shell with a function defined or removed: its name among the movers when it moves the shell, else not.
+ * The shell with functions removed, so that their names no longer move it.
  */
-export const withFunction = (shell: Shell, { moves, name }: { readonly moves: boolean; readonly name: string }): Shell => {
-  const others = Array.filter(shell.movers, (mover) => {
-    return mover !== name;
-  });
+export const withoutFunctions = (shell: Shell, names: Iterable<string>): Shell => {
+  const removed = HashSet.fromIterable(names);
 
   return {
     ...shell,
-    movers: moves ? Array.append(others, name) : others,
+    movers: Array.filter(shell.movers, (mover) => {
+      return !HashSet.has(removed, mover);
+    }),
+  };
+};
+
+/**
+ * The shell with a function defined: its name among the movers when it moves the shell, else not.
+ */
+export const withFunction = (shell: Shell, { moves, name }: { readonly moves: boolean; readonly name: string }): Shell => {
+  const without = withoutFunctions(shell, [name]);
+
+  if (!moves) {
+    return without;
+  }
+
+  return {
+    ...without,
+    movers: Array.append(without.movers, name),
   };
 };
 
@@ -237,6 +225,16 @@ export const changeDirectory = (shell: Shell, lookup: VariableLookup, { args, pr
       return Option.none<Shell>();
     }),
   );
+};
+
+/**
+ * The shell with a variable set to a value, or known to be unknown with none.
+ */
+export const withVariable = (shell: Shell, name: string, value: Option.Option<string>): Shell => {
+  return {
+    ...shell,
+    variables: HashMap.set(shell.variables, name, value),
+  };
 };
 
 /**

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, pipe, Struct } from 'effect';
+import { Array, Effect, Option, pipe, String, Struct } from 'effect';
 
 import { decide, denial, type MainCheckoutOptions, repositoryWithTwoWorktrees } from '#tests/helpers/main-checkout-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -32,6 +32,17 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
         }),
         Array.replicate(`cd ${worktree}`, 4),
       );
+    });
+  });
+
+  it.effect('judges the line as it is written first: names the command it runs, not what the shells it may leave cost to follow', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+      const costly = `A='ls;'; ${pipe('A=$A$A; ', String.repeat(18))}sh -c "$A"`;
+
+      const found = yield* decide(worktree, `${costly}; git -C ${main} commit`);
+
+      assert.include(Option.getOrThrow(denial(found)).reason, `\`git -C ${main} commit\` runs in the main checkout`);
     });
   });
 
@@ -87,6 +98,24 @@ layer(SESSION_STATE_LAYER)('MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR and the shell a l
 
       assert.strictEqual(refusals.length, 6);
       assert.include(pipe(Array.head(refusals), Option.map(Struct.get('reason')), Option.getOrThrow), '`ls` runs in a folder');
+    });
+  });
+
+  it.effect('refuses, with unknown set to refuse, a call of a function that moves after a branch that may not run removed or redefined it', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithTwoWorktrees();
+
+      const decisions = yield* Effect.forEach(
+        [`go() { cd ${main}; }; true || go() { :; }; go; git commit -am x`, `go() { cd ${main}; }; if false; then unset -f go; fi; go; git commit -am x`],
+        (line) => {
+          return decide(worktree, line, REFUSE);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(Array.map(decisions, Struct.get('_tag')), ['Deny', 'Deny']);
     });
   });
 });

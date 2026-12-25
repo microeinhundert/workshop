@@ -1,0 +1,28 @@
+#pragma once
+
+#include "/Project/Perihelion/StagePuff.ush"
+
+/**
+ * A parcel of burning gas drawn on a particle's sprite: a ball the billows tear (`StagePuff`), whose soot glows as a
+ * black body does. It adds its light to what stands behind it.
+ */
+
+/**
+ * How much of a parcel burns at a pixel, 0 to 1. `Eaten` runs from 0 at the parcel's birth to 1 as it is burnt out: the
+ * billows' middles go dark first and what burns last is the net of creases between them, so a dying flame tears into
+ * filaments with holes between.
+ */
+float StageFlameBurning(FStagePuff Puff, float Eaten)
+{
+	return saturate(Puff.Body * 3.0) * saturate(1.0 + (Puff.Crease * 1.6 - Eaten) * 5.0);
+}
+
+/**
+ * The light of the soot at a temperature, nits for each part of emissivity: Wien's law, one exponential a colour
+ * channel, which holds to a few per cent for soot in the visible. `Magnitude` and `Slope` are the law's two constants
+ * for each channel.
+ */
+float3 StageFlameGlow(float Kelvin, float3 Magnitude, float3 Slope)
+{
+	return exp(Magnitude - Slope / Kelvin);
+}

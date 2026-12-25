@@ -1,8 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Exit, FileSystem, Path } from 'effect';
-import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
@@ -15,9 +14,7 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 /**
  * The command line, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * The line `workflow` prints where it wrote the copy.

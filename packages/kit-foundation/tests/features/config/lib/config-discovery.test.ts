@@ -20,16 +20,6 @@ const JSON_CONFIG = {
  */
 const TS_CONFIG = 'export default { rules: [] };\n';
 
-/**
- * The failure of an existence check that the file system could not answer for a reason it does not know, as
- * `failingFileSystem` fails it.
- */
-const UNKNOWN_EXISTS = PlatformError.systemError({
-  _tag: 'Unknown',
-  method: 'exists',
-  module: 'FileSystem',
-});
-
 layer(NodeServices.layer)('Config discovery', (it) => {
   it.effect('finds the JSON configuration named after the tool', () => {
     return Effect.gen(function* () {
@@ -123,10 +113,17 @@ layer(NodeServices.layer)('Config discovery', (it) => {
 
       const failure = yield* configPathIn(DEMO_TOOL, root, Option.some(file)).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('exists', 'Unknown')), Effect.flip);
 
+      // As `failingFileSystem` fails the check.
+      const unknown = PlatformError.systemError({
+        _tag: 'Unknown',
+        method: 'exists',
+        module: 'FileSystem',
+      });
+
       // Compared field by field: two failures of one class compare equal whatever their fields hold.
       assert.deepStrictEqual(
         [failure._tag, failure.files, failure.fix, failure.message],
-        ['ConfigUnloadable', [file], `Clear the Unknown failure the file system reported for ${file}, then run the tool again.`, `Whether ${file} exists could not be told: ${UNKNOWN_EXISTS.message}.`],
+        ['ConfigUnloadable', [file], `Clear the Unknown failure the file system reported for ${file}, then run the tool again.`, `Whether ${file} exists could not be told: ${unknown.message}.`],
       );
     });
   });

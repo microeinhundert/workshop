@@ -1,5 +1,5 @@
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Effect, Ref } from 'effect';
-import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import type { Environment } from '#src/shared/model/github-settings.ts';
@@ -9,9 +9,7 @@ import { factsOf, onMaintainersMachine } from '#tests/helpers/release-scenario.t
 /**
  * release-kit's command tree, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * `setup --config <file>` through the command tree, on an admin's machine against the world.

@@ -1,0 +1,18 @@
+# What the engine builds, caches and writes as it runs: the source of truth is the C++ under `Source/` and the settings under
+# `Config/` (the project's ADR 0034).
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+
+# The input settings the editor writes out in full at its start, though the project sets none (Engine/Config/BaseInput.ini
+# holds them all).
+/Config/DefaultInput.ini
+
+# The Generator's output: every asset under `Content/` is a build product of `npm run unreal:generate`.
+/Content/
+
+# The project files that Unreal's GenerateProjectFiles writes for Xcode and other editors.
+*.code-workspace
+*.xcodeproj/
+*.xcworkspace/

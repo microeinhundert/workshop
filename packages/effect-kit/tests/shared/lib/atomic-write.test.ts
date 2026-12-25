@@ -36,7 +36,7 @@ const temporaryDirectory = Effect.fnUntraced(function* (files: { readonly [key: 
  * A file system that notes the path every rename moves away, in the given list.
  */
 const notingRenames = (fileSystem: FileSystem.FileSystem, renamed: Ref.Ref<readonly string[]>): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     rename: (from, to) => {
       return Effect.andThen(
@@ -46,14 +46,14 @@ const notingRenames = (fileSystem: FileSystem.FileSystem, renamed: Ref.Ref<reado
         fileSystem.rename(from, to),
       );
     },
-  };
+  });
 };
 
 /**
  * A file system whose every rename fails, as one does where the file's place cannot be written.
  */
 const unrenamable = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     rename: () => {
       return Effect.fail(
@@ -64,7 +64,7 @@ const unrenamable = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem =
         }),
       );
     },
-  };
+  });
 };
 
 /**
@@ -72,7 +72,7 @@ const unrenamable = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem =
  * file is written: the file exists by then.
  */
 const failingAfterWriting = (fileSystem: FileSystem.FileSystem): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     writeFileString: (file, text, options) => {
       return Effect.andThen(
@@ -86,7 +86,7 @@ const failingAfterWriting = (fileSystem: FileSystem.FileSystem): FileSystem.File
         ),
       );
     },
-  };
+  });
 };
 
 layer(NodeServices.layer)('Atomic write', (it) => {

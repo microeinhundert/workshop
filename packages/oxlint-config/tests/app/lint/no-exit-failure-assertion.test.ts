@@ -73,8 +73,63 @@ describe('house/no-exit-failure-assertion', () => {
         errors: [ERROR],
         name: 'expect of Exit.isFailure to be truthy',
       },
+      {
+        code: `${IMPORTS}import { Result } from 'effect';\nassert.isTrue(Result.isFailure(read));`,
+        errors: [
+          {
+            message:
+              '`Result.isFailure` holds for every failure, so this assertion cannot tell the refusal meant from another one. Assert the failure itself: `assertFailure(result, expected)` of `@effect/vitest/utils`, or the part of it the test means, read with `Result.getFailure(result)` or, from an effect, `Effect.flip`.',
+          },
+        ],
+        name: 'assert.isTrue of Result.isFailure',
+      },
+      {
+        code: `${IMPORTS}import { Schema } from 'effect';\nassert.isTrue(Schema.isSchemaError(failure));`,
+        errors: [
+          {
+            message: '`Schema.isSchemaError` holds for every refusal of every codec, so this assertion cannot tell the refusal meant from another one. Assert what it says: `assert.include(failure.message, …)`, which names the key and what was expected of it.',
+          },
+        ],
+        name: 'assert.isTrue of Schema.isSchemaError',
+      },
+      {
+        code: "import { assertFailure } from '@effect/vitest/utils';\nimport { Result, Schema } from 'effect';\nassertFailure(Result.mapError(result, Schema.isSchemaError), true);",
+        errors: [
+          {
+            messageId: 'schemaErrorAssertion',
+          },
+        ],
+        name: 'Schema.isSchemaError as the mapper of an asserted failure',
+      },
+      {
+        code: "import { assertFailure } from '@effect/vitest/utils';\nimport { Result, Schema } from 'effect';\nassertFailure(result.pipe(Result.mapError(Schema.isSchemaError)), true);",
+        errors: [
+          {
+            messageId: 'schemaErrorAssertion',
+          },
+        ],
+        name: 'the mapper in a pipe',
+      },
+      {
+        code: `${IMPORTS}assert.strictEqual(failure._tag, 'ShowHelp');`,
+        errors: [
+          {
+            message:
+              '`ShowHelp` is the failure of every refused command line, so this assertion cannot tell the refusal meant from another one. Assert its `errors`, or the whole failure with `deepStrictEqual` of `@effect/vitest/utils` against `CliError.ShowHelp.make({ commandPath, errors })`.',
+          },
+        ],
+        name: 'a refused command line asserted by its tag',
+      },
     ],
     valid: [
+      {
+        code: `${IMPORTS}const exit = run(program); assert(Exit.isFailure(exit)); assert.isTrue(Cause.hasDies(exit.cause));`,
+        name: 'an Exit narrowed to the cause the test then reads',
+      },
+      {
+        code: `${IMPORTS}assert.notStrictEqual(failure._tag, 'ShowHelp');`,
+        name: 'a failure that is no refused command line',
+      },
       {
         code: `${IMPORTS}assert.isFalse(Exit.isFailure(exit));`,
         name: 'assert.isFalse, which asserts a success',
@@ -110,6 +165,34 @@ describe('house/no-exit-failure-assertion', () => {
       {
         code: `${IMPORTS}import { Array } from 'effect';\nassert.isTrue(Array.every(exits, Exit.isSuccess));`,
         name: 'Exit.isSuccess passed point-free',
+      },
+      {
+        code: `${IMPORTS}import { Result } from 'effect';\nassert.isFalse(Result.isFailure(read));`,
+        name: 'assert.isFalse of Result.isFailure, which asserts a success',
+      },
+      {
+        code: `${IMPORTS}import { Result } from 'effect';\nassert.isTrue(Result.isSuccess(read));`,
+        name: 'assert.isTrue of Result.isSuccess',
+      },
+      {
+        code: "import { assert } from '@effect/vitest';\nimport { assertTrue } from '@effect/vitest/utils';\nimport { Result } from 'effect';\nconst decoded = decode({}); assertTrue(Result.isFailure(decoded)); assert.include(decoded.failure.message, 'alow');",
+        name: 'a Result narrowed to the failure the test then reads',
+      },
+      {
+        code: `${IMPORTS}import { Schema } from 'effect';\nconst failure = refusalOf({}); assert.isTrue(Schema.isSchemaError(failure)); assert.include(failure.message, 'alow');`,
+        name: 'a SchemaError whose message the test reads too',
+      },
+      {
+        code: `${IMPORTS}assert.strictEqual(failure._tag, 'ConfigNotFound');`,
+        name: 'the tag of a failure of one meaning',
+      },
+      {
+        code: `${IMPORTS}assert.deepStrictEqual([failure._tag, failure.errors], ['ShowHelp', []]);`,
+        name: 'the tag of a refused command line beside its errors',
+      },
+      {
+        code: "import { assertFailure } from '@effect/vitest/utils';\nimport { Result } from 'effect';\nassertFailure(Result.mapError(result, messageOf), 'Expected a number');",
+        name: 'a failure mapped to its message',
       },
       `${IMPORTS}assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause));`,
       `${IMPORTS}assert.isTrue(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause));`,

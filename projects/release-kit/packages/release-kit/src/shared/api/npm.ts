@@ -108,8 +108,8 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * npm: the CLI for packing, staging and dist-tags, the registry for reads. `Npm.layer` is npm's command line and the
- * registry over HTTP (`src/shared/api/npm-*.ts`); tests run against its fake over the in-memory world
+ * npm: the CLI for packing, staging and dist-tags, the registry for reads. `Npm.layerNoDeps` is npm's command line and
+ * the registry over HTTP (`src/shared/api/npm-*.ts`); tests run against its fake over the in-memory world
  * (`tests/helpers/fake-npm.ts`), and the contract suite runs both.
  */
 export class Npm extends Context.Service<Npm, NpmPort>()('@microeinhundert/release-kit/shared/api/npm', {
@@ -118,5 +118,5 @@ export class Npm extends Context.Service<Npm, NpmPort>()('@microeinhundert/relea
   /**
    * npm's command line and registry, over the process spawner, file system and HTTP client the layer is given.
    */
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layerNoDeps = Layer.effect(this, this.make);
 }

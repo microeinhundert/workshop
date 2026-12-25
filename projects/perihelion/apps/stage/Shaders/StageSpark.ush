@@ -1,0 +1,31 @@
+#pragma once
+
+/**
+ * A burning granule as a camera records it: the streak it leaves while the shutter is open, far thinner than a pixel
+ * from anywhere in the hall. The sensor sums the granule's light over the pixels it crosses, so the streak is drawn a
+ * pixel wide at least, and as much dimmer as it is drawn wider than it is, on a sprite a few centimetres wide that
+ * leaves it the room.
+ */
+
+/**
+ * How wide the narrowest streak is drawn, its half width in pixels: a little over one pixel across, which the temporal
+ * upscaler's jitter still draws unbroken.
+ */
+static const float StageSparkHalfPixels = 0.7;
+
+/**
+ * The luminance of a streak at a pixel of its sprite, nits for each candela of the granule. `Place` is the pixel's
+ * place on the sprite from its middle, across the flight and along it, and `Length` and `Width` the streak's own, all
+ * in centimetres.
+ */
+float StageSparkStreak(float2 Place, float Length, float Width)
+{
+	const float2 Pixel = float2(length(float2(ddx(Place.x), ddy(Place.x))), length(float2(ddx(Place.y), ddy(Place.y))));
+	const float2 Half = max(0.5 * float2(Width, Length), 0.0) + StageSparkHalfPixels * Pixel;
+	const float2 Share = saturate(abs(Place) / Half);
+
+	// Its light falls off across it and at its two ends; the two profiles hold two thirds and four fifths of a flat
+	// one's, which the last factor gives back.
+	const float Profile = (1.0 - Share.x * Share.x) * (1.0 - Share.y * Share.y * Share.y * Share.y);
+	return Profile / (4.0 * Half.x * Half.y * 1e-4) * (15.0 / 8.0);
+}

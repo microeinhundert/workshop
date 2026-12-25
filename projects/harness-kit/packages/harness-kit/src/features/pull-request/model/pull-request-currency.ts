@@ -1,15 +1,19 @@
-import { Array, DateTime, Function, Option, pipe, Record, String } from 'effect';
+import { Array, Boolean, DateTime, Function, Option, pipe, Record, Result, String } from 'effect';
 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
+import { type GitReadFailed, printedReadFailure } from '#src/features/git/model/git-failures.ts';
 import { AUTHOR_TOKEN, type PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
+import { requestPush } from '#src/features/pull-request/model/request-push.ts';
+import { codeSpan, isPrintableName, shownName } from '#src/shared/model/printed-text.ts';
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A touched branch with its open pull request and what git says of it: the branch's tip, whether it is checked out in
- * its working copy, and how many of its commits the pull request's head lacks.
+ * its working copy, and how many of its commits the pull request's head lacks, or why git gives no count of them; 0
+ * where the checks ask for none.
  */
 export interface BranchRequest {
-  readonly ahead: number;
+  readonly ahead: Result.Result<number, GitReadFailed>;
   readonly branch: string;
   readonly checkedOut: boolean;
   readonly pullRequest: PullRequest;
@@ -28,10 +32,10 @@ interface OwedThread {
 }
 
 /**
- * What a pull request owes its branch: the commits to push, a stale body, threads and a ready mark.
+ * What a pull request owes its branch beside the commits to push, which are its request's: a stale body, threads and a
+ * ready mark.
  */
 interface OwedCurrency {
-  readonly ahead: number;
   readonly request: BranchRequest;
   readonly staleBody: boolean;
   readonly threads: readonly OwedThread[];
@@ -42,36 +46,6 @@ interface OwedCurrency {
  * The shortest head a finish verdict may name.
  */
 const MIN_HEAD = 7;
-
-/**
- * The first code point that is no control character, and the one control character above it (DEL).
- */
-const PRINTABLE_FROM = 0x20;
-
-/**
- * DEL, a control character above the printable range's start.
- */
-const DELETE = 0x7f;
-
-/**
- * Whether a character prints: a path from the forge may carry control characters into the agent's context.
- */
-const prints = (character: string) => {
-  return pipe(
-    character,
-    String.codePointAt(0),
-    Option.exists((code) => {
-      return code >= PRINTABLE_FROM && code !== DELETE;
-    }),
-  );
-};
-
-/**
- * A path without its control characters.
- */
-const printablePath = (path: string) => {
-  return pipe(path, String.split(''), Array.filter(prints), Array.join(''));
-};
 
 /**
  * The answer a thread's newest marked comment gives (`open`, `fixed`), if any comment carries the marker.
@@ -109,12 +83,12 @@ const safeUrl = (url: string, pullRequest: PullRequest) => {
   });
 
   return Option.liftPredicate(url, () => {
-    return onForge && !/\s/u.test(url);
+    return Boolean.every([onForge, isPrintableName(url), !/\s/u.test(url)]);
   });
 };
 
 /**
- * Where a thread is: its path, and its line when it is on one.
+ * Where a thread is: its path, which may carry control characters from the forge, and its line when it is on one.
  */
 const threadPlace = (thread: ReviewThread) => {
   const line = Option.match(thread.line, {
@@ -124,7 +98,7 @@ const threadPlace = (thread: ReviewThread) => {
     },
   });
 
-  return String.concat(printablePath(thread.path), line);
+  return String.concat(shownName(thread.path), line);
 };
 
 /**
@@ -268,10 +242,17 @@ const isFinished = (pullRequest: PullRequest, options: PrCurrentOptions) => {
 };
 
 /**
+ * Whether the pull request lacks no commit of its branch, as far as git counted them.
+ */
+const carriesAll = ({ request }: OwedCurrency) => {
+  return Option.contains(Result.getSuccess(request.ahead), 0);
+};
+
+/**
  * Whether the pull request owes its branch anything.
  */
 const owesAnything = (owed: OwedCurrency) => {
-  return Array.some([owed.ahead > 0, owed.staleBody, Array.isReadonlyArrayNonEmpty(owed.threads), owed.unready], Function.identity);
+  return Array.some([!carriesAll(owed), owed.staleBody, Array.isReadonlyArrayNonEmpty(owed.threads), owed.unready], Function.identity);
 };
 
 /**
@@ -282,7 +263,6 @@ export const owedCurrency = (request: BranchRequest, options: PrCurrentOptions):
   const { pullRequest } = request;
 
   const owed: OwedCurrency = {
-    ahead: Array.contains(checks, 'ahead') ? request.ahead : 0,
     request,
     staleBody: Array.contains(checks, 'stale_body') && isStale(pullRequest),
     threads: Array.contains(checks, 'open_threads') ? owedThreads(pullRequest, options) : [],
@@ -293,16 +273,25 @@ export const owedCurrency = (request: BranchRequest, options: PrCurrentOptions):
 };
 
 /**
- * The push section: how many commits the pull request lacks and the push that brings them, from `HEAD` when the branch
- * is checked out.
+ * The push section: how many commits the pull request lacks, or that git gives no count of them, with git's words, and
+ * the push that brings them ({@link requestPush}).
  */
 const pushSection = (owed: OwedCurrency, remote: string) => {
-  const { branch, checkedOut, pullRequest } = owed.request;
-  const copy = branch === pullRequest.head ? '' : ` (${branch} is a worktree copy of it)`;
-  const source = checkedOut ? 'HEAD' : branch;
+  const { ahead, branch, pullRequest } = owed.request;
+  const copy = branch === pullRequest.head ? '' : ` (${codeSpan(branch)} is a worktree copy of it)`;
+  const push = requestPush(owed.request, remote);
 
-  return Option.liftPredicate(`${owed.ahead} commit(s) ahead of pull request #${pullRequest.number}${copy}: git push ${remote} ${source}:${pullRequest.head}`, () => {
-    return owed.ahead > 0;
+  const section = Result.match(ahead, {
+    onFailure: (failure) => {
+      return `Cannot tell whether ${codeSpan(branch)}'s commits are pushed to pull request #${pullRequest.number}${copy}: ${printedReadFailure(failure)}\nPush them: ${push}`;
+    },
+    onSuccess: (count) => {
+      return `${count} commit(s) ahead of pull request #${pullRequest.number}${copy}: ${push}`;
+    },
+  });
+
+  return Option.liftPredicate(section, () => {
+    return !carriesAll(owed);
   });
 };
 
@@ -366,7 +355,12 @@ export const currencyState = (owed: readonly OwedCurrency[]) => {
       return `${thread.kind} ${thread.place}`;
     });
 
-    return Array.join([request.root, request.branch, request.tip, request.pullRequest.headSha, `${one.ahead}`, `${one.staleBody}`, `${one.unready}`, ...threads], '|');
+    const ahead = Result.match(request.ahead, {
+      onFailure: printedReadFailure,
+      onSuccess: String.String,
+    });
+
+    return Array.join([request.root, request.branch, request.tip, request.pullRequest.headSha, ahead, `${one.staleBody}`, `${one.unready}`, ...threads], '|');
   });
 
   return Array.join(states, '\n');

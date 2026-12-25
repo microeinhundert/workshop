@@ -1,3 +1,4 @@
+import { HOUSE_CHAI_CONFIG } from '@microeinhundert/oxlint-config/package-config';
 import { defineConfig } from 'vite-plus';
 
 import { MODEL_SUITES } from '#tooling/test/test-settings.ts';
@@ -9,6 +10,7 @@ import { MODEL_SUITES } from '#tooling/test/test-settings.ts';
  */
 export default defineConfig({
   test: {
+    chaiConfig: HOUSE_CHAI_CONFIG,
     include: MODEL_SUITES,
     name: 'models',
     testTimeout: 120_000,

@@ -1,0 +1,268 @@
+#pragma once
+
+/**
+ * A moving head's image (`Perihelion::FixtureOptics`): what its optical train makes of its gate, as a share of the open
+ * gate's light in red, green and blue, at a point of the field in gate radii (the gate's edge at 1, x to the head's
+ * right, y up). The image material draws it into the head's tile of the images' atlas; the light function, the shaft
+ * and the lens read the tile back (`StageOpticsTile`). The train, in the order the light crosses it: the colour wheel's
+ * split, the gate's soft edge closed down by the iris, the rotating gobo, the static wheel's apertures, the animation
+ * wheel, the framing blades, and the prism's facets, each an image of the rest carrying its share of the light.
+ * `FixtureOptics::TransmissionAt` draws the same train without the gobos.
+ */
+
+/**
+ * The images' atlas's tiles on a side (`FixtureOptics::ImageAtlasTiles`).
+ */
+static const float StageOpticsAtlasTiles = 8.0;
+
+/**
+ * The texels on a side of a tile of the atlas (`FixtureOptics::ImageTileTexels`).
+ */
+static const float StageOpticsTileTexels = 256.0;
+
+/**
+ * The deepest mip a tile is read at, where it is 8 texels wide.
+ */
+static const float StageOpticsDeepestMip = 5.0;
+
+/**
+ * The gobos' texture's tiles on a side (`FixtureOptics::GoboAtlasTiles`).
+ */
+static const float StageOpticsGoboTiles = 4.0;
+
+/**
+ * How far a gobo's tile reaches from its centre, gate radii (`FixtureOptics::GoboTileReach`).
+ */
+static const float StageOpticsGoboReach = 1.1;
+
+/**
+ * The radius of a gobo's aperture in its wheel, gate radii (`FixtureOptics::GoboAperture`).
+ */
+static const float StageOpticsGoboAperture = 1.06;
+
+/**
+ * The distance from one gobo of a wheel to the next where they cross the gate, gate radii (`FixtureOptics::GoboPitch`).
+ */
+static const float StageOpticsGoboPitch = 2.24;
+
+/**
+ * The animation wheel's radius, gate radii (`FixtureOptics::AnimationWheelRadius`).
+ */
+static const float StageOpticsAnimationRadius = 4.48;
+
+/**
+ * How far a circular prism's images stand off the axis, gate radii (`FixtureOptics::CircularPrismSpread`).
+ */
+static const float StageOpticsCircularSpread = 0.6;
+
+/**
+ * The distance from one image of a linear prism to the next, gate radii (`FixtureOptics::LinearPrismPitch`).
+ */
+static const float StageOpticsLinearPitch = 0.55;
+
+/**
+ * The share of the gate's radius over which its edge is flat (`RigLights::FlatShare`).
+ */
+static const float StageOpticsFlatShare = 0.8;
+
+/**
+ * A point turned counter-clockwise by an angle, radians.
+ */
+float2 StageOpticsTurn(float2 Point, float Radians)
+{
+	float Sine;
+	float Cosine;
+	sincos(Radians, Sine, Cosine);
+	return float2(Point.x * Cosine - Point.y * Sine, Point.x * Sine + Point.y * Cosine);
+}
+
+/**
+ * What a gobo of the gobos' texture passes at a point of it, gate radii from its centre, 0 outside its tile; `Tile`
+ * below 0 is an open slot's hole, which passes all.
+ */
+float StageOpticsGobo(Texture2D Gobos, SamplerState GobosSampler, float Tile, float2 Point, float Mip)
+{
+	if (Tile < 0.0)
+	{
+		return 1.0;
+	}
+
+	const float2 InTile = saturate(float2(Point.x, -Point.y) / (2.0 * StageOpticsGoboReach) + 0.5);
+	const float2 Corner = float2(fmod(Tile, StageOpticsGoboTiles), floor(Tile / StageOpticsGoboTiles));
+	return Texture2DSampleLevel(Gobos, GobosSampler, (Corner + InTile) / StageOpticsGoboTiles, Mip).r;
+}
+
+/**
+ * An edge's coverage across a distance past it, smoothed over a width.
+ */
+float StageOpticsEdge(float Past, float Width)
+{
+	return saturate(0.5 - Past / Width);
+}
+
+/**
+ * The image of the gate alone, before the prism: the colours, the iris, the gobos, the animation wheel and the blades,
+ * at a point in gate radii. `Pixel` is a texel's width in gate radii, over which the hard edges are smoothed.
+ */
+float3 StageOpticsGate(float2 Point, float Pixel, float3 Field, float3 NearColour, float3 FarColour, float3 Rotating, float3 Static, float3 Animation, float3 Blades[4], Texture2D Gobos, SamplerState GobosSampler, Texture2D Wheel, SamplerState WheelSampler)
+{
+	// The gate's soft edge, closed down by the iris.
+	const float Iris = Field.y;
+	float Pass = 1.0 - smoothstep(Iris * StageOpticsFlatShare, Iris, length(Point));
+
+	if (Pass <= 0.0)
+	{
+		return 0.0;
+	}
+
+	// The gobos are read at the mip that matches a texel of the tile.
+	const float GoboMip = max(log2(Pixel * 512.0 / (2.0 * StageOpticsGoboReach)), 0.0);
+
+	// The rotating gobo, turned with its holder.
+	Pass *= StageOpticsGobo(Gobos, GobosSampler, Rotating.x, StageOpticsTurn(Point, -Rotating.y), GoboMip);
+
+	// The static wheel: the leading slot's aperture and the next's, side by side across the gate as the wheel turns,
+	// the wheel's metal round them.
+	if (Static.x >= 0.0 || Static.z > 0.0)
+	{
+		const float2 Leading = Point + float2(Static.z * StageOpticsGoboPitch, 0.0);
+		const float2 Next = Leading - float2(StageOpticsGoboPitch, 0.0);
+		const float InLeading = StageOpticsEdge(length(Leading) - StageOpticsGoboAperture, Pixel);
+		const float InNext = StageOpticsEdge(length(Next) - StageOpticsGoboAperture, Pixel);
+		Pass *= InLeading * StageOpticsGobo(Gobos, GobosSampler, Static.x, Leading, GoboMip) + InNext * StageOpticsGobo(Gobos, GobosSampler, Static.y, Next, GoboMip);
+	}
+
+	// The animation wheel, its centre above the axis, its pattern turning with it; a touch out of the gate's plane, so
+	// a little soft.
+	const float2 FromHub = Point - float2(0.0, Animation.x);
+	const float Reach = length(FromHub) / StageOpticsAnimationRadius;
+
+	if (Reach < 1.0)
+	{
+		const float Round = frac((atan2(FromHub.y, FromHub.x) - Animation.y) / (2.0 * PI));
+		Pass *= Texture2DSampleLevel(Wheel, WheelSampler, float2(Round, Reach), 1.5).r;
+	}
+
+	// The framing blades, each covering what lies past its edge.
+	UNROLL
+	for (int Blade = 0; Blade < 4; ++Blade)
+	{
+		Pass *= StageOpticsEdge(dot(Point, Blades[Blade].xy) - Blades[Blade].z, Pixel);
+	}
+
+	// The colour wheel's split: the next slot's filter right of the boundary.
+	const float Boundary = 1.0 - 2.0 * Field.z;
+	const float3 Colour = Field.z > 0.0 ? lerp(NearColour, FarColour, StageOpticsEdge(Boundary - Point.x, Pixel)) : NearColour;
+
+	return Pass * Colour;
+}
+
+/**
+ * The image at a point of its tile, from (0, 0) at the tile's top left to (1, 1) at its bottom right, over the field's
+ * radius (`Field.x`): the gate's image through each of the prism's facets, each carrying its share.
+ */
+float3 StageOpticsImage(
+	float2 Coordinates, float3 Field, float3 NearColour, float3 FarColour, float3 Rotating, float3 Static, float3 Animation, float3 Prism, float3 Blades[4], Texture2D Gobos, SamplerState GobosSampler, Texture2D Wheel, SamplerState WheelSampler)
+{
+	const float2 Point = float2(Coordinates.x * 2.0 - 1.0, 1.0 - Coordinates.y * 2.0) * Field.x;
+	const float Pixel = 2.0 * Field.x / StageOpticsTileTexels;
+	const float Share = abs(Prism.z);
+	const float3 Plain = Share < 1.0 ? StageOpticsGate(Point, Pixel, Field, NearColour, FarColour, Rotating, Static, Animation, Blades, Gobos, GobosSampler, Wheel, WheelSampler) : 0.0;
+
+	if (Share <= 0.0)
+	{
+		return Plain;
+	}
+
+	const int Facets = max(int(Prism.x + 0.5), 1);
+	float3 Faceted = 0.0;
+
+	for (int Facet = 0; Facet < Facets; ++Facet)
+	{
+		// A circular prism sets its images round the axis, a linear one in a row, both turned with the prism.
+		const float2 Centre = Prism.z < 0.0 ? StageOpticsTurn(float2((Facet - 0.5 * (Facets - 1)) * StageOpticsLinearPitch, 0.0), Prism.y) : StageOpticsTurn(float2(StageOpticsCircularSpread, 0.0), Prism.y + 2.0 * PI * Facet / Facets);
+		Faceted += StageOpticsGate(Point - Centre, Pixel, Field, NearColour, FarColour, Rotating, Static, Animation, Blades, Gobos, GobosSampler, Wheel, WheelSampler);
+	}
+
+	// The facets share what crosses the prism; what passes beside it makes the plain image.
+	return Faceted * (Share / Facets) + Plain * (1.0 - Share);
+}
+
+/**
+ * A head's image at a point of its field, read from its tile of the atlas: `Field` from (-1, -1) to (1, 1) over the
+ * field's radius, x to the head's right and y up; `Mip` blurs it.
+ */
+float3 StageOpticsTile(Texture2D Images, SamplerState ImagesSampler, float Tile, float2 Field, float Mip)
+{
+	if (any(abs(Field) >= 1.0))
+	{
+		return 0.0;
+	}
+
+	// Half a texel of the coarser mip read, so a neighbouring tile's light never filters in.
+	const float Level = clamp(Mip, 0.0, StageOpticsDeepestMip);
+	const float Inset = 0.5 * exp2(ceil(Level)) / StageOpticsTileTexels;
+	const float2 InTile = clamp(float2(Field.x, -Field.y) * 0.5 + 0.5, Inset, 1.0 - Inset);
+	const float2 Corner = float2(fmod(Tile, StageOpticsAtlasTiles), floor(Tile / StageOpticsAtlasTiles));
+	return Texture2DSampleLevel(Images, ImagesSampler, (Corner + InTile) / StageOpticsAtlasTiles, Level).rgb;
+}
+
+/**
+ * The mip at which one of `Taps` reads spread over a disc stands for its share of it: a square texel as wide as the
+ * root of that share, the radius a share of the field's.
+ */
+float StageOpticsTapMip(float Radius, float Taps)
+{
+	return log2(max(Radius * 0.5 * StageOpticsTileTexels * sqrt(PI / Taps), 1.0));
+}
+
+/**
+ * Where a read of an out-of-focus lens's blur falls over its even disc, as a share of the blur's radius. `Share` in
+ * [0, 1) counts the blur's light from its middle out, `Turn` is the read's angle, radians.
+ */
+float2 StageOpticsLensPoint(float Share, float Turn)
+{
+	return sqrt(Share) * float2(cos(Turn), sin(Turn));
+}
+
+/**
+ * Where a read of a frost's blur falls over its Gaussian, whose deviation is half the blur's radius, as a share of that
+ * radius; `Share` and `Turn` as for a lens's.
+ */
+float2 StageOpticsFrostPoint(float Share, float Turn)
+{
+	return 0.5 * sqrt(-2.0 * log(1.0 - min(Share, 0.995))) * float2(cos(Turn), sin(Turn));
+}
+
+/**
+ * The reads of a pool's blur: enough that the discs they stand for run together.
+ */
+static const int StageOpticsPoolTaps = 32;
+
+/**
+ * A head's image as its pool blurs it, for a blur given as its deviation over the field's radius
+ * (`FixtureOptics::FPoolBlur`): the image averaged over the lens's disc of light or a frost's Gaussian, whose radius is
+ * twice the deviation, by reads spread over it by the golden angle. A blur within half a texel leaves the image as it
+ * is.
+ */
+float3 StageOpticsBlurred(Texture2D Images, SamplerState ImagesSampler, float Tile, float2 Field, float Deviation, bool bIsFrost)
+{
+	if (Deviation * 0.5 * StageOpticsTileTexels < 0.5)
+	{
+		return StageOpticsTile(Images, ImagesSampler, Tile, Field, 0.0);
+	}
+
+	const float Radius = 2.0 * Deviation;
+	const float Mip = StageOpticsTapMip(Radius, StageOpticsPoolTaps);
+	float3 Sum = 0.0;
+
+	for (int Tap = 0; Tap < StageOpticsPoolTaps; ++Tap)
+	{
+		const float Share = (Tap + 0.5) / StageOpticsPoolTaps;
+		const float Turn = Tap * 2.39996323;
+		const float2 Offset = bIsFrost ? StageOpticsFrostPoint(Share, Turn) : StageOpticsLensPoint(Share, Turn);
+		Sum += StageOpticsTile(Images, ImagesSampler, Tile, Field + Radius * Offset, Mip);
+	}
+
+	return Sum / StageOpticsPoolTaps;
+}

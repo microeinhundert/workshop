@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { commandRuns, printedText, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Inspectable, Option, Path, pipe, Schema, String } from 'effect';
-import { Command } from 'effect/cli';
+import { CliError } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { pluginCommand } from '#src/app/cli/plugin-command.ts';
@@ -13,9 +14,7 @@ import { unreadableDirectory } from '#tests/helpers/unreadable-directory.ts';
 /**
  * Runs the actual command tree with test arguments and platform services.
  */
-const runPlugin = Command.runWith(pluginCommand, {
-  version: '0.0.0',
-});
+const runPlugin = commandRuns(pluginCommand);
 
 /**
  * Decodes what `--format json` prints.
@@ -36,7 +35,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       yield* runPlugin(['--help']);
       const lines = yield* TestConsole.logLines;
-      const help = pipe(lines, Array.map(Inspectable.toStringUnknown), Array.join('\n'));
+      const help = printedText(lines);
 
       assert.include(help, 'agent-plugin <subcommand>');
       assert.notInclude(help, 'openai-plugin');
@@ -47,7 +46,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       yield* runPlugin(['validate', '--help']);
       const lines = yield* TestConsole.logLines;
-      const help = pipe(lines, Array.map(Inspectable.toStringUnknown), Array.join('\n'));
+      const help = printedText(lines);
 
       assert.include(help, '--platform');
     });
@@ -57,7 +56,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       yield* runPlugin(['stage', '--help']);
       const lines = yield* TestConsole.logLines;
-      const help = pipe(lines, Array.map(Inspectable.toStringUnknown), Array.join('\n'));
+      const help = printedText(lines);
 
       assert.include(help, '--platform');
     });
@@ -218,7 +217,17 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runPlugin(['validate']));
 
-      assert.strictEqual(failure._tag, 'ShowHelp');
+      deepStrictEqual(
+        failure,
+        CliError.ShowHelp.make({
+          commandPath: ['agent-plugin', 'validate'],
+          errors: [
+            CliError.MissingArgument.make({
+              argument: 'plugin',
+            }),
+          ],
+        }),
+      );
     });
   });
 

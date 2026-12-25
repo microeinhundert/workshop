@@ -1,0 +1,147 @@
+#pragma once
+
+#include "/Project/Perihelion/StageAirLayout.ush"
+
+/**
+ * The haze the hazers keep in the hall (`Perihelion::StageHaze`), one air that every light which crosses it reads: how
+ * dense it is on the whole from place to place (`StageHazeMean`), the folds that stand in it (`StageHazeFolds`) and how
+ * it throws light (`StageHazePhase`). The haze at a point is the first times the second. Positions are on the stage
+ * plan, metres (`StageHazePlanFromWorld`), and times the show's, seconds, so one moment is always one picture and a
+ * wisp that leaves one beam goes on in the next.
+ */
+
+/**
+ * A world position in centimetres, as a position on the stage plan in metres (`Perihelion::StageSpace`, ADR 0035): the
+ * plan's x is Unreal's y, its y Unreal's z, its z Unreal's -x.
+ */
+float3 StageHazePlanFromWorld(float3 World)
+{
+	return float3(World.y, World.z, -World.x) / 100.0;
+}
+
+/**
+ * How much of a hazer's fresh haze stands at a point: 1 where its fan has spread it, less the further it has drifted
+ * downstage and risen, as it widens and mixes into the hall's.
+ */
+float StageHazeFresh(float3 Point, float3 Outlet)
+{
+	const float3 Way = normalize(float3(0.0, HazerRise, 1.0));
+	const float3 From = Point - Outlet;
+	const float Along = dot(From, Way);
+	const float Drifted = max(Along, 0.0);
+	const float Width = HazerWidth + HazerSpread * Drifted;
+	const float Across = dot(From, From) - Along * Along;
+	return HazerWidth / Width * exp(-Across / (Width * Width) - Drifted / HazerReach) * smoothstep(-6.0, 2.0, Along);
+}
+
+/**
+ * The haze's extinction at a point of the stage plan without its folds, per metre: a thin fill from wall to wall that
+ * thickens with height, since the warm haze rises and hangs under the roof among the rig, and the fresh haze that
+ * drifts from the hazers over the stage. `Densities` are `StageHaze`'s: the hall's fill at the floor, what the rig's
+ * layer adds under the roof, and what a hazer adds where its fan has spread it.
+ */
+float StageHazeMean(float3 Point, float3 Densities)
+{
+	float Fresh = 0.0;
+
+	for (int Hazer = 0; Hazer < Hazers; ++Hazer)
+	{
+		Fresh += StageHazeFresh(Point, float3(HazerOutlets[Hazer][0], HazerOutlets[Hazer][1], HazerOutlets[Hazer][2]));
+	}
+
+	return Densities.x + Densities.y * smoothstep(2.0, 16.0, Point.y) + Densities.z * Fresh;
+}
+
+/**
+ * The share of the light that the haze between two points of the stage plan lets through, without its folds: a sight of
+ * metres evens them out.
+ */
+float StageHazeClear(float3 From, float3 To, float3 Densities)
+{
+	return exp(-0.5 * distance(From, To) * (StageHazeMean(From, Densities) + StageHazeMean(To, Densities)));
+}
+
+/**
+ * The axes of a layer of the air as the rows of a matrix, which turns a direction of the stage plan into the layer's
+ * own.
+ */
+float3x3 StageAirTurn(int Layer)
+{
+	return float3x3(AirAxes[Layer][0][0], AirAxes[Layer][0][1], AirAxes[Layer][0][2], AirAxes[Layer][1][0], AirAxes[Layer][1][1], AirAxes[Layer][1][2], AirAxes[Layer][2][0], AirAxes[Layer][2][1], AirAxes[Layer][2][2]);
+}
+
+/**
+ * A layer of the air at a point: its fog's density over its mean, and the way its swirl carries what floats there, on
+ * the stage plan, each axis from -1 to 1.
+ *
+ * - `Air` is the block of folded fog `StageHaze::AirTexture`, with a wrapping sampler.
+ * - `Swirl` is the swirl of the layer above, which pushes this one's fog about as it turns.
+ * - `Footprint` is how much of the air the read stands for, metres.
+ */
+float4 StageAirLayer(Texture3D Air, SamplerState AirSampler, int Layer, float3 Point, float Seconds, float3 Swirl, float Footprint)
+{
+	const float3x3 Turn = StageAirTurn(Layer);
+	float Quarter;
+	float Whole;
+	sincos(2.0 * PI * AirTurns[Layer] * Seconds / AirLoopSeconds, Quarter, Whole);
+	const float3 Pushed = Point + AirPushes[Layer] * (Swirl * Whole + Swirl.yzx * Quarter);
+	const float3 Drifted = float3(AirDrifts[Layer][0], AirDrifts[Layer][1], AirDrifts[Layer][2]) * (Seconds / AirLoopSeconds);
+	const float4 Read = Air.SampleLevel(AirSampler, mul(Turn, Pushed) / AirSizes[Layer] - Drifted, log2(max(Footprint / AirSizes[Layer] * AirVoxels, 1.0)));
+	return float4(Read.x / AirMean, mul(2.0 * Read.yzw - 1.0, Turn));
+}
+
+/**
+ * The folds of the haze at a point of the air: how dense it is there over the haze around it (`StageHazeMean`), 1 on
+ * average, from about a tenth in a hollow to many times that in a thread. It costs three reads of a volume texture, two
+ * where a read stands for so much air that the finest layer shows nothing, and none at no strength.
+ *
+ * - `Point` is on the stage plan, metres, and `Seconds` the show's time.
+ * - `Footprint` is how much of the air one read stands for, metres: a pixel's width there, or the stretch of a ray the
+ *   read is spread over where that is longer. The folds finer than it are averaged, so they never flicker.
+ * - `Strength` is how much of the folds shows: 0 for an even haze, 1 for the haze as it is.
+ *
+ * Three layers of the block lie in the air, each about six times as large as the next (`StageAirLayout.ush`): clouds
+ * metres wide that hang in the hall, the folds in them and the threads in those. Each drifts at its own speed, and each
+ * one's swirls push the next about as they turn, so the threads curl, stretch and part, and do not slide by as a
+ * picture would.
+ */
+float StageHazeFolds(Texture3D Air, SamplerState AirSampler, float3 Point, float Seconds, float Footprint, float Strength)
+{
+	if (Strength <= 0.0)
+	{
+		return 1.0;
+	}
+
+	const float4 Broad = StageAirLayer(Air, AirSampler, 0, Point, Seconds, 0.0, Footprint);
+	const float4 Wide = StageAirLayer(Air, AirSampler, 1, Point, Seconds, Broad.yzw, Footprint);
+	float Folds = lerp(1.0, Broad.x, AirContrasts[0]) * lerp(1.0, Wide.x, AirContrasts[1]);
+
+	// A read as wide as a few of the finest layer's folds finds little left of them.
+	const float Holds = 1.0 - saturate((Footprint / AirSizes[2] - 0.1) / 0.1);
+
+	if (Holds > 0.0)
+	{
+		Folds *= lerp(1.0, StageAirLayer(Air, AirSampler, 2, Point, Seconds, Wide.yzw, Footprint).x, AirContrasts[2] * Holds);
+	}
+
+	return max(lerp(1.0, Folds, Strength), 0.0);
+}
+
+/**
+ * Henyey and Greenstein's phase function, per steradian: how much of the light a scatterer of an anisotropy throws a
+ * way, by the cosine of the angle between the light's direction and the one it leaves in.
+ */
+float StageHazeLobe(float Anisotropy, float CosAngle)
+{
+	const float Squared = Anisotropy * Anisotropy;
+	return (1.0 - Squared) / (4.0 * PI * pow(max(1.0 + Squared - 2.0 * Anisotropy * CosAngle, 1e-4), 1.5));
+}
+
+/**
+ * How much of the light the haze's droplets throw a way, per steradian: most of it forward, so a beam glows brightest
+ * seen toward its source, little to the side, and a little more straight back.
+ */
+float StageHazePhase(float CosAngle)
+{
+	return lerp(StageHazeLobe(HazeForward, CosAngle), StageHazeLobe(HazeBackward, CosAngle), HazeBackwardShare);
+}

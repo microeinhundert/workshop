@@ -1,9 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { AnswerRecord, provideBuilt } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
-import { Command } from 'effect/cli';
 
 import { reportCommand } from '#src/app/cli/report-command.ts';
 import { PullRequestComments } from '#src/features/pull-request/api/pull-request-comments.ts';
@@ -16,9 +15,7 @@ import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 /**
  * The `report` command line, run on the given arguments.
  */
-const report = Command.runWith(reportCommand, {
-  version: '0.0.0',
-});
+const report = commandRuns(reportCommand);
 
 /**
  * A run of one passed case with a recording.

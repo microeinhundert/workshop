@@ -1,6 +1,8 @@
 // @node-only: Build tools read source files from the local file system.
-import { Array, Effect, FileSystem, HashSet, Match, Option, Order, Path, pipe, type PlatformError, String } from 'effect';
+import { Array, Effect, FileSystem, HashSet, Option, Order, Path, pipe, String } from 'effect';
 import { Digest } from 'effect/crypto';
+
+import { filesBelow } from '#src/shared/lib/folder-walk.ts';
 
 /**
  * A file or directory relative to the root its paths are recorded from.
@@ -22,126 +24,17 @@ const HASH_SEPARATOR = '  ';
 const DEPENDENCY_FOLDER = 'node_modules';
 
 /**
- * The files and the folders found in a walk, by path relative to its root.
+ * Whether a walk of a source looks at an entry of this name.
  */
-interface Found {
-  readonly files: readonly string[];
-  readonly folders: readonly string[];
-}
-
-/**
- * The type of an entry of a folder as the listing gives it, which is the entry's own, a symbolic link being a link and
- * neither the file nor the folder it names; where the listing cannot tell (`Unknown`), the entry's own type from one
- * `lstat`.
- */
-const typeOf = Effect.fnUntraced(function* (root: string, relative: string, listedType: FileSystem.File.Type) {
-  if (listedType !== 'Unknown') {
-    return listedType;
-  }
-
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const info = yield* fileSystem.lstat(path.join(root, relative));
-
-  return info.type;
-});
-
-/**
- * What an entry of a folder is: a file, a folder to walk, or neither. A symbolic link is neither, whatever it names (a
- * file, a folder, an ancestor of its own folder or nothing at all), and so is any other kind of file: no source counts
- * them, and a walk never follows a link into a loop.
- */
-const foundAt = Effect.fnUntraced(function* (root: string, relative: string, listedType: FileSystem.File.Type) {
-  const type = yield* typeOf(root, relative, listedType);
-
-  return Match.value(type).pipe(
-    Match.when('Directory', (): Found => {
-      return {
-        files: [],
-        folders: [relative],
-      };
-    }),
-    Match.when('File', (): Found => {
-      return {
-        files: [relative],
-        folders: [],
-      };
-    }),
-    Match.orElse((): Found => {
-      return {
-        files: [],
-        folders: [],
-      };
-    }),
-  );
-});
-
-/**
- * The files and the folders one folder holds, leaving out a `node_modules` folder, which is never listed.
- */
-const listed = Effect.fnUntraced(function* (root: string, folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const entries = yield* fileSystem.readDirectoryEntries(path.join(root, folder));
-
-  const found = yield* Effect.forEach(
-    Array.filter(entries, ({ name }) => {
-      return name !== DEPENDENCY_FOLDER;
-    }),
-    ({ name, type }) => {
-      return foundAt(root, path.join(folder, name), type);
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  return {
-    files: Array.flatMap(found, ({ files }) => {
-      return files;
-    }),
-    folders: Array.flatMap(found, ({ folders }) => {
-      return folders;
-    }),
-  };
-});
-
-/**
- * The files below the folders, relative to the root, a level of folders at a time and each folder listed on its own: a
- * tool that writes into a `node_modules` folder while the walk runs cannot fail it.
- */
-const filesBelow = Effect.fnUntraced(function* (root: string, folders: readonly string[]): Effect.fn.Return<readonly string[], PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
-  const levels = yield* Effect.forEach(
-    folders,
-    (folder) => {
-      return listed(root, folder);
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  const files = Array.flatMap(levels, (level) => {
-    return level.files;
-  });
-
-  const deeper = Array.flatMap(levels, (level) => {
-    return level.folders;
-  });
-
-  if (Array.isReadonlyArrayEmpty(deeper)) {
-    return files;
-  }
-
-  const below = yield* filesBelow(root, deeper);
-
-  return Array.appendAll(files, below);
-});
+const isSource = (name: string) => {
+  return name !== DEPENDENCY_FOLDER;
+};
 
 /**
  * The files below a source, relative to the package, or the source itself when it is not a folder. A source is read as
- * the caller names it, so one that is a link is followed (a missing one fails the build); the links below a source
- * are not ({@link foundAt}). Those below a `node_modules` folder are left out.
+ * the caller names it, so one that is a link is followed (a missing one fails the build); no source counts the links
+ * below it, whatever they name ({@link filesBelow}). A `node_modules` folder is never listed, so a tool that writes
+ * into one while the walk runs cannot fail it.
  */
 const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSource) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -157,7 +50,7 @@ const sourceFiles = Effect.fn('sourceFiles')(function* ({ root, source }: HashSo
     ];
   }
 
-  const files = yield* filesBelow(path.join(root, source), ['']);
+  const files = yield* filesBelow(path.join(root, source), isSource);
 
   return Array.map(files, (file) => {
     return {
@@ -179,7 +72,11 @@ const readSource = Effect.fnUntraced(function* (root: string, file: string) {
 
 /**
  * Records the SHA-256 of each file in path order, reading at most eight files at once. A build that uses only
- * part of a file supplies the bytes it uses through the reader. A missing input fails the build.
+ * part of a file supplies the bytes it uses through the reader.
+ *
+ * A missing source fails the build, and so does a file that was listed and is gone when it is read. A folder below a
+ * source that is gone since its parent was listed counts as empty ({@link filesBelow}): its files are recorded as
+ * gone, as they would be by a build that started a moment later.
  */
 export const hashSources = Effect.fn('hashSources')(function* (sources: readonly HashSource[], read: typeof readSource = readSource) {
   const digest = yield* Digest.Digest;

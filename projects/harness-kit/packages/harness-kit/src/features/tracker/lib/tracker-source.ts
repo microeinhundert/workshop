@@ -1,5 +1,5 @@
 import { type ConfigFailure, withFixLine } from '@microeinhundert/kit-foundation';
-import { Array, Context, Effect, FileSystem, Function, Layer, Option, Path, type Scope } from 'effect';
+import { Array, Context, Effect, FileSystem, Layer, Option, Path, type Scope } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { trackerLayer } from '#src/features/config/lib/adapter-layers.ts';
@@ -22,11 +22,13 @@ export interface ConfiguredTracker {
  * The failure of a configuration that names no tracker: `harness-kit tracker` ends with 2, as for a missing tool,
  * before it asks anything.
  */
-const UNCONFIGURED = CommandFailed.make({
-  exitCode: 2,
-  message:
-    'harness-kit tracker needs a configured tracker: name one as `adapters.tracker` in the harness configuration, an executable (`{ "executable": "./bin/tracker" }`) or one of the kit\'s own (`{ "use": "github" | "jira", "options": { … } }`), then run `harness-kit config check`.',
-});
+const unconfigured = () => {
+  return CommandFailed.make({
+    exitCode: 2,
+    message:
+      'harness-kit tracker needs a configured tracker: name one as `adapters.tracker` in the harness configuration, an executable (`{ "executable": "./bin/tracker" }`) or one of the kit\'s own (`{ "use": "github" | "jira", "options": { … } }`), then run `harness-kit config check`.',
+  });
+};
 
 /**
  * The failure of a configuration that cannot be used: `harness-kit tracker` ends with 2 and names its error and fix.
@@ -59,7 +61,7 @@ const configuredTracker = Effect.fn('configuredTracker')(function* (flag: Option
   const configFile = yield* configPath(flag).pipe(Effect.mapError(unusable));
   const config = yield* activeConfig(configFile).pipe(Effect.mapError(unusable));
 
-  const adapters = yield* Option.liftPredicate(config.adapters, namesTracker).pipe(Effect.fromOption(Function.constant(UNCONFIGURED)));
+  const adapters = yield* Option.liftPredicate(config.adapters, namesTracker).pipe(Effect.fromOption(unconfigured));
 
   const context = yield* Layer.build(trackerLayer(adapters));
 

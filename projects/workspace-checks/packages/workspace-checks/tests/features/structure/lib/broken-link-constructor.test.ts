@@ -8,6 +8,11 @@ import { temporaryRepository } from '#src/features/testing/lib/temporary-reposit
 import { builtInRun, foundSubjects, plainViolations } from '#tests/helpers/built-in-runs.ts';
 
 /**
+ * Reads any JSON text, as Effect does: what it says of a text that is none is what the Check passes on.
+ */
+const decodeJsonText = Schema.decodeEffect(Schema.fromJsonString(Schema.Json));
+
+/**
  * A repository (git lists its paths in byte order, so `README.md` before `generated/`) whose README links a missing
  * guide and an untracked page, with a vendored skill and a folder of generated notes that link missing files too, a
  * binary file and a symbolic link beside them.
@@ -185,8 +190,9 @@ layer(NodeServices.layer)('the broken-link Check', (it) => {
       yield* fileSystem.writeFileString(path.join(root, 'skills.lock'), '{');
 
       const failure = yield* Effect.flip(runConfig(root));
+      const noJson = yield* Effect.flip(decodeJsonText('{'));
 
-      assert.isTrue(Schema.isSchemaError(failure));
+      assert.strictEqual(failure.message, noJson.message);
     });
   });
 

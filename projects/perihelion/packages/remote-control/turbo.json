@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["library"],
+  "tasks": {
+    "test": {
+      "description": "Runs every suite, including the checks of the client's functions, ranges, defaults and refusals against the stage's Remote Control settings, its guard's C++ and its commands' headers, and of the glossary's Desk against its channels, so it reruns when one of those changes.",
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/GLOSSARY.md",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Config/DefaultRemoteControl.ini",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/RemoteControlGuard.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"
+      ]
+    },
+    "test:coverage": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/projects/perihelion/GLOSSARY.md",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Config/DefaultRemoteControl.ini",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/RemoteControlGuard.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"
+      ]
+    }
+  }
+}

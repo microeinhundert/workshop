@@ -43,6 +43,20 @@ ruleTester.run('house/no-inline-codec', noInlineCodec, {
       errors: [ERROR],
     },
     {
+      code: 'const isReady = (state) => { return Schema.is(Ready)(state); };',
+      errors: [
+        {
+          message: '`Schema.is(…)` builds its parser on every call, and compiles any schema built inline again. Build it once, as a module-scope constant or in a factory that runs once per schema, and call that.',
+        },
+      ],
+      name: 'a guard built and applied in one expression',
+    },
+    {
+      code: 'const isReady = (state) => { return state.pipe(Schema.is(Ready)); };',
+      errors: [ERROR],
+      name: 'a guard built as a step of a pipe',
+    },
+    {
       code: 'const respond = (body) => { return HttpServerResponse.schemaJson(Status)(body, options); };',
       errors: [HTTP_ERROR],
     },

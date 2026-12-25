@@ -109,9 +109,15 @@ const sourceFinding = Effect.fnUntraced(function* (root: string, specifier: stri
   const path = yield* Path.Path;
   const candidates = moduleFiles(module);
 
-  const sources = yield* Effect.filter(candidates, (file) => {
-    return fileSystem.exists(path.join(root, file));
-  });
+  const sources = yield* Effect.filter(
+    candidates,
+    (file) => {
+      return fileSystem.exists(path.join(root, file));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   if (Array.isReadonlyArrayNonEmpty(sources)) {
     return Option.none();

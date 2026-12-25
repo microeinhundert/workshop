@@ -1,0 +1,430 @@
+#pragma once
+
+#include "/Project/Perihelion/StageBeam.ush"
+#include "/Project/Perihelion/StageHaze.ush"
+#include "/Project/Perihelion/StagePlumes.ush"
+
+/**
+ * A CO2 jet's fog as light crosses it: marched along each view ray through the jet's plume (`StagePlumes.ush`), which
+ * the eddies of its flow tear, and lit by the heads whose beams cross it. The fog is a medium and has no surface: what
+ * is thin lets the wall behind through, and a beam lights it from inside in its own colour.
+ *
+ * Positions are on the stage plan, metres (`StageHazePlanFromWorld`); extinctions per metre.
+ */
+
+/**
+ * How many heads light a jet at most (`JetLights::Capacity`).
+ */
+#define STAGE_JET_LIGHTS 8
+
+/**
+ * How many vectors a head takes (`JetFog::VectorsPerLight`).
+ */
+#define STAGE_JET_LIGHT_VECTORS 5
+
+/**
+ * How many samples a view ray takes through a jet.
+ */
+static const int StageJetSamples = 28;
+
+/**
+ * How many radii from its axis the fog is drawn to, where it has faded to nothing.
+ */
+static const float StageJetReach = 2.1;
+
+/**
+ * How many sizes of eddy a place shows, each half the last.
+ */
+static const int StageJetEddySizes = 4;
+
+/**
+ * How often light scatters in the fog before the rest of it is left out.
+ */
+static const int StageJetOrders = 4;
+
+/**
+ * How far the light of a beam spreads in the fog beside it before it has fallen to a third, metres: about the way light
+ * goes in the plume's body between two scatterings.
+ */
+static const float StageJetSpread = 0.7;
+
+/**
+ * How much of a beam's light the fog right beside the beam sends on in every direction, per steradian: half of what the
+ * lit fog next to it does, since it is lit from one side.
+ */
+static const float StageJetSpreadShare = 0.1;
+
+/**
+ * How a jet flows.
+ */
+struct FStageJetFlow
+{
+	/**
+	 * Where its nozzle lets it out.
+	 */
+	float3 Outlet;
+
+	/**
+	 * How fast it leaves, metres a second.
+	 */
+	float ExitSpeed;
+
+	/**
+	 * How fast the air slows it, per second.
+	 */
+	float Drag;
+
+	/**
+	 * The show's time, seconds.
+	 */
+	float Seconds;
+};
+
+/**
+ * The heads that light a jet.
+ */
+struct FStageJetLights
+{
+	/**
+	 * How many do, from the first.
+	 */
+	int Count;
+
+	/**
+	 * Each head's five vectors: its beam's apex and the tangent of its half angle; its axis and the share of its field
+	 * that is flat; its intensity on the axis, candela, and its focus, metres; its image's right and its tile in the
+	 * images' atlas, below 0 for a disc; its frosts' share and spread and the share of its light that passes the image.
+	 */
+	float4 Vectors[STAGE_JET_LIGHTS * STAGE_JET_LIGHT_VECTORS];
+};
+
+/**
+ * The fog at a place before its eddies tear it.
+ */
+struct FStageJetFog
+{
+	/**
+	 * Its extinction, per metre.
+	 */
+	float Extinction;
+
+	/**
+	 * How near its middle the place is: 1 on the axis, falling to 0 at its edge.
+	 */
+	float Core;
+
+	/**
+	 * How wide the plume is there, metres.
+	 */
+	float Radius;
+};
+
+/**
+ * The plume's stem and cap as the eye sees them: the stem's front and foot round, the cap growing out of it, and both
+ * faded to nothing at the reach they are drawn to.
+ */
+FStageJetFog StageJetFogAt(FStagePlumes Plumes, int Plume, FStageJetFlow Flow, float3 Point)
+{
+	const float4 Foot = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS];
+	const float4 Stem = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 1];
+	const float4 Centre = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 2];
+	const float4 Cap = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 3];
+	const float Rim = exp(-2.0 * StageJetReach * StageJetReach);
+	const float Height = Point.y - Foot.y;
+	const float Radius = Foot.w + Stem.x * max(Height, 0.0);
+	FStageJetFog Fog = (FStageJetFog)0;
+
+	if (Stem.z > 0.0 && Height >= 0.0 && Height <= Stem.y + 1.2 * Radius)
+	{
+		const float2 Across = (Point.xz - Foot.xz) / Radius;
+		const float PastFront = max(Height - (Stem.y - 1.2 * Radius), 0.0) / (1.6 * Radius);
+		const float OverFoot = Foot.y - Flow.Outlet.y > 0.01 ? smoothstep(0.0, 1.2 * Foot.w, Height) : 1.0;
+		const float Widened = Foot.w / Radius;
+		Fog.Core = max(exp(-2.0 * dot(Across, Across)) - Rim, 0.0) * exp(-2.0 * PastFront * PastFront) * OverFoot;
+		Fog.Extinction = Stem.z * Widened * Widened / max(1.0 - Height / Stem.w, 0.12) * Fog.Core;
+		Fog.Radius = Radius;
+	}
+
+	if (Cap.y > 0.0)
+	{
+		const float3 Away = (Point - Centre.xyz) / float3(Centre.w, Cap.x, Centre.w);
+		const float Head = max(exp(-2.0 * dot(Away, Away)) - Rim, 0.0);
+		Fog.Extinction += Cap.y * Head;
+		Fog.Core = max(Fog.Core, Head);
+		Fog.Radius = Fog.Radius > 0.0 ? Fog.Radius : Centre.w;
+	}
+
+	return Fog;
+}
+
+/**
+ * The fog's eddies at a place, 0 to 1, where the plume is `Radius` wide.
+ *
+ * A jet's eddies are as large as it is wide and pass a height as fast as the flow does, so high up they are large and
+ * slow and at the nozzle small and fast. Each size here is a noise that rides the flow, laid out by when its fog left
+ * the nozzle; a height shows the sizes that fit it, and hands over to larger ones as the plume widens.
+ */
+float StageJetEddies(FStageJetFlow Flow, float3 Point, float Radius)
+{
+	const float Reach = Flow.ExitSpeed / Flow.Drag;
+	const float Height = max(Point.y - Flow.Outlet.y, 0.0);
+	const float Moving = min(Height, Reach * 0.8);
+	const float Slowest = Flow.ExitSpeed * 0.2;
+	const float Speed = max(Flow.ExitSpeed - Flow.Drag * Moving, 2.2 * Radius);
+	const float Left = Flow.Seconds + log(1.0 - Moving / Reach) / Flow.Drag - (Height - Moving) / Slowest;
+	const float2 Across = (Point.xz - Flow.Outlet.xz) / Speed;
+	const float Fitting = log2(Speed / Radius * 1.1);
+	const float First = floor(Fitting);
+	float Sum = 0.0;
+	float Total = 0.0;
+
+	for (int Index = 0; Index <= StageJetEddySizes; ++Index)
+	{
+		const float Size = First + Index;
+		const float Finer = Size - Fitting;
+		const float Weight = exp2(-max(Finer, 0.0)) * saturate(Finer + 1.0) * saturate(StageJetEddySizes - Finer);
+
+		if (Weight > 0.0)
+		{
+			const float Rate = exp2(Size);
+			// The engine's noise repeats every fifteen, so the time turns over there before it loses its fraction.
+			const float Along = fmod(Left * Rate, 15.0);
+			const float3 Place = float3(Across.x * Rate, Along, Across.y * Rate) + Size * float3(7.13, 3.31, -5.77);
+			Sum += Weight * (1.0 - 1.7 * abs(FastGradientPerlinNoise3D_TEX(Place)));
+			Total += Weight;
+		}
+	}
+
+	return saturate(Sum / max(Total, 1e-3));
+}
+
+/**
+ * The jet's fog at a point, torn by its eddies.
+ */
+struct FStageJetTorn
+{
+	/**
+	 * Its extinction, per metre.
+	 */
+	float Extinction;
+
+	/**
+	 * How much of the light around the jet reaches the point, about 1 on average over the plume's edge: less inside the
+	 * plume and in the creases between its eddies, more on its rags.
+	 */
+	float Open;
+};
+
+/**
+ * The jet's fog at a point: the plume's, torn by its eddies, the more the thinner it is there, so its edge is rags and
+ * its middle holds.
+ */
+FStageJetTorn StageJetTornAt(FStagePlumes Plumes, int Plume, FStageJetFlow Flow, float3 Point)
+{
+	const FStageJetFog Fog = StageJetFogAt(Plumes, Plume, Flow, Point);
+	FStageJetTorn Torn = (FStageJetTorn)0;
+
+	if (Fog.Extinction >= 0.02)
+	{
+		const float Eddies = StageJetEddies(Flow, Point, Fog.Radius);
+		const float Left = saturate((Eddies - lerp(0.56, 0.1, saturate(Fog.Core * 1.3))) * 2.4);
+		Torn.Extinction = Fog.Extinction * 1.6 * Left * Left;
+		Torn.Open = (0.2 + 1.4 * Eddies) / (1.0 + 0.25 * Fog.Extinction * Fog.Radius);
+	}
+
+	return Torn;
+}
+
+/**
+ * The share of a light's radiance that fog sends on toward the camera from a point `Depth` deep in it, for each unit of
+ * what the point stops. Light that has crossed fog scatters again and again: each further order goes on through more of
+ * it and turns more evenly, summed as octaves of the first.
+ */
+float StageJetScattered(float Depth, float Cosine, float Anisotropy)
+{
+	float Sum = 0.0;
+	float Order = 1.0;
+	float Reach = 1.0;
+	float Forward = Anisotropy;
+
+	for (int Index = 0; Index < StageJetOrders; ++Index)
+	{
+		Sum += Order * StageHazeLobe(Forward, Cosine) * exp(-Reach * Depth);
+		Order *= 0.7;
+		Reach *= 0.3;
+		Forward *= 0.5;
+	}
+
+	return Sum;
+}
+
+/**
+ * The share of a head's light that reaches a place in its beam, red, green and blue: all of it inside an open disc, and
+ * what its image passes there where the head has one in its gate, as its own shaft shows it (`StageBeamShaft`).
+ * `Lateral` is the way from the beam's axis to the place and `Along` how far along the axis it lies from the apex.
+ */
+float3 StageJetShown(FStageJetLights Lights, int Light, Texture2D Images, SamplerState ImagesSampler, float LensRadius, float3 Lateral, float Along, float2 BlurPoint)
+{
+	const float TanField = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS].w;
+	const float4 Axis = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 1];
+	const float4 Shape = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 3];
+	const float Radius = Along * TanField;
+
+	if (Shape.w < 0.0)
+	{
+		return 1.0 - smoothstep(Axis.w, 1.0, length(Lateral) / Radius);
+	}
+
+	FStageBeamImage Image;
+	Image.Right = Shape.xyz;
+	Image.Tile = Shape.w;
+	Image.FlatShare = Axis.w;
+	Image.Focus = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 2].w;
+	Image.FrostShare = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 4].x;
+	Image.FrostSpread = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 4].y;
+	Image.LensRadius = LensRadius;
+	// The plan is the mirror image of the world the images are laid out in, so its up is crossed the other way round.
+	const float2 Field = float2(dot(Lateral, Shape.xyz), dot(Lateral, cross(Shape.xyz, Axis.xyz))) / Radius;
+	const float Throw = max(Along - LensRadius / TanField, 0.01);
+	return StageBeamShaft(Images, ImagesSampler, Image, Field, Along, Throw, TanField, BlurPoint);
+}
+
+/**
+ * The light the heads throw onto a point of the fog that it scatters toward the camera, nits for each unit of what the
+ * point stops: straight from each beam it lies in, and beside a beam, or in the dark of its image, what spreads there
+ * from the fog the beam lights.
+ */
+float3 StageJetLit(FStagePlumes Plumes, int Plume, FStageJetLights Lights, Texture2D Images, SamplerState ImagesSampler, float LensRadius, float3 Point, float3 Direction, float2 BlurPoint)
+{
+	const float Anisotropy = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 3].w;
+	float3 Sum = 0.0;
+
+	for (int Light = 0; Light < Lights.Count; ++Light)
+	{
+		const float4 Apex = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS];
+		const float4 Axis = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 1];
+		const float3 Candela = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 2].xyz;
+		const float3 Way = Point - Apex.xyz;
+		const float Along = dot(Way, Axis.xyz);
+		const float Field = max(Along * Apex.w, 1e-3);
+		const float3 Lateral = Way - Along * Axis.xyz;
+		const float Off = length(Lateral) / Field;
+		const float Spread = StageJetSpreadShare * exp(-max(Off - 1.0, 0.0) * Field / StageJetSpread);
+
+		if (Along <= 0.0 || Spread < 1e-3)
+		{
+			continue;
+		}
+
+		const float Squared = dot(Way, Way);
+		float3 Shown = 0.0;
+		float Scattered = 0.0;
+
+		if (Off < 1.0)
+		{
+			const float3 Travel = Way / sqrt(Squared);
+			const float Depth = StagePlumeDepth(Plumes, Plume, Point - Travel * min(sqrt(Squared), 5.0), Point);
+			Shown = StageJetShown(Lights, Light, Images, ImagesSampler, LensRadius, Lateral, Along, frac(BlurPoint + Light * float2(0.7548777, 0.5698403)));
+			Scattered = StageJetScattered(Depth, dot(Travel, -Direction), Anisotropy);
+		}
+
+		// What spreads beside the beam and into the dark of its image is the light the image lets through.
+		const float Passes = Lights.Vectors[Light * STAGE_JET_LIGHT_VECTORS + 4].z;
+		Sum += Candela / Squared * lerp(Passes * Spread, Scattered, Shown);
+	}
+
+	return Sum;
+}
+
+/**
+ * Where a view ray crosses a sphere squeezed by `Radii`, as distances along it; the second lies before the first where
+ * it misses.
+ */
+float2 StageJetCapSpan(float3 Camera, float3 Direction, float3 Centre, float3 Radii)
+{
+	const float3 From = (Camera - Centre) / Radii;
+	const float3 Step = Direction / Radii;
+	const float Squared = dot(Step, Step);
+	const float Toward = dot(From, Step);
+	const float Root = Toward * Toward - Squared * (dot(From, From) - 1.0);
+	return Root <= 0.0 ? float2(1.0, 0.0) : (-Toward + float2(-1.0, 1.0) * sqrt(Root)) / Squared;
+}
+
+/**
+ * Where a view ray crosses the stem, taken as the upright cylinder it is at the height where the ray passes nearest its
+ * axis; the second distance lies before the first where it misses.
+ */
+float2 StageJetStemSpan(float3 Camera, float3 Direction, float4 Foot, float4 Stem)
+{
+	const float Flat = max(dot(Direction.xz, Direction.xz), 1e-6);
+	const float Nearest = dot(Foot.xz - Camera.xz, Direction.xz) / Flat;
+	const float Height = Camera.y + Direction.y * Nearest - Foot.y;
+	const float Radius = StageJetReach * (Foot.w + Stem.x * clamp(Height, 0.0, Stem.y + 1.0));
+	const float2 Off = Camera.xz + Direction.xz * Nearest - Foot.xz;
+	const float Half = Radius * Radius - dot(Off, Off);
+
+	if (Stem.z <= 0.0 || Half <= 0.0 || Height < -Radius || Height > Stem.y + 1.6 * Radius)
+	{
+		return float2(1.0, 0.0);
+	}
+
+	return Nearest + float2(-1.0, 1.0) * sqrt(Half / Flat);
+}
+
+/**
+ * Where a view ray crosses a jet's fog, as distances along it: from the nearer of the stem and the cap to the farther.
+ */
+float2 StageJetSpan(FStagePlumes Plumes, int Plume, float3 Camera, float3 Direction)
+{
+	const float4 Foot = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS];
+	const float4 Stem = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 1];
+	const float4 Centre = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 2];
+	const float4 Cap = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 3];
+	const float2 Miss = float2(1.0, 0.0);
+	const float3 Radii = StageJetReach * float3(Centre.w, Cap.x, Centre.w);
+	const float2 Column = StageJetStemSpan(Camera, Direction, Foot, Stem);
+	const float2 Head = Cap.y > 0.0 ? StageJetCapSpan(Camera, Direction, Centre.xyz, Radii) : Miss;
+
+	if (Column.x > Column.y)
+	{
+		return Head;
+	}
+
+	return Head.x > Head.y ? Column : float2(min(Column.x, Head.x), max(Column.y, Head.y));
+}
+
+/**
+ * What a view ray meets in a jet's fog up to the scene's first surface, `Distance` metres on: the light that comes out
+ * of it toward the camera, nits, and the share of what stands behind it that it hides. `Around` is the light that
+ * reaches it from everywhere but the heads, nits; `Jitter`, in [0, 1), shifts the samples along the ray, and
+ * `BlurPoint` picks which point of an image's blur they read. `LensRadius` is the heads' front lens's, metres.
+ */
+float4 StageJetSeen(FStagePlumes Plumes, int Plume, FStageJetFlow Flow, FStageJetLights Lights, Texture2D Images, SamplerState ImagesSampler, float LensRadius, float3 Around, float3 Camera, float3 Direction, float Distance, float Jitter, float2 BlurPoint)
+{
+	float2 Span = StageJetSpan(Plumes, Plume, Camera, Direction);
+	Span = float2(max(Span.x, 0.0), min(Span.y, Distance));
+
+	if (Span.x >= Span.y)
+	{
+		return 0.0;
+	}
+
+	const float Step = (Span.y - Span.x) / StageJetSamples;
+	float3 Light = 0.0;
+	float Passes = 1.0;
+
+	for (int Index = 0; Index < StageJetSamples && Passes >= 0.01; ++Index)
+	{
+		const float3 Point = Camera + Direction * (Span.x + (Index + Jitter) * Step);
+		const FStageJetTorn Fog = StageJetTornAt(Plumes, Plume, Flow, Point);
+
+		if (Fog.Extinction > 0.0)
+		{
+			const float Stopped = 1.0 - exp(-Fog.Extinction * Step);
+			Light += Passes * Stopped * (StageJetLit(Plumes, Plume, Lights, Images, ImagesSampler, LensRadius, Point, Direction, frac(BlurPoint + Index * float2(0.7548777, 0.5698403))) + Around * Fog.Open);
+			Passes *= 1.0 - Stopped;
+		}
+	}
+
+	return float4(Light, 1.0 - Passes);
+}

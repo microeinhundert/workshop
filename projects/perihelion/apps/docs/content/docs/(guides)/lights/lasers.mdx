@@ -1,0 +1,84 @@
+---
+title: Program the lasers
+description: Draw fans, sheets, tunnels and waves with the laser projectors, and make them move.
+---
+
+A laser projector draws one figure: a line or a circle in a box you size, place and turn. `SetLasers` takes a list of entries, each naming some projectors and the figure they draw.
+
+## Draw a fan
+
+`Beams` is how many separate beams the figure is drawn as. A line of five is a fan:
+
+<Capture name="laser-fan">Projectors 0 and 1, each a line of five beams, with every other laser off.</Capture>
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/laser-fan.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="laser-fan.ts"'>../../../../examples/client/laser-fan.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-lasers --index 0 --pattern line --beams 5 --width 30 --tilt -8 --level 1 --color 1,0,0
+npm run unreal:remote -- set-lasers --index 1 --pattern line --beams 5 --width 30 --tilt -8 --level 1 --color 0,1,0
+```
+
+</Tab>
+</Tabs>
+
+The first four entries turn every bank off, so the Show's own lasers do not cross the picture.
+
+## Draw a sheet
+
+Set `Beams` to 0 and the projector scans the line whole. The fan becomes a sheet of light:
+
+<Capture name="laser-sheet">The same two entries with `Beams` at 0.</Capture>
+
+A figure shares one beam's light. A single beam is the brightest thing a projector draws, and a wide sheet the faintest.
+
+## Draw a tunnel or a wave
+
+| Figure          | Set                                                     |
+| --------------- | ------------------------------------------------------- |
+| A tunnel        | `Pattern` `Circle`, `Beams` 0, a `Width` and a `Height` |
+| A cone of beams | `Pattern` `Circle`, `Beams` above 0                     |
+| A wave          | `Pattern` `Line` and a `Height`, which bends it         |
+| A single beam   | `Beams` 1, `Width` 0 and `Height` 0                     |
+
+`Pan` and `Tilt` place the figure in the projector's view, and `Roll` turns it about its centre. A sheet with a `Roll` of 90 stands upright.
+
+## Make it move
+
+`Phase` moves the figure, in degrees: a turn of 360 sends a wave on by its length and a circle round once. Send a new phase every few frames and the figure runs.
+
+`Fill` under 1 lights only a stretch of the figure, and the phase carries that stretch along it. On a fan that is a chase.
+
+## Name the projectors
+
+| You write      | You program                                                                 |
+| -------------- | --------------------------------------------------------------------------- |
+| `Index`, plain | One projector                                                               |
+| `Bank`         | The low pair, the wing pair, the upper pair or all those in the Gap columns |
+| `Gap`          | The two projectors of one Gap column                                        |
+
+An entry names them one way. An `Index` beside a `Bank` or a `Gap` is refused, and so is an entry with none of the three.
+
+## Where a beam goes dark
+
+- **Behind what stands in its way.** A beam ends on the first solid thing it meets, a moving head or a tube of a truss, and passes through every gap. A sheet that crosses a truss runs on behind it in stripes. Fly a batten into the light and it casts its shadow at once.
+- **Outside the scan field.** A projector reaches 25° to each side of its axis. What you place farther out is not drawn.
+- **Low over the crowd.** Light that would cross the audience under 3 metres is blanked, as a real projector's safety zone does.
+- **Into a camera.** Every View's lens is kept clear, whichever you watch from.
+
+The request still answers 200: the Stage took your figure and shows what a real projector would.
+
+## Related
+
+- [SetLasers in the API reference](/docs/reference/set-lasers)
+- [Program the whole Stage](/docs/lights/show), where a Cue picks the lasers' look

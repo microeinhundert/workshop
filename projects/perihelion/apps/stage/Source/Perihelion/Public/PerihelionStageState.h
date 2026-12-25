@@ -1,0 +1,159 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "Flash.h"
+#include "PerihelionControlSource.h"
+#include "Views.h"
+
+#include "PerihelionStageState.generated.h"
+
+/**
+ * What the stage reports of itself: what `APerihelionStage::GetState` returns, and what the stage pushes to the
+ * WebSocket clients that subscribed to it while it changes.
+ */
+USTRUCT(BlueprintType)
+struct PERIHELION_API FPerihelionStageState
+{
+	GENERATED_BODY()
+
+	/**
+	 * The transport's moment, seconds, from 0 up to 90.
+	 */
+	UPROPERTY()
+	double Seconds = 0.0;
+
+	/**
+	 * Whether the transport plays.
+	 */
+	UPROPERTY()
+	bool bIsPlaying = true;
+
+	/**
+	 * The transport's rate, a multiple of real time, 0 or more.
+	 */
+	UPROPERTY()
+	double Rate = 1.0;
+
+	/**
+	 * The tempo the show plays at, beats per minute: the programmed clock's, or the score's 128 times the rate.
+	 */
+	UPROPERTY()
+	double Tempo = 128.0;
+
+	/**
+	 * The beat the looks stand on, from 0 up to 192: the programmed clock's, or the transport's.
+	 */
+	UPROPERTY()
+	double Beat = 0.0;
+
+	/**
+	 * The act the stage plays, 0 to 5: the programmed clock's, or the transport's.
+	 */
+	UPROPERTY()
+	int32 Act = 0;
+
+	/**
+	 * The view shown.
+	 */
+	UPROPERTY()
+	EPerihelionView View = EPerihelionView::Floor;
+
+	/**
+	 * The turn added to the view, degrees.
+	 */
+	UPROPERTY()
+	double Yaw = 0.0;
+
+	/**
+	 * The tilt added to the view, degrees, -75 to 70.
+	 */
+	UPROPERTY()
+	double Pitch = 0.0;
+
+	/**
+	 * The zoom, 1 to 7.
+	 */
+	UPROPERTY()
+	double Zoom = 1.0;
+
+	/**
+	 * `Programmer` while the programmer holds any value on any channel, `Playback` while playback plays every channel
+	 * untouched.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource ControlSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any field of the show's state.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource ShowSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any channel of any head.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource FixturesSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any field of any rail or flown batten.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource TrussesSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any field of any laser projector.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource LasersSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any field of any strobe.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource StrobesSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * `Programmer` while the programmer holds any field of any pixel line.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource PixelLinesSource = EPerihelionControlSource::Playback;
+
+	/**
+	 * The most flashes of the room the stage plays in any second, whatever it is asked for. No command changes it.
+	 */
+	UPROPERTY()
+	int32 MostFlashesASecond = Perihelion::FlashLimits::MostASecond;
+
+	/**
+	 * The most it plays in any five seconds. No command changes it.
+	 */
+	UPROPERTY()
+	int32 MostFlashesInFiveSeconds = Perihelion::FlashLimits::MostInFiveSeconds;
+
+	/**
+	 * How many flashes that limit has left out since the stage started, those of one moment together as one.
+	 */
+	UPROPERTY()
+	int32 FlashesHeldBack = 0;
+
+	/**
+	 * Whether the viewer chose a show whose flashes are softened to glows, which the stage keeps from one session to
+	 * the next.
+	 */
+	UPROPERTY()
+	bool bAreFlashesSoftened = false;
+
+	/**
+	 * Whether the viewer has been warned of the show's flashes, which are softened until then whatever the viewer
+	 * chose. A run with no viewer to warn, such as a capture, reports `true` from its start.
+	 */
+	UPROPERTY()
+	bool bIsFlashWarningGiven = true;
+
+	/**
+	 * Whether two states report the same, field for field.
+	 */
+	bool operator==(const FPerihelionStageState& Other) const = default;
+};

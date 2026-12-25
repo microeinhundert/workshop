@@ -1,5 +1,6 @@
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Duration, Effect } from 'effect';
-import { type Browser, type BrowserContext, type BrowserContextOptions, chromium } from 'playwright';
+import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from 'playwright';
 
 import { BrowserLaunchFailed } from '#src/features/browsers/lib/browser-failures.ts';
 import { executableOptions, installedChromium } from '#src/features/browsers/lib/installed-chromium.ts';
@@ -51,7 +52,7 @@ export const scopedBrowser = Effect.acquireRelease(
       catch: (cause) => {
         return BrowserLaunchFailed.make({
           cause,
-          message: `Chromium could not be launched (timeout ${Duration.format(LAUNCH_TIMEOUT)}): ${globalThis.String(cause)}`,
+          message: `Chromium could not be launched (timeout ${Duration.format(LAUNCH_TIMEOUT)}): ${thrownText(cause)}`,
         });
       },
       try: () => {
@@ -93,20 +94,33 @@ export const scopedContext = (browser: Browser, options: BrowserContextOptions) 
 };
 
 /**
+ * A page for the scope, closed when it ends.
+ */
+const scopedOpenedPage = (open: () => Promise<Page>) => {
+  return Effect.acquireRelease(Effect.promise(open), (page) => {
+    return Effect.promise(() => {
+      return page.close();
+    });
+  });
+};
+
+/**
+ * A blank page of the browser for the scope, in a context of its own, for a case that sets the page's content itself.
+ */
+export const scopedBlankPage = (browser: Browser) => {
+  return scopedOpenedPage(() => {
+    return browser.newPage();
+  });
+};
+
+/**
  * A page of the context showing the URL once its network is idle, for the scope; fails naming the page when it does
  * not load within `PAGE_LOAD_TIMEOUT`.
  */
 export const scopedPage = (context: BrowserContext, url: string) => {
-  return Effect.acquireRelease(
-    Effect.promise(() => {
-      return context.newPage();
-    }),
-    (page) => {
-      return Effect.promise(() => {
-        return page.close();
-      });
-    },
-  ).pipe(
+  return scopedOpenedPage(() => {
+    return context.newPage();
+  }).pipe(
     Effect.tap((page) => {
       return waitedInTime({
         awaited: 'the page to load and its network to go idle',

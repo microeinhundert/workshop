@@ -5,7 +5,8 @@ import { Command, Flag } from 'effect/cli';
 
 import { ConfigFlag } from '#src/app/cli/config-flag.ts';
 import { RootFlag, type ScopeFlags } from '#src/app/cli/root-flag.ts';
-import { checkSettings, settingsScope, syncSettings } from '#src/features/settings/lib/settings-sync.ts';
+import { settingsScope } from '#src/features/settings/lib/settings-place.ts';
+import { checkSettings, syncSettings } from '#src/features/settings/lib/settings-sync.ts';
 
 /**
  * `--plugin <folder>`: the plugin whose `hooks/hooks.json` to use instead of the project's `.claude/settings.json`.

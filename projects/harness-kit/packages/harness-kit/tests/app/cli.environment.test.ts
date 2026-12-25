@@ -37,9 +37,11 @@ const OLDEST_SUPPORTED: SimulatedEnvironment = {
 const ON_WINDOWS = 'harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer, and found win32 with Node.js 26.13.1.\n';
 
 /**
- * What the bin says on a Node too old for it.
+ * What the bin says on a Node too old for it, with how to get the right one: a session's person quits and reopens the
+ * app, whose hooks run on the Node it found as it started.
  */
-const ON_OLD_NODE = 'harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer, and found linux with Node.js 18.19.0.\n';
+const ON_OLD_NODE =
+  'harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer, and found linux with Node.js 18.19.0. To fix it, quit the app that ran this command and open it again, or start the app or the command from a shell whose `node -v` says 26 or newer.\n';
 
 /**
  * A project with a JSON configuration that guards Bash, synced or not.

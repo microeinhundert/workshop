@@ -1,0 +1,20 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": {
+    "Command": {
+      "Fixtures": [
+        {
+          "Group": { "Group": "Rails" },
+          "Index": { "Index": 3 },
+          "Parameters": {
+            "Pan": { "Pan": 30 },
+            "Tilt": { "Tilt": 45 },
+            "Dimmer": { "Dimmer": 1 }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

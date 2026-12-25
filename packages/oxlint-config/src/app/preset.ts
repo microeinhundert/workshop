@@ -85,12 +85,12 @@ export const HOUSE_PRESET: OxlintConfig = {
     'eslint/complexity': ['error', 10],
     'eslint/func-names': 'off',
     'eslint/func-style': ['error', 'expression'],
-    // `x` and `y` are the coordinate names image APIs use, such as purejsimage's crop offsets; `h` and `$` are the view
-    // helper and update builder Effect UI hands every view and update function.
+    // `x`, `y` and `z` are the names of coordinates, in image APIs such as purejsimage's crop offsets and in 3D scenes;
+    // `h` and `$` are the view helper and update builder Effect UI hands every view and update function.
     'eslint/id-length': [
       'error',
       {
-        exceptions: ['$', '_', 'h', 'x', 'y'],
+        exceptions: ['$', '_', 'h', 'x', 'y', 'z'],
         min: 2,
       },
     ],
@@ -249,10 +249,10 @@ export const HOUSE_PRESET: OxlintConfig = {
     // foreign boundaries.
     'typescript/promise-function-async': 'off',
     'typescript/return-await': ['error', 'always'],
-    // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` writes the
-    // global one as `globalThis.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
-    // and the two escape fixers rewrite `\x1b` inside a `globalThis.String.raw` template, whose text is its raw
-    // spelling, to `\x1B` and `\u001B`, changing the value.
+    // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` reaches the
+    // global one as `String.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
+    // and the two escape fixers rewrite `\x1b` inside a `String.String.raw` template, whose text is its raw spelling,
+    // to `\x1B` and `\u001B`, changing the value.
     'unicorn/escape-case': 'off',
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',

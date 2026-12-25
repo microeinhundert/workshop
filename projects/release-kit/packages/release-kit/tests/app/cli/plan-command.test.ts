@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Path, Ref, Struct } from 'effect';
+import { Array, Effect, Inspectable, Option, Path, Ref, Struct } from 'effect';
 
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
+import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { EMPTY_CHANGESET, releasedPullRequest } from '#tests/helpers/checked-repository.ts';
 import { JOB_ENV, repositoryWith, runPlan } from '#tests/helpers/plan-command-run.ts';
 import { VALID_CONFIG } from '#tests/helpers/release-config-files.ts';
@@ -164,12 +165,12 @@ layer(NodeServices.layer, {
 
       const run = yield* runPlan(path.join(root, 'release.config.ts'), JOB_ENV);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('ReleaseConfigBroken'));
       assert.deepStrictEqual(run.lines, []);
       assert.deepStrictEqual(run.report.outputs, {});
       assert.lengthOf(run.errors, 1);
-      assert.include(String(run.errors[0]), '`prerelease` is `beta`');
-      assert.include(String(run.errors[0]), '\nFix: Correct ');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '`prerelease` is `beta`');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '\nFix: Correct ');
     });
   });
 
@@ -180,9 +181,9 @@ layer(NodeServices.layer, {
 
       const run = yield* runPlan(path.join(root, 'release.config.ts'), {});
 
-      assert.strictEqual(run.exit._tag, 'Failure');
-      assert.include(String(run.errors[0]), 'GITHUB_REPOSITORY');
-      assert.include(String(run.errors[0]), '\nFix: ');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('RepositoryUnknown'));
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), 'GITHUB_REPOSITORY');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '\nFix: ');
     });
   });
 
@@ -195,8 +196,8 @@ layer(NodeServices.layer, {
         GITHUB_REPOSITORY: 'acme/gadgets',
       });
 
-      assert.strictEqual(run.exit._tag, 'Failure');
-      assert.include(String(run.errors[0]), 'release-kit releases from `acme/gadgets`');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('RepositoryMismatch'));
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), 'release-kit releases from `acme/gadgets`');
     });
   });
 
@@ -208,11 +209,11 @@ layer(NodeServices.layer, {
 
       const run = yield* runPlan(files.widgets, JOB_ENV);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('PlanRefused'));
       assert.deepStrictEqual(run.lines, []);
       assert.lengthOf(run.errors, 1);
-      assert.include(String(run.errors[0]), 'The changeset `wide-elks` names packages of two Projects');
-      assert.include(String(run.errors[0]), '\nFix: ');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), 'The changeset `wide-elks` names packages of two Projects');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '\nFix: ');
     });
   });
 
@@ -227,11 +228,11 @@ layer(NodeServices.layer, {
 
       const run = yield* runPlan(files.widgets, JOB_ENV);
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('ChangesetsFailed'));
       assert.deepStrictEqual(run.lines, []);
       assert.lengthOf(run.errors, 1);
-      assert.include(String(run.errors[0]), '`.changeset/config.json` is invalid');
-      assert.include(String(run.errors[0]), '\nFix: Make `.changeset/config.json` a valid Changesets configuration');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '`.changeset/config.json` is invalid');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '\nFix: Make `.changeset/config.json` a valid Changesets configuration');
     });
   });
 });

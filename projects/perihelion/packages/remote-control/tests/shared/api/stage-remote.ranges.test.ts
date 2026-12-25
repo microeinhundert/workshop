@@ -1,0 +1,90 @@
+import { assert, describe, it } from '@effect/vitest';
+import { unexpectedAt } from '@microeinhundert/test-kit';
+import { Array, Effect, Schema } from 'effect';
+
+import { ShowParameters } from '#src/shared/model/show-parameters.ts';
+import { StageTransport } from '#src/shared/model/stage-transport.ts';
+import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
+import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
+import { againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
+
+describe('Stage remote ranges of the show and the transport', () => {
+  it.effect('writes the screens’ wall level, and takes each clock and effect field up to the end of its range, the end included', () => {
+    return Effect.gen(function* () {
+      const show = yield* Schema.decodeEffect(ShowParameters)({
+        clock: {
+          beat: 192,
+          seconds: 90,
+          tempo: 300,
+        },
+        effects: {
+          jets: {
+            durationSeconds: 90,
+            elapsed: 90,
+            startSeconds: 90,
+          },
+        },
+        screens: {
+          wallLevel: 0.035,
+        },
+      });
+
+      const transport = yield* Schema.decodeEffect(StageTransport)({
+        isPlaying: true,
+        rate: 8,
+        seconds: 95,
+      });
+
+      const { requests } = yield* againstRemote((stageRemote) => {
+        return Effect.andThen(stageRemote.setShow(show), stageRemote.setTransport(transport));
+      }, programmed(false));
+
+      const expectedShow = yield* readJson(`{"Command": {
+        "Clock": {"Beat": {"Beat": 192}, "Seconds": {"Seconds": 90}, "Tempo": {"Tempo": 300}},
+        "Effects": {"Jets": {"DurationSeconds": {"DurationSeconds": 90}, "Elapsed": {"Elapsed": 90}, "StartSeconds": {"StartSeconds": 90}}},
+        "Screens": {"WallLevel": {"WallLevel": 0.035}}
+      }}`);
+
+      const expectedTransport = yield* readJson('{"Command": {"Seconds": 95, "bIsPlaying": true, "Rate": 8}}');
+
+      assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetShow', expectedShow), stageCallOf('SetTransport', expectedTransport)]);
+    });
+  });
+
+  it.effect('refuses a clock tempo past 300, a transport rate past 8 and an effect that runs past the Score’s 90 seconds', () => {
+    return Effect.gen(function* () {
+      const tempo = yield* Effect.flip(
+        Schema.decodeEffect(ShowParameters)({
+          clock: {
+            tempo: 301,
+          },
+        }),
+      );
+
+      const rate = yield* Effect.flip(
+        Schema.decodeEffect(StageTransport)({
+          isPlaying: true,
+          rate: 9,
+          seconds: 0,
+        }),
+      );
+
+      const duration = yield* Effect.flip(
+        Schema.decodeEffect(ShowParameters)({
+          effects: {
+            flames: {
+              durationSeconds: 91,
+            },
+          },
+        }),
+      );
+
+      assert.deepStrictEqual(
+        Array.map([tempo, rate, duration], (failure) => {
+          return failure.message;
+        }),
+        [unexpectedAt(['clock', 'tempo'], '0 to 300'), unexpectedAt(['rate'], '0 to 8'), unexpectedAt(['effects', 'flames', 'durationSeconds'], '0 to 90')],
+      );
+    });
+  });
+});

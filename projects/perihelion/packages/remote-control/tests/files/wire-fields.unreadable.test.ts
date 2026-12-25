@@ -1,0 +1,122 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Function, Option, Schema, SchemaRepresentation } from 'effect';
+
+import { deskOptional } from '#src/shared/api/desk-optional.ts';
+import { type WireField, wireFields } from '#tests/helpers/wire-fields.ts';
+
+/**
+ * A command of one field, as the drift check reads the client's.
+ */
+const fieldsOf = (field: Schema.Top) => {
+  return wireFields(
+    'Probe',
+    Schema.Struct({
+      Value: field,
+    }),
+  );
+};
+
+/**
+ * A number of the probe's field that no check bounds.
+ */
+const ANY_NUMBER: WireField = {
+  isWhole: false,
+  kind: 'number',
+  path: 'Probe.Command.Value',
+  range: Option.none(),
+};
+
+describe('The client’s side of the drift check, where it cannot read a check', () => {
+  it('names a check of a number that keeps no representation, which may bound it in a way the check cannot read', () => {
+    const unread = Schema.Finite.check(
+      Schema.makeFilter((value: number) => {
+        return value < 5;
+      }),
+    );
+
+    assert.deepStrictEqual(fieldsOf(unread), [
+      ANY_NUMBER,
+      {
+        kind: 'unreadable',
+        path: 'Probe.Command.Value',
+        what: 'a check of a number with no representation',
+      },
+    ]);
+  });
+
+  it('names a bounding check whose representation does not decode as that check’s', () => {
+    const misread = Schema.Finite.check(
+      Schema.makeFilter(Function.constTrue, {
+        representation: {
+          id: SchemaRepresentation.isBetweenReviver.id,
+          payload: {
+            minimum: 'zero',
+          },
+        },
+      }),
+    );
+
+    assert.deepStrictEqual(fieldsOf(misread), [
+      ANY_NUMBER,
+      {
+        kind: 'unreadable',
+        path: 'Probe.Command.Value',
+        what: `a check ${SchemaRepresentation.isBetweenReviver.id} whose representation does not decode`,
+      },
+    ]);
+  });
+
+  it('reads the object an optional field is written in as its field only where the object refuses every other key', () => {
+    const lookalike = Schema.StructWithRest(
+      Schema.Struct({
+        Value: Schema.Finite,
+      }),
+      [Schema.Record(Schema.String, Schema.Finite)],
+    );
+
+    assert.deepStrictEqual(
+      [fieldsOf(deskOptional('Value', Schema.Finite)), fieldsOf(lookalike)],
+      [
+        [ANY_NUMBER],
+        [
+          {
+            kind: 'unreadable',
+            path: 'Probe.Command.Value',
+            what: 'an object with an index signature',
+          },
+          {
+            isWhole: false,
+            kind: 'number',
+            path: 'Probe.Command.Value.Value',
+            range: Option.none(),
+          },
+        ],
+      ],
+    );
+  });
+
+  it('reads a union of numbers as each number, and the names of a union beside them as one set of names', () => {
+    assert.deepStrictEqual(fieldsOf(Schema.Literals(['Wing', 2, 'Gaps'])), [
+      {
+        kind: 'literals',
+        literals: ['Wing', 'Gaps'],
+        path: 'Probe.Command.Value',
+      },
+      {
+        isWhole: true,
+        kind: 'number',
+        path: 'Probe.Command.Value',
+        range: Option.some({
+          highest: {
+            exclusive: false,
+            value: 2,
+          },
+          lowest: {
+            exclusive: false,
+            value: 2,
+          },
+        }),
+      },
+    ]);
+  });
+});

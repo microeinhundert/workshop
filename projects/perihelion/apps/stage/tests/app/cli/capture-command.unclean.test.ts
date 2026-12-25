@@ -1,0 +1,99 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { deepStrictEqual } from '@effect/vitest/utils';
+import { unindent } from '@microeinhundert/effect-kit';
+import { Effect } from 'effect';
+import { TestConsole } from 'effect/testing';
+
+import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
+import { runFilesStem, withCapture, withCaptureFiles } from '#tests/helpers/agent-runs.ts';
+import { runStage } from '#tests/helpers/stage-runs.ts';
+
+/**
+ * The result file of a capture that drew the engine's default material in place of one that failed to compile, which
+ * the stage logs as an error.
+ */
+const STAGE_FALLBACK_RESULT = unindent`
+  {
+   "reason": "ok",
+   "exe": "UnrealEditor",
+   "pid": 1,
+   "log": {"errors": 1, "warnings": 0, "errors_by_category": {"LogPerihelionStage": 1}, "warnings_by_category": {}, "first_errors": ["LogPerihelionStage: /Game/Generated/Materials/Laser.Laser failed to compile, so the renderer draws the engine's default material in its place: a capture shows it grey."]}
+  }
+`;
+
+/**
+ * The result file of a capture the engine did not call ok, though it exited with 0.
+ */
+const EXIT_REQUESTED_RESULT = unindent`
+  {
+   "reason": "exit_request",
+   "exe": "UnrealEditor",
+   "pid": 1,
+   "log": {"errors": 0, "warnings": 0, "errors_by_category": {}, "warnings_by_category": {}, "first_errors": []}
+  }
+`;
+
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Capture command, where the run is not clean', (it) => {
+  it.effect('capture fails with EngineRunUnclean, naming what the stage logged, where a material fell back to the engine’s default, though the engine exited 0', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(
+        ['capture'],
+        withCapture({
+          result: STAGE_FALLBACK_RESULT,
+        }),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        EngineRunUnclean.make({
+          message:
+            "The capture logged 1 error (LogPerihelionStage 1), though it ended with 0: LogPerihelionStage: /Game/Generated/Materials/Laser.Laser failed to compile, so the renderer draws the engine's default material in its place: a capture shows it grey.",
+        }),
+      );
+      const printed = yield* TestConsole.logLines;
+
+      assert.deepStrictEqual(printed, []);
+    });
+  });
+
+  it.effect('capture fails with EngineRunUnclean, naming the reason, where the engine does not call the run ok', () => {
+    return Effect.gen(function* () {
+      const { result } = yield* runStage(
+        ['capture'],
+        withCapture({
+          result: EXIT_REQUESTED_RESULT,
+        }),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        EngineRunUnclean.make({
+          message: 'The capture did not end ok but with exit_request, though it ended with 0.',
+        }),
+      );
+    });
+  });
+
+  it.effect('capture fails with EngineResultUnreadable, naming the file, where the game left no result file', () => {
+    return Effect.gen(function* () {
+      const { project, result } = yield* runStage(['capture'], withCaptureFiles());
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+      const stem = yield* runFilesStem(project, 'capture');
+
+      deepStrictEqual(
+        failure,
+        EngineResultUnreadable.make({
+          message: `The engine left no readable result file ${stem}.result.json: NotFound: FileSystem.readFile (${stem}.result.json)`,
+        }),
+      );
+    });
+  });
+});

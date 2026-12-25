@@ -1,0 +1,43 @@
+#pragma once
+
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/ShowState.ush"
+
+/**
+ * The content of the small screens among the finishes, as linear colour relative to each screen's full brightness,
+ * which the finish material scales to nits. A point of a screen is its mesh's first texture coordinate: u across, v
+ * down.
+ */
+
+/**
+ * A waveform screen: the track as thin bars, each its own height with a swell every few bars, blue up to the playhead
+ * in the middle and amber after it, scrolling on the beat over a faint grid, with a row of cue marks along its top.
+ * Each player plays its own stretch of the track, by where it stands across the booth (`Across`, metres).
+ */
+float3 StageWaveform(float2 Coordinates, float Across, FPerihelionShow Show)
+{
+	const float Track = Coordinates.x + Show.Beat * 0.041 + floor(Across * 1.72) * 0.375;
+	const float Height = 0.07 + 0.14 * PerihelionHash(float2(floor(Track * 97.0), 3.0)) + 0.16 * pow(0.5 + 0.5 * cos(Track * 47.0), 4.0);
+	const float Up = 1.0 - Coordinates.y;
+
+	const float Bars = step(abs(Up - 0.51), Height) * (0.42 + 0.51 * step(0.23, frac(Coordinates.x * 66.0)));
+	const float3 Played = lerp(float3(0.03, 0.45, 1.2), float3(1.2, 0.22, 0.035), step(0.51, Coordinates.x));
+	const float Grid = step(0.935, frac(Coordinates.x * 12.0));
+	const float Playhead = step(abs(Coordinates.x - 0.5), 0.007);
+	const float Marks = step(0.84, Up) * step(0.64, frac(Coordinates.x * 20.0));
+
+	return float3(0.005, 0.014, 0.025) + float3(0.026, 0.05, 0.08) * Grid + Played * Bars + 0.87 * Playhead + float3(0.15, 0.55, 0.72) * Marks;
+}
+
+/**
+ * Meter bars: thirteen cyan bars on a deep blue face, each at its own level, which rises and falls over a few bars.
+ */
+float3 StageMeterBars(float2 Coordinates, FPerihelionShow Show)
+{
+	const float Bar = floor(Coordinates.x * 13.0);
+	const float Within = frac(Coordinates.x * 13.0);
+	const float Level = 0.25 + 0.5 * (0.5 + 0.5 * sin(Bar * 1.7 + Show.Beat * 0.5)) * 0.68;
+	const float Lit = step(1.0 - Coordinates.y, Level) * smoothstep(0.08, 0.16, Within) * smoothstep(0.92, 0.84, Within);
+
+	return lerp(float3(0.003, 0.031, 0.071), float3(0.055, 0.49, 0.79), Lit);
+}

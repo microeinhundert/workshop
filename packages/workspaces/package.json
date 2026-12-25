@@ -19,6 +19,7 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
+    "@microeinhundert/effect-kit": "*",
     "effect": "4.2.1"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ Read this before adding or changing a platform port method (`GitHub`, `Npm`, `Gi
 
 ## The services
 
-- One `Context.Service` per platform in `src/shared/api/<service>.ts`, its live implementation as `make` and its layer as `static readonly layer = Layer.effect(this, this.make)`. `src/app/cli.ts` provides each `layer` over `NodeServices.layer` and `FetchHttpClient.layer` and annotates a failure with its fix on the workflow run (`withFailureAnnotation`).
+- One `Context.Service` per platform in `src/shared/api/<service>.ts`, its live implementation as `make` and its layer as `static readonly layerNoDeps = Layer.effect(this, this.make)`, named for the platform services it still requires. `src/app/cli.ts` provides each `layerNoDeps` over `NodeServices.layer` and `FetchHttpClient.layer` and annotates a failure with its fix on the workflow run (`withFailureAnnotation`).
 - A test provides the service itself (`Effect.provideService(Runner, …)` or `Effect.provideServiceEffect(Runner, Runner.make)`), never the layer.
 - The failures of a service sit in `src/shared/model/<service>-failures.ts` ("How a command fails" in `AGENTS.md`).
 - A helper an adapter calls, with no `Context.Service` of its own, sits beside it in `src/shared/api/`; `github-live.ts` assembles the `github-*.ts` helpers, so a new GitHub method goes into the helper that fits and is wired there.

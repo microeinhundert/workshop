@@ -43,12 +43,21 @@ export interface ReadingPath {
 }
 
 /**
- * The command that installs the project, which the landing page offers to copy, with the page that explains what has to
- * come first (a registry, a token) and the label of the link to it.
+ * The command a reader starts with, which the landing page offers to copy under its title ("Install"), with the page
+ * that explains what has to come first (a registry, a token) and the label of the link to it.
  */
 export interface DocsInstall {
   readonly command: string;
   readonly guide: DocsAction;
+  readonly title: string;
+}
+
+/**
+ * What a band of the landing page says beside its content: its heading and one sentence.
+ */
+export interface DocsBand {
+  readonly lead: string;
+  readonly title: string;
 }
 
 /**
@@ -60,15 +69,29 @@ export interface DocsHighlight {
 }
 
 /**
- * What a project's landing page shows: the graphic that floats behind its opening, the headline under its name, the
- * pitch (also its description), the install command, the label and target of its main button, the reasons to use it,
- * a demo, the ways through the docs and the other main paths.
+ * What a project's landing page shows, a sentence of it quoting code between backticks: the graphic of its opening, the
+ * headline under its name, the pitch (also its description), the command a reader starts with, the label and target of
+ * its main button, the reasons to use it, a demo, the ways through the docs and the other main paths.
  */
 interface DocsLanding {
   readonly backdrop: ComponentType;
+  /**
+   * Where the backdrop sits: beside the words on a wide screen and above them on a narrow one, or behind them across
+   * the whole screen, as a picture does, which sets the opening in the dark theme whatever the reader's. Beside them
+   * when omitted.
+   */
+  readonly backdropPlacement?: 'behind' | 'beside';
   readonly demo: ComponentType;
+  /**
+   * What the demo's band says it shows.
+   */
+  readonly demoBand: DocsBand;
   readonly headline: string;
   readonly highlights: readonly DocsHighlight[];
+  /**
+   * What the band of the highlights says they are.
+   */
+  readonly highlightsBand: DocsBand;
   readonly install: DocsInstall;
   readonly moreLinks: readonly DocsLink[];
   readonly paths: readonly ReadingPath[];

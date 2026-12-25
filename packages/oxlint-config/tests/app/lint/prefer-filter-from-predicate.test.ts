@@ -78,7 +78,7 @@ ruleTester.run('house/prefer-filter-from-predicate', preferFilterFromPredicate, 
     withImports('const kept = (x, i) => (i > 0 ? Result.succeed(x) : Result.failVoid);'),
     withImports('const kept = ({ name }) => (name ? Result.succeed(name) : Result.failVoid);'),
     // A Result of no `effect` import.
-    'const kept = (x) => (isWanted(x) ? Result.succeed(x) : Result.failVoid);',
+    "import { Result } from 'other'; const kept = (x) => (isWanted(x) ? Result.succeed(x) : Result.failVoid);",
     withImports('const kept = Filter.fromPredicate(isWanted);'),
   ],
 });

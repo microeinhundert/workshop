@@ -52,7 +52,7 @@ const redirectionText = (redirection: AnyRedirection) => {
     return redirection._tag;
   }
 
-  return pipe(Option.getOrElse(redirection.descriptor, Function.constant('')), globalThis.String, String.concat(redirection.operator), String.concat(wordText(redirection.target)));
+  return pipe(Option.getOrElse(redirection.descriptor, Function.constant('')), String.String, String.concat(redirection.operator), String.concat(wordText(redirection.target)));
 };
 
 describe('parse', () => {
@@ -187,7 +187,7 @@ describe('parse', () => {
   });
 
   it("decodes $'…' quoting and joins quoted parts into one word", () => {
-    assert.deepStrictEqual(textsOf(firstSimple(globalThis.String.raw`echo $'a\tb\u0041\101é\cA\q' "x"'y'z\ `).words), ['echo', 'a\tbAAé\u0001\\q', 'xyz ']);
+    assert.deepStrictEqual(textsOf(firstSimple(String.String.raw`echo $'a\tb\u0041\101é\cA\q' "x"'y'z\ `).words), ['echo', 'a\tbAAé\u0001\\q', 'xyz ']);
   });
 
   it('keeps expansions and substitutions with their source text and nested scripts', () => {

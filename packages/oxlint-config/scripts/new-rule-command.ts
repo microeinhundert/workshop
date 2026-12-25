@@ -199,18 +199,16 @@ export const newRuleCommand = Command.make(
     name: Argument.String('name').pipe(Argument.withDescription('The rule name in kebab-case, as `house/<name>` names it')),
     note: Flag.String('note').pipe(Flag.optional, Flag.withDescription('Who enables a rule that is off (the `note` of its entry); required with `--level off`')),
   },
-  ({ area, level, name, note }) => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
+  Effect.fn('newRuleCommand')(function* ({ area, level, name, note }) {
+    const path = yield* Path.Path;
 
-      yield* scaffoldRule(path.dirname(import.meta.dirname), {
-        area,
-        level,
-        name,
-        note,
-      });
+    yield* scaffoldRule(path.dirname(import.meta.dirname), {
+      area,
+      level,
+      name,
+      note,
     });
-  },
+  }),
 ).pipe(
   Command.withDescription(
     'Scaffolds a house rule: its module, its suite (which fails until the rule reports its rejected case) and its entry in the registry of its area. Fill in the rule, fix what it reports across the workspace and document it (packages/oxlint-config/AGENTS.md#adding-a-rule).',

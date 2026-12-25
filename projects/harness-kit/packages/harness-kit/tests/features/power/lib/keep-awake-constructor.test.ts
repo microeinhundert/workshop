@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
+import { assertTrue } from '@effect/vitest/utils';
+import { missingAt, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Function, Layer, Option, pipe, Result, String } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -95,7 +96,8 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER
         command: [],
       });
 
-      assert.isTrue(Result.isFailure(rule));
+      assertTrue(Result.isFailure(rule));
+      assert.strictEqual(rule.failure.message, missingAt(['command', 0]));
     });
   });
 });

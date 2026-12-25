@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 
-import { CASE_TIMEOUT, edited, type RepositoryMessage, STOP, unquotedMessages } from '#tests/helpers/repository-messages.ts';
+import { bash, CASE_TIMEOUT, edited, ranBash, type RepositoryMessage, STOP, unquotedMessages } from '#tests/helpers/repository-messages.ts';
 
 /**
  * The folder a page of Built-in Policies names as the project.
@@ -20,8 +20,13 @@ const FAILING_TURBO = unindent`
 `;
 
 /**
- * The messages the pages of Built-in Policies quote from the stop checks, which ask a real repository with git
- * itself.
+ * The Bash command whose edit the Formatting page quotes `shell-edits` on.
+ */
+const SED_EDIT = 'sed -i "" s/1/2/ src/a.ts';
+
+/**
+ * The messages the pages of Built-in Policies quote from the Policies that ask a real repository with git itself: the
+ * stop checks and `shell-edits`.
  */
 const POLICY_MESSAGES: readonly RepositoryMessage[] = [
   {
@@ -61,11 +66,31 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
       Commit and push without asking; if the work rightly stays local, say why in your hand-off.
     `,
   },
+  {
+    branch: 'feat/abc-1-docs',
+    config: 'policies/shell-edits.config.ts',
+    files: {},
+    pages: ['policies/formatting.mdx'],
+    project: POLICY_PROJECT,
+    steps: [
+      bash(SED_EDIT),
+      {
+        ...ranBash(SED_EDIT),
+        writes: {
+          'src/a.ts': 'export const a = 2;\n',
+        },
+      },
+    ],
+    text: "This Bash call changed a tracked file through `sed`: `src/a.ts`. Change a file's text with the Edit and Write tools instead, so the edit can be reviewed and the hooks that follow an edit see it; `git diff` shows what this call changed.",
+    tracked: {
+      'src/a.ts': 'export const a = 1;\n',
+    },
+  },
 ];
 
 layer(NodeServices.layer, {
   excludeTestServices: true,
-})('What the pages of Built-in Policies say the stop checks write', (it) => {
+})('What the pages of Built-in Policies say the stop checks and shell-edits write', (it) => {
   it.effect(
     'is what the hook writes for the session, from the configuration the page shows',
     () => {

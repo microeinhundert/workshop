@@ -19,22 +19,28 @@ const resourceData = Effect.fn('resourceData')(function* (pages: string) {
     root: pages,
   });
 
-  return yield* Effect.filter(found, (data) => {
-    return fileSystem.stat(path.join(pages, pipe(data, String.slice(0, -DATA_EXTENSION.length)))).pipe(
-      Effect.map((info) => {
-        return info.type === 'File';
-      }),
-      Effect.catchReasons('PlatformError', {
-        NotFound: () => {
-          return Effect.succeed(false);
-        },
-        PermissionDenied: () => {
-          return Effect.succeed(false);
-        },
-      }),
-      Effect.orDie,
-    );
-  });
+  return yield* Effect.filter(
+    found,
+    (data) => {
+      return fileSystem.stat(path.join(pages, pipe(data, String.slice(0, -DATA_EXTENSION.length)))).pipe(
+        Effect.map((info) => {
+          return info.type === 'File';
+        }),
+        Effect.catchReasons('PlatformError', {
+          NotFound: () => {
+            return Effect.succeed(false);
+          },
+          PermissionDenied: () => {
+            return Effect.succeed(false);
+          },
+        }),
+        Effect.orDie,
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 /**

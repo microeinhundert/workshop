@@ -1,0 +1,398 @@
+#pragma once
+
+#include "EffectDevices.h"
+#include "Fixtures/HoistMechanics.h"
+#include "Fixtures/RigMechanics.h"
+#include "Image/ExposureRides.h"
+#include "PerihelionFixtures.h"
+#include "PerihelionFlashes.h"
+#include "PerihelionLasers.h"
+#include "PerihelionPixelLines.h"
+#include "PerihelionRelease.h"
+#include "PerihelionShowParameters.h"
+#include "PerihelionStageState.h"
+#include "PerihelionStrobes.h"
+#include "PerihelionTransport.h"
+#include "PerihelionTrusses.h"
+#include "PerihelionViewCommand.h"
+#include "Score.h"
+#include "ShowFrame.h"
+#include "Stage/ConfettiMemory.h"
+#include "Stage/Programmer.h"
+#include "Stage/RoomLights.h"
+
+namespace Perihelion
+{
+	/**
+	 * The stage's lighting desk: playback (the built-in score at the transport's moment), the programmer the Director's
+	 * values go into, and the View. Everything it shows follows from the commands and the time advanced alone, never
+	 * from the wall clock, so the same commands always give the same show. It takes commands as their boundary checked
+	 * them, every number finite and in its range: Remote Control's (`RemoteControlGuard`) and the command line's
+	 * (`FLaunchSwitches`).
+	 */
+	class FDesk
+	{
+	public:
+		/**
+		 * How long one act lasts, seconds.
+		 */
+		static constexpr double ActSeconds = Score::LoopSeconds / ActCount;
+
+		/**
+		 * The longest step one advance takes on the timeline, seconds, so a hitch of the game thread does not jump the
+		 * show.
+		 */
+		static constexpr double LongestStepSeconds = 0.5;
+
+		/**
+		 * Moves the transport to a moment and sets whether and how fast it plays.
+		 */
+		void SetTransport(const FPerihelionTransport& Command);
+
+		/**
+		 * Clears what the programmer holds on channels, so playback takes them over again.
+		 */
+		void Release(const FPerihelionRelease& Command);
+
+		/**
+		 * Programs the fields of the show's state the command sets. Whether the limit on flicker leaves out a flash of
+		 * what the desk is now asked for (`FPerihelionAnswer`).
+		 */
+		bool SetShow(const FPerihelionShowParameters& Command);
+
+		/**
+		 * Programs the heads the command names, entry by entry, and answers as `SetShow` does.
+		 */
+		bool SetFixtures(const FPerihelionFixtures& Command);
+
+		/**
+		 * Programs the rails and flown battens the command names, entry by entry.
+		 */
+		void SetTrusses(const FPerihelionTrusses& Command);
+
+		/**
+		 * Programs the laser projectors the command names, entry by entry.
+		 */
+		void SetLasers(const FPerihelionLasers& Command);
+
+		/**
+		 * Programs the strobes the command names, entry by entry, and answers as `SetShow` does.
+		 */
+		bool SetStrobes(const FPerihelionStrobes& Command);
+
+		/**
+		 * Programs the stretches of the pixel lines the command names, entry by entry, and answers as `SetShow` does.
+		 */
+		bool SetPixelLines(const FPerihelionPixelLines& Command);
+
+		/**
+		 * Sets whether the flashes are softened, and whether the viewer has been warned of them. Until the warning is
+		 * given they are softened whatever the viewer chose, and the transport stands; giving it plays the show on
+		 * where the transport played before and no command has set it meanwhile. A desk starts with the warning given.
+		 */
+		void SetFlashes(const FPerihelionFlashes& Command);
+
+		/**
+		 * Changes the View.
+		 */
+		void SetView(const FPerihelionViewCommand& Command);
+
+		/**
+		 * Says how much of its full light the hall's working light burns at, 0 to 1, which opens the Views' cameras.
+		 */
+		void SetWorkingLight(double Share);
+
+		/**
+		 * Jumps to 1.25 s into the next act.
+		 */
+		void NextAct();
+
+		/**
+		 * Holds the transport's moment frozen, as a capture holds it (the command line's `-PerihelionPaused`): the
+		 * transport stops, and the heads stand where a jump to the moment lands them, their mechanics and their clock
+		 * still, however long the world runs; a command lands them again as a jump to the moment would. Setting the
+		 * transport ends the freeze. A desk's own hold (`SetTransport`, not playing) is another state: the rig's
+		 * devices run on in the world's time there, as a real rig strobes and spins with its timecode stopped.
+		 */
+		void Freeze();
+
+		/**
+		 * Advances by a span of the world's time, seconds, at most `LongestStepSeconds`: the transport moves on by it
+		 * times the rate, and the heads' mechanics with the show while it plays at a rate above 0, with the world's
+		 * time otherwise, in whole steps of `MechanicsStepSeconds`. Frozen (`Freeze`), nothing moves.
+		 */
+		void Advance(double WorldSeconds);
+
+		/**
+		 * A count that changes whenever what the desk shows may have changed: with every command and every advance that
+		 * moves the transport or a head. An unchanged count means an unchanged `Frame`.
+		 */
+		uint64 Revision() const;
+
+		/**
+		 * The transport's moment, seconds, from 0 up to the score's 90.
+		 */
+		double Seconds() const;
+
+		/**
+		 * The View, with the watcher's turn, tilt and zoom.
+		 */
+		const FPerihelionViewCommand& View() const;
+
+		/**
+		 * Whether the viewer chose softened flashes, and whether the viewer has been warned; both set.
+		 */
+		FPerihelionFlashes Flashes() const;
+
+		/**
+		 * What the stage shows now: the score's frame at the transport's moment, for the View's set, with the
+		 * programmer over it, and every head, truss and View's exposure where its mechanics have it.
+		 */
+		FShowFrame Frame() const;
+
+		/**
+		 * What the desk asks of the stage now: `Frame` with every head's and truss's targets, before their mechanics.
+		 */
+		FShowFrame Targets() const;
+
+		/**
+		 * Each effect device's firings since the show's start, in `EffectDevices::ShotsOf`'s order, as of the last
+		 * command or jump.
+		 */
+		const TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount>& DeviceFirings() const;
+
+		/**
+		 * What the stage reports of itself, computing the show's state.
+		 */
+		FPerihelionStageState State() const;
+
+		/**
+		 * What the stage reports of itself while it shows a frame of this desk, so a tick that has the frame computes
+		 * nothing again.
+		 */
+		FPerihelionStageState StateOf(const FShowFrame& Shown) const;
+
+		/**
+		 * How many steps of the heads' mechanics a second holds: the targets are sampled at this rate, as a desk sends
+		 * DMX. The show's loop holds a whole number.
+		 */
+		static constexpr double MechanicsStepsASecond = Mechanics::FSmoothedMotion::StepsASecond;
+
+		/**
+		 * How long one of those steps lasts, seconds.
+		 */
+		static constexpr double MechanicsStepSeconds = FRigMechanics::StepSeconds;
+
+		/**
+		 * How long a jump's heads run up to the moment, seconds, from where they rest at the moment this long before
+		 * it: longer than the longest move a head makes (its whole pan, 4.5 s).
+		 */
+		static constexpr double PreRollSeconds = 6.0;
+
+		/**
+		 * Sets up the desk at the score's start, its heads at rest on their targets there.
+		 */
+		FDesk();
+
+	private:
+		/**
+		 * The show state the stage plays at a moment: the score's, its tempo times the rate, with the programmer's
+		 * fields over it.
+		 */
+		FShowState ShowStateAt(double Seconds) const;
+
+		/**
+		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment of the show
+		 * and of the devices' clock, seconds: what playback and the programmer ask of them.
+		 */
+		void TargetAt(double Seconds, double DeviceSeconds);
+
+		/**
+		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
+		 */
+		FShowFrame AskedAt(double Seconds, double DeviceSeconds) const;
+
+		/**
+		 * Has the room's lights play the step that ends on a moment of the devices' clock, seconds, as the last targets
+		 * ask them.
+		 */
+		void PlayLights(double DeviceSeconds);
+
+		/**
+		 * Whether the limit on flicker leaves out a flash of what the desk is now asked for.
+		 */
+		bool IsFlickerLimited() const;
+
+		/**
+		 * Whether the flashes are softened now: where the viewer chose it, and until the viewer has been warned.
+		 */
+		bool ShouldSoften() const;
+
+		/**
+		 * Whether the show's moment moves with the mechanics' time: playing at a rate above 0.
+		 */
+		bool IsShowMoving() const;
+
+		/**
+		 * Has what the stage shows follow a command: the heads and hoists take its targets with the mechanics' next
+		 * step, so a programmed value moves from where one is and how it moves.
+		 */
+		void Retarget();
+
+		/**
+		 * Lands the heads at the transport's moment as playing up to it would: settled at the moment `PreRollSeconds`
+		 * before, then run up to it through the same steps of the show.
+		 */
+		void PreRoll();
+
+		/**
+		 * Takes the effect devices' shots at the transport's moment and records their firings on the devices' clock
+		 * (`FShowFrame::DeviceSeconds`). At a jump, under a capture's hold and once the show has moved, the record is
+		 * rebuilt from the score as playing up to the moment fires the devices, so one moment has one record however it
+		 * was reached; while the moment stands it is carried on, so a cue the desk fires in its hold starts there while
+		 * the shots before it burn on.
+		 */
+		void TakeShots(bool bIsJump);
+
+		/**
+		 * A device's firings as playing up to the transport's moment has them, rebuilt from its latest shot back to the
+		 * show's start and written on the devices' clock, which reads `Now`: the shot before one is the device's shot
+		 * just before it started. `Shot` is the device's place in `EffectDevices::ShotsOf`'s order, and `DevicesAt` the
+		 * devices as the show has them at a moment.
+		 */
+		EffectDevices::FDeviceFirings FiringsUpTo(const FDeviceShot& Latest, int32 Shot, double Now, const TFunctionRef<const FEffectDevicesState&(double Seconds)>& DevicesAt) const;
+
+		/**
+		 * Has the desk remember the confetti cannons as the show's moment has them.
+		 */
+		void FollowConfetti();
+
+		/**
+		 * The devices with each shot the transport's moment holds aged to a reading of the devices' clock, seconds:
+		 * running on while the desk holds, standing under a capture's hold.
+		 */
+		FEffectDevicesState AgedDevices(FEffectDevicesState Devices, double DeviceSeconds) const;
+
+		/**
+		 * The transport.
+		 */
+		FPerihelionTransport Transport;
+
+		/**
+		 * Where the heads really are.
+		 */
+		FRigMechanics Heads;
+
+		/**
+		 * The heads' targets over the current step of the mechanics, sampled at its start; allocated once.
+		 */
+		TArray<FFixtureState> HeadTargets;
+
+		/**
+		 * The frame those targets are of; allocated once.
+		 */
+		TUniquePtr<FShowFrame> Asked;
+
+		/**
+		 * Every light that can flash the room, behind the limit on flicker.
+		 */
+		FRoomLights Lights;
+
+		/**
+		 * The devices' clock when the show last moved or was set to a moment, seconds: since then a flash of the score
+		 * runs on by itself.
+		 */
+		double StoodSince = 0.0;
+
+		/**
+		 * Where the rails, the flown battens and the baffles really hang.
+		 */
+		FHoistMechanics Hoists;
+
+		/**
+		 * The heights the hoists were asked for at the last step.
+		 */
+		FHoistMechanics::FHeights HoistHeights;
+
+		/**
+		 * The mechanics' time since the current step started, seconds, under `MechanicsStepSeconds`.
+		 */
+		double SinceStep = 0.0;
+
+		/**
+		 * How the Views' exposures move with the show.
+		 */
+		FExposureRides Exposures;
+
+		/**
+		 * What the last step asked of them.
+		 */
+		FExposureRides::FAsked ExposuresAsked;
+
+		/**
+		 * How much of its full light the hall's working light burns at, 0 to 1.
+		 */
+		double WorkingLight = 0.0;
+
+		/**
+		 * Whether any head, hoist or exposure was moving or short of its target at the last step.
+		 */
+		bool bIsRigMoving = false;
+
+		/**
+		 * Whether the moment is frozen, as a capture holds it (`Freeze`).
+		 */
+		bool bIsFrozen = false;
+
+		/**
+		 * The effect devices at the transport's moment, as of the last command or jump (`TakeShots`).
+		 */
+		FEffectDevicesState MomentDevices;
+
+		/**
+		 * The moment those devices were taken at, seconds; none before the first command or jump.
+		 */
+		TOptional<double> TakenSeconds;
+
+		/**
+		 * The devices' firings up to then, in `EffectDevices::ShotsOf`'s order.
+		 */
+		TStaticArray<EffectDevices::FDeviceFirings, EffectDevices::ShotCount> Firings;
+
+		/**
+		 * The confetti cannons' last shots, which outlive the show's start over.
+		 */
+		FConfettiMemory Confetti;
+
+		/**
+		 * The View last commanded with the watcher's zoom, turn and tilt, the turn within half a circle either way.
+		 */
+		FPerihelionViewCommand ViewCommand;
+
+		/**
+		 * The programmer.
+		 */
+		FProgrammer Programmer;
+
+		/**
+		 * Whether the viewer chose softened flashes.
+		 */
+		bool bAreFlashesSoftened = false;
+
+		/**
+		 * Whether the viewer has been warned of the flashes.
+		 */
+		bool bIsWarningGiven = true;
+
+		/**
+		 * Whether the show plays on once the warning is given: it played when the warning stopped it, and nobody has
+		 * set the transport since.
+		 */
+		bool bWaitsToPlay = false;
+
+		/**
+		 * The count `Revision` reports.
+		 */
+		uint64 Changes = 0;
+	};
+}

@@ -13,13 +13,22 @@ import { binEnvironment, freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 const SCENARIO_TIMEOUT = Duration.seconds(60);
 
 /**
- * Starts an exclusive run of `sleep 30` as gate `holder`, stops its runner with a TERM once it started, and prints the
- * runner's exit code, then what it printed.
+ * Starts an exclusive run as gate `holder` of a command that runs until the file `released` is there, or gives up after
+ * 600 looks at it a tenth of a second apart (a minute at least, longer on a busy machine), and goes on once that
+ * command runs and the runner printed where its record is, or once the runner ended before. A fixed wait would be over
+ * before that on a busy machine.
+ */
+const STARTED_HOLDER = unindent`
+  node "$1" gate run --exclusive holder -- sh -c 'touch "$1/started"; i=0; until [ -e "$1/released" ] || [ "$i" -ge 600 ]; do sleep 0.1; i=$((i + 1)); done' held "$2" > "$2/holder.out" 2>&1 &
+  runner=$!
+  while kill -0 "$runner" 2>/dev/null && ! { [ -e "$2/started" ] && grep -q " record " "$2/holder.out"; }; do sleep 0.1; done
+`;
+
+/**
+ * Stops the runner of a started gate `holder` with a TERM, and prints the runner's exit code, then what it printed.
  */
 const STOPPED_HOLDER = unindent`
-  node "$1" gate run --exclusive holder -- sleep 30 > "$2/holder.out" 2>&1 &
-  runner=$!
-  sleep 1
+  ${STARTED_HOLDER}
   kill -TERM "$runner"
   wait "$runner"
   echo "exit $?"
@@ -27,20 +36,24 @@ const STOPPED_HOLDER = unindent`
 `;
 
 /**
- * Starts an exclusive run of `sleep 3` as gate `holder`, kills its runner, then awaits it for a second and starts an
- * exclusive run `after`, printing each exit code and what the commands printed.
+ * Kills the runner of a started gate `holder`, awaits the run for a second, starts an exclusive run `after`, lets the
+ * holder's command end once `after` has said that it waits, or ended, and prints each exit code and what the commands
+ * printed.
  */
 const KILLED_HOLDER = unindent`
-  node "$1" gate run --exclusive holder -- sleep 3 > "$2/holder.out" 2>&1 &
-  runner=$!
-  sleep 1
+  ${STARTED_HOLDER}
   kill -KILL "$runner"
   wait "$runner" 2>/dev/null
   record=$(head -n 1 "$2/holder.out" | sed "s/.* record //")
   node "$1" gate await "$record" --for 1
   echo "await $?"
-  node "$1" gate run --exclusive --timeout 20 after -- true
+  node "$1" gate run --exclusive --timeout 40 after -- true > "$2/after.out" 2>&1 &
+  after=$!
+  while kill -0 "$after" 2>/dev/null && ! grep -q " queued behind " "$2/after.out"; do sleep 0.1; done
+  touch "$2/released"
+  wait "$after"
   echo "after $?"
+  cat "$2/after.out"
 `;
 
 /**

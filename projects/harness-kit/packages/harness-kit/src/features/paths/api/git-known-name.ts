@@ -4,6 +4,7 @@ import { Array, Duration, Effect, FileSystem, Path, pipe, String } from 'effect'
 import { ChildProcessSpawner } from 'effect/process';
 
 import { GitLookupFailed } from '#src/features/paths/model/path-failures.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * How long one git lookup may take; git answers from its index and history, far sooner.
@@ -66,7 +67,7 @@ const gitFinds = Effect.fnUntraced(function* (folder: string, args: readonly str
   }
 
   return yield* GitLookupFailed.make({
-    message: `git ${Array.join(args, ' ')} in ${folder}: exit ${run.exitCode}: ${String.trim(run.stderr)}`,
+    message: `${shownName(`git ${Array.join(args, ' ')} in ${folder}`)}: exit ${run.exitCode}: ${String.trim(run.stderr)}`,
   });
 });
 
@@ -78,7 +79,7 @@ const gitFinds = Effect.fnUntraced(function* (folder: string, args: readonly str
 export const knownToGit = Effect.fn('knownToGit')(function* (file: string) {
   const path = yield* Path.Path;
   const folder = yield* nearestFolder(path.dirname(file));
-  const pathspec = `:(top,glob)**/${pipe(path.basename(file), String.replaceAll(GLOB_SYNTAX, globalThis.String.raw`\$&`))}`;
+  const pathspec = `:(top,glob)**/${pipe(path.basename(file), String.replaceAll(GLOB_SYNTAX, String.String.raw`\$&`))}`;
 
   const found = yield* Effect.all([gitFinds(folder, ['ls-files', '--cached', '--others', '--exclude-standard', '--full-name', '--', pathspec]), gitFinds(folder, ['log', '--all', '-1', '--format=%H', '--', pathspec])], {
     concurrency: 'unbounded',

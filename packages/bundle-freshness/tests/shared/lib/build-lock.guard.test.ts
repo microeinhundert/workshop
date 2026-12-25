@@ -1,11 +1,31 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Duration, Effect, Fiber, FileSystem, Option, Path, PlatformError } from 'effect';
+import { temporaryDirectory, withEnvironment, withRunawayWall } from '@microeinhundert/test-kit';
+import { Duration, Effect, Fiber, FileSystem, Option, Path, PlatformError, type Scope } from 'effect';
 
 import { guarded } from '#src/shared/lib/build-lock-guard.ts';
-import { GUARD_FOLDER, hostId, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid } from '#src/shared/lib/build-lock-owner.ts';
+import { GUARD_FOLDER, hostId, LOCK_FOLDER, LOCK_TOKEN_VARIABLE, OWNER_FILE, ownPid } from '#src/shared/lib/build-lock-owner.ts';
 import { buildLock, underBuildLock } from '#src/shared/lib/build-lock.ts';
 import { buildLockServices, heldGuard, heldLock } from '#tests/helpers/build-lock-files.ts';
+
+/**
+ * How long the holder of {@link guardLetGoOf} keeps the guard: several tries of a run that waits for it.
+ */
+const HELD_FOR = Duration.millis(300);
+
+/**
+ * Lays the take-over guard down as a live run of this host holds it, which lets go of it after {@link HELD_FOR}, in a
+ * fiber of the test's scope: one of the lock's own scope would end before the release that waits for it.
+ */
+const guardLetGoOf = Effect.fnUntraced(function* (root: string, pid: number, test: Scope.Scope) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const guard = yield* heldGuard(root, pid, 'another-holder');
+
+  yield* fileSystem
+    .remove(guard, {
+      recursive: true,
+    })
+    .pipe(Effect.delay(HELD_FOR), Effect.forkIn(test));
+});
 
 // A live clock, since the runners wait for one another on it.
 layer(buildLockServices, {
@@ -70,6 +90,42 @@ layer(buildLockServices, {
       const outcome = yield* Effect.scoped(buildLock(root)).pipe(Effect.provideService(FileSystem.FileSystem, refusing), Effect.timeoutOption(Duration.millis(500)));
 
       assert.isTrue(Option.isNone(outcome));
+    });
+  });
+
+  it.effect('keeps trying for the guard to take its parent’s lock over while the time of day jumps ahead', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+      const live = yield* ownPid();
+      const test = yield* Effect.scope;
+
+      yield* heldLock(root, live, 'parents-token');
+      yield* guardLetGoOf(root, live, test);
+
+      const built = yield* underBuildLock(root, Effect.succeed('built')).pipe(
+        withEnvironment({
+          [LOCK_TOKEN_VARIABLE]: 'parents-token',
+        }),
+        withRunawayWall,
+      );
+
+      assert.strictEqual(built, 'built');
+    });
+  });
+
+  it.effect('keeps trying for the guard to release the lock while the time of day jumps ahead', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory();
+      const live = yield* ownPid();
+      const test = yield* Effect.scope;
+
+      yield* withRunawayWall(Effect.scoped(Effect.andThen(buildLock(root), guardLetGoOf(root, live, test))));
+
+      const stays = yield* fileSystem.exists(path.join(root, LOCK_FOLDER));
+
+      assert.isFalse(stays);
     });
   });
 

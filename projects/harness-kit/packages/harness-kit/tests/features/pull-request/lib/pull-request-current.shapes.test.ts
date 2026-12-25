@@ -108,7 +108,7 @@ layer(SESSION_STATE_LAYER)('pull request current: drafts and branch shapes', (it
         const { asked, decision } = yield* currentAnswer(root, Option.some(currentRequest(head)));
 
         assert.deepStrictEqual(asked, ['feature/hap-1-x-2', 'feature/hap-1-x']);
-        assert.include(blockText(decision), '(feature/hap-1-x-2 is a worktree copy of it): git push origin HEAD:feature/hap-1-x');
+        assert.include(blockText(decision), '(`feature/hap-1-x-2` is a worktree copy of it): git push origin HEAD:refs/heads/feature/hap-1-x');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -163,7 +163,7 @@ layer(SESSION_STATE_LAYER)('pull request current: drafts and branch shapes', (it
 
         const { decision } = yield* currentAnswer(root, Option.some(currentRequest(head)));
 
-        assert.include(blockText(decision), 'git push origin feature/hap-1-x:feature/hap-1-x');
+        assert.include(blockText(decision), 'git push origin refs/heads/feature/hap-1-x:refs/heads/feature/hap-1-x');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,

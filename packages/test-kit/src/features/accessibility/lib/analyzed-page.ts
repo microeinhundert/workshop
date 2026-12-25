@@ -1,4 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 import type { Page } from 'playwright';
 
@@ -35,7 +36,7 @@ export const checkedPage = (page: Page, url: string, options: AnalysisOptions = 
     catch: (cause) => {
       return AxeCheckFailed.make({
         cause,
-        message: `${url}: axe could not check the page: ${globalThis.String(cause)}`,
+        message: `${url}: axe could not check the page: ${thrownText(cause)}`,
       });
     },
     try: () => {

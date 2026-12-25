@@ -19,13 +19,13 @@ import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
 const unreadableStdio = Stdio.make({
   args: Effect.succeed([]),
   stderr: Function.constant(Sink.drain),
-  stdin: Stream.fail(
-    PlatformError.badArgument({
+  stdin: Stream.failSync(() => {
+    return PlatformError.badArgument({
       description: 'stdin closed',
       method: 'read',
       module: 'Stdio',
-    }),
-  ),
+    });
+  }),
   stdout: Function.constant(Sink.drain),
 });
 
@@ -170,7 +170,9 @@ layer(inMemorySessionState([]), {
       yield* answerWith([], 'SessionStart', 'not json');
 
       const printed = yield* TestConsole.logLines;
-      assert.deepStrictEqual(printed, ['harness-kit could not check the session start: HookInputInvalid: The hook could not read its Claude Code payload: its input is not JSON with a known hook_event_name']);
+
+      assert.lengthOf(printed, 1);
+      assert.include(printed[0], 'harness-kit could not check the session start: HookInputInvalid: The hook could not read its Claude Code payload: its input is not JSON with a known hook_event_name (');
     });
   });
 

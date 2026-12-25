@@ -80,7 +80,7 @@ const namesWhere = (helpers: ClassificationsByName, keep: Predicate.Predicate<Cl
   return pipe(Record.keys(Record.filter(helpers, keep)), Array.sort(Order.String));
 };
 
-layer(Layer.provideMerge(HelperClassifications.layer, NodeServices.layer), {
+layer(Layer.provideMerge(HelperClassifications.layerNoDeps, NodeServices.layer), {
   timeout: PARSE_TIMEOUT,
 })('effect-helpers', (it) => {
   it.effect('lists every dual helper of the installed Effect with the arguments that make its call data-first', () => {

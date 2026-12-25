@@ -70,6 +70,11 @@ ruleTester.run('house/no-array-filter-map', noArrayFilterMap, {
       errors: [ERROR, ERROR],
     },
     {
+      code: "import { Array } from 'effect'; Array.fromIterable(nodes).filter(visible).map(label);",
+      errors: [ERROR],
+      name: 'the methods on the result of an Array function of Effect',
+    },
+    {
       code: "import { Array } from 'effect'; Array.map(Array.filter(users, active), email);",
       errors: [EFFECT_ERROR],
       name: 'the Effect data-first form',
@@ -121,7 +126,6 @@ ruleTester.run('house/no-array-filter-map', noArrayFilterMap, {
     "import { Array } from 'effect'; Array.map(Array.map(users, email), normalize);",
     "import { Array } from 'effect'; Array.filterMap(users, email);",
     'const Object = { keys: () => iterator }; Object.keys(record).filter(visible).map(label);',
-    "import { Array } from 'effect'; Array.from(nodes).filter(visible).map(label);",
     'const users = []; users.values().filter(active).map(email).toArray();',
     'const users = []; users.values().map(email).filter(Boolean).toArray();',
     'Iterator.from(users).filter(active).map(email).toArray();',

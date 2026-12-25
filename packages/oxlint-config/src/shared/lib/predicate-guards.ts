@@ -1,6 +1,7 @@
 import { Array, Function, HashMap, Match, Option, pipe, Predicate, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
+import { globalReferences, referencePath } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
 
@@ -31,9 +32,15 @@ const TYPEOF_GUARDS = HashMap.make(['bigint', 'isBigInt'], ['boolean', 'isBoolea
 /**
  * The classes `effect/Predicate` has a guard for, with the guard. `Promise` has none: `isPromise` checks for a callable
  * `then` and `catch`, so it admits objects that are no `Promise`, and `instanceof Promise` is the stricter check; the
- * guard for any thenable is `isPromiseLike`.
+ * guard for any thenable is `isPromiseLike`. That of `Error` is the {@link ERROR_GUARD}.
  */
 const INSTANCEOF_GUARDS = HashMap.make(['Date', 'isDate'], ['Error', 'isError'], ['Map', 'isMap'], ['RegExp', 'isRegExp'], ['Set', 'isSet']);
+
+/**
+ * The guard of an error. In source `house/no-predicate-is-error` reports it: what is asked there was thrown and may be
+ * anything, so `thrownError` of `@microeinhundert/effect-kit` asks in its place.
+ */
+export const ERROR_GUARD = 'Predicate.isError';
 
 /**
  * The guards for a comparison with an absent value, by the value compared with (`nullish` for a loose comparison).
@@ -220,20 +227,13 @@ const typeofGuard = (context: Context, node: ESTree.BinaryExpression): Option.Op
 };
 
 /**
- * Whether an expression is an identifier reference.
+ * The guard of an `instanceof` one of the global classes `effect/Predicate` has a guard for.
  */
-const isIdentifierReference = (expression: ESTree.Expression): expression is ESTree.IdentifierReference => {
-  return expression.type === 'Identifier';
-};
-
-/**
- * The guard of an `instanceof` one of the classes `effect/Predicate` has a guard for.
- */
-const instanceofGuard = (node: ESTree.BinaryExpression): Option.Option<string> => {
+const instanceofGuard = (context: Context, node: ESTree.BinaryExpression): Option.Option<string> => {
   return pipe(
-    Option.liftPredicate(node.right, isIdentifierReference),
-    Option.flatMap(({ name }) => {
-      return HashMap.get(INSTANCEOF_GUARDS, name);
+    referencePath(globalReferences(context.sourceCode), node.right),
+    Option.flatMap((path) => {
+      return HashMap.get(INSTANCEOF_GUARDS, path);
     }),
     Option.map((guard) => {
       return `Predicate.${guard}`;
@@ -264,7 +264,7 @@ export const binaryGuard = (context: Context, node: ESTree.BinaryExpression): Op
       });
     }),
     Match.when('instanceof', () => {
-      return instanceofGuard(node);
+      return instanceofGuard(context, node);
     }),
     Match.orElse(() => {
       return pipe(

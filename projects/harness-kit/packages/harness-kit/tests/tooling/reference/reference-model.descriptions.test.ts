@@ -86,11 +86,17 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const lostDescriptions = Effect.fnUntraced(function* (schema: Schema.Top) {
   const document = yield* schema.pipe(standaloneSchema, encodeJson);
 
-  return yield* Effect.filter(astDescriptions(schema.ast), (description) => {
-    return Effect.map(encodeJson(description), (text) => {
-      return !pipe(document, String.includes(`"description":${text}`));
-    });
-  });
+  return yield* Effect.filter(
+    astDescriptions(schema.ast),
+    (description) => {
+      return Effect.map(encodeJson(description), (text) => {
+        return !pipe(document, String.includes(`"description":${text}`));
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 /**
@@ -125,19 +131,24 @@ const ANNOTATION_POINTER = '`description`';
 const jsdocProblems = (file: string, text: string): readonly string[] => {
   const annotated = pipe(text, String.includes('description:'));
 
-  return Array.flatMap(globalThis.Array.from(pipe(text, String.matchAll(OPTIONS_SCHEMA_DOC))), (match) => {
-    const doc = match[1] ?? '';
-    const name = match[2] ?? '';
+  return pipe(
+    text,
+    String.matchAll(OPTIONS_SCHEMA_DOC),
+    Array.fromIterable,
+    Array.flatMap((match) => {
+      const doc = match[1] ?? '';
+      const name = match[2] ?? '';
 
-    return [
-      ...Array.filter([`${file}: the JSDoc of ${name} lists its options`], () => {
-        return OPTION_LIST_LINE.test(doc);
-      }),
-      ...Array.filter([`${file}: the JSDoc of ${name} does not point at its annotations`], () => {
-        return annotated && !pipe(doc, String.includes(ANNOTATION_POINTER));
-      }),
-    ];
-  });
+      return [
+        ...Array.filter([`${file}: the JSDoc of ${name} lists its options`], () => {
+          return OPTION_LIST_LINE.test(doc);
+        }),
+        ...Array.filter([`${file}: the JSDoc of ${name} does not point at its annotations`], () => {
+          return annotated && !pipe(doc, String.includes(ANNOTATION_POINTER));
+        }),
+      ];
+    }),
+  );
 };
 
 layer(NodeServices.layer)('The descriptions of the reference', (it) => {

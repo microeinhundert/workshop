@@ -18,11 +18,17 @@ export const WORKSPACE_READMES_CONSTRUCTOR = checkConstructor({
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
 
-        const silent = yield* Effect.filter(context.workspaces, ({ folder }) => {
-          return Effect.map(fileSystem.exists(path.join(context.root, folder, 'README.md')), (exists) => {
-            return !exists;
-          });
-        });
+        const silent = yield* Effect.filter(
+          context.workspaces,
+          ({ folder }) => {
+            return Effect.map(fileSystem.exists(path.join(context.root, folder, 'README.md')), (exists) => {
+              return !exists;
+            });
+          },
+          {
+            concurrency: 1,
+          },
+        );
 
         return Array.map(silent, ({ folder }) => {
           return {

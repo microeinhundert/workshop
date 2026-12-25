@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
-import { lostShell, type Shell, withFunction } from '#src/features/invocation/model/shell-state.ts';
+import { type Shell, withoutFunctions } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import type { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -80,32 +80,12 @@ export const evaluatedText = (command: SimpleCommand, unwrapped: Unwrapped, look
 };
 
 /**
- * What the shell after a script takes: the shell the script left, the variables the walk knows and the shell before it.
+ * Whether an `eval` joins a word whose value the walk does not know, so that the script it runs may do anything.
  */
-interface ScriptEnd {
-  readonly after: Shell;
-  readonly lookup: VariableLookup;
-  readonly shell: Shell;
-}
-
-/**
- * The shell after a script a wrapper ran, walked from `shell` to `after`: `after` for `eval` (behind `command` too),
- * which runs in the current shell, lost for an `eval` of a word whose value the walk does not know, else `shell`.
- */
-export const shellAfterScript = (command: SimpleCommand, unwrapped: Unwrapped, { after, lookup, shell }: ScriptEnd) => {
-  if (!evaluatesHere(unwrapped)) {
-    return shell;
-  }
-
-  const unread = Array.some(Array.drop(command.words, unwrapped.consumed), (word) => {
+export const evaluatesUnread = (command: SimpleCommand, unwrapped: Unwrapped, lookup: VariableLookup) => {
+  return Array.some(Array.drop(command.words, unwrapped.consumed), (word) => {
     return Option.isNone(wordValue(word, lookup));
   });
-
-  if (unread) {
-    return lostShell(shell);
-  }
-
-  return after;
 };
 
 /**
@@ -122,12 +102,7 @@ export const shellAfterUnset = (shell: Shell, { program, texts }: { readonly pro
         return !pipe(text, String.startsWith('-'));
       });
 
-      return Array.reduce(names, shell, (current, name) => {
-        return withFunction(current, {
-          moves: false,
-          name,
-        });
-      });
+      return withoutFunctions(shell, names);
     }),
   );
 };

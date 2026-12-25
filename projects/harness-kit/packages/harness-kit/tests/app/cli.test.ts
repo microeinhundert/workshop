@@ -42,7 +42,8 @@ layer(NodeServices.layer)('Bundled bin', (it) => {
     return Effect.gen(function* () {
       const run = yield* runBundledBin(['hook', 'SessionStart'], Effect.succeed('not json'));
 
-      assert.deepStrictEqual([run.exitCode, run.stdout], [0, 'harness-kit could not check the session start: HookInputInvalid: The hook could not read its Claude Code payload: its input is not JSON with a known hook_event_name\n']);
+      assert.strictEqual(run.exitCode, 0);
+      assert.include(run.stdout, 'harness-kit could not check the session start: HookInputInvalid: The hook could not read its Claude Code payload: its input is not JSON with a known hook_event_name (');
     });
   });
 

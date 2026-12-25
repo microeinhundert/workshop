@@ -1,4 +1,4 @@
-import { Data, Effect, Function, Number, PlatformError, Predicate, Ref, Sink, Stdio, Stream, String } from 'effect';
+import { Array, Data, Effect, Function, Number, Option, PlatformError, Predicate, Ref, Sink, Stdio, Stream, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -46,24 +46,45 @@ export const finishedHandle = (exitCode: number, output: string) => {
 };
 
 /**
- * A spawner that starts a process printing a clean report for each of its first turns and fails to start any from the
- * given turn on, as a lint does that cannot be spawned after the fixes were written.
+ * What a lint that found problems prints before it ends with the exit code 1.
  */
-export const spawnerFailingFrom = (turns: Ref.Ref<number>, failingTurn: number) => {
+interface FailedLint {
+  readonly problems: string;
+}
+
+/**
+ * The handle of a process that printed the given output: one that ended with 0, or a lint that found problems.
+ */
+const handleOf = (output: FailedLint | string) => {
+  if (Predicate.isString(output)) {
+    return finishedHandle(0, output);
+  }
+
+  return finishedHandle(1, output.problems);
+};
+
+/**
+ * A spawner that starts a process printing each of the given outputs in turn and fails to start any after them, as a
+ * lint does that cannot be spawned after the fixes were written.
+ */
+export const spawnerFailingAfter = (turns: Ref.Ref<number>, outputs: readonly (FailedLint | string)[]) => {
   return ChildProcessSpawner.make(() => {
     return Effect.flatMap(Ref.getAndUpdate(turns, Number.increment), (turn) => {
-      if (turn < failingTurn) {
-        return Effect.succeed(finishedHandle(0, '{ "diagnostics": [] }'));
-      }
-
-      return Effect.fail(
-        PlatformError.systemError({
-          _tag: 'NotFound',
-          method: 'spawn',
-          module: 'ChildProcess',
-          pathOrDescriptor: 'effect-tsgo',
-        }),
-      );
+      return Option.match(Array.get(outputs, turn), {
+        onNone: () => {
+          return Effect.fail(
+            PlatformError.systemError({
+              _tag: 'NotFound',
+              method: 'spawn',
+              module: 'ChildProcess',
+              pathOrDescriptor: 'effect-tsgo',
+            }),
+          );
+        },
+        onSome: (output) => {
+          return Effect.succeed(handleOf(output));
+        },
+      });
     });
   });
 };

@@ -1,0 +1,87 @@
+#pragma once
+
+#include "/Project/Perihelion/PerihelionCommon.ush"
+#include "/Project/Perihelion/ShowState.ush"
+
+/**
+ * The picture of a show desk's screens in the booth, too small to read from the hall: what tells it is a desk at work
+ * is its layout and what moves in it.
+ */
+
+/**
+ * Whether a point lies on a line of writing too small to read, 0 or 1: words of uneven length between two edges, each a
+ * few strokes wide. `At` runs 0 to 1 over the line's box, `Seed` picks the words.
+ */
+float StageDeskWriting(float2 At, float Seed)
+{
+	const float Stroke = floor(At.x * 14.0);
+	const float Words = step(0.28, PerihelionHash(float2(Stroke, Seed)));
+	const float Ends = step(At.x, 0.45 + 0.5 * PerihelionHash(float2(Seed, 9.0)));
+	return Words * Ends * step(0.0, At.x) * step(0.2, At.y) * step(At.y, 0.8);
+}
+
+/**
+ * A sheet of a show desk, as linear colour relative to the screen's full brightness: a title bar, a column of view
+ * keys, a grid of objects each with a coloured head and two lines of writing, those the cue runs with a bar that fills
+ * over the phrase, and a command line at the foot. A point of the screen is its mesh's first texture coordinate, u
+ * across, v down; each screen shows another sheet, by where it stands across the hall (`Across`, metres).
+ */
+float3 StageDeskSheet(float2 Coordinates, float Across, FPerihelionShow Show)
+{
+	const float Sheet = floor(Across * 5.3);
+	const float3 Face = float3(0.012, 0.013, 0.016);
+	const float3 Ink = float3(0.62, 0.66, 0.7);
+
+	if (Coordinates.y < 0.07)
+	{
+		return float3(0.03, 0.045, 0.08) + Ink * StageDeskWriting(float2(Coordinates.x * 3.0 - 0.05, Coordinates.y / 0.07), Sheet);
+	}
+
+	if (Coordinates.y > 0.93)
+	{
+		return float3(0.004, 0.005, 0.005) + float3(0.1, 0.75, 0.22) * StageDeskWriting(float2(Coordinates.x * 2.2 - 0.03, (Coordinates.y - 0.93) / 0.07), Sheet + 3.0);
+	}
+
+	const bool bIsKeys = Coordinates.x < 0.08;
+	const float2 Cells = bIsKeys ? float2(1.0, 9.0) : float2(10.0, 7.0);
+	const float2 Over = float2(bIsKeys ? Coordinates.x / 0.08 : (Coordinates.x - 0.08) / 0.92, (Coordinates.y - 0.07) / 0.86) * Cells;
+	const float2 Cell = floor(Over);
+	const float2 Within = frac(Over);
+	const float Pick = PerihelionHash(Cell + float2(Sheet * 3.0, bIsKeys ? 41.0 : 7.0));
+
+	if (any(Within < 0.05) || any(Within > 0.95))
+	{
+		return Face * 0.3;
+	}
+
+	if (bIsKeys)
+	{
+		return Pick > 0.8 ? float3(0.5, 0.33, 0.02) : float3(0.035, 0.038, 0.045) + 0.6 * Ink * StageDeskWriting(float2(Within.x, frac(Within.y * 2.0)), Pick * 90.0);
+	}
+
+	// A quarter of the grid holds nothing yet.
+	if (Pick < 0.25)
+	{
+		return Face;
+	}
+
+	const float3 Colours[6] = {float3(0.55, 0.03, 0.03), float3(0.6, 0.24, 0.01), float3(0.05, 0.4, 0.09), float3(0.02, 0.32, 0.5), float3(0.08, 0.08, 0.6), float3(0.42, 0.03, 0.45)};
+	const float3 Head = Colours[int(frac(Pick * 37.0) * 6.0)];
+	const bool bIsRunning = frac(Pick * 91.0) > 0.78;
+	float3 Shown = bIsRunning ? float3(0.05, 0.055, 0.03) : float3(0.024, 0.026, 0.03);
+
+	if (Within.y < 0.28)
+	{
+		Shown = Head;
+	}
+	else if (Within.y < 0.76)
+	{
+		Shown += Ink * StageDeskWriting(float2(Within.x - 0.06, frac((Within.y - 0.28) / 0.24)), floor((Within.y - 0.28) / 0.24) + Pick * 60.0);
+	}
+	else if (bIsRunning)
+	{
+		Shown = lerp(Shown, float3(0.6, 0.5, 0.05), step(Within.x, frac(Show.Beat / 32.0 + Pick)));
+	}
+
+	return Shown;
+}

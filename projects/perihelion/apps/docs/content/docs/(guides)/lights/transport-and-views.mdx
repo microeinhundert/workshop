@@ -1,0 +1,105 @@
+---
+title: Move the Show and choose a View
+description: Jump to a moment, hold it or change its speed, and watch from one of seven places.
+---
+
+The **transport** is where the Show stands on its 90 seconds. A **View** is where you watch it from. Neither is part of the Programmer: they stay as you set them, and `Release` leaves them alone.
+
+## Hold a moment
+
+This jumps to 16.25 seconds and stays there:
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-transport.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-transport --time 16.25
+```
+
+</Tab>
+</Tabs>
+
+Everything lands where the Show would have it at that moment, trusses included. The Rig's devices run on while the Show is held: a strobe keeps flashing and a gobo keeps turning.
+
+<Callout title="Send every field you care about" type="warn">
+  A field you leave out of `SetTransport` or `SetView` goes back to its default. It does not keep the value it had. The [client](/docs/clients/client) asks you for every field of the two, so this cannot happen there.
+</Callout>
+
+## Play it faster or slower
+
+Set `bIsPlaying` to `true` and `Rate` to a multiple of real time. The Show is written at 128 BPM, so a track at 120 BPM needs a rate of 120/128, which is 0.9375.
+
+From a shell, `--playing` plays on from the moment:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-transport --time 0 --playing --rate 0.9375
+```
+
+## Skip to the next Act
+
+`NextAct` jumps 1.25 seconds into the next Act, and from the last one back to the first:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- next-act
+```
+
+## Watch from another place
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-view.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-view --view crane --zoom 1.5
+```
+
+</Tab>
+</Tabs>
+
+<Looks>
+  <Look name="view-floor" title="Floor">
+    The middle of the hall.
+  </Look>
+  <Look name="view-in-crowd" title="InCrowd">
+    Among the crowd, at eye height.
+  </Look>
+  <Look name="view-crane" title="Crane">
+    A camera crane at the back of the hall, flown from place to place.
+  </Look>
+  <Look name="view-booth" title="Booth">
+    Behind the performer, looking out.
+  </Look>
+  <Look name="view-stage" title="Stage">
+    On the front of the deck, beside the heads.
+  </Look>
+  <Look name="view-hall" title="Hall">
+    High in the corner behind the Stage.
+  </Look>
+  <Look name="view-front-row" title="FrontRow">
+    At the barricade, looking back at the first rows.
+  </Look>
+</Looks>
+
+`Yaw` and `Pitch` turn the camera from where the View points it, and `Zoom` brings it closer.
+
+## How a View is exposed
+
+Each View has a camera of its own, set for what it frames. The Booth and the Hall look at a dark audience, so they let in more light than the Floor, which looks at the LED wall.
+
+The cameras follow the Show. They open up in the dark Acts and close again before the bright ones, over a few seconds. The InCrowd and FrontRow Views see as a person does: they get used to the dark slowly, and the drop dazzles them for a moment.
+
+A change of View is a cut, with the new View already set. You cannot set the exposure from outside yet, so to see more of a dark hall, put more light in it.
+
+## Related
+
+- [SetTransport](/docs/reference/set-transport), [NextAct](/docs/reference/next-act) and [SetView](/docs/reference/set-view) in the API reference
+- [Follow a track](/docs/lights/show#follow-a-track), when the beat comes from your player

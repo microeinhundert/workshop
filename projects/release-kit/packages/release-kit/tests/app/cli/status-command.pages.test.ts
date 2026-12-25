@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Option, Predicate, String, Struct } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -14,9 +14,7 @@ import { siteRepository } from '#tests/helpers/site-scenario.ts';
 /**
  * release-kit's command tree, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * What `status` and `setup` say of a repository without a GitHub Pages site.

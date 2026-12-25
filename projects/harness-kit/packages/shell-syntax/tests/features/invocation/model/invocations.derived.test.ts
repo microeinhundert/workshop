@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
@@ -109,6 +109,16 @@ describe('commandLineWalk', () => {
     assert.deepStrictEqual(endOf('go() { cd /srv; }; go() { echo; }; go'), Option.some(TEST_LOCATION.cwd));
     assert.deepStrictEqual(endOf('go() { cd /srv; }; unset -f go; go'), Option.some(TEST_LOCATION.cwd));
     assert.deepStrictEqual(endOf('go() { cd /srv; }; unset -v go; go'), Option.none());
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; { unset -f go; }; go'), Option.some(TEST_LOCATION.cwd));
+  });
+
+  it('reads every part of the line as run, and a declaration as setting nothing, which possibleWalk follows', () => {
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; true || go() { :; }; go'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('go() { cd /srv; }; if false; then unset -f go; fi; go'), Option.some(TEST_LOCATION.cwd));
+    assert.deepStrictEqual(endOf('true || go() { cd /srv; }; go'), Option.none());
+    assert.deepStrictEqual(endOf('cd /srv; false && cd /tmp'), Option.some('/tmp'));
+    assert.deepStrictEqual(endOf('D=/srv; export D=/tmp; cd "$D"'), Option.some('/srv'));
+    assert.deepStrictEqual(endOf('D=/srv; unset D; cd "$D"'), Option.some('/srv'));
   });
 
   it('keeps the folder in a child shell, which the functions of the parent shell do not reach', () => {
@@ -141,6 +151,16 @@ describe('commandLineWalk', () => {
     assert.isTrue(commandLineWalk(parse("bash -c 'if true; then'").script, TEST_LOCATION).partial);
     assert.isFalse(commandLineWalk(parse("bash -c 'ls'").script, TEST_LOCATION).partial);
     assert.isFalse(commandLineWalk(parse("ssh host 'if true; then'").script, TEST_LOCATION).partial);
+  });
+
+  it('says why the parse of a script a wrapper runs here stopped, which then holds nothing of what it runs', () => {
+    const deep = pipe('$(', String.repeat(20_000));
+
+    const stops = Array.map([`sh -c '${deep}'; ls`, `ssh host '${deep}'`, "sh -c 'if true'"], (source) => {
+      return Array.map(commandLineWalk(parse(source).script, TEST_LOCATION).stops, Struct.get('kind'));
+    });
+
+    assert.deepStrictEqual(stops, [['limit'], [], []]);
   });
 
   it('finds what invocations and fileRedirections find, in one walk', () => {

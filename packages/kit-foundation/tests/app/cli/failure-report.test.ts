@@ -1,5 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Config, Context, Effect, Layer, Runtime, Schema } from 'effect';
+import { assertExitFailure } from '@effect/vitest/utils';
+import { printedText } from '@microeinhundert/test-kit';
+import { Array, Cause, Config, Context, Effect, Exit, Inspectable, Layer, Option, Runtime, Schema, Struct } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { isUnreportedFailure, withFailureReport, withLayerFailureReport, withMessageReport } from '#src/app/cli/failure-report.ts';
@@ -38,12 +40,13 @@ const PRINTED = {
 describe('Failure report', () => {
   it.effect('writes a defect to standard error as Effect prints a cause, and fails on', () => {
     return Effect.gen(function* () {
-      const exit = yield* Effect.die(new Error('the plan broke')).pipe(withFailureReport, Effect.exit);
+      const defect = new Error('the plan broke');
+      const exit = yield* Effect.die(defect).pipe(withFailureReport, Effect.exit);
       const errors = yield* TestConsole.errorLines;
 
-      assert.strictEqual(exit._tag, 'Failure');
+      assertExitFailure(exit, Cause.die(defect));
       assert.lengthOf(errors, 1);
-      assert.include(String(errors[0]), 'the plan broke');
+      assert.include(Inspectable.toStringUnknown(errors[0]), 'the plan broke');
     });
   });
 
@@ -52,7 +55,7 @@ describe('Failure report', () => {
       const exit = yield* Effect.fail(PRINTED).pipe(withFailureReport, Effect.exit);
       const errors = yield* TestConsole.errorLines;
 
-      assert.strictEqual(exit._tag, 'Failure');
+      assertExitFailure(exit, Cause.fail(PRINTED));
       assert.deepStrictEqual(errors, []);
     });
   });
@@ -73,9 +76,9 @@ describe('Failure report', () => {
       const exit = yield* Broken.layer.pipe(withLayerFailureReport, Layer.build, Effect.scoped, Effect.exit);
       const errors = yield* TestConsole.errorLines;
 
-      assert.strictEqual(exit._tag, 'Failure');
+      assert.deepStrictEqual(Option.map(Exit.findErrorOption(exit), Struct.get('_tag')), Option.some('ConfigError'));
       assert.lengthOf(errors, 1);
-      assert.include(String(errors[0]), 'DEMO_KIT_NEVER_SET');
+      assert.include(Inspectable.toStringUnknown(errors[0]), 'DEMO_KIT_NEVER_SET');
     });
   });
 
@@ -99,7 +102,7 @@ describe('Failure report', () => {
     return Effect.gen(function* () {
       const lines = yield* reportOf(Effect.die('the staging folder vanished'));
 
-      assert.include(String(lines), 'the staging folder vanished');
+      assert.include(printedText(lines), 'the staging folder vanished');
     });
   });
 

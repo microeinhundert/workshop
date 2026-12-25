@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { enableCompileCache } from '@microeinhundert/kit-foundation/compile-cache';
+import { loadFailureText } from '@microeinhundert/kit-foundation/load-failure';
 
 import { bundleResolution, retiredChunkLoading } from '#src/app/bundle-resolution.ts';
 import { environmentRefusal } from '#src/app/supported-environment.ts';
@@ -7,10 +8,10 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
 /**
  * The bin `harness-kit`. It first checks that the kit runs on this platform and Node version (`environmentRefusal`,
  * `src/app/supported-environment.ts`) and, where it does not, answers with what the kit needs and what it found before
- * it loads anything else. Every module the bin imports loads nothing but Node's own code at run time: `compile-cache`
- * and `supported-environment` of kit-foundation import nothing, the kit's own `supported-environment` imports only
- * that one, and `bundleResolution` imports only a type of `node:module`, which is erased. So an old Node neither fails
- * to link the bin nor parses the bundle. Node's own `node:module` is reached through
+ * it loads anything else. Every module the bin imports loads nothing but Node's own code at run time: `compile-cache`,
+ * `load-failure` and `supported-environment` of kit-foundation import nothing, the kit's own `supported-environment`
+ * imports only the last of them, and `bundleResolution` imports only a type of `node:module`, which is erased. So an
+ * old Node neither fails to link the bin nor parses the bundle. Node's own `node:module` is reached through
  * `process.getBuiltinModule` once the check has passed, since a static import of an export an old Node lacks fails
  * before any code runs.
  *
@@ -42,7 +43,7 @@ const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.
  */
 const reportUnloadable = (cause: unknown): void => {
   globalThis.process.stderr.write(
-    `harness-kit could not load its command line: ${globalThis.String(cause)}\nFix: A rebuild of the kit that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run \`npm run build -w @microeinhundert/harness-kit\` and run the command again.\n`,
+    `harness-kit could not load its command line: ${loadFailureText(cause)}\nFix: A rebuild of the kit that runs at the same moment can cause this: run the command again in a moment, and if it fails again, run \`npm run build -w @microeinhundert/harness-kit\` and run the command again.\n`,
   );
   globalThis.process.exitCode = 2;
 };

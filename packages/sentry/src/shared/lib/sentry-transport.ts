@@ -1,4 +1,5 @@
-import { Array, Clock, type Duration, Effect, type Fiber, FiberSet, Function, MutableRef, Option, Predicate, Redacted } from 'effect';
+import { thrownError } from '@microeinhundert/effect-kit';
+import { Array, Clock, DateTime, Duration, Effect, type Fiber, FiberSet, Function, MutableRef, Option, Redacted } from 'effect';
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
@@ -47,27 +48,39 @@ const logDropped = (reason: string) => {
 };
 
 /**
- * Keeps the rate limits a response names.
+ * The reading of the monotonic clock the rate limits are counted on, so that a time of day that is set meanwhile
+ * neither ends nor prolongs a limit.
  */
-const keepRateLimits = (state: TransportState, now: number, response: { readonly headers: Headers.Headers; readonly status: number }) => {
+const monotonicNow = Effect.map(Clock.monotonicTimeNanos, Duration.nanos);
+
+/**
+ * Keeps the rate limits a response that has just arrived names.
+ */
+const keepRateLimits = Effect.fnUntraced(function* (state: TransportState, response: { readonly headers: Headers.Headers; readonly status: number }) {
+  const date = yield* DateTime.now;
+  const now = yield* monotonicNow;
+
   MutableRef.update(state.rateLimits, (limits) => {
     return updateRateLimits(limits, {
+      date,
       now,
       rateLimits: Headers.get(response.headers, 'x-sentry-rate-limits'),
       retryAfter: Headers.get(response.headers, 'retry-after'),
       status: response.status,
     });
   });
-};
+});
 
 /**
- * The envelope a send posts: the given one without the items of a category Sentry rate-limits at the time given.
+ * The items of an envelope a send posts: those of no category Sentry rate-limits now.
  */
-const allowedItemsOf = (state: TransportState, envelope: SentryEnvelope, now: number) => {
+const allowedItemsOf = Effect.fnUntraced(function* (state: TransportState, envelope: SentryEnvelope) {
+  const now = yield* monotonicNow;
+
   return Array.filter(envelope.items, (item) => {
     return !isRateLimited(MutableRef.get(state.rateLimits), dataCategoryOf(item), now);
   });
-};
+});
 
 /**
  * The request that posts an encoded envelope to the DSN's endpoint.
@@ -83,9 +96,7 @@ const requestOf = (state: TransportState, body: string) => {
  */
 const sendInBackground = Effect.fnUntraced(
   function* (state: TransportState, envelope: SentryEnvelope) {
-    const now = yield* Clock.currentTimeMillis;
-
-    const items = allowedItemsOf(state, envelope, now);
+    const items = yield* allowedItemsOf(state, envelope);
 
     if (Array.isReadonlyArrayEmpty(items)) {
       return yield* logDropped('rate_limited');
@@ -98,9 +109,7 @@ const sendInBackground = Effect.fnUntraced(
 
     const response = yield* state.httpClient.execute(requestOf(state, body));
 
-    const receivedAt = yield* Clock.currentTimeMillis;
-
-    keepRateLimits(state, receivedAt, response);
+    yield* keepRateLimits(state, response);
 
     if (response.status >= FIRST_FAILED_STATUS) {
       return yield* logDropped(`status_${response.status}`);
@@ -117,9 +126,10 @@ const sendInBackground = Effect.fnUntraced(
         },
       }),
       Effect.catchDefect((defect) => {
-        // The kind alone (an error's name): the defect's message and properties may hold the event or the DSN.
-        const kind = Option.match(Option.liftPredicate(defect, Predicate.isError), {
-          onNone: Function.constant('non-error'),
+        // The kind alone (an error's name): the defect's message and properties may hold the event or the DSN. None is
+        // a value that is no error, and an error too that does not tell its name and message.
+        const kind = Option.match(thrownError(defect), {
+          onNone: Function.constant('unnamed'),
           onSome: (error) => {
             return error.name;
           },

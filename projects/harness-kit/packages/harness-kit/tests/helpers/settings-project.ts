@@ -1,5 +1,5 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { readJson } from '@microeinhundert/test-kit';
+import { printedText, readJson } from '@microeinhundert/test-kit';
 import { Effect, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -40,7 +40,7 @@ export const failureMessage = Effect.fn('failureMessage')(function* <Failure, Re
 
   const lines = yield* TestConsole.errorLines;
 
-  return globalThis.String(lines);
+  return printedText(lines);
 });
 
 /**

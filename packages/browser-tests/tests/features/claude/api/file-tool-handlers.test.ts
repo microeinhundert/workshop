@@ -1,71 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
-import { git } from '@microeinhundert/git/testing';
-import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
+import { Array, Effect, FileSystem, Path } from 'effect';
 
-import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';
 import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
-import { FileContentSchema, FileTools } from '#src/features/claude/model/file-tools.ts';
-
-/**
- * The first bytes of every PNG file.
- */
-const PNG_SIGNATURE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-
-/**
- * A checkout with a page component and a screenshot, and an empty scratch folder next to it.
- */
-const makeFolders = Effect.fnUntraced(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const checkout = yield* temporaryDirectory({
-    'site/src/library.tsx': 'export const title = "Your library starts here.";\n',
-  });
-
-  const scratch = yield* temporaryDirectory({
-    'pull-request.md': '# Show the library\n',
-  });
-
-  yield* fileSystem.writeFile(path.join(scratch, 'failure.png'), PNG_SIGNATURE);
-
-  return {
-    checkout,
-    scratch,
-  };
-});
-
-/**
- * Makes the checkout a Git repository that ignores the given file, which it holds.
- */
-const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string) {
-  yield* git(checkout, ['init', '--quiet']);
-
-  yield* writeFiles(checkout, {
-    '.gitignore': `${name}\n`,
-    [name]: 'ANTHROPIC_API_KEY=sk-ant-secret\n',
-  });
-});
-
-/**
- * Calls one file tool as Claude would, with the handlers of a task over the given folders, and returns its result.
- */
-const callTool = Effect.fnUntraced(function* (
-  folders: {
-    readonly checkout: string;
-    readonly scratch: string;
-  },
-  name: keyof typeof FileTools.tools,
-  params: Schema.Json,
-) {
-  const handlers = yield* fileToolHandlers(folders);
-  const toolkit = yield* Effect.provide(FileTools, handlers);
-  const results = yield* Effect.flatMap(toolkit.handle(name, params), Stream.runCollect);
-
-  return yield* Effect.fromOption(Array.last(results));
-});
+import { FileContentSchema } from '#src/features/claude/model/file-tools.ts';
+import { callTool, makeFolders } from '#tests/helpers/file-tool-calls.ts';
 
 layer(NodeServices.layer)('File tools', (it) => {
   it.effect('reads a text file of the checkout by its path relative to the checkout', () => {
@@ -141,24 +81,6 @@ layer(NodeServices.layer)('File tools', (it) => {
     });
   });
 
-  it.effect('refuses to read a file of the checkout that Git ignores', () => {
-    return Effect.gen(function* () {
-      const folders = yield* makeFolders();
-      yield* ignoredFile(folders.checkout, '.env');
-
-      const read = yield* callTool(folders, 'read_file', {
-        path: '.env',
-      });
-
-      deepStrictEqual(
-        read.result,
-        FileToolRefused.make({
-          message: '.env is ignored by Git, like local secrets and build output; read the files Git tracks.',
-        }),
-      );
-    });
-  });
-
   it.effect('lists a folder sorted, marking folders with a trailing slash', () => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
@@ -168,6 +90,22 @@ layer(NodeServices.layer)('File tools', (it) => {
       });
 
       assert.deepStrictEqual(listed.result, ['src/']);
+    });
+  });
+
+  it.effect('lists a symbolic link by its bare name, also one that names nothing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folders = yield* makeFolders();
+      const path = yield* Path.Path;
+
+      yield* fileSystem.symlink(path.join(folders.scratch, 'missing.md'), path.join(folders.scratch, 'dangling.md'));
+
+      const listed = yield* callTool(folders, 'list_files', {
+        path: folders.scratch,
+      });
+
+      assert.include(listed.result, 'dangling.md');
     });
   });
 

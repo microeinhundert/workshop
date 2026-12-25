@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { childNodes } from '../../shared/lib/child-nodes.ts';
+import { holdsNode } from '../../shared/lib/child-nodes.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { ARRAY_BY_RESULT_TYPE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
@@ -120,18 +120,6 @@ const isNarrowed = (references: References, read: ESTree.MemberExpression, index
   const { sourceCode } = references;
   const exactPaths = index === 0 ? [...EXACT_TUPLE_GUARDS, ...NON_EMPTY_GUARDS] : EXACT_TUPLE_GUARDS;
 
-  /**
-   * Whether a node, or a node below it, applies a guard to the binding.
-   */
-  const holdsGuard = (isGuard: Predicate.Predicate<ESTree.Node>, node: ESTree.Node): boolean => {
-    return (
-      isGuard(node) ||
-      Array.some(childNodes(node, sourceCode.visitorKeys), (child) => {
-        return holdsGuard(isGuard, child);
-      })
-    );
-  };
-
   return Option.exists(bindingOf(references, read.object), (variable) => {
     /**
      * Whether a node is the declared array.
@@ -145,7 +133,7 @@ const isNarrowed = (references: References, read: ESTree.MemberExpression, index
     const isGuard = pipe(appliesGuard(references, exactPaths, isBinding), Predicate.or(pipe(appliesGuard(references, LEAST_TUPLE_GUARDS, isBinding), Predicate.and(coversIndex(index)))));
 
     return Option.exists(Array.head(variable.defs), (definition) => {
-      return holdsGuard(isGuard, enclosingBoundary(definition.node));
+      return holdsNode(enclosingBoundary(definition.node), sourceCode.visitorKeys, isGuard);
     });
   });
 };

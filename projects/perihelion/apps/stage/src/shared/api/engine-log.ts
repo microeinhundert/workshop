@@ -1,0 +1,19 @@
+import { Effect, FileSystem } from 'effect';
+
+import { EngineResultUnreadable } from '#src/shared/model/stage-failures.ts';
+
+/**
+ * The log a run wrote where it was asked to (`-ABSLOG=`). Fails with `EngineResultUnreadable`, naming the file and the
+ * cause, where there is none or it cannot be read.
+ */
+export const readRunLog = Effect.fn('readRunLog')(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  return yield* fileSystem.readFileString(file).pipe(
+    Effect.mapError((cause) => {
+      return EngineResultUnreadable.make({
+        message: `The engine left no readable log ${file}: ${cause.message}`,
+      });
+    }),
+  );
+});

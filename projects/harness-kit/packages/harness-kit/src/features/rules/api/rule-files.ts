@@ -1,10 +1,11 @@
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Order, Path, pipe, String } from 'effect';
+import { absentWhenUnreadable, folderEntries } from '@microeinhundert/effect-kit';
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, String, Struct } from 'effect';
 
 import { hasOtherManifest, manifestName, readManifest, removeIfEmpty, removeStale, removeUnlisted, writeManifest } from '#src/features/rules/api/rule-manifest.ts';
 import { unlessDryRun } from '#src/shared/lib/dry-run.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * A rule file to write: where it is copied from and its path below the target.
@@ -70,14 +71,14 @@ export const skipReason = Effect.fn('skipReason')(function* (folder: string) {
   const path = yield* Path.Path;
 
   if (!(yield* isFolder(folder))) {
-    return Option.some(`${folder} is not a directory`);
+    return Option.some(`${shownName(folder)} is not a directory`);
   }
 
   const real = yield* realOrGiven(folder);
   const { config, home } = yield* HOME_AND_CONFIG;
 
   if (Option.contains(home, real)) {
-    return Option.some(`${folder} is the home folder`);
+    return Option.some(`${shownName(folder)} is the home folder`);
   }
 
   if (
@@ -85,33 +86,56 @@ export const skipReason = Effect.fn('skipReason')(function* (folder: string) {
       return liesWithin(path, real, found);
     })
   ) {
-    return Option.some(`${folder} is the Claude Code configuration folder or lies inside it`);
+    return Option.some(`${shownName(folder)} is the Claude Code configuration folder or lies inside it`);
   }
 
   return Option.none<string>();
 });
 
 /**
- * The rule files directly in a folder, every regular `*.md` file by name; none when the folder does not exist.
+ * Whether an entry of a folder of rules is a rule file: a regular file, or a symbolic link to one, since a person may
+ * link a rule they keep elsewhere into the folder. A link that names nothing fails with the platform's error, naming
+ * it.
+ */
+const isRuleFile = Effect.fnUntraced(function* (folder: string, { name, type }: FileSystem.DirectoryEntry) {
+  if (type !== 'SymbolicLink') {
+    return type === 'File';
+  }
+
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const linked = yield* fileSystem.stat(path.join(folder, name));
+
+  return linked.type === 'File';
+});
+
+/**
+ * The rule files directly in a folder, every `*.md` file by name ({@link isRuleFile}); none when the folder does not
+ * exist.
  */
 export const ruleFilesIn = Effect.fn('ruleFilesIn')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const exists = yield* fileSystem.exists(folder);
 
   if (!exists) {
     return Option.none<readonly string[]>();
   }
 
-  const names = yield* fileSystem.readDirectory(folder);
+  const entries = yield* folderEntries(folder, String.endsWith('.md'));
 
-  const files = yield* Effect.filter(Array.filter(names, String.endsWith('.md')), (name) => {
-    return Effect.map(fileSystem.stat(path.join(folder, name)), (info) => {
-      return info.type === 'File';
-    });
-  });
+  const files = yield* Effect.filter(
+    entries,
+    (entry) => {
+      return isRuleFile(folder, entry);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
-  return Option.some<readonly string[]>(Array.sort(files, Order.String));
+  const names = pipe(files, Array.map(Struct.get('name')), Array.sort(Order.String));
+
+  return Option.some<readonly string[]>(names);
 });
 
 /**

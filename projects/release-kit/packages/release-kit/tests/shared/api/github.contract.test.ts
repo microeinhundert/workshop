@@ -267,7 +267,7 @@ describe('the GitHub reads contract', () => {
   });
 
   describe.runIf(live)('on the live service against GITHUB_REPOSITORY, opted in with RELEASE_KIT_LIVE_CONTRACTS=1', () => {
-    layer(Layer.provideMerge(GitHub.layer, LIVE_PLATFORM), {
+    layer(Layer.provideMerge(GitHub.layerNoDeps, LIVE_PLATFORM), {
       excludeTestServices: true,
     })('reads only', (it) => {
       it.effect.each(gitHubReadContract(NO_FACTS))('$title', ({ check }) => {

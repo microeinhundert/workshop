@@ -1,0 +1,35 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
+import { Effect, Schema } from 'effect';
+
+/**
+ * The programs that edit a file through code the agent wrote on the line or in a script: interpreters, stream editors
+ * and `tee`. A formatter, git, a package manager or a build is none of them: what they write is meant.
+ */
+const DEFAULT_EDITORS = ['awk', 'deno', 'gawk', 'gsed', 'node', 'perl', 'php', 'python', 'python3', 'ruby', 'sed', 'tee'];
+
+/**
+ * The options of `shell-edits`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
+ */
+export const ShellEditsOptionsSchema = Schema.Struct({
+  editors: Schema.Array(Schema.NonEmptyString)
+    .annotate({
+      description:
+        'The programs, by their name without a folder, that make every tracked file a Bash call changed count as edited through code when the line runs one; a formatter, git, a package manager or a build stays off the list, since what they write is meant. A redirection (`>`, `>>`) onto a tracked file counts whatever the line runs.',
+      examples: [['python3', 'node', 'sed', 'perl']],
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_EDITORS))),
+  hint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The step the note gives, in place of the kit's own.",
+      examples: ['Edit files with the Edit and Write tools, so the formatter and the review see the change.'],
+    }),
+  ),
+});
+
+/**
+ * The decoded options of `shell-edits`.
+ */
+export type ShellEditsOptions = typeof ShellEditsOptionsSchema.Type;

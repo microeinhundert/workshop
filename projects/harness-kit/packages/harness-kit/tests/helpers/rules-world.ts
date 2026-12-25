@@ -1,6 +1,7 @@
+import { filesBelow } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/git/testing';
 import { type FileTree, temporaryDirectory, withEnvironment } from '@microeinhundert/test-kit';
-import { Array, Effect, FileSystem, Function, Match, Order, Path, pipe, type Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, Order, Path, Predicate, type Schema, String } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
@@ -66,7 +67,7 @@ export const rulesStart = Effect.fnUntraced(function* (options: Schema.Json, ses
  * The files below a folder, each as `<path relative to it>: <its text, trimmed>`, by path, without the manifests the
  * rules Policy keeps beside the rules; none when the folder does not exist.
  */
-export const filesBelow = Effect.fnUntraced(function* (folder: string) {
+export const fileTextsBelow = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const exists = yield* fileSystem.exists(folder);
@@ -75,15 +76,7 @@ export const filesBelow = Effect.fnUntraced(function* (folder: string) {
     return Array.empty<string>();
   }
 
-  const names = yield* fileSystem.readDirectory(folder, {
-    recursive: true,
-  });
-
-  const files = yield* Effect.filter(names, (name) => {
-    return Effect.map(fileSystem.stat(path.join(folder, name)), (info) => {
-      return info.type === 'File' && !pipe(path.basename(name), String.startsWith('.harness-rules.'));
-    });
-  });
+  const files = yield* filesBelow(folder, Predicate.not(String.startsWith('.harness-rules.')));
 
   return yield* Effect.forEach(
     Array.sort(files, Order.String),

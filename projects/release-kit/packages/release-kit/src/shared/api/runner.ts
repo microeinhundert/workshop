@@ -101,11 +101,14 @@ const make = Effect.gen(function* () {
 
 /**
  * The CI runner a stage reports its job outputs, summary, notices, warnings and annotations to. Only this service knows
- * the CI system, so the rest of release-kit stays CI-neutral. `Runner.layer` is GitHub Actions' runner; a test gives
- * one over its own state with `Runner.of`.
+ * the CI system, so the rest of release-kit stays CI-neutral. `Runner.layerNoDeps` is GitHub Actions' runner; a test
+ * gives one over its own state with `Runner.of`.
  */
 export class Runner extends Context.Service<Runner>()('@microeinhundert/release-kit/shared/api/runner', {
   make,
 }) {
-  static readonly layer = Layer.effect(this, this.make);
+  /**
+   * GitHub Actions' runner, over the file system the layer is given.
+   */
+  static readonly layerNoDeps = Layer.effect(this, this.make);
 }

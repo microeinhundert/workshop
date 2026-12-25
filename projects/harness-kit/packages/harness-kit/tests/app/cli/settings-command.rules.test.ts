@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@microeinhundert/test-kit';
+import { printedText, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { configProject } from '#tests/helpers/config-files.ts';
-import { filesBelow } from '#tests/helpers/rules-world.ts';
+import { fileTextsBelow } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { failureMessage, harnessKitIn } from '#tests/helpers/settings-project.ts';
 
@@ -44,11 +44,11 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync']);
       yield* harnessKitIn(root, ['settings', 'check']);
 
-      const written = yield* filesBelow(path.join(root, '.claude', 'rules', 'harness'));
+      const written = yield* fileTextsBelow(path.join(root, '.claude', 'rules', 'harness'));
       const lines = yield* TestConsole.logLines;
 
       assert.deepStrictEqual(written, ['style.md: Write short sentences.']);
-      assert.include(globalThis.String(lines), 'Wrote the new or changed rules style.md into .claude/rules/harness.');
+      assert.include(printedText(lines), 'Wrote the new or changed rules style.md into .claude/rules/harness.');
     });
   });
 
@@ -67,12 +67,12 @@ layer(SESSION_STATE_LAYER, {
       });
 
       const drift = yield* failureMessage(harnessKitIn(root, ['settings', 'check']));
-      const unchanged = yield* filesBelow(path.join(root, '.claude', 'rules', 'harness'));
+      const unchanged = yield* fileTextsBelow(path.join(root, '.claude', 'rules', 'harness'));
 
       yield* harnessKitIn(root, ['settings', 'sync']);
       yield* harnessKitIn(root, ['settings', 'check']);
 
-      const synced = yield* filesBelow(path.join(root, '.claude', 'rules', 'harness'));
+      const synced = yield* fileTextsBelow(path.join(root, '.claude', 'rules', 'harness'));
 
       assert.include(drift, '.claude/rules/harness is out of date: the rules style.md are new or changed.');
       assert.deepStrictEqual(unchanged, ['style.md: Write short sentences.']);

@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { thrownText } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, Path } from 'effect';
 
 import { configProject, rewriteConfig } from '#tests/helpers/config-files.ts';
@@ -61,7 +62,7 @@ layer(NodeServices.layer)('Configuration files of a test project', (it) => {
       }).pipe(
         Effect.as('rewritten'),
         Effect.catchDefect((cause) => {
-          return Effect.succeed(globalThis.String(cause));
+          return Effect.succeed(thrownText(cause));
         }),
       );
 

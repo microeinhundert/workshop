@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
+import { commandRuns, printedText } from '@microeinhundert/test-kit';
 import { Array, ConfigProvider, Effect, Exit } from 'effect';
-import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
@@ -17,9 +17,7 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 /**
  * release-kit's command tree, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * A world where `@acme/widgets` 1.2.0 and 1.3.0 were released into `prod`, 1.4.0 was staged and awaits approval, and a
@@ -142,7 +140,7 @@ layer(SCENARIO_SERVICES, {
       const lines = yield* TestConsole.logLines;
 
       assert.isTrue(Exit.isSuccess(exit));
-      assert.include(Array.join(Array.map(lines, String), '\n'), '- `prod` (dist-tag `latest`): intended 1.3.0, current 1.2.0, awaiting approval 1.4.0');
+      assert.include(printedText(lines), '- `prod` (dist-tag `latest`): intended 1.3.0, current 1.2.0, awaiting approval 1.4.0');
     });
   });
 
@@ -252,7 +250,7 @@ layer(SCENARIO_SERVICES, {
       );
 
       const lines = yield* TestConsole.logLines;
-      const printed = Array.join(Array.map(lines, String), '\n');
+      const printed = printedText(lines);
 
       assert.isTrue(Exit.isSuccess(exit));
       assert.include(printed, "- `prod` of `@acme/site`: the environment's required reviewers");

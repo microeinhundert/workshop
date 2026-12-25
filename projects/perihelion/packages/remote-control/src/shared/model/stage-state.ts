@@ -1,0 +1,86 @@
+import { Schema } from 'effect';
+
+import { Degrees, FlashCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { ControlSource } from '#src/shared/model/programmer-channel.ts';
+import { ActIndex, Beat, Rate, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
+import { StageView } from '#src/shared/model/stage-view.ts';
+
+/**
+ * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
+ * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
+ * values come from, overall and per channel; the limit on flicker with how many flashes it has left out; and what the
+ * viewer chose about the flashes, with whether the viewer has been warned of them.
+ */
+export const StageState = Schema.Struct({
+  act: ActIndex.annotate({
+    description: 'The Act that plays: the programmed clock’s where one is programmed, otherwise the transport’s.',
+  }),
+  areFlashesSoftened: Schema.Boolean.annotate({
+    description: 'Whether the viewer chose softened flashes, which the Stage keeps from one session to the next.',
+  }),
+  beat: Beat.annotate({
+    description: 'The beat the Looks stand on: the programmed clock’s where one is programmed, otherwise the transport’s.',
+  }),
+  controlSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value on any channel.',
+  }),
+  fixturesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any Fixture.',
+  }),
+  flashesHeldBack: FlashCount.annotate({
+    description: 'How many flashes the limit on flicker has left out since the Stage started, those of one moment together as one.',
+  }),
+  isFlashWarningGiven: Schema.Boolean.annotate({
+    description: 'Whether the viewer has been warned of the flashes. Until then every flash is softened, whatever the viewer chose. A run with no viewer to warn, such as a capture, reports `true` from its start.',
+  }),
+  isPlaying: Schema.Boolean.annotate({
+    description: 'Whether the transport plays.',
+  }),
+  lasersSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any laser projector.',
+  }),
+  mostFlashesASecond: FlashCount.annotate({
+    description: 'The most flashes of the room the Stage plays in any second, whatever it is asked for. No command changes it.',
+  }),
+  mostFlashesInFiveSeconds: FlashCount.annotate({
+    description: 'The most it plays in any five seconds. No command changes it.',
+  }),
+  pitch: PitchDegrees.annotate({
+    description: 'The tilt added to the View, degrees.',
+  }),
+  pixelLinesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any pixel line.',
+  }),
+  rate: Rate.annotate({
+    description: 'How fast the transport plays, a multiple of real time.',
+  }),
+  seconds: ShowSeconds.annotate({
+    description: 'The transport’s moment on the Score, seconds.',
+  }),
+  showSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of the Show’s state.',
+  }),
+  strobesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any strobe.',
+  }),
+  tempo: Tempo.annotate({
+    description: 'Beats per minute: the programmed clock’s where one is programmed, otherwise the Score’s 128 times the rate.',
+  }),
+  trussesSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds any value of any Rail or Flown batten.',
+  }),
+  view: StageView.annotate({
+    description: 'The View shown.',
+  }),
+  yaw: Degrees.annotate({
+    description: 'The turn added to the View, degrees.',
+  }),
+  zoom: ViewZoom.annotate({
+    description: 'The zoom of the View.',
+  }),
+});
+
+/**
+ * What the stage reports of itself.
+ */
+export type StageState = typeof StageState.Type;

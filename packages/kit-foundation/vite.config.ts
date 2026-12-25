@@ -22,7 +22,7 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     // once the check has passed (an old Node fails to link a static import of an export it lacks before any code runs),
     // and use the language's own arrays, strings, numbers and comparisons. The kit launcher runs before any build of
     // the kit, from a copy in the kit's `bin/`, so it is held to the same rules.
-    files: ['src/app/compile-cache.ts', 'src/app/supported-environment.ts', 'src/app/kit-launcher.mjs'],
+    files: ['src/app/compile-cache.ts', 'src/app/load-failure.ts', 'src/app/supported-environment.ts', 'src/app/kit-launcher.mjs'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
@@ -32,7 +32,23 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     files: ['src/app/process-exit.ts'],
     rules: {
       'no-restricted-properties': 'off',
-      'unicorn/no-process-exit': 'off',
+    },
+  },
+  {
+    // `causeProblem` reads more of an error than `thrownError` of effect-kit gives, its cause and its own fields, and
+    // guards every look at it itself (`Option.liftThrowable`), so it answers for any value too.
+    files: ['src/shared/model/cause-problem.ts'],
+    rules: {
+      'house/no-predicate-is-error': 'off',
+    },
+  },
+  {
+    // The code a process that ends of itself takes is a member of Node's `process`, which nothing but a write sets.
+    files: ['src/app/ending-process.ts'],
+    rules: {
+      'house/no-mutation': 'off',
+      'house/readonly-types': 'off',
+      'no-param-reassign': 'off',
     },
   },
 ];
@@ -40,5 +56,9 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
 export default defineConfig(
   packageConfig({
     exemptions: PACKAGE_EXEMPTIONS,
+    test: {
+      // The kit launcher's tests ask for a Node.js too old for the kits, once, before the files load.
+      globalSetup: ['tests/helpers/old-node-probe.ts'],
+    },
   }),
 );

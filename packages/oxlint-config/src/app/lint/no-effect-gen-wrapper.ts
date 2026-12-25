@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { isServiceCall } from '../../shared/lib/service-call-generator.ts';
@@ -61,19 +61,37 @@ const isWrappedEffectGen = (references: References, node: ESTree.Node | null): b
 const isInvocation = pipe(isNodeOfType('CallExpression'), Predicate.or(isNodeOfType('NewExpression')));
 
 /**
- * Whether a function is handed straight to a call or a constructor, as `it.effect('…', () => Effect.gen(…))` is: the
- * callee decides the callback's shape, so it is not a wrapper of its own.
+ * The call or constructor a function is handed straight to, as in `it.effect('…', () => Effect.gen(…))`.
  */
-const isCallArgument = (node: InspectedFunction): boolean => {
+const receivingInvocation = (node: InspectedFunction) => {
   return pipe(
     Option.fromNullishOr(node.parent),
     Option.filter(isInvocation),
-    Option.exists((invocation) => {
-      return Array.some(invocation.arguments, (argument) => {
-        return argument === node;
-      });
+    Option.filter((invocation) => {
+      return listContainsNode(invocation.arguments, node);
     }),
   );
+};
+
+/**
+ * The functions of `effect/cli` that take the handler of a command.
+ */
+const HANDLER_TAKERS = ['Command.make', 'Command.withHandler'];
+
+/**
+ * The message for a function that only wraps `Effect.gen`: `effectGenWrapper` for one of its own, and `commandHandler`
+ * for the handler of a command ({@link HANDLER_TAKERS}), which `Effect.fn` gives its span. None for a callback of any
+ * other call, whose callee decides the callback's shape.
+ */
+const wrapperMessage = (references: References, node: InspectedFunction): Option.Option<string> => {
+  return Option.match(receivingInvocation(node), {
+    onNone: Function.constant(Option.some('effectGenWrapper')),
+    onSome: ({ callee }) => {
+      return Option.liftPredicate('commandHandler', () => {
+        return isReferenceTo(references, callee, HANDLER_TAKERS);
+      });
+    },
+  });
 };
 
 /**
@@ -158,12 +176,14 @@ const reportWrapper = (context: Context, references: References, node: Inspected
     return isWrappedEffectGen(references, result);
   });
 
-  if (isCallArgument(node) || !wrapsEffectGen) {
+  const messageId = wrapperMessage(references, node);
+
+  if (Option.isNone(messageId) || !wrapsEffectGen) {
     return;
   }
 
   context.report({
-    messageId: 'effectGenWrapper',
+    messageId: messageId.value,
     node,
   });
 };
@@ -311,7 +331,9 @@ const reportServiceCall = (context: Context, references: References, node: ESTre
  * writes it with `Effect.fnUntraced(function* (…) { … }, …pipeArguments)` (or `Effect.fn` with a span name), which also
  * takes its parameters, binds the `const`s inside the generator and applies the pipe arguments. A function that does
  * anything else before returning the effect, or pipes it into a run (`Effect.runPromise`), is not a wrapper, and
- * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`. It also rejects a
+ * neither is a callback handed straight to a call, such as a test's `() => Effect.gen(…)`, but for the handler of a
+ * command (`Command.make`, `Command.withHandler`), which `Effect.fn('<name>Command')` writes with a span of its own. It
+ * also rejects a
  * parameterless `Effect.fnUntraced` function that its module calls exactly once, which is an `Effect.gen` constant; a
  * function that takes parameters or is reused stays, and so does a named `Effect.fn('name')`, whose span `Effect.gen`
  * would drop. A generator that only binds a service (`const service = yield* Service;`) and returns one call of it
@@ -319,7 +341,7 @@ const reportServiceCall = (context: Context, references: References, node: ESTre
  */
 export const noEffectGenWrapper = defineRule({
   create: (context) => {
-    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect', 'effect/cli');
 
     return {
       ArrowFunctionExpression: (node) => {
@@ -343,6 +365,7 @@ export const noEffectGenWrapper = defineRule({
         'Disallow a function that only wraps and returns Effect.gen, a one-shot parameterless Effect.fnUntraced, and a generator that only yields a service and calls it; write them with Effect.fnUntraced or Effect.fn, as an Effect.gen constant, or with Service.use.',
     },
     messages: {
+      commandHandler: "This command handler only wraps `Effect.gen`, so the command opens no span. Write it as `Effect.fn('<name>Command')(function* (input) { … }, …pipeArguments)`, and bind any constants inside the generator.",
       effectGenWrapper: 'This function only binds constants and wraps `Effect.gen`. Write it as `Effect.fnUntraced(function* (…) { … }, …pipeArguments)`, or `Effect.fn` with a span name, and bind the constants inside the generator.',
       oneShotFunction: 'This parameterless `Effect.fnUntraced` function is called once. Write it as an `Effect.gen` constant.',
       serviceUse: 'This generator only yields a service and calls it. Drop the wrapper: write a plain function that returns `Service.use((service) => service.method(…))`.',

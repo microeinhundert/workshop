@@ -28,16 +28,18 @@ const launchOn = (environment: SimulatedEnvironment): BinLaunch => {
 layer(NodeServices.layer)('Bundled bin in an unsupported environment', (it) => {
   it.effect.each([
     {
+      advice: '',
       case: 'Windows',
       node: '26.13.1',
       platform: 'win32',
     },
     {
+      advice: ' To fix it, quit the app that ran this command and open it again, or start the app or the command from a shell whose `node -v` says 26 or newer.',
       case: 'a Node older than 26',
       node: '25.9.0',
       platform: 'linux',
     },
-  ])('refuses to run on $case with 2, saying what it needs and what it found, before it loads the configuration', ({ node, platform }) => {
+  ])('refuses to run on $case with 2, saying what it needs and what it found, before it loads the configuration', ({ advice, node, platform }) => {
     return Effect.gen(function* () {
       const root = yield* binRepository(CLEAN);
 
@@ -50,7 +52,7 @@ layer(NodeServices.layer)('Bundled bin in an unsupported environment', (it) => {
         }),
       );
 
-      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [2, '', `workspace-checks cannot run here: it needs macOS or Linux and Node.js 26 or newer, and found ${platform} with Node.js ${node}.\n`]);
+      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [2, '', `workspace-checks cannot run here: it needs macOS or Linux and Node.js 26 or newer, and found ${platform} with Node.js ${node}.${advice}\n`]);
     });
   });
 

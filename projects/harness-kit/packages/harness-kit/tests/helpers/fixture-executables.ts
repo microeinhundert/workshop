@@ -11,7 +11,12 @@ const EXECUTABLE = 'external';
 /**
  * Read, write and execute for the owner, read and execute for everyone else.
  */
-const EXECUTABLE_MODE = 0o755;
+export const EXECUTABLE_MODE = 0o755;
+
+/**
+ * A script that answers a tracker's `capabilities` with two tracker operations.
+ */
+export const CAPABLE_TRACKER = `printf '{"protocol":1,"output":{"operations":["count","search"],"key_pattern":"T-[0-9]+","issue_url_template":"https://t.example/{key}","mcp_write_tools":[],"cli_write_patterns":[],"create_patterns":[]}}'`;
 
 /**
  * How long a fixture call may take unless a case says otherwise.

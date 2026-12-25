@@ -6,11 +6,13 @@ export { type ArgumentGrammar, argumentGrammar, optionsNamed, type ParsedArgumen
 
 export { displayCommand, requireCommandLine } from '#src/features/invocation/model/command-rendering.ts';
 
-export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
+export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type PossibleWalk, type WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
 
-export { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
+export { commandLineWalk, fileRedirections, invocations, possibleWalk } from '#src/features/invocation/model/invocations.ts';
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
+
+export { normalizePath } from '#src/features/invocation/model/path-resolution.ts';
 
 export { isParallelSource } from '#src/features/invocation/model/prefix-wrappers.ts';
 
@@ -22,7 +24,7 @@ export { SHELLS, unwrap } from '#src/features/invocation/model/wrappers.ts';
 
 export { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
 
-export { Parsed, ParseResult, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
+export { Parsed, ParseResult, ParseStop, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
 
 export { Span } from '#src/features/syntax/model/span.ts';
 
@@ -61,6 +63,8 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
+export { engineLimit, thrownProblem } from '#src/features/syntax/model/thrown-error.ts';
+
 export { allPipelines, commandWords, nestedScripts, redirectionWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
 export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-expansion.ts';
@@ -68,3 +72,5 @@ export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-exp
 export { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
 
 export { wordText } from '#src/features/syntax/model/word-text.ts';
+
+export { type LimitReached, limitReached, makeMeter, type Meter, spend, unboundedMeter } from '#src/features/syntax/model/work-meter.ts';

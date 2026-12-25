@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
+import { commandRuns } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
-import { Command } from 'effect/cli';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
@@ -11,9 +11,7 @@ import { SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
 /**
  * release-kit's command tree, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * `reject` through the command tree, run on the given arguments.

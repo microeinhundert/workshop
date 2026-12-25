@@ -1,13 +1,45 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { markedFiles } from '@microeinhundert/workspaces';
 import { Array, Effect, FileSystem, Order, Path, Predicate, String, Struct } from 'effect';
 
+import { filesBelow } from '#src/shared/lib/folder-walk.ts';
+
 /**
- * The marker a module carries (a line that starts `// @node-only`) when what it exports runs only on Node (a child
- * process): the browser entry leaves out every export of such a module.
+ * The line of a module (`// @node-only: <why>`) that says that what it exports runs only on Node (a child process): the
+ * browser entry leaves out every export of such a module. `carriesMarker` of `@microeinhundert/workspaces` reads the
+ * same marker for other packages; that package is built on this one, so this suite reads the line itself, as that
+ * function does: on any line of the module, from its start, and not as the start of a longer name.
  */
-const NODE_ONLY_MARKER = 'node-only';
+const NODE_ONLY_LINE = /^\/\/ @node-only(?![\w-])/mu;
+
+/**
+ * The package's source folder.
+ */
+const SOURCE = Effect.map(Path.Path, (path) => {
+  return path.join(import.meta.dirname, '..', '..', 'src');
+});
+
+/**
+ * The modules of the package that carry {@link NODE_ONLY_LINE}, by path from its source folder.
+ */
+const nodeOnlyModules = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const source = yield* SOURCE;
+  const files = yield* filesBelow(source);
+
+  return yield* Effect.filter(
+    files,
+    (file) => {
+      return Effect.map(fileSystem.readFileString(path.join(source, file)), (text) => {
+        return NODE_ONLY_LINE.test(text);
+      });
+    },
+    {
+      concurrency: 8,
+    },
+  );
+});
 
 /**
  * A line of the package's entry that exports runtime names from a module: the names and the module's path in `src/`.
@@ -15,28 +47,24 @@ const NODE_ONLY_MARKER = 'node-only';
 const ENTRY_EXPORT = /^export \{ (?<names>[^}]*) \} from '#src\/(?<module>.+)';$/gmu;
 
 /**
- * The runtime names the package's entry exports from the modules marked {@link NODE_ONLY_MARKER}, which the browser
+ * The runtime names the package's entry exports from the modules marked {@link NODE_ONLY_LINE}, which the browser
  * entry leaves out; a name is read from the entry's source, so a new Node-only export is marked in its module and
  * nowhere else.
  */
 const nodeOnlyNames = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const source = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'src', 'app', 'effect-kit.ts'));
-
-  const nodeOnlyModules = yield* markedFiles({
-    folder: path.join(import.meta.dirname, '..', '..', 'src'),
-    marker: NODE_ONLY_MARKER,
-  });
-
-  const exported = Array.fromIterable(String.matchAll(source, ENTRY_EXPORT));
+  const source = yield* SOURCE;
+  const entry = yield* fileSystem.readFileString(path.join(source, 'app', 'effect-kit.ts'));
+  const modules = yield* nodeOnlyModules;
+  const exported = Array.fromIterable(String.matchAll(entry, ENTRY_EXPORT));
 
   return Array.flatMap(exported, ({ groups }) => {
     if (Predicate.isUndefined(groups?.module) || Predicate.isUndefined(groups.names)) {
       return assert.fail('a line of src/app/effect-kit.ts matched the export pattern without its names and module');
     }
 
-    if (!Array.contains(nodeOnlyModules, groups.module)) {
+    if (!Array.contains(modules, groups.module)) {
       return [];
     }
 
@@ -57,6 +85,31 @@ const exportNames = Effect.fnUntraced(function* <Entry extends object>(load: () 
 });
 
 layer(NodeServices.layer)('The browser entry', (it) => {
+  it.each([
+    {
+      isMarked: true,
+      place: 'on its first line',
+      text: '// @node-only: it spawns a process.\nexport {};\n',
+    },
+    {
+      isMarked: true,
+      place: 'below a comment',
+      text: '/**\n * Runs a process.\n */\n// @node-only: it spawns a process.\nexport {};\n',
+    },
+    {
+      isMarked: false,
+      place: 'inside a line',
+      text: 'const marker = "// @node-only: ";\n',
+    },
+    {
+      isMarked: false,
+      place: 'as the start of a longer name',
+      text: '// @node-only-ish: it is another marker.\n',
+    },
+  ])('reads the marker $place as the workspaces package does: $isMarked', ({ isMarked, text }) => {
+    assert.strictEqual(NODE_ONLY_LINE.test(text), isMarked);
+  });
+
   it.effect('exports everything the package’s entry exports but what a module marked node-only exports', () => {
     return Effect.gen(function* () {
       const full = yield* exportNames(() => {

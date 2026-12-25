@@ -1,9 +1,10 @@
 import { Array, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { writtenValue } from '../../shared/lib/called-definition.ts';
 import { bodyIndex } from '../../shared/lib/effect-fn-body.ts';
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
@@ -177,10 +178,58 @@ const isAnonymousEffectFn = (references: References, call: ESTree.CallExpression
 };
 
 /**
+ * Whether an argument of `Effect.fn` is a function, written in place or held by a `const` of the file: a body, not a
+ * span name.
+ */
+const isBody = (references: References, argument: ESTree.Node): boolean => {
+  return isRuntimeFunction(writtenValue(references.sourceCode, argument));
+};
+
+/**
+ * The span name of a curried `Effect.fn(name)(…)` that is no string literal: a template with an expression, a `+` or a
+ * name. An `Effect.fn` that is not called again was given its body, not a span name, and so was one given a function
+ * and called at once (`Effect.fn(() => effect)()`).
+ */
+const assembledSpanName = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  if (call.parent.type !== 'CallExpression' || call.parent.callee !== call || !isReferenceTo(references, call.callee, ['Effect.fn'])) {
+    return Option.none();
+  }
+
+  return Option.filter(Array.head(call.arguments), (name) => {
+    return Option.isNone(staticString(name)) && !isBody(references, name);
+  });
+};
+
+/**
+ * Reports an `Effect.fn` without a span name, or else one whose span name is no string literal.
+ */
+const checkConstructor = (context: Context, references: References, call: ESTree.CallExpression) => {
+  if (isAnonymousEffectFn(references, call)) {
+    context.report({
+      messageId: 'anonymous',
+      node: call,
+    });
+
+    return;
+  }
+
+  const assembled = assembledSpanName(references, call);
+
+  if (Option.isSome(assembled)) {
+    context.report({
+      messageId: 'assembled',
+      node: assembled.value,
+    });
+  }
+};
+
+/**
  * Requires the span name of `Effect.fn('Owner.name')` to end in the name of the constant, property, class member
  * (`#private` fields included) or assignment target it defines, as Effect's guide asks, so that a trace and a stack
- * frame name the same function. An `Effect.fn` given its generator directly, without a span name, is reported too: it
- * pays for a stack frame and opens no span, so it is either `Effect.fnUntraced` or a named `Effect.fn('Owner.name')`.
+ * frame name the same function, and to be written out as a string literal, since a name put together at run time cannot
+ * be checked against the function. An `Effect.fn` given its generator directly, without a span name, is reported too:
+ * it pays for a stack frame and opens no span, so it is either `Effect.fnUntraced` or a named
+ * `Effect.fn('Owner.name')`.
  */
 export const effectFnSpanName = defineRule({
   create: (context) => {
@@ -192,14 +241,7 @@ export const effectFnSpanName = defineRule({
         check(targetName(node.left), node.right);
       },
       CallExpression: (node) => {
-        if (!isAnonymousEffectFn(references, node)) {
-          return;
-        }
-
-        context.report({
-          messageId: 'anonymous',
-          node,
-        });
+        checkConstructor(context, references, node);
       },
       Property: (node) => {
         check(keyName(node), node.value);
@@ -218,6 +260,8 @@ export const effectFnSpanName = defineRule({
     },
     messages: {
       anonymous: "`Effect.fn(function* …)` without a span name opens no span but still captures a stack frame on every call. Write `Effect.fnUntraced(function* …)`, or name the span: `Effect.fn('Owner.name')(function* …)`.",
+      assembled:
+        "This span name is put together at run time, so nothing checks it against the function it names, and it drifts from it. Write it out as a string literal that ends in the function's name, `Effect.fn('Owner.name')`; what varies between calls is an attribute of the span (`Effect.annotateCurrentSpan`).",
       spanName: 'The span `{{span}}` does not name `{{name}}`. End the span name in the function name, as in `Owner.{{name}}`.',
     },
     type: 'suggestion',

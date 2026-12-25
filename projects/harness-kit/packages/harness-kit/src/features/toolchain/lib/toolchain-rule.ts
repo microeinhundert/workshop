@@ -8,12 +8,13 @@ import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 import { overrideIsOn, standingSkews, toolchainContexts } from '#src/features/toolchain/lib/toolchain-check.ts';
 import { type ToolchainOptions, type ToolchainSettings, toolchainSettings } from '#src/features/toolchain/model/toolchain-options.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The context when the toolchain check could not finish, with the reason.
  */
 const uncheckedToolchain = (root: string, reason: string): string => {
-  return `The toolchain of ${root} was not checked: ${reason}. Check the required tools and pinned versions by hand.`;
+  return `The toolchain of ${shownName(root)} was not checked: ${reason}. Check the required tools and pinned versions by hand.`;
 };
 
 /**

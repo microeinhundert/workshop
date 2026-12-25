@@ -9,6 +9,7 @@ import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { withOverride } from '#src/features/config/lib/policy-override.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { ConfigAdapters } from '#src/features/config/model/config-adapters.ts';
+import { type ConfigPlace, ownPlace } from '#src/features/config/model/config-place.ts';
 import { HARNESS_KIT_TOOL } from '#src/features/config/model/harness-kit-tool.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Forge } from '#src/features/forge/model/forge.ts';
@@ -25,10 +26,11 @@ import type { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
  * The adapters, Policies and project settings of the configured file, its Policies built with the given constructors;
- * a loading that dies or outlasts kit-foundation's deadline fails as an unloadable configuration.
+ * a loading that dies or outlasts kit-foundation's deadline fails as an unloadable configuration. The paths it declares
+ * are read as if it lay at `configPlace` (`loadConfig`).
  */
-const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: string) => {
-  return loadConfig(constructors, configFile).pipe(withLoadDeadline(HARNESS_KIT_TOOL, configFile));
+const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: string, configPlace: ConfigPlace = ownPlace(configFile)) => {
+  return loadConfig(constructors, configFile, configPlace).pipe(withLoadDeadline(HARNESS_KIT_TOOL, configFile));
 };
 
 /**
@@ -116,11 +118,12 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
 /**
  * The Policies of the configuration at the given path that run at `harness-kit settings sync` (`onSettingsSync`) rather
  * than on a hook event, each placed with the configuration's project resolver and ready to run with read-only adapters
- * built into the caller's scope. Fails with the configuration's failure.
+ * built into the caller's scope, the paths it declares read as if it lay at `configPlace` (`loadConfig`). Fails with
+ * the configuration's failure.
  */
-export const settingsSyncPolicies = Effect.fn('settingsSyncPolicies')(function* (configFile: string) {
+export const settingsSyncPolicies = Effect.fn('settingsSyncPolicies')(function* (configFile: string, configPlace: ConfigPlace) {
   const services = yield* constructorServices;
-  const config = yield* loadedConfig(BUILT_IN_CONSTRUCTORS, configFile);
+  const config = yield* loadedConfig(BUILT_IN_CONSTRUCTORS, configFile, configPlace);
   const resolver = yield* makeProjectResolver(config.projects);
 
   const syncing = Array.filter(config.policies, (policy) => {
@@ -183,11 +186,12 @@ const builtInPolicies = Effect.gen(function* () {
  * The configuration at the given path as `harness-kit settings`, `harness-kit config check` and `harness-kit tracker`
  * read it: its adapters, the files of its `extend` chain, its tracker settings, the native permission rules and sandbox
  * it writes, and every Policy a hook of it runs, its own and the kit's, built with the built-in constructors, for what
- * they say about where they run (the kit's own still need their services to run).
+ * they say about where they run (the kit's own still need their services to run). The paths it declares are read as if
+ * it lay at `configPlace`, its own path unless it is proposed for another (`loadConfig`).
  * Fails with the configuration's failure where a hook would fall back to the broken configuration's Policies.
  */
-export const activeConfig = Effect.fn('activeConfig')(function* (configFile: string) {
-  const loaded = yield* loadedConfig(BUILT_IN_CONSTRUCTORS, configFile);
+export const activeConfig = Effect.fn('activeConfig')(function* (configFile: string, configPlace: ConfigPlace = ownPlace(configFile)) {
+  const loaded = yield* loadedConfig(BUILT_IN_CONSTRUCTORS, configFile, configPlace);
 
   return {
     adapters: loaded.adapters,

@@ -14,10 +14,15 @@ export const RootManifestSchema = Schema.Struct({
 });
 
 /**
+ * Whether a root manifest writes its workspace globs as an array.
+ */
+const isGlobList = Schema.is(Schema.Array(Schema.String));
+
+/**
  * The workspace globs a root manifest declares, in either form.
  */
 export const globsOf = ({ workspaces }: typeof RootManifestSchema.Type): readonly string[] => {
-  if (Schema.is(Schema.Array(Schema.String))(workspaces)) {
+  if (isGlobList(workspaces)) {
     return workspaces;
   }
 

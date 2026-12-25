@@ -32,12 +32,12 @@ const STAND_IN_BUDGET = Duration.millis(170);
  * worst of them and 18 ms above a ninth run (176.6 ms, with other workers busy and the reference at idle speed). Its
  * median reached 206.5 ms while its fastest stayed at 165.7 ms, which is why the median is printed and held to nothing.
  *
- * Since the configuration reads the kit's public surface from the markers in its modules, it loads Effect unbundled
- * from `node_modules` and runs the search as it loads, which the kit's limit does not cover: the fastest run was 307.4
- * to 357.4 ms in nine runs on the same kind of container (about 255 ms of wall time, against 150 ms before), so 390 ms
- * leaves 33 ms above the worst of them.
+ * It also catches a configuration that does work of its own as it loads: one that imported `effect` itself, and so
+ * loaded a second, unbundled Effect from `node_modules`, and searched the kit's source for markers ran 307.4 to 357.4
+ * ms at its fastest (#2332), and loads in 158 ms since it imports the kit's own Effect and searches only in its stop
+ * check.
  */
-const VERIFIER_BUDGET = Duration.millis(390);
+const VERIFIER_BUDGET = Duration.millis(195);
 
 /**
  * The measured runs after the warm-up, each of the hook next to a run of the reference. Load from outside the suite

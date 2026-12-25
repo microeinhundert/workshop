@@ -1,0 +1,88 @@
+---
+title: Get started
+description: Start the Stage on your Mac, make the first call and read its answer.
+---
+
+At the end of this page the Stage plays in a window and has moved its camera because you asked it to.
+
+## What you need
+
+- A Mac with Apple silicon, Unreal Engine 5.9 and Xcode with its Metal toolchain.
+- A checkout of the repository with `npm ci` run in it.
+
+You run every command below in the root of the repository. Each one checks what it needs and tells you the command that fixes what is missing.
+
+## Start the Stage
+
+<Steps>
+<Step>
+
+### Build it, once
+
+```sh
+npm run unreal:build --workspace=@microeinhundert/perihelion-stage
+npm run unreal:generate --workspace=@microeinhundert/perihelion-stage
+```
+
+The first compiles the Stage and the second writes its meshes and materials. Both take a while. Run them again after you update the checkout.
+
+</Step>
+<Step>
+
+### Play it
+
+```sh
+npm run unreal:game --workspace=@microeinhundert/perihelion-stage
+```
+
+A window opens and [warns you of the flashing lights](/docs/lights/flash-warning). Press **Start the Show**, then leave it running: closing the window ends the Stage.
+
+</Step>
+</Steps>
+
+## Make the first call
+
+Ask the Stage for its state, in another terminal:
+
+```sh
+curl -X PUT http://127.0.0.1:30010/remote/object/call \
+  -H 'Content-Type: application/json' \
+  --data '{"objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage", "functionName": "GetState", "parameters": {}}'
+```
+
+It answers with where the Show stands:
+
+<include meta='title="200"'>../../../examples/answers/get-state.json</include>
+
+`Playback` says that the Show's own values play on every channel. Nobody has programmed anything yet.
+
+## Move the camera
+
+Save this as `set-view.json`:
+
+<include meta='title="set-view.json"'>../../../examples/requests/set-view.json</include>
+
+Send it:
+
+```sh
+curl -X PUT http://127.0.0.1:30010/remote/object/call \
+  -H 'Content-Type: application/json' \
+  --data @set-view.json
+```
+
+The window cuts to the crane at the back of the hall. The answer repeats what the Stage took:
+
+<include meta='title="200"'>../../../examples/answers/set-view.json</include>
+
+Every other request works the same way: only `functionName` and `Command` change.
+
+## If it does not answer
+
+- **`Failed to connect`:** the Stage is not running, or it is still starting. Wait for the picture in the window.
+- **An answer with `errorMessage`:** the Stage refused the request, and the message names the field. [What the Stage refuses](/docs/remote-control/refusals) explains each kind.
+- **Anything else:** see [Troubleshooting](/docs/troubleshooting).
+
+## Next
+
+- [The Rig](/docs/lights/the-rig) shows what there is to program and how you name it.
+- [Playback and the Programmer](/docs/lights/playback-and-programmer) explains why your values win and how to give them back.

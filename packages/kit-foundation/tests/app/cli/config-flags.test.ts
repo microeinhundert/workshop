@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Option, Predicate, Ref } from 'effect';
 import { Command } from 'effect/cli';
 
@@ -46,9 +46,7 @@ const readFlags = Effect.fn('readFlags')(function* (args: readonly string[]) {
 
   const demo = Command.make('demo-kit').pipe(Command.withSubcommands([check]), Command.withGlobalFlags([DemoConfigFlag]));
 
-  yield* Command.runWith(demo, {
-    version: '0.0.0',
-  })(args);
+  yield* commandRuns(demo)(args);
 
   return yield* Ref.get(read);
 });
@@ -103,9 +101,8 @@ layer(NodeServices.layer)('Config flags', (it) => {
   it.effect("describes --config by the tool's configuration and its files", () => {
     return Effect.gen(function* () {
       const printed = yield* printedBy(readFlags(['--help']));
-      const help = Array.join(Array.map(printed.logLines, globalThis.String), '\n');
 
-      assert.include(help, 'The demo configuration to use instead of demo.config.ts or demo.config.json at the repository root');
+      assert.include(printed.logText, 'The demo configuration to use instead of demo.config.ts or demo.config.json at the repository root');
     });
   });
 });

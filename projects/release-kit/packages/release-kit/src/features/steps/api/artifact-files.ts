@@ -230,9 +230,15 @@ export const readArtifacts = Effect.fn('readArtifacts')(function* (dir: string) 
 
   const entries = yield* Effect.mapError(fileSystem.readDirectory(dir), unreadable(dir));
 
-  const folders = yield* Effect.filter(Array.sort(entries, Order.String), (entry) => {
-    return Effect.mapError(fileSystem.exists(path.join(dir, entry, ARTIFACT_JSON)), unreadable(dir));
-  });
+  const folders = yield* Effect.filter(
+    Array.sort(entries, Order.String),
+    (entry) => {
+      return Effect.mapError(fileSystem.exists(path.join(dir, entry, ARTIFACT_JSON)), unreadable(dir));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   return yield* Effect.forEach(
     folders,

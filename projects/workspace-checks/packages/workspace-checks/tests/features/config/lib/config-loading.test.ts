@@ -166,7 +166,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
 
       assert.strictEqual(failure._tag, 'ConfigUnloadable');
       assert.match(failure.message, /^The workspace-checks configuration .+\/workspace-checks\.config\.ts could not be loaded: it did not load within 5s\.$/u);
-      assert.match(Predicate.hasProperty(failure, 'fix') ? globalThis.String(failure.fix) : '', /^Make .+\/workspace-checks\.config\.ts and the modules it imports load without throwing or waiting, then run `workspace-checks config check` until it passes\.$/u);
+      assert.match(Predicate.hasProperty(failure, 'fix') ? failure.fix : '', /^Make .+\/workspace-checks\.config\.ts and the modules it imports load without throwing or waiting, then run `workspace-checks config check` until it passes\.$/u);
     });
   });
 
@@ -190,7 +190,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
 
       assert.strictEqual(failure._tag, 'ConfigUnloadable');
       assert.match(failure.message, /^The workspace-checks configuration .+\/workspace-checks\.config\.json could not be loaded: .*the constructor is broken.*\.$/u);
-      assert.include(Predicate.hasProperty(failure, 'fix') ? globalThis.String(failure.fix) : '', 'load without throwing or waiting');
+      assert.include(Predicate.hasProperty(failure, 'fix') ? failure.fix : '', 'load without throwing or waiting');
     });
   });
 

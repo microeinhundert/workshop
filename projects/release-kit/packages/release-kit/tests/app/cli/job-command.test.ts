@@ -1,14 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { ConfigProvider, Effect, Path, Record, Ref, type Schema } from 'effect';
-import { Command } from 'effect/cli';
+import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
+import { ConfigProvider, Effect, Inspectable, Option, Path, Record, Ref, type Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
+import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { committedRepository } from '#tests/helpers/changesets-repository.ts';
 import { makeWorld } from '#tests/helpers/fake-world.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
@@ -18,9 +18,7 @@ import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 /**
  * The command line, run on the given arguments.
  */
-const releaseKit = Command.runWith(releaseKitCommand, {
-  version: '0.0.0',
-});
+const releaseKit = commandRuns(releaseKitCommand);
 
 /**
  * A git repository of one npm workspace named `@acme/widgets` whose manifest names `acme/widgets`, at 1.0.0, with the
@@ -187,11 +185,11 @@ layer(NodeServices.layer, {
         RELEASE_KIT_REJECT: 'widgets',
       });
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('RunEventRefused'));
       assert.deepStrictEqual(run.report.outputs, {});
       assert.lengthOf(run.errors, 1);
-      assert.include(String(run.errors[0]), "The manual run's `reject` input is `widgets`");
-      assert.include(String(run.errors[0]), '\nFix: Run the workflow again with `reject` as ');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), "The manual run's `reject` input is `widgets`");
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '\nFix: Run the workflow again with `reject` as ');
     });
   });
 
@@ -202,9 +200,9 @@ layer(NodeServices.layer, {
         RELEASE_KIT_TARGET: '@acme/widgets',
       });
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('RunEventRefused'));
       assert.deepStrictEqual(run.report.outputs, {});
-      assert.include(String(run.errors[0]), '`version` and `lane` are missing');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), '`version` and `lane` are missing');
     });
   });
 
@@ -219,10 +217,10 @@ layer(NodeServices.layer, {
         RELEASE_KIT_WORKFLOW: `${folder}/release-kit.yml`,
       });
 
-      assert.strictEqual(run.exit._tag, 'Failure');
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('WorkflowSkew'));
       assert.deepStrictEqual(run.report.outputs, {});
-      assert.include(String(run.errors[0]), `${folder}/release-kit.yml, differs from the workflow release-kit`);
-      assert.include(String(run.errors[0]), 'npx release-kit workflow');
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), `${folder}/release-kit.yml, differs from the workflow release-kit`);
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), 'npx release-kit workflow');
     });
   });
 
@@ -235,8 +233,8 @@ layer(NodeServices.layer, {
         RELEASE_KIT_WORKFLOW: `${folder}/release-kit.yml`,
       });
 
-      assert.strictEqual(run.exit._tag, 'Failure');
-      assert.include(String(run.errors[0]), `cannot read the workflow file this job runs, ${folder}/release-kit.yml`);
+      assert.deepStrictEqual(failureTag(run.exit), Option.some('WorkflowSkew'));
+      assert.include(Inspectable.toStringUnknown(run.errors[0]), `cannot read the workflow file this job runs, ${folder}/release-kit.yml`);
     });
   });
 

@@ -1,0 +1,256 @@
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { Context, Effect, Layer, Option, Schema } from 'effect';
+
+import { nextAct, releaseOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
+import { accepted, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { checkedConnection } from '#src/shared/api/stage-version.ts';
+import { WireControlSource, WireFlashes, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import type { FlashesCommand } from '#src/shared/model/flashes-command.ts';
+import type { ControlSource } from '#src/shared/model/programmer-channel.ts';
+import { RemoteControl, type RemoteControlPort, type RemoteRequest } from '#src/shared/model/remote-control.ts';
+import { ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { STAGE_ACTOR_NAME, STAGE_OBJECT_PATH, type StageProperty } from '#src/shared/model/stage-object.ts';
+import type { StageTransport } from '#src/shared/model/stage-transport.ts';
+import type { StageView } from '#src/shared/model/stage-view.ts';
+import type { ViewCommand } from '#src/shared/model/view-command.ts';
+
+/**
+ * The answer of a call with a return value, `GetState`'s.
+ */
+const decodeState = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    ReturnValue: WireStageState,
+  }),
+);
+
+/**
+ * The answer of `GetApi`.
+ */
+const decodeApi = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    ReturnValue: WireStageApi,
+  }),
+);
+
+/**
+ * What `/remote/info` answers that the client reads: the routes Remote Control serves.
+ */
+const decodeInfo = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    routes: Schema.Array(
+      Schema.Struct({
+        description: Schema.String,
+        path: Schema.String,
+        verb: Schema.String,
+      }).pipe(
+        Schema.encodeKeys({
+          description: 'Description',
+          path: 'Path',
+          verb: 'Verb',
+        }),
+      ),
+    ),
+  }).pipe(
+    Schema.encodeKeys({
+      routes: 'HttpRoutes',
+    }),
+  ),
+);
+
+/**
+ * The value of each property the stage actor's guard lets Remote Control read, as the stage's state holds it.
+ */
+interface PropertyValues {
+  readonly ControlSource: ControlSource;
+  readonly Seconds: ShowSeconds;
+  readonly View: StageView;
+}
+
+/**
+ * The reader of each property's value from the answer to its read, typed by the property.
+ */
+type PropertyDecoders = {
+  readonly [Property in StageProperty]: (body: Schema.Json) => Effect.Effect<PropertyValues[Property], Schema.SchemaError>;
+};
+
+/**
+ * Reads a property's value from the answer to its read, an object whose one key is the property's name, by the schema
+ * of the same field of the stage's state.
+ */
+const decodePropertyValue = <Value, Encoded>(property: StageProperty, schema: Schema.Codec<Value, Encoded>) => {
+  const decode = Schema.decodeUnknownEffect(
+    Schema.Struct({
+      value: schema,
+    }).pipe(
+      Schema.encodeKeys({
+        value: property,
+      }),
+    ),
+  );
+
+  return (body: Schema.Json) => {
+    return decode(body).pipe(
+      Effect.map(({ value }) => {
+        return value;
+      }),
+    );
+  };
+};
+
+/**
+ * The reader of each property's value, as `GetState` reads the same field: the View and the control source by their
+ * enumerators' names.
+ */
+const PROPERTY_DECODERS = LookupTable.make<PropertyDecoders>({
+  ControlSource: decodePropertyValue('ControlSource', WireControlSource),
+  Seconds: decodePropertyValue('Seconds', ShowSeconds),
+  View: decodePropertyValue('View', UnrealView),
+});
+
+/**
+ * A read of a property of the stage actor, in the keys Remote Control documents for `/remote/object/property`.
+ */
+const propertyRead = (property: StageProperty): RemoteRequest => {
+  return {
+    body: Option.some({
+      access: 'READ_ACCESS',
+      objectPath: STAGE_OBJECT_PATH,
+      propertyName: property,
+    }),
+    route: '/remote/object/property',
+    verb: 'PUT',
+  };
+};
+
+/**
+ * Writes a `SetTransport` command as the stage actor takes it.
+ */
+const encodeTransport = Schema.encodeEffect(WireTransport);
+
+/**
+ * Writes a `SetView` command as the stage actor takes it.
+ */
+const encodeViewCommand = Schema.encodeEffect(WireViewCommand);
+
+/**
+ * Writes a `SetFlashes` command as the stage actor takes it.
+ */
+const encodeFlashes = Schema.encodeEffect(WireFlashes);
+
+/**
+ * Moves the transport to a moment of the Score, held or playing (`SetTransport`).
+ */
+const setTransportOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setTransport')(function* (transport: StageTransport) {
+    yield* sendCommand(stageConnection, 'SetTransport', encodeTransport(transport));
+  });
+};
+
+/**
+ * Shows the stage from a View, turned, tilted and zoomed (`SetView`).
+ */
+const setViewOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setView')(function* (view: ViewCommand) {
+    yield* sendCommand(stageConnection, 'SetView', encodeViewCommand(view));
+  });
+};
+
+/**
+ * Softens the stage's flashes for its viewer or lets them flash, and says whether the viewer has been warned of them
+ * (`SetFlashes`).
+ */
+const setFlashesOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setFlashes')(function* (command: FlashesCommand) {
+    yield* sendCommand(stageConnection, 'SetFlashes', encodeFlashes(command));
+  });
+};
+
+/**
+ * The stage's state, read from what `GetState` returns.
+ */
+const state = Effect.fn('StageRemote.state')(function* (stageConnection: StageConnection) {
+  const body = yield* accepted(stageConnection, 'GetState', stageCall('GetState', {}));
+  const answer = yield* readAnswer('GetState', decodeState, body);
+
+  return answer.ReturnValue;
+});
+
+/**
+ * What the stage's API is, read from what `GetApi` returns: its version and the stage's own WebSocket messages. A stage
+ * of any version is asked, so a caller can say which one it met.
+ */
+const api = Effect.fn('StageRemote.api')(function* (remoteControl: RemoteControlPort) {
+  const body = yield* accepted(remoteControl, 'GetApi', stageCall('GetApi', {}));
+  const answer = yield* readAnswer('GetApi', decodeApi, body);
+
+  return answer.ReturnValue;
+});
+
+/**
+ * The routes Remote Control serves, from `/remote/info`: Unreal's own answer, whatever the version of the stage's API.
+ */
+const info = Effect.fn('StageRemote.info')(function* (remoteControl: RemoteControlPort) {
+  const body = yield* accepted(remoteControl, '/remote/info', {
+    body: Option.none(),
+    route: '/remote/info',
+    verb: 'GET',
+  });
+
+  return yield* readAnswer('/remote/info', decodeInfo, body);
+});
+
+/**
+ * Reads a property of the stage's state on the stage actor, as the stage's state holds it (`Seconds` a moment of the
+ * Score, `View` a View, `ControlSource` a control source), failing with `RemoteAnswerUnreadable` where the answer holds
+ * no value of it the client can read. The stage's guard reads no other property and writes none, so the client offers
+ * neither.
+ */
+const readPropertyOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.readProperty')(function* <Property extends StageProperty>(property: Property) {
+    const body = yield* accepted(stageConnection, `${STAGE_ACTOR_NAME}.${property}`, propertyRead(property));
+
+    return yield* readAnswer(property, PROPERTY_DECODERS.get(property), body);
+  });
+};
+
+/**
+ * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
+ * Fixtures, the trusses, the lasers, the strobes, the pixel lines) and their release, the jump to the next Act, what
+ * its viewer chose about the flashes, its state read back whole or by property, its API's version and messages, and the
+ * routes Remote Control serves. Every operation but the last two goes to a stage of the client's own version alone
+ * (`checkedConnection`).
+ */
+const make = Effect.gen(function* () {
+  const remoteControl = yield* RemoteControl;
+  const stageConnection = yield* checkedConnection(remoteControl);
+
+  return {
+    api: api(remoteControl),
+    info: info(remoteControl),
+    nextAct: nextAct(stageConnection),
+    readProperty: readPropertyOn(stageConnection),
+    release: releaseOn(stageConnection),
+    setFixtures: setFixturesOn(stageConnection),
+    setFlashes: setFlashesOn(stageConnection),
+    setLasers: setLasersOn(stageConnection),
+    setPixelLines: setPixelLinesOn(stageConnection),
+    setShow: setShowOn(stageConnection),
+    setStrobes: setStrobesOn(stageConnection),
+    setTransport: setTransportOn(stageConnection),
+    setTrusses: setTrussesOn(stageConnection),
+    setView: setViewOn(stageConnection),
+    state: state(stageConnection),
+  };
+});
+
+/**
+ * The stage actor over Remote Control, over the `RemoteControl` connection of the context (HTTP or WebSocket). It asks
+ * the stage once for the version of its API, before the first operation that needs it, and fails every one with
+ * `StageVersionUnsupported` where that is another than the client's (`STAGE_API_VERSION`).
+ */
+export class StageRemote extends Context.Service<StageRemote>()('@microeinhundert/perihelion-remote-control/shared/api/stage-remote/StageRemote', {
+  make,
+}) {
+  static readonly layerNoDeps = Layer.effect(this, this.make);
+}

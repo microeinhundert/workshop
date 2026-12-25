@@ -211,7 +211,7 @@ The host can be overloaded. Rerun a single timeout before you call it a failure,
 
 ### Review
 
-Every change to Effect code goes to `effect-auditor` in hardening mode, scoped to the wave's diff. Tell it the wave's target property, for example "hardening, property 6, diff `origin/main...HEAD`".
+Every change to Effect code goes to `effect-auditor` in hardening mode, scoped to the wave's diff. It runs no git, so write the diff to a file and tell it the wave's target property, for example "hardening, property 6, the diff in `<scratchpad>/wave-3.diff`, the files in `<worktree>`".
 
 - Fix each finding that does not hold or holds only partly.
 - Check every claim against the installed source, because the auditor can be wrong.

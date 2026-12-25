@@ -1,13 +1,14 @@
-import { causeProblem, withFixLine } from '@microeinhundert/kit-foundation';
+import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Array, Console, Effect, Function, Match, Option, Ref } from 'effect';
 
 import { settingsSyncPolicies } from '#src/features/config/lib/policy-source.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
+import type { SettingsPlace } from '#src/features/settings/lib/settings-place.ts';
+import { configBroken } from '#src/features/settings/model/config-broken.ts';
 import { hookDrift, type SettingsFile } from '#src/features/settings/model/hook-settings.ts';
 import { permissionDrift } from '#src/features/settings/model/permission-settings.ts';
-import { SettingsConfigBroken } from '#src/features/settings/model/settings-failures.ts';
 import { DryRun, DryRunDrift, reportedDrift } from '#src/shared/lib/dry-run.ts';
 
 /**
@@ -79,42 +80,26 @@ export const policyReports = Effect.fnUntraced(function* (policies: readonly Pol
 });
 
 /**
- * What the Policies of the configuration that run at `settings sync` (the `rules` entries) report for the project at
- * the given root, each line one context: what they wrote and the problems they met. Under `dryRun`, as
+ * What the Policies of a settings place's configuration that run at `settings sync` (the `rules` entries) report for
+ * the project at its root, each line one context: what they wrote and the problems they met. Under `dryRun`, as
  * `settings check` runs them, they write nothing and report what they would change.
  */
-export const syncPolicyReports = Effect.fn('syncPolicyReports')(function* (configFile: string, root: string, dryRun: boolean) {
-  const policies = yield* settingsSyncPolicies(configFile).pipe(
-    Effect.mapError((failure) => {
-      return SettingsConfigBroken.make({
-        message: withFixLine(failure),
-      });
-    }),
-  );
+export const syncPolicyReports = Effect.fn('syncPolicyReports')(function* ({ configFile, configPlace, root }: Omit<SettingsPlace, 'file' | 'protection' | 'target'>, dryRun: boolean) {
+  const policies = yield* Effect.mapError(settingsSyncPolicies(configFile, configPlace), configBroken);
 
   return yield* policyReports(policies, root).pipe(Effect.provideService(DryRun, dryRun));
 }, Effect.scoped);
 
 /**
- * Where a settings file's Policies run: its configuration file, the project's root, and the kit's protection rules,
- * which only a project's settings file has.
- */
-interface ReportedPlace {
-  readonly configFile: string;
-  readonly protection: Option.Option<unknown>;
-  readonly root: string;
-}
-
-/**
  * What the Policies that run at `settings sync` report for a settings file's project, as {@link syncPolicyReports}
- * does; none for a plugin's hook file, which belongs to no project.
+ * does; none for a plugin's hook file, which holds no protection rules and belongs to no project.
  */
-const placeReports = (place: ReportedPlace, dryRun: boolean) => {
+const placeReports = (place: SettingsPlace, dryRun: boolean) => {
   if (Option.isNone(place.protection)) {
     return Effect.succeed(Array.empty<string>());
   }
 
-  return syncPolicyReports(place.configFile, place.root, dryRun);
+  return syncPolicyReports(place, dryRun);
 };
 
 /**
@@ -153,7 +138,7 @@ export const printProjectOnly = (notes: readonly string[]) => {
 /**
  * Prints what the Policies that run at `settings sync` report for a settings file's project, one line each.
  */
-export const printedReports = Effect.fnUntraced(function* (place: ReportedPlace) {
+export const printedReports = Effect.fnUntraced(function* (place: SettingsPlace) {
   const reports = yield* placeReports(place, false);
 
   return yield* printLines(reports, (report) => {
@@ -167,7 +152,7 @@ export const printedReports = Effect.fnUntraced(function* (place: ReportedPlace)
  * (`DryRunDrift`). Any other line they report, such as a rules folder that does not exist, is no drift: it is printed
  * on standard error and leaves the check passing.
  */
-export const checkedDrift = Effect.fnUntraced(function* (place: ReportedPlace, current: SettingsFile, synced: SettingsFile) {
+export const checkedDrift = Effect.fnUntraced(function* (place: SettingsPlace, current: SettingsFile, synced: SettingsFile) {
   const outOfDate = yield* Ref.make<readonly string[]>([]);
   const warnings = yield* placeReports(place, true).pipe(Effect.provideService(DryRunDrift, outOfDate));
 

@@ -1,0 +1,179 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+#include "ShowFrame.h"
+#include "Stage/FlickerLimit.h"
+#include "Stage/SoftenedLight.h"
+
+namespace Perihelion
+{
+	/**
+	 * Every light that can flash a large part of the picture, as the desk plays it: the heads through their shutters,
+	 * the strobe field, the pixel lines and the screens, all behind the one limit on flicker (`FFlickerLimit`). The
+	 * desk plays it step by step, and a frame shows the most each light gave in the steps since the frame before, so no
+	 * flash falls between two frames however short it is.
+	 */
+	class FRoomLights
+	{
+	public:
+		/**
+		 * Softens the flashes from the next step on, or lets them flash again: the strobes, the heads whose shutters
+		 * flash and what strikes swell and fade (`FSoftenedLight`), before the limit on flicker takes them.
+		 */
+		void Soften(bool bShouldSoften);
+
+		/**
+		 * Plays a step of what the desk asks.
+		 */
+		void Play(const FShowFrame& Asked, const FFlickerLimit::FStep& Step);
+
+		/**
+		 * Starts a new frame: what the steps from here on play is what it shows.
+		 */
+		void StartFrame();
+
+		/**
+		 * Writes what the room shows into a frame: how much of its flash every head and strobe shows, the strobes as
+		 * they were asked for at the last step, or were last lit where a softened glow outlasts what asked for it, and
+		 * the pixel lines' and the screens' level as the limit lets it pass.
+		 */
+		void Show(FShowFrame& Frame) const;
+
+		/**
+		 * Whether what the room shows changed with the last frame started.
+		 */
+		bool HasChanged() const;
+
+		/**
+		 * Follows the devices' clock to another moment (`FFlickerLimit::OnClockSet`).
+		 */
+		void OnClockSet();
+
+		/**
+		 * How many flashes the limit has left out (`FFlickerLimit::HeldBack`).
+		 */
+		int32 HeldBack() const;
+
+		/**
+		 * Whether the limit would leave out a flash over the next five seconds if the desk went on asking for a frame,
+		 * its flashes running on from a step.
+		 */
+		bool WouldHoldBack(FShowFrame Asked, FFlickerLimit::FStep Step) const;
+
+	private:
+		/**
+		 * The room's lights: the heads, the strobes, the pixel lines and the screens as one, in that order.
+		 */
+		static constexpr int32 LightCount = FixtureCount + StrobeCount + PixelLineCount + 1;
+
+		/**
+		 * The place of the first pixel line's light among them.
+		 */
+		static constexpr int32 FirstLine = FixtureCount + StrobeCount;
+
+		/**
+		 * The place of the screens' light among them.
+		 */
+		static constexpr int32 Screens = LightCount - 1;
+
+		/**
+		 * What a step asks of the room's lights.
+		 */
+		struct FAsked
+		{
+			/**
+			 * The lights as the limit takes them.
+			 */
+			TArray<FFlickerLimit::FSource> Sources;
+
+			/**
+			 * What each gives at the full of its flash, in the limit's shares.
+			 */
+			TStaticArray<double, LightCount> Levels = TStaticArray<double, LightCount>(InPlace, 0.0);
+
+			/**
+			 * What each gives at its own full, in the limit's shares.
+			 */
+			TStaticArray<double, LightCount> Fulls = TStaticArray<double, LightCount>(InPlace, 1.0);
+
+			/**
+			 * The share of its flash each is in.
+			 */
+			TStaticArray<double, LightCount> Flashes = TStaticArray<double, LightCount>(InPlace, 0.0);
+		};
+
+		/**
+		 * The lights of a room whose flashes are softened, each with the glow it shows.
+		 */
+		struct FSoftened
+		{
+			/**
+			 * Every light that can flash or strike: all but the screens.
+			 */
+			TStaticArray<FSoftenedLight, Screens> Lights;
+
+			/**
+			 * What each strobe gave at the full of its flash when it was last lit, in the limit's shares.
+			 */
+			TStaticArray<double, StrobeCount> LampLevels = TStaticArray<double, StrobeCount>(InPlace, 0.0);
+
+			/**
+			 * Turns what a step asks, which lasts a time of the world, seconds, into what the softened lights show.
+			 */
+			void Play(FAsked& Asked, double WorldSeconds);
+		};
+
+		/**
+		 * Reads off a frame what it asks of each light at a moment of the devices' clock, a flash by the most of it
+		 * over a span up to that.
+		 */
+		static void Ask(const FShowFrame& Frame, double DeviceSeconds, double Span, FAsked& Asked);
+
+		/**
+		 * The softened lights; none where the flashes flash.
+		 */
+		TOptional<FSoftened> Softened;
+
+		/**
+		 * The limit.
+		 */
+		FFlickerLimit Limit;
+
+		/**
+		 * What the last step asked of it; kept to be filled again.
+		 */
+		FAsked Last;
+
+		/**
+		 * The most light each light showed since the frame was started, in the limit's shares.
+		 */
+		TStaticArray<double, LightCount> Most = TStaticArray<double, LightCount>(InPlace, 0.0);
+
+		/**
+		 * The same as a share of what the last step asked of it, which is what the frame shows it at: where a cue
+		 * brightened the light within the frame, what it gave before says nothing about what passes now.
+		 */
+		TStaticArray<double, LightCount> Shown = TStaticArray<double, LightCount>(InPlace, 1.0);
+
+		/**
+		 * The same of the frame before.
+		 */
+		TStaticArray<double, LightCount> Before = TStaticArray<double, LightCount>(InPlace, 1.0);
+
+		/**
+		 * Whether no step has run since the frame was started.
+		 */
+		bool bIsFrameNew = true;
+
+		/**
+		 * The strobes as the last step was asked for them, or were last lit where a softened glow outlasts that.
+		 */
+		TStaticArray<FStrobeState, StrobeCount> Strobes;
+
+		/**
+		 * The screens as it was asked for them.
+		 */
+		FScreenState AskedScreens;
+	};
+}

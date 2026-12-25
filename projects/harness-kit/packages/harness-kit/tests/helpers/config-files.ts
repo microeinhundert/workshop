@@ -64,9 +64,15 @@ export const rewriteConfig = Effect.fnUntraced(function* (root: string, files: F
     }),
   );
 
-  const loaded = yield* Effect.filter(modules, (file) => {
-    return fileSystem.exists(path.join(root, file));
-  });
+  const loaded = yield* Effect.filter(
+    modules,
+    (file) => {
+      return fileSystem.exists(path.join(root, file));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   if (Array.isReadonlyArrayNonEmpty(loaded)) {
     return yield* Effect.die(

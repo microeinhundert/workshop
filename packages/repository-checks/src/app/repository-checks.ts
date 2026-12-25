@@ -2,6 +2,7 @@ import type { Check, CheckConstructor } from '@microeinhundert/workspace-checks'
 import { Array, Result } from 'effect';
 
 import { PRIMITIVE_MAP_CONSTRUCTOR } from '#src/features/agents/lib/primitive-map-constructor.ts';
+import { ADR_NUMBERS_CONSTRUCTOR } from '#src/features/docs/lib/adr-numbers-constructor.ts';
 import { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-blocks-constructor.ts';
 import { LONG_LINES_CONSTRUCTOR } from '#src/features/docs/lib/long-lines-constructor.ts';
 import { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-citations-constructor.ts';
@@ -12,6 +13,7 @@ import { ES_MODULES_CONSTRUCTOR } from '#src/features/workspace/lib/es-modules-c
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';
 import { GLOB_COPIES_CONSTRUCTOR } from '#src/features/workspace/lib/glob-copies-constructor.ts';
 import { KIT_LAUNCHERS_CONSTRUCTOR } from '#src/features/workspace/lib/kit-launchers-constructor.ts';
+import { LINT_OVERRIDES_CONSTRUCTOR } from '#src/features/workspace/lib/lint-overrides-constructor.ts';
 import { PUBLISHED_REPOSITORY_CONSTRUCTOR } from '#src/features/workspace/lib/published-repository-constructor.ts';
 import { README_HEADINGS_CONSTRUCTOR } from '#src/features/workspace/lib/readme-headings-constructor.ts';
 import { RELEASE_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/release-targets-constructor.ts';
@@ -34,12 +36,14 @@ const CONSTRUCTORS: readonly CheckConstructor[] = [
   SPACED_YIELDS_CONSTRUCTOR,
   SECTION_CITATIONS_CONSTRUCTOR,
   LONG_LINES_CONSTRUCTOR,
+  ADR_NUMBERS_CONSTRUCTOR,
   WILDCARD_EXPORTS_CONSTRUCTOR,
   EXPORT_TARGETS_CONSTRUCTOR,
   WORKSPACE_READMES_CONSTRUCTOR,
   README_HEADINGS_CONSTRUCTOR,
   ES_MODULES_CONSTRUCTOR,
   KIT_LAUNCHERS_CONSTRUCTOR,
+  LINT_OVERRIDES_CONSTRUCTOR,
 ];
 
 /**

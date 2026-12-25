@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone, assertSome } from '@effect/vitest/utils';
+import { assertNone, assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { ToolFailed } from '@microeinhundert/effect-kit';
-import { Array, Effect, Match, Option, Ref } from 'effect';
+import { Array, Effect, Function, Match, Option, Ref } from 'effect';
 import { AiError } from 'effect/ai';
 
 import type { CaseAuthor, Judgement } from '#src/features/authoring/model/case-author.ts';
@@ -82,20 +82,24 @@ const author = (fault: Judgement['fault']): CaseAuthor => {
 /**
  * Claude's failure to answer, as the author reports it.
  */
-const CLAUDE_FAILED = ToolFailed.make({
-  message: 'Claude did not complete its task: overloaded',
-  output: '',
+const claudeFailing = Effect.failSync(() => {
+  return ToolFailed.make({
+    message: 'Claude did not complete its task: overloaded',
+    output: '',
+  });
 });
 
 /**
  * Claude refusing the API key, which every case after it would meet as well.
  */
-const CLAUDE_UNAVAILABLE = ClaudeUnavailable.make({
-  message: 'The API key is invalid.',
-  reason: AiError.AuthenticationError.make({
-    kind: 'InvalidKey',
-  }),
-});
+const claudeUnavailable = () => {
+  return ClaudeUnavailable.make({
+    message: 'The API key is invalid.',
+    reason: AiError.AuthenticationError.make({
+      kind: 'InvalidKey',
+    }),
+  });
+};
 
 describe('Case settlement', () => {
   it.effect('passes a case whose first spec passes, without judging anything', () => {
@@ -177,7 +181,7 @@ describe('Case settlement', () => {
       const settlement = yield* settleCase(
         {
           ...author('app'),
-          firstSpec: Effect.fail(CLAUDE_FAILED),
+          firstSpec: claudeFailing,
         },
         run,
       );
@@ -196,9 +200,7 @@ describe('Case settlement', () => {
       const settlement = yield* settleCase(
         {
           ...author('app'),
-          judge: () => {
-            return Effect.fail(CLAUDE_FAILED);
-          },
+          judge: Function.constant(claudeFailing),
         },
         run,
       );
@@ -217,13 +219,13 @@ describe('Case settlement', () => {
         settleCase(
           {
             ...author('app'),
-            firstSpec: Effect.fail(CLAUDE_UNAVAILABLE),
+            firstSpec: Effect.failSync(claudeUnavailable),
           },
           run,
         ),
       );
 
-      assert.strictEqual(failure, CLAUDE_UNAVAILABLE);
+      deepStrictEqual(failure, claudeUnavailable());
     });
   });
 
@@ -236,14 +238,14 @@ describe('Case settlement', () => {
           {
             ...author('app'),
             judge: () => {
-              return Effect.fail(CLAUDE_UNAVAILABLE);
+              return Effect.failSync(claudeUnavailable);
             },
           },
           run,
         ),
       );
 
-      assert.strictEqual(failure, CLAUDE_UNAVAILABLE);
+      deepStrictEqual(failure, claudeUnavailable());
     });
   });
 });

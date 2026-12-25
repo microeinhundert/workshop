@@ -1,0 +1,61 @@
+import { Option } from 'effect';
+
+import type { CaptureRequest } from '#src/shared/model/capture-request.ts';
+import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+
+/**
+ * The switches that keep one run of the editor binary off the internet, as the engine reads them: the editor's usage
+ * data (`UAnalyticsPrivacySettings::bSendUsageData`, read by `UEditorEngine::AreEditorAnalyticsEnabled`), the Fab
+ * plugin's sign-in through the EOS SDK, and the home panel's check of the connection.
+ */
+export const OFFLINE = ['-ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False', '-DisablePlugins=Fab', '-ini:Engine:[ConsoleVariables]:HomeScreen.EnableHomeScreen=0'];
+
+/**
+ * A stage project at a fixed folder, for the run builders, which read no file.
+ */
+export const STAGE: StageLayout = {
+  automationReport: '/stage/Saved/Automation/Report',
+  buildFiles: '/stage/Intermediate/Build',
+  captures: '/stage/Saved/Agent',
+  content: '/stage/Content',
+  crashReports: '/stage/Saved/Crashes',
+  editorModules: '/stage/Binaries/Mac/UnrealEditor.modules',
+  engineLine: '/stage/Saved/EngineLine',
+  firstRunContent: '/stage/Saved/Generator/FirstRun',
+  lintDatabase: '/stage/Intermediate/Lint',
+  mcpRecord: '/stage/Saved/Mcp',
+  profiles: '/stage/Saved/Profiling/CSV',
+  project: '/stage/Perihelion.uproject',
+  root: '/stage',
+  runFiles: '/stage/Saved/Logs/Runs',
+  savedList: '/stage/Saved/Generated.txt',
+  sources: '/stage/Source',
+};
+
+/**
+ * The resolution of the larger comparison.
+ */
+export const QHD = {
+  height: 1440,
+  width: 2560,
+};
+
+/**
+ * A capture of the map's own view as the Score plays, at the larger comparison's resolution, settled for the engine's
+ * own 30 frames.
+ */
+export const FRONT: CaptureRequest = {
+  areFlashesSoftened: false,
+  camera: Option.none(),
+  frames: 30,
+  isPlaying: false,
+  name: 'front',
+  perfSeconds: Option.none(),
+  resolution: QHD,
+  seconds: Option.none(),
+  sequence: Option.none(),
+  settings: [],
+  view: 'floor',
+  viewName: Option.none(),
+  warning: Option.none(),
+};

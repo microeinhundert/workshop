@@ -1,7 +1,9 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
+import { preferArrayCartesian } from '../prefer-array-cartesian.ts';
 import { preferArrayDifference } from '../prefer-array-difference.ts';
 import { preferArraySeparate } from '../prefer-array-separate.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
+import { preferConstructorCallback } from '../prefer-constructor-callback.ts';
 import { preferContainsWith } from '../prefer-contains-with.ts';
 import { preferEffectFindFirstFilter } from '../prefer-effect-find-first-filter.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
@@ -23,12 +25,17 @@ import { preferStreamFromEffectDrain } from '../prefer-stream-from-effect-drain.
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { preferStringReplaceAll } from '../prefer-string-replace-all.ts';
 import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
+import { preferTapCause } from '../prefer-tap-cause.ts';
 import { preferUnionMatchDataFirst } from '../prefer-union-match-data-first.ts';
 
 /**
  * Rules that prefer an Effect combinator or module to a hand-written form.
  */
 export const effectPreferRules: RuleTable = {
+  'prefer-array-cartesian': {
+    level: 'error',
+    rule: preferArrayCartesian,
+  },
   'prefer-array-difference': {
     level: 'error',
     rule: preferArrayDifference,
@@ -40,6 +47,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-array-sort-with': {
     level: 'error',
     rule: preferArraySortWith,
+  },
+  'prefer-constructor-callback': {
+    level: 'error',
+    rule: preferConstructorCallback,
   },
   'prefer-contains-with': {
     level: 'error',
@@ -124,6 +135,10 @@ export const effectPreferRules: RuleTable = {
   'prefer-tagged-enum': {
     level: 'error',
     rule: preferTaggedEnum,
+  },
+  'prefer-tap-cause': {
+    level: 'error',
+    rule: preferTapCause,
   },
   'prefer-union-match-data-first': {
     level: 'error',

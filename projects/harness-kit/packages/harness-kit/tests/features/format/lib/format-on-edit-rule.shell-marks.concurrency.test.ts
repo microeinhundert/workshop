@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { overridingFileSystem } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Number, Ref } from 'effect';
 
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -33,8 +34,7 @@ interface StatCount {
  * run before it reads, as a slow disk does.
  */
 const countingStats = (fileSystem: FileSystem.FileSystem, count: StatCount): FileSystem.FileSystem => {
-  return {
-    ...fileSystem,
+  return overridingFileSystem(fileSystem, {
     stat: Effect.fnUntraced(
       function* (file: string) {
         const running = yield* Ref.updateAndGet(count.running, Number.increment);
@@ -46,7 +46,7 @@ const countingStats = (fileSystem: FileSystem.FileSystem, count: StatCount): Fil
       },
       Effect.ensuring(Ref.update(count.running, Number.decrement)),
     ),
-  };
+  });
 };
 
 layer(SESSION_STATE_LAYER)('format-on-edit shellWrites survey', (it) => {

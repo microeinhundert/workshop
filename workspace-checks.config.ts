@@ -76,6 +76,9 @@ export default defineConfig({
           'projects/harness-kit/apps/docs/src/app/contribution.ts',
           // Lint plugins: Oxlint loads the default export by the path its package's `vite.config.ts` names.
           'projects/harness-kit/packages/harness-kit/tooling/lint/harness-kit-plugin.ts',
+          // Programs the pages embed: a reader imports what they export.
+          'projects/perihelion/apps/docs/examples/client',
+          'projects/perihelion/apps/docs/src/app/contribution.ts',
           'projects/release-kit/apps/docs/src/app/contribution.ts',
           'projects/release-kit/packages/release-kit/tooling/lint/release-kit-plugin.ts',
           'projects/workspace-checks/apps/docs/src/app/contribution.ts',
@@ -96,8 +99,8 @@ export default defineConfig({
     consumptionPoints: [
       {
         file: '.changeset/',
-        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
-        reason: 'The pending changesets name the published packages they bump, as the release tool reads them.',
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
+        reason: 'The pending changesets name the published packages they bump, as the release tool reads them, and those of the docs site the projects whose docs they change.',
       },
       {
         file: '.claude/settings.json',
@@ -146,7 +149,7 @@ export default defineConfig({
       },
       {
         file: 'apps/docs/CHANGELOG.md',
-        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: "The release tool writes the docs site's changelog: it names each package the site follows with the release it was built after, and carries the notes of the site's changesets, which name the packages whose docs they change.",
       },
       {
@@ -161,7 +164,7 @@ export default defineConfig({
       },
       {
         file: 'GLOSSARY-MAP.md',
-        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: 'The glossary map is the one index of the contexts, one per project.',
       },
       {
@@ -176,7 +179,7 @@ export default defineConfig({
       },
       {
         file: 'package-lock.json',
-        projects: ['harness-kit', 'release-kit', 'workspace-checks'],
+        projects: ['harness-kit', 'perihelion', 'release-kit', 'workspace-checks'],
         reason: 'The lockfile names every workspace.',
       },
       {
@@ -336,6 +339,36 @@ export default defineConfig({
       {
         allowedIn: [],
         name: '@microeinhundert/recast-',
+      },
+      {
+        allowedIn: [],
+        name: 'rebuild-plan',
+      },
+      // One technology in its spellings, since a name is matched in its case: no project uses it, and the vendored
+      // skill lists it among others.
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'three.js',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'Three.js',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'THREE.js',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'threejs',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'Threejs',
+      },
+      {
+        allowedIn: ['.agents/skills/impeccable/'],
+        name: 'ThreeJS',
       },
     ],
   },

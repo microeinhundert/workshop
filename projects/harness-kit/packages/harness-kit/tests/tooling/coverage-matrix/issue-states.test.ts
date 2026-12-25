@@ -43,7 +43,7 @@ const commandLineOf = (command: ChildProcess.Command) => {
     return 'a piped command';
   }
 
-  return Array.join([command.command, ...Array.map(command.args, globalThis.String)], ' ');
+  return Array.join([command.command, ...Array.map(command.args, String)], ' ');
 };
 
 /**

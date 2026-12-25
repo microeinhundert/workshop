@@ -25,6 +25,23 @@ It loads the configuration exactly as a hook does, asks every adapter what it ca
 
 `settings check` checks the hook entries, the `permissions` rules, the sandbox and the written rules; CI runs it so the configuration and the settings never drift apart. A rule the settings lack, or one the configuration does not write, is named ([Permissions and the sandbox](/docs/policies/permissions#what-settings-sync-writes)).
 
+## Is a changed configuration ready to replace yours?
+
+Write the change to a file of its own and check that file. Your configuration and your settings stay as they are:
+
+```sh
+npx harness-kit config check --config drafts/harness.config.ts
+```
+
+The check treats the file as if it were already in place of the configuration your hooks run, and names that place. Paths the file declares, such as `extend`, start from there too. Only the relative imports of a TypeScript configuration still start from the draft's own folder.
+
+- **It passes** when your settings already hold everything the new configuration needs.
+- **It names a difference** when the change needs a sync, for example `permissions.deny lacks Bash(npm publish*), which the configuration writes`. Look through the list for anything you did not mean to change, then follow the fix below it: where to put the file, which one to remove if the format changes, and the sync to run.
+- **It refuses the file** when the draft extends the configuration it replaces. Copy that configuration into the draft instead.
+- **It cannot load the file** when a TypeScript configuration lies outside your project, where `@microeinhundert/harness-kit` is not installed. Keep the draft in a folder of the project.
+
+To prove that the hooks run one particular file, use `npx harness-kit settings check --config <file>`.
+
 ## What does one call get?
 
 `harness-kit explain` takes a hook payload on standard input and shows every configured Policy that runs for it with its Decision and time, those that do not run, and the hook's answer with its exit code:

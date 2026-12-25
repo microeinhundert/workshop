@@ -1,5 +1,5 @@
 import { assert, it } from '@effect/vitest';
-import { Array, Duration, Effect, Fiber, Logger, MutableRef, PlatformError, References } from 'effect';
+import { Array, Duration, Effect, Fiber, Inspectable, Logger, MutableRef, PlatformError, References } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { sweepWithinDeadline } from '#src/shared/lib/bounded-sweep.ts';
@@ -20,12 +20,14 @@ interface LoggedEnd {
 }
 
 /**
- * A sweep's failure: a folder that cannot be listed.
+ * A sweep that fails: a folder that cannot be listed.
  */
-const NO_FOLDER = PlatformError.badArgument({
-  description: 'no folder',
-  method: 'readDirectory',
-  module: 'FileSystem',
+const withoutFolder = Effect.failSync(() => {
+  return PlatformError.badArgument({
+    description: 'no folder',
+    method: 'readDirectory',
+    module: 'FileSystem',
+  });
 });
 
 /**
@@ -68,16 +70,16 @@ it.effect('logs what a sweep removed', () => {
 
 it.effect('drops a sweep that fails, one that dies and one that outlasts two seconds, each with its problem logged', () => {
   return Effect.gen(function* () {
-    const failed = yield* loggedBy(Effect.fail(NO_FOLDER));
+    const failed = yield* loggedBy(withoutFolder);
     const died = yield* loggedBy(Effect.die(new TypeError('a bug')));
     const late = yield* loggedBy(Effect.never);
 
     const failures = Array.map(failed, (line) => {
-      return globalThis.String(line.problem);
+      return Inspectable.toStringUnknown(line.problem);
     });
 
     assert.lengthOf(failures, 1);
-    assert.include(globalThis.String(failures), 'FileSystem.readDirectory: no folder');
+    assert.include(String(failures), 'FileSystem.readDirectory: no folder');
     assert.deepStrictEqual(died, [
       {
         outcome: undefined,

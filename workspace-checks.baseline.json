@@ -1,4 +1,7 @@
 {
+  "adr-numbers": [
+    "ADR 0028"
+  ],
   "unused-exports": [
     "apps/docs/src/app/cli/assemble.ts: test-only export assemble",
     "apps/docs/src/app/cli/assemble.ts: test-only export documentedProjects",
@@ -83,7 +86,6 @@
     "packages/sentry/src/shared/lib/sentry-logger.ts: test-only export logBodyOf",
     "packages/sentry/src/shared/lib/trace-propagation.ts: test-only export isPropagationTarget",
     "packages/test-kit/src/features/accessibility/lib/axe-problems.ts: test-only export WCAG_22_AA",
-    "packages/test-kit/src/shared/lib/scripted-processes.ts: test-only export standInSpawner",
     "projects/harness-kit/apps/docs/src/shared/lib/generated-pages.ts: test-only export GENERATED_FOLDERS",
     "projects/harness-kit/apps/docs/src/shared/lib/generated-pages.ts: test-only export harnessKitDist",
     "projects/harness-kit/apps/docs/src/shared/lib/generated-pages.ts: test-only export harnessKitReference",

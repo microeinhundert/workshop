@@ -22,7 +22,9 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
         {
           aliases: ['-n'],
           description: '',
+          isOnByDefault: false,
           name: 'name',
+          negation: null,
           required: true,
           type: 'string',
         },

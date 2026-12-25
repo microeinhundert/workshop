@@ -1,0 +1,87 @@
+---
+title: Warn a viewer of the flashes
+description: Answer the Stage's flash warning, and have its strobes glow where they would flash.
+---
+
+[The limit on flicker](/docs/lights/flicker-limit) makes flashes rarer. It cannot make them safe for everyone, so the Stage warns whoever watches before the first Show of a session, and offers to soften the flashes.
+
+<Capture name="flash-warning">The warning over the first moment of the Show, which waits until it is answered.</Capture>
+
+## Answer it at the window
+
+Press **Start the Show**, with the mouse, with Space or Enter, or with a controller. Tab and the arrow keys move between the button and the switch.
+
+Turn on **Soften the flashes** first if you do not want them. The Stage keeps that choice for its next session.
+
+Until someone answers, the Show waits on its opening moment and nothing flashes, not even a light you program.
+
+## Soften the flashes
+
+You can change the choice at any time, while the Show plays too:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/soften-the-flashes.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="soften-the-flashes.ts"'>../../../../examples/client/soften-the-flashes.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-flashes --soften
+```
+
+</Tab>
+</Tabs>
+
+- **A strobe** swells to a twentieth of its light and fades. A row that flashes in turn is one even glow.
+- **A head** whose Shutter strobes stands open at a twentieth.
+- **A light that strikes**, a head or a pixel line, swells to its level over up to five seconds.
+
+The rest of the Show stays as it is.
+
+Send `false`, or `--no-soften` in the shell, to let the lights flash again.
+
+## Answer it from your program
+
+If your own page has warned the viewer, take the Stage's warning down:
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-flashes.json</include>
+
+Send this only once the viewer has read a warning. The Show starts right away.
+
+`"bIsWarningGiven": false` does the opposite. It holds the Show where it is and shows the warning, for the next person who sits down.
+
+In the shell, `--warned` and `--no-warned` of the same command do this.
+
+The [state](/docs/remote-control/state) tells you both: `bAreFlashesSoftened` and `bIsFlashWarningGiven`.
+
+## Start without it
+
+While you work on a Show you have been warned already:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:game -- --warned
+```
+
+A capture never shows the warning and never softens a flash unless you ask it to:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:capture -- --time 45 --soft-flashes
+npm run unreal:capture -- --warning start
+```
+
+## What it does not soften
+
+The LED wall's picture, the flames and the sparks can still brighten fast. Softened flashes lower a risk. They do not promise that nobody is affected.
+
+## Related
+
+- [SetFlashes in the API reference](/docs/reference/set-flashes)
+- [The limit on flicker](/docs/lights/flicker-limit)
+- [Flash the strobes](/docs/lights/strobes)

@@ -4,7 +4,7 @@ import { Array, Effect, FileSystem, Option, Path, type Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { RULES_CONSTRUCTOR } from '#src/features/rules/lib/rules-constructor.ts';
-import { filesBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
+import { fileTextsBelow, gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -67,7 +67,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
         cwd,
       });
 
-      const written = yield* filesBelow(path.join(cwd, '.claude', 'rules', 'harness'));
+      const written = yield* fileTextsBelow(path.join(cwd, '.claude', 'rules', 'harness'));
       const copy = yield* fileSystem.readFile(path.join(cwd, '.claude', 'rules', 'harness', 'writing.md'));
       const original = yield* fileSystem.readFile(path.join(harness, 'rules', 'writing.md'));
 
@@ -103,7 +103,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
         cwd,
       });
 
-      const written = yield* filesBelow(path.join(cwd, '.claude', 'rules'));
+      const written = yield* fileTextsBelow(path.join(cwd, '.claude', 'rules'));
 
       assert.strictEqual(context, 'Wrote the new or changed rules writing.md into .claude/rules/harness.\n\nRemoved the rules review.md from .claude/rules/harness, which are no longer in their sources.');
       assert.deepStrictEqual(written, ['harness/writing.md: # Writing\n\nShort sentences.', 'other/jira.md: another target', 'stray.md: a flat rule of another writer']);
@@ -125,8 +125,8 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
       yield* rulesStart(alwaysFrom(harness), {
         cwd: web,
       });
-      const inSession = yield* filesBelow(path.join(web, '.claude', 'rules', 'harness'));
-      const atRoot = yield* filesBelow(path.join(root, '.claude'));
+      const inSession = yield* fileTextsBelow(path.join(web, '.claude', 'rules', 'harness'));
+      const atRoot = yield* fileTextsBelow(path.join(root, '.claude'));
 
       assert.lengthOf(inSession, 2);
       assert.deepStrictEqual(atRoot, []);
@@ -164,7 +164,7 @@ layer(SESSION_STATE_LAYER)('RULES_CONSTRUCTOR', (it) => {
         },
       });
 
-      const written = yield* filesBelow(path.join(cwd, '.claude', 'rules', 'harness'));
+      const written = yield* fileTextsBelow(path.join(cwd, '.claude', 'rules', 'harness'));
 
       assert.strictEqual(missing, `The rules folder ${path.join(cwd, 'rules')} does not exist, so its rules were not written.`);
       assert.include(found, 'Wrote the new or changed rules ');

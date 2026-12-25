@@ -72,6 +72,7 @@ const endedWith = (doing: string, fix: string) => {
 
     return Cause.fail(
       ChangesetsFailed.make({
+        cause,
         fix,
         message: `Changesets failed ${doing}: ${causeProblem(cause)}.`,
       }),
@@ -363,5 +364,5 @@ export class Changesets extends Context.Service<Changesets>()('@microeinhundert/
   /**
    * Changesets over the file system, path and process spawner the layer is given.
    */
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layerNoDeps = Layer.effect(this, this.make);
 }

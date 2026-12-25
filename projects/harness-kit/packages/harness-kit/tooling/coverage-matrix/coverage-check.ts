@@ -23,6 +23,16 @@ export const INVENTORY_DIRECTORY = 'projects/harness-kit/docs/reference-harness/
 const ISSUE_READS = 4;
 
 /**
+ * Whether a row's coverage is by tests.
+ */
+const isTestsCoverage = Schema.is(TestsCoverageSchema);
+
+/**
+ * Whether a row's coverage is planned on an issue.
+ */
+const isPlannedCoverage = Schema.is(PlannedCoverageSchema);
+
+/**
  * The entries of every inventory file, the files in name order.
  */
 const readInventory = Effect.fn('readInventory')(function* (directory: string) {
@@ -49,25 +59,36 @@ const readInventory = Effect.fn('readInventory')(function* (directory: string) {
 });
 
 /**
- * The titles each test file the matrix maps to declares; a file that does not exist is left out.
+ * The test files the matrix maps its rows to, each once.
  */
-const readDeclaredTests = Effect.fn('readDeclaredTests')(function* (packageRoot: string, matrix: CoverageMatrix) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const files = Array.dedupe(
+const mappedTestFiles = (matrix: CoverageMatrix) => {
+  return Array.dedupe(
     Array.flatMap(matrixRows(matrix), (row) => {
-      if (!Schema.is(TestsCoverageSchema)(row.coverage)) {
+      if (!isTestsCoverage(row.coverage)) {
         return [];
       }
 
       return Array.map(row.coverage.tests, testFileOf);
     }),
   );
+};
 
-  const existing = yield* Effect.filter(files, (file) => {
-    return fileSystem.exists(path.join(packageRoot, file));
-  });
+/**
+ * The titles each test file the matrix maps to declares; a file that does not exist is left out.
+ */
+const readDeclaredTests = Effect.fn('readDeclaredTests')(function* (packageRoot: string, matrix: CoverageMatrix) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const existing = yield* Effect.filter(
+    mappedTestFiles(matrix),
+    (file) => {
+      return fileSystem.exists(path.join(packageRoot, file));
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   const declared = yield* Effect.forEach(
     existing,
@@ -89,7 +110,7 @@ const readDeclaredTests = Effect.fn('readDeclaredTests')(function* (packageRoot:
  */
 const plannedRows = (matrix: CoverageMatrix) => {
   return Array.filterMap(matrixRows(matrix), (row) => {
-    if (!Schema.is(PlannedCoverageSchema)(row.coverage)) {
+    if (!isPlannedCoverage(row.coverage)) {
       return Result.failVoid;
     }
 

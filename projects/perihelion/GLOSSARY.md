@@ -1,0 +1,263 @@
+# Perihelion
+
+The terms of Perihelion, a concert stage rendered in Unreal Engine and played from the browser: the Unreal project (`projects/perihelion/apps/stage`, `@microeinhundert/perihelion-stage`) and its decisions ([`docs/adr/`](docs/adr/), from 0033).
+
+## Language
+
+### The design
+
+**Stage plan**:
+The drawing every design measurement is written in: metres, across the **Stage** toward the audience's right, up, and toward the audience, from the centre line at the hall floor, 16.9 m downstage of the LED wall.
+_Avoid_: World, scene space (for this frame)
+
+**House left**, **House right**:
+The two sides of the **Stage** as the audience sees them: house left is the audience's left, negative x in the **Stage plan**; house right the audience's right, positive x. The performers facing the audience see them the other way round: house left is their right, called stage right in a theatre, and house right their left, stage left.
+_Avoid_: Stage left and stage right (for the audience's sides), left and right alone
+
+**Design sheet**:
+The written record of the design: what stands where on the **Stage plan**, how large, of what **Finish** and colour, how the **Show** moves and how it looks from each **View**. It is the one source of every number the **Stage** is built from.
+_Avoid_: Inventory, spec, golden values
+
+**Design sample**:
+What the design has the **Rig** and the **Score** hold at given moments, value by value, which the tests hold the **Stage** to.
+_Avoid_: Golden values, fixture (for test data)
+
+### The place
+
+**Stage**:
+The rendered venue as one whole: the platform, the **Rig**, the LED wall, the hall and the crowd, as the **Design sheet** describes them.
+_Avoid_: Scene, level, map
+
+**Hall**:
+The building round everything else of the **Stage**: its roof and the **Rigging grid** under it, its outer walls, its floor and its **Stands**. Nothing of it moves with a **Show**.
+_Avoid_: Arena, room, shell, venue (for the building alone)
+
+**Rigging grid**:
+The fifteen beams under the **Hall**'s main trusses that everything the **Show** flies hangs from, and the **Strobe field** with it. Its underside is the clear height, 24 m.
+_Avoid_: Ceiling, girders, truss grid
+
+**Strobe field**:
+The fifty-six **Strobes** under the **Rigging grid**, eight rows of seven over the whole audience, that the **Score** fires together, by row, by column or singly.
+_Avoid_: Strobe wall, blinders, matrix
+
+**Strobe**:
+One lamp of the **Strobe field**: a white bar of twelve segments between two plates of colour, on a fixed bracket. It is no **Fixture**: it has no **Pan**, no **Zoom** and no beam.
+_Avoid_: Strobe (for a **Fixture**'s flashing **Shutter**), blinder, flasher
+
+**Stand**:
+A run of seats along a side or the back of the **Hall**, on one level: a balcony, or the upper tier over each side's third fascia. It is built in bays of 8 m from aisle to aisle.
+_Avoid_: Gallery, tribune, terrace (for the whole)
+
+**Vomitory**:
+A way in through the rows of the upper tier, from the walkway under it.
+_Avoid_: Tunnel, mouth (outside the code), entrance
+
+**Working light**:
+The **Hall**'s own lamps, which burn while a crew builds and an audience finds its seats, and are dark in a **Show**.
+_Avoid_: House lights (for the whole), ambient light, debug light
+
+**Haze**:
+The droplets the hazers keep in the **Hall**'s air, which show every light that crosses them. It is one air for all of them: here thicker and there thinner, folded and drifting, so what one beam shows of it goes on in the next.
+_Avoid_: Fog (a CO2 jet's), smoke (a **Smoke machine**'s), mist, atmosphere
+
+**Smoke machine**:
+One of twelve machines on the **Stage** that boil fluid into warm white smoke: six along its lip that throw it straight up as columns, and six upstage and in the wings that lay it over the deck as a bed. There is none in the roof or in the **Hall**.
+_Avoid_: Fogger, hazer (which keeps the **Haze**), smoke jet
+
+**Smoke**:
+What a **Smoke machine** throws: the **Haze**'s own droplets, a hundred times as dense. It rises, rolls up into lobes, hides what is behind it, glows only where light reaches it, and hangs for most of a minute before it thins into the **Haze**. A CO2 jet's **Fog** is another thing: cold, heavy and gone in two seconds.
+_Avoid_: Fog, steam, cloud (for the whole)
+
+**Confetti cannon**:
+One of twelve twin-barrelled cannons under the roof's trusses, over the **Stage**'s lip and the front of the audience, loaded for one shot and fired together at the **Show**'s peak.
+_Avoid_: Confetti blower (which streams), popper, launcher
+
+**Confetti**:
+The pieces of tissue and metal-coated film the **Confetti cannons** throw. Each falls by itself, spinning about its long side, for a minute and more, and stays where it lands until the next shot's pieces come down on it.
+_Avoid_: Particles, streamers, paper
+
+**Shaft**:
+A **Fixture**'s beam as the **Haze** shows it in the air, from its lens to the first solid thing in its way.
+_Avoid_: Ray, cone (outside the code), god ray
+
+**Mote**:
+A speck of dust or lint in the **Hall**'s air, seen close to a camera where a beam crosses it and nowhere else.
+_Avoid_: Particle, sparkle, grain
+
+**Rig**:
+Everything hung or stood on the **Stage** that carries **Fixtures**: trusses, towers, **Rails**, **Flown battens** and **Gap columns**.
+_Avoid_: Truss system, grid
+
+**Rail**:
+One of seven trusses hung over the stage, each carrying seven **Fixtures** and an LED strip, that the **Score** raises, lowers and rolls.
+_Avoid_: Bar, pipe
+
+**Flown batten**:
+One of twenty trusses hung over the audience in four banks, each carrying eight **Fixtures** and ribbon screens, that the **Score** flies through set poses and drops.
+_Avoid_: Flying bar, audience truss
+
+**Gap column**:
+One of ten upright arrays in the gaps between the LED wall's wings, five a side: **Fixtures** one above the other at the ladders' pitch, two places of each taken by laser projectors, all on a slim mast hidden behind them.
+_Avoid_: Gap ladder, light column, pillar
+
+**Fixture**:
+One moving head on the **Rig** (a base, a yoke and a head) that a **Look** sets by its **Pan**, **Tilt**, **Dimmer**, colour, **Zoom** and **Shutter**.
+_Avoid_: Lamp, light, unit, beam
+
+**Key light**:
+The light from in front that gives the performer a face before the LED wall: two **Fixtures** of the front bank of **Flown battens**, a key and a weaker fill from the other side, cut to him by their blades and part of no **Look** or **Cue**.
+_Avoid_: Front light (for these two), follow spot, special, spotlight
+
+**Mounting**:
+How a **Fixture** is fixed to its **Carrier**: upright on its base (the base's axis up) or hung under a truss (the axis down), which sets the frame its **Pan** and **Tilt** turn in.
+_Avoid_: Orientation, hang
+
+**Carrier**:
+What a **Fixture** stands or hangs on: the **Stage** or a fixed truss, a **Rail** or a **Flown batten**. A moving **Carrier** takes its **Fixtures** with it, and its tilt turns their frame.
+_Avoid_: Parent, mount, truss (for this sense)
+
+**Finish**:
+What a surface of the **Stage** is made of (coated body, machined trim, lens glass, brushed aluminium…), one look of material each.
+_Avoid_: Material (for this sense), skin, shader
+
+**View**:
+One of the fixed places a person watches the **Stage** from: Floor, In crowd, Crane, Booth, Stage, Hall and Front row.
+_Avoid_: Camera, shot, angle
+
+**Image**:
+How a camera renders a **View**: its lens, exposure, bloom, flares, grain, vignette and tone.
+_Avoid_: Grade, post-processing, finish
+
+**Line-up**:
+The exposure a **View**'s camera is set to before the **Show**, for what it frames: a sensitivity and an aperture at the one shutter every **View** has.
+_Avoid_: Default exposure, base exposure
+
+**Ride**:
+How far a **View**'s camera stands open of its **Line-up** as the **Show** goes on, in stops: by the **Acts** where it is a camera's, by how bright the **Show** is where it is a person's eye.
+_Avoid_: Auto exposure, exposure compensation, adaptation (for a camera's)
+
+### The performance
+
+**Show**:
+One performance of a **Score** on the **Stage**, from its first beat to its last.
+_Avoid_: Run, session
+
+**Score**:
+The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM.
+_Avoid_: Timeline, sequence
+
+**Act**:
+A section of a **Score**, 32 beats long, with its own palette and effects (the pyrotechnics fire in some **Acts** only).
+_Avoid_: Scene, part, section
+
+**Phrase**:
+Sixteen beats of an **Act**: the **Act**'s main **Look**, then a **Cue** that answers it for eight beats.
+_Avoid_: Bar, measure
+
+**Look**:
+Everything the **Stage** shows at one moment, in a lighting desk's terms: each **Fixture**'s pan, tilt, dimmer, colour, zoom and strobe, the **Rails**' and **Flown battens**' poses, the screens' content, the lasers' pattern, the pyro and the CO2.
+_Avoid_: State, frame, preset
+
+**Cue**:
+A stored **Look** the **Score** fades into at a set beat and out of again: in each **Phrase**, where the **Fixtures** aim, the LED motif, the backdrop's level, the laser pattern and the gel.
+_Avoid_: Preset, scene, answer
+
+**Mark**:
+The position a **Fixture** moves to in the dark before its **Cue** opens it, so the audience sees the light come on where it belongs and never the head turning.
+_Avoid_: Pre-position, preset, move in black (as a noun)
+
+**Accent**:
+A strike of light the **Score** places on one beat of the music and lets ring out: the few moments a **Show** may jump instead of fade.
+_Avoid_: Hit (outside the code), pulse, flash (which is a **Strobe**'s), strobe (a lamp)
+
+**Director**:
+What plays a **Show**: it follows the music, chooses the **Score** and sends the **Stage** each **Cue** as it falls due. It runs in the browser, where the track is chosen.
+_Avoid_: Controller, console, operator
+
+### The desk
+
+**Desk**:
+The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its channels are the **Show**'s state, the **Fixtures**, the trusses, the lasers, the **Strobes** and the **Pixel lines**.
+_Avoid_: Console, controller, mixer
+
+**Playback**:
+The **Desk** playing the built-in **Score** from the transport's moment, on every channel the **Programmer** holds no value for.
+_Avoid_: Autopilot, show mode
+
+**Programmer**:
+The **Desk**'s store of the values the **Director** sets, which override **Playback** field by field (a **Fixture** whose **Dimmer** is programmed keeps **Playback**'s **Pan**) until they are **Released**.
+_Avoid_: Override, manual mode
+
+**Release**:
+Clearing what the **Programmer** holds on one or more channels, so **Playback** plays them again from the transport's moment.
+_Avoid_: Reset, clear
+
+**API version**:
+The number the **Stage** answers first to a **Director** (`GetApi`), raised by every change a **Director** would see in what it sends to the **Desk** or reads back; a **Director** built for another number sends nothing.
+_Avoid_: Protocol version, build number, revision
+
+**Pan**:
+How far a **Fixture**'s yoke turns about its base's axis: degrees, −270 to 270, 0 facing the audience.
+_Avoid_: Yaw, rotation
+
+**Tilt**:
+How far a **Fixture**'s head turns away from its base's axis: degrees, 0 (straight out of the base) to 180, 90 level; the head stops at 135.
+_Avoid_: Pitch, elevation
+
+**Dimmer**:
+A **Fixture**'s intensity: 0 (dark) to 1. The light goes by its square, so half a dimmer gives a quarter of the light, which the eye takes for about half.
+_Avoid_: Brightness, level
+
+**Shutter**:
+How far a **Fixture**'s shutter is open, 0 (closed) to 1 (open), and how it moves: steady, strobing, at random or in pulses, a strobe at 0 to 20 flashes a second, of which the **Flicker limit** lets three pass.
+_Avoid_: Strobe (for the shutter as a whole, and the lamp of the **Strobe field**), blackout
+
+**Flash**:
+One rise and fall of a **Strobe**'s or a **Shutter**'s light, full at once and gone at once, or with a tail where the **Cue** asks for one.
+_Avoid_: Pulse, blink, hit (outside the code)
+
+**Pixel line**:
+One of seven lines of light along the **Hall** under the **Rigging grid**, from over the **Stage** to the back, that carry colour and movement along their length.
+_Avoid_: Spine, LED strip (the **Rails**' and the balconies'), beam (the **Rigging grid**'s)
+
+**Pixel tube**:
+One metre of a **Pixel line**: a profile with fifty pixels under a round diffuser.
+_Avoid_: Batten (a **Flown batten**), neon, bar
+
+**Runner**:
+A lit stretch that travels along a **Pixel line**.
+_Avoid_: Chase (which goes from one lamp to the next), pulse, comet
+
+**Flicker limit**:
+How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
+_Avoid_: Safety mode, epilepsy filter
+
+**Flash warning**:
+What stands before the first **Show** of a session: it says that the lights flash and whom that can harm, offers **Softened flashes**, and holds the **Show** on its opening moment until the viewer answers.
+_Avoid_: Epilepsy warning, splash screen, disclaimer
+
+**Softened flash**:
+What the **Desk** gives in place of a **Flash** or an **Accent** where the viewer asked for none: light that swells and fades, a **Strobe**'s and a flashing **Shutter**'s at a twentieth of full. The rest of the **Show** stays as it is, and the **Stage** keeps the choice from one session to the next.
+_Avoid_: Safe mode, reduced motion, dimmed flash
+
+**Zoom**:
+The full angle of a **Fixture**'s beam: degrees, 5 to 55.
+_Avoid_: Beam angle, spread, focus
+
+### Building it
+
+**Generator**:
+What builds the **Stage**'s meshes, materials and map from code, so none of them is drawn by hand.
+_Avoid_: Importer, builder, baker
+
+## Relationships
+
+- The **Design sheet** says what the **Stage** is, in the **Stage plan**; the engine's own systems decide how it is built.
+- The **Design sample** gives the **Design sheet**'s values at given moments of the **Score**.
+- A **Director** plays one **Show** at a time on one **Stage**; the **Show** follows one **Score**.
+- The **Desk** plays the **Score** as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
+- A **Director** drives a **Stage** only where both hold one **API version**.
+- A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.
+- A **Score** is made of **Acts**, an **Act** of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
+- A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.
+- The **Generator** builds the **Stage**; a **Show** only plays on what it built.

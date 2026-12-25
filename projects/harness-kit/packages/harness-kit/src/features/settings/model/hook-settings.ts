@@ -275,7 +275,7 @@ const TIMEOUT_MARGIN = 10;
  */
 const eventTimeout = (event: HookEvent, policies: readonly Pick<Policy, 'timeout'>[]) => {
   const longest = Array.reduce(policies, 0, (seconds, policy) => {
-    return Number.max(seconds, globalThis.Math.ceil(Duration.toSeconds(policy.timeout)));
+    return Number.max(seconds, Math.ceil(Duration.toSeconds(policy.timeout)));
   });
 
   return Number.max(EVENT_TIMEOUTS.get(event), longest + TIMEOUT_MARGIN);
@@ -315,7 +315,7 @@ const wantedGroup = (target: HookTarget, policies: readonly HookedPolicy[]) => {
 /**
  * Whether a handler is one the kit wrote.
  */
-const isOwnHandler = ({ command }: HookGroup['hooks'][number]) => {
+export const isOwnHandler = ({ command }: HookGroup['hooks'][number]) => {
   return (
     Predicate.isNotUndefined(command) &&
     Array.some(OWN_MARKERS, (marker) => {

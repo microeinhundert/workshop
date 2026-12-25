@@ -1,4 +1,4 @@
-import { Array, MutableRef, Number, Option, Predicate } from 'effect';
+import { Array, MutableList, MutableRef, Number, Option, Predicate } from 'effect';
 
 import { collectUntilNone, type Lexer } from '#src/features/lexer/model/lexer.ts';
 import { nextToken } from '#src/features/lexer/model/token-lexer.ts';
@@ -7,6 +7,7 @@ import { SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
 import { Span } from '#src/features/syntax/model/span.ts';
 import type { Command, Script } from '#src/features/syntax/model/syntax-tree.ts';
 import { plainWordText } from '#src/features/syntax/model/word-text.ts';
+import { NODE_COST, spend } from '#src/features/syntax/model/work-meter.ts';
 
 /**
  * What ends a nested script: the reserved words (`fi`, `done`, `}`) and operators (`)`, `;;`) its parent reads next.
@@ -129,14 +130,12 @@ export const isCloser = (token: Token, closers: Closers) => {
  * Records a failure at a span.
  */
 export const reportFailure = (parser: Parser, message: string, span: Span) => {
-  MutableRef.update(
+  MutableList.append(
     parser.lexer.failures,
-    Array.append(
-      SyntaxFailure.make({
-        message,
-        span,
-      }),
-    ),
+    SyntaxFailure.make({
+      message,
+      span,
+    }),
   );
 };
 
@@ -227,9 +226,12 @@ export const skipNewlines = (parser: Parser) => {
 };
 
 /**
- * The span from an offset to the end of the last token taken.
+ * The span from an offset to the end of the last token taken. Every node the parser makes stands in one, so it takes
+ * what making them costs.
  */
 export const spanSince = (parser: Parser, start: number) => {
+  spend(parser.lexer.meter, NODE_COST, 'parsing');
+
   return Span.make({
     end: Number.max(start, MutableRef.get(parser.lastEnd)),
     start,

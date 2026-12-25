@@ -1,0 +1,25 @@
+#pragma once
+
+/**
+ * What every stage material's custom HLSL may use for generative content: a hash, and the fade of a pattern too fine
+ * for the pixel.
+ */
+
+/**
+ * A hash of a lattice point, in [0, 1).
+ */
+float PerihelionHash(float2 Point)
+{
+	float3 Mixed = frac(Point.xyx * 0.1031);
+	Mixed += dot(Mixed, Mixed.yzx + 33.33);
+	return frac((Mixed.x + Mixed.y) * Mixed.z);
+}
+
+/**
+ * How much of a pattern survives when one pixel spans the given cycles of it: 1 for a sharp pattern, 0 for one the
+ * pixel averages away.
+ */
+float PerihelionResolved(float Cycles)
+{
+	return 1.0 - smoothstep(0.15, 0.64, Cycles);
+}

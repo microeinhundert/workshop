@@ -1,3 +1,4 @@
+import { filesBelow } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, String } from 'effect';
 
 /**
@@ -7,33 +8,19 @@ import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, String 
 export const BUILD_FILES_FILE = 'dist/files.txt';
 
 /**
- * The files below a folder, relative to it, in path order, the build's own list left out. An entry that vanishes while
- * the folder is read (a concurrent swap of `dist/`) is not a file.
+ * The files below a folder, relative to it, in path order, the build's own list left out. A file or a folder that
+ * vanishes while the folder is read (a concurrent swap of `dist/`) does not fail the read ({@link filesBelow}): the
+ * files it held are not there.
  */
-const filesBelow = Effect.fn('filesBelow')(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
+const builtFiles = Effect.fn('builtFiles')(function* (folder: string) {
   const path = yield* Path.Path;
+  const files = yield* filesBelow(folder);
 
-  const entries = yield* fileSystem.readDirectory(folder, {
-    recursive: true,
+  const built = Array.filter(files, (file) => {
+    return file !== path.basename(BUILD_FILES_FILE);
   });
 
-  const built = Array.filter(entries, (entry) => {
-    return entry !== path.basename(BUILD_FILES_FILE);
-  });
-
-  const files = yield* Effect.filter(
-    built,
-    Effect.fnUntraced(function* (entry) {
-      const found = yield* fileSystem.stat(path.join(folder, entry)).pipe(Effect.asSome, Effect.catchReason('PlatformError', 'NotFound', Function.constant(Effect.succeedNone)));
-
-      return Option.exists(found, (info) => {
-        return info.type === 'File';
-      });
-    }),
-  );
-
-  return Array.sort(files, Order.String);
+  return Array.sort(built, Order.String);
 });
 
 /**
@@ -44,7 +31,7 @@ const filesBelow = Effect.fn('filesBelow')(function* (folder: string) {
 export const writeBuildFiles = Effect.fn('writeBuildFiles')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const files = yield* filesBelow(folder);
+  const files = yield* builtFiles(folder);
 
   yield* fileSystem.writeFileString(path.join(folder, path.basename(BUILD_FILES_FILE)), pipe(files, Array.join('\n'), String.concat('\n')));
 });
@@ -110,7 +97,7 @@ export const buildFilesProblem = Effect.fn('buildFilesProblem')(function* (root:
     return Option.some(unlisted);
   }
 
-  const present = yield* filesBelow(path.join(root, 'dist'));
+  const present = yield* builtFiles(path.join(root, 'dist'));
 
   return pipe(
     departures(present, listed.value),

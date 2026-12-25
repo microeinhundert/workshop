@@ -25,9 +25,9 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
     title: 'New files',
   },
   {
-    guards: 'edited files left unformatted',
+    guards: 'edited files left unformatted, or edited past the Edit and Write tools',
     guide: 'policies/formatting',
-    policies: ['format-on-edit'],
+    policies: ['format-on-edit', 'shell-edits'],
     title: 'Formatting',
   },
   {

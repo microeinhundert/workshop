@@ -14,9 +14,20 @@ These add to the root [`AGENTS.md`](../../AGENTS.md). What a project's docs app 
 - **A remark plugin changes the syntax tree in place.** fumadocs writes a page's Markdown from its source and knows an embedded example or card by its node, so a plugin that returns a copy (`{ ...node, children }`) splices the text at the wrong places with no error from the build. `markdownLosses` is the check a project's tests run for it.
 - **React Router writes route typings** into `.react-router/types/` below a path made of the relative path to its `appDirectory`; with the app in the shell that path can land inside a project's `src/app/`, and React Router has no option to write them elsewhere. `removeLeakedTypings` removes them when a build ends and the root `.gitignore` hides them; a dev server leaves them until its next build, which is why a docs app's `tsconfig.json` excludes `src/app/**/+types`.
 - **The prerendered pages are laid out twice.** React Router writes them below `dist/client/<base>/<project>/`; `layOutForPages` copies them to `dist/pages/` and leaves out the `.data` files React Router writes beside the files of the resource routes.
-- **The record of a build's sources is read at the build's start.** `sourceRecordPlugin` (first in `docsSiteConfig`'s plugins, `buildStart` with `order: 'pre'`) hashes `content/` and `examples/` into `.react-router/sources.sha256` before any other plugin starts, once per build though the browser and the server build each start (the plugin instance, `sharedDuringBuild`, remembers its first start and overwrites a file a build that broke off left); the `buildEnd` of `docsRouterConfig` moves that file to `dist/sources.sha256` and fails when it is missing. Read at the end, a page edited while the build ran would be recorded as built. Loading the configuration reads nothing.
+- **The record of a build's sources is read at the build's start.** `sourceRecordPlugin` (first in `docsSiteConfig`'s plugins, `buildStart` with `order: 'pre'`) hashes the app's `content/`, `examples/` and `src/` and the shell's `src/` (without the `+types` folders a dev server leaves) into `.react-router/sources.sha256` before any other plugin starts, once per build though the browser and the server build each start (the plugin instance, `sharedDuringBuild`, remembers its first start and overwrites a file a build that broke off left); the `buildEnd` of `docsRouterConfig` moves that file to `dist/sources.sha256` and fails when it is missing. Read at the end, a page edited while the build ran would be recorded as built. Loading the configuration reads nothing.
 - **The fumadocs-mdx macro** reads `dir` and `async` of `defineDocs` from the source text and rejects a spread; the fixture shows the call.
 - **The pages are React**, so the package's lint exemptions are in `vite.config.ts`, each with its reason. `docsContributionConfig` owns a contribution's exemptions for `examples/`, `src/app/contribution.ts` and `react-router.config.ts`, and its test run (coverage, uncached modules, one worker, the `examples/` tests, a global setup that runs the project's `src/app/cli.ts` page generator before any suite).
+
+## The focus ring
+
+- `src/app/app.css` defines the one focus style of every page: a ring in the project's `--color-fd-ring`, outside what it marks by `--focus-offset`. A component writes no `focus-visible:outline-*` or `ring-*` of its own.
+- What fills a box that clips takes the class `focus-inset`; a control whose edge says something else, as a tab's rule does, puts `data-focus-part` on the child that carries the ring.
+- A component of fumadocs that clips its ring gets its rule in `app.css`, found by `keyboardFocusSuite`.
+- The ring is for the keyboard alone: `PointerMark` marks the document after a press of a pointer, since `:focus-visible` also matches what a script focuses at that press, as the tabs do.
+
+## Tables
+
+A table of three columns or more stands on a phone as a record per row: `app.css` stacks the cells, and `rehypeCellLabels` gives each the head of its column as its label, except the first and a column of sentences (`SENTENCE_HEADS`: add a head whose cells read without it). `phoneWidthSuite` fails on a table that is cut at a phone's or a laptop's width, so a project's stylesheet sets a column's least width only from `40rem` up.
 
 ## Tests
 

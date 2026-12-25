@@ -1,0 +1,54 @@
+{
+  "Command": {
+    "Fixtures": [
+      {
+        "Id": {},
+        "Group": {
+          "Group": "Apron"
+        },
+        "Index": {},
+        "Parameters": {
+          "Pan": {},
+          "Tilt": {},
+          "MoveSpeed": {},
+          "Dimmer": {
+            "Dimmer": 1
+          },
+          "Shutter": {},
+          "ShutterMode": {
+            "ShutterMode": "Strobe"
+          },
+          "StrobeRate": {
+            "StrobeRate": 10
+          },
+          "Cyan": {},
+          "Magenta": {},
+          "Yellow": {},
+          "Color": {},
+          "Cto": {},
+          "ColorWheel": {},
+          "Zoom": {},
+          "FocusDistance": {},
+          "Iris": {},
+          "LightFrost": {},
+          "HeavyFrost": {},
+          "RotatingGobo": {},
+          "RotatingGoboAngle": {},
+          "RotatingGoboSpeed": {},
+          "StaticGobo": {},
+          "StaticGoboSpeed": {},
+          "AnimationWheel": {},
+          "AnimationWheelSpeed": {},
+          "Prism": {},
+          "PrismAngle": {},
+          "PrismSpeed": {},
+          "Framing": [],
+          "FramingRotation": {}
+        }
+      }
+    ]
+  },
+  "ReturnValue": {
+    "bIsFlickerLimited": true
+  }
+}

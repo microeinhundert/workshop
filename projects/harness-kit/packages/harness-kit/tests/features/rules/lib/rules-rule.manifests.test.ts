@@ -4,7 +4,7 @@ import { Array, Deferred, Effect, FileSystem, Order, Path, pipe, PlatformError, 
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { DryRun } from '#src/shared/lib/dry-run.ts';
-import { filesBelow, gitRepository, optionsFor, rulesStart } from '#tests/helpers/rules-world.ts';
+import { fileTextsBelow, gitRepository, optionsFor, rulesStart } from '#tests/helpers/rules-world.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -62,7 +62,7 @@ const overtakenAt = Effect.fnUntraced(function* (folder: string, gate: Deferred.
  * the entry leaves it.
  */
 const unremovable = (fileSystem: FileSystem.FileSystem, ending: string): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     remove: (entry, options) => {
       if (pipe(entry, String.endsWith(ending))) {
@@ -77,7 +77,7 @@ const unremovable = (fileSystem: FileSystem.FileSystem, ending: string): FileSys
 
       return fileSystem.remove(entry, options);
     },
-  };
+  });
 };
 
 layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
@@ -120,7 +120,7 @@ layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
         entry: SECOND,
       }).pipe(Effect.provideService(FileSystem.FileSystem, overtaking));
 
-      const both = yield* filesBelow(target);
+      const both = yield* fileTextsBelow(target);
       const names = yield* fileSystem.readDirectory(target);
       const manifests = Array.filter(names, String.startsWith('.harness-rules.'));
 
@@ -150,7 +150,7 @@ layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
         entry: FIRST,
       });
 
-      const kept = yield* filesBelow(target);
+      const kept = yield* fileTextsBelow(target);
       const manifest = yield* fileSystem.readFileString(`${target}/.harness-rules.first.json`);
 
       assert.deepStrictEqual(kept, ['a.md: rule', 'foreign.md: another owner']);
@@ -177,9 +177,9 @@ layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
       yield* rulesStart(optionsFor(harness), session);
       yield* fileSystem.remove(`${harness}/rules/dropped.md`);
       yield* rulesStart(optionsFor(harness), session).pipe(Effect.provideService(FileSystem.FileSystem, unremovable(fileSystem, 'dropped.md')));
-      const interrupted = yield* filesBelow(target);
+      const interrupted = yield* fileTextsBelow(target);
       yield* rulesStart(optionsFor(harness), session);
-      const synced = yield* filesBelow(target);
+      const synced = yield* fileTextsBelow(target);
 
       assert.deepStrictEqual(interrupted, ['dropped.md: dropped', 'kept.md: kept']);
       assert.deepStrictEqual(synced, ['kept.md: kept']);
@@ -196,13 +196,13 @@ layer(SESSION_STATE_LAYER)('the manifests of the rules owners', (it) => {
 
       const cwd = yield* gitRepository();
       const target = yield* targetIn(cwd);
-      const before = yield* filesBelow(`${cwd}/.git/info`);
+      const before = yield* fileTextsBelow(`${cwd}/.git/info`);
 
       const context = yield* rulesStart(optionsFor(harness), {
         cwd,
       }).pipe(Effect.provideService(DryRun, true));
 
-      const after = yield* filesBelow(`${cwd}/.git/info`);
+      const after = yield* fileTextsBelow(`${cwd}/.git/info`);
       const written = yield* fileSystem.exists(target);
 
       assert.notInclude(context, 'git does not ignore');

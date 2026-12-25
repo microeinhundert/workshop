@@ -1,4 +1,5 @@
 {
+  "agent": "orchestrator",
   "hooks": {
     "SessionStart": [
       {
@@ -17,7 +18,7 @@
           {
             "command": "[ -f \"$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs\" ] || { echo \"harness-kit is not built, so its hooks do not run: install the dependencies with npm ci --prefix $CLAUDE_PROJECT_DIR.\"; exit 0; }; node --min-semi-space-size=16 \"$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs\" hook PostToolUse",
             "type": "command",
-            "timeout": 12
+            "timeout": 20
           }
         ],
         "matcher": "Bash|Edit|MultiEdit|NotebookEdit|Write"
@@ -74,6 +75,7 @@
       "Bash(git clean *)",
       "Bash(git stash drop*)",
       "Bash(git stash clear*)",
+      "Bash(git stash pop*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",

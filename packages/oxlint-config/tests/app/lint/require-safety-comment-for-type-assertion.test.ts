@@ -8,7 +8,8 @@ const ERROR = {
   messageId: 'missingSafetyComment',
 };
 
-ruleTester.run('house/require-safety-comment-for-type-assertion (custom markers)', requireSafetyCommentForTypeAssertion, {
+// The markers a package names itself.
+ruleTester.run('house/require-safety-comment-for-type-assertion', requireSafetyCommentForTypeAssertion, {
   invalid: [
     {
       code: '// SAFETY: This marker is not configured.\nconst value = input as User;',

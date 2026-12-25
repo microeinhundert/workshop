@@ -4,6 +4,33 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('house/no-effect-gen-wrapper', noEffectGenWrapper, {
   invalid: [
     {
+      code: "import { Command } from 'effect/cli'; const status = Command.make('status', { root }, ({ root }) => { return Effect.gen(function* () { yield* show(root); }); });",
+      errors: [
+        {
+          message: "This command handler only wraps `Effect.gen`, so the command opens no span. Write it as `Effect.fn('<name>Command')(function* (input) { … }, …pipeArguments)`, and bind any constants inside the generator.",
+        },
+      ],
+      name: 'a command handler with a block body',
+    },
+    {
+      code: "import { Command } from 'effect/cli'; const status = Command.make('status', { root }).pipe(Command.withHandler(({ root }) => Effect.gen(function* () { yield* show(root); })));",
+      errors: [
+        {
+          messageId: 'commandHandler',
+        },
+      ],
+      name: 'a command handler given after the command is made',
+    },
+    {
+      code: "import { Command } from 'effect/cli'; const status = Command.make('status', {}, () => Effect.gen(function* () { yield* show(); }).pipe(Effect.scoped));",
+      errors: [
+        {
+          messageId: 'commandHandler',
+        },
+      ],
+      name: 'a command handler whose effect is piped',
+    },
+    {
       code: "import { Effect as Fx } from 'effect'; const members = Fx.fn(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });",
       errors: [
         {
@@ -123,6 +150,18 @@ ruleTester.run('house/no-effect-gen-wrapper', noEffectGenWrapper, {
     },
   ],
   valid: [
+    {
+      code: "import { Command } from 'effect/cli'; const status = Command.make('status', { root }, Effect.fn('statusCommand')(function* ({ root }) { yield* show(root); }));",
+      name: 'a command handler written as Effect.fn',
+    },
+    {
+      code: "import { Command } from 'effect/cli'; const status = Command.make('status', { root }, ({ root }) => { return Effect.flatMap(load(root), show); });",
+      name: 'a command handler that wraps another effect',
+    },
+    {
+      code: "import { Command } from './command.ts'; const status = Command.make('status', {}, () => Effect.gen(function* () { yield* show(); }));",
+      name: 'a make of another module',
+    },
     'function get(ref) { const found = findRow(ref); const now = clock(); return Effect.gen(function* () { return yield* found; }).pipe(Effect.mapError(failure)); }',
     'const open = (index) => { const shown = at(index); return Effect.gen(function* () { yield* show(shown); }); };',
     'const worker = new Worker(() => Effect.gen(function* () { return yield* job; }));',

@@ -78,6 +78,7 @@ export const EXPLAINED_BUILT_INS: readonly ExplainedBuiltIn[] = [
     },
     starts: [],
   },
+  quiet('shell-edits'),
   quietWith('status-sync', {
     roles: [
       {

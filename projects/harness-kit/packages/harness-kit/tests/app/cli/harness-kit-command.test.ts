@@ -1,11 +1,12 @@
 import { assert, describe, layer } from '@effect/vitest';
-import { Duration, Effect, Function } from 'effect';
+import { Array, Duration, Effect, Function } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { CONFIGURED_SOURCE } from '#tests/helpers/harness-kit-program.ts';
 import { runHarnessKit, runHarnessKitFrom, runHarnessKitWith } from '#tests/helpers/harness-kit-run.ts';
+import { refusalsOf } from '#tests/helpers/refused-command-lines.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('Harness kit command', (it) => {
@@ -78,7 +79,7 @@ layer(SESSION_STATE_LAYER)('Harness kit command', (it) => {
       return Effect.gen(function* () {
         const failure = yield* Effect.flip(runHarnessKit(['hook', 'BeforeLunch'], hookPayload('PreToolUse')));
 
-        assert.strictEqual(failure._tag, 'ShowHelp');
+        assert.match(Array.join(refusalsOf(failure), '\n'), /^Invalid value for argument <event>: "BeforeLunch"\./u);
       });
     });
   });
@@ -87,7 +88,7 @@ layer(SESSION_STATE_LAYER)('Harness kit command', (it) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runHarnessKit([], hookPayload('PreToolUse')));
 
-      assert.strictEqual(failure._tag, 'ShowHelp');
+      assert.deepStrictEqual(refusalsOf(failure), []);
     });
   });
 
@@ -95,7 +96,7 @@ layer(SESSION_STATE_LAYER)('Harness kit command', (it) => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runHarnessKit(['unknown'], hookPayload('PreToolUse')));
 
-      assert.strictEqual(failure._tag, 'ShowHelp');
+      assert.deepStrictEqual(refusalsOf(failure), ['Unknown subcommand "unknown" for "harness-kit"']);
     });
   });
 });

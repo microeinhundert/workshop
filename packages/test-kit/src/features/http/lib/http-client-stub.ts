@@ -4,7 +4,7 @@ import { FetchHttpClient, HttpClient } from 'effect/http';
 /**
  * The `fetch` implementation a stubbed HTTP client sends through.
  */
-export type Fetcher = typeof globalThis.fetch;
+export type Fetcher = (typeof FetchHttpClient.Fetch)['Service'];
 
 /**
  * An HTTP client that sends every request through the given `fetch` stub instead of the network: Effect's fetch-based

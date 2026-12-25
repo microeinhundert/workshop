@@ -24,11 +24,6 @@ export interface ArrayStrictness {
    */
   readonly declarations: boolean;
   /**
-   * Whether a call of an `Array` function of `effect` (data-first, curried or as the last step of a pipe) or of
-   * `String.split` counts, except the functions that return a tuple.
-   */
-  readonly effectResults: boolean;
-  /**
    * Whether an array literal counts as an array itself. Off, a literal reads like a tuple (`const pair = [a, b]`), and
    * counts only as the receiver of a method that returns an array.
    */
@@ -41,13 +36,12 @@ export interface ArrayStrictness {
 }
 
 /**
- * Every local trace of an array counts: literals, annotated bindings, builders and methods on known arrays. For a rule
- * that reports on the array as such, such as comparing its `length`. Unknown receivers and `effect` results are not
- * arrays here.
+ * Every local trace of an array counts: literals, annotated bindings, builders, the results of `effect`'s `Array`
+ * functions and methods on known arrays. For a rule that reports on the array as such, such as comparing its `length`.
+ * Unknown receivers are not arrays here.
  */
 export const ARRAY_BY_LOCAL_EVIDENCE: ArrayStrictness = {
   declarations: true,
-  effectResults: false,
   literals: true,
   methodNames: false,
 };
@@ -59,7 +53,6 @@ export const ARRAY_BY_LOCAL_EVIDENCE: ArrayStrictness = {
  */
 export const ARRAY_BY_RESULT_TYPE: ArrayStrictness = {
   declarations: false,
-  effectResults: true,
   literals: false,
   methodNames: true,
 };
@@ -151,7 +144,7 @@ const NODE_ARRAY_PROPERTIES = HashSet.make('arguments', 'params');
 /**
  * Whether a type annotation denotes an array or tuple, possibly readonly or parenthesized.
  */
-const isArrayAnnotation = (type: ESTree.TSType): boolean => {
+export const isArrayAnnotation = (type: ESTree.TSType): boolean => {
   return Match.value(type).pipe(
     Match.discriminator('type')('TSArrayType', 'TSTupleType', Function.constTrue),
     Match.discriminator('type')('TSParenthesizedType', ({ typeAnnotation }) => {
@@ -255,7 +248,8 @@ const isArrayPipe = (references: References, call: ESTree.CallExpression): boole
 
 /**
  * Whether a call returns an array whatever its receiver: a global builder such as `Object.keys(…)`, a method such as
- * `split(…)`, and under the strictness that takes `effect` results, an `Array` function or a pipe ending in one.
+ * `split(…)`, an `Array` function of `effect` (data-first or curried, but for those that return no array) or a pipe
+ * ending in one.
  */
 const isArrayBuilderCall = (search: Search, call: ESTree.CallExpression): boolean => {
   return Boolean.some([
@@ -263,8 +257,8 @@ const isArrayBuilderCall = (search: Search, call: ESTree.CallExpression): boolea
     Option.exists(arrayMethodTarget(call.callee), ({ name }) => {
       return HashSet.has(ARRAY_PRODUCING_METHODS, name);
     }),
-    search.strictness.effectResults && isEffectArrayCall(search.effect, call),
-    search.strictness.effectResults && isArrayPipe(search.effect, call),
+    isEffectArrayCall(search.effect, call),
+    isArrayPipe(search.effect, call),
   ]);
 };
 

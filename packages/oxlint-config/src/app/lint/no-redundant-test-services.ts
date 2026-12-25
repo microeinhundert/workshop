@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { childNodes } from '../../shared/lib/child-nodes.ts';
+import { holdsNode } from '../../shared/lib/child-nodes.ts';
 import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
@@ -153,12 +153,9 @@ const HOSTLESS_FILES = ['.scene.test.ts', '.story.test.ts'];
  * Whether a node reads `TestHost.layer`, or holds a node that does.
  */
 const containsTestHost = (context: Context, effect: References, node: ESTree.Node): boolean => {
-  return (
-    isReferenceTo(effect, node, ['TestHost.layer']) ||
-    Array.some(childNodes(node, context.sourceCode.visitorKeys), (child) => {
-      return containsTestHost(context, effect, child);
-    })
-  );
+  return holdsNode(node, context.sourceCode.visitorKeys, (candidate) => {
+    return isReferenceTo(effect, candidate, ['TestHost.layer']);
+  });
 };
 
 /**

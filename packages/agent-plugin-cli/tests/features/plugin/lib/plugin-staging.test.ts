@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { filesBelow } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
@@ -37,22 +38,9 @@ const CLAUDE_NOISE = {
 /**
  * The files below a folder, relative to it and sorted.
  */
-const filesBelow = Effect.fnUntraced(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const entries = yield* fileSystem.readDirectory(root, {
-    recursive: true,
-  });
-
-  const files = yield* Effect.filter(entries, (entry) => {
-    return Effect.map(fileSystem.stat(path.join(root, entry)), (information) => {
-      return information.type === 'File';
-    });
-  });
-
-  return Array.sort(files, String.Order);
-});
+const sortedFilesBelow = (root: string) => {
+  return Effect.map(filesBelow(root), Array.sort(String.Order));
+};
 
 /**
  * What a staged example plugin holds.
@@ -78,7 +66,7 @@ layer(NodeServices.layer, {
       const out = path.join(parent, 'stage');
       const staged = yield* stagePlugin(root, out, CHATGPT);
 
-      const copied = yield* filesBelow(out);
+      const copied = yield* sortedFilesBelow(out);
 
       assert.deepStrictEqual(Array.sort(staged, String.Order), STAGED);
       assert.deepStrictEqual(copied, STAGED);
@@ -92,7 +80,7 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
       const staged = yield* stagePlugin(root, out, CHATGPT);
-      const copied = yield* filesBelow(out);
+      const copied = yield* sortedFilesBelow(out);
       const expected = ['mcp.json', 'plugin.json', 'skills/example/SKILL.md', 'skills/example/references/work.md'];
 
       assert.deepStrictEqual(Array.sort(staged, String.Order), expected);
@@ -242,7 +230,7 @@ layer(NodeServices.layer, {
       const path = yield* Path.Path;
       const out = path.join(parent, 'stage');
       const staged = yield* stagePlugin(root, out, CHATGPT);
-      const copied = yield* filesBelow(out);
+      const copied = yield* sortedFilesBelow(out);
 
       const expected = ['.claude-plugin/plugin.json', '.mcp.json', 'README.md', 'commands/hello.md', 'docs/guide.md', 'skills/example/SKILL.md', 'skills/example/references/work.md'];
 

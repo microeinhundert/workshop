@@ -7,7 +7,7 @@ import { unwrapSyntax } from './typed-wrappers.ts';
 /**
  * Whether a node names the `fileSystem` service: `fileSystem`, or a member `<owner>.fileSystem`.
  */
-const isFileSystemService = (node: ESTree.Node): boolean => {
+export const isFileSystemService = (node: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('Identifier', ({ name }) => {
       return name === 'fileSystem';

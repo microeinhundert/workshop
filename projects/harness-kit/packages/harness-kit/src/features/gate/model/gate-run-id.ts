@@ -1,7 +1,7 @@
+import { DigitsNumberSchema } from '@microeinhundert/effect-kit';
 import { Array, DateTime, pipe, Schema, String } from 'effect';
 
 import type { GateName } from '#src/features/gate/model/gate.ts';
-import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 import { PidSchema } from '#src/shared/model/pid.ts';
 
 /**

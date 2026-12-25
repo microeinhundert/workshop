@@ -1,0 +1,66 @@
+{
+  "name": "@microeinhundert/perihelion-stage",
+  "private": true,
+  "description": "The Perihelion stage as an Unreal Engine 5.9 C++ project (Nanite, Lumen with hardware ray tracing, Metal SM6 on Apple silicon, Remote Control), with a small command line that builds, generates, tests, opens, runs, captures and drives it over Remote Control, compares and films its captures, and lays out and lints its C++, its shaders and its comments.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "scripts": {
+    "comments": "node src/app/cli.ts comments",
+    "compare:images": "node src/app/cli.ts compare images",
+    "compare:reaches": "node src/app/cli.ts compare reaches",
+    "compare:sequence": "node src/app/cli.ts compare sequence",
+    "compare:shafts": "node src/app/cli.ts compare shafts",
+    "film": "node src/app/cli.ts film",
+    "fmt": "vp fmt && npm run -s fmt:source",
+    "fmt:check": "vp fmt --check && npm run -s fmt:source:check",
+    "fmt:source": "node src/app/cli.ts format",
+    "fmt:source:check": "node src/app/cli.ts format --check && npm run -s shaders && npm run -s comments -- Shaders && npm run -s comments",
+    "lint": "house-lint",
+    "profile:gpu": "node src/app/cli.ts profile gpu",
+    "shaders": "node src/app/cli.ts shaders",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "test:models": "vp test run --config model-checks.config.ts",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json",
+    "unreal:bench": "node src/app/cli.ts bench",
+    "unreal:build": "node src/app/cli.ts build",
+    "unreal:capture": "node src/app/cli.ts capture",
+    "unreal:editor": "node src/app/cli.ts editor",
+    "unreal:game": "node src/app/cli.ts game",
+    "unreal:generate": "node src/app/cli.ts generate",
+    "unreal:lint": "node src/app/cli.ts lint",
+    "unreal:mcp": "node src/app/cli.ts mcp",
+    "unreal:remote": "node src/app/cli.ts remote",
+    "unreal:test": "node src/app/cli.ts test"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/git": "*",
+    "@microeinhundert/kit-foundation": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/perihelion-remote-control": "*",
+    "@microeinhundert/workspaces": "*",
+    "@wasm-fmt/clang-format": "23.1.7",
+    "effect": "4.2.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.77.1",
+    "@effect/vitest": "4.2.1",
+    "@microeinhundert/test-kit": "*",
+    "@microeinhundert/typescript-config": "*",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

@@ -1,8 +1,9 @@
-import { Array, Effect, Function, Option, Path, Result, String } from 'effect';
+import { spend } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Effect, Function, HashMap, Option, Path, Result, String } from 'effect';
 import { CommandLine } from 'effect/process';
 
-import { ownFileAt } from '#src/features/worktree/lib/main-checkout-places.ts';
-import { type Checkouts, type MainCheckoutCommandsOptions, Reached } from '#src/features/worktree/model/main-checkout-commands.ts';
+import { ownFileAt, type Placing } from '#src/features/worktree/lib/main-checkout-places.ts';
+import { Reached } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { commandWith, worktreeFolder } from '#src/features/worktree/model/main-checkout-fix.ts';
 import { namedPath } from '#src/features/worktree/model/main-checkout-paths.ts';
 import type { ScreenedCommand, ScreenedLine } from '#src/shared/model/screened-commands.ts';
@@ -48,21 +49,32 @@ const namedPaths = (command: ScreenedCommand) => {
 };
 
 /**
- * The words of a command that name a path in the main checkout's own files.
+ * What reading a word of a command for a path costs beside the characters of the folder it may climb from, in the units
+ * of a line's meter.
  */
-const namingWords = Effect.fnUntraced(function* (command: ScreenedCommand, checkouts: Checkouts) {
+const WORD_COST = 32;
+
+/**
+ * The words of a command that name a path in the main checkout's own files; none once judging the line reached a bound.
+ */
+const namingWords = Effect.fnUntraced(function* (command: ScreenedCommand, placing: Placing) {
   const path = yield* Path.Path;
+  const folder = Option.getOrElse(command.cwd, Function.constant(''));
+
+  if (!spend(placing.meter, command.values.length * (WORD_COST + folder.length), 'judging')) {
+    return [];
+  }
 
   const owned = yield* Effect.forEach(
     namedPaths(command),
     ({ index, path: named, prefix }) => {
       return Effect.map(
-        ownFileAt(checkouts, named),
+        ownFileAt(placing, named),
         Option.map((real): Naming => {
           return {
             index,
             path: real,
-            word: String.concat(prefix, worktreeFolder(path, real, checkouts)),
+            word: String.concat(prefix, worktreeFolder(path, real, placing.checkouts)),
           };
         }),
       );
@@ -79,17 +91,14 @@ const namingWords = Effect.fnUntraced(function* (command: ScreenedCommand, check
  * The words of a command with each word that names a path in the main checkout replaced by the worktree's.
  */
 const wordsInWorktree = (command: ScreenedCommand, namings: readonly Naming[]) => {
-  return Array.map(command.words, (word, index) => {
-    const naming = Array.findFirst(namings, (candidate) => {
-      return candidate.index === index;
-    });
+  const replaced = HashMap.fromIterable(
+    Array.map(namings, ({ index, word }): readonly [number, string] => {
+      return [index, word];
+    }),
+  );
 
-    return Option.match(naming, {
-      onNone: Function.constant(word),
-      onSome: ({ word: replaced }) => {
-        return replaced;
-      },
-    });
+  return Array.map(command.words, (word, index) => {
+    return Option.getOrElse(HashMap.get(replaced, index), Function.constant(word));
   });
 };
 
@@ -97,9 +106,9 @@ const wordsInWorktree = (command: ScreenedCommand, namings: readonly Naming[]) =
  * The first command that names a path in the main checkout's own files, with the same command on the worktree's paths
  * as the fix.
  */
-const namingMainCheckout = Effect.fnUntraced(function* (commands: readonly ScreenedCommand[], checkouts: Checkouts) {
+const namingMainCheckout = Effect.fnUntraced(function* (commands: readonly ScreenedCommand[], placing: Placing) {
   const found = yield* Effect.findFirstFilter(commands, (command) => {
-    return Effect.map(namingWords(command, checkouts), (namings) => {
+    return Effect.map(namingWords(command, placing), (namings) => {
       if (!Array.isReadonlyArrayNonEmpty(namings)) {
         return Result.failVoid;
       }
@@ -125,16 +134,16 @@ const namingMainCheckout = Effect.fnUntraced(function* (commands: readonly Scree
 /**
  * The first file in the main checkout's own files a redirection of the line opens, with the worktree's file as the fix.
  */
-const openingMainCheckout = Effect.fnUntraced(function* (files: readonly string[], checkouts: Checkouts) {
+const openingMainCheckout = Effect.fnUntraced(function* (files: readonly string[], placing: Placing) {
   const path = yield* Path.Path;
 
   const found = yield* Effect.findFirstFilter(files, (file) => {
-    return Effect.map(ownFileAt(checkouts, file), Result.fromOption(Function.constVoid));
+    return Effect.map(ownFileAt(placing, file), Result.fromOption(Function.constVoid));
   });
 
   return Option.map(found, (real): Reaching => {
     return {
-      fix: `redirect to ${worktreeFolder(path, real, checkouts)} instead`,
+      fix: `redirect to ${worktreeFolder(path, real, placing.checkouts)} instead`,
       reached: Reached.Opens({
         path: real,
       }),
@@ -143,27 +152,15 @@ const openingMainCheckout = Effect.fnUntraced(function* (files: readonly string[
 });
 
 /**
- * What looking for paths in the main checkout reads: the checkouts, and whether the options refuse such a path.
+ * How the judged commands of a line reach the main checkout's own files by a path: the first that names one as an
+ * argument, else the first redirection that opens one.
  */
-interface PathsScope {
-  readonly checkouts: Checkouts;
-  readonly paths: MainCheckoutCommandsOptions['paths'];
-}
-
-/**
- * How the judged commands of a line reach the main checkout's own files by a path, with `paths: "refuse"`: the first
- * that names one as an argument, else the first redirection that opens one.
- */
-export const pathsReaching = Effect.fnUntraced(function* (line: ScreenedLine, judged: readonly ScreenedCommand[], { checkouts, paths }: PathsScope) {
-  if (paths !== 'refuse') {
-    return Option.none<Reaching>();
-  }
-
-  const named = yield* namingMainCheckout(judged, checkouts);
+export const pathsReaching = Effect.fnUntraced(function* (line: ScreenedLine, judged: readonly ScreenedCommand[], placing: Placing) {
+  const named = yield* namingMainCheckout(judged, placing);
 
   if (Option.isSome(named)) {
     return named;
   }
 
-  return yield* openingMainCheckout(line.files, checkouts);
+  return yield* openingMainCheckout(line.files, placing);
 });

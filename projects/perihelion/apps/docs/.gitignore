@@ -1,0 +1,7 @@
+dist/
+
+.react-router/
+
+# The reference pages the build generates from the stage's client and command line (`src/app/cli.ts`), in their own
+# sidebar tab.
+content/docs/reference/

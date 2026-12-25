@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect } from 'effect';
+import { printedText, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Effect } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { inGateStore, onlyRunFile } from '#tests/helpers/gate-runs.ts';
@@ -16,7 +16,7 @@ const refusal = Effect.fn('refusal')(function* (args: readonly string[]) {
   const errors = yield* TestConsole.errorLines;
 
   return {
-    errors: Array.join(Array.map(errors, String), '\n'),
+    errors: printedText(errors),
     tag: failure._tag,
   };
 });

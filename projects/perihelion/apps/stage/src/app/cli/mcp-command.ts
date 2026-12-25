@@ -1,0 +1,96 @@
+import { Console, Effect, Option, Schema } from 'effect';
+import { Command, Flag, Primitive } from 'effect/cli';
+
+import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
+import { runEngine } from '#src/shared/api/engine-process.ts';
+import { readMcpRecord } from '#src/shared/api/mcp-record.ts';
+import { StageProject } from '#src/shared/api/stage-project.ts';
+import { locateEngine } from '#src/shared/api/unreal-install.ts';
+import { mcpListRun, mcpWaitRun } from '#src/shared/model/engine-runs.ts';
+import { McpArguments, type McpCall } from '#src/shared/model/mcp-call.ts';
+import type { StageLayout } from '#src/shared/model/stage-layout.ts';
+import type { UnrealEngine } from '#src/shared/model/unreal-engine.ts';
+
+/**
+ * Encodes call arguments again as the compact JSON text the client is given.
+ */
+const encodeArguments = Schema.encodeEffect(McpArguments);
+
+/**
+ * The flags of `mcp`.
+ */
+interface McpFlags {
+  readonly json: typeof McpArguments.Type;
+  readonly tool: Option.Option<string>;
+}
+
+/**
+ * Prints what a call answered, one line per item, from the record the client wrote.
+ */
+const printCallAnswer = Effect.fn('printCallAnswer')(function* (stage: StageLayout) {
+  const record = yield* readMcpRecord(stage.mcpRecord);
+
+  yield* Effect.forEach(
+    record.call.content,
+    (line) => {
+      return Console.log(line);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * Lists the editor's tools and calls one, then prints what the call answered, also where the call failed: the client
+ * itself prints only whether it passed.
+ */
+const callTool = Effect.fn('callTool')(function* (engine: UnrealEngine, stage: StageLayout, call: McpCall) {
+  yield* clearEngineOutput(stage.mcpRecord);
+
+  // The run's own failure is the verdict; what the failed call answered is printed where the client recorded it.
+  yield* runEngine(mcpListRun(engine, stage, Option.some(call))).pipe(
+    Effect.tapError(() => {
+      return Effect.ignore(printCallAnswer(stage));
+    }),
+  );
+
+  yield* printCallAnswer(stage);
+});
+
+/**
+ * Waits for the editor's MCP server, then lists its tools and, where a tool is named, calls it.
+ */
+const mcp = Effect.fn('mcp')(function* ({ json, tool }: McpFlags) {
+  const engine = yield* locateEngine;
+  const stageProject = yield* StageProject;
+
+  yield* runEngine(mcpWaitRun(engine, stageProject));
+
+  if (Option.isNone(tool)) {
+    yield* runEngine(mcpListRun(engine, stageProject, Option.none()));
+
+    return;
+  }
+
+  const encoded = yield* encodeArguments(json);
+
+  yield* callTool(engine, stageProject, {
+    arguments: encoded,
+    tool: tool.value,
+  });
+});
+
+/**
+ * `mcp`: waits for the editor's MCP server, lists its tools and, where asked, calls one and prints its answer.
+ */
+export const mcpCommand = Command.make(
+  'mcp',
+  {
+    json: schemaFlag(Primitive.String, 'arguments', McpArguments).pipe(Flag.withDefault({}), Flag.withMetavar('JSON'), Flag.withDescription("The call's arguments, as a JSON object")),
+    tool: Flag.String('call').pipe(Flag.optional, Flag.withDescription('A tool to call once the tools are listed, such as list_toolsets')),
+  },
+  mcp,
+).pipe(Command.withDescription("Wait for the MCP server of the editor `npm run unreal:editor` opened, list its tools and, with --call, call one and print its answer, with the engine's MCP client"));

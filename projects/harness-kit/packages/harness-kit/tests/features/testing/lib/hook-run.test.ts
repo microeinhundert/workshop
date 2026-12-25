@@ -61,12 +61,12 @@ const TRACKER_REFUSED: Policy = {
   failMode: 'open',
   id: PolicyIdSchema.make('issue-status'),
   run: Function.constant(
-    Effect.fail(
-      ExternalRefused.make({
+    Effect.failSync(() => {
+      return ExternalRefused.make({
         ...callFailureFields('jira', 'issue_get', 'the token has expired'),
         kind: 'auth',
-      }),
-    ),
+      });
+    }),
   ),
   timeout: Duration.seconds(1),
 };

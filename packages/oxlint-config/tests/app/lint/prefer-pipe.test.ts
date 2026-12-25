@@ -150,7 +150,7 @@ ruleTester.run('house/prefer-pipe', preferPipe, {
     "import { Option, pipe } from 'effect';\nOption.getOrElse(f, pipe(xs, Array.head));",
     "import { Array, pipe } from 'effect';\nArray.sort(order)(pipe(xs, Array.map(id)));",
     "import { Option, pipe } from 'effect';\nOption.getOrElse(pipe(xs, Array.head));",
-    "import { Option } from 'effect';\nOption.getOrElse(pipe(xs, Array.head), f);",
+    "import { Option } from 'effect';\nimport { pipe } from 'lodash';\nOption.getOrElse(pipe(xs, head), f);",
     "import { Option, pipe } from 'lodash';\nOption.getOrElse(pipe(xs, head), f);",
     "import { Effect, pipe } from 'effect';\nEffect.succeed(pipe(xs, Array.head));",
     "import { Effect } from 'effect';\nEffect.zip(other.pipe(Effect.map(f)), { concurrent: true });",

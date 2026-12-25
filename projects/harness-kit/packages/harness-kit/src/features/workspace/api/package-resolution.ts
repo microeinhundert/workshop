@@ -25,10 +25,8 @@ export const resolvedPackageDirectory = Effect.fn('resolvedPackageDirectory')(fu
   const path = yield* Path.Path;
 
   const installed = yield* Effect.findFirst(
-    Array.flatMap(searchedDirectories(path, directory), (searched) => {
-      return Array.map(moduleFolders, (folder) => {
-        return path.join(searched, folder, name);
-      });
+    Array.cartesianWith(searchedDirectories(path, directory), moduleFolders, (searched, folder) => {
+      return path.join(searched, folder, name);
     }),
     (candidate) => {
       return fileSystem.exists(candidate);

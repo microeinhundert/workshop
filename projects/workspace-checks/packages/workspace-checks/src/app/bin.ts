@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { enableCompileCache } from '@microeinhundert/kit-foundation/compile-cache';
+import { loadFailureText } from '@microeinhundert/kit-foundation/load-failure';
 import { unsupportedEnvironment } from '@microeinhundert/kit-foundation/supported-environment';
 
 import { SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
@@ -7,13 +8,12 @@ import { SUPPORTED_ENVIRONMENT } from '#src/app/supported-environment.ts';
 /**
  * The bin `workspace-checks`. It first checks that workspace-checks runs on this platform and Node version (macOS or
  * Linux, Node 26 or newer, as the manifest's `os` and `engines.node` say) and, where it does not, says what it needs
- * and what it found before it loads anything else: of the three modules it imports statically, `compile-cache` and
- * `supported-environment` of kit-foundation import nothing and workspace-checks' own `supported-environment` imports
- * only a type of the latter, which is erased, so an old Node neither fails to link the bin nor parses the bundle. It
- * then turns on Node's compile cache, so a warm run reuses the
- * compiled bundle and the type-stripped `workspace-checks.config.ts`, and only then loads the command line
- * (`src/app/cli.ts`), dynamically and without a top-level `await`, which would turn off the build's chunk
- * optimizations.
+ * and what it found before it loads anything else: of the four modules it imports statically, `compile-cache`,
+ * `load-failure` and `supported-environment` of kit-foundation import nothing and workspace-checks' own
+ * `supported-environment` imports only a type of the last, which is erased, so an old Node neither fails to link the
+ * bin nor parses the bundle. It then turns on Node's compile cache, so a warm run reuses the compiled bundle and the
+ * type-stripped `workspace-checks.config.ts`, and only then loads the command line (`src/app/cli.ts`), dynamically and
+ * without a top-level `await`, which would turn off the build's chunk optimizations.
  */
 const refusal = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, globalThis.process.platform, globalThis.process.versions.node);
 
@@ -22,7 +22,7 @@ const refusal = unsupportedEnvironment(SUPPORTED_ENVIRONMENT, globalThis.process
  * failure that is not Violations does, rather than with Node's 1 for an unhandled rejection, which reads as Violations.
  */
 const reportUnloadable = (cause: unknown): void => {
-  globalThis.process.stderr.write(`workspace-checks could not load its command line: ${globalThis.String(cause)}\nFix: Run \`npm run build -w @microeinhundert/workspace-checks\` and run the command again.\n`);
+  globalThis.process.stderr.write(`workspace-checks could not load its command line: ${loadFailureText(cause)}\nFix: Run \`npm run build -w @microeinhundert/workspace-checks\` and run the command again.\n`);
   globalThis.process.exitCode = 2;
 };
 

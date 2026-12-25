@@ -49,12 +49,6 @@
       "description": "Runs nothing: its hash covers the package's files and, through ^transit, those of its workspace dependencies. Tasks depend on ^transit to rerun when a dependency's source changes while still running in parallel with that dependency's tasks.",
       "dependsOn": ["^transit"]
     },
-    "css:types": {
-      "description": "Generates the git-ignored class-name typings of the package's CSS modules, after those of its workspace dependencies.",
-      "dependsOn": ["^css:types"],
-      "inputs": ["src/**/*.module.css"],
-      "outputs": ["src/**/*.module.css.d.ts"]
-    },
     "build": {
       "description": "Builds the package for release.",
       "dependsOn": ["^transit"],

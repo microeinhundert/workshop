@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { assertTrue } from '@effect/vitest/utils';
 import { withEnvironment } from '@microeinhundert/test-kit';
 import { Effect, Result, Schema } from 'effect';
 
@@ -87,14 +88,13 @@ layer(SESSION_STATE_LAYER)('tracker-fields fix texts', (it) => {
       ),
     );
 
-    assert.isTrue(
-      Result.isFailure(
-        decode({
-          hints: {
-            owner: 'assign {nobody}',
-          },
-        }),
-      ),
-    );
+    const refused = decode({
+      hints: {
+        owner: 'assign {nobody}',
+      },
+    });
+
+    assertTrue(Result.isFailure(refused));
+    assert.include(refused.failure.message, 'names nobody, which the check does not fill');
   });
 });

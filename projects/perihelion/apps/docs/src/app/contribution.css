@@ -1,0 +1,93 @@
+/**
+ * Tailwind scans the docs app's sources for the class names its components use, beside the shell's.
+ */
+@source '../';
+
+/**
+ * The site's look: a dark hall with the show's magenta for links, the active page, steps and buttons, and its cool
+ * daylight counterpart. Each text colour keeps at least 4.5:1 against the background it sits on (WCAG AA), in light and
+ * in dark.
+ */
+@theme {
+  --color-fd-background: hsl(234, 30%, 98.5%);
+  --color-fd-card: hsl(234, 30%, 96%);
+  --color-fd-muted: hsl(234, 26%, 94.5%);
+  --color-fd-muted-foreground: hsl(236, 12%, 36%);
+  --color-fd-border: hsla(236, 22%, 55%, 26%);
+  --color-fd-primary: hsl(336, 82%, 37%);
+  --color-fd-primary-foreground: hsl(0, 0%, 100%);
+  --color-fd-secondary: hsl(234, 28%, 92.5%);
+  --color-fd-accent: hsla(336, 82%, 45%, 9%);
+  --color-fd-accent-foreground: hsl(336, 82%, 30%);
+  --color-fd-ring: hsl(336, 82%, 42%);
+}
+
+.dark {
+  --color-fd-background: hsl(232, 30%, 4.5%);
+  --color-fd-foreground: hsl(232, 24%, 95%);
+  --color-fd-card: hsl(232, 24%, 7.5%);
+  --color-fd-muted: hsl(232, 22%, 10%);
+  --color-fd-muted-foreground: hsl(232, 14%, 72%);
+  --color-fd-border: hsla(232, 40%, 72%, 15%);
+  --color-fd-popover: hsl(232, 24%, 8.5%);
+  --color-fd-primary: hsl(336, 100%, 71%);
+  --color-fd-primary-foreground: hsl(336, 60%, 8%);
+  --color-fd-secondary: hsl(232, 22%, 12.5%);
+  --color-fd-accent: hsla(336, 100%, 65%, 13%);
+  --color-fd-accent-foreground: hsl(336, 100%, 84%);
+  --color-fd-ring: hsl(336, 100%, 71%);
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: hsl(232, 22%, 10%);
+  --color-fd-secondary: hsl(232, 22%, 12.5%);
+}
+
+/**
+ * Selected text in the show's magenta, light enough to read on in both themes.
+ */
+::selection {
+  background: hsla(336, 100%, 65%, 28%);
+}
+
+/**
+ * The first look at the stage: the picture of the opening comes up as a dimmer does. A visitor who asks for less motion
+ * gets it at once.
+ */
+.opening-picture {
+  animation: opening-picture 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes opening-picture {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-picture {
+    animation: none;
+  }
+}
+
+/**
+ * The reference's tables: a field's name never breaks, and what it takes keeps a readable width. On a phone the shell
+ * sets each row as a record of its own.
+ */
+@media (width >= 40rem) {
+  .prose td:first-child > code:only-child {
+    white-space: nowrap;
+  }
+
+  .prose :is(th, td):nth-child(2) {
+    min-width: 9.5rem;
+  }
+
+  .prose :is(th, td):nth-child(3) {
+    min-width: 5.5rem;
+  }
+
+  .prose :is(th, td):last-child {
+    min-width: 13rem;
+  }
+}

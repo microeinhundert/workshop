@@ -46,8 +46,8 @@ const streamOf = (text: string) => {
 
 /**
  * A spawner whose every process writes the given output to standard output and standard error alike and ends as the
- * given exit says; each spawn first runs `spawned`. Where a process cannot be observed ending (`unobservedExit`) or
- * never ends (`lastingExit`), this is the way to script it.
+ * given exit says; each spawn first runs `spawned`. Where a process never ends (`lastingExit`) or ends in a way
+ * no spawner here has, this is the way to script it.
  */
 export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Array, PlatformError.PlatformError> = Stream.empty, spawned: Effect.Effect<unknown> = Effect.void) => {
   return ChildProcessSpawner.make(() => {
@@ -72,18 +72,46 @@ export const standInSpawner = (exit: StandInExit, output: Stream.Stream<Uint8Arr
 export const hangingSpawner = standInSpawner(lastingExit(Effect.never), Stream.never);
 
 /**
+ * A spawn that cannot start a program: it fails as Node's does for a program that is not there, before anything runs.
+ */
+const notStarted = Effect.failSync(() => {
+  return PlatformError.systemError({
+    _tag: 'NotFound',
+    method: 'spawn',
+    module: 'ChildProcess',
+  });
+});
+
+/**
  * A spawner that cannot start a process: its spawn fails as Node's does for a program that is not there, before
  * anything runs.
  */
-export const unspawnableSpawner = ChildProcessSpawner.make(() => {
-  return Effect.fail(
-    PlatformError.systemError({
-      _tag: 'NotFound',
-      method: 'spawn',
-      module: 'ChildProcess',
-    }),
-  );
+export const unspawnableSpawner = ChildProcessSpawner.make(Function.constant(notStarted));
+
+/**
+ * A look at the exit of a process the platform lost.
+ */
+const lostChild = Effect.failSync(() => {
+  return PlatformError.systemError({
+    _tag: 'Unknown',
+    description: 'the child was lost',
+    method: 'exitCode',
+    module: 'ChildProcess',
+  });
 });
+
+/**
+ * The exit of a process the platform lost: it started, but neither its exit code nor its exit status can be observed.
+ */
+const LOST_EXIT: StandInExit = {
+  exitCode: lostChild,
+  exitStatus: lostChild,
+};
+
+/**
+ * A spawner whose processes start, but whose exit is never observed, as where the platform loses the child.
+ */
+export const lostSpawner = standInSpawner(LOST_EXIT);
 
 /**
  * Wraps the spawner in the context of an effect so that `sh` cannot be started, as where no shell is on the path: every
@@ -133,7 +161,7 @@ export const recordingSpawner = Effect.gen(function* () {
   const recording = ChildProcessSpawner.make((command) => {
     const line = Match.value(command).pipe(
       Match.tag('StandardCommand', (standard) => {
-        return Array.join(Array.map([standard.command, ...standard.args], globalThis.String), ' ');
+        return Array.join(Array.map([standard.command, ...standard.args], String.String), ' ');
       }),
       Match.orElse((other) => {
         return other._tag;
@@ -158,12 +186,12 @@ export const recordingStandIn = recordingSpawner.pipe(Effect.provideService(Chil
 
 /**
  * A process a scripted spawner started: its command line as one string (`npm stage publish …`), the folder it ran in,
- * the variables it was given,
- * the clock's time it started at (in milliseconds) and whether it shared the terminal (`stdin`, `stdout` and `stderr`
+ * the variables it was given, the reading of the monotonic clock (`Clock.monotonicTimeNanos`) it started at, which only
+ * another process's reading compares with, and whether it shared the terminal (`stdin`, `stdout` and `stderr`
  * inherited).
  */
 export interface StartedProcess {
-  readonly at: number;
+  readonly at: bigint;
   readonly cwd: Option.Option<string>;
   /**
    * The variables the command set for the process, `undefined` for one it removes, and whether they extend the
@@ -173,20 +201,27 @@ export interface StartedProcess {
     readonly extends: boolean;
     readonly variables: { readonly [Name in string]: Redacted.Redacted | string | undefined };
   };
+  /**
+   * The grace the command gives the process to end once stopped before it is killed (its `forceKillAfter` option),
+   * `undefined` where it sets none, and for a pipeline.
+   */
+  readonly forceKillAfter: Duration.Input | undefined;
   readonly inheritsTerminal: boolean;
   readonly line: string;
 }
 
 /**
- * How a scripted process ends: its exit code and what it wrote; a signal ends it where one is given, and one that hangs
- * never ends.
+ * How a scripted process ends: its exit code and what it wrote; a signal ends it where one is given, one that hangs
+ * never ends, one that is lost starts but its exit is never observed, and one that cannot be started fails its spawn.
  */
 export interface ProcessAnswer {
   readonly exitCode: number;
   readonly hangs?: boolean;
+  readonly lost?: boolean;
   readonly signal?: ChildProcess.Signal;
   readonly stderr: string;
   readonly stdout: string;
+  readonly unstartable?: boolean;
 }
 
 /**
@@ -212,6 +247,26 @@ export const HANGING: ProcessAnswer = {
 };
 
 /**
+ * A process the platform loses: it starts, but its exit is never observed.
+ */
+export const LOST: ProcessAnswer = {
+  exitCode: 0,
+  lost: true,
+  stderr: '',
+  stdout: '',
+};
+
+/**
+ * A process that cannot be started: its spawn fails as Node's does for a program that is not there.
+ */
+export const UNSTARTABLE: ProcessAnswer = {
+  exitCode: 0,
+  stderr: '',
+  stdout: '',
+  unstartable: true,
+};
+
+/**
  * A process that succeeds, printing the given text.
  */
 export const printing = (stdout: string): ProcessAnswer => {
@@ -234,10 +289,27 @@ export const failing = (stderr: string): ProcessAnswer => {
 };
 
 /**
+ * What a pipeline started at a time: it has no command line, folder, environment or grace of its own.
+ */
+const startedPipeline = (at: bigint): StartedProcess => {
+  return {
+    at,
+    cwd: Option.none(),
+    env: {
+      extends: false,
+      variables: {},
+    },
+    forceKillAfter: undefined,
+    inheritsTerminal: false,
+    line: '',
+  };
+};
+
+/**
  * What a command started at a time: its command line, none for a pipeline, the folder it ran in and whether it shares
  * the terminal.
  */
-const startedOf = (command: ChildProcess.Command, at: number): StartedProcess => {
+const startedOf = (command: ChildProcess.Command, at: bigint): StartedProcess => {
   return Match.value(command).pipe(
     Match.tag('StandardCommand', (standard): StartedProcess => {
       const cwd: unknown = standard.options.cwd;
@@ -249,32 +321,26 @@ const startedOf = (command: ChildProcess.Command, at: number): StartedProcess =>
           extends: standard.options.extendEnv === true,
           variables: standard.options.env ?? {},
         },
+        forceKillAfter: standard.options.forceKillAfter,
         inheritsTerminal: standard.options.stdin === 'inherit' && standard.options.stdout === 'inherit' && standard.options.stderr === 'inherit',
-        line: Array.join(Array.map([standard.command, ...standard.args], globalThis.String), ' '),
+        line: Array.join(Array.map([standard.command, ...standard.args], String.String), ' '),
       };
     }),
-    Match.orElse(
-      Function.constant<StartedProcess>({
-        at,
-        cwd: Option.none(),
-        env: {
-          extends: false,
-          variables: {},
-        },
-        inheritsTerminal: false,
-        line: '',
-      }),
-    ),
+    Match.orElse(Function.constant(startedPipeline(at))),
   );
 };
 
 /**
- * How a scripted process ends, as a stand-in exit: never where it hangs, by its signal where one ends it, else with its
- * exit code.
+ * How a scripted process ends, as a stand-in exit: never where it hangs, unobserved where it is lost, by its signal
+ * where one ends it, else with its exit code.
  */
 const exitOf = (answer: ProcessAnswer): StandInExit => {
   if (answer.hangs === true) {
     return lastingExit(Effect.never);
+  }
+
+  if (answer.lost === true) {
+    return LOST_EXIT;
   }
 
   if (Predicate.isUndefined(answer.signal)) {
@@ -295,7 +361,7 @@ const endedHandle = (answer: ProcessAnswer) => {
       stderr: streamOf(answer.stderr),
       stdout: streamOf(answer.stdout),
     },
-    answer.hangs === true,
+    answer.hangs === true || answer.lost === true,
   );
 };
 
@@ -306,12 +372,18 @@ const endedHandle = (answer: ProcessAnswer) => {
 export const scriptedSpawner = (started: Ref.Ref<readonly StartedProcess[]>, answer: (line: string) => ProcessAnswer) => {
   return ChildProcessSpawner.make(
     Effect.fnUntraced(function* (command) {
-      const at = yield* Clock.currentTimeMillis;
+      const at = yield* Clock.monotonicTimeNanos;
       const process = startedOf(command, at);
 
       yield* Ref.update(started, Array.append(process));
 
-      return endedHandle(answer(process.line));
+      const scripted = answer(process.line);
+
+      if (scripted.unstartable === true) {
+        return yield* notStarted;
+      }
+
+      return endedHandle(scripted);
     }),
   );
 };

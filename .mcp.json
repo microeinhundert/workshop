@@ -7,6 +7,7 @@
       "command": "sh"
     },
     "effect-docs": { "args": ["-y", "effect-mcp@0.1.16"], "command": "npx" },
-    "openai-docs": { "type": "http", "url": "https://developers.openai.com/mcp" }
+    "openai-docs": { "type": "http", "url": "https://developers.openai.com/mcp" },
+    "unreal-editor": { "type": "http", "url": "http://127.0.0.1:8111/mcp" }
   }
 }

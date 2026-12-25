@@ -1,0 +1,47 @@
+---
+title: Check the API version
+description: Ask the Stage which version of its API it speaks before you send anything else.
+---
+
+The Stage and your program may be from different days. The API version tells you whether they still understand each other, so ask for it first.
+
+## Ask for it
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/get-api.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- get-api
+```
+
+</Tab>
+</Tabs>
+
+<include meta='title="200"'>../../../../examples/answers/get-api.json</include>
+
+## Go on only with the one you were built for
+
+`Version` goes up with every change a client would see: a function, a field, a range or a value added, removed or renamed. So a higher number does not mean "yours and more". Compare for equality, and stop where it differs.
+
+The client and the command line do this for you. They ask once and send nothing to a Stage of another version.
+
+## When the versions differ
+
+Bring both to one checkout, then build and restart the Stage:
+
+```sh
+npm run unreal:build --workspace=@microeinhundert/perihelion-stage
+npm run unreal:game --workspace=@microeinhundert/perihelion-stage
+```
+
+Over HTTP nothing tells you that the Stage was restarted in another version. Ask again when you connect again.
+
+## Related
+
+- [GetApi in the API reference](/docs/reference/get-api)
+- [Troubleshooting](/docs/troubleshooting)

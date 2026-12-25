@@ -1,0 +1,61 @@
+#pragma once
+
+#include "/Project/Perihelion/ShowState.ush"
+
+/**
+ * The content of the stage's smaller light sources: the edge lights, the spine's lenses, and the canopy, as linear
+ * colour relative to each one's full brightness, which its material scales to nits. Points are in the stage plan's
+ * metres: across from the centre line, up from the deck and toward the audience.
+ */
+
+/**
+ * An edge light: half-metre segments pulsing out from the centre line in the act's key colour.
+ */
+float3 StageEdgeLight(float3 Point, FPerihelionShow Show)
+{
+	const float Segment = frac(Point.x / 0.5);
+	const float Gap = smoothstep(0.0, 0.06, Segment) * smoothstep(1.0, 0.94, Segment);
+	const float Wave = 0.5 + 0.5 * cos(Show.Beat * PI * 0.25 - abs(Point.x) * 0.44);
+
+	return Show.Primary * Gap * (0.25 + 0.75 * Wave * Wave) * 0.88;
+}
+
+/**
+ * The spine: lenses every 12 cm toward the audience, a dark joint every 2 m, and a chase running toward the audience on
+ * the beat.
+ */
+float3 StageSpineLed(float3 Point, FPerihelionShow Show)
+{
+	const float Lens = smoothstep(0.5, 0.2, abs(frac(Point.z / 0.12) - 0.5));
+	const float Joint = smoothstep(0.0, 0.04, abs(frac(Point.z / 2.0 + 0.5) - 0.5) * 2.0);
+	const float Chase = 0.5 + 0.5 * cos(Point.z * 0.35 - Show.Beat * PI * 0.25 - abs(Point.x) * 0.25);
+
+	return lerp(Show.Secondary, Show.Primary, Chase) * Lens * Joint * (0.2 + 0.8 * pow(Chase, 4.0));
+}
+
+/**
+ * An act's canopy over the hall: dim and rising toward the back, and lit in the act's own tint in the last two acts.
+ */
+float3 StageCanopyOfAct(int Act, float3 Point, FPerihelionShow Show)
+{
+	if (Act == 4)
+	{
+		return float3(0.38, 0.23, 0.96) * 2.4;
+	}
+
+	if (Act == 5)
+	{
+		return float3(1.0, 0.28, 0.73) * 2.4;
+	}
+
+	return lerp(Show.Secondary, Show.Primary, 0.5) * lerp(0.05, 0.4, saturate((Point.z - 30.0) / 35.0));
+}
+
+/**
+ * The canopy's colour and level over the hall, crossing into the next act's over an act's last bar.
+ */
+float3 StageCanopy(float3 Point, FPerihelionShow Show)
+{
+	const int Act = int(round(Show.Act));
+	return lerp(StageCanopyOfAct(Act, Point, Show), StageCanopyOfAct((Act + 1) % 6, Point, Show), Show.ActCross);
+}

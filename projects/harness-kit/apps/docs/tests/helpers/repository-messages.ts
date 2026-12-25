@@ -23,17 +23,20 @@ type RepositoryFiles = { readonly [File in string]: string };
 
 /**
  * A step of a session in the page's repository: a hook event and the call's fields beyond the session's own, for the
- * repository's folder.
+ * repository's folder, and the files the step writes before its hook runs, as the command of a Bash call does between
+ * its `PreToolUse` and its `PostToolUse`.
  */
 export interface HookStep {
   readonly event: 'PostToolUse' | 'PreToolUse' | 'Stop';
   readonly fields: (folder: string) => HookFields;
+  readonly writes?: RepositoryFiles;
 }
 
 /**
  * A message that needs a real repository: the pages that quote it and its configuration, the folder they name as the
- * project, the branch the repository holds with the subjects of the commits on it and its files, the hook calls of the
- * session, and what the agent reads after the last one, as the page quotes it.
+ * project, the branch the repository holds with the subjects of the commits on it, the files a last commit tracks and
+ * the files left uncommitted, the hook calls of the session, and what the agent reads after the last one, as the page
+ * quotes it.
  */
 export interface RepositoryMessage {
   readonly branch: string;
@@ -44,6 +47,7 @@ export interface RepositoryMessage {
   readonly project: string;
   readonly steps: readonly HookStep[];
   readonly text: string;
+  readonly tracked?: RepositoryFiles;
 }
 
 /**
@@ -216,13 +220,28 @@ const writeFiles = Effect.fn('writeFiles')(function* (folder: string, files: Rep
 });
 
 /**
- * The message's repository, in a temporary folder: its branch, with its commits, and its files.
+ * Commits the given files in the folder, when there are any.
+ */
+const commitTracked = Effect.fn('commitTracked')(function* (folder: string, tracked: RepositoryFiles) {
+  if (Record.isEmptyRecord(tracked)) {
+    return;
+  }
+
+  yield* writeFiles(folder, tracked);
+  yield* gitIn(folder, ['add', '--all']);
+  yield* gitIn(folder, ['commit', '--quiet', '--message', 'Add the tracked files']);
+});
+
+/**
+ * The message's repository, in a temporary folder: its branch, with its commits and the commit of its tracked files,
+ * and its files.
  */
 const messageRepository = Effect.fn('messageRepository')(function* (message: RepositoryMessage) {
   const fileSystem = yield* FileSystem.FileSystem;
   const folder = yield* fileSystem.makeTempDirectoryScoped();
 
   yield* initRepository(folder, message.branch, message.commits ?? []);
+  yield* commitTracked(folder, message.tracked ?? {});
   yield* writeFiles(folder, message.files);
 
   return yield* fileSystem.realPath(folder);
@@ -299,6 +318,9 @@ const unquotingPages = Effect.fn('unquotingPages')(function* (message: Repositor
 
       return !pipe(pageText, String.includes(message.text));
     }),
+    {
+      concurrency: 1,
+    },
   );
 });
 
@@ -311,9 +333,11 @@ const messageProblems = Effect.fn('messageProblems')(function* (message: Reposit
 
   const written = yield* Effect.forEach(
     message.steps,
-    (step) => {
-      return runStep(folder, message, step);
-    },
+    Effect.fnUntraced(function* (step: HookStep) {
+      yield* writeFiles(folder, step.writes ?? {});
+
+      return yield* runStep(folder, message, step);
+    }),
     {
       concurrency: 1,
     },

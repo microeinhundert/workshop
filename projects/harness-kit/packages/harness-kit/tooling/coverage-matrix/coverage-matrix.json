@@ -1160,147 +1160,147 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "e722d27ea17d",
       "coverage": {
-        "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+        "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
       },
       "cases": [
         {
           "id": "core-hooks/check-stash-safety/1",
           "fingerprint": "5a4468159ce4",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/2",
           "fingerprint": "5b580aa4e99e",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/3",
           "fingerprint": "41164adba381",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/4",
           "fingerprint": "4fefb6f0f36e",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/5",
           "fingerprint": "d6d42334217a",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/6",
           "fingerprint": "d211bee20761",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/7",
           "fingerprint": "5842346a0d1a",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/8",
           "fingerprint": "66c7f692c46e",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/9",
           "fingerprint": "7cf34f41323e",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/10",
           "fingerprint": "aa65626b5e0a",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/11",
           "fingerprint": "0c92e0bdcd10",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/12",
           "fingerprint": "3ae13a6c7434",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/13",
           "fingerprint": "65930c7ed470",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/14",
           "fingerprint": "2d3e8d6f1650",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/15",
           "fingerprint": "8b63ea039b70",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/16",
           "fingerprint": "d906b45ae3b5",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/17",
           "fingerprint": "a38cf6618e1c",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/18",
           "fingerprint": "1a078e1f2f1b",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/19",
           "fingerprint": "cb91addc8e70",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
           "id": "core-hooks/check-stash-safety/20",
           "fingerprint": "822377c3db87",
           "coverage": {
-            "waived": "harness-kit 2.0 refuses `git stash drop` and `git stash clear` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
+            "waived": "harness-kit 2.0 refuses `git stash drop`, `git stash clear` and `git stash pop` with the native deny rules of its `GIT_SAFETY` preset; a stash that is safe or not by the state of the working tree is left to Claude Code's auto mode classifier (ADR 0032)."
           }
         },
         {
@@ -1922,7 +1922,7 @@
           "id": "core-hooks/check-pr-current/9",
           "fingerprint": "21c71e855a50",
           "coverage": {
-            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > hostile data: a fork’s pull request is ignored; a control character in a path is stripped and a URL off the forge dropped"]
+            "tests": ["tests/features/pull-request/lib/pull-request-current.test.ts > hostile data: a fork’s pull request is ignored; a control character in a path is marked and a URL off the forge dropped"]
           }
         },
         {

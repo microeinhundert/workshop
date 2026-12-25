@@ -47,6 +47,10 @@ const CONTRIBUTION: DocsContribution = {
     demo: () => {
       return createElement('p', null, 'The fixture ran.');
     },
+    demoBand: {
+      lead: 'What the fixture prints.',
+      title: 'See it work',
+    },
     headline: 'A project for the shell tests.',
     highlights: [
       {
@@ -54,12 +58,17 @@ const CONTRIBUTION: DocsContribution = {
         title: 'Built whole',
       },
     ],
+    highlightsBand: {
+      lead: 'What the fixture is for.',
+      title: 'Why use it',
+    },
     install: {
       command: 'npm install --save-dev fixture',
       guide: {
         label: 'Set it up',
         to: `${DOCS_ROUTE}/guides/first-steps`,
       },
+      title: 'Install',
     },
     moreLinks: [],
     paths: [

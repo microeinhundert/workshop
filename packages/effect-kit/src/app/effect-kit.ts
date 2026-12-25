@@ -6,9 +6,15 @@ export { answering, AnswerRecord, failWithoutAnswer } from '#src/shared/lib/answ
 
 export { type AtomicWrite, writeFileAtomic } from '#src/shared/lib/atomic-write.ts';
 
+export { type Deadline, deadlineAfter, forAtMost, timeLeft } from '#src/shared/lib/deadline.ts';
+
 export { DETACHED_START_SCRIPT } from '#src/shared/lib/detached-start.ts';
 
+export { DigitsNumberSchema } from '#src/shared/lib/digits-number.ts';
+
 export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
+
+export { filesAndLinksBelow, filesBelow, folderEntries } from '#src/shared/lib/folder-walk.ts';
 
 export { matchesAnyGlob } from '#src/shared/lib/glob-match.ts';
 
@@ -16,7 +22,7 @@ export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
 export { ownProcessId } from '#src/shared/lib/own-process-id.ts';
 
-export { ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
+export { ProcessIdRefused, ProcessLost, ProcessNotStarted, ProcessSignalled, ProcessTimedOut, ProcessUnfinished } from '#src/shared/lib/process-failures.ts';
 
 export { provideBuilt } from '#src/shared/lib/provide-built.ts';
 
@@ -33,6 +39,10 @@ export { type ProcessSignalOutcome, type ProcessSignalTarget, signalProcess } fr
 export { changedSource, type HashSource, hashSources } from '#src/shared/lib/source-hashes.ts';
 
 export { streamProcessLines } from '#src/shared/lib/stream-process-lines.ts';
+
+export { thrownError } from '#src/shared/lib/thrown-error.ts';
+
+export { thrownText } from '#src/shared/lib/thrown-text.ts';
 
 export { ToolFailed } from '#src/shared/lib/tool-failures.ts';
 

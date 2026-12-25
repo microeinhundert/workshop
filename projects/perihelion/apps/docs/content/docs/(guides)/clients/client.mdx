@@ -1,0 +1,98 @@
+---
+title: From TypeScript
+description: Connect with the typed client, send commands whose ranges are checked, and follow the state.
+---
+
+`@microeinhundert/perihelion-remote-control` is a client for programs written with [Effect](https://effect.website). It has a function for each of the Stage's, checks every value before it sends one, and works in Node and in the browser.
+
+## Add it
+
+The package lives in the repository, so a workspace of the repository depends on it by name:
+
+```json title="package.json"
+{
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "@microeinhundert/perihelion-remote-control": "*",
+    "effect": "4.2.1"
+  }
+}
+```
+
+`@effect/platform-node` starts the programs below in Node. In a browser, leave it out and start them with `Effect.runFork`.
+
+## Connect and send
+
+<include meta='title="connect.ts"'>../../../../examples/client/connect.ts</include>
+
+`StageRemote` is the Stage. You give it a connection once, and every effect that uses it goes over that one. The client asks the Stage for its API version before the first command.
+
+## What it calls
+
+| Operation       | Sends                                                               |
+| --------------- | ------------------------------------------------------------------- |
+| `setTransport`  | [SetTransport](/docs/reference/set-transport)                       |
+| `nextAct`       | [NextAct](/docs/reference/next-act)                                 |
+| `setView`       | [SetView](/docs/reference/set-view)                                 |
+| `setShow`       | [SetShow](/docs/reference/set-show)                                 |
+| `setFixtures`   | [SetFixtures](/docs/reference/set-fixtures)                         |
+| `setTrusses`    | [SetTrusses](/docs/reference/set-trusses)                           |
+| `setLasers`     | [SetLasers](/docs/reference/set-lasers)                             |
+| `setStrobes`    | [SetStrobes](/docs/reference/set-strobes)                           |
+| `setPixelLines` | [SetPixelLines](/docs/reference/set-pixel-lines)                    |
+| `setFlashes`    | [SetFlashes](/docs/reference/set-flashes)                           |
+| `release`       | [Release](/docs/reference/release)                                  |
+| `state`         | [GetState](/docs/reference/get-state)                               |
+| `api`           | [GetApi](/docs/reference/get-api)                                   |
+| `readProperty`  | [One value of the state](/docs/remote-control/state#read-one-value) |
+| `info`          | The routes Unreal has                                               |
+
+`nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
+
+`setShow`, `setFixtures`, `setStrobes` and `setPixelLines` give back `{ isFlickerLimited }`: whether [the limit on flicker](/docs/lights/flicker-limit) leaves out a flash of what you asked for. The other commands give nothing back.
+
+## How its names differ
+
+The client writes a request for you, so its commands are shorter:
+
+| In a request               | In the client           |
+| -------------------------- | ----------------------- |
+| `RotatingGobo`             | `rotatingGobo`          |
+| `bIsPlaying`               | `isPlaying`             |
+| `"FlownFront"`             | `'flown-front'`         |
+| `"Dimmer": {"Dimmer": 1}`  | `dimmer: Level.make(1)` |
+| `{"R": 1, "G": 0, "B": 0}` | `{ red, green, blue }`  |
+
+`setTransport` and `setView` want every field, where a request may leave some out for the Stage to fill with its defaults. In the other commands you leave out what you do not set, as in a request.
+
+A number with a range has a type of its own, such as `Level`, `PanDegrees` or `ShowSeconds`. Its `make` throws where the number is out of range, so check a number from a person with the schema instead.
+
+## Follow the state
+
+Over WebSocket the state is a stream: the latest at once, then up to ten a second while it changes.
+
+<include meta='title="watch.ts"'>../../../../examples/client/watch.ts</include>
+
+The same connection carries commands. Give it to `StageRemote` in place of the HTTP one when you program every frame.
+
+## When something fails
+
+Every operation fails with one of these, by its `_tag`:
+
+| Failure                    | What happened                                                         | What to do                                                                      |
+| -------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `RemoteControlUnreachable` | Nothing answered within ten seconds, or the connection closed.        | Start the Stage, then connect again.                                            |
+| `StageVersionUnsupported`  | The Stage speaks another API version.                                 | [Bring both to one](/docs/remote-control/api-version#when-the-versions-differ). |
+| `RemoteCommandInvalid`     | A value is out of range, or an entry names nothing. Nothing was sent. | Fix the value the message names.                                                |
+| `RemoteCommandRefused`     | The Stage refused a field. Its path is in `field`.                    | Fix the field.                                                                  |
+| `RemoteCallRefused`        | The Stage refused the request as a whole.                             | Read the message: it holds the status and the reason.                           |
+| `RemoteAnswerUnreadable`   | The answer was not what this version expects.                         | Check that nothing else listens on the port.                                    |
+
+<include meta='title="handle-failures.ts"'>../../../../examples/client/handle-failures.ts</include>
+
+A closed WebSocket connection does not come back by itself. Build the layer again to reconnect.
+
+## Related
+
+- [Program the moving heads](/docs/lights/heads), with a client version of each request
+- [From a shell](/docs/clients/shell)

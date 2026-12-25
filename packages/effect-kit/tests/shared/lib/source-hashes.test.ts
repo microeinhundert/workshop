@@ -4,6 +4,7 @@ import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'ef
 import { Digest } from 'effect/crypto';
 
 import { changedSource, hashSources } from '#src/shared/lib/source-hashes.ts';
+import { listingUnknown } from '#tests/helpers/listing-unknown.ts';
 
 /**
  * Whether a path runs through a `node_modules` folder.
@@ -21,6 +22,9 @@ const withoutDependencyReads = Effect.gen(function* () {
 
   const guarded: FileSystem.FileSystem = {
     ...fileSystem,
+    glob: () => {
+      return Effect.die('a glob was matched, which reads the folders behind the guarded listing');
+    },
     lstat: (file) => {
       if (isDependencyPath(file)) {
         return Effect.die(`${file} was read, below a node_modules folder`);
@@ -210,28 +214,12 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('the sources a bui
       yield* fileSystem.symlink(path.join(src, 'nested'), path.join(src, 'linked-folder'));
       yield* fileSystem.symlink(path.join(src, 'missing.ts'), path.join(src, 'dangling.ts'));
 
-      const unknown: FileSystem.FileSystem = {
-        ...fileSystem,
-        readDirectoryEntries: (folder) => {
-          return fileSystem.readDirectoryEntries(folder).pipe(
-            Effect.map(
-              Array.map(({ name }): FileSystem.DirectoryEntry => {
-                return {
-                  name,
-                  type: 'Unknown',
-                };
-              }),
-            ),
-          );
-        },
-      };
-
       const hashes = yield* hashSources([
         {
           root: app,
           source: 'src',
         },
-      ]).pipe(Effect.provideService(FileSystem.FileSystem, unknown));
+      ]).pipe(Effect.provideService(FileSystem.FileSystem, listingUnknown(fileSystem)));
 
       assert.match(hashes, /^[0-9a-f]{64} {2}src\/nested\/two\.ts\n[0-9a-f]{64} {2}src\/one\.ts\n$/u);
     });

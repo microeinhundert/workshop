@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { recordingSpawner, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
-import { Array, ConfigProvider, Effect, FileSystem, Match, Option, Order, Path, pipe, Record, String, Tuple } from 'effect';
+import { Array, ConfigProvider, Effect, FileSystem, Inspectable, Match, Option, Order, Path, pipe, Record, String, Tuple } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
@@ -200,7 +200,7 @@ layer(SESSION_STATE_LAYER, {
     });
 
     const builtIns = Array.map(BUILT_IN_CONSTRUCTORS, (constructor) => {
-      return globalThis.String(constructor.name);
+      return constructor.name;
     });
 
     assert.deepStrictEqual(cases, Array.sort(builtIns, Order.String));
@@ -241,7 +241,7 @@ layer(SESSION_STATE_LAYER, {
         const started = pipe(lineStarts, Array.map(startOf), Array.dedupe, Array.sort(Order.String));
 
         const printed = Array.map(lines, (line) => {
-          return globalThis.String(line);
+          return Inspectable.toStringUnknown(line);
         });
 
         assert.isTrue(Array.some(printed, listsBuiltIn(builtIn.name)));

@@ -9,6 +9,7 @@ import { makeProjectResolver } from '#src/features/project/lib/configured-resolv
 import type { Project } from '#src/features/project/model/project-catalog.ts';
 import { exitWith } from '#src/shared/lib/command-exit.ts';
 import { CommandExited } from '#src/shared/model/command-failures.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The exit code of `gates resolve` for a repository whose gates cannot be resolved: not listed, deprecated, without
@@ -42,7 +43,7 @@ const applies = Effect.fnUntraced(function* (root: string, derived: DerivedGate)
     Effect.mapError((error) => {
       return CommandExited.make({
         exitCode: UNRESOLVED,
-        message: `harness-kit gates: the derived gate's file ${file} could not be read: ${error.message}`,
+        message: `harness-kit gates: the derived gate's file ${shownName(file)} could not be read: ${error.message}`,
       });
     }),
   );
@@ -125,9 +126,15 @@ export const resolveGates = Effect.fn('resolveGates')(function* (flag: Option.Op
   const { derived, project, root } = yield* resolvedProject(flag);
   const own = yield* projectGates(project);
 
-  const matching = yield* Effect.filter(derived, (gate) => {
-    return applies(root, gate);
-  });
+  const matching = yield* Effect.filter(
+    derived,
+    (gate) => {
+      return applies(root, gate);
+    },
+    {
+      concurrency: 1,
+    },
+  );
 
   return withDerived(
     own,

@@ -48,7 +48,7 @@ export const isImportBinding = (sourceCode: SourceCode, identifier: IdentifierNo
  * Local binding an expression names, resolved by scope rather than by identifier spelling: the binding of an identifier
  * once parentheses, assertions and `satisfies` clauses are stripped, and none for any other expression.
  */
-export const resolveExpressionBinding = (sourceCode: SourceCode, node: ESTree.Argument): Option.Option<Variable> => {
+export const resolveExpressionBinding = (sourceCode: SourceCode, node: ESTree.Node): Option.Option<Variable> => {
   return Match.value(unwrapSyntax(node)).pipe(
     Match.discriminator('type')('Identifier', (identifier) => {
       return resolveVariable(sourceCode, identifier);

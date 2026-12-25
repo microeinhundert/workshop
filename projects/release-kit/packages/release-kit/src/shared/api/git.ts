@@ -71,9 +71,9 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * git, on the checkout of the commit being released. `Git.layer` is git's command line (`src/shared/api/git-cli.ts`,
- * with the history reads in `src/shared/api/git-reads.ts`), over the process spawner it is given; tests run against its
- * fake over the in-memory world (`tests/helpers/fake-git.ts`).
+ * git, on the checkout of the commit being released. `Git.layerNoDeps` is git's command line
+ * (`src/shared/api/git-cli.ts`, with the history reads in `src/shared/api/git-reads.ts`), over the process spawner it
+ * is given; tests run against its fake over the in-memory world (`tests/helpers/fake-git.ts`).
  */
 export class Git extends Context.Service<Git, GitPort>()('@microeinhundert/release-kit/shared/api/git', {
   make,
@@ -81,5 +81,5 @@ export class Git extends Context.Service<Git, GitPort>()('@microeinhundert/relea
   /**
    * git's command line, over the process spawner the layer is given.
    */
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layerNoDeps = Layer.effect(this, this.make);
 }

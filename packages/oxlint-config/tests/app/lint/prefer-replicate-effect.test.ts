@@ -16,6 +16,11 @@ ruleTester.run('house/prefer-replicate-effect', preferReplicateEffect, {
       name: 'data-first, with a callback that takes nothing',
     },
     {
+      code: "import { Array } from 'effect'; const runs = Effect.forEach(Array.Array.from({ length: count }), () => measure(project));",
+      errors: [ERROR],
+      name: "the global Array.from through Effect's Array module",
+    },
+    {
       code: 'const runs = Effect.forEach(Array.from({ length: 3 }), () => { return measure(project); }, { concurrency: 2 });',
       errors: [ERROR],
       name: 'a block body and options',

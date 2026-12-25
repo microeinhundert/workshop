@@ -1,0 +1,25 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": {
+    "Command": {
+      "Fixtures": [
+        {
+          "Group": { "Group": "RearTruss" },
+          "Index": { "Index": 40 },
+          "Parameters": {
+            "Pan": { "Pan": 0 },
+            "Tilt": { "Tilt": 15 },
+            "Zoom": { "Zoom": 14 },
+            "FocusDistance": { "FocusDistance": 17 },
+            "Dimmer": { "Dimmer": 1 },
+            "Shutter": { "Shutter": 1 },
+            "RotatingGobo": { "RotatingGobo": 3 },
+            "RotatingGoboAngle": { "RotatingGoboAngle": 30 }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

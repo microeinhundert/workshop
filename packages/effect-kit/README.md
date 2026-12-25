@@ -24,6 +24,41 @@ A browser build resolves the `browser` condition of the `exports` map and gets a
 
 `changedSource(built, current)` returns the first added, removed or edited path in lexical order, or `Option.none()` when the records agree. Both functions belong to the Node entry.
 
+### Deadline
+
+`deadlineAfter(limit)` is the `Deadline` of work that starts now, and `timeLeft(deadline)` how long it still has, zero from the moment it has passed, for work whose one limit covers several steps:
+
+```ts
+const planned = Effect.gen(function* () {
+  const deadline = yield* deadlineAfter(Duration.minutes(20));
+
+  yield* prepare;
+  const left = yield* timeLeft(deadline);
+
+  return yield* Effect.timeoutOption(plan, left);
+});
+```
+
+`forAtMost(limit)` ends a schedule once the limit has gone by since its run began, for a wait that polls; each run has the whole limit:
+
+```ts
+const waited = Effect.retry(findReport, Schedule.spaced(Duration.millis(50)).pipe(forAtMost(Duration.seconds(10))));
+```
+
+All count on the monotonic clock, so a time of day that is set forward or back neither cuts the work short nor gives it longer (`Schedule.upTo({ duration })` and `Schedule.during` read the time of day). A deadline holds for the process and the clock it was made on alone. Whether the time a suspended machine sleeps counts depends on the runtime. A deadline another process reads is a time of day, and one step alone takes `Effect.timeout`. Both entries hold it.
+
+### DigitsNumberSchema
+
+A whole number of at least 0 written as decimal digits, as a program prints a count, a process id or a time: `Schema.decodeOption(DigitsNumberSchema)('42')` is `Option.some(42)`. `Number.parse` and `Schema.FiniteFromString` read their text as `Number()` does and take `0x2A`, `4.2e1` and `42.` for the same number; here only digits pass, up to the largest number that is exact. It is in both entries.
+
+### Folder walks
+
+- `filesBelow(folder, isWalked?)` gives the files below a folder, however deep, by their path from it with `/` between its parts. It neither follows nor finds a symbolic link, so it stays in the folder and never loops, and passes over an entry whose name `isWalked` refuses without reading it. An entry that is gone since its folder was listed counts as not there.
+- `filesAndLinksBelow(folder, isWalked?)` gives the symbolic links too, each by its own path, for a caller that clears a folder.
+- `folderEntries(folder, isListed?)` lists one folder with the own type of each entry. The platform's `readDirectoryEntries` may answer `Unknown`; here no entry is.
+
+All three work on any `FileSystem` and are in both entries; `house/no-untyped-folder-walk` asks for them.
+
 ### LookupTable
 
 A static table read by a key that is not a literal. `Record.get` infers its key type from the record, so an exact-key table (`as const`, `satisfies`) rejects a `string` key, and a table annotated as a dictionary loses its keys and the value type of each key. `LookupTable` keeps both and reads by any string.
@@ -61,7 +96,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
-- `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`); a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
+- `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
 
 ### runBoundedProcess
 
@@ -106,7 +141,7 @@ const lines = streamProcessLines(command, (pid) => record(pid));
 
 ### signalProcess
 
-Signals a process, or the process group it leads (`group: true`), with `'SIGKILL'`, `'SIGTERM'` or `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It never fails and returns `'delivered'`, `'gone'` (no such process or group) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive).
+Signals a process, or the process group it leads (`group: true`), with `'SIGKILL'`, `'SIGTERM'` or `'probe'`, which sends nothing and only finds out whether the target exists, without a `kill` subprocess. It returns `'delivered'`, `'gone'` (no such process or group) or `'refused'` (any other failure, such as a missing permission: the target may be alive, so a caller that must not act on a live target treats it as alive). It fails with `ProcessIdRefused`, signalling nothing, for an id the system would take for another target: 0 or less, or 1 for a group, by which it means the caller's own group or every process the caller may signal.
 
 ### ownProcessId
 
@@ -167,6 +202,14 @@ A handler's own failure stays its answer, and a usage error never reaches a hand
 ### matchesAnyGlob
 
 `matchesAnyGlob(globs)(path)`: whether a slash-separated path matches at least one of the globs, which are compiled once with Effect's `Glob` and `dot: true`, so `*` and `**` also see names that start with `.` (`.github/**` covers `.github/workflows/ci.yml`; a `**` segment spans any number of segments, none included).
+
+### thrownError
+
+`thrownError(thrown)`: what a thrown value says of itself where it is an error, as an `Option` of `{ message, name }`, none for any other value. It never throws, where `Predicate.isError` does on a value that refuses to be looked at, such as a revoked proxy, and the two texts are read already, so no getter of the error runs later: use it wherever a `catch` or a handler of defects asks what foreign code threw. An error that throws for whoever reads its name or message, or gives no text for one, is none. `house/no-predicate-is-error` asks for it. It is in both entries.
+
+### thrownText
+
+`thrownText(thrown)`: what a thrown value says, for the message of the failure a `catch` or a handler of defects makes of it. An error gives its name and message (`TypeError: no such field`), a text stays as it is, and any other value reads as `Formatter.format` of `effect` writes it (`{"code":"ENOENT"}`). It never throws, where the global `String` does on an object without a prototype. An error's `cause` is left out: keep the thrown value itself in the failure's `cause` field (`ServerOnlyCause`), which `house/no-discarded-failure-cause` asks of a `catch`. `house/no-stringified-thrown-value` reports `String(cause)` in such a handler. It is in both entries.
 
 ## Development
 

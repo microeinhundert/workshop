@@ -1,8 +1,7 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { commandRuns, temporaryDirectory } from '@microeinhundert/test-kit';
 import { Duration, Effect, FileSystem, Layer, Path } from 'effect';
-import { Command } from 'effect/cli';
 
 import { browserTestsCommand } from '#src/app/cli/browser-tests-command.ts';
 import { commandServices } from '#src/app/cli/command-services.ts';
@@ -17,9 +16,7 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 /**
  * The command line, run in this process.
  */
-const browserTests = Command.runWith(browserTestsCommand, {
-  version: '0.0.0',
-});
+const browserTests = commandRuns(browserTestsCommand);
 
 /**
  * Runs `check` on the fixture site, served on a free port, at one viewport width, with the results in a temporary

@@ -2,6 +2,7 @@ import { Array, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { callReturnsOptionFunction, isOptionExpression, OPTION_FUNCTIONS } from '../../shared/lib/option-values.ts';
 import { isReferenceTo } from '../../shared/lib/references.ts';
 import { createScope, returnedExpressions, type Scope } from '../../shared/lib/result-functions.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -27,122 +28,17 @@ const RESULT_FILTER_MAPS: readonly string[] = [
 ];
 
 /**
- * The functions of `effect`'s `Option` module that return an `Option` of their argument, so that passing one as the
- * filter by reference returns an `Option` for each element.
- */
-const OPTION_FUNCTIONS: readonly string[] = ['Option.asVoid', 'Option.flatten', 'Option.fromIterable', 'Option.fromNullOr', 'Option.fromNullishOr', 'Option.fromUndefinedOr', 'Option.getFailure', 'Option.getSuccess', 'Option.none', 'Option.some'];
-
-/**
- * The functions of `effect`'s `Option` module that turn a function into one that returns an `Option`.
- */
-const OPTION_LIFTS: readonly string[] = ['Option.liftNullishOr', 'Option.liftThrowable'];
-
-/**
- * The values of `effect`'s `Option` module that are an `Option` themselves.
- */
-const OPTION_VALUES: readonly string[] = ['Option.Do', 'Option.void'];
-
-/**
- * The functions of `effect`'s `Option` module that produce an `Option` when called, less the dual ones of
- * {@link DATA_FIRST_ARITIES}.
- */
-const OPTION_CONSTRUCTORS: readonly string[] = [...OPTION_FUNCTIONS, 'Option.all', 'Option.firstSomeOf', 'Option.gen', 'Option.productMany'];
-
-/**
- * The dual functions of `effect`'s `Option` module that produce an `Option`, with the number of arguments of their
- * data-first form: a call with that many returns an `Option`, a call with fewer is the data-last form, a function that
- * returns one (`Option.map(f)`, `Option.liftPredicate(predicate)`).
- */
-const DATA_FIRST_ARITIES: readonly (readonly [string, number])[] = [
-  ['Option.andThen', 2],
-  ['Option.as', 2],
-  ['Option.bind', 3],
-  ['Option.bindTo', 2],
-  ['Option.filter', 2],
-  ['Option.filterMap', 2],
-  ['Option.flatMap', 2],
-  ['Option.flatMapNullishOr', 2],
-  ['Option.let', 3],
-  ['Option.liftPredicate', 2],
-  ['Option.map', 2],
-  ['Option.orElse', 2],
-  ['Option.orElseResult', 2],
-  ['Option.orElseSome', 2],
-  ['Option.product', 2],
-  ['Option.tap', 2],
-  ['Option.zipLeft', 2],
-  ['Option.zipRight', 2],
-  ['Option.zipWith', 3],
-];
-
-/**
- * The arity of the data-first form of the dual `Option` function a call calls, if it calls one.
- */
-const dualArity = (scope: Scope, call: ESTree.CallExpression): Option.Option<number> => {
-  return Option.map(
-    Array.findFirst(DATA_FIRST_ARITIES, ([name]) => {
-      return isReferenceTo(scope.references, call.callee, [name]);
-    }),
-    ([, arity]) => {
-      return arity;
-    },
-  );
-};
-
-/**
- * Whether a call returns an `Option`: a call of an `Option` constructor, or of a dual one in its data-first form.
- */
-const callReturnsOption = (scope: Scope, call: ESTree.CallExpression): boolean => {
-  return (
-    isReferenceTo(scope.references, call.callee, OPTION_CONSTRUCTORS) ||
-    Option.exists(dualArity(scope, call), (arity) => {
-      return call.arguments.length >= arity;
-    })
-  );
-};
-
-/**
- * Whether a call returns a function that returns an `Option`: a lift into `Option`, or a dual `Option` function in its
- * data-last form.
- */
-const callReturnsOptionFunction = (scope: Scope, call: ESTree.CallExpression): boolean => {
-  return (
-    isReferenceTo(scope.references, call.callee, OPTION_LIFTS) ||
-    Option.exists(dualArity(scope, call), (arity) => {
-      return call.arguments.length < arity;
-    })
-  );
-};
-
-/**
- * Whether an expression is an `Option`: a call that returns one, or an `Option` value.
- */
-const isOptionExpression = (scope: Scope, expression: ESTree.Node): boolean => {
-  return Match.value(unwrapSyntax(expression)).pipe(
-    Match.discriminator('type')('CallExpression', (call) => {
-      return callReturnsOption(scope, call);
-    }),
-    Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
-      return isOptionExpression(scope, consequent) || isOptionExpression(scope, alternate);
-    }),
-    Match.orElse((node) => {
-      return isReferenceTo(scope.references, node, OPTION_VALUES);
-    }),
-  );
-};
-
-/**
  * Whether a filter, as the syntax shows it, returns an `Option`: an `Option` function passed by reference, a call that
  * returns a function that returns one, or a function one of whose returns is an `Option`.
  */
 const returnsOption = (scope: Scope, filter: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(filter)).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return callReturnsOptionFunction(scope, call);
+      return callReturnsOptionFunction(scope.references, call);
     }),
     Match.when(isRuntimeFunction, (fn) => {
       return Array.some(returnedExpressions(scope, fn), (expression) => {
-        return isOptionExpression(scope, expression);
+        return isOptionExpression(scope.references, expression);
       });
     }),
     Match.orElse((node) => {

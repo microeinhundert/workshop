@@ -13,7 +13,7 @@ import { aged, agedSession, callOf, copyWithSessions, NOW } from '#tests/helpers
  * between a sweep's listing and what it then does to a folder.
  */
 const withBeforeChanges = (fileSystem: FileSystem.FileSystem, before: Effect.Effect<void>): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     remove: (entry, options) => {
       return Effect.andThen(before, fileSystem.remove(entry, options));
@@ -21,7 +21,7 @@ const withBeforeChanges = (fileSystem: FileSystem.FileSystem, before: Effect.Eff
     rename: (from, to) => {
       return Effect.andThen(before, fileSystem.rename(from, to));
     },
-  };
+  });
 };
 
 /**
@@ -46,7 +46,7 @@ const withEntriesAppearing = (fileSystem: FileSystem.FileSystem, appearing: Plan
     });
   };
 
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     link: (from, to) => {
       return Effect.andThen(before(to), fileSystem.link(from, to));
@@ -57,7 +57,7 @@ const withEntriesAppearing = (fileSystem: FileSystem.FileSystem, appearing: Plan
     rename: (from, to) => {
       return Effect.andThen(before(to), fileSystem.rename(from, to));
     },
-  };
+  });
 };
 
 /**
@@ -72,7 +72,7 @@ const withRemovals = (
     readonly now: number;
   }>,
 ): FileSystem.FileSystem => {
-  return {
+  return FileSystem.FileSystem.of({
     ...fileSystem,
     remove: (entry, options) => {
       if (pipe(entry, String.includes(unremovable))) {
@@ -101,7 +101,7 @@ const withRemovals = (
 
       return Effect.andThen(started, Effect.ensuring(fileSystem.remove(entry, options), ended));
     },
-  };
+  });
 };
 
 layer(SESSION_STATE_LAYER)('The sweep of the session state', (it) => {

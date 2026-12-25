@@ -6,6 +6,7 @@ The repository has one context per project, each with its glossary and decisions
 
 - [Repository](GLOSSARY.md): the repository itself: projects, shared packages, consumption points and docs contributions. Its decisions are in [`docs/adr/`](docs/adr/).
 - [harness-kit](projects/harness-kit/GLOSSARY.md): the guardrails around coding agents, run as Claude Code hooks. Its decisions are in [`projects/harness-kit/docs/adr/`](projects/harness-kit/docs/adr/).
+- [perihelion](projects/perihelion/GLOSSARY.md): a concert stage rendered in Unreal Engine and played from the browser. Its decisions are in [`projects/perihelion/docs/adr/`](projects/perihelion/docs/adr/).
 - [release-kit](projects/release-kit/GLOSSARY.md): releasing a Project's targets into its lanes from GitHub Actions. Its decisions are in [`projects/release-kit/docs/adr/`](projects/release-kit/docs/adr/).
 - [workspace-checks](projects/workspace-checks/GLOSSARY.md): keeping an npm-workspaces monorepo honest as a whole, with Checks a configuration places and a baseline of known Violations. Its decisions are the repository's, in [`docs/adr/`](docs/adr/) (0030 and 0031).
 
@@ -17,4 +18,5 @@ The repository has one context per project, each with its glossary and decisions
 - **release-kit ↔ harness-kit**: no shared terms; both load a TypeScript configuration through the shared kit foundation.
 - **Repository ↔ workspace-checks**: both define **Consumption point**. The repository's says which files of this repository qualify; workspace-checks' is any file its configuration lets name a project, whatever the reason. The repository's checks run on workspace-checks, configured at the root (`workspace-checks.config.ts`); that is the root's consumption of the project.
 - **workspace-checks ↔ harness-kit**: no shared terms, but parallel ones, both built on the shared kit foundation: a workspace-checks **Check** is what a harness-kit **Policy** is, and a **Violation** what a refusing **Decision** is.
+- **Repository ↔ perihelion**: no shared terms; perihelion's Unreal project is a **Workspace** like any other, whose gates run without the engine.
 - **Repository → every project**: a project's docs reach the docs site as a **Docs contribution**.

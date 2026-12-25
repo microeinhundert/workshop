@@ -51,7 +51,13 @@ Both are constructors listed in `BUILT_IN_CONSTRUCTORS`, built on `stopCheck`, s
   - Every option is optional with these defaults, except that `protectedBranches` defaults to the repository's default branch, which `<remote>/HEAD` names (else `main`), read once per repository for a stop through `sharedBranches`.
   - For each touched branch, it skips a protected branch (globs) and a deploy branch of the repository's project (`deploy_branches`, through `ProjectResolver`), and a checked-out branch while its git dir shows a merge, rebase, cherry-pick or revert in progress; otherwise git counts the changed and untracked files (`git status --porcelain`, only for the branch that is checked out) and the commits the upstream lacks, or with no upstream that no remote has (`branchStatus`).
   - A branch that owes work blocks: `Commit the N changed file(s)…`, `Push: git push` (`git push -u origin HEAD` for a branch never pushed), and to do both without asking or say in the hand-off why the work stays local.
-  - The state is each branch's root, name, head, unpushed count and changed files.
+    - A command the kit prints to be run holds each name it did not write (a branch, a remote, a path) as one word of the shell, in single quotes where a character of it is syntax (`shellWord`): git takes `$(…)`, a backtick or `;` in a branch name, and another person may have chosen it. Every new message with a command does the same, and puts the command in a span with `commandSpan`, which changes no character of it.
+    - A push or merge that names a branch names it in full, on both sides (`refs/heads/<name>:refs/heads/<name>`, `refs/remotes/<remote>/<name>`; `printedPush` and `printedMerge`), whatever the name: git reads `@`, `tag`, `heads/main`, `v1` beside a tag of that name and a leading `-` or `+` as something else than the branch.
+    - A name with a character that would not arrive (a control character, a line or paragraph separator, a mark of direction, a character of no width other than the two joiners) gets no command: the message says so in words and what to do without the name, such as checking the branch out and pushing `HEAD`. In a sentence such a character stands as `�` (`shownName`, `codeSpan`), in every message of the kit that shows a branch, a path or a name of the forge or the tracker (but those of `main-checkout-paths` and `main-checkout-commands`, which show a path as it is), so a line feed in one adds no line; a text of several lines from there keeps its lines (`shownLines`).
+    - A `remote` that is empty, starts with `-` or holds such a character is refused where the configuration is decoded (`RemoteNameSchema`), since no quoting keeps git from reading a leading dash as an option.
+  - Where git gives no count of the commits (it refuses, runs out of time, or prints something else, as a wrapper of that name may), the branch blocks with ``Cannot tell whether `<branch>`'s commits are pushed: <git's words>`` beside what else is owed. Where `require` leaves `pushed` out, git is asked for no count.
+    - Git's words are one line without the characters that would not arrive, of 500 characters at most, with `[…]` where any was left out (`printedLine`), and so is the command before them, on its own (`printedReadFailure`), so what a command prints can neither fill the agent's context nor add a line that reads as the kit's own.
+  - The state is each branch's root, name, head, unpushed count (or git's words) and changed files.
   - It fails open.
 
 Git runs through the working-copy reads of `@microeinhundert/git` (`gitRun`, `gitText`, `gitFind`, `changedPaths`), 10 seconds per command (`GIT_READ_DEADLINE`) and with `GIT_OPTIONAL_LOCKS=0`, so a status never writes the index another git holds; a git that cannot run fails with its `GitFailed`.
@@ -88,4 +94,6 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `work-saved`          | `src/features/work-saved/`                        |
 | `sharedBranches`      | `src/features/git/lib/git-facts.ts`               |
 | `branchStatus`        | `src/features/work-saved/api/branch-status.ts`    |
+| `printedLine`         | `src/shared/model/printed-text.ts`                |
+| `shellWord`           | `src/shared/model/printed-text.ts`                |
 | `gitText`             | `packages/git/src/shared/lib/working-copy.ts`     |

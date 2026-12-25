@@ -25,7 +25,7 @@ Set `decision` to `ask` and the user confirms the command instead of the agent b
 
 ## Refuse what it cannot judge
 
-The Policy follows a folder the line writes out, a variable the line itself sets (in `cd` and in `git -C` alike), a `~`, and a move behind `eval`, `command` or `builtin`. It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -` or `git -C "$X"`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. By default it lets such a command through.
+The Policy follows a folder the line writes out, a variable the line itself sets, also with `export` or `declare` (in `cd` and in `git -C` alike), a `~`, a move behind `eval`, `command` or `builtin`, and what the line hands a child shell (`sh -c "git -C $DIR log"`). Where a part of the line may not run, it judges the line with and without it: `D=/repo; [ -n "$X" ] && D=/tmp; git -C "$D" commit` may commit in `/repo`, so it is refused. It cannot follow a folder that only exists when the command runs: `cd "$DIR"`, `cd "$(git rev-parse --show-toplevel)"`, `cd -` or `git -C "$X"`, nor where a script the shell sources (`source env.sh`, `eval "$SETUP"`) or a function the line defined leaves it. A `cd` to a folder it knows settles the matter again: `source env.sh && cd <worktree> && pytest` is judged in the worktree. By default it lets a command in an unknown folder through.
 
 Set `unknown` to `refuse` and it answers those commands as `decision` says, with a fix that names a form it can follow, so the agent rewrites the command and tries again:
 
@@ -35,7 +35,40 @@ Set `unknown` to `refuse` and it answers those commands as `decision` says, with
 
 A command on a remote host (`ssh host …`) runs in no folder here and is never refused for it. A local entry may not loosen a central `refuse` to `allow`.
 
-`refuse` closes what the parser knows it lost, not every way to reach the main checkout: a program the command runs (`bash setup.sh`, `npm run build`) can still change folder inside its own process, and a path a command is given is judged only with `paths` (below). A function or alias the agent's shell brings along (a tool that redefines `cd`, for one) is invisible to the parser, which reads `cd` as the builtin. Only a restriction of the folders the agent's process may write to, below the shell, closes those.
+## Lines that cost too much to read
+
+A short line can take any amount of work to read: `A=$A$A` written twenty times, a script in a script in a script. The Policy reads a line up to a bound and refuses one that goes past it, whatever `unknown` says and even where nothing in it reaches the main checkout, since it did not see all of what the line does. The refusal says which bound it was:
+
+- **Costs too much to read**: more work than one line is read for. The bound is the same on every machine, and lines written by hand stay far below it.
+- **Takes too long to read**: more than about three seconds, on a slow or busy machine.
+- **Nests too deeply or grows too long to read**: past what the parser holds. That starts at about 120 command substitutions inside one another in the default of a parameter (`${a:-$(…)}`), 135 in quotes, 150 without, and at several hundred groups, loops or function bodies; a command behind thousands of wrappers counts too.
+
+The way out is to put the script in a file and run it with one plain command. A part of the line may be refused again, and so may a heredoc that writes the script.
+
+The bound holds for this Policy. Another one that reads the same line, such as `new-file`, has none yet: beside it, a line that doubles a script nineteen times can keep this Policy, or the whole hook, from answering in time, and the call then goes ahead.
+
+## What changed on purpose
+
+The Policy refuses more than it did. In one case it now allows a command it refused before, because it had placed the command in the wrong folder: a `~` that `env -C` or `sudo -D` enters is your home folder, as it is to the shell, and no longer a folder named `~` in the worktree.
+
+- `env -C ~ git -C ../../.. log` is allowed.
+- `sudo -D ~ git -C ../../.. log` is allowed.
+
+Counted from the worktree, `../../..` led into the main checkout; counted from the home folder, it leads elsewhere. For the same reason `env -C ~/repo git commit` is now refused where `~/repo` is the main checkout.
+
+## What it does not follow
+
+`refuse` closes what the parser knows it lost, not every way to reach the main checkout. The Policy lets these through, under either value of `unknown`:
+
+- **A program's own moves**: a program the command runs (`bash setup.sh`, `npm run build`) can change folder inside its own process, and a path a command is given is judged only with `paths` (below).
+- **A move the parser does not know as one**: `time cd /repo`, a command or option held in a variable (`$GO`, `git $IN_REPO log`), and zsh's own forms (`chdir`, `noglob cd`, `cd -q`, `cd old new`, a `cd` at the end of a pipe such as `true | cd /repo`). A function or alias the agent's shell brings along (a tool that redefines `cd`, for one) is invisible to it too.
+- **A script the parser does not read**: that of a `trap` or of `find -exec`, one a command substitution prints, one fed to a shell that also has an operand (`bash -s x <<'E'`, `bash - <<'E'`) or through a further pipe (`cat <<E | tee x | sh`), and one `printf` writes behind a format (`printf '%s\n' 'git -C /repo log' | sh`).
+- **A folder the parser does not read**: one a placeholder stands for (`xargs -I{} git -C {} log`), one from a glob or braces (`cd /rep*`, `cd {/repo,}`), and one a wrapper sets for a script or attached to its option (`env -C /repo sh -c 'git log'`, `env --chdir=/repo git log`).
+- **What a function the line defines does beside moving**: a variable it sets, or a function it defines.
+- **Another name for the main checkout**: `cd ~user/repo`, `cd ~-`, its path in other letter case on a disk that ignores case, `GIT_DIR=/repo/.git GIT_WORK_TREE=/repo git checkout .`, an alias the line itself sets, and a script handed to `bash /dev/stdin`.
+- **A few ways a folder changes**: the second run of a loop, a `cd` that fails before a `;`, `HOME=/repo cd`, an assignment to `PWD` or `CDPATH`, the numbered entries of `pushd`, and a group that never runs because its own redirection fails (`D=/repo; { D=/tmp; } < /missing; git -C "$D" log`).
+
+Only a restriction of the folders the agent's process may write to, below the shell, closes those.
 
 ## Refuse paths into the main checkout
 
@@ -57,6 +90,7 @@ A local entry may not loosen a central `refuse` to `ignore`.
 - **The folder, and with `paths` the paths a command names.** By default a command that runs in the worktree but names a file of the main checkout, as `rm /repo/notes.txt` or `cp a.txt /repo/`, is not reported; with `paths: "refuse"` it is. A git command that names the main checkout with `--work-tree` counts as naming a path.
 - **Only calls from a linked worktree.** The Policy knows an agent's worktree by the folder its call comes from. An agent that works in a worktree by its path, while its calls come from the main checkout, is not told apart from the session, so none of its calls is judged. Start such agents in a worktree of their own (`isolation: worktree`).
 - **Allowed when it cannot tell.** A worktree of a bare repository, which has no main checkout, a worktree whose `.git` file cannot be read and a repository git cannot list the worktrees of are allowed.
+- **Left to `failMode` when a folder cannot be looked up.** Where the line goes to a folder the file system does not resolve (no permission, a link that goes round, a name that is too long), the Policy judges the rest of the line, and if nothing there reaches the main checkout, its `failMode` answers: `open`, the default, lets the call through and logs why, `closed` refuses it. A folder that does not exist is judged by its path.
 
 </Accordion>
 </Accordions>

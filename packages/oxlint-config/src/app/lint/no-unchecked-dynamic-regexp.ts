@@ -9,9 +9,9 @@ import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The `RegExp` constructor, as the global (`RegExp`, `globalThis.RegExp`) or as Effect's `RegExp.RegExp`.
+ * The `RegExp` constructor, as the global (`RegExp`) or as Effect's `RegExp.RegExp`.
  */
-const REGEXP_CONSTRUCTORS = ['RegExp', 'RegExp.RegExp'];
+const REGEXP_CONSTRUCTORS = ['RegExp'];
 
 /**
  * The escaping function whose result matches its argument literally, whatever the argument holds.

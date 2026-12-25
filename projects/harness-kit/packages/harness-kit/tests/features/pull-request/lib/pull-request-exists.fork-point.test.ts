@@ -51,7 +51,7 @@ layer(SESSION_STATE_LAYER)('pull request exists: commits inherited from a rewrit
 
         const { decision } = yield* existsAnswer(root);
 
-        assert.include(blockText(decision), 'No pull request carries the commits of feature/hap-6-ui.');
+        assert.include(blockText(decision), 'No pull request carries the commits of `feature/hap-6-ui`.');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -66,7 +66,7 @@ layer(SESSION_STATE_LAYER)('pull request exists: commits inherited from a rewrit
 
         const { decision } = yield* existsAnswer(root);
 
-        assert.include(blockText(decision), 'No pull request carries the commits of feature/hap-6-ui.');
+        assert.include(blockText(decision), 'No pull request carries the commits of `feature/hap-6-ui`.');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,

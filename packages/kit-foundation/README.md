@@ -33,7 +33,7 @@ program.pipe(
   Effect.provide(appLayer.pipe(withLayerFailureReport)), // a layer that could not be built
   NodeRuntime.runMain({
     disableErrorReporting: true, // runMain's own report would go to standard output
-    teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess), // ends on 0 too, once standard output has flushed
+    teardown: exitingTeardown(Runtime.defaultTeardown, exitProcess), // ends on every code, once both outputs have flushed
   }),
 );
 ```
@@ -55,17 +55,18 @@ The main entry holds:
 - An entry's `hint` placeholders (`{name}`): `unknownPlaceholders`, `mentionsPlaceholder` and `bracedPlaceholders` for a message, and `filledPlaceholders`, which fills them in one pass, so a value is never expanded again.
 - `configFlag` and `rootFlag`.
 - `manifestEnvironmentDrift(environment, manifest)` lists where a tool's `package.json` (`os`, `engines.node`) and the environment its bin checks (`./supported-environment`, below) disagree, one sentence each, none where they name the same platforms and the same oldest Node.js. A tool's test can assert none over its own manifest.
-- `withFailureReport` and `writeUnreportedCause` write a cause the command line did not print on standard error; `withLayerFailureReport` does so for the entry point's layer.
-- `exitingTeardown` and `exitProcess` end the process with the teardown's code once standard output has flushed, success included.
+- `withFailureReport` and `writeUnreportedCause` write a cause the command line did not print on standard error; `withLayerFailureReport` does so for the entry point's layer. `LOGS_ON_STANDARD_ERROR`, merged into that layer, keeps the logs off a standard output that holds an answer alone.
+- `exitingTeardown` and `exitProcess` end the process with the teardown's code once standard output and standard error have flushed, success and failure alike, so a slow reader gets a long answer whole. A reader that has gone ends the wait; one that never reads holds the process, as it holds any tool.
 
 Further entries, kept apart so that a module importing one loads only what it needs:
 
-- `./command-reference`: `commandReferences`, every command of a tool's `effect/cli` tree as its `--help` shows it, for generating a command-line reference. It stays out of the main entry, so a module that imports it never loads `effect/cli`.
+- `./command-reference`: `commandReferences`, every command of a tool's `effect/cli` tree as its `--help` shows it, each flag with its negated form too (`--no-<flag>`, or the name the flag gives it, `null` for a flag without one) and whether it is on by default, for generating a command-line reference. It stays out of the main entry, so a module that imports it never loads `effect/cli`.
 - `./json-printer`: `printJson` runs a program as a Node entry point that prints its value as JSON on standard output and nothing else, every log and failure on standard error.
-- `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message. It imports nothing, so an old Node runs it.
+- `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message, which says how to get the right Node where only that is wrong. It imports nothing, so an old Node runs it.
 - `./compile-cache`: `enableCompileCache`, Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package. It imports nothing.
+- `./load-failure`: `loadFailureText`, what the import of a tool's program rejected with, as text for the bin's report. It never throws, whatever the program threw as it loaded, so the bin ends with its own exit code. It imports nothing, since Effect may be what did not load.
 - `./effect/platform-node`: the `@effect/platform-node` modules a tool re-exports, without the network ones.
-- `./kit-launcher`: `launchKit({ build, failureExitCode, name })`, what a tool's committed stand-in `bin/<tool>.mjs` runs: `dist/cli.mjs`, else `src/app/bin.ts` under the export condition `microeinhundert-source` where the package holds `src/` (with a note naming the build), else a report with the build to run and the exit code. `MICROEINHUNDERT_SOURCE=true` runs the source without trying `dist/`. It imports only Node builtins, since it runs before the install builds anything, and a tool ships a copy of it as `bin/kit-launcher.mjs` (imported as `#bin/kit-launcher.mjs`), since a published tool installs without this package; the repository's `kit-launchers` Check keeps every copy equal to `src/app/kit-launcher.mjs`.
+- `./kit-launcher`: `launchKit({ build, failureExitCode, name })`, what a tool's committed stand-in `bin/<tool>.mjs` runs: `dist/cli.mjs`, else `src/app/bin.ts` under the export condition `microeinhundert-source` where the package holds `src/` (with a note naming the build), else a report with the build to run and the exit code. `MICROEINHUNDERT_SOURCE=true` runs the source without trying `dist/`. On a Node older than the `engines.node` of the tool's manifest it runs no source and names no build, but says which version the tool needs, which it found and how to get the right one; a built `dist/cli.mjs` answers for itself there (`./supported-environment`). It imports only Node builtins, since it runs before the install builds anything, and a tool ships a copy of it as `bin/kit-launcher.mjs` (imported as `#bin/kit-launcher.mjs`), since a published tool installs without this package; the repository's `kit-launchers` Check keeps every copy equal to `src/app/kit-launcher.mjs`.
 
 ## Development
 

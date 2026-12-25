@@ -1,0 +1,53 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Effect } from 'effect';
+
+import { requireCountDifferences, requireEnumDifferences, requireRangeDifferences, requireWholeDifferences } from '#tests/helpers/stage-drift.ts';
+import { stageSources } from '#tests/helpers/stage-sources.ts';
+
+// These read the guard's C++ rather than data the engine writes out (#2488): CI runs them on every pull request without
+// the engine, so a range changed on one side alone fails there, not only in `unreal:test` on a Mac; a header they
+// cannot read fails as `CppUnreadable` (`command-ranges.unreadable.test.ts`) rather than passing; and generated data
+// would be a committed build product outside `Content/` (ADR 0034). A change to the headers' form changes the parse.
+layer(NodeServices.layer)('The client against the ranges of the stage’s guard', (it) => {
+  it.effect('writes every field the guard declares with its very range, any number or none, bounds no other, and bounds a colour’s channels as the guard does', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+      const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
+
+      // Declare()'s 57 declarations, six effects' 18 fields, eight colours' 32 channels, a head's 28 channels and two
+      // trusses' 6 fields: a reading of the C++ that misses some reads fewer.
+      assert.strictEqual(count, 141);
+      assert.deepStrictEqual(differences, []);
+    });
+  });
+
+  it.effect('names every group, bank, pattern, prism, mode, source, View and channel of the Desk as the stage’s enums do', () => {
+    return Effect.gen(function* () {
+      const { headers } = yield* stageSources;
+      const differences = yield* Effect.fromResult(requireEnumDifferences(headers));
+
+      assert.deepStrictEqual(differences, []);
+    });
+  });
+
+  it.effect('takes whole numbers alone where the stage’s field is an integer, and fractions where it is not, in every number it writes', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+      const { count, differences } = yield* Effect.fromResult(requireWholeDifferences(sources));
+
+      // A walk of the client's schemas that misses some reads fewer.
+      assert.strictEqual(count, 140);
+      assert.deepStrictEqual(differences, []);
+    });
+  });
+
+  it.effect('counts the heads of each group, the Fixtures, the projectors and the gap columns as the stage does, and is built for its API’s version', () => {
+    return Effect.gen(function* () {
+      const { sources } = yield* stageSources;
+      const differences = yield* Effect.fromResult(requireCountDifferences(sources));
+
+      assert.deepStrictEqual(differences, []);
+    });
+  });
+});

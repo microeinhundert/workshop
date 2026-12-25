@@ -1,0 +1,939 @@
+#include "Stage/RemoteControlGuard.h"
+
+#include "Dom/JsonObject.h"
+#include "HttpRequestHandler.h"
+#include "HttpServerRequest.h"
+#include "HttpServerResponse.h"
+#include "IWebRemoteControlModule.h"
+#include "Logging/StructuredLog.h"
+#include "Misc/WildcardString.h"
+#include "Modules/ModuleManager.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
+#include "RemoteControlSettings.h"
+#include "RemoteControlWebsocketRoute.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "UObject/EnumProperty.h"
+#include "UObject/UnrealType.h"
+
+#include "PerihelionFixtureGroup.h"
+#include "PerihelionLaserBank.h"
+#include "PerihelionStage.h"
+#include "ShowFrame.h"
+#include "Stage/CommandRanges.h"
+#include "Stage/StageLog.h"
+
+namespace Perihelion::RemoteControlGuard
+{
+	namespace
+	{
+		/**
+		 * The route that lists Remote Control's routes, which a client may read. Beside this one it reaches only the
+		 * two below.
+		 */
+		const FStringView InfoRoute = TEXTVIEW("/remote/info");
+
+		/**
+		 * The route that calls a function of an object, which a client may use on the stage actor (`RefusalOfCall`).
+		 */
+		const FStringView CallRoute = TEXTVIEW("/remote/object/call");
+
+		/**
+		 * The route that reads a property of an object, which a client may use for the stage's state
+		 * (`RefusalOfProperty`).
+		 */
+		const FStringView PropertyRoute = TEXTVIEW("/remote/object/property");
+
+		/**
+		 * The WebSocket messages that reach objects without passing Remote Control's router
+		 * (`WebSocketMessageHandler.cpp`, `RegisterRoutes`).
+		 */
+		constexpr const TCHAR* UnroutedMessages[] = {
+			TEXT("object.call"),
+			TEXT("preset.property.modify"),
+			TEXT("preset.register"),
+			TEXT("preset.unregister"),
+			TEXT("preset.transient.autodestroy"),
+			TEXT("actors.register"),
+			TEXT("actors.unregister"),
+			TEXT("transaction.begin"),
+			TEXT("transaction.end"),
+		};
+
+		/**
+		 * The header Remote Control marks a request with that a WebSocket message or a batch wraps
+		 * (WebRemoteControlInternalUtils.h).
+		 */
+		const FString WrappedRequestHeader = TEXT("UE-Wrapped-Request");
+
+		/**
+		 * The handle of the preprocessor while it is registered.
+		 */
+		FDelegateHandle PreprocessorHandle;
+
+		/**
+		 * One field of a JSON object as the engine keeps it: its key in the engine's shared string, and its value.
+		 */
+		using FJsonEntry = TPair<FJsonObject::FStringType, TSharedPtr<FJsonValue>>;
+
+		/**
+		 * A JSON value's kind, as an answer names it.
+		 */
+		const TCHAR* KindOf(const FJsonValue& Value)
+		{
+			switch (Value.Type)
+			{
+				case EJson::String:
+					return TEXT("a string");
+				case EJson::Number:
+					return TEXT("a number");
+				case EJson::Boolean:
+					return TEXT("a boolean");
+				case EJson::Array:
+					return TEXT("an array");
+				case EJson::Object:
+					return TEXT("an object");
+				default:
+					return TEXT("null");
+			}
+		}
+
+		/**
+		 * The field of a struct a JSON key names, compared as Remote Control does, without regard to case.
+		 */
+		const FProperty* FieldOf(const UStruct& Struct, const FString& Key)
+		{
+			for (TFieldIterator<FProperty> Field(&Struct); Field; ++Field)
+			{
+				if (Field->GetName().Equals(Key, ESearchCase::IgnoreCase))
+				{
+					return *Field;
+				}
+			}
+
+			return nullptr;
+		}
+
+		/**
+		 * The enum a field holds one enumerator of, none where it holds something else.
+		 */
+		const UEnum* EnumOf(const FProperty& Field)
+		{
+			if (const FEnumProperty* const Enum = CastField<FEnumProperty>(&Field))
+			{
+				return Enum->GetEnum();
+			}
+
+			const FByteProperty* const Byte = CastField<FByteProperty>(&Field);
+
+			return Byte ? Byte->Enum.Get() : nullptr;
+		}
+
+		/**
+		 * A refusal of one field: the message starts with the field's path, and the rest says why
+		 * (` is 400, outside -270 to 270.`). A number in it has ten digits at most (`%.10g`), so every whole number an
+		 * integer field takes is written out.
+		 */
+		FRefusal Refused(const FString& Field, const FString& Why)
+		{
+			return {Field + Why, Field};
+		}
+
+		/**
+		 * A refusal of the request as a whole, of no one field.
+		 */
+		FRefusal Refused(FString Message)
+		{
+			return {MoveTemp(Message), {}};
+		}
+
+		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern);
+
+		/**
+		 * Why an object may not stand for a struct: a key that names no field, or a field's value that may not stand
+		 * for it.
+		 */
+		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
+		{
+			for (const FJsonEntry& Entry : Object.Values)
+			{
+				const FString Key(*Entry.Key);
+				const FProperty* const Field = FieldOf(Struct, Key);
+
+				if (!Field)
+				{
+					return Refused(Path + TEXT(".") + Key, FString::Printf(TEXT(" is no field of %s."), *Struct.GetName()));
+				}
+
+				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName()))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a colour may not be taken: each channel is R, G, B or A, a finite number within the bound its pattern
+		 * declares (`CommandRanges`, `<colour's pattern>.R`).
+		 */
+		TOptional<FRefusal> RefusalOfColor(const FJsonObject& Color, const FString& Path, const FString& Pattern)
+		{
+			for (const FJsonEntry& Channel : Color.Values)
+			{
+				const FString Key(*Channel.Key);
+				double Number = 0.0;
+
+				if (!Key.Equals(TEXT("R"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("G"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("B"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("A"), ESearchCase::IgnoreCase))
+				{
+					return Refused(Path + TEXT(".") + Key, TEXT(" is no channel of a colour: R, G, B and A are."));
+				}
+
+				const FString ChannelPath = Path + TEXT(".") + Key.ToUpper();
+
+				if (Channel.Value->Type != EJson::Number || !Channel.Value->TryGetNumber(Number) || !FMath::IsFinite(Number))
+				{
+					return Refused(ChannelPath, FString::Printf(TEXT(" is %s, not a finite number."), KindOf(*Channel.Value)));
+				}
+
+				const FString ChannelPattern = Pattern + TEXT(".") + Key.ToUpper();
+				const CommandRanges::FDeclared* const Declared = CommandRanges::Find(ChannelPattern);
+
+				if (!Declared)
+				{
+					return Refused(ChannelPath, FString::Printf(TEXT(" has no declared range (%s), so the stage takes none of it."), *ChannelPattern));
+				}
+
+				const CommandRanges::FRange* const Range = Declared->Bound.TryGet<CommandRanges::FRange>();
+
+				if (Range && (Number < Range->Lowest || Number > Range->Highest))
+				{
+					return Refused(ChannelPath, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g."), Number, Range->Lowest, Range->Highest));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a number may not stand for a numeric field: it is not finite, a fraction for an integer, outside the
+		 * integer's type, outside its declared range, refused by its declaration, or declared nowhere. A head's index
+		 * within its group is bounded by `RefusalOfFixtureIndices`, which knows the group.
+		 */
+		TOptional<FRefusal> RefusalOfNumber(const FNumericProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			double Number = 0.0;
+
+			if (Value.Type != EJson::Number || !Value.TryGetNumber(Number))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not a number."), KindOf(Value)));
+			}
+
+			if (!FMath::IsFinite(Number))
+			{
+				return Refused(Path, TEXT(" is not a finite number."));
+			}
+
+			if (Field.IsInteger())
+			{
+				const bool bIsByte = Field.IsA<FByteProperty>();
+				const double Lowest = bIsByte ? 0.0 : static_cast<double>(TNumericLimits<int32>::Min());
+				const double Highest = bIsByte ? 255.0 : static_cast<double>(TNumericLimits<int32>::Max());
+
+				if (FMath::Frac(Number) != 0.0 || Number < Lowest || Number > Highest)
+				{
+					return Refused(Path, FString::Printf(TEXT(" is %.10g, not a whole number from %.10g to %.10g."), Number, Lowest, Highest));
+				}
+			}
+
+			const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern);
+
+			if (!Declared)
+			{
+				return Refused(Path, FString::Printf(TEXT(" has no declared range (%s), so the stage takes none of it."), *Pattern));
+			}
+
+			if (const CommandRanges::FRefused* const Refusal = Declared->Bound.TryGet<CommandRanges::FRefused>())
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s."), Refusal->Reason));
+			}
+
+			const CommandRanges::FRange* const Range = Declared->Bound.TryGet<CommandRanges::FRange>();
+
+			if (Range && (Number < Range->Lowest || Number > Range->Highest))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g."), Number, Range->Lowest, Range->Highest));
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a value may not stand for an optional field: it is neither empty nor the field's value under its name.
+		 */
+		TOptional<FRefusal> RefusalOfOptional(const FOptionalProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
+
+			if (Value.Type != EJson::Object || !Value.TryGetObject(Wrapper) || (*Wrapper)->Values.Num() > 1)
+			{
+				return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}; a bare value is not read."), *Field.GetName()));
+			}
+
+			if ((*Wrapper)->Values.IsEmpty())
+			{
+				return {};
+			}
+
+			const FJsonEntry& Held = *(*Wrapper)->Values.CreateConstIterator();
+			const FString Key(*Held.Key);
+
+			if (!Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Key));
+			}
+
+			return RefusalOfValue(*Field.GetValueProperty(), *Held.Value, Path, Pattern);
+		}
+
+		/**
+		 * Why a value may not stand for an array: it is none, or one of its entries may not stand for the array's kind.
+		 */
+		TOptional<FRefusal> RefusalOfArray(const FArrayProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (Value.Type != EJson::Array || !Value.TryGetArray(Entries))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not an array."), KindOf(Value)));
+			}
+
+			for (int32 Index = 0; Index < Entries->Num(); ++Index)
+			{
+				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field.Inner, *(*Entries)[Index], FString::Printf(TEXT("%s[%d]"), *Path, Index), Pattern + TEXT("[]")))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a value may not stand for a struct: it is no object, or not one of the struct's.
+		 */
+		TOptional<FRefusal> RefusalOfStruct(const FStructProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			const TSharedPtr<FJsonObject>* Object = nullptr;
+
+			if (Value.Type != EJson::Object || !Value.TryGetObject(Object))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is %s, not an object."), KindOf(Value)));
+			}
+
+			return Field.Struct == TBaseStructure<FLinearColor>::Get() ? RefusalOfColor(**Object, Path, Pattern) : RefusalOfObject(*Field.Struct, **Object, Path, Pattern);
+		}
+
+		/**
+		 * Why a value may not stand for an enumerator: it names none of the enum's, or the one that only counts them.
+		 */
+		TOptional<FRefusal> RefusalOfEnumerator(const UEnum& Enum, const FJsonValue& Value, const FString& Path)
+		{
+			FString Name;
+			const int32 Index = Value.Type == EJson::String && Value.TryGetString(Name) ? Enum.GetIndexByNameString(Name) : INDEX_NONE;
+
+			if (Index == INDEX_NONE || (Enum.ContainsExistingMax() && Index == Enum.NumEnums() - 1))
+			{
+				return Refused(Path, FString::Printf(TEXT(" is no enumerator of %s."), *Enum.GetName()));
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a JSON value may not stand for a field, naming the field by its path.
+		 */
+		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern)
+		{
+			if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
+			{
+				return RefusalOfOptional(*Optional, Value, Path, Pattern);
+			}
+
+			if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
+			{
+				return RefusalOfArray(*Array, Value, Path, Pattern);
+			}
+
+			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
+			{
+				return RefusalOfStruct(*Struct, Value, Path, Pattern);
+			}
+
+			if (const UEnum* const Enum = EnumOf(Field))
+			{
+				return RefusalOfEnumerator(*Enum, Value, Path);
+			}
+
+			if (Field.IsA<FBoolProperty>())
+			{
+				return Value.Type == EJson::Boolean ? TOptional<FRefusal>() : Refused(Path, FString::Printf(TEXT(" is %s, not a boolean."), KindOf(Value)));
+			}
+
+			if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field))
+			{
+				return RefusalOfNumber(*Numeric, Value, Path, Pattern);
+			}
+
+			return Refused(Path, TEXT(" is a field the stage takes no value for."));
+		}
+
+		/**
+		 * A request's body as a JSON object, none where it is not one.
+		 */
+		TSharedPtr<FJsonObject> ObjectOf(const FStringView Body)
+		{
+			TSharedPtr<FJsonObject> Object;
+			FJsonSerializer::Deserialize(TJsonReaderFactory<TCHAR>::CreateFromView(Body), Object);
+
+			return Object;
+		}
+
+		/**
+		 * Whether a property is part of the stage actor's own state: declared on the stage actor itself and readable,
+		 * never writable, from outside.
+		 */
+		bool IsStageState(const FProperty& Property)
+		{
+			return Property.GetOwnerClass() == APerihelionStage::StaticClass() && Property.HasAllPropertyFlags(CPF_BlueprintVisible | CPF_BlueprintReadOnly);
+		}
+
+		/**
+		 * The names of the stage actor's state, as a refusal lists them: `Seconds, View and ControlSource`.
+		 */
+		FString StageStateNames()
+		{
+			TArray<FString> Names;
+
+			for (TFieldIterator<FProperty> Property(APerihelionStage::StaticClass(), EFieldIteratorFlags::ExcludeSuper); Property; ++Property)
+			{
+				if (IsStageState(**Property))
+				{
+					Names.Add(Property->GetName());
+				}
+			}
+
+			const FString Last = Names.Num() > 1 ? Names.Pop() : FString();
+
+			return Last.IsEmpty() ? FString::Join(Names, TEXT(", ")) : FString::Join(Names, TEXT(", ")) + TEXT(" and ") + Last;
+		}
+
+		/**
+		 * Why a property request may not go on: it writes, or it reads anything but the stage actor's own state.
+		 */
+		TOptional<FRefusal> RefusalOfProperty(const FJsonObject& Request)
+		{
+			FString Access;
+			bool bIsReset = false;
+
+			if (Request.HasField(TEXT("propertyValue")) || (Request.TryGetStringField(TEXT("access"), Access) && Access != TEXT("READ_ACCESS") && Access != TEXT("NO_ACCESS")) || (Request.TryGetBoolField(TEXT("resetToDefault"), bIsReset) && bIsReset))
+			{
+				return Refused(TEXT("A property is only read through Remote Control: the stage is driven by its functions."));
+			}
+
+			FString ObjectPath;
+			FString PropertyName;
+			Request.TryGetStringField(TEXT("objectPath"), ObjectPath);
+			Request.TryGetStringField(TEXT("propertyName"), PropertyName);
+			const UObject* const Object = ObjectPath.IsEmpty() ? nullptr : StaticFindObject(UObject::StaticClass(), nullptr, *ObjectPath);
+			// Without a property name Remote Control answers every property of the object, so a read names one.
+			const FProperty* const Property = Object && Object->IsA<APerihelionStage>() && !PropertyName.IsEmpty() ? FindFProperty<FProperty>(APerihelionStage::StaticClass(), FName(PropertyName)) : nullptr;
+
+			if (!Property || !IsStageState(*Property))
+			{
+				return Refused(FString::Printf(TEXT("%s of %s is not the stage's state: only the stage actor's %s are read."), PropertyName.IsEmpty() ? TEXT("Every property") : *PropertyName, *ObjectPath, *StageStateNames()));
+			}
+
+			return {};
+		}
+
+		/**
+		 * An optional field's value in a command's JSON, none where the field is left out or `{}`; the command has
+		 * passed the field checks, so the field is `{"<name>": <value>}` where it is set.
+		 */
+		TSharedPtr<FJsonValue> HeldValueOf(const FJsonObject& Object, const TCHAR* const Field)
+		{
+			const TSharedPtr<FJsonObject>* Wrapper = nullptr;
+
+			if (!Object.TryGetObjectField(Field, Wrapper))
+			{
+				return nullptr;
+			}
+
+			const TSharedPtr<FJsonValue>* const Held = (*Wrapper)->Values.Find(Field);
+
+			return Held ? *Held : nullptr;
+		}
+
+		/**
+		 * The framing blades of a head, as `FFixtureState::Framing` holds them.
+		 */
+		constexpr int32 FramingBladeCount = static_cast<int32>(sizeof(FFixtureState::Framing) / sizeof(FFramingBlade));
+
+		/**
+		 * Why a `SetFixtures` command may not reach the desk: an entry lists more framing blades than a head has, or
+		 * its index lies outside the heads of its group, or comes without a group to count in and without an id that
+		 * names the head. The one place that bounds a head's index (`CommandRanges::FGroupIndex`); checked after the
+		 * field checks, so every group and index here is well formed.
+		 */
+		TOptional<FRefusal> RefusalOfFixtureIndices(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Fixtures"), Entries))
+			{
+				return {};
+			}
+
+			const UEnum* const Groups = StaticEnum<EPerihelionFixtureGroup>();
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+
+				if (!(*Entries)[Entry]->TryGetObject(Fields))
+				{
+					continue;
+				}
+
+				const TSharedPtr<FJsonObject>* Channels = nullptr;
+				const TArray<TSharedPtr<FJsonValue>>* Blades = nullptr;
+
+				if ((*Fields)->TryGetObjectField(TEXT("Parameters"), Channels) && (*Channels)->TryGetArrayField(TEXT("Framing"), Blades) && Blades->Num() > FramingBladeCount)
+				{
+					return Refused(FString::Printf(TEXT("Command.Fixtures[%d].Parameters.Framing"), Entry), FString::Printf(TEXT(" lists %d blades; a head has %d."), Blades->Num(), FramingBladeCount));
+				}
+
+				const TSharedPtr<FJsonValue> Group = HeldValueOf(**Fields, TEXT("Group"));
+				const TSharedPtr<FJsonValue> Index = HeldValueOf(**Fields, TEXT("Index"));
+				const FString IndexPath = FString::Printf(TEXT("Command.Fixtures[%d].Index"), Entry);
+				FString GroupName;
+				double Number = 0.0;
+
+				if (!Index || !Index->TryGetNumber(Number))
+				{
+					continue;
+				}
+
+				if (!Group || !Group->TryGetString(GroupName))
+				{
+					if (HeldValueOf(**Fields, TEXT("Id")))
+					{
+						continue;
+					}
+
+					return Refused(IndexPath, TEXT(" counts the heads of a group, so it comes with Group."));
+				}
+
+				// The field checks took the group, so it names one of the groups.
+				const int64 GroupValue = Groups->GetValueByNameString(GroupName);
+				const int32 Size = FixtureGroupSizes[GroupValue];
+				const FString Heads = FString::Printf(TEXT("%s, whose %d heads are 0 to %d."), *Groups->GetNameStringByValue(GroupValue), Size, Size - 1);
+
+				if (Number < 0.0)
+				{
+					return Refused(IndexPath, FString::Printf(TEXT(" is %.10g, before the first head of %s"), Number, *Heads));
+				}
+
+				if (Number >= Size)
+				{
+					return Refused(IndexPath, FString::Printf(TEXT(" is %.10g, past the last head of %s"), Number, *Heads));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a `SetLasers` command may not reach the desk, checked after the field checks: an entry names no projector
+		 * (no `Index`, and neither `Bank` nor `Gap` set), which the desk would read as projector 0, the plain `Index`'s
+		 * default; it gives an `Index` beside a set `Bank` or `Gap`, which the desk would pass over; or it names a gap
+		 * column with a bank other than the gap columns', which holds no projector.
+		 */
+		TOptional<FRefusal> RefusalOfLaserEntries(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Lasers"), Entries))
+			{
+				return {};
+			}
+
+			const FString GapsBank = StaticEnum<EPerihelionLaserBank>()->GetNameStringByValue(static_cast<int64>(EPerihelionLaserBank::Gaps));
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+				FString BankName;
+
+				if (!(*Entries)[Entry]->TryGetObject(Fields))
+				{
+					continue;
+				}
+
+				const TSharedPtr<FJsonValue> Bank = HeldValueOf(**Fields, TEXT("Bank"));
+				const TSharedPtr<FJsonValue> Gap = HeldValueOf(**Fields, TEXT("Gap"));
+				const bool bHasIndex = (*Fields)->HasField(TEXT("Index"));
+				const FString EntryPath = FString::Printf(TEXT("Command.Lasers[%d]"), Entry);
+
+				if (!bHasIndex && !Bank && !Gap)
+				{
+					return Refused(EntryPath, TEXT(" names no projector: it gives an Index, a Bank or a Gap."));
+				}
+
+				if (bHasIndex && (Bank || Gap))
+				{
+					return Refused(EntryPath + TEXT(".Index"), TEXT(" is not read beside a Bank or a Gap: the entry names its projectors by one or the other."));
+				}
+
+				if (Bank && Gap && Bank->TryGetString(BankName) && !BankName.Equals(GapsBank, ESearchCase::IgnoreCase))
+				{
+					return Refused(EntryPath + TEXT(".Gap"), FString::Printf(TEXT(" names a gap column, whose projectors are in the bank %s, not %s."), *GapsBank, *BankName));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a `SetStrobes` command may not reach the desk, checked after the field checks: an entry gives an index
+		 * beside a row or a column, which name their strobes another way.
+		 */
+		TOptional<FRefusal> RefusalOfStrobeEntries(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Strobes"), Entries))
+			{
+				return {};
+			}
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+
+				if ((*Entries)[Entry]->TryGetObject(Fields) && HeldValueOf(**Fields, TEXT("Index")) && (HeldValueOf(**Fields, TEXT("Row")) || HeldValueOf(**Fields, TEXT("Column"))))
+				{
+					return Refused(FString::Printf(TEXT("Command.Strobes[%d].Index"), Entry), TEXT(" is not read beside a Row or a Column: the entry names its strobes by one or the other."));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * A number an entry holds in a field, or another where it holds none.
+		 */
+		double NumberOr(const FJsonObject& Entry, const TCHAR* const Name, const double Otherwise)
+		{
+			const TSharedPtr<FJsonValue> Held = HeldValueOf(Entry, Name);
+			double Number = Otherwise;
+
+			return Held && Held->TryGetNumber(Number) ? Number : Otherwise;
+		}
+
+		/**
+		 * Why a `SetPixelLines` command may not reach the desk, checked after the field checks: an entry's stretch
+		 * holds the middle of no tube.
+		 */
+		TOptional<FRefusal> RefusalOfPixelLineEntries(const FJsonObject& Parameters)
+		{
+			const TSharedPtr<FJsonObject>* Command = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (!Parameters.TryGetObjectField(TEXT("Command"), Command) || !(*Command)->TryGetArrayField(TEXT("Lines"), Entries))
+			{
+				return {};
+			}
+
+			for (int32 Entry = 0; Entry < Entries->Num(); ++Entry)
+			{
+				const TSharedPtr<FJsonObject>* Fields = nullptr;
+
+				if (!(*Entries)[Entry]->TryGetObject(Fields))
+				{
+					continue;
+				}
+
+				const double From = NumberOr(**Fields, TEXT("From"), 0.0);
+				const double To = NumberOr(**Fields, TEXT("To"), PixelTubesPerLine);
+
+				if (FMath::CeilToDouble(From - 0.5) + 0.5 > To)
+				{
+					return Refused(FString::Printf(TEXT("Command.Lines[%d].To"), Entry), FString::Printf(TEXT(" ends the stretch at %g, and no tube has its middle between there and %g."), To, From));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why a call may not go on: it is not one of the stage actor's own functions on the stage actor, or its
+		 * parameters may not reach it.
+		 */
+		TOptional<FRefusal> RefusalOfCall(const FJsonObject& Request)
+		{
+			FString ObjectPath;
+			FString FunctionName;
+			Request.TryGetStringField(TEXT("objectPath"), ObjectPath);
+			Request.TryGetStringField(TEXT("functionName"), FunctionName);
+			const UObject* const Object = ObjectPath.IsEmpty() ? nullptr : StaticFindObject(UObject::StaticClass(), nullptr, *ObjectPath);
+			const UFunction* const Function = Object && Object->IsA<APerihelionStage>() ? Object->FindFunction(FName(FunctionName)) : nullptr;
+
+			if (!Function || Function->GetOuterUClass() != APerihelionStage::StaticClass())
+			{
+				return Refused(FString::Printf(TEXT("%s on %s is not a function of the stage actor; only the stage actor's own functions are called."), *FunctionName, *ObjectPath));
+			}
+
+			const TSharedPtr<FJsonObject>* Parameters = nullptr;
+
+			if (!Request.HasField(TEXT("parameters")))
+			{
+				return {};
+			}
+
+			if (!Request.TryGetObjectField(TEXT("parameters"), Parameters))
+			{
+				return Refused(TEXT("parameters is not an object."));
+			}
+
+			return RefusalOf(*Function, **Parameters);
+		}
+
+		/**
+		 * An origin as the engine's origin check compares it: without its scheme, a leading `www.` and a trailing
+		 * slash.
+		 */
+		FString SimplifiedOrigin(FString Origin)
+		{
+			for (const TCHAR* const Prefix : {TEXT("https://www."), TEXT("http://www."), TEXT("https://"), TEXT("http://")})
+			{
+				Origin.RemoveFromStart(Prefix);
+			}
+
+			Origin.RemoveFromEnd(TEXT("/"));
+
+			return Origin;
+		}
+
+		/**
+		 * Whether a request's origin passes the engine's origin check (RemoteControlDefaultPreprocessors.cpp,
+		 * IPValidationPreprocessor): a request without one, or with one that matches the allowed origin, or any where
+		 * the engine checks none.
+		 */
+		bool IsOriginAllowed(const FHttpServerRequest& Request)
+		{
+			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
+			const TArray<FString>* const Origins = Request.Headers.Find(TEXT("Origin"));
+
+			if (!Settings.bRestrictServerAccess || !Origins)
+			{
+				return true;
+			}
+
+			if (Origins->Num() != 1 || (*Origins)[0].Contains(TEXT(",")))
+			{
+				return false;
+			}
+
+			const FString Origin = (*Origins)[0].TrimStartAndEnd();
+
+			if (Origin.IsEmpty() || Origin.Contains(TEXT(" ")) || Origin.Contains(TEXT("\t")))
+			{
+				return false;
+			}
+
+			return Settings.AllowedOrigin == TEXT("*") || FWildcardString(SimplifiedOrigin(Settings.AllowedOrigin)).IsMatch(SimplifiedOrigin(Origin));
+		}
+
+		/**
+		 * Answers a request the guard refuses, and lets every other one go on to the engine.
+		 */
+		bool Preprocess(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete)
+		{
+			TOptional<FRefusal> Refusal;
+
+			// A request a WebSocket message or a batch wraps carries its body as the engine's own characters, every
+			// other request as UTF-8 (WebRemoteControlInternalUtils.h, DeserializeRequest).
+			if (Request.Headers.Contains(WrappedRequestHeader))
+			{
+				const FStringView Body(reinterpret_cast<const TCHAR*>(Request.Body.GetData()), Request.Body.Num() / static_cast<int32>(sizeof(TCHAR)));
+				Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, Body);
+			}
+			else
+			{
+				const FUTF8ToTCHAR Body(reinterpret_cast<const UTF8CHAR*>(Request.Body.GetData()), Request.Body.Num());
+				Refusal = RefusalOf(Request.RelativePath.GetPath(), Request.Verb, FStringView(Body.Get(), Body.Length()));
+			}
+
+			if (!Refusal.IsSet())
+			{
+				return false;
+			}
+
+			UE_LOGFMT(LogPerihelionStage, Warning, "Remote Control refused {Route}: {Refusal}", Request.RelativePath.GetPath(), Refusal->Message);
+			OnComplete(AnswerOf(*Refusal, Request));
+
+			return true;
+		}
+	}
+
+	FString BodyOf(const FRefusal& Refusal)
+	{
+		const TSharedRef<FJsonObject> Error = MakeShared<FJsonObject>();
+		Error->SetStringField(TEXT("errorMessage"), Refusal.Message);
+
+		if (Refusal.Field)
+		{
+			Error->SetStringField(TEXT("field"), *Refusal.Field);
+		}
+
+		FString Json;
+		FJsonSerializer::Serialize(Error, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
+
+		return Json;
+	}
+
+	TUniquePtr<FHttpServerResponse> AnswerOf(const FRefusal& Refusal, const FHttpServerRequest& Request)
+	{
+		TUniquePtr<FHttpServerResponse> Answer = FHttpServerResponse::Create(BodyOf(Refusal), TEXT("application/json"));
+		Answer->Code = EHttpServerResponseCodes::Forbidden;
+
+		if (IsOriginAllowed(Request))
+		{
+			// The headers the engine's own answers carry (WebRemoteControlInternalUtils.cpp, AddCORSHeaders), which the
+			// module keeps private.
+			const URemoteControlSettings& Settings = *GetDefault<URemoteControlSettings>();
+			Answer->Headers.Add(TEXT("Access-Control-Allow-Origin"), {Settings.bRestrictServerAccess ? Settings.AllowedOrigin : FString(TEXT("*"))});
+			Answer->Headers.Add(TEXT("Access-Control-Allow-Methods"), {TEXT("PUT, POST, GET, OPTIONS")});
+			Answer->Headers.Add(TEXT("Access-Control-Allow-Headers"), {TEXT("Origin, X-Requested-With, Content-Type, Accept")});
+			Answer->Headers.Add(TEXT("Access-Control-Max-Age"), {TEXT("600")});
+		}
+
+		return Answer;
+	}
+
+	TOptional<FRefusal> RefusalOf(FStringView Route, const EHttpServerRequestVerbs Verb, const FStringView Body)
+	{
+		// The engine's own handler answers a preflight with the CORS headers only, after its origin check refused a
+		// foreign origin.
+		if (Verb == EHttpServerRequestVerbs::VERB_OPTIONS)
+		{
+			return {};
+		}
+
+		Route.RemoveSuffix(Route.EndsWith(TEXT('/')) ? 1 : 0);
+
+		if (Route.Equals(InfoRoute, ESearchCase::IgnoreCase) && Verb == EHttpServerRequestVerbs::VERB_GET)
+		{
+			return {};
+		}
+
+		const bool bIsCall = Route.Equals(CallRoute, ESearchCase::IgnoreCase);
+
+		if (!bIsCall && !Route.Equals(PropertyRoute, ESearchCase::IgnoreCase))
+		{
+			return Refused(FString::Printf(TEXT("%.*s is not served: the stage answers /remote/info, /remote/object/call and reads of /remote/object/property."), Route.Len(), Route.GetData()));
+		}
+
+		const TSharedPtr<FJsonObject> Request = ObjectOf(Body);
+
+		if (!Request)
+		{
+			return Refused(TEXT("The body is not a JSON object."));
+		}
+
+		return bIsCall ? RefusalOfCall(*Request) : RefusalOfProperty(*Request);
+	}
+
+	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
+	{
+		for (const FJsonEntry& Entry : Parameters.Values)
+		{
+			const FString Key(*Entry.Key);
+			const FProperty* const Parameter = FieldOf(Function, Key);
+
+			if (!Parameter || !Parameter->HasAnyPropertyFlags(CPF_Parm) || Parameter->HasAnyPropertyFlags(CPF_ReturnParm) || (Parameter->HasAnyPropertyFlags(CPF_OutParm) && !Parameter->HasAnyPropertyFlags(CPF_ConstParm)))
+			{
+				return Refused(Key, FString::Printf(TEXT(" is no parameter of %s."), *Function.GetName()));
+			}
+
+			if (TOptional<FRefusal> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName()))
+			{
+				return Refusal;
+			}
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetFixtures))
+		{
+			return RefusalOfFixtureIndices(Parameters);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetLasers))
+		{
+			return RefusalOfLaserEntries(Parameters);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetStrobes))
+		{
+			return RefusalOfStrobeEntries(Parameters);
+		}
+
+		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetPixelLines))
+		{
+			return RefusalOfPixelLineEntries(Parameters);
+		}
+
+		return {};
+	}
+
+	void Start()
+	{
+		// The engine's list of functions any client may call, filled in the settings' constructor
+		// (RemoteControlCommon/Private/RemoteControlSettings.cpp) and read from the class default object by every
+		// call's check (WebRemoteControlInternalUtils.cpp, ValidateFunctionCall): emptied, so the project's list is the
+		// only one.
+		GetMutableDefault<URemoteControlSettings>()->AllowedRemoteFunctionCalls.Reset();
+
+		IWebRemoteControlModule* const Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));
+
+		if (!Module)
+		{
+			return;
+		}
+
+		PreprocessorHandle = Module->RegisterRequestPreprocessor(FHttpRequestHandler::CreateStatic(&Preprocess));
+
+		for (const TCHAR* const Message : UnroutedMessages)
+		{
+			Module->UnregisterWebsocketRoute({FString(), Message, FWebSocketMessageDelegate()});
+		}
+	}
+
+	void Stop()
+	{
+		IWebRemoteControlModule* const Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));
+
+		if (Module && PreprocessorHandle.IsValid())
+		{
+			Module->UnregisterRequestPreprocessor(PreprocessorHandle);
+		}
+
+		PreprocessorHandle.Reset();
+	}
+}

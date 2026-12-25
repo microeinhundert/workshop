@@ -151,6 +151,9 @@ export const staleInstances = Effect.fnUntraced(function* (instance: Predicate.P
         return !Array.some(deployments, isActive);
       });
     },
+    {
+      concurrency: 1,
+    },
   );
 
   return Array.map(stale, (environment) => {

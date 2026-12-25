@@ -86,9 +86,9 @@ describe('json shape', () => {
 
   it('tells objects from arrays, null and text', () => {
     assert.isTrue(Result.isSuccess(requireObject({}, wrong)));
-    assert.isTrue(Result.isFailure(requireObject([], wrong)));
-    assert.isTrue(Result.isFailure(requireObject(null, wrong)));
-    assert.isTrue(Result.isFailure(requireObject('text', wrong)));
+    assert.deepStrictEqual(requireObject([], wrong), Result.fail(wrong));
+    assert.deepStrictEqual(requireObject(null, wrong), Result.fail(wrong));
+    assert.deepStrictEqual(requireObject('text', wrong), Result.fail(wrong));
   });
 
   it('narrows an object without rebuilding it, so its keys keep the order of the input', () => {

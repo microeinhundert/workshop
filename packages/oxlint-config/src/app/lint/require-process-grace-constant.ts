@@ -23,13 +23,17 @@ const GRACE_CONSTANTS = ['PROCESS_GRACE', 'WRITE_GRACE'];
 
 /**
  * Whether a value is one of the grace constants imported from effect-kit (under any local name, or as a member of a
- * namespace import), or a fallback to one (`limits.grace ?? PROCESS_GRACE`), which is how a caller's own choice still
- * ends in a constant.
+ * namespace import), a fallback to one (`limits.grace ?? PROCESS_GRACE`), which is how a caller's own choice still ends
+ * in a constant, or a choice between them (`writes ? WRITE_GRACE : PROCESS_GRACE`), for a command that writes in one
+ * mode only.
  */
 const isGraceConstant = (references: References, value: ESTree.Node): boolean => {
   return Match.value(unwrapSyntax(value)).pipe(
     Match.discriminator('type')('LogicalExpression', ({ operator, right }) => {
       return operator === '??' && isGraceConstant(references, right);
+    }),
+    Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
+      return isGraceConstant(references, consequent) && isGraceConstant(references, alternate);
     }),
     Match.orElse((node) => {
       return isReferenceTo(references, node, GRACE_CONSTANTS);
@@ -60,12 +64,12 @@ const unlistedGraces = (references: References, options: ESTree.Node): readonly 
 
 /**
  * Requires the `forceKillAfter` of every `ChildProcess.make` call and template to be `PROCESS_GRACE` or `WRITE_GRACE`
- * of `@microeinhundert/effect-kit` (or a fallback to one, `limits.grace ?? PROCESS_GRACE`), so the time a stopped
- * process gets is defined once and a longer grace is a named class, not a number that differs per module. Options the
- * rule cannot see into, a variable or a spread, are accepted, as `house/require-child-process-force-kill` accepts them;
- * a call without the option is that rule's report. The preset enables the rule for `src/**`, `tests/**`, `tooling/**`
- * and `scripts/**`; `@microeinhundert/oxlint-config` cannot import effect-kit, which it lints, and turns it off for its
- * own scripts and tests.
+ * of `@microeinhundert/effect-kit` (or a fallback to one, `limits.grace ?? PROCESS_GRACE`, or a choice between the two,
+ * `writes ? WRITE_GRACE : PROCESS_GRACE`), so the time a stopped process gets is defined once and a longer grace is a
+ * named class, not a number that differs per module. Options the rule cannot see into, a variable or a spread, are
+ * accepted, as `house/require-child-process-force-kill` accepts them; a call without the option is that rule's report.
+ * The preset enables the rule for `src/**`, `tests/**`, `tooling/**` and `scripts/**`; `@microeinhundert/oxlint-config`
+ * cannot import effect-kit, which it lints, and turns it off for its own scripts and tests.
  */
 export const requireProcessGraceConstant = defineRule({
   create: (context) => {
@@ -104,7 +108,7 @@ export const requireProcessGraceConstant = defineRule({
     },
     messages: {
       unlistedGrace:
-        'Give `forceKillAfter` effect-kit’s `PROCESS_GRACE` (the default) or `WRITE_GRACE` (a command whose stop must not cut off a write), not a duration of this module. Import them from `@microeinhundert/effect-kit`. A relative import of the constant is not recognised, and a package that cannot import effect-kit turns this rule off for the file in its configuration, with the reason.',
+        'Give `forceKillAfter` effect-kit’s `PROCESS_GRACE` (the default) or `WRITE_GRACE` (a command whose stop must not cut off a write), not a duration of this module; a command that writes in one mode only chooses between them in place (`writes ? WRITE_GRACE : PROCESS_GRACE`). Import them from `@microeinhundert/effect-kit`. A relative import of the constant is not recognised, and a package that cannot import effect-kit turns this rule off for the file in its configuration, with the reason.',
     },
     type: 'problem',
   },

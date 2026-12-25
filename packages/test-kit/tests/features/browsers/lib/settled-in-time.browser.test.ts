@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
 
-import { BROWSER_CASE_TIMEOUT, scopedBrowser } from '#src/features/browsers/lib/scoped-browser.ts';
+import { BROWSER_CASE_TIMEOUT, scopedBlankPage, scopedBrowser } from '#src/features/browsers/lib/scoped-browser.ts';
 import { waitedInTime } from '#src/features/browsers/lib/settled-in-time.ts';
 
 /**
@@ -26,16 +26,7 @@ layer(NodeServices.layer, {
       return Effect.gen(function* () {
         const browser = yield* scopedBrowser;
 
-        const page = yield* Effect.acquireRelease(
-          Effect.promise(() => {
-            return browser.newPage();
-          }),
-          (opened) => {
-            return Effect.promise(() => {
-              return opened.close();
-            });
-          },
-        );
+        const page = yield* scopedBlankPage(browser);
 
         yield* Effect.promise(() => {
           return page.setContent('<main><p>No button here.</p></main>');

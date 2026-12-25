@@ -38,6 +38,7 @@ ruleTester.run('house/no-array-length-comparison', noArrayLengthComparison, {
     rejected('const some = [first, second].length > 1;', 'Predicate.isTupleOfAtLeast([first, second], 2)', 'an array literal'),
     rejected('const names = Object.keys(record); const none = names.length === 0;', 'Array.isReadonlyArrayEmpty(names)', 'a const of an array builder'),
     rejected("import { Array } from 'effect'; const pair = Array.length(items) === 2;", 'Predicate.isTupleOf(items, 2)', 'Array.length of Effect'),
+    rejected("import { Array } from 'effect'; const taken = Array.filter(numbers, isTaken); const twice = taken.length >= 2;", 'Predicate.isTupleOfAtLeast(taken, 2)', 'a const bound to the result of an Array function of Effect'),
     rejected('const check = ({ arguments: args }) => args.length === 1;', 'Predicate.isTupleOf(args, 1)', 'an array destructured from the arguments of a node'),
     rejected('const { params } = node; const none = params.length === 0;', 'Array.isReadonlyArrayEmpty(params)', 'an array destructured from the params of a node'),
     rejected('const { params = [] } = node; const none = params.length === 0;', 'Array.isReadonlyArrayEmpty(params)', 'an array destructured with a default'),

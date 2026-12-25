@@ -1,3 +1,4 @@
+import { forAtMost } from '@microeinhundert/effect-kit';
 import { causeProblem } from '@microeinhundert/kit-foundation';
 import { Clock, Duration, Effect, Equal, FileSystem, Function, Option, Path, Schedule, String } from 'effect';
 
@@ -30,18 +31,15 @@ const GUARD_POLL = Duration.millis(50);
 /**
  * How long a run that must have the guard tries for it: twice as long as a guard may stay held, so that a guard a
  * killed run left is broken first. Bounded by the time that passed, not by a count of tries, since each try runs a
- * process to judge the holder and takes far longer than {@link GUARD_POLL} on a loaded machine.
+ * process to judge the holder and takes far longer than {@link GUARD_POLL} on a loaded machine; and measured on the
+ * monotonic clock (`forAtMost`), so a time of day that is set forward does not end the wait early.
  */
 const GUARD_WAIT = Duration.times(GUARD_STALE_AGE, 2);
 
 /**
  * When a run tries for the guard again: every {@link GUARD_POLL}, for {@link GUARD_WAIT}.
  */
-const GUARD_SCHEDULE = Schedule.spaced(GUARD_POLL).pipe(
-  Schedule.upTo({
-    duration: GUARD_WAIT,
-  }),
-);
+const GUARD_SCHEDULE = Schedule.spaced(GUARD_POLL).pipe(forAtMost(GUARD_WAIT));
 
 /**
  * The log event of a folder that could not be removed.

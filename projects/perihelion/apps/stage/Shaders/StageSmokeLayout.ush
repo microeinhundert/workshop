@@ -1,0 +1,84 @@
+#pragma once
+
+/**
+ * How the smoke machines' smoke is laid out where the shaders hold it (`StageSmokeField.ush`, `SmokeAir.usf`), read by
+ * the C++ that hands it to them (`Perihelion::StageSmokeLayout`), so the two cannot drift apart. Positions are the
+ * stage plan's, metres.
+ */
+
+/**
+ * The corner of the air the smoke is followed in: the whole deck, from drape to drape and from the LED wall to where
+ * the audience stands under what has drifted off the stage.
+ */
+static const float SmokeLow[3] = {-44.0, 0.0, -18.0};
+
+/**
+ * How large that air is.
+ */
+static const float SmokeSpan[3] = {88.0, 24.0, 48.0};
+
+/**
+ * The voxels of the volume that holds how dense the smoke is, a third of a metre each: fine enough for a light's way
+ * through it.
+ */
+static const int SmokeVoxels[3] = {264, 72, 144};
+
+/**
+ * The cells of the volumes that hold its light, two thirds of a metre each: about as far as light goes in fresh smoke
+ * before it has lost its way.
+ */
+static const int SmokeLightCells[3] = {132, 36, 72};
+
+/**
+ * The boxes the small puffs are listed by, a metre each.
+ */
+static const int SmokeBricks[3] = {88, 24, 48};
+
+/**
+ * The boxes the wide puffs are listed by, four metres each.
+ */
+static const int SmokeTiles[3] = {22, 6, 12};
+
+/**
+ * The deviation from which a puff begins to count as wide: the volume then holds its shape as well as a camera sees it.
+ */
+static const float SmokeWideFrom = 1.0;
+
+/**
+ * The deviation at which it is wholly wide.
+ */
+static const float SmokeWideAt = 1.8;
+
+/**
+ * How many of its deviations out a puff has faded to nothing.
+ */
+static const float SmokePuffReach = 3.0;
+
+/**
+ * How many pixels wide the blocks are that one ray looks through the smoke for: its edges are a hand wide, wider than
+ * two pixels from nearly everywhere, and the looks cost more than all else about it.
+ */
+static const int SmokeLookBlock = 2;
+
+/**
+ * How many times the light that passes a ray's smoke is marked on the way (`StageSmokeKept`).
+ */
+static const int SmokeMarks = 4;
+
+/**
+ * Which shares of all the light its smoke takes a ray has lost at them. They are shares of the ray's own loss, so that
+ * the marks of a ray through a trace of smoke lie in it as those of a ray through a column do, and those of rays side
+ * by side stay beside one another.
+ */
+static const float SmokeMarkShares[4] = {0.2, 0.45, 0.7, 0.9};
+
+/**
+ * A distance no ray of the hall is as long as, metres: where the smoke of a ray that meets none begins.
+ */
+static const float SmokeNowhere = 60000.0;
+
+/**
+ * The regions of the LED wall and its wings whose light on the smoke is worked out apart: the wall's across, times its
+ * up, and those of each wing, one over another.
+ */
+static const int SmokeWallRegions = 64;

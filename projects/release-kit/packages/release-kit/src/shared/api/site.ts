@@ -45,8 +45,8 @@ const make = Effect.gen(function* () {
 });
 
 /**
- * A Pages site's build and tarball. `Site.layer` is the command line (`src/shared/api/site-cli.ts`); tests run against
- * its fake over the in-memory world (`tests/helpers/fake-site.ts`).
+ * A Pages site's build and tarball. `Site.layerNoDeps` is the command line (`src/shared/api/site-cli.ts`); tests run
+ * against its fake over the in-memory world (`tests/helpers/fake-site.ts`).
  */
 export class Site extends Context.Service<Site, SitePort>()('@microeinhundert/release-kit/shared/api/site', {
   make,
@@ -54,5 +54,5 @@ export class Site extends Context.Service<Site, SitePort>()('@microeinhundert/re
   /**
    * The command line, over the process spawner and file system the layer is given.
    */
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layerNoDeps = Layer.effect(this, this.make);
 }

@@ -1,0 +1,15 @@
+# The Specs' own settings of the lint, on top of those of the stage's .clang-tidy
+# (projects/perihelion/CONVENTIONS.md#the-lint). The stage module's Specs hold the same.
+---
+InheritParentConfig: true
+
+Checks:
+  # A Spec's `Define` nests its tests in lambdas and its `Describe` blocks, which count as its own branches and depth
+  # though each test is read alone.
+  - -readability-function-cognitive-complexity
+
+CheckOptions:
+  # The engine's macro declares a Spec's class at the file's scope (`BEGIN_DEFINE_SPEC`), where the check asks for an
+  # anonymous namespace round the whole Spec; the class carries the Spec's own name, which no other file defines.
+  # Functions and variables are still reported.
+  misc-use-internal-linkage.AnalyzeTypes: false

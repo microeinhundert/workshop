@@ -5,6 +5,7 @@ import type { Gap } from '#src/features/tracker-fields/model/required-fields.ts'
 import type { TrackerFieldsOptions } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-records.ts';
+import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
  * The fix text per field the options give.
@@ -93,11 +94,32 @@ const gapLine = (found: IssueGaps, gap: Gap, hints: FieldHints) => {
 };
 
 /**
+ * An issue's gaps with the tracker's own names in them, its key and its sprint's, as a line shows them.
+ */
+const shownGaps = (found: IssueGaps): IssueGaps => {
+  return {
+    ...found,
+    activeSprint: Option.map(found.activeSprint, (sprint) => {
+      return {
+        ...sprint,
+        name: shownName(sprint.name),
+      };
+    }),
+    issue: {
+      ...found.issue,
+      key: shownName(found.issue.key),
+    },
+  };
+};
+
+/**
  * The fix of the issues a write left incomplete: a line per gap, and what to do instead; `custom` when an option wrote
  * a line, which the entry-level `hint` then leaves alone.
  */
 export const gapFixes = (incomplete: readonly IssueGaps[], hints: FieldHints = {}) => {
-  const lines = Array.flatMap(incomplete, (found) => {
+  const lines = Array.flatMap(incomplete, (one) => {
+    const found = shownGaps(one);
+
     return Array.map(found.gaps, (gap) => {
       return `  ${found.issue.key}: ${gapLine(found, gap, hints)}`;
     });

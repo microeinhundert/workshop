@@ -20,7 +20,7 @@ const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([^"'`]+\.mjs)["'`]\s*\)/gu;
 /**
  * A text only the shell parser holds: one of its refusals.
  */
-const SHELL_PARSER_TEXT = 'The command is nested too deeply to parse.';
+const SHELL_PARSER_TEXT = 'The command nests too deeply or grows too long to parse.';
 
 /**
  * What a hook call never loads, each by a text only its modules hold: the command line (the descriptions of the root
@@ -186,7 +186,7 @@ layer(NodeServices.layer)('Bundled bin import graph', (it) => {
           return Array.contains(loadedOnDemand, chunk) && !Array.contains(hookFiles, chunk);
         });
 
-        if (chunks.length === 1 && onDemand) {
+        if (Predicate.isTupleOf(chunks, 1) && onDemand) {
           return Result.failVoid;
         }
 

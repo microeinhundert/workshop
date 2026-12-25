@@ -1,0 +1,55 @@
+# The layout of the stage's C++, HLSL and C#: the engine's (tabs, each brace on its own line), so the code reads like
+# the engine headers it sits among; a lambda opens on the line of the call it is passed to, and the line width is the
+# repository's. A shader is laid out as C++ is, its includes left in their order (`src/shared/lib/source-format.ts`),
+# and so is the HLSL a raw string of the C++ holds, `R"hlsl(…)hlsl"`. `npm run fmt` applies it and `npm run fmt:check`
+# fails on a file it would change (projects/perihelion/CONVENTIONS.md#layout).
+---
+Language: Cpp
+AccessModifierOffset: -4
+AlignAfterOpenBracket: DontAlign
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+AllowShortLoopsOnASingleLine: false
+BraceWrapping:
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterExternBlock: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  BeforeWhile: false
+  SplitEmptyFunction: true
+  SplitEmptyNamespace: true
+  SplitEmptyRecord: true
+BreakBeforeBraces: Custom
+ColumnLimit: 260
+ContinuationIndentWidth: 4
+FixNamespaceComments: false
+IncludeBlocks: Preserve
+IndentCaseLabels: true
+IndentWidth: 4
+LambdaBodyIndentation: OuterScope
+NamespaceIndentation: All
+PointerAlignment: Left
+RawStringFormats:
+  - Language: Cpp
+    Delimiters: [hlsl]
+ReflowComments: IndentOnly
+SortIncludes: CaseSensitive
+TabWidth: 4
+UseTab: ForContinuationAndIndentation
+---
+Language: CSharp
+BreakBeforeBraces: Allman
+ColumnLimit: 260
+IndentWidth: 4
+TabWidth: 4
+UseTab: ForContinuationAndIndentation

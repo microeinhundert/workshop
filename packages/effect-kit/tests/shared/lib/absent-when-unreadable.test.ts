@@ -1,7 +1,7 @@
 import { assert, it } from '@effect/vitest';
 import { Effect, Exit, Option, PlatformError } from 'effect';
 
-import { absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
+import { absentWhenMissing, absentWhenUnreadable, existsWhenReadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * A file system failure of the given kind.
@@ -56,6 +56,31 @@ it.effect('any other failure is a defect, not an absent path', () => {
     ).pipe(absentWhenUnreadable, Effect.exit);
 
     assert.isTrue(Exit.hasDies(exit));
+  });
+});
+
+it.effect('a missing path is none to the read that takes only that for absent', () => {
+  return Effect.gen(function* () {
+    const read = yield* Effect.fail(failure('NotFound')).pipe(absentWhenMissing);
+
+    assert.deepStrictEqual(read, Option.none());
+  });
+});
+
+it.effect.each<{
+  readonly reason: Parameters<typeof failure>[0];
+}>([
+  {
+    reason: 'PermissionDenied',
+  },
+  {
+    reason: 'BadResource',
+  },
+])('a read that fails with $reason stays a failure to the read that takes only a missing path for absent', ({ reason }) => {
+  return Effect.gen(function* () {
+    const unread = yield* Effect.fail(failure(reason)).pipe(absentWhenMissing, Effect.flip);
+
+    assert.strictEqual(unread.reason._tag, reason);
   });
 });
 

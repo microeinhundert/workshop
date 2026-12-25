@@ -5,10 +5,12 @@ import type { PermissionRule } from '#src/features/permissions/model/native-perm
 /**
  * Deny rules for git and GitHub commands a session cannot take back: discarding uncommitted work (`reset --hard`,
  * `checkout [<tree-ish>] -- <paths>`, `checkout .`, `checkout -f`, `switch -f` and `--discard-changes`, `restore`,
- * `clean`), dropping stash entries, rewriting a pushed branch (`--force`, a `+` refspec, `--mirror`), running a commit
- * or push around the repository's git hooks, and merging a pull request or turning on its auto-merge (`gh pr merge`,
- * the REST endpoints `pulls/<n>/merge` and `pulls/<n>/auto_merge`, the GraphQL mutations). A call that only reads a
- * pull request, its `merged` field included, matches none of them. Spread it into `permissions.deny`.
+ * `clean`), dropping stash entries (`drop`, `clear`, and `pop`, which drops the entry it applies and takes the top one,
+ * whichever worktree stashed it, since every worktree shares one stash), rewriting a pushed branch (`--force`, a `+`
+ * refspec, `--mirror`), running a commit or push around the repository's git hooks, and merging a pull request or
+ * turning on its auto-merge (`gh pr merge`, the REST endpoints `pulls/<n>/merge` and `pulls/<n>/auto_merge`, the
+ * GraphQL mutations). `git stash apply <entry>` keeps the entry and stays allowed. A call that only reads a pull
+ * request, its `merged` field included, matches none of them. Spread it into `permissions.deny`.
  *
  * A Bash rule matches the command's text only: `sh -c 'git clean -fd'` or `git -C . clean -fd` does not match and goes
  * to auto mode's classifier, which refuses those by default; the sandbox, branch protection and CI cover the rest.
@@ -29,6 +31,7 @@ export const GIT_SAFETY: readonly PermissionRule[] = [
   'Bash(git clean *)',
   'Bash(git stash drop*)',
   'Bash(git stash clear*)',
+  'Bash(git stash pop*)',
   'Bash(git push --force*)',
   'Bash(git push -f*)',
   'Bash(git push * --force*)',

@@ -49,7 +49,7 @@ ruleTester.run('house/no-unchecked-dynamic-regexp', noUncheckedDynamicRegexp, {
     'const PREFIX = "ref_image_"; const pattern = new RegExp(`${PREFIX}\\\\d+`, "gu");',
     'const SUFFIX = `\\\\d+`; const PREFIX = "ref_" + "image_"; const pattern = new RegExp(PREFIX + SUFFIX, "gu");',
     "import { RegExp } from 'effect'; const word = (token: string) => { return new RegExp.RegExp(`(?:^|\\\\s)${RegExp.escape(token)}(?:$|\\\\s)`, 'u'); };",
-    "import { RegExp } from 'effect'; const line = (delimiter: string, tabs: boolean) => { return new RegExp.RegExp(`^${tabs ? globalThis.String.raw`\\t*` : ''}${RegExp.escape(delimiter)}$`, 'mu'); };",
+    "import { RegExp, String } from 'effect'; const line = (delimiter: string, tabs: boolean) => { return new RegExp.RegExp(`^${tabs ? String.String.raw`\\t*` : ''}${RegExp.escape(delimiter)}$`, 'mu'); };",
     'const literal = (text: string) => { return new RegExp(RegExp.escape(text), "u"); };',
     "import { Array, RegExp } from 'effect'; const anyOf = (words: readonly string[]) => { const alternation = Array.join(Array.map(words, RegExp.escape), '|'); return new RegExp.RegExp(`(?:${alternation})`, 'u'); };",
     'const RegExpTextSchema = Schema.NonEmptyString.check(Schema.makeFilter((text) => { return Result.isSuccess(Result.try(() => { return new RegExp(text, "u"); })); }));',

@@ -1,0 +1,151 @@
+#pragma once
+
+/**
+ * The plumes that stand in the air, the CO2 jets' fog, as a beam's material reads them from `MPC_Plumes`.
+ * `Source/Perihelion/Public/PlumeBlock.h` says what each vector holds and how a plume's density runs; the editor
+ * module's `PlumeExpressions` fills this struct. Positions are on the stage plan, metres (`StageHazePlanFromWorld`),
+ * extinctions per metre.
+ */
+
+/**
+ * How many plumes the block holds at most (`PlumeBlock::Capacity`).
+ */
+#define STAGE_PLUME_CAPACITY 6
+
+/**
+ * How many vectors hold a plume (`PlumeBlock::VectorsPerPlume`).
+ */
+#define STAGE_PLUME_VECTORS 4
+
+/**
+ * The plumes that stand in the air in a frame.
+ */
+struct FStagePlumes
+{
+	/**
+	 * How many plumes show, from the first.
+	 */
+	int Count;
+
+	/**
+	 * Their vectors, one plume's after another's: its foot, its stem, its cap's centre and its cap.
+	 */
+	float4 Vectors[STAGE_PLUME_CAPACITY * STAGE_PLUME_VECTORS];
+};
+
+/**
+ * What a plume does to light at a point.
+ */
+struct FStagePlumeSample
+{
+	/**
+	 * How much of the light it stops, per metre.
+	 */
+	float Extinction;
+
+	/**
+	 * How much of it it scatters on, per metre: its extinction times its albedo.
+	 */
+	float Scattering;
+
+	/**
+	 * How far forward it scatters, Henyey and Greenstein's g.
+	 */
+	float Anisotropy;
+};
+
+/**
+ * The extinction of a plume's stem at a point: a Gaussian across a column that widens as it rises and thickens again as
+ * the air slows it.
+ */
+float StagePlumeStem(float3 Point, float4 Foot, float4 Stem)
+{
+	const float Height = Point.y - Foot.y;
+
+	if (Stem.z <= 0.0 || Height < 0.0 || Height > Stem.y)
+	{
+		return 0.0;
+	}
+
+	const float Radius = Foot.w + Stem.x * Height;
+	const float2 Across = (Point.xz - Foot.xz) / Radius;
+	const float Widened = Foot.w / Radius;
+	return Stem.z * Widened * Widened / (1.0 - Height / Stem.w) * exp(-2.0 * dot(Across, Across));
+}
+
+/**
+ * The extinction of a plume's cap at a point: a Gaussian ellipsoid.
+ */
+float StagePlumeCap(float3 Point, float4 Centre, float4 Cap)
+{
+	if (Cap.y <= 0.0)
+	{
+		return 0.0;
+	}
+
+	const float3 Away = (Point - Centre.xyz) / float3(Centre.w, Cap.x, Centre.w);
+	return Cap.y * exp(-2.0 * dot(Away, Away));
+}
+
+/**
+ * The integral of exp(-2 |From + t Step|²) over t from 0 to 1: how much of a Gaussian of radius one a segment crosses,
+ * by the error function (as a tanh, within 3 %).
+ */
+float StagePlumeCrossed(float3 From, float3 Step)
+{
+	const float Squared = max(dot(Step, Step), 1e-8);
+	const float Along = dot(From, Step) / Squared;
+	const float Away = max(dot(From, From) - Along * Along * Squared, 0.0);
+	const float Rate = sqrt(2.0 * Squared);
+	return exp(-2.0 * Away) * sqrt(PI / 2.0) / (2.0 * sqrt(Squared)) * (tanh(1.2 * Rate * (1.0 + Along)) - tanh(1.2 * Rate * Along));
+}
+
+/**
+ * One plume's optical depth between two points of the stage plan: how much of a beam it stops on its way from its lens
+ * to a point, or from there to the camera, as -ln of what passes. The cap is exact; the stem is taken as the straight
+ * column it is where the segment passes nearest its axis, which holds for a beam that crosses it.
+ */
+float StagePlumeDepth(FStagePlumes Plumes, int Plume, float3 From, float3 To)
+{
+	const float4 Foot = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS];
+	const float4 Stem = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 1];
+	const float4 Centre = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 2];
+	const float4 Cap = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 3];
+	const float3 Way = To - From;
+	float Depth = 0.0;
+
+	if (Cap.y > 0.0)
+	{
+		const float3 Radii = float3(Centre.w, Cap.x, Centre.w);
+		Depth += Cap.y * length(Way) * StagePlumeCrossed((From - Centre.xyz) / Radii, Way / Radii);
+	}
+
+	if (Stem.z > 0.0)
+	{
+		const float Nearest = saturate(dot(Foot.xz - From.xz, Way.xz) / max(dot(Way.xz, Way.xz), 1e-6));
+		const float Height = From.y + Way.y * Nearest - Foot.y;
+
+		if (Height >= 0.0 && Height <= Stem.y)
+		{
+			const float Radius = Foot.w + Stem.x * Height;
+			const float Axis = StagePlumeStem(float3(Foot.x, Foot.y + Height, Foot.z), Foot, Stem);
+			Depth += Axis * length(Way) * StagePlumeCrossed(float3((From.xz - Foot.xz) / Radius, 0.0), float3(Way.xz / Radius, 0.0));
+		}
+	}
+
+	return Depth;
+}
+
+/**
+ * One plume at a point of the stage plan.
+ */
+FStagePlumeSample StagePlumeAt(FStagePlumes Plumes, int Plume, float3 Point)
+{
+	const float4 Cap = Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 3];
+
+	FStagePlumeSample Sample;
+	Sample.Extinction = StagePlumeStem(Point, Plumes.Vectors[Plume * STAGE_PLUME_VECTORS], Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 1]) + StagePlumeCap(Point, Plumes.Vectors[Plume * STAGE_PLUME_VECTORS + 2], Cap);
+	Sample.Scattering = Sample.Extinction * Cap.z;
+	Sample.Anisotropy = Cap.w;
+	return Sample;
+}

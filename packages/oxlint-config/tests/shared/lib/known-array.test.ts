@@ -80,6 +80,16 @@ ruleTester.run('known-array by local evidence', reportsKnownArrays(ARRAY_BY_LOCA
       errors: [KNOWN],
       name: 'a destructured ESTree array property',
     },
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.drop(words, 1));",
+      errors: [KNOWN],
+      name: 'an Array function of effect',
+    },
+    {
+      code: "import { Array, pipe } from 'effect';\nconst rest = pipe(words, Array.drop(2));\nprobe(rest);",
+      errors: [KNOWN],
+      name: 'a const bound to a pipe ending in an Array step',
+    },
   ],
   valid: [
     {
@@ -95,14 +105,31 @@ ruleTester.run('known-array by local evidence', reportsKnownArrays(ARRAY_BY_LOCA
       name: 'a reassigned binding',
     },
     {
-      code: "import { Array } from 'effect';\nprobe(Array.drop(words, 1));",
-      name: 'an Array function of effect, which only the result type recognizes',
+      code: "import { Array } from 'effect';\nprobe(Array.headNonEmpty(words));",
+      name: 'an Array function of effect that returns an element, which may be a string',
+    },
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.max(words, Order.String));",
+      name: 'an Array function of effect that picks an element',
+    },
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.groupBy(words, initial));",
+      name: 'an Array function of effect that returns a record',
+    },
+    {
+      code: "import { Array } from 'effect';\nArray.map(entries, ([key, group]) => probe(group));",
+      name: 'a parameter a callback destructures, whose type only the list it walks shows',
     },
   ],
 });
 
 ruleTester.run('known-array by result type', reportsKnownArrays(ARRAY_BY_RESULT_TYPE), {
   invalid: [
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.Array.from(words));",
+      errors: [KNOWN],
+      name: "a builder of the global Array, through Effect's Array module",
+    },
     {
       code: "import { Array } from 'effect';\nprobe(Array.drop(words, 1));",
       errors: [KNOWN],
@@ -145,6 +172,10 @@ ruleTester.run('known-array by result type', reportsKnownArrays(ARRAY_BY_RESULT_
     },
   ],
   valid: [
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.Array.isArray(words));",
+      name: "a static of the global Array that gives no array, through Effect's Array module",
+    },
     {
       code: 'probe([1, 2]);',
       name: 'an array literal, which reads like a tuple',

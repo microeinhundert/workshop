@@ -1,0 +1,26 @@
+{
+  "ReturnValue": {
+    "Seconds": 5.4116560436785219,
+    "bIsPlaying": true,
+    "Rate": 1,
+    "Tempo": 128,
+    "Beat": 11.544866226514181,
+    "Act": 0,
+    "View": "Floor",
+    "Yaw": 0,
+    "Pitch": 0,
+    "Zoom": 1,
+    "ControlSource": "Playback",
+    "ShowSource": "Playback",
+    "FixturesSource": "Playback",
+    "TrussesSource": "Playback",
+    "LasersSource": "Playback",
+    "StrobesSource": "Playback",
+    "PixelLinesSource": "Playback",
+    "MostFlashesASecond": 3,
+    "MostFlashesInFiveSeconds": 5,
+    "FlashesHeldBack": 0,
+    "bAreFlashesSoftened": false,
+    "bIsFlashWarningGiven": true
+  }
+}

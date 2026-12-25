@@ -72,7 +72,7 @@ const uintLe = (bytes: Uint8Array, offset: number, length: number) => {
  * The ASCII text of a byte range.
  */
 const asciiAt = (bytes: Uint8Array, offset: number, length: number) => {
-  return globalThis.String.fromCharCode(...bytes.subarray(offset, offset + length));
+  return String.fromCodePoint(...bytes.subarray(offset, offset + length));
 };
 
 /**

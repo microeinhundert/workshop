@@ -62,9 +62,9 @@ const DocsPageContent = ({ markdownHref, path, summary }: DocsPageContentProps):
 
   return (
     <DocsPage toc={toc}>
-      <DocsTitle>{summary.title}</DocsTitle>
-      <DocsDescription>{summary.description}</DocsDescription>
-      <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
+      <DocsTitle className="tracking-[-0.02em] text-balance">{summary.title}</DocsTitle>
+      <DocsDescription className="mb-0 text-base text-pretty">{summary.description}</DocsDescription>
+      <div className="mt-2 mb-2 flex flex-row flex-wrap items-center gap-2 border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownHref} />
       </div>
       <DocsBody>

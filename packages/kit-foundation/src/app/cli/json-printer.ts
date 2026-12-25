@@ -1,12 +1,7 @@
 import { NodeRuntime } from '@effect/platform-node';
-import { Console, Effect, Layer, References, Schema } from 'effect';
+import { Console, Effect, Layer, Schema } from 'effect';
 
-import { withFailureReport, withLayerFailureReport } from '#src/app/cli/failure-report.ts';
-
-/**
- * Every log written on standard error, both while the layer is built and while the program runs.
- */
-const LOGS_ON_STANDARD_ERROR = Layer.succeed(References.LogToStderr, true);
+import { LOGS_ON_STANDARD_ERROR, withFailureReport, withLayerFailureReport } from '#src/app/cli/failure-report.ts';
 
 /**
  * Writes a JSON value as text indented by two spaces.

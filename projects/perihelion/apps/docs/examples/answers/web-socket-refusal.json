@@ -1,0 +1,8 @@
+{
+  "RequestId": 2,
+  "ResponseCode": 403,
+  "ResponseBody": {
+    "errorMessage": "Command.Zoom is 0.5, outside 1 to 7.",
+    "field": "Command.Zoom"
+  }
+}

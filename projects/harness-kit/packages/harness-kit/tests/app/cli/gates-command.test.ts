@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { type FileTree, printedBy, temporaryDirectory } from '@microeinhundert/test-kit';
-import { Array, Effect, type Schema } from 'effect';
+import { type FileTree, printedBy, printedText, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Array, Effect, Inspectable, type Schema } from 'effect';
 
 import { inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
+import { refusalsOf } from '#tests/helpers/refused-command-lines.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -118,8 +119,10 @@ const resolveIn = Effect.fn('resolveIn')(function* (root: string, args: readonly
 
   return {
     code: value,
-    errors: Array.join(Array.map(errorLines, String), '\n'),
-    lines: Array.map(logLines, String),
+    errors: printedText(errorLines),
+    lines: Array.map(logLines, (line) => {
+      return Inspectable.toStringUnknown(line);
+    }),
   };
 });
 
@@ -279,7 +282,7 @@ layer(SESSION_STATE_LAYER, {
       const root = yield* repository('api', [], {});
       const failed = yield* runHarnessKit(['gates', 'resolve', '--manifest', 'x'], Effect.succeed('')).pipe(inProject(root), Effect.flip);
 
-      assert.strictEqual(failed._tag, 'ShowHelp');
+      assert.deepStrictEqual(refusalsOf(failed), ['Unrecognized flag: --manifest in command harness-kit gates resolve']);
     });
   });
 

@@ -1,0 +1,80 @@
+# @microeinhundert/perihelion-remote-control
+
+The typed client of the Perihelion stage's Remote Control: it drives and reads the running stage (`npm run unreal:game` in [`apps/stage/`](../../apps/stage/README.md)) over HTTP or WebSocket, in a lighting desk's words and units. The stage's command line (`npm run unreal:remote`) and the browser app use it. It is private.
+
+## Usage
+
+Build `StageRemote` on one of the two connections and call it inside an Effect:
+
+```ts
+import { ActIndex, httpRemoteControlLayer, Level, PanDegrees, STAGE_ENDPOINT, StageRemote } from '@microeinhundert/perihelion-remote-control';
+import { Effect, Layer } from 'effect';
+import { FetchHttpClient } from 'effect/http';
+
+const stage = StageRemote.layerNoDeps.pipe(Layer.provide(httpRemoteControlLayer(STAGE_ENDPOINT)), Layer.provide(FetchHttpClient.layer));
+
+const blackoutTheRails = Effect.gen(function* () {
+  const stageRemote = yield* StageRemote;
+
+  yield* stageRemote.setShow({ clock: { act: ActIndex.make(4) } });
+  yield* stageRemote.setFixtures({ fixtures: [{ group: 'rails', parameters: { dimmer: Level.make(0), pan: PanDegrees.make(30) } }] });
+  yield* stageRemote.release({ channels: ['fixtures'] });
+
+  return yield* stageRemote.state;
+});
+```
+
+`webSocketRemoteControlLayer(STAGE_ENDPOINT)`, given a `Socket.WebSocketConstructor`, sends the same requests over the WebSocket server, which suits a browser programming every tick, and also provides the stage's state as the connection follows it, which `stateChanges` reads. The connection is dialled once: when the stage closes it, or its layer is released while a stream still reads, every request and stream still running fails with `RemoteControlUnreachable`, and a new layer connects again.
+
+```ts
+const watchTheStage = stateChanges.pipe(Stream.runForEach(Console.log));
+```
+
+## Documentation
+
+What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, the most elements of a list, and the words of a set.
+
+The reader names what it prints: a finite number, a yes or no, a text, a word or a set of words, a list, and a group of named fields. A schema of any other kind fails the docs' build until the reader names it (another union, a record, a big integer, a symbol, a value of any kind), and so does anything else a field's schema says: a check of another kind (a least length, a pattern, a `Schema.makeFilter`) or a value written in another form.
+
+The build passes over two things: a check of a whole command, entry or group of fields (an `index` without a `group`, a `bank` beside an `index`), which the fields' descriptions say in words, and a check whose `toJsonSchema` annotation answers a bare `{}`, which says that it constrains nothing.
+
+## Reference
+
+Every field the programmer may leave out is a plain optional field; the client writes it in the form the stage reads (`{"Dimmer": {"Dimmer": 1}}`, since Remote Control ignores a bare value of an optional field without an error) and leaves out a field not given.
+
+Ranges are branded schemas (`Level`, `PanDegrees`, `FixtureId`, `ShowSeconds` …), whose `make` checks a value against the range the stage's guard takes, both ends included; colours are `{ red, green, blue }`, linear from 0 to 1, written with an alpha of 1, which the stage reads and ignores.
+
+`@microeinhundert/perihelion-remote-control/stage-terms` holds what a program needs that names the stage's moments and Views without driving it: `StageView` and `UnrealView` (the names the stage's own command line takes), `ShowSeconds`, `SHOW_LENGTH`, and the range checks `between` and `atLeast`. It is an entry of its own so that such a program loads none of the client, and a client that does not load, as in the middle of an edit, does not stop it.
+
+`@microeinhundert/perihelion-remote-control/stage-reference` holds what a reference of the API is made from: `STAGE_FUNCTIONS`, every function of the stage actor with what it does and the schemas of its command and its answer, and `requireStageFields`, the fields of one of them, each with its name in the client and in a request, what it is, its range and what the stage takes without it. It is an entry of its own so that a program that drives the stage loads none of it.
+
+The names follow the stage's C++ structs, whose wire form the tests check against the requests and answers the project's [`docs/remote-control.md`](../../docs/remote-control.md) quotes from a running stage. A test reads the ranges from the guard's table (`CommandRanges.cpp`, a colour's channels included) and compares them with the schemas; what the guard bounds outside the table (an integer's type limits, how many framing blades a command lists, a head's index within its group) it does not compare. Another (`command-defaults.test.ts`) reads the values the C++ gives a command's fields and compares them with the schemas' `default`s; the `index` of a laser has none, since the guard refuses an entry that names no projector.
+
+The failures an operation has are on the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>). Three hold more than it says:
+
+- `RemoteCommandInvalid` is also how the client refuses an entry that names its lights in a way the stage would not read as written (an `index` past its group, a laser `index` beside a `bank`, a strobe `index` beside a `row`, a stretch of a pixel line that holds the middle of no tube).
+- `RemoteCommandRefused` has its `field` (such as `Command.Fixtures[1].Index`) from the answer's own `field` key, never from the reason's words, checked against the key the guard's C++ writes; a 403 without the key is a `RemoteCallRefused`. A stage built from other C++ than the client knows can still refuse what the client checked.
+- `RemoteCallRefused` is any other status than 200, such as 400 for a function the stage actor does not have, or 403 to a read or call the guard does not allow. The client follows no redirect and fails on one the same way, naming its status and target, and it tells `fetch` not to follow one, so a command is not carried to another host. An HTTP client the context gives that follows redirects itself (one built with `HttpClient.followRedirects`) does so before the client sees the answer: following one is the caller's choice, never the default.
+
+`setShow`, `setFixtures`, `setStrobes` and `setPixelLines` answer a `StageAnswer`: `isFlickerLimited` says whether the stage's limit on flicker leaves out a flash of what it was asked for. The command is taken all the same.
+
+`setFlashes` softens the flashes and answers the stage's flash warning, each where it is given; `state` reads both back (`areFlashesSoftened`, `isFlashWarningGiven`).
+
+### The version of the stage's API
+
+The client is built for one version, `STAGE_API_VERSION`, and takes no other, a higher one neither: the stage raises its version with every change a client would see, whether it adds, removes or renames, so no number says that a stage only adds to what the client knows.
+
+- It asks (`GetApi`) before the first operation that needs it, and never per call: once for the operations of a `StageRemote`, and once for `stateChanges` before its first subscription. A WebSocket connection that does both asks twice, which costs it one short request. A question that failed is asked again by the next operation.
+- `api` and `info` ask nothing first, so a program can say which stage it met.
+- Over HTTP a client that already asked does not notice a stage that is restarted in another version; build a new layer to ask again. Over WebSocket the connection ends with the stage.
+
+## Limits
+
+- The stage actor's functions (every operation but `info`; `readProperty` asks for the version first) answer only once the stage actor `PerihelionStage` is in the map.
+- The stage's guard refuses every property write and every read of another property or object, so the client offers neither.
+- `stateChanges` needs the WebSocket connection: HTTP carries no pushes.
+- Remote Control listens on the loopback address only, so the client reaches a stage on the same Mac.
+
+## Development
+
+`npm run test`, `npm run lint`, `npm run typecheck` and `npm run fmt:check` need no engine: the tests run the client against scripted answers and a WebSocket server of their own. `@microeinhundert/perihelion-remote-control/testing` shares with a consumer's tests the requests and answers quoted from a running stage (`sessionQuotes`, `stageCallOf`, `readJson`) and `stageStandIn`, a server that pushes the stage's state as the stage does. [`AGENTS.md`](../../AGENTS.md) of the project says how to work on the project.

@@ -62,11 +62,6 @@ const downloadedSite = Effect.fnUntraced(function* () {
   return yield* fileSystem.readFileString(file);
 });
 
-/**
- * One move of the test clock: real work settles, then a second passes.
- */
-const aSecondLater = Effect.sleep(Duration.millis(2)).pipe(TestClock.withLive, Effect.andThen(TestClock.adjust(Duration.seconds(1))));
-
 layer(NodeServices.layer)('GitHub over REST: Pages', (it) => {
   it.effect("follows the asset's redirect to another host without sending the token there", () => {
     return Effect.gen(function* () {
@@ -108,9 +103,8 @@ layer(NodeServices.layer)('GitHub over REST: Pages', (it) => {
         return sending.write(new TextEncoder().encode('site '));
       });
 
-      yield* Effect.repeat(aSecondLater, {
-        times: 45,
-      });
+      // The write ends once the download has taken its part of the body, so its answer has arrived by here.
+      yield* TestClock.adjust(Duration.seconds(45));
 
       yield* Effect.promise(() => {
         return sending.write(new TextEncoder().encode('build'));

@@ -1,0 +1,49 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetLasers",
+  "parameters": {
+    "Command": {
+      "Lasers": [
+        {
+          "Bank": { "Bank": "Low" },
+          "Parameters": { "Level": { "Level": 0 } }
+        },
+        {
+          "Bank": { "Bank": "Wing" },
+          "Parameters": { "Level": { "Level": 0 } }
+        },
+        {
+          "Bank": { "Bank": "Upper" },
+          "Parameters": { "Level": { "Level": 0 } }
+        },
+        {
+          "Bank": { "Bank": "Gaps" },
+          "Parameters": { "Level": { "Level": 0 } }
+        },
+        {
+          "Index": 0,
+          "Parameters": {
+            "Pattern": { "Pattern": "Line" },
+            "Width": { "Width": 30 },
+            "Tilt": { "Tilt": -8 },
+            "Level": { "Level": 1 },
+            "Beams": { "Beams": 5 },
+            "Color": { "Color": { "R": 1, "G": 0, "B": 0, "A": 1 } }
+          }
+        },
+        {
+          "Index": 1,
+          "Parameters": {
+            "Pattern": { "Pattern": "Line" },
+            "Width": { "Width": 30 },
+            "Tilt": { "Tilt": -8 },
+            "Level": { "Level": 1 },
+            "Beams": { "Beams": 5 },
+            "Color": { "Color": { "R": 0, "G": 1, "B": 0, "A": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

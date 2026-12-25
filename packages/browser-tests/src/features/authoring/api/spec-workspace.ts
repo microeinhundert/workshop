@@ -1,4 +1,4 @@
-import { ownProcessId, signalProcess } from '@microeinhundert/effect-kit';
+import { ownProcessId, type ProcessSignalOutcome, signalProcess } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Number, Option, Path, pipe, String } from 'effect';
 
 import type { FileAccess } from '#src/features/claude/model/file-access.ts';
@@ -42,8 +42,8 @@ const owner = (name: string) => {
 };
 
 /**
- * Whether a run folder is over: its name carries no process id, or the process with that id no longer exists. A
- * process whose existence cannot be told (`refused`) counts as alive.
+ * Whether a run folder is over: its name carries no process id, or one no process can have, or the process with that id
+ * no longer exists. A process whose existence cannot be told (`refused`) counts as alive.
  */
 const isOver = Effect.fnUntraced(function* (name: string) {
   const id = owner(name);
@@ -56,7 +56,11 @@ const isOver = Effect.fnUntraced(function* (name: string) {
     group: false,
     id: id.value,
     signal: 'probe',
-  });
+  }).pipe(
+    Effect.catchTag('ProcessIdRefused', () => {
+      return Effect.succeed<ProcessSignalOutcome>('gone');
+    }),
+  );
 
   return outcome === 'gone';
 });
