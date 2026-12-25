@@ -46,22 +46,10 @@ const takenThrough = ({ camera, view }: CaptureRequest) => {
 };
 
 /**
- * The moment the first frame of a playing sequence shows where none is asked, seconds: the start of the Score.
+ * The second of the Show a capture is taken from: the one asked, or else the stage's opening.
  */
-const SCORE_START = 0;
-
-/**
- * The second of the Show a capture is taken from: the one asked, or else the start of the Score for a sequence that
- * plays on ({@link startOf}) and the stage's opening for any other.
- */
-const secondOf = ({ isPlaying, seconds, sequence }: CaptureRequest) => {
-  return Option.getOrElse(seconds, () => {
-    if (isPlaying && Option.isSome(sequence)) {
-      return SCORE_START;
-    }
-
-    return OPENING_SECOND;
-  });
+const secondOf = ({ seconds }: CaptureRequest) => {
+  return Option.getOrElse(seconds, Function.constant(OPENING_SECOND));
 };
 
 /**
@@ -78,16 +66,17 @@ export const takenAt = (request: CaptureRequest) => {
 };
 
 /**
- * The moment of the Score a capture's run starts at, none where it names none: the moment asked, but for a sequence
- * that plays on, which starts earlier, so that its first frame shows the moment asked, the start of the Score where
- * none is.
+ * The moment of the Score a capture's run starts at: the moment asked, none where none is, but for a sequence that
+ * plays on, which starts earlier, so that its first frame shows the second it is taken from ({@link secondOf}).
  */
-const startOf = ({ frames, isPlaying, seconds, sequence }: CaptureRequest) => {
+const startOf = (request: CaptureRequest) => {
+  const { frames, isPlaying, seconds, sequence } = request;
+
   if (!isPlaying || Option.isNone(sequence)) {
     return seconds;
   }
 
-  return Option.some(playedInFrom(Option.getOrElse(seconds, Function.constant(SCORE_START)), frames, sequence.value));
+  return Option.some(playedInFrom(secondOf(request), frames, sequence.value));
 };
 
 /**

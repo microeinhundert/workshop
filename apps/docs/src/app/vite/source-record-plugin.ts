@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
-import { Array, Effect, FileSystem, MutableRef, Path } from 'effect';
+import { Effect, FileSystem, MutableRef, Path } from 'effect';
 import type { Plugin } from 'vite-plus';
 
 import { SourcesNotRecorded } from '#src/app/vite/source-record-failures.ts';
 import { siteHashes, writeSourceHashes } from '#src/shared/lib/source-hashes.ts';
-import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 
 /**
  * The folder of a docs app that React Router writes its typings to and git ignores, where a running build keeps what
@@ -24,20 +24,16 @@ const startedRecord = Effect.fnUntraced(function* (directory: string) {
 });
 
 /**
- * Reads what a build of the docs app is about to be made from, the hashes of its page and example files, and keeps it
- * for the build's end, in place of what a build that broke off before its end left there: that build's sources may
- * have been others, and its hashes would record this build as made from them.
+ * Reads what a build of the docs app is about to be made from, the hashes of its files and the shell's
+ * (`siteHashes`), and keeps it for the build's end, in place of what a build that broke off before its end left there:
+ * that build's sources may have been others, and its hashes would record this build as made from them.
  */
 export const recordSourcesAtStart = Effect.fn('recordSourcesAtStart')(function* (directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const started = yield* startedRecord(directory);
 
-  const hashes = yield* siteHashes(
-    Array.map(SITE_SOURCES, (source) => {
-      return path.join(directory, source);
-    }),
-  );
+  const hashes = yield* siteHashes(directory);
 
   yield* fileSystem.makeDirectory(path.dirname(started), {
     recursive: true,

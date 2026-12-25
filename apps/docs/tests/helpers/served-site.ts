@@ -6,12 +6,12 @@ import { staticClient } from 'fumadocs-core/search/client/orama-static';
 import { SITE_BASE } from 'virtual:docs-site';
 
 import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
-import { SITE_SOURCES } from '#src/shared/model/site-sources.ts';
-import { BUILT_SITE, checkBuiltSite } from '#tests/helpers/built-site.ts';
+import { BUILT_SITE, builtSiteOf } from '#tests/helpers/built-site.ts';
 
 /**
  * The site the build laid out for GitHub Pages, served as Pages serves it: files only, below the base path; with Node's
- * file system, to list its pages. Building it fails with the command that builds the site when there is none.
+ * file system, to list its pages. Building it fails with the command that builds the site when there is none, or an
+ * older one than its sources.
  */
 export const builtSiteLayer = HttpRouter.serve(
   HttpStaticServer.layer({
@@ -22,7 +22,7 @@ export const builtSiteLayer = HttpRouter.serve(
     disableListenLog: true,
     disableLogger: true,
   },
-).pipe(Layer.provide(Layer.effectDiscard(checkBuiltSite(BUILT_SITE, SITE_SOURCES))), Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(NodeServices.layer));
+).pipe(Layer.provide(Layer.effectDiscard(builtSiteOf('.'))), Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(NodeServices.layer));
 
 /**
  * The status the built site answers a path with.

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, pipe, Struct } from 'effect';
 
-import { codeTexts, commandLinePage, commandLineProblems, type CommandLineReference, decodeCommandLineReference } from '#src/shared/model/command-line-reference.ts';
+import { codeTexts, commandLineProblems, type CommandLineReference, decodeCommandLineReference } from '#src/shared/model/command-line-reference.ts';
 import { DEMO_GLOBAL_FLAGS, demoReference } from '#tests/helpers/demo-command-line.ts';
 
 /**
@@ -168,6 +168,25 @@ describe('command-line-reference', () => {
       });
     });
 
+    it.effect('reads a usage line on past a `|` between its brackets, where it joins no command', () => {
+      return Effect.gen(function* () {
+        const reference = yield* demoReference;
+
+        const page = Array.join(
+          [
+            '`demo-kit [--profile ci | --help] job --nope`',
+            '`demo-kit plan [--quiet | --loud]`',
+            '`demo-kit [--color[=when] | [--profile <name>]] plan --lond | jq --raw-output`',
+            '`demo-kit plan [--quiet | --force] --config release.config.ts | jq --raw-output`',
+            '`demo-kit plan --config "[ci" | jq --raw-output`',
+          ],
+          '\n\n',
+        );
+
+        assert.deepStrictEqual(pageProblems(reference, page), ['demo-kit job has no flag --nope', 'demo-kit plan has no flag --loud', 'demo-kit plan has no flag --lond']);
+      });
+    });
+
     it.effect('reads a word a command takes as an argument as that, where it has subcommands too', () => {
       return Effect.gen(function* () {
         const reference = yield* demoReference;
@@ -214,9 +233,17 @@ describe('command-line-reference', () => {
   });
 
   describe('decodeCommandLineReference', () => {
-    it.effect('refuses a reference whose flags do not say whether they have a negated form, naming the flag', () => {
+    it.effect('refuses a reference whose flags do not say whether they are on by default or have a negated form, naming the flag', () => {
       return Effect.gen(function* () {
-        const failure = yield* pipe(
+        const withoutDefault = yield* pipe(
+          decodeCommandLineReference({
+            commands: [],
+            globalFlags: Array.map(DEMO_GLOBAL_FLAGS, Struct.omit(['isOnByDefault'])),
+          }),
+          Effect.flip,
+        );
+
+        const withoutNegation = yield* pipe(
           decodeCommandLineReference({
             commands: [],
             globalFlags: Array.map(DEMO_GLOBAL_FLAGS, Struct.omit(['negation'])),
@@ -224,33 +251,8 @@ describe('command-line-reference', () => {
           Effect.flip,
         );
 
-        assert.include(failure.message, '["globalFlags"][0]["negation"]');
-      });
-    });
-  });
-
-  describe('commandLinePage', () => {
-    it.effect('writes a section per command with its usage, arguments, flags and subcommands, and the global flags first', () => {
-      return Effect.gen(function* () {
-        const reference = yield* demoReference;
-
-        const page = yield* commandLinePage({
-          description: 'Every command of demo-kit.',
-          file: 'reference/cli.mdx',
-          reference,
-          title: 'Command line',
-        });
-
-        assert.strictEqual(page.file, 'reference/cli.mdx');
-        assert.include(page.text, 'title: "Command line"');
-        assert.include(page.text, '## Global flags');
-        assert.include(page.text, '| `--help`, `-h` | `boolean` | no | Show the help |');
-        assert.include(page.text, '## `demo-kit job build`');
-        assert.include(page.text, '```text\ndemo-kit job build --out directory <version>\n```');
-        assert.include(page.text, '| `version` | `string` | yes | The version to build |');
-        assert.include(page.text, '| `--out`, `-o` | `directory` | yes | The folder to write into |');
-        assert.include(page.text, 'Subcommands:\n\n- `demo-kit job build`');
-        assert.match(page.text, /## Global flags[\s\S]*## `demo-kit`\n/u);
+        assert.include(withoutDefault.message, '["globalFlags"][0]["isOnByDefault"]');
+        assert.include(withoutNegation.message, '["globalFlags"][0]["negation"]');
       });
     });
   });

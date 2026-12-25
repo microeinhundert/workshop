@@ -2,13 +2,13 @@ import { Array, Config, Effect, FileSystem, Option, Path, pipe, Result, String }
 
 import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
-import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { PageFilterMatchesNothing, SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
 
 /**
- * The folder the build lays the site out in, as GitHub Pages serves it below the base path. The shared suites read it,
- * and `SITE_SOURCES`, below the working directory, where a docs app's test run is; a suite that names its app resolves
- * them from its own file with `builtSiteOf`.
+ * The folder the build lays the site out in, below the docs app, as GitHub Pages serves it below the base path. The
+ * shared suites read it below the working directory, where a docs app's test run is; a suite that names its app
+ * resolves it from its own file with `builtSiteOf`.
  */
 export const BUILT_SITE = 'dist/pages';
 
@@ -18,10 +18,11 @@ export const BUILT_SITE = 'dist/pages';
 const INDEX_FILE = 'index.html';
 
 /**
- * The first file of the source folders whose content differs from what the build recorded, where the site has an index
- * page; none where it has no index page, which is no site built. A build with no record counts as changed.
+ * The first file the site of a docs app is built from whose content differs from what the build recorded, where the
+ * site, in the given folder, has an index page; none where it has no index page, which is no site built. A build with
+ * no record counts as changed.
  */
-const changedSource = Effect.fn('changedSource')(function* (folder: string, sources: readonly string[]) {
+const changedSource = Effect.fn('changedSource')(function* (app: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const indexed = yield* fileSystem.exists(path.join(folder, INDEX_FILE));
@@ -30,7 +31,7 @@ const changedSource = Effect.fn('changedSource')(function* (folder: string, sour
     return Option.none();
   }
 
-  return yield* changedSinceBuild(path.join(path.dirname(folder), SOURCE_HASHES_FILE), sources);
+  return yield* changedSinceBuild(path.join(path.dirname(folder), SOURCE_HASHES_FILE), app);
 });
 
 /**
@@ -58,13 +59,16 @@ const failWhenStale = Effect.fn('failWhenStale')(function* (folder: string, chan
 });
 
 /**
- * Fails with the command that builds the site when the folder of the built site is missing, as it is in a checkout that
- * has not been built, instead of the bare `ENOENT` of reading it or the 404 of serving it; and, with the folders the
- * build reads, when the content of one of their files is not what the build recorded, which a suite would read as a
- * site the change broke; the times of the files are no measure, since a checkout and a cache restore set them anew.
+ * The folder of the built site of a docs app, given the app's folder. Fails with the command that builds the site when
+ * that folder is missing, as it is in a checkout that has not been built, instead of the bare `ENOENT` of reading it or
+ * the 404 of serving it; and when the content of a file the site is built from, the app's or the shell's, is not what
+ * the build recorded, since a suite would then judge a site the change is not in. The times of the files are no
+ * measure: a checkout and a cache restore set them anew.
  */
-export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: string, sources: readonly string[] = []) {
+export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.join(app, BUILT_SITE);
   const built = yield* fileSystem.exists(folder);
 
   if (!built) {
@@ -73,26 +77,11 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
     });
   }
 
-  const changed = yield* changedSource(folder, sources);
+  const changed = yield* changedSource(app, folder);
 
   yield* failWhenStale(folder, changed);
 
   return folder;
-});
-
-/**
- * The folder of the built site of a docs app, given the app's folder, checked as `checkBuiltSite` does with the
- * folders the build reads.
- */
-export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
-  const path = yield* Path.Path;
-
-  return yield* checkBuiltSite(
-    path.join(app, BUILT_SITE),
-    Array.map(SITE_SOURCES, (source) => {
-      return path.join(app, source);
-    }),
-  );
 });
 
 /**
@@ -102,9 +91,9 @@ export const builtSiteOf = Effect.fn('builtSiteOf')(function* (app: string) {
 export const builtPagePaths = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  yield* checkBuiltSite(BUILT_SITE, SITE_SOURCES);
+  const site = yield* builtSiteOf('.');
 
-  const files = yield* fileSystem.readDirectory(BUILT_SITE, {
+  const files = yield* fileSystem.readDirectory(site, {
     recursive: true,
   });
 

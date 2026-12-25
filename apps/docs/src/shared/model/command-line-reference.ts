@@ -52,15 +52,28 @@ export type CommandLineReference = typeof CommandLineReferenceSchema.Type;
 export const decodeCommandLineReference = Schema.decodeUnknownEffect(CommandLineReferenceSchema);
 
 /**
- * The flags of a command as a table: name with its aliases, value type, whether it is required, and what it does.
+ * The names a page shows of a flag: its own, its aliases and, for one that is on by default, the negated form that
+ * turns it off. Any other flag shows none: the negation of one that is off by default changes nothing, and where one
+ * with no default (`Flag.optional`) tells "off" from "not given", its description says so.
+ */
+const flagNames = ({ aliases, isOnByDefault, name, negation }: ReferenceFlag) => {
+  const names = pipe([`--${name}`, ...aliases], Array.map(inlineCode), Array.join(', '));
+
+  if (!isOnByDefault || Predicate.isNull(negation)) {
+    return names;
+  }
+
+  return `${names}, on unless ${inlineCode(negation)}`;
+};
+
+/**
+ * The flags of a command as a table: names, value type, whether it is required, and what it does.
  */
 const flagTable = (flags: readonly ReferenceFlag[]) => {
   return table(
     ['Flag', 'Value', 'Required', 'Description'],
     Array.map(flags, (flag) => {
-      const names = Array.map([`--${flag.name}`, ...flag.aliases], inlineCode);
-
-      return [Array.join(names, ', '), tableCell(inlineCode(flag.type)), flag.required ? 'yes' : 'no', tableCell(flag.description)];
+      return [flagNames(flag), tableCell(inlineCode(flag.type)), flag.required ? 'yes' : 'no', tableCell(flag.description)];
     }),
   );
 };
@@ -304,6 +317,30 @@ const wordProblems = (reference: CommandLineReference, { command, earlier }: Rea
 };
 
 /**
+ * Whether the words of a line leave a square bracket open, as a usage line does before the `|` of `[--a | --b]`. A
+ * bracket in a quoted text opens nothing.
+ */
+const hasOpenBracket = (words: readonly string[]) => {
+  const unquoted = pipe(words, Array.join(' '), String.replaceAll(/"[^"]*"|'[^']*'/gu, ''));
+
+  return pipe(unquoted, String.split('[')).length > pipe(unquoted, String.split(']')).length;
+};
+
+/**
+ * The words of a line up to the sign that joins another command to it, and that sign with the words after it. A `|`
+ * between the brackets of a usage line parts two choices and joins nothing.
+ */
+const splitAtJoin = (words: readonly string[]) => {
+  return Array.splitWhere(words, (word, index) => {
+    if (word !== '|') {
+      return /^(?:&&?|\|\||;)$/u.test(word);
+    }
+
+    return !hasOpenBracket(Array.take(words, index));
+  });
+};
+
+/**
  * What is wrong with a command line of the named kit that a page writes (`<tool> …`, behind `npx` and the `$ ` prompt
  * of a console session too): each command and long flag it names that the kit's command line does not have; none when
  * the code is no command line of the kit, or a message the kit prints. A command joined to it by `&&`, `|` or the like
@@ -311,9 +348,7 @@ const wordProblems = (reference: CommandLineReference, { command, earlier }: Rea
  * redirection are left alone.
  */
 export const commandLineProblems = (tool: string, reference: CommandLineReference, code: string): readonly string[] => {
-  const [words, joined] = Array.splitWhere(commandWords(code), (word) => {
-    return /^(?:&&?|\|\|?|;)$/u.test(word);
-  });
+  const [words, joined] = splitAtJoin(commandWords(code));
 
   if (!Array.head(words).pipe(Option.contains(tool)) || isMessage(code)) {
     return [];

@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { thrownText } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { docsBuildEnd } from '#src/app/vite/react-router-site.ts';
 import { recordSourcesAtStart } from '#src/app/vite/source-record-plugin.ts';
 import { changedSinceBuild } from '#src/shared/lib/source-hashes.ts';
-import { SITE_SOURCES, SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
+import { SOURCE_HASHES_FILE } from '#src/shared/model/site-sources.ts';
 import { PROFILE } from '#tests/fixtures/projects/fixture/apps/docs/src/shared/model/profile.ts';
 
 /**
@@ -45,20 +45,6 @@ const builtApp = Effect.fn('builtApp')(function* () {
   };
 });
 
-/**
- * The first source of a docs app that differs from what its build recorded, none when the record matches.
- */
-const changedSource = Effect.fn('changedSource')(function* (directory: string) {
-  const path = yield* Path.Path;
-
-  return yield* changedSinceBuild(
-    path.join(directory, 'dist', SOURCE_HASHES_FILE),
-    Array.map(SITE_SOURCES, (source) => {
-      return path.join(directory, source);
-    }),
-  );
-});
-
 layer(NodeServices.layer)("The end of a docs app's build", (it) => {
   it.effect('records the sources the start of the build read and lays the pages out, so a page edited while the build ran counts as changed', () => {
     return Effect.gen(function* () {
@@ -76,7 +62,7 @@ layer(NodeServices.layer)("The end of a docs app's build", (it) => {
       yield* fileSystem.writeFileString(page, '# Edited while the build ran');
       yield* Effect.promise(end);
 
-      const changed = yield* changedSource(directory);
+      const changed = yield* changedSinceBuild(path.join(directory, 'dist', SOURCE_HASHES_FILE), directory);
       const laidOut = yield* fileSystem.exists(path.join(directory, 'dist', 'pages', 'index.html'));
 
       assert.deepStrictEqual(changed, Option.some('content/docs/index.mdx'));

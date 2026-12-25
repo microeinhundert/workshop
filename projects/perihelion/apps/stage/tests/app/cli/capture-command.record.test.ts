@@ -62,21 +62,19 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('names, where no flag does, the View and the second the stage opens on, and the start of the Score for a sequence that plays', () => {
+  it.effect('names, where no flag does, the View and the second the stage opens on, a sequence that plays included', () => {
     return Effect.gen(function* () {
       const frame = yield* takenWith([]);
       const sequence = yield* takenWith(['--playing', '--sequence', '60']);
 
-      assert.deepStrictEqual(frame, {
+      const expected = {
         playing: true,
         seconds: 2.8,
         view: 'floor',
-      });
-      assert.deepStrictEqual(sequence, {
-        playing: true,
-        seconds: 0,
-        view: 'floor',
-      });
+      };
+
+      assert.deepStrictEqual(frame, expected);
+      assert.deepStrictEqual(sequence, expected);
     });
   });
 });

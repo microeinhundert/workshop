@@ -60,7 +60,7 @@ The main entry holds:
 
 Further entries, kept apart so that a module importing one loads only what it needs:
 
-- `./command-reference`: `commandReferences`, every command of a tool's `effect/cli` tree as its `--help` shows it, each flag with its negated form too (`--no-<flag>`, or the name the flag gives it, `null` for a flag without one), for generating a command-line reference. It stays out of the main entry, so a module that imports it never loads `effect/cli`.
+- `./command-reference`: `commandReferences`, every command of a tool's `effect/cli` tree as its `--help` shows it, each flag with its negated form too (`--no-<flag>`, or the name the flag gives it, `null` for a flag without one) and whether it is on by default, for generating a command-line reference. It stays out of the main entry, so a module that imports it never loads `effect/cli`.
 - `./json-printer`: `printJson` runs a program as a Node entry point that prints its value as JSON on standard output and nothing else, every log and failure on standard error.
 - `./supported-environment`: `unsupportedEnvironment`, the platform and Node check and its message, which says how to get the right Node where only that is wrong. It imports nothing, so an old Node runs it.
 - `./compile-cache`: `enableCompileCache`, Node's compile cache in `node_modules/.cache/<tool>` of the bundle's package. It imports nothing.

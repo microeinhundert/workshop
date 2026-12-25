@@ -2,7 +2,7 @@ import { Array, Effect, Function, Match, Option, pipe, Predicate, Ref } from 'ef
 import { CliConfig, CliOutput, Command, CommandSpec, type GlobalFlag, type HelpDoc } from 'effect/cli';
 
 /**
- * A flag of a command, as its help shows it, with its negated form.
+ * A flag of a command, as its help shows it, with its negated form and whether it is on by default.
  */
 export interface FlagReference {
   readonly aliases: readonly string[];
@@ -10,6 +10,13 @@ export interface FlagReference {
    * What its help says of it; empty when the flag has none.
    */
   readonly description: string;
+  /**
+   * Whether a boolean flag is on in every run whose command line leaves it out (`Flag.withDefault(true)`), which its
+   * help does not show; false for a flag that is not boolean, for one that has no default, and where the environment, a
+   * prompt or an effect is asked first, whose answer only a run knows. The default is read as the flag's own value, so
+   * a boolean flag that is mapped (`Flag.map`) or is one of an `orElse` may be told wrongly.
+   */
+  readonly isOnByDefault: boolean;
   readonly name: string;
   /**
    * The form that sets a boolean flag to false, which its help does not show: `--no-<name>` unless the flag renames it
@@ -60,8 +67,21 @@ const isLeftOutVariadic = (flag: CommandSpec.Flag) => {
 };
 
 /**
+ * Whether a flag of a command's spec is a boolean one that is on in every run that leaves it out: the first thing the
+ * parser asks for a missing value is the default itself, before the environment, a prompt or an effect could say other.
+ */
+const isOnByDefault = (flag: CommandSpec.Flag) => {
+  return (
+    Predicate.isTagged(flag.type, 'Boolean') &&
+    Option.exists(Array.head(flag.fallbacks), (fallback) => {
+      return Predicate.isTagged(fallback, 'Default') && fallback.value === true;
+    })
+  );
+};
+
+/**
  * A flag as its help shows it, with what the help leaves out read from the flag of the same name in the given ones of
- * the command's spec: its negated form, and that a variadic may be left out.
+ * the command's spec: its negated form, whether it is on by default, and that a variadic may be left out.
  */
 const flagReference = (specFlags: readonly CommandSpec.Flag[]) => {
   return (flag: HelpDoc.FlagDoc): FlagReference => {
@@ -76,6 +96,7 @@ const flagReference = (specFlags: readonly CommandSpec.Flag[]) => {
     return {
       aliases: flag.aliases,
       description: descriptionOf(flag.description),
+      isOnByDefault: Option.exists(specFlag, isOnByDefault),
       name: flag.name,
       negation: pipe(
         negation,
