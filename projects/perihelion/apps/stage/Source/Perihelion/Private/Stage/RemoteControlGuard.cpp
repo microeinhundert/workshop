@@ -73,6 +73,11 @@ namespace Perihelion::RemoteControlGuard
 		FDelegateHandle PreprocessorHandle;
 
 		/**
+		 * One field of a JSON object as the engine keeps it: its key in the engine's shared string, and its value.
+		 */
+		using FJsonEntry = TPair<FJsonObject::FStringType, TSharedPtr<FJsonValue>>;
+
+		/**
 		 * A JSON value's kind, as an answer names it.
 		 */
 		const TCHAR* KindOf(const FJsonValue& Value)
@@ -136,13 +141,14 @@ namespace Perihelion::RemoteControlGuard
 		 */
 		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
 		{
-			for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Object.Values)
+			for (const FJsonEntry& Entry : Object.Values)
 			{
-				const FProperty* const Field = FieldOf(Struct, Entry.Key);
+				const FString Key(*Entry.Key);
+				const FProperty* const Field = FieldOf(Struct, Key);
 
 				if (!Field)
 				{
-					return Refused(Path + TEXT(".") + Entry.Key, FString::Printf(TEXT(" is no field of %s."), *Struct.GetName()));
+					return Refused(Path + TEXT(".") + Key, FString::Printf(TEXT(" is no field of %s."), *Struct.GetName()));
 				}
 
 				if (TOptional<FRefusal> Refusal = RefusalOfValue(*Field, *Entry.Value, Path + TEXT(".") + Field->GetName(), Pattern + TEXT(".") + Field->GetName()))
@@ -160,24 +166,24 @@ namespace Perihelion::RemoteControlGuard
 		 */
 		TOptional<FRefusal> RefusalOfColor(const FJsonObject& Color, const FString& Path, const FString& Pattern)
 		{
-			for (const TPair<FString, TSharedPtr<FJsonValue>>& Channel : Color.Values)
+			for (const FJsonEntry& Channel : Color.Values)
 			{
-				const bool bIsAlpha = Channel.Key.Equals(TEXT("A"), ESearchCase::IgnoreCase);
+				const FString Key(*Channel.Key);
 				double Number = 0.0;
 
-				if (!bIsAlpha && !Channel.Key.Equals(TEXT("R"), ESearchCase::IgnoreCase) && !Channel.Key.Equals(TEXT("G"), ESearchCase::IgnoreCase) && !Channel.Key.Equals(TEXT("B"), ESearchCase::IgnoreCase))
+				if (!Key.Equals(TEXT("R"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("G"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("B"), ESearchCase::IgnoreCase) && !Key.Equals(TEXT("A"), ESearchCase::IgnoreCase))
 				{
-					return Refused(Path + TEXT(".") + Channel.Key, TEXT(" is no channel of a colour: R, G, B and A are."));
+					return Refused(Path + TEXT(".") + Key, TEXT(" is no channel of a colour: R, G, B and A are."));
 				}
 
-				const FString ChannelPath = Path + TEXT(".") + Channel.Key.ToUpper();
+				const FString ChannelPath = Path + TEXT(".") + Key.ToUpper();
 
 				if (Channel.Value->Type != EJson::Number || !Channel.Value->TryGetNumber(Number) || !FMath::IsFinite(Number))
 				{
 					return Refused(ChannelPath, FString::Printf(TEXT(" is %s, not a finite number."), KindOf(*Channel.Value)));
 				}
 
-				const FString ChannelPattern = Pattern + TEXT(".") + Channel.Key.ToUpper();
+				const FString ChannelPattern = Pattern + TEXT(".") + Key.ToUpper();
 				const CommandRanges::FDeclared* const Declared = CommandRanges::Find(ChannelPattern);
 
 				if (!Declared)
@@ -268,11 +274,12 @@ namespace Perihelion::RemoteControlGuard
 					return {};
 				}
 
-				const TPair<FString, TSharedPtr<FJsonValue>>& Held = *(*Wrapper)->Values.CreateConstIterator();
+				const FJsonEntry& Held = *(*Wrapper)->Values.CreateConstIterator();
+				const FString Key(*Held.Key);
 
-				if (!Held.Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
+				if (!Key.Equals(Field.GetName(), ESearchCase::IgnoreCase))
 				{
-					return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Held.Key));
+					return Refused(Path, FString::Printf(TEXT(" is optional, so it is {} or {\"%s\": <value>}, not {\"%s\": ...}."), *Field.GetName(), *Key));
 				}
 
 				return RefusalOfValue(*Optional->GetValueProperty(), *Held.Value, Path, Pattern);
@@ -811,13 +818,14 @@ namespace Perihelion::RemoteControlGuard
 
 	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters)
 	{
-		for (const TPair<FString, TSharedPtr<FJsonValue>>& Entry : Parameters.Values)
+		for (const FJsonEntry& Entry : Parameters.Values)
 		{
-			const FProperty* const Parameter = FieldOf(Function, Entry.Key);
+			const FString Key(*Entry.Key);
+			const FProperty* const Parameter = FieldOf(Function, Key);
 
 			if (!Parameter || !Parameter->HasAnyPropertyFlags(CPF_Parm) || Parameter->HasAnyPropertyFlags(CPF_ReturnParm) || (Parameter->HasAnyPropertyFlags(CPF_OutParm) && !Parameter->HasAnyPropertyFlags(CPF_ConstParm)))
 			{
-				return Refused(Entry.Key, FString::Printf(TEXT(" is no parameter of %s."), *Function.GetName()));
+				return Refused(Key, FString::Printf(TEXT(" is no parameter of %s."), *Function.GetName()));
 			}
 
 			if (TOptional<FRefusal> Refusal = RefusalOfValue(*Parameter, *Entry.Value, Parameter->GetName(), Function.GetName() + TEXT(".") + Parameter->GetName()))
