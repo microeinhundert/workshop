@@ -40,8 +40,8 @@
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/workspaces": "*",
     "effect": "4.2.1",
-    "everystate": "0.4.11",
-    "turbo": "2.11.14",
+    "everystate": "0.4.13",
+    "turbo": "2.11.17",
     "vite-plus": "1.10.0"
   },
   "peerDependencies": {

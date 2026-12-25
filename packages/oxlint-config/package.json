@@ -37,10 +37,10 @@
   },
   "dependencies": {
     "@effect/platform-node": "4.2.1",
-    "@effect/tsgo": "0.77.1",
+    "@effect/tsgo": "0.79.0",
     "effect": "4.2.1",
     "eslint-plugin-perfectionist": "5.14.0",
-    "oxc-parser": "0.162.0",
+    "oxc-parser": "0.164.0",
     "vite-plus": "1.10.0"
   },
   "devDependencies": {
@@ -52,7 +52,7 @@
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "happy-dom": "21.0.4",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
   },
   "engines": {
