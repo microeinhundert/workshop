@@ -51,6 +51,45 @@ const corruptHead = Effect.fnUntraced(function* (checkout: string) {
   });
 });
 
+/**
+ * Makes the checkout a Git repository that ignores `.env` by its `.gitignore`, and whose `HEAD` Git cannot read.
+ */
+const excludedByIgnoreFile = Effect.fnUntraced(function* (checkout: string) {
+  yield* ignoredFile(checkout, '.env');
+
+  yield* writeFiles(checkout, {
+    '.git/HEAD': 'no head\n',
+  });
+});
+
+/**
+ * Makes the checkout a Git repository that ignores `.env` by its own `info/exclude`, and whose `HEAD` Git cannot read.
+ */
+const excludedByInfo = Effect.fnUntraced(function* (checkout: string) {
+  yield* git(checkout, ['init', '--quiet']);
+
+  yield* writeFiles(checkout, {
+    '.env': 'ANTHROPIC_API_KEY=sk-ant-secret\n',
+    '.git/HEAD': 'no head\n',
+    '.git/info/exclude': '.env\n',
+  });
+});
+
+/**
+ * Makes the checkout a Git repository that ignores `.env` by an excludes file of its own configuration, and whose
+ * `HEAD` Git cannot read.
+ */
+const excludedByConfiguredFile = Effect.fnUntraced(function* (checkout: string) {
+  yield* git(checkout, ['init', '--quiet']);
+  yield* git(checkout, ['config', 'core.excludesFile', '.git/excluded']);
+
+  yield* writeFiles(checkout, {
+    '.env': 'ANTHROPIC_API_KEY=sk-ant-secret\n',
+    '.git/excluded': '.env\n',
+    '.git/HEAD': 'no head\n',
+  });
+});
+
 layer(NodeServices.layer)('File tools and what Git ignores', (it) => {
   it.effect('refuses to read a file of the checkout that Git ignores', () => {
     return Effect.gen(function* () {
@@ -157,21 +196,69 @@ layer(NodeServices.layer)('File tools and what Git ignores', (it) => {
     });
   });
 
-  it.effect('searches no ignored file of a repository whose `HEAD` cannot be read', () => {
+  it.effect.each([
+    {
+      excluded: excludedByIgnoreFile,
+      excludedBy: 'its `.gitignore`',
+    },
+    {
+      excluded: excludedByInfo,
+      excludedBy: '`.git/info/exclude`',
+    },
+    {
+      excluded: excludedByConfiguredFile,
+      excludedBy: 'its `core.excludesFile`',
+    },
+  ])('refuses to search a repository Git cannot read, whose secret only $excludedBy ignores', ({ excluded }) => {
     return Effect.gen(function* () {
       const folders = yield* makeFolders();
-      yield* ignoredFile(folders.checkout, '.env');
-
-      yield* writeFiles(folders.checkout, {
-        '.git/HEAD': 'no head\n',
-      });
+      yield* excluded(folders.checkout);
 
       const found = yield* callTool(folders, 'search_files', {
         path: '.',
         pattern: 'ANTHROPIC_API_KEY',
       });
 
-      assert.strictEqual(found.result, 'No matches.');
+      deepStrictEqual(
+        found.result,
+        FileToolRefused.make({
+          message: 'Git cannot read this repository, so . is not searched: a search could print ignored files.',
+        }),
+      );
+    });
+  });
+
+  it.effect('searches a repository without the files it ignores', () => {
+    return Effect.gen(function* () {
+      const folders = yield* makeFolders();
+      yield* ignoredFile(folders.checkout, '.env');
+
+      const found = yield* callTool(folders, 'search_files', {
+        path: '.',
+        pattern: 'library starts|ANTHROPIC_API_KEY',
+      });
+
+      assert.strictEqual(found.result, 'site/src/library.tsx:1:export const title = "Your library starts here.";');
+    });
+  });
+
+  it.effect.each([
+    {
+      searched: 'site',
+    },
+    {
+      searched: 'site/src/library.tsx',
+    },
+  ])('searches $searched of a checkout that is no Git repository', ({ searched }) => {
+    return Effect.gen(function* () {
+      const folders = yield* makeFolders();
+
+      const found = yield* callTool(folders, 'search_files', {
+        path: searched,
+        pattern: 'library starts',
+      });
+
+      assert.strictEqual(found.result, 'site/src/library.tsx:1:export const title = "Your library starts here.";');
     });
   });
 });
