@@ -12,7 +12,7 @@ namespace Perihelion::BoothMeshes
 	/**
 	 * The material ids of `BoothBlocks`.
 	 */
-	enum class EBoothBlockSurface : int32
+	enum class EBoothBlockSurface : uint8
 	{
 		/**
 		 * Every face but the top, near-black.

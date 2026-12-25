@@ -14,7 +14,7 @@ namespace Perihelion::VenueModels
 	/**
 	 * The material ids of `Hall`.
 	 */
-	enum class EHallSurface : int32
+	enum class EHallSurface : uint8
 	{
 		/**
 		 * The floor and the rake at its back.
@@ -30,7 +30,7 @@ namespace Perihelion::VenueModels
 	/**
 	 * The material ids of `Platform`.
 	 */
-	enum class EPlatformSurface : int32
+	enum class EPlatformSurface : uint8
 	{
 		/**
 		 * The understructure, the panels' frames and the booth's block.
@@ -51,7 +51,7 @@ namespace Perihelion::VenueModels
 	/**
 	 * The material ids of `Screens`.
 	 */
-	enum class EScreen : int32
+	enum class EScreen : uint8
 	{
 		/**
 		 * The LED panels: the wall, its wings and the booth's front.

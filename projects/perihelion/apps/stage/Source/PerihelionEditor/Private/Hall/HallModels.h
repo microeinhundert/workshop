@@ -14,7 +14,7 @@ namespace Perihelion::HallModels
 	/**
 	 * The material ids of the hall's meshes.
 	 */
-	enum class ESurface : int32
+	enum class ESurface : uint8
 	{
 		/**
 		 * The roof's and the walls' painted steel.
