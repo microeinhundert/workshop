@@ -22,7 +22,7 @@ The project's rule is that [the docs follow the stage](../../AGENTS.md#gates). W
 
 1. **A field or a function.** Say in the client's schema what it is (`description`, and `default` where the stage takes a value for a field left out); its range is read from its check. Give a new field its place in `READING_ORDER`, a new word its meaning in `value-meanings.ts`, and a new function its request in `examples/requests/` and its guide in `function-page.ts`. `npm run build` writes the reference.
 2. **The pages that say it.** Search the guides for the field, the value and the behaviour (`git grep -n "<word>" -- content examples src/shared/model`), since a guide also states numbers in its prose and in `captures.ts` and `landing.ts`. Follow a changed step on a running stage as a reader would.
-3. **An example or an answer.** With `npm run unreal:game` running, send the example and keep what comes back. How it is sent depends on what its file holds:
+3. **An example or an answer.** With `npm run unreal:game -- --warned` running, send the example and keep what comes back. How it is sent depends on what its file holds:
    - **A whole request** (`examples/lights/`, `visuals/`, `remote-control/`, `requests/`) is the body as it is written. `requests/read-seconds.json` goes to `/remote/object/property` instead:
 
      ```sh
