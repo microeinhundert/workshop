@@ -214,9 +214,17 @@ describe('command-line-reference', () => {
   });
 
   describe('decodeCommandLineReference', () => {
-    it.effect('refuses a reference whose flags do not say whether they have a negated form, naming the flag', () => {
+    it.effect('refuses a reference whose flags do not say whether they are on by default or have a negated form, naming the flag', () => {
       return Effect.gen(function* () {
-        const failure = yield* pipe(
+        const withoutDefault = yield* pipe(
+          decodeCommandLineReference({
+            commands: [],
+            globalFlags: Array.map(DEMO_GLOBAL_FLAGS, Struct.omit(['isOnByDefault'])),
+          }),
+          Effect.flip,
+        );
+
+        const withoutNegation = yield* pipe(
           decodeCommandLineReference({
             commands: [],
             globalFlags: Array.map(DEMO_GLOBAL_FLAGS, Struct.omit(['negation'])),
@@ -224,7 +232,8 @@ describe('command-line-reference', () => {
           Effect.flip,
         );
 
-        assert.include(failure.message, '["globalFlags"][0]["negation"]');
+        assert.include(withoutDefault.message, '["globalFlags"][0]["isOnByDefault"]');
+        assert.include(withoutNegation.message, '["globalFlags"][0]["negation"]');
       });
     });
   });
@@ -251,6 +260,23 @@ describe('command-line-reference', () => {
         assert.include(page.text, '| `--out`, `-o` | `directory` | yes | The folder to write into |');
         assert.include(page.text, 'Subcommands:\n\n- `demo-kit job build`');
         assert.match(page.text, /## Global flags[\s\S]*## `demo-kit`\n/u);
+      });
+    });
+
+    it.effect('shows the negated form of a flag that is on by default, and of no other', () => {
+      return Effect.gen(function* () {
+        const reference = yield* demoReference;
+
+        const page = yield* commandLinePage({
+          description: 'Every command of demo-kit.',
+          file: 'reference/cli.mdx',
+          reference,
+          title: 'Command line',
+        });
+
+        assert.include(page.text, '| `--validate`, on unless `--skip-validate` | `boolean` | no | Check the configuration first |');
+        assert.include(page.text, '| `--quiet`, `-q` | `boolean` | no | Print nothing but problems |');
+        assert.notInclude(page.text, '--no-');
       });
     });
   });

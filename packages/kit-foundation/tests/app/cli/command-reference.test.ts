@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function } from 'effect';
+import { Array, Config, Effect, Function, String } from 'effect';
 import { Argument, CliConfig, Command, Flag, GlobalFlag } from 'effect/cli';
 
 import { commandReferences, type FlagReference } from '#src/app/cli/command-reference.ts';
@@ -54,11 +54,28 @@ const NEGATED_COMMAND = Command.make('demo-kit').pipe(
 );
 
 /**
+ * A command with a flag of every kind of default: on, off, none, on where the environment does not say, one that only a
+ * run knows before one that is on, and one of a flag that is not boolean though its value is.
+ */
+const DEFAULTED_COMMAND = Command.make(
+  'demo-kit',
+  {
+    cache: Flag.Boolean('cache').pipe(Flag.withFallbackConfig(Config.Boolean('DEMO_CACHE')), Flag.withDefault(true)),
+    colour: Flag.Boolean('colour').pipe(Flag.withDefault(true)),
+    level: Flag.String('level').pipe(Flag.map(String.isNonEmpty), Flag.withDefault(true)),
+    pager: Flag.Boolean('pager').pipe(Flag.withDefault(Effect.succeed(true)), Flag.withDefault(true)),
+    quiet: Flag.Boolean('quiet').pipe(Flag.withDefault(false)),
+    strict: Flag.Boolean('strict'),
+  },
+  Function.constant(Effect.void),
+);
+
+/**
  * A command that shares `--strict` with every command below it, and a group that shares `--out` with its own alone.
  */
 const SHARING_COMMAND = Command.make('demo-kit').pipe(
   Command.withSharedFlags({
-    strict: Flag.Boolean('strict').pipe(Flag.withAlias('s'), Flag.withNegation('lenient'), Flag.withDescription('Fail on a warning')),
+    strict: Flag.Boolean('strict').pipe(Flag.withAlias('s'), Flag.withNegation('lenient'), Flag.withDefault(true), Flag.withDescription('Fail on a warning')),
   }),
   Command.withSubcommands([
     Command.make(
@@ -162,6 +179,23 @@ layer(NodeServices.layer)('commandReferences', (it) => {
     });
   });
 
+  it.effect('says which boolean flags are on when a command line leaves them out, no built-in one among them', () => {
+    return Effect.gen(function* () {
+      const [root] = yield* commandReferences(DEFAULTED_COMMAND);
+
+      const onByDefault = Array.filter([...(root?.flags ?? []), ...(root?.globalFlags ?? [])], (flag) => {
+        return flag.isOnByDefault;
+      });
+
+      assert.deepStrictEqual(
+        Array.map(onByDefault, (flag) => {
+          return flag.name;
+        }),
+        ['colour'],
+      );
+    });
+  });
+
   it.effect('lists the flags a command inherits from the commands above it after its own, on the commands they reach alone', () => {
     return Effect.gen(function* () {
       const references = yield* commandReferences(SHARING_COMMAND);
@@ -169,6 +203,7 @@ layer(NodeServices.layer)('commandReferences', (it) => {
       const strict = {
         aliases: ['-s'],
         description: 'Fail on a warning',
+        isOnByDefault: true,
         name: 'strict',
         negation: '--lenient',
         required: false,
@@ -178,6 +213,7 @@ layer(NodeServices.layer)('commandReferences', (it) => {
       const quiet = {
         aliases: [],
         description: '',
+        isOnByDefault: false,
         name: 'quiet',
         negation: '--no-quiet',
         required: false,
@@ -187,6 +223,7 @@ layer(NodeServices.layer)('commandReferences', (it) => {
       const out = {
         aliases: [],
         description: '',
+        isOnByDefault: false,
         name: 'out',
         negation: null,
         required: false,

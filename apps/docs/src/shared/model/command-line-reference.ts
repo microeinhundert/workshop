@@ -52,15 +52,28 @@ export type CommandLineReference = typeof CommandLineReferenceSchema.Type;
 export const decodeCommandLineReference = Schema.decodeUnknownEffect(CommandLineReferenceSchema);
 
 /**
- * The flags of a command as a table: name with its aliases, value type, whether it is required, and what it does.
+ * The names a page shows of a flag: its own, its aliases and, for one that is on by default, the negated form that
+ * turns it off. Any other flag shows none: the negation of one that is off by default changes nothing, and where one
+ * with no default (`Flag.optional`) tells "off" from "not given", its description says so.
+ */
+const flagNames = ({ aliases, isOnByDefault, name, negation }: ReferenceFlag) => {
+  const names = pipe([`--${name}`, ...aliases], Array.map(inlineCode), Array.join(', '));
+
+  if (!isOnByDefault || Predicate.isNull(negation)) {
+    return names;
+  }
+
+  return `${names}, on unless ${inlineCode(negation)}`;
+};
+
+/**
+ * The flags of a command as a table: names, value type, whether it is required, and what it does.
  */
 const flagTable = (flags: readonly ReferenceFlag[]) => {
   return table(
     ['Flag', 'Value', 'Required', 'Description'],
     Array.map(flags, (flag) => {
-      const names = Array.map([`--${flag.name}`, ...flag.aliases], inlineCode);
-
-      return [Array.join(names, ', '), tableCell(inlineCode(flag.type)), flag.required ? 'yes' : 'no', tableCell(flag.description)];
+      return [flagNames(flag), tableCell(inlineCode(flag.type)), flag.required ? 'yes' : 'no', tableCell(flag.description)];
     }),
   );
 };

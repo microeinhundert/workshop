@@ -8,6 +8,7 @@ import { decodeCommandLineReference } from '#src/shared/model/command-line-refer
 const PROFILE_FLAG = {
   aliases: ['-p'],
   description: 'The profile to run with',
+  isOnByDefault: false,
   name: 'profile',
   negation: null,
   required: false,
@@ -21,6 +22,7 @@ export const DEMO_GLOBAL_FLAGS = [
   {
     aliases: ['-h'],
     description: 'Show the help',
+    isOnByDefault: false,
     name: 'help',
     negation: '--no-help',
     required: false,
@@ -29,6 +31,7 @@ export const DEMO_GLOBAL_FLAGS = [
   {
     aliases: [],
     description: 'Colour the output',
+    isOnByDefault: false,
     name: 'color',
     negation: null,
     required: false,
@@ -58,6 +61,7 @@ const DEMO_REFERENCE = {
         {
           aliases: [],
           description: 'The configuration to read',
+          isOnByDefault: false,
           name: 'config',
           negation: null,
           required: true,
@@ -66,6 +70,7 @@ const DEMO_REFERENCE = {
         {
           aliases: ['-q'],
           description: 'Print nothing but problems',
+          isOnByDefault: false,
           name: 'quiet',
           negation: '--no-quiet',
           required: false,
@@ -74,6 +79,7 @@ const DEMO_REFERENCE = {
         {
           aliases: [],
           description: 'Check the configuration first',
+          isOnByDefault: true,
           name: 'validate',
           negation: '--skip-validate',
           required: false,
@@ -82,6 +88,7 @@ const DEMO_REFERENCE = {
         {
           aliases: [],
           description: 'Plan again after a refusal',
+          isOnByDefault: false,
           name: 'force',
           negation: null,
           required: false,
@@ -100,6 +107,7 @@ const DEMO_REFERENCE = {
         {
           aliases: [],
           description: 'List the jobs',
+          isOnByDefault: false,
           name: 'list',
           negation: '--no-list',
           required: false,
@@ -126,6 +134,7 @@ const DEMO_REFERENCE = {
         {
           aliases: ['-o'],
           description: 'The folder to write into',
+          isOnByDefault: false,
           name: 'out',
           negation: null,
           required: true,

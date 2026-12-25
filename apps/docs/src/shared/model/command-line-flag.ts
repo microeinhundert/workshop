@@ -2,12 +2,14 @@ import { Array, Option, pipe, Predicate, Schema, String } from 'effect';
 
 /**
  * A flag of a command, as its help shows it; `description` is empty when the flag has none. `negation` is the form that
- * sets a boolean flag to false (`--no-<name>` unless the flag renames it), `null` when it has none; a reference that
- * does not say which is refused, since nothing else in it tells.
+ * sets a boolean flag to false (`--no-<name>` unless the flag renames it), `null` when it has none, and `isOnByDefault`
+ * says whether a boolean flag is on in every run whose command line leaves it out; a reference that leaves either out
+ * is refused, since nothing else in it tells.
  */
 export const ReferenceFlagSchema = Schema.Struct({
   aliases: Schema.String.pipe(Schema.Array),
   description: Schema.String,
+  isOnByDefault: Schema.Boolean,
   name: Schema.String,
   negation: Schema.NullOr(Schema.String),
   required: Schema.Boolean,
