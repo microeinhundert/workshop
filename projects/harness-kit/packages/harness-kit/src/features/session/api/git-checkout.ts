@@ -147,6 +147,15 @@ export const findCheckout = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
+ * The folder that stands in one checkout where the given folder does in its own; the folder itself where both are one.
+ */
+export const counterpartIn = Effect.fnUntraced(function* (checkout: Checkout, own: Checkout, folder: string) {
+  const path = yield* Path.Path;
+
+  return path.join(checkout.root, path.relative(own.root, folder));
+});
+
+/**
  * The git dir every working copy of the checkout's repository shares, where the file system puts it: the one a linked
  * worktree's `commondir` file names, else the checkout's own. Two checkouts are of one repository exactly where it is
  * the same; a submodule's is its own.

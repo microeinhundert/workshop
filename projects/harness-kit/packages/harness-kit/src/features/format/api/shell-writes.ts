@@ -2,7 +2,7 @@ import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, ByteSize, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
-import type { Checkout } from '#src/features/session/api/git-checkout.ts';
+import { type Checkout, counterpartIn } from '#src/features/session/api/git-checkout.ts';
 import { MAX_ENTRY_SIZE, SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
@@ -319,16 +319,14 @@ const checkoutWithRoot = Effect.fnUntraced(function* (root: string) {
  * checkout, else, for a Policy that works in the session's checkout, its counterpart in the one the call ran in.
  */
 const folderIn = Effect.fnUntraced(function* (checkout: Checkout, folder: string) {
-  const path = yield* Path.Path;
   const sessionState = yield* SessionState;
   const own = yield* sessionState.checkout(folder);
 
-  return Option.match(own, {
-    onNone: Function.constant(folder),
-    onSome: ({ root }) => {
-      return path.join(checkout.root, path.relative(root, folder));
-    },
-  });
+  if (Option.isNone(own)) {
+    return folder;
+  }
+
+  return yield* counterpartIn(checkout, own.value, folder);
 });
 
 /**

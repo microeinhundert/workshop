@@ -35,6 +35,8 @@ When the program is missing, cannot start or outlasts `deadlineMillis` (10 secon
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
+A file in a linked worktree of the repository (`git worktree`) is formatted there, by the formatter installed in that worktree and with its configuration, wherever the session started.
+
 A file that is missing, not a regular file or outside the Policy's folder (a symbolic link out of it included) is left alone. A program below `node_modules/` is looked up in every folder the project's package manager installs into, so pnpm's layout works too.
 
 ## Format what a shell command writes
