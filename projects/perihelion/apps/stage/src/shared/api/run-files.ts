@@ -6,7 +6,8 @@ import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import { RunFilesUnwritable } from '#src/shared/model/stage-failures.ts';
 
 /**
- * How many runs keep their files, about 300 KB each: enough to look back over a day's sitting.
+ * How many runs keep their files, about 300 KB each and up to 2.5 MB for all the Automation tests: enough to look back
+ * over a day's sitting.
  */
 const RUNS_KEPT = 50;
 

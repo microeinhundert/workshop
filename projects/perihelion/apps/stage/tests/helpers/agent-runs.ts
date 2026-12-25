@@ -87,7 +87,7 @@ export const withEngineResult = (result: string) => {
  * Runs an effect whose agent-mode runs of the engine write the given log where their command line names it
  * (`-ABSLOG=`), as the engine does while it runs; for an effect run under `withScriptedProcesses`.
  */
-const withRunLog = (log: string) => {
+export const withRunLog = (log: string) => {
   return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return withWrittenFiles(effect, {
       filesOf: namedFileOf(LOG_SWITCH),

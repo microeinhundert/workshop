@@ -1,12 +1,12 @@
 import { Array, Function, HashSet, Match, Number, Option, Order, pipe, Predicate, String, Tuple } from 'effect';
 
-import { afterAngle, afterGroup, afterStatement, type Head, headAt } from '#src/features/comments/model/declaration-head.ts';
+import { afterAngle, afterGroup, type Head, headAt } from '#src/features/comments/model/declaration-head.ts';
 import { isAnnotation, isLoneMacro, isMacroCall } from '#src/features/comments/model/declaration-macros.ts';
 import { functionNameOf, namesOf, typeNameOf } from '#src/features/comments/model/declaration-parts.ts';
 import type { Found, Outline, Reading, Scope, Statement, Walk } from '#src/features/comments/model/declaration.ts';
 import { functionStatement, variableStatement } from '#src/features/comments/model/function-statement.ts';
 import { macroStatement } from '#src/features/comments/model/macro-statement.ts';
-import { FILE_SCOPE, foundAt, opensBlock, readBetween, undeclaring } from '#src/features/comments/model/statement-reading.ts';
+import { afterHead, FILE_SCOPE, foundAt, opensBlock, readBetween, undeclaring } from '#src/features/comments/model/statement-reading.ts';
 import { typeStatement } from '#src/features/comments/model/type-statement.ts';
 import { type SourceText, tokenAt, tokenBefore } from '#src/shared/model/source-text.ts';
 
@@ -98,17 +98,6 @@ const isNamespace = ({ parts }: Head) => {
  */
 const isUndeclaring = (source: SourceText, head: Head) => {
   return tokenAt(source, head.end).text !== '=' && Array.isReadonlyArrayNonEmpty(Array.intersection(namesOf(head), UNDECLARING_WORDS));
-};
-
-/**
- * The index after a statement whose head is read: past its block, or past its `;`.
- */
-const afterHead = (source: SourceText, head: Head) => {
-  if (opensBlock(source, head)) {
-    return afterGroup(source, head.end);
-  }
-
-  return afterStatement(source, head.end);
 };
 
 /**

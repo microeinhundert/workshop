@@ -15,6 +15,16 @@ export interface EnumField {
 const MODULE = ['..', '..', '..', '..', 'apps', 'stage', 'Source', 'Perihelion'];
 
 /**
+ * The header of the Desk's channels in the stage's C++ module, as a refusal of the check names it.
+ */
+export const CHANNEL_HEADER = 'PerihelionChannel.h';
+
+/**
+ * The enum of the Desk's channels.
+ */
+export const CHANNEL_ENUM = 'EPerihelionChannel';
+
+/**
  * The fields of the client that take one of the stage's `UENUM`s.
  */
 export const ENUM_FIELDS: readonly EnumField[] = [
@@ -26,6 +36,11 @@ export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionStrobeMode.h', name: 'EPerihelionStrobeMode', path: 'SetStrobes.Command.Strobes[].Parameters.Mode' },
   { header: 'PerihelionPixelLineSource.h', name: 'EPerihelionPixelLineSource', path: 'SetPixelLines.Command.Lines[].Parameters.Source' },
   { header: 'Views.h', name: 'EPerihelionView', path: 'SetView.Command.View' },
+  {
+    header: CHANNEL_HEADER,
+    name: CHANNEL_ENUM,
+    path: 'Release.Command.Channels[]',
+  },
 ];
 
 /**
@@ -47,6 +62,11 @@ export const GUARD_FILE = 'Private/Stage/RemoteControlGuard.cpp';
  * The text of the stage's Remote Control guard, which writes the body of every refusal (`BodyOf`).
  */
 export const guardSource = readModule(GUARD_FILE);
+
+/**
+ * The text of the header of the Desk's channels.
+ */
+export const channelSource = readModule('Public', CHANNEL_HEADER);
 
 /**
  * The headers of the stage actor and of its commands' structs, `Public/Perihelion*.h`, as one text.

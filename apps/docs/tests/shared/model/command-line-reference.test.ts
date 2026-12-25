@@ -4,8 +4,8 @@ import { Array, Effect } from 'effect';
 import { codeTexts, commandLinePage, commandLineProblems, type CommandLineReference, decodeCommandLineReference } from '#src/shared/model/command-line-reference.ts';
 
 /**
- * A kit's command line as its reference holds it: `demo-kit` with `plan --config <path>` and a `job` group whose
- * `build` takes `--out`, and the global `--help`.
+ * A kit's command line as its reference holds it: `demo-kit` with `plan --config <path> --quiet` and a `job` group
+ * whose `build` takes `--out`, and the global `--help`.
  */
 const DEMO_REFERENCE = {
   commands: [
@@ -27,6 +27,13 @@ const DEMO_REFERENCE = {
           name: 'config',
           required: true,
           type: 'string',
+        },
+        {
+          aliases: ['-q'],
+          description: 'Print nothing but problems',
+          name: 'quiet',
+          required: false,
+          type: 'boolean',
         },
       ],
       path: ['demo-kit', 'plan'],
@@ -119,6 +126,22 @@ describe('command-line-reference', () => {
         const page = Array.join(['Run `demo-kit publish` and `demo-kit plan --strict`.', '```sh\nnpx demo-kit job deploy\n```', '```console\n$ demo-kit job build --in dist\n```'], '\n\n');
 
         assert.sameMembers([...pageProblems(reference, page)], ['demo-kit has no command publish', 'demo-kit plan has no flag --strict', 'demo-kit job has no command deploy', 'demo-kit job build has no flag --in']);
+      });
+    });
+
+    it.effect('takes --no-<flag> for a boolean flag of the command or of every command, and for no other flag', () => {
+      return Effect.gen(function* () {
+        const reference = yield* demoReference;
+
+        const page = Array.join(['`demo-kit plan --no-quiet --no-help`', '`demo-kit plan --no-config`', '`demo-kit plan --no-q`', '`demo-kit plan --no-loud`', '`demo-kit job build --no-quiet --out dist`', '`demo-kit job build --no-out`'], '\n\n');
+
+        assert.deepStrictEqual(pageProblems(reference, page), [
+          'demo-kit plan has no flag --no-config',
+          'demo-kit plan has no flag --no-q',
+          'demo-kit plan has no flag --no-loud',
+          'demo-kit job build has no flag --no-quiet',
+          'demo-kit job build has no flag --no-out',
+        ]);
       });
     });
 

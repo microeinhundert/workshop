@@ -20,13 +20,19 @@ namespace Perihelion
 		{
 		}
 
-		// How far the flashes are softened, 0 to 1.
+		/**
+		 * How far the flashes are softened, 0 to 1.
+		 */
 		SLATE_ATTRIBUTE(float, Softness)
 
-		// The line's colour where the hits flash.
+		/**
+		 * The line's colour where the hits flash.
+		 */
 		SLATE_ARGUMENT_DEFAULT(FLinearColor, FlashColor) = FLinearColor::White;
 
-		// The line's colour where they are softened.
+		/**
+		 * The line's colour where they are softened.
+		 */
 		SLATE_ARGUMENT_DEFAULT(FLinearColor, GlowColor) = FLinearColor::White;
 
 		SLATE_END_ARGS()

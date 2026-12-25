@@ -1,6 +1,6 @@
 import { Array, Number, Option, Tuple } from 'effect';
 
-import type { Head } from '#src/features/comments/model/declaration-head.ts';
+import { afterGroup, afterStatement, type Head } from '#src/features/comments/model/declaration-head.ts';
 import type { DeclarationPlace, Found, OwnerType, Scope, Statement, TextRange } from '#src/features/comments/model/declaration.ts';
 import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 
@@ -63,6 +63,17 @@ export const foundAt = ({ first, last, scope }: DeclarationPlace, name: string, 
  */
 export const opensBlock = (source: SourceText, { end }: Head) => {
   return tokenAt(source, end).text === '{';
+};
+
+/**
+ * The index after a statement whose head is read: past its block, or past its `;`.
+ */
+export const afterHead = (source: SourceText, head: Head) => {
+  if (opensBlock(source, head)) {
+    return afterGroup(source, head.end);
+  }
+
+  return afterStatement(source, head.end);
 };
 
 /**

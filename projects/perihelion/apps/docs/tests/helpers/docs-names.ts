@@ -1,4 +1,4 @@
-import { codeTexts, commandLineProblems } from '@microeinhundert/docs/generators';
+import { codeTexts, commandLineProblems, flagForms } from '@microeinhundert/docs/generators';
 import { Array, Function, Option, pipe, String } from 'effect';
 
 import type { CommandLine } from '#src/shared/model/command-line.ts';
@@ -52,11 +52,15 @@ const matched = (text: string, pattern: RegExp, group: string) => {
  * does not exist.
  */
 const codeProblems = ({ commandLine, scripts, stageNames }: KnownNames, code: string): readonly string[] => {
-  const flags = Array.flatMap(commandLine.commands, (command) => {
-    return Array.map(command.flags, ({ name }) => {
-      return `--${name}`;
-    });
-  });
+  const flags = Array.flatMap(
+    [
+      ...commandLine.globalFlags,
+      ...Array.flatMap(commandLine.commands, (command) => {
+        return command.flags;
+      }),
+    ],
+    flagForms,
+  );
 
   const commandProblems = Option.match(matched(code, REMOTE_LINE, 'words'), {
     onNone: Function.constant([]),
@@ -69,7 +73,7 @@ const codeProblems = ({ commandLine, scripts, stageNames }: KnownNames, code: st
     return !Array.contains(scripts, name);
   });
 
-  const isUnknownFlag = FLAG.test(code) && !Array.contains([...flags, '--help', '--silent'], code);
+  const isUnknownFlag = FLAG.test(code) && !Array.contains([...flags, '--silent'], code);
   const isUnknownName = STAGE_NAME.test(code) && !Array.contains(stageNames, code);
 
   return [

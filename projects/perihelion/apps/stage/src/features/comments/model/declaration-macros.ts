@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
 import { afterGroup } from '#src/features/comments/model/declaration-head.ts';
 import { piecesOf } from '#src/features/comments/model/list-pieces.ts';
@@ -11,7 +11,8 @@ import { type SourceText, tokenAt } from '#src/shared/model/source-text.ts';
 const ANNOTATIONS = ['UCLASS', 'UDELEGATE', 'UENUM', 'UE_DEPRECATED', 'UE_NODISCARD_CTOR', 'UFUNCTION', 'UINTERFACE', 'UMETA', 'UPROPERTY', 'USTRUCT'];
 
 /**
- * The engine's macros that declare a name, each with the position of that name among its arguments.
+ * The engine's macros that declare a name, each with the position of that name among its arguments. Those of Slate
+ * declare what a widget takes (`Widgets/DeclarativeSyntaxSupport.h`).
  */
 const DECLARING = LookupTable.make({
   BEGIN_DEFINE_SPEC: 0,
@@ -23,6 +24,20 @@ const DECLARING = LookupTable.make({
   DEFINE_SPEC: 0,
   IMPLEMENT_COMPLEX_AUTOMATION_TEST: 0,
   IMPLEMENT_SIMPLE_AUTOMATION_TEST: 0,
+  SLATE_ARGUMENT: 1,
+  SLATE_ARGUMENT_DEFAULT: 1,
+  SLATE_ARGUMENT_DEPRECATED: 1,
+  SLATE_ATTRIBUTE: 1,
+  SLATE_ATTRIBUTE_DEPRECATED: 1,
+  SLATE_BEGIN_ARGS: 0,
+  SLATE_DEFAULT_SLOT: 1,
+  SLATE_EVENT: 1,
+  SLATE_EVENT_DEPRECATED: 3,
+  SLATE_NAMED_SLOT: 1,
+  SLATE_SLOT_ARGUMENT: 1,
+  SLATE_STYLE_ARGUMENT: 1,
+  SLATE_STYLE_ARGUMENT_DEPRECATED: 1,
+  SLATE_USER_ARGS: 0,
   UE_DEFINE_PRIVATE_MEMBER_PTR: 1,
 });
 
@@ -82,11 +97,11 @@ const namePosition = (source: SourceText, index: number): Option.Option<number> 
     return Option.some(1);
   }
 
-  if (tokenAt(source, afterGroup(source, index + 1)).text !== '{' && !DELEGATE_MACRO.test(text)) {
-    return DECLARING.lookup(text);
-  }
+  return Option.orElse(DECLARING.lookup(text), () => {
+    const isNamedFirst = DELEGATE_MACRO.test(text) || tokenAt(source, afterGroup(source, index + 1)).text === '{';
 
-  return Option.some(0);
+    return Option.liftPredicate(0, Function.constant(isNamedFirst));
+  });
 };
 
 /**
