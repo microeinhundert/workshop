@@ -217,14 +217,14 @@ void FPropsLayoutSpec::Define()
 
 					for (int32 Corner = 1; Corner < Edge.Num(); ++Corner)
 					{
-						constexpr double Step = 0.01;
 						const double Length = FVector2D::Distance(Edge[Corner - 1], Edge[Corner]);
+						const int32 Steps = FMath::CeilToInt32(Length / 0.01);
 
-						for (double Along = 0.0; Along < Length; Along += Step)
+						for (int32 Step = 0; Step < Steps; ++Step)
 						{
-							const FVector2D Point = FMath::Lerp(Edge[Corner - 1], Edge[Corner], Along / Length);
+							const FVector2D Point = FMath::Lerp(Edge[Corner - 1], Edge[Corner], static_cast<double>(Step) / Steps);
 							const FVector Over(Side * Point.X, RailHeight, Point.Y);
-							Open = FMath::Min(DistanceToRuns(Inner, Over), DistanceToRuns(Outer, Over)) < 0.2 ? 0.0 : Open + Step;
+							Open = FMath::Min(DistanceToRuns(Inner, Over), DistanceToRuns(Outer, Over)) < 0.2 ? 0.0 : Open + Length / Steps;
 							LongestOpen = FMath::Max(LongestOpen, Open);
 						}
 					}
