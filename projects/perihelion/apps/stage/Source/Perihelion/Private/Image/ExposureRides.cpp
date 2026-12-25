@@ -2,6 +2,7 @@
 
 #include "RigLights.h"
 #include "Score.h"
+#include "Screens/ScreenPictures.h"
 #include "ViewExposure.h"
 
 namespace Perihelion
@@ -76,17 +77,6 @@ namespace Perihelion
 		constexpr double WorkingLightStops[ViewCount] = {2.0, 2.0, 2.0, 1.0, 1.0, 1.0, 1.0};
 
 		/**
-		 * The LED wall's mean brightness in each act's look, a share of the opening's, as the In crowd View measures
-		 * it.
-		 */
-		constexpr double LookBrightness[ActCount] = {1.0, 0.1, 1.5, 1.6, 1.2, 0.4};
-
-		/**
-		 * How bright a cue's graphic is on the mean, in the same share.
-		 */
-		constexpr double MotifBrightness = 0.35;
-
-		/**
 		 * The rig's light in the opening, in heads at full.
 		 */
 		constexpr double OpeningHeads = 12.0;
@@ -145,14 +135,6 @@ namespace Perihelion
 		}
 	}
 
-	double FExposureRides::ScreenBrightness(const FScreenState& Screens)
-	{
-		const double Look = FMath::Lerp(LookBrightness[static_cast<int32>(Screens.Look)], LookBrightness[static_cast<int32>(Screens.NextLook)], Screens.ActCross);
-		const double Picture = Look * FMath::Lerp(1.0, Screens.BackdropLevel, Screens.MotifLevel) + MotifBrightness * Screens.MotifLevel;
-
-		return Picture * Screens.WallLevel / WallLevelIndoors;
-	}
-
 	FExposureRides::FAsked FExposureRides::AskedOf(const FShowFrame& Frame, const double WorkingLight)
 	{
 		double Heads = 0.0;
@@ -164,7 +146,8 @@ namespace Perihelion
 
 		FAsked Asked;
 		Asked.WorkingLight = FMath::Clamp(WorkingLight, 0.0, 1.0);
-		Asked.Brightness = FMath::Log2(FMath::Max(FMath::Lerp(ScreenBrightness(Frame.Show.Screens), Heads / OpeningHeads, RigShare), Blackout));
+		const double Picture = ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel);
+		Asked.Brightness = FMath::Log2(FMath::Max(FMath::Lerp(Picture, Heads / OpeningHeads, RigShare), Blackout));
 
 		for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::Crane})
 		{

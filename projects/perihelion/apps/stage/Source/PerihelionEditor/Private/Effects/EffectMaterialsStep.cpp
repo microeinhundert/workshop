@@ -280,7 +280,7 @@ namespace
 	 * The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection
 	 * of the plumes that stand in the air, which the jets' fog reads.
 	 */
-	PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, SmokeTargets, Textures)
+	PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, ScreenAtlas, SmokeTargets, Textures)
 	{
 		using namespace Perihelion;
 

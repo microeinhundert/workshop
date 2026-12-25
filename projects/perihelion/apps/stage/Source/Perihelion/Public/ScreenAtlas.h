@@ -10,6 +10,11 @@
 namespace Perihelion::ScreenAtlas
 {
 	/**
+	 * The texture, a render target the Generator writes empty and the stage draws in every frame.
+	 */
+	inline constexpr const TCHAR* Texture = TEXT("RT_Screens");
+
+	/**
 	 * How many texels a tile of 22 LEDs takes each way.
 	 */
 	inline constexpr int32 TexelsPerTile = 11;

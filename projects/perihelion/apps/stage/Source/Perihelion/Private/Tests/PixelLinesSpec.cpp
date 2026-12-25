@@ -336,11 +336,11 @@ void FPixelLinesSpec::Define()
 
 			for (int32 Line = 0; Line < PixelLineCount; ++Line)
 			{
-				Sum += ShareOf(Tubes, Line, {});
+				Sum += ShareOf(Tubes, Line, FLinearColor::Black);
 			}
 
 			TestEqual(TEXT("All of them"), Sum, 1.0, 0.001);
-			TestTrue(TEXT("A line with more tubes left out counts for less"), ShareOf(Tubes, 1, {}) < ShareOf(Tubes, 0, {}));
+			TestTrue(TEXT("A line with more tubes left out counts for less"), ShareOf(Tubes, 1, FLinearColor::Black) < ShareOf(Tubes, 0, FLinearColor::Black));
 		});
 	});
 }

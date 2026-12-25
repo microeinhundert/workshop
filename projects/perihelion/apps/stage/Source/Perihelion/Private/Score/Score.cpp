@@ -5,6 +5,7 @@
 #include "Score/Phrasing.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
+#include "Screens/ScreenPictures.h"
 
 namespace Perihelion::Score
 {
@@ -269,6 +270,7 @@ namespace Perihelion::Score
 		const double Beat = State.Clock.Beat;
 		FShowFrame Frame;
 		Frame.Show = State;
+		Frame.Picture = ScreenPictures::MeanColor(State);
 		Frame.DeviceSeconds = State.Clock.Seconds;
 
 		for (const FRail& Rail : RigLayout::Rails())

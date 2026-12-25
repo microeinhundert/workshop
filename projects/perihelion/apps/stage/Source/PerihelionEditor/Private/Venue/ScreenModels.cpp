@@ -1,6 +1,12 @@
 #include "Venue/VenueModels.h"
 
+#include "DynamicMesh/DynamicMesh3.h"
+#include "DynamicMesh/DynamicMeshAttributeSet.h"
+
 #include "HallLayout.h"
+#include "Kernel/SurfaceLayout.h"
+#include "ScreenAtlas.h"
+#include "StageSpace.h"
 
 namespace Perihelion::VenueModels
 {
@@ -24,6 +30,53 @@ namespace Perihelion::VenueModels
 		void Face(FPlanModel& Model, const EScreen Screen, const FVector& Centre, const double Width, const double Height, const FQuat& Rotation = FQuat::Identity)
 		{
 			Model.Plane(FVector2D(Width, Height), FTransform(Rotation, Centre), static_cast<int32>(Screen));
+		}
+
+		/**
+		 * The LED face of the first carrier of a kind that a point lies on, metres, looking toward the audience or away
+		 * from it.
+		 */
+		const ScreenAtlas::FFace* FaceAt(const ECarrier Carrier, const FVector& Point, const bool bIsBack)
+		{
+			return ScreenAtlas::Faces().FindByPredicate([&](const ScreenAtlas::FFace& Face) {
+				const FVector Away = (Point - Face.Panel.Centre).GetAbs();
+
+				return Face.Carrier == Carrier && Face.CarrierIndex == 0 && Face.bIsBack == bIsBack && Away.X < Face.Panel.Width / 2.0 && Away.Y < Face.Panel.Height / 2.0 && Away.Z < 0.001;
+			});
+		}
+
+		/**
+		 * Lays the triangles of a material out on the atlas, each where the picture of its face is, in the layer
+		 * `SurfaceLayout::AtlasLayer`.
+		 */
+		void LayOutOnAtlas(FPlanModel& Model, const ECarrier Carrier, const int32 Material)
+		{
+			Model.Reshape([Carrier, Material](UE::Geometry::FDynamicMesh3& Mesh) {
+				Mesh.Attributes()->SetNumUVLayers(SurfaceLayout::AtlasLayer + 1);
+				const UE::Geometry::FDynamicMeshUVOverlay& Pieces = *Mesh.Attributes()->GetUVLayer(SurfaceLayout::PieceLayer);
+				UE::Geometry::FDynamicMeshUVOverlay& Atlas = *Mesh.Attributes()->GetUVLayer(SurfaceLayout::AtlasLayer);
+
+				for (const int32 Triangle : Mesh.TriangleIndicesItr())
+				{
+					if (Mesh.Attributes()->GetMaterialID()->GetValue(Triangle) != Material)
+					{
+						continue;
+					}
+
+					const ScreenAtlas::FFace* const Face = FaceAt(Carrier, Mesh.GetTriCentroid(Triangle) / StageSpace::CentimetresPerMetre, Mesh.GetTriNormal(Triangle).Z < 0.0);
+					checkf(Face, TEXT("Every LED face of the stage has its place on the atlas."));
+					const FBox2D Place = ScreenAtlas::Coordinates(*Face);
+					const UE::Geometry::FIndex3i Corners = Pieces.GetTriangle(Triangle);
+					UE::Geometry::FIndex3i Laid;
+
+					for (int32 Corner = 0; Corner < 3; ++Corner)
+					{
+						Laid[Corner] = Atlas.AppendElement(FVector2f(Place.Min + FVector2D(Pieces.GetElement(Corners[Corner])) * Place.GetSize()));
+					}
+
+					Atlas.SetTriangle(Triangle, Laid);
+				}
+			});
 		}
 	}
 
@@ -73,6 +126,8 @@ namespace Perihelion::VenueModels
 			Face(Screens, EScreen::ExitSign, Sign.GetTranslation(), ExitSignWidth, ExitSignTall, Sign.GetRotation());
 		}
 
+		LayOutOnAtlas(Screens, ECarrier::Fixed, static_cast<int32>(EScreen::Led));
+
 		return Screens;
 	}
 
@@ -81,6 +136,7 @@ namespace Perihelion::VenueModels
 		const FPanel Face = VenueLayout::RailScreen();
 		FPlanModel Screen = FPlanModel::ForStructure();
 		Screen.Plane(FVector2D(Face.Width, Face.Height), FTransform(Face.Centre), 0);
+		LayOutOnAtlas(Screen, ECarrier::Rail, 0);
 
 		return Screen;
 	}
@@ -91,6 +147,7 @@ namespace Perihelion::VenueModels
 		FPlanModel Screens = FPlanModel::ForStructure();
 		Screens.Plane(FVector2D(Face.Width, Face.Height), FTransform(Face.Centre), 0);
 		Screens.Plane(FVector2D(Face.Width, Face.Height), FTransform(Backward, FVector(Face.Centre.X, Face.Centre.Y, -Face.Centre.Z)), 0);
+		LayOutOnAtlas(Screens, ECarrier::FlownBatten, 0);
 
 		return Screens;
 	}

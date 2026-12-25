@@ -175,10 +175,5 @@ namespace Perihelion
 		 * The strobes as the last step was asked for them, or were last lit where a softened glow outlasts that.
 		 */
 		TStaticArray<FStrobeState, StrobeCount> Strobes;
-
-		/**
-		 * The screens as it was asked for them.
-		 */
-		FScreenState AskedScreens;
 	};
 }

@@ -1,7 +1,6 @@
 #include "PixelLines.h"
 
 #include "HallLayout.h"
-#include "Image/ExposureRides.h"
 #include "StrobeField.h"
 #include "VenueLayout.h"
 
@@ -65,11 +64,6 @@ namespace Perihelion::PixelLines
 		 * How many places of a tube its mean is taken over.
 		 */
 		constexpr int32 MeanReads = 4;
-
-		/**
-		 * How bright the screens' picture is on the mean at the opening's look, a share of full white.
-		 */
-		constexpr double OpeningPicture = 0.2;
 
 		/**
 		 * Tubes that follow each other on one line without a place left out.
@@ -235,18 +229,6 @@ namespace Perihelion::PixelLines
 
 			return Behind <= Body ? 1.0 : FMath::Square((State.Length - Behind) / (State.Length - Body));
 		}
-
-		/**
-		 * The mean colour of the screens' picture, of a luminance as bright as it is.
-		 */
-		FLinearColor PictureOf(const FShowState& Show)
-		{
-			FScreenState Screens = Show.Screens;
-			Screens.WallLevel = FScreenState().WallLevel;
-			const double Brightness = FMath::Min(OpeningPicture * FExposureRides::ScreenBrightness(Screens), 1.0);
-
-			return (Screens.Primary + Screens.Secondary) * static_cast<float>(0.5 * Brightness);
-		}
 	}
 
 	bool HasTube(const int32 Line, const int32 Tube)
@@ -357,7 +339,7 @@ namespace Perihelion::PixelLines
 		return FMath::Lerp(State.SecondColor, State.Color, static_cast<float>(Share)) * Level;
 	}
 
-	FLinearColor MeanOf(const FPixelTubeState& State, const int32 Tube, const FShowState& Show)
+	FLinearColor MeanOf(const FPixelTubeState& State, const int32 Tube, const FLinearColor& Picture)
 	{
 		if (State.Source == EPixelLineSource::Plain)
 		{
@@ -366,7 +348,7 @@ namespace Perihelion::PixelLines
 
 		if (State.Source == EPixelLineSource::Screens)
 		{
-			return PictureOf(Show) * static_cast<float>(State.Level * State.Passed);
+			return Picture * static_cast<float>(State.Level * State.Passed);
 		}
 
 		FLinearColor Sum = FLinearColor::Black;
@@ -379,7 +361,7 @@ namespace Perihelion::PixelLines
 		return Sum * (1.0f / MeanReads);
 	}
 
-	FLinearColor AskedOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FShowState& Show)
+	FLinearColor AskedOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FLinearColor& Picture)
 	{
 		FLinearColor Sum = FLinearColor::Black;
 
@@ -389,16 +371,16 @@ namespace Perihelion::PixelLines
 
 			if (State.Level > 0.0 && HasTube(Line, Tube))
 			{
-				Sum += MeanOf(State, Tube, Show);
+				Sum += MeanOf(State, Tube, Picture);
 			}
 		}
 
 		return Sum * (1.0f / static_cast<float>(TubeCount()));
 	}
 
-	double ShareOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FShowState& Show)
+	double ShareOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FLinearColor& Picture)
 	{
-		return AskedOf(Tubes, Line, Show).GetLuminance();
+		return AskedOf(Tubes, Line, Picture).GetLuminance();
 	}
 
 	FLinearColor FluxOf(const FShowFrame& Frame)
@@ -412,7 +394,7 @@ namespace Perihelion::PixelLines
 
 			if (State.Level > 0.0 && HasTube(Place / PixelTubesPerLine, Tube))
 			{
-				Sum += MeanOf(State, Tube, Frame.Show);
+				Sum += MeanOf(State, Tube, Frame.Picture);
 			}
 		}
 
@@ -502,7 +484,7 @@ namespace Perihelion::PixelLines
 
 			if (State.Level > 0.0 && HasTube(Stretch.Line, Tube))
 			{
-				Sum += MeanOf(State, Tube, Frame.Show);
+				Sum += MeanOf(State, Tube, Frame.Picture);
 			}
 		}
 

@@ -3,6 +3,7 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "GenerateMips.h"
+#include "Logging/StructuredLog.h"
 #include "Misc/App.h"
 #include "ProfilingDebugging/RealtimeGPUProfiler.h"
 #include "RenderGraphUtils.h"
@@ -13,7 +14,9 @@
 #include "TextureResource.h"
 
 #include "ScreenAtlas.h"
+#include "Stage/StageLog.h"
 #include "Stage/StagePassShader.h"
+#include "StageAssets.h"
 
 DECLARE_GPU_STAT_NAMED(PerihelionScreens, TEXT("PerihelionScreens"));
 
@@ -292,30 +295,20 @@ void UPerihelionScreenCanvas::Show(FScreenDrawing&& Drawing)
 
 	if (!Pass)
 	{
+		const FString Package = StageAssets::TexturePath(ScreenAtlas::Texture);
+		Atlas = LoadObject<UTextureRenderTarget2D>(nullptr, *StageAssets::ObjectPath(Package), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		Pass = FSceneViewExtensions::NewExtension<FScreenPass>(World);
+
+		if (!Atlas)
+		{
+			UE_LOGFMT(LogPerihelionStage, Error, "The screens stay dark: the Generator has not written {Atlas} (npm run unreal:generate).", Package);
+		}
 	}
 
-	StaticCastSharedPtr<FScreenPass>(Pass)->Take(MoveTemp(Drawing), Texture().GameThread_GetRenderTargetResource());
-}
-
-UTextureRenderTarget2D& UPerihelionScreenCanvas::Texture()
-{
-	if (!Atlas)
+	if (Atlas)
 	{
-		Atlas = NewObject<UTextureRenderTarget2D>(this);
-		Atlas->RenderTargetFormat = RTF_RGBA16f;
-		Atlas->ClearColor = FLinearColor::Black;
-		Atlas->bCanCreateUAV = true;
-		Atlas->bAutoGenerateMips = true;
-		Atlas->MipsSamplerFilter = TF_Trilinear;
-		Atlas->Filter = TF_Trilinear;
-		Atlas->AddressX = TA_Clamp;
-		Atlas->AddressY = TA_Clamp;
-		Atlas->InitAutoFormat(ScreenAtlas::Size.X, ScreenAtlas::Size.Y);
-		Atlas->UpdateResourceImmediate(true);
+		StaticCastSharedPtr<FScreenPass>(Pass)->Take(MoveTemp(Drawing), Atlas->GameThread_GetRenderTargetResource());
 	}
-
-	return *Atlas;
 }
 
 void UPerihelionScreenCanvas::EndPlay(const EEndPlayReason::Type Reason)

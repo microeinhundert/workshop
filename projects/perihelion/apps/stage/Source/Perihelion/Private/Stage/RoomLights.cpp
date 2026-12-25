@@ -3,9 +3,9 @@
 #include "Algo/AnyOf.h"
 
 #include "FixtureOptics.h"
-#include "Image/ExposureRides.h"
 #include "PixelLines.h"
 #include "RigLights.h"
+#include "Screens/ScreenPictures.h"
 #include "StrobeField.h"
 
 namespace Perihelion
@@ -14,7 +14,7 @@ namespace Perihelion
 	{
 		/**
 		 * The brightest picture the show puts on the screens, a share of the opening's
-		 * (`FExposureRides::ScreenBrightness`): act 3's rings.
+		 * (`ScreenPictures::BrightnessOf`): act 3's rings.
 		 */
 		constexpr double BrightestPicture = 1.6;
 
@@ -93,13 +93,13 @@ namespace Perihelion
 		{
 			// A line in one colour is at full where that colour is: a red line's full light is under a third of a white
 			// one's, and it strikes as hard.
-			const FLinearColor Light = PixelLines::AskedOf(Frame.PixelTubes, Line, Frame.Show);
+			const FLinearColor Light = PixelLines::AskedOf(Frame.PixelTubes, Line, Frame.Picture);
 			const double Level = Light.GetLuminance();
 			const double Brightest = Light.GetMax();
 			Take(FirstLine + Line, Level, (Level > 0.0 ? Level / Brightest : 1.0) / PixelLineCount, 1.0, {});
 		}
 
-		Take(Screens, FExposureRides::ScreenBrightness(Frame.Show.Screens) / BrightestPicture, 1.0, 1.0, {});
+		Take(Screens, ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel) / BrightestPicture, 1.0, 1.0, {});
 	}
 
 	void FRoomLights::FSoftened::Play(FAsked& Asked, const double WorldSeconds)
@@ -165,7 +165,6 @@ namespace Perihelion
 			Shown[Light] = Level > 0.0 ? FMath::Min(Most[Light] / Level, 1.0) : Share;
 		}
 
-		AskedScreens = Asked.Show.Screens;
 		bIsFrameNew = false;
 	}
 
@@ -193,7 +192,7 @@ namespace Perihelion
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)
 		{
 			const int32 Light = FirstLine + Line;
-			const double Passed = PassedSince(PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Show), Last.Levels[Light] * Shown[Light], Shown[Light] < 1.0, FFlickerLimit::Swing / PixelLineCount);
+			const double Passed = PassedSince(PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Picture), Last.Levels[Light] * Shown[Light], Shown[Light] < 1.0, FFlickerLimit::Swing / PixelLineCount);
 
 			for (int32 Tube = 0; Tube < PixelTubesPerLine; ++Tube)
 			{
@@ -201,7 +200,8 @@ namespace Perihelion
 			}
 		}
 
-		Frame.Show.Screens.WallLevel *= PassedSince(FExposureRides::ScreenBrightness(Frame.Show.Screens), FExposureRides::ScreenBrightness(AskedScreens) * Shown[Screens], Shown[Screens] < 1.0, FFlickerLimit::Swing * BrightestPicture);
+		const double Picture = ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel) / BrightestPicture;
+		Frame.Show.Screens.WallLevel *= PassedSince(Picture, Last.Levels[Screens] * Shown[Screens], Shown[Screens] < 1.0, FFlickerLimit::Swing);
 	}
 
 	bool FRoomLights::HasChanged() const

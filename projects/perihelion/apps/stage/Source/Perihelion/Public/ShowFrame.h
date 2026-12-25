@@ -1378,6 +1378,12 @@ namespace Perihelion
 		FShowState Show;
 
 		/**
+		 * The mean colour of the LED wall's picture, linear, 1 for a panel's full white: before the walls' master
+		 * level.
+		 */
+		FLinearColor Picture = FLinearColor::Black;
+
+		/**
 		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show while it plays and
 		 * with the world's time while the desk holds, as a real rig's devices run on with their timecode stopped, and
 		 * still in a capture's hold (`FDesk::Freeze`). What a device does on its own while the show stands (an effect

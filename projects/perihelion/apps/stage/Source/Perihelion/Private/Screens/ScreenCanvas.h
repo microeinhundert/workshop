@@ -20,14 +20,10 @@ class UPerihelionScreenCanvas : public UActorComponent
 
 public:
 	/**
-	 * Draws what the screens show from the next frame on.
+	 * Draws what the screens show from the next frame on; nothing, with an error in the log, where the Generator has
+	 * not written the atlas.
 	 */
 	void Show(Perihelion::FScreenDrawing&& Drawing);
-
-	/**
-	 * The atlas: linear light, 1 for a panel's full white, with mips.
-	 */
-	UTextureRenderTarget2D& Texture();
 
 	/**
 	 * Lets the pass go.
@@ -36,7 +32,7 @@ public:
 
 private:
 	/**
-	 * The atlas, none before the first asks for it.
+	 * The atlas: linear light, 1 for a panel's full white, with mips; none before the first picture.
 	 */
 	UPROPERTY(Transient)
 	TObjectPtr<UTextureRenderTarget2D> Atlas;
