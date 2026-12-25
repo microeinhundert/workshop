@@ -43,7 +43,6 @@ static FString EnumeratorsOf(const UEnum& Enum)
  * What a value of a property is on the wire: an optional's or an array's value, a struct's fields by name, an enum's
  * enumerators, a number's or a text's type.
  */
-// NOLINTNEXTLINE(misc-no-recursion): a struct's fields and a container's values are properties themselves, read down to their numbers and texts, and the reflected types hold no cycle.
 static FString KindOf(const FProperty& Property)
 {
 	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Property))

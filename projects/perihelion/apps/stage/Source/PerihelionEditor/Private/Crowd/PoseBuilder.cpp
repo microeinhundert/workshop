@@ -44,7 +44,7 @@ namespace Perihelion
 		const FVector Start = Where(Root);
 		FVector Joint;
 		FVector Reached;
-		// NOLINTNEXTLINE(readability-suspicious-call-argument): the pole is the engine's joint target and the target its effector, in the engine's order.
+		// The engine takes the pole, its joint target, before the target, its effector.
 		AnimationCore::SolveTwoBoneIK(Start, Where(Middle), Where(End), Pole, Target, Joint, Reached, false, 1.0, 1.0);
 
 		Turn(Root, FQuat::FindBetweenNormals((Where(Middle) - Start).GetSafeNormal(), (Joint - Start).GetSafeNormal()));

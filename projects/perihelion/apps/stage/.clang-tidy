@@ -27,6 +27,9 @@ Checks:
   # Reports every static console command, log category and Spec as "may throw": the engine throws nothing (a failed
   # allocation is a fatal error, not an exception).
   - -bugprone-throwing-static-initialization
+  # Reports every shift and mask of an `int32`, the engine's integer, and every shader's and shader parameter struct's
+  # macro, which expands to them; the analyzer's core.BitwiseShift still reports a shift that is undefined.
+  - -bugprone-signed-bitwise
 
   - performance-*
   # Asks for `noexcept` on move constructors and swaps: the engine builds without exceptions and its containers do not
@@ -79,6 +82,9 @@ Checks:
   # The conventions write a Spec's lambdas with their empty parameter list, `It(TEXT("…"), [this]() {`
   # (projects/perihelion/CONVENTIONS.md#layout).
   - -readability-redundant-lambda-parameter-list
+  # Guesses swapped arguments from how alike the names are spelled: it takes the smoothstep of a distance named `Edge` for
+  # one whose `Edge1` was swapped with its value, and names no mistake in the stage.
+  - -readability-suspicious-call-argument
 
   - misc-*
   # Include-what-you-use is UnrealBuildTool's (`-Mode=IWYU`), which knows the engine's headers; clang's own would ask
@@ -86,6 +92,9 @@ Checks:
   - -misc-include-cleaner
   # Unreal's interfaces (`I…`) are inherited beside a `UObject` base by design.
   - -misc-multiple-inheritance
+  # Reflected properties, JSON values and trees of bones hold more of their own kind, and a function that calls itself is
+  # how they are read; the check reports every one, whether it ends or not.
+  - -misc-no-recursion
 
 # Only the project's own headers: the engine's and the reflection tool's (`*.generated.h`, below `Intermediate/`) are
 # not the project's to fix.
@@ -117,6 +126,10 @@ CheckOptions:
   # `if (Pointer)` is the engine's idiom for a pointer that may be null; an integer or float used as a condition is still
   # reported.
   readability-implicit-bool-conversion.AllowPointerConditions: true
+
+  # What a function decides itself counts, not what a macro it uses expands to: one `UE_LOGFMT` alone would count as
+  # several branches.
+  readability-function-cognitive-complexity.IgnoreMacros: true
 
   # A struct whose every field is public (a plain `F…` value, a `USTRUCT` the editor shows) is a value, not a class
   # leaking its state.
