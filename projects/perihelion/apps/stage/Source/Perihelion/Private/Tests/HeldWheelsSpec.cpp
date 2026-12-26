@@ -264,6 +264,36 @@ void FHeldWheelsSpec::Define()
 		}
 	});
 
+	It(TEXT("leaves the show's dimmer and zoom alone under a gobo the client sends"), [this]() {
+		FPerihelionFixtureParameters Sent;
+		Sent.Shutter = FPerihelionNumbers::Hard(1.0);
+		Sent.RotatingGobo = FPerihelionCounts::Hard(4);
+		FDesk Desk;
+		Go(Desk, 40.0, false);
+		Hold(Desk, Sent);
+		Go(Desk, 50.0, false);
+		const FFixtureState Held = Desk.Targets().Fixtures[TrussHead];
+
+		FDesk Show;
+		Go(Show, 50.0, false);
+		const FFixtureState Free = Show.Targets().Fixtures[TrussHead];
+
+		TestTrue(TEXT("The show lights the head"), Free.Dimmer > 0.0);
+		TestEqual(TEXT("Dimmer"), Held.Dimmer, Free.Dimmer);
+		TestEqual(TEXT("Zoom"), Held.Zoom, Free.Zoom);
+	});
+
+	It(TEXT("is all the score's while the score asks for the slot it waits at"), [this]() {
+		const FRigFixture& Fixture = RigLayout::Fixtures()[TrussHead];
+		const Score::FWheels Scored = Score::WheelsAt(100.0, Fixture);
+		const Score::FWheels Waiting = Score::WheelsAt(100.0, Fixture, 0);
+
+		TestTrue(TEXT("The score's prism is in"), Scored.Prism != EPrism::None);
+		TestTrue(TEXT("Prism"), Waiting.Prism == Scored.Prism);
+		TestEqual(TEXT("Prism angle"), Waiting.PrismAngle, Scored.PrismAngle);
+		TestEqual(TEXT("Gain"), Waiting.Gain, Scored.Gain);
+	});
+
 	It(TEXT("is the show's again after a release, and waits anew for the next hold"), [this]() {
 		FDesk Desk;
 		Go(Desk, 40.0, true);

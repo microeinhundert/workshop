@@ -766,7 +766,8 @@ void UPerihelionRigLightsPart::WarnOfPlainHeads()
 
 	if (Plain > 0 && !bHasPlainHeads)
 	{
-		UE_LOGFMT(LogPerihelionLight, Warning, "The heads are asked for more than {Count} different images at once: {Plain} of them draw a plain disc. Fewer different gobos, angles and prisms at once give every head its own.", FixtureOptics::ImageCount, Plain);
+		UE_LOGFMT(
+			LogPerihelionLight, Warning, "The heads are asked for more than {Count} different images at once: {Plain} of them draw a plain disc. Fewer different gobos, angles and prisms at once give every head its own.", FixtureOptics::ImageCount, Plain);
 	}
 
 	bHasPlainHeads = Plain > 0;

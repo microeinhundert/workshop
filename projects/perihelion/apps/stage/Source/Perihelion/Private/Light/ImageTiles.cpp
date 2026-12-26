@@ -151,8 +151,8 @@ namespace Perihelion
 		}
 
 		if (const int32 Holding = Tiles.IndexOfByPredicate([&Head](const FTile& Tile) {
-				return !Tile.bIsShown && Tile.Holds(Head);
-			});
+			return !Tile.bIsShown && Tile.Holds(Head);
+		});
 			Holding != INDEX_NONE)
 		{
 			return Holding;
@@ -164,8 +164,8 @@ namespace Perihelion
 		}
 
 		if (const int32 Empty = Tiles.IndexOfByPredicate([](const FTile& Tile) {
-				return !Tile.Image;
-			});
+			return !Tile.Image;
+		});
 			Empty != INDEX_NONE)
 		{
 			return Empty;
