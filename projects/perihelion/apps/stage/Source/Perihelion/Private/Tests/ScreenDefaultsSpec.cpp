@@ -1,6 +1,6 @@
 #include "Misc/AutomationTest.h"
 
-#include "Async/ParallelFor.h"
+#include "Async/Async.h"
 #include "UObject/Class.h"
 
 #include "PerihelionScreenEffectKind.h"
@@ -81,6 +81,12 @@ static constexpr double PlayedSeconds = Perihelion::Score::LoopSeconds;
 static constexpr int32 MostFlashesHeldBack = 1;
 
 /**
+ * The stack of a thread that plays a show of its own, in bytes, as large as the main thread's: the desk's look ahead
+ * holds whole states of the show, which are too large for the stack of the engine's workers.
+ */
+static constexpr uint32 PlayingStackBytes = 8 * 1024 * 1024;
+
+/**
  * How many flashes the limit on flicker leaves out while the show plays a stretch of `Seconds` from its start with a
  * generator's picture on every panel, all of it at its defaults.
  */
@@ -140,17 +146,18 @@ void FScreenDefaultsSpec::Define()
 	});
 
 	It(TEXT("give each generator a picture that plays through the show under the limit on flicker"), [this]() {
-		constexpr int32 Generators = static_cast<int32>(EScreenGenerator::Horizon) + 1;
-		TArray<int32> HeldBack;
-		HeldBack.SetNum(Generators);
-		ParallelFor(Generators, [&HeldBack](const int32 Place) {
-			HeldBack[Place] = FlashesHeldBack(static_cast<EPerihelionScreenGenerator>(Place), PlayedSeconds);
-		});
+		TArray<TFuture<int32>> HeldBack;
 
-		for (int32 Place = 0; Place < Generators; ++Place)
+		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
+		{
+			HeldBack.Add(AsyncThread([Place]() { return FlashesHeldBack(static_cast<EPerihelionScreenGenerator>(Place), PlayedSeconds); }, PlayingStackBytes));
+		}
+
+		for (int32 Place = 0; Place < HeldBack.Num(); ++Place)
 		{
 			const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(Place);
-			TestTrue(FString::Printf(TEXT("%s loses %d flashes"), *Name, HeldBack[Place]), HeldBack[Place] <= MostFlashesHeldBack);
+			const int32 Flashes = HeldBack[Place].Get();
+			TestTrue(FString::Printf(TEXT("%s loses %d flashes"), *Name, Flashes), Flashes <= MostFlashesHeldBack);
 		}
 	});
 
