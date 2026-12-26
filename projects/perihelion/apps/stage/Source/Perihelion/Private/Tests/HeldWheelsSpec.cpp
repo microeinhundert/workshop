@@ -7,6 +7,7 @@
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
+#include "Score/Wheels.h"
 #include "Stage/Desk.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -293,6 +294,22 @@ void FHeldWheelsSpec::Define()
 
 			Hold(Desk, Dimmed(1.0));
 			TestEqual(FString::Printf(TEXT("The slot asked for after %d frames"), Frames), Desk.Targets().Fixtures[TrussHead].RotatingGobo, Slashes);
+		}
+	});
+
+	It(TEXT("reads from the score the slot each head really shows, on the performer's heads too"), [this]() {
+		for (const double Beat : {10.0, 35.0, 50.0, 80.0, 100.0, 135.0, 150.0, 180.0})
+		{
+			FDesk Desk;
+			Go(Desk, Beat, false);
+			int32 Misread = 0;
+
+			for (int32 Head = 0; Head < FixtureCount; ++Head)
+			{
+				Misread += Score::WheelsAt(Beat, RigLayout::Fixtures()[Head]).Gobo == Desk.Targets().Fixtures[Head].RotatingGobo ? 0 : 1;
+			}
+
+			TestEqual(FString::Printf(TEXT("Heads misread at beat %.0f"), Beat), Misread, 0);
 		}
 	});
 

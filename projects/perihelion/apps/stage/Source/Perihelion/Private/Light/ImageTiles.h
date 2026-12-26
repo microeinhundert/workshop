@@ -9,14 +9,11 @@ namespace Perihelion
 	/**
 	 * Which tile of the images' atlas each head shows (`FixtureOptics`). A tile holds one image and the blur its light
 	 * function lands it with, so heads with one image share a tile where their blurs look alike (`FPoolBlur::IsLike`),
-	 * blurred as the first of them.
+	 * blurred as the first of them. All heads ask before any is given a tile, so a head goes without only where the rig
+	 * asks for more different images than there are tiles, never for a blur's sake nor for its place in the order.
 	 *
-	 * The heads ask, and `Share` then gives the tiles out over all of them at once: a tile for each image first and for
-	 * its other blurs from what is left, where a blur without a tile of its own shows as the nearest that has one. So a
-	 * head goes without only where the rig asks for more different images than there are tiles, never for a blur's sake
-	 * nor for its place in the order. A tile is drawn again only where it takes another image: a focus pull or a frost
-	 * sets the blur alone. An image stays in its tile after the last head lets it go, until the tile is needed. It
-	 * allocates once, when it is made.
+	 * A tile is drawn again only where it takes another image: a focus pull or a frost sets the blur alone. An image
+	 * stays in its tile after the last head lets it go, until the tile is needed. It allocates once, when it is made.
 	 */
 	class FImageTiles
 	{
@@ -37,7 +34,9 @@ namespace Perihelion
 		void Release(int32 Head);
 
 		/**
-		 * Gives the heads that ask their tiles, each the one it has wherever that still shows its image.
+		 * Gives the heads that ask their tiles, each the one it has wherever that still shows its image: first a tile
+		 * for each image, then one for each further blur from what is left. A blur without a tile of its own shows as
+		 * the nearest that has one.
 		 */
 		void Share();
 
