@@ -271,10 +271,6 @@ export default defineConfig({
           reason: "The issue tracker's commands name the repository their REST paths and searches address.",
         },
         {
-          file: 'harness.config.ts',
-          reason: 'The `merge-target` Policy names the repository whose pull requests it asks GitHub about, and accepts a `gh api` merge of no other.',
-        },
-        {
           file: 'package-lock.json',
           reason: 'The lockfile names the root package.',
         },
