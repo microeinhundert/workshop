@@ -150,7 +150,9 @@ void FScreenDefaultsSpec::Define()
 
 		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
 		{
-			HeldBack.Add(AsyncThread([Place]() { return FlashesHeldBack(static_cast<EPerihelionScreenGenerator>(Place), PlayedSeconds); }, PlayingStackBytes));
+			HeldBack.Add(AsyncThread([Place]() {
+				return FlashesHeldBack(static_cast<EPerihelionScreenGenerator>(Place), PlayedSeconds);
+			}, PlayingStackBytes));
 		}
 
 		for (int32 Place = 0; Place < HeldBack.Num(); ++Place)
