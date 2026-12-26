@@ -2,9 +2,9 @@
 
 #include "Misc/TVariant.h"
 
-#include "PerihelionColorPreset.h"
 #include "PerihelionColors.h"
 #include "Stage/DeskMoment.h"
+#include "Stage/HardenedPhasers.h"
 #include "Stage/RunningPhaser.h"
 #include "Stage/SelectedPlace.h"
 
@@ -21,12 +21,12 @@ namespace Perihelion
 		 * Holds what a command sets at a place of its spread; the phaser is the command's, for its heads to share. Says
 		 * whether it sets anything.
 		 */
-		bool Hold(const FPerihelionColors& Command, const TSharedPtr<FPerihelionColorPhaser>& Phaser, const FSpreadPlace& Place);
+		bool Hold(const FPerihelionColors& Command, const TSharedPtr<const FPerihelionColorPhaser>& Phaser, const FSpreadPlace& Place);
 
 		/**
 		 * Gives the colours that follow a removed preset the colour it had last, as their own.
 		 */
-		void Harden(const FPerihelionColorPreset& Removed);
+		void Harden(FHardenedPhasers& Phasers);
 
 		/**
 		 * Whether anything is held.

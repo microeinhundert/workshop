@@ -17,7 +17,7 @@ namespace Perihelion
 		/**
 		 * Holds what a command sets at a place of its spread; the phaser is the command's, for its heads to share.
 		 */
-		void Hold(const FPerihelionCounts& Command, const TSharedPtr<FPerihelionCountPhaser>& Phaser, const FSpreadPlace& Place);
+		void Hold(const FPerihelionCounts& Command, const TSharedPtr<const FPerihelionCountPhaser>& Phaser, const FSpreadPlace& Place);
 
 		/**
 		 * Whether anything is held.

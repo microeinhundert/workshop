@@ -120,8 +120,8 @@ namespace Perihelion
 	void FHeldHead::Hold(const TArrayView<FHeldHead> Held, const FPerihelionFixtureParameters& Command, const FPerihelionSelection& Selection, const TConstArrayView<FSelectedPlace> Picked)
 	{
 		static_assert(UE_ARRAY_COUNT(Channels) == NumberCount, "Every channel of numbers has a place.");
-		const TSharedPtr<FPerihelionColorPhaser> ColorPhaser = MakeShared<FPerihelionColorPhaser>(Command.Color.Phaser);
-		const TSharedPtr<FPerihelionCountPhaser> GoboPhaser = MakeShared<FPerihelionCountPhaser>(Command.RotatingGobo.Phaser);
+		const TSharedPtr<const FPerihelionColorPhaser> ColorPhaser = MakeShared<const FPerihelionColorPhaser>(Command.Color.Phaser);
+		const TSharedPtr<const FPerihelionCountPhaser> GoboPhaser = MakeShared<const FPerihelionCountPhaser>(Command.RotatingGobo.Phaser);
 
 		for (const FSelectedPlace& Pick : Picked)
 		{
@@ -159,9 +159,9 @@ namespace Perihelion
 		}
 	}
 
-	void FHeldHead::Harden(const FPerihelionColorPreset& Removed)
+	void FHeldHead::Harden(FHardenedPhasers& Phasers)
 	{
-		Color.Harden(Removed);
+		Color.Harden(Phasers);
 	}
 
 	bool FHeldHead::IsHeld() const

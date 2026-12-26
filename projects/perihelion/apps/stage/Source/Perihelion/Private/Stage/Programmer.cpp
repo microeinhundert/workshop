@@ -156,15 +156,16 @@ namespace Perihelion
 			if (const TOptional<FPerihelionColorPreset> Removed = Presets.Remove(Name))
 			{
 				Mirrors::Harden(Show, *Removed);
+				FHardenedPhasers Phasers(*Removed);
 
 				for (FHeldHead& Head : Fixtures)
 				{
-					Head.Harden(*Removed);
+					Head.Harden(Phasers);
 				}
 
 				for (FHeldLaser& Laser : Lasers)
 				{
-					Laser.Harden(*Removed);
+					Laser.Harden(Phasers);
 				}
 
 				HardenAll(Strobes, *Removed);

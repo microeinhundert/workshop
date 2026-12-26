@@ -4,7 +4,7 @@
 
 namespace Perihelion
 {
-	bool FHeldColor::Hold(const FPerihelionColors& Command, const TSharedPtr<FPerihelionColorPhaser>& Phaser, const FSpreadPlace& Place)
+	bool FHeldColor::Hold(const FPerihelionColors& Command, const TSharedPtr<const FPerihelionColorPhaser>& Phaser, const FSpreadPlace& Place)
 	{
 		if (!Command.Values.IsEmpty())
 		{
@@ -24,20 +24,16 @@ namespace Perihelion
 		return false;
 	}
 
-	void FHeldColor::Harden(const FPerihelionColorPreset& Removed)
+	void FHeldColor::Harden(FHardenedPhasers& Phasers)
 	{
 		if (FBlend* const Blend = Base.TryGet<FBlend>())
 		{
-			FColorPresets::Harden(Blend->From, Removed);
-			FColorPresets::Harden(Blend->To, Removed);
+			FColorPresets::Harden(Blend->From, Phasers.Removed());
+			FColorPresets::Harden(Blend->To, Phasers.Removed());
 		}
-		else if (const FRunning* const Running = Base.TryGet<FRunning>())
+		else if (FRunning* const Running = Base.TryGet<FRunning>())
 		{
-			// The heads of an entry share the steps, so the first to come here hardens them for all.
-			for (FPerihelionColorStep& Step : Running->Phaser->Steps)
-			{
-				FColorPresets::Harden(Step.Value, Removed);
-			}
+			Running->Phaser = Phasers.Of(Running->Phaser);
 		}
 	}
 

@@ -33,11 +33,11 @@ namespace Perihelion
 		/**
 		 * The phaser, none where it gives none.
 		 */
-		TSharedPtr<FPerihelionNumberPhaser> Phaser;
+		TSharedPtr<const FPerihelionNumberPhaser> Phaser;
 
 		/**
 		 * The swing, none where it gives none.
 		 */
-		TSharedPtr<FPerihelionNumberPhaser> Swing;
+		TSharedPtr<const FPerihelionNumberPhaser> Swing;
 	};
 }

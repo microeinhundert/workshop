@@ -67,8 +67,8 @@ namespace Perihelion
 	void FHeldLaser::Hold(const TArrayView<FHeldLaser> Held, const FPerihelionLaserParameters& Command, const FPerihelionSelection& Selection, const TConstArrayView<FSelectedPlace> Picked)
 	{
 		static_assert(UE_ARRAY_COUNT(Channels) == NumberCount, "Every channel of numbers has a place.");
-		const TSharedPtr<FPerihelionColorPhaser> ColorPhaser = MakeShared<FPerihelionColorPhaser>(Command.Color.Phaser);
-		const TSharedPtr<FPerihelionCountPhaser> BeamsPhaser = MakeShared<FPerihelionCountPhaser>(Command.Beams.Phaser);
+		const TSharedPtr<const FPerihelionColorPhaser> ColorPhaser = MakeShared<const FPerihelionColorPhaser>(Command.Color.Phaser);
+		const TSharedPtr<const FPerihelionCountPhaser> BeamsPhaser = MakeShared<const FPerihelionCountPhaser>(Command.Beams.Phaser);
 
 		for (const FSelectedPlace& Pick : Picked)
 		{
@@ -89,9 +89,9 @@ namespace Perihelion
 		}
 	}
 
-	void FHeldLaser::Harden(const FPerihelionColorPreset& Removed)
+	void FHeldLaser::Harden(FHardenedPhasers& Phasers)
 	{
-		Color.Harden(Removed);
+		Color.Harden(Phasers);
 	}
 
 	bool FHeldLaser::IsHeld() const

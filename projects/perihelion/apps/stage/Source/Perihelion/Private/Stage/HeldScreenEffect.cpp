@@ -13,7 +13,7 @@ namespace Perihelion
 		Wet.Hold(FNumberCommand(Asked.Wet), {}, {});
 		Amount.Hold(FNumberCommand(Asked.Amount), {}, {});
 		Size.Hold(FNumberCommand(Asked.Size), {}, {});
-		Count.Hold(Asked.Count, MakeShared<FPerihelionCountPhaser>(Asked.Count.Phaser), {});
+		Count.Hold(Asked.Count, MakeShared<const FPerihelionCountPhaser>(Asked.Count.Phaser), {});
 	}
 
 	void FHeldScreenEffect::CarryOnFrom(const FHeldScreenEffect& Before, const double Beat)
