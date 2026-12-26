@@ -33,8 +33,18 @@ const SHARE = StageValue.Number({
   highest: included(1),
   isWhole: false,
   lowest: included(0),
+  mayBeOff: false,
   step: Option.none(),
 });
+
+/**
+ * What a field says that no annotation describes.
+ */
+const UNDESCRIBED = {
+  description: '',
+  fallback: Option.none(),
+  isRepeated: false,
+};
 
 describe('requireStageFields', () => {
   it('reads a field with its two names, what it is, its range, the value the stage takes without it and how it is written', () => {
@@ -76,6 +86,7 @@ describe('requireStageFields', () => {
             highest: Option.none(),
             isWhole: true,
             lowest: Option.none(),
+            mayBeOff: false,
             step: Option.none(),
           }),
           wireName: 'Slot',
@@ -117,12 +128,6 @@ describe('requireStageFields', () => {
       Title: Schema.String,
     });
 
-    const undescribed = {
-      description: '',
-      fallback: Option.none(),
-      isRepeated: false,
-    };
-
     assertSuccess(
       requireStageFields({
         client,
@@ -130,7 +135,7 @@ describe('requireStageFields', () => {
       }),
       [
         {
-          ...undescribed,
+          ...UNDESCRIBED,
           name: 'blades',
           value: StageValue.List({
             element: SHARE,
@@ -140,7 +145,7 @@ describe('requireStageFields', () => {
           wireName: 'Blades',
         },
         {
-          ...undescribed,
+          ...UNDESCRIBED,
           name: 'code',
           value: StageValue.Text({
             pattern: Option.some('^[A-Z]+$'),
@@ -148,7 +153,7 @@ describe('requireStageFields', () => {
           wireName: 'Code',
         },
         {
-          ...undescribed,
+          ...UNDESCRIBED,
           name: 'colour',
           value: StageValue.Colour({
             mayFollowPreset: false,
@@ -156,7 +161,7 @@ describe('requireStageFields', () => {
           wireName: 'Colour',
         },
         {
-          ...undescribed,
+          ...UNDESCRIBED,
           name: 'gel',
           value: StageValue.Colour({
             mayFollowPreset: true,
@@ -164,18 +169,18 @@ describe('requireStageFields', () => {
           wireName: 'Gel',
         },
         {
-          ...undescribed,
+          ...UNDESCRIBED,
           name: 'isOpen',
           value: StageValue.Switch(),
           wireName: 'bIsOpen',
         },
         {
-          ...undescribed,
+          ...UNDESCRIBED,
           name: 'look',
           value: StageValue.Group({
             fields: [
               {
-                ...undescribed,
+                ...UNDESCRIBED,
                 fallback: Option.some('SlowFade'),
                 name: 'mode',
                 value: StageValue.Words({
@@ -197,7 +202,7 @@ describe('requireStageFields', () => {
           wireName: 'Look',
         },
         {
-          ...undescribed,
+          ...UNDESCRIBED,
           name: 'title',
           value: StageValue.Text({
             pattern: Option.none(),

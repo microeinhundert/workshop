@@ -5,20 +5,25 @@ import { fieldTable } from '#src/shared/model/reference/field-sections.ts';
 import { plainListText, takesText } from '#src/shared/model/reference/field-values.ts';
 
 /**
- * What the shared section says of the channels before its tables.
+ * What the shared section says of the channels of a command before its tables.
  */
-const LEAD = [
+const SPREAD_LEAD = [
   'A channel takes `Values`, a `Phaser` or a `Swing`, each written plain: `"Dimmer": {"Values": [0.5]}` sets one value for all the entry names. [Selection rules](/docs/lights/selection-rules) shows how several are spread, and [Phasers](/docs/lights/phasers) how a channel moves by itself.',
   'A channel of whole numbers, such as a gobo, goes from value to value at once, so it has no `bIsStepped`, `Transition` or `Swing`. A colour has no `Swing`.',
 ];
 
 /**
- * How the tables of the section read: a request writes the fields, and none of them repeats its name.
+ * What it says of the channels of a picture on the screens, which spread nothing.
  */
-const USE = {
-  hasRepeated: false,
-  isCommand: true,
-};
+const PICTURE_LEAD = [
+  'A channel takes `Values`, a `Phaser` or a `Swing`, each written plain: `"Level": {"Values": [0.5]}`. A picture has one value and one phase for all the panels that show it. [Phasers](/docs/lights/phasers) shows how a channel moves by itself, and `PhaseAcross` of a use sends the movement from panel to panel.',
+  'A channel of whole numbers, such as `Count`, goes from value to value at once, so it has no `Transition` or `Swing`.',
+];
+
+/**
+ * What it says of the channels of an answer.
+ */
+const ANSWER_LEAD = ['A channel holds what it was given: `Values`, a `Phaser` or a `Swing`. What it was not given comes back empty.'];
 
 /**
  * What the steps of a channel's phaser take as their value, and those of its swing.
@@ -102,21 +107,48 @@ const fullChannel = (fields: readonly StageField[]) => {
 };
 
 /**
- * What every channel of a command takes, as the blocks of its page, once for all of them; none for a command without
- * channels.
+ * What the section says before its tables, by whether the page is a command's and whether its channels spread values,
+ * which one that can step between them does.
  */
-export const channelBlocks = (fields: readonly StageField[]): readonly string[] => {
+const leadOf = (channel: readonly StageField[], isCommand: boolean) => {
+  if (!isCommand) {
+    return ANSWER_LEAD;
+  }
+
+  const isSpread = Array.some(channel, ({ wireName }) => {
+    return wireName === 'bIsStepped';
+  });
+
+  if (isSpread) {
+    return SPREAD_LEAD;
+  }
+
+  return PICTURE_LEAD;
+};
+
+/**
+ * What every channel of a command or an answer takes, as the blocks of its page, once for all of them; none for one
+ * without channels.
+ */
+export const channelBlocks = (fields: readonly StageField[], isCommand: boolean): readonly string[] => {
+  // None of a channel's fields repeats its name.
+  const use = {
+    hasGenerator: false,
+    hasRepeated: false,
+    isCommand,
+  };
+
   return Option.match(fullChannel(fields), {
     onNone: Function.constant([]),
     onSome: ({ fields: channel }) => {
       return [
         '### Channels',
-        ...LEAD,
-        fieldTable(fieldsBelow(channel, ''), USE, takesInChannel),
+        ...leadOf(channel, isCommand),
+        fieldTable(fieldsBelow(channel, ''), use, takesInChannel),
         '### `Phaser` and `Swing`',
-        fieldTable(fieldsBelow(channel, '.Phaser'), USE, takesInChannel),
+        fieldTable(fieldsBelow(channel, '.Phaser'), use, takesInChannel),
         '### `Phaser.Steps[]` and `Swing.Steps[]`',
-        fieldTable(stepFields(channel), USE, takesInChannel),
+        fieldTable(stepFields(channel), use, takesInChannel),
       ];
     },
   });

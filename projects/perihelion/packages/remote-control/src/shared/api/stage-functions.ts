@@ -2,9 +2,11 @@ import { Option } from 'effect';
 
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { WireScreenPresetRemoval, WireScreenPresets, WireScreens } from '#src/shared/api/screens-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
-import { WireColourPresetRemoval, WireColourPresets, WireFlashes, WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireStageState } from '#src/shared/api/stage-state-wire.ts';
+import { WireColourPresetRemoval, WireColourPresets, WireFlashes, WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
@@ -12,6 +14,8 @@ import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
+import { ScreenPresetRemoval, ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
+import { ScreensCommand } from '#src/shared/model/screens-command.ts';
 import { ShowParameters } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
@@ -169,6 +173,36 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     takes: Option.some({
       client: ColourPresetRemoval,
       wire: WireColourPresetRemoval,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Shows pictures on the LED panels: each a screen preset or up to four layers, on some of the panels or on all of them.',
+    name: 'SetScreens',
+    operation: 'setScreens',
+    takes: Option.some({
+      client: ScreensCommand,
+      wire: WireScreens,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Stores pictures for the LED panels under names. What shows one changes with it.',
+    name: 'SetScreenPresets',
+    operation: 'setScreenPresets',
+    takes: Option.some({
+      client: ScreenPresetsCommand,
+      wire: WireScreenPresets,
+    }),
+  },
+  {
+    answers: Option.none(),
+    description: 'Removes stored pictures by their names. What showed one keeps the layers it had last.',
+    name: 'RemoveScreenPresets',
+    operation: 'removeScreenPresets',
+    takes: Option.some({
+      client: ScreenPresetRemoval,
+      wire: WireScreenPresetRemoval,
     }),
   },
   {

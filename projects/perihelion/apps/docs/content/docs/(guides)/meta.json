@@ -22,6 +22,7 @@
     "lights/transport-and-views",
     "---Program the visuals---",
     "visuals/screens",
+    "visuals/pictures",
     "---Remote Control---",
     "remote-control/requests",
     "remote-control/refusals",
@@ -32,8 +33,6 @@
     "clients/client",
     "clients/shell",
     "---Help---",
-    "troubleshooting",
-    "---Not built yet---",
-    "visuals/screen-content"
+    "troubleshooting"
   ]
 }

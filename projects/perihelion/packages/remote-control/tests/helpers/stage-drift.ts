@@ -1,16 +1,12 @@
 import { Array, Function, Match, Option, Order, pipe, Predicate, Record, Result, type Schema, String, Struct, Tuple } from 'effect';
 
 import { STAGE_FUNCTIONS } from '#src/shared/api/stage-functions.ts';
-import { FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixture-groups.ts';
-import { FIXTURE_COUNT } from '#src/shared/model/fixtures-command.ts';
-import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
-import { PIXEL_LINE_COUNT, PIXEL_LINE_METRES } from '#src/shared/model/pixel-lines-command.ts';
-import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
-import { STROBE_COLUMN_COUNT, STROBE_COUNT, STROBE_ROW_COUNT } from '#src/shared/model/strobes-command.ts';
+import { COUNTS } from '#tests/helpers/client-counts.ts';
 import { type Declared, requireDeclaredFields } from '#tests/helpers/command-ranges.ts';
 import { requireConstant, requireDefinitions, type StageSources } from '#tests/helpers/cpp-constants.ts';
 import { requireCommandNumbers } from '#tests/helpers/cpp-fields.ts';
 import { type Dictionary, requireEnumNames } from '#tests/helpers/cpp-text.ts';
+import { mergedFields } from '#tests/helpers/merged-fields.ts';
 import { ENUM_FIELDS } from '#tests/helpers/stage-sources.ts';
 import { isWireText, wireFields, wireNames, wireNumbers, wireUnreadable } from '#tests/helpers/wire-fields.ts';
 import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
@@ -21,14 +17,6 @@ import { rangeWorded } from '#tests/helpers/wire-ranges.ts';
 interface Command {
   readonly functionName: string;
   readonly schema: Schema.Top;
-}
-
-/**
- * A count the client keeps, by the name of the stage's constant that holds it.
- */
-interface Count {
-  readonly client: readonly number[];
-  readonly name: string;
 }
 
 /**
@@ -53,66 +41,27 @@ const COMMANDS: readonly Command[] = Array.flatMap(STAGE_FUNCTIONS, ({ name, tak
 });
 
 /**
- * The counts the client keeps of the stage's heads, Fixtures, projectors, gap columns, strobes and pixel lines, and the
- * version of its API.
+ * Every field the client writes, by its path from the function's name, one of several forms of a choice as wide as the
+ * widest.
  */
-const COUNTS: readonly Count[] = [
-  {
-    client: Array.map(FixtureGroup.literals, (group) => {
-      return FIXTURE_GROUP_SIZES.get(group) ?? 0;
-    }),
-    name: 'FixtureGroupSizes',
-  },
-  {
-    client: [FIXTURE_COUNT],
-    name: 'FixtureCount',
-  },
-  {
-    client: [LASER_COUNT],
-    name: 'LaserProjectorCount',
-  },
-  {
-    client: [GAP_COLUMN_COUNT],
-    name: 'Backdrop::GapCount',
-  },
-  {
-    client: [STROBE_COUNT],
-    name: 'StrobeCount',
-  },
-  {
-    client: [STROBE_ROW_COUNT],
-    name: 'StrobeRowCount',
-  },
-  {
-    client: [STROBE_COLUMN_COUNT],
-    name: 'StrobeColumnCount',
-  },
-  {
-    client: [PIXEL_LINE_COUNT],
-    name: 'PixelLineCount',
-  },
-  {
-    client: [PIXEL_LINE_METRES],
-    name: 'PixelTubesPerLine',
-  },
-  {
-    client: [STAGE_API_VERSION],
-    name: 'APerihelionStage::ApiVersion',
-  },
-];
-
-/**
- * Every field the client writes, by its path from the function's name.
- */
-const WIRE = Array.flatMap(COMMANDS, ({ functionName, schema }) => {
-  return wireFields(functionName, schema);
-});
+const WIRE = mergedFields(
+  Array.flatMap(COMMANDS, ({ functionName, schema }) => {
+    return wireFields(functionName, schema);
+  }),
+);
 
 /**
  * A range as the check words it.
  */
 const worded = (lowest: number, highest: number) => {
   return `${lowest} to ${highest}`;
+};
+
+/**
+ * A range that takes 0 beside it as the check words it.
+ */
+const orOff = (range: string) => {
+  return `0, or ${range}`;
 };
 
 /**
@@ -144,7 +93,11 @@ const writtenAt = (path: string) => {
 
       return 'no field';
     },
-    onSome: ({ range }) => {
+    onSome: ({ mayBeOff, range }) => {
+      if (mayBeOff) {
+        return orOff(rangeWorded(range));
+      }
+
       return rangeWorded(range);
     },
   });
@@ -156,13 +109,18 @@ const writtenAt = (path: string) => {
  */
 const declaredAs = (declared: Declared) => {
   return Match.value(declared).pipe(
+    Match.withReturnType<string>(),
     Match.discriminators('kind')({
       'group-index': () => {
         return worded(0, Number.POSITIVE_INFINITY);
       },
+      'layer-name': Function.constant('a text'),
       'preset-name': Function.constant('a text'),
       ranged: ({ highest, lowest }) => {
         return worded(lowest, highest);
+      },
+      'ranged-or-off': ({ highest, lowest }) => {
+        return orOff(worded(lowest, highest));
       },
       refused: Function.constant('no field'),
       wrapped: Function.constant('any number'),
@@ -172,15 +130,24 @@ const declaredAs = (declared: Declared) => {
 };
 
 /**
+ * Whether the range of the field at a path hangs on the kind of the effect that holds it.
+ */
+const hangsOnKind = (path: string) => {
+  return Option.isSome(String.match(path, /\.Effects\[\]\.(?:Amount|Size|Count)\..*(?:\bValue|Values\[\])$/u));
+};
+
+/**
  * Where the client and the stage's guard differ: a field the guard declares that the client writes otherwise, a field
  * the client bounds that the guard does not declare, which it would refuse where the stage takes any number, and a
  * node of the client the check cannot read. A colour's channels are declared fields like any other (`R`, `G` and `B`
  * 0 to 1), and so is the preset it follows, a text.
  *
- * Not compared: what the guard bounds outside its table, in `RemoteControlGuard.cpp` itself: an integer field's type
- * limits (a byte's 0 to 255, an `int32`'s), how many framing blades a command lists (`FramingBladeCount`), and a
- * head's `Index` within its group's size (the check reads the index from 0 on, the group's size checked on the whole
- * entry). That such a field takes no fraction is compared by {@link requireWholeDifferences}.
+ * Not compared: the strength, size and count of an effect on the screens, which the table declares as wide as the
+ * widest kind takes them (`screen-tables.test.ts` compares each kind's own), and what the guard bounds outside its
+ * table, in `RemoteControlGuard.cpp` itself: an integer field's type limits (a byte's 0 to 255, an `int32`'s), how many
+ * framing blades a command lists (`FramingBladeCount`), and a head's `Index` within its group's size (the check reads
+ * the index from 0 on, the group's size checked on the whole entry). That such a field takes no fraction is compared by
+ * {@link requireWholeDifferences}.
  */
 export const requireRangeDifferences = (sources: StageSources) => {
   return Result.map(requireDeclaredFields(sources), (declared) => {
@@ -189,7 +156,7 @@ export const requireRangeDifferences = (sources: StageSources) => {
     });
 
     const differing = Array.filter(declared, (field) => {
-      return declaredAs(field) !== writtenAt(field.path);
+      return !hangsOnKind(field.path) && declaredAs(field) !== writtenAt(field.path);
     });
 
     const undeclared = Array.filter(wireNumbers(WIRE), ({ path, range }) => {

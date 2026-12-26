@@ -12,7 +12,7 @@ The limit is always on. Nothing you can send turns it off.
 
 ## What counts
 
-The Stage counts every light that can brighten a large part of the picture, taken together: the heads' Shutters, the strobes and the pixel lines under the roof, and the LED wall's brightness. Two halves of the Rig that flash in turn count as one Stage that flashes twice as often.
+The Stage counts every light that can brighten a large part of the picture, taken together: the heads' Shutters, the strobes and the pixel lines under the roof, and the brightness of the screens' pictures. Two halves of the Rig that flash in turn count as one Stage that flashes twice as often.
 
 A chase and a sparkle pass, because the light in the hall stays about the same while they run. So does a slow fade.
 
@@ -37,7 +37,7 @@ From a shell, `set-strobes`, `set-pixel-lines`, `set-fixtures`, `set-show` and `
 ## What it does not check
 
 - **Colour.** A change between two colours of the same brightness passes, a fast change to red included.
-- **Detail on the LED wall and along the pixel lines.** It goes by the brightness of the whole picture and of each whole line. Take care yourself with stripes and blocks that flicker within them.
+- **Detail on the screens and along the pixel lines.** It goes by the brightness of the whole picture and of each whole line. Take care yourself with stripes and blocks that flicker within them.
 - **Lasers.** A laser's figure is thin and does not count.
 
 The numbers come from [ITU-R BT.1702](https://www.itu.int/rec/R-REC-BT.1702), the recommendation for television, and match the three flashes a second of [the W3C's guidelines](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html). They make the Stage safer to watch and cannot promise that nobody is affected, so it also [warns its viewer and can soften the flashes](/docs/lights/flash-warning).

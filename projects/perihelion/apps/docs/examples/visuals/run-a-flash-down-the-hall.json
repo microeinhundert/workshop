@@ -1,0 +1,18 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [{ "Name": "Flash", "Generator": "Flash", "Beats": { "Beats": 8 } }],
+          "Surfaces": "Battens",
+          "Selection": { "Order": "Cells" },
+          "Frame": "Panel",
+          "PhaseAcross": 270
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

@@ -45,12 +45,36 @@ const isRefusedWithout = (path: string) => {
 };
 
 /**
- * Whether the client always writes the field at a path, and so says no default for it.
+ * Whether a path leads to what draws a layer of the screens or to what one of its effects does: the guard refuses a
+ * layer or an effect without it.
  */
-const isAlwaysWritten = (path: string) => {
-  return Array.some([isChannel, isStepValue, isRefusedWithout], (isKind) => {
+const isDrawnBy = (path: string) => {
+  return Option.isSome(String.match(path, /(?:\.Generator|\.Effects\[\]\.Kind)$/u));
+};
+
+/**
+ * Whether a path leads to a field of the screens the client does not have, since it sets nothing there: a panel neither
+ * pans nor tilts, so a selection mirrors neither, and a channel of a picture spreads no values, so it takes no steps.
+ */
+const setsNothing = (path: string) => {
+  return Option.isSome(String.match(path, /^SetScreen.*\.(?:bIsPanMirrored|bIsTiltMirrored|bIsStepped)$/u));
+};
+
+/**
+ * Whether the client always or never writes the field at a path, and so says no default for it.
+ */
+const hasNoDefault = (path: string) => {
+  return Array.some([isChannel, isStepValue, isRefusedWithout, isDrawnBy, setsNothing], (isKind) => {
     return isKind(path);
   });
+};
+
+/**
+ * Whether the default of the field at a path is no initial value of its struct: a parameter of the screens' layers and
+ * effects takes the default of its generator or kind (`screen-tables.test.ts`).
+ */
+const isOfTables = (path: string) => {
+  return Option.isSome(String.match(path, /\.(?:Layers|Effects)\[\]\.\w+$/u));
 };
 
 /**
@@ -106,18 +130,23 @@ layer(NodeServices.layer)('The defaults the client’s schemas give the commands
       });
 
       const rested = Array.filter(initials, ([path]) => {
-        return !isAlwaysWritten(path);
+        return !hasNoDefault(path);
       });
 
-      const fallbacks = Array.flatMap(Array.flatten(client), ({ field, path }) => {
+      const ofStructs = Array.filter(Array.flatten(client), ({ path }) => {
+        return !isOfTables(path);
+      });
+
+      const fallbacks = Array.flatMap(ofStructs, ({ field, path }) => {
         return Array.map(Option.toArray(field.fallback), (value): Fallback => {
           return Tuple.make(path, value);
         });
       });
 
-      // Seven of the transport and the View, the Desk's own two, each selection's 8 and the isStepped, Beats, Width and
-      // Transition of every channel: a reading of the C++ that misses some reads fewer.
-      assert.lengthOf(rested, 282);
+      // Seven of the transport and the View, the Desk's own two, each selection's 8 (6 of the panels'), the isStepped,
+      // Beats, Width and Transition of every channel, and the 6 of how a use of the screens shows its picture with the
+      // 3 of its crossing: a reading of the C++ that misses some reads fewer.
+      assert.lengthOf(rested, 675);
       assert.deepStrictEqual(Array.sort(fallbacks, BY_PATH), Array.sort(rested, BY_PATH));
     });
   });

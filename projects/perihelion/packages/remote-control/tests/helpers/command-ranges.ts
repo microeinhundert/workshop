@@ -7,20 +7,31 @@ import { requirePaths, requireTexts, type Texts } from '#tests/helpers/cpp-paths
 import { bracketedAt, callsOf, type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/cpp-text.ts';
 
 /**
+ * The kinds of declaration that give a range.
+ */
+type RangedKind = 'ranged' | 'ranged-or-off';
+
+/**
+ * A declaration that gives a range.
+ */
+interface Bounded<Kind extends RangedKind> {
+  readonly highest: number;
+  readonly kind: Kind;
+  readonly lowest: number;
+  readonly path: string;
+}
+
+/**
  * A field of a command the stage's guard declares in `CommandRanges.cpp`, by its path from the function's name
- * (`SetFixtures.Command.Fixtures[].Parameters.Pan`): one ranged from its lowest to its highest value, one that takes
- * any finite number (the stage wraps it), a head's index within the group its entry names, a colour preset's name, or
- * one refused.
+ * (`SetFixtures.Command.Fixtures[].Parameters.Pan`): one ranged from its lowest to its highest value, alone or with 0
+ * beside the range, one that takes any finite number (the stage wraps it), a head's index within the group its entry
+ * names, a preset's or a layer's name, or one refused.
  */
 export type Declared =
+  | Bounded<'ranged'>
+  | Bounded<'ranged-or-off'>
   | {
-      readonly highest: number;
-      readonly kind: 'ranged';
-      readonly lowest: number;
-      readonly path: string;
-    }
-  | {
-      readonly kind: 'group-index' | 'preset-name' | 'refused' | 'wrapped';
+      readonly kind: 'group-index' | 'layer-name' | 'preset-name' | 'refused' | 'wrapped';
       readonly path: string;
     };
 
@@ -37,8 +48,10 @@ interface Declaration {
  */
 const DECLARATIONS: readonly Declaration[] = [
   { kind: 'ranged', maker: 'Ranged' },
+  { kind: 'ranged-or-off', maker: 'RangedOrOff' },
   { kind: 'wrapped', maker: 'Wrapped' },
   { kind: 'group-index', maker: 'GroupIndex' },
+  { kind: 'layer-name', maker: 'LayerName' },
   { kind: 'preset-name', maker: 'PresetName' },
   { kind: 'refused', maker: 'Refused' },
 ];
@@ -86,7 +99,7 @@ const argumentAt = (call: readonly string[], index: number) => {
 };
 
 /**
- * The ranged declarations of one call of `Ranged`, its bounds evaluated.
+ * What makes the ranged declarations of one call of `Ranged` or `RangedOrOff`, its bounds evaluated.
  */
 const requireRanged = (paths: readonly string[], call: readonly string[], resolve: Resolve) => {
   /**
@@ -102,24 +115,24 @@ const requireRanged = (paths: readonly string[], call: readonly string[], resolv
     );
   };
 
-  const bounds = Result.all([requireBound(1), requireBound(2)]);
-
-  return Result.map(bounds, ([lowest, highest]) => {
-    return Array.map(paths, (path): Declared => {
-      return {
-        highest,
-        kind: 'ranged',
-        lowest,
-        path,
-      };
+  return (kind: RangedKind) => {
+    return Result.map(Result.all([requireBound(1), requireBound(2)]), ([lowest, highest]) => {
+      return Array.map(paths, (path): Declared => {
+        return {
+          highest,
+          kind,
+          lowest,
+          path,
+        };
+      });
     });
-  });
+  };
 };
 
 /**
- * The declarations of one call of `Wrapped`, `GroupIndex`, `PresetName` or `Refused`.
+ * The declarations of one call of `Wrapped`, `GroupIndex`, `LayerName`, `PresetName` or `Refused`.
  */
-const unrangedAt = (paths: readonly string[], kind: Exclude<Declared['kind'], 'ranged'>) => {
+const unrangedAt = (paths: readonly string[], kind: Exclude<Declared['kind'], RangedKind>) => {
   return Array.map(paths, (path): Declared => {
     return {
       kind,
@@ -134,10 +147,8 @@ const unrangedAt = (paths: readonly string[], kind: Exclude<Declared['kind'], 'r
 const requireCall = ({ kind }: Declaration, call: readonly string[], scope: Scope) => {
   return Result.flatMap(requirePaths(argumentAt(call, 0), scope.texts), (paths) => {
     return Match.value(kind).pipe(
-      Match.when('ranged', () => {
-        return requireRanged(paths, call, scope.resolve);
-      }),
-      Match.when(Match.is('wrapped', 'group-index', 'preset-name', 'refused'), (unranged) => {
+      Match.when(Match.is('ranged', 'ranged-or-off'), requireRanged(paths, call, scope.resolve)),
+      Match.when(Match.is('wrapped', 'group-index', 'layer-name', 'preset-name', 'refused'), (unranged) => {
         return Result.succeed(unrangedAt(paths, unranged));
       }),
       Match.exhaustive,

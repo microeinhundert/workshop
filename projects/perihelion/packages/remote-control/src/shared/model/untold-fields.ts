@@ -111,7 +111,7 @@ const isStructNode = (ast: SchemaAST.AST) => {
  * Whether the members of a union are a channel's: a single value, or the struct whose fields spread values or run a
  * phaser.
  */
-const isChannel = ([, programmed]: readonly SchemaAST.AST[]) => {
+const isChannel = ({ types: [, programmed] }: SchemaAST.Union) => {
   if (Predicate.isUndefined(programmed) || !SchemaAST.isObjects(programmed)) {
     return false;
   }
@@ -125,10 +125,37 @@ const isChannel = ([, programmed]: readonly SchemaAST.AST[]) => {
 };
 
 /**
- * Whether the members of a union are all words, or all structs.
+ * Whether a node is the 0 a number takes beside its range.
  */
-const isAlike = (members: readonly SchemaAST.AST[]) => {
-  return Array.every(members, isWord) || Array.every(members, isStructNode);
+const isOff = (ast: SchemaAST.AST) => {
+  return SchemaAST.isLiteral(ast) && ast.literal === 0;
+};
+
+/**
+ * Whether the members of a union are those of a number that may be off: 0, and a range.
+ */
+const isOffOrRanged = ({ types }: SchemaAST.Union) => {
+  if (!Predicate.isTupleOf(types, 2)) {
+    return false;
+  }
+
+  const [off, range] = types;
+
+  return isOff(off) && SchemaAST.isNumber(range);
+};
+
+/**
+ * Whether the members of a union are all words.
+ */
+const isWords = ({ types }: SchemaAST.Union) => {
+  return Array.every(types, isWord);
+};
+
+/**
+ * Whether the members of a union are structs of which a value is exactly one.
+ */
+const isChoice = ({ options, types }: SchemaAST.Union) => {
+  return options?.mode === 'oneOf' && Array.every(types, isStructNode);
 };
 
 /**
@@ -138,9 +165,9 @@ const isAlike = (members: readonly SchemaAST.AST[]) => {
 const PLAIN_KINDS = [SchemaAST.isNumber, SchemaAST.isBoolean, SchemaAST.isString, SchemaAST.isSuspend];
 
 /**
- * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list, a struct, a channel
- * or a union of structs, of which the reader of the document takes a colour's two forms alone. A kind not named here is
- * not printed, one of a later version of Effect included.
+ * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list, a struct, a channel,
+ * a number that may be off or a union of structs that takes exactly one. A kind not named here is not printed, one of a
+ * later version of Effect included.
  */
 const isPrinted = (ast: SchemaAST.AST) => {
   const isPlain = Array.some(PLAIN_KINDS, (isKind) => {
@@ -152,7 +179,9 @@ const isPrinted = (ast: SchemaAST.AST) => {
   }
 
   if (SchemaAST.isUnion(ast)) {
-    return isChannel(ast.types) || isAlike(ast.types);
+    return Array.some([isChannel, isOffOrRanged, isWords, isChoice], (isKind) => {
+      return isKind(ast);
+    });
   }
 
   if (SchemaAST.isArrays(ast)) {
@@ -218,9 +247,20 @@ const fieldsOf = ({ propertySignatures }: SchemaAST.Objects, path: string): read
 };
 
 /**
+ * The members of a union a value is told by: all of them, the range alone of a number that may be off.
+ */
+const membersOf = (ast: SchemaAST.Union) => {
+  if (isOffOrRanged(ast)) {
+    return Array.drop(ast.types, 1);
+  }
+
+  return ast.types;
+};
+
+/**
  * The nodes a told node holds: the elements of a list, the fields of a struct by their paths, the words of a set and
- * members of a union of structs, and the node a suspended schema stands for, each but a field by the name of the node
- * that holds it.
+ * members of a union of structs, the range of a number that may be off, and the node a suspended schema stands for,
+ * each but a field by the name of the node that holds it.
  */
 const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
   /**
@@ -249,7 +289,7 @@ const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
   }
 
   if (SchemaAST.isUnion(ast)) {
-    return Array.map(ast.types, named);
+    return Array.map(membersOf(ast), named);
   }
 
   if (SchemaAST.isSuspend(ast)) {

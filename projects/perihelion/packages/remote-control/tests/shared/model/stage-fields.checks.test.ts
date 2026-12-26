@@ -21,6 +21,7 @@ describe('requireStageFields on the checks of a field', () => {
           isIncluded: false,
           value: 0,
         }),
+        mayBeOff: false,
         step: Option.none(),
       }),
     ]);
@@ -34,6 +35,7 @@ describe('requireStageFields on the checks of a field', () => {
         highest: Option.none(),
         isWhole: false,
         lowest: Option.none(),
+        mayBeOff: false,
         step: Option.some(0.5),
       }),
     ]);
@@ -60,20 +62,12 @@ describe('requireStageFields on the checks of a field', () => {
       what: 'any of two objects',
     },
     {
-      schema: Schema.Union(
-        [
-          Schema.Struct({
-            beat: Schema.Finite,
-          }),
-          Schema.Struct({
-            bar: Schema.Finite,
-          }),
-        ],
-        {
-          mode: 'oneOf',
-        },
-      ),
-      what: 'exactly one of two objects that are no colour',
+      schema: Schema.Union([Schema.Literal(0), Schema.Finite, Schema.String]),
+      what: 'a number, 0 or a text',
+    },
+    {
+      schema: Schema.Union([Schema.Literal(1), Schema.Finite.check(Schema.isGreaterThan(2))]),
+      what: 'a number beside a range that is not 0',
     },
     {
       schema: Schema.Array(Schema.Finite).check(Schema.isUnique()),

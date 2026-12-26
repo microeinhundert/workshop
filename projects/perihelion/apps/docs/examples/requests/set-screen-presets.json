@@ -1,0 +1,18 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreenPresets",
+  "parameters": {
+    "Command": {
+      "Presets": [
+        {
+          "Name": "House rings",
+          "Layers": [
+            { "Name": "Curtains", "Generator": "Aurora", "Level": { "Values": [0.4] } },
+            { "Name": "Rings", "Generator": "Rings", "Count": { "Values": [6] }, "Blend": { "Blend": "Screen" } }
+          ]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

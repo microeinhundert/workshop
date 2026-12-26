@@ -37,11 +37,11 @@ Every call names the stage actor's object path and passes its struct as the para
 }
 ```
 
-`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines`) a field left out is not programmed at all. A value outside its range is refused with the whole command ([above](#where-it-listens)). A command answers with the `Command` it read, which shows what the stage took; `GetState` answers `{"ReturnValue": {…}}`.
+`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines`) a field left out is not programmed at all; a use of [`SetScreens`](#setscreens-setscreenpresets-and-removescreenpresets) is taken whole, with its defaults. A value outside its range is refused with the whole command ([above](#where-it-listens)). A command answers with the `Command` it read, which shows what the stage took; `GetState` answers `{"ReturnValue": {…}}`.
 
 ### Optional fields
 
-Every field of the programmer's commands is optional (a `TOptional` in C++, but for the [channels](#channels) of a head and a laser), and Remote Control reads an optional only as an object that repeats the field's name: `{"Intensity": {"Intensity": 1}}` programs a strobe's intensity, `{"Intensity": {}}` or no `Intensity` leaves it out. A bare value (`{"Intensity": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {"Intensity": <value>}; a bare value is not read.`). The engine's 5.9 source decides this form:
+Every field of the programmer's commands is optional (a `TOptional` in C++, but for the [channels](#channels) of a head, a laser and a layer of the screens, and a use's own fields), and Remote Control reads an optional only as an object that repeats the field's name: `{"Intensity": {"Intensity": 1}}` programs a strobe's intensity, `{"Intensity": {}}` or no `Intensity` leaves it out. A bare value (`{"Intensity": 1}`), which Remote Control itself would drop without a word, answers 403 naming the field (`Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {"Intensity": <value>}; a bare value is not read.`). The engine's 5.9 source decides this form:
 `FStructDeserializer::Deserialize` (`Engine/Source/Runtime/Serialization/Private/StructDeserializer.cpp`) reads a bare value as a scalar (lines 299 to 315) and hands it, with the optional as its property, to the backend's `ReadProperty`: Remote Control's `FRCJsonStructDeserializerBackend::ReadProperty` (`Plugins/VirtualProduction/RemoteControl/Source/WebRemoteControl/Private/Serialization/RCJsonStructDeserializerBackend.cpp`, line 141), which passes what it does not handle to the JSON backend's (line 203, `Backends/JsonStructDeserializerBackend.cpp`). Neither has a case for an optional, so the read fails, is logged only at the `Verbose` level (line 313) and the value is dropped silently.
 
 An object opens the optional (lines 436 to 441, which mark it unset) and reads its one value into it whatever that value is named (lines 288 to 298), so the guard holds the strictest reading of the one form the engine takes and refuses any other inner name (`Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {"Intensity": <value>}, not {"Value": ...}.`); the case of the name is free.
@@ -50,7 +50,7 @@ A request preprocessor sees the request as `const`, so no stage code can rewrite
 
 ### Channels
 
-A channel of a head or a laser that takes a number or a colour is a struct (`FPerihelionNumbers`, `FPerihelionCounts`, `FPerihelionColors`), which a request writes plain: `{"Dimmer": {"Values": [0.5]}}` is one value for all the entry names, more values are a [spread](#selections-and-spreads), and `Phaser` and `Swing` are [phasers](#phasers). A struct and no `TOptional` of a union, since the engine reads neither a bare number for a struct nor a union, and one form for a value and for a list of them leaves one thing to learn. One without `Values`, `Phaser` and `Swing` is not programmed. `Values` beside a `Phaser` are refused, naming the `Phaser`, since each would say what the channel shows.
+A channel of a head, a laser or a layer of the screens that takes a number or a colour is a struct (`FPerihelionNumbers`, `FPerihelionCounts`, `FPerihelionColors`), which a request writes plain: `{"Dimmer": {"Values": [0.5]}}` is one value for all the entry names, more values are a [spread](#selections-and-spreads), and `Phaser` and `Swing` are [phasers](#phasers). A struct and no `TOptional` of a union, since the engine reads neither a bare number for a struct nor a union, and one form for a value and for a list of them leaves one thing to learn. One without `Values`, `Phaser` and `Swing` is not programmed. `Values` beside a `Phaser` are refused, naming the `Phaser`, since each would say what the channel shows.
 
 The channels that take a word (`ShutterMode`, `Prism`, `Pattern`) stay optionals of one value, and so does everything of the strobes, the pixel lines, the trusses and the show: a strobe and a pixel line have chases of their own.
 
@@ -168,11 +168,26 @@ A line's tubes are a metre long, 87 places from its end over the stage (`From` a
 - **Held**, the transport stops the Score's runners with it; what the programmer started runs on.
 - **`Screens`** reads the LED wall's picture across its whole width, and from 10.4 to 18 m up as the line goes from the stage to the back: the wall's upper half laid over the hall.
 
+### SetScreens, SetScreenPresets and RemoveScreenPresets
+
+A use puts one picture on some of the 39 LED panels: the main wall, its ten wings, the booth's front, the seven rails and the twenty flown battens, each batten one panel with two faces. The picture is a screen preset or a stack of one to four layers, and a layer is what a generator draws from its parameters.
+
+- **A use is whole.** Its fields are plain but for the layers' parameters, so one a use leaves out takes its default and not what the panels had. A panel no use covers keeps what it shows; where two uses of a command cover one panel, the later wins.
+- **One picture, one way.** A use gives a `Preset` or `Layers`. Both are refused (`Command.Uses[0].Preset is not read beside Layers: a use shows a preset or layers of its own.`), and so is neither (`Command.Uses[0] shows nothing: it gives a Preset or Layers.`), a key counting however little its value holds. So a use as `GetState` answers it, which always has both, is no command.
+- **Names.** Layers and overrides are told apart by their names, capitals aside, so two of one name in a list are refused. A layer has a `Name` and a `Generator`, or the whole command is refused.
+- **Defaults per generator.** What a layer leaves out is the generator's own (`ScreenDefaults.cpp`), and what a generator does not say is the layer's (`FScreenLayer`), so a name and a generator alone make a picture meant to be seen. An effect's come from its kind the same way.
+- **Channels without a spread.** A layer's numbers are [channels](#channels), but a picture has one value for all its panels: more than one of `Values` or of a phaser's `Phases` is refused. What differs from panel to panel is the phase, and the use's `PhaseAcross` spreads it over the places of its `Selection` as a phaser's phases are.
+- **The panels' order.** A group's panels count from the audience's left. Those at one place across the stage are one line, in the order the wall, the wings, the booth, the rails, the battens; the cells are the battens' banks, from the stage into the hall, with every other panel in the first. A panel has no pan and no tilt, so a mirrored one is refused, naming it.
+- **Effects.** Each kind reads some of `Amount`, `Size`, `Count`, `Seed` and `Beats` (`ScreenEffectFields.cpp`), in ranges of its own; a field it does not read is refused, naming the field and the kind.
+- **Presets.** They work as the colours' do ([above](#setcolorpresets-and-removecolorpresets)): the desk looks the name up in every frame, holds 64, keeps them in no file and on no channel, refuses a name nobody stored, and leaves what showed a removed one with the layers it had last.
+- **A cycle carries on** where the panels showed the same preset, or layers of a use's own, with a layer of the same name and generator; `bIsResynced` starts every cycle on the show's clock instead.
+- **A crossing** starts with the command or on the show's next beat, bar or phrase, and `GetState` says how far each use has come (`Crossed`, 0 to 1). A `Cut` reads no `Beats`.
+
 ### The limit on flicker
 
 One limit stands behind the desk (`Source/Perihelion/Private/Stage/FlickerLimit.h`, the design sheet's decision 15): at most 3 flashes in any second, 334 ms apart, and at most 5 in any 5 seconds, over the heads' shutters, the strobes, the pixel lines and the LED walls together. It takes a command as it is, plays what the limit allows, and says so:
 
-- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines` and `SetColorPresets` answer with `ReturnValue` beside the `Command`: `bIsFlickerLimited` is true where the limit will leave out a flash in the five seconds from the command on, as the desk stands then. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
+- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines`, `SetScreens`, `SetColorPresets` and `SetScreenPresets` answer with `ReturnValue` beside the `Command`: `bIsFlickerLimited` is true where the limit will leave out a flash in the five seconds from the command on, as the desk stands then. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
 - **In the state.** `MostFlashesASecond` and `MostFlashesInFiveSeconds` are the two numbers, and `FlashesHeldBack` counts the flashes left out since the stage started, those of one moment as one. `SetTransport` and `Release` answer nothing of it, since the count tells.
 
 No field, route or console variable lifts it.
@@ -188,7 +203,7 @@ The limit makes flashes rarer; this softens them for a viewer sensitive to them,
 
 ### GetState
 
-`ColorPresets` lists the colour presets as they stand: `Key`, `Accent`, then the stored ones in the order they were first stored.
+`ColorPresets` lists the colour presets as they stand: `Key`, `Accent`, then the stored ones in the order they were first stored. `ScreenPresets` lists the screen presets in that order, and `Screens` the uses the programmer holds, a later one over an earlier. `bAreScreensHeldBack` is true while the stage dims what the panels were asked for: a picture brighter than they are rated for, or a flash the limit leaves out.
 
 `Tempo`, `Beat` and `Act` are the programmed clock's where it is programmed, and the transport's otherwise: the tempo is then 128 times the rate.
 
@@ -209,7 +224,13 @@ It asks for `GetApi` once per connection, before the first operation, and fails 
 
 Its requests carry `Content-Length`: their body is bytes of a known length, never a stream, so `fetch` sends it whole rather than chunked, which the engine's HTTP server does not read ([below](#a-session-with-the-stage)); a test holds it on a real socket.
 
-A test of the client reads the ranges from the guard's C++ (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define), the types of the commands' fields and the API's version (`Public/Perihelion*.h`), and fails where a schema of the client takes another range, a fraction for an integer field or the other way round, or where the client is built for another version; another reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`) and fails where the client's refusal has others; and a third reads the values the C++ gives a command's fields (`command-defaults.test.ts`) and fails where the client's schemas name another default for a field a request leaves out. A fourth reads the channels of `EPerihelionChannel` and fails where the glossary's **Desk** lists others (`desk-channels.test.ts`), as the first does for the client's. So the two change together, and with them the docs' reference, which prints those schemas.
+Tests of the client read the stage's C++ and fail where the client differs from it, so the two change together, and with them the docs' reference, which prints the client's schemas:
+
+- **Ranges, types and version.** One reads the ranges from the guard (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define), the types of the commands' fields and the API's version (`Public/Perihelion*.h`). It fails where a schema of the client takes another range, a fraction for an integer field or the other way round, and where the client is built for another version.
+- **Refusals.** One reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`).
+- **Defaults.** One reads the values the C++ gives a command's fields where a request leaves them out (`command-defaults.test.ts`).
+- **Channels.** One reads the channels of `EPerihelionChannel` and holds the glossary's **Desk** to them (`desk-channels.test.ts`), as the first does the client.
+- **The screens' tables.** One reads what each generator and each kind of effect takes (`ScreenDefaults.cpp`, `ScreenEffectFields.cpp`; `screen-tables.test.ts`).
 
 They read the C++ itself rather than data the engine writes out (#2488): CI runs them on every pull request without the engine, so a range changed on one side alone fails there and not only in `unreal:test` on a Mac; a header they cannot read fails as `CppUnreadable` rather than passing; and generated data would add a committed build product outside `Content/` (ADR 0034). The price is that a change to the headers' form needs the parse changed with it. As the guard allows, the client reads only `Seconds`, `View` and `ControlSource` and writes no property.
 

@@ -79,7 +79,7 @@ const decodeAnswer = Schema.decodeUnknownEffect(
  * Sends a command that programs lights which can flash the room and gives what the stage answers: whether its limit on
  * flicker leaves out a flash of them.
  */
-const programLights = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
+export const programLights = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const body = yield* sendCommand(stageConnection, functionName, encoding);
   const answer = yield* readAnswer(functionName, decodeAnswer, body);
 

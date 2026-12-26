@@ -1,6 +1,7 @@
 import { Effect, Schema, String } from 'effect';
 import { type Command, Flag, Primitive } from 'effect/cli';
 
+import { jsonReader } from '#src/app/cli/json-flag.ts';
 import { readFlag, refusalOf, textReader } from '#src/app/cli/schema-flag.ts';
 import { StageColourText } from '#src/shared/model/stage-colour-text.ts';
 
@@ -37,9 +38,7 @@ type ReadValue<Value> = (text: string) => Effect.Effect<Value, string, Command.E
  * and a single value for any other.
  */
 const flagOf = <Value, Programmed>(name: string, readValue: ReadValue<Value>, programmed: Schema.Codec<Programmed, unknown>) => {
-  const readFields = textReader(Primitive.String, Schema.fromJsonString(programmed), {
-    onExcessProperty: 'error',
-  });
+  const readFields = jsonReader(programmed);
 
   const decodeSpread = Schema.decodeUnknownEffect(Schema.toType(programmed));
 

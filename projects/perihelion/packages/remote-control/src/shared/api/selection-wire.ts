@@ -5,7 +5,7 @@ import { Selection, SelectionOrder } from '#src/shared/model/selection.ts';
 /**
  * `EPerihelionSelectionOrder` by the names Remote Control reads and writes.
  */
-const WireSelectionOrder = Schema.Literals(['Heads', 'Lines', 'Cells']).transform(SelectionOrder.literals);
+export const WireSelectionOrder = Schema.Literals(['Heads', 'Lines', 'Cells']).transform(SelectionOrder.literals);
 
 /**
  * `FPerihelionSelection`, which of the heads or projectors an entry names it programs.

@@ -1,0 +1,257 @@
+---
+title: Make your own pictures
+description: Draw on the screens with moving layers in your own colours, store the picture under a name and send it across the panels in time with the beat.
+---
+
+`SetScreens` puts a picture of your own on the screens. A picture is one to four layers. For each you name what draws it, and it moves in time with the Show by itself.
+
+## Hang an aurora
+
+Curtains of light, from deep blue to green, across every screen:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-screens.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="hang-an-aurora.ts"'>../../../../examples/client/hang-an-aurora.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Curtains", "generator": "aurora", "palette": [{"red": 0.1, "green": 0, "blue": 0.6}, {"red": 0, "green": 1, "blue": 0.4}]}'
+```
+
+</Tab>
+</Tabs>
+
+- **`Name`** is yours to choose. You need it when you change the layer later.
+- **`Generator`** is what draws the layer. There are 37, from `Rings` and `Tunnel` to `Smoke` and `Rain`.
+- **`Palette`** is one to five colours, from the darkest parts to the brightest. Leave it out and the layer takes the Show's two colours.
+
+Now make it yours: put another word in `Generator` and send it again. [The reference](/docs/reference/set-screens#values-of-generator) says what each one draws. A name and a generator are enough for a finished picture, since each generator comes with values that suit it.
+
+## Lay one layer over another
+
+The first layer is the lowest. This dims the curtains and lets six rings pulse out over them:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/ring-the-curtains.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="ring-the-curtains.ts"'>../../../../examples/client/ring-the-curtains.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Curtains", "generator": "aurora", "level": 0.4}' --layer '{"name": "Rings", "generator": "rings", "count": 6, "blend": "screen"}'
+```
+
+</Tab>
+</Tabs>
+
+- **`Level`** is how strongly a layer shows.
+- **`Blend`** is how it goes over what lies beneath. `Screen` adds its light and keeps bright places from burning out. `Mask` makes it a window onto the layers below.
+- **`Beats`** is how long one cycle takes. 4 is a bar, and 0 stands still.
+- **`Scale`**, **`Rotation`**, **`PositionAcross`** and **`PositionUp`** place it. Positions count in picture units, and a unit is half the height of the picture's frame.
+
+Numbers such as `Level` and `Count` are channels and take `Values`. `Blend` and `Beats` [repeat their name](/docs/remote-control/requests#write-optional-fields-twice).
+
+## Bend it with effects
+
+A layer takes up to four effects. Each works on what the one before it left. Here the stars are wound up about the centre, then pulled apart into red, green and blue:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/twist-the-stars.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="twist-the-stars.ts"'>../../../../examples/client/twist-the-stars.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Stars", "generator": "starfield", "effects": [{"kind": "twirl", "amount": 180, "size": 3}, {"kind": "split", "size": 0.08}]}'
+```
+
+</Tab>
+</Tabs>
+
+`Kind` decides which other fields an effect has: a `Twirl` takes an `Amount` in degrees, and a `Split` a `Size` in picture units. [The reference](/docs/reference/set-screens#values-of-effectskind) lists the twelve kinds. `Wet` is on all of them: 0 leaves the layer as it was, 1 shows the effect alone.
+
+## Keep a picture under a name
+
+Store the layers as a screen preset:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-screen-presets.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="store-a-picture.ts"'>../../../../examples/client/store-a-picture.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screen-presets --name "House rings" --layer '{"name": "Curtains", "generator": "aurora", "level": 0.4}' --layer '{"name": "Rings", "generator": "rings", "count": 6, "blend": "screen"}'
+```
+
+</Tab>
+</Tabs>
+
+Storing shows nothing yet. Show the preset by its name, here on the main wall alone and with twelve rings in place of six:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/show-a-picture.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="show-a-picture.ts"'>../../../../examples/client/show-a-picture.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --preset "House rings" --surfaces wall --override '{"name": "Rings", "count": 12}'
+```
+
+</Tab>
+</Tabs>
+
+`Overrides` changes a layer for these panels and leaves the preset as it is. Store the name again with other layers, and every panel that shows it changes with it.
+
+The Desk holds 64 screen presets. To remove one:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- remove-screen-presets --name "House rings"
+```
+
+Panels that showed it keep the layers they had last.
+
+## Choose the panels
+
+`Surfaces` names the panels: `Wall`, `Wings`, `Booth`, `Rails`, `Battens` or `All`. Panels you do not name keep what they show, so you can give the wall one picture and the Rails another.
+
+`Frame` decides how the panels share the picture:
+
+- **`Canvas`** lays one picture behind all of them, and each panel shows the part where it hangs.
+- **`Panel`** gives every panel a whole picture of its own.
+
+With a picture on each, `PhaseAcross` lets the last panel run behind the first, so the movement travels. This sends a flash over the four banks of battens, from the Stage into the hall, once every eight beats:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/run-a-flash-down-the-hall.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="run-a-flash-down-the-hall.ts"'>../../../../examples/client/run-a-flash-down-the-hall.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --surfaces battens --order cells --frame panel --phase-across 270 --layer '{"name": "Flash", "generator": "flash", "beats": 8}'
+```
+
+</Tab>
+</Tabs>
+
+A cycle is 360°. Over four banks, 270 puts each a quarter behind the one before it. The panels count from the audience's left, and `Order` `Cells` counts the battens by their banks instead. The other [selection rules](/docs/lights/selection-rules) work here too.
+
+## Bring it in on the beat
+
+A picture cuts in at once unless you give it a `Crossing`. This one waits for the next bar and fades to clouds over eight beats:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/fade-to-smoke.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="fade-to-smoke.ts"'>../../../../examples/client/fade-to-smoke.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Clouds", "generator": "smoke"}' --crossing cross --crossing-beats 8 --crossing-start bar
+```
+
+</Tab>
+</Tabs>
+
+`Dip` goes through black, `Wipe` passes over from the left, and `Iris` opens a circle from the centre.
+
+## Move a value by itself
+
+A layer's channels take [phasers and swings](/docs/lights/phasers), as a head's do. This star grows and shrinks by a third, once every eight beats:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/breathe-a-star.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="breathe-a-star.ts"'>../../../../examples/client/breathe-a-star.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Star", "generator": "polygon", "scale": {"values": [1], "swing": {"beats": 8, "steps": [{"value": -0.3}, {"value": 0.3}]}}}'
+```
+
+</Tab>
+</Tabs>
+
+A picture has one value at a time for all its panels, so `Values` and `Phases` hold one number each. To let the panels differ, use `PhaseAcross`.
+
+## Give the screens back
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- release --channel screens
+```
+
+The Show's own look comes back on every panel. Your presets stay until you remove them or the Stage stops.
+
+## When something goes wrong
+
+- **A value you set earlier is gone.** Each entry of `Uses` is a whole picture. A field you leave out takes its default, not what the panels had. To change one value, send the picture again with it.
+- **403, `Preset is not read beside Layers`.** An entry shows a preset or layers of its own. Remove one of them.
+- **403, `shows nothing`.** The entry has neither. Give it a `Preset` or `Layers`.
+- **403, `is not read by the effect`.** The effect's `Kind` does not have the field the message names.
+- **The panels stay dark.** The brightness of all screens is still `WallLevel` of `SetShow`. [Set the brightness](/docs/visuals/screens#set-the-brightness) shows how to raise it.
+- **The picture is dimmer than you asked.** `bAreScreensHeldBack` in the [state](/docs/remote-control/state) is true while the Stage dims a picture that is brighter than the panels can show, or that [flashes too often](/docs/lights/flicker-limit).
+
+## Related
+
+- [SetScreens](/docs/reference/set-screens), [SetScreenPresets](/docs/reference/set-screen-presets) and [RemoveScreenPresets](/docs/reference/remove-screen-presets) in the API reference
+- [The screens](/docs/visuals/screens), for the Show's own looks and the brightness
+- [Name your colours](/docs/lights/presets), to let a palette follow a colour preset

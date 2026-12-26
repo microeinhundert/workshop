@@ -10,7 +10,6 @@ import { LaserCue } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
 import { PresetColour } from '#src/shared/model/stage-colour.ts';
-import { StageState } from '#src/shared/model/stage-state.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
@@ -46,7 +45,7 @@ export const WireColour = Schema.Union(
 /**
  * `FPerihelionColorPreset`, a colour under a name.
  */
-const WireColourPreset = ColourPreset.mapFields(
+export const WireColourPreset = ColourPreset.mapFields(
   Struct.evolve({
     color: Function.constant(WireLightColour),
   }),
@@ -92,7 +91,7 @@ export const WireLaserCue = Schema.Literals(['Sheet', 'Split', 'Off', 'Orbit']).
 /**
  * `EPerihelionChannel` by the names Remote Control reads and writes.
  */
-const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes', 'PixelLines']).transform(ProgrammerChannel.literals);
+const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes', 'PixelLines', 'Screens']).transform(ProgrammerChannel.literals);
 
 /**
  * `FPerihelionTransport`, the command of `SetTransport`.
@@ -155,7 +154,7 @@ export const WireFlashes = FlashesCommand.mapFields(
 );
 
 /**
- * `FPerihelionAnswer`, what `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines` and `SetColorPresets` answer.
+ * `FPerihelionAnswer`, what every command answers that programs lights which can flash the room.
  */
 export const WireStageAnswer = StageAnswer.pipe(
   Schema.encodeKeys({
@@ -170,48 +169,5 @@ export const WireStageApi = StageApi.pipe(
   Schema.encodeKeys({
     version: 'Version',
     webSocketMessages: 'WebSocketMessages',
-  }),
-);
-
-/**
- * `FPerihelionStageState`, what `GetState` answers and what each push of the stage's state carries.
- */
-export const WireStageState = StageState.mapFields(
-  Struct.evolve({
-    colorPresets: Function.constant(Schema.Array(WireColourPreset)),
-    controlSource: Function.constant(WireControlSource),
-    fixturesSource: Function.constant(WireControlSource),
-    lasersSource: Function.constant(WireControlSource),
-    pixelLinesSource: Function.constant(WireControlSource),
-    showSource: Function.constant(WireControlSource),
-    strobesSource: Function.constant(WireControlSource),
-    trussesSource: Function.constant(WireControlSource),
-    view: Function.constant(UnrealView),
-  }),
-).pipe(
-  Schema.encodeKeys({
-    act: 'Act',
-    areFlashesSoftened: 'bAreFlashesSoftened',
-    beat: 'Beat',
-    colorPresets: 'ColorPresets',
-    controlSource: 'ControlSource',
-    fixturesSource: 'FixturesSource',
-    flashesHeldBack: 'FlashesHeldBack',
-    isFlashWarningGiven: 'bIsFlashWarningGiven',
-    isPlaying: 'bIsPlaying',
-    lasersSource: 'LasersSource',
-    mostFlashesASecond: 'MostFlashesASecond',
-    mostFlashesInFiveSeconds: 'MostFlashesInFiveSeconds',
-    pitch: 'Pitch',
-    pixelLinesSource: 'PixelLinesSource',
-    rate: 'Rate',
-    seconds: 'Seconds',
-    showSource: 'ShowSource',
-    strobesSource: 'StrobesSource',
-    tempo: 'Tempo',
-    trussesSource: 'TrussesSource',
-    view: 'View',
-    yaw: 'Yaw',
-    zoom: 'Zoom',
   }),
 );

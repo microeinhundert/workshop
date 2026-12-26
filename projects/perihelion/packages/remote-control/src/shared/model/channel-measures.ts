@@ -22,7 +22,7 @@ export interface SwungMeasure<Measure extends Schema.Top> {
 /**
  * A measure whose lowest and highest value lie so far apart.
  */
-const spanning = <Measure extends Schema.Top>(measure: Measure, span: number): SwungMeasure<Measure> => {
+export const spanning = <Measure extends Schema.Top>(measure: Measure, span: number): SwungMeasure<Measure> => {
   return {
     measure,
     swing: Schema.Finite.check(between(-span, span)),

@@ -37,6 +37,17 @@ export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionSelectionOrder.h', name: 'EPerihelionSelectionOrder', path: 'SetLasers.Command.Lasers[].Selection.Order' },
   { header: 'PerihelionStrobeMode.h', name: 'EPerihelionStrobeMode', path: 'SetStrobes.Command.Strobes[].Parameters.Mode' },
   { header: 'PerihelionPixelLineSource.h', name: 'EPerihelionPixelLineSource', path: 'SetPixelLines.Command.Lines[].Parameters.Source' },
+  { header: 'PerihelionScreenSurfaces.h', name: 'EPerihelionScreenSurfaces', path: 'SetScreens.Command.Uses[].Surfaces' },
+  { header: 'PerihelionSelectionOrder.h', name: 'EPerihelionSelectionOrder', path: 'SetScreens.Command.Uses[].Selection.Order' },
+  { header: 'PerihelionScreenFrame.h', name: 'EPerihelionScreenFrame', path: 'SetScreens.Command.Uses[].Frame' },
+  { header: 'PerihelionScreenFit.h', name: 'EPerihelionScreenFit', path: 'SetScreens.Command.Uses[].Fit' },
+  { header: 'PerihelionScreenCrossingKind.h', name: 'EPerihelionScreenCrossingKind', path: 'SetScreens.Command.Uses[].Crossing.Kind' },
+  { header: 'PerihelionScreenCrossingStart.h', name: 'EPerihelionScreenCrossingStart', path: 'SetScreens.Command.Uses[].Crossing.Start' },
+  { header: 'PerihelionScreenGenerator.h', name: 'EPerihelionScreenGenerator', path: 'SetScreens.Command.Uses[].Layers[].Generator' },
+  { header: 'PerihelionScreenDirection.h', name: 'EPerihelionScreenDirection', path: 'SetScreens.Command.Uses[].Layers[].Direction' },
+  { header: 'PerihelionScreenCurve.h', name: 'EPerihelionScreenCurve', path: 'SetScreens.Command.Uses[].Layers[].Curve' },
+  { header: 'PerihelionScreenBlend.h', name: 'EPerihelionScreenBlend', path: 'SetScreens.Command.Uses[].Layers[].Blend' },
+  { header: 'PerihelionScreenEffectKind.h', name: 'EPerihelionScreenEffectKind', path: 'SetScreens.Command.Uses[].Layers[].Effects[].Kind' },
   { header: 'Views.h', name: 'EPerihelionView', path: 'SetView.Command.View' },
   {
     header: CHANNEL_HEADER,
@@ -108,7 +119,8 @@ const enumHeaders = Effect.forEach(
 
 /**
  * The texts the check reads from the stage's C++ module: the guard's ranges with the headers whose constants they
- * name, the headers of the commands' structs, and those of the enums, in the order of `ENUM_FIELDS`.
+ * name, the headers of the commands' structs, the tables of the screens' generators and effects, and the headers of the
+ * enums, in the order of `ENUM_FIELDS`.
  */
 export const stageSources = Effect.gen(function* () {
   const sources = yield* Effect.all(
@@ -121,6 +133,11 @@ export const stageSources = Effect.gen(function* () {
       laserPersonality: readModule('Public', 'LaserPersonality.h'),
       personality: readModule('Public', 'FixturePersonality.h'),
       score: readModule('Public', 'Score.h'),
+      screenContent: readModule('Public', 'ScreenContent.h'),
+      screenDefaults: readModule('Private', 'Stage', 'ScreenDefaults.cpp'),
+      screenEffectFields: readModule('Private', 'Stage', 'ScreenEffectFields.cpp'),
+      screenLimits: readModule('Private', 'Stage', 'ScreenLimits.h'),
+      screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
       showFrame: readModule('Public', 'ShowFrame.h'),
       stageActor: readModule('Public', 'PerihelionStage.h'),
     },

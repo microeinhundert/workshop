@@ -22,7 +22,7 @@ interface Programmed {
  * Whether what a command sets a channel to is one the stage takes, or why not: values beside a phaser, or neither of
  * them and no swing.
  */
-const programmedRefusal = ({ phaser, swing, values }: Programmed) => {
+export const programmedRefusal = ({ phaser, swing, values }: Programmed) => {
   if (Predicate.isNotUndefined(values) && Predicate.isNotUndefined(phaser)) {
     return {
       issue: 'a channel takes values or a phaser, not both',
@@ -56,7 +56,7 @@ const isStepped = Schema.Boolean.annotate({
 /**
  * What a phaser is to a channel.
  */
-const PHASER = 'The phaser the channel runs through, in place of values.';
+export const PHASER = 'The phaser the channel runs through, in place of values.';
 
 /**
  * What a channel of numbers takes in place of a single value.

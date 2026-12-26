@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 
+import { DESK_NAME_FORM, DeskName } from '#src/shared/model/desk-name.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 
 /**
@@ -7,11 +8,7 @@ import { LightColour } from '#src/shared/model/light-colour.ts';
  * that differ only in their capitals are one. `Key` and `Accent` are the palette's two colours, which a colour may
  * follow and no command stores or removes.
  */
-export const PresetName = Schema.String.check(
-  Schema.isPattern(/^[A-Za-z][A-Za-z0-9 _-]{0,31}$/u, {
-    expected: 'a letter, then letters, digits, spaces, - and _, 32 characters at most',
-  }),
-).pipe(Schema.brand('PresetName'));
+export const PresetName = DeskName.pipe(Schema.brand('PresetName'));
 
 /**
  * The name of a colour preset.
@@ -26,7 +23,7 @@ export const ColourPreset = Schema.Struct({
     description: 'The colour.',
   }),
   name: PresetName.annotate({
-    description: 'The name: a letter, then letters, digits, spaces, `-` and `_`, 32 characters at most. Two names that differ only in their capitals are one.',
+    description: `The name. ${DESK_NAME_FORM}`,
   }),
 });
 

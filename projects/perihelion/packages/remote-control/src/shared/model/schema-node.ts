@@ -55,8 +55,10 @@ const ClientNodeSchema = Schema.Struct({
  * to say, so the others are left alone.
  */
 const WireNodeSchema = Schema.Struct({
+  anyOf: Members,
   enum: Words,
   items: Schema.optionalKey(Schema.JsonObject),
+  oneOf: Members,
   properties: Properties,
   propertyNames: Schema.Struct({
     enum: Words,

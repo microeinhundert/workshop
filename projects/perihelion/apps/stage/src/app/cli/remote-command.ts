@@ -8,6 +8,8 @@ import { programmerCommands } from '#src/app/cli/programmer-commands.ts';
 import { getPropertyCommand } from '#src/app/cli/property-commands.ts';
 import { type ConnectionFlags, onStage, printState, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
+import { screenPresetCommands } from '#src/app/cli/screen-preset-commands.ts';
+import { screensCommand } from '#src/app/cli/screens-command.ts';
 import { watchCommand } from '#src/app/cli/watch-command.ts';
 import { wordFlag } from '#src/app/cli/word-flag.ts';
 
@@ -62,7 +64,7 @@ const getStateCommand = Command.make(
     webSocket: webSocketFlag,
   },
   getState,
-).pipe(Command.withDescription('Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, and how it has the flashes'));
+).pipe(Command.withDescription('Print the stage’s state as JSON: the transport, the tempo, beat and Act, the View, where each channel’s values come from, the colour presets, the screen presets and what the LED panels show, and how it has the flashes'));
 
 /**
  * Writes what the stage's API is as one line of JSON.
@@ -188,7 +190,7 @@ const release = Effect.fn('release')(function* ({ channels, webSocket }: Release
 const releaseCommand = Command.make(
   'release',
   {
-    channels: wordFlag('channel', ProgrammerChannel.literals).pipe(Flag.atLeast(0), Flag.withDescription('A channel to release (show, fixtures, trusses, lasers, strobes or pixel-lines); repeatable; every channel when none is named')),
+    channels: wordFlag('channel', ProgrammerChannel.literals).pipe(Flag.atLeast(0), Flag.withDescription('A channel to release (show, fixtures, trusses, lasers, strobes, pixel-lines or screens); repeatable; every channel when none is named')),
     webSocket: webSocketFlag,
   },
   release,
@@ -219,6 +221,21 @@ const nextActCommand = Command.make(
  * `remote`: changes and reads the running stage over Remote Control, in a lighting desk's words and units.
  */
 export const remoteCommand = Command.make('remote').pipe(
-  Command.withSubcommands([infoCommand, getApiCommand, getStateCommand, watchCommand, setViewCommand, setTransportCommand, nextActCommand, ...programmerCommands, ...colourPresetCommands, flashesCommand, releaseCommand, getPropertyCommand]),
+  Command.withSubcommands([
+    infoCommand,
+    getApiCommand,
+    getStateCommand,
+    watchCommand,
+    setViewCommand,
+    setTransportCommand,
+    nextActCommand,
+    ...programmerCommands,
+    screensCommand,
+    ...colourPresetCommands,
+    ...screenPresetCommands,
+    flashesCommand,
+    releaseCommand,
+    getPropertyCommand,
+  ]),
   Command.withDescription('Change and read the running stage (npm run unreal:game) over Remote Control'),
 );

@@ -7,7 +7,7 @@ import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Op
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
 import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
-import { SESSION_PALETTE, sessionQuotes } from '#tests/helpers/session-quotes.ts';
+import { SESSION_PALETTE, SESSION_SCREEN_PRESETS, SESSION_SCREENS, sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 
@@ -18,6 +18,7 @@ const HALL_PUSH = {
   State: {
     Act: 1,
     bAreFlashesSoftened: false,
+    bAreScreensHeldBack: false,
     Beat: 34.666666666666664,
     bIsFlashWarningGiven: true,
     bIsPlaying: false,
@@ -31,6 +32,9 @@ const HALL_PUSH = {
     Pitch: 0,
     PixelLinesSource: 'Playback',
     Rate: 1,
+    ScreenPresets: [],
+    Screens: [],
+    ScreensSource: 'Playback',
     Seconds: 16.25,
     ShowSource: 'Playback',
     StrobesSource: 'Playback',
@@ -106,6 +110,7 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(states[0], {
         act: 2,
         areFlashesSoftened: false,
+        areScreensHeldBack: false,
         beat: 66.66666666666667,
         colorPresets: SESSION_PALETTE,
         controlSource: 'playback',
@@ -119,6 +124,9 @@ layer(NodeServices.layer, {
         pitch: 0,
         pixelLinesSource: 'playback',
         rate: 1,
+        screenPresets: SESSION_SCREEN_PRESETS,
+        screens: SESSION_SCREENS,
+        screensSource: 'playback',
         seconds: 31.25,
         showSource: 'playback',
         strobesSource: 'playback',

@@ -4,6 +4,7 @@ import { WireColour } from '#src/shared/api/stage-wire.ts';
 import type { SwungMeasure } from '#src/shared/model/channel-measures.ts';
 import { ChannelColour, countsOf, numbersOf } from '#src/shared/model/channel-value.ts';
 import { blendingStep, phaserThrough, snappingStep } from '#src/shared/model/phaser.ts';
+import { pictureCountsOf, pictureNumbersOf } from '#src/shared/model/picture-channel.ts';
 
 /**
  * What a command writes for a channel, whatever it holds: its values, a phaser or a swing.
@@ -124,14 +125,14 @@ const wireSnappingStep = <Value extends Schema.Top>(value: Value) => {
 };
 
 /**
- * `FPerihelionNumbers`, a channel of numbers.
+ * The fields of `FPerihelionNumbers`.
  */
-export const wireNumbers = <Value>(swung: SwungMeasure<Schema.Codec<Value, number>>) => {
-  const written = Schema.Struct({
+const writtenNumbers = <Value>({ measure, swing }: SwungMeasure<Schema.Codec<Value, number>>) => {
+  return Schema.Struct({
     isStepped: Schema.optionalKey(Schema.Boolean),
-    phaser: wirePhaser(wireBlendingStep(swung.measure)),
-    swing: wirePhaser(wireBlendingStep(swung.swing)),
-    values: Schema.optionalKey(Schema.Array(swung.measure)),
+    phaser: wirePhaser(wireBlendingStep(measure)),
+    swing: wirePhaser(wireBlendingStep(swing)),
+    values: Schema.optionalKey(Schema.Array(measure)),
   }).pipe(
     Schema.encodeKeys({
       isStepped: 'bIsStepped',
@@ -140,15 +141,13 @@ export const wireNumbers = <Value>(swung: SwungMeasure<Schema.Codec<Value, numbe
       values: 'Values',
     }),
   );
-
-  return channelField(written, numbersOf(swung));
 };
 
 /**
- * `FPerihelionCounts`, a channel of whole numbers.
+ * The fields of `FPerihelionCounts`.
  */
-export const wireCounts = <Value>(measure: Schema.Codec<Value, number>) => {
-  const written = Schema.Struct({
+const writtenCounts = <Value>(measure: Schema.Codec<Value, number>) => {
+  return Schema.Struct({
     phaser: wirePhaser(wireSnappingStep(measure)),
     values: Schema.optionalKey(Schema.Array(measure)),
   }).pipe(
@@ -157,8 +156,34 @@ export const wireCounts = <Value>(measure: Schema.Codec<Value, number>) => {
       values: 'Values',
     }),
   );
+};
 
-  return channelField(written, countsOf(measure));
+/**
+ * `FPerihelionNumbers`, a channel of numbers.
+ */
+export const wireNumbers = <Value>(swung: SwungMeasure<Schema.Codec<Value, number>>) => {
+  return channelField(writtenNumbers(swung), numbersOf(swung));
+};
+
+/**
+ * `FPerihelionCounts`, a channel of whole numbers.
+ */
+export const wireCounts = <Value>(measure: Schema.Codec<Value, number>) => {
+  return channelField(writtenCounts(measure), countsOf(measure));
+};
+
+/**
+ * `FPerihelionNumbers` of a layer or an effect of the screens, which has one value for the whole picture.
+ */
+export const wirePictureNumbers = <Value>(swung: SwungMeasure<Schema.Codec<Value, number>>) => {
+  return channelField(writtenNumbers(swung), pictureNumbersOf(swung));
+};
+
+/**
+ * `FPerihelionCounts` of a layer or an effect of the screens.
+ */
+export const wirePictureCounts = <Value>(measure: Schema.Codec<Value, number>) => {
+  return channelField(writtenCounts(measure), pictureCountsOf(measure));
 };
 
 /**

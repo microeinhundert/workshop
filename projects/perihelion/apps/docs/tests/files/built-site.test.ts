@@ -44,11 +44,15 @@ layer(builtSiteLayer)('The Perihelion site built for GitHub Pages', (it) => {
     });
   });
 
-  it.effect('has a place in the sidebar for what is not built yet', () => {
+  it.effect('has a guide to pictures of your own in the sidebar, and a heading of its own for each set of values named Kind', () => {
     return Effect.gen(function* () {
       const html = yield* servedText('docs/');
+      const reference = yield* servedText('docs/reference/set-screens/');
 
-      assert.includeMembers([...referencedUrls(html)], Array.map(['docs/visuals/screen-content'], below));
+      assert.includeMembers([...referencedUrls(html)], Array.map(['docs/visuals/pictures'], below));
+      assert.include(reference, 'id="values-of-effectskind"');
+      assert.include(reference, 'id="values-of-crossingkind"');
+      assert.include(reference, 'id="values-of-generator"');
     });
   });
 

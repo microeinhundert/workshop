@@ -1,13 +1,13 @@
 import { Effect, Schema, Stream } from 'effect';
 
 import { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
-import { WireStageState } from '#src/shared/api/stage-wire.ts';
+import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failures.ts';
 
 /**
  * Reads the state a push carries, as `GetState` answers it.
  */
-const decodeState = Schema.decodeUnknownEffect(WireStageState);
+const decodeState = Schema.decodeUnknownEffect(WireReportedState);
 
 /**
  * The state a push carries, failing with `RemoteAnswerUnreadable` where it is of another shape.

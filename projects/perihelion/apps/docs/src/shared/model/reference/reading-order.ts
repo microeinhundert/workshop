@@ -1,14 +1,12 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
-import type { FixtureParameters } from '@microeinhundert/perihelion-remote-control';
 import type { StageField } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Option, Order, pipe, Record } from 'effect';
+import { Array, Option, Order } from 'effect';
 
 /**
  * The fields of the commands and answers in the order a reader meets them, by their names in a request: what a command
  * is about first, then what it changes. The client keeps its fields by the alphabet.
  */
 const READING_ORDER: readonly string[] = [
-  // The colour presets.
+  // The presets.
   'Presets',
   'Names',
   'Name',
@@ -18,6 +16,20 @@ const READING_ORDER: readonly string[] = [
   'Index',
   'Bank',
   'Gap',
+  // The pictures on the screens, and what draws a layer of one.
+  'Uses',
+  'Use',
+  'Crossed',
+  'Preset',
+  'Layers',
+  'Overrides',
+  'Surfaces',
+  'Kind',
+  'Wet',
+  'Amount',
+  'Size',
+  'Generator',
+  'Count',
   // A strobe's light.
   'Mode',
   'Intensity',
@@ -39,13 +51,11 @@ const READING_ORDER: readonly string[] = [
   'Phases',
   'Steps',
   'Value',
-  // The Show's groups.
-  'Clock',
-  'Palette',
-  'Cue',
-  'Screens',
-  'Effects',
-  'bAreBafflesFlownIn',
+  // How a layer's cycle runs, and when a crossing starts.
+  'Direction',
+  'Curve',
+  'Start',
+  // What the Show's groups hold.
   'Act',
   'Beat',
   'Tempo',
@@ -99,6 +109,13 @@ const READING_ORDER: readonly string[] = [
   'Groups',
   'bIsPanMirrored',
   'bIsTiltMirrored',
+  // How the panels show a picture.
+  'Frame',
+  'Fit',
+  'PhaseAcross',
+  'bIsBackFlipped',
+  'bIsResynced',
+  'Crossing',
   // What a pixel line draws.
   'Source',
   // A laser's figure.
@@ -128,6 +145,25 @@ const READING_ORDER: readonly string[] = [
   'Color',
   'SecondColor',
   'Level',
+  // The rest of a layer: its forms, its light and its place.
+  'Softness',
+  'Distortion',
+  'Detail',
+  'First',
+  'Second',
+  'Glow',
+  'Contrast',
+  'Blend',
+  'PositionAcross',
+  'PositionUp',
+  'Scale',
+  'Stretch',
+  'Rotation',
+  'bIsMirroredAcross',
+  'bIsMirroredUp',
+  'RepeatAcross',
+  'RepeatUp',
+  'Seed',
   // A pixel line's runners and waves.
   'Length',
   'Spacing',
@@ -158,7 +194,7 @@ const READING_ORDER: readonly string[] = [
   'Insertion',
   'Angle',
   'FramingRotation',
-  // Where the values come from, and the API.
+  // Where the values come from, and the presets the Desk holds.
   'Channels',
   'ControlSource',
   'ShowSource',
@@ -167,17 +203,29 @@ const READING_ORDER: readonly string[] = [
   'LasersSource',
   'StrobesSource',
   'PixelLinesSource',
+  'ScreensSource',
   'ColorPresets',
+  'ScreenPresets',
+  // The Show's groups; a layer's palette and effects; what the state says of the screens.
+  'Clock',
+  'Palette',
+  'PaletteShift',
+  'Cue',
+  'Screens',
+  'Effects',
+  'bAreBafflesFlownIn',
   // The limit on flicker.
   'bIsFlickerLimited',
   'MostFlashesASecond',
   'MostFlashesInFiveSeconds',
   'FlashesHeldBack',
+  'bAreScreensHeldBack',
   // The viewer's choice, and the warning before it.
   'bAreSoftened',
   'bIsWarningGiven',
   'bAreFlashesSoftened',
   'bIsFlashWarningGiven',
+  // The API.
   'Version',
   'WebSocketMessages',
 ];
@@ -207,71 +255,4 @@ export const inReadingOrder = (fields: readonly StageField[]) => {
     },
     Order.Number,
   );
-};
-
-/**
- * What each channel of a moving head is about, as the pages of a desk's encoders group them, so a channel the client
- * adds fails the type check until it has a topic.
- */
-const HEAD_TOPICS = LookupTable.make<keyof FixtureParameters, string>({
-  animationWheel: 'Gobos and prism',
-  animationWheelSpeed: 'Gobos and prism',
-  color: 'Colour',
-  colorWheel: 'Colour',
-  cto: 'Colour',
-  cyan: 'Colour',
-  dimmer: 'Light',
-  focusDistance: 'Beam',
-  framing: 'Framing',
-  framingRotation: 'Framing',
-  heavyFrost: 'Beam',
-  iris: 'Beam',
-  lightFrost: 'Beam',
-  magenta: 'Colour',
-  moveSpeed: 'Position',
-  pan: 'Position',
-  prism: 'Gobos and prism',
-  prismAngle: 'Gobos and prism',
-  prismSpeed: 'Gobos and prism',
-  rotatingGobo: 'Gobos and prism',
-  rotatingGoboAngle: 'Gobos and prism',
-  rotatingGoboSpeed: 'Gobos and prism',
-  shutter: 'Light',
-  shutterMode: 'Light',
-  staticGobo: 'Gobos and prism',
-  staticGoboSpeed: 'Gobos and prism',
-  strobeRate: 'Light',
-  tilt: 'Position',
-  yellow: 'Colour',
-  zoom: 'Beam',
-});
-
-/**
- * A moving head's channels by what they are about, the topics in the order their first channel is read in; none for
- * fields that are no head's channels.
- */
-export const byHeadTopic = (fields: readonly StageField[]) => {
-  const placed = Array.map(inReadingOrder(fields), (field) => {
-    return Option.map(HEAD_TOPICS.lookup(field.name), (topic) => {
-      return {
-        field,
-        topic,
-      };
-    });
-  });
-
-  return Option.map(Option.all(placed), (channels) => {
-    return pipe(
-      channels,
-      Array.groupBy(({ topic }) => {
-        return topic;
-      }),
-      Record.map(
-        Array.map(({ field }) => {
-          return field;
-        }),
-      ),
-      Record.toEntries,
-    );
-  });
 };

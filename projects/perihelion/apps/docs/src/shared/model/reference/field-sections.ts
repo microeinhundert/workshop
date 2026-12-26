@@ -2,25 +2,31 @@ import { inlineCode, mdxText, table, tableCell, valueText } from '@microeinhunde
 import { heldFields, type StageField, StageValue } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Equal, Function, Option, pipe, Predicate, String } from 'effect';
 
+import { type FieldKind, kindsOf } from '#src/shared/model/reference/field-kinds.ts';
+import { byTopic } from '#src/shared/model/reference/field-topics.ts';
 import { groupFields, listed, takesText } from '#src/shared/model/reference/field-values.ts';
-import { byHeadTopic, inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
+import { GENERATOR_OWNED } from '#src/shared/model/reference/generator-meanings.ts';
+import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
 
 /**
  * How the tables of a page read: whether the fields are of a command, which a request writes, rather than of an answer,
- * and whether any of them repeats its name, so that one that does not says so.
+ * whether any of them repeats its name, so that one that does not says so, and whether they are a layer's, whose
+ * generator has a value for some of those it leaves out.
  */
 interface FieldUse {
+  readonly hasGenerator: boolean;
   readonly hasRepeated: boolean;
   readonly isCommand: boolean;
 }
 
 /**
  * A group of fields a page has a section for: its names, more than one where groups hold the same fields, what it is,
- * and its fields.
+ * its fields, and its kinds where it is of one of several.
  */
 interface FieldSection {
   readonly description: string;
   readonly fields: readonly StageField[];
+  readonly kinds: readonly FieldKind[];
   readonly names: readonly string[];
 }
 
@@ -38,10 +44,23 @@ const meaningText = (field: StageField, { hasRepeated, isCommand }: FieldUse) =>
 };
 
 /**
+ * Whether a layer that leaves a field out has its generator's value for it.
+ */
+const isGeneratorOwned = ({ name }: StageField) => {
+  return Array.some(GENERATOR_OWNED, (parameter) => {
+    return parameter === name;
+  });
+};
+
+/**
  * The value the stage takes for a field a request leaves out, as its cell says it.
  */
-const fallbackText = ({ fallback }: StageField) => {
-  return Option.match(fallback, {
+const fallbackText = (field: StageField, { hasGenerator }: FieldUse) => {
+  if (hasGenerator && isGeneratorOwned(field)) {
+    return '[its generator’s](#values-of-generator)';
+  }
+
+  return Option.match(field.fallback, {
     onNone: Function.constant('nothing'),
     onSome: (value) => {
       return inlineCode(valueText(value));
@@ -79,11 +98,11 @@ export const fieldTable = (fields: readonly StageField[], use: FieldUse, takes: 
   const hasFallback =
     use.isCommand &&
     Array.some(fields, ({ fallback }) => {
-      return Option.isSome(fallback);
+      return use.hasGenerator || Option.isSome(fallback);
     });
 
   const rows = Array.map(inReadingOrder(fields), (field) => {
-    const fallback = hasFallback ? [fallbackText(field)] : [];
+    const fallback = hasFallback ? [fallbackText(field, use)] : [];
 
     return [inlineCode(field.wireName), takes(field), ...fallback, meaningText(field, use)];
   });
@@ -105,6 +124,7 @@ const sectionsBelow = (fields: readonly StageField[], prefix: string): readonly 
           {
             description,
             fields: held,
+            kinds: kindsOf(value),
             names: [name],
           },
           ...sectionsBelow(held, `${name}.`),
@@ -115,43 +135,72 @@ const sectionsBelow = (fields: readonly StageField[], prefix: string): readonly 
 };
 
 /**
- * The sections with one more, joined with the last of them where the two hold the same fields (`Effects.Flames`,
- * `Effects.Sparks` …), whose own descriptions the table above them gives.
+ * The sections with one more, joined with the first of them that holds the same fields where there is one
+ * (`Effects.Flames`, `Effects.Sparks` …), whose own descriptions the tables above them give.
  */
 const withSection = (sections: readonly FieldSection[], section: FieldSection): readonly FieldSection[] => {
-  const alike = Option.filter(Array.last(sections), ({ fields }) => {
+  const alike = Array.findFirstIndex(sections, ({ fields }) => {
     return Equal.equals(fields, section.fields);
   });
 
-  return Option.match(alike, {
-    onNone: () => {
-      return [...sections, section];
-    },
-    onSome: ({ fields, names }) => {
-      return [
-        ...Array.dropRight(sections, 1),
-        {
-          description: '',
-          fields,
-          names: [...names, ...section.names],
-        },
-      ];
-    },
+  const joined = Option.flatMap(alike, (index) => {
+    return Array.modify(sections, index, ({ names, ...shared }): FieldSection => {
+      return {
+        ...shared,
+        description: '',
+        names: [...names, ...section.names],
+      };
+    });
+  });
+
+  return Option.getOrElse(joined, () => {
+    return [...sections, section];
   });
 };
 
 /**
- * A section's fields: a moving head's channels as a table for each topic, any others as one.
+ * A section's fields: a moving head's channels and a layer's as a table for each topic, any others as one.
  */
 const sectionTables = (fields: readonly StageField[], use: FieldUse): readonly string[] => {
-  return Option.match(byHeadTopic(fields), {
+  const own: FieldUse = {
+    ...use,
+    hasGenerator: Array.some(fields, ({ name }) => {
+      return name === 'generator';
+    }),
+  };
+
+  return Option.match(byTopic(fields), {
     onNone: () => {
-      return [fieldTable(fields, use)];
+      return [fieldTable(fields, own)];
     },
     onSome: Array.flatMap(([topic, channels]) => {
-      return [`#### ${topic}`, fieldTable(channels, use)];
+      return [`#### ${topic}`, fieldTable(channels, own)];
     }),
   });
+};
+
+/**
+ * The fields of a section of which each is of one of several kinds: what they all take as one table, then a table for
+ * each kind with fields of its own.
+ */
+const kindTables = ({ fields, kinds }: FieldSection, use: FieldUse): readonly string[] => {
+  const shared = Array.filter(fields, ({ wireName }) => {
+    return !Array.some(kinds, (kind) => {
+      return Array.some(kind.fields, (field) => {
+        return field.wireName === wireName;
+      });
+    });
+  });
+
+  const own = Array.flatMap(kinds, (kind) => {
+    if (Array.isReadonlyArrayEmpty(kind.fields)) {
+      return [];
+    }
+
+    return [`#### ${inlineCode(kind.name)}`, fieldTable(kind.fields, use)];
+  });
+
+  return [fieldTable(shared, use), 'Beside them, each kind has fields of its own:', ...own];
 };
 
 /**
@@ -162,16 +211,19 @@ const isRepeatedField = ({ isRepeated }: StageField) => {
 };
 
 /**
- * The first field in reading order, those below included, that is written as an object that repeats its name.
+ * The fields, those below included, that are written as an object that repeats their name, in reading order.
  */
-export const firstRepeated = (fields: readonly StageField[]): Option.Option<StageField> => {
-  return Array.findFirst(inReadingOrder(fields), (field) => {
+export const repeatedFields = (fields: readonly StageField[]): readonly StageField[] => {
+  return Array.flatMap(inReadingOrder(fields), (field) => {
     if (isRepeatedField(field)) {
-      return Option.some(field);
+      return [field];
     }
 
-    return Option.flatMap(groupFields(field.value), ({ fields: held }) => {
-      return firstRepeated(held);
+    return Option.match(groupFields(field.value), {
+      onNone: Function.constant([]),
+      onSome: ({ fields: held }) => {
+        return repeatedFields(held);
+      },
     });
   });
 };
@@ -194,12 +246,39 @@ const isAllPlain = (fields: readonly StageField[]) => {
 };
 
 /**
+ * A section as the blocks of its page: its names, what it is, and its fields.
+ */
+const sectionBlocks = (section: FieldSection, use: FieldUse) => {
+  const { description, fields, kinds, names } = section;
+  const heading = `### ${listed(Array.map(names, inlineCode), 'and')}`;
+  const lead = String.isEmpty(description) ? [heading] : [heading, mdxText(description)];
+
+  if (Array.isReadonlyArrayNonEmpty(kinds)) {
+    return [...lead, ...kindTables(section, use)];
+  }
+
+  if (use.hasRepeated && isAllPlain(fields)) {
+    return [
+      ...lead,
+      PLAIN_NOTE,
+      ...sectionTables(fields, {
+        ...use,
+        hasRepeated: false,
+      }),
+    ];
+  }
+
+  return [...lead, ...sectionTables(fields, use)];
+};
+
+/**
  * The fields of a command or an answer as the blocks of its page: a table of its own fields, then a section for each
  * group they hold.
  */
 export const fieldBlocks = (fields: readonly StageField[], isCommand: boolean): readonly string[] => {
   const use: FieldUse = {
-    hasRepeated: Option.isSome(firstRepeated(fields)),
+    hasGenerator: false,
+    hasRepeated: Array.isReadonlyArrayNonEmpty(repeatedFields(fields)),
     isCommand,
   };
 
@@ -207,23 +286,8 @@ export const fieldBlocks = (fields: readonly StageField[], isCommand: boolean): 
 
   return [
     ...sectionTables(fields, use),
-    ...Array.flatMap(sections, ({ description, fields: held, names }) => {
-      const heading = `### ${listed(Array.map(names, inlineCode), 'and')}`;
-      const lead = String.isEmpty(description) ? [] : [mdxText(description)];
-
-      if (use.hasRepeated && isAllPlain(held)) {
-        return [
-          heading,
-          ...lead,
-          PLAIN_NOTE,
-          ...sectionTables(held, {
-            ...use,
-            hasRepeated: false,
-          }),
-        ];
-      }
-
-      return [heading, ...lead, ...sectionTables(held, use)];
+    ...Array.flatMap(sections, (section) => {
+      return sectionBlocks(section, use);
     }),
   ];
 };

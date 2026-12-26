@@ -22,12 +22,20 @@ const COLOURS = [
   'SetStrobes.Command.Strobes[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.SecondColor',
+  'SetScreens.Command.Uses[].Layers[].Palette[]',
+  'SetScreens.Command.Uses[].Overrides[].Palette[]',
+  'SetScreenPresets.Command.Presets[].Layers[].Palette[]',
   'SetColorPresets.Command.Presets[].Color',
 ];
 
 /**
+ * Where a command holds the parameters of a layer of the screens, by their paths.
+ */
+const LAYER_PLACES = ['SetScreens.Command.Uses[].Layers[]', 'SetScreens.Command.Uses[].Overrides[]', 'SetScreenPresets.Command.Presets[].Layers[]'];
+
+/**
  * Changes of the guard's ranges as a change of the stage would make them: a constant, the moving head's personality, a
- * new field, a range taken away and every colour's channels widened.
+ * new field, a range taken away, every colour's channels widened and the 0 beside a range taken away.
  */
 const RANGE_CHANGES: readonly Change[] = [
   { file: 'commandRanges', from: 'FastestTempo = 300.0', to: 'FastestTempo = 400.0' },
@@ -39,6 +47,11 @@ const RANGE_CHANGES: readonly Change[] = [
   },
   { file: 'commandRanges', from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)', to: 'Wrapped(TEXT("SetShow.Command.Screens.WallLevel"))' },
   { file: 'commandRanges', from: 'Table.Add(Ranged(Path + Channel, 0.0, 1.0));', to: 'Table.Add(Ranged(Path + Channel, 0.0, 2.0));' },
+  {
+    file: 'commandRanges',
+    from: 'RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
+    to: 'Ranged(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
+  },
 ];
 
 /**
@@ -88,6 +101,9 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
         ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
         Array.cartesianWith(COLOURS, ['R', 'G', 'B'], (colour, channel) => {
           return `${colour}.${channel}: the stage takes 0 to 2, the client 0 to 1`;
+        }),
+        Array.map(LAYER_PLACES, (place) => {
+          return `${place}.Effects[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
         }),
       ]);
     });

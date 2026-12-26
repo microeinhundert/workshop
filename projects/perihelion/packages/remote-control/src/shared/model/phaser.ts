@@ -88,21 +88,37 @@ export const snappingStep = <Value extends Schema.Top>(value: Value) => {
 };
 
 /**
- * A phaser through steps: a channel's walk through them, over and over, in time with the show's clock, so a jump, a
- * pause and the rate of the transport move it with the show.
+ * The phases of a phaser whose places run one behind another.
  */
-export const phaserThrough = <Step extends Schema.Top>(step: Step) => {
+const SPREAD_PHASES = Schema.Array(Degrees)
+  .check(Schema.isMaxLength(MOST_PHASES))
+  .annotate({
+    description: 'How far each place runs behind the clock, degrees, a pass being 360: one for all, or the first place’s and the last’s, the others spread between them. `[0, 360]` sends one pass along the selection. Left out, all run together.',
+  })
+  .pipe(Schema.optionalKey);
+
+/**
+ * The phase of a phaser that moves one picture, which has no places to spread.
+ */
+export const PICTURE_PHASE = Schema.Array(Degrees)
+  .check(Schema.isMaxLength(1))
+  .annotate({
+    description: 'How far it runs behind the clock, degrees, a pass being 360: one number, 0 where left out.',
+  })
+  .pipe(Schema.optionalKey);
+
+/**
+ * A phaser through steps: a channel's walk through them, over and over, in time with the show's clock, so a jump, a
+ * pause and the rate of the transport move it with the show. Its phases spread over the places of a selection unless
+ * it is given others.
+ */
+export const phaserThrough = <Step extends Schema.Top>(step: Step, phases = SPREAD_PHASES) => {
   return Schema.Struct({
     beats: PassBeats.annotate({
       default: PassBeats.make(4),
       description: 'How long one pass through the steps takes, beats.',
     }).pipe(Schema.optionalKey),
-    phases: Schema.Array(Degrees)
-      .check(Schema.isMaxLength(MOST_PHASES))
-      .annotate({
-        description: 'How far each place runs behind the clock, degrees, a pass being 360: one for all, or the first place’s and the last’s, the others spread between them. `[0, 360]` sends one pass along the selection. Left out, all run together.',
-      })
-      .pipe(Schema.optionalKey),
+    phases,
     steps: Schema.Array(step).check(Schema.isMinLength(FEWEST_STEPS), Schema.isMaxLength(MOST_STEPS)).annotate({
       description: 'What the channel walks through, in order; after the last it goes on with the first.',
     }),
