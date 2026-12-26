@@ -1,6 +1,6 @@
 {
   "name": "@microeinhundert/harness-kit",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `harness-kit` command line that runs from its bundled build, with the kit's library, its testing helpers and the one copy of Effect they share as subpath exports.",
   "keywords": [
     "agent",

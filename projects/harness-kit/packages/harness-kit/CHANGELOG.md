@@ -1,5 +1,74 @@
 # @microeinhundert/harness-kit
 
+## 2.1.0
+
+### Minor Changes
+
+- 0985fa5: A new built-in Policy, `main-checkout-commands`, refuses a Bash command that an agent working in a linked git worktree would run in the repository's main checkout (after a `cd`, `pushd` or `popd`, or with `git -C`, read with the variables the line sets), or a line that ends with a `cd` into the main checkout, where the agent's next call would start.
+
+  The refusal names the command, the main checkout and the same command aimed at the matching folder of the worktree, quoted so that it runs as written; `decision: "ask"` lets the user confirm instead. A move behind `eval` or `command`, and a `builtin cd`, is followed.
+
+  With `unknown: "refuse"`, a command whose folder the Policy cannot follow (`cd "$DIR"`, `cd "$(…)"`, `cd -`, `git -C "$X"`, after `source` or a function that moves), a line that ends in such a folder and a line the parser reads only in part (a script it runs with `sh -c` or `eval` included) are answered the same way, with a fix that names a form it can follow (the folder as an absolute path, or the script in a file run by path), so the agent rewrites the command and retries; by default they are allowed.
+
+  With `paths: "refuse"`, a command that names a path in the main checkout's own files (an absolute or `~` path, `--name=/path`, `-I/path`, `NAME=/path`, a relative path that climbs out of the worktree with `..`) or redirects into one is answered the same way, with the worktree's matching path as the fix; a worktree, the folder that holds the worktrees, the main checkout's git dir and paths outside the repository stay allowed. By default such paths are not judged.
+
+  A call from a main checkout, a folder inside another worktree, a command on a remote host and a worktree of a bare repository are allowed.
+- 15fa2a9: Add the built-in Policy `shell-edits`: after a Bash call it tells the agent which tracked files the call changed through a script, a stream editor (`editors`, interpreters, `sed`, `perl` and `tee` by default) or a redirection, with the step to edit them with the Edit and Write tools instead. Untracked and ignored files, and what a formatter, git or a package manager writes on a line without an editor, are never named.
+
+### Patch Changes
+
+- 2d08096: The `harness-kit` stand-in says why its bundle could not be loaded and exits with 2, instead of Node's unhandled rejection, where `dist/cli.mjs` is cut off. In a checkout that holds the kit's `src/`, it runs the bin from there where `dist/` is missing or cannot be loaded.
+- 2d08096: A configuration that overrides an entry of the configuration it extends, whose options do not decode, now blames the extended file that writes them, instead of the file that overrides the entry.
+- 15fa2a9: The codegraph Policy reads the exit code of a background index build only from decimal digits, so an end line that names none (`0x10`, `1.`) no longer counts as a failed build.
+- 15fa2a9: `harness-kit config check --config <file>` checks the file as if it lay in place of the configuration your hooks run, so a proposed configuration passes or fails by what it holds. Before, every file outside its place failed, whatever it held. To check that the hooks run that very file, use `harness-kit settings check --config <file>`.
+- 2d08096: A configuration that cannot load because it imports a name its module does not export now says why. If the module is a chunk of a bundle that a build is rewriting, the message says to retry in a moment. If it is a package whose installed build is older than the configuration, the message names the build to run or the update to install.
+- 15fa2a9: A derived gate's path finds an element of an array only by its index in digits, not by `0x0`, `0e0` or `0.`, and a date in a Jira description whose timestamp is no whole number is left out instead of reading `1970-01-01`.
+- 15fa2a9: `format-on-edit` now formats a file edited in a linked worktree by the worktree's own formatter and configuration. In a session that started in the main checkout, the main checkout's formatter ran on it before, and a file of a worktree outside the main checkout was not formatted at all. A worktree whose formatter is not installed leaves the note that says so.
+- 0985fa5: A defect in the worktree check's gate is no longer swallowed silently: it reaches the dispatcher, which logs it as `policy_failed_open` and lets the call through. The codegraph build's log removal, listing and close now log a defect they drop (`codegraph_build_log_removal_died`, `codegraph_build_log_listing_died`, and the problem on `codegraph_build_log_close_failed`).
+- 15fa2a9: `gate` and `gate await` keep to their time limits when the machine's clock is set while they wait. The limit was a time of day, so a clock set forward ended a run, its wait for the lock or an await early, and one set back prolonged it.
+- 2d08096: The `harness-kit` command now starts through the kit launcher that every kit of this family shares. A build that cannot run now says `harness-kit cannot run:`, why, and on a `Fix:` line the build to run. Setting `MICROEINHUNDERT_SOURCE=true` runs the kit from its source where the package holds it, without trying the build.
+- 15fa2a9: `main-checkout-commands` also judges a line through the shells it may leave, and refuses what it finds beside what it refused before.
+
+  - **Parts that may not run** (after `&&` or `||`, a branch, a loop's body) are judged with and without: `D=/main; [ -n "$X" ] && D=/worktree; git -C "$D" commit` is refused.
+  - **Declarations** set the variables they assign, a `~` expanded: `export D=~/main; cd "$D" && git commit` is refused.
+  - **Child shells** get the line's variables, their command's own (`D=/main sh -c '…'`, `env D=/main sh -c '…'`) and the text their parent expands.
+  - **With `unknown: "refuse"`**, a value the line may have changed out of sight (`read D`, `source env.sh`, a `for` over the name) and a function that moves, exported to a child shell or removed on a branch that may not run, are refused as unknown.
+  - **A line past the bound of its reading** is refused, whatever `unknown` says, where the Policy failed open before, let it through or kept the other Policies from answering: one that costs too much to read (a variable that doubles twenty times and is run, a script nested in scripts), takes longer than three seconds, or nests too deeply to parse (hundreds of groups, more than a hundred command substitutions). The refusal says which.
+  - **Thousands of words after a heredoc's opener** and **a blank that is not ASCII** (`ls` and a no-break space) no longer keep a line from being read; such a blank is a part of its word, as in bash.
+  - **A folder that cannot be looked up** (no permission, a name of 300 characters) no longer keeps the rest of the line from being judged; `failMode` answers only where nothing else is refused.
+  - **A `~` that `env -C` or `sudo -D` enters** is the home folder: `env -C ~/main git commit` is refused, and `env -C ~ git -C ../../.. log`, refused before by mistake, is allowed.
+  - **An error of the parser in one reading of a line** no longer keeps the other from being judged.
+
+  It is no complete account of what a shell may do: the Policy's page lists what it lets through.
+- 15fa2a9: On a Node.js that is too old for it, `harness-kit` now says how to get the right one, after which version it needs and which it found: quit the app that ran it and open it again, or start the app or the command from a shell with a newer Node.js. A session start shows this in its notice. The `harness-kit` command says it too where its build is missing, instead of ending with a stack trace or naming a build that would not help.
+- 0985fa5: A Policy override reads its sources only up to the first one that is on: a failing read of the allow file no longer fails the check when the environment variable already turned the override on.
+- 15fa2a9: A command the kit prints for the agent to run holds a branch, a remote, a plugin or a path as one word of the shell, and does what it says for that name alone. Git accepts a branch named `feature/$(…)`, and the `git push` of `work-saved` and `pull-request` printed it as it is, so an agent that ran the line ran what the name holds, which another person may have chosen. Such a name is in single quotes now.
+
+  - A printed push or merge that names a branch names it in full, `refs/heads/<branch>:refs/heads/<branch>`, since git reads a branch named `@`, `tag`, `heads/main` or `--mirror` as something else. `git push` and `git push -u origin HEAD` print as before.
+  - A name with a character that cannot be printed (a control character, a line separator, a change of direction) gets no command: the message says what to do without it.
+  - A `createHint` is not filled with a name that holds shell syntax, starts with `-` or `+`, or is `@`.
+  - A configuration whose `remote` for `work-saved` or `pull-request` is empty, starts with a dash or holds such a character is refused, naming the option: git reads `--mirror` in its place as an option.
+  - Branch names in the messages of `work-saved` and `pull-request` stand in backticks.
+  - In every message but those of `main-checkout-paths` and `main-checkout-commands`, such a character of a branch, a path or a text of the forge or the tracker stands as `�`, so a name with a line feed in it adds no line that reads as the kit's own.
+- 2d08096: The session-state sweep makes the folders it puts back owner-only (mode 700) like every state folder, and puts files back by renaming them, without replacing an entry the session made, where the file system refuses hard links.
+- 15fa2a9: `shell-edits`, and `format-on-edit` with `shellWrites`, now see what one `Bash` call writes in every folder a Policy limited by `stack` or `whenFile` works in. Before, only the files in the first of those folders were formatted or named.
+- 15fa2a9: `shell-edits`, and `format-on-edit` with `shellWrites`, now read the checkout a `Bash` call ran in. An agent working in a linked worktree was told that its read-only command had changed files that another session was editing in the main checkout, those files were formatted for it, and its own writes in the worktree went unseen.
+- 15fa2a9: `GIT_SAFETY` now also denies `git stash pop`, which drops the entry it applies and takes the top entry of the one stash every worktree of a repository shares, so an agent's pop can apply and drop another agent's work. `git stash apply <entry>` keeps the entry and stays allowed.
+- 2d08096: A configuration that fails to load with a `TypeError` reading `bind` or Effect's `Fiber.runLoop: Not a valid effect`, the forms a bundle swapped by a rebuild takes, now says a rebuild can cause it and to retry in a moment.
+- 2d08096: The session-state sweep no longer overwrites an entry a session writes while the sweep puts back a folder it set aside: a file is linked into place and a folder made there, so an entry that appeared in the meantime stays as the session wrote it.
+- 15fa2a9: A hook payload that is not JSON with a known `hook_event_name`, and a project catalog file that does not parse as JSON, now say why in parentheses, such as `(Expected a valid JSON string)`.
+- 15fa2a9: `work-saved` and `pull-request` no longer take a count of commits they cannot read for 0, which said that everything is pushed. Where `git` gives no count, because it refuses, runs out of time or prints something else, as a wrapper of that name on the `PATH` may, the stop is blocked with "Cannot tell whether `<branch>`'s commits are pushed", what git was asked and what went wrong in one line, each cut to a length of its own, and the command that pushes them, beside everything else the check found.
+- 15fa2a9: A hook whose program throws a value that has no conversion to a text while it loads, such as an object without a prototype, still blocks with exit code 2 and says what was thrown. It ended with Node's 1 before, which lets the tool call through.
+- 2d08096: A run from the source (`MICROEINHUNDERT_SOURCE=true`) keeps Node's compile cache in the package's `node_modules/.cache/<tool>/compile-cache`, no longer in a `src/node_modules` folder.
+- 15fa2a9: A command that fails with a long answer prints all of it: the process ended before a pipe that is read slowly had taken what was written, on the Mac after the first 64 KB, and now ends once standard output and standard error have flushed, whatever its exit code. An exception that comes while it waits for them is reported, and neither it nor SIGHUP, SIGINT or SIGTERM changes that code.
+- 15fa2a9: What a kit says of a failure's cause, in a message or the log, is complete and short:
+
+  - **What an error holds in an Effect `Cause`** is named, every defect once and five at most (`cause=TypeError: …`), where the text said only "Constructor adapter can only throw schema issues".
+  - **A failed validation** says what was expected and where (`cause=Expected number at ["count"]`), in place of nothing or of the whole tree of the Schema.
+  - **A failure of the file system or a process** is told once, with the system's error (`PlatformError: NotFound: FileSystem.open (/config) (cause=Error: ENOENT: …)`), and no message holds Effect's type markers.
+  - **A value that is no error** is cut at 300 characters.
+- 2d08096: A configuration whose load rejects with Effect's `Fiber.runLoop: Not a valid effect` as a bare string, as Effect's runtime rejects it, now names a rebuild as the possible cause like the `Error` form, and a `TypeError` reading `bind` of `null` or any other bug of the configuration is no longer told to retry.
+
 ## 2.0.0
 
 ### Major Changes
