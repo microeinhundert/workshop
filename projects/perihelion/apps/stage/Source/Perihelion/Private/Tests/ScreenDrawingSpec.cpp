@@ -614,7 +614,7 @@ void FScreenDrawingSpec::Define()
 		Layer.DrawingLook.RevealAngle = 90.0;
 		const TArray<FLinearColor> Up = PictureOf(Layer);
 		TestTrue(TEXT("from below"), At(Up, 32, 56).G > 0.9f && At(Up, 32, 8).G < 0.1f);
-		Layer.DrawingLook.RevealShape = EScreenReveal::FromCentre;
+		Layer.DrawingLook.RevealKind = EScreenReveal::FromCentre;
 		const TArray<FLinearColor> Out = PictureOf(Layer);
 		TestTrue(TEXT("from the centre"), At(Out, 32, 32).G > 0.9f && At(Out, 2, 2).G < 0.1f);
 		Layer.DrawingLook.Reveal = 0.0;

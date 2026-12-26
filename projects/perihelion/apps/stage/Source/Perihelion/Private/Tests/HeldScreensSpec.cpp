@@ -156,7 +156,7 @@ void FHeldScreensSpec::Define()
 			Layer.Outline = FPerihelionNumbers::Hard(3.0);
 			Layer.Fill = FPerihelionNumbers::Hard(0.4);
 			Layer.Reveal = FPerihelionNumbers::Hard(0.5);
-			Layer.RevealShape = EPerihelionScreenReveal::FromCentre;
+			Layer.RevealKind = EPerihelionScreenReveal::FromCentre;
 			Layer.RevealAngle = FPerihelionNumbers::Hard(60.0);
 			Show(Layer);
 			FScreenDrawingLook Asked;
@@ -167,7 +167,7 @@ void FHeldScreensSpec::Define()
 			Asked.Outline = 3.0;
 			Asked.Fill = 0.4;
 			Asked.Reveal = 0.5;
-			Asked.RevealShape = EScreenReveal::FromCentre;
+			Asked.RevealKind = EScreenReveal::FromCentre;
 			Asked.RevealAngle = 60.0;
 			TestTrue(TEXT("As asked for"), At(0.0)[0].Layers[0].DrawingLook == Asked);
 		});

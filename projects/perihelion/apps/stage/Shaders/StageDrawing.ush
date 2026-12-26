@@ -1181,7 +1181,7 @@ float StageDrawingUncovered(FStageScreenLayer Drawn, float2 Place)
 
 	const float HalfWidth = StageDrawings[0].HalfWidth;
 	const float Across = abs(Look.RevealWay.x) * HalfWidth + abs(Look.RevealWay.y);
-	const float Along = Look.RevealShape == StageDrawingRevealFromCentre ? length(Place) / length(float2(HalfWidth, 1.0)) : 0.5 + 0.5 * dot(Place, Look.RevealWay) / Across;
+	const float Along = Look.RevealKind == StageDrawingRevealFromCentre ? length(Place) / length(float2(HalfWidth, 1.0)) : 0.5 + 0.5 * dot(Place, Look.RevealWay) / Across;
 	const float Soft = max(0.5 * Drawn.Layer.Softness, 0.004);
 	const float Edge = Look.Reveal * (1.0 + Soft);
 	return 1.0 - smoothstep(Edge - Soft, Edge, Along);

@@ -107,7 +107,7 @@ namespace Perihelion::ScreenDrawingMoment
 			.Outline = static_cast<float>(Look.Outline),
 			.Fill = static_cast<float>(Look.Fill),
 			.Reveal = static_cast<float>(Look.Reveal),
-			.RevealShape = NumberOf(Look.RevealShape),
+			.RevealKind = NumberOf(Look.RevealKind),
 			.RevealWay = float2(FMath::Cos(Angle), FMath::Sin(Angle)),
 			.HasChanges = Drawn.Changes.IsEmpty() ? 0 : 1,
 			.EarlierCount = Drawn.Earlier.Num()};

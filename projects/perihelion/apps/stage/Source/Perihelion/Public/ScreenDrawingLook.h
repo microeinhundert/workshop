@@ -165,7 +165,7 @@ namespace Perihelion
 		/**
 		 * How.
 		 */
-		EScreenReveal RevealShape = EScreenReveal::Across;
+		EScreenReveal RevealKind = EScreenReveal::Across;
 
 		/**
 		 * Where the edge that uncovers it moves, degrees, counter-clockwise from the right.

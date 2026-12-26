@@ -250,7 +250,7 @@ struct PERIHELION_API FPerihelionScreenLayerParameters
 	 * How it is uncovered.
 	 */
 	UPROPERTY()
-	TOptional<EPerihelionScreenReveal> RevealShape;
+	TOptional<EPerihelionScreenReveal> RevealKind;
 
 	/**
 	 * Where the edge that uncovers it moves, degrees, counter-clockwise from the right, -360 to 360.

@@ -135,7 +135,7 @@ static const int StageDrawingPaintPalette = 1;
 static const int StageDrawingPaintLuminance = 2;
 
 /**
- * Which way a drawing is uncovered, by `FStageDrawingLook::RevealShape`: an edge passes over it.
+ * Which way a drawing is uncovered, by `FStageDrawingLook::RevealKind`: an edge passes over it.
  */
 static const int StageDrawingRevealAcross = 0;
 
@@ -588,7 +588,7 @@ struct FStageDrawingLook
 	/**
 	 * Which way it is uncovered.
 	 */
-	int RevealShape;
+	int RevealKind;
 
 	/**
 	 * Where an edge that uncovers it moves, at unit length.

@@ -223,7 +223,7 @@ namespace Perihelion
 		Drawing = Asked.Drawing.IsEmpty() ? Drawing : Asked.Drawing;
 		Look.Paint = Asked.Paint ? static_cast<EScreenDrawingPaint>(*Asked.Paint) : Look.Paint;
 		Look.DrawOrder = Asked.DrawOrder ? static_cast<EScreenDrawOrder>(*Asked.DrawOrder) : Look.DrawOrder;
-		Look.RevealShape = Asked.RevealShape ? static_cast<EScreenReveal>(*Asked.RevealShape) : Look.RevealShape;
+		Look.RevealKind = Asked.RevealKind ? static_cast<EScreenReveal>(*Asked.RevealKind) : Look.RevealKind;
 
 		if (!Asked.Elements.IsEmpty())
 		{
