@@ -141,6 +141,34 @@ static TArray<FThrown> ThrownBy(const TConstArrayView<Perihelion::FScreenEffect>
 	return Slices;
 }
 
+/**
+ * The first seed whose upright glitch of an amount throws at least a fourth of the slices and leaves at least a fourth
+ * where they are; where none of those tried does, it fails and gives 0.
+ */
+int32 SeedThrowing(const double Amount)
+{
+	constexpr int32 Seeds = 64;
+
+	for (int32 Seed = 0; Seed < Seeds; ++Seed)
+	{
+		int32 Thrown = 0;
+
+		for (const FThrown& Slice : ThrownBy({Glitch(Amount, 90.0, Seed)}))
+		{
+			Thrown += FMath::Abs(Slice.Green) > Close ? 1 : 0;
+		}
+
+		if (2 * Thrown >= Aside && 2 * Thrown <= 3 * Aside)
+		{
+			return Seed;
+		}
+	}
+
+	AddError(FString::Printf(TEXT("none of the seeds 0 to %d throws a fourth of the slices by up to %.1f and leaves a fourth"), Seeds - 1, Amount));
+
+	return 0;
+}
+
 END_DEFINE_SPEC(FScreenGlitchSpec)
 
 void FScreenGlitchSpec::Define()
@@ -208,13 +236,14 @@ void FScreenGlitchSpec::Define()
 	});
 
 	It(TEXT("leaves the layer to the bit where no slice is thrown, and all of it at no amount and no wet"), [this]() {
+		const int32 Seed = SeedThrowing(0.5);
 		const TArray<FScreenLayerDrawing> Whole = Drawn(EScreenGenerator::Plasma, {});
-		const TArray<FScreenLayerDrawing> Torn = Drawn(EScreenGenerator::Plasma, {Glitch(0.5, 90.0, 7)});
-		const TArray<FScreenLayerDrawing> Still = Drawn(EScreenGenerator::Plasma, {Glitch(0.0, 30.0, 7)});
-		FScreenEffect Dry = Glitch(0.5, 30.0, 7);
+		const TArray<FScreenLayerDrawing> Torn = Drawn(EScreenGenerator::Plasma, {Glitch(0.5, 90.0, Seed)});
+		const TArray<FScreenLayerDrawing> Still = Drawn(EScreenGenerator::Plasma, {Glitch(0.0, 30.0, Seed)});
+		FScreenEffect Dry = Glitch(0.5, 30.0, Seed);
 		Dry.Wet = 0.0;
 		const TArray<FScreenLayerDrawing> Gone = Drawn(EScreenGenerator::Plasma, {Dry});
-		const TArray<FThrown> Slices = ThrownBy({Glitch(0.5, 90.0, 7)});
+		const TArray<FThrown> Slices = ThrownBy({Glitch(0.5, 90.0, Seed)});
 		int32 Untouched = 0;
 
 		for (int32 Slice = 0; Slice < Slices.Num(); ++Slice)
@@ -234,11 +263,11 @@ void FScreenGlitchSpec::Define()
 			}
 		}
 
-		TestTrue(FString::Printf(TEXT("%d places are in no thrown slice"), Untouched), Untouched > 100);
+		TestTrue(FString::Printf(TEXT("%d places are in no thrown slice of seed %d"), Untouched, Seed), Untouched > 100);
 	});
 
 	It(TEXT("lays its slices along its angle and throws and parts them along it"), [this]() {
-		constexpr int32 Seed = 905;
+		const int32 Seed = SeedThrowing(0.5);
 		const TArray<FThrown> Slices = ThrownBy({Glitch(0.5, 90.0, Seed)});
 		const TArray<FScreenLayerDrawing> Whole = Drawn(EScreenGenerator::Plasma, {});
 
@@ -261,13 +290,13 @@ void FScreenGlitchSpec::Define()
 				}
 			}
 
-			TestTrue(FString::Printf(TEXT("at %.0f degrees no place is off by more than %.6f"), Angle, Most), Most < 1e-3);
+			TestTrue(FString::Printf(TEXT("at %.0f degrees no place of seed %d is off by more than %.6f"), Angle, Seed, Most), Most < 1e-3);
 		}
 	});
 
 	It(TEXT("adds its parting to that of a split on the same layer"), [this]() {
 		constexpr double Apart = 0.1;
-		const FScreenEffect Torn = Glitch(0.4, 90.0, 3);
+		const FScreenEffect Torn = Glitch(0.4, 90.0, SeedThrowing(0.4));
 		const TArray<FThrown> Alone = ThrownBy({Torn});
 		const TArray<FThrown> Both = ThrownBy({Torn, {.Kind = EScreenEffect::Split, .Wet = 1.0, .Angle = 90.0, .Size = Apart}});
 
