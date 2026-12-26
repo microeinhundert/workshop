@@ -7,6 +7,15 @@
 
 namespace Perihelion
 {
+	namespace
+	{
+		/**
+		 * The most threads that draw ahead at once. A step can hold a thread for ten milliseconds, and a frame that
+		 * draws its own light meanwhile must still find threads to share it with.
+		 */
+		constexpr int32 MostThreads = 4;
+	}
+
 	FPicturesAhead::FPicturesAhead(const FProgrammer& InProgrammer, const FShowState& InState, const int32 InFirst, const double InRate) : Programmer(InProgrammer), State(InState), First(InFirst), Rate(InRate)
 	{
 	}
@@ -32,9 +41,10 @@ namespace Perihelion
 			const int32 End = FMath::Min(Place + FRoomLights::StepsAhead(1.0), Last - First);
 			Drawn.SetNum(FMath::Max(Drawn.Num(), End));
 
-			// Each follows from its beat alone, so the worker threads share them out, behind whatever a frame waits
-			// for.
-			ParallelFor(TEXT("PicturesAhead.At"), End - Place, 1, [this, Place, &bIsOvertaken](const int32 Offset) {
+			// Each follows from its beat alone, so some of the worker threads share them out, behind whatever a frame
+			// waits for.
+			const int32 StepsAThread = FMath::DivideAndRoundUp(End - Place, MostThreads);
+			ParallelFor(TEXT("PicturesAhead.At"), End - Place, StepsAThread, [this, Place, &bIsOvertaken](const int32 Offset) {
 				TOptional<FLinearColor>& Light = Drawn[Place + Offset];
 
 				if (!Light && !bIsOvertaken)
