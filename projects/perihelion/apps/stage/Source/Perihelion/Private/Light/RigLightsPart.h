@@ -79,6 +79,12 @@ public:
 	Perihelion::RigLights::FShownImage ShownImage(int32 Head) const;
 
 	/**
+	 * How many lit heads drew a plain disc in the last frame for want of an image: the rig was asked for more different
+	 * images at once than its atlas holds. It counts the same where nothing is drawn.
+	 */
+	int32 HeadsWithoutImage() const;
+
+	/**
 	 * The atlas the images' tiles are in; null until play and in a world that draws none.
 	 */
 	UTextureRenderTarget2D* ShownImages() const;
@@ -124,20 +130,25 @@ private:
 	void PrepareImages();
 
 	/**
-	 * Turns a head to a pose: its base, its yoke and itself, its image and its light.
+	 * Turns a head to its pose: its base, its yoke and itself, its image and its light.
 	 */
-	void TurnHead(int32 Head, const Perihelion::RigLights::FHeadPose& Pose);
+	void TurnHead(int32 Head);
 
 	/**
-	 * The tile of the atlas a head's image takes; none where the head is dark, its image is a disc or no tile is free,
-	 * where it becomes the disc of its gate.
+	 * Asks for a tile of the atlas for a posed head's image, or lets it go where the head is dark or its image a disc.
 	 */
-	int32 TakeTile(int32 Head, const Perihelion::FFixtureState& State, double Throw, Perihelion::FixtureOptics::FHeadImage& Image);
+	void AskForImage(int32 Head);
 
 	/**
-	 * Lights a posed head as its state says: its spot light, its lens and its beam as far as the air lets it through.
+	 * Logs a warning in the first frame of each run of frames in which heads go without the image they ask for.
 	 */
-	void LightHead(int32 Head, const Perihelion::FFixtureState& State, const Perihelion::RigLights::FHeadPose& Pose, const FAir& Air, FChanges& Changes);
+	void WarnOfPlainHeads();
+
+	/**
+	 * Lights a posed head as its state says and its tile lets it: its spot light, its lens and its beam as far as the
+	 * air lets it through. A head without a tile throws the disc of its gate.
+	 */
+	void LightHead(int32 Head, const FAir& Air, FChanges& Changes);
 
 	/**
 	 * Hands the meshes what changed: one batch per mesh over the range of heads that did, each render state marked
@@ -235,6 +246,11 @@ private:
 	TArray<FTransform> HeadTransforms;
 
 	/**
+	 * How each head was posed as last shown.
+	 */
+	TArray<Perihelion::RigLights::FHeadPose> HeadPoses;
+
+	/**
 	 * The image each head's beam carried in the last frame.
 	 */
 	TArray<Perihelion::RigLights::FShownImage> HeadImages;
@@ -289,9 +305,9 @@ private:
 	TArray<int32> ProjectedTiles;
 
 	/**
-	 * Whether the rig has logged that its images outgrew the atlas, which it does once.
+	 * Whether heads went without the image they asked for in the last frame.
 	 */
-	bool bSaidFull = false;
+	bool bHasPlainHeads = false;
 
 	/**
 	 * Whether the rig has logged that the engine's light function atlas has too few slots, which it does once.

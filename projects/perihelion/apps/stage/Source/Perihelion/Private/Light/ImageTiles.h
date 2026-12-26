@@ -9,7 +9,12 @@ namespace Perihelion
 	/**
 	 * Which tile of the images' atlas each head shows (`FixtureOptics`). A tile holds one image and the blur its light
 	 * function lands it with, so heads with one image share a tile where their blurs look alike (`FPoolBlur::IsLike`),
-	 * blurred as the first of them. A tile is drawn again only where it takes another image: a focus pull or a frost
+	 * blurred as the first of them.
+	 *
+	 * The heads ask, and `Share` then gives the tiles out over all of them at once: a tile for each image first and for
+	 * its other blurs from what is left, where a blur without a tile of its own shows as the nearest that has one. So a
+	 * head goes without only where the rig asks for more different images than there are tiles, never for a blur's sake
+	 * nor for its place in the order. A tile is drawn again only where it takes another image: a focus pull or a frost
 	 * sets the blur alone. An image stays in its tile after the last head lets it go, until the tile is needed. It
 	 * allocates once, when it is made.
 	 */
@@ -22,16 +27,29 @@ namespace Perihelion
 		FImageTiles();
 
 		/**
-		 * Gives a head the tile its image and blur take, and says which: the one it has where that still shows them.
-		 * Where every tile is in use, a head whose image is among them shows it as blurred as the heads that have it,
-		 * and any other gets none (`INDEX_NONE`).
+		 * Asks for a head's image and blur, from the next `Share` until it asks for another or lets go.
 		 */
-		int32 Take(int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur);
+		void Ask(int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur);
 
 		/**
-		 * Takes a head's tile from it, if it has one.
+		 * Takes back what a head asked for: the next `Share` leaves it without a tile.
 		 */
 		void Release(int32 Head);
+
+		/**
+		 * Gives the heads that ask their tiles, each the one it has wherever that still shows its image.
+		 */
+		void Share();
+
+		/**
+		 * The tile a head shows since the last `Share`; `INDEX_NONE` for one that did not ask or went without.
+		 */
+		int32 TileOf(int32 Head) const;
+
+		/**
+		 * How many heads asked for an image and went without at the last `Share`.
+		 */
+		int32 Without() const;
 
 		/**
 		 * How many tiles a head shows: as many light functions as the lights project.
@@ -65,63 +83,55 @@ namespace Perihelion
 
 	private:
 		/**
-		 * How well a tile suits a head's image, the best first: what it costs to show the image from it.
-		 */
-		enum class ESuits : uint8
-		{
-			/**
-			 * Other heads show the image, blurred alike: nothing is set.
-			 */
-			AsItIs,
-			/**
-			 * The head's own holds the image and no other shows it: its blur is set, so a focus pull stays where it is.
-			 */
-			OwnReblurred,
-			/**
-			 * Another holds the image and no head shows it: its blur is set.
-			 */
-			Reblurred,
-			/**
-			 * The head's own, which no other shows: the image is drawn into it.
-			 */
-			OwnRedrawn,
-			/**
-			 * No head shows it and it keeps no image another head may come back to: the image is drawn into it.
-			 */
-			Empty,
-			/**
-			 * No head shows it, but it keeps an image: the image asked for is drawn over that one.
-			 */
-			Redrawn,
-			/**
-			 * Other heads show the image, blurred otherwise.
-			 */
-			AsOthersHaveIt,
-			/**
-			 * Other heads show another image in it.
-			 */
-			Not
-		};
-
-		/**
-		 * What a head asks a tile for, for as long as the call that asks lasts.
+		 * An image: a head's, or the one drawn in a tile.
 		 */
 		struct FImage
 		{
 			/**
-			 * Its image, as the image material's parameters.
+			 * Whether the two are the same image.
 			 */
-			const FixtureOptics::FImageVectors& Vectors;
+			bool IsSame(const FImage& Other) const;
 
 			/**
-			 * The image's checksum, which tells most other images apart without comparing them.
+			 * The image material's parameters.
+			 */
+			FixtureOptics::FImageVectors Vectors = FixtureOptics::FImageVectors(InPlace, FLinearColor::Transparent);
+
+			/**
+			 * Their checksum, which tells most other images apart without comparing them.
 			 */
 			uint32 Key = 0;
+		};
+
+		/**
+		 * What a head asks for, and what it got.
+		 */
+		struct FHead
+		{
+			/**
+			 * Its image.
+			 */
+			FImage Image;
 
 			/**
 			 * How its pool blurs the image.
 			 */
-			const FixtureOptics::FPoolBlur& Blur;
+			FixtureOptics::FPoolBlur Blur;
+
+			/**
+			 * Whether it asks for them.
+			 */
+			bool bIsAsking = false;
+
+			/**
+			 * The tile it shows, `INDEX_NONE` for none.
+			 */
+			int32 Tile = INDEX_NONE;
+
+			/**
+			 * The tile it showed before the last `Share`.
+			 */
+			int32 LastTile = INDEX_NONE;
 		};
 
 		/**
@@ -130,24 +140,14 @@ namespace Perihelion
 		struct FTile
 		{
 			/**
-			 * Whether the image drawn in it is the one asked for.
+			 * Whether the image drawn in it is the one a head asks for.
 			 */
-			bool Holds(const FImage& Image) const;
+			bool Holds(const FHead& Head) const;
 
 			/**
-			 * How well it suits the image, for the head that had it last or another.
+			 * The image drawn in it; none before the first.
 			 */
-			ESuits Suits(const FImage& Image, bool bIsOwn) const;
-
-			/**
-			 * The image drawn in it, as the image material's parameters.
-			 */
-			FixtureOptics::FImageVectors Vectors = FixtureOptics::FImageVectors(InPlace, FLinearColor::Transparent);
-
-			/**
-			 * That image's checksum.
-			 */
-			uint32 Key = 0;
+			TOptional<FImage> Image;
 
 			/**
 			 * The blur its light function is set to.
@@ -155,21 +155,28 @@ namespace Perihelion
 			FixtureOptics::FPoolBlur Blur;
 
 			/**
-			 * How many heads show it.
+			 * Whether a head shows it.
 			 */
-			int32 Users = 0;
-
-			/**
-			 * Whether an image was ever drawn in it.
-			 */
-			bool bIsHeld = false;
+			bool bIsShown = false;
 		};
 
 		/**
-		 * The tile that suits an image best for a head whose tile was `Own` (`INDEX_NONE` for none); none where every
-		 * tile shows another.
+		 * The shown tile that holds a head's image with a blur like its own, the head's last before any other, or else
+		 * with the nearest; none where no head shows the image.
 		 */
-		int32 BestFor(const FImage& Image, int32 Own) const;
+		int32 NearestTo(const FHead& Head) const;
+
+		/**
+		 * The tile a head's image costs least in among those no head shows: one that holds the image, the head's last,
+		 * one never drawn in, or any; none where all are shown.
+		 */
+		int32 FreeFor(const FHead& Head) const;
+
+		/**
+		 * Has a head be the first to show a tile, which takes its image and its blur to the last bit, so the focus pull
+		 * of a head by itself runs without steps.
+		 */
+		void Lead(FHead& Head, int32 Index);
 
 		/**
 		 * The atlas's tiles, row by row from its first corner.
@@ -177,9 +184,14 @@ namespace Perihelion
 		TArray<FTile> Tiles;
 
 		/**
-		 * Each head's tile, `INDEX_NONE` for none.
+		 * What each head asks for and shows.
 		 */
-		TArray<int32> HeadTiles;
+		TArray<FHead> Heads;
+
+		/**
+		 * Whether a head asked for something else since the last `Share`.
+		 */
+		bool bIsStale = false;
 
 		/**
 		 * Which tiles took another image since the last `Settle`.

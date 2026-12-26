@@ -454,6 +454,12 @@ namespace Perihelion::FixtureOptics
 		PERIHELION_API bool IsLike(const FPoolBlur& Other) const;
 
 		/**
+		 * How far two blurs are apart, shares of the field's radius: which of several an image is best shown with where
+		 * none is like its own.
+		 */
+		float Apart(const FPoolBlur& Other) const;
+
+		/**
 		 * Whether two blurs are the same, value for value, so the light function's parameter need not be set again.
 		 */
 		bool operator==(const FPoolBlur& Other) const = default;

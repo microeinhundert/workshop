@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { ColourPreset } from '#src/shared/model/colour-preset.ts';
-import { Degrees, FlashCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { Degrees, FlashCount, HeadCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { ScreenPreset } from '#src/shared/model/screen-preset.ts';
@@ -13,8 +13,9 @@ import { StageView } from '#src/shared/model/stage-view.ts';
  * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
  * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
  * values come from, overall and per channel; the colour and screen presets; what is programmed on the LED panels and
- * whether their light is held back; the limit on flicker, how many flashes it has left out and whether it will leave
- * out more; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
+ * whether their light is held back; how many heads go without the image they were asked for; the limit on flicker, how
+ * many flashes it has left out and whether it will leave out more; and what the viewer chose about the flashes, with
+ * whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -43,6 +44,9 @@ export const StageState = Schema.Struct({
   }),
   flashForecast: FlashForecast.annotate({
     description: 'Whether the limit on flicker leaves out a flash of the whole room in the five seconds after the last command that can change its light, as if nothing else came.',
+  }),
+  headsWithoutImage: HeadCount.annotate({
+    description: 'How many lit heads stood as plain discs in the last frame, because the rig was asked for more than 64 different images at once. A command shows in it one frame later.',
   }),
   isFlashWarningGiven: Schema.Boolean.annotate({
     description: 'Whether the viewer has been warned of the flashes. Until then every flash is softened, whatever the viewer chose. A run with no viewer to warn, such as a capture, reports `true` from its start.',

@@ -304,6 +304,24 @@ void FFixtureOpticsSpec::Define()
 			TestEqual(TEXT("A paddle half in frosts half the light"), Image(State).FrostShare, 0.5, 1e-9);
 		});
 
+		It(TEXT("throw few images over the whole zoom under a frost, each field holding all the light with little margin"), [this]() {
+			FFixtureState State;
+			State.RotatingGobo = 3;
+			State.HeavyFrost = 1.0;
+			TSet<float> Fields;
+
+			for (double Zoom = 8.0; Zoom <= 30.0; Zoom += 0.1)
+			{
+				State.Zoom = Zoom;
+				const FHeadImage Frosted = Image(State);
+				const double Reach = Frosted.IrisRadius + 2.5 * Frosted.FrostBlur;
+				TestTrue(FString::Printf(TEXT("At %.1f degrees, a field of %.3f for a light that reaches %.3f"), Zoom, Frosted.FieldRadius, Reach), Frosted.FieldRadius > Reach && Frosted.FieldRadius < 1.12 * Reach);
+				Fields.Add(ImageVectors(Frosted)[0].R);
+			}
+
+			TestTrue(FString::Printf(TEXT("%d images over 220 zooms"), Fields.Num()), Fields.Num() < 10);
+		});
+
 		It(TEXT("blur the image by the lens's defocus, nothing at the focus"), [this]() {
 			TestEqual(TEXT("At the focus"), DefocusDegrees(20.0, 20.0, Profile), 0.0, 1e-9);
 			// The 180 mm lens's radius times the difference of the reciprocal distances.

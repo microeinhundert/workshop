@@ -196,6 +196,13 @@ struct PERIHELION_API FPerihelionStageState
 	bool bAreScreensHeldBack = false;
 
 	/**
+	 * How many lit heads drew a plain disc in the last frame for want of an image: the rig was asked for more different
+	 * images at once than it can show (`FixtureOptics::ImageCount`). A command shows in it a frame later.
+	 */
+	UPROPERTY()
+	int32 HeadsWithoutImage = 0;
+
+	/**
 	 * Whether two states report the same, field for field.
 	 */
 	bool operator==(const FPerihelionStageState& Other) const = default;

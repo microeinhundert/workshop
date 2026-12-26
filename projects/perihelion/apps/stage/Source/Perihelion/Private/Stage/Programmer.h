@@ -39,9 +39,10 @@ namespace Perihelion
 		void Program(const FPerihelionShowParameters& Command);
 
 		/**
-		 * Holds the channels a command sets on the heads it names.
+		 * Holds the channels a command given at a beat of the show sets on the heads it names. A head whose light it is
+		 * the first to hold keeps the gobo it has in at that beat (`FHeldHead`).
 		 */
-		void Program(const FPerihelionFixtures& Command);
+		void Program(const FPerihelionFixtures& Command, double Beat);
 
 		/**
 		 * Holds the fields a command sets on the rails and flown battens it names.
@@ -141,7 +142,8 @@ namespace Perihelion
 		/**
 		 * The rig's frame for a show state that `StateAt` gave, with the held trusses and lasers over playback's and
 		 * the heads and the screens as playback has them: a head on a held truss hangs and aims from the truss as held,
-		 * and a held projector's beams follow its held look. Held strobes flash and held pixel lines run on the
+		 * a head whose gobo wheel waits (`FHeldHead`) shows playback behind the gobo it waits with, and a held
+		 * projector's beams follow its held look. Held strobes flash and held pixel lines run on the
 		 * devices' clock, seconds; playback's play out a flash and run on while the show stands, for as long as it has
 		 * stood, seconds. The light of the screens is not in it yet: `LayHeadsAndScreens` measures it.
 		 */

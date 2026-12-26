@@ -12,7 +12,7 @@ export { ChannelColour } from '#src/shared/model/channel-value.ts';
 
 export { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, PresetName } from '#src/shared/model/colour-preset.ts';
 
-export { ConfettiPieces, Degrees, FlashCount, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+export { ConfettiPieces, Degrees, FlashCount, HeadCount, JetMask, Level, PitchDegrees, TrussHeight, TrussTiltDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
 
 export { FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixture-groups.ts';
 

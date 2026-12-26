@@ -262,6 +262,12 @@ namespace Perihelion
 		double BeatNow() const;
 
 		/**
+		 * The show's moment at the start of the mechanics' current step, seconds, where a step takes its targets: the
+		 * show's own step nearest it while the show moves, and the transport's moment otherwise.
+		 */
+		double StepSeconds() const;
+
+		/**
 		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment of the show
 		 * and of the devices' clock, seconds: what playback and the programmer ask of them.
 		 */

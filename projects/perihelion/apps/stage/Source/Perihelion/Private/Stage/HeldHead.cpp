@@ -159,6 +159,23 @@ namespace Perihelion
 		}
 	}
 
+	void FHeldHead::KeepGobo(const int32 Shown)
+	{
+		const bool bIsLightHeld = ShutterMode || Algo::AnyOf(LightPlaces, [this](const int32 Place) {
+			return Numbers[Place].IsHeld();
+		});
+
+		if (bIsLightHeld && !KeptGobo)
+		{
+			KeptGobo = Shown;
+		}
+	}
+
+	TOptional<int32> FHeldHead::WaitingGobo() const
+	{
+		return RotatingGobo.IsHeld() ? TOptional<int32>() : KeptGobo;
+	}
+
 	void FHeldHead::Harden(FHardenedPhasers& Phasers)
 	{
 		Color.Harden(Phasers);

@@ -221,6 +221,8 @@ const READING_ORDER: readonly string[] = [
   'MostFlashesInFiveSeconds',
   'FlashesHeldBack',
   'bAreScreensHeldBack',
+  // What the heads were asked for and cannot show.
+  'HeadsWithoutImage',
   // The viewer's choice, and the warning before it.
   'bAreSoftened',
   'bIsWarningGiven',

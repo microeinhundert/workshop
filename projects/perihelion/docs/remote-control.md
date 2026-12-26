@@ -60,6 +60,8 @@ The programmer lays itself over the show model in two steps. The show's state (`
 
 The programmer keeps what was asked, a preset's name, a place in a spread or a phaser, and never the number it came to: `HeldHead.h` and `HeldLaser.h` hold a line for each channel of each head and projector, and every frame evaluates them with that frame's presets and beat (`DeskMoment.h`). So a line changes with what it refers to, and a frame is a pure function of the lines and the moment. The last command that names a channel of a head replaces its line.
 
+One channel that no command named may stay behind playback: the rotating gobo wheel of a head whose light is held (`Dimmer`, `Shutter`, `ShutterMode` or `StrobeRate`). The show changes that wheel under its own dark cues, and under a held light the slots between would pass through the beam as dark frames. So the wheel waits at the slot the show had in it when the light was first held, and the head shows that slot as the show would, its turn, gain and least zoom with it and the show's prism out (`HeldHead.h`, `Score/Wheels.h`), until `RotatingGobo` is programmed or the Fixtures are released. No other wheel waits: the show never turns the colour wheel or the static gobos, and its prism swings in on an arm that takes no light.
+
 Every command struct mirrors a type of the show model (`Source/Perihelion/Public/ShowFrame.h`) field for field, by the same names: `FPerihelionShowParameters` mirrors `FShowState`, `FPerihelionFixtureParameters` `FFixtureState`, `FPerihelionTrussParameters` `FTrussState`, `FPerihelionLaserParameters` `FLaserState`, `FPerihelionStrobeParameters` `FStrobeState` and `FPerihelionPixelLineParameters` `FPixelTubeState`, and each enum the model's of the same name. The build fails when the two part (`Source/Perihelion/Private/Stage/Mirrors.cpp`).
 
 ## What the stage does with a command
@@ -207,6 +209,8 @@ The limit makes flashes rarer; this softens them for a viewer sensitive to them,
 ### GetState
 
 `ColorPresets` lists the colour presets as they stand: `Key`, `Accent`, then the stored ones in the order they were first stored. `ScreenPresets` lists the screen presets in that order, and `Screens` the uses the programmer holds, a later one over an earlier. `bAreScreensHeldBack` is true while the stage dims what the panels were asked for: a picture brighter than they are rated for, or a flash the limit leaves out.
+
+`HeadsWithoutImage` counts the lit heads that drew a plain disc in the last frame for want of an image. The rig holds 64 images at once (`FixtureOptics::ImageCount`), one for every difference in gobo, angle, wheel, prism, iris or blade; heads that differ in focus or frost alone share one where the tiles run short, so a blur leaves no head without (`ImageTiles.h`). A client that reads a number above zero asks for fewer different gobos and angles at once: one angle for a group, or a turn all its heads make together. The count is worked out with the frame and not from the picture, so a stage that draws nothing answers it too, and a command shows in it one frame later. The rig also logs a warning each time it runs over.
 
 `Tempo`, `Beat` and `Act` are the programmed clock's where it is programmed, and the transport's otherwise: the tempo is then 128 times the rate.
 

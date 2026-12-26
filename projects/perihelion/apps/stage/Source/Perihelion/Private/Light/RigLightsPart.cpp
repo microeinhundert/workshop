@@ -639,6 +639,7 @@ void UPerihelionRigLightsPart::PrepareCaches()
 	BaseTransforms.Init(FTransform::Identity, FixtureCount);
 	YokeTransforms.Init(FTransform::Identity, FixtureCount);
 	HeadTransforms.Init(FTransform::Identity, FixtureCount);
+	HeadPoses.Init(RigLights::FHeadPose(), FixtureCount);
 	HeadImages.Init(RigLights::FShownImage(), FixtureCount);
 	HeadBeams.Init(RigLights::FHeadBeam(), FixtureCount);
 	Tiles = FImageTiles();
@@ -680,6 +681,7 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	const bool bHadPlumes = bShowedPlumes || bHasPlumes;
 	bShowedPlumes = bHasPlumes;
 	FChanges Changes;
+	TBitArray<TInlineAllocator<FixtureCount / NumBitsPerDWORD + 1>> bHasChanged(false, FixtureCount);
 
 	for (int32 Index = 0; Index < FixtureCount; ++Index)
 	{
@@ -700,16 +702,28 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 		const bool bTurned = !bHasShown || bCarrierMoved || State.Pan != LastStates[Index].Pan || State.Tilt != LastStates[Index].Tilt;
 		LastStates[Index] = State;
 		LastCarriers[Index] = CarrierNow;
-
-		const RigLights::FHeadPose Pose = RigLights::PoseFor(Fixture, State, Carrier);
+		HeadPoses[Index] = RigLights::PoseFor(Fixture, State, Carrier);
+		bHasChanged[Index] = true;
 
 		if (bTurned)
 		{
-			TurnHead(Index, Pose);
+			TurnHead(Index);
 			Widen(Changes.Turned, Index);
 		}
 
-		LightHead(Index, State, Pose, Air, Changes);
+		AskForImage(Index);
+	}
+
+	Tiles.Share();
+	WarnOfPlainHeads();
+
+	for (int32 Index = 0; Index < FixtureCount; ++Index)
+	{
+		// A head that stands as it stood may still have lost its tile to another image, or found one at last.
+		if (bHasChanged[Index] || HeadImages[Index].Tile != Tiles.TileOf(Index))
+		{
+			LightHead(Index, Air, Changes);
+		}
 	}
 
 	bHasShown = true;
@@ -718,8 +732,9 @@ void UPerihelionRigLightsPart::ShowFrame(const Perihelion::FShowFrame& Frame)
 	ShowTiles();
 }
 
-void UPerihelionRigLightsPart::TurnHead(const int32 Head, const Perihelion::RigLights::FHeadPose& Pose)
+void UPerihelionRigLightsPart::TurnHead(const int32 Head)
 {
+	const RigLights::FHeadPose& Pose = HeadPoses[Head];
 	// The light looks down the beam with its z axis on the gate's top, so its light function's image stands as the
 	// head's (`FixtureOptics`); its y axis is the image's right.
 	const FMatrix Axes = FRotationMatrix::MakeFromXZ(StageSpace::Direction(Pose.Beam), StageSpace::Direction(Pose.Top));
@@ -730,32 +745,46 @@ void UPerihelionRigLightsPart::TurnHead(const int32 Head, const Perihelion::RigL
 	Lights[Head]->SetRelativeLocationAndRotation(StageSpace::Position(Pose.Lens), Axes.ToQuat());
 }
 
-int32 UPerihelionRigLightsPart::TakeTile(const int32 Head, const Perihelion::FFixtureState& State, const double Throw, Perihelion::FixtureOptics::FHeadImage& Image)
+void UPerihelionRigLightsPart::AskForImage(const int32 Head)
 {
+	const FFixtureState& State = LastStates[Head];
+	const FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
+
 	if (RigLights::Output(State) < RigLights::DarkOutput || !Image.bIsShaped)
 	{
 		Tiles.Release(Head);
 
-		return INDEX_NONE;
+		return;
 	}
 
-	const int32 Tile = Tiles.Take(Head, FixtureOptics::ImageVectors(Image), FixtureOptics::PoolBlurFor(Image, State, Throw, Personalities::Profile));
-	Image.bIsShaped = Tile != INDEX_NONE;
-
-	if (Tile == INDEX_NONE && !bSaidFull)
-	{
-		UE_LOGFMT(LogPerihelionLight, Error, "The rig shows more than {Count} images at once: the heads past them draw the disc of their gate.", FixtureOptics::ImageCount);
-		bSaidFull = true;
-	}
-
-	return Tile;
+	Tiles.Ask(Head, FixtureOptics::ImageVectors(Image), FixtureOptics::PoolBlurFor(Image, State, RigLights::ThrowFor(HeadPoses[Head]), Personalities::Profile));
 }
 
-void UPerihelionRigLightsPart::LightHead(const int32 Head, const Perihelion::FFixtureState& State, const Perihelion::RigLights::FHeadPose& Pose, const FAir& Air, FChanges& Changes)
+void UPerihelionRigLightsPart::WarnOfPlainHeads()
 {
+	const int32 Plain = Tiles.Without();
+
+	if (Plain > 0 && !bHasPlainHeads)
+	{
+		UE_LOGFMT(LogPerihelionLight, Warning, "The heads are asked for more than {Count} different images at once: {Plain} of them draw a plain disc. Fewer different gobos, angles and prisms at once give every head its own.", FixtureOptics::ImageCount, Plain);
+	}
+
+	bHasPlainHeads = Plain > 0;
+}
+
+int32 UPerihelionRigLightsPart::HeadsWithoutImage() const
+{
+	return Tiles.Without();
+}
+
+void UPerihelionRigLightsPart::LightHead(const int32 Head, const FAir& Air, FChanges& Changes)
+{
+	const FFixtureState& State = LastStates[Head];
+	const RigLights::FHeadPose& Pose = HeadPoses[Head];
 	const double Throw = RigLights::ThrowFor(Pose);
+	const int32 Tile = Tiles.TileOf(Head);
 	FixtureOptics::FHeadImage Image = FixtureOptics::ImageFor(State, Personalities::Profile);
-	const int32 Tile = TakeTile(Head, State, Throw, Image);
+	Image.bIsShaped = Tile != INDEX_NONE;
 	const RigLights::FHeadLight Light = RigLights::LightFor(State, Image, Throw);
 	RigLights::FHeadBeam& Beam = HeadBeams[Head];
 	Beam = Light.bIsLit ? RigLights::BeamFor(Pose, Light, Throw) : RigLights::FHeadBeam();

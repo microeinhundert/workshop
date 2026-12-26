@@ -128,6 +128,8 @@ For every second head, a gradient or two mirrored halves you need no list of hea
 ## What goes wrong
 
 - **The head stays dark.** The Shutter may be closed or the Dimmer at 0 in the Show. Set `"Shutter": {"Values": [1]}` and `Dimmer` yourself.
+- **The gobo stays while the Show changes it on other heads.** You hold the head's Dimmer or Shutter, so it keeps the gobo it had. Send `RotatingGobo` with the one you want, 0 for none.
+- **Some heads throw a plain disc instead of their gobo.** The heads show 64 different images at once. Heads share one when their gobos, angles, prisms and blades are the same, and each difference makes another. `HeadsWithoutImage` in the [state](/docs/remote-control/state) counts the heads that go without. Give them fewer gobos, or turn the heads of a group together.
 - **The request answers 403 and names `Index`.** The group has fewer heads than you counted. The message says how many.
 - **The request answers 403 and says "is a number, not an object".** You wrote `"Dimmer": 1`. Write `"Dimmer": {"Values": [1]}`: a channel takes [several values](/docs/lights/selection-rules) or [a phaser](/docs/lights/phasers) as well.
 

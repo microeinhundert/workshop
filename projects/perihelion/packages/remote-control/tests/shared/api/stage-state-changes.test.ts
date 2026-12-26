@@ -91,6 +91,7 @@ layer(NodeServices.layer, {
         fixturesSource: 'playback',
         flashesHeldBack: 2,
         flashForecast: 'none-held-back',
+        headsWithoutImage: 0,
         isFlashWarningGiven: true,
         isPlaying: false,
         lasersSource: 'playback',

@@ -10,120 +10,214 @@ namespace Perihelion
 	FImageTiles::FImageTiles()
 	{
 		Tiles.SetNum(FixtureOptics::ImageCount);
-		HeadTiles.Init(INDEX_NONE, FixtureCount);
+		Heads.SetNum(FixtureCount);
 		bRedrawn.Init(false, FixtureOptics::ImageCount);
 		bReblurred.Init(false, FixtureOptics::ImageCount);
 	}
 
-	bool FImageTiles::FTile::Holds(const FImage& Image) const
+	bool FImageTiles::FImage::IsSame(const FImage& Other) const
 	{
-		return bIsHeld && Key == Image.Key && FMemory::Memcmp(Vectors.GetData(), Image.Vectors.GetData(), sizeof(Vectors)) == 0;
+		return Key == Other.Key && FMemory::Memcmp(Vectors.GetData(), Other.Vectors.GetData(), sizeof(Vectors)) == 0;
 	}
 
-	FImageTiles::ESuits FImageTiles::FTile::Suits(const FImage& Image, const bool bIsOwn) const
+	bool FImageTiles::FTile::Holds(const FHead& Head) const
 	{
-		const bool bIsShown = Users > 0;
-
-		if (Holds(Image))
-		{
-			if (bIsShown)
-			{
-				return Blur.IsLike(Image.Blur) ? ESuits::AsItIs : ESuits::AsOthersHaveIt;
-			}
-
-			return bIsOwn ? ESuits::OwnReblurred : ESuits::Reblurred;
-		}
-
-		if (bIsShown)
-		{
-			return ESuits::Not;
-		}
-
-		if (bIsOwn)
-		{
-			return ESuits::OwnRedrawn;
-		}
-
-		return bIsHeld ? ESuits::Redrawn : ESuits::Empty;
+		return Image && Image->IsSame(Head.Image);
 	}
 
-	int32 FImageTiles::BestFor(const FImage& Image, const int32 Own) const
+	void FImageTiles::Ask(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur)
 	{
-		// The head's own tile stays its own while others show it alike.
-		if (Own != INDEX_NONE && Tiles[Own].Suits(Image, true) == ESuits::AsItIs)
+		FHead& Asking = Heads[Head];
+		const FImage Image{.Vectors = Vectors, .Key = FCrc::MemCrc32(Vectors.GetData(), sizeof(Vectors))};
+
+		if (!Asking.bIsAsking || !Asking.Image.IsSame(Image) || Asking.Blur != Blur)
 		{
-			return Own;
+			Asking.bIsAsking = true;
+			Asking.Image = Image;
+			Asking.Blur = Blur;
+			bIsStale = true;
 		}
-
-		int32 Best = INDEX_NONE;
-		ESuits How = ESuits::Not;
-
-		for (int32 Index = 0; Index < Tiles.Num() && How != ESuits::AsItIs; ++Index)
-		{
-			if (const ESuits Suit = Tiles[Index].Suits(Image, Index == Own); Suit < How)
-			{
-				Best = Index;
-				How = Suit;
-			}
-		}
-
-		return Best;
-	}
-
-	int32 FImageTiles::Take(const int32 Head, const FixtureOptics::FImageVectors& Vectors, const FixtureOptics::FPoolBlur& Blur)
-	{
-		const FImage Image{.Vectors = Vectors, .Key = FCrc::MemCrc32(Vectors.GetData(), sizeof(Vectors)), .Blur = Blur};
-		const int32 Own = HeadTiles[Head];
-		Release(Head);
-		const int32 Best = BestFor(Image, Own);
-
-		if (Best == INDEX_NONE)
-		{
-			return INDEX_NONE;
-		}
-
-		FTile& Taken = Tiles[Best];
-
-		if (!Taken.Holds(Image))
-		{
-			Taken.Vectors = Vectors;
-			Taken.Key = Image.Key;
-			Taken.bIsHeld = true;
-			bRedrawn[Best] = true;
-		}
-
-		// Alone in its tile, a head sets the blur to the last bit, so its focus pull runs without steps.
-
-		if (Taken.Users == 0 && Taken.Blur != Blur)
-		{
-			Taken.Blur = Blur;
-			bReblurred[Best] = true;
-		}
-
-		++Taken.Users;
-		HeadTiles[Head] = Best;
-		return Best;
 	}
 
 	void FImageTiles::Release(const int32 Head)
 	{
-		if (HeadTiles[Head] != INDEX_NONE)
+		bIsStale |= Heads[Head].bIsAsking;
+		Heads[Head].bIsAsking = false;
+	}
+
+	void FImageTiles::Share()
+	{
+		if (!bIsStale)
 		{
-			--Tiles[HeadTiles[Head]].Users;
-			HeadTiles[Head] = INDEX_NONE;
+			return;
 		}
+
+		bIsStale = false;
+
+		for (FTile& Tile : Tiles)
+		{
+			Tile.bIsShown = false;
+		}
+
+		for (FHead& Head : Heads)
+		{
+			Head.LastTile = Head.Tile;
+			Head.Tile = INDEX_NONE;
+		}
+
+		// The images that stand in a tile stay there, before any other may take it.
+		for (FHead& Head : Heads)
+		{
+			if (Head.bIsAsking && Head.LastTile != INDEX_NONE && Tiles[Head.LastTile].Holds(Head) && NearestTo(Head) == INDEX_NONE)
+			{
+				Lead(Head, Head.LastTile);
+			}
+		}
+
+		for (FHead& Head : Heads)
+		{
+			if (const int32 Free = Head.bIsAsking && NearestTo(Head) == INDEX_NONE ? FreeFor(Head) : INDEX_NONE; Free != INDEX_NONE)
+			{
+				Lead(Head, Free);
+			}
+		}
+
+		// Every image that finds a tile has one now, so the blurs take no image's.
+		for (FHead& Head : Heads)
+		{
+			if (!Head.bIsAsking || Head.Tile != INDEX_NONE)
+			{
+				continue;
+			}
+
+			const int32 Nearest = NearestTo(Head);
+
+			if (const int32 Free = Nearest != INDEX_NONE && !Tiles[Nearest].Blur.IsLike(Head.Blur) ? FreeFor(Head) : INDEX_NONE; Free != INDEX_NONE)
+			{
+				Lead(Head, Free);
+			}
+			else
+			{
+				Head.Tile = Nearest;
+			}
+		}
+	}
+
+	int32 FImageTiles::NearestTo(const FHead& Head) const
+	{
+		if (Head.LastTile != INDEX_NONE)
+		{
+			// The tile it has stays its own while others show it alike.
+			if (const FTile& Last = Tiles[Head.LastTile]; Last.bIsShown && Last.Holds(Head) && Last.Blur.IsLike(Head.Blur))
+			{
+				return Head.LastTile;
+			}
+		}
+
+		int32 Nearest = INDEX_NONE;
+		float Least = TNumericLimits<float>::Max();
+
+		for (int32 Index = 0; Index < Tiles.Num(); ++Index)
+		{
+			const FTile& Tile = Tiles[Index];
+
+			if (!Tile.bIsShown || !Tile.Holds(Head))
+			{
+				continue;
+			}
+
+			if (Tile.Blur.IsLike(Head.Blur))
+			{
+				return Index;
+			}
+
+			if (const float Apart = Tile.Blur.Apart(Head.Blur); Apart < Least)
+			{
+				Nearest = Index;
+				Least = Apart;
+			}
+		}
+
+		return Nearest;
+	}
+
+	int32 FImageTiles::FreeFor(const FHead& Head) const
+	{
+		const int32 Last = Head.LastTile != INDEX_NONE && !Tiles[Head.LastTile].bIsShown ? Head.LastTile : INDEX_NONE;
+
+		if (Last != INDEX_NONE && Tiles[Last].Holds(Head))
+		{
+			return Last;
+		}
+
+		if (const int32 Holding = Tiles.IndexOfByPredicate([&Head](const FTile& Tile) {
+				return !Tile.bIsShown && Tile.Holds(Head);
+			});
+			Holding != INDEX_NONE)
+		{
+			return Holding;
+		}
+
+		if (Last != INDEX_NONE)
+		{
+			return Last;
+		}
+
+		if (const int32 Empty = Tiles.IndexOfByPredicate([](const FTile& Tile) {
+				return !Tile.Image;
+			});
+			Empty != INDEX_NONE)
+		{
+			return Empty;
+		}
+
+		return Tiles.IndexOfByPredicate([](const FTile& Tile) {
+			return !Tile.bIsShown;
+		});
+	}
+
+	void FImageTiles::Lead(FHead& Head, const int32 Index)
+	{
+		FTile& Tile = Tiles[Index];
+
+		if (!Tile.Holds(Head))
+		{
+			Tile.Image = Head.Image;
+			bRedrawn[Index] = true;
+		}
+
+		if (Tile.Blur != Head.Blur)
+		{
+			Tile.Blur = Head.Blur;
+			bReblurred[Index] = true;
+		}
+
+		Tile.bIsShown = true;
+		Head.Tile = Index;
+	}
+
+	int32 FImageTiles::TileOf(const int32 Head) const
+	{
+		return Heads[Head].Tile;
+	}
+
+	int32 FImageTiles::Without() const
+	{
+		return static_cast<int32>(Algo::CountIf(Heads, [](const FHead& Head) {
+			return Head.bIsAsking && Head.Tile == INDEX_NONE;
+		}));
 	}
 
 	int32 FImageTiles::InUse() const
 	{
 		return static_cast<int32>(Algo::CountIf(Tiles, [](const FTile& Tile) {
-			return Tile.Users > 0;
+			return Tile.bIsShown;
 		}));
 	}
 
 	const FixtureOptics::FImageVectors& FImageTiles::VectorsOf(const int32 Tile) const
 	{
-		return Tiles[Tile].Vectors;
+		return Tiles[Tile].Image->Vectors;
 	}
 
 	const FixtureOptics::FPoolBlur& FImageTiles::BlurOf(const int32 Tile) const
