@@ -1,0 +1,233 @@
+@import 'tailwindcss' source('..');
+
+@theme {
+  --font-sans: system-ui, sans-serif;
+
+  /* The three sizes of the Launcher's words. */
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+
+  /* The dark of the Hall and the light of the Stage, as the picture has them. */
+  --color-hall: oklch(14% 0.012 350);
+  --color-light: oklch(98% 0.004 350);
+  --color-quiet: oklch(82% 0.014 350);
+  --color-glow: oklch(74% 0.19 358);
+
+  --ease-lights: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Registered, so the lights ease from one amount to the next. */
+@property --lit {
+  inherits: false;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    @apply bg-hall text-light font-sans font-medium antialiased;
+  }
+
+  body {
+    cursor: default;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-light);
+    outline-offset: 3px;
+  }
+
+  /* The title takes the focus so that a screen reader reads it, not to be worked. */
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* The window is moved by the top of the picture. */
+  main::before {
+    -webkit-app-region: drag;
+    block-size: 3rem;
+    content: '';
+    inset: 0 0 auto;
+    position: absolute;
+  }
+
+  .stage-dark,
+  .stage-lit {
+    @apply absolute inset-0 size-full object-cover;
+    object-position: 50% 30%;
+  }
+
+  .stage-dark {
+    filter: grayscale(0.75) brightness(0.42);
+  }
+
+  /* Lit from the middle out to both wings, with a soft edge that has left the window once all of it is lit. */
+  .stage-lit {
+    --edge: 14%;
+    --lit: attr(data-lit type(<number>), 0);
+    --reach: calc(var(--lit) * (50% + var(--edge)));
+    --full: max(0%, var(--reach) - var(--edge));
+    mask-image: linear-gradient(90deg, transparent calc(50% - var(--reach)), black calc(50% - var(--full)), black calc(50% + var(--full)), transparent calc(50% + var(--reach)));
+    transition: --lit 900ms var(--ease-lights);
+  }
+
+  /* The words stand on the dark of the crowd, which this deepens without an edge. */
+  .stage-shade {
+    @apply absolute inset-0;
+    background: linear-gradient(to top, var(--color-hall) 12%, oklch(14% 0.012 350 / 0.86) 32%, oklch(14% 0.012 350 / 0) 62%);
+  }
+
+  .panel {
+    @apply absolute inset-x-0 bottom-0 mx-auto flex max-w-5xl flex-col px-10 pb-10;
+    animation: arrive 320ms var(--ease-lights);
+    transition: opacity 320ms ease-out;
+  }
+
+  /* What the page shows may be out of date: said only where that lasts, since the page asks again after a second. */
+  main[data-live='false'] .panel {
+    opacity: 0.6;
+    transition-delay: 2s;
+  }
+
+  .panel-line {
+    @apply mb-4 empty:hidden;
+  }
+
+  .line-words {
+    @apply text-quiet flex justify-between text-sm tabular-nums;
+  }
+
+  .panel-words {
+    @apply text-quiet mt-1 min-h-12 max-w-[42rem] text-pretty;
+  }
+
+  .panel-actions {
+    @apply mt-5 flex min-h-11 flex-wrap content-start gap-3 empty:hidden;
+  }
+
+  .action {
+    @apply flex h-11 min-w-28 items-center justify-center gap-2 rounded-full px-5;
+    transition:
+      background-color 160ms ease-out,
+      opacity 160ms ease-out,
+      scale 160ms var(--ease-lights);
+
+    &:active:not([aria-disabled='true']) {
+      scale: 0.97;
+    }
+
+    &[aria-disabled='true'] {
+      opacity: 0.55;
+    }
+  }
+
+  .action-main {
+    @apply bg-light text-hall;
+
+    &:hover:not([aria-disabled='true']) {
+      background-color: oklch(90% 0.02 350);
+    }
+  }
+
+  .action-other {
+    background-color: oklch(98% 0.004 350 / 0.14);
+
+    &:hover:not([aria-disabled='true']) {
+      background-color: oklch(98% 0.004 350 / 0.24);
+    }
+  }
+
+  progress {
+    @apply my-2.5 block h-1 w-full appearance-none overflow-hidden rounded-full;
+
+    &::-webkit-progress-bar {
+      background-color: oklch(98% 0.004 350 / 0.2);
+    }
+
+    &::-webkit-progress-value {
+      background-color: var(--color-glow);
+      border-radius: 9999px;
+      transition: inline-size 900ms var(--ease-lights);
+    }
+
+    /* Work of unknown length: a light that wanders along the line. */
+    &:indeterminate::-webkit-progress-bar {
+      animation: wander 1.8s ease-in-out infinite alternate;
+      background-image: linear-gradient(90deg, transparent, var(--color-glow), transparent);
+      background-repeat: no-repeat;
+      background-size: 40% 100%;
+    }
+  }
+
+  .timeline {
+    @apply m-0 block h-6 w-full appearance-none bg-transparent;
+    --part: calc(attr(data-part type(<number>), 0) * 100%);
+
+    &::-webkit-slider-runnable-track {
+      @apply h-1 rounded-full;
+      background: linear-gradient(90deg, var(--color-glow) var(--part), oklch(98% 0.004 350 / 0.2) var(--part));
+    }
+
+    &::-webkit-slider-thumb {
+      @apply bg-light -mt-1.5 size-4 appearance-none rounded-full;
+      transition: scale 160ms var(--ease-lights);
+    }
+
+    &:hover::-webkit-slider-thumb,
+    &:active::-webkit-slider-thumb {
+      scale: 1.25;
+    }
+
+    &:focus-visible {
+      border-radius: 9999px;
+    }
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+@keyframes wander {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+
+  .stage-lit,
+  .action,
+  .timeline::-webkit-slider-thumb,
+  progress::-webkit-progress-value {
+    transition: none;
+  }
+
+  /* A line at rest, half bright, still says that work goes on. */
+  progress:indeterminate::-webkit-progress-bar {
+    animation: none;
+    background-color: var(--color-glow);
+    background-image: none;
+    opacity: 0.5;
+  }
+}

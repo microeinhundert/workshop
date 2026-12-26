@@ -1,0 +1,165 @@
+import { Array, ByteSize, Config, Duration, Effect, Function, Layer, Option, Schema, Struct, SubscriptionRef } from 'effect';
+
+import { InstallState } from '#src/features/install/model/install-state.ts';
+import { StageInstall } from '#src/features/install/model/stage-install.ts';
+import { StageVersion } from '#src/features/install/model/stage-release.ts';
+import { StageControl, type Transport } from '#src/features/playback/model/stage-control.ts';
+import { StageRun } from '#src/features/playback/model/stage-run.ts';
+import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
+
+/**
+ * How long the stand-in stays in each state it passes through by itself.
+ */
+const STEP = Duration.millis(400);
+
+/**
+ * The version the stand-in installs.
+ */
+const VERSION = StageVersion.make('1.4.0');
+
+/**
+ * The size of the stand-in's download, in bytes, as large as a packaged Stage.
+ */
+const SIZE = ByteSize.toNumberUnsafe(ByteSize.gibibytes(2));
+
+/**
+ * The parts of the download that have arrived at each step.
+ */
+const ARRIVED = [0, 0.25, 0.5, 0.75, 1];
+
+/**
+ * The one state the stand-in begins in and stays in, for a picture of it; none where it plays its part from the start.
+ */
+const heldSnapshot = Config.option(Config.schema(Schema.fromJsonString(LauncherSnapshot), 'STAND_IN_STATE'));
+
+/**
+ * The states an installation passes through, each for a step.
+ */
+const INSTALLATION: readonly InstallState[] = [
+  InstallState.cases.Checking.make({}),
+  ...Array.map(ARRIVED, (part) => {
+    return InstallState.cases.Downloading.make({
+      received: SIZE * part,
+      size: SIZE,
+    });
+  }),
+  InstallState.cases.Unpacking.make({}),
+  InstallState.cases.Installed.make({
+    version: VERSION,
+  }),
+];
+
+/**
+ * Passes through the states of an installation.
+ */
+const installIn = (state: SubscriptionRef.SubscriptionRef<InstallState>) => {
+  return Effect.forEach(
+    INSTALLATION,
+    (next) => {
+      return SubscriptionRef.set(state, next).pipe(Effect.andThen(Effect.sleep(STEP)));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+};
+
+/**
+ * Makes an installation that downloads nothing, and passes through its states by itself unless one is held.
+ */
+const standInInstall = Effect.gen(function* () {
+  const held = yield* heldSnapshot;
+
+  const state = yield* SubscriptionRef.make<InstallState>(
+    Option.match(held, {
+      onNone: () => {
+        return InstallState.cases.Checking.make({});
+      },
+      onSome: Struct.get('install'),
+    }),
+  );
+
+  const installation = installIn(state);
+
+  if (Option.isNone(held)) {
+    yield* Effect.forkScoped(installation);
+  }
+
+  return StageInstall.of({
+    changes: SubscriptionRef.changes(state),
+    installed: Effect.succeedSome({
+      executable: '/stand-in/Perihelion',
+      version: VERSION,
+    }),
+    retry: installation,
+  });
+});
+
+/**
+ * What goes to a moment of the Show, which only plays once the warning is answered.
+ */
+const goTo = (run: SubscriptionRef.SubscriptionRef<StageRun>) => {
+  return ({ isPlaying, seconds }: Transport) => {
+    return SubscriptionRef.set(
+      run,
+      StageRun.cases.Running.make({
+        isFlashWarningGiven: true,
+        isPlaying,
+        seconds,
+      }),
+    );
+  };
+};
+
+/**
+ * Starts the Stage in a step, up to its warning.
+ */
+const startIn = Effect.fnUntraced(function* (run: SubscriptionRef.SubscriptionRef<StageRun>) {
+  yield* SubscriptionRef.set(run, StageRun.cases.Starting.make({}));
+  yield* Effect.sleep(STEP);
+  yield* SubscriptionRef.set(
+    run,
+    StageRun.cases.Running.make({
+      isFlashWarningGiven: false,
+      isPlaying: false,
+      seconds: 0,
+    }),
+  );
+});
+
+/**
+ * Makes a Stage that is not there: it starts after a step, warns, and holds what it is told.
+ */
+const standInStage = Effect.gen(function* () {
+  const held = yield* heldSnapshot;
+
+  const run = yield* SubscriptionRef.make<StageRun>(
+    Option.match(held, {
+      onNone: () => {
+        return StageRun.cases.Stopped.make({});
+      },
+      onSome: Struct.get('run'),
+    }),
+  );
+
+  const setTransport = goTo(run);
+
+  const beginning = setTransport({
+    isPlaying: true,
+    seconds: 0,
+  });
+
+  return StageControl.of({
+    answerFlashWarning: Function.constant(beginning),
+    changes: SubscriptionRef.changes(run),
+    setTransport,
+    start: Function.constant(startIn(run)),
+    stop: SubscriptionRef.set(run, StageRun.cases.Stopped.make({})),
+  });
+});
+
+/**
+ * The stand-ins the test build of the Launcher runs with.
+ */
+export const standInServices = Layer.orDie(Layer.merge(Layer.effect(StageInstall, standInInstall), Layer.effect(StageControl, standInStage)));
