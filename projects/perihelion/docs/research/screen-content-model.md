@@ -372,6 +372,20 @@ Cost basis **[estimate]**: this Mac's M2 Max has 30 GPU cores (`system_profiler`
 - **Slate's text** makes multi-channel fields for _glyphs_ only (`SlateSdfGenerator.h`). `UCanvas` draws lines and triangles into a render target (`Canvas.h:544,635`); it has no paths and no fill rule. Niagara has nothing for paths.
 - **`FFastXml`** (module `XmlParser`, runtime) calls back per element and attribute with the **line number**, from a string: what a refusal needs.
 
+Neither parser holds against a text nobody vouches for, so the stage reads an SVG with its own (`Source/Perihelion/Private/Svg/`). Both were built from the engine 5.9's sources and run with AddressSanitizer on 26 December 2026:
+
+| Text                                                       | What the engine's parser does with it                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `<!-- a comment that names <defs -->`                      | nanosvg reads past the end of the text (`nsvg__parseDefs`, `nanosvg.h:493`)         |
+| `rgb(1`, 4,000 spaces, `2 3)`                              | nanosvg writes past a buffer on the stack (`nsvg__parseColorRGB`, `nanosvg.h:1353`) |
+| a gradient whose `href` names itself                       | nanosvg never ends                                                                  |
+| `</a>` with nothing open                                   | `FFastXml` follows a null pointer (`ProcessClose`, `FastXml.cpp:267`)               |
+| elements 3,000 deep, or an attribute without quotes        | `FFastXml` ends the program with a `check` (`FastXml.cpp:549` and `:194`)           |
+| a text cut off within an end tag                           | `FFastXml` reads past the end of the text (`FastXml.cpp:306`)                       |
+| a text cut off within a name, or a comment that never ends | `FFastXml` answers that all is well                                                 |
+
+What they read rightly is not all the standard asks for either. nanosvg strokes with one width where a transform stretches a line unevenly, takes `hsl()` and most names of colours for grey, cuts an `id` at 63 characters, keeps 8 dashes at most and fades each shape of a group by itself. `FFastXml` decodes no entities and miscounts the lines after an attribute that spans several.
+
 ### 6.2 The ways to draw it
 
 | Way                                                     | Sharp                                                                                                                                    | Cost                                                                    | Animates                                                                         | Parsed                                         |
@@ -433,7 +447,7 @@ The drawing is a generator and takes the shared set; `Palette`, `Position`, `Sca
 
 - **Before parsing**: at most 256 KB of text, 32 levels deep, 512 elements, no DOCTYPE. The API's other rules hold: a refused drawing changes nothing.
 - **After parsing**: at most 256 painted elements and 16,384 segments; finite numbers only; a `viewBox` or a size is required.
-- **Cost**: the fullest cell decides the worst texel. At most 64 segments and 8 elements in one cell after refining the grid; beyond it the answer names the element that crowds it, with the advice to simplify. The cost goes into the same sum as a program's. All limits are **[judgement]**, to be set by the first measured drawing.
+- **Cost**: the fullest cell decides the worst texel. A texel takes 300 ns on one core of an M2 Max, and for each of its samples 80 ns a part, 12 ns an edge of a surface and 40 ns a segment of a line that its cell holds (fitted over 2,900 cells of six drawings); a picture of a generator takes 283 ns on the median and 960 ns at most. So one bound takes the place of the two counts: the fullest cell costs at most 8 of the 24 pictures of a stack where the drawing is as high as the picture (`SvgCost.h`). Beyond it, after refining the grid, the answer names the element that crowds the cell, with the advice to simplify. How the graphics card weighs the same steps is not measured.
 - **Where**: the stage checks and parses, since it answers with the 403 and must trust no client. The client runs the same list of names in its Schemas for an early answer.
 - **What the picture must pass**: strokes under 1 LED at the drawn scale are widened to 1 LED and dimmed in proportion, so a hairline neither vanishes nor crawls.
 - **Same drawing, parameters, clock, same picture**: yes by construction; no last frame anywhere.
@@ -471,7 +485,6 @@ The drawing is a generator and takes the shared set; `Palette`, `Position`, `Sca
 - **TouchDesigner** has no built-in notion of a stored variation that its pages here describe beyond custom parameters and the scene component.
 - **Shadertoy**: its help page refused reading; ISF stands for that family.
 - **Slope bounds for antialiasing** (5.5, point 8) and **per-element grids** (6.4) are designs without a prototype.
-- **nanosvg's robustness** against hostile text was not examined; the stage's own pass before it is the guard.
 - The WCAG page cites ITU-R BT.1702; the recommendation itself was not read here, only the stage's own note of it.
 
 [r-clips]: https://resolume.com/support/en/clips

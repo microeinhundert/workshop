@@ -1,0 +1,461 @@
+#include "Svg/SvgGrid.h"
+
+#include "Svg/SvgCost.h"
+#include "Svg/SvgLimits.h"
+#include "Svg/SvgWinding.h"
+
+namespace Perihelion::SvgGrid
+{
+	namespace
+	{
+		using namespace ScreenText;
+
+		/**
+		 * How many cells the grids have over the view box's height, the coarsest first. In any finer one a texel would
+		 * have to look in several cells.
+		 */
+		constexpr int32 Finenesses[] = {32, 48, 64, 96, 128};
+
+		/**
+		 * The most cells a grid has.
+		 */
+		constexpr int32 MostCells = 160 * 1024;
+
+		/**
+		 * The most pieces all cells of a grid find together, near and far: what bounds the time a drawing takes to be
+		 * sorted, whatever its text asks for.
+		 */
+		constexpr int32 MostFound = 2 * 1024 * 1024;
+
+		/**
+		 * How far past its edges a cell holds every segment, in sides of it.
+		 */
+		constexpr double NearShare = 0.25;
+
+		/**
+		 * How many places across and up a cell are tried for one clear of the edges.
+		 */
+		constexpr int32 Tries = 5;
+
+		/**
+		 * A piece of a part in one cell.
+		 */
+		struct FFound
+		{
+			/**
+			 * The cell.
+			 */
+			int32 Cell = 0;
+
+			/**
+			 * The piece, by its place among the part's.
+			 */
+			int32 Piece = 0;
+
+			/**
+			 * Whether every point of the cell may read it, not just one that asks for an edge farther off.
+			 */
+			bool bIsNear = false;
+
+			/**
+			 * How far it is from the cell.
+			 */
+			double Distance = 0.0;
+		};
+
+		/**
+		 * A part in one cell, before the cells are put in order.
+		 */
+		struct FPlaced
+		{
+			/**
+			 * The cell.
+			 */
+			int32 Cell = 0;
+
+			/**
+			 * What the cell gets.
+			 */
+			FStageDrawingEntry Entry{};
+		};
+
+		/**
+		 * How far a point lies outside a square.
+		 */
+		double DistanceTo(const FVector2D& Low, const double Size, const FVector2D& Point)
+		{
+			return FVector2D(FMath::Max3(Low.X - Point.X, 0.0, Point.X - Low.X - Size), FMath::Max3(Low.Y - Point.Y, 0.0, Point.Y - Low.Y - Size)).Size();
+		}
+
+		/**
+		 * How far a segment lies outside a square.
+		 */
+		double DistanceTo(const FVector2D& Low, const double Size, const FVector2D& From, const FVector2D& To)
+		{
+			const FVector2D Corners[] = {Low, Low + FVector2D(Size, 0.0), Low + FVector2D(0.0, Size), Low + FVector2D(Size, Size)};
+			const FVector2D Way = To - From;
+			double Nearest = FMath::Min(DistanceTo(Low, Size, From), DistanceTo(Low, Size, To));
+			int32 OnLeft = 0;
+
+			for (const FVector2D& Corner : Corners)
+			{
+				Nearest = FMath::Min(Nearest, FSvgNearest(Corner, From, To).Distance);
+				OnLeft += LeftOf(Way, Corner - From) > 0.0 ? 1 : 0;
+			}
+
+			// A segment passes through the square where its line parts the corners and it reaches over the square both
+			// ways.
+			const bool bIsParted = OnLeft != 0 && OnLeft != 4;
+			const bool bIsOver = FMath::Max(From.X, To.X) >= Low.X && FMath::Min(From.X, To.X) <= Low.X + Size && FMath::Max(From.Y, To.Y) >= Low.Y && FMath::Min(From.Y, To.Y) <= Low.Y + Size;
+
+			return bIsParted && bIsOver ? 0.0 : Nearest;
+		}
+
+		/**
+		 * A grid of so many cells over the view box's height.
+		 */
+		FSvgRaster RasterOf(const double HalfWidth, const int32 Fineness)
+		{
+			FSvgRaster Raster{.Size = 2.0 / Fineness};
+			Raster.Across = FMath::CeilToInt32(2.0 * (HalfWidth + Reach) / Raster.Size);
+			Raster.Up = FMath::CeilToInt32(2.0 * (1.0 + Reach) / Raster.Size);
+			Raster.Corner = FVector2D(-0.5 * Raster.Across * Raster.Size, -0.5 * Raster.Up * Raster.Size);
+
+			return Raster;
+		}
+
+		/**
+		 * The column or row a place lies in, given in sides of a cell from the grid's edge. One outside the grid gives
+		 * the first beyond it, however far off it is.
+		 */
+		int32 CellAt(const double Place, const int32 Count)
+		{
+			return FMath::FloorToInt32(FMath::Clamp(Place, -1.0, static_cast<double>(Count)));
+		}
+
+		/**
+		 * The columns of a row that a segment comes within a distance of: the first and the last.
+		 */
+		TPair<int32, int32> ColumnsOf(const FSvgRaster& Raster, const int32 Row, const FVector2D& From, const FVector2D& To, const double Far)
+		{
+			const double Low = Raster.Corner.Y + Row * Raster.Size - Far;
+			const double High = Low + Raster.Size + 2.0 * Far;
+			const double Rise = To.Y - From.Y;
+			// The stretch of the segment that runs within the distance of the row.
+			double Start = 0.0;
+			double End = 1.0;
+
+			if (Rise != 0.0)
+			{
+				const double AtLow = FMath::Clamp((Low - From.Y) / Rise, 0.0, 1.0);
+				const double AtHigh = FMath::Clamp((High - From.Y) / Rise, 0.0, 1.0);
+				Start = FMath::Min(AtLow, AtHigh);
+				End = FMath::Max(AtLow, AtHigh);
+			}
+
+			const double First = FMath::Lerp(From.X, To.X, Start);
+			const double Last = FMath::Lerp(From.X, To.X, End);
+
+			return {FMath::Max(CellAt((FMath::Min(First, Last) - Far - Raster.Corner.X) / Raster.Size, Raster.Across), 0), FMath::Min(CellAt((FMath::Max(First, Last) + Far - Raster.Corner.X) / Raster.Size, Raster.Across), Raster.Across - 1)};
+		}
+
+		/**
+		 * How many steps a piece of a part takes.
+		 */
+		int32 StepsOf(const FSvgPart& Part)
+		{
+			return Part.Part.Kind == StageDrawingStroke ? SvgCost::LineSteps : SvgCost::EdgeSteps;
+		}
+
+		/**
+		 * The cells a part's pieces come near, in the order of the cells, the near pieces of each first.
+		 * Unset as soon as a cell would take more than the limits, of which `StepsIn` is what it takes already, or all
+		 * together find more than `Most`.
+		 */
+		TOptional<TArray<FFound>> FoundOf(const FSvgPart& Part, const FSvgRaster& Raster, TArray<int32> StepsIn, const int32 Most)
+		{
+			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
+			const double Near = NearShare * Raster.Size;
+			const int32 MostSteps = SvgCost::MostIn(Near);
+			TArray<FFound> Found;
+
+			for (int32 Index = 0; Index < Part.Pieces.Num(); ++Index)
+			{
+				const FVector2D From = PointOf(Part.Pieces[Index].Segment.From);
+				const FVector2D To = PointOf(Part.Pieces[Index].Segment.To);
+				// A line is drawn at least a texel wide, which is less than twice as far as a texel sees.
+				const double NearReach = bIsStroke ? Part.Pieces[Index].Reach + 2.0 * Near : Near;
+				const double Far = FMath::Max(NearReach, (bIsStroke ? Part.Wide : 0.0) + Reach);
+				const int32 FirstRow = FMath::Max(CellAt((FMath::Min(From.Y, To.Y) - Far - Raster.Corner.Y) / Raster.Size, Raster.Up), 0);
+				const int32 LastRow = FMath::Min(CellAt((FMath::Max(From.Y, To.Y) + Far - Raster.Corner.Y) / Raster.Size, Raster.Up), Raster.Up - 1);
+
+				for (int32 Row = FirstRow; Row <= LastRow; ++Row)
+				{
+					const auto [FirstColumn, LastColumn] = ColumnsOf(Raster, Row, From, To, Far);
+
+					for (int32 Column = FirstColumn; Column <= LastColumn; ++Column)
+					{
+						const int32 Cell = Row * Raster.Across + Column;
+						const double Distance = DistanceTo(Raster.LowOf(Cell), Raster.Size, From, To);
+
+						if (Distance > Far)
+						{
+							continue;
+						}
+
+						const bool bIsNear = Distance <= NearReach;
+						StepsIn[Cell] += bIsNear ? StepsOf(Part) : 0;
+						Found.Add({.Cell = Cell, .Piece = Index, .bIsNear = bIsNear, .Distance = Distance});
+
+						if (StepsIn[Cell] > MostSteps || Found.Num() > Most)
+						{
+							return {};
+						}
+					}
+				}
+			}
+
+			Found.Sort([](const FFound& First, const FFound& Second) {
+				if (First.Cell != Second.Cell)
+				{
+					return First.Cell < Second.Cell;
+				}
+
+				if (First.bIsNear != Second.bIsNear)
+				{
+					return First.bIsNear;
+				}
+
+				// Those farther off are left out from the farthest on, where there are too many.
+				return First.bIsNear || First.Distance == Second.Distance ? First.Piece < Second.Piece : First.Distance < Second.Distance;
+			});
+
+			return Found;
+		}
+
+		/**
+		 * Gives an entry its reference: the place of its cell that is farthest from the edges, with the winding round
+		 * it. It comes with the winding round the cell's middle.
+		 */
+		void Refer(FStageDrawingEntry& Entry, const FVector2D& Low, const FVector2D& Middle, const double Size, const FSvgPart& Part, const TConstArrayView<FFound> Near)
+		{
+			FVector2D Clearest = Middle;
+			double Most = -1.0;
+
+			for (int32 Try = 0; Try < Tries * Tries && !Near.IsEmpty(); ++Try)
+			{
+				const FVector2D Place = FVector2D(FVector2f(Low + Size / Tries * FVector2D(Try % Tries + 0.5, Try / Tries + 0.5)));
+				double Distance = UE_DOUBLE_BIG_NUMBER;
+
+				for (const FFound& Found : Near)
+				{
+					const FStageDrawingSegment& Segment = Part.Pieces[Found.Piece].Segment;
+					Distance = FMath::Min(Distance, FSvgNearest(Place, PointOf(Segment.From), PointOf(Segment.To)).Distance);
+				}
+
+				if (Distance > Most)
+				{
+					Most = Distance;
+					Clearest = Place;
+				}
+			}
+
+			for (const FFound& Found : Near)
+			{
+				Entry.Winding += TurnBetween(Middle, Clearest, Part.Pieces[Found.Piece]);
+			}
+
+			Entry.Reference = TextOf(Clearest);
+		}
+
+		/**
+		 * What the cells of one grid hold, part after part.
+		 */
+		struct FHeld
+		{
+			/**
+			 * The parts in the cells.
+			 */
+			TArray<FPlaced> Entries;
+
+			/**
+			 * The segments of each, by their places in the drawing.
+			 */
+			TArray<int32> Segments;
+
+			/**
+			 * How many steps each cell takes.
+			 */
+			TArray<int32> StepsIn;
+
+			/**
+			 * How many edges of surfaces it reads for an outline.
+			 */
+			TArray<int32> EdgesIn;
+
+			/**
+			 * How many segments it reads for the glow.
+			 */
+			TArray<int32> SegmentsIn;
+
+			/**
+			 * How many it holds besides, which only an outline and the glow read.
+			 */
+			TArray<int32> FarIn;
+
+			/**
+			 * How many parts each cell has.
+			 */
+			TArray<int32> PartsIn;
+
+			/**
+			 * How many pieces all cells have found.
+			 */
+			int32 Found = 0;
+		};
+
+		/**
+		 * Puts a part into the cells it is seen in. False where one comes to hold more than the limits.
+		 */
+		bool Place(FHeld& Held, const FSvgRaster& Raster, const FSvgPart& Part, const int32 Index, const int32 FirstPiece)
+		{
+			const bool bIsStroke = Part.Part.Kind == StageDrawingStroke;
+			const TOptional<TArray<FFound>> Finds = FoundOf(Part, Raster, Held.StepsIn, MostFound - Held.Found);
+
+			if (!Finds.IsSet())
+			{
+				return false;
+			}
+
+			const TArray<FFound>& Found = Finds.GetValue();
+			Held.Found += Found.Num();
+			const TArray<int32> Windings = bIsStroke ? TArray<int32>() : WindingsOf(Part, Raster);
+			const int32 MostSteps = SvgCost::MostIn(NearShare * Raster.Size);
+			int32 Next = 0;
+
+			for (int32 Cell = 0; Cell < Raster.Count(); ++Cell)
+			{
+				const int32 First = Next;
+				int32 NearCount = 0;
+				double Distance = Reach;
+
+				while (Next < Found.Num() && Found[Next].Cell == Cell)
+				{
+					NearCount += Found[Next].bIsNear ? 1 : 0;
+					Distance = FMath::Min(Distance, Found[Next].Distance);
+					++Next;
+				}
+
+				const int32 Winding = bIsStroke ? 0 : Windings[Cell];
+				const bool bIsWithin = !bIsStroke && IsWithin(Part, Winding);
+				const int32 FarCount = FMath::Min(Next - First - NearCount, SvgLimits::FarSegmentsInCell - Held.FarIn[Cell]);
+
+				if (NearCount + FarCount == 0 && !bIsWithin)
+				{
+					continue;
+				}
+
+				FPlaced Placed{.Cell = Cell, .Entry = {.Part = Index, .FirstSegment = Held.Segments.Num(), .NearCount = NearCount, .ReachCount = NearCount + FarCount, .Winding = Winding, .Distance = static_cast<float>(Distance)}};
+
+				if (!bIsStroke)
+				{
+					Refer(Placed.Entry, Raster.LowOf(Cell), Raster.MiddleOf(Cell), Raster.Size, Part, TConstArrayView<FFound>(Found).Mid(First, NearCount));
+				}
+
+				Held.Entries.Add(Placed);
+
+				for (int32 Place = First; Place < First + NearCount + FarCount; ++Place)
+				{
+					Held.Segments.Add(FirstPiece + Found[Place].Piece);
+				}
+
+				Held.StepsIn[Cell] += StepsOf(Part) * NearCount + (NearCount > 0 || bIsWithin ? SvgCost::PartSteps : 0);
+				Held.EdgesIn[Cell] += bIsStroke ? 0 : NearCount + FarCount;
+				Held.SegmentsIn[Cell] += NearCount + FarCount;
+				Held.FarIn[Cell] += FarCount;
+				++Held.PartsIn[Cell];
+
+				if (Held.StepsIn[Cell] > MostSteps)
+				{
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		/**
+		 * Gives a drawing a grid with what its cells hold, in the order of the cells and in each as it is painted.
+		 */
+		void Take(FSvgDrawing& Drawing, const FSvgRaster& Raster, FHeld&& Held)
+		{
+			Drawing.Cells.Reset(Raster.Count());
+			int32 First = 0;
+
+			for (const int32 Parts : Held.PartsIn)
+			{
+				Drawing.Cells.Add({.FirstEntry = First, .EntryCount = 0});
+				First += Parts;
+			}
+
+			Drawing.Entries.SetNum(Held.Entries.Num());
+
+			for (const FPlaced& Placed : Held.Entries)
+			{
+				FStageDrawingCell& Cell = Drawing.Cells[Placed.Cell];
+				Drawing.Entries[Cell.FirstEntry + Cell.EntryCount] = Placed.Entry;
+				++Cell.EntryCount;
+			}
+
+			Drawing.CellSegments = MoveTemp(Held.Segments);
+			Drawing.Whole.GridCorner = TextOf(Raster.Corner);
+			Drawing.Whole.CellsAcross = Raster.Across;
+			Drawing.Whole.CellsUp = Raster.Up;
+			Drawing.Whole.CellSize = static_cast<float>(Raster.Size);
+			Drawing.Whole.Near = static_cast<float>(NearShare * Raster.Size);
+			Drawing.Whole.Reach = static_cast<float>(Reach);
+			Drawing.Cost = {.Segments = Drawing.Segments.Num(), .StepsInCell = FMath::Max(Held.StepsIn), .EdgesInReach = FMath::Max(Held.EdgesIn), .SegmentsInReach = FMath::Max(Held.SegmentsIn)};
+		}
+	}
+
+	TOptional<int32> Fill(FSvgDrawing& Drawing, const TConstArrayView<FSvgPart> Parts)
+	{
+		int32 TooMuch = 0;
+
+		for (const int32 Fineness : Finenesses)
+		{
+			const FSvgRaster Raster = RasterOf(Drawing.Whole.HalfWidth, Fineness);
+
+			if (Raster.Count() > MostCells)
+			{
+				break;
+			}
+
+			FHeld Held;
+			Held.StepsIn.Init(0, Raster.Count());
+			Held.EdgesIn.Init(0, Raster.Count());
+			Held.SegmentsIn.Init(0, Raster.Count());
+			Held.FarIn.Init(0, Raster.Count());
+			Held.PartsIn.Init(0, Raster.Count());
+			int32 Placed = 0;
+			int32 First = 0;
+
+			while (Placed < Parts.Num() && Place(Held, Raster, Parts[Placed], Placed, First))
+			{
+				First += Parts[Placed].Pieces.Num();
+				++Placed;
+			}
+
+			if (Placed == Parts.Num())
+			{
+				Take(Drawing, Raster, MoveTemp(Held));
+
+				return {};
+			}
+
+			TooMuch = Placed;
+		}
+
+		return TooMuch;
+	}
+}

@@ -1,0 +1,177 @@
+#include "Misc/AutomationTest.h"
+
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgLimits.h"
+#include "Svg/SvgReader.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * What of an SVG's text is taken, and what is refused in which words.
+ */
+BEGIN_DEFINE_SPEC(FSvgReaderSpec, "Perihelion.SvgReader", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * A drawing ten by ten that holds some elements.
+ */
+static FString Around(const FString& Elements)
+{
+	return FString::Printf(TEXT("<svg viewBox=\"0 0 10 10\">%s</svg>"), *Elements);
+}
+
+/**
+ * Some text so many times over.
+ */
+static FString Repeated(const TCHAR* const Text, const int32 Count)
+{
+	FString Whole;
+
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		Whole += Text;
+	}
+
+	return Whole;
+}
+
+/**
+ * What the sender is told of a text, empty where it is taken.
+ */
+static FString AnswerTo(const FString& Text)
+{
+	const auto Picture = Perihelion::SvgReader::PictureOf(Text);
+
+	if (Picture.HasError())
+	{
+		return Picture.GetError().Message();
+	}
+
+	const auto Drawing = Perihelion::SvgBuild::DrawingOf(Picture.GetValue());
+
+	return Drawing.HasError() ? Drawing.GetError().Message() : FString();
+}
+
+/**
+ * Fails where a text is not refused with words that begin so.
+ */
+void TestRefused(const FString& Text, const FString& Beginning)
+{
+	const FString Answer = AnswerTo(Text);
+
+	if (!Answer.StartsWith(Beginning, ESearchCase::CaseSensitive))
+	{
+		AddError(FString::Printf(TEXT("%s is answered with \"%s\", not with \"%s\""), *Text.Left(120), *Answer, *Beginning));
+	}
+}
+
+/**
+ * Fails where a text is refused.
+ */
+void TestTaken(const FString& Text)
+{
+	TestEqual(Text.Left(120), AnswerTo(Text), FString());
+}
+
+END_DEFINE_SPEC(FSvgReaderSpec)
+
+void FSvgReaderSpec::Define()
+{
+	using namespace Perihelion;
+
+	It(TEXT("refuses each element it cannot show by name, with its id, its line and what to do"), [this]() {
+		TestRefused(TEXT("<svg viewBox=\"0 0 10 10\">\n<use id=\"u\" href=\"#a\"/></svg>"), TEXT("line 2, <use> \"u\": use is not taken; put a copy of the shape in its place."));
+		TestRefused(TEXT("<svg viewBox=\"0 0 10 10\">\n<!-- a\n\n -->\n<text id=\"t\">a</text></svg>"), TEXT("line 5, <text> \"t\": text is not taken, since the stage has no fonts; convert the lettering to outlines."));
+
+		for (const TCHAR* const Name : {TEXT("clipPath"), TEXT("mask"), TEXT("filter"), TEXT("image"), TEXT("script"), TEXT("animate"), TEXT("foreignObject")})
+		{
+			TestRefused(Around(FString::Printf(TEXT("<%s id=\"a\"/>"), Name)), FString::Printf(TEXT("line 1, <%s> \"a\": "), Name));
+		}
+	});
+
+	It(TEXT("refuses what leads out of the drawing or runs in it"), [this]() {
+		TestRefused(Around(TEXT("<rect width=\"1\" height=\"1\" fill=\"url(https://example.com/a#b)\"/>")), TEXT("line 1, <rect>: its fill is"));
+		TestRefused(Around(TEXT("<rect width=\"1\" height=\"1\" fill=\"url(#b)\"/>")), TEXT("line 1, <rect>: it is painted with #b, which is no gradient of the drawing."));
+		TestRefused(Around(TEXT("<rect width=\"1\" height=\"1\" onclick=\"a()\"/>")), TEXT("line 1, <rect>: a script is not taken"));
+		TestRefused(Around(TEXT("<style>@import \"a.css\";</style>")), TEXT("line 1, <style>: rules that begin with @"));
+		TestRefused(TEXT("<!DOCTYPE svg [<!ENTITY a \"b\">]>\n<svg viewBox=\"0 0 1 1\"/>"), TEXT("line 1: a DOCTYPE and its entities are not taken"));
+		TestRefused(Around(TEXT("<title>&a;</title>")), TEXT("line 1, <title>: an entity of the text's own is not taken"));
+	});
+
+	It(TEXT("holds a text to its bounds"), [this]() {
+		const FString Shape = TEXT("<rect width=\"9\" height=\"9\"/>");
+		TestRefused(Around(FString::Printf(TEXT("<!--%s-->"), *Repeated(TEXT(" "), SvgLimits::Characters))), TEXT("line 1: the text is longer than 256 KB"));
+		TestRefused(Around(Repeated(TEXT("<g>"), SvgLimits::Depth) + Repeated(TEXT("</g>"), SvgLimits::Depth)), TEXT("line 1, <g>: elements stand in each other more than 32 deep"));
+		TestRefused(Around(Repeated(TEXT("<g/>"), SvgLimits::Elements)), TEXT("line 1, <g>: the drawing has more than 512 elements"));
+		TestRefused(Around(Repeated(*Shape, 32)), TEXT("line 1, <rect>: too many edges or surfaces lie over each other here"));
+		TestTaken(Around(Repeated(*Shape, 16)));
+		TestRefused(TEXT("<svg viewBox=\"0 0 1000 10\"/>"), TEXT("line 1, <svg>: its viewBox is more than 32 times as long one way as the other"));
+	});
+
+	It(TEXT("takes a line wider than the view box, not one without end, and stops at the first cell too many of its dashes lie over"), [this]() {
+		TestTaken(Around(TEXT("<path d=\"M1 1H9\" stroke=\"red\" stroke-width=\"1000\"/>")));
+		TestRefused(Around(TEXT("<path d=\"M1 1H9\" stroke=\"red\" stroke-width=\"1e12\"/>")), TEXT("line 1, <path>: its line is far wider than the view box"));
+		TestRefused(Around(TEXT("<path d=\"M1 1H9\" stroke=\"red\" stroke-width=\"1000\" stroke-dasharray=\".001\"/>")), TEXT("line 1, <path>: too many edges or surfaces lie over each other here"));
+	});
+
+	It(TEXT("refuses a text that is broken"), [this]() {
+		TestRefused(TEXT(""), TEXT("line 1: "));
+		TestRefused(TEXT("hello"), TEXT("line 1: there is text outside <svg>"));
+		TestRefused(TEXT("<g/>"), TEXT("line 1, <g>: the text is not an SVG"));
+		TestRefused(TEXT("</a>"), TEXT("line 1: </a> ends another element"));
+		TestRefused(TEXT("<svg viewBox=\"0 0 1 1\"><g>"), TEXT("line 1, <g>: it has no end; the text is cut off."));
+		TestRefused(Around(TEXT("<g></a>")), TEXT("line 1, <g>: </a> ends another element"));
+		TestRefused(Around(TEXT("<path d=\"M0 0L1e999 3\"/>")), TEXT("line 1, <path>: its d is not a path"));
+		TestRefused(Around(TEXT("<path d=\"M0 0L nan 3\"/>")), TEXT("line 1, <path>: its d is not a path"));
+		TestRefused(Around(TEXT("<rect width=\"1\" width=\"2\" height=\"1\"/>")), TEXT("line 1, <rect>: it has two attributes named width."));
+		TestRefused(Around(TEXT("<g id=\"a\"/><g id=\"a\"/>")), TEXT("line 1, <g> \"a\": another element has the same id"));
+	});
+
+	It(TEXT("answers every beginning of a text"), [this]() {
+		const FString Whole = TEXT("<?xml version=\"1.0\"?><svg viewBox=\"0 0 9 9\"><!-- c --><style>.a{fill:red}</style><g id='b' transform='rotate(3)'><path class=\"a\" d=\"M1 1h3a2 3 10 1 0 4 4z\"/></g><title>&lt;<![CDATA[x]]></title></svg>");
+		TestTaken(Whole);
+
+		for (int32 Length = 0; Length < Whole.Len(); ++Length)
+		{
+			TestFalse(FString::Printf(TEXT("the first %d characters are taken"), Length), AnswerTo(Whole.Left(Length)).IsEmpty());
+		}
+	});
+
+	It(TEXT("comes to an end on what other readers of SVG do not"), [this]() {
+		TestTaken(Around(TEXT("<!-- a comment that names <defs --><rect width=\"1\" height=\"1\"/>")));
+		TestTaken(Around(FString::Printf(TEXT("<rect width=\"1\" height=\"1\" fill=\"rgb(1%s2 3)\"/>"), *Repeated(TEXT(" "), 4000))));
+		TestRefused(Around(TEXT("<linearGradient id=\"g\" href=\"#h\"/><linearGradient id=\"h\" href=\"#g\"/><rect width=\"1\" height=\"1\" fill=\"url(#g)\"/>")), TEXT("line 1, <linearGradient>"));
+	});
+
+	It(TEXT("reads colours in every notation, from attributes, styles and rules by their rank"), [this]() {
+		/**
+		 * What the first shape is filled with.
+		 */
+		const auto ColorOf = [this](const FString& Elements) {
+			const auto Picture = SvgReader::PictureOf(Around(Elements));
+
+			if (Picture.HasError() || Picture.GetValue().Shapes.IsEmpty())
+			{
+				AddError(FString::Printf(TEXT("%s has no shape"), *Elements));
+
+				return FLinearColor::Transparent;
+			}
+
+			const FSvgColor& Color = Picture.GetValue().Shapes[0].Fill.Color;
+
+			return FLinearColor(static_cast<float>(Color.Red), static_cast<float>(Color.Green), static_cast<float>(Color.Blue), static_cast<float>(Color.Opacity));
+		};
+		const FString Red = TEXT("<rect width=\"1\" height=\"1\" fill=\"red\"/>");
+
+		for (const TCHAR* const Color : {TEXT("#f00"), TEXT("#ff0000"), TEXT("#F00F"), TEXT("rgb(255, 0, 0)"), TEXT("rgb(100% 0% 0%)"), TEXT("hsl(0, 100%, 50%)"), TEXT("hsl(360deg 100% 50%)")})
+		{
+			TestEqual(Color, ColorOf(FString::Printf(TEXT("<rect width=\"1\" height=\"1\" fill=\"%s\"/>"), Color)), ColorOf(Red));
+		}
+
+		TestEqual(TEXT("a rule over an attribute"), ColorOf(TEXT("<style>.a{fill:red}</style><rect class=\"a\" width=\"1\" height=\"1\" fill=\"blue\"/>")), ColorOf(Red));
+		TestEqual(TEXT("a style over a rule"), ColorOf(TEXT("<style>#a{fill:blue}</style><rect id=\"a\" width=\"1\" height=\"1\" style=\"fill:red\"/>")), ColorOf(Red));
+		TestEqual(TEXT("an id over a class"), ColorOf(TEXT("<style>#a{fill:red}.b{fill:blue}</style><rect id=\"a\" class=\"b\" width=\"1\" height=\"1\"/>")), ColorOf(Red));
+		TestEqual(TEXT("from the group"), ColorOf(TEXT("<g fill=\"red\"><rect width=\"1\" height=\"1\"/></g>")), ColorOf(Red));
+	});
+}
+
+#endif

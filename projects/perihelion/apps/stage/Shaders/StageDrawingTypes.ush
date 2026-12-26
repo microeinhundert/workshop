@@ -1,0 +1,627 @@
+#pragma once
+
+/**
+ * What the C++ hands the shaders to draw an SVG on the screens with: its parts cut into straight segments and sorted
+ * into a grid, and how a layer shows it. The C++ compiles this same text (`Perihelion::ScreenText`) and fills the
+ * structs as they stand here, so each is a whole number of 16 bytes.
+ *
+ * A drawing has a space of its own: its origin is the middle of its view box, up is up, and the view box is 2 high.
+ */
+
+/**
+ * How many groups that fade as one may stand in each other.
+ */
+static const int StageDrawingGroupDepth = 4;
+
+/**
+ * The most samples across and up that a texel takes where the drawing is so small that a texel spans several cells.
+ */
+static const int StageDrawingSamples = 8;
+
+/**
+ * How many places across and up the glow at a texel is gathered from: those a cubic spline spans.
+ */
+static const int StageDrawingGlowTaps = 4;
+
+/**
+ * How far from a drawing its wide glow stops being gathered over an ever wider area, in the drawing's own measure.
+ */
+static const float StageDrawingGlowSpread = 0.08;
+
+/**
+ * The radius of the disc whose mean a texel shows, texels: as large as the texel, and a little more so no edge steps.
+ */
+static const float StageDrawingDisc = 0.62;
+
+/**
+ * How many LEDs a texel spans.
+ */
+static const float StageDrawingLedsPerTexel = 2.0;
+
+/**
+ * What fills a part, by `FStageDrawingPart::Paint`: one colour.
+ */
+static const int StageDrawingPaintFlat = 0;
+
+/**
+ * Colours along a line.
+ */
+static const int StageDrawingPaintLinear = 1;
+
+/**
+ * Colours out from a point.
+ */
+static const int StageDrawingPaintRadial = 2;
+
+/**
+ * What a gradient does past its ends, by `FStageDrawingPart::Spread`: its last colour goes on.
+ */
+static const int StageDrawingSpreadPad = 0;
+
+/**
+ * It runs back and forth.
+ */
+static const int StageDrawingSpreadReflect = 1;
+
+/**
+ * It begins again.
+ */
+static const int StageDrawingSpreadRepeat = 2;
+
+/**
+ * What a part is, by `FStageDrawingPart::Kind`: a surface, inside where its edge winds round at all.
+ */
+static const int StageDrawingFillNonZero = 0;
+
+/**
+ * A surface, inside where its edge winds round an odd number of times.
+ */
+static const int StageDrawingFillEvenOdd = 1;
+
+/**
+ * A line along a path.
+ */
+static const int StageDrawingStroke = 2;
+
+/**
+ * How a segment of a line ends, by `FStageDrawingSegment::StartJoint` and its like: in a half circle, which also joins
+ * it to the next one.
+ */
+static const int StageDrawingJointRound = 0;
+
+/**
+ * Square, at its end.
+ */
+static const int StageDrawingJointButt = 1;
+
+/**
+ * Square, half a line's width past its end.
+ */
+static const int StageDrawingJointSquare = 2;
+
+/**
+ * Along the plane that parts it from its neighbour, so their edges meet in a point.
+ */
+static const int StageDrawingJointMiter = 3;
+
+/**
+ * The same with the point cut off, where the path turns left.
+ */
+static const int StageDrawingJointBevelLeft = 4;
+
+/**
+ * The same where it turns right.
+ */
+static const int StageDrawingJointBevelRight = 5;
+
+/**
+ * Which colours a drawing shows, by `FStageDrawingLook::Paint`: its own.
+ */
+static const int StageDrawingPaintOwn = 0;
+
+/**
+ * The layer's palette, dealt over the drawing's elements in their order.
+ */
+static const int StageDrawingPaintPalette = 1;
+
+/**
+ * The palette's colour at the lightness of the drawing's own.
+ */
+static const int StageDrawingPaintLuminance = 2;
+
+/**
+ * Which way a drawing is uncovered, by `FStageDrawingLook::RevealShape`: an edge passes over it.
+ */
+static const int StageDrawingRevealAcross = 0;
+
+/**
+ * A circle opens from its middle.
+ */
+static const int StageDrawingRevealFromCentre = 1;
+
+/**
+ * A drawing as a whole.
+ */
+struct FStageDrawing
+{
+	/**
+	 * The lower left corner of its grid.
+	 */
+	float2 GridCorner;
+
+	/**
+	 * How many cells the grid has across.
+	 */
+	int CellsAcross;
+
+	/**
+	 * How many it has up.
+	 */
+	int CellsUp;
+
+	/**
+	 * The side of a cell.
+	 */
+	float CellSize;
+
+	/**
+	 * How far past its edges a cell holds every segment.
+	 */
+	float Near;
+
+	/**
+	 * How far from a point the nearest edge of each surface is known.
+	 */
+	float Reach;
+
+	/**
+	 * Half the view box's width.
+	 */
+	float HalfWidth;
+
+	/**
+	 * The lower left corner of the field its glow is read from.
+	 */
+	float2 FieldCorner;
+
+	/**
+	 * How many texels the field has across.
+	 */
+	int FieldAcross;
+
+	/**
+	 * How many it has up.
+	 */
+	int FieldUp;
+
+	/**
+	 * The side of a texel of the field.
+	 */
+	float FieldTexel;
+
+	/**
+	 * Fills the struct to whole 16 bytes, with the next.
+	 */
+	float Filler;
+
+	/**
+	 * The rest of it.
+	 */
+	float2 FillerRest;
+};
+
+/**
+ * What a cell of the grid holds.
+ */
+struct FStageDrawingCell
+{
+	/**
+	 * Its first entry.
+	 */
+	int FirstEntry;
+
+	/**
+	 * How many it has, one for each part, in the order they are painted.
+	 */
+	int EntryCount;
+
+	/**
+	 * Fills the struct to whole 16 bytes.
+	 */
+	float2 Filler;
+};
+
+/**
+ * One part of a drawing in one cell.
+ */
+struct FStageDrawingEntry
+{
+	/**
+	 * The part.
+	 */
+	int Part;
+
+	/**
+	 * The first of its segments in the list of the cells' segments, the near ones before the others.
+	 */
+	int FirstSegment;
+
+	/**
+	 * How many of them come within `Near` of the cell.
+	 */
+	int NearCount;
+
+	/**
+	 * How many there are with those that may be the nearest to a point of the cell within `Reach`.
+	 */
+	int ReachCount;
+
+	/**
+	 * A point of the cell clear of the part's edges.
+	 */
+	float2 Reference;
+
+	/**
+	 * How often the part's edge winds round that point.
+	 */
+	int Winding;
+
+	/**
+	 * How far the cell is from the nearest of the part's edges.
+	 */
+	float Distance;
+};
+
+/**
+ * A straight piece of a surface's edge or of a line.
+ */
+struct FStageDrawingSegment
+{
+	/**
+	 * Where it begins.
+	 */
+	float2 From;
+
+	/**
+	 * Where it ends.
+	 */
+	float2 To;
+
+	/**
+	 * The way through its start's joint, at unit length in the pen's space: the joint is cut square to it. Of a round
+	 * joint it tells where the neighbour begins, and is 0 where there is none.
+	 */
+	float2 StartWay;
+
+	/**
+	 * The way through its end's joint.
+	 */
+	float2 EndWay;
+
+	/**
+	 * How it begins.
+	 */
+	int StartJoint;
+
+	/**
+	 * How it ends.
+	 */
+	int EndJoint;
+
+	/**
+	 * How far along its own path it begins, 0 to 1.
+	 */
+	float RunFrom;
+
+	/**
+	 * How far along that it ends.
+	 */
+	float RunTo;
+
+	/**
+	 * How far along all of the drawing's paths, one after the other, it begins, 0 to 1.
+	 */
+	float WholeFrom;
+
+	/**
+	 * How far along those it ends.
+	 */
+	float WholeTo;
+
+	/**
+	 * On which side of it the surface lies: 1 for its left, -1 for its right and 0 for both or neither.
+	 */
+	int Side;
+
+	/**
+	 * Whether it begins (1), ends (2) or is (3) a path that closes, 0 for any other.
+	 */
+	int Closing;
+};
+
+/**
+ * A surface or a line of a drawing, with its colours.
+ */
+struct FStageDrawingPart
+{
+	/**
+	 * Its colour in sRGB's own steps, as an SVG mixes colours, and how much it covers, 0 to 1.
+	 */
+	float4 Colour;
+
+	/**
+	 * What fills it.
+	 */
+	int Paint;
+
+	/**
+	 * What its gradient does past its ends.
+	 */
+	int Spread;
+
+	/**
+	 * The first of its gradient's colours.
+	 */
+	int FirstStop;
+
+	/**
+	 * How many it has.
+	 */
+	int StopCount;
+
+	/**
+	 * What a step across the drawing is in the gradient's space, where it runs from 0 to 1 across or out from 0.
+	 */
+	float2 GradientAcross;
+
+	/**
+	 * What a step up is there.
+	 */
+	float2 GradientUp;
+
+	/**
+	 * Where the drawing's middle lies there.
+	 */
+	float2 GradientMiddle;
+
+	/**
+	 * The point a radial gradient runs out from, in its space.
+	 */
+	float2 GradientFocus;
+
+	/**
+	 * What a step across the drawing is in the pen's space, where a line is equally wide whichever way it runs.
+	 */
+	float2 PenAcross;
+
+	/**
+	 * What a step up is there.
+	 */
+	float2 PenUp;
+
+	/**
+	 * Half a line's width, in the pen's space.
+	 */
+	float HalfWidth;
+
+	/**
+	 * How a line ends where it is cut off.
+	 */
+	int Cap;
+
+	/**
+	 * Whether it is a surface, by which rule, or a line.
+	 */
+	int Kind;
+
+	/**
+	 * The innermost group round it that fades as one, -1 for none.
+	 */
+	int Group;
+
+	/**
+	 * Where its element stands in the drawing's order, 0 for the first and 1 for the last.
+	 */
+	float Order;
+
+	/**
+	 * Fills the struct to whole 16 bytes, with the next.
+	 */
+	float Filler;
+
+	/**
+	 * The rest of it.
+	 */
+	float2 FillerRest;
+};
+
+/**
+ * One colour of a gradient.
+ */
+struct FStageDrawingStop
+{
+	/**
+	 * The colour in sRGB's own steps, and how much it covers.
+	 */
+	float4 Colour;
+
+	/**
+	 * Where along the gradient it stands, 0 to 1.
+	 */
+	float Offset;
+
+	/**
+	 * Fills the struct to whole 16 bytes, with the next.
+	 */
+	float Filler;
+
+	/**
+	 * The rest of it.
+	 */
+	float2 FillerRest;
+};
+
+/**
+ * A group whose parts are laid over each other first and then fade as one.
+ */
+struct FStageDrawingGroup
+{
+	/**
+	 * How much of it shows, 0 to 1.
+	 */
+	float Opacity;
+
+	/**
+	 * The group round it, -1 for none.
+	 */
+	int Parent;
+
+	/**
+	 * How many groups are round it.
+	 */
+	int Depth;
+
+	/**
+	 * Fills the struct to whole 16 bytes.
+	 */
+	float Filler;
+};
+
+/**
+ * What a drawing's wide glow is read from at a texel of its field.
+ */
+struct FStageDrawingFieldTexel
+{
+	/**
+	 * How far the drawing's nearest edge is, below 0 within one of its surfaces.
+	 */
+	float Distance;
+
+	/**
+	 * The part that is nearest.
+	 */
+	int Part;
+
+	/**
+	 * Fills the struct to whole 16 bytes.
+	 */
+	float2 Filler;
+};
+
+/**
+ * What a layer changes on one part.
+ */
+struct FStageDrawingChange
+{
+	/**
+	 * The colour it has in place of its own, linear, where the fourth number is 1.
+	 */
+	float4 Colour;
+
+	/**
+	 * How strongly it shows, 0 to 1.
+	 */
+	float Level;
+
+	/**
+	 * How much of its lines is drawn, 0 to 1, below 0 for as much as of the others.
+	 */
+	float Draw;
+
+	/**
+	 * Fills the struct to whole 16 bytes.
+	 */
+	float2 Filler;
+};
+
+/**
+ * How a layer shows a drawing at one moment.
+ */
+struct FStageDrawingLook
+{
+	/**
+	 * Which colours it has.
+	 */
+	int Paint;
+
+	/**
+	 * How much of each line is drawn, 0 to 1.
+	 */
+	float Draw;
+
+	/**
+	 * Whether the lines are drawn one after the other, 1 or 0.
+	 */
+	int IsDrawnInTurn;
+
+	/**
+	 * How long the lit part of each line is, 0 to 1: below 1 it runs along the line, once in a cycle.
+	 */
+	float Trace;
+
+	/**
+	 * How wide each surface's edge is drawn, LEDs.
+	 */
+	float Outline;
+
+	/**
+	 * How strongly the surfaces show, 0 to 1.
+	 */
+	float Fill;
+
+	/**
+	 * How much of the drawing is uncovered, 0 to 1.
+	 */
+	float Reveal;
+
+	/**
+	 * Which way it is uncovered.
+	 */
+	int RevealShape;
+
+	/**
+	 * Where an edge that uncovers it moves, at unit length.
+	 */
+	float2 RevealWay;
+
+	/**
+	 * Whether the layer changes any part, 1 or 0.
+	 */
+	int HasChanges;
+
+	/**
+	 * How many of the pictures that an echo lays over the drawing have a place of their own.
+	 */
+	int EarlierCount;
+};
+
+/**
+ * Where a layer's drawing was at an earlier picture that an echo lays over it, as `FStageScreenLayer` has it.
+ */
+struct FStageDrawingEarlier
+{
+	/**
+	 * Where its centre lay.
+	 */
+	float2 Position;
+
+	/**
+	 * How wide and high it was, 1 as drawn.
+	 */
+	float2 Size;
+
+	/**
+	 * How far it was turned, radians, counter-clockwise.
+	 */
+	float Rotation;
+
+	/**
+	 * Fills the struct to whole 16 bytes, with the next.
+	 */
+	float Filler;
+
+	/**
+	 * Fills the struct to whole 16 bytes.
+	 */
+	float2 FillerRest;
+};
