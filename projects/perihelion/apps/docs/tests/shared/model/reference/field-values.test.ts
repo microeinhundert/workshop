@@ -88,6 +88,52 @@ const RANGES: readonly Range[] = [
   },
 ];
 
+/**
+ * A text with its bounds and its pattern, and the words of its cell.
+ */
+interface TextCase {
+  readonly least: Option.Option<number>;
+  readonly most: Option.Option<number>;
+  readonly pattern: Option.Option<string>;
+  readonly text: string;
+}
+
+/**
+ * Every kind of text a schema's checks can give.
+ */
+const TEXTS: readonly TextCase[] = [
+  {
+    least: OPEN,
+    most: OPEN,
+    pattern: OPEN,
+    text: 'text',
+  },
+  {
+    least: OPEN,
+    most: OPEN,
+    pattern: Option.some('^[a-z]+$'),
+    text: 'text that matches `^[a-z]+$`',
+  },
+  {
+    least: Option.some(1),
+    most: Option.some(262_144),
+    pattern: OPEN,
+    text: 'text of 1 to 262,144 characters',
+  },
+  {
+    least: OPEN,
+    most: Option.some(64),
+    pattern: OPEN,
+    text: 'text of at most 64 characters',
+  },
+  {
+    least: Option.some(2),
+    most: OPEN,
+    pattern: Option.some('^[a-z]+$'),
+    text: 'text of at least 2 characters that matches `^[a-z]+$`',
+  },
+];
+
 describe('takesText', () => {
   it.each(RANGES)('says a number’s range as its checks have it: $text', ({ highest, lowest, mayBeOff = false, step, text }) => {
     const value = StageValue.Number({
@@ -114,17 +160,14 @@ describe('takesText', () => {
     assert.strictEqual(takesText(following, 'Color'), 'a colour: `R`, `G` and `B`, each 0 to 1 and 0 where left out, or `Preset` alone, the name of a [colour preset](/docs/lights/presets)');
   });
 
-  it('says the pattern of a text where it has one', () => {
-    const any = StageValue.Text({
-      pattern: Option.none(),
+  it.each(TEXTS)('says of a text: $text', ({ least, most, pattern, text }) => {
+    const value = StageValue.Text({
+      least,
+      most,
+      pattern,
     });
 
-    const named = StageValue.Text({
-      pattern: Option.some('^[a-z]+$'),
-    });
-
-    assert.strictEqual(takesText(any, 'Name'), 'text');
-    assert.strictEqual(takesText(named, 'Name'), 'text that matches `^[a-z]+$`');
+    assert.strictEqual(takesText(value, 'Name'), text);
   });
 
   it('links a list of words to a table of them the page has', () => {

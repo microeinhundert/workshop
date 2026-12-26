@@ -1,0 +1,207 @@
+---
+title: Show your own drawing
+description: Put a logo or any other SVG on the screens, draw it line by line in time with the beat, and light or colour its parts one by one.
+---
+
+You can put an SVG of your own on the screens. It stays sharp at every size, and you animate it like any other layer. Store it under a name first, then show it.
+
+Before you start:
+
+- The file holds shapes, lines, plain colours and gradients. Turn lettering into outlines in your drawing program, because the Stage has no fonts. [What the file may hold](#what-the-file-may-hold) has the whole list.
+- It is at most 262,144 characters long.
+
+## Store the drawing
+
+This stores a lamp, with a beam of two lines and a pool of light:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/set-screen-drawings.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="store-a-drawing.ts"'>../../../../examples/client/store-a-drawing.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+Save the drawing as `lamp.svg` in the Stage's folder:
+
+```xml title="projects/perihelion/apps/stage/lamp.svg"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+  <g id="beam">
+    <path d="M12 2.75 4.75 18.25" />
+    <path d="M12 2.75 19.25 18.25" />
+  </g>
+  <ellipse id="pool" cx="12" cy="18.25" rx="7.25" ry="2.75" />
+</svg>
+```
+
+Then give the command the file:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screen-drawings --name Lamp --svg lamp.svg
+```
+
+</Tab>
+</Tabs>
+
+- **`Name`** is what a layer calls the drawing by.
+- **`Svg`** is the text of the file. In JSON, write its quotes as `'`, or put a backslash before each `"`.
+- **`id`** in the SVG lets you change that part later. Give one to each part you want to draw, dim or colour by itself.
+
+The answer comes once the drawing is stored, and only then may a layer name it. A large file takes up to seven seconds. Storing shows nothing yet.
+
+One request takes up to four drawings and stores all of them or none. The Desk holds 32.
+
+## Show it
+
+Give a layer the generator `Drawing` and the name:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/show-a-drawing.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="show-a-drawing.ts"'>../../../../examples/client/show-a-drawing.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "glow": 0.5}'
+```
+
+</Tab>
+</Tabs>
+
+The drawing is as tall as the picture's frame. `Scale`, `Rotation`, `PositionAcross` and `PositionUp` place it as they place [any other layer](/docs/visuals/pictures#lay-one-layer-over-another), and `Glow` lights what lies round it.
+
+### Choose its colours
+
+A drawing of one colour, like the lamp, takes the layer's `Palette`, so a black logo does not vanish on the dark wall. A drawing of several colours keeps its own. To choose yourself, set `Paint`:
+
+- **`Own`**: the colours of the file.
+- **`Palette`**: the first shape of the file in the first colour of the palette, the last shape in the last.
+- **`Luminance`**: dark parts in the first colours of the palette, light parts in the last.
+
+### Change the file while it shows
+
+Store another SVG under the same name, and every layer that shows it changes with it.
+
+## Draw it line by line
+
+`Draw` is how much of each line you see: none of it at 0, all of it at 1. A [phaser](/docs/lights/phasers) on it draws the lamp in four beats and takes it back in the next four. With `DrawOrder` `InTurn`, a line starts when the one before it is done:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/draw-the-lines.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="draw-the-lines.ts"'>../../../../examples/client/draw-the-lines.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "drawOrder": "in-turn", "draw": {"phaser": {"beats": 8, "steps": [{"value": 0}, {"value": 1}]}}}'
+```
+
+</Tab>
+</Tabs>
+
+A drawing made of filled shapes has no lines to draw. Give their edges a width with `Outline`, in LEDs, and set `Fill` to 0 to hide the surfaces.
+
+Two more fields move it in time with the beat:
+
+- **`Trace`** lights a part of each line, which runs along it once every `Beats`. At 0.2 it is a fifth of the line.
+- **`Reveal`** uncovers the drawing: hidden at 0, whole at 1. By default an edge moves across it, the way `RevealAngle` says. With `RevealKind` `FromCentre`, a circle grows from the centre.
+
+## Light or colour one part
+
+`Elements` changes single parts by the `id` they have in the SVG. This dims the beam and turns the pool orange:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/light-the-pool.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="light-the-pool.ts"'>../../../../examples/client/light-the-pool.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "drawing", "drawing": "Lamp", "elements": [{"id": "beam", "level": 0.3}, {"id": "pool", "color": {"red": 1, "green": 0.4, "blue": 0}}]}'
+```
+
+</Tab>
+</Tabs>
+
+A change to a group reaches everything within it. `Level` and `Draw` take phasers here too, so one part can pulse while the rest stands still. `ScreenDrawings` of [the state](/docs/remote-control/state) lists the `id` of every part you can name.
+
+## Bend it with effects
+
+A drawing takes the [effects](/docs/visuals/pictures#bend-it-with-effects) of any other layer. To tear a logo on the beat, give it a [`Glitch`](/docs/visuals/pictures#give-the-glitch-a-direction).
+
+A drawing counts for one to eight of the [24 pictures](/docs/visuals/pictures#stay-within-24-pictures) the layers may draw, and `Glow`, `Outline` and repeats can raise that. The more shapes lie over each other, the more it counts. A simple logo has room for a `Split` or a `Glitch`, which draw it three times.
+
+## Remove it
+
+<Tabs groupId="call" items={['JSON', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/requests/remove-screen-drawings.json</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- remove-screen-drawings --name Lamp
+```
+
+</Tab>
+</Tabs>
+
+Layers that show it go on showing it, but no new layer can name it. All drawings are gone when the Stage stops, so store them again when you start it.
+
+## What the file may hold
+
+| The Stage reads                                                                     | It refuses, and you do this instead                      |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon` and groups (`g`) | `text`: convert it to outlines                           |
+| Fills and strokes, with dashes, caps and joins                                      | `use` and `symbol`: put a copy of the shape in its place |
+| Plain colours, opacity, `linearGradient` and `radialGradient`                       | `image` and `pattern`: trace or draw them as shapes      |
+| `style` rules that pick shapes by one name, one class or one `id`                   | `clipPath` and `mask`: cut the shapes themselves         |
+| `transform` as an attribute                                                         | `filter`: use `Glow` or an effect of the layer           |
+| A size: a `viewBox`, or a `width` and a `height`                                    | `animate` and `script`: put a phaser on the layer        |
+
+A drawing has at most 512 elements and 256 painted shapes. One with too many edges in one place is refused as well.
+
+## When something goes wrong
+
+- **403, `Command.Drawings[0].Svg is refused at line 5`.** The message goes on with the element, its `id` and what to change. Fix that place and send the file again. Nothing was stored.
+- **403, `is one drawing more than the desk holds`.** Remove a drawing you no longer need.
+- **403, `wait for their answers before you send more`.** The Stage still reads the drawings you sent before. Send the next once those are answered.
+- **403, `the desk holds no drawing of that name`.** The drawing is not stored yet, was removed, or went with a restart of the Stage. Store it, wait for the answer and send the layer again.
+- **403, `gives no Drawing to show`.** The layer has the generator `Drawing` and no `Drawing`. Name one you stored.
+- **403, `a stack draws 24 at most`.** The message names the layer that draws the most and what to take out.
+- **The drawing shows in one colour.** `Paint` is `Palette`, or the file has one colour. Set `Paint` to `Own`.
+- **A part does not change.** `Elements` tells upper and lower case apart, unlike the names of the API. Compare the `id` with the one in the SVG. The Stage takes an `id` the drawing does not have, and changes nothing.
+
+## Related
+
+- [SetScreenDrawings](/docs/reference/set-screen-drawings) and [RemoveScreenDrawings](/docs/reference/remove-screen-drawings) in the API reference
+- [Make your own pictures](/docs/visuals/pictures), for layers, presets, panels and crossings
+- [The limit on flicker](/docs/lights/flicker-limit), which holds for a drawing too

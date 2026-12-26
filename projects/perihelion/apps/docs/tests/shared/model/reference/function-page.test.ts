@@ -74,4 +74,16 @@ describe('functionPage', () => {
       assert.include(screens, 'One you left out shows as `{}` where it repeats its name');
     });
   });
+
+  it.effect('says of the command that answers without itself that its `ReturnValue` comes alone', () => {
+    return Effect.gen(function* () {
+      const drawings = yield* pageOf('SetScreenDrawings');
+      const presets = yield* pageOf('SetScreenPresets');
+
+      assert.include(drawings, 'It answers 200 with a `ReturnValue` and without the `Command`:');
+      assert.notInclude(drawings, 'with the `Command` it read');
+      assert.include(drawings, 'answers 403 and changes nothing');
+      assert.include(presets, 'Beside the `Command` it answers a `ReturnValue`:');
+    });
+  });
 });

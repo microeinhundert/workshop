@@ -81,7 +81,7 @@ export const ScreenCurve = Schema.Literals(['linear', 'sine', 'snap', 'swing']);
 export type ScreenCurve = typeof ScreenCurve.Type;
 
 /**
- * Which colours a drawing on the screens has: those of its file, the layer's palette from one side of it to the other,
+ * Which colours a drawing on the screens has: those of its file, the layer's palette from its first shape to its last,
  * or the palette by how light each of the file's colours is.
  */
 export const DrawingPaint = Schema.Literals(['own', 'palette', 'luminance']);

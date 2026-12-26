@@ -1,0 +1,14 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [{ "Name": "Logo", "Generator": "Drawing", "Drawing": "Lamp", "Glow": { "Values": [0.5] } }]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

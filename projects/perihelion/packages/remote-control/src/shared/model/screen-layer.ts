@@ -117,7 +117,7 @@ export const ScreenLayer = Schema.Struct({
   }),
   paint: paint.annotate({
     description:
-      'Which colours the drawing has: those of its file, the palette from one side of it to the other, or the palette by how light each of its colours is. Left out, a drawing of one colour, as a black logo is, has the palette’s, and any other has its own.',
+      'Which colours the drawing has: those of its file, the palette from its first shape to its last, or the palette by how light each of its colours is. Left out, a drawing of one colour, as a black logo is, has the palette’s, and any other has its own.',
   }),
   palette: palette.annotate({
     description: 'Its colours, from the one for its darkest parts to the one for its brightest. Left out, it takes the show’s second colour and its first.',

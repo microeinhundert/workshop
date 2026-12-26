@@ -106,7 +106,7 @@ export const ScreenLayerParameters = Schema.Struct({
     })
     .pipe(Schema.optionalKey),
   paint: DrawingPaint.annotate({
-    description: 'Which colours the drawing has: those of its file, the palette from one side of it to the other, or the palette by how light each of its colours is.',
+    description: 'Which colours the drawing has: those of its file, the palette from its first shape to its last, or the palette by how light each of its colours is.',
   }).pipe(Schema.optionalKey),
   palette: paletteOf(StageColour)
     .annotate({

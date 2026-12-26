@@ -18,7 +18,7 @@ namespace Perihelion
 		Own,
 
 		/**
-		 * The layer's palette, from one side of the drawing to the other.
+		 * The layer's palette, from the drawing's first shape to its last.
 		 */
 		Palette,
 

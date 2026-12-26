@@ -29,32 +29,34 @@ The package lives in the repository, so a workspace of the repository depends on
 
 ## What it calls
 
-| Operation             | Sends                                                               |
-| --------------------- | ------------------------------------------------------------------- |
-| `setTransport`        | [SetTransport](/docs/reference/set-transport)                       |
-| `nextAct`             | [NextAct](/docs/reference/next-act)                                 |
-| `setView`             | [SetView](/docs/reference/set-view)                                 |
-| `setShow`             | [SetShow](/docs/reference/set-show)                                 |
-| `setFixtures`         | [SetFixtures](/docs/reference/set-fixtures)                         |
-| `setTrusses`          | [SetTrusses](/docs/reference/set-trusses)                           |
-| `setLasers`           | [SetLasers](/docs/reference/set-lasers)                             |
-| `setStrobes`          | [SetStrobes](/docs/reference/set-strobes)                           |
-| `setPixelLines`       | [SetPixelLines](/docs/reference/set-pixel-lines)                    |
-| `setFlashes`          | [SetFlashes](/docs/reference/set-flashes)                           |
-| `setColourPresets`    | [SetColorPresets](/docs/reference/set-color-presets)                |
-| `removeColourPresets` | [RemoveColorPresets](/docs/reference/remove-color-presets)          |
-| `setScreens`          | [SetScreens](/docs/reference/set-screens)                           |
-| `setScreenPresets`    | [SetScreenPresets](/docs/reference/set-screen-presets)              |
-| `removeScreenPresets` | [RemoveScreenPresets](/docs/reference/remove-screen-presets)        |
-| `release`             | [Release](/docs/reference/release)                                  |
-| `state`               | [GetState](/docs/reference/get-state)                               |
-| `api`                 | [GetApi](/docs/reference/get-api)                                   |
-| `readProperty`        | [One value of the state](/docs/remote-control/state#read-one-value) |
-| `info`                | The routes Unreal has                                               |
+| Operation              | Sends                                                               |
+| ---------------------- | ------------------------------------------------------------------- |
+| `setTransport`         | [SetTransport](/docs/reference/set-transport)                       |
+| `nextAct`              | [NextAct](/docs/reference/next-act)                                 |
+| `setView`              | [SetView](/docs/reference/set-view)                                 |
+| `setShow`              | [SetShow](/docs/reference/set-show)                                 |
+| `setFixtures`          | [SetFixtures](/docs/reference/set-fixtures)                         |
+| `setTrusses`           | [SetTrusses](/docs/reference/set-trusses)                           |
+| `setLasers`            | [SetLasers](/docs/reference/set-lasers)                             |
+| `setStrobes`           | [SetStrobes](/docs/reference/set-strobes)                           |
+| `setPixelLines`        | [SetPixelLines](/docs/reference/set-pixel-lines)                    |
+| `setFlashes`           | [SetFlashes](/docs/reference/set-flashes)                           |
+| `setColourPresets`     | [SetColorPresets](/docs/reference/set-color-presets)                |
+| `removeColourPresets`  | [RemoveColorPresets](/docs/reference/remove-color-presets)          |
+| `setScreens`           | [SetScreens](/docs/reference/set-screens)                           |
+| `setScreenPresets`     | [SetScreenPresets](/docs/reference/set-screen-presets)              |
+| `removeScreenPresets`  | [RemoveScreenPresets](/docs/reference/remove-screen-presets)        |
+| `setScreenDrawings`    | [SetScreenDrawings](/docs/reference/set-screen-drawings)            |
+| `removeScreenDrawings` | [RemoveScreenDrawings](/docs/reference/remove-screen-drawings)      |
+| `release`              | [Release](/docs/reference/release)                                  |
+| `state`                | [GetState](/docs/reference/get-state)                               |
+| `api`                  | [GetApi](/docs/reference/get-api)                                   |
+| `readProperty`         | [One value of the state](/docs/remote-control/state#read-one-value) |
+| `info`                 | The routes Unreal has                                               |
 
 `nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
 
-`setShow`, `setFixtures`, `setStrobes`, `setPixelLines`, `setScreens`, `setColourPresets` and `setScreenPresets` give back `{ flashForecast }`: whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. The other commands give nothing back.
+`setShow`, `setFixtures`, `setStrobes`, `setPixelLines`, `setScreens`, `setColourPresets`, `setScreenPresets` and `setScreenDrawings` give back `{ flashForecast }`: whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. The other commands give nothing back.
 
 ## How its names differ
 

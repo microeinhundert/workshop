@@ -10,6 +10,7 @@ import { alternateTwoColours } from '#examples/client/alternate-two-colours.ts';
 import { breatheAFan } from '#examples/client/breathe-a-fan.ts';
 import { breatheAStar } from '#examples/client/breathe-a-star.ts';
 import { chaseTwoColours } from '#examples/client/chase-two-colours.ts';
+import { drawTheLines } from '#examples/client/draw-the-lines.ts';
 import { fadeToSmoke } from '#examples/client/fade-to-smoke.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
 import { flyABatten } from '#examples/client/fly-a-batten.ts';
@@ -18,6 +19,7 @@ import { followATrack } from '#examples/client/follow-a-track.ts';
 import { hangAnAurora } from '#examples/client/hang-an-aurora.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { layAGradient } from '#examples/client/lay-a-gradient.ts';
+import { lightThePool } from '#examples/client/light-the-pool.ts';
 import { openTwoWings } from '#examples/client/open-two-wings.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
@@ -25,9 +27,11 @@ import { ringTheCurtains } from '#examples/client/ring-the-curtains.ts';
 import { runAFlashDownTheHall } from '#examples/client/run-a-flash-down-the-hall.ts';
 import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
 import { sendAWave } from '#examples/client/send-a-wave.ts';
+import { showADrawing } from '#examples/client/show-a-drawing.ts';
 import { showAPicture } from '#examples/client/show-a-picture.ts';
 import { softenTheFlashes } from '#examples/client/soften-the-flashes.ts';
 import { storeAColour } from '#examples/client/store-a-colour.ts';
+import { storeADrawing } from '#examples/client/store-a-drawing.ts';
 import { storeAPicture } from '#examples/client/store-a-picture.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
 import { tearTheRings } from '#examples/client/tear-the-rings.ts';
@@ -232,6 +236,22 @@ const TABS = [
   {
     example: Effect.asVoid(breatheAStar),
     file: 'visuals/breathe-a-star.json',
+  },
+  {
+    example: Effect.asVoid(storeADrawing),
+    file: 'requests/set-screen-drawings.json',
+  },
+  {
+    example: Effect.asVoid(showADrawing),
+    file: 'visuals/show-a-drawing.json',
+  },
+  {
+    example: Effect.asVoid(drawTheLines),
+    file: 'visuals/draw-the-lines.json',
+  },
+  {
+    example: Effect.asVoid(lightThePool),
+    file: 'visuals/light-the-pool.json',
   },
   {
     example: softenTheFlashes,

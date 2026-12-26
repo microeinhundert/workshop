@@ -33,7 +33,7 @@ A command answers 200 with the `Command` as the Stage took it:
 
 A field you left out comes back empty, like `Travel` here. `GetState` and `GetApi` answer with `ReturnValue` instead.
 
-A command that can make the hall flash, such as `SetStrobes` or `SetScreens`, answers with both: its `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash.
+A command that can make the hall flash, such as `SetStrobes` or `SetScreens`, answers with both: its `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. `SetScreenDrawings` answers with the `ReturnValue` alone, so the files you sent do not come back. It answers once it has read them, which can take up to seven seconds.
 
 Any other status means nothing was changed. [What the Stage refuses](/docs/remote-control/refusals) explains the answers.
 
@@ -50,7 +50,7 @@ A bare `"Index": 3` is refused, so a slip never goes unnoticed. These are writte
 - a list, such as `Fixtures` or `Framing`;
 - the `Index` of `SetTrusses` and `SetLasers`.
 
-`SetTransport`, `SetView` and `Release` have only plain fields. The [API reference](/docs/reference/set-fixtures) marks every plain field that stands among repeated ones.
+`SetTransport`, `SetView`, `Release` and `SetScreenDrawings` have only plain fields. The [API reference](/docs/reference/set-fixtures) marks every plain field that stands among repeated ones.
 
 In `SetScreens` and `SetScreenPresets` only the values of a layer and its effects repeat their name, such as `Blend` and `Beats`; the rest is plain. There, empty means left out: an empty list, an empty name and an empty object count as if you had not written them, and so does a number or a truth value that is the field's own default. That is why you can [send a picture back](/docs/remote-control/state#what-the-state-leaves-out) as the state gives it.
 

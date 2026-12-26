@@ -30,7 +30,7 @@ npm run unreal:remote -- set-screens --layer '{"name": "Curtains", "generator": 
 </Tabs>
 
 - **`Name`** is yours to choose. You need it when you change the layer later.
-- **`Generator`** is what draws the layer. There are 37, from `Rings` and `Tunnel` to `Smoke` and `Rain`.
+- **`Generator`** is what draws the layer. There are 38, from `Rings` and `Tunnel` to `Smoke` and `Rain`. One of them, `Drawing`, shows [an SVG of your own](/docs/visuals/drawings).
 - **`Palette`** is one to five colours, from the darkest parts to the brightest. Leave it out and the layer takes the Show's two colours.
 
 Now make it yours: put another word in `Generator` and send it again. [The reference](/docs/reference/set-screens#values-of-generator) says what each one draws. A name and a generator are enough for a finished picture, since each generator comes with values that suit it.
@@ -132,7 +132,7 @@ An `Echo` draws its layer as many times as its `Count`. A `Split` or a `Glitch` 
 | One with an `Echo` of 6 and a `Glitch`, and one plain | 6 × 3 + 1 = 19 | shows it   |
 | One with an `Echo` of 8 and a `Split`, and one plain  | 8 × 3 + 1 = 25 | refuses it |
 
-A phaser on `Count` counts by its highest step. An effect counts at a `Wet` of 0 too.
+A phaser on `Count` counts by its highest step. An effect counts at a `Wet` of 0 too. A layer that shows [your own drawing](/docs/visuals/drawings#bend-it-with-effects) counts for one to eight pictures before its effects.
 
 ## Keep a picture under a name
 
@@ -313,5 +313,6 @@ The Show's own look comes back on every panel. Your presets stay until you remov
 ## Related
 
 - [SetScreens](/docs/reference/set-screens), [SetScreenPresets](/docs/reference/set-screen-presets) and [RemoveScreenPresets](/docs/reference/remove-screen-presets) in the API reference
+- [Show your own drawing](/docs/visuals/drawings), for a logo or another SVG
 - [The screens](/docs/visuals/screens), for the Show's own looks and the brightness
 - [Name your colours](/docs/lights/presets), to let a palette follow a colour preset

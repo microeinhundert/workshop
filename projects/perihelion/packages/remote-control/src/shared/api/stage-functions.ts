@@ -42,6 +42,11 @@ export interface StageFunctionReference {
    */
   readonly description: string;
   /**
+   * Whether a command answers with its `ReturnValue` alone, without the command it read, as one that carries files
+   * does.
+   */
+  readonly isAnswerAlone?: boolean;
+  /**
    * Its name on the stage actor, which a request calls it by.
    */
   readonly name: StageFunction;
@@ -210,6 +215,7 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
   {
     answers: LIGHTS_ANSWER,
     description: 'Stores SVG drawings for the LED panels under names, and answers once they are stored. What shows one changes with it.',
+    isAnswerAlone: true,
     name: 'SetScreenDrawings',
     operation: 'setScreenDrawings',
     takes: Option.some({

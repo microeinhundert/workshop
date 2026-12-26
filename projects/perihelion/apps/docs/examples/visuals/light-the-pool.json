@@ -1,0 +1,24 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [
+            {
+              "Name": "Logo",
+              "Generator": "Drawing",
+              "Drawing": "Lamp",
+              "Elements": [
+                { "Id": "beam", "Level": { "Values": [0.3] } },
+                { "Id": "pool", "Color": { "Color": { "R": 1, "G": 0.4, "B": 0 } } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

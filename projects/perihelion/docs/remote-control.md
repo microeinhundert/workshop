@@ -22,7 +22,7 @@ What reaches the stage (ADR 0037):
   - **No field.** A refused route, property request or function, and a body or `parameters` that is not an object, concern the request as a whole: their answer holds `errorMessage` alone.
 - **Browsers.** A request from a browser passes only from the Director's page, `http://127.0.0.1:5173` (`AllowedOrigin`); any other page's request and CORS preflight answer 401, so a website open in the browser cannot drive the stage. A request without an origin (curl, Node) passes. The guard's 403 carries the CORS headers the engine's own answers carry (`Access-Control-Allow-Origin: http://127.0.0.1:5173`, `-Allow-Methods`, `-Allow-Headers` and `-Max-Age`), so the Director's page reads a refusal's `field`; it carries them to a request without an origin too, as the engine's answers do, and never to another origin's, which the engine refuses before the guard.
 - **Bodies.** A `PUT` carries `Content-Length`: the engine's HTTP server reads no chunked body, and answers a `PUT` without the header 411 (`errors.com.epicgames.httpserver.missing_content_length_header`) before Remote Control or the guard sees it, then closes the connection ([the second session](#a-second-session)). A browser's `fetch` and Node's set the header for a body of known length, which is how the client sends every request.
-- **WebSocket.** Only the `http` message (which passes the same guard), `batch`, `compression.change` and the stage's `stage.subscribe` and `stage.unsubscribe`; the messages that reach objects past the guard (`object.call`, `preset.property.modify`, the presets' and actors' subscriptions, the transactions) are unbound.
+- **WebSocket.** Only the `http` message (which passes the same guard), `batch`, `compression.change` and the stage's `stage.subscribe`, `stage.unsubscribe` and `stage.setScreenDrawings` ([below](#setscreendrawings-and-removescreendrawings)); the messages that reach objects past the guard (`object.call`, `preset.property.modify`, the presets' and actors' subscriptions, the transactions) are unbound.
 
 ## The stage actor
 
@@ -37,7 +37,7 @@ Every call names the stage actor's object path and passes its struct as the para
 }
 ```
 
-`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines`) a field left out is not programmed at all; a use of [`SetScreens`](#setscreens-setscreenpresets-and-removescreenpresets) is taken whole, with its defaults. A value outside its range is refused with the whole command ([above](#where-it-listens)). A command answers with the `Command` it read, which shows what the stage took; `GetState` answers `{"ReturnValue": {…}}`.
+`APerihelionStage::ObjectPath()` holds the path; the actor's name is `PerihelionStage`. A field left out of a command takes its default, and for the programmer's commands (`SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines`) a field left out is not programmed at all; a use of [`SetScreens`](#setscreens-setscreenpresets-and-removescreenpresets) is taken whole, with its defaults. A value outside its range is refused with the whole command ([above](#where-it-listens)). A command answers with the `Command` it read, which shows what the stage took, but for `SetScreenDrawings`, whose files do not come back; `GetState` answers `{"ReturnValue": {…}}`.
 
 ### Optional fields
 
@@ -180,16 +180,55 @@ A use puts one picture on some of the 39 LED panels: the main wall, its ten wing
 - **Channels without a spread.** A layer's numbers are [channels](#channels), but a picture has one value for all its panels: more than one of `Values` or of a phaser's `Phases` is refused. What differs from panel to panel is the phase, and the use's `PhaseAcross` spreads it over the places of its `Selection` as a phaser's phases are.
 - **The panels' order.** A group's panels count from the audience's left. Those at one place across the stage are one line, in the order the wall, the wings, the booth, the rails, the battens; the cells are the battens' banks, from the stage into the hall, with every other panel in the first. A panel has no pan and no tilt, so a mirrored one is refused, naming it.
 - **Effects.** Each kind reads some of `Amount`, `Angle`, `Size`, `Count`, `Seed` and `Beats` (`ScreenEffectFields.cpp`), in ranges of its own; a field it does not read is refused, naming the field and the kind.
-- **24 pictures at most.** A layer draws one picture, times its echoes, times three where a split, a glitch or both part its colours, whatever the effects' `Wet`, `Size` and `Amount`; an echo's `Count` that a phaser moves counts by its highest step. A stack that draws more than 24 at a point (`ScreenStackCost.h`), a use's overrides laid over it, is refused: `SetScreens` names the use's `Layers` or `Preset`, and `SetScreenPresets` the preset's `Layers`, also where a use on the panels overrides the preset past the limit.
+- **24 pictures at most.** A layer draws one picture, or as many as its [drawing](#setscreendrawings-and-removescreendrawings) costs, times its echoes, times three where a split, a glitch or both part its colours, whatever the effects' `Wet`, `Size` and `Amount`; an echo's `Count` that a phaser moves counts by its highest step. A stack that draws more than 24 at a point (`ScreenStackCost.h`), a use's overrides laid over it, is refused: `SetScreens` names the use's `Layers` or `Preset`, and `SetScreenPresets` the preset's `Layers`, also where a use on the panels overrides the preset past the limit.
 - **Presets.** They work as the colours' do ([above](#setcolorpresets-and-removecolorpresets)): the desk looks the name up in every frame, holds 64, keeps them in no file and on no channel, refuses a name nobody stored, and leaves what showed a removed one with the layers it had last.
 - **A cycle carries on** where the panels showed the same preset, or layers of a use's own, with a layer of the same name and generator; `bIsResynced` starts every cycle on the show's clock instead.
 - **A crossing** starts with the command or on the show's next beat, bar or phrase, and `GetState` says how far each use has come (`Crossed`, 0 to 1). A `Cut` reads no `Beats`.
+
+### SetScreenDrawings and RemoveScreenDrawings
+
+`SetScreenDrawings` stores one to four SVGs under names, and a layer of the generator `Drawing` shows the one its `Drawing` names. A layer of any other generator names none; an override may name another drawing.
+
+- **Whole or not at all.** All of a command's drawings are stored or none. One that is stored under a name the desk holds shows from the next frame on in every layer that names it. The desk holds 32, in no file and on no channel. A removed drawing stays in the layers that show it, and no command can name it any more.
+- **The answer waits.** The stage reads and builds a drawing beside the show, which can take seconds, and answers once it is stored (`DrawingQueue.h`). At most six drawings in four commands wait, 1,048,576 characters together; a further command is refused until one is answered. The answer is the `ReturnValue` alone.
+- **Over WebSocket** the call goes as the message `stage.setScreenDrawings`, with the `Parameters` of an `http` message. The engine answers an `http` message at once, so the call is refused there, and `stage.setScreenDrawings` refuses every other call.
+- **A refusal** names the field, the line, the element and its `id`, and what to do: `Command.Drawings[0].Svg is refused at line 5, <text> "t": text is not taken, since the stage has no fonts; convert the lettering to outlines.`
+- **What it costs.** A drawing counts for 1 to 8 of the [24 pictures](#setscreens-setscreenpresets-and-removescreenpresets) of a stack, by what its fullest place takes to draw (`SvgCost.h`); `Glow`, `Outline`, repeats and a use on the frame `Panel` can raise it. The client counts it as one, since it does not read the file, and the stage refuses what goes past 24.
+
+The stage reads this part of SVG (`SvgReader.cpp`) and refuses the rest rather than leave it out:
+
+- **Elements.** `svg`, `g`, `defs`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `linearGradient`, `radialGradient`, `stop` and `style`; `title`, `desc` and `metadata` are passed over. No text, `use`, `symbol`, `image`, `pattern`, `clipPath`, `mask`, `filter`, `marker`, script, animation or nested `svg`.
+- **Style.** Fills with their rule, strokes with width, caps, joins and dashes, opacities, plain colours and the drawing's own gradients, as attributes, in `style` attributes or in rules that pick by one name, class or `id`. No `!important`, no rule that begins with `@`, no blend mode. `transform` is an attribute alone.
+- **Size.** A `viewBox`, or a `width` and a `height`, at most 32 times as long one way as the other.
+- **Limits** (`SvgLimits.h`). 262,144 characters, 512 elements, 32 deep, 64 attributes an element, 256 painted shapes, 256 style rules, 16 stops a gradient and 4 groups with an opacity in each other. A place where too many edges or surfaces lie over each other is refused by what it costs.
+
+An example that uses most of it, a disc with a gradient behind a dashed ring:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .line { fill: none; stroke: #0af; stroke-width: 3; stroke-linecap: round }
+  </style>
+  <defs>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="white" />
+      <stop offset="1" stop-color="#0af" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <circle id="disc" cx="32" cy="32" r="20" fill="url(#glow)" />
+  <g id="ring" transform="rotate(-90 32 32)">
+    <circle class="line" cx="32" cy="32" r="28" stroke-dasharray="12 10" />
+  </g>
+</svg>
+```
+
+A layer can change `disc` and `ring` by their `id` (`Elements`), and `GetState` lists both under `ScreenDrawings`.
 
 ### The limit on flicker
 
 One limit stands behind the desk (`Source/Perihelion/Private/Stage/FlickerLimit.h`, the design sheet's decision 15): at most 3 flashes in any second, 334 ms apart, and at most 5 in any 5 seconds, over the heads' shutters, the strobes, the pixel lines and the LED walls together. Each group of LED panels (the wall, the wings, the booth, the rails, the battens) and every combination of them is held to the same numbers for itself, by its share of the panels' area, and only the group that flashed is dimmed. It takes a command as it is, plays what the limit allows, and says so:
 
-- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines`, `SetScreens`, `SetColorPresets` and `SetScreenPresets` answer with `ReturnValue` beside the `Command`, whose `FlashForecast` speaks for the whole room in the five seconds from the command on, as the desk stands then: `NoneHeldBack`, or `SomeHeldBack` where the limit will leave out a flash. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
+- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines`, `SetScreens`, `SetColorPresets` and `SetScreenPresets` answer with `ReturnValue` beside the `Command`, and `SetScreenDrawings` with `ReturnValue` alone, whose `FlashForecast` speaks for the whole room in the five seconds from the command on, as the desk stands then: `NoneHeldBack`, or `SomeHeldBack` where the limit will leave out a flash. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
 - **Still looking.** A picture the programmer holds on the panels that moves takes long to look ahead at, so while the show runs the answer says `Looking` and a task looks on beside the show (`FlashForecaster.h`). The state tells what it finds, and a push carries it to who subscribed. A newer command starts the look anew.
 - **In the state.** `FlashForecast` is the forecast since the last command that can change the room's light, `SetTransport`, `Release` and `SetFlashes` included, which answer nothing of it. `MostFlashesASecond` and `MostFlashesInFiveSeconds` are the two numbers, and `FlashesHeldBack` counts the flashes left out since the stage started, those of one moment as one.
 
@@ -206,7 +245,7 @@ The limit makes flashes rarer; this softens them for a viewer sensitive to them,
 
 ### GetState
 
-`ColorPresets` lists the colour presets as they stand: `Key`, `Accent`, then the stored ones in the order they were first stored. `ScreenPresets` lists the screen presets in that order, and `Screens` the uses the programmer holds, a later one over an earlier. `bAreScreensHeldBack` is true while the stage dims what the panels were asked for: a picture brighter than they are rated for, or a flash the limit leaves out.
+`ColorPresets` lists the colour presets as they stand: `Key`, `Accent`, then the stored ones in the order they were first stored. `ScreenPresets` lists the screen presets in that order, `ScreenDrawings` the drawings, each with the `id`s of its elements and without its text, and `Screens` the uses the programmer holds, a later one over an earlier. `bAreScreensHeldBack` is true while the stage dims what the panels were asked for: a picture brighter than they are rated for, or a flash the limit leaves out.
 
 `Tempo`, `Beat` and `Act` are the programmed clock's where it is programmed, and the transport's otherwise: the tempo is then 128 times the rate.
 
