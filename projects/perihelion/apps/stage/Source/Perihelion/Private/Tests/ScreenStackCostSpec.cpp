@@ -9,7 +9,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * How many pictures a stack counts for that shows a drawing. What the other generators count for the guard's Specs hold.
+ * How many pictures a stack counts for that shows a drawing. What the other generators count for the guard's Specs
+ * hold.
  */
 BEGIN_DEFINE_SPEC(FScreenStackCostSpec, "Perihelion.ScreenStackCost", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 

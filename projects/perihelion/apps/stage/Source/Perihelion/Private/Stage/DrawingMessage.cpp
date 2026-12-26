@@ -139,9 +139,23 @@ namespace Perihelion
 				Fields->TryGetNumberField(TEXT("RequestId"), RequestId);
 			}
 
-			Refusal = Judgement.HasError() ? Judgement.StealError() : RemoteControlGuard::Take(MoveTemp(*Judgement.GetValue()), [Client, Send, RequestId](const FDrawingQueue::FOutcome& Outcome) {
-				Answer(Send, Client, RequestId, Outcome.HasError() ? EHttpServerResponseCodes::Forbidden : EHttpServerResponseCodes::Ok, Outcome.HasError() ? RemoteControlGuard::BodyOf(Outcome.GetError()) : RemoteControlGuard::BodyOf(Outcome.GetValue()));
-			});
+			if (Judgement.HasError())
+			{
+				Refusal = Judgement.StealError();
+			}
+			else
+			{
+				Refusal = RemoteControlGuard::Take(MoveTemp(*Judgement.GetValue()), [Client, Send, RequestId](const FDrawingQueue::FOutcome& Outcome) {
+					if (Outcome.HasError())
+					{
+						Answer(Send, Client, RequestId, EHttpServerResponseCodes::Forbidden, RemoteControlGuard::BodyOf(Outcome.GetError()));
+					}
+					else
+					{
+						Answer(Send, Client, RequestId, EHttpServerResponseCodes::Ok, RemoteControlGuard::BodyOf(Outcome.GetValue()));
+					}
+				});
+			}
 		}
 
 		if (Refusal)
