@@ -4,6 +4,7 @@
 
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
+#include "Stage/ScreenDefaults.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -103,13 +104,23 @@ static TArray<FLinearColor> Picture(const TConstArrayView<Perihelion::FScreenLay
 }
 
 /**
- * Whether every colour is a number, none negative and none above what a core that runs to white may reach.
+ * Whether every channel of every colour is a number, none negative and none above a most.
+ */
+static bool AreColorsWithin(const TConstArrayView<FLinearColor> Colors, const float Most)
+{
+	return !Colors.ContainsByPredicate([Most](const FLinearColor& Color) {
+		return !FMath::IsFinite(Color.R) || !FMath::IsFinite(Color.G) || !FMath::IsFinite(Color.B) || FMath::Min3(Color.R, Color.G, Color.B) < 0.0f || FMath::Max3(Color.R, Color.G, Color.B) > Most;
+	});
+}
+
+/**
+ * Whether every colour is one a layer may give: up to half more than the panels' full white, by which a core that runs
+ * to white tells how far past full it is. It is what a generator gives before the composite, which holds every panel to
+ * full white (`ScreenLight::HeldToWhite`).
  */
 static bool AreColorsSound(const TConstArrayView<FLinearColor> Colors)
 {
-	return !Colors.ContainsByPredicate([](const FLinearColor& Color) {
-		return !FMath::IsFinite(Color.R) || Color.R < 0.0f || Color.R > 1.5f;
-	});
+	return AreColorsWithin(Colors, 1.5f);
 }
 
 /**
@@ -118,6 +129,69 @@ static bool AreColorsSound(const TConstArrayView<FLinearColor> Colors)
 static double EndOf(const int32 Mask, const int32 Bit, const double Least, const double Most)
 {
 	return (Mask >> Bit & 1) != 0 ? Most : Least;
+}
+
+/**
+ * How many bits of a mask `AtEnds` reads.
+ */
+static constexpr int32 EndBits = 30;
+
+/**
+ * A generator's layer at its defaults in five colours, with the parameters a mask names each at the end another mask
+ * picks for it, every parameter by a bit of its own.
+ */
+static Perihelion::FScreenLayer AtEnds(const Perihelion::EScreenGenerator Generator, const int32 Moved, const int32 Ends)
+{
+	using namespace Perihelion;
+
+	FScreenLayer Layer = ScreenDefaults::LayerOf(Generator);
+	Layer.Palette = {FLinearColor(1.0f, 0.1f, 0.0f), FLinearColor(0.0f, 1.0f, 0.2f), FLinearColor(0.1f, 0.0f, 1.0f), FLinearColor::White, FLinearColor(1.0f, 0.0f, 0.8f)};
+
+	/**
+	 * Puts a parameter at its end where the mask moves it.
+	 */
+	const auto Put = [Moved, Ends](const int32 Bit, auto& Field, const double Least, const double Most) {
+		if ((Moved >> Bit & 1) != 0)
+		{
+			Field = static_cast<std::remove_reference_t<decltype(Field)>>(EndOf(Ends, Bit, Least, Most));
+		}
+	};
+	Put(0, Layer.Count, 1.0, 64.0);
+	Put(1, Layer.Detail, 1.0, 5.0);
+	Put(2, Layer.Seed, 0.0, 65535.0);
+	Put(3, Layer.Density, 0.0, 1.0);
+	Put(4, Layer.Width, 0.0, 1.0);
+	Put(5, Layer.Softness, 0.0, 1.0);
+	Put(6, Layer.Glow, 0.0, 1.0);
+	Put(7, Layer.Distortion, 0.0, 2.0);
+	Put(8, Layer.First, 0.0, 1.0);
+	Put(9, Layer.Second, 0.0, 1.0);
+	Put(10, Layer.Contrast, 0.25, 8.0);
+	Put(11, Layer.Position.X, -4.0, 4.0);
+	Put(12, Layer.Position.Y, -4.0, 4.0);
+	Put(13, Layer.Scale, 0.05, 20.0);
+	Put(14, Layer.Stretch, 0.1, 10.0);
+	Put(15, Layer.Rotation, -3600.0, 3600.0);
+	Put(16, Layer.Segments, 2.0, 24.0);
+	Put(17, Layer.RepeatAcross, 1.0, 16.0);
+	Put(18, Layer.RepeatUp, 1.0, 16.0);
+	Put(19, Layer.Phase, -360.0, 360.0);
+	Put(20, Layer.PaletteShift, 0.0, 1.0);
+	Put(21, Layer.Beats, 0.25, 192.0);
+	Put(22, Layer.bIsMirroredAcross, 0.0, 1.0);
+	Put(23, Layer.bIsMirroredUp, 0.0, 1.0);
+	Put(24, Layer.Direction, static_cast<double>(EScreenDirection::Backward), static_cast<double>(EScreenDirection::Alternate));
+	Put(25, Layer.Curve, static_cast<double>(EScreenCurve::Linear), static_cast<double>(EScreenCurve::Sine));
+	Put(26, Layer.Curve, static_cast<double>(EScreenCurve::Snap), static_cast<double>(EScreenCurve::Swing));
+	Put(27, Layer.Beats, 0.0, 4.0);
+	Put(28, Layer.Level, 0.0, 1.0);
+
+	if ((Moved >> 29 & 1) != 0)
+	{
+		Layer.Palette.SetNum((Ends >> 29 & 1) != 0 ? 1 : 2);
+	}
+
+	return Layer;
 }
 
 /**
@@ -173,6 +247,93 @@ void FScreenLightSpec::Define()
 					AddError(FString::Printf(TEXT("generator %d gives no sound light at the ends %d"), Index, Mask));
 				}
 			}
+		}
+	});
+
+	It(TEXT("gives sound light in all three colours at the ends of every parameter, alone and among others, through the show and long after it, and no panel more than its full white"), [this]() {
+		// Enough for almost every two parameters to meet at each pair of their ends.
+		constexpr int32 Mixed = 128;
+
+		for (int32 Index = 0; Index < ScreenText::StageGeneratorCount; ++Index)
+		{
+			FRandomStream Masks(Index);
+
+			for (int32 Case = 0; Case < 2 * EndBits + Mixed; ++Case)
+			{
+				const bool bIsAlone = Case < 2 * EndBits;
+				const int32 Moved = bIsAlone ? 1 << Case / 2 : static_cast<int32>(Masks.GetUnsignedInt() >> 2);
+				const int32 Ends = bIsAlone ? (Case % 2) << Case / 2 : static_cast<int32>(Masks.GetUnsignedInt() >> 2);
+				const FScreenLayer Layer = AtEnds(static_cast<EScreenGenerator>(Index), Moved, Ends);
+
+				for (const double Beat : {0.0, 1.3, 47.9, 3071.6})
+				{
+					const TArray<FLinearColor> Given = Picture({Layer}, Beat);
+					TArray<FLinearColor> Shown;
+
+					for (int32 Place = 0; Place < Places * Places; ++Place)
+					{
+						const ScreenText::FStageScreenLayer Drawn = ScreenMoment::LayerAt(Layer, Beat);
+						Shown.Add(ScreenLight::ColorAt({FScreenUseDrawing{.Layers = {Drawn, Drawn}, .Crossing = ScreenText::StageCrossingCut, .Crossed = 1.0f}}, Face(), WithinAt(Place)));
+					}
+
+					if (!AreColorsSound(Given) || !AreColorsWithin(Shown, 1.0f))
+					{
+						AddError(FString::Printf(TEXT("generator %d gives no sound light at beat %.1f with %d at the ends %d"), Index, Beat, Moved, Ends));
+					}
+				}
+			}
+		}
+	});
+
+	It(TEXT("raises a layer's light to its contrast up to full, and leaves a hot core's past it as it is"), [this]() {
+		int32 Hot = 0;
+
+		for (int32 Index = 0; Index < ScreenText::StageGeneratorCount; ++Index)
+		{
+			FScreenLayer Layer = ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Index));
+			Layer.Palette = {FLinearColor::White};
+			const TArray<FLinearColor> Given = Picture({Layer}, 1.3);
+
+			for (const double Contrast : {0.25, 1.0, 8.0})
+			{
+				Layer.Contrast = Contrast;
+				const TArray<FLinearColor> Raised = Picture({Layer}, 1.3);
+
+				for (int32 Place = 0; Place < Given.Num(); ++Place)
+				{
+					const float Light = Given[Place].R;
+					const float Expected = Light > 1.0f ? Light : FMath::Pow(Light, static_cast<float>(Contrast));
+					Hot += Light > 1.0f ? 1 : 0;
+
+					if (!FMath::IsNearlyEqual(Raised[Place].R, Expected, Contrast == 1.0 ? 0.0f : 1e-4f))
+					{
+						AddError(FString::Printf(TEXT("generator %d at place %d gives %f of %f at a contrast of %.2f"), Index, Place, Raised[Place].R, Light, Contrast));
+					}
+				}
+			}
+		}
+
+		TestTrue(TEXT("Some light is past full"), Hot > 0);
+	});
+
+	It(TEXT("dims a hot core with its layer's level at the highest contrast, and hides it under a layer over it"), [this]() {
+		FScreenLayer Over = Plain();
+		Over.Palette = {FLinearColor::Black};
+		Over.Blend = EScreenBlend::Normal;
+		Over.Level = 0.9;
+
+		for (int32 Index = 0; Index < ScreenText::StageGeneratorCount; ++Index)
+		{
+			FScreenLayer Layer = ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Index));
+			Layer.Palette = {FLinearColor::White};
+			Layer.Contrast = 8.0;
+
+			// A core gives up to twice full, and up to half more than full once it has run to white.
+			TestTrue(FString::Printf(TEXT("generator %d under a layer"), Index), AreColorsWithin(Picture({Layer, Over}, 1.3), 0.1501f));
+
+			Layer.Level = 0.1;
+
+			TestTrue(FString::Printf(TEXT("generator %d dimmed"), Index), AreColorsWithin(Picture({Layer}, 1.3), 0.2001f));
 		}
 	});
 

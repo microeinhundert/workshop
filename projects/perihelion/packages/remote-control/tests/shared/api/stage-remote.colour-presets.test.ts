@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Option, Predicate, Schema } from 'effect';
+import { Array, Effect, Option, Predicate, Schema, Struct } from 'effect';
 
 import { ColourPreset, ColourPresetRemoval, ColourPresetsCommand, PresetName } from '#src/shared/model/colour-preset.ts';
 import { Level } from '#src/shared/model/desk-measures.ts';
@@ -102,6 +102,27 @@ layer(NodeServices.layer)('Stage remote colour presets', (it) => {
       }, programmed('NoneHeldBack'));
 
       assert.isTrue(Predicate.isTagged(result, 'RemoteCommandInvalid'));
+      assert.lengthOf(requests, 0);
+    });
+  });
+
+  it.effect('fails with RemoteCommandInvalid, and sends nothing, where a command stores more presets than the Desk holds', () => {
+    return Effect.gen(function* () {
+      const { requests, result } = yield* againstRemote((stageRemote) => {
+        return Effect.flip(
+          stageRemote.setColourPresets({
+            presets: Array.makeBy(65, (index) => {
+              return Struct.assign(HOUSE_RED, {
+                name: PresetName.make(`Red ${index}`),
+              });
+            }),
+          }),
+        );
+      }, programmed('NoneHeldBack'));
+
+      assert.isTrue(Predicate.isTagged(result, 'RemoteCommandInvalid'));
+      assert.include(result.message, 'one preset more than the Desk holds, 64');
+      assert.include(result.message, '["presets"][64]');
       assert.lengthOf(requests, 0);
     });
   });

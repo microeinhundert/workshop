@@ -136,6 +136,9 @@ export const WireScreenPresets = ScreenPresetsCommand.mapFields(
   Struct.evolve({
     presets: Function.constant(Schema.Array(WireScreenPreset)),
   }),
+  {
+    unsafePreserveChecks: true,
+  },
 ).pipe(
   Schema.encodeKeys({
     presets: 'Presets',

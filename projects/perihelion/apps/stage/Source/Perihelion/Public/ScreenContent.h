@@ -586,7 +586,7 @@ namespace Perihelion
 		double Second = 0.5;
 
 		/**
-		 * The power its light is raised to: above 1 only its brightest stays.
+		 * The power its light is raised to, up to full: above 1 only its brightest stays.
 		 */
 		double Contrast = 1.0;
 

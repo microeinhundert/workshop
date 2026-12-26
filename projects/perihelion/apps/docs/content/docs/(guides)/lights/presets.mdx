@@ -65,6 +65,14 @@ Store the name again with another colour. Everything that follows it shows the n
 
 Two presets are always there: `Key` and `Accent`, the palette's `Primary` and `Secondary` as the Stage shows them. A head that follows `Key` changes colour with the Acts. You cannot store or remove these two. To change them, [change the palette](/docs/lights/show#play-another-act-in-another-colour).
 
+Some lights of the Show have colours of their own, and a new palette leaves those as they are:
+
+- **Violet washes.** The middle head of each Rail in Acts 0 and 1, and the flown heads in Act 4.
+- **The lasers of the low pair and the gap columns.** Green in Act 0, red in Act 2 and orange in the others.
+- **The colour of a Cue.** While one plays, its `Gel` colours most of the heads' light and all lasers but those of the gap columns.
+
+To change them, program `Color` for those heads or lasers, or the [Cue's](/docs/reference/set-show) `Gel`.
+
 ## Remove it
 
 ```sh title="In projects/perihelion/apps/stage"

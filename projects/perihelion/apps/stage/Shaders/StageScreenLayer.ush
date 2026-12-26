@@ -288,6 +288,15 @@ FStagePicturePoint StageFacePoint(FStageFaceMap Map, float2 Within)
 }
 
 /**
+ * A generator's light at a layer's contrast. Light past full, a hot core's, keeps what it has: raised too, it would
+ * outshine every level and every layer over it.
+ */
+float StageContrasted(float Light, float Contrast)
+{
+	return Light > 1.0 ? Light : pow(max(Light, 0.0), Contrast);
+}
+
+/**
  * What a layer's generator gives at a point it is asked for (`StageLayerPoint`), in the layer's colours and with its
  * echoes over it, on a face that runs a number of cycles ahead of the others.
  */
@@ -319,7 +328,7 @@ float3 StageLayerAsked(FStagePicturePoint Asked, FStageScreenLayer Drawn, float 
 	{
 		const FStageLayer Layer = StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing);
 		const FStageInk Ink = StageGenerated(Drawn.Generator, Asked, Layer);
-		const float Light = pow(max(Ink.Light, 0.0), Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo)));
+		const float Light = StageContrasted(Ink.Light, Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo)));
 		// Light past full runs to white, as the core of a flame does.
 		const float Full = 1.0 / Dimmed;
 		const float White = 0.5 * max(Light - Full, 0.0);

@@ -4,6 +4,7 @@
 #include "RigLayout.h"
 #include "Score.h"
 #include "Stage/Desk.h"
+#include "Stage/RigOrder.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -268,6 +269,46 @@ void FPhasersSpec::Define()
 
 			TestEqual(TEXT("Playback's"), Desk.Targets().Fixtures[FirstOfTruss].Pan, Score::FrameAt(16.25).Fixtures[FirstOfTruss].Pan);
 		});
+
+		It(TEXT("runs along a bank of lasers as along heads, its colour, its count of beams and its level each at a pace of its own"), [this]() {
+			FPerihelionColorStep Red;
+			Red.Value = FPerihelionColor::Hard(FLinearColor::Red);
+			FPerihelionColorStep Blue;
+			Blue.Value = FPerihelionColor::Hard(FLinearColor::Blue);
+			FPerihelionLaser Entry;
+			Entry.Bank = EPerihelionLaserBank::Gaps;
+			Entry.Parameters.Level.Phaser = Through({Step(1.0, 0.0), Step(0.0, 0.0, 19.0)}, 20.0, {0.0, 360.0});
+			Entry.Parameters.Color.Phaser.Steps = {Red, Blue};
+			Entry.Parameters.Color.Phaser.Beats = 4.0;
+			Entry.Parameters.Beams.Phaser.Steps.SetNum(2);
+			Entry.Parameters.Beams.Phaser.Steps[0].Value = 2;
+			Entry.Parameters.Beams.Phaser.Steps[1].Value = 9;
+			Entry.Parameters.Beams.Phaser.Beats = 8.0;
+			FDesk Desk;
+			Desk.SetLasers({{Entry}});
+			const TConstArrayView<FRigPlace> Bank = RigOrder::ProjectorsOf(ELaserBank::Gaps);
+
+			for (const int32 Beat : {0, 5, 19})
+			{
+				FPerihelionShowParameters Held;
+				Held.Clock.Beat = Beat + 0.5;
+				Desk.SetShow(Held);
+				const FShowFrame Frame = Desk.Targets();
+
+				for (int32 Place = 0; Place < Bank.Num(); ++Place)
+				{
+					const FLaserState& Laser = Frame.Lasers[Bank[Place].Id];
+					TestEqual(FString::Printf(TEXT("Level of place %d at beat %d"), Place, Beat), Laser.Level, Place == Beat ? 1.0 : 0.0);
+					TestEqual(FString::Printf(TEXT("Beams of place %d at beat %d"), Place, Beat), Laser.Beams, Beat % 8 < 4 ? 2 : 9);
+				}
+
+				// Half a beat into a step of two: a quarter of the way over to it.
+				const bool bIsToRed = Beat % 4 < 2;
+				const float Gone = 0.25f + 0.5f * static_cast<float>(Beat % 2);
+				const FLinearColor Expected = FMath::Lerp(bIsToRed ? FLinearColor::Blue : FLinearColor::Red, bIsToRed ? FLinearColor::Red : FLinearColor::Blue, Gone);
+				TestTrue(FString::Printf(TEXT("Colour at beat %d"), Beat), Frame.Lasers[Bank[0].Id].Color.Equals(Expected, 1e-5f));
+			}
+		});
 	});
 
 	Describe(TEXT("a swing"), [this]() {
@@ -369,6 +410,37 @@ void FPhasersSpec::Define()
 			TestTrue(TEXT("No faster than the head turns"), Fastest <= Personalities::Profile.Speeds.Pan.Speed * 1.01);
 		});
 
+		It(TEXT("tilt no faster and speed up no harder than their motors do, and come up to both"), [this]() {
+			// The speed and the acceleration are read off the tilt of three steps of the mechanics in a row.
+			constexpr double Between = FDesk::MechanicsStepSeconds;
+			const Mechanics::FLimits& Tilt = Personalities::Profile.Speeds.Tilt;
+			FDesk Desk;
+			Warn(Desk);
+			FPerihelionFixture Entry = Row(EPerihelionFixtureGroup::RearTruss);
+			Entry.Parameters.MoveSpeed = FPerihelionNumbers::Hard(1.0);
+			Entry.Parameters.Tilt.Phaser = Through({Step(50.0, 0.0), Step(170.0, 0.0)}, 6.0);
+			Desk.SetFixtures({{Entry}});
+			Desk.SetTransport(At(10.0, true));
+			double Fastest = 0.0;
+			double Hardest = 0.0;
+			double Before = Desk.Frame().Fixtures[FirstOfTruss].Tilt;
+			double SpeedBefore = 0.0;
+
+			for (int32 Moved = 0; Moved < FMath::RoundToInt32(6.0 * FDesk::MechanicsStepsASecond); ++Moved)
+			{
+				Desk.Advance(Between);
+				const double Now = Desk.Frame().Fixtures[FirstOfTruss].Tilt;
+				const double Speed = (Now - Before) / Between;
+				Fastest = FMath::Max(Fastest, FMath::Abs(Speed));
+				Hardest = Moved > 0 ? FMath::Max(Hardest, FMath::Abs(Speed - SpeedBefore) / Between) : 0.0;
+				Before = Now;
+				SpeedBefore = Speed;
+			}
+
+			TestTrue(FString::Printf(TEXT("%.1f degrees a second at most"), Fastest), Fastest <= Tilt.Speed * 1.001 && Fastest > Tilt.Speed * 0.8);
+			TestTrue(FString::Printf(TEXT("%.1f degrees a second squared at most"), Hardest), Hardest <= Tilt.Acceleration * 1.001 && Hardest > Tilt.Acceleration * 0.8);
+		});
+
 		It(TEXT("move their colour flags at the flags' own speed"), [this]() {
 			FDesk Desk;
 			Warn(Desk);
@@ -381,16 +453,28 @@ void FPhasersSpec::Define()
 			Entry.Parameters.Color.Phaser.Steps[1].Transition = 0.0;
 			Desk.SetFixtures({{Entry}});
 			Desk.SetTransport(At(10.0, true));
+			const double FlagSpeed = Personalities::Profile.Speeds.Flags.Speed;
 			bool bWasBetween = false;
+			double Fastest = 0.0;
+			FFixtureState Before = Desk.Frame().Fixtures[FirstOfTruss];
 
 			for (int32 Frame = 0; Frame < 120; ++Frame)
 			{
 				Desk.Advance(1.0 / 60.0);
 				const double Asked = Desk.Targets().Fixtures[FirstOfTruss].Cyan;
-				bWasBetween |= FMath::Abs(Desk.Frame().Fixtures[FirstOfTruss].Cyan - Asked) > 0.05;
+				const FFixtureState Now = Desk.Frame().Fixtures[FirstOfTruss];
+				bWasBetween |= FMath::Abs(Now.Cyan - Asked) > 0.05;
+
+				for (double FFixtureState::* const Flag : {&FFixtureState::Cyan, &FFixtureState::Magenta, &FFixtureState::Yellow})
+				{
+					Fastest = FMath::Max(Fastest, FMath::Abs(Now.*Flag - Before.*Flag) * 60.0);
+				}
+
+				Before = Now;
 			}
 
 			TestTrue(TEXT("On its way between the colours"), bWasBetween);
+			TestTrue(FString::Printf(TEXT("%.2f of a flag's travel a second at most"), Fastest), Fastest <= FlagSpeed * 1.01 && Fastest > FlagSpeed * 0.5);
 		});
 
 		It(TEXT("cannot flash the room faster than its limit, which the answer says"), [this]() {

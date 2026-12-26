@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 
 import { DESK_NAME_FORM, DeskName } from '#src/shared/model/desk-name.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
+import { MOST_PRESETS, storedRefusal } from '#src/shared/model/stored-presets.ts';
 
 /**
  * The name of a colour preset: a letter, then letters, digits, spaces, `-` and `_`, 32 characters at most. Two names
@@ -37,9 +38,9 @@ export type ColourPreset = typeof ColourPreset.Type;
  */
 export const ColourPresetsCommand = Schema.Struct({
   presets: Schema.Array(ColourPreset).annotate({
-    description: 'The presets, stored in order. A name the Desk holds takes the new colour, and everything that follows it shows that from the next frame on. The Desk holds 64 beside the palette’s `Key` and `Accent`, which are never stored.',
+    description: `The presets, stored in order. A name the Desk holds takes the new colour, and everything that follows it shows that from the next frame on. The Desk holds ${MOST_PRESETS} beside the palette’s \`Key\` and \`Accent\`, which are never stored.`,
   }),
-});
+}).check(Schema.makeFilter(storedRefusal));
 
 /**
  * Colours to store under their names.

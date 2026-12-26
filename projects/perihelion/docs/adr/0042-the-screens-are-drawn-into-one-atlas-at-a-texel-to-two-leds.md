@@ -1,0 +1,41 @@
+# The screens are drawn into one atlas, a texel to two LEDs each way
+
+- Status: accepted
+- Date: 2026-12-26
+- Issue: #2566 (spec #2564)
+
+## Context
+
+A programmed picture for the LED panels is a stack of layers, drawn anew in every frame. The research behind it ([`screen-content-model.md`](../research/screen-content-model.md)) proposed up to four canvases, one for each use of the screens, each laid out behind the whole stage, and two pitches: a texel to a diode (44 a metre) for the Views that stand close to a panel, half of that for all others. The stage has 59 LED faces on 39 panels, the flown battens having two each, and 44 LEDs to a metre of each.
+
+## Decision
+
+- **One atlas.** Every LED face has a rectangle of its own in one texture, `RT_Screens`, 1,536 × 672 texels in 16-bit floats (`StageScreenAtlasLayout.ush`, `ScreenAtlas.h`). A compute pass draws the picture of the use that covers a face into the face's rectangle.
+- **One pitch, 22 texels a metre**, for every View: a texel to two LEDs each way. The LED material reads the atlas at each diode's centre and draws the diode itself, so the diodes are as sharp as they were and only the picture they carry is half as fine.
+- **A gutter of 8 texels** round each face, into which its picture runs on, so the mips down to the fourth hold no light of a neighbour.
+
+## Considered options
+
+- **Up to four canvases, one a use.** Rejected.
+  - A use may cover any panels and give each a whole picture of its own (`Frame` `Panel`) or a phase of its own (`PhaseAcross`), which one canvas behind the stage cannot hold: two panels at one place of it would share its texels.
+  - A canvas of the whole stage is 0.68 million texels at half pitch, most of them in the gaps between the panels, and four of them would be 2.7 million. The atlas has 1.03 million for all uses together, however many there are.
+  - The smoke, the confetti, the pixel lines and the jets are lit by the screens. They read one texture by region, at the mip that fits, and need not know which use covers a panel.
+- **Full pitch for close Views.** Left out until a picture shows the need (#2985): it takes four times the texels, and a second pitch doubles what a capture has to be compared at, since a picture's finest lines are drawn as wide as a texel. In the captures of 26 December 2026 the panels are crisp from every View that shows one.
+
+## Consequences
+
+- **A line finer than 4.5 cm** is drawn a texel wide and dimmer, so it keeps its light: the finest detail is twice as coarse as the LEDs could show.
+- **A texel is wider than a pixel from every View** where it comes closest to a panel, by the geometry at zoom 1 and 1,920 pixels across, hidden parts included: 5.5 pixels from Stage (9.9 m), 4.2 from Floor (9.6 m), 3.5 from Booth (13.8 m), 2.6 from Hall (19.6 m), 2.5 from Crane (15.4 m), and 1.9 from Front row (22.2 m) and In crowd (19.8 m). At 3,840 across they are twice that, and a watcher's zoom multiplies them. An LED takes half of each.
+- **The cost does not hang on the View**: the whole atlas is drawn, seen or not.
+- **Measured** with `unreal:bench` on the Mac Studio (M2 Max, load average 2 to 4), the show playing at 1,920 × 1,080, medians of alternated rounds, at about 10 frames a second. Each pair is the graphics card's time and the game thread's, milliseconds:
+
+  | View, from 31.5 s | The show's own look | One plain layer (`Lines`) | One layer of 24 pictures (`Smoke`, an echo of 8, a split) | One layer with a glitch (`Smoke`) |
+  | ----------------- | ------------------- | ------------------------- | --------------------------------------------------------- | --------------------------------- |
+  | In crowd          | 81.0 / 8.0          | 80.0 / 7.7                | 87.6 / 10.6                                               | 82.2 / 7.9                        |
+  | Hall              | 90.2 / 7.3          | 88.6 / 7.1                | 97.0 / 10.0                                               | 89.2 / 7.3                        |
+  | Floor             | 84.0 / 7.9          | not measured              | 90.1 / 10.2                                               | not measured                      |
+  | Crane             | 80.4 / 7.4          | not measured              | 87.6 / 10.0                                               | not measured                      |
+
+  A plain layer in place of the show's own look costs nothing the bench can tell. The most a stack may draw, 24 pictures at every texel, costs 6.1 to 7.2 ms more of the graphics card's time and 2.3 to 2.7 ms more of the game thread's, which takes the light of all faces at 839 places for the hall and the limit on flicker.
+
+- **Not measured:** a stack of four plain layers, for which #2566 asked under 1 ms, and the time of the drawing pass by itself.

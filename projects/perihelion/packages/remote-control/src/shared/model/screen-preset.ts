@@ -6,6 +6,7 @@ import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
 import { layersOf } from '#src/shared/model/screen-lists.ts';
 import { ScreenPresetName } from '#src/shared/model/screen-measures.ts';
 import { picturesRefusal } from '#src/shared/model/stack-pictures.ts';
+import { MOST_PRESETS, storedRefusal } from '#src/shared/model/stored-presets.ts';
 
 /**
  * A picture for the screens under a name, which every use that names it shows.
@@ -36,9 +37,9 @@ export type ScreenPreset = typeof ScreenPreset.Type;
  */
 export const ScreenPresetsCommand = Schema.Struct({
   presets: Schema.Array(ScreenPreset).annotate({
-    description: 'The presets, stored in order. A name the Desk holds takes the new layers, and every use that shows it shows those from the next frame on. The Desk holds 64.',
+    description: `The presets, stored in order. A name the Desk holds takes the new layers, and every use that shows it shows those from the next frame on. The Desk holds ${MOST_PRESETS}.`,
   }),
-});
+}).check(Schema.makeFilter(storedRefusal));
 
 /**
  * Pictures for the screens to store under their names.

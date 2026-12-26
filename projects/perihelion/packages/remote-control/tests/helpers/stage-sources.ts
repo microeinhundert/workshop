@@ -128,6 +128,17 @@ const enumHeaders = Effect.forEach(
 );
 
 /**
+ * The headers of how much the Desk holds and the lists of a command take.
+ */
+const LIMIT_HEADERS = {
+  colourPresets: readModule('Private', 'Stage', 'ColorPresets.h'),
+  names: readModule('Private', 'Stage', 'Names.h'),
+  screenLimits: readModule('Private', 'Stage', 'ScreenLimits.h'),
+  screenPresets: readModule('Private', 'Stage', 'ScreenPresets.h'),
+  spreadLimits: readModule('Private', 'Stage', 'SpreadLimits.h'),
+};
+
+/**
  * The texts the check reads from the stage's C++ module: the guard's ranges with the headers whose constants they
  * name, the headers of the commands' structs, the tables of the screens' generators and effects, and the headers of the
  * enums, in the order of `ENUM_FIELDS`.
@@ -135,6 +146,7 @@ const enumHeaders = Effect.forEach(
 export const stageSources = Effect.gen(function* () {
   const sources = yield* Effect.all(
     {
+      ...LIMIT_HEADERS,
       backdrop: readModule('Public', 'Backdrop.h'),
       commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
       commandStructs,
@@ -146,7 +158,6 @@ export const stageSources = Effect.gen(function* () {
       screenContent: readModule('Public', 'ScreenContent.h'),
       screenDefaults: readModule('Private', 'Stage', 'ScreenDefaults.cpp'),
       screenEffectFields: readModule('Private', 'Stage', 'ScreenEffectFields.cpp'),
-      screenLimits: readModule('Private', 'Stage', 'ScreenLimits.h'),
       screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
       showFrame: readModule('Public', 'ShowFrame.h'),
       stageActor: readModule('Public', 'PerihelionStage.h'),

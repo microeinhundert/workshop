@@ -81,6 +81,21 @@ namespace
 	}
 
 	/**
+	 * The command that has every LED panel show one still colour.
+	 */
+	FPerihelionScreens Plain(const FLinearColor& Color)
+	{
+		FPerihelionScreenUse Use;
+		FPerihelionScreenLayer& Layer = Use.Layers.AddDefaulted_GetRef();
+		Layer.Name = TEXT("Plain");
+		Layer.Generator = EPerihelionScreenGenerator::Gradient;
+		Layer.Beats = 0.0;
+		Layer.Palette = {FPerihelionColor::Hard(Color)};
+
+		return {{Use}};
+	}
+
+	/**
 	 * The cameras of the show, every View that stands for no person.
 	 */
 	TArray<EPerihelionView> Cameras()
@@ -249,6 +264,37 @@ void FExposureRidesSpec::Define()
 			const double After = OpenAt(EPerihelionView::InCrowd, SecondsAt(105.6));
 
 			TestEqual(TEXT("Over the hit on beat 104"), After, Before, 0.15);
+		});
+	});
+
+	Describe(TEXT("a picture programmed on the panels"), [this]() {
+		It(TEXT("closes a person's eye where it is bright and opens it where it is dark, and leaves the cameras to the acts"), [this]() {
+			constexpr double Settled = 15.0;
+			const int32 Person = IndexOf(EPerihelionView::InCrowd);
+			FDesk Desk;
+			Desk.SetTransport(At(SecondsAt(41.0), false));
+			const TStaticArray<double, ViewCount> Show = Desk.Frame().OpenStops;
+
+			Desk.SetScreens(Plain(FLinearColor::White));
+			TestEased(TEXT("Into the light"), Watch(Desk, Settled));
+			const TStaticArray<double, ViewCount> Bright = Desk.Frame().OpenStops;
+
+			Desk.SetScreens(Plain(FLinearColor::Black));
+			TestEased(TEXT("Into the dark"), Watch(Desk, Settled));
+			const TStaticArray<double, ViewCount> Dark = Desk.Frame().OpenStops;
+
+			Desk.Release({{EPerihelionChannel::Screens}});
+			Watch(Desk, Settled);
+
+			TestTrue(FString::Printf(TEXT("%.2f stops open before the show's own picture, %.2f before a white one"), Show[Person], Bright[Person]), Bright[Person] < Show[Person] - 0.5);
+			TestTrue(FString::Printf(TEXT("%.2f stops open before a black one"), Dark[Person]), Dark[Person] > Bright[Person] + 0.5);
+			TestEqual(TEXT("The show's own again"), Desk.Frame().OpenStops[Person], Show[Person], 0.05);
+
+			for (const EPerihelionView View : Cameras())
+			{
+				TestEqual(FString::Printf(TEXT("Camera %d before white"), IndexOf(View)), Bright[IndexOf(View)], Show[IndexOf(View)], 1e-6);
+				TestEqual(FString::Printf(TEXT("Camera %d before black"), IndexOf(View)), Dark[IndexOf(View)], Show[IndexOf(View)], 1e-6);
+			}
 		});
 	});
 

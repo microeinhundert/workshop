@@ -75,6 +75,13 @@ Held (`bIsPlaying` false, or a `Rate` of 0), the show stands at its moment while
 A colour of a command is either its channels or the name of a colour preset it follows (`{"Preset": "House red"}`). The Desk holds the presets (`ColorPresets.h`) and looks a name up in every frame, never once at the command, so a preset stored again changes everything that follows it from the next frame on.
 
 - **Names.** `Key` and `Accent` are the palette's `Primary` and `Secondary` as the show has them in that frame, programmed or played, so they are neither stored nor removed (`Command.Presets[0].Name`, `Command.Names[0]`). Within the palette itself the two mean playback's own colours, since a palette that followed itself would have none.
+- **The show's own colours beside the two.** A programmed `Primary` or `Secondary` recolours what playback takes from the palette, and these it does not (`ScoreColors.h`, `Score.cpp`):
+  - the violet of the rails' centre washes in acts 0 and 1 and of the flown washes in act 4;
+  - the green (act 0), red (act 2) and orange (the other acts) of the lasers of the low pair and the gap columns;
+  - each cue's gel, of which the heads on stage take 83 % and the flown ones 55 % at the cue's height, and the lasers all of it but for the gap columns', which take the accent.
+
+  A command recolours them where they are: `Color` in `SetFixtures` and `SetLasers`, `Cue.Cue.Gel` in `SetShow`.
+
 - **A name nobody stored** is refused with the whole command, naming the field, in a colour and in `RemoveColorPresets`. So is a preset past the 64th.
 - **A preset removed** leaves what followed it with the colour it had last, as a value of its own, so removing one changes nothing on the stage. A preset stored later under the same name is a new one, which nothing follows until a command says so.
 - **No channel holds them.** `Release` lets go of the colours that follow a preset and leaves the preset. The presets end with the run: the stage keeps them in no file.
@@ -172,7 +179,7 @@ A line's tubes are a metre long, 87 places from its end over the stage (`From` a
 
 A use puts one picture on some of the 39 LED panels: the main wall, its ten wings, the booth's front, the seven rails and the twenty flown battens, each batten one panel with two faces. The picture is a screen preset or a stack of one to four layers, and a layer is what a generator draws from its parameters.
 
-- **A use is whole.** Its fields are plain but for the layers' parameters, so one a use leaves out takes its default and not what the panels had. A panel no use covers keeps what it shows; where two uses of a command cover one panel, the later wins.
+- **A use is whole.** It takes the place of everything its panels showed, the show's look and motif included. Its fields are plain but for the layers' parameters, so one a use leaves out takes its default: a layer's is its generator's, never the value the show's own look plays that generator with, and never what the panels had. Only a palette left out is the show's, the two colours of `Screens` in `SetShow`. A panel no use covers keeps what it shows; where two uses of a command cover one panel, the later wins.
 - **One picture, one way.** A use gives a `Preset` or `Layers`. Both are refused (`Command.Uses[0].Preset is not read beside Layers: a use shows a preset or layers of its own.`), and so is neither, at the use (`Command.Uses[0] shows nothing: it gives a Preset or Layers.`). A preset without layers is refused at `Command.Presets[0]`.
 - **Empty is left out.** In `SetScreens` and `SetScreenPresets` an empty list, name or object counts as left out, and so does a number or a truth value equal to the one its field starts with. `GetState` writes every field of a use and of a preset, so what it answers is a command as it stands.
 - **Names.** Layers and overrides are told apart by their names, capitals aside, so two of one name in a list are refused. A layer has a `Name` and a `Generator`, or the whole command is refused.
@@ -236,6 +243,7 @@ Its requests carry `Content-Length`: their body is bytes of a known length, neve
 Tests of the client read the stage's C++ and fail where the client differs from it, so the two change together, and with them the docs' reference, which prints the client's schemas:
 
 - **Ranges, types and version.** One reads the ranges from the guard (`Source/Perihelion/Private/Stage/CommandRanges.cpp`, with the constants its headers define), the types of the commands' fields and the API's version (`Public/Perihelion*.h`). It fails where a schema of the client takes another range, a fraction for an integer field or the other way round, and where the client is built for another version.
+- **Limits.** One reads how long a name may be, how many presets the stage stores and how many values, steps and phases a channel takes (`Names.h`, `ColorPresets.h`, `ScreenPresets.h`, `SpreadLimits.h`), and holds the client to take as many and refuse one past it (`desk-limits.test.ts`). The client counts the presets of one command alone: only the stage knows how many it holds already.
 - **Refusals.** One reads the keys the guard writes into a refusal (`BodyOf` in `RemoteControlGuard.cpp`).
 - **Defaults.** One reads the values the C++ gives a command's fields where a request leaves them out (`command-defaults.test.ts`).
 - **Channels.** One reads the channels of `EPerihelionChannel` and holds the glossary's **Desk** to them (`desk-channels.test.ts`), as the first does the client.

@@ -121,7 +121,7 @@ struct PERIHELION_API FPerihelionScreenLayerParameters
 	FPerihelionNumbers Second;
 
 	/**
-	 * The power its light is raised to, 0.25 to 8: above 1 only its brightest stays.
+	 * The power its light is raised to, up to full, 0.25 to 8: above 1 only its brightest stays.
 	 */
 	UPROPERTY()
 	FPerihelionNumbers Contrast;
