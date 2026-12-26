@@ -98,7 +98,7 @@ layer(NodeServices.layer, {
       const { printed } = yield* againstStage(['get-state'], 200, session.firstState);
 
       assert.deepStrictEqual(printed, [
-        '{"act":0,"areFlashesSoftened":false,"areScreensHeldBack":false,"beat":11.54486622651418,"colorPresets":[{"color":{"blue":0.25,"green":0.5,"red":1},"name":"Key"},{"color":{"blue":1,"green":0,"red":0.25},"name":"Accent"}],"controlSource":"playback","fixturesSource":"playback","flashesHeldBack":0,"flashForecast":"none-held-back","isFlashWarningGiven":true,"isPlaying":true,"lasersSource":"playback","mostFlashesASecond":3,"mostFlashesInFiveSeconds":5,"pitch":0,"pixelLinesSource":"playback","rate":1,"screenPresets":[],"screens":[],"screensSource":"playback","seconds":5.411656043678522,"showSource":"playback","strobesSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
+        '{"act":0,"areFlashesSoftened":false,"areScreensHeldBack":false,"beat":6.186666677792867,"colorPresets":[{"color":{"blue":1,"green":0.4910208582878113,"red":0.06847816705703735},"name":"Key"},{"color":{"blue":1,"green":0.015996292233467102,"red":0.1441284716129303},"name":"Accent"}],"controlSource":"playback","fixturesSource":"playback","flashesHeldBack":0,"flashForecast":"none-held-back","isFlashWarningGiven":true,"isPlaying":true,"lasersSource":"playback","mostFlashesASecond":3,"mostFlashesInFiveSeconds":5,"pitch":0,"pixelLinesSource":"playback","rate":1,"screenPresets":[],"screens":[],"screensSource":"playback","seconds":2.9000000052154062,"showSource":"playback","strobesSource":"playback","tempo":128,"trussesSource":"playback","view":"floor","yaw":0,"zoom":1}',
       ]);
     });
   });

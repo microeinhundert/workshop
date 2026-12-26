@@ -1,11 +1,12 @@
 {
   "Type": "StageStateChanged",
+  "Extent": "Whole",
   "State": {
-    "Seconds": 40.118719205260277,
-    "bIsPlaying": true,
+    "Seconds": 31.25,
+    "bIsPlaying": false,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 85.586600971221927,
+    "Beat": 66.666666666666671,
     "Act": 2,
     "View": "Crane",
     "Yaw": 0,
@@ -18,10 +19,51 @@
     "LasersSource": "Playback",
     "StrobesSource": "Playback",
     "PixelLinesSource": "Playback",
+    "ScreensSource": "Playback",
     "MostFlashesASecond": 3,
     "MostFlashesInFiveSeconds": 5,
-    "FlashesHeldBack": 0,
+    "FlashesHeldBack": 2,
+    "FlashForecast": "NoneHeldBack",
     "bAreFlashesSoftened": false,
-    "bIsFlashWarningGiven": true
+    "bIsFlashWarningGiven": true,
+    "ColorPresets": [
+      {
+        "Name": "Key",
+        "Color": { "R": 1, "G": 0.049706578254699707, "B": 0.009721219539642334 }
+      },
+      {
+        "Name": "Accent",
+        "Color": {
+          "R": 0.45641103386878967,
+          "G": 0.0012141093611717224,
+          "B": 0.048171818256378174
+        }
+      }
+    ],
+    "ScreenPresets": [
+      {
+        "Name": "House rings",
+        "Layers": [
+          {
+            "Name": "Curtains",
+            "Generator": "Aurora",
+            "Level": {
+              "Values": [0.40000000000000002],
+              "bIsStepped": false,
+              "Phaser": { "Beats": 4 },
+              "Swing": { "Beats": 4 }
+            }
+          },
+          {
+            "Name": "Rings",
+            "Generator": "Rings",
+            "Count": { "Values": [6], "Phaser": { "Beats": 4 } },
+            "Blend": { "Blend": "Screen" }
+          }
+        ]
+      }
+    ],
+    "Screens": [],
+    "bAreScreensHeldBack": false
   }
 }

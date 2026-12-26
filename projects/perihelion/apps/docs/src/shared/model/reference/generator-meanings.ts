@@ -61,7 +61,7 @@ const GENERATORS = LookupTable.make<ScreenGenerator, GeneratorMeaning>({
     first: 'How wide the black centre is: a sliver at 0, the whole main wall at 1.',
   },
   dots: {
-    draws: 'A field of dots whose sizes carry a wave out from the centre. `Count` is how many stand between the centre and a side edge, `Density` how many are lit.',
+    draws: 'A field of dots whose sizes carry a wave out from the centre. `Count` is how many stand between the centre and a side edge, `Width` how large they grow, `Density` how many are lit.',
     first: 'How many waves lie between the centre and a side edge: one at 0, four at 1.',
   },
   embers: {
@@ -136,7 +136,7 @@ const GENERATORS = LookupTable.make<ScreenGenerator, GeneratorMeaning>({
   },
   smoke: {
     draws: 'Rolling clouds lit from one side. `Density` is how much of the picture they cover, `Softness` how gently they thin out, `Distortion` how strongly they curl.',
-    first: 'How fast they rise: not at all at 0, 20 metres a cycle at 1.',
+    first: 'How far their rise draws them out: round billows that rise 6 metres a cycle at 0, tall plumes that rise 15 metres at 1.',
   },
   starfield: {
     draws: 'Stars that fly out of the centre. `Count` is how many.',

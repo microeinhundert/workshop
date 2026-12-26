@@ -1,10 +1,13 @@
 #include "Misc/AutomationTest.h"
 
+#include "Async/Async.h"
 #include "UObject/Class.h"
 
 #include "PerihelionScreenEffectKind.h"
 #include "PerihelionScreenGenerator.h"
+#include "Score.h"
 #include "Stage/CommandRanges.h"
+#include "Stage/Desk.h"
 #include "Stage/ScreenDefaults.h"
 #include "Stage/ScreenEffectFields.h"
 
@@ -62,6 +65,49 @@ void TestRead(const FString& What, const double Value, const TOptional<Perihelio
 	}
 }
 
+/**
+ * How many times a second the desk advances, as often as a display shows a frame.
+ */
+static constexpr double StepsASecond = 60.0;
+
+/**
+ * How much of the show a generator's picture is played for: all of it, so that a picture is met by every light.
+ */
+static constexpr double PlayedSeconds = Perihelion::Score::LoopSeconds;
+
+/**
+ * How many flashes a picture may lose in the whole show, where it meets a hit of the show's own.
+ */
+static constexpr int32 MostFlashesHeldBack = 1;
+
+/**
+ * The stack of a thread that plays a show of its own, in bytes, as large as the main thread's: the desk's look ahead
+ * holds whole states of the show, which are too large for the stack of the engine's workers.
+ */
+static constexpr uint32 PlayingStackBytes = 8 * 1024 * 1024;
+
+/**
+ * How many flashes the limit on flicker leaves out while the show plays a stretch of `Seconds` from its start with a
+ * generator's picture on every panel, all of it at its defaults.
+ */
+static int32 FlashesHeldBack(const EPerihelionScreenGenerator Generator, const double Seconds)
+{
+	const TUniquePtr<Perihelion::FDesk> Desk = MakeUnique<Perihelion::FDesk>();
+	Desk->SetTransport({.Seconds = 0.0, .bIsPlaying = true});
+	FPerihelionScreenUse Use;
+	FPerihelionScreenLayer& Layer = Use.Layers.AddDefaulted_GetRef();
+	Layer.Name = TEXT("Picture");
+	Layer.Generator = Generator;
+	Desk->SetScreens({{Use}});
+
+	for (int32 Step = 0; Step < FMath::RoundToInt32(Seconds * StepsASecond); ++Step)
+	{
+		Desk->Advance(1.0 / StepsASecond);
+	}
+
+	return Desk->State().FlashesHeldBack;
+}
+
 END_DEFINE_SPEC(FScreenDefaultsSpec)
 
 void FScreenDefaultsSpec::Define()
@@ -96,6 +142,24 @@ void FScreenDefaultsSpec::Define()
 			{
 				TestDeclared(Name, Field.Key, Field.Value);
 			}
+		}
+	});
+
+	It(TEXT("give each generator a picture that plays through the show under the limit on flicker"), [this]() {
+		TArray<TFuture<int32>> HeldBack;
+
+		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
+		{
+			HeldBack.Add(AsyncThread([Place]() {
+				return FlashesHeldBack(static_cast<EPerihelionScreenGenerator>(Place), PlayedSeconds);
+			}, PlayingStackBytes));
+		}
+
+		for (int32 Place = 0; Place < HeldBack.Num(); ++Place)
+		{
+			const FString Name = StaticEnum<EPerihelionScreenGenerator>()->GetNameStringByValue(Place);
+			const int32 Flashes = HeldBack[Place].Get();
+			TestTrue(FString::Printf(TEXT("%s loses %d flashes"), *Name, Flashes), Flashes <= MostFlashesHeldBack);
 		}
 	});
 

@@ -6,7 +6,7 @@ import { Array, Effect, Option, String } from 'effect';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused } from '#src/shared/model/remote-control-failures.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
-import { SESSION_PALETTE, SESSION_SCREEN_PRESETS, SESSION_SCREENS, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
+import { FIRST_PALETTE, FIRST_SCREEN_PRESETS, SESSION_SCREENS, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { againstRemote, STAGE } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
@@ -35,8 +35,8 @@ describe('Stage remote reads', () => {
         act: 0,
         areFlashesSoftened: false,
         areScreensHeldBack: false,
-        beat: 11.54486622651418,
-        colorPresets: SESSION_PALETTE,
+        beat: 6.186666677792867,
+        colorPresets: FIRST_PALETTE,
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 0,
@@ -49,10 +49,10 @@ describe('Stage remote reads', () => {
         pitch: 0,
         pixelLinesSource: 'playback',
         rate: 1,
-        screenPresets: SESSION_SCREEN_PRESETS,
+        screenPresets: FIRST_SCREEN_PRESETS,
         screens: SESSION_SCREENS,
         screensSource: 'playback',
-        seconds: 5.411656043678522,
+        seconds: 2.9000000052154062,
         showSource: 'playback',
         strobesSource: 'playback',
         tempo: 128,

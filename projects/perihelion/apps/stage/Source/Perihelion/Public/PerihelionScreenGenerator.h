@@ -113,7 +113,7 @@ enum class EPerihelionScreenGenerator : uint8
 	/**
 	 * A lit grid to a horizon.
 	 */
-	FloorGrid,
+	FloorGrid UMETA(DisplayName = "FloorGrid"),
 
 	/**
 	 * Side panels that rush past.
@@ -173,7 +173,7 @@ enum class EPerihelionScreenGenerator : uint8
 	/**
 	 * Panels that flash in turn.
 	 */
-	PanelChase,
+	PanelChase UMETA(DisplayName = "PanelChase"),
 
 	/**
 	 * A few large lamps in rows, slow to die.

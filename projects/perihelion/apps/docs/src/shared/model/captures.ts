@@ -16,6 +16,7 @@ import LASER_FAN from '#src/shared/assets/captures/laser-fan.webp';
 import LASER_SHEET from '#src/shared/assets/captures/laser-sheet.webp';
 import LEAVES_ON_THE_DECK from '#src/shared/assets/captures/leaves-on-the-deck.webp';
 import PIXEL_LINES_RUNNERS from '#src/shared/assets/captures/pixel-lines-runners.webp';
+import RINGS_OVER_CURTAINS from '#src/shared/assets/captures/rings-over-curtains.webp';
 import STROBES_HIT from '#src/shared/assets/captures/strobes-hit.webp';
 import VIEW_BOOTH from '#src/shared/assets/captures/view-booth.webp';
 import VIEW_CRANE from '#src/shared/assets/captures/view-crane.webp';
@@ -29,12 +30,11 @@ import VIEW_STAGE from '#src/shared/assets/captures/view-stage.webp';
  * The pictures the stage rendered, by the name a page gives one: where the site serves each, and what it shows for a
  * reader who cannot see it. Every one is 16 by 9. A picture of the Show as it plays by itself also names the View and
  * the second it was taken at, as `unreal:capture` takes them (`--view`, `--time`), so that it can be taken again at the
- * same moment. Those of the Booth and the Stage name none, since theirs is not known: the next capture chooses one and
- * names it here.
+ * same moment.
  */
 export const CAPTURES = {
   'crane-crown': {
-    alt: 'The hall from the crane: golden beams before the LED wall, pale laser fans high on both sides among tilted screens, confetti in the air and dashes of red light under the roof.',
+    alt: 'The hall from the crane: golden beams before the LED wall, on which arrows of fire climb, golden laser fans high on both sides among tilted screens, and dashes of gold and red light under the roof.',
     source: CRANE_CROWN,
     taken: {
       seconds: 47.4,
@@ -42,7 +42,7 @@ export const CAPTURES = {
     },
   },
   flames: {
-    alt: 'Ten columns of fire along the front of the Stage light the haze and the raised hands of the crowd in orange, before the LED wall and under two pale laser tunnels.',
+    alt: 'Ten columns of fire along the front of the Stage light the haze and the raised hands of the crowd in orange, before a dark ring on the LED wall and between two green laser tunnels.',
     source: FLAMES,
     taken: {
       seconds: 7.9,
@@ -54,7 +54,7 @@ export const CAPTURES = {
     source: FLASH_WARNING,
   },
   'floor-rise': {
-    alt: 'The Stage from the floor: blue and violet beams and thin green lasers round a dark ring on the LED wall, and the lit phones of the crowd before it.',
+    alt: 'The Stage from the floor: blue beams and thin green lasers round a dark ring in white fire on the LED wall, and the lit phones of the crowd before it.',
     source: FLOOR_RISE,
     taken: {
       seconds: 2.2,
@@ -62,7 +62,7 @@ export const CAPTURES = {
     },
   },
   'floor-tunnels': {
-    alt: 'The Stage from the floor: two wide green laser tunnels on either side of the booth, blue beams over it and dashes of light under the roof.',
+    alt: 'The Stage from the floor: two wide green laser tunnels on either side of the booth, blue beams over it and a dark ring on the LED wall.',
     source: FLOOR_TUNNELS,
     taken: {
       seconds: 9.4,
@@ -70,7 +70,7 @@ export const CAPTURES = {
     },
   },
   'floor-wings': {
-    alt: 'The whole Stage from the floor in magenta: rows of beams spread like wings from a white-hot centre over the raised hands of the crowd, between two sheets of laser light and under dashed lines that run along the roof.',
+    alt: 'The whole Stage from the floor in magenta: rows of beams spread like wings from a white-hot centre before glowing frames on the LED wall, between two sheets of laser light and under dashed lines that run along the roof.',
     source: FLOOR_WINGS,
     taken: {
       seconds: 42,
@@ -125,8 +125,12 @@ export const CAPTURES = {
     alt: 'The dark hall from high beside the Stage: short stretches of blue light in long rows under the whole roof, over the crowd, and the booth below.',
     source: PIXEL_LINES_RUNNERS,
   },
+  'rings-over-curtains': {
+    alt: 'The Stage from the floor: thin bright rings spread from the booth over blue curtains of light that hang across the LED wall, its wings and the screens on the trusses.',
+    source: RINGS_OVER_CURTAINS,
+  },
   'strobes-hit': {
-    alt: 'The hall from the crane as the field strikes: white-hot lamps in rows under the roof, golden lines between them, and the crowd lit from side to side below the red Stage.',
+    alt: 'The hall from the crane as the field strikes: white-hot lamps in rows under the roof, columns of fire along the front of the red Stage, arrows of fire on the LED wall, and the crowd lit from side to side.',
     source: STROBES_HIT,
     taken: {
       seconds: 45.02,
@@ -134,11 +138,15 @@ export const CAPTURES = {
     },
   },
   'view-booth': {
-    alt: 'Behind the performer at the booth, looking out into a dark red hall.',
+    alt: 'Behind the performer at the booth, looking out over the whole crowd in a red hall, with two white beams crossing above it.',
     source: VIEW_BOOTH,
+    taken: {
+      seconds: 32.34,
+      view: 'booth',
+    },
   },
   'view-crane': {
-    alt: 'The hall from the crane: the Stage in amber, white and magenta laser sheets over the crowd, and confetti and dashed lines of light under the roof.',
+    alt: 'The hall from the crane: the Stage in amber, magenta laser sheets and thin beams over the crowd, two columns of haze before the LED wall and dashed lines of light under the roof.',
     source: VIEW_CRANE,
     taken: {
       seconds: 50.6,
@@ -146,7 +154,7 @@ export const CAPTURES = {
     },
   },
   'view-floor': {
-    alt: 'The Stage from the middle of the floor in red and pink, two magenta laser tunnels on either side.',
+    alt: 'The Stage from the middle of the floor in red and pink, beams spread like wings over it and a magenta laser tunnel on either side.',
     source: VIEW_FLOOR,
     taken: {
       seconds: 42.6,
@@ -162,7 +170,7 @@ export const CAPTURES = {
     },
   },
   'view-hall': {
-    alt: 'The hall from high in the upstage corner: the booth below in one white beam, violet light on the crowd before it, and lines of blue light along the dark roof.',
+    alt: 'The hall from high in the upstage corner: the booth below in one white beam, violet light on the crowd before it, and lines of blue and green light along the dark roof.',
     source: VIEW_HALL,
     taken: {
       seconds: 16.8,
@@ -170,7 +178,7 @@ export const CAPTURES = {
     },
   },
   'view-in-crowd': {
-    alt: 'Turquoise and violet laser sheets overhead, crossing before the LED wall under a row of white lamps, seen from among the crowd with its hands up.',
+    alt: 'Turquoise and violet lasers overhead, crossing before a dark ring on the LED wall under a row of white lamps, seen from among the crowd with its hands up.',
     source: VIEW_IN_CROWD,
     taken: {
       seconds: 5,
@@ -178,8 +186,12 @@ export const CAPTURES = {
     },
   },
   'view-stage': {
-    alt: 'A moving head close up on the front of the deck, throwing a red beam, the booth behind it.',
+    alt: 'Moving heads close up along the front of the deck, one throwing a golden beam through the haze, between the front row and the glowing booth.',
     source: VIEW_STAGE,
+    taken: {
+      seconds: 47.34,
+      view: 'stage',
+    },
   },
 };
 

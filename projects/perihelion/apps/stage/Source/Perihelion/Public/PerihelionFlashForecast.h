@@ -22,10 +22,10 @@ enum class EPerihelionFlashForecast : uint8
 	/**
 	 * Every flash passes.
 	 */
-	NoneHeldBack,
+	NoneHeldBack UMETA(DisplayName = "NoneHeldBack"),
 
 	/**
 	 * Some light will be held back.
 	 */
-	SomeHeldBack,
+	SomeHeldBack UMETA(DisplayName = "SomeHeldBack"),
 };

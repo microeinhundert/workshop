@@ -23,15 +23,15 @@ enum class EPerihelionShutterMode : uint8
 	/**
 	 * It flashes at random intervals around the strobe rate.
 	 */
-	RandomStrobe UMETA(DisplayName = "Random strobe"),
+	RandomStrobe UMETA(DisplayName = "RandomStrobe"),
 
 	/**
 	 * It snaps open and closes slowly, at the strobe rate.
 	 */
-	PulseClose UMETA(DisplayName = "Pulse close"),
+	PulseClose UMETA(DisplayName = "PulseClose"),
 
 	/**
 	 * It opens slowly and snaps closed, at the strobe rate.
 	 */
-	PulseOpen UMETA(DisplayName = "Pulse open"),
+	PulseOpen UMETA(DisplayName = "PulseOpen"),
 };
