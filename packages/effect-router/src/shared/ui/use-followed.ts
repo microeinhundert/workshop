@@ -23,18 +23,22 @@ export interface Followed<Event> {
  */
 export const useFollowed = <Event extends RouteSchema>(event: Event, url: string, initial: Event['Type']): Followed<Event['Type']> => {
   const [latest, setLatest] = useState(initial);
-  const [isLive, setIsLive] = useState(true);
+  // The address that is live and no mere flag, so that another address is not taken for live before it sent a value.
+  const [liveUrl, setLiveUrl] = useState<string | undefined>(url);
 
   useEffect(() => {
     const following = new AbortController();
 
     const followed = followRoute(event, url, {
       onLost: () => {
-        setIsLive(false);
+        // A follower this component gave up says nothing of the one that took its place.
+        if (!following.signal.aborted) {
+          setLiveUrl(undefined);
+        }
       },
       onValue: (value) => {
         setLatest(value);
-        setIsLive(true);
+        setLiveUrl(url);
       },
     });
 
@@ -48,7 +52,7 @@ export const useFollowed = <Event extends RouteSchema>(event: Event, url: string
   }, [event, url]);
 
   return {
-    isLive,
+    isLive: liveUrl === url,
     latest,
   };
 };

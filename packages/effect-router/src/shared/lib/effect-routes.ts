@@ -1,7 +1,7 @@
 import { Cause, Effect, type Scope, type Stream } from 'effect';
 import { createContext, createRequestHandler, type RouterContext, RouterContextProvider, type ServerBuild } from 'react-router';
 
-import { type RouteHost, runRoute } from '#src/shared/lib/route-run.ts';
+import { openRouteHost, type RouteHost, runRoute } from '#src/shared/lib/route-run.ts';
 import { streamedAnswer } from '#src/shared/lib/route-stream.ts';
 import type { RouteArgs } from '#src/shared/model/route-args.ts';
 import type { RouteControl } from '#src/shared/model/route-failures.ts';
@@ -18,7 +18,9 @@ type HostContext<Services> = RouterContext<RouteHost<Services>>;
 const handlerOf = <Services>(hostContext: HostContext<Services>) => {
   return <Value>(handle: (args: RouteArgs) => Effect.Effect<Value, RouteControl, Services>) => {
     return (args: RouteArgs): Promise<Value> => {
-      return runRoute(args.context.get(hostContext), args.request, handle(args));
+      return runRoute(args.context.get(hostContext), args.request, () => {
+        return handle(args);
+      });
     };
   };
 };
@@ -33,7 +35,9 @@ const liveOf = <Services>(hostContext: HostContext<Services>) => {
     return (args: RouteArgs): Promise<Response> => {
       const host = args.context.get(hostContext);
 
-      return runRoute(host, args.request, answerWith(handle(args), AbortSignal.any([args.request.signal, host.closing])));
+      return runRoute(host, args.request, () => {
+        return answerWith(handle(args), host, args.request);
+      });
     };
   };
 };
@@ -50,7 +54,9 @@ const middlewareOf = <Services>(hostContext: HostContext<Services>) => {
         try: next,
       }).pipe(Effect.catch(Effect.failCause));
 
-      return runRoute(args.context.get(hostContext), args.request, handle(args, rest));
+      return runRoute(args.context.get(hostContext), args.request, () => {
+        return handle(args, rest);
+      });
     };
   };
 };
@@ -60,17 +66,13 @@ const middlewareOf = <Services>(hostContext: HostContext<Services>) => {
  */
 const requestHandlerOf = <Services>(hostContext: HostContext<Services>) => {
   return Effect.fnUntraced(function* (build: ServerBuild) {
-    const services = yield* Effect.context<Services>();
-    const closing = yield* Effect.abortSignal;
+    const host = yield* openRouteHost<Services>();
     const answer = createRequestHandler(build);
 
     return (request: Request): Promise<Response> => {
       const context = new RouterContextProvider();
 
-      context.set(hostContext, {
-        closing,
-        services,
-      });
+      context.set(hostContext, host);
 
       return answer(request, context);
     };
