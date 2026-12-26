@@ -342,7 +342,7 @@ namespace Perihelion::ScreenPictures
 			case EScreenLook::Rings:
 				return {Corona(Screens, Level, 0.8), {.Generator = EScreenGenerator::Rings, .Palette = HeatOf(Screens, Level), .Beats = 1.0, .Count = 16, .Detail = 3, .Width = 0.45, .Softness = 0.5, .Glow = 1.0, .Distortion = 0.6, .First = 0.15}};
 			case EScreenLook::Chevron:
-				return {{.Generator = EScreenGenerator::Smoke, .Palette = HeatOf(Screens, Level), .Beats = 8.0, .Detail = 5, .Density = 1.0, .Softness = 0.6, .Distortion = 0.8, .First = 0.35},
+				return {{.Generator = EScreenGenerator::Smoke, .Palette = HeatOf(Screens, Level), .Beats = 8.0, .Detail = 5, .Density = 1.0, .Softness = 0.6, .Distortion = 0.8, .First = 0.0},
 					{.Generator = EScreenGenerator::Chevrons, .Palette = HeatOf(Screens, Level), .Beats = 2.0, .Count = 3, .Density = 1.0, .Width = 1.0, .Softness = 0.8, .Glow = 1.0, .First = 0.4, .Level = 0.9}};
 			case EScreenLook::AmberStripes:
 				return {Stripes(AmberStripes)};
