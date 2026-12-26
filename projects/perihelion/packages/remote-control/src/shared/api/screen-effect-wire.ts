@@ -250,14 +250,14 @@ const WireEcho = EchoEffect.mapFields(
  */
 const WireSplit = SplitEffect.mapFields(
   Struct.evolve({
-    amount: Function.constant(wirePictureNumbers(EFFECT_ANGLE)),
+    angle: Function.constant(wirePictureNumbers(EFFECT_ANGLE)),
     kind: kindOf('Split', 'split'),
     size: share,
     wet: share,
   }),
 ).pipe(
   Schema.encodeKeys({
-    amount: 'Amount',
+    angle: 'Angle',
     kind: 'Kind',
     size: 'Size',
     wet: 'Wet',

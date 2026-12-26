@@ -118,6 +118,8 @@ npm run unreal:remote -- set-screens --layer '{"name": "Rings", "generator": "ri
 
 `Size` is how wide a band is and `Amount` how far one jumps, both in picture units. `Angle` is a channel, so a phaser on it turns the bands in time with the beat. Straight lines that run the same way as the bands show no tear: slant the bands, or lay them across the lines.
 
+A `Split` takes an `Angle` too: the direction its red, green and blue are pulled apart in.
+
 ### Stay within 24 pictures
 
 An `Echo` draws its layer as many times as its `Count`, and a `Split` three times. All the layers of a picture together may draw 24:

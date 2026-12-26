@@ -775,7 +775,8 @@ void FRemoteControlGuardSpec::Define()
 
 			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Twirl\", \"Amount\": {\"Values\": [-720]}, \"Size\": {\"Values\": [0.5]}, \"Wet\": {\"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -1}, {\"Value\": 1}]}}}")));
 			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [-360], \"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -720}, {\"Value\": 720}]}}}")));
-			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Posterise\", \"Count\": {\"Values\": [4]}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Split\", \"Angle\": {\"Values\": [360], \"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -720}, {\"Value\": 720}]}}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Invert\"},{\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Posterise\", \"Count\": {\"Values\": [4]}}")));
 
 			const TPair<const TCHAR*, const TCHAR*> Refused[] = {
 				{TEXT("{\"Wet\": {\"Values\": [1]}}"), TEXT("Effects[0]")},
@@ -786,6 +787,8 @@ void FRemoteControlGuardSpec::Define()
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Values\": [2.5]}}"), TEXT("Effects[0].Amount.Values[0]")},
 				{TEXT("{\"Kind\": \"Warp\", \"Angle\": {\"Values\": [90]}}"), TEXT("Effects[0].Angle")},
 				{TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [361]}}"), TEXT("Effects[0].Angle.Values[0]")},
+				{TEXT("{\"Kind\": \"Split\", \"Amount\": {\"Values\": [90]}}"), TEXT("Effects[0].Amount")},
+				{TEXT("{\"Kind\": \"Split\", \"Angle\": {\"Values\": [-361]}}"), TEXT("Effects[0].Angle.Values[0]")},
 				{TEXT("{\"Kind\": \"Echo\", \"Count\": {\"Values\": [9]}}"), TEXT("Effects[0].Count.Values[0]")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Phaser\": {\"Beats\": 4, \"Steps\": [{\"Value\": 0}, {\"Value\": 3}]}}}"), TEXT("Effects[0].Amount.Phaser.Steps[1].Value")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Swing\": {\"Beats\": 4, \"Steps\": [{\"Value\": -3}, {\"Value\": 0}]}}}"), TEXT("Effects[0].Amount.Swing.Steps[0].Value")},

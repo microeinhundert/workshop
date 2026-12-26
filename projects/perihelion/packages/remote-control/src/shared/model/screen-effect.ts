@@ -139,7 +139,7 @@ export const EchoEffect = Schema.Struct({
  * Pulls the red, green and blue of a layer apart.
  */
 export const SplitEffect = Schema.Struct({
-  amount: pictureNumbersOf(EFFECT_ANGLE)
+  angle: pictureNumbersOf(EFFECT_ANGLE)
     .annotate({
       default: EffectDegrees.make(0),
       description: 'In which direction they are pulled apart, degrees: 0 is across, 90 is up.',

@@ -458,6 +458,32 @@ void FScreenLightSpec::Define()
 			TestTrue(FString::Printf(TEXT("at %.0f degrees no place is off by more than %.6f"), Angle, Most), Angle == 0.0 ? Most == 0.0 : Most < 1e-4);
 		}
 	});
+
+	It(TEXT("pulls red and blue apart along the angle of a split, with green where it was"), [this]() {
+		constexpr double Apart = 0.3;
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
+		Layer.Beats = 0.0;
+		const TArray<ScreenText::FStageScreenLayer> Whole = {ScreenMoment::LayerAt(Layer, 1.0)};
+
+		for (const double Angle : {0.0, 45.0, 90.0, -135.0})
+		{
+			Layer.Effects = {{.Kind = EScreenEffect::Split, .Wet = 1.0, .Angle = Angle, .Size = Apart}};
+			const TArray<ScreenText::FStageScreenLayer> Pulled = {ScreenMoment::LayerAt(Layer, 1.0)};
+			// A unit of the picture is half the face across, which is twice its height.
+			const FVector2D Away = Apart * FVector2D(0.5 * FMath::Cos(FMath::DegreesToRadians(Angle)), FMath::Sin(FMath::DegreesToRadians(Angle)));
+			double Most = 0.0;
+
+			for (int32 Place = 0; Place < Places * Places; ++Place)
+			{
+				const FVector2D Within = WithinAt(Place);
+				const FLinearColor Color = ScreenLight::ColorAt(Pulled, Face(), Within);
+				Most = FMath::Max3(Most, FMath::Abs(static_cast<double>(Color.R) - ScreenLight::ColorAt(Whole, Face(), Within - Away).R), FMath::Abs(static_cast<double>(Color.B) - ScreenLight::ColorAt(Whole, Face(), Within + Away).B));
+				TestEqual(FString::Printf(TEXT("green at place %d at %.0f degrees"), Place, Angle), Color.G, ScreenLight::ColorAt(Whole, Face(), Within).G, 0.0f);
+			}
+
+			TestTrue(FString::Printf(TEXT("at %.0f degrees no place is off by more than %.6f"), Angle, Most), Most < 1e-4);
+		}
+	});
 }
 
 #endif

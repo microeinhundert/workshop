@@ -70,7 +70,7 @@ enum class EPerihelionScreenEffectKind : uint8
 	Echo,
 
 	/**
-	 * Red, green and blue drawn `Size` picture units apart, 0 to 1, in the direction `Amount`, degrees, -360 to 360.
+	 * Red, green and blue drawn `Size` picture units apart, 0 to 1, in the direction `Angle`, degrees, -360 to 360.
 	 */
 	Split,
 };

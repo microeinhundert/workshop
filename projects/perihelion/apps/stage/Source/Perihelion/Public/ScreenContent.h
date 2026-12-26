@@ -429,7 +429,7 @@ namespace Perihelion
 		Echo,
 
 		/**
-		 * Red, green and blue drawn `Size` picture units apart, in the direction `Amount`, degrees.
+		 * Red, green and blue drawn `Size` picture units apart, in the direction `Angle`, degrees.
 		 */
 		Split,
 	};

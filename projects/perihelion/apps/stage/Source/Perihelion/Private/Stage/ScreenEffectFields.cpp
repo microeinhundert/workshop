@@ -31,7 +31,7 @@ namespace Perihelion
 			{.Kind = EScreenEffect::Invert},
 			{.Kind = EScreenEffect::Strobe, .Amount = Share, .Size = Share, .bHasBeats = true},
 			{.Kind = EScreenEffect::Echo, .Amount = Share, .Size = Share, .Count = FRange{2.0, 8.0}},
-			{.Kind = EScreenEffect::Split, .Amount = Turn, .Size = Share},
+			{.Kind = EScreenEffect::Split, .Angle = Turn, .Size = Share},
 		};
 
 		static_assert(UE_ARRAY_COUNT(Fields) == static_cast<int32>(EScreenEffect::Split) + 1, "Every effect says what it reads.");

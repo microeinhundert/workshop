@@ -238,7 +238,6 @@ namespace Perihelion::ScreenMoment
 			switch (Effect.Kind)
 			{
 				case EScreenEffect::Twirl:
-				case EScreenEffect::Split:
 					return FMath::DegreesToRadians(Effect.Amount);
 				case EScreenEffect::HueShift:
 					return Effect.Amount / 360.0;
@@ -251,6 +250,7 @@ namespace Perihelion::ScreenMoment
 				case EScreenEffect::Invert:
 				case EScreenEffect::Strobe:
 				case EScreenEffect::Echo:
+				case EScreenEffect::Split:
 					return Effect.Amount;
 			}
 

@@ -279,7 +279,7 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 		else if (Effect.Kind == StageEffectSplit)
 		{
 			SplitCount = 3;
-			SplitAway = float2(Effect.Wet * Effect.Size * cos(Effect.Amount), Effect.Wet * Effect.Size * sin(Effect.Amount));
+			SplitAway = (Effect.Wet * Effect.Size) * Effect.Direction;
 		}
 	}
 
