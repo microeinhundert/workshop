@@ -186,7 +186,7 @@ static double PicturesLightOf(const Perihelion::FShowFrame& Shown)
 
 	for (int32 Line = 0; Line < PixelLineCount; ++Line)
 	{
-		Light += PixelLines::ShareOf(Shown.PixelTubes, Line, Shown.Picture.MeanOf(EPerihelionScreenSurfaces::Wall));
+		Light += PixelLines::ShareOf(Shown, Line);
 	}
 
 	return Light;

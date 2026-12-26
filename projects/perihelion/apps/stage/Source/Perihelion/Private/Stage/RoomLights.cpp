@@ -39,14 +39,6 @@ namespace Perihelion
 		}
 
 		/**
-		 * The colour of the screens' picture on the pixel lines that show it, which is the wall's.
-		 */
-		FLinearColor PictureOnLines(const FShowFrame& Frame)
-		{
-			return Frame.Picture.MeanOf(EPerihelionScreenSurfaces::Wall);
-		}
-
-		/**
 		 * How far the room's lights have strayed from what the last step let pass, by the moment of a frame after it.
 		 */
 		struct FStray
@@ -134,7 +126,7 @@ namespace Perihelion
 		{
 			// A line in one colour is at full where that colour is: a red line's full light is under a third of a white
 			// one's, and it strikes as hard.
-			const FLinearColor Light = PixelLines::AskedOf(Frame.PixelTubes, Line, PictureOnLines(Frame));
+			const FLinearColor Light = PixelLines::AskedOf(Frame, Line);
 			const double Level = Light.GetLuminance();
 			const double Brightest = Light.GetMax();
 			Take(FirstLine + Line, Level, (Level > 0.0 ? Level / Brightest : 1.0) / PixelLineCount, 1.0, {});
@@ -277,7 +269,7 @@ namespace Perihelion
 
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)
 		{
-			Take(FirstLine + Line, PixelLines::ShareOf(Frame.PixelTubes, Line, PictureOnLines(Frame)));
+			Take(FirstLine + Line, PixelLines::ShareOf(Frame, Line));
 		}
 
 		for (int32 Group = 0; Group < PanelGroupCount; ++Group)

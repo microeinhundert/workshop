@@ -140,7 +140,7 @@ static double LightOf(const Perihelion::FFixtureState& Head)
  */
 static double LightAt(const Perihelion::FShowFrame& Shown, const int32 Place)
 {
-	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Place - Perihelion::FixtureCount, Shown.Picture.Mean());
+	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown, Place - Perihelion::FixtureCount);
 }
 
 /**
@@ -177,7 +177,7 @@ static double RoomOf(const Perihelion::FShowFrame& Shown)
 
 	for (int32 Line = 0; Line < Perihelion::PixelLineCount; ++Line)
 	{
-		Light += Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Line, Shown.Picture.Mean());
+		Light += Perihelion::PixelLines::ShareOf(Shown, Line);
 	}
 
 	return Light;

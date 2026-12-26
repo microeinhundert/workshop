@@ -190,7 +190,7 @@ namespace
 
 				for (int32 Line = 0; Line < PixelLineCount; ++Line)
 				{
-					Lines += PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Picture.Mean());
+					Lines += PixelLines::ShareOf(Frame, Line);
 				}
 
 				Played.Lines.Add(Lines);
