@@ -1,10 +1,12 @@
 #include "Stage/CommandRanges.h"
 
+#include "Backdrop.h"
 #include "ConfettiFall.h"
 #include "FixturePersonality.h"
 #include "Flash.h"
 #include "LaserBeams.h"
 #include "Score.h"
+#include "Screens/ScreenPanels.h"
 #include "ShowFrame.h"
 
 namespace Perihelion::CommandRanges
@@ -355,16 +357,15 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * The rules of a selection under a path, over the most heads an entry names; no bank holds as many projectors,
-		 * and there are fewer LED panels.
+		 * The rules of a selection under a path, over the most an entry names.
 		 */
-		void AddSelection(TArray<FDeclared>& Table, const FString& Path)
+		void AddSelection(TArray<FDeclared>& Table, const FString& Path, const int32 Most)
 		{
-			Table.Add(Ranged(Path + TEXT(".Every"), 1.0, LargestGroup));
-			Table.Add(Ranged(Path + TEXT(".Offset"), 0.0, LargestGroup - 1.0));
-			Table.Add(Ranged(Path + TEXT(".Blocks"), 1.0, LargestGroup));
-			Table.Add(Ranged(Path + TEXT(".Wings"), 1.0, LargestGroup));
-			Table.Add(Ranged(Path + TEXT(".Groups"), 0.0, LargestGroup));
+			Table.Add(Ranged(Path + TEXT(".Every"), 1.0, Most));
+			Table.Add(Ranged(Path + TEXT(".Offset"), 0.0, Most - 1.0));
+			Table.Add(Ranged(Path + TEXT(".Blocks"), 1.0, Most));
+			Table.Add(Ranged(Path + TEXT(".Wings"), 1.0, Most));
+			Table.Add(Ranged(Path + TEXT(".Groups"), 0.0, Most));
 		}
 
 		/**
@@ -527,11 +528,12 @@ namespace Perihelion::CommandRanges
 			AddChannels(Table, TEXT("SetColorPresets.Command.Presets[].Color"));
 			AddHead(Table, TEXT("SetFixtures.Command.Fixtures[]"), Personalities::Profile);
 			AddBlendingPhaser(Table, TEXT("SetFixtures.Command.Fixtures[].Parameters.Color.Phaser"));
-			AddSelection(Table, TEXT("SetFixtures.Command.Fixtures[].Selection"));
+			AddSelection(Table, TEXT("SetFixtures.Command.Fixtures[].Selection"), LargestGroup);
 			AddProjector(Table, TEXT("SetLasers.Command.Lasers[]"));
 			AddBlendingPhaser(Table, TEXT("SetLasers.Command.Lasers[].Parameters.Color.Phaser"));
-			AddSelection(Table, TEXT("SetLasers.Command.Lasers[].Selection"));
-			AddSelection(Table, TEXT("SetScreens.Command.Uses[].Selection"));
+			// The gap columns' bank is the largest.
+			AddSelection(Table, TEXT("SetLasers.Command.Lasers[].Selection"), Backdrop::ColumnProjectorCount);
+			AddSelection(Table, TEXT("SetScreens.Command.Uses[].Selection"), ScreenPanels::Count);
 			AddLayerParameters(Table, TEXT("SetScreens.Command.Uses[].Layers[]"));
 			AddLayerParameters(Table, TEXT("SetScreens.Command.Uses[].Overrides[]"));
 			AddLayerParameters(Table, TEXT("SetScreenPresets.Command.Presets[].Layers[]"));

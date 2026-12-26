@@ -68,9 +68,11 @@ namespace Perihelion::RemoteControlGuard
 
 	/**
 	 * Why the parameters of a call of a function of the stage actor may not reach it, naming the field; none where they
-	 * may. A colour and a use of the screens may name the presets the desk holds.
+	 * may. A colour and a use of the screens may name the presets the desk holds. In a command of the screens an empty
+	 * list, an empty name and a number or a truth value a field starts with count as left out, so what the stage
+	 * reports of the screens, which writes every field, is taken as it is.
 	 */
-	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters, const FStoredPresets& Presets);
+	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Given, const FStoredPresets& Presets);
 
 	/**
 	 * The body of the 403 a refusal answers with: Remote Control's own `errorMessage`, and `field` where the refusal

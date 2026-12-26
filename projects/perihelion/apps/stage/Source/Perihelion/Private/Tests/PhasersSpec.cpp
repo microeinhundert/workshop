@@ -413,7 +413,7 @@ void FPhasersSpec::Define()
 					Entries.Add(Entry);
 				}
 
-				const bool bIsLimited = Desk.SetFixtures({Entries});
+				const bool bIsLimited = Desk.SetFixtures({Entries}) == EPerihelionFlashForecast::SomeHeldBack;
 				const int32 Before = Desk.State().FlashesHeldBack;
 				Play(Desk, 4.0);
 

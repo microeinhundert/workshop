@@ -1,14 +1,17 @@
 #include "Stage/StateSubscriptions.h"
 
+#include "Backends/JsonStructSerializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "IWebRemoteControlModule.h"
-#include "JsonObjectConverter.h"
 #include "Logging/StructuredLog.h"
 #include "Modules/ModuleManager.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "RemoteControlWebsocketRoute.h"
+#include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Serialization/MemoryWriter.h"
+#include "StructSerializer.h"
 
 #include "Stage/StageLog.h"
 
@@ -16,8 +19,14 @@ namespace Perihelion
 {
 	TArray<uint8> FStateSubscriptions::PushOf(const FPerihelionStageState& State)
 	{
-		const TSharedRef<FJsonObject> Fields = MakeShared<FJsonObject>();
-		FJsonObjectConverter::UStructToJsonObject(FPerihelionStageState::StaticStruct(), &State, Fields, 0, 0, nullptr, EJsonObjectConversionFlags::SkipStandardizeCase);
+		// The serializer Remote Control answers a call with, so an optional value has one form in both. It writes wide
+		// text on many lines, so it is read again to go out short.
+		TArray<uint8> Written;
+		FMemoryWriter Writer(Written);
+		FJsonStructSerializerBackend Backend(Writer, EStructSerializerBackendFlags::Default);
+		FStructSerializer::Serialize(State, Backend);
+		TSharedPtr<FJsonObject> Fields;
+		verify(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString::ConstructFromPtrSize(reinterpret_cast<const UCS2CHAR*>(Written.GetData()), Written.Num() / sizeof(UCS2CHAR))), Fields));
 
 		const TSharedRef<FJsonObject> Push = MakeShared<FJsonObject>();
 		Push->SetStringField(TEXT("Type"), TEXT("StageStateChanged"));

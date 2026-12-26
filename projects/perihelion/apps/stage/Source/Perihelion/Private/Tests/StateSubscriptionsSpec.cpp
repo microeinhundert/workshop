@@ -1,9 +1,11 @@
 #include "Misc/AutomationTest.h"
 
+#include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
-#include "JsonObjectConverter.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/MemoryReader.h"
+#include "StructDeserializer.h"
 
 #include "Stage/StateSubscriptions.h"
 
@@ -28,6 +30,8 @@ void FStateSubscriptionsSpec::Define()
 		State.View = EPerihelionView::FrontRow;
 		State.Zoom = 2.5;
 		State.FixturesSource = EPerihelionControlSource::Programmer;
+		FPerihelionScreenLayer& Layer = State.ScreenPresets.AddDefaulted_GetRef().Layers.AddDefaulted_GetRef();
+		Layer.Beats = 16.0;
 
 		const TArray<uint8> Push = FStateSubscriptions::PushOf(State);
 		const FUTF8ToTCHAR Json(reinterpret_cast<const UTF8CHAR*>(Push.GetData()), Push.Num());
@@ -43,18 +47,21 @@ void FStateSubscriptionsSpec::Define()
 		// The JSON object's field lookup ignores case, so the names are checked in the text itself.
 		const FString Text(Json.Length(), Json.Get());
 		TestTrue(TEXT("Field names as in C++"), Text.Contains(TEXT("\"Seconds\":"), ESearchCase::CaseSensitive) && Text.Contains(TEXT("\"bIsPlaying\":"), ESearchCase::CaseSensitive));
+		TestTrue(TEXT("An optional value in an object, as commands take it"), Text.Contains(TEXT("\"Beats\":{\"Beats\":16}"), ESearchCase::CaseSensitive));
+		TestTrue(TEXT("One left out as an empty object"), Text.Contains(TEXT("\"Seed\":{}"), ESearchCase::CaseSensitive));
 
 		const TSharedPtr<FJsonObject> Fields = Message->GetObjectField(TEXT("State"));
 		TestEqual(TEXT("Enumerator by name"), Fields->GetStringField(TEXT("View")), FString(TEXT("FrontRow")));
 
+		// Read as Remote Control reads a command.
+		FString StateText;
+		FJsonSerializer::Serialize(Fields.ToSharedRef(), TJsonWriterFactory<>::Create(&StateText));
+		const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*StateText), StateText.Len() * sizeof(TCHAR));
+		FMemoryReader Reader(Bytes);
+		FJsonStructDeserializerBackend Backend(Reader);
 		FPerihelionStageState ReadBack;
-		TestTrue(TEXT("Reads back"), FJsonObjectConverter::JsonObjectToUStruct(Fields.ToSharedRef(), &ReadBack));
-		TestEqual(TEXT("Seconds"), ReadBack.Seconds, 45.46);
-		TestFalse(TEXT("Playing"), ReadBack.bIsPlaying);
-		TestEqual(TEXT("Act"), ReadBack.Act, 3);
-		TestTrue(TEXT("View"), ReadBack.View == EPerihelionView::FrontRow);
-		TestEqual(TEXT("Zoom"), ReadBack.Zoom, 2.5);
-		TestTrue(TEXT("Fixtures source"), ReadBack.FixturesSource == EPerihelionControlSource::Programmer);
+		TestTrue(TEXT("Reads back"), FStructDeserializer::Deserialize(ReadBack, Backend));
+		TestTrue(TEXT("The same state"), ReadBack == State);
 	});
 
 	It(TEXT("pushes a client that subscribes the state once, and again only when the state changed from what that client was pushed last"), [this]() {

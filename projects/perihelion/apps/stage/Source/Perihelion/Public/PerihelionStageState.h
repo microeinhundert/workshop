@@ -5,6 +5,7 @@
 #include "Flash.h"
 #include "PerihelionColorPreset.h"
 #include "PerihelionControlSource.h"
+#include "PerihelionFlashForecast.h"
 #include "PerihelionScreenPreset.h"
 #include "PerihelionScreenUseState.h"
 #include "Views.h"
@@ -146,6 +147,14 @@ struct PERIHELION_API FPerihelionStageState
 	 */
 	UPROPERTY()
 	int32 FlashesHeldBack = 0;
+
+	/**
+	 * Whether that limit will leave out any of the flashes to come, looked ahead from the last command that can change
+	 * the room's light: the show, a head, a strobe, a pixel line, the screens, a preset, a release, the transport or
+	 * the softening.
+	 */
+	UPROPERTY()
+	EPerihelionFlashForecast FlashForecast = EPerihelionFlashForecast::NoneHeldBack;
 
 	/**
 	 * Whether the viewer chose a show whose flashes are softened to glows, which the stage keeps from one session to

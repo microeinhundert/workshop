@@ -32,6 +32,38 @@ namespace
 	}
 
 	/**
+	 * A transport that plays from a moment at a rate.
+	 */
+	FPerihelionTransport PlayingAt(const double Seconds, const double Rate = 1.0)
+	{
+		FPerihelionTransport Transport;
+		Transport.Seconds = Seconds;
+		Transport.Rate = Rate;
+
+		return Transport;
+	}
+
+	/**
+	 * The command that has every LED panel snap from white to black and back once in so many beats.
+	 */
+	FPerihelionScreens Flashing(const double Beats)
+	{
+		FPerihelionScreenUse Use;
+		FPerihelionScreenLayer& Flash = Use.Layers.AddDefaulted_GetRef();
+		Flash.Name = TEXT("Flash");
+		Flash.Generator = EPerihelionScreenGenerator::Gradient;
+		Flash.Beats = 0.0;
+		Flash.Palette = {FPerihelionColor::Hard(FLinearColor::White)};
+		Flash.Level.Phaser.Beats = Beats;
+		Flash.Level.Phaser.Steps.SetNum(2);
+		Flash.Level.Phaser.Steps[0].Value = 1.0;
+		Flash.Level.Phaser.Steps[0].Transition = 0.0;
+		Flash.Level.Phaser.Steps[1].Transition = 0.0;
+
+		return {{Use}};
+	}
+
+	/**
 	 * The command that says whether the viewer has been warned.
 	 */
 	FPerihelionFlashes Warned(const bool bIsGiven)
@@ -899,26 +931,94 @@ void FDeskSpec::Define()
 			}
 		});
 
-		It(TEXT("warns of a picture that flashes too fast, holds its light back and says so"), [this]() {
-			FPerihelionScreenLayer Flash;
-			Flash.Name = TEXT("Flash");
-			Flash.Generator = EPerihelionScreenGenerator::Gradient;
-			Flash.Beats = 0.0;
-			Flash.Palette = {FPerihelionColor::Hard(FLinearColor::White)};
-			Flash.Level.Phaser.Beats = 0.25;
-			Flash.Level.Phaser.Steps.SetNum(2);
-			Flash.Level.Phaser.Steps[0].Value = 1.0;
-			Flash.Level.Phaser.Steps[0].Transition = 0.0;
-			Flash.Level.Phaser.Steps[1].Transition = 0.0;
-			FPerihelionScreenUse Use;
-			Use.Layers = {Flash};
+		It(TEXT("answers at once that it is looking ahead at a picture that moves, and then tells whether its flashes will be held back, as they are"), [this]() {
+			for (const double Beats : {0.25, 1.0, 8.0})
+			{
+				FDesk Desk;
+				Desk.SetTransport(PlayingAt(Moment));
+
+				TestTrue(TEXT("Looking"), Desk.SetScreens(Flashing(Beats)) == EPerihelionFlashForecast::Looking);
+				Desk.AwaitForecast();
+				const EPerihelionFlashForecast Forecast = Desk.State().FlashForecast;
+
+				for (int32 Step = 0; Step < 440; ++Step)
+				{
+					Desk.Advance(1.0 / 88.0);
+				}
+
+				TestTrue(FString::Printf(TEXT("Every %.2f beats"), Beats), Forecast == (Desk.State().FlashesHeldBack > 0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+				TestEqual(FString::Printf(TEXT("Held back every %.2f beats"), Beats), Desk.State().FlashesHeldBack > 0, Beats < 2.0);
+			}
+		});
+
+		It(TEXT("forecasts what a command makes of a picture that runs on as a desk that was asked for both at once does"), [this]() {
+			FPerihelionFixtureParameters Lit;
+			Lit.Dimmer = FPerihelionNumbers::Hard(0.5);
+			const FPerihelionFixtures Heads{{FixtureById(1, Lit)}};
+
+			for (const double Beats : {0.25, 8.0})
+			{
+				FDesk Overtaken;
+				FDesk Fresh;
+
+				for (FDesk* const Desk : {&Overtaken, &Fresh})
+				{
+					Desk->SetTransport(PlayingAt(Moment));
+					Desk->SetScreens(Flashing(Beats));
+				}
+
+				// A command every step: each look overtakes the one before it and goes on with what that one drew.
+				for (int32 Step = 0; Step < 30; ++Step)
+				{
+					Overtaken.Advance(FDesk::MechanicsStepSeconds);
+					Fresh.Advance(FDesk::MechanicsStepSeconds);
+					TestTrue(TEXT("Looking"), Overtaken.SetFixtures(Heads) == EPerihelionFlashForecast::Looking);
+				}
+
+				Fresh.SetFixtures(Heads);
+				Overtaken.AwaitForecast();
+				Fresh.AwaitForecast();
+
+				TestTrue(FString::Printf(TEXT("Every %.2f beats"), Beats), Overtaken.State().FlashForecast == Fresh.State().FlashForecast);
+				TestTrue(FString::Printf(TEXT("Every %.2f beats, as it should"), Beats), Fresh.State().FlashForecast == (Beats < 2.0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+			}
+		});
+
+		It(TEXT("keeps its forecast through a command that changes no light, and forecasts anew after a release, a jump, another rate and the softening"), [this]() {
 			FDesk Desk;
-			FPerihelionTransport Play;
-			Play.Seconds = Moment;
-			Desk.SetTransport(Play);
+			Desk.SetTransport(PlayingAt(Moment));
+			Desk.SetScreens(Flashing(0.25));
+			Desk.AwaitForecast();
+			FPerihelionTruss Rail;
+			Rail.Parameters.Height = 12.0;
+			Desk.SetTrusses({{Rail}, {}});
+			Desk.SetView({});
+			TestTrue(TEXT("The trusses and the View"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+
+			Desk.SetTransport(PlayingAt(Moment, 0.01));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("So slow that it cannot flash"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+			Desk.SetTransport(PlayingAt(Moment));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("At its own pace again"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+			Desk.SetFlashes(Warned(false));
+			TestTrue(TEXT("Standing until the viewer is warned"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+			Desk.SetFlashes(Warned(true));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Playing on"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+			Desk.Release({{EPerihelionChannel::Screens}});
+			TestTrue(TEXT("The show's own"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+		});
+
+		It(TEXT("warns of a picture that flashes too fast, holds its light back and says so"), [this]() {
+			FPerihelionScreens Command = Flashing(0.25);
+			FDesk Desk;
+			Desk.SetTransport(PlayingAt(Moment));
 
 			TestFalse(TEXT("Not before"), Desk.State().bAreScreensHeldBack);
-			TestTrue(TEXT("Warned"), Desk.SetScreens({{Use}}));
+			Desk.SetScreens(Command);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Warned"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
 
 			bool bIsHeldBack = false;
 
@@ -929,8 +1029,8 @@ void FDeskSpec::Define()
 			}
 
 			TestTrue(TEXT("Held back"), bIsHeldBack);
-			Use.Layers[0].Level = FPerihelionNumbers::Hard(1.0);
-			TestFalse(TEXT("No warning of one that stands"), Desk.SetScreens({{Use}}));
+			Command.Uses[0].Layers[0].Level = FPerihelionNumbers::Hard(1.0);
+			TestTrue(TEXT("No warning of one that stands, at once"), Desk.SetScreens(Command) == EPerihelionFlashForecast::NoneHeldBack);
 		});
 
 		It(TEXT("shows one picture for a moment, whether the show ran to it or jumped"), [this]() {

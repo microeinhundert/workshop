@@ -290,9 +290,10 @@ namespace Perihelion
 		return false;
 	}
 
-	FShowState FProgrammer::StateOver(const FShowState& Playback) const
+	FShowState FProgrammer::StateAt(const double Seconds, const double Rate) const
 	{
-		FShowState State = Playback;
+		FShowState State = Score::StateAt(Seconds);
+		State.Clock.Tempo = Score::Tempo * Rate;
 		Mirrors::LayOver(Show, Presets, State);
 
 		return State;
@@ -387,17 +388,16 @@ namespace Perihelion
 		}
 	}
 
+	bool FProgrammer::DoPicturesRun(const double Beat) const
+	{
+		return !Screens.PanelsChangingFrom(Beat).IsEmpty();
+	}
+
 	FProgrammer::FPictureAt FProgrammer::PicturesFrom(const FShowState& State) const
 	{
 		const double Now = State.Clock.Beat;
-		const TSet<int32> Changing = Screens.PanelsChangingFrom(Now);
 
-		if (Changing.IsEmpty())
-		{
-			return {};
-		}
-
-		return [this, &State, Mean = ScreenUses::MeanFrom(State, ScreensAt(State, Now), Now, Changing)](const double Beat) {
+		return [this, &State, Mean = ScreenUses::MeanFrom(State, ScreensAt(State, Now), Now, Screens.PanelsChangingFrom(Now))](const double Beat) {
 			return Mean(ScreensAt(State, Beat), Beat);
 		};
 	}

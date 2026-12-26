@@ -23,6 +23,8 @@
 #include "Score.h"
 #include "ShowFrame.h"
 #include "Stage/ConfettiMemory.h"
+#include "Stage/FlashForecaster.h"
+#include "Stage/PicturesAhead.h"
 #include "Stage/Programmer.h"
 #include "Stage/RoomLights.h"
 
@@ -60,15 +62,15 @@ namespace Perihelion
 		void Release(const FPerihelionRelease& Command);
 
 		/**
-		 * Programs the fields of the show's state the command sets. Whether the limit on flicker leaves out a flash of
-		 * what the desk is now asked for (`FPerihelionAnswer`).
+		 * Programs the fields of the show's state the command sets, and answers with the forecast of the flashes: at
+		 * once where no held picture moves, and otherwise that the desk is looking (`State` tells what it finds).
 		 */
-		bool SetShow(const FPerihelionShowParameters& Command);
+		EPerihelionFlashForecast SetShow(const FPerihelionShowParameters& Command);
 
 		/**
 		 * Programs the heads the command names, entry by entry, and answers as `SetShow` does.
 		 */
-		bool SetFixtures(const FPerihelionFixtures& Command);
+		EPerihelionFlashForecast SetFixtures(const FPerihelionFixtures& Command);
 
 		/**
 		 * Programs the rails and flown battens the command names, entry by entry.
@@ -83,18 +85,18 @@ namespace Perihelion
 		/**
 		 * Programs the strobes the command names, entry by entry, and answers as `SetShow` does.
 		 */
-		bool SetStrobes(const FPerihelionStrobes& Command);
+		EPerihelionFlashForecast SetStrobes(const FPerihelionStrobes& Command);
 
 		/**
 		 * Programs the stretches of the pixel lines the command names, entry by entry, and answers as `SetShow` does.
 		 */
-		bool SetPixelLines(const FPerihelionPixelLines& Command);
+		EPerihelionFlashForecast SetPixelLines(const FPerihelionPixelLines& Command);
 
 		/**
 		 * Stores the colour presets the command gives, which whatever names one shows from the next frame on, and
 		 * answers as `SetShow` does.
 		 */
-		bool SetColorPresets(const FPerihelionColorPresets& Command);
+		EPerihelionFlashForecast SetColorPresets(const FPerihelionColorPresets& Command);
 
 		/**
 		 * Removes the colour presets the command names; what followed one keeps the colour it had.
@@ -109,13 +111,13 @@ namespace Perihelion
 		/**
 		 * Programs what the LED panels the command covers show, use by use, and answers as `SetShow` does.
 		 */
-		bool SetScreens(const FPerihelionScreens& Command);
+		EPerihelionFlashForecast SetScreens(const FPerihelionScreens& Command);
 
 		/**
 		 * Stores the screen presets the command gives, which every use that names one shows from the next frame on, and
 		 * answers as `SetShow` does.
 		 */
-		bool SetScreenPresets(const FPerihelionScreenPresets& Command);
+		EPerihelionFlashForecast SetScreenPresets(const FPerihelionScreenPresets& Command);
 
 		/**
 		 * Removes the screen presets the command names; what showed one keeps the layers it had.
@@ -220,6 +222,11 @@ namespace Perihelion
 		FPerihelionStageState StateOf(const FShowFrame& Shown) const;
 
 		/**
+		 * Waits until the forecast of the flashes is there, for whoever needs it before going on.
+		 */
+		void AwaitForecast() const;
+
+		/**
 		 * How many steps of the heads' mechanics a second holds: the targets are sampled at this rate, as a desk sends
 		 * DMX. The show's loop holds a whole number.
 		 */
@@ -276,9 +283,16 @@ namespace Perihelion
 		void PlayLights(double DeviceSeconds);
 
 		/**
-		 * Whether the limit on flicker leaves out a flash of what the desk is now asked for.
+		 * Looks ahead whether the limit on flicker will leave a flash out of what the desk is now asked for, after a
+		 * command that can change the room's light: at once where no held picture moves, and otherwise on the worker
+		 * threads. What a look before it drew of the held pictures serves this one.
 		 */
-		bool IsFlickerLimited() const;
+		EPerihelionFlashForecast LookAhead();
+
+		/**
+		 * The same after a command that can change the held pictures or the show's moment, so none drawn before serves.
+		 */
+		EPerihelionFlashForecast LookAheadAnew();
 
 		/**
 		 * Whether the flashes are softened now: where the viewer chose it, and until the viewer has been warned.
@@ -354,6 +368,17 @@ namespace Perihelion
 		 * Every light that can flash the room, behind the limit on flicker.
 		 */
 		FRoomLights Lights;
+
+		/**
+		 * The light of the held pictures to come, as the looks ahead since they last changed drew it; none where none
+		 * has.
+		 */
+		TSharedPtr<FPicturesAhead> Pictures;
+
+		/**
+		 * The forecast of the flashes to come.
+		 */
+		FFlashForecaster Forecaster;
 
 		/**
 		 * The devices' clock when the show last moved or was set to a moment, seconds: since then a flash of the score
