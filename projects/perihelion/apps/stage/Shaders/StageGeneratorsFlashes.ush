@@ -70,6 +70,25 @@ float StageFlashSlot(int Panel, int PanelCount, int Turn, int Seed)
 }
 
 /**
+ * When in a turn a panel of a chase flashes, 0 to 1, by the chase's order: across the wall, out from the centre (1) or
+ * by chance (2).
+ */
+float StageChaseSlot(int Order, int Panel, int PanelCount, int Turn, int Seed)
+{
+	const float Middle = 0.5 * float(PanelCount - 1);
+
+	switch (Order)
+	{
+		case 1:
+			return abs(float(Panel) - Middle) / (Middle + 1.0);
+		case 2:
+			return StageFlashSlot(Panel, PanelCount, Turn, Seed);
+		default:
+			return float(Panel) / float(PanelCount);
+	}
+}
+
+/**
  * PanelChase: the wall's panels flash one after another, a run of them a cycle. `Width` is how many light at once, one
  * at 0 to half of them at 1. `First` is the order, across the wall at 0, out from the centre at 0.5 and by chance at 1,
  * and `Second` how long a panel takes to die, a tenth of the cycle at 0 to all of it at 1.
@@ -77,22 +96,8 @@ float StageFlashSlot(int Panel, int PanelCount, int Turn, int Seed)
 FStageInk StagePanelChase(FStagePicturePoint Point, FStageLayer Layer)
 {
 	const int Order = int(2.0 * Layer.First + 0.5);
-	const float Middle = 0.5 * float(Point.PanelCount - 1);
-	float Slot = float(Point.Panel) / float(Point.PanelCount);
-	float Before = Slot;
-
-	if (Order == 1)
-	{
-		Slot = abs(float(Point.Panel) - Middle) / (Middle + 1.0);
-		Before = Slot;
-	}
-
-	if (Order == 2)
-	{
-		Slot = StageFlashSlot(Point.Panel, Point.PanelCount, Layer.Turn, Layer.Seed);
-		Before = StageFlashSlot(Point.Panel, Point.PanelCount, Layer.Turn - 1, Layer.Seed);
-	}
-
+	const float Slot = StageChaseSlot(Order, Point.Panel, Point.PanelCount, Layer.Turn, Layer.Seed);
+	const float Before = StageChaseSlot(Order, Point.Panel, Point.PanelCount, Layer.Turn - 1, Layer.Seed);
 	const float Age = Layer.Cycle >= Slot ? Layer.Cycle - Slot : Layer.Cycle + 1.0 - Before;
 	const float Held = 0.5 * Layer.Width;
 	const float Dying = max(Age - Held, 0.0) / lerp(0.03, 0.33, Layer.Second);

@@ -216,19 +216,15 @@ FStageInk StageCells(FStagePicturePoint Point, FStageLayer Layer)
 		const float Angle = StageFullTurn * (StageChance(Across, Up, Layer.Seed) + Layer.Cycle);
 		const float2 Rest = float2(float(Across) + 0.2 + 0.6 * StageChance(Across, Up, Layer.Seed + 1), float(Up) + 0.2 + 0.6 * StageChance(Across, Up, Layer.Seed + 2));
 		const float2 Way = Rest + Sway * float2(cos(Angle), sin(Angle)) - Place;
-
-		if (dot(Way, Way) < dot(Nearest, Nearest))
-		{
-			Second = Nearest;
-			Beyond = Cell;
-			Nearest = Way;
-			Cell = Neighbour;
-		}
-		else if (dot(Way, Way) < dot(Second, Second))
-		{
-			Second = Way;
-			Beyond = Neighbour;
-		}
+		const bool bIsNearest = dot(Way, Way) < dot(Nearest, Nearest);
+		// The one of the two that is not the nearest may still be the second.
+		const float2 Further = bIsNearest ? Nearest : Way;
+		const int FurtherCell = bIsNearest ? Cell : Neighbour;
+		Nearest = bIsNearest ? Way : Nearest;
+		Cell = bIsNearest ? Neighbour : Cell;
+		const bool bIsSecond = bIsNearest || dot(Further, Further) < dot(Second, Second);
+		Second = bIsSecond ? Further : Second;
+		Beyond = bIsSecond ? FurtherCell : Beyond;
 	}
 
 	const float Seam = 0.5 * (dot(Second, Second) - dot(Nearest, Nearest)) / max(length(Second - Nearest), 1e-3);
