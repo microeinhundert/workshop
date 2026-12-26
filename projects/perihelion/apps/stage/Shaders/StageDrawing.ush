@@ -332,6 +332,115 @@ float2 StageDrawingFrom(FStageDrawingTexel Texel, float2 Place)
 }
 
 /**
+ * An end of a line's piece, seen from the point that is the origin.
+ */
+struct FStageDrawingEnd
+{
+	/**
+	 * 1 for the end of the piece, -1 for its start.
+	 */
+	float Outward;
+
+	/**
+	 * How far the point is past it, below 0 before it.
+	 */
+	float Past;
+
+	/**
+	 * How far the point is to the side of the line.
+	 */
+	float Off;
+
+	/**
+	 * The way the line runs.
+	 */
+	float2 Way;
+
+	/**
+	 * The way of the plane that parts the piece from its neighbour there.
+	 */
+	float2 Through;
+
+	/**
+	 * The point of the line the piece would end at if it were all there.
+	 */
+	float2 Corner;
+};
+
+/**
+ * A piece with an end in a half circle.
+ */
+FStageDrawingPiece StageDrawingRounded(FStageDrawingPiece Piece, FStageDrawingEnd End)
+{
+	if (End.Past <= 0.0)
+	{
+		return Piece;
+	}
+
+	FStageDrawingPiece Rounded = Piece;
+	const float2 Out = End.Off * float2(-End.Way.y, End.Way.x) + (End.Outward * End.Past) * End.Way;
+	// The neighbour's own way, away from this end: what lies beside it is the neighbour's alone, since that may stop
+	// short of where the arc would reach.
+	const float2 Neighbour = End.Outward * (2.0 * dot(End.Way, End.Through) * End.Through - End.Way);
+	Rounded.Distance = dot(Out, Neighbour) > 0.0 ? 1e6 : length(Out);
+	Rounded.Away = (1.0 / max(length(Out), 1e-9)) * Out;
+	return Rounded;
+}
+
+/**
+ * A piece cut off square, with the point so far past the cut.
+ */
+FStageDrawingPiece StageDrawingCut(FStageDrawingPiece Piece, float Past)
+{
+	FStageDrawingPiece Cut = Piece;
+	Cut.Beyond = max(Piece.Beyond, Past);
+	return Cut;
+}
+
+/**
+ * A piece that ends along the plane between it and its neighbour: past its end the neighbour has what lies beyond the
+ * plane, at the same distance there.
+ */
+FStageDrawingPiece StageDrawingMitred(FStageDrawingPiece Piece, FStageDrawingEnd End)
+{
+	FStageDrawingPiece Mitred = Piece;
+	const float Forward = -End.Outward * dot(End.Corner, End.Through);
+	Mitred.Distance = End.Past > 0.0 && Forward > 0.0 ? 1e6 : Piece.Distance;
+	return Mitred;
+}
+
+/**
+ * The same with the point cut off, on the side the path turns away from: -1 where it turns left, 1 where right.
+ */
+FStageDrawingPiece StageDrawingBevelled(FStageDrawingPiece Piece, FStageDrawingEnd End, float Side, float HalfWidth)
+{
+	const float Outward = Side * StageDrawingLeft(End.Through, -1.0 * End.Corner);
+	return StageDrawingCut(StageDrawingMitred(Piece, End), Outward - HalfWidth * abs(dot(End.Through, End.Way)));
+}
+
+/**
+ * A piece with an end cut as a joint of `FStageDrawingSegment` says.
+ */
+FStageDrawingPiece StageDrawingEnded(FStageDrawingPiece Piece, FStageDrawingEnd End, int Joint, float HalfWidth)
+{
+	switch (Joint)
+	{
+		case StageDrawingJointRound:
+			return StageDrawingRounded(Piece, End);
+		case StageDrawingJointButt:
+			return StageDrawingCut(Piece, End.Past);
+		case StageDrawingJointSquare:
+			return StageDrawingCut(Piece, End.Past - HalfWidth);
+		case StageDrawingJointBevelLeft:
+			return StageDrawingBevelled(Piece, End, -1.0, HalfWidth);
+		case StageDrawingJointBevelRight:
+			return StageDrawingBevelled(Piece, End, 1.0, HalfWidth);
+		default:
+			return StageDrawingMitred(Piece, End);
+	}
+}
+
+/**
  * How a point that is the origin lies to a line's piece between two points, of which the shares from `Start` to `End`
  * are there. How its ends are cut is given as `FStageDrawingSegment` has it.
  */
@@ -352,54 +461,19 @@ FStageDrawingPiece StageDrawingPieceAt(float2 From, float2 To, float Start, floa
 	Piece.Beyond = -1e6;
 	Piece.Share = clamp(Along / max(Length, 1e-9), Start, End);
 
-	for (int Which = 0; Which < 2; ++Which)
-	{
-		const bool bIsEnd = Which == 1;
-		const int Joint = bIsEnd ? EndJoint : StartJoint;
-		const float2 Through = bIsEnd ? EndWay : StartWay;
-		const float2 Corner = bIsEnd ? To : From;
-		const float Past = bIsEnd ? Along - Last : First - Along;
-
-		if (Joint == StageDrawingJointRound)
-		{
-			if (Past > 0.0)
-			{
-				const float2 Out = Off * float2(-Way.y, Way.x) + (Along - (bIsEnd ? Last : First)) * Way;
-				// The neighbour's own way, away from this end: what lies beside it is the neighbour's alone, since that
-				// may stop short of where the arc would reach.
-				const float Outward = bIsEnd ? 1.0 : -1.0;
-				const float2 Neighbour = Outward * (2.0 * dot(Way, Through) * Through - Way);
-				Piece.Distance = dot(Out, Neighbour) > 0.0 ? 1e6 : length(Out);
-				Piece.Away = (1.0 / max(length(Out), 1e-9)) * Out;
-			}
-		}
-		else if (Joint == StageDrawingJointButt)
-		{
-			Piece.Beyond = max(Piece.Beyond, Past);
-		}
-		else if (Joint == StageDrawingJointSquare)
-		{
-			Piece.Beyond = max(Piece.Beyond, Past - HalfWidth);
-		}
-		else
-		{
-			// Past its end the neighbour has what lies beyond the plane between the two, at the same distance there.
-			const float Forward = (bIsEnd ? -1.0 : 1.0) * dot(Corner, Through);
-
-			if (Past > 0.0 && Forward > 0.0)
-			{
-				Piece.Distance = 1e6;
-			}
-
-			if (Joint != StageDrawingJointMiter)
-			{
-				const float Outward = (Joint == StageDrawingJointBevelLeft ? -1.0 : 1.0) * StageDrawingLeft(Through, -1.0 * Corner);
-				Piece.Beyond = max(Piece.Beyond, Outward - HalfWidth * abs(dot(Through, Way)));
-			}
-		}
-	}
-
-	return Piece;
+	FStageDrawingEnd Near;
+	Near.Outward = -1.0;
+	Near.Past = First - Along;
+	Near.Off = Off;
+	Near.Way = Way;
+	Near.Through = StartWay;
+	Near.Corner = From;
+	FStageDrawingEnd Far = Near;
+	Far.Outward = 1.0;
+	Far.Past = Along - Last;
+	Far.Through = EndWay;
+	Far.Corner = To;
+	return StageDrawingEnded(StageDrawingEnded(Piece, Near, StartJoint, HalfWidth), Far, EndJoint, HalfWidth);
 }
 
 /**
@@ -630,29 +704,32 @@ float StageDrawingFillAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FSt
 }
 
 /**
+ * The light a part's own colour becomes by the layer's paint, linear.
+ */
+float3 StageDrawingPaintedBy(FStageScreenLayer Drawn, FStageDrawingPart Part, float3 Steps)
+{
+	switch (StageDrawingLooks[0].Paint)
+	{
+		case StageDrawingPaintPalette:
+			return StagePaletteAt(Drawn, Part.Order);
+		case StageDrawingPaintLuminance:
+			return StagePaletteAt(Drawn, StageLuminance(Steps));
+		default:
+			return StageDrawingLinear(Steps);
+	}
+}
+
+/**
  * The light a part's own colour becomes as the layer shows it, linear, and how much it covers.
  */
 float4 StageDrawingPaintOf(FStageScreenLayer Drawn, FStageDrawingPart Part, FStageDrawingChange Change, float4 Own)
 {
-	const float3 Steps = float3(Own.x, Own.y, Own.z);
-	const int Paint = StageDrawingLooks[0].Paint;
-	float3 Shown;
+	float3 Shown = float3(Change.Colour.x, Change.Colour.y, Change.Colour.z);
 
-	if (Change.Colour.w > 0.5)
+	// A colour given to the element itself saves the work of the paint.
+	if (Change.Colour.w <= 0.5)
 	{
-		Shown = float3(Change.Colour.x, Change.Colour.y, Change.Colour.z);
-	}
-	else if (Paint == StageDrawingPaintPalette)
-	{
-		Shown = StagePaletteAt(Drawn, Part.Order);
-	}
-	else if (Paint == StageDrawingPaintLuminance)
-	{
-		Shown = StagePaletteAt(Drawn, StageLuminance(Steps));
-	}
-	else
-	{
-		Shown = StageDrawingLinear(Steps);
+		Shown = StageDrawingPaintedBy(Drawn, Part, float3(Own.x, Own.y, Own.z));
 	}
 
 	float4 Light;
@@ -785,17 +862,19 @@ float StageDrawingWithin(FStageDrawingTexel Texel, float Past)
 }
 
 /**
- * How much of a texel a part covers and lights, 0 to 1.
+ * How much of a texel a line covers and lights, 0 to 1.
  */
-float StageDrawingShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
+float StageDrawingLineShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
+{
+	return Within > 0.0 ? Within * StageDrawingStrokeAt(Texel, Entry, Part, Run) : 0.0;
+}
+
+/**
+ * How much of a texel a surface and its outline cover and light, 0 to 1.
+ */
+float StageDrawingSurfaceShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
 {
 	const FStageDrawingLook Look = StageDrawingLooks[0];
-
-	if (Part.Kind == StageDrawingStroke)
-	{
-		return Within > 0.0 ? Within * StageDrawingStrokeAt(Texel, Entry, Part, Run) : 0.0;
-	}
-
 	const float Fill = Look.Fill * Within;
 	float Share = Fill > 0.0 ? Fill * StageDrawingFillAt(Texel, Entry, Part) : 0.0;
 
@@ -811,6 +890,20 @@ float StageDrawingShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FS
 	}
 
 	return Share;
+}
+
+/**
+ * How much of a texel a part covers and lights, 0 to 1.
+ */
+float StageDrawingShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
+{
+	switch (Part.Kind)
+	{
+		case StageDrawingStroke:
+			return StageDrawingLineShareAt(Texel, Entry, Part, Run, Within);
+		default:
+			return StageDrawingSurfaceShareAt(Texel, Entry, Part, Run, Within);
+	}
 }
 
 /**

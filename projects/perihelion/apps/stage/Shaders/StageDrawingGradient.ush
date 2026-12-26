@@ -17,32 +17,54 @@ StructuredBuffer<FStageDrawingStop> StageDrawingStops;
 #endif
 
 /**
+ * Where along a radial gradient a place of its space lies: by the circle through it, of those that grow from the focus
+ * to the rim.
+ */
+float StageDrawingRadialAt(float2 InGradient, float2 Focus)
+{
+	const float2 Out = InGradient - Focus;
+	const float Toward = dot(Out, Focus);
+	const float Room = 1.0 - dot(Focus, Focus);
+	return (Toward + sqrt(max(Toward * Toward + Room * dot(Out, Out), 0.0))) / Room;
+}
+
+/**
+ * Where along a gradient of a kind a place of its space lies, below 0 before its start and above 1 past its end.
+ */
+float StageDrawingAlongOf(FStageDrawingPart Part, float2 InGradient)
+{
+	switch (Part.Paint)
+	{
+		case StageDrawingPaintRadial:
+			return StageDrawingRadialAt(InGradient, Part.GradientFocus);
+		default:
+			return InGradient.x;
+	}
+}
+
+/**
+ * A place along a gradient that goes on past its ends as its spread says: over again, there and back, or as it ended.
+ */
+float StageDrawingSpreadOut(float Along, int Spread)
+{
+	switch (Spread)
+	{
+		case StageDrawingSpreadRepeat:
+			return frac(Along);
+		case StageDrawingSpreadReflect:
+			return 1.0 - abs(1.0 - 2.0 * frac(0.5 * Along));
+		default:
+			return Along;
+	}
+}
+
+/**
  * Where along a gradient a place of its space lies, 0 at its start and 1 at its end.
  */
 float StageDrawingGradientAt(FStageDrawingPart Part, float2 Place)
 {
 	const float2 InGradient = Part.GradientMiddle + Place.x * Part.GradientAcross + Place.y * Part.GradientUp;
-	float Along = InGradient.x;
-
-	if (Part.Paint == StageDrawingPaintRadial)
-	{
-		// The circle through the place, of those that grow from the focus to the rim.
-		const float2 Out = InGradient - Part.GradientFocus;
-		const float Toward = dot(Out, Part.GradientFocus);
-		const float Room = 1.0 - dot(Part.GradientFocus, Part.GradientFocus);
-		Along = (Toward + sqrt(max(Toward * Toward + Room * dot(Out, Out), 0.0))) / Room;
-	}
-
-	if (Part.Spread == StageDrawingSpreadRepeat)
-	{
-		Along = frac(Along);
-	}
-	else if (Part.Spread == StageDrawingSpreadReflect)
-	{
-		Along = 1.0 - abs(1.0 - 2.0 * frac(0.5 * Along));
-	}
-
-	return saturate(Along);
+	return saturate(StageDrawingSpreadOut(StageDrawingAlongOf(Part, InGradient), Part.Spread));
 }
 
 /**

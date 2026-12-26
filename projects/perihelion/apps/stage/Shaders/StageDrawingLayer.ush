@@ -183,14 +183,11 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 	for (int Index = 0; Index < StageLayerEffects; ++Index)
 	{
 		const FStageEffect Effect = Drawn.Effects[Index];
-
-		if (Effect.Kind == StageEffectEcho && (StageDrawingLooks[0].Trace < 1.0 || StageDrawingLooks[0].EarlierCount > 0))
-		{
-			// A drawing that stands still, with no light running along it, would only be drawn over itself.
-			EchoCount = clamp(Effect.Count, 1, 8);
-			EchoSpacing = Effect.Size;
-			EchoKept = Effect.Wet * Effect.Amount;
-		}
+		// A drawing that stands still, with no light running along it, would only be drawn over itself.
+		const bool bIsEcho = Effect.Kind == StageEffectEcho && (StageDrawingLooks[0].Trace < 1.0 || StageDrawingLooks[0].EarlierCount > 0);
+		EchoCount = bIsEcho ? clamp(Effect.Count, 1, 8) : EchoCount;
+		EchoSpacing = bIsEcho ? Effect.Size : EchoSpacing;
+		EchoKept = bIsEcho ? Effect.Wet * Effect.Amount : EchoKept;
 	}
 
 	const FStageAsks Asks = StageLayerAsks(Drawn);
