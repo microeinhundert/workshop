@@ -123,11 +123,11 @@ namespace Perihelion::ScreenPictures
 						.Beats = 4.0,
 						.Direction = EScreenDirection::Alternate,
 						.Curve = EScreenCurve::Sine,
-						.Count = 2,
-						.Width = 0.18,
+						.Count = 3,
+						.Width = 0.3,
 						.Softness = 0.4,
 						.Glow = 1.0,
-						.First = 0.3,
+						.First = 0.1,
 						.Level = Screens.MotifLevel};
 				case EScreenMotif::Wave:
 					return {.Generator = EScreenGenerator::Waveform, .Palette = Palette, .Beats = 4.0, .Count = 3, .Width = 1.0, .Softness = 0.4, .Glow = 1.0, .First = 1.0, .Second = 0.0, .Level = Screens.MotifLevel};

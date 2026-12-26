@@ -98,8 +98,14 @@ FStageInk StageChevrons(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
+ * How far from the centre rings are at their full light at the soonest, in picture space.
+ */
+static const float StageRingsBorn = 0.95;
+
+/**
  * Rings: concentric rings that pulse out from the centre, thinning and dimming as they grow, their rims a little
- * ragged and a light running round each. `First` is how fast they dim on their way out, 0 to 1.
+ * ragged and a light running round each. They come up out of the dark over the picture's inner part. `First` is how
+ * fast they dim on their way out, 0 to 1.
  */
 FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -108,7 +114,8 @@ FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 	const float Along = Radius / Spacing + StageRagged(Point.Place, Layer) - Layer.Cycle;
 	const float Travelled = saturate(Radius / Point.Aspect);
 	const float Around = atan2(Point.Place.y, Point.Place.x);
-	const float HalfWidth = max(0.5 * Spacing * Layer.Width * lerp(1.0, 0.45, Travelled), StageLeastHalfWidth);
+	const float Born = smoothstep(0.25 * Spacing, max(1.1 * Spacing, StageRingsBorn), Radius);
+	const float HalfWidth = max(0.5 * Spacing * Layer.Width * lerp(1.0, 0.45, Travelled) * lerp(0.4, 1.0, Born), StageLeastHalfWidth);
 	float Light = 0.0;
 
 	for (int Side = 0; Side < 2; ++Side)
@@ -119,8 +126,8 @@ FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 		Light += Swell * lerp(0.4, 1.1, StageChance(Form, 0, Layer.Seed)) * StageStroke((Along - Ring) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 	}
 
-	const float Dimmed = pow(1.0 - Travelled, 3.0 * Layer.First) * smoothstep(0.25 * Spacing, 1.1 * Spacing, Radius);
-	return StageInkOf(min(Light, 2.0) * Dimmed, (1.0 - Travelled) * saturate(0.3 + 1.1 * Light));
+	const float Dimmed = pow(1.0 - Travelled, 3.0 * Layer.First) * Born;
+	return StageInkOf(min(Light, 2.0) * Dimmed, (1.0 - Travelled) * saturate(0.3 + 1.1 * Light) * Born);
 }
 
 /**
