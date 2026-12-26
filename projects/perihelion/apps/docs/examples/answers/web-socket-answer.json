@@ -1,7 +1,5 @@
 {
   "RequestId": 1,
   "ResponseCode": 200,
-  "ResponseBody": {
-    "Command": { "Seconds": 46.25, "bIsPlaying": true, "Rate": 1 }
-  }
+  "ResponseBody": { "Command": { "Seconds": 46.25, "bIsPlaying": true, "Rate": 1 } }
 }

@@ -1,19 +1,15 @@
 {
   "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
-  "functionName": "SetFixtures",
+  "functionName": "SetStrobes",
   "parameters": {
     "Command": {
-      "Fixtures": [
+      "Strobes": [
         {
-          "Group": {
-            "Group": "Apron"
-          },
           "Parameters": {
-            "ShutterMode": {
-              "ShutterMode": "Strobe"
-            },
-            "StrobeRate": { "Values": [10] },
-            "Dimmer": { "Values": [1] }
+            "Mode": { "Mode": "Flash" },
+            "Intensity": { "Intensity": 1 },
+            "Rate": { "Rate": 3 },
+            "FlashSeconds": { "FlashSeconds": 0.05 }
           }
         }
       ]

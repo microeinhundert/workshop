@@ -1,54 +1,25 @@
 {
   "Command": {
-    "Fixtures": [
+    "Strobes": [
       {
-        "Id": {},
-        "Group": {
-          "Group": "Apron"
-        },
         "Index": {},
+        "Row": {},
+        "Column": {},
         "Parameters": {
-          "Pan": {},
-          "Tilt": {},
-          "MoveSpeed": {},
-          "Dimmer": {
-            "Dimmer": 1
-          },
-          "Shutter": {},
-          "ShutterMode": {
-            "ShutterMode": "Strobe"
-          },
-          "StrobeRate": {
-            "StrobeRate": 10
-          },
-          "Cyan": {},
-          "Magenta": {},
-          "Yellow": {},
+          "Intensity": { "Intensity": 1 },
+          "Plates": {},
           "Color": {},
-          "Cto": {},
-          "ColorWheel": {},
-          "Zoom": {},
-          "FocusDistance": {},
-          "Iris": {},
-          "LightFrost": {},
-          "HeavyFrost": {},
-          "RotatingGobo": {},
-          "RotatingGoboAngle": {},
-          "RotatingGoboSpeed": {},
-          "StaticGobo": {},
-          "StaticGoboSpeed": {},
-          "AnimationWheel": {},
-          "AnimationWheelSpeed": {},
-          "Prism": {},
-          "PrismAngle": {},
-          "PrismSpeed": {},
-          "Framing": [],
-          "FramingRotation": {}
+          "Segments": {},
+          "Mode": { "Mode": "Flash" },
+          "Rate": { "Rate": 3 },
+          "FlashSeconds": { "FlashSeconds": 0.050000000000000003 },
+          "TailSeconds": {},
+          "SpreadAlong": {},
+          "SpreadAcross": {},
+          "Density": {}
         }
       }
     ]
   },
-  "ReturnValue": {
-    "bIsFlickerLimited": true
-  }
+  "ReturnValue": { "FlashForecast": "SomeHeldBack" }
 }

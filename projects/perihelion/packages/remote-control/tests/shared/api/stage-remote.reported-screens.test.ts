@@ -1,9 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Struct } from 'effect';
 
+import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
+import { LayerName } from '#src/shared/model/screen-measures.ts';
 import { FILLED_AS_READ, filledState } from '#tests/helpers/reported-state.ts';
 import { answered } from '#tests/helpers/scripted-remote-control.ts';
-import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
+import { readJson, sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { againstRemote, programmed } from '#tests/helpers/stage-remote-fixtures.ts';
 
 /**
@@ -26,7 +28,7 @@ const readFilledState = Effect.gen(function* () {
   return result;
 });
 
-describe('The state’s pictures, in an answer written by hand from the stage’s structs', () => {
+describe('The state’s pictures', () => {
   it.effect('are read as the command’s own forms, a preset or layers, without the empty field of the other', () => {
     return Effect.gen(function* () {
       const state = yield* readFilledState;
@@ -70,6 +72,48 @@ describe('The state’s pictures, in an answer written by hand from the stage’
       ]}}`);
 
       assert.deepStrictEqual(Option.getOrThrow(requests[0]?.body ?? Option.none()), stageCallOf('SetScreens', expected));
+    });
+  });
+
+  it.effect('are read by the names of two words a running stage answered over HTTP', () => {
+    return Effect.gen(function* () {
+      const session = yield* sessionQuotes;
+
+      const { result } = yield* againstRemote(
+        (stageRemote) => {
+          return stageRemote.state;
+        },
+        () => {
+          return answered(200, session.programmedState);
+        },
+      );
+
+      assert.strictEqual(result.flashForecast, 'some-held-back');
+      assert.deepStrictEqual(
+        Array.map(result.screens, ({ use }) => {
+          return use.layers;
+        }),
+        [
+          [
+            ScreenLayer.make({
+              effects: [
+                {
+                  kind: 'zoom-pulse',
+                },
+                {
+                  kind: 'hue-shift',
+                },
+              ],
+              generator: 'floor-grid',
+              name: LayerName.make('Grid'),
+            }),
+            ScreenLayer.make({
+              generator: 'panel-chase',
+              name: LayerName.make('Chase'),
+            }),
+          ],
+        ],
+      );
     });
   });
 });
