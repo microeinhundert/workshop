@@ -91,6 +91,11 @@ struct FStageDrawingPoint
 	 * The way to the next one up.
 	 */
 	float2 Up;
+
+	/**
+	 * How many samples across and as many up it is looked at with at most.
+	 */
+	int MostSamples;
 };
 
 /**
@@ -1196,21 +1201,23 @@ FStageDrawingInk StageDrawingAt(FStageScreenLayer Drawn, FStageDrawingPoint Poin
 
 	// A cell holds what lies near it, so a texel that sees further looks in several places.
 	const float Coarse = StageDrawingDisc * max(length(Point.Across), length(Point.Up));
-	const int Samples = int(clamp(floor(Coarse / StageDrawings[0].Near) + 1.0, 1.0, float(StageDrawingSamples)));
+	const int Samples = int(clamp(floor(Coarse / StageDrawings[0].Near) + 1.0, 1.0, float(Point.MostSamples)));
 	const float Part = 1.0 / float(Samples);
+	// Where they may not be enough to lie side by side, each still sees no further than a cell holds.
+	const float Spot = min(Part, StageDrawings[0].Near / max(Coarse, 1e-12));
 	const bool bHasGlow = Drawn.Layer.Glow > 0.0;
 	FStageDrawingInk Ink = StageDrawingNone();
 
 	for (int Index = 0; Index < Samples * Samples; ++Index)
 	{
 		const int Row = Index / Samples;
-		FStageDrawingPoint Sampled;
-		Sampled.Across = Part * Point.Across;
-		Sampled.Up = Part * Point.Up;
-		const float Right = float(Index - Row * Samples) + 0.5 - 0.5 * float(Samples);
-		const float Above = float(Row) + 0.5 - 0.5 * float(Samples);
-		Sampled.Place = Point.Place + Right * Sampled.Across + Above * Sampled.Up;
-		const FStageDrawingInk One = StageDrawingInkAt(Drawn, StageDrawingTexelAt(Sampled, float(Samples)), Cycle, bHasGlow && Samples == 1);
+		FStageDrawingPoint Sampled = Point;
+		Sampled.Across = Spot * Point.Across;
+		Sampled.Up = Spot * Point.Up;
+		const float Right = Part * (float(Index - Row * Samples) + 0.5) - 0.5;
+		const float Above = Part * (float(Row) + 0.5) - 0.5;
+		Sampled.Place = Point.Place + Right * Point.Across + Above * Point.Up;
+		const FStageDrawingInk One = StageDrawingInkAt(Drawn, StageDrawingTexelAt(Sampled, 1.0 / Spot), Cycle, bHasGlow && Samples == 1);
 		Ink.Colour = Ink.Colour + Part * Part * One.Colour;
 		Ink.Cover = Ink.Cover + Part * Part * One.Cover;
 		Ink.Touched = Ink.Touched + Part * Part * One.Touched;

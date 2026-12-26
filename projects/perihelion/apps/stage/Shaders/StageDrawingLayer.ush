@@ -30,11 +30,6 @@ struct FStageDrawingLight
 	float3 Cover;
 
 	/**
-	 * How much of the texel any part of it lies on.
-	 */
-	float3 Touched;
-
-	/**
 	 * The light round it.
 	 */
 	float3 Glow;
@@ -62,6 +57,7 @@ FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLay
 	const float2 Across = float2(Point.Footprint, 0.0);
 	const float2 Up = float2(0.0, Point.Footprint);
 	Asked.Place = Middle.Place;
+	Asked.MostSamples = StageDrawingSamples;
 
 	for (int Index = 0; Index < StageLayerEffects; ++Index)
 	{
@@ -69,10 +65,11 @@ FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLay
 
 		if (Effect.Kind == StageEffectPixelate && Effect.Wet > 0.0)
 		{
-			// Each block shows the mean of what lies in it.
+			// Each block shows the mean of what lies in it, of a few places, since every texel of it asks anew.
 			const float Block = max(Effect.Wet * Effect.Size, Middle.Footprint);
 			Asked.Across = float2(Block, 0.0);
 			Asked.Up = float2(0.0, Block);
+			Asked.MostSamples = StageDrawingBlockSamples;
 			return Asked;
 		}
 	}
@@ -108,8 +105,8 @@ float3 StageDrawingContrasted(float3 Colour, float Contrast)
 }
 
 /**
- * A light with one of an effect's colours changed: the drawing's own as they are within its edges, so an edge stays as
- * clean as it was.
+ * A light with its colours changed by an effect: the drawing's own, as they are where it hides what lies beneath, and
+ * then as much of them as it hides, so an edge stays as clean as it was and what shines through shines through still.
  */
 FStageDrawingLight StageDrawingTinted(FStageDrawingLight Light, FStageEffect Effect, bool bIsGroundLit)
 {
@@ -119,14 +116,14 @@ FStageDrawingLight StageDrawingTinted(FStageDrawingLight Light, FStageEffect Eff
 	{
 		// Dark for light, the ground round the drawing too.
 		Tinted.Colour = StageTinted(Light.Colour + Light.Glow, Effect);
-		Tinted.Touched = float3(1.0, 1.0, 1.0);
+		Tinted.Cover = float3(1.0, 1.0, 1.0);
 		Tinted.Glow = float3(0.0, 0.0, 0.0);
 		return Tinted;
 	}
 
-	const float3 Whole = float3(Light.Colour.x / max(Light.Touched.x, 0.0001), Light.Colour.y / max(Light.Touched.y, 0.0001), Light.Colour.z / max(Light.Touched.z, 0.0001));
+	const float3 Whole = float3(Light.Colour.x / max(Light.Cover.x, 0.0001), Light.Colour.y / max(Light.Cover.y, 0.0001), Light.Colour.z / max(Light.Cover.z, 0.0001));
 	const float3 Changed = StageTinted(Whole, Effect);
-	Tinted.Colour = float3(Light.Touched.x * Changed.x, Light.Touched.y * Changed.y, Light.Touched.z * Changed.z);
+	Tinted.Colour = float3(Light.Cover.x * Changed.x, Light.Cover.y * Changed.y, Light.Cover.z * Changed.z);
 
 	if (Effect.Kind != StageEffectInvert)
 	{
@@ -186,7 +183,6 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 	FStageDrawingLight Light;
 	Light.Colour = float3(0.0, 0.0, 0.0);
 	Light.Cover = float3(0.0, 0.0, 0.0);
-	Light.Touched = float3(0.0, 0.0, 0.0);
 	Light.Glow = float3(0.0, 0.0, 0.0);
 
 	for (int Ask = 0; Ask < EchoCount * SplitCount; ++Ask)
@@ -210,7 +206,6 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 		const bool bHasBlue = SplitCount == 1 || Part == 2;
 		Light.Colour = float3(max(Light.Colour.x, bHasRed ? Colour.x : 0.0), max(Light.Colour.y, bHasGreen ? Colour.y : 0.0), max(Light.Colour.z, bHasBlue ? Colour.z : 0.0));
 		Light.Cover = float3(max(Light.Cover.x, bHasRed ? Kept * Ink.Cover : 0.0), max(Light.Cover.y, bHasGreen ? Kept * Ink.Cover : 0.0), max(Light.Cover.z, bHasBlue ? Kept * Ink.Cover : 0.0));
-		Light.Touched = float3(max(Light.Touched.x, bHasRed ? Ink.Touched : 0.0), max(Light.Touched.y, bHasGreen ? Ink.Touched : 0.0), max(Light.Touched.z, bHasBlue ? Ink.Touched : 0.0));
 		Light.Glow = float3(max(Light.Glow.x, bHasRed ? Glow.x : 0.0), max(Light.Glow.y, bHasGreen ? Glow.y : 0.0), max(Light.Glow.z, bHasBlue ? Glow.z : 0.0));
 	}
 
