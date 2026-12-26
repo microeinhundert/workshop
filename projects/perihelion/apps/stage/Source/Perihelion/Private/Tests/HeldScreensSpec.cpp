@@ -1,0 +1,346 @@
+#include "Misc/AutomationTest.h"
+
+#include "Score.h"
+#include "Stage/HeldScreens.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * What the programmer holds on the LED panels: presets that stay live, cycles that carry on through a change, and
+ * crossings that follow from the beat alone.
+ */
+BEGIN_DEFINE_SPEC(FHeldScreensSpec, "Perihelion.HeldScreens", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * The colour presets the pictures ask.
+ */
+Perihelion::FColorPresets Colors;
+
+/**
+ * The screen presets.
+ */
+Perihelion::FScreenPresets Presets;
+
+/**
+ * The pictures.
+ */
+Perihelion::FHeldScreens Screens;
+
+/**
+ * A layer of rings of so many beats.
+ */
+static FPerihelionScreenLayer Rings(const double Beats)
+{
+	FPerihelionScreenLayer Layer;
+	Layer.Name = TEXT("Rings");
+	Layer.Generator = EPerihelionScreenGenerator::Rings;
+	Layer.Beats = Beats;
+
+	return Layer;
+}
+
+/**
+ * A preset named Look of one layer.
+ */
+static FPerihelionScreenPreset Look(const FPerihelionScreenLayer& Layer)
+{
+	FPerihelionScreenPreset Preset;
+	Preset.Name = TEXT("Look");
+	Preset.Layers = {Layer};
+
+	return Preset;
+}
+
+/**
+ * A use of the preset named Look on some panels, which crosses in over so many beats, or cuts for none.
+ */
+static FPerihelionScreenUse UseOf(const EPerihelionScreenSurfaces Surfaces, const double CrossingBeats = 0.0)
+{
+	FPerihelionScreenUse Use;
+	Use.Surfaces = Surfaces;
+	Use.Preset = TEXT("look");
+	Use.Crossing.Kind = CrossingBeats > 0.0 ? EPerihelionScreenCrossingKind::Cross : EPerihelionScreenCrossingKind::Cut;
+	Use.Crossing.Beats = CrossingBeats;
+
+	return Use;
+}
+
+/**
+ * The pictures at a beat.
+ */
+TArray<Perihelion::FScreenUse> At(const double Beat) const
+{
+	return Screens.At({.Presets = Colors, .Palette = {}, .Beat = Beat}, {FLinearColor::Blue, FLinearColor::Red});
+}
+
+/**
+ * How many cycles the first layer of the picture on top has run at a beat.
+ */
+double CyclesAt(const double Beat) const
+{
+	const Perihelion::FScreenLayer Layer = At(Beat).Last().Layers[0];
+
+	return (Layer.Beats > 0.0 ? Beat / Layer.Beats : 0.0) + Layer.Phase / 360.0;
+}
+
+END_DEFINE_SPEC(FHeldScreensSpec)
+
+void FHeldScreensSpec::Define()
+{
+	using namespace Perihelion;
+
+	BeforeEach([this]() {
+		Colors = {};
+		Presets = {};
+		Screens = {};
+		Presets.Store(Look(Rings(4.0)));
+	});
+
+	Describe(TEXT("a preset"), [this]() {
+		It(TEXT("shows its new layers on every use once it is stored again"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall), UseOf(EPerihelionScreenSurfaces::Booth)}}, Presets, 1.0);
+			FPerihelionScreenLayer Wide = Rings(4.0);
+			Wide.Width = FPerihelionNumbers::Hard(0.9);
+			Presets.Store(Look(Wide));
+			Screens.Follow(Look(Wide), 2.0);
+			const TArray<FScreenUse> Uses = At(2.0);
+
+			TestEqual(TEXT("Uses"), Uses.Num(), 2);
+			TestEqual(TEXT("The first"), Uses[0].Layers[0].Width, 0.9);
+			TestEqual(TEXT("The second"), Uses[1].Layers[0].Width, 0.9);
+			TestEqual(TEXT("Without a crossing"), Uses[1].Crossed, 1.0);
+		});
+
+		It(TEXT("leaves its uses the layers it had last, which a later one of its name leaves alone"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 1.0);
+			Screens.Harden(Look(Rings(4.0)));
+			Screens.Follow(Look(Rings(8.0)), 2.0);
+
+			TestEqual(TEXT("The beats"), At(2.0)[0].Layers[0].Beats, 4.0);
+			TestTrue(TEXT("Told as its own"), Screens.StatesAt(2.0)[0].Use.Preset.IsEmpty());
+			TestEqual(TEXT("With the layers"), Screens.StatesAt(2.0)[0].Use.Layers.Num(), 1);
+		});
+
+		It(TEXT("keeps a use's overrides on it, and one without its layer until the layer is there"), [this]() {
+			FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
+			FPerihelionScreenOverride Ringed;
+			Ringed.Name = TEXT("RINGS");
+			Ringed.Glow = FPerihelionNumbers::Hard(0.7);
+			FPerihelionScreenOverride Waiting;
+			Waiting.Name = TEXT("Beams");
+			Waiting.Glow = FPerihelionNumbers::Hard(0.3);
+			Use.Overrides = {Ringed, Waiting};
+			Screens.Hold({{Use}}, Presets, 1.0);
+			TestEqual(TEXT("On its layer"), At(1.0)[0].Layers[0].Glow, 0.7);
+			TestEqual(TEXT("Both kept"), Screens.StatesAt(1.0)[0].Use.Overrides.Num(), 2);
+
+			FPerihelionScreenPreset Both = Look(Rings(4.0));
+			FPerihelionScreenLayer Beams = Rings(2.0);
+			Beams.Name = TEXT("Beams");
+			Both.Layers.Add(Beams);
+			Screens.Follow(Both, 2.0);
+			TestEqual(TEXT("On the one that came"), At(2.0)[0].Layers[1].Glow, 0.3);
+		});
+
+		It(TEXT("takes the screens' colours without a palette, and a removed colour preset's colour as its own"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 1.0);
+			TestTrue(TEXT("The screens'"), At(1.0)[0].Layers[0].Palette == TArray<FLinearColor>{FLinearColor::Blue, FLinearColor::Red});
+
+			FPerihelionColorPreset Green;
+			Green.Name = TEXT("Green");
+			Green.Color.Take(FLinearColor::Green);
+			Colors.Store(Green);
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			Layer.Palette = {FPerihelionColor::Following(TEXT("Green"))};
+			Screens.Follow(Look(Layer), 2.0);
+			Screens.Harden(Green);
+			Colors.Remove(TEXT("Green"));
+			TestTrue(TEXT("Its own"), At(2.0)[0].Layers[0].Palette[0].Equals(FLinearColor::Green));
+		});
+	});
+
+	Describe(TEXT("the cycles"), [this]() {
+		It(TEXT("carry on from where they are when their beats change, and run at the new pace from there"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
+			const double Before = CyclesAt(37.3);
+			Screens.Follow(Look(Rings(3.0)), 37.3);
+
+			TestEqual(TEXT("At the change"), CyclesAt(37.3), Before, 1e-9);
+			TestEqual(TEXT("Three beats on"), CyclesAt(40.3), Before + 1.0, 1e-9);
+		});
+
+		It(TEXT("carry on through a stop and out of it"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
+			const double Before = CyclesAt(10.0);
+			Screens.Follow(Look(Rings(0.0)), 10.0);
+			TestEqual(TEXT("Stood"), CyclesAt(20.0), Before, 1e-9);
+			Screens.Follow(Look(Rings(8.0)), 20.0);
+			TestEqual(TEXT("On again"), CyclesAt(28.0), Before + 1.0, 1e-9);
+		});
+
+		It(TEXT("carry on in a use sent again, and run on the show's clock in one that is resynced"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
+			Presets.Store(Look(Rings(3.0)));
+			Screens.Follow(Look(Rings(3.0)), 10.0);
+			const double Before = CyclesAt(11.0);
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 11.0);
+			TestEqual(TEXT("Sent again"), CyclesAt(11.0), Before, 1e-9);
+
+			FPerihelionScreenUse Resynced = UseOf(EPerihelionScreenSurfaces::Wall);
+			Resynced.bIsResynced = true;
+			Screens.Hold({{Resynced}}, Presets, 12.0);
+			TestEqual(TEXT("Resynced"), CyclesAt(12.0), 4.0, 1e-9);
+		});
+
+		It(TEXT("carry on in an effect of the same kind and place"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			Layer.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Glitch;
+			Layer.Effects[0].Beats = 4.0;
+			Presets.Store(Look(Layer));
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
+			Layer.Effects[0].Beats = 2.0;
+			Screens.Follow(Look(Layer), 6.0);
+			const FScreenEffect Effect = At(6.0)[0].Layers[0].Effects[0];
+
+			TestEqual(TEXT("Cycles"), 6.0 / Effect.Beats + Effect.Phase / 360.0, 1.5, 1e-9);
+		});
+	});
+
+	Describe(TEXT("a phaser"), [this]() {
+		It(TEXT("moves a number and a whole number of a layer and one of its effect with the show's beat"), [this]() {
+			FPerihelionScreenLayer Layer = Rings(4.0);
+			FPerihelionNumberStep Low;
+			Low.Value = 0.2;
+			FPerihelionNumberStep High;
+			High.Value = 0.8;
+			FPerihelionNumbers Moving;
+			Moving.Phaser.Steps = {Low, High};
+			Layer.Width = Moving;
+			FPerihelionCountStep Few;
+			Few.Value = 2;
+			FPerihelionCountStep Many;
+			Many.Value = 9;
+			Layer.Count.Phaser.Steps = {Few, Many};
+			Layer.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Glitch;
+			Layer.Effects[0].Wet = Moving;
+			Presets.Store(Look(Layer));
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
+			const FScreenLayer First = At(0.0)[0].Layers[0];
+			const FScreenLayer Second = At(2.0)[0].Layers[0];
+
+			TestNotEqual(TEXT("The width"), First.Width, Second.Width);
+			TestNotEqual(TEXT("The count"), First.Count, Second.Count);
+			TestNotEqual(TEXT("The effect"), First.Effects[0].Wet, Second.Effects[0].Wet);
+			TestEqual(TEXT("A pass later as before"), At(4.0)[0].Layers[0].Width, First.Width, 1e-9);
+		});
+	});
+
+	Describe(TEXT("a crossing"), [this]() {
+		It(TEXT("comes in over its beats, and shows alike after a run and a jump"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall, 4.0)}}, Presets, 10.0);
+			const FHeldScreens Jumping = Screens;
+			TestEqual(TEXT("Begins at nothing"), Screens.StatesAt(10.0).Last().Crossed, 0.0);
+			TestEqual(TEXT("Half way"), Screens.StatesAt(12.0).Last().Crossed, 0.5, 1e-9);
+			TestEqual(TEXT("Both show"), At(12.0).Num(), 2);
+
+			for (double Beat = 10.0; Beat < 13.0; Beat += 0.1)
+			{
+				Screens.Settle(Beat);
+			}
+
+			TestTrue(TEXT("As a jump has it"), Screens.StatesAt(13.0) == Jumping.StatesAt(13.0));
+			Screens.Settle(14.0);
+			TestEqual(TEXT("Alone once it is in"), At(14.0).Num(), 1);
+		});
+
+		It(TEXT("waits for the next beat, bar or phrase, and for none where it is on one"), [this]() {
+			/**
+			 * How far a cut asked for at a beat with a start has come at another beat.
+			 */
+			const auto CutAt = [this](const EPerihelionScreenCrossingStart Start, const double Asked, const double Beat) {
+				Screens = {};
+				FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
+				Use.Crossing.Start = Start;
+				Screens.Hold({{Use}}, Presets, Asked);
+
+				return Screens.StatesAt(Beat)[0].Crossed;
+			};
+
+			TestEqual(TEXT("Now"), CutAt(EPerihelionScreenCrossingStart::Now, 5.3, 5.3), 1.0);
+			TestEqual(TEXT("Before the beat"), CutAt(EPerihelionScreenCrossingStart::Beat, 5.3, 5.9), 0.0);
+			TestEqual(TEXT("On the beat"), CutAt(EPerihelionScreenCrossingStart::Beat, 5.3, 6.0), 1.0);
+			TestEqual(TEXT("Before the bar"), CutAt(EPerihelionScreenCrossingStart::Bar, 5.3, 7.9), 0.0);
+			TestEqual(TEXT("On the bar"), CutAt(EPerihelionScreenCrossingStart::Bar, 5.3, 8.0), 1.0);
+			TestEqual(TEXT("Before the phrase"), CutAt(EPerihelionScreenCrossingStart::Phrase, 5.3, 15.9), 0.0);
+			TestEqual(TEXT("On the phrase"), CutAt(EPerihelionScreenCrossingStart::Phrase, 5.3, 16.0), 1.0);
+			TestEqual(TEXT("Asked on a bar"), CutAt(EPerihelionScreenCrossingStart::Bar, 8.0, 8.0), 1.0);
+		});
+
+		It(TEXT("runs on over the end of the show"), [this]() {
+			const double Loop = ActCount * Score::BeatsPerAct;
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall, 4.0)}}, Presets, Loop - 1.0);
+
+			TestEqual(TEXT("A beat into the show's next run"), Screens.StatesAt(1.0)[0].Crossed, 0.5, 1e-9);
+		});
+
+		It(TEXT("does not play again once it has come in"), [this]() {
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall, 4.0)}}, Presets, 10.0);
+			Screens.Settle(14.0);
+
+			TestEqual(TEXT("At its beats of the show's next run"), Screens.StatesAt(11.0)[0].Crossed, 1.0);
+		});
+
+		It(TEXT("gives way to a later use where it has not begun, and keeps at most four on their way"), [this]() {
+			FPerihelionScreenUse Waiting = UseOf(EPerihelionScreenSurfaces::Wall);
+			Waiting.Crossing.Start = EPerihelionScreenCrossingStart::Phrase;
+			Screens.Hold({{Waiting}}, Presets, 1.0);
+			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 2.0);
+			TestEqual(TEXT("The later one alone"), Screens.StatesAt(17.0).Num(), 1);
+
+			for (int32 Use = 0; Use < 8; ++Use)
+			{
+				Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall, 32.0)}}, Presets, 20.0 + Use);
+			}
+
+			TestEqual(TEXT("Four"), Screens.StatesAt(28.0).Num(), 4);
+		});
+	});
+
+	It(TEXT("names the panels that change: under a use that runs, crosses or waits, and under none that stands"), [this]() {
+		Presets.Store(Look(Rings(0.0)));
+		Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 1.0);
+		TestEqual(TEXT("Standing"), Screens.PanelsChangingFrom(1.0).Num(), 0);
+		Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Booth, 4.0)}}, Presets, 2.0);
+		TestEqual(TEXT("Crossing"), Screens.PanelsChangingFrom(3.0).Num(), 1);
+		TestEqual(TEXT("Once it is in"), Screens.PanelsChangingFrom(6.0).Num(), 0);
+		Screens.Follow(Look(Rings(4.0)), 7.0);
+		TestEqual(TEXT("Running"), Screens.PanelsChangingFrom(7.0).Num(), 2);
+		FPerihelionScreenLayer Phased = Rings(0.0);
+		Phased.Count.Phaser.Steps.SetNum(2);
+		Screens.Follow(Look(Phased), 8.0);
+		TestEqual(TEXT("Through a phaser"), Screens.PanelsChangingFrom(8.0).Num(), 2);
+	});
+
+	It(TEXT("takes only the panels a later use covers from an earlier one"), [this]() {
+		Screens.Hold({{UseOf(EPerihelionScreenSurfaces::All)}}, Presets, 1.0);
+		Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 2.0);
+		const TArray<FScreenUse> Uses = At(2.0);
+
+		TestEqual(TEXT("Both"), Uses.Num(), 2);
+		TestEqual(TEXT("One panel less"), Uses[0].Panels.Num(), Uses[0].LaidOn.Num() - 1);
+		TestEqual(TEXT("The one"), Uses[1].Panels.Num(), 1);
+	});
+
+	It(TEXT("spreads a phase over its panels, from none on the first to all of it on the last"), [this]() {
+		FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Rails);
+		Use.PhaseAcross = 90.0;
+		Screens.Hold({{Use}}, Presets, 1.0);
+		const TArray<FScreenUsePanel> Panels = At(1.0)[0].Panels;
+
+		TestEqual(TEXT("The first"), Panels[0].Behind, 0.0, 1e-9);
+		TestEqual(TEXT("The last"), Panels.Last().Behind, 0.25, 1e-9);
+	});
+}
+
+#endif

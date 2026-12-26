@@ -31,8 +31,9 @@ namespace Perihelion
  * - a call whose parameters hold a field the function does not take, an optional field as a bare value, a value of the
  *   wrong kind, an enumerator the enum does not name, a fraction for an integer, a number that is not finite, or a
  *   number outside the range `CommandRanges` declares for its field, a preset the desk does not hold, a `SetFixtures`
- *   entry whose index lies past its group's last head, and a stack of the screens with no layer, too many or two of one
- *   name. The answer names the field by its path: `Command.Fixtures[3].Parameters.Pan`.
+ *   entry whose index lies past its group's last head, and a stack of the screens with no layer, too many, two of one
+ *   name or more to draw than the stage has time for. The answer names the field by its path:
+ *   `Command.Fixtures[3].Parameters.Pan`.
  *
  * At its start it also empties the engine's own list of functions any client may call
  * (`URemoteControlSettings::AllowedRemoteFunctionCalls`, filled in its constructor with functions of `AActor` and

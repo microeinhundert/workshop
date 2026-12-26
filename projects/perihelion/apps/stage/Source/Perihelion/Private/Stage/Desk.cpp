@@ -1,5 +1,7 @@
 #include "Stage/Desk.h"
 
+#include "Async/ParallelFor.h"
+
 namespace Perihelion
 {
 	namespace
@@ -170,7 +172,7 @@ namespace Perihelion
 
 	bool FDesk::SetScreens(const FPerihelionScreens& Command)
 	{
-		Programmer.Program(Command);
+		Programmer.Program(Command, BeatNow());
 		Retarget();
 		++Changes;
 
@@ -179,7 +181,7 @@ namespace Perihelion
 
 	bool FDesk::SetScreenPresets(const FPerihelionScreenPresets& Command)
 	{
-		Programmer.Store(Command);
+		Programmer.Store(Command, BeatNow());
 		Retarget();
 		++Changes;
 
@@ -195,6 +197,11 @@ namespace Perihelion
 	const FScreenPresets& FDesk::ScreenPresets() const
 	{
 		return Programmer.ScreenPresets();
+	}
+
+	TArray<FPerihelionScreenUse> FDesk::ScreenUses() const
+	{
+		return Programmer.ScreenUses();
 	}
 
 	void FDesk::SetFlashes(const FPerihelionFlashes& Command)
@@ -304,6 +311,11 @@ namespace Perihelion
 		if (bIsShowMoving)
 		{
 			FollowConfetti();
+
+			if (Programmer.Holds(EPerihelionChannel::Screens))
+			{
+				Programmer.SettleScreens(BeatNow());
+			}
 		}
 
 		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way, a strobe's flash and a
@@ -406,9 +418,15 @@ namespace Perihelion
 		State.bIsFlashWarningGiven = bIsWarningGiven;
 		State.ColorPresets = Programmer.ColorPresets().All(Shown.Show.Palette);
 		State.ScreenPresets = Programmer.ScreenPresets().All();
-		State.Screens = Programmer.ScreenUses();
+		State.Screens = Programmer.ScreenUsesAt(Clock.Beat);
+		State.bAreScreensHeldBack = Lights.AreScreensHeldBack();
 
 		return State;
+	}
+
+	double FDesk::BeatNow() const
+	{
+		return ShowStateAt(Transport.Seconds).Clock.Beat;
 	}
 
 	FShowState FDesk::ShowStateAt(const double Seconds) const
@@ -422,7 +440,7 @@ namespace Perihelion
 	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds) const
 	{
 		FShowFrame Frame = UnderHeadsAt(Seconds, DeviceSeconds);
-		Programmer.LayHeads(Frame);
+		Programmer.LayHeadsAndScreens(Frame);
 
 		return Frame;
 	}
@@ -457,13 +475,47 @@ namespace Perihelion
 
 		const FShowFrame Under = UnderHeadsAt(Transport.Seconds, DeviceSeconds);
 		FShowFrame Now = Under;
-		Programmer.LayHeads(Now);
+		Programmer.LayHeadsAndScreens(Now);
 		FRoomLights::FRunOn RunOn;
+		const FProgrammer::FPictureAt PictureAt = IsShowMoving() ? Programmer.PicturesFrom(Under.Show) : FProgrammer::FPictureAt();
+		const bool bDoHeadsRun = Programmer.DoesLightRun();
+		TArray<FLinearColor> Pictures;
 
-		if (IsShowMoving() && Programmer.DoesLightRun())
+		if (IsShowMoving() && (PictureAt || bDoHeadsRun))
 		{
-			RunOn = [this, &Under](const double Ahead, FShowFrame& Frame) {
-				Programmer.RunLight(Under, ShowStateAt(Wrapped(Transport.Seconds + Ahead)).Clock.Beat, Frame);
+			RunOn = [this, bDoHeadsRun, &Under, &PictureAt, &Pictures](const double Ahead, FShowFrame& Frame) {
+				/**
+				 * The show's beat so many seconds on.
+				 */
+				const auto BeatIn = [this](const double Seconds) {
+					return ShowStateAt(Wrapped(Transport.Seconds + Seconds)).Clock.Beat;
+				};
+
+				if (bDoHeadsRun)
+				{
+					Programmer.RunLight(Under, BeatIn(Ahead), Frame);
+				}
+
+				if (!PictureAt)
+				{
+					return;
+				}
+
+				const int32 Step = FMath::RoundToInt32(Ahead * MechanicsStepsASecond) - 1;
+
+				// The pictures take longest. Each follows from its beat alone, so the worker threads share them out: as
+				// many at a time as five seconds take at the show's own pace, and the rest of a faster show only where
+				// no flash was left out before.
+				if (const int32 Drawn = Pictures.Num(); Step >= Drawn)
+				{
+					const int32 Batch = FMath::Clamp(FRoomLights::StepsAhead(Transport.Rate) - Drawn, 1, FRoomLights::StepsAhead(1.0));
+					Pictures.AddUninitialized(Batch);
+					ParallelFor(Batch, [&BeatIn, &PictureAt, &Pictures, Drawn](const int32 Place) {
+						Pictures[Drawn + Place] = PictureAt(BeatIn((Drawn + Place + 1) * MechanicsStepSeconds));
+					});
+				}
+
+				Frame.Picture = Pictures[Step];
 			};
 		}
 

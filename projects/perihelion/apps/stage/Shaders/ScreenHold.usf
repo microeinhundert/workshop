@@ -1,0 +1,24 @@
+#include "/Engine/Public/Platform.ush"
+
+/**
+ * Holds the atlas to the panels' full white, once every use's picture is in it.
+ */
+
+/**
+ * The share of the light that is let through, 0 to 1: under 1 where flashes would come too fast.
+ */
+float Held;
+
+/**
+ * The atlas.
+ */
+RWTexture2D<float4> Atlas;
+
+/**
+ * Holds a tile of it.
+ */
+[numthreads(SCREEN_TILE, SCREEN_TILE, 1)]
+void Hold(uint3 Texel : SV_DispatchThreadID)
+{
+	Atlas[Texel.xy] = float4(Held * saturate(Atlas[Texel.xy].rgb), 1.0);
+}

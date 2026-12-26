@@ -289,6 +289,85 @@ namespace Perihelion
 	};
 
 	/**
+	 * What a use's picture is laid out in.
+	 */
+	enum class EScreenFrame : uint8
+	{
+		/**
+		 * One picture for all: its frame is the main wall and its wings, and each panel is a window onto it where it
+		 * hangs.
+		 */
+		Canvas,
+
+		/**
+		 * A picture for each panel, whose frame is the panel.
+		 */
+		Panel,
+	};
+
+	/**
+	 * How a use's picture stands in its frame. The whole picture is the one the main wall and its wings show together.
+	 */
+	enum class EScreenFit : uint8
+	{
+		/**
+		 * Drawn for the frame's own proportions, so that it fills it, and on past its edges.
+		 */
+		Fill,
+
+		/**
+		 * The whole picture as large as the frame lets it stand, in black.
+		 */
+		Fit,
+
+		/**
+		 * The whole picture stretched to the frame: on the canvas, to all the panels of the use as they hang at rest.
+		 */
+		Stretch,
+
+		/**
+		 * The whole picture as large as the frame lets it stand, over and over beside itself.
+		 */
+		Repeat,
+
+		/**
+		 * The same, every second one mirrored.
+		 */
+		Mirror,
+	};
+
+	/**
+	 * How a use's picture comes in over what its panels showed before.
+	 */
+	enum class EScreenCrossing : uint8
+	{
+		/**
+		 * At once.
+		 */
+		Cut,
+
+		/**
+		 * One fades out as the other fades in.
+		 */
+		Cross,
+
+		/**
+		 * The old one fades to black, and the new one from it.
+		 */
+		Dip,
+
+		/**
+		 * An edge passes from the left.
+		 */
+		Wipe,
+
+		/**
+		 * A circle opens from the centre.
+		 */
+		Iris,
+	};
+
+	/**
 	 * What a layer can be put through.
 	 */
 	enum class EScreenEffect : uint8
@@ -393,6 +472,16 @@ namespace Perihelion
 		 * How many beats its own cycle takes, 0 for one that stands still.
 		 */
 		double Beats = 4.0;
+
+		/**
+		 * How far ahead it is in its cycle, degrees.
+		 */
+		double Phase = 0.0;
+
+		/**
+		 * Whether two effects are the same, field for field.
+		 */
+		bool operator==(const FScreenEffect& Other) const = default;
 	};
 
 	/**
@@ -554,5 +643,10 @@ namespace Perihelion
 		 * How strongly it shows, 0 to 1; at 0 it costs nothing.
 		 */
 		double Level = 1.0;
+
+		/**
+		 * Whether two layers are the same, field for field.
+		 */
+		bool operator==(const FScreenLayer& Other) const = default;
 	};
 }

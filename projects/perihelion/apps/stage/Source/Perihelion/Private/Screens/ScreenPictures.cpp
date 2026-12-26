@@ -7,6 +7,7 @@
 #include "ScreenContent.h"
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
+#include "Screens/ScreenUses.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::ScreenPictures
@@ -169,24 +170,6 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * The show's picture in a state, on no face yet.
-		 */
-		FScreenUseDrawing PictureOf(const FShowState& State)
-		{
-			const FScreenState& Screens = State.Screens;
-			FScreenUseDrawing Picture{.Layers = StackOf(State, Screens.Look, State.Clock.Beat), .Crossing = StageCrossingCross, .Crossed = static_cast<float>(Screens.ActCross)};
-
-			if (Screens.ActCross > 0.0)
-			{
-				// The last act crosses into the first, whose beats begin again as it is over.
-				const bool bIsLast = State.Clock.Act == ActCount - 1;
-				Picture.NextLayers = StackOf(State, Screens.NextLook, State.Clock.Beat - (bIsLast ? LoopBeats : 0.0));
-			}
-
-			return Picture;
-		}
-
-		/**
 		 * The window a face held by a carrier is onto the canvas, which hangs upright about the LED wall's middle. A
 		 * back face shows the same window the right way round for whoever looks at it from the stage.
 		 */
@@ -255,15 +238,60 @@ namespace Perihelion::ScreenPictures
 
 	FScreenDrawing DrawingOf(const FShowFrame& Frame)
 	{
-		FScreenUseDrawing Picture = PictureOf(Frame.Show);
-		Picture.Faces = WindowsIn(Frame);
+		TArray<FStageFaceMap> Windows = WindowsIn(Frame);
 
-		return {.Uses = {MoveTemp(Picture)}};
+		// A face a picture of the programmer's has come in on whole needs none of the show's beneath it.
+		for (const int32 Face : ScreenUses::FacesCovered(Frame.ScreenUses))
+		{
+			Windows.RemoveAll([&Corner = ScreenAtlas::Faces()[Face].Corner](const FStageFaceMap& Window) {
+				return Corner == FIntPoint(Window.CornerAcross, Window.CornerDown);
+			});
+		}
+
+		FScreenDrawing Drawing;
+
+		if (!Windows.IsEmpty())
+		{
+			Drawing.Uses = PicturesOf(Frame.Show);
+		}
+
+		for (FScreenUseDrawing& Picture : Drawing.Uses)
+		{
+			Picture.Faces = Windows;
+		}
+
+		Drawing.Uses.Append(ScreenUses::DrawingsOf(Frame));
+
+		return Drawing;
+	}
+
+	TArray<FScreenUseDrawing> PicturesOf(const FShowState& State)
+	{
+		const FScreenState& Screens = State.Screens;
+		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(State, Screens.Look, State.Clock.Beat)}};
+
+		if (Screens.ActCross > 0.0)
+		{
+			// The last act crosses into the first, whose beats begin again as it is over.
+			const bool bIsLast = State.Clock.Act == ActCount - 1;
+			Pictures.Add({.Layers = StackOf(State, Screens.NextLook, State.Clock.Beat - (bIsLast ? LoopBeats : 0.0)), .Crossing = StageCrossingCross, .Crossed = static_cast<float>(Screens.ActCross)});
+		}
+
+		return Pictures;
+	}
+
+	FStageFaceMap WindowIn(const FShowFrame& Frame, const int32 Face)
+	{
+		const ScreenAtlas::FFace& Asked = ScreenAtlas::Faces()[Face];
+		FStageFaceMap Window = WindowOf(Asked, CarrierIn(Frame, Asked));
+		Window.PanelCount = 1;
+
+		return Window;
 	}
 
 	FLinearColor MeanColor(const FShowState& State)
 	{
-		const FScreenUseDrawing Picture = PictureOf(State);
+		const TArray<FScreenUseDrawing> Pictures = PicturesOf(State);
 		FStageFaceMap Wall = WindowOf(ScreenAtlas::Faces()[0], FTransform::Identity);
 		// Each place answers for what lies round it, so nothing finer than their spacing beats with them.
 		Wall.Footprint = static_cast<float>(2.0 / MeanPlaces.Y);
@@ -273,7 +301,7 @@ namespace Perihelion::ScreenPictures
 		{
 			for (int32 Up = 0; Up < MeanPlaces.Y; ++Up)
 			{
-				Sum += ScreenLight::ColorAt(Picture, Wall, 2.0 * (FVector2D(Across, Up) + 0.5) / FVector2D(MeanPlaces) - FVector2D::UnitVector);
+				Sum += ScreenLight::ColorAt(Pictures, Wall, 2.0 * (FVector2D(Across, Up) + 0.5) / FVector2D(MeanPlaces) - FVector2D::UnitVector);
 			}
 		}
 

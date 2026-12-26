@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 
 #include "Backdrop.h"
+#include "ScreenUse.h"
 #include "Views.h"
 
 /**
@@ -442,6 +443,11 @@ namespace Perihelion
 		 * The colour of the picture's depths, linear: the palette's accent, unless the screens are given their own.
 		 */
 		FLinearColor Secondary = FLinearColor::Black;
+
+		/**
+		 * Whether two states are the same, field for field.
+		 */
+		bool operator==(const FScreenState& Other) const = default;
 	};
 
 	/**
@@ -1378,7 +1384,12 @@ namespace Perihelion
 		FShowState Show;
 
 		/**
-		 * The mean colour of the LED wall's picture, linear, 1 for a panel's full white: before the walls' master
+		 * What the programmer has on the LED panels over the show's own picture, each over the ones before it.
+		 */
+		TArray<FScreenUse> ScreenUses;
+
+		/**
+		 * The mean colour of what the LED panels show, linear, 1 for a panel's full white, before the walls' master
 		 * level.
 		 */
 		FLinearColor Picture = FLinearColor::Black;

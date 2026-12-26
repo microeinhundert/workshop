@@ -25,6 +25,11 @@ namespace Perihelion
 		bool IsHeld() const;
 
 		/**
+		 * Whether it changes with the show's beat.
+		 */
+		bool IsRunning() const;
+
+		/**
 		 * What the channel shows at a beat, over what it shows without the programmer.
 		 */
 		int32 Over(int32 Shown, double Beat) const;

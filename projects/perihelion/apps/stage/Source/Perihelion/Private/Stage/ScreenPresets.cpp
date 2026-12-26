@@ -1,5 +1,7 @@
 #include "Stage/ScreenPresets.h"
 
+#include "Stage/ColorPresets.h"
+
 namespace Perihelion
 {
 	void FScreenPresets::Store(const FPerihelionScreenPreset& Preset)
@@ -27,6 +29,17 @@ namespace Perihelion
 		Stored.RemoveAt(Place);
 
 		return Removed;
+	}
+
+	void FScreenPresets::Harden(const FPerihelionColorPreset& Removed)
+	{
+		for (FPerihelionScreenPreset& Preset : Stored)
+		{
+			for (FPerihelionScreenLayer& Layer : Preset.Layers)
+			{
+				FColorPresets::Harden(Layer.Palette, Removed);
+			}
+		}
 	}
 
 	const FPerihelionScreenPreset* FScreenPresets::Find(const FStringView Name) const

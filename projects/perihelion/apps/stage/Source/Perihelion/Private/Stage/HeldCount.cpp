@@ -21,6 +21,11 @@ namespace Perihelion
 		return !Base.IsType<FEmptyVariantState>();
 	}
 
+	bool FHeldCount::IsRunning() const
+	{
+		return Base.IsType<FRunning>();
+	}
+
 	int32 FHeldCount::Over(const int32 Shown, const double Beat) const
 	{
 		if (const FRunning* const Running = Base.TryGet<FRunning>())

@@ -20,19 +20,14 @@ namespace Perihelion
 		TArray<ScreenText::FStageScreenLayer> Layers;
 
 		/**
-		 * The layers it crosses into; none where it crosses into nothing.
+		 * How it comes in over the pictures before it, one of `StageScreenTypes.ush`'s ways.
 		 */
-		TArray<ScreenText::FStageScreenLayer> NextLayers;
+		int32 Crossing = ScreenText::StageCrossingCut;
 
 		/**
-		 * How it crosses, one of `StageScreenTypes.ush`'s ways.
+		 * How far it has come in, 0 to 1: at 1 nothing of the pictures before it is left on its faces.
 		 */
-		int32 Crossing = 0;
-
-		/**
-		 * How far it has crossed, 0 to 1.
-		 */
-		float Crossed = 0.0f;
+		float Crossed = 1.0f;
 	};
 
 	/**
@@ -41,7 +36,7 @@ namespace Perihelion
 	struct FScreenDrawing
 	{
 		/**
-		 * The pictures, later ones in place of earlier ones where they cover the same face.
+		 * The pictures, each over the ones before it where they cover the same face.
 		 */
 		TArray<FScreenUseDrawing> Uses;
 

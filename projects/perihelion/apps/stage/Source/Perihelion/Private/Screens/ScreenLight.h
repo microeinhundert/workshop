@@ -15,7 +15,18 @@ namespace Perihelion::ScreenLight
 	FLinearColor ColorAt(TConstArrayView<ScreenText::FStageScreenLayer> Layers, const ScreenText::FStageFaceMap& Face, const FVector2D& Within);
 
 	/**
-	 * The colour of a use's picture at such a place, crossed as far as it is and held to the panels' full white.
+	 * The colour of such a place once a use's picture has come in, as far as it has, over the colour beneath, neither
+	 * held to full white.
 	 */
-	FLinearColor ColorAt(const FScreenUseDrawing& Use, const ScreenText::FStageFaceMap& Face, const FVector2D& Within);
+	FLinearColor ComposedOver(const FLinearColor& Beneath, const FScreenUseDrawing& Use, const ScreenText::FStageFaceMap& Face, const FVector2D& Within);
+
+	/**
+	 * A colour held to the panels' full white, as they are once every picture is in.
+	 */
+	FLinearColor HeldToWhite(const FLinearColor& Color);
+
+	/**
+	 * What a face shows at such a place of pictures that it shows alike, each over the one before.
+	 */
+	FLinearColor ColorAt(TConstArrayView<FScreenUseDrawing> Uses, const ScreenText::FStageFaceMap& Face, const FVector2D& Within);
 }

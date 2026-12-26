@@ -4,8 +4,7 @@
 #include "/Project/Perihelion/StageScreenTypes.ush"
 
 /**
- * Puts a use's picture into the atlas over the uses before it, crossing from one stack of layers into another where
- * the use is on its way to its next, and holds it to the panels' full white.
+ * Puts a use's picture into the atlas over what the uses before it left there, as far as it has come in.
  */
 
 /**
@@ -19,32 +18,22 @@ StructuredBuffer<FStageFaceMap> Faces;
 StructuredBuffer<uint2> Tiles;
 
 /**
- * The stack the use shows.
+ * The use's picture, not yet held to the panels' full white.
  */
 Texture2D<float4> Stack;
 
 /**
- * The stack it crosses into; the same where it crosses into none.
- */
-Texture2D<float4> NextStack;
-
-/**
- * How it crosses.
+ * How it comes in.
  */
 int Crossing;
 
 /**
- * How far it has crossed, 0 to 1.
+ * How far it has come in, 0 to 1.
  */
 float Crossed;
 
 /**
- * The share of the picture's light that is let through, 0 to 1: under 1 where flashes would come too fast.
- */
-float Held;
-
-/**
- * The atlas.
+ * The atlas, as the uses before this one left it.
  */
 RWTexture2D<float4> Atlas;
 
@@ -65,7 +54,5 @@ void Compose(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
 
 	const float2 Within = float2(2.0 * (Texel.x + 0.5) / Map.TexelsAcross - 1.0, 1.0 - 2.0 * (Texel.y + 0.5) / Map.TexelsDown);
 	const int2 Written = int2(Map.CornerAcross, Map.CornerDown) + Texel;
-	const FStageCrossing Shares = StageCrossingAt(Crossing, Crossed, Map.Centre + Within.x * Map.Right + Within.y * Map.Up, Map.Aspect);
-	const float3 Colour = Shares.From * Stack[Written].rgb + Shares.To * NextStack[Written].rgb;
-	Atlas[Written] = float4(Held * saturate(Colour), 1.0);
+	Atlas[Written] = float4(StageComposed(Atlas[Written].rgb, Stack[Written].rgb, Map, Within, Crossing, Crossed), 1.0);
 }

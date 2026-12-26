@@ -84,6 +84,11 @@ public:
 	 */
 	const Perihelion::FScreenPresets& ScreenPresets() const;
 
+	/**
+	 * The uses held on the LED panels, by which the guard knows what a preset stored anew would have them draw.
+	 */
+	TArray<FPerihelionScreenUse> ScreenUses() const;
+
 	/** Lets every part build itself from the Generator's assets. */
 	void OnConstruction(const FTransform& Transform) override;
 

@@ -23,14 +23,17 @@ float StageResolvedNoise(float2 Point, int Octaves, int Seed, float Footprint)
 /**
  * Smoke: clouds that roll over themselves as they drift, lit along their upper left rims and nearly black in the body.
  * `Density` is how much of the picture they cover, `Softness` how gently they thin out, `Distortion` how strongly they
- * curl, and `First` how fast they rise, not at all at 0 to 20 m a cycle at 1.
+ * curl, and `First` how far their rise draws them out: from round billows that rise 6 m a cycle at 0 to tall plumes
+ * that rise 15 m at 1. It stretches them about the picture's middle and leaves their clock alone, so one that moves
+ * while they run throws them to no other place.
  */
 FStageInk StageSmoke(FStagePicturePoint Point, FStageLayer Layer)
 {
 	const float Time = float(Layer.Turn) + Layer.Cycle;
 	const float Fineness = 1.8;
 	const float Texel = Fineness * Point.Footprint;
-	const float2 Moved = Fineness * Point.Place + Time * float2(0.35, -3.6 * Layer.First);
+	const float2 Drawn = float2(Point.Place.x, lerp(1.0, 0.4, Layer.First) * Point.Place.y);
+	const float2 Moved = Fineness * Drawn + Time * float2(0.35, -1.08);
 	const float Across = StageResolvedNoise(0.9 * Moved + Time * float2(0.4, 0.3), 2, Layer.Seed + 11, Texel) - 0.5;
 	const float Up = StageResolvedNoise(0.9 * Moved + float2(7.3, 3.1 - 0.5 * Time), 2, Layer.Seed + 17, Texel) - 0.5;
 	const float2 Curled = Moved + (0.3 + 1.3 * Layer.Distortion) * float2(Across, Up);

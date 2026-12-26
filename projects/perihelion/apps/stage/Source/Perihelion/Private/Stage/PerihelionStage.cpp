@@ -417,6 +417,11 @@ const Perihelion::FScreenPresets& APerihelionStage::ScreenPresets() const
 	return Desk->ScreenPresets();
 }
 
+TArray<FPerihelionScreenUse> APerihelionStage::ScreenUses() const
+{
+	return Desk->ScreenUses();
+}
+
 void APerihelionStage::ShowAgain()
 {
 	FrameRevision.Reset();

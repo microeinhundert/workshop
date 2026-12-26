@@ -1,5 +1,6 @@
 #include "Stage/RemoteControlGuard.h"
 
+#include "Backends/JsonStructDeserializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpRequestHandler.h"
 #include "HttpServerRequest.h"
@@ -14,6 +15,8 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Serialization/MemoryReader.h"
+#include "StructDeserializer.h"
 #include "UObject/EnumProperty.h"
 #include "UObject/UnrealType.h"
 
@@ -28,6 +31,7 @@
 #include "Stage/RigOrder.h"
 #include "Stage/ScreenEffectFields.h"
 #include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackCost.h"
 #include "Stage/Selections.h"
 #include "Stage/SpreadLimits.h"
 #include "Stage/StageLog.h"
@@ -1208,11 +1212,74 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * An entry as the desk gets it, by the engine's own reader of what Remote Control is sent. The field checks
+		 * took the entry.
+		 */
+		template <typename EntryType> EntryType Read(const FJsonObject& Entry)
+		{
+			FString Json;
+			FJsonSerializer::Serialize(MakeShared<FJsonObject>(Entry), TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
+			TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Json), Json.Len() * sizeof(TCHAR));
+			FMemoryReader Reader(Bytes);
+			FJsonStructDeserializerBackend Backend(Reader);
+			EntryType Given;
+			ensure(FStructDeserializer::Deserialize(Given, Backend));
+
+			return Given;
+		}
+
+		/**
+		 * Why a stack may not be drawn as a command's field has it: it draws more pictures than the stage has time
+		 * for. `Where` says what draws it so, after the count.
+		 */
+		TOptional<FRefusal> RefusalOfPictures(const TConstArrayView<FPerihelionScreenLayer> Stack, const TConstArrayView<FPerihelionScreenOverride> Overrides, const FString& Path, const FString& Where)
+		{
+			const int32 Pictures = ScreenStackCost::PicturesOf(Stack, Overrides);
+
+			if (Pictures <= ScreenLimits::MostPictures)
+			{
+				return {};
+			}
+
+			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where it is split."), Pictures, *Where, ScreenLimits::MostPictures));
+		}
+
+		/**
+		 * Why the stack of a preset may not be drawn, by itself or in a held use that shows the preset.
+		 */
+		TOptional<FRefusal> RefusalOfPresetPictures(const FPerihelionScreenPreset& Preset, const FString& EntryPath, const TConstArrayView<FPerihelionScreenUse> Uses)
+		{
+			const FString Path = EntryPath + TEXT(".Layers");
+
+			if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, {}, Path, FString::Printf(TEXT(" as %s"), *Preset.Name)))
+			{
+				return Refusal;
+			}
+
+			for (const FPerihelionScreenUse& Use : Uses)
+			{
+				if (!Use.Preset.Equals(Preset.Name, ESearchCase::IgnoreCase))
+				{
+					continue;
+				}
+
+				const FString Surfaces = StaticEnum<EPerihelionScreenSurfaces>()->GetNameStringByValue(static_cast<int64>(Use.Surfaces));
+
+				if (TOptional<FRefusal> Refusal = RefusalOfPictures(Preset.Layers, Use.Overrides, Path, FString::Printf(TEXT(" as the held use of %s on %s overrides it"), *Preset.Name, *Surfaces)))
+				{
+					return Refusal;
+				}
+			}
+
+			return {};
+		}
+
+		/**
 		 * Why a `SetScreenPresets` command may not reach the desk, checked after the field checks.
 		 */
-		TOptional<FRefusal> RefusalOfScreenPresets(const FJsonObject& Parameters, const FScreenPresets& Presets)
+		TOptional<FRefusal> RefusalOfScreenPresets(const FJsonObject& Parameters, const FStoredPresets& Presets)
 		{
-			if (TOptional<FRefusal> Refusal = RefusalOfStoring(Parameters, Presets, TEXT("Layers")))
+			if (TOptional<FRefusal> Refusal = RefusalOfStoring(Parameters, Presets.Screens, TEXT("Layers")))
 			{
 				return Refusal;
 			}
@@ -1221,7 +1288,15 @@ namespace Perihelion::RemoteControlGuard
 
 			for (int32 Entry = 0; Entry < Entries.Num(); ++Entry)
 			{
-				if (TOptional<FRefusal> Refusal = RefusalOfStack(*Entries[Entry]->AsObject(), FString::Printf(TEXT("Command.Presets[%d]"), Entry)))
+				const FJsonObject& Preset = *Entries[Entry]->AsObject();
+				const FString EntryPath = FString::Printf(TEXT("Command.Presets[%d]"), Entry);
+
+				if (TOptional<FRefusal> Refusal = RefusalOfStack(Preset, EntryPath))
+				{
+					return Refusal;
+				}
+
+				if (TOptional<FRefusal> Refusal = RefusalOfPresetPictures(Read<FPerihelionScreenPreset>(Preset), EntryPath, Presets.ScreenUses))
 				{
 					return Refusal;
 				}
@@ -1261,10 +1336,10 @@ namespace Perihelion::RemoteControlGuard
 
 		/**
 		 * Why a use of the screens may not reach the desk, checked after the field checks: it shows a preset and layers
-		 * of its own or neither, its layers make no stack, it overrides one layer twice or too many, or its selection
-		 * picks no panel.
+		 * of its own or neither, its layers make no stack, it overrides one layer twice or too many, its stack draws
+		 * too much, or its selection picks no panel.
 		 */
-		TOptional<FRefusal> RefusalOfScreenUse(const FJsonObject& Use, const FString& UsePath)
+		TOptional<FRefusal> RefusalOfScreenUse(const FJsonObject& Use, const FString& UsePath, const FScreenPresets& Presets)
 		{
 			const bool bHasPreset = Use.HasField(TEXT("Preset"));
 			const bool bHasLayers = Use.HasField(TEXT("Layers"));
@@ -1289,7 +1364,15 @@ namespace Perihelion::RemoteControlGuard
 				return Refused(UsePath + TEXT(".Overrides"), FString::Printf(TEXT(" lists %d overrides; a use has %d at most."), Overrides, ScreenLimits::MostOverrides));
 			}
 
-			const TOptional<FRefusal> Refusal = RefusalOfTwins(Use, TEXT("Overrides"), UsePath);
+			if (TOptional<FRefusal> Refusal = RefusalOfTwins(Use, TEXT("Overrides"), UsePath))
+			{
+				return Refusal;
+			}
+
+			const FPerihelionScreenUse Given = Read<FPerihelionScreenUse>(Use);
+			// The field checks took the name, so the desk holds the preset.
+			const TOptional<FRefusal> Refusal = bHasLayers ? RefusalOfPictures(Given.Layers, Given.Overrides, UsePath + TEXT(".Layers"), TEXT(" with its overrides"))
+														   : RefusalOfPictures(Presets.Find(Given.Preset)->Layers, Given.Overrides, UsePath + TEXT(".Preset"), FString::Printf(TEXT(" as this use overrides %s"), *Given.Preset));
 
 			return Refusal ? Refusal : RefusalOfPanelSelection(Use, UsePath);
 		}
@@ -1297,7 +1380,7 @@ namespace Perihelion::RemoteControlGuard
 		/**
 		 * Why a `SetScreens` command may not reach the desk, checked after the field checks.
 		 */
-		TOptional<FRefusal> RefusalOfScreenUses(const FJsonObject& Parameters)
+		TOptional<FRefusal> RefusalOfScreenUses(const FJsonObject& Parameters, const FScreenPresets& Presets)
 		{
 			const TConstArrayView<TSharedPtr<FJsonValue>> Uses = EntriesOf(Parameters, TEXT("Uses"));
 
@@ -1308,7 +1391,7 @@ namespace Perihelion::RemoteControlGuard
 
 			for (int32 Use = 0; Use < Uses.Num(); ++Use)
 			{
-				if (TOptional<FRefusal> Refusal = RefusalOfScreenUse(*Uses[Use]->AsObject(), FString::Printf(TEXT("Command.Uses[%d]"), Use)))
+				if (TOptional<FRefusal> Refusal = RefusalOfScreenUse(*Uses[Use]->AsObject(), FString::Printf(TEXT("Command.Uses[%d]"), Use), Presets))
 				{
 					return Refusal;
 				}
@@ -1349,7 +1432,7 @@ namespace Perihelion::RemoteControlGuard
 
 			const APerihelionStage& Stage = *CastChecked<APerihelionStage>(Object);
 
-			return RefusalOf(*Function, **Parameters, {.Colors = Stage.ColorPresets(), .Screens = Stage.ScreenPresets()});
+			return RefusalOf(*Function, **Parameters, {.Colors = Stage.ColorPresets(), .Screens = Stage.ScreenPresets(), .ScreenUses = Stage.ScreenUses()});
 		}
 
 		/**
@@ -1547,12 +1630,12 @@ namespace Perihelion::RemoteControlGuard
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenPresets))
 		{
-			return RefusalOfScreenPresets(Parameters, Presets.Screens);
+			return RefusalOfScreenPresets(Parameters, Presets);
 		}
 
 		if (Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreens))
 		{
-			return RefusalOfScreenUses(Parameters);
+			return RefusalOfScreenUses(Parameters, Presets.Screens);
 		}
 
 		return {};

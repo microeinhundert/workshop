@@ -43,6 +43,40 @@ static Perihelion::FScreenLayer LayerOf(const Perihelion::EScreenGenerator Gener
 }
 
 /**
+ * A layer that is one plain white, since no contrast gives every place the same light.
+ */
+static Perihelion::FScreenLayer Plain()
+{
+	Perihelion::FScreenLayer Layer = LayerOf(Perihelion::EScreenGenerator::Gradient);
+	Layer.Contrast = 0.0;
+
+	return Layer;
+}
+
+/**
+ * A stack's picture at the show's first beat, so far on its way in.
+ */
+static Perihelion::FScreenUseDrawing Coming(const TConstArrayView<Perihelion::FScreenLayer> Layers, const int32 Crossing, const float Crossed)
+{
+	Perihelion::FScreenUseDrawing Use{.Crossing = Crossing, .Crossed = Crossed};
+
+	for (const Perihelion::FScreenLayer& Layer : Layers)
+	{
+		Use.Layers.Add(Perihelion::ScreenMoment::LayerAt(Layer, 0.0));
+	}
+
+	return Use;
+}
+
+/**
+ * Where a place of the ones looked at lies on the face.
+ */
+static FVector2D WithinAt(const int32 Place)
+{
+	return FVector2D((Place % Places) * 2.0 / (Places - 1) - 1.0, (Place / Places) * 2.0 / (Places - 1) - 1.0);
+}
+
+/**
  * The colours a stack gives at a beat, place by place.
  */
 static TArray<FLinearColor> Picture(const TConstArrayView<Perihelion::FScreenLayer> Layers, const double Beat)
@@ -58,8 +92,7 @@ static TArray<FLinearColor> Picture(const TConstArrayView<Perihelion::FScreenLay
 
 	for (int32 Place = 0; Place < Places * Places; ++Place)
 	{
-		const FVector2D Within((Place % Places) * 2.0 / (Places - 1) - 1.0, (Place / Places) * 2.0 / (Places - 1) - 1.0);
-		Colors.Add(Perihelion::ScreenLight::ColorAt(Drawn, Face(), Within));
+		Colors.Add(Perihelion::ScreenLight::ColorAt(Drawn, Face(), WithinAt(Place)));
 	}
 
 	return Colors;
@@ -180,17 +213,113 @@ void FScreenLightSpec::Define()
 		}
 	});
 
-	It(TEXT("crosses from one picture into another by the crossing's own way"), [this]() {
-		FScreenUseDrawing Use;
-		Use.Layers = {ScreenMoment::LayerAt(LayerOf(EScreenGenerator::Gradient), 0.0)};
-		Use.Crossed = 0.5f;
+	It(TEXT("lays one picture over another as mixing the two in one pass does, in every crossing"), [this]() {
+		const FScreenUseDrawing Beneath = Coming({LayerOf(EScreenGenerator::Plasma)}, ScreenText::StageCrossingCut, 1.0f);
 
 		for (int32 Crossing = ScreenText::StageCrossingCut; Crossing <= ScreenText::StageCrossingIris; ++Crossing)
 		{
-			Use.Crossing = Crossing;
-			Use.Crossed = 1.0f;
-			TestTrue(FString::Printf(TEXT("crossing %d ends in black"), Crossing), ScreenLight::ColorAt(Use, Face(), FVector2D(0.3, 0.3)).IsAlmostBlack());
+			for (const float Crossed : {0.0f, 0.2f, 0.5f, 0.7f, 1.0f})
+			{
+				const FScreenUseDrawing Over = Coming({LayerOf(EScreenGenerator::Rings), LayerOf(EScreenGenerator::Beams)}, Crossing, Crossed);
+
+				for (int32 Place = 0; Place < Places * Places; ++Place)
+				{
+					const FVector2D Within = WithinAt(Place);
+					// What of a white and of a black picture is left tells the shares the two are mixed by.
+					const float Goes = ScreenLight::ComposedOver(FLinearColor::White, Coming({}, Crossing, Crossed), Face(), Within).R;
+					const float Comes = ScreenLight::ComposedOver(FLinearColor::Black, Coming({Plain()}, Crossing, Crossed), Face(), Within).R;
+					const FLinearColor Mixed = Goes * ScreenLight::ColorAt(Beneath.Layers, Face(), Within) + Comes * ScreenLight::ColorAt(Over.Layers, Face(), Within);
+
+					if (!ScreenLight::ColorAt({Beneath, Over}, Face(), Within).Equals(ScreenLight::HeldToWhite(Mixed), 1e-4f))
+					{
+						AddError(FString::Printf(TEXT("crossing %d at %.1f is another picture at place %d"), Crossing, Crossed, Place));
+					}
+
+					if (Crossing != ScreenText::StageCrossingDip && !FMath::IsNearlyEqual(Goes + Comes, 1.0f, 1e-4f))
+					{
+						AddError(FString::Printf(TEXT("crossing %d at %.1f loses light at place %d"), Crossing, Crossed, Place));
+					}
+				}
+			}
 		}
+	});
+
+	It(TEXT("shows only the old picture before a crossing and only the new one after it, past the frame too"), [this]() {
+		ScreenText::FStageFaceMap Wide = Face();
+		Wide.Right = ScreenText::float2(5.0, 0.0);
+		Wide.Up = ScreenText::float2(0.0, 3.0);
+
+		for (int32 Crossing = ScreenText::StageCrossingCut; Crossing <= ScreenText::StageCrossingIris; ++Crossing)
+		{
+			for (int32 Place = 0; Place < Places * Places; ++Place)
+			{
+				TestEqual(TEXT("before"), ScreenLight::ComposedOver(FLinearColor::White, Coming({}, Crossing, 0.0f), Wide, WithinAt(Place)).R, 1.0f, 1e-5f);
+				TestEqual(TEXT("after"), ScreenLight::ComposedOver(FLinearColor::White, Coming({}, Crossing, 1.0f), Wide, WithinAt(Place)).R, 0.0f, 1e-5f);
+			}
+		}
+	});
+
+	It(TEXT("dips through black, wipes from the left and opens an iris from the centre"), [this]() {
+		/**
+		 * How much white shows of a white picture on its way over black, at a place.
+		 */
+		const auto Shown = [](const int32 Crossing, const float Crossed, const FVector2D& Within) {
+			return ScreenLight::ComposedOver(FLinearColor::Black, Coming({Plain()}, Crossing, Crossed), Face(), Within).R;
+		};
+
+		TestEqual(TEXT("nothing new in the first half of a dip"), Shown(ScreenText::StageCrossingDip, 0.5f, FVector2D::ZeroVector), 0.0f, 1e-5f);
+		TestEqual(TEXT("nothing old in its second"), ScreenLight::ComposedOver(FLinearColor::White, Coming({}, ScreenText::StageCrossingDip, 0.5f), Face(), FVector2D::ZeroVector).R, 0.0f, 1e-5f);
+		TestEqual(TEXT("half a cross"), Shown(ScreenText::StageCrossingCross, 0.5f, FVector2D::ZeroVector), 0.5f, 1e-5f);
+		TestEqual(TEXT("the left of a wipe"), Shown(ScreenText::StageCrossingWipe, 0.5f, FVector2D(-0.8, 0.0)), 1.0f, 1e-5f);
+		TestEqual(TEXT("its right"), Shown(ScreenText::StageCrossingWipe, 0.5f, FVector2D(0.8, 0.0)), 0.0f, 1e-5f);
+		TestEqual(TEXT("the centre of an iris"), Shown(ScreenText::StageCrossingIris, 0.5f, FVector2D::ZeroVector), 1.0f, 1e-5f);
+		TestEqual(TEXT("its corner"), Shown(ScreenText::StageCrossingIris, 0.5f, FVector2D(1.0, 1.0)), 0.0f, 1e-5f);
+	});
+
+	It(TEXT("holds pictures to full white once all are in, not each on its way"), [this]() {
+		const FScreenUseDrawing Bright = Coming({Plain(), Plain(), Plain()}, ScreenText::StageCrossingCut, 1.0f);
+		const FScreenUseDrawing Black = Coming({}, ScreenText::StageCrossingCross, 0.5f);
+		TestEqual(TEXT("three times white, half gone"), ScreenLight::ColorAt({Bright, Black}, Face(), FVector2D::ZeroVector).R, 1.0f, 1e-5f);
+	});
+
+	It(TEXT("throws no generator to another place when a parameter of its own moves a little late in the show"), [this]() {
+		for (int32 Index = 0; Index < ScreenText::StageGeneratorCount; ++Index)
+		{
+			for (double FScreenLayer::* const Own : {&FScreenLayer::First, &FScreenLayer::Second, &FScreenLayer::Distortion})
+			{
+				// A picture that a small change leaves in place changes as little after many cycles as after few.
+				TStaticArray<double, 2> Changes{InPlace, 0.0};
+
+				for (int32 Late = 0; Late < 2; ++Late)
+				{
+					for (double Beat = 0.3; Beat < 4.0; Beat += 0.5)
+					{
+						FScreenLayer Layer = LayerOf(static_cast<EScreenGenerator>(Index));
+						const double Moment = Beat + 4000.0 * Late;
+						Layer.*Own = 0.5;
+						const TArray<FLinearColor> Before = Picture({Layer}, Moment);
+						Layer.*Own = 0.501;
+						const TArray<FLinearColor> After = Picture({Layer}, Moment);
+
+						for (int32 Place = 0; Place < Before.Num(); ++Place)
+						{
+							Changes[Late] += FMath::Abs(After[Place].R - Before[Place].R);
+						}
+					}
+				}
+
+				TestTrue(FString::Printf(TEXT("generator %d: %.3f early, %.3f late"), Index, Changes[0], Changes[1]), Changes[1] < 4.0 * Changes[0] + 2.0);
+			}
+		}
+	});
+
+	It(TEXT("runs an effect on by its phase as by its beats"), [this]() {
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
+		Layer.Beats = 0.0;
+		Layer.Effects = {{.Kind = EScreenEffect::Glitch, .Wet = 1.0, .Amount = 0.4, .Size = 0.6, .Beats = 4.0}};
+		const TArray<FLinearColor> Later = Picture({Layer}, 3.0);
+		Layer.Effects[0].Phase = 180.0;
+		TestTrue(TEXT("half a cycle ahead"), Picture({Layer}, 1.0) == Later);
 	});
 }
 

@@ -1,0 +1,303 @@
+#include "Misc/AutomationTest.h"
+
+#include "Score.h"
+#include "ScreenAtlas.h"
+#include "Screens/ScreenLight.h"
+#include "Screens/ScreenPanels.h"
+#include "Screens/ScreenPictures.h"
+#include "Screens/ScreenPlaces.h"
+#include "Screens/ScreenUses.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * The programmer's pictures on the LED panels: how each fit lays one on a panel, which faces they cover and how much
+ * light they give.
+ */
+BEGIN_DEFINE_SPEC(FScreenUsesSpec, "Perihelion.ScreenUses", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * A use of one plain colour on some panels, by their places in `ScreenPanels::All()`.
+ */
+static Perihelion::FScreenUse Plain(const FLinearColor& Color, const TConstArrayView<int32> Panels)
+{
+	Perihelion::FScreenUse Use;
+	Use.Layers = {{.Generator = Perihelion::EScreenGenerator::Gradient, .Palette = {Color}, .Contrast = 0.0}};
+
+	for (const int32 Panel : Panels)
+	{
+		Use.Panels.Add({.Panel = Panel, .Place = Use.LaidOn.Num()});
+		Use.LaidOn.Add(Panel);
+	}
+
+	return Use;
+}
+
+/**
+ * Every panel there is.
+ */
+static TArray<int32> Everywhere()
+{
+	TArray<int32> Panels;
+
+	for (int32 Panel = 0; Panel < Perihelion::ScreenPanels::Count; ++Panel)
+	{
+		Panels.Add(Panel);
+	}
+
+	return Panels;
+}
+
+/**
+ * The first panel of a group.
+ */
+static int32 FirstOf(const EPerihelionScreenSurfaces Group)
+{
+	return Perihelion::ScreenPanels::All().IndexOfByPredicate([Group](const Perihelion::FScreenPanel& Panel) {
+		return Panel.Group == Group;
+	});
+}
+
+/**
+ * How the front of a panel shows a use, once the use is laid so.
+ */
+static Perihelion::ScreenText::FStageFaceMap FrontOf(const int32 Panel, const Perihelion::EScreenFrame Frame, const Perihelion::EScreenFit Fit)
+{
+	Perihelion::FShowFrame Show = Perihelion::Score::FrameAt(20.0);
+	Perihelion::FScreenUse Use = Plain(FLinearColor::White, {Panel});
+	Use.Frame = Frame;
+	Use.Fit = Fit;
+	Show.ScreenUses = {Use};
+
+	return Perihelion::ScreenUses::DrawingsOf(Show)[0].Faces[0];
+}
+
+/**
+ * A quiet moment of the first act, seconds, with no cue's graphic and no crossing.
+ */
+static constexpr double Quiet = 2.0;
+
+/**
+ * The mean colour of the LED faces at that moment with some uses on them.
+ */
+static FLinearColor MeanWith(const TArray<Perihelion::FScreenUse>& Uses)
+{
+	const Perihelion::FShowState State = Perihelion::Score::FrameAt(Quiet).Show;
+
+	return Perihelion::ScreenUses::MeanOver(State, Uses, State.Clock.Beat);
+}
+
+/**
+ * The same as the drawing has it, from its own maps on a fine grid of every face.
+ */
+static FLinearColor DrawnMean(const TArray<Perihelion::FScreenUse>& Uses)
+{
+	using namespace Perihelion;
+
+	constexpr int32 Grid = 24;
+	FShowFrame Show = Score::FrameAt(Quiet);
+	Show.ScreenUses = Uses;
+	const FScreenDrawing Drawing = ScreenPictures::DrawingOf(Show);
+	FLinearColor Sum = FLinearColor::Black;
+	double All = 0.0;
+
+	for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
+	{
+		const double Area = Face.Panel.Width * Face.Panel.Height;
+		All += Area;
+
+		for (int32 Place = 0; Place < Grid * Grid; ++Place)
+		{
+			FLinearColor Color = FLinearColor::Black;
+
+			for (const FScreenUseDrawing& Use : Drawing.Uses)
+			{
+				const ScreenText::FStageFaceMap* const Map = Use.Faces.FindByPredicate([&Face](const ScreenText::FStageFaceMap& Own) {
+					return Face.Corner == FIntPoint(Own.CornerAcross, Own.CornerDown);
+				});
+				Color = Map ? ScreenLight::ComposedOver(Color, Use, *Map, 2.0 * (FVector2D(Place % Grid, Place / Grid) + 0.5) / Grid - FVector2D::UnitVector) : Color;
+			}
+
+			Sum += ScreenLight::HeldToWhite(Color) * static_cast<float>(Area / (Grid * Grid));
+		}
+	}
+
+	return Sum * static_cast<float>(1.0 / All);
+}
+
+END_DEFINE_SPEC(FScreenUsesSpec)
+
+void FScreenUsesSpec::Define()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("A use on the canvas"), [this]() {
+		It(TEXT("shows each panel the window the show's own picture has there"), [this]() {
+			const FShowFrame Show = Score::FrameAt(20.0);
+			const int32 Rail = FirstOf(EPerihelionScreenSurfaces::Rails);
+			const ScreenText::FStageFaceMap Window = ScreenPictures::WindowIn(Show, ScreenPanels::All()[Rail].Front);
+			const ScreenText::FStageFaceMap Front = FrontOf(Rail, EScreenFrame::Canvas, EScreenFit::Fill);
+
+			TestEqual(TEXT("Across"), Front.Centre.x, Window.Centre.x);
+			TestEqual(TEXT("Up"), Front.Centre.y, Window.Centre.y);
+			TestEqual(TEXT("Wide"), Front.Right.x, Window.Right.x);
+		});
+
+		It(TEXT("stretches the whole picture over the panels it was laid on"), [this]() {
+			const ScreenText::FStageFaceMap Wall = FrontOf(FirstOf(EPerihelionScreenSurfaces::Wall), EScreenFrame::Canvas, EScreenFit::Stretch);
+
+			TestEqual(TEXT("The middle"), Wall.Centre.x, 0.0f, 1e-4f);
+			TestEqual(TEXT("From side to side"), Wall.Right.x, Wall.Aspect, 1e-4f);
+			TestEqual(TEXT("From bottom to top"), Wall.Up.y, 1.0f, 1e-4f);
+		});
+	});
+
+	Describe(TEXT("A use on each panel"), [this]() {
+		It(TEXT("fills the panel without a border, fits the picture whole, or stretches it"), [this]() {
+			const int32 Wing = FirstOf(EPerihelionScreenSurfaces::Wings);
+			const ScreenAtlas::FFace& Face = ScreenAtlas::Faces()[ScreenPanels::All()[Wing].Front];
+			const float Shape = static_cast<float>(Face.Texels.X) / static_cast<float>(Face.Texels.Y);
+			const ScreenText::FStageFaceMap Fill = FrontOf(Wing, EScreenFrame::Panel, EScreenFit::Fill);
+			const ScreenText::FStageFaceMap Fit = FrontOf(Wing, EScreenFrame::Panel, EScreenFit::Fit);
+			const ScreenText::FStageFaceMap Stretch = FrontOf(Wing, EScreenFrame::Panel, EScreenFit::Stretch);
+
+			TestEqual(TEXT("Filled, the frame is the panel's"), Fill.Aspect, Shape, 1e-4f);
+			TestEqual(TEXT("and undistorted"), Fill.Right.x / Fill.Up.y, Shape, 1e-4f);
+			TestEqual(TEXT("Fitted, undistorted"), Fit.Right.x / Fit.Up.y, Shape, 1e-4f);
+			TestTrue(TEXT("and whole"), Fit.Right.x >= Fit.Aspect - 1e-4f && Fit.Up.y >= 1.0f - 1e-4f);
+			TestEqual(TEXT("with black round it"), Fit.Outside, ScreenText::StageOutsideIsBlack);
+			TestEqual(TEXT("Stretched, from side to side"), Stretch.Right.x, Stretch.Aspect, 1e-4f);
+			TestEqual(TEXT("and from bottom to top"), Stretch.Up.y, 1.0f, 1e-4f);
+		});
+
+		It(TEXT("repeats or mirrors the picture past its frame"), [this]() {
+			const int32 Wing = FirstOf(EPerihelionScreenSurfaces::Wings);
+
+			TestEqual(TEXT("Repeated"), FrontOf(Wing, EScreenFrame::Panel, EScreenFit::Repeat).Outside, ScreenText::StageOutsideRepeats);
+			TestEqual(TEXT("Mirrored"), FrontOf(Wing, EScreenFrame::Panel, EScreenFit::Mirror).Outside, ScreenText::StageOutsideMirrors);
+		});
+
+		It(TEXT("runs each panel behind the clock by its own delay, and numbers it in the use's order"), [this]() {
+			FShowFrame Show = Score::FrameAt(20.0);
+			FScreenUse Use = Plain(FLinearColor::White, {3, 1});
+			Use.Panels[1].Behind = 0.25;
+			Show.ScreenUses = {Use};
+			const TArray<FScreenUseDrawing> Drawings = ScreenUses::DrawingsOf(Show);
+
+			TestEqual(TEXT("The first"), Drawings[0].Faces[0].Phase, 0.0f);
+			TestEqual(TEXT("The second"), Drawings[0].Faces[1].Phase, -0.25f);
+			TestEqual(TEXT("Its number"), Drawings[0].Faces[1].Panel, 1);
+			TestEqual(TEXT("Of"), Drawings[0].Faces[1].PanelCount, 2);
+		});
+	});
+
+	It(TEXT("turns a batten's back round for whoever stands behind it, and leaves it mirrored where it should not"), [this]() {
+		FShowFrame Show = Score::FrameAt(20.0);
+		FScreenUse Use = Plain(FLinearColor::White, {FirstOf(EPerihelionScreenSurfaces::Battens)});
+		Show.ScreenUses = {Use};
+		const float Flipped = ScreenUses::DrawingsOf(Show)[0].Faces[1].Right.x;
+		Show.ScreenUses[0].bIsBackFlipped = false;
+
+		TestEqual(TEXT("The other way across"), ScreenUses::DrawingsOf(Show)[0].Faces[1].Right.x, -Flipped);
+	});
+
+	Describe(TEXT("The drawing"), [this]() {
+		It(TEXT("leaves the show's picture out only where a use has come in whole"), [this]() {
+			FShowFrame Show = Score::FrameAt(20.0);
+			Show.ScreenUses = {Plain(FLinearColor::White, {0})};
+			TestEqual(TEXT("Covered"), ScreenPictures::DrawingOf(Show).Uses[0].Faces.Num(), ScreenAtlas::Faces().Num() - 1);
+
+			Show.ScreenUses[0].Crossing = EScreenCrossing::Cross;
+			Show.ScreenUses[0].Crossed = 0.5;
+			TestEqual(TEXT("On its way"), ScreenPictures::DrawingOf(Show).Uses[0].Faces.Num(), ScreenAtlas::Faces().Num());
+			TestEqual(TEXT("Over the show's"), ScreenPictures::DrawingOf(Show).Uses.Num(), 2);
+		});
+	});
+
+	Describe(TEXT("The light"), [this]() {
+		It(TEXT("is the picture's own where one is on every panel, whatever the show plays"), [this]() {
+			const FLinearColor Color(0.5f, 0.25f, 0.0f);
+			TestTrue(TEXT("The colour"), MeanWith({Plain(Color, Everywhere())}).Equals(Color, 1e-3f));
+		});
+
+		It(TEXT("stays as it is where a use shows what the show does there"), [this]() {
+			const FShowState State = Score::FrameAt(Quiet).Show;
+			// The first act's look, as a layer of a use.
+			FScreenUse Same = Plain(FLinearColor::Black, Everywhere());
+			Same.Layers = {{.Generator = EScreenGenerator::Corona, .Palette = {State.Screens.Secondary, State.Screens.Primary}, .Beats = 16.0, .Detail = 4, .Width = 0.3, .Glow = 0.5, .Distortion = 0.5, .First = 0.4, .Scale = 1.2}};
+			const FLinearColor Playback = MeanWith({});
+
+			TestTrue(TEXT("The show gives light"), Playback.GetLuminance() > 0.0f);
+			TestTrue(FString::Printf(TEXT("On every panel: %s, by the show %s"), *MeanWith({Same}).ToString(), *Playback.ToString()), MeanWith({Same}).Equals(Playback, 1e-6f));
+			Same.Crossing = EScreenCrossing::Cross;
+			Same.Crossed = 0.5;
+			TestTrue(TEXT("On its way"), MeanWith({Same}).Equals(Playback, 1e-6f));
+			Same.Crossed = 1.0;
+			Same.Panels.SetNum(Same.Panels.Num() / 2);
+			TestTrue(TEXT("On half of them"), MeanWith({Same}).Equals(Playback, 1e-6f));
+		});
+
+		It(TEXT("counts each face by its area"), [this]() {
+			double Wall = 0.0;
+			double All = 0.0;
+
+			for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
+			{
+				const double Area = Face.Panel.Width * Face.Panel.Height;
+				Wall = All > 0.0 ? Wall : Area;
+				All += Area;
+			}
+
+			const FScreenUse Black = Plain(FLinearColor::Black, Everywhere());
+			const FScreenUse White = Plain(FLinearColor::White, {FirstOf(EPerihelionScreenSurfaces::Wall)});
+			TestEqual(TEXT("The wall's share"), MeanWith({Black, White}).R, static_cast<float>(Wall / All), 1e-3f);
+		});
+
+		It(TEXT("is the same looked ahead from one beat as taken at each, where only some panels change"), [this]() {
+			const FShowState State = Score::FrameAt(Quiet).Show;
+			const int32 Rail = FirstOf(EPerihelionScreenSurfaces::Rails);
+			const FScreenUse Still = Plain(FLinearColor::Green, {FirstOf(EPerihelionScreenSurfaces::Booth)});
+			FScreenUse Moving = Plain(FLinearColor::White, {FirstOf(EPerihelionScreenSurfaces::Wall), Rail});
+			Moving.Layers = {{.Generator = EScreenGenerator::Rings, .Palette = {FLinearColor::White}, .Beats = 2.0}};
+			Moving.Crossing = EScreenCrossing::Dip;
+			Moving.Crossed = 0.2;
+			const ScreenUses::FMean Mean = ScreenUses::MeanFrom(State, {Still, Moving}, 8.0, {FirstOf(EPerihelionScreenSurfaces::Wall), Rail});
+
+			for (double Beat = 8.0; Beat < 12.0; Beat += 0.3)
+			{
+				Moving.Crossed = FMath::Min(0.2 + (Beat - 8.0) / 2.0, 1.0);
+				TestTrue(FString::Printf(TEXT("At beat %.1f"), Beat), Mean({Still, Moving}, Beat).Equals(ScreenUses::MeanOver(State, {Still, Moving}, Beat), 1e-5f));
+			}
+		});
+
+		It(TEXT("lays the pictures over one another in the order the drawing does"), [this]() {
+			const FScreenUse Red = Plain(FLinearColor::Red, Everywhere());
+			FScreenUse Blue = Plain(FLinearColor::Blue, Everywhere());
+
+			for (const EScreenCrossing Crossing : {EScreenCrossing::Cross, EScreenCrossing::Dip, EScreenCrossing::Wipe, EScreenCrossing::Iris})
+			{
+				Blue.Crossing = Crossing;
+				Blue.Crossed = 0.7;
+				const FLinearColor Known = MeanWith({Red, Blue});
+				const FLinearColor Shown = DrawnMean({Red, Blue});
+				TestTrue(FString::Printf(TEXT("Crossing %d: %s known, %s shown"), static_cast<int32>(Crossing), *Known.ToString(), *Shown.ToString()), Known.Equals(Shown, 0.05f));
+			}
+		});
+	});
+
+	It(TEXT("takes the light from places on every face, whose shares make up the whole"), [this]() {
+		TSet<int32> Seen;
+		double Shares = 0.0;
+
+		for (const FScreenPlace& Place : ScreenPlaces::All())
+		{
+			Seen.Add(Place.Face);
+			Shares += Place.Share;
+		}
+
+		TestEqual(TEXT("Faces"), Seen.Num(), ScreenAtlas::Faces().Num());
+		TestEqual(TEXT("Together"), Shares, 1.0, 1e-9);
+	});
+}
+
+#endif

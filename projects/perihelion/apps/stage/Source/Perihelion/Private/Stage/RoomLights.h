@@ -56,9 +56,19 @@ namespace Perihelion
 		int32 HeldBack() const;
 
 		/**
+		 * Whether the limit lets less of the screens' light pass than the last step asked for.
+		 */
+		bool AreScreensHeldBack() const;
+
+		/**
 		 * Has the lights a frame asks for run on: to so many seconds of the devices' clock ahead.
 		 */
 		using FRunOn = TFunction<void(double Ahead, FShowFrame& Frame)>;
+
+		/**
+		 * How many steps of 1/44 s on the devices' clock `WouldHoldBack` looks ahead at a speed of that clock.
+		 */
+		static int32 StepsAhead(double DeviceSpeed);
 
 		/**
 		 * Whether the limit would leave out a flash over the next five seconds if the desk went on asking for a frame,
