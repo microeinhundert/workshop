@@ -49,6 +49,11 @@ void Store(const FString& Name)
 Perihelion::FScreenPresets ScreenPresets;
 
 /**
+ * The uses of the screens it holds.
+ */
+TArray<FPerihelionScreenUse> ScreenUses;
+
+/**
  * Stores a screen preset for the guard to find.
  */
 void StoreScreen(const FString& Name)
@@ -93,7 +98,8 @@ TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Funct
 {
 	const TSharedPtr<FJsonObject> Object = Parse(Parameters);
 
-	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object, {.Colors = Presets, .Screens = ScreenPresets}) : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
+	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object, {.Colors = Presets, .Screens = ScreenPresets, .ScreenUses = ScreenUses})
+				  : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
 }
 
 /**
@@ -720,6 +726,66 @@ void FRemoteControlGuardSpec::Define()
 			{
 				TestRefusedField(TEXT("SetScreens"), Effects(Entry.Key), FString::Printf(TEXT("Command.Uses[0].Layers[0].%s"), Entry.Value));
 			}
+		});
+
+		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split and a use's overrides, and name what draws more"), [this]() {
+			/**
+			 * A layer or an override of a name that echoes so many times, and is split or not, as JSON.
+			 */
+			const auto Echoing = [](const TCHAR* const Name, const FString& Count, const bool bIsSplit, const TCHAR* const Generator = TEXT("\"Generator\": \"Rings\", ")) {
+				return FString::Printf(TEXT("{\"Name\": \"%s\", %s\"Effects\": [{\"Kind\": \"Echo\", \"Count\": {%s}}%s]}"), Name, Generator, *Count, bIsSplit ? TEXT(", {\"Kind\": \"Split\"}") : TEXT(""));
+			};
+
+			const FString Eight = TEXT("\"Values\": [8]");
+			const FString Plain = TEXT("{\"Name\": \"Plain\", \"Generator\": \"Rings\"}");
+			const FString ToEight = TEXT("\"Phaser\": {\"Beats\": 4, \"Steps\": [{\"Value\": 2}, {\"Value\": 8}]}");
+			const FString Full = Echoing(TEXT("Base"), Eight, true);
+
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Full)));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s, %s]"), *Echoing(TEXT("A"), Eight, false), *Echoing(TEXT("B"), Eight, false), *Echoing(TEXT("C"), ToEight, false))));
+			TestRefused(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Full, *Plain)),
+				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where it is split."));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Echoing(TEXT("Base"), ToEight, true), *Plain)), TEXT("Command.Uses[0].Layers"));
+
+			// An override's effects take the place of its layer's, up and down.
+			const FString Bare = TEXT("{\"Name\": \"base\", \"Effects\": [{\"Kind\": \"Invert\"}]}");
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s], \"Overrides\": [%s]"), *Full, *Plain, *Bare)));
+
+			ScreenPresets = {};
+			FPerihelionScreenPreset Tide;
+			Tide.Name = TEXT("Tide");
+			Tide.Layers.SetNum(2);
+			Tide.Layers[0].Name = TEXT("Base");
+			Tide.Layers[1].Name = TEXT("Plain");
+			ScreenPresets.Store(Tide);
+			const FString Over = Echoing(TEXT("Base"), Eight, true, TEXT(""));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\"")));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Preset\": \"Tide\", \"Overrides\": [%s]"), *Over)), TEXT("Command.Uses[0].Preset"));
+
+			/**
+			 * The parameters that store Tide with some layers.
+			 */
+			const auto Storing = [](const FString& Layers) {
+				return FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\", \"Layers\": [%s]}]}}"), *Layers);
+			};
+
+			const FString Base = TEXT("{\"Name\": \"Base\", \"Generator\": \"Rings\"}");
+			TestRefusedField(TEXT("SetScreenPresets"), Storing(Full + TEXT(", ") + Plain), TEXT("Command.Presets[0].Layers"));
+			FPerihelionScreenUse Held;
+			Held.Preset = TEXT("tide");
+			Held.Surfaces = EPerihelionScreenSurfaces::Rails;
+			Held.Overrides.AddDefaulted_GetRef().Name = TEXT("Base");
+			Held.Overrides[0].Effects.SetNum(2);
+			Held.Overrides[0].Effects[0].Kind = EPerihelionScreenEffectKind::Echo;
+			Held.Overrides[0].Effects[0].Count.Values = {8};
+			Held.Overrides[0].Effects[1].Kind = EPerihelionScreenEffectKind::Split;
+			ScreenUses = {Held};
+			TestTaken(TEXT("SetScreenPresets"), Storing(Base));
+			TestRefused(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain),
+				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where it is split."));
+			ScreenUses.Reset();
+			TestTaken(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain));
+			ScreenPresets = {};
 		});
 
 		It(TEXT("pick panels by a selection and refuse one that picks none or turns them"), [this]() {
