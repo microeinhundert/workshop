@@ -102,7 +102,7 @@ void FScreenPicturesSpec::Define()
 			TestTrue(FString::Printf(TEXT("The chevrons, %.3f"), Chevrons), Chevrons > Opening);
 		});
 
-		It(TEXT("is the light of every LED face together in every act, though it is taken from one texel in some four hundred"), [this]() {
+		It(TEXT("is the light of every LED face together in every act, though it is taken from one texel in some seven hundred"), [this]() {
 			constexpr int32 Moments = 4;
 
 			for (int32 Act = 0; Act < ActCount; ++Act)
@@ -117,8 +117,8 @@ void FScreenPicturesSpec::Define()
 					Whole += WholeLight(Beat);
 				}
 
-				// The last act is the furthest off, by 0.068 of this grid's light and 0.048 of every texel's: fine bars on
-				// a third of the wall are all there is of it.
+				// The breakdown is the furthest off, by 0.063 of this grid's light and 0.034 of every texel's: a thin
+				// horizon on dark screens is all there is of it.
 				TestEqual(FString::Printf(TEXT("Act %d's light over the faces'"), Act), Taken / Whole, 1.0, 0.08);
 			}
 		});
