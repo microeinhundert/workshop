@@ -111,10 +111,11 @@ void FScreenDefaultsSpec::Define()
 			const FScreenEffectFields& Fields = FScreenEffectFields::Of(Kind);
 			TestTrue(Name + TEXT("'s kind"), Effect.Kind == Kind && Fields.Kind == Kind);
 			TestRead(Name + TEXT("'s Amount"), Effect.Amount, Fields.Amount);
+			TestRead(Name + TEXT("'s Angle"), Effect.Angle, Fields.Angle);
 			TestRead(Name + TEXT("'s Size"), Effect.Size, Fields.Size);
 			TestRead(Name + TEXT("'s Count"), Effect.Count, Fields.Count);
 
-			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Ranges[] = {{TEXT("Amount"), Fields.Amount}, {TEXT("Size"), Fields.Size}, {TEXT("Count"), Fields.Count}};
+			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Ranges[] = {{TEXT("Amount"), Fields.Amount}, {TEXT("Angle"), Fields.Angle}, {TEXT("Size"), Fields.Size}, {TEXT("Count"), Fields.Count}};
 
 			for (const TPair<const TCHAR*, TOptional<CommandRanges::FRange>>& Range : Ranges)
 			{

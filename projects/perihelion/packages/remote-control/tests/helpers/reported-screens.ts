@@ -75,6 +75,7 @@ const LAYER = unindent`
       "Kind": "HueShift",
       "Wet": {"Values": [], "bIsStepped": false, "Phaser": {"Beats": 4, "Phases": [], "Steps": []}, "Swing": {"Beats": 4, "Phases": [], "Steps": []}},
       "Amount": {"Values": [90], "bIsStepped": false, "Phaser": {"Beats": 4, "Phases": [], "Steps": []}, "Swing": {"Beats": 4, "Phases": [], "Steps": []}},
+      "Angle": {"Values": [], "bIsStepped": false, "Phaser": {"Beats": 4, "Phases": [], "Steps": []}, "Swing": {"Beats": 4, "Phases": [], "Steps": []}},
       "Size": {"Values": [], "bIsStepped": false, "Phaser": {"Beats": 4, "Phases": [], "Steps": []}, "Swing": {"Beats": 4, "Phases": [], "Steps": []}},
       "Count": {"Values": [], "Phaser": {"Beats": 4, "Phases": [], "Steps": []}},
       "Seed": {},

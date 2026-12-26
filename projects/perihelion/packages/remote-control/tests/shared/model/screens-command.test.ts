@@ -93,6 +93,7 @@ const REFUSED_FIELDS = [
   { field: '["segments"]', given: '{"segments": 1}', problem: '2 to 24', wrong: 'one segment' },
   { field: '["effects"][0]', given: '{"effects": [{"amount": 1}]}', problem: '', wrong: 'an effect of no kind' },
   { field: '["amount"]', given: '{"effects": [{"kind": "warp", "amount": 3}]}', problem: '0 to 2', wrong: 'an amount past what the kind takes' },
+  { field: '["angle"]', given: '{"effects": [{"angle": 361, "kind": "glitch"}]}', problem: '-360 to 360', wrong: 'an angle past a whole turn' },
   { field: '["size"]', given: '{"effects": [{"kind": "pixelate", "size": 2}]}', problem: '0.01 to 1', wrong: 'a size past what the kind takes' },
   { field: '["count"]', given: '{"effects": [{"kind": "echo", "count": 1}]}', problem: '2 to 8', wrong: 'a count under what the kind takes' },
 ];

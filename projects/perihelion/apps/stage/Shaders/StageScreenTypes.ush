@@ -240,6 +240,11 @@ struct FStageEffect
 	 * How many times it asks the generator, for one that does so more than once.
 	 */
 	int Count;
+
+	/**
+	 * A step of one picture unit in the direction it works in, across for an effect that has none.
+	 */
+	float2 Direction;
 };
 
 /**

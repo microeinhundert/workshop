@@ -30,6 +30,7 @@ import { softenTheFlashes } from '#examples/client/soften-the-flashes.ts';
 import { storeAColour } from '#examples/client/store-a-colour.ts';
 import { storeAPicture } from '#examples/client/store-a-picture.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
+import { tearTheRings } from '#examples/client/tear-the-rings.ts';
 import { twistTheStars } from '#examples/client/twist-the-stars.ts';
 
 /**
@@ -207,6 +208,10 @@ const TABS = [
   {
     example: Effect.asVoid(twistTheStars),
     file: 'visuals/twist-the-stars.json',
+  },
+  {
+    example: Effect.asVoid(tearTheRings),
+    file: 'visuals/tear-the-rings.json',
   },
   {
     example: Effect.asVoid(storeAPicture),

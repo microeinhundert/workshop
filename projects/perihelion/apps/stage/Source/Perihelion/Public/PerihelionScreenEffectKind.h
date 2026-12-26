@@ -28,8 +28,8 @@ enum class EPerihelionScreenEffectKind : uint8
 	Warp,
 
 	/**
-	 * Bands `Size` picture units high, 0.01 to 2, that jump aside by up to `Amount` units, 0 to 4, eight times in
-	 * `Beats`. `Seed` deals others.
+	 * Bands `Size` picture units wide, 0.01 to 2, that lie in the direction `Angle`, degrees, -360 to 360, and jump
+	 * along it by up to `Amount` units, 0 to 4, eight times in `Beats`. `Seed` deals others.
 	 */
 	Glitch,
 

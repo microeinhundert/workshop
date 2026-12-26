@@ -388,7 +388,8 @@ namespace Perihelion
 		Warp,
 
 		/**
-		 * Bands `Size` picture units high that jump aside by up to `Amount`.
+		 * Bands `Size` picture units wide that lie in the direction `Angle`, degrees, and jump along it by up to
+		 * `Amount`.
 		 */
 		Glitch,
 
@@ -452,6 +453,11 @@ namespace Perihelion
 		 * How strong it is, as its kind has it.
 		 */
 		double Amount = 0.5;
+
+		/**
+		 * In which direction it works, degrees, for a kind that has one: 0 is across, 90 is up.
+		 */
+		double Angle = 0.0;
 
 		/**
 		 * How large its forms are, as its kind has it.

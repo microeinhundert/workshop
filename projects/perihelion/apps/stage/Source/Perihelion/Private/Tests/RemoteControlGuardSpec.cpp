@@ -774,6 +774,7 @@ void FRemoteControlGuardSpec::Define()
 			};
 
 			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Twirl\", \"Amount\": {\"Values\": [-720]}, \"Size\": {\"Values\": [0.5]}, \"Wet\": {\"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -1}, {\"Value\": 1}]}}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [-360], \"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -720}, {\"Value\": 720}]}}}")));
 			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Posterise\", \"Count\": {\"Values\": [4]}}")));
 
 			const TPair<const TCHAR*, const TCHAR*> Refused[] = {
@@ -783,6 +784,8 @@ void FRemoteControlGuardSpec::Define()
 				{TEXT("{\"Kind\": \"Pixelate\", \"Seed\": {\"Seed\": 1}}"), TEXT("Effects[0].Seed")},
 				{TEXT("{\"Kind\": \"Threshold\", \"Beats\": {\"Beats\": 4}}"), TEXT("Effects[0].Beats")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Values\": [2.5]}}"), TEXT("Effects[0].Amount.Values[0]")},
+				{TEXT("{\"Kind\": \"Warp\", \"Angle\": {\"Values\": [90]}}"), TEXT("Effects[0].Angle")},
+				{TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [361]}}"), TEXT("Effects[0].Angle.Values[0]")},
 				{TEXT("{\"Kind\": \"Echo\", \"Count\": {\"Values\": [9]}}"), TEXT("Effects[0].Count.Values[0]")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Phaser\": {\"Beats\": 4, \"Steps\": [{\"Value\": 0}, {\"Value\": 3}]}}}"), TEXT("Effects[0].Amount.Phaser.Steps[1].Value")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Swing\": {\"Beats\": 4, \"Steps\": [{\"Value\": -3}, {\"Value\": 0}]}}}"), TEXT("Effects[0].Amount.Swing.Steps[0].Value")},

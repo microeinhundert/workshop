@@ -54,6 +54,10 @@ describe('Stage remote screens', () => {
                         kind: 'hue-shift',
                         wet: Level.make(0.5),
                       },
+                      {
+                        angle: EffectDegrees.make(45),
+                        kind: 'glitch',
+                      },
                     ],
                     generator: 'floor-grid',
                     isMirroredAcross: true,
@@ -111,7 +115,7 @@ describe('Stage remote screens', () => {
           "Seed": {"Seed": 7},
           "bIsMirroredAcross": {"bIsMirroredAcross": true},
           "Segments": {"Values": [0]},
-          "Effects": [{"Kind": "ZoomPulse"}, {"Kind": "HueShift", "Wet": {"Values": [0.5]}, "Amount": {"Values": [90]}, "Beats": {"Beats": 0}}],
+          "Effects": [{"Kind": "ZoomPulse"}, {"Kind": "HueShift", "Wet": {"Values": [0.5]}, "Amount": {"Values": [90]}, "Beats": {"Beats": 0}}, {"Kind": "Glitch", "Angle": {"Values": [45]}}],
           "Blend": {"Blend": "Max"},
           "Level": {"Phaser": {"Beats": 1, "Phases": [90], "Steps": [{"Value": 1}, {"Value": 0.2}]}}
         }],

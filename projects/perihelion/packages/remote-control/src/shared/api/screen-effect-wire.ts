@@ -4,8 +4,9 @@ import { wirePictureCounts, wirePictureNumbers } from '#src/shared/api/channel-w
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { LEVEL } from '#src/shared/model/channel-measures.ts';
 import { BAND_HEIGHT, BLOCK_SIZE, EchoCount, EFFECT_ANGLE, EFFECT_REACH, GLITCH_AMOUNT, LightSteps, PULSE_AMOUNT, TWIRL_AMOUNT, WARP_AMOUNT } from '#src/shared/model/screen-effect-measures.ts';
-import { EchoEffect, GlitchEffect, HueShiftEffect, InvertEffect, PixelateEffect, PosteriseEffect, SplitEffect, StrobeEffect, ThresholdEffect, TwirlEffect, WarpEffect, ZoomPulseEffect } from '#src/shared/model/screen-effect.ts';
+import { EchoEffect, HueShiftEffect, InvertEffect, PosteriseEffect, SplitEffect, StrobeEffect, ThresholdEffect } from '#src/shared/model/screen-effect.ts';
 import { CycleBeats, VariationSeed } from '#src/shared/model/screen-measures.ts';
+import { GlitchEffect, PixelateEffect, TwirlEffect, WarpEffect, ZoomPulseEffect } from '#src/shared/model/screen-place-effect.ts';
 
 /**
  * A channel of an effect that is a share, how much of it shows among them.
@@ -94,6 +95,7 @@ const WireWarp = WarpEffect.mapFields(
 const WireGlitch = GlitchEffect.mapFields(
   Struct.evolve({
     amount: Function.constant(wirePictureNumbers(GLITCH_AMOUNT)),
+    angle: Function.constant(wirePictureNumbers(EFFECT_ANGLE)),
     beats,
     kind: kindOf('Glitch', 'glitch'),
     seed,
@@ -103,6 +105,7 @@ const WireGlitch = GlitchEffect.mapFields(
 ).pipe(
   Schema.encodeKeys({
     amount: 'Amount',
+    angle: 'Angle',
     beats: 'Beats',
     kind: 'Kind',
     seed: 'Seed',

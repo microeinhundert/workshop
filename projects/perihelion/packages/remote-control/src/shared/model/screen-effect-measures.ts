@@ -29,7 +29,7 @@ export const WarpAmount = Schema.Finite.check(between(0, 2)).pipe(Schema.brand('
 export const GlitchAmount = Schema.Finite.check(between(0, 4)).pipe(Schema.brand('GlitchAmount'));
 
 /**
- * How high the bands of `glitch` are, picture units, 0.01 to 2.
+ * How wide the bands of `glitch` are from edge to edge, picture units, 0.01 to 2.
  */
 export const BandHeight = Schema.Finite.check(between(0.01, 2)).pipe(Schema.brand('BandHeight'));
 
@@ -89,6 +89,6 @@ export const BAND_HEIGHT = spanning(BandHeight, 1.99);
 export const PULSE_AMOUNT = spanning(PulseAmount, 4);
 
 /**
- * The turn of `hue-shift` and the direction of `split`.
+ * The turn of `hue-shift` and the directions of `glitch` and `split`.
  */
 export const EFFECT_ANGLE = spanning(EffectDegrees, 720);

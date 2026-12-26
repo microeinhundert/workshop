@@ -27,6 +27,7 @@ const READING_ORDER: readonly string[] = [
   'Kind',
   'Wet',
   'Amount',
+  'Angle',
   'Size',
   'Generator',
   'Count',

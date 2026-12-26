@@ -23,7 +23,7 @@ namespace Perihelion
 			{.Kind = EScreenEffect::Pixelate, .Size = FRange{0.01, 1.0}},
 			{.Kind = EScreenEffect::Twirl, .Amount = FRange{-720.0, 720.0}, .Size = FRange{0.05, 4.0}},
 			{.Kind = EScreenEffect::Warp, .Amount = FRange{0.0, 2.0}, .Size = FRange{0.05, 4.0}, .bHasSeed = true, .bHasBeats = true},
-			{.Kind = EScreenEffect::Glitch, .Amount = FRange{0.0, 4.0}, .Size = FRange{0.01, 2.0}, .bHasSeed = true, .bHasBeats = true},
+			{.Kind = EScreenEffect::Glitch, .Amount = FRange{0.0, 4.0}, .Angle = Turn, .Size = FRange{0.01, 2.0}, .bHasSeed = true, .bHasBeats = true},
 			{.Kind = EScreenEffect::ZoomPulse, .Amount = FRange{0.0, 4.0}, .bHasBeats = true},
 			{.Kind = EScreenEffect::HueShift, .Amount = Turn, .bHasBeats = true},
 			{.Kind = EScreenEffect::Threshold, .Amount = Share, .Size = Share},

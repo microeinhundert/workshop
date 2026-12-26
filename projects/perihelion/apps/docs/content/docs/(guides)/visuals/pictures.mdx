@@ -92,6 +92,32 @@ npm run unreal:remote -- set-screens --layer '{"name": "Stars", "generator": "st
 
 `Kind` decides which other fields an effect has: a `Twirl` takes an `Amount` in degrees, and a `Split` a `Size` in picture units. [The reference](/docs/reference/set-screens#values-of-effectskind) lists the twelve kinds. `Wet` is on all of them: 0 leaves the layer as it was, 1 shows the effect alone.
 
+### Give the glitch a direction
+
+`Glitch` cuts a layer into bands and throws some of them out of place, eight times in `Beats`. `Angle` says which way the bands lie and jump: 0 is across, 90 is up and down, and anything between slants them. These rings tear on a slant, four times a beat:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/visuals/tear-the-rings.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="tear-the-rings.ts"'>../../../../examples/client/tear-the-rings.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-screens --layer '{"name": "Rings", "generator": "rings", "effects": [{"kind": "glitch", "angle": 45, "beats": 2}]}'
+```
+
+</Tab>
+</Tabs>
+
+`Size` is how wide a band is and `Amount` how far one jumps, both in picture units. `Angle` is a channel, so a phaser on it turns the bands in time with the beat. Straight lines that run the same way as the bands show no tear: slant the bands, or lay them across the lines.
+
 ### Stay within 24 pictures
 
 An `Echo` draws its layer as many times as its `Count`, and a `Split` three times. All the layers of a picture together may draw 24:

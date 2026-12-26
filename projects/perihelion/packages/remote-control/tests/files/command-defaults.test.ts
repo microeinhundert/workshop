@@ -146,7 +146,7 @@ layer(NodeServices.layer)('The defaults the client’s schemas give the commands
       // Seven of the transport and the View, the Desk's own two, each selection's 8 (6 of the panels'), the isStepped,
       // Beats, Width and Transition of every channel, and the 6 of how a use of the screens shows its picture with the
       // 3 of its crossing: a reading of the C++ that misses some reads fewer.
-      assert.lengthOf(rested, 675);
+      assert.lengthOf(rested, 693);
       assert.deepStrictEqual(Array.sort(fallbacks, BY_PATH), Array.sort(rested, BY_PATH));
     });
   });

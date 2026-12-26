@@ -418,6 +418,46 @@ void FScreenLightSpec::Define()
 		Layer.Effects[0].Phase = 180.0;
 		TestTrue(TEXT("half a cycle ahead"), Picture({Layer}, 1.0) == Later);
 	});
+
+	It(TEXT("throws the bands of a glitch along its angle, each whole, and level ones as if it had none"), [this]() {
+		// How far the bands of this seed are thrown at the first beat, from the fifth below the centre up, in parts of
+		// 2^23.
+		constexpr int32 Lowest = -5;
+		constexpr int32 Thrown[] = {-6013307, -2172802, -5962408, -5969966, 3524848, 0, -2000513, 1433176, 0, 5005593};
+		constexpr double BandWidth = 0.5;
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
+		Layer.Beats = 0.0;
+		const TArray<ScreenText::FStageScreenLayer> Whole = {ScreenMoment::LayerAt(Layer, 1.0)};
+
+		for (const double Angle : {0.0, 45.0, 90.0, -135.0})
+		{
+			Layer.Effects = {{.Kind = EScreenEffect::Glitch, .Wet = 1.0, .Amount = 1.0, .Size = BandWidth, .Seed = 905, .Beats = 4.0}};
+
+			if (Angle != 0.0)
+			{
+				Layer.Effects[0].Angle = Angle;
+			}
+
+			const TArray<ScreenText::FStageScreenLayer> Torn = {ScreenMoment::LayerAt(Layer, 1.0)};
+			const FVector2D Along(FMath::Cos(FMath::DegreesToRadians(Angle)), FMath::Sin(FMath::DegreesToRadians(Angle)));
+			double Most = 0.0;
+
+			for (int32 Place = 0; Place < 400; ++Place)
+			{
+				// Places off the bands' edges, each a float as the shaders have it.
+				const FIntPoint Cell(Place % 20, Place / 20);
+				const FVector2f At(static_cast<float>(Cell.X) * 0.19f - 1.87f, static_cast<float>(Cell.Y) * 0.097f - 0.93f);
+				const int32 Band = FMath::FloorToInt32((Along.X * At.Y - Along.Y * At.X) / BandWidth);
+				const double Jump = Thrown[Band - Lowest] / 8388608.0;
+				const FVector2D Read(static_cast<float>(At.X + Jump * Along.X), static_cast<float>(At.Y + Jump * Along.Y));
+				const FLinearColor Expected = ScreenLight::ColorAt(Whole, Face(), FVector2D(0.5 * Read.X, Read.Y));
+				const FLinearColor Color = ScreenLight::ColorAt(Torn, Face(), FVector2D(0.5 * At.X, At.Y));
+				Most = FMath::Max(Most, FMath::Abs(static_cast<double>(Color.R) - Expected.R));
+			}
+
+			TestTrue(FString::Printf(TEXT("at %.0f degrees no place is off by more than %.6f"), Angle, Most), Angle == 0.0 ? Most == 0.0 : Most < 1e-4);
+		}
+	});
 }
 
 #endif

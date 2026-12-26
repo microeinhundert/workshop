@@ -749,7 +749,7 @@ namespace Perihelion::RemoteControlGuard
 			const FString Kind = Kinds->GetNameStringByValue(Value);
 			const FScreenEffectFields& Read = FScreenEffectFields::Of(static_cast<EScreenEffect>(Value));
 
-			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Channels[] = {{TEXT("Amount"), Read.Amount}, {TEXT("Size"), Read.Size}, {TEXT("Count"), Read.Count}};
+			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Channels[] = {{TEXT("Amount"), Read.Amount}, {TEXT("Angle"), Read.Angle}, {TEXT("Size"), Read.Size}, {TEXT("Count"), Read.Count}};
 
 			for (const TPair<const TCHAR*, TOptional<CommandRanges::FRange>>& Channel : Channels)
 			{

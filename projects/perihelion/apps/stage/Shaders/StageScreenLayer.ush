@@ -84,9 +84,9 @@ float2 StageMoved(float2 Place, FStageEffect Effect)
 	{
 		// The bands are dealt anew eight times a cycle.
 		const int Deal = 8 * Effect.Turn + int(8.0 * Effect.Cycle);
-		const int Band = int(floor(Place.y / max(Effect.Size, 0.01)));
+		const int Band = int(floor((Place.y * Effect.Direction.x - Place.x * Effect.Direction.y) / max(Effect.Size, 0.01)));
 		const float Jump = StageChance(Band, Deal, Effect.Seed) < 0.3 ? 1.0 : 0.0;
-		Moved = float2(Place.x + Jump * Effect.Amount * (2.0 * StageChance(Band, Deal, Effect.Seed + 1) - 1.0), Place.y);
+		Moved = Place + (Jump * Effect.Amount * (2.0 * StageChance(Band, Deal, Effect.Seed + 1) - 1.0)) * Effect.Direction;
 	}
 	else if (Effect.Kind == StageEffectZoomPulse)
 	{
