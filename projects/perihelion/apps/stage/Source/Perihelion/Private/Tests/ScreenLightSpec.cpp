@@ -58,7 +58,8 @@ static TArray<FLinearColor> Picture(const TConstArrayView<Perihelion::FScreenLay
 
 	for (int32 Place = 0; Place < Places * Places; ++Place)
 	{
-		const FVector2D Within((Place % Places) * 2.0 / (Places - 1) - 1.0, (Place / Places) * 2.0 / (Places - 1) - 1.0);
+		const FIntPoint Cell(Place % Places, Place / Places);
+		const FVector2D Within = 2.0 * FVector2D(Cell) / (Places - 1) - FVector2D::UnitVector;
 		Colors.Add(Perihelion::ScreenLight::ColorAt(Drawn, Face(), Within));
 	}
 
@@ -110,9 +111,9 @@ void FScreenLightSpec::Define()
 			FScreenLayer Layer = LayerOf(static_cast<EScreenGenerator>(Index));
 			double Light = 0.0;
 
-			for (double Beat = 0.0; Beat < 4.0; Beat += 0.5)
+			for (int32 Half = 0; Half < 8; ++Half)
 			{
-				Light += LightOf(Picture({Layer}, Beat));
+				Light += LightOf(Picture({Layer}, Half / 2.0));
 			}
 
 			TestTrue(FString::Printf(TEXT("generator %d gives light"), Index), Light > 0.0);
@@ -162,6 +163,20 @@ void FScreenLightSpec::Define()
 		Over.Level = 1.0;
 		Over.Blend = EScreenBlend::Mask;
 		TestTrue(TEXT("masked"), LightOf(Picture({Beneath, Over}, 1.0)) < LightOf(Picture({Beneath}, 1.0)));
+	});
+
+	It(TEXT("mirrors a turned layer about the picture's own middle, so both halves lean outward alike"), [this]() {
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Lines);
+		Layer.Rotation = 22.0;
+		Layer.bIsMirroredAcross = true;
+		const TArray<FLinearColor> Colors = Picture({Layer}, 1.3);
+		TestTrue(TEXT("It gives light"), LightOf(Colors) > 0.0);
+
+		for (int32 Place = 0; Place < Colors.Num(); ++Place)
+		{
+			const int32 Across = Place % Places;
+			TestEqual(TEXT("The light opposite"), Colors[Place - Across + Places - 1 - Across].R, Colors[Place].R, 1e-4f);
+		}
 	});
 
 	It(TEXT("puts light through every effect and leaves it as it was where none of an effect shows"), [this]() {

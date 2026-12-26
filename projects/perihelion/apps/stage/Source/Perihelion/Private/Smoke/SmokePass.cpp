@@ -16,7 +16,6 @@
 #include "TextureResource.h"
 
 #include "LightReach.h"
-#include "ShowParameters.h"
 #include "Stage/StagePassShader.h"
 #include "StageSpace.h"
 
@@ -33,12 +32,6 @@ namespace Perihelion::SmokeAir
 		 * middle lies two or three cells in.
 		 */
 		TAutoConsoleVariable<int32> Spreads(TEXT("Perihelion.Smoke.Spreads"), 16, TEXT("How often the light in the smoke machines' smoke is handed from cell to cell in a frame, 0 leaves it where it falls."), ECVF_RenderThreadSafe);
-
-		/**
-		 * How many vectors hold the show's scalars.
-		 */
-		constexpr int32 ScalarVectors = 5;
-		static_assert(UE_ARRAY_COUNT(ShowParameters::Scalars) <= 4 * ScalarVectors, "The show's scalars fit the shader's vectors.");
 
 		// NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject): the engine's macro writes a constructor that sets nothing, and whoever makes one sets every field.
 		BEGIN_SHADER_PARAMETER_STRUCT(FPuffParameters, )
@@ -115,10 +108,8 @@ namespace Perihelion::SmokeAir
 			BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FSmokeRegion>, Regions)
 			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<float4>, RegionNits)
-			SHADER_PARAMETER_TEXTURE(Texture2D, Turbulence)
-			SHADER_PARAMETER_SAMPLER(SamplerState, WrapSampler)
-			SHADER_PARAMETER_ARRAY(FVector4f, ShowScalars, [ScalarVectors])
-			SHADER_PARAMETER_ARRAY(FVector4f, ShowVectors, [ShowParameters::VectorCount])
+			SHADER_PARAMETER_TEXTURE(Texture2D, ScreenAtlas)
+			SHADER_PARAMETER_SAMPLER(SamplerState, ScreenSampler)
 			SHADER_PARAMETER(float, WhiteNits)
 			END_SHADER_PARAMETER_STRUCT()
 		};
@@ -164,6 +155,7 @@ namespace Perihelion::SmokeAir
 		};
 
 		// The picture whose pixels look through the smoke.
+		// NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject): the engine's macro writes a constructor that sets nothing, and whoever makes one sets every field.
 		BEGIN_SHADER_PARAMETER_STRUCT(FLookParameters, )
 		SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
 		SHADER_PARAMETER_RDG_UNIFORM_BUFFER(FSceneTextureUniformParameters, SceneTexturesStruct)
@@ -275,7 +267,7 @@ namespace Perihelion::SmokeAir
 		ENQUEUE_RENDER_COMMAND(PerihelionTakeSmokeTextures)([This = StaticCastSharedRef<FSmokePass>(AsShared()), Textures](FRHICommandListImmediate& /*Commands*/) {
 			This->Lobes = TextureOf(Textures.Lobes, GBlackVolumeTexture);
 			This->Air = TextureOf(Textures.Air, GBlackVolumeTexture);
-			This->Turbulence = TextureOf(Textures.Turbulence, GBlackTexture);
+			This->ScreenAtlas = Textures.ScreenAtlas ? Textures.ScreenAtlas->GetRenderTargetTexture() : GBlackTexture->TextureRHI;
 			This->Reaches = Textures.Reaches->GetRenderTargetTexture();
 			This->OnLights = Textures.OnLights->GetRenderTargetTexture();
 			This->InView = Textures.InView->GetRenderTargetTexture();
@@ -360,19 +352,8 @@ namespace Perihelion::SmokeAir
 			FSmokeScreensCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FSmokeScreensCS::FParameters>();
 			Parameters->Regions = Regions;
 			Parameters->RegionNits = GraphBuilder.CreateUAV(Shown);
-			Parameters->Turbulence = Turbulence;
-			Parameters->WrapSampler = Smoke.WrapSampler;
-
-			for (int32 Scalar = 0; Scalar < 4 * ScalarVectors; ++Scalar)
-			{
-				Parameters->ShowScalars[Scalar / 4][Scalar % 4] = Frame.ShowScalars.IsValidIndex(Scalar) ? Frame.ShowScalars[Scalar] : 0.0f;
-			}
-
-			for (int32 Vector = 0; Vector < ShowParameters::VectorCount; ++Vector)
-			{
-				Parameters->ShowVectors[Vector] = FVector4f(Frame.ShowVectors[Vector]);
-			}
-
+			Parameters->ScreenAtlas = ScreenAtlas;
+			Parameters->ScreenSampler = TStaticSamplerState<SF_Trilinear, AM_Clamp, AM_Clamp>::GetRHI();
 			Parameters->WhiteNits = Frame.WhiteNits;
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Screens"), TShaderMapRef<FSmokeScreensCS>(Shaders), Parameters, FIntVector(1, 1, 1));
 		}

@@ -23,9 +23,9 @@ namespace Perihelion::JetFogMaterial
 	FMaterialSettings Settings();
 
 	/**
-	 * Builds the material's graph from the collection of the plumes, the texture the LED wall's picture is made with,
+	 * Builds the material's graph from the collection of the plumes, the texture the screens' content is drawn into,
 	 * the blank that stands for the heads' images until the rig sets its atlas and what the smoke machines' smoke lets
 	 * through.
 	 */
-	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence, UTexture& Blank, const SmokeExpressions::FTargets& Smoke);
+	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Screens, UTexture& Blank, const SmokeExpressions::FTargets& Smoke);
 }

@@ -29,6 +29,7 @@
 class ACineCameraActor;
 class UMaterialParameterCollection;
 class UPerihelionLightReach;
+class UPerihelionScreenCanvas;
 class UPerihelionStagePart;
 
 namespace Perihelion
@@ -214,6 +215,12 @@ private:
 	 */
 	UPROPERTY()
 	TObjectPtr<UPerihelionLightReach> LightReach;
+
+	/**
+	 * What draws the screens' content, which every part that shows it or is lit by it reads.
+	 */
+	UPROPERTY()
+	TObjectPtr<UPerihelionScreenCanvas> ScreenCanvas;
 
 	/** The cine camera the player watches through, which the stage spawns at play and owns. */
 	UPROPERTY(Transient)

@@ -12,6 +12,8 @@
 #include "Air/AirPart.h"
 #include "PerihelionStage.h"
 #include "Score.h"
+#include "ScreenAtlas.h"
+#include "Screens/ScreenCanvas.h"
 #include "ShowParameters.h"
 #include "StagePart.h"
 #include "StageSpace.h"
@@ -206,6 +208,39 @@ void FStagePartsSpec::Define()
 				TestTrue(FString::Printf(TEXT("Rail 1 from View %d"), Index), Find<USceneComponent>(TEXT("Rail1"))->IsVisible());
 				TestTrue(FString::Printf(TEXT("Its truss from View %d"), Index), Find<USceneComponent>(TEXT("Rail1Truss"))->IsVisible());
 			}
+		});
+	});
+
+	Describe(TEXT("The screens"), [this]() {
+		It(TEXT("have the canvas their content is drawn on"), [this]() {
+			TestNotNull(TEXT("The canvas"), Find<UPerihelionScreenCanvas>(TEXT("ScreenCanvas")));
+		});
+
+		It(TEXT("on the rails and flown battens each say where on the atlas their own picture lies"), [this]() {
+			/**
+			 * Tests that a carrier's screen holds the offset of its own rectangle.
+			 */
+			const auto TestOffset = [this](const TCHAR* const Name, const ECarrier Carrier, const int32 Index) {
+				const UStaticMeshComponent* const Screen = Find<UStaticMeshComponent>(Name);
+
+				if (!TestNotNull(FString::Printf(TEXT("%s (the Generator wrote its mesh)"), Name), Screen))
+				{
+					return;
+				}
+
+				const TConstArrayView<float> Data = Screen->GetCustomPrimitiveData().Data;
+				const FVector2D Expected = ScreenAtlas::CarrierOffset(Carrier, Index);
+
+				if (TestTrue(FString::Printf(TEXT("%s holds an offset"), Name), Data.Num() >= ScreenAtlas::CarrierOffsetData + 2))
+				{
+					const FVector2D Actual(Data[ScreenAtlas::CarrierOffsetData], Data[ScreenAtlas::CarrierOffsetData + 1]);
+					TestTrue(FString::Printf(TEXT("%s's offset %s is %s"), Name, *Actual.ToString(), *Expected.ToString()), Actual.Equals(Expected, 1e-6));
+				}
+			};
+
+			TestOffset(TEXT("Rail1Screen"), ECarrier::Rail, 1);
+			TestOffset(TEXT("Rail6Screen"), ECarrier::Rail, 6);
+			TestOffset(TEXT("Flown13Screen"), ECarrier::FlownBatten, 13);
 		});
 	});
 

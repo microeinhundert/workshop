@@ -16,8 +16,8 @@ namespace Perihelion::ScreenPictures
 	FScreenDrawing DrawingOf(const FShowFrame& Frame);
 
 	/**
-	 * The mean colour of the LED wall's picture in a state of the show, linear, 1 for a panel's full white: before the
-	 * walls' master level.
+	 * The mean colour of what the LED faces show in a state of the show, each counted by its area and where it hangs at
+	 * rest; linear, 1 for a panel's full white, before the walls' master level.
 	 */
 	FLinearColor MeanColor(const FShowState& State);
 

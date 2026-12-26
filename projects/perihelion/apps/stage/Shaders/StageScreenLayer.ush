@@ -166,7 +166,9 @@ float3 StagePaletteAt(FStageScreenLayer Drawn, float Tone)
 FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer Drawn)
 {
 	FStagePicturePoint Asked = Point;
-	const float2 Turned = StageTurned(Point.Place - Drawn.Position, -Drawn.Rotation);
+	// The mirrors stand on the picture's own axes, so a leaning layer leans the other way on the other half.
+	const float2 Mirrored = float2(Drawn.IsMirroredAcross == 1 ? abs(Point.Place.x) : Point.Place.x, Drawn.IsMirroredUp == 1 ? abs(Point.Place.y) : Point.Place.y);
+	const float2 Turned = StageTurned(Mirrored - Drawn.Position, -Drawn.Rotation);
 	float2 Place = float2(Turned.x / Drawn.Size.x, Turned.y / Drawn.Size.y);
 	Asked.Footprint = Point.Footprint / min(Drawn.Size.x, Drawn.Size.y);
 
@@ -177,16 +179,6 @@ FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer D
 		const float Angle = Radius > 0.0 ? atan2(Place.y, Place.x) : 0.0;
 		const float Within = abs(Angle - Wedge * floor(Angle / Wedge + 0.5));
 		Place = float2(Radius * cos(Within), Radius * sin(Within));
-	}
-
-	if (Drawn.IsMirroredAcross == 1)
-	{
-		Place.x = abs(Place.x);
-	}
-
-	if (Drawn.IsMirroredUp == 1)
-	{
-		Place.y = abs(Place.y);
 	}
 
 	if (Drawn.RepeatAcross * Drawn.RepeatUp > 1)

@@ -1,6 +1,5 @@
 #include "Confetti/ConfettiPart.h"
 
-#include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -18,9 +17,9 @@
 #include "Light/LasersPart.h"
 #include "Light/RigLightsPart.h"
 #include "LightReach.h"
+#include "ScreenAtlas.h"
 #include "ScreenLuminance.h"
 #include "ShowFrame.h"
-#include "ShowParameters.h"
 #include "Smoke/SmokePart.h"
 #include "Stage/ShowAgain.h"
 #include "StageAssets.h"
@@ -97,7 +96,7 @@ void UPerihelionConfettiPart::BeginPlay()
 	}
 
 	Material->EnsureIsComplete();
-	Turbulence = LoadObject<UTexture2D>(nullptr, *StageAssets::ObjectPath(StageAssets::TexturePath(StageAssets::TurbulenceTexture)), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	Screens = LoadObject<UTextureRenderTarget2D>(nullptr, *StageAssets::ObjectPath(StageAssets::TexturePath(ScreenAtlas::Texture)), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	const TSharedRef<FConfettiPass, ESPMode::ThreadSafe> Falling = FSceneViewExtensions::NewExtension<FConfettiPass>(GetWorld());
 	Confetti->Show(Falling->Draw(), *Material);
 	Shadows->Show(Falling->Draw(), *Material);
@@ -157,9 +156,7 @@ void UPerihelionConfettiPart::ShowLight(const FShowFrame& Frame, UPerihelionLigh
 		Fallen.Regions = ConfettiLight::RegionsOf(Frame);
 		Fallen.Fires = ConfettiLight::FiresOf(Frame);
 		Fallen.HallNits = JetLights::HallLight(JetLights::LitHeads(Frame)) + JetLights::RoofLight(Frame);
-		Fallen.Turbulence = Turbulence ? Turbulence->TextureReference.TextureReferenceRHI : nullptr;
-		Fallen.ShowScalars = ShowParameters::ScalarsOf(Frame.Show);
-		Fallen.ShowVectors = ShowParameters::VectorsOf(Frame.Show);
+		Fallen.ScreenAtlas = Screens ? Screens->GameThread_GetRenderTargetResource() : nullptr;
 		Fallen.WhiteNits = ScreenLuminance::LedWall * static_cast<float>(Frame.Show.Screens.WallLevel);
 		Fallen.bIsLitWhole = UPerihelionWorkingLightPart::Share() > 0.0;
 	}

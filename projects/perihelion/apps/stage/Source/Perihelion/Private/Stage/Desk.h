@@ -226,6 +226,11 @@ namespace Perihelion
 		void TargetAt(double Seconds, double DeviceSeconds);
 
 		/**
+		 * Takes the same from a frame of what playback and the programmer ask.
+		 */
+		void Target(FShowFrame&& Frame);
+
+		/**
 		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
 		 */
 		FShowFrame AskedAt(double Seconds, double DeviceSeconds) const;

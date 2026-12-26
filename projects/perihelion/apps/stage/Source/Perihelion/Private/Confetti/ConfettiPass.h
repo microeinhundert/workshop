@@ -9,7 +9,6 @@
 
 #include "Confetti/ConfettiLight.h"
 #include "ConfettiCatchUp.h"
-#include "ShowParameters.h"
 
 class FTextureRenderTargetResource;
 
@@ -91,19 +90,10 @@ namespace Perihelion
 		FLinearColor HallNits = FLinearColor::Black;
 
 		/**
-		 * The screens' noise.
+		 * What the screens show (`ScreenAtlas`); null where the Generator has not written it, and they light no piece
+		 * then.
 		 */
-		FTextureReferenceRHIRef Turbulence;
-
-		/**
-		 * The show's scalars, in the order of `ShowParameters::Scalars`.
-		 */
-		TArray<float> ShowScalars;
-
-		/**
-		 * The show's colours, in the order of `ShowParameters::Vectors`.
-		 */
-		TStaticArray<FLinearColor, ShowParameters::VectorCount> ShowVectors{InPlace, FLinearColor::White};
+		FTextureRenderTargetResource* ScreenAtlas = nullptr;
 
 		/**
 		 * A full white of the screens at their master level, nits.

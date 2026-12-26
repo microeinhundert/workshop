@@ -89,11 +89,11 @@ FStageInk StageChevrons(FStagePicturePoint Point, FStageLayer Layer)
 		const float Ahead = (Along - Line) * Spacing * Lean;
 		const float Behind = saturate((Line - Along) / max(Layer.Width, 0.02));
 		Core += Level * StageStroke(Ahead + Lip, Lip, Layer.Softness, Layer.Glow, Point.Footprint);
-		Body += float(Side) * Level * 0.85 * StageFill(Ahead, Lip * Layer.Softness, Point.Footprint) * (1.0 - Behind) * (1.0 - Behind);
+		Body += float(Side) * Level * 1.1 * StageFill(Ahead, Lip * Layer.Softness, Point.Footprint) * (1.0 - Behind) * (1.0 - Behind);
 	}
 
 	const float Reach = abs(Point.Place.x) / Point.Aspect;
-	const float Fall = lerp(1.0, 0.45, saturate(Reach)) * (0.72 + 0.28 * cos(StageFullTurn * (1.5 * Reach - Layer.Cycle)));
+	const float Fall = lerp(1.0, 0.45, saturate(Reach)) * (0.72 + 0.28 * cos(StageFullTurn * (2.0 * Reach - Layer.Cycle)));
 	return StageInkOf(min(Core + Body, 2.0) * Fall, saturate((0.8 * Core + 0.8 * Body) * (0.4 + 0.7 * Fall)));
 }
 

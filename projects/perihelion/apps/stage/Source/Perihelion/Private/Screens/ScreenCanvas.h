@@ -28,7 +28,7 @@ public:
 	/**
 	 * Lets the pass go.
 	 */
-	void EndPlay(const EEndPlayReason::Type Reason) override;
+	void EndPlay(EEndPlayReason::Type Reason) override;
 
 private:
 	/**

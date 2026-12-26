@@ -4,6 +4,14 @@
 #include "VenueLayout.h"
 
 /**
+ * How the texture is laid out: the shaders' own file, so C++ and HLSL read the same numbers.
+ */
+namespace Perihelion::ScreenAtlasLayout
+{
+#include "StageScreenAtlasLayout.ush"
+}
+
+/**
  * The one texture the screens' content is drawn into: every LED face has a rectangle of its own there, a texel to two
  * LEDs each way, so each face can show a picture of its own and nothing is drawn for the gaps between them.
  */
@@ -15,20 +23,20 @@ namespace Perihelion::ScreenAtlas
 	inline constexpr const TCHAR* Texture = TEXT("RT_Screens");
 
 	/**
-	 * How many texels a tile of 22 LEDs takes each way.
+	 * How far a face's picture runs on past its edges, texels.
 	 */
-	inline constexpr int32 TexelsPerTile = 11;
+	inline constexpr int32 Gutter = ScreenAtlasLayout::ScreenAtlasGutter;
 
 	/**
-	 * How far a face's picture runs on past its edges, texels: so its mips take in none of a neighbour's, up to the
-	 * fourth, whose texel spans as much.
+	 * The atlas's size, texels.
 	 */
-	inline constexpr int32 Gutter = 8;
+	inline const FIntPoint Size(ScreenAtlasLayout::ScreenAtlasTexels[0], ScreenAtlasLayout::ScreenAtlasTexels[1]);
 
 	/**
-	 * The atlas's size, texels: a whole number of texels down to its fifth mip.
+	 * The first of the two custom primitive data floats in which a carrier's screen holds its `CarrierOffset`, which
+	 * the LED material adds to the mesh's own coordinates.
 	 */
-	inline const FIntPoint Size(1536, 672);
+	inline constexpr int32 CarrierOffsetData = 0;
 
 	/**
 	 * One LED face.
@@ -76,6 +84,11 @@ namespace Perihelion::ScreenAtlas
 	 * The texture coordinates at the top left of a face's picture and at its bottom right.
 	 */
 	PERIHELION_API FBox2D Coordinates(const FFace& Face);
+
+	/**
+	 * The texture coordinates of a place on a face, metres across and up from its middle.
+	 */
+	PERIHELION_API FVector2D CoordinatesAt(const FFace& Face, const FVector2D& Place);
 
 	/**
 	 * How far a carrier's faces lie from those of the first of its kind, texture coordinates: the carriers of a kind

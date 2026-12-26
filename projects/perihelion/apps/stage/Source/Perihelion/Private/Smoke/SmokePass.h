@@ -3,7 +3,6 @@
 #include "CoreMinimal.h"
 #include "SceneViewExtension.h"
 
-#include "ShowParameters.h"
 #include "Smoke/SmokeFrame.h"
 
 class FTextureRenderTargetResource;
@@ -35,16 +34,6 @@ namespace Perihelion::SmokeAir
 		 * The lights that shine on the smoke.
 		 */
 		TArray<FSmokeLight> Lights;
-
-		/**
-		 * The show's scalars, in `ShowParameters::Scalars`' order.
-		 */
-		TArray<float> ShowScalars;
-
-		/**
-		 * The show's colours, in the order of `ShowParameters::Vectors`.
-		 */
-		TStaticArray<FLinearColor, ShowParameters::VectorCount> ShowVectors{InPlace, FLinearColor::Black};
 
 		/**
 		 * A full white of the screens at their master level, nits.
@@ -93,9 +82,10 @@ namespace Perihelion::SmokeAir
 		const UTexture* Air = nullptr;
 
 		/**
-		 * The screens' noise.
+		 * What the screens show (`ScreenAtlas`); null where the Generator has not written it, and they light no smoke
+		 * then.
 		 */
-		const UTexture* Turbulence = nullptr;
+		FTextureRenderTargetResource* ScreenAtlas = nullptr;
 
 		/**
 		 * How far the lights' rays run (`UPerihelionLightReach`).
@@ -164,9 +154,9 @@ namespace Perihelion::SmokeAir
 		FTextureRHIRef Air;
 
 		/**
-		 * The screens' noise.
+		 * What the screens show.
 		 */
-		FTextureRHIRef Turbulence;
+		FTextureRHIRef ScreenAtlas;
 
 		/**
 		 * The lights' reaches.

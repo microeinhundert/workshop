@@ -64,6 +64,15 @@ void FScreenAtlasSpec::Define()
 		}
 	});
 
+	It(TEXT("finds a place of a face, across and up from its middle, in its own picture"), [this]() {
+		for (const FFace& Face : Faces())
+		{
+			const FVector2D Corner(Face.Panel.Width / 2.0, Face.Panel.Height / 2.0);
+			TestTrue(TEXT("top left"), CoordinatesAt(Face, FVector2D(-Corner.X, Corner.Y)).Equals(Coordinates(Face).Min, 1e-9));
+			TestTrue(TEXT("bottom right"), CoordinatesAt(Face, FVector2D(Corner.X, -Corner.Y)).Equals(Coordinates(Face).Max, 1e-9));
+		}
+	});
+
 	It(TEXT("moves every face of a carrier by one offset from the first carrier of its kind"), [this]() {
 		for (const FFace& Face : Faces())
 		{

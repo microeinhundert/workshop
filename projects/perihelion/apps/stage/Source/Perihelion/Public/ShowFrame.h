@@ -165,6 +165,11 @@ namespace Perihelion
 		 * The act (32 beats), 0 to 5.
 		 */
 		int32 Act = 0;
+
+		/**
+		 * Whether the clocks stand the same.
+		 */
+		bool operator==(const FShowClock& Other) const = default;
 	};
 
 	/**
@@ -442,6 +447,11 @@ namespace Perihelion
 		 * The colour of the picture's depths, linear: the palette's accent, unless the screens are given their own.
 		 */
 		FLinearColor Secondary = FLinearColor::Black;
+
+		/**
+		 * Whether the screens stand the same.
+		 */
+		bool operator==(const FScreenState& Other) const = default;
 	};
 
 	/**
@@ -1378,8 +1388,8 @@ namespace Perihelion
 		FShowState Show;
 
 		/**
-		 * The mean colour of the LED wall's picture, linear, 1 for a panel's full white: before the walls' master
-		 * level.
+		 * The mean colour of what the LED faces show, each counted by its area, linear, 1 for a panel's full white:
+		 * before the walls' master level.
 		 */
 		FLinearColor Picture = FLinearColor::Black;
 

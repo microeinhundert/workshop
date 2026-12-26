@@ -7,6 +7,7 @@
 #include "ScreenContent.h"
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
+#include "Screens/ScreenPlaces.h"
 #include "VenueLayout.h"
 
 namespace Perihelion::ScreenPictures
@@ -23,12 +24,7 @@ namespace Perihelion::ScreenPictures
 		/**
 		 * The luminance of the opening's picture on the mean, a share of full white.
 		 */
-		constexpr double OpeningLight = 0.1;
-
-		/**
-		 * How many places of the wall its mean colour is taken from, across and up.
-		 */
-		const FIntPoint MeanPlaces(13, 8);
+		constexpr double OpeningLight = 0.12;
 
 		/**
 		 * The canvas's unit, metres: half the LED wall's height.
@@ -43,19 +39,34 @@ namespace Perihelion::ScreenPictures
 		/**
 		 * The warm amber of the stripes, linear.
 		 */
-		const FLinearColor AmberStripes(2.08f, 0.75f, 0.095f);
+		const FLinearColor AmberStripes(2.7f, 0.975f, 0.1235f);
 
 		/**
 		 * The magenta of the stripes, linear.
 		 */
-		const FLinearColor MagentaStripes(0.48f, 0.045f, 0.36f);
+		const FLinearColor MagentaStripes(0.576f, 0.054f, 0.432f);
 
 		/**
-		 * The corona's ragged rim, 6 m from the wall's centre.
+		 * How much of a colour's palest stands in white.
 		 */
-		FScreenLayer Corona(const FScreenState& Screens)
+		constexpr float Paleness = 0.6f;
+
+		/**
+		 * The colours a look runs through from its ground to its hottest light: the screens' second, their first and
+		 * that one nearly white.
+		 */
+		TArray<FLinearColor> HeatOf(const FScreenState& Screens)
 		{
-			return {.Generator = EScreenGenerator::Corona, .Palette = {Screens.Secondary, Screens.Primary}, .Beats = 16.0, .Detail = 4, .Width = 0.3, .Glow = 0.5, .Distortion = 0.5, .First = 0.4, .Scale = 1.2};
+			return {Screens.Secondary, Screens.Primary, FMath::Lerp(Screens.Primary, FLinearColor::White, Paleness)};
+		}
+
+		/**
+		 * The corona's ragged rim, 6 m from the wall's centre, in streams that fill the wall as far as they reach, 0 to
+		 * 1.
+		 */
+		FScreenLayer Corona(const FScreenState& Screens, const double Streams)
+		{
+			return {.Generator = EScreenGenerator::Corona, .Palette = HeatOf(Screens), .Beats = 8.0, .Detail = 5, .Seed = 13, .Width = 0.6, .Glow = 1.0, .Distortion = 0.5, .First = Streams, .Scale = 1.2};
 		}
 
 		/**
@@ -63,7 +74,7 @@ namespace Perihelion::ScreenPictures
 		 */
 		FScreenLayer Stripes(const FLinearColor& Color)
 		{
-			return {.Generator = EScreenGenerator::Stripes, .Palette = {Color}, .Beats = 4.0, .Count = 40, .Density = 0.5, .Width = 0.6, .Softness = 0.3, .Glow = 0.3, .Distortion = 0.15};
+			return {.Generator = EScreenGenerator::Stripes, .Palette = {Color}, .Beats = 4.0, .Count = 40, .Density = 0.9, .Width = 0.75, .Softness = 0.5, .Glow = 0.8, .Distortion = 0.15};
 		}
 
 		/**
@@ -71,18 +82,17 @@ namespace Perihelion::ScreenPictures
 		 */
 		TArray<FScreenLayer> LookOf(const EScreenLook Look, const FScreenState& Screens)
 		{
-			const TArray<FLinearColor> Palette = {Screens.Secondary, Screens.Primary};
-
 			switch (Look)
 			{
 				case EScreenLook::Corona:
-					return {Corona(Screens)};
+					return {Corona(Screens, 0.6)};
 				case EScreenLook::Horizon:
-					return {{.Generator = EScreenGenerator::Horizon, .Palette = Palette, .Beats = 16.0, .Detail = 4, .Distortion = 0.5, .First = 0.5}};
+					return {{.Generator = EScreenGenerator::Horizon, .Palette = {Screens.Secondary, Screens.Primary}, .Beats = 16.0, .Detail = 4, .Distortion = 0.5, .First = 0.5}};
 				case EScreenLook::Rings:
-					return {Corona(Screens), {.Generator = EScreenGenerator::Rings, .Palette = Palette, .Beats = 1.0, .Count = 12, .Detail = 2, .Width = 0.2, .Softness = 0.4, .Glow = 0.6, .Distortion = 0.2, .First = 0.4, .Level = 0.7}};
+					return {Corona(Screens, 0.7), {.Generator = EScreenGenerator::Rings, .Palette = HeatOf(Screens), .Beats = 1.0, .Count = 16, .Detail = 3, .Width = 0.45, .Softness = 0.5, .Glow = 1.0, .Distortion = 0.6, .First = 0.15}};
 				case EScreenLook::Chevron:
-					return {{.Generator = EScreenGenerator::Chevrons, .Palette = Palette, .Beats = 2.0, .Count = 3, .Density = 1.0, .Width = 0.8, .Softness = 0.3, .Glow = 0.5, .First = 0.4}};
+					return {{.Generator = EScreenGenerator::Smoke, .Palette = HeatOf(Screens), .Beats = 8.0, .Detail = 5, .Density = 1.0, .Softness = 0.6, .Distortion = 0.8, .First = 0.35},
+						{.Generator = EScreenGenerator::Chevrons, .Palette = HeatOf(Screens), .Beats = 2.0, .Count = 3, .Density = 1.0, .Width = 1.0, .Softness = 0.8, .Glow = 1.0, .First = 0.4, .Level = 0.9}};
 				case EScreenLook::AmberStripes:
 					return {Stripes(AmberStripes)};
 				case EScreenLook::MagentaStripes:
@@ -99,16 +109,14 @@ namespace Perihelion::ScreenPictures
 		 */
 		FScreenLayer MotifOf(const FScreenState& Screens)
 		{
-			// The graphic's colours stand paler than the look's, so it reads before a look in the same two.
-			const FLinearColor Pale(0.12f, 0.12f, 0.12f);
-			const TArray<FLinearColor> Palette = {Screens.Secondary + Pale, Screens.Primary + Pale};
+			const TArray<FLinearColor> Palette = HeatOf(Screens);
 
 			switch (Screens.Motif)
 			{
 				case EScreenMotif::Wipe:
-					return {.Generator = EScreenGenerator::Lines, .Palette = Palette, .Beats = 4.0, .Count = 2, .Density = 1.0, .Width = 0.04, .Softness = 0.4, .Glow = 0.6, .First = 1.0, .Second = 0.4, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Lines, .Palette = Palette, .Beats = 4.0, .Count = 2, .Density = 1.0, .Width = 0.11, .Softness = 0.4, .Glow = 1.0, .First = 1.0, .Second = 0.15, .Level = Screens.MotifLevel};
 				case EScreenMotif::Diamond:
-					return {.Generator = EScreenGenerator::Polygon, .Palette = Palette, .Beats = 4.0, .Count = 1, .Width = 0.3, .Softness = 0.3, .Glow = 0.7, .First = 0.2, .Second = 0.0, .Stretch = 2.0, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Polygon, .Palette = Palette, .Beats = 4.0, .Count = 1, .Width = 0.65, .Softness = 0.4, .Glow = 1.0, .First = 0.2, .Second = 0.0, .Stretch = 2.0, .Level = Screens.MotifLevel};
 				case EScreenMotif::Ripple:
 					return {.Generator = EScreenGenerator::Rings,
 						.Palette = Palette,
@@ -116,29 +124,29 @@ namespace Perihelion::ScreenPictures
 						.Direction = EScreenDirection::Alternate,
 						.Curve = EScreenCurve::Sine,
 						.Count = 2,
-						.Width = 0.08,
+						.Width = 0.18,
 						.Softness = 0.4,
-						.Glow = 0.6,
+						.Glow = 1.0,
 						.First = 0.3,
 						.Level = Screens.MotifLevel};
 				case EScreenMotif::Wave:
-					return {.Generator = EScreenGenerator::Waveform, .Palette = Palette, .Beats = 4.0, .Count = 3, .Width = 0.5, .Softness = 0.4, .Glow = 0.5, .First = 0.7, .Second = 0.0, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Waveform, .Palette = Palette, .Beats = 4.0, .Count = 3, .Width = 1.0, .Softness = 0.4, .Glow = 1.0, .First = 1.0, .Second = 0.0, .Level = Screens.MotifLevel};
 				case EScreenMotif::Diagonals:
 					return {.Generator = EScreenGenerator::Lines,
 						.Palette = Palette,
 						.Beats = 4.0,
 						.Count = 4,
 						.Density = 1.0,
-						.Width = 0.08,
+						.Width = 0.16,
 						.Softness = 0.4,
-						.Glow = 0.6,
+						.Glow = 1.0,
 						.First = 0.0,
 						.Second = 0.0,
 						.Rotation = 22.0,
 						.bIsMirroredAcross = true,
 						.Level = Screens.MotifLevel};
 				case EScreenMotif::Box:
-					return {.Generator = EScreenGenerator::Frames, .Palette = Palette, .Beats = 4.0, .Count = 3, .Density = 1.0, .Width = 0.1, .Softness = 0.3, .Glow = 0.6, .First = 0.3, .Second = 0.0, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Frames, .Palette = Palette, .Beats = 4.0, .Count = 3, .Density = 1.0, .Width = 0.2, .Softness = 0.4, .Glow = 1.0, .First = 0.3, .Second = 0.0, .Level = Screens.MotifLevel};
 			}
 
 			checkNoEntry();
@@ -199,7 +207,7 @@ namespace Perihelion::ScreenPictures
 			return {.Centre = float2(Centre.X, Centre.Y),
 				.Right = float2(Right.X, Right.Y),
 				.Up = float2(Up.X, Up.Y),
-				.Footprint = static_cast<float>(Backdrop::TileSize / ScreenAtlas::TexelsPerTile / CanvasUnit),
+				.Footprint = static_cast<float>(1.0 / (ScreenAtlasLayout::ScreenAtlasTexelsPerMetre * CanvasUnit)),
 				.Aspect = static_cast<float>(CanvasAspect),
 				.CornerAcross = Face.Corner.X,
 				.CornerDown = Face.Corner.Y,
@@ -228,6 +236,21 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
+		 * Every LED face's window onto the canvas with its carrier at rest, in `ScreenAtlas::Faces()` order.
+		 */
+		TArray<FStageFaceMap> WindowsAtRest()
+		{
+			TArray<FStageFaceMap> Windows;
+
+			for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
+			{
+				Windows.Add(WindowOf(Face, RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, RigLayout::RestState(Face.Carrier, Face.CarrierIndex))));
+			}
+
+			return Windows;
+		}
+
+		/**
 		 * Every LED face's window onto the canvas in a frame, numbered from the left.
 		 */
 		TArray<FStageFaceMap> WindowsIn(const FShowFrame& Frame)
@@ -251,6 +274,43 @@ namespace Perihelion::ScreenPictures
 
 			return Windows;
 		}
+
+		/**
+		 * The mean colour of a picture over every LED face at rest, each counted by its area.
+		 */
+		FLinearColor MeanOf(const FScreenUseDrawing& Picture)
+		{
+			static const TArray<FStageFaceMap> Windows = WindowsAtRest();
+			FLinearColor Sum = FLinearColor::Black;
+
+			for (const FScreenPlace& Place : ScreenPlaces::All())
+			{
+				Sum += ScreenLight::ColorAt(Picture, Windows[Place.Face], Place.Within) * static_cast<float>(Place.Share);
+			}
+
+			return Sum;
+		}
+
+		/**
+		 * The mean colour taken last, and all of the show's state it hangs on.
+		 */
+		struct FMeanLight
+		{
+			/**
+			 * The show's clock.
+			 */
+			FShowClock Clock;
+
+			/**
+			 * The screens' state.
+			 */
+			FScreenState Screens;
+
+			/**
+			 * The colour, none before the first is taken.
+			 */
+			TOptional<FLinearColor> Color;
+		};
 	}
 
 	FScreenDrawing DrawingOf(const FShowFrame& Frame)
@@ -263,21 +323,15 @@ namespace Perihelion::ScreenPictures
 
 	FLinearColor MeanColor(const FShowState& State)
 	{
-		const FScreenUseDrawing Picture = PictureOf(State);
-		FStageFaceMap Wall = WindowOf(ScreenAtlas::Faces()[0], FTransform::Identity);
-		// Each place answers for what lies round it, so nothing finer than their spacing beats with them.
-		Wall.Footprint = static_cast<float>(2.0 / MeanPlaces.Y);
-		FLinearColor Sum = FLinearColor::Black;
+		// A desk that holds the show asks for the same moment at every step, frame and command.
+		thread_local FMeanLight Last;
 
-		for (int32 Across = 0; Across < MeanPlaces.X; ++Across)
+		if (!Last.Color || Last.Clock != State.Clock || Last.Screens != State.Screens)
 		{
-			for (int32 Up = 0; Up < MeanPlaces.Y; ++Up)
-			{
-				Sum += ScreenLight::ColorAt(Picture, Wall, 2.0 * (FVector2D(Across, Up) + 0.5) / FVector2D(MeanPlaces) - FVector2D::UnitVector);
-			}
+			Last = {.Clock = State.Clock, .Screens = State.Screens, .Color = MeanOf(PictureOf(State))};
 		}
 
-		return Sum * (1.0f / static_cast<float>(MeanPlaces.X * MeanPlaces.Y));
+		return *Last.Color;
 	}
 
 	double BrightnessOf(const FLinearColor& MeanColor, const double WallLevel)

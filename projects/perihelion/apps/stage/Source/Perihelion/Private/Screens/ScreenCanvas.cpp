@@ -6,6 +6,7 @@
 #include "Logging/StructuredLog.h"
 #include "Misc/App.h"
 #include "ProfilingDebugging/RealtimeGPUProfiler.h"
+#include "RHIStaticStates.h"
 #include "RenderGraphUtils.h"
 #include "RenderingThread.h"
 #include "SceneView.h"

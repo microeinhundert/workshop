@@ -9,7 +9,7 @@
 class FSceneViewExtensionBase;
 class UPerihelionConfettiComponent;
 class UPerihelionConfettiShadowComponent;
-class UTexture2D;
+class UTextureRenderTarget2D;
 
 /**
  * The confetti of the twelve cannons under the roof (`ConfettiCannons`), from the shot to where it lies: the graphics
@@ -60,10 +60,10 @@ private:
 	TObjectPtr<UPerihelionConfettiShadowComponent> Shadows;
 
 	/**
-	 * The screens' noise, by which the pass reads their picture.
+	 * What the screens show, whose light falls on the pieces.
 	 */
 	UPROPERTY(Transient)
-	TObjectPtr<UTexture2D> Turbulence;
+	TObjectPtr<UTextureRenderTarget2D> Screens;
 
 	/**
 	 * The pass, which the renderer holds weakly; none outside a game that renders.

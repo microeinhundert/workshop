@@ -30,7 +30,7 @@ namespace Perihelion::ScreenAtlas
 		 */
 		int32 TexelsOf(const double Metres)
 		{
-			return FMath::RoundToInt32(Metres / Backdrop::TileSize) * TexelsPerTile;
+			return FMath::RoundToInt32(Metres * ScreenAtlasLayout::ScreenAtlasTexelsPerMetre);
 		}
 
 		/**
@@ -106,6 +106,12 @@ namespace Perihelion::ScreenAtlas
 		const FVector2D Whole(Size);
 
 		return FBox2D(FVector2D(Face.Corner) / Whole, FVector2D(Face.Corner + Face.Texels) / Whole);
+	}
+
+	FVector2D CoordinatesAt(const FFace& Face, const FVector2D& Place)
+	{
+		// The texture runs down where the face runs up.
+		return Coordinates(Face).GetCenter() + FVector2D(Place.X, -Place.Y) * ScreenAtlasLayout::ScreenAtlasTexelsPerMetre / FVector2D(Size);
 	}
 
 	FVector2D CarrierOffset(const ECarrier Carrier, const int32 CarrierIndex)
