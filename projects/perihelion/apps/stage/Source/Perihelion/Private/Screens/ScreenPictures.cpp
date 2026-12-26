@@ -1,5 +1,7 @@
 #include "Screens/ScreenPictures.h"
 
+#include "Async/ParallelFor.h"
+
 #include "Backdrop.h"
 #include "RigLayout.h"
 #include "Score.h"
@@ -277,16 +279,31 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
+		 * How many of the places one thread takes at the least: fewer cost more to hand out than to read.
+		 */
+		constexpr int32 PlacesPerTask = 128;
+
+		/**
 		 * The mean colour of a picture over every LED face at rest, each counted by its area.
 		 */
 		FLinearColor MeanOf(const FScreenUseDrawing& Picture)
 		{
 			static const TArray<FStageFaceMap> Windows = WindowsAtRest();
+			const TConstArrayView<FScreenPlace> Places = ScreenPlaces::All();
+			TArray<FLinearColor> Lights;
+			Lights.SetNumUninitialized(Places.Num());
+
+			ParallelFor(TEXT("ScreenPictures.MeanOf"), Places.Num(), PlacesPerTask, [&Picture, &Places, &Lights](const int32 Index) {
+				const FScreenPlace& Place = Places[Index];
+				Lights[Index] = ScreenLight::ColorAt(Picture, Windows[Place.Face], Place.Within) * static_cast<float>(Place.Share);
+			});
+
+			// Summed in one order, so a picture has one mean however the places were shared out.
 			FLinearColor Sum = FLinearColor::Black;
 
-			for (const FScreenPlace& Place : ScreenPlaces::All())
+			for (const FLinearColor& Light : Lights)
 			{
-				Sum += ScreenLight::ColorAt(Picture, Windows[Place.Face], Place.Within) * static_cast<float>(Place.Share);
+				Sum += Light;
 			}
 
 			return Sum;

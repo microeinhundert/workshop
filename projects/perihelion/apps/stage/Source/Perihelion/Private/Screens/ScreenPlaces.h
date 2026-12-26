@@ -27,7 +27,7 @@ namespace Perihelion
 
 	/**
 	 * The places the screens' light is taken from, spread over every LED face by its area, so a picture counts for as
-	 * much as it lights whichever faces it lies on. A few hundred of the million texels give the mean only where each
+	 * much as it lights whichever faces it lies on. So few of the million texels give the mean only where each
 	 * reads the picture as fine as its texels show it: widened to the part it answers for, a picture's lines grow or
 	 * fade with their mean.
 	 */

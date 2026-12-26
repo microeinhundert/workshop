@@ -16,7 +16,7 @@ namespace Perihelion
 		 * The brightest picture the show puts on the screens, a share of the opening's
 		 * (`ScreenPictures::BrightnessOf`): the chevrons in act 4's first bar.
 		 */
-		constexpr double BrightestPicture = 1.43;
+		constexpr double BrightestPicture = 1.39;
 
 		/**
 		 * How far ahead of a command the limit is asked whether it will leave a flash out, seconds: as long as the
