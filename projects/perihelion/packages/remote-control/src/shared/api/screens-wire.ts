@@ -55,31 +55,28 @@ const SHOWN_HOW = {
 };
 
 /**
- * The names of the fields both forms of a use have.
+ * The names of the fields of a use, in either form: each names the other's field too, to refuse it.
  */
-const SHOWN_HOW_NAMES = {
+const USE_NAMES = {
   crossing: 'Crossing',
   fit: 'Fit',
   frame: 'Frame',
   isBackFlipped: 'bIsBackFlipped',
   isResynced: 'bIsResynced',
+  layers: 'Layers',
   overrides: 'Overrides',
   phaseAcross: 'PhaseAcross',
+  preset: 'Preset',
   selection: 'Selection',
   surfaces: 'Surfaces',
-} as const satisfies { readonly [Key in Exclude<keyof typeof PresetUse.fields, 'preset'>]: string };
+} as const satisfies { readonly [Key in keyof typeof PresetUse.fields]: string };
 
 /**
  * `FPerihelionScreenUse` that shows a preset.
  */
 const WirePresetUse = PresetUse.mapFields(Struct.evolve(SHOWN_HOW), {
   unsafePreserveChecks: true,
-}).pipe(
-  Schema.encodeKeys({
-    ...SHOWN_HOW_NAMES,
-    preset: 'Preset',
-  }),
-);
+}).pipe(Schema.encodeKeys(USE_NAMES));
 
 /**
  * `FPerihelionScreenUse` that shows layers of its own.
@@ -92,12 +89,7 @@ const WireLayersUse = LayersUse.mapFields(
   {
     unsafePreserveChecks: true,
   },
-).pipe(
-  Schema.encodeKeys({
-    ...SHOWN_HOW_NAMES,
-    layers: 'Layers',
-  }),
-);
+).pipe(Schema.encodeKeys(USE_NAMES));
 
 /**
  * `FPerihelionScreenUse`, one picture on some of the LED panels. One that gives a preset and layers is not written, as

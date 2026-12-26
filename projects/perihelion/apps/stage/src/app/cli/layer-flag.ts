@@ -1,4 +1,4 @@
-import { ScreenGenerator, ScreenLayer } from '@microeinhundert/perihelion-remote-control';
+import { MOST_LAYERS, ScreenGenerator, ScreenLayer } from '@microeinhundert/perihelion-remote-control';
 import { Array } from 'effect';
 import { Flag } from 'effect/cli';
 
@@ -13,6 +13,8 @@ const DESCRIPTION = Array.join(
 );
 
 /**
- * The layers of a picture, one a flag.
+ * The layers of a picture, one a flag: as few as the command takes, and as many as a picture has at most.
  */
-export const layerFlag = jsonFlag('layer', ScreenLayer).pipe(Flag.atLeast(0), Flag.withDescription(DESCRIPTION));
+export const layerFlag = (least: number) => {
+  return jsonFlag('layer', ScreenLayer).pipe(Flag.between(least, MOST_LAYERS), Flag.withDescription(DESCRIPTION));
+};

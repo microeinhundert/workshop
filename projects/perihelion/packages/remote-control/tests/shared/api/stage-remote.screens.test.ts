@@ -212,6 +212,7 @@ describe('Stage remote screens', () => {
         return Effect.flip(
           stageRemote.setScreens({
             uses: [
+              // @ts-expect-error A use shows a preset or layers.
               {
                 layers: [
                   {

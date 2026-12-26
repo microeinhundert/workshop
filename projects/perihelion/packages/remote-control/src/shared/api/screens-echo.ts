@@ -11,7 +11,7 @@ const isList = (value: Schema.Json): value is Schema.JsonArray => {
  * Whether a value is an object.
  */
 const isObject = (value: Schema.Json): value is Schema.JsonObject => {
-  return Predicate.isObject(value) && !isList(value);
+  return Predicate.isObject(value);
 };
 
 /**

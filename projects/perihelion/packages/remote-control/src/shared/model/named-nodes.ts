@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, Record, Result, type Schema, String } from 'effect';
 
-import { type ClientNode, requireClientNode, requireWireNode, type WireNode } from '#src/shared/model/schema-node.ts';
+import { type ClientNode, requireClientNode, requireWireNode, takenProperties, type WireNode } from '#src/shared/model/schema-node.ts';
 import { type StageFieldFailure, StageFieldUnnamed, StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
 import type { StageField, StageValue, StageWord } from '#src/shared/model/stage-field.ts';
 
@@ -160,7 +160,7 @@ const requireField = ({ holder, json, name }: HeldNode, readValue: ReadValue) =>
  */
 export const requireFields = (client: ClientNode, wire: WireNode, readValue: ReadValue) => {
   return pipe(
-    Record.toEntries(client.properties),
+    Record.toEntries(takenProperties(client)),
     Array.map(([name, json]) => {
       const held: HeldNode = {
         holder: wire,

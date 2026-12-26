@@ -1,6 +1,7 @@
 import { Schema, Struct } from 'effect';
 
 import { Degrees } from '#src/shared/model/desk-measures.ts';
+import { Forbidden } from '#src/shared/model/forbidden-field.ts';
 import { repeatedNameRefusal } from '#src/shared/model/repeated-name.ts';
 import { ScreenCrossing } from '#src/shared/model/screen-crossing.ts';
 import { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
@@ -65,6 +66,7 @@ const SHOWN_HOW = {
  * A use of the screens that shows a preset and follows it.
  */
 export const PresetUse = Schema.Struct({
+  layers: Forbidden,
   ...SHOWN_HOW,
   preset: ScreenPresetName.annotate({
     description: 'The screen preset it shows, one the Desk stored. It follows the preset: storing the name again changes what it shows. A use gives this or `Layers`, never both.',
@@ -79,6 +81,7 @@ export const PresetUse = Schema.Struct({
  * A use of the screens that shows layers of its own.
  */
 export const LayersUse = Schema.Struct({
+  preset: Forbidden,
   ...SHOWN_HOW,
   layers: layersOf(ScreenLayer).annotate({
     description: 'The layers it shows, the lowest first, each under a name of its own. A use gives these or `Preset`, never both.',

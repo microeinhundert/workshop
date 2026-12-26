@@ -89,6 +89,7 @@ layer(NodeServices.layer)('Stage remote colour presets', (it) => {
               {
                 group: 'rails',
                 parameters: {
+                  // @ts-expect-error A colour has its channels or a preset.
                   color: {
                     ...HOUSE_RED.color,
                     preset: PresetName.make('Accent'),

@@ -38,7 +38,7 @@ const setScreenPresets = Effect.fn('setScreenPresets')(function* ({ layers, name
 const setScreenPresetsCommand = Command.make(
   'set-screen-presets',
   {
-    layers: layerFlag,
+    layers: layerFlag(1),
     name: schemaFlag(Primitive.String, 'name', ScreenPresetName).pipe(
       Flag.withDescription('The name: a letter, then letters, digits, spaces, - and _, 32 characters at most; one the desk holds takes the new layers, and the panels that show it change with it'),
     ),

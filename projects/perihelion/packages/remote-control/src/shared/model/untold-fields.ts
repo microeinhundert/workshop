@@ -232,10 +232,14 @@ const pathOf = (path: string, field: string) => {
 };
 
 /**
- * The fields of a struct, each named by its path.
+ * The fields a struct takes, each named by its path: one it names only to forbid it is none.
  */
 const fieldsOf = ({ propertySignatures }: SchemaAST.Objects, path: string): readonly NamedAst[] => {
-  return Array.map(propertySignatures, (field) => {
+  const taken = Array.filter(propertySignatures, ({ type }) => {
+    return !SchemaAST.isNever(type);
+  });
+
+  return Array.map(taken, (field) => {
     const held = pathOf(path, String.String(field.name));
 
     return {

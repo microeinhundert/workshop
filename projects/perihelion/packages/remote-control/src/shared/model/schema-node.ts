@@ -1,5 +1,5 @@
 import { thrownText } from '@microeinhundert/effect-kit';
-import { Array, Effect, Predicate, Result, Schema, SchemaAST } from 'effect';
+import { Array, Effect, Predicate, Record, Result, Schema, SchemaAST } from 'effect';
 
 import { StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
 import { untoldFields } from '#src/shared/model/untold-fields.ts';
@@ -115,6 +115,22 @@ const decodeWireObject = Schema.decodeUnknownResult(
     type: ObjectType,
   }),
 );
+
+/**
+ * Whether a node takes no value at all, as a field one form of a choice forbids does.
+ */
+const isForbidden = Schema.is(
+  Schema.Struct({
+    not: Schema.Record(Schema.String, Schema.Never),
+  }),
+);
+
+/**
+ * The nodes of the fields an object takes, by their names: a field it names only to forbid it is none.
+ */
+export const takenProperties = ({ properties }: ClientNode) => {
+  return Record.filter(properties, Predicate.not(isForbidden));
+};
 
 /**
  * The failure of a node that is not read, by the field it is of and the schema it is in.

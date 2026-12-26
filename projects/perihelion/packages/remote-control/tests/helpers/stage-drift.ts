@@ -78,10 +78,15 @@ const listed = (values: readonly (number | string)[]) => {
 };
 
 /**
+ * Every number the client writes.
+ */
+const NUMBERS = wireNumbers(WIRE);
+
+/**
  * What the client writes at a path: a range, any number, a text, or no field.
  */
 const writtenAt = (path: string) => {
-  const field = Array.findFirst(wireNumbers(WIRE), (number) => {
+  const field = Array.findFirst(NUMBERS, (number) => {
     return number.path === path;
   });
 
@@ -159,7 +164,7 @@ export const requireRangeDifferences = (sources: StageSources) => {
       return !hangsOnKind(field.path) && declaredAs(field) !== writtenAt(field.path);
     });
 
-    const undeclared = Array.filter(wireNumbers(WIRE), ({ path, range }) => {
+    const undeclared = Array.filter(NUMBERS, ({ path, range }) => {
       return Option.isSome(range) && !Array.contains(paths, path);
     });
 
@@ -209,8 +214,6 @@ export const requireWholeDifferences = ({ commandStructs }: StageSources) => {
   );
 
   return Result.map(declared, (commands) => {
-    const numbers = wireNumbers(WIRE);
-
     const stage: Dictionary<boolean> = pipe(
       Array.flatten(commands),
       Array.map(({ isWhole, path }) => {
@@ -219,12 +222,12 @@ export const requireWholeDifferences = ({ commandStructs }: StageSources) => {
       Record.fromEntries,
     );
 
-    const differing = Array.filter(numbers, ({ isWhole, path }) => {
+    const differing = Array.filter(NUMBERS, ({ isWhole, path }) => {
       return stage[path] !== isWhole;
     });
 
     return {
-      count: numbers.length,
+      count: NUMBERS.length,
       differences: Array.map(differing, ({ isWhole, path }) => {
         return `${path}: the stage takes ${takenBy(stage[path])}, the client ${takenBy(isWhole)}`;
       }),

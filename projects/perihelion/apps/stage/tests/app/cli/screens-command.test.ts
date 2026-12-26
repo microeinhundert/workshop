@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
@@ -65,6 +65,14 @@ const REFUSED: readonly {
   { expected: 'Expected no such field for effects 0 amount', value: '{"name": "Rings", "generator": "rings", "effects": [{"kind": "invert", "amount": 1}]}' },
 ];
 
+/**
+ * The flags of `set-screens` that repeat, each with the most it takes and a value it takes.
+ */
+const PAST_THE_MOST = [
+  { most: 4, option: 'layer', value: '{"name": "Rings", "generator": "rings"}' },
+  { most: 16, option: 'override', value: '{"name": "Rings", "level": 0.5}' },
+];
+
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
@@ -117,6 +125,31 @@ layer(NodeServices.layer, {
       deepStrictEqual(withoutPicture, expected);
       deepStrictEqual(withTwoPictures, expected);
       assert.deepStrictEqual([...neither.bodies, ...both.bodies], []);
+    });
+  });
+
+  it.effect.each(PAST_THE_MOST)('set-screens refuses more than $most of --$option, sending nothing', ({ most, option, value }) => {
+    return Effect.gen(function* () {
+      const given = Array.flatten(Array.replicate([`--${option}`, value], most + 1));
+
+      const { bodies, result } = yield* againstStage(['set-screens', '--preset', 'House', ...given], 200, PLAYED_AS_ASKED);
+      const failure = yield* Effect.flip(Effect.fromResult(result));
+
+      deepStrictEqual(
+        failure,
+        CliError.ShowHelp.make({
+          commandPath: ['remote', 'set-screens'],
+          errors: [
+            CliError.InvalidValue.make({
+              expected: `at most ${most} values`,
+              kind: 'flag',
+              option,
+              value: `${most + 1} occurrences`,
+            }),
+          ],
+        }),
+      );
+      assert.deepStrictEqual(bodies, []);
     });
   });
 

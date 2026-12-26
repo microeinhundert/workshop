@@ -137,6 +137,16 @@ export const stageCall = (functionName: StageFunction, parameters: Schema.JsonOb
 };
 
 /**
+ * Writes a command as the stage actor takes it, by the schema of its struct. A field the struct does not have fails, as
+ * the stage refuses it: left out in silence, a misspelt one would look as if it had been taken.
+ */
+export const commandEncoder = <Command, Encoded>(wire: Schema.Codec<Command, Encoded>) => {
+  return Schema.encodeEffect(wire, {
+    onExcessProperty: 'error',
+  });
+};
+
+/**
  * Calls a command function of the stage actor with its command as its encoder writes it: it fails with
  * `RemoteCommandInvalid` before sending anything where the stage cannot take the command, calls the function and gives
  * the body of its answer.

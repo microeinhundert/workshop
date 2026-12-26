@@ -2,7 +2,7 @@ import { Array, Match, Option, Predicate, Record, Result, type Schema } from 'ef
 
 import { type NamedNodes, type ReadValue, requireFields, requireHeldNode, requireWords, type ValueRead } from '#src/shared/model/named-nodes.ts';
 import { numberOf, rangeBesideOff } from '#src/shared/model/number-value.ts';
-import { type ClientNode, requireClientNode, requireClientObject, requireWireNode, requireWireObject } from '#src/shared/model/schema-node.ts';
+import { type ClientNode, requireClientNode, requireClientObject, requireWireNode, requireWireObject, takenProperties } from '#src/shared/model/schema-node.ts';
 import { StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
 import { StageValue } from '#src/shared/model/stage-field.ts';
 
@@ -27,10 +27,10 @@ const CHANNELS = 'blue, green, red';
 const COLOUR_MEMBERS = `${CHANNELS}; preset`;
 
 /**
- * The names of the fields of an object, in their order.
+ * The names of the fields an object takes, in their order.
  */
-const fieldNames = ({ properties }: ClientNode) => {
-  return Array.join(Record.keys(properties), ', ');
+const fieldNames = (node: ClientNode) => {
+  return Array.join(Record.keys(takenProperties(node)), ', ');
 };
 
 /**

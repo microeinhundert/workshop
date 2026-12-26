@@ -1,4 +1,4 @@
-import { CrossingBeats, Degrees, ScreenCrossingKind, ScreenCrossingStart, ScreenFit, ScreenFrame, ScreenOverride, ScreenPresetName, ScreenSurfaces } from '@microeinhundert/perihelion-remote-control';
+import { CrossingBeats, Degrees, MOST_OVERRIDES, ScreenCrossingKind, ScreenCrossingStart, ScreenFit, ScreenFrame, ScreenOverride, ScreenPresetName, ScreenSurfaces } from '@microeinhundert/perihelion-remote-control';
 import { Array, Effect, Option, Record, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -108,8 +108,11 @@ export const screensCommand = Command.make(
       ),
       start: wordFlag('crossing-start', ScreenCrossingStart.literals).pipe(Flag.optional, Flag.withDescription('When it begins: now, or on the next beat, bar (4 beats) or phrase (16)')),
     },
-    layers: layerFlag,
-    overrides: jsonFlag('override', ScreenOverride).pipe(Flag.atLeast(0), Flag.withDescription('What to change in one layer of the picture, as JSON: the layer’s name with the fields to change ({"name": "Rings", "level": 0.5}); repeatable, 16 at most')),
+    layers: layerFlag(0),
+    overrides: jsonFlag('override', ScreenOverride).pipe(
+      Flag.between(0, MOST_OVERRIDES),
+      Flag.withDescription('What to change in one layer of the picture, as JSON: the layer’s name with the fields to change ({"name": "Rings", "level": 0.5}); repeatable, 16 at most'),
+    ),
     preset: schemaFlag(Primitive.String, 'preset', ScreenPresetName).pipe(Flag.optional, Flag.withDescription('The stored picture to show, by its name (set-screen-presets); the panels follow it when it is stored again')),
     selection: PANEL_FLAGS,
     showing: {

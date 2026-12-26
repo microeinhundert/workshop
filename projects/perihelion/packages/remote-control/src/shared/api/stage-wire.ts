@@ -9,7 +9,7 @@ import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/mo
 import { LaserCue } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
-import { PresetColour } from '#src/shared/model/stage-colour.ts';
+import { ChannelsColour, PresetColour } from '#src/shared/model/stage-colour.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
@@ -25,22 +25,23 @@ const WireLightColour = LightColour.pipe(
 );
 
 /**
+ * The names of the fields of a colour that may follow a preset, in either form: each names the other's too, to refuse
+ * them.
+ */
+const COLOUR_NAMES = {
+  blue: 'B',
+  green: 'G',
+  preset: 'Preset',
+  red: 'R',
+} as const satisfies { readonly [Key in keyof typeof PresetColour.fields]: string };
+
+/**
  * `FPerihelionColor`, a colour by its own channels or by the preset it follows. One that gives both is not written, as
  * the stage refuses it.
  */
-export const WireColour = Schema.Union(
-  [
-    WireLightColour,
-    PresetColour.pipe(
-      Schema.encodeKeys({
-        preset: 'Preset',
-      }),
-    ),
-  ],
-  {
-    mode: 'oneOf',
-  },
-);
+export const WireColour = Schema.Union([ChannelsColour.pipe(Schema.encodeKeys(COLOUR_NAMES)), PresetColour.pipe(Schema.encodeKeys(COLOUR_NAMES))], {
+  mode: 'oneOf',
+});
 
 /**
  * `FPerihelionColorPreset`, a colour under a name.

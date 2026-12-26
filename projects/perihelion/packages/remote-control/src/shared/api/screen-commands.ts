@@ -1,25 +1,25 @@
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 
 import { programLights } from '#src/shared/api/programmer-commands.ts';
 import { WireScreenPresetRemoval, WireScreenPresets, WireScreens } from '#src/shared/api/screens-wire.ts';
-import { sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { commandEncoder, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import type { ScreenPresetRemoval, ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
 import type { ScreensCommand } from '#src/shared/model/screens-command.ts';
 
 /**
  * Writes a `SetScreens` command as the stage actor takes it.
  */
-const encodeScreens = Schema.encodeEffect(WireScreens);
+const encodeScreens = commandEncoder(WireScreens);
 
 /**
  * Writes a `SetScreenPresets` command as the stage actor takes it.
  */
-const encodeScreenPresets = Schema.encodeEffect(WireScreenPresets);
+const encodeScreenPresets = commandEncoder(WireScreenPresets);
 
 /**
  * Writes a `RemoveScreenPresets` command as the stage actor takes it.
  */
-const encodeScreenPresetRemoval = Schema.encodeEffect(WireScreenPresetRemoval);
+const encodeScreenPresetRemoval = commandEncoder(WireScreenPresetRemoval);
 
 /**
  * Shows pictures on the LED panels it names (`SetScreens`), and gives whether the stage plays them as asked.

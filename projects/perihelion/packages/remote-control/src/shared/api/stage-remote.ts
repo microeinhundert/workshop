@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
 import { removeScreenPresetsOn, setScreenPresetsOn, setScreensOn } from '#src/shared/api/screen-commands.ts';
-import { accepted, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { accepted, commandEncoder, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
 import { WireControlSource, WireFlashes, WireStageApi, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
@@ -128,17 +128,17 @@ const propertyRead = (property: StageProperty): RemoteRequest => {
 /**
  * Writes a `SetTransport` command as the stage actor takes it.
  */
-const encodeTransport = Schema.encodeEffect(WireTransport);
+const encodeTransport = commandEncoder(WireTransport);
 
 /**
  * Writes a `SetView` command as the stage actor takes it.
  */
-const encodeViewCommand = Schema.encodeEffect(WireViewCommand);
+const encodeViewCommand = commandEncoder(WireViewCommand);
 
 /**
  * Writes a `SetFlashes` command as the stage actor takes it.
  */
-const encodeFlashes = Schema.encodeEffect(WireFlashes);
+const encodeFlashes = commandEncoder(WireFlashes);
 
 /**
  * Moves the transport to a moment of the Score, held or playing (`SetTransport`).

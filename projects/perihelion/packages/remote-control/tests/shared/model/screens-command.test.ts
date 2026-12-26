@@ -71,7 +71,7 @@ const nameAt = (index: number) => {
  */
 const REFUSED_USES = [
   { field: '["uses"][0]', problem: '', use: '{"surfaces": "wall"}', wrong: 'neither a preset nor layers' },
-  { field: '["uses"][0]', problem: 'exactly one', use: '{"preset": "House", "layers": [{"generator": "rings", "name": "Rings"}]}', wrong: 'a preset beside layers' },
+  { field: '["uses"][0]', problem: 'no such field', use: '{"preset": "House", "layers": [{"generator": "rings", "name": "Rings"}]}', wrong: 'a preset beside layers' },
   { field: '["layers"]', problem: 'at least 1', use: '{"layers": []}', wrong: 'no layer' },
   { field: '["layers"][1]["name"]', problem: 'rings', use: '{"layers": [{"generator": "rings", "name": "Rings"}, {"generator": "lines", "name": "rings"}]}', wrong: 'two layers of one name' },
   { field: '["overrides"][1]["name"]', problem: 'RINGS', use: '{"preset": "House", "overrides": [{"name": "Rings"}, {"name": "RINGS"}]}', wrong: 'two overrides of one layer' },
@@ -86,7 +86,7 @@ const REFUSED_USES = [
  */
 const REFUSED_FIELDS = [
   { field: '["palette"]', given: '{"palette": []}', problem: 'at least 1', wrong: 'a palette without a colour' },
-  { field: '["palette"][0]', given: '{"palette": [{"red": 0, "green": 0, "blue": 1, "preset": "Key"}]}', problem: 'exactly one', wrong: 'a colour by its channels and a preset' },
+  { field: '["palette"][0]', given: '{"palette": [{"red": 0, "green": 0, "blue": 1, "preset": "Key"}]}', problem: 'no such field', wrong: 'a colour by its channels and a preset' },
   { field: '["width"]["values"]', given: '{"width": {"values": [0, 1]}}', problem: 'at most 1', wrong: 'two values of one picture' },
   { field: '["phases"]', given: '{"width": {"phaser": {"phases": [0, 360], "steps": [{"value": 0}, {"value": 1}]}}}', problem: 'at most 1', wrong: 'two phases of one picture' },
   { field: '["beats"]', given: '{"beats": 0.1}', problem: '0.25 to 192', wrong: 'beats under a quarter' },

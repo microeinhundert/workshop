@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect';
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
-import { readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { commandEncoder, readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { WireColourPresetRemoval, WireColourPresets, WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
 import type { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
@@ -19,52 +19,52 @@ import type { TrussesCommand } from '#src/shared/model/trusses-command.ts';
 /**
  * Writes a `Release` command as the stage actor takes it.
  */
-const encodeRelease = Schema.encodeEffect(WireRelease);
+const encodeRelease = commandEncoder(WireRelease);
 
 /**
  * Writes a `NextAct` command as the stage actor takes it.
  */
-const encodeNextAct = Schema.encodeEffect(WireNextAct);
+const encodeNextAct = commandEncoder(WireNextAct);
 
 /**
  * Writes a `SetShow` command as the stage actor takes it.
  */
-const encodeShow = Schema.encodeEffect(WireShow);
+const encodeShow = commandEncoder(WireShow);
 
 /**
  * Writes a `SetFixtures` command as the stage actor takes it.
  */
-const encodeFixtures = Schema.encodeEffect(WireFixtures);
+const encodeFixtures = commandEncoder(WireFixtures);
 
 /**
  * Writes a `SetTrusses` command as the stage actor takes it.
  */
-const encodeTrusses = Schema.encodeEffect(WireTrusses);
+const encodeTrusses = commandEncoder(WireTrusses);
 
 /**
  * Writes a `SetLasers` command as the stage actor takes it.
  */
-const encodeLasers = Schema.encodeEffect(WireLasers);
+const encodeLasers = commandEncoder(WireLasers);
 
 /**
  * Writes a `SetStrobes` command as the stage actor takes it.
  */
-const encodeStrobes = Schema.encodeEffect(WireStrobes);
+const encodeStrobes = commandEncoder(WireStrobes);
 
 /**
  * Writes a `SetPixelLines` command as the stage actor takes it.
  */
-const encodePixelLines = Schema.encodeEffect(WirePixelLines);
+const encodePixelLines = commandEncoder(WirePixelLines);
 
 /**
  * Writes a `SetColorPresets` command as the stage actor takes it.
  */
-const encodeColourPresets = Schema.encodeEffect(WireColourPresets);
+const encodeColourPresets = commandEncoder(WireColourPresets);
 
 /**
  * Writes a `RemoveColorPresets` command as the stage actor takes it.
  */
-const encodeColourPresetRemoval = Schema.encodeEffect(WireColourPresetRemoval);
+const encodeColourPresetRemoval = commandEncoder(WireColourPresetRemoval);
 
 /**
  * The answer of a command that programs lights which can flash the room.
