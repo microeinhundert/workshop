@@ -13,6 +13,8 @@
 #include "Stage/ScreenStackCost.h"
 #include "StrobeField.h"
 #include "Svg/SvgBuild.h"
+#include "Svg/SvgCost.h"
+#include "Svg/SvgLimits.h"
 #include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -233,6 +235,36 @@ namespace
 		const auto Picture = Perihelion::SvgReader::PictureOf(Svg);
 
 		return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+	}
+
+	/**
+	 * A drawing full of lines, as close to one another as it is still taken with. None where the first is refused.
+	 */
+	Perihelion::FScreenDrawings::FShared DearestLogo()
+	{
+		Perihelion::FScreenDrawings::FShared Dearest;
+
+		for (int32 Count = 20; Count <= Perihelion::SvgLimits::Shapes; Count += 2)
+		{
+			FString Lines;
+
+			for (int32 Line = 1; Line <= Count; ++Line)
+			{
+				Lines += FString::Printf(TEXT("<path fill='none' stroke='#fff' stroke-width='.05' d='M0 %.4fH20'/>"), 10.0 * Line / (Count + 1));
+			}
+
+			const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox='0 0 20 10'>%s</svg>"), *Lines));
+			auto Drawing = Perihelion::SvgBuild::DrawingOf(Picture.GetValue());
+
+			if (Drawing.HasError())
+			{
+				break;
+			}
+
+			Dearest = MakeShared<const Perihelion::FSvgDrawing>(Drawing.StealValue());
+		}
+
+		return Dearest;
 	}
 
 	/**
@@ -1161,15 +1193,12 @@ void FDeskSpec::DefineScreens()
 		});
 
 		It(TEXT("costs the game thread little under the dearest drawings a stack may have"), [this]() {
-			FString Lines;
+			const FScreenDrawings::FShared Logo = DearestLogo();
 
-			// All of the picture lies in lines so close that a line more would be refused.
-			for (int32 Line = 0; Line < 99; ++Line)
+			if (!TestTrue(TEXT("One is dear"), Logo.IsValid()) || !TestEqual(TEXT("The pictures the dearest costs"), SvgCost::PicturesAt(*Logo, {}), FMath::RoundToInt32(SvgCost::MostPictures)))
 			{
-				Lines += FString::Printf(TEXT("<path fill='none' stroke='#fff' stroke-width='.05' d='M0 %.1fH20'/>"), 0.1 * (Line + 1));
+				return;
 			}
-
-			const FScreenDrawings::FShared Logo = DrawingOf(FString::Printf(TEXT("<svg viewBox='0 0 20 10'>%s</svg>"), *Lines));
 
 			for (const EPerihelionScreenFrame Frame : {EPerihelionScreenFrame::Canvas, EPerihelionScreenFrame::Panel})
 			{
