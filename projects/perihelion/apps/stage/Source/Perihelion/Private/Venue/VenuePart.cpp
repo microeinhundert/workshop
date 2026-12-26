@@ -169,12 +169,11 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 
 	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what
 	// they show.
-	const FShowClock& Clock = Frame.Show.Clock;
-	const FScreenPicture Picture{.Beat = Clock.Beat, .PhraseBeat = Clock.PhraseBeat, .Act = Clock.Act, .Screens = Frame.Show.Screens, .Rails = Frame.Rails, .Flown = Frame.Flown};
+	FScreenPicture Picture = FScreenPicture::Of(Frame);
 
 	if (!PictureShown.IsSet() || *PictureShown != Picture)
 	{
-		PictureShown = Picture;
+		PictureShown = MoveTemp(Picture);
 
 		for (UStaticMeshComponent* const Screen : Screens)
 		{

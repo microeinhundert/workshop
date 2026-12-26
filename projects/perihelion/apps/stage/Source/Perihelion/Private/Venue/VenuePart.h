@@ -6,6 +6,7 @@
 
 #include "ShowFrame.h"
 #include "StagePart.h"
+#include "Venue/ScreenPicture.h"
 #include "VenueLayout.h"
 
 #include "VenuePart.generated.h"
@@ -27,8 +28,8 @@ class UPerihelionVenuePart : public UPerihelionStagePart
 public:
 	/**
 	 * Reads `Rails`, `Flown` and `Show.BafflesDown`; moves the cables only when a carrier moved and the baffles only
-	 * when they did, and has Lumen capture the screens' light again only when the frame changed their picture (the
-	 * clock, the screens' state or where a carrier holds one before the canvas).
+	 * when they did, and has Lumen capture the screens' light again only when the frame changed their picture
+	 * (`FScreenPicture`).
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -40,47 +41,6 @@ protected:
 	void Build() override;
 
 private:
-	/**
-	 * What the screens' picture depends on.
-	 */
-	struct FScreenPicture
-	{
-		/**
-		 * The show's beat, which every screen's look runs on.
-		 */
-		double Beat = 0.0;
-
-		/**
-		 * The phrase's beat, which every cue's graphic runs on.
-		 */
-		double PhraseBeat = 0.0;
-
-		/**
-		 * The act, whose last bar crosses into the next one's look.
-		 */
-		int32 Act = 0;
-
-		/**
-		 * The screens' look, motif, levels, master level and colours.
-		 */
-		Perihelion::FScreenState Screens;
-
-		/**
-		 * How the rails hang: a screen shows the part of the canvas it hangs before.
-		 */
-		TStaticArray<Perihelion::FTrussState, Perihelion::RailCount> Rails;
-
-		/**
-		 * How the flown battens hang.
-		 */
-		TStaticArray<Perihelion::FTrussState, Perihelion::FlownBattenCount> Flown;
-
-		/**
-		 * Whether two frames show the same picture.
-		 */
-		bool operator==(const FScreenPicture& Other) const = default;
-	};
-
 	/**
 	 * Keeps a screen's component, if it was built, for Lumen's recapture.
 	 */
@@ -95,7 +55,7 @@ private:
 	/**
 	 * The picture the screens last showed; none before the first frame.
 	 */
-	TOptional<FScreenPicture> PictureShown;
+	TOptional<Perihelion::FScreenPicture> PictureShown;
 
 	/**
 	 * The hoist cables, one instance per hoist in `VenueLayout::Hoists()` order.
