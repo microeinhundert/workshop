@@ -228,6 +228,31 @@ void FSvgReaderSpec::Define()
 		TestEqual(TEXT("a name over every element"), ColorOf(TEXT("<style>rect{fill:red}*{fill:blue}</style><rect width=\"1\" height=\"1\"/>")), ColorOf(Red));
 		TestEqual(TEXT("from the group"), ColorOf(TEXT("<g fill=\"red\"><rect width=\"1\" height=\"1\"/></g>")), ColorOf(Red));
 	});
+
+	It(TEXT("counts windings from places whose column no end of an edge lies on, so that no rounding turns a texel inside out"), [this]() {
+		FString Elements;
+
+		for (int32 Index = 0; Index < 64; ++Index)
+		{
+			// Their points stand on the very columns the places are chosen from.
+			Elements += FString::Printf(TEXT("<path d=\"M%d %dl2.8 2.8l-2.8 2.8l-2.8-2.8z\"/>"), 5 + 8 * (Index % 8 % 7), 5 + 8 * (Index / 8 % 7));
+		}
+
+		const auto Picture = SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+		const auto Drawing = SvgBuild::DrawingOf(Picture.GetValue());
+		double Nearest = UE_DOUBLE_BIG_NUMBER;
+
+		for (const ScreenText::FStageDrawingEntry& Entry : Drawing.GetValue().Entries)
+		{
+			for (int32 Index = 0; Index < Entry.NearCount; ++Index)
+			{
+				const ScreenText::FStageDrawingSegment& Segment = Drawing.GetValue().Segments[Drawing.GetValue().CellSegments[Entry.FirstSegment + Index]];
+				Nearest = FMath::Min3(Nearest, FMath::Abs(static_cast<double>(Segment.From.x) - Entry.Reference.x), FMath::Abs(static_cast<double>(Segment.To.x) - Entry.Reference.x));
+			}
+		}
+
+		TestTrue(FString::Printf(TEXT("the nearest end is %g away"), Nearest), Nearest > 1e-5 && Nearest < 1.0);
+	});
 }
 
 #endif

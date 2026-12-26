@@ -522,6 +522,16 @@ float StageDrawingOutlineAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, 
 }
 
 /**
+ * Whether a place lies on the left of an edge that runs a way from the place's own origin. One on a level edge counts as
+ * just above it, as it does where its row is held against the edge's ends.
+ */
+bool StageDrawingIsLeft(float2 Way, float2 Place)
+{
+	const float Left = StageDrawingLeft(Way, Place);
+	return Left > 0.0 || (Left == 0.0 && Way.x > 0.0);
+}
+
+/**
  * By how much an edge changes the winding on the way from a place to another in the drawing's space: straight up or
  * down first, then straight across. Whether the edge reaches over a stretch of that way is told by its ends' stored
  * numbers alone, so two edges that share an end agree on it however the platform rounds. How each side of the edge is
@@ -538,15 +548,15 @@ int StageDrawingTurnBy(FStageDrawingSegment Segment, float2 Start, float2 Place)
 	}
 
 	const float2 Way = Segment.To - Segment.From;
-	const bool bIsBendLeft = StageDrawingLeft(Way, float2(Start.x, Place.y) - Segment.From) >= 0.0;
+	const bool bIsBendLeft = StageDrawingIsLeft(Way, float2(Start.x, Place.y) - Segment.From);
 	int Turn = 0;
 
-	if (bIsOverColumn && bIsBendLeft != (StageDrawingLeft(Way, Start - Segment.From) >= 0.0))
+	if (bIsOverColumn && bIsBendLeft != StageDrawingIsLeft(Way, Start - Segment.From))
 	{
 		Turn += bIsBendLeft ? 1 : -1;
 	}
 
-	const bool bIsLeft = StageDrawingLeft(Way, Place - Segment.From) >= 0.0;
+	const bool bIsLeft = StageDrawingIsLeft(Way, Place - Segment.From);
 
 	if (bIsOverRow && bIsLeft != bIsBendLeft)
 	{
