@@ -14,7 +14,7 @@
 
 /**
  * What the stage reports of itself: what `APerihelionStage::GetState` returns, and what the stage pushes to the
- * WebSocket clients that subscribed to it while it changes.
+ * WebSocket clients that subscribed to it, whole at first and then the fields that changed.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionStageState

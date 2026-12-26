@@ -21,6 +21,7 @@
 #include "Stage/Names.h"
 #include "Stage/RemoteControlGuard.h"
 #include "Stage/ScreenLimits.h"
+#include "Stage/StatePush.h"
 #include "Stage/StoredPresets.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -868,6 +869,21 @@ void FRemoteControlGuardSpec::Define()
 
 			TestTaken(TEXT("SetScreens"), FString::Printf(TEXT("{\"Command\": %s}"), *Written(Again)));
 			TestTaken(TEXT("SetScreenPresets"), FString::Printf(TEXT("{\"Command\": %s}"), *Written(FPerihelionScreenPresets{Before.ScreenPresets})));
+
+			// A push leaves out what is unset or empty.
+			const TArray<uint8> Push = StatePush::WholeOf(Before);
+			const FUTF8ToTCHAR PushText(reinterpret_cast<const UTF8CHAR*>(Push.GetData()), Push.Num());
+			TSharedPtr<FJsonObject> Pushed;
+
+			if (TestTrue(TEXT("The push parses"), FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(PushText.Length(), PushText.Get())), Pushed)))
+			{
+				for (const TSharedPtr<FJsonValue>& Held : Pushed->GetObjectField(TEXT("State"))->GetArrayField(TEXT("Screens")))
+				{
+					FString Use;
+					FJsonSerializer::Serialize(Held->AsObject()->GetObjectField(TEXT("Use")).ToSharedRef(), TJsonWriterFactory<>::Create(&Use));
+					TestTaken(TEXT("SetScreens"), FString::Printf(TEXT("{\"Command\": {\"Uses\": [%s]}}"), *Use));
+				}
+			}
 
 			Desk.SetScreens(Again);
 			FPerihelionStageState After = Desk.State();

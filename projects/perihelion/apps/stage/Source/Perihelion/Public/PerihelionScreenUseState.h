@@ -32,3 +32,20 @@ struct PERIHELION_API FPerihelionScreenUseState
 	 */
 	bool operator==(const FPerihelionScreenUseState& Other) const = default;
 };
+
+/**
+ * Has the engine compare two uses as C++ does, which takes far less time than field by field through reflection.
+ */
+template <> struct TStructOpsTypeTraits<FPerihelionScreenUseState> : TStructOpsTypeTraitsBase2<FPerihelionScreenUseState>
+{
+	/**
+	 * The operations the struct has of its own.
+	 */
+	enum
+	{
+		/**
+		 * Its `operator==`.
+		 */
+		WithIdenticalViaEquality = true,
+	};
+};

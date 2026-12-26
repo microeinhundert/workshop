@@ -15,9 +15,11 @@ namespace Perihelion
 	/**
 	 * The WebSocket clients of Remote Control's own server that asked for the stage's state, and the pushes to them. A
 	 * client sends `{"MessageName": "stage.subscribe", "Parameters": {}}` to start and `stage.unsubscribe` to stop; it
-	 * then gets `{"Type": "StageStateChanged", "State": <GetState's answer>}` at once and again whenever the state
-	 * changed from the one it was pushed last, up to a bound a second, so no client gets the same state twice. The
-	 * routes take nothing else, change nothing on the stage and answer no other client.
+	 * then gets the whole state at once (`StatePush`), as it does when it subscribes again, and what changed of it
+	 * whenever the state differs from the one it was pushed last, up to a bound a second, so no client gets the same
+	 * twice. The server does not say whether a push arrived: a client whose connection breaks is forgotten, and starts
+	 * from a whole state on its next. The routes take nothing else, change nothing on the stage and answer no other
+	 * client.
 	 */
 	class FStateSubscriptions : public TSharedFromThis<FStateSubscriptions>
 	{
@@ -36,12 +38,6 @@ namespace Perihelion
 		 * The message that ends a client's subscription.
 		 */
 		static constexpr const TCHAR* UnsubscribeMessage = TEXT("stage.unsubscribe");
-
-		/**
-		 * The push of a state: `{"Type": "StageStateChanged", "State": {...}}`, the state's fields named and written as
-		 * `GetState` answers them, as UTF-8 JSON.
-		 */
-		static TArray<uint8> PushOf(const FPerihelionStageState& State);
 
 		/**
 		 * Where a push goes: to one client of Remote Control's WebSocket server.
@@ -73,10 +69,10 @@ namespace Perihelion
 
 		/**
 		 * Counts a span of real time, seconds, which a slowed or frozen world does not stretch, and, once the last push
-		 * is at least a `PushesPerSecond` interval of real time ago, pushes a state to every subscriber it differs for
-		 * from the state that subscriber was pushed last, serialising it only where one does.
+		 * is at least a `PushesPerSecond` interval of real time ago, asks for the state and pushes every subscriber the
+		 * fields that differ from the state that subscriber was pushed last, where any does.
 		 */
-		void Publish(const FPerihelionStageState& State, double RealSeconds);
+		void Publish(TFunctionRef<FPerihelionStageState()> StateNow, double RealSeconds);
 
 		/**
 		 * Adds a client and pushes it the current state, its first push.

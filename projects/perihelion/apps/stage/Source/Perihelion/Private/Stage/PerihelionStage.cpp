@@ -239,7 +239,9 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
 	if (Subscriptions && Subscriptions->HasSubscribers())
 	{
-		Subscriptions->Publish(Desk->StateOf(Frame), FApp::GetDeltaTime());
+		Subscriptions->Publish([this]() {
+			return Desk->StateOf(Frame);
+		}, FApp::GetDeltaTime());
 	}
 }
 
