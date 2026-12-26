@@ -39,12 +39,12 @@ namespace Perihelion::ScreenPictures
 		/**
 		 * The warm amber of the stripes, linear.
 		 */
-		const FLinearColor AmberStripes(2.7f, 0.975f, 0.1235f);
+		const FLinearColor AmberStripes(1.7f, 0.614f, 0.0778f);
 
 		/**
 		 * The magenta of the stripes, linear.
 		 */
-		const FLinearColor MagentaStripes(0.576f, 0.054f, 0.432f);
+		const FLinearColor MagentaStripes(0.38f, 0.0356f, 0.285f);
 
 		/**
 		 * How much of white is in a colour's palest at full level.
