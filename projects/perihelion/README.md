@@ -1,12 +1,12 @@
 # Perihelion
 
-Perihelion is a concert stage rendered in Unreal Engine 5.9 with Nanite and hardware ray tracing on an Apple silicon Mac, built with the engine's own geometry, materials, lights, fog and effects. Its show will be programmed and played from the browser, where the track is chosen and Spotify is signed in, over Unreal's Remote Control API.
+Perihelion is a concert stage rendered in Unreal Engine 5.9 with Nanite and hardware ray tracing on an Apple silicon Mac, built with the engine's own geometry, materials, lights, fog and effects. Its show will be programmed and played from the Launcher, a desktop app that downloads the stage, takes a track and has its lighting programmed by a model and by hand ([ADR 0039](docs/adr/0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md)).
 
 ## Workspaces
 
 - [`apps/stage/`](apps/stage/README.md): `@microeinhundert/perihelion-stage`, the Unreal project (`Perihelion.uproject`) and the command line that builds, generates, tests, runs and drives it, and measures its captures. It is private.
 - [`apps/docs/`](apps/docs/README.md): `@microeinhundert/perihelion-docs`, the documentation of programming the stage's lights and visuals and of its Remote Control, which the repository's docs site serves at `/perihelion/`. It is private.
-- [`packages/remote-control/`](packages/remote-control/README.md): `@microeinhundert/perihelion-remote-control`, the typed client of the stage's Remote Control, over HTTP or WebSocket, for the command line and the browser. It is private.
+- [`packages/remote-control/`](packages/remote-control/README.md): `@microeinhundert/perihelion-remote-control`, the typed client of the stage's Remote Control, over HTTP or WebSocket, for the command line and the Launcher. It is private.
 
 ## Usage
 
