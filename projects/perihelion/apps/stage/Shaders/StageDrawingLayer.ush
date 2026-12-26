@@ -1,0 +1,244 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageDrawing.ush"
+#include "/Project/Perihelion/StageDrawingTypes.ush"
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * What a layer of the screens' content does round a drawing: which point of it a texel shows and how much of it,
+ * through which effects, and how its light goes over the layers beneath. The C++ compiles this same text beside
+ * `StageDrawing.ush`.
+ */
+
+/**
+ * What a drawing gives a texel, each of a screen's colours by itself, since a layer may draw them apart.
+ */
+struct FStageDrawingLight
+{
+	/**
+	 * Its light, linear, as it is on black.
+	 */
+	float3 Colour;
+
+	/**
+	 * How much of what lies beneath it hides, 0 to 1.
+	 */
+	float3 Cover;
+
+	/**
+	 * How much of the texel any part of it lies on.
+	 */
+	float3 Touched;
+
+	/**
+	 * The light round it.
+	 */
+	float3 Glow;
+};
+
+/**
+ * The shorter of two ways, neither longer than a length: of the steps to both neighbours of a texel the one that no
+ * jump of an effect or edge of a tile lies on.
+ */
+float2 StageDrawingShorter(float2 First, float2 Second, float Most)
+{
+	const float2 Shorter = length(First) <= length(Second) ? First : Second;
+	const float Length = length(Shorter);
+	return Length > Most ? (Most / Length) * Shorter : Shorter;
+}
+
+/**
+ * The point of a drawing a layer asks for, where the picture has another, with how much of the drawing a texel shows
+ * there: whatever turns, stretches or bends the layer changes that too.
+ */
+FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLayer Drawn)
+{
+	FStageDrawingPoint Asked;
+	const FStagePicturePoint Middle = StageLayerPoint(Point, Drawn);
+	const float2 Across = float2(Point.Footprint, 0.0);
+	const float2 Up = float2(0.0, Point.Footprint);
+	Asked.Place = Middle.Place;
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		const FStageEffect Effect = Drawn.Effects[Index];
+
+		if (Effect.Kind == StageEffectPixelate && Effect.Wet > 0.0)
+		{
+			// Each block shows the mean of what lies in it.
+			const float Block = max(Effect.Wet * Effect.Size, Middle.Footprint);
+			Asked.Across = float2(Block, 0.0);
+			Asked.Up = float2(0.0, Block);
+			return Asked;
+		}
+	}
+
+	FStagePicturePoint Right = Point;
+	FStagePicturePoint Left = Point;
+	FStagePicturePoint Above = Point;
+	FStagePicturePoint Below = Point;
+	Right.Place = Point.Place + Across;
+	Left.Place = Point.Place - Across;
+	Above.Place = Point.Place + Up;
+	Below.Place = Point.Place - Up;
+	const float Most = 8.0 * Middle.Footprint;
+	Asked.Across = StageDrawingShorter(StageLayerPoint(Right, Drawn).Place - Middle.Place, Middle.Place - StageLayerPoint(Left, Drawn).Place, Most);
+	Asked.Up = StageDrawingShorter(StageLayerPoint(Above, Drawn).Place - Middle.Place, Middle.Place - StageLayerPoint(Below, Drawn).Place, Most);
+
+	// Where a layer folds, the two ways may come from different sides of the fold and fall together.
+	if (abs(StageDrawingLeft(Asked.Across, Asked.Up)) < 0.1 * length(Asked.Across) * length(Asked.Up))
+	{
+		Asked.Up = float2(-Asked.Across.y, Asked.Across.x);
+	}
+
+	return Asked;
+}
+
+/**
+ * A colour raised to a power by its strongest part, so its hue stays.
+ */
+float3 StageDrawingContrasted(float3 Colour, float Contrast)
+{
+	const float Light = max(Colour.x, max(Colour.y, Colour.z));
+	return pow(max(Light, 0.0001), Contrast - 1.0) * Colour;
+}
+
+/**
+ * A light with one of an effect's colours changed: the drawing's own as they are within its edges, so an edge stays as
+ * clean as it was.
+ */
+FStageDrawingLight StageDrawingTinted(FStageDrawingLight Light, FStageEffect Effect, bool bIsGroundLit)
+{
+	FStageDrawingLight Tinted = Light;
+
+	if (Effect.Kind == StageEffectInvert && bIsGroundLit)
+	{
+		// Dark for light, the ground round the drawing too.
+		Tinted.Colour = StageTinted(Light.Colour + Light.Glow, Effect);
+		Tinted.Touched = float3(1.0, 1.0, 1.0);
+		Tinted.Glow = float3(0.0, 0.0, 0.0);
+		return Tinted;
+	}
+
+	const float3 Whole = float3(Light.Colour.x / max(Light.Touched.x, 0.0001), Light.Colour.y / max(Light.Touched.y, 0.0001), Light.Colour.z / max(Light.Touched.z, 0.0001));
+	const float3 Changed = StageTinted(Whole, Effect);
+	Tinted.Colour = float3(Light.Touched.x * Changed.x, Light.Touched.y * Changed.y, Light.Touched.z * Changed.z);
+
+	if (Effect.Kind != StageEffectInvert)
+	{
+		Tinted.Glow = StageTinted(Light.Glow, Effect);
+	}
+
+	return Tinted;
+}
+
+/**
+ * A layer as it was at one of the pictures that its echo lays over it, 0 for the present one.
+ */
+FStageScreenLayer StageDrawingEchoed(FStageScreenLayer Drawn, int Echo)
+{
+	FStageScreenLayer Echoed = Drawn;
+
+	if (Echo > 0 && Echo <= StageDrawingLooks[0].EarlierCount)
+	{
+		const FStageDrawingEarlier Earlier = StageDrawingEarliers[Echo - 1];
+		Echoed.Position = Earlier.Position;
+		Echoed.Size = Earlier.Size;
+		Echoed.Rotation = Earlier.Rotation;
+	}
+
+	return Echoed;
+}
+
+/**
+ * What a layer's drawing gives a point of a use's picture, on a face that runs a number of cycles ahead of the others.
+ */
+FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+{
+	int EchoCount = 1;
+	float EchoSpacing = 0.0;
+	float EchoKept = 1.0;
+	int SplitCount = 1;
+	float2 SplitAway = float2(0.0, 0.0);
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		const FStageEffect Effect = Drawn.Effects[Index];
+
+		if (Effect.Kind == StageEffectEcho && (StageDrawingLooks[0].Trace < 1.0 || StageDrawingLooks[0].EarlierCount > 0))
+		{
+			// A drawing that stands still, with no light running along it, would only be drawn over itself.
+			EchoCount = clamp(Effect.Count, 1, 8);
+			EchoSpacing = Effect.Size;
+			EchoKept = Effect.Wet * Effect.Amount;
+		}
+		else if (Effect.Kind == StageEffectSplit)
+		{
+			SplitCount = 3;
+			SplitAway = float2(Effect.Wet * Effect.Size * cos(Effect.Amount), Effect.Wet * Effect.Size * sin(Effect.Amount));
+		}
+	}
+
+	FStageDrawingLight Light;
+	Light.Colour = float3(0.0, 0.0, 0.0);
+	Light.Cover = float3(0.0, 0.0, 0.0);
+	Light.Touched = float3(0.0, 0.0, 0.0);
+	Light.Glow = float3(0.0, 0.0, 0.0);
+
+	for (int Ask = 0; Ask < EchoCount * SplitCount; ++Ask)
+	{
+		const int Echo = Ask / SplitCount;
+		const int Part = Ask - Echo * SplitCount;
+		FStagePicturePoint Moved = Point;
+
+		if (SplitCount == 3)
+		{
+			Moved.Place = Point.Place + float(Part - 1) * SplitAway;
+		}
+
+		const FStageLayer Layer = StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing);
+		const FStageDrawingInk Ink = StageDrawingAt(Drawn, StageDrawingPointOf(Moved, StageDrawingEchoed(Drawn, Echo)), Layer.Cycle);
+		const float Kept = Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo));
+		const float3 Colour = Kept * StageDrawingContrasted(Ink.Colour, Drawn.Contrast);
+		const float3 Glow = Kept * StageDrawingContrasted(Ink.Glow, Drawn.Contrast);
+		const bool bHasRed = SplitCount == 1 || Part == 0;
+		const bool bHasGreen = SplitCount == 1 || Part == 1;
+		const bool bHasBlue = SplitCount == 1 || Part == 2;
+		Light.Colour = float3(max(Light.Colour.x, bHasRed ? Colour.x : 0.0), max(Light.Colour.y, bHasGreen ? Colour.y : 0.0), max(Light.Colour.z, bHasBlue ? Colour.z : 0.0));
+		Light.Cover = float3(max(Light.Cover.x, bHasRed ? Kept * Ink.Cover : 0.0), max(Light.Cover.y, bHasGreen ? Kept * Ink.Cover : 0.0), max(Light.Cover.z, bHasBlue ? Kept * Ink.Cover : 0.0));
+		Light.Touched = float3(max(Light.Touched.x, bHasRed ? Ink.Touched : 0.0), max(Light.Touched.y, bHasGreen ? Ink.Touched : 0.0), max(Light.Touched.z, bHasBlue ? Ink.Touched : 0.0));
+		Light.Glow = float3(max(Light.Glow.x, bHasRed ? Glow.x : 0.0), max(Light.Glow.y, bHasGreen ? Glow.y : 0.0), max(Light.Glow.z, bHasBlue ? Glow.z : 0.0));
+	}
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		if (Drawn.Effects[Index].Kind != StageEffectNone)
+		{
+			Light = StageDrawingTinted(Light, Drawn.Effects[Index], Drawn.Blend != StageBlendNormal);
+		}
+	}
+
+	return Light;
+}
+
+/**
+ * A layer's drawing over what lies beneath it at a point of a use's picture: laid in its place, the ground shows
+ * wherever the drawing is not.
+ */
+float3 StageDrawingBlended(float3 Beneath, FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+{
+	const FStageDrawingLight Light = StageDrawingLightAt(Point, Drawn, Phase);
+	const float3 Colour = Light.Colour + Light.Glow;
+
+	if (Drawn.Blend == StageBlendNormal)
+	{
+		const float3 Kept = float3((1.0 - Light.Cover.x) * Beneath.x, (1.0 - Light.Cover.y) * Beneath.y, (1.0 - Light.Cover.z) * Beneath.z);
+		return Drawn.Level * (Colour + Kept) + (1.0 - Drawn.Level) * Beneath;
+	}
+
+	return StageBlended(Beneath, Colour, Drawn.Blend, Drawn.Level);
+}

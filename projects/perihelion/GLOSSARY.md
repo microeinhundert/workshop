@@ -264,6 +264,10 @@ _Avoid_: Track, channel (what the **Desk** releases), sheet
 What draws a **Layer** from numbers alone, by its name: `rings`, `aurora`, `tunnel`. The API's field is `Generator`.
 _Avoid_: **Generator** (which builds the **Stage**), shader, clip
 
+**Screen drawing**:
+An SVG a **Layer** shows, sharp at every size, which the **Layer** can draw line by line, uncover, recolour and light.
+_Avoid_: Image, texture, logo (one use of it), drawing (without "screen": the **Stage plan** is one)
+
 **Screen preset**:
 A **Picture** the **Desk** holds under a name, which every panel that shows it follows as it changes. Removed, it leaves them the **Layers** they had last.
 _Avoid_: Scene, clip, preset (without "screen")

@@ -15,8 +15,9 @@
 #include "TextureResource.h"
 
 #include "ScreenAtlas.h"
+#include "Screens/ScreenDrawingPass.h"
+#include "Screens/ScreenShader.h"
 #include "Stage/StageLog.h"
-#include "Stage/StagePassShader.h"
 #include "StageAssets.h"
 
 DECLARE_GPU_STAT_NAMED(PerihelionScreens, TEXT("PerihelionScreens"));
@@ -24,40 +25,6 @@ DECLARE_GPU_STAT_NAMED(PerihelionScreens, TEXT("PerihelionScreens"));
 namespace
 {
 	using namespace Perihelion;
-
-	/**
-	 * The side of the square of texels a group draws.
-	 */
-	constexpr int32 TileTexels = 8;
-
-	/**
-	 * What the shaders of the screens' content share.
-	 */
-	class FScreenShader : public FStagePassShader
-	{
-	public:
-		/**
-		 * A shader not yet compiled.
-		 */
-		FScreenShader() = default;
-
-		/**
-		 * A compiled one.
-		 */
-		explicit FScreenShader(const ShaderMetaType::CompiledShaderInitializerType& Initializer) : FStagePassShader(Initializer)
-		{
-		}
-
-		/**
-		 * Tells the shader how large its tiles and the faces' gutters are.
-		 */
-		static void ModifyCompilationEnvironment(const FGlobalShaderPermutationParameters& Parameters, FShaderCompilerEnvironment& Environment)
-		{
-			FStagePassShader::ModifyCompilationEnvironment(Parameters, Environment);
-			Environment.SetDefine(TEXT("SCREEN_GUTTER"), ScreenAtlas::Gutter);
-			Environment.SetDefine(TEXT("SCREEN_TILE"), TileTexels);
-		}
-	};
 
 	/**
 	 * Draws one layer.
@@ -125,27 +92,6 @@ IMPLEMENT_GLOBAL_SHADER(FScreenHoldCS, "/Project/Perihelion/ScreenHold.usf", "Ho
 namespace
 {
 	/**
-	 * Where a use is drawn, as both shaders read it.
-	 */
-	struct FScreenPlaces
-	{
-		/**
-		 * How each face shows the picture.
-		 */
-		FRDGBufferSRV* Faces = nullptr;
-
-		/**
-		 * What each group draws.
-		 */
-		FRDGBufferSRV* Tiles = nullptr;
-
-		/**
-		 * How many groups there are.
-		 */
-		FIntVector Groups = FIntVector::ZeroValue;
-	};
-
-	/**
 	 * The tiles that cover the faces of a use, each a face and the tile's first texel.
 	 */
 	TArray<FUintVector2> TilesOf(const TConstArrayView<ScreenText::FStageFaceMap> Faces)
@@ -210,6 +156,7 @@ namespace
 			}
 
 			bIsDrawn = true;
+			Drawings.LetGo();
 			RDG_EVENT_SCOPE_STAT(GraphBuilder, PerihelionScreens, "PerihelionScreens");
 			RDG_GPU_STAT_SCOPE(GraphBuilder, PerihelionScreens);
 			FRDGTexture* const Atlas = RegisterExternalTexture(GraphBuilder, Texture, TEXT("Perihelion.Screens"));
@@ -233,7 +180,7 @@ namespace
 		/**
 		 * Draws a use's picture and puts it into the atlas.
 		 */
-		static void DrawUse(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenUseDrawing& Use, FRDGTexture& Atlas)
+		void DrawUse(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenUseDrawing& Use, FRDGTexture& Atlas)
 		{
 			if (Use.Faces.IsEmpty() || Use.Crossed <= 0.0f)
 			{
@@ -258,20 +205,26 @@ namespace
 		/**
 		 * Draws a stack of layers into a texture of its own, the lowest first.
 		 */
-		static FRDGTexture* DrawStack(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const TConstArrayView<ScreenText::FStageScreenLayer> Layers)
+		FRDGTexture* DrawStack(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenPlaces& Places, const TConstArrayView<FScreenLayerDrawing> Layers)
 		{
 			FRDGTexture* const Stack = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(ScreenAtlas::Size, PF_FloatRGBA, FClearValueBinding::Black, TexCreate_ShaderResource | TexCreate_UAV), TEXT("Perihelion.Screens.Stack"));
 			AddClearUAVPass(GraphBuilder, GraphBuilder.CreateUAV(Stack), FVector4f(0.0f, 0.0f, 0.0f, 1.0f));
 
-			for (const ScreenText::FStageScreenLayer& Layer : Layers)
+			for (const FScreenLayerDrawing& Layer : Layers)
 			{
 				if (Layer.Level <= 0.0f)
 				{
 					continue;
 				}
 
+				if (Layer.Drawing)
+				{
+					Drawings.Draw(GraphBuilder, Level, Places, Layer, *Stack);
+					continue;
+				}
+
 				FScreenLayerCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenLayerCS::FParameters>();
-				Parameters->Layers = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Layer"), sizeof(Layer), 1, &Layer, sizeof(Layer)));
+				Parameters->Layers = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Layer"), sizeof(ScreenText::FStageScreenLayer), 1, &Layer, sizeof(ScreenText::FStageScreenLayer)));
 				Parameters->Faces = Places.Faces;
 				Parameters->Tiles = Places.Tiles;
 				Parameters->Stack = GraphBuilder.CreateUAV(Stack);
@@ -292,6 +245,11 @@ namespace
 		 * The atlas.
 		 */
 		FTextureRHIRef Texture;
+
+		/**
+		 * The SVGs on the graphics card.
+		 */
+		FScreenDrawingPass Drawings;
 
 		/**
 		 * Whether the atlas holds it already.

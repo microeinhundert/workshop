@@ -85,7 +85,7 @@ static FVector2D WithinAt(const int32 Place)
  */
 static TArray<FLinearColor> Picture(const TConstArrayView<Perihelion::FScreenLayer> Layers, const double Beat)
 {
-	TArray<Perihelion::ScreenText::FStageScreenLayer> Drawn;
+	TArray<Perihelion::FScreenLayerDrawing> Drawn;
 
 	for (const Perihelion::FScreenLayer& Layer : Layers)
 	{

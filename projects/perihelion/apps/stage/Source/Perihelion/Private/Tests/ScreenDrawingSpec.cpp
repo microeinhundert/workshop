@@ -1,0 +1,520 @@
+#include "Misc/AutomationTest.h"
+
+#include "Screens/ScreenLight.h"
+#include "Screens/ScreenMoment.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgReader.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * An SVG on a face, as the shaders' own text draws it. Most pictures are held against the same shape written another
+ * way, which the standard says looks alike.
+ */
+BEGIN_DEFINE_SPEC(FScreenDrawingSpec, "Perihelion.ScreenDrawing", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+/**
+ * How many texels the face has each way.
+ */
+static constexpr int32 Texels = 64;
+
+/**
+ * A square face that shows the picture from top to bottom.
+ */
+static Perihelion::ScreenText::FStageFaceMap Face()
+{
+	Perihelion::ScreenText::FStageFaceMap Face{};
+	Face.Right = Perihelion::ScreenText::float2(1.0, 0.0);
+	Face.Up = Perihelion::ScreenText::float2(0.0, 1.0);
+	Face.Footprint = 2.0f / Texels;
+	Face.Aspect = 1.0f;
+	Face.PanelCount = 1;
+
+	return Face;
+}
+
+/**
+ * A layer that shows some elements in a view box of 64 by 64, a texel to each of its units, in their own colours.
+ */
+Perihelion::FScreenLayer LayerOf(const FString& Elements)
+{
+	Perihelion::FScreenLayer Layer{.Generator = Perihelion::EScreenGenerator::Drawing, .Palette = {FLinearColor::White}, .Softness = 0.0, .Glow = 0.0};
+	Layer.DrawingLook.Paint = Perihelion::EScreenDrawingPaint::Own;
+	const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+
+	if (Picture.HasError())
+	{
+		AddError(Picture.GetError().Message());
+		Layer.Level = 0.0;
+
+		return Layer;
+	}
+
+	auto Drawing = Perihelion::SvgBuild::DrawingOf(Picture.GetValue());
+
+	if (Drawing.HasError())
+	{
+		AddError(Drawing.GetError().Message());
+		Layer.Level = 0.0;
+
+		return Layer;
+	}
+
+	Layer.Drawing = MakeShared<const Perihelion::FSvgDrawing>(Drawing.StealValue());
+
+	return Layer;
+}
+
+/**
+ * The colours a layer gives at a beat, texel by texel from the top left.
+ */
+static TArray<FLinearColor> PictureOf(const Perihelion::FScreenLayer& Layer, const double Beat = 0.0)
+{
+	TArray<FLinearColor> Colors;
+
+	if (Layer.Level <= 0.0)
+	{
+		Colors.Init(FLinearColor::Black, Texels * Texels);
+
+		return Colors;
+	}
+
+	const TArray<Perihelion::FScreenLayerDrawing> Drawn = {Perihelion::ScreenMoment::LayerAt(Layer, Beat)};
+
+	for (int32 Texel = 0; Texel < Texels * Texels; ++Texel)
+	{
+		const FVector2D Within(2.0 * (Texel % Texels + 0.5) / Texels - 1.0, 1.0 - 2.0 * (Texel / Texels + 0.5) / Texels);
+		Colors.Add(Perihelion::ScreenLight::ColorAt(Drawn, Face(), Within));
+	}
+
+	return Colors;
+}
+
+/**
+ * The colour of a texel, by the drawing's own units.
+ */
+static FLinearColor At(const TConstArrayView<FLinearColor> Picture, const int32 Across, const int32 Down)
+{
+	return Picture[Down * Texels + Across];
+}
+
+/**
+ * How much two pictures differ where they do most.
+ */
+static double DifferenceOf(const TConstArrayView<FLinearColor> One, const TConstArrayView<FLinearColor> Other)
+{
+	double Most = 0.0;
+
+	for (int32 Texel = 0; Texel < One.Num(); ++Texel)
+	{
+		Most = FMath::Max(Most, static_cast<double>(FMath::Max3(FMath::Abs(One[Texel].R - Other[Texel].R), FMath::Abs(One[Texel].G - Other[Texel].G), FMath::Abs(One[Texel].B - Other[Texel].B))));
+	}
+
+	return Most;
+}
+
+/**
+ * How much green light a picture has, summed over its texels, so a white one's area.
+ */
+static double AreaOf(const TConstArrayView<FLinearColor> Picture)
+{
+	double Area = 0.0;
+
+	for (const FLinearColor& Color : Picture)
+	{
+		Area += Color.G;
+	}
+
+	return Area;
+}
+
+/**
+ * How much a line and a surface of the same shape may differ in a texel: a line's edge is a ramp a texel wide, a
+ * surface's the share of a disc round the texel, which reaches a little past it.
+ */
+static constexpr double LineToSurface = 0.06;
+
+/**
+ * Fails where a colour is not another, but for what floats lose.
+ */
+void TestShows(const TCHAR* const What, const FLinearColor& Color, const FLinearColor& Expected)
+{
+	if (!Color.Equals(Expected, 0.001f))
+	{
+		AddError(FString::Printf(TEXT("%s is %s, not %s"), What, *Color.ToString(), *Expected.ToString()));
+	}
+}
+
+/**
+ * Fails where two drawings do not look alike.
+ */
+void TestAlike(const TCHAR* const What, const TCHAR* const One, const TCHAR* const Other, const double Tolerance = 0.03)
+{
+	const TArray<FLinearColor> First = PictureOf(LayerOf(One));
+	TestTrue(FString::Printf(TEXT("%s gives light"), What), AreaOf(First) > 1.0);
+	const double Difference = DifferenceOf(First, PictureOf(LayerOf(Other)));
+
+	if (Difference > Tolerance)
+	{
+		AddError(FString::Printf(TEXT("%s differs by %.3f"), What, Difference));
+	}
+}
+
+/**
+ * A layer with one effect, so many degrees into its cycle.
+ */
+static Perihelion::FScreenLayer With(Perihelion::FScreenLayer Layer, Perihelion::FScreenEffect Effect, const double Phase = 180.0)
+{
+	Effect.Phase = Phase;
+	Layer.Effects = {Effect};
+
+	return Layer;
+}
+
+END_DEFINE_SPEC(FScreenDrawingSpec)
+
+void FScreenDrawingSpec::Define()
+{
+	using namespace Perihelion;
+
+	It(TEXT("fills surfaces under both rules"), [this]() {
+		TestAlike(TEXT("a hole wound the other way"), TEXT("<path fill=\"#fff\" d=\"M8 8h48v48h-48zM20 20v24h24v-24z\"/>"), TEXT("<path fill=\"#fff\" fill-rule=\"evenodd\" d=\"M8 8h48v48h-48zM20 20h24v24h-24z\"/>"));
+		TestAlike(TEXT("no hole wound the same way"), TEXT("<path fill=\"#fff\" d=\"M8 8h48v48h-48zM20 20h24v24h-24z\"/>"), TEXT("<rect fill=\"#fff\" x=\"8\" y=\"8\" width=\"48\" height=\"48\"/>"));
+		const TArray<FLinearColor> Ring = PictureOf(LayerOf(TEXT("<path fill=\"#fff\" fill-rule=\"evenodd\" d=\"M8 8h48v48h-48zM20 20h24v24h-24z\"/>")));
+		TestNearlyEqual(TEXT("its area"), AreaOf(Ring), 48.0 * 48.0 - 24.0 * 24.0, 1.0);
+		TestEqual(TEXT("within it"), At(Ring, 32, 32).G, 0.0f);
+	});
+
+	It(TEXT("covers a texel by as much as the shape does"), [this]() {
+		const TArray<FLinearColor> Disc = PictureOf(LayerOf(TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"20.3\"/>")));
+		TestNearlyEqual(TEXT("a circle's area"), AreaOf(Disc), UE_DOUBLE_PI * 20.3 * 20.3, 4.0);
+		TestNearlyEqual(TEXT("a texel cut in the middle"), At(PictureOf(LayerOf(TEXT("<rect fill=\"#fff\" x=\"10.5\" y=\"10\" width=\"20\" height=\"20\"/>"))), 10, 20).G, 0.5f, 0.02f);
+	});
+
+	It(TEXT("draws lines with their caps, joins and dashes"), [this]() {
+		TestAlike(TEXT("a flat end"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M16 32h32\"/>"), TEXT("<rect fill=\"#fff\" x=\"16\" y=\"28\" width=\"32\" height=\"8\"/>"), LineToSurface);
+		TestAlike(TEXT("a square end"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"square\" d=\"M16 32h32\"/>"), TEXT("<rect fill=\"#fff\" x=\"12\" y=\"28\" width=\"40\" height=\"8\"/>"), LineToSurface);
+		TestAlike(TEXT("a round end"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" d=\"M16 32h32\"/>"), TEXT("<rect fill=\"#fff\" x=\"12\" y=\"28\" width=\"40\" height=\"8\" rx=\"4\"/>"), LineToSurface);
+		TestAlike(TEXT("a pointed corner"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" d=\"M16 48V16H48\"/>"), TEXT("<path fill=\"#fff\" d=\"M12 48V12H48V20H20V48z\"/>"), LineToSurface);
+		TestAlike(TEXT("a cut corner"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linejoin=\"bevel\" d=\"M16 48V16H48\"/>"), TEXT("<path fill=\"#fff\" d=\"M12 48V16L16 12H48V20H20V48z\"/>"), LineToSurface);
+		TestAlike(TEXT("a corner past the limit"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-miterlimit=\"1\" d=\"M16 48V16H48\"/>"),
+			TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linejoin=\"bevel\" d=\"M16 48V16H48\"/>"));
+		TestAlike(TEXT("dashes"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-dasharray=\"8 4\" stroke-dashoffset=\"4\" d=\"M8 32h40\"/>"), TEXT("<path fill=\"#fff\" d=\"M8 28h4v8h-4zM16 28h8v8h-8zM28 28h8v8h-8zM40 28h8v8h-8z\"/>"), LineToSurface);
+		TestAlike(
+			TEXT("dashes by a length of the path's own"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" pathLength=\"5\" stroke-dasharray=\"1\" d=\"M8 32h40\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-dasharray=\"8\" d=\"M8 32h40\"/>"));
+		TestAlike(TEXT("dots"), TEXT("<path stroke=\"#fff\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-dasharray=\"0 20\" d=\"M12 32h40.5\"/>"),
+			TEXT("<g fill=\"#fff\"><circle cx=\"12\" cy=\"32\" r=\"6\"/><circle cx=\"32\" cy=\"32\" r=\"6\"/><circle cx=\"52\" cy=\"32\" r=\"6\"/></g>"), LineToSurface);
+	});
+
+	It(TEXT("draws every shape as its path"), [this]() {
+		TestAlike(TEXT("a circle"), TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"20\"/>"), TEXT("<path fill=\"#fff\" d=\"M12 32a20 20 0 0 1 40 0a20 20 0 0 1-40 0\"/>"));
+		TestAlike(TEXT("an ellipse"), TEXT("<ellipse fill=\"#fff\" cx=\"32\" cy=\"32\" rx=\"24\" ry=\"12\"/>"), TEXT("<circle fill=\"#fff\" r=\"12\" transform=\"translate(32 32) scale(2 1)\"/>"));
+		TestAlike(TEXT("a polygon"), TEXT("<polygon fill=\"#fff\" points=\"8,8 56,8 32,56\"/>"), TEXT("<path fill=\"#fff\" d=\"M8 8H56L32 56\"/>"));
+		TestAlike(TEXT("a polyline"), TEXT("<polyline fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" points=\"8 8 56 8 32 56\"/>"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" d=\"M8 8H56L32 56\"/>"));
+		TestAlike(TEXT("a quadratic curve"), TEXT("<path fill=\"#fff\" d=\"M8 56Q32-24 56 56\"/>"), TEXT("<path fill=\"#fff\" d=\"M8 56C24 2.6667 40 2.6667 56 56\"/>"));
+		TestAlike(TEXT("relative steps"), TEXT("<path fill=\"#fff\" d=\"m8 56q24-80 48 0h-8v-4l-4 4c-8-8-16-8-24 0z\"/>"), TEXT("<path fill=\"#fff\" d=\"M8 56Q32-24 56 56H48V52L44 56C36 48 28 48 20 56Z\"/>"));
+		TestAlike(TEXT("curves that go on"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" d=\"M8 20Q20 4 32 20T56 20M8 44C8 28 32 28 32 44S56 60 56 44\"/>"),
+			TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" d=\"M8 20Q20 4 32 20Q44 36 56 20M8 44C8 28 32 28 32 44C32 60 56 60 56 44\"/>"));
+		TestAlike(TEXT("arcs with their flags run together"), TEXT("<path fill=\"#fff\" d=\"M12 32a20 20 0 0140 0a20 20 0 01-40 0\"/>"), TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"20\"/>"));
+	});
+
+	It(TEXT("carries out transforms, on lines too"), [this]() {
+		TestAlike(TEXT("a list of them"), TEXT("<rect fill=\"#fff\" width=\"10\" height=\"20\" transform=\"translate(40 12) rotate(90) scale(2 1)\"/>"), TEXT("<rect fill=\"#fff\" x=\"20\" y=\"12\" width=\"20\" height=\"20\"/>"));
+		TestAlike(TEXT("groups in groups"), TEXT("<g transform=\"translate(8 8)\"><g transform=\"scale(2)\"><rect fill=\"#fff\" width=\"10\" height=\"10\"/></g></g>"), TEXT("<rect fill=\"#fff\" x=\"8\" y=\"8\" width=\"20\" height=\"20\"/>"));
+		TestAlike(TEXT("a line stretched one way"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" transform=\"scale(1 4)\" d=\"M16 12V4H48V12\"/>"), TEXT("<path fill=\"#fff\" d=\"M14 48V8H50V48H46V24H18V48z\"/>"), LineToSurface);
+	});
+
+	It(TEXT("runs both gradients as the standard says"), [this]() {
+		const TArray<FLinearColor> Across = PictureOf(LayerOf(TEXT("<linearGradient id=\"g\"><stop stop-color=\"#000\"/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" width=\"64\" height=\"64\"/>")));
+		// Colours are mixed as the file has them, not by their light.
+		TestNearlyEqual(TEXT("a quarter along"), At(Across, 16, 32).G, FLinearColor::FromSRGBColor(FColor(66, 66, 66)).G, 0.01f);
+		TestAlike(TEXT("one in the drawing's units"),
+			TEXT("<linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"8\" x2=\"56\"><stop stop-color=\"red\"/><stop offset=\"1\" stop-color=\"#0f0\"/></linearGradient><rect fill=\"url(#g)\" x=\"8\" y=\"8\" width=\"48\" height=\"48\"/>"),
+			TEXT("<linearGradient id=\"g\"><stop stop-color=\"red\"/><stop offset=\"1\" stop-color=\"#0f0\"/></linearGradient><rect fill=\"url(#g)\" x=\"8\" y=\"8\" width=\"48\" height=\"48\"/>"));
+		TestAlike(TEXT("one that mirrors"), TEXT("<linearGradient id=\"g\" x2=\".5\" spreadMethod=\"reflect\"><stop stop-color=\"#fff\"/><stop offset=\"1\"/></linearGradient><rect fill=\"url(#g)\" width=\"64\" height=\"64\"/>"),
+			TEXT("<linearGradient id=\"g\"><stop stop-color=\"#fff\"/><stop offset=\".5\"/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" width=\"64\" height=\"64\"/>"));
+		const TArray<FLinearColor> Round = PictureOf(LayerOf(TEXT("<radialGradient id=\"g\"><stop stop-color=\"#fff\"/><stop offset=\"1\"/></radialGradient><rect fill=\"url(#g)\" width=\"64\" height=\"64\"/>")));
+		TestTrue(TEXT("light in the middle"), At(Round, 32, 32).G > 0.9f);
+		TestNearlyEqual(TEXT("the same all round"), At(Round, 48, 32).G, At(Round, 32, 48).G, 0.01f);
+		TestEqual(TEXT("its end at the corner"), At(Round, 1, 1).G, 0.0f);
+	});
+
+	It(TEXT("fades a group as one"), [this]() {
+		TestAlike(TEXT("two surfaces in it"), TEXT("<g opacity=\".5\" fill=\"#fff\"><rect x=\"8\" y=\"8\" width=\"30\" height=\"48\"/><rect x=\"26\" y=\"8\" width=\"30\" height=\"48\"/></g>"),
+			TEXT("<rect fill=\"#fff\" fill-opacity=\".5\" x=\"8\" y=\"8\" width=\"48\" height=\"48\"/>"));
+		const TArray<FLinearColor> Apart = PictureOf(LayerOf(TEXT("<g fill=\"#fff\" fill-opacity=\".5\"><rect x=\"8\" y=\"8\" width=\"30\" height=\"48\"/><rect x=\"26\" y=\"8\" width=\"30\" height=\"48\"/></g>")));
+		TestTrue(TEXT("but each by itself where only the fills fade"), At(Apart, 32, 32).G > At(Apart, 12, 32).G + 0.1f);
+	});
+
+	It(TEXT("paints later shapes over earlier ones, without their colour at a shared edge"), [this]() {
+		const TArray<FLinearColor> Over = PictureOf(LayerOf(TEXT("<rect fill=\"red\" width=\"64\" height=\"64\"/><rect fill=\"#0f0\" x=\"16\" width=\"48\" height=\"64\"/>")));
+		TestShows(TEXT("hidden"), At(Over, 32, 32), FLinearColor(0.0f, 1.0f, 0.0f));
+		TestShows(TEXT("open"), At(Over, 8, 32), FLinearColor(1.0f, 0.0f, 0.0f));
+	});
+
+	It(TEXT("stays sharp at every size"), [this]() {
+		for (const double Scale : {0.05, 0.3, 1.0, 5.0, 20.0})
+		{
+			FScreenLayer Layer = LayerOf(TEXT("<path fill=\"#fff\" d=\"M32 32V16H64V48H32z\"/>"));
+			Layer.Scale = Scale;
+			Layer.Position = FVector2D(0.007, 0.0);
+			const TArray<FLinearColor> Picture = PictureOf(Layer);
+			int32 Part = 0;
+
+			for (int32 Across = 0; Across < Texels; ++Across)
+			{
+				const float Light = At(Picture, Across, 32).G;
+				Part += Light > 0.02f && Light < 0.98f ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("at %g only the texels an edge cuts are half lit"), Scale), Part <= 2);
+		}
+	});
+
+	It(TEXT("keeps a hairline's light while it moves"), [this]() {
+		double Least = UE_DOUBLE_BIG_NUMBER;
+		double Most = 0.0;
+
+		for (int32 Step = 0; Step < 32; ++Step)
+		{
+			FScreenLayer Layer = LayerOf(TEXT("<path stroke=\"#fff\" stroke-width=\".2\" d=\"M32 8V56\"/>"));
+			Layer.Scale = 0.5;
+			Layer.Position = FVector2D(Step * 0.0031, 0.0);
+			Layer.Rotation = 7.0;
+			const double Light = AreaOf(PictureOf(Layer));
+			Least = FMath::Min(Least, Light);
+			Most = FMath::Max(Most, Light);
+		}
+
+		// It is a tenth of a texel wide and 24 long.
+		TestNearlyEqual(TEXT("its light"), Least, 2.4, 0.1);
+		TestTrue(FString::Printf(TEXT("between %.2f and %.2f it does not flicker"), Least, Most), Most < 1.03 * Least);
+	});
+
+	It(TEXT("draws the lines on by Draw, together or in turn"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M8 16h48\"/><path stroke=\"#fff\" stroke-width=\"8\" d=\"M8 48h48\"/>"));
+		const double Whole = AreaOf(PictureOf(Layer));
+		Layer.DrawingLook.Draw = 0.5;
+		const TArray<FLinearColor> Together = PictureOf(Layer);
+		TestNearlyEqual(TEXT("half of each"), AreaOf(Together), 0.5 * Whole, 2.0);
+		TestTrue(TEXT("from its start"), At(Together, 16, 48).G > 0.9f && At(Together, 48, 48).G < 0.1f);
+		Layer.DrawingLook.DrawOrder = EScreenDrawOrder::InTurn;
+		const TArray<FLinearColor> InTurn = PictureOf(Layer);
+		TestTrue(TEXT("the first before the second"), At(InTurn, 48, 16).G > 0.9f && At(InTurn, 16, 48).G < 0.1f);
+		Layer.DrawingLook.Draw = 0.0;
+		TestEqual(TEXT("nothing"), AreaOf(PictureOf(Layer)), 0.0);
+	});
+
+	It(TEXT("runs a light along the lines once in a cycle"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<circle fill=\"none\" stroke=\"#fff\" stroke-width=\"6\" cx=\"32\" cy=\"32\" r=\"24\"/>"));
+		Layer.DrawingLook.Trace = 0.25;
+		const TArray<FLinearColor> First = PictureOf(Layer, 0.0);
+		TestTrue(TEXT("a part of the line"), AreaOf(First) > 20.0 && AreaOf(First) < 0.3 * UE_DOUBLE_TWO_PI * 24.0 * 6.0);
+		TestTrue(TEXT("moves on"), DifferenceOf(First, PictureOf(Layer, 1.0)) > 0.5);
+		TestTrue(TEXT("and comes round"), DifferenceOf(First, PictureOf(Layer, 4.0)) < 0.01);
+	});
+
+	It(TEXT("shows a surface by its fill, its outline or both"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#fff\" x=\"20\" y=\"20\" width=\"24\" height=\"24\"/>"));
+		Layer.DrawingLook.Fill = 0.25;
+		TestNearlyEqual(TEXT("dimmed"), At(PictureOf(Layer), 32, 32).G, 0.25f, 0.01f);
+		Layer.DrawingLook.Fill = 0.0;
+		// A drawing is outlined as far as its cells reach, which is a texel and a half here at twice its size.
+		Layer.Scale = 2.0;
+		Layer.DrawingLook.Outline = 4.0;
+		const TArray<FLinearColor> Outline = PictureOf(Layer);
+		TestEqual(TEXT("within it"), At(Outline, 32, 32).G, 0.0f);
+		// Four LEDs are two texels.
+		TestNearlyEqual(TEXT("the outline's area"), AreaOf(Outline), 4.0 * 48.0 * 2.0, 8.0);
+	});
+
+	It(TEXT("uncovers the drawing across or from its centre"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#fff\" width=\"64\" height=\"64\"/>"));
+		Layer.DrawingLook.Reveal = 0.5;
+		const TArray<FLinearColor> Across = PictureOf(Layer);
+		TestTrue(TEXT("from the left"), At(Across, 8, 32).G > 0.9f && At(Across, 56, 32).G < 0.1f);
+		Layer.DrawingLook.RevealAngle = 90.0;
+		const TArray<FLinearColor> Up = PictureOf(Layer);
+		TestTrue(TEXT("from below"), At(Up, 32, 56).G > 0.9f && At(Up, 32, 8).G < 0.1f);
+		Layer.DrawingLook.RevealShape = EScreenReveal::FromCentre;
+		const TArray<FLinearColor> Out = PictureOf(Layer);
+		TestTrue(TEXT("from the centre"), At(Out, 32, 32).G > 0.9f && At(Out, 2, 2).G < 0.1f);
+		Layer.DrawingLook.Reveal = 0.0;
+		TestEqual(TEXT("nothing"), AreaOf(PictureOf(Layer)), 0.0);
+	});
+
+	It(TEXT("takes the palette for a drawing of one colour and the file's colours for any other"), [this]() {
+		FScreenLayer One = LayerOf(TEXT("<rect width=\"64\" height=\"64\"/>"));
+		One.DrawingLook.Paint.Reset();
+		One.Palette = {FLinearColor(1.0f, 0.5f, 0.0f)};
+		TestShows(TEXT("a black logo"), At(PictureOf(One), 32, 32), One.Palette[0]);
+		FScreenLayer Two = LayerOf(TEXT("<rect fill=\"red\" width=\"64\" height=\"32\"/><rect fill=\"#0f0\" y=\"32\" width=\"64\" height=\"32\"/>"));
+		Two.DrawingLook.Paint.Reset();
+		Two.Palette = {FLinearColor(0.0f, 0.0f, 1.0f)};
+		TestShows(TEXT("a drawing of two"), At(PictureOf(Two), 32, 16), FLinearColor(1.0f, 0.0f, 0.0f));
+		Two.DrawingLook.Paint = EScreenDrawingPaint::Luminance;
+		Two.Palette = {FLinearColor::Black, FLinearColor::White};
+		const TArray<FLinearColor> Light = PictureOf(Two);
+		TestTrue(TEXT("by their light green is the paler"), At(Light, 32, 48).R > At(Light, 32, 16).R + 0.1f);
+	});
+
+	It(TEXT("changes single elements, those within a group with it"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<g id=\"both\"><rect id=\"left\" fill=\"red\" width=\"32\" height=\"64\"/><rect fill=\"red\" x=\"32\" width=\"32\" height=\"64\"/></g>"));
+		Layer.DrawingLook.Elements = {{.Id = TEXT("left"), .Color = FLinearColor(0.0f, 1.0f, 0.0f), .Level = 0.5}, {.Id = TEXT("both"), .Color = FLinearColor(0.0f, 0.0f, 1.0f), .Level = 0.5}, {.Id = TEXT("none"), .Level = 0.0}};
+		const TArray<FLinearColor> Picture = PictureOf(Layer);
+		TestShows(TEXT("the inner colour and both levels"), At(Picture, 16, 32), FLinearColor(0.0f, 0.25f, 0.0f));
+		TestShows(TEXT("the group's own"), At(Picture, 48, 32), FLinearColor(0.0f, 0.0f, 0.5f));
+		FScreenLayer Lines = LayerOf(TEXT("<path id=\"a\" stroke=\"#fff\" stroke-width=\"8\" d=\"M8 16h48\"/><path stroke=\"#fff\" stroke-width=\"8\" d=\"M8 48h48\"/>"));
+		Lines.DrawingLook.Elements = {{.Id = TEXT("a"), .Draw = 0.5}};
+		const TArray<FLinearColor> Drawn = PictureOf(Lines);
+		TestTrue(TEXT("one line drawn half"), At(Drawn, 48, 16).G < 0.1f && At(Drawn, 48, 48).G > 0.9f);
+	});
+
+	It(TEXT("glows round the drawing, as one light and only where it is not"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<g fill=\"#fff\"><rect x=\"8\" y=\"16\" width=\"20\" height=\"32\"/><rect x=\"36\" y=\"16\" width=\"20\" height=\"32\"/></g>"));
+		Layer.Glow = 1.0;
+		const TArray<FLinearColor> Picture = PictureOf(Layer);
+		TestEqual(TEXT("within a surface"), At(Picture, 16, 32).G, 1.0f);
+		TestTrue(TEXT("less the farther"), At(Picture, 18, 12).G > At(Picture, 18, 6).G && At(Picture, 18, 6).G > 0.0f);
+
+		for (int32 Across = 29; Across < 35; ++Across)
+		{
+			// Halfway between the two a light that only the nearer gives has a fold.
+			const float Bend = At(Picture, Across - 1, 12).G - 2.0f * At(Picture, Across, 12).G + At(Picture, Across + 1, 12).G;
+			TestTrue(FString::Printf(TEXT("no seam at %d (%.4f)"), Across, Bend), FMath::Abs(Bend) < 0.02f);
+		}
+	});
+
+	It(TEXT("goes over the layers beneath by its blend"), [this]() {
+		FScreenLayer Beneath{.Generator = EScreenGenerator::Gradient, .Palette = {FLinearColor(1.0f, 0.0f, 0.0f)}, .Contrast = 0.0};
+		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#0f0\" width=\"32\" height=\"64\"/>"));
+		/**
+		 * The colour at a place where the drawing goes over the red.
+		 */
+		const auto Over = [&Beneath, &Layer](const EScreenBlend Blend, const double Across) {
+			Layer.Blend = Blend;
+
+			return ScreenLight::ColorAt({ScreenMoment::LayerAt(Beneath, 0.0), ScreenMoment::LayerAt(Layer, 0.0)}, Face(), FVector2D(Across, 0.0));
+		};
+		TestShows(TEXT("Normal hides"), Over(EScreenBlend::Normal, -0.5), FLinearColor(0.0f, 1.0f, 0.0f));
+		TestShows(TEXT("Normal leaves the rest"), Over(EScreenBlend::Normal, 0.5), FLinearColor(1.0f, 0.0f, 0.0f));
+		TestShows(TEXT("Add adds"), Over(EScreenBlend::Add, -0.5), FLinearColor(1.0f, 1.0f, 0.0f));
+		TestShows(TEXT("Mask leaves nothing beside"), Over(EScreenBlend::Mask, 0.5), FLinearColor(0.0f, 0.0f, 0.0f));
+	});
+
+	Describe(TEXT("under an effect"), [this]() {
+		It(TEXT("shows blocks of one colour in Pixelate"), [this]() {
+			const TArray<FLinearColor> Picture = PictureOf(With(LayerOf(TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"24\"/>")), {.Kind = EScreenEffect::Pixelate, .Size = 0.25}));
+			int32 Changes = 0;
+
+			for (int32 Across = 1; Across < Texels; ++Across)
+			{
+				Changes += FMath::Abs(At(Picture, Across, 13).G - At(Picture, Across - 1, 13).G) > 0.001f ? 1 : 0;
+			}
+
+			TestTrue(TEXT("a row changes only between blocks"), Changes >= 2 && Changes <= 9);
+		});
+
+		It(TEXT("turns the middle in Twirl and leaves the rim"), [this]() {
+			const FScreenLayer Bar = LayerOf(TEXT("<rect fill=\"#fff\" x=\"28\" width=\"8\" height=\"64\"/>"));
+			const TArray<FLinearColor> Picture = PictureOf(With(Bar, {.Kind = EScreenEffect::Twirl, .Amount = 90.0, .Size = 0.8}));
+			TestTrue(TEXT("the middle"), DifferenceOf(Picture, PictureOf(Bar)) > 0.9);
+			TestTrue(TEXT("the rim"), At(Picture, 32, 1).G > 0.9f);
+		});
+
+		It(TEXT("bends the edges in Warp and keeps them sharp"), [this]() {
+			const FScreenLayer Bar = LayerOf(TEXT("<rect fill=\"#fff\" x=\"16\" y=\"-64\" width=\"32\" height=\"192\"/>"));
+			const TArray<FLinearColor> Picture = PictureOf(With(Bar, {.Kind = EScreenEffect::Warp, .Amount = 0.2, .Size = 0.5}));
+			int32 Cut = 0;
+
+			for (const FLinearColor& Color : Picture)
+			{
+				Cut += Color.G > 0.02f && Color.G < 0.98f ? 1 : 0;
+			}
+
+			TestTrue(TEXT("bent"), DifferenceOf(Picture, PictureOf(Bar)) > 0.9);
+			TestTrue(FString::Printf(TEXT("%d texels are half lit"), Cut), Cut < 6 * Texels);
+		});
+
+		It(TEXT("moves whole slices in Glitch and cuts them hard"), [this]() {
+			const FScreenLayer Bar = LayerOf(TEXT("<rect fill=\"#fff\" x=\"16\" width=\"32\" height=\"64\"/>"));
+			const TArray<FLinearColor> Plain = PictureOf(Bar);
+			const TArray<FLinearColor> Picture = PictureOf(With(Bar, {.Kind = EScreenEffect::Glitch, .Amount = 0.5, .Size = 0.125, .Count = 4, .Seed = 3}));
+			int32 Moved = 0;
+			int32 Still = 0;
+
+			for (int32 Down = 0; Down < Texels; ++Down)
+			{
+				double Most = 0.0;
+				int32 Cut = 0;
+
+				for (int32 Across = 0; Across < Texels; ++Across)
+				{
+					const float Light = At(Picture, Across, Down).G;
+					Most = FMath::Max(Most, static_cast<double>(FMath::Abs(Light - At(Plain, Across, Down).G)));
+					Cut += Light > 0.1f && Light < 0.9f ? 1 : 0;
+				}
+
+				Moved += Most > 0.5 ? 1 : 0;
+				Still += Most < 0.01 ? 1 : 0;
+				TestTrue(TEXT("a slice keeps its edges"), Cut <= 2);
+			}
+
+			TestTrue(FString::Printf(TEXT("%d rows moved, %d stayed"), Moved, Still), Moved > 4 && Still > 16);
+		});
+
+		It(TEXT("grows in ZoomPulse"), [this]() {
+			const FScreenLayer Disc = LayerOf(TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"12\"/>"));
+			TestNearlyEqual(TEXT("twice as large on the beat"), AreaOf(PictureOf(With(Disc, {.Kind = EScreenEffect::ZoomPulse, .Amount = 1.0}, 0.0))), 4.0 * AreaOf(PictureOf(Disc)), 10.0);
+		});
+
+		It(TEXT("changes the colours in HueShift, Threshold, Posterise and Invert, not the edges"), [this]() {
+			const FScreenLayer Red = LayerOf(TEXT("<rect fill=\"red\" x=\"16.5\" y=\"16\" width=\"32\" height=\"32\"/>"));
+			const TArray<FLinearColor> Shifted = PictureOf(With(Red, {.Kind = EScreenEffect::HueShift, .Amount = 120.0}, 0.0));
+			TestTrue(TEXT("red is no longer red"), At(Shifted, 32, 32).R < 0.2f && FMath::Max(At(Shifted, 32, 32).G, At(Shifted, 32, 32).B) > 0.5f);
+			const FScreenLayer Dark = LayerOf(TEXT("<rect fill=\"#fff\" x=\"16.5\" width=\"16\" height=\"64\"/><rect fill=\"#333\" x=\"40\" width=\"16\" height=\"64\"/>"));
+			const TArray<FLinearColor> Hard = PictureOf(With(Dark, {.Kind = EScreenEffect::Threshold, .Amount = 0.5, .Size = 0.1}));
+			TestTrue(TEXT("the pale stays, the dark goes"), At(Hard, 24, 32).G > 0.9f && At(Hard, 48, 32).G < 0.05f);
+			TestNearlyEqual(TEXT("a cut texel stays cut"), At(Hard, 16, 32).G, 0.5f, 0.05f);
+			const TArray<FLinearColor> Steps =
+				PictureOf(With(LayerOf(TEXT("<linearGradient id=\"g\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" width=\"64\" height=\"64\"/>")), {.Kind = EScreenEffect::Posterise, .Count = 3}));
+			TSet<int32> Levels;
+
+			for (int32 Across = 2; Across < Texels - 2; ++Across)
+			{
+				Levels.Add(FMath::RoundToInt32(1000.0f * At(Steps, Across, 32).G));
+			}
+
+			TestTrue(FString::Printf(TEXT("a gradient in %d steps"), Levels.Num()), Levels.Num() >= 2 && Levels.Num() <= 4);
+			const TArray<FLinearColor> Inverted = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" width=\"32\" height=\"64\"/>")), {.Kind = EScreenEffect::Invert}));
+			TestTrue(TEXT("dark for light"), At(Inverted, 16, 32).G < 0.05f && At(Inverted, 48, 32).G > 0.9f);
+		});
+
+		It(TEXT("goes dark and light in Strobe"), [this]() {
+			FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#fff\" width=\"64\" height=\"64\"/>"));
+			Layer.Effects = {{.Kind = EScreenEffect::Strobe, .Amount = 0.25, .Size = 0.1, .Beats = 1.0}};
+			TestTrue(TEXT("on the beat"), AreaOf(PictureOf(Layer, 0.05)) > 100.0);
+			TestTrue(TEXT("after it"), AreaOf(PictureOf(Layer, 0.9)) < 100.0);
+		});
+
+		It(TEXT("shows where the drawing was in Echo, each picture darker"), [this]() {
+			FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#fff\" x=\"44\" y=\"24\" width=\"8\" height=\"16\"/>"));
+			Layer.Effects = {{.Kind = EScreenEffect::Echo, .Amount = 0.5, .Size = 0.1, .Count = 3}};
+			TestEqual(TEXT("at rest it is the drawing"), At(PictureOf(Layer), 32, 32).G, 0.0f);
+			Layer.DrawingLook.Earlier = {{.Position = FVector2D(-0.5, 0.0)}, {.Position = FVector2D(-1.0, 0.0)}};
+			const TArray<FLinearColor> Picture = PictureOf(Layer);
+			TestNearlyEqual(TEXT("now"), At(Picture, 48, 32).G, 1.0f, 0.01f);
+			TestNearlyEqual(TEXT("once before"), At(Picture, 32, 32).G, 0.5f, 0.01f);
+			TestNearlyEqual(TEXT("twice before"), At(Picture, 16, 32).G, 0.25f, 0.01f);
+		});
+
+		It(TEXT("parts red, green and blue in Split"), [this]() {
+			const TArray<FLinearColor> Picture = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" x=\"16\" width=\"32\" height=\"64\"/>")), {.Kind = EScreenEffect::Split, .Amount = 0.0, .Size = 0.125}));
+			TestShows(TEXT("white in the middle"), At(Picture, 32, 32), FLinearColor::White);
+			TestTrue(TEXT("red at one side"), FMath::Abs(At(Picture, 14, 32).R - At(Picture, 14, 32).B) > 0.9f);
+			TestTrue(TEXT("blue at the other"), FMath::Abs(At(Picture, 49, 32).R - At(Picture, 49, 32).B) > 0.9f);
+		});
+	});
+}
+
+#endif

@@ -1,5 +1,7 @@
 #include "Screens/ScreenMoment.h"
 
+#include "Screens/ScreenDrawingMoment.h"
+
 namespace Perihelion::ScreenMoment
 {
 	using namespace ScreenText;
@@ -87,6 +89,8 @@ namespace Perihelion::ScreenMoment
 					return StageGeneratorBeams;
 				case EScreenGenerator::Horizon:
 					return StageGeneratorHorizon;
+				case EScreenGenerator::Drawing:
+					return StageGeneratorDrawing;
 			}
 
 			checkNoEntry();
@@ -271,11 +275,11 @@ namespace Perihelion::ScreenMoment
 		}
 	}
 
-	FStageScreenLayer LayerAt(const FScreenLayer& Layer, const double Beat)
+	FScreenLayerDrawing LayerAt(const FScreenLayer& Layer, const double Beat)
 	{
 		check(Layer.Palette.Num() >= 1 && Layer.Palette.Num() <= StagePaletteStops && Layer.Effects.Num() <= StageLayerEffects);
 		const FRun Run(Beat, Layer.Beats, Layer.Phase / 360.0);
-		FStageScreenLayer Drawn{};
+		FScreenLayerDrawing Drawn{};
 		Drawn.Layer = {.Cycle = Run.Cycle,
 			.Turn = Run.Turn,
 			.Count = Layer.Count,
@@ -314,6 +318,11 @@ namespace Perihelion::ScreenMoment
 		{
 			const FLinearColor& Color = Layer.Palette[Stop];
 			Drawn.Stops[Stop] = {.x = Color.R, .y = Color.G, .z = Color.B};
+		}
+
+		if (Layer.Generator == EScreenGenerator::Drawing)
+		{
+			ScreenDrawingMoment::Take(Drawn, Layer);
 		}
 
 		return Drawn;

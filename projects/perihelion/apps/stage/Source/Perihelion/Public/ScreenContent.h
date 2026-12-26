@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 
+#include "ScreenDrawingLook.h"
+
 /**
  * What the LED screens show, as the show and the desk hold it: pictures made of layers, each a generator with its
  * parameters, its effects and its colours. Lengths are in picture space, whose origin is the frame's centre and whose
@@ -9,6 +11,8 @@
  */
 namespace Perihelion
 {
+	struct FSvgDrawing;
+
 	/**
 	 * The drawings a layer can be, each a function of the place and the beat.
 	 */
@@ -198,6 +202,11 @@ namespace Perihelion
 		 * One dim band of wisps on black.
 		 */
 		Horizon,
+
+		/**
+		 * An SVG.
+		 */
+		Drawing,
 	};
 
 	/**
@@ -633,6 +642,16 @@ namespace Perihelion
 		 * Its effects, in the order they work: four at most.
 		 */
 		TArray<FScreenEffect> Effects;
+
+		/**
+		 * The SVG it shows, which only the generator `Drawing` reads and always has.
+		 */
+		TSharedPtr<const FSvgDrawing> Drawing;
+
+		/**
+		 * How it shows that.
+		 */
+		FScreenDrawingLook DrawingLook;
 
 		/**
 		 * How it goes over what lies beneath.
