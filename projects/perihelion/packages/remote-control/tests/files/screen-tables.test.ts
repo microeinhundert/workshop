@@ -22,7 +22,7 @@ const HANGS_ON_GENERATOR = ['Beats', 'Count', 'Density', 'Detail', 'Distortion',
 /**
  * The fields of an effect of a range of its kind's own, by the stage's names.
  */
-const HANGS_ON_KIND = ['Amount', 'Count', 'Size'];
+const HANGS_ON_KIND = ['Amount', 'Angle', 'Count', 'Size'];
 
 /**
  * Whether a default is a word, a number or a yes or no, as every one of a layer's and an effect's is.

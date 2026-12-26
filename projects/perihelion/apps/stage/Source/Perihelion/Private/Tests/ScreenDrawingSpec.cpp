@@ -774,7 +774,42 @@ void FScreenDrawingSpec::Define()
 		});
 
 		It(TEXT("moves in Glitch as a generator's picture does, and keeps its edges hard"), [this]() {
-			TestMovesAlike({.Kind = EScreenEffect::Glitch, .Amount = 1.0, .Size = 0.25, .Count = 4, .Seed = 3});
+			TestMovesAlike({.Kind = EScreenEffect::Glitch, .Amount = 1.0, .Size = 0.25, .Seed = 0});
+		});
+
+		It(TEXT("tears a drawing upright in a Glitch at 90 degrees, its colours apart along the slices"), [this]() {
+			const FScreenEffect Upright = {.Kind = EScreenEffect::Glitch, .Amount = 1.0, .Angle = 90.0, .Size = 0.25, .Seed = 0};
+			TestMovesAlike(Upright);
+			// A level edge all across: a slice that is thrown up or down shows it higher or lower, each colour by itself.
+			const TArray<FLinearColor> Picture = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" y=\"32\" width=\"64\" height=\"32\"/>")), Upright));
+			TSet<int32> Heights;
+			int32 Parted = 0;
+
+			for (int32 Across = 0; Across < Texels; ++Across)
+			{
+				FLinearColor Lit(0.0f, 0.0f, 0.0f);
+
+				for (int32 Down = 0; Down < Texels; ++Down)
+				{
+					Lit += At(Picture, Across, Down);
+				}
+
+				Heights.Add(FMath::RoundToInt32(Lit.G));
+				Parted += FMath::Abs(Lit.R - Lit.B) > 1.0f ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("the edge stands at %d heights"), Heights.Num()), Heights.Num() >= 3);
+			TestTrue(FString::Printf(TEXT("red and blue are apart in %d columns"), Parted), Parted >= 4);
+			const TArray<FLinearColor> Bar = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" x=\"24\" width=\"16\" height=\"64\"/>")), Upright));
+			float Beside = 0.0f;
+
+			for (int32 Texel = 0; Texel < Bar.Num(); ++Texel)
+			{
+				const int32 Across = Texel % Texels;
+				Beside = Across < 23 || Across > 40 ? FMath::Max(Beside, Bar[Texel].GetMax()) : Beside;
+			}
+
+			TestEqual(TEXT("light beside an upright bar, since nothing moves across"), Beside, 0.0f);
 		});
 
 		It(TEXT("grows in ZoomPulse"), [this]() {

@@ -7,14 +7,14 @@ namespace Perihelion
 		/**
 		 * A phaser to share, none where it has no steps.
 		 */
-		TSharedPtr<FPerihelionNumberPhaser> Shared(const FPerihelionNumberPhaser& Phaser)
+		TSharedPtr<const FPerihelionNumberPhaser> Shared(const FPerihelionNumberPhaser& Phaser)
 		{
 			if (Phaser.Steps.IsEmpty())
 			{
 				return nullptr;
 			}
 
-			return MakeShared<FPerihelionNumberPhaser>(Phaser);
+			return MakeShared<const FPerihelionNumberPhaser>(Phaser);
 		}
 	}
 

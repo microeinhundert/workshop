@@ -14,10 +14,10 @@ namespace Perihelion
 	{
 	public:
 		/**
-		 * The mean colour of the LED panels in a frame (`FShowFrame::Picture`), with its uses over the show's own
-		 * pictures: the one measured last where the frame shows what was measured, and a new measurement otherwise.
+		 * The light of the LED panels in a frame (`FShowFrame::Picture`), with its uses over the show's own pictures:
+		 * the one measured last where the frame shows what was measured, and a new measurement otherwise.
 		 */
-		FLinearColor Of(const FShowFrame& Frame);
+		FPanelsLight Of(const FShowFrame& Frame);
 
 	private:
 		/**
@@ -38,6 +38,6 @@ namespace Perihelion
 		/**
 		 * The light of those; empty where none was measured.
 		 */
-		TOptional<FLinearColor> Light;
+		TOptional<FPanelsLight> Light;
 	};
 }

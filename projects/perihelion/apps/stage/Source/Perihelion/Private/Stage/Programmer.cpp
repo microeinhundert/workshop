@@ -156,15 +156,16 @@ namespace Perihelion
 			if (const TOptional<FPerihelionColorPreset> Removed = Presets.Remove(Name))
 			{
 				Mirrors::Harden(Show, *Removed);
+				FHardenedPhasers Phasers(*Removed);
 
 				for (FHeldHead& Head : Fixtures)
 				{
-					Head.Harden(*Removed);
+					Head.Harden(Phasers);
 				}
 
 				for (FHeldLaser& Laser : Lasers)
 				{
-					Laser.Harden(*Removed);
+					Laser.Harden(Phasers);
 				}
 
 				HardenAll(Strobes, *Removed);
@@ -386,8 +387,8 @@ namespace Perihelion
 	{
 		const double Now = State.Clock.Beat;
 
-		return [this, &State, Mean = ScreenUses::MeanFrom(State, ScreensAt(State, Now), Now, Screens.PanelsChangingFrom(Now))](const double Beat) {
-			return Mean(ScreensAt(State, Beat), Beat);
+		return [this, &State, Light = ScreenUses::LightFrom(State, ScreensAt(State, Now), Now, Screens.PanelsChangingFrom(Now))](const double Beat) {
+			return Light(ScreensAt(State, Beat), Beat);
 		};
 	}
 

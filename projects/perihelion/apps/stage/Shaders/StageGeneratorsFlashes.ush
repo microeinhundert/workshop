@@ -33,12 +33,38 @@ FStageInk StageFlash(FStagePicturePoint Point, FStageLayer Layer)
 }
 
 /**
+ * The greatest whole number that divides two others, neither of them below 1.
+ */
+int StageGreatestDivisor(int First, int Second)
+{
+	int Divisor = First;
+	int Rest = Second;
+
+	while (Rest > 0)
+	{
+		const int Next = Divisor % Rest;
+		Divisor = Rest;
+		Rest = Next;
+	}
+
+	return Divisor;
+}
+
+/**
  * When in a turn a panel's chance to flash comes, 0 to 1. The panels are counted off in strides, so that they light
- * scattered over the wall and at even times.
+ * scattered over the wall and at even times. A stride that shares a divisor with their number would come back
+ * to a panel before it reached them all, so the next that shares none is taken.
  */
 float StageFlashSlot(int Panel, int PanelCount, int Turn, int Seed)
 {
-	const int Stride = 3 + int(float(max(PanelCount - 5, 1)) * StageChance(Turn, 1, Seed));
+	int Stride = 3 + int(float(max(PanelCount - 5, 1)) * StageChance(Turn, 1, Seed));
+
+	// Of six numbers in a row one always does, for as many panels as the hall has.
+	for (int Step = 0; Step < 5 && StageGreatestDivisor(Stride, PanelCount) > 1; ++Step)
+	{
+		++Stride;
+	}
+
 	const int Offset = int(float(PanelCount) * StageChance(Turn, 2, Seed));
 	return float((Panel * Stride + Offset) % PanelCount) / float(PanelCount);
 }

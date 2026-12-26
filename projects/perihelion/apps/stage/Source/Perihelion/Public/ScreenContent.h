@@ -397,7 +397,8 @@ namespace Perihelion
 		Warp,
 
 		/**
-		 * Bands `Size` picture units high that jump aside by up to `Amount`.
+		 * Thick slices three times `Size` picture units wide and thin ones half of it, that lie in the direction
+		 * `Angle`, degrees, and jump along it by up to `Amount`, with red, green and blue apart where one jumped.
 		 */
 		Glitch,
 
@@ -437,7 +438,7 @@ namespace Perihelion
 		Echo,
 
 		/**
-		 * Red, green and blue drawn `Size` picture units apart, in the direction `Amount`, degrees.
+		 * Red, green and blue drawn `Size` picture units apart, in the direction `Angle`, degrees.
 		 */
 		Split,
 	};
@@ -461,6 +462,11 @@ namespace Perihelion
 		 * How strong it is, as its kind has it.
 		 */
 		double Amount = 0.5;
+
+		/**
+		 * In which direction it works, degrees, for a kind that has one: 0 is across, 90 is up.
+		 */
+		double Angle = 0.0;
 
 		/**
 		 * How large its forms are, as its kind has it.

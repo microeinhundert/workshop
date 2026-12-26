@@ -11,9 +11,9 @@ namespace Perihelion
 	template <typename PhaserType> struct TRunningPhaser
 	{
 		/**
-		 * The phaser.
+		 * The phaser, which nothing writes: copies of what is held read it on other threads.
 		 */
-		TSharedPtr<PhaserType> Phaser;
+		TSharedPtr<const PhaserType> Phaser;
 
 		/**
 		 * How far it runs behind the show's clock, passes.

@@ -27,10 +27,10 @@ namespace Perihelion
 		bool Serves(int32 Step) const;
 
 		/**
-		 * The mean colour of the LED panels at a step, for a look that ends with another, or none once the look has
-		 * been overtaken.
+		 * The light of the LED panels at a step, for a look that ends with another, or none once the look has been
+		 * overtaken.
 		 */
-		TOptional<FLinearColor> At(int32 Step, int32 Last, const std::atomic<bool>& bIsOvertaken);
+		TOptional<FPanelsLight> At(int32 Step, int32 Last, const std::atomic<bool>& bIsOvertaken);
 
 	private:
 		/**
@@ -61,6 +61,6 @@ namespace Perihelion
 		/**
 		 * The light drawn so far at each step after the first.
 		 */
-		TArray<TOptional<FLinearColor>> Drawn;
+		TArray<TOptional<FPanelsLight>> Drawn;
 	};
 }

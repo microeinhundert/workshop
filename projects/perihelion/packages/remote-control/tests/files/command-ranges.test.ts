@@ -17,10 +17,10 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
 
       // A head's 314 fields and a laser's 105 (the values, phaser and swing of 35 channels of numbers are 11 each, of
       // two of whole numbers 5 and of two colours 12), two selections' 10 and the 109 others; the screens' 754: 243 of
-      // a layer's parameters at each of three places (19 channels of numbers, 6 of whole numbers and 4 plain fields),
+      // a layer's parameters at each of three places (20 channels of numbers, 6 of whole numbers and 4 plain fields),
       // their palettes' 12, 6 names, a selection's 5, the spread and the crossing's beats. A reading of the C++ that
       // misses some reads fewer.
-      assert.strictEqual(count, 1292);
+      assert.strictEqual(count, 1325);
       assert.deepStrictEqual(differences, []);
     });
   });
@@ -40,7 +40,7 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       const { count, differences } = yield* Effect.fromResult(requireWholeDifferences(sources));
 
       // A walk of the client's schemas that misses some reads fewer.
-      assert.strictEqual(count, 1268);
+      assert.strictEqual(count, 1301);
       assert.deepStrictEqual(differences, []);
     });
   });

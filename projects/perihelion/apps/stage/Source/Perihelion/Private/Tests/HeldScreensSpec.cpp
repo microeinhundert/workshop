@@ -218,6 +218,7 @@ void FHeldScreensSpec::Define()
 			Moving.Phaser.Steps = {Low, High};
 			Layer.Width = Moving;
 			Layer.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Glitch;
+			Layer.Effects[0].Angle = Moving;
 			Layer.Effects[0].Wet = MoveTemp(Moving);
 			FPerihelionCountStep Few;
 			Few.Value = 2;
@@ -232,6 +233,7 @@ void FHeldScreensSpec::Define()
 			TestNotEqual(TEXT("The width"), First.Width, Second.Width);
 			TestNotEqual(TEXT("The count"), First.Count, Second.Count);
 			TestNotEqual(TEXT("The effect"), First.Effects[0].Wet, Second.Effects[0].Wet);
+			TestNotEqual(TEXT("The effect's direction"), First.Effects[0].Angle, Second.Effects[0].Angle);
 			TestEqual(TEXT("A pass later as before"), At(4.0)[0].Layers[0].Width, First.Width, 1e-9);
 		});
 	});

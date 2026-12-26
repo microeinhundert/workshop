@@ -22,7 +22,7 @@ static double BrightnessAt(const double Beat)
 
 	const FShowFrame Frame = Score::FrameAt(Beat * 60.0 / Score::Tempo);
 
-	return ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel);
+	return ScreenPictures::BrightnessOf(Frame.Picture.Mean(), Frame.Show.Screens.WallLevel);
 }
 
 /**
@@ -113,7 +113,7 @@ void FScreenPicturesSpec::Define()
 				for (int32 Moment = 0; Moment < Moments; ++Moment)
 				{
 					const double Beat = Act * Score::BeatsPerAct + 4.0 + 1.3 * Moment;
-					Taken += Score::FrameAt(Beat * 60.0 / Score::Tempo).Picture.GetLuminance();
+					Taken += Score::FrameAt(Beat * 60.0 / Score::Tempo).Picture.Mean().GetLuminance();
 					Whole += WholeLight(Beat);
 				}
 
@@ -161,6 +161,39 @@ void FScreenPicturesSpec::Define()
 			}
 
 			TestEqual(TEXT("Windows that rose"), Risen, RailCount);
+		});
+
+		It(TEXT("holds the faces of a group that passes a share of its light to that share, a batten's both, and no other"), [this]() {
+			FShowFrame Frame = Score::FrameAt(20.0);
+			TestEqual(TEXT("None where every group passes"), ScreenPictures::DrawingOf(Frame).Held.Num(), 0);
+
+			Frame.PanelsPassed[FPanelsLight::PlaceOf(EPerihelionScreenSurfaces::Battens)] = 0.25;
+			const FScreenDrawing Drawing = ScreenPictures::DrawingOf(Frame);
+			TestEqual(TEXT("The battens' faces"), Drawing.Held.Num(), 2 * FlownBattenCount);
+
+			for (const FScreenHeldFace& Held : Drawing.Held)
+			{
+				TestTrue(TEXT("On a batten"), ScreenAtlas::Faces()[Held.Face].Carrier == ECarrier::FlownBatten);
+				TestEqual(TEXT("Its share"), Held.Held, 0.25f);
+			}
+		});
+
+		It(TEXT("draws pictures that are held as they were at their own clock, the show's and the programmer's"), [this]() {
+			FShowFrame Frame = Score::FrameAt(20.0);
+			FScreenUse Use;
+			Use.Layers = {{.Palette = {FLinearColor::White}, .Beats = 4.0}};
+			Use.Panels = {{.Panel = 1}};
+			Use.LaidOn = {1};
+			Frame.ScreenUses = {Use};
+			FShowFrame Held = Frame;
+			Held.HeldPictureClock = Score::FrameAt(20.3).Show.Clock;
+			const FScreenDrawing Running = ScreenPictures::DrawingOf(Frame);
+			const FScreenDrawing Kept = ScreenPictures::DrawingOf(Held);
+			const FScreenDrawing Then = ScreenPictures::DrawingOf(Score::FrameAt(20.3));
+
+			TestEqual(TEXT("The show's"), Kept.Uses[0].Layers[0].Layer.Cycle, Then.Uses[0].Layers[0].Layer.Cycle);
+			TestNotEqual(TEXT("Not where the show stands"), Kept.Uses[0].Layers[0].Layer.Cycle, Running.Uses[0].Layers[0].Layer.Cycle);
+			TestEqual(TEXT("The programmer's"), static_cast<double>(Kept.Uses[1].Layers[0].Layer.Cycle), FMath::Frac(Held.HeldPictureClock->Beat / 4.0), 1e-4);
 		});
 	});
 }

@@ -27,7 +27,7 @@ namespace Perihelion
 		/**
 		 * Gives the colours that follow a removed preset the colour it had last, as their own.
 		 */
-		void Harden(const FPerihelionColorPreset& Removed);
+		void Harden(FHardenedPhasers& Phasers);
 
 		/**
 		 * Whether any channel is held.

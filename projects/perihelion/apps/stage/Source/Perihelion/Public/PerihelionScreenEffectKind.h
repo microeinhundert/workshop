@@ -28,8 +28,9 @@ enum class EPerihelionScreenEffectKind : uint8
 	Warp,
 
 	/**
-	 * Bands `Size` picture units high, 0.01 to 2, that jump aside by up to `Amount` units, 0 to 4, eight times in
-	 * `Beats`. `Seed` deals others.
+	 * Thick slices three times `Size` picture units wide, 0.01 to 2, and thin ones half of it, that lie in the
+	 * direction `Angle`, degrees, -360 to 360, and jump along it by up to `Amount` units, 0 to 4, eight times in
+	 * `Beats`. Red, green and blue come apart along it where a slice jumped. `Seed` deals others.
 	 */
 	Glitch,
 
@@ -70,7 +71,7 @@ enum class EPerihelionScreenEffectKind : uint8
 	Echo,
 
 	/**
-	 * Red, green and blue drawn `Size` picture units apart, 0 to 1, in the direction `Amount`, degrees, -360 to 360.
+	 * Red, green and blue drawn `Size` picture units apart, 0 to 1, in the direction `Angle`, degrees, -360 to 360.
 	 */
 	Split,
 };

@@ -24,14 +24,15 @@ export const EffectReach = Schema.Finite.check(between(0.05, 4)).pipe(Schema.bra
 export const WarpAmount = Schema.Finite.check(between(0, 2)).pipe(Schema.brand('WarpAmount'));
 
 /**
- * How far `glitch` throws a band, picture units, 0 to 4.
+ * How far `glitch` throws a slice at most, picture units, 0 to 4.
  */
 export const GlitchAmount = Schema.Finite.check(between(0, 4)).pipe(Schema.brand('GlitchAmount'));
 
 /**
- * How high the bands of `glitch` are, picture units, 0.01 to 2.
+ * How large the slices of `glitch` are, picture units, 0.01 to 2: the thick ones are three times as wide, the thin ones
+ * half as wide.
  */
-export const BandHeight = Schema.Finite.check(between(0.01, 2)).pipe(Schema.brand('BandHeight'));
+export const SliceSize = Schema.Finite.check(between(0.01, 2)).pipe(Schema.brand('SliceSize'));
 
 /**
  * How far `zoom-pulse` pushes the picture forward, a share of its size, 0 to 4.
@@ -79,9 +80,9 @@ export const WARP_AMOUNT = spanning(WarpAmount, 2);
 export const GLITCH_AMOUNT = spanning(GlitchAmount, 4);
 
 /**
- * The bands of `glitch`.
+ * The slices of `glitch`.
  */
-export const BAND_HEIGHT = spanning(BandHeight, 1.99);
+export const SLICE_SIZE = spanning(SliceSize, 1.99);
 
 /**
  * The strength of `zoom-pulse`.
@@ -89,6 +90,6 @@ export const BAND_HEIGHT = spanning(BandHeight, 1.99);
 export const PULSE_AMOUNT = spanning(PulseAmount, 4);
 
 /**
- * The turn of `hue-shift` and the direction of `split`.
+ * The turn of `hue-shift` and the directions of `glitch` and `split`.
  */
 export const EFFECT_ANGLE = spanning(EffectDegrees, 720);

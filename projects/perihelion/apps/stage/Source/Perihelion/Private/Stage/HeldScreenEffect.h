@@ -51,6 +51,11 @@ namespace Perihelion
 		FHeldNumber Amount;
 
 		/**
+		 * In which direction it works.
+		 */
+		FHeldNumber Angle;
+
+		/**
 		 * How large its forms are.
 		 */
 		FHeldNumber Size;

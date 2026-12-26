@@ -533,6 +533,51 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing lists 5 blades; a head has 4."));
 		});
 
+		It(TEXT("hold a phaser's step to its channel's range where it gives 0 or no value, which is the same"), [this]() {
+			/**
+			 * A channel that runs a phaser or a swing through two steps, the first as given and the second at its
+			 * value.
+			 */
+			const auto Moved = [](const TCHAR* const Channel, const TCHAR* const Phaser, const TCHAR* const First, const double Second) {
+				return FString::Printf(TEXT("\"%s\": {\"%s\": {\"Beats\": 4, \"Steps\": [%s, {\"Value\": %g}]}}"), Channel, Phaser, First, Second);
+			};
+
+			/**
+			 * The parameters that move a channel of head 1, the channel as JSON.
+			 */
+			const auto Head = [](const FString& Channel) {
+				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {%s}}]}}"), *Channel);
+			};
+
+			const TPair<const TCHAR*, double> OfLayer[] = {{TEXT("Contrast"), 1.0}, {TEXT("Count"), 2.0}, {TEXT("Detail"), 2.0}, {TEXT("RepeatAcross"), 2.0}, {TEXT("RepeatUp"), 2.0}, {TEXT("Scale"), 1.0}, {TEXT("Stretch"), 1.0}};
+			const FString Step = TEXT(".Phaser.Steps[0].Value");
+
+			for (const TCHAR* const First : {TEXT("{}"), TEXT("{\"Value\": 0}"), TEXT("{\"Width\": 2}")})
+			{
+				TestRefused(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Phaser"), First, 20.0)), TEXT("Command.Fixtures[0].Parameters.Zoom.Phaser.Steps[0].Value is 0, outside 5 to 55."));
+				TestRefused(TEXT("SetFixtures"), Head(Moved(TEXT("FocusDistance"), TEXT("Phaser"), First, 20.0)), TEXT("Command.Fixtures[0].Parameters.FocusDistance.Phaser.Steps[0].Value is 0, outside 2 to 100."));
+
+				for (const TPair<const TCHAR*, double>& Channel : OfLayer)
+				{
+					const FString Fields = Moved(Channel.Key, TEXT("Phaser"), First, Channel.Value);
+					TestRefusedField(TEXT("SetScreens"), Drawing(Fields), TEXT("Command.Uses[0].Layers[0].") + (Channel.Key + Step));
+					TestRefusedField(TEXT("SetScreenPresets"), FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Star\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", %s}]}]}}"), *Fields),
+						TEXT("Command.Presets[0].Layers[0].") + (Channel.Key + Step));
+				}
+
+				TestRefusedField(TEXT("SetScreens"), Drawing(FString::Printf(TEXT("\"Effects\": [{\"Kind\": \"Posterise\", %s}]"), *Moved(TEXT("Count"), TEXT("Phaser"), First, 4.0))), TEXT("Command.Uses[0].Layers[0].Effects[0].Count") + Step);
+
+				// Nothing stands at 0 of a swing, 0 turns the segments off, and a head may stand at a dimmer of 0.
+				TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Swing"), First, 20.0)));
+				TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Dimmer"), TEXT("Phaser"), First, 1.0)));
+				TestTaken(TEXT("SetScreens"), Drawing(Moved(TEXT("Segments"), TEXT("Phaser"), First, 4.0)));
+				TestTaken(TEXT("SetScreens"), Drawing(Moved(TEXT("Scale"), TEXT("Swing"), First, 1.0)));
+			}
+
+			// Remote Control reads a field's name in any case, so a value under a small letter is given.
+			TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Phaser"), TEXT("{\"value\": 20}"), 30.0)));
+		});
+
 		It(TEXT("take a group's last head by its index and refuse the index past it, naming the group and its size"), [this]() {
 			const UEnum* const Groups = StaticEnum<EPerihelionFixtureGroup>();
 
@@ -729,7 +774,9 @@ void FRemoteControlGuardSpec::Define()
 			};
 
 			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Twirl\", \"Amount\": {\"Values\": [-720]}, \"Size\": {\"Values\": [0.5]}, \"Wet\": {\"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -1}, {\"Value\": 1}]}}}")));
-			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Posterise\", \"Count\": {\"Values\": [4]}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [-360], \"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -720}, {\"Value\": 720}]}}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Split\", \"Angle\": {\"Values\": [360], \"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -720}, {\"Value\": 720}]}}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Invert\"},{\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Posterise\", \"Count\": {\"Values\": [4]}}")));
 
 			const TPair<const TCHAR*, const TCHAR*> Refused[] = {
 				{TEXT("{\"Wet\": {\"Values\": [1]}}"), TEXT("Effects[0]")},
@@ -738,6 +785,10 @@ void FRemoteControlGuardSpec::Define()
 				{TEXT("{\"Kind\": \"Pixelate\", \"Seed\": {\"Seed\": 1}}"), TEXT("Effects[0].Seed")},
 				{TEXT("{\"Kind\": \"Threshold\", \"Beats\": {\"Beats\": 4}}"), TEXT("Effects[0].Beats")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Values\": [2.5]}}"), TEXT("Effects[0].Amount.Values[0]")},
+				{TEXT("{\"Kind\": \"Warp\", \"Angle\": {\"Values\": [90]}}"), TEXT("Effects[0].Angle")},
+				{TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [361]}}"), TEXT("Effects[0].Angle.Values[0]")},
+				{TEXT("{\"Kind\": \"Split\", \"Amount\": {\"Values\": [90]}}"), TEXT("Effects[0].Amount")},
+				{TEXT("{\"Kind\": \"Split\", \"Angle\": {\"Values\": [-361]}}"), TEXT("Effects[0].Angle.Values[0]")},
 				{TEXT("{\"Kind\": \"Echo\", \"Count\": {\"Values\": [9]}}"), TEXT("Effects[0].Count.Values[0]")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Phaser\": {\"Beats\": 4, \"Steps\": [{\"Value\": 0}, {\"Value\": 3}]}}}"), TEXT("Effects[0].Amount.Phaser.Steps[1].Value")},
 				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Swing\": {\"Beats\": 4, \"Steps\": [{\"Value\": -3}, {\"Value\": 0}]}}}"), TEXT("Effects[0].Amount.Swing.Steps[0].Value")},
@@ -750,7 +801,7 @@ void FRemoteControlGuardSpec::Define()
 			}
 		});
 
-		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split and a use's overrides, and name what draws more"), [this]() {
+		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split, its glitch and a use's overrides, and name what draws more"), [this]() {
 			/**
 			 * A layer or an override of a name that echoes so many times, and is split or not, as JSON.
 			 */
@@ -766,8 +817,17 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Full)));
 			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s, %s]"), *Echoing(TEXT("A"), Eight, false), *Echoing(TEXT("B"), Eight, false), *Echoing(TEXT("C"), ToEight, false))));
 			TestRefused(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Full, *Plain)),
-				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where it is split."));
+				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a "
+					 "Glitch."));
 			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Echoing(TEXT("Base"), ToEight, true), *Plain)), TEXT("Command.Uses[0].Layers"));
+
+			// A glitch parts a layer's colours as a split does, and the two together ask for no more than one of them.
+			const FString Torn = TEXT("{\"Name\": \"Torn\", \"Generator\": \"Rings\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}, {\"Kind\": \"Glitch\", \"Wet\": {\"Values\": [0]}}]}");
+			const FString TornAndSplit = TEXT("{\"Name\": \"Both\", \"Generator\": \"Rings\", \"Effects\": [{\"Kind\": \"Split\"}, {\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}, {\"Kind\": \"Glitch\"}, {\"Kind\": \"Glitch\"}]}");
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Torn)));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *TornAndSplit)));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Torn, *Plain)), TEXT("Command.Uses[0].Layers"));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *TornAndSplit, *Plain)), TEXT("Command.Uses[0].Layers"));
 
 			// An override's effects take the place of its layer's, up and down.
 			const FString Bare = TEXT("{\"Name\": \"base\", \"Effects\": [{\"Kind\": \"Invert\"}]}");
@@ -804,7 +864,8 @@ void FRemoteControlGuardSpec::Define()
 			ScreenUses = {Held};
 			TestTaken(TEXT("SetScreenPresets"), Storing(Base));
 			TestRefused(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain),
-				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where it is split."));
+				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a "
+					 "layer, an Echo, a Split or a Glitch."));
 			ScreenUses.Reset();
 			TestTaken(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain));
 			ScreenPresets = {};

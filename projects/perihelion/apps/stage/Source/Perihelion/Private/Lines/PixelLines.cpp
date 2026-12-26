@@ -229,6 +229,54 @@ namespace Perihelion::PixelLines
 
 			return Behind <= Body ? 1.0 : FMath::Square((State.Length - Behind) / (State.Length - Body));
 		}
+
+		/**
+		 * What a tube shows on the mean, where a tube that shows the screens shows a colour of theirs.
+		 */
+		FLinearColor MeanOf(const FPixelTubeState& State, const int32 Tube, const FLinearColor& Picture)
+		{
+			if (State.Source == EPixelLineSource::Plain)
+			{
+				return ColorAt(State, Tube);
+			}
+
+			if (State.Source == EPixelLineSource::Screens)
+			{
+				return Picture * static_cast<float>(State.Level * State.Passed);
+			}
+
+			FLinearColor Sum = FLinearColor::Black;
+
+			for (int32 Read = 0; Read < MeanReads; ++Read)
+			{
+				Sum += ColorAt(State, Tube + (Read + 0.5) / MeanReads);
+			}
+
+			return Sum * (1.0f / MeanReads);
+		}
+
+		/**
+		 * The light of a line's tubes from one place along it up to another in a frame, linear colour, 1 a channel's
+		 * full light of one tube. The lines show the screens' picture as the wall has it, whatever the other panels
+		 * show.
+		 */
+		FLinearColor LightOf(const FShowFrame& Frame, const int32 Line, const int32 First, const int32 End)
+		{
+			const FLinearColor Picture = Frame.Picture.MeanOf(EPerihelionScreenSurfaces::Wall);
+			FLinearColor Sum = FLinearColor::Black;
+
+			for (int32 Tube = First; Tube < End; ++Tube)
+			{
+				const FPixelTubeState& State = Frame.PixelTubes[PlaceIn(Line, Tube)];
+
+				if (State.Level > 0.0 && HasTube(Line, Tube))
+				{
+					Sum += MeanOf(State, Tube, Picture);
+				}
+			}
+
+			return Sum;
+		}
 	}
 
 	bool HasTube(const int32 Line, const int32 Tube)
@@ -339,63 +387,23 @@ namespace Perihelion::PixelLines
 		return FMath::Lerp(State.SecondColor, State.Color, static_cast<float>(Share)) * Level;
 	}
 
-	FLinearColor MeanOf(const FPixelTubeState& State, const int32 Tube, const FLinearColor& Picture)
+	FLinearColor AskedOf(const FShowFrame& Frame, const int32 Line)
 	{
-		if (State.Source == EPixelLineSource::Plain)
-		{
-			return ColorAt(State, Tube);
-		}
-
-		if (State.Source == EPixelLineSource::Screens)
-		{
-			return Picture * static_cast<float>(State.Level * State.Passed);
-		}
-
-		FLinearColor Sum = FLinearColor::Black;
-
-		for (int32 Read = 0; Read < MeanReads; ++Read)
-		{
-			Sum += ColorAt(State, Tube + (Read + 0.5) / MeanReads);
-		}
-
-		return Sum * (1.0f / MeanReads);
+		return LightOf(Frame, Line, 0, PixelTubesPerLine) * (1.0f / static_cast<float>(TubeCount()));
 	}
 
-	FLinearColor AskedOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FLinearColor& Picture)
+	double ShareOf(const FShowFrame& Frame, const int32 Line)
 	{
-		FLinearColor Sum = FLinearColor::Black;
-
-		for (int32 Tube = 0; Tube < PixelTubesPerLine; ++Tube)
-		{
-			const FPixelTubeState& State = Tubes[PlaceIn(Line, Tube)];
-
-			if (State.Level > 0.0 && HasTube(Line, Tube))
-			{
-				Sum += MeanOf(State, Tube, Picture);
-			}
-		}
-
-		return Sum * (1.0f / static_cast<float>(TubeCount()));
-	}
-
-	double ShareOf(const TConstArrayView<FPixelTubeState> Tubes, const int32 Line, const FLinearColor& Picture)
-	{
-		return AskedOf(Tubes, Line, Picture).GetLuminance();
+		return AskedOf(Frame, Line).GetLuminance();
 	}
 
 	FLinearColor FluxOf(const FShowFrame& Frame)
 	{
 		FLinearColor Sum = FLinearColor::Black;
 
-		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+		for (int32 Line = 0; Line < PixelLineCount; ++Line)
 		{
-			const FPixelTubeState& State = Frame.PixelTubes[Place];
-			const int32 Tube = Place % PixelTubesPerLine;
-
-			if (State.Level > 0.0 && HasTube(Place / PixelTubesPerLine, Tube))
-			{
-				Sum += MeanOf(State, Tube, Frame.Picture);
-			}
+			Sum += LightOf(Frame, Line, 0, PixelTubesPerLine);
 		}
 
 		return Sum * static_cast<float>(LumensPerMetre);
@@ -476,18 +484,6 @@ namespace Perihelion::PixelLines
 
 	FLinearColor CandelasOf(const FStretch& Stretch, const FShowFrame& Frame)
 	{
-		FLinearColor Sum = FLinearColor::Black;
-
-		for (int32 Tube = Stretch.First; Tube < Stretch.End; ++Tube)
-		{
-			const FPixelTubeState& State = Frame.PixelTubes[PlaceIn(Stretch.Line, Tube)];
-
-			if (State.Level > 0.0 && HasTube(Stretch.Line, Tube))
-			{
-				Sum += MeanOf(State, Tube, Frame.Picture);
-			}
-		}
-
-		return Sum * static_cast<float>(CandelasPerMetre);
+		return LightOf(Frame, Stretch.Line, Stretch.First, Stretch.End) * static_cast<float>(CandelasPerMetre);
 	}
 }

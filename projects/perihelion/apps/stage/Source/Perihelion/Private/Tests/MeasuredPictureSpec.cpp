@@ -57,11 +57,11 @@ void FMeasuredPictureSpec::Define()
 		FShowFrame Held = Rings;
 		Held.ScreenUses = {{.Layers = {{.Generator = EScreenGenerator::Gradient, .Palette = {FLinearColor::Red}}}, .Panels = {{.Panel = 0}}, .LaidOn = {0}}};
 		FMeasuredPicture Measured;
-		const FLinearColor First = Measured.Of(Rings);
+		const FPanelsLight First = Measured.Of(Rings);
 
 		for (const FShowFrame& Other : {Sunk, Later, Held})
 		{
-			const FLinearColor Between = Measured.Of(Other);
+			const FPanelsLight Between = Measured.Of(Other);
 			TestTrue(TEXT("Another frame's own light"), Between != First);
 			TestTrue(TEXT("The first frame's light again"), Measured.Of(Rings) == First);
 			TestTrue(TEXT("The other's again"), Measured.Of(Other) == Between);

@@ -12,8 +12,9 @@ namespace Perihelion
 		Plain.Beats = Asked.Beats.Get(Plain.Beats);
 		Wet.Hold(FNumberCommand(Asked.Wet), {}, {});
 		Amount.Hold(FNumberCommand(Asked.Amount), {}, {});
+		Angle.Hold(FNumberCommand(Asked.Angle), {}, {});
 		Size.Hold(FNumberCommand(Asked.Size), {}, {});
-		Count.Hold(Asked.Count, MakeShared<FPerihelionCountPhaser>(Asked.Count.Phaser), {});
+		Count.Hold(Asked.Count, MakeShared<const FPerihelionCountPhaser>(Asked.Count.Phaser), {});
 	}
 
 	void FHeldScreenEffect::CarryOnFrom(const FHeldScreenEffect& Before, const double Beat)
@@ -26,7 +27,7 @@ namespace Perihelion
 
 	bool FHeldScreenEffect::IsRunning() const
 	{
-		return Plain.Beats > 0.0 || Wet.IsRunning() || Amount.IsRunning() || Size.IsRunning() || Count.IsRunning();
+		return Plain.Beats > 0.0 || Wet.IsRunning() || Amount.IsRunning() || Angle.IsRunning() || Size.IsRunning() || Count.IsRunning();
 	}
 
 	FScreenEffect FHeldScreenEffect::At(const double Beat) const
@@ -35,6 +36,7 @@ namespace Perihelion
 		FScreenEffect Effect = Plain;
 		Effect.Wet = Wet.Over(Plain.Wet, Beat, CommandRanges::FRange{0.0, 1.0});
 		Effect.Amount = Amount.Over(Plain.Amount, Beat, Fields.Amount);
+		Effect.Angle = Angle.Over(Plain.Angle, Beat, Fields.Angle);
 		Effect.Size = Size.Over(Plain.Size, Beat, Fields.Size);
 		Effect.Count = Count.Over(Plain.Count, Beat);
 		Effect.Phase = 360.0 * Ahead;

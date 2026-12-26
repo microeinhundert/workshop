@@ -58,4 +58,26 @@ namespace Perihelion::ScreenPanels
 
 		return Panels;
 	}
+
+	EPerihelionScreenSurfaces GroupOf(const int32 Face)
+	{
+		static const TArray<EPerihelionScreenSurfaces> Groups = [] {
+			TArray<EPerihelionScreenSurfaces> Made;
+			Made.Init(EPerihelionScreenSurfaces::All, ScreenAtlas::Faces().Num());
+
+			for (const FScreenPanel& Panel : All())
+			{
+				Made[Panel.Front] = Panel.Group;
+
+				if (Panel.Back)
+				{
+					Made[*Panel.Back] = Panel.Group;
+				}
+			}
+
+			return Made;
+		}();
+
+		return Groups[Face];
+	}
 }

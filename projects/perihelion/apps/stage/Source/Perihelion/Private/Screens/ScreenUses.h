@@ -21,20 +21,21 @@ namespace Perihelion::ScreenUses
 	TArray<int32> FacesCovered(TConstArrayView<FScreenUse> Uses);
 
 	/**
-	 * The mean colour of all the LED faces, each by its area, with the show's own pictures in a state on them and over
-	 * those some uses at a beat; linear, 1 for a panel's full white, before the walls' master level. Every face counts
-	 * where it hangs at rest, so that a use that shows what the show does there leaves the colour as it is.
+	 * The light of all the LED faces with the show's own pictures in a state on them and over those some uses at a
+	 * beat, before the walls' master level. Every face counts where it hangs at rest, so that a use that shows what the
+	 * show does there leaves the light as it is.
 	 */
-	FLinearColor MeanOver(const FShowState& State, TConstArrayView<FScreenUse> Uses, double Beat);
+	FPanelsLight LightOver(const FShowState& State, TConstArrayView<FScreenUse> Uses, double Beat);
 
 	/**
-	 * That mean of some uses at a beat, over the show's own pictures as they were when it was made; any thread may ask.
+	 * That light of some uses at a beat, over the show's own pictures as they were when it was made; any thread may
+	 * ask.
 	 */
-	using FMean = TFunction<FLinearColor(TConstArrayView<FScreenUse> Uses, double Beat)>;
+	using FLight = TFunction<FPanelsLight(TConstArrayView<FScreenUse> Uses, double Beat)>;
 
 	/**
 	 * Makes one for many beats, where only some panels, by their places in `ScreenPanels::All()`, change: the others
 	 * keep the light they have with the uses at a beat.
 	 */
-	FMean MeanFrom(const FShowState& State, TConstArrayView<FScreenUse> Uses, double Beat, const TSet<int32>& Changing);
+	FLight LightFrom(const FShowState& State, TConstArrayView<FScreenUse> Uses, double Beat, const TSet<int32>& Changing);
 }

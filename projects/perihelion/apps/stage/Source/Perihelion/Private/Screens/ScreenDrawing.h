@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Screens/ScreenHeldFace.h"
 #include "Screens/ScreenText.h"
 #include "Svg/SvgText.h"
 
@@ -70,8 +71,8 @@ namespace Perihelion
 		TArray<FScreenUseDrawing> Uses;
 
 		/**
-		 * The share of the light that is let through, 0 to 1.
+		 * The faces that are held to a share of their light.
 		 */
-		float Held = 1.0f;
+		TArray<FScreenHeldFace> Held;
 	};
 }

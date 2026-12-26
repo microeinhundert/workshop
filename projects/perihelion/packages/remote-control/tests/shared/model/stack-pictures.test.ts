@@ -28,6 +28,10 @@ const DRAWN = [
     why: 'the later of two echoes is drawn',
   },
   {
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "glitch"}, {"kind": "echo", "count": 8}, {"kind": "split"}, {"kind": "glitch"}]}]}]}',
+    why: 'a split and glitches of one layer part its colours once',
+  },
+  {
     text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}, {"name": "B", "generator": "rings"}], "overrides": [{"name": "a", "effects": [{"kind": "invert"}]}]}]}',
     why: 'an override’s effects take the place of its layer’s, capitals aside',
   },
@@ -43,6 +47,11 @@ const REFUSED = [
     pictures: 25,
     text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": {"values": [8]}, "wet": 0}, {"kind": "split"}]}, {"name": "B", "generator": "rings"}]}]}',
     why: 'an echo that does not show and a count in a list',
+  },
+  {
+    pictures: 25,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "glitch", "wet": 0}, {"kind": "echo", "count": 8}]}, {"name": "B", "generator": "rings"}]}]}',
+    why: 'a glitch, which counts as a split does',
   },
   {
     pictures: 25,

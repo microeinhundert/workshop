@@ -350,6 +350,7 @@ namespace Perihelion::CommandRanges
 			}
 
 			AddNumbers(Table, Path + TEXT(".Effects[].Amount"), -720.0, 720.0);
+			AddNumbers(Table, Path + TEXT(".Effects[].Angle"), -360.0, 360.0);
 			AddNumbers(Table, Path + TEXT(".Effects[].Size"), 0.0, 4.0);
 			AddCounts(Table, Path + TEXT(".Effects[].Count"), 1.0, MostForms);
 			Table.Add(Ranged(Path + TEXT(".Effects[].Seed"), 0.0, HighestSeed));

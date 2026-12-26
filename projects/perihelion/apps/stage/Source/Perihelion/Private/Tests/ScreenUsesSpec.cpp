@@ -83,7 +83,7 @@ static FLinearColor MeanWith(const TArray<Perihelion::FScreenUse>& Uses)
 {
 	const Perihelion::FShowState State = Perihelion::Score::FrameAt(Quiet).Show;
 
-	return Perihelion::ScreenUses::MeanOver(State, Uses, State.Clock.Beat);
+	return Perihelion::ScreenUses::LightOver(State, Uses, State.Clock.Beat).Mean();
 }
 
 /**
@@ -259,13 +259,42 @@ void FScreenUsesSpec::Define()
 			Moving.Layers = {{.Generator = EScreenGenerator::Rings, .Palette = {FLinearColor::White}, .Beats = 2.0}};
 			Moving.Crossing = EScreenCrossing::Dip;
 			Moving.Crossed = 0.2;
-			const ScreenUses::FMean Mean = ScreenUses::MeanFrom(State, {Still, Moving}, 8.0, {FirstOf(EPerihelionScreenSurfaces::Wall), Rail});
+			const ScreenUses::FLight Light = ScreenUses::LightFrom(State, {Still, Moving}, 8.0, {FirstOf(EPerihelionScreenSurfaces::Wall), Rail});
 
 			for (int32 Step = 0; Step < 14; ++Step)
 			{
 				const double Beat = 8.0 + 0.3 * Step;
 				Moving.Crossed = FMath::Min(0.2 + (Beat - 8.0) / 2.0, 1.0);
-				TestTrue(FString::Printf(TEXT("At beat %.1f"), Beat), Mean({Still, Moving}, Beat).Equals(ScreenUses::MeanOver(State, {Still, Moving}, Beat), 1e-5f));
+				const FPanelsLight Ahead = Light({Still, Moving}, Beat);
+				const FPanelsLight Taken = ScreenUses::LightOver(State, {Still, Moving}, Beat);
+
+				for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+				{
+					TestTrue(FString::Printf(TEXT("Group %d at beat %.1f"), Group, Beat), Ahead.Groups[Group].Equals(Taken.Groups[Group], 1e-5f));
+				}
+			}
+		});
+
+		It(TEXT("is each group's own light by its share of the area, which together are the mean of all"), [this]() {
+			const FShowState State = Score::FrameAt(Quiet).Show;
+			const FScreenUse Black = Plain(FLinearColor::Black, Everywhere());
+
+			for (const EPerihelionScreenSurfaces Group : {EPerihelionScreenSurfaces::Wall, EPerihelionScreenSurfaces::Wings, EPerihelionScreenSurfaces::Booth, EPerihelionScreenSurfaces::Rails, EPerihelionScreenSurfaces::Battens})
+			{
+				TArray<int32> Panels;
+
+				for (int32 Panel = 0; Panel < ScreenPanels::Count; ++Panel)
+				{
+					if (ScreenPanels::All()[Panel].Group == Group)
+					{
+						Panels.Add(Panel);
+					}
+				}
+
+				const FPanelsLight Light = ScreenUses::LightOver(State, {Black, Plain(FLinearColor::White, Panels)}, State.Clock.Beat);
+				const FString Name = FString::Printf(TEXT("Group %d: "), static_cast<int32>(Group));
+				TestEqual(Name + TEXT("its own colour"), Light.MeanOf(Group).R, 1.0f, 1e-4f);
+				TestEqual(Name + TEXT("its share is all there is"), Light.Mean().R, Light.Groups[FPanelsLight::PlaceOf(Group)].A, 1e-4f);
 			}
 		});
 

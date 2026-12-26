@@ -4,7 +4,7 @@
 
 namespace Perihelion
 {
-	void FHeldCount::Hold(const FPerihelionCounts& Command, const TSharedPtr<FPerihelionCountPhaser>& Phaser, const FSpreadPlace& Place)
+	void FHeldCount::Hold(const FPerihelionCounts& Command, const TSharedPtr<const FPerihelionCountPhaser>& Phaser, const FSpreadPlace& Place)
 	{
 		if (!Command.Values.IsEmpty())
 		{

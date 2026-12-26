@@ -194,6 +194,16 @@ namespace Perihelion::RemoteControlGuard
 		}
 
 		/**
+		 * The number a numeric field of a struct holds.
+		 */
+		double NumberOf(const FNumericProperty& Field, const void* const Struct)
+		{
+			const void* const Number = Field.ContainerPtrToValuePtr<void>(Struct);
+
+			return Field.IsInteger() ? static_cast<double>(Field.GetSignedIntPropertyValue(Number)) : Field.GetFloatingPointPropertyValue(Number);
+		}
+
+		/**
 		 * Whether a field's value, without the defaults in it, is what the field holds where it is left out: an empty
 		 * list, an empty name, an empty object, or the number or the truth value its struct starts with.
 		 */
@@ -224,9 +234,7 @@ namespace Perihelion::RemoteControlGuard
 						return false;
 					}
 
-					const void* const Number = Numeric->ContainerPtrToValuePtr<void>(Defaults);
-
-					return Value.AsNumber() == (Numeric->IsInteger() ? static_cast<double>(Numeric->GetSignedIntPropertyValue(Number)) : Numeric->GetFloatingPointPropertyValue(Number));
+					return Value.AsNumber() == NumberOf(*Numeric, Defaults);
 				}
 				default:
 					return false;
@@ -259,8 +267,38 @@ namespace Perihelion::RemoteControlGuard
 		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets);
 
 		/**
-		 * Why an object may not stand for a struct: a key that names no field, or a field's value that may not stand
-		 * for it.
+		 * Why the numbers of a struct an object leaves out may not stand as the struct starts them: outside their
+		 * range, as the value of a phaser's step is where its channel does not reach 0. A number the stage takes from
+		 * no one is not asked for.
+		 */
+		TOptional<FRefusal> RefusalOfLeftOut(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern)
+		{
+			const FStructOnScope Defaults(&Struct);
+
+			for (TFieldIterator<FNumericProperty> Field(&Struct); Field; ++Field)
+			{
+				const CommandRanges::FDeclared* const Declared = CommandRanges::Find(Pattern + TEXT(".") + Field->GetName());
+				const CommandRanges::FRange* const Range = Declared ? Declared->Bound.TryGet<CommandRanges::FRange>() : nullptr;
+
+				if (!Range || Object.HasField(Field->GetName()))
+				{
+					continue;
+				}
+
+				const double Number = NumberOf(**Field, Defaults.GetStructMemory());
+
+				if (Number < Range->Lowest || Number > Range->Highest)
+				{
+					return Refused(Path + TEXT(".") + Field->GetName(), FString::Printf(TEXT(" is %.10g, outside %.10g to %.10g."), Number, Range->Lowest, Range->Highest));
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * Why an object may not stand for a struct: a key that names no field, or a field, given or left out, whose
+		 * value may not stand for it.
 		 */
 		TOptional<FRefusal> RefusalOfObject(const UStruct& Struct, const FJsonObject& Object, const FString& Path, const FString& Pattern, const FStoredPresets& Presets)
 		{
@@ -280,7 +318,7 @@ namespace Perihelion::RemoteControlGuard
 				}
 			}
 
-			return {};
+			return RefusalOfLeftOut(Struct, Object, Path, Pattern);
 		}
 
 		/**
@@ -711,7 +749,7 @@ namespace Perihelion::RemoteControlGuard
 			const FString Kind = Kinds->GetNameStringByValue(Value);
 			const FScreenEffectFields& Read = FScreenEffectFields::Of(static_cast<EScreenEffect>(Value));
 
-			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Channels[] = {{TEXT("Amount"), Read.Amount}, {TEXT("Size"), Read.Size}, {TEXT("Count"), Read.Count}};
+			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Channels[] = {{TEXT("Amount"), Read.Amount}, {TEXT("Angle"), Read.Angle}, {TEXT("Size"), Read.Size}, {TEXT("Count"), Read.Count}};
 
 			for (const TPair<const TCHAR*, TOptional<CommandRanges::FRange>>& Channel : Channels)
 			{
@@ -1336,7 +1374,8 @@ namespace Perihelion::RemoteControlGuard
 				return {};
 			}
 
-			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where it is split."), Pictures, *Where, ScreenLimits::MostPictures));
+			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a Glitch."),
+									 Pictures, *Where, ScreenLimits::MostPictures));
 		}
 
 		/**

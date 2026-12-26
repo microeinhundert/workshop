@@ -140,7 +140,7 @@ static double LightOf(const Perihelion::FFixtureState& Head)
  */
 static double LightAt(const Perihelion::FShowFrame& Shown, const int32 Place)
 {
-	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Place - Perihelion::FixtureCount, Shown.Picture);
+	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown, Place - Perihelion::FixtureCount);
 }
 
 /**
@@ -177,7 +177,7 @@ static double RoomOf(const Perihelion::FShowFrame& Shown)
 
 	for (int32 Line = 0; Line < Perihelion::PixelLineCount; ++Line)
 	{
-		Light += Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Line, Shown.Picture);
+		Light += Perihelion::PixelLines::ShareOf(Shown, Line);
 	}
 
 	return Light;
@@ -317,7 +317,7 @@ void FSoftenedFlashesSpec::Define()
 			const double Soft = LargestRise(true);
 
 			TestTrue(FString::Printf(TEXT("%.3f with the flashes"), Flashing), Flashing >= 0.85);
-			TestTrue(FString::Printf(TEXT("%.3f with them softened"), Soft), Soft < FFlickerLimit::Swing);
+			TestTrue(FString::Printf(TEXT("%.3f with them softened"), Soft), Soft < FFlashCount::Swing);
 		});
 
 		It(TEXT("plays everything else as the show that flashes does, and every head but the struck ones at the same light"), [this]() {

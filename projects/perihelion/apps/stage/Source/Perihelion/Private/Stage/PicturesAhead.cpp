@@ -25,7 +25,7 @@ namespace Perihelion
 		return Step >= First && Step - First <= FRoomLights::StepsAhead(Rate);
 	}
 
-	TOptional<FLinearColor> FPicturesAhead::At(const int32 Step, const int32 Last, const std::atomic<bool>& bIsOvertaken)
+	TOptional<FPanelsLight> FPicturesAhead::At(const int32 Step, const int32 Last, const std::atomic<bool>& bIsOvertaken)
 	{
 		const int32 Place = Step - First - 1;
 
@@ -45,7 +45,7 @@ namespace Perihelion
 			// waits for.
 			const int32 StepsAThread = FMath::DivideAndRoundUp(End - Place, MostThreads);
 			ParallelFor(TEXT("PicturesAhead.At"), End - Place, StepsAThread, [this, Place, &bIsOvertaken](const int32 Offset) {
-				TOptional<FLinearColor>& Light = Drawn[Place + Offset];
+				TOptional<FPanelsLight>& Light = Drawn[Place + Offset];
 
 				if (!Light && !bIsOvertaken)
 				{

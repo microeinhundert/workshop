@@ -37,6 +37,12 @@ struct PERIHELION_API FPerihelionScreenEffect
 	FPerihelionNumbers Amount;
 
 	/**
+	 * In which direction it works, degrees, for a kind that has one: 0 is across, 90 is up.
+	 */
+	UPROPERTY()
+	FPerihelionNumbers Angle;
+
+	/**
 	 * How large its forms are, as its kind has it.
 	 */
 	UPROPERTY()

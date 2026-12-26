@@ -169,7 +169,7 @@ namespace Perihelion
 		for (int32 Place = 0; Place < CountCount; ++Place)
 		{
 			const FPerihelionCounts& Count = Asked.*CountChannels[Place].Asked;
-			Counts[Place].Hold(Count, MakeShared<FPerihelionCountPhaser>(Count.Phaser), {});
+			Counts[Place].Hold(Count, MakeShared<const FPerihelionCountPhaser>(Count.Phaser), {});
 		}
 	}
 

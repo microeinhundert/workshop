@@ -170,9 +170,9 @@ namespace Perihelion
 		bool DoPicturesRun(double Beat) const;
 
 		/**
-		 * The mean colour of the LED panels at a beat, as a frame has it; any thread may ask.
+		 * The light of the LED panels at a beat, as a frame has it; any thread may ask.
 		 */
-		using FPictureAt = TFunction<FLinearColor(double Beat)>;
+		using FPictureAt = TFunction<FPanelsLight(double Beat)>;
 
 		/**
 		 * The light of the held pictures as they run on from the beat of a show state, over the show's own as it is

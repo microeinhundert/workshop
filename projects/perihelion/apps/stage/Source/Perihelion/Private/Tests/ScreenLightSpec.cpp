@@ -176,6 +176,41 @@ void FScreenLightSpec::Define()
 		}
 	});
 
+	It(TEXT("lights every panel of a chase by chance at a moment of its own, however many panels there are"), [this]() {
+		FScreenLayer Chase = LayerOf(EScreenGenerator::PanelChase);
+		Chase.First = 1.0;
+		Chase.Second = 0.0;
+		Chase.Width = 0.0;
+		ScreenText::FStageFaceMap Panel = Face();
+
+		for (Panel.PanelCount = 2; Panel.PanelCount <= 39; ++Panel.PanelCount)
+		{
+			for (int32 Turn = 0; Turn < 8; ++Turn)
+			{
+				Chase.Seed = Turn % 3;
+
+				// The first moment of a turn is the last's end as well, and takes whichever panel is left.
+				for (int32 Slot = 1; Slot < Panel.PanelCount; ++Slot)
+				{
+					const double Moment = Chase.Beats * (Turn + static_cast<double>(Slot) / Panel.PanelCount);
+					const TArray<FScreenLayerDrawing> Before = {ScreenMoment::LayerAt(Chase, Moment - 0.001)};
+					const TArray<FScreenLayerDrawing> After = {ScreenMoment::LayerAt(Chase, Moment + 0.001)};
+					int32 Lit = 0;
+
+					for (Panel.Panel = 0; Panel.Panel < Panel.PanelCount; ++Panel.Panel)
+					{
+						Lit += ScreenLight::ColorAt(After, Panel, FVector2D::ZeroVector).R > ScreenLight::ColorAt(Before, Panel, FVector2D::ZeroVector).R + 0.1f ? 1 : 0;
+					}
+
+					if (Lit != 1)
+					{
+						AddError(FString::Printf(TEXT("%d of %d panels light at moment %d of turn %d"), Lit, Panel.PanelCount, Slot, Turn));
+					}
+				}
+			}
+		}
+	});
+
 	It(TEXT("gives one picture for one beat, whatever was asked before it"), [this]() {
 		const TArray<FScreenLayer> Layers = {LayerOf(EScreenGenerator::Smoke), LayerOf(EScreenGenerator::Embers)};
 		const TArray<FLinearColor> First = Picture(Layers, 7.3);
@@ -382,6 +417,32 @@ void FScreenLightSpec::Define()
 		const TArray<FLinearColor> Later = Picture({Layer}, 3.0);
 		Layer.Effects[0].Phase = 180.0;
 		TestTrue(TEXT("half a cycle ahead"), Picture({Layer}, 1.0) == Later);
+	});
+
+	It(TEXT("pulls red and blue apart along the angle of a split, with green where it was"), [this]() {
+		constexpr double Apart = 0.3;
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
+		Layer.Beats = 0.0;
+		const TArray<FScreenLayerDrawing> Whole = {ScreenMoment::LayerAt(Layer, 1.0)};
+
+		for (const double Angle : {0.0, 45.0, 90.0, -135.0})
+		{
+			Layer.Effects = {{.Kind = EScreenEffect::Split, .Wet = 1.0, .Angle = Angle, .Size = Apart}};
+			const TArray<FScreenLayerDrawing> Pulled = {ScreenMoment::LayerAt(Layer, 1.0)};
+			// A unit of the picture is half the face across, which is twice its height.
+			const FVector2D Away = Apart * FVector2D(0.5 * FMath::Cos(FMath::DegreesToRadians(Angle)), FMath::Sin(FMath::DegreesToRadians(Angle)));
+			double Most = 0.0;
+
+			for (int32 Place = 0; Place < Places * Places; ++Place)
+			{
+				const FVector2D Within = WithinAt(Place);
+				const FLinearColor Color = ScreenLight::ColorAt(Pulled, Face(), Within);
+				Most = FMath::Max3(Most, FMath::Abs(static_cast<double>(Color.R) - ScreenLight::ColorAt(Whole, Face(), Within - Away).R), FMath::Abs(static_cast<double>(Color.B) - ScreenLight::ColorAt(Whole, Face(), Within + Away).B));
+				TestEqual(FString::Printf(TEXT("green at place %d at %.0f degrees"), Place, Angle), Color.G, ScreenLight::ColorAt(Whole, Face(), Within).G, 0.0f);
+			}
+
+			TestTrue(FString::Printf(TEXT("at %.0f degrees no place is off by more than %.6f"), Angle, Most), Most < 1e-4);
+		}
 	});
 }
 

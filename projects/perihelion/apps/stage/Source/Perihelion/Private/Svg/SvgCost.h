@@ -70,7 +70,7 @@ namespace Perihelion::SvgCost
 		bool bHasGlow = false;
 
 		/**
-		 * The layer's effects. How often an echo or a split draws the drawing is not counted here.
+		 * The layer's effects. How often an echo, a split or a glitch draws the drawing is not counted here.
 		 */
 		TConstArrayView<FScreenEffect> Effects;
 	};

@@ -22,6 +22,11 @@ namespace Perihelion
 		TOptional<CommandRanges::FRange> Amount;
 
 		/**
+		 * The range of its direction; none where it has none.
+		 */
+		TOptional<CommandRanges::FRange> Angle;
+
+		/**
 		 * The range of its size; none where it has none.
 		 */
 		TOptional<CommandRanges::FRange> Size;

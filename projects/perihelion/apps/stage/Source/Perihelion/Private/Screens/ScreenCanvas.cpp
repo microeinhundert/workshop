@@ -71,7 +71,7 @@ namespace
 	};
 
 	/**
-	 * Holds the atlas to the panels' full white.
+	 * Holds a rectangle of the atlas to a share of the panels' full white.
 	 */
 	class FScreenHoldCS final : public FScreenShader
 	{
@@ -80,6 +80,8 @@ namespace
 
 		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 		SHADER_PARAMETER(float, Held)
+		SHADER_PARAMETER(FIntPoint, First)
+		SHADER_PARAMETER(FIntPoint, End)
 		SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, Atlas)
 		END_SHADER_PARAMETER_STRUCT()
 	};
@@ -167,16 +169,32 @@ namespace
 				DrawUse(GraphBuilder, Family.GetFeatureLevel(), Use, *Atlas);
 			}
 
-			FScreenHoldCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenHoldCS::FParameters>();
-			Parameters->Held = Drawing.Held;
-			Parameters->Atlas = GraphBuilder.CreateUAV(Atlas);
-			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Hold to full white"), TShaderMapRef<FScreenHoldCS>(GetGlobalShaderMap(Family.GetFeatureLevel())), Parameters, FComputeShaderUtils::GetGroupCount(ScreenAtlas::Size, TileTexels));
+			Hold(GraphBuilder, Family.GetFeatureLevel(), FIntRect(FIntPoint::ZeroValue, ScreenAtlas::Size), 1.0f, *Atlas);
+
+			for (const FScreenHeldFace& Held : Drawing.Held)
+			{
+				const ScreenAtlas::FFace& Face = ScreenAtlas::Faces()[Held.Face];
+				Hold(GraphBuilder, Family.GetFeatureLevel(), FIntRect(Face.Corner - ScreenAtlas::Gutter, Face.Corner + Face.Texels + ScreenAtlas::Gutter), Held.Held, *Atlas);
+			}
 
 			FGenerateMips::ExecuteCompute(GraphBuilder, Family.GetFeatureLevel(), Atlas, TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp>::GetRHI());
 			GraphBuilder.UseExternalAccessMode(Atlas, ERHIAccess::SRVMask);
 		}
 
 	private:
+		/**
+		 * Holds the texels of a rectangle of the atlas to the panels' full white and to a share of that light.
+		 */
+		static void Hold(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FIntRect& Texels, const float Share, FRDGTexture& Atlas)
+		{
+			FScreenHoldCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenHoldCS::FParameters>();
+			Parameters->Held = Share;
+			Parameters->First = Texels.Min;
+			Parameters->End = Texels.Max;
+			Parameters->Atlas = GraphBuilder.CreateUAV(&Atlas);
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Hold to %.2f of full white", Share), TShaderMapRef<FScreenHoldCS>(GetGlobalShaderMap(Level)), Parameters, FComputeShaderUtils::GetGroupCount(Texels.Size(), TileTexels));
+		}
+
 		/**
 		 * Draws a use's picture and puts it into the atlas.
 		 */

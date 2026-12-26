@@ -55,6 +55,36 @@ FStageLayer StageLayerAt(FStageScreenLayer Drawn, float Cycles)
 }
 
 /**
+ * How far a glitch throws a place along its direction, picture units: none for most, a little for some and far for a
+ * few. Thick slices lie under thin ones, each with a jump of its own.
+ */
+float StageGlitchJump(float2 Place, FStageEffect Effect)
+{
+	// The slices are dealt anew eight times a cycle.
+	const int Deal = 8 * Effect.Turn + int(8.0 * Effect.Cycle);
+	const float Across = (Place.y * Effect.Direction.x - Place.x * Effect.Direction.y) / max(Effect.Size, 0.01);
+	const int Thick = int(floor(Across / 3.0));
+	const int Thin = int(floor(2.0 * Across));
+	const float ThickWay = 2.0 * StageChance(Thick, Deal, Effect.Seed + 1) - 1.0;
+	const float ThinWay = 2.0 * StageChance(Thin, Deal, Effect.Seed + 3) - 1.0;
+	const float ThickJump = StageChance(Thick, Deal, Effect.Seed) < 0.28 ? ThickWay * (0.25 + 0.75 * ThickWay * ThickWay) : 0.0;
+	const float ThinJump = StageChance(Thin, Deal, Effect.Seed + 2) < 0.14 ? ThinWay * (0.2 + 0.8 * ThinWay * ThinWay * ThinWay * ThinWay) : 0.0;
+	// A thin slice adds a share of the way its thick one left, so both together stay within the amount.
+	return Effect.Amount * (ThickJump + (1.0 - abs(ThickJump)) * ThinJump);
+}
+
+/**
+ * The place a glitch asks for one of a layer's colours in place of another: thrown with its slice, and where that is
+ * thrown a little further for one colour and less far for another. `Side` is the colour's, -1 for red to 1 for blue.
+ */
+float2 StageGlitched(float2 Place, FStageEffect Effect, float Side)
+{
+	const float Jump = StageGlitchJump(Place, Effect);
+	const float Parting = min(0.35 * abs(Jump), 0.06);
+	return Place + (Effect.Wet * (Jump + Side * Parting)) * Effect.Direction;
+}
+
+/**
  * The place an effect asks for in place of another: the same for an effect that moves none.
  */
 float2 StageMoved(float2 Place, FStageEffect Effect)
@@ -79,14 +109,6 @@ float2 StageMoved(float2 Place, FStageEffect Effect)
 		const float Across = StageFractalNoise(Read, 2, Effect.Seed) - 0.5;
 		const float Up = StageFractalNoise(Read, 2, Effect.Seed + 17) - 0.5;
 		Moved = float2(Place.x + Effect.Amount * Across, Place.y + Effect.Amount * Up);
-	}
-	else if (Effect.Kind == StageEffectGlitch)
-	{
-		// The bands are dealt anew eight times a cycle.
-		const int Deal = 8 * Effect.Turn + int(8.0 * Effect.Cycle);
-		const int Band = int(floor(Place.y / max(Effect.Size, 0.01)));
-		const float Jump = StageChance(Band, Deal, Effect.Seed) < 0.3 ? 1.0 : 0.0;
-		Moved = float2(Place.x + Jump * Effect.Amount * (2.0 * StageChance(Band, Deal, Effect.Seed + 1) - 1.0), Place.y);
 	}
 	else if (Effect.Kind == StageEffectZoomPulse)
 	{
@@ -163,8 +185,9 @@ float3 StagePaletteAt(FStageScreenLayer Drawn, float Tone)
 
 /**
  * The point a layer asks its generator for, where the picture has another: moved, turned, sized, folded and repeated.
+ * `Side` is that of the colour it asks for, -1 for red to 1 for blue, and 0 for a layer whose colours stay together.
  */
-FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer Drawn)
+FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer Drawn, float Side)
 {
 	FStagePicturePoint Asked = Point;
 	// The mirrors stand on the picture's own axes, so a leaning layer leans the other way on the other half.
@@ -197,7 +220,16 @@ FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer D
 
 	for (int Index = 0; Index < StageLayerEffects; ++Index)
 	{
-		Place = StageMoved(Place, Drawn.Effects[Index]);
+		const FStageEffect Effect = Drawn.Effects[Index];
+
+		if (Effect.Kind == StageEffectGlitch)
+		{
+			Place = StageGlitched(Place, Effect, Side);
+		}
+		else
+		{
+			Place = StageMoved(Place, Effect);
+		}
 	}
 
 	Asked.Place = Place;
@@ -256,15 +288,14 @@ FStagePicturePoint StageFacePoint(FStageFaceMap Map, float2 Within)
 }
 
 /**
- * A layer's colour at a point of a use's picture, on a face that runs a number of cycles ahead of the others.
+ * What a layer's generator gives at a point it is asked for (`StageLayerPoint`), in the layer's colours and with its
+ * echoes over it, on a face that runs a number of cycles ahead of the others.
  */
-float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+float3 StageLayerAsked(FStagePicturePoint Asked, FStageScreenLayer Drawn, float Phase)
 {
 	int EchoCount = 1;
 	float EchoSpacing = 0.0;
 	float EchoKept = 1.0;
-	int SplitCount = 1;
-	float2 SplitAway = float2(0.0, 0.0);
 
 	for (int Index = 0; Index < StageLayerEffects; ++Index)
 	{
@@ -276,11 +307,6 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 			EchoSpacing = Effect.Size;
 			EchoKept = Effect.Wet * Effect.Amount;
 		}
-		else if (Effect.Kind == StageEffectSplit)
-		{
-			SplitCount = 3;
-			SplitAway = float2(Effect.Wet * Effect.Size * cos(Effect.Amount), Effect.Wet * Effect.Size * sin(Effect.Amount));
-		}
 	}
 
 	float3 Colour = float3(0.0, 0.0, 0.0);
@@ -289,27 +315,112 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 	// colour and the falloff of its brightest.
 	const float Dimmed = Drawn.Blend == StageBlendMultiply || Drawn.Blend == StageBlendMask || Drawn.Blend == StageBlendSubtract ? 1.0 : clamp(Drawn.Level, 0.01, 1.0);
 
-	for (int Ask = 0; Ask < EchoCount * SplitCount; ++Ask)
+	for (int Echo = 0; Echo < EchoCount; ++Echo)
 	{
-		const int Echo = Ask / SplitCount;
-		const int Part = Ask - Echo * SplitCount;
-		FStagePicturePoint Moved = Point;
-
-		if (SplitCount == 3)
-		{
-			Moved.Place = Point.Place + float(Part - 1) * SplitAway;
-		}
-
 		const FStageLayer Layer = StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing);
-		const FStageInk Ink = StageGenerated(Drawn.Generator, StageLayerPoint(Moved, Drawn), Layer);
+		const FStageInk Ink = StageGenerated(Drawn.Generator, Asked, Layer);
 		const float Light = pow(max(Ink.Light, 0.0), Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo)));
 		// Light past full runs to white, as the core of a flame does.
 		const float Full = 1.0 / Dimmed;
 		const float White = 0.5 * max(Light - Full, 0.0);
 		const float3 Tinted = min(Light, Full) * StagePaletteAt(Drawn, Ink.Tone) + float3(White, White, White);
-		Colour.x = SplitCount == 3 && Part != 0 ? Colour.x : max(Colour.x, Tinted.x);
-		Colour.y = SplitCount == 3 && Part != 1 ? Colour.y : max(Colour.y, Tinted.y);
-		Colour.z = SplitCount == 3 && Part != 2 ? Colour.z : max(Colour.z, Tinted.z);
+		Colour = float3(max(Colour.x, Tinted.x), max(Colour.y, Tinted.y), max(Colour.z, Tinted.z));
+	}
+
+	return Colour;
+}
+
+/**
+ * How a layer is asked for its colours: once for all of them, or for red, green and blue each at a place of its own.
+ */
+struct FStageAsks
+{
+	/**
+	 * How many times it is asked, 1 or 3.
+	 */
+	int Count;
+
+	/**
+	 * How far the picture's place for blue is from that for green, and that for green from that for red.
+	 */
+	float2 Apart;
+};
+
+/**
+ * How a layer is asked, by its effects.
+ */
+FStageAsks StageLayerAsks(FStageScreenLayer Drawn)
+{
+	FStageAsks Asks;
+	Asks.Count = 1;
+	Asks.Apart = float2(0.0, 0.0);
+
+	for (int Index = 0; Index < StageLayerEffects; ++Index)
+	{
+		const FStageEffect Effect = Drawn.Effects[Index];
+
+		if (Effect.Kind == StageEffectSplit)
+		{
+			Asks.Count = 3;
+			Asks.Apart = (Effect.Wet * Effect.Size) * Effect.Direction;
+		}
+		else if (Effect.Kind == StageEffectGlitch)
+		{
+			Asks.Count = 3;
+		}
+	}
+
+	return Asks;
+}
+
+/**
+ * The side of the colour that one of the times a layer is asked is for, as `StageLayerPoint` takes it.
+ */
+float StageAskSide(FStageAsks Asks, int Ask)
+{
+	return Asks.Count == 3 ? float(Ask - 1) : 0.0;
+}
+
+/**
+ * The point of the picture that one of those times is at.
+ */
+FStagePicturePoint StageAskPoint(FStagePicturePoint Point, FStageAsks Asks, int Ask)
+{
+	FStagePicturePoint Moved = Point;
+	Moved.Place = Point.Place + StageAskSide(Asks, Ask) * Asks.Apart;
+	return Moved;
+}
+
+/**
+ * A colour with what one of those times gave: the first gives all of it, the second green and blue, the third blue.
+ */
+float3 StageAskTaken(float3 Colour, float3 Given, int Ask)
+{
+	return float3(Ask == 0 ? Given.x : Colour.x, Ask < 2 ? Given.y : Colour.y, Given.z);
+}
+
+/**
+ * A layer's colour at a point of a use's picture, on a face that runs a number of cycles ahead of the others.
+ */
+float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float Phase)
+{
+	const FStageAsks Asks = StageLayerAsks(Drawn);
+	float3 Colour = float3(0.0, 0.0, 0.0);
+	float3 Given = float3(0.0, 0.0, 0.0);
+	float2 Before = float2(0.0, 0.0);
+
+	for (int Ask = 0; Ask < Asks.Count; ++Ask)
+	{
+		const FStagePicturePoint Asked = StageLayerPoint(StageAskPoint(Point, Asks, Ask), Drawn, StageAskSide(Asks, Ask));
+
+		// Where two colours are at one place, what the first was given does for both.
+		if (Ask == 0 || Asked.Place.x != Before.x || Asked.Place.y != Before.y)
+		{
+			Given = StageLayerAsked(Asked, Drawn, Phase);
+			Before = Asked.Place;
+		}
+
+		Colour = StageAskTaken(Colour, Given, Ask);
 	}
 
 	for (int Index = 0; Index < StageLayerEffects; ++Index)

@@ -242,7 +242,6 @@ namespace Perihelion::ScreenMoment
 			switch (Effect.Kind)
 			{
 				case EScreenEffect::Twirl:
-				case EScreenEffect::Split:
 					return FMath::DegreesToRadians(Effect.Amount);
 				case EScreenEffect::HueShift:
 					return Effect.Amount / 360.0;
@@ -255,6 +254,7 @@ namespace Perihelion::ScreenMoment
 				case EScreenEffect::Invert:
 				case EScreenEffect::Strobe:
 				case EScreenEffect::Echo:
+				case EScreenEffect::Split:
 					return Effect.Amount;
 			}
 
@@ -269,9 +269,17 @@ namespace Perihelion::ScreenMoment
 		FStageEffect EffectAt(const FScreenEffect& Effect, const double Beat)
 		{
 			const FRun Run(Beat, Effect.Beats, Effect.Phase / 360.0);
+			const double Angle = FMath::DegreesToRadians(Effect.Angle);
 
-			return {
-				.Kind = NumberOf(Effect.Kind), .Seed = Effect.Seed, .Wet = static_cast<float>(Effect.Wet), .Amount = static_cast<float>(StrengthOf(Effect)), .Size = static_cast<float>(Effect.Size), .Cycle = Run.Cycle, .Turn = Run.Turn, .Count = Effect.Count};
+			return {.Kind = NumberOf(Effect.Kind),
+				.Seed = Effect.Seed,
+				.Wet = static_cast<float>(Effect.Wet),
+				.Amount = static_cast<float>(StrengthOf(Effect)),
+				.Size = static_cast<float>(Effect.Size),
+				.Cycle = Run.Cycle,
+				.Turn = Run.Turn,
+				.Count = Effect.Count,
+				.Direction = float2(FMath::Cos(Angle), FMath::Sin(Angle))};
 		}
 	}
 

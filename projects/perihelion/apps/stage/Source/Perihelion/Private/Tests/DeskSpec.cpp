@@ -990,19 +990,19 @@ void FDeskSpec::DefineScreens()
 		It(TEXT("shows a stored preset over the show's picture and gives the panels back on a release, which leaves the preset stored"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
-			const FLinearColor Before = Desk.Targets().Picture;
+			const FLinearColor Before = Desk.Targets().Picture.Mean();
 			Desk.SetScreenPresets(DarkLook());
 			Desk.SetScreens(OnEveryPanel(TEXT("Dark")));
 
 			TestEqual(TEXT("On the panels"), Desk.Targets().ScreenUses.Num(), 1);
-			TestTrue(TEXT("Their light is the preset's"), Desk.Targets().Picture.IsAlmostBlack());
+			TestTrue(TEXT("Their light is the preset's"), Desk.Targets().Picture.Mean().IsAlmostBlack());
 			TestEqual(TEXT("Told"), Desk.State().Screens.Num(), 1);
 			TestTrue(TEXT("As the programmer's"), Desk.State().ScreensSource == EPerihelionControlSource::Programmer);
 
 			Desk.Release({{EPerihelionChannel::Screens}});
 
 			TestEqual(TEXT("None left"), Desk.Targets().ScreenUses.Num(), 0);
-			TestTrue(TEXT("The show's light"), Desk.Targets().Picture.Equals(Before));
+			TestTrue(TEXT("The show's light"), Desk.Targets().Picture.Mean().Equals(Before));
 			TestEqual(TEXT("Still stored"), Desk.State().ScreenPresets.Num(), 1);
 		});
 
@@ -1020,18 +1020,18 @@ void FDeskSpec::DefineScreens()
 				Use.Layers.Add(AskedFor(Layer));
 			}
 
-			TestTrue(TEXT("The show gives light"), Before.Picture.GetLuminance() > 0.0f);
+			TestTrue(TEXT("The show gives light"), Before.Picture.Mean().GetLuminance() > 0.0f);
 
 			for (const EPerihelionScreenSurfaces Surfaces : {EPerihelionScreenSurfaces::Rails, EPerihelionScreenSurfaces::Wall, EPerihelionScreenSurfaces::All})
 			{
 				Use.Surfaces = Surfaces;
 				Desk.SetScreens({{Use}});
-				TestTrue(FString::Printf(TEXT("Surfaces %d"), static_cast<int32>(Surfaces)), Desk.Frame().Picture.Equals(Before.Picture, 1e-5f));
+				TestTrue(FString::Printf(TEXT("Surfaces %d"), static_cast<int32>(Surfaces)), Desk.Frame().Picture.Mean().Equals(Before.Picture.Mean(), 1e-5f));
 				TestEqual(TEXT("The walls' level"), Desk.Frame().Show.Screens.WallLevel, Screens.WallLevel, 1e-9);
 			}
 
 			Desk.Release({{EPerihelionChannel::Screens}});
-			TestTrue(TEXT("Released"), Desk.Frame().Picture.Equals(Before.Picture, 1e-5f));
+			TestTrue(TEXT("Released"), Desk.Frame().Picture.Mean().Equals(Before.Picture.Mean(), 1e-5f));
 		});
 
 		It(TEXT("leaves a use its layers as its own where its preset is removed"), [this]() {
@@ -1042,7 +1042,7 @@ void FDeskSpec::DefineScreens()
 			Desk.RemoveScreenPresets({{TEXT("dark")}});
 
 			TestEqual(TEXT("None stored"), Desk.State().ScreenPresets.Num(), 0);
-			TestTrue(TEXT("The light stays"), Desk.Targets().Picture.IsAlmostBlack());
+			TestTrue(TEXT("The light stays"), Desk.Targets().Picture.Mean().IsAlmostBlack());
 
 			if (TestEqual(TEXT("The use stays"), Desk.State().Screens.Num(), 1))
 			{
@@ -1190,7 +1190,7 @@ void FDeskSpec::DefineScreens()
 
 			TestTrue(TEXT("On its way"), Running.State().Screens[0].Crossed > 0.1 && Running.State().Screens[0].Crossed < 0.9);
 			TestEqual(TEXT("As far"), Jumping.State().Screens[0].Crossed, Running.State().Screens[0].Crossed, 1e-6);
-			TestTrue(TEXT("The same light"), Jumping.Targets().Picture.Equals(Running.Targets().Picture, 1e-4f));
+			TestTrue(TEXT("The same light"), Jumping.Targets().Picture.Mean().Equals(Running.Targets().Picture.Mean(), 1e-4f));
 		});
 
 		It(TEXT("lights a frozen moment after a change as a desk that never lit it before"), [this]() {

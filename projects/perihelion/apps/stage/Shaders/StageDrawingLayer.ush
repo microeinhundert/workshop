@@ -36,6 +36,26 @@ struct FStageDrawingLight
 };
 
 /**
+ * No light.
+ */
+FStageDrawingLight StageDrawingDark()
+{
+	FStageDrawingLight Light;
+	Light.Colour = float3(0.0, 0.0, 0.0);
+	Light.Cover = float3(0.0, 0.0, 0.0);
+	Light.Glow = float3(0.0, 0.0, 0.0);
+	return Light;
+}
+
+/**
+ * The brighter of two lights, colour by colour.
+ */
+float3 StageDrawingMost(float3 First, float3 Second)
+{
+	return float3(max(First.x, Second.x), max(First.y, Second.y), max(First.z, Second.z));
+}
+
+/**
  * The shorter of two ways, neither longer than a length: of the steps to both neighbours of a texel the one that no
  * jump of an effect or edge of a tile lies on.
  */
@@ -48,12 +68,12 @@ float2 StageDrawingShorter(float2 First, float2 Second, float Most)
 
 /**
  * The point of a drawing a layer asks for, where the picture has another, with how much of the drawing a texel shows
- * there: whatever turns, stretches or bends the layer changes that too.
+ * there: whatever turns, stretches or bends the layer changes that too. `Side` is that of the colour it asks for.
  */
-FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLayer Drawn)
+FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLayer Drawn, float Side)
 {
 	FStageDrawingPoint Asked;
-	const FStagePicturePoint Middle = StageLayerPoint(Point, Drawn);
+	const FStagePicturePoint Middle = StageLayerPoint(Point, Drawn, Side);
 	const float2 Across = float2(Point.Footprint, 0.0);
 	const float2 Up = float2(0.0, Point.Footprint);
 	Asked.Place = Middle.Place;
@@ -83,8 +103,8 @@ FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLay
 	Above.Place = Point.Place + Up;
 	Below.Place = Point.Place - Up;
 	const float Most = 8.0 * Middle.Footprint;
-	Asked.Across = StageDrawingShorter(StageLayerPoint(Right, Drawn).Place - Middle.Place, Middle.Place - StageLayerPoint(Left, Drawn).Place, Most);
-	Asked.Up = StageDrawingShorter(StageLayerPoint(Above, Drawn).Place - Middle.Place, Middle.Place - StageLayerPoint(Below, Drawn).Place, Most);
+	Asked.Across = StageDrawingShorter(StageLayerPoint(Right, Drawn, Side).Place - Middle.Place, Middle.Place - StageLayerPoint(Left, Drawn, Side).Place, Most);
+	Asked.Up = StageDrawingShorter(StageLayerPoint(Above, Drawn, Side).Place - Middle.Place, Middle.Place - StageLayerPoint(Below, Drawn, Side).Place, Most);
 
 	// Where a layer folds, the two ways may come from different sides of the fold and fall together.
 	if (abs(StageDrawingLeft(Asked.Across, Asked.Up)) < 0.1 * length(Asked.Across) * length(Asked.Up))
@@ -159,8 +179,6 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 	int EchoCount = 1;
 	float EchoSpacing = 0.0;
 	float EchoKept = 1.0;
-	int SplitCount = 1;
-	float2 SplitAway = float2(0.0, 0.0);
 
 	for (int Index = 0; Index < StageLayerEffects; ++Index)
 	{
@@ -173,40 +191,38 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 			EchoSpacing = Effect.Size;
 			EchoKept = Effect.Wet * Effect.Amount;
 		}
-		else if (Effect.Kind == StageEffectSplit)
-		{
-			SplitCount = 3;
-			SplitAway = float2(Effect.Wet * Effect.Size * cos(Effect.Amount), Effect.Wet * Effect.Size * sin(Effect.Amount));
-		}
 	}
 
-	FStageDrawingLight Light;
-	Light.Colour = float3(0.0, 0.0, 0.0);
-	Light.Cover = float3(0.0, 0.0, 0.0);
-	Light.Glow = float3(0.0, 0.0, 0.0);
+	const FStageAsks Asks = StageLayerAsks(Drawn);
+	FStageDrawingLight Light = StageDrawingDark();
+	FStageDrawingLight One = StageDrawingDark();
+	FStageDrawingInk Ink = StageDrawingNone();
+	float2 Before = float2(0.0, 0.0);
 
-	for (int Ask = 0; Ask < EchoCount * SplitCount; ++Ask)
+	for (int Index = 0; Index < EchoCount * Asks.Count; ++Index)
 	{
-		const int Echo = Ask / SplitCount;
-		const int Part = Ask - Echo * SplitCount;
-		FStagePicturePoint Moved = Point;
+		const int Echo = Index / Asks.Count;
+		const int Ask = Index - Echo * Asks.Count;
+		const FStageDrawingPoint Asked = StageDrawingPointOf(StageAskPoint(Point, Asks, Ask), StageDrawingEchoed(Drawn, Echo), StageAskSide(Asks, Ask));
 
-		if (SplitCount == 3)
+		// Where two colours are at one place, what the first was given does for both.
+		if (Ask == 0 || Asked.Place.x != Before.x || Asked.Place.y != Before.y)
 		{
-			Moved.Place = Point.Place + float(Part - 1) * SplitAway;
+			Ink = StageDrawingAt(Drawn, Asked, StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing).Cycle);
+			Before = Asked.Place;
 		}
 
-		const FStageLayer Layer = StageLayerAt(Drawn, Phase - float(Echo) * EchoSpacing);
-		const FStageDrawingInk Ink = StageDrawingAt(Drawn, StageDrawingPointOf(Moved, StageDrawingEchoed(Drawn, Echo)), Layer.Cycle);
-		const float Kept = Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo));
-		const float3 Colour = Kept * StageDrawingContrasted(Ink.Colour, Drawn.Contrast);
-		const float3 Glow = Kept * StageDrawingContrasted(Ink.Glow, Drawn.Contrast);
-		const bool bHasRed = SplitCount == 1 || Part == 0;
-		const bool bHasGreen = SplitCount == 1 || Part == 1;
-		const bool bHasBlue = SplitCount == 1 || Part == 2;
-		Light.Colour = float3(max(Light.Colour.x, bHasRed ? Colour.x : 0.0), max(Light.Colour.y, bHasGreen ? Colour.y : 0.0), max(Light.Colour.z, bHasBlue ? Colour.z : 0.0));
-		Light.Cover = float3(max(Light.Cover.x, bHasRed ? Kept * Ink.Cover : 0.0), max(Light.Cover.y, bHasGreen ? Kept * Ink.Cover : 0.0), max(Light.Cover.z, bHasBlue ? Kept * Ink.Cover : 0.0));
-		Light.Glow = float3(max(Light.Glow.x, bHasRed ? Glow.x : 0.0), max(Light.Glow.y, bHasGreen ? Glow.y : 0.0), max(Light.Glow.z, bHasBlue ? Glow.z : 0.0));
+		One.Colour = StageAskTaken(One.Colour, StageDrawingContrasted(Ink.Colour, Drawn.Contrast), Ask);
+		One.Cover = StageAskTaken(One.Cover, float3(Ink.Cover, Ink.Cover, Ink.Cover), Ask);
+		One.Glow = StageAskTaken(One.Glow, StageDrawingContrasted(Ink.Glow, Drawn.Contrast), Ask);
+
+		if (Ask == Asks.Count - 1)
+		{
+			const float Kept = Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo));
+			Light.Colour = StageDrawingMost(Light.Colour, Kept * One.Colour);
+			Light.Cover = StageDrawingMost(Light.Cover, Kept * One.Cover);
+			Light.Glow = StageDrawingMost(Light.Glow, Kept * One.Glow);
+		}
 	}
 
 	for (int Index = 0; Index < StageLayerEffects; ++Index)

@@ -10,9 +10,10 @@ namespace Perihelion
 {
 	/**
 	 * Every light that can flash a large part of the picture, as the desk plays it: the heads through their shutters,
-	 * the strobe field, the pixel lines and the screens, all behind the one limit on flicker (`FFlickerLimit`). The
-	 * desk plays it step by step, and a frame shows the most each light gave in the steps since the frame before, so no
-	 * flash falls between two frames however short it is.
+	 * the strobe field, the pixel lines and the screens, all behind the one limit on flicker (`FFlickerLimit`), which
+	 * counts each group of LED panels for itself as well, by its share of their area. The desk plays it step by step,
+	 * and a frame shows the most each light gave in the steps since the frame before, so no flash falls between two
+	 * frames however short it is.
 	 */
 	class FRoomLights
 	{
@@ -36,9 +37,11 @@ namespace Perihelion
 		/**
 		 * Writes what the room shows into a frame: how much of its flash every head and strobe shows, the strobes as
 		 * they were asked for at the last step, or were last lit where a softened glow outlasts what asked for it, and
-		 * the pixel lines' and the screens' level as the limit lets it pass.
+		 * the pixel lines' and the screens' level as the limit lets it pass. The lines and the screens show the
+		 * frame's own moment, but as they were at the last step, whose frame that is, where a flash falls between the
+		 * two: so the limit has seen every flash that is drawn, however many frames there are to a step.
 		 */
-		void Show(FShowFrame& Frame) const;
+		void Show(FShowFrame& Frame, const FShowFrame& Step) const;
 
 		/**
 		 * Whether what the room shows changed with the last frame started.
@@ -56,7 +59,7 @@ namespace Perihelion
 		int32 HeldBack() const;
 
 		/**
-		 * Whether the limit lets less of the screens' light pass than the last step asked for.
+		 * Whether the limit lets less of the light of any group of LED panels pass than the last step asked for.
 		 */
 		bool AreScreensHeldBack() const;
 
@@ -78,9 +81,9 @@ namespace Perihelion
 
 	private:
 		/**
-		 * The room's lights: the heads, the strobes, the pixel lines and the screens as one, in that order.
+		 * The room's lights: the heads, the strobes, the pixel lines and the groups of LED panels, in that order.
 		 */
-		static constexpr int32 LightCount = FixtureCount + StrobeCount + PixelLineCount + 1;
+		static constexpr int32 LightCount = FixtureCount + StrobeCount + PixelLineCount + PanelGroupCount;
 
 		/**
 		 * The place of the first pixel line's light among them.
@@ -88,9 +91,9 @@ namespace Perihelion
 		static constexpr int32 FirstLine = FixtureCount + StrobeCount;
 
 		/**
-		 * The place of the screens' light among them.
+		 * The place of the first group of LED panels among them.
 		 */
-		static constexpr int32 Screens = LightCount - 1;
+		static constexpr int32 FirstGroup = LightCount - PanelGroupCount;
 
 		/**
 		 * What a step asks of the room's lights.
@@ -126,7 +129,7 @@ namespace Perihelion
 			/**
 			 * Every light that can flash or strike: all but the screens.
 			 */
-			TStaticArray<FSoftenedLight, Screens> Lights;
+			TStaticArray<FSoftenedLight, FirstGroup> Lights;
 
 			/**
 			 * What each strobe gave at the full of its flash when it was last lit, in the limit's shares.
@@ -144,6 +147,11 @@ namespace Perihelion
 		 * over a span up to that.
 		 */
 		static void Ask(const FShowFrame& Frame, double DeviceSeconds, double Span, FAsked& Asked);
+
+		/**
+		 * Writes into a frame what each of its lines and groups of LED panels shows of what it asks for.
+		 */
+		static void ShowPictures(const TStaticArray<double, LightCount>& Passed, FShowFrame& Frame);
 
 		/**
 		 * The softened lights; none where the flashes flash.

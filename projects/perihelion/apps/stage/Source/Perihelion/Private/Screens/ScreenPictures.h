@@ -17,10 +17,10 @@ namespace Perihelion::ScreenPictures
 	FScreenDrawing DrawingOf(const FShowFrame& Frame);
 
 	/**
-	 * The show's own pictures in a state, on no face yet: the act's and, once the next act crosses in, that one's over
-	 * it.
+	 * The show's own pictures with the screens in a state at a moment, on no face yet: the act's and, once the next act
+	 * crosses in, that one's over it.
 	 */
-	TArray<FScreenUseDrawing> PicturesOf(const FShowState& State);
+	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock);
 
 	/**
 	 * An act's look as it is with the screens in a state, the lowest layer first. The level it is dimmed to, 0 to 1,

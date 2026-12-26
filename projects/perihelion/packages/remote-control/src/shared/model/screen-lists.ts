@@ -27,7 +27,7 @@ export const MOST_EFFECTS = 4;
 export const MOST_OVERRIDES = 16;
 
 /**
- * The most pictures the layers of a picture draw at a point, their echoes and splits counted.
+ * The most pictures the layers of a picture draw at a point, their echoes, splits and glitches counted.
  */
 export const MOST_PICTURES = 24;
 
