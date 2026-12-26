@@ -88,7 +88,7 @@ void Call(const TCHAR* const Name, const FString& Parameters)
 {
 	UFunction* const Function = Stage->FindFunctionChecked(Name);
 	FStructOnScope Given(Function);
-	TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Parameters), Parameters.Len() * static_cast<int32>(sizeof(TCHAR)));
+	const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Parameters), Parameters.Len() * static_cast<int32>(sizeof(TCHAR)));
 	FMemoryReader Reader(Bytes);
 	FJsonStructDeserializerBackend Backend(Reader);
 	TestTrue(FString::Printf(TEXT("%s reads its command"), Name), FStructDeserializer::Deserialize(Given.GetStructMemory(), *Function, Backend));

@@ -128,7 +128,8 @@ namespace Perihelion
 			// one's, and it strikes as hard.
 			const FLinearColor Light = PixelLines::AskedOf(Frame, Line);
 			const double Level = Light.GetLuminance();
-			const double Brightest = Light.GetMax();
+			// Not `GetMax`, which counts the opacity too: a dim colour's light would then be its own full.
+			const double Brightest = FMath::Max3(Light.R, Light.G, Light.B);
 			Take(FirstLine + Line, Level, (Level > 0.0 ? Level / Brightest : 1.0) / PixelLineCount, 1.0, {});
 		}
 

@@ -256,7 +256,7 @@ void FScreenLightSpec::Define()
 
 		for (int32 Index = 0; Index < ScreenText::StageGeneratorCount; ++Index)
 		{
-			FRandomStream Masks(Index);
+			const FRandomStream Masks(Index);
 
 			for (int32 Case = 0; Case < 2 * EndBits + Mixed; ++Case)
 			{
