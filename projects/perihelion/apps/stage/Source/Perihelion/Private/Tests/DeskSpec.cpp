@@ -216,6 +216,32 @@ namespace
 	}
 
 	/**
+	 * Has a desk hold a picture on every second LED panel that swells once in two beats, from a colour preset named
+	 * House to the palette's key.
+	 */
+	void ShowHouse(Perihelion::FDesk& Desk)
+	{
+		FPerihelionScreens Command = Flashing(2.0);
+		FPerihelionScreenUse& Use = Command.Uses[0];
+		Use.Selection.Every = 2;
+		Use.Layers[0].Palette = {FPerihelionColor::Following(TEXT("House")), FPerihelionColor::Following(TEXT("Key"))};
+		Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.25f, 0.5f)));
+		Desk.SetScreens(Command);
+	}
+
+	/**
+	 * Whether two desks show the same light, to the bit: the panels', the exposures that ride on it, the heads' and
+	 * what the limit on flicker left out.
+	 */
+	bool IsLitAlike(const Perihelion::FDesk& Left, const Perihelion::FDesk& Right)
+	{
+		const Perihelion::FShowFrame One = Left.Frame();
+		const Perihelion::FShowFrame Other = Right.Frame();
+
+		return One.Picture == Other.Picture && One.OpenStops == Other.OpenStops && One.Fixtures == Other.Fixtures && Left.State().FlashesHeldBack == Right.State().FlashesHeldBack && Left.State().bAreScreensHeldBack == Right.State().bAreScreensHeldBack;
+	}
+
+	/**
 	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
 	 */
 	constexpr double Moment = 16.25;
@@ -1008,6 +1034,16 @@ void FDeskSpec::Define()
 			TestTrue(TEXT("Playing on"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
 			Desk.Release({{EPerihelionChannel::Screens}});
 			TestTrue(TEXT("The show's own"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+
+			// The picture comes in with the next phrase, at beat 48, further on than one look reaches.
+			FPerihelionScreens Later = Flashing(0.25);
+			Later.Uses[0].Crossing.Start = EPerihelionScreenCrossingStart::Phrase;
+			Desk.SetScreens(Later);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Not yet in"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+			Desk.SetTransport(PlayingAt(Moment + 8.0));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("In, after a jump"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
 		});
 
 		It(TEXT("warns of a picture that flashes too fast, holds its light back and says so"), [this]() {
@@ -1061,6 +1097,53 @@ void FDeskSpec::Define()
 			TestTrue(TEXT("On its way"), Running.State().Screens[0].Crossed > 0.1 && Running.State().Screens[0].Crossed < 0.9);
 			TestEqual(TEXT("As far"), Jumping.State().Screens[0].Crossed, Running.State().Screens[0].Crossed, 1e-6);
 			TestTrue(TEXT("The same light"), Jumping.Targets().Picture.Equals(Running.Targets().Picture, 1e-4f));
+		});
+
+		It(TEXT("lights a frozen moment after a change as a desk that never lit it before"), [this]() {
+			/**
+			 * Tests it for one change, by its name.
+			 */
+			const auto TestAfter = [this](const FString& Name, const TFunctionRef<void(FDesk&)> Change) {
+				FDesk Lit;
+				FDesk New;
+
+				for (FDesk* const Desk : {&Lit, &New})
+				{
+					Desk->SetTransport(HeldAt(Moment));
+					ShowHouse(*Desk);
+				}
+
+				Lit.Freeze();
+				const FShowFrame Before = Lit.Frame();
+				Change(Lit);
+				Lit.Freeze();
+				Change(New);
+				New.Freeze();
+
+				TestTrue(TEXT("After ") + Name, IsLitAlike(Lit, New));
+				TestTrue(TEXT("Changed by ") + Name, Lit.Frame().Picture != Before.Picture || Lit.Frame().Fixtures != Before.Fixtures);
+			};
+
+			TestAfter(TEXT("another moment"), [](FDesk& Desk) {
+				Desk.SetTransport(HeldAt(Moment + 0.7));
+			});
+			TestAfter(TEXT("another colour of a preset"), [](FDesk& Desk) {
+				Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Blue));
+			});
+			TestAfter(TEXT("another key"), [](FDesk& Desk) {
+				FPerihelionShowParameters Show;
+				Show.Palette.Primary = FPerihelionColor::Hard(FLinearColor::Red);
+				Desk.SetShow(Show);
+			});
+			TestAfter(TEXT("other colours of the show's own picture"), [](FDesk& Desk) {
+				FPerihelionShowParameters Show;
+				Show.Screens.Primary = FPerihelionColor::Hard(FLinearColor::Green);
+				Show.Screens.Secondary = FPerihelionColor::Hard(FLinearColor::Green);
+				Desk.SetShow(Show);
+			});
+			TestAfter(TEXT("a light, and the pictures as they were"), [](FDesk& Desk) {
+				Desk.SetFixtures({{FixtureById(1, Dimmed(1.0))}});
+			});
 		});
 	});
 

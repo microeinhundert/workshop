@@ -166,6 +166,11 @@ namespace Perihelion
 		 * The act (32 beats), 0 to 5.
 		 */
 		int32 Act = 0;
+
+		/**
+		 * Whether the clocks stand the same.
+		 */
+		bool operator==(const FShowClock& Other) const = default;
 	};
 
 	/**

@@ -351,7 +351,7 @@ namespace Perihelion
 		return Frame;
 	}
 
-	void FProgrammer::LayHeadsAndScreens(FShowFrame& Frame) const
+	void FProgrammer::LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const
 	{
 		const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
 
@@ -363,15 +363,7 @@ namespace Perihelion
 		if (Screens.IsHeld())
 		{
 			Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
-			FPictures Pictures{.Show = Frame.Show.Screens, .Beat = Now.Beat, .Uses = Frame.ScreenUses};
-
-			if (!MeasuredLight || Pictures != Measured)
-			{
-				Measured = MoveTemp(Pictures);
-				MeasuredLight = ScreenUses::MeanOver(Frame.Show, Frame.ScreenUses, Now.Beat);
-			}
-
-			Frame.Picture = *MeasuredLight;
+			Frame.Picture = Measured.Of(Frame);
 		}
 	}
 

@@ -24,6 +24,7 @@
 #include "ShowFrame.h"
 #include "Stage/ConfettiMemory.h"
 #include "Stage/FlashForecaster.h"
+#include "Stage/MeasuredPicture.h"
 #include "Stage/PicturesAhead.h"
 #include "Stage/Programmer.h"
 #include "Stage/RoomLights.h"
@@ -267,9 +268,16 @@ namespace Perihelion
 		void TargetAt(double Seconds, double DeviceSeconds);
 
 		/**
-		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
+		 * Takes the same from a frame of what playback and the programmer ask.
 		 */
-		FShowFrame AskedAt(double Seconds, double DeviceSeconds) const;
+		void Target(FShowFrame&& Frame);
+
+		/**
+		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
+		 * It writes nothing but `Picture`, the light of the held pictures the caller keeps, so several threads may ask
+		 * for frames at once, each with its own.
+		 */
+		FShowFrame AskedAt(double Seconds, double DeviceSeconds, FMeasuredPicture& Picture) const;
 
 		/**
 		 * The same with the heads and the screens as playback has them.
@@ -363,6 +371,17 @@ namespace Perihelion
 		 * The frame those targets are of; allocated once.
 		 */
 		TUniquePtr<FShowFrame> Asked;
+
+		/**
+		 * The light of the held pictures at the transport's moment, which every frame of a show that stands asks for.
+		 */
+		mutable FMeasuredPicture Measured;
+
+		/**
+		 * The light of the held pictures at each step of the last run-up (`PreRoll`): a command to a frozen stage runs
+		 * up to the same moment again, and mostly leaves the pictures as they are.
+		 */
+		TArray<FMeasuredPicture> RunUpPictures;
 
 		/**
 		 * Every light that can flash the room, behind the limit on flicker.

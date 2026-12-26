@@ -1,6 +1,9 @@
 #include "Stage/Desk.h"
 
+#include "Async/ParallelFor.h"
+
 #include "Stage/LookAhead.h"
+#include "Stage/MeasuredPicture.h"
 #include "Stage/ShowSteps.h"
 
 namespace Perihelion
@@ -342,7 +345,7 @@ namespace Perihelion
 
 	FShowFrame FDesk::Targets() const
 	{
-		return AskedAt(Transport.Seconds, Heads.ClockAt(SinceStep));
+		return AskedAt(Transport.Seconds, Heads.ClockAt(SinceStep), Measured);
 	}
 
 	FShowFrame FDesk::Frame() const
@@ -425,10 +428,10 @@ namespace Perihelion
 		return Programmer.StateAt(Seconds, Transport.Rate);
 	}
 
-	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds) const
+	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds, FMeasuredPicture& Picture) const
 	{
 		FShowFrame Frame = UnderHeadsAt(Seconds, DeviceSeconds);
-		Programmer.LayHeadsAndScreens(Frame);
+		Programmer.LayHeadsAndScreens(Frame, Picture);
 
 		return Frame;
 	}
@@ -440,7 +443,12 @@ namespace Perihelion
 
 	void FDesk::TargetAt(const double Seconds, const double DeviceSeconds)
 	{
-		*Asked = AskedAt(Seconds, DeviceSeconds);
+		Target(AskedAt(Seconds, DeviceSeconds, Measured));
+	}
+
+	void FDesk::Target(FShowFrame&& Frame)
+	{
+		*Asked = MoveTemp(Frame);
 		HoistHeights = FHoistMechanics::HeightsOf(*Asked);
 		ExposuresAsked = FExposureRides::AskedOf(*Asked, WorkingLight);
 
@@ -465,6 +473,7 @@ namespace Perihelion
 			.Programmer = Programmer,
 			.Lights = Lights,
 			.Under = UnderHeadsAt(Transport.Seconds, DeviceSeconds),
+			.Measured = Measured,
 			.Step = {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = bIsShowMoving ? Transport.Rate : 1.0},
 			.Seconds = Transport.Seconds,
 			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
@@ -534,7 +543,7 @@ namespace Perihelion
 		using EffectDevices::FDeviceFirings;
 		using EffectDevices::ShotCount;
 
-		const FEffectDevicesState Taken = Targets().Show.Effects.Devices;
+		const FEffectDevicesState Taken = ShowStateAt(Transport.Seconds).Effects.Devices;
 		const double Now = Heads.ClockAt(SinceStep);
 		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
 		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
@@ -677,7 +686,16 @@ namespace Perihelion
 			Lights.OnClockSet();
 		}
 
-		TargetAt(Wrapped(MomentOf(First)), MomentOf(First));
+		// Each moment's frame hangs on no other, so they are made side by side before the run takes them in turn.
+		TArray<FShowFrame> Run;
+		Run.SetNum(Last - First + 1);
+		RunUpPictures.SetNum(Run.Num());
+		ParallelFor(Run.Num(), [this, &Run, First](const int32 Step) {
+			const double Moment = MomentOf(First + Step);
+			Run[Step] = AskedAt(Wrapped(Moment), Moment, RunUpPictures[Step]);
+		});
+
+		Target(MoveTemp(Run[0]));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
 		Heads.Settle(HeadTargets, MomentOf(First));
 		Exposures.Settle(ExposuresAsked);
@@ -688,7 +706,7 @@ namespace Perihelion
 			HeightsBefore = HoistHeights;
 			Heads.Run(HeadTargets);
 			Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
-			TargetAt(Wrapped(MomentOf(Step)), MomentOf(Step));
+			Target(MoveTemp(Run[Step - First]));
 
 			if (bIsFrozen)
 			{

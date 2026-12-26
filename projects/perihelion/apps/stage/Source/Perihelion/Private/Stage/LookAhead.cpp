@@ -7,7 +7,8 @@ namespace Perihelion
 	bool FLookAhead::WouldHoldBack(const std::atomic<bool>& bIsOvertaken) const
 	{
 		FShowFrame Now = Under;
-		Programmer.LayHeadsAndScreens(Now);
+		FMeasuredPicture Picture = Measured;
+		Programmer.LayHeadsAndScreens(Now, Picture);
 
 		const bool bDoHeadsRun = Rate > 0.0 && Programmer.DoesLightRun();
 		FRoomLights::FRunOn RunOn;

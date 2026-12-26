@@ -2,6 +2,7 @@
 
 #include <atomic>
 
+#include "Stage/MeasuredPicture.h"
 #include "Stage/PicturesAhead.h"
 #include "Stage/Programmer.h"
 #include "Stage/RoomLights.h"
@@ -28,6 +29,11 @@ namespace Perihelion
 		 * The rig's frame at the moment, with the heads and the screens as playback has them.
 		 */
 		FShowFrame Under;
+
+		/**
+		 * The light of the held pictures as the desk measured it last.
+		 */
+		FMeasuredPicture Measured;
 
 		/**
 		 * The step of the devices' clock it looks from.

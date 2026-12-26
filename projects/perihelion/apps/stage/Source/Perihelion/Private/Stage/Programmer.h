@@ -20,6 +20,7 @@
 #include "Stage/HeldHead.h"
 #include "Stage/HeldLaser.h"
 #include "Stage/HeldScreens.h"
+#include "Stage/MeasuredPicture.h"
 #include "Stage/ScreenPresets.h"
 
 namespace Perihelion
@@ -147,9 +148,10 @@ namespace Perihelion
 		FShowFrame FrameUnderHeads(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
 
 		/**
-		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave.
+		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave. The pictures' light is the
+		 * caller's to keep: several threads may lay frames at once, each with a `Measured` of its own.
 		 */
-		void LayHeadsAndScreens(FShowFrame& Frame) const;
+		void LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const;
 
 		/**
 		 * Whether a held head's light moves with the show's beat, as a phaser on its dimmer has it.
@@ -179,46 +181,9 @@ namespace Perihelion
 
 	private:
 		/**
-		 * What the light of the LED panels follows from in a frame: the show's own pictures at a beat, and the uses.
-		 */
-		struct FPictures
-		{
-			/**
-			 * What the show has the panels show.
-			 */
-			FScreenState Show;
-
-			/**
-			 * The show's beat.
-			 */
-			double Beat = 0.0;
-
-			/**
-			 * The uses over it.
-			 */
-			TArray<FScreenUse> Uses;
-
-			/**
-			 * Whether two give the same light.
-			 */
-			bool operator==(const FPictures& Other) const = default;
-		};
-
-		/**
 		 * The held pictures at a beat, in the colours of a show state.
 		 */
 		TArray<FScreenUse> ScreensAt(const FShowState& State, double Beat) const;
-
-		/**
-		 * The pictures whose light was measured last. A show that stands asks for the same again and again, and a
-		 * measurement costs as much as the rest of a frame; one thread at a time reads and writes a programmer's.
-		 */
-		mutable FPictures Measured;
-
-		/**
-		 * Their light; empty where none was measured.
-		 */
-		mutable TOptional<FLinearColor> MeasuredLight;
 
 		/**
 		 * The colour presets, which belong to no channel and outlive a release.
