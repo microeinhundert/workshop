@@ -172,6 +172,103 @@ static Perihelion::FScreenLayer With(Perihelion::FScreenLayer Layer, Perihelion:
 	return Layer;
 }
 
+/**
+ * A generator's picture with hard edges, white on black, that stands still, changes across and up and ends on the face.
+ */
+static Perihelion::FScreenLayer Shape()
+{
+	Perihelion::FScreenLayer Layer{.Generator = Perihelion::EScreenGenerator::Polygon, .Palette = {FLinearColor::White}, .Beats = 0.0, .Count = 2, .Detail = 5, .Width = 0.8, .Softness = 0.0, .Glow = 0.0};
+	Layer.Contrast = 0.1;
+
+	return Layer;
+}
+
+/**
+ * A drawing of a picture: every run of lit texels in a row is a rectangle of it.
+ */
+Perihelion::FScreenLayer TracedFrom(const TConstArrayView<FLinearColor> Picture)
+{
+	FString Path;
+
+	for (int32 Down = 0; Down < Texels; ++Down)
+	{
+		int32 Start = -1;
+
+		for (int32 Across = 0; Across <= Texels; ++Across)
+		{
+			const bool bIsLit = Across < Texels && At(Picture, Across, Down).G > 0.5f;
+
+			if (bIsLit && Start < 0)
+			{
+				Start = Across;
+			}
+			else if (!bIsLit && Start >= 0)
+			{
+				Path += FString::Printf(TEXT("M%d %dH%dV%dH%dz"), Start, Down, Across, Down + 1, Start);
+				Start = -1;
+			}
+		}
+	}
+
+	return LayerOf(FString::Printf(TEXT("<path fill=\"#fff\" d=\"%s\"/>"), *Path));
+}
+
+/**
+ * Whether every texel round one is lit in a channel as that one is, so that no edge runs near it.
+ */
+static bool IsEvenRound(const TConstArrayView<FLinearColor> Picture, const int32 Across, const int32 Down, const int32 Channel)
+{
+	const bool bIsLit = At(Picture, Across, Down).Component(Channel) > 0.5f;
+
+	for (int32 Near = 0; Near < 9; ++Near)
+	{
+		const int32 Row = Near / 3;
+
+		if ((At(Picture, Across + Near % 3 - 1, Down + Row - 1).Component(Channel) > 0.5f) != bIsLit)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Fails where an effect moves a drawing elsewhere than it moves the generator's picture the drawing was traced from.
+ */
+void TestMovesAlike(const Perihelion::FScreenEffect& Effect)
+{
+	const Perihelion::FScreenLayer Generator = Shape();
+	const TArray<FLinearColor> Plain = PictureOf(Generator);
+	const Perihelion::FScreenLayer Drawing = TracedFrom(Plain);
+	const TArray<FLinearColor> Expected = PictureOf(With(Generator, Effect));
+	const TArray<FLinearColor> Picture = PictureOf(With(Drawing, Effect));
+	int32 Moved = 0;
+	int32 Held = 0;
+	int32 Wrong = 0;
+
+	for (int32 Place = 0; Place < 3 * Texels * Texels; ++Place)
+	{
+		const int32 Channel = Place % 3;
+		const int32 Across = Place / 3 % Texels;
+		const int32 Down = Place / 3 / Texels;
+
+		if (FMath::Min(Across, Down) < 1 || FMath::Max(Across, Down) > Texels - 2 || !IsEvenRound(Expected, Across, Down, Channel))
+		{
+			continue;
+		}
+
+		const bool bIsLit = At(Expected, Across, Down).Component(Channel) > 0.5f;
+		const float Light = At(Picture, Across, Down).Component(Channel);
+		++Held;
+		Moved += bIsLit != (At(Plain, Across, Down).Component(Channel) > 0.5f) ? 1 : 0;
+		Wrong += FMath::Abs(Light - (bIsLit ? 1.0f : 0.0f)) > 0.02f ? 1 : 0;
+	}
+
+	TestTrue(FString::Printf(TEXT("%d of %d places changed"), Moved, Held), Held > Texels * Texels && Moved > 2 * Texels);
+	TestEqual(TEXT("places lit otherwise than the generator's"), Wrong, 0);
+}
+
 END_DEFINE_SPEC(FScreenDrawingSpec)
 
 void FScreenDrawingSpec::Define()
@@ -386,6 +483,71 @@ void FScreenDrawingSpec::Define()
 		}
 	});
 
+	It(TEXT("lets a line glow on the surface beneath it, evenly along the line"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#004\" width=\"64\" height=\"64\"/><path stroke=\"red\" stroke-width=\"2\" d=\"M0 32H64\"/>"));
+		Layer.Glow = 1.0;
+		Layer.DrawingLook.Fill = 0.0;
+		Layer.DrawingLook.Outline = 1.0;
+		const TArray<FLinearColor> Picture = PictureOf(Layer);
+		const float Light = At(Picture, 32, 27).R;
+		TestTrue(FString::Printf(TEXT("the line's red beside it (%.4f)"), Light), Light > 0.05f && Light > At(Picture, 32, 23).R);
+
+		for (int32 Across = 20; Across < 44; ++Across)
+		{
+			TestNearlyEqual(FString::Printf(TEXT("the same at %d"), Across), At(Picture, Across, 27).R, Light, 0.01f);
+		}
+	});
+
+	It(TEXT("loses none of a bright line's glow to dark ones nearer by"), [this]() {
+		const FString Line = TEXT("<path stroke=\"#fff\" stroke-width=\"3\" d=\"M8 8V56\"/>");
+		FString Dark;
+
+		for (int32 Index = 0; Index < 8; ++Index)
+		{
+			Dark += FString::Printf(TEXT("<path stroke=\"#000\" stroke-width=\".5\" d=\"M%d 4V60\"/>"), 13 + 3 * Index);
+		}
+
+		FScreenLayer Alone = LayerOf(Line);
+		FScreenLayer Among = LayerOf(Dark + Line);
+		Alone.Glow = 1.0;
+		Among.Glow = 1.0;
+		const float Light = At(PictureOf(Alone), 17, 32).G;
+		TestTrue(FString::Printf(TEXT("the line glows there (%.4f)"), Light), Light > 0.02f);
+		TestNearlyEqual(TEXT("and as much among dark ones"), At(PictureOf(Among), 17, 32).G, Light, 0.1f * Light);
+	});
+
+	It(TEXT("glows in the colour of the edge the light comes from"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<radialGradient id=\"g\"><stop stop-color=\"#fff\"/><stop offset=\"1\" stop-color=\"red\"/></radialGradient><circle fill=\"url(#g)\" cx=\"32\" cy=\"32\" r=\"6\"/>"));
+		Layer.Glow = 1.0;
+		Layer.DrawingLook.Fill = 0.0;
+		Layer.DrawingLook.Outline = 1.0;
+		const FLinearColor Middle = At(PictureOf(Layer), 32, 32);
+		TestTrue(FString::Printf(TEXT("the pale middle in the rim's red (%s)"), *Middle.ToString()), Middle.R > 0.02f && Middle.G < 0.2f * Middle.R);
+	});
+
+	It(TEXT("takes no light from a drawing by its glow, however much of it is filled"), [this]() {
+		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#408\" width=\"64\" height=\"64\"/><circle fill=\"#fe8\" cx=\"32\" cy=\"32\" r=\"12\"/><path stroke=\"#fff\" stroke-width=\"3\" d=\"M4 8H60\"/>"));
+		Layer.DrawingLook.Outline = 1.0;
+
+		for (const double Fill : {0.0, 0.4, 1.0})
+		{
+			Layer.DrawingLook.Fill = Fill;
+			Layer.Glow = 0.0;
+			const TArray<FLinearColor> Without = PictureOf(Layer);
+			Layer.Glow = 1.0;
+			const TArray<FLinearColor> Glowing = PictureOf(Layer);
+			double Taken = 0.0;
+
+			for (int32 Texel = 0; Texel < Without.Num(); ++Texel)
+			{
+				const FLinearColor Given = Glowing[Texel] - Without[Texel];
+				Taken = FMath::Max(Taken, -static_cast<double>(FMath::Min3(Given.R, Given.G, Given.B)));
+			}
+
+			TestTrue(FString::Printf(TEXT("filled %.1f, at most %.6f is taken"), Fill, Taken), Taken < 1e-6);
+		}
+	});
+
 	It(TEXT("goes over the layers beneath by its blend"), [this]() {
 		FScreenLayer Beneath{.Generator = EScreenGenerator::Gradient, .Palette = {FLinearColor(1.0f, 0.0f, 0.0f)}, .Contrast = 0.0};
 		FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#0f0\" width=\"32\" height=\"64\"/>"));
@@ -441,31 +603,8 @@ void FScreenDrawingSpec::Define()
 			TestTrue(FString::Printf(TEXT("%d texels are half lit"), Cut), Cut < 6 * Texels);
 		});
 
-		It(TEXT("moves whole slices in Glitch and cuts them hard"), [this]() {
-			const FScreenLayer Bar = LayerOf(TEXT("<rect fill=\"#fff\" x=\"16\" width=\"32\" height=\"64\"/>"));
-			const TArray<FLinearColor> Plain = PictureOf(Bar);
-			const TArray<FLinearColor> Picture = PictureOf(With(Bar, {.Kind = EScreenEffect::Glitch, .Amount = 0.5, .Size = 0.125, .Count = 4, .Seed = 3}));
-			int32 Moved = 0;
-			int32 Still = 0;
-
-			for (int32 Down = 0; Down < Texels; ++Down)
-			{
-				double Most = 0.0;
-				int32 Cut = 0;
-
-				for (int32 Across = 0; Across < Texels; ++Across)
-				{
-					const float Light = At(Picture, Across, Down).G;
-					Most = FMath::Max(Most, static_cast<double>(FMath::Abs(Light - At(Plain, Across, Down).G)));
-					Cut += Light > 0.1f && Light < 0.9f ? 1 : 0;
-				}
-
-				Moved += Most > 0.5 ? 1 : 0;
-				Still += Most < 0.01 ? 1 : 0;
-				TestTrue(TEXT("a slice keeps its edges"), Cut <= 2);
-			}
-
-			TestTrue(FString::Printf(TEXT("%d rows moved, %d stayed"), Moved, Still), Moved > 4 && Still > 16);
+		It(TEXT("moves in Glitch as a generator's picture does, and keeps its edges hard"), [this]() {
+			TestMovesAlike({.Kind = EScreenEffect::Glitch, .Amount = 1.0, .Size = 0.25, .Count = 4, .Seed = 3});
 		});
 
 		It(TEXT("grows in ZoomPulse"), [this]() {
@@ -513,11 +652,8 @@ void FScreenDrawingSpec::Define()
 			TestNearlyEqual(TEXT("twice before"), At(Picture, 16, 32).G, 0.25f, 0.01f);
 		});
 
-		It(TEXT("parts red, green and blue in Split"), [this]() {
-			const TArray<FLinearColor> Picture = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" x=\"16\" width=\"32\" height=\"64\"/>")), {.Kind = EScreenEffect::Split, .Amount = 0.0, .Size = 0.125}));
-			TestShows(TEXT("white in the middle"), At(Picture, 32, 32), FLinearColor::White);
-			TestTrue(TEXT("red at one side"), FMath::Abs(At(Picture, 14, 32).R - At(Picture, 14, 32).B) > 0.9f);
-			TestTrue(TEXT("blue at the other"), FMath::Abs(At(Picture, 49, 32).R - At(Picture, 49, 32).B) > 0.9f);
+		It(TEXT("parts red, green and blue in Split as a generator's picture does"), [this]() {
+			TestMovesAlike({.Kind = EScreenEffect::Split, .Amount = 0.0, .Size = 0.125});
 		});
 	});
 }

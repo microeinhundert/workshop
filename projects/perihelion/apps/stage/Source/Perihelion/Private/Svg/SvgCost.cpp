@@ -22,7 +22,7 @@ namespace Perihelion::SvgCost
 		constexpr double OutlineSteps = 46.0;
 
 		/**
-		 * What the glow takes: the field's taps, and each segment close by.
+		 * What the glow takes from the field.
 		 */
 		constexpr double FieldSteps = 900.0;
 

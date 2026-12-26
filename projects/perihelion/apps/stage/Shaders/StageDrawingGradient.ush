@@ -1,0 +1,81 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageDrawingTypes.ush"
+#endif
+
+/**
+ * The own colour of an SVG's parts, flat or a gradient. The C++ compiles this same text where it draws an SVG and where
+ * it works out the light round one, inside a struct that holds the array the shader reads from the buffer below.
+ */
+
+#ifndef __cplusplus
+/**
+ * The colours of its gradients.
+ */
+StructuredBuffer<FStageDrawingStop> StageDrawingStops;
+#endif
+
+/**
+ * Where along a gradient a place of its space lies, 0 at its start and 1 at its end.
+ */
+float StageDrawingGradientAt(FStageDrawingPart Part, float2 Place)
+{
+	const float2 InGradient = Part.GradientMiddle + Place.x * Part.GradientAcross + Place.y * Part.GradientUp;
+	float Along = InGradient.x;
+
+	if (Part.Paint == StageDrawingPaintRadial)
+	{
+		// The circle through the place, of those that grow from the focus to the rim.
+		const float2 Out = InGradient - Part.GradientFocus;
+		const float Toward = dot(Out, Part.GradientFocus);
+		const float Room = 1.0 - dot(Part.GradientFocus, Part.GradientFocus);
+		Along = (Toward + sqrt(max(Toward * Toward + Room * dot(Out, Out), 0.0))) / Room;
+	}
+
+	if (Part.Spread == StageDrawingSpreadRepeat)
+	{
+		Along = frac(Along);
+	}
+	else if (Part.Spread == StageDrawingSpreadReflect)
+	{
+		Along = 1.0 - abs(1.0 - 2.0 * frac(0.5 * Along));
+	}
+
+	return saturate(Along);
+}
+
+/**
+ * A part's own colour at a place, in sRGB's own steps, and how much it covers.
+ */
+float4 StageDrawingColourAt(FStageDrawingPart Part, float2 Place)
+{
+	if (Part.Paint == StageDrawingPaintFlat)
+	{
+		return Part.Colour;
+	}
+
+	const float Along = StageDrawingGradientAt(Part, Place);
+	FStageDrawingStop Below = StageDrawingStops[Part.FirstStop];
+	FStageDrawingStop Above = Below;
+
+	for (int Index = 0; Index < Part.StopCount; ++Index)
+	{
+		Above = StageDrawingStops[Part.FirstStop + Index];
+
+		if (Above.Offset > Along)
+		{
+			break;
+		}
+
+		Below = Above;
+	}
+
+	const float Share = saturate((Along - Below.Offset) / max(Above.Offset - Below.Offset, 1e-6));
+	float4 Colour;
+	Colour.x = lerp(Below.Colour.x, Above.Colour.x, Share);
+	Colour.y = lerp(Below.Colour.y, Above.Colour.y, Share);
+	Colour.z = lerp(Below.Colour.z, Above.Colour.z, Share);
+	Colour.w = lerp(Below.Colour.w, Above.Colour.w, Share) * Part.Colour.w;
+	return Colour;
+}

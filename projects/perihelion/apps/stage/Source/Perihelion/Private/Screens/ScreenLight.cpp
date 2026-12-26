@@ -94,6 +94,7 @@ namespace Perihelion::ScreenText
 			TConstArrayView<FStageDrawingEarlier> StageDrawingEarliers;
 
 #include "StageDrawing.ush"
+#include "StageDrawingGradient.ush"
 #include "StageDrawingLayer.ush"
 		};
 	}

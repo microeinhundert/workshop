@@ -1,6 +1,7 @@
 #pragma once
 
 #ifndef __cplusplus
+#include "/Project/Perihelion/StageDrawingGradient.ush"
 #include "/Project/Perihelion/StageDrawingTypes.ush"
 #include "/Project/Perihelion/StageLayer.ush"
 #include "/Project/Perihelion/StageScreenLayer.ush"
@@ -44,11 +45,6 @@ StructuredBuffer<FStageDrawingSegment> StageDrawingSegments;
  * The parts, in the order they are painted.
  */
 StructuredBuffer<FStageDrawingPart> StageDrawingParts;
-
-/**
- * The colours of its gradients.
- */
-StructuredBuffer<FStageDrawingStop> StageDrawingStops;
 
 /**
  * Its groups that fade as one.
@@ -553,75 +549,10 @@ float StageDrawingFillAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FSt
 }
 
 /**
- * Where along a gradient a place of its space lies, 0 at its start and 1 at its end.
+ * The light a part's own colour becomes as the layer shows it, linear, and how much it covers.
  */
-float StageDrawingGradientAt(FStageDrawingPart Part, float2 Place)
+float4 StageDrawingPaintOf(FStageScreenLayer Drawn, FStageDrawingPart Part, FStageDrawingChange Change, float4 Own)
 {
-	const float2 InGradient = Part.GradientMiddle + Place.x * Part.GradientAcross + Place.y * Part.GradientUp;
-	float Along = InGradient.x;
-
-	if (Part.Paint == StageDrawingPaintRadial)
-	{
-		// The circle through the place, of those that grow from the focus to the rim.
-		const float2 Out = InGradient - Part.GradientFocus;
-		const float Toward = dot(Out, Part.GradientFocus);
-		const float Room = 1.0 - dot(Part.GradientFocus, Part.GradientFocus);
-		Along = (Toward + sqrt(max(Toward * Toward + Room * dot(Out, Out), 0.0))) / Room;
-	}
-
-	if (Part.Spread == StageDrawingSpreadRepeat)
-	{
-		Along = frac(Along);
-	}
-	else if (Part.Spread == StageDrawingSpreadReflect)
-	{
-		Along = 1.0 - abs(1.0 - 2.0 * frac(0.5 * Along));
-	}
-
-	return saturate(Along);
-}
-
-/**
- * A part's own colour at a place, in sRGB's own steps, and how much it covers.
- */
-float4 StageDrawingColourAt(FStageDrawingPart Part, float2 Place)
-{
-	if (Part.Paint == StageDrawingPaintFlat)
-	{
-		return Part.Colour;
-	}
-
-	const float Along = StageDrawingGradientAt(Part, Place);
-	FStageDrawingStop Below = StageDrawingStops[Part.FirstStop];
-	FStageDrawingStop Above = Below;
-
-	for (int Index = 0; Index < Part.StopCount; ++Index)
-	{
-		Above = StageDrawingStops[Part.FirstStop + Index];
-
-		if (Above.Offset > Along)
-		{
-			break;
-		}
-
-		Below = Above;
-	}
-
-	const float Share = saturate((Along - Below.Offset) / max(Above.Offset - Below.Offset, 1e-6));
-	float4 Colour;
-	Colour.x = lerp(Below.Colour.x, Above.Colour.x, Share);
-	Colour.y = lerp(Below.Colour.y, Above.Colour.y, Share);
-	Colour.z = lerp(Below.Colour.z, Above.Colour.z, Share);
-	Colour.w = lerp(Below.Colour.w, Above.Colour.w, Share) * Part.Colour.w;
-	return Colour;
-}
-
-/**
- * A part's light at a place as the layer shows it, linear, and how much it covers.
- */
-float4 StageDrawingPaintAt(FStageScreenLayer Drawn, FStageDrawingPart Part, FStageDrawingChange Change, float2 Place)
-{
-	const float4 Own = StageDrawingColourAt(Part, Place);
 	const float3 Steps = float3(Own.x, Own.y, Own.z);
 	const int Paint = StageDrawingLooks[0].Paint;
 	float3 Shown;
@@ -649,6 +580,14 @@ float4 StageDrawingPaintAt(FStageScreenLayer Drawn, FStageDrawingPart Part, FSta
 	Light.z = Shown.z;
 	Light.w = Own.w;
 	return Light;
+}
+
+/**
+ * A part's light at a place as the layer shows it, linear, and how much it covers.
+ */
+float4 StageDrawingPaintAt(FStageScreenLayer Drawn, FStageDrawingPart Part, FStageDrawingChange Change, float2 Place)
+{
+	return StageDrawingPaintOf(Drawn, Part, Change, StageDrawingColourAt(Part, Place));
 }
 
 /**
@@ -898,14 +837,6 @@ float StageDrawingUncovered(FStageScreenLayer Drawn, float2 Place)
 }
 
 /**
- * How strong the wide faint light is so far from what gives it, gone where the field ends.
- */
-float StageDrawingFalloff(float Away)
-{
-	return 0.32 * exp(-9.0 * Away) * (1.0 - smoothstep(0.2, 0.38, Away));
-}
-
-/**
  * How much of the wide faint light a part's lines give: all of it once they are drawn and lit whole. A light that runs
  * along a line has only the narrow one, since the field knows nothing of where on a line it is.
  */
@@ -1046,97 +977,64 @@ float3 StageDrawingNearGlowAt(FStageScreenLayer Drawn, float2 Place, float Cycle
 }
 
 /**
- * How much a tap so many of its spacings away counts: a cubic spline, whose four taps in a row sum to 1 wherever the
- * place lies between them.
+ * The wide faint light that a texel of the field gives, linear. The light of its parts adds up as sound does, so a dark
+ * part takes none from a bright one beside it.
  */
-float StageDrawingSpread(float Away)
+float3 StageDrawingFieldLightAt(FStageScreenLayer Drawn, int Texel, float Cycle)
 {
-	const float Far = abs(Away);
-
-	if (Far >= 2.0)
-	{
-		return 0.0;
-	}
-
-	const float Rest = 2.0 - Far;
-	return Far < 1.0 ? 2.0 / 3.0 - Far * Far * (1.0 - 0.5 * Far) : Rest * Rest * Rest / 6.0;
-}
-
-/**
- * The wide faint light round a drawing at a place, linear, gathered from the field at taps so many of its texels apart.
- */
-float3 StageDrawingGatheredAt(FStageScreenLayer Drawn, float2 Place, float Cycle, float2 Texel, float Spacing)
-{
-	const FStageDrawing Drawing = StageDrawings[0];
 	const FStageDrawingLook Look = StageDrawingLooks[0];
-	const float2 First = float2(floor(Texel.x / Spacing) - 1.0, floor(Texel.y / Spacing) - 1.0);
-	float3 Glow = float3(0.0, 0.0, 0.0);
+	float3 Squares = float3(0.0, 0.0, 0.0);
 
-	for (int Index = 0; Index < StageDrawingGlowTaps * StageDrawingGlowTaps; ++Index)
+	for (int Index = 0; Index < StageDrawingGlowParts; ++Index)
 	{
-		const int Row = Index / StageDrawingGlowTaps;
-		const float2 Step = float2(First.x + float(Index - Row * StageDrawingGlowTaps), First.y + float(Row));
-		const float Share = StageDrawingSpread(Texel.x / Spacing - Step.x) * StageDrawingSpread(Texel.y / Spacing - Step.y);
-		const int Column = int(floor(Spacing * Step.x + 0.5));
-		const int Line = int(floor(Spacing * Step.y + 0.5));
+		const FStageDrawingFieldTexel Lit = StageDrawingField[StageDrawingGlowParts * Texel + Index];
 
-		if (Column < 0 || Line < 0 || Column >= Drawing.FieldAcross || Line >= Drawing.FieldUp)
+		if (Lit.Part < 0)
 		{
-			continue;
+			break;
 		}
 
-		const FStageDrawingFieldTexel Found = StageDrawingField[Line * Drawing.FieldAcross + Column];
-		const float Outer = StageDrawingFalloff(max(Found.Distance, 0.0));
-
-		if (Outer <= 0.0)
-		{
-			continue;
-		}
-
-		const FStageDrawingPart Part = StageDrawingParts[Found.Part];
-		const FStageDrawingChange Change = StageDrawingChangeOf(Found.Part);
+		const FStageDrawingPart Part = StageDrawingParts[Lit.Part];
+		const FStageDrawingChange Change = StageDrawingChangeOf(Lit.Part);
 		const float Bloom = StageDrawingBloom(StageDrawingRunOf(Change, Cycle));
-		// A surface that is not filled is lit from its edge, within it too.
-		const float Inner = StageDrawingFalloff(abs(Found.Distance));
-		const float Strength = Part.Kind == StageDrawingStroke ? Bloom * Outer : max(Look.Fill * Outer, saturate(Look.Outline) * Bloom * Inner);
-		const float4 Light = StageDrawingPaintAt(Drawn, Part, Change, Place);
-		Glow = Glow + Share * Strength * Change.Level * Light.w * float3(Light.x, Light.y, Light.z);
+		const float Shown = Part.Kind == StageDrawingStroke ? Bloom : max(Look.Fill, saturate(Look.Outline) * Bloom);
+		float4 Own;
+		Own.x = float(Lit.Colour & 255) / 255.0;
+		Own.y = float((Lit.Colour >> 8) & 255) / 255.0;
+		Own.z = float((Lit.Colour >> 16) & 255) / 255.0;
+		Own.w = float((Lit.Colour >> 24) & 255) / 255.0;
+		const float4 Paint = StageDrawingPaintOf(Drawn, Part, Change, Own);
+		const float3 Light = Shown * Lit.Strength * Change.Level * Paint.w * float3(Paint.x, Paint.y, Paint.z);
+		Squares = Squares + float3(Light.x * Light.x, Light.y * Light.y, Light.z * Light.z);
 	}
 
-	return Glow;
+	return float3(sqrt(Squares.x), sqrt(Squares.y), sqrt(Squares.z));
 }
 
 /**
- * The wide faint light round a drawing at a place, linear. It is gathered over an area that widens with the distance,
- * so the light of two parts runs into each other.
+ * The wide faint light round a drawing at a place, linear.
  */
 float3 StageDrawingWideGlowAt(FStageScreenLayer Drawn, float2 Place, float Cycle)
 {
 	const FStageDrawing Drawing = StageDrawings[0];
 	const float Across = (Place.x - Drawing.FieldCorner.x) / Drawing.FieldTexel - 0.5;
 	const float Up = (Place.y - Drawing.FieldCorner.y) / Drawing.FieldTexel - 0.5;
+	float3 Glow = float3(0.0, 0.0, 0.0);
 
 	if (Across < 0.0 || Up < 0.0 || Across >= float(Drawing.FieldAcross - 1) || Up >= float(Drawing.FieldUp - 1))
 	{
-		return float3(0.0, 0.0, 0.0);
+		return Glow;
 	}
-
-	float Distance = 0.0;
 
 	for (int Corner = 0; Corner < 4; ++Corner)
 	{
 		const int Right = Corner % 2;
 		const int Above = Corner / 2;
 		const float Share = abs(1.0 - float(Right) - frac(Across)) * abs(1.0 - float(Above) - frac(Up));
-		Distance = Distance + Share * StageDrawingField[(int(Up) + Above) * Drawing.FieldAcross + int(Across) + Right].Distance;
+		Glow = Glow + Share * StageDrawingFieldLightAt(Drawn, (int(Up) + Above) * Drawing.FieldAcross + int(Across) + Right, Cycle);
 	}
 
-	// The two spacings beside the wanted one are mixed, so that none sets in at a line.
-	const float Level = log2(0.5 * min(abs(Distance), StageDrawingGlowSpread) / Drawing.FieldTexel + 1.0);
-	const float Spacing = pow(2.0, floor(Level));
-	const float3 Closer = StageDrawingGatheredAt(Drawn, Place, Cycle, float2(Across, Up), Spacing);
-	const float3 Wider = StageDrawingGatheredAt(Drawn, Place, Cycle, float2(Across, Up), 2.0 * Spacing);
-	return lerp(Closer, Wider, frac(Level));
+	return Glow;
 }
 
 /**

@@ -398,12 +398,12 @@ What they read rightly is not all the standard asks for either. nanosvg strokes 
 
 Way 5 is published: Nehab and Hoppe split the drawing into "a coarse lattice in which each cell contains a variable-length encoding of the graphics primitives it overlaps", "interpreted at runtime within a pixel shader", with layers of filled and stroked shapes, gradients and antialiasing, and "the ability to map vector graphics onto arbitrary surfaces, or under arbitrary deformations" ([Random-access rendering][s-ravg]).
 
-**Recommendation: way 5, with a small single-channel field beside it for wide glow.**
+**Recommendation: way 5, with a small field beside it for wide glow.**
 
-- **Load once, on the CPU**: check, parse with nanosvg, flatten every curve to straight segments no further than a quarter LED from the true curve _at the largest scale allowed_. The pitch is coarse and the scale bounded, so this is exact to the eye, and one segment costs a fraction of a curve.
+- **Load once, on the CPU**: check, parse with a reader of our own (6.1), flatten every curve to straight segments no further than a quarter LED from the true curve _at the largest scale allowed_. The pitch is coarse and the scale bounded, so this is exact to the eye, and one segment costs a fraction of a curve.
 - **Each segment** carries its two ends, its element and the **length along its path** at its start. **Each cell** lists its elements in painting order, their segments, and the winding number at its corner, so inside and outside follow from the few segments of the cell, under either fill rule.
 - **The grid lies in the drawing's own space.** Moving, turning, scaling, mirroring or bending the layer only changes where a texel looks. Nothing is rebuilt while it moves.
-- Wide glow asks for distances beyond a cell; a 256-texel true-distance field, blurred by nature, answers that.
+- Wide glow asks for what lies beyond a cell. A field 128 texels high, worked out once, holds for each texel the six parts that light it most, each with its strength and its colour. A true-distance field was tried first and looks wrong: it knows only the nearest edge, so a dark edge took the light of a bright one behind it, and the glow of two letters met in a dark stripe.
 - A quick first version, if wanted: way 4 through the engine's `SVGDistanceField` for one-colour logos. It works only while the stage runs from the editor's binary.
 
 ### 6.3 What to accept and to refuse

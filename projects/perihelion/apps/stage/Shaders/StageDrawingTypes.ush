@@ -19,14 +19,9 @@ static const int StageDrawingGroupDepth = 4;
 static const int StageDrawingSamples = 8;
 
 /**
- * How many places across and up the glow at a texel is gathered from: those a cubic spline spans.
+ * How many parts light a texel of the field that a drawing's wide glow is read from.
  */
-static const int StageDrawingGlowTaps = 4;
-
-/**
- * How far from a drawing its wide glow stops being gathered over an ever wider area, in the drawing's own measure.
- */
-static const float StageDrawingGlowSpread = 0.08;
+static const int StageDrawingGlowParts = 6;
 
 /**
  * The radius of the disc whose mean a texel shows, texels: as large as the texel, and a little more so no edge steps.
@@ -488,24 +483,30 @@ struct FStageDrawingGroup
 };
 
 /**
- * What a drawing's wide glow is read from at a texel of its field.
+ * How one part lights a texel of the field that a drawing's wide glow is read from.
  */
 struct FStageDrawingFieldTexel
 {
 	/**
-	 * How far the drawing's nearest edge is, below 0 within one of its surfaces.
-	 */
-	float Distance;
-
-	/**
-	 * The part that is nearest.
+	 * The part, -1 where no further one lights the texel.
 	 */
 	int Part;
 
 	/**
+	 * How strongly its lines or edges do.
+	 */
+	float Strength;
+
+	/**
+	 * The part's own colour where the light comes from, in sRGB's own steps, and how much it covers: 8 bits each, red
+	 * the lowest.
+	 */
+	int Colour;
+
+	/**
 	 * Fills the struct to whole 16 bytes.
 	 */
-	float2 Filler;
+	float Filler;
 };
 
 /**
