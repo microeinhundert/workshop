@@ -1,13 +1,23 @@
 #include "/Engine/Public/Platform.ush"
 
 /**
- * Holds the atlas to the panels' full white, once every use's picture is in it.
+ * Holds a rectangle of the atlas to a share of the panels' full white, once every use's picture is in it.
  */
 
 /**
  * The share of the light that is let through, 0 to 1: under 1 where flashes would come too fast.
  */
 float Held;
+
+/**
+ * The rectangle's first texel.
+ */
+int2 First;
+
+/**
+ * The texel past its last one.
+ */
+int2 End;
 
 /**
  * The atlas.
@@ -18,7 +28,14 @@ RWTexture2D<float4> Atlas;
  * Holds a tile of it.
  */
 [numthreads(SCREEN_TILE, SCREEN_TILE, 1)]
-void Hold(uint3 Texel : SV_DispatchThreadID)
+void Hold(uint3 Thread : SV_DispatchThreadID)
 {
-	Atlas[Texel.xy] = float4(Held * saturate(Atlas[Texel.xy].rgb), 1.0);
+	const int2 Texel = First + int2(Thread.xy);
+
+	if (any(Texel >= End))
+	{
+		return;
+	}
+
+	Atlas[Texel] = float4(Held * saturate(Atlas[Texel].rgb), 1.0);
 }

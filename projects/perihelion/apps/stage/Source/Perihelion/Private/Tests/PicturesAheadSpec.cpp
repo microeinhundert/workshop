@@ -51,7 +51,7 @@ void FPicturesAheadSpec::Define()
 
 		for (int32 Step = First + 1; Step <= Last; ++Step)
 		{
-			const TOptional<FLinearColor> Light = Pictures.At(Step, Last, false);
+			const TOptional<FPanelsLight> Light = Pictures.At(Step, Last, false);
 			Alike += Light && *Light == PictureAt(Programmer.StateAt(ShowSteps::MomentOf(Step), 1.0).Clock.Beat) ? 1 : 0;
 		}
 

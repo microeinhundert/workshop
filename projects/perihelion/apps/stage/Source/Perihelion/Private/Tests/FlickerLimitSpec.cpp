@@ -126,6 +126,53 @@ namespace
 	}
 
 	/**
+	 * What each of some groups of one source played, step by step, of the light it was asked for at each moment.
+	 */
+	TArray<TArray<double>> Grouped(const double Seconds, const int32 GroupCount, const TFunctionRef<double(int32 Group, double Seconds)>& Program)
+	{
+		FFlickerLimit Limit;
+		TArray<TArray<double>> Lights;
+		Lights.SetNum(GroupCount);
+
+		for (int32 Step = 0; Step * DeskStep < Seconds; ++Step)
+		{
+			TArray<FFlickerLimit::FSource> Asked;
+
+			for (int32 Group = 0; Group < GroupCount; ++Group)
+			{
+				Asked.Add({.Light = Program(Group, Step * DeskStep), .Group = Group});
+			}
+
+			Limit.Play({.DeviceSeconds = Step * DeskStep, .WorldSeconds = DeskStep}, Asked);
+
+			for (int32 Group = 0; Group < GroupCount; ++Group)
+			{
+				Lights[Group].Add(Asked[Group].Light * Limit.Passed(Group));
+			}
+		}
+
+		return Lights;
+	}
+
+	/**
+	 * The moments a light that is on or off came on, seconds.
+	 */
+	TArray<double> RisesOf(const TConstArrayView<double> Lights)
+	{
+		TArray<double> Rises;
+
+		for (int32 Step = 1; Step < Lights.Num(); ++Step)
+		{
+			if (Lights[Step - 1] <= 0.0 && Lights[Step] > 0.0)
+			{
+				Rises.Add(Step * DeskStep);
+			}
+		}
+
+		return Rises;
+	}
+
+	/**
 	 * The least time between the beginnings of two flashes, seconds.
 	 */
 	double LeastApart(const TConstArrayView<double> Flashes)
@@ -262,6 +309,74 @@ void FFlickerLimitSpec::Define()
 			});
 
 			TestEqual(TEXT("Left out"), Room.LeftOut, 0);
+		});
+	});
+
+	Describe(TEXT("groups that are switched on and off ten times a second"), [this]() {
+		/**
+		 * Whether a source that flashes in one half of each round, or in the other, is lit.
+		 */
+		const auto IsLit = [](const double Seconds, const bool bIsFirstHalf) {
+			return (FMath::Frac(Seconds * 10.0 + 1e-6) < 0.5) == bIsFirstHalf;
+		};
+
+		It(TEXT("are held each by itself where one flashes against another and the room's light stays as it is"), [this, IsLit]() {
+			const TArray<TArray<double>> Lights = Grouped(12.0, 2, [IsLit](const int32 Group, const double Seconds) {
+				return IsLit(Seconds, Group == 0) ? 0.5 : 0.0;
+			});
+
+			for (int32 Group = 0; Group < Lights.Num(); ++Group)
+			{
+				const TArray<double> Flashes = RisesOf(Lights[Group]);
+				TestTrue(FString::Printf(TEXT("Group %d: %d in a second"), Group, MostWithin(Flashes, 1.0)), MostWithin(Flashes, 1.0) <= 3);
+				TestTrue(FString::Printf(TEXT("Group %d: %d in five"), Group, MostWithin(Flashes, 5.0)), Flashes.Num() >= 3 && MostWithin(Flashes, 5.0) <= 5);
+			}
+		});
+
+		It(TEXT("are held where two that are too small to flash by themselves do so together against two others"), [this, IsLit]() {
+			const TArray<TArray<double>> Lights = Grouped(12.0, 4, [IsLit](const int32 Group, const double Seconds) {
+				return IsLit(Seconds, Group < 2) ? 0.06 : 0.0;
+			});
+			TArray<double> Together;
+
+			for (int32 Step = 0; Step < Lights[0].Num(); ++Step)
+			{
+				Together.Add(Lights[0][Step] + Lights[1][Step]);
+			}
+
+			const TArray<double> Flashes = RisesOf(Together);
+			TestTrue(FString::Printf(TEXT("%d in a second"), MostWithin(Flashes, 1.0)), MostWithin(Flashes, 1.0) <= 3);
+			TestTrue(FString::Printf(TEXT("%d in five"), MostWithin(Flashes, 5.0)), Flashes.Num() >= 3 && MostWithin(Flashes, 5.0) <= 5);
+		});
+
+		It(TEXT("leave a group that burns as it is, and one that brightens slowly"), [this, IsLit]() {
+			/**
+			 * What each group is asked for: the first flashes, the second burns and the third brightens slowly.
+			 */
+			const auto Program = [IsLit](const int32 Group, const double Seconds) {
+				return Group == 0 ? (IsLit(Seconds, true) ? 0.3 : 0.0) : (Group == 1 ? 0.3 : 0.004 * Seconds);
+			};
+			const TArray<TArray<double>> Lights = Grouped(6.0, 3, Program);
+
+			for (int32 Step = 0; Step < Lights[0].Num(); ++Step)
+			{
+				if (Lights[1][Step] != Program(1, Step * DeskStep))
+				{
+					AddError(FString::Printf(TEXT("The one that burns gave %.3f at %.2f s"), Lights[1][Step], Step * DeskStep));
+					return;
+				}
+			}
+
+			TestTrue(TEXT("The first was held"), RisesOf(Lights[0]).Num() < 20);
+			TestEqual(TEXT("The slow one in the end"), Lights[2].Last(), Program(2, (Lights[2].Num() - 1) * DeskStep), 1e-3);
+		});
+
+		It(TEXT("pass where all of a group is less than a flash"), [this, IsLit]() {
+			const TArray<TArray<double>> Lights = Grouped(6.0, 2, [IsLit](const int32 Group, const double Seconds) {
+				return Group == 0 && IsLit(Seconds, true) ? 0.09 : 0.0;
+			});
+
+			TestTrue(TEXT("Every one"), RisesOf(Lights[0]).Num() >= 58);
 		});
 	});
 

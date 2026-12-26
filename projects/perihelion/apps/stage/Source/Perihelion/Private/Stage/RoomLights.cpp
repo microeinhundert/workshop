@@ -3,6 +3,7 @@
 #include "Algo/AnyOf.h"
 
 #include "FixtureOptics.h"
+#include "PanelsLight.h"
 #include "PixelLines.h"
 #include "RigLights.h"
 #include "Screens/ScreenPictures.h"
@@ -28,6 +29,22 @@ namespace Perihelion
 		 * The step it looks ahead in, seconds: the desk's.
 		 */
 		constexpr double AheadStep = 1.0 / 44.0;
+
+		/**
+		 * What a group of LED panels gives in a frame, by its place, as a share of the screens' full light.
+		 */
+		double ShareOfGroup(const FShowFrame& Frame, const int32 Group)
+		{
+			return ScreenPictures::BrightnessOf(Frame.Picture.Groups[Group], Frame.Show.Screens.WallLevel) / BrightestPicture;
+		}
+
+		/**
+		 * The colour of the screens' picture on the pixel lines that show it, which is the wall's.
+		 */
+		FLinearColor PictureOnLines(const FShowFrame& Frame)
+		{
+			return Frame.Picture.MeanOf(EPerihelionScreenSurfaces::Wall);
+		}
 
 		/**
 		 * How far the room's lights have strayed from what the last step let pass, by the moment of a frame after it.
@@ -59,7 +76,7 @@ namespace Perihelion
 			 */
 			bool CanFlash() const
 			{
-				constexpr double Most = FFlickerLimit::Swing / 2.0;
+				constexpr double Most = FFlashCount::Swing / 2.0;
 
 				return Rise >= Most || Fall >= Most;
 			}
@@ -80,7 +97,7 @@ namespace Perihelion
 				Crests += bRuns && PixelLines::HasTube(Place / PixelTubesPerLine, Place % PixelTubesPerLine) ? Tube.Level : 0.0;
 			}
 
-			return Crests / PixelLines::TubeCount() >= FFlickerLimit::Swing;
+			return Crests / PixelLines::TubeCount() >= FFlashCount::Swing;
 		}
 	}
 
@@ -117,18 +134,51 @@ namespace Perihelion
 		{
 			// A line in one colour is at full where that colour is: a red line's full light is under a third of a white
 			// one's, and it strikes as hard.
-			const FLinearColor Light = PixelLines::AskedOf(Frame.PixelTubes, Line, Frame.Picture);
+			const FLinearColor Light = PixelLines::AskedOf(Frame.PixelTubes, Line, PictureOnLines(Frame));
 			const double Level = Light.GetLuminance();
 			const double Brightest = Light.GetMax();
 			Take(FirstLine + Line, Level, (Level > 0.0 ? Level / Brightest : 1.0) / PixelLineCount, 1.0, {});
 		}
 
-		Take(Screens, ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel) / BrightestPicture, 1.0, 1.0, {});
+		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+		{
+			Take(FirstGroup + Group, ShareOfGroup(Frame, Group), 1.0, 1.0, {});
+			Asked.Sources[FirstGroup + Group].Group = Group;
+		}
+	}
+
+	void FRoomLights::ShowPictures(const TStaticArray<double, LightCount>& Passed, FShowFrame& Frame)
+	{
+		// The walls' master level holds what the panels are held by together, and each group's own share the rest.
+		double Together = 0.0;
+
+		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+		{
+			Together = FMath::Max(Together, Passed[FirstGroup + Group]);
+		}
+
+		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+		{
+			Frame.PanelsPassed[Group] = Together > 0.0 ? Passed[FirstGroup + Group] / Together : 1.0;
+		}
+
+		Frame.Show.Screens.WallLevel *= Together;
+		Frame.Picture = Frame.Picture.HeldTo(Frame.PanelsPassed);
+
+		// A line that shows the screens shows the wall as it is held already.
+		const double OnLines = FMath::Max(Frame.PanelsPassed[FPanelsLight::PlaceOf(EPerihelionScreenSurfaces::Wall)], UE_SMALL_NUMBER);
+
+		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+		{
+			FPixelTubeState& Tube = Frame.PixelTubes[Place];
+			const double Share = Passed[FirstLine + Place / PixelTubesPerLine];
+			Tube.Passed = Tube.Source == EPixelLineSource::Screens ? FMath::Min(Share / OnLines, 1.0) : Share;
+		}
 	}
 
 	void FRoomLights::FSoftened::Play(FAsked& Asked, const double WorldSeconds)
 	{
-		for (int32 Light = 0; Light < Screens; ++Light)
+		for (int32 Light = 0; Light < FirstGroup; ++Light)
 		{
 			const bool bIsStrobe = Light >= FixtureCount && Light < FirstLine;
 			const double Full = Asked.Fulls[Light];
@@ -227,10 +277,13 @@ namespace Perihelion
 
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)
 		{
-			Take(FirstLine + Line, PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Picture));
+			Take(FirstLine + Line, PixelLines::ShareOf(Frame.PixelTubes, Line, PictureOnLines(Frame)));
 		}
 
-		Take(Screens, ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel) / BrightestPicture);
+		for (int32 Group = 0; Group < PanelGroupCount; ++Group)
+		{
+			Take(FirstGroup + Group, ShareOfGroup(Frame, Group));
+		}
 
 		// A flash that falls between two steps, bright or dark, is one the limit never sees: the frame shows them as
 		// they were at the step.
@@ -244,12 +297,7 @@ namespace Perihelion
 			Passed = Shown;
 		}
 
-		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
-		{
-			Frame.PixelTubes[Place].Passed = Passed[FirstLine + Place / PixelTubesPerLine];
-		}
-
-		Frame.Show.Screens.WallLevel *= Passed[Screens];
+		ShowPictures(Passed, Frame);
 	}
 
 	bool FRoomLights::HasChanged() const
@@ -269,7 +317,9 @@ namespace Perihelion
 
 	bool FRoomLights::AreScreensHeldBack() const
 	{
-		return Shown[Screens] < 1.0;
+		return Algo::AnyOf(MakeArrayView(Shown).Right(PanelGroupCount), [](const double Passed) {
+			return Passed < 1.0;
+		});
 	}
 
 	int32 FRoomLights::StepsAhead(const double DeviceSpeed)

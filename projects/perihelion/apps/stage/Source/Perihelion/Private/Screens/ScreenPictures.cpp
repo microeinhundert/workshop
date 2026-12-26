@@ -6,6 +6,7 @@
 #include "ScreenAtlas.h"
 #include "ScreenContent.h"
 #include "Screens/ScreenMoment.h"
+#include "Screens/ScreenPanels.h"
 #include "Screens/ScreenUses.h"
 #include "VenueLayout.h"
 
@@ -241,6 +242,16 @@ namespace Perihelion::ScreenPictures
 		}
 
 		Drawing.Uses.Append(ScreenUses::DrawingsOf(Frame));
+
+		for (int32 Face = 0; Face < ScreenAtlas::Faces().Num(); ++Face)
+		{
+			const double Passed = Frame.PanelsPassed[FPanelsLight::PlaceOf(ScreenPanels::GroupOf(Face))];
+
+			if (Passed < 1.0)
+			{
+				Drawing.Held.Add({.Face = Face, .Held = static_cast<float>(Passed)});
+			}
+		}
 
 		return Drawing;
 	}

@@ -322,7 +322,7 @@ namespace Perihelion::Score
 	FShowFrame FrameFrom(const FShowState& State)
 	{
 		FShowFrame Frame = RigFrom(State);
-		Frame.Picture = ScreenUses::MeanOver(State, {}, State.Clock.Beat);
+		Frame.Picture = ScreenUses::LightOver(State, {}, State.Clock.Beat);
 
 		return Frame;
 	}

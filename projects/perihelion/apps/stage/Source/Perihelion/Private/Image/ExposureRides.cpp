@@ -146,7 +146,7 @@ namespace Perihelion
 
 		FAsked Asked;
 		Asked.WorkingLight = FMath::Clamp(WorkingLight, 0.0, 1.0);
-		const double Picture = ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel);
+		const double Picture = ScreenPictures::BrightnessOf(Frame.Picture.Mean(), Frame.Show.Screens.WallLevel);
 		Asked.Brightness = FMath::Log2(FMath::Max(FMath::Lerp(Picture, Heads / OpeningHeads, RigShare), Blackout));
 
 		for (const EPerihelionView View : {EPerihelionView::Floor, EPerihelionView::Crane})

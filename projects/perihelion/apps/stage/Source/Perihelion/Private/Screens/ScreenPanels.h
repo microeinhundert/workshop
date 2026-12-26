@@ -19,4 +19,9 @@ namespace Perihelion::ScreenPanels
 	 * Every panel, in the order of the atlas's faces.
 	 */
 	TConstArrayView<FScreenPanel> All();
+
+	/**
+	 * The group of the panel a face is on, by the face's place in `ScreenAtlas::Faces()`.
+	 */
+	EPerihelionScreenSurfaces GroupOf(int32 Face);
 }

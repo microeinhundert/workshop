@@ -1,6 +1,6 @@
 #include "Stage/FlickerLimit.h"
 
-#include "Algo/MinElement.h"
+#include "Algo/StableSort.h"
 
 namespace Perihelion
 {
@@ -10,11 +10,32 @@ namespace Perihelion
 		 * How close two readings of a clock are the same moment, seconds.
 		 */
 		constexpr double SameMoment = 1e-4;
+	}
 
-		/**
-		 * The span the most flashes of `FlashLimits::MostInFiveSeconds` are counted over.
-		 */
-		constexpr double FiveSeconds = 5.0;
+	bool FFlickerLimit::FCounted::Holds(const TOptional<int32>& Group) const
+	{
+		return Groups == 0 || (Group && (Groups >> *Group & 1U) != 0);
+	}
+
+	FFlashCount::FMoment FFlickerLimit::FSums::SumOf(const FCounted& Of) const
+	{
+		if (Of.Groups == 0)
+		{
+			return Room;
+		}
+
+		FFlashCount::FMoment Sum{.Seconds = Room.Seconds, .Beginning = Room.Seconds};
+
+		for (int32 Group = 0; Group < GroupCount; ++Group)
+		{
+			if (Of.Holds(Group))
+			{
+				Sum.Light += Groups[Group].Light;
+				Sum.Beginning = FMath::Min(Sum.Beginning, Groups[Group].Beginning);
+			}
+		}
+
+		return Sum;
 	}
 
 	void FFlickerLimit::Play(const FStep& Step, const TConstArrayView<FSource> Asked)
@@ -28,39 +49,24 @@ namespace Perihelion
 			Lights[Index] = LightOf(Sources[Index], Asked[Index]);
 		}
 
-		const bool bJumps = Room() - LastLight >= Swing;
+		// What is held back only takes light away, so what was let pass before stays so.
+		FSums Sums = Sum(Step, Asked);
+		bool bIsNew = false;
 
-		// A room that has brightened to stay is in its flash until it falls, so one that jumps higher from there
-		// flashes from the jump on: what follows is counted from it. The second step of one jump belongs to the first.
-		if (Peak && bJumps && !bJumped)
+		for (const FCounted& Of : Counted)
 		{
-			Begun.Last() = BeginningOf(Step, Asked);
+			if (Of.Flashes.Refuses(Sums.SumOf(Of)))
+			{
+				bIsNew |= HoldBack(Of, Asked);
+				Sums = Sum(Step, Asked);
+			}
 		}
 
-		// The room as it is first seen is what every rise is measured from.
-		if (!Peak && !Recent.IsEmpty())
+		Count += bIsNew ? 1 : 0;
+
+		for (FCounted& Of : Counted)
 		{
-			// A step longer than a rise counts is still measured from the one before it.
-			while (Recent.Num() > 1 && Seconds - Recent[0].Seconds > FlashLimits::LeastSeconds)
-			{
-				Recent.RemoveAt(0, EAllowShrinking::No);
-			}
-
-			if (Room() - Algo::MinElementBy(Recent, &FMoment::Light)->Light >= Swing)
-			{
-				const double Beginning = BeginningOf(Step, Asked);
-
-				if (MayBeginAt(Beginning))
-				{
-					Begun.Add(Beginning);
-					Begun.RemoveAt(0, FMath::Max(Begun.Num() - FlashLimits::MostInFiveSeconds, 0));
-					Peak = Room();
-				}
-				else
-				{
-					HoldBack(Asked);
-				}
-			}
+			Of.Flashes.Take(Sums.SumOf(Of));
 		}
 
 		for (int32 Index = 0; Index < Asked.Num(); ++Index)
@@ -73,25 +79,6 @@ namespace Perihelion
 			{
 				Source.Share = Source.Light / Asked[Index].Light;
 			}
-		}
-
-		const double Light = Room();
-		bJumped = Light - LastLight >= Swing;
-		LastLight = Light;
-
-		if (Peak && Light <= *Peak - Swing)
-		{
-			Peak.Reset();
-			Recent.Reset();
-		}
-
-		if (Peak)
-		{
-			Peak = FMath::Max(*Peak, Light);
-		}
-		else
-		{
-			Recent.Add({.Seconds = Seconds, .Light = Light});
 		}
 	}
 
@@ -113,6 +100,22 @@ namespace Perihelion
 		return Count;
 	}
 
+	TStaticArray<FFlickerLimit::FCounted, 1 << FFlickerLimit::GroupCount> FFlickerLimit::Combinations()
+	{
+		TStaticArray<FCounted, 1 << GroupCount> Made;
+
+		for (int32 Place = 0; Place < Made.Num(); ++Place)
+		{
+			Made[Place].Groups = static_cast<uint32>(Place + 1) % Made.Num();
+		}
+
+		Algo::StableSortBy(Made, [](const FCounted& Of) {
+			return Of.Groups == 0 ? GroupCount + 1 : FMath::CountBits(Of.Groups);
+		});
+
+		return Made;
+	}
+
 	double FFlickerLimit::LightOf(FPlayed& Source, const FSource& Asked)
 	{
 		if (Source.LeftOut && (!Asked.BeganAt || !FMath::IsNearlyEqual(*Source.LeftOut, *Asked.BeganAt, SameMoment)))
@@ -128,36 +131,36 @@ namespace Perihelion
 		return Source.LeftOut ? 0.0 : Asked.Light;
 	}
 
-	bool FFlickerLimit::MayBeginAt(const double Beginning) const
+	FFlickerLimit::FSums FFlickerLimit::Sum(const FStep& Step, const TConstArrayView<FSource> Asked) const
 	{
-		if (Begun.IsEmpty())
-		{
-			return true;
-		}
-
-		const bool bIsApart = Beginning - Begun.Last() >= FlashLimits::LeastSeconds - SameMoment;
-		const bool bIsFew = Begun.Num() < FlashLimits::MostInFiveSeconds || Beginning - Begun[0] >= FiveSeconds - SameMoment;
-
-		return bIsApart && bIsFew;
-	}
-
-	double FFlickerLimit::BeginningOf(const FStep& Step, const TConstArrayView<FSource> Asked) const
-	{
-		double Beginning = Seconds;
+		const FFlashCount::FMoment Dark{.Seconds = Seconds, .Beginning = Seconds};
+		FSums Sums{.Room = Dark, .Groups = TStaticArray<FFlashCount::FMoment, GroupCount>(InPlace, Dark)};
 
 		for (int32 Index = 0; Index < Asked.Num(); ++Index)
 		{
+			double Beginning = Seconds;
+
 			if (Asked[Index].BeganAt && Lights[Index] > Sources[Index].Light)
 			{
 				const double SinceBegan = (Step.DeviceSeconds - *Asked[Index].BeganAt) / FMath::Max(Step.DeviceSpeed, UE_SMALL_NUMBER);
-				Beginning = FMath::Min(Beginning, Seconds - FMath::Clamp(SinceBegan, 0.0, Step.WorldSeconds));
+				Beginning = Seconds - FMath::Clamp(SinceBegan, 0.0, Step.WorldSeconds);
+			}
+
+			Sums.Room.Light += Lights[Index];
+			Sums.Room.Beginning = FMath::Min(Sums.Room.Beginning, Beginning);
+
+			if (Asked[Index].Group)
+			{
+				FFlashCount::FMoment& Group = Sums.Groups[*Asked[Index].Group];
+				Group.Light += Lights[Index];
+				Group.Beginning = FMath::Min(Group.Beginning, Beginning);
 			}
 		}
 
-		return Beginning;
+		return Sums;
 	}
 
-	void FFlickerLimit::HoldBack(const TConstArrayView<FSource> Asked)
+	bool FFlickerLimit::HoldBack(const FCounted& Of, const TConstArrayView<FSource> Asked)
 	{
 		bool bIsNew = false;
 
@@ -165,7 +168,7 @@ namespace Perihelion
 		{
 			FPlayed& Source = Sources[Index];
 
-			if (Lights[Index] <= Source.Light)
+			if (!Of.Holds(Asked[Index].Group) || Lights[Index] <= Source.Light)
 			{
 				continue;
 			}
@@ -184,18 +187,6 @@ namespace Perihelion
 			}
 		}
 
-		Count += bIsNew ? 1 : 0;
-	}
-
-	double FFlickerLimit::Room() const
-	{
-		double Light = 0.0;
-
-		for (const double Source : Lights)
-		{
-			Light += Source;
-		}
-
-		return Light;
+		return bIsNew;
 	}
 }

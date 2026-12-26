@@ -394,7 +394,7 @@ namespace Perihelion::PixelLines
 
 			if (State.Level > 0.0 && HasTube(Place / PixelTubesPerLine, Tube))
 			{
-				Sum += MeanOf(State, Tube, Frame.Picture);
+				Sum += MeanOf(State, Tube, Frame.Picture.Mean());
 			}
 		}
 
@@ -484,7 +484,7 @@ namespace Perihelion::PixelLines
 
 			if (State.Level > 0.0 && HasTube(Stretch.Line, Tube))
 			{
-				Sum += MeanOf(State, Tube, Frame.Picture);
+				Sum += MeanOf(State, Tube, Frame.Picture.Mean());
 			}
 		}
 

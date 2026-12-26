@@ -14,11 +14,13 @@ The limit is always on. Nothing you can send turns it off.
 
 The Stage counts every light that can brighten a large part of the picture, taken together: the heads' Shutters, the strobes and the pixel lines under the roof, and the brightness of the screens' pictures. Two halves of the Rig that flash in turn count as one Stage that flashes twice as often.
 
-A chase and a sparkle pass, because the light in the hall stays about the same while they run. So does a slow fade.
+The screens count once more for themselves, group by group: the wall, the wings, the booth, the rails and the battens. A wall that flashes against all the other screens leaves the hall as bright as it was, and is held all the same. A small group counts for little: the booth alone never reaches a flash.
+
+A chase and a sparkle pass while each step of them is small, because the light then stays about the same as they run. So does a slow fade. [Keep it fast](/docs/visuals/pictures#keep-it-fast) says how far you can go with the screens.
 
 ## What it does
 
-A flash that comes too soon is left out whole. It is never delayed, so those you see stay on your beat. At `StrobeRate` 20 you get the first flash, then the next that starts 334 ms or more after it. A light you switch on too soon after a flash waits until the hall may brighten again.
+A flash that comes too soon is left out whole. It is never delayed, so those you see stay on your beat. At `StrobeRate` 20 you get the first flash, then the next that starts 334 ms or more after it. A light you switch on too soon after a flash waits until the hall may brighten again. Where a group of screens flashes too often, that group is dimmed and the others stay as they are.
 
 ## See what it left out
 
@@ -49,7 +51,7 @@ A picture of yours that moves on the screens takes a moment to look through. Whi
 ## What it does not check
 
 - **Colour.** A change between two colours of the same brightness passes, a fast change to red included.
-- **Detail on the screens and along the pixel lines.** It goes by the brightness of the whole picture and of each whole line. Take care yourself with stripes and blocks that flicker within them.
+- **Detail on the screens and along the pixel lines.** It goes by the brightness of each group of screens and of each whole line. Take care yourself with stripes and blocks that flicker within them.
 - **Lasers.** A laser's figure is thin and does not count.
 
 The numbers come from [ITU-R BT.1702](https://www.itu.int/rec/R-REC-BT.1702), the recommendation for television, and match the three flashes a second of [the W3C's guidelines](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html). They make the Stage safer to watch and cannot promise that nobody is affected, so it also [warns its viewer and can soften the flashes](/docs/lights/flash-warning).

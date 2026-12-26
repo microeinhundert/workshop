@@ -387,8 +387,8 @@ namespace Perihelion
 	{
 		const double Now = State.Clock.Beat;
 
-		return [this, &State, Mean = ScreenUses::MeanFrom(State, ScreensAt(State, Now), Now, Screens.PanelsChangingFrom(Now))](const double Beat) {
-			return Mean(ScreensAt(State, Beat), Beat);
+		return [this, &State, Light = ScreenUses::LightFrom(State, ScreensAt(State, Now), Now, Screens.PanelsChangingFrom(Now))](const double Beat) {
+			return Light(ScreensAt(State, Beat), Beat);
 		};
 	}
 

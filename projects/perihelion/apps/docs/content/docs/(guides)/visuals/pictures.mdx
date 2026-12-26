@@ -244,6 +244,23 @@ npm run unreal:remote -- set-screens --layer '{"name": "Star", "generator": "pol
 
 A picture has one value at a time for all its panels, so `Values` and `Phases` hold one number each. To let the panels differ, use `PhaseAcross`.
 
+## Keep it fast
+
+Quick effects run at any speed as long as they move light about. What the Stage holds back is light that comes and goes over a large part of the hall, more than [five times in five seconds](/docs/lights/flicker-limit). At 128 BPM a beat takes 0.47 s and a sixteenth 0.12 s, so these run through whole:
+
+- **A chase of one panel** on every sixteenth: `PanelChase` with `Width` 0 and `Beats` 9.75 passes all 39 panels, in white up to a `Level` of 0.5 and in deep magenta at full.
+- **Columns, a scanner or stars** that go round four times a beat, at `Beats` 0.25 and a `Level` of 0.5. `Starfield` runs so at full.
+- **Flashes round the wings** once a beat, with `PhaseAcross` 360 and a deep magenta.
+- **Runners** on the [pixel lines](/docs/lights/pixel-lines) at 60 m/s, and a sparkle of the [strobes](/docs/lights/strobes) at a `Density` of 0.05.
+
+These lose some of their flashes:
+
+- **All screens, or the whole wall, on the beat.** One flash a bar plays every time. On every second beat about a third is left out or comes late, and on every beat about half.
+- **The wall against the other screens.** Each group of screens is counted by itself, however even the hall stays. The wall flashes once its picture brightens by a twentieth of full white, the wings and the battens by about as much, and the rails by a third.
+- **White at full on one large panel after another.** A single wing in full white is already a flash, so a chase over the wings needs a lower `Level` or a deep colour.
+
+[The forecast](/docs/lights/flicker-limit#see-what-it-left-out) tells you before you see it. When it says `SomeHeldBack`, lower the `Level`, narrow the effect, or slow it to a flash a bar.
+
 ## Give the screens back
 
 ```sh title="In projects/perihelion/apps/stage"

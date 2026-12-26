@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 
 #include "Backdrop.h"
+#include "PanelsLight.h"
 #include "ScreenUse.h"
 #include "Views.h"
 
@@ -1402,10 +1403,16 @@ namespace Perihelion
 		TArray<FScreenUse> ScreenUses;
 
 		/**
-		 * The mean colour of what the LED faces show, each counted by its area, linear, 1 for a panel's full white:
-		 * before the walls' master level.
+		 * The light of what the LED faces show, before the walls' master level.
 		 */
-		FLinearColor Picture = FLinearColor::Black;
+		FPanelsLight Picture;
+
+		/**
+		 * How much of its light each group of LED panels shows of what the walls' master level leaves, 0 to 1, in the
+		 * order of `FPanelsLight`: under 1 where the limit on flicker holds one group and not another. No command sets
+		 * it, and `Picture` has it already.
+		 */
+		TStaticArray<double, PanelGroupCount> PanelsPassed = TStaticArray<double, PanelGroupCount>(InPlace, 1.0);
 
 		/**
 		 * The clock the LED faces' pictures stand at where the limit on flicker holds them as the desk's last step had

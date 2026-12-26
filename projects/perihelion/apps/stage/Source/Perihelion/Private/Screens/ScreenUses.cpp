@@ -1,6 +1,5 @@
 #include "Screens/ScreenUses.h"
 
-#include "Algo/Accumulate.h"
 #include "Async/ParallelFor.h"
 #include "RigLayout.h"
 #include "ScreenAtlas.h"
@@ -310,7 +309,7 @@ namespace Perihelion::ScreenUses
 		 * texel, as the drawing has it: a generator asked for a wider one gives another mean. The flags say whether the
 		 * worker threads share the places; the sum is the same either way.
 		 */
-		FLinearColor SumOver(const TConstArrayView<FPlaceOfShow> Places, const TConstArrayView<FScreenUse> Uses, const double Beat, const EParallelForFlags Flags)
+		FPanelsLight SumOver(const TConstArrayView<FPlaceOfShow> Places, const TConstArrayView<FScreenUse> Uses, const double Beat, const EParallelForFlags Flags)
 		{
 			TArray<FScreenUseDrawing> Pictures;
 			TArray<TArray<FPictureOnFace>> OnFaces;
@@ -347,7 +346,14 @@ namespace Perihelion::ScreenUses
 				Parts[Index] = ScreenLight::HeldToWhite(Color) * static_cast<float>(Place.Place.Share);
 			}, Flags);
 
-			return Algo::Accumulate(Parts, FLinearColor::Transparent);
+			FPanelsLight Sum;
+
+			for (int32 Index = 0; Index < Places.Num(); ++Index)
+			{
+				Sum.Groups[FPanelsLight::PlaceOf(ScreenPanels::GroupOf(Places[Index].Place.Face))] += Parts[Index];
+			}
+
+			return Sum;
 		}
 	}
 
@@ -401,7 +407,7 @@ namespace Perihelion::ScreenUses
 		return Covered;
 	}
 
-	FLinearColor MeanOver(const FShowState& State, const TConstArrayView<FScreenUse> Uses, const double Beat)
+	FPanelsLight LightOver(const FShowState& State, const TConstArrayView<FScreenUse> Uses, const double Beat)
 	{
 		const TArray<int32> Covered = FacesCovered(Uses);
 		TArray<FPlaceOfShow> Places;
@@ -416,7 +422,7 @@ namespace Perihelion::ScreenUses
 		return SumOver(Places, Uses, Beat, EParallelForFlags::None);
 	}
 
-	FMean MeanFrom(const FShowState& State, const TConstArrayView<FScreenUse> Uses, const double Beat, const TSet<int32>& Changing)
+	FLight LightFrom(const FShowState& State, const TConstArrayView<FScreenUse> Uses, const double Beat, const TSet<int32>& Changing)
 	{
 		TSet<int32> ChangingFaces;
 
