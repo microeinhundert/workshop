@@ -847,9 +847,9 @@ void FScreenDrawingSpec::Define()
 			// A level edge all across: a slice that is thrown up or down shows it higher or lower, each colour by
 			// itself.
 			const FScreenLayer Level = LayerOf(TEXT("<rect fill=\"#fff\" y=\"32\" width=\"64\" height=\"32\"/>"));
-			const FScreenEffect Upright = Seeded(Glitch, TEXT("throws a level edge to three heights, with red and blue apart in four columns"), [&Level](const FScreenEffect& Tried) {
+			const FScreenEffect Upright = Seeded(Glitch, TEXT("throws a level edge up or down in eight columns, with red and blue apart in four"), [&Level](const FScreenEffect& Tried) {
 				const TArray<FLinearColor> Picture = PictureOf(With(Level, Tried));
-				TSet<int32> Heights;
+				int32 Thrown = 0;
 				int32 Parted = 0;
 
 				for (int32 Across = 0; Across < Texels; ++Across)
@@ -861,11 +861,12 @@ void FScreenDrawingSpec::Define()
 						Lit += At(Picture, Across, Down);
 					}
 
-					Heights.Add(FMath::RoundToInt32(Lit.G));
+					// One thrown across stands as high as it did, or is dark where the drawing ends.
+					Thrown += Lit.G > 1.0f && FMath::Abs(Lit.G - 32.0f) > 1.0f ? 1 : 0;
 					Parted += FMath::Abs(Lit.R - Lit.B) > 1.0f ? 1 : 0;
 				}
 
-				return Heights.Num() >= 3 && Parted >= 4;
+				return Thrown >= 8 && Parted >= 4;
 			});
 			const TArray<FLinearColor> Bar = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" x=\"24\" width=\"16\" height=\"64\"/>")), Upright));
 			float Beside = 0.0f;
