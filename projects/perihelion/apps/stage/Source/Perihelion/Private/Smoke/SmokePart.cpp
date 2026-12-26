@@ -19,6 +19,7 @@
 #include "JetLights.h"
 #include "LightReach.h"
 #include "PropsLayout.h"
+#include "ScreenAtlas.h"
 #include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "Smoke/SmokePass.h"
@@ -157,7 +158,7 @@ void UPerihelionSmokePart::Build()
 	Collection = ShowParameters::FindCollection();
 	Lobes = Written<UVolumeTexture>(StageAssets::TexturePath(StageSmoke::LobesTexture));
 	Air = Written<UVolumeTexture>(StageAssets::TexturePath(StageHaze::AirTexture));
-	Turbulence = Written<UTexture2D>(StageAssets::TexturePath(StageAssets::TurbulenceTexture));
+	Screens = Written<UTextureRenderTarget2D>(StageAssets::TexturePath(ScreenAtlas::Texture));
 	OnLights = Written<UTextureRenderTarget2D>(StageAssets::TexturePath(StageSmoke::OnLightsTarget));
 	InView = Written<UTextureRenderTarget2D>(StageAssets::TexturePath(StageSmoke::InViewTarget));
 	Seen = Written<UTextureRenderTarget2D>(StageAssets::TexturePath(StageSmoke::SeenTarget));
@@ -294,8 +295,6 @@ void UPerihelionSmokePart::ShowLight(const FShowFrame& Frame, UPerihelionLightRe
 	Hung.Lights = LightsOf(Frame, Heads, Reach.Asked());
 	Hung.Lights.Append(SmokeAir::FlashesOf(Frame, Hung.Lists.Bounds.GetCenter()));
 	Hung.HallNits = JetLights::HallLight(Heads) + JetLights::RoofLight(Frame);
-	Hung.ShowScalars = ShowParameters::ScalarsOf(Frame.Show);
-	Hung.ShowVectors = ShowParameters::VectorsOf(Frame.Show);
 	Hung.WhiteNits = ScreenLuminance::LedWall * static_cast<float>(Frame.Show.Screens.WallLevel);
 	Hung.HazeDensities = StageHaze::Densities * Haze;
 	Hung.BeamExtinction = static_cast<float>(StageHaze::BeamExtinction) * Haze;
@@ -313,7 +312,7 @@ void UPerihelionSmokePart::HandOver(UPerihelionLightReach& Reach)
 
 	StaticCastSharedPtr<SmokeAir::FSmokePass>(Pass)->Take({.Lobes = Lobes,
 		.Air = Air,
-		.Turbulence = Turbulence,
+		.ScreenAtlas = Screens ? Screens->GameThread_GetRenderTargetResource() : nullptr,
 		.Reaches = Reach.Texture().GameThread_GetRenderTargetResource(),
 		.OnLights = OnLights->GameThread_GetRenderTargetResource(),
 		.InView = InView->GameThread_GetRenderTargetResource(),

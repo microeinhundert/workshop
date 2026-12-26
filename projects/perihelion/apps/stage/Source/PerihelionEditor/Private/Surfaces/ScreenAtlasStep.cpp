@@ -15,6 +15,7 @@ PERIHELION_GENERATOR_STEP(ScreenAtlas, Perihelion::StepOrder::Textures)
 
 	UTextureRenderTarget2D& Atlas = Context.NewAsset<UTextureRenderTarget2D>(StageAssets::TexturePath(ScreenAtlas::Texture));
 	Atlas.RenderTargetFormat = RTF_RGBA16f;
+	Atlas.SRGB = false;
 	Atlas.ClearColor = FLinearColor::Black;
 	Atlas.bSupportsUAV = true;
 	Atlas.bAutoGenerateMips = true;

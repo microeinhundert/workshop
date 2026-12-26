@@ -7,6 +7,7 @@
 #include "RigLights.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
+#include "Screens/ScreenPictures.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
 
@@ -213,6 +214,52 @@ namespace
 		Use.Preset = Preset;
 
 		return {{Use}};
+	}
+
+	/**
+	 * A layer without effects as a command asks for it, every parameter given.
+	 */
+	FPerihelionScreenLayer AskedFor(const Perihelion::FScreenLayer& Layer)
+	{
+		FPerihelionScreenLayer Asked;
+		Asked.Name = TEXT("Asked");
+		Asked.Generator = static_cast<EPerihelionScreenGenerator>(Layer.Generator);
+
+		for (const FLinearColor& Color : Layer.Palette)
+		{
+			Asked.Palette.Add(FPerihelionColor::Hard(Color));
+		}
+
+		Asked.PaletteShift = FPerihelionNumbers::Hard(Layer.PaletteShift);
+		Asked.Beats = Layer.Beats;
+		Asked.Phase = FPerihelionNumbers::Hard(Layer.Phase);
+		Asked.Direction = static_cast<EPerihelionScreenDirection>(Layer.Direction);
+		Asked.Curve = static_cast<EPerihelionScreenCurve>(Layer.Curve);
+		Asked.Count = FPerihelionCounts::Hard(Layer.Count);
+		Asked.Detail = FPerihelionCounts::Hard(Layer.Detail);
+		Asked.Seed = Layer.Seed;
+		Asked.Density = FPerihelionNumbers::Hard(Layer.Density);
+		Asked.Width = FPerihelionNumbers::Hard(Layer.Width);
+		Asked.Softness = FPerihelionNumbers::Hard(Layer.Softness);
+		Asked.Glow = FPerihelionNumbers::Hard(Layer.Glow);
+		Asked.Distortion = FPerihelionNumbers::Hard(Layer.Distortion);
+		Asked.First = FPerihelionNumbers::Hard(Layer.First);
+		Asked.Second = FPerihelionNumbers::Hard(Layer.Second);
+		Asked.Contrast = FPerihelionNumbers::Hard(Layer.Contrast);
+		Asked.PositionAcross = FPerihelionNumbers::Hard(Layer.Position.X);
+		Asked.PositionUp = FPerihelionNumbers::Hard(Layer.Position.Y);
+		Asked.Scale = FPerihelionNumbers::Hard(Layer.Scale);
+		Asked.Stretch = FPerihelionNumbers::Hard(Layer.Stretch);
+		Asked.Rotation = FPerihelionNumbers::Hard(Layer.Rotation);
+		Asked.bIsMirroredAcross = Layer.bIsMirroredAcross;
+		Asked.bIsMirroredUp = Layer.bIsMirroredUp;
+		Asked.RepeatAcross = FPerihelionCounts::Hard(Layer.RepeatAcross);
+		Asked.RepeatUp = FPerihelionCounts::Hard(Layer.RepeatUp);
+		Asked.Segments = FPerihelionCounts::Hard(Layer.Segments);
+		Asked.Blend = static_cast<EPerihelionScreenBlend>(Layer.Blend);
+		Asked.Level = FPerihelionNumbers::Hard(Layer.Level);
+
+		return Asked;
 	}
 
 	/**
@@ -957,6 +1004,34 @@ void FDeskSpec::DefineScreens()
 			TestEqual(TEXT("None left"), Desk.Targets().ScreenUses.Num(), 0);
 			TestTrue(TEXT("The show's light"), Desk.Targets().Picture.Equals(Before));
 			TestEqual(TEXT("Still stored"), Desk.State().ScreenPresets.Num(), 1);
+		});
+
+		It(TEXT("leaves the light as it is where a use shows what the show does there"), [this]() {
+			FDesk Desk;
+			// The first act, with no cue's graphic and no crossing.
+			Desk.SetTransport(HeldAt(2.0));
+			const FShowFrame Before = Desk.Frame();
+			const FScreenState& Screens = Before.Show.Screens;
+			FPerihelionScreenUse Use;
+
+			for (const FScreenLayer& Layer : ScreenPictures::LookOf(Screens.Look, Screens, 1.0))
+			{
+				TestTrue(TEXT("No effects to ask for"), Layer.Effects.IsEmpty());
+				Use.Layers.Add(AskedFor(Layer));
+			}
+
+			TestTrue(TEXT("The show gives light"), Before.Picture.GetLuminance() > 0.0f);
+
+			for (const EPerihelionScreenSurfaces Surfaces : {EPerihelionScreenSurfaces::Rails, EPerihelionScreenSurfaces::Wall, EPerihelionScreenSurfaces::All})
+			{
+				Use.Surfaces = Surfaces;
+				Desk.SetScreens({{Use}});
+				TestTrue(FString::Printf(TEXT("Surfaces %d"), static_cast<int32>(Surfaces)), Desk.Frame().Picture.Equals(Before.Picture, 1e-5f));
+				TestEqual(TEXT("The walls' level"), Desk.Frame().Show.Screens.WallLevel, Screens.WallLevel, 1e-9);
+			}
+
+			Desk.Release({{EPerihelionChannel::Screens}});
+			TestTrue(TEXT("Released"), Desk.Frame().Picture.Equals(Before.Picture, 1e-5f));
 		});
 
 		It(TEXT("leaves a use its layers as its own where its preset is removed"), [this]() {

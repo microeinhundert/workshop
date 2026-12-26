@@ -120,5 +120,5 @@ FStageInk StageHorizon(FStagePicturePoint Point, FStageLayer Layer)
 	const float Thread = exp(-26.0 * abs(Band + 0.25 * (Swirl - 0.5)));
 	const float Patches = 0.1 + 5.5 * pow(Swirl, 3.5);
 	const float Light = (0.4 * Wisp + 0.35 * Thread) * Patches;
-	return StageInkOf(min(0.85 * Light, 2.0), saturate(0.1 + 0.75 * Light));
+	return StageInkOf(min(1.6 * Light, 2.0), saturate(0.1 + 1.1 * Light));
 }

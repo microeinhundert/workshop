@@ -152,7 +152,7 @@ FStageInk StageStripes(FStagePicturePoint Point, FStageLayer Layer)
 
 	const float Up = Point.Place.y / Pitch;
 	const float InRow = Up - floor(Up);
-	const float Rows = lerp(0.85, 0.35 + 0.65 * StageFill((abs(InRow - 0.5) - 0.38) * Pitch, 0.1 * Pitch, Point.Footprint), Resolved);
+	const float Rows = lerp(0.85, 0.5 + 0.5 * StageFill((abs(InRow - 0.5) - 0.38) * Pitch, 0.1 * Pitch, Point.Footprint), Resolved);
 
 	const int PatchColumn = int(floor(Bar / 3.0));
 	const int PatchRow = int(floor(Up / 8.0));
@@ -160,7 +160,10 @@ FStageInk StageStripes(FStagePicturePoint Point, FStageLayer Layer)
 	const float Sweep = pow(0.5 + 0.5 * cos(3.5 * Point.Place.x - StageFullTurn * Layer.Cycle), 3.0);
 	const float Lower = StageFill(Point.Place.y + 0.137, 0.012, Point.Footprint);
 	const float Aside = lerp(1.0, 0.3, smoothstep(1.7, 3.2, abs(Point.Place.x)));
-	const float Level = (0.1 + 0.9 * Patch) * Lines * Rows * (0.45 + 1.05 * Sweep) * Aside;
-	const float Ghost = 0.01 * Patch * (1.0 - Lower);
+	// A patchwork that is bright all over keeps its dimmest panels near the rest, so it reads as one curtain.
+	const float Even = Layer.Density * Layer.Density;
+	const float Panel = lerp(lerp(0.1, 0.75, Even), 1.0, Patch);
+	const float Level = Panel * Lines * Rows * (0.6 + 1.0 * Sweep) * Aside;
+	const float Ghost = 0.004 * Panel * (1.0 - Lower);
 	return StageInkOf(min(Level * Lower + Ghost, 2.0), saturate(0.15 + Lower * (0.35 * Patch + 0.5 * Sweep * Patch * Bars)));
 }

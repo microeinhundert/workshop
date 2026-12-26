@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ScreenContent.h"
 #include "ShowFrame.h"
 
 #include "Screens/ScreenDrawing.h"
@@ -22,6 +23,12 @@ namespace Perihelion::ScreenPictures
 	TArray<FScreenUseDrawing> PicturesOf(const FShowState& State);
 
 	/**
+	 * An act's look as it is with the screens in a state, the lowest layer first. The level it is dimmed to, 0 to 1,
+	 * says how much of white is in its hottest light; the layers' own levels are the look's at full.
+	 */
+	TArray<FScreenLayer> LookOf(EScreenLook Look, const FScreenState& Screens, double Level);
+
+	/**
 	 * The window an LED face, by its place in `ScreenAtlas::Faces()`, is onto the canvas where it hangs in a frame, as
 	 * the only panel of its picture. A back face shows its window the right way round for whoever looks at it from the
 	 * stage.
@@ -29,8 +36,8 @@ namespace Perihelion::ScreenPictures
 	ScreenText::FStageFaceMap WindowIn(const FShowFrame& Frame, int32 Face);
 
 	/**
-	 * The mean colour of the LED wall's picture in a state of the show, linear, 1 for a panel's full white: before the
-	 * walls' master level.
+	 * The mean colour of what the LED faces show in a state of the show, each counted by its area and where it hangs at
+	 * rest; linear, 1 for a panel's full white, before the walls' master level.
 	 */
 	FLinearColor MeanColor(const FShowState& State);
 

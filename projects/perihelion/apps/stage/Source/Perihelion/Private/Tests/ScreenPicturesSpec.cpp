@@ -1,7 +1,9 @@
 #include "Misc/AutomationTest.h"
 
+#include "RigLayout.h"
 #include "Score.h"
 #include "ScreenAtlas.h"
+#include "Screens/ScreenLight.h"
 #include "Screens/ScreenPictures.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -39,6 +41,48 @@ static double BrightnessFrom(const double Beat)
 	return Sum / Moments;
 }
 
+/**
+ * The luminance of what the LED faces show at a beat of the show with their carriers at rest, on the mean over a grid
+ * of all their texels, one in four each way.
+ */
+static double WholeLight(const double Beat)
+{
+	using namespace Perihelion;
+
+	FShowFrame Frame = Score::FrameAt(Beat * 60.0 / Score::Tempo);
+
+	for (int32 Rail = 0; Rail < RailCount; ++Rail)
+	{
+		Frame.Rails[Rail] = RigLayout::RestState(ECarrier::Rail, Rail);
+	}
+
+	for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
+	{
+		Frame.Flown[Batten] = RigLayout::RestState(ECarrier::FlownBatten, Batten);
+	}
+
+	const FScreenDrawing Drawing = ScreenPictures::DrawingOf(Frame);
+	const FScreenUseDrawing& Picture = Drawing.Uses[0];
+	constexpr int32 Step = 4;
+	double Sum = 0.0;
+	int32 Texels = 0;
+
+	for (const ScreenText::FStageFaceMap& Face : Picture.Faces)
+	{
+		for (int32 Across = 0; Across < Face.TexelsAcross; Across += Step)
+		{
+			for (int32 Down = 0; Down < Face.TexelsDown; Down += Step)
+			{
+				const FVector2D Within(2.0 * (Across + 0.5) / Face.TexelsAcross - 1.0, 1.0 - 2.0 * (Down + 0.5) / Face.TexelsDown);
+				Sum += ScreenLight::ColorAt(Drawing.Uses, Face, Within).GetLuminance();
+				++Texels;
+			}
+		}
+	}
+
+	return Sum / Texels;
+}
+
 END_DEFINE_SPEC(FScreenPicturesSpec)
 
 void FScreenPicturesSpec::Define()
@@ -56,6 +100,44 @@ void FScreenPicturesSpec::Define()
 			TestTrue(FString::Printf(TEXT("The breakdown, %.3f"), Breakdown), Breakdown > 0.02 && Breakdown < 0.35);
 			TestTrue(FString::Printf(TEXT("The rings, %.3f"), Rings), Rings > Opening);
 			TestTrue(FString::Printf(TEXT("The chevrons, %.3f"), Chevrons), Chevrons > Opening);
+		});
+
+		It(TEXT("is the light of every LED face together in every act, though it is taken from one texel in some seven hundred"), [this]() {
+			constexpr int32 Moments = 4;
+
+			for (int32 Act = 0; Act < ActCount; ++Act)
+			{
+				double Taken = 0.0;
+				double Whole = 0.0;
+
+				for (int32 Moment = 0; Moment < Moments; ++Moment)
+				{
+					const double Beat = Act * Score::BeatsPerAct + 4.0 + 1.3 * Moment;
+					Taken += Score::FrameAt(Beat * 60.0 / Score::Tempo).Picture.GetLuminance();
+					Whole += WholeLight(Beat);
+				}
+
+				// The breakdown is the furthest off, by 0.063 of this grid's light and 0.034 of every texel's: a thin
+				// horizon on dark screens is all there is of it.
+				TestEqual(FString::Printf(TEXT("Act %d's light over the faces'"), Act), Taken / Whole, 1.0, 0.08);
+			}
+		});
+
+		It(TEXT("is one number for one state, whichever states are asked for in between"), [this]() {
+			const FShowState Rings = Score::StateAt(32.0);
+			FShowState Sunk = Rings;
+			Sunk.Screens.MotifLevel = 1.0;
+			FShowState Later = Rings;
+			Later.Clock.Beat += 0.5;
+			const FLinearColor First = ScreenPictures::MeanColor(Rings);
+
+			for (const FShowState& Other : {Sunk, Later})
+			{
+				const FLinearColor Between = ScreenPictures::MeanColor(Other);
+				TestTrue(TEXT("Another state's own light"), Between != First);
+				TestTrue(TEXT("The first state's light again"), ScreenPictures::MeanColor(Rings) == First);
+				TestTrue(TEXT("The other's again"), ScreenPictures::MeanColor(Other) == Between);
+			}
 		});
 
 		It(TEXT("runs on through the show's loop without a jump"), [this]() {

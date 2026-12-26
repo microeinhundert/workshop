@@ -7,48 +7,53 @@ namespace Perihelion::ScreenPlaces
 	namespace
 	{
 		/**
-		 * About how many places there are, as far as no face goes without one.
+		 * The area a place answers for, m². With more to a place, a thin line that runs over the screens lights a place
+		 * and leaves it again by itself, and the room's light flashes where the picture's does not. Against the
+		 * picture at its full resolution, this much misses none of the show's flashes and adds about one in a run of
+		 * it.
 		 */
-		constexpr int32 About = 420;
+		constexpr double PlaceArea = 1.5;
 
 		/**
-		 * How far up a face each place lies from the one before it on the way across, as a part of its height: by the
-		 * golden ratio, which spreads any number of them evenly.
+		 * How far one face's places lie along it from those of the face before it, a share of their spacing, so faces
+		 * that show one window onto the canvas take it at places of their own: the plastic number's inverse, whose
+		 * multiples keep clear of each other.
 		 */
-		constexpr double Step = 0.6180339887498949;
+		constexpr double FaceStep = 0.754878;
 
 		/**
-		 * A face's area, square metres.
+		 * How far a place lies across its face from the one before it, a share of the face: the golden ratio's, which
+		 * spreads any number of places evenly in every direction.
 		 */
-		double AreaOf(const ScreenAtlas::FFace& Face)
-		{
-			return Face.Panel.Width * Face.Panel.Height;
-		}
+		constexpr double PlaceStep = 0.618034;
 
 		/**
-		 * Spreads the places.
+		 * The places of every face. On each they stand evenly along its longer side and run on across it.
 		 */
 		TArray<FScreenPlace> Spread()
 		{
 			const TConstArrayView<ScreenAtlas::FFace> Faces = ScreenAtlas::Faces();
-			double Area = 0.0;
+			double WholeArea = 0.0;
 
 			for (const ScreenAtlas::FFace& Face : Faces)
 			{
-				Area += AreaOf(Face);
+				WholeArea += Face.Panel.Width * Face.Panel.Height;
 			}
 
 			TArray<FScreenPlace> Places;
 
-			for (int32 Face = 0; Face < Faces.Num(); ++Face)
+			for (int32 Index = 0; Index < Faces.Num(); ++Index)
 			{
-				const double Share = AreaOf(Faces[Face]) / Area;
-				const int32 Count = FMath::Max(FMath::RoundToInt32(About * Share), 1);
+				const VenueLayout::FPanel& Panel = Faces[Index].Panel;
+				const double Area = Panel.Width * Panel.Height;
+				const int32 Count = FMath::Max(FMath::RoundToInt32(Area / PlaceArea), 1);
 
 				for (int32 Place = 0; Place < Count; ++Place)
 				{
-					const FVector2D Along((Place + 0.5) / Count, FMath::Frac(0.5 + Place * Step));
-					Places.Add({.Face = Face, .Within = 2.0 * Along - FVector2D::UnitVector, .Share = Share / Count});
+					const double Along = (Place + FMath::Frac(Index * FaceStep)) / Count;
+					const double Across = FMath::Frac(0.5 + Places.Num() * PlaceStep);
+					const FVector2D Share = Panel.Width > Panel.Height ? FVector2D(Along, Across) : FVector2D(Across, Along);
+					Places.Add({.Face = Index, .Within = 2.0 * Share - FVector2D::UnitVector, .Share = Area / WholeArea / Count});
 				}
 			}
 

@@ -13,7 +13,9 @@
 #include "LaserBeams.h"
 #include "LightReach.h"
 #include "PerihelionStage.h"
+#include "RigLayout.h"
 #include "Score.h"
+#include "ScreenAtlas.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
@@ -86,6 +88,33 @@ void FConfettiLightSpec::Define()
 		const TArray<ConfettiLight::FRegion> After = ConfettiLight::RegionsOf(Frame);
 		TestEqual(TEXT("A flown batten's light goes up with it, m"), static_cast<double>(After.Last().Place.Y - Before.Last().Place.Y), 1.5, 1e-3);
 		TestEqual(TEXT("and no other's"), After[0].Place, Before[0].Place);
+	});
+
+	It(TEXT("has every region of a screen read its own part of that screen's picture"), [this]() {
+		const FShowFrame Frame = Score::FrameAt(46.0);
+		const TArray<ConfettiLight::FRegion> Regions = ConfettiLight::RegionsOf(Frame);
+
+		for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
+		{
+			const FBox2D Picture = ScreenAtlas::Coordinates(Face);
+			const TConstArrayView<FTrussState> Trusses = Face.Carrier == ECarrier::Rail ? TConstArrayView<FTrussState>(Frame.Rails) : TConstArrayView<FTrussState>(Frame.Flown);
+			const FTransform Carrier = Face.Carrier == ECarrier::Fixed ? FTransform::Identity : RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, Trusses[Face.CarrierIndex]);
+			double Area = 0.0;
+
+			for (const ConfettiLight::FRegion& Region : Regions)
+			{
+				if (Picture.IsInside(FVector2D(Region.OnAtlas)))
+				{
+					const FVector Away = Carrier.InverseTransformPosition(FVector(Region.Place)) - Face.Panel.Centre;
+					TestTrue(TEXT("Read where it hangs"), FVector2D(Region.OnAtlas).Equals(ScreenAtlas::CoordinatesAt(Face, FVector2D(Away)), 1e-5));
+					Area += Region.Area;
+				}
+			}
+
+			// The booth's front and the battens' faces to the stage throw their light away from the pieces.
+			const bool bIsLeftOut = Face.bIsBack || Face.Panel.Centre.Equals(VenueLayout::BoothScreen().Centre);
+			TestEqual(TEXT("The area read, m²"), Area, bIsLeftOut ? 0.0 : Face.Panel.Width * Face.Panel.Height, 1e-3);
+		}
 	});
 
 	It(TEXT("is the flames' while they burn, two rows to a flame"), [this]() {

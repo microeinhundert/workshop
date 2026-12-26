@@ -450,7 +450,7 @@ namespace Perihelion
 		FLinearColor Secondary = FLinearColor::Black;
 
 		/**
-		 * Whether two states are the same, field for field.
+		 * Whether the screens stand the same.
 		 */
 		bool operator==(const FScreenState& Other) const = default;
 	};
@@ -1394,8 +1394,8 @@ namespace Perihelion
 		TArray<FScreenUse> ScreenUses;
 
 		/**
-		 * The mean colour of what the LED panels show, linear, 1 for a panel's full white, before the walls' master
-		 * level.
+		 * The mean colour of what the LED faces show, each counted by its area, linear, 1 for a panel's full white:
+		 * before the walls' master level.
 		 */
 		FLinearColor Picture = FLinearColor::Black;
 

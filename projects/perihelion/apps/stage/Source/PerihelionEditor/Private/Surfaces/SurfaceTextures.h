@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 
-#include "StageAssets.h"
 #include "Surfaces/TextureBaker.h"
 
 /**
@@ -12,11 +11,6 @@
  */
 namespace Perihelion::SurfaceTextures
 {
-	/**
-	 * The turbulence the screens' content moves with (`StageAssets::TurbulenceTexture`), which the runtime reads too.
-	 */
-	inline constexpr const TCHAR* Turbulence = StageAssets::TurbulenceTexture;
-
 	/**
 	 * The grain every surface varies by: red the fine albedo grain, green the slow roughness variation, blue the dust's
 	 * speckle, alpha fine scratches.

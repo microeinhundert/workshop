@@ -12,9 +12,9 @@
 #include "Kernel/MaterialAssetWriter.h"
 #include "Light/SmokeExpressions.h"
 #include "PlumeBlock.h"
+#include "ScreenAtlas.h"
 #include "Surfaces/PeriodicNoise.h"
 #include "Surfaces/SurfaceGraph.h"
-#include "Surfaces/SurfaceTextures.h"
 #include "Surfaces/TextureBaker.h"
 
 namespace Perihelion::EffectMaterials
@@ -307,7 +307,7 @@ namespace
 			}
 		}
 
-		const TCHAR* const PictureNames[] = {SurfaceTextures::Turbulence, FixtureOptics::BlankImages};
+		const TCHAR* const PictureNames[] = {ScreenAtlas::Texture, FixtureOptics::BlankImages};
 		const TValueOrError<TArray<UTexture*>, FString> Pictures = SurfaceGraph::FindTextures(Context, PictureNames);
 
 		if (Pictures.HasError())

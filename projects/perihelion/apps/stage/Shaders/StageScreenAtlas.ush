@@ -1,0 +1,54 @@
+#pragma once
+
+#include "/Project/Perihelion/StageScreenAtlasLayout.ush"
+
+/**
+ * What the screens show in the frame, read from the texture their content is drawn into: a share of full white by
+ * colour, before the walls' master level. Its mips hold the picture's mean, so whatever is lit by a region of a screen
+ * reads that region's light in a few steps.
+ */
+
+/**
+ * The most steps a region is read in along either way.
+ */
+static const int StageScreenSteps = 8;
+
+/**
+ * A stretch of a screen, metres across and down, in the texture's coordinates.
+ */
+float2 StageScreenStretch(float2 Metres)
+{
+	return Metres * ScreenAtlasTexelsPerMetre / float2(ScreenAtlasTexels[0], ScreenAtlasTexels[1]);
+}
+
+/**
+ * The mip whose texels span so many metres of a screen, none coarser than a face has to itself.
+ */
+float StageScreenMip(float Metres)
+{
+	return clamp(log2(max(Metres * ScreenAtlasTexelsPerMetre, 1.0)), 0.0, float(ScreenAtlasLastMip));
+}
+
+/**
+ * The mean of what a region of a screen shows, by its middle in the texture's coordinates and its size in metres.
+ */
+float3 StageScreenRegion(Texture2D Atlas, SamplerState AtlasSampler, float2 Middle, float2 Size)
+{
+	const float Coarsest = float(1 << ScreenAtlasLastMip);
+	const float2 Texels = Size * ScreenAtlasTexelsPerMetre;
+	const int2 Steps = int2(clamp(ceil(Texels / Coarsest), 1.0, float(StageScreenSteps)));
+	const float2 Step = Size / float2(Steps);
+	const float Mip = StageScreenMip(min(Step.x, Step.y));
+	float3 Sum = 0.0;
+
+	for (int Across = 0; Across < Steps.x; ++Across)
+	{
+		for (int Down = 0; Down < Steps.y; ++Down)
+		{
+			const float2 Away = (float2(Across, Down) + 0.5) * Step - 0.5 * Size;
+			Sum += Atlas.SampleLevel(AtlasSampler, Middle + StageScreenStretch(Away), Mip).rgb;
+		}
+	}
+
+	return Sum / float(Steps.x * Steps.y);
+}

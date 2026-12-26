@@ -2,9 +2,8 @@
 #include "/Engine/Private/SceneTexturesCommon.ush"
 
 #include "/Project/Perihelion/LightReachLayout.ush"
-#include "/Project/Perihelion/ShowState.ush"
 #include "/Project/Perihelion/StageHaze.ush"
-#include "/Project/Perihelion/StageLed.ush"
+#include "/Project/Perihelion/StageScreenAtlas.ush"
 #include "/Project/Perihelion/StageSmoke.ush"
 #include "/Project/Perihelion/StageSmokeField.ush"
 #include "/Project/Perihelion/StageSmokeLayout.ush"
@@ -521,9 +520,14 @@ struct FSmokeRegion
 	float High;
 
 	/**
+	 * Where the middle of its picture lies in the screens' texture.
+	 */
+	float2 OnAtlas;
+
+	/**
 	 * Not used: keeps the layout's rows whole.
 	 */
-	float3 Unused;
+	float Unused;
 };
 
 /**
@@ -537,19 +541,14 @@ StructuredBuffer<FSmokeRegion> Regions;
 RWStructuredBuffer<float4> RegionNits;
 
 /**
- * The screens' noise (`SurfaceTextures::Turbulence`).
+ * What the screens show in the frame (`ScreenAtlas`).
  */
-Texture2D Turbulence;
+Texture2D ScreenAtlas;
 
 /**
- * The show's scalars, in `ShowParameters::Scalars`' order, four to a vector.
+ * How it is read: between its texels and its mips, and held at its edges.
  */
-float4 ShowScalars[5];
-
-/**
- * The show's colours, in `ShowParameters::Vectors`' order.
- */
-float4 ShowVectors[4];
+SamplerState ScreenSampler;
 
 /**
  * A full white of the screens at their master level, nits.
@@ -563,7 +562,7 @@ float WhiteNits;
 void Screens(uint Index : SV_DispatchThreadID)
 {
 	const FSmokeRegion Region = Regions[Index];
-	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, float2(Region.Wide, Region.High), Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowVectors))), 0.0);
+	RegionNits[Index] = float4(WhiteNits * StageScreenRegion(ScreenAtlas, ScreenSampler, Region.OnAtlas, float2(Region.Wide, Region.High)), 0.0);
 }
 
 /**

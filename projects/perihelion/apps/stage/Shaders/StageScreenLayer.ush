@@ -167,7 +167,9 @@ float3 StagePaletteAt(FStageScreenLayer Drawn, float Tone)
 FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer Drawn)
 {
 	FStagePicturePoint Asked = Point;
-	const float2 Turned = StageTurned(Point.Place - Drawn.Position, -Drawn.Rotation);
+	// The mirrors stand on the picture's own axes, so a leaning layer leans the other way on the other half.
+	const float2 Mirrored = float2(Drawn.IsMirroredAcross == 1 ? abs(Point.Place.x) : Point.Place.x, Drawn.IsMirroredUp == 1 ? abs(Point.Place.y) : Point.Place.y);
+	const float2 Turned = StageTurned(Mirrored - Drawn.Position, -Drawn.Rotation);
 	float2 Place = float2(Turned.x / Drawn.Size.x, Turned.y / Drawn.Size.y);
 	Asked.Footprint = Point.Footprint / min(Drawn.Size.x, Drawn.Size.y);
 
@@ -178,16 +180,6 @@ FStagePicturePoint StageLayerPoint(FStagePicturePoint Point, FStageScreenLayer D
 		const float Angle = Radius > 0.0 ? atan2(Place.y, Place.x) : 0.0;
 		const float Within = abs(Angle - Wedge * floor(Angle / Wedge + 0.5));
 		Place = float2(Radius * cos(Within), Radius * sin(Within));
-	}
-
-	if (Drawn.IsMirroredAcross == 1)
-	{
-		Place.x = abs(Place.x);
-	}
-
-	if (Drawn.IsMirroredUp == 1)
-	{
-		Place.y = abs(Place.y);
 	}
 
 	if (Drawn.RepeatAcross * Drawn.RepeatUp > 1)
@@ -293,6 +285,10 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 
 	float3 Colour = float3(0.0, 0.0, 0.0);
 
+	// The level of a layer that gives light: what is past full is told once it is dimmed, so a dimmed layer keeps the
+	// colour and the falloff of its brightest.
+	const float Dimmed = Drawn.Blend == StageBlendMultiply || Drawn.Blend == StageBlendMask || Drawn.Blend == StageBlendSubtract ? 1.0 : clamp(Drawn.Level, 0.01, 1.0);
+
 	for (int Ask = 0; Ask < EchoCount * SplitCount; ++Ask)
 	{
 		const int Echo = Ask / SplitCount;
@@ -308,8 +304,9 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 		const FStageInk Ink = StageGenerated(Drawn.Generator, StageLayerPoint(Moved, Drawn), Layer);
 		const float Light = pow(max(Ink.Light, 0.0), Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo)));
 		// Light past full runs to white, as the core of a flame does.
-		const float White = 0.5 * max(Light - 1.0, 0.0);
-		const float3 Tinted = min(Light, 1.0) * StagePaletteAt(Drawn, Ink.Tone) + float3(White, White, White);
+		const float Full = 1.0 / Dimmed;
+		const float White = 0.5 * max(Light - Full, 0.0);
+		const float3 Tinted = min(Light, Full) * StagePaletteAt(Drawn, Ink.Tone) + float3(White, White, White);
 		Colour.x = SplitCount == 3 && Part != 0 ? Colour.x : max(Colour.x, Tinted.x);
 		Colour.y = SplitCount == 3 && Part != 1 ? Colour.y : max(Colour.y, Tinted.y);
 		Colour.z = SplitCount == 3 && Part != 2 ? Colour.z : max(Colour.z, Tinted.z);

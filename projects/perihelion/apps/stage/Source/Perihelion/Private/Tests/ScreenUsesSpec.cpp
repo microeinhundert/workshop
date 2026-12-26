@@ -5,7 +5,6 @@
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenPanels.h"
 #include "Screens/ScreenPictures.h"
-#include "Screens/ScreenPlaces.h"
 #include "Screens/ScreenUses.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -222,9 +221,8 @@ void FScreenUsesSpec::Define()
 
 		It(TEXT("stays as it is where a use shows what the show does there"), [this]() {
 			const FShowState State = Score::FrameAt(Quiet).Show;
-			// The first act's look, as a layer of a use.
 			FScreenUse Same = Plain(FLinearColor::Black, Everywhere());
-			Same.Layers = {{.Generator = EScreenGenerator::Corona, .Palette = {State.Screens.Secondary, State.Screens.Primary}, .Beats = 16.0, .Detail = 4, .Width = 0.3, .Glow = 0.5, .Distortion = 0.5, .First = 0.4, .Scale = 1.2}};
+			Same.Layers = ScreenPictures::LookOf(State.Screens.Look, State.Screens, 1.0);
 			const FLinearColor Playback = MeanWith({});
 
 			TestTrue(TEXT("The show gives light"), Playback.GetLuminance() > 0.0f);
@@ -284,20 +282,6 @@ void FScreenUsesSpec::Define()
 				TestTrue(FString::Printf(TEXT("Crossing %d: %s known, %s shown"), static_cast<int32>(Crossing), *Known.ToString(), *Shown.ToString()), Known.Equals(Shown, 0.05f));
 			}
 		});
-	});
-
-	It(TEXT("takes the light from places on every face, whose shares make up the whole"), [this]() {
-		TSet<int32> Seen;
-		double Shares = 0.0;
-
-		for (const FScreenPlace& Place : ScreenPlaces::All())
-		{
-			Seen.Add(Place.Face);
-			Shares += Place.Share;
-		}
-
-		TestEqual(TEXT("Faces"), Seen.Num(), ScreenAtlas::Faces().Num());
-		TestEqual(TEXT("Together"), Shares, 1.0, 1e-9);
 	});
 }
 

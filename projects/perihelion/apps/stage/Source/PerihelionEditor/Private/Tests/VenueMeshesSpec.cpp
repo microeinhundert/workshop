@@ -209,7 +209,9 @@ void FVenueMeshesSpec::Define()
 						continue;
 					}
 
-					FVector2f A, B, C;
+					FVector2f A;
+					FVector2f B;
+					FVector2f C;
 					Atlas.GetTriElements(Triangle, A, B, C);
 					const FVector2D Size(ScreenAtlas::Size);
 					const double Covered = 0.5 * FMath::Abs(FVector2D::CrossProduct(FVector2D(B - A) * Size, FVector2D(C - A) * Size));

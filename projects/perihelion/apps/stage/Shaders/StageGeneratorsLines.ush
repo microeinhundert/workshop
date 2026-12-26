@@ -89,17 +89,23 @@ FStageInk StageChevrons(FStagePicturePoint Point, FStageLayer Layer)
 		const float Ahead = (Along - Line) * Spacing * Lean;
 		const float Behind = saturate((Line - Along) / max(Layer.Width, 0.02));
 		Core += Level * StageStroke(Ahead + Lip, Lip, Layer.Softness, Layer.Glow, Point.Footprint);
-		Body += float(Side) * Level * 0.85 * StageFill(Ahead, Lip * Layer.Softness, Point.Footprint) * (1.0 - Behind) * (1.0 - Behind);
+		Body += float(Side) * Level * 1.1 * StageFill(Ahead, Lip * Layer.Softness, Point.Footprint) * (1.0 - Behind) * (1.0 - Behind);
 	}
 
 	const float Reach = abs(Point.Place.x) / Point.Aspect;
-	const float Fall = lerp(1.0, 0.45, saturate(Reach)) * (0.72 + 0.28 * cos(StageFullTurn * (1.5 * Reach - Layer.Cycle)));
+	const float Fall = lerp(1.0, 0.45, saturate(Reach)) * (0.72 + 0.28 * cos(StageFullTurn * (2.0 * Reach - Layer.Cycle)));
 	return StageInkOf(min(Core + Body, 2.0) * Fall, saturate((0.8 * Core + 0.8 * Body) * (0.4 + 0.7 * Fall)));
 }
 
 /**
+ * How far from the centre rings are at their full light at the soonest, in picture space.
+ */
+static const float StageRingsBorn = 0.95;
+
+/**
  * Rings: concentric rings that pulse out from the centre, thinning and dimming as they grow, their rims a little
- * ragged and a light running round each. `First` is how fast they dim on their way out, 0 to 1.
+ * ragged and a light running round each. They come up out of the dark over the picture's inner part. `First` is how
+ * fast they dim on their way out, 0 to 1.
  */
 FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 {
@@ -108,7 +114,8 @@ FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 	const float Along = Radius / Spacing + StageRagged(Point.Place, Layer) - Layer.Cycle;
 	const float Travelled = saturate(Radius / Point.Aspect);
 	const float Around = atan2(Point.Place.y, Point.Place.x);
-	const float HalfWidth = max(0.5 * Spacing * Layer.Width * lerp(1.0, 0.45, Travelled), StageLeastHalfWidth);
+	const float Born = smoothstep(0.25 * Spacing, max(1.1 * Spacing, StageRingsBorn), Radius);
+	const float HalfWidth = max(0.5 * Spacing * Layer.Width * lerp(1.0, 0.45, Travelled) * lerp(0.4, 1.0, Born), StageLeastHalfWidth);
 	float Light = 0.0;
 
 	for (int Side = 0; Side < 2; ++Side)
@@ -119,14 +126,20 @@ FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 		Light += Swell * lerp(0.4, 1.1, StageChance(Form, 0, Layer.Seed)) * StageStroke((Along - Ring) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 	}
 
-	const float Dimmed = pow(1.0 - Travelled, 3.0 * Layer.First) * smoothstep(0.25 * Spacing, 1.1 * Spacing, Radius);
-	return StageInkOf(min(Light, 2.0) * Dimmed, (1.0 - Travelled) * saturate(0.3 + 1.1 * Light));
+	const float Dimmed = pow(1.0 - Travelled, 3.0 * Layer.First) * Born;
+	return StageInkOf(min(Light, 2.0) * Dimmed, (1.0 - Travelled) * saturate(0.3 + 1.1 * Light) * Born);
 }
 
 /**
  * The size of the smallest frame of the frames, its half height in picture space: it is still dark there.
  */
 static const float StageLeastFrame = 0.05;
+
+/**
+ * The most a frame's half width grows to at a `Width` of 1, in picture space: a frame that crosses a narrow screen
+ * still reads there as a line.
+ */
+static const float StageMostFrameWidth = 0.3;
 
 /**
  * Frames: portals that grow past the viewer from a dark vanishing point, each at its own level with a light running
@@ -161,8 +174,9 @@ FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
 		const int Form = int(Frame) - Layer.Turn;
 		const float2 Upright = StageTurned(Point.Place, Twist * Grown);
 		const float Outside = max(abs(Upright.x) - Shape * Size, abs(Upright.y) - Size) + Ragged * Size * Growth;
-		const float HalfWidth = max(0.5 * Size * Growth * Layer.Width, StageLeastHalfWidth);
-		const float Run = cos(atan2(Upright.y, Upright.x / Shape) - StageFullTurn * (Layer.Cycle + StageChance(Form, 3, Layer.Seed)));
+		const float HalfWidth = clamp(0.5 * Size * Growth * Layer.Width, StageLeastHalfWidth, max(StageMostFrameWidth * Layer.Width, StageLeastHalfWidth));
+		// Lights climb both sides at once, so the two halves of a frame are alike.
+		const float Run = cos(2.0 * atan2(Upright.y, abs(Upright.x) / Shape) - StageFullTurn * (Layer.Cycle + StageChance(Form, 3, Layer.Seed)));
 		const float Near = smoothstep(1.0, 7.0, Grown + 5.0);
 		const float Line = StageAccent(Form, Layer) * (0.6 + 0.4 * Run) * Near * StageStroke(Outside, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 		Light += 1.25 * Line;

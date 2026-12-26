@@ -22,6 +22,8 @@
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "LightReach.h"
+#include "Screens/ScreenCanvas.h"
+#include "Screens/ScreenPictures.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/KeptSettings.h"
@@ -125,6 +127,7 @@ APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 	}
 
 	LightReach = CreateDefaultSubobject<UPerihelionLightReach>(TEXT("LightReach"));
+	ScreenCanvas = CreateDefaultSubobject<UPerihelionScreenCanvas>(TEXT("ScreenCanvas"));
 
 	for (UClass* const PartClass : StagePartClasses::Discover())
 	{
@@ -468,6 +471,7 @@ void APerihelionStage::ShowFrame()
 	}
 
 	LightReach->Trace();
+	ScreenCanvas->Show(ScreenPictures::DrawingOf(Frame));
 
 	const FPerihelionStageState State = Desk->StateOf(Frame);
 	Seconds = State.Seconds;

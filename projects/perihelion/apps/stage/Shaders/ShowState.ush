@@ -33,49 +33,14 @@ struct FPerihelionShow
 	float Pulse;
 
 	/**
-	 * How many beats of the phrase have played, 0 to 16; the answer cue runs from beat 8.
-	 */
-	float PhraseBeat;
-
-	/**
 	 * Which act plays, 0 to 5, a whole number.
 	 */
 	float Act;
 
 	/**
-	 * How far the phrase's answer cue has taken over, 0 to 1.
-	 */
-	float CueLevel;
-
-	/**
-	 * What the LED wall shows in the act, an `EScreenLook`.
-	 */
-	float ScreenLook;
-
-	/**
-	 * What the wall crosses into over the act's last bar, an `EScreenLook`.
-	 */
-	float NextScreenLook;
-
-	/**
 	 * How far the pictures have crossed into the next act's, 0 to 1 over the last bar and 0 the rest of the time.
 	 */
 	float ActCross;
-
-	/**
-	 * The wall's graphic during the answer cue, an `EScreenMotif`.
-	 */
-	float ScreenMotif;
-
-	/**
-	 * How strongly that graphic shows, 0 to 1.
-	 */
-	float MotifLevel;
-
-	/**
-	 * How bright the wall's look stays behind it, 0 to 1.
-	 */
-	float BackdropLevel;
 
 	/**
 	 * How bright the fireballs burn, 0 to 1.
@@ -121,32 +86,19 @@ struct FPerihelionShow
 	 * The colour of the LED wall's highlights, linear: the act's key colour unless the desk gives the wall its own.
 	 */
 	float3 ScreenPrimary;
-
-	/**
-	 * The colour of its depths, linear: the act's accent colour unless the desk gives the wall its own.
-	 */
-	float3 ScreenSecondary;
 };
 
 /**
  * The show from the collection's fields, in `ShowParameters`' order: the scalars, then the vectors.
  */
-FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float PhraseBeat, float Act, float CueLevel, float ScreenLook, float NextScreenLook, float ActCross, float ScreenMotif, float MotifLevel, float BackdropLevel, float FlameLevel,
-	float FlameAge, float WallLevel, float Mist, float Haze, float Smoke, float4 Primary, float4 Secondary, float4 ScreenPrimary, float4 ScreenSecondary)
+FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float Act, float ActCross, float FlameLevel, float FlameAge, float WallLevel, float Mist, float Haze, float Smoke, float4 Primary, float4 Secondary, float4 ScreenPrimary)
 {
 	FPerihelionShow Show;
 	Show.Time = Time;
 	Show.Beat = Beat;
 	Show.Pulse = Pulse;
-	Show.PhraseBeat = PhraseBeat;
 	Show.Act = Act;
-	Show.CueLevel = CueLevel;
-	Show.ScreenLook = ScreenLook;
-	Show.NextScreenLook = NextScreenLook;
 	Show.ActCross = ActCross;
-	Show.ScreenMotif = ScreenMotif;
-	Show.MotifLevel = MotifLevel;
-	Show.BackdropLevel = BackdropLevel;
 	Show.FlameLevel = FlameLevel;
 	Show.FlameAge = FlameAge;
 	Show.WallLevel = WallLevel;
@@ -156,15 +108,5 @@ FPerihelionShow PerihelionMakeShow(float Time, float Beat, float Pulse, float Ph
 	Show.Primary = Primary.rgb;
 	Show.Secondary = Secondary.rgb;
 	Show.ScreenPrimary = ScreenPrimary.rgb;
-	Show.ScreenSecondary = ScreenSecondary.rgb;
 	return Show;
-}
-
-/**
- * The show from its scalars packed four to a vector and its vectors, in the same order, as a compute pass takes them.
- */
-FPerihelionShow PerihelionShowOf(float4 Scalars[5], float4 Vectors[4])
-{
-	return PerihelionMakeShow(Scalars[0].x, Scalars[0].y, Scalars[0].z, Scalars[0].w, Scalars[1].x, Scalars[1].y, Scalars[1].z, Scalars[1].w, Scalars[2].x, Scalars[2].y, Scalars[2].z, Scalars[2].w, Scalars[3].x, Scalars[3].y, Scalars[3].z, Scalars[3].w,
-		Scalars[4].x, Scalars[4].y, Vectors[0], Vectors[1], Vectors[2], Vectors[3]);
 }

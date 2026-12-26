@@ -147,9 +147,9 @@ void FScreenLightSpec::Define()
 			FScreenLayer Layer = LayerOf(static_cast<EScreenGenerator>(Index));
 			double Light = 0.0;
 
-			for (int32 Step = 0; Step < 8; ++Step)
+			for (int32 Half = 0; Half < 8; ++Half)
 			{
-				Light += LightOf(Picture({Layer}, 0.5 * Step));
+				Light += LightOf(Picture({Layer}, Half / 2.0));
 			}
 
 			TestTrue(FString::Printf(TEXT("generator %d gives light"), Index), Light > 0.0);
@@ -199,6 +199,64 @@ void FScreenLightSpec::Define()
 		Over.Level = 1.0;
 		Over.Blend = EScreenBlend::Mask;
 		TestTrue(TEXT("masked"), LightOf(Picture({Beneath, Over}, 1.0)) < LightOf(Picture({Beneath}, 1.0)));
+	});
+
+	It(TEXT("mirrors a turned layer about the picture's own middle, so both halves lean outward alike"), [this]() {
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Lines);
+		Layer.Rotation = 22.0;
+		Layer.bIsMirroredAcross = true;
+		const TArray<FLinearColor> Colors = Picture({Layer}, 1.3);
+		TestTrue(TEXT("It gives light"), LightOf(Colors) > 0.0);
+
+		for (int32 Place = 0; Place < Colors.Num(); ++Place)
+		{
+			const int32 Across = Place % Places;
+			TestEqual(TEXT("The light opposite"), Colors[Place - Across + Places - 1 - Across].R, Colors[Place].R, 1e-4f);
+		}
+	});
+
+	It(TEXT("draws a frame alike on both sides of its middle"), [this]() {
+		// Neither turned against each other nor ragged: both are meant to be uneven.
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Frames);
+		Layer.Second = 0.0;
+		Layer.Distortion = 0.0;
+
+		for (const double Beat : {0.3, 1.1, 2.6})
+		{
+			const TArray<FLinearColor> Seen = Picture({Layer}, Beat);
+
+			for (int32 Place = 0; Place < Seen.Num(); ++Place)
+			{
+				const int32 Across = Place % Places;
+				TestEqual(FString::Printf(TEXT("Beat %.1f, place %d over its twin"), Beat, Place), Seen[Place].R, Seen[Place + Places - 1 - 2 * Across].R, 1e-4f);
+			}
+		}
+	});
+
+	It(TEXT("dims a layer before its light is told to be past full, so its brightest keeps its colour and its falloff"), [this]() {
+		constexpr double Level = 0.4;
+		FScreenLayer Red = LayerOf(EScreenGenerator::Corona);
+		Red.Palette = {FLinearColor::Red};
+		Red.Glow = 1.0;
+		FScreenLayer Dimmed = Red;
+		Dimmed.Level = Level;
+		const TArray<FLinearColor> Full = Picture({Red}, 0.0);
+		const TArray<FLinearColor> Dark = Picture({Dimmed}, 0.0);
+		int32 PastFull = 0;
+
+		for (int32 Place = 0; Place < Full.Num(); ++Place)
+		{
+			TestEqual(FString::Printf(TEXT("White at place %d of the dimmed layer"), Place), Dark[Place].G, 0.0f, 1e-4f);
+
+			if (Full[Place].G > 0.01f)
+			{
+				// White comes in at half the light past full.
+				++PastFull;
+				TestEqual(FString::Printf(TEXT("Light at place %d of the dimmed layer"), Place), Dark[Place].R, static_cast<float>(Level) * (1.0f + 2.0f * Full[Place].G), 0.001f);
+			}
+		}
+
+		TestTrue(FString::Printf(TEXT("%d places past full"), PastFull), PastFull > 0);
 	});
 
 	It(TEXT("puts light through every effect and leaves it as it was where none of an effect shows"), [this]() {
