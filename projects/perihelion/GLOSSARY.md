@@ -1,6 +1,6 @@
 # Perihelion
 
-The terms of Perihelion, a concert stage rendered in Unreal Engine and played from the browser: the Unreal project (`projects/perihelion/apps/stage`, `@microeinhundert/perihelion-stage`) and its decisions ([`docs/adr/`](docs/adr/), from 0033).
+The terms of Perihelion, a concert stage rendered in Unreal Engine and played from the **Launcher**: the Unreal project (`projects/perihelion/apps/stage`, `@microeinhundert/perihelion-stage`), the **Launcher** and their decisions ([`docs/adr/`](docs/adr/), from 0033).
 
 ## Language
 
@@ -143,15 +143,15 @@ One performance of a **Score** on the **Stage**, from its first beat to its last
 _Avoid_: Run, session
 
 **Score**:
-The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM.
-_Avoid_: Timeline, sequence
+The program a **Show** plays: its tempo and its **Acts**, each beat of which says what the **Stage** does. The built-in **Score** has six **Acts** at 128 BPM; a **Track**'s is written over its **Grid**, by a model, by hand or by both.
+_Avoid_: Timeline, sequence, show file
 
 **Act**:
-A section of a **Score**, 32 beats long, with its own palette and effects (the pyrotechnics fire in some **Acts** only).
+A section of a **Score** with its own palette and effects (the pyrotechnics fire in some **Acts** only): 32 beats long in the built-in **Score**, as long as the music's own section in a **Track**'s.
 _Avoid_: Scene, part, section
 
 **Phrase**:
-Sixteen beats of an **Act**: the **Act**'s main **Look**, then a **Cue** that answers it for eight beats.
+Sixteen beats of an **Act** of the built-in **Score**: the **Act**'s main **Look**, then a **Cue** that answers it for eight beats.
 _Avoid_: Bar, measure
 
 **Look**:
@@ -191,8 +191,34 @@ A strike of light the **Score** places on one beat of the music and lets ring ou
 _Avoid_: Hit (outside the code), pulse, flash (which is a **Strobe**'s), strobe (a lamp)
 
 **Director**:
-What plays a **Show**: it follows the music, chooses the **Score** and sends the **Stage** each **Cue** as it falls due. It runs in the browser, where the track is chosen.
+The part of the **Launcher** that plays a **Show**: it has the **Stage** load a **Track** and its **Score**, starts, stops and seeks, and sends what changes while a **Score** is edited.
 _Avoid_: Controller, console, operator
+
+### The programming
+
+**Launcher**:
+The desktop app a person downloads: it fetches the **Stage**, keeps the **Tracks** and their **Scores**, has a **Score** programmed, edits it and holds the **Director**.
+_Avoid_: Web app, client, studio
+
+**Track**:
+One piece of music a person has added to the **Launcher**, with the **Grid** and the **Onsets** measured from it.
+_Avoid_: Song, audio file, lane (which holds **Clips**)
+
+**Grid**:
+Where every beat and every bar of a **Track** falls in its time, a changing tempo included. The **Rigging grid** is another thing.
+_Avoid_: Tempo map, beat map
+
+**Onset**:
+The moment a sound of a **Track** begins, such as a kick or a snare, which a **Clip** may answer.
+_Avoid_: Hit, transient, trigger
+
+**Lane**:
+One row of a **Score** in the editor, for one group of the **Rig** or one effect, on which **Clips** lie.
+_Avoid_: Track (which is the music), channel (which is the **Desk**'s), layer
+
+**Clip**:
+What a **Lane** plays from one beat to another: a stored setting or a movement with its fades, which may answer the **Onsets** or follow the **Track**'s energy.
+_Avoid_: Block, event, region
 
 ### The desk
 
@@ -306,6 +332,7 @@ _Avoid_: Importer, builder, baker
 - The **Desk** plays the **Score** as **Playback**; what the **Director** sets goes into the **Programmer**, which wins channel by channel until a **Release**.
 - A **Director** drives a **Stage** only where both hold one **API version**.
 - A **Fixture** has one **Mounting** and one **Carrier**; its **Pan** and **Tilt** turn in the frame they set.
-- A **Score** is made of **Acts**, an **Act** of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
+- A **Track** has one **Grid** and its **Onsets**; a **Track**'s **Score** lays **Clips** on **Lanes** at the **Grid**'s beats.
+- A **Score** is made of **Acts**; in the built-in one an **Act** is made of **Phrases**, and each **Phrase** opens with a main **Look** and carries one **Cue**.
 - A **Look** changes what the **Stage** shows, never where a person watches it from: a **View** is the watcher's choice, and its **Image** is the camera's.
 - The **Generator** builds the **Stage**; a **Show** only plays on what it built.

@@ -1,6 +1,6 @@
 # Remote Control and MCP listen on localhost only
 
-- Status: accepted
+- Status: accepted, its Director in the browser superseded by [0039](0039-the-launcher-is-an-electron-app-built-with-effect-on-react-router.md) (the Launcher drives the stage from its main process)
 - Date: 2026-12-20
 - Issue: #2341 (spec #2317)
 

@@ -1,0 +1,24 @@
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
+import { Schema } from 'effect';
+
+/**
+ * The Stage did not take a command: it is not running, or it answered with a refusal.
+ */
+export class StageCommandRefused extends Schema.TaggedError<
+  StageCommandRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StageCommandRefused', {
+  cause: ServerOnlyCause,
+}) {}
+
+/**
+ * What answers on the Stage's port is not the Stage the Launcher started.
+ */
+export class StagePortTaken extends Schema.TaggedError<
+  StagePortTaken,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StagePortTaken', {}) {}
