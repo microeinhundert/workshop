@@ -91,7 +91,7 @@ const STARTS = LookupTable.make<ScreenCrossingStart, string>({
  */
 const EFFECTS = LookupTable.make<ScreenEffect['kind'], string>({
   echo: 'Lays earlier pictures of the layer over it, each dimmer than the one before.',
-  glitch: 'Cuts the layer into bands that jump along themselves.',
+  glitch: 'Tears the layer into thick and thin slices that jump along themselves, with red, green and blue apart where one jumped.',
   'hue-shift': 'Turns every colour round the colour wheel.',
   invert: 'Swaps dark for light. It takes no fields of its own.',
   pixelate: 'Cuts the layer into square blocks of one colour each.',

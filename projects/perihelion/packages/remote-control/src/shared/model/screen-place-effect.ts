@@ -3,8 +3,6 @@ import { Schema } from 'effect';
 import { pictureNumbersOf } from '#src/shared/model/picture-channel.ts';
 import { EFFECT_KIND, effectWet } from '#src/shared/model/screen-effect-fields.ts';
 import {
-  BAND_HEIGHT,
-  BandHeight,
   BLOCK_SIZE,
   BlockSize,
   EFFECT_ANGLE,
@@ -15,6 +13,8 @@ import {
   GlitchAmount,
   PULSE_AMOUNT,
   PulseAmount,
+  SLICE_SIZE,
+  SliceSize,
   TWIRL_AMOUNT,
   TwirlDegrees,
   WARP_AMOUNT,
@@ -96,33 +96,33 @@ export const WarpEffect = Schema.Struct({
 });
 
 /**
- * Lets bands of a layer jump along themselves.
+ * Tears a layer into thick and thin slices that jump along themselves, with red, green and blue apart where one jumped.
  */
 export const GlitchEffect = Schema.Struct({
   amount: pictureNumbersOf(GLITCH_AMOUNT)
     .annotate({
       default: GlitchAmount.make(0.5),
-      description: 'How far a band jumps at most, picture units.',
+      description: 'How far a slice jumps at most, picture units. Most jump a little and a few jump far.',
     })
     .pipe(Schema.optionalKey),
   angle: pictureNumbersOf(EFFECT_ANGLE)
     .annotate({
       default: EffectDegrees.make(0),
-      description: 'In which direction the bands lie and jump, degrees: 0 is across, 90 is up.',
+      description: 'In which direction the slices lie and jump and their colours part, degrees: 0 is across, 90 is up.',
     })
     .pipe(Schema.optionalKey),
   beats: CycleBeats.annotate({
     default: CycleBeats.make(4),
-    description: 'In how many beats the bands jump eight times. 0 holds them still.',
+    description: 'In how many beats the slices jump eight times. 0 holds them still.',
   }).pipe(Schema.optionalKey),
   kind: Schema.Literal('glitch').annotate({
     description: EFFECT_KIND,
   }),
   seed,
-  size: pictureNumbersOf(BAND_HEIGHT)
+  size: pictureNumbersOf(SLICE_SIZE)
     .annotate({
-      default: BandHeight.make(0.2),
-      description: 'How wide a band is from edge to edge, picture units.',
+      default: SliceSize.make(0.1),
+      description: 'How large the slices are, picture units. Thick ones are three times as wide, thin ones half as wide.',
     })
     .pipe(Schema.optionalKey),
   wet: effectWet,

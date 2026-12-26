@@ -5,9 +5,9 @@ import type { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer
 import { MOST_PICTURES } from '#src/shared/model/screen-lists.ts';
 
 /**
- * How many pictures a split draws of a layer: one for each of a screen's colours.
+ * How many pictures a layer whose colours are parted draws: one for each of a screen's colours.
  */
-const SPLIT_PARTS = 3;
+const COLOUR_PARTS = 3;
 
 /**
  * Whether an effect is an echo.
@@ -15,9 +15,9 @@ const SPLIT_PARTS = 3;
 const isEcho = ScreenEffect.isAnyOf(['echo']);
 
 /**
- * Whether an effect is a split.
+ * Whether an effect parts a layer's colours.
  */
-const isSplit = ScreenEffect.isAnyOf(['split']);
+const isParting = ScreenEffect.isAnyOf(['glitch', 'split']);
 
 /**
  * The most pictures an echo lays over one another: its value, or the highest step of its phaser.
@@ -43,8 +43,8 @@ const picturesWith = (effects: readonly ScreenEffect[]) => {
     onSome: highestCount,
   });
 
-  if (Array.some(effects, isSplit)) {
-    return echoes * SPLIT_PARTS;
+  if (Array.some(effects, isParting)) {
+    return echoes * COLOUR_PARTS;
   }
 
   return echoes;
@@ -68,8 +68,8 @@ const shownEffects = ({ effects = [], name }: ScreenLayer, overrides: readonly S
 
 /**
  * Whether the layers of a picture draw no more than the stage has time for, a use's overrides laid over them, or why
- * not. A layer draws one picture, times its echoes, times three where it is split, whether the effect shows (`wet`) or
- * not.
+ * not. A layer draws one picture, times its echoes, times three where a split or a glitch parts its colours, whether
+ * the effect shows (`wet`) or not.
  */
 export const picturesRefusal = (layers: readonly ScreenLayer[], overrides: readonly ScreenOverride[] = []) => {
   const pictures = Number.sumAll(
@@ -83,7 +83,7 @@ export const picturesRefusal = (layers: readonly ScreenLayer[], overrides: reado
   }
 
   return {
-    issue: `the layers draw ${pictures} pictures, and may draw ${MOST_PICTURES}: one for each layer, times its echoes, times three where it is split`,
+    issue: `the layers draw ${pictures} pictures, and may draw ${MOST_PICTURES}: one for each layer, times its echoes, times three where a split or a glitch parts its colours. Take out a layer, an echo, a split or a glitch`,
     path: ['layers'],
   };
 };

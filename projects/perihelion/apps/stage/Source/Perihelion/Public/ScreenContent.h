@@ -388,8 +388,8 @@ namespace Perihelion
 		Warp,
 
 		/**
-		 * Bands `Size` picture units wide that lie in the direction `Angle`, degrees, and jump along it by up to
-		 * `Amount`.
+		 * Thick slices three times `Size` picture units wide and thin ones half of it, that lie in the direction
+		 * `Angle`, degrees, and jump along it by up to `Amount`, with red, green and blue apart where one jumped.
 		 */
 		Glitch,
 

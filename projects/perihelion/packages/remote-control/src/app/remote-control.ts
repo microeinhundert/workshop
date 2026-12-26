@@ -67,7 +67,7 @@ export { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint, STAGE_ENDPOINT, StageEndpo
 
 export { CrossingBeats, ScreenCrossing } from '#src/shared/model/screen-crossing.ts';
 
-export { BandHeight, BlockSize, EchoCount, EffectDegrees, EffectReach, GlitchAmount, LightSteps, PulseAmount, TwirlDegrees, WarpAmount } from '#src/shared/model/screen-effect-measures.ts';
+export { BlockSize, EchoCount, EffectDegrees, EffectReach, GlitchAmount, LightSteps, PulseAmount, SliceSize, TwirlDegrees, WarpAmount } from '#src/shared/model/screen-effect-measures.ts';
 
 export { ScreenEffect } from '#src/shared/model/screen-effect.ts';
 

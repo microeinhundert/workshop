@@ -57,7 +57,7 @@ namespace Perihelion::ScreenDefaults
 			{.Kind = EScreenEffect::Pixelate, .Size = 0.1},
 			{.Kind = EScreenEffect::Twirl, .Amount = 90.0, .Size = 2.0},
 			{.Kind = EScreenEffect::Warp, .Amount = 0.3, .Size = 0.5, .Beats = 16.0},
-			{.Kind = EScreenEffect::Glitch, .Amount = 0.5, .Angle = 0.0, .Size = 0.2, .Beats = 4.0},
+			{.Kind = EScreenEffect::Glitch, .Amount = 0.5, .Angle = 0.0, .Size = 0.1, .Beats = 4.0},
 			{.Kind = EScreenEffect::ZoomPulse, .Amount = 0.2, .Beats = 1.0},
 			{.Kind = EScreenEffect::HueShift, .Amount = 180.0, .Beats = 0.0},
 			{.Kind = EScreenEffect::Threshold, .Amount = 0.5, .Size = 0.2},

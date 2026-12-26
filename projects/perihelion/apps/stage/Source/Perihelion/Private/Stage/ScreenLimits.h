@@ -28,8 +28,8 @@ namespace Perihelion::ScreenLimits
 	inline constexpr int32 MostOverrides = 16;
 
 	/**
-	 * The most pictures a texel of a stack draws (`ScreenStackCost::PicturesOf`): one layer with its echoes and its
-	 * split at their fullest, or four that share as many.
+	 * The most pictures a texel of a stack draws (`ScreenStackCost::PicturesOf`): one layer with the most echoes
+	 * and its colours parted, or four that share as many.
 	 */
 	inline constexpr int32 MostPictures = 24;
 

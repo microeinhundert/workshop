@@ -1,7 +1,7 @@
 import { CycleBeats, EffectDegrees, LayerName, StageRemote } from '@microeinhundert/perihelion-remote-control';
 
 /**
- * Rings torn into slanted bands that jump four times a beat.
+ * Rings torn into slanted slices that jump four times a beat, with their colours apart where they jumped.
  */
 export const tearTheRings = StageRemote.use((stageRemote) => {
   return stageRemote.setScreens({

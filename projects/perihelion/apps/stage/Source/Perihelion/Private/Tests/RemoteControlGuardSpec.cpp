@@ -801,7 +801,7 @@ void FRemoteControlGuardSpec::Define()
 			}
 		});
 
-		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split and a use's overrides, and name what draws more"), [this]() {
+		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split, its glitch and a use's overrides, and name what draws more"), [this]() {
 			/**
 			 * A layer or an override of a name that echoes so many times, and is split or not, as JSON.
 			 */
@@ -817,8 +817,17 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Full)));
 			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s, %s]"), *Echoing(TEXT("A"), Eight, false), *Echoing(TEXT("B"), Eight, false), *Echoing(TEXT("C"), ToEight, false))));
 			TestRefused(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Full, *Plain)),
-				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where it is split."));
+				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a "
+					 "Glitch."));
 			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Echoing(TEXT("Base"), ToEight, true), *Plain)), TEXT("Command.Uses[0].Layers"));
+
+			// A glitch parts a layer's colours as a split does, and the two together ask for no more than one of them.
+			const FString Torn = TEXT("{\"Name\": \"Torn\", \"Generator\": \"Rings\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}, {\"Kind\": \"Glitch\", \"Wet\": {\"Values\": [0]}}]}");
+			const FString TornAndSplit = TEXT("{\"Name\": \"Both\", \"Generator\": \"Rings\", \"Effects\": [{\"Kind\": \"Split\"}, {\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}, {\"Kind\": \"Glitch\"}, {\"Kind\": \"Glitch\"}]}");
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Torn)));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *TornAndSplit)));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Torn, *Plain)), TEXT("Command.Uses[0].Layers"));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *TornAndSplit, *Plain)), TEXT("Command.Uses[0].Layers"));
 
 			// An override's effects take the place of its layer's, up and down.
 			const FString Bare = TEXT("{\"Name\": \"base\", \"Effects\": [{\"Kind\": \"Invert\"}]}");
@@ -855,7 +864,8 @@ void FRemoteControlGuardSpec::Define()
 			ScreenUses = {Held};
 			TestTaken(TEXT("SetScreenPresets"), Storing(Base));
 			TestRefused(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain),
-				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where it is split."));
+				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a "
+					 "layer, an Echo, a Split or a Glitch."));
 			ScreenUses.Reset();
 			TestTaken(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain));
 			ScreenPresets = {};

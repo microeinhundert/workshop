@@ -3,7 +3,7 @@ import { Function, Schema, Struct } from 'effect';
 import { wirePictureCounts, wirePictureNumbers } from '#src/shared/api/channel-wire.ts';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { LEVEL } from '#src/shared/model/channel-measures.ts';
-import { BAND_HEIGHT, BLOCK_SIZE, EchoCount, EFFECT_ANGLE, EFFECT_REACH, GLITCH_AMOUNT, LightSteps, PULSE_AMOUNT, TWIRL_AMOUNT, WARP_AMOUNT } from '#src/shared/model/screen-effect-measures.ts';
+import { BLOCK_SIZE, EchoCount, EFFECT_ANGLE, EFFECT_REACH, GLITCH_AMOUNT, LightSteps, PULSE_AMOUNT, SLICE_SIZE, TWIRL_AMOUNT, WARP_AMOUNT } from '#src/shared/model/screen-effect-measures.ts';
 import { EchoEffect, HueShiftEffect, InvertEffect, PosteriseEffect, SplitEffect, StrobeEffect, ThresholdEffect } from '#src/shared/model/screen-effect.ts';
 import { CycleBeats, VariationSeed } from '#src/shared/model/screen-measures.ts';
 import { GlitchEffect, PixelateEffect, TwirlEffect, WarpEffect, ZoomPulseEffect } from '#src/shared/model/screen-place-effect.ts';
@@ -99,7 +99,7 @@ const WireGlitch = GlitchEffect.mapFields(
     beats,
     kind: kindOf('Glitch', 'glitch'),
     seed,
-    size: Function.constant(wirePictureNumbers(BAND_HEIGHT)),
+    size: Function.constant(wirePictureNumbers(SLICE_SIZE)),
     wet: share,
   }),
 ).pipe(

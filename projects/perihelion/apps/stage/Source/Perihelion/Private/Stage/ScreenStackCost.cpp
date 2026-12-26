@@ -7,9 +7,9 @@ namespace Perihelion::ScreenStackCost
 	namespace
 	{
 		/**
-		 * The parts a split draws a layer in, one for each of a screen's colours.
+		 * The parts a layer is drawn in where its colours are apart, one for each of a screen's colours.
 		 */
-		constexpr int32 SplitParts = 3;
+		constexpr int32 ColorParts = 3;
 
 		/**
 		 * The highest number an effect counts to.
@@ -32,7 +32,7 @@ namespace Perihelion::ScreenStackCost
 		}
 
 		/**
-		 * How many pictures a layer with some effects draws. Of two effects of one kind the later is drawn.
+		 * How many pictures a layer with some effects draws. Of two echoes the later is drawn.
 		 */
 		int32 PicturesWith(const TConstArrayView<FPerihelionScreenEffect> Effects)
 		{
@@ -45,9 +45,9 @@ namespace Perihelion::ScreenStackCost
 				{
 					Echoes = HighestCountOf(Effect);
 				}
-				else if (Effect.Kind == EPerihelionScreenEffectKind::Split)
+				else if (Effect.Kind == EPerihelionScreenEffectKind::Split || Effect.Kind == EPerihelionScreenEffectKind::Glitch)
 				{
-					Parts = SplitParts;
+					Parts = ColorParts;
 				}
 			}
 

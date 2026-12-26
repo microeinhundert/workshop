@@ -1374,7 +1374,8 @@ namespace Perihelion::RemoteControlGuard
 				return {};
 			}
 
-			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where it is split."), Pictures, *Where, ScreenLimits::MostPictures));
+			return Refused(Path, FString::Printf(TEXT(" draws %d pictures a texel%s; a stack draws %d at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a Glitch."),
+									 Pictures, *Where, ScreenLimits::MostPictures));
 		}
 
 		/**
