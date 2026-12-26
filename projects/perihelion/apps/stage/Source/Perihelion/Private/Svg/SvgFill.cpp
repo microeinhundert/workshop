@@ -269,6 +269,24 @@ namespace Perihelion::SvgFill
 		}
 
 		/**
+		 * Where an edge meets the line a ray runs on, counted the ray's way. The ray runs up or to the right, `Fixed`
+		 * from the other axis. Unset where the edge does not cross that line.
+		 */
+		TOptional<double> MeetingOf(const FEdge& Edge, const bool bIsRayUp, const double Fixed)
+		{
+			// The same edge with its axes swapped serves a ray that runs up.
+			const FVector2D From = bIsRayUp ? FVector2D(Edge.From.Y, Edge.From.X) : Edge.From;
+			const FVector2D To = bIsRayUp ? FVector2D(Edge.To.Y, Edge.To.X) : Edge.To;
+
+			if ((From.Y <= Fixed) == (To.Y <= Fixed))
+			{
+				return {};
+			}
+
+			return From.X + (Fixed - From.Y) / (To.Y - From.Y) * (To.X - From.X);
+		}
+
+		/**
 		 * On which side of a piece the surface lies, as `FStageDrawingSegment::Side` has it. Of pieces that lie on each
 		 * other the first answers for all.
 		 */
@@ -288,19 +306,17 @@ namespace Perihelion::SvgFill
 			for (int32 Other = 0; Other < Pieces.Num(); ++Other)
 			{
 				const FEdge& Edge = Pieces[Other];
-				const double From = bIsRayUp ? Edge.From.X : Edge.From.Y;
-				const double To = bIsRayUp ? Edge.To.X : Edge.To.Y;
+				const TOptional<double> Meeting = MeetingOf(Edge, bIsRayUp, Fixed);
 
-				if ((From <= Fixed) == (To <= Fixed))
+				if (!Meeting.IsSet())
 				{
 					continue;
 				}
 
-				const double FromAlong = bIsRayUp ? Edge.From.Y : Edge.From.X;
-				const double ToAlong = bIsRayUp ? Edge.To.Y : Edge.To.X;
-				const double Along = Other == Index ? Start : FromAlong + (Fixed - From) / (To - From) * (ToAlong - FromAlong);
+				const double Along = Other == Index ? Start : Meeting.GetValue();
+				const bool bIsForward = bIsRayUp ? Edge.To.X > Edge.From.X : Edge.To.Y > Edge.From.Y;
 				// An edge that runs left above a point, or up to the right of it, has the point on its left.
-				const int32 Turn = (To > From) == bIsRayUp ? -1 : 1;
+				const int32 Turn = bIsForward == bIsRayUp ? -1 : 1;
 
 				if (FMath::Abs(Along - Start) <= Near)
 				{
@@ -321,7 +337,12 @@ namespace Perihelion::SvgFill
 			const bool bIsOtherSideInside = IsInside(Beyond + Bundle, bIsEvenOdd);
 			const bool bIsRaySideLeft = bIsRayUp ? Way.X > 0.0 : Way.Y < 0.0;
 
-			return bIsRaySideInside == bIsOtherSideInside ? 0 : (bIsRaySideInside == bIsRaySideLeft ? 1 : -1);
+			if (bIsRaySideInside == bIsOtherSideInside)
+			{
+				return 0;
+			}
+
+			return bIsRaySideInside == bIsRaySideLeft ? 1 : -1;
 		}
 	}
 

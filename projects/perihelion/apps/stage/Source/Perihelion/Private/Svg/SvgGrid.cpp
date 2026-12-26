@@ -168,6 +168,25 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
+		 * Whether one piece in a cell comes before another: by the cells, the near ones first. Those farther off are
+		 * left out from the farthest on, where there are too many.
+		 */
+		bool IsBefore(const FFound& First, const FFound& Second)
+		{
+			if (First.Cell != Second.Cell)
+			{
+				return First.Cell < Second.Cell;
+			}
+
+			if (First.bIsNear != Second.bIsNear)
+			{
+				return First.bIsNear;
+			}
+
+			return First.bIsNear || First.Distance == Second.Distance ? First.Piece < Second.Piece : First.Distance < Second.Distance;
+		}
+
+		/**
 		 * The cells a part's pieces come near, in the order of the cells, the near pieces of each first.
 		 * Unset as soon as a cell would take more than the limits, of which `StepsIn` is what it takes already, or all
 		 * together find more than `Most`.
@@ -215,20 +234,7 @@ namespace Perihelion::SvgGrid
 				}
 			}
 
-			Found.Sort([](const FFound& First, const FFound& Second) {
-				if (First.Cell != Second.Cell)
-				{
-					return First.Cell < Second.Cell;
-				}
-
-				if (First.bIsNear != Second.bIsNear)
-				{
-					return First.bIsNear;
-				}
-
-				// Those farther off are left out from the farthest on, where there are too many.
-				return First.bIsNear || First.Distance == Second.Distance ? First.Piece < Second.Piece : First.Distance < Second.Distance;
-			});
+			Found.Sort(IsBefore);
 
 			return Found;
 		}
@@ -244,7 +250,8 @@ namespace Perihelion::SvgGrid
 
 			for (int32 Try = 0; Try < Tries * Tries && !Near.IsEmpty(); ++Try)
 			{
-				const FVector2D Place = FVector2D(FVector2f(Low + Size / Tries * FVector2D(Try % Tries + 0.5, Try / Tries + 0.5)));
+				const int32 Row = Try / Tries;
+				const FVector2D Place = FVector2D(FVector2f(Low + Size / Tries * FVector2D(Try % Tries + 0.5, Row + 0.5)));
 				double Distance = UE_DOUBLE_BIG_NUMBER;
 
 				for (const FFound& Found : Near)
@@ -315,6 +322,44 @@ namespace Perihelion::SvgGrid
 		};
 
 		/**
+		 * The pieces of a part that one cell found.
+		 */
+		struct FRun
+		{
+			/**
+			 * How many they are.
+			 */
+			int32 Count = 0;
+
+			/**
+			 * How many of them are near.
+			 */
+			int32 NearCount = 0;
+
+			/**
+			 * How far the nearest is, at most as far as the cells reach.
+			 */
+			double Distance = Reach;
+		};
+
+		/**
+		 * The pieces of a cell, which stand together from a place on.
+		 */
+		FRun RunOf(const TArray<FFound>& Found, const int32 First, const int32 Cell)
+		{
+			FRun Run;
+
+			for (int32 Place = First; Place < Found.Num() && Found[Place].Cell == Cell; ++Place)
+			{
+				++Run.Count;
+				Run.NearCount += Found[Place].bIsNear ? 1 : 0;
+				Run.Distance = FMath::Min(Run.Distance, Found[Place].Distance);
+			}
+
+			return Run;
+		}
+
+		/**
 		 * Puts a part into the cells it is seen in. False where one comes to hold more than the limits.
 		 */
 		bool Place(FHeld& Held, const FSvgRaster& Raster, const FSvgPart& Part, const int32 Index, const int32 FirstPiece)
@@ -336,26 +381,19 @@ namespace Perihelion::SvgGrid
 			for (int32 Cell = 0; Cell < Raster.Count(); ++Cell)
 			{
 				const int32 First = Next;
-				int32 NearCount = 0;
-				double Distance = Reach;
-
-				while (Next < Found.Num() && Found[Next].Cell == Cell)
-				{
-					NearCount += Found[Next].bIsNear ? 1 : 0;
-					Distance = FMath::Min(Distance, Found[Next].Distance);
-					++Next;
-				}
-
+				const FRun Run = RunOf(Found, First, Cell);
+				const int32 NearCount = Run.NearCount;
+				Next += Run.Count;
 				const int32 Winding = bIsStroke ? 0 : Windings[Cell];
 				const bool bIsWithin = !bIsStroke && IsWithin(Part, Winding);
-				const int32 FarCount = FMath::Min(Next - First - NearCount, SvgLimits::FarSegmentsInCell - Held.FarIn[Cell]);
+				const int32 FarCount = FMath::Min(Run.Count - NearCount, SvgLimits::FarSegmentsInCell - Held.FarIn[Cell]);
 
 				if (NearCount + FarCount == 0 && !bIsWithin)
 				{
 					continue;
 				}
 
-				FPlaced Placed{.Cell = Cell, .Entry = {.Part = Index, .FirstSegment = Held.Segments.Num(), .NearCount = NearCount, .ReachCount = NearCount + FarCount, .Winding = Winding, .Distance = static_cast<float>(Distance)}};
+				FPlaced Placed{.Cell = Cell, .Entry = {.Part = Index, .FirstSegment = Held.Segments.Num(), .NearCount = NearCount, .ReachCount = NearCount + FarCount, .Winding = Winding, .Distance = static_cast<float>(Run.Distance)}};
 
 				if (!bIsStroke)
 				{

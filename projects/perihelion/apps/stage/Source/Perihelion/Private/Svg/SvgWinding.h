@@ -42,7 +42,9 @@ namespace Perihelion
 		 */
 		FVector2D LowOf(const int32 Square) const
 		{
-			return Corner + Size * FVector2D(Square % Across, Square / Across);
+			const int32 Row = Square / Across;
+
+			return Corner + Size * FVector2D(Square % Across, Row);
 		}
 
 		/**

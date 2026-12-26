@@ -76,6 +76,46 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
+		 * What a gradient shows past its ends, as the shaders number it.
+		 */
+		int32 NumberOf(const ESvgSpread Spread)
+		{
+			switch (Spread)
+			{
+				case ESvgSpread::Pad:
+					return StageDrawingSpreadPad;
+				case ESvgSpread::Reflect:
+					return StageDrawingSpreadReflect;
+				case ESvgSpread::Repeat:
+					return StageDrawingSpreadRepeat;
+			}
+
+			checkNoEntry();
+
+			return StageDrawingSpreadPad;
+		}
+
+		/**
+		 * How a line ends, as the shaders number it.
+		 */
+		int32 NumberOf(const ESvgCap Cap)
+		{
+			switch (Cap)
+			{
+				case ESvgCap::Butt:
+					return StageDrawingJointButt;
+				case ESvgCap::Round:
+					return StageDrawingJointRound;
+				case ESvgCap::Square:
+					return StageDrawingJointSquare;
+			}
+
+			checkNoEntry();
+
+			return StageDrawingJointButt;
+		}
+
+		/**
 		 * Paints a part. False where the paint leaves nothing to see.
 		 */
 		bool Paint(FStageDrawingPart& Part, const FSvgPaint& Paint, const FSvgShape& Shape, const TConstArrayView<FSvgLine> Lines, TArray<FStageDrawingStop>& Stops)
@@ -117,7 +157,7 @@ namespace Perihelion::SvgBuild
 
 			const FSvgMatrix Back = Placed.Inverse();
 			Part.Paint = Paint.Kind == ESvgPaint::Linear ? StageDrawingPaintLinear : StageDrawingPaintRadial;
-			Part.Spread = Paint.Spread == ESvgSpread::Pad ? StageDrawingSpreadPad : (Paint.Spread == ESvgSpread::Reflect ? StageDrawingSpreadReflect : StageDrawingSpreadRepeat);
+			Part.Spread = NumberOf(Paint.Spread);
 			Part.FirstStop = Stops.Num();
 			Part.StopCount = Paint.Stops.Num();
 			Part.GradientAcross = Perihelion::TextOf(Back.Across);
@@ -131,14 +171,6 @@ namespace Perihelion::SvgBuild
 			}
 
 			return true;
-		}
-
-		/**
-		 * How a line ends, as the shaders number it.
-		 */
-		int32 CapOf(const ESvgCap Cap)
-		{
-			return Cap == ESvgCap::Butt ? StageDrawingJointButt : (Cap == ESvgCap::Round ? StageDrawingJointRound : StageDrawingJointSquare);
 		}
 
 		/**
@@ -165,8 +197,10 @@ namespace Perihelion::SvgBuild
 				{
 					const FVector2D Placed = Shape.Matrix.Placed(Point.Place);
 
-					// A number that is none fails this too.
-					if (!(FMath::Abs(Placed.X) <= SvgLimits::Farthest && FMath::Abs(Placed.Y) <= SvgLimits::Farthest))
+					// A number that is none is not within it either.
+					const bool bIsWithin = FMath::Abs(Placed.X) <= SvgLimits::Farthest && FMath::Abs(Placed.Y) <= SvgLimits::Farthest;
+
+					if (!bIsWithin)
 					{
 						return {};
 					}
@@ -242,7 +276,7 @@ namespace Perihelion::SvgBuild
 					Stroke.Part.PenAcross = Perihelion::TextOf(Pen.Across);
 					Stroke.Part.PenUp = Perihelion::TextOf(Pen.Along);
 					Stroke.Part.HalfWidth = static_cast<float>(0.5 * Shape.Pen.Width);
-					Stroke.Part.Cap = CapOf(Shape.Pen.Cap);
+					Stroke.Part.Cap = NumberOf(Shape.Pen.Cap);
 					Parts.Parts.Add(MoveTemp(Stroke));
 					Parts.Shapes.Add(Index);
 				}

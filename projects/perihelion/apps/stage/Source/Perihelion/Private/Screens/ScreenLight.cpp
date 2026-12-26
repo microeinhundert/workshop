@@ -26,74 +26,77 @@ namespace Perihelion::ScreenText
 #include "StageScreenGenerators.ush"
 #include "StageScreenLayer.ush"
 
-	/**
-	 * An SVG with the text that draws it, which reads the arrays below where a shader reads its buffers.
-	 */
-	struct FDrawingText
+	namespace
 	{
 		/**
-		 * The drawing, in the first element.
+		 * An SVG with the text that draws it, which reads the arrays below where a shader reads its buffers.
 		 */
-		TConstArrayView<FStageDrawing> StageDrawings;
+		struct FDrawingText
+		{
+			/**
+			 * The drawing, in the first element.
+			 */
+			TConstArrayView<FStageDrawing> StageDrawings;
 
-		/**
-		 * The cells of its grid.
-		 */
-		TConstArrayView<FStageDrawingCell> StageDrawingCells;
+			/**
+			 * The cells of its grid.
+			 */
+			TConstArrayView<FStageDrawingCell> StageDrawingCells;
 
-		/**
-		 * The parts in the cells.
-		 */
-		TConstArrayView<FStageDrawingEntry> StageDrawingEntries;
+			/**
+			 * The parts in the cells.
+			 */
+			TConstArrayView<FStageDrawingEntry> StageDrawingEntries;
 
-		/**
-		 * The segments of the cells' parts, by their places among all.
-		 */
-		TConstArrayView<int32> StageDrawingCellSegments;
+			/**
+			 * The segments of the cells' parts, by their places among all.
+			 */
+			TConstArrayView<int32> StageDrawingCellSegments;
 
-		/**
-		 * The segments.
-		 */
-		TConstArrayView<FStageDrawingSegment> StageDrawingSegments;
+			/**
+			 * The segments.
+			 */
+			TConstArrayView<FStageDrawingSegment> StageDrawingSegments;
 
-		/**
-		 * The parts.
-		 */
-		TConstArrayView<FStageDrawingPart> StageDrawingParts;
+			/**
+			 * The parts.
+			 */
+			TConstArrayView<FStageDrawingPart> StageDrawingParts;
 
-		/**
-		 * The colours of its gradients.
-		 */
-		TConstArrayView<FStageDrawingStop> StageDrawingStops;
+			/**
+			 * The colours of its gradients.
+			 */
+			TConstArrayView<FStageDrawingStop> StageDrawingStops;
 
-		/**
-		 * Its groups that fade as one.
-		 */
-		TConstArrayView<FStageDrawingGroup> StageDrawingGroups;
+			/**
+			 * Its groups that fade as one.
+			 */
+			TConstArrayView<FStageDrawingGroup> StageDrawingGroups;
 
-		/**
-		 * The field its glow is read from.
-		 */
-		TConstArrayView<FStageDrawingFieldTexel> StageDrawingField;
+			/**
+			 * The field its glow is read from.
+			 */
+			TConstArrayView<FStageDrawingFieldTexel> StageDrawingField;
 
-		/**
-		 * How the layer shows it, in the first element.
-		 */
-		TConstArrayView<FStageDrawingLook> StageDrawingLooks;
+			/**
+			 * How the layer shows it, in the first element.
+			 */
+			TConstArrayView<FStageDrawingLook> StageDrawingLooks;
 
-		/**
-		 * What the layer changes on each part.
-		 */
-		TConstArrayView<FStageDrawingChange> StageDrawingChanges;
+			/**
+			 * What the layer changes on each part.
+			 */
+			TConstArrayView<FStageDrawingChange> StageDrawingChanges;
 
-		/**
-		 * Where the layer was at each picture an echo lays over it.
-		 */
-		TConstArrayView<FStageDrawingEarlier> StageDrawingEarliers;
+			/**
+			 * Where the layer was at each picture an echo lays over it.
+			 */
+			TConstArrayView<FStageDrawingEarlier> StageDrawingEarliers;
 
 #include "StageDrawing.ush"
 #include "StageDrawingLayer.ush"
-	};
+		};
+	}
 #pragma clang diagnostic pop
 }
 

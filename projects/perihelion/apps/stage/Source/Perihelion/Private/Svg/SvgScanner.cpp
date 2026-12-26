@@ -32,6 +32,43 @@ namespace Perihelion
 		 * The most a number's exponent is counted to: past it every number is none or 0.
 		 */
 		constexpr int32 MostExponent = 400;
+
+		/**
+		 * Reads a number's exponent and moves the place past it. 0 where none stands there: an `e` without a number
+		 * after it belongs to what follows, such as `em`.
+		 */
+		int32 ExponentAt(const FStringView Text, int32& Place)
+		{
+			if (Place >= Text.Len() || (Text[Place] != TEXT('e') && Text[Place] != TEXT('E')))
+			{
+				return 0;
+			}
+
+			int32 Next = Place + 1;
+			const bool bIsSmall = Next < Text.Len() && Text[Next] == TEXT('-');
+
+			if (bIsSmall || (Next < Text.Len() && Text[Next] == TEXT('+')))
+			{
+				++Next;
+			}
+
+			if (Next >= Text.Len() || !IsDigit(Text[Next]))
+			{
+				return 0;
+			}
+
+			int32 Exponent = 0;
+
+			while (Next < Text.Len() && IsDigit(Text[Next]))
+			{
+				Exponent = FMath::Min(10 * Exponent + (Text[Next] - TEXT('0')), MostExponent);
+				++Next;
+			}
+
+			Place = Next;
+
+			return bIsSmall ? -Exponent : Exponent;
+		}
 	}
 
 	void FSvgScanner::SkipSpace()
@@ -110,32 +147,7 @@ namespace Perihelion
 			return {};
 		}
 
-		// An e without a number after it belongs to what follows, such as `em`.
-		if (Peek() == TEXT('e') || Peek() == TEXT('E'))
-		{
-			int32 Power = Next + 1;
-			const bool bIsSmall = Power < Text.Len() && Text[Power] == TEXT('-');
-
-			if (Power < Text.Len() && (Text[Power] == TEXT('-') || Text[Power] == TEXT('+')))
-			{
-				++Power;
-			}
-
-			if (Power < Text.Len() && IsDigit(Text[Power]))
-			{
-				int32 Given = 0;
-
-				while (Power < Text.Len() && IsDigit(Text[Power]))
-				{
-					Given = FMath::Min(10 * Given + (Text[Power] - TEXT('0')), MostExponent);
-					++Power;
-				}
-
-				Exponent += bIsSmall ? -Given : Given;
-				Next = Power;
-			}
-		}
-
+		Exponent += ExponentAt(Text, Next);
 		const double Value = (bIsNegative ? -1.0 : 1.0) * (Exponent < 0 ? Digits / FMath::Pow(10.0, static_cast<double>(FMath::Min(-Exponent, 300))) : Digits * FMath::Pow(10.0, static_cast<double>(FMath::Min(Exponent, 300))));
 
 		// What a drawing means by such numbers is nothing: the panels are a few thousand LEDs wide.

@@ -83,7 +83,8 @@ static TArray<FLinearColor> PictureOf(const Perihelion::FScreenLayer& Layer, con
 
 	for (int32 Texel = 0; Texel < Texels * Texels; ++Texel)
 	{
-		const FVector2D Within(2.0 * (Texel % Texels + 0.5) / Texels - 1.0, 1.0 - 2.0 * (Texel / Texels + 0.5) / Texels);
+		const int32 Row = Texel / Texels;
+		const FVector2D Within(2.0 * (Texel % Texels + 0.5) / Texels - 1.0, 1.0 - 2.0 * (Row + 0.5) / Texels);
 		Colors.Add(Perihelion::ScreenLight::ColorAt(Drawn, Face(), Within));
 	}
 
@@ -188,7 +189,7 @@ void FScreenDrawingSpec::Define()
 	It(TEXT("covers a texel by as much as the shape does"), [this]() {
 		const TArray<FLinearColor> Disc = PictureOf(LayerOf(TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"20.3\"/>")));
 		TestNearlyEqual(TEXT("a circle's area"), AreaOf(Disc), UE_DOUBLE_PI * 20.3 * 20.3, 4.0);
-		TestNearlyEqual(TEXT("a texel cut in the middle"), At(PictureOf(LayerOf(TEXT("<rect fill=\"#fff\" x=\"10.5\" y=\"10\" width=\"20\" height=\"20\"/>"))), 10, 20).G, 0.5f, 0.02f);
+		TestNearlyEqual(TEXT("a texel cut at three tenths"), At(PictureOf(LayerOf(TEXT("<rect fill=\"#fff\" x=\"10.3\" y=\"10\" width=\"20\" height=\"20\"/>"))), 10, 20).G, 0.7f, 0.04f);
 	});
 
 	It(TEXT("draws lines with their caps, joins and dashes"), [this]() {
@@ -406,13 +407,17 @@ void FScreenDrawingSpec::Define()
 		It(TEXT("shows blocks of one colour in Pixelate"), [this]() {
 			const TArray<FLinearColor> Picture = PictureOf(With(LayerOf(TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"24\"/>")), {.Kind = EScreenEffect::Pixelate, .Size = 0.25}));
 			int32 Changes = 0;
+			int32 Half = 0;
 
 			for (int32 Across = 1; Across < Texels; ++Across)
 			{
-				Changes += FMath::Abs(At(Picture, Across, 13).G - At(Picture, Across - 1, 13).G) > 0.001f ? 1 : 0;
+				const float Light = At(Picture, Across, 13).G;
+				Changes += FMath::Abs(Light - At(Picture, Across - 1, 13).G) > 0.001f ? 1 : 0;
+				Half += Light > 0.05f && Light < 0.95f ? 1 : 0;
 			}
 
 			TestTrue(TEXT("a row changes only between blocks"), Changes >= 2 && Changes <= 9);
+			TestTrue(FString::Printf(TEXT("a block the edge runs through has its mean all over (%d texels)"), Half), Half >= 12);
 		});
 
 		It(TEXT("turns the middle in Twirl and leaves the rim"), [this]() {

@@ -242,6 +242,24 @@ namespace Perihelion::SvgReader
 		}
 
 		/**
+		 * What a gradient shows past its ends, by its `spreadMethod`. Unset where it is none.
+		 */
+		TOptional<ESvgSpread> SpreadOf(const FString& Text)
+		{
+			if (Text.Equals(TEXT("pad")))
+			{
+				return ESvgSpread::Pad;
+			}
+
+			if (Text.Equals(TEXT("reflect")))
+			{
+				return ESvgSpread::Reflect;
+			}
+
+			return Text.Equals(TEXT("repeat")) ? ESvgSpread::Repeat : TOptional<ESvgSpread>();
+		}
+
+		/**
 		 * One of the functions of a `transform`, by its name and its numbers. Unset where they do not belong together.
 		 */
 		TOptional<FSvgMatrix> MatrixOf(const FStringView Name, const TConstArrayView<double> Numbers)
@@ -448,7 +466,7 @@ namespace Perihelion::SvgReader
 					Element = Node.Name.Equals(Own.Name) ? &Own : Element;
 				}
 
-				if ((Index == 0) != (Element && Element->Kind == EKind::Root))
+				if ((Index == 0) != (Element != nullptr && Element->Kind == EKind::Root))
 				{
 					return Refuse(Node, Index == 0 ? TEXT("the text is not an SVG; its outermost element is <svg>.") : TEXT("a drawing within the drawing is not taken; put its shapes into a g with a transform."));
 				}
@@ -468,16 +486,19 @@ namespace Perihelion::SvgReader
 
 				States[Index].Kind = Element->Kind;
 
-				if (Element->Kind == EKind::Note)
-				{
-					return true;
-				}
+				return Element->Kind == EKind::Note || HoldAttributes(Node, *Element);
+			}
 
+			/**
+			 * Holds an element to the attributes it may have.
+			 */
+			bool HoldAttributes(const FSvgNode& Node, const FElement& Element)
+			{
 				for (const FSvgAttribute& Attribute : Node.Attributes)
 				{
 					const FString& Name = Attribute.Name;
 
-					if (Lists(Element->Attributes, Name) || SvgStyle::IsProperty(Name) || IsCommon(Name))
+					if (Lists(Element.Attributes, Name) || SvgStyle::IsProperty(Name) || IsCommon(Name))
 					{
 						continue;
 					}
@@ -842,8 +863,8 @@ namespace Perihelion::SvgReader
 			{
 				const FString* const Across = Node.Find(TEXT("rx"));
 				const FString* const Down = Node.Find(TEXT("ry"));
-				const bool bHasAcross = Across && !Across->Equals(TEXT("auto"));
-				const bool bHasDown = Down && !Down->Equals(TEXT("auto"));
+				const bool bHasAcross = Across != nullptr && !Across->Equals(TEXT("auto"));
+				const bool bHasDown = Down != nullptr && !Down->Equals(TEXT("auto"));
 
 				if ((bHasAcross && !ReadLength(Node, TEXT("rx"), Size.X, Radii.X, false)) || (bHasDown && !ReadLength(Node, TEXT("ry"), Size.Y, Radii.Y, false)))
 				{
@@ -1028,7 +1049,7 @@ namespace Perihelion::SvgReader
 			{
 				const FSvgNode* const Node = SaysOf(Chain, Name);
 
-				return !Node || ReadLength(*Node, Name, bIsBoxed ? 1.0 : Whole, Into, true);
+				return Node == nullptr || ReadLength(*Node, Name, bIsBoxed ? 1.0 : Whole, Into, true);
 			}
 
 			/**
@@ -1048,11 +1069,10 @@ namespace Perihelion::SvgReader
 				const FSvgNode* const Spread = SaysOf(Chain, TEXT("spreadMethod"));
 				const FSvgNode* const Transform = SaysOf(Chain, TEXT("gradientTransform"));
 				const FString Unit = Units ? *Units->Find(TEXT("gradientUnits")) : FString(TEXT("objectBoundingBox"));
-				const FString Method = Spread ? *Spread->Find(TEXT("spreadMethod")) : FString(TEXT("pad"));
+				const TOptional<ESvgSpread> Method = Spread ? SpreadOf(*Spread->Find(TEXT("spreadMethod"))) : ESvgSpread::Pad;
 				const TOptional<FSvgMatrix> Matrix = Transform ? TransformOf(*Transform->Find(TEXT("gradientTransform"))) : FSvgMatrix();
-				const bool bIsMethod = Method.Equals(TEXT("pad")) || Method.Equals(TEXT("reflect")) || Method.Equals(TEXT("repeat"));
 
-				if (!Matrix.IsSet() || !bIsMethod || (!Unit.Equals(TEXT("objectBoundingBox")) && !Unit.Equals(TEXT("userSpaceOnUse"))))
+				if (!Matrix.IsSet() || !Method.IsSet() || (!Unit.Equals(TEXT("objectBoundingBox")) && !Unit.Equals(TEXT("userSpaceOnUse"))))
 				{
 					Refuse(Node, TEXT("its gradientUnits, spreadMethod or gradientTransform is none SVG knows."));
 
@@ -1061,7 +1081,7 @@ namespace Perihelion::SvgReader
 
 				FSvgPaint Paint{.Kind = Node.Name.Equals(TEXT("linearGradient")) ? ESvgPaint::Linear : ESvgPaint::Radial, .bIsBoxed = Unit.Equals(TEXT("objectBoundingBox"))};
 				Paint.Color.Opacity = Opacity;
-				Paint.Spread = Method.Equals(TEXT("pad")) ? ESvgSpread::Pad : (Method.Equals(TEXT("reflect")) ? ESvgSpread::Reflect : ESvgSpread::Repeat);
+				Paint.Spread = Method.GetValue();
 
 				if (!(Paint.Kind == ESvgPaint::Linear ? ReadLinear(Chain, Paint) : ReadRadial(Chain, Paint)) || !ReadStops(Chain, Paint))
 				{
@@ -1142,31 +1162,12 @@ namespace Perihelion::SvgReader
 				{
 					for (int32 Index = Gradient + 1; Index < Nodes.Num() && Nodes[Index].Parent >= Gradient; ++Index)
 					{
-						if (States[Index].Kind != EKind::Stop || Nodes[Index].Parent != Gradient)
-						{
-							continue;
-						}
+						const bool bIsItsStop = States[Index].Kind == EKind::Stop && Nodes[Index].Parent == Gradient;
 
-						FSvgStyle Style;
-
-						if (!ReadStyle(Nodes[Index], Style, States[Gradient].Style))
+						if (bIsItsStop && !ReadStop(Nodes[Index], States[Gradient].Style, Paint))
 						{
 							return false;
 						}
-
-						const FString* const Text = Nodes[Index].Find(TEXT("offset"));
-						const TOptional<double> Offset = Text ? ShareOf(*Text) : TOptional<double>(0.0);
-
-						if (!Offset.IsSet() || Paint.Stops.Num() >= MostStops)
-						{
-							return Refuse(Nodes[Index], Offset.IsSet() ? TEXT("its gradient has more than 16 stops; take out those that change little.") : TEXT("its offset is no number from 0 to 1."));
-						}
-
-						FSvgColor Color = Style.StopColor.bIsCurrent ? Style.Color : Style.StopColor.Color.Get(FSvgColor());
-						Color.Opacity *= Style.StopOpacity;
-						// A stop never lies before the one it follows.
-						const double Least = Paint.Stops.IsEmpty() ? 0.0 : Paint.Stops.Last().Offset;
-						Paint.Stops.Add({.Offset = FMath::Clamp(Offset.GetValue(), Least, 1.0), .Color = Color});
 					}
 
 					if (!Paint.Stops.IsEmpty())
@@ -1179,10 +1180,38 @@ namespace Perihelion::SvgReader
 			}
 
 			/**
-			 * Gives the opacity of a group with one surface or line alone to that, and holds the others to how deep
-			 * they may stand in each other.
+			 * Reads a stop and adds it to a gradient.
 			 */
-			bool ReadGroups()
+			bool ReadStop(const FSvgNode& Node, const FSvgStyle& Around, FSvgPaint& Paint)
+			{
+				FSvgStyle Style;
+
+				if (!ReadStyle(Node, Style, Around))
+				{
+					return false;
+				}
+
+				const FString* const Text = Node.Find(TEXT("offset"));
+				const TOptional<double> Offset = Text ? ShareOf(*Text) : TOptional<double>(0.0);
+
+				if (!Offset.IsSet() || Paint.Stops.Num() >= MostStops)
+				{
+					return Refuse(Node, Offset.IsSet() ? TEXT("its gradient has more than 16 stops; take out those that change little.") : TEXT("its offset is no number from 0 to 1."));
+				}
+
+				FSvgColor Color = Style.StopColor.bIsCurrent ? Style.Color : Style.StopColor.Color.Get(FSvgColor());
+				Color.Opacity *= Style.StopOpacity;
+				// A stop never lies before the one it follows.
+				const double Least = Paint.Stops.IsEmpty() ? 0.0 : Paint.Stops.Last().Offset;
+				Paint.Stops.Add({.Offset = FMath::Clamp(Offset.GetValue(), Least, 1.0), .Color = Color});
+
+				return true;
+			}
+
+			/**
+			 * Counts the surfaces and lines of each group, and gives the opacity of one with a single one to that.
+			 */
+			TArray<int32> LightenGroups()
 			{
 				TArray<int32> Painted;
 				Painted.Init(0, Picture.Groups.Num());
@@ -1221,6 +1250,16 @@ namespace Perihelion::SvgReader
 					}
 				}
 
+				return Painted;
+			}
+
+			/**
+			 * Keeps the groups that fade more than one surface or line as one, and holds them to how deep they may
+			 * stand in each other.
+			 */
+			bool ReadGroups()
+			{
+				const TArray<int32> Painted = LightenGroups();
 				TArray<FSvgGroup> Kept;
 				TArray<int32> Places;
 

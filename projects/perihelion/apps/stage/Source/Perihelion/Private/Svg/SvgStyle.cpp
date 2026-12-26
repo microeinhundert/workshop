@@ -212,51 +212,99 @@ namespace Perihelion
 		}
 
 		/**
-		 * Reads a paint into a style. Gives what is wrong with it.
+		 * Puts what a declaration was read as into a style, or what stands round it where it says `inherit`. Gives what
+		 * is wrong with it.
 		 */
-		TOptional<FString> TakePaint(FSvgPaintText& Into, const FSvgPaintText& Around, const FSvgDeclaration& Declaration)
+		template <typename TValue> TOptional<FString> Settle(TValue& Into, const TValue& Around, const TOptional<TValue>& Read, const FSvgDeclaration& Declaration, const TCHAR* const Expected)
 		{
-			if (Declaration.Value.Equals(TEXT("inherit")))
-			{
-				Into = Around;
+			const bool bIsInherited = SmallOf(Declaration.Value).Equals(TEXT("inherit"));
 
-				return {};
+			if (!bIsInherited && !Read.IsSet())
+			{
+				return Unknown(Declaration, Expected);
 			}
 
-			TOptional<FSvgPaintText> Paint = PaintOf(Declaration.Value);
-
-			if (!Paint.IsSet())
-			{
-				return Unknown(Declaration, TEXT("none, a colour (a name, #rrggbb, rgb() or hsl()) or a gradient of the drawing, url(#id)"));
-			}
-
-			Into = MoveTemp(Paint.GetValue());
+			Into = bIsInherited ? Around : Read.GetValue();
 
 			return {};
 		}
 
 		/**
-		 * Reads a number into a style. Gives what is wrong with it.
+		 * One of the words a property takes.
+		 */
+		template <typename TValue> struct TWord
+		{
+			/**
+			 * The word.
+			 */
+			const TCHAR* Text;
+
+			/**
+			 * What it says.
+			 */
+			TValue Means;
+		};
+
+		/**
+		 * How a line may end.
+		 */
+		constexpr TWord<ESvgCap> Caps[] = {{TEXT("butt"), ESvgCap::Butt}, {TEXT("round"), ESvgCap::Round}, {TEXT("square"), ESvgCap::Square}};
+
+		/**
+		 * How its corners may look.
+		 */
+		constexpr TWord<ESvgJoin> Joins[] = {{TEXT("miter"), ESvgJoin::Miter}, {TEXT("round"), ESvgJoin::Round}, {TEXT("bevel"), ESvgJoin::Bevel}};
+
+		/**
+		 * Whether a fill counts windings as odd and even.
+		 */
+		constexpr TWord<bool> FillRules[] = {{TEXT("nonzero"), false}, {TEXT("evenodd"), true}};
+
+		/**
+		 * Whether an element is not seen.
+		 */
+		constexpr TWord<bool> Visibilities[] = {{TEXT("visible"), false}, {TEXT("hidden"), true}, {TEXT("collapse"), true}};
+
+		/**
+		 * What a word says. Unset where it is none of a property's.
+		 */
+		template <typename TValue, int32 Count> TOptional<TValue> MeantBy(const TWord<TValue> (&Words)[Count], const FString& Text)
+		{
+			for (const TWord<TValue>& Word : Words)
+			{
+				if (Text.Equals(Word.Text))
+				{
+					return Word.Means;
+				}
+			}
+
+			return {};
+		}
+
+		/**
+		 * A number that is not below another. Unset where it is.
+		 */
+		TOptional<double> AtLeast(const TOptional<double>& Number, const double Least)
+		{
+			return Number.IsSet() && Number.GetValue() >= Least ? Number : TOptional<double>();
+		}
+
+		/**
+		 * Reads a paint into a style. Gives what is wrong with it.
+		 */
+		TOptional<FString> TakePaint(FSvgPaintText& Into, const FSvgPaintText& Around, const FSvgDeclaration& Declaration)
+		{
+			return Settle(Into, Around, PaintOf(Declaration.Value), Declaration, TEXT("none, a colour (a name, #rrggbb, rgb() or hsl()) or a gradient of the drawing, url(#id)"));
+		}
+
+		/**
+		 * Reads how much of something covers into a style. Gives what is wrong with it.
 		 */
 		TOptional<FString> TakeShare(double& Into, const double Around, const FSvgDeclaration& Declaration)
 		{
-			if (Declaration.Value.Equals(TEXT("inherit")))
-			{
-				Into = Around;
-
-				return {};
-			}
-
 			const TOptional<double> Share = ShareOf(Declaration.Value);
 
-			if (!Share.IsSet())
-			{
-				return Unknown(Declaration, TEXT("a number from 0 to 1"));
-			}
-
-			Into = FMath::Clamp(Share.GetValue(), 0.0, 1.0);
-
-			return {};
+			return Settle(Into, Around, Share.IsSet() ? FMath::Clamp(Share.GetValue(), 0.0, 1.0) : Share, Declaration, TEXT("a number from 0 to 1"));
 		}
 
 		/**
@@ -266,72 +314,52 @@ namespace Perihelion
 		{
 			const FString& Property = Declaration.Property;
 			const FString Value = SmallOf(Declaration.Value);
-			const bool bIsInherited = Value.Equals(TEXT("inherit"));
 
 			if (Property.Equals(TEXT("stroke-width")))
 			{
-				const TOptional<double> Width = bIsInherited ? Around.Width : LengthOf(Value, Diagonal);
-
-				if (!Width.IsSet() || Width.GetValue() < 0.0)
-				{
-					return Unknown(Declaration, TEXT("a length"));
-				}
-
-				Pen.Width = Width.GetValue();
+				return Settle(Pen.Width, Around.Width, AtLeast(LengthOf(Value, Diagonal), 0.0), Declaration, TEXT("a length"));
 			}
-			else if (Property.Equals(TEXT("stroke-linecap")))
+
+			if (Property.Equals(TEXT("stroke-linecap")))
 			{
-				if (!bIsInherited && !Value.Equals(TEXT("butt")) && !Value.Equals(TEXT("round")) && !Value.Equals(TEXT("square")))
-				{
-					return Unknown(Declaration, TEXT("butt, round or square"));
-				}
-
-				Pen.Cap = bIsInherited ? Around.Cap : (Value.Equals(TEXT("butt")) ? ESvgCap::Butt : (Value.Equals(TEXT("round")) ? ESvgCap::Round : ESvgCap::Square));
+				return Settle(Pen.Cap, Around.Cap, MeantBy(Caps, Value), Declaration, TEXT("butt, round or square"));
 			}
-			else if (Property.Equals(TEXT("stroke-linejoin")))
+
+			if (Property.Equals(TEXT("stroke-linejoin")))
 			{
-				if (!bIsInherited && !Value.Equals(TEXT("miter")) && !Value.Equals(TEXT("round")) && !Value.Equals(TEXT("bevel")))
-				{
-					return Unknown(Declaration, TEXT("miter, round or bevel"));
-				}
-
-				Pen.Join = bIsInherited ? Around.Join : (Value.Equals(TEXT("miter")) ? ESvgJoin::Miter : (Value.Equals(TEXT("round")) ? ESvgJoin::Round : ESvgJoin::Bevel));
+				return Settle(Pen.Join, Around.Join, MeantBy(Joins, Value), Declaration, TEXT("miter, round or bevel"));
 			}
-			else if (Property.Equals(TEXT("stroke-miterlimit")))
+
+			if (Property.Equals(TEXT("stroke-miterlimit")))
 			{
-				const TOptional<double> Limit = bIsInherited ? Around.MiterLimit : ShareOf(Value);
-
-				if (!Limit.IsSet() || Limit.GetValue() < 1.0)
-				{
-					return Unknown(Declaration, TEXT("a number from 1"));
-				}
-
-				Pen.MiterLimit = Limit.GetValue();
+				return Settle(Pen.MiterLimit, Around.MiterLimit, AtLeast(ShareOf(Value), 1.0), Declaration, TEXT("a number from 1"));
 			}
-			else if (Property.Equals(TEXT("stroke-dasharray")))
+
+			if (Property.Equals(TEXT("stroke-dasharray")))
 			{
-				TOptional<TArray<double>> Dashes = bIsInherited ? Around.Dashes : DashesOf(Value, Diagonal);
-
-				if (!Dashes.IsSet())
-				{
-					return Unknown(Declaration, TEXT("none or up to 64 lengths"));
-				}
-
-				Pen.Dashes = MoveTemp(Dashes.GetValue());
+				return Settle(Pen.Dashes, Around.Dashes, DashesOf(Value, Diagonal), Declaration, TEXT("none or up to 64 lengths"));
 			}
-			else
+
+			return Settle(Pen.DashOffset, Around.DashOffset, LengthOf(Value, Diagonal), Declaration, TEXT("a length"));
+		}
+
+		/**
+		 * What is wrong with a property that a style does not take, given its value in small letters. Unset for one
+		 * that changes nothing here.
+		 */
+		TOptional<FString> WrongWith(const FString& Property, const FString& Value)
+		{
+			for (const FRefused& Own : Refused)
 			{
-				const TOptional<double> Offset = bIsInherited ? Around.DashOffset : LengthOf(Value, Diagonal);
-
-				if (!Offset.IsSet())
+				if (Property.Equals(Own.Property))
 				{
-					return Unknown(Declaration, TEXT("a length"));
+					return Value.Equals(Own.Harmless) || Value.Equals(TEXT("auto")) ? TOptional<FString>() : FString(Own.Reason);
 				}
-
-				Pen.DashOffset = Offset.GetValue();
 			}
 
-			return {};
+			const bool bIsOfAnEditor = FStringView(Property).StartsWith(TEXT('-'));
+
+			return bIsOfAnEditor || Holds(Idle, Property) ? TOptional<FString>() : FString(TEXT("its style has the property ")) + Property.Left(48) + TEXT(", which is not known here; remove it.");
 		}
 	}
 
@@ -384,7 +412,7 @@ namespace Perihelion
 
 		if (Property.Equals(TEXT("stop-color")))
 		{
-			TOptional<FString> Wrong = TakePaint(StopColor, Around.StopColor, Declaration);
+			const TOptional<FString> Wrong = TakePaint(StopColor, Around.StopColor, Declaration);
 			const bool bIsColor = StopColor.Gradient.IsEmpty() && (StopColor.Color.IsSet() || StopColor.bIsCurrent);
 
 			return Wrong.IsSet() || bIsColor ? Wrong : Unknown(Declaration, TEXT("a colour"));
@@ -392,28 +420,14 @@ namespace Perihelion
 
 		if (Property.Equals(TEXT("color")))
 		{
-			const TOptional<FSvgColor> Read = Value.Equals(TEXT("inherit")) || Value.Equals(TEXT("currentcolor")) ? Around.Color : SvgColorText::ColorOf(Value);
+			const TOptional<FSvgColor> Read = Value.Equals(TEXT("currentcolor")) ? Around.Color : SvgColorText::ColorOf(Value);
 
-			if (!Read.IsSet())
-			{
-				return Unknown(Declaration, TEXT("a colour"));
-			}
-
-			Color = Read.GetValue();
-
-			return {};
+			return Settle(Color, Around.Color, Read, Declaration, TEXT("a colour"));
 		}
 
 		if (Property.Equals(TEXT("fill-rule")))
 		{
-			if (!Value.Equals(TEXT("nonzero")) && !Value.Equals(TEXT("evenodd")) && !Value.Equals(TEXT("inherit")))
-			{
-				return Unknown(Declaration, TEXT("nonzero or evenodd"));
-			}
-
-			bIsEvenOdd = Value.Equals(TEXT("inherit")) ? Around.bIsEvenOdd : Value.Equals(TEXT("evenodd"));
-
-			return {};
+			return Settle(bIsEvenOdd, Around.bIsEvenOdd, MeantBy(FillRules, Value), Declaration, TEXT("nonzero or evenodd"));
 		}
 
 		if (Property.Equals(TEXT("display")))
@@ -425,14 +439,7 @@ namespace Perihelion
 
 		if (Property.Equals(TEXT("visibility")))
 		{
-			if (!Value.Equals(TEXT("visible")) && !Value.Equals(TEXT("hidden")) && !Value.Equals(TEXT("collapse")) && !Value.Equals(TEXT("inherit")))
-			{
-				return Unknown(Declaration, TEXT("visible or hidden"));
-			}
-
-			bIsHidden = Value.Equals(TEXT("inherit")) ? Around.bIsHidden : !Value.Equals(TEXT("visible"));
-
-			return {};
+			return Settle(bIsHidden, Around.bIsHidden, MeantBy(Visibilities, Value), Declaration, TEXT("visible or hidden"));
 		}
 
 		if (Holds(Taken, Property))
@@ -440,18 +447,7 @@ namespace Perihelion
 			return TakePen(Pen, Around.Pen, Declaration, Diagonal);
 		}
 
-		for (const FRefused& Own : Refused)
-		{
-			if (Property.Equals(Own.Property))
-			{
-				return Value.Equals(Own.Harmless) || Value.Equals(TEXT("auto")) ? TOptional<FString>() : FString(Own.Reason);
-			}
-		}
-
-		const FStringView Name(Property);
-		const bool bIsOfAnEditor = Name.StartsWith(TEXT('-'));
-
-		return bIsOfAnEditor || Holds(Idle, Property) ? TOptional<FString>() : FString(TEXT("its style has the property ")) + Property.Left(48) + TEXT(", which is not known here; remove it.");
+		return WrongWith(Property, Value);
 	}
 
 	bool SvgStyle::IsProperty(const FString& Attribute)
