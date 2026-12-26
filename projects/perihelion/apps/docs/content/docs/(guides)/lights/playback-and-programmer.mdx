@@ -15,9 +15,11 @@ This works the same everywhere:
 - A field you leave out keeps the value it has.
 - A field you never sent follows the Show.
 
-## Six channels
+A [picture of your own](/docs/visuals/pictures) on the screens is the exception. You send it whole, and it replaces the one its panels had.
 
-What you program lands in one of six channels:
+## Seven channels
+
+What you program lands in one of seven channels:
 
 | Channel      | You program it with |
 | ------------ | ------------------- |
@@ -27,12 +29,13 @@ What you program lands in one of six channels:
 | `Lasers`     | `SetLasers`         |
 | `Strobes`    | `SetStrobes`        |
 | `PixelLines` | `SetPixelLines`     |
+| `Screens`    | `SetScreens`        |
 
-The camera and the transport belong to no channel. They stay where you put them, and releasing does not move them.
+The camera, the transport, your [colour presets](/docs/lights/presets) and your [screen presets](/docs/visuals/pictures#keep-a-picture-under-a-name) belong to no channel. They stay as you set them, and releasing does not touch them.
 
 ## The Show follows your Show channel
 
-`SetShow` changes what everything else is worked out from. Program the Act and Playback plays that Act's Looks on every head you have not programmed. Program the palette and every one of those heads takes the new colours. What you then set with `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes` and `SetPixelLines` goes on top.
+`SetShow` changes what everything else is worked out from. Program the Act and Playback plays that Act's Looks on every head you have not programmed. Program the palette and every one of those heads takes the new colours. What you then set with `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes`, `SetPixelLines` and `SetScreens` goes on top.
 
 ## Give a channel back
 
@@ -53,7 +56,7 @@ npm run unreal:remote -- release --channel fixtures
 </Tab>
 </Tabs>
 
-Leave `Channels` out to release all six. There is no way to release a single field or a single head: release the channel and program the rest again.
+Leave `Channels` out to release all seven. There is no way to release a single field or a single head: release the channel and program the rest again.
 
 <Callout title="Nothing releases itself" type="warn">
   Your values stay when your program ends. If the Stage looks stuck, release every channel.

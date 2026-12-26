@@ -3,14 +3,18 @@
 #include "CoreMinimal.h"
 
 #include "Flash.h"
+#include "PerihelionColorPreset.h"
 #include "PerihelionControlSource.h"
+#include "PerihelionFlashForecast.h"
+#include "PerihelionScreenPreset.h"
+#include "PerihelionScreenUseState.h"
 #include "Views.h"
 
 #include "PerihelionStageState.generated.h"
 
 /**
  * What the stage reports of itself: what `APerihelionStage::GetState` returns, and what the stage pushes to the
- * WebSocket clients that subscribed to it while it changes.
+ * WebSocket clients that subscribed to it, whole at first and then the fields that changed.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionStageState
@@ -121,6 +125,12 @@ struct PERIHELION_API FPerihelionStageState
 	EPerihelionControlSource PixelLinesSource = EPerihelionControlSource::Playback;
 
 	/**
+	 * `Programmer` while the programmer holds what any LED panel shows.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource ScreensSource = EPerihelionControlSource::Playback;
+
+	/**
 	 * The most flashes of the room the stage plays in any second, whatever it is asked for. No command changes it.
 	 */
 	UPROPERTY()
@@ -139,6 +149,14 @@ struct PERIHELION_API FPerihelionStageState
 	int32 FlashesHeldBack = 0;
 
 	/**
+	 * Whether that limit will leave out any of the flashes to come, looked ahead from the last command that can change
+	 * the room's light: the show, a head, a strobe, a pixel line, the screens, a preset, a release, the transport or
+	 * the softening.
+	 */
+	UPROPERTY()
+	EPerihelionFlashForecast FlashForecast = EPerihelionFlashForecast::NoneHeldBack;
+
+	/**
 	 * Whether the viewer chose a show whose flashes are softened to glows, which the stage keeps from one session to
 	 * the next.
 	 */
@@ -151,6 +169,31 @@ struct PERIHELION_API FPerihelionStageState
 	 */
 	UPROPERTY()
 	bool bIsFlashWarningGiven = true;
+
+	/**
+	 * Every preset a colour may name: the palette's `Key` and `Accent` as they stand, then those the Director stored.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionColorPreset> ColorPresets;
+
+	/**
+	 * Every screen preset the Director stored, in the order they were first stored.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionScreenPreset> ScreenPresets;
+
+	/**
+	 * What the programmer holds on the LED panels, a later use over an earlier where they cover the same panel.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionScreenUseState> Screens;
+
+	/**
+	 * Whether the stage holds back the light of the LED panels: a picture brighter than they are rated for, or a flash
+	 * that would be one too many.
+	 */
+	UPROPERTY()
+	bool bAreScreensHeldBack = false;
 
 	/**
 	 * Whether two states report the same, field for field.

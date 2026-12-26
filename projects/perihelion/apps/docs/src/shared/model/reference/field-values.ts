@@ -3,7 +3,7 @@ import { heldFields, type RangeEnd, type StageField, StageValue, type StageWord,
 import { Array, Function, Option, pipe, String } from 'effect';
 
 import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
-import { valuesTable } from '#src/shared/model/reference/value-meanings.ts';
+import { valuesTable, valuesTitle } from '#src/shared/model/reference/value-meanings.ts';
 
 /**
  * Words as a sentence lists them: `a`, `a or b`, `a, b or c`.
@@ -91,10 +91,12 @@ type NumberValue = Extract<
 >;
 
 /**
- * What a number takes in words: whether it is whole, its range, and the steps it goes in.
+ * What a number takes in words: whether it is whole, 0 where it takes that beside its range, its range, and the steps
+ * it goes in.
  */
-const numberText = ({ highest, isWhole, lowest, step }: NumberValue) => {
+const numberText = ({ highest, isWhole, lowest, mayBeOff, step }: NumberValue) => {
   const whole = isWhole ? 'whole number, ' : '';
+  const off = mayBeOff ? '0, or ' : '';
 
   const steps = Option.match(step, {
     onNone: Function.constant(''),
@@ -103,7 +105,16 @@ const numberText = ({ highest, isWhole, lowest, step }: NumberValue) => {
     },
   });
 
-  return pipe(whole, String.concat(rangeText(lowest, highest)), String.concat(steps));
+  return Array.join([whole, off, rangeText(lowest, highest), steps], '');
+};
+
+/**
+ * The heading's anchor of the table of a set of words, as the site makes one of `Values of` and the table's title.
+ */
+const valuesAnchor = (title: string) => {
+  const slug = pipe(title, String.toLowerCase, String.replaceAll(/[^a-z]/gu, ''));
+
+  return String.concat('#values-of-', slug);
 };
 
 /**
@@ -111,7 +122,7 @@ const numberText = ({ highest, isWhole, lowest, step }: NumberValue) => {
  */
 const wordsText = (words: readonly StageWord[], wireName: string) => {
   if (Option.isSome(valuesTable(words))) {
-    return `[a value of ${inlineCode(wireName)}](#values-of-${String.toLowerCase(wireName)})`;
+    return `[a value of ${inlineCode(wireName)}](${valuesAnchor(valuesTitle(words, wireName))})`;
   }
 
   const names = Array.map(words, (word) => {
@@ -122,33 +133,117 @@ const wordsText = (words: readonly StageWord[], wireName: string) => {
 };
 
 /**
- * What a list takes, from the most elements it has and what each of them is.
+ * How many elements a list has.
  */
-const listText = (most: Option.Option<number>, elements: string) => {
-  return Option.match(most, {
+type ListBounds = Pick<
+  Extract<
+    StageValue,
+    {
+      readonly _tag: 'List';
+    }
+  >,
+  'least' | 'most'
+>;
+
+/**
+ * How many elements a list has in words, none for one of any number of them.
+ */
+const boundsText = ({ least, most }: ListBounds) => {
+  return Option.map(most, (highest) => {
+    return Option.match(least, {
+      onNone: Function.constant(`at most ${highest}`),
+      onSome: (lowest) => {
+        if (lowest === highest) {
+          return `${highest}`;
+        }
+
+        return `${lowest} to ${highest}`;
+      },
+    });
+  });
+};
+
+/**
+ * What a list takes of words, of texts or of groups, the last by the name of the section their fields have.
+ */
+const namedListText = (bounds: ListBounds, elements: string) => {
+  return Option.match(boundsText(bounds), {
     onNone: Function.constant(`list of ${elements}`),
     onSome: (count) => {
-      return `list of at most ${count} ${elements}`;
+      return `list of ${count} ${elements}`;
     },
   });
 };
 
 /**
- * What the field of the given name takes, as its cell says it: a group by the section it has below, any other value by
- * its range, its words or its elements.
+ * What a list takes of numbers or colours, from what each of them takes.
+ */
+export const plainListText = (bounds: ListBounds, each: string) => {
+  return Option.match(boundsText(bounds), {
+    onNone: Function.constant(`list, each ${each}`),
+    onSome: (count) => {
+      return `list of ${count}, each ${each}`;
+    },
+  });
+};
+
+/**
+ * What a colour takes: its channels and, where it may follow a preset, the preset's name.
+ */
+const colourText = (mayFollowPreset: boolean) => {
+  const channels = 'a colour: `R`, `G` and `B`, each 0 to 1 and 0 where left out';
+
+  if (mayFollowPreset) {
+    return `${channels}, or \`Preset\` alone, the name of a [colour preset](/docs/lights/presets)`;
+  }
+
+  return channels;
+};
+
+/**
+ * What a text takes, from the pattern it has to match.
+ */
+const textText = (pattern: Option.Option<string>) => {
+  return Option.match(pattern, {
+    onNone: Function.constant('text'),
+    onSome: (form) => {
+      return `text that matches ${inlineCode(form)}`;
+    },
+  });
+};
+
+/**
+ * What the field of the given name takes, as its cell says it: a group by the section it has below, a channel by a
+ * single value of it and the section all channels share, any other value by its range, its words or its elements.
  */
 export const takesText = (value: StageValue, wireName: string): string => {
   return StageValue.$match(value, {
-    Colour: Function.constant('a colour, each of `R`, `G` and `B` 0 to 1'),
+    Channel: ({ single }) => {
+      return `[channel](#channels): ${takesText(single, wireName)}`;
+    },
+    Choice: Function.constant('fields of its own, below'),
+    Colour: ({ mayFollowPreset }) => {
+      return colourText(mayFollowPreset);
+    },
     Group: Function.constant('fields of its own, below'),
-    List: ({ element, most }) => {
-      const isGroup = Option.isSome(heldFields(element));
+    List: ({ element, ...bounds }) => {
+      if (Option.isSome(heldFields(element))) {
+        return namedListText(bounds, inlineCode(`${wireName}[]`));
+      }
 
-      return listText(most, isGroup ? inlineCode(`${wireName}[]`) : takesText(element, wireName));
+      const taken = takesText(element, wireName);
+
+      if (StageValue.$is('Words')(element) || StageValue.$is('Text')(element)) {
+        return namedListText(bounds, taken);
+      }
+
+      return plainListText(bounds, taken);
     },
     Number: numberText,
     Switch: Function.constant('`true` or `false`'),
-    Text: Function.constant('text'),
+    Text: ({ pattern }) => {
+      return textText(pattern);
+    },
     Words: ({ words }) => {
       return wordsText(words, wireName);
     },
@@ -156,7 +251,7 @@ export const takesText = (value: StageValue, wireName: string): string => {
 };
 
 /**
- * The table of a set of words, with the name of the field that takes one of them.
+ * The table of a set of words, with what it is named after.
  */
 interface NamedValues {
   readonly name: string;
@@ -172,18 +267,27 @@ const tableOf = (value: StageValue) => {
 };
 
 /**
+ * The fields of the groups a value holds, none for a channel, whose fields stand in the section all channels share.
+ */
+export const groupFields = (value: StageValue) => {
+  return Option.filter(heldFields(value), () => {
+    return !StageValue.$is('Channel')(value);
+  });
+};
+
+/**
  * The table of every set of words a field or one below it takes, for the sets that have one.
  */
 const namedValues = (fields: readonly StageField[]): readonly NamedValues[] => {
   return Array.flatMap(inReadingOrder(fields), ({ value, wireName }) => {
     const own = Array.map(Option.toArray(tableOf(value)), (values) => {
       return {
-        name: wireName,
+        name: valuesTitle(wordsOf(value), wireName),
         values,
       };
     });
 
-    const below = Option.match(heldFields(value), {
+    const below = Option.match(groupFields(value), {
       onNone: Function.constant([]),
       onSome: ({ fields: held }) => {
         return namedValues(held);
@@ -195,7 +299,7 @@ const namedValues = (fields: readonly StageField[]): readonly NamedValues[] => {
 };
 
 /**
- * The tables of the values the fields' words may be, as the blocks of a page; fields of one name share a table.
+ * The tables of the values the fields' words may be, as the blocks of a page; fields of one title share a table.
  */
 export const valueBlocks = (fields: readonly StageField[]): readonly string[] => {
   return pipe(

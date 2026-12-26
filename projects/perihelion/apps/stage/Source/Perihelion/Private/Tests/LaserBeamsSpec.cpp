@@ -171,19 +171,19 @@ static FPerihelionLasers OneBeam(const int32 Projector, const FVector2D& Aim)
 	{
 		FPerihelionLaser& Laser = Command.Lasers.AddDefaulted_GetRef();
 		Laser.Index = Index;
-		Laser.Parameters.Level = Index == Projector ? 1.0 : 0.0;
+		Laser.Parameters.Level = FPerihelionNumbers::Hard(Index == Projector ? 1.0 : 0.0);
 	}
 
 	FPerihelionLaserParameters& Parameters = Command.Lasers[Projector].Parameters;
 	Parameters.Pattern = EPerihelionLaserPattern::Line;
-	Parameters.Beams = 1;
-	Parameters.Fill = 1.0;
-	Parameters.Phase = 0.0;
-	Parameters.Width = 0.0;
-	Parameters.Height = 0.0;
-	Parameters.Pan = Aim.X;
-	Parameters.Tilt = Aim.Y;
-	Parameters.Color = FLinearColor::Green;
+	Parameters.Beams = FPerihelionCounts::Hard(1);
+	Parameters.Fill = FPerihelionNumbers::Hard(1.0);
+	Parameters.Phase = FPerihelionNumbers::Hard(0.0);
+	Parameters.Width = FPerihelionNumbers::Hard(0.0);
+	Parameters.Height = FPerihelionNumbers::Hard(0.0);
+	Parameters.Pan = FPerihelionNumbers::Hard(Aim.X);
+	Parameters.Tilt = FPerihelionNumbers::Hard(Aim.Y);
+	Parameters.Color = FPerihelionColors::Hard(FPerihelionColor::Hard(FLinearColor::Green));
 
 	return Command;
 }
@@ -817,8 +817,8 @@ void FLaserBeamsSpec::Define()
 			const FLaserProjector& Projector = RigLayout::LaserProjectors()[1];
 			const FVector2D Edge = LaserBeams::AnglesTo(Projector, FVector(5.5, 14.15, 25.44) - Projector.Aperture());
 			FPerihelionLasers Sheet = OneBeam(Projector.Index, Edge);
-			Sheet.Lasers[Projector.Index].Parameters.Beams = 0;
-			Sheet.Lasers[Projector.Index].Parameters.Width = 14.0;
+			Sheet.Lasers[Projector.Index].Parameters.Beams = FPerihelionCounts::Hard(0);
+			Sheet.Lasers[Projector.Index].Parameters.Width = FPerihelionNumbers::Hard(14.0);
 			Stage->SetLasers(Sheet);
 			Stage->Tick(1.0f / 60.0f);
 			// 0.15 degrees is 6 cm at the screen's end.

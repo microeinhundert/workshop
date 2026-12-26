@@ -188,9 +188,14 @@ namespace Perihelion::SmokeAir
 		float High = 0.0f;
 
 		/**
+		 * Where its middle lies on the screens' atlas (`ScreenAtlas`), texture coordinates.
+		 */
+		FVector2f OnAtlas = FVector2f::ZeroVector;
+
+		/**
 		 * Keeps the layout's rows whole.
 		 */
-		FVector3f Unused = FVector3f::ZeroVector;
+		float Unused = 0.0f;
 	};
 
 	/**

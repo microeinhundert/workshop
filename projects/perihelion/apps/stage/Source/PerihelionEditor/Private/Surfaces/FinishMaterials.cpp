@@ -89,7 +89,7 @@ namespace Perihelion::FinishMaterials
 			// The small screens keep their 0 to 1 coordinates, v downward, as every screen does.
 			const TPair<FName, FGraphValue> WaveformInputs[] = {{TEXT("Coordinates"), Coordinates}, {TEXT("Across"), SurfaceGraph::PlanPoint(Graph).X()}};
 			const TPair<FName, FGraphValue> MeterInputs[] = {{TEXT("Coordinates"), Coordinates}};
-			const FGraphValue Waveform = Graph.Custom(TEXT("Waveform"), CMOT_Float3, TEXT("return StageWaveform(Coordinates, Across, Show);"), WaveformInputs, {TEXT("StageFinish.ush")}) * Nits;
+			const FGraphValue Waveform = Graph.Custom(TEXT("Waveform"), CMOT_Float3, TEXT("return StagePlayerWaveform(Coordinates, Across, Show);"), WaveformInputs, {TEXT("StageFinish.ush")}) * Nits;
 			const FGraphValue Meter = Graph.Custom(TEXT("MeterBars"), CMOT_Float3, TEXT("return StageMeterBars(Coordinates, Show);"), MeterInputs, {TEXT("StageFinish.ush")}) * Nits;
 
 			const FGraphValue Sheet = Graph.Custom(TEXT("DeskSheet"), CMOT_Float3, TEXT("return StageDeskSheet(Coordinates, Across, Show);"), WaveformInputs, {TEXT("StageDeskSheet.ush")}) * Nits;

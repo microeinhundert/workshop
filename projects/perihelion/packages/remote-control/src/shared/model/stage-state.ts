@@ -1,15 +1,20 @@
 import { Schema } from 'effect';
 
+import { ColourPreset } from '#src/shared/model/colour-preset.ts';
 import { Degrees, FlashCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { ControlSource } from '#src/shared/model/programmer-channel.ts';
+import { ScreenPreset } from '#src/shared/model/screen-preset.ts';
+import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
 import { ActIndex, Beat, Rate, ShowSeconds, Tempo } from '#src/shared/model/show-measures.ts';
 import { StageView } from '#src/shared/model/stage-view.ts';
 
 /**
  * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
  * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
- * values come from, overall and per channel; the limit on flicker with how many flashes it has left out; and what the
- * viewer chose about the flashes, with whether the viewer has been warned of them.
+ * values come from, overall and per channel; the colour and screen presets; what is programmed on the LED panels and
+ * whether their light is held back; the limit on flicker, how many flashes it has left out and whether it will leave
+ * out more; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -18,8 +23,14 @@ export const StageState = Schema.Struct({
   areFlashesSoftened: Schema.Boolean.annotate({
     description: 'Whether the viewer chose softened flashes, which the Stage keeps from one session to the next.',
   }),
+  areScreensHeldBack: Schema.Boolean.annotate({
+    description: 'Whether the Stage holds back the light of the LED panels: a picture brighter than they are rated for, or a flash that would be one too many.',
+  }),
   beat: Beat.annotate({
     description: 'The beat the Looks stand on: the programmed clock’s where one is programmed, otherwise the transport’s.',
+  }),
+  colorPresets: Schema.Array(ColourPreset).annotate({
+    description: 'Every preset a colour may follow: the palette’s `Key` and `Accent` as they stand, then the stored ones in the order they were first stored.',
   }),
   controlSource: ControlSource.annotate({
     description: '`Programmer` while the Programmer holds any value on any channel.',
@@ -29,6 +40,9 @@ export const StageState = Schema.Struct({
   }),
   flashesHeldBack: FlashCount.annotate({
     description: 'How many flashes the limit on flicker has left out since the Stage started, those of one moment together as one.',
+  }),
+  flashForecast: FlashForecast.annotate({
+    description: 'Whether the limit on flicker leaves out a flash of the whole room in the five seconds after the last command that can change its light, as if nothing else came.',
   }),
   isFlashWarningGiven: Schema.Boolean.annotate({
     description: 'Whether the viewer has been warned of the flashes. Until then every flash is softened, whatever the viewer chose. A run with no viewer to warn, such as a capture, reports `true` from its start.',
@@ -53,6 +67,15 @@ export const StageState = Schema.Struct({
   }),
   rate: Rate.annotate({
     description: 'How fast the transport plays, a multiple of real time.',
+  }),
+  screenPresets: Schema.Array(ScreenPreset).annotate({
+    description: 'Every screen preset the Desk stored, in the order they were first stored.',
+  }),
+  screens: Schema.Array(ScreenUseState).annotate({
+    description: 'What the Programmer holds on the LED panels, a later one over an earlier where they cover the same panel.',
+  }),
+  screensSource: ControlSource.annotate({
+    description: '`Programmer` while the Programmer holds what any LED panel shows.',
   }),
   seconds: ShowSeconds.annotate({
     description: 'The transport’s moment on the Score, seconds.',

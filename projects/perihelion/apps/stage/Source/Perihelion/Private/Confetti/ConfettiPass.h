@@ -90,24 +90,10 @@ namespace Perihelion
 		FLinearColor HallNits = FLinearColor::Black;
 
 		/**
-		 * The screens' noise.
+		 * What the screens show (`ScreenAtlas`); null where the Generator has not written it, and they light no piece
+		 * then.
 		 */
-		FTextureReferenceRHIRef Turbulence;
-
-		/**
-		 * The show's scalars, in the order of `ShowParameters::Scalars`.
-		 */
-		TArray<float> ShowScalars;
-
-		/**
-		 * The act's key colour.
-		 */
-		FLinearColor Primary = FLinearColor::White;
-
-		/**
-		 * Its accent colour.
-		 */
-		FLinearColor Secondary = FLinearColor::White;
+		FTextureRenderTargetResource* ScreenAtlas = nullptr;
 
 		/**
 		 * A full white of the screens at their master level, nits.

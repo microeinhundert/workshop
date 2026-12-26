@@ -5,7 +5,7 @@
 namespace Perihelion
 {
 	/**
-	 * How a mesh asset is built: `MeshAssetWriter::Solid`, `Thin` or `NotNanite`.
+	 * How a mesh asset is built: `MeshAssetWriter::Solid`, `Thin`, `NotNanite` or `Screen`.
 	 */
 	struct FMeshAssetSettings
 	{
@@ -38,5 +38,11 @@ namespace Perihelion
 		 * by it on every side.
 		 */
 		double MaxWorldPositionOffset = 0.0;
+
+		/**
+		 * Whether the mesh keeps its texture coordinates whole: for one that lies on the screens' atlas, whose texels
+		 * the half precision of a mesh's coordinates cannot tell apart.
+		 */
+		bool bKeepsCoordinatesWhole = false;
 	};
 }

@@ -1,0 +1,108 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageGeneratorNumbers.ush"
+#include "/Project/Perihelion/StageGeneratorsBars.ush"
+#include "/Project/Perihelion/StageGeneratorsFlashes.ush"
+#include "/Project/Perihelion/StageGeneratorsGlitches.ush"
+#include "/Project/Perihelion/StageGeneratorsGradients.ush"
+#include "/Project/Perihelion/StageGeneratorsLines.ush"
+#include "/Project/Perihelion/StageGeneratorsOrganic.ush"
+#include "/Project/Perihelion/StageGeneratorsParticles.ush"
+#include "/Project/Perihelion/StageGeneratorsPatterns.ush"
+#include "/Project/Perihelion/StageGeneratorsTunnels.ush"
+#include "/Project/Perihelion/StageGeneratorsWaves.ush"
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * Every generator of the screens' content behind one function. A shader that is for one generator alone gives its
+ * number as a constant, and the compiler leaves the others out.
+ */
+
+/**
+ * What a generator gives at a point: nothing for a number that names none.
+ */
+FStageInk StageGenerated(int Generator, FStagePicturePoint Point, FStageLayer Layer)
+{
+	switch (Generator)
+	{
+		case StageGeneratorLines:
+			return StageLines(Point, Layer);
+		case StageGeneratorChevrons:
+			return StageChevrons(Point, Layer);
+		case StageGeneratorRings:
+			return StageRings(Point, Layer);
+		case StageGeneratorFrames:
+			return StageFrames(Point, Layer);
+		case StageGeneratorPolygon:
+			return StagePolygon(Point, Layer);
+		case StageGeneratorWires:
+			return StageWires(Point, Layer);
+		case StageGeneratorGradient:
+			return StageGradient(Point, Layer);
+		case StageGeneratorPlasma:
+			return StagePlasma(Point, Layer);
+		case StageGeneratorAurora:
+			return StageAurora(Point, Layer);
+		case StageGeneratorSweep:
+			return StageSweep(Point, Layer);
+		case StageGeneratorSmoke:
+			return StageSmoke(Point, Layer);
+		case StageGeneratorLiquid:
+			return StageLiquid(Point, Layer);
+		case StageGeneratorFilaments:
+			return StageFilaments(Point, Layer);
+		case StageGeneratorCorona:
+			return StageCorona(Point, Layer);
+		case StageGeneratorCells:
+			return StageCells(Point, Layer);
+		case StageGeneratorStarfield:
+			return StageStarfield(Point, Layer);
+		case StageGeneratorEmbers:
+			return StageEmbers(Point, Layer);
+		case StageGeneratorRain:
+			return StageRain(Point, Layer);
+		case StageGeneratorBurst:
+			return StageBurst(Point, Layer);
+		case StageGeneratorTunnel:
+			return StageTunnel(Point, Layer);
+		case StageGeneratorFloorGrid:
+			return StageFloorGrid(Point, Layer);
+		case StageGeneratorCorridor:
+			return StageCorridor(Point, Layer);
+		case StageGeneratorColumns:
+			return StageColumns(Point, Layer);
+		case StageGeneratorPatchwork:
+			return StagePatchwork(Point, Layer);
+		case StageGeneratorStripes:
+			return StageStripes(Point, Layer);
+		case StageGeneratorTruchet:
+			return StageTruchet(Point, Layer);
+		case StageGeneratorDots:
+			return StageDots(Point, Layer);
+		case StageGeneratorVortex:
+			return StageVortex(Point, Layer);
+		case StageGeneratorScanner:
+			return StageScanner(Point, Layer);
+		case StageGeneratorBarcode:
+			return StageBarcode(Point, Layer);
+		case StageGeneratorStatic:
+			return StageStatic(Point, Layer);
+		case StageGeneratorFlash:
+			return StageFlash(Point, Layer);
+		case StageGeneratorPanelChase:
+			return StagePanelChase(Point, Layer);
+		case StageGeneratorBlinders:
+			return StageBlinders(Point, Layer);
+		case StageGeneratorWaveform:
+			return StageWaveform(Point, Layer);
+		case StageGeneratorBeams:
+			return StageBeams(Point, Layer);
+		case StageGeneratorHorizon:
+			return StageHorizon(Point, Layer);
+		default:
+			return StageInkOf(0.0, 0.0);
+	}
+}

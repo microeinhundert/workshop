@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Schema } from 'effect';
 
+import { mergedFields } from '#tests/helpers/merged-fields.ts';
 import { wireFields } from '#tests/helpers/wire-fields.ts';
 
 /**
@@ -30,6 +31,7 @@ describe('The client’s side of the drift check', () => {
       {
         isWhole: false,
         kind: 'number',
+        mayBeOff: false,
         path: 'Probe.Command.Value',
         range: Option.some({
           highest: {
@@ -63,6 +65,7 @@ describe('The client’s side of the drift check', () => {
           {
             isWhole: false,
             kind: 'number',
+            mayBeOff: false,
             path: 'Probe.Command.Value',
             range: Option.some({
               highest: {
@@ -80,6 +83,7 @@ describe('The client’s side of the drift check', () => {
           {
             isWhole: false,
             kind: 'number',
+            mayBeOff: false,
             path: 'Probe.Command.Value',
             range: Option.some({
               highest: {
@@ -102,8 +106,13 @@ describe('The client’s side of the drift check', () => {
       {
         isWhole: false,
         kind: 'number',
+        mayBeOff: false,
         path: 'Probe.Command.Value[0]',
         range: Option.none(),
+      },
+      {
+        kind: 'text',
+        path: 'Probe.Command.Value[1]',
       },
     ]);
   });
@@ -115,6 +124,7 @@ describe('The client’s side of the drift check', () => {
       {
         isWhole: true,
         kind: 'number',
+        mayBeOff: false,
         path: 'Probe.Command.Value',
         range: Option.some({
           highest: {
@@ -124,6 +134,66 @@ describe('The client’s side of the drift check', () => {
           lowest: {
             exclusive: false,
             value: 0,
+          },
+        }),
+      },
+    ]);
+  });
+
+  it('reads 0 beside a range as one number that may be off', () => {
+    const cycle = Schema.Union([Schema.Literal(0), Schema.Finite.check(Schema.isGreaterThanOrEqualTo(2), Schema.isLessThanOrEqualTo(24))]);
+
+    assert.deepStrictEqual(fieldsOf(cycle), [
+      {
+        isWhole: false,
+        kind: 'number',
+        mayBeOff: true,
+        path: 'Probe.Command.Value',
+        range: Option.some({
+          highest: {
+            exclusive: false,
+            value: 24,
+          },
+          lowest: {
+            exclusive: false,
+            value: 2,
+          },
+        }),
+      },
+    ]);
+  });
+
+  it('merges the forms of a field that a choice has more than once into one that takes what any of them takes', () => {
+    const choice = Schema.Union([
+      Schema.Struct({
+        Kind: Schema.Literal('Twirl'),
+        Size: Schema.Finite.check(Schema.isGreaterThan(2), Schema.isLessThanOrEqualTo(4)),
+      }),
+      Schema.Struct({
+        Kind: Schema.Literal('Echo'),
+        Size: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(2), Schema.isLessThanOrEqualTo(3)),
+      }),
+    ]);
+
+    assert.deepStrictEqual(mergedFields(fieldsOf(choice)), [
+      {
+        kind: 'literals',
+        literals: ['Twirl', 'Echo'],
+        path: 'Probe.Command.Value.Kind',
+      },
+      {
+        isWhole: false,
+        kind: 'number',
+        mayBeOff: false,
+        path: 'Probe.Command.Value.Size',
+        range: Option.some({
+          highest: {
+            exclusive: false,
+            value: 4,
+          },
+          lowest: {
+            exclusive: false,
+            value: 2,
           },
         }),
       },

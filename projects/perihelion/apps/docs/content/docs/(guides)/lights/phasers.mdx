@@ -1,12 +1,108 @@
 ---
-title: Phasers
-description: Chases and waves the Stage runs by itself, in time with the beat. Not built yet.
+title: Chases and waves
+description: Give a channel steps to walk through, and the Stage runs them in time with the beat.
 ---
 
-<NotBuilt issue="2554">A channel takes one value.</NotBuilt>
+A phaser is a list of steps a channel walks through, over and over. You send it once, and the Stage runs it by itself, in time with the Show's beat, until you set the channel again or [release it](/docs/lights/playback-and-programmer).
 
-You will give a channel two or more values and the beats it takes to go through them, and the Stage will run them across a group as a chase or a wave, even while your program is silent.
+## Run a chase
 
-## Until then
+Two colours that run along the rear truss, once every four beats:
 
-Send the values yourself, one request a frame. [WebSocket](/docs/remote-control/websocket) keeps one connection open for that. A laser's `Phase` and `Fill` already make [a chase along its figure](/docs/lights/lasers#make-it-move).
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/chase-two-colours.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="chase-two-colours.ts"'>../../../../examples/client/chase-two-colours.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group rear-truss --dimmer 1 --color '{"phaser": {"beats": 4, "phases": [0, 360], "steps": [{"value": {"red": 1, "green": 0, "blue": 0}, "transition": 0}, {"value": {"red": 0, "green": 0.2, "blue": 1}, "transition": 0}]}}'
+```
+
+</Tab>
+</Tabs>
+
+- **`Beats`** is how long one pass through all the steps takes.
+- **`Steps`** are the values, in order. After the last the channel goes on with the first.
+- **`Phases`** is how far each head runs behind the clock, where 360 is a whole pass. `[0, 360]` spreads one pass along the group, so the steps travel. `[360, 0]` sends them the other way, and `[0, 720]` fits two passes in. Without `Phases` all heads change together.
+
+## Shape the steps
+
+`Transition` is the share of a step in which the channel goes over from the step before. At 1, which it has if you leave it out, the channel is always on its way. At 0 it jumps and holds. `Width` makes a step longer than the others.
+
+A wave of light that runs from both ends of a Flown bank to its middle:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/send-a-wave.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="send-a-wave.ts"'>../../../../examples/client/send-a-wave.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group flown-front --wings 2 --dimmer '{"phaser": {"beats": 8, "phases": [0, 360], "steps": [{"value": 1}, {"value": 0.1}]}}'
+```
+
+</Tab>
+</Tabs>
+
+The [selection rules](/docs/lights/selection-rules) give the places a phaser runs along, so `Wings`, `Blocks` and `Groups` shape a chase as they shape a gradient.
+
+## Move around a value
+
+A `Swing` is a phaser whose steps are added to what the channel shows. This fan opens and closes by 10° either way:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/breathe-a-fan.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="breathe-a-fan.ts"'>../../../../examples/client/breathe-a-fan.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group flown-front --wings 2 --dimmer 1 --tilt '{"values": [20, 60], "swing": {"beats": 8, "steps": [{"value": -10}, {"value": 10}]}}'
+```
+
+</Tab>
+</Tabs>
+
+Leave `Values` out and the channel swings around what it has. Where you programmed nothing, that is what the Show plays, so the heads follow the Show and swing around it. The sum never leaves the channel's range.
+
+A channel of whole numbers, such as a gobo, and a colour take no swing.
+
+## Which clock it follows
+
+A phaser runs on the Show's beat. Pause the Show and it stands still, play at half the rate and it runs at half the speed, jump to another moment and it is where it would have been.
+
+A head can only move so fast. Where a phaser asks for more, the head falls behind and turns less far: give the pass more `Beats`, or the steps smaller values.
+
+## What goes wrong
+
+- **The answer says `SomeHeldBack`.** With the phaser, more of the room flashes, or more often, than [the limit on flicker](/docs/lights/flicker-limit) allows. The Stage runs it and holds back the flashes past the limit.
+- **The request answers 403 and names `Phaser`.** The channel has `Values` and a `Phaser`. Give it one of the two, or values with a `Swing`.
+- **The request answers 403 and names `Steps`.** A phaser has 2 to 16 steps.
+- **All heads change together.** They have no `Phases`, or the entry names one head.
+
+## Related
+
+- [Spread values over a group](/docs/lights/selection-rules)
+- [SetFixtures in the API reference](/docs/reference/set-fixtures#channels)

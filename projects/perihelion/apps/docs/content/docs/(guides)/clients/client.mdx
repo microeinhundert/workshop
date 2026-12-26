@@ -29,41 +29,49 @@ The package lives in the repository, so a workspace of the repository depends on
 
 ## What it calls
 
-| Operation       | Sends                                                               |
-| --------------- | ------------------------------------------------------------------- |
-| `setTransport`  | [SetTransport](/docs/reference/set-transport)                       |
-| `nextAct`       | [NextAct](/docs/reference/next-act)                                 |
-| `setView`       | [SetView](/docs/reference/set-view)                                 |
-| `setShow`       | [SetShow](/docs/reference/set-show)                                 |
-| `setFixtures`   | [SetFixtures](/docs/reference/set-fixtures)                         |
-| `setTrusses`    | [SetTrusses](/docs/reference/set-trusses)                           |
-| `setLasers`     | [SetLasers](/docs/reference/set-lasers)                             |
-| `setStrobes`    | [SetStrobes](/docs/reference/set-strobes)                           |
-| `setPixelLines` | [SetPixelLines](/docs/reference/set-pixel-lines)                    |
-| `setFlashes`    | [SetFlashes](/docs/reference/set-flashes)                           |
-| `release`       | [Release](/docs/reference/release)                                  |
-| `state`         | [GetState](/docs/reference/get-state)                               |
-| `api`           | [GetApi](/docs/reference/get-api)                                   |
-| `readProperty`  | [One value of the state](/docs/remote-control/state#read-one-value) |
-| `info`          | The routes Unreal has                                               |
+| Operation             | Sends                                                               |
+| --------------------- | ------------------------------------------------------------------- |
+| `setTransport`        | [SetTransport](/docs/reference/set-transport)                       |
+| `nextAct`             | [NextAct](/docs/reference/next-act)                                 |
+| `setView`             | [SetView](/docs/reference/set-view)                                 |
+| `setShow`             | [SetShow](/docs/reference/set-show)                                 |
+| `setFixtures`         | [SetFixtures](/docs/reference/set-fixtures)                         |
+| `setTrusses`          | [SetTrusses](/docs/reference/set-trusses)                           |
+| `setLasers`           | [SetLasers](/docs/reference/set-lasers)                             |
+| `setStrobes`          | [SetStrobes](/docs/reference/set-strobes)                           |
+| `setPixelLines`       | [SetPixelLines](/docs/reference/set-pixel-lines)                    |
+| `setFlashes`          | [SetFlashes](/docs/reference/set-flashes)                           |
+| `setColourPresets`    | [SetColorPresets](/docs/reference/set-color-presets)                |
+| `removeColourPresets` | [RemoveColorPresets](/docs/reference/remove-color-presets)          |
+| `setScreens`          | [SetScreens](/docs/reference/set-screens)                           |
+| `setScreenPresets`    | [SetScreenPresets](/docs/reference/set-screen-presets)              |
+| `removeScreenPresets` | [RemoveScreenPresets](/docs/reference/remove-screen-presets)        |
+| `release`             | [Release](/docs/reference/release)                                  |
+| `state`               | [GetState](/docs/reference/get-state)                               |
+| `api`                 | [GetApi](/docs/reference/get-api)                                   |
+| `readProperty`        | [One value of the state](/docs/remote-control/state#read-one-value) |
+| `info`                | The routes Unreal has                                               |
 
 `nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
 
-`setShow`, `setFixtures`, `setStrobes` and `setPixelLines` give back `{ isFlickerLimited }`: whether [the limit on flicker](/docs/lights/flicker-limit) leaves out a flash of what you asked for. The other commands give nothing back.
+`setShow`, `setFixtures`, `setStrobes`, `setPixelLines`, `setScreens`, `setColourPresets` and `setScreenPresets` give back `{ flashForecast }`: whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. The other commands give nothing back.
 
 ## How its names differ
 
 The client writes a request for you, so its commands are shorter:
 
-| In a request               | In the client           |
-| -------------------------- | ----------------------- |
-| `RotatingGobo`             | `rotatingGobo`          |
-| `bIsPlaying`               | `isPlaying`             |
-| `"FlownFront"`             | `'flown-front'`         |
-| `"Dimmer": {"Dimmer": 1}`  | `dimmer: Level.make(1)` |
-| `{"R": 1, "G": 0, "B": 0}` | `{ red, green, blue }`  |
+| In a request                | In the client                           |
+| --------------------------- | --------------------------------------- |
+| `RotatingGobo`              | `rotatingGobo`                          |
+| `bIsPlaying`                | `isPlaying`                             |
+| `"FlownFront"`              | `'flown-front'`                         |
+| `"Dimmer": {"Values": [1]}` | `dimmer: Level.make(1)`                 |
+| `{"R": 1, "G": 0, "B": 0}`  | `{ red, green, blue }`                  |
+| `{"Preset": "Accent"}`      | `{ preset: PresetName.make('Accent') }` |
 
 `setTransport` and `setView` want every field, where a request may leave some out for the Stage to fill with its defaults. In the other commands you leave out what you do not set, as in a request.
+
+A channel takes a value by itself, `{ values }` for [a spread](/docs/lights/selection-rules), or `{ phaser }` and `{ swing }` for [a movement](/docs/lights/phasers).
 
 A number with a range has a type of its own, such as `Level`, `PanDegrees` or `ShowSeconds`. Its `make` throws where the number is out of range, so check a number from a person with the schema instead.
 

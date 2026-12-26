@@ -18,11 +18,6 @@ namespace Perihelion::SurfaceGraph
 		return Graph.Append(Graph.Mask(World, false, true, true), -World.X()) * 0.01;
 	}
 
-	FGraphValue PlanFacingAudience(FMaterialGraph& Graph)
-	{
-		return PlanPoint(Graph).XY();
-	}
-
 	TValueOrError<UTexture*, FString> FindTexture(FGeneratorContext& Context, const TCHAR* Name)
 	{
 		UTexture* const Texture = Context.Find<UTexture>(StageAssets::TexturePath(Name));

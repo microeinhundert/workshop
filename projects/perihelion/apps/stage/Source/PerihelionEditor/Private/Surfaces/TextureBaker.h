@@ -27,8 +27,8 @@ namespace Perihelion
 		Masks,
 
 		/**
-		 * Four independent fields that are raised to high powers where they are read (the screens' turbulence), stored
-		 * as uncompressed linear BGRA8 so no block shares their levels.
+		 * Four independent fields that are raised to high powers where they are read (the fog's billows), stored as
+		 * uncompressed linear BGRA8 so no block shares their levels.
 		 */
 		Fields,
 

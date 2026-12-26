@@ -55,7 +55,11 @@ A figure shares one beam's light. A single beam is the brightest thing a project
 
 ## Make it move
 
-`Phase` moves the figure, in degrees: a turn of 360 sends a wave on by its length and a circle round once. Send a new phase every few frames and the figure runs.
+`Phase` moves the figure, in degrees: a turn of 360 sends a wave on by its length and a circle round once. [A phaser](/docs/lights/phasers) on `Phase` runs the figure by itself:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-lasers --bank gaps --phase '{"phaser": {"beats": 8, "steps": [{"value": 0, "transition": 0, "width": 0.01}, {"value": 360}]}}'
+```
 
 `Fill` under 1 lights only a stretch of the figure, and the phase carries that stretch along it. On a fan that is a chase.
 
@@ -67,7 +71,7 @@ A figure shares one beam's light. A single beam is the brightest thing a project
 | `Bank`         | The low pair, the wing pair, the upper pair or all those in the Gap columns |
 | `Gap`          | The two projectors of one Gap column                                        |
 
-An entry names them one way. An `Index` beside a `Bank` or a `Gap` is refused, and so is an entry with none of the three.
+An entry names them one way. A [selection](/docs/lights/selection-rules) picks among them and gives each its place in a spread. An `Index` beside a `Bank` or a `Gap` is refused, and so is an entry with none of the three.
 
 ## Where a beam goes dark
 

@@ -1,0 +1,124 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of long gestures across the whole wall: a waveform of bright strands, a fan of beams and one dim band
+ * of wisps on the horizon.
+ */
+
+/**
+ * The course a waveform's strands follow at a place across: the first number is how high its middle strand lies, the
+ * second how far its outer strands lie from it, below zero where the bundle has turned over.
+ */
+float2 StageWaveCourse(float Across, FStageLayer Layer)
+{
+	const float Swing = StageFullTurn * Layer.Cycle;
+	const float Aside = sqrt(Across * Across + 0.03);
+	const float Envelope = 0.22 + 0.78 * exp(-0.45 * Across * Across);
+	const float Fine = 0.42 * sin(6.7 * Aside - 2.0 * Swing + 1.0) + 0.3 * sin(12.1 * Aside - 3.0 * Swing + 2.2) + 0.2 * sin(21.3 * Aside - 4.0 * Swing + 0.4);
+	const float Wave = sin(2.9 * Aside - Swing) + Layer.Second * Fine;
+	const float Spread = 0.75 * sin(1.9 * Aside - Swing + 1.3) + 0.25 * sin(4.3 * Aside + Swing) + 0.5 * Layer.Second * Fine;
+	const float Height = lerp(0.12, 0.75, Layer.First) * Envelope;
+	return float2(0.62 * Height * Wave - 0.08, 0.6 * Height * Spread);
+}
+
+/**
+ * Waveform: a bundle of bright strands that swings across the wall, taller at the centre, and turns over itself as it
+ * runs outwards, with light running along it on the beat. `Count` is how many strands there are, `First` how high it
+ * swings, from a tenth of the picture at 0 to nearly all of it at 1, and `Second` how strong its overtones are, from
+ * one clean swell at 0 to a voice's trace at 1.
+ */
+FStageInk StageWaveform(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Step = 0.004;
+	const float2 Here = StageWaveCourse(Point.Place.x, Layer);
+	const float2 Ahead = StageWaveCourse(Point.Place.x + Step, Layer);
+	const float Last = float(Layer.Count - 1);
+	const float Middle = 0.5 * Last;
+	const float Spread = Here.y < 0.0 ? min(Here.y, -0.002) : max(Here.y, 0.002);
+	const float Place = Middle + (Point.Place.y - Here.x) / Spread * max(Middle, 0.5);
+	const float HalfWidth = 0.13 * Layer.Width / sqrt(float(Layer.Count));
+	const float Aside = abs(Point.Place.x);
+	// Where the bundle is drawn together finer than a texel, its strands light as one.
+	const float Apart = Layer.Count < 2 ? 1.0 : smoothstep(1.0, 4.0, abs(Here.y) / max(Middle, 0.5) / Point.Footprint);
+	float Light = 0.0;
+	float Tone = 0.0;
+
+	for (int Beside = 0; Beside < 2; ++Beside)
+	{
+		const float Strand = clamp(floor(Place) + float(Beside), 0.0, Last);
+		const float Share = (Strand - Middle) / max(Middle, 0.5);
+		const float Slope = (Ahead.x - Here.x + Share * (Ahead.y - Here.y)) / Step;
+		const float Away = (Point.Place.y - Here.x - Share * Here.y) / sqrt(1.0 + Slope * Slope);
+		const float Run = 0.5 + 0.5 * cos(2.4 * Aside - StageFullTurn * (Layer.Cycle - 0.35 * lerp(0.5, StageChance(int(Strand), 0, Layer.Seed), Apart)));
+		const float Inner = 1.0 - 0.6 * abs(Share);
+		const float Accent = (0.22 + 0.95 * Run * Run * Run) * Inner;
+		const float Line = StageStroke(Away, HalfWidth * (0.55 + 0.45 * Inner), Layer.Softness, Layer.Glow, Point.Footprint) * Accent;
+		Tone = Line > Light ? saturate(0.95 * Accent) : Tone;
+		Light = max(Light, Line);
+	}
+
+	const float Haze = 0.06 * Layer.Glow * exp(-5.0 * max(abs(Point.Place.y - Here.x) - abs(Here.y), 0.0)) * exp(-0.6 * Aside * Aside);
+	return StageInkOf(min(Light + Haze, 2.0), saturate((Light * Tone + Haze * 0.1) / max(Light + Haze, 1e-4)));
+}
+
+/**
+ * Beams: rays that fan out of the middle of the picture's foot like a row of heads, opening and closing over the cycle
+ * while light runs through them from the middle outwards on the beat. `Count` is how many rays there are, and `First`
+ * how wide they fan, from a narrow sheaf at 0 to the whole upper half round at 1.
+ */
+FStageInk StageBeams(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float2 Out = float2(Point.Place.x, Point.Place.y + 1.05);
+	const float Radius = max(length(Out), 1e-3);
+	const float Angle = atan2(Out.x, abs(Out.y) < 1e-6 ? 1e-6 : Out.y);
+	const float Swing = StageFullTurn * Layer.Cycle;
+	const float Reach = lerp(0.2, 1.42, Layer.First) * (0.86 + 0.14 * cos(Swing));
+	const float Last = float(Layer.Count - 1);
+	const float Middle = 0.5 * Last;
+	const float Place = Middle + Angle / Reach * max(Middle, 0.5);
+	const float Gap = 2.0 * Reach / max(Last, 1.0);
+	const float HalfWidth = Layer.Width * min(0.012 + 0.045 * Radius, 0.4 * Gap * Radius);
+	float Light = 0.0;
+	float Tone = 0.0;
+
+	for (int Beside = 0; Beside < 2; ++Beside)
+	{
+		const float Ray = clamp(floor(Place) + float(Beside), 0.0, Last);
+		const float Share = (Ray - Middle) / max(Middle, 0.5);
+		const float Turned = clamp(Angle - Share * Reach, -0.5 * StageHalfTurn, 0.5 * StageHalfTurn);
+		const float Since = frac(Layer.Cycle - 0.45 * abs(Share) + 1.0);
+		const float Struck = smoothstep(0.0, 0.1, Since) * exp(-3.2 * Since) * (1.0 - Since);
+		const float Smoke = 0.72 + 0.28 * sin(5.0 * Radius - 2.0 * Swing + StageFullTurn * StageChance(int(Ray), 0, Layer.Seed));
+		const float Level = (0.16 + 1.5 * Struck) * Smoke * exp(-0.42 * Radius);
+		const float Line = StageStroke(Radius * sin(Turned), HalfWidth, max(Layer.Softness, 0.3), Layer.Glow, Point.Footprint) * Level;
+		Tone = Line > Light ? saturate(0.2 + 0.6 * exp(-1.1 * Radius) + 0.7 * Struck) : Tone;
+		Light = max(Light, Line);
+	}
+
+	const float Source = 0.8 * exp(-9.0 * Radius);
+	return StageInkOf(min(1.6 * Light + Source, 2.0), saturate(Tone + Source));
+}
+
+/**
+ * Horizon: one dim band of wisps drifting across a dark wall, slowly swelling. `Distortion` is how far the wisps tear
+ * out of the band, and `First` how high the band lies, from the picture's foot at 0 to its upper part at 1.
+ */
+FStageInk StageHorizon(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Gone = float(Layer.Turn) + Layer.Cycle;
+	const float Up = Point.Place.y - lerp(-0.8, 0.55, Layer.First);
+	const float Swell = 0.13 * sin(1.7 * Point.Place.x + StageFullTurn * Layer.Cycle) + 0.05 * sin(3.1 * Point.Place.x - StageFullTurn * Layer.Cycle);
+	const float Swirl = StageFractalNoise(float2(1.1 * Point.Place.x - 0.35 * Gone, 1.9 * Up + 0.12 * Gone), Layer.Detail, Layer.Seed);
+	const float Billow = StageFractalNoise(float2(1.5 * Point.Place.x - 0.6 * Gone + 2.2 * Swirl, 4.5 * Up + 3.0 * Swirl), Layer.Detail, Layer.Seed + 31);
+	const float Band = Up + Swell + 1.1 * Layer.Distortion * (Billow - 0.5);
+	const float Wisp = pow(saturate(1.0 - 1.5 * abs(Band)), 6.0);
+	const float Thread = exp(-26.0 * abs(Band + 0.25 * (Swirl - 0.5)));
+	const float Patches = 0.1 + 5.5 * pow(Swirl, 3.5);
+	const float Light = (0.4 * Wisp + 0.35 * Thread) * Patches;
+	return StageInkOf(min(1.6 * Light, 2.0), saturate(0.1 + 1.1 * Light));
+}

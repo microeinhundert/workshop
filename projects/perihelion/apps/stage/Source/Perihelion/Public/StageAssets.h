@@ -50,12 +50,6 @@ namespace Perihelion::StageAssets
 	inline constexpr const TCHAR* ShowCollection = TEXT("MPC_Show");
 
 	/**
-	 * The turbulence the screens' content moves with (`Shaders/StageLed.ush`): four independent fractal fields, four
-	 * noise cells to the tile each.
-	 */
-	inline constexpr const TCHAR* TurbulenceTexture = TEXT("T_Turbulence");
-
-	/**
 	 * How a strobe's bar spreads its light, as a light's profile (`StrobeField::BarFan`).
 	 */
 	inline constexpr const TCHAR* StrobeBarProfile = TEXT("T_StrobeBarFan");

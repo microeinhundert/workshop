@@ -14,7 +14,7 @@
  * in the middle and amber after it, scrolling on the beat over a faint grid, with a row of cue marks along its top.
  * Each player plays its own stretch of the track, by where it stands across the booth (`Across`, metres).
  */
-float3 StageWaveform(float2 Coordinates, float Across, FPerihelionShow Show)
+float3 StagePlayerWaveform(float2 Coordinates, float Across, FPerihelionShow Show)
 {
 	const float Track = Coordinates.x + Show.Beat * 0.041 + floor(Across * 1.72) * 0.375;
 	const float Height = 0.07 + 0.14 * PerihelionHash(float2(floor(Track * 97.0), 3.0)) + 0.16 * pow(0.5 + 0.5 * cos(Track * 47.0), 4.0);

@@ -70,7 +70,7 @@ export interface PixelLineTarget {
 /**
  * The field of an entry an option gives, none where it is none.
  */
-const fieldOf = <const Name extends string, Value>(name: Name, value: Option.Option<Value>) => {
+export const fieldOf = <const Name extends string, Value>(name: Name, value: Option.Option<Value>) => {
   return Option.match(value, {
     onNone: Function.constant({}),
     onSome: (given) => {
@@ -80,15 +80,20 @@ const fieldOf = <const Name extends string, Value>(name: Name, value: Option.Opt
 };
 
 /**
- * The entry of `setFixtures` that programs the Fixtures the flags name with the parameters: one by its id, one of a
+ * What an entry programs on what it names: the parameters, and the selection where one is given.
+ */
+export type Programmed<Entry extends FixtureEntry | LaserEntry> = Pick<Entry, 'parameters' | 'selection'>;
+
+/**
+ * The entry of `setFixtures` that programs the Fixtures the flags name with what is given: one by its id, one of a
  * group by its index, or a whole group. Fails with `ProgrammerTargetUnnamed` where the flags name none, or name one
  * both by its id and by its group, which the stage would settle by the id in silence.
  */
-export const requireFixtureEntry = (target: FixtureTarget, parameters: FixtureEntry['parameters']): Result.Result<FixtureEntry, ProgrammerTargetUnnamed> => {
+export const requireFixtureEntry = (target: FixtureTarget, programmed: Programmed<FixtureEntry>): Result.Result<FixtureEntry, ProgrammerTargetUnnamed> => {
   if (Option.isSome(target.id) && Option.isNone(target.group) && Option.isNone(target.index)) {
     return Result.succeed({
       id: target.id.value,
-      parameters,
+      ...programmed,
     });
   }
 
@@ -96,7 +101,7 @@ export const requireFixtureEntry = (target: FixtureTarget, parameters: FixtureEn
     return Result.succeed({
       group: target.group.value,
       ...fieldOf('index', target.index),
-      parameters,
+      ...programmed,
     });
   }
 
@@ -108,12 +113,12 @@ export const requireFixtureEntry = (target: FixtureTarget, parameters: FixtureEn
 };
 
 /**
- * The entry of `setLasers` that programs the projectors the flags name with the parameters: one by its index, or every
+ * The entry of `setLasers` that programs the projectors the flags name with what is given: one by its index, or every
  * projector of a bank, a gap column or both. Fails with `ProgrammerTargetUnnamed` where the flags name none, or name
  * one by its index beside a bank or a gap, which the stage would settle by the bank or the gap in silence, and with
  * `GapColumnMisplaced` where they name a gap column in another bank than `gaps`, which holds them all.
  */
-export const requireLaserEntry = (target: LaserTarget, parameters: LaserEntry['parameters']): Result.Result<LaserEntry, GapColumnMisplaced | ProgrammerTargetUnnamed> => {
+export const requireLaserEntry = (target: LaserTarget, programmed: Programmed<LaserEntry>): Result.Result<LaserEntry, GapColumnMisplaced | ProgrammerTargetUnnamed> => {
   const isGrouped = Option.isSome(target.bank) || Option.isSome(target.gap);
 
   if (Option.isNone(target.index) && Option.isSome(target.gap) && Option.isSome(target.bank) && target.bank.value !== 'gaps') {
@@ -127,7 +132,7 @@ export const requireLaserEntry = (target: LaserTarget, parameters: LaserEntry['p
   if (Option.isSome(target.index) && !isGrouped) {
     return Result.succeed({
       index: target.index.value,
-      parameters,
+      ...programmed,
     });
   }
 
@@ -135,7 +140,7 @@ export const requireLaserEntry = (target: LaserTarget, parameters: LaserEntry['p
     return Result.succeed({
       ...fieldOf('bank', target.bank),
       ...fieldOf('gap', target.gap),
-      parameters,
+      ...programmed,
     });
   }
 

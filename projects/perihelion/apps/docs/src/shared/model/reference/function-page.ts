@@ -3,7 +3,8 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { requireStageFields, type StageField, type StageFunctionReference } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { Array, Effect, Option, pipe, Result, String } from 'effect';
 
-import { fieldBlocks, hasRepeatedField } from '#src/shared/model/reference/field-sections.ts';
+import { channelBlocks } from '#src/shared/model/reference/channel-section.ts';
+import { fieldBlocks, repeatedFields } from '#src/shared/model/reference/field-sections.ts';
 import { valueBlocks } from '#src/shared/model/reference/field-values.ts';
 
 /**
@@ -23,6 +24,22 @@ const TRANSPORT_GUIDE: Guide = {
 };
 
 /**
+ * The guide that stores and removes the colour presets.
+ */
+const PRESETS_GUIDE: Guide = {
+  page: 'lights/presets',
+  says: 'Name your colours',
+};
+
+/**
+ * The guide that builds pictures for the screens and stores them as presets.
+ */
+const PICTURES_GUIDE: Guide = {
+  page: 'visuals/pictures',
+  says: 'Make your own pictures',
+};
+
+/**
  * The guide that teaches each function, so a function the client adds fails the type check until it has one.
  */
 const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
@@ -39,6 +56,9 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'lights/playback-and-programmer',
     says: 'Playback and the Programmer',
   },
+  RemoveColorPresets: PRESETS_GUIDE,
+  RemoveScreenPresets: PICTURES_GUIDE,
+  SetColorPresets: PRESETS_GUIDE,
   SetFixtures: {
     page: 'lights/heads',
     says: 'Program the moving heads',
@@ -55,6 +75,8 @@ const GUIDES = LookupTable.make<StageFunctionReference['name'], Guide>({
     page: 'lights/pixel-lines',
     says: 'Draw with the pixel lines',
   },
+  SetScreenPresets: PICTURES_GUIDE,
+  SetScreens: PICTURES_GUIDE,
   SetShow: {
     page: 'lights/show',
     says: 'Program the whole Stage',
@@ -87,19 +109,64 @@ const example = (folder: 'answers' | 'requests', slug: string, title: string) =>
 };
 
 /**
- * How a request writes the fields that repeat their names.
+ * A field that repeats its name, as a request writes it.
  */
-const REPEATED_NOTE = 'A field you leave out keeps the value it has. Write each field you set as an object that repeats its name, `"Dimmer": {"Dimmer": 1}`, unless its row says to write it plain. The groups that hold fields are plain too.';
+const REPEATED_FORM = '"Field": {"Field": …}';
 
 /**
- * What a command answers where its fields repeat their names: one left out is not set, and comes back empty.
+ * How a request writes the fields that repeat their names, by the first of a command's that does, after what becomes of
+ * one it leaves out.
  */
-const REPEATED_ECHO = 'It answers 200 with the `Command` it read, every field in it: one you left out shows as `{}`, or as `[]` where it is a list.';
+const repeatedNote = (wireName: string, leftOut: string, hasChannels: boolean) => {
+  const plain = hasChannels ? 'Channels and the groups that hold fields are plain too.' : 'The groups that hold fields are plain too.';
+
+  return `${leftOut} Write each field you set as an object that repeats its name, ${inlineCode(String.replaceAll(REPEATED_FORM, 'Field', wireName))}, unless its row says to write it plain. ${plain}`;
+};
+
+/**
+ * What a command says of the fields it leaves out: what becomes of them, and how the answer shows them.
+ */
+interface LeftOut {
+  readonly becomes: string;
+  readonly echo: string;
+}
+
+/**
+ * A command whose fields repeat their names changes what it names alone, and shows the others empty.
+ */
+const KEPT: LeftOut = {
+  becomes: 'A field you leave out keeps the value it has.',
+  echo: 'It answers 200 with the `Command` it read, every field in it: one you left out shows as `{}`, or as `[]` where it is a list.',
+};
+
+/**
+ * A command that repeats names and still has a value for each field left out: what it sets is whole.
+ */
+const WHOLE: LeftOut = {
+  becomes: 'A field you leave out takes the value its row gives.',
+  echo: 'It answers 200 with the `Command` it read, every field in it. One you left out shows as `{}` where it repeats its name, as `[]` where it is a list, and otherwise as the value the Stage took for it.',
+};
 
 /**
  * What any other command answers: a field left out has the value the stage took for it.
  */
 const PLAIN_ECHO = 'It answers 200 with the `Command` it read, every field in it: one you left out shows the value the Stage took for it.';
+
+/**
+ * What becomes of the fields a command leaves out, by those of its fields that repeat their names: where one of them
+ * has a value of its own to fall back on, the command is whole.
+ */
+const leftOutOf = (repeated: readonly StageField[]) => {
+  const isWhole = Array.some(repeated, ({ fallback }) => {
+    return Option.isSome(fallback);
+  });
+
+  if (isWhole) {
+    return WHOLE;
+  }
+
+  return KEPT;
+};
 
 /**
  * What a command with anything wrong in it answers.
@@ -115,11 +182,18 @@ const commandBlocks = (fields: readonly StageField[]) => {
     return ['The `Command` is empty.', '## Answer', 'It answers 200 with the empty `Command`.'];
   }
 
-  const isRepeated = hasRepeatedField(fields);
-  const note = isRepeated ? [REPEATED_NOTE] : [];
-  const echo = isRepeated ? REPEATED_ECHO : PLAIN_ECHO;
+  const channels = channelBlocks(fields, true);
 
-  return ['## What Command takes', ...note, ...fieldBlocks(fields, true), ...valueBlocks(fields), '## Answer', echo, REFUSAL];
+  const repeated = repeatedFields(fields);
+  const leftOut = leftOutOf(repeated);
+
+  const note = Option.map(Array.head(repeated), ({ wireName }) => {
+    return repeatedNote(wireName, leftOut.becomes, Array.isReadonlyArrayNonEmpty(channels));
+  });
+
+  const echo = Option.isSome(note) ? leftOut.echo : PLAIN_ECHO;
+
+  return ['## What Command takes', ...Option.toArray(note), ...fieldBlocks(fields, true), ...channels, ...valueBlocks(fields), '## Answer', echo, REFUSAL];
 };
 
 /**
@@ -127,7 +201,7 @@ const commandBlocks = (fields: readonly StageField[]) => {
  * words may be.
  */
 const answerBlocks = (slug: string, fields: readonly StageField[]) => {
-  return ['It answers 200 with what it read as `ReturnValue`.', example('answers', slug, '200'), ...fieldBlocks(fields, false), ...valueBlocks(fields)];
+  return ['It answers 200 with what it read as `ReturnValue`.', example('answers', slug, '200'), ...fieldBlocks(fields, false), ...channelBlocks(fields, false), ...valueBlocks(fields)];
 };
 
 /**

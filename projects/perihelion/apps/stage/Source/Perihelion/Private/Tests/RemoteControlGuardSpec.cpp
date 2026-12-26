@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Backends/JsonStructSerializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpServerRequest.h"
 #include "HttpServerResponse.h"
@@ -8,13 +9,21 @@
 #include "RemoteControlSettings.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/MemoryWriter.h"
+#include "StructSerializer.h"
 #include "UObject/UnrealType.h"
 
 #include "PerihelionFixtureGroup.h"
+#include "PerihelionFlashForecast.h"
 #include "PerihelionStage.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
+#include "Stage/Desk.h"
+#include "Stage/Names.h"
 #include "Stage/RemoteControlGuard.h"
+#include "Stage/ScreenLimits.h"
+#include "Stage/StatePush.h"
+#include "Stage/StoredPresets.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -23,6 +32,58 @@
  * is asked directly, with no server between.
  */
 BEGIN_DEFINE_SPEC(FRemoteControlGuardSpec, "Perihelion.RemoteControlGuard", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * The colour presets the desk holds as the guard is asked.
+ */
+Perihelion::FColorPresets Presets;
+
+/**
+ * Stores a preset for the guard to find.
+ */
+void Store(const FString& Name)
+{
+	FPerihelionColorPreset Preset;
+	Preset.Name = Name;
+	Presets.Store(Preset);
+}
+
+/**
+ * The screen presets it holds.
+ */
+Perihelion::FScreenPresets ScreenPresets;
+
+/**
+ * The uses of the screens it holds.
+ */
+TArray<FPerihelionScreenUse> ScreenUses;
+
+/**
+ * Stores a screen preset for the guard to find.
+ */
+void StoreScreen(const FString& Name)
+{
+	FPerihelionScreenPreset Preset;
+	Preset.Name = Name;
+	ScreenPresets.Store(Preset);
+}
+
+/**
+ * The parameters that have the screens show a use, its fields as JSON.
+ */
+static FString Showing(const FString& Fields)
+{
+	return FString::Printf(TEXT("{\"Command\": {\"Uses\": [{%s}]}}"), *Fields);
+}
+
+/**
+ * The parameters that have the screens show one layer, its fields beside its name and generator as JSON.
+ */
+static FString Drawing(const FString& Fields)
+{
+	return Showing(FString::Printf(TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", %s}]"), *Fields));
+}
 
 /**
  * A JSON text as an object.
@@ -43,7 +104,21 @@ TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Funct
 {
 	const TSharedPtr<FJsonObject> Object = Parse(Parameters);
 
-	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object) : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
+	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object, {.Colors = Presets, .Screens = ScreenPresets, .ScreenUses = ScreenUses})
+				  : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
+}
+
+/**
+ * A struct as Remote Control writes it into an answer, as JSON.
+ */
+template <typename StructType> static FString Written(const StructType& Struct)
+{
+	TArray<uint8> Bytes;
+	FMemoryWriter Writer(Bytes);
+	FJsonStructSerializerBackend Backend(Writer, EStructSerializerBackendFlags::Default);
+	FStructSerializer::Serialize(Struct, Backend);
+
+	return FString::ConstructFromPtrSize(reinterpret_cast<const UCS2CHAR*>(Bytes.GetData()), Bytes.Num() / static_cast<int32>(sizeof(UCS2CHAR)));
 }
 
 /**
@@ -119,29 +194,55 @@ static bool IsCallable(const UObject& Object, const TCHAR* Function)
 }
 
 /**
- * The patterns of every number a function's parameters hold, as `CommandRanges` names them, a colour's channels among
- * them (`…Color.R`).
+ * The patterns of every number and name a function's parameters hold, as `CommandRanges` names them, a colour's
+ * channels among them (`…Color.R`).
  */
-static void CollectNumbers(const FProperty& Field, const FString& Pattern, TSet<FString>& Patterns)
+static void CollectBounded(const FProperty& Field, const FString& Pattern, TSet<FString>& Patterns)
 {
 	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
 	{
-		CollectNumbers(*Optional->GetValueProperty(), Pattern, Patterns);
+		CollectBounded(*Optional->GetValueProperty(), Pattern, Patterns);
 	}
 	else if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
 	{
-		CollectNumbers(*Array->Inner, Pattern + TEXT("[]"), Patterns);
+		CollectBounded(*Array->Inner, Pattern + TEXT("[]"), Patterns);
 	}
 	else if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
 	{
 		for (TFieldIterator<FProperty> Inner(Struct->Struct); Inner; ++Inner)
 		{
-			CollectNumbers(**Inner, Pattern + TEXT(".") + Inner->GetName(), Patterns);
+			CollectBounded(**Inner, Pattern + TEXT(".") + Inner->GetName(), Patterns);
 		}
 	}
-	else if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field); Numeric && !Numeric->IsEnum())
+	else if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field); (Numeric && !Numeric->IsEnum()) || Field.IsA<FStrProperty>())
 	{
 		Patterns.Add(Pattern);
+	}
+}
+
+/**
+ * The enums whose words a function's parameters and its answer hold.
+ */
+static void CollectEnums(const FProperty& Field, TSet<const UEnum*>& Enums)
+{
+	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
+	{
+		CollectEnums(*Optional->GetValueProperty(), Enums);
+	}
+	else if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
+	{
+		CollectEnums(*Array->Inner, Enums);
+	}
+	else if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
+	{
+		for (TFieldIterator<FProperty> Inner(Struct->Struct); Inner; ++Inner)
+		{
+			CollectEnums(**Inner, Enums);
+		}
+	}
+	else if (const FEnumProperty* const Enum = CastField<FEnumProperty>(&Field))
+	{
+		Enums.Add(Enum->GetEnum());
 	}
 }
 
@@ -229,6 +330,56 @@ void FRemoteControlGuardSpec::Define()
 		});
 	});
 
+	Describe(TEXT("A channel's values and phasers"), [this]() {
+		/**
+		 * A command that sets the dimmer of the back row to a channel's fields.
+		 */
+		const auto Dimmer = [](const TCHAR* const Fields) {
+			return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Group\": {\"Group\": \"BackRow\"}, \"Parameters\": {\"Dimmer\": {%s}}}]}}"), Fields);
+		};
+
+		It(TEXT("are taken as a spread, a phaser, a swing and a swing on a spread"), [this, Dimmer]() {
+			TestTaken(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [0, 0.5, 1], \"bIsStepped\": true")));
+			TestTaken(TEXT("SetFixtures"), Dimmer(TEXT("\"Phaser\": {\"Beats\": 2, \"Phases\": [0, 360], \"Steps\": [{\"Value\": 0}, {\"Value\": 1, \"Width\": 2, \"Transition\": 0}]}")));
+			TestTaken(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [0.5], \"Swing\": {\"Steps\": [{\"Value\": -0.25}, {\"Value\": 0.25}]}")));
+		});
+
+		It(TEXT("are refused where they give both, have too many or too few, or leave a range, each by its field"), [this, Dimmer]() {
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [1], \"Phaser\": {\"Steps\": [{}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Phaser"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(*FString::Printf(TEXT("\"Values\": [%s1]"), *FString::ChrN(32, TEXT('0')).Replace(TEXT("0"), TEXT("0, ")))), TEXT("Command.Fixtures[0].Parameters.Dimmer.Values"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Values\": [0.5, 1.5]")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Values[1]"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Phaser\": {\"Steps\": [{\"Value\": 1}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Phaser.Steps"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Swing\": {}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Swing.Steps"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Swing\": {\"Phases\": [0, 1, 2], \"Steps\": [{}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Swing.Phases"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Swing\": {\"Steps\": [{\"Value\": -1.5}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Swing.Steps[0].Value"));
+			TestRefusedField(TEXT("SetFixtures"), Dimmer(TEXT("\"Phaser\": {\"Beats\": 0, \"Steps\": [{}, {}]}")), TEXT("Command.Fixtures[0].Parameters.Dimmer.Phaser.Beats"));
+		});
+
+		It(TEXT("are refused where a colour of theirs names a preset the desk does not hold"), [this]() {
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Phaser\": {\"Steps\": [{\"Value\": {\"Preset\": \"Key\"}}, {\"Value\": {\"Preset\": \"Aisle\"}}]}}}}]}}"),
+				TEXT("Command.Fixtures[0].Parameters.Color.Phaser.Steps[1].Value.Preset"));
+		});
+	});
+
+	Describe(TEXT("A selection"), [this]() {
+		It(TEXT("is taken where it picks a head or a projector"), [this]() {
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Group\": {\"Group\": \"BackRow\"}, \"Selection\": {\"Every\": 2, \"Offset\": 28, \"Wings\": 2}}]}}"));
+			TestTaken(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Gaps\"}, \"Selection\": {\"Order\": \"Lines\", \"Offset\": 9}}]}}"));
+		});
+
+		It(TEXT("is refused where it picks none, by its offset"), [this]() {
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Group\": {\"Group\": \"BackRow\"}, \"Selection\": {\"Offset\": 29}}]}}"), TEXT("Command.Fixtures[0].Selection.Offset is 29, and the entry names 29 heads, so it picks none."));
+			TestRefused(
+				TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Group\": {\"Group\": \"Rails\"}, \"Selection\": {\"Order\": \"Lines\", \"Offset\": 7}}]}}"), TEXT("Command.Fixtures[1].Selection.Offset is 7, and the entry names 7 lines"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 3}, \"Selection\": {\"Offset\": 1}}]}}"), TEXT("Command.Fixtures[0].Selection.Offset"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Wing\"}, \"Selection\": {\"Offset\": 2}}]}}"), TEXT("Command.Lasers[0].Selection.Offset"));
+		});
+
+		It(TEXT("is refused where a rule of it counts none"), [this]() {
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Selection\": {\"Every\": 0}}]}}"), TEXT("Command.Fixtures[0].Selection.Every"));
+		});
+	});
+
 	Describe(TEXT("The routes"), [this]() {
 		It(TEXT("serve the routes' list, the stage's calls, reads of the stage's state and the preflight the engine's origin check answers"), [this]() {
 			const FString Read = FString::Printf(TEXT("{\"objectPath\": \"%s\", \"propertyName\": \"Seconds\", \"access\": \"READ_ACCESS\"}"), *GetDefault<APerihelionStage>()->GetPathName());
@@ -302,8 +453,8 @@ void FRemoteControlGuardSpec::Define()
 
 	Describe(TEXT("The parameters"), [this]() {
 		It(TEXT("take a command whose every field is the function's, of its kind and in its range"), [this]() {
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Pan\": -180}, \"Dimmer\": {}, \"Color\": {\"Color\": {\"R\": 1, \"G\": 0, \"B\": 0.5, \"A\": 7}}}}, "
-												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Zoom\": 55}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 383}, \"Parameters\": {\"Pan\": {\"Values\": [-180]}, \"Dimmer\": {}, \"Color\": {\"Values\": [{\"R\": 1, \"G\": 0, \"B\": 0.5}]}}}, "
+												"{\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 4}, \"Parameters\": {\"Zoom\": {\"Values\": [55]}}}]}}"));
 			TestTaken(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Crane\", \"Yaw\": 4000, \"Pitch\": -75, \"Zoom\": 7}}"));
 			TestTaken(TEXT("SetTransport"), TEXT("{\"Command\": {\"Seconds\": -12.5, \"bIsPlaying\": false, \"Rate\": 0}}"));
 			TestTaken(TEXT("SetTrusses"), TEXT("{\"Command\": {\"Rails\": [{\"Index\": 6, \"Parameters\": {\"Tilt\": {\"Tilt\": 45}}}], \"Flown\": [{\"Index\": 19, \"Parameters\": {\"Travel\": {\"Travel\": 1}}}]}}"));
@@ -314,19 +465,24 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("refuse an optional field as a bare value, the form Remote Control would drop without a word"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is optional"));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": 1}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity is optional"));
 			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Clock\": {\"Act\": {\"Bar\": 4}}}}"), TEXT("Command.Clock.Act is optional"));
-			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer"));
+			TestRefusedField(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": 1}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity"));
+		});
+
+		It(TEXT("refuse a channel as a bare value or under its own name, which Remote Control would drop without a word"), [this]() {
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": 1}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is a number, not an object."));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer.Dimmer is no field of PerihelionNumbers."));
 		});
 
 		It(TEXT("refuse an optional field holding its value under another name than its own, which Remote Control would read all the same"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"Value\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {\"Dimmer\": <value>}, not {\"Value\": ...}."));
+			TestRefused(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": {\"Value\": 1}}}]}}"), TEXT("Command.Strobes[0].Parameters.Intensity is optional, so it is {} or {\"Intensity\": <value>}, not {\"Value\": ...}."));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Gap\": \"Low\"}}]}}"), TEXT("Command.Lasers[0].Bank is optional"));
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Dimmer\": {\"dimmer\": 1}}}]}}"));
+			TestTaken(TEXT("SetStrobes"), TEXT("{\"Command\": {\"Strobes\": [{\"Parameters\": {\"Intensity\": {\"intensity\": 1}}}]}}"));
 		});
 
 		It(TEXT("refuse a laser entry that names no projector, and an index beside a bank or a gap, which would be passed over"), [this]() {
-			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Parameters\": {\"Level\": {\"Level\": 1}}}]}}"), TEXT("Command.Lasers[0] names no projector"));
+			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Parameters\": {\"Level\": {\"Values\": [1]}}}]}}"), TEXT("Command.Lasers[0] names no projector"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3}, {\"Bank\": {}, \"Gap\": {}}]}}"), TEXT("Command.Lasers[1] names no projector"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 3, \"Bank\": {\"Bank\": \"Wing\"}}]}}"), TEXT("Command.Lasers[0].Index is not read beside a Bank or a Gap"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Bank\": {\"Bank\": \"Gaps\"}}, {\"Index\": 0, \"Gap\": {\"Gap\": 2}}]}}"), TEXT("Command.Lasers[1].Index is not read beside a Bank or a Gap"));
@@ -355,7 +511,7 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("refuse a number outside its field's range, naming the field"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan is 400"));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Values\": [400]}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan.Values[0] is 400"));
 			TestRefused(TEXT("SetFixtures"), FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": %d}}]}}"), FixtureCount), FString::Printf(TEXT("Command.Fixtures[0].Id is %d"), FixtureCount));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Gap\": {\"Gap\": 10}}]}}"), TEXT("Command.Lasers[0].Gap is 10"));
 			TestRefused(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 26}]}}"), TEXT("Command.Lasers[0].Index is 26"));
@@ -374,33 +530,79 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("take every channel of a moving head within its reach, and refuse one past it by name"), [this]() {
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Pan\": {\"Pan\": -270}, \"Tilt\": {\"Tilt\": 180}, \"MoveSpeed\": {\"MoveSpeed\": 0}, \"Shutter\": {\"Shutter\": 0.5}, "
-												"\"ShutterMode\": {\"ShutterMode\": \"RandomStrobe\"}, \"StrobeRate\": {\"StrobeRate\": 20}, \"Cyan\": {\"Cyan\": 1}, \"Magenta\": {\"Magenta\": 0}, \"Yellow\": {\"Yellow\": 0.5}, "
-												"\"Cto\": {\"Cto\": 1}, \"ColorWheel\": {\"ColorWheel\": 5}, \"Zoom\": {\"Zoom\": 5}, \"FocusDistance\": {\"FocusDistance\": 100}, \"Iris\": {\"Iris\": 0}, \"LightFrost\": {\"LightFrost\": 1}, "
-												"\"HeavyFrost\": {\"HeavyFrost\": 0}, \"RotatingGobo\": {\"RotatingGobo\": 6}, \"RotatingGoboAngle\": {\"RotatingGoboAngle\": 900}, \"RotatingGoboSpeed\": {\"RotatingGoboSpeed\": -600}, "
-												"\"StaticGobo\": {\"StaticGobo\": 6}, \"StaticGoboSpeed\": {\"StaticGoboSpeed\": 10}, \"AnimationWheel\": {\"AnimationWheel\": 1}, \"AnimationWheelSpeed\": {\"AnimationWheelSpeed\": -360}, "
-												"\"Prism\": {\"Prism\": \"Circular\"}, \"PrismAngle\": {\"PrismAngle\": -45}, \"PrismSpeed\": {\"PrismSpeed\": 600}, \"Framing\": [{\"Insertion\": {\"Insertion\": 1}, \"Angle\": {}}, {}, {}, "
-												"{\"Angle\": {\"Angle\": -30}}], \"FramingRotation\": {\"FramingRotation\": 60}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Pan\": {\"Values\": [-270]}, \"Tilt\": {\"Values\": [180]}, \"MoveSpeed\": {\"Values\": [0]}, \"Shutter\": {\"Values\": [0.5]}, "
+												"\"ShutterMode\": {\"ShutterMode\": \"RandomStrobe\"}, \"StrobeRate\": {\"Values\": [20]}, \"Cyan\": {\"Values\": [1]}, \"Magenta\": {\"Values\": [0]}, \"Yellow\": {\"Values\": [0.5]}, "
+												"\"Cto\": {\"Values\": [1]}, \"ColorWheel\": {\"Values\": [5]}, \"Zoom\": {\"Values\": [5]}, \"FocusDistance\": {\"Values\": [100]}, \"Iris\": {\"Values\": [0]}, \"LightFrost\": {\"Values\": [1]}, "
+												"\"HeavyFrost\": {\"Values\": [0]}, \"RotatingGobo\": {\"Values\": [6]}, \"RotatingGoboAngle\": {\"Values\": [900]}, \"RotatingGoboSpeed\": {\"Values\": [-600]}, "
+												"\"StaticGobo\": {\"Values\": [6]}, \"StaticGoboSpeed\": {\"Values\": [10]}, \"AnimationWheel\": {\"Values\": [1]}, \"AnimationWheelSpeed\": {\"Values\": [-360]}, "
+												"\"Prism\": {\"Prism\": \"Circular\"}, \"PrismAngle\": {\"Values\": [-45]}, \"PrismSpeed\": {\"Values\": [600]}, \"Framing\": [{\"Insertion\": {\"Values\": [1]}, \"Angle\": {}}, {}, {}, "
+												"{\"Angle\": {\"Values\": [-30]}}], \"FramingRotation\": {\"Values\": [60]}}}]}}"));
 
 			/**
 			 * The parameters that set one channel of head 1, its value as JSON.
 			 */
 			const auto Channel = [](const TCHAR* const Field, const TCHAR* const Value) {
-				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"%s\": {\"%s\": %s}}}]}}"), Field, Field, Value);
+				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"%s\": {\"Values\": [%s]}}}]}}"), Field, Value);
 			};
 
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Pan"), TEXT("271")), TEXT("Command.Fixtures[0].Parameters.Pan is 271, outside -270 to 270."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Zoom"), TEXT("4")), TEXT("Command.Fixtures[0].Parameters.Zoom is 4, outside 5 to 55."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("StrobeRate"), TEXT("21")), TEXT("Command.Fixtures[0].Parameters.StrobeRate is 21, outside 0 to 20."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ColorWheel"), TEXT("5.5")), TEXT("Command.Fixtures[0].Parameters.ColorWheel is 5.5, outside 0 to 5."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FocusDistance"), TEXT("1")), TEXT("Command.Fixtures[0].Parameters.FocusDistance is 1, outside 2 to 100."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("RotatingGobo"), TEXT("7")), TEXT("Command.Fixtures[0].Parameters.RotatingGobo is 7, outside 0 to 6."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("PrismSpeed"), TEXT("-601")), TEXT("Command.Fixtures[0].Parameters.PrismSpeed is -601, outside -600 to 600."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("MoveSpeed"), TEXT("1.5")), TEXT("Command.Fixtures[0].Parameters.MoveSpeed is 1.5, outside 0 to 1."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FramingRotation"), TEXT("61")), TEXT("Command.Fixtures[0].Parameters.FramingRotation is 61, outside -60 to 60."));
-			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ShutterMode"), TEXT("\"Blink\"")), TEXT("Command.Fixtures[0].Parameters.ShutterMode"));
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {\"Angle\": {\"Angle\": 31}}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing[1].Angle is 31, outside -30 to 30."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Pan"), TEXT("271")), TEXT("Command.Fixtures[0].Parameters.Pan.Values[0] is 271, outside -270 to 270."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("Zoom"), TEXT("4")), TEXT("Command.Fixtures[0].Parameters.Zoom.Values[0] is 4, outside 5 to 55."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("StrobeRate"), TEXT("21")), TEXT("Command.Fixtures[0].Parameters.StrobeRate.Values[0] is 21, outside 0 to 20."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("ColorWheel"), TEXT("5.5")), TEXT("Command.Fixtures[0].Parameters.ColorWheel.Values[0] is 5.5, outside 0 to 5."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FocusDistance"), TEXT("1")), TEXT("Command.Fixtures[0].Parameters.FocusDistance.Values[0] is 1, outside 2 to 100."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("RotatingGobo"), TEXT("7")), TEXT("Command.Fixtures[0].Parameters.RotatingGobo.Values[0] is 7, outside 0 to 6."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("PrismSpeed"), TEXT("-601")), TEXT("Command.Fixtures[0].Parameters.PrismSpeed.Values[0] is -601, outside -600 to 600."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("MoveSpeed"), TEXT("1.5")), TEXT("Command.Fixtures[0].Parameters.MoveSpeed.Values[0] is 1.5, outside 0 to 1."));
+			TestRefused(TEXT("SetFixtures"), Channel(TEXT("FramingRotation"), TEXT("61")), TEXT("Command.Fixtures[0].Parameters.FramingRotation.Values[0] is 61, outside -60 to 60."));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"ShutterMode\": {\"ShutterMode\": \"Blink\"}}}]}}"), TEXT("Command.Fixtures[0].Parameters.ShutterMode"));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {\"Angle\": {\"Values\": [31]}}]}}]}}"),
+				TEXT("Command.Fixtures[0].Parameters.Framing[1].Angle.Values[0] is 31, outside -30 to 30."));
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing lists 5 blades; a head has 4."));
+		});
+
+		It(TEXT("hold a phaser's step to its channel's range where it gives 0 or no value, which is the same"), [this]() {
+			/**
+			 * A channel that runs a phaser or a swing through two steps, the first as given and the second at its
+			 * value.
+			 */
+			const auto Moved = [](const TCHAR* const Channel, const TCHAR* const Phaser, const TCHAR* const First, const double Second) {
+				return FString::Printf(TEXT("\"%s\": {\"%s\": {\"Beats\": 4, \"Steps\": [%s, {\"Value\": %g}]}}"), Channel, Phaser, First, Second);
+			};
+
+			/**
+			 * The parameters that move a channel of head 1, the channel as JSON.
+			 */
+			const auto Head = [](const FString& Channel) {
+				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {%s}}]}}"), *Channel);
+			};
+
+			const TPair<const TCHAR*, double> OfLayer[] = {{TEXT("Contrast"), 1.0}, {TEXT("Count"), 2.0}, {TEXT("Detail"), 2.0}, {TEXT("RepeatAcross"), 2.0}, {TEXT("RepeatUp"), 2.0}, {TEXT("Scale"), 1.0}, {TEXT("Stretch"), 1.0}};
+			const FString Step = TEXT(".Phaser.Steps[0].Value");
+
+			for (const TCHAR* const First : {TEXT("{}"), TEXT("{\"Value\": 0}"), TEXT("{\"Width\": 2}")})
+			{
+				TestRefused(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Phaser"), First, 20.0)), TEXT("Command.Fixtures[0].Parameters.Zoom.Phaser.Steps[0].Value is 0, outside 5 to 55."));
+				TestRefused(TEXT("SetFixtures"), Head(Moved(TEXT("FocusDistance"), TEXT("Phaser"), First, 20.0)), TEXT("Command.Fixtures[0].Parameters.FocusDistance.Phaser.Steps[0].Value is 0, outside 2 to 100."));
+
+				for (const TPair<const TCHAR*, double>& Channel : OfLayer)
+				{
+					const FString Fields = Moved(Channel.Key, TEXT("Phaser"), First, Channel.Value);
+					TestRefusedField(TEXT("SetScreens"), Drawing(Fields), TEXT("Command.Uses[0].Layers[0].") + (Channel.Key + Step));
+					TestRefusedField(TEXT("SetScreenPresets"), FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Star\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", %s}]}]}}"), *Fields),
+						TEXT("Command.Presets[0].Layers[0].") + (Channel.Key + Step));
+				}
+
+				TestRefusedField(TEXT("SetScreens"), Drawing(FString::Printf(TEXT("\"Effects\": [{\"Kind\": \"Posterise\", %s}]"), *Moved(TEXT("Count"), TEXT("Phaser"), First, 4.0))), TEXT("Command.Uses[0].Layers[0].Effects[0].Count") + Step);
+
+				// Nothing stands at 0 of a swing, 0 turns the segments off, and a head may stand at a dimmer of 0.
+				TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Swing"), First, 20.0)));
+				TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Dimmer"), TEXT("Phaser"), First, 1.0)));
+				TestTaken(TEXT("SetScreens"), Drawing(Moved(TEXT("Segments"), TEXT("Phaser"), First, 4.0)));
+				TestTaken(TEXT("SetScreens"), Drawing(Moved(TEXT("Scale"), TEXT("Swing"), First, 1.0)));
+			}
+
+			// Remote Control reads a field's name in any case, so a value under a small letter is given.
+			TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Phaser"), TEXT("{\"value\": 20}"), 30.0)));
 		});
 
 		It(TEXT("take a group's last head by its index and refuse the index past it, naming the group and its size"), [this]() {
@@ -415,7 +617,7 @@ void FRemoteControlGuardSpec::Define()
 				 * The parameters that dim the group's head at an index, behind an entry that names no head.
 				 */
 				const auto Entry = [&Name](const int32 Index) {
-					return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {}}, {\"Group\": {\"Group\": \"%s\"}, \"Index\": {\"Index\": %d}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), *Name, Index);
+					return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {}}, {\"Group\": {\"Group\": \"%s\"}, \"Index\": {\"Index\": %d}, \"Parameters\": {\"Dimmer\": {\"Values\": [1]}}}]}}"), *Name, Index);
 				};
 
 				TestTaken(TEXT("SetFixtures"), Entry(0));
@@ -427,8 +629,8 @@ void FRemoteControlGuardSpec::Define()
 		});
 
 		It(TEXT("refuse an index without the group it counts the heads of, unless an id names the head"), [this]() {
-			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"), TEXT("Command.Fixtures[1].Index counts the heads of a group, so it comes with Group."));
-			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 7}, \"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Dimmer\": 1}}}]}}"));
+			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Values\": [1]}}}]}}"), TEXT("Command.Fixtures[1].Index counts the heads of a group, so it comes with Group."));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 7}, \"Index\": {\"Index\": 3}, \"Parameters\": {\"Dimmer\": {\"Values\": [1]}}}]}}"));
 		});
 
 		It(TEXT("refuse a rail's travel, which only a flown batten has"), [this]() {
@@ -443,6 +645,383 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetTransport"), TEXT("{\"Command\": {\"bIsPlaying\": 1}}"), TEXT("Command.bIsPlaying is a number"));
 		});
 
+		It(TEXT("take a colour by its channels or by a preset the desk holds, and refuse both at once and a name it does not hold"), [this]() {
+			Presets = {};
+			Store(TEXT("House"));
+
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Values\": [{\"R\": 1, \"B\": 0.5}]}}}]}}"));
+			TestTaken(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Color\": {\"Values\": [{\"Preset\": \"house\"}]}}}]}}"));
+			TestTaken(TEXT("SetShow"), TEXT("{\"Command\": {\"Screens\": {\"Primary\": {\"Primary\": {\"Preset\": \"Accent\"}}}}}"));
+			TestRefusedField(TEXT("SetLasers"), TEXT("{\"Command\": {\"Lasers\": [{\"Index\": 0, \"Parameters\": {\"Color\": {\"Values\": [{\"Preset\": \"Aisle\"}]}}}]}}"), TEXT("Command.Lasers[0].Parameters.Color.Values[0].Preset"));
+			TestRefused(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"Preset\": \"Aisle\"}}}}}"), TEXT("Command.Palette.Primary.Preset is Aisle, and the desk holds no preset of that name."));
+			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Cue\": {\"Cue\": {\"Gel\": {\"Gel\": {\"preset\": \"House\", \"R\": 1}}}}}}"), TEXT("Command.Cue.Cue.Gel.Preset"));
+			TestRefusedField(TEXT("SetShow"), TEXT("{\"Command\": {\"Palette\": {\"Primary\": {\"Primary\": {\"A\": 1}}}}}"), TEXT("Command.Palette.Primary.A"));
+			Presets = {};
+		});
+
+		It(TEXT("store a preset under a well-formed name but the palette's own, up to as many as the desk holds, and remove those stored alone"), [this]() {
+			/**
+			 * The parameters that store a colour under a name.
+			 */
+			const auto Named = [](const FString& Name) {
+				return FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"%s\", \"Color\": {\"R\": 1}}]}}"), *Name);
+			};
+
+			Presets = {};
+			TestTaken(TEXT("SetColorPresets"), Named(TEXT("House warm-2_b")));
+			TestTaken(TEXT("SetColorPresets"), Named(FString::ChrN(Names::Longest, TEXT('a'))));
+
+			for (const FString& Name : {FString(), FString(TEXT("2nd")), FString(TEXT("Rosé")), FString(TEXT("a.b")), FString::ChrN(Names::Longest + 1, TEXT('a')), FString(TEXT("Key")), FString(TEXT("accent"))})
+			{
+				TestRefusedField(TEXT("SetColorPresets"), Named(Name), TEXT("Command.Presets[0].Name"));
+			}
+
+			TestRefusedField(TEXT("SetColorPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"House\"}]}}"), TEXT("Command.Presets[0]"));
+			TestRefusedField(TEXT("SetColorPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Color\": {\"R\": 1}}]}}"), TEXT("Command.Presets[0]"));
+			TestRefusedField(TEXT("SetColorPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"House\", \"Color\": {\"G\": 2}}]}}"), TEXT("Command.Presets[0].Color.G"));
+
+			for (int32 Preset = 0; Preset < FColorPresets::MostStored; ++Preset)
+			{
+				Store(FString::Printf(TEXT("P%d"), Preset));
+			}
+
+			TestTaken(TEXT("SetColorPresets"), Named(TEXT("p0")));
+			TestRefusedField(TEXT("SetColorPresets"), Named(TEXT("House")), TEXT("Command.Presets[0]"));
+			TestTaken(TEXT("RemoveColorPresets"), TEXT("{\"Command\": {\"Names\": [\"P0\", \"p1\"]}}"));
+			TestRefusedField(TEXT("RemoveColorPresets"), TEXT("{\"Command\": {\"Names\": [\"P0\", \"House\"]}}"), TEXT("Command.Names[1]"));
+			TestRefusedField(TEXT("RemoveColorPresets"), TEXT("{\"Command\": {\"Names\": [\"Key\"]}}"), TEXT("Command.Names[0]"));
+			Presets = {};
+		});
+
+		It(TEXT("take a use of the screens that shows a preset the desk holds or layers of its own, and refuse both, neither and a name it does not hold"), [this]() {
+			ScreenPresets = {};
+			StoreScreen(TEXT("Tide"));
+
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"tide\"")));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Surfaces\": \"Battens\", \"Selection\": {\"Every\": 2, \"Order\": \"Lines\"}, \"Frame\": \"Panel\", \"Fit\": \"Mirror\", \"PhaseAcross\": 540, \"bIsBackFlipped\": false, "
+													   "\"bIsResynced\": true, \"Crossing\": {\"Kind\": \"Iris\", \"Beats\": 8, \"Start\": \"Phrase\"}, \"Overrides\": [{\"Name\": \"Gone\", \"Level\": {\"Values\": [0.5]}}]")));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\"}, {\"Name\": \"Over\", \"Generator\": \"Beams\", \"Blend\": {\"Blend\": \"Mask\"}}]")));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"House\"")), TEXT("Command.Uses[0].Preset"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"\"")), TEXT("Command.Uses[0]"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"\", \"Layers\": []")), TEXT("Command.Uses[0]"));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Layers\": []")));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", \"Palette\": [], \"Level\": {\"Values\": []}}]")));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Look\": []")), TEXT("Command.Uses[0].Look"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\"}]")), TEXT("Command.Uses[0].Preset"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Surfaces\": \"Wall\"")), TEXT("Command.Uses[0]"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Crossing\": {\"Beats\": 65}")), TEXT("Command.Uses[0].Crossing.Beats"));
+			ScreenPresets = {};
+		});
+
+		It(TEXT("hold the screens' stacks to one to four layers of different names, each with a name and a generator"), [this]() {
+			/**
+			 * A layer of a name as JSON.
+			 */
+			const auto Layer = [](const TCHAR* const Name) {
+				return FString::Printf(TEXT("{\"Name\": \"%s\", \"Generator\": \"Rings\"}"), Name);
+			};
+
+			/**
+			 * So many layers of a name each as the field of a use or a preset.
+			 */
+			const auto Stack = [&Layer](const TConstArrayView<const TCHAR*> Names) {
+				TArray<FString> Layers;
+
+				for (const TCHAR* const Name : Names)
+				{
+					Layers.Add(Layer(Name));
+				}
+
+				return FString::Printf(TEXT("\"Layers\": [%s]"), *FString::Join(Layers, TEXT(", ")));
+			};
+
+			TestTaken(TEXT("SetScreens"), Showing(Stack({TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D")})));
+			TestRefusedField(TEXT("SetScreens"), Showing(Stack({TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D"), TEXT("E")})), TEXT("Command.Uses[0].Layers"));
+			TestRefusedField(TEXT("SetScreens"), Showing(Stack({})), TEXT("Command.Uses[0]"));
+			TestRefusedField(TEXT("SetScreens"), Showing(Stack({TEXT("Base"), TEXT("Over"), TEXT("base")})), TEXT("Command.Uses[0].Layers[2].Name"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Generator\": \"Rings\"}]")), TEXT("Command.Uses[0].Layers[0]"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Name\": \"Base\"}]")), TEXT("Command.Uses[0].Layers[0]"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Name\": \"2nd\", \"Generator\": \"Rings\"}]")), TEXT("Command.Uses[0].Layers[0].Name"));
+		});
+
+		It(TEXT("hold a use's overrides to a name each, no name twice, and as many as there may be"), [this]() {
+			/**
+			 * A use with overrides, as JSON.
+			 */
+			const auto Overriding = [](const FString& Overrides) {
+				return Showing(FString::Printf(TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Rings\"}], \"Overrides\": [%s]"), *Overrides));
+			};
+
+			TArray<FString> Many;
+
+			for (int32 Override = 0; Override <= ScreenLimits::MostOverrides; ++Override)
+			{
+				Many.Add(FString::Printf(TEXT("{\"Name\": \"L%d\"}"), Override));
+			}
+
+			TestRefusedField(TEXT("SetScreens"), Overriding(FString::Join(Many, TEXT(", "))), TEXT("Command.Uses[0].Overrides"));
+			Many.Pop();
+			TestTaken(TEXT("SetScreens"), Overriding(FString::Join(Many, TEXT(", "))));
+			TestRefusedField(TEXT("SetScreens"), Overriding(TEXT("{\"Level\": {\"Values\": [1]}}")), TEXT("Command.Uses[0].Overrides[0]"));
+			TestRefusedField(TEXT("SetScreens"), Overriding(TEXT("{\"Name\": \"Base\"}, {\"Name\": \"BASE\"}")), TEXT("Command.Uses[0].Overrides[1].Name"));
+			TestRefusedField(TEXT("SetScreens"), Overriding(TEXT("{\"Name\": \"Base\", \"Generator\": \"Rings\"}")), TEXT("Command.Uses[0].Overrides[0].Generator"));
+		});
+
+		It(TEXT("hold a layer's parameters to their ranges, take a cycle of 0 beats that stands still, and refuse a spread over panels"), [this]() {
+			TestTaken(TEXT("SetScreens"), Drawing(TEXT("\"Beats\": {\"Beats\": 0}, \"Segments\": {\"Values\": [0]}, \"Seed\": {\"Seed\": 65535}, \"Scale\": {\"Phaser\": {\"Beats\": 4, \"Phases\": [90], \"Steps\": [{\"Value\": 1}, {\"Value\": 2}]}}")));
+
+			const TPair<const TCHAR*, const TCHAR*> Refused[] = {
+				{TEXT("\"Beats\": {\"Beats\": 0.1}"), TEXT("Beats")},
+				{TEXT("\"Beats\": {\"Beats\": 193}"), TEXT("Beats")},
+				{TEXT("\"Seed\": {\"Seed\": -1}"), TEXT("Seed")},
+				{TEXT("\"Segments\": {\"Values\": [1]}"), TEXT("Segments.Values[0]")},
+				{TEXT("\"Count\": {\"Values\": [0]}"), TEXT("Count.Values[0]")},
+				{TEXT("\"Level\": {\"Values\": [1.5]}"), TEXT("Level.Values[0]")},
+				{TEXT("\"Scale\": {\"Values\": [1, 2]}"), TEXT("Scale.Values")},
+				{TEXT("\"Width\": {\"Phaser\": {\"Beats\": 4, \"Phases\": [0, 360], \"Steps\": [{\"Value\": 0}, {\"Value\": 1}]}}"), TEXT("Width.Phaser.Phases")},
+				{TEXT("\"Palette\": [{\"R\": 1}, {\"R\": 1}, {\"R\": 1}, {\"R\": 1}, {\"R\": 1}, {\"R\": 1}]"), TEXT("Palette")},
+				{TEXT("\"Palette\": [{\"Preset\": \"Aisle\"}]"), TEXT("Palette[0].Preset")},
+				{TEXT("\"Palette\": [{\"Preset\": \"Key\", \"R\": 1}]"), TEXT("Palette[0].Preset")},
+			};
+
+			for (const TPair<const TCHAR*, const TCHAR*>& Field : Refused)
+			{
+				TestRefusedField(TEXT("SetScreens"), Drawing(Field.Key), FString::Printf(TEXT("Command.Uses[0].Layers[0].%s"), Field.Value));
+			}
+
+			TestRefused(TEXT("SetScreens"), Drawing(TEXT("\"Beats\": {\"Beats\": 0.1}")), TEXT("Command.Uses[0].Layers[0].Beats is 0.1, neither 0 nor in 0.25 to 192."));
+		});
+
+		It(TEXT("hold an effect to what its kind reads and to four in a layer"), [this]() {
+			/**
+			 * The parameters of a layer with effects, as JSON.
+			 */
+			const auto Effects = [](const FString& Entries) {
+				return Drawing(FString::Printf(TEXT("\"Effects\": [%s]"), *Entries));
+			};
+
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Twirl\", \"Amount\": {\"Values\": [-720]}, \"Size\": {\"Values\": [0.5]}, \"Wet\": {\"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -1}, {\"Value\": 1}]}}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [-360], \"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -720}, {\"Value\": 720}]}}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Split\", \"Angle\": {\"Values\": [360], \"Swing\": {\"Beats\": 1, \"Steps\": [{\"Value\": -720}, {\"Value\": 720}]}}}")));
+			TestTaken(TEXT("SetScreens"), Effects(TEXT("{\"Kind\": \"Invert\"},{\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Posterise\", \"Count\": {\"Values\": [4]}}")));
+
+			const TPair<const TCHAR*, const TCHAR*> Refused[] = {
+				{TEXT("{\"Wet\": {\"Values\": [1]}}"), TEXT("Effects[0]")},
+				{TEXT("{\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}, {\"Kind\": \"Invert\"}"), TEXT("Effects")},
+				{TEXT("{\"Kind\": \"Invert\", \"Amount\": {\"Values\": [1]}}"), TEXT("Effects[0].Amount")},
+				{TEXT("{\"Kind\": \"Pixelate\", \"Seed\": {\"Seed\": 1}}"), TEXT("Effects[0].Seed")},
+				{TEXT("{\"Kind\": \"Threshold\", \"Beats\": {\"Beats\": 4}}"), TEXT("Effects[0].Beats")},
+				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Values\": [2.5]}}"), TEXT("Effects[0].Amount.Values[0]")},
+				{TEXT("{\"Kind\": \"Warp\", \"Angle\": {\"Values\": [90]}}"), TEXT("Effects[0].Angle")},
+				{TEXT("{\"Kind\": \"Glitch\", \"Angle\": {\"Values\": [361]}}"), TEXT("Effects[0].Angle.Values[0]")},
+				{TEXT("{\"Kind\": \"Split\", \"Amount\": {\"Values\": [90]}}"), TEXT("Effects[0].Amount")},
+				{TEXT("{\"Kind\": \"Split\", \"Angle\": {\"Values\": [-361]}}"), TEXT("Effects[0].Angle.Values[0]")},
+				{TEXT("{\"Kind\": \"Echo\", \"Count\": {\"Values\": [9]}}"), TEXT("Effects[0].Count.Values[0]")},
+				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Phaser\": {\"Beats\": 4, \"Steps\": [{\"Value\": 0}, {\"Value\": 3}]}}}"), TEXT("Effects[0].Amount.Phaser.Steps[1].Value")},
+				{TEXT("{\"Kind\": \"Warp\", \"Amount\": {\"Swing\": {\"Beats\": 4, \"Steps\": [{\"Value\": -3}, {\"Value\": 0}]}}}"), TEXT("Effects[0].Amount.Swing.Steps[0].Value")},
+				{TEXT("{\"Kind\": \"Warp\", \"Wet\": {\"Values\": [0, 1]}}"), TEXT("Effects[0].Wet.Values")},
+			};
+
+			for (const TPair<const TCHAR*, const TCHAR*>& Entry : Refused)
+			{
+				TestRefusedField(TEXT("SetScreens"), Effects(Entry.Key), FString::Printf(TEXT("Command.Uses[0].Layers[0].%s"), Entry.Value));
+			}
+		});
+
+		It(TEXT("hold a stack to the pictures it may draw, with its echoes, its split, its glitch and a use's overrides, and name what draws more"), [this]() {
+			/**
+			 * A layer or an override of a name that echoes so many times, and is split or not, as JSON.
+			 */
+			const auto Echoing = [](const TCHAR* const Name, const FString& Count, const bool bIsSplit, const TCHAR* const Generator = TEXT("\"Generator\": \"Rings\", ")) {
+				return FString::Printf(TEXT("{\"Name\": \"%s\", %s\"Effects\": [{\"Kind\": \"Echo\", \"Count\": {%s}}%s]}"), Name, Generator, *Count, bIsSplit ? TEXT(", {\"Kind\": \"Split\"}") : TEXT(""));
+			};
+
+			const FString Eight = TEXT("\"Values\": [8]");
+			const FString Plain = TEXT("{\"Name\": \"Plain\", \"Generator\": \"Rings\"}");
+			const FString ToEight = TEXT("\"Phaser\": {\"Beats\": 4, \"Steps\": [{\"Value\": 2}, {\"Value\": 8}]}");
+			const FString Full = Echoing(TEXT("Base"), Eight, true);
+
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Full)));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s, %s]"), *Echoing(TEXT("A"), Eight, false), *Echoing(TEXT("B"), Eight, false), *Echoing(TEXT("C"), ToEight, false))));
+			TestRefused(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Full, *Plain)),
+				TEXT("Command.Uses[0].Layers draws 25 pictures a texel with its overrides; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a layer, an Echo, a Split or a "
+					 "Glitch."));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Echoing(TEXT("Base"), ToEight, true), *Plain)), TEXT("Command.Uses[0].Layers"));
+
+			// A glitch parts a layer's colours as a split does, and the two together ask for no more than one of them.
+			const FString Torn = TEXT("{\"Name\": \"Torn\", \"Generator\": \"Rings\", \"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}, {\"Kind\": \"Glitch\", \"Wet\": {\"Values\": [0]}}]}");
+			const FString TornAndSplit = TEXT("{\"Name\": \"Both\", \"Generator\": \"Rings\", \"Effects\": [{\"Kind\": \"Split\"}, {\"Kind\": \"Echo\", \"Count\": {\"Values\": [8]}}, {\"Kind\": \"Glitch\"}, {\"Kind\": \"Glitch\"}]}");
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *Torn)));
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s]"), *TornAndSplit)));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *Torn, *Plain)), TEXT("Command.Uses[0].Layers"));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s]"), *TornAndSplit, *Plain)), TEXT("Command.Uses[0].Layers"));
+
+			// An override's effects take the place of its layer's, up and down.
+			const FString Bare = TEXT("{\"Name\": \"base\", \"Effects\": [{\"Kind\": \"Invert\"}]}");
+			TestTaken(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [%s, %s], \"Overrides\": [%s]"), *Full, *Plain, *Bare)));
+
+			ScreenPresets = {};
+			FPerihelionScreenPreset Tide;
+			Tide.Name = TEXT("Tide");
+			Tide.Layers.SetNum(2);
+			Tide.Layers[0].Name = TEXT("Base");
+			Tide.Layers[1].Name = TEXT("Plain");
+			ScreenPresets.Store(Tide);
+			const FString Over = Echoing(TEXT("Base"), Eight, true, TEXT(""));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\"")));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Preset\": \"Tide\", \"Overrides\": [%s]"), *Over)), TEXT("Command.Uses[0].Preset"));
+
+			/**
+			 * The parameters that store Tide with some layers.
+			 */
+			const auto Storing = [](const FString& Layers) {
+				return FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\", \"Layers\": [%s]}]}}"), *Layers);
+			};
+
+			const FString Base = TEXT("{\"Name\": \"Base\", \"Generator\": \"Rings\"}");
+			TestRefusedField(TEXT("SetScreenPresets"), Storing(Full + TEXT(", ") + Plain), TEXT("Command.Presets[0].Layers"));
+			FPerihelionScreenUse Held;
+			Held.Preset = TEXT("tide");
+			Held.Surfaces = EPerihelionScreenSurfaces::Rails;
+			Held.Overrides.AddDefaulted_GetRef().Name = TEXT("Base");
+			Held.Overrides[0].Effects.SetNum(2);
+			Held.Overrides[0].Effects[0].Kind = EPerihelionScreenEffectKind::Echo;
+			Held.Overrides[0].Effects[0].Count.Values = {8};
+			Held.Overrides[0].Effects[1].Kind = EPerihelionScreenEffectKind::Split;
+			ScreenUses = {Held};
+			TestTaken(TEXT("SetScreenPresets"), Storing(Base));
+			TestRefused(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain),
+				TEXT("Command.Presets[0].Layers draws 25 pictures a texel as the held use of Tide on Rails overrides it; a stack draws 24 at most: one for each layer, times its echoes, times three where a Split or a Glitch parts its colours. Take out a "
+					 "layer, an Echo, a Split or a Glitch."));
+			ScreenUses.Reset();
+			TestTaken(TEXT("SetScreenPresets"), Storing(Base + TEXT(", ") + Plain));
+			ScreenPresets = {};
+		});
+
+		It(TEXT("pick panels by a selection and refuse one that picks none or turns them"), [this]() {
+			/**
+			 * A use of the booth's one panel with a selection's rules, as JSON.
+			 */
+			const auto Selecting = [](const TCHAR* const Rules) {
+				return Showing(FString::Printf(TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Rings\"}], \"Surfaces\": \"Booth\", \"Selection\": {%s}"), Rules));
+			};
+
+			TestTaken(TEXT("SetScreens"), Selecting(TEXT("\"Every\": 2")));
+			TestRefused(TEXT("SetScreens"), Selecting(TEXT("\"Offset\": 1")), TEXT("Command.Uses[0].Selection.Offset is 1, and the entry names 1 panels, so it picks none."));
+			TestRefusedField(TEXT("SetScreens"), Selecting(TEXT("\"bIsPanMirrored\": true")), TEXT("Command.Uses[0].Selection.bIsPanMirrored"));
+			TestRefusedField(TEXT("SetScreens"), Selecting(TEXT("\"bIsTiltMirrored\": true")), TEXT("Command.Uses[0].Selection.bIsTiltMirrored"));
+			TestTaken(TEXT("SetScreens"), Selecting(TEXT("\"Blocks\": 39")));
+			TestRefusedField(TEXT("SetScreens"), Selecting(TEXT("\"Blocks\": 40")), TEXT("Command.Uses[0].Selection.Blocks"));
+		});
+
+		It(TEXT("take what the stage reports of the screens as it is, which leaves the desk as it was"), [this]() {
+			ScreenPresets = {};
+			FPerihelionScreenPreset Tide;
+			Tide.Name = TEXT("Tide");
+			FPerihelionScreenLayer& Base = Tide.Layers.AddDefaulted_GetRef();
+			Base.Name = TEXT("Base");
+			Base.Generator = EPerihelionScreenGenerator::Smoke;
+			Base.Beats = 16.0;
+			Base.Palette = {FPerihelionColor::Following(TEXT("Key")), FPerihelionColor::Hard(FLinearColor::White)};
+			Base.Scale.Phaser.Steps.SetNum(2);
+			Base.Scale.Phaser.Steps[0].Value = 1.0;
+			Base.Scale.Phaser.Steps[1].Value = 2.0;
+			Base.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Split;
+			ScreenPresets.Store(Tide);
+			FPerihelionScreenUse Following;
+			Following.Preset = TEXT("Tide");
+			Following.Overrides.AddDefaulted_GetRef().Name = TEXT("Base");
+			Following.Overrides[0].Level = FPerihelionNumbers::Hard(0.5);
+			FPerihelionScreenUse Own;
+			Own.Surfaces = EPerihelionScreenSurfaces::Rails;
+			Own.Layers = Tide.Layers;
+			Own.Selection.Every = 2;
+			Own.PhaseAcross = 180.0;
+			Own.Crossing.Kind = EPerihelionScreenCrossingKind::Wipe;
+			Perihelion::FDesk Desk;
+			Desk.SetScreenPresets({{Tide}});
+			Desk.SetScreens({{Following, Own}});
+			const FPerihelionStageState Before = Desk.State();
+
+			if (!TestEqual(TEXT("Held"), Before.Screens.Num(), 2))
+			{
+				return;
+			}
+
+			FPerihelionScreens Again;
+
+			for (const FPerihelionScreenUseState& Held : Before.Screens)
+			{
+				Again.Uses.Add(Held.Use);
+			}
+
+			TestTaken(TEXT("SetScreens"), FString::Printf(TEXT("{\"Command\": %s}"), *Written(Again)));
+			TestTaken(TEXT("SetScreenPresets"), FString::Printf(TEXT("{\"Command\": %s}"), *Written(FPerihelionScreenPresets{Before.ScreenPresets})));
+
+			// A push leaves out what is unset or empty.
+			const TArray<uint8> Push = StatePush::WholeOf(Before);
+			const FUTF8ToTCHAR PushText(reinterpret_cast<const UTF8CHAR*>(Push.GetData()), Push.Num());
+			TSharedPtr<FJsonObject> Pushed;
+
+			if (TestTrue(TEXT("The push parses"), FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(PushText.Length(), PushText.Get())), Pushed)))
+			{
+				for (const TSharedPtr<FJsonValue>& Held : Pushed->GetObjectField(TEXT("State"))->GetArrayField(TEXT("Screens")))
+				{
+					FString Use;
+					FJsonSerializer::Serialize(Held->AsObject()->GetObjectField(TEXT("Use")).ToSharedRef(), TJsonWriterFactory<>::Create(&Use));
+					TestTaken(TEXT("SetScreens"), FString::Printf(TEXT("{\"Command\": {\"Uses\": [%s]}}"), *Use));
+				}
+			}
+
+			Desk.SetScreens(Again);
+			FPerihelionStageState After = Desk.State();
+
+			for (int32 Use = 0; Use < After.Screens.Num() && Use < Before.Screens.Num(); ++Use)
+			{
+				After.Screens[Use].Crossed = Before.Screens[Use].Crossed;
+			}
+
+			After.FlashForecast = Before.FlashForecast;
+			TestTrue(TEXT("The state is the same but for how far a crossing has come"), After == Before);
+			ScreenPresets = {};
+		});
+
+		It(TEXT("take no more uses than there are panels"), [this]() {
+			TArray<FString> Uses;
+			Uses.Init(TEXT("{\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Rings\"}]}"), ScreenLimits::MostUses);
+			TestTaken(TEXT("SetScreens"), FString::Printf(TEXT("{\"Command\": {\"Uses\": [%s]}}"), *FString::Join(Uses, TEXT(", "))));
+			Uses.Add(FString(Uses[0]));
+			TestRefusedField(TEXT("SetScreens"), FString::Printf(TEXT("{\"Command\": {\"Uses\": [%s]}}"), *FString::Join(Uses, TEXT(", "))), TEXT("Command.Uses"));
+		});
+
+		It(TEXT("store a screen preset with its layers, up to as many as the desk holds, and remove those stored alone"), [this]() {
+			/**
+			 * The parameters that store a stack of one layer under a name.
+			 */
+			const auto Named = [](const TCHAR* const Name) {
+				return FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"%s\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Rings\"}]}]}}"), Name);
+			};
+
+			ScreenPresets = {};
+			TestTaken(TEXT("SetScreenPresets"), Named(TEXT("Tide")));
+			TestTaken(TEXT("SetScreenPresets"), Named(TEXT("Key")));
+			TestRefusedField(TEXT("SetScreenPresets"), Named(TEXT("2nd")), TEXT("Command.Presets[0].Name"));
+			TestRefusedField(TEXT("SetScreenPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\"}]}}"), TEXT("Command.Presets[0]"));
+			TestRefusedField(TEXT("SetScreenPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\", \"Layers\": []}]}}"), TEXT("Command.Presets[0]"));
+			TestRefusedField(TEXT("SetScreenPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Rings\"}]}]}}"), TEXT("Command.Presets[0]"));
+
+			for (int32 Preset = 0; Preset < FScreenPresets::MostStored; ++Preset)
+			{
+				StoreScreen(FString::Printf(TEXT("P%d"), Preset));
+			}
+
+			TestTaken(TEXT("SetScreenPresets"), Named(TEXT("p0")));
+			TestRefusedField(TEXT("SetScreenPresets"), Named(TEXT("Tide")), TEXT("Command.Presets[0]"));
+			TestTaken(TEXT("RemoveScreenPresets"), TEXT("{\"Command\": {\"Names\": [\"P0\", \"p1\"]}}"));
+			TestRefusedField(TEXT("RemoveScreenPresets"), TEXT("{\"Command\": {\"Names\": [\"P0\", \"Tide\"]}}"), TEXT("Command.Names[1]"));
+			ScreenPresets = {};
+		});
+
 		It(TEXT("refuse a field the command does not have, a parameter the function does not take and an enumerator its enum does not name"), [this]() {
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Spin\": {\"Spin\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Spin is no field"));
 			TestRefused(TEXT("GetState"), TEXT("{\"Command\": {}}"), TEXT("Command is no parameter of GetState."));
@@ -453,9 +1032,9 @@ void FRemoteControlGuardSpec::Define()
 
 	Describe(TEXT("The answer"), [this]() {
 		It(TEXT("names the refused field by its path, the whole entry where an entry names nothing, as the request wrote it where no field matches"), [this]() {
-			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Pan\": 400}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {}, {}, {\"Parameters\": {\"Pan\": {\"Values\": [400]}}}]}}"), TEXT("Command.Fixtures[3].Parameters.Pan.Values[0]"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"spin\": {\"spin\": 1}}}]}}"), TEXT("Command.Fixtures[0].Parameters.spin"));
-			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"command\": {\"fixtures\": [{\"parameters\": {\"pan\": {\"pan\": 400}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Pan"));
+			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"command\": {\"fixtures\": [{\"parameters\": {\"pan\": {\"Values\": [400]}}}]}}"), TEXT("Command.Fixtures[0].Parameters.Pan.Values[0]"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{}, {\"Group\": {\"Group\": \"BackRow\"}, \"Index\": {\"Index\": 1000}}]}}"), TEXT("Command.Fixtures[1].Index"));
 			TestRefusedField(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Index\": {\"Index\": 3}}]}}"), TEXT("Command.Fixtures[0].Index"));
@@ -510,15 +1089,40 @@ void FRemoteControlGuardSpec::Define()
 		});
 	});
 
+	Describe(TEXT("The words"), [this]() {
+		It(TEXT("are the same in an answer over HTTP, which gives an enumerator's display name, as in a request and a push, which give its name"), [this]() {
+			TSet<const UEnum*> Enums;
+
+			for (TFieldIterator<UFunction> Function(APerihelionStage::StaticClass(), EFieldIteratorFlags::ExcludeSuper); Function; ++Function)
+			{
+				for (TFieldIterator<FProperty> Parameter(*Function); Parameter && Parameter->HasAnyPropertyFlags(CPF_Parm); ++Parameter)
+				{
+					CollectEnums(**Parameter, Enums);
+				}
+			}
+
+			TestTrue(TEXT("The state's forecast is among them"), Enums.Contains(StaticEnum<EPerihelionFlashForecast>()));
+
+			for (const UEnum* const Enum : Enums)
+			{
+				// The last is the maximum the engine adds.
+				for (int32 Index = 0; Index < Enum->NumEnums() - 1; ++Index)
+				{
+					TestEqual(FString::Printf(TEXT("%s"), *Enum->GetNameByIndex(Index).ToString()), Enum->GetDisplayNameTextByIndex(Index).ToString(), Enum->GetNameStringByIndex(Index));
+				}
+			}
+		});
+	});
+
 	Describe(TEXT("The ranges"), [this]() {
-		It(TEXT("declare every number the stage's functions take, and nothing else"), [this]() {
-			TSet<FString> Numbers;
+		It(TEXT("declare every number and name the stage's functions take, and nothing else"), [this]() {
+			TSet<FString> Bounded;
 
 			for (TFieldIterator<UFunction> Function(APerihelionStage::StaticClass(), EFieldIteratorFlags::ExcludeSuper); Function; ++Function)
 			{
 				for (TFieldIterator<FProperty> Parameter(*Function); Parameter && Parameter->HasAnyPropertyFlags(CPF_Parm) && !Parameter->HasAnyPropertyFlags(CPF_ReturnParm); ++Parameter)
 				{
-					CollectNumbers(**Parameter, Function->GetName() + TEXT(".") + Parameter->GetName(), Numbers);
+					CollectBounded(**Parameter, Function->GetName() + TEXT(".") + Parameter->GetName(), Bounded);
 				}
 			}
 
@@ -527,12 +1131,12 @@ void FRemoteControlGuardSpec::Define()
 			for (const CommandRanges::FDeclared& Declaration : CommandRanges::All())
 			{
 				Declared.Add(Declaration.Pattern);
-				TestTrue(FString::Printf(TEXT("%s is a number of a command"), *Declaration.Pattern), Numbers.Contains(Declaration.Pattern));
+				TestTrue(FString::Printf(TEXT("%s is a number or a name of a command"), *Declaration.Pattern), Bounded.Contains(Declaration.Pattern));
 			}
 
-			for (const FString& Number : Numbers)
+			for (const FString& Field : Bounded)
 			{
-				TestTrue(FString::Printf(TEXT("%s has a declared range"), *Number), Declared.Contains(Number));
+				TestTrue(FString::Printf(TEXT("%s has a declared bound"), *Field), Declared.Contains(Field));
 			}
 		});
 	});

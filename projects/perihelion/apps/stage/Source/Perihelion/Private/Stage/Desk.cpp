@@ -1,7 +1,16 @@
 #include "Stage/Desk.h"
 
+#include "Async/ParallelFor.h"
+
+#include "Stage/LookAhead.h"
+#include "Stage/MeasuredPicture.h"
+#include "Stage/ShowSteps.h"
+
 namespace Perihelion
 {
+	using ShowSteps::MomentOf;
+	using ShowSteps::Wrapped;
+
 	namespace
 	{
 		/**
@@ -12,26 +21,7 @@ namespace Perihelion
 		/**
 		 * Every channel, in the order `Release` lists them.
 		 */
-		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes, EPerihelionChannel::PixelLines};
-
-		/**
-		 * A moment wrapped into the score's loop.
-		 */
-		double Wrapped(const double Seconds)
-		{
-			const double Wrapped = FMath::Fmod(Seconds, Score::LoopSeconds);
-
-			return Wrapped < 0.0 ? Wrapped + Score::LoopSeconds : Wrapped;
-		}
-
-		/**
-		 * The moment of a step of the show, counted from its start: the show is cut into the mechanics' steps, so every
-		 * way to a moment samples the heads' targets at the same ones.
-		 */
-		double MomentOf(const int32 Step)
-		{
-			return Step / FDesk::MechanicsStepsASecond;
-		}
+		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes, EPerihelionChannel::PixelLines, EPerihelionChannel::Screens};
 
 		/**
 		 * How far before a shot's start the record looks for the shot before it, seconds.
@@ -82,6 +72,7 @@ namespace Perihelion
 			Retarget();
 		}
 
+		LookAheadAnew();
 		++Changes;
 	}
 
@@ -96,25 +87,26 @@ namespace Perihelion
 		}
 
 		Retarget();
+		LookAheadAnew();
 		++Changes;
 	}
 
-	bool FDesk::SetShow(const FPerihelionShowParameters& Command)
+	EPerihelionFlashForecast FDesk::SetShow(const FPerihelionShowParameters& Command)
 	{
 		Programmer.Program(Command);
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAheadAnew();
 	}
 
-	bool FDesk::SetFixtures(const FPerihelionFixtures& Command)
+	EPerihelionFlashForecast FDesk::SetFixtures(const FPerihelionFixtures& Command)
 	{
 		Programmer.Program(Command);
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAhead();
 	}
 
 	void FDesk::SetTrusses(const FPerihelionTrusses& Command)
@@ -130,22 +122,76 @@ namespace Perihelion
 		++Changes;
 	}
 
-	bool FDesk::SetStrobes(const FPerihelionStrobes& Command)
+	EPerihelionFlashForecast FDesk::SetStrobes(const FPerihelionStrobes& Command)
 	{
 		Programmer.Program(Command, Heads.ClockAt(SinceStep));
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAhead();
 	}
 
-	bool FDesk::SetPixelLines(const FPerihelionPixelLines& Command)
+	EPerihelionFlashForecast FDesk::SetPixelLines(const FPerihelionPixelLines& Command)
 	{
 		Programmer.Program(Command, Heads.ClockAt(SinceStep));
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAhead();
+	}
+
+	EPerihelionFlashForecast FDesk::SetColorPresets(const FPerihelionColorPresets& Command)
+	{
+		Programmer.Store(Command);
+		Retarget();
+		++Changes;
+
+		return LookAheadAnew();
+	}
+
+	void FDesk::RemoveColorPresets(const FPerihelionColorPresetRemoval& Command)
+	{
+		Programmer.Remove(Command);
+		++Changes;
+	}
+
+	const FColorPresets& FDesk::ColorPresets() const
+	{
+		return Programmer.ColorPresets();
+	}
+
+	EPerihelionFlashForecast FDesk::SetScreens(const FPerihelionScreens& Command)
+	{
+		Programmer.Program(Command, BeatNow());
+		Retarget();
+		++Changes;
+
+		return LookAheadAnew();
+	}
+
+	EPerihelionFlashForecast FDesk::SetScreenPresets(const FPerihelionScreenPresets& Command)
+	{
+		Programmer.Store(Command, BeatNow());
+		Retarget();
+		++Changes;
+
+		return LookAheadAnew();
+	}
+
+	void FDesk::RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command)
+	{
+		Programmer.Remove(Command);
+		++Changes;
+	}
+
+	const FScreenPresets& FDesk::ScreenPresets() const
+	{
+		return Programmer.ScreenPresets();
+	}
+
+	TArray<FPerihelionScreenUse> FDesk::ScreenUses() const
+	{
+		return Programmer.ScreenUses();
 	}
 
 	void FDesk::SetFlashes(const FPerihelionFlashes& Command)
@@ -167,6 +213,7 @@ namespace Perihelion
 		}
 
 		Retarget();
+		LookAhead();
 		++Changes;
 	}
 
@@ -195,6 +242,7 @@ namespace Perihelion
 
 		Transport.Seconds = Wrapped((CurrentAct + 1) * ActSeconds + NextActEntrySeconds);
 		PreRoll();
+		LookAheadAnew();
 		++Changes;
 	}
 
@@ -204,6 +252,7 @@ namespace Perihelion
 		bWaitsToPlay = false;
 		bIsFrozen = true;
 		PreRoll();
+		LookAheadAnew();
 		++Changes;
 	}
 
@@ -255,6 +304,11 @@ namespace Perihelion
 		if (bIsShowMoving)
 		{
 			FollowConfetti();
+
+			if (Programmer.Holds(EPerihelionChannel::Screens))
+			{
+				Programmer.SettleScreens(BeatNow());
+			}
 		}
 
 		// Held by the desk, the devices run on: a moving or strobing head, a truss on its way, a strobe's flash and a
@@ -291,7 +345,7 @@ namespace Perihelion
 
 	FShowFrame FDesk::Targets() const
 	{
-		return AskedAt(Transport.Seconds, Heads.ClockAt(SinceStep));
+		return AskedAt(Transport.Seconds, Heads.ClockAt(SinceStep), Measured);
 	}
 
 	FShowFrame FDesk::Frame() const
@@ -307,7 +361,7 @@ namespace Perihelion
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
 		Hoists.Show(Shown, SinceStep);
 		Exposures.Show(Shown, SinceStep);
-		Lights.Show(Shown);
+		Lights.Show(Shown, *Asked);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
 
@@ -331,6 +385,7 @@ namespace Perihelion
 		const bool bHoldsLasers = Programmer.Holds(EPerihelionChannel::Lasers);
 		const bool bHoldsStrobes = Programmer.Holds(EPerihelionChannel::Strobes);
 		const bool bHoldsPixelLines = Programmer.Holds(EPerihelionChannel::PixelLines);
+		const bool bHoldsScreens = Programmer.Holds(EPerihelionChannel::Screens);
 
 		FPerihelionStageState State;
 		State.Seconds = Transport.Seconds;
@@ -343,36 +398,57 @@ namespace Perihelion
 		State.Yaw = ViewCommand.Yaw;
 		State.Pitch = ViewCommand.Pitch;
 		State.Zoom = ViewCommand.Zoom;
-		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers || bHoldsStrobes || bHoldsPixelLines);
+		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers || bHoldsStrobes || bHoldsPixelLines || bHoldsScreens);
 		State.ShowSource = SourceOf(bHoldsShow);
 		State.FixturesSource = SourceOf(bHoldsFixtures);
 		State.TrussesSource = SourceOf(bHoldsTrusses);
 		State.LasersSource = SourceOf(bHoldsLasers);
 		State.StrobesSource = SourceOf(bHoldsStrobes);
 		State.PixelLinesSource = SourceOf(bHoldsPixelLines);
+		State.ScreensSource = SourceOf(bHoldsScreens);
 		State.FlashesHeldBack = Lights.HeldBack();
 		State.bAreFlashesSoftened = bAreFlashesSoftened;
 		State.bIsFlashWarningGiven = bIsWarningGiven;
+		State.ColorPresets = Programmer.ColorPresets().All(Shown.Show.Palette);
+		State.ScreenPresets = Programmer.ScreenPresets().All();
+		State.Screens = Programmer.ScreenUsesAt(Clock.Beat);
+		State.bAreScreensHeldBack = Lights.AreScreensHeldBack();
+		State.FlashForecast = Forecaster.Forecast();
 
 		return State;
 	}
 
-	FShowState FDesk::ShowStateAt(const double Seconds) const
+	double FDesk::BeatNow() const
 	{
-		FShowState Playback = Score::StateAt(Seconds);
-		Playback.Clock.Tempo = Score::Tempo * Transport.Rate;
-
-		return Programmer.StateOver(Playback);
+		return ShowStateAt(Transport.Seconds).Clock.Beat;
 	}
 
-	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds) const
+	FShowState FDesk::ShowStateAt(const double Seconds) const
 	{
-		return Programmer.FrameOver(ShowStateAt(Seconds), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0));
+		return Programmer.StateAt(Seconds, Transport.Rate);
+	}
+
+	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds, FMeasuredPicture& Picture) const
+	{
+		FShowFrame Frame = UnderHeadsAt(Seconds, DeviceSeconds);
+		Programmer.LayHeadsAndScreens(Frame, Picture);
+
+		return Frame;
+	}
+
+	FShowFrame FDesk::UnderHeadsAt(const double Seconds, const double DeviceSeconds) const
+	{
+		return Programmer.FrameUnderHeads(ShowStateAt(Seconds), DeviceSeconds, IsShowMoving() ? 0.0 : FMath::Max(DeviceSeconds - StoodSince, 0.0));
 	}
 
 	void FDesk::TargetAt(const double Seconds, const double DeviceSeconds)
 	{
-		*Asked = AskedAt(Seconds, DeviceSeconds);
+		Target(AskedAt(Seconds, DeviceSeconds, Measured));
+	}
+
+	void FDesk::Target(FShowFrame&& Frame)
+	{
+		*Asked = MoveTemp(Frame);
 		HoistHeights = FHoistMechanics::HeightsOf(*Asked);
 		ExposuresAsked = FExposureRides::AskedOf(*Asked, WorkingLight);
 
@@ -389,11 +465,51 @@ namespace Perihelion
 		Lights.Play(*Asked, {.DeviceSeconds = DeviceSeconds, .WorldSeconds = MechanicsStepSeconds / Speed, .DeviceSpeed = Speed});
 	}
 
-	bool FDesk::IsFlickerLimited() const
+	EPerihelionFlashForecast FDesk::LookAhead()
 	{
 		const double DeviceSeconds = Heads.ClockAt(SinceStep);
+		const bool bIsShowMoving = IsShowMoving();
+		FLookAhead Look{
+			.Programmer = Programmer,
+			.Lights = Lights,
+			.Under = UnderHeadsAt(Transport.Seconds, DeviceSeconds),
+			.Measured = Measured,
+			.Step = {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = bIsShowMoving ? Transport.Rate : 1.0},
+			.Seconds = Transport.Seconds,
+			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
+		};
 
-		return Lights.WouldHoldBack(AskedAt(Transport.Seconds, DeviceSeconds), {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = IsShowMoving() ? Transport.Rate : 1.0});
+		if (!bIsShowMoving || !Programmer.DoPicturesRun(Look.Under.Show.Clock.Beat))
+		{
+			Forecaster.Tell(Look.WouldHoldBack(false));
+
+			return Forecaster.Forecast();
+		}
+
+		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step))
+		{
+			Pictures = MakeShared<FPicturesAhead>(Programmer, Look.Under.Show, Step, Transport.Rate);
+		}
+
+		// The pictures take far longer than a command may.
+		Look.Pictures = Pictures;
+		Forecaster.Run([Look = MoveTemp(Look)](const std::atomic<bool>& bIsOvertaken) {
+			return Look.WouldHoldBack(bIsOvertaken);
+		});
+
+		return EPerihelionFlashForecast::Looking;
+	}
+
+	EPerihelionFlashForecast FDesk::LookAheadAnew()
+	{
+		Pictures.Reset();
+
+		return LookAhead();
+	}
+
+	void FDesk::AwaitForecast() const
+	{
+		Forecaster.Wait();
 	}
 
 	bool FDesk::ShouldSoften() const
@@ -427,7 +543,7 @@ namespace Perihelion
 		using EffectDevices::FDeviceFirings;
 		using EffectDevices::ShotCount;
 
-		const FEffectDevicesState Taken = Targets().Show.Effects.Devices;
+		const FEffectDevicesState Taken = ShowStateAt(Transport.Seconds).Effects.Devices;
 		const double Now = Heads.ClockAt(SinceStep);
 		const TStaticArray<const FDeviceShot*, ShotCount> Shots = EffectDevices::ShotsOf(Taken);
 		const TStaticArray<const FDeviceShot*, ShotCount> Held = EffectDevices::ShotsOf(AsConst(MomentDevices));
@@ -570,7 +686,16 @@ namespace Perihelion
 			Lights.OnClockSet();
 		}
 
-		TargetAt(Wrapped(MomentOf(First)), MomentOf(First));
+		// Each moment's frame hangs on no other, so they are made side by side before the run takes them in turn.
+		TArray<FShowFrame> Run;
+		Run.SetNum(Last - First + 1);
+		RunUpPictures.SetNum(Run.Num());
+		ParallelFor(Run.Num(), [this, &Run, First](const int32 Step) {
+			const double Moment = MomentOf(First + Step);
+			Run[Step] = AskedAt(Wrapped(Moment), Moment, RunUpPictures[Step]);
+		});
+
+		Target(MoveTemp(Run[0]));
 		// The heads' clock reaches the moment as they do, so a strobe's phase there is the moment's.
 		Heads.Settle(HeadTargets, MomentOf(First));
 		Exposures.Settle(ExposuresAsked);
@@ -581,7 +706,7 @@ namespace Perihelion
 			HeightsBefore = HoistHeights;
 			Heads.Run(HeadTargets);
 			Exposures.Run(ExposuresAsked, MechanicsStepSeconds);
-			TargetAt(Wrapped(MomentOf(Step)), MomentOf(Step));
+			Target(MoveTemp(Run[Step - First]));
 
 			if (bIsFrozen)
 			{

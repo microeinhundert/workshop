@@ -1,4 +1,4 @@
 {
-  "errorMessage": "Command.Fixtures[0].Parameters.Dimmer is optional, so it is {} or {\"Dimmer\": <value>}; a bare value is not read.",
+  "errorMessage": "Command.Fixtures[0].Parameters.Dimmer is a number, not an object.",
   "field": "Command.Fixtures[0].Parameters.Dimmer"
 }

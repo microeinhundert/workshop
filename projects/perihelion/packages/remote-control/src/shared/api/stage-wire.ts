@@ -1,52 +1,83 @@
-import { Function, Schema, SchemaTransformation, Struct } from 'effect';
+import { Function, Schema, Struct } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
+import { ColourPreset, ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
+import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
 import { LaserCue } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
-import { StageState } from '#src/shared/model/stage-state.ts';
+import { ChannelsColour, PresetColour } from '#src/shared/model/stage-colour.ts';
 import { StageTransport } from '#src/shared/model/stage-transport.ts';
 import { ViewCommand } from '#src/shared/model/view-command.ts';
 
 /**
- * An `FLinearColor` as Remote Control writes it, opaque, each of red, green and blue bounded on the wire as the colour
- * bounds it (0 to 1, the bound the stage declares for `R`, `G` and `B`): the stage reads alpha and ignores it, so the
- * client writes 1 and reads none.
+ * `FPerihelionColorValue`, a colour by its own channels.
  */
-export const WireColour = Schema.Struct({
-  alpha: Schema.Finite,
-  blue: LightColour.fields.blue,
-  green: LightColour.fields.green,
-  red: LightColour.fields.red,
-}).pipe(
+const WireLightColour = LightColour.pipe(
   Schema.encodeKeys({
-    alpha: 'A',
     blue: 'B',
     green: 'G',
     red: 'R',
   }),
-  Schema.decodeTo(
-    Schema.toType(LightColour),
-    SchemaTransformation.transform({
-      decode: (wire) => {
-        return {
-          blue: wire.blue,
-          green: wire.green,
-          red: wire.red,
-        };
-      },
-      encode: (colour) => {
-        return {
-          ...colour,
-          alpha: 1,
-        };
-      },
-    }),
-  ),
+);
+
+/**
+ * The names of the fields of a colour that may follow a preset, in either form: each names the other's too, to refuse
+ * them.
+ */
+const COLOUR_NAMES = {
+  blue: 'B',
+  green: 'G',
+  preset: 'Preset',
+  red: 'R',
+} as const satisfies { readonly [Key in keyof typeof PresetColour.fields]: string };
+
+/**
+ * `FPerihelionColor`, a colour by its own channels or by the preset it follows. One that gives both is not written, as
+ * the stage refuses it.
+ */
+export const WireColour = Schema.Union([ChannelsColour.pipe(Schema.encodeKeys(COLOUR_NAMES)), PresetColour.pipe(Schema.encodeKeys(COLOUR_NAMES))], {
+  mode: 'oneOf',
+});
+
+/**
+ * `FPerihelionColorPreset`, a colour under a name.
+ */
+export const WireColourPreset = ColourPreset.mapFields(
+  Struct.evolve({
+    color: Function.constant(WireLightColour),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    color: 'Color',
+    name: 'Name',
+  }),
+);
+
+/**
+ * `FPerihelionColorPresets`, the command of `SetColorPresets`.
+ */
+export const WireColourPresets = ColourPresetsCommand.mapFields(
+  Struct.evolve({
+    presets: Function.constant(Schema.Array(WireColourPreset)),
+  }),
+).pipe(
+  Schema.encodeKeys({
+    presets: 'Presets',
+  }),
+);
+
+/**
+ * `FPerihelionColorPresetRemoval`, the command of `RemoveColorPresets`.
+ */
+export const WireColourPresetRemoval = ColourPresetRemoval.pipe(
+  Schema.encodeKeys({
+    names: 'Names',
+  }),
 );
 
 /**
@@ -62,7 +93,7 @@ export const WireLaserCue = Schema.Literals(['Sheet', 'Split', 'Off', 'Orbit']).
 /**
  * `EPerihelionChannel` by the names Remote Control reads and writes.
  */
-const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes', 'PixelLines']).transform(ProgrammerChannel.literals);
+const WireChannel = Schema.Literals(['Show', 'Fixtures', 'Trusses', 'Lasers', 'Strobes', 'PixelLines', 'Screens']).transform(ProgrammerChannel.literals);
 
 /**
  * `FPerihelionTransport`, the command of `SetTransport`.
@@ -125,11 +156,20 @@ export const WireFlashes = FlashesCommand.mapFields(
 );
 
 /**
- * `FPerihelionAnswer`, what `SetShow`, `SetFixtures`, `SetStrobes` and `SetPixelLines` answer.
+ * `EPerihelionFlashForecast` by the names Remote Control writes.
  */
-export const WireStageAnswer = StageAnswer.pipe(
+export const WireFlashForecast = Schema.Literals(['Looking', 'NoneHeldBack', 'SomeHeldBack']).transform(FlashForecast.literals);
+
+/**
+ * `FPerihelionAnswer`, what every command answers that programs lights which can flash the room.
+ */
+export const WireStageAnswer = StageAnswer.mapFields(
+  Struct.evolve({
+    flashForecast: Function.constant(WireFlashForecast),
+  }),
+).pipe(
   Schema.encodeKeys({
-    isFlickerLimited: 'bIsFlickerLimited',
+    flashForecast: 'FlashForecast',
   }),
 );
 
@@ -140,46 +180,5 @@ export const WireStageApi = StageApi.pipe(
   Schema.encodeKeys({
     version: 'Version',
     webSocketMessages: 'WebSocketMessages',
-  }),
-);
-
-/**
- * `FPerihelionStageState`, what `GetState` answers and what each push of the stage's state carries.
- */
-export const WireStageState = StageState.mapFields(
-  Struct.evolve({
-    controlSource: Function.constant(WireControlSource),
-    fixturesSource: Function.constant(WireControlSource),
-    lasersSource: Function.constant(WireControlSource),
-    pixelLinesSource: Function.constant(WireControlSource),
-    showSource: Function.constant(WireControlSource),
-    strobesSource: Function.constant(WireControlSource),
-    trussesSource: Function.constant(WireControlSource),
-    view: Function.constant(UnrealView),
-  }),
-).pipe(
-  Schema.encodeKeys({
-    act: 'Act',
-    areFlashesSoftened: 'bAreFlashesSoftened',
-    beat: 'Beat',
-    controlSource: 'ControlSource',
-    fixturesSource: 'FixturesSource',
-    flashesHeldBack: 'FlashesHeldBack',
-    isFlashWarningGiven: 'bIsFlashWarningGiven',
-    isPlaying: 'bIsPlaying',
-    lasersSource: 'LasersSource',
-    mostFlashesASecond: 'MostFlashesASecond',
-    mostFlashesInFiveSeconds: 'MostFlashesInFiveSeconds',
-    pitch: 'Pitch',
-    pixelLinesSource: 'PixelLinesSource',
-    rate: 'Rate',
-    seconds: 'Seconds',
-    showSource: 'ShowSource',
-    strobesSource: 'StrobesSource',
-    tempo: 'Tempo',
-    trussesSource: 'TrussesSource',
-    view: 'View',
-    yaw: 'Yaw',
-    zoom: 'Zoom',
   }),
 );

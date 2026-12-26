@@ -1,0 +1,61 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * What a face shows where it reaches past the frame of a use's picture. The C++ compiles this same text for the stage's
+ * own estimate of the picture's light and for the Specs.
+ */
+
+/**
+ * The point of picture space a face shows at a place of its own, across and up from its centre, each -1 to 1 on the
+ * face and beyond it in the gutter, however far that is past the picture's frame.
+ */
+float2 StageFacePlace(FStageFaceMap Map, float2 Within)
+{
+	return Map.Centre + Within.x * Map.Right + Within.y * Map.Up;
+}
+
+/**
+ * Where along one way of the picture a place lies once the picture stands over and over beside itself, its edges as far
+ * from its centre as given; every second one is mirrored where it should be.
+ */
+float StageRepeated(float Along, float Edge, bool bShouldMirror)
+{
+	const float Turn = floor(0.5 * Along / Edge + 0.5);
+	const float Inside = Along - 2.0 * Turn * Edge;
+	const bool bIsSecond = frac(0.5 * Turn) > 0.25;
+	return bShouldMirror && bIsSecond ? -Inside : Inside;
+}
+
+/**
+ * The point of the picture that is drawn at a point of picture space.
+ */
+float2 StageFramedPlace(FStageFaceMap Map, float2 Place)
+{
+	if (Map.Outside == StageOutsideRepeats || Map.Outside == StageOutsideMirrors)
+	{
+		const bool bShouldMirror = Map.Outside == StageOutsideMirrors;
+		return float2(StageRepeated(Place.x, Map.Aspect, bShouldMirror), StageRepeated(Place.y, 1.0, bShouldMirror));
+	}
+
+	return Place;
+}
+
+/**
+ * How much of the picture shows at a point of picture space, 0 to 1: none past the frame of one that stands in black,
+ * its edge a texel wide.
+ */
+float StageFramedShare(FStageFaceMap Map, float2 Place)
+{
+	if (Map.Outside != StageOutsideIsBlack)
+	{
+		return 1.0;
+	}
+
+	const float Across = saturate((Map.Aspect - abs(Place.x)) / Map.Footprint + 0.5);
+	const float Up = saturate((1.0 - abs(Place.y)) / Map.Footprint + 0.5);
+	return Across * Up;
+}

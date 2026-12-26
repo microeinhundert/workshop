@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionColor.h"
 #include "PerihelionStrobeMode.h"
 
 #include "PerihelionStrobeParameters.generated.h"
@@ -31,10 +32,10 @@ struct PERIHELION_API FPerihelionStrobeParameters
 	TOptional<double> Plates;
 
 	/**
-	 * The plates' colour, linear, each channel 0 to 1. The bar is white.
+	 * The plates' colour. The bar is white.
 	 */
 	UPROPERTY()
-	TOptional<FLinearColor> Color;
+	TOptional<FPerihelionColor> Color;
 
 	/**
 	 * Which of the bar's twelve segments are lit, a bit each, 0 to 4095, the lowest bit its house left end's.

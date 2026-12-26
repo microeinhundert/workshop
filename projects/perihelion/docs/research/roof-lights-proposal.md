@@ -160,7 +160,7 @@ What the stage has measured, all on the M2 Max:
 
 - **The picture runs on over the roof.** The LED canvas is defined over its whole plane, so a line can read it anywhere. A tube's place (x, z) reads the canvas at (x / 2, 10.4 + 7.6 s), s from 0 at the stage's end to 1 at the back: the wall's middle and upper half laid over the hall from the stage to the back, twice its size across, so the outer lines carry the outer wings' part.
 - **What comes through:** the rings' pulse as bands that run back, the diagonals as runners, the wipe as lines that light one pair after another, the corona's drift as slow cloud. Its filaments and the wave are too fine or too narrow for eight lines.
-- **What fits now:** `StageLedContentWithin` read by the tubes' material at the footprint of a pixel, as a source beside the runner and the wave. When #2564 brings its content system, the roof is one more surface of its mapping, with this rule as its place on the canvas, and nothing of the tubes changes.
+- **What fits now:** the wall's part of the screens' texture (`StageScreenAtlas.ush`), read by the tubes' material at the footprint of a pixel, as a source beside the runner and the wave. Only the wall's own picture is there to read, so the lines carry that and not the outer wings' part.
 
 ## What the API needs
 

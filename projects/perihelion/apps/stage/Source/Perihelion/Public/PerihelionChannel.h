@@ -40,4 +40,9 @@ enum class EPerihelionChannel : uint8
 	 * The pixel lines under the roof (`SetPixelLines`).
 	 */
 	PixelLines UMETA(DisplayName = "PixelLines"),
+
+	/**
+	 * What the LED panels show (`SetScreens`). The show's own looks, graphics and levels of the screens are the show's.
+	 */
+	Screens UMETA(DisplayName = "Screens"),
 };

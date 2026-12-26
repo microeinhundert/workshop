@@ -105,10 +105,12 @@ CheckOptions:
   # The names of projects/perihelion/CONVENTIONS.md#naming and Epic's coding standard: PascalCase for every name, `F`
   # before a struct and `E` before an enum, a boolean starting with `b`, macros in SCREAMING_SNAKE_CASE. A class starts
   # with `F` too, or with the prefix its base class or its form gives it (`A` for an actor, `U` for any other object,
-  # `I` for an interface, `S` for a Slate widget, `T` for a template), which this check takes without reading that base.
+  # `I` for an interface, `S` for a Slate widget, `T` for a template), which this check takes without reading that base,
+  # and a struct that is a template with `T`.
   readability-identifier-naming.DefaultCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
   readability-identifier-naming.StructPrefix: F
+  readability-identifier-naming.StructIgnoredRegexp: '^T[A-Z][a-zA-Z0-9]*$'
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.ClassPrefix: F
   readability-identifier-naming.ClassIgnoredRegexp: '^[AUIST][A-Z][a-zA-Z0-9]*$'

@@ -4,6 +4,8 @@
 #include "CoreMinimal.h"
 
 #include "Backdrop.h"
+#include "PanelsLight.h"
+#include "ScreenUse.h"
 #include "Views.h"
 
 /**
@@ -165,6 +167,11 @@ namespace Perihelion
 		 * The act (32 beats), 0 to 5.
 		 */
 		int32 Act = 0;
+
+		/**
+		 * Whether the clocks stand the same.
+		 */
+		bool operator==(const FShowClock& Other) const = default;
 	};
 
 	/**
@@ -432,6 +439,21 @@ namespace Perihelion
 		 * `WallLevelIndoors`.
 		 */
 		double WallLevel = WallLevelIndoors;
+
+		/**
+		 * The colour of the picture's highlights, linear: the palette's key, unless the screens are given their own.
+		 */
+		FLinearColor Primary = FLinearColor::Black;
+
+		/**
+		 * The colour of the picture's depths, linear: the palette's accent, unless the screens are given their own.
+		 */
+		FLinearColor Secondary = FLinearColor::Black;
+
+		/**
+		 * Whether the screens stand the same.
+		 */
+		bool operator==(const FScreenState& Other) const = default;
 	};
 
 	/**
@@ -1363,9 +1385,40 @@ namespace Perihelion
 	struct FShowFrame
 	{
 		/**
+		 * The clock the LED faces' pictures are drawn at: the show's, unless they are held.
+		 */
+		const FShowClock& PictureClock() const
+		{
+			return HeldPictureClock ? *HeldPictureClock : Show.Clock;
+		}
+
+		/**
 		 * The show's state beside the rig.
 		 */
 		FShowState Show;
+
+		/**
+		 * What the programmer has on the LED panels over the show's own picture, each over the ones before it.
+		 */
+		TArray<FScreenUse> ScreenUses;
+
+		/**
+		 * The light of what the LED faces show, before the walls' master level.
+		 */
+		FPanelsLight Picture;
+
+		/**
+		 * How much of its light each group of LED panels shows of what the walls' master level leaves, 0 to 1, in the
+		 * order of `FPanelsLight`: under 1 where the limit on flicker holds one group and not another. No command sets
+		 * it, and `Picture` has it already.
+		 */
+		TStaticArray<double, PanelGroupCount> PanelsPassed = TStaticArray<double, PanelGroupCount>(InPlace, 1.0);
+
+		/**
+		 * The clock the LED faces' pictures stand at where the limit on flicker holds them as the desk's last step had
+		 * them (`FRoomLights::Show`); none where they run with the show.
+		 */
+		TOptional<FShowClock> HeldPictureClock;
 
 		/**
 		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show while it plays and

@@ -1,0 +1,293 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of line work: lines, chevrons, rings, frames, one bold polygon and a grid of wires. The C++, which
+ * reads this text too, knows no virtual folders and includes the layer itself.
+ */
+
+/**
+ * The least half of a line's thickness, in picture space: 15 cm of the wall across the whole line, seven of its lamps.
+ */
+static const float StageLeastHalfWidth = 0.0075;
+
+/**
+ * How far the layer's noise bends a line at a place, as a share of the lines' spacing.
+ */
+float StageRagged(float2 Place, FStageLayer Layer)
+{
+	if (Layer.Distortion <= 0.0)
+	{
+		return 0.0;
+	}
+
+	return Layer.Distortion * (StageFractalNoise(3.0 * Place, Layer.Detail, Layer.Seed) - 0.5);
+}
+
+/**
+ * The light of one form among many, by its number: nothing for the share `Density` leaves empty, and its own level,
+ * from a third to full, for each of the others.
+ */
+float StageAccent(int Form, FStageLayer Layer)
+{
+	const float Filled = step(StageChance(Form, 1, Layer.Seed), Layer.Density);
+	return Filled * lerp(0.35, 1.0, StageChance(Form, 0, Layer.Seed));
+}
+
+/**
+ * Lines: upright lines that run out to both sides, each at its own level with a swell of light climbing it, drawing a
+ * fading trail behind. `First` is where they start from, the frame's left edge at 0 to its centre at 1, and `Second`
+ * how long and strong the trail is, none at 0 to all the way back to the next line at 1.
+ */
+FStageInk StageLines(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Out = abs(Point.Place.x + Point.Aspect * (1.0 - Layer.First));
+	const float Spacing = Point.Aspect / float(Layer.Count);
+	const float Along = Out / Spacing + StageRagged(Point.Place, Layer) - Layer.Cycle;
+	const float HalfWidth = max(0.5 * Spacing * Layer.Width, StageLeastHalfWidth);
+	float Core = 0.0;
+	float Trail = 0.0;
+
+	for (int Side = 0; Side < 2; ++Side)
+	{
+		const float Line = floor(Along) + float(Side);
+		const int Form = int(Line) - Layer.Turn;
+		const float Swell = 0.62 + 0.38 * cos(StageFullTurn * (0.3 * Point.Place.y - Layer.Cycle + StageChance(Form, 2, Layer.Seed)));
+		const float Level = StageAccent(Form, Layer) * Swell;
+		const float Behind = saturate(Line - Along);
+		Core += Level * StageStroke((Along - Line) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+		Trail += float(Side) * Level * 0.5 * Layer.Second * pow(1.0 - Behind, lerp(9.0, 1.6, Layer.Second));
+	}
+
+	const float Born = smoothstep(0.0, 0.5 * Spacing, Out);
+	return StageInkOf(min(Core + Trail, 2.0) * Born, saturate(0.08 + 0.3 * Trail + 0.95 * Core));
+}
+
+/**
+ * Chevrons: arrowheads that march up the picture one behind the other, each with a hot leading edge and a body that
+ * fades out behind it. `Width` is how much of the way to the next one the body fills, and `First` how steeply the arms
+ * sweep back, 15 degrees at 0 to 60 at 1.
+ */
+FStageInk StageChevrons(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Slope = lerp(0.27, 1.73, Layer.First);
+	const float Lean = 1.0 / sqrt(1.0 + Slope * Slope);
+	const float Spacing = 2.0 / float(Layer.Count);
+	const float Along = (Point.Place.y + Slope * abs(Point.Place.x)) / Spacing + StageRagged(Point.Place, Layer) - Layer.Cycle;
+	const float Lip = max(0.05 * Spacing * Lean, StageLeastHalfWidth);
+	float Core = 0.0;
+	float Body = 0.0;
+
+	for (int Side = 0; Side < 2; ++Side)
+	{
+		const float Line = floor(Along) + float(Side);
+		const float Level = StageAccent(int(Line) - Layer.Turn, Layer);
+		const float Ahead = (Along - Line) * Spacing * Lean;
+		const float Behind = saturate((Line - Along) / max(Layer.Width, 0.02));
+		Core += Level * StageStroke(Ahead + Lip, Lip, Layer.Softness, Layer.Glow, Point.Footprint);
+		Body += float(Side) * Level * 1.1 * StageFill(Ahead, Lip * Layer.Softness, Point.Footprint) * (1.0 - Behind) * (1.0 - Behind);
+	}
+
+	const float Reach = abs(Point.Place.x) / Point.Aspect;
+	const float Fall = lerp(1.0, 0.45, saturate(Reach)) * (0.72 + 0.28 * cos(StageFullTurn * (2.0 * Reach - Layer.Cycle)));
+	return StageInkOf(min(Core + Body, 2.0) * Fall, saturate((0.8 * Core + 0.8 * Body) * (0.4 + 0.7 * Fall)));
+}
+
+/**
+ * How far from the centre rings are at their full light at the soonest, in picture space.
+ */
+static const float StageRingsBorn = 0.95;
+
+/**
+ * Rings: concentric rings that pulse out from the centre, thinning and dimming as they grow, their rims a little
+ * ragged and a light running round each. They come up out of the dark over the picture's inner part. `First` is how
+ * fast they dim on their way out, 0 to 1.
+ */
+FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Radius = length(Point.Place);
+	const float Spacing = Point.Aspect / float(Layer.Count);
+	const float Along = Radius / Spacing + StageRagged(Point.Place, Layer) - Layer.Cycle;
+	const float Travelled = saturate(Radius / Point.Aspect);
+	const float Around = atan2(Point.Place.y, Point.Place.x);
+	const float Born = smoothstep(0.25 * Spacing, max(1.1 * Spacing, StageRingsBorn), Radius);
+	const float HalfWidth = max(0.5 * Spacing * Layer.Width * lerp(1.0, 0.45, Travelled) * lerp(0.4, 1.0, Born), StageLeastHalfWidth);
+	float Light = 0.0;
+
+	for (int Side = 0; Side < 2; ++Side)
+	{
+		const float Ring = floor(Along) + float(Side);
+		const int Form = int(Ring) - Layer.Turn;
+		const float Swell = 0.75 + 0.25 * cos(Around + StageFullTurn * (StageChance(Form, 2, Layer.Seed) - Layer.Cycle));
+		Light += Swell * lerp(0.4, 1.1, StageChance(Form, 0, Layer.Seed)) * StageStroke((Along - Ring) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+	}
+
+	const float Dimmed = pow(1.0 - Travelled, 3.0 * Layer.First) * Born;
+	return StageInkOf(min(Light, 2.0) * Dimmed, (1.0 - Travelled) * saturate(0.3 + 1.1 * Light) * Born);
+}
+
+/**
+ * The size of the smallest frame of the frames, its half height in picture space: it is still dark there.
+ */
+static const float StageLeastFrame = 0.05;
+
+/**
+ * The most a frame's half width grows to at a `Width` of 1, in picture space: a frame that crosses a narrow screen
+ * still reads there as a line.
+ */
+static const float StageMostFrameWidth = 0.3;
+
+/**
+ * Frames: portals that grow past the viewer from a dark vanishing point, each at its own level with a light running
+ * round it. `First` is their shape, square at 0 to three and a half times as wide as high at 1, and `Second` how far
+ * each has turned against the one behind it, not at all at 0 to some 20 degrees for every doubling in size at 1.
+ */
+FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Shape = lerp(1.0, 3.5, Layer.First);
+	const float Twist = 0.5 * Layer.Second / sqrt(Shape);
+	const float Growth = log(1.3 * Point.Aspect / StageLeastFrame) / float(Layer.Count);
+	const float Ragged = StageRagged(Point.Place, Layer);
+	float Along = log(max(length(Point.Place), 1e-4) / StageLeastFrame) / Growth;
+
+	// Which frame a point lies by follows from how far the frame has turned, which follows from which one it is: three
+	// rounds settle it.
+	for (int Round = 0; Round < 3; ++Round)
+	{
+		const float2 Upright = StageTurned(Point.Place, Twist * (Along * Growth + log(StageLeastFrame)));
+		Along = log(max(max(abs(Upright.x) / Shape, abs(Upright.y)), 1e-4) / StageLeastFrame) / Growth;
+	}
+
+	const float First = floor(Along - Layer.Cycle);
+	float Light = 0.0;
+	float Heat = 0.0;
+
+	for (int Side = 0; Side < 2; ++Side)
+	{
+		const float Frame = First + float(Side);
+		const float Grown = (Frame + Layer.Cycle) * Growth + log(StageLeastFrame);
+		const float Size = exp(min(Grown, 4.0));
+		const int Form = int(Frame) - Layer.Turn;
+		const float2 Upright = StageTurned(Point.Place, Twist * Grown);
+		const float Outside = max(abs(Upright.x) - Shape * Size, abs(Upright.y) - Size) + Ragged * Size * Growth;
+		const float HalfWidth = clamp(0.5 * Size * Growth * Layer.Width, StageLeastHalfWidth, max(StageMostFrameWidth * Layer.Width, StageLeastHalfWidth));
+		// Lights climb both sides at once, so the two halves of a frame are alike.
+		const float Run = cos(2.0 * atan2(Upright.y, abs(Upright.x) / Shape) - StageFullTurn * (Layer.Cycle + StageChance(Form, 3, Layer.Seed)));
+		const float Near = smoothstep(1.0, 7.0, Grown + 5.0);
+		const float Line = StageAccent(Form, Layer) * (0.6 + 0.4 * Run) * Near * StageStroke(Outside, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+		Light += 1.25 * Line;
+		Heat = max(Heat, saturate(1.6 * Line) * (0.55 + 0.45 * Run));
+	}
+
+	return StageInkOf(min(Light, 2.0) * smoothstep(0.0, 1.0, Along), Heat);
+}
+
+/**
+ * How far a point lies outside a star of a number of tips, in picture space: a regular polygon where its notches lie on
+ * the straight line between two tips, `Notch` 1, and the sharper a star the lower that is.
+ */
+float StageStarDistance(float2 Place, float Tips, float Notch, float Size)
+{
+	const float Sector = StageFullTurn / Tips;
+	const float Turned = atan2(Place.x, Place.y) / Sector;
+	const float Aside = abs(Turned - floor(Turned + 0.5)) * Sector;
+	const float Radius = length(Place);
+	const float2 Folded = float2(Radius * sin(Aside), Radius * cos(Aside));
+	const float Inner = Size * cos(0.5 * Sector) * Notch;
+	const float2 Edge = float2(Inner * sin(0.5 * Sector), Inner * cos(0.5 * Sector) - Size);
+	return dot(Folded - float2(0.0, Size), float2(-Edge.y, Edge.x)) / length(Edge);
+}
+
+/**
+ * Polygon: one bold outline alone on black that opens on the beat and settles, a light running round it, and throws an
+ * echo of itself outwards. `Count` is how many outlines there are, up to six, each further inside and dimmer; `First`
+ * is how many tips it has, 3 at 0 to 8 at 1, and `Second` how sharp a star it is, a straight-sided polygon at 0.
+ */
+FStageInk StagePolygon(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Tips = floor(3.5 + 5.0 * Layer.First);
+	const float Notch = lerp(1.0, 0.45, Layer.Second);
+	const float Kick = smoothstep(0.0, 0.1, Layer.Cycle) * pow(1.0 - Layer.Cycle, 2.0);
+	const float Size = 0.52 + 0.1 * Kick;
+	const float Ragged = 0.2 * StageRagged(Point.Place, Layer);
+	const float HalfWidth = max(0.12 * Layer.Width, StageLeastHalfWidth);
+	const float Angle = atan2(Point.Place.y, Point.Place.x);
+	const float Run = 0.5 + 0.5 * cos(Angle + StageFullTurn * Layer.Cycle);
+	const int Outlines = int(min(float(Layer.Count), 6.0));
+	float Light = 0.0;
+
+	for (int Outline = 0; Outline < Outlines; ++Outline)
+	{
+		const float Inward = float(Outline);
+		const float Distance = StageStarDistance(Point.Place, Tips, Notch, Size * pow(0.74, Inward)) + Ragged;
+		const float Level = pow(0.55, Inward) * (0.55 + 0.45 * cos(Angle + StageFullTurn * (Layer.Cycle - 0.12 * Inward)));
+		Light += (0.25 + Level) * pow(0.8, Inward) * StageStroke(Distance, HalfWidth * pow(0.7, Inward), Layer.Softness, Layer.Glow, Point.Footprint);
+	}
+
+	const float Within = max(-StageStarDistance(Point.Place, Tips, Notch, Size) - Ragged, 0.0);
+	const float Echo = StageStarDistance(Point.Place, Tips, Notch, Size * (1.0 + 1.1 * Layer.Cycle)) + Ragged;
+	const float Thrown = 0.8 * Kick * StageStroke(Echo, HalfWidth, 1.0, Layer.Glow, Point.Footprint);
+	const float Body = 0.16 * Layer.Glow * step(1e-6, Within) * exp(-9.0 * Within) * (0.4 + 0.6 * Run);
+	return StageInkOf(min(Light + Thrown + Body, 2.0), saturate(0.85 * Light * (0.45 + 0.55 * Run) + 0.4 * Thrown));
+}
+
+/**
+ * How many of the grid's cells lie from the head of one of a wire's runs to the next.
+ */
+static const float StageWirePeriod = 12.0;
+
+/**
+ * The light of a wire at a place along it, counted in cells: runs that travel along it one after another, their heads
+ * bright, and of which `Density` leaves some dark. `Lengthwise` is 1 for an upright wire.
+ */
+float StageWireRun(float Along, int Wire, int Lengthwise, FStageLayer Layer)
+{
+	const int Seed = Layer.Seed + 7 * Lengthwise;
+	const float Way = StageChance(Wire, 5, Seed) < 0.5 ? -1.0 : 1.0;
+	const float Moved = Way * Along / StageWirePeriod + StageChance(Wire, 6, Seed) - Layer.Cycle;
+	const float Head = floor(Moved) + 1.0;
+	const int Run = int(Head) - Layer.Turn;
+	const float Behind = (Head - Moved) * StageWirePeriod;
+	const float Reach = lerp(1.0, 7.5, Layer.First) * lerp(0.6, 1.5, StageChance(Wire, Run, Seed + 1));
+	const float Lit = step(StageChance(Wire, Run, Seed), Layer.Density);
+	const float Tail = pow(saturate(1.0 - Behind / Reach), 1.7);
+	return Lit * Tail * smoothstep(0.0, 0.12, Behind) * lerp(0.45, 1.0, StageChance(Wire, Run, Seed + 2));
+}
+
+/**
+ * Wires: a square grid that lies in the dark until runs of light travel along its wires, flaring where they pass a
+ * crossing. `Count` is how many wires the picture is high, `Density` the share of the runs that are lit, and `First`
+ * how long a run is, about one cell at 0 to seven at 1.
+ */
+FStageInk StageWires(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Spacing = 2.0 / float(Layer.Count);
+	const float Bend = StageRagged(Point.Place, Layer);
+	const float Across = Point.Place.x / Spacing + Bend;
+	const float Up = Point.Place.y / Spacing + Bend + 0.5;
+	const float HalfWidth = max(0.5 * Spacing * Layer.Width, StageLeastHalfWidth);
+	const float Rest = 0.045 * max(0.0, 0.3 + 0.7 * cos(StageFullTurn * (0.22 * Point.Place.x + 0.13 * Point.Place.y - Layer.Cycle)));
+	float Light = 0.0;
+	float Heat = 0.0;
+
+	for (int Side = 0; Side < 2; ++Side)
+	{
+		const float Column = floor(Across) + float(Side);
+		const float Row = floor(Up) + float(Side);
+		const float Upright = StageWireRun(Up, int(Column), 1, Layer);
+		const float Level = StageWireRun(Across, int(Row), 0, Layer);
+		const float Pole = (Rest + Upright) * StageStroke((Across - Column) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+		const float Rail = (Rest + Level) * StageStroke((Up - Row) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
+		Light += Pole + Rail;
+		Heat += Pole * Upright + Rail * Level;
+	}
+
+	const float2 Crossing = float2(Across - floor(Across + 0.5), Up - floor(Up + 0.5));
+	const float Passing = max(StageWireRun(Up, int(floor(Across + 0.5)), 1, Layer), StageWireRun(Across, int(floor(Up + 0.5)), 0, Layer));
+	const float Node = Passing * StageStroke(length(Crossing) * Spacing, min(2.2 * HalfWidth, 0.45 * Spacing), 0.8, Layer.Glow, Point.Footprint);
+	return StageInkOf(min(Light + 0.7 * Node, 2.0), saturate(0.1 + 0.95 * Heat / max(Light, 1e-4) + 0.3 * Node));
+}

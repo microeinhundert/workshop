@@ -46,11 +46,19 @@ export const groupsOf = (text: string, pattern: RegExp): readonly Dictionary<str
  * The text between the bracket at `open` and the one that closes it, none where it is not closed.
  */
 export const bracketedAt = (text: string, open: number) => {
+  const brackets = pipe(text, String.slice(open), String.matchAll(/[()[\]{}]/gu), Array.fromIterable);
+
+  const depths = Array.scan(brackets, 0, (depth, [bracket]) => {
+    return depthAfter(depth, bracket);
+  });
+
   return pipe(
-    depthsOf(String.slice(text, open)),
-    Array.drop(1),
-    Array.findFirstIndex((depth) => {
+    Array.zip(brackets, Array.drop(depths, 1)),
+    Array.findFirst(([, depth]) => {
       return depth === 0;
+    }),
+    Option.flatMap(([{ index }]) => {
+      return Option.fromUndefinedOr(index);
     }),
     Option.map((close) => {
       return String.slice(text, open + 1, open + close);

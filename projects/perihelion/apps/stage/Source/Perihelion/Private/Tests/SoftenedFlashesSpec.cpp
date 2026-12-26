@@ -95,10 +95,10 @@ static FPerihelionFixtures AllHeads(const double Dimmer, const EPerihelionShutte
 	{
 		FPerihelionFixture& Head = Command.Fixtures.AddDefaulted_GetRef();
 		Head.Id = Id;
-		Head.Parameters.Dimmer = Dimmer;
-		Head.Parameters.Shutter = 1.0;
+		Head.Parameters.Dimmer = FPerihelionNumbers::Hard(Dimmer);
+		Head.Parameters.Shutter = FPerihelionNumbers::Hard(1.0);
 		Head.Parameters.ShutterMode = Mode;
-		Head.Parameters.StrobeRate = Rate;
+		Head.Parameters.StrobeRate = FPerihelionNumbers::Hard(Rate);
 	}
 
 	return Command;
@@ -140,7 +140,7 @@ static double LightOf(const Perihelion::FFixtureState& Head)
  */
 static double LightAt(const Perihelion::FShowFrame& Shown, const int32 Place)
 {
-	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Place - Perihelion::FixtureCount, Shown.Show);
+	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown, Place - Perihelion::FixtureCount);
 }
 
 /**
@@ -177,7 +177,7 @@ static double RoomOf(const Perihelion::FShowFrame& Shown)
 
 	for (int32 Line = 0; Line < Perihelion::PixelLineCount; ++Line)
 	{
-		Light += Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Line, Shown.Show);
+		Light += Perihelion::PixelLines::ShareOf(Shown, Line);
 	}
 
 	return Light;
@@ -317,7 +317,7 @@ void FSoftenedFlashesSpec::Define()
 			const double Soft = LargestRise(true);
 
 			TestTrue(FString::Printf(TEXT("%.3f with the flashes"), Flashing), Flashing >= 0.85);
-			TestTrue(FString::Printf(TEXT("%.3f with them softened"), Soft), Soft < FFlickerLimit::Swing);
+			TestTrue(FString::Printf(TEXT("%.3f with them softened"), Soft), Soft < FFlashCount::Swing);
 		});
 
 		It(TEXT("plays everything else as the show that flashes does, and every head but the struck ones at the same light"), [this]() {
@@ -393,7 +393,7 @@ void FSoftenedFlashesSpec::Define()
 				FDesk Desk;
 				Desk.SetFlashes(Softened());
 				Desk.SetTransport(At(QuietSeconds, false));
-				TestFalse(TEXT("The limit leaves nothing out"), Desk.SetStrobes(Strobing(Mode, Rate)));
+				TestTrue(TEXT("The limit leaves nothing out"), Desk.SetStrobes(Strobing(Mode, Rate)) == EPerihelionFlashForecast::NoneHeldBack);
 				const double Most = MostOver(Desk, 5.0, BrightestStrobe);
 				TestTrue(FString::Printf(TEXT("Mode %d: %.4f of full at most"), static_cast<int32>(Mode), Most), Most <= MostLight + Close && Most >= 0.8 * MostLight);
 				TestEqual(TEXT("Nothing left out"), Desk.State().FlashesHeldBack, 0);
@@ -419,7 +419,7 @@ void FSoftenedFlashesSpec::Define()
 				FDesk Desk;
 				Desk.SetFlashes(Softened());
 				Desk.SetTransport(At(QuietSeconds, false));
-				TestFalse(TEXT("The limit leaves nothing out"), Desk.SetFixtures(AllHeads(1.0, Mode, 20.0)));
+				TestTrue(TEXT("The limit leaves nothing out"), Desk.SetFixtures(AllHeads(1.0, Mode, 20.0)) == EPerihelionFlashForecast::NoneHeldBack);
 				MostOver(Desk, 3.0, BrightestHead);
 				const double Most = MostOver(Desk, 2.0, BrightestHead);
 				TestEqual(FString::Printf(TEXT("Mode %d"), static_cast<int32>(Mode)), Most, MostLight, Close);

@@ -4,6 +4,7 @@ import {
   type CueFocus,
   FIXTURE_GROUP_SIZES,
   type FixtureGroup,
+  type FlashForecast,
   type LaserBank,
   type LaserCue,
   type LaserPattern,
@@ -16,7 +17,10 @@ import {
   type StrobeMode,
 } from '@microeinhundert/perihelion-remote-control';
 import type { StageWord } from '@microeinhundert/perihelion-remote-control/stage-reference';
-import { Array, Option } from 'effect';
+import { Array, Function, Option } from 'effect';
+
+import { generatorTables } from '#src/shared/model/reference/generator-meanings.ts';
+import { SCREEN_MEANINGS, SCREEN_TITLES } from '#src/shared/model/reference/screen-meanings.ts';
 
 /**
  * Where a person watches the Stage from, by the View. This table and the ones below hold what each value of a set of
@@ -152,12 +156,21 @@ const PIXEL_LINE_SOURCES = LookupTable.make<typeof PixelLineSource.Type, string>
 });
 
 /**
+ * What the stage expects of the limit on flicker.
+ */
+const FLASH_FORECASTS = LookupTable.make<FlashForecast, string>({
+  looking: 'The Stage does not know yet. The state tells what it finds.',
+  'none-held-back': 'Every flash plays.',
+  'some-held-back': 'Some flashes will be left out.',
+});
+
+/**
  * What a word means by a set of meanings, none for a word that is not of the set.
  */
 type MeaningOf = (word: string) => Option.Option<string>;
 
 /**
- * The set of meanings of every set of words but the groups, which have a table of their own.
+ * The set of meanings of every set of words but the groups and the generators, which have tables of their own.
  */
 const MEANINGS: readonly MeaningOf[] = [
   VIEWS.lookup,
@@ -171,6 +184,8 @@ const MEANINGS: readonly MeaningOf[] = [
   LASER_BANKS.lookup,
   STROBE_MODES.lookup,
   PIXEL_LINE_SOURCES.lookup,
+  FLASH_FORECASTS.lookup,
+  ...SCREEN_MEANINGS,
 ];
 
 /**
@@ -234,7 +249,26 @@ const groupsTable = (words: readonly StageWord[]) => {
  * The table of the values a field's words may be, none for words that say all there is to say.
  */
 export const valuesTable = (words: readonly StageWord[]): Option.Option<string> => {
-  return Option.orElse(groupsTable(words), () => {
-    return meaningsTable(words);
+  return Option.firstSomeOf(
+    Array.map([groupsTable, generatorTables, meaningsTable], (tableOf) => {
+      return tableOf(words);
+    }),
+  );
+};
+
+/**
+ * What the table of a field's words is named after: the field, or its place where a page has two fields of the name
+ * with words of their own.
+ */
+export const valuesTitle = (words: readonly StageWord[], wireName: string) => {
+  const titled = Array.findFirst(SCREEN_TITLES, ({ meaningOf }) => {
+    return Option.isSome(meaningRows(words, meaningOf));
+  });
+
+  return Option.match(titled, {
+    onNone: Function.constant(wireName),
+    onSome: ({ title }) => {
+      return title;
+    },
   });
 };

@@ -6,12 +6,17 @@
 
 #include "PerihelionAnswer.h"
 #include "PerihelionApi.h"
+#include "PerihelionColorPresetRemoval.h"
+#include "PerihelionColorPresets.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionFlashes.h"
 #include "PerihelionLasers.h"
 #include "PerihelionNextAct.h"
 #include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
+#include "PerihelionScreenPresetRemoval.h"
+#include "PerihelionScreenPresets.h"
+#include "PerihelionScreens.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStageState.h"
 #include "PerihelionStrobes.h"
@@ -27,12 +32,15 @@
 class ACineCameraActor;
 class UMaterialParameterCollection;
 class UPerihelionLightReach;
+class UPerihelionScreenCanvas;
 class UPerihelionStagePart;
 
 namespace Perihelion
 {
+	class FColorPresets;
 	class FDesk;
 	class FFlashWarningHost;
+	class FScreenPresets;
 	class FStateSubscriptions;
 	struct FLaunchSwitches;
 }
@@ -56,7 +64,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 7;
+	static constexpr int32 ApiVersion = 8;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -66,6 +74,21 @@ public:
 	 * from then on.
 	 */
 	void ShowAgain();
+
+	/**
+	 * The colour presets the desk holds, by which the guard knows the names a colour may follow.
+	 */
+	const Perihelion::FColorPresets& ColorPresets() const;
+
+	/**
+	 * The screen presets the desk holds, by which the guard knows the names a use may show.
+	 */
+	const Perihelion::FScreenPresets& ScreenPresets() const;
+
+	/**
+	 * The uses held on the LED panels, by which the guard knows what a preset stored anew would have them draw.
+	 */
+	TArray<FPerihelionScreenUse> ScreenUses() const;
 
 	/** Lets every part build itself from the Generator's assets. */
 	void OnConstruction(const FTransform& Transform) override;
@@ -128,6 +151,36 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	FPerihelionAnswer SetPixelLines(const FPerihelionPixelLines& Command);
+
+	/**
+	 * Stores colours under names, which every colour of a command may follow.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetColorPresets(const FPerihelionColorPresets& Command);
+
+	/**
+	 * Removes stored colours by their names; what followed one keeps the colour it had.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void RemoveColorPresets(const FPerihelionColorPresetRemoval& Command);
+
+	/**
+	 * Programs what the LED panels show.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetScreens(const FPerihelionScreens& Command);
+
+	/**
+	 * Stores stacks of layers under names, which every use of the screens may show.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetScreenPresets(const FPerihelionScreenPresets& Command);
+
+	/**
+	 * Removes stored stacks by their names; what showed one keeps the layers it had.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command);
 
 	/**
 	 * Sets whether the stage softens its flashes, which it keeps for its viewer's next session, and whether that viewer
@@ -194,6 +247,12 @@ private:
 	 */
 	UPROPERTY()
 	TObjectPtr<UPerihelionLightReach> LightReach;
+
+	/**
+	 * What draws the screens' content, which every part that shows it or is lit by it reads.
+	 */
+	UPROPERTY()
+	TObjectPtr<UPerihelionScreenCanvas> ScreenCanvas;
 
 	/** The cine camera the player watches through, which the stage spawns at play and owns. */
 	UPROPERTY(Transient)

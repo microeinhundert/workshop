@@ -66,4 +66,10 @@ namespace Perihelion::Score
 	 * What a strobe of the field under the roof plays in a show state (`FShowState::RoofBeat`).
 	 */
 	FStrobeState StrobeAt(const FShowState& State, int32 Strobe);
+
+	/**
+	 * `FrameFrom`'s frame but for the light of the screens (`FShowFrame::Picture`), which is black: it takes as long to
+	 * measure as the rest of the frame, and pictures laid over the show's give another.
+	 */
+	FShowFrame RigFrom(const FShowState& State);
 }

@@ -1,8 +1,8 @@
 import { Predicate, Schema } from 'effect';
 
 import { Level } from '#src/shared/model/desk-measures.ts';
-import { LightColour } from '#src/shared/model/light-colour.ts';
 import { between } from '#src/shared/model/measure-range.ts';
+import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
  * How many strobes the field under the roof holds, 0 to 55: row by row from the stage, each row from house left.
@@ -62,7 +62,7 @@ export const SparkleDensity = Schema.Finite.check(between(0, 0.05)).pipe(Schema.
  * colour, and how it flashes.
  */
 export const StrobeParameters = Schema.Struct({
-  color: LightColour.annotate({
+  color: StageColour.annotate({
     description: 'The colour of the plates. The bar is white.',
   }).pipe(Schema.optionalKey),
   density: SparkleDensity.annotate({

@@ -3,9 +3,10 @@ import { Effect, Schema } from 'effect';
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
-import { readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
-import { WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
+import { commandEncoder, readAnswer, sendCommand, type StageConnection } from '#src/shared/api/stage-calls.ts';
+import { WireColourPresetRemoval, WireColourPresets, WireNextAct, WireRelease, WireStageAnswer } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
+import type { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import type { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import type { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import type { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
@@ -18,42 +19,52 @@ import type { TrussesCommand } from '#src/shared/model/trusses-command.ts';
 /**
  * Writes a `Release` command as the stage actor takes it.
  */
-const encodeRelease = Schema.encodeEffect(WireRelease);
+const encodeRelease = commandEncoder(WireRelease);
 
 /**
  * Writes a `NextAct` command as the stage actor takes it.
  */
-const encodeNextAct = Schema.encodeEffect(WireNextAct);
+const encodeNextAct = commandEncoder(WireNextAct);
 
 /**
  * Writes a `SetShow` command as the stage actor takes it.
  */
-const encodeShow = Schema.encodeEffect(WireShow);
+const encodeShow = commandEncoder(WireShow);
 
 /**
  * Writes a `SetFixtures` command as the stage actor takes it.
  */
-const encodeFixtures = Schema.encodeEffect(WireFixtures);
+const encodeFixtures = commandEncoder(WireFixtures);
 
 /**
  * Writes a `SetTrusses` command as the stage actor takes it.
  */
-const encodeTrusses = Schema.encodeEffect(WireTrusses);
+const encodeTrusses = commandEncoder(WireTrusses);
 
 /**
  * Writes a `SetLasers` command as the stage actor takes it.
  */
-const encodeLasers = Schema.encodeEffect(WireLasers);
+const encodeLasers = commandEncoder(WireLasers);
 
 /**
  * Writes a `SetStrobes` command as the stage actor takes it.
  */
-const encodeStrobes = Schema.encodeEffect(WireStrobes);
+const encodeStrobes = commandEncoder(WireStrobes);
 
 /**
  * Writes a `SetPixelLines` command as the stage actor takes it.
  */
-const encodePixelLines = Schema.encodeEffect(WirePixelLines);
+const encodePixelLines = commandEncoder(WirePixelLines);
+
+/**
+ * Writes a `SetColorPresets` command as the stage actor takes it.
+ */
+const encodeColourPresets = commandEncoder(WireColourPresets);
+
+/**
+ * Writes a `RemoveColorPresets` command as the stage actor takes it.
+ */
+const encodeColourPresetRemoval = commandEncoder(WireColourPresetRemoval);
 
 /**
  * The answer of a command that programs lights which can flash the room.
@@ -68,7 +79,7 @@ const decodeAnswer = Schema.decodeUnknownEffect(
  * Sends a command that programs lights which can flash the room and gives what the stage answers: whether its limit on
  * flicker leaves out a flash of them.
  */
-const programLights = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
+export const programLights = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const body = yield* sendCommand(stageConnection, functionName, encoding);
   const answer = yield* readAnswer(functionName, decodeAnswer, body);
 
@@ -144,5 +155,24 @@ export const setStrobesOn = (stageConnection: StageConnection) => {
 export const setPixelLinesOn = (stageConnection: StageConnection) => {
   return Effect.fn('StageRemote.setPixelLines')(function* (command: PixelLinesCommand) {
     return yield* programLights(stageConnection, 'SetPixelLines', encodePixelLines(command));
+  });
+};
+
+/**
+ * Stores colours under names, which every colour of a command may follow (`SetColorPresets`), and gives whether the
+ * stage plays what follows them as asked.
+ */
+export const setColourPresetsOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.setColourPresets')(function* (command: ColourPresetsCommand) {
+    return yield* programLights(stageConnection, 'SetColorPresets', encodeColourPresets(command));
+  });
+};
+
+/**
+ * Removes stored colours by their names; what followed one keeps the colour it had (`RemoveColorPresets`).
+ */
+export const removeColourPresetsOn = (stageConnection: StageConnection) => {
+  return Effect.fn('StageRemote.removeColourPresets')(function* (command: ColourPresetRemoval) {
+    yield* sendCommand(stageConnection, 'RemoveColorPresets', encodeColourPresetRemoval(command));
   });
 };

@@ -3,13 +3,25 @@
 #include "Containers/StaticArray.h"
 
 #include "PerihelionChannel.h"
+#include "PerihelionColorPresetRemoval.h"
+#include "PerihelionColorPresets.h"
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionPixelLines.h"
+#include "PerihelionScreenPresetRemoval.h"
+#include "PerihelionScreenPresets.h"
+#include "PerihelionScreenUseState.h"
+#include "PerihelionScreens.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStrobes.h"
 #include "PerihelionTrusses.h"
 #include "ShowFrame.h"
+#include "Stage/ColorPresets.h"
+#include "Stage/HeldHead.h"
+#include "Stage/HeldLaser.h"
+#include "Stage/HeldScreens.h"
+#include "Stage/MeasuredPicture.h"
+#include "Stage/ScreenPresets.h"
 
 namespace Perihelion
 {
@@ -54,6 +66,58 @@ namespace Perihelion
 		void Program(const FPerihelionPixelLines& Command, double DeviceSeconds);
 
 		/**
+		 * Stores the presets a command gives, which every held colour that names one follows.
+		 */
+		void Store(const FPerihelionColorPresets& Command);
+
+		/**
+		 * Removes the presets a command names; what followed one holds the colour it had last as its own.
+		 */
+		void Remove(const FPerihelionColorPresetRemoval& Command);
+
+		/**
+		 * The colour presets.
+		 */
+		const FColorPresets& ColorPresets() const;
+
+		/**
+		 * Holds what a command given at a beat of the show has the LED panels show.
+		 */
+		void Program(const FPerihelionScreens& Command, double Beat);
+
+		/**
+		 * Stores the screen presets a command given at a beat of the show gives, which every held use that names one
+		 * shows, its cycles carrying on from where they are.
+		 */
+		void Store(const FPerihelionScreenPresets& Command, double Beat);
+
+		/**
+		 * Removes the screen presets a command names; what showed one holds the layers it had last as its own.
+		 */
+		void Remove(const FPerihelionScreenPresetRemoval& Command);
+
+		/**
+		 * The screen presets.
+		 */
+		const FScreenPresets& ScreenPresets() const;
+
+		/**
+		 * Every use held on the LED panels, as it was asked for, in their order.
+		 */
+		TArray<FPerihelionScreenUse> ScreenUses() const;
+
+		/**
+		 * The uses of the LED panels held at a beat of the show, as the stage reports them.
+		 */
+		TArray<FPerihelionScreenUseState> ScreenUsesAt(double Beat) const;
+
+		/**
+		 * Lets go of the uses nothing shows any more at a beat of the show, as the desk does while the show moves, so
+		 * that a crossing the show has played does not play again when the show begins again.
+		 */
+		void SettleScreens(double Beat);
+
+		/**
 		 * Follows the devices' clock to another moment, so that the held flashes and runners go on as they were: by how
 		 * far it was set on, seconds.
 		 */
@@ -70,19 +134,73 @@ namespace Perihelion
 		bool Holds(EPerihelionChannel Channel) const;
 
 		/**
-		 * Playback's show state with the held fields over it.
+		 * Playback's show state at a moment, seconds, its tempo times a rate, with the held fields over it.
 		 */
-		FShowState StateOver(const FShowState& Playback) const;
+		FShowState StateAt(double Seconds, double Rate) const;
 
 		/**
-		 * The rig's frame for a show state that `StateOver` gave, with the held trusses, heads and lasers over
-		 * playback's: a head on a held truss hangs and aims from the truss as held, and a held projector's beams follow
-		 * its held look. Held strobes flash and held pixel lines run on the devices' clock, seconds; playback's play
-		 * out a flash and run on while the show stands, for as long as it has stood, seconds.
+		 * The rig's frame for a show state that `StateAt` gave, with the held trusses and lasers over playback's and
+		 * the heads and the screens as playback has them: a head on a held truss hangs and aims from the truss as held,
+		 * and a held projector's beams follow its held look. Held strobes flash and held pixel lines run on the
+		 * devices' clock, seconds; playback's play out a flash and run on while the show stands, for as long as it has
+		 * stood, seconds. The light of the screens is not in it yet: `LayHeadsAndScreens` measures it.
 		 */
-		FShowFrame FrameOver(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
+		FShowFrame FrameUnderHeads(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
+
+		/**
+		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, and measures the light the screens
+		 * give then. That light is the caller's to keep: several threads may lay frames at once, each with a `Measured`
+		 * of its own.
+		 */
+		void LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const;
+
+		/**
+		 * Whether a held head's light moves with the show's beat, as a phaser on its dimmer has it.
+		 */
+		bool DoesLightRun() const;
+
+		/**
+		 * Has the held heads' light in a frame run on to a beat, over the frame that `FrameUnderHeads` gave.
+		 */
+		void RunLight(const FShowFrame& Under, double Beat, FShowFrame& Frame) const;
+
+		/**
+		 * Whether a held picture changes from a beat of the show on with no further command.
+		 */
+		bool DoPicturesRun(double Beat) const;
+
+		/**
+		 * The light of the LED panels at a beat, as a frame has it; any thread may ask.
+		 */
+		using FPictureAt = TFunction<FPanelsLight(double Beat)>;
+
+		/**
+		 * The light of the held pictures as they run on from the beat of a show state, over the show's own as it is
+		 * there. It holds for as long as the programmer and the state stay as they are.
+		 */
+		FPictureAt PicturesFrom(const FShowState& State) const;
 
 	private:
+		/**
+		 * The held pictures at a beat, in the colours of a show state.
+		 */
+		TArray<FScreenUse> ScreensAt(const FShowState& State, double Beat) const;
+
+		/**
+		 * The colour presets, which belong to no channel and outlive a release.
+		 */
+		FColorPresets Presets;
+
+		/**
+		 * The screen presets, which outlive a release too.
+		 */
+		FScreenPresets StoredScreens;
+
+		/**
+		 * The pictures held on the LED panels.
+		 */
+		FHeldScreens Screens;
+
 		/**
 		 * The show's state held.
 		 */
@@ -91,7 +209,7 @@ namespace Perihelion
 		/**
 		 * Each head's channels held, in `RigLayout::Fixtures()` order.
 		 */
-		TStaticArray<FPerihelionFixtureParameters, FixtureCount> Fixtures;
+		TStaticArray<FHeldHead, FixtureCount> Fixtures;
 
 		/**
 		 * Each rail's fields held.
@@ -106,7 +224,7 @@ namespace Perihelion
 		/**
 		 * Each laser projector's look held.
 		 */
-		TStaticArray<FPerihelionLaserParameters, LaserProjectorCount> Lasers;
+		TStaticArray<FHeldLaser, LaserProjectorCount> Lasers;
 
 		/**
 		 * Each strobe's fields held.

@@ -1,0 +1,26 @@
+#pragma once
+
+/**
+ * How the texture the screens' content is drawn into is laid out (`Perihelion::ScreenAtlas`), read by C++ and by the
+ * shaders that show it or are lit by it (`StageScreenAtlas.ush`).
+ */
+
+/**
+ * Its size, texels: a whole number of texels down to its fifth mip.
+ */
+static const int ScreenAtlasTexels[2] = {1536, 672};
+
+/**
+ * How many texels a metre of a screen takes: one for every two of its LEDs.
+ */
+static const float ScreenAtlasTexelsPerMetre = 22.0;
+
+/**
+ * How far a face's picture runs on past its edges, texels: so its mips take in none of a neighbour's.
+ */
+static const int ScreenAtlasGutter = 8;
+
+/**
+ * The coarsest mip that holds a face's own picture alone: its texel spans a gutter on both sides of an edge.
+ */
+static const int ScreenAtlasLastMip = 4;

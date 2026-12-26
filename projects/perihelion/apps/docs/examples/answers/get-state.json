@@ -1,10 +1,10 @@
 {
   "ReturnValue": {
-    "Seconds": 5.4116560436785219,
+    "Seconds": 2.9000000052154062,
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 11.544866226514181,
+    "Beat": 6.1866666777928669,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -17,10 +17,25 @@
     "LasersSource": "Playback",
     "StrobesSource": "Playback",
     "PixelLinesSource": "Playback",
+    "ScreensSource": "Playback",
     "MostFlashesASecond": 3,
     "MostFlashesInFiveSeconds": 5,
     "FlashesHeldBack": 0,
+    "FlashForecast": "NoneHeldBack",
     "bAreFlashesSoftened": false,
-    "bIsFlashWarningGiven": true
+    "bIsFlashWarningGiven": true,
+    "ColorPresets": [
+      {
+        "Name": "Key",
+        "Color": { "R": 0.068478167057037354, "G": 0.49102085828781128, "B": 1 }
+      },
+      {
+        "Name": "Accent",
+        "Color": { "R": 0.1441284716129303, "G": 0.015996292233467102, "B": 1 }
+      }
+    ],
+    "ScreenPresets": [],
+    "Screens": [],
+    "bAreScreensHeldBack": false
   }
 }

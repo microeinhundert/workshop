@@ -3,7 +3,8 @@ import { assertFailure } from '@effect/vitest/utils';
 import { refusalAt, unexpectedAt } from '@microeinhundert/test-kit';
 import { Array, Brand, Effect, Schema, String } from 'effect';
 
-import { type LaserBeamCount, type LaserEntry, LaserIndex, type LaserParameters, LasersCommand, type ScanOffset } from '#src/shared/model/lasers-command.ts';
+import type { LaserBeamCount, ScanOffset } from '#src/shared/model/laser-measures.ts';
+import { type LaserEntry, LaserIndex, type LaserParameters, LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { RemoteCommandInvalid } from '#src/shared/model/remote-control-failures.ts';
 import { bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { readJson, stageCallOf } from '#tests/helpers/session-quotes.ts';
@@ -110,13 +111,13 @@ describe('Stage remote laser commands', () => {
       }, accepted);
 
       const expected = yield* readJson(`{"Command": {"Lasers": [
-        {"Index": 25, "Parameters": {"Level": {"Level": 1}}},
+        {"Index": 25, "Parameters": {"Level": {"Values": [1]}}},
         {"Bank": {"Bank": "Low"}, "Parameters": {
-          "Beams": {"Beams": 0}, "Fill": {"Fill": 0.5}, "Height": {"Height": 5}, "Pan": {"Pan": -25}, "Pattern": {"Pattern": "Line"},
-          "Roll": {"Roll": 90}, "Tilt": {"Tilt": 25}, "Width": {"Width": 50}
+          "Beams": {"Values": [0]}, "Fill": {"Values": [0.5]}, "Height": {"Values": [5]}, "Pan": {"Values": [-25]}, "Pattern": {"Pattern": "Line"},
+          "Roll": {"Values": [90]}, "Tilt": {"Values": [25]}, "Width": {"Values": [50]}
         }},
-        {"Bank": {"Bank": "Gaps"}, "Gap": {"Gap": 9}, "Parameters": {"Phase": {"Phase": 90}}},
-        {"Gap": {"Gap": 0}, "Parameters": {"Beams": {"Beams": 48}, "Pattern": {"Pattern": "Circle"}}}
+        {"Bank": {"Bank": "Gaps"}, "Gap": {"Gap": 9}, "Parameters": {"Phase": {"Values": [90]}}},
+        {"Gap": {"Gap": 0}, "Parameters": {"Beams": {"Values": [48]}, "Pattern": {"Pattern": "Circle"}}}
       ]}}`);
 
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetLasers', expected)]);

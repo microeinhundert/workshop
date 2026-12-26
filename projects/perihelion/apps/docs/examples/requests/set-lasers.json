@@ -8,7 +8,7 @@
           "Index": 1,
           "Parameters": {
             "Pattern": { "Pattern": "Circle" },
-            "Level": { "Level": 0.5 }
+            "Level": { "Values": [0.5] }
           }
         }
       ]

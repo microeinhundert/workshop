@@ -82,9 +82,9 @@ layer(NodeServices.layer, {
 
       const expected = yield* Effect.forEach(
         [
-          '{"Command": {"Lasers": [{"Bank": {"Bank": "Wing"}, "Parameters": {"Level": {"Level": 1}}}]}}',
+          '{"Command": {"Lasers": [{"Bank": {"Bank": "Wing"}, "Parameters": {"Level": {"Values": [1]}}}]}}',
           '{"Command": {"Lasers": [{"Gap": {"Gap": 4}, "Parameters": {"Pattern": {"Pattern": "Line"}}}]}}',
-          '{"Command": {"Lasers": [{"Bank": {"Bank": "Gaps"}, "Gap": {"Gap": 9}, "Parameters": {"Phase": {"Phase": 90}}}]}}',
+          '{"Command": {"Lasers": [{"Bank": {"Bank": "Gaps"}, "Gap": {"Gap": 9}, "Parameters": {"Phase": {"Values": [90]}}}]}}',
         ],
         readJson,
         {
@@ -182,8 +182,8 @@ layer(NodeServices.layer, {
       const { bodies } = yield* againstStage(['set-lasers', '--index', '2', '--beams', '12', '--pan', '-10', '--tilt', '5', '--width', '40', '--height', '8', '--roll', '90', '--fill', '0.25', '--phase', '-45', '--color', '0,1,0.5'], 200, {});
 
       const expected = yield* readJson(
-        '{"Command": {"Lasers": [{"Index": 2, "Parameters": {"Beams": {"Beams": 12}, "Pan": {"Pan": -10}, "Tilt": {"Tilt": 5}, "Width": {"Width": 40}, "Height": {"Height": 8}, ' +
-          '"Roll": {"Roll": 90}, "Fill": {"Fill": 0.25}, "Phase": {"Phase": -45}, "Color": {"Color": {"R": 0, "G": 1, "B": 0.5, "A": 1}}}}]}}',
+        '{"Command": {"Lasers": [{"Index": 2, "Parameters": {"Beams": {"Values": [12]}, "Pan": {"Values": [-10]}, "Tilt": {"Values": [5]}, "Width": {"Values": [40]}, "Height": {"Values": [8]}, ' +
+          '"Roll": {"Values": [90]}, "Fill": {"Values": [0.25]}, "Phase": {"Values": [-45]}, "Color": {"Values": [{"R": 0, "G": 1, "B": 0.5}]}}}]}}',
       );
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetLasers', expected)]);

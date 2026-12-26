@@ -22,6 +22,8 @@
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
 #include "LightReach.h"
+#include "Screens/ScreenCanvas.h"
+#include "Screens/ScreenPictures.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
 #include "Stage/KeptSettings.h"
@@ -125,6 +127,7 @@ APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 	}
 
 	LightReach = CreateDefaultSubobject<UPerihelionLightReach>(TEXT("LightReach"));
+	ScreenCanvas = CreateDefaultSubobject<UPerihelionScreenCanvas>(TEXT("ScreenCanvas"));
 
 	for (UClass* const PartClass : StagePartClasses::Discover())
 	{
@@ -239,7 +242,9 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
 	if (Subscriptions && Subscriptions->HasSubscribers())
 	{
-		Subscriptions->Publish(Desk->StateOf(Frame), FApp::GetDeltaTime());
+		Subscriptions->Publish([this]() {
+			return Desk->StateOf(Frame);
+		}, FApp::GetDeltaTime());
 	}
 }
 
@@ -333,6 +338,31 @@ FPerihelionAnswer APerihelionStage::SetPixelLines(const FPerihelionPixelLines& C
 	return {Desk->SetPixelLines(Command)};
 }
 
+FPerihelionAnswer APerihelionStage::SetColorPresets(const FPerihelionColorPresets& Command)
+{
+	return {Desk->SetColorPresets(Command)};
+}
+
+void APerihelionStage::RemoveColorPresets(const FPerihelionColorPresetRemoval& Command)
+{
+	Desk->RemoveColorPresets(Command);
+}
+
+FPerihelionAnswer APerihelionStage::SetScreens(const FPerihelionScreens& Command)
+{
+	return {Desk->SetScreens(Command)};
+}
+
+FPerihelionAnswer APerihelionStage::SetScreenPresets(const FPerihelionScreenPresets& Command)
+{
+	return {Desk->SetScreenPresets(Command)};
+}
+
+void APerihelionStage::RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command)
+{
+	Desk->RemoveScreenPresets(Command);
+}
+
 void APerihelionStage::SetFlashes(const FPerihelionFlashes& Command)
 {
 	Desk->SetFlashes(Command);
@@ -382,6 +412,21 @@ FPerihelionApi APerihelionStage::GetApi() const
 	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage}};
 }
 
+const Perihelion::FColorPresets& APerihelionStage::ColorPresets() const
+{
+	return Desk->ColorPresets();
+}
+
+const Perihelion::FScreenPresets& APerihelionStage::ScreenPresets() const
+{
+	return Desk->ScreenPresets();
+}
+
+TArray<FPerihelionScreenUse> APerihelionStage::ScreenUses() const
+{
+	return Desk->ScreenUses();
+}
+
 void APerihelionStage::ShowAgain()
 {
 	FrameRevision.Reset();
@@ -426,6 +471,7 @@ void APerihelionStage::ShowFrame()
 	}
 
 	LightReach->Trace();
+	ScreenCanvas->Show(ScreenPictures::DrawingOf(Frame));
 
 	const FPerihelionStageState State = Desk->StateOf(Frame);
 	Seconds = State.Seconds;

@@ -15,14 +15,17 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       const { sources } = yield* stageSources;
       const { count, differences } = yield* Effect.fromResult(requireRangeDifferences(sources));
 
-      // Declare()'s 57 declarations, six effects' 18 fields, eight colours' 32 channels, a head's 28 channels and two
-      // trusses' 6 fields: a reading of the C++ that misses some reads fewer.
-      assert.strictEqual(count, 141);
+      // A head's 314 fields and a laser's 105 (the values, phaser and swing of 35 channels of numbers are 11 each, of
+      // two of whole numbers 5 and of two colours 12), two selections' 10 and the 109 others; the screens' 754: 243 of
+      // a layer's parameters at each of three places (20 channels of numbers, 6 of whole numbers and 4 plain fields),
+      // their palettes' 12, 6 names, a selection's 5, the spread and the crossing's beats. A reading of the C++ that
+      // misses some reads fewer.
+      assert.strictEqual(count, 1325);
       assert.deepStrictEqual(differences, []);
     });
   });
 
-  it.effect('names every group, bank, pattern, prism, mode, source, View and channel of the Desk as the stage’s enums do', () => {
+  it.effect('names every group, bank, pattern, prism, mode, source, View and channel of the Desk, and every word of the screens, as the stage’s enums do', () => {
     return Effect.gen(function* () {
       const { headers } = yield* stageSources;
       const differences = yield* Effect.fromResult(requireEnumDifferences(headers));
@@ -37,12 +40,12 @@ layer(NodeServices.layer)('The client against the ranges of the stage’s guard'
       const { count, differences } = yield* Effect.fromResult(requireWholeDifferences(sources));
 
       // A walk of the client's schemas that misses some reads fewer.
-      assert.strictEqual(count, 140);
+      assert.strictEqual(count, 1301);
       assert.deepStrictEqual(differences, []);
     });
   });
 
-  it.effect('counts the heads of each group, the Fixtures, the projectors and the gap columns as the stage does, and is built for its API’s version', () => {
+  it.effect('counts the heads of each group, the Fixtures, the projectors, the gap columns, the LED panels and the most entries of the screens’ lists as the stage does, and is built for its API’s version', () => {
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
       const differences = yield* Effect.fromResult(requireCountDifferences(sources));

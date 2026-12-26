@@ -5,7 +5,7 @@ import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelio
 import { Effect } from 'effect';
 
 import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
-import { againstStage, FLICKER_LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
+import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -16,11 +16,11 @@ layer(NodeServices.layer, {
       const session = yield* sessionQuotes;
       const stretch = yield* againstStage(['set-pixel-lines', '--line', '3', '--from', '20', '--to', '40', '--level', '0.2', '--color', '0,0.4,1'], 200, PLAYED_AS_ASKED);
       const whole = yield* againstStage(['set-pixel-lines', '--source', 'runner', '--speed', '-50', '--second-color', '0,0,0'], 200, FLICKER_LIMITED);
-      const everyLine = yield* readJson('{"Command": {"Lines": [{"Parameters": {"Source": {"Source": "Runner"}, "Speed": {"Speed": -50}, "SecondColor": {"SecondColor": {"R": 0, "G": 0, "B": 0, "A": 1}}}}]}}');
+      const everyLine = yield* readJson('{"Command": {"Lines": [{"Parameters": {"Source": {"Source": "Runner"}, "Speed": {"Speed": -50}, "SecondColor": {"SecondColor": {"R": 0, "G": 0, "B": 0}}}}]}}');
 
       assert.deepStrictEqual(stretch.bodies, [stageCallOf('SetPixelLines', session.setPixelLines)]);
       assert.deepStrictEqual(whole.bodies, [stageCallOf('SetPixelLines', everyLine)]);
-      assert.deepStrictEqual(whole.printed, ['programmed the pixel lines', 'programmed the pixel lines', 'the stage leaves out flashes of this, to keep to its limit on flicker (get-state prints it)']);
+      assert.deepStrictEqual(whole.printed, ['programmed the pixel lines', 'programmed the pixel lines', LIMITED]);
     });
   });
 

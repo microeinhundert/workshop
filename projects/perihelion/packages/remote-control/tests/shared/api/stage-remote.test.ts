@@ -125,7 +125,7 @@ describe('Stage remote commands', () => {
           yield* stageRemote.nextAct;
           yield* stageRemote.release({});
         });
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       assert.deepStrictEqual(
         Array.map(requests, (request) => {
@@ -169,9 +169,9 @@ describe('Stage remote commands', () => {
             },
           ],
         });
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
-      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Color": {"R": 0.25, "G": 0, "B": 1, "A": 1}}}}]}}');
+      const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "FlownRear"}, "Parameters": {"Color": {"Values": [{"R": 0.25, "G": 0, "B": 1}]}}}]}}');
 
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetFixtures', expected)]);
     });

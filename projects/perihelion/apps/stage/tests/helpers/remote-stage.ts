@@ -63,22 +63,41 @@ const againstVersion = Effect.fnUntraced(function* (version: number, args: reado
 });
 
 /**
- * What a stage answers to a command that programs lights and that it plays as asked.
+ * What a stage answers to a command that programs lights where it plays every flash of the room.
  */
 export const PLAYED_AS_ASKED: Schema.Json = {
   ReturnValue: {
-    bIsFlickerLimited: false,
+    FlashForecast: 'NoneHeldBack',
   },
 };
 
 /**
- * What a stage answers to a command that programs lights where its limit on flicker leaves out a flash of them.
+ * What a stage answers to a command that programs lights where its limit on flicker leaves out a flash of the room.
  */
 export const FLICKER_LIMITED: Schema.Json = {
   ReturnValue: {
-    bIsFlickerLimited: true,
+    FlashForecast: 'SomeHeldBack',
   },
 };
+
+/**
+ * What a stage answers to a command that programs lights where it is still looking for flashes to leave out.
+ */
+export const STILL_LOOKING: Schema.Json = {
+  ReturnValue: {
+    FlashForecast: 'Looking',
+  },
+};
+
+/**
+ * What a person reads after a command where the limit on flicker leaves out a flash.
+ */
+export const LIMITED = 'in the next five seconds the stage leaves out some of the room’s flashes, to keep to its limit on flicker (get-state counts them)';
+
+/**
+ * What a person reads after a command where the stage is still looking for flashes to leave out.
+ */
+export const LOOKING = 'the stage is still looking whether its limit on flicker leaves out a flash of the room: watch prints what it finds, and get-state does in a moment';
 
 /**
  * Runs the command line against a stage of another API version than the client's, which would accept every request, and

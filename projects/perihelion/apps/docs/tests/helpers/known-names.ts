@@ -1,4 +1,5 @@
-import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, wordsOf } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, WirePushExtent, WireStatePush, wordsOf } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect, FileSystem, Option, pipe, Record, Result, Schema } from 'effect';
 
 import type { KnownNames } from '#tests/helpers/docs-names.ts';
@@ -15,6 +16,43 @@ const decodeScripts = Schema.decodeEffect(
     }),
   ),
 );
+
+/**
+ * Reads the names of the colour presets out of the state a stage answered.
+ */
+const decodePresets = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    ReturnValue: Schema.Struct({
+      ColorPresets: Schema.Array(
+        Schema.Struct({
+          Name: Schema.String,
+        }),
+      ),
+    }),
+  }),
+);
+
+/**
+ * The names of the presets a stage has before anyone stores one: the palette's two.
+ */
+const palettePresets = Effect.gen(function* () {
+  const { firstState } = yield* sessionQuotes;
+  const { ReturnValue } = yield* decodePresets(firstState);
+
+  return Array.map(ReturnValue.ColorPresets, ({ Name }) => {
+    return Name;
+  });
+});
+
+/**
+ * The stage's manifest, read for its npm scripts.
+ */
+const stageManifest = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const manifest = yield* fileSystem.readFileString('../stage/package.json');
+
+  return yield* decodeScripts(manifest);
+});
 
 /**
  * A field's name in a request, and every word it may be as a request writes it.
@@ -50,17 +88,22 @@ const requireStageNames = () => {
 };
 
 /**
+ * The fields around the state in a push of it, and the words of its extent.
+ */
+const PUSH_NAMES = [...Record.keys(WireStatePush.from.fields), ...WirePushExtent.literals];
+
+/**
  * What the stage, its command line and its client have, each name read from where it is defined: the stage's functions,
  * fields and values from the client's schemas, the commands from the stage's printer, the scripts from the stage's
- * manifest, what the client exports from its entry, and the words of a message around a request from the examples.
+ * manifest, what the client exports from its entry, the palette's presets from the recorded state, and the words of a
+ * message around a request from the examples.
  */
 export const knownNames = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
   const printedCommandLine = yield* PrintedCommandLine;
-  const manifest = yield* fileSystem.readFileString('../stage/package.json');
-  const { scripts } = yield* decodeScripts(manifest);
+  const { scripts } = yield* stageManifest;
   const stageNames = yield* Effect.fromResult(requireStageNames());
   const examples = yield* jsonExamples('');
+  const presets = yield* palettePresets;
 
   const client = yield* Effect.promise(() => {
     return import('@microeinhundert/perihelion-remote-control');
@@ -76,6 +119,8 @@ export const knownNames = Effect.gen(function* () {
     stageNames: pipe(
       stageNames,
       Array.appendAll(messageWords),
+      Array.appendAll(PUSH_NAMES),
+      Array.appendAll(presets),
       Array.appendAll(
         Record.keys({
           ...client,

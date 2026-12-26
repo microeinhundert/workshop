@@ -33,10 +33,10 @@ namespace Perihelion::VenueMeshes
 			{.Name = StageAssets::BaffleMesh, .Slots = {MaterialSlot(StageAssets::BaffleMaterial)}, .Settings = Thin, .Model = &VenueModels::Baffle},
 			{.Name = StageAssets::ScreensMesh,
 				.Slots = {MaterialSlot(StageAssets::LedMaterial), MaterialSlot(StageAssets::StripMaterial), MaterialSlot(StageAssets::SpineLedMaterial), MaterialSlot(StageAssets::CanopyMaterial), MaterialSlot(StageAssets::ExitSignMaterial)},
-				.Settings = NotNanite,
+				.Settings = Screen,
 				.Model = &VenueModels::Screens},
-			{.Name = StageAssets::RailScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = NotNanite, .Model = &VenueModels::RailScreen},
-			{.Name = StageAssets::BattenScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = NotNanite, .Model = &VenueModels::BattenScreen},
+			{.Name = StageAssets::RailScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = Screen, .Model = &VenueModels::RailScreen},
+			{.Name = StageAssets::BattenScreenMesh, .Slots = {MaterialSlot(StageAssets::LedMaterial)}, .Settings = Screen, .Model = &VenueModels::BattenScreen},
 		});
 
 		return Meshes;

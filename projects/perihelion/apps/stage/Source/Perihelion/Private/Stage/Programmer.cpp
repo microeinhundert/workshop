@@ -6,122 +6,16 @@
 #include "RigLayout.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
+#include "Screens/ScreenUses.h"
 #include "Stage/Mirrors.h"
+#include "Stage/NamedPlaces.h"
+#include "Stage/Selections.h"
 #include "StrobeField.h"
 
 namespace Perihelion
 {
 	namespace
 	{
-		/**
-		 * An id for each fixture group, held in a struct so it can be worked out at compile time.
-		 */
-		struct FGroupFirstIds
-		{
-			/**
-			 * The ids, by `EFixtureGroup`.
-			 */
-			int32 Ids[FixtureGroupCount] = {};
-		};
-
-		/**
-		 * The id of each group's first head: the ids run through the groups in their order.
-		 */
-		constexpr FGroupFirstIds GroupFirstIds = [] {
-			FGroupFirstIds First;
-			int32 Id = 0;
-
-			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
-			{
-				First.Ids[Group] = Id;
-				Id += FixtureGroupSizes[Group];
-			}
-
-			return First;
-		}();
-
-		/**
-		 * The id of a group's first head.
-		 */
-		int32 FirstIdOf(const int32 Group)
-		{
-			return GroupFirstIds.Ids[Group];
-		}
-
-		/**
-		 * The head ids an entry names, none where it names no head of the rig.
-		 */
-		TArray<int32, TInlineAllocator<FixtureCount>> IdsOf(const FPerihelionFixture& Fixture)
-		{
-			TArray<int32, TInlineAllocator<FixtureCount>> Ids;
-
-			if (Fixture.Id.IsSet())
-			{
-				if (Fixture.Id.GetValue() >= 0 && Fixture.Id.GetValue() < FixtureCount)
-				{
-					Ids.Add(Fixture.Id.GetValue());
-				}
-
-				return Ids;
-			}
-
-			const int32 Group = Fixture.Group.IsSet() ? static_cast<int32>(Fixture.Group.GetValue()) : FixtureGroupCount;
-
-			if (Group >= FixtureGroupCount)
-			{
-				return Ids;
-			}
-
-			const int32 First = FirstIdOf(Group);
-			const int32 Size = FixtureGroupSizes[Group];
-
-			if (!Fixture.Index.IsSet())
-			{
-				for (int32 Index = 0; Index < Size; ++Index)
-				{
-					Ids.Add(First + Index);
-				}
-			}
-			else if (Fixture.Index.GetValue() >= 0 && Fixture.Index.GetValue() < Size)
-			{
-				Ids.Add(First + Fixture.Index.GetValue());
-			}
-
-			return Ids;
-		}
-
-		/**
-		 * The projector indices an entry names: its bank's and gap's where either is set, else its index's; none where
-		 * it names no projector of the rig.
-		 */
-		TArray<int32, TInlineAllocator<LaserProjectorCount>> ProjectorsOf(const FPerihelionLaser& Laser)
-		{
-			TArray<int32, TInlineAllocator<LaserProjectorCount>> Indices;
-
-			if (!Laser.Bank.IsSet() && !Laser.Gap.IsSet())
-			{
-				if (Laser.Index >= 0 && Laser.Index < LaserProjectorCount)
-				{
-					Indices.Add(Laser.Index);
-				}
-
-				return Indices;
-			}
-
-			for (const FLaserProjector& Projector : RigLayout::LaserProjectors())
-			{
-				const bool bIsInBank = !Laser.Bank.IsSet() || static_cast<int32>(Laser.Bank.GetValue()) == static_cast<int32>(Projector.Bank);
-				const bool bIsInGap = !Laser.Gap.IsSet() || Projector.Gap == Laser.Gap;
-
-				if (bIsInBank && bIsInGap)
-				{
-					Indices.Add(Projector.Index);
-				}
-			}
-
-			return Indices;
-		}
-
 		/**
 		 * Whether an entry names a strobe: by its index, or by the row and the column it gives, the whole field where
 		 * it gives none.
@@ -157,6 +51,17 @@ namespace Perihelion
 		}
 
 		/**
+		 * Gives what follows a removed preset, in every entry of a held array, the colour it had last.
+		 */
+		template <typename HeldType, uint32 Count> void HardenAll(TStaticArray<HeldType, Count>& Held, const FPerihelionColorPreset& Removed)
+		{
+			for (HeldType& Entry : Held)
+			{
+				Mirrors::Harden(Entry, Removed);
+			}
+		}
+
+		/**
 		 * Whether any entry of a held array holds a value.
 		 */
 		template <typename HeldType, uint32 Count> bool HoldsAny(const TStaticArray<HeldType, Count>& Held)
@@ -176,10 +81,7 @@ namespace Perihelion
 	{
 		for (const FPerihelionFixture& Entry : Command.Fixtures)
 		{
-			for (const int32 Id : IdsOf(Entry))
-			{
-				Mirrors::Hold(Fixtures[Id], Entry.Parameters);
-			}
+			FHeldHead::Hold(Fixtures, Entry.Parameters, Entry.Selection, Selections::Of(NamedPlaces::HeadsOf(Entry), Entry.Selection));
 		}
 	}
 
@@ -193,10 +95,7 @@ namespace Perihelion
 	{
 		for (const FPerihelionLaser& Entry : Command.Lasers)
 		{
-			for (const int32 Index : ProjectorsOf(Entry))
-			{
-				Mirrors::Hold(Lasers[Index], Entry.Parameters);
-			}
+			FHeldLaser::Hold(Lasers, Entry.Parameters, Entry.Selection, Selections::Of(NamedPlaces::ProjectorsOf(Entry), Entry.Selection));
 		}
 	}
 
@@ -242,6 +141,91 @@ namespace Perihelion
 		}
 	}
 
+	void FProgrammer::Store(const FPerihelionColorPresets& Command)
+	{
+		for (const FPerihelionColorPreset& Preset : Command.Presets)
+		{
+			Presets.Store(Preset);
+		}
+	}
+
+	void FProgrammer::Remove(const FPerihelionColorPresetRemoval& Command)
+	{
+		for (const FString& Name : Command.Names)
+		{
+			if (const TOptional<FPerihelionColorPreset> Removed = Presets.Remove(Name))
+			{
+				Mirrors::Harden(Show, *Removed);
+				FHardenedPhasers Phasers(*Removed);
+
+				for (FHeldHead& Head : Fixtures)
+				{
+					Head.Harden(Phasers);
+				}
+
+				for (FHeldLaser& Laser : Lasers)
+				{
+					Laser.Harden(Phasers);
+				}
+
+				HardenAll(Strobes, *Removed);
+				HardenAll(PixelTubes, *Removed);
+				StoredScreens.Harden(*Removed);
+				Screens.Harden(*Removed);
+			}
+		}
+	}
+
+	const FColorPresets& FProgrammer::ColorPresets() const
+	{
+		return Presets;
+	}
+
+	void FProgrammer::Program(const FPerihelionScreens& Command, const double Beat)
+	{
+		Screens.Hold(Command, StoredScreens, Beat);
+	}
+
+	void FProgrammer::Store(const FPerihelionScreenPresets& Command, const double Beat)
+	{
+		for (const FPerihelionScreenPreset& Preset : Command.Presets)
+		{
+			StoredScreens.Store(Preset);
+			Screens.Follow(Preset, Beat);
+		}
+	}
+
+	void FProgrammer::Remove(const FPerihelionScreenPresetRemoval& Command)
+	{
+		for (const FString& Name : Command.Names)
+		{
+			if (const TOptional<FPerihelionScreenPreset> Removed = StoredScreens.Remove(Name))
+			{
+				Screens.Harden(*Removed);
+			}
+		}
+	}
+
+	const FScreenPresets& FProgrammer::ScreenPresets() const
+	{
+		return StoredScreens;
+	}
+
+	TArray<FPerihelionScreenUse> FProgrammer::ScreenUses() const
+	{
+		return Screens.Uses();
+	}
+
+	TArray<FPerihelionScreenUseState> FProgrammer::ScreenUsesAt(const double Beat) const
+	{
+		return Screens.StatesAt(Beat);
+	}
+
+	void FProgrammer::SettleScreens(const double Beat)
+	{
+		Screens.Settle(Beat);
+	}
+
 	void FProgrammer::OnClockSet(const double By)
 	{
 		for (double& StartedAt : StrobesStartedAt)
@@ -278,6 +262,9 @@ namespace Perihelion
 			case EPerihelionChannel::PixelLines:
 				PixelTubes = {};
 				return;
+			case EPerihelionChannel::Screens:
+				Screens = {};
+				return;
 		}
 	}
 
@@ -288,31 +275,34 @@ namespace Perihelion
 			case EPerihelionChannel::Show:
 				return Mirrors::IsHeld(Show);
 			case EPerihelionChannel::Fixtures:
-				return HoldsAny(Fixtures);
+				return Algo::AnyOf(Fixtures, &FHeldHead::IsHeld);
 			case EPerihelionChannel::Trusses:
 				return HoldsAny(Rails) || HoldsAny(Flown);
 			case EPerihelionChannel::Lasers:
-				return HoldsAny(Lasers);
+				return Algo::AnyOf(Lasers, &FHeldLaser::IsHeld);
 			case EPerihelionChannel::Strobes:
 				return HoldsAny(Strobes);
 			case EPerihelionChannel::PixelLines:
 				return HoldsAny(PixelTubes);
+			case EPerihelionChannel::Screens:
+				return Screens.IsHeld();
 		}
 
 		return false;
 	}
 
-	FShowState FProgrammer::StateOver(const FShowState& Playback) const
+	FShowState FProgrammer::StateAt(const double Seconds, const double Rate) const
 	{
-		FShowState State = Playback;
-		Mirrors::LayOver(Show, State);
+		FShowState State = Score::StateAt(Seconds);
+		State.Clock.Tempo = Score::Tempo * Rate;
+		Mirrors::LayOver(Show, Presets, State);
 
 		return State;
 	}
 
-	FShowFrame FProgrammer::FrameOver(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
+	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
 	{
-		FShowFrame Frame = Score::FrameFrom(State);
+		FShowFrame Frame = Score::RigFrom(State);
 
 		for (int32 Rail = 0; Rail < RailCount; ++Rail)
 		{
@@ -336,18 +326,18 @@ namespace Perihelion
 			{
 				Frame.Fixtures[Id] = Score::FixtureAt(State, Fixture, bIsOnRail ? &Frame.Rails[Fixture.CarrierIndex] : &Frame.Flown[Fixture.CarrierIndex]);
 			}
-
-			Mirrors::LayOver(Fixtures[Id], Frame.Fixtures[Id]);
 		}
+
+		const FDeskMoment Now{.Presets = Presets, .Palette = State.Palette, .Beat = State.Clock.Beat};
 
 		for (int32 Projector = 0; Projector < LaserProjectorCount; ++Projector)
 		{
-			Mirrors::LayOver(Lasers[Projector], Frame.Lasers[Projector]);
+			Lasers[Projector].LayOver(Now, Frame.Lasers[Projector]);
 		}
 
 		for (int32 Strobe = 0; Strobe < StrobeCount; ++Strobe)
 		{
-			Mirrors::LayOver(Strobes[Strobe], Frame.Strobes[Strobe]);
+			Mirrors::LayOver(Strobes[Strobe], Presets, State.Palette, Frame.Strobes[Strobe]);
 
 			Frame.Strobes[Strobe].SinceStart = Strobes[Strobe].Mode ? DeviceSeconds - StrobesStartedAt[Strobe] : Frame.Strobes[Strobe].SinceStart + StoodSeconds;
 		}
@@ -355,10 +345,55 @@ namespace Perihelion
 		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
 		{
 			FPixelTubeState& Tube = Frame.PixelTubes[Place];
-			Mirrors::LayOver(PixelTubes[Place], Tube);
+			Mirrors::LayOver(PixelTubes[Place], Presets, State.Palette, Tube);
 			Tube.SinceStart = PixelTubes[Place].Source ? DeviceSeconds - PixelTubesStartedAt[Place] : Tube.SinceStart + StoodSeconds;
 		}
 
 		return Frame;
+	}
+
+	void FProgrammer::LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const
+	{
+		const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
+
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Fixtures[Id].LayOver(Now, Frame.Fixtures[Id]);
+		}
+
+		Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
+		Frame.Picture = Measured.Of(Frame);
+	}
+
+	bool FProgrammer::DoesLightRun() const
+	{
+		return Algo::AnyOf(Fixtures, &FHeldHead::DoesLightRun);
+	}
+
+	void FProgrammer::RunLight(const FShowFrame& Under, const double Beat, FShowFrame& Frame) const
+	{
+		for (int32 Id = 0; Id < FixtureCount; ++Id)
+		{
+			Fixtures[Id].RunLight(Under.Fixtures[Id], Beat, Frame.Fixtures[Id]);
+		}
+	}
+
+	bool FProgrammer::DoPicturesRun(const double Beat) const
+	{
+		return !Screens.PanelsChangingFrom(Beat).IsEmpty();
+	}
+
+	FProgrammer::FPictureAt FProgrammer::PicturesFrom(const FShowState& State) const
+	{
+		const double Now = State.Clock.Beat;
+
+		return [this, &State, Light = ScreenUses::LightFrom(State, ScreensAt(State, Now), Now, Screens.PanelsChangingFrom(Now))](const double Beat) {
+			return Light(ScreensAt(State, Beat), Beat);
+		};
+	}
+
+	TArray<FScreenUse> FProgrammer::ScreensAt(const FShowState& State, const double Beat) const
+	{
+		return Screens.At({.Presets = Presets, .Palette = State.Palette, .Beat = Beat}, {State.Screens.Secondary, State.Screens.Primary});
 	}
 }

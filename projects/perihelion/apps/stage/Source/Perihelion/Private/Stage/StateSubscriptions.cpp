@@ -1,35 +1,15 @@
 #include "Stage/StateSubscriptions.h"
 
-#include "Dom/JsonObject.h"
 #include "IWebRemoteControlModule.h"
-#include "JsonObjectConverter.h"
 #include "Logging/StructuredLog.h"
 #include "Modules/ModuleManager.h"
-#include "Policies/CondensedJsonPrintPolicy.h"
 #include "RemoteControlWebsocketRoute.h"
-#include "Serialization/JsonSerializer.h"
-#include "Serialization/JsonWriter.h"
 
 #include "Stage/StageLog.h"
+#include "Stage/StatePush.h"
 
 namespace Perihelion
 {
-	TArray<uint8> FStateSubscriptions::PushOf(const FPerihelionStageState& State)
-	{
-		const TSharedRef<FJsonObject> Fields = MakeShared<FJsonObject>();
-		FJsonObjectConverter::UStructToJsonObject(FPerihelionStageState::StaticStruct(), &State, Fields, 0, 0, nullptr, EJsonObjectConversionFlags::SkipStandardizeCase);
-
-		const TSharedRef<FJsonObject> Push = MakeShared<FJsonObject>();
-		Push->SetStringField(TEXT("Type"), TEXT("StageStateChanged"));
-		Push->SetObjectField(TEXT("State"), Fields);
-
-		FString Json;
-		FJsonSerializer::Serialize(Push, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
-		const FTCHARToUTF8 Utf8(*Json);
-
-		return TArray<uint8>(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
-	}
-
 	void FStateSubscriptions::Start(TFunction<FPerihelionStageState()> InCurrentState)
 	{
 		Module = FModuleManager::GetModulePtr<IWebRemoteControlModule>(TEXT("WebRemoteControl"));
@@ -86,7 +66,7 @@ namespace Perihelion
 		return !Subscribers.IsEmpty();
 	}
 
-	void FStateSubscriptions::Publish(const FPerihelionStageState& State, const double RealSeconds)
+	void FStateSubscriptions::Publish(const TFunctionRef<FPerihelionStageState()>& StateNow, const double RealSeconds)
 	{
 		SecondsSincePush += RealSeconds;
 
@@ -95,25 +75,33 @@ namespace Perihelion
 			return;
 		}
 
-		TOptional<TArray<uint8>> Push;
+		const FPerihelionStageState State = StateNow();
+		// By what changed for them: clients that were pushed the same state last get one text.
+		TArray<TPair<StatePush::FFields, TArray<uint8>>> Pushes;
 
 		for (TPair<FGuid, FPerihelionStageState>& Subscriber : Subscribers)
 		{
-			if (Subscriber.Value == State)
+			const StatePush::FFields Changed = StatePush::ChangedBetween(Subscriber.Value, State);
+
+			if (Changed.IsEmpty())
 			{
 				continue;
 			}
 
+			const TPair<StatePush::FFields, TArray<uint8>>* Push = Pushes.FindByPredicate([&Changed](const TPair<StatePush::FFields, TArray<uint8>>& Written) {
+				return Written.Key == Changed;
+			});
+
 			if (!Push)
 			{
-				Push = PushOf(State);
+				Push = &Pushes.Emplace_GetRef(Changed, StatePush::ChangesOf(State, Changed));
 			}
 
-			Send(Subscriber.Key, *Push);
-			Subscriber.Value = State;
+			Send(Subscriber.Key, Push->Value);
+			StatePush::Copy(Changed, State, Subscriber.Value);
 		}
 
-		if (Push)
+		if (!Pushes.IsEmpty())
 		{
 			SecondsSincePush = 0.0;
 		}
@@ -127,7 +115,7 @@ namespace Perihelion
 		}
 
 		const FPerihelionStageState State = CurrentState();
-		Send(Client, PushOf(State));
+		Send(Client, StatePush::WholeOf(State));
 		Subscribers.Add(Client, State);
 	}
 

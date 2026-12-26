@@ -1,42 +1,14 @@
-import { LookupTable } from '@microeinhundert/effect-kit';
 import { Predicate, Schema } from 'effect';
 
+import { FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixture-groups.ts';
 import { FixtureParameters } from '#src/shared/model/fixture-parameters.ts';
 import { atLeast, between } from '#src/shared/model/measure-range.ts';
+import { Selection } from '#src/shared/model/selection.ts';
 
 /**
  * How many Fixtures the Rig carries, ids 0 to 497.
  */
 export const FIXTURE_COUNT = 498;
-
-/**
- * The Rig's Fixture groups, in the order of their Fixtures' ids: 55 on the apron (0 to 54), 65 on the rear truss (55 to
- * 119), 49 on the seven Rails (120 to 168), 26 on the two side ladders (169 to 194), 29 in the back row (195 to 223),
- * the four banks of Flown battens, front to rear: 48 (224 to 271), 32 (272 to 303), 48 (304 to 351) and 32 (352 to
- * 383), and 114 in the backdrop's gap columns (384 to 497).
- */
-export const FixtureGroup = Schema.Literals(['apron', 'rear-truss', 'rails', 'ladders', 'back-row', 'flown-front', 'flown-second', 'flown-third', 'flown-rear', 'gap-columns']);
-
-/**
- * One of the Rig's Fixture groups.
- */
-export type FixtureGroup = typeof FixtureGroup.Type;
-
-/**
- * How many Fixtures each group holds, the bound of an index within it.
- */
-export const FIXTURE_GROUP_SIZES = LookupTable.make<FixtureGroup, number>({
-  apron: 55,
-  'back-row': 29,
-  'flown-front': 48,
-  'flown-rear': 32,
-  'flown-second': 32,
-  'flown-third': 48,
-  'gap-columns': 114,
-  ladders: 26,
-  rails: 49,
-  'rear-truss': 65,
-});
 
 /**
  * A Fixture's id, 0 to 497: its place in the Rig's layout.
@@ -110,11 +82,14 @@ export const FixtureEntry = Schema.Struct({
     description: 'One head by its id, its place in the whole Rig. It wins over a group and an index.',
   }).pipe(Schema.optionalKey),
   index: FixtureIndex.annotate({
-    description: 'One head of the group, counted from 0 up to one less than the heads the group holds. It comes with a group.',
+    description: 'One head of the group, counted from 0 up to one less than the heads the group holds, line after line from the audience’s left, along a line from its left or its foot. It comes with a group.',
   }).pipe(Schema.optionalKey),
   parameters: FixtureParameters.annotate({
     description: 'The channels to program on the heads named.',
   }),
+  selection: Selection.annotate({
+    description: 'Which of the heads named to program, and in which places a spread or a phaser counts them. Left out, all of them, each in a place of its own.',
+  }).pipe(Schema.optionalKey),
 }).check(Schema.makeFilter(indexRefusal));
 
 /**

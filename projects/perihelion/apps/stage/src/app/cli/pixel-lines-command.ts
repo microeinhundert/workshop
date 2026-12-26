@@ -1,4 +1,4 @@
-import { Level, LightColour, LineMetres, PatternMetres, PixelLineIndex, PixelLineSource, RunnerSpacing, RunnerSpeed } from '@microeinhundert/perihelion-remote-control';
+import { Level, LineMetres, PatternMetres, PixelLineIndex, PixelLineSource, RunnerSpacing, RunnerSpeed, StageColour } from '@microeinhundert/perihelion-remote-control';
 import { Effect, Schema } from 'effect';
 import { Command, Flag, Primitive } from 'effect/cli';
 
@@ -14,10 +14,10 @@ import { type PixelLineTarget, requirePixelLineEntry } from '#src/shared/model/p
  * given.
  */
 const PixelLineLook = Schema.Struct({
-  color: given(LightColour),
+  color: given(StageColour),
   length: given(PatternMetres),
   level: given(Level),
-  secondColor: given(LightColour),
+  secondColor: given(StageColour),
   source: given(PixelLineSource),
   spacing: given(RunnerSpacing),
   speed: given(RunnerSpeed),

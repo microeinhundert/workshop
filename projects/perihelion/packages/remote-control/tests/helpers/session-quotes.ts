@@ -1,6 +1,13 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { Effect, Schema } from 'effect';
 
+import { type ColourPreset, PresetName } from '#src/shared/model/colour-preset.ts';
+import { Level } from '#src/shared/model/desk-measures.ts';
+import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
+import { FormCount, LayerName, ScreenPresetName } from '#src/shared/model/screen-measures.ts';
+import type { ScreenPreset } from '#src/shared/model/screen-preset.ts';
+import type { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
+
 /**
  * Reads a JSON text; a fixture that is no JSON is a broken test, so a defect.
  */
@@ -9,40 +16,116 @@ export const readJson = (text: string) => {
 };
 
 /**
- * The requests and answers `docs/remote-control.md` ("A session with the stage") quotes from a running stage behind its
- * guard (Unreal 5.9.0, 21 December 2026; from a run of 22 December `setLasers` of a stage of version 2 of the API, from
- * one of 24 December `setPixelLines` and `setStrobes` of a stage of version 6, and from one of 25 December `api`,
- * `firstState`, `setFlashes` and `statePush` of a stage of version 7), each verbatim, the answers as the stage sent
- * them with their whitespace taken out. `firstState` is `GetState` of a stage nobody has programmed yet, `statePush`
- * the push a subscriber received at once, and the `…Refused` answers what the guard said to a field past its range, a
- * function of another class and a read of another property. The client is checked against what the engine really took
- * and answered.
+ * The requests and answers `docs/remote-control.md` ("A session with the screens, the spreads and the phasers") quotes
+ * from a running stage of version 8 behind its guard (Unreal 5.9.0, 26 December 2026), each verbatim, the answers as
+ * the stage sent them with their whitespace taken out. `firstState` is `GetState` of a stage nobody has programmed yet,
+ * `programmedState` that of one with two layers on its panels, whose generators and effects have names of two words,
+ * `statePush` the push a subscriber received at once, and the `…Refused` answers what the guard said to a field past
+ * its range, a function of another class and a read of another property. The client is checked against what the engine
+ * really took and answered.
  */
 const SESSION_TEXT = unindent`
   {
-    "api": {"ReturnValue":{"Version":7,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}},
-    "firstState": {"ReturnValue":{"Seconds":5.4116560436785219,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":11.544866226514181,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}},
+    "api": {"ReturnValue":{"Version":8,"WebSocketMessages":["stage.subscribe","stage.unsubscribe"]}},
+    "firstState": {"ReturnValue":{"Seconds":2.9000000052154062,"bIsPlaying":true,"Rate":1,"Tempo":128,"Beat":6.1866666777928669,"Act":0,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.068478167057037354,"G":0.49102085828781128,"B":1}},{"Name":"Accent","Color":{"R":0.1441284716129303,"G":0.015996292233467102,"B":1}}],"ScreenPresets":[],"Screens":[],"bAreScreensHeldBack":false}},
     "fixtureIndexRefused": {"errorMessage":"Command.Fixtures[1].Index is 55, past the last head of Apron, whose 55 heads are 0 to 54.","field":"Command.Fixtures[1].Index"},
     "functionRefused": {"errorMessage":"K2_DestroyActor on /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not a function of the stage actor; only the stage actor's own functions are called."},
     "nextAct": {"Command": {}},
+    "programmedState": {"ReturnValue":{"Seconds":16.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":34.666666666666664,"Act":1,"View":"Floor","Yaw":0,"Pitch":0,"Zoom":1,"ControlSource":"Programmer","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Programmer","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":3,"FlashForecast":"SomeHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":0.017641954123973846,"G":0.85499262809753418,"B":0.61720657348632812}},{"Name":"Accent","Color":{"R":0.0060488283634185791,"G":0.084376208484172821,"B":0.61049556732177734}}],"ScreenPresets":[],"Screens":[{"Use":{"Surfaces":"All","Selection":{"Order":"Heads","Every":1,"Offset":0,"Blocks":1,"Wings":1,"Groups":0,"bIsPanMirrored":false,"bIsTiltMirrored":false},"Preset":"","Layers":[{"Name":"Grid","Generator":"FloorGrid","Palette":[],"PaletteShift":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Beats":{},"Phase":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Direction":{},"Curve":{},"Count":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Detail":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Seed":{},"Density":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Width":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Softness":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Glow":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Distortion":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"First":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Second":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Contrast":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"PositionAcross":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"PositionUp":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Scale":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Stretch":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Rotation":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"bIsMirroredAcross":{},"bIsMirroredUp":{},"RepeatAcross":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"RepeatUp":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Segments":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Effects":[{"Kind":"ZoomPulse","Wet":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Amount":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Angle":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Size":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Count":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Seed":{},"Beats":{}},{"Kind":"HueShift","Wet":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Amount":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Angle":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Size":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Count":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Seed":{},"Beats":{}}],"Blend":{},"Level":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}}},{"Name":"Chase","Generator":"PanelChase","Palette":[],"PaletteShift":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Beats":{},"Phase":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Direction":{},"Curve":{},"Count":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Detail":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Seed":{},"Density":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Width":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Softness":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Glow":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Distortion":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"First":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Second":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Contrast":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"PositionAcross":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"PositionUp":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Scale":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Stretch":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"Rotation":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}},"bIsMirroredAcross":{},"bIsMirroredUp":{},"RepeatAcross":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"RepeatUp":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Segments":{"Values":[],"Phaser":{"Steps":[],"Beats":4,"Phases":[]}},"Effects":[],"Blend":{},"Level":{"Values":[],"bIsStepped":false,"Phaser":{"Steps":[],"Beats":4,"Phases":[]},"Swing":{"Steps":[],"Beats":4,"Phases":[]}}}],"Overrides":[],"Frame":"Canvas","Fit":"Fill","PhaseAcross":0,"bIsBackFlipped":true,"bIsResynced":false,"Crossing":{"Kind":"Cut","Beats":4,"Start":"Now"}},"Crossed":1}],"bAreScreensHeldBack":true}},
     "propertyRefused": {"errorMessage":"bHidden of /Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage is not the stage's state: only the stage actor's Seconds, View and ControlSource are read."},
     "readSeconds": {"Seconds":31.25},
     "releaseAll": {"Command": {}},
     "releaseAllAnswer": {"Command":{"Channels":[]}},
     "releaseFixtures": {"Command": {"Channels": ["Fixtures"]}},
-    "setFixtures": {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Pan": 30}, "Tilt": {"Tilt": 45}, "Dimmer": {"Dimmer": 1}}}]}},
+    "setFixtures": {"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Index": {"Index": 3}, "Parameters": {"Pan": {"Values": [30]}, "Tilt": {"Values": [45]}, "Dimmer": {"Values": [1]}}}]}},
     "setFlashes": {"Command": {"bAreSoftened": {"bAreSoftened": true}, "bIsWarningGiven": {"bIsWarningGiven": true}}},
-    "setLasers": {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Circle"}, "Level": {"Level": 0.5}}}]}},
-    "setPixelLines": {"Command": {"Lines": [{"Line": {"Line": 3}, "From": {"From": 20}, "To": {"To": 40}, "Parameters": {"Level": {"Level": 0.2}, "Color": {"Color": {"R": 0, "G": 0.4, "B": 1, "A": 1}}}}]}},
-    "setShow": {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05, "A": 1}}}}},
+    "setLasers": {"Command": {"Lasers": [{"Index": 1, "Parameters": {"Pattern": {"Pattern": "Circle"}, "Level": {"Values": [0.5]}}}]}},
+    "setPixelLines": {"Command": {"Lines": [{"Line": {"Line": 3}, "From": {"From": 20}, "To": {"To": 40}, "Parameters": {"Level": {"Level": 0.2}, "Color": {"Color": {"R": 0, "G": 0.4, "B": 1}}}}]}},
+    "setShow": {"Command": {"Clock": {"Act": {"Act": 4}}, "Palette": {"Primary": {"Primary": {"R": 1, "G": 0.1, "B": 0.05}}}}},
     "setStrobes": {"Command": {"Strobes": [{"Row": {"Row": 0}, "Parameters": {"Intensity": {"Intensity": 1}, "Mode": {"Mode": "Flash"}, "Rate": {"Rate": 2}, "FlashSeconds": {"FlashSeconds": 0.04}}}]}},
     "setTransport": {"Command": {"Seconds": 16.25, "bIsPlaying": false, "Rate": 1}},
     "setTrusses": {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}},
     "setTrussesAnswer": {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}},
     "setView": {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}},
-    "statePush": {"Type":"StageStateChanged","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+    "statePush": {"Type":"StageStateChanged","Extent":"Whole","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":2,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true,"ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.049706578254699707,"B":0.009721219539642334}},{"Name":"Accent","Color":{"R":0.45641103386878967,"G":0.0012141093611717224,"B":0.048171818256378174}}],"ScreenPresets":[{"Name":"House rings","Layers":[{"Name":"Curtains","Generator":"Aurora","Level":{"Values":[0.40000000000000002],"bIsStepped":false,"Phaser":{"Beats":4},"Swing":{"Beats":4}}},{"Name":"Rings","Generator":"Rings","Count":{"Values":[6],"Phaser":{"Beats":4}},"Blend":{"Blend":"Screen"}}]}],"Screens":[],"bAreScreensHeldBack":false}}
   }
 `;
+
+/**
+ * The palette's two presets as the session's first state holds them, in the colours of the show's first act.
+ */
+export const FIRST_PALETTE: readonly ColourPreset[] = [
+  {
+    color: {
+      blue: Level.make(1),
+      green: Level.make(0.4910208582878113),
+      red: Level.make(0.06847816705703735),
+    },
+    name: PresetName.make('Key'),
+  },
+  {
+    color: {
+      blue: Level.make(1),
+      green: Level.make(0.015996292233467102),
+      red: Level.make(0.1441284716129303),
+    },
+    name: PresetName.make('Accent'),
+  },
+];
+
+/**
+ * The palette's two presets as the session's push holds them, in the colours of the show's third act.
+ */
+export const PUSHED_PALETTE: readonly ColourPreset[] = [
+  {
+    color: {
+      blue: Level.make(0.009721219539642334),
+      green: Level.make(0.04970657825469971),
+      red: Level.make(1),
+    },
+    name: PresetName.make('Key'),
+  },
+  {
+    color: {
+      blue: Level.make(0.048171818256378174),
+      green: Level.make(0.0012141093611717224),
+      red: Level.make(0.4564110338687897),
+    },
+    name: PresetName.make('Accent'),
+  },
+];
+
+/**
+ * The screen presets of the session's first state: none is stored.
+ */
+export const FIRST_SCREEN_PRESETS: readonly ScreenPreset[] = [];
+
+/**
+ * The screen preset the session's push holds.
+ */
+export const PUSHED_SCREEN_PRESETS: readonly ScreenPreset[] = [
+  {
+    layers: [
+      ScreenLayer.make({
+        generator: 'aurora',
+        level: Level.make(0.4),
+        name: LayerName.make('Curtains'),
+      }),
+      ScreenLayer.make({
+        blend: 'screen',
+        count: FormCount.make(6),
+        generator: 'rings',
+        name: LayerName.make('Rings'),
+      }),
+    ],
+    name: ScreenPresetName.make('House rings'),
+  },
+];
+
+/**
+ * What the session's state and its push hold on the LED panels: nothing is programmed there.
+ */
+export const SESSION_SCREENS: readonly ScreenUseState[] = [];
 
 /**
  * The quotes by their names: the parameters of each call (`setFixtures`, …) and the answers (`…Answer`, the refusals,
@@ -54,6 +137,7 @@ const SessionQuotes = Schema.Struct({
   fixtureIndexRefused: Schema.Json,
   functionRefused: Schema.Json,
   nextAct: Schema.Json,
+  programmedState: Schema.Json,
   propertyRefused: Schema.Json,
   readSeconds: Schema.Json,
   releaseAll: Schema.Json,

@@ -1,5 +1,6 @@
 import { Effect, Function, Match, Option, Result, Schema } from 'effect';
 
+import { refusalText } from '#src/shared/api/command-refusal.ts';
 import { Refusal } from '#src/shared/api/refusal-wire.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, type RemoteControlUnreachable, type StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
@@ -137,15 +138,25 @@ export const stageCall = (functionName: StageFunction, parameters: Schema.JsonOb
 };
 
 /**
+ * Writes a command as the stage actor takes it, by the schema of its struct. A field the struct does not have fails, as
+ * the stage refuses it: left out in silence, a misspelt one would look as if it had been taken.
+ */
+export const commandEncoder = <Command, Encoded>(wire: Schema.Codec<Command, Encoded>) => {
+  return Schema.encodeEffect(wire, {
+    onExcessProperty: 'error',
+  });
+};
+
+/**
  * Calls a command function of the stage actor with its command as its encoder writes it: it fails with
  * `RemoteCommandInvalid` before sending anything where the stage cannot take the command, calls the function and gives
  * the body of its answer.
  */
 export const sendCommand = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const encoded = yield* encoding.pipe(
-    Effect.mapError((error) => {
+    Effect.mapError(({ issue }) => {
       return RemoteCommandInvalid.make({
-        message: `The stage cannot take this ${functionName}: ${error.message}`,
+        message: `The stage cannot take this ${functionName}: ${refusalText(issue)}`,
       });
     }),
   );

@@ -37,7 +37,7 @@ describe('Stage remote ranges of the show and the transport', () => {
 
       const { requests } = yield* againstRemote((stageRemote) => {
         return Effect.andThen(stageRemote.setShow(show), stageRemote.setTransport(transport));
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       const expectedShow = yield* readJson(`{"Command": {
         "Clock": {"Beat": {"Beat": 192}, "Seconds": {"Seconds": 90}, "Tempo": {"Tempo": 300}},
