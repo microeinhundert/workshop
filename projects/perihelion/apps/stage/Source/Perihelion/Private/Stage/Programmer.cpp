@@ -6,6 +6,7 @@
 #include "RigLayout.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
+#include "Screens/ScreenUses.h"
 #include "Stage/Mirrors.h"
 #include "Stage/NamedPlaces.h"
 #include "Stage/Selections.h"
@@ -168,6 +169,8 @@ namespace Perihelion
 
 				HardenAll(Strobes, *Removed);
 				HardenAll(PixelTubes, *Removed);
+				StoredScreens.Harden(*Removed);
+				Screens.Harden(*Removed);
 			}
 		}
 	}
@@ -177,16 +180,17 @@ namespace Perihelion
 		return Presets;
 	}
 
-	void FProgrammer::Program(const FPerihelionScreens& Command)
+	void FProgrammer::Program(const FPerihelionScreens& Command, const double Beat)
 	{
-		Screens.Append(Command.Uses);
+		Screens.Hold(Command, StoredScreens, Beat);
 	}
 
-	void FProgrammer::Store(const FPerihelionScreenPresets& Command)
+	void FProgrammer::Store(const FPerihelionScreenPresets& Command, const double Beat)
 	{
 		for (const FPerihelionScreenPreset& Preset : Command.Presets)
 		{
 			StoredScreens.Store(Preset);
+			Screens.Follow(Preset, Beat);
 		}
 	}
 
@@ -194,7 +198,10 @@ namespace Perihelion
 	{
 		for (const FString& Name : Command.Names)
 		{
-			StoredScreens.Remove(Name);
+			if (const TOptional<FPerihelionScreenPreset> Removed = StoredScreens.Remove(Name))
+			{
+				Screens.Harden(*Removed);
+			}
 		}
 	}
 
@@ -203,16 +210,19 @@ namespace Perihelion
 		return StoredScreens;
 	}
 
-	TArray<FPerihelionScreenUseState> FProgrammer::ScreenUses() const
+	TArray<FPerihelionScreenUse> FProgrammer::ScreenUses() const
 	{
-		TArray<FPerihelionScreenUseState> Uses;
+		return Screens.Uses();
+	}
 
-		for (const FPerihelionScreenUse& Use : Screens)
-		{
-			Uses.AddDefaulted_GetRef().Use = Use;
-		}
+	TArray<FPerihelionScreenUseState> FProgrammer::ScreenUsesAt(const double Beat) const
+	{
+		return Screens.StatesAt(Beat);
+	}
 
-		return Uses;
+	void FProgrammer::SettleScreens(const double Beat)
+	{
+		Screens.Settle(Beat);
 	}
 
 	void FProgrammer::OnClockSet(const double By)
@@ -274,7 +284,7 @@ namespace Perihelion
 			case EPerihelionChannel::PixelLines:
 				return HoldsAny(PixelTubes);
 			case EPerihelionChannel::Screens:
-				return !Screens.IsEmpty();
+				return Screens.IsHeld();
 		}
 
 		return false;
@@ -340,13 +350,27 @@ namespace Perihelion
 		return Frame;
 	}
 
-	void FProgrammer::LayHeads(FShowFrame& Frame) const
+	void FProgrammer::LayHeadsAndScreens(FShowFrame& Frame) const
 	{
 		const FDeskMoment Now{.Presets = Presets, .Palette = Frame.Show.Palette, .Beat = Frame.Show.Clock.Beat};
 
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
 			Fixtures[Id].LayOver(Now, Frame.Fixtures[Id]);
+		}
+
+		if (Screens.IsHeld())
+		{
+			Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
+			FPictures Pictures{.Show = Frame.Show.Screens, .Beat = Now.Beat, .Uses = Frame.ScreenUses};
+
+			if (!MeasuredLight || Pictures != Measured)
+			{
+				Measured = MoveTemp(Pictures);
+				MeasuredLight = ScreenUses::MeanOver(Frame.Show, Frame.ScreenUses, Now.Beat);
+			}
+
+			Frame.Picture = *MeasuredLight;
 		}
 	}
 
@@ -361,5 +385,25 @@ namespace Perihelion
 		{
 			Fixtures[Id].RunLight(Under.Fixtures[Id], Beat, Frame.Fixtures[Id]);
 		}
+	}
+
+	FProgrammer::FPictureAt FProgrammer::PicturesFrom(const FShowState& State) const
+	{
+		const double Now = State.Clock.Beat;
+		const TSet<int32> Changing = Screens.PanelsChangingFrom(Now);
+
+		if (Changing.IsEmpty())
+		{
+			return {};
+		}
+
+		return [this, &State, Mean = ScreenUses::MeanFrom(State, ScreensAt(State, Now), Now, Changing)](const double Beat) {
+			return Mean(ScreensAt(State, Beat), Beat);
+		};
+	}
+
+	TArray<FScreenUse> FProgrammer::ScreensAt(const FShowState& State, const double Beat) const
+	{
+		return Screens.At({.Presets = Presets, .Palette = State.Palette, .Beat = Beat}, {State.Screens.Secondary, State.Screens.Primary});
 	}
 }

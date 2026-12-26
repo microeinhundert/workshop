@@ -3,7 +3,7 @@
 #include "EffectDevices.h"
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionLaserBank.h"
-#include "PerihelionScreenLayer.h"
+#include "PerihelionScreenUse.h"
 #include "RigLayout.h"
 #include "Score.h"
 #include "ScreenContent.h"
@@ -75,6 +75,13 @@ namespace Perihelion::Mirrors
 						  IsSame(EPerihelionScreenEffectKind::Threshold, EScreenEffect::Threshold) && IsSame(EPerihelionScreenEffectKind::Posterise, EScreenEffect::Posterise) && IsSame(EPerihelionScreenEffectKind::Invert, EScreenEffect::Invert) &&
 						  IsSame(EPerihelionScreenEffectKind::Strobe, EScreenEffect::Strobe) && IsSame(EPerihelionScreenEffectKind::Echo, EScreenEffect::Echo) && IsSame(EPerihelionScreenEffectKind::Split, EScreenEffect::Split),
 			"EPerihelionScreenEffectKind mirrors EScreenEffect.");
+		static_assert(IsSame(EPerihelionScreenFrame::Canvas, EScreenFrame::Canvas) && IsSame(EPerihelionScreenFrame::Panel, EScreenFrame::Panel), "EPerihelionScreenFrame mirrors EScreenFrame.");
+		static_assert(IsSame(EPerihelionScreenFit::Fill, EScreenFit::Fill) && IsSame(EPerihelionScreenFit::Fit, EScreenFit::Fit) && IsSame(EPerihelionScreenFit::Stretch, EScreenFit::Stretch) && IsSame(EPerihelionScreenFit::Repeat, EScreenFit::Repeat) &&
+						  IsSame(EPerihelionScreenFit::Mirror, EScreenFit::Mirror),
+			"EPerihelionScreenFit mirrors EScreenFit.");
+		static_assert(IsSame(EPerihelionScreenCrossingKind::Cut, EScreenCrossing::Cut) && IsSame(EPerihelionScreenCrossingKind::Cross, EScreenCrossing::Cross) && IsSame(EPerihelionScreenCrossingKind::Dip, EScreenCrossing::Dip) &&
+						  IsSame(EPerihelionScreenCrossingKind::Wipe, EScreenCrossing::Wipe) && IsSame(EPerihelionScreenCrossingKind::Iris, EScreenCrossing::Iris),
+			"EPerihelionScreenCrossingKind mirrors EScreenCrossing.");
 		static_assert(IsSame(EPerihelionPrism::None, EPrism::None) && IsSame(EPerihelionPrism::Circular, EPrism::Circular) && IsSame(EPerihelionPrism::Linear, EPrism::Linear), "EPerihelionPrism mirrors EPrism.");
 
 		/**

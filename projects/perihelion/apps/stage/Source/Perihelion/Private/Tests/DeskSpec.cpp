@@ -157,6 +157,33 @@ namespace
 	}
 
 	/**
+	 * The command that stores a screen preset named Dark, whose one layer gives no light.
+	 */
+	FPerihelionScreenPresets DarkLook()
+	{
+		FPerihelionScreenLayer Layer;
+		Layer.Name = TEXT("Rings");
+		Layer.Generator = EPerihelionScreenGenerator::Rings;
+		Layer.Level = FPerihelionNumbers::Hard(0.0);
+		FPerihelionScreenPreset Preset;
+		Preset.Name = TEXT("Dark");
+		Preset.Layers = {Layer};
+
+		return {{Preset}};
+	}
+
+	/**
+	 * The command that shows a screen preset on every LED panel.
+	 */
+	FPerihelionScreens OnEveryPanel(const FString& Preset)
+	{
+		FPerihelionScreenUse Use;
+		Use.Preset = Preset;
+
+		return {{Use}};
+	}
+
+	/**
 	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
 	 */
 	constexpr double Moment = 16.25;
@@ -832,6 +859,108 @@ void FDeskSpec::Define()
 			Desk.SetFixtures({{FixtureById(1, Yellow)}});
 
 			TestEqual(TEXT("The flag set after"), Desk.Targets().Fixtures[1].Yellow, 0.0);
+		});
+	});
+
+	Describe(TEXT("screens"), [this]() {
+		It(TEXT("shows a stored preset over the show's picture and gives the panels back on a release, which leaves the preset stored"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			const FLinearColor Before = Desk.Targets().Picture;
+			Desk.SetScreenPresets(DarkLook());
+			Desk.SetScreens(OnEveryPanel(TEXT("Dark")));
+
+			TestEqual(TEXT("On the panels"), Desk.Targets().ScreenUses.Num(), 1);
+			TestTrue(TEXT("Their light is the preset's"), Desk.Targets().Picture.IsAlmostBlack());
+			TestEqual(TEXT("Told"), Desk.State().Screens.Num(), 1);
+			TestTrue(TEXT("As the programmer's"), Desk.State().ScreensSource == EPerihelionControlSource::Programmer);
+
+			Desk.Release({{EPerihelionChannel::Screens}});
+
+			TestEqual(TEXT("None left"), Desk.Targets().ScreenUses.Num(), 0);
+			TestTrue(TEXT("The show's light"), Desk.Targets().Picture.Equals(Before));
+			TestEqual(TEXT("Still stored"), Desk.State().ScreenPresets.Num(), 1);
+		});
+
+		It(TEXT("leaves a use its layers as its own where its preset is removed"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetScreenPresets(DarkLook());
+			Desk.SetScreens(OnEveryPanel(TEXT("Dark")));
+			Desk.RemoveScreenPresets({{TEXT("dark")}});
+
+			TestEqual(TEXT("None stored"), Desk.State().ScreenPresets.Num(), 0);
+			TestTrue(TEXT("The light stays"), Desk.Targets().Picture.IsAlmostBlack());
+
+			if (TestEqual(TEXT("The use stays"), Desk.State().Screens.Num(), 1))
+			{
+				TestTrue(TEXT("It names none"), Desk.State().Screens[0].Use.Preset.IsEmpty());
+				TestEqual(TEXT("Its layers"), Desk.State().Screens[0].Use.Layers.Num(), 1);
+			}
+		});
+
+		It(TEXT("warns of a picture that flashes too fast, holds its light back and says so"), [this]() {
+			FPerihelionScreenLayer Flash;
+			Flash.Name = TEXT("Flash");
+			Flash.Generator = EPerihelionScreenGenerator::Gradient;
+			Flash.Beats = 0.0;
+			Flash.Palette = {FPerihelionColor::Hard(FLinearColor::White)};
+			Flash.Level.Phaser.Beats = 0.25;
+			Flash.Level.Phaser.Steps.SetNum(2);
+			Flash.Level.Phaser.Steps[0].Value = 1.0;
+			Flash.Level.Phaser.Steps[0].Transition = 0.0;
+			Flash.Level.Phaser.Steps[1].Transition = 0.0;
+			FPerihelionScreenUse Use;
+			Use.Layers = {Flash};
+			FDesk Desk;
+			FPerihelionTransport Play;
+			Play.Seconds = Moment;
+			Desk.SetTransport(Play);
+
+			TestFalse(TEXT("Not before"), Desk.State().bAreScreensHeldBack);
+			TestTrue(TEXT("Warned"), Desk.SetScreens({{Use}}));
+
+			bool bIsHeldBack = false;
+
+			for (int32 Step = 0; Step < 100; ++Step)
+			{
+				Desk.Advance(0.01);
+				bIsHeldBack |= Desk.State().bAreScreensHeldBack;
+			}
+
+			TestTrue(TEXT("Held back"), bIsHeldBack);
+			Use.Layers[0].Level = FPerihelionNumbers::Hard(1.0);
+			TestFalse(TEXT("No warning of one that stands"), Desk.SetScreens({{Use}}));
+		});
+
+		It(TEXT("shows one picture for a moment, whether the show ran to it or jumped"), [this]() {
+			FPerihelionScreens Command = OnEveryPanel(TEXT("Dark"));
+			Command.Uses[0].Crossing.Kind = EPerihelionScreenCrossingKind::Cross;
+			Command.Uses[0].Crossing.Beats = 8.0;
+			FDesk Running;
+			FDesk Jumping;
+
+			for (FDesk* const Desk : {&Running, &Jumping})
+			{
+				Desk->SetTransport(HeldAt(Moment));
+				Desk->SetScreenPresets(DarkLook());
+				Desk->SetScreens(Command);
+			}
+
+			FPerihelionTransport Play;
+			Play.Seconds = Moment;
+			Running.SetTransport(Play);
+
+			for (int32 Step = 0; Step < 100; ++Step)
+			{
+				Running.Advance(0.01);
+			}
+
+			Jumping.SetTransport(HeldAt(Running.State().Seconds));
+
+			TestTrue(TEXT("On its way"), Running.State().Screens[0].Crossed > 0.1 && Running.State().Screens[0].Crossed < 0.9);
+			TestEqual(TEXT("As far"), Jumping.State().Screens[0].Crossed, Running.State().Screens[0].Crossed, 1e-6);
+			TestTrue(TEXT("The same light"), Jumping.Targets().Picture.Equals(Running.Targets().Picture, 1e-4f));
 		});
 	});
 

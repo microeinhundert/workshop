@@ -31,6 +31,14 @@ namespace Perihelion
 		}
 	}
 
+	void FColorPresets::Harden(const TArrayView<FPerihelionColor> Colors, const FPerihelionColorPreset& Removed)
+	{
+		for (FPerihelionColor& Color : Colors)
+		{
+			Harden(Color, Removed);
+		}
+	}
+
 	void FColorPresets::Store(const FPerihelionColorPreset& Preset)
 	{
 		if (FPerihelionColorPreset* const Held = Stored.FindByKey(FStringView(Preset.Name)))

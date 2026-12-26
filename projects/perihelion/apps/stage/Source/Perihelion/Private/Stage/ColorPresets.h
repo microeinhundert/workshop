@@ -39,6 +39,11 @@ namespace Perihelion
 		static void Harden(FPerihelionColor& Color, const FPerihelionColorPreset& Removed);
 
 		/**
+		 * Gives the colours of a list that follow it that.
+		 */
+		static void Harden(TArrayView<FPerihelionColor> Colors, const FPerihelionColorPreset& Removed);
+
+		/**
 		 * Stores a colour under a name, in place of the one it had.
 		 */
 		void Store(const FPerihelionColorPreset& Preset);

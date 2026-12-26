@@ -128,6 +128,11 @@ namespace Perihelion
 		const FScreenPresets& ScreenPresets() const;
 
 		/**
+		 * The uses held on the LED panels, as they were asked for.
+		 */
+		TArray<FPerihelionScreenUse> ScreenUses() const;
+
+		/**
 		 * Sets whether the flashes are softened, and whether the viewer has been warned of them. Until the warning is
 		 * given they are softened whatever the viewer chose, and the transport stands; giving it plays the show on
 		 * where the transport played before and no command has set it meanwhile. A desk starts with the warning given.
@@ -244,6 +249,11 @@ namespace Perihelion
 		FShowState ShowStateAt(double Seconds) const;
 
 		/**
+		 * The show's beat at the transport's moment.
+		 */
+		double BeatNow() const;
+
+		/**
 		 * Takes the heads' targets, the hoists' heights, the exposures and the room's lights at a moment of the show
 		 * and of the devices' clock, seconds: what playback and the programmer ask of them.
 		 */
@@ -255,7 +265,7 @@ namespace Perihelion
 		FShowFrame AskedAt(double Seconds, double DeviceSeconds) const;
 
 		/**
-		 * The same with the heads as playback has them.
+		 * The same with the heads and the screens as playback has them.
 		 */
 		FShowFrame UnderHeadsAt(double Seconds, double DeviceSeconds) const;
 

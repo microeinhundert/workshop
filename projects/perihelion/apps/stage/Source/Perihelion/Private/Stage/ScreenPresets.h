@@ -1,5 +1,6 @@
 #pragma once
 
+#include "PerihelionColorPreset.h"
 #include "PerihelionScreenPreset.h"
 
 namespace Perihelion
@@ -25,6 +26,11 @@ namespace Perihelion
 		 * Removes a stored preset, and gives it as it was; none where the name is not stored.
 		 */
 		TOptional<FPerihelionScreenPreset> Remove(FStringView Name);
+
+		/**
+		 * Gives the colours that follow a removed colour preset the colour it had last, as their own.
+		 */
+		void Harden(const FPerihelionColorPreset& Removed);
 
 		/**
 		 * The preset stored under a name; none where there is none.

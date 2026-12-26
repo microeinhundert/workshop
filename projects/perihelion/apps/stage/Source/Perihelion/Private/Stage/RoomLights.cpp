@@ -219,6 +219,16 @@ namespace Perihelion
 		return Limit.HeldBack();
 	}
 
+	bool FRoomLights::AreScreensHeldBack() const
+	{
+		return Shown[Screens] < 1.0;
+	}
+
+	int32 FRoomLights::StepsAhead(const double DeviceSpeed)
+	{
+		return FMath::CeilToInt32(AheadSeconds * DeviceSpeed / AheadStep);
+	}
+
 	bool FRoomLights::WouldHoldBack(FShowFrame Asked, FFlickerLimit::FStep Step, const FRunOn& RunOn) const
 	{
 		FFlickerLimit Ahead = Limit;
