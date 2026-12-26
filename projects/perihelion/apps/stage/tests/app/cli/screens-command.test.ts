@@ -176,6 +176,21 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('set-screens says how many pictures the layers draw where they draw too many, and nothing else, sending nothing', () => {
+    return Effect.gen(function* () {
+      const { bodies, result } = yield* againstStage(
+        ['set-screens', '--layer', '{"name": "Sky", "generator": "aurora"}', '--layer', '{"name": "Rings", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}'],
+        200,
+        PLAYED_AS_ASKED,
+      );
+
+      const { message } = yield* Effect.flip(Effect.fromResult(result));
+
+      assert.strictEqual(message, 'The stage cannot take this SetScreens: the layers draw 25 pictures, and may draw 24: one for each layer, times its echoes, times three where it is split\n  at ["uses"][0]["layers"]');
+      assert.deepStrictEqual(bodies, []);
+    });
+  });
+
   it.effect('release lets go of the screens', () => {
     return Effect.gen(function* () {
       const { bodies } = yield* againstStage(['release', '--channel', 'screens'], 200, {});

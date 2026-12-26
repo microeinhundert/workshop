@@ -1,5 +1,6 @@
 import { Effect, Function, Match, Option, Result, Schema } from 'effect';
 
+import { refusalText } from '#src/shared/api/command-refusal.ts';
 import { Refusal } from '#src/shared/api/refusal-wire.ts';
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandInvalid, RemoteCommandRefused, type RemoteControlUnreachable, type StageVersionUnsupported } from '#src/shared/model/remote-control-failures.ts';
 import type { RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
@@ -153,9 +154,9 @@ export const commandEncoder = <Command, Encoded>(wire: Schema.Codec<Command, Enc
  */
 export const sendCommand = Effect.fnUntraced(function* (stageConnection: StageConnection, functionName: StageFunction, encoding: Effect.Effect<Schema.Json, Schema.SchemaError>) {
   const encoded = yield* encoding.pipe(
-    Effect.mapError((error) => {
+    Effect.mapError(({ issue }) => {
       return RemoteCommandInvalid.make({
-        message: `The stage cannot take this ${functionName}: ${error.message}`,
+        message: `The stage cannot take this ${functionName}: ${refusalText(issue)}`,
       });
     }),
   );
