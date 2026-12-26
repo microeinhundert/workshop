@@ -1,11 +1,13 @@
 import { Array, Predicate, Record, type Schema } from 'effect';
 
-import { STATE_PUSH_TYPE, STATE_PUSH_WHOLE } from '#src/shared/model/stage-object.ts';
+import { STATE_PUSH_TYPE } from '#src/shared/model/stage-object.ts';
+import { UNSAID_CHANNELS } from '#tests/helpers/reported-screens.ts';
 
 /**
- * How the engine writes a value that is unset or empty.
+ * What a push leaves out below the state's own fields, as `GetState` writes it: an empty name or list, an unset
+ * optional value, and a channel without values, phaser and swing.
  */
-const EMPTY_FORMS: readonly Schema.Json[] = ['', [], {}];
+const LEFT_OUT: readonly Schema.Json[] = ['', [], {}, ...UNSAID_CHANNELS];
 
 /**
  * Whether a value is a list.
@@ -22,7 +24,7 @@ const isObject = (value: Schema.Json): value is Schema.JsonObject => {
 };
 
 /**
- * A value of the state as a push writes it below the state's own fields: what is unset or empty is left out.
+ * A value of the state as a push writes it below the state's own fields.
  */
 const pushedValue = (value: Schema.Json): Schema.Json => {
   if (isList(value)) {
@@ -33,9 +35,11 @@ const pushedValue = (value: Schema.Json): Schema.Json => {
     return value;
   }
 
-  return Record.filter(Record.map(value, pushedValue), (field) => {
-    return !Array.contains(EMPTY_FORMS, field);
+  const given = Record.filter(value, (field) => {
+    return !Array.contains(LEFT_OUT, field);
   });
+
+  return Record.map(given, pushedValue);
 };
 
 /**
@@ -50,8 +54,8 @@ export const pushedForm = (state: Schema.JsonObject): Schema.JsonObject => {
  */
 export const wholePush = (state: Schema.JsonObject): Schema.JsonObject => {
   return {
+    Extent: 'Whole',
     State: state,
-    [STATE_PUSH_WHOLE]: true,
     Type: STATE_PUSH_TYPE,
   };
 };
@@ -61,8 +65,8 @@ export const wholePush = (state: Schema.JsonObject): Schema.JsonObject => {
  */
 export const changesPush = (changes: Schema.JsonObject): Schema.JsonObject => {
   return {
+    Extent: 'Changes',
     State: changes,
-    [STATE_PUSH_WHOLE]: false,
     Type: STATE_PUSH_TYPE,
   };
 };

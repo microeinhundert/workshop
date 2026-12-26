@@ -30,6 +30,8 @@ const blackoutTheRails = Effect.gen(function* () {
 const watchTheStage = stateChanges.pipe(Stream.runForEach(Console.log));
 ```
 
+`stateChanges` gives the whole state each time. The stage pushes it whole once and then only the fields that changed, which the client puts in place of those it has; `screenPresets` stays the same array until a preset changes.
+
 ## Documentation
 
 What each operation does, every field with its range, and what to do when one fails: the guides and the API reference of [`apps/docs/`](../../apps/docs/README.md), served at `/perihelion/`, from the page [From TypeScript](<../../apps/docs/content/docs/(guides)/clients/client.mdx>) on. The reference is generated from this package's schemas, so say there what a field is: it prints a field's `description`, its `default`, the range and the steps of a number and whether it is whole, how many elements a list has, the words of a set, and what a channel takes beside a single value.

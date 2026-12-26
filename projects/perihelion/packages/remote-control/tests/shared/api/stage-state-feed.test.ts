@@ -6,7 +6,7 @@ import { Array, Deferred, Duration, Effect, Fiber, Option, Predicate, PubSub, Re
 import { type StageStateFeed, stageStateFeedOf } from '#src/shared/api/stage-state-feed.ts';
 import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControlPushes } from '#src/shared/model/remote-control-pushes.ts';
-import { STATE_PUSH_TYPE, STATE_PUSH_WHOLE } from '#src/shared/model/stage-object.ts';
+import { STATE_PUSH_TYPE } from '#src/shared/model/stage-object.ts';
 import { changesPush, wholePush } from '#tests/helpers/state-pushes.ts';
 
 /**
@@ -173,22 +173,23 @@ describe('The stage’s state feed', () => {
     });
   });
 
-  it.live('subscribes again where changes come with no state before them, and gives its readers no part of a state', () => {
+  it.live('subscribes again once where changes come in a row with no state before them, and gives its readers no part of a state', () => {
     return Effect.gen(function* () {
       const connection = yield* gatedPushes;
       const stageStateFeed = yield* stageStateFeedOf(connection.remoteControlPushes, Effect.void);
       const read = yield* reading(stageStateFeed, 1);
 
-      yield* connection.open;
-      yield* postedCount(connection.posted, 1);
-      yield* connection.publish(
+      const stray = connection.publish(
         changesPush({
           View: 'Hall',
         }),
       );
 
-      const posted = yield* postedCount(connection.posted, 2);
-
+      yield* connection.open;
+      yield* postedCount(connection.posted, 1);
+      yield* stray;
+      yield* stray;
+      yield* stray;
       yield* connection.publish(
         wholePush({
           Act: 1,
@@ -197,8 +198,9 @@ describe('The stage’s state feed', () => {
       );
 
       const states = yield* Fiber.join(read);
+      const posted = yield* connection.posted;
 
-      assert.deepStrictEqual(posted, ['stage.subscribe', 'stage.subscribe']);
+      assert.deepStrictEqual(posted, ['stage.subscribe', 'stage.subscribe', 'stage.unsubscribe']);
       assert.deepStrictEqual(states, [{ Act: 1, View: 'Booth' }]);
     });
   });
@@ -221,7 +223,7 @@ describe('The stage’s state feed', () => {
       deepStrictEqual(
         failure,
         RemoteAnswerUnreadable.make({
-          message: `The stage pushed a state the client cannot read: ${missingAt([STATE_PUSH_WHOLE])}`,
+          message: `The stage pushed a state the client cannot read: ${missingAt(['Extent'])}`,
         }),
       );
     });

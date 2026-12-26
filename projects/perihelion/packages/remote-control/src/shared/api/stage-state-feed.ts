@@ -1,4 +1,4 @@
-import { Context, Effect, Filter, Function, Option, type Schema, Stream, SubscriptionRef, SynchronizedRef } from 'effect';
+import { Context, Effect, Filter, Function, Option, Ref, type Schema, Stream, SubscriptionRef, SynchronizedRef } from 'effect';
 
 import type { StageRequestFailure } from '#src/shared/api/stage-calls.ts';
 import { type PushedState, stateAfter, statePushOf, type StatePushRead } from '#src/shared/api/state-push.ts';
@@ -29,9 +29,11 @@ export class StageStateFeed extends Context.Service<StageStateFeed, StageStateFe
 
 /**
  * What a connection's feed holds: its messages to the stage, the state after the latest push (none before the first
- * push of a subscription), how many readers it has, and the check that the stage speaks the client's version.
+ * push of a subscription), how many readers it has, whether it asked for the whole state again since the first of them
+ * joined, and the check that the stage speaks the client's version.
  */
 interface Feed {
+  readonly hasAskedAgain: Ref.Ref<boolean>;
   readonly latest: SubscriptionRef.SubscriptionRef<Option.Option<PushedState>>;
   readonly readers: SynchronizedRef.SynchronizedRef<number>;
   readonly remoteControlPushes: RemoteControlPushes['Service'];
@@ -48,7 +50,7 @@ const join = (feed: Feed) => {
       return Effect.succeed(readers + 1);
     }
 
-    return SubscriptionRef.set(feed.latest, Option.none()).pipe(Effect.andThen(feed.remoteControlPushes.post(SUBSCRIBE_MESSAGE)), Effect.as(1));
+    return SubscriptionRef.set(feed.latest, Option.none()).pipe(Effect.andThen(Ref.set(feed.hasAskedAgain, false)), Effect.andThen(feed.remoteControlPushes.post(SUBSCRIBE_MESSAGE)), Effect.as(1));
   });
 };
 
@@ -68,17 +70,26 @@ const leave = (feed: Feed) => {
 };
 
 /**
- * Subscribes the connection once more where it has readers. The stage answers each `stage.subscribe` with its whole
- * state, also a connection it already pushes to.
+ * Subscribes the connection once more where it has readers, and only once however many changes come before the whole
+ * state. The stage answers each `stage.subscribe` with its whole state, also a connection it already pushes to.
  */
 const subscribeAgain = (feed: Feed) => {
-  return SynchronizedRef.updateEffect(feed.readers, (readers) => {
-    if (readers === 0) {
-      return Effect.succeed(0);
-    }
+  return SynchronizedRef.updateEffect(
+    feed.readers,
+    Effect.fnUntraced(function* (readers) {
+      if (readers === 0) {
+        return readers;
+      }
 
-    return Effect.ignore(feed.remoteControlPushes.post(SUBSCRIBE_MESSAGE)).pipe(Effect.as(readers));
-  });
+      const hasAsked = yield* Ref.getAndSet(feed.hasAskedAgain, true);
+
+      if (!hasAsked) {
+        yield* Effect.ignore(feed.remoteControlPushes.post(SUBSCRIBE_MESSAGE));
+      }
+
+      return readers;
+    }),
+  );
 };
 
 /**
@@ -133,6 +144,7 @@ export const stageStateFeedOf = Effect.fnUntraced(function* (remoteControlPushes
   const messages = yield* remoteControlPushes.subscribe;
 
   const feed: Feed = {
+    hasAskedAgain: yield* Ref.make(false),
     latest: yield* SubscriptionRef.make(Option.none<PushedState>()),
     readers: yield* SynchronizedRef.make(0),
     remoteControlPushes,

@@ -1,7 +1,7 @@
-import { Option, Result, Schema, Struct } from 'effect';
+import { Match, Option, Result, Schema, Struct } from 'effect';
 
 import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failures.ts';
-import { STATE_PUSH_TYPE, STATE_PUSH_WHOLE } from '#src/shared/model/stage-object.ts';
+import { STATE_PUSH_TYPE } from '#src/shared/model/stage-object.ts';
 
 /**
  * Whether a pushed message is a push of the stage's state, by its type alone.
@@ -18,14 +18,19 @@ const isStatePush = Schema.is(
 const decodeMessage = Schema.decodeOption(Schema.fromJsonString(Schema.Json));
 
 /**
- * What a push of the stage's state says: its fields, all of them where it is whole and otherwise those that changed.
+ * How much of the state a push holds, by the words the stage writes: all its fields, or those that changed.
  */
-const StatePush = Schema.Struct({
-  isWhole: Schema.Boolean,
+export const WirePushExtent = Schema.Literals(['Whole', 'Changes']);
+
+/**
+ * What a push of the stage's state says.
+ */
+export const WireStatePush = Schema.Struct({
+  extent: WirePushExtent,
   state: Schema.JsonObject,
 }).pipe(
   Schema.encodeKeys({
-    isWhole: STATE_PUSH_WHOLE,
+    extent: 'Extent',
     state: 'State',
   }),
 );
@@ -33,12 +38,12 @@ const StatePush = Schema.Struct({
 /**
  * What a push of the stage's state says, or why it cannot be read.
  */
-export type StatePushRead = Result.Result<typeof StatePush.Type, RemoteAnswerUnreadable>;
+export type StatePushRead = Result.Result<typeof WireStatePush.Type, RemoteAnswerUnreadable>;
 
 /**
  * Reads a message of the state's type as what it says.
  */
-const decodeStatePush = Schema.decodeUnknownResult(StatePush);
+const decodeStatePush = Schema.decodeUnknownResult(WireStatePush);
 
 /**
  * A push of the state the client cannot read, for the reason given.
@@ -76,12 +81,16 @@ export const stateAfter = (before: Option.Option<PushedState>, push: StatePushRe
     onFailure: (failure) => {
       return Option.some(Result.fail(failure));
     },
-    onSuccess: ({ isWhole, state }) => {
-      if (isWhole) {
-        return Option.some(Result.succeed(state));
-      }
-
-      return Option.map(before, Result.map(Struct.assign(state)));
+    onSuccess: ({ extent, state }) => {
+      return Match.value(extent).pipe(
+        Match.when('Whole', () => {
+          return Option.some(Result.succeed(state));
+        }),
+        Match.when('Changes', () => {
+          return Option.map(before, Result.map(Struct.assign(state)));
+        }),
+        Match.exhaustive,
+      );
     },
   });
 };

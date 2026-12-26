@@ -39,9 +39,18 @@ Over WebSocket the Stage sends you the state itself. Subscribe with one message:
 
 <include meta='title="Send to ws://127.0.0.1:30020"'>../../../../examples/web-socket/subscribe.json</include>
 
-You get the state at once, and again whenever it changes, up to ten times a second:
+You get the whole state at once:
 
 <include meta='title="Received"'>../../../../examples/answers/state-push.json</include>
+
+After that you get only what changed, up to ten times a second. `Extent` tells the two apart:
+
+- `Whole`: `State` has every field. Start from it.
+- `Changes`: `State` has the fields that changed, each with its whole new value. Put each in place of the one you have, and keep the rest.
+
+Within a field, what says nothing is left out: an empty list, an empty name, a value nobody set. To get the whole state again, send `stage.subscribe` once more.
+
+The [TypeScript client](/docs/clients/client) does this for you: its `stateChanges` always gives you the whole state.
 
 While the Show is held nothing changes, so nothing arrives. Send `stage.unsubscribe` to stop, or close the connection.
 

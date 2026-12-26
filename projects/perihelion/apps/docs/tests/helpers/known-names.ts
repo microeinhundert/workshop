@@ -1,4 +1,4 @@
-import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, wordsOf } from '@microeinhundert/perihelion-remote-control/stage-reference';
+import { type PlacedField, placedFields, requireStageFields, STAGE_FUNCTIONS, WirePushExtent, WireStatePush, wordsOf } from '@microeinhundert/perihelion-remote-control/stage-reference';
 import { sessionQuotes } from '@microeinhundert/perihelion-remote-control/testing';
 import { Array, Effect, FileSystem, Option, pipe, Record, Result, Schema } from 'effect';
 
@@ -88,6 +88,11 @@ const requireStageNames = () => {
 };
 
 /**
+ * The fields around the state in a push of it, and the words of its extent.
+ */
+const PUSH_NAMES = [...Record.keys(WireStatePush.from.fields), ...WirePushExtent.literals];
+
+/**
  * What the stage, its command line and its client have, each name read from where it is defined: the stage's functions,
  * fields and values from the client's schemas, the commands from the stage's printer, the scripts from the stage's
  * manifest, what the client exports from its entry, the palette's presets from the recorded state, and the words of a
@@ -114,6 +119,7 @@ export const knownNames = Effect.gen(function* () {
     stageNames: pipe(
       stageNames,
       Array.appendAll(messageWords),
+      Array.appendAll(PUSH_NAMES),
       Array.appendAll(presets),
       Array.appendAll(
         Record.keys({

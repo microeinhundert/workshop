@@ -19,10 +19,10 @@ export const readJson = (text: string) => {
  * one of 24 December `setPixelLines` and `setStrobes` of a stage of version 6, and from one of 25 December `setFlashes`
  * of a stage of version 7), each verbatim, the answers as the stage sent them with their whitespace taken out. TODO:
  * `api`, `firstState` and `statePush` are of version 7 with the presets, the screens and the flash forecast of version
- * 8 written in by hand, and the colours are without their alpha: record them from a running stage of version 8.
- * `firstState` is `GetState` of a stage nobody has programmed yet, `statePush` the push a subscriber received at once,
- * and the `…Refused` answers what the guard said to a field past its range, a function of another class and a read of
- * another property. The client is checked against what the engine really took and answered.
+ * 8 and the push's `Extent` written in by hand, and the colours are without their alpha: record them from a running
+ * stage of version 8. `firstState` is `GetState` of a stage nobody has programmed yet, `statePush` the push a
+ * subscriber received at once, and the `…Refused` answers what the guard said to a field past its range, a function of
+ * another class and a read of another property. The client is checked against what the engine really took and answered.
  */
 const SESSION_TEXT = unindent`
   {
@@ -46,7 +46,7 @@ const SESSION_TEXT = unindent`
     "setTrusses": {"Command": {"Rails": [{"Index": 3, "Parameters": {"Height": {"Height": 12}, "Tilt": {"Tilt": 10}}}], "Flown": []}},
     "setTrussesAnswer": {"Command":{"Rails":[{"Index":3,"Parameters":{"Height":{"Height":12},"Tilt":{"Tilt":10},"Travel":{}}}],"Flown":[]}},
     "setView": {"Command": {"View": "Crane", "Yaw": 0, "Pitch": 0, "Zoom": 1.5}},
-    "statePush": {"Type":"StageStateChanged","bIsWhole":true,"State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.5,"B":0.25}},{"Name":"Accent","Color":{"R":0.25,"G":0,"B":1}}],"ScreenPresets":[],"Screens":[],"bAreScreensHeldBack":false,"MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
+    "statePush": {"Type":"StageStateChanged","Extent":"Whole","State":{"Seconds":31.25,"bIsPlaying":false,"Rate":1,"Tempo":128,"Beat":66.666666666666671,"Act":2,"View":"Crane","Yaw":0,"Pitch":0,"Zoom":1.5,"ControlSource":"Playback","ShowSource":"Playback","FixturesSource":"Playback","TrussesSource":"Playback","LasersSource":"Playback","StrobesSource":"Playback","PixelLinesSource":"Playback","ScreensSource":"Playback","ColorPresets":[{"Name":"Key","Color":{"R":1,"G":0.5,"B":0.25}},{"Name":"Accent","Color":{"R":0.25,"G":0,"B":1}}],"ScreenPresets":[],"Screens":[],"bAreScreensHeldBack":false,"MostFlashesASecond":3,"MostFlashesInFiveSeconds":5,"FlashesHeldBack":0,"FlashForecast":"NoneHeldBack","bAreFlashesSoftened":false,"bIsFlashWarningGiven":true}}
   }
 `;
 

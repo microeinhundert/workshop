@@ -38,6 +38,11 @@ const NO_NUMBERS = {
 };
 
 /**
+ * The channels a command left out, of whole numbers and of any.
+ */
+export const UNSAID_CHANNELS: readonly Schema.JsonObject[] = [NO_COUNTS, NO_NUMBERS];
+
+/**
  * Fields of names, each of one value.
  */
 const each = (names: readonly string[], value: Schema.Json) => {

@@ -3,7 +3,6 @@ import { Array, Deferred, Effect, Ref, Schema } from 'effect';
 import { Socket } from 'effect/socket';
 
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
-import { STATE_PUSH_WHOLE } from '#src/shared/model/stage-object.ts';
 import { eachMessage, portOf, versionAnswerFor } from '#tests/helpers/stand-in-web-socket.ts';
 
 /**
@@ -27,7 +26,7 @@ const encodePush = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
  */
 const isWholePush = Schema.is(
   Schema.Struct({
-    [STATE_PUSH_WHOLE]: Schema.Literal(true),
+    Extent: Schema.Literal('Whole'),
   }),
 );
 
