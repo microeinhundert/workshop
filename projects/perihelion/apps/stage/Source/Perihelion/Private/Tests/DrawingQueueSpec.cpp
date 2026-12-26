@@ -56,7 +56,10 @@ FString Land()
 		Events.Add(TEXT("-") + FString::Join(Names, TEXT("+")));
 	});
 
-	return FString::Join(MoveTemp(Events), TEXT(" "));
+	const FString Happened = FString::Join(Events, TEXT(" "));
+	Events.Reset();
+
+	return Happened;
 }
 
 END_DEFINE_SPEC(FDrawingQueueSpec)

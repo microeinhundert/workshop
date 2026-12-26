@@ -9,6 +9,8 @@
 #include "Score/ScoreSteps.h"
 #include "Screens/ScreenPictures.h"
 #include "Stage/Desk.h"
+#include "Stage/ScreenLimits.h"
+#include "Stage/ScreenStackCost.h"
 #include "StrobeField.h"
 #include "Svg/SvgBuild.h"
 #include "Svg/SvgReader.h"
@@ -21,6 +23,11 @@ namespace
 	 * A millisecond: how close a moment must be.
 	 */
 	constexpr double Millisecond = 0.001;
+
+	/**
+	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
+	 */
+	constexpr double Moment = 16.25;
 
 	/**
 	 * A transport held at a moment.
@@ -219,6 +226,94 @@ namespace
 	}
 
 	/**
+	 * An SVG ready to be drawn.
+	 */
+	Perihelion::FScreenDrawings::FShared DrawingOf(const FString& Svg)
+	{
+		const auto Picture = Perihelion::SvgReader::PictureOf(Svg);
+
+		return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+	}
+
+	/**
+	 * What a picture takes a desk, milliseconds.
+	 */
+	struct FTimes
+	{
+		/**
+		 * One step of the show, by the shorter of two rounds: another program's work makes one longer, never shorter.
+		 */
+		double Step = 0.0;
+
+		/**
+		 * The look ahead at its flashes, beside the game.
+		 */
+		double LookAhead = 0.0;
+	};
+
+	/**
+	 * What the drawing named Logo takes a desk while a light runs along its lines on every panel, in as many layers as
+	 * a stack may have of it: as the file has it, or with an outline and a glow. None where the panels do not show it.
+	 */
+	TOptional<FTimes> TimesOfLogo(const Perihelion::FScreenDrawings::FShared& Logo, const EPerihelionScreenFrame Frame, const bool bIsLit)
+	{
+		using namespace Perihelion;
+
+		FPerihelionScreenLayer Layer;
+		Layer.Generator = EPerihelionScreenGenerator::Drawing;
+		Layer.Drawing = TEXT("Logo");
+		// One that stands still would be worked out once and never again.
+		Layer.Trace.Values = {0.5};
+		Layer.Outline.Values = {bIsLit ? 1.0 : 0.0};
+		Layer.Glow.Values = {bIsLit ? 1.0 : 0.0};
+		FPerihelionScreenUse Use;
+		Use.Frame = Frame;
+		FDesk Desk;
+		Desk.SetTransport(PlayingAt(Moment));
+		Desk.StoreScreenDrawings({{TEXT("Logo"), Logo}});
+		const int32 Pictures = ScreenStackCost::PicturesOf({Layer}, Use, Desk.ScreenDrawings())[0];
+		const int32 Layers = FMath::Clamp(ScreenLimits::MostPictures / Pictures, 1, ScreenLimits::MostLayers);
+
+		for (int32 Place = 0; Place < Layers; ++Place)
+		{
+			Layer.Name = FString::Printf(TEXT("Logo %d"), Place);
+			Use.Layers.Add(Layer);
+		}
+
+		/**
+		 * How long some steps of the show take, seconds.
+		 */
+		const auto SecondsOf = [&Desk](const int32 Steps) {
+			const double Start = FPlatformTime::Seconds();
+
+			for (int32 Step = 0; Step < Steps; ++Step)
+			{
+				Desk.Advance(1.0 / 60.0);
+				Desk.Frame();
+			}
+
+			return FPlatformTime::Seconds() - Start;
+		};
+		constexpr int32 Steps = 60;
+		const double Asked = FPlatformTime::Seconds();
+		Desk.SetScreens({{Use}});
+		Desk.AwaitForecast();
+		FTimes Times{.LookAhead = (FPlatformTime::Seconds() - Asked) * 1000.0};
+
+		// It comes in with a beat.
+		SecondsOf(Steps);
+
+		if (Desk.Targets().ScreenUses.Num() != 1)
+		{
+			return {};
+		}
+
+		Times.Step = FMath::Min(SecondsOf(Steps), SecondsOf(Steps)) * 1000.0 / Steps;
+
+		return Times;
+	}
+
+	/**
 	 * A layer without effects as a command asks for it, every parameter given.
 	 */
 	FPerihelionScreenLayer AskedFor(const Perihelion::FScreenLayer& Layer)
@@ -289,11 +384,6 @@ namespace
 
 		return One.Picture == Other.Picture && One.OpenStops == Other.OpenStops && One.Fixtures == Other.Fixtures && Left.State().FlashesHeldBack == Right.State().FlashesHeldBack && Left.State().bAreScreensHeldBack == Right.State().bAreScreensHeldBack;
 	}
-
-	/**
-	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
-	 */
-	constexpr double Moment = 16.25;
 }
 
 /**
@@ -1009,8 +1099,7 @@ void FDeskSpec::DefineScreens()
 		});
 
 		It(TEXT("shows a stored drawing through its removal, tells only of what is stored and lets go of it once nothing shows it"), [this]() {
-			const auto Picture = SvgReader::PictureOf(TEXT("<svg viewBox='0 0 8 8'><path id='mark' stroke='red' d='M1 1H7'/></svg>"));
-			const FScreenDrawings::FShared Mark = MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+			const FScreenDrawings::FShared Mark = DrawingOf(TEXT("<svg viewBox='0 0 8 8'><path id='mark' stroke='red' d='M1 1H7'/></svg>"));
 			FPerihelionScreenPresets Sign = DarkLook();
 			Sign.Presets[0].Name = TEXT("Sign");
 			Sign.Presets[0].Layers[0].Generator = EPerihelionScreenGenerator::Drawing;
@@ -1045,6 +1134,57 @@ void FDeskSpec::DefineScreens()
 			TestTrue(TEXT("The stored preset keeps it"), Desk.ScreenDrawings().Find(TEXT("Logo")) == Mark);
 			Desk.RemoveScreenPresets({{TEXT("Sign")}});
 			TestFalse(TEXT("Nothing does then"), Desk.ScreenDrawings().Find(TEXT("Logo")).IsValid());
+		});
+
+		It(TEXT("holds back the flashes of a drawing, as it tells beforehand"), [this]() {
+			for (const double Beats : {0.25, 8.0})
+			{
+				FPerihelionScreens Command = Flashing(Beats);
+				Command.Uses[0].Frame = EPerihelionScreenFrame::Panel;
+				Command.Uses[0].Layers[0].Generator = EPerihelionScreenGenerator::Drawing;
+				Command.Uses[0].Layers[0].Drawing = TEXT("Sheet");
+				FDesk Desk;
+				Desk.SetTransport(PlayingAt(Moment));
+				Desk.StoreScreenDrawings({{TEXT("Sheet"), DrawingOf(TEXT("<svg viewBox='0 0 8 8'><rect fill='#fff' width='8' height='8'/></svg>"))}});
+				Desk.SetScreens(Command);
+				Desk.AwaitForecast();
+				const bool bIsHeldBack = Beats < 2.0;
+				TestTrue(FString::Printf(TEXT("Told every %.2f beats"), Beats), Desk.State().FlashForecast == (bIsHeldBack ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+
+				for (int32 Step = 0; Step < 440; ++Step)
+				{
+					Desk.Advance(1.0 / 88.0);
+				}
+
+				TestEqual(FString::Printf(TEXT("Held back every %.2f beats"), Beats), Desk.State().FlashesHeldBack > 0, bIsHeldBack);
+			}
+		});
+
+		It(TEXT("costs the game thread little under the dearest drawings a stack may have"), [this]() {
+			FString Lines;
+
+			// All of the picture lies in lines so close that a line more would be refused.
+			for (int32 Line = 0; Line < 99; ++Line)
+			{
+				Lines += FString::Printf(TEXT("<path fill='none' stroke='#fff' stroke-width='.05' d='M0 %.1fH20'/>"), 0.1 * (Line + 1));
+			}
+
+			const FScreenDrawings::FShared Logo = DrawingOf(FString::Printf(TEXT("<svg viewBox='0 0 20 10'>%s</svg>"), *Lines));
+
+			for (const EPerihelionScreenFrame Frame : {EPerihelionScreenFrame::Canvas, EPerihelionScreenFrame::Panel})
+			{
+				for (const bool bIsLit : {false, true})
+				{
+					const TOptional<FTimes> Times = TimesOfLogo(Logo, Frame, bIsLit);
+					const FString Way = FString::Printf(TEXT("%s, %s"), Frame == EPerihelionScreenFrame::Canvas ? TEXT("One picture for all") : TEXT("Panel by panel"), bIsLit ? TEXT("outlined and glowing") : TEXT("as the file has it"));
+
+					if (TestTrue(Way + TEXT(" is shown"), Times.IsSet()))
+					{
+						AddInfo(FString::Printf(TEXT("%s: %.3f ms a step, %.0f ms to look ahead"), *Way, Times->Step, Times->LookAhead));
+						TestTrue(FString::Printf(TEXT("%s: %.3f ms a step"), *Way, Times->Step), Times->Step < 3.0);
+					}
+				}
+			}
 		});
 
 		It(TEXT("leaves the light as it is where a use shows what the show does there"), [this]() {

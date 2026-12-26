@@ -1146,7 +1146,7 @@ void FRemoteControlGuardSpec::Define()
 
 			while (Drawings.Num() < FScreenDrawings::MostStored)
 			{
-				Drawings.Store({FString::Printf(TEXT("Mark %d"), Drawings.Num()), {}});
+				Drawings.Store({FString::Printf(TEXT("Mark %d"), Drawings.Num()), Lines(1)});
 			}
 
 			TestTaken(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"few\", \"Svg\": \"<svg/>\"}")));

@@ -873,7 +873,7 @@ void FScreenDrawingSpec::Define()
 			for (int32 Texel = 0; Texel < Bar.Num(); ++Texel)
 			{
 				const int32 Across = Texel % Texels;
-				Beside = Across < 23 || Across > 40 ? FMath::Max(Beside, Bar[Texel].GetMax()) : Beside;
+				Beside = Across < 23 || Across > 40 ? FMath::Max(Beside, FMath::Max3(Bar[Texel].R, Bar[Texel].G, Bar[Texel].B)) : Beside;
 			}
 
 			TestEqual(FString::Printf(TEXT("light beside an upright bar with seed %d, since nothing moves across"), Upright.Seed), Beside, 0.0f);
