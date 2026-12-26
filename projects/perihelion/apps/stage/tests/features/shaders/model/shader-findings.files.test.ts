@@ -181,4 +181,10 @@ describe('Shader findings about files', () => {
       '3 constant: `StageBarLevel` is a shader parameter as it stands, which nothing sets: write `static const` before it.',
     ]);
   });
+
+  it('pass a buffer that shared text reads, which can be no constant and is set by the pass', () => {
+    const found = declarationReports('StructuredBuffer<float3> StageBarPlaces;');
+
+    assert.deepStrictEqual(found, []);
+  });
 });
