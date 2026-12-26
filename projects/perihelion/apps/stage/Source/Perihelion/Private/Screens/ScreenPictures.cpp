@@ -47,26 +47,26 @@ namespace Perihelion::ScreenPictures
 		const FLinearColor MagentaStripes(0.576f, 0.054f, 0.432f);
 
 		/**
-		 * How much of a colour's palest stands in white.
+		 * How much of white is in a colour's palest at full level.
 		 */
 		constexpr float Paleness = 0.6f;
 
 		/**
 		 * The colours a look runs through from its ground to its hottest light: the screens' second, their first and
-		 * that one nearly white.
+		 * that one nearly white. Dimmed light is no longer hot, so the lower the level, the less of white is in it.
 		 */
-		TArray<FLinearColor> HeatOf(const FScreenState& Screens)
+		TArray<FLinearColor> HeatOf(const FScreenState& Screens, const double Level = 1.0)
 		{
-			return {Screens.Secondary, Screens.Primary, FMath::Lerp(Screens.Primary, FLinearColor::White, Paleness)};
+			return {Screens.Secondary, Screens.Primary, FMath::Lerp(Screens.Primary, FLinearColor::White, Paleness * static_cast<float>(Level))};
 		}
 
 		/**
 		 * The corona's ragged rim, 6 m from the wall's centre, in streams that fill the wall as far as they reach, 0 to
 		 * 1.
 		 */
-		FScreenLayer Corona(const FScreenState& Screens, const double Streams)
+		FScreenLayer Corona(const FScreenState& Screens, const double Level, const double Streams)
 		{
-			return {.Generator = EScreenGenerator::Corona, .Palette = HeatOf(Screens), .Beats = 8.0, .Detail = 5, .Seed = 13, .Width = 0.6, .Glow = 1.0, .Distortion = 0.5, .First = Streams, .Scale = 1.2};
+			return {.Generator = EScreenGenerator::Corona, .Palette = HeatOf(Screens, Level), .Beats = 8.0, .Detail = 5, .Seed = 13, .Width = 0.6, .Glow = 1.0, .Distortion = 0.5, .First = Streams, .Scale = 1.2};
 		}
 
 		/**
@@ -78,21 +78,21 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * An act's look, the lowest layer first.
+		 * An act's look at a level, the lowest layer first.
 		 */
-		TArray<FScreenLayer> LookOf(const EScreenLook Look, const FScreenState& Screens)
+		TArray<FScreenLayer> LookOf(const EScreenLook Look, const FScreenState& Screens, const double Level)
 		{
 			switch (Look)
 			{
 				case EScreenLook::Corona:
-					return {Corona(Screens, 0.6)};
+					return {Corona(Screens, Level, 0.6)};
 				case EScreenLook::Horizon:
 					return {{.Generator = EScreenGenerator::Horizon, .Palette = {Screens.Secondary, Screens.Primary}, .Beats = 16.0, .Detail = 4, .Distortion = 0.5, .First = 0.5}};
 				case EScreenLook::Rings:
-					return {Corona(Screens, 0.7), {.Generator = EScreenGenerator::Rings, .Palette = HeatOf(Screens), .Beats = 1.0, .Count = 16, .Detail = 3, .Width = 0.45, .Softness = 0.5, .Glow = 1.0, .Distortion = 0.6, .First = 0.15}};
+					return {Corona(Screens, Level, 0.8), {.Generator = EScreenGenerator::Rings, .Palette = HeatOf(Screens, Level), .Beats = 1.0, .Count = 16, .Detail = 3, .Width = 0.45, .Softness = 0.5, .Glow = 1.0, .Distortion = 0.6, .First = 0.15}};
 				case EScreenLook::Chevron:
-					return {{.Generator = EScreenGenerator::Smoke, .Palette = HeatOf(Screens), .Beats = 8.0, .Detail = 5, .Density = 1.0, .Softness = 0.6, .Distortion = 0.8, .First = 0.35},
-						{.Generator = EScreenGenerator::Chevrons, .Palette = HeatOf(Screens), .Beats = 2.0, .Count = 3, .Density = 1.0, .Width = 1.0, .Softness = 0.8, .Glow = 1.0, .First = 0.4, .Level = 0.9}};
+					return {{.Generator = EScreenGenerator::Smoke, .Palette = HeatOf(Screens, Level), .Beats = 8.0, .Detail = 5, .Density = 1.0, .Softness = 0.6, .Distortion = 0.8, .First = 0.35},
+						{.Generator = EScreenGenerator::Chevrons, .Palette = HeatOf(Screens, Level), .Beats = 2.0, .Count = 3, .Density = 1.0, .Width = 1.0, .Softness = 0.8, .Glow = 1.0, .First = 0.4, .Level = 0.9}};
 				case EScreenLook::AmberStripes:
 					return {Stripes(AmberStripes)};
 				case EScreenLook::MagentaStripes:
@@ -160,11 +160,12 @@ namespace Perihelion::ScreenPictures
 		TArray<FStageScreenLayer> StackOf(const FShowState& State, const EScreenLook Look, const double Beat)
 		{
 			const FScreenState& Screens = State.Screens;
+			const double Level = FMath::Lerp(1.0, Screens.BackdropLevel, Screens.MotifLevel);
 			TArray<FStageScreenLayer> Stack;
 
-			for (FScreenLayer& Layer : LookOf(Look, Screens))
+			for (FScreenLayer& Layer : LookOf(Look, Screens, Level))
 			{
-				Layer.Level *= FMath::Lerp(1.0, Screens.BackdropLevel, Screens.MotifLevel);
+				Layer.Level *= Level;
 				Stack.Add(ScreenMoment::LayerAt(Layer, Beat));
 			}
 

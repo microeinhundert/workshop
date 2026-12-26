@@ -284,6 +284,10 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 
 	float3 Colour = float3(0.0, 0.0, 0.0);
 
+	// The level of a layer that gives light: what is past full is told once it is dimmed, so a dimmed layer keeps the
+	// colour and the falloff of its brightest.
+	const float Dimmed = Drawn.Blend == StageBlendMultiply || Drawn.Blend == StageBlendMask || Drawn.Blend == StageBlendSubtract ? 1.0 : clamp(Drawn.Level, 0.01, 1.0);
+
 	for (int Ask = 0; Ask < EchoCount * SplitCount; ++Ask)
 	{
 		const int Echo = Ask / SplitCount;
@@ -299,8 +303,9 @@ float3 StageLayerColour(FStagePicturePoint Point, FStageScreenLayer Drawn, float
 		const FStageInk Ink = StageGenerated(Drawn.Generator, StageLayerPoint(Moved, Drawn), Layer);
 		const float Light = pow(max(Ink.Light, 0.0), Drawn.Contrast) * (Echo == 0 ? 1.0 : pow(max(EchoKept, 0.0001), float(Echo)));
 		// Light past full runs to white, as the core of a flame does.
-		const float White = 0.5 * max(Light - 1.0, 0.0);
-		const float3 Tinted = min(Light, 1.0) * StagePaletteAt(Drawn, Ink.Tone) + float3(White, White, White);
+		const float Full = 1.0 / Dimmed;
+		const float White = 0.5 * max(Light - Full, 0.0);
+		const float3 Tinted = min(Light, Full) * StagePaletteAt(Drawn, Ink.Tone) + float3(White, White, White);
 		Colour.x = SplitCount == 3 && Part != 0 ? Colour.x : max(Colour.x, Tinted.x);
 		Colour.y = SplitCount == 3 && Part != 1 ? Colour.y : max(Colour.y, Tinted.y);
 		Colour.z = SplitCount == 3 && Part != 2 ? Colour.z : max(Colour.z, Tinted.z);

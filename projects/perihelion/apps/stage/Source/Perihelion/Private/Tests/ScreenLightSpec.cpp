@@ -179,6 +179,32 @@ void FScreenLightSpec::Define()
 		}
 	});
 
+	It(TEXT("dims a layer before its light is told to be past full, so its brightest keeps its colour and its falloff"), [this]() {
+		constexpr double Level = 0.4;
+		FScreenLayer Red = LayerOf(EScreenGenerator::Corona);
+		Red.Palette = {FLinearColor::Red};
+		Red.Glow = 1.0;
+		FScreenLayer Dimmed = Red;
+		Dimmed.Level = Level;
+		const TArray<FLinearColor> Full = Picture({Red}, 0.0);
+		const TArray<FLinearColor> Dark = Picture({Dimmed}, 0.0);
+		int32 PastFull = 0;
+
+		for (int32 Place = 0; Place < Full.Num(); ++Place)
+		{
+			TestEqual(FString::Printf(TEXT("White at place %d of the dimmed layer"), Place), Dark[Place].G, 0.0f, 1e-4f);
+
+			if (Full[Place].G > 0.01f)
+			{
+				// White comes in at half the light past full.
+				++PastFull;
+				TestEqual(FString::Printf(TEXT("Light at place %d of the dimmed layer"), Place), Dark[Place].R, static_cast<float>(Level) * (1.0f + 2.0f * Full[Place].G), 0.001f);
+			}
+		}
+
+		TestTrue(FString::Printf(TEXT("%d places past full"), PastFull), PastFull > 0);
+	});
+
 	It(TEXT("puts light through every effect and leaves it as it was where none of an effect shows"), [this]() {
 		// Nothing round, which a twirl would leave as it was.
 		FScreenLayer Layer = LayerOf(EScreenGenerator::Plasma);
