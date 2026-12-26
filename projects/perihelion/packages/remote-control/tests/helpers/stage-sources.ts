@@ -77,6 +77,16 @@ export const GUARD_FILE = 'Private/Stage/RemoteControlGuard.cpp';
 export const guardSource = readModule(GUARD_FILE);
 
 /**
+ * The path of the push of the stage's state in the stage's C++ module, as a refusal of the check names it.
+ */
+export const STATE_PUSH_FILE = 'Private/Stage/StatePush.cpp';
+
+/**
+ * The text of the push of the stage's state.
+ */
+export const statePushSource = readModule(STATE_PUSH_FILE);
+
+/**
  * The text of the header of the Desk's channels.
  */
 export const channelSource = readModule('Public', CHANNEL_HEADER);
