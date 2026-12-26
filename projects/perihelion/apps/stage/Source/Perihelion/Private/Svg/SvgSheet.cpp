@@ -1,6 +1,5 @@
 #include "Svg/SvgSheet.h"
 
-#include "Svg/SvgLimits.h"
 #include "Svg/SvgScanner.h"
 
 namespace Perihelion::SvgSheet
