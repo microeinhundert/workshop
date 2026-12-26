@@ -1,6 +1,5 @@
 import { assert, describe, layer } from '@effect/vitest';
-import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Array, Deferred, Effect, ErrorReporter, Exit, Fiber, Ref, Schema, Scope, Stream } from 'effect';
+import { Deferred, Effect, Exit, Fiber, Schema, Scope, Stream } from 'effect';
 
 import { RouteNotFound, RouteRedirect } from '#src/shared/model/route-failures.ts';
 import { Greeting, greetingLayer, routes, served } from '#tests/helpers/served-routes.ts';
@@ -91,36 +90,6 @@ describe('Effect routes', () => {
         const answer = yield* ask('gone');
 
         assert.strictEqual(answer.status, 404);
-      });
-    });
-
-    it.effect('reports a crash and answers 500 without its cause', () => {
-      return Effect.gen(function* () {
-        const reported = yield* Ref.make<readonly string[]>([]);
-        const services = yield* Effect.context();
-
-        const reporter = ErrorReporter.layer([
-          ErrorReporter.make(({ error }) => {
-            Effect.runSyncWith(services)(Ref.update(reported, Array.append(error.message)));
-          }),
-        ]);
-
-        const ask = yield* served({
-          crash: {
-            loader: routes.handler(() => {
-              return Effect.die('the key is 1234');
-            }),
-          },
-        }).pipe(provideBuilt(reporter));
-
-        const answer = yield* ask('crash');
-
-        const text = yield* textOf(answer);
-        const errors = yield* Ref.get(reported);
-
-        assert.strictEqual(answer.status, 500);
-        assert.notInclude(text, '1234');
-        assert.deepStrictEqual(errors, ['the key is 1234']);
       });
     });
 

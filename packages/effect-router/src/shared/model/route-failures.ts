@@ -26,7 +26,8 @@ export class RouteNotFound extends Schema.TaggedError<
 
 /**
  * The params, the search or the form of a request are not what the route takes: the error boundary receives a 400 that
- * does not repeat the input. Why the input was refused is kept for diagnostics.
+ * does not repeat the input. Its cause says why, for a handler that catches the failure. This package neither logs nor
+ * reports that cause, since it may repeat what the visitor sent.
  */
 export class RouteInputInvalid extends Schema.TaggedError<
   RouteInputInvalid,
