@@ -3,7 +3,7 @@ import { heldFields, type RangeEnd, type StageField, StageValue, type StageWord,
 import { Array, Function, Option, pipe, String } from 'effect';
 
 import { inReadingOrder } from '#src/shared/model/reference/reading-order.ts';
-import { valuesTable } from '#src/shared/model/reference/value-meanings.ts';
+import { valuesTable, valuesTitle } from '#src/shared/model/reference/value-meanings.ts';
 
 /**
  * Words as a sentence lists them: `a`, `a or b`, `a, b or c`.
@@ -91,10 +91,12 @@ type NumberValue = Extract<
 >;
 
 /**
- * What a number takes in words: whether it is whole, its range, and the steps it goes in.
+ * What a number takes in words: whether it is whole, 0 where it takes that beside its range, its range, and the steps
+ * it goes in.
  */
-const numberText = ({ highest, isWhole, lowest, step }: NumberValue) => {
+const numberText = ({ highest, isWhole, lowest, mayBeOff, step }: NumberValue) => {
   const whole = isWhole ? 'whole number, ' : '';
+  const off = mayBeOff ? '0, or ' : '';
 
   const steps = Option.match(step, {
     onNone: Function.constant(''),
@@ -103,7 +105,16 @@ const numberText = ({ highest, isWhole, lowest, step }: NumberValue) => {
     },
   });
 
-  return pipe(whole, String.concat(rangeText(lowest, highest)), String.concat(steps));
+  return Array.join([whole, off, rangeText(lowest, highest), steps], '');
+};
+
+/**
+ * The heading's anchor of the table of a set of words, as the site makes one of `Values of` and the table's title.
+ */
+const valuesAnchor = (title: string) => {
+  const slug = pipe(title, String.toLowerCase, String.replaceAll(/[^a-z]/gu, ''));
+
+  return String.concat('#values-of-', slug);
 };
 
 /**
@@ -111,7 +122,7 @@ const numberText = ({ highest, isWhole, lowest, step }: NumberValue) => {
  */
 const wordsText = (words: readonly StageWord[], wireName: string) => {
   if (Option.isSome(valuesTable(words))) {
-    return `[a value of ${inlineCode(wireName)}](#values-of-${String.toLowerCase(wireName)})`;
+    return `[a value of ${inlineCode(wireName)}](${valuesAnchor(valuesTitle(words, wireName))})`;
   }
 
   const names = Array.map(words, (word) => {
@@ -142,6 +153,10 @@ const boundsText = ({ least, most }: ListBounds) => {
     return Option.match(least, {
       onNone: Function.constant(`at most ${highest}`),
       onSome: (lowest) => {
+        if (lowest === highest) {
+          return `${highest}`;
+        }
+
         return `${lowest} to ${highest}`;
       },
     });
@@ -206,6 +221,7 @@ export const takesText = (value: StageValue, wireName: string): string => {
     Channel: ({ single }) => {
       return `[channel](#channels): ${takesText(single, wireName)}`;
     },
+    Choice: Function.constant('fields of its own, below'),
     Colour: ({ mayFollowPreset }) => {
       return colourText(mayFollowPreset);
     },
@@ -235,7 +251,7 @@ export const takesText = (value: StageValue, wireName: string): string => {
 };
 
 /**
- * The table of a set of words, with the name of the field that takes one of them.
+ * The table of a set of words, with what it is named after.
  */
 interface NamedValues {
   readonly name: string;
@@ -266,7 +282,7 @@ const namedValues = (fields: readonly StageField[]): readonly NamedValues[] => {
   return Array.flatMap(inReadingOrder(fields), ({ value, wireName }) => {
     const own = Array.map(Option.toArray(tableOf(value)), (values) => {
       return {
-        name: wireName,
+        name: valuesTitle(wordsOf(value), wireName),
         values,
       };
     });
@@ -283,7 +299,7 @@ const namedValues = (fields: readonly StageField[]): readonly NamedValues[] => {
 };
 
 /**
- * The tables of the values the fields' words may be, as the blocks of a page; fields of one name share a table.
+ * The tables of the values the fields' words may be, as the blocks of a page; fields of one title share a table.
  */
 export const valueBlocks = (fields: readonly StageField[]): readonly string[] => {
   return pipe(

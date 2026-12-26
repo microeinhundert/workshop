@@ -2,7 +2,7 @@ import { Function, Schema, Struct } from 'effect';
 
 import { WireChannelColour, wireCounts, wireNumbers } from '#src/shared/api/channel-wire.ts';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { WireSelection } from '#src/shared/api/selection-wire.ts';
+import { wireSelection } from '#src/shared/api/selection-wire.ts';
 import { ANGLE, ANIMATION_SPEED, BEAM, BLADE, COLOUR_WHEEL, FOCUS, FRAMING, GOBO_SPEED, GOBO_WHEEL_SPEED, LEVEL, PAN, PRISM_SPEED, SCAN_OFFSET, SCAN_SIZE, STATIC_GOBO, STROBE_RATE, TILT } from '#src/shared/model/channel-measures.ts';
 import { Level, TrussHeight, TrussTiltDegrees } from '#src/shared/model/desk-measures.ts';
 import { FixtureGroup } from '#src/shared/model/fixture-groups.ts';
@@ -10,7 +10,8 @@ import { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMod
 import { FixtureEntry, FixtureId, FixtureIndex } from '#src/shared/model/fixtures-command.ts';
 import { RotatingGoboSlot } from '#src/shared/model/head-measures.ts';
 import { LaserBeamCount } from '#src/shared/model/laser-measures.ts';
-import { GapColumn, LaserBank, LaserEntry, LaserParameters, LaserPattern } from '#src/shared/model/lasers-command.ts';
+import { GapColumn, LaserBank, LaserEntry, LaserParameters, LaserPattern, LaserSelection } from '#src/shared/model/lasers-command.ts';
+import { Selection } from '#src/shared/model/selection.ts';
 import { FlownEntry, FlownParameters, RailEntry, RailParameters } from '#src/shared/model/trusses-command.ts';
 
 /**
@@ -137,7 +138,7 @@ export const WireFixtures = Schema.Struct({
         id: Function.constant(deskOptional('Id', FixtureId)),
         index: Function.constant(deskOptional('Index', FixtureIndex)),
         parameters: Function.constant(WireFixtureParameters),
-        selection: Function.constant(Schema.optionalKey(WireSelection)),
+        selection: Function.constant(Schema.optionalKey(wireSelection(Selection))),
       }),
       {
         unsafePreserveChecks: true,
@@ -271,7 +272,7 @@ export const WireLasers = Schema.Struct({
         bank: Function.constant(deskOptional('Bank', WireLaserBank)),
         gap: Function.constant(deskOptional('Gap', GapColumn)),
         parameters: Function.constant(WireLaserParameters),
-        selection: Function.constant(Schema.optionalKey(WireSelection)),
+        selection: Function.constant(Schema.optionalKey(wireSelection(LaserSelection))),
       }),
       {
         unsafePreserveChecks: true,

@@ -20,7 +20,11 @@ export { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMod
 
 export { FIXTURE_COUNT, FixtureEntry, FixtureId, FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 
+export { FlashForecast } from '#src/shared/model/flash-forecast.ts';
+
 export { FlashesCommand } from '#src/shared/model/flashes-command.ts';
+
+export { GENERATOR_DEFAULTS, type GeneratorDefaults } from '#src/shared/model/generator-defaults.ts';
 
 export {
   AnimationRotationSpeed,
@@ -41,7 +45,7 @@ export {
 
 export { LaserBeamCount, ScanOffset, ScanSize } from '#src/shared/model/laser-measures.ts';
 
-export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand } from '#src/shared/model/lasers-command.ts';
+export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand, LaserSelection } from '#src/shared/model/lasers-command.ts';
 
 export { LightColour } from '#src/shared/model/light-colour.ts';
 
@@ -60,6 +64,26 @@ export { RemoteControlPushes, type RemoteControlPushesPort } from '#src/shared/m
 export { RemoteControl, type RemoteControlPort, type RemoteRequest, type RemoteResponse } from '#src/shared/model/remote-control.ts';
 
 export { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint, STAGE_ENDPOINT, StageEndpoint } from '#src/shared/model/remote-endpoint.ts';
+
+export { CrossingBeats, ScreenCrossing } from '#src/shared/model/screen-crossing.ts';
+
+export { BandHeight, BlockSize, EchoCount, EffectDegrees, EffectReach, GlitchAmount, LightSteps, PulseAmount, TwirlDegrees, WarpAmount } from '#src/shared/model/screen-effect-measures.ts';
+
+export { ScreenEffect } from '#src/shared/model/screen-effect.ts';
+
+export { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
+
+export { MOST_EFFECTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, MOST_PICTURES, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
+
+export { CycleBeats, CycleDegrees, FormCount, LayerName, LightPower, NoiseBend, NoiseOctaves, PictureScale, PictureStretch, PictureTurn, PictureUnits, RepeatCount, ScreenPresetName, SegmentCount, VariationSeed } from '#src/shared/model/screen-measures.ts';
+
+export { ScreenPreset, ScreenPresetRemoval, ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
+
+export { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
+
+export { ScreenBlend, ScreenCrossingKind, ScreenCrossingStart, ScreenCurve, ScreenDirection, ScreenFit, ScreenFrame, ScreenGenerator, ScreenSurfaces } from '#src/shared/model/screen-words.ts';
+
+export { PanelSelection, ScreensCommand, ScreenUse } from '#src/shared/model/screens-command.ts';
 
 export { Selection, SelectionCount, SelectionGroups, SelectionOffset, SelectionOrder } from '#src/shared/model/selection.ts';
 

@@ -8,21 +8,29 @@ import { Array, Effect, FileSystem, Layer, Option, Ref, Schema } from 'effect';
 import { aimAHead } from '#examples/client/aim-a-head.ts';
 import { alternateTwoColours } from '#examples/client/alternate-two-colours.ts';
 import { breatheAFan } from '#examples/client/breathe-a-fan.ts';
+import { breatheAStar } from '#examples/client/breathe-a-star.ts';
 import { chaseTwoColours } from '#examples/client/chase-two-colours.ts';
+import { fadeToSmoke } from '#examples/client/fade-to-smoke.ts';
 import { fireTheFlames } from '#examples/client/fire-the-flames.ts';
 import { flyABatten } from '#examples/client/fly-a-batten.ts';
 import { followAPreset } from '#examples/client/follow-a-preset.ts';
 import { followATrack } from '#examples/client/follow-a-track.ts';
+import { hangAnAurora } from '#examples/client/hang-an-aurora.ts';
 import { laserFan } from '#examples/client/laser-fan.ts';
 import { layAGradient } from '#examples/client/lay-a-gradient.ts';
 import { openTwoWings } from '#examples/client/open-two-wings.ts';
 import { readTheStage } from '#examples/client/read-the-stage.ts';
 import { redRails } from '#examples/client/red-rails.ts';
+import { ringTheCurtains } from '#examples/client/ring-the-curtains.ts';
+import { runAFlashDownTheHall } from '#examples/client/run-a-flash-down-the-hall.ts';
 import { runAlongTheRoof } from '#examples/client/run-along-the-roof.ts';
 import { sendAWave } from '#examples/client/send-a-wave.ts';
+import { showAPicture } from '#examples/client/show-a-picture.ts';
 import { softenTheFlashes } from '#examples/client/soften-the-flashes.ts';
 import { storeAColour } from '#examples/client/store-a-colour.ts';
+import { storeAPicture } from '#examples/client/store-a-picture.ts';
 import { strikeTheHall } from '#examples/client/strike-the-hall.ts';
+import { twistTheStars } from '#examples/client/twist-the-stars.ts';
 
 /**
  * Whether a request's body calls the function named.
@@ -66,7 +74,7 @@ const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSecon
     if (request.route !== '/remote/object/property') {
       return {
         ReturnValue: {
-          bIsFlickerLimited: false,
+          FlashForecast: 'NoneHeldBack',
         },
       };
     }
@@ -187,6 +195,38 @@ const TABS = [
   {
     example: Effect.asVoid(runAlongTheRoof),
     file: 'lights/run-along-the-roof.json',
+  },
+  {
+    example: Effect.asVoid(hangAnAurora),
+    file: 'requests/set-screens.json',
+  },
+  {
+    example: Effect.asVoid(ringTheCurtains),
+    file: 'visuals/ring-the-curtains.json',
+  },
+  {
+    example: Effect.asVoid(twistTheStars),
+    file: 'visuals/twist-the-stars.json',
+  },
+  {
+    example: Effect.asVoid(storeAPicture),
+    file: 'requests/set-screen-presets.json',
+  },
+  {
+    example: Effect.asVoid(showAPicture),
+    file: 'visuals/show-a-picture.json',
+  },
+  {
+    example: Effect.asVoid(runAFlashDownTheHall),
+    file: 'visuals/run-a-flash-down-the-hall.json',
+  },
+  {
+    example: Effect.asVoid(fadeToSmoke),
+    file: 'visuals/fade-to-smoke.json',
+  },
+  {
+    example: Effect.asVoid(breatheAStar),
+    file: 'visuals/breathe-a-star.json',
   },
   {
     example: softenTheFlashes,

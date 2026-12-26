@@ -5,8 +5,8 @@ import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.t
 import { type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/cpp-text.ts';
 
 /**
- * The texts of the stage's C++ the check reads: the guard's ranges, the headers whose constants they name and the
- * commands' structs.
+ * The texts of the stage's C++ the check reads: the guard's ranges, the headers whose constants they name, the
+ * commands' structs, and the tables of what the screens' generators and effects take.
  */
 export interface StageSources {
   readonly backdrop: string;
@@ -20,6 +20,11 @@ export interface StageSources {
   readonly laserPersonality: string;
   readonly personality: string;
   readonly score: string;
+  readonly screenContent: string;
+  readonly screenDefaults: string;
+  readonly screenEffectFields: string;
+  readonly screenLimits: string;
+  readonly screenPanels: string;
   readonly showFrame: string;
   readonly stageActor: string;
 }
@@ -57,6 +62,8 @@ const SOURCE_FILES: readonly SourceFile[] = [
   { file: 'Flash.h', source: 'flash' },
   { file: 'PerihelionStage.h', source: 'stageActor' },
   { file: 'LaserBeams.h', source: 'laserBeams' },
+  { file: 'ScreenLimits.h', source: 'screenLimits' },
+  { file: 'ScreenPanels.h', source: 'screenPanels' },
   {
     file: LASER_PERSONALITY_FILE,
     source: 'laserPersonality',

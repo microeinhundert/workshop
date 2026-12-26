@@ -7,7 +7,7 @@ import { Array, Effect, Function, Inspectable, Option, String } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed, RemoteRequestFailed } from '#src/shared/model/stage-failures.ts';
-import { againstStage, FLICKER_LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
+import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -26,14 +26,13 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('set-fixtures and set-show say so where the stage leaves out flashes of what they ask for', () => {
+  it.effect('set-fixtures and set-show say so where the stage leaves out flashes', () => {
     return Effect.gen(function* () {
       yield* againstStage(['set-fixtures', '--group', 'rails', '--shutter-mode', 'strobe', '--strobe-rate', '20'], 200, FLICKER_LIMITED);
 
       const { printed } = yield* againstStage(['set-show', '--wall-level', '1'], 200, FLICKER_LIMITED);
-      const limited = 'the stage leaves out flashes of this, to keep to its limit on flicker (get-state prints it)';
 
-      assert.deepStrictEqual(printed, ['programmed the Fixtures', limited, 'programmed the show', limited]);
+      assert.deepStrictEqual(printed, ['programmed the Fixtures', LIMITED, 'programmed the show', LIMITED]);
     });
   });
 

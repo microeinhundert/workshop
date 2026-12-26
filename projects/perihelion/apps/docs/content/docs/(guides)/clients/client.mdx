@@ -43,6 +43,9 @@ The package lives in the repository, so a workspace of the repository depends on
 | `setFlashes`          | [SetFlashes](/docs/reference/set-flashes)                           |
 | `setColourPresets`    | [SetColorPresets](/docs/reference/set-color-presets)                |
 | `removeColourPresets` | [RemoveColorPresets](/docs/reference/remove-color-presets)          |
+| `setScreens`          | [SetScreens](/docs/reference/set-screens)                           |
+| `setScreenPresets`    | [SetScreenPresets](/docs/reference/set-screen-presets)              |
+| `removeScreenPresets` | [RemoveScreenPresets](/docs/reference/remove-screen-presets)        |
 | `release`             | [Release](/docs/reference/release)                                  |
 | `state`               | [GetState](/docs/reference/get-state)                               |
 | `api`                 | [GetApi](/docs/reference/get-api)                                   |
@@ -51,7 +54,7 @@ The package lives in the repository, so a workspace of the repository depends on
 
 `nextAct`, `state`, `api` and `info` take nothing, so you use them without calling them.
 
-`setShow`, `setFixtures`, `setStrobes`, `setPixelLines` and `setColourPresets` give back `{ isFlickerLimited }`: whether [the limit on flicker](/docs/lights/flicker-limit) leaves out a flash of what you asked for. The other commands give nothing back.
+`setShow`, `setFixtures`, `setStrobes`, `setPixelLines`, `setScreens`, `setColourPresets` and `setScreenPresets` give back `{ flashForecast }`: whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash. The other commands give nothing back.
 
 ## How its names differ
 

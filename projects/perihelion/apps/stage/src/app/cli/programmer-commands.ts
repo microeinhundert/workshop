@@ -23,7 +23,7 @@ import { given } from '#src/app/cli/given-flag.ts';
 import { pixelLinesCommand } from '#src/app/cli/pixel-lines-command.ts';
 import { type ConnectionFlags, onStage, printProgrammed, webSocketFlag } from '#src/app/cli/remote-connection.ts';
 import { schemaFlag } from '#src/app/cli/schema-flag.ts';
-import { SELECTION_FLAGS, selectionOf, type SelectionRules } from '#src/app/cli/selection-flags.ts';
+import { HEAD_FLAGS, LASER_FLAGS, selectionOf, type SelectionRules } from '#src/app/cli/selection-flags.ts';
 import { showCommand } from '#src/app/cli/show-command.ts';
 import { strobesCommand } from '#src/app/cli/strobes-command.ts';
 import { setTrussesCommand } from '#src/app/cli/trusses-command.ts';
@@ -212,7 +212,7 @@ const setFixturesCommand = Command.make(
     rotatingGobo: channelFlag(Primitive.Int, 'rotating-gobo', FixtureParameters.fields.rotatingGobo.schema).pipe(Flag.withDescription('The rotating gobo wheel’s slot, 0 (open) to 6')),
     rotatingGoboAngle: channelFlag(Primitive.Finite, 'rotating-gobo-angle', FixtureParameters.fields.rotatingGoboAngle.schema).pipe(Flag.withDescription('The rotating gobo’s index angle, degrees, a turn is 360')),
     rotatingGoboSpeed: channelFlag(Primitive.Finite, 'rotating-gobo-speed', FixtureParameters.fields.rotatingGoboSpeed.schema).pipe(Flag.withDescription('The rotating gobo’s rotation, -600 to 600 degrees a second; 0 holds the index')),
-    selection: SELECTION_FLAGS,
+    selection: HEAD_FLAGS,
     shutter: channelFlag(Primitive.Finite, 'shutter', FixtureParameters.fields.shutter.schema).pipe(Flag.withDescription('The shutter, 0 (closed) to 1 (open)')),
     shutterMode: wordFlag('shutter-mode', ShutterMode.literals).pipe(Flag.optional, Flag.withDescription('How the shutter runs')),
     staticGobo: channelFlag(Primitive.Finite, 'static-gobo', FixtureParameters.fields.staticGobo.schema).pipe(Flag.withDescription('The static gobo wheel, 0 (open) to 6 slots; a fraction stands between two gobos')),
@@ -273,7 +273,7 @@ const setLasersCommand = Command.make(
     pattern: wordFlag('pattern', LaserPattern.literals).pipe(Flag.optional, Flag.withDescription('The figure it draws')),
     phase: channelFlag(Primitive.Finite, 'phase', LaserParameters.fields.phase.schema).pipe(Flag.withDescription('The figure’s movement, degrees, a turn is 360')),
     roll: channelFlag(Primitive.Finite, 'roll', LaserParameters.fields.roll.schema).pipe(Flag.withDescription('The figure’s turn about its centre, degrees; positive raises its end on the audience’s right')),
-    selection: SELECTION_FLAGS,
+    selection: LASER_FLAGS,
     tilt: channelFlag(Primitive.Finite, 'tilt', LaserParameters.fields.tilt.schema).pipe(Flag.withDescription('Where the figure’s centre lies up the scan field, -25 to 25 degrees off the projector’s axis; positive up')),
     webSocket: webSocketFlag,
     width: channelFlag(Primitive.Finite, 'width', LaserParameters.fields.width.schema).pipe(Flag.withDescription('The figure’s width, 0 to 50 degrees')),

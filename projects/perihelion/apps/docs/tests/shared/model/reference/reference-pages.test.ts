@@ -6,7 +6,7 @@ import { Array, Effect, Function, Option, pipe, Result, String } from 'effect';
 
 import { functionSlug } from '#src/shared/model/reference/function-page.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
-import { isExactly, type PrintedRange, printedRange, requireNumberFields } from '#tests/helpers/number-fields.ts';
+import { isExactly, type NumberField, type PrintedRange, printedRange, requireNumberFields } from '#tests/helpers/number-fields.ts';
 import { channelRowAt, rowAt } from '#tests/helpers/page-rows.ts';
 import { PrintedCommandLine } from '#tests/helpers/printed-reference.ts';
 
@@ -64,12 +64,13 @@ const channelPath = (path: string, fields: readonly PlacedField[]) => {
 };
 
 /**
- * The row a page has for a field: at its own place, or in the section all channels share for one below a channel.
+ * The row a page has for a field, of one kind of its group where it has several: at its own place, or in the section
+ * all channels share for one below a channel.
  */
-const rowFor = (text: string, path: string, fields: readonly PlacedField[]) => {
+const rowFor = (text: string, { kind, path }: Pick<NumberField, 'kind' | 'path'>, fields: readonly PlacedField[]) => {
   return Option.match(channelPath(path, fields), {
     onNone: () => {
-      return rowAt(text, path);
+      return rowAt(text, path, kind);
     },
     onSome: ({ rest }) => {
       return channelRowAt(text, rest);
@@ -88,7 +89,12 @@ const unwrittenFields = Effect.fnUntraced(function* (pages: readonly GeneratedPa
   return Array.flatMap(fields, ({ field, path }) => {
     const sentence = pipe(field.description, String.split(/[.:<{|]/u), Array.headNonEmpty);
 
-    const isWritten = Option.exists(rowFor(text, path, fields), (row) => {
+    const place = {
+      kind: Option.none(),
+      path,
+    };
+
+    const isWritten = Option.exists(rowFor(text, place, fields), (row) => {
       // What a swing's step adds stands after what a phaser's shows, in the same row.
       return pipe(row, String.toLowerCase, String.includes(String.toLowerCase(sentence)));
     });
@@ -122,6 +128,7 @@ const swungRange = ({ highest, lowest }: PrintedRange): PrintedRange => {
     lowest: Option.map(width, (span) => {
       return -span;
     }),
+    mayBeOff: false,
   };
 };
 
@@ -134,11 +141,11 @@ const SWUNG_VALUE = '.Swing.Steps[].Value';
  * The range a page prints for a field: that of its row, or for a value of a channel that of the channel's own row, by
  * the rule the shared section gives.
  */
-const printedFor = (text: string, path: string, fields: readonly PlacedField[]) => {
-  const own = rangeIn(rowFor(text, path, fields));
+const printedFor = (text: string, number: NumberField, fields: readonly PlacedField[]) => {
+  const own = rangeIn(rowFor(text, number, fields));
 
-  const ofChannel = Option.flatMap(channelPath(path, fields), ({ channel, rest }) => {
-    const range = rangeIn(rowAt(text, channel));
+  const ofChannel = Option.flatMap(channelPath(number.path, fields), ({ channel, rest }) => {
+    const range = rangeIn(rowAt(text, channel, number.kind));
 
     const swung = Option.liftPredicate(range, () => {
       return rest === SWUNG_VALUE;
@@ -163,15 +170,15 @@ const checkedRanges = Effect.fnUntraced(function* (pages: readonly GeneratedPage
   const text = yield* textOf(pages, `${functionSlug(stageFunction.name)}.mdx`);
 
   const misprinted = Array.filter(numbers, (number) => {
-    return !Option.exists(printedFor(text, number.path, fields), (range) => {
+    return !Option.exists(printedFor(text, number, fields), (range) => {
       return isExactly(number, range);
     });
   });
 
   return {
     fields: numbers,
-    misprinted: Array.map(misprinted, ({ path }) => {
-      return `${stageFunction.name}: ${path}`;
+    misprinted: Array.map(misprinted, ({ kind, path }) => {
+      return `${stageFunction.name}: ${Option.getOrElse(kind, Function.constant(''))}${path}`;
     }),
   };
 });
@@ -240,7 +247,7 @@ layer(PrintedCommandLine.layer, {
       assert.match(fixtures, /\| `RotatingGobo` \| \[channel\]\(#channels\): whole number, 0 to 6 \|/u);
       assert.match(fixtures, /\| `Index` \| whole number, 0 or more \|/u);
       assert.match(fixtures, /\| `Framing` \| list of at most 4 `Framing\[\]` \|/u);
-      assert.match(release, /\| `Channels` \| list of `Show`, `Fixtures`, `Trusses`, `Lasers`, `Strobes` or `PixelLines` \|/u);
+      assert.match(release, /\| `Channels` \| list of `Show`, `Fixtures`, `Trusses`, `Lasers`, `Strobes`, `PixelLines` or `Screens` \|/u);
     });
   });
 
@@ -269,18 +276,6 @@ layer(PrintedCommandLine.layer, {
 
       assert.isAbove(fields.length, 400);
       assert.deepStrictEqual(misprinted, []);
-    });
-  });
-
-  it.effect('says that a field left out comes back empty only where the command’s fields repeat their names', () => {
-    return Effect.gen(function* () {
-      const printedCommandLine = yield* PrintedCommandLine;
-      const pages = yield* referencePages(printedCommandLine);
-      const transport = yield* textOf(pages, 'set-transport.mdx');
-      const trusses = yield* textOf(pages, 'set-trusses.mdx');
-
-      assert.notInclude(transport, 'shows as `{}`');
-      assert.include(trusses, 'shows as `{}`');
     });
   });
 

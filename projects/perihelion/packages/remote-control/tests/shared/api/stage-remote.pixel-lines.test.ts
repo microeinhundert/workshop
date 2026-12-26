@@ -85,7 +85,7 @@ describe('Stage remote pixel line commands', () => {
 
       const { requests, result } = yield* againstRemote((stageRemote) => {
         return stageRemote.setPixelLines(command);
-      }, programmed(true));
+      }, programmed('SomeHeldBack'));
 
       const expected = yield* readJson(`{"Command": {"Lines": [
         {"Parameters": {
@@ -98,7 +98,7 @@ describe('Stage remote pixel line commands', () => {
 
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetPixelLines', expected)]);
       assert.deepStrictEqual(result, {
-        isFlickerLimited: true,
+        flashForecast: 'some-held-back',
       });
     });
   });
@@ -114,7 +114,7 @@ describe('Stage remote pixel line commands', () => {
                 lines: [entry],
               }),
             );
-          }, programmed(false));
+          }, programmed('NoneHeldBack'));
         },
         {
           concurrency: 1,
@@ -152,7 +152,7 @@ describe('Stage remote pixel line commands', () => {
                 ],
               }),
             );
-          }, programmed(false));
+          }, programmed('NoneHeldBack'));
         },
         {
           concurrency: 1,

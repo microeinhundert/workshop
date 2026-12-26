@@ -2,46 +2,24 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { deepStrictEqual } from '@effect/vitest/utils';
 import { missingAt } from '@microeinhundert/test-kit';
-import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Option, Result, Scope, Stream, String } from 'effect';
+import { Array, Cause, type Context, Deferred, Duration, Effect, Exit, Fiber, Option, Result, Scope, Stream, String, Struct } from 'effect';
 
 import { stateChanges } from '#src/shared/api/stage-state-changes.ts';
 import type { StageStateFeed } from '#src/shared/api/stage-state-feed.ts';
 import { RemoteAnswerUnreadable, RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
-import { SESSION_PALETTE, sessionQuotes } from '#tests/helpers/session-quotes.ts';
+import { SESSION_PALETTE, SESSION_SCREEN_PRESETS, SESSION_SCREENS, sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
+import { changesPush, wholePush } from '#tests/helpers/state-pushes.ts';
 
 /**
- * The push of the state after a `SetView` to the Hall, as the session's subscriber received one.
+ * What the stage pushes after a `SetView` to the Hall and a command of the trusses: the fields that changed.
  */
-const HALL_PUSH = {
-  State: {
-    Act: 1,
-    bAreFlashesSoftened: false,
-    Beat: 34.666666666666664,
-    bIsFlashWarningGiven: true,
-    bIsPlaying: false,
-    ColorPresets: [],
-    ControlSource: 'Playback',
-    FixturesSource: 'Playback',
-    FlashesHeldBack: 0,
-    LasersSource: 'Playback',
-    MostFlashesASecond: 3,
-    MostFlashesInFiveSeconds: 5,
-    Pitch: 0,
-    PixelLinesSource: 'Playback',
-    Rate: 1,
-    Seconds: 16.25,
-    ShowSource: 'Playback',
-    StrobesSource: 'Playback',
-    Tempo: 128,
-    TrussesSource: 'Programmer',
-    View: 'Hall',
-    Yaw: 0,
-    Zoom: 1.5,
-  },
-  Type: 'StageStateChanged',
-};
+const HALL_PUSH = changesPush({
+  FlashForecast: 'Looking',
+  TrussesSource: 'Programmer',
+  View: 'Hall',
+});
 
 /**
  * A message of Remote Control's own on the same connection, which is no push of the stage's state.
@@ -86,7 +64,7 @@ const readingFrom = Effect.fnUntraced(function* (services: Context.Context<Stage
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('The stage’s state changes', (it) => {
-  it.effect('subscribes when read, decodes each push as GetState’s answer, skips other messages and unsubscribes when done', () => {
+  it.effect('subscribes when read, gives the whole state after each push as GetState’s answer, skips other messages and unsubscribes when done', () => {
     return Effect.gen(function* () {
       const session = yield* sessionQuotes;
       const standIn = yield* stageStandIn(session.statePush);
@@ -106,11 +84,13 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(states[0], {
         act: 2,
         areFlashesSoftened: false,
+        areScreensHeldBack: false,
         beat: 66.66666666666667,
         colorPresets: SESSION_PALETTE,
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 0,
+        flashForecast: 'none-held-back',
         isFlashWarningGiven: true,
         isPlaying: false,
         lasersSource: 'playback',
@@ -119,6 +99,9 @@ layer(NodeServices.layer, {
         pitch: 0,
         pixelLinesSource: 'playback',
         rate: 1,
+        screenPresets: SESSION_SCREEN_PRESETS,
+        screens: SESSION_SCREENS,
+        screensSource: 'playback',
         seconds: 31.25,
         showSource: 'playback',
         strobesSource: 'playback',
@@ -129,25 +112,23 @@ layer(NodeServices.layer, {
         zoom: 1.5,
       });
       assert.deepStrictEqual(
-        Array.map(states, ({ trussesSource, view }) => {
-          return [view, trussesSource];
+        states[1],
+        Struct.assign(states[0] ?? {}, {
+          flashForecast: 'looking',
+          trussesSource: 'programmer',
+          view: 'hall',
         }),
-        [
-          ['crane', 'playback'],
-          ['hall', 'programmer'],
-        ],
       );
     });
   });
 
   it.effect('fails with RemoteAnswerUnreadable where a push carries a state of another shape', () => {
     return Effect.gen(function* () {
-      const standIn = yield* stageStandIn({
-        State: {
+      const standIn = yield* stageStandIn(
+        wholePush({
           View: 'Balcony',
-        },
-        Type: 'StageStateChanged',
-      });
+        }),
+      );
 
       const services = yield* webSocketServicesTo(standIn.port);
       const failure = yield* stateChanges.pipe(Stream.runCollect, Effect.provideContext(services), Effect.flip);

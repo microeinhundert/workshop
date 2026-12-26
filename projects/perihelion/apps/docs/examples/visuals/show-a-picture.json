@@ -1,0 +1,16 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Preset": "House rings",
+          "Surfaces": "Wall",
+          "Overrides": [{ "Name": "Rings", "Count": { "Values": [12] } }]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

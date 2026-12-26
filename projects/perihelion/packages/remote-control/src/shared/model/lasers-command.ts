@@ -4,7 +4,7 @@ import { ANGLE, LEVEL, SCAN_OFFSET, SCAN_SIZE } from '#src/shared/model/channel-
 import { ChannelColour, countsOf, numbersOf } from '#src/shared/model/channel-value.ts';
 import { LaserBeamCount } from '#src/shared/model/laser-measures.ts';
 import { between } from '#src/shared/model/measure-range.ts';
-import { Selection } from '#src/shared/model/selection.ts';
+import { selectionOver } from '#src/shared/model/selection.ts';
 
 /**
  * How many laser projectors the Rig carries, 0 to 25: the low pair, the wing pair and the upper pair, each left before
@@ -118,6 +118,12 @@ export const GapColumn = Schema.Int.check(between(0, GAP_COLUMN_COUNT - 1)).pipe
 export type GapColumn = typeof GapColumn.Type;
 
 /**
+ * Which of the projectors an entry names it programs, and the place each has. It counts to 20, the projectors of the
+ * largest bank, the gap columns'.
+ */
+export const LaserSelection = selectionOver(GAP_COLUMN_COUNT * 2);
+
+/**
  * How an entry names its projectors.
  */
 interface LaserNaming {
@@ -191,7 +197,7 @@ export const LaserEntry = Schema.Struct({
   parameters: LaserParameters.annotate({
     description: 'What to program on the projectors named.',
   }),
-  selection: Selection.annotate({
+  selection: LaserSelection.annotate({
     description: 'Which of the projectors named to program, and in which places a spread or a phaser counts them. Left out, all of them, each in a place of its own.',
   }).pipe(Schema.optionalKey),
 }).check(Schema.makeFilter(namingRefusal));

@@ -25,6 +25,27 @@ const REFUSED: readonly (readonly [option: string, value: string, expected: stri
   ['color', 'House/1,0', 'Expected red,green,blue, each a number, such as 1,0.1,0.05'],
 ];
 
+/**
+ * A rule of a command's selection that counts one past the most the command names, with the range its flag takes.
+ */
+interface PastTheMost {
+  readonly command: string;
+  readonly option: string;
+  readonly range: string;
+  readonly value: string;
+}
+
+/**
+ * Each command's counts one past the most it names.
+ */
+const PAST_THE_MOST: readonly PastTheMost[] = [
+  { command: 'set-fixtures', option: 'every', range: '1 to 114', value: '115' },
+  { command: 'set-lasers', option: 'every', range: '1 to 20', value: '21' },
+  { command: 'set-lasers', option: 'offset', range: '0 to 19', value: '20' },
+  { command: 'set-screens', option: 'every', range: '1 to 39', value: '40' },
+  { command: 'set-screens', option: 'groups', range: '0 to 39', value: '40' },
+];
+
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
   buildPerTest: true,
@@ -78,6 +99,37 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetLasers', expected)]);
     });
+  });
+
+  it.effect('counts to the most each command names: 114 heads, 20 lasers, 39 LED panels', () => {
+    return Effect.forEach(
+      PAST_THE_MOST,
+      ({ command, option, range, value }) => {
+        return Effect.gen(function* () {
+          const { result } = yield* againstStage([command, `--${option}`, value], 200, PLAYED_AS_ASKED);
+          const failure = yield* Effect.flip(Effect.fromResult(result));
+
+          deepStrictEqual(
+            failure,
+            CliError.ShowHelp.make({
+              commandPath: ['remote', command],
+              errors: [
+                CliError.InvalidValue.make({
+                  expected: `Expected ${range}`,
+                  kind: 'flag',
+                  option,
+                  value,
+                }),
+              ],
+            }),
+          );
+        });
+      },
+      {
+        concurrency: 1,
+        discard: true,
+      },
+    );
   });
 
   it.effect('refuses a spread or JSON the channel does not take, naming the flag, and sends nothing', () => {

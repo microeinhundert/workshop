@@ -167,7 +167,7 @@ A colour the **Desk** holds under a name, which every colour that names it follo
 _Avoid_: Swatch, gel (a **Cue**'s), palette (the two colours of an **Act**), preset (without "colour")
 
 **Selection**:
-Which of the **Fixtures** or laser projectors a command names take part, and the place each has among them: every second one, neighbours together, halves mirrored.
+Which of the **Fixtures**, laser projectors or panels of the **Screens** a command names take part, and the place each has among them: every second one, neighbours together, halves mirrored.
 _Avoid_: Filter, query, group (a row of **Fixtures** the rig has)
 
 **Spread**:
@@ -197,7 +197,7 @@ _Avoid_: Controller, console, operator
 ### The desk
 
 **Desk**:
-The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its channels are the **Show**'s state, the **Fixtures**, the trusses, the lasers, the **Strobes** and the **Pixel lines**.
+The **Stage**'s lighting desk: what turns the **Score** and the **Director**'s commands into the **Look** the **Stage** shows, channel by channel, as a real lighting console does. Its channels are the **Show**'s state, the **Fixtures**, the trusses, the lasers, the **Strobes**, the **Pixel lines** and the **Screens**.
 _Avoid_: Console, controller, mixer
 
 **Playback**:
@@ -248,9 +248,37 @@ _Avoid_: Batten (a **Flown batten**), neon, bar
 A lit stretch that travels along a **Pixel line**.
 _Avoid_: Chase (which goes from one lamp to the next), pulse, comet
 
+**Screens**:
+The LED panels of the **Stage** that show **Pictures**, 39 in five groups: the main wall, the ten wings beside it, the booth's front, one on each **Rail** and one on each **Flown batten**, which shows its picture on both faces.
+_Avoid_: Video, display, monitor
+
+**Picture**:
+What **Screens** show: one to four **Layers** laid over each other, drawn new for every frame.
+_Avoid_: Video, clip, content (outside "the screens' content"), **Look** (the whole **Stage**'s)
+
+**Layer**:
+One part of a **Picture** under a name of its own: what a **Screen generator** draws, in up to five colours, with up to four effects, moving in a cycle of the **Show**'s beats.
+_Avoid_: Track, channel (what the **Desk** releases), sheet
+
+**Screen generator**:
+What draws a **Layer** from numbers alone, by its name: `rings`, `aurora`, `tunnel`. The API's field is `Generator`.
+_Avoid_: **Generator** (which builds the **Stage**), shader, clip
+
+**Screen preset**:
+A **Picture** the **Desk** holds under a name, which every panel that shows it follows as it changes. Removed, it leaves them the **Layers** they had last.
+_Avoid_: Scene, clip, preset (without "screen")
+
+**Crossing**:
+How a **Picture** comes in over the one the **Screens** showed before: at once, faded, through black, or with an edge or a circle that opens, begun at once or on a beat.
+_Avoid_: Transition (a step's, in a **Phaser**), fade (one kind of it), cut (another)
+
 **Flicker limit**:
 How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
 _Avoid_: Safety mode, epilepsy filter
+
+**Flash forecast**:
+What the **Desk** expects of the **Flicker limit** in the seconds ahead, for the light of the whole room as it is programmed now: every flash passes, some are held back, or it is still looking.
+_Avoid_: Flicker warning (the **Flash warning** is for the viewer), prediction
 
 **Flash warning**:
 What stands before the first **Show** of a session: it says that the lights flash and whom that can harm, offers **Softened flashes**, and holds the **Show** on its opening moment until the viewer answers.

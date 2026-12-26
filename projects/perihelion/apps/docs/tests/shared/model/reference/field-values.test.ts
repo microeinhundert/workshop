@@ -25,6 +25,7 @@ const OPEN = Option.none();
 interface Range {
   readonly highest: Option.Option<RangeEnd>;
   readonly lowest: Option.Option<RangeEnd>;
+  readonly mayBeOff?: boolean;
   readonly step?: number;
   readonly text: string;
 }
@@ -79,14 +80,21 @@ const RANGES: readonly Range[] = [
     step: 0.5,
     text: '0 to 1, in steps of 0.5',
   },
+  {
+    highest: end(192, true),
+    lowest: end(0.25, true),
+    mayBeOff: true,
+    text: '0, or 0.25 to 192',
+  },
 ];
 
 describe('takesText', () => {
-  it.each(RANGES)('says a number’s range as its checks have it: $text', ({ highest, lowest, step, text }) => {
+  it.each(RANGES)('says a number’s range as its checks have it: $text', ({ highest, lowest, mayBeOff = false, step, text }) => {
     const value = StageValue.Number({
       highest,
       isWhole: false,
       lowest,
+      mayBeOff,
       step: Option.fromUndefinedOr(step),
     });
 

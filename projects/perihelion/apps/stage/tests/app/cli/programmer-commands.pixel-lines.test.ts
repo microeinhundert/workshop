@@ -5,7 +5,7 @@ import { readJson, sessionQuotes, stageCallOf } from '@microeinhundert/perihelio
 import { Effect } from 'effect';
 
 import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
-import { againstStage, FLICKER_LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
+import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -20,7 +20,7 @@ layer(NodeServices.layer, {
 
       assert.deepStrictEqual(stretch.bodies, [stageCallOf('SetPixelLines', session.setPixelLines)]);
       assert.deepStrictEqual(whole.bodies, [stageCallOf('SetPixelLines', everyLine)]);
-      assert.deepStrictEqual(whole.printed, ['programmed the pixel lines', 'programmed the pixel lines', 'the stage leaves out flashes of this, to keep to its limit on flicker (get-state prints it)']);
+      assert.deepStrictEqual(whole.printed, ['programmed the pixel lines', 'programmed the pixel lines', LIMITED]);
     });
   });
 
