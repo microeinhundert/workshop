@@ -20,7 +20,10 @@ A programmed picture for the LED panels is a stack of layers, drawn anew in ever
   - A use may cover any panels and give each a whole picture of its own (`Frame` `Panel`) or a phase of its own (`PhaseAcross`), which one canvas behind the stage cannot hold: two panels at one place of it would share its texels.
   - A canvas of the whole stage is 0.68 million texels at half pitch, most of them in the gaps between the panels, and four of them would be 2.7 million. The atlas has 1.03 million for all uses together, however many there are.
   - The smoke, the confetti, the pixel lines and the jets are lit by the screens. They read one texture by region, at the mip that fits, and need not know which use covers a panel.
-- **Full pitch for close Views.** Left out until a picture shows the need (#2985): it takes four times the texels, and a second pitch doubles what a capture has to be compared at, since a picture's finest lines are drawn as wide as a texel. In the captures of 26 December 2026 the panels are crisp from every View that shows one.
+- **Full pitch, a texel to an LED.** Rejected for what it would mend and cost (#2985).
+  - Stills of 26 December 2026 at 1,920 × 1,080, of thin hard rings, a glitch and the Starfield, from Stage and Floor and from Stage at zoom 4 turned to the booth's panel, show one flaw. On rings of a `Width` of 0.03 with no softness and no glow, the light swells and fades along the line like beads: faint from Stage at zoom 1, not to be seen on the wall from Floor. At zoom 4 such a ring climbs in steps of two LEDs, where a real panel would step by one. The glitch's edges, its colour fringes and the stars show no steps and no beating.
+  - A still says nothing of motion: whether such a line crawls has not been looked at.
+  - The cost is an estimate, the measured 6.1 to 7.2 ms of the fullest stack taken as growing with the texels: over the whole atlas 24 to 29 ms, 18 to 22 ms more, and about 44 MB in place of 11. Over only the faces whose texels a View sees 2 pixels wide or more, drawn in addition, 0.3 to 0.8 ms more, but 9 to 11 ms from Stage, where the LED wall is one of them. That way would also need a second atlas and a choice of faces for each View, and a face would change its pitch as a View moves.
 
 ## Consequences
 

@@ -418,7 +418,8 @@ void FPhasersSpec::Define()
 			Warn(Desk);
 			FPerihelionFixture Entry = Row(EPerihelionFixtureGroup::RearTruss);
 			Entry.Parameters.MoveSpeed = FPerihelionNumbers::Hard(1.0);
-			Entry.Parameters.Tilt.Phaser = Through({Step(50.0, 0.0), Step(170.0, 0.0)}, 6.0);
+			// The whole travel, far enough that a motor without its bound on speed would pass it.
+			Entry.Parameters.Tilt.Phaser = Through({Step(0.0, 0.0), Step(180.0, 0.0)}, 12.0);
 			Desk.SetFixtures({{Entry}});
 			Desk.SetTransport(At(10.0, true));
 			double Fastest = 0.0;
