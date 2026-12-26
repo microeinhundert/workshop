@@ -24,6 +24,11 @@ static const int StageDrawingSamples = 8;
 static const int StageDrawingGlowParts = 6;
 
 /**
+ * A number past every part's.
+ */
+static const int StageDrawingAllParts = 0x7fffffff;
+
+/**
  * The radius of the disc whose mean a texel shows, texels: as large as the texel, and a little more so no edge steps.
  */
 static const float StageDrawingDisc = 0.62;

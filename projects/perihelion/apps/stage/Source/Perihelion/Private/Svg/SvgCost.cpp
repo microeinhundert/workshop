@@ -24,12 +24,12 @@ namespace Perihelion::SvgCost
 		/**
 		 * What the glow takes from the field.
 		 */
-		constexpr double FieldSteps = 900.0;
+		constexpr double FieldSteps = 300.0;
 
 		/**
 		 * What a segment takes that lights a texel close by it.
 		 */
-		constexpr double LightSteps = 27.0;
+		constexpr double LightSteps = 18.0;
 	}
 
 	int32 SamplesAt(const double Near, const double Scale)
@@ -46,7 +46,9 @@ namespace Perihelion::SvgCost
 	{
 		const FSvgCost& Cost = Drawing.Cost;
 		const double Sample = Cost.StepsInCell + (bHasOutline ? OutlineSteps * Cost.EdgesInReach : 0.0);
-		const double Glow = bHasGlow ? FieldSteps + LightSteps * Cost.SegmentsInReach : 0.0;
+
+		// The light is laid on each part in turn, which takes as long again as a look at the parts does.
+		const double Glow = bHasGlow ? FieldSteps + LightSteps * Cost.SegmentsInReach + Sample : 0.0;
 
 		return FMath::CeilToInt32((PointSteps + FMath::Square(SamplesAt(Drawing.Whole.Near, Scale)) * Sample + Glow) / PictureSteps);
 	}

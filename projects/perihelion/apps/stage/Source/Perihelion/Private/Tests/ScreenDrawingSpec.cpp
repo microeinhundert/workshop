@@ -498,6 +498,60 @@ void FScreenDrawingSpec::Define()
 		}
 	});
 
+	It(TEXT("glows on a dark ground of its own as on none"), [this]() {
+		const FString Lines = TEXT("<g fill=\"none\" stroke-width=\"2\"><circle stroke=\"#fff\" cx=\"32\" cy=\"32\" r=\"14\"/><path stroke=\"#4af\" d=\"M12 12L52 52\"/></g>");
+		FScreenLayer Alone = LayerOf(Lines);
+		Alone.Glow = 1.0;
+		const TArray<FLinearColor> Expected = PictureOf(Alone);
+		TestTrue(TEXT("the lines glow"), At(Expected, 32, 25).G > 0.05f);
+
+		for (const TCHAR* const Ground : {TEXT("<rect width=\"64\" height=\"64\"/>"), TEXT("<g opacity=\".5\"><rect x=\"4\" y=\"4\" width=\"56\" height=\"56\"/></g>")})
+		{
+			FScreenLayer Grounded = LayerOf(Ground + Lines);
+			Grounded.Glow = 1.0;
+			const double Difference = DifferenceOf(PictureOf(Grounded), Expected);
+			TestTrue(FString::Printf(TEXT("on %s it differs by %.4f"), Ground, Difference), Difference < 0.005);
+		}
+	});
+
+	It(TEXT("lets a part cover the glow of those beneath it alone"), [this]() {
+		const FString Line = TEXT("<path stroke=\"#fff\" stroke-width=\"4\" d=\"M28 0V64\"/>");
+		const FString Square = TEXT("<rect x=\"32\" y=\"16\" width=\"24\" height=\"32\"/>");
+		FScreenLayer Over = LayerOf(Line + Square);
+		FScreenLayer Under = LayerOf(Square + Line);
+		Over.Glow = 1.0;
+		Under.Glow = 1.0;
+		TestEqual(TEXT("on a square above the line"), At(PictureOf(Over), 35, 32).G, 0.0f);
+		TestTrue(TEXT("beside it"), At(PictureOf(Over), 35, 8).G > 0.05f);
+		TestNearlyEqual(TEXT("on a square beneath it"), At(PictureOf(Under), 35, 32).G, At(PictureOf(Over), 35, 8).G, 0.01f);
+	});
+
+	It(TEXT("lights a bright surface less than a dark one"), [this]() {
+		/**
+		 * What the glow of a line gives a surface of a colour beneath it.
+		 */
+		const auto GivenTo = [this](const TCHAR* const Color) {
+			FScreenLayer Layer = LayerOf(FString::Printf(TEXT("<rect fill=\"%s\" width=\"64\" height=\"64\"/><path stroke=\"#fff\" stroke-width=\"4\" d=\"M28 0V64\"/>"), Color));
+			const float Without = At(PictureOf(Layer), 35, 32).G;
+			Layer.Glow = 1.0;
+
+			return At(PictureOf(Layer), 35, 32).G - Without;
+		};
+		TestTrue(FString::Printf(TEXT("black %.4f, grey %.4f, white %.4f"), GivenTo(TEXT("#000")), GivenTo(TEXT("#888")), GivenTo(TEXT("#fff"))),
+			GivenTo(TEXT("#000")) > 2.0f * GivenTo(TEXT("#888")) && GivenTo(TEXT("#888")) > 0.001f && GivenTo(TEXT("#fff")) < 0.001f);
+	});
+
+	It(TEXT("lights the uncovered half of a texel that a bright surface covers half"), [this]() {
+		const FString Line = TEXT("<path stroke=\"#f00\" stroke-width=\"4\" d=\"M35 0V64\"/>");
+		FScreenLayer Alone = LayerOf(Line);
+		FScreenLayer Covering = LayerOf(TEXT("<rect fill=\"#0f0\" width=\"30.5\" height=\"64\"/>") + Line);
+		Alone.Glow = 1.0;
+		Covering.Glow = 1.0;
+		const float Whole = At(PictureOf(Alone), 30, 32).R;
+		TestTrue(TEXT("the line lights the texel"), Whole > 0.05f);
+		TestNearlyEqual(TEXT("half of it"), At(PictureOf(Covering), 30, 32).R, 0.5f * Whole, 0.1f * Whole);
+	});
+
 	It(TEXT("loses none of a bright line's glow to dark ones nearer by"), [this]() {
 		const FString Line = TEXT("<path stroke=\"#fff\" stroke-width=\"3\" d=\"M8 8V56\"/>");
 		FString Dark;

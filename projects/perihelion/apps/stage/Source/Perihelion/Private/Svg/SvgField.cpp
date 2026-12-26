@@ -486,11 +486,12 @@ namespace Perihelion::SvgField
 		}
 
 		/**
-		 * Adds a texel to the field. A part leaves its brightest at a strength of 0, so that none is seen to go, and
-		 * those that stay give the light of all.
+		 * Adds a texel to the field, its parts in the order they are painted in. A part leaves its brightest at a
+		 * strength of 0, so that none is seen to go, and those that stay give the light of all.
 		 */
 		void Keep(TArray<FStageDrawingFieldTexel>& Field, const FTexel& Texel)
 		{
+			const int32 First = Field.Num();
 			const float Least = Texel.Lit[StageDrawingGlowParts].Rank;
 			float Kept = 0.0f;
 
@@ -507,6 +508,11 @@ namespace Perihelion::SvgField
 				const FLit& Lit = Texel.Lit[Index];
 				const float Part = Kept > 0.0f ? (Lit.Rank - Least) / FMath::Max(Lit.Rank, 1e-12f) : 1.0f;
 				Field.Add({.Part = Lit.Part, .Strength = Share * Part * Lit.Strength, .Colour = Lit.Colour});
+
+				for (int32 Place = Field.Num() - 1; Place > First && Lit.Part >= 0 && Field[Place - 1].Part > Lit.Part; --Place)
+				{
+					Swap(Field[Place - 1], Field[Place]);
+				}
 			}
 		}
 	}
