@@ -533,6 +533,51 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetFixtures"), TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {\"Framing\": [{}, {}, {}, {}, {}]}}]}}"), TEXT("Command.Fixtures[0].Parameters.Framing lists 5 blades; a head has 4."));
 		});
 
+		It(TEXT("hold a phaser's step to its channel's range where it gives 0 or no value, which is the same"), [this]() {
+			/**
+			 * A channel that runs a phaser or a swing through two steps, the first as given and the second at its
+			 * value.
+			 */
+			const auto Moved = [](const TCHAR* const Channel, const TCHAR* const Phaser, const TCHAR* const First, const double Second) {
+				return FString::Printf(TEXT("\"%s\": {\"%s\": {\"Beats\": 4, \"Steps\": [%s, {\"Value\": %g}]}}"), Channel, Phaser, First, Second);
+			};
+
+			/**
+			 * The parameters that move a channel of head 1, the channel as JSON.
+			 */
+			const auto Head = [](const FString& Channel) {
+				return FString::Printf(TEXT("{\"Command\": {\"Fixtures\": [{\"Id\": {\"Id\": 1}, \"Parameters\": {%s}}]}}"), *Channel);
+			};
+
+			const TPair<const TCHAR*, double> OfLayer[] = {{TEXT("Contrast"), 1.0}, {TEXT("Count"), 2.0}, {TEXT("Detail"), 2.0}, {TEXT("RepeatAcross"), 2.0}, {TEXT("RepeatUp"), 2.0}, {TEXT("Scale"), 1.0}, {TEXT("Stretch"), 1.0}};
+			const FString Step = TEXT(".Phaser.Steps[0].Value");
+
+			for (const TCHAR* const First : {TEXT("{}"), TEXT("{\"Value\": 0}"), TEXT("{\"Width\": 2}")})
+			{
+				TestRefused(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Phaser"), First, 20.0)), TEXT("Command.Fixtures[0].Parameters.Zoom.Phaser.Steps[0].Value is 0, outside 5 to 55."));
+				TestRefused(TEXT("SetFixtures"), Head(Moved(TEXT("FocusDistance"), TEXT("Phaser"), First, 20.0)), TEXT("Command.Fixtures[0].Parameters.FocusDistance.Phaser.Steps[0].Value is 0, outside 2 to 100."));
+
+				for (const TPair<const TCHAR*, double>& Channel : OfLayer)
+				{
+					const FString Fields = Moved(Channel.Key, TEXT("Phaser"), First, Channel.Value);
+					TestRefusedField(TEXT("SetScreens"), Drawing(Fields), TEXT("Command.Uses[0].Layers[0].") + (Channel.Key + Step));
+					TestRefusedField(TEXT("SetScreenPresets"), FString::Printf(TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Star\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", %s}]}]}}"), *Fields),
+						TEXT("Command.Presets[0].Layers[0].") + (Channel.Key + Step));
+				}
+
+				TestRefusedField(TEXT("SetScreens"), Drawing(FString::Printf(TEXT("\"Effects\": [{\"Kind\": \"Posterise\", %s}]"), *Moved(TEXT("Count"), TEXT("Phaser"), First, 4.0))), TEXT("Command.Uses[0].Layers[0].Effects[0].Count") + Step);
+
+				// Nothing stands at 0 of a swing, 0 turns the segments off, and a head may stand at a dimmer of 0.
+				TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Swing"), First, 20.0)));
+				TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Dimmer"), TEXT("Phaser"), First, 1.0)));
+				TestTaken(TEXT("SetScreens"), Drawing(Moved(TEXT("Segments"), TEXT("Phaser"), First, 4.0)));
+				TestTaken(TEXT("SetScreens"), Drawing(Moved(TEXT("Scale"), TEXT("Swing"), First, 1.0)));
+			}
+
+			// Remote Control reads a field's name in any case, so a value under a small letter is given.
+			TestTaken(TEXT("SetFixtures"), Head(Moved(TEXT("Zoom"), TEXT("Phaser"), TEXT("{\"value\": 20}"), 30.0)));
+		});
+
 		It(TEXT("take a group's last head by its index and refuse the index past it, naming the group and its size"), [this]() {
 			const UEnum* const Groups = StaticEnum<EPerihelionFixtureGroup>();
 

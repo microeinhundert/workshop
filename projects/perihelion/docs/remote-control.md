@@ -111,7 +111,7 @@ An entry of `SetFixtures` and `SetLasers` names heads or projectors, and its `Se
 ### Phasers
 
 - **The clock.** A phaser takes the beat of the show, programmed or played, and nothing else, so a jump lands it where playing there would have, a pause holds it and the rate scales it. It has no start of its own: two phasers of the same `Beats` sent at different moments run together. There are no speed masters.
-- **The steps.** A pass is shared out among the steps by their `Width`. For the first `Transition` of its share a step goes over from the one before, and then holds.
+- **The steps.** A pass is shared out among the steps by their `Width`. For the first `Transition` of its share a step goes over from the one before, and then holds. A step that gives no `Value` stands at 0, so it is refused where the channel's range leaves 0 out (a zoom of 5 to 55 degrees), as a `Value` of 0 is.
 - **The phases** are degrees behind the clock. Two are spread over the places with both ends included, but for a spread of whole passes, which leaves the last out, since it would run with the first: `[0, 360]` on ten places is 0, 36, … 324.
 - **The Swing** is a phaser whose steps are added: to the `Values` or the `Phaser` beside it, or, where the command gives neither, to what the channel had, and to playback where nothing was programmed. A command that sets the channel without a `Swing` ends the one it had. The sum is held within the channel's range, the one place where the desk clamps, since no command can be refused for what playback adds to it.
 - **The mechanics** come after: a phaser moves a head's targets, and the head follows at its own speeds.
