@@ -82,7 +82,7 @@ struct FClient
 
 		FString Text;
 		FJsonSerializer::Serialize(Fields.ToSharedRef(), TJsonWriterFactory<>::Create(&Text));
-		const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Text), Text.Len() * sizeof(TCHAR));
+		const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Text), Text.Len() * static_cast<int32>(sizeof(TCHAR)));
 		FMemoryReader Reader(Bytes);
 		FJsonStructDeserializerBackend Backend(Reader);
 		FPerihelionStageState Read;

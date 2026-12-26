@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "Containers/StaticArray.h"
+
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
 
@@ -73,7 +75,9 @@ static Perihelion::FScreenUseDrawing Coming(const TConstArrayView<Perihelion::FS
  */
 static FVector2D WithinAt(const int32 Place)
 {
-	return FVector2D((Place % Places) * 2.0 / (Places - 1) - 1.0, (Place / Places) * 2.0 / (Places - 1) - 1.0);
+	const FIntPoint Cell(Place % Places, Place / Places);
+
+	return 2.0 * FVector2D(Cell) / (Places - 1) - FVector2D::UnitVector;
 }
 
 /**
@@ -143,9 +147,9 @@ void FScreenLightSpec::Define()
 			FScreenLayer Layer = LayerOf(static_cast<EScreenGenerator>(Index));
 			double Light = 0.0;
 
-			for (double Beat = 0.0; Beat < 4.0; Beat += 0.5)
+			for (int32 Step = 0; Step < 8; ++Step)
 			{
-				Light += LightOf(Picture({Layer}, Beat));
+				Light += LightOf(Picture({Layer}, 0.5 * Step));
 			}
 
 			TestTrue(FString::Printf(TEXT("generator %d gives light"), Index), Light > 0.0);
@@ -292,10 +296,10 @@ void FScreenLightSpec::Define()
 
 				for (int32 Late = 0; Late < 2; ++Late)
 				{
-					for (double Beat = 0.3; Beat < 4.0; Beat += 0.5)
+					for (int32 Step = 0; Step < 8; ++Step)
 					{
 						FScreenLayer Layer = LayerOf(static_cast<EScreenGenerator>(Index));
-						const double Moment = Beat + 4000.0 * Late;
+						const double Moment = 0.3 + 0.5 * Step + 4000.0 * Late;
 						Layer.*Own = 0.5;
 						const TArray<FLinearColor> Before = Picture({Layer}, Moment);
 						Layer.*Own = 0.501;

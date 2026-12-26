@@ -252,11 +252,25 @@ namespace
  * and the View. The heads' and hoists' own movement has its specs (`HeadMechanicsSpec`, `HoistMechanicsSpec`).
  */
 BEGIN_DEFINE_SPEC(FDeskSpec, "Perihelion.Desk", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * The cases of what the LED panels are programmed to show.
+ */
+void DefineScreens();
+
+/**
+ * The cases of the trusses, the lasers, a release and the View.
+ */
+void DefineRigAndView();
 END_DEFINE_SPEC(FDeskSpec)
 
 void FDeskSpec::Define()
 {
 	using namespace Perihelion;
+
+	DefineScreens();
+	DefineRigAndView();
 
 	Describe(TEXT("transport"), [this]() {
 		It(TEXT("opens 2.8 s in, playing at 128 BPM"), [this]() {
@@ -919,6 +933,11 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("The flag set after"), Desk.Targets().Fixtures[1].Yellow, 0.0);
 		});
 	});
+}
+
+void FDeskSpec::DefineScreens()
+{
+	using namespace Perihelion;
 
 	Describe(TEXT("screens"), [this]() {
 		It(TEXT("shows a stored preset over the show's picture and gives the panels back on a release, which leaves the preset stored"), [this]() {
@@ -1103,7 +1122,7 @@ void FDeskSpec::Define()
 			/**
 			 * Tests it for one change, by its name.
 			 */
-			const auto TestAfter = [this](const FString& Name, const TFunctionRef<void(FDesk&)> Change) {
+			const auto TestAfter = [this](const FString& Name, const TFunctionRef<void(FDesk&)>& Change) {
 				FDesk Lit;
 				FDesk New;
 
@@ -1146,6 +1165,11 @@ void FDeskSpec::Define()
 			});
 		});
 	});
+}
+
+void FDeskSpec::DefineRigAndView()
+{
+	using namespace Perihelion;
 
 	Describe(TEXT("trusses"), [this]() {
 		It(TEXT("flies a programmed rail and hangs its heads from it as held"), [this]() {

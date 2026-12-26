@@ -66,7 +66,7 @@ namespace Perihelion
 		return !Subscribers.IsEmpty();
 	}
 
-	void FStateSubscriptions::Publish(const TFunctionRef<FPerihelionStageState()> StateNow, const double RealSeconds)
+	void FStateSubscriptions::Publish(const TFunctionRef<FPerihelionStageState()>& StateNow, const double RealSeconds)
 	{
 		SecondsSincePush += RealSeconds;
 

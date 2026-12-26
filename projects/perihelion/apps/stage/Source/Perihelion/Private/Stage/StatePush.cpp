@@ -79,9 +79,9 @@ namespace Perihelion::StatePush
 			{
 				Writer.WriteValue(Bool->GetPropertyValue(Value));
 			}
-			else if (const FStrProperty* const String = CastField<FStrProperty>(&Property))
+			else if (Property.IsA<FStrProperty>())
 			{
-				Writer.WriteValue(String->GetPropertyValue(Value));
+				Writer.WriteValue(FStrProperty::GetPropertyValue(Value));
 			}
 			else
 			{

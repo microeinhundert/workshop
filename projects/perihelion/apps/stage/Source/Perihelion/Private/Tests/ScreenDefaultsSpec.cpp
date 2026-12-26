@@ -1,5 +1,7 @@
 #include "Misc/AutomationTest.h"
 
+#include "UObject/Class.h"
+
 #include "PerihelionScreenEffectKind.h"
 #include "PerihelionScreenGenerator.h"
 #include "Stage/CommandRanges.h"

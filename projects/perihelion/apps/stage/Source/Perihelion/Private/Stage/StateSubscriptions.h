@@ -72,7 +72,7 @@ namespace Perihelion
 		 * is at least a `PushesPerSecond` interval of real time ago, asks for the state and pushes every subscriber the
 		 * fields that differ from the state that subscriber was pushed last, where any does.
 		 */
-		void Publish(TFunctionRef<FPerihelionStageState()> StateNow, double RealSeconds);
+		void Publish(const TFunctionRef<FPerihelionStageState()>& StateNow, double RealSeconds);
 
 		/**
 		 * Adds a client and pushes it the current state, its first push.

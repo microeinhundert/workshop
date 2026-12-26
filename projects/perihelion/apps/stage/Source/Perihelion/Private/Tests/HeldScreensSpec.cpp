@@ -11,6 +11,7 @@
  */
 BEGIN_DEFINE_SPEC(FHeldScreensSpec, "Perihelion.HeldScreens", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The colour presets the pictures ask.
  */
@@ -216,13 +217,13 @@ void FHeldScreensSpec::Define()
 			FPerihelionNumbers Moving;
 			Moving.Phaser.Steps = {Low, High};
 			Layer.Width = Moving;
+			Layer.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Glitch;
+			Layer.Effects[0].Wet = MoveTemp(Moving);
 			FPerihelionCountStep Few;
 			Few.Value = 2;
 			FPerihelionCountStep Many;
 			Many.Value = 9;
 			Layer.Count.Phaser.Steps = {Few, Many};
-			Layer.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Glitch;
-			Layer.Effects[0].Wet = Moving;
 			Presets.Store(Look(Layer));
 			Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
 			const FScreenLayer First = At(0.0)[0].Layers[0];
@@ -244,9 +245,9 @@ void FHeldScreensSpec::Define()
 			TestEqual(TEXT("Half way"), Screens.StatesAt(12.0).Last().Crossed, 0.5, 1e-9);
 			TestEqual(TEXT("Both show"), At(12.0).Num(), 2);
 
-			for (double Beat = 10.0; Beat < 13.0; Beat += 0.1)
+			for (int32 Step = 0; Step < 30; ++Step)
 			{
-				Screens.Settle(Beat);
+				Screens.Settle(10.0 + 0.1 * Step);
 			}
 
 			TestTrue(TEXT("As a jump has it"), Screens.StatesAt(13.0) == Jumping.StatesAt(13.0));

@@ -18,7 +18,7 @@ namespace Perihelion
 		/**
 		 * Takes the pictures a programmer holds over a state of the show, which is at a step and runs at a rate.
 		 */
-		FPicturesAhead(const FProgrammer& InProgrammer, const FShowState& InState, int32 InFirst, double InRate);
+		FPicturesAhead(FProgrammer InProgrammer, const FShowState& InState, int32 InFirst, double InRate);
 
 		/**
 		 * Whether it serves a look ahead from a step: one that lies no further on than one look reaches, since the

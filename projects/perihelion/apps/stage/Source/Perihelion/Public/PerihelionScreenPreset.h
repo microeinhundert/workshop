@@ -47,13 +47,7 @@ struct PERIHELION_API FPerihelionScreenPreset
 template <> struct TStructOpsTypeTraits<FPerihelionScreenPreset> : TStructOpsTypeTraitsBase2<FPerihelionScreenPreset>
 {
 	/**
-	 * The operations the struct has of its own.
+	 * Whether the engine compares by the struct's own `operator==`.
 	 */
-	enum
-	{
-		/**
-		 * Its `operator==`.
-		 */
-		WithIdenticalViaEquality = true,
-	};
+	static constexpr bool WithIdenticalViaEquality = true;
 };

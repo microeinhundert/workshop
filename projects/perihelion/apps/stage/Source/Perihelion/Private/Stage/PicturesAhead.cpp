@@ -16,7 +16,7 @@ namespace Perihelion
 		constexpr int32 MostThreads = 4;
 	}
 
-	FPicturesAhead::FPicturesAhead(const FProgrammer& InProgrammer, const FShowState& InState, const int32 InFirst, const double InRate) : Programmer(InProgrammer), State(InState), First(InFirst), Rate(InRate)
+	FPicturesAhead::FPicturesAhead(FProgrammer InProgrammer, const FShowState& InState, const int32 InFirst, const double InRate) : Programmer(MoveTemp(InProgrammer)), State(InState), First(InFirst), Rate(InRate)
 	{
 	}
 

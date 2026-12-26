@@ -213,7 +213,7 @@ namespace Perihelion::RemoteControlGuard
 				{
 					const FBoolProperty* const Bool = CastField<FBoolProperty>(&Field);
 
-					return Bool && Bool->GetPropertyValue_InContainer(Defaults) == Value.AsBool();
+					return Bool != nullptr && Bool->GetPropertyValue_InContainer(Defaults) == Value.AsBool();
 				}
 				case EJson::Number:
 				{
@@ -1314,7 +1314,7 @@ namespace Perihelion::RemoteControlGuard
 		{
 			FString Json;
 			FJsonSerializer::Serialize(MakeShared<FJsonObject>(Entry), TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Json));
-			TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Json), Json.Len() * sizeof(TCHAR));
+			const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(*Json), Json.Len() * static_cast<int32>(sizeof(TCHAR)));
 			FMemoryReader Reader(Bytes);
 			FJsonStructDeserializerBackend Backend(Reader);
 			EntryType Given;

@@ -108,6 +108,7 @@ static FLinearColor DrawnMean(const TArray<Perihelion::FScreenUse>& Uses)
 
 		for (int32 Place = 0; Place < Grid * Grid; ++Place)
 		{
+			const FIntPoint Cell(Place % Grid, Place / Grid);
 			FLinearColor Color = FLinearColor::Black;
 
 			for (const FScreenUseDrawing& Use : Drawing.Uses)
@@ -115,7 +116,7 @@ static FLinearColor DrawnMean(const TArray<Perihelion::FScreenUse>& Uses)
 				const ScreenText::FStageFaceMap* const Map = Use.Faces.FindByPredicate([&Face](const ScreenText::FStageFaceMap& Own) {
 					return Face.Corner == FIntPoint(Own.CornerAcross, Own.CornerDown);
 				});
-				Color = Map ? ScreenLight::ComposedOver(Color, Use, *Map, 2.0 * (FVector2D(Place % Grid, Place / Grid) + 0.5) / Grid - FVector2D::UnitVector) : Color;
+				Color = Map ? ScreenLight::ComposedOver(Color, Use, *Map, 2.0 * (FVector2D(Cell) + 0.5) / Grid - FVector2D::UnitVector) : Color;
 			}
 
 			Sum += ScreenLight::HeldToWhite(Color) * static_cast<float>(Area / (Grid * Grid));
@@ -193,8 +194,7 @@ void FScreenUsesSpec::Define()
 
 	It(TEXT("turns a batten's back round for whoever stands behind it, and leaves it mirrored where it should not"), [this]() {
 		FShowFrame Show = Score::FrameAt(20.0);
-		FScreenUse Use = Plain(FLinearColor::White, {FirstOf(EPerihelionScreenSurfaces::Battens)});
-		Show.ScreenUses = {Use};
+		Show.ScreenUses = {Plain(FLinearColor::White, {FirstOf(EPerihelionScreenSurfaces::Battens)})};
 		const float Flipped = ScreenUses::DrawingsOf(Show)[0].Faces[1].Right.x;
 		Show.ScreenUses[0].bIsBackFlipped = false;
 
@@ -263,8 +263,9 @@ void FScreenUsesSpec::Define()
 			Moving.Crossed = 0.2;
 			const ScreenUses::FMean Mean = ScreenUses::MeanFrom(State, {Still, Moving}, 8.0, {FirstOf(EPerihelionScreenSurfaces::Wall), Rail});
 
-			for (double Beat = 8.0; Beat < 12.0; Beat += 0.3)
+			for (int32 Step = 0; Step < 14; ++Step)
 			{
+				const double Beat = 8.0 + 0.3 * Step;
 				Moving.Crossed = FMath::Min(0.2 + (Beat - 8.0) / 2.0, 1.0);
 				TestTrue(FString::Printf(TEXT("At beat %.1f"), Beat), Mean({Still, Moving}, Beat).Equals(ScreenUses::MeanOver(State, {Still, Moving}, Beat), 1e-5f));
 			}

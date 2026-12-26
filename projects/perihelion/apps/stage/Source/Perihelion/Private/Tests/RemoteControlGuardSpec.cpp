@@ -117,7 +117,7 @@ template <typename StructType> static FString Written(const StructType& Struct)
 	FJsonStructSerializerBackend Backend(Writer, EStructSerializerBackendFlags::Default);
 	FStructSerializer::Serialize(Struct, Backend);
 
-	return FString::ConstructFromPtrSize(reinterpret_cast<const UCS2CHAR*>(Bytes.GetData()), Bytes.Num() / sizeof(UCS2CHAR));
+	return FString::ConstructFromPtrSize(reinterpret_cast<const UCS2CHAR*>(Bytes.GetData()), Bytes.Num() / static_cast<int32>(sizeof(UCS2CHAR)));
 }
 
 /**

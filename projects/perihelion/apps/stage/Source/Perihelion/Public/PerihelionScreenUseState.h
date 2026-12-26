@@ -39,13 +39,7 @@ struct PERIHELION_API FPerihelionScreenUseState
 template <> struct TStructOpsTypeTraits<FPerihelionScreenUseState> : TStructOpsTypeTraitsBase2<FPerihelionScreenUseState>
 {
 	/**
-	 * The operations the struct has of its own.
+	 * Whether the engine compares by the struct's own `operator==`.
 	 */
-	enum
-	{
-		/**
-		 * Its `operator==`.
-		 */
-		WithIdenticalViaEquality = true,
-	};
+	static constexpr bool WithIdenticalViaEquality = true;
 };
