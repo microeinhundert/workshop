@@ -7,7 +7,7 @@ import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBin, runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
-import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
+import { NO_PUSH_CONFIG, NO_PUSH_MODULES } from '#tests/helpers/config-modules.ts';
 
 /**
  * A `PostToolUse` call of `Edit` on the given file, from the given folder.
@@ -38,6 +38,18 @@ layer(NodeServices.layer)('Bundled bin with a configuration', (it) => {
 
       assert.deepStrictEqual([push.exitCode, status.exitCode], [2, 0]);
       assert.include(push.stderr, 'Pushing is not allowed here.\nFix: Open a pull request instead.');
+    });
+  });
+
+  it.effect('runs a Policy that a TypeScript module beside the configuration holds, imported by its relative path', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject(NO_PUSH_MODULES);
+
+      const push = yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git push origin main')));
+      const status = yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git status')));
+
+      assert.deepStrictEqual([push.exitCode, push.stderr], [2, 'Pushing is not allowed here.\nFix: Open a pull request instead.\n']);
+      assert.deepStrictEqual([status.exitCode, status.stderr], [0, '']);
     });
   });
 
