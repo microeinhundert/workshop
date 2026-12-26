@@ -372,6 +372,30 @@ void FRoomLightsSpec::Define()
 			TestTrue(TEXT("The state counts what was left out"), Desk.State().FlashesHeldBack > 100);
 		});
 
+		It(TEXT("holds a phaser that snaps every head's shutter open and shut eight times a second, and says so"), [this]() {
+			FPerihelionFixtures Command;
+
+			for (int32 Group = 0; Group < FixtureGroupCount; ++Group)
+			{
+				FPerihelionFixture& Row = Command.Fixtures.AddDefaulted_GetRef();
+				Row.Group = static_cast<EPerihelionFixtureGroup>(Group);
+				Row.Parameters.Dimmer = FPerihelionNumbers::Hard(1.0);
+				Row.Parameters.ShutterMode = EPerihelionShutterMode::Steady;
+				Row.Parameters.Shutter.Phaser.Beats = Score::Tempo / 60.0 / 8.0;
+				Row.Parameters.Shutter.Phaser.Steps.SetNum(2);
+				Row.Parameters.Shutter.Phaser.Steps[0].Value = 1.0;
+				Row.Parameters.Shutter.Phaser.Steps[0].Transition = 0.0;
+				Row.Parameters.Shutter.Phaser.Steps[1].Transition = 0.0;
+			}
+
+			FDesk Desk;
+			Desk.SetTransport(At(QuietSeconds, true));
+
+			TestTrue(TEXT("The answer"), Desk.SetFixtures(Command) == EPerihelionFlashForecast::SomeHeldBack);
+			TestLimited(TEXT("What is left of it"), FlashesOf(Desk, 10.0));
+			TestTrue(TEXT("The state counts what was left out"), Desk.State().FlashesHeldBack > 30);
+		});
+
 		It(TEXT("lets heads that flash at moments of their own pass, and says so"), [this]() {
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));

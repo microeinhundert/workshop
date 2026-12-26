@@ -90,14 +90,11 @@ FStageInk StageDots(FStagePicturePoint Point, FStageLayer Layer)
 		const float Nearest = floor(Point.Place.x / Spacing - Shift + 0.5);
 		const float2 Middle = float2((Nearest + Shift) * Spacing, float(Tried) * RowHeight);
 		const float Away = length(Point.Place - Middle);
-
-		if (Away < Distance)
-		{
-			Distance = Away;
-			Centre = Middle;
-			Column = int(Nearest);
-			Row = Tried;
-		}
+		const bool bIsNearer = Away < Distance;
+		Distance = min(Away, Distance);
+		Centre = bIsNearer ? Middle : Centre;
+		Column = bIsNearer ? int(Nearest) : Column;
+		Row = bIsNearer ? Tried : Row;
 	}
 
 	const float Travelled = length(Centre) / Point.Aspect;
