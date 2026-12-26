@@ -17,7 +17,7 @@
 #include "Stage/Names.h"
 #include "Stage/RemoteControlGuard.h"
 #include "Stage/ScreenPresets.h"
-#include "Stage/StateSubscriptions.h"
+#include "Stage/StatePush.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -163,7 +163,7 @@ static FString ApiDescription()
 	Lines.Add(TEXT("refusal ") + Perihelion::RemoteControlGuard::BodyOf({TEXT("<why>"), FString(TEXT("<field>"))}));
 	Lines.Add(TEXT("messages ") + FString::Join(GetDefault<APerihelionStage>()->GetApi().WebSocketMessages, TEXT(", ")));
 
-	const TArray<uint8> Push = Perihelion::FStateSubscriptions::PushOf(FPerihelionStageState());
+	const TArray<uint8> Push = Perihelion::StatePush::WholeOf(FPerihelionStageState());
 	const FUTF8ToTCHAR Json(reinterpret_cast<const UTF8CHAR*>(Push.GetData()), Push.Num());
 	TSharedPtr<FJsonObject> Pushed;
 	FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(Json.Length(), Json.Get())), Pushed);
@@ -223,7 +223,7 @@ static TOptional<FString> ApiFingerprintError()
 		{5, 0x6FBEE563u},
 		{6, 0xBAA8B703u},
 		{7, 0x4740C6DBu},
-		{8, 0xCECD2DB1u},
+		{8, 0x0520E8F0u},
 	};
 
 	const uint32* const Expected = Fingerprints.Find(APerihelionStage::ApiVersion);

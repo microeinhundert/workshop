@@ -40,3 +40,20 @@ struct PERIHELION_API FPerihelionScreenPreset
 		return Other.Equals(Name, ESearchCase::IgnoreCase);
 	}
 };
+
+/**
+ * Has the engine compare two presets as C++ does, which takes far less time than field by field through reflection.
+ */
+template <> struct TStructOpsTypeTraits<FPerihelionScreenPreset> : TStructOpsTypeTraitsBase2<FPerihelionScreenPreset>
+{
+	/**
+	 * The operations the struct has of its own.
+	 */
+	enum
+	{
+		/**
+		 * Its `operator==`.
+		 */
+		WithIdenticalViaEquality = true,
+	};
+};
