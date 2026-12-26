@@ -30,7 +30,7 @@ namespace Perihelion::ScreenDefaults
 			{.Generator = EScreenGenerator::Burst, .Beats = 4.0, .Count = 32, .First = 0.5},
 			{.Generator = EScreenGenerator::Tunnel, .Beats = 4.0, .Count = 8, .Distortion = 0.3, .First = 0.0},
 			{.Generator = EScreenGenerator::FloorGrid, .Beats = 4.0, .Count = 12, .First = 0.4, .Second = 0.4},
-			{.Generator = EScreenGenerator::Corridor, .Beats = 8.0, .Count = 6, .Density = 0.4, .Width = 0.6, .First = 0.1},
+			{.Generator = EScreenGenerator::Corridor, .Beats = 8.0, .Count = 4, .Density = 0.7, .Width = 1.0, .First = 0.0},
 			{.Generator = EScreenGenerator::Columns, .Beats = 1.0, .Count = 24, .Width = 0.7, .First = 1.0, .Second = 0.15},
 			{.Generator = EScreenGenerator::Patchwork, .Beats = 2.0, .Count = 12, .Density = 0.4, .Width = 0.9, .First = 0.7},
 			{.Generator = EScreenGenerator::Stripes, .Beats = 4.0, .Count = 40, .Density = 0.5, .Width = 0.6, .Softness = 0.3, .Glow = 0.3, .Distortion = 0.15},

@@ -43,7 +43,7 @@ export const GENERATOR_DEFAULTS: readonly GeneratorDefaults[] = [
   { beats: 4, count: 32, density: 0.5, detail: 3, distortion: 0, first: 0.5, generator: 'burst', glow: 0.3, second: 0.5, softness: 0.1, width: 0.3 },
   { beats: 4, count: 8, density: 0.5, detail: 3, distortion: 0.3, first: 0, generator: 'tunnel', glow: 0.3, second: 0.5, softness: 0.1, width: 0.3 },
   { beats: 4, count: 12, density: 0.5, detail: 3, distortion: 0, first: 0.4, generator: 'floor-grid', glow: 0.3, second: 0.4, softness: 0.1, width: 0.3 },
-  { beats: 8, count: 6, density: 0.4, detail: 3, distortion: 0, first: 0.1, generator: 'corridor', glow: 0.3, second: 0.5, softness: 0.1, width: 0.6 },
+  { beats: 8, count: 4, density: 0.7, detail: 3, distortion: 0, first: 0, generator: 'corridor', glow: 0.3, second: 0.5, softness: 0.1, width: 1 },
   { beats: 1, count: 24, density: 0.5, detail: 3, distortion: 0, first: 1, generator: 'columns', glow: 0.3, second: 0.15, softness: 0.1, width: 0.7 },
   { beats: 2, count: 12, density: 0.4, detail: 3, distortion: 0, first: 0.7, generator: 'patchwork', glow: 0.3, second: 0.5, softness: 0.1, width: 0.9 },
   { beats: 4, count: 40, density: 0.5, detail: 3, distortion: 0.15, first: 0.5, generator: 'stripes', glow: 0.3, second: 0.5, softness: 0.3, width: 0.6 },
