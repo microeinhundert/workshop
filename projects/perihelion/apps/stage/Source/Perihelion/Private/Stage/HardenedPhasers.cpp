@@ -6,7 +6,7 @@
 
 namespace Perihelion
 {
-	FHardenedPhasers::FHardenedPhasers(const FPerihelionColorPreset& InRemoved) : Preset(InRemoved)
+	FHardenedPhasers::FHardenedPhasers(FPerihelionColorPreset InRemoved) : Preset(MoveTemp(InRemoved))
 	{
 	}
 

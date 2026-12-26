@@ -16,7 +16,7 @@ namespace Perihelion
 		/**
 		 * The phasers without a preset.
 		 */
-		explicit FHardenedPhasers(const FPerihelionColorPreset& InRemoved);
+		explicit FHardenedPhasers(FPerihelionColorPreset InRemoved);
 
 		/**
 		 * The preset, with the colour it had last.

@@ -354,7 +354,9 @@ void FFlickerLimitSpec::Define()
 			 * What each group is asked for: the first flashes, the second burns and the third brightens slowly.
 			 */
 			const auto Program = [IsLit](const int32 Group, const double Seconds) {
-				return Group == 0 ? (IsLit(Seconds, true) ? 0.3 : 0.0) : (Group == 1 ? 0.3 : 0.004 * Seconds);
+				const double Asked[] = {IsLit(Seconds, true) ? 0.3 : 0.0, 0.3, 0.004 * Seconds};
+
+				return Asked[Group];
 			};
 			const TArray<TArray<double>> Lights = Grouped(6.0, 3, Program);
 
