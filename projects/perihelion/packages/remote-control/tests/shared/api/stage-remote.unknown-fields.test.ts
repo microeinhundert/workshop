@@ -25,7 +25,7 @@ const refusalOf = Effect.fnUntraced(function* <
 >(operation: (stageRemote: StageRemote['Service']) => Effect.Effect<Value, Failure>) {
   const { requests, result } = yield* againstRemote((stageRemote) => {
     return Effect.flip(operation(stageRemote));
-  }, programmed(false));
+  }, programmed('NoneHeldBack'));
 
   return {
     message: result.message,

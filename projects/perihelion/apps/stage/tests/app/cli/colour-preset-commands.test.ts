@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { readJson, stageCallOf } from '@microeinhundert/perihelion-remote-control/testing';
 import { Effect } from 'effect';
 
-import { againstStage, FLICKER_LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
+import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -15,7 +15,7 @@ layer(NodeServices.layer, {
       const expected = yield* readJson('{"Command": {"Presets": [{"Name": "House red", "Color": {"R": 1, "G": 0.1, "B": 0.05}}]}}');
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetColorPresets', expected)]);
-      assert.deepStrictEqual(printed, ['programmed the preset House red', 'the stage leaves out flashes of this, to keep to its limit on flicker (get-state prints it)']);
+      assert.deepStrictEqual(printed, ['programmed the preset House red', LIMITED]);
     });
   });
 

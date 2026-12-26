@@ -1,16 +1,19 @@
 import { Schema } from 'effect';
 
+import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
+
 /**
- * What the stage answers to a command that programs lights which can flash the room (`setShow`, `setFixtures`,
- * `setStrobes`, `setPixelLines`, `setColourPresets`): whether it plays them as asked.
+ * What the stage answers to a command that can change how the room flashes (`setShow`, `setFixtures`, `setStrobes`,
+ * `setPixelLines`, `setScreens`, `setColourPresets`, `setScreenPresets`): what it expects of the limit on flicker.
  */
 export const StageAnswer = Schema.Struct({
-  isFlickerLimited: Schema.Boolean.annotate({
-    description: 'Whether the limit on flicker leaves out a flash of what the Stage is asked for now, looked ahead over five seconds. The command is taken either way: the Stage plays at most 3 flashes of the room in any second and 5 in any 5.',
+  flashForecast: FlashForecast.annotate({
+    description:
+      'Whether the limit on flicker leaves out a flash in the five seconds ahead, for the whole room with this command in it. While the Show runs and a picture you put on the LED panels moves, the Stage is still looking: the state then tells what it finds. The command is taken whatever this says.',
   }),
 });
 
 /**
- * What the stage answers to a command that programs lights.
+ * What the stage answers to a command that can change how the room flashes.
  */
 export type StageAnswer = typeof StageAnswer.Type;

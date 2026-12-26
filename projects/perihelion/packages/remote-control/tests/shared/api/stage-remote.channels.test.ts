@@ -101,7 +101,7 @@ layer(NodeServices.layer)('Stage remote channels', (it) => {
 
       const { requests } = yield* againstRemote((stageRemote) => {
         return stageRemote.setFixtures(command);
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       const expected = yield* readJson(`{"Command": {"Fixtures": [{
         "Group": {"Group": "Rails"},

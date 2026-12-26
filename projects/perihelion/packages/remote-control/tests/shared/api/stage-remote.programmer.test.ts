@@ -28,22 +28,22 @@ describe('Stage remote programmer commands', () => {
         return Effect.all([stageRemote.setFixtures(strobing), stageRemote.setShow({})], {
           concurrency: 1,
         });
-      }, programmed(true));
+      }, programmed('SomeHeldBack'));
 
       const whole = yield* againstRemote((stageRemote) => {
         return stageRemote.setFixtures(strobing);
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       assert.deepStrictEqual(limited.result, [
         {
-          isFlickerLimited: true,
+          flashForecast: 'some-held-back',
         },
         {
-          isFlickerLimited: true,
+          flashForecast: 'some-held-back',
         },
       ]);
       assert.deepStrictEqual(whole.result, {
-        isFlickerLimited: false,
+        flashForecast: 'none-held-back',
       });
     });
   });
@@ -116,7 +116,7 @@ describe('Stage remote programmer commands', () => {
 
       const { requests } = yield* againstRemote((stageRemote) => {
         return stageRemote.setFixtures(command);
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       const expected = yield* readJson(`{"Command": {"Fixtures": [{"Group": {"Group": "GapColumns"}, "Index": {"Index": 113}, "Parameters": {
         "Pan": {"Values": [-270]}, "Tilt": {"Values": [135]}, "MoveSpeed": {"Values": [0.5]}, "Dimmer": {"Values": [1]}, "Shutter": {"Values": [1]},

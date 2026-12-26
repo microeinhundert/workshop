@@ -3,6 +3,7 @@ import { Function, Schema, Struct } from 'effect';
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import { ColourPreset, ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
+import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ControlSource, ProgrammerChannel, ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
@@ -155,11 +156,20 @@ export const WireFlashes = FlashesCommand.mapFields(
 );
 
 /**
+ * `EPerihelionFlashForecast` by the names Remote Control writes.
+ */
+export const WireFlashForecast = Schema.Literals(['Looking', 'NoneHeldBack', 'SomeHeldBack']).transform(FlashForecast.literals);
+
+/**
  * `FPerihelionAnswer`, what every command answers that programs lights which can flash the room.
  */
-export const WireStageAnswer = StageAnswer.pipe(
+export const WireStageAnswer = StageAnswer.mapFields(
+  Struct.evolve({
+    flashForecast: Function.constant(WireFlashForecast),
+  }),
+).pipe(
   Schema.encodeKeys({
-    isFlickerLimited: 'bIsFlickerLimited',
+    flashForecast: 'FlashForecast',
   }),
 );
 

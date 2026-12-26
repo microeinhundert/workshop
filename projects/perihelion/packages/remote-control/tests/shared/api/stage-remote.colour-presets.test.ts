@@ -30,12 +30,12 @@ layer(NodeServices.layer)('Stage remote colour presets', (it) => {
             presets: [HOUSE_RED],
           }),
         );
-      }, programmed(true));
+      }, programmed('SomeHeldBack'));
 
       const expected = yield* readJson('{"Command": {"Presets": [{"Name": "House red", "Color": {"R": 1, "G": 0.1, "B": 0.05}}]}}');
 
       assert.deepStrictEqual(Option.getOrThrow(requests[0]?.body ?? Option.none()), stageCallOf('SetColorPresets', expected));
-      assert.isTrue(result.isFlickerLimited);
+      assert.strictEqual(result.flashForecast, 'some-held-back');
     });
   });
 
@@ -72,7 +72,7 @@ layer(NodeServices.layer)('Stage remote colour presets', (it) => {
             ],
           }),
         );
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       const expected = yield* readJson('{"Command": {"Fixtures": [{"Group": {"Group": "Rails"}, "Parameters": {"Color": {"Values": [{"Preset": "Accent"}]}}}]}}');
 
@@ -99,7 +99,7 @@ layer(NodeServices.layer)('Stage remote colour presets', (it) => {
             ],
           }),
         );
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       assert.isTrue(Predicate.isTagged(result, 'RemoteCommandInvalid'));
       assert.lengthOf(requests, 0);

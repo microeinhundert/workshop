@@ -90,7 +90,7 @@ describe('Stage remote strobe commands', () => {
 
       const { requests, result } = yield* againstRemote((stageRemote) => {
         return stageRemote.setStrobes(command);
-      }, programmed(true));
+      }, programmed('SomeHeldBack'));
 
       const expected = yield* readJson(`{"Command": {"Strobes": [
         {"Parameters": {
@@ -106,7 +106,7 @@ describe('Stage remote strobe commands', () => {
 
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetStrobes', expected)]);
       assert.deepStrictEqual(result, {
-        isFlickerLimited: true,
+        flashForecast: 'some-held-back',
       });
     });
   });
@@ -137,7 +137,7 @@ describe('Stage remote strobe commands', () => {
             ],
           }),
         );
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       assert.strictEqual(beside.message, refusalAt(['strobes', 0, 'index'], INDEX_ALONE));
       assertFailure(
@@ -165,7 +165,7 @@ describe('Stage remote strobe commands', () => {
                 ],
               }),
             );
-          }, programmed(false));
+          }, programmed('NoneHeldBack'));
         },
         {
           concurrency: 1,

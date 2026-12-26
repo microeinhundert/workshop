@@ -20,6 +20,8 @@ export { FixtureParameters, FRAMING_BLADE_COUNT, FramingBlade, Prism, ShutterMod
 
 export { FIXTURE_COUNT, FixtureEntry, FixtureId, FixtureIndex, FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 
+export { FlashForecast } from '#src/shared/model/flash-forecast.ts';
+
 export { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 
 export { GENERATOR_DEFAULTS, type GeneratorDefaults } from '#src/shared/model/generator-defaults.ts';
@@ -43,7 +45,7 @@ export {
 
 export { LaserBeamCount, ScanOffset, ScanSize } from '#src/shared/model/laser-measures.ts';
 
-export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand } from '#src/shared/model/lasers-command.ts';
+export { GAP_COLUMN_COUNT, GapColumn, LASER_COUNT, LaserBank, LaserEntry, LaserIndex, LaserParameters, LaserPattern, LasersCommand, LaserSelection } from '#src/shared/model/lasers-command.ts';
 
 export { LightColour } from '#src/shared/model/light-colour.ts';
 

@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 
 import { ColourPreset } from '#src/shared/model/colour-preset.ts';
 import { Degrees, FlashCount, PitchDegrees, ViewZoom } from '#src/shared/model/desk-measures.ts';
+import { FlashForecast } from '#src/shared/model/flash-forecast.ts';
 import { ControlSource } from '#src/shared/model/programmer-channel.ts';
 import { ScreenPreset } from '#src/shared/model/screen-preset.ts';
 import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
@@ -12,8 +13,8 @@ import { StageView } from '#src/shared/model/stage-view.ts';
  * What the stage reports of itself (`state`, and each push of `stateChanges`): the transport's moment, whether it plays
  * and at what rate; the tempo, beat and Act the Looks stand on; the View with its added turn, tilt and zoom; where the
  * values come from, overall and per channel; the colour and screen presets; what is programmed on the LED panels and
- * whether their light is held back; the limit on flicker with how many flashes it has left out; and what the viewer
- * chose about the flashes, with whether the viewer has been warned of them.
+ * whether their light is held back; the limit on flicker, how many flashes it has left out and whether it will leave
+ * out more; and what the viewer chose about the flashes, with whether the viewer has been warned of them.
  */
 export const StageState = Schema.Struct({
   act: ActIndex.annotate({
@@ -39,6 +40,9 @@ export const StageState = Schema.Struct({
   }),
   flashesHeldBack: FlashCount.annotate({
     description: 'How many flashes the limit on flicker has left out since the Stage started, those of one moment together as one.',
+  }),
+  flashForecast: FlashForecast.annotate({
+    description: 'Whether the limit on flicker leaves out a flash of the whole room in the five seconds after the last command that can change its light, as if nothing else came.',
   }),
   isFlashWarningGiven: Schema.Boolean.annotate({
     description: 'Whether the viewer has been warned of the flashes. Until then every flash is softened, whatever the viewer chose. A run with no viewer to warn, such as a capture, reports `true` from its start.',

@@ -96,7 +96,7 @@ describe('Stage remote screens', () => {
             ],
           }),
         );
-      }, programmed(true));
+      }, programmed('Looking'));
 
       const expected = yield* readJson(`{"Command": {"Uses": [{
         "Surfaces": "Wings",
@@ -124,7 +124,7 @@ describe('Stage remote screens', () => {
       }]}}`);
 
       assert.deepStrictEqual(firstBody(requests), stageCallOf('SetScreens', expected));
-      assert.isTrue(result.isFlickerLimited);
+      assert.strictEqual(result.flashForecast, 'looking');
     });
   });
 
@@ -148,7 +148,7 @@ describe('Stage remote screens', () => {
             },
           ],
         });
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       const expected = yield* readJson('{"Command": {"Uses": [{"Preset": "House", "Overrides": [{"Name": "Rings", "Effects": [{"Kind": "Invert"}]}]}]}}');
 
@@ -174,7 +174,7 @@ describe('Stage remote screens', () => {
             ],
           }),
         );
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       const removed = yield* againstRemote((stageRemote) => {
         return stageRemote.removeScreenPresets(
@@ -225,7 +225,7 @@ describe('Stage remote screens', () => {
             ],
           }),
         );
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       assert.isTrue(Predicate.isTagged(result, 'RemoteCommandInvalid'));
       assert.lengthOf(requests, 0);

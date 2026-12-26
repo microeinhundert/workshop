@@ -5,17 +5,32 @@ import { Forbidden } from '#src/shared/model/forbidden-field.ts';
 import { repeatedNameRefusal } from '#src/shared/model/repeated-name.ts';
 import { ScreenCrossing } from '#src/shared/model/screen-crossing.ts';
 import { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
-import { layersOf, overridesOf, usesOf } from '#src/shared/model/screen-lists.ts';
+import { layersOf, overridesOf, PANEL_COUNT, usesOf } from '#src/shared/model/screen-lists.ts';
 import { ScreenPresetName } from '#src/shared/model/screen-measures.ts';
 import { ScreenFit, ScreenFrame, ScreenSurfaces } from '#src/shared/model/screen-words.ts';
-import { Selection } from '#src/shared/model/selection.ts';
+import { selectionOver } from '#src/shared/model/selection.ts';
 import { picturesRefusal } from '#src/shared/model/stack-pictures.ts';
+
+/**
+ * What a selection counts, in the words of the panels.
+ */
+const PANEL_ORDER = 'What is counted: each panel by itself (`Heads`), the lines of panels at one place across the Stage, where a whole line shares a place, or the places within a line, where the first of every line shares one.';
 
 /**
  * Which of a group's LED panels a use covers, and the place each has. A panel neither pans nor tilts, so the wings
  * mirror neither.
  */
-export const PanelSelection = Selection.mapFields(Struct.omit(['isPanMirrored', 'isTiltMirrored']));
+export const PanelSelection = selectionOver(PANEL_COUNT)
+  .mapFields(Struct.omit(['isPanMirrored', 'isTiltMirrored']))
+  .mapFields(
+    Struct.evolve({
+      order: (order) => {
+        return order.annotate({
+          description: PANEL_ORDER,
+        });
+      },
+    }),
+  );
 
 /**
  * Which of a group's LED panels a use covers.

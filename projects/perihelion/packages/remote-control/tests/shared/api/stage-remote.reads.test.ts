@@ -40,6 +40,7 @@ describe('Stage remote reads', () => {
         controlSource: 'playback',
         fixturesSource: 'playback',
         flashesHeldBack: 0,
+        flashForecast: 'none-held-back',
         isFlashWarningGiven: true,
         isPlaying: true,
         lasersSource: 'playback',

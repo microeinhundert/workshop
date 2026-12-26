@@ -6,7 +6,7 @@ import { Array, Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
-import { againstStage, FLICKER_LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
+import { againstStage, LOOKING, PLAYED_AS_ASKED, STILL_LOOKING } from '#tests/helpers/remote-stage.ts';
 
 /**
  * Every flag of `set-screens` that says where and how a preset shows, with a value each.
@@ -77,12 +77,12 @@ const PAST_THE_MOST = [
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('The screens’ command', (it) => {
-  it.effect('set-screens shows layers of its own, the lowest first, and says where the stage leaves out flashes of them', () => {
+  it.effect('set-screens shows layers of its own, the lowest first, and says where to read of the flashes while the stage is still looking', () => {
     return Effect.gen(function* () {
       const { bodies, printed } = yield* againstStage(
         ['set-screens', '--layer', '{"name": "Sky", "generator": "aurora"}', '--layer', '{"name": "Rings", "generator": "rings", "count": 6, "blend": "screen", "effects": [{"kind": "echo", "count": 3}]}'],
         200,
-        FLICKER_LIMITED,
+        STILL_LOOKING,
       );
 
       const expected = yield* readJson(`{"Command": {"Uses": [{"Layers": [
@@ -91,7 +91,7 @@ layer(NodeServices.layer, {
       ]}]}}`);
 
       assert.deepStrictEqual(bodies, [stageCallOf('SetScreens', expected)]);
-      assert.deepStrictEqual(printed, ['programmed the screens', 'the stage leaves out flashes of this, to keep to its limit on flicker (get-state prints it)']);
+      assert.deepStrictEqual(printed, ['programmed the screens', LOOKING]);
     });
   });
 

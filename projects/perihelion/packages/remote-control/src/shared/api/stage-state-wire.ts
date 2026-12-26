@@ -2,7 +2,7 @@ import { Function, Schema, Struct } from 'effect';
 
 import { reported } from '#src/shared/api/screens-echo.ts';
 import { WireScreenPreset, WireScreenUse } from '#src/shared/api/screens-wire.ts';
-import { WireColourPreset, WireControlSource } from '#src/shared/api/stage-wire.ts';
+import { WireColourPreset, WireControlSource, WireFlashForecast } from '#src/shared/api/stage-wire.ts';
 import { UnrealView } from '#src/shared/api/unreal-view.ts';
 import type { ScreenPreset } from '#src/shared/model/screen-preset.ts';
 import { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
@@ -29,6 +29,7 @@ const STATE_NAMES = {
   controlSource: 'ControlSource',
   fixturesSource: 'FixturesSource',
   flashesHeldBack: 'FlashesHeldBack',
+  flashForecast: 'FlashForecast',
   isFlashWarningGiven: 'bIsFlashWarningGiven',
   isPlaying: 'bIsPlaying',
   lasersSource: 'LasersSource',
@@ -57,6 +58,7 @@ const STATE_FIELDS = {
   colorPresets: Function.constant(Schema.Array(WireColourPreset)),
   controlSource: Function.constant(WireControlSource),
   fixturesSource: Function.constant(WireControlSource),
+  flashForecast: Function.constant(WireFlashForecast),
   lasersSource: Function.constant(WireControlSource),
   pixelLinesSource: Function.constant(WireControlSource),
   screensSource: Function.constant(WireControlSource),
