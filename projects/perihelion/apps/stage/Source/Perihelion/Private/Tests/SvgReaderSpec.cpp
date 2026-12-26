@@ -108,6 +108,73 @@ void FSvgReaderSpec::Define()
 		TestRefused(TEXT("<svg viewBox=\"0 0 1000 10\"/>"), TEXT("line 1, <svg>: its viewBox is more than 32 times as long one way as the other"));
 	});
 
+	It(TEXT("holds each kind of thing in a text to as many as it may ask for"), [this]() {
+		const FString Shape = TEXT("<rect width=\"1\" height=\"1\"/>");
+		FString Attributes;
+		FString Chain = TEXT("<linearGradient id=\"g0\"><stop/></linearGradient>");
+
+		for (int32 Index = 0; Index < SvgLimits::Attributes; ++Index)
+		{
+			Attributes += FString::Printf(TEXT(" data-%d=\"\""), Index);
+			Chain += FString::Printf(TEXT("<linearGradient id=\"g%d\" href=\"#g%d\"/>"), Index + 1, Index);
+		}
+
+		TestTaken(Around(FString::Printf(TEXT("<g%s/>"), *Attributes) + Shape));
+		TestRefused(Around(FString::Printf(TEXT("<g%s more=\"\"/>"), *Attributes) + Shape), TEXT("line 1, <g>: it has more than 64 attributes"));
+		TestRefused(Around(Chain + FString::Printf(TEXT("<rect width=\"1\" height=\"1\" fill=\"url(#g%d)\"/>"), SvgLimits::Attributes)), TEXT("line 1, <linearGradient> \"g"));
+		TestTaken(Around(FString::Printf(TEXT("<linearGradient id=\"g\">%s</linearGradient><rect width=\"1\" height=\"1\" fill=\"url(#g)\"/>"), *Repeated(TEXT("<stop/>"), 16))));
+		TestRefused(Around(FString::Printf(TEXT("<linearGradient id=\"g\">%s</linearGradient><rect width=\"1\" height=\"1\" fill=\"url(#g)\"/>"), *Repeated(TEXT("<stop/>"), 17))), TEXT("line 1, <stop>: its gradient has more than 16 stops"));
+		TestRefused(Around(FString::Printf(TEXT("<rect width=\"1\" height=\"1\" style=\"%s\"/>"), *Repeated(TEXT("-:;"), 65))), TEXT("line 1, <rect>: its style gives more than 64 properties"));
+		TestRefused(Around(Repeated(*Shape, SvgLimits::Shapes + 1)), TEXT("line 1, <rect>: the drawing has more than 256 painted shapes"));
+		TestTaken(Around(Repeated(TEXT("<g opacity=\".5\"><path d=\"M8 8h1v1z\"/>"), 4) + Shape + Repeated(TEXT("</g>"), 4)));
+		TestRefused(Around(Repeated(TEXT("<g opacity=\".5\"><path d=\"M8 8h1v1z\"/>"), 5) + Shape + Repeated(TEXT("</g>"), 5)), TEXT("line 1, <g>: groups with an opacity stand in each other more than 4 deep"));
+		TestRefused(Around(TEXT("<path d=\"M1 1H9\" stroke=\"red\" stroke-dasharray=\".0001\"/>")), TEXT("line 1, <path>: its line has too many points or dashes"));
+		TestRefused(Around(TEXT("<path d=\"M1 1H9V1e9z\"/>")), TEXT("line 1, <path>: a point of it lies far outside the view box"));
+	});
+
+	It(TEXT("answers a text whatever has become of its characters"), [this]() {
+		const FString Whole[] = {
+			TEXT("<svg viewBox=\"0 0 64 64\"><style>.a{fill:red;opacity:.5}#b{stroke:#0af}</style><g id=\"b\" transform=\"rotate(3 4 5) scale(1.5)\"><path class=\"a\" d=\"M1 1h30a2 3 10 1 0 4 4c3 9 6-9 0 0z\"/></g></svg>"),
+			TEXT("<svg viewBox=\"0 0 64 64\"><linearGradient id=\"g\" x2=\".4\" spreadMethod=\"reflect\"><stop stop-color=\"rgb(10% 20% 30%)\"/><stop offset=\"1\"/></linearGradient><ellipse fill=\"url(#g)\" cx=\"32\" cy=\"32\" rx=\"27\" ry=\"19\"/></svg>"),
+			TEXT("<svg viewBox=\"0 0 64 64\"><path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-dasharray=\"31 9\" pathLength=\"200\" d=\"M14 11L53 19Q41 54 9 9T3 4z\"/></svg>"),
+		};
+		// What a text is made of, so that a change often leaves it one that is read on.
+		const FString Put = TEXT("<>/\"'=#.%&;:(){}*,- 0159eEMmLlHhVvCcSsQqTtAaZz\n");
+		const FRandomStream Chance(9);
+
+		for (int32 Try = 0; Try < 3000; ++Try)
+		{
+			FString Text = Whole[Try % UE_ARRAY_COUNT(Whole)];
+
+			for (int32 Change = Chance.RandRange(1, 4); Change > 0; --Change)
+			{
+				const int32 At = Chance.RandRange(0, Text.Len() - 1);
+				const int32 Length = FMath::Min(Chance.RandRange(1, 12), Text.Len() - At);
+
+				switch (Chance.RandRange(0, 3))
+				{
+					case 0:
+						Text[At] = Put[Chance.RandRange(0, Put.Len() - 1)];
+						break;
+					case 1:
+						Text.InsertAt(At, Put[Chance.RandRange(0, Put.Len() - 1)]);
+						break;
+					case 2:
+						Text.RemoveAt(At, FMath::Min(Length, Text.Len() - 1));
+						break;
+					default:
+						Text.InsertAt(At, Repeated(*Text.Mid(At, Length), Chance.RandRange(1, 40)));
+						break;
+				}
+			}
+
+			if (const FString Answer = AnswerTo(Text); !Answer.IsEmpty() && !Answer.StartsWith(TEXT("line ")))
+			{
+				AddError(FString::Printf(TEXT("%s is answered with \"%s\""), *Text, *Answer));
+			}
+		}
+	});
+
 	It(TEXT("bounds what style sheets ask for over the whole drawing"), [this]() {
 		const FString Shape = TEXT("<rect width=\"1\" height=\"1\"/>");
 		const FString Many = Repeated(TEXT("-:;"), 64);
