@@ -1,18 +1,16 @@
 import { Config, ConfigProvider, Effect, Option, Schema } from 'effect';
 
+import { StageSource } from '#src/features/install/model/stage-source.ts';
+
 /**
- * The two variables of the setting, by what follows `PERIHELION_STAGE_` in their names.
+ * The source of the Stage under the names of its two variables, by what follows `PERIHELION_STAGE_` in them.
  */
-const StageSourceVariables = Schema.Struct({
-  /**
-   * The Ed25519 public key that has to have signed the list, in Base64.
-   */
-  KEY: Schema.Uint8ArrayFromBase64,
-  /**
-   * The address of the signed list of versions.
-   */
-  RELEASES: Schema.URLFromString,
-});
+const StageSourceVariables = StageSource.pipe(
+  Schema.encodeKeys({
+    list: 'RELEASES',
+    publicKey: 'KEY',
+  }),
+);
 
 /**
  * Where the Stage is downloaded from: `PERIHELION_STAGE_RELEASES` and `PERIHELION_STAGE_KEY`, none where neither is
@@ -30,15 +28,6 @@ const encodeVariables = Schema.encodeEffect(StageSourceVariables);
  * without them.
  */
 export type BuiltStageSource = { readonly [Name in string]: string };
-
-/**
- * Where the Stage is downloaded from: the address of the signed list of versions, and the key that has to have signed
- * it.
- */
-export interface StageSourceSetting {
-  readonly list: URL;
-  readonly publicKey: Uint8Array;
-}
 
 /**
  * Reads the setting from the environment of a build, to be written into it. A setting that is half there or cannot be
@@ -67,12 +56,6 @@ export const stageSourceOfLauncher = Effect.fn('stageSourceOfLauncher')(function
   const carried = ConfigProvider.fromEnvRecord(built);
   const configProvider = yield* ConfigProvider.ConfigProvider;
   const provider = isPackaged ? carried : ConfigProvider.orElse(configProvider, carried);
-  const setting = yield* stageSourceSetting.parse(provider);
 
-  return Option.map(setting, ({ KEY, RELEASES }): StageSourceSetting => {
-    return {
-      list: RELEASES,
-      publicKey: KEY,
-    };
-  });
+  return yield* stageSourceSetting.parse(provider);
 });

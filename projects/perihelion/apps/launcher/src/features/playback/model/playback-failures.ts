@@ -12,3 +12,13 @@ export class StageCommandRefused extends Schema.TaggedError<
 >()('StageCommandRefused', {
   cause: ServerOnlyCause,
 }) {}
+
+/**
+ * What answers on the Stage's port is not the Stage the Launcher started.
+ */
+export class StagePortTaken extends Schema.TaggedError<
+  StagePortTaken,
+  {
+    readonly brand: unique symbol;
+  }
+>()('StagePortTaken', {}) {}

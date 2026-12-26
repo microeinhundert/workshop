@@ -20,6 +20,39 @@ const restrictedGlobalsBut = (allowed: string) => {
  */
 const PACKAGE_EXEMPTIONS: Exemptions = [
   {
+    // An archive of gigabytes is hashed piece by piece, where Effect's `Digest` takes all of its input at once.
+    files: ['src/shared/api/file-digest.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:crypto'],
+        },
+      ],
+    },
+  },
+  {
+    // Effect's `FileSystem` does not say how much room a disk has; Node's `statfs` does.
+    files: ['src/shared/api/free-space.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:fs/promises'],
+        },
+      ],
+    },
+  },
+  {
+    // The machine a release fits is the one Node names, which neither `Config` nor `effect/process` says.
+    files: ['src/features/install/api/this-platform.ts'],
+    rules: {
+      'eslint/no-restricted-properties': 'off',
+    },
+  },
+  {
     // React Router takes a route's component, the route table and what answers a request for a page as a module's
     // default export.
     files: ['src/app/root.tsx', 'src/app/routes.ts', 'src/app/entry.server.tsx', 'src/pages/**/*-page.tsx'],

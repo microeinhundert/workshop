@@ -1,0 +1,255 @@
+import { NodeSocketServer } from '@effect/platform-node';
+import { DigitsNumberSchema, PROCESS_GRACE, runProcess, signalProcess, streamProcessLines, unindent } from '@microeinhundert/effect-kit';
+import { type RemoteEndpoint, STAGE_API_VERSION, STAGE_ENDPOINT, StageEndpoint, StageRemote, webSocketRemoteControlLayer } from '@microeinhundert/perihelion-remote-control';
+import { inRealTime, temporaryDirectory } from '@microeinhundert/test-kit';
+import { Context, Duration, Effect, FileSystem, Function, Layer, Match, Path, type Predicate, Schedule, Schema, Stream, Struct } from 'effect';
+import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Socket } from 'effect/socket';
+
+import { unrealStageControlLayer } from '#src/features/playback/api/unreal-stage-control.ts';
+import { StageControl } from '#src/features/playback/model/stage-control.ts';
+import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
+import { StageRun } from '#src/features/playback/model/stage-run.ts';
+
+/**
+ * How a stand-in for the Stage differs from one that serves at once and speaks the Launcher's version.
+ */
+interface StandInOptions {
+  readonly habit?: 'serving' | 'silent' | 'stubborn';
+  /**
+   * The port it serves on, a free one where none is given.
+   */
+  readonly port?: number;
+  readonly version?: number;
+}
+
+/**
+ * The limits of the tests: short, but for a start, which has to load Node.
+ */
+const TEST_LIMITS = {
+  answer: Duration.seconds(1),
+  check: Duration.millis(200),
+  reconnect: Duration.seconds(1),
+  start: Duration.seconds(20),
+};
+
+/**
+ * How long a test waits for the Stage to come to a state: longer than the grace a process gets to end.
+ */
+const STATE_WAIT = Duration.seconds(25);
+
+/**
+ * How long a case may take that starts processes and ends them, on a machine that is busy.
+ */
+export const CASE_TIMEOUT = Duration.seconds(60);
+
+/**
+ * Reads the process id a program wrote.
+ */
+export const decodePid = Schema.decodeEffect(DigitsNumberSchema);
+
+/**
+ * A port of the loopback address nothing listens on.
+ */
+export const freePort = Effect.gen(function* () {
+  const server = yield* NodeSocketServer.make({
+    host: '127.0.0.1',
+    port: 0,
+  });
+
+  return yield* Match.value(server.address).pipe(
+    Match.tag('UnixPathAddress', () => {
+      return Effect.die('the server listens on no port');
+    }),
+    Match.orElse(({ port }) => {
+      return Effect.succeed(port);
+    }),
+  );
+}).pipe(Effect.scoped);
+
+/**
+ * Writes a program into a folder of its own and gives its path.
+ */
+export const programOf = Effect.fnUntraced(function* (script: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const root = yield* temporaryDirectory({
+    stage: script,
+  });
+
+  const executable = path.join(root, 'stage');
+
+  yield* fileSystem.chmod(executable, 0o755);
+
+  return executable;
+});
+
+/**
+ * A program that stands in for the packaged Stage: where it answers, its path, and the id of its process once it has
+ * run.
+ */
+export const standIn = Effect.fnUntraced(function* ({ habit = 'serving', port, version = STAGE_API_VERSION }: StandInOptions = {}) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const free = yield* freePort;
+  const notes = yield* temporaryDirectory();
+  const pidFile = path.join(notes, 'pid');
+  const program = path.join(import.meta.dirname, 'stand-in-program.ts');
+
+  /**
+   * Reads the id the process has written, and fails until it has.
+   */
+  const readPid = Effect.gen(function* () {
+    const text = yield* fileSystem.readFileString(pidFile);
+
+    return yield* decodePid(text);
+  });
+
+  const executable = yield* programOf(unindent`
+    #!/bin/sh
+    STAGE_HABIT=${habit} STAGE_PID_FILE='${pidFile}' STAGE_PORT=${port ?? free} STAGE_VERSION=${version} exec node '${program}' "$@"
+  `);
+
+  return {
+    endpoint: {
+      ...STAGE_ENDPOINT,
+      webSocketPort: port ?? free,
+    },
+    executable,
+    hasRun: fileSystem.exists(pidFile),
+    pid: readPid.pipe(Effect.retry(Schedule.spaced(Duration.millis(50))), inRealTime('the stand-in naming its process', STATE_WAIT)),
+  };
+});
+
+/**
+ * The Launcher's control of the Stage at the endpoint of a stand-in, for the scope, with the time a start may take.
+ */
+export const controlAt = Effect.fnUntraced(function* (endpoint: RemoteEndpoint, start: Duration.Duration = TEST_LIMITS.start) {
+  const limits = Struct.assign(TEST_LIMITS, {
+    start,
+  });
+
+  const services = yield* unrealStageControlLayer.pipe(Layer.provide([Socket.layerWebSocketConstructorGlobal, Layer.succeed(StageEndpoint, endpoint), Layer.succeed(StageLimits, limits)]), Layer.build);
+
+  return Context.get(services, StageControl);
+});
+
+/**
+ * Waits until the Stage is in a state a test accepts, and gives it.
+ */
+export const runWhere = Effect.fnUntraced(function* <Run extends StageRun>(stageControl: StageControl['Service'], isAwaited: Predicate.Refinement<StageRun, Run>) {
+  const run = yield* stageControl.changes.pipe(Stream.filter(isAwaited), Stream.runHead, inRealTime('the Stage coming to a state', STATE_WAIT));
+
+  return yield* Effect.fromOption(run);
+});
+
+/**
+ * Starts a stand-in and waits until it runs.
+ */
+export const startedStage = Effect.fnUntraced(function* (options: StandInOptions = {}) {
+  const stage = yield* standIn(options);
+  const stageControl = yield* controlAt(stage.endpoint);
+
+  yield* stageControl.start(stage.executable);
+  yield* runWhere(stageControl, StageRun.guards.Running);
+
+  return {
+    pid: yield* stage.pid,
+    stage,
+    stageControl,
+  };
+});
+
+/**
+ * Starts a program the layer knows nothing of, as a person who starts the Stage from the project does, for the scope.
+ */
+export const startedElsewhere = Effect.fnUntraced(function* <Failure>(stage: { readonly executable: string; readonly pid: Effect.Effect<number, Failure> }) {
+  const command = ChildProcess.make(stage.executable, ['-RCWebControlEnable'], {
+    forceKillAfter: PROCESS_GRACE,
+    stdin: 'ignore',
+  });
+
+  yield* streamProcessLines(command, Function.constant(Effect.void)).pipe(Stream.runDrain, Effect.forkScoped);
+
+  return yield* stage.pid;
+});
+
+/**
+ * Whether the group a process led has a process left.
+ */
+export const isGroupLeft = Effect.fnUntraced(function* (pid: number) {
+  const outcome = yield* signalProcess({
+    group: true,
+    id: pid,
+    signal: 'probe',
+  });
+
+  return outcome !== 'gone';
+});
+
+/**
+ * Waits until the process whose id a program wrote to the file has ended, whatever it has left behind.
+ */
+export const endOf = Effect.fnUntraced(
+  function* (pidFile: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const text = yield* fileSystem.readFileString(pidFile);
+    const pid = yield* decodePid(text);
+
+    const outcome = yield* signalProcess({
+      group: false,
+      id: pid,
+      signal: 'probe',
+    });
+
+    if (outcome !== 'gone') {
+      return yield* Effect.fail('the process runs on');
+    }
+  },
+  Effect.retry(Schedule.spaced(Duration.millis(10))),
+  inRealTime('the process ending', STATE_WAIT),
+);
+
+/**
+ * Stops a process in its tracks, so that it neither answers nor ends, as one that hangs.
+ */
+export const freeze = (pid: number) => {
+  return runProcess(
+    ChildProcess.make('kill', ['-STOP', `${pid}`], {
+      forceKillAfter: PROCESS_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+};
+
+/**
+ * A client of the test's own at a stand-in's endpoint, for the scope.
+ */
+export const clientOf = Effect.fnUntraced(function* (endpoint: RemoteEndpoint) {
+  const connection = yield* webSocketRemoteControlLayer(endpoint).pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal), Layer.build);
+
+  return yield* Effect.provideContext(StageRemote.make, connection);
+});
+
+/**
+ * Runs an effect on a machine without `lsof`: every other command is started as before.
+ */
+export const withoutListing = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  const without = ChildProcessSpawner.make((command) => {
+    if (ChildProcess.isStandardCommand(command) && command.command === 'lsof') {
+      return childProcessSpawner.spawn(
+        ChildProcess.make('no-such-program', [], {
+          forceKillAfter: PROCESS_GRACE,
+          stdin: 'ignore',
+        }),
+      );
+    }
+
+    return childProcessSpawner.spawn(command);
+  });
+
+  return yield* Effect.provideService(effect, ChildProcessSpawner.ChildProcessSpawner, without);
+});

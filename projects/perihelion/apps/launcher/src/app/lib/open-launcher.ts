@@ -6,7 +6,8 @@ import * as build from 'virtual:react-router/server-build';
 import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
 import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app/lib/launcher-program.ts';
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
-import { stageSourceOfLauncher, type StageSourceSetting } from '#src/app/lib/stage-source-setting.ts';
+import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
+import type { StageSource } from '#src/features/install/model/stage-source.ts';
 import type { LauncherServices } from '#src/pages/launcher-page/launcher-routes.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
 
@@ -16,7 +17,7 @@ import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
  */
 interface LauncherOptions {
   readonly folder: Config.Config<string>;
-  readonly services: (source: Option.Option<StageSourceSetting>) => Layer.Layer<LauncherServices, never, LauncherPlatform>;
+  readonly services: (source: Option.Option<StageSource>) => Layer.Layer<LauncherServices, never, LauncherPlatform>;
 }
 
 /**
