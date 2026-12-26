@@ -188,7 +188,7 @@ void FRoomLightsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 
-			TestTrue(TEXT("The answer"), Desk.SetFixtures(HeadsStrobing(20.0)));
+			TestTrue(TEXT("The answer"), Desk.SetFixtures(HeadsStrobing(20.0)) == EPerihelionFlashForecast::SomeHeldBack);
 			TestLimited(TEXT("Held"), FlashesOf(Desk, 12.0));
 			TestTrue(TEXT("The state counts what was left out"), Desk.State().FlashesHeldBack > 100);
 		});
@@ -197,7 +197,7 @@ void FRoomLightsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 
-			TestFalse(TEXT("The answer"), Desk.SetFixtures(HeadsStrobing(1.0, EPerihelionShutterMode::RandomStrobe)));
+			TestTrue(TEXT("The answer"), Desk.SetFixtures(HeadsStrobing(1.0, EPerihelionShutterMode::RandomStrobe)) == EPerihelionFlashForecast::NoneHeldBack);
 			Desk.Advance(Frame);
 			TestEqual(TEXT("Nothing left out"), Desk.State().FlashesHeldBack, 0);
 		});
@@ -206,7 +206,7 @@ void FRoomLightsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 
-			TestTrue(TEXT("The answer"), Desk.SetStrobes(Strobing(Flashing(3.0))));
+			TestTrue(TEXT("The answer"), Desk.SetStrobes(Strobing(Flashing(3.0))) == EPerihelionFlashForecast::SomeHeldBack);
 			TestLimited(TEXT("Held"), FlashesOf(Desk, 12.0));
 		});
 
@@ -214,13 +214,13 @@ void FRoomLightsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 
-			TestFalse(TEXT("One flash"), Desk.SetStrobes(Strobing(Flashing(0.0))));
+			TestTrue(TEXT("One flash"), Desk.SetStrobes(Strobing(Flashing(0.0))) == EPerihelionFlashForecast::NoneHeldBack);
 			TestEqual(TEXT("It is played"), FlashesOf(Desk, 1.0).Num(), 1);
 
 			FPerihelionStrobeParameters Burning;
 			Burning.Mode = EPerihelionStrobeMode::Steady;
 			Burning.Intensity = 0.3;
-			TestFalse(TEXT("A glow"), Desk.SetStrobes(Strobing(Burning)));
+			TestTrue(TEXT("A glow"), Desk.SetStrobes(Strobing(Burning)) == EPerihelionFlashForecast::NoneHeldBack);
 		});
 
 		It(TEXT("counts two halves of the field that flash in turn, and the heads beside them, as one room"), [this]() {
@@ -239,9 +239,7 @@ void FRoomLightsSpec::Define()
 				Desk.SetStrobes(Strobing(Flashing(1.0), Row));
 			}
 
-			const bool bIsLimited = Desk.SetFixtures(HeadsStrobing(2.5));
-
-			TestTrue(TEXT("The answer"), bIsLimited);
+			TestTrue(TEXT("The answer"), Desk.SetFixtures(HeadsStrobing(2.5)) == EPerihelionFlashForecast::SomeHeldBack);
 			TestLimited(TEXT("Held"), FlashesOf(Desk, 12.0));
 		});
 
@@ -286,7 +284,7 @@ void FRoomLightsSpec::Define()
 					Parameters.Level = Step % 6 == 0 ? 1.0 : 0.0;
 					Parameters.Color = FPerihelionColor::Hard(FLinearColor::White);
 					Parameters.Source = EPerihelionPixelLineSource::Plain;
-					bIsLimited |= Desk.SetPixelLines(Drawing(Parameters));
+					bIsLimited |= Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::SomeHeldBack;
 				}
 
 				Desk.Advance(Frame);
@@ -315,10 +313,10 @@ void FRoomLightsSpec::Define()
 			Parameters.Source = EPerihelionPixelLineSource::Wave;
 			Parameters.Length = 35.0;
 			Parameters.Speed = 6.0;
-			TestFalse(TEXT("At a sixth of a crest a second"), Desk.SetPixelLines(Drawing(Parameters)));
+			TestTrue(TEXT("At a sixth of a crest a second"), Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::NoneHeldBack);
 			Desk.Advance(1.0);
 			Parameters.Speed = 60.0;
-			TestTrue(TEXT("At 1.7 crests a second"), Desk.SetPixelLines(Drawing(Parameters)));
+			TestTrue(TEXT("At 1.7 crests a second"), Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::SomeHeldBack);
 		});
 
 		It(TEXT("is not lifted by jumps of the transport or by a show that runs eight times as fast"), [this]() {

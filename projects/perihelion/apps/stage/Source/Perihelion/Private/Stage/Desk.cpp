@@ -1,9 +1,13 @@
 #include "Stage/Desk.h"
 
-#include "Async/ParallelFor.h"
+#include "Stage/LookAhead.h"
+#include "Stage/ShowSteps.h"
 
 namespace Perihelion
 {
+	using ShowSteps::MomentOf;
+	using ShowSteps::Wrapped;
+
 	namespace
 	{
 		/**
@@ -15,25 +19,6 @@ namespace Perihelion
 		 * Every channel, in the order `Release` lists them.
 		 */
 		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes, EPerihelionChannel::PixelLines, EPerihelionChannel::Screens};
-
-		/**
-		 * A moment wrapped into the score's loop.
-		 */
-		double Wrapped(const double Seconds)
-		{
-			const double Wrapped = FMath::Fmod(Seconds, Score::LoopSeconds);
-
-			return Wrapped < 0.0 ? Wrapped + Score::LoopSeconds : Wrapped;
-		}
-
-		/**
-		 * The moment of a step of the show, counted from its start: the show is cut into the mechanics' steps, so every
-		 * way to a moment samples the heads' targets at the same ones.
-		 */
-		double MomentOf(const int32 Step)
-		{
-			return Step / FDesk::MechanicsStepsASecond;
-		}
 
 		/**
 		 * How far before a shot's start the record looks for the shot before it, seconds.
@@ -84,6 +69,7 @@ namespace Perihelion
 			Retarget();
 		}
 
+		LookAheadAnew();
 		++Changes;
 	}
 
@@ -98,25 +84,26 @@ namespace Perihelion
 		}
 
 		Retarget();
+		LookAheadAnew();
 		++Changes;
 	}
 
-	bool FDesk::SetShow(const FPerihelionShowParameters& Command)
+	EPerihelionFlashForecast FDesk::SetShow(const FPerihelionShowParameters& Command)
 	{
 		Programmer.Program(Command);
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAheadAnew();
 	}
 
-	bool FDesk::SetFixtures(const FPerihelionFixtures& Command)
+	EPerihelionFlashForecast FDesk::SetFixtures(const FPerihelionFixtures& Command)
 	{
 		Programmer.Program(Command);
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAhead();
 	}
 
 	void FDesk::SetTrusses(const FPerihelionTrusses& Command)
@@ -132,31 +119,31 @@ namespace Perihelion
 		++Changes;
 	}
 
-	bool FDesk::SetStrobes(const FPerihelionStrobes& Command)
+	EPerihelionFlashForecast FDesk::SetStrobes(const FPerihelionStrobes& Command)
 	{
 		Programmer.Program(Command, Heads.ClockAt(SinceStep));
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAhead();
 	}
 
-	bool FDesk::SetPixelLines(const FPerihelionPixelLines& Command)
+	EPerihelionFlashForecast FDesk::SetPixelLines(const FPerihelionPixelLines& Command)
 	{
 		Programmer.Program(Command, Heads.ClockAt(SinceStep));
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAhead();
 	}
 
-	bool FDesk::SetColorPresets(const FPerihelionColorPresets& Command)
+	EPerihelionFlashForecast FDesk::SetColorPresets(const FPerihelionColorPresets& Command)
 	{
 		Programmer.Store(Command);
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAheadAnew();
 	}
 
 	void FDesk::RemoveColorPresets(const FPerihelionColorPresetRemoval& Command)
@@ -170,22 +157,22 @@ namespace Perihelion
 		return Programmer.ColorPresets();
 	}
 
-	bool FDesk::SetScreens(const FPerihelionScreens& Command)
+	EPerihelionFlashForecast FDesk::SetScreens(const FPerihelionScreens& Command)
 	{
 		Programmer.Program(Command, BeatNow());
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAheadAnew();
 	}
 
-	bool FDesk::SetScreenPresets(const FPerihelionScreenPresets& Command)
+	EPerihelionFlashForecast FDesk::SetScreenPresets(const FPerihelionScreenPresets& Command)
 	{
 		Programmer.Store(Command, BeatNow());
 		Retarget();
 		++Changes;
 
-		return IsFlickerLimited();
+		return LookAheadAnew();
 	}
 
 	void FDesk::RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command)
@@ -223,6 +210,7 @@ namespace Perihelion
 		}
 
 		Retarget();
+		LookAhead();
 		++Changes;
 	}
 
@@ -251,6 +239,7 @@ namespace Perihelion
 
 		Transport.Seconds = Wrapped((CurrentAct + 1) * ActSeconds + NextActEntrySeconds);
 		PreRoll();
+		LookAheadAnew();
 		++Changes;
 	}
 
@@ -260,6 +249,7 @@ namespace Perihelion
 		bWaitsToPlay = false;
 		bIsFrozen = true;
 		PreRoll();
+		LookAheadAnew();
 		++Changes;
 	}
 
@@ -420,6 +410,7 @@ namespace Perihelion
 		State.ScreenPresets = Programmer.ScreenPresets().All();
 		State.Screens = Programmer.ScreenUsesAt(Clock.Beat);
 		State.bAreScreensHeldBack = Lights.AreScreensHeldBack();
+		State.FlashForecast = Forecaster.Forecast();
 
 		return State;
 	}
@@ -431,10 +422,7 @@ namespace Perihelion
 
 	FShowState FDesk::ShowStateAt(const double Seconds) const
 	{
-		FShowState Playback = Score::StateAt(Seconds);
-		Playback.Clock.Tempo = Score::Tempo * Transport.Rate;
-
-		return Programmer.StateOver(Playback);
+		return Programmer.StateAt(Seconds, Transport.Rate);
 	}
 
 	FShowFrame FDesk::AskedAt(const double Seconds, const double DeviceSeconds) const
@@ -469,57 +457,50 @@ namespace Perihelion
 		Lights.Play(*Asked, {.DeviceSeconds = DeviceSeconds, .WorldSeconds = MechanicsStepSeconds / Speed, .DeviceSpeed = Speed});
 	}
 
-	bool FDesk::IsFlickerLimited() const
+	EPerihelionFlashForecast FDesk::LookAhead()
 	{
 		const double DeviceSeconds = Heads.ClockAt(SinceStep);
+		const bool bIsShowMoving = IsShowMoving();
+		FLookAhead Look{
+			.Programmer = Programmer,
+			.Lights = Lights,
+			.Under = UnderHeadsAt(Transport.Seconds, DeviceSeconds),
+			.Step = {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = bIsShowMoving ? Transport.Rate : 1.0},
+			.Seconds = Transport.Seconds,
+			.Rate = bIsShowMoving ? Transport.Rate : 0.0,
+		};
 
-		const FShowFrame Under = UnderHeadsAt(Transport.Seconds, DeviceSeconds);
-		FShowFrame Now = Under;
-		Programmer.LayHeadsAndScreens(Now);
-		FRoomLights::FRunOn RunOn;
-		const FProgrammer::FPictureAt PictureAt = IsShowMoving() ? Programmer.PicturesFrom(Under.Show) : FProgrammer::FPictureAt();
-		const bool bDoHeadsRun = Programmer.DoesLightRun();
-		TArray<FLinearColor> Pictures;
-
-		if (IsShowMoving() && (PictureAt || bDoHeadsRun))
+		if (!bIsShowMoving || !Programmer.DoPicturesRun(Look.Under.Show.Clock.Beat))
 		{
-			RunOn = [this, bDoHeadsRun, &Under, &PictureAt, &Pictures](const double Ahead, FShowFrame& Frame) {
-				/**
-				 * The show's beat so many seconds on.
-				 */
-				const auto BeatIn = [this](const double Seconds) {
-					return ShowStateAt(Wrapped(Transport.Seconds + Seconds)).Clock.Beat;
-				};
+			Forecaster.Tell(Look.WouldHoldBack(false));
 
-				if (bDoHeadsRun)
-				{
-					Programmer.RunLight(Under, BeatIn(Ahead), Frame);
-				}
-
-				if (!PictureAt)
-				{
-					return;
-				}
-
-				const int32 Step = FMath::RoundToInt32(Ahead * MechanicsStepsASecond) - 1;
-
-				// The pictures take longest. Each follows from its beat alone, so the worker threads share them out: as
-				// many at a time as five seconds take at the show's own pace, and the rest of a faster show only where
-				// no flash was left out before.
-				if (const int32 Drawn = Pictures.Num(); Step >= Drawn)
-				{
-					const int32 Batch = FMath::Clamp(FRoomLights::StepsAhead(Transport.Rate) - Drawn, 1, FRoomLights::StepsAhead(1.0));
-					Pictures.AddUninitialized(Batch);
-					ParallelFor(Batch, [&BeatIn, &PictureAt, &Pictures, Drawn](const int32 Place) {
-						Pictures[Drawn + Place] = PictureAt(BeatIn((Drawn + Place + 1) * MechanicsStepSeconds));
-					});
-				}
-
-				Frame.Picture = Pictures[Step];
-			};
+			return Forecaster.Forecast();
 		}
 
-		return Lights.WouldHoldBack(MoveTemp(Now), {.DeviceSeconds = DeviceSeconds, .DeviceSpeed = IsShowMoving() ? Transport.Rate : 1.0}, RunOn);
+		if (const int32 Step = ShowSteps::Nearest(Transport.Seconds); !Pictures || !Pictures->Serves(Step))
+		{
+			Pictures = MakeShared<FPicturesAhead>(Programmer, Look.Under.Show, Step, Transport.Rate);
+		}
+
+		// The pictures take far longer than a command may.
+		Look.Pictures = Pictures;
+		Forecaster.Run([Look = MoveTemp(Look)](const std::atomic<bool>& bIsOvertaken) {
+			return Look.WouldHoldBack(bIsOvertaken);
+		});
+
+		return EPerihelionFlashForecast::Looking;
+	}
+
+	EPerihelionFlashForecast FDesk::LookAheadAnew()
+	{
+		Pictures.Reset();
+
+		return LookAhead();
+	}
+
+	void FDesk::AwaitForecast() const
+	{
+		Forecaster.Wait();
 	}
 
 	bool FDesk::ShouldSoften() const

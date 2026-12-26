@@ -18,6 +18,7 @@
 #include "Serialization/MemoryReader.h"
 #include "StructDeserializer.h"
 #include "UObject/EnumProperty.h"
+#include "UObject/StructOnScope.h"
 #include "UObject/UnrealType.h"
 
 #include "PerihelionColor.h"
@@ -159,6 +160,100 @@ namespace Perihelion::RemoteControlGuard
 		FRefusal Refused(FString Message)
 		{
 			return {MoveTemp(Message), {}};
+		}
+
+		TSharedRef<FJsonObject> WithoutDefaults(const UStruct& Struct, const FJsonObject& Object);
+
+		/**
+		 * A field's value without what says nothing in it: the fields of an object and of a list's objects that hold
+		 * what their struct starts with.
+		 */
+		TSharedRef<FJsonValue> WithoutDefaults(const FProperty& Field, const TSharedRef<FJsonValue>& Value)
+		{
+			const TSharedPtr<FJsonObject>* Object = nullptr;
+			const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
+
+			if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field); Struct && Value->Type == EJson::Object && Value->TryGetObject(Object))
+			{
+				return MakeShared<FJsonValueObject>(WithoutDefaults(*Struct->Struct, **Object));
+			}
+
+			if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field); Array && Value->Type == EJson::Array && Value->TryGetArray(Entries))
+			{
+				TArray<TSharedPtr<FJsonValue>> Kept;
+
+				for (const TSharedPtr<FJsonValue>& Entry : *Entries)
+				{
+					Kept.Add(WithoutDefaults(*Array->Inner, Entry.ToSharedRef()));
+				}
+
+				return MakeShared<FJsonValueArray>(Kept);
+			}
+
+			return Value;
+		}
+
+		/**
+		 * Whether a field's value, without the defaults in it, is what the field holds where it is left out: an empty
+		 * list, an empty name, an empty object, or the number or the truth value its struct starts with.
+		 */
+		bool IsDefault(const FProperty& Field, const FJsonValue& Value, const void* const Defaults)
+		{
+			const TSharedPtr<FJsonObject>* Object = nullptr;
+
+			switch (Value.Type)
+			{
+				case EJson::String:
+					return Field.IsA<FStrProperty>() && Value.AsString().IsEmpty();
+				case EJson::Array:
+					return Field.IsA<FArrayProperty>() && Value.AsArray().IsEmpty();
+				case EJson::Object:
+					return (Field.IsA<FStructProperty>() || Field.IsA<FOptionalProperty>()) && Value.TryGetObject(Object) && (*Object)->Values.IsEmpty();
+				case EJson::Boolean:
+				{
+					const FBoolProperty* const Bool = CastField<FBoolProperty>(&Field);
+
+					return Bool && Bool->GetPropertyValue_InContainer(Defaults) == Value.AsBool();
+				}
+				case EJson::Number:
+				{
+					const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field);
+
+					if (!Numeric)
+					{
+						return false;
+					}
+
+					const void* const Number = Numeric->ContainerPtrToValuePtr<void>(Defaults);
+
+					return Value.AsNumber() == (Numeric->IsInteger() ? static_cast<double>(Numeric->GetSignedIntPropertyValue(Number)) : Numeric->GetFloatingPointPropertyValue(Number));
+				}
+				default:
+					return false;
+			}
+		}
+
+		/**
+		 * An object that stands for a struct without the fields that hold what they hold where they are left out. The
+		 * stage writes every field of what it reports, so what it reported can be sent back.
+		 */
+		TSharedRef<FJsonObject> WithoutDefaults(const UStruct& Struct, const FJsonObject& Object)
+		{
+			const FStructOnScope Defaults(&Struct);
+			const TSharedRef<FJsonObject> Kept = MakeShared<FJsonObject>();
+
+			for (const FJsonEntry& Entry : Object.Values)
+			{
+				const FProperty* const Field = FieldOf(Struct, FString(*Entry.Key));
+				const TSharedRef<FJsonValue> Value = Field ? WithoutDefaults(*Field, Entry.Value.ToSharedRef()) : Entry.Value.ToSharedRef();
+
+				if (!Field || !IsDefault(*Field, *Value, Defaults.GetStructMemory()))
+				{
+					Kept->Values.Add(Entry.Key, Value);
+				}
+			}
+
+			return Kept;
 		}
 
 		TOptional<FRefusal> RefusalOfValue(const FProperty& Field, const FJsonValue& Value, const FString& Path, const FString& Pattern, const FStoredPresets& Presets);
@@ -1581,8 +1676,11 @@ namespace Perihelion::RemoteControlGuard
 		return bIsCall ? RefusalOfCall(*Request) : RefusalOfProperty(*Request);
 	}
 
-	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Parameters, const FStoredPresets& Presets)
+	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Given, const FStoredPresets& Presets)
 	{
+		const bool bIsOfScreens = Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreens) || Function.GetFName() == GET_FUNCTION_NAME_CHECKED(APerihelionStage, SetScreenPresets);
+		const FJsonObject Parameters = bIsOfScreens ? *WithoutDefaults(Function, Given) : Given;
+
 		for (const FJsonEntry& Entry : Parameters.Values)
 		{
 			const FString Key(*Entry.Key);

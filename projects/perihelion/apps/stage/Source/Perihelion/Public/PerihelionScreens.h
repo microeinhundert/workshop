@@ -9,7 +9,9 @@
 /**
  * What to program on some or all LED panels: the command of `APerihelionStage::SetScreens`. A panel shows the latest
  * use that covers it, and the show's own picture where none does; a use whose every panel later ones cover is gone once
- * those have come in.
+ * those have come in. An empty list or name counts as left out, so a use as the state reports it can be sent back. A
+ * stack draws 24 pictures a texel at most, with the use's overrides on it: one for each layer, times its echoes, times
+ * three where it is split.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionScreens

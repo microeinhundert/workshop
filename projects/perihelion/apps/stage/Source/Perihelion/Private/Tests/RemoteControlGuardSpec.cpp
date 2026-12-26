@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Backends/JsonStructSerializerBackend.h"
 #include "Dom/JsonObject.h"
 #include "HttpServerRequest.h"
 #include "HttpServerResponse.h"
@@ -8,12 +9,15 @@
 #include "RemoteControlSettings.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/MemoryWriter.h"
+#include "StructSerializer.h"
 #include "UObject/UnrealType.h"
 
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionStage.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
+#include "Stage/Desk.h"
 #include "Stage/Names.h"
 #include "Stage/RemoteControlGuard.h"
 #include "Stage/ScreenLimits.h"
@@ -100,6 +104,19 @@ TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Funct
 
 	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object, {.Colors = Presets, .Screens = ScreenPresets, .ScreenUses = ScreenUses})
 				  : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
+}
+
+/**
+ * A struct as Remote Control writes it into an answer, as JSON.
+ */
+template <typename StructType> static FString Written(const StructType& Struct)
+{
+	TArray<uint8> Bytes;
+	FMemoryWriter Writer(Bytes);
+	FJsonStructSerializerBackend Backend(Writer, EStructSerializerBackendFlags::Default);
+	FStructSerializer::Serialize(Struct, Backend);
+
+	return FString::ConstructFromPtrSize(reinterpret_cast<const UCS2CHAR*>(Bytes.GetData()), Bytes.Num() / sizeof(UCS2CHAR));
 }
 
 /**
@@ -612,7 +629,11 @@ void FRemoteControlGuardSpec::Define()
 													   "\"bIsResynced\": true, \"Crossing\": {\"Kind\": \"Iris\", \"Beats\": 8, \"Start\": \"Phrase\"}, \"Overrides\": [{\"Name\": \"Gone\", \"Level\": {\"Values\": [0.5]}}]")));
 			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\"}, {\"Name\": \"Over\", \"Generator\": \"Beams\", \"Blend\": {\"Blend\": \"Mask\"}}]")));
 			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"House\"")), TEXT("Command.Uses[0].Preset"));
-			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"\"")), TEXT("Command.Uses[0].Preset"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"\"")), TEXT("Command.Uses[0]"));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"\", \"Layers\": []")), TEXT("Command.Uses[0]"));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Layers\": []")));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\", \"Palette\": [], \"Level\": {\"Values\": []}}]")));
+			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Look\": []")), TEXT("Command.Uses[0].Look"));
 			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\"}]")), TEXT("Command.Uses[0].Preset"));
 			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Surfaces\": \"Wall\"")), TEXT("Command.Uses[0]"));
 			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Preset\": \"Tide\", \"Crossing\": {\"Beats\": 65}")), TEXT("Command.Uses[0].Crossing.Beats"));
@@ -643,7 +664,7 @@ void FRemoteControlGuardSpec::Define()
 
 			TestTaken(TEXT("SetScreens"), Showing(Stack({TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D")})));
 			TestRefusedField(TEXT("SetScreens"), Showing(Stack({TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D"), TEXT("E")})), TEXT("Command.Uses[0].Layers"));
-			TestRefusedField(TEXT("SetScreens"), Showing(Stack({})), TEXT("Command.Uses[0].Layers"));
+			TestRefusedField(TEXT("SetScreens"), Showing(Stack({})), TEXT("Command.Uses[0]"));
 			TestRefusedField(TEXT("SetScreens"), Showing(Stack({TEXT("Base"), TEXT("Over"), TEXT("base")})), TEXT("Command.Uses[0].Layers[2].Name"));
 			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Generator\": \"Rings\"}]")), TEXT("Command.Uses[0].Layers[0]"));
 			TestRefusedField(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Name\": \"Base\"}]")), TEXT("Command.Uses[0].Layers[0]"));
@@ -800,6 +821,65 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("SetScreens"), Selecting(TEXT("\"Offset\": 1")), TEXT("Command.Uses[0].Selection.Offset is 1, and the entry names 1 panels, so it picks none."));
 			TestRefusedField(TEXT("SetScreens"), Selecting(TEXT("\"bIsPanMirrored\": true")), TEXT("Command.Uses[0].Selection.bIsPanMirrored"));
 			TestRefusedField(TEXT("SetScreens"), Selecting(TEXT("\"bIsTiltMirrored\": true")), TEXT("Command.Uses[0].Selection.bIsTiltMirrored"));
+			TestTaken(TEXT("SetScreens"), Selecting(TEXT("\"Blocks\": 39")));
+			TestRefusedField(TEXT("SetScreens"), Selecting(TEXT("\"Blocks\": 40")), TEXT("Command.Uses[0].Selection.Blocks"));
+		});
+
+		It(TEXT("take what the stage reports of the screens as it is, which leaves the desk as it was"), [this]() {
+			ScreenPresets = {};
+			FPerihelionScreenPreset Tide;
+			Tide.Name = TEXT("Tide");
+			FPerihelionScreenLayer& Base = Tide.Layers.AddDefaulted_GetRef();
+			Base.Name = TEXT("Base");
+			Base.Generator = EPerihelionScreenGenerator::Smoke;
+			Base.Beats = 16.0;
+			Base.Palette = {FPerihelionColor::Following(TEXT("Key")), FPerihelionColor::Hard(FLinearColor::White)};
+			Base.Scale.Phaser.Steps.SetNum(2);
+			Base.Scale.Phaser.Steps[0].Value = 1.0;
+			Base.Scale.Phaser.Steps[1].Value = 2.0;
+			Base.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Split;
+			ScreenPresets.Store(Tide);
+			FPerihelionScreenUse Following;
+			Following.Preset = TEXT("Tide");
+			Following.Overrides.AddDefaulted_GetRef().Name = TEXT("Base");
+			Following.Overrides[0].Level = FPerihelionNumbers::Hard(0.5);
+			FPerihelionScreenUse Own;
+			Own.Surfaces = EPerihelionScreenSurfaces::Rails;
+			Own.Layers = Tide.Layers;
+			Own.Selection.Every = 2;
+			Own.PhaseAcross = 180.0;
+			Own.Crossing.Kind = EPerihelionScreenCrossingKind::Wipe;
+			Perihelion::FDesk Desk;
+			Desk.SetScreenPresets({{Tide}});
+			Desk.SetScreens({{Following, Own}});
+			const FPerihelionStageState Before = Desk.State();
+
+			if (!TestEqual(TEXT("Held"), Before.Screens.Num(), 2))
+			{
+				return;
+			}
+
+			FPerihelionScreens Again;
+
+			for (const FPerihelionScreenUseState& Held : Before.Screens)
+			{
+				Again.Uses.Add(Held.Use);
+			}
+
+			TestTaken(TEXT("SetScreens"), FString::Printf(TEXT("{\"Command\": %s}"), *Written(Again)));
+			TestTaken(TEXT("SetScreenPresets"), FString::Printf(TEXT("{\"Command\": %s}"), *Written(FPerihelionScreenPresets{Before.ScreenPresets})));
+
+			Desk.SetScreens(Again);
+			FPerihelionStageState After = Desk.State();
+
+			for (int32 Use = 0; Use < After.Screens.Num() && Use < Before.Screens.Num(); ++Use)
+			{
+				After.Screens[Use].Crossed = Before.Screens[Use].Crossed;
+			}
+
+			After.FlashForecast = Before.FlashForecast;
+			TestTrue(TEXT("The state is the same but for how far a crossing has come"), After == Before);
+			ScreenPresets = {};
 		});
 
 		It(TEXT("take no more uses than there are panels"), [this]() {
@@ -823,7 +903,7 @@ void FRemoteControlGuardSpec::Define()
 			TestTaken(TEXT("SetScreenPresets"), Named(TEXT("Key")));
 			TestRefusedField(TEXT("SetScreenPresets"), Named(TEXT("2nd")), TEXT("Command.Presets[0].Name"));
 			TestRefusedField(TEXT("SetScreenPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\"}]}}"), TEXT("Command.Presets[0]"));
-			TestRefusedField(TEXT("SetScreenPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\", \"Layers\": []}]}}"), TEXT("Command.Presets[0].Layers"));
+			TestRefusedField(TEXT("SetScreenPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Name\": \"Tide\", \"Layers\": []}]}}"), TEXT("Command.Presets[0]"));
 			TestRefusedField(TEXT("SetScreenPresets"), TEXT("{\"Command\": {\"Presets\": [{\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Rings\"}]}]}}"), TEXT("Command.Presets[0]"));
 
 			for (int32 Preset = 0; Preset < FScreenPresets::MostStored; ++Preset)

@@ -133,12 +133,12 @@ namespace Perihelion
 		bool Holds(EPerihelionChannel Channel) const;
 
 		/**
-		 * Playback's show state with the held fields over it.
+		 * Playback's show state at a moment, seconds, its tempo times a rate, with the held fields over it.
 		 */
-		FShowState StateOver(const FShowState& Playback) const;
+		FShowState StateAt(double Seconds, double Rate) const;
 
 		/**
-		 * The rig's frame for a show state that `StateOver` gave, with the held trusses and lasers over playback's and
+		 * The rig's frame for a show state that `StateAt` gave, with the held trusses and lasers over playback's and
 		 * the heads and the screens as playback has them: a head on a held truss hangs and aims from the truss as held,
 		 * and a held projector's beams follow its held look. Held strobes flash and held pixel lines run on the
 		 * devices' clock, seconds; playback's play out a flash and run on while the show stands, for as long as it has
@@ -162,13 +162,18 @@ namespace Perihelion
 		void RunLight(const FShowFrame& Under, double Beat, FShowFrame& Frame) const;
 
 		/**
+		 * Whether a held picture changes from a beat of the show on with no further command.
+		 */
+		bool DoPicturesRun(double Beat) const;
+
+		/**
 		 * The mean colour of the LED panels at a beat, as a frame has it; any thread may ask.
 		 */
 		using FPictureAt = TFunction<FLinearColor(double Beat)>;
 
 		/**
 		 * The light of the held pictures as they run on from the beat of a show state, over the show's own as it is
-		 * there; empty where none changes. It holds for as long as the programmer and the state stay as they are.
+		 * there. It holds for as long as the programmer and the state stay as they are.
 		 */
 		FPictureAt PicturesFrom(const FShowState& State) const;
 
@@ -206,7 +211,7 @@ namespace Perihelion
 
 		/**
 		 * The pictures whose light was measured last. A show that stands asks for the same again and again, and a
-		 * measurement costs as much as the rest of a frame; the game thread alone reads and writes it.
+		 * measurement costs as much as the rest of a frame; one thread at a time reads and writes a programmer's.
 		 */
 		mutable FPictures Measured;
 

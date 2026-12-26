@@ -393,7 +393,7 @@ void FSoftenedFlashesSpec::Define()
 				FDesk Desk;
 				Desk.SetFlashes(Softened());
 				Desk.SetTransport(At(QuietSeconds, false));
-				TestFalse(TEXT("The limit leaves nothing out"), Desk.SetStrobes(Strobing(Mode, Rate)));
+				TestTrue(TEXT("The limit leaves nothing out"), Desk.SetStrobes(Strobing(Mode, Rate)) == EPerihelionFlashForecast::NoneHeldBack);
 				const double Most = MostOver(Desk, 5.0, BrightestStrobe);
 				TestTrue(FString::Printf(TEXT("Mode %d: %.4f of full at most"), static_cast<int32>(Mode), Most), Most <= MostLight + Close && Most >= 0.8 * MostLight);
 				TestEqual(TEXT("Nothing left out"), Desk.State().FlashesHeldBack, 0);
@@ -419,7 +419,7 @@ void FSoftenedFlashesSpec::Define()
 				FDesk Desk;
 				Desk.SetFlashes(Softened());
 				Desk.SetTransport(At(QuietSeconds, false));
-				TestFalse(TEXT("The limit leaves nothing out"), Desk.SetFixtures(AllHeads(1.0, Mode, 20.0)));
+				TestTrue(TEXT("The limit leaves nothing out"), Desk.SetFixtures(AllHeads(1.0, Mode, 20.0)) == EPerihelionFlashForecast::NoneHeldBack);
 				MostOver(Desk, 3.0, BrightestHead);
 				const double Most = MostOver(Desk, 2.0, BrightestHead);
 				TestEqual(FString::Printf(TEXT("Mode %d"), static_cast<int32>(Mode)), Most, MostLight, Close);
