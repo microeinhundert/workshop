@@ -4,8 +4,10 @@ import { assertSome, deepStrictEqual } from '@effect/vitest/utils';
 import { Array, Context, Duration, Effect, Exit, Fiber, Option, Scope, Stream } from 'effect';
 import { Socket } from 'effect/socket';
 
+import { stageCall } from '#src/shared/api/stage-calls.ts';
 import { RemoteControlUnreachable } from '#src/shared/model/remote-control-failures.ts';
 import { RemoteControlPushes } from '#src/shared/model/remote-control-pushes.ts';
+import { stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { connectionTo, eachMessage, portOf, standInServer, webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
 
 layer(NodeServices.layer, {
@@ -29,6 +31,42 @@ layer(NodeServices.layer, {
         Body: {
           FunctionName: 'Cue',
         },
+        MessageName: 'http',
+        URL: '/remote/object/call',
+        Verb: 'PUT',
+      });
+    });
+  });
+
+  it.effect('sends the call that stores drawings as the stage’s own message, with the parameters of an http message, and any other call as http', () => {
+    return Effect.gen(function* () {
+      const port = yield* standInServer;
+      const remoteControl = yield* connectionTo(port);
+
+      const stored = yield* remoteControl.send(
+        stageCall('SetScreenDrawings', {
+          Command: {},
+        }),
+      );
+
+      const removed = yield* remoteControl.send(
+        stageCall('RemoveScreenDrawings', {
+          Command: {},
+        }),
+      );
+
+      assertSome(stored.body, {
+        Body: stageCallOf('SetScreenDrawings', {
+          Command: {},
+        }),
+        MessageName: 'stage.setScreenDrawings',
+        URL: '/remote/object/call',
+        Verb: 'PUT',
+      });
+      assertSome(removed.body, {
+        Body: stageCallOf('RemoveScreenDrawings', {
+          Command: {},
+        }),
         MessageName: 'http',
         URL: '/remote/object/call',
         Verb: 'PUT',

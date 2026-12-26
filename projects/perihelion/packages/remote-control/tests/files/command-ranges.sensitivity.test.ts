@@ -25,6 +25,9 @@ const COLOURS = [
   'SetScreens.Command.Uses[].Layers[].Palette[]',
   'SetScreens.Command.Uses[].Overrides[].Palette[]',
   'SetScreenPresets.Command.Presets[].Layers[].Palette[]',
+  'SetScreens.Command.Uses[].Layers[].Elements[].Color',
+  'SetScreens.Command.Uses[].Overrides[].Elements[].Color',
+  'SetScreenPresets.Command.Presets[].Layers[].Elements[].Color',
   'SetColorPresets.Command.Presets[].Color',
 ];
 
@@ -35,7 +38,8 @@ const LAYER_PLACES = ['SetScreens.Command.Uses[].Layers[]', 'SetScreens.Command.
 
 /**
  * Changes of the guard's ranges as a change of the stage would make them: a constant, the moving head's personality, a
- * new field, a range taken away, every colour's channels widened and the 0 beside a range taken away.
+ * new field, a range taken away, every colour's channels widened, the 0 beside a range taken away and a text's longest
+ * halved.
  */
 const RANGE_CHANGES: readonly Change[] = [
   { file: 'commandRanges', from: 'FastestTempo = 300.0', to: 'FastestTempo = 400.0' },
@@ -52,6 +56,7 @@ const RANGE_CHANGES: readonly Change[] = [
     from: 'RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
     to: 'Ranged(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
   },
+  { file: 'svgLimits', from: 'Characters = 256 * 1024', to: 'Characters = 128 * 1024' },
 ];
 
 /**
@@ -74,7 +79,7 @@ const GROWN_APRON: Change = {
 };
 
 layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
-  it.effect('reads a changed constant, personality, field, range of the guard or bound of the colours as a difference', () => {
+  it.effect('reads a changed constant, personality, field, range of the guard, bound of the colours or length of a text as a difference', () => {
     return Effect.gen(function* () {
       const { sources } = yield* stageSources;
 
@@ -105,6 +110,7 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
         Array.map(LAYER_PLACES, (place) => {
           return `${place}.Effects[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
         }),
+        ['SetScreenDrawings.Command.Drawings[].Svg: the stage takes a text of 1 to 131072 characters, the client a text of 1 to 262144 characters'],
       ]);
     });
   });

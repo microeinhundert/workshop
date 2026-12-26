@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Schema } from 'effect';
 
+import { upToLength } from '#src/shared/model/measure-range.ts';
 import { mergedFields } from '#tests/helpers/merged-fields.ts';
 import { wireFields } from '#tests/helpers/wire-fields.ts';
 
@@ -101,8 +102,8 @@ describe('The client’s side of the drift check', () => {
     );
   });
 
-  it('reads the elements of a tuple by their index, and a number with no bounding check as any number', () => {
-    assert.deepStrictEqual(fieldsOf(Schema.Tuple([Schema.Finite, Schema.String])), [
+  it('reads the elements of a tuple by their index, a number with no bounding check as any number, and a text with how many characters its checks take', () => {
+    assert.deepStrictEqual(fieldsOf(Schema.Tuple([Schema.Finite, Schema.String, Schema.String.check(upToLength(16), Schema.isMaxLength(8))])), [
       {
         isWhole: false,
         kind: 'number',
@@ -112,7 +113,22 @@ describe('The client’s side of the drift check', () => {
       },
       {
         kind: 'text',
+        length: Option.none(),
         path: 'Probe.Command.Value[1]',
+      },
+      {
+        kind: 'text',
+        length: Option.some({
+          highest: {
+            exclusive: false,
+            value: 8,
+          },
+          lowest: {
+            exclusive: false,
+            value: 1,
+          },
+        }),
+        path: 'Probe.Command.Value[2]',
       },
     ]);
   });

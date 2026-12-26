@@ -46,6 +46,37 @@ describe('The client’s side of the drift check, where it cannot read a check',
     ]);
   });
 
+  it('names a check of a text that keeps no representation, beside the length the text’s other checks take', () => {
+    const unread = Schema.String.check(
+      Schema.isMaxLength(8),
+      Schema.makeFilter((value: string) => {
+        return value.length < 5;
+      }),
+    );
+
+    assert.deepStrictEqual(fieldsOf(unread), [
+      {
+        kind: 'text',
+        length: Option.some({
+          highest: {
+            exclusive: false,
+            value: 8,
+          },
+          lowest: {
+            exclusive: false,
+            value: Number.NEGATIVE_INFINITY,
+          },
+        }),
+        path: 'Probe.Command.Value',
+      },
+      {
+        kind: 'unreadable',
+        path: 'Probe.Command.Value',
+        what: 'a check of a text with no representation',
+      },
+    ]);
+  });
+
   it('names a bounding check whose representation does not decode as that check’s', () => {
     const misread = Schema.Finite.check(
       Schema.makeFilter(Function.constTrue, {

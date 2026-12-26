@@ -65,10 +65,10 @@ const plain = (value: string) => {
 };
 
 /**
- * What a layer starts with whatever its generator, by the stage's names of its fields.
+ * What a layer starts with whatever its generator, how it shows a drawing with it, by the stage's names of its fields.
  */
-export const layerStarts = ({ screenContent }: StageSources) => {
-  return Record.map(startsOf(screenContent, 'FScreenLayer'), plain);
+export const layerStarts = ({ screenContent, screenDrawingLook }: StageSources) => {
+  return Record.map(Struct.assign(startsOf(screenContent, 'FScreenLayer'), startsOf(screenDrawingLook, 'FScreenDrawingLook')), plain);
 };
 
 /**

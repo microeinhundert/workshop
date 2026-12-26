@@ -41,6 +41,7 @@ export const ScreenGenerator = Schema.Literals([
   'waveform',
   'beams',
   'horizon',
+  'drawing',
 ]);
 
 /**
@@ -78,6 +79,37 @@ export const ScreenCurve = Schema.Literals(['linear', 'sine', 'snap', 'swing']);
  * How a layer's cycle runs through.
  */
 export type ScreenCurve = typeof ScreenCurve.Type;
+
+/**
+ * Which colours a drawing on the screens has: those of its file, the layer's palette from one side of it to the other,
+ * or the palette by how light each of the file's colours is.
+ */
+export const DrawingPaint = Schema.Literals(['own', 'palette', 'luminance']);
+
+/**
+ * Which colours a drawing has.
+ */
+export type DrawingPaint = typeof DrawingPaint.Type;
+
+/**
+ * In which order the lines of a drawing are drawn: all at once, or one after the other, as its file has them.
+ */
+export const DrawingOrder = Schema.Literals(['together', 'in-turn']);
+
+/**
+ * In which order the lines of a drawing are drawn.
+ */
+export type DrawingOrder = typeof DrawingOrder.Type;
+
+/**
+ * How a drawing is uncovered: behind an edge that moves across it, or from its centre out.
+ */
+export const DrawingReveal = Schema.Literals(['across', 'from-centre']);
+
+/**
+ * How a drawing is uncovered.
+ */
+export type DrawingReveal = typeof DrawingReveal.Type;
 
 /**
  * A group of LED panels.

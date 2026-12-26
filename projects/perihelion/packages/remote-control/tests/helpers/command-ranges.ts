@@ -1,60 +1,10 @@
-import { Array, Function, Match, Option, pipe, Record, Result, String, Struct } from 'effect';
+import { Array, Match, Option, pipe, Record, Result, String, Struct } from 'effect';
 
 import { COMMAND_RANGES_FILE, type Definitions, requireDefinitions, resolverOf, type StageSources } from '#tests/helpers/cpp-constants.ts';
-import { requireValue, type Resolve } from '#tests/helpers/cpp-expression.ts';
 import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.ts';
 import { requirePaths, requireTexts, type Texts } from '#tests/helpers/cpp-paths.ts';
 import { bracketedAt, callsOf, type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/cpp-text.ts';
-
-/**
- * The kinds of declaration that give a range.
- */
-type RangedKind = 'ranged' | 'ranged-or-off';
-
-/**
- * A declaration that gives a range.
- */
-interface Bounded<Kind extends RangedKind> {
-  readonly highest: number;
-  readonly kind: Kind;
-  readonly lowest: number;
-  readonly path: string;
-}
-
-/**
- * A field of a command the stage's guard declares in `CommandRanges.cpp`, by its path from the function's name
- * (`SetFixtures.Command.Fixtures[].Parameters.Pan`): one ranged from its lowest to its highest value, alone or with 0
- * beside the range, one that takes any finite number (the stage wraps it), a head's index within the group its entry
- * names, a preset's or a layer's name, or one refused.
- */
-export type Declared =
-  | Bounded<'ranged'>
-  | Bounded<'ranged-or-off'>
-  | {
-      readonly kind: 'group-index' | 'layer-name' | 'preset-name' | 'refused' | 'wrapped';
-      readonly path: string;
-    };
-
-/**
- * A kind of declaration and the C++ function that makes it.
- */
-interface Declaration {
-  readonly kind: Declared['kind'];
-  readonly maker: string;
-}
-
-/**
- * Every kind of declaration of `CommandRanges.cpp`.
- */
-const DECLARATIONS: readonly Declaration[] = [
-  { kind: 'ranged', maker: 'Ranged' },
-  { kind: 'ranged-or-off', maker: 'RangedOrOff' },
-  { kind: 'wrapped', maker: 'Wrapped' },
-  { kind: 'group-index', maker: 'GroupIndex' },
-  { kind: 'layer-name', maker: 'LayerName' },
-  { kind: 'preset-name', maker: 'PresetName' },
-  { kind: 'refused', maker: 'Refused' },
-];
+import { type Declared, requireOwn } from '#tests/helpers/range-declarations.ts';
 
 /**
  * What a function of `CommandRanges.cpp` binds: the paths of its texts, and the expression each of its numbers names
@@ -62,14 +12,6 @@ const DECLARATIONS: readonly Declaration[] = [
  */
 interface Bindings {
   readonly numbers: Dictionary<string>;
-  readonly texts: Texts;
-}
-
-/**
- * Where a function's declarations are read: the paths its texts name and the resolver of its numbers.
- */
-interface Scope {
-  readonly resolve: Resolve;
   readonly texts: Texts;
 }
 
@@ -90,84 +32,6 @@ interface Reading {
   readonly definitions: Definitions;
   readonly helpers: readonly string[];
 }
-
-/**
- * The argument of a call at an index, empty where the call has none.
- */
-const argumentAt = (call: readonly string[], index: number) => {
-  return Option.getOrElse(Array.get(call, index), Function.constant(''));
-};
-
-/**
- * What makes the ranged declarations of one call of `Ranged` or `RangedOrOff`, its bounds evaluated.
- */
-const requireRanged = (paths: readonly string[], call: readonly string[], resolve: Resolve) => {
-  /**
-   * The value of the bound the call's argument at an index names.
-   */
-  const requireBound = (index: number) => {
-    return requireValue(
-      {
-        file: COMMAND_RANGES_FILE,
-        text: argumentAt(call, index),
-      },
-      resolve,
-    );
-  };
-
-  return (kind: RangedKind) => {
-    return Result.map(Result.all([requireBound(1), requireBound(2)]), ([lowest, highest]) => {
-      return Array.map(paths, (path): Declared => {
-        return {
-          highest,
-          kind,
-          lowest,
-          path,
-        };
-      });
-    });
-  };
-};
-
-/**
- * The declarations of one call of `Wrapped`, `GroupIndex`, `LayerName`, `PresetName` or `Refused`.
- */
-const unrangedAt = (paths: readonly string[], kind: Exclude<Declared['kind'], RangedKind>) => {
-  return Array.map(paths, (path): Declared => {
-    return {
-      kind,
-      path,
-    };
-  });
-};
-
-/**
- * The declarations of one call of a declaration's maker, a path for each its pattern names.
- */
-const requireCall = ({ kind }: Declaration, call: readonly string[], scope: Scope) => {
-  return Result.flatMap(requirePaths(argumentAt(call, 0), scope.texts), (paths) => {
-    return Match.value(kind).pipe(
-      Match.when(Match.is('ranged', 'ranged-or-off'), requireRanged(paths, call, scope.resolve)),
-      Match.when(Match.is('wrapped', 'group-index', 'layer-name', 'preset-name', 'refused'), (unranged) => {
-        return Result.succeed(unrangedAt(paths, unranged));
-      }),
-      Match.exhaustive,
-    );
-  });
-};
-
-/**
- * Every declaration a function's body makes itself, its paths and bounds read in the scope given.
- */
-const requireOwn = (body: string, scope: Scope) => {
-  const calls = Array.flatMap(DECLARATIONS, (declaration) => {
-    return Array.map(callsOf(body, declaration.maker), (call) => {
-      return requireCall(declaration, call, scope);
-    });
-  });
-
-  return Result.map(Result.all(calls), Array.flatten);
-};
 
 /**
  * The bindings unchanged where the moving head passed is the one the check reads.

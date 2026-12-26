@@ -119,7 +119,7 @@ layer(NodeServices.layer)('The client against the stage’s tables of the screen
         return Struct.pick(fields, HANGS_ON_GENERATOR);
       });
 
-      assert.lengthOf(client, 37);
+      assert.lengthOf(client, 38);
       assert.deepStrictEqual(Record.fromEntries(client), stage);
     });
   });
@@ -137,7 +137,7 @@ layer(NodeServices.layer)('The client against the stage’s tables of the screen
 
       const starts = Struct.omit(layerStarts(sources), ['Generator', ...HANGS_ON_GENERATOR]);
 
-      assert.lengthOf(Record.keys(starts), 18);
+      assert.lengthOf(Record.keys(starts), 26);
       assert.deepStrictEqual(fallbacksOf(fields), starts);
     });
   });

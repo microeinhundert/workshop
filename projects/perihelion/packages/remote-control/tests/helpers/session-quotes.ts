@@ -1,8 +1,9 @@
 import { unindent } from '@microeinhundert/effect-kit';
-import { Effect, Schema } from 'effect';
+import { Effect, Schema, Struct } from 'effect';
 
 import { type ColourPreset, PresetName } from '#src/shared/model/colour-preset.ts';
 import { Level } from '#src/shared/model/desk-measures.ts';
+import type { StoredDrawing } from '#src/shared/model/screen-drawing.ts';
 import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
 import { FormCount, LayerName, ScreenPresetName } from '#src/shared/model/screen-measures.ts';
 import type { ScreenPreset } from '#src/shared/model/screen-preset.ts';
@@ -123,21 +124,33 @@ export const PUSHED_SCREEN_PRESETS: readonly ScreenPreset[] = [
 ];
 
 /**
+ * The drawings of the session's states: none is stored.
+ */
+export const SESSION_DRAWINGS: readonly StoredDrawing[] = [];
+
+/**
  * What the session's state and its push hold on the LED panels: nothing is programmed there.
  */
 export const SESSION_SCREENS: readonly ScreenUseState[] = [];
+
+/**
+ * An answer whose return value is an object.
+ */
+const Answer = Schema.Struct({
+  ReturnValue: Schema.JsonObject,
+});
 
 /**
  * The quotes by their names: the parameters of each call (`setFixtures`, …) and the answers (`…Answer`, the refusals,
  * the state and its push).
  */
 const SessionQuotes = Schema.Struct({
-  api: Schema.Json,
-  firstState: Schema.Json,
+  api: Answer,
+  firstState: Answer,
   fixtureIndexRefused: Schema.Json,
   functionRefused: Schema.Json,
   nextAct: Schema.Json,
-  programmedState: Schema.Json,
+  programmedState: Answer,
   propertyRefused: Schema.Json,
   readSeconds: Schema.Json,
   releaseAll: Schema.Json,
@@ -153,13 +166,52 @@ const SessionQuotes = Schema.Struct({
   setTrusses: Schema.Json,
   setTrussesAnswer: Schema.Json,
   setView: Schema.Json,
-  statePush: Schema.Json,
+  statePush: Schema.Struct({
+    Extent: Schema.Json,
+    State: Schema.JsonObject,
+    Type: Schema.Json,
+  }),
 });
 
 /**
- * The session's quotes; a quote that is no JSON is a broken fixture, so a defect.
+ * An answer with fields added to its return value.
  */
-export const sessionQuotes = Schema.decodeEffect(Schema.fromJsonString(SessionQuotes))(SESSION_TEXT).pipe(Effect.orDie);
+const answerWith = ({ ReturnValue }: typeof Answer.Type, added: Schema.JsonObject) => {
+  return {
+    ReturnValue: Struct.assign(ReturnValue, added),
+  };
+};
+
+/**
+ * What version 9 of the API adds to the state of a stage that holds no drawing.
+ */
+const NO_DRAWINGS: Schema.JsonObject = {
+  ScreenDrawings: [],
+};
+
+/**
+ * The quotes of the session of version 8 with what version 9 adds to an answer, written by hand from the stage's
+ * structs, since no session of version 9 is recorded yet: its number, the message that stores drawings, and the
+ * drawings of the state, none. Quote the session of version 9 once it is recorded, and take this away.
+ */
+const raised = (quotes: typeof SessionQuotes.Type): typeof SessionQuotes.Type => {
+  return Struct.assign(quotes, {
+    api: answerWith(quotes.api, {
+      Version: 9,
+      WebSocketMessages: ['stage.subscribe', 'stage.unsubscribe', 'stage.setScreenDrawings'],
+    }),
+    firstState: answerWith(quotes.firstState, NO_DRAWINGS),
+    programmedState: answerWith(quotes.programmedState, NO_DRAWINGS),
+    statePush: Struct.assign(quotes.statePush, {
+      State: Struct.assign(quotes.statePush.State, NO_DRAWINGS),
+    }),
+  });
+};
+
+/**
+ * The session's quotes, {@link raised} to version 9; a quote that is no JSON is a broken fixture, so a defect.
+ */
+export const sessionQuotes = Schema.decodeEffect(Schema.fromJsonString(SessionQuotes))(SESSION_TEXT).pipe(Effect.orDie, Effect.map(raised));
 
 /**
  * The body of a call of a function of the stage actor, as the document quotes it: the object path, the function, its

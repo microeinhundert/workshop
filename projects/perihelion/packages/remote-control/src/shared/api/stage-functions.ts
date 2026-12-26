@@ -2,6 +2,7 @@ import { Option } from 'effect';
 
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { WireScreenDrawingRemoval, WireScreenDrawings } from '#src/shared/api/screen-drawings-wire.ts';
 import { WireScreenPresetRemoval, WireScreenPresets, WireScreens } from '#src/shared/api/screens-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
@@ -14,6 +15,7 @@ import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
+import { ScreenDrawingRemoval, ScreenDrawingsCommand } from '#src/shared/model/screen-drawing.ts';
 import { ScreenPresetRemoval, ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
 import { ScreensCommand } from '#src/shared/model/screens-command.ts';
 import { ShowParameters } from '#src/shared/model/show-parameters.ts';
@@ -203,6 +205,26 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     takes: Option.some({
       client: ScreenPresetRemoval,
       wire: WireScreenPresetRemoval,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Stores SVG drawings for the LED panels under names, and answers once they are stored. What shows one changes with it.',
+    name: 'SetScreenDrawings',
+    operation: 'setScreenDrawings',
+    takes: Option.some({
+      client: ScreenDrawingsCommand,
+      wire: WireScreenDrawings,
+    }),
+  },
+  {
+    answers: Option.none(),
+    description: 'Removes stored drawings by their names. What shows one goes on showing it.',
+    name: 'RemoveScreenDrawings',
+    operation: 'removeScreenDrawings',
+    takes: Option.some({
+      client: ScreenDrawingRemoval,
+      wire: WireScreenDrawingRemoval,
     }),
   },
   {

@@ -4,7 +4,7 @@ import { Result, Schema } from 'effect';
 
 import { Level } from '#src/shared/model/desk-measures.ts';
 import { FixtureIndex } from '#src/shared/model/fixtures-command.ts';
-import { atLeast, between } from '#src/shared/model/measure-range.ts';
+import { atLeast, between, upToLength } from '#src/shared/model/measure-range.ts';
 import { Tempo } from '#src/shared/model/show-measures.ts';
 
 /**
@@ -35,6 +35,17 @@ describe('Measure range', () => {
     },
   ])('refuses $value in its own words, $expected', ({ expected, schema, value }) => {
     assertFailure(requireMeasure(schema, value), expected);
+  });
+
+  it.each([{ text: '' }, { text: 'nine char' }])('refuses the text "$text" past a range of characters in its own words', ({ text }) => {
+    const read = Schema.decodeResult(Schema.String.check(upToLength(8)))(text);
+
+    assertFailure(
+      Result.mapError(read, ({ message }) => {
+        return message;
+      }),
+      'Expected 1 to 8 characters',
+    );
   });
 
   it('words the client’s measures by their ranges, both ends included', () => {

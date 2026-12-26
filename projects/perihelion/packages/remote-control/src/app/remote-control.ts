@@ -67,21 +67,46 @@ export { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint, STAGE_ENDPOINT, StageEndpo
 
 export { CrossingBeats, ScreenCrossing } from '#src/shared/model/screen-crossing.ts';
 
+export { ScreenDrawingElement } from '#src/shared/model/screen-drawing-element.ts';
+
+export { ScreenDrawing, ScreenDrawingRemoval, ScreenDrawingsCommand, StoredDrawing } from '#src/shared/model/screen-drawing.ts';
+
 export { BlockSize, EchoCount, EffectDegrees, EffectReach, GlitchAmount, LightSteps, PulseAmount, SliceSize, TwirlDegrees, WarpAmount } from '#src/shared/model/screen-effect-measures.ts';
 
 export { ScreenEffect } from '#src/shared/model/screen-effect.ts';
 
 export { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
 
-export { MOST_EFFECTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, MOST_PICTURES, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
+export { MOST_DRAWINGS, MOST_EFFECTS, MOST_ELEMENTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, MOST_PICTURES, MOST_STORED_DRAWINGS, MOST_SVG_CHARACTERS, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
 
-export { CycleBeats, CycleDegrees, FormCount, LayerName, LightPower, NoiseBend, NoiseOctaves, PictureScale, PictureStretch, PictureTurn, PictureUnits, RepeatCount, ScreenPresetName, SegmentCount, VariationSeed } from '#src/shared/model/screen-measures.ts';
+export {
+  CycleBeats,
+  CycleDegrees,
+  DrawingName,
+  ElementId,
+  FormCount,
+  LayerName,
+  LightPower,
+  NoiseBend,
+  NoiseOctaves,
+  OutlineWidth,
+  PictureScale,
+  PictureStretch,
+  PictureTurn,
+  PictureUnits,
+  RepeatCount,
+  RevealDegrees,
+  ScreenPresetName,
+  SegmentCount,
+  SvgText,
+  VariationSeed,
+} from '#src/shared/model/screen-measures.ts';
 
 export { ScreenPreset, ScreenPresetRemoval, ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
 
 export { ScreenUseState } from '#src/shared/model/screen-use-state.ts';
 
-export { ScreenBlend, ScreenCrossingKind, ScreenCrossingStart, ScreenCurve, ScreenDirection, ScreenFit, ScreenFrame, ScreenGenerator, ScreenSurfaces } from '#src/shared/model/screen-words.ts';
+export { DrawingOrder, DrawingPaint, DrawingReveal, ScreenBlend, ScreenCrossingKind, ScreenCrossingStart, ScreenCurve, ScreenDirection, ScreenFit, ScreenFrame, ScreenGenerator, ScreenSurfaces } from '#src/shared/model/screen-words.ts';
 
 export { PanelSelection, ScreensCommand, ScreenUse } from '#src/shared/model/screens-command.ts';
 

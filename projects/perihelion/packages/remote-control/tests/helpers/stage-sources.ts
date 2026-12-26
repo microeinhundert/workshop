@@ -47,6 +47,9 @@ export const ENUM_FIELDS: readonly EnumField[] = [
   { header: 'PerihelionScreenDirection.h', name: 'EPerihelionScreenDirection', path: 'SetScreens.Command.Uses[].Layers[].Direction' },
   { header: 'PerihelionScreenCurve.h', name: 'EPerihelionScreenCurve', path: 'SetScreens.Command.Uses[].Layers[].Curve' },
   { header: 'PerihelionScreenBlend.h', name: 'EPerihelionScreenBlend', path: 'SetScreens.Command.Uses[].Layers[].Blend' },
+  { header: 'PerihelionScreenDrawingPaint.h', name: 'EPerihelionScreenDrawingPaint', path: 'SetScreens.Command.Uses[].Layers[].Paint' },
+  { header: 'PerihelionScreenDrawOrder.h', name: 'EPerihelionScreenDrawOrder', path: 'SetScreens.Command.Uses[].Layers[].DrawOrder' },
+  { header: 'PerihelionScreenReveal.h', name: 'EPerihelionScreenReveal', path: 'SetScreens.Command.Uses[].Layers[].RevealKind' },
   { header: 'PerihelionScreenEffectKind.h', name: 'EPerihelionScreenEffectKind', path: 'SetScreens.Command.Uses[].Layers[].Effects[].Kind' },
   { header: 'Views.h', name: 'EPerihelionView', path: 'SetView.Command.View' },
   {
@@ -128,36 +131,42 @@ const enumHeaders = Effect.forEach(
 );
 
 /**
- * The texts the check reads from the stage's C++ module: the guard's ranges with the headers whose constants they
- * name, the headers of the commands' structs, the tables of the screens' generators and effects, and the headers of the
- * enums, in the order of `ENUM_FIELDS`.
+ * The guard's ranges with the headers whose constants they name, the headers of the commands' structs, and the tables
+ * of the screens' generators and effects.
+ */
+const sourceTexts = Effect.all(
+  {
+    backdrop: readModule('Public', 'Backdrop.h'),
+    commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
+    commandStructs,
+    flash: readModule('Public', 'Flash.h'),
+    laserBeams: readModule('Public', 'LaserBeams.h'),
+    laserPersonality: readModule('Public', 'LaserPersonality.h'),
+    personality: readModule('Public', 'FixturePersonality.h'),
+    score: readModule('Public', 'Score.h'),
+    screenContent: readModule('Public', 'ScreenContent.h'),
+    screenDefaults: readModule('Private', 'Stage', 'ScreenDefaults.cpp'),
+    screenDrawingLook: readModule('Public', 'ScreenDrawingLook.h'),
+    screenDrawings: readModule('Private', 'Stage', 'ScreenDrawings.h'),
+    screenEffectFields: readModule('Private', 'Stage', 'ScreenEffectFields.cpp'),
+    screenLimits: readModule('Private', 'Stage', 'ScreenLimits.h'),
+    screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
+    showFrame: readModule('Public', 'ShowFrame.h'),
+    stageActor: readModule('Public', 'PerihelionStage.h'),
+    svgLimits: readModule('Private', 'Svg', 'SvgLimits.h'),
+  },
+  {
+    concurrency: 1,
+  },
+);
+
+/**
+ * The texts the check reads from the stage's C++ module: the {@link sourceTexts}, and the headers of the enums, in the
+ * order of `ENUM_FIELDS`.
  */
 export const stageSources = Effect.gen(function* () {
-  const sources = yield* Effect.all(
-    {
-      backdrop: readModule('Public', 'Backdrop.h'),
-      commandRanges: readModule('Private', 'Stage', 'CommandRanges.cpp'),
-      commandStructs,
-      flash: readModule('Public', 'Flash.h'),
-      laserBeams: readModule('Public', 'LaserBeams.h'),
-      laserPersonality: readModule('Public', 'LaserPersonality.h'),
-      personality: readModule('Public', 'FixturePersonality.h'),
-      score: readModule('Public', 'Score.h'),
-      screenContent: readModule('Public', 'ScreenContent.h'),
-      screenDefaults: readModule('Private', 'Stage', 'ScreenDefaults.cpp'),
-      screenEffectFields: readModule('Private', 'Stage', 'ScreenEffectFields.cpp'),
-      screenLimits: readModule('Private', 'Stage', 'ScreenLimits.h'),
-      screenPanels: readModule('Private', 'Screens', 'ScreenPanels.h'),
-      showFrame: readModule('Public', 'ShowFrame.h'),
-      stageActor: readModule('Public', 'PerihelionStage.h'),
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
   return {
     headers: yield* enumHeaders,
-    sources,
+    sources: yield* sourceTexts,
   };
 });

@@ -8,14 +8,21 @@ import type { RemoteControlUnreachable } from '#src/shared/model/remote-control-
 import { RemoteControlPushes } from '#src/shared/model/remote-control-pushes.ts';
 import { RemoteControl, type RemoteRequest, type RemoteResponse } from '#src/shared/model/remote-control.ts';
 import { REMOTE_ANSWER_DEADLINE, type RemoteEndpoint } from '#src/shared/model/remote-endpoint.ts';
+import { type StageFunction, STORE_DRAWINGS_MESSAGE } from '#src/shared/model/stage-object.ts';
+
+/**
+ * The function whose call the stage takes over WebSocket as a message of its own.
+ */
+const STORE_DRAWINGS_FUNCTION: StageFunction = 'SetScreenDrawings';
 
 /**
  * A request as Remote Control's WebSocket server takes it: an `http` message that wraps the route, the verb, the id the
- * answer comes back with and the body.
+ * answer comes back with and the body, or the stage's own message for the call that stores drawings, with the same
+ * parameters and an answer of the same form.
  */
 const WrappedRequest = Schema.fromJsonString(
   Schema.Struct({
-    MessageName: Schema.Literal('http'),
+    MessageName: Schema.Literals(['http', STORE_DRAWINGS_MESSAGE]),
     Parameters: Schema.Struct({
       Body: Schema.optionalKey(Schema.Json),
       RequestId: Schema.Int,
@@ -145,7 +152,28 @@ const readAnswers = Effect.fnUntraced(
 );
 
 /**
- * A request as the text of an `http` message with its id.
+ * Whether a body calls `SetScreenDrawings`.
+ */
+const callsStoreDrawings = Schema.is(
+  Schema.Struct({
+    functionName: Schema.Literal(STORE_DRAWINGS_FUNCTION),
+  }),
+);
+
+/**
+ * The name of the message that carries a request: the stage's own for the call that stores drawings, which the stage
+ * refuses in any other, and `http` otherwise.
+ */
+const messageNameOf = ({ body }: RemoteRequest) => {
+  if (Option.exists(body, callsStoreDrawings)) {
+    return STORE_DRAWINGS_MESSAGE;
+  }
+
+  return 'http';
+};
+
+/**
+ * A request as the text of a message that wraps it with its id.
  */
 const wrappedRequest = (request: RemoteRequest, requestId: number) => {
   const body = Option.match(request.body, {
@@ -160,7 +188,7 @@ const wrappedRequest = (request: RemoteRequest, requestId: number) => {
   // A JSON value always serialises, so a failure is a defect.
   return Effect.orDie(
     encodeRequest({
-      MessageName: 'http',
+      MessageName: messageNameOf(request),
       Parameters: {
         ...body,
         RequestId: requestId,
@@ -294,10 +322,10 @@ const singleWebSocket = Effect.fnUntraced(function* (url: string) {
 
 /**
  * Remote Control over its WebSocket server at the endpoint, on one connection opened when the layer is built and closed
- * with its scope: every request goes out as an `http` message with an id of its own, and the reader settles each by the
- * id its answer carries, so requests may be in flight together; every other message the server sends is published to
- * the connection's subscribers. When the scope closes, every request and reader still waiting fails first, then the
- * subscribers' messages end and the socket closes.
+ * with its scope: every request goes out as an `http` message with an id of its own, the call that stores drawings as
+ * the stage's own message, and the reader settles each by the id its answer carries, so requests may be in flight
+ * together; every other message the server sends is published to the connection's subscribers. When the scope closes,
+ * every request and reader still waiting fails first, then the subscribers' messages end and the socket closes.
  */
 const makeWebSocketRemoteControl = Effect.fnUntraced(function* (endpoint: RemoteEndpoint) {
   const unreachable = unreachableAt(endpoint.host, endpoint.webSocketPort);

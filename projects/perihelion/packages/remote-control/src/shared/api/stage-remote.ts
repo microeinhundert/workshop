@@ -2,7 +2,7 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, Option, Schema } from 'effect';
 
 import { nextAct, releaseOn, removeColourPresetsOn, setColourPresetsOn, setFixturesOn, setLasersOn, setPixelLinesOn, setShowOn, setStrobesOn, setTrussesOn } from '#src/shared/api/programmer-commands.ts';
-import { removeScreenPresetsOn, setScreenPresetsOn, setScreensOn } from '#src/shared/api/screen-commands.ts';
+import { removeScreenDrawingsOn, removeScreenPresetsOn, setScreenDrawingsOn, setScreenPresetsOn, setScreensOn } from '#src/shared/api/screen-commands.ts';
 import { accepted, commandEncoder, readAnswer, sendCommand, stageCall, type StageConnection } from '#src/shared/api/stage-calls.ts';
 import { WireReportedState } from '#src/shared/api/stage-state-wire.ts';
 import { checkedConnection } from '#src/shared/api/stage-version.ts';
@@ -219,9 +219,9 @@ const readPropertyOn = (stageConnection: StageConnection) => {
 /**
  * The stage actor over Remote Control: its transport and View, the programmer's commands (the show's state, the
  * Fixtures, the trusses, the lasers, the strobes, the pixel lines, the LED panels) and their release, the colour and
- * screen presets, the jump to the next Act, what its viewer chose about the flashes, its state read back whole or by
- * property, its API's version and messages, and the routes Remote Control serves. Every operation but the last two goes
- * to a stage of the client's own version alone (`checkedConnection`).
+ * screen presets, the drawings for the panels, the jump to the next Act, what its viewer chose about the flashes, its
+ * state read back whole or by property, its API's version and messages, and the routes Remote Control serves. Every
+ * operation but the last two goes to a stage of the client's own version alone (`checkedConnection`).
  */
 const make = Effect.gen(function* () {
   const remoteControl = yield* RemoteControl;
@@ -234,12 +234,14 @@ const make = Effect.gen(function* () {
     readProperty: readPropertyOn(stageConnection),
     release: releaseOn(stageConnection),
     removeColourPresets: removeColourPresetsOn(stageConnection),
+    removeScreenDrawings: removeScreenDrawingsOn(stageConnection),
     removeScreenPresets: removeScreenPresetsOn(stageConnection),
     setColourPresets: setColourPresetsOn(stageConnection),
     setFixtures: setFixturesOn(stageConnection),
     setFlashes: setFlashesOn(stageConnection),
     setLasers: setLasersOn(stageConnection),
     setPixelLines: setPixelLinesOn(stageConnection),
+    setScreenDrawings: setScreenDrawingsOn(stageConnection),
     setScreenPresets: setScreenPresetsOn(stageConnection),
     setScreens: setScreensOn(stageConnection),
     setShow: setShowOn(stageConnection),

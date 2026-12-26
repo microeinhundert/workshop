@@ -1,7 +1,8 @@
 import { Schema } from 'effect';
 
 import { DeskName } from '#src/shared/model/desk-name.ts';
-import { between, betweenOrOff } from '#src/shared/model/measure-range.ts';
+import { between, betweenOrOff, upToLength } from '#src/shared/model/measure-range.ts';
+import { LONGEST_ELEMENT_ID, MOST_SVG_CHARACTERS } from '#src/shared/model/screen-lists.ts';
 
 /**
  * The name of a layer of a picture, which no other layer of its stack has.
@@ -22,6 +23,41 @@ export const ScreenPresetName = DeskName.pipe(Schema.brand('ScreenPresetName'));
  * The name of a screen preset.
  */
 export type ScreenPresetName = typeof ScreenPresetName.Type;
+
+/**
+ * The name of a drawing for the screens.
+ */
+export const DrawingName = DeskName.pipe(Schema.brand('DrawingName'));
+
+/**
+ * The name of a drawing for the screens.
+ */
+export type DrawingName = typeof DrawingName.Type;
+
+/**
+ * The `id` of an element of a drawing, letter for letter as its SVG has it, 1 to 128 characters.
+ */
+export const ElementId = Schema.String.check(upToLength(LONGEST_ELEMENT_ID)).pipe(Schema.brand('ElementId'));
+
+/**
+ * The `id` of an element of a drawing.
+ */
+export type ElementId = typeof ElementId.Type;
+
+/**
+ * The text of an SVG, 1 to 262,144 characters.
+ */
+export const SvgText = Schema.String.check(upToLength(MOST_SVG_CHARACTERS)).pipe(Schema.brand('SvgText'));
+
+/**
+ * How wide the edge of a drawing's surfaces is drawn, LEDs, 0 to 20.
+ */
+export const OutlineWidth = Schema.Finite.check(between(0, 20)).pipe(Schema.brand('OutlineWidth'));
+
+/**
+ * Where the edge that uncovers a drawing moves, degrees, counter-clockwise from the right, -360 to 360.
+ */
+export const RevealDegrees = Schema.Finite.check(between(-360, 360)).pipe(Schema.brand('RevealDegrees'));
 
 /**
  * How long one cycle takes, beats, 0.25 to 192, or 0 for one that stands still.

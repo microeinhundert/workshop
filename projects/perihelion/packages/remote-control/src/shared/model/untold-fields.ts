@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Equivalence, type JsonSchema, Option, Predicate, SchemaAST, String } from 'effect';
+import { Array, Equivalence, type JsonSchema, Option, Predicate, Schema, SchemaAST, SchemaRepresentation, String } from 'effect';
 
 /**
  * The JSON type of the kinds of schema whose checks say something else for another type.
@@ -26,6 +26,29 @@ interface NamedAst {
 const isSameNode = Array.containsWith(Equivalence.strictEqual<SchemaAST.AST>());
 
 /**
+ * Whether the representation of a check is that of a text that is not empty and has a most characters
+ * (`Schema.isBetweenLength` from 1). Its document says the same two numbers and is marked as taking more, since JSON
+ * Schema counts code points and the check UTF-16 code units: the reference words them as characters. From 2 on the
+ * document halves the least, so that it says another number than the check.
+ */
+const isUpToLength = Schema.is(
+  Schema.Struct({
+    id: Schema.Literal(SchemaRepresentation.isBetweenLengthReviver.id),
+    payload: Schema.Struct({
+      maximum: Schema.Natural,
+      minimum: Schema.Literal(1),
+    }),
+  }),
+);
+
+/**
+ * Whether a check has schemas of its own (`Schema.isPropertyNames`).
+ */
+const hasSchemas = ({ annotations }: SchemaAST.Check<never>) => {
+  return Array.isReadonlyArrayNonEmpty(annotations?.representation?.schemas ?? []);
+};
+
+/**
  * Whether the JSON Schema document of a node says all of a check of it. A check says what it writes there in its
  * `toJsonSchema` annotation, with a mark (`[…, true]`) where that takes more than the check does; one without the
  * annotation (`Schema.makeFilter`) writes nothing, and a group without it writes what its checks do. One with schemas
@@ -33,8 +56,12 @@ const isSameNode = Array.containsWith(Equivalence.strictEqual<SchemaAST.AST>());
  * has them. An annotation that answers a bare `{}` says that the check constrains nothing, and is taken at its word.
  */
 const isWritten = (check: SchemaAST.Check<never>, type: JsonSchema.Type | undefined): boolean => {
-  if (Array.isReadonlyArrayNonEmpty(check.annotations?.representation?.schemas ?? [])) {
+  if (hasSchemas(check)) {
     return false;
+  }
+
+  if (isUpToLength(check.annotations?.representation)) {
+    return true;
   }
 
   const written = check.annotations?.toJsonSchema?.({

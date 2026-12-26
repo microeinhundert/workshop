@@ -133,8 +133,8 @@ const fieldsAt: Walk = (ast, place) => {
     Match.tag('Objects', (objects) => {
       return objectFields(objects, place, fieldsAt);
     }),
-    Match.tag('String', () => {
-      return textField(place);
+    Match.tag('String', (text) => {
+      return textField(text, place);
     }),
     Match.tag('Union', (union) => {
       if (mayBeOff(union)) {
@@ -186,12 +186,17 @@ export const wireUnreadable = (fields: readonly WireField[]) => {
 };
 
 /**
- * Whether the field at a path takes a text of no set of names.
+ * The field at a path that takes a text of no set of names, none where it takes none.
  */
-export const isWireText = (fields: readonly WireField[], path: string) => {
-  return Array.some(fields, (field) => {
-    return field.kind === 'text' && field.path === path;
-  });
+export const wireText = (fields: readonly WireField[], path: string) => {
+  return Array.findFirst(
+    Array.filter(fields, (field) => {
+      return field.kind === 'text';
+    }),
+    (field) => {
+      return field.path === path;
+    },
+  );
 };
 
 /**

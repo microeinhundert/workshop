@@ -36,6 +36,10 @@ const DRAWN = [
     why: 'an override’s effects take the place of its layer’s, capitals aside',
   },
   { text: '{"uses": [{"preset": "House", "overrides": [{"name": "A", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}]}]}', why: 'the client does not know what a preset holds' },
+  {
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "drawing", "drawing": "Logo", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}]}]}',
+    why: 'a drawing counts as the one picture it takes at least, since only the stage knows how many',
+  },
 ];
 
 /**
@@ -72,6 +76,11 @@ const REFUSED = [
     pictures: 25,
     text: '{"uses": [{"layers": [{"name": "A", "generator": "rings", "effects": [{"kind": "echo", "count": 8}, {"kind": "split"}]}, {"name": "B", "generator": "rings"}], "overrides": [{"name": "A", "effects": []}]}]}',
     why: 'an override without effects, which leaves its layer’s',
+  },
+  {
+    pictures: 25,
+    text: '{"uses": [{"layers": [{"name": "A", "generator": "drawing", "drawing": "Logo", "effects": [{"kind": "echo", "count": 8}, {"kind": "glitch"}]}, {"name": "B", "generator": "drawing", "drawing": "Logo"}]}]}',
+    why: 'a drawing, by its echoes and its glitch',
   },
 ];
 

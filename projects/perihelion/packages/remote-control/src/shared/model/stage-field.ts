@@ -22,7 +22,7 @@ export interface StageWord {
  * is given; a group of fields; a list of values, at least and at most so many where it is bounded; a number with the
  * ends of its range, each none where it is open, the steps it goes in, none where it takes any number between them,
  * and whether it also takes 0, outside its range, to turn off what it sets; a yes or no; a text, with the pattern it
- * matches where it has one; or one of a few words.
+ * matches where it has one and its least and most characters where it is bounded; or one of a few words.
  */
 export type StageValue = Data.TaggedEnum<{
   readonly Channel: {
@@ -52,6 +52,8 @@ export type StageValue = Data.TaggedEnum<{
   };
   readonly Switch: { readonly [Key in never]: never };
   readonly Text: {
+    readonly least: Option.Option<number>;
+    readonly most: Option.Option<number>;
     readonly pattern: Option.Option<string>;
   };
   readonly Words: {

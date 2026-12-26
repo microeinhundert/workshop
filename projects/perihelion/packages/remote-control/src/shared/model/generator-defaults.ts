@@ -59,4 +59,5 @@ export const GENERATOR_DEFAULTS: readonly GeneratorDefaults[] = [
   { beats: 4, count: 3, density: 0.5, detail: 3, distortion: 0, first: 0.7, generator: 'waveform', glow: 0.5, second: 0.3, softness: 0.4, width: 0.5 },
   { beats: 8, count: 12, density: 0.5, detail: 3, distortion: 0, first: 0.6, generator: 'beams', glow: 0.3, second: 0.5, softness: 0.1, width: 0.2 },
   { beats: 16, count: 8, density: 0.5, detail: 4, distortion: 0.5, first: 0.5, generator: 'horizon', glow: 0.3, second: 0.5, softness: 0.1, width: 0.3 },
+  { beats: 4, count: 8, density: 0.5, detail: 3, distortion: 0, first: 0.5, generator: 'drawing', glow: 0, second: 0.5, softness: 0, width: 0.3 },
 ];
