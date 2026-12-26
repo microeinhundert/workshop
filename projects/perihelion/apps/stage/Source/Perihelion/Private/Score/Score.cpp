@@ -5,7 +5,7 @@
 #include "Score/Phrasing.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
-#include "Screens/ScreenPictures.h"
+#include "Screens/ScreenUses.h"
 
 namespace Perihelion::Score
 {
@@ -265,12 +265,11 @@ namespace Perihelion::Score
 		return State;
 	}
 
-	FShowFrame FrameFrom(const FShowState& State)
+	FShowFrame RigFrom(const FShowState& State)
 	{
 		const double Beat = State.Clock.Beat;
 		FShowFrame Frame;
 		Frame.Show = State;
-		Frame.Picture = ScreenPictures::MeanColor(State);
 		Frame.DeviceSeconds = State.Clock.Seconds;
 
 		for (const FRail& Rail : RigLayout::Rails())
@@ -316,6 +315,14 @@ namespace Perihelion::Score
 		{
 			Frame.PixelTubes[Place] = PixelTubeAt(State, Place / PixelTubesPerLine, Place % PixelTubesPerLine);
 		}
+
+		return Frame;
+	}
+
+	FShowFrame FrameFrom(const FShowState& State)
+	{
+		FShowFrame Frame = RigFrom(State);
+		Frame.Picture = ScreenUses::MeanOver(State, {}, State.Clock.Beat);
 
 		return Frame;
 	}

@@ -6,16 +6,16 @@
 namespace Perihelion
 {
 	/**
-	 * The light of the held pictures as it was measured last, with everything it followed from. A show that stands asks
-	 * for the same pictures again and again, and a measurement costs as much as the rest of a frame. Whoever asks for
+	 * The light of the screens as it was measured last, with everything it followed from. A show that stands asks for
+	 * the same pictures again and again, and a measurement costs as much as the rest of a frame. Whoever asks for
 	 * frames keeps one of its own: one thread at a time may ask it.
 	 */
 	class FMeasuredPicture
 	{
 	public:
 		/**
-		 * The mean colour of the LED panels under the uses of a frame (`FShowFrame::Picture`): the one measured last
-		 * where the frame shows what was measured, and a new measurement otherwise.
+		 * The mean colour of the LED panels in a frame (`FShowFrame::Picture`), with its uses over the show's own
+		 * pictures: the one measured last where the frame shows what was measured, and a new measurement otherwise.
 		 */
 		FLinearColor Of(const FShowFrame& Frame);
 
@@ -31,7 +31,7 @@ namespace Perihelion
 		FScreenState Show;
 
 		/**
-		 * The uses, each in the colours its palette had.
+		 * The uses, each in the colours its palette had; none where the show had the panels to itself.
 		 */
 		TArray<FScreenUse> Uses;
 

@@ -26,12 +26,13 @@ namespace Perihelion
 		FRoomLights Lights;
 
 		/**
-		 * The rig's frame at the moment, with the heads and the screens as playback has them.
+		 * The rig's frame at the moment, with the heads and the screens as playback has them
+		 * (`FProgrammer::FrameUnderHeads`).
 		 */
 		FShowFrame Under;
 
 		/**
-		 * The light of the held pictures as the desk measured it last.
+		 * The light of the screens as the desk measured it last.
 		 */
 		FMeasuredPicture Measured;
 

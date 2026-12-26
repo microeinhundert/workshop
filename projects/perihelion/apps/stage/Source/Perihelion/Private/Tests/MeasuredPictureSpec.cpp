@@ -2,6 +2,7 @@
 
 #include "Async/ParallelFor.h"
 
+#include "Score/ScoreSteps.h"
 #include "Stage/MeasuredPicture.h"
 #include "Stage/Programmer.h"
 #include "Stage/ShowSteps.h"
@@ -9,7 +10,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * The light of the held pictures as it was measured last, which whoever asks for frames keeps.
+ * The light of the screens as it was measured last, which whoever asks for frames keeps.
  */
 BEGIN_DEFINE_SPEC(FMeasuredPictureSpec, "Perihelion.MeasuredPicture", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
@@ -46,6 +47,42 @@ END_DEFINE_SPEC(FMeasuredPictureSpec)
 void FMeasuredPictureSpec::Define()
 {
 	using namespace Perihelion;
+
+	It(TEXT("is one number for one frame, whichever frames are asked for in between"), [this]() {
+		const FShowFrame Rings = Score::RigFrom(Score::StateAt(32.0));
+		FShowFrame Sunk = Rings;
+		Sunk.Show.Screens.MotifLevel = 1.0;
+		FShowFrame Later = Rings;
+		Later.Show.Clock.Beat += 0.5;
+		FShowFrame Held = Rings;
+		Held.ScreenUses = {{.Layers = {{.Generator = EScreenGenerator::Gradient, .Palette = {FLinearColor::Red}}}, .Panels = {{.Panel = 0}}, .LaidOn = {0}}};
+		FMeasuredPicture Measured;
+		const FLinearColor First = Measured.Of(Rings);
+
+		for (const FShowFrame& Other : {Sunk, Later, Held})
+		{
+			const FLinearColor Between = Measured.Of(Other);
+			TestTrue(TEXT("Another frame's own light"), Between != First);
+			TestTrue(TEXT("The first frame's light again"), Measured.Of(Rings) == First);
+			TestTrue(TEXT("The other's again"), Measured.Of(Other) == Between);
+		}
+	});
+
+	It(TEXT("lights a frame nothing is held in as the score does"), [this]() {
+		const FProgrammer Programmer;
+		FMeasuredPicture Measured;
+		int32 Alike = 0;
+
+		// The opening, a crossing of two acts, the drop, and the last act on its way into the first.
+		for (const double Seconds : {2.0, 14.5, 47.0, 89.5})
+		{
+			FShowFrame Frame = Programmer.FrameUnderHeads(Programmer.StateAt(Seconds, 1.0), Seconds, 0.0);
+			Programmer.LayHeadsAndScreens(Frame, Measured);
+			Alike += Frame.Picture == Score::FrameAt(Seconds).Picture ? 1 : 0;
+		}
+
+		TestEqual(TEXT("Moments alike to the bit"), Alike, 4);
+	});
 
 	It(TEXT("lights frames laid at once as frames laid one after another"), [this]() {
 		// A run-up over the change of an act, whose looks cross.

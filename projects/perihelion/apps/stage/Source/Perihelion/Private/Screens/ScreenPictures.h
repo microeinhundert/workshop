@@ -36,12 +36,6 @@ namespace Perihelion::ScreenPictures
 	ScreenText::FStageFaceMap WindowIn(const FShowFrame& Frame, int32 Face);
 
 	/**
-	 * The mean colour of what the LED faces show in a state of the show, each counted by its area and where it hangs at
-	 * rest; linear, 1 for a panel's full white, before the walls' master level.
-	 */
-	FLinearColor MeanColor(const FShowState& State);
-
-	/**
 	 * How bright a picture of a mean colour is at a master level, a share of the opening's at the show's level.
 	 */
 	double BrightnessOf(const FLinearColor& MeanColor, double WallLevel);

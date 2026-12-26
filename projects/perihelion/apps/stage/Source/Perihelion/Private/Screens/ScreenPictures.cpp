@@ -1,15 +1,11 @@
 #include "Screens/ScreenPictures.h"
 
-#include "Async/ParallelFor.h"
-
 #include "Backdrop.h"
 #include "RigLayout.h"
 #include "Score.h"
 #include "ScreenAtlas.h"
 #include "ScreenContent.h"
-#include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
-#include "Screens/ScreenPlaces.h"
 #include "Screens/ScreenUses.h"
 #include "VenueLayout.h"
 
@@ -195,21 +191,6 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * Every LED face's window onto the canvas with its carrier at rest, in `ScreenAtlas::Faces()` order.
-		 */
-		TArray<FStageFaceMap> WindowsAtRest()
-		{
-			TArray<FStageFaceMap> Windows;
-
-			for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
-			{
-				Windows.Add(WindowOf(Face, RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, RigLayout::RestState(Face.Carrier, Face.CarrierIndex))));
-			}
-
-			return Windows;
-		}
-
-		/**
 		 * Every LED face's window onto the canvas in a frame, numbered from the left.
 		 */
 		TArray<FStageFaceMap> WindowsIn(const FShowFrame& Frame)
@@ -233,58 +214,6 @@ namespace Perihelion::ScreenPictures
 
 			return Windows;
 		}
-
-		/**
-		 * How many of the places one thread takes at the least: fewer cost more to hand out than to read.
-		 */
-		constexpr int32 PlacesPerTask = 128;
-
-		/**
-		 * The mean colour of pictures laid over one another on every LED face at rest, each counted by its area.
-		 */
-		FLinearColor MeanOf(const TConstArrayView<FScreenUseDrawing> Pictures)
-		{
-			static const TArray<FStageFaceMap> Windows = WindowsAtRest();
-			const TConstArrayView<FScreenPlace> Places = ScreenPlaces::All();
-			TArray<FLinearColor> Lights;
-			Lights.SetNumUninitialized(Places.Num());
-
-			ParallelFor(TEXT("ScreenPictures.MeanOf"), Places.Num(), PlacesPerTask, [&Pictures, &Places, &Lights](const int32 Index) {
-				const FScreenPlace& Place = Places[Index];
-				Lights[Index] = ScreenLight::ColorAt(Pictures, Windows[Place.Face], Place.Within) * static_cast<float>(Place.Share);
-			});
-
-			// Summed in one order, so a picture has one mean however the places were shared out.
-			FLinearColor Sum = FLinearColor::Transparent;
-
-			for (const FLinearColor& Light : Lights)
-			{
-				Sum += Light;
-			}
-
-			return Sum;
-		}
-
-		/**
-		 * The mean colour taken last, and all of the show's state it hangs on.
-		 */
-		struct FMeanLight
-		{
-			/**
-			 * The show's clock.
-			 */
-			FShowClock Clock;
-
-			/**
-			 * The screens' state.
-			 */
-			FScreenState Screens;
-
-			/**
-			 * The colour, none before the first is taken.
-			 */
-			TOptional<FLinearColor> Color;
-		};
 	}
 
 	FScreenDrawing DrawingOf(const FShowFrame& Frame)
@@ -362,19 +291,6 @@ namespace Perihelion::ScreenPictures
 		Window.PanelCount = 1;
 
 		return Window;
-	}
-
-	FLinearColor MeanColor(const FShowState& State)
-	{
-		// A desk that holds the show asks for the same moment at every step, frame and command.
-		thread_local FMeanLight Last;
-
-		if (!Last.Color || Last.Clock != State.Clock || Last.Screens != State.Screens)
-		{
-			Last = {.Clock = State.Clock, .Screens = State.Screens, .Color = MeanOf(PicturesOf(State))};
-		}
-
-		return *Last.Color;
 	}
 
 	double BrightnessOf(const FLinearColor& MeanColor, const double WallLevel)

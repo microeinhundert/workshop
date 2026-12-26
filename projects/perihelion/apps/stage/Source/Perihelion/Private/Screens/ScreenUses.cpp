@@ -284,23 +284,25 @@ namespace Perihelion::ScreenUses
 
 		/**
 		 * Takes the colour of the show's own pictures in a state at some places, but at none on a face that is covered.
+		 * The flags say whether the worker threads share the places.
 		 */
-		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered)
+		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
 		{
 			const TArray<FScreenUseDrawing> Pictures = ScreenPictures::PicturesOf(State);
 
-			for (FPlaceOfShow& Place : Places)
-			{
+			ParallelFor(TEXT("ScreenUses.TakeShow"), Places.Num(), PlacesATask, [&Pictures, &Places, &Covered](const int32 Index) {
+				FPlaceOfShow& Place = Places[Index];
+
 				if (Covered.Contains(Place.Place.Face))
 				{
-					continue;
+					return;
 				}
 
 				for (const FScreenUseDrawing& Picture : Pictures)
 				{
 					Place.Show = ScreenLight::ComposedOver(Place.Show, Picture, WindowsAtRest()[Place.Place.Face], Place.Place.Within);
 				}
-			}
+			}, Flags);
 		}
 
 		/**
@@ -409,7 +411,7 @@ namespace Perihelion::ScreenUses
 			Places.Add({.Place = Place});
 		}
 
-		TakeShow(State, Places, Covered);
+		TakeShow(State, Places, Covered, EParallelForFlags::None);
 
 		return SumOver(Places, Uses, Beat, EParallelForFlags::None);
 	}
@@ -437,8 +439,8 @@ namespace Perihelion::ScreenUses
 			(ChangingFaces.Contains(Place.Face) ? Moving : Still).Add({.Place = Place});
 		}
 
-		TakeShow(State, Moving, {});
-		TakeShow(State, Still, FacesCovered(Uses));
+		TakeShow(State, Moving, {}, EParallelForFlags::ForceSingleThread);
+		TakeShow(State, Still, FacesCovered(Uses), EParallelForFlags::ForceSingleThread);
 
 		// Whoever asks for many beats shares those out, and a worker has no use for sharing its own beat again.
 		return [Moving = MoveTemp(Moving), Kept = SumOver(Still, Uses, Beat, EParallelForFlags::None)](const TConstArrayView<FScreenUse> Then, const double At) {

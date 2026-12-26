@@ -301,7 +301,7 @@ namespace Perihelion
 
 	FShowFrame FProgrammer::FrameUnderHeads(const FShowState& State, const double DeviceSeconds, const double StoodSeconds) const
 	{
-		FShowFrame Frame = Score::FrameFrom(State);
+		FShowFrame Frame = Score::RigFrom(State);
 
 		for (int32 Rail = 0; Rail < RailCount; ++Rail)
 		{
@@ -360,11 +360,8 @@ namespace Perihelion
 			Fixtures[Id].LayOver(Now, Frame.Fixtures[Id]);
 		}
 
-		if (Screens.IsHeld())
-		{
-			Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
-			Frame.Picture = Measured.Of(Frame);
-		}
+		Frame.ScreenUses = ScreensAt(Frame.Show, Now.Beat);
+		Frame.Picture = Measured.Of(Frame);
 	}
 
 	bool FProgrammer::DoesLightRun() const

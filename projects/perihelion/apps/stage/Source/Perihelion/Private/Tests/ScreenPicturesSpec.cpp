@@ -123,23 +123,6 @@ void FScreenPicturesSpec::Define()
 			}
 		});
 
-		It(TEXT("is one number for one state, whichever states are asked for in between"), [this]() {
-			const FShowState Rings = Score::StateAt(32.0);
-			FShowState Sunk = Rings;
-			Sunk.Screens.MotifLevel = 1.0;
-			FShowState Later = Rings;
-			Later.Clock.Beat += 0.5;
-			const FLinearColor First = ScreenPictures::MeanColor(Rings);
-
-			for (const FShowState& Other : {Sunk, Later})
-			{
-				const FLinearColor Between = ScreenPictures::MeanColor(Other);
-				TestTrue(TEXT("Another state's own light"), Between != First);
-				TestTrue(TEXT("The first state's light again"), ScreenPictures::MeanColor(Rings) == First);
-				TestTrue(TEXT("The other's again"), ScreenPictures::MeanColor(Other) == Between);
-			}
-		});
-
 		It(TEXT("runs on through the show's loop without a jump"), [this]() {
 			TestEqual(TEXT("Over the end"), BrightnessAt(ActCount * Score::BeatsPerAct - 0.001), BrightnessAt(0.001), 0.02);
 		});

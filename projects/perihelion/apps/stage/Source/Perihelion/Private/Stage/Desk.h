@@ -274,13 +274,14 @@ namespace Perihelion
 
 		/**
 		 * What playback and the programmer ask of the stage at a moment of the show and of the devices' clock, seconds.
-		 * It writes nothing but `Picture`, the light of the held pictures the caller keeps, so several threads may ask
-		 * for frames at once, each with its own.
+		 * It writes nothing but `Picture`, the light of the screens the caller keeps, so several threads may ask for
+		 * frames at once, each with its own.
 		 */
 		FShowFrame AskedAt(double Seconds, double DeviceSeconds, FMeasuredPicture& Picture) const;
 
 		/**
-		 * The same with the heads and the screens as playback has them.
+		 * The same with the heads and the screens as playback has them, and without the screens' light
+		 * (`FProgrammer::FrameUnderHeads`).
 		 */
 		FShowFrame UnderHeadsAt(double Seconds, double DeviceSeconds) const;
 
@@ -373,13 +374,13 @@ namespace Perihelion
 		TUniquePtr<FShowFrame> Asked;
 
 		/**
-		 * The light of the held pictures at the transport's moment, which every frame of a show that stands asks for.
+		 * The light of the screens at the transport's moment, which every frame of a show that stands asks for.
 		 */
 		mutable FMeasuredPicture Measured;
 
 		/**
-		 * The light of the held pictures at each step of the last run-up (`PreRoll`): a command to a frozen stage runs
-		 * up to the same moment again, and mostly leaves the pictures as they are.
+		 * The light of the screens at each step of the last run-up (`PreRoll`): a command to a frozen stage runs up to
+		 * the same moment again, and mostly leaves the pictures as they are.
 		 */
 		TArray<FMeasuredPicture> RunUpPictures;
 

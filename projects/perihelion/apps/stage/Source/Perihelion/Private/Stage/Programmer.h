@@ -143,13 +143,14 @@ namespace Perihelion
 		 * the heads and the screens as playback has them: a head on a held truss hangs and aims from the truss as held,
 		 * and a held projector's beams follow its held look. Held strobes flash and held pixel lines run on the
 		 * devices' clock, seconds; playback's play out a flash and run on while the show stands, for as long as it has
-		 * stood, seconds.
+		 * stood, seconds. The light of the screens is not in it yet: `LayHeadsAndScreens` measures it.
 		 */
 		FShowFrame FrameUnderHeads(const FShowState& State, double DeviceSeconds, double StoodSeconds) const;
 
 		/**
-		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave. The pictures' light is the
-		 * caller's to keep: several threads may lay frames at once, each with a `Measured` of its own.
+		 * Lays the held heads and pictures over a frame that `FrameUnderHeads` gave, and measures the light the screens
+		 * give then. That light is the caller's to keep: several threads may lay frames at once, each with a `Measured`
+		 * of its own.
 		 */
 		void LayHeadsAndScreens(FShowFrame& Frame, FMeasuredPicture& Measured) const;
 
