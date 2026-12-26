@@ -2,6 +2,7 @@
 
 #ifndef __cplusplus
 #include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StagePictureFrame.ush"
 #include "/Project/Perihelion/StageScreenGenerators.ush"
 #include "/Project/Perihelion/StageScreenTypes.ush"
 #endif
@@ -253,7 +254,7 @@ float3 StageBlended(float3 Beneath, float3 Colour, int Blend, float Level)
 FStagePicturePoint StageFacePoint(FStageFaceMap Map, float2 Within)
 {
 	FStagePicturePoint Point;
-	Point.Place = Map.Centre + Within.x * Map.Right + Within.y * Map.Up;
+	Point.Place = StageFramedPlace(Map, StageFacePlace(Map, Within));
 	Point.Within = Within;
 	Point.Footprint = Map.Footprint;
 	Point.Aspect = Map.Aspect;

@@ -96,9 +96,21 @@ namespace
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageFaceMap>, Faces)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint2>, Tiles)
 		SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, Stack)
-		SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float4>, NextStack)
 		SHADER_PARAMETER(int, Crossing)
 		SHADER_PARAMETER(float, Crossed)
+		SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, Atlas)
+		END_SHADER_PARAMETER_STRUCT()
+	};
+
+	/**
+	 * Holds the atlas to the panels' full white.
+	 */
+	class FScreenHoldCS final : public FScreenShader
+	{
+		DECLARE_GLOBAL_SHADER(FScreenHoldCS);
+		SHADER_USE_PARAMETER_STRUCT(FScreenHoldCS, FScreenShader);
+
+		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 		SHADER_PARAMETER(float, Held)
 		SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, Atlas)
 		END_SHADER_PARAMETER_STRUCT()
@@ -107,6 +119,7 @@ namespace
 
 IMPLEMENT_GLOBAL_SHADER(FScreenLayerCS, "/Project/Perihelion/ScreenLayer.usf", "Draw", SF_Compute);
 IMPLEMENT_GLOBAL_SHADER(FScreenComposeCS, "/Project/Perihelion/ScreenCompose.usf", "Compose", SF_Compute);
+IMPLEMENT_GLOBAL_SHADER(FScreenHoldCS, "/Project/Perihelion/ScreenHold.usf", "Hold", SF_Compute);
 
 namespace
 {
@@ -206,6 +219,11 @@ namespace
 				DrawUse(GraphBuilder, Family.GetFeatureLevel(), Use, *Atlas);
 			}
 
+			FScreenHoldCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenHoldCS::FParameters>();
+			Parameters->Held = Drawing.Held;
+			Parameters->Atlas = GraphBuilder.CreateUAV(Atlas);
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Hold to full white"), TShaderMapRef<FScreenHoldCS>(GetGlobalShaderMap(Family.GetFeatureLevel())), Parameters, FComputeShaderUtils::GetGroupCount(ScreenAtlas::Size, TileTexels));
+
 			FGenerateMips::ExecuteCompute(GraphBuilder, Family.GetFeatureLevel(), Atlas, TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp>::GetRHI());
 			GraphBuilder.UseExternalAccessMode(Atlas, ERHIAccess::SRVMask);
 		}
@@ -214,9 +232,9 @@ namespace
 		/**
 		 * Draws a use's picture and puts it into the atlas.
 		 */
-		void DrawUse(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenUseDrawing& Use, FRDGTexture& Atlas) const
+		static void DrawUse(FRDGBuilder& GraphBuilder, const ERHIFeatureLevel::Type Level, const FScreenUseDrawing& Use, FRDGTexture& Atlas)
 		{
-			if (Use.Faces.IsEmpty())
+			if (Use.Faces.IsEmpty() || Use.Crossed <= 0.0f)
 			{
 				return;
 			}
@@ -225,16 +243,13 @@ namespace
 			const FScreenPlaces Places{.Faces = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Faces"), Use.Faces)),
 				.Tiles = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("Perihelion.Screens.Tiles"), Tiles)),
 				.Groups = FIntVector(Tiles.Num(), 1, 1)};
-			FRDGTexture* const Stack = DrawStack(GraphBuilder, Level, Places, Use.Layers);
 
 			FScreenComposeCS::FParameters* const Parameters = GraphBuilder.AllocParameters<FScreenComposeCS::FParameters>();
 			Parameters->Faces = Places.Faces;
 			Parameters->Tiles = Places.Tiles;
-			Parameters->Stack = Stack;
-			Parameters->NextStack = Use.Crossed > 0.0f ? DrawStack(GraphBuilder, Level, Places, Use.NextLayers) : Stack;
+			Parameters->Stack = DrawStack(GraphBuilder, Level, Places, Use.Layers);
 			Parameters->Crossing = Use.Crossing;
 			Parameters->Crossed = Use.Crossed;
-			Parameters->Held = Drawing.Held;
 			Parameters->Atlas = GraphBuilder.CreateUAV(&Atlas);
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Compose %d faces", Use.Faces.Num()), TShaderMapRef<FScreenComposeCS>(GetGlobalShaderMap(Level)), Parameters, Places.Groups);
 		}

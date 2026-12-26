@@ -177,6 +177,26 @@ static const int StageCrossingWipe = 3;
 static const int StageCrossingIris = 4;
 
 /**
+ * What a face shows where it reaches past the picture's frame (`StagePictureFrame.ush`): the drawing, which runs on.
+ */
+static const int StageOutsideIsDrawn = 0;
+
+/**
+ * Black.
+ */
+static const int StageOutsideIsBlack = 1;
+
+/**
+ * The picture again.
+ */
+static const int StageOutsideRepeats = 2;
+
+/**
+ * The picture again, every second one mirrored.
+ */
+static const int StageOutsideMirrors = 3;
+
+/**
  * One effect of a layer.
  */
 struct FStageEffect
@@ -430,7 +450,7 @@ struct FStageFaceMap
 	float Phase;
 
 	/**
-	 * Which of the use's panels it is, from the left.
+	 * Which of the use's panels it is, in the order the use counts them.
 	 */
 	int Panel;
 
@@ -460,7 +480,7 @@ struct FStageFaceMap
 	int TexelsDown;
 
 	/**
-	 * Fills the struct to whole 16 bytes.
+	 * What the face shows past the picture's frame (`StageOutside…`).
 	 */
-	int Filler;
+	int Outside;
 };
