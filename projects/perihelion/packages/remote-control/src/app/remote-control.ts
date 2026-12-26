@@ -71,7 +71,7 @@ export { ScreenEffect } from '#src/shared/model/screen-effect.ts';
 
 export { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
 
-export { MOST_EFFECTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
+export { MOST_EFFECTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, MOST_PICTURES, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
 
 export { CycleBeats, CycleDegrees, FormCount, LayerName, LightPower, NoiseBend, NoiseOctaves, PictureScale, PictureStretch, PictureTurn, PictureUnits, RepeatCount, ScreenPresetName, SegmentCount, VariationSeed } from '#src/shared/model/screen-measures.ts';
 

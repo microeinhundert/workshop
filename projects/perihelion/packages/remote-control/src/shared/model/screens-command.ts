@@ -9,6 +9,7 @@ import { layersOf, overridesOf, usesOf } from '#src/shared/model/screen-lists.ts
 import { ScreenPresetName } from '#src/shared/model/screen-measures.ts';
 import { ScreenFit, ScreenFrame, ScreenSurfaces } from '#src/shared/model/screen-words.ts';
 import { Selection } from '#src/shared/model/selection.ts';
+import { picturesRefusal } from '#src/shared/model/stack-pictures.ts';
 
 /**
  * Which of a group's LED panels a use covers, and the place each has. A panel neither pans nor tilts, so the wings
@@ -87,14 +88,14 @@ export const LayersUse = Schema.Struct({
     description: 'The layers it shows, the lowest first, each under a name of its own. A use gives these or `Preset`, never both.',
   }),
 }).check(
+  Schema.makeFilter(({ layers }) => {
+    return repeatedNameRefusal('layers', layers);
+  }),
+  Schema.makeFilter(({ overrides }) => {
+    return repeatedNameRefusal('overrides', overrides);
+  }),
   Schema.makeFilter(({ layers, overrides }) => {
-    const refusal = repeatedNameRefusal('layers', layers);
-
-    if (refusal === true) {
-      return repeatedNameRefusal('overrides', overrides);
-    }
-
-    return refusal;
+    return picturesRefusal(layers, overrides);
   }),
 );
 

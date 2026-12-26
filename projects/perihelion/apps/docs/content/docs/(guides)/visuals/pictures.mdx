@@ -92,6 +92,17 @@ npm run unreal:remote -- set-screens --layer '{"name": "Stars", "generator": "st
 
 `Kind` decides which other fields an effect has: a `Twirl` takes an `Amount` in degrees, and a `Split` a `Size` in picture units. [The reference](/docs/reference/set-screens#values-of-effectskind) lists the twelve kinds. `Wet` is on all of them: 0 leaves the layer as it was, 1 shows the effect alone.
 
+### Stay within 24 pictures
+
+An `Echo` draws its layer as many times as its `Count`, and a `Split` three times. All the layers of a picture together may draw 24:
+
+| Layers                                               | Pictures drawn | The Stage  |
+| ---------------------------------------------------- | -------------- | ---------- |
+| One with an `Echo` of 6 and a `Split`, and one plain | 6 × 3 + 1 = 19 | shows it   |
+| One with an `Echo` of 8 and a `Split`, and one plain | 8 × 3 + 1 = 25 | refuses it |
+
+A phaser on `Count` counts by its highest step. An effect counts at a `Wet` of 0 too.
+
 ## Keep a picture under a name
 
 Store the layers as a screen preset:
@@ -247,6 +258,7 @@ The Show's own look comes back on every panel. Your presets stay until you remov
 - **403, `Preset is not read beside Layers`.** An entry shows a preset or layers of its own. Remove one of them.
 - **403, `shows nothing`.** The entry has neither. Give it a `Preset` or `Layers`.
 - **403, `is not read by the effect`.** The effect's `Kind` does not have the field the message names.
+- **403, `a stack draws 24 at most`.** The layers draw [too many pictures](#stay-within-24-pictures), with the `Overrides` of the entry counted. Lower the `Count` of an `Echo`, or remove a `Split`. Storing a preset is refused too where panels that show it override it past 24: change those panels first.
 - **The panels stay dark.** The brightness of all screens is still `WallLevel` of `SetShow`. [Set the brightness](/docs/visuals/screens#set-the-brightness) shows how to raise it.
 - **The picture is dimmer than you asked.** `bAreScreensHeldBack` in the [state](/docs/remote-control/state) is true while the Stage dims a picture that is brighter than the panels can show, or that [flashes too often](/docs/lights/flicker-limit).
 

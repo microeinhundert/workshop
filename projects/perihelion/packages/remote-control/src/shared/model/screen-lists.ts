@@ -27,6 +27,11 @@ export const MOST_EFFECTS = 4;
 export const MOST_OVERRIDES = 16;
 
 /**
+ * The most pictures the layers of a picture draw at a point, their echoes and splits counted.
+ */
+export const MOST_PICTURES = 24;
+
+/**
  * The layers of a picture, one at least.
  */
 export const layersOf = <Layer extends Schema.Top>(layer: Layer) => {

@@ -5,6 +5,7 @@ import { repeatedNameRefusal } from '#src/shared/model/repeated-name.ts';
 import { ScreenLayer } from '#src/shared/model/screen-layer.ts';
 import { layersOf } from '#src/shared/model/screen-lists.ts';
 import { ScreenPresetName } from '#src/shared/model/screen-measures.ts';
+import { picturesRefusal } from '#src/shared/model/stack-pictures.ts';
 
 /**
  * A picture for the screens under a name, which every use that names it shows.
@@ -19,6 +20,9 @@ export const ScreenPreset = Schema.Struct({
 }).check(
   Schema.makeFilter(({ layers }) => {
     return repeatedNameRefusal('layers', layers);
+  }),
+  Schema.makeFilter(({ layers }) => {
+    return picturesRefusal(layers);
   }),
 );
 

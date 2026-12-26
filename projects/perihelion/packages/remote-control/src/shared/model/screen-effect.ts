@@ -255,6 +255,11 @@ export const StrobeEffect = Schema.Struct({
 });
 
 /**
+ * How many pictures an echo lays over one another where it does not say.
+ */
+export const ECHOES = EchoCount.make(3);
+
+/**
  * Lays earlier pictures of a layer over it.
  */
 export const EchoEffect = Schema.Struct({
@@ -266,8 +271,8 @@ export const EchoEffect = Schema.Struct({
     .pipe(Schema.optionalKey),
   count: pictureCountsOf(EchoCount)
     .annotate({
-      default: EchoCount.make(3),
-      description: 'How many pictures lie over one another.',
+      default: ECHOES,
+      description: 'How many pictures lie over one another. Each counts towards the 24 the layers of a picture may draw.',
     })
     .pipe(Schema.optionalKey),
   kind: Schema.Literal('echo').annotate({

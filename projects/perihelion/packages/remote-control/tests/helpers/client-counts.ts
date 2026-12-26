@@ -4,7 +4,7 @@ import { FIXTURE_GROUP_SIZES, FixtureGroup } from '#src/shared/model/fixture-gro
 import { FIXTURE_COUNT } from '#src/shared/model/fixtures-command.ts';
 import { GAP_COLUMN_COUNT, LASER_COUNT } from '#src/shared/model/lasers-command.ts';
 import { PIXEL_LINE_COUNT, PIXEL_LINE_METRES } from '#src/shared/model/pixel-lines-command.ts';
-import { MOST_EFFECTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
+import { MOST_EFFECTS, MOST_LAYERS, MOST_OVERRIDES, MOST_PALETTE_COLOURS, MOST_PICTURES, PANEL_COUNT } from '#src/shared/model/screen-lists.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { STROBE_COLUMN_COUNT, STROBE_COUNT, STROBE_ROW_COUNT } from '#src/shared/model/strobes-command.ts';
 
@@ -18,7 +18,8 @@ interface Count {
 
 /**
  * The counts the client keeps of the stage's heads, Fixtures, projectors, gap columns, strobes, pixel lines and LED
- * panels, the most entries of the lists of the screens' content, and the version of the stage's API.
+ * panels, the most entries of the lists of the screens' content and the most pictures its layers draw, and the version
+ * of the stage's API.
  */
 export const COUNTS: readonly Count[] = [
   {
@@ -74,6 +75,10 @@ export const COUNTS: readonly Count[] = [
   {
     client: [MOST_OVERRIDES],
     name: 'ScreenLimits::MostOverrides',
+  },
+  {
+    client: [MOST_PICTURES],
+    name: 'ScreenLimits::MostPictures',
   },
   {
     client: [PANEL_COUNT],
