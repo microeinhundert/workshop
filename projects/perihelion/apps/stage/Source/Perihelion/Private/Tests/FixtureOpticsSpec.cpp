@@ -310,16 +310,16 @@ void FFixtureOpticsSpec::Define()
 			State.HeavyFrost = 1.0;
 			TSet<float> Fields;
 
-			for (double Zoom = 8.0; Zoom <= 30.0; Zoom += 0.1)
+			for (int32 Step = 0; Step <= 220; ++Step)
 			{
-				State.Zoom = Zoom;
+				State.Zoom = 8.0 + 0.1 * Step;
 				const FHeadImage Frosted = Image(State);
 				const double Reach = Frosted.IrisRadius + 2.5 * Frosted.FrostBlur;
-				TestTrue(FString::Printf(TEXT("At %.1f degrees, a field of %.3f for a light that reaches %.3f"), Zoom, Frosted.FieldRadius, Reach), Frosted.FieldRadius > Reach && Frosted.FieldRadius < 1.12 * Reach);
+				TestTrue(FString::Printf(TEXT("At %.1f degrees, a field of %.3f for a light that reaches %.3f"), State.Zoom, Frosted.FieldRadius, Reach), Frosted.FieldRadius > Reach && Frosted.FieldRadius < 1.12 * Reach);
 				Fields.Add(ImageVectors(Frosted)[0].R);
 			}
 
-			TestTrue(FString::Printf(TEXT("%d images over 220 zooms"), Fields.Num()), Fields.Num() < 10);
+			TestTrue(FString::Printf(TEXT("%d images over 221 zooms"), Fields.Num()), Fields.Num() < 10);
 		});
 
 		It(TEXT("blur the image by the lens's defocus, nothing at the focus"), [this]() {

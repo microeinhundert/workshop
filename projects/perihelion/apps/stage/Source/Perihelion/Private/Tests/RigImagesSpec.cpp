@@ -103,6 +103,7 @@ namespace
  */
 BEGIN_DEFINE_SPEC(FRigImagesSpec, "Perihelion.RigImages", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
+private:
 /**
  * The world the stage stands in while a test runs.
  */
