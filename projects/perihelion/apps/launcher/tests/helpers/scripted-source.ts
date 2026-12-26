@@ -1,0 +1,88 @@
+import { Array, Effect, Function, MutableRef, Option, Record, Schema, String } from 'effect';
+import { Headers, HttpClient, HttpClientResponse } from 'effect/http';
+
+import { StageRelease } from '#src/features/install/model/stage-release.ts';
+import { StageSource } from '#src/features/install/model/stage-source.ts';
+
+/**
+ * The address of the list of a source no network is asked for.
+ */
+export const LIST_ADDRESS = 'https://stage.invalid/list.json';
+
+/**
+ * The address of the archive beside it.
+ */
+export const ARCHIVE_ADDRESS = 'https://stage.invalid/stage.tar.gz';
+
+/**
+ * A release whose archive nobody checks.
+ */
+export const A_RELEASE = StageRelease.make({
+  apiVersion: 1,
+  archive: 'stage.tar.gz',
+  executable: StageRelease.fields.executable.make('Stage.app/Contents/MacOS/Stage'),
+  platform: StageRelease.fields.platform.make('darwin-arm64'),
+  sha256: String.repeat('0', 64),
+  size: 10,
+  unpackedSize: 20,
+  version: StageRelease.fields.version.make('1.0.0'),
+});
+
+/**
+ * The source at {@link LIST_ADDRESS}, whose public key no test of it reaches.
+ */
+export const A_SOURCE = Schema.decodeEffect(StageSource)({
+  list: LIST_ADDRESS,
+  publicKey: '',
+});
+
+/**
+ * What a scripted source answers, by address.
+ */
+export type SourceAnswers = {
+  readonly [Address in string]: () => Response;
+};
+
+/**
+ * A request as a scripted source got it.
+ */
+interface SourceRequest {
+  readonly address: string;
+  readonly encoding: Option.Option<string>;
+  readonly range: Option.Option<string>;
+}
+
+/**
+ * Runs an effect with a source that answers as scripted, and never where nothing is scripted for an address: what came
+ * of it, and each request as its address and the headers it was sent with.
+ */
+export const askedOf = Effect.fnUntraced(function* <Value, Failure, Requirements>(answers: SourceAnswers, use: Effect.Effect<Value, Failure, Requirements>) {
+  const asked = MutableRef.make<readonly SourceRequest[]>([]);
+
+  const httpClient = HttpClient.make((request, url) => {
+    MutableRef.update(
+      asked,
+      Array.append({
+        address: url.href,
+        encoding: Headers.get(request.headers, 'accept-encoding'),
+        range: Headers.get(request.headers, 'range'),
+      }),
+    );
+
+    return Option.match(Record.get(answers, url.href), {
+      onNone: Function.constant(Effect.never),
+      onSome: (answer) => {
+        return Effect.sync(() => {
+          return HttpClientResponse.fromWeb(request, answer());
+        });
+      },
+    });
+  });
+
+  const value = yield* Effect.provideService(use, HttpClient.HttpClient, httpClient);
+
+  return {
+    asked: MutableRef.get(asked),
+    value,
+  };
+});
