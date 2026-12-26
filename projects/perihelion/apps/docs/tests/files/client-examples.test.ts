@@ -74,7 +74,7 @@ const recordedAnswerTo = Effect.map(sessionQuotes, ({ api, firstState, readSecon
     if (request.route !== '/remote/object/property') {
       return {
         ReturnValue: {
-          bIsFlickerLimited: false,
+          FlashForecast: 'NoneHeldBack',
         },
       };
     }

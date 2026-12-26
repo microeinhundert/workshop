@@ -215,7 +215,7 @@ const READING_ORDER: readonly string[] = [
   'Effects',
   'bAreBafflesFlownIn',
   // The limit on flicker.
-  'bIsFlickerLimited',
+  'FlashForecast',
   'MostFlashesASecond',
   'MostFlashesInFiveSeconds',
   'FlashesHeldBack',

@@ -115,7 +115,7 @@ An entry of `SetFixtures` and `SetLasers` names heads or projectors, and its `Se
 - **The phases** are degrees behind the clock. Two are spread over the places with both ends included, but for a spread of whole passes, which leaves the last out, since it would run with the first: `[0, 360]` on ten places is 0, 36, … 324.
 - **The Swing** is a phaser whose steps are added: to the `Values` or the `Phaser` beside it, or, where the command gives neither, to what the channel had, and to playback where nothing was programmed. A command that sets the channel without a `Swing` ends the one it had. The sum is held within the channel's range, the one place where the desk clamps, since no command can be refused for what playback adds to it.
 - **The mechanics** come after: a phaser moves a head's targets, and the head follows at its own speeds.
-- **The limit on flicker** comes last and takes a phaser as it takes any flash: it plays what it allows and leaves out the rest, and the answer's `bIsFlickerLimited` says so. No phaser is refused for its speed.
+- **The limit on flicker** comes last and takes a phaser as it takes any flash: it plays what it allows and leaves out the rest, and the answer's `FlashForecast` says so. No phaser is refused for its speed.
 
 ### SetShow
 
@@ -173,7 +173,8 @@ A line's tubes are a metre long, 87 places from its end over the stage (`From` a
 A use puts one picture on some of the 39 LED panels: the main wall, its ten wings, the booth's front, the seven rails and the twenty flown battens, each batten one panel with two faces. The picture is a screen preset or a stack of one to four layers, and a layer is what a generator draws from its parameters.
 
 - **A use is whole.** Its fields are plain but for the layers' parameters, so one a use leaves out takes its default and not what the panels had. A panel no use covers keeps what it shows; where two uses of a command cover one panel, the later wins.
-- **One picture, one way.** A use gives a `Preset` or `Layers`. Both are refused (`Command.Uses[0].Preset is not read beside Layers: a use shows a preset or layers of its own.`), and so is neither (`Command.Uses[0] shows nothing: it gives a Preset or Layers.`), a key counting however little its value holds. So a use as `GetState` answers it, which always has both, is no command.
+- **One picture, one way.** A use gives a `Preset` or `Layers`. Both are refused (`Command.Uses[0].Preset is not read beside Layers: a use shows a preset or layers of its own.`), and so is neither, at the use (`Command.Uses[0] shows nothing: it gives a Preset or Layers.`). A preset without layers is refused at `Command.Presets[0]`.
+- **Empty is left out.** In `SetScreens` and `SetScreenPresets` an empty list, name or object counts as left out, and so does a number or a truth value equal to the one its field starts with. `GetState` writes every field of a use and of a preset, so what it answers is a command as it stands.
 - **Names.** Layers and overrides are told apart by their names, capitals aside, so two of one name in a list are refused. A layer has a `Name` and a `Generator`, or the whole command is refused.
 - **Defaults per generator.** What a layer leaves out is the generator's own (`ScreenDefaults.cpp`), and what a generator does not say is the layer's (`FScreenLayer`), so a name and a generator alone make a picture meant to be seen. An effect's come from its kind the same way.
 - **Channels without a spread.** A layer's numbers are [channels](#channels), but a picture has one value for all its panels: more than one of `Values` or of a phaser's `Phases` is refused. What differs from panel to panel is the phase, and the use's `PhaseAcross` spreads it over the places of its `Selection` as a phaser's phases are.
@@ -188,8 +189,9 @@ A use puts one picture on some of the 39 LED panels: the main wall, its ten wing
 
 One limit stands behind the desk (`Source/Perihelion/Private/Stage/FlickerLimit.h`, the design sheet's decision 15): at most 3 flashes in any second, 334 ms apart, and at most 5 in any 5 seconds, over the heads' shutters, the strobes, the pixel lines and the LED walls together. It takes a command as it is, plays what the limit allows, and says so:
 
-- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines`, `SetScreens`, `SetColorPresets` and `SetScreenPresets` answer with `ReturnValue` beside the `Command`: `bIsFlickerLimited` is true where the limit will leave out a flash in the five seconds from the command on, as the desk stands then. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
-- **In the state.** `MostFlashesASecond` and `MostFlashesInFiveSeconds` are the two numbers, and `FlashesHeldBack` counts the flashes left out since the stage started, those of one moment as one. `SetTransport` and `Release` answer nothing of it, since the count tells.
+- **In the answer.** `SetShow`, `SetFixtures`, `SetStrobes`, `SetPixelLines`, `SetScreens`, `SetColorPresets` and `SetScreenPresets` answer with `ReturnValue` beside the `Command`, whose `FlashForecast` speaks for the whole room in the five seconds from the command on, as the desk stands then: `NoneHeldBack`, or `SomeHeldBack` where the limit will leave out a flash. Which rate comes through whole hangs on all that flashes, so it is no range of a field.
+- **Still looking.** A picture the programmer holds on the panels that moves takes long to look ahead at, so while the show runs the answer says `Looking` and a task looks on beside the show (`FlashForecaster.h`). The state tells what it finds, and a push carries it to who subscribed. A newer command starts the look anew.
+- **In the state.** `FlashForecast` is the forecast since the last command that can change the room's light, `SetTransport`, `Release` and `SetFlashes` included, which answer nothing of it. `MostFlashesASecond` and `MostFlashesInFiveSeconds` are the two numbers, and `FlashesHeldBack` counts the flashes left out since the stage started, those of one moment as one.
 
 No field, route or console variable lifts it.
 
@@ -215,7 +217,7 @@ The limit makes flashes rarer; this softens them for a viewer sensitive to them,
 
 ## State push
 
-A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"MessageName": "stage.subscribe", "Parameters": {}}` and ends it with `stage.unsubscribe`. It then receives `{"Type": "StageStateChanged", "State": {…}}` once, and again whenever the state changed from the one it was pushed last, at most ten times a second, so no client gets the same state twice; `State` has exactly the fields `GetState` answers with. The two routes take nothing else and change nothing on the stage; the stage pushes nothing to a client that did not subscribe, and a closed connection ends its subscription.
+A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"MessageName": "stage.subscribe", "Parameters": {}}` and ends it with `stage.unsubscribe`. It then receives `{"Type": "StageStateChanged", "State": {…}}` once, and again whenever the state changed from the one it was pushed last, at most ten times a second, so no client gets the same state twice; `State` has exactly the fields `GetState` answers with, written the same way: an optional value in an object under its own name (`"Beats": {"Beats": 16}`), and `{}` where it is unset. The two routes take nothing else and change nothing on the stage; the stage pushes nothing to a client that did not subscribe, and a closed connection ends its subscription.
 
 ## The client
 

@@ -276,6 +276,10 @@ _Avoid_: Transition (a step's, in a **Phaser**), fade (one kind of it), cut (ano
 How often everything that can light a large part of the picture may flash, taken together: three times in any second and five in any five, held behind the **Desk** whatever asks for more.
 _Avoid_: Safety mode, epilepsy filter
 
+**Flash forecast**:
+What the **Desk** expects of the **Flicker limit** in the seconds ahead, for the light of the whole room as it is programmed now: every flash passes, some are held back, or it is still looking.
+_Avoid_: Flicker warning (the **Flash warning** is for the viewer), prediction
+
 **Flash warning**:
 What stands before the first **Show** of a session: it says that the lights flash and whom that can harm, offers **Softened flashes**, and holds the **Show** on its opening moment until the viewer answers.
 _Avoid_: Epilepsy warning, splash screen, disclaimer

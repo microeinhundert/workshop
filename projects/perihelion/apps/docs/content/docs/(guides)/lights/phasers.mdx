@@ -97,7 +97,7 @@ A head can only move so fast. Where a phaser asks for more, the head falls behin
 
 ## What goes wrong
 
-- **The answer says `bIsFlickerLimited`.** The phaser would flash more of the room, more often, than [the limit on flicker](/docs/lights/flicker-limit) allows. The Stage runs it and holds back the flashes past the limit.
+- **The answer says `SomeHeldBack`.** With the phaser, more of the room flashes, or more often, than [the limit on flicker](/docs/lights/flicker-limit) allows. The Stage runs it and holds back the flashes past the limit.
 - **The request answers 403 and names `Phaser`.** The channel has `Values` and a `Phaser`. Give it one of the two, or values with a `Swing`.
 - **The request answers 403 and names `Steps`.** A phaser has 2 to 16 steps.
 - **All heads change together.** They have no `Phases`, or the entry names one head.

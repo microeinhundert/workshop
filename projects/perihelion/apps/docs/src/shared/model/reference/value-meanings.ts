@@ -4,6 +4,7 @@ import {
   type CueFocus,
   FIXTURE_GROUP_SIZES,
   type FixtureGroup,
+  type FlashForecast,
   type LaserBank,
   type LaserCue,
   type LaserPattern,
@@ -155,6 +156,15 @@ const PIXEL_LINE_SOURCES = LookupTable.make<typeof PixelLineSource.Type, string>
 });
 
 /**
+ * What the stage expects of the limit on flicker.
+ */
+const FLASH_FORECASTS = LookupTable.make<FlashForecast, string>({
+  looking: 'The Stage does not know yet. The state tells what it finds.',
+  'none-held-back': 'Every flash plays.',
+  'some-held-back': 'Some flashes will be left out.',
+});
+
+/**
  * What a word means by a set of meanings, none for a word that is not of the set.
  */
 type MeaningOf = (word: string) => Option.Option<string>;
@@ -174,6 +184,7 @@ const MEANINGS: readonly MeaningOf[] = [
   LASER_BANKS.lookup,
   STROBE_MODES.lookup,
   PIXEL_LINE_SOURCES.lookup,
+  FLASH_FORECASTS.lookup,
   ...SCREEN_MEANINGS,
 ];
 
