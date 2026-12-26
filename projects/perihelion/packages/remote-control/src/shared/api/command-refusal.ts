@@ -1,4 +1,4 @@
-import { Array, Formatter, Predicate, SchemaIssue } from 'effect';
+import { Array, Formatter, pipe, Predicate, SchemaIssue } from 'effect';
 import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
 import { NO_SUCH_FIELD } from '#src/shared/model/forbidden-field.ts';
@@ -27,8 +27,16 @@ const textOf = ({ message, path = [] }: StandardSchemaV1.Issue) => {
 };
 
 /**
+ * The texts of some refusals, each once, a line or two for each.
+ */
+const textsOf = (issues: readonly StandardSchemaV1.Issue[]) => {
+  return pipe(issues, Array.map(textOf), Array.dedupe, Array.join('\n'));
+};
+
+/**
  * Why the client refuses a command. A choice between forms, such as a use's preset or its layers, is refused by each of
- * them: the form that was not meant refuses the other's field, which says nothing while any other refusal does.
+ * them: the form that was not meant refuses the other's field, which says nothing while any other refusal does, and
+ * what several forms refuse in the same words is said once.
  */
 export const refusalText = (issue: SchemaIssue.Issue) => {
   const { issues } = formatRefusals(issue);
@@ -38,8 +46,8 @@ export const refusalText = (issue: SchemaIssue.Issue) => {
   });
 
   if (Array.isReadonlyArrayEmpty(telling)) {
-    return Array.join(Array.map(issues, textOf), '\n');
+    return textsOf(issues);
   }
 
-  return Array.join(Array.map(telling, textOf), '\n');
+  return textsOf(telling);
 };

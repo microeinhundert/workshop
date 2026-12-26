@@ -314,7 +314,7 @@ export const SplitEffect = Schema.Struct({
  */
 export const ScreenEffect = Schema.Union([PixelateEffect, TwirlEffect, WarpEffect, GlitchEffect, ZoomPulseEffect, HueShiftEffect, ThresholdEffect, PosteriseEffect, InvertEffect, StrobeEffect, EchoEffect, SplitEffect], {
   mode: 'oneOf',
-});
+}).pipe(Schema.toTaggedUnion('kind'));
 
 /**
  * An effect on a layer of the screens.

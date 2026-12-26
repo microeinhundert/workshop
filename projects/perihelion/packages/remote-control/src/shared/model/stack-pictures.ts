@@ -1,6 +1,6 @@
 import { Array, Function, Number, Option, pipe, Predicate, String } from 'effect';
 
-import { type EchoEffect, ECHOES, type ScreenEffect } from '#src/shared/model/screen-effect.ts';
+import { type EchoEffect, ECHOES, ScreenEffect } from '#src/shared/model/screen-effect.ts';
 import type { ScreenLayer, ScreenOverride } from '#src/shared/model/screen-layer.ts';
 import { MOST_PICTURES } from '#src/shared/model/screen-lists.ts';
 
@@ -12,16 +12,12 @@ const SPLIT_PARTS = 3;
 /**
  * Whether an effect is an echo.
  */
-const isEcho = (effect: ScreenEffect): effect is typeof EchoEffect.Type => {
-  return effect.kind === 'echo';
-};
+const isEcho = ScreenEffect.isAnyOf(['echo']);
 
 /**
  * Whether an effect is a split.
  */
-const isSplit = ({ kind }: ScreenEffect) => {
-  return kind === 'split';
-};
+const isSplit = ScreenEffect.isAnyOf(['split']);
 
 /**
  * The most pictures an echo lays over one another: its value, or the highest step of its phaser.
@@ -35,7 +31,7 @@ const highestCount = ({ count = ECHOES }: typeof EchoEffect.Type): number => {
     return value;
   });
 
-  return Array.reduce<number, number>([...(count.values ?? []), ...steps], 0, Number.max);
+  return Number.ReducerMax.combineAll([...(count.values ?? []), ...steps]);
 };
 
 /**

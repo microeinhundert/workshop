@@ -61,6 +61,7 @@ const REFUSED: readonly {
 }[] = [
   { expected: 'Expected a value for generator', value: '{"name": "Rings"}' },
   { expected: 'Expected no such field for colour', value: '{"name": "Rings", "generator": "rings", "colour": "red"}' },
+  { expected: 'Expected no such field for palette 0 alpha', value: '{"name": "Rings", "generator": "rings", "palette": [{"red": 1, "green": 0, "blue": 0, "alpha": 1}]}' },
   { expected: 'Expected 0 to 1 for level', value: '{"name": "Rings", "generator": "rings", "level": 2}' },
   { expected: 'Expected no such field for effects 0 amount', value: '{"name": "Rings", "generator": "rings", "effects": [{"kind": "invert", "amount": 1}]}' },
 ];

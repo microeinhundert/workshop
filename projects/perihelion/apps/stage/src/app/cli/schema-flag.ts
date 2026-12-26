@@ -1,5 +1,6 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Match, Option, Predicate, Schema, type SchemaAST, SchemaIssue } from 'effect';
+import { NO_SUCH_FIELD } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Array, Effect, Function, Match, Option, pipe, Predicate, Schema, type SchemaAST, SchemaIssue } from 'effect';
 import { CliError, type Command, Flag, Primitive } from 'effect/cli';
 import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
@@ -10,11 +11,6 @@ const KIND_EXPECTED = LookupTable.make({
   integer: 'a whole number',
   number: 'a number',
 });
-
-/**
- * What a person reads of a field the value does not take.
- */
-const NO_SUCH_FIELD = 'Expected no such field';
 
 /**
  * What a person is asked for by an issue without parts: a field left out and one the value does not take as the help
@@ -71,14 +67,14 @@ const tellingRefusals = (issue: SchemaIssue.Issue) => {
 };
 
 /**
- * The sentences of the refusals of an issue, which the refusal's `InvalidValue` carries as `expected`. The command line
- * prints it after the flag and its text unchanged where it starts with `Expected `, and with `Expected: ` before it
- * otherwise: a check that states `expected` reads the first way, one that states only a `message`, such as a channel
- * with nothing in it, the second. The printed-line tests of `schema-flag.test.ts` and `schema-flag.sentence.test.ts`
- * pin each kind.
+ * The sentences of the refusals of an issue, each once also where several members of a union refuse the same, which the
+ * refusal's `InvalidValue` carries as `expected`. The command line prints it after the flag and its text unchanged
+ * where it starts with `Expected `, and with `Expected: ` before it otherwise: a check that states `expected` reads the
+ * first way, one that states only a `message`, such as a channel with nothing in it, the second. The printed-line tests
+ * of `schema-flag.test.ts` and `schema-flag.sentence.test.ts` pin each kind.
  */
 export const refusalOf = (issue: SchemaIssue.Issue) => {
-  return Array.join(Array.map(tellingRefusals(issue), sentenceOf), '; ');
+  return pipe(tellingRefusals(issue), Array.map(sentenceOf), Array.dedupe, Array.join('; '));
 };
 
 /**
