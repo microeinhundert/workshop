@@ -13,6 +13,11 @@ namespace Perihelion
 		constexpr int32 MostDashes = 64;
 
 		/**
+		 * The most characters of a gradient's name, which every element within the one that gives it holds too.
+		 */
+		constexpr int32 MostName = 256;
+
+		/**
 		 * The properties that say something of a drawing the panels show.
 		 */
 		constexpr const TCHAR* Taken[] = {TEXT("fill"), TEXT("fill-opacity"), TEXT("fill-rule"), TEXT("stroke"), TEXT("stroke-opacity"), TEXT("stroke-width"), TEXT("stroke-linecap"), TEXT("stroke-linejoin"), TEXT("stroke-miterlimit"), TEXT("stroke-dasharray"),
@@ -86,6 +91,48 @@ namespace Perihelion
 		}
 
 		/**
+		 * A property without the letters in front that make it one browser's own, by which others take it too.
+		 */
+		FStringView PlainOf(const FStringView Property)
+		{
+			for (const TCHAR* const Prefix : {TEXT("-webkit-"), TEXT("-moz-"), TEXT("-ms-"), TEXT("-o-")})
+			{
+				if (Property.StartsWith(Prefix))
+				{
+					return Property.Mid(FStringView(Prefix).Len());
+				}
+			}
+
+			return Property;
+		}
+
+		/**
+		 * What refuses a property, by its own name or as a part of another, such as `mask-image` of `mask`. Null for one
+		 * that is not refused so.
+		 */
+		const FRefused* RefusalOf(const FStringView Property)
+		{
+			const FRefused* Whole = nullptr;
+
+			for (const FRefused& Own : Refused)
+			{
+				const FStringView Name(Own.Property);
+
+				if (Property.Equals(Name))
+				{
+					return &Own;
+				}
+
+				if (Property.StartsWith(Name) && Property[Name.Len()] == TEXT('-'))
+				{
+					Whole = &Own;
+				}
+			}
+
+			return Whole;
+		}
+
+		/**
 		 * A property that takes one of its words.
 		 */
 		FString Unknown(const FSvgDeclaration& Declaration, const TCHAR* const Expected)
@@ -136,7 +183,7 @@ namespace Perihelion
 				Name = Name.Mid(1, Name.Len() - 2);
 			}
 
-			if (Name.Len() < 2 || Name[0] != TEXT('#'))
+			if (Name.Len() < 2 || Name.Len() > MostName || Name[0] != TEXT('#'))
 			{
 				return {};
 			}
@@ -349,17 +396,21 @@ namespace Perihelion
 		 */
 		TOptional<FString> WrongWith(const FString& Property, const FString& Value)
 		{
-			for (const FRefused& Own : Refused)
+			if (Holds(Idle, Property))
 			{
-				if (Property.Equals(Own.Property))
-				{
-					return Value.Equals(Own.Harmless) || Value.Equals(TEXT("auto")) ? TOptional<FString>() : FString(Own.Reason);
-				}
+				return {};
+			}
+
+			const FRefused* const Own = RefusalOf(PlainOf(Property));
+
+			if (Own)
+			{
+				return Value.Equals(Own->Harmless) || Value.Equals(TEXT("auto")) ? TOptional<FString>() : FString(Own->Reason);
 			}
 
 			const bool bIsOfAnEditor = FStringView(Property).StartsWith(TEXT('-'));
 
-			return bIsOfAnEditor || Holds(Idle, Property) ? TOptional<FString>() : FString(TEXT("its style has the property ")) + Property.Left(48) + TEXT(", which is not known here; remove it.");
+			return bIsOfAnEditor ? TOptional<FString>() : FString(TEXT("its style has the property ")) + Property.Left(48) + TEXT(", which is not known here; remove it.");
 		}
 	}
 

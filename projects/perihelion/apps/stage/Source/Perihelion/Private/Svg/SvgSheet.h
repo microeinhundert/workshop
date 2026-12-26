@@ -28,20 +28,36 @@ namespace Perihelion
 	struct FSvgRule
 	{
 		/**
-		 * What picks them: 0 an element's name, 1 its class, 2 its `id`. Of two rules for one element the higher
-		 * counts.
+		 * What picks them: 0 nothing, it is for every element, 1 an element's name, 2 its class, 3 its `id`. Of two
+		 * rules for one element the higher counts.
 		 */
 		int32 Rank = 0;
 
 		/**
-		 * That name, class or `id`; `*` for every element.
+		 * That name, class or `id`.
 		 */
 		FString Name;
 
 		/**
-		 * What they get.
+		 * What they get, by its place among the sheets' blocks.
 		 */
-		TArray<FSvgDeclaration> Declarations;
+		int32 Block = 0;
+	};
+
+	/**
+	 * What all style sheets of a drawing say.
+	 */
+	struct FSvgSheets
+	{
+		/**
+		 * The rules.
+		 */
+		TArray<FSvgRule> Rules;
+
+		/**
+		 * The declarations between the braces, each block of them once however many rules it is for.
+		 */
+		TArray<TArray<FSvgDeclaration>> Blocks;
 	};
 
 	namespace SvgSheet
@@ -52,14 +68,19 @@ namespace Perihelion
 		TValueOrError<TArray<FSvgDeclaration>, FString> DeclarationsOf(FStringView Text);
 
 		/**
-		 * The rules of a `style` element, or what is wrong with them: only those that pick elements by a name, a class
-		 * or an `id` alone are taken.
+		 * Adds the rules of a `style` element to those of the drawing. Gives what is wrong with them: only those that
+		 * pick elements by a name, a class or an `id` alone are taken, and only so many in a drawing.
 		 */
-		TValueOrError<TArray<FSvgRule>, FString> RulesOf(FStringView Text);
+		TOptional<FString> Add(FSvgSheets& Sheets, FStringView Text);
 
 		/**
-		 * Whether a rule is for an element.
+		 * The classes of an element.
 		 */
-		bool IsFor(const FSvgRule& Rule, const FSvgNode& Node);
+		TArray<FStringView> ClassesOf(const FSvgNode& Node);
+
+		/**
+		 * Whether a rule is for an element with its classes.
+		 */
+		bool IsFor(const FSvgRule& Rule, const FSvgNode& Node, TConstArrayView<FStringView> Classes);
 	}
 }

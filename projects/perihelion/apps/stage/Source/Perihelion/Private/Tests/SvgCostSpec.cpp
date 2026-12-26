@@ -12,27 +12,13 @@
 BEGIN_DEFINE_SPEC(FSvgCostSpec, "Perihelion.SvgCost", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
 
 /**
- * The drawing of some elements in a view box of 64 by 64.
+ * The drawing of some elements in a view box of 64 by 64, or why it is refused.
  */
-TOptional<Perihelion::FSvgDrawing> DrawingOf(const FString& Elements)
+static TValueOrError<Perihelion::FSvgDrawing, Perihelion::FSvgRefusal> DrawingOf(const FString& Elements)
 {
-	const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+	auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
 
-	if (Picture.HasError())
-	{
-		AddError(Picture.GetError().Message());
-
-		return {};
-	}
-
-	auto Drawing = Perihelion::SvgBuild::DrawingOf(Picture.GetValue());
-
-	if (Drawing.HasError())
-	{
-		return {};
-	}
-
-	return Drawing.StealValue();
+	return Picture.HasError() ? MakeError(Picture.StealError()) : Perihelion::SvgBuild::DrawingOf(Picture.GetValue());
 }
 
 /**
@@ -57,30 +43,67 @@ void FSvgCostSpec::Define()
 {
 	using namespace Perihelion;
 
-	It(TEXT("counts a plain shape for little and never more than a third of a stack"), [this]() {
-		const TOptional<FSvgDrawing> Plain = DrawingOf(TEXT("<rect x=\"8\" y=\"8\" width=\"40\" height=\"40\"/>"));
-		const TOptional<FSvgDrawing> Tangled = DrawingOf(Tangle(4));
+	It(TEXT("counts a plain shape for little"), [this]() {
+		const auto Plain = DrawingOf(TEXT("<rect x=\"8\" y=\"8\" width=\"40\" height=\"40\"/>"));
 
-		if (TestTrue(TEXT("both are taken"), Plain.IsSet() && Tangled.IsSet()))
+		if (TestTrue(TEXT("it is taken"), Plain.HasValue()))
 		{
-			TestEqual(TEXT("a square"), SvgCost::PicturesAt(Plain.GetValue(), 1.0, false, false), 2);
-			TestTrue(TEXT("the lines cost more"), SvgCost::PicturesAt(Tangled.GetValue(), 1.0, false, false) > 2);
-			TestTrue(TEXT("and no more than the most"), SvgCost::PicturesAt(Tangled.GetValue(), 1.0, false, false) <= FMath::RoundToInt32(SvgCost::MostPictures));
+			TestEqual(TEXT("a square"), SvgCost::PicturesAt(Plain.GetValue(), {}), 2);
+		}
+	});
+
+	It(TEXT("takes drawings up to a third of a stack and refuses the first beyond by what is wrong with it"), [this]() {
+		int32 Dearest = 0;
+
+		for (int32 Lines = 1; Lines <= 40; ++Lines)
+		{
+			const auto Drawing = DrawingOf(Tangle(Lines));
+
+			if (Drawing.HasError())
+			{
+				const FString Answer = Drawing.GetError().Message();
+				TestTrue(Answer, Answer.StartsWith(TEXT("line 1, <path>: too many edges or surfaces lie over each other here")));
+				TestEqual(FString::Printf(TEXT("pictures of the %d lines before"), Lines - 1), Dearest, FMath::RoundToInt32(SvgCost::MostPictures));
+
+				return;
+			}
+
+			Dearest = FMath::Max(Dearest, SvgCost::PicturesAt(Drawing.GetValue(), {}));
 		}
 
-		TestFalse(TEXT("lines a texel could not read in time are taken"), DrawingOf(Tangle(40)).IsSet());
+		AddError(FString::Printf(TEXT("40 lines through one place are taken, for %d pictures"), Dearest));
 	});
 
 	It(TEXT("counts what a small drawing, an outline and the glow add"), [this]() {
-		const TOptional<FSvgDrawing> Drawing = DrawingOf(TEXT("<circle cx=\"32\" cy=\"32\" r=\"20\"/>"));
+		const auto Drawing = DrawingOf(TEXT("<circle cx=\"32\" cy=\"32\" r=\"20\"/>"));
 
-		if (TestTrue(TEXT("it is taken"), Drawing.IsSet()))
+		if (TestTrue(TEXT("it is taken"), Drawing.HasValue()))
 		{
-			const int32 Usual = SvgCost::PicturesAt(Drawing.GetValue(), 1.0, false, false);
-			TestEqual(TEXT("larger, it costs as much"), SvgCost::PicturesAt(Drawing.GetValue(), 4.0, false, false), Usual);
-			TestTrue(TEXT("smaller, more"), SvgCost::PicturesAt(Drawing.GetValue(), 0.1, false, false) > Usual);
-			TestTrue(TEXT("outlined, more"), SvgCost::PicturesAt(Drawing.GetValue(), 1.0, true, false) > Usual);
-			TestTrue(TEXT("glowing, more"), SvgCost::PicturesAt(Drawing.GetValue(), 1.0, false, true) > Usual);
+			const int32 Usual = SvgCost::PicturesAt(Drawing.GetValue(), {});
+			TestEqual(TEXT("larger, it costs as much"), SvgCost::PicturesAt(Drawing.GetValue(), {.Scale = 4.0}), Usual);
+			TestTrue(TEXT("smaller, more"), SvgCost::PicturesAt(Drawing.GetValue(), {.Scale = 0.1}) > Usual);
+			TestTrue(TEXT("outlined, more"), SvgCost::PicturesAt(Drawing.GetValue(), {.bHasOutline = true}) > Usual);
+			TestTrue(TEXT("glowing, more"), SvgCost::PicturesAt(Drawing.GetValue(), {.bHasGlow = true}) > Usual);
+		}
+	});
+
+	It(TEXT("counts an effect that has a texel look at more of the drawing"), [this]() {
+		const auto Drawing = DrawingOf(Tangle(4));
+
+		if (TestTrue(TEXT("it is taken"), Drawing.HasValue()))
+		{
+			/**
+			 * The pictures it costs under an effect.
+			 */
+			const auto Under = [&Drawing](const FScreenEffect& Effect) {
+				return SvgCost::PicturesAt(Drawing.GetValue(), {.Effects = MakeArrayView(&Effect, 1)});
+			};
+			const int32 Usual = SvgCost::PicturesAt(Drawing.GetValue(), {});
+			TestTrue(TEXT("Pixelate, a few looks and not dozens"), Under({.Kind = EScreenEffect::Pixelate, .Size = 0.5}) > 2 * Usual && Under({.Kind = EScreenEffect::Pixelate, .Size = 0.5}) <= 4 * Usual);
+			TestTrue(TEXT("Warp"), Under({.Kind = EScreenEffect::Warp, .Amount = 1.0, .Size = 0.1}) > 2 * Usual);
+			TestTrue(TEXT("Twirl"), Under({.Kind = EScreenEffect::Twirl, .Amount = 720.0}) > 2 * Usual);
+			TestEqual(TEXT("one that does not show"), Under({.Kind = EScreenEffect::Pixelate, .Wet = 0.0, .Size = 0.5}), Usual);
+			TestEqual(TEXT("one that changes the colour alone"), Under({.Kind = EScreenEffect::Invert}), Usual);
 		}
 	});
 }

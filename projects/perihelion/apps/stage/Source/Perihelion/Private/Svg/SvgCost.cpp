@@ -42,14 +42,14 @@ namespace Perihelion::SvgCost
 		return FMath::FloorToInt32((MostPictures * PictureSteps - PointSteps) / FMath::Square(SamplesAt(Near, 1.0)));
 	}
 
-	int32 PicturesAt(const FSvgDrawing& Drawing, const double Scale, const bool bHasOutline, const bool bHasGlow)
+	int32 PicturesAt(const FSvgDrawing& Drawing, const FUse& Use)
 	{
 		const FSvgCost& Cost = Drawing.Cost;
-		const double Sample = Cost.StepsInCell + (bHasOutline ? OutlineSteps * Cost.EdgesInReach : 0.0);
+		const double Sample = Cost.StepsInCell + (Use.bHasOutline ? OutlineSteps * Cost.EdgesInReach : 0.0);
 
 		// The light is laid on each part in turn, which takes as long again as a look at the parts does.
-		const double Glow = bHasGlow ? FieldSteps + LightSteps * Cost.SegmentsInReach + Sample : 0.0;
+		const double Glow = Use.bHasGlow ? FieldSteps + LightSteps * Cost.SegmentsInReach + Sample : 0.0;
 
-		return FMath::CeilToInt32((PointSteps + FMath::Square(SamplesAt(Drawing.Whole.Near, Scale)) * Sample + Glow) / PictureSteps);
+		return FMath::CeilToInt32((PointSteps + FMath::Square(SamplesAt(Drawing.Whole.Near, Use.Scale)) * Sample + Glow) / PictureSteps);
 	}
 }

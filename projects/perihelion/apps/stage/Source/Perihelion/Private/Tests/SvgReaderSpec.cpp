@@ -2,6 +2,7 @@
 
 #include "Svg/SvgBuild.h"
 #include "Svg/SvgLimits.h"
+#include "Svg/SvgLine.h"
 #include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -107,6 +108,60 @@ void FSvgReaderSpec::Define()
 		TestRefused(TEXT("<svg viewBox=\"0 0 1000 10\"/>"), TEXT("line 1, <svg>: its viewBox is more than 32 times as long one way as the other"));
 	});
 
+	It(TEXT("bounds what style sheets ask for over the whole drawing"), [this]() {
+		const FString Shape = TEXT("<rect width=\"1\" height=\"1\"/>");
+		const FString Many = Repeated(TEXT("-:;"), 64);
+		const FString Rules = FString::Printf(TEXT("<style>%s</style>"), *Repeated(TEXT("g{fill:red}"), 200));
+		TestTaken(Around(Rules + Shape));
+		TestRefused(Around(Rules + Rules + Shape), TEXT("line 1, <style>: the drawing has more than 256 rules"));
+		TestRefused(Around(FString::Printf(TEXT("<style>*%s{%s}</style>"), *Repeated(TEXT(",*"), 255), *Many) + Repeated(TEXT("<g/>"), 400) + Shape), TEXT("line 1, <g>: the drawing's styles take too long to work out"));
+		TestTaken(Around(TEXT("<style>.a{fill:red;stroke:none;opacity:1;fill-rule:evenodd;stroke-width:2}</style>") + Repeated(TEXT("<g class=\"a\"/>"), 500) + Shape));
+	});
+
+	It(TEXT("works out the colours of a gradient once, however many shapes it paints"), [this]() {
+		FString Shapes;
+
+		for (int32 Index = 0; Index < 200; ++Index)
+		{
+			Shapes += FString::Printf(TEXT("<rect x=\"%g\" y=\"%g\" width=\".1\" height=\".1\" fill=\"url(#g)\"/>"), 0.6 * (Index % 16), 0.6 * (Index / 16));
+		}
+
+		TestTaken(Around(FString::Printf(TEXT("<style>stop%s{%s}</style><linearGradient id=\"g\">%s</linearGradient>"), *Repeated(TEXT(",stop"), 15), *Repeated(TEXT("-:;"), 64), *Repeated(TEXT("<stop/>"), 16)) + Shapes));
+	});
+
+	It(TEXT("stops cutting curves at the first step too many"), [this]() {
+		const FString Curves = Repeated(TEXT("c3 9 6-9 0 0"), 2000);
+		TestRefused(Around(FString::Printf(TEXT("<path id=\"p\" fill=\"none\" stroke=\"red\" stroke-width=\"900\" d=\"M1 1%s\"/>"), *Curves)), TEXT("line 1, <path> \"p\": the drawing has too many curves and points up to here"));
+		FSvgContour Contour{.Start = FVector2D(0.0, 0.0)};
+		Contour.Curves.Init({.First = FVector2D(0.0, 1.0), .Second = FVector2D(1.0, 1.0), .End = FVector2D(1.0, 0.0), .bIsStraight = false}, 2000);
+		FSvgLineBudget Left;
+		TestFalse(TEXT("a path of 2,000 curves is cut whole"), LineOf(Contour, FSvgMatrix(), {.Tolerance = 1e-9, .MostTurn = 1.0}, Left).IsSet());
+		TestEqual(TEXT("points past the limit"), Left.Points, -1);
+	});
+
+	It(TEXT("stops holding edges against each other where a path lies on itself again and again"), [this]() {
+		TestRefused(Around(FString::Printf(TEXT("<path id=\"p\" d=\"M1 1%s\"/>"), *Repeated(TEXT("H9H1"), 8000))), TEXT("line 1, <path> \"p\": its paths have too many points or cross each other too often"));
+	});
+
+	It(TEXT("refuses by name what it would show otherwise than a browser"), [this]() {
+		const FString Shape = TEXT("<rect width=\"9\" height=\"9\"/>");
+		TestRefused(Around(TEXT("<style media=\"print\">rect{fill:red}</style>") + Shape), TEXT("line 1, <style>: it is for the media \"print\""));
+		TestRefused(Around(TEXT("<style type=\"text/less\">rect{fill:red}</style>") + Shape), TEXT("line 1, <style>: its type is \"text/less\""));
+
+		for (const TCHAR* const Attributes : {TEXT("media=\"all\""), TEXT("media=\"\""), TEXT("media=\"Screen\" type=\"text/css\"")})
+		{
+			TestTaken(Around(FString::Printf(TEXT("<style %s>rect{fill:red}</style>"), Attributes) + Shape));
+		}
+
+		TestRefused(TEXT("<svg viewBox=\"0 0 9 9\" width=\"20\" height=\"10px\" preserveAspectRatio=\"none\">") + Shape + TEXT("</svg>"), TEXT("line 1, <svg>: its preserveAspectRatio"));
+		TestTaken(TEXT("<svg viewBox=\"0 0 9 9\" width=\"20\" height=\"20\" preserveAspectRatio=\"none\">") + Shape + TEXT("</svg>"));
+		TestTaken(TEXT("<svg viewBox=\"0 0 9 9\" width=\"20\" height=\"10\" preserveAspectRatio=\"xMidYMid meet\">") + Shape + TEXT("</svg>"));
+		TestTaken(TEXT("<svg viewBox=\"0 0 9 9\" width=\"100%\" height=\"10\" preserveAspectRatio=\"none\">") + Shape + TEXT("</svg>"));
+		TestRefused(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-mask:url(#a)\"/>")), TEXT("line 1, <rect>: mask is not taken"));
+		TestRefused(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-clip-path:circle(1px)\"/>")), TEXT("line 1, <rect>: clip-path is not taken"));
+		TestTaken(Around(TEXT("<rect width=\"9\" height=\"9\" style=\"-webkit-mask:none;-inkscape-stroke:none\"/>")));
+	});
+
 	It(TEXT("takes a line wider than the view box, not one without end, and stops at the first cell too many of its dashes lie over"), [this]() {
 		TestTaken(Around(TEXT("<path d=\"M1 1H9\" stroke=\"red\" stroke-width=\"1000\"/>")));
 		TestRefused(Around(TEXT("<path d=\"M1 1H9\" stroke=\"red\" stroke-width=\"1e12\"/>")), TEXT("line 1, <path>: its line is far wider than the view box"));
@@ -170,6 +225,7 @@ void FSvgReaderSpec::Define()
 		TestEqual(TEXT("a rule over an attribute"), ColorOf(TEXT("<style>.a{fill:red}</style><rect class=\"a\" width=\"1\" height=\"1\" fill=\"blue\"/>")), ColorOf(Red));
 		TestEqual(TEXT("a style over a rule"), ColorOf(TEXT("<style>#a{fill:blue}</style><rect id=\"a\" width=\"1\" height=\"1\" style=\"fill:red\"/>")), ColorOf(Red));
 		TestEqual(TEXT("an id over a class"), ColorOf(TEXT("<style>#a{fill:red}.b{fill:blue}</style><rect id=\"a\" class=\"b\" width=\"1\" height=\"1\"/>")), ColorOf(Red));
+		TestEqual(TEXT("a name over every element"), ColorOf(TEXT("<style>rect{fill:red}*{fill:blue}</style><rect width=\"1\" height=\"1\"/>")), ColorOf(Red));
 		TestEqual(TEXT("from the group"), ColorOf(TEXT("<g fill=\"red\"><rect width=\"1\" height=\"1\"/></g>")), ColorOf(Red));
 	});
 }

@@ -174,9 +174,14 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * The paths of a shape as straight steps. Unset where a point lies too far out.
+		 * What is wrong with a drawing that has more segments than one may, at the shape that brings it past them.
 		 */
-		TOptional<TArray<FSvgLine>> LinesOf(const FSvgShape& Shape, const double Tolerance)
+		constexpr const TCHAR* TooManyPoints = TEXT("the drawing has too many curves and points up to here; simplify its paths.");
+
+		/**
+		 * The paths of a shape as straight steps. Unset where a point lies too far out, or they take more than is left.
+		 */
+		TOptional<TArray<FSvgLine>> LinesOf(const FSvgShape& Shape, const double Tolerance, FSvgLineBudget& Left)
 		{
 			// The edge of a wide line leaves its curve by its own turn, not the middle's alone.
 			const double Wide = Shape.Stroke.Kind == ESvgPaint::None ? 0.0 : 0.5 * Shape.Pen.Width * Shape.Matrix.Most();
@@ -191,7 +196,14 @@ namespace Perihelion::SvgBuild
 					continue;
 				}
 
-				Lines.Add(LineOf(Contour, Shape.Matrix, {.Tolerance = Tolerance, .MostTurn = MostTurn}));
+				TOptional<FSvgLine> Line = LineOf(Contour, Shape.Matrix, {.Tolerance = Tolerance, .MostTurn = MostTurn}, Left);
+
+				if (!Line.IsSet())
+				{
+					return {};
+				}
+
+				Lines.Add(MoveTemp(Line.GetValue()));
 
 				for (const FSvgLinePoint& Point : Lines.Last().Points)
 				{
@@ -211,9 +223,10 @@ namespace Perihelion::SvgBuild
 		}
 
 		/**
-		 * Adds a shape's surface and its line to the parts. Gives why not, where they are too much.
+		 * Adds a shape's surface and its line to the parts, its paths out of what is left to the drawing's. Gives why
+		 * not, where they are too much.
 		 */
-		TOptional<FSvgRefusal> Add(FParts& Parts, const FSvgPicture& Picture, const int32 Index, const double Tolerance)
+		TOptional<FSvgRefusal> Add(FParts& Parts, const FSvgPicture& Picture, const int32 Index, const double Tolerance, FSvgLineBudget& Left)
 		{
 			const FSvgShape& Shape = Picture.Shapes[Index];
 
@@ -227,11 +240,11 @@ namespace Perihelion::SvgBuild
 				return Refused(Shape, TEXT("its line is far wider than the view box; give it a smaller stroke-width."));
 			}
 
-			const TOptional<TArray<FSvgLine>> Lines = LinesOf(Shape, Tolerance);
+			const TOptional<TArray<FSvgLine>> Lines = LinesOf(Shape, Tolerance, Left);
 
 			if (!Lines.IsSet())
 			{
-				return Refused(Shape, TEXT("a point of it lies far outside the view box; cut it off near the view box."));
+				return Refused(Shape, Left.IsSpent() ? TooManyPoints : TEXT("a point of it lies far outside the view box; cut it off near the view box."));
 			}
 
 			FSvgPart Fill;
@@ -244,7 +257,7 @@ namespace Perihelion::SvgBuild
 
 			if (Paint(Fill.Part, Shape.Fill, Shape, Lines.GetValue(), Parts.Stops))
 			{
-				TOptional<TArray<FSvgPiece>> Pieces = SvgFill::PiecesOf(Lines.GetValue(), Shape.Matrix, Shape.bIsEvenOdd, SvgLimits::Segments);
+				TOptional<TArray<FSvgPiece>> Pieces = SvgFill::PiecesOf(Lines.GetValue(), Shape.Matrix, Shape.bIsEvenOdd, SvgLimits::Segments, Left);
 
 				if (!Pieces.IsSet())
 				{
@@ -387,12 +400,13 @@ namespace Perihelion::SvgBuild
 		TOptional<FSvgRefusal> Make(FSvgDrawing& Drawing, const FSvgPicture& Picture, const double Tolerance)
 		{
 			FParts Parts;
+			FSvgLineBudget Left;
 			int32 Pieces = 0;
 
 			for (int32 Index = 0; Index < Picture.Shapes.Num(); ++Index)
 			{
 				const int32 Before = Parts.Parts.Num();
-				TOptional<FSvgRefusal> Refusal = Add(Parts, Picture, Index, Tolerance);
+				TOptional<FSvgRefusal> Refusal = Add(Parts, Picture, Index, Tolerance, Left);
 
 				if (Refusal.IsSet())
 				{
@@ -406,7 +420,7 @@ namespace Perihelion::SvgBuild
 
 				if (Pieces > SvgLimits::Segments)
 				{
-					return Refused(Picture.Shapes[Index], TEXT("the drawing has too many curves and points up to here; simplify its paths."));
+					return Refused(Picture.Shapes[Index], TooManyPoints);
 				}
 			}
 

@@ -8,7 +8,7 @@ namespace Perihelion::SvgSheet
 	namespace
 	{
 		/**
-		 * The most rules a drawing's sheets hold, which each element is held against.
+		 * The most rules all sheets of a drawing hold, which each element is held against.
 		 */
 		constexpr int32 MostRules = 256;
 
@@ -109,18 +109,18 @@ namespace Perihelion::SvgSheet
 
 			if (Selector.Equals(TEXT("*")))
 			{
-				Rule.Name = TEXT("*");
-
 				return Rule;
 			}
 
+			Rule.Rank = 1;
+
 			if (Scanner.Skip(TEXT('.')))
 			{
-				Rule.Rank = 1;
+				Rule.Rank = 2;
 			}
 			else if (Scanner.Skip(TEXT('#')))
 			{
-				Rule.Rank = 2;
+				Rule.Rank = 3;
 			}
 
 			Rule.Name = FString(Scanner.Word());
@@ -136,16 +136,15 @@ namespace Perihelion::SvgSheet
 		return Plain.IsSet() ? PlainDeclarationsOf(Plain.GetValue()) : MakeError(FString(TEXT("a comment in its style has no end.")));
 	}
 
-	TValueOrError<TArray<FSvgRule>, FString> RulesOf(const FStringView Text)
+	TOptional<FString> Add(FSvgSheets& Sheets, const FStringView Text)
 	{
 		const TOptional<FString> Plain = PlainOf(Text);
 
 		if (!Plain.IsSet())
 		{
-			return MakeError(FString(TEXT("a comment in it has no end.")));
+			return FString(TEXT("a comment in it has no end."));
 		}
 
-		TArray<FSvgRule> Rules;
 		FSvgScanner Scanner(Plain.GetValue());
 		Scanner.SkipSpace();
 
@@ -153,26 +152,26 @@ namespace Perihelion::SvgSheet
 		{
 			if (Scanner.Peek() == TEXT('@'))
 			{
-				return MakeError(FString(TEXT("rules that begin with @ (@import, @font-face, @media, @keyframes) are not taken; put the colours into the shapes and move the drawing with the layer.")));
+				return FString(TEXT("rules that begin with @ (@import, @font-face, @media, @keyframes) are not taken; put the colours into the shapes and move the drawing with the layer."));
 			}
 
 			FSvgScanner Selectors(Scanner.Until(TEXT('{')));
 
 			if (!Scanner.Skip(TEXT('{')))
 			{
-				return MakeError(FString(TEXT("a rule in it has no {.")));
+				return FString(TEXT("a rule in it has no {."));
 			}
 
 			TValueOrError<TArray<FSvgDeclaration>, FString> Declarations = PlainDeclarationsOf(Scanner.Until(TEXT('}')));
 
 			if (!Scanner.Skip(TEXT('}')))
 			{
-				return MakeError(FString(TEXT("a rule in it has no }.")));
+				return FString(TEXT("a rule in it has no }."));
 			}
 
 			if (Declarations.HasError())
 			{
-				return MakeError(Declarations.StealError());
+				return Declarations.StealError();
 			}
 
 			while (!Selectors.IsAtEnd())
@@ -182,61 +181,72 @@ namespace Perihelion::SvgSheet
 
 				if (!Rule.IsSet())
 				{
-					return MakeError(FString(TEXT("a rule in it picks its elements by more than one name, class or id; give the shapes a class each.")));
+					return FString(TEXT("a rule in it picks its elements by more than one name, class or id; give the shapes a class each."));
 				}
 
-				if (Rules.Num() >= MostRules)
+				if (Sheets.Rules.Num() >= MostRules)
 				{
-					return MakeError(FString(TEXT("it has more than 256 rules; share them between the shapes that look alike.")));
+					return FString(TEXT("the drawing has more than 256 rules; share them between the shapes that look alike."));
 				}
 
-				Rule.GetValue().Declarations = Declarations.GetValue();
-				Rules.Add(MoveTemp(Rule.GetValue()));
+				Rule.GetValue().Block = Sheets.Blocks.Num();
+				Sheets.Rules.Add(MoveTemp(Rule.GetValue()));
 			}
 
+			Sheets.Blocks.Add(Declarations.StealValue());
 			Scanner.SkipSpace();
 		}
 
-		return MakeValue(MoveTemp(Rules));
+		return {};
 	}
 
-	bool IsFor(const FSvgRule& Rule, const FSvgNode& Node)
+	TArray<FStringView> ClassesOf(const FSvgNode& Node)
 	{
-		if (Rule.Rank == 0)
+		TArray<FStringView> Classes;
+		const FString* const Own = Node.Find(TEXT("class"));
+		const FStringView Text = Own ? FStringView(*Own) : FStringView();
+		int32 First = 0;
+
+		for (int32 Next = 0; Next <= Text.Len(); ++Next)
 		{
-			return Rule.Name.Equals(TEXT("*")) || Rule.Name.Equals(Node.Name);
-		}
+			const bool bIsBetween = Next == Text.Len() || Text[Next] == TEXT(' ') || Text[Next] == TEXT('\t') || Text[Next] == TEXT('\n') || Text[Next] == TEXT('\r');
 
-		const FString* const Own = Node.Find(Rule.Rank == 1 ? TEXT("class") : TEXT("id"));
-
-		if (!Own)
-		{
-			return false;
-		}
-
-		if (Rule.Rank == 2)
-		{
-			return Rule.Name.Equals(*Own);
-		}
-
-		FSvgScanner Classes(*Own);
-		Classes.SkipSpace();
-
-		while (!Classes.IsAtEnd())
-		{
-			const FStringView Class = Classes.Word();
-
-			if (Class.IsEmpty())
+			if (!bIsBetween)
 			{
-				// No rule names a class with such a character.
-				Classes.Skip(Classes.Peek());
+				continue;
 			}
-			else if (Class.Equals(Rule.Name))
+
+			if (Next > First)
+			{
+				Classes.Add(Text.Mid(First, Next - First));
+			}
+
+			First = Next + 1;
+		}
+
+		return Classes;
+	}
+
+	bool IsFor(const FSvgRule& Rule, const FSvgNode& Node, const TConstArrayView<FStringView> Classes)
+	{
+		if (Rule.Rank < 2)
+		{
+			return Rule.Rank == 0 || Rule.Name.Equals(Node.Name);
+		}
+
+		if (Rule.Rank == 3)
+		{
+			const FString* const Id = Node.Find(TEXT("id"));
+
+			return Id && Rule.Name.Equals(*Id);
+		}
+
+		for (const FStringView Class : Classes)
+		{
+			if (Class.Equals(Rule.Name))
 			{
 				return true;
 			}
-
-			Classes.SkipSpace();
 		}
 
 		return false;

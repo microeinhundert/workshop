@@ -187,9 +187,10 @@ namespace Perihelion::SvgFill
 		}
 
 		/**
-		 * Cuts every edge where it meets another. False where more than `Most` pieces come of it.
+		 * Cuts every edge where it meets another. False where more than `Most` pieces come of it, or more pairs have to
+		 * be looked at than are left.
 		 */
-		bool CrossAll(TArray<FEdge>& Edges, const int32 Most)
+		bool CrossAll(TArray<FEdge>& Edges, const int32 Most, FSvgLineBudget& Left)
 		{
 			Edges.Sort([](const FEdge& First, const FEdge& Second) {
 				return FMath::Min(First.From.X, First.To.X) < FMath::Min(Second.From.X, Second.To.X);
@@ -207,6 +208,12 @@ namespace Perihelion::SvgFill
 				for (int32 Later = Index + 1; Later < Edges.Num() && FMath::Min(Edges[Later].From.X, Edges[Later].To.X) <= Right; ++Later)
 				{
 					FEdge& Other = Edges[Later];
+					--Left.Pairs;
+
+					if (Left.IsSpent())
+					{
+						return false;
+					}
 
 					if (FMath::Min(Other.From.Y, Other.To.Y) > High || FMath::Max(Other.From.Y, Other.To.Y) < Low)
 					{
@@ -287,23 +294,118 @@ namespace Perihelion::SvgFill
 		}
 
 		/**
-		 * On which side of a piece the surface lies, as `FStageDrawingSegment::Side` has it. Of pieces that lie on each
-		 * other the first answers for all.
+		 * Pieces by where they lie along an axis, so that a ray across it is held only against those it may meet.
 		 */
-		int32 SideOf(const TArray<FEdge>& Pieces, const int32 Index, const bool bIsEvenOdd)
+		class FSlabs
+		{
+		public:
+			/**
+			 * The slabs along the axis that rays which run up, or to the right, stand on.
+			 */
+			FSlabs(const TArray<FEdge>& Pieces, const bool bItsRaysAreUp) : bAreRaysUp(bItsRaysAreUp)
+			{
+				double High = -UE_DOUBLE_BIG_NUMBER;
+
+				for (const FEdge& Piece : Pieces)
+				{
+					Low = FMath::Min(Low, FMath::Min(AlongOf(Piece.From), AlongOf(Piece.To)));
+					High = FMath::Max(High, FMath::Max(AlongOf(Piece.From), AlongOf(Piece.To)));
+				}
+
+				Slabs.SetNum(FMath::Clamp(Pieces.Num() / 8, 1, MostSlabs));
+				Size = FMath::Max((High - Low) / Slabs.Num(), 1e-9);
+
+				for (int32 Index = 0; Index < Pieces.Num(); ++Index)
+				{
+					const double From = AlongOf(Pieces[Index].From);
+					const double To = AlongOf(Pieces[Index].To);
+
+					for (int32 Slab = SlabAt(FMath::Min(From, To)); Slab <= SlabAt(FMath::Max(From, To)); ++Slab)
+					{
+						Slabs[Slab].Add(Index);
+					}
+				}
+			}
+
+			/**
+			 * The pieces a ray may meet that stands at a point, by their places, the first of them first.
+			 */
+			const TArray<int32>& At(const FVector2D& Point) const
+			{
+				return Slabs[SlabAt(AlongOf(Point))];
+			}
+
+		private:
+			/**
+			 * The most slabs.
+			 */
+			static constexpr int32 MostSlabs = 64;
+
+			/**
+			 * Where a point lies along the axis.
+			 */
+			double AlongOf(const FVector2D& Point) const
+			{
+				return bAreRaysUp ? Point.X : Point.Y;
+			}
+
+			/**
+			 * The slab a place along the axis lies in.
+			 */
+			int32 SlabAt(const double Along) const
+			{
+				return FMath::Clamp(FMath::FloorToInt32((Along - Low) / Size), 0, Slabs.Num() - 1);
+			}
+
+			/**
+			 * Whether the rays run up.
+			 */
+			bool bAreRaysUp;
+
+			/**
+			 * Where the first slab begins.
+			 */
+			double Low = UE_DOUBLE_BIG_NUMBER;
+
+			/**
+			 * How wide each is.
+			 */
+			double Size = 1.0;
+
+			/**
+			 * The pieces that reach into each.
+			 */
+			TArray<TArray<int32>> Slabs;
+		};
+
+		/**
+		 * Whether the ray from a piece, by which its sides are told, runs up: it does from one that runs across, and to
+		 * the right from one that runs up.
+		 */
+		bool IsRayUp(const FEdge& Piece)
+		{
+			const FVector2D Way = Piece.To - Piece.From;
+
+			return FMath::Abs(Way.X) >= FMath::Abs(Way.Y);
+		}
+
+		/**
+		 * On which side of a piece the surface lies, as `FStageDrawingSegment::Side` has it, by the pieces its ray may
+		 * meet. Of pieces that lie on each other the first answers for all.
+		 */
+		int32 SideOf(const TArray<FEdge>& Pieces, const int32 Index, const TConstArrayView<int32> Met, const bool bIsEvenOdd)
 		{
 			const FEdge& Piece = Pieces[Index];
 			const FVector2D Middle = 0.5 * (Piece.From + Piece.To);
 			const FVector2D Way = Piece.To - Piece.From;
 			const double Near = 2.0 * CloseAt(Piece.From, Piece.To);
-			// The ray leaves up from a piece that runs across and to the right from one that runs up.
-			const bool bIsRayUp = FMath::Abs(Way.X) >= FMath::Abs(Way.Y);
+			const bool bIsRayUp = IsRayUp(Piece);
 			const double Fixed = bIsRayUp ? Middle.X : Middle.Y;
 			const double Start = bIsRayUp ? Middle.Y : Middle.X;
 			int32 Beyond = 0;
 			int32 Bundle = 0;
 
-			for (int32 Other = 0; Other < Pieces.Num(); ++Other)
+			for (const int32 Other : Met)
 			{
 				const FEdge& Edge = Pieces[Other];
 				const TOptional<double> Meeting = MeetingOf(Edge, bIsRayUp, Fixed);
@@ -346,22 +448,32 @@ namespace Perihelion::SvgFill
 		}
 	}
 
-	TOptional<TArray<FSvgPiece>> PiecesOf(const TConstArrayView<FSvgLine> Lines, const FSvgMatrix& Matrix, const bool bIsEvenOdd, const int32 Most)
+	TOptional<TArray<FSvgPiece>> PiecesOf(const TConstArrayView<FSvgLine> Lines, const FSvgMatrix& Matrix, const bool bIsEvenOdd, const int32 Most, FSvgLineBudget& Left)
 	{
 		TArray<FEdge> Edges = EdgesOf(Lines, Matrix);
 
-		if (Edges.Num() > Most || !CrossAll(Edges, Most))
+		if (Edges.Num() > Most || !CrossAll(Edges, Most, Left))
 		{
 			return {};
 		}
 
 		const TArray<FEdge> Parted = PartedAt(Edges);
+		const FSlabs Columns(Parted, true);
+		const FSlabs Rows(Parted, false);
 		TArray<FSvgPiece> Pieces;
 		Pieces.Reserve(Parted.Num());
 
 		for (int32 Index = 0; Index < Parted.Num(); ++Index)
 		{
 			const FEdge& Edge = Parted[Index];
+			const TArray<int32>& Met = (IsRayUp(Edge) ? Columns : Rows).At(0.5 * (Edge.From + Edge.To));
+			Left.Pairs -= Met.Num();
+
+			if (Left.IsSpent())
+			{
+				return {};
+			}
+
 			FSvgPiece Piece;
 			Piece.Contour = Edge.Contour;
 			Piece.Segment = {.From = TextOf(Edge.From),
@@ -370,7 +482,7 @@ namespace Perihelion::SvgFill
 				.EndJoint = ScreenText::StageDrawingJointRound,
 				.RunFrom = static_cast<float>(Edge.RunFrom),
 				.RunTo = static_cast<float>(Edge.RunTo),
-				.Side = SideOf(Parted, Index, bIsEvenOdd),
+				.Side = SideOf(Parted, Index, Met, bIsEvenOdd),
 				.Closing = (Edge.RunFrom == 0.0 ? 1 : 0) + (Edge.RunTo >= 1.0 ? 2 : 0)};
 			Pieces.Add(Piece);
 		}

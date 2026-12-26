@@ -18,6 +18,28 @@ namespace Perihelion::SvgReader
 		constexpr int32 MostStops = 16;
 
 		/**
+		 * The most gradients one stands on, itself among them, each of which is asked for what those before leave open.
+		 */
+		constexpr int32 MostChain = 16;
+
+		/**
+		 * What the rules of the style sheets may take over the whole drawing, in tests of an element against a rule: what
+		 * bounds the time, however many elements the rules are for.
+		 */
+		constexpr int32 MostWork = 1024 * 1024;
+
+		/**
+		 * What a declaration takes that a rule gives to an element, in such tests, besides one for each character of
+		 * its value.
+		 */
+		constexpr int32 DeclarationWork = 16;
+
+		/**
+		 * How far the shape of a width and a height may be from the viewBox's to count as the same.
+		 */
+		constexpr double SameShape = 0.005;
+
+		/**
 		 * How close to its rim the point a radial gradient runs out from may lie, in radii: on the rim the colours
 		 * would have no width.
 		 */
@@ -190,7 +212,43 @@ namespace Perihelion::SvgReader
 			 * Its place among the drawing's names, -1 where it has none.
 			 */
 			int32 Name = -1;
+
+			/**
+			 * What a gradient paints with.
+			 */
+			FSvgPaint Paint;
 		};
+
+		/**
+		 * Whether a style sheet is for a screen, by its `media`.
+		 */
+		bool IsForScreens(const FString& Media)
+		{
+			FSvgScanner Scanner(Media);
+			bool bIsFor = TrimmedOf(Media).IsEmpty();
+
+			while (!Scanner.IsAtEnd())
+			{
+				const FString One = SmallOf(TrimmedOf(Scanner.Until(TEXT(','))));
+				Scanner.Skip(TEXT(','));
+				bIsFor = bIsFor || One.Equals(TEXT("all")) || One.Equals(TEXT("screen"));
+			}
+
+			return bIsFor;
+		}
+
+		/**
+		 * Whether a `preserveAspectRatio` says what holds without one: the whole viewBox in the middle.
+		 */
+		bool IsUsualFit(const FString& Text)
+		{
+			const FString Small = SmallOf(TrimmedOf(Text));
+			FSvgScanner Scanner(Small);
+			const bool bIsInMiddle = Scanner.Word().Equals(TEXT("xmidymid"));
+			Scanner.SkipSpace();
+
+			return bIsInMiddle && (Scanner.IsAtEnd() || TrimmedOf(Scanner.Until(TEXT('\0'))).Equals(TEXT("meet")));
+		}
 
 		/**
 		 * Whether a name belongs to another vocabulary than SVG's, which no viewer paints.
@@ -381,7 +439,8 @@ namespace Perihelion::SvgReader
 			 */
 			TValueOrError<FSvgPicture, FSvgRefusal> Read()
 			{
-				if (!ReadKinds() || !ReadNames() || !ReadSheets() || !ReadFrame())
+				// A gradient may stand after the shape it paints, so how everything looks is known before any shape is read.
+				if (!ReadKinds() || !ReadNames() || !ReadSheets() || !ReadFrame() || !ReadStyles() || !ReadGradients())
 				{
 					return MakeError(MoveTemp(Refusal));
 				}
@@ -554,18 +613,30 @@ namespace Perihelion::SvgReader
 						continue;
 					}
 
-					TValueOrError<TArray<FSvgRule>, FString> Read = SvgSheet::RulesOf(Nodes[Index].Text);
+					const FSvgNode& Node = Nodes[Index];
+					const FString* const Media = Node.Find(TEXT("media"));
+					const FString* const Type = Node.Find(TEXT("type"));
 
-					if (Read.HasError())
+					if (Media && !IsForScreens(*Media))
 					{
-						return Refuse(Nodes[Index], Read.StealError());
+						return Refuse(Node, FString(TEXT("it is for the media \"")) + Media->Left(48) + TEXT("\", not for the screen the panels are; take it out, or give it the media screen."));
 					}
 
-					Rules.Append(Read.StealValue());
+					if (Type && !TrimmedOf(*Type).IsEmpty() && !SmallOf(TrimmedOf(*Type)).Equals(TEXT("text/css")))
+					{
+						return Refuse(Node, FString(TEXT("its type is \"")) + Type->Left(48) + TEXT("\"; write it in CSS, whose type is text/css."));
+					}
+
+					TOptional<FString> Wrong = SvgSheet::Add(Sheets, Node.Text);
+
+					if (Wrong.IsSet())
+					{
+						return Refuse(Node, MoveTemp(Wrong.GetValue()));
+					}
 				}
 
 				// Of two rules for an element the one that picks it more closely counts, and of two alike the later.
-				Rules.StableSort([](const FSvgRule& First, const FSvgRule& Second) {
+				Sheets.Rules.StableSort([](const FSvgRule& First, const FSvgRule& Second) {
 					return First.Rank < Second.Rank;
 				});
 
@@ -579,6 +650,10 @@ namespace Perihelion::SvgReader
 			{
 				const FSvgNode& Root = Nodes[0];
 				const FString* const Box = Root.Find(TEXT("viewBox"));
+				const FString* const Width = Root.Find(TEXT("width"));
+				const FString* const Height = Root.Find(TEXT("height"));
+				// A share in a hundred is of a page there is none of.
+				const FVector2D Outer(Width ? LengthOf(*Width, 0.0).Get(0.0) : 0.0, Height ? LengthOf(*Height, 0.0).Get(0.0) : 0.0);
 				double Numbers[4] = {};
 
 				if (Box)
@@ -606,10 +681,8 @@ namespace Perihelion::SvgReader
 				}
 				else
 				{
-					const FString* const Width = Root.Find(TEXT("width"));
-					const FString* const Height = Root.Find(TEXT("height"));
-					Numbers[2] = Width ? LengthOf(*Width, 0.0).Get(0.0) : 0.0;
-					Numbers[3] = Height ? LengthOf(*Height, 0.0).Get(0.0) : 0.0;
+					Numbers[2] = Outer.X;
+					Numbers[3] = Outer.Y;
 				}
 
 				Size = FVector2D(Numbers[2], Numbers[3]);
@@ -624,10 +697,52 @@ namespace Perihelion::SvgReader
 					return Refuse(Root, TEXT("its viewBox is more than 32 times as long one way as the other; cut it to the drawing."));
 				}
 
+				const FString* const Fit = Root.Find(TEXT("preserveAspectRatio"));
+				const bool bIsOfItsShape = Outer.X <= 0.0 || Outer.Y <= 0.0 || FMath::Abs(Outer.X * Size.Y - Outer.Y * Size.X) <= SameShape * Outer.X * Size.Y;
+
+				if (Fit && !bIsOfItsShape && !IsUsualFit(*Fit))
+				{
+					return Refuse(Root, TEXT("its preserveAspectRatio stretches or cuts the drawing to its width and height; remove the three and give the layer the size it should have."));
+				}
+
 				const double Scale = 2.0 / Size.Y;
 				Frame = {.Across = FVector2D(Scale, 0.0), .Along = FVector2D(0.0, -Scale)};
 				Frame.Origin = FVector2D(-Scale * (Numbers[0] + 0.5 * Size.X), Scale * (Numbers[1] + 0.5 * Size.Y));
 				Picture.HalfWidth = Size.X / Size.Y;
+
+				return true;
+			}
+
+			/**
+			 * Works out how every element looks that is not read past, those round it before it.
+			 */
+			bool ReadStyles()
+			{
+				const FSvgStyle Fresh;
+
+				for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+				{
+					if (States[Index].Kind != EKind::Note && !ReadStyle(Nodes[Index], States[Index].Style, Index == 0 ? Fresh : States[Nodes[Index].Parent].Style))
+					{
+						return false;
+					}
+				}
+
+				return true;
+			}
+
+			/**
+			 * Works out what every gradient paints with.
+			 */
+			bool ReadGradients()
+			{
+				for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+				{
+					if (States[Index].Kind == EKind::Gradient && !ReadGradient(Index, States[Index].Paint))
+					{
+						return false;
+					}
+				}
 
 				return true;
 			}
@@ -643,12 +758,6 @@ namespace Perihelion::SvgReader
 				const FState& Around = Index == 0 ? Outside : States[Node.Parent];
 				State.Matrix = Around.Matrix;
 				State.Group = Around.Group;
-
-				if (!ReadStyle(Node, State.Style, Around.Style))
-				{
-					return false;
-				}
-
 				State.bIsPainted = Around.bIsPainted && !State.Style.bIsGone && State.Kind != EKind::Defs;
 				const FString* const Transform = Node.Find(TEXT("transform"));
 
@@ -680,11 +789,6 @@ namespace Perihelion::SvgReader
 					State.Group = Picture.Groups.Num() - 1;
 				}
 
-				if (State.Kind == EKind::Gradient)
-				{
-					return GradientOf(Index, 1.0).IsSet();
-				}
-
 				return State.Kind != EKind::Shape || ReadShape(Index);
 			}
 
@@ -705,11 +809,25 @@ namespace Perihelion::SvgReader
 					}
 				}
 
-				for (const FSvgRule& Rule : Rules)
+				const TArray<FStringView> Classes = SvgSheet::ClassesOf(Node);
+				Work -= Sheets.Rules.Num() * (1 + Classes.Num());
+
+				for (const FSvgRule& Rule : Sheets.Rules)
 				{
-					if (SvgSheet::IsFor(Rule, Node))
+					if (Work < 0)
 					{
-						Declarations.Append(Rule.Declarations);
+						return Refuse(Node, TEXT("the drawing's styles take too long to work out; give each element fewer rules and classes."));
+					}
+
+					if (SvgSheet::IsFor(Rule, Node, Classes))
+					{
+						const TArray<FSvgDeclaration>& Block = Sheets.Blocks[Rule.Block];
+						Declarations.Append(Block);
+
+						for (const FSvgDeclaration& Declaration : Block)
+						{
+							Work -= DeclarationWork + Declaration.Value.Len();
+						}
 					}
 				}
 
@@ -958,17 +1076,14 @@ namespace Perihelion::SvgReader
 			{
 				if (!Text.Gradient.IsEmpty())
 				{
-					for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+					const int32 Gradient = GradientNamed(Text.Gradient);
+
+					if (Gradient >= 0)
 					{
-						const FString* const Id = States[Index].Kind == EKind::Gradient ? Nodes[Index].Find(TEXT("id")) : nullptr;
+						Into = States[Gradient].Paint;
+						Into.Color.Opacity = Opacity;
 
-						if (Id && Id->Equals(Text.Gradient))
-						{
-							TOptional<FSvgPaint> Read = GradientOf(Index, Opacity);
-							Into = Read.IsSet() ? MoveTemp(Read.GetValue()) : FSvgPaint();
-
-							return Read.IsSet();
-						}
+						return true;
 					}
 
 					if (!Text.bHasFallback)
@@ -988,8 +1103,26 @@ namespace Perihelion::SvgReader
 			}
 
 			/**
+			 * The gradient with an `id`, -1 where there is none.
+			 */
+			int32 GradientNamed(const FStringView Name) const
+			{
+				for (int32 Index = 0; Index < Nodes.Num(); ++Index)
+				{
+					const FString* const Id = States[Index].Kind == EKind::Gradient ? Nodes[Index].Find(TEXT("id")) : nullptr;
+
+					if (Id && Name.Equals(*Id))
+					{
+						return Index;
+					}
+				}
+
+				return -1;
+			}
+
+			/**
 			 * The gradients one stands on, itself first: each may leave what it does not say to the one it names. Empty
-			 * where one of them names itself or something that is no gradient.
+			 * where one of them names itself or something that is no gradient, and where they are too many.
 			 */
 			TArray<int32> ChainOf(const int32 First)
 			{
@@ -1009,15 +1142,19 @@ namespace Perihelion::SvgReader
 						continue;
 					}
 
-					for (int32 Index = 0; Index < Nodes.Num() && Next < 0; ++Index)
-					{
-						const FString* const Id = States[Index].Kind == EKind::Gradient ? Nodes[Index].Find(TEXT("id")) : nullptr;
-						Next = Id && (FString(TEXT("#")) + *Id).Equals(*Named) ? Index : -1;
-					}
+					const FStringView Reference(*Named);
+					Next = Reference.StartsWith(TEXT("#")) ? GradientNamed(Reference.Mid(1)) : -1;
 
 					if (Next < 0 || Chain.Contains(Next))
 					{
 						Refuse(Node, Next < 0 ? TEXT("its href names no gradient of the drawing.") : TEXT("its href leads back to itself."));
+
+						return {};
+					}
+
+					if (Chain.Num() >= MostChain)
+					{
+						Refuse(Node, TEXT("more than 16 gradients stand on each other by their href; write the colours into the one that is used."));
 
 						return {};
 					}
@@ -1053,15 +1190,15 @@ namespace Perihelion::SvgReader
 			}
 
 			/**
-			 * A gradient as a paint. Unset once it has been refused.
+			 * Reads what a gradient paints with.
 			 */
-			TOptional<FSvgPaint> GradientOf(const int32 Index, const double Opacity)
+			bool ReadGradient(const int32 Index, FSvgPaint& Paint)
 			{
 				const TArray<int32> Chain = ChainOf(Index);
 
 				if (Chain.IsEmpty())
 				{
-					return {};
+					return false;
 				}
 
 				const FSvgNode& Node = Nodes[Index];
@@ -1074,23 +1211,21 @@ namespace Perihelion::SvgReader
 
 				if (!Matrix.IsSet() || !Method.IsSet() || (!Unit.Equals(TEXT("objectBoundingBox")) && !Unit.Equals(TEXT("userSpaceOnUse"))))
 				{
-					Refuse(Node, TEXT("its gradientUnits, spreadMethod or gradientTransform is none SVG knows."));
-
-					return {};
+					return Refuse(Node, TEXT("its gradientUnits, spreadMethod or gradientTransform is none SVG knows."));
 				}
 
-				FSvgPaint Paint{.Kind = Node.Name.Equals(TEXT("linearGradient")) ? ESvgPaint::Linear : ESvgPaint::Radial, .bIsBoxed = Unit.Equals(TEXT("objectBoundingBox"))};
-				Paint.Color.Opacity = Opacity;
+				Paint.Kind = Node.Name.Equals(TEXT("linearGradient")) ? ESvgPaint::Linear : ESvgPaint::Radial;
+				Paint.bIsBoxed = Unit.Equals(TEXT("objectBoundingBox"));
 				Paint.Spread = Method.GetValue();
 
 				if (!(Paint.Kind == ESvgPaint::Linear ? ReadLinear(Chain, Paint) : ReadRadial(Chain, Paint)) || !ReadStops(Chain, Paint))
 				{
-					return {};
+					return false;
 				}
 
 				Paint.Gradient = Matrix.GetValue().After(Paint.Gradient);
 
-				return Paint;
+				return true;
 			}
 
 			/**
@@ -1164,7 +1299,7 @@ namespace Perihelion::SvgReader
 					{
 						const bool bIsItsStop = States[Index].Kind == EKind::Stop && Nodes[Index].Parent == Gradient;
 
-						if (bIsItsStop && !ReadStop(Nodes[Index], States[Gradient].Style, Paint))
+						if (bIsItsStop && !ReadStop(Nodes[Index], States[Index].Style, Paint))
 						{
 							return false;
 						}
@@ -1182,15 +1317,8 @@ namespace Perihelion::SvgReader
 			/**
 			 * Reads a stop and adds it to a gradient.
 			 */
-			bool ReadStop(const FSvgNode& Node, const FSvgStyle& Around, FSvgPaint& Paint)
+			bool ReadStop(const FSvgNode& Node, const FSvgStyle& Style, FSvgPaint& Paint)
 			{
-				FSvgStyle Style;
-
-				if (!ReadStyle(Node, Style, Around))
-				{
-					return false;
-				}
-
 				const FString* const Text = Node.Find(TEXT("offset"));
 				const TOptional<double> Offset = Text ? ShareOf(*Text) : TOptional<double>(0.0);
 
@@ -1306,9 +1434,14 @@ namespace Perihelion::SvgReader
 			TArray<FState> States;
 
 			/**
-			 * The rules of the style sheets, those that count for more after the others.
+			 * What the style sheets say, the rules that count for more after the others.
 			 */
-			TArray<FSvgRule> Rules;
+			FSvgSheets Sheets;
+
+			/**
+			 * What is left of the work their rules may take.
+			 */
+			int32 Work = MostWork;
 
 			/**
 			 * The element each group of the picture is.

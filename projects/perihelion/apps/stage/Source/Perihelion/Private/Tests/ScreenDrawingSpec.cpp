@@ -304,6 +304,17 @@ void FScreenDrawingSpec::Define()
 			TEXT("<g fill=\"#fff\"><circle cx=\"12\" cy=\"32\" r=\"6\"/><circle cx=\"32\" cy=\"32\" r=\"6\"/><circle cx=\"52\" cy=\"32\" r=\"6\"/></g>"), LineToSurface);
 	});
 
+	It(TEXT("draws a closed line as a browser does, dashed or not"), [this]() {
+		TestAlike(TEXT("a dash that runs over the start turns there"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-dasharray=\"36 8\" d=\"M12 12H52V52H12z\"/>"), TEXT("<path fill=\"#fff\" d=\"M8 40V8H48V16H16V40zM48 16h8v36h-8zM8 48h36v8h-36z\"/>"),
+			LineToSurface);
+		TestAlike(TEXT("a dash that ends at the start stops there"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-dasharray=\"60 40\" stroke-dashoffset=\"-40\" d=\"M12 12H52V52H12z\"/>"),
+			TEXT("<path fill=\"#fff\" d=\"M48 12H56V56H32V48H48zM8 12h8v20h-8z\"/>"), LineToSurface);
+		TestAlike(
+			TEXT("two points have no ends"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"square\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M16 32H48\"/>"));
+		TestAlike(TEXT("but joins"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linejoin=\"round\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" d=\"M16 32H48\"/>"));
+		TestAlike(TEXT("and are as long as the way there and back"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" pathLength=\"8\" stroke-dasharray=\"1\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M16 32H48\"/>"));
+	});
+
 	It(TEXT("draws every shape as its path"), [this]() {
 		TestAlike(TEXT("a circle"), TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"20\"/>"), TEXT("<path fill=\"#fff\" d=\"M12 32a20 20 0 0 1 40 0a20 20 0 0 1-40 0\"/>"));
 		TestAlike(TEXT("an ellipse"), TEXT("<ellipse fill=\"#fff\" cx=\"32\" cy=\"32\" rx=\"24\" ry=\"12\"/>"), TEXT("<circle fill=\"#fff\" r=\"12\" transform=\"translate(32 32) scale(2 1)\"/>"));
@@ -337,6 +348,14 @@ void FScreenDrawingSpec::Define()
 		TestEqual(TEXT("its end at the corner"), At(Round, 1, 1).G, 0.0f);
 	});
 
+	It(TEXT("takes a gradient's colours from the elements round it, wherever it stands"), [this]() {
+		const FString Shape = TEXT("<rect fill=\"url(#g)\" width=\"64\" height=\"64\"/>");
+		const FString Gradient = TEXT("<linearGradient id=\"g\" stop-color=\"#0f0\"><stop stop-color=\"currentColor\"/><stop offset=\"1\" stop-color=\"inherit\"/></linearGradient>");
+		const TArray<FLinearColor> After = PictureOf(LayerOf(FString::Printf(TEXT("<g color=\"red\">%s%s</g>"), *Shape, *Gradient)));
+		TestTrue(TEXT("red to green"), At(After, 0, 32).R > 0.9f && At(After, 63, 32).G > 0.9f);
+		TestTrue(TEXT("before the shape as after it"), DifferenceOf(After, PictureOf(LayerOf(FString::Printf(TEXT("<g color=\"red\">%s%s</g>"), *Gradient, *Shape)))) < 0.001);
+	});
+
 	It(TEXT("fades a group as one"), [this]() {
 		TestAlike(TEXT("two surfaces in it"), TEXT("<g opacity=\".5\" fill=\"#fff\"><rect x=\"8\" y=\"8\" width=\"30\" height=\"48\"/><rect x=\"26\" y=\"8\" width=\"30\" height=\"48\"/></g>"),
 			TEXT("<rect fill=\"#fff\" fill-opacity=\".5\" x=\"8\" y=\"8\" width=\"48\" height=\"48\"/>"));
@@ -353,20 +372,54 @@ void FScreenDrawingSpec::Define()
 	It(TEXT("stays sharp at every size"), [this]() {
 		for (const double Scale : {0.05, 0.3, 1.0, 5.0, 20.0})
 		{
-			FScreenLayer Layer = LayerOf(TEXT("<path fill=\"#fff\" d=\"M32 32V16H64V48H32z\"/>"));
+			FScreenLayer Layer = LayerOf(TEXT("<path fill=\"#fff\" d=\"M32 32V0H64V64H32z\"/>"));
 			Layer.Scale = Scale;
 			Layer.Position = FVector2D(0.007, 0.0);
 			const TArray<FLinearColor> Picture = PictureOf(Layer);
 			int32 Part = 0;
+			double Lit = 0.0;
 
 			for (int32 Across = 0; Across < Texels; ++Across)
 			{
 				const float Light = At(Picture, Across, 32).G;
 				Part += Light > 0.02f && Light < 0.98f ? 1 : 0;
+				Lit += Light;
 			}
 
 			TestTrue(FString::Printf(TEXT("at %g only the texels an edge cuts are half lit"), Scale), Part <= 2);
+			// Its left edge stands in the middle, its right one where the size puts it.
+			TestNearlyEqual(FString::Printf(TEXT("texels lit at %g"), Scale), Lit, 32.0 * FMath::Min(Scale, 1.0) - (Scale < 1.0 ? 0.0 : 32.0 * 0.007), 0.25);
 		}
+	});
+
+	It(TEXT("keeps the outline of a part where a denser one lies nearer by"), [this]() {
+		FString Dense;
+
+		for (int32 Index = 0; Index < 12; ++Index)
+		{
+			Dense += TEXT("<circle fill=\"red\" cx=\"29.7\" cy=\"32\" r=\".8\"/>");
+		}
+
+		/**
+		 * The green rectangle's outline, eight times as large, after other shapes.
+		 */
+		const auto OutlineAfter = [this](const FString& Others) {
+			FScreenLayer Layer = LayerOf(Others + TEXT("<rect fill=\"#0f0\" x=\"32\" y=\"26\" width=\"26\" height=\"12\"/>"));
+			Layer.Scale = 8.0;
+			Layer.DrawingLook.Outline = 20.0;
+			Layer.DrawingLook.Fill = 0.0;
+			TArray<FLinearColor> Picture = PictureOf(Layer);
+
+			for (FLinearColor& Color : Picture)
+			{
+				Color.R = 0.0f;
+			}
+
+			return Picture;
+		};
+		const TArray<FLinearColor> Alone = OutlineAfter(FString());
+		TestTrue(TEXT("it is wide"), At(Alone, 30, 32).G > 0.9f && At(Alone, 34, 32).G > 0.9f);
+		TestTrue(TEXT("nothing of it is missing"), DifferenceOf(OutlineAfter(Dense), Alone) < 0.01);
 	});
 
 	It(TEXT("keeps a hairline's light while it moves"), [this]() {
@@ -686,6 +739,21 @@ void FScreenDrawingSpec::Define()
 			TestTrue(FString::Printf(TEXT("a gradient in %d steps"), Levels.Num()), Levels.Num() >= 2 && Levels.Num() <= 4);
 			const TArray<FLinearColor> Inverted = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" width=\"32\" height=\"64\"/>")), {.Kind = EScreenEffect::Invert}));
 			TestTrue(TEXT("dark for light"), At(Inverted, 16, 32).G < 0.05f && At(Inverted, 48, 32).G > 0.9f);
+		});
+
+		It(TEXT("changes the colour of what shines through, not how much it covers"), [this]() {
+			/**
+			 * The light a quarter of white gives under an effect, laid over black.
+			 */
+			const auto Under = [this](const FScreenEffect& Effect) {
+				FScreenLayer Layer = With(LayerOf(TEXT("<rect fill=\"#fff\" fill-opacity=\".25\" width=\"64\" height=\"64\"/>")), Effect);
+				Layer.Blend = EScreenBlend::Normal;
+
+				return At(PictureOf(Layer), 32, 32).G;
+			};
+			TestTrue(TEXT("Invert gives no more than it covers"), Under({.Kind = EScreenEffect::Invert}) <= 0.25f);
+			// White at a quarter gives a twentieth of its light, which is a fifth of it where it covers.
+			TestNearlyEqual(TEXT("Threshold holds the colour, not its share, against its limit"), Under({.Kind = EScreenEffect::Threshold, .Amount = 0.1, .Size = 0.01}), 0.051f, 0.002f);
 		});
 
 		It(TEXT("goes dark and light in Strobe"), [this]() {

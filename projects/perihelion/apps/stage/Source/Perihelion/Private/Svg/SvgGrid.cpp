@@ -38,6 +38,11 @@ namespace Perihelion::SvgGrid
 		constexpr int32 Tries = 5;
 
 		/**
+		 * How many columns beside such a place are tried for one clear of the edges' ends.
+		 */
+		constexpr int32 ColumnTries = 8;
+
+		/**
 		 * A piece of a part in one cell.
 		 */
 		struct FFound
@@ -77,6 +82,32 @@ namespace Perihelion::SvgGrid
 			 * What the cell gets.
 			 */
 			FStageDrawingEntry Entry{};
+
+			/**
+			 * Whether the part covers the cell's middle, so that it is seen there without any edge.
+			 */
+			bool bIsWithin = false;
+		};
+
+		/**
+		 * A segment that a cell holds for an outline and the glow alone.
+		 */
+		struct FFar
+		{
+			/**
+			 * The cell.
+			 */
+			int32 Cell = 0;
+
+			/**
+			 * The part in the cell that has it, by its place among all.
+			 */
+			int32 Placed = 0;
+
+			/**
+			 * How far its ink is from the cell.
+			 */
+			double Distance = 0.0;
 		};
 
 		/**
@@ -168,8 +199,8 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * Whether one piece in a cell comes before another: by the cells, the near ones first. Those farther off are
-		 * left out from the farthest on, where there are too many.
+		 * Whether one piece in a cell comes before another: by the cells, the near ones first, those farther off by how
+		 * far they are.
 		 */
 		bool IsBefore(const FFound& First, const FFound& Second)
 		{
@@ -240,6 +271,36 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
+		 * A place beside another, at most so far across from it, whose column is clear of the ends of a part's pieces:
+		 * a texel counts the edges it crosses along that column and tells by it which side of an end it passes on.
+		 */
+		FVector2D ClearOfEnds(const FVector2D& Place, const double Most, const FSvgPart& Part, const TConstArrayView<FFound> Near)
+		{
+			FVector2D Clearest = Place;
+			double Best = -1.0;
+
+			for (int32 Try = 0; Try < ColumnTries; ++Try)
+			{
+				const FVector2D Moved = FVector2D(FVector2f(Place + FVector2D(Most * Try / ColumnTries, 0.0)));
+				double Distance = UE_DOUBLE_BIG_NUMBER;
+
+				for (const FFound& Found : Near)
+				{
+					const FStageDrawingSegment& Segment = Part.Pieces[Found.Piece].Segment;
+					Distance = FMath::Min3(Distance, FMath::Abs(Segment.From.x - Moved.X), FMath::Abs(Segment.To.x - Moved.X));
+				}
+
+				if (Distance > Best)
+				{
+					Best = Distance;
+					Clearest = Moved;
+				}
+			}
+
+			return Clearest;
+		}
+
+		/**
 		 * Gives an entry its reference: the place of its cell that is farthest from the edges, with the winding round
 		 * it. It comes with the winding round the cell's middle.
 		 */
@@ -267,6 +328,11 @@ namespace Perihelion::SvgGrid
 				}
 			}
 
+			if (!Near.IsEmpty())
+			{
+				Clearest = ClearOfEnds(Clearest, FMath::Min(0.5 * Most, 0.5 * Size / Tries), Part, Near);
+			}
+
 			for (const FFound& Found : Near)
 			{
 				Entry.Winding += TurnBetween(Middle, Clearest, Part.Pieces[Found.Piece]);
@@ -291,29 +357,19 @@ namespace Perihelion::SvgGrid
 			TArray<int32> Segments;
 
 			/**
-			 * How many steps each cell takes.
+			 * The segments that only an outline and the glow read.
 			 */
-			TArray<int32> StepsIn;
+			TArray<FFar> Fars;
 
 			/**
-			 * How many edges of surfaces it reads for an outline.
-			 */
-			TArray<int32> EdgesIn;
-
-			/**
-			 * How many segments it reads for the glow.
-			 */
-			TArray<int32> SegmentsIn;
-
-			/**
-			 * How many it holds besides, which only an outline and the glow read.
+			 * How many of those each cell has found.
 			 */
 			TArray<int32> FarIn;
 
 			/**
-			 * How many parts each cell has.
+			 * How many steps each cell takes.
 			 */
-			TArray<int32> PartsIn;
+			TArray<int32> StepsIn;
 
 			/**
 			 * How many pieces all cells have found.
@@ -386,32 +442,32 @@ namespace Perihelion::SvgGrid
 				Next += Run.Count;
 				const int32 Winding = bIsStroke ? 0 : Windings[Cell];
 				const bool bIsWithin = !bIsStroke && IsWithin(Part, Winding);
-				const int32 FarCount = FMath::Min(Run.Count - NearCount, SvgLimits::FarSegmentsInCell - Held.FarIn[Cell]);
 
-				if (NearCount + FarCount == 0 && !bIsWithin)
+				if (Run.Count == 0 && !bIsWithin)
 				{
 					continue;
 				}
 
-				FPlaced Placed{.Cell = Cell, .Entry = {.Part = Index, .FirstSegment = Held.Segments.Num(), .NearCount = NearCount, .ReachCount = NearCount + FarCount, .Winding = Winding, .Distance = static_cast<float>(Run.Distance)}};
+				FPlaced Placed{.Cell = Cell, .Entry = {.Part = Index, .FirstSegment = Held.Segments.Num(), .NearCount = NearCount, .ReachCount = Run.Count, .Winding = Winding, .Distance = static_cast<float>(Run.Distance)}, .bIsWithin = bIsWithin};
 
 				if (!bIsStroke)
 				{
 					Refer(Placed.Entry, Raster.LowOf(Cell), Raster.MiddleOf(Cell), Raster.Size, Part, TConstArrayView<FFound>(Found).Mid(First, NearCount));
 				}
 
-				Held.Entries.Add(Placed);
-
-				for (int32 Place = First; Place < First + NearCount + FarCount; ++Place)
+				for (int32 Place = First; Place < Next; ++Place)
 				{
 					Held.Segments.Add(FirstPiece + Found[Place].Piece);
+
+					if (!Found[Place].bIsNear)
+					{
+						Held.Fars.Add({.Cell = Cell, .Placed = Held.Entries.Num(), .Distance = Found[Place].Distance - (bIsStroke ? Part.Wide : 0.0)});
+					}
 				}
 
+				Held.Entries.Add(Placed);
+				Held.FarIn[Cell] += Run.Count - NearCount;
 				Held.StepsIn[Cell] += StepsOf(Part) * NearCount + (NearCount > 0 || bIsWithin ? SvgCost::PartSteps : 0);
-				Held.EdgesIn[Cell] += bIsStroke ? 0 : NearCount + FarCount;
-				Held.SegmentsIn[Cell] += NearCount + FarCount;
-				Held.FarIn[Cell] += FarCount;
-				++Held.PartsIn[Cell];
 
 				if (Held.StepsIn[Cell] > MostSteps)
 				{
@@ -423,36 +479,99 @@ namespace Perihelion::SvgGrid
 		}
 
 		/**
-		 * Gives a drawing a grid with what its cells hold, in the order of the cells and in each as it is painted.
+		 * Leaves every cell that has found more segments for an outline and the glow than it may hold the nearest of
+		 * them, whichever parts they belong to: a dense part does not take the place of another's nearer edge.
 		 */
-		void Take(FSvgDrawing& Drawing, const FSvgRaster& Raster, FHeld&& Held)
+		void Deal(FHeld& Held)
 		{
-			Drawing.Cells.Reset(Raster.Count());
-			int32 First = 0;
+			TArray<FFar> Crowded;
 
-			for (const int32 Parts : Held.PartsIn)
+			for (const FFar& Far : Held.Fars)
 			{
-				Drawing.Cells.Add({.FirstEntry = First, .EntryCount = 0});
-				First += Parts;
+				if (Held.FarIn[Far.Cell] > SvgLimits::FarSegmentsInCell)
+				{
+					Crowded.Add(Far);
+				}
 			}
 
-			Drawing.Entries.SetNum(Held.Entries.Num());
+			Crowded.Sort([](const FFar& First, const FFar& Second) {
+				if (First.Cell != Second.Cell)
+				{
+					return First.Cell < Second.Cell;
+				}
+
+				return First.Distance == Second.Distance ? First.Placed < Second.Placed : First.Distance < Second.Distance;
+			});
+			int32 First = 0;
+
+			for (int32 Index = 0; Index < Crowded.Num(); ++Index)
+			{
+				First = Crowded[Index].Cell == Crowded[First].Cell ? First : Index;
+
+				// Those of a part stand by their distance too, so the ones it loses are its last.
+				Held.Entries[Crowded[Index].Placed].Entry.ReachCount -= Index - First >= SvgLimits::FarSegmentsInCell ? 1 : 0;
+			}
+		}
+
+		/**
+		 * Gives a drawing a grid with what its cells hold, in the order of the cells and in each as it is painted.
+		 */
+		void Take(FSvgDrawing& Drawing, const FSvgRaster& Raster, const FHeld& Held)
+		{
+			// Before the cells know where their parts begin, each counts them.
+			Drawing.Cells.Init({.FirstEntry = 0, .EntryCount = 0}, Raster.Count());
+			Drawing.CellSegments.Reset();
+			TArray<int32> EdgesIn;
+			TArray<int32> SegmentsIn;
+			EdgesIn.Init(0, Raster.Count());
+			SegmentsIn.Init(0, Raster.Count());
+			int32 First = 0;
+
+			/**
+			 * Whether anything of a part is left in its cell.
+			 */
+			const auto IsHeld = [](const FPlaced& Placed) {
+				return Placed.Entry.ReachCount > 0 || Placed.bIsWithin;
+			};
 
 			for (const FPlaced& Placed : Held.Entries)
 			{
-				FStageDrawingCell& Cell = Drawing.Cells[Placed.Cell];
-				Drawing.Entries[Cell.FirstEntry + Cell.EntryCount] = Placed.Entry;
-				++Cell.EntryCount;
+				Drawing.Cells[Placed.Cell].EntryCount += IsHeld(Placed) ? 1 : 0;
 			}
 
-			Drawing.CellSegments = MoveTemp(Held.Segments);
+			for (FStageDrawingCell& Cell : Drawing.Cells)
+			{
+				Cell.FirstEntry = First;
+				First += Cell.EntryCount;
+				Cell.EntryCount = 0;
+			}
+
+			Drawing.Entries.SetNum(First);
+
+			for (const FPlaced& Placed : Held.Entries)
+			{
+				if (!IsHeld(Placed))
+				{
+					continue;
+				}
+
+				FStageDrawingCell& Cell = Drawing.Cells[Placed.Cell];
+				FStageDrawingEntry& Entry = Drawing.Entries[Cell.FirstEntry + Cell.EntryCount];
+				Entry = Placed.Entry;
+				Entry.FirstSegment = Drawing.CellSegments.Num();
+				++Cell.EntryCount;
+				Drawing.CellSegments.Append(TConstArrayView<int32>(Held.Segments).Mid(Placed.Entry.FirstSegment, Entry.ReachCount));
+				EdgesIn[Placed.Cell] += Drawing.Parts[Entry.Part].Kind == StageDrawingStroke ? 0 : Entry.ReachCount;
+				SegmentsIn[Placed.Cell] += Entry.ReachCount;
+			}
+
 			Drawing.Whole.GridCorner = TextOf(Raster.Corner);
 			Drawing.Whole.CellsAcross = Raster.Across;
 			Drawing.Whole.CellsUp = Raster.Up;
 			Drawing.Whole.CellSize = static_cast<float>(Raster.Size);
 			Drawing.Whole.Near = static_cast<float>(NearShare * Raster.Size);
 			Drawing.Whole.Reach = static_cast<float>(Reach);
-			Drawing.Cost = {.Segments = Drawing.Segments.Num(), .StepsInCell = FMath::Max(Held.StepsIn), .EdgesInReach = FMath::Max(Held.EdgesIn), .SegmentsInReach = FMath::Max(Held.SegmentsIn)};
+			Drawing.Cost = {.Segments = Drawing.Segments.Num(), .StepsInCell = FMath::Max(Held.StepsIn), .EdgesInReach = FMath::Max(EdgesIn), .SegmentsInReach = FMath::Max(SegmentsIn)};
 		}
 	}
 
@@ -471,10 +590,7 @@ namespace Perihelion::SvgGrid
 
 			FHeld Held;
 			Held.StepsIn.Init(0, Raster.Count());
-			Held.EdgesIn.Init(0, Raster.Count());
-			Held.SegmentsIn.Init(0, Raster.Count());
 			Held.FarIn.Init(0, Raster.Count());
-			Held.PartsIn.Init(0, Raster.Count());
 			int32 Placed = 0;
 			int32 First = 0;
 
@@ -486,7 +602,8 @@ namespace Perihelion::SvgGrid
 
 			if (Placed == Parts.Num())
 			{
-				Take(Drawing, Raster, MoveTemp(Held));
+				Deal(Held);
+				Take(Drawing, Raster, Held);
 
 				return {};
 			}

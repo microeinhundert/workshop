@@ -522,12 +522,46 @@ float StageDrawingOutlineAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, 
 }
 
 /**
+ * By how much an edge changes the winding on the way from a place to another in the drawing's space: straight up or
+ * down first, then straight across. Whether the edge reaches over a stretch of that way is told by its ends' stored
+ * numbers alone, so two edges that share an end agree on it however the platform rounds. How each side of the edge is
+ * told may round, but the same answer at the bend serves both stretches, so an error there cancels.
+ */
+int StageDrawingTurnBy(FStageDrawingSegment Segment, float2 Start, float2 Place)
+{
+	const bool bIsOverColumn = (Segment.From.x <= Start.x) != (Segment.To.x <= Start.x);
+	const bool bIsOverRow = (Segment.From.y <= Place.y) != (Segment.To.y <= Place.y);
+
+	if (!bIsOverColumn && !bIsOverRow)
+	{
+		return 0;
+	}
+
+	const float2 Way = Segment.To - Segment.From;
+	const bool bIsBendLeft = StageDrawingLeft(Way, float2(Start.x, Place.y) - Segment.From) >= 0.0;
+	int Turn = 0;
+
+	if (bIsOverColumn && bIsBendLeft != (StageDrawingLeft(Way, Start - Segment.From) >= 0.0))
+	{
+		Turn += bIsBendLeft ? 1 : -1;
+	}
+
+	const bool bIsLeft = StageDrawingLeft(Way, Place - Segment.From) >= 0.0;
+
+	if (bIsOverRow && bIsLeft != bIsBendLeft)
+	{
+		Turn += bIsLeft ? 1 : -1;
+	}
+
+	return Turn;
+}
+
+/**
  * How much of a texel a surface covers, 0 to 1: the share of a disc round the texel's middle that lies within its edge,
  * exact for any shape the edge has there.
  */
 float StageDrawingFillAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part)
 {
-	const float2 Reference = StageDrawingFrom(Texel, Entry.Reference);
 	int Winding = Entry.Winding;
 	float Nearest = StageDrawingDisc;
 	float Share = 0.0;
@@ -535,25 +569,16 @@ float StageDrawingFillAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FSt
 	for (int Index = 0; Index < Entry.NearCount; ++Index)
 	{
 		const FStageDrawingSegment Segment = StageDrawingSegments[StageDrawingCellSegments[Entry.FirstSegment + Index]];
-		const float2 From = StageDrawingFrom(Texel, Segment.From);
-		const float2 To = StageDrawingFrom(Texel, Segment.To);
-		const float2 Way = To - From;
-
-		// The edges crossed on the way from the reference to the texel tell how often the edge winds round it.
-		if ((StageDrawingLeft(Reference, From) >= 0.0) != (StageDrawingLeft(Reference, To) >= 0.0))
-		{
-			const bool bIsLeft = StageDrawingLeft(Way, -1.0 * From) >= 0.0;
-
-			if (bIsLeft != (StageDrawingLeft(Way, Reference - From) >= 0.0))
-			{
-				Winding += bIsLeft == (Texel.Handed > 0.0) ? 1 : -1;
-			}
-		}
+		Winding += StageDrawingTurnBy(Segment, Entry.Reference, Texel.Point.Place);
 
 		if (Segment.Side == 0)
 		{
 			continue;
 		}
+
+		const float2 From = StageDrawingFrom(Texel, Segment.From);
+		const float2 To = StageDrawingFrom(Texel, Segment.To);
+		const float2 Way = To - From;
 
 		const float Squared = max(dot(Way, Way), 1e-12);
 		const float Middle = -dot(From, Way) / Squared;

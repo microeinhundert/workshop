@@ -60,16 +60,23 @@ namespace Perihelion
 		}
 	}
 
-	FSvgLine LineOf(const FSvgContour& Contour, const FSvgMatrix& Matrix, const FSvgFineness& Fineness)
+	TOptional<FSvgLine> LineOf(const FSvgContour& Contour, const FSvgMatrix& Matrix, const FSvgFineness& Fineness, FSvgLineBudget& Left)
 	{
 		FSvgLine Line;
 		Line.bIsClosed = Contour.bIsClosed;
 		Line.Points.Add({.Place = Contour.Start, .bIsCorner = true});
 		FVector2D Start = Contour.Start;
+		--Left.Points;
 
 		for (const FSvgCurve& Curve : Contour.Curves)
 		{
 			const int32 Steps = StepsOf(Start, Curve, Matrix, Fineness);
+			Left.Steps -= Steps;
+
+			if (Left.IsSpent())
+			{
+				return {};
+			}
 
 			for (int32 Step = 1; Step <= Steps; ++Step)
 			{
@@ -78,6 +85,13 @@ namespace Perihelion
 
 				if (!IsSamePlace(Place, Line.Points.Last().Place, Matrix))
 				{
+					--Left.Points;
+
+					if (Left.IsSpent())
+					{
+						return {};
+					}
+
 					Line.Points.Add({.Place = Place, .bIsCorner = bIsEnd});
 				}
 				else if (bIsEnd)
@@ -94,6 +108,6 @@ namespace Perihelion
 			Line.Points.Pop();
 		}
 
-		return Line;
+		return Left.IsSpent() ? TOptional<FSvgLine>() : Line;
 	}
 }

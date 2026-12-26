@@ -40,7 +40,7 @@ namespace Perihelion::SvgLimits
 
 	/**
 	 * The most segments one cell of its grid holds besides those it is drawn from, for an outline and the glow close by
-	 * a line: the farthest of more are left out, whose light nobody tells from that of those before them.
+	 * a line: of more it holds the nearest, whichever parts they belong to.
 	 */
 	inline constexpr int32 FarSegmentsInCell = 128;
 

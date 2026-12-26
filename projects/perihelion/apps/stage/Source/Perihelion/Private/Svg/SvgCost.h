@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ScreenContent.h"
+
 #include "Svg/SvgDrawing.h"
 
 /**
@@ -47,9 +49,34 @@ namespace Perihelion::SvgCost
 	int32 MostIn(double Near);
 
 	/**
-	 * How many pictures a texel over the drawing's fullest cell costs, where the drawing is so many times as high as
-	 * the picture. A smaller drawing costs a texel more and covers fewer of them, so only one that is repeated over the
-	 * picture has to be counted by its size.
+	 * What of a layer changes how long its drawing takes.
 	 */
-	int32 PicturesAt(const FSvgDrawing& Drawing, double Scale, bool bHasOutline, bool bHasGlow);
+	struct FUse
+	{
+		/**
+		 * How many times as high as the picture the drawing is. A smaller one costs a texel more and covers fewer of
+		 * them, so only one that is repeated over the picture has to be counted by its size.
+		 */
+		double Scale = 1.0;
+
+		/**
+		 * Whether the edges of its surfaces are drawn as lines.
+		 */
+		bool bHasOutline = false;
+
+		/**
+		 * Whether it glows.
+		 */
+		bool bHasGlow = false;
+
+		/**
+		 * The layer's effects. How often an echo or a split draws the drawing is not counted here.
+		 */
+		TConstArrayView<FScreenEffect> Effects;
+	};
+
+	/**
+	 * How many pictures a texel over the drawing's fullest cell costs.
+	 */
+	int32 PicturesAt(const FSvgDrawing& Drawing, const FUse& Use);
 }

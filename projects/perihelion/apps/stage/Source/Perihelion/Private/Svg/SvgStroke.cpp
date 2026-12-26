@@ -133,7 +133,7 @@ namespace Perihelion::SvgStroke
 		TArray<FStep> StepsOf(const FSvgLine& Line, const FSvgPen& Pen)
 		{
 			const TArray<FSvgLinePoint>& Points = Line.Points;
-			const bool bIsClosed = Line.bIsClosed && Points.Num() > 2;
+			const bool bIsClosed = Line.bIsClosed && Points.Num() > 1;
 			const int32 Count = bIsClosed ? Points.Num() : Points.Num() - 1;
 			TArray<FStep> Steps;
 
@@ -251,9 +251,25 @@ namespace Perihelion::SvgStroke
 		}
 
 		/**
+		 * Ends a dash that a closed line comes back to its start in: it runs on into the dash the line began with, or
+		 * stops where that began with a gap or a dot.
+		 */
+		void Close(TArray<FStep>& Parts, const FStep& First, const FSvgPen& Pen)
+		{
+			if (Parts[0].Run <= 0.0 && Parts[0].Length > 0.0)
+			{
+				Parts[0].Start = First.Start;
+			}
+			else
+			{
+				Parts.Last().End = EndOf(Pen);
+			}
+		}
+
+		/**
 		 * The parts of steps that lie in a pen's dashes. Empty where the pen would lift too often for `Most` pieces.
 		 */
-		TOptional<TArray<FStep>> DashedOf(const TArray<FStep>& Steps, const FSvgPen& Pen, const int32 Most)
+		TOptional<TArray<FStep>> DashedOf(const TArray<FStep>& Steps, const FSvgPen& Pen, const bool bIsClosed, const int32 Most)
 		{
 			TArray<FStep> Parts;
 			FDash Dash = FirstDashOf(Pen);
@@ -289,6 +305,11 @@ namespace Perihelion::SvgStroke
 						return {};
 					}
 				}
+			}
+
+			if (bIsClosed && Dash.Index % 2 == 0 && !Dash.bIsFresh)
+			{
+				Close(Parts, Steps[0], Pen);
 			}
 
 			return Parts;
@@ -362,7 +383,7 @@ namespace Perihelion::SvgStroke
 
 			if (!Pen.Dashes.IsEmpty() && Steps.Last().Length > 0.0)
 			{
-				TOptional<TArray<FStep>> Dashed = DashedOf(Steps, Pen, Most);
+				TOptional<TArray<FStep>> Dashed = DashedOf(Steps, Pen, bIsClosed, Most);
 
 				if (!Dashed.IsSet())
 				{
