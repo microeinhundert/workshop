@@ -2,6 +2,7 @@
 
 #include "PixelLines.h"
 #include "Score.h"
+#include "Screens/ScreenUses.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
 
@@ -151,6 +152,108 @@ static TArray<double> FlashesOf(Perihelion::FDesk& Desk, const double WorldSecon
 }
 
 /**
+ * The command that has one still white layer on every LED panel go dark for a part of each of its phaser's rounds.
+ */
+static FPerihelionScreens DarkFor(const double Percent, const double Beats)
+{
+	FPerihelionScreenUse Use;
+	FPerihelionScreenLayer& Layer = Use.Layers.AddDefaulted_GetRef();
+	Layer.Name = TEXT("White");
+	Layer.Generator = EPerihelionScreenGenerator::Gradient;
+	Layer.Beats = 0.0;
+	Layer.Palette = {FPerihelionColor::Hard(FLinearColor::White)};
+	Layer.Level.Phaser.Beats = Beats;
+	Layer.Level.Phaser.Steps.SetNum(2);
+	Layer.Level.Phaser.Steps[0].Value = 1.0;
+	Layer.Level.Phaser.Steps[0].Width = 100.0 - Percent;
+	Layer.Level.Phaser.Steps[0].Transition = 0.0;
+	Layer.Level.Phaser.Steps[1].Width = Percent;
+	Layer.Level.Phaser.Steps[1].Transition = 0.0;
+
+	return {{Use}};
+}
+
+/**
+ * What the pictures give in a frame on the panels and on the pixel lines that show them, each system's at full as 1.
+ */
+static double PicturesLightOf(const Perihelion::FShowFrame& Shown)
+{
+	using namespace Perihelion;
+
+	double Light = Shown.Picture.GetLuminance() * Shown.Show.Screens.WallLevel / WallLevelIndoors;
+
+	for (int32 Line = 0; Line < PixelLineCount; ++Line)
+	{
+		Light += PixelLines::ShareOf(Shown.PixelTubes, Line, Shown.Picture) * Shown.PixelTubes[PixelLines::PlaceIn(Line, 0)].Passed;
+	}
+
+	return Light;
+}
+
+/**
+ * The moments the pictures' light flashed at as a desk's frames show it at so many a second, seconds: a rise by a swing
+ * within the least time two flashes may stand apart, after a fall by as much.
+ */
+static TArray<double> FlashesDrawn(Perihelion::FDesk& Desk, const double FramesASecond, const double WorldSeconds)
+{
+	using namespace Perihelion;
+
+	TArray<double> Flashes;
+	TArray<double> Lights;
+	TOptional<double> Peak;
+	const int32 Within = FMath::CeilToInt32(FlashLimits::LeastSeconds * FramesASecond);
+
+	for (int32 Drawn = 0; Drawn < WorldSeconds * FramesASecond; ++Drawn)
+	{
+		Desk.Advance(1.0 / FramesASecond);
+		const double Light = PicturesLightOf(Desk.Frame());
+
+		if (Peak && Light <= *Peak - FFlickerLimit::Swing)
+		{
+			Peak.Reset();
+			Lights.Reset();
+		}
+
+		Lights.Add(Light);
+		Lights.RemoveAt(0, FMath::Max(Lights.Num() - Within, 0));
+
+		if (Peak)
+		{
+			Peak = FMath::Max(*Peak, Light);
+		}
+		else if (Light - FMath::Min(Lights) >= FFlickerLimit::Swing)
+		{
+			Flashes.Add(Drawn / FramesASecond);
+			Peak = Light;
+		}
+	}
+
+	return Flashes;
+}
+
+/**
+ * The most flashes that begin within so many seconds, read as closely as a frame is long.
+ */
+static int32 MostWithin(const TConstArrayView<double> Flashes, const double Seconds, const double FrameSeconds)
+{
+	int32 Most = 0;
+
+	for (int32 First = 0; First < Flashes.Num(); ++First)
+	{
+		int32 Last = First;
+
+		while (Flashes.IsValidIndex(Last + 1) && Flashes[Last + 1] - Flashes[First] < Seconds - 2.0 * FrameSeconds)
+		{
+			++Last;
+		}
+
+		Most = FMath::Max(Most, Last - First + 1);
+	}
+
+	return Most;
+}
+
+/**
  * Tests that flashes keep to the limit, and that there are any.
  */
 void TestLimited(const TCHAR* const What, const TConstArrayView<double> Flashes)
@@ -247,7 +350,7 @@ void FRoomLightsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(At(QuietSeconds, false));
 			TArray<double> Rises;
-			double Before = 0.0;
+			double Before = Desk.Frame().Show.Screens.WallLevel;
 
 			for (int32 Step = 0; Step < 600; ++Step)
 			{
@@ -317,6 +420,77 @@ void FRoomLightsSpec::Define()
 			Desk.Advance(1.0);
 			Parameters.Speed = 60.0;
 			TestTrue(TEXT("At 1.7 crests a second"), Desk.SetPixelLines(Drawing(Parameters)) == EPerihelionFlashForecast::SomeHeldBack);
+		});
+
+		for (const double FramesASecond : {24.0, 30.0, 60.0, 120.0})
+		{
+			It(FString::Printf(TEXT("holds pictures that go dark between two of the desk's steps, on the panels and on the pixel lines, at %.0f frames a second"), FramesASecond), [this, FramesASecond]() {
+				// Five of the desk's steps to a round, and a dark part shorter than one of them.
+				constexpr double BetweenSteps = 0.242424;
+				constexpr double WorldSeconds = 20.0;
+
+				for (const double Beats : {BetweenSteps, 0.25})
+				{
+					for (const bool bIsOnLines : {false, true})
+					{
+						FDesk Desk;
+						Desk.SetTransport(At(QuietSeconds, true));
+
+						if (bIsOnLines)
+						{
+							// The lines show the picture at their own level, whatever the panels' is.
+							FPerihelionPixelLineParameters Parameters;
+							Parameters.Level = 1.0;
+							Parameters.Source = EPerihelionPixelLineSource::Screens;
+							Desk.SetPixelLines(Drawing(Parameters));
+							FPerihelionShowParameters Panels;
+							Panels.Screens.WallLevel = 0.0;
+							Desk.SetShow(Panels);
+						}
+
+						Desk.SetScreens(DarkFor(15.0, Beats));
+						Desk.AwaitForecast();
+						const EPerihelionFlashForecast Forecast = Desk.State().FlashForecast;
+						const TArray<double> Flashes = FlashesDrawn(Desk, FramesASecond, WorldSeconds);
+						const int32 InOneSecond = MostWithin(Flashes, 1.0, 1.0 / FramesASecond);
+						const int32 InFiveSeconds = MostWithin(Flashes, 5.0, 1.0 / FramesASecond);
+						const FString What = FString::Printf(TEXT("Every %.6f beats on the %s: %d flashes, %d in a second, %d in five"), Beats, bIsOnLines ? TEXT("lines") : TEXT("panels"), Flashes.Num(), InOneSecond, InFiveSeconds);
+						TestTrue(What, InOneSecond <= FlashLimits::MostASecond && InFiveSeconds <= FlashLimits::MostInFiveSeconds);
+						TestTrue(What + TEXT(", as forecast"), Forecast == (Desk.State().FlashesHeldBack > 0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+					}
+				}
+			});
+		}
+
+		It(TEXT("has a frame that holds the pictures give the light it says, and lets those of the score run on in all but one in a thousand"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(At(QuietSeconds, true));
+			Desk.SetScreens(DarkFor(15.0, 0.242424));
+			int32 Held = 0;
+
+			for (int32 Drawn = 0; Drawn < 60; ++Drawn)
+			{
+				Desk.Advance(Frame);
+				const FShowFrame Shown = Desk.Frame();
+				FShowState State = Shown.Show;
+				State.Clock = Shown.PictureClock();
+				Held += Shown.HeldPictureClock ? 1 : 0;
+				TestTrue(FString::Printf(TEXT("Frame %d"), Drawn), ScreenUses::MeanOver(State, Shown.ScreenUses, State.Clock.Beat).Equals(Shown.Picture, 1e-5f));
+			}
+
+			TestTrue(FString::Printf(TEXT("%d frames hold them"), Held), Held > 5 && Held < 30);
+
+			FDesk Score;
+			Score.SetTransport(At(0.0, true));
+			int32 HeldOfScore = 0;
+
+			while (Score.Seconds() < 89.0)
+			{
+				Score.Advance(Frame);
+				HeldOfScore += Score.Frame().HeldPictureClock ? 1 : 0;
+			}
+
+			TestTrue(FString::Printf(TEXT("Of the score, %d"), HeldOfScore), HeldOfScore <= 5);
 		});
 
 		It(TEXT("is not lifted by jumps of the transport or by a show that runs eight times as fast"), [this]() {

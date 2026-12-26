@@ -162,6 +162,24 @@ void FScreenPicturesSpec::Define()
 
 			TestEqual(TEXT("Windows that rose"), Risen, RailCount);
 		});
+
+		It(TEXT("draws pictures that are held as they were at their own clock, the show's and the programmer's"), [this]() {
+			FShowFrame Frame = Score::FrameAt(20.0);
+			FScreenUse Use;
+			Use.Layers = {{.Palette = {FLinearColor::White}, .Beats = 4.0}};
+			Use.Panels = {{.Panel = 1}};
+			Use.LaidOn = {1};
+			Frame.ScreenUses = {Use};
+			FShowFrame Held = Frame;
+			Held.HeldPictureClock = Score::FrameAt(20.3).Show.Clock;
+			const FScreenDrawing Running = ScreenPictures::DrawingOf(Frame);
+			const FScreenDrawing Kept = ScreenPictures::DrawingOf(Held);
+			const FScreenDrawing Then = ScreenPictures::DrawingOf(Score::FrameAt(20.3));
+
+			TestEqual(TEXT("The show's"), Kept.Uses[0].Layers[0].Layer.Cycle, Then.Uses[0].Layers[0].Layer.Cycle);
+			TestNotEqual(TEXT("Not where the show stands"), Kept.Uses[0].Layers[0].Layer.Cycle, Running.Uses[0].Layers[0].Layer.Cycle);
+			TestEqual(TEXT("The programmer's"), static_cast<double>(Kept.Uses[1].Layers[0].Layer.Cycle), FMath::Frac(Held.HeldPictureClock->Beat / 4.0), 1e-4);
+		});
 	});
 }
 

@@ -30,16 +30,40 @@ namespace Perihelion
 		constexpr double AheadStep = 1.0 / 44.0;
 
 		/**
-		 * The share of its light a light shows that has gone on since the last step asked for it: all of it, but no
-		 * more than the step let pass where the limit holds the light, or where it has risen since by a swing, which
-		 * the next step has yet to ask for.
+		 * How far the room's lights have strayed from what the last step let pass, by the moment of a frame after it.
 		 */
-		double PassedSince(const double Asked, const double Passed, const bool bIsLimited, const double Swing)
+		struct FStray
 		{
-			const bool bIsHeld = bIsLimited || Asked - Passed >= Swing;
+			/**
+			 * What those that are brighter give more, together.
+			 */
+			double Rise = 0.0;
 
-			return bIsHeld && Asked > Passed ? Passed / Asked : 1.0;
-		}
+			/**
+			 * What those that are darker give less, together.
+			 */
+			double Fall = 0.0;
+
+			/**
+			 * Counts a light by how much more it gives than the step let pass, below 0 for less.
+			 */
+			void Add(const double More)
+			{
+				Rise += FMath::Max(More, 0.0);
+				Fall += FMath::Max(-More, 0.0);
+			}
+
+			/**
+			 * Whether it could make a flash the limit does not see: of two frames that each stay within half a swing
+			 * of one step, neither is a swing brighter than the other.
+			 */
+			bool CanFlash() const
+			{
+				constexpr double Most = FFlickerLimit::Swing / 2.0;
+
+				return Rise >= Most || Fall >= Most;
+			}
+		};
 
 		/**
 		 * Whether the pixel lines' light can swing by a flash with no further command: patterns run along so many of
@@ -174,7 +198,7 @@ namespace Perihelion
 		bIsFrameNew = true;
 	}
 
-	void FRoomLights::Show(FShowFrame& Frame) const
+	void FRoomLights::Show(FShowFrame& Frame, const FShowFrame& Step) const
 	{
 		for (int32 Id = 0; Id < FixtureCount; ++Id)
 		{
@@ -187,21 +211,45 @@ namespace Perihelion
 			Frame.Strobes[Index].Flashed = Shown[FixtureCount + Index];
 		}
 
-		// Between two steps the lines have run on and the picture may already be another than the one the limit last
-		// saw: neither shows brighter than that until the next step has asked.
+		// Between two steps the pictures and what runs along the lines have gone on, each light no brighter than the
+		// step let pass where the limit holds it.
+		TStaticArray<double, LightCount> Passed = Shown;
+		FStray Stray;
+
+		/**
+		 * Takes what the frame asks of a light.
+		 */
+		const auto Take = [this, &Passed, &Stray](const int32 Light, const double Asked) {
+			const double Given = Last.Levels[Light] * Shown[Light];
+			Passed[Light] = Shown[Light] < 1.0 && Asked > Given ? Given / Asked : 1.0;
+			Stray.Add(Asked * Passed[Light] - Given);
+		};
+
 		for (int32 Line = 0; Line < PixelLineCount; ++Line)
 		{
-			const int32 Light = FirstLine + Line;
-			const double Passed = PassedSince(PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Picture), Last.Levels[Light] * Shown[Light], Shown[Light] < 1.0, FFlickerLimit::Swing / PixelLineCount);
-
-			for (int32 Tube = 0; Tube < PixelTubesPerLine; ++Tube)
-			{
-				Frame.PixelTubes[PixelLines::PlaceIn(Line, Tube)].Passed = Passed;
-			}
+			Take(FirstLine + Line, PixelLines::ShareOf(Frame.PixelTubes, Line, Frame.Picture));
 		}
 
-		const double Picture = ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel) / BrightestPicture;
-		Frame.Show.Screens.WallLevel *= PassedSince(Picture, Last.Levels[Screens] * Shown[Screens], Shown[Screens] < 1.0, FFlickerLimit::Swing);
+		Take(Screens, ScreenPictures::BrightnessOf(Frame.Picture, Frame.Show.Screens.WallLevel) / BrightestPicture);
+
+		// A flash that falls between two steps, bright or dark, is one the limit never sees: the frame shows them as
+		// they were at the step.
+		if (Stray.CanFlash())
+		{
+			Frame.ScreenUses = Step.ScreenUses;
+			Frame.Picture = Step.Picture;
+			Frame.HeldPictureClock = Step.Show.Clock;
+			Frame.Show.Screens = Step.Show.Screens;
+			Frame.PixelTubes = Step.PixelTubes;
+			Passed = Shown;
+		}
+
+		for (int32 Place = 0; Place < PixelTubeCount; ++Place)
+		{
+			Frame.PixelTubes[Place].Passed = Passed[FirstLine + Place / PixelTubesPerLine];
+		}
+
+		Frame.Show.Screens.WallLevel *= Passed[Screens];
 	}
 
 	bool FRoomLights::HasChanged() const

@@ -1384,6 +1384,14 @@ namespace Perihelion
 	struct FShowFrame
 	{
 		/**
+		 * The clock the LED faces' pictures are drawn at: the show's, unless they are held.
+		 */
+		const FShowClock& PictureClock() const
+		{
+			return HeldPictureClock ? *HeldPictureClock : Show.Clock;
+		}
+
+		/**
 		 * The show's state beside the rig.
 		 */
 		FShowState Show;
@@ -1398,6 +1406,12 @@ namespace Perihelion
 		 * before the walls' master level.
 		 */
 		FLinearColor Picture = FLinearColor::Black;
+
+		/**
+		 * The clock the LED faces' pictures stand at where the limit on flicker holds them as the desk's last step had
+		 * them (`FRoomLights::Show`); none where they run with the show.
+		 */
+		TOptional<FShowClock> HeldPictureClock;
 
 		/**
 		 * The rig's devices' own clock, seconds: the show's moment at a jump, running with the show while it plays and

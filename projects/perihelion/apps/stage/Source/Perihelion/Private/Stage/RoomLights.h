@@ -36,9 +36,11 @@ namespace Perihelion
 		/**
 		 * Writes what the room shows into a frame: how much of its flash every head and strobe shows, the strobes as
 		 * they were asked for at the last step, or were last lit where a softened glow outlasts what asked for it, and
-		 * the pixel lines' and the screens' level as the limit lets it pass.
+		 * the pixel lines' and the screens' level as the limit lets it pass. The lines and the screens show the
+		 * frame's own moment, but as they were at the last step, whose frame that is, where a flash falls between the
+		 * two: so the limit has seen every flash that is drawn, however many frames there are to a step.
 		 */
-		void Show(FShowFrame& Frame) const;
+		void Show(FShowFrame& Frame, const FShowFrame& Step) const;
 
 		/**
 		 * Whether what the room shows changed with the last frame started.

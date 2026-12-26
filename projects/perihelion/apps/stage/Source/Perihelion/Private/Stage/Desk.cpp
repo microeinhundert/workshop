@@ -361,7 +361,7 @@ namespace Perihelion
 		Heads.Show(MakeArrayView(Shown.Fixtures.GetData(), FixtureCount), SinceStep);
 		Hoists.Show(Shown, SinceStep);
 		Exposures.Show(Shown, SinceStep);
-		Lights.Show(Shown);
+		Lights.Show(Shown, *Asked);
 		Shown.DeviceSeconds = Heads.ClockAt(SinceStep);
 		Shown.Show.Effects.Devices = AgedDevices(Shown.Show.Effects.Devices, Shown.DeviceSeconds);
 

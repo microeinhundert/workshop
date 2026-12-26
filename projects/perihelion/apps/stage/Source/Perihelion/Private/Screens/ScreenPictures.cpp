@@ -127,11 +127,11 @@ namespace Perihelion::ScreenPictures
 		}
 
 		/**
-		 * A look at a beat, sunk to the backdrop's level where a cue's graphic stands over it, and that graphic.
+		 * A look at a beat, sunk to the backdrop's level where a cue's graphic stands over it, and that graphic at the
+		 * phrase's beat.
 		 */
-		TArray<FStageScreenLayer> StackOf(const FShowState& State, const EScreenLook Look, const double Beat)
+		TArray<FStageScreenLayer> StackOf(const FScreenState& Screens, const EScreenLook Look, const double Beat, const double PhraseBeat)
 		{
-			const FScreenState& Screens = State.Screens;
 			const double Level = FMath::Lerp(1.0, Screens.BackdropLevel, Screens.MotifLevel);
 			TArray<FStageScreenLayer> Stack;
 
@@ -143,7 +143,7 @@ namespace Perihelion::ScreenPictures
 
 			if (Screens.MotifLevel > 0.0)
 			{
-				Stack.Add(ScreenMoment::LayerAt(MotifOf(Screens), State.Clock.PhraseBeat));
+				Stack.Add(ScreenMoment::LayerAt(MotifOf(Screens), PhraseBeat));
 			}
 
 			return Stack;
@@ -232,7 +232,7 @@ namespace Perihelion::ScreenPictures
 
 		if (!Windows.IsEmpty())
 		{
-			Drawing.Uses = PicturesOf(Frame.Show);
+			Drawing.Uses = PicturesOf(Frame.Show.Screens, Frame.PictureClock());
 		}
 
 		for (FScreenUseDrawing& Picture : Drawing.Uses)
@@ -245,16 +245,15 @@ namespace Perihelion::ScreenPictures
 		return Drawing;
 	}
 
-	TArray<FScreenUseDrawing> PicturesOf(const FShowState& State)
+	TArray<FScreenUseDrawing> PicturesOf(const FScreenState& Screens, const FShowClock& Clock)
 	{
-		const FScreenState& Screens = State.Screens;
-		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(State, Screens.Look, State.Clock.Beat)}};
+		TArray<FScreenUseDrawing> Pictures = {{.Layers = StackOf(Screens, Screens.Look, Clock.Beat, Clock.PhraseBeat)}};
 
 		if (Screens.ActCross > 0.0)
 		{
 			// The last act crosses into the first, whose beats begin again as it is over.
-			const bool bIsLast = State.Clock.Act == ActCount - 1;
-			Pictures.Add({.Layers = StackOf(State, Screens.NextLook, State.Clock.Beat - (bIsLast ? LoopBeats : 0.0)), .Crossing = StageCrossingCross, .Crossed = static_cast<float>(Screens.ActCross)});
+			const bool bIsLast = Clock.Act == ActCount - 1;
+			Pictures.Add({.Layers = StackOf(Screens, Screens.NextLook, Clock.Beat - (bIsLast ? LoopBeats : 0.0), Clock.PhraseBeat), .Crossing = StageCrossingCross, .Crossed = static_cast<float>(Screens.ActCross)});
 		}
 
 		return Pictures;

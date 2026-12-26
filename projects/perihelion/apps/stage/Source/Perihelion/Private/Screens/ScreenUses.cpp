@@ -288,7 +288,7 @@ namespace Perihelion::ScreenUses
 		 */
 		void TakeShow(const FShowState& State, const TArrayView<FPlaceOfShow> Places, const TConstArrayView<int32> Covered, const EParallelForFlags Flags)
 		{
-			const TArray<FScreenUseDrawing> Pictures = ScreenPictures::PicturesOf(State);
+			const TArray<FScreenUseDrawing> Pictures = ScreenPictures::PicturesOf(State.Screens, State.Clock);
 
 			ParallelFor(TEXT("ScreenUses.TakeShow"), Places.Num(), PlacesATask, [&Pictures, &Places, &Covered](const int32 Index) {
 				FPlaceOfShow& Place = Places[Index];
@@ -364,7 +364,7 @@ namespace Perihelion::ScreenUses
 
 		for (const FScreenUse& Use : Frame.ScreenUses)
 		{
-			FScreenUseDrawing& Drawing = Drawings.Add_GetRef(PictureOf(Use, Frame.Show.Clock.Beat));
+			FScreenUseDrawing& Drawing = Drawings.Add_GetRef(PictureOf(Use, Frame.PictureClock().Beat));
 
 			for (const FUseFace& Face : FacesOf(Windows, Use))
 			{
