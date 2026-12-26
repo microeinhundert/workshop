@@ -19,11 +19,6 @@ namespace Perihelion
 		static constexpr int32 MostStored = 64;
 
 		/**
-		 * The most characters of a name.
-		 */
-		static constexpr int32 LongestName = 32;
-
-		/**
 		 * The name the palette's key colour goes by.
 		 */
 		static constexpr const TCHAR* KeyName = TEXT("Key");

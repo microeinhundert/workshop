@@ -153,6 +153,36 @@ namespace Perihelion::CommandRanges
 		}();
 
 		/**
+		 * The shortest cycle of a layer or an effect of the screens, beats.
+		 */
+		constexpr double ShortestCycle = 0.25;
+
+		/**
+		 * The longest, beats: the show's loop.
+		 */
+		constexpr double LongestCycle = LastBeat;
+
+		/**
+		 * The longest the screens cross from one picture into another, beats.
+		 */
+		constexpr double LongestCrossing = 64.0;
+
+		/**
+		 * The highest seed, by which a layer or an effect of the screens picks one of its variations.
+		 */
+		constexpr double HighestSeed = 65535.0;
+
+		/**
+		 * The most forms a layer of the screens draws, and the most steps an effect cuts its light into.
+		 */
+		constexpr double MostForms = 64.0;
+
+		/**
+		 * The furthest a layer of the screens' content lies from its frame's centre, picture units.
+		 */
+		constexpr double FurthestAway = 4.0;
+
+		/**
 		 * The most pieces of confetti a shot throws, which is what the graphics card keeps room for.
 		 */
 		constexpr double MostConfetti = 1000000.0;
@@ -164,6 +194,14 @@ namespace Perihelion::CommandRanges
 		FDeclared Ranged(const FString& Pattern, const double Lowest, const double Highest)
 		{
 			return {Pattern, FBound(TInPlaceType<FRange>(), FRange{Lowest, Highest})};
+		}
+
+		/**
+		 * A field's declaration with a range and 0 beside it, which turns off what the field sets.
+		 */
+		FDeclared RangedOrOff(const FString& Pattern, const double Lowest, const double Highest)
+		{
+			return {Pattern, FBound(TInPlaceType<FRangeOrOff>(), FRangeOrOff{FRange{Lowest, Highest}})};
 		}
 
 		/**
@@ -191,11 +229,19 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * A field that names a colour preset, and what for.
+		 * A field that names a layer of the screens' content.
 		 */
-		FDeclared PresetName(const FString& Pattern, const EPresetUse Use)
+		FDeclared LayerName(const FString& Pattern)
 		{
-			return {Pattern, FBound(TInPlaceType<FPresetName>(), FPresetName{Use})};
+			return {Pattern, FBound(TInPlaceType<FLayerName>())};
+		}
+
+		/**
+		 * A field that names a preset, of which kind and what for.
+		 */
+		FDeclared PresetName(const FString& Pattern, const EPresetKind Kind, const EPresetUse Use)
+		{
+			return {Pattern, FBound(TInPlaceType<FPresetName>(), FPresetName{Kind, Use})};
 		}
 
 		/**
@@ -263,7 +309,54 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * The rules of a selection under a path, over the most heads an entry names; no bank holds as many projectors.
+		 * The same with 0 beside the range, which turns off what the channel sets.
+		 */
+		void AddCountsOrOff(TArray<FDeclared>& Table, const FString& Path, const double Lowest, const double Highest)
+		{
+			Table.Add(RangedOrOff(Path + TEXT(".Values[]"), Lowest, Highest));
+			Table.Add(RangedOrOff(Path + TEXT(".Phaser.Steps[].Value"), Lowest, Highest));
+			AddPhaser(Table, Path + TEXT(".Phaser"));
+		}
+
+		/**
+		 * The parameters of a layer of the screens' content under a path, but its palette. An effect's strength, size
+		 * and count are declared as wide as the widest kind takes them; the guard holds each to its own kind's
+		 * (`FScreenEffectFields`).
+		 */
+		void AddLayerParameters(TArray<FDeclared>& Table, const FString& Path)
+		{
+			Table.Add(RangedOrOff(Path + TEXT(".Beats"), ShortestCycle, LongestCycle));
+			Table.Add(Ranged(Path + TEXT(".Seed"), 0.0, HighestSeed));
+			AddNumbers(Table, Path + TEXT(".Phase"), -360.0, 360.0);
+			AddNumbers(Table, Path + TEXT(".Distortion"), 0.0, 2.0);
+			AddNumbers(Table, Path + TEXT(".Contrast"), 0.25, 8.0);
+			AddNumbers(Table, Path + TEXT(".PositionAcross"), -FurthestAway, FurthestAway);
+			AddNumbers(Table, Path + TEXT(".PositionUp"), -FurthestAway, FurthestAway);
+			AddNumbers(Table, Path + TEXT(".Scale"), 0.05, 20.0);
+			AddNumbers(Table, Path + TEXT(".Stretch"), 0.1, 10.0);
+			AddNumbers(Table, Path + TEXT(".Rotation"), -3600.0, 3600.0);
+			AddCounts(Table, Path + TEXT(".Count"), 1.0, MostForms);
+			AddCounts(Table, Path + TEXT(".Detail"), 1.0, 5.0);
+			AddCounts(Table, Path + TEXT(".RepeatAcross"), 1.0, 16.0);
+			AddCounts(Table, Path + TEXT(".RepeatUp"), 1.0, 16.0);
+			AddCountsOrOff(Table, Path + TEXT(".Segments"), 2.0, 24.0);
+
+			// The shares, each 0 to 1.
+			for (const TCHAR* const Share : {TEXT(".PaletteShift"), TEXT(".Density"), TEXT(".Width"), TEXT(".Softness"), TEXT(".Glow"), TEXT(".First"), TEXT(".Second"), TEXT(".Level"), TEXT(".Effects[].Wet")})
+			{
+				AddNumbers(Table, Path + Share, 0.0, 1.0);
+			}
+
+			AddNumbers(Table, Path + TEXT(".Effects[].Amount"), -720.0, 720.0);
+			AddNumbers(Table, Path + TEXT(".Effects[].Size"), 0.0, 4.0);
+			AddCounts(Table, Path + TEXT(".Effects[].Count"), 1.0, MostForms);
+			Table.Add(Ranged(Path + TEXT(".Effects[].Seed"), 0.0, HighestSeed));
+			Table.Add(RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle));
+		}
+
+		/**
+		 * The rules of a selection under a path, over the most heads an entry names; no bank holds as many projectors,
+		 * and there are fewer LED panels.
 		 */
 		void AddSelection(TArray<FDeclared>& Table, const FString& Path)
 		{
@@ -404,8 +497,17 @@ namespace Perihelion::CommandRanges
 				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Speed"), -FastestRunner, FastestRunner),
 				Ranged(TEXT("SetPixelLines.Command.Lines[].Parameters.Tail"), 0.0, 1.0),
 
-				PresetName(TEXT("SetColorPresets.Command.Presets[].Name"), EPresetUse::Stores),
-				PresetName(TEXT("RemoveColorPresets.Command.Names[]"), EPresetUse::Removes),
+				PresetName(TEXT("SetColorPresets.Command.Presets[].Name"), EPresetKind::Color, EPresetUse::Stores),
+				PresetName(TEXT("RemoveColorPresets.Command.Names[]"), EPresetKind::Color, EPresetUse::Removes),
+
+				PresetName(TEXT("SetScreens.Command.Uses[].Preset"), EPresetKind::Screen, EPresetUse::Follows),
+				LayerName(TEXT("SetScreens.Command.Uses[].Layers[].Name")),
+				LayerName(TEXT("SetScreens.Command.Uses[].Overrides[].Name")),
+				Wrapped(TEXT("SetScreens.Command.Uses[].PhaseAcross")),
+				Ranged(TEXT("SetScreens.Command.Uses[].Crossing.Beats"), 0.0, LongestCrossing),
+				PresetName(TEXT("SetScreenPresets.Command.Presets[].Name"), EPresetKind::Screen, EPresetUse::Stores),
+				LayerName(TEXT("SetScreenPresets.Command.Presets[].Layers[].Name")),
+				PresetName(TEXT("RemoveScreenPresets.Command.Names[]"), EPresetKind::Screen, EPresetUse::Removes),
 			};
 
 			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed"), TEXT("Confetti")})
@@ -416,10 +518,10 @@ namespace Perihelion::CommandRanges
 			for (const TCHAR* const Color : {TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetShow.Command.Screens.Primary"), TEXT("SetShow.Command.Screens.Secondary"),
 					 TEXT("SetFixtures.Command.Fixtures[].Parameters.Color.Values[]"), TEXT("SetFixtures.Command.Fixtures[].Parameters.Color.Phaser.Steps[].Value"), TEXT("SetLasers.Command.Lasers[].Parameters.Color.Values[]"),
 					 TEXT("SetLasers.Command.Lasers[].Parameters.Color.Phaser.Steps[].Value"), TEXT("SetStrobes.Command.Strobes[].Parameters.Color"), TEXT("SetPixelLines.Command.Lines[].Parameters.Color"),
-					 TEXT("SetPixelLines.Command.Lines[].Parameters.SecondColor")})
+					 TEXT("SetPixelLines.Command.Lines[].Parameters.SecondColor"), TEXT("SetScreens.Command.Uses[].Layers[].Palette[]"), TEXT("SetScreens.Command.Uses[].Overrides[].Palette[]"), TEXT("SetScreenPresets.Command.Presets[].Layers[].Palette[]")})
 			{
 				AddChannels(Table, Color);
-				Table.Add(PresetName(FString::Printf(TEXT("%s.Preset"), Color), EPresetUse::Follows));
+				Table.Add(PresetName(FString::Printf(TEXT("%s.Preset"), Color), EPresetKind::Color, EPresetUse::Follows));
 			}
 
 			AddChannels(Table, TEXT("SetColorPresets.Command.Presets[].Color"));
@@ -429,6 +531,10 @@ namespace Perihelion::CommandRanges
 			AddProjector(Table, TEXT("SetLasers.Command.Lasers[]"));
 			AddBlendingPhaser(Table, TEXT("SetLasers.Command.Lasers[].Parameters.Color.Phaser"));
 			AddSelection(Table, TEXT("SetLasers.Command.Lasers[].Selection"));
+			AddSelection(Table, TEXT("SetScreens.Command.Uses[].Selection"));
+			AddLayerParameters(Table, TEXT("SetScreens.Command.Uses[].Layers[]"));
+			AddLayerParameters(Table, TEXT("SetScreens.Command.Uses[].Overrides[]"));
+			AddLayerParameters(Table, TEXT("SetScreenPresets.Command.Presets[].Layers[]"));
 			AddTruss(Table, TEXT("SetTrusses.Command.Rails[]"), RailCount, Refused(TEXT("SetTrusses.Command.Rails[].Parameters.Travel"), TEXT("a flown batten's: a rail stands on the deck and travels nowhere")));
 			AddTruss(Table, TEXT("SetTrusses.Command.Flown[]"), FlownBattenCount, Ranged(TEXT("SetTrusses.Command.Flown[].Parameters.Travel"), 0.0, 1.0));
 

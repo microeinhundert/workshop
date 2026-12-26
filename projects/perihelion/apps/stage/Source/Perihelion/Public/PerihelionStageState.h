@@ -5,6 +5,8 @@
 #include "Flash.h"
 #include "PerihelionColorPreset.h"
 #include "PerihelionControlSource.h"
+#include "PerihelionScreenPreset.h"
+#include "PerihelionScreenUseState.h"
 #include "Views.h"
 
 #include "PerihelionStageState.generated.h"
@@ -122,6 +124,12 @@ struct PERIHELION_API FPerihelionStageState
 	EPerihelionControlSource PixelLinesSource = EPerihelionControlSource::Playback;
 
 	/**
+	 * `Programmer` while the programmer holds what any LED panel shows.
+	 */
+	UPROPERTY()
+	EPerihelionControlSource ScreensSource = EPerihelionControlSource::Playback;
+
+	/**
 	 * The most flashes of the room the stage plays in any second, whatever it is asked for. No command changes it.
 	 */
 	UPROPERTY()
@@ -158,6 +166,25 @@ struct PERIHELION_API FPerihelionStageState
 	 */
 	UPROPERTY()
 	TArray<FPerihelionColorPreset> ColorPresets;
+
+	/**
+	 * Every screen preset the Director stored, in the order they were first stored.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionScreenPreset> ScreenPresets;
+
+	/**
+	 * What the programmer holds on the LED panels, a later use over an earlier where they cover the same panel.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionScreenUseState> Screens;
+
+	/**
+	 * Whether the stage holds back the light of the LED panels: a picture brighter than they are rated for, or a flash
+	 * that would be one too many.
+	 */
+	UPROPERTY()
+	bool bAreScreensHeldBack = false;
 
 	/**
 	 * Whether two states report the same, field for field.

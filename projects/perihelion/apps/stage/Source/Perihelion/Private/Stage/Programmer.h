@@ -8,6 +8,10 @@
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionPixelLines.h"
+#include "PerihelionScreenPresetRemoval.h"
+#include "PerihelionScreenPresets.h"
+#include "PerihelionScreenUseState.h"
+#include "PerihelionScreens.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStrobes.h"
 #include "PerihelionTrusses.h"
@@ -15,6 +19,7 @@
 #include "Stage/ColorPresets.h"
 #include "Stage/HeldHead.h"
 #include "Stage/HeldLaser.h"
+#include "Stage/ScreenPresets.h"
 
 namespace Perihelion
 {
@@ -74,6 +79,31 @@ namespace Perihelion
 		const FColorPresets& ColorPresets() const;
 
 		/**
+		 * Holds what a command has the LED panels show.
+		 */
+		void Program(const FPerihelionScreens& Command);
+
+		/**
+		 * Stores the screen presets a command gives, which every held use that names one shows.
+		 */
+		void Store(const FPerihelionScreenPresets& Command);
+
+		/**
+		 * Removes the screen presets a command names; what showed one holds the layers it had last as its own.
+		 */
+		void Remove(const FPerihelionScreenPresetRemoval& Command);
+
+		/**
+		 * The screen presets.
+		 */
+		const FScreenPresets& ScreenPresets() const;
+
+		/**
+		 * The uses held, as the stage reports them.
+		 */
+		TArray<FPerihelionScreenUseState> ScreenUses() const;
+
+		/**
 		 * Follows the devices' clock to another moment, so that the held flashes and runners go on as they were: by how
 		 * far it was set on, seconds.
 		 */
@@ -122,6 +152,16 @@ namespace Perihelion
 		 * The colour presets, which belong to no channel and outlive a release.
 		 */
 		FColorPresets Presets;
+
+		/**
+		 * The screen presets, which outlive a release too.
+		 */
+		FScreenPresets StoredScreens;
+
+		/**
+		 * The uses of the LED panels held, a later one over an earlier.
+		 */
+		TArray<FPerihelionScreenUse> Screens;
 
 		/**
 		 * The show's state held.

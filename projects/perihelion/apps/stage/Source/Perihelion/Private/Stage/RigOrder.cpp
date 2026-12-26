@@ -3,6 +3,8 @@
 #include "Algo/StableSort.h"
 #include "Containers/StaticArray.h"
 
+#include "Screens/ScreenPanels.h"
+
 namespace Perihelion::RigOrder
 {
 	namespace
@@ -128,6 +130,40 @@ namespace Perihelion::RigOrder
 
 			return Ordered;
 		}
+
+		/**
+		 * How many groups of panels there are, all of them together among them.
+		 */
+		constexpr int32 SurfacesCount = static_cast<int32>(EPerihelionScreenSurfaces::Battens) + 1;
+
+		/**
+		 * A group's panels in their order.
+		 */
+		TArray<FRigPlace> OrderPanels(const EPerihelionScreenSurfaces Surfaces)
+		{
+			const TConstArrayView<FScreenPanel> Panels = ScreenPanels::All();
+			TArray<FRigPlace> Ordered;
+
+			for (int32 Panel = 0; Panel < Panels.Num(); ++Panel)
+			{
+				if (Surfaces == EPerihelionScreenSurfaces::All || Panels[Panel].Group == Surfaces)
+				{
+					Ordered.Add({.Id = Panel, .Cell = Panels[Panel].Bank});
+				}
+			}
+
+			Algo::StableSortBy(Ordered, [Panels](const FRigPlace& Place) {
+				return Panels[Place.Id].Across;
+			});
+
+			for (int32 Place = 1; Place < Ordered.Num(); ++Place)
+			{
+				const FRigPlace& Before = Ordered[Place - 1];
+				Ordered[Place].Line = Before.Line + (Panels[Before.Id].Across == Panels[Ordered[Place].Id].Across ? 0 : 1);
+			}
+
+			return Ordered;
+		}
 	}
 
 	TConstArrayView<FRigPlace> HeadsOf(const EFixtureGroup Group)
@@ -142,5 +178,21 @@ namespace Perihelion::RigOrder
 		static const TStaticArray<TArray<FRigPlace>, LaserBankCount> Projectors = OrderProjectors();
 
 		return Projectors[static_cast<int32>(Bank)];
+	}
+
+	TConstArrayView<FRigPlace> PanelsOf(const EPerihelionScreenSurfaces Surfaces)
+	{
+		static const TStaticArray<TArray<FRigPlace>, SurfacesCount> Panels = [] {
+			TStaticArray<TArray<FRigPlace>, SurfacesCount> Ordered;
+
+			for (int32 Group = 0; Group < SurfacesCount; ++Group)
+			{
+				Ordered[Group] = OrderPanels(static_cast<EPerihelionScreenSurfaces>(Group));
+			}
+
+			return Ordered;
+		}();
+
+		return Panels[static_cast<int32>(Surfaces)];
 	}
 }

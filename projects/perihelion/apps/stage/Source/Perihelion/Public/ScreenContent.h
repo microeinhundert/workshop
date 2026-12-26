@@ -299,12 +299,12 @@ namespace Perihelion
 		Pixelate,
 
 		/**
-		 * A turn of `Amount` radians at the centre that dies out `Size` picture units from it.
+		 * A turn of `Amount` degrees at the centre that dies out `Size` picture units from it.
 		 */
 		Twirl,
 
 		/**
-		 * Noise with forms `Size` picture units wide that moves the place by up to `Amount` of them.
+		 * Noise with forms `Size` picture units wide that moves the place by up to half of `Amount` units either way.
 		 */
 		Warp,
 
@@ -319,7 +319,7 @@ namespace Perihelion
 		ZoomPulse,
 
 		/**
-		 * Every colour turned round the wheel by `Amount` turns, and once more over a cycle.
+		 * Every colour turned round the wheel by `Amount` degrees, and once more round over a cycle.
 		 */
 		HueShift,
 
@@ -349,7 +349,7 @@ namespace Perihelion
 		Echo,
 
 		/**
-		 * Red, green and blue drawn `Size` picture units apart, in the direction `Amount`, radians.
+		 * Red, green and blue drawn `Size` picture units apart, in the direction `Amount`, degrees.
 		 */
 		Split,
 	};

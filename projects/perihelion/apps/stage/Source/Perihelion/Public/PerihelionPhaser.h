@@ -26,4 +26,9 @@ struct PERIHELION_API FPerihelionPhaser
 	 */
 	UPROPERTY()
 	TArray<double> Phases;
+
+	/**
+	 * Whether two run the same, field for field.
+	 */
+	bool operator==(const FPerihelionPhaser& Other) const = default;
 };

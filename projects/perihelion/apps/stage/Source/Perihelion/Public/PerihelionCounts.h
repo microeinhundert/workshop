@@ -38,4 +38,9 @@ struct PERIHELION_API FPerihelionCounts
 
 		return Hard;
 	}
+
+	/**
+	 * Whether two give the same, field for field.
+	 */
+	bool operator==(const FPerihelionCounts& Other) const = default;
 };

@@ -343,6 +343,21 @@ void APerihelionStage::RemoveColorPresets(const FPerihelionColorPresetRemoval& C
 	Desk->RemoveColorPresets(Command);
 }
 
+FPerihelionAnswer APerihelionStage::SetScreens(const FPerihelionScreens& Command)
+{
+	return {Desk->SetScreens(Command)};
+}
+
+FPerihelionAnswer APerihelionStage::SetScreenPresets(const FPerihelionScreenPresets& Command)
+{
+	return {Desk->SetScreenPresets(Command)};
+}
+
+void APerihelionStage::RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command)
+{
+	Desk->RemoveScreenPresets(Command);
+}
+
 void APerihelionStage::SetFlashes(const FPerihelionFlashes& Command)
 {
 	Desk->SetFlashes(Command);
@@ -395,6 +410,11 @@ FPerihelionApi APerihelionStage::GetApi() const
 const Perihelion::FColorPresets& APerihelionStage::ColorPresets() const
 {
 	return Desk->ColorPresets();
+}
+
+const Perihelion::FScreenPresets& APerihelionStage::ScreenPresets() const
+{
+	return Desk->ScreenPresets();
 }
 
 void APerihelionStage::ShowAgain()

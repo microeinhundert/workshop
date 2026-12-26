@@ -7,11 +7,11 @@
 #include "PerihelionSelection.generated.h"
 
 /**
- * Which of the heads or projectors an entry names it programs, and the place each has in a spread of values or a
- * phaser. What is counted is numbered from 0, and the rules apply one after another in the order of the fields, each to
- * what the one before it left: two that pick, one that lets neighbours share a place, one that mirrors the places and
- * one that repeats them. Without any, each head has a place of its own. Remote Control refuses a selection that picks
- * nothing.
+ * Which of the heads, projectors or LED panels an entry names it programs, and the place each has in a spread of values
+ * or a phaser. What is counted is numbered from 0, and the rules apply one after another in the order of the fields,
+ * each to what the one before it left: two that pick, one that lets neighbours share a place, one that mirrors the
+ * places and one that repeats them. Without any, each head has a place of its own. Remote Control refuses a selection
+ * that picks nothing.
  */
 USTRUCT(BlueprintType)
 struct PERIHELION_API FPerihelionSelection
@@ -68,4 +68,9 @@ struct PERIHELION_API FPerihelionSelection
 	 */
 	UPROPERTY()
 	bool bIsTiltMirrored = false;
+
+	/**
+	 * Whether two selections are the same, rule for rule.
+	 */
+	bool operator==(const FPerihelionSelection& Other) const = default;
 };

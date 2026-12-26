@@ -20,4 +20,9 @@ struct PERIHELION_API FPerihelionCountPhaser : public FPerihelionPhaser
 	 */
 	UPROPERTY()
 	TArray<FPerihelionCountStep> Steps;
+
+	/**
+	 * Whether two phasers are the same, field for field.
+	 */
+	bool operator==(const FPerihelionCountPhaser& Other) const = default;
 };

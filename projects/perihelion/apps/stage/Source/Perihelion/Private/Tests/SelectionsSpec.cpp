@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 
 #include "RigLayout.h"
+#include "Screens/ScreenPanels.h"
 #include "Stage/RigOrder.h"
 #include "Stage/Selections.h"
 
@@ -192,6 +193,35 @@ void FSelectionsSpec::Define()
 			TestEqual(TEXT("Cells of a rail"), Selections::CountOf(RigOrder::HeadsOf(EFixtureGroup::Rails), EPerihelionSelectionOrder::Cells), 7);
 			TestEqual(TEXT("Lines of the gap lasers"), Selections::CountOf(RigOrder::ProjectorsOf(ELaserBank::Gaps), EPerihelionSelectionOrder::Lines), Backdrop::GapCount);
 			TestEqual(TEXT("Cells of the low pair"), Selections::CountOf(RigOrder::ProjectorsOf(ELaserBank::Low), EPerihelionSelectionOrder::Cells), 2);
+		});
+
+		It(TEXT("holds every LED panel once, each in its own group, from the audience's left"), [this]() {
+			const TPair<EPerihelionScreenSurfaces, int32> Groups[] = {{EPerihelionScreenSurfaces::Wall, 1}, {EPerihelionScreenSurfaces::Wings, 2 * Backdrop::WingsPerSide}, {EPerihelionScreenSurfaces::Booth, 1}, {EPerihelionScreenSurfaces::Rails, RailCount},
+				{EPerihelionScreenSurfaces::Battens, FlownBattenCount}, {EPerihelionScreenSurfaces::All, ScreenPanels::Count}};
+
+			for (const TPair<EPerihelionScreenSurfaces, int32>& Group : Groups)
+			{
+				const TConstArrayView<FRigPlace> Row = RigOrder::PanelsOf(Group.Key);
+				const FString Name = FString::Printf(TEXT("Group %d"), static_cast<int32>(Group.Key));
+				TSet<int32> Panels;
+
+				for (int32 Place = 0; Place < Row.Num(); ++Place)
+				{
+					const FScreenPanel& Panel = ScreenPanels::All()[Row[Place].Id];
+					Panels.Add(Row[Place].Id);
+					TestTrue(Name + TEXT("'s panel is of the group"), Group.Key == EPerihelionScreenSurfaces::All || Panel.Group == Group.Key);
+
+					if (Place > 0)
+					{
+						const FScreenPanel& Before = ScreenPanels::All()[Row[Place - 1].Id];
+						TestTrue(Name + TEXT(" runs from the left"), Before.Across <= Panel.Across);
+						TestEqual(Name + TEXT(" has one line for one place across"), Row[Place].Line - Row[Place - 1].Line, Before.Across == Panel.Across ? 0 : 1);
+					}
+				}
+
+				TestEqual(Name + TEXT("'s panels"), Row.Num(), Group.Value);
+				TestEqual(Name + TEXT("'s panels, each once"), Panels.Num(), Group.Value);
+			}
 		});
 
 		It(TEXT("counts lines or cells in place of heads, which then share a place"), [this]() {

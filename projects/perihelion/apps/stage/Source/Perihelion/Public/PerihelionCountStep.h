@@ -19,4 +19,9 @@ struct PERIHELION_API FPerihelionCountStep : public FPerihelionPhaserStep
 	 */
 	UPROPERTY()
 	int32 Value = 0;
+
+	/**
+	 * Whether two steps are the same, field for field.
+	 */
+	bool operator==(const FPerihelionCountStep& Other) const = default;
 };

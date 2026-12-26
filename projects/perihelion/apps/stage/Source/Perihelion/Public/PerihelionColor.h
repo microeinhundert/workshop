@@ -43,4 +43,9 @@ struct PERIHELION_API FPerihelionColor : public FPerihelionColorValue
 
 		return Following;
 	}
+
+	/**
+	 * Whether two colours are given the same, field for field.
+	 */
+	bool operator==(const FPerihelionColor& Other) const = default;
 };

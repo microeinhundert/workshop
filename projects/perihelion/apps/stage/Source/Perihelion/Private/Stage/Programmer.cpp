@@ -177,6 +177,44 @@ namespace Perihelion
 		return Presets;
 	}
 
+	void FProgrammer::Program(const FPerihelionScreens& Command)
+	{
+		Screens.Append(Command.Uses);
+	}
+
+	void FProgrammer::Store(const FPerihelionScreenPresets& Command)
+	{
+		for (const FPerihelionScreenPreset& Preset : Command.Presets)
+		{
+			StoredScreens.Store(Preset);
+		}
+	}
+
+	void FProgrammer::Remove(const FPerihelionScreenPresetRemoval& Command)
+	{
+		for (const FString& Name : Command.Names)
+		{
+			StoredScreens.Remove(Name);
+		}
+	}
+
+	const FScreenPresets& FProgrammer::ScreenPresets() const
+	{
+		return StoredScreens;
+	}
+
+	TArray<FPerihelionScreenUseState> FProgrammer::ScreenUses() const
+	{
+		TArray<FPerihelionScreenUseState> Uses;
+
+		for (const FPerihelionScreenUse& Use : Screens)
+		{
+			Uses.AddDefaulted_GetRef().Use = Use;
+		}
+
+		return Uses;
+	}
+
 	void FProgrammer::OnClockSet(const double By)
 	{
 		for (double& StartedAt : StrobesStartedAt)
@@ -213,6 +251,9 @@ namespace Perihelion
 			case EPerihelionChannel::PixelLines:
 				PixelTubes = {};
 				return;
+			case EPerihelionChannel::Screens:
+				Screens = {};
+				return;
 		}
 	}
 
@@ -232,6 +273,8 @@ namespace Perihelion
 				return HoldsAny(Strobes);
 			case EPerihelionChannel::PixelLines:
 				return HoldsAny(PixelTubes);
+			case EPerihelionChannel::Screens:
+				return !Screens.IsEmpty();
 		}
 
 		return false;

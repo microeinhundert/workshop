@@ -37,6 +37,17 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
+	 * The bound of a field that takes a number in a range, or 0, which turns off what it sets.
+	 */
+	struct FRangeOrOff
+	{
+		/**
+		 * The range, which leaves 0 out.
+		 */
+		FRange Range;
+	};
+
+	/**
 	 * The bound of a field any finite number suits, which the desk wraps (a moment into the loop, a turn into a
 	 * circle).
 	 */
@@ -64,12 +75,28 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
-	 * What a field that names a colour preset does with it, which decides the names it takes.
+	 * What a preset holds.
+	 */
+	enum class EPresetKind : uint8
+	{
+		/**
+		 * A colour.
+		 */
+		Color,
+
+		/**
+		 * A stack of layers for the screens.
+		 */
+		Screen,
+	};
+
+	/**
+	 * What a field that names a preset does with it, which decides the names it takes.
 	 */
 	enum class EPresetUse : uint8
 	{
 		/**
-		 * A colour follows it: any the desk holds, the palette's two among them.
+		 * What the field stands in follows it: any the desk holds, for a colour the palette's two among them.
 		 */
 		Follows,
 
@@ -85,10 +112,22 @@ namespace Perihelion::CommandRanges
 	};
 
 	/**
-	 * The bound of a field that names a colour preset.
+	 * The bound of a field that names a layer of the screens' content: any well-formed name.
+	 */
+	struct FLayerName
+	{
+	};
+
+	/**
+	 * The bound of a field that names a preset.
 	 */
 	struct FPresetName
 	{
+		/**
+		 * What the preset holds.
+		 */
+		EPresetKind Kind = EPresetKind::Color;
+
 		/**
 		 * What the field does with the preset.
 		 */
@@ -98,7 +137,7 @@ namespace Perihelion::CommandRanges
 	/**
 	 * What a field may take.
 	 */
-	using FBound = TVariant<FRange, FWrapped, FGroupIndex, FRefused, FPresetName>;
+	using FBound = TVariant<FRange, FRangeOrOff, FWrapped, FGroupIndex, FRefused, FLayerName, FPresetName>;
 
 	/**
 	 * What the table declares for a field.

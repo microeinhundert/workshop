@@ -14,6 +14,9 @@
 #include "PerihelionNextAct.h"
 #include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
+#include "PerihelionScreenPresetRemoval.h"
+#include "PerihelionScreenPresets.h"
+#include "PerihelionScreens.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStageState.h"
 #include "PerihelionStrobes.h"
@@ -36,6 +39,7 @@ namespace Perihelion
 	class FColorPresets;
 	class FDesk;
 	class FFlashWarningHost;
+	class FScreenPresets;
 	class FStateSubscriptions;
 	struct FLaunchSwitches;
 }
@@ -74,6 +78,11 @@ public:
 	 * The colour presets the desk holds, by which the guard knows the names a colour may follow.
 	 */
 	const Perihelion::FColorPresets& ColorPresets() const;
+
+	/**
+	 * The screen presets the desk holds, by which the guard knows the names a use may show.
+	 */
+	const Perihelion::FScreenPresets& ScreenPresets() const;
 
 	/** Lets every part build itself from the Generator's assets. */
 	void OnConstruction(const FTransform& Transform) override;
@@ -148,6 +157,24 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Stage")
 	void RemoveColorPresets(const FPerihelionColorPresetRemoval& Command);
+
+	/**
+	 * Programs what the LED panels show.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetScreens(const FPerihelionScreens& Command);
+
+	/**
+	 * Stores stacks of layers under names, which every use of the screens may show.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetScreenPresets(const FPerihelionScreenPresets& Command);
+
+	/**
+	 * Removes stored stacks by their names; what showed one keeps the layers it had.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command);
 
 	/**
 	 * Sets whether the stage softens its flashes, which it keeps for its viewer's next session, and whether that viewer

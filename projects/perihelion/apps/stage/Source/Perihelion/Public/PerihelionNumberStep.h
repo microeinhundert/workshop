@@ -26,4 +26,9 @@ struct PERIHELION_API FPerihelionNumberStep : public FPerihelionPhaserStep
 	 */
 	UPROPERTY()
 	double Transition = 1.0;
+
+	/**
+	 * Whether two steps are the same, field for field.
+	 */
+	bool operator==(const FPerihelionNumberStep& Other) const = default;
 };

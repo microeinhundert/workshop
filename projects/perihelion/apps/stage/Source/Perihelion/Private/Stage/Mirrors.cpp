@@ -3,8 +3,10 @@
 #include "EffectDevices.h"
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionLaserBank.h"
+#include "PerihelionScreenLayer.h"
 #include "RigLayout.h"
 #include "Score.h"
+#include "ScreenContent.h"
 
 namespace Perihelion::Mirrors
 {
@@ -45,6 +47,34 @@ namespace Perihelion::Mirrors
 		static_assert(IsSame(EPerihelionPixelLineSource::Plain, EPixelLineSource::Plain) && IsSame(EPerihelionPixelLineSource::Wave, EPixelLineSource::Wave) && IsSame(EPerihelionPixelLineSource::Runner, EPixelLineSource::Runner) &&
 						  IsSame(EPerihelionPixelLineSource::Screens, EPixelLineSource::Screens),
 			"EPerihelionPixelLineSource mirrors EPixelLineSource.");
+		static_assert(IsSame(EPerihelionScreenGenerator::Lines, EScreenGenerator::Lines) && IsSame(EPerihelionScreenGenerator::Chevrons, EScreenGenerator::Chevrons) && IsSame(EPerihelionScreenGenerator::Rings, EScreenGenerator::Rings) &&
+						  IsSame(EPerihelionScreenGenerator::Frames, EScreenGenerator::Frames) && IsSame(EPerihelionScreenGenerator::Polygon, EScreenGenerator::Polygon) && IsSame(EPerihelionScreenGenerator::Wires, EScreenGenerator::Wires) &&
+						  IsSame(EPerihelionScreenGenerator::Gradient, EScreenGenerator::Gradient) && IsSame(EPerihelionScreenGenerator::Plasma, EScreenGenerator::Plasma) && IsSame(EPerihelionScreenGenerator::Aurora, EScreenGenerator::Aurora) &&
+						  IsSame(EPerihelionScreenGenerator::Sweep, EScreenGenerator::Sweep) && IsSame(EPerihelionScreenGenerator::Smoke, EScreenGenerator::Smoke) && IsSame(EPerihelionScreenGenerator::Liquid, EScreenGenerator::Liquid) &&
+						  IsSame(EPerihelionScreenGenerator::Filaments, EScreenGenerator::Filaments) && IsSame(EPerihelionScreenGenerator::Corona, EScreenGenerator::Corona) && IsSame(EPerihelionScreenGenerator::Cells, EScreenGenerator::Cells) &&
+						  IsSame(EPerihelionScreenGenerator::Starfield, EScreenGenerator::Starfield) && IsSame(EPerihelionScreenGenerator::Embers, EScreenGenerator::Embers) && IsSame(EPerihelionScreenGenerator::Rain, EScreenGenerator::Rain) &&
+						  IsSame(EPerihelionScreenGenerator::Burst, EScreenGenerator::Burst) && IsSame(EPerihelionScreenGenerator::Tunnel, EScreenGenerator::Tunnel) && IsSame(EPerihelionScreenGenerator::FloorGrid, EScreenGenerator::FloorGrid) &&
+						  IsSame(EPerihelionScreenGenerator::Corridor, EScreenGenerator::Corridor) && IsSame(EPerihelionScreenGenerator::Columns, EScreenGenerator::Columns) && IsSame(EPerihelionScreenGenerator::Patchwork, EScreenGenerator::Patchwork) &&
+						  IsSame(EPerihelionScreenGenerator::Stripes, EScreenGenerator::Stripes) && IsSame(EPerihelionScreenGenerator::Truchet, EScreenGenerator::Truchet) && IsSame(EPerihelionScreenGenerator::Dots, EScreenGenerator::Dots) &&
+						  IsSame(EPerihelionScreenGenerator::Vortex, EScreenGenerator::Vortex) && IsSame(EPerihelionScreenGenerator::Scanner, EScreenGenerator::Scanner) && IsSame(EPerihelionScreenGenerator::Barcode, EScreenGenerator::Barcode) &&
+						  IsSame(EPerihelionScreenGenerator::Static, EScreenGenerator::Static) && IsSame(EPerihelionScreenGenerator::Flash, EScreenGenerator::Flash) && IsSame(EPerihelionScreenGenerator::PanelChase, EScreenGenerator::PanelChase) &&
+						  IsSame(EPerihelionScreenGenerator::Blinders, EScreenGenerator::Blinders) && IsSame(EPerihelionScreenGenerator::Waveform, EScreenGenerator::Waveform) && IsSame(EPerihelionScreenGenerator::Beams, EScreenGenerator::Beams) &&
+						  IsSame(EPerihelionScreenGenerator::Horizon, EScreenGenerator::Horizon),
+			"EPerihelionScreenGenerator mirrors EScreenGenerator.");
+		static_assert(IsSame(EPerihelionScreenBlend::Add, EScreenBlend::Add) && IsSame(EPerihelionScreenBlend::Normal, EScreenBlend::Normal) && IsSame(EPerihelionScreenBlend::Max, EScreenBlend::Max) &&
+						  IsSame(EPerihelionScreenBlend::Subtract, EScreenBlend::Subtract) && IsSame(EPerihelionScreenBlend::Multiply, EScreenBlend::Multiply) && IsSame(EPerihelionScreenBlend::Screen, EScreenBlend::Screen) &&
+						  IsSame(EPerihelionScreenBlend::Mask, EScreenBlend::Mask),
+			"EPerihelionScreenBlend mirrors EScreenBlend.");
+		static_assert(IsSame(EPerihelionScreenDirection::Forward, EScreenDirection::Forward) && IsSame(EPerihelionScreenDirection::Backward, EScreenDirection::Backward) && IsSame(EPerihelionScreenDirection::Alternate, EScreenDirection::Alternate),
+			"EPerihelionScreenDirection mirrors EScreenDirection.");
+		static_assert(
+			IsSame(EPerihelionScreenCurve::Linear, EScreenCurve::Linear) && IsSame(EPerihelionScreenCurve::Sine, EScreenCurve::Sine) && IsSame(EPerihelionScreenCurve::Snap, EScreenCurve::Snap) && IsSame(EPerihelionScreenCurve::Swing, EScreenCurve::Swing),
+			"EPerihelionScreenCurve mirrors EScreenCurve.");
+		static_assert(IsSame(EPerihelionScreenEffectKind::Pixelate, EScreenEffect::Pixelate) && IsSame(EPerihelionScreenEffectKind::Twirl, EScreenEffect::Twirl) && IsSame(EPerihelionScreenEffectKind::Warp, EScreenEffect::Warp) &&
+						  IsSame(EPerihelionScreenEffectKind::Glitch, EScreenEffect::Glitch) && IsSame(EPerihelionScreenEffectKind::ZoomPulse, EScreenEffect::ZoomPulse) && IsSame(EPerihelionScreenEffectKind::HueShift, EScreenEffect::HueShift) &&
+						  IsSame(EPerihelionScreenEffectKind::Threshold, EScreenEffect::Threshold) && IsSame(EPerihelionScreenEffectKind::Posterise, EScreenEffect::Posterise) && IsSame(EPerihelionScreenEffectKind::Invert, EScreenEffect::Invert) &&
+						  IsSame(EPerihelionScreenEffectKind::Strobe, EScreenEffect::Strobe) && IsSame(EPerihelionScreenEffectKind::Echo, EScreenEffect::Echo) && IsSame(EPerihelionScreenEffectKind::Split, EScreenEffect::Split),
+			"EPerihelionScreenEffectKind mirrors EScreenEffect.");
 		static_assert(IsSame(EPerihelionPrism::None, EPrism::None) && IsSame(EPerihelionPrism::Circular, EPrism::Circular) && IsSame(EPerihelionPrism::Linear, EPrism::Linear), "EPerihelionPrism mirrors EPrism.");
 
 		/**

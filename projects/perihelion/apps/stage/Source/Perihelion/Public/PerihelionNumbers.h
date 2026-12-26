@@ -53,4 +53,9 @@ struct PERIHELION_API FPerihelionNumbers
 
 		return Hard;
 	}
+
+	/**
+	 * Whether two give the same, field for field.
+	 */
+	bool operator==(const FPerihelionNumbers& Other) const = default;
 };

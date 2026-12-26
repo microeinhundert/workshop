@@ -17,4 +17,9 @@ struct PERIHELION_API FPerihelionPhaserStep
 	 */
 	UPROPERTY()
 	double Width = 1.0;
+
+	/**
+	 * Whether two steps last as long.
+	 */
+	bool operator==(const FPerihelionPhaserStep& Other) const = default;
 };

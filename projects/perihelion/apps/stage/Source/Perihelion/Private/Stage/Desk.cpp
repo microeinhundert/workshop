@@ -12,7 +12,7 @@ namespace Perihelion
 		/**
 		 * Every channel, in the order `Release` lists them.
 		 */
-		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes, EPerihelionChannel::PixelLines};
+		constexpr EPerihelionChannel Channels[] = {EPerihelionChannel::Show, EPerihelionChannel::Fixtures, EPerihelionChannel::Trusses, EPerihelionChannel::Lasers, EPerihelionChannel::Strobes, EPerihelionChannel::PixelLines, EPerihelionChannel::Screens};
 
 		/**
 		 * A moment wrapped into the score's loop.
@@ -166,6 +166,35 @@ namespace Perihelion
 	const FColorPresets& FDesk::ColorPresets() const
 	{
 		return Programmer.ColorPresets();
+	}
+
+	bool FDesk::SetScreens(const FPerihelionScreens& Command)
+	{
+		Programmer.Program(Command);
+		Retarget();
+		++Changes;
+
+		return IsFlickerLimited();
+	}
+
+	bool FDesk::SetScreenPresets(const FPerihelionScreenPresets& Command)
+	{
+		Programmer.Store(Command);
+		Retarget();
+		++Changes;
+
+		return IsFlickerLimited();
+	}
+
+	void FDesk::RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command)
+	{
+		Programmer.Remove(Command);
+		++Changes;
+	}
+
+	const FScreenPresets& FDesk::ScreenPresets() const
+	{
+		return Programmer.ScreenPresets();
 	}
 
 	void FDesk::SetFlashes(const FPerihelionFlashes& Command)
@@ -351,6 +380,7 @@ namespace Perihelion
 		const bool bHoldsLasers = Programmer.Holds(EPerihelionChannel::Lasers);
 		const bool bHoldsStrobes = Programmer.Holds(EPerihelionChannel::Strobes);
 		const bool bHoldsPixelLines = Programmer.Holds(EPerihelionChannel::PixelLines);
+		const bool bHoldsScreens = Programmer.Holds(EPerihelionChannel::Screens);
 
 		FPerihelionStageState State;
 		State.Seconds = Transport.Seconds;
@@ -363,17 +393,20 @@ namespace Perihelion
 		State.Yaw = ViewCommand.Yaw;
 		State.Pitch = ViewCommand.Pitch;
 		State.Zoom = ViewCommand.Zoom;
-		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers || bHoldsStrobes || bHoldsPixelLines);
+		State.ControlSource = SourceOf(bHoldsShow || bHoldsFixtures || bHoldsTrusses || bHoldsLasers || bHoldsStrobes || bHoldsPixelLines || bHoldsScreens);
 		State.ShowSource = SourceOf(bHoldsShow);
 		State.FixturesSource = SourceOf(bHoldsFixtures);
 		State.TrussesSource = SourceOf(bHoldsTrusses);
 		State.LasersSource = SourceOf(bHoldsLasers);
 		State.StrobesSource = SourceOf(bHoldsStrobes);
 		State.PixelLinesSource = SourceOf(bHoldsPixelLines);
+		State.ScreensSource = SourceOf(bHoldsScreens);
 		State.FlashesHeldBack = Lights.HeldBack();
 		State.bAreFlashesSoftened = bAreFlashesSoftened;
 		State.bIsFlashWarningGiven = bIsWarningGiven;
 		State.ColorPresets = Programmer.ColorPresets().All(Shown.Show.Palette);
+		State.ScreenPresets = Programmer.ScreenPresets().All();
+		State.Screens = Programmer.ScreenUses();
 
 		return State;
 	}

@@ -231,13 +231,43 @@ namespace Perihelion::ScreenMoment
 		};
 
 		/**
+		 * An effect's strength as the shaders take it, which count an angle in radians and a hue in turns.
+		 */
+		double StrengthOf(const FScreenEffect& Effect)
+		{
+			switch (Effect.Kind)
+			{
+				case EScreenEffect::Twirl:
+				case EScreenEffect::Split:
+					return FMath::DegreesToRadians(Effect.Amount);
+				case EScreenEffect::HueShift:
+					return Effect.Amount / 360.0;
+				case EScreenEffect::Pixelate:
+				case EScreenEffect::Warp:
+				case EScreenEffect::Glitch:
+				case EScreenEffect::ZoomPulse:
+				case EScreenEffect::Threshold:
+				case EScreenEffect::Posterise:
+				case EScreenEffect::Invert:
+				case EScreenEffect::Strobe:
+				case EScreenEffect::Echo:
+					return Effect.Amount;
+			}
+
+			checkNoEntry();
+
+			return 0.0;
+		}
+
+		/**
 		 * An effect at a beat.
 		 */
 		FStageEffect EffectAt(const FScreenEffect& Effect, const double Beat)
 		{
 			const FRun Run(Beat, Effect.Beats, 0.0);
 
-			return {.Kind = NumberOf(Effect.Kind), .Seed = Effect.Seed, .Wet = static_cast<float>(Effect.Wet), .Amount = static_cast<float>(Effect.Amount), .Size = static_cast<float>(Effect.Size), .Cycle = Run.Cycle, .Turn = Run.Turn, .Count = Effect.Count};
+			return {
+				.Kind = NumberOf(Effect.Kind), .Seed = Effect.Seed, .Wet = static_cast<float>(Effect.Wet), .Amount = static_cast<float>(StrengthOf(Effect)), .Size = static_cast<float>(Effect.Size), .Cycle = Run.Cycle, .Turn = Run.Turn, .Count = Effect.Count};
 		}
 	}
 

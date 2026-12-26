@@ -5,12 +5,12 @@
 namespace Perihelion
 {
 	/**
-	 * A head or a projector in the order a selection counts it.
+	 * A head, a projector or an LED panel in the order a selection counts it.
 	 */
 	struct FRigPlace
 	{
 		/**
-		 * Its place in the rig's list (`RigLayout::Fixtures()`, `RigLayout::LaserProjectors()`).
+		 * Its place in the rig's list (`RigLayout::Fixtures()`, `RigLayout::LaserProjectors()`, `ScreenPanels::All()`).
 		 */
 		int32 Id = 0;
 
@@ -20,7 +20,7 @@ namespace Perihelion
 		int32 Line = 0;
 
 		/**
-		 * Its place in the line, from 0: from the audience's left, or from the floor up.
+		 * Its place in the line, from 0: from the audience's left, from the floor up, or a flown batten's bank.
 		 */
 		int32 Cell = 0;
 	};

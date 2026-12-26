@@ -1,0 +1,130 @@
+#include "Misc/AutomationTest.h"
+
+#include "PerihelionScreenEffectKind.h"
+#include "PerihelionScreenGenerator.h"
+#include "Stage/CommandRanges.h"
+#include "Stage/ScreenDefaults.h"
+#include "Stage/ScreenEffectFields.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+/**
+ * What a layer and an effect are drawn with where a command leaves a parameter out, against what a command may ask for.
+ */
+BEGIN_DEFINE_SPEC(FScreenDefaultsSpec, "Perihelion.ScreenDefaults", EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/**
+ * Tests that a value lies in a range.
+ */
+void TestWithin(const FString& What, const double Value, const Perihelion::CommandRanges::FRange& Range)
+{
+	TestTrue(FString::Printf(TEXT("%s, %.10g, lies in %.10g to %.10g"), *What, Value, Range.Lowest, Range.Highest), Value >= Range.Lowest && Value <= Range.Highest);
+}
+
+/**
+ * Tests that a layer's default is one a command could give, by the pattern of its field.
+ */
+void TestDeclared(const FString& Generator, const TCHAR* const Field, const double Value)
+{
+	using namespace Perihelion::CommandRanges;
+
+	const FString What = Generator + TEXT("'s ") + Field;
+	const FDeclared* const Declared = Find(FString(TEXT("SetScreens.Command.Uses[].Layers[].")) + Field);
+
+	if (!TestNotNull(*What, Declared))
+	{
+		return;
+	}
+
+	if (const FRangeOrOff* const OrOff = Declared->Bound.TryGet<FRangeOrOff>())
+	{
+		if (Value != 0.0)
+		{
+			TestWithin(What, Value, OrOff->Range);
+		}
+
+		return;
+	}
+
+	TestWithin(What, Value, Declared->Bound.Get<FRange>());
+}
+
+/**
+ * Tests that an effect's default is one its kind takes, and nothing where the kind does not read it.
+ */
+void TestRead(const FString& What, const double Value, const TOptional<Perihelion::CommandRanges::FRange>& Range)
+{
+	if (Range)
+	{
+		TestWithin(What, Value, *Range);
+	}
+}
+
+END_DEFINE_SPEC(FScreenDefaultsSpec)
+
+void FScreenDefaultsSpec::Define()
+{
+	using namespace Perihelion;
+
+	It(TEXT("give each generator a layer of its own that a command could give too"), [this]() {
+		const UEnum* const Generators = StaticEnum<EPerihelionScreenGenerator>();
+
+		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
+		{
+			const FString Name = Generators->GetNameStringByValue(Place);
+			const FScreenLayer& Layer = ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Place));
+			TestEqual(Name + TEXT("'s generator"), static_cast<int32>(Layer.Generator), Place);
+
+			const TPair<const TCHAR*, double> Fields[] = {
+				{TEXT("Beats"), Layer.Beats},
+				{TEXT("Count.Values[]"), Layer.Count},
+				{TEXT("Detail.Values[]"), Layer.Detail},
+				{TEXT("Density.Values[]"), Layer.Density},
+				{TEXT("Width.Values[]"), Layer.Width},
+				{TEXT("Softness.Values[]"), Layer.Softness},
+				{TEXT("Glow.Values[]"), Layer.Glow},
+				{TEXT("Distortion.Values[]"), Layer.Distortion},
+				{TEXT("First.Values[]"), Layer.First},
+				{TEXT("Second.Values[]"), Layer.Second},
+				{TEXT("Contrast.Values[]"), Layer.Contrast},
+				{TEXT("Level.Values[]"), Layer.Level},
+			};
+
+			for (const TPair<const TCHAR*, double>& Field : Fields)
+			{
+				TestDeclared(Name, Field.Key, Field.Value);
+			}
+		}
+	});
+
+	It(TEXT("give each effect what its own kind takes, within what the command declares"), [this]() {
+		const UEnum* const Kinds = StaticEnum<EPerihelionScreenEffectKind>();
+		const FString Effects = TEXT("SetScreens.Command.Uses[].Layers[].Effects[].");
+
+		for (int32 Place = 0; Place <= static_cast<int32>(EScreenEffect::Split); ++Place)
+		{
+			const FString Name = Kinds->GetNameStringByValue(Place);
+			const EScreenEffect Kind = static_cast<EScreenEffect>(Place);
+			const FScreenEffect& Effect = ScreenDefaults::EffectOf(Kind);
+			const FScreenEffectFields& Fields = FScreenEffectFields::Of(Kind);
+			TestTrue(Name + TEXT("'s kind"), Effect.Kind == Kind && Fields.Kind == Kind);
+			TestRead(Name + TEXT("'s Amount"), Effect.Amount, Fields.Amount);
+			TestRead(Name + TEXT("'s Size"), Effect.Size, Fields.Size);
+			TestRead(Name + TEXT("'s Count"), Effect.Count, Fields.Count);
+
+			const TPair<const TCHAR*, TOptional<CommandRanges::FRange>> Ranges[] = {{TEXT("Amount"), Fields.Amount}, {TEXT("Size"), Fields.Size}, {TEXT("Count"), Fields.Count}};
+
+			for (const TPair<const TCHAR*, TOptional<CommandRanges::FRange>>& Range : Ranges)
+			{
+				if (Range.Value)
+				{
+					const CommandRanges::FRange& Widest = CommandRanges::Find(Effects + Range.Key + TEXT(".Values[]"))->Bound.Get<CommandRanges::FRange>();
+					TestWithin(Name + TEXT("'s lowest ") + Range.Key, Range.Value->Lowest, Widest);
+					TestWithin(Name + TEXT("'s highest ") + Range.Key, Range.Value->Highest, Widest);
+				}
+			}
+		}
+	});
+}
+
+#endif

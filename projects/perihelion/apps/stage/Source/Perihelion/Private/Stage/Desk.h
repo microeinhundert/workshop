@@ -11,6 +11,9 @@
 #include "PerihelionLasers.h"
 #include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
+#include "PerihelionScreenPresetRemoval.h"
+#include "PerihelionScreenPresets.h"
+#include "PerihelionScreens.h"
 #include "PerihelionShowParameters.h"
 #include "PerihelionStageState.h"
 #include "PerihelionStrobes.h"
@@ -102,6 +105,27 @@ namespace Perihelion
 		 * The colour presets a command's colour may name.
 		 */
 		const FColorPresets& ColorPresets() const;
+
+		/**
+		 * Programs what the LED panels the command covers show, use by use, and answers as `SetShow` does.
+		 */
+		bool SetScreens(const FPerihelionScreens& Command);
+
+		/**
+		 * Stores the screen presets the command gives, which every use that names one shows from the next frame on, and
+		 * answers as `SetShow` does.
+		 */
+		bool SetScreenPresets(const FPerihelionScreenPresets& Command);
+
+		/**
+		 * Removes the screen presets the command names; what showed one keeps the layers it had.
+		 */
+		void RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command);
+
+		/**
+		 * The screen presets a use may show.
+		 */
+		const FScreenPresets& ScreenPresets() const;
 
 		/**
 		 * Sets whether the flashes are softened, and whether the viewer has been warned of them. Until the warning is
