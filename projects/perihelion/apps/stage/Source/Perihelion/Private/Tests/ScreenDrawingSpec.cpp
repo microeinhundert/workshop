@@ -315,6 +315,69 @@ void FScreenDrawingSpec::Define()
 		TestAlike(TEXT("and are as long as the way there and back"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" pathLength=\"8\" stroke-dasharray=\"1\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M16 32H48\"/>"));
 	});
 
+	It(TEXT("gives the light that Chrome gives"), [this]() {
+		/**
+		 * The light of a texel, by the drawing's own units.
+		 */
+		struct FReference
+		{
+			int32 Across;
+			int32 Down;
+			FLinearColor Light;
+		};
+
+		/**
+		 * A drawing and what Chrome 159 makes of it, the mean light of the 8 by 8 pixels it draws for each unit.
+		 */
+		struct FCase
+		{
+			const TCHAR* What;
+			const TCHAR* Elements;
+			TArray<FReference> References;
+		};
+
+		const FCase Cases[] = {
+			{TEXT("a closed line with dashes"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" stroke-dasharray=\"31 9\" stroke-dashoffset=\"5\" d=\"M14 11L53 19L41 54z\"/>"),
+				{{10, 7, FLinearColor(1.0f, 1.0f, 1.0f)}, {30, 17, FLinearColor(0.922f, 0.922f, 0.922f)}, {46, 27, FLinearColor(0.591f, 0.591f, 0.591f)}, {34, 50, FLinearColor(0.299f, 0.299f, 0.299f)}, {31, 39, FLinearColor(1.0f, 1.0f, 1.0f)},
+					{56, 15, FLinearColor(0.0f, 0.0f, 0.0f)}, {50, 39, FLinearColor(0.0f, 0.0f, 0.0f)}}},
+			{TEXT("a closed line of two points"), TEXT("<path stroke=\"#fff\" stroke-width=\"9\" stroke-linecap=\"square\" stroke-linejoin=\"bevel\" d=\"M15 21L47 40z\"/>"),
+				{{13, 16, FLinearColor(0.0f, 0.0f, 0.0f)}, {20, 20, FLinearColor(1.0f, 1.0f, 1.0f)}, {26, 32, FLinearColor(0.942f, 0.942f, 0.942f)}, {42, 34, FLinearColor(1.0f, 1.0f, 1.0f)}, {50, 37, FLinearColor(0.0f, 0.0f, 0.0f)}}},
+			{TEXT("a star under the even-odd rule"), TEXT("<path fill=\"#fff\" fill-rule=\"evenodd\" d=\"M32 5L49 57L5 25H59L15 57z\"/>"),
+				{{36, 17, FLinearColor(0.077f, 0.077f, 0.077f)}, {18, 34, FLinearColor(0.774f, 0.774f, 0.774f)}, {41, 51, FLinearColor(0.514f, 0.514f, 0.514f)}, {41, 26, FLinearColor(1.0f, 1.0f, 1.0f)}, {32, 32, FLinearColor(0.0f, 0.0f, 0.0f)}}},
+			{TEXT("a line with sharp corners"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"6\" d=\"M9 54L20 12L31 50L44 22L55 53\"/>"),
+				{{18, 6, FLinearColor(0.636f, 0.636f, 0.636f)}, {43, 15, FLinearColor(0.271f, 0.271f, 0.271f)}, {9, 41, FLinearColor(0.802f, 0.802f, 0.802f)}, {6, 51, FLinearColor(0.42f, 0.42f, 0.42f)}, {33, 42, FLinearColor(1.0f, 1.0f, 1.0f)},
+					{29, 23, FLinearColor(0.0f, 0.0f, 0.0f)}}},
+			{TEXT("a gradient that mirrors, after its shape, in the colours round it"),
+				TEXT("<g color=\"red\"><rect fill=\"url(#g)\" x=\"7\" y=\"9\" width=\"50\" height=\"46\"/><linearGradient id=\"g\" stop-color=\"#0f0\" x2=\".4\" y2=\".3\" spreadMethod=\"reflect\"><stop stop-color=\"currentColor\"/><stop offset=\"1\" "
+					 "stop-color=\"inherit\"/></linearGradient></g>"),
+				{{21, 29, FLinearColor(0.001f, 0.978f, 0.0f)}, {37, 13, FLinearColor(0.009f, 0.801f, 0.0f)}, {47, 22, FLinearColor(0.378f, 0.102f, 0.0f)}, {17, 41, FLinearColor(0.028f, 0.632f, 0.0f)}, {27, 50, FLinearColor(0.505f, 0.056f, 0.0f)}}},
+			{TEXT("a gradient out from a point beside its middle"),
+				TEXT("<radialGradient id=\"r\" cx=\".45\" cy=\".5\" r=\".4\" fx=\".3\" fy=\".35\"><stop stop-color=\"#ff0\"/><stop offset=\".6\" stop-color=\"#08f\"/><stop offset=\"1\" stop-color=\"#103\"/></radialGradient><ellipse "
+					 "fill=\"url(#r)\" cx=\"32\" cy=\"32\" rx=\"27\" ry=\"19\" transform=\"rotate(20 32 32)\"/>"),
+				{{22, 18, FLinearColor(0.005f, 0.264f, 0.868f)}, {12, 25, FLinearColor(0.002f, 0.098f, 0.473f)}, {43, 30, FLinearColor(0.002f, 0.096f, 0.468f)}, {27, 43, FLinearColor(0.004f, 0.024f, 0.173f)}, {47, 24, FLinearColor(0.006f, 0.0f, 0.033f)}}},
+			{TEXT("a group that fades as one"), TEXT("<g opacity=\".6\"><circle fill=\"#f80\" cx=\"24\" cy=\"30\" r=\"17\"/><path fill=\"none\" stroke=\"#0af\" stroke-width=\"8\" d=\"M10 50C24 8 44 60 56 14\"/></g>"),
+				{{51, 15, FLinearColor(0.0f, 0.072f, 0.172f)}, {41, 30, FLinearColor(0.0f, 0.074f, 0.178f)}, {28, 22, FLinearColor(0.319f, 0.082f, 0.0f)}, {21, 35, FLinearColor(0.0f, 0.133f, 0.319f)}, {7, 42, FLinearColor(0.0f, 0.0f, 0.0f)}}},
+			{TEXT("an arc with round dashes that counts as another length"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" pathLength=\"11.4\" stroke-dasharray=\"1 1\" d=\"M10 40a22 16 -20 1144-9\"/>"),
+				{{32, 20, FLinearColor(0.965f, 0.965f, 0.965f)}, {10, 28, FLinearColor(0.074f, 0.074f, 0.074f)}, {8, 36, FLinearColor(1.0f, 1.0f, 1.0f)}, {52, 28, FLinearColor(1.0f, 1.0f, 1.0f)}, {9, 31, FLinearColor(0.0f, 0.0f, 0.0f)}}},
+		};
+
+		for (const FCase& Case : Cases)
+		{
+			const TArray<FLinearColor> Picture = PictureOf(LayerOf(Case.Elements));
+
+			for (const FReference& Reference : Case.References)
+			{
+				// Chrome's pixel is a square and a texel's a disc a little larger, so an edge differs by some hundredths.
+				const FLinearColor Light = At(Picture, Reference.Across, Reference.Down);
+
+				if (!Light.Equals(Reference.Light, 0.045f))
+				{
+					AddError(FString::Printf(TEXT("%s is %s at %d, %d, not %s"), Case.What, *Light.ToString(), Reference.Across, Reference.Down, *Reference.Light.ToString()));
+				}
+			}
+		}
+	});
+
 	It(TEXT("draws every shape as its path"), [this]() {
 		TestAlike(TEXT("a circle"), TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"20\"/>"), TEXT("<path fill=\"#fff\" d=\"M12 32a20 20 0 0 1 40 0a20 20 0 0 1-40 0\"/>"));
 		TestAlike(TEXT("an ellipse"), TEXT("<ellipse fill=\"#fff\" cx=\"32\" cy=\"32\" rx=\"24\" ry=\"12\"/>"), TEXT("<circle fill=\"#fff\" r=\"12\" transform=\"translate(32 32) scale(2 1)\"/>"));
