@@ -129,6 +129,12 @@ FStageInk StageRings(FStagePicturePoint Point, FStageLayer Layer)
 static const float StageLeastFrame = 0.05;
 
 /**
+ * The most a frame's half width grows to at a `Width` of 1, in picture space: a frame that crosses a narrow screen
+ * still reads there as a line.
+ */
+static const float StageMostFrameWidth = 0.3;
+
+/**
  * Frames: portals that grow past the viewer from a dark vanishing point, each at its own level with a light running
  * round it. `First` is their shape, square at 0 to three and a half times as wide as high at 1, and `Second` how far
  * each has turned against the one behind it, not at all at 0 to some 20 degrees for every doubling in size at 1.
@@ -161,8 +167,9 @@ FStageInk StageFrames(FStagePicturePoint Point, FStageLayer Layer)
 		const int Form = int(Frame) - Layer.Turn;
 		const float2 Upright = StageTurned(Point.Place, Twist * Grown);
 		const float Outside = max(abs(Upright.x) - Shape * Size, abs(Upright.y) - Size) + Ragged * Size * Growth;
-		const float HalfWidth = max(0.5 * Size * Growth * Layer.Width, StageLeastHalfWidth);
-		const float Run = cos(atan2(Upright.y, Upright.x / Shape) - StageFullTurn * (Layer.Cycle + StageChance(Form, 3, Layer.Seed)));
+		const float HalfWidth = clamp(0.5 * Size * Growth * Layer.Width, StageLeastHalfWidth, max(StageMostFrameWidth * Layer.Width, StageLeastHalfWidth));
+		// Lights climb both sides at once, so the two halves of a frame are alike.
+		const float Run = cos(2.0 * atan2(Upright.y, abs(Upright.x) / Shape) - StageFullTurn * (Layer.Cycle + StageChance(Form, 3, Layer.Seed)));
 		const float Near = smoothstep(1.0, 7.0, Grown + 5.0);
 		const float Line = StageAccent(Form, Layer) * (0.6 + 0.4 * Run) * Near * StageStroke(Outside, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 		Light += 1.25 * Line;

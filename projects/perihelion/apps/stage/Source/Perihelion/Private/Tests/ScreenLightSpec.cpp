@@ -179,6 +179,24 @@ void FScreenLightSpec::Define()
 		}
 	});
 
+	It(TEXT("draws a frame alike on both sides of its middle"), [this]() {
+		// Neither turned against each other nor ragged: both are meant to be uneven.
+		FScreenLayer Layer = LayerOf(EScreenGenerator::Frames);
+		Layer.Second = 0.0;
+		Layer.Distortion = 0.0;
+
+		for (const double Beat : {0.3, 1.1, 2.6})
+		{
+			const TArray<FLinearColor> Seen = Picture({Layer}, Beat);
+
+			for (int32 Place = 0; Place < Seen.Num(); ++Place)
+			{
+				const int32 Across = Place % Places;
+				TestEqual(FString::Printf(TEXT("Beat %.1f, place %d over its twin"), Beat, Place), Seen[Place].R, Seen[Place + Places - 1 - 2 * Across].R, 1e-4f);
+			}
+		}
+	});
+
 	It(TEXT("dims a layer before its light is told to be past full, so its brightest keeps its colour and its falloff"), [this]() {
 		constexpr double Level = 0.4;
 		FScreenLayer Red = LayerOf(EScreenGenerator::Corona);

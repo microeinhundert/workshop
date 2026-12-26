@@ -146,7 +146,7 @@ namespace Perihelion::ScreenPictures
 						.bIsMirroredAcross = true,
 						.Level = Screens.MotifLevel};
 				case EScreenMotif::Box:
-					return {.Generator = EScreenGenerator::Frames, .Palette = Palette, .Beats = 4.0, .Count = 3, .Density = 1.0, .Width = 0.2, .Softness = 0.4, .Glow = 1.0, .First = 0.3, .Second = 0.0, .Level = Screens.MotifLevel};
+					return {.Generator = EScreenGenerator::Frames, .Palette = Palette, .Beats = 4.0, .Count = 7, .Density = 1.0, .Width = 0.27, .Softness = 0.4, .Glow = 1.0, .First = 0.3, .Second = 0.0, .Level = Screens.MotifLevel};
 			}
 
 			checkNoEntry();
