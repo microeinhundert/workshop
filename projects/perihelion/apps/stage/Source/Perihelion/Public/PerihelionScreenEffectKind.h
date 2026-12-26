@@ -37,12 +37,12 @@ enum class EPerihelionScreenEffectKind : uint8
 	/**
 	 * A push forward by a share `Amount`, 0 to 4, every `Beats`.
 	 */
-	ZoomPulse,
+	ZoomPulse UMETA(DisplayName = "ZoomPulse"),
 
 	/**
 	 * Every colour turned round the wheel by `Amount` degrees, -360 to 360, and once more round over `Beats`.
 	 */
-	HueShift,
+	HueShift UMETA(DisplayName = "HueShift"),
 
 	/**
 	 * Only what is brighter than `Amount`, 0 to 1, eased over `Size`, 0 to 1.

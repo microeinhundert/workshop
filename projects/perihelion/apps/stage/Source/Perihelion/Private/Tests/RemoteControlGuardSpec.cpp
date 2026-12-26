@@ -14,6 +14,7 @@
 #include "UObject/UnrealType.h"
 
 #include "PerihelionFixtureGroup.h"
+#include "PerihelionFlashForecast.h"
 #include "PerihelionStage.h"
 #include "ShowFrame.h"
 #include "Stage/CommandRanges.h"
@@ -216,6 +217,32 @@ static void CollectBounded(const FProperty& Field, const FString& Pattern, TSet<
 	else if (const FNumericProperty* const Numeric = CastField<FNumericProperty>(&Field); (Numeric && !Numeric->IsEnum()) || Field.IsA<FStrProperty>())
 	{
 		Patterns.Add(Pattern);
+	}
+}
+
+/**
+ * The enums whose words a function's parameters and its answer hold.
+ */
+static void CollectEnums(const FProperty& Field, TSet<const UEnum*>& Enums)
+{
+	if (const FOptionalProperty* const Optional = CastField<FOptionalProperty>(&Field))
+	{
+		CollectEnums(*Optional->GetValueProperty(), Enums);
+	}
+	else if (const FArrayProperty* const Array = CastField<FArrayProperty>(&Field))
+	{
+		CollectEnums(*Array->Inner, Enums);
+	}
+	else if (const FStructProperty* const Struct = CastField<FStructProperty>(&Field))
+	{
+		for (TFieldIterator<FProperty> Inner(Struct->Struct); Inner; ++Inner)
+		{
+			CollectEnums(**Inner, Enums);
+		}
+	}
+	else if (const FEnumProperty* const Enum = CastField<FEnumProperty>(&Field))
+	{
+		Enums.Add(Enum->GetEnum());
 	}
 }
 
@@ -1059,6 +1086,31 @@ void FRemoteControlGuardSpec::Define()
 			TestRefusalHeaders(TEXT("A page of the allowed origin"), *Settings.AllowedOrigin, true);
 			TestRefusalHeaders(TEXT("A client that sends no origin"), nullptr, true);
 			TestRefusalHeaders(TEXT("A page of another origin"), TEXT("https://example.com"), false);
+		});
+	});
+
+	Describe(TEXT("The words"), [this]() {
+		It(TEXT("are the same in an answer over HTTP, which gives an enumerator's display name, as in a request and a push, which give its name"), [this]() {
+			TSet<const UEnum*> Enums;
+
+			for (TFieldIterator<UFunction> Function(APerihelionStage::StaticClass(), EFieldIteratorFlags::ExcludeSuper); Function; ++Function)
+			{
+				for (TFieldIterator<FProperty> Parameter(*Function); Parameter && Parameter->HasAnyPropertyFlags(CPF_Parm); ++Parameter)
+				{
+					CollectEnums(**Parameter, Enums);
+				}
+			}
+
+			TestTrue(TEXT("The state's forecast is among them"), Enums.Contains(StaticEnum<EPerihelionFlashForecast>()));
+
+			for (const UEnum* const Enum : Enums)
+			{
+				// The last is the maximum the engine adds.
+				for (int32 Index = 0; Index < Enum->NumEnums() - 1; ++Index)
+				{
+					TestEqual(FString::Printf(TEXT("%s"), *Enum->GetNameByIndex(Index).ToString()), Enum->GetDisplayNameTextByIndex(Index).ToString(), Enum->GetNameStringByIndex(Index));
+				}
+			}
 		});
 	});
 

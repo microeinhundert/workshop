@@ -19,7 +19,7 @@ namespace Perihelion::ScreenDefaults
 			{.Generator = EScreenGenerator::Plasma, .Beats = 16.0, .Count = 3, .Detail = 3, .Width = 0.6, .Softness = 0.2},
 			{.Generator = EScreenGenerator::Aurora, .Beats = 32.0, .Count = 24, .Density = 0.6, .Distortion = 0.5, .First = 0.5},
 			{.Generator = EScreenGenerator::Sweep, .Beats = 4.0, .Count = 12, .Width = 0.3, .Distortion = 0.5, .First = 0.5},
-			{.Generator = EScreenGenerator::Smoke, .Beats = 32.0, .Detail = 4, .Density = 0.5, .Softness = 0.6, .Distortion = 0.6, .First = 0.3},
+			{.Generator = EScreenGenerator::Smoke, .Beats = 32.0, .Detail = 4, .Density = 0.85, .Softness = 0.6, .Distortion = 0.6, .First = 0.3},
 			{.Generator = EScreenGenerator::Liquid, .Beats = 32.0, .Count = 6, .Detail = 3, .Width = 0.5, .Distortion = 1.0, .First = 0.3},
 			{.Generator = EScreenGenerator::Filaments, .Beats = 16.0, .Detail = 4, .Density = 0.5, .Width = 0.15, .Glow = 0.5, .Distortion = 0.6},
 			{.Generator = EScreenGenerator::Corona, .Beats = 16.0, .Detail = 4, .Width = 0.3, .Glow = 0.5, .Distortion = 0.5, .First = 0.4},

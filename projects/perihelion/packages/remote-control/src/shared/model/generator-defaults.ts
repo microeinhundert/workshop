@@ -32,7 +32,7 @@ export const GENERATOR_DEFAULTS: readonly GeneratorDefaults[] = [
   { beats: 16, count: 3, density: 0.5, detail: 3, distortion: 0, first: 0.5, generator: 'plasma', glow: 0.3, second: 0.5, softness: 0.2, width: 0.6 },
   { beats: 32, count: 24, density: 0.6, detail: 3, distortion: 0.5, first: 0.5, generator: 'aurora', glow: 0.3, second: 0.5, softness: 0.1, width: 0.3 },
   { beats: 4, count: 12, density: 0.5, detail: 3, distortion: 0.5, first: 0.5, generator: 'sweep', glow: 0.3, second: 0.5, softness: 0.1, width: 0.3 },
-  { beats: 32, count: 8, density: 0.5, detail: 4, distortion: 0.6, first: 0.3, generator: 'smoke', glow: 0.3, second: 0.5, softness: 0.6, width: 0.3 },
+  { beats: 32, count: 8, density: 0.85, detail: 4, distortion: 0.6, first: 0.3, generator: 'smoke', glow: 0.3, second: 0.5, softness: 0.6, width: 0.3 },
   { beats: 32, count: 6, density: 0.5, detail: 3, distortion: 1, first: 0.3, generator: 'liquid', glow: 0.3, second: 0.5, softness: 0.1, width: 0.5 },
   { beats: 16, count: 8, density: 0.5, detail: 4, distortion: 0.6, first: 0.5, generator: 'filaments', glow: 0.5, second: 0.5, softness: 0.1, width: 0.15 },
   { beats: 16, count: 8, density: 0.5, detail: 4, distortion: 0.5, first: 0.4, generator: 'corona', glow: 0.5, second: 0.5, softness: 0.1, width: 0.3 },
