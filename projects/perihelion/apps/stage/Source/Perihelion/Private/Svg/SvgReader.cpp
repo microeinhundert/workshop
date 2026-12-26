@@ -23,8 +23,8 @@ namespace Perihelion::SvgReader
 		constexpr int32 MostChain = 16;
 
 		/**
-		 * What the rules of the style sheets may take over the whole drawing, in tests of an element against a rule: what
-		 * bounds the time, however many elements the rules are for.
+		 * What the rules of the style sheets may take over the whole drawing, in tests of an element against a rule:
+		 * what bounds the time, however many elements the rules are for.
 		 */
 		constexpr int32 MostWork = 1024 * 1024;
 
@@ -439,7 +439,8 @@ namespace Perihelion::SvgReader
 			 */
 			TValueOrError<FSvgPicture, FSvgRefusal> Read()
 			{
-				// A gradient may stand after the shape it paints, so how everything looks is known before any shape is read.
+				// A gradient may stand after the shape it paints, so how everything looks is known before any shape is
+				// read.
 				if (!ReadKinds() || !ReadNames() || !ReadSheets() || !ReadFrame() || !ReadStyles() || !ReadGradients())
 				{
 					return MakeError(MoveTemp(Refusal));

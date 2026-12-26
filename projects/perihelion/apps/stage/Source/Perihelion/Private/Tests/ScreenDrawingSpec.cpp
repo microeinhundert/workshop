@@ -305,12 +305,11 @@ void FScreenDrawingSpec::Define()
 	});
 
 	It(TEXT("draws a closed line as a browser does, dashed or not"), [this]() {
-		TestAlike(TEXT("a dash that runs over the start turns there"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-dasharray=\"36 8\" d=\"M12 12H52V52H12z\"/>"), TEXT("<path fill=\"#fff\" d=\"M8 40V8H48V16H16V40zM48 16h8v36h-8zM8 48h36v8h-36z\"/>"),
-			LineToSurface);
+		TestAlike(TEXT("a dash that runs over the start turns there"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-dasharray=\"36 8\" d=\"M12 12H52V52H12z\"/>"),
+			TEXT("<path fill=\"#fff\" d=\"M8 40V8H48V16H16V40zM48 16h8v36h-8zM8 48h36v8h-36z\"/>"), LineToSurface);
 		TestAlike(TEXT("a dash that ends at the start stops there"), TEXT("<path fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-dasharray=\"60 40\" stroke-dashoffset=\"-40\" d=\"M12 12H52V52H12z\"/>"),
 			TEXT("<path fill=\"#fff\" d=\"M48 12H56V56H32V48H48zM8 12h8v20h-8z\"/>"), LineToSurface);
-		TestAlike(
-			TEXT("two points have no ends"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"square\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M16 32H48\"/>"));
+		TestAlike(TEXT("two points have no ends"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"square\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M16 32H48\"/>"));
 		TestAlike(TEXT("but joins"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linejoin=\"round\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" d=\"M16 32H48\"/>"));
 		TestAlike(TEXT("and are as long as the way there and back"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" pathLength=\"8\" stroke-dasharray=\"1\" d=\"M16 32H48z\"/>"), TEXT("<path stroke=\"#fff\" stroke-width=\"8\" d=\"M16 32H48\"/>"));
 	});
@@ -321,8 +320,19 @@ void FScreenDrawingSpec::Define()
 		 */
 		struct FReference
 		{
+			/**
+			 * Its place from the left.
+			 */
 			int32 Across;
+
+			/**
+			 * Its place from the top.
+			 */
 			int32 Down;
+
+			/**
+			 * Its light, linear.
+			 */
 			FLinearColor Light;
 		};
 
@@ -331,8 +341,19 @@ void FScreenDrawingSpec::Define()
 		 */
 		struct FCase
 		{
+			/**
+			 * What it shows.
+			 */
 			const TCHAR* What;
+
+			/**
+			 * Its elements.
+			 */
 			const TCHAR* Elements;
+
+			/**
+			 * The light of some of its texels, on edges, inside them and beside them.
+			 */
 			TArray<FReference> References;
 		};
 
@@ -367,7 +388,8 @@ void FScreenDrawingSpec::Define()
 
 			for (const FReference& Reference : Case.References)
 			{
-				// Chrome's pixel is a square and a texel's a disc a little larger, so an edge differs by some hundredths.
+				// Chrome's pixel is a square and a texel's a disc a little larger, so an edge differs by some
+				// hundredths.
 				const FLinearColor Light = At(Picture, Reference.Across, Reference.Down);
 
 				if (!Light.Equals(Reference.Light, 0.045f))
@@ -780,7 +802,8 @@ void FScreenDrawingSpec::Define()
 		It(TEXT("tears a drawing upright in a Glitch at 90 degrees, its colours apart along the slices"), [this]() {
 			const FScreenEffect Upright = {.Kind = EScreenEffect::Glitch, .Amount = 1.0, .Angle = 90.0, .Size = 0.25, .Seed = 0};
 			TestMovesAlike(Upright);
-			// A level edge all across: a slice that is thrown up or down shows it higher or lower, each colour by itself.
+			// A level edge all across: a slice that is thrown up or down shows it higher or lower, each colour by
+			// itself.
 			const TArray<FLinearColor> Picture = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" y=\"32\" width=\"64\" height=\"32\"/>")), Upright));
 			TSet<int32> Heights;
 			int32 Parted = 0;

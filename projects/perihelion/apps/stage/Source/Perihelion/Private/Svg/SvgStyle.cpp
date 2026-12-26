@@ -107,8 +107,8 @@ namespace Perihelion
 		}
 
 		/**
-		 * What refuses a property, by its own name or as a part of another, such as `mask-image` of `mask`. Null for one
-		 * that is not refused so.
+		 * What refuses a property, by its own name or as a part of another, such as `mask-image` of `mask`. Null for
+		 * one that is not refused so.
 		 */
 		const FRefused* RefusalOf(const FStringView Property)
 		{

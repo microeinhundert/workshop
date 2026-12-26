@@ -42,7 +42,8 @@ namespace Perihelion::SvgCost
 		constexpr double MostStretch = 8.0;
 
 		/**
-		 * How much a warp stretches a texel at most at 19 of 20 places, for each time its shift is as long as its waves.
+		 * How much a warp stretches a texel at most at 19 of 20 places, for each time its shift is as long as its
+		 * waves.
 		 */
 		constexpr double WarpStretch = 0.9;
 

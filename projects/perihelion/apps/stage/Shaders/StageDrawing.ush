@@ -527,8 +527,8 @@ float StageDrawingOutlineAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, 
 }
 
 /**
- * Whether a place lies on the left of an edge that runs a way from the place's own origin. One on a level edge counts as
- * just above it, as it does where its row is held against the edge's ends.
+ * Whether a place lies on the left of an edge that runs a way from the place's own origin. One on a level edge counts
+ * as just above it, as it does where its row is held against the edge's ends.
  */
 bool StageDrawingIsLeft(float2 Way, float2 Place)
 {
