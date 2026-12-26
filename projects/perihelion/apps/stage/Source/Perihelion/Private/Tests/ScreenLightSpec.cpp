@@ -176,6 +176,41 @@ void FScreenLightSpec::Define()
 		}
 	});
 
+	It(TEXT("lights every panel of a chase by chance at a moment of its own, however many panels there are"), [this]() {
+		FScreenLayer Chase = LayerOf(EScreenGenerator::PanelChase);
+		Chase.First = 1.0;
+		Chase.Second = 0.0;
+		Chase.Width = 0.0;
+		ScreenText::FStageFaceMap Panel = Face();
+
+		for (Panel.PanelCount = 2; Panel.PanelCount <= 39; ++Panel.PanelCount)
+		{
+			for (int32 Turn = 0; Turn < 8; ++Turn)
+			{
+				Chase.Seed = Turn % 3;
+
+				// The first moment of a turn is the last's end as well, and takes whichever panel is left.
+				for (int32 Slot = 1; Slot < Panel.PanelCount; ++Slot)
+				{
+					const double Moment = Chase.Beats * (Turn + static_cast<double>(Slot) / Panel.PanelCount);
+					const TArray<ScreenText::FStageScreenLayer> Before = {ScreenMoment::LayerAt(Chase, Moment - 0.001)};
+					const TArray<ScreenText::FStageScreenLayer> After = {ScreenMoment::LayerAt(Chase, Moment + 0.001)};
+					int32 Lit = 0;
+
+					for (Panel.Panel = 0; Panel.Panel < Panel.PanelCount; ++Panel.Panel)
+					{
+						Lit += ScreenLight::ColorAt(After, Panel, FVector2D::ZeroVector).R > ScreenLight::ColorAt(Before, Panel, FVector2D::ZeroVector).R + 0.1f ? 1 : 0;
+					}
+
+					if (Lit != 1)
+					{
+						AddError(FString::Printf(TEXT("%d of %d panels light at moment %d of turn %d"), Lit, Panel.PanelCount, Slot, Turn));
+					}
+				}
+			}
+		}
+	});
+
 	It(TEXT("gives one picture for one beat, whatever was asked before it"), [this]() {
 		const TArray<FScreenLayer> Layers = {LayerOf(EScreenGenerator::Smoke), LayerOf(EScreenGenerator::Embers)};
 		const TArray<FLinearColor> First = Picture(Layers, 7.3);
