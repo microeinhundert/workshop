@@ -189,7 +189,7 @@ layer(NodeServices.layer, {
 
       assert.strictEqual(
         message,
-        'The stage cannot take this SetScreens: the layers draw 25 pictures, and may draw 24: one for each layer, times its echoes, times three where a split or a glitch parts its colours. Take out a layer, an echo, a split or a glitch\n  at ["uses"][0]["layers"]',
+        'The stage cannot take this SetScreens: the layers draw 25 pictures, and may draw 24: one for each layer, more for a drawing, times its echoes, times three where a split or a glitch parts its colours. Take out a layer, an echo, a split or a glitch\n  at ["uses"][0]["layers"]',
       );
       assert.deepStrictEqual(bodies, []);
     });

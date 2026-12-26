@@ -8,6 +8,7 @@ import type { StandardSchemaV1 } from 'effect/StandardSchema';
  * What a person is asked for where the text of a flag is not of its kind, by the kind's type name.
  */
 const KIND_EXPECTED = LookupTable.make({
+  file: 'the path of a file that can be read',
   integer: 'a whole number',
   number: 'a number',
 });

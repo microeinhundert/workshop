@@ -50,6 +50,11 @@ export type ElementId = typeof ElementId.Type;
 export const SvgText = Schema.String.check(upToLength(MOST_SVG_CHARACTERS)).pipe(Schema.brand('SvgText'));
 
 /**
+ * The text of an SVG.
+ */
+export type SvgText = typeof SvgText.Type;
+
+/**
  * How wide the edge of a drawing's surfaces is drawn, LEDs, 0 to 20.
  */
 export const OutlineWidth = Schema.Finite.check(between(0, 20)).pipe(Schema.brand('OutlineWidth'));
