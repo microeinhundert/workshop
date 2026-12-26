@@ -18,5 +18,5 @@ enum class EPerihelionScreenDrawOrder : uint8
 	/**
 	 * One after the other, as the file has them.
 	 */
-	InTurn,
+	InTurn UMETA(DisplayName = "InTurn"),
 };

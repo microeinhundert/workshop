@@ -18,5 +18,5 @@ enum class EPerihelionScreenReveal : uint8
 	/**
 	 * From its centre out.
 	 */
-	FromCentre,
+	FromCentre UMETA(DisplayName = "FromCentre"),
 };

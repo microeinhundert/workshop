@@ -148,6 +148,7 @@ void FScreenDefaultsSpec::Define()
 	It(TEXT("give each generator a picture that plays through the show under the limit on flicker"), [this]() {
 		TArray<TFuture<int32>> HeldBack;
 
+		// `Drawing` comes after them and is left out: with no drawing named it shows nothing.
 		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
 		{
 			HeldBack.Add(AsyncThread([Place]() {
