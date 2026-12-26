@@ -64,3 +64,8 @@ export const UNSUBSCRIBE_MESSAGE = 'stage.unsubscribe';
  * The `Type` of the message the stage pushes its state in: `{"Type": "StageStateChanged", "State": {…}}`.
  */
 export const STATE_PUSH_TYPE = 'StageStateChanged';
+
+/**
+ * The field of that message that says whether its `State` is the whole state or only the fields that changed.
+ */
+export const STATE_PUSH_WHOLE = 'bIsWhole';

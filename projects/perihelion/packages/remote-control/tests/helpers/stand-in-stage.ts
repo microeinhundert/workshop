@@ -3,6 +3,7 @@ import { Array, Deferred, Effect, Ref, Schema } from 'effect';
 import { Socket } from 'effect/socket';
 
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
+import { STATE_PUSH_WHOLE } from '#src/shared/model/stage-object.ts';
 import { eachMessage, portOf, versionAnswerFor } from '#tests/helpers/stand-in-web-socket.ts';
 
 /**
@@ -22,22 +23,32 @@ const decodeMessage = Schema.decodeEffect(
 const encodePush = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
+ * Whether a push holds the whole state.
+ */
+const isWholePush = Schema.is(
+  Schema.Struct({
+    [STATE_PUSH_WHOLE]: Schema.Literal(true),
+  }),
+);
+
+/**
  * Encodes text as UTF-8, as the stage writes its pushes into binary frames.
  */
 const UTF8 = new TextEncoder();
 
 /**
- * What the stand-in holds, as the stage's `FStateSubscriptions` does: the latest push, the connections subscribed to it
- * (a set, so a second `stage.subscribe` of one connection changes nothing and one `stage.unsubscribe` ends it), every
- * connection that sent a message, the names of the messages received, and the version of its API.
+ * What the stand-in holds, as the stage's `FStateSubscriptions` does: the latest push of a whole state, the connections
+ * subscribed to its pushes (a set, so a connection that sends `stage.subscribe` again gets the whole state again and
+ * one `stage.unsubscribe` ends it), every connection that sent a message, the names of the messages received, and the
+ * version of its API.
  */
 interface StandInState {
   readonly connections: Ref.Ref<readonly Socket.Writer[]>;
-  readonly latest: Ref.Ref<Schema.Json>;
   readonly received: Ref.Ref<readonly string[]>;
   readonly subscribers: Ref.Ref<readonly Socket.Writer[]>;
   readonly unsubscribed: Deferred.Deferred<void>;
   readonly version: number;
+  readonly whole: Ref.Ref<Schema.Json>;
 }
 
 /**
@@ -61,25 +72,26 @@ const withConnection = (writer: Socket.Writer) => {
 };
 
 /**
- * Sends the latest push to one connection in a binary frame, as the stage does.
+ * Sends a push to one connection in a binary frame, as the stage does.
  */
-const sendLatest = Effect.fnUntraced(function* (state: StandInState, writer: Socket.Writer) {
-  const latest = yield* Ref.get(state.latest);
-  const text = yield* encodePush(latest);
+const send = Effect.fnUntraced(function* (push: Schema.Json, writer: Socket.Writer) {
+  const text = yield* encodePush(push);
 
   yield* writer.write(UTF8.encode(text));
 });
 
 /**
  * Records the name of a message to the stage's own routes and does what the stage does for it: `stage.subscribe` adds
- * its connection and sends it the latest push, `stage.unsubscribe` removes it.
+ * its connection and sends it the latest whole push, `stage.unsubscribe` removes it.
  */
 const receive = Effect.fnUntraced(function* (state: StandInState, messageName: string, writer: Socket.Writer) {
   yield* Ref.update(state.received, Array.append(messageName));
 
   if (messageName === 'stage.subscribe') {
+    const whole = yield* Ref.get(state.whole);
+
     yield* Ref.update(state.subscribers, withConnection(writer));
-    yield* sendLatest(state, writer);
+    yield* send(whole, writer);
   }
 
   if (messageName === 'stage.unsubscribe') {
@@ -109,18 +121,21 @@ const handleWith = (state: StandInState) => {
 };
 
 /**
- * Makes a push the latest and sends it to every subscribed connection, as the stage does once its state changed.
+ * Sends a push to every subscribed connection, as the stage does once its state changed. One of a whole state is what a
+ * connection that subscribes later gets.
  */
 const publishWith = (state: StandInState) => {
   return Effect.fnUntraced(function* (push: Schema.Json) {
-    yield* Ref.set(state.latest, push);
+    if (isWholePush(push)) {
+      yield* Ref.set(state.whole, push);
+    }
 
     const subscribers = yield* Ref.get(state.subscribers);
 
     yield* Effect.forEach(
       subscribers,
       (writer) => {
-        return sendLatest(state, writer);
+        return send(push, writer);
       },
       {
         concurrency: 1,
@@ -150,10 +165,10 @@ const closeAllWith = (state: StandInState) => {
 
 /**
  * A stand-in for the stage's state routes on Remote Control's WebSocket server, on a free port of the loopback address,
- * that pushes as the stage does: the latest push at once to a connection that sends `stage.subscribe`, and each push
- * `publish` makes to every subscribed connection until it sends `stage.unsubscribe`. `close` closes every connection
- * from the server's side; `received` gives the names of the messages received, `unsubscribed` waits for the first
- * `stage.unsubscribe`.
+ * that pushes as the stage does: the latest whole state at once to a connection that sends `stage.subscribe`, and each
+ * push `publish` makes to every subscribed connection until it sends `stage.unsubscribe`. `close` closes every
+ * connection from the server's side; `received` gives the names of the messages received, `unsubscribed` waits for the
+ * first `stage.unsubscribe`.
  *
  * It speaks the client's version of the API where none is given.
  */
@@ -165,11 +180,11 @@ export const stageStandIn = Effect.fnUntraced(function* (firstPush: Schema.Json,
 
   const state: StandInState = {
     connections: yield* Ref.make<readonly Socket.Writer[]>([]),
-    latest: yield* Ref.make(firstPush),
     received: yield* Ref.make<readonly string[]>([]),
     subscribers: yield* Ref.make<readonly Socket.Writer[]>([]),
     unsubscribed: yield* Deferred.make<void>(),
     version,
+    whole: yield* Ref.make(firstPush),
   };
 
   const handle = handleWith(state);

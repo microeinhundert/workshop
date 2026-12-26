@@ -44,7 +44,7 @@ const usesWith = (layer: Schema.JsonObject) => {
 
 /**
  * The stage's state with a screen preset and two uses, written by hand from its structs: the session's state with the
- * two lists filled. `GetState` and the push of the state write it alike, an unset value as `{}`.
+ * two lists filled, an unset value as `{}`, as `GetState` answers it.
  */
 export const filledState = Effect.gen(function* () {
   const { firstState } = yield* sessionQuotes;
