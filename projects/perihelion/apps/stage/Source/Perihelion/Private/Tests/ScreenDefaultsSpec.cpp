@@ -71,7 +71,7 @@ void FScreenDefaultsSpec::Define()
 	It(TEXT("give each generator a layer of its own that a command could give too"), [this]() {
 		const UEnum* const Generators = StaticEnum<EPerihelionScreenGenerator>();
 
-		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Horizon); ++Place)
+		for (int32 Place = 0; Place <= static_cast<int32>(EScreenGenerator::Drawing); ++Place)
 		{
 			const FString Name = Generators->GetNameStringByValue(Place);
 			const FScreenLayer& Layer = ScreenDefaults::LayerOf(static_cast<EScreenGenerator>(Place));

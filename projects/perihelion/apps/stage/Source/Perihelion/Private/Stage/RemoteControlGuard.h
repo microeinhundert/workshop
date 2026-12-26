@@ -3,10 +3,21 @@
 #include "Containers/ArrayView.h"
 #include "Containers/StringView.h"
 #include "Containers/UnrealString.h"
+#include "HttpResultCallback.h"
 #include "HttpServerRequest.h"
 #include "Misc/Optional.h"
 #include "Templates/UniquePtr.h"
+#include "Templates/ValueOrError.h"
 
+#include "PerihelionAnswer.h"
+#include "PerihelionScreenDrawings.h"
+#include "Stage/DrawingQueue.h"
+#include "Stage/GuardRefusal.h"
+#include "Stage/ScreenDrawings.h"
+#include "Stage/ScreenLimits.h"
+#include "Svg/SvgLimits.h"
+
+class APerihelionStage;
 class FJsonObject;
 class UFunction;
 struct FHttpServerResponse;
@@ -33,7 +44,12 @@ namespace Perihelion
  *   number outside the range `CommandRanges` declares for its field, a preset the desk does not hold, a `SetFixtures`
  *   entry whose index lies past its group's last head, and a stack of the screens with no layer, too many, two of one
  *   name or more to draw than the stage has time for. The answer names the field by its path:
- *   `Command.Fixtures[3].Parameters.Pan`.
+ *   `Command.Fixtures[3].Parameters.Pan`;
+ * - a body of more than `MostCharacters` characters, before it is read.
+ *
+ * It keeps one call from the engine, `SetScreenDrawings`: it has the drawings built beside the game (`FDrawingQueue`)
+ * and answers once they are stored or refused, 403 with the line and the element of the SVG. An answer to a WebSocket
+ * `http` message cannot wait, so there the call is refused, and `stage.setScreenDrawings` takes it (`FDrawingMessage`).
  *
  * At its start it also empties the engine's own list of functions any client may call
  * (`URemoteControlSettings::AllowedRemoteFunctionCalls`, filled in its constructor with functions of `AActor` and
@@ -44,21 +60,58 @@ namespace Perihelion
 namespace Perihelion::RemoteControlGuard
 {
 	/**
-	 * Why a request may not go on.
+	 * The most characters of a request's body that are read: what a command's drawings can have, and three times as
+	 * much again for what JSON writes round them.
 	 */
-	struct FRefusal
+	inline constexpr int32 MostCharacters = 4 * ScreenLimits::MostDrawings * SvgLimits::Characters;
+
+	/**
+	 * A command that stores drawings, which the stage answers once they are built.
+	 */
+	struct FStoring
 	{
 		/**
-		 * The reason as the answer gives it; it starts with the path of the field where one is refused.
+		 * The stage it is for.
 		 */
-		FString Message;
+		APerihelionStage* Stage = nullptr;
 
 		/**
-		 * The path of the field refused (`Command.Fixtures[3].Parameters.Pan`); none where the request is refused as a
-		 * whole.
+		 * The command.
 		 */
-		TOptional<FString> Field;
+		FPerihelionScreenDrawings Command;
 	};
+
+	/**
+	 * What becomes of a request: it is refused, it goes on to the engine, or it stores drawings.
+	 */
+	using FJudgement = TValueOrError<TOptional<FStoring>, FRefusal>;
+
+	/**
+	 * What becomes of a request to a route of Remote Control; the body is the request's JSON text, decoded as the
+	 * engine decodes it.
+	 */
+	FJudgement JudgementOf(FStringView Route, EHttpServerRequestVerbs Verb, FStringView Body);
+
+	/**
+	 * What becomes of such a request whose body is read already; null where it is no JSON object.
+	 */
+	FJudgement JudgementOf(FStringView Route, EHttpServerRequestVerbs Verb, const TSharedPtr<FJsonObject>& Body);
+
+	/**
+	 * Why a body of so many characters is not read at all: it is longer than any command.
+	 */
+	TOptional<FRefusal> RefusalOfLength(int32 Characters);
+
+	/**
+	 * Has the stage build the drawings of a command and answer it later, or says why it does not.
+	 */
+	TOptional<FRefusal> Take(FStoring&& Storing, FDrawingQueue::FAnswer Answer);
+
+	/**
+	 * Takes a request of Remote Control's router: answers one that is refused and, once they are built, one that stores
+	 * drawings, and says of every other that it is not handled, so the engine goes on with it.
+	 */
+	bool Receive(const FHttpServerRequest& Request, const FHttpResultCallback& OnComplete);
 
 	/**
 	 * Why a request to a route of Remote Control may not go on, none where it may; the body is the request's JSON text,
@@ -73,6 +126,18 @@ namespace Perihelion::RemoteControlGuard
 	 * reports of the screens, which writes every field, is taken as it is.
 	 */
 	TOptional<FRefusal> RefusalOf(const UFunction& Function, const FJsonObject& Given, const FStoredPresets& Presets);
+
+	/**
+	 * Why drawings that were built may not be stored, as the desk is now: it has no room for them, or a stored preset
+	 * or a held use that shows one would draw more with it than the stage has time for.
+	 */
+	TOptional<FRefusal> RefusalOf(TConstArrayView<FScreenDrawings::FBuilt> Built, const FStoredPresets& Presets);
+
+	/**
+	 * The body of the 200 that answers a command that stored drawings: the function's answer alone. The engine's own
+	 * answers repeat the `Command` too, which here would send every SVG back.
+	 */
+	FString BodyOf(const FPerihelionAnswer& Answer);
 
 	/**
 	 * The body of the 403 a refusal answers with: Remote Control's own `errorMessage`, and `field` where the refusal

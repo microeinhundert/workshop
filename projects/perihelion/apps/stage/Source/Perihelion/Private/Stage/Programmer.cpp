@@ -184,6 +184,7 @@ namespace Perihelion
 	void FProgrammer::Program(const FPerihelionScreens& Command, const double Beat)
 	{
 		Screens.Hold(Command, StoredScreens, Beat);
+		LetGoOfDrawings();
 	}
 
 	void FProgrammer::Store(const FPerihelionScreenPresets& Command, const double Beat)
@@ -193,6 +194,8 @@ namespace Perihelion
 			StoredScreens.Store(Preset);
 			Screens.Follow(Preset, Beat);
 		}
+
+		LetGoOfDrawings();
 	}
 
 	void FProgrammer::Remove(const FPerihelionScreenPresetRemoval& Command)
@@ -204,11 +207,46 @@ namespace Perihelion
 				Screens.Harden(*Removed);
 			}
 		}
+
+		LetGoOfDrawings();
 	}
 
 	const FScreenPresets& FProgrammer::ScreenPresets() const
 	{
 		return StoredScreens;
+	}
+
+	void FProgrammer::Store(const TConstArrayView<FScreenDrawings::FBuilt> Built)
+	{
+		for (const FScreenDrawings::FBuilt& Drawing : Built)
+		{
+			Drawings.Store(Drawing);
+		}
+	}
+
+	void FProgrammer::Remove(const FPerihelionScreenDrawingRemoval& Command)
+	{
+		for (const FString& Name : Command.Names)
+		{
+			Drawings.Remove(Name);
+		}
+
+		LetGoOfDrawings();
+	}
+
+	const FScreenDrawings& FProgrammer::ScreenDrawings() const
+	{
+		return Drawings;
+	}
+
+	void FProgrammer::LetGoOfDrawings()
+	{
+		if (Drawings.Keeps())
+		{
+			Drawings.LetGo([this](const FString& Name) {
+				return StoredScreens.Shows(Name) || Screens.Shows(Name);
+			});
+		}
 	}
 
 	TArray<FPerihelionScreenUse> FProgrammer::ScreenUses() const
@@ -224,6 +262,7 @@ namespace Perihelion
 	void FProgrammer::SettleScreens(const double Beat)
 	{
 		Screens.Settle(Beat);
+		LetGoOfDrawings();
 	}
 
 	void FProgrammer::OnClockSet(const double By)
@@ -264,6 +303,7 @@ namespace Perihelion
 				return;
 			case EPerihelionChannel::Screens:
 				Screens = {};
+				LetGoOfDrawings();
 				return;
 		}
 	}
@@ -394,6 +434,6 @@ namespace Perihelion
 
 	TArray<FScreenUse> FProgrammer::ScreensAt(const FShowState& State, const double Beat) const
 	{
-		return Screens.At({.Presets = Presets, .Palette = State.Palette, .Beat = Beat}, {State.Screens.Secondary, State.Screens.Primary});
+		return Screens.At({.Presets = Presets, .Palette = State.Palette, .Beat = Beat}, {State.Screens.Secondary, State.Screens.Primary}, Drawings);
 	}
 }

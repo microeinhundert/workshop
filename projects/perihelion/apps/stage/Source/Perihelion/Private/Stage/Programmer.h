@@ -8,6 +8,7 @@
 #include "PerihelionFixtures.h"
 #include "PerihelionLasers.h"
 #include "PerihelionPixelLines.h"
+#include "PerihelionScreenDrawingRemoval.h"
 #include "PerihelionScreenPresetRemoval.h"
 #include "PerihelionScreenPresets.h"
 #include "PerihelionScreenUseState.h"
@@ -21,6 +22,7 @@
 #include "Stage/HeldLaser.h"
 #include "Stage/HeldScreens.h"
 #include "Stage/MeasuredPicture.h"
+#include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenPresets.h"
 
 namespace Perihelion
@@ -100,6 +102,21 @@ namespace Perihelion
 		 * The screen presets.
 		 */
 		const FScreenPresets& ScreenPresets() const;
+
+		/**
+		 * Stores drawings, which every layer that names one shows.
+		 */
+		void Store(TConstArrayView<FScreenDrawings::FBuilt> Built);
+
+		/**
+		 * Removes the drawings a command names; the layers that name one go on showing it.
+		 */
+		void Remove(const FPerihelionScreenDrawingRemoval& Command);
+
+		/**
+		 * The drawings for the screens.
+		 */
+		const FScreenDrawings& ScreenDrawings() const;
 
 		/**
 		 * Every use held on the LED panels, as it was asked for, in their order.
@@ -187,6 +204,11 @@ namespace Perihelion
 		TArray<FScreenUse> ScreensAt(const FShowState& State, double Beat) const;
 
 		/**
+		 * Lets go of the removed drawings that no preset and no held use names any more.
+		 */
+		void LetGoOfDrawings();
+
+		/**
 		 * The colour presets, which belong to no channel and outlive a release.
 		 */
 		FColorPresets Presets;
@@ -195,6 +217,11 @@ namespace Perihelion
 		 * The screen presets, which outlive a release too.
 		 */
 		FScreenPresets StoredScreens;
+
+		/**
+		 * The drawings the screens show, which outlive a release as well.
+		 */
+		FScreenDrawings Drawings;
 
 		/**
 		 * The pictures held on the LED panels.

@@ -14,6 +14,8 @@
 #include "PerihelionNextAct.h"
 #include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
+#include "PerihelionScreenDrawingRemoval.h"
+#include "PerihelionScreenDrawings.h"
 #include "PerihelionScreenPresetRemoval.h"
 #include "PerihelionScreenPresets.h"
 #include "PerihelionScreens.h"
@@ -37,12 +39,13 @@ class UPerihelionStagePart;
 
 namespace Perihelion
 {
-	class FColorPresets;
 	class FDesk;
+	class FDrawingMessage;
+	class FDrawingQueue;
 	class FFlashWarningHost;
-	class FScreenPresets;
 	class FStateSubscriptions;
 	struct FLaunchSwitches;
+	struct FStoredPresets;
 }
 
 /**
@@ -64,7 +67,7 @@ public:
 	static constexpr const TCHAR* ActorName = TEXT("PerihelionStage");
 
 	/** The version of the stage's Remote Control API, which `GetApi` answers: raised by every change a client would see (`FPerihelionApi::Version`). */
-	static constexpr int32 ApiVersion = 8;
+	static constexpr int32 ApiVersion = 9;
 
 	/** Creates the root, the rails' and flown battens' carriers at rest and one default subobject per concrete stage part class, in the order of the class names. */
 	APerihelionStage();
@@ -76,19 +79,16 @@ public:
 	void ShowAgain();
 
 	/**
-	 * The colour presets the desk holds, by which the guard knows the names a colour may follow.
+	 * The presets and the drawings the desk holds and the uses that show them, by which the guard knows the names a
+	 * command may use and what one stored anew would have the LED panels draw. It holds until the desk's next command.
 	 */
-	const Perihelion::FColorPresets& ColorPresets() const;
+	Perihelion::FStoredPresets StoredPresets() const;
 
 	/**
-	 * The screen presets the desk holds, by which the guard knows the names a use may show.
+	 * The commands that store drawings while those are built beside the game, for the guard to put one in; null once
+	 * play has ended.
 	 */
-	const Perihelion::FScreenPresets& ScreenPresets() const;
-
-	/**
-	 * The uses held on the LED panels, by which the guard knows what a preset stored anew would have them draw.
-	 */
-	TArray<FPerihelionScreenUse> ScreenUses() const;
+	Perihelion::FDrawingQueue* DrawingQueue() const;
 
 	/** Lets every part build itself from the Generator's assets. */
 	void OnConstruction(const FTransform& Transform) override;
@@ -183,6 +183,20 @@ public:
 	void RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command);
 
 	/**
+	 * Stores drawings under names, which every layer of the screens' content may show. It answers once they are built,
+	 * which holds the game for as long: Remote Control's calls never get here, since the guard takes them and has the
+	 * drawings built beside the game (`Perihelion::FDrawingQueue`).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	FPerihelionAnswer SetScreenDrawings(const FPerihelionScreenDrawings& Command);
+
+	/**
+	 * Removes stored drawings by their names, one that is still being built too; what shows one goes on showing it.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Stage")
+	void RemoveScreenDrawings(const FPerihelionScreenDrawingRemoval& Command);
+
+	/**
 	 * Sets whether the stage softens its flashes, which it keeps for its viewer's next session, and whether that viewer
 	 * has been warned of them.
 	 */
@@ -208,12 +222,12 @@ public:
 protected:
 	/**
 	 * Applies the command line's switches, finds the show's parameter collection, spawns the cine camera, makes it the
-	 * player's view and starts serving the stage's state to WebSocket subscribers.
+	 * player's view and starts serving the stage's state to WebSocket subscribers and taking their drawings.
 	 */
 	void BeginPlay() override;
 
 	/**
-	 * Stops serving the stage's state and lets the camera go.
+	 * Stops serving the stage's state, gives up the drawings that are being built and lets the camera go.
 	 */
 	void EndPlay(EEndPlayReason::Type Reason) override;
 
@@ -223,6 +237,11 @@ private:
 	 * gives it.
 	 */
 	void PrepareFlashes(const Perihelion::FLaunchSwitches& Switches);
+
+	/**
+	 * Stores the drawings on the desk that were built since the last tick, and answers whoever sent them.
+	 */
+	void LetDrawingsLand();
 
 	/** Shows the desk's frame where it changed: the collection, the carriers, every part and the read-only properties. */
 	void ShowFrame();
@@ -294,6 +313,16 @@ private:
 
 	/** The transport, the programmer and the view; every stage has its own from its construction, so a command never meets a stage without one. */
 	TSharedPtr<Perihelion::FDesk> Desk;
+
+	/**
+	 * The commands that store drawings while those are being built, from the stage's construction to the end of play.
+	 */
+	TSharedPtr<Perihelion::FDrawingQueue> Drawings;
+
+	/**
+	 * What takes such a command from a WebSocket client, while the stage plays.
+	 */
+	TSharedPtr<Perihelion::FDrawingMessage> DrawingMessage;
 
 	/** The WebSocket clients the stage pushes its state to. */
 	TSharedPtr<Perihelion::FStateSubscriptions> Subscriptions;

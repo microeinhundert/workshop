@@ -7,8 +7,10 @@
 #include "ScreenContent.h"
 #include "Stage/DeskMoment.h"
 #include "Stage/HeldCount.h"
+#include "Stage/HeldDrawingElement.h"
 #include "Stage/HeldNumber.h"
 #include "Stage/HeldScreenEffect.h"
+#include "Stage/ScreenDrawings.h"
 
 namespace Perihelion
 {
@@ -41,15 +43,16 @@ namespace Perihelion
 		bool IsRunning() const;
 
 		/**
-		 * The layer at a moment, where the screens' own colours are its palette unless it has one.
+		 * The layer at a moment, where the screens' own colours are its palette unless it has one, and its drawing is
+		 * the one stored under the name it gives.
 		 */
-		FScreenLayer At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors) const;
+		FScreenLayer At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors, const FScreenDrawings& Drawings) const;
 
 	private:
 		/**
 		 * How many channels of numbers it has.
 		 */
-		static constexpr int32 NumberCount = 16;
+		static constexpr int32 NumberCount = 22;
 
 		/**
 		 * How many channels of whole numbers.
@@ -60,6 +63,27 @@ namespace Perihelion
 		 * Lays parameters over what is held; one left out keeps it.
 		 */
 		void Hold(const FPerihelionScreenLayerParameters& Asked);
+
+		/**
+		 * Lays the parameters of its drawing over what is held.
+		 */
+		void HoldDrawing(const FPerihelionScreenLayerParameters& Asked);
+
+		/**
+		 * Whether its own cycle shows: that of a drawing only runs a light along the lines.
+		 */
+		bool DoesCycleShow() const;
+
+		/**
+		 * Where it is, how large and how far turned at a beat.
+		 */
+		FScreenLayerPlace PlaceAt(double Beat) const;
+
+		/**
+		 * Where it was at each picture that an echo lays over it at a beat, as its effects are there. Empty where it
+		 * does not move.
+		 */
+		TArray<FScreenLayerPlace> PlacesBefore(double Beat, TConstArrayView<FScreenEffect> EffectsNow) const;
 
 		/**
 		 * The layer with what runs through no phaser.
@@ -85,6 +109,16 @@ namespace Perihelion
 		 * The effects, in the order they work.
 		 */
 		TArray<FHeldScreenEffect> Effects;
+
+		/**
+		 * The name of its drawing, empty for a layer of another generator.
+		 */
+		FString Drawing;
+
+		/**
+		 * What it changes on single elements of that.
+		 */
+		TArray<FHeldDrawingElement> Elements;
 
 		/**
 		 * How far its cycle runs ahead of the show's clock, cycles, beside its phase.

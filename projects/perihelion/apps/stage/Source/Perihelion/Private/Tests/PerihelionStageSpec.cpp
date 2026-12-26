@@ -16,6 +16,7 @@
 #include "Stage/CommandRanges.h"
 #include "Stage/Names.h"
 #include "Stage/RemoteControlGuard.h"
+#include "Stage/ScreenDrawings.h"
 #include "Stage/ScreenPresets.h"
 #include "Stage/StatePush.h"
 
@@ -139,10 +140,14 @@ static FString ApiDescription()
 		}
 		else if (const Perihelion::CommandRanges::FPresetName* const Preset = Declared.Bound.TryGet<Perihelion::CommandRanges::FPresetName>())
 		{
-			const bool bIsColor = Preset->Kind == Perihelion::CommandRanges::EPresetKind::Color;
+			const TPair<const TCHAR*, int32> Kinds[] = {{TEXT("colour preset"), Perihelion::FColorPresets::MostStored}, {TEXT("screen preset"), Perihelion::FScreenPresets::MostStored}, {TEXT("drawing"), Perihelion::FScreenDrawings::MostStored}};
+			const TPair<const TCHAR*, int32>& Kind = Kinds[static_cast<int32>(Preset->Kind)];
 			const TCHAR* const Uses[] = {TEXT("any the desk holds"), TEXT("any but the palette's"), TEXT("one the Director stored")};
-			Bound = FString::Printf(TEXT("a %s preset's name of %d characters at most, %s, of %d at most"), bIsColor ? TEXT("colour") : TEXT("screen"), Perihelion::Names::Longest, Uses[static_cast<int32>(Preset->Use)],
-				bIsColor ? Perihelion::FColorPresets::MostStored : Perihelion::FScreenPresets::MostStored);
+			Bound = FString::Printf(TEXT("a %s's name of %d characters at most, %s, of %d at most"), Kind.Key, Perihelion::Names::Longest, Uses[static_cast<int32>(Preset->Use)], Kind.Value);
+		}
+		else if (const Perihelion::CommandRanges::FFreeText* const Text = Declared.Bound.TryGet<Perihelion::CommandRanges::FFreeText>())
+		{
+			Bound = FString::Printf(TEXT("a text of %d characters at most"), Text->Longest);
 		}
 		else if (const Perihelion::CommandRanges::FRangeOrOff* const OrOff = Declared.Bound.TryGet<Perihelion::CommandRanges::FRangeOrOff>())
 		{
@@ -244,7 +249,7 @@ void FPerihelionStageSpec::Define()
 	Describe(TEXT("Remote Control surface"), [this]() {
 		It(TEXT("takes each command as a public, Blueprint-callable function of one struct named Command, answering nothing but whether the flicker limit holds back what may flash"), [this]() {
 			for (const TCHAR* const Name : {TEXT("SetTransport"), TEXT("Release"), TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetTrusses"), TEXT("SetLasers"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetColorPresets"), TEXT("RemoveColorPresets"),
-					 TEXT("SetScreens"), TEXT("SetScreenPresets"), TEXT("RemoveScreenPresets"), TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct")})
+					 TEXT("SetScreens"), TEXT("SetScreenPresets"), TEXT("RemoveScreenPresets"), TEXT("SetScreenDrawings"), TEXT("RemoveScreenDrawings"), TEXT("SetFlashes"), TEXT("SetView"), TEXT("NextAct")})
 			{
 				const UFunction* const Function = APerihelionStage::StaticClass()->FindFunctionByName(Name);
 
@@ -254,8 +259,8 @@ void FPerihelionStageSpec::Define()
 				}
 
 				TestTrue(FString::Printf(TEXT("%s is callable remotely"), Name), Function->HasAllFunctionFlags(FUNC_BlueprintCallable | FUNC_Public));
-				const bool bMayFlash =
-					TArrayView<const TCHAR* const>({TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetColorPresets"), TEXT("SetScreens"), TEXT("SetScreenPresets")}).ContainsByPredicate([Name](const TCHAR* const Other) {
+				const bool bMayFlash = TArrayView<const TCHAR* const>({TEXT("SetShow"), TEXT("SetFixtures"), TEXT("SetStrobes"), TEXT("SetPixelLines"), TEXT("SetColorPresets"), TEXT("SetScreens"), TEXT("SetScreenPresets"), TEXT("SetScreenDrawings")})
+										   .ContainsByPredicate([Name](const TCHAR* const Other) {
 					return FCString::Strcmp(Name, Other) == 0;
 				});
 				const FStructProperty* const Return = CastField<FStructProperty>(Function->GetReturnProperty());
@@ -276,7 +281,7 @@ void FPerihelionStageSpec::Define()
 
 			const FPerihelionApi Api = GetDefault<APerihelionStage>()->GetApi();
 			TestEqual(TEXT("Version"), Api.Version, APerihelionStage::ApiVersion);
-			TestEqual(TEXT("WebSocket messages"), FString::Join(Api.WebSocketMessages, TEXT(", ")), FString(TEXT("stage.subscribe, stage.unsubscribe")));
+			TestEqual(TEXT("WebSocket messages"), FString::Join(Api.WebSocketMessages, TEXT(", ")), FString(TEXT("stage.subscribe, stage.unsubscribe, stage.setScreenDrawings")));
 		});
 
 		It(TEXT("raises the API's version with every change a client would see, which changes the API's fingerprint"), [this]() {

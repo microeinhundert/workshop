@@ -11,6 +11,7 @@
 #include "PerihelionLasers.h"
 #include "PerihelionPixelLines.h"
 #include "PerihelionRelease.h"
+#include "PerihelionScreenDrawingRemoval.h"
 #include "PerihelionScreenPresetRemoval.h"
 #include "PerihelionScreenPresets.h"
 #include "PerihelionScreens.h"
@@ -129,6 +130,22 @@ namespace Perihelion
 		 * The screen presets a use may show.
 		 */
 		const FScreenPresets& ScreenPresets() const;
+
+		/**
+		 * Stores drawings, which every layer that names one shows from the next frame on, and answers as `SetShow`
+		 * does.
+		 */
+		EPerihelionFlashForecast StoreScreenDrawings(TConstArrayView<FScreenDrawings::FBuilt> Built);
+
+		/**
+		 * Removes the drawings the command names; the layers that name one go on showing it.
+		 */
+		void RemoveScreenDrawings(const FPerihelionScreenDrawingRemoval& Command);
+
+		/**
+		 * The drawings a layer may show.
+		 */
+		const FScreenDrawings& ScreenDrawings() const;
 
 		/**
 		 * The uses held on the LED panels, as they were asked for.

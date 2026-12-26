@@ -8,7 +8,11 @@
 #include "PerihelionScreenBlend.h"
 #include "PerihelionScreenCurve.h"
 #include "PerihelionScreenDirection.h"
+#include "PerihelionScreenDrawOrder.h"
+#include "PerihelionScreenDrawingElement.h"
+#include "PerihelionScreenDrawingPaint.h"
 #include "PerihelionScreenEffect.h"
+#include "PerihelionScreenReveal.h"
 
 #include "PerihelionScreenLayerParameters.generated.h"
 
@@ -191,6 +195,74 @@ struct PERIHELION_API FPerihelionScreenLayerParameters
 	 */
 	UPROPERTY()
 	TArray<FPerihelionScreenEffect> Effects;
+
+	/**
+	 * The drawing it shows, one the desk holds, which it follows. Only the generator `Drawing` reads this field and the
+	 * ones below, and every layer of it names one.
+	 */
+	UPROPERTY()
+	FString Drawing;
+
+	/**
+	 * Which colours the drawing has. Left out, a drawing of one colour, as a logo in black is, has the palette's and
+	 * any other its own.
+	 */
+	UPROPERTY()
+	TOptional<EPerihelionScreenDrawingPaint> Paint;
+
+	/**
+	 * How much of each of its lines is drawn, from the line's start, 0 to 1. An outline is a line too.
+	 */
+	UPROPERTY()
+	FPerihelionNumbers Draw;
+
+	/**
+	 * In which order the lines are drawn.
+	 */
+	UPROPERTY()
+	TOptional<EPerihelionScreenDrawOrder> DrawOrder;
+
+	/**
+	 * How long the lit part of each line is, 0 to 1: below 1 it runs along the line once in the layer's cycle.
+	 */
+	UPROPERTY()
+	FPerihelionNumbers Trace;
+
+	/**
+	 * How wide the edge of each surface is drawn, LEDs, 0 to 20.
+	 */
+	UPROPERTY()
+	FPerihelionNumbers Outline;
+
+	/**
+	 * How strongly the surfaces show, 0 to 1.
+	 */
+	UPROPERTY()
+	FPerihelionNumbers Fill;
+
+	/**
+	 * How much of the drawing is uncovered, 0 to 1.
+	 */
+	UPROPERTY()
+	FPerihelionNumbers Reveal;
+
+	/**
+	 * How it is uncovered.
+	 */
+	UPROPERTY()
+	TOptional<EPerihelionScreenReveal> RevealShape;
+
+	/**
+	 * Where the edge that uncovers it moves, degrees, counter-clockwise from the right, -360 to 360.
+	 */
+	UPROPERTY()
+	FPerihelionNumbers RevealAngle;
+
+	/**
+	 * What it changes on single elements of the drawing: 32 at most.
+	 */
+	UPROPERTY()
+	TArray<FPerihelionScreenDrawingElement> Elements;
 
 	/**
 	 * How it goes over what lies beneath: added, where left out.

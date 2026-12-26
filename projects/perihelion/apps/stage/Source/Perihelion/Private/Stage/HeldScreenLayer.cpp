@@ -53,6 +53,37 @@ namespace Perihelion
 		}
 
 		/**
+		 * The channel of a field of the parameters and the one of the same name in how the layer shows its drawing.
+		 */
+		template <FPerihelionNumbers FAsked::* Asked, double FScreenDrawingLook::* Field> constexpr FChannel LookOf(const TCHAR* const Path)
+		{
+			return {
+				.Path = Path,
+				.AskedIn = [](const FAsked& Parameters) -> const FPerihelionNumbers* {
+				return &(Parameters.*Asked);
+			},
+				.FieldIn = [](FScreenLayer& Layer) -> double& {
+				return Layer.DrawingLook.*Field;
+			},
+			};
+		}
+
+		/**
+		 * The first of the channels in the table below that say where a layer is.
+		 */
+		constexpr int32 FirstOfPlace = 10;
+
+		/**
+		 * The first after those.
+		 */
+		constexpr int32 AfterPlace = 15;
+
+		/**
+		 * The channel in it of how long the lit part of a drawing's lines is.
+		 */
+		constexpr int32 TraceChannel = 17;
+
+		/**
 		 * The channels of numbers.
 		 */
 		constexpr FChannel Channels[] = {
@@ -72,6 +103,12 @@ namespace Perihelion
 			ChannelOf<&FAsked::Stretch, &FScreenLayer::Stretch>(TEXT("Stretch")),
 			ChannelOf<&FAsked::Rotation, &FScreenLayer::Rotation>(TEXT("Rotation")),
 			ChannelOf<&FAsked::Level, &FScreenLayer::Level>(TEXT("Level")),
+			LookOf<&FAsked::Draw, &FScreenDrawingLook::Draw>(TEXT("Draw")),
+			LookOf<&FAsked::Trace, &FScreenDrawingLook::Trace>(TEXT("Trace")),
+			LookOf<&FAsked::Outline, &FScreenDrawingLook::Outline>(TEXT("Outline")),
+			LookOf<&FAsked::Fill, &FScreenDrawingLook::Fill>(TEXT("Fill")),
+			LookOf<&FAsked::Reveal, &FScreenDrawingLook::Reveal>(TEXT("Reveal")),
+			LookOf<&FAsked::RevealAngle, &FScreenDrawingLook::RevealAngle>(TEXT("RevealAngle")),
 		};
 
 		/**
@@ -146,6 +183,8 @@ namespace Perihelion
 		Plain.bIsMirroredUp = Asked.bIsMirroredUp.Get(Plain.bIsMirroredUp);
 		Plain.Blend = Asked.Blend ? static_cast<EScreenBlend>(*Asked.Blend) : Plain.Blend;
 
+		HoldDrawing(Asked);
+
 		if (!Asked.Palette.IsEmpty())
 		{
 			Palette = Asked.Palette;
@@ -173,6 +212,30 @@ namespace Perihelion
 		}
 	}
 
+	void FHeldScreenLayer::HoldDrawing(const FPerihelionScreenLayerParameters& Asked)
+	{
+		if (Plain.Generator != EScreenGenerator::Drawing)
+		{
+			return;
+		}
+
+		FScreenDrawingLook& Look = Plain.DrawingLook;
+		Drawing = Asked.Drawing.IsEmpty() ? Drawing : Asked.Drawing;
+		Look.Paint = Asked.Paint ? static_cast<EScreenDrawingPaint>(*Asked.Paint) : Look.Paint;
+		Look.DrawOrder = Asked.DrawOrder ? static_cast<EScreenDrawOrder>(*Asked.DrawOrder) : Look.DrawOrder;
+		Look.RevealShape = Asked.RevealShape ? static_cast<EScreenReveal>(*Asked.RevealShape) : Look.RevealShape;
+
+		if (!Asked.Elements.IsEmpty())
+		{
+			Elements.Reset();
+
+			for (const FPerihelionScreenDrawingElement& Element : Asked.Elements)
+			{
+				Elements.Emplace(Element);
+			}
+		}
+	}
+
 	void FHeldScreenLayer::CarryOnFrom(const TConstArrayView<FHeldScreenLayer> Before, const double Beat)
 	{
 		const FHeldScreenLayer* const Same = Before.FindByPredicate([this](const FHeldScreenLayer& Other) {
@@ -195,14 +258,63 @@ namespace Perihelion
 	void FHeldScreenLayer::Harden(const FPerihelionColorPreset& Removed)
 	{
 		FColorPresets::Harden(Palette, Removed);
+
+		for (FHeldDrawingElement& Element : Elements)
+		{
+			Element.Harden(Removed);
+		}
 	}
 
 	bool FHeldScreenLayer::IsRunning() const
 	{
-		return Plain.Beats > 0.0 || Algo::AnyOf(Numbers, &FHeldNumber::IsRunning) || Algo::AnyOf(Counts, &FHeldCount::IsRunning) || Algo::AnyOf(Effects, &FHeldScreenEffect::IsRunning);
+		return DoesCycleShow() || Algo::AnyOf(Numbers, &FHeldNumber::IsRunning) || Algo::AnyOf(Counts, &FHeldCount::IsRunning) || Algo::AnyOf(Effects, &FHeldScreenEffect::IsRunning) || Algo::AnyOf(Elements, &FHeldDrawingElement::IsRunning);
 	}
 
-	FScreenLayer FHeldScreenLayer::At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors) const
+	bool FHeldScreenLayer::DoesCycleShow() const
+	{
+		// A length that moves counts as moving beside this.
+		const bool bIsWhole = Plain.Generator == EScreenGenerator::Drawing && Numbers[TraceChannel].Over(Plain.DrawingLook.Trace, 0.0, Ranges()[TraceChannel]) >= 1.0;
+
+		return Plain.Beats > 0.0 && !bIsWhole;
+	}
+
+	FScreenLayerPlace FHeldScreenLayer::PlaceAt(const double Beat) const
+	{
+		FScreenLayer Layer;
+
+		for (int32 Place = FirstOfPlace; Place < AfterPlace; ++Place)
+		{
+			double& Field = Channels[Place].FieldIn(Layer);
+			Field = Numbers[Place].Over(Field, Beat, Ranges()[Place]);
+		}
+
+		return {.Position = Layer.Position, .Scale = Layer.Scale, .Stretch = Layer.Stretch, .Rotation = Layer.Rotation};
+	}
+
+	TArray<FScreenLayerPlace> FHeldScreenLayer::PlacesBefore(const double Beat, const TConstArrayView<FScreenEffect> EffectsNow) const
+	{
+		// Of two echoes the later is drawn.
+		const int32 Echo = EffectsNow.FindLastByPredicate([](const FScreenEffect& Effect) {
+			return Effect.Kind == EScreenEffect::Echo;
+		});
+		bool bDoesMove = false;
+
+		for (int32 Place = FirstOfPlace; Place < AfterPlace; ++Place)
+		{
+			bDoesMove |= Numbers[Place].IsRunning();
+		}
+
+		TArray<FScreenLayerPlace> Places;
+
+		for (int32 Before = 1; bDoesMove && Echo != INDEX_NONE && Before < EffectsNow[Echo].Count; ++Before)
+		{
+			Places.Add(PlaceAt(Beat - Before * EffectsNow[Echo].Size * Plain.Beats));
+		}
+
+		return Places;
+	}
+
+	FScreenLayer FHeldScreenLayer::At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors, const FScreenDrawings& Drawings) const
 	{
 		FScreenLayer Layer = Plain;
 		Layer.Palette = Palette.IsEmpty() ? ScreenColors : TArray<FLinearColor>();
@@ -229,6 +341,17 @@ namespace Perihelion
 		for (const FHeldScreenEffect& Effect : Effects)
 		{
 			Layer.Effects.Add(Effect.At(Moment.Beat));
+		}
+
+		if (Layer.Generator == EScreenGenerator::Drawing)
+		{
+			Layer.Drawing = Drawings.Find(Drawing);
+			Layer.DrawingLook.Earlier = PlacesBefore(Moment.Beat, Layer.Effects);
+
+			for (const FHeldDrawingElement& Element : Elements)
+			{
+				Layer.DrawingLook.Elements.Add(Element.At(Moment, Layer.DrawingLook.Draw));
+			}
 		}
 
 		return Layer;

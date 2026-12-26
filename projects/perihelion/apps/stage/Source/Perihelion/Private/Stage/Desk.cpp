@@ -189,6 +189,26 @@ namespace Perihelion
 		return Programmer.ScreenPresets();
 	}
 
+	EPerihelionFlashForecast FDesk::StoreScreenDrawings(const TConstArrayView<FScreenDrawings::FBuilt> Built)
+	{
+		Programmer.Store(Built);
+		Retarget();
+		++Changes;
+
+		return LookAheadAnew();
+	}
+
+	void FDesk::RemoveScreenDrawings(const FPerihelionScreenDrawingRemoval& Command)
+	{
+		Programmer.Remove(Command);
+		++Changes;
+	}
+
+	const FScreenDrawings& FDesk::ScreenDrawings() const
+	{
+		return Programmer.ScreenDrawings();
+	}
+
 	TArray<FPerihelionScreenUse> FDesk::ScreenUses() const
 	{
 		return Programmer.ScreenUses();
@@ -411,6 +431,7 @@ namespace Perihelion
 		State.bIsFlashWarningGiven = bIsWarningGiven;
 		State.ColorPresets = Programmer.ColorPresets().All(Shown.Show.Palette);
 		State.ScreenPresets = Programmer.ScreenPresets().All();
+		State.ScreenDrawings = Programmer.ScreenDrawings().States();
 		State.Screens = Programmer.ScreenUsesAt(Clock.Beat);
 		State.bAreScreensHeldBack = Lights.AreScreensHeldBack();
 		State.FlashForecast = Forecaster.Forecast();

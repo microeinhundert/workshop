@@ -1,5 +1,7 @@
 #include "Stage/ScreenPresets.h"
 
+#include "Algo/AnyOf.h"
+
 #include "Stage/ColorPresets.h"
 
 namespace Perihelion
@@ -37,9 +39,31 @@ namespace Perihelion
 		{
 			for (FPerihelionScreenLayer& Layer : Preset.Layers)
 			{
-				FColorPresets::Harden(Layer.Palette, Removed);
+				Harden(Layer, Removed);
 			}
 		}
+	}
+
+	void FScreenPresets::Harden(FPerihelionScreenLayerParameters& Layer, const FPerihelionColorPreset& Removed)
+	{
+		FColorPresets::Harden(Layer.Palette, Removed);
+
+		for (FPerihelionScreenDrawingElement& Element : Layer.Elements)
+		{
+			if (Element.Color)
+			{
+				FColorPresets::Harden(*Element.Color, Removed);
+			}
+		}
+	}
+
+	bool FScreenPresets::Shows(const FString& Drawing) const
+	{
+		return Algo::AnyOf(Stored, [&Drawing](const FPerihelionScreenPreset& Preset) {
+			return Algo::AnyOf(Preset.Layers, [&Drawing](const FPerihelionScreenLayer& Layer) {
+				return Layer.Drawing.Equals(Drawing, ESearchCase::IgnoreCase);
+			});
+		});
 	}
 
 	const FPerihelionScreenPreset* FScreenPresets::Find(const FStringView Name) const

@@ -8,6 +8,8 @@
 #include "Score.h"
 #include "Screens/ScreenPanels.h"
 #include "ShowFrame.h"
+#include "Stage/ScreenLimits.h"
+#include "Svg/SvgLimits.h"
 
 namespace Perihelion::CommandRanges
 {
@@ -185,6 +187,11 @@ namespace Perihelion::CommandRanges
 		constexpr double FurthestAway = 4.0;
 
 		/**
+		 * The widest the edge of a drawing's surfaces is drawn, LEDs.
+		 */
+		constexpr double WidestOutline = 20.0;
+
+		/**
 		 * The most pieces of confetti a shot throws, which is what the graphics card keeps room for.
 		 */
 		constexpr double MostConfetti = 1000000.0;
@@ -236,6 +243,14 @@ namespace Perihelion::CommandRanges
 		FDeclared LayerName(const FString& Pattern)
 		{
 			return {Pattern, FBound(TInPlaceType<FLayerName>())};
+		}
+
+		/**
+		 * A field that holds a text of so many characters at most, which is held to no form.
+		 */
+		FDeclared FreeText(const FString& Pattern, const int32 Longest)
+		{
+			return {Pattern, FBound(TInPlaceType<FFreeText>(), FFreeText{Longest})};
 		}
 
 		/**
@@ -321,7 +336,24 @@ namespace Perihelion::CommandRanges
 		}
 
 		/**
-		 * The parameters of a layer of the screens' content under a path, but its palette. An effect's strength, size
+		 * What a layer of the screens' content does with a drawing under a path, but the colours of its elements.
+		 */
+		void AddDrawing(TArray<FDeclared>& Table, const FString& Path)
+		{
+			Table.Add(PresetName(Path + TEXT(".Drawing"), EPresetKind::Drawing, EPresetUse::Follows));
+			Table.Add(FreeText(Path + TEXT(".Elements[].Id"), ScreenLimits::LongestElementId));
+			AddNumbers(Table, Path + TEXT(".Outline"), 0.0, WidestOutline);
+			AddNumbers(Table, Path + TEXT(".RevealAngle"), -360.0, 360.0);
+
+			// The shares, each 0 to 1.
+			for (const TCHAR* const Share : {TEXT(".Draw"), TEXT(".Trace"), TEXT(".Fill"), TEXT(".Reveal"), TEXT(".Elements[].Level"), TEXT(".Elements[].Draw")})
+			{
+				AddNumbers(Table, Path + Share, 0.0, 1.0);
+			}
+		}
+
+		/**
+		 * The parameters of a layer of the screens' content under a path, but its colours. An effect's strength, size
 		 * and count are declared as wide as the widest kind takes them; the guard holds each to its own kind's
 		 * (`FScreenEffectFields`).
 		 */
@@ -349,6 +381,7 @@ namespace Perihelion::CommandRanges
 				AddNumbers(Table, Path + Share, 0.0, 1.0);
 			}
 
+			AddDrawing(Table, Path);
 			AddNumbers(Table, Path + TEXT(".Effects[].Amount"), -720.0, 720.0);
 			AddNumbers(Table, Path + TEXT(".Effects[].Angle"), -360.0, 360.0);
 			AddNumbers(Table, Path + TEXT(".Effects[].Size"), 0.0, 4.0);
@@ -510,6 +543,9 @@ namespace Perihelion::CommandRanges
 				PresetName(TEXT("SetScreenPresets.Command.Presets[].Name"), EPresetKind::Screen, EPresetUse::Stores),
 				LayerName(TEXT("SetScreenPresets.Command.Presets[].Layers[].Name")),
 				PresetName(TEXT("RemoveScreenPresets.Command.Names[]"), EPresetKind::Screen, EPresetUse::Removes),
+				PresetName(TEXT("SetScreenDrawings.Command.Drawings[].Name"), EPresetKind::Drawing, EPresetUse::Stores),
+				FreeText(TEXT("SetScreenDrawings.Command.Drawings[].Svg"), SvgLimits::Characters),
+				PresetName(TEXT("RemoveScreenDrawings.Command.Names[]"), EPresetKind::Drawing, EPresetUse::Removes),
 			};
 
 			for (const TCHAR* const Effect : {TEXT("Flames"), TEXT("Sparks"), TEXT("Jets"), TEXT("SmokeColumns"), TEXT("SmokeBed"), TEXT("Confetti")})
@@ -520,7 +556,8 @@ namespace Perihelion::CommandRanges
 			for (const TCHAR* const Color : {TEXT("SetShow.Command.Palette.Primary"), TEXT("SetShow.Command.Palette.Secondary"), TEXT("SetShow.Command.Cue.Cue.Gel"), TEXT("SetShow.Command.Screens.Primary"), TEXT("SetShow.Command.Screens.Secondary"),
 					 TEXT("SetFixtures.Command.Fixtures[].Parameters.Color.Values[]"), TEXT("SetFixtures.Command.Fixtures[].Parameters.Color.Phaser.Steps[].Value"), TEXT("SetLasers.Command.Lasers[].Parameters.Color.Values[]"),
 					 TEXT("SetLasers.Command.Lasers[].Parameters.Color.Phaser.Steps[].Value"), TEXT("SetStrobes.Command.Strobes[].Parameters.Color"), TEXT("SetPixelLines.Command.Lines[].Parameters.Color"),
-					 TEXT("SetPixelLines.Command.Lines[].Parameters.SecondColor"), TEXT("SetScreens.Command.Uses[].Layers[].Palette[]"), TEXT("SetScreens.Command.Uses[].Overrides[].Palette[]"), TEXT("SetScreenPresets.Command.Presets[].Layers[].Palette[]")})
+					 TEXT("SetPixelLines.Command.Lines[].Parameters.SecondColor"), TEXT("SetScreens.Command.Uses[].Layers[].Palette[]"), TEXT("SetScreens.Command.Uses[].Overrides[].Palette[]"), TEXT("SetScreenPresets.Command.Presets[].Layers[].Palette[]"),
+					 TEXT("SetScreens.Command.Uses[].Layers[].Elements[].Color"), TEXT("SetScreens.Command.Uses[].Overrides[].Elements[].Color"), TEXT("SetScreenPresets.Command.Presets[].Layers[].Elements[].Color")})
 			{
 				AddChannels(Table, Color);
 				Table.Add(PresetName(FString::Printf(TEXT("%s.Preset"), Color), EPresetKind::Color, EPresetUse::Follows));

@@ -23,6 +23,11 @@ Perihelion::FColorPresets Colors;
 Perihelion::FScreenPresets Presets;
 
 /**
+ * The drawings: one named Logo.
+ */
+Perihelion::FScreenDrawings Drawings;
+
+/**
  * The pictures.
  */
 Perihelion::FHeldScreens Screens;
@@ -71,7 +76,44 @@ static FPerihelionScreenUse UseOf(const EPerihelionScreenSurfaces Surfaces, cons
  */
 TArray<Perihelion::FScreenUse> At(const double Beat) const
 {
-	return Screens.At({.Presets = Colors, .Palette = {}, .Beat = Beat}, {FLinearColor::Blue, FLinearColor::Red});
+	return Screens.At({.Presets = Colors, .Palette = {}, .Beat = Beat}, {FLinearColor::Blue, FLinearColor::Red}, Drawings);
+}
+
+/**
+ * A layer that shows the drawing named Logo.
+ */
+static FPerihelionScreenLayer LogoLayer()
+{
+	FPerihelionScreenLayer Layer;
+	Layer.Name = TEXT("Mark");
+	Layer.Generator = EPerihelionScreenGenerator::Drawing;
+	Layer.Drawing = TEXT("logo");
+
+	return Layer;
+}
+
+/**
+ * Numbers that move from the second to the first and back every two beats, from the second at the show's first beat.
+ */
+static FPerihelionNumbers Between(const double First, const double Second)
+{
+	FPerihelionNumbers Moving;
+	Moving.Phaser.Beats = 2.0;
+	Moving.Phaser.Steps.SetNum(2);
+	Moving.Phaser.Steps[0].Value = First;
+	Moving.Phaser.Steps[1].Value = Second;
+
+	return Moving;
+}
+
+/**
+ * Has the wall show the preset named Look with one layer from the show's first beat on.
+ */
+void Show(const FPerihelionScreenLayer& Layer)
+{
+	Presets.Store(Look(Layer));
+	Screens = {};
+	Screens.Hold({{UseOf(EPerihelionScreenSurfaces::Wall)}}, Presets, 0.0);
 }
 
 /**
@@ -95,6 +137,161 @@ void FHeldScreensSpec::Define()
 		Presets = {};
 		Screens = {};
 		Presets.Store(Look(Rings(4.0)));
+		Drawings = {};
+		Drawings.Store({TEXT("Logo"), MakeShared<const FSvgDrawing>()});
+	});
+
+	Describe(TEXT("a drawing"), [this]() {
+		It(TEXT("shows with every parameter a layer gives it, and as its file has it with none"), [this]() {
+			Show(LogoLayer());
+			const FScreenLayer Bare = At(0.0)[0].Layers[0];
+			TestTrue(TEXT("The one stored"), Bare.Drawing == Drawings.Find(TEXT("Logo")));
+			TestTrue(TEXT("As the file has it"), Bare.DrawingLook == FScreenDrawingLook());
+
+			FPerihelionScreenLayer Layer = LogoLayer();
+			Layer.Paint = EPerihelionScreenDrawingPaint::Luminance;
+			Layer.Draw = FPerihelionNumbers::Hard(0.1);
+			Layer.DrawOrder = EPerihelionScreenDrawOrder::InTurn;
+			Layer.Trace = FPerihelionNumbers::Hard(0.2);
+			Layer.Outline = FPerihelionNumbers::Hard(3.0);
+			Layer.Fill = FPerihelionNumbers::Hard(0.4);
+			Layer.Reveal = FPerihelionNumbers::Hard(0.5);
+			Layer.RevealShape = EPerihelionScreenReveal::FromCentre;
+			Layer.RevealAngle = FPerihelionNumbers::Hard(60.0);
+			Show(Layer);
+			FScreenDrawingLook Asked;
+			Asked.Paint = EScreenDrawingPaint::Luminance;
+			Asked.Draw = 0.1;
+			Asked.DrawOrder = EScreenDrawOrder::InTurn;
+			Asked.Trace = 0.2;
+			Asked.Outline = 3.0;
+			Asked.Fill = 0.4;
+			Asked.Reveal = 0.5;
+			Asked.RevealShape = EScreenReveal::FromCentre;
+			Asked.RevealAngle = 60.0;
+			TestTrue(TEXT("As asked for"), At(0.0)[0].Layers[0].DrawingLook == Asked);
+		});
+
+		It(TEXT("moves with a phaser and swings about what is set"), [this]() {
+			FPerihelionScreenLayer Layer = LogoLayer();
+			Layer.Draw = Between(0.2, 0.8);
+			Layer.Reveal = FPerihelionNumbers::Hard(0.5);
+			Layer.Reveal.Swing = Between(-0.2, 0.2).Phaser;
+			Show(Layer);
+			const FScreenDrawingLook First = At(0.0)[0].Layers[0].DrawingLook;
+			const FScreenDrawingLook Second = At(1.0)[0].Layers[0].DrawingLook;
+
+			TestNotEqual(TEXT("Through a phaser"), First.Draw, Second.Draw);
+			TestNotEqual(TEXT("Through a swing"), First.Reveal, Second.Reveal);
+			TestEqual(TEXT("About what is set"), First.Reveal + Second.Reveal, 1.0, 1e-9);
+		});
+
+		It(TEXT("changes single elements, whose colours follow a preset and keep a removed one's"), [this]() {
+			FPerihelionColorPreset Green;
+			Green.Name = TEXT("Green");
+			Green.Color.Take(FLinearColor::Green);
+			Colors.Store(Green);
+			FPerihelionScreenLayer Layer = LogoLayer();
+			Layer.Draw = FPerihelionNumbers::Hard(0.6);
+			FPerihelionScreenDrawingElement& Coloured = Layer.Elements.AddDefaulted_GetRef();
+			Coloured.Id = TEXT("Wave");
+			Coloured.Color = FPerihelionColor::Following(TEXT("Green"));
+			Coloured.Level = Between(0.0, 1.0);
+			FPerihelionScreenDrawingElement& Swinging = Layer.Elements.AddDefaulted_GetRef();
+			Swinging.Id = TEXT("Text");
+			Swinging.Draw.Swing = Between(0.0, 0.1).Phaser;
+			Show(Layer);
+			const TArray<FScreenDrawingElement> Elements = At(0.0)[0].Layers[0].DrawingLook.Elements;
+
+			if (TestEqual(TEXT("Both"), Elements.Num(), 2))
+			{
+				TestEqual(TEXT("The first's id"), Elements[0].Id, FString(TEXT("Wave")));
+				TestTrue(TEXT("Its colour"), Elements[0].Color && Elements[0].Color->Equals(FLinearColor::Green));
+				TestNotEqual(TEXT("Its level moves"), Elements[0].Level, At(1.0)[0].Layers[0].DrawingLook.Elements[0].Level);
+				TestFalse(TEXT("Its lines go with the layer's"), Elements[0].Draw.IsSet());
+				TestFalse(TEXT("The second has its own colour"), Elements[1].Color.IsSet());
+				TestTrue(TEXT("Its lines swing from where the layer's are"), Elements[1].Draw && FMath::IsNearlyEqual(*Elements[1].Draw, 0.7, 1e-9));
+			}
+
+			Screens.Harden(Green);
+			Colors.Remove(TEXT("Green"));
+			TestTrue(TEXT("The removed preset's"), At(1.0)[0].Layers[0].DrawingLook.Elements[0].Color->Equals(FLinearColor::Green));
+		});
+
+		It(TEXT("takes the drawing, the parameters and the elements of an override in place of the layer's"), [this]() {
+			const TSharedRef<const FSvgDrawing> Other = MakeShared<const FSvgDrawing>();
+			Drawings.Store({TEXT("Other"), Other});
+			FPerihelionScreenLayer Layer = LogoLayer();
+			Layer.Fill = FPerihelionNumbers::Hard(0.4);
+			Layer.Elements.AddDefaulted_GetRef().Id = TEXT("Wave");
+			Presets.Store(Look(Layer));
+			FPerihelionScreenOverride Override;
+			Override.Name = TEXT("mark");
+			Override.Drawing = TEXT("OTHER");
+			Override.Outline = FPerihelionNumbers::Hard(2.0);
+			Override.Elements.AddDefaulted_GetRef().Id = TEXT("Text");
+			FPerihelionScreenUse Use = UseOf(EPerihelionScreenSurfaces::Wall);
+			Use.Overrides = {Override};
+			Screens.Hold({{Use}}, Presets, 0.0);
+			const FScreenLayer Shown = At(0.0)[0].Layers[0];
+
+			TestTrue(TEXT("The drawing"), Shown.Drawing == Other);
+			TestEqual(TEXT("What it sets"), Shown.DrawingLook.Outline, 2.0);
+			TestEqual(TEXT("What it leaves"), Shown.DrawingLook.Fill, 0.4);
+
+			if (TestEqual(TEXT("Its elements alone"), Shown.DrawingLook.Elements.Num(), 1))
+			{
+				TestEqual(TEXT("By their id"), Shown.DrawingLook.Elements[0].Id, FString(TEXT("Text")));
+			}
+		});
+
+		It(TEXT("tells an echo where the layer was at each picture before, and nothing of a layer that stands"), [this]() {
+			FPerihelionScreenLayer Layer = LogoLayer();
+			Layer.Beats = 4.0;
+			FPerihelionScreenEffect& Echo = Layer.Effects.AddDefaulted_GetRef();
+			Echo.Kind = EPerihelionScreenEffectKind::Echo;
+			Echo.Count = FPerihelionCounts::Hard(3);
+			Echo.Size = FPerihelionNumbers::Hard(0.125);
+			Show(Layer);
+			TestTrue(TEXT("It stands"), At(1.0)[0].Layers[0].DrawingLook.Earlier.IsEmpty());
+
+			Layer.PositionAcross = Between(-0.5, 0.5);
+			Show(Layer);
+			const TArray<FScreenLayerPlace> Earlier = At(1.25)[0].Layers[0].DrawingLook.Earlier;
+
+			if (TestEqual(TEXT("The pictures before"), Earlier.Num(), 2))
+			{
+				TestEqual(TEXT("Half a beat before"), Earlier[0].Position.X, At(0.75)[0].Layers[0].Position.X, 1e-9);
+				TestEqual(TEXT("A beat before"), Earlier[1].Position.X, At(0.25)[0].Layers[0].Position.X, 1e-9);
+				TestNotEqual(TEXT("Which is another place"), Earlier[1].Position.X, At(1.25)[0].Layers[0].Position.X);
+			}
+
+			Layer.Effects.Reset();
+			Show(Layer);
+			TestTrue(TEXT("No echo"), At(1.25)[0].Layers[0].DrawingLook.Earlier.IsEmpty());
+		});
+
+		It(TEXT("runs with the show's beat only where something of it moves"), [this]() {
+			FPerihelionScreenLayer Layer = LogoLayer();
+			Show(Layer);
+			TestTrue(TEXT("Its lines are whole"), Screens.PanelsChangingFrom(1.0).IsEmpty());
+			Layer.Trace = FPerihelionNumbers::Hard(0.3);
+			Show(Layer);
+			TestFalse(TEXT("A light runs along them"), Screens.PanelsChangingFrom(1.0).IsEmpty());
+			Layer.Trace = {};
+			Layer.Elements.AddDefaulted_GetRef().Level = Between(0.0, 1.0);
+			Show(Layer);
+			TestFalse(TEXT("An element moves"), Screens.PanelsChangingFrom(1.0).IsEmpty());
+		});
+
+		It(TEXT("is named by a use's own layers and its overrides, not by a preset it shows"), [this]() {
+			Show(LogoLayer());
+			TestFalse(TEXT("By the preset"), Screens.Shows(TEXT("Logo")));
+			TestTrue(TEXT("Which names it itself"), Presets.Shows(TEXT("LOGO")));
+			Screens.Harden(Look(LogoLayer()));
+			TestTrue(TEXT("Once the layers are the use's"), Screens.Shows(TEXT("Logo")));
+			TestFalse(TEXT("And no other"), Screens.Shows(TEXT("Other")));
+		});
 	});
 
 	Describe(TEXT("a preset"), [this]() {

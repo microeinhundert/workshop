@@ -207,12 +207,12 @@ namespace Perihelion
 
 			for (FPerihelionScreenLayer& Layer : Picture.Asked.Layers)
 			{
-				FColorPresets::Harden(Layer.Palette, Removed);
+				FScreenPresets::Harden(Layer, Removed);
 			}
 
 			for (FPerihelionScreenOverride& Override : Picture.Asked.Overrides)
 			{
-				FColorPresets::Harden(Override.Palette, Removed);
+				FScreenPresets::Harden(Override, Removed);
 			}
 		}
 	}
@@ -244,6 +244,20 @@ namespace Perihelion
 		return Uses;
 	}
 
+	bool FHeldScreens::Shows(const FString& Drawing) const
+	{
+		/**
+		 * Whether a layer or an override names it.
+		 */
+		const auto Names = [&Drawing](const FPerihelionScreenLayerParameters& Asked) {
+			return Asked.Drawing.Equals(Drawing, ESearchCase::IgnoreCase);
+		};
+
+		return Algo::AnyOf(Pictures, [&Names](const FPicture& Picture) {
+			return Algo::AnyOf(Picture.Asked.Layers, Names) || Algo::AnyOf(Picture.Asked.Overrides, Names);
+		});
+	}
+
 	TSet<int32> FHeldScreens::PanelsChangingFrom(const double Beat) const
 	{
 		TSet<int32> Panels;
@@ -273,7 +287,7 @@ namespace Perihelion
 		return States;
 	}
 
-	TArray<FScreenUse> FHeldScreens::At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors) const
+	TArray<FScreenUse> FHeldScreens::At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors, const FScreenDrawings& Drawings) const
 	{
 		TArray<FScreenUse> Uses;
 
@@ -297,7 +311,13 @@ namespace Perihelion
 
 			for (const FHeldScreenLayer& Layer : Picture.Layers)
 			{
-				Use.Layers.Add(Layer.At(Moment, ScreenColors));
+				FScreenLayer Shown = Layer.At(Moment, ScreenColors, Drawings);
+
+				// The guard takes no layer without a drawing the desk holds, and the desk keeps one while it is named.
+				if (Shown.Generator != EScreenGenerator::Drawing || ensure(Shown.Drawing.IsValid()))
+				{
+					Use.Layers.Add(MoveTemp(Shown));
+				}
 			}
 		}
 

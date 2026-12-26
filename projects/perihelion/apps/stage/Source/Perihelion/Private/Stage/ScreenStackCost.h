@@ -1,7 +1,7 @@
 #pragma once
 
-#include "PerihelionScreenLayer.h"
-#include "PerihelionScreenOverride.h"
+#include "PerihelionScreenUse.h"
+#include "Stage/ScreenDrawings.h"
 
 /**
  * What a stack of the screens costs to draw.
@@ -9,10 +9,13 @@
 namespace Perihelion::ScreenStackCost
 {
 	/**
-	 * How many pictures a texel of the stack draws at most, with a use's overrides laid over it: one for each layer,
-	 * times its echoes, times three where a split, a glitch or both part its colours. An effect counts whatever its
-	 * `Size` and `Amount` and at a `Wet` of 0 too, since a channel can bring it in at any moment. A `Count` that a
-	 * phaser moves counts by its highest step.
+	 * How many pictures a texel of each layer of a stack draws at most in a use, whose overrides are laid over it: one,
+	 * or for a drawing what it costs (`SvgCost::PicturesAt`), times its echoes, times three where a split, a glitch or
+	 * both part its colours. An effect counts whatever its `Size` and `Amount` and at a `Wet` of 0 too, since a channel
+	 * can bring it in at any moment. What a phaser or a swing moves counts where it costs the most.
+	 *
+	 * A drawing is counted by the panels the use covers: one that each of them shows whole costs more a texel the
+	 * coarser they are, and counts by the mean over their texels. One the desk does not hold counts as one picture.
 	 */
-	int32 PicturesOf(TConstArrayView<FPerihelionScreenLayer> Stack, TConstArrayView<FPerihelionScreenOverride> Overrides);
+	TArray<int32> PicturesOf(TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FScreenDrawings& Drawings);
 }

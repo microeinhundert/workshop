@@ -23,6 +23,9 @@
 #include "Stage/ScreenLimits.h"
 #include "Stage/StatePush.h"
 #include "Stage/StoredPresets.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgLimits.h"
+#include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -57,6 +60,57 @@ Perihelion::FScreenPresets ScreenPresets;
  * The uses of the screens it holds.
  */
 TArray<FPerihelionScreenUse> ScreenUses;
+
+/**
+ * The drawings it holds.
+ */
+Perihelion::FScreenDrawings Drawings;
+
+/**
+ * The names of the drawings that are being built.
+ */
+TArray<FString> DrawingsToCome;
+
+/**
+ * What the guard knows of the desk.
+ */
+Perihelion::FStoredPresets Held() const
+{
+	return {.Colors = Presets, .Screens = ScreenPresets, .ScreenUses = ScreenUses, .Drawings = Drawings, .DrawingsToCome = DrawingsToCome};
+}
+
+/**
+ * A drawing of so many lines close to one another: one line draws two pictures a texel, twelve draw seven.
+ */
+static Perihelion::FScreenDrawings::FShared Lines(const int32 Count)
+{
+	FString Elements;
+
+	for (int32 Line = 0; Line < Count; ++Line)
+	{
+		Elements += FString::Printf(TEXT("<path fill=\"none\" stroke=\"red\" stroke-width=\".2\" d=\"M4 %.2fH60\"/>"), 31.0 + 0.1 * Line);
+	}
+
+	const auto Picture = Perihelion::SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 64 64\">%s</svg>"), *Elements));
+
+	return MakeShared<const Perihelion::FSvgDrawing>(Perihelion::SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+}
+
+/**
+ * The parameters that have the screens show one layer of the generator `Drawing`, its fields beside its name as JSON.
+ */
+static FString Marking(const FString& Fields)
+{
+	return Showing(FString::Printf(TEXT("\"Layers\": [{\"Name\": \"Mark\", \"Generator\": \"Drawing\", %s}]"), *Fields));
+}
+
+/**
+ * The parameters that store drawings, the entries as JSON.
+ */
+static FString StoringDrawings(const FString& Entries)
+{
+	return FString::Printf(TEXT("{\"Command\": {\"Drawings\": [%s]}}"), *Entries);
+}
 
 /**
  * Stores a screen preset for the guard to find.
@@ -103,8 +157,7 @@ TOptional<Perihelion::RemoteControlGuard::FRefusal> RefusalOf(const TCHAR* Funct
 {
 	const TSharedPtr<FJsonObject> Object = Parse(Parameters);
 
-	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object, {.Colors = Presets, .Screens = ScreenPresets, .ScreenUses = ScreenUses})
-				  : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
+	return Object ? Perihelion::RemoteControlGuard::RefusalOf(*APerihelionStage::StaticClass()->FindFunctionByName(Function), *Object, Held()) : Perihelion::RemoteControlGuard::FRefusal{TEXT("unparsed"), {}};
 }
 
 /**
@@ -1000,6 +1053,130 @@ void FRemoteControlGuardSpec::Define()
 			TestRefused(TEXT("GetState"), TEXT("{\"Command\": {}}"), TEXT("Command is no parameter of GetState."));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"Drone\"}}"), TEXT("Command.View is no enumerator"));
 			TestRefused(TEXT("SetView"), TEXT("{\"Command\": {\"View\": \"EPerihelionView_MAX\"}}"), TEXT("Command.View is no enumerator"));
+		});
+	});
+
+	Describe(TEXT("A drawing"), [this]() {
+		BeforeEach([this]() {
+			ScreenPresets = {};
+			ScreenUses.Reset();
+			Drawings = {};
+			Drawings.Store({TEXT("Few"), Lines(1)});
+			Drawings.Store({TEXT("Many"), Lines(12)});
+			DrawingsToCome.Reset();
+		});
+
+		It(TEXT("is shown by a layer that names one the desk holds, with all that moves it"), [this]() {
+			TestTaken(TEXT("SetScreens"),
+				Marking(TEXT("\"Drawing\": \"few\", \"Paint\": {\"Paint\": \"Luminance\"}, \"Draw\": {\"Phaser\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 1}]}}, \"DrawOrder\": {\"DrawOrder\": \"Together\"}, \"Trace\": {\"Values\": [0.5]}, \"Outline\": "
+							 "{\"Values\": [2]}, \"Fill\": {\"Values\": [0], \"Swing\": {\"Steps\": [{\"Value\": 0}, {\"Value\": 1}]}}, \"Elements\": [{\"Id\": \"mark\", \"Color\": {\"Color\": {\"Preset\": \"Key\"}}, \"Level\": {\"Values\": [0.5]}}, "
+							 "{\"Id\": \"Mark\", \"Draw\": {\"Values\": [0]}}]")));
+			TestTaken(TEXT("SetScreens"), Showing(TEXT("\"Layers\": [{\"Name\": \"Base\", \"Generator\": \"Smoke\"}], \"Overrides\": [{\"Name\": \"Base\", \"Drawing\": \"Few\"}]")));
+			TestRefused(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Logo\"")), TEXT("Command.Uses[0].Layers[0].Drawing is Logo, and the desk holds no drawing of that name."));
+			TestRefused(TEXT("SetScreens"), Marking(TEXT("\"Level\": {\"Values\": [1]}")), TEXT("Command.Uses[0].Layers[0] gives no Drawing to show"));
+			TestRefusedField(TEXT("SetScreens"), Drawing(TEXT("\"Drawing\": \"Few\"")), TEXT("Command.Uses[0].Layers[0].Drawing"));
+		});
+
+		It(TEXT("has elements changed that are named, each once, 32 of them at most"), [this]() {
+			/**
+			 * The parameters that change elements, the entries as JSON.
+			 */
+			const auto Changing = [](const FString& Entries) {
+				return Marking(FString::Printf(TEXT("\"Drawing\": \"Few\", \"Elements\": [%s]"), *Entries));
+			};
+
+			TArray<FString> Entries;
+
+			for (int32 Entry = 0; Entry < ScreenLimits::MostElements; ++Entry)
+			{
+				Entries.Add(FString::Printf(TEXT("{\"Id\": \"e%d\"}"), Entry));
+			}
+
+			TestTaken(TEXT("SetScreens"), Changing(FString::Join(Entries, TEXT(", "))));
+			TestRefusedField(TEXT("SetScreens"), Changing(FString::Join(Entries, TEXT(", ")) + TEXT(", {\"Id\": \"more\"}")), TEXT("Command.Uses[0].Layers[0].Elements"));
+			TestRefusedField(TEXT("SetScreens"), Changing(TEXT("{\"Id\": \"a\"}, {\"Id\": \"a\"}")), TEXT("Command.Uses[0].Layers[0].Elements[1].Id"));
+			TestRefusedField(TEXT("SetScreens"), Changing(TEXT("{\"Id\": \"a\"}, {}")), TEXT("Command.Uses[0].Layers[0].Elements[1]"));
+			TestRefusedField(TEXT("SetScreens"), Changing(FString::Printf(TEXT("{\"Id\": \"%s\"}"), *FString::ChrN(ScreenLimits::LongestElementId + 1, TEXT('a')))), TEXT("Command.Uses[0].Layers[0].Elements[0].Id"));
+			TestRefusedField(TEXT("SetScreens"), Changing(TEXT("{\"Id\": \"a\", \"Level\": {\"Values\": [1.5]}}")), TEXT("Command.Uses[0].Layers[0].Elements[0].Level.Values[0]"));
+			TestRefusedField(TEXT("SetScreens"), Changing(TEXT("{\"Id\": \"a\", \"Level\": {\"Values\": [0, 1]}}")), TEXT("Command.Uses[0].Layers[0].Elements[0].Level.Values"));
+		});
+
+		It(TEXT("is stored with a name and a text, four in a command and 32 on the desk"), [this]() {
+			const FString Logo = TEXT("{\"Name\": \"Logo\", \"Svg\": \"<svg/>\"}");
+			TestTaken(TEXT("SetScreenDrawings"), StoringDrawings(Logo));
+			TestTaken(TEXT("SetScreenDrawings"), StoringDrawings(FString::Printf(TEXT("{\"Name\": \"Logo\", \"Svg\": \"%s\"}"), *FString::ChrN(SvgLimits::Characters, TEXT(' ')))));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(FString()), TEXT("Command.Drawings"));
+			TestRefusedField(TEXT("SetScreenDrawings"), TEXT("{}"), TEXT("Command.Drawings"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"A\", \"Svg\": \"x\"}, {\"Name\": \"B\", \"Svg\": \"x\"}, {\"Name\": \"C\", \"Svg\": \"x\"}, {\"Name\": \"D\", \"Svg\": \"x\"}, {\"Name\": \"E\", \"Svg\": \"x\"}")),
+				TEXT("Command.Drawings"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(Logo + TEXT(", {\"Svg\": \"<svg/>\"}")), TEXT("Command.Drawings[1]"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"Logo\"}")), TEXT("Command.Drawings[0]"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"1\", \"Svg\": \"<svg/>\"}")), TEXT("Command.Drawings[0].Name"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"Logo\", \"Svg\": 4}")), TEXT("Command.Drawings[0].Svg"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"Logo\", \"Svg\": \"\"}")), TEXT("Command.Drawings[0].Svg"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(FString::Printf(TEXT("{\"Name\": \"Logo\", \"Svg\": \"%s\"}"), *FString::ChrN(SvgLimits::Characters + 1, TEXT(' ')))), TEXT("Command.Drawings[0].Svg"));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(Logo + TEXT(", {\"Name\": \"LOGO\", \"Svg\": \"<svg/>\"}")), TEXT("Command.Drawings[1].Name"));
+
+			while (Drawings.Num() < FScreenDrawings::MostStored)
+			{
+				Drawings.Store({FString::Printf(TEXT("Mark %d"), Drawings.Num()), {}});
+			}
+
+			TestTaken(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"few\", \"Svg\": \"<svg/>\"}")));
+			TestRefusedField(TEXT("SetScreenDrawings"), StoringDrawings(TEXT("{\"Name\": \"few\", \"Svg\": \"<svg/>\"}, ") + Logo), TEXT("Command.Drawings[1]"));
+		});
+
+		It(TEXT("is removed by its name, from when the command that stores it was sent"), [this]() {
+			TestTaken(TEXT("RemoveScreenDrawings"), TEXT("{\"Command\": {\"Names\": [\"FEW\"]}}"));
+			TestRefusedField(TEXT("RemoveScreenDrawings"), TEXT("{\"Command\": {\"Names\": [\"Few\", \"Logo\"]}}"), TEXT("Command.Names[1]"));
+			DrawingsToCome = {TEXT("Logo")};
+			TestTaken(TEXT("RemoveScreenDrawings"), TEXT("{\"Command\": {\"Names\": [\"logo\"]}}"));
+			TestRefusedField(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Logo\"")), TEXT("Command.Uses[0].Layers[0].Drawing"));
+		});
+
+		It(TEXT("holds a stack to the pictures it may draw, and names the layer, its pictures and what to take out"), [this]() {
+			const FString Echo = TEXT("\"Effects\": [{\"Kind\": \"Echo\", \"Count\": {\"Values\": [4]}}]");
+			TestTaken(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Few\", ") + Echo));
+			TestRefused(TEXT("SetScreens"), Marking(TEXT("\"Drawing\": \"Many\", ") + Echo),
+				TEXT("Command.Uses[0].Layers draws 28 pictures a texel with its overrides, 28 of them in the layer Mark, which shows a drawing; a stack draws 24 at most. Take out its Echo or a layer, or have it show a simpler drawing."));
+			TestRefusedField(TEXT("SetScreens"), Showing(FString::Printf(TEXT("\"Layers\": [{\"Name\": \"Mark\", \"Generator\": \"Drawing\", \"Drawing\": \"Few\", %s}], \"Overrides\": [{\"Name\": \"mark\", \"Drawing\": \"Many\"}]"), *Echo)),
+				TEXT("Command.Uses[0].Layers"));
+		});
+
+		It(TEXT("is refused under a name in use where a preset or a held use that shows it would draw too much"), [this]() {
+			FPerihelionScreenPreset Sign;
+			Sign.Name = TEXT("Sign");
+			FPerihelionScreenLayer& Mark = Sign.Layers.AddDefaulted_GetRef();
+			Mark.Name = TEXT("Mark");
+			Mark.Generator = EPerihelionScreenGenerator::Drawing;
+			Mark.Drawing = TEXT("few");
+			ScreenPresets.Store(Sign);
+			const FScreenDrawings::FBuilt More[] = {{TEXT("Other"), Lines(12)}, {TEXT("Few"), Lines(12)}};
+			TestFalse(TEXT("By itself it is stored"), RemoteControlGuard::RefusalOf(More, Held()).IsSet());
+
+			FPerihelionScreenUse Use;
+			Use.Preset = TEXT("SIGN");
+			Use.Surfaces = EPerihelionScreenSurfaces::Rails;
+			FPerihelionScreenOverride& Override = Use.Overrides.AddDefaulted_GetRef();
+			Override.Name = TEXT("Mark");
+			Override.Effects.AddDefaulted_GetRef().Kind = EPerihelionScreenEffectKind::Echo;
+			Override.Effects[0].Count.Values = {4};
+			ScreenUses = {Use};
+			TOptional<RemoteControlGuard::FRefusal> Refusal = RemoteControlGuard::RefusalOf(More, Held());
+
+			if (TestTrue(TEXT("The use is counted"), Refusal.IsSet()))
+			{
+				TestEqual(TEXT("The entry"), Refusal->Field.Get({}), FString(TEXT("Command.Drawings[1].Svg")));
+				TestTrue(FString::Printf(TEXT("\"%s\" names the use and the layer"), *Refusal->Message), Refusal->Message.Contains(TEXT("28 pictures a texel with the held use on Rails, 28 of them in the layer Mark")));
+			}
+
+			ScreenUses.Reset();
+			Sign.Layers[0].Effects = Override.Effects;
+			ScreenPresets.Store(Sign);
+			Refusal = RemoteControlGuard::RefusalOf(More, Held());
+			TestTrue(TEXT("The preset is counted"), Refusal && Refusal->Message.Contains(TEXT("with the preset Sign")));
+			TestFalse(TEXT("A simple one is stored"), RemoteControlGuard::RefusalOf({{TEXT("Few"), Lines(1)}}, Held()).IsSet());
+			ScreenPresets = {};
 		});
 	});
 

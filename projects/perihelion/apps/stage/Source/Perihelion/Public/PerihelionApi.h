@@ -23,8 +23,8 @@ struct PERIHELION_API FPerihelionApi
 	int32 Version = 0;
 
 	/**
-	 * The stage's own WebSocket messages, `stage.subscribe` and `stage.unsubscribe`, which Remote Control's
-	 * `/remote/info` does not list beside its HTTP routes.
+	 * The stage's own WebSocket messages, `stage.subscribe`, `stage.unsubscribe` and `stage.setScreenDrawings`, which
+	 * Remote Control's `/remote/info` does not list beside its HTTP routes.
 	 */
 	UPROPERTY()
 	TArray<FString> WebSocketMessages;

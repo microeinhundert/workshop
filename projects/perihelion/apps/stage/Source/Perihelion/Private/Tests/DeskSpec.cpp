@@ -10,6 +10,8 @@
 #include "Screens/ScreenPictures.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -1004,6 +1006,45 @@ void FDeskSpec::DefineScreens()
 			TestEqual(TEXT("None left"), Desk.Targets().ScreenUses.Num(), 0);
 			TestTrue(TEXT("The show's light"), Desk.Targets().Picture.Mean().Equals(Before));
 			TestEqual(TEXT("Still stored"), Desk.State().ScreenPresets.Num(), 1);
+		});
+
+		It(TEXT("shows a stored drawing through its removal, tells only of what is stored and lets go of it once nothing shows it"), [this]() {
+			const auto Picture = SvgReader::PictureOf(TEXT("<svg viewBox='0 0 8 8'><path id='mark' stroke='red' d='M1 1H7'/></svg>"));
+			const FScreenDrawings::FShared Mark = MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+			FPerihelionScreenPresets Sign = DarkLook();
+			Sign.Presets[0].Name = TEXT("Sign");
+			Sign.Presets[0].Layers[0].Generator = EPerihelionScreenGenerator::Drawing;
+			Sign.Presets[0].Layers[0].Drawing = TEXT("logo");
+			Sign.Presets[0].Layers[0].Level = {};
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.StoreScreenDrawings({{TEXT("Logo"), Mark}});
+			Desk.SetScreenPresets(Sign);
+			Desk.SetScreens(OnEveryPanel(TEXT("Sign")));
+
+			/**
+			 * Whether the panels show the drawing.
+			 */
+			const auto IsShown = [&Desk, &Mark]() {
+				const TArray<FScreenUse> Uses = Desk.Targets().ScreenUses;
+
+				return Uses.Num() == 1 && Uses[0].Layers.Num() == 1 && Uses[0].Layers[0].Drawing == Mark;
+			};
+
+			TestTrue(TEXT("It is shown"), IsShown());
+			const TArray<FPerihelionScreenDrawingState> Told = Desk.State().ScreenDrawings;
+			TestTrue(TEXT("It is told of with its elements"), Told.Num() == 1 && Told[0].Name == TEXT("Logo") && Told[0].Elements == TArray<FString>{TEXT("mark")});
+
+			FPerihelionScreenDrawingRemoval Removal;
+			Removal.Names = {TEXT("LOGO")};
+			Desk.RemoveScreenDrawings(Removal);
+			TestTrue(TEXT("It is still shown"), IsShown());
+			TestEqual(TEXT("It is no longer told of"), Desk.State().ScreenDrawings.Num(), 0);
+
+			Desk.Release({{EPerihelionChannel::Screens}});
+			TestTrue(TEXT("The stored preset keeps it"), Desk.ScreenDrawings().Find(TEXT("Logo")) == Mark);
+			Desk.RemoveScreenPresets({{TEXT("Sign")}});
+			TestFalse(TEXT("Nothing does then"), Desk.ScreenDrawings().Find(TEXT("Logo")).IsValid());
 		});
 
 		It(TEXT("leaves the light as it is where a use shows what the show does there"), [this]() {
