@@ -1,6 +1,6 @@
 {
   "name": "@microeinhundert/release-kit",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Releases a Project, the targets and lanes one `release.config.ts` declares, from GitHub Actions: a `release-kit` command line run by a reusable workflow, with Changesets built in, and a library that exports `defineConfig` and the configuration's types.",
   "keywords": [
     "changesets",

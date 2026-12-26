@@ -1,5 +1,30 @@
 # @microeinhundert/release-kit
 
+## 0.4.2
+
+### Patch Changes
+
+- 2d08096: A run from the source (`MICROEINHUNDERT_SOURCE=true`) keeps Node's compile cache in the package's `node_modules/.cache/<tool>/compile-cache`, no longer in a `src/node_modules` folder.
+- 15fa2a9: A command that fails with a long answer prints all of it: the process ended before a pipe that is read slowly had taken what was written, on the Mac after the first 64 KB, and now ends once standard output and standard error have flushed, whatever its exit code. An exception that comes while it waits for them is reported, and neither it nor SIGHUP, SIGINT or SIGTERM changes that code. A git revision that starts with a dash is read as a revision, never as an option.
+- 15fa2a9: What a kit says of a failure's cause, in a message or the log, is complete and short:
+
+  - **What an error holds in an Effect `Cause`** is named, every defect once and five at most (`cause=TypeError: …`), where the text said only "Constructor adapter can only throw schema issues".
+  - **A failed validation** says what was expected and where (`cause=Expected number at ["count"]`), in place of nothing or of the whole tree of the Schema.
+  - **A failure of the file system or a process** is told once, with the system's error (`PlatformError: NotFound: FileSystem.open (/config) (cause=Error: ENOENT: …)`), and no message holds Effect's type markers.
+  - **A value that is no error** is cut at 300 characters.
+- 2d08096: A configuration whose load rejects with Effect's `Fiber.runLoop: Not a valid effect` as a bare string, as Effect's runtime rejects it, now names a rebuild as the possible cause like the `Error` form, and a `TypeError` reading `bind` of `null` or any other bug of the configuration is no longer told to retry.
+- 2d08096: In a checkout that holds release-kit's `src/`, the `release-kit` stand-in runs the bin from there where `dist/` is missing or cannot be loaded, instead of stopping with the build to run.
+- 2d08096: The reusable workflow takes an optional `build-setup` input, a command run in the build job alone, after `setup`, for what only the build needs (a browser install, a code generator). `setup` is unchanged and still runs in every job. Run `npx release-kit workflow` to write the new copy.
+- 2d08096: A configuration that cannot load because it imports a name its module does not export now says why. If the module is a chunk of a bundle that a build is rewriting, the message says to retry in a moment. If it is a package whose installed build is older than the configuration, the message names the build to run or the update to install.
+- 2d08096: The `release-kit` command now starts through the kit launcher that every kit of this family shares. A build that cannot run now says `release-kit cannot run:`, why, and on a `Fix:` line the build to run. Setting `MICROEINHUNDERT_SOURCE=true` runs the kit from its source where the package holds it, without trying the build.
+- 2d08096: A configuration whose first `release` lane has `approval: false` while an npm target is released into it is refused, with a fix that names `approval: true`: npm stages every version into that lane until a maintainer approves it, so `false` could only be misleading.
+- 15fa2a9: On a Node.js that is too old for it, `release-kit` now says how to get the right one, after which version it needs and which it found: quit the app that ran it and open it again, or start the app or the command from a shell with a newer Node.js. It says so too where its build is missing, instead of ending with a stack trace or naming a build that would not help.
+- 15fa2a9: The wait for a spent GitHub rate limit reads `x-ratelimit-reset` only as a whole number of seconds; any other value counts as no reset, so the next try comes after the ordinary pause.
+- 2d08096: `release-kit check` now counts the Projects a changeset spans in its problem, so a changeset naming three Projects no longer reads as naming two.
+- 2d08096: `release-kit status` no longer fails where the token may not read the repository's Deployments: it reports each lane's intended release and the versions awaiting approval as unconfirmed, with the refusal's message and fix, and still prints the dist-tags, the approval and the settings. The plan jobs still fail on that refusal, since they decide on the rejections the Deployments record.
+- 2d08096: `release-kit status` and the settings check of `plan` leave a read unread only where GitHub refused it (403, 404). A GitHub that did not answer after the retries, an answer that was cut off and one release-kit cannot read now fail the command with their own message and fix, instead of passing as "could not read" with exit 0.
+- 15fa2a9: A command that cannot load says what was thrown and the build to run also where that is a value with no conversion to a text, such as an object without a prototype. It printed only Node's stack trace of the failed conversion before.
+
 ## 0.4.1
 
 ### Patch Changes
