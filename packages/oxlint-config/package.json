@@ -21,7 +21,8 @@
     "./effect-replacements": "./src/app/effect-replacements.ts",
     "./rule-tester": "./src/app/rule-tester.ts",
     "./rule-kit": "./src/app/rule-kit.ts",
-    "./rule-plugins": "./src/app/rule-plugins.ts"
+    "./rule-plugins": "./src/app/rule-plugins.ts",
+    "./suppression-comments": "./src/app/suppression-comments.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

@@ -39,7 +39,7 @@ start() {
     detach='setsid'
   fi
   cd "$root"
-  # shellcheck disable=SC2016 # The single-quoted script is expanded by the inner shell, which receives the paths as $1 and $2.
+  # shellcheck disable=SC2016 # the single-quoted script is expanded by the inner shell, which receives the paths as $1 and $2.
   $detach nohup sh -c 'npm run check > "$1" 2>&1; echo $? > "$2.tmp"; mv "$2.tmp" "$2"' check-agent "$log" "$status_file" > /dev/null 2>&1 &
   echo $! > "$pid_file"
   echo "check:agent: the root check runs in the background (pid $!); its log is $log."

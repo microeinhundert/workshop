@@ -31,13 +31,13 @@ const unreported = <Failure>(failure: Failure): Failure => {
   }
 
   if (isUserError(failure)) {
-    // oxlint-disable-next-line house/no-mutation -- puts back the value effect/cli assigned over, which no copy of an Error can replace
+    // oxlint-disable-next-line house/no-mutation -- puts back the value effect/cli assigned over, which no copy of an Error can replace.
     Reflect.set(failure, Runtime.errorReported, true);
 
     return failure;
   }
 
-  // oxlint-disable-next-line house/no-mutation -- removes the one mark effect/cli assigned to the failure, which no copy of an Error can replace
+  // oxlint-disable-next-line house/no-mutation -- removes the one mark effect/cli assigned to the failure, which no copy of an Error can replace.
   Reflect.deleteProperty(failure, Runtime.errorReported);
 
   return failure;
