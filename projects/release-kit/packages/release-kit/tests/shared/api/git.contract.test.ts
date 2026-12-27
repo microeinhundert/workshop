@@ -29,10 +29,12 @@ const WORLD_FACTS: GitFacts = {
 };
 
 /**
- * A signing program in place of `gpg`: it signs with an empty signature, and says so when it is to verify one.
+ * A signing program in place of `gpg`: it signs with an empty signature, and says so when it is to verify one. It reads
+ * what git gives it to its end first, since git refuses a signature where the program ended before git had written it.
  */
 const SIGNER = unindent`
   #!/bin/sh
+  cat > /dev/null
   echo '[GNUPG:] SIG_CREATED ' >&2
   echo '-----BEGIN PGP SIGNATURE-----'
   echo '-----END PGP SIGNATURE-----'
