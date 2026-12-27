@@ -43,11 +43,21 @@ export const countIn = (sent: string, text: string) => {
 };
 
 /**
- * Reads the name of a transaction from a line of an envelope that holds one.
+ * The trace an event or a transaction is part of.
+ */
+const Contexts = Schema.Struct({
+  trace: Schema.Struct({
+    trace_id: Schema.String,
+  }),
+});
+
+/**
+ * Reads the name and the trace of a transaction from a line of an envelope that holds one.
  */
 const decodeTransaction = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Struct({
+      contexts: Contexts,
       transaction: Schema.String,
       type: Schema.Literal('transaction'),
     }),
@@ -55,15 +65,64 @@ const decodeTransaction = Schema.decodeUnknownOption(
 );
 
 /**
- * The names of the traces that were sent, in their order.
+ * Reads an error and its trace from a line of an envelope that holds one.
  */
-export const tracesIn = (sent: string) => {
+const decodeFailure = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({
+      contexts: Contexts,
+      exception: Schema.Struct({
+        values: Schema.NonEmptyArray(
+          Schema.Struct({
+            type: Schema.String,
+            value: Schema.optionalKey(Schema.String),
+          }),
+        ),
+      }),
+    }),
+  ),
+);
+
+/**
+ * What a reader makes of the lines that were sent, but for those it does not read.
+ */
+const readFrom = <Value>(sent: string, read: (line: string) => Option.Option<Value>) => {
   return pipe(
     String.split(sent, '\n'),
     Array.map((line) => {
-      return decodeTransaction(line);
+      return read(line);
     }),
     Array.getSomes,
-    Array.map(Struct.get('transaction')),
   );
+};
+
+/**
+ * The names of the traces that were sent, in their order.
+ */
+export const tracesIn = (sent: string) => {
+  return Array.map(readFrom(sent, decodeTransaction), Struct.get('transaction'));
+};
+
+/**
+ * The ids of the traces that were sent, in their order.
+ */
+export const traceIdsIn = (sent: string) => {
+  return Array.map(readFrom(sent, decodeTransaction), ({ contexts }) => {
+    return contexts.trace.trace_id;
+  });
+};
+
+/**
+ * The errors that were sent, in their order: what each is called and says, without what caused it, and its trace.
+ */
+export const failuresIn = (sent: string) => {
+  return Array.map(readFrom(sent, decodeFailure), ({ contexts, exception }) => {
+    const { type, value } = Array.lastNonEmpty(exception.values);
+
+    return {
+      traceId: contexts.trace.trace_id,
+      type,
+      value,
+    };
+  });
 };

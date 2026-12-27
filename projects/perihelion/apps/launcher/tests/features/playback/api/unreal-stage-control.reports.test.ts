@@ -2,13 +2,13 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
 import * as Sentry from '@microeinhundert/sentry';
-import { Duration, Effect, Function, Layer, Option, Redacted, Stream } from 'effect';
+import { Array, Duration, Effect, Function, Layer, Option, Redacted, Stream } from 'effect';
 
 import { StageEnvironment } from '#src/features/playback/model/stage-environment.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { withoutTraces } from '#src/shared/lib/launcher-trace.ts';
-import { CASE_TIMEOUT, controlAt, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
-import { recordedSentry, tracesIn } from '#tests/helpers/recorded-sentry.ts';
+import { CASE_TIMEOUT, controlAt, freeze, runWhere, standIn, startedStage } from '#tests/helpers/playback/stage-fixtures.ts';
+import { failuresIn, recordedSentry, traceIdsIn, tracesIn } from '#tests/helpers/recorded-sentry.ts';
 
 /**
  * Runs the Launcher's part of a test as the Launcher does, with everything it traces sent to a stand-in for Sentry:
@@ -121,6 +121,72 @@ describe(
 
           assert.include(sent, '"transaction":"stage.start"');
           assert.include(sent, '"status":"internal_error"');
+          assert.deepStrictEqual(failuresIn(sent), []);
+        });
+      });
+
+      it.effect('reports a Stage that never gets ready as one error, in the trace of its start', () => {
+        return Effect.gen(function* () {
+          const stage = yield* standIn({
+            habit: 'silent',
+          });
+
+          const sent = yield* tracesOf(
+            Effect.gen(function* () {
+              const stageControl = yield* controlAt(stage.endpoint, Duration.seconds(4));
+
+              yield* stageControl.start(stage);
+              yield* runWhere(stageControl, StageRun.guards.Lost);
+            }).pipe(Effect.scoped),
+          );
+
+          const expected = Array.map(traceIdsIn(sent), (traceId) => {
+            return {
+              traceId,
+              type: 'StageNeverReady',
+              value: 'The Stage did not get ready within 4s of its start.',
+            };
+          });
+
+          assert.deepStrictEqual(tracesIn(sent), ['stage.start']);
+          assert.deepStrictEqual(failuresIn(sent), expected);
+          assert.include(sent, '"status":"internal_error"');
+        });
+      });
+
+      it.effect('reports no error of a Stage that is closed before it got ready', () => {
+        return Effect.gen(function* () {
+          const stage = yield* standIn({
+            habit: 'silent',
+          });
+
+          const sent = yield* tracesOf(
+            Effect.gen(function* () {
+              const stageControl = yield* controlAt(stage.endpoint);
+
+              yield* stageControl.start(stage);
+              yield* stage.pid;
+              yield* stageControl.stop;
+            }).pipe(Effect.scoped),
+          );
+
+          assert.deepStrictEqual(tracesIn(sent), ['stage.start', 'stage.stop']);
+          assert.deepStrictEqual(failuresIn(sent), []);
+        });
+      });
+
+      it.effect('reports no error of a Stage that ran and fell silent', () => {
+        return Effect.gen(function* () {
+          const sent = yield* tracesOf(
+            Effect.gen(function* () {
+              const { pid, stageControl } = yield* startedStage();
+
+              yield* freeze(pid);
+              yield* runWhere(stageControl, StageRun.guards.Lost);
+            }).pipe(Effect.scoped),
+          );
+
+          assert.deepStrictEqual(failuresIn(sent), []);
         });
       });
     });

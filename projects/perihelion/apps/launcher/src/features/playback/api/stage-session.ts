@@ -1,11 +1,11 @@
 import { RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused, RemoteControlUnreachable, StageEndpoint, type StageRemote } from '@microeinhundert/perihelion-remote-control';
-import { Cause, Duration, Effect, Function, Option, pipe, Predicate, Ref, Schedule, Schema, Stream, SubscriptionRef } from 'effect';
+import { Cause, Duration, Effect, ErrorReporter, Function, Option, pipe, Predicate, Ref, Schedule, Schema, Stream, SubscriptionRef } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { dialStage, isUnanswered, type StageConnection } from '#src/features/playback/api/stage-connection.ts';
 import { isPortAnswering } from '#src/features/playback/api/stage-port.ts';
 import { startStage } from '#src/features/playback/api/stage-process.ts';
-import { StageEnded, StagePortTaken } from '#src/features/playback/model/playback-failures.ts';
+import { StageEnded, StageNeverReady, StagePortTaken } from '#src/features/playback/model/playback-failures.ts';
 import type { StageProgram } from '#src/features/playback/model/stage-control.ts';
 import { StageLimits } from '#src/features/playback/model/stage-limits.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
@@ -89,12 +89,31 @@ const followOn = Effect.fnUntraced(function* (board: StageBoard, { connection, p
 });
 
 /**
+ * Connects to a Stage that has just started. One that runs and never answers is an error of its own, reported here and
+ * so within the trace of the start: a Stage that hangs before its first picture tells nobody of it.
+ */
+const dialStarted = Effect.fnUntraced(function* (pid: ChildProcessSpawner.ProcessId) {
+  const { start } = yield* StageLimits;
+
+  return yield* dialStage(pid, start).pipe(
+    Effect.catchIf(isUnanswered, (cause) => {
+      return StageNeverReady.make({
+        cause,
+        message: `The Stage did not get ready within ${Duration.format(start)} of its start.`,
+      });
+    }),
+    Effect.tapErrorTag('StageNeverReady', (failure) => {
+      return ErrorReporter.report(Cause.fail(failure));
+    }),
+  );
+});
+
+/**
  * Starts the Stage and connects to it, for the scope. It starts nothing where something else answers on the Stage's
  * port already.
  */
 const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
   const stageEndpoint = yield* StageEndpoint;
-  const { start } = yield* StageLimits;
   const isTaken = yield* isPortAnswering(stageEndpoint);
 
   if (isTaken) {
@@ -105,7 +124,7 @@ const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
   const lost = Effect.andThen(ended, StageEnded.make({}));
 
   const started: StartedStage = {
-    connection: yield* Effect.raceFirst(lost, dialStage(pid, start)),
+    connection: yield* Effect.raceFirst(lost, dialStarted(pid)),
     lost,
     pid,
   };
@@ -116,7 +135,7 @@ const startConnected = Effect.fnUntraced(function* (program: StageProgram) {
 /**
  * Whether something is a failure a run of the Stage may end with.
  */
-export const isRunFailure = pipe(Schema.is(Schema.Union([RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused, RemoteControlUnreachable])), Predicate.or(Predicate.isTagged('PlatformError')), Predicate.or(Cause.isTimeoutError));
+export const isRunFailure = pipe(Schema.is(Schema.Union([RemoteAnswerUnreadable, RemoteCallRefused, RemoteCommandRefused, RemoteControlUnreachable, StageNeverReady])), Predicate.or(Predicate.isTagged('PlatformError')), Predicate.or(Cause.isTimeoutError));
 
 /**
  * Runs the Stage until it is lost, and gives what became of it once its process has ended. Its trace is that of its
