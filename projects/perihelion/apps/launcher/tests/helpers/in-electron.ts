@@ -1,4 +1,4 @@
-import type { App } from 'electron';
+import type { App, BrowserWindow } from 'electron';
 
 /**
  * What a script of the page can reach beyond the page: Node, another window, and a file outside the page's build. It
@@ -72,4 +72,36 @@ export const quitInElectron = ({ app }: { readonly app: App }) => {
   setTimeout(() => {
     app.quit();
   }, 0);
+};
+
+/**
+ * Sends a form to the Launcher as the page does: gives the status of the answer. It runs in the page.
+ */
+export const sendInPage = ({ fields, path }: { readonly fields: { readonly [Name in string]: string }; readonly path: string }) => {
+  return fetch(path, {
+    body: new URLSearchParams(fields),
+    method: 'POST',
+  }).then((answer) => {
+    return answer.status;
+  });
+};
+
+/**
+ * Lets something go wrong in the page that nothing there catches. It runs in the page.
+ */
+export const breakInPage = (message: string) => {
+  setTimeout(() => {
+    throw new Error(message);
+  }, 0);
+};
+
+/**
+ * Ends the process of the page as a crash does. It runs in Electron's main process.
+ */
+export const crashPageInElectron = (electron: {
+  readonly BrowserWindow: {
+    readonly getAllWindows: () => readonly BrowserWindow[];
+  };
+}) => {
+  electron.BrowserWindow.getAllWindows()[0]?.webContents.forcefullyCrashRenderer();
 };

@@ -1,4 +1,4 @@
-import { Boolean, Context, Effect, FileSystem, Function, Layer, MutableRef, Option, Path, Semaphore, Stream, SubscriptionRef } from 'effect';
+import { Boolean, Context, Effect, FileSystem, Function, Layer, MutableRef, Option, Path, Semaphore, Stream, String, SubscriptionRef } from 'effect';
 
 import { forgetChoice, readChoice, writeChoice } from '#src/features/reports/api/kept-choice.ts';
 import { MOST_PAGE_FAULTS, type PageFault } from '#src/features/reports/model/page-fault.ts';
@@ -67,6 +67,17 @@ const chooseFor = Effect.fnUntraced(function* (state: SubscriptionRef.Subscripti
 });
 
 /**
+ * An error of the page in words: its stack, which begins with its name and its message, or these where it has none.
+ */
+const textOf = ({ message, name, stack }: PageFault) => {
+  if (String.isEmpty(stack)) {
+    return `${name}: ${message}`;
+  }
+
+  return stack;
+};
+
+/**
  * Logs the errors of the page and reports them, up to a number of them.
  */
 const boundedFaults = Effect.gen(function* () {
@@ -74,10 +85,8 @@ const boundedFaults = Effect.gen(function* () {
   const taken = MutableRef.make(0);
 
   return (fault: PageFault) => {
-    const { message, name, stack } = fault;
-
     return Effect.logError('launcher_page_failed').pipe(
-      Effect.annotateLogs('cause', `${name}: ${message}\n${stack}`),
+      Effect.annotateLogs('cause', textOf(fault)),
       Effect.andThen(reportPageFault(fault)),
       Effect.when(
         Effect.sync(() => {

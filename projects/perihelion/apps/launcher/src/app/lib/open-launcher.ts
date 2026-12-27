@@ -3,6 +3,7 @@ import { type Config, Effect, Layer, type Option, Path, Runtime, type Scope } fr
 import { app, BrowserWindow, type CustomScheme, Menu, protocol } from 'electron';
 import * as build from 'virtual:react-router/server-build';
 
+import manifest from '#package.json' with { type: 'json' };
 import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
 import { type LauncherPlatform, type LauncherShell, runLauncher } from '#src/app/lib/launcher-program.ts';
 import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
@@ -106,7 +107,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
       sentryReportServiceLayer({
         addresses,
         environment: app.isPackaged ? 'production' : 'development',
-        version: app.getVersion(),
+        version: manifest.version,
       }),
     ).pipe(Layer.provide(NodeHttpClient.layerUndici)),
     services: services(source),
