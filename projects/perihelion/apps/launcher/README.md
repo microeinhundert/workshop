@@ -107,6 +107,10 @@ Everything is in `~/Library/Application Support/Perihelion`. To start afresh, qu
 
 The Launcher closes the Stage as it quits and waits for that, 18 seconds at most, and then up to two more for its last reports. Where something hangs longer, it quits all the same and its log says `launcher_quit_unfinished`.
 
+### The design system
+
+The parts of its interface stand in the repository's [Storybook](../../../../apps/storybook/README.md), under Perihelion and Launcher: each with its states, its longest text, the smallest window, higher contrast, forced colours and reduced motion. `npm run storybook` in this folder opens the Launcher's alone, where the stories can also be run as tests.
+
 ## Limits
 
 - **It is not signed by a known developer.** macOS stops a downloaded copy until the person allows it once, in System Settings under Privacy & Security.
@@ -122,3 +126,5 @@ The Launcher closes the Stage as it quits and waits for that, 18 seconds at most
 ## Development
 
 `npm run test:coverage` also builds the Launcher and opens it in Electron, with a stand-in for the Stage, on ports of its own. Those tests are skipped where Electron's program is not downloaded: `npx install-electron` at the repository's root gets it.
+
+`npm test` also runs every story of `src/shared/ui/` in headless Chromium (`npx playwright install --only-shell chromium`, once), checks it with axe and compares its picture with the one in `tests/pictures/`; a part without stories fails. `npm test -- run --project stories` runs them alone, and `--update` after it keeps the pictures they have now. A change to the Launcher adds a changeset for `@microeinhundert/docs`, an empty one where no story changes, since its stories are part of the [published site](../../../../apps/storybook/README.md#usage).

@@ -5,5 +5,5 @@
     "rootDirs": [".", "./.react-router/types"],
     "types": ["node", "vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "tests/**/*.tsx", "vite.config.ts", "react-router.config.ts", ".react-router/types/**/*"]
+  "include": [".storybook/*.ts", "src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "tests/**/*.tsx", "vite.config.ts", "react-router.config.ts", ".react-router/types/**/*"]
 }
