@@ -3,9 +3,6 @@ import { Array, Effect, Layer, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
-import { FindingReaderNameSchema } from '#src/features/lint/model/finding-readers.ts';
-import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { REFERENCE_LAYER } from '#tooling/reference/reference-layer.ts';
@@ -234,53 +231,6 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
       const { properties } = yield* decodeObjectSchema(keepAwake.options);
 
       assert.deepStrictEqual(Record.keys(properties), ['command', 'rearmOnStopBlock']);
-    });
-  });
-
-  it.effect('lists every preset: the formatters and the permission rules', () => {
-    return Effect.gen(function* () {
-      const reference = yield* referenceModel;
-
-      assert.sameMembers(
-        Array.map(reference.presets.formatter, (preset) => {
-          return preset.name;
-        }),
-        [...FormatterPresetNameSchema.literals],
-      );
-      assert.deepInclude(reference.presets.formatter, {
-        globs: ['**/*.go'],
-        missingHint: 'install Go, which brings gofmt',
-        name: 'gofmt',
-        run: ['gofmt', '-w', '{file}'],
-        whenFile: null,
-      });
-      assert.deepStrictEqual(
-        Array.map(reference.presets.permissions, ({ name }) => {
-          return name;
-        }),
-        Record.keys(PERMISSION_PRESETS),
-      );
-      assert.deepInclude(reference.presets.permissions, {
-        name: 'PUBLISHING',
-        rules: PERMISSION_PRESETS.PUBLISHING,
-      });
-    });
-  });
-
-  it.effect('lists every finding shape with what it shows once', () => {
-    return Effect.gen(function* () {
-      const reference = yield* referenceModel;
-
-      assert.sameMembers(
-        Array.map(reference.findingReaders, ({ name }) => {
-          return name;
-        }),
-        [...FindingReaderNameSchema.literals],
-      );
-      assert.deepInclude(reference.findingReaders, {
-        name: 'tsc',
-        shows: 'shows a message once that several places have, with how many more there are',
-      });
     });
   });
 });

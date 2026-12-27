@@ -8,8 +8,11 @@ import { BuiltInAdapterNameSchema, HarnessConfigSchema } from '#src/features/con
 import type { PolicyConstructor, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
 import { type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
-import { FINDING_READERS } from '#src/features/lint/model/finding-readers.ts';
+import { linterOf } from '#src/features/lint/model/configured-linter.ts';
+import { FINDING_READERS, type FindingReaderName } from '#src/features/lint/model/finding-readers.ts';
+import { type LinterPresetName, LinterPresetNameSchema } from '#src/features/lint/model/linter-presets.ts';
 import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
+import type { ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
 
 /**
@@ -172,16 +175,42 @@ const policyReference = (constructor: PolicyConstructor): PolicyReference => {
 };
 
 /**
- * A formatter preset of `format-on-edit`: the files it takes, its command (`{file}` for the edited file), the file
- * without which it is skipped, and what its note says when the program is missing.
+ * What the kit knows of a tool a preset names: the files it takes, its command with the placeholders its Policy fills,
+ * the file without which it is skipped, and what the message says when the program is missing.
  */
-interface FormatterPresetReference {
+interface ToolReference {
   readonly globs: readonly string[];
   readonly missingHint: null | string;
-  readonly name: FormatterPresetName;
   readonly run: readonly string[];
   readonly whenFile: null | string;
 }
+
+/**
+ * A formatter preset of `format-on-edit`.
+ */
+interface FormatterPresetReference extends ToolReference {
+  readonly name: FormatterPresetName;
+}
+
+/**
+ * A linter preset of `lint-on-stop`, with the shape its findings have.
+ */
+interface LinterPresetReference extends ToolReference {
+  readonly findings: FindingReaderName | null;
+  readonly name: LinterPresetName;
+}
+
+/**
+ * A tool as its Policy expands it from a preset.
+ */
+const toolReference = (tool: ProjectTool): ToolReference => {
+  return {
+    globs: tool.globs,
+    missingHint: Option.getOrNull(tool.missingHint),
+    run: tool.run,
+    whenFile: Option.getOrNull(tool.whenFile),
+  };
+};
 
 /**
  * A formatter preset as `format-on-edit` expands it.
@@ -192,20 +221,33 @@ const formatterReference = (name: FormatterPresetName): FormatterPresetReference
   });
 
   return {
-    globs: formatter.globs,
-    missingHint: Option.getOrNull(formatter.missingHint),
+    ...toolReference(formatter),
     name,
-    run: formatter.run,
-    whenFile: Option.getOrNull(formatter.whenFile),
   };
 };
 
 /**
- * Every preset: the formatters of `format-on-edit`, and the permission rules a configuration spreads into its
- * `permissions`, each by the name the package exports it under.
+ * A linter preset as `lint-on-stop` expands it.
+ */
+const linterReference = (name: LinterPresetName): LinterPresetReference => {
+  const linter = linterOf({
+    preset: name,
+  });
+
+  return {
+    ...toolReference(linter),
+    findings: Option.getOrNull(linter.findings),
+    name,
+  };
+};
+
+/**
+ * Every preset: the formatters of `format-on-edit`, the linters of `lint-on-stop`, and the permission rules a
+ * configuration spreads into its `permissions`, each by the name the package exports it under.
  */
 const presetsReference = {
   formatter: Array.map(FormatterPresetNameSchema.literals, formatterReference),
+  linter: Array.map(LinterPresetNameSchema.literals, linterReference),
   permissions: Array.map(Record.toEntries(PERMISSION_PRESETS), ([name, rules]) => {
     return {
       name,

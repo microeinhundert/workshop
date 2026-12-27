@@ -23,6 +23,7 @@ The formatter must be installed first: a program below `node_modules/` needs `np
 
 <Cards>
   <Card title="Recipe: format every edited file" href="/docs/recipes/format-edited-files" />
+  <Card title="Recipe: format C++ on every edit" href="/docs/recipes/format-cpp" />
 </Cards>
 
 ## What the agent reads
@@ -90,15 +91,16 @@ What it still gets wrong:
 
 `formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file.
 
-| Preset       | Runs                                                                | Takes                                                      |
-| ------------ | ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `prettier`   | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                                 |
-| `biome`      | `node_modules/.bin/biome format --write`                            | where `biome.json` is                                      |
-| `oxfmt`      | `node_modules/.bin/oxfmt --write`                                   | every file; reads only `.oxfmtrc.json` or `.oxfmtrc.jsonc` |
-| `standardrb` | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                       |
-| `rubocop`    | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where `.rubocop.yml` is                        |
-| `gofmt`      | `gofmt -w`                                                          | Go files                                                   |
-| `ruff`       | `ruff format`                                                       | Python files                                               |
+| Preset         | Runs                                                                | Takes                                                      |
+| -------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `prettier`     | `node_modules/.bin/prettier --write --ignore-unknown`               | every file                                                 |
+| `biome`        | `node_modules/.bin/biome format --write`                            | where `biome.json` is                                      |
+| `oxfmt`        | `node_modules/.bin/oxfmt --write`                                   | every file; reads only `.oxfmtrc.json` or `.oxfmtrc.jsonc` |
+| `standardrb`   | `standardrb --fix`, behind `bundle exec` with a `Gemfile.lock`      | Ruby files, where `.standard.yml` is                       |
+| `rubocop`      | `rubocop --autocorrect`, behind `bundle exec` with a `Gemfile.lock` | Ruby files, where `.rubocop.yml` is                        |
+| `gofmt`        | `gofmt -w`                                                          | Go files                                                   |
+| `ruff`         | `ruff format`                                                       | Python files                                               |
+| `clang-format` | `clang-format -i --fallback-style=none`                             | C, C++ and Objective-C files, where `.clang-format` is     |
 
 A preset's `glob` and `whenFile` can be replaced in the entry. To write a formatter out:
 

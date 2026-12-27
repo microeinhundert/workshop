@@ -1,19 +1,56 @@
 import { codeBlock, frontMatter, type GeneratedPage, inlineCode, pageText, table, tableCell } from '@microeinhundert/docs/generators';
 import { Array, Effect, Predicate } from 'effect';
 
-import type { HarnessKitReference, ReferenceFindingReader, ReferenceFormatterPreset, ReferencePermissionPreset } from '#src/shared/model/harness-kit-reference.ts';
+import type { HarnessKitReference, ReferenceFindingReader, ReferenceFormatterPreset, ReferenceLinterPreset, ReferencePermissionPreset } from '#src/shared/model/harness-kit-reference.ts';
+
+/**
+ * A value a preset may lack, as a table cell.
+ */
+const optionalCell = (value: null | string) => {
+  if (Predicate.isNull(value)) {
+    return '—';
+  }
+
+  return inlineCode(value);
+};
+
+/**
+ * The cells the table of the formatters and the table of the linters begin with.
+ */
+const toolCells = (tool: ReferenceFormatterPreset) => {
+  return [inlineCode(tool.name), tableCell(Array.join(Array.map(tool.globs, inlineCode), ', ')), inlineCode(Array.join(tool.run, ' ')), optionalCell(tool.whenFile)];
+};
 
 /**
  * A formatter preset as a row of the formatter table.
  */
 const formatterRow = (formatter: ReferenceFormatterPreset) => {
-  return [
-    inlineCode(formatter.name),
-    tableCell(Array.join(Array.map(formatter.globs, inlineCode), ', ')),
-    inlineCode(Array.join(formatter.run, ' ')),
-    Predicate.isNull(formatter.whenFile) ? '—' : inlineCode(formatter.whenFile),
-    tableCell(formatter.missingHint ?? ''),
-  ];
+  return [...toolCells(formatter), tableCell(formatter.missingHint ?? '')];
+};
+
+/**
+ * The formatter presets' section: what `format-on-edit` runs for each.
+ */
+const formattersSection = (reference: HarnessKitReference) => {
+  const intro = `${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.`;
+
+  return Array.join(['## Formatter presets', intro, table(['Formatter', 'Files', 'Command', 'Only with', 'When missing'], Array.map(reference.presets.formatter, formatterRow))], '\n\n');
+};
+
+/**
+ * A linter preset as a row of the linter table.
+ */
+const linterRow = (linter: ReferenceLinterPreset) => {
+  return [...toolCells(linter), optionalCell(linter.findings), tableCell(linter.missingHint ?? '')];
+};
+
+/**
+ * The linter presets' section: what `lint-on-stop` runs for each.
+ */
+const lintersSection = (reference: HarnessKitReference) => {
+  const intro = `${inlineCode("{ use: 'lint-on-stop', id: '…', options: { linters: [{ preset: '…' }] } }")} runs each linter on the changed files it takes; ${inlineCode('{files}')} stands for them.`;
+
+  return Array.join(['## Linter presets', intro, table(['Linter', 'Files', 'Command', 'Only with', 'Finding shape', 'When missing'], Array.map(reference.presets.linter, linterRow))], '\n\n');
 };
 
 /**
@@ -58,20 +95,14 @@ const findingsSection = (reference: HarnessKitReference) => {
 
 /**
  * The presets reference: the permission rules a configuration spreads into its `permissions`, the formatters of
- * `format-on-edit` and the finding shapes of `lint-on-stop`.
+ * `format-on-edit`, and the linters and finding shapes of `lint-on-stop`.
  */
 export const presetsPage = Effect.fn('presetsPage')(function* (reference: HarnessKitReference) {
-  const header = yield* frontMatter('Presets', "The kit's ready-made configuration values, generated from its code: permission rules, formatters and finding shapes.");
-  const permissions = permissionsSection(reference);
-  const formatters = table(['Formatter', 'Files', 'Command', 'Only with', 'When missing'], Array.map(reference.presets.formatter, formatterRow));
+  const header = yield* frontMatter('Presets', "The kit's ready-made configuration values, generated from its code: permission rules, formatters, linters and finding shapes.");
 
   const page: GeneratedPage = {
     file: 'reference/presets.mdx',
-    text: pageText(header, [
-      permissions,
-      `## Formatter presets\n\n${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.\n\n${formatters}`,
-      findingsSection(reference),
-    ]),
+    text: pageText(header, [permissionsSection(reference), formattersSection(reference), lintersSection(reference), findingsSection(reference)]),
   };
 
   return page;

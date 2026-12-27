@@ -1,0 +1,94 @@
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Record, Schema } from 'effect';
+
+import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
+import { FindingReaderNameSchema } from '#src/features/lint/model/finding-readers.ts';
+import { LinterPresetNameSchema } from '#src/features/lint/model/linter-presets.ts';
+import { PERMISSION_PRESETS } from '#src/features/permissions/model/permission-presets.ts';
+import { REFERENCE_LAYER } from '#tooling/reference/reference-layer.ts';
+import { referenceModel } from '#tooling/reference/reference-model.ts';
+
+/**
+ * Writes a value as JSON text.
+ */
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+
+layer(REFERENCE_LAYER)('The reference of the presets', (it) => {
+  it.effect('lists every formatter preset and every list of permission rules', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      assert.sameMembers(
+        Array.map(reference.presets.formatter, (preset) => {
+          return preset.name;
+        }),
+        [...FormatterPresetNameSchema.literals],
+      );
+      assert.deepInclude(reference.presets.formatter, {
+        globs: ['**/*.go'],
+        missingHint: 'install Go, which brings gofmt',
+        name: 'gofmt',
+        run: ['gofmt', '-w', '{file}'],
+        whenFile: null,
+      });
+      assert.deepStrictEqual(
+        Array.map(reference.presets.permissions, ({ name }) => {
+          return name;
+        }),
+        Record.keys(PERMISSION_PRESETS),
+      );
+      assert.deepInclude(reference.presets.permissions, {
+        name: 'PUBLISHING',
+        rules: PERMISSION_PRESETS.PUBLISHING,
+      });
+    });
+  });
+
+  it.effect('lists every linter preset with its command, its files and its finding shape', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      assert.sameMembers(
+        Array.map(reference.presets.linter, (preset) => {
+          return preset.name;
+        }),
+        [...LinterPresetNameSchema.literals],
+      );
+      assert.deepInclude(reference.presets.linter, {
+        findings: 'clang-tidy',
+        globs: ['**/*.{c,cc,cpp,cxx,c++,m,mm}'],
+        missingHint: 'install clang-tidy, such as with `apt install clang-tidy`, or with `brew install llvm` and its `bin` folder put on PATH',
+        name: 'clang-tidy',
+        run: ['clang-tidy', '--quiet', '--use-color=false', '--warnings-as-errors=*', '{files}'],
+        whenFile: '.clang-tidy',
+      });
+    });
+  });
+
+  it.effect('names every preset in the description of the option that takes its name', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+      const policies = yield* encodeJson(reference.policies);
+
+      assert.include(policies, 'The formatter the kit knows by this name: `biome`, `clang-format`, `gofmt`, `oxfmt`, `prettier`, `rubocop`, `ruff`, `standardrb`.');
+      assert.include(policies, 'The linter the kit knows by this name: `clang-tidy`.');
+    });
+  });
+
+  it.effect('lists every finding shape with what it shows once', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      assert.sameMembers(
+        Array.map(reference.findingReaders, ({ name }) => {
+          return name;
+        }),
+        [...FindingReaderNameSchema.literals],
+      );
+      assert.deepInclude(reference.findingReaders, {
+        name: 'tsc',
+        shows: 'shows a message once that several places have, with how many more there are',
+      });
+    });
+  });
+});

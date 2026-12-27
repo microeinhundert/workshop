@@ -1,6 +1,6 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Array, Function, Option, Schema } from 'effect';
+import { Array, Function, Option, Record, Schema } from 'effect';
 
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 
@@ -81,6 +81,54 @@ export const writtenToolFields = (kind: string) => {
       }),
     ),
   };
+};
+
+/**
+ * What the descriptions of the options of an entry that names a preset say of a Policy's tools.
+ */
+interface PresetWording {
+  /**
+   * The files the Policy hands its tools (`edited files`).
+   */
+  readonly files: string;
+  /**
+   * The kind of tool the Policy runs (`formatter`, `linter`).
+   */
+  readonly kind: string;
+  /**
+   * An example of a file an entry may name in `whenFile`.
+   */
+  readonly marker: string;
+}
+
+/**
+ * The options an entry that names a preset may replace of it, described for the kind of tool a Policy runs.
+ */
+export const presetToolFields = ({ files, kind, marker }: PresetWording) => {
+  return {
+    glob: Schema.optionalKey(
+      ToolGlobsSchema.annotate({
+        description: `The ${files} the ${kind} takes, replacing the preset's own; one glob or several, relative to the folder the Policy works in.`,
+      }),
+    ),
+    whenFile: Schema.optionalKey(
+      Schema.NonEmptyString.annotate({
+        description: `A file of the folder the Policy works in, without which the ${kind} is skipped, replacing the preset's own.`,
+        examples: [marker],
+      }),
+    ),
+  };
+};
+
+/**
+ * What the description of `preset` says: every name of the entries of a table of presets.
+ */
+export const presetDescription = (kind: string, presets: { readonly [Name in string]: ProjectTool }) => {
+  const names = Array.map(Record.keys(presets), (name) => {
+    return `\`${name}\``;
+  });
+
+  return `The ${kind} the kit knows by this name: ${Array.join(names, ', ')}.`;
 };
 
 /**

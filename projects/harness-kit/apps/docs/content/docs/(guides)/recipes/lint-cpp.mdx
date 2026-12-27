@@ -1,0 +1,79 @@
+---
+title: Lint C++ before the agent stops
+description: Run clang-tidy on the C++ sources the agent changed when it ends its turn, and keep the turn going until they pass.
+---
+
+**You'll:** run clang-tidy on the changed C++ sources whenever the agent wants to stop. A finding keeps it working, with the problem in front of it. C and Objective-C sources are checked too.
+
+<Callout title="Before you start">
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). You also need:
+
+- `clang-tidy` on your `PATH`: `apt install clang-tidy`, or `brew install llvm` with its `bin` folder put on `PATH`.
+- A `.clang-tidy` in the folder that holds `harness.config.ts`, which says what to check.
+- A compile database, `compile_commands.json`, from which clang-tidy takes your include folders and compiler flags. CMake writes one with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`.
+
+</Callout>
+
+## Add the configuration
+
+clang-tidy looks for the compile database in the folder of the source it checks and in every folder above. When yours is at the root of the project, use the preset:
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-cpp.config.ts</include>
+
+CMake writes the database into its build folder, where clang-tidy does not find it by itself. Write the linter out then, and name the folder after `-p`:
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-cpp-build-folder.config.ts</include>
+
+Then run `npx harness-kit settings sync`.
+
+## Try it
+
+Ask the agent to change `src/cart.cpp`, and let the change leave a finding, such as a `0` where `modernize-use-nullptr` wants a `nullptr`. When the agent ends its turn, the hook blocks the stop, and the agent reads:
+
+```text title="What the agent reads"
+`clang-tidy --quiet '--use-color=false' '--warnings-as-errors=*' src/cart.cpp` failed (exit 1). Fix these issues:
+
+include/cart.h:7:35: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
+    7 | inline Item *emptyCart() { return 0; }
+      |                                   ^
+      |                                   nullptr
+src/cart.cpp:4:22: error: use nullptr [modernize-use-nullptr,-warnings-as-errors]
+    4 |   const Item *last = 0;
+      |                      ^
+      |                      nullptr
+
+The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+Fix: Fix these issues in /work/repository, then end the turn again, which lints the changed files again.
+```
+
+Once the agent fixes both and ends its turn again, clang-tidy passes and the turn ends: <Decision kind="allow" />
+
+## What it catches
+
+| The turn                            | Answer                                      |
+| ----------------------------------- | ------------------------------------------- |
+| changed a source, clang-tidy fails  | <Decision kind="deny">block-stop</Decision> |
+| changed a source, clang-tidy passes | <Decision kind="allow" />                   |
+| changed only headers                | <Decision kind="allow" />                   |
+
+clang-tidy checks a header through the sources that include it, so a problem in a header shows when one of those sources changes too. When several of them report it, the agent reads it once. Set `HeaderFilterRegex: '.*'` in `.clang-tidy` to have your headers reported with every version of clang-tidy.
+
+## If it does not work
+
+- **The agent reads `file not found [clang-diagnostic-error]` for a header of yours.** clang-tidy found no compile database, or one that does not list the source. Write it again, and name its folder with `-p`.
+- **clang-tidy never runs.** The folder that holds `harness.config.ts` has no `.clang-tidy`. A `.clang-tidy` in a folder below does not count; name another file with `whenFile` beside `preset`.
+- **The agent is held up because `clang-tidy` is not on `PATH`.** Install it as the message says. The stop is held on purpose, so that a missing linter is never taken for a clean one.
+- **The linters run out of time.** clang-tidy compiles each source it checks. Raise the entry's `timeoutMillis` above its 5 minutes.
+
+<Accordions>
+<Accordion title="Let only some checks hold the turn">
+
+The preset holds the turn for every check your `.clang-tidy` turns on: `--warnings-as-errors=*` makes a warning fail. If your `.clang-tidy` already says with `WarningsAsErrors` which checks fail, write the linter out as in the second configuration and leave that argument out. The agent then never hears of the other warnings, unless a failing check stands beside them.
+
+</Accordion>
+</Accordions>
+
+## Related
+
+- [Format C++ on every edit](/docs/recipes/format-cpp): clang-format on each edited source and header.
+- [Linting](/docs/policies/linting): every option, and how the changed files are found.

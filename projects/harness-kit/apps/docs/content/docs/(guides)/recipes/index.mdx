@@ -29,6 +29,12 @@ The messages come from an example project: a shop's repository at `/work/reposit
   <Card title="Diffs are full of formatting noise" href="/docs/recipes/format-edited-files">
     Format every edited file. Prettier runs on each file right after the edit.
   </Card>
+  <Card title="Edited C++ is not in the project's style" href="/docs/recipes/format-cpp">
+    Format C++ on every edit. clang-format runs on each source and header right after the edit.
+  </Card>
+  <Card title="The agent stops with clang-tidy findings" href="/docs/recipes/lint-cpp">
+    Lint C++ before the agent stops. clang-tidy checks the sources that changed, and the turn goes on until they pass.
+  </Card>
   <Card title="Jira lags behind the pull request" href="/docs/recipes/status-sync">
     Jira status synced with the pull request: the stop waits until the issue follows it.
   </Card>
