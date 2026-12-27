@@ -9,11 +9,6 @@
 #include "Reporting/SentryRunSettings.h"
 #include "Reporting/TextCleaner.h"
 
-/**
- * The log of what a run does about reporting to Sentry.
- */
-DEFINE_LOG_CATEGORY_STATIC(LogPerihelionSentry, Log, All);
-
 #if WITH_PERIHELION_SENTRY
 
 #include "HAL/PlatformTime.h"
@@ -278,6 +273,14 @@ namespace Perihelion
 
 namespace Perihelion
 {
+	namespace
+	{
+		/**
+		 * The log of what a run does about reporting to Sentry.
+		 */
+		DEFINE_LOG_CATEGORY_STATIC(LogPerihelionSentry, Log, All);
+	}
+
 	TUniquePtr<IReporter> IReporter::Start(FSubsystemCollectionBase& Collection)
 	{
 		const FString Folder = SentryLeftReports::Folder();

@@ -49,6 +49,6 @@ namespace Perihelion
 		 * The settings of an environment whose variables are read by name, an unset one as an empty text. None where it
 		 * names no address, so the run reports nothing.
 		 */
-		static TOptional<FSentryRunSettings> Read(TFunctionRef<FString(const TCHAR*)> Variable);
+		static TOptional<FSentryRunSettings> Read(const TFunctionRef<FString(const TCHAR*)>& Variable);
 	};
 }

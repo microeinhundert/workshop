@@ -32,7 +32,7 @@ namespace Perihelion
 		/**
 		 * The text with every match of a pattern replaced by what a function makes of it.
 		 */
-		FString Replaced(const FString& Text, const FRegexPattern& Pattern, const TFunctionRef<FString(const FString&)> Replacement)
+		FString Replaced(const FString& Text, const FRegexPattern& Pattern, const TFunctionRef<FString(const FString&)>& Replacement)
 		{
 			FRegexMatcher Matcher(Pattern, Text);
 			FString Result;

@@ -39,7 +39,7 @@ namespace Perihelion
 		}
 	}
 
-	TOptional<FSentryRunSettings> FSentryRunSettings::Read(const TFunctionRef<FString(const TCHAR*)> Variable)
+	TOptional<FSentryRunSettings> FSentryRunSettings::Read(const TFunctionRef<FString(const TCHAR*)>& Variable)
 	{
 		FSentryRunSettings Settings;
 		Settings.Dsn = Variable(TEXT("SENTRY_DSN")).TrimStartAndEnd();
