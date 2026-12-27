@@ -1,9 +1,8 @@
 import { Array, Option, pipe, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { type FunctionLike, isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
-import { containsNode, isNodeOfType } from '../../shared/lib/node-types.ts';
+import { containsNode, type FunctionLike, isFunctionLike, isNodeOfType } from '../../shared/lib/node-types.ts';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';

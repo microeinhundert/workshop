@@ -3,8 +3,8 @@ import { Url } from 'effect/http';
 
 import { ALIAS_PACKAGES, HELPER_PACKAGES, type HelperPackage } from './effect-packages.ts';
 import { type Classification, helpersOf } from './effect-signatures.ts';
-import type { ModuleFile, Resolve } from './effect-source-scope.ts';
 import { PackageUnresolved } from './package-resolution-failures.ts';
+import type { ModuleFile, Resolve } from './parsed-module.ts';
 
 /**
  * Where the sources of an installed package are.

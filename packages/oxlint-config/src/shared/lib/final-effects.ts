@@ -10,7 +10,7 @@ import { containsNode, isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { readIdentifier } from './outer-scopes.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from './references.ts';
-import { returnedExpressions } from './result-functions.ts';
+import { returnedExpressions } from './returned-expressions.ts';
 import { resolveVariable } from './scope.ts';
 
 /**

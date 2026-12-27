@@ -8,7 +8,7 @@ import { isMemberNamed } from './member-name.ts';
 import { containsNode, isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { pipeCall, pipedSteps } from './pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, referencePath, type References } from './references.ts';
-import { returnedExpressions } from './result-functions.ts';
+import { returnedExpressions } from './returned-expressions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**

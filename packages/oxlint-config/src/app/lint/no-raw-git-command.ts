@@ -2,11 +2,11 @@ import { Array, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { MAKE } from '../../shared/lib/child-process-options.ts';
+import { constInitializer } from '../../shared/lib/const-initializers.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
-import { constInitializer } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The programs only the git package starts: git, and GitHub's command line.

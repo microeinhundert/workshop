@@ -1,8 +1,7 @@
 import { Array, Function, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
-import { containsNode, parentOfType, type PropertyNode } from '../../shared/lib/node-types.ts';
+import { containsNode, isFunctionLike, parentOfType, type PropertyNode } from '../../shared/lib/node-types.ts';
 import { globalReferences, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';

@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option, pipe } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { isFunctionLike, stableConstInitializer } from './local-definitions.ts';
-import { isNodeOfType } from './node-types.ts';
+import { stableConstInitializer } from './const-initializers.ts';
+import { isFunctionLike, isNodeOfType } from './node-types.ts';
 import { previousStep } from './pipe-calls.ts';
 import { propertyValue } from './property-value.ts';
 import { isReferenceTo, type References } from './references.ts';

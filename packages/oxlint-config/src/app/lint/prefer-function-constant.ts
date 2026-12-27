@@ -1,14 +1,14 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { constInitializer } from '../../shared/lib/const-initializers.ts';
 import { functionConstantFix, type Reported } from '../../shared/lib/function-constant-fix.ts';
-import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
-import type { LiteralNode } from '../../shared/lib/node-types.ts';
+import type { FunctionLike, LiteralNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { isSwallowingHandler } from '../../shared/lib/swallowed-file-system-calls.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
-import { constInitializer, isReassigned } from '../../shared/lib/variable-bindings.ts';
+import { isReassigned } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The value a parameterless function returns, or `none` for an empty body.

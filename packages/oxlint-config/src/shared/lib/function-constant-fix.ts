@@ -2,7 +2,7 @@ import { Array, Function, Option, pipe, String } from 'effect';
 import type { Context, ESTree, Fixer } from 'vite-plus/lint/plugins';
 
 import { effectModuleImport } from './effect-module-imports.ts';
-import type { FunctionLike } from './local-definitions.ts';
+import type { FunctionLike } from './node-types.ts';
 
 /**
  * What the rule reports about a function: the helper that replaces it and the value the function returns, none for an

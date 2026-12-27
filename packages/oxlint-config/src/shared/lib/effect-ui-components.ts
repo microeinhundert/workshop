@@ -1,10 +1,9 @@
-import { Array, Function, Match, Option, Predicate } from 'effect';
+import { Array, Function, Match, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { childNodes, type VisitorKeys } from './child-nodes.ts';
-import { isNodeOfType } from './node-types.ts';
 import { isReferenceTo, packageReferences, type References } from './references.ts';
-import { declaredNode } from './type-environment.ts';
+import { declarators } from './top-level-declarations.ts';
 
 /**
  * The package that defines Effect UI components, Commands and mounts.
@@ -33,31 +32,6 @@ export const buildsComponent = (references: References, expression: ESTree.Node)
     }),
     Match.orElse(Function.constFalse),
   );
-};
-
-/**
- * The declarations of a top-level statement, exported or not.
- */
-export const declarators = (statement: ESTree.Program['body'][number]): readonly ESTree.VariableDeclarator[] => {
-  return Match.value(statement).pipe(
-    Match.discriminator('type')('VariableDeclaration', (declaration) => {
-      return declaration.declarations;
-    }),
-    Match.discriminator('type')('ExportNamedDeclaration', (exported) => {
-      return Option.match(Option.fromNullishOr(exported.declaration), {
-        onNone: Function.constant([]),
-        onSome: declarators,
-      });
-    }),
-    Match.orElse(Function.constant([])),
-  );
-};
-
-/**
- * The classes a top-level statement declares, exported or not.
- */
-export const topLevelClasses = (statement: ESTree.Program['body'][number]): readonly ESTree.Class[] => {
-  return Array.filter(Option.toArray(declaredNode(statement)), isNodeOfType('ClassDeclaration'));
 };
 
 /**

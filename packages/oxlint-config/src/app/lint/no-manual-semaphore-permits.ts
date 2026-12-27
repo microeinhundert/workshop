@@ -1,7 +1,7 @@
 import { Array, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
+import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';

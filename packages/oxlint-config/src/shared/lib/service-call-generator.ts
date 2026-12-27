@@ -1,7 +1,7 @@
 import { Array, Match, Option, type Predicate, RegExp } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from './identifier-named.ts';
+import { isIdentifierNamed } from './identifier-name.ts';
 import { memberName } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
 

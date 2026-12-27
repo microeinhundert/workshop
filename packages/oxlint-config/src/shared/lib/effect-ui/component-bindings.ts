@@ -1,24 +1,16 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Match, Option, pipe } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { componentDefinitions, declarators } from './effect-ui-components.ts';
-import { isIdentifierNamed } from './identifier-named.ts';
-import type { FunctionLike } from './local-definitions.ts';
-import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
-import { resolveVariable } from './scope.ts';
-import { staticKeyName, staticString } from './static-name.ts';
-import { declaredNode } from './type-environment.ts';
-import { unwrapTypedExpression } from './typed-wrappers.ts';
-import { constInitializer } from './variable-bindings.ts';
-import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from './view-functions.ts';
-
-/**
- * Where a module sits: the name of its file without the extension and the name of the directory that holds it.
- */
-interface ModulePlace {
-  readonly directory: string;
-  readonly stem: string;
-}
+import { constInitializer } from '../const-initializers.ts';
+import { componentDefinitions } from '../effect-ui-components.ts';
+import { isIdentifierNamed } from '../identifier-name.ts';
+import { type FunctionLike, isNodeOfType, isRuntimeFunction } from '../node-types.ts';
+import { resolveVariable } from '../scope.ts';
+import { staticKeyName, staticString } from '../static-name.ts';
+import { declarators } from '../top-level-declarations.ts';
+import { declaredNode } from '../type-environment.ts';
+import { unwrapTypedExpression } from '../typed-wrappers.ts';
+import { CAPITAL_CASE, isViewFunction, takesBuildersFirst } from '../view-functions.ts';
 
 /**
  * The name an `Html.component` definition gives itself, and the node that gives it: the value of its `name` property.
@@ -27,53 +19,6 @@ export interface ComponentName {
   readonly node: ESTree.Node;
   readonly value: string;
 }
-
-/**
- * The extension of a TypeScript module.
- */
-const TYPESCRIPT_EXTENSION = /\.ts$/u;
-
-/**
- * The segments of a file's path, with either separator.
- */
-const pathSegments = (filename: string): readonly string[] => {
-  return pipe(filename, String.replaceAll('\\', '/'), String.split('/'));
-};
-
-/**
- * The file name and the directory of a module, from its path.
- */
-export const modulePlace = (filename: string): ModulePlace => {
-  const segments = pathSegments(filename);
-  const file = pipe(Array.last(segments), Option.getOrElse(Function.constant('')));
-  const directory = pipe(Array.get(segments, segments.length - 2), Option.getOrElse(Function.constant('')));
-
-  return {
-    directory,
-    stem: pipe(file, String.replace(TYPESCRIPT_EXTENSION, '')),
-  };
-};
-
-/**
- * The directories a module's path passes through, outermost first.
- */
-export const moduleDirectories = (filename: string): readonly string[] => {
-  return Array.dropRight(pathSegments(filename), 1);
-};
-
-/**
- * A kebab-case name in PascalCase: `GroupPageContent` of `group-page-content`.
- */
-export const pascalCase = (name: string): string => {
-  return pipe(name, String.split('-'), Array.map(String.capitalize), Array.join(''));
-};
-
-/**
- * Whether a module is a part of the component its directory names: `group-page-content.ts` in `group-page/`.
- */
-export const isPartOfDirectory = (place: ModulePlace): boolean => {
-  return pipe(place.stem, String.startsWith(`${place.directory}-`));
-};
 
 /**
  * The object an argument passes, looked through parentheses and the TypeScript wrappers: `{ … } as Definition`.

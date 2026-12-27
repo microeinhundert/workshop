@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { isIdentifierNamed } from '#src/shared/lib/identifier-named.ts';
+import { isIdentifierNamed } from '#src/shared/lib/identifier-name.ts';
 
 /**
  * A node of the given type and name.
@@ -12,7 +12,7 @@ const node = (type: string, name: string) => {
   };
 };
 
-describe('identifier-named', () => {
+describe('identifier-name', () => {
   it('holds for an identifier of that name only', () => {
     assert.isTrue(isIdentifierNamed(node('Identifier', 'Effect'), 'Effect'));
     assert.isFalse(isIdentifierNamed(node('Identifier', 'Effect'), 'Layer'));

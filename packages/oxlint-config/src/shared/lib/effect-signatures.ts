@@ -4,7 +4,7 @@ import { proofOfName } from './effect-dual-call.ts';
 import type { DualProof } from './effect-dual-predicate.ts';
 import { isUnary, type Overload, overloadsOfName, requiredCount, returnsDual, signatureThreshold } from './effect-overloads.ts';
 import { hasPlainDataLast } from './effect-plain-types.ts';
-import { type ModuleFile, type Resolve, scopeOf } from './effect-source-scope.ts';
+import { type ModuleFile, type Resolve, scopeOf } from './parsed-module.ts';
 
 /**
  * What a helper's overloads and `dual` predicate make it.

@@ -1,11 +1,10 @@
 import { Array, HashSet, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
-import { isNodeOfType } from './node-types.ts';
+import { isNodeOfType, isStringLiteral } from './node-types.ts';
 import { previousStep } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { type Keyed, staticKeyName } from './static-name.ts';
-import { isStringLiteral } from './tagged-values.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**

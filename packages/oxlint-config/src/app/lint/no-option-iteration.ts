@@ -1,12 +1,13 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { stableConstInitializer, variableTypeAnnotation } from '../../shared/lib/local-definitions.ts';
+import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { callReturnsOptionFunction, isOptionExpression, OPTION_FUNCTIONS } from '../../shared/lib/option-values.ts';
 import { pipedSteps, previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References, typeReferences } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
+import { variableTypeAnnotation } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The functions of `effect`'s `Array` module that return an `Option`: the element a read or a search finds.

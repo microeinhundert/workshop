@@ -1,10 +1,11 @@
 import { Array, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { createScope, type Scope } from '../../shared/lib/effect/result-functions.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { callReturnsOptionFunction, isOptionExpression, OPTION_FUNCTIONS } from '../../shared/lib/option-values.ts';
 import { isReferenceTo } from '../../shared/lib/references.ts';
-import { createScope, returnedExpressions, type Scope } from '../../shared/lib/result-functions.ts';
+import { returnedExpressions } from '../../shared/lib/returned-expressions.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**

@@ -9,7 +9,7 @@ import { containsNode, isNodeOfType, isRuntimeFunction, parentOfType } from './n
 import { PLATFORM_FAILURES } from './object-constructions.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, referencePath, type References } from './references.ts';
-import { returnedExpressions } from './result-functions.ts';
+import { returnedExpressions } from './returned-expressions.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 

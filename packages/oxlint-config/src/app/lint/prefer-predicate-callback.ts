@@ -3,9 +3,11 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isBooleanExpression } from '../../shared/lib/boolean-matches.ts';
 import { effectModuleName } from '../../shared/lib/effect-module-imports.ts';
+import { guardCallOn } from '../../shared/lib/guard-calls.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { globalReferences, isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
+import { soleParameter } from '../../shared/lib/sole-parameters.ts';
 
 /**
  * The guard a lambda only passes its parameter to, as written.

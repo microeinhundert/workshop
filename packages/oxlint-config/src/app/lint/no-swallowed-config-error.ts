@@ -1,10 +1,10 @@
 import { Array, Function, Match, MutableHashSet, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isStringLiteral } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
-import { isStringLiteral } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**

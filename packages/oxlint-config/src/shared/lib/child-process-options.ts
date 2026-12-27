@@ -1,13 +1,13 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
+import { constInitializer } from './const-initializers.ts';
 import { containsNode, type IdentifierNode, isNodeOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName, staticString } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
-import { constInitializer } from './variable-bindings.ts';
 
 /**
  * The constructor of a command, called as a function or written as a template tag.

@@ -1,4 +1,4 @@
-import { Array, Equivalence, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Equivalence, HashSet, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -63,6 +63,30 @@ export const parentOfType = <const Type extends ESTree.Node['type']>(node: ESTre
  * Whether a node is a function that runs code: an arrow function, a function declaration or a function expression.
  */
 export const isRuntimeFunction = pipe(isNodeOfType('ArrowFunctionExpression'), Predicate.or(isNodeOfType('FunctionDeclaration')), Predicate.or(isNodeOfType('FunctionExpression')));
+
+/**
+ * Function declaration, expression, overload or body-less signature, all of which declare parameters and a return type.
+ */
+export type FunctionLike = ESTree.ArrowFunctionExpression | ESTree.Function;
+
+/**
+ * Node types of function-like declarations and expressions.
+ */
+const FUNCTION_LIKE_TYPES = HashSet.make('ArrowFunctionExpression', 'FunctionDeclaration', 'FunctionExpression', 'TSDeclareFunction', 'TSEmptyBodyFunctionExpression');
+
+/**
+ * Whether a node is function-like: a function that runs code, or a signature without a body.
+ */
+export const isFunctionLike = (node: ESTree.Node): node is FunctionLike => {
+  return HashSet.has(FUNCTION_LIKE_TYPES, node.type);
+};
+
+/**
+ * Whether a node is a string literal.
+ */
+export const isStringLiteral = (node: ESTree.Node | null | undefined): node is ESTree.StringLiteral => {
+  return node?.type === 'Literal' && Predicate.isString(node.value);
+};
 
 /**
  * Expression an arrow function returns directly, or none for a block body.

@@ -5,7 +5,7 @@ import { constantValue } from './blind-functions.ts';
 import { writtenValue } from './called-definition.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { referencePath, type References } from './references.ts';
-import { returnedExpressions } from './result-functions.ts';
+import { returnedExpressions } from './returned-expressions.ts';
 
 /**
  * The functions of `effect` that give what one of the functions they are given last returns: the cases of a `Match`,

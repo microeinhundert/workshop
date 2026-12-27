@@ -56,7 +56,7 @@ const BANNED_MEMBERS = {
    * fiber's services instead. Every spelling counts: an aliased or namespace import of `effect/Effect` or `effect`, and
    * a function imported by name (`import { runPromise } from 'effect/Effect'`). Code with no application runtime around
    * it is exempt in the lint configuration of the package that holds it, by file and with its reason there: tests
-   * (`house-rules.ts`), code a build tool or a framework calls outside any runtime (a Vite plugin's hooks, a
+   * (`house-rule-exemptions.ts`), code a build tool or a framework calls outside any runtime (a Vite plugin's hooks, a
    * prerender list, a lint rule) and a browser entry point. A `vite.config.ts` is not exempt: it imports `COVERAGE`
    * of `src/app/coverage-run.ts` of this package instead of reading `HOUSE_COVERAGE` itself, so a detached run in one
    * is reported.

@@ -1,6 +1,7 @@
 import { Array, Function, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { boundIdentifier } from './function-names.ts';
 import { isMemberNamed } from './member-name.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
@@ -35,30 +36,6 @@ const isCatchOptionValue = (references: References, node: ESTree.Node): boolean 
   }
 
   return parent.parent?.type === 'ObjectExpression' && isCatchingCall(references, parent.parent.parent);
-};
-
-/**
- * Whether a node is a function declaration.
- */
-const isFunctionDeclaration = (node: ESTree.Node): node is ESTree.Function => {
-  return node.type === 'FunctionDeclaration';
-};
-
-/**
- * The identifier a function is bound to: its own name for a declaration, the name of the `const` it initialises.
- */
-export const boundIdentifier = (fn: ESTree.Node): Option.Option<ESTree.BindingIdentifier> => {
-  const { parent } = fn;
-
-  if (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
-    return Option.some(parent.id);
-  }
-
-  return Option.liftPredicate(fn, isFunctionDeclaration).pipe(
-    Option.flatMapNullishOr(({ id }) => {
-      return id;
-    }),
-  );
 };
 
 /**

@@ -1,9 +1,11 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { componentBindings, isPartOfDirectory, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
-import { componentConstructions, declarators, topLevelClasses } from '../../shared/lib/effect-ui-components.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
+import { componentBindings } from '../../shared/lib/effect-ui/component-bindings.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
+import { isPartOfDirectory, moduleDirectories, modulePlace } from '../../shared/lib/module-place.ts';
+import { declarators, topLevelClasses } from '../../shared/lib/top-level-declarations.ts';
 import { CAPITAL_CASE } from '../../shared/lib/view-functions.ts';
 
 /**

@@ -8,7 +8,7 @@ import { givesFailure, isConstruction, isReadForField } from './failure-construc
 import { endsUnseen } from './final-effects.ts';
 import { isNodeOfType, isRuntimeFunction } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
-import { returnedExpressions } from './result-functions.ts';
+import { returnedExpressions } from './returned-expressions.ts';
 import { readsNoParameter } from './unread-parameters.ts';
 
 /**

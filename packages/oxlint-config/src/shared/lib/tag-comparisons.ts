@@ -4,7 +4,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 import { assertedComparison } from './assertion-calls.ts';
 import { calledDefinition, writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
-import { identifierName } from './effect-source-scope.ts';
+import { identifierName } from './identifier-name.ts';
 import { isMemberNamed } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';

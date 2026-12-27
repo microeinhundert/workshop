@@ -1,9 +1,8 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isFunctionLike, isNodeOfType } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';

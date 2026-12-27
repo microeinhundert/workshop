@@ -81,7 +81,7 @@ const THROWN_ERROR_EXEMPTIONS: Exemptions[number] = {
  * and joins with the platform's separators, which the paths Oxlint hands the rule use; Effect's static `Path.layer` is
  * POSIX-only, and providing `NodePath.layer` for each pure path call would wrap plain string work in an Effect run.
  * `house/command-in-issuer-file` reads the component module beside a commands module the same way, and
- * `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/misfiled-tests.ts`) by
+ * `house/package-layout` finds the module a misfiled test is named after (`src/shared/lib/mirrored-tests.ts`) by
  * listing the package's source folders. `node:module` lists the Node.js builtins that `declared-dependencies` does not
  * count as packages. `src/shared/lib/rule-tester.ts` reads the module of the house rule it tests, to check the Effect
  * members the module names. The tests build their fixture paths the same way.
@@ -93,7 +93,7 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
     'src/app/lint/no-re-export.ts',
     'src/app/lint/package-layout.ts',
     'src/shared/lib/local-module.ts',
-    'src/shared/lib/misfiled-tests.ts',
+    'src/shared/lib/mirrored-tests.ts',
     'src/shared/lib/package-manifest.ts',
     'src/shared/lib/package-root.ts',
     'src/shared/lib/rule-tester.ts',
@@ -102,7 +102,7 @@ const PACKAGE_FILE_EXEMPTIONS: Exemptions[number] = {
     'tests/app/lint/no-re-export.test.ts',
     'tests/app/lint/no-service-constructor-imports.test.ts',
     'tests/app/lint/package-layout.test.ts',
-    'tests/shared/lib/misfiled-tests.test.ts',
+    'tests/shared/lib/mirrored-tests.test.ts',
   ],
   rules: {
     'effecttsgo/node-builtin-import': 'off',

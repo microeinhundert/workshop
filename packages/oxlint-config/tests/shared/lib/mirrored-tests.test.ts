@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { assert, describe, it } from '@effect/vitest';
 
-import { mirroredTests } from '#src/shared/lib/misfiled-tests.ts';
+import { mirroredTests } from '#src/shared/lib/mirrored-tests.ts';
 
 /**
  * The fixture package whose modules a misfiled test is found beside.

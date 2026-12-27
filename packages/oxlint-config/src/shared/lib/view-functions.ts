@@ -2,9 +2,8 @@ import { Array, Function, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { BUILDER_NAME } from './builder-chain-tag.ts';
-import { identifierName } from './effect-source-scope.ts';
-import { isIdentifierNamed } from './identifier-named.ts';
-import type { FunctionLike } from './local-definitions.ts';
+import { identifierName, isIdentifierNamed } from './identifier-name.ts';
+import type { FunctionLike } from './node-types.ts';
 
 /**
  * A name in CapitalCase: `Card`, `PageHeader`.

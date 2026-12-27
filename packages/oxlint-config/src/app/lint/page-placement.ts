@@ -1,8 +1,9 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { componentBindings, componentName, type ComponentName, moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
 import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
+import { componentBindings, componentName, type ComponentName } from '../../shared/lib/effect-ui/component-bindings.ts';
+import { moduleDirectories, modulePlace } from '../../shared/lib/module-place.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
 
 /**

@@ -1,7 +1,7 @@
 import { Array, Option, pipe, Predicate, String, Tuple } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { staticString } from '../../shared/lib/static-name.ts';

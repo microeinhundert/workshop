@@ -1,8 +1,7 @@
 import { Function, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { type FunctionLike, isNodeOfType } from '../../shared/lib/node-types.ts';
 import { CAPITAL_CASE, isViewFunction } from '../../shared/lib/view-functions.ts';
 
 /**

@@ -1,9 +1,10 @@
 import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { annotatedReturnType } from '../../shared/lib/function-signatures.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References, typeReferences } from '../../shared/lib/references.ts';
-import { annotatedReturnType, returnedExpressions } from '../../shared/lib/result-functions.ts';
+import { returnedExpressions } from '../../shared/lib/returned-expressions.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 
 /**

@@ -2,13 +2,13 @@ import { Function, Match, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { type BroadTypeKind, broadTypeKind, isDefinitelyNarrowerRecordType, isDefinitelyObjectType } from '../../shared/lib/broad-types.ts';
+import { isStableConst } from '../../shared/lib/const-initializers.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { knownValueEvidence, type KnownValueEvidence, referencedVariable } from '../../shared/lib/known-value-evidence.ts';
-import { variableDeclarator } from '../../shared/lib/local-definitions.ts';
-import { unwrapTypeParentheses } from '../../shared/lib/parentheses.ts';
-import { isStableConst } from '../../shared/lib/stable-const.ts';
 import { isTypeAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
+import { unwrapTypeParentheses } from '../../shared/lib/type-parentheses.ts';
 import { unwrapCheckedExpression, unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
+import { variableDeclarator } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * Whether a type is written the same as another one, ignoring whitespace and wrapping parentheses.

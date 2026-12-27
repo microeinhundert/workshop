@@ -1,13 +1,15 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
+import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
+import { isInsideBroadEffectHandler } from '../../shared/lib/effect/broad-catch-handlers.ts';
+import { isTagRead } from '../../shared/lib/effect/tag-reads.ts';
+import { comparedOperand, isStaticStringValue } from '../../shared/lib/equality-comparisons.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { comparedOperand, isInsideBroadEffectHandler, isStaticStringValue, isTagRead } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**

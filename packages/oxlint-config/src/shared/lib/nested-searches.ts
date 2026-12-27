@@ -1,11 +1,11 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
+import { localConstExpression } from './const-initializers.ts';
 import { enclosingBoundary } from './function-boundary.ts';
 import { listContainsNode } from './node-types.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
-import { localConstExpression } from './variable-bindings.ts';
 
 /**
  * The calls whose callback is a predicate: `Array.some`, `Array.every`, `Option.exists` and `Option.filter`.

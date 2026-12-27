@@ -1,12 +1,12 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Function, Match, Option } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
-import { childNodes, type VisitorKeys } from './child-nodes.ts';
-import { identifierName } from './effect-source-scope.ts';
-import { isRuntimeFunction } from './node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References, typeReferences } from './references.ts';
-import { isImportBinding } from './scope.ts';
-import { createTypeAliasEnvironment, resolvedTypeMatches, type TypeAliasEnvironment } from './type-alias-resolution.ts';
+import type { VisitorKeys } from '../child-nodes.ts';
+import { identifierName } from '../identifier-name.ts';
+import { isReferenceTo, packageAndGlobalReferences, packageReferences, referencePath, type References, typeReferences } from '../references.ts';
+import { returnedExpressions } from '../returned-expressions.ts';
+import { isImportBinding } from '../scope.ts';
+import { createTypeAliasEnvironment, resolvedTypeMatches, type TypeAliasEnvironment } from '../type-alias-resolution.ts';
 
 /**
  * What a rule run reads names and types through: the references to the `effect` package for values and for types, the
@@ -201,54 +201,6 @@ const isResultExpression = (scope: Scope, expression: ESTree.Node): boolean => {
 };
 
 /**
- * The expressions a statement or expression returns from the function around it, leaving the functions nested in it
- * out.
- */
-const returnedFrom = (scope: Pick<Scope, 'visitorKeys'>, node: ESTree.Node): readonly ESTree.Node[] => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('ReturnStatement', ({ argument }): readonly ESTree.Node[] => {
-      return Option.toArray(Option.fromNullishOr(argument));
-    }),
-    Match.when(isRuntimeFunction, Array.empty<ESTree.Node>),
-    Match.orElse((other) => {
-      return Array.flatMap(childNodes(other, scope.visitorKeys), (child) => {
-        return returnedFrom(scope, child);
-      });
-    }),
-  );
-};
-
-/**
- * The expressions a function body returns: the arguments of the `return` statements of a block, or an expression body.
- */
-const returnedFromBody = (scope: Pick<Scope, 'visitorKeys'>, body: ESTree.Node): readonly ESTree.Node[] => {
-  return Match.value(body).pipe(
-    Match.discriminator('type')('BlockStatement', (block) => {
-      return returnedFrom(scope, block);
-    }),
-    Match.orElse((node): readonly ESTree.Node[] => {
-      return Array.of(node);
-    }),
-  );
-};
-
-/**
- * The expressions a function returns, leaving the functions nested in it out; none for a node that is not a function.
- */
-export const returnedExpressions = (scope: Pick<Scope, 'visitorKeys'>, fn: ESTree.Node): readonly ESTree.Node[] => {
-  return pipe(
-    Option.liftPredicate(fn, isRuntimeFunction),
-    Option.flatMapNullishOr(({ body }) => {
-      return body;
-    }),
-    Option.map((body) => {
-      return returnedFromBody(scope, body);
-    }),
-    Option.getOrElse(Array.empty<ESTree.Node>),
-  );
-};
-
-/**
  * Whether a function returns a `Result`: one of its returns is a call of a `Result` constructor or of a `require…`
  * function.
  */
@@ -256,18 +208,6 @@ export const returnsResult = (scope: Scope, fn: ESTree.Node): boolean => {
   return Array.some(returnedExpressions(scope, fn), (expression) => {
     return isResultExpression(scope, expression);
   });
-};
-
-/**
- * The annotated return type of a function expression or declaration.
- */
-export const annotatedReturnType = (value: ESTree.Node): Option.Option<ESTree.TSType> => {
-  return pipe(
-    Option.liftPredicate(value, isRuntimeFunction),
-    Option.flatMapNullishOr(({ returnType }) => {
-      return returnType?.typeAnnotation;
-    }),
-  );
 };
 
 /**

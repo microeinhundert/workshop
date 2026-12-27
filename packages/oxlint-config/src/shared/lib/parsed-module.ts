@@ -1,10 +1,11 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record, Tuple } from 'effect';
+import { Array, Function, Match, Option, pipe, Record, Tuple } from 'effect';
 import { type ExportNamedDeclaration, type ImportDeclaration, type ModuleExportName, parseSync, type Program, type Statement } from 'oxc-parser';
 
-import { type Definition, isFunctionDeclaration } from './effect-definitions.ts';
+import { identifierName } from './identifier-name.ts';
+import { type Definition, isFunctionDeclaration } from './parsed-definitions.ts';
 
 /**
- * A source file of Effect: where it is and what it holds.
+ * A source file: where it is and what it holds.
  */
 export interface ModuleFile {
   readonly path: string;
@@ -12,7 +13,7 @@ export interface ModuleFile {
 }
 
 /**
- * How a source file of Effect reads another one: the file a relative specifier names, from the file that imports it.
+ * How a source file reads another one: the file a relative specifier names, from the file that imports it.
  */
 export type Resolve = (specifier: string, from: string) => Option.Option<ModuleFile>;
 
@@ -40,15 +41,6 @@ export interface Scope {
     readonly [key: string]: ImportedName;
   };
 }
-
-/**
- * The name of an identifier node, none for any other node.
- */
-export const identifierName = (node: { readonly name?: unknown; readonly type: string }): Option.Option<string> => {
-  return Option.filter(Option.liftPredicate(node.name, Predicate.isString), () => {
-    return node.type === 'Identifier';
-  });
-};
 
 /**
  * The name an export or import specifier gives, whether written as an identifier or as a string.
@@ -222,7 +214,8 @@ const declarationsOf = (program: Program): Scope['declarations'] => {
 };
 
 /**
- * The scopes parsed so far, by source file: `Effect.ts` aliases the same internal module a thousand times.
+ * The scopes parsed so far, by source file: a module may be followed to from many others, as an internal module of
+ * Effect is from the thousand aliases of `Effect.ts`.
  */
 const SCOPES = new WeakMap<ModuleFile, Scope>();
 

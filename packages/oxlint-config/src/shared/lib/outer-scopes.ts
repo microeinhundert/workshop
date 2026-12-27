@@ -3,8 +3,8 @@ import type { ESTree, Variable } from 'vite-plus/lint/plugins';
 
 import { writtenValue } from './called-definition.ts';
 import { holdsNode } from './child-nodes.ts';
+import { stableConstInitializer } from './const-initializers.ts';
 import { readsOf } from './declared-reads.ts';
-import { stableConstInitializer } from './local-definitions.ts';
 import { ancestorsBelowProgram } from './node-ancestors.ts';
 import { type IdentifierNode, isNodeOfType, listContainsNode, parentOfType } from './node-types.ts';
 import { pipeCall } from './pipe-calls.ts';

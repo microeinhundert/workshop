@@ -1,15 +1,16 @@
 import { Array, Boolean, Data, Function, HashSet, Match, Option } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { NON_ARRAY_RESULTS } from '../model/array-results.ts';
+import { NON_ARRAY_RESULTS } from '../model/non-array-results.ts';
 import { arrayMethodTarget } from './array-method.ts';
-import { identifierName } from './effect-source-scope.ts';
+import { constInitializer } from './const-initializers.ts';
+import { identifierName } from './identifier-name.ts';
 import { pipeCall } from './pipe-calls.ts';
 import { globalReferences, isReferenceStartingWith, isReferenceTo, packageReferences, referencePath, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
-import { constInitializer, isAmongVariables, isReassigned } from './variable-bindings.ts';
+import { isAmongVariables, isReassigned } from './variable-bindings.ts';
 
 /**
  * How much evidence a rule needs before it takes an expression for an array. One question, "is this known to be an

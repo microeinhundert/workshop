@@ -2,6 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
+import { constInitializer } from '../../shared/lib/const-initializers.ts';
 import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
@@ -10,7 +11,6 @@ import { containsNode } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { constInitializer } from '../../shared/lib/variable-bindings.ts';
 import { scopedTestBody, TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest-scoped-tests.ts';
 import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
