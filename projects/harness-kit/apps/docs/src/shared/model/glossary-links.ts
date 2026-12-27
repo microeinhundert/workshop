@@ -7,7 +7,7 @@ import { GLOSSARY_FILE, GLOSSARY_PATH, termAnchor } from '#src/shared/model/glos
  * the terms of harness-kit's `GLOSSARY.md`, which a page links to the Glossary where it first uses them
  * (`tests/shared/model/glossary.docs.test.ts` keeps the list equal to the glossary's).
  */
-export const GLOSSARY_TERMS = ['Adapter', 'Decision', 'Gate', 'Package manager', 'Policy', 'Project', 'Preset', 'Stack', 'Touch'];
+export const GLOSSARY_TERMS = ['Adapter', 'Decision', 'Formatter', 'Gate', 'Linter', 'Package manager', 'Policy', 'Project', 'Preset', 'Stack', 'Touch'];
 
 /**
  * A node of a page's Markdown syntax tree (mdast with MDX), as far as linking terms reads it. Its children are replaced

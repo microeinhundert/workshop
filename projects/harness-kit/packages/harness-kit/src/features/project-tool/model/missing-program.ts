@@ -4,6 +4,7 @@ import type { PackageManagerFailure } from '#src/features/package-manager/model/
 import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { ToolProgramMissing } from '#src/features/project-tool/model/project-tool-failures.ts';
 import { INSTALL_PLACEHOLDER, type ProjectTool } from '#src/features/project-tool/model/project-tool.ts';
+import { fillPlaceholder } from '#src/shared/model/placeholder.ts';
 import { isProgramPath } from '#src/shared/model/program-path.ts';
 
 /**
@@ -42,7 +43,7 @@ export const missingProgram = (tool: ProjectTool, program: string, context: { re
   });
 
   return ToolProgramMissing.make({
-    hint: Option.map(tool.missingHint, String.replaceAll(INSTALL_PLACEHOLDER, installCommand(manager))),
+    hint: Option.map(tool.missingHint, fillPlaceholder(INSTALL_PLACEHOLDER, installCommand(manager))),
     message: String.concat(where, lockfile),
   });
 };

@@ -1,6 +1,6 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
 
@@ -39,8 +39,8 @@ export const ReferencesOptionsSchema = Schema.Struct({
     examples: ['docs/references.md'],
   }).pipe(Schema.optionalKey),
   when: StopWhenSchema.annotate({
-    description: 'When the check runs: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file; `always`, at every stop; `touched` when absent.',
-  }).pipe(Schema.optionalKey),
+    description: 'When the check runs: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file; `always`, at every stop.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'touched'>('touched'))),
 });
 
 /**

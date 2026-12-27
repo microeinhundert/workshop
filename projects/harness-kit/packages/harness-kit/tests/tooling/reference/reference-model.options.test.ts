@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Predicate, Record, Schema, String } from 'effect';
+import { Array, Effect, Function, Predicate, Record, Result, Schema, String } from 'effect';
 
 import { REFERENCE_LAYER } from '#tooling/reference/reference-layer.ts';
 import { type PolicyReference, referenceModel } from '#tooling/reference/reference-model.ts';
@@ -83,6 +83,48 @@ layer(REFERENCE_LAYER)('The reference of the options', (it) => {
           ['status-sync.branchKey', '^[^/]+/([a-z]+-[0-9]+)'],
         ],
       );
+    });
+  });
+
+  it.effect('gives the defaults of what the stop checks that judge a change share, those inside `output` too', () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      const options = yield* Effect.forEach(reference.policies, policyOptions, {
+        concurrency: 1,
+      }).pipe(Effect.map(Array.flatten));
+
+      const shared = Array.filterMap(options, ({ docs, option }) => {
+        return Result.liftPredicate(
+          [option, defaultOf(docs)],
+          () => {
+            return Array.contains(['lint-on-stop.diffBase', 'lint-on-stop.output', 'lint-on-stop.when', 'stop-command.diffBase', 'stop-command.output', 'stop-command.when'], option);
+          },
+          Function.constVoid,
+        );
+      });
+
+      assert.deepStrictEqual(shared, [
+        ['stop-command.diffBase', ['session-start']],
+        [
+          'stop-command.output',
+          {
+            dedupe: 'none',
+            maxLineChars: 300,
+            maxLines: 120,
+          },
+        ],
+        ['stop-command.when', 'touched'],
+        ['lint-on-stop.diffBase', ['session-start']],
+        [
+          'lint-on-stop.output',
+          {
+            maxLineChars: 300,
+            maxLines: 120,
+          },
+        ],
+        ['lint-on-stop.when', 'touched'],
+      ]);
     });
   });
 });

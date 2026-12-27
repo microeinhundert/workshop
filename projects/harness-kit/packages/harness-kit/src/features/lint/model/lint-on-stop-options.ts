@@ -1,0 +1,89 @@
+// @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
+
+import { Array, Effect, Schema, String } from 'effect';
+
+import { FILES_PLACEHOLDER } from '#src/features/lint/model/linter.ts';
+import { ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
+import { DiffBasesSchema, OUTPUT_LIMIT_FIELDS } from '#src/features/scoped-check/model/scoped-check-options.ts';
+import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
+import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
+
+/**
+ * Whether a word of a command holds `{files}` where it is not filled: as the program, or beside other text.
+ */
+const misplacesFiles = (word: string, index: number) => {
+  if (word === FILES_PLACEHOLDER) {
+    return index === 0;
+  }
+
+  return String.includes(word, FILES_PLACEHOLDER);
+};
+
+/**
+ * A linter's command as a configuration writes it: the program, then its arguments, one of which may be `{files}`.
+ */
+const LinterCommandSchema = Schema.NonEmptyArray(
+  Schema.NonEmptyString.annotate({
+    examples: ['npx'],
+  }),
+).check(
+  Schema.makeFilter(
+    (words) => {
+      return !Array.some(words, misplacesFiles) || `has ${FILES_PLACEHOLDER} as its program or inside a word, where only an argument of its own stands for the changed files: ${Array.join(words, ' ')}`;
+    },
+    {
+      toJsonSchema: unexpressedCheck,
+    },
+  ),
+);
+
+/**
+ * A linter a configuration writes out:
+ *
+ * - `glob`: the changed files it takes, one glob or several, relative to the folder the Policy works in.
+ * - `whenFile`: a file of that folder without which it is skipped (`.golangci.yml`).
+ * - `run`: the command, a program and its arguments. The argument `{files}` stands for the changed files it takes, each
+ *   an argument of its own, and `{diff_base}` in any argument for the diff base commit; a command without `{files}`
+ *   runs once. A program with a `/` is a path relative to the folder (`node_modules/.bin/eslint`), any other is found
+ *   on `PATH`.
+ * - `wrapIf`: a prefix put before the command where a file is in the folder (`{ "file": "Gemfile.lock", "prefix":
+ *   ["bundle", "exec"] }`).
+ * - `missingHint`: what to do when the program is not installed; `{install}` stands for the project's install command.
+ */
+const CustomLinterSchema = Schema.Struct({
+  ...writtenToolFields('linter'),
+  glob: ToolGlobsSchema.annotate({
+    description: 'The changed files the linter takes, one glob or several, relative to the folder the Policy works in.',
+  }),
+  run: LinterCommandSchema.annotate({
+    description:
+      'The linter command, a program and its arguments, run without a shell; the argument `{files}` stands for the changed files it takes, each relative to the folder, and `{diff_base}` in any argument for the diff base commit. Without `{files}` it runs once for the folder. A program with a `/` is a path relative to the folder, any other is found on `PATH`.',
+    examples: [['npx', 'eslint', '{files}']],
+  }),
+});
+
+/**
+ * The options of `lint-on-stop`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
+ */
+export const LintOnStopOptionsSchema = Schema.Struct({
+  diffBase: DiffBasesSchema,
+  linters: Schema.NonEmptyArray(CustomLinterSchema).annotate({
+    description:
+      'The linters in the order they run, each on the changed files its glob takes (committed since the diff base, uncommitted or untracked); one that takes none, or whose `whenFile` the folder does not hold, does not run. All of them run, whichever fail.',
+  }),
+  output: Schema.Struct(OUTPUT_LIMIT_FIELDS)
+    .annotate({
+      description: "How each linter's output is shortened for the agent: at most `maxLines` lines of `maxLineChars` characters each.",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  when: StopWhenSchema.annotate({
+    description: 'When the linters run: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file that a linter takes; `always`, at every stop (the changes since the diff base still decide which linters run).',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'touched'>('touched'))),
+});
+
+/**
+ * The decoded options of `lint-on-stop`.
+ */
+export type LintOnStopOptions = typeof LintOnStopOptionsSchema.Type;

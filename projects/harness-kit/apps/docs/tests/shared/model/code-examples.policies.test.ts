@@ -20,6 +20,25 @@ const FAILING_TURBO = unindent`
 `;
 
 /**
+ * An ESLint that reports one problem in the file it is given, as the Linting page's configuration runs it.
+ */
+const FAILING_ESLINT = unindent`
+  #!/bin/sh
+  echo "$PWD/$2"
+  echo "  1:7  error  'a' is assigned a value but never used  no-unused-vars"
+  exit 1
+`;
+
+/**
+ * A type check that reports one error, as the Linting page's configuration runs it.
+ */
+const FAILING_TSC = unindent`
+  #!/bin/sh
+  echo "src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'."
+  exit 2
+`;
+
+/**
  * The Bash command whose edit the Formatting page quotes `shell-edits` on.
  */
 const SED_EDIT = 'sed -i "" s/1/2/ src/a.ts';
@@ -65,6 +84,44 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
       Push: git push -u origin HEAD
       Commit and push without asking; if the work rightly stays local, say why in your hand-off.
     `,
+  },
+  {
+    branch: 'feat/abc-1-docs',
+    config: 'policies/linting.config.ts',
+    files: {
+      'node_modules/.bin/eslint': FAILING_ESLINT,
+      'node_modules/.bin/tsc': FAILING_TSC,
+      'src/a.ts': 'const a: number = "a";\n',
+      'tsconfig.json': '{}\n',
+    },
+    pages: ['policies/linting.mdx'],
+    project: POLICY_PROJECT,
+    steps: [edited('src/a.ts'), STOP],
+    text: unindent`
+      \`node_modules/.bin/eslint '--max-warnings=0' src/a.ts\` failed (exit 1). Fix these issues:
+
+      /work/repository/src/a.ts
+        1:7  error  'a' is assigned a value but never used  no-unused-vars
+
+      \`node_modules/.bin/tsc --noEmit\` failed (exit 2). Fix these issues:
+
+      src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.
+
+      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+      Fix: Fix these issues in /work/repository, then end the turn again, which lints the changed files again.
+    `,
+  },
+  {
+    branch: 'feat/abc-1-docs',
+    config: 'policies/linting.config.ts',
+    files: {
+      'package-lock.json': '{}\n',
+      'src/a.ts': 'const a: number = "a";\n',
+    },
+    pages: ['policies/linting.mdx'],
+    project: POLICY_PROJECT,
+    steps: [edited('src/a.ts'), STOP],
+    text: 'node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.',
   },
   {
     branch: 'feat/abc-1-docs',

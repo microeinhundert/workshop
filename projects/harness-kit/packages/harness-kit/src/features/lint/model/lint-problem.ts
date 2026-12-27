@@ -1,0 +1,181 @@
+import { Array, Function, Option, type Predicate, String } from 'effect';
+
+import { missingProgramText } from '#src/features/project-tool/model/missing-program.ts';
+import type { ToolProgramMissing } from '#src/features/project-tool/model/project-tool-failures.ts';
+import type { ProjectTool, ToolCommand } from '#src/features/project-tool/model/project-tool.ts';
+import { limitOutput, type OutputLimits, showAll } from '#src/features/scoped-check/model/output-limit.ts';
+import { commandSpan, shellWord, shownName } from '#src/shared/model/printed-text.ts';
+
+/**
+ * How a linter ended: its exit code and everything it wrote.
+ */
+export interface LinterEnd {
+  readonly exitCode: number;
+  readonly output: string;
+}
+
+/**
+ * One run of a linter in the folder the Policy works in.
+ */
+export interface LinterRun {
+  /**
+   * The command as it ran, its program as the configuration writes it.
+   */
+  readonly command: ToolCommand;
+  /**
+   * What tells the files it ran for from every other state of them: each one's name and what it holds.
+   */
+  readonly files: readonly string[];
+  /**
+   * How much of its output the agent is shown.
+   */
+  readonly limits: OutputLimits;
+  readonly linter: ProjectTool;
+  readonly root: string;
+}
+
+/**
+ * What one run of a linter objects to.
+ */
+export interface LintProblem {
+  /**
+   * What the log keeps of it: the whole command and its whole output; none for a run that left no output.
+   */
+  readonly output: Option.Option<string>;
+  /**
+   * What the agent reads of it.
+   */
+  readonly report: string;
+  /**
+   * Whether the report leaves out some of the output or of the command.
+   */
+  readonly shortened: boolean;
+  /**
+   * The state it objects to: the linter's command, how it ended and the files it ran for, never its output, which may
+   * hold a duration that differs between two runs.
+   */
+  readonly state: string;
+  /**
+   * What it takes to clear it: `fix` what the linter found, or make the linter `run`.
+   */
+  readonly step: 'fix' | 'run';
+}
+
+/**
+ * The most words of a command a report shows; the log holds the whole of it.
+ */
+const SHOWN_WORDS = 20;
+
+/**
+ * What a linter that did not run leaves undone, as the end of a sentence.
+ */
+const NOT_LINTED = 'the changed files it takes were not linted';
+
+/**
+ * The words of a command as a shell takes them, one with a character that would not arrive as a sentence shows it.
+ */
+const shownWords = (command: ToolCommand) => {
+  return Array.map(command, (word) => {
+    return Option.getOrElse(shellWord(word), () => {
+      return shownName(word);
+    });
+  });
+};
+
+/**
+ * A command as a report shows it, a long one with how many more words it has.
+ */
+const shownCommand = (command: ToolCommand) => {
+  const words = shownWords(command);
+  const more = words.length - SHOWN_WORDS;
+
+  if (more <= 0) {
+    return commandSpan(Array.join(words, ' '));
+  }
+
+  return `${commandSpan(Array.join(Array.take(words, SHOWN_WORDS), ' '))} [${more} more arguments cut]`;
+};
+
+/**
+ * Whether a linter wrote nothing to read.
+ */
+const isBlank: Predicate.Predicate<string> = Function.flow(String.trim, String.isEmpty);
+
+/**
+ * The state of a run that ended the given way.
+ */
+const runState = ({ files, linter, root }: LinterRun, ending: string) => {
+  return Array.join([ending, root, ...linter.run, ...files], '\u0000');
+};
+
+/**
+ * What is said of a run: its command with what became of it, then what it wrote, shortened. The place where a linter's
+ * output becomes what the agent reads.
+ */
+const saidOf = ({ command, limits }: LinterRun, ending: string, output: string): Pick<LintProblem, 'output' | 'report' | 'shortened'> => {
+  const sentence = `${shownCommand(command)} ${ending}`;
+
+  if (isBlank(output)) {
+    return {
+      output: Option.none(),
+      report: sentence,
+      shortened: false,
+    };
+  }
+
+  const limited = limitOutput(output, showAll, limits);
+
+  return {
+    output: Option.some(`$ ${Array.join(shownWords(command), ' ')}\n${output}`),
+    report: Array.join([sentence, '', ...limited.lines], '\n'),
+    shortened: limited.shortened || command.length > SHOWN_WORDS,
+  };
+};
+
+/**
+ * What a failed linter leaves to do, as the end of the sentence that says it failed.
+ */
+const failedText = (output: string) => {
+  if (isBlank(output)) {
+    return ' and wrote nothing.';
+  }
+
+  return '. Fix these issues:';
+};
+
+/**
+ * What a run objects to that ended with an exit code other than 0: the linter's findings.
+ */
+export const failedProblem = (run: LinterRun, { exitCode, output }: LinterEnd): LintProblem => {
+  return {
+    ...saidOf(run, `failed (exit ${exitCode})${failedText(output)}`, output),
+    state: runState(run, `exit ${exitCode}`),
+    step: 'fix',
+  };
+};
+
+/**
+ * What a run objects to that gave no exit code, with what became of it (`was ended by SIGSEGV`) and what it wrote until
+ * then.
+ */
+export const brokenProblem = (run: LinterRun, ending: string, output: string): LintProblem => {
+  return {
+    ...saidOf(run, `${ending}, so ${NOT_LINTED}.`, output),
+    state: runState(run, ending),
+    step: 'run',
+  };
+};
+
+/**
+ * What a linter objects to whose program is not installed, which its hint says how to change. Its state is the same
+ * whatever files changed.
+ */
+export const missingProblem = (linter: ProjectTool, root: string, missing: ToolProgramMissing): LintProblem => {
+  return {
+    output: Option.none(),
+    report: missingProgramText(missing, NOT_LINTED),
+    shortened: false,
+    state: Array.join(['missing', root, ...linter.run], '\u0000'),
+    step: 'run',
+  };
+};

@@ -28,6 +28,6 @@ export const referencesRule = (options: ReferencesOptions, { id }: ConstructedEn
     changed: Function.constant(workingCopyChanged),
     id,
     judge: judgeReferences(options),
-    when: options.when ?? 'touched',
+    when: options.when,
   });
 };

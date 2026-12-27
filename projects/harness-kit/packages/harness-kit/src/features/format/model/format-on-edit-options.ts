@@ -4,7 +4,7 @@ import { Array, Duration, Function, Option, Schema, String } from 'effect';
 
 import { FormatterPresetNameSchema } from '#src/features/format/model/formatter-presets.ts';
 import { FILE_PLACEHOLDER } from '#src/features/format/model/formatter.ts';
-import { commandPrefixSchema, ToolGlobsSchema } from '#src/features/project-tool/model/project-tool.ts';
+import { ToolGlobsSchema, writtenToolFields } from '#src/features/project-tool/model/project-tool.ts';
 import { COMMAND_CLEANUP_ALLOWANCE } from '#src/shared/model/command-cleanup.ts';
 import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
@@ -40,30 +40,14 @@ const FormatterCommandSchema = Schema.NonEmptyArray(
  *   install command.
  */
 const CustomFormatterSchema = Schema.Struct({
+  ...writtenToolFields('formatter'),
   glob: ToolGlobsSchema.annotate({
     description: 'The edited files the formatter takes, one glob or several, relative to the folder the Policy works in.',
   }),
-  missingHint: Schema.optionalKey(
-    Schema.NonEmptyString.annotate({
-      description: "What the note says to do when the formatter's program is not installed; `{install}` stands for the project's install command.",
-      examples: ['run {install}; a fresh worktree has no node_modules'],
-    }),
-  ),
   run: FormatterCommandSchema.annotate({
     description: "The formatter command, a program and its arguments, with `{file}` for the edited file's absolute path; a program with a `/` is a path relative to the folder, any other is found on `PATH`.",
     examples: [['npx', 'prettier', '--write', '{file}']],
   }),
-  whenFile: Schema.optionalKey(
-    Schema.NonEmptyString.annotate({
-      description: 'A file of the folder the Policy works in, without which the formatter is skipped.',
-      examples: ['.prettierrc'],
-    }),
-  ),
-  wrapIf: Schema.optionalKey(
-    commandPrefixSchema('formatter').annotate({
-      description: 'A prefix put before the command where a file is in the folder, such as `bundle exec` with a `Gemfile.lock`.',
-    }),
-  ),
 });
 
 /**

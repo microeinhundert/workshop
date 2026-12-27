@@ -38,7 +38,7 @@
   <text class="label" x="374" y="238">stop/&lt;policy id&gt;</text>
   <text class="text" x="374" y="258">SHA-256 of the state it blocked on; gone on a pass</text>
   <rect class="ask" x="40" y="292" width="300" height="45" rx="8" />
-  <text class="title" x="54" y="314">stop-command when it fails</text>
+  <text class="title" x="54" y="314">stop-command or lint-on-stop fails</text>
   <path class="edge" d="M340,314 L356,314" />
   <rect class="allow" x="360" y="292" width="360" height="58" rx="8" />
   <text class="label" x="374" y="314">stop-output/&lt;id&gt;.log</text>

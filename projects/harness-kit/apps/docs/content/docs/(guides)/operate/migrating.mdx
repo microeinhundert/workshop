@@ -23,7 +23,8 @@ For each hook script, write down the event and tools it is registered for, what 
 | A hook script that…                                   | becomes                                                                                                                 |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | refuses commands, or edits of files                   | a [permission rule](/docs/policies/permissions) in `permissions.deny` or `ask`, Claude Code's own                       |
-| runs lint or tests before the agent stops             | `stop-command`, scoped to the files that changed                                                                        |
+| runs linters before the agent stops                   | `lint-on-stop`, on the files that changed                                                                               |
+| runs tests before the agent stops                     | `stop-command`, scoped to the files that changed                                                                        |
 | checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`                                                                       |
 | formats an edited file                                | `format-on-edit`, with a formatter preset                                                                               |
 | anything else                                         | a [Policy in code](/docs/extend/custom-policy), or an [external Policy](/docs/extend/external-adapter) in your language |

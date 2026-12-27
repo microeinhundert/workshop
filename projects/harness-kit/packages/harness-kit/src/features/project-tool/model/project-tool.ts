@@ -48,13 +48,39 @@ export type CommandPrefix = typeof CommandPrefixSchema.Type;
 /**
  * The option that gives a tool its prefix, described for the kind of tool a Policy runs (`formatter`).
  */
-export const commandPrefixSchema = (kind: string) => {
+const commandPrefixSchema = (kind: string) => {
   return Schema.Struct({
     ...CommandPrefixSchema.fields,
     prefix: CommandPrefixSchema.fields.prefix.annotate({
       description: `The words put before the ${kind} command, a program and its arguments.`,
     }),
   });
+};
+
+/**
+ * The options every tool a configuration writes out has beside its `glob` and its `run`, described for the kind of tool
+ * a Policy runs (`formatter`, `linter`).
+ */
+export const writtenToolFields = (kind: string) => {
+  return {
+    missingHint: Schema.optionalKey(
+      Schema.NonEmptyString.annotate({
+        description: `What the message says to do when the ${kind}'s program is not installed; \`${INSTALL_PLACEHOLDER}\` stands for the project's install command.`,
+        examples: ['run {install}; a fresh worktree has no node_modules'],
+      }),
+    ),
+    whenFile: Schema.optionalKey(
+      Schema.NonEmptyString.annotate({
+        description: `A file of the folder the Policy works in, without which the ${kind} is skipped.`,
+        examples: ['biome.json'],
+      }),
+    ),
+    wrapIf: Schema.optionalKey(
+      commandPrefixSchema(kind).annotate({
+        description: 'A prefix put before the command where a file is in the folder, such as `bundle exec` with a `Gemfile.lock`.',
+      }),
+    ),
+  };
 };
 
 /**

@@ -1,16 +1,17 @@
-import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate } from 'effect';
 
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { stopChanges, stopDiffBase } from '#src/features/scoped-check/lib/check-scope.ts';
 import { keepOutput, outputLog } from '#src/features/scoped-check/lib/output-log.ts';
-import { DEFAULT_DIFF_BASES, DIFF_BASE_PLACEHOLDER } from '#src/features/scoped-check/model/scoped-check-options.ts';
+import { DIFF_BASE_PLACEHOLDER } from '#src/features/scoped-check/model/scoped-check-options.ts';
 import type { Objection, StopInput } from '#src/features/session/lib/stop-check.ts';
 import { type CheckResult, runCheckCommand } from '#src/features/stop-command/api/check-command.ts';
 import { type CheckRun, failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
 import { coversAny } from '#src/features/stop-command/model/covered-files.ts';
-import { outputBounds, type StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
+import type { StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
 import { folderHolds } from '#src/shared/api/folder-files.ts';
+import { fillPlaceholder } from '#src/shared/model/placeholder.ts';
 
 /**
  * The command a stop runs in the folder: `run` with `{diff_base}` replaced by the diff base, when a covered file
@@ -18,7 +19,7 @@ import { folderHolds } from '#src/shared/api/folder-files.ts';
  * Without a diff base or a fallback, the changes since `HEAD` are judged.
  */
 const plannedCommand = Effect.fnUntraced(function* (root: string, options: StopCommandOptions, input: StopInput) {
-  const base = yield* stopDiffBase(root, options.diffBase ?? DEFAULT_DIFF_BASES, input);
+  const base = yield* stopDiffBase(root, options.diffBase, input);
 
   if (Option.isNone(base) && Predicate.isNotUndefined(options.fallbackRun)) {
     return Option.some(options.fallbackRun);
@@ -26,7 +27,7 @@ const plannedCommand = Effect.fnUntraced(function* (root: string, options: StopC
 
   const { commit, files } = yield* stopChanges(root, base);
 
-  return pipe(options.run, String.replaceAll(DIFF_BASE_PLACEHOLDER, commit), Option.liftPredicate(Function.constant(coversAny(options, files))));
+  return pipe(options.run, fillPlaceholder(DIFF_BASE_PLACEHOLDER, commit), Option.liftPredicate(Function.constant(coversAny(options, files))));
 });
 
 /**
@@ -40,11 +41,11 @@ const outcomeObjection = (run: CheckRun, result: CheckResult, options: StopComma
     return Option.none<Objection>();
   }
 
-  if (result.retried && Array.contains(options.retryOnExit ?? [], outcome.exitCode)) {
+  if (result.retried && Array.contains(options.retryOnExit, outcome.exitCode)) {
     return Option.some(interruptedObjection(run, outcome.exitCode));
   }
 
-  return Option.some(failedObjection(run, outcome, outputBounds(options)));
+  return Option.some(failedObjection(run, outcome, options.output));
 };
 
 /**
@@ -54,7 +55,7 @@ const runPlanned = Effect.fnUntraced(function* (run: CheckRun, options: StopComm
   const result = yield* runCheckCommand(run.root, {
     command: run.command,
     envSetup: Option.fromUndefinedOr(options.envSetup),
-    retryOn: options.retryOnExit ?? [],
+    retryOn: options.retryOnExit,
   });
 
   yield* keepOutput(input, run, pipe(result.outcome.output, Option.liftPredicate(Function.constant(result.outcome.exitCode !== 0))));

@@ -2,7 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Function, Option, Result } from 'effect';
 
 import { ownPlace } from '#src/features/config/model/config-place.ts';
+import { lintObjection } from '#src/features/lint/model/lint-objection.ts';
+import { failedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
+import { writtenTool } from '#src/features/project-tool/model/configured-tool.ts';
 import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
 import { PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { editedNote } from '#src/features/shell-edits/model/shell-edits.ts';
@@ -63,6 +66,29 @@ const MISSING_FILE = missingFileObjection(RUN, {
   hint: 'npm ci',
 });
 
+/**
+ * What a linter objects to that ran in the hostile folder on a file of the hostile name.
+ */
+const LINT_PROBLEM = failedProblem(
+  {
+    command: ['tidy', HOSTILE_NAME],
+    files: [HOSTILE_NAME],
+    limits: {
+      maxLineChars: 80,
+      maxLines: 5,
+    },
+    linter: writtenTool({
+      glob: '**/*',
+      run: ['tidy', '{files}'],
+    }),
+    root: HOSTILE_FOLDER,
+  },
+  {
+    exitCode: 1,
+    output: 'boom',
+  },
+);
+
 describe('the messages of the kit that name a path, a branch or an issue', () => {
   it.each([
     {
@@ -87,6 +113,14 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
         },
       ).fix,
       what: 'failedObjection',
+    },
+    {
+      says: lintObjection(HOSTILE_FOLDER, [LINT_PROBLEM], `${HOSTILE_FOLDER}/lint.log`).fix,
+      what: 'the fix of lintObjection',
+    },
+    {
+      says: LINT_PROBLEM.report,
+      what: 'failedProblem',
     },
     {
       says: editedNote(

@@ -1,0 +1,61 @@
+# Linting
+
+Part of the [`@microeinhundert/harness-kit` documentation](../AGENTS.md); paths are relative to the package, `projects/harness-kit/packages/harness-kit/`.
+
+**In short:** `lint-on-stop` runs the project's linters when the agent ends its turn, each on the changed files it takes, and blocks the stop with everything they found. A linter is data, as a formatter is, and stands on the same primitives ([ADR 0045](../../../docs/adr/0045-linters-are-data-on-the-primitives-of-formatters.md)).
+
+## The changed files are linted when a turn ends
+
+The constructor `lint-on-stop` (its rule `lint-on-stop-rule.ts`, listed in `BUILT_IN_CONSTRUCTORS`) is a stop check on `scopedStopCheck` ([Session state](session.md)): `{ "use": "lint-on-stop", "id": "lint", "options": { "linters": [{ "glob": "**/*.ts", "run": ["node_modules/.bin/eslint", "{files}"], "missingHint": "run {install}" }], "diffBase": ["session-start", { "mergeBase": "origin/main" }], "output": { "maxLines": 120, "maxLineChars": 300 }, "when": "touched" } }`, only `linters` required.
+
+- **What changed** is what `stop-command` judges (`stopDiffBase`, `stopChanges`): committed since the first of `diffBase` git finds, plus uncommitted, plus untracked, relative to the folder the Policy works in. Where git finds no base, the changes since `HEAD` count.
+- **Which linters run** (`plannedLinters`): in the order written, each whose `glob` takes a changed file and whose `whenFile` the folder holds. All of them run, one after another, whichever fail, so one answer holds every finding. A stop where none takes a file passes without running anything.
+- **A linter's command** is a program and its arguments, run without a shell by `toolProcess`, in the folder, with the hook's `PATH`. The argument `{files}` stands for the files the linter takes, each an argument of its own; `{diff_base}` anywhere in another argument is the commit. `{files}` as the program or inside a longer word is refused where the configuration is decoded, since it would never be filled.
+  - Only a regular file that still exists inside the folder is passed (`regularFileWithin`): a deleted file, a submodule and a link out of the folder are not. A name that starts with a dash is passed as `./-name`, so no linter reads it as an option.
+  - A list whose names take more than 128 KiB is linted in batches (`linterRuns`), each its own run, all of them even after one fails.
+  - A command without `{files}` runs once when a file its `glob` takes changed. There a deleted file counts too, since a deletion can break what is left (a type check).
+- **The answer** (`lintObjection`): a linter passes with exit code 0. Anything else is a problem (`LintProblem`): a failed run with its command, exit code and output; a run a signal ended or that could not be started; a missing program with its hint (`missingProgramText`). A command longer than 20 words is cut in the message. Each output, standard error after standard output, is shortened by `limitOutput` with the options' limits; the whole of them, each below its command, is kept in the session state entry `stop-output/<id>.log`, which the message names and a pass removes.
+- **It blocks once per state** as every stop check does. The state of a problem (`runState`) is how the run ended, the folder, the linter's command as written and each file it took with a fingerprint of its contents, read after the run. It is never the output, which may differ between two runs of the same files (a duration). So an agent that changes a file is judged again, and one that changes nothing is not blocked twice; a linter that corrects files itself is judged by what it left. A missing program is one state whatever changed.
+- **It fails closed** under `CHECK_TIMEOUT` (5 minutes, `stop-command`'s too): linters still running then, and a git that cannot read the folder, block the stop with the problem. A linter has no deadline of its own.
+- **`harness-kit explain`** runs the linters of a stop it is given, since their result is the Decision.
+
+What it still gets wrong: a linter without `{files}` that fails on something outside its `glob` blocks once and is not judged again until a file it takes changes; a whole-folder linter reports problems that were there before the session; and when the time of the Policy is up, what the linters before the slow one found is lost, and the next stop runs them all again, as `stop-command` does.
+
+## Where a new part of a linter goes
+
+- **Another way to name a linter**, such as a Preset, is a member of the `linters` list's schema (`LintOnStopOptionsSchema`), turned into a `ProjectTool` where the rule reads the options (`lintOnStopRule`), as `formatterOf` does for `format-on-edit`.
+- **How a linter's output reads** is decided in one place, `saidOf` in `lint-problem.ts`, which passes `showAll` as the `FoldLines` of `limitOutput`.
+- **What every tool of a project shares** goes into `src/features/project-tool/`, and what every stop check of the change shares into `src/features/scoped-check/`. Neither names a Policy.
+
+## Where it lives
+
+Paths are relative to `projects/harness-kit/packages/harness-kit/`.
+
+| What                                 | Where                        |
+| ------------------------------------ | ---------------------------- |
+| `lint-on-stop`                       | `src/features/lint/`         |
+| What any tool of the project shares  | `src/features/project-tool/` |
+| What a stop check of a change shares | `src/features/scoped-check/` |
+| The tests                            | `tests/features/lint/`       |
+
+### Files named on this page
+
+| Symbol                    | File                                                 |
+| ------------------------- | ---------------------------------------------------- |
+| `BUILT_IN_CONSTRUCTORS`   | `src/features/config/model/built-in-constructors.ts` |
+| `LintOnStopOptionsSchema` | `src/features/lint/model/lint-on-stop-options.ts`    |
+| `lintOnStopRule`          | `src/features/lint/lib/lint-on-stop-rule.ts`         |
+| `plannedLinters`          | `src/features/lint/lib/lint-on-stop.ts`              |
+| `linterRuns`              | `src/features/lint/model/linter.ts`                  |
+| `LintProblem`, `runState` | `src/features/lint/model/lint-problem.ts`            |
+| `lintObjection`           | `src/features/lint/model/lint-objection.ts`          |
+| `ProjectTool`             | `src/features/project-tool/model/project-tool.ts`    |
+| `toolProcess`             | `src/features/project-tool/api/tool-process.ts`      |
+| `missingProgramText`      | `src/features/project-tool/model/missing-program.ts` |
+| `formatterOf`             | `src/features/format/model/configured-formatter.ts`  |
+| `stopDiffBase`            | `src/features/scoped-check/lib/check-scope.ts`       |
+| `stopChanges`             | `src/features/scoped-check/lib/check-scope.ts`       |
+| `limitOutput`             | `src/features/scoped-check/model/output-limit.ts`    |
+| `CHECK_TIMEOUT`           | `src/features/scoped-check/model/check-timeout.ts`   |
+| `scopedStopCheck`         | `src/features/session/lib/stop-check.ts`             |
+| `regularFileWithin`       | `src/shared/api/folder-files.ts`                     |

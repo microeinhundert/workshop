@@ -1,0 +1,82 @@
+---
+title: Linting
+description: lint-on-stop runs the project's linters on the files that changed when the agent tries to end its turn, and keeps the turn going while one of them fails.
+---
+
+Keep the agent working until its changes pass your project's linters. When it tries to end its turn, `lint-on-stop` runs each linter on the files that changed and hands the agent everything they found: <Decision kind="deny">block-stop</Decision>
+
+<Callout title="Only what changed">A linter that takes none of the changed files does not run, and a session that changed nothing is never held up.</Callout>
+
+<Callout title="API reference">The defaults and every option, with its type: [`lint-on-stop`](/docs/reference/policies/lint-on-stop).</Callout>
+
+## Lint the changed files
+
+Name the linters your project uses. Every one that takes a changed file runs, in the order you write them, and the agent gets all their findings at once:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/linting.config.ts</include>
+
+The linters must be installed first: a program below `node_modules/` needs `npm ci` (or your package manager's install) in the checkout.
+
+Changed files are those committed since the session started, plus uncommitted and untracked ones. To count from another point, such as where your branch left `main`, set `diffBase`: `['session-start', { mergeBase: 'origin/main' }]` takes the first one git finds.
+
+## What the agent reads
+
+```text title="What the agent reads"
+`node_modules/.bin/eslint '--max-warnings=0' src/a.ts` failed (exit 1). Fix these issues:
+
+/work/repository/src/a.ts
+  1:7  error  'a' is assigned a value but never used  no-unused-vars
+
+`node_modules/.bin/tsc --noEmit` failed (exit 2). Fix these issues:
+
+src/a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.
+
+The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+Fix: Fix these issues in /work/repository, then end the turn again, which lints the changed files again.
+```
+
+Each linter's output is cut to 120 lines of 300 characters, which `output` changes; the file the message names holds all of it.
+
+A linter whose program is missing holds the turn too, so a check you rely on is never skipped without a word:
+
+```text title="What the agent reads"
+node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.
+```
+
+The agent is held up once for the same files. It is held up again once one of them changes and still fails, and after 3 times in a row it may stop, with a note that the linters still fail. [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks) explains the rules every stop check follows.
+
+## Choose which files a linter gets
+
+Write `{files}` as an argument of its own and the linter gets the changed files its `glob` takes, each relative to the folder it runs in. Deleted files are left out. When there are more than one command line takes, the linter runs several times.
+
+Leave `{files}` out for a tool that checks the whole project, such as a type check: it runs once when a file its `glob` takes changed or was deleted.
+
+`{diff_base}` in any argument is the commit the changes are counted from, for a linter that finds the changed files itself: `['golangci-lint', 'run', '--new-from-rev={diff_base}']`.
+
+| Option        | What it does                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes     |
+| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it |
+| `whenFile`    | a file the folder must hold for the linter to run                                              |
+| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                  |
+| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command  |
+
+The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, as `--max-warnings=0` does for ESLint.
+
+For a command that needs a shell, or a task runner that finds what changed itself, use [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command).
+
+## Choose when the linters run
+
+By default they run only in a session that edited or committed something (it holds a [Touch](/docs/concepts/sessions-and-stop-checks)). Set `when: 'changed'` to run them also when `git status` shows a changed file a linter takes, as when files changed through the shell alone, or `when: 'always'` to look for changed files at every stop.
+
+They have 5 minutes in all, which the entry's `timeoutMillis` changes. Linters still running then hold the turn, as does anything else that keeps them from running.
+
+## Turn it off
+
+Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end when the linters run out of time; a linter that fails or is missing still holds it.
+
+## Related
+
+- [Formatting](/docs/policies/formatting): fix what a formatter can right after each edit, so the linters find less.
+- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): run tests before the agent stops, and check that the work is saved.
+- [Debugging a configuration](/docs/operate/debugging): `harness-kit explain` runs the linters of a stop you give it.

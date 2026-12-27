@@ -1,15 +1,10 @@
 // @public-surface: part of the kit's public surface, so a change here updates the kit's docs in the same change.
 
-import { Duration, Function } from 'effect';
+import { Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
+import { CHECK_TIMEOUT } from '#src/features/scoped-check/model/check-timeout.ts';
 import { StopCommandOptionsSchema } from '#src/features/stop-command/model/stop-command-options.ts';
-
-/**
- * How long a stop command may take by default, below Claude Code's ten minutes for a hook; an entry's `timeoutMillis`
- * changes it.
- */
-const STOP_COMMAND_TIMEOUT = Duration.minutes(5);
 
 /**
  * The constructor `stop-command` (P11): `{ "use": "stop-command", "id": "lint", "options": { "whenChanged":
@@ -34,5 +29,5 @@ export const STOP_COMMAND_CONSTRUCTOR = builtInConstructor({
   rules: () => {
     return import('#src/features/stop-command/lib/stop-command-rule.ts');
   },
-  timeout: STOP_COMMAND_TIMEOUT,
+  timeout: CHECK_TIMEOUT,
 });

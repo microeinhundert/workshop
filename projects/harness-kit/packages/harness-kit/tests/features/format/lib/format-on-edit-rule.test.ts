@@ -1,10 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
-import { temporaryDirectory } from '@microeinhundert/test-kit';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, FileSystem, Function, Option, Result } from 'effect';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';
-import { afterEdit, editedIn, formatConfig, formatOutcome, tidyProject, writeProgram } from '#tests/helpers/format-project.ts';
+import { afterEdit, editedIn, formatConfig, formatOutcome, tidyProject } from '#tests/helpers/format-project.ts';
+import { writeProgram } from '#tests/helpers/recorded-programs.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('format-on-edit', (it) => {
@@ -121,6 +122,21 @@ layer(SESSION_STATE_LAYER)('format-on-edit', (it) => {
       );
 
       assert.deepStrictEqual([locked.calls, unlocked.calls], [[`uv in ${locked.root}: run ruff format ${locked.root}/app.py`], [`ruff in ${unlocked.root}: format ${unlocked.root}/app.py`]]);
+    });
+  });
+
+  it.effect('a file whose name holds `$$` or `$&` reaches the formatter under its own name', () => {
+    return Effect.gen(function* () {
+      const project = yield* tidyProject();
+      const name = 'price$$list$&.ts';
+
+      yield* writeFiles(project.root, {
+        [name]: '',
+      });
+
+      const outcome = yield* formatOutcome(project, editedIn(project.root, name));
+
+      assert.deepStrictEqual(outcome.calls, [`tidy in ${project.root}: ${project.root}/${name}`]);
     });
   });
 

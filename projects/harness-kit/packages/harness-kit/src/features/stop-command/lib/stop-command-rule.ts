@@ -31,6 +31,6 @@ export const stopCommandRule = (options: StopCommandOptions, { id }: Constructed
     },
     id,
     judge: judgeStopCommand(options, id),
-    when: options.when ?? 'touched',
+    when: options.when,
   });
 };

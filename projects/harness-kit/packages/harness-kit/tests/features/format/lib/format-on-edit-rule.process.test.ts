@@ -4,7 +4,8 @@ import { forkUntilSleeping } from '@microeinhundert/test-kit';
 import { Duration, Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 
-import { editedIn, formatOutcome, tidyProject, writeProgram } from '#tests/helpers/format-project.ts';
+import { editedIn, formatOutcome, tidyProject } from '#tests/helpers/format-project.ts';
+import { writeProgram } from '#tests/helpers/recorded-programs.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('format-on-edit formatter processes', (it) => {
