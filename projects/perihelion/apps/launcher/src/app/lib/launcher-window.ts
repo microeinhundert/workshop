@@ -73,8 +73,17 @@ const guardPage = (page: WebContents) => {
  */
 const closed = (window: BrowserWindow) => {
   return Effect.callback<void>((resume) => {
-    window.once('close', () => {
+    /**
+     * Ends the wait.
+     */
+    const end = () => {
       resume(Effect.void);
+    };
+
+    window.once('close', end);
+
+    return Effect.sync(() => {
+      window.off('close', end);
     });
   });
 };

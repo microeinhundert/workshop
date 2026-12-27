@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { provideBuilt } from '@microeinhundert/effect-kit';
-import { Array, Effect, ErrorReporter, FileSystem, Layer, Ref } from 'effect';
+import { Array, Effect, ErrorReporter, FileSystem, Function, Layer, Ref } from 'effect';
 import { Etag, HttpPlatform } from 'effect/http';
 
 import { loader } from '#src/app/http/changes.ts';
@@ -16,8 +16,8 @@ import { buildOf } from '#tests/helpers/server-build.ts';
 const FILES_LAYER = Layer.provideMerge(HttpPlatform.layer, Layer.merge(Etag.layer, NodeServices.layer));
 
 /**
- * A folder whose `client/` holds a script of the page and a folder nobody may look into, beside a file that is none of
- * the page's.
+ * A folder whose `client/` holds a script of the page, one nobody may read and a folder nobody may look into, beside a
+ * file that is none of the page's.
  */
 const builtFolder = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -31,10 +31,18 @@ const builtFolder = Effect.gen(function* () {
   yield* fileSystem.makeDirectory(`${folder}/client/assets/locked`, {
     mode: 0o000,
   });
+  yield* fileSystem.writeFileString(`${folder}/client/assets/locked.js`, 'a script nobody may read', {
+    mode: 0o000,
+  });
   yield* fileSystem.writeFileString(`${folder}/secret.js`, 'a secret');
 
   return folder;
 });
+
+/**
+ * What stands for the text of an answer that ends before all of it was sent.
+ */
+const BROKEN_OFF = '(broken off)';
 
 /**
  * Asks a Launcher for an address: gives the status and the text of the answer.
@@ -56,9 +64,12 @@ const answered = Effect.fnUntraced(
       return answer(new Request(address));
     });
 
-    const text = yield* Effect.promise(() => {
-      return response.text();
-    });
+    const text = yield* Effect.tryPromise({
+      catch: Function.constVoid,
+      try: () => {
+        return response.text();
+      },
+    }).pipe(Effect.orElseSucceed(Function.constant(BROKEN_OFF)));
 
     return {
       status: response.status,
@@ -105,7 +116,24 @@ layer(FILES_LAYER)('launcherAnswers', (it) => {
     });
   });
 
-  it.effect('reports a file of the page that cannot be read', () => {
+  it.effect.each([
+    {
+      address: 'launcher://app/assets/locked/page.js',
+      answer: {
+        status: 500,
+        text: '',
+      },
+      name: 'found',
+    },
+    {
+      address: 'launcher://app/assets/locked.js',
+      answer: {
+        status: 200,
+        text: BROKEN_OFF,
+      },
+      name: 'read',
+    },
+  ])('reports a file of the page that cannot be $name', ({ address, answer }) => {
     return Effect.gen(function* () {
       const reported = yield* Ref.make<readonly string[]>([]);
 
@@ -113,13 +141,10 @@ layer(FILES_LAYER)('launcherAnswers', (it) => {
         Effect.runSyncWith(fiber.context)(Ref.update(reported, Array.append(error.message)));
       });
 
-      const answer = yield* answered('launcher://app/assets/locked/page.js').pipe(provideBuilt(ErrorReporter.layer([reporter])));
+      const given = yield* answered(address).pipe(provideBuilt(ErrorReporter.layer([reporter])));
       const errors = yield* Ref.get(reported);
 
-      assert.deepStrictEqual(answer, {
-        status: 500,
-        text: '',
-      });
+      assert.deepStrictEqual(given, answer);
       assert.lengthOf(errors, 1);
     });
   });
