@@ -64,23 +64,19 @@ export const versionCommands = (pin: ToolPin): readonly [VersionCommand, ...Vers
  * The fields every pinned tool has, whichever way it names its expected version.
  */
 const PIN_FIELDS = {
-  blocking: Schema.optionalKey(
-    Schema.Boolean.annotate({
-      description: "Whether a mismatch refuses the session's prompts; `true` when absent.",
-    }),
-  ),
+  blocking: Schema.Boolean.annotate({
+    description: "Whether a mismatch refuses the session's prompts; `true` when absent.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: 'The step that fixes a mismatch.',
       examples: ['Run `nvm use`.'],
     }),
   ),
-  match: Schema.optionalKey(
-    VersionMatchSchema.annotate({
-      description:
-        'How the installed version is compared with the pin: `exact` (the same version), `prefix` (the pin or a version below it), `major` (the same first number) or `atLeast` (the pin or a newer version of the same major, compared as semver; a newer one only adds a note); `exact` when absent.',
-    }),
-  ),
+  match: VersionMatchSchema.annotate({
+    description:
+      'How the installed version is compared with the pin: `exact` (the same version), `prefix` (the pin or a version below it), `major` (the same first number) or `atLeast` (the pin or a newer version of the same major, compared as semver; a newer one only adds a note); `exact` when absent.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'exact'>('exact'))),
   name: Schema.NonEmptyString.annotate({
     description: "The tool's name, which names its record and its messages.",
     examples: ['node'],
@@ -221,37 +217,30 @@ export const toolchainSettings = (options: ToolchainOptions): ToolchainSettings 
 };
 
 /**
- * Whether a mismatch of the pin refuses the session's prompts.
- */
-export const isBlocking = (pin: ToolPin): boolean => {
-  return pin.blocking ?? true;
-};
-
-/**
- * Tells two pins written the same way apart from pins written differently.
+ * Whether two decoded pins say the same, each field an entry leaves out with its default.
  */
 const samePin = Schema.toEquivalence(ToolPinSchema);
 
 /**
- * A pin without its `blocking`, which {@link keptPinLoosening} compares on its own, so a pin that only starts
- * blocking, or writes the default out, is not changed.
- */
-const withoutBlocking = (pin: ToolPin): ToolPin => {
-  const { blocking: _blocking, ...rest } = pin;
-
-  return rest;
-};
-
-/**
  * How a local pin loosens the central pin of the same name it overrides: no longer blocking, or changed in a way that
- * cannot be compared.
+ * cannot be compared. One that only starts blocking is not changed.
  */
 const keptPinLoosening = (central: ToolPin, local: ToolPin): Option.Option<string> => {
-  if (isBlocking(central) && !isBlocking(local)) {
+  if (central.blocking && !local.blocking) {
     return Option.some(`stops the pin of ${central.name} refusing prompts`);
   }
 
-  if (samePin(withoutBlocking(local), withoutBlocking(central))) {
+  const { blocking } = central;
+
+  if (
+    samePin(
+      {
+        ...local,
+        blocking,
+      },
+      central,
+    )
+  ) {
     return Option.none();
   }
 

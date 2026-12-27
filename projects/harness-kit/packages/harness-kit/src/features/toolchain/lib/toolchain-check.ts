@@ -1,5 +1,5 @@
 import { isConfigRelative } from '@microeinhundert/kit-foundation';
-import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
 
 import { variableSource } from '#src/features/config/lib/policy-override.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
@@ -10,7 +10,7 @@ import { ProjectResolver } from '#src/features/project/model/project-resolver.ts
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
 import { isInstalled, nearestPinFile, pinFileAt, versionOutput } from '#src/features/toolchain/api/installed-tools.ts';
-import { isBlocking, type RequiredTool, type ToolchainSettings, type ToolPin, type ValuePin, ValuePinSchema, type VersionCommand, versionCommands } from '#src/features/toolchain/model/toolchain-options.ts';
+import { type RequiredTool, type ToolchainSettings, type ToolPin, type ValuePin, ValuePinSchema, type VersionCommand, versionCommands } from '#src/features/toolchain/model/toolchain-options.ts';
 import { installedVersion, pinnedVersion, versionVerdict } from '#src/features/toolchain/model/version-pin.ts';
 import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
@@ -144,7 +144,7 @@ const withoutFullStop: (hint: string) => string = String.replace(/\.$/u, '');
  * through, or only the hint of a pin that does not block.
  */
 const consequence = (pin: ToolPin, check: PinCheck, expected: string): string => {
-  if (!isBlocking(pin)) {
+  if (!pin.blocking) {
     return pipe(
       Option.fromUndefinedOr(pin.hint),
       Option.map((hint) => {
@@ -227,7 +227,7 @@ const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCh
     });
   }
 
-  return Match.value(versionVerdict(pin.match ?? 'exact', installed.value, expected.version)).pipe(
+  return Match.value(versionVerdict(pin.match, installed.value, expected.version)).pipe(
     Match.when('same', () => {
       return Option.none<PinFinding>();
     }),
@@ -239,7 +239,7 @@ const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCh
     }),
     Match.when('different', () => {
       return Option.some<PinFinding>({
-        record: isBlocking(pin) && !check.override,
+        record: pin.blocking && !check.override,
         text: `${pin.name} ${installed.value} is installed, but ${expected.source} pins ${pin.name} ${expected.version}.${consequence(pin, check, expected.version)}`,
       });
     }),
@@ -340,7 +340,7 @@ export const standingSkews = Effect.fn('standingSkews')(function* (input: HookIn
   const sessionState = yield* SessionState;
 
   const records = yield* Effect.forEach(
-    Array.filter(settings.pins, isBlocking),
+    Array.filter(settings.pins, Struct.get('blocking')),
     (pin) => {
       return sessionState.read(input, skewRecordName(entryId, pin));
     },
