@@ -1,9 +1,8 @@
-import { Array, Option, pipe, Predicate } from 'effect';
-import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
+import { Array, Option, Predicate } from 'effect';
+import type { Definition, ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { enclosingBoundary } from './function-boundary.ts';
-import { isNodeOfType } from './node-types.ts';
-import { resolveVariable } from './scope.ts';
+import { parameterBindingName, parameterTypeAnnotation } from './function-parameters.ts';
+import { isFunctionLike } from './node-types.ts';
 
 /**
  * Whether a binding is assigned again after its declaration.
@@ -11,25 +10,6 @@ import { resolveVariable } from './scope.ts';
 export const isReassigned = (variable: Variable): boolean => {
   return Array.some(variable.references, (reference) => {
     return reference.isWrite() && !reference.init;
-  });
-};
-
-/**
- * Initializer of a binding declared once by `const name = initializer`.
- */
-export const constInitializer = (variable: Variable): Option.Option<ESTree.Expression> => {
-  return Array.findFirst(variable.defs, (definition) => {
-    const { node } = definition;
-
-    if (node.type !== 'VariableDeclarator' || definition.type !== 'Variable' || node.id.type !== 'Identifier' || Predicate.isNull(node.init)) {
-      return Option.none();
-    }
-
-    if (node.parent.type !== 'VariableDeclaration' || node.parent.kind !== 'const') {
-      return Option.none();
-    }
-
-    return Option.some(node.init);
   });
 };
 
@@ -43,49 +23,57 @@ export const isAmongVariables = (variables: readonly Variable[], variable: Varia
 };
 
 /**
- * Whether a node is a `const` declaration.
+ * The only definition of a binding, or none when it is declared more than once.
  */
-const isConstDeclaration: Predicate.Predicate<ESTree.Node> = (node) => {
-  return node.type === 'VariableDeclaration' && node.kind === 'const';
+const singleDefinition = (variable: Variable): Option.Option<Definition> => {
+  if (!Predicate.isTupleOf(variable.defs, 1)) {
+    return Option.none();
+  }
+
+  return Array.head(variable.defs);
 };
 
 /**
- * Whether a node is inside a function.
+ * Declarator of a binding defined once by a variable declaration.
  */
-const isInFunction: Predicate.Predicate<ESTree.Node> = (node) => {
-  return enclosingBoundary(node).type !== 'Program';
+export const variableDeclarator = (variable: Variable): Option.Option<ESTree.VariableDeclarator> => {
+  return Option.flatMap(singleDefinition(variable), ({ node, type }) => {
+    if (type !== 'Variable' || node.type !== 'VariableDeclarator') {
+      return Option.none();
+    }
+
+    return Option.some(node);
+  });
 };
 
 /**
- * Whether a declaration is a `const` inside a function.
+ * Type annotation of the parameter a definition declares, matched by the binding's name.
  */
-const isLocalConst: Predicate.Predicate<ESTree.Node> = pipe(isConstDeclaration, Predicate.and(isInFunction));
+const parameterAnnotation = (sourceCode: SourceCode, definition: Definition, name: string): Option.Option<ESTree.TSTypeAnnotation> => {
+  const { node } = definition;
+
+  if (definition.type !== 'Parameter' || !isFunctionLike(node)) {
+    return Option.none();
+  }
+
+  const parameter = Array.findFirst(node.params, (candidate) => {
+    return parameterBindingName(candidate, sourceCode) === name;
+  });
+
+  return Option.flatMap(parameter, parameterTypeAnnotation);
+};
 
 /**
- * The expression a local `const` of a function is bound to: the sole definition of the identifier, a plain name rather
- * than a destructuring pattern.
+ * Explicit type annotation of a binding defined once, as a variable or as a function parameter.
  */
-export const localConstExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierReference): Option.Option<ESTree.Expression> => {
-  return pipe(
-    resolveVariable(sourceCode, identifier),
-    Option.filter(({ defs }) => {
-      return Predicate.isTupleOf(defs, 1);
-    }),
-    Option.flatMap(({ defs }) => {
-      return Array.head(defs);
-    }),
-    Option.map(({ node }) => {
-      return node;
-    }),
-    Option.filter(isNodeOfType('VariableDeclarator')),
-    Option.filter(({ id }) => {
-      return id.type === 'Identifier';
-    }),
-    Option.filter(({ parent }) => {
-      return isLocalConst(parent);
-    }),
-    Option.flatMapNullishOr(({ init }) => {
-      return init;
-    }),
-  );
+export const variableTypeAnnotation = (sourceCode: SourceCode, variable: Variable): Option.Option<ESTree.TSTypeAnnotation> => {
+  return Option.flatMap(singleDefinition(variable), (definition) => {
+    const { node } = definition;
+
+    if (definition.type === 'Variable' && node.type === 'VariableDeclarator' && node.id.type === 'Identifier') {
+      return Option.fromNullishOr(node.id.typeAnnotation);
+    }
+
+    return parameterAnnotation(sourceCode, definition, variable.name);
+  });
 };

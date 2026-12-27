@@ -2,9 +2,9 @@ import { dirname, join } from 'node:path';
 
 import { Array, Option, pipe, Record, String } from 'effect';
 
-import type { ModuleFile } from './effect-source-scope.ts';
 import { packageManifest, readText } from './package-manifest.ts';
 import { packageRoot } from './package-root.ts';
+import type { ModuleFile } from './parsed-module.ts';
 
 /**
  * The path a subpath import pattern of a `package.json` maps a specifier to, relative to the package root: `#src/*`

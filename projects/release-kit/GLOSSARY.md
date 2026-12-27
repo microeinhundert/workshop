@@ -1,6 +1,6 @@
 # release-kit
 
-The terms of release-kit, which releases a Project's targets into its lanes from GitHub Actions: the package (`projects/release-kit/packages/release-kit`, `@microeinhundert/release-kit`) and its decisions ([`docs/adr/`](docs/adr/), 0020 to 0028).
+The terms of release-kit, which releases a Project's targets into its lanes from GitHub Actions: the package (`projects/release-kit/packages/release-kit`, `@microeinhundert/release-kit`) and its decisions ([`docs/adr/`](docs/adr/), 0020 to 0028 and 0043).
 
 ## Language
 
@@ -9,12 +9,20 @@ A person's sign-off that a deployment to a lane waits for; the lane requires it,
 _Avoid_: Review, sign-off gate
 
 **Artifact**:
-What a release ships, built once and never changed: a tarball, an image, a Worker version, a site build.
+What a release ships, built once and never changed: a tarball, an image, a Worker version, a site build, a release file.
 _Avoid_: Build output, bundle
+
+**Attach**:
+Put a release file on its version's draft GitHub Release, which the workflow does for the files it builds and a person for the others. An attached file is never replaced.
+_Avoid_: Upload (the transfer alone), add
 
 **Awaiting approval**:
 A release deployed toward a lane whose approval has been neither given nor refused; neither failed nor current.
 _Avoid_: Pending, stuck
+
+**Builder**:
+Where a release file is built: the workflow's build job, a job of its own on a named runner, or a person's machine.
+_Avoid_: Platform, host
 
 **Current release**:
 The release a lane points to for a target, read from the target's platform (the dist-tag's version, the active Worker version, the image tag's digest).
@@ -37,7 +45,7 @@ A release of a target made because a target it follows (`follows`), feeding it f
 _Avoid_: Cascade, dependent release
 
 **Intended release**:
-The release of a lane's newest successful Deployment, for one target.
+The release of a lane's newest successful Deployment, for one target; for files, which are never rolled back, the highest version released there.
 _Avoid_: Pinned release, desired version
 
 **Lane**:
@@ -76,6 +84,10 @@ _Avoid_: Cancelled, failed
 One target at one version. Every target's workspace carries a Changesets version, and the targets of one workspace share it, with one tag and one GitHub Release per version covering all of them.
 _Avoid_: Release as a batch (a batch is a release plan)
 
+**Release file**:
+A file a `files` target attaches to its version's GitHub Release under a declared name: one file of the workspace as it is, or an archive packed from its files and folders.
+_Avoid_: Asset (GitHub's word for anything attached to a release, a tarball or site build included), download
+
 **Release plan**:
 The releases one run will make, derived every run from durable state (changesets, manifests, tags, registries, GitHub Releases and Deployments), never stored.
 _Avoid_: Release batch, manifest
@@ -93,9 +105,13 @@ A release at a snapshot version, deployed to a preview or staging lane without p
 _Avoid_: Canary, nightly
 
 **Target**:
-One workspace shipped one way; its **kind** says how (`npm`, `pages`, later `worker` and `container`). A workspace can have several targets, and a target may decline a lane it cannot carry.
+One workspace shipped one way; its **kind** says how (`npm`, `pages`, `files`, later `worker` and `container`). A workspace can have several targets, and a target may decline a lane it cannot carry.
 _Avoid_: Package, deliverable
 
 **Teardown**:
 Ending a lane instance: removing what its deployments created on each platform and marking its Deployments inactive.
 _Avoid_: Cleanup, undeploy
+
+**Waiting for files**:
+A release tagged and drafted that lacks a release file; its GitHub Release stays a draft until every one is attached.
+_Avoid_: Incomplete, pending

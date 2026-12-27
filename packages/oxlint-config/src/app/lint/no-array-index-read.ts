@@ -2,8 +2,8 @@ import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
+import { ARRAY_BY_RESULT_TYPE, isKnownArray } from '../../shared/lib/effect/known-array.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { ARRAY_BY_RESULT_TYPE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';

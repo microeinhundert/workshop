@@ -5,7 +5,7 @@ import { Array, Function, Match, Option, pipe, Predicate, String, Struct } from 
 import { defineRule } from 'vite-plus/lint/plugins';
 
 import { mirroredSources } from '../../shared/lib/mirrored-sources.ts';
-import { mirroredTests } from '../../shared/lib/misfiled-tests.ts';
+import { mirroredTests } from '../../shared/lib/mirrored-tests.ts';
 import { packageRoot } from '../../shared/lib/package-root.ts';
 
 /**

@@ -1,11 +1,11 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { returnedExpression } from '../../shared/lib/predicate-lambdas.ts';
+import { constInitializer } from '../../shared/lib/const-initializers.ts';
 import { isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
-import { constInitializer } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * Whether a path is that of an `Equivalence` value: a member `Equivalence` of a module (`String.Equivalence`) or a

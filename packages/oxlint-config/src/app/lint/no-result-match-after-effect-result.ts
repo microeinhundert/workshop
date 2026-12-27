@@ -1,8 +1,8 @@
 import { Array, Option, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { containsNode } from '../../shared/lib/node-types.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { isReassigned } from '../../shared/lib/variable-bindings.ts';
 

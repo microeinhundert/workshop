@@ -1,8 +1,6 @@
-import { PROCESS_GRACE } from '@microeinhundert/effect-kit';
 import { Duration, Function, Option } from 'effect';
 
-import type { RuleMatchers } from '#src/features/config/lib/built-in-constructor.ts';
-import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
+import { COMMAND_CLEANUP_ALLOWANCE } from '#src/shared/model/command-cleanup.ts';
 
 /**
  * How long a session-start check may take by default before it is interrupted and says why. Claude Code stops a hook
@@ -11,13 +9,6 @@ import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
  * configuration, and the cleanup after an interruption (see {@link sessionStartTimeout}).
  */
 export const SESSION_START_DEADLINE = Duration.seconds(6);
-
-/**
- * What the timeout of a Policy that runs a command under a deadline adds to that deadline: the grace of an interrupted
- * command ({@link PROCESS_GRACE}), a second for its kill and a second of margin for the Policy to say why it
- * stopped, as a session-start check builds its context.
- */
-export const COMMAND_CLEANUP_ALLOWANCE = Duration.sum(PROCESS_GRACE, Duration.seconds(2));
 
 /**
  * The deadline of a session-start check whose options give `deadlineMillis`, else {@link SESSION_START_DEADLINE}.
@@ -42,13 +33,3 @@ export const sessionStartTimeout = (deadline: Duration.Duration): Duration.Durat
  * usually gives a session-start hook.
  */
 export const SESSION_START_TIMEOUT: Duration.Duration = sessionStartTimeout(SESSION_START_DEADLINE);
-
-/**
- * The calls a session-start check of the worktree runs for: the session start, and the first tool call of an agent in a
- * linked worktree, which gets no session start of its own (`worktreeFirstCallRule`). Only Bash and the editing tools,
- * whose calls the kit's hook screens anyway, so the check adds no hook to any other tool's calls.
- */
-export const WORKTREE_CHECK_MATCHERS: RuleMatchers = {
-  events: ['SessionStart', 'PreToolUse'],
-  tools: ['Bash', ...EDITING_TOOLS],
-};

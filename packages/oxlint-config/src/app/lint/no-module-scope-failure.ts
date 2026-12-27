@@ -1,7 +1,7 @@
 import { Array, pipe } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { type Construction, failureReferences, givesFailure, isConstruction, isReadForField } from '../../shared/lib/failure-constructions.ts';
+import { type Construction, failureReferences, givesFailure, isConstruction, isReadForField } from '../../shared/lib/effect/failure-constructions.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import type { References } from '../../shared/lib/references.ts';

@@ -3,7 +3,7 @@
 import { Duration, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { WorkSavedOptionsSchema } from '#src/features/work-saved/model/work-saved.ts';
+import { WorkSavedOptionsSchema } from '#src/features/work-saved/model/work-saved-options.ts';
 
 /**
  * How long the work-saved check may take: a few git reads per touched branch.

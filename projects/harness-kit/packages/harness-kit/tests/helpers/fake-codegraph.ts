@@ -118,23 +118,23 @@ const lockingScript = (unlockExitCode: number, relock: Option.Option<string>, un
   });
 
   return unindent`
-  #!/bin/sh
-  root="$(dirname "$0")/../.."
-  if [ "$1" = unlock ]; then
-    echo "$@" >> "$root/${RECORDED_UNLOCK}"
-    ${lineFor(unlockEnd, 'signalled', 'kill -KILL $$')}
-    rm -f "$root/${LOCK_FILE}"
-    ${takeAgain}
-    exit ${unlockExitCode}
-  fi
-  if [ -e "$root/${LOCK_FILE}" ]; then
-    echo "Sync could not acquire the file lock: CodeGraph database is locked by another process (PID $(cut -d'|' -f1 "$root/${LOCK_FILE}")). If this is stale, run 'codegraph unlock'"
-    ${lineFor(unlockEnd, 'unspawnable', 'chmod a-x "$0"')}
-    exit 1
-  fi
-  echo "$@" > "$root/${RECORDED_ARGUMENTS}"
-  echo 'Synced'
-`;
+    #!/bin/sh
+    root="$(dirname "$0")/../.."
+    if [ "$1" = unlock ]; then
+      echo "$@" >> "$root/${RECORDED_UNLOCK}"
+      ${lineFor(unlockEnd, 'signalled', 'kill -KILL $$')}
+      rm -f "$root/${LOCK_FILE}"
+      ${takeAgain}
+      exit ${unlockExitCode}
+    fi
+    if [ -e "$root/${LOCK_FILE}" ]; then
+      echo "Sync could not acquire the file lock: CodeGraph database is locked by another process (PID $(cut -d'|' -f1 "$root/${LOCK_FILE}")). If this is stale, run 'codegraph unlock'"
+      ${lineFor(unlockEnd, 'unspawnable', 'chmod a-x "$0"')}
+      exit 1
+    fi
+    echo "$@" > "$root/${RECORDED_ARGUMENTS}"
+    echo 'Synced'
+  `;
 };
 
 /**

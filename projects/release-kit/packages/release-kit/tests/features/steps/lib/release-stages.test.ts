@@ -4,6 +4,7 @@ import { Array, Effect, Exit, Function, Option, Struct } from 'effect';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { meetingPoint } from '#tests/helpers/meeting-point.ts';
+import { attachedAsset } from '#tests/helpers/release-assets.ts';
 import { cutOffAfter, factsOf, PUSH_TO_MAIN, REJECTED_DEPLOYMENT, summaryOf, uncut, WIDGETS_CONFIG, WIDGETS_ENTRY, widgetsRepository, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 import { SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
 
@@ -31,12 +32,7 @@ layer(SCENARIO_SERVICES)('Release stages', (it) => {
       });
       assert.deepStrictEqual(facts.releases, [
         {
-          assets: [
-            {
-              digest: Option.none(),
-              name: 'acme-widgets-1.3.0.tgz',
-            },
-          ],
+          assets: [attachedAsset(2, 'acme-widgets-1.3.0.tgz')],
           body: WIDGETS_ENTRY,
           draft: true,
           id: 2,

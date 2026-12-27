@@ -1,6 +1,7 @@
 import type { GitFailed, GitRefused } from '@microeinhundert/git';
 import { Array, Match, String } from 'effect';
 
+import type { RunPlace } from '#src/shared/api/run-place.ts';
 import { unfinishedWords } from '#src/shared/api/unfinished-process.ts';
 import { GitCommandFailed } from '#src/shared/model/git-failures.ts';
 
@@ -27,10 +28,10 @@ export const refusedWords = (fix: string) => {
 
 /**
  * The failure of a shared git read as release-kit words it: a command that did not run to its end as `unfinishedWords`
- * says, one that ended with an exit code that was no answer as the given
- * words.
+ * says for where release-kit runs (a job where nothing is given), one that ended with an exit code that was no answer
+ * as the given words.
  */
-export const gitCommandFailed = (refused: (reason: GitRefused, failure: GitFailed) => Words) => {
+export const gitCommandFailed = (refused: (reason: GitRefused, failure: GitFailed) => Words, place: RunPlace = 'job') => {
   return (failure: GitFailed) => {
     return Match.value(failure.reason).pipe(
       Match.tag('GitRefused', (reason) => {
@@ -40,6 +41,7 @@ export const gitCommandFailed = (refused: (reason: GitRefused, failure: GitFaile
         return GitCommandFailed.make(
           unfinishedWords({
             line: `git ${Array.join(failure.args, ' ')}`,
+            place,
             tool: 'git',
           })({
             reason,

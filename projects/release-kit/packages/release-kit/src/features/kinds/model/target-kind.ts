@@ -1,10 +1,10 @@
-import { Option, pipe, Predicate, Result, String } from 'effect';
+import { Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
 import type { Lane, LaneSource, Target } from '#src/features/config/model/release-config.ts';
 
 /**
- * The kind of a target, `npm` or `pages`.
+ * The kind of a target, `files`, `npm` or `pages`.
  */
 type TargetKindName = Target['kind'];
 
@@ -16,16 +16,46 @@ const isSnapshotSource = (source: LaneSource) => {
 };
 
 /**
- * Why a kind declines a lane, whatever a target's `lanes` names: a Pages target declines snapshot lanes, since it
- * deploys a release's site build, which a snapshot (no tag, no GitHub Release) has none of. None where the kind can
- * carry the lane; an npm target can carry any.
+ * Why a Pages target declines a lane: it deploys a release's site build, which a snapshot (no tag, no GitHub Release)
+ * has none of.
  */
-export const declinedBy = (kind: TargetKindName, lane: Lane): Option.Option<string> => {
-  if (kind !== 'pages' || !isSnapshotSource(lane.source)) {
+const declinedByPages = (lane: Lane): Option.Option<string> => {
+  if (!isSnapshotSource(lane.source)) {
     return Option.none();
   }
 
   return Option.some("Pages deploys a release's site build, which a snapshot has none of");
+};
+
+/**
+ * Why a `files` target declines a lane: its files are attached to a GitHub Release, which only a versioned release has,
+ * and stay at one address, so nothing is promoted into a lane that follows another.
+ */
+const declinedByFiles = (lane: Lane): Option.Option<string> => {
+  if (lane.source !== 'release') {
+    return Option.some('it is released into `release` lanes only, since its files are attached to a GitHub Release');
+  }
+
+  return Option.map(Option.fromUndefinedOr(lane.after), (after) => {
+    return `the lane follows \`${after}\`, and a published file keeps its address, so there is nothing to promote`;
+  });
+};
+
+/**
+ * Why a kind declines a lane, whatever a target's `lanes` names ({@link declinedByPages}, {@link declinedByFiles});
+ * none where the kind can carry the lane. An npm target can carry any.
+ */
+export const declinedBy = (kind: TargetKindName, lane: Lane): Option.Option<string> => {
+  return Match.value(kind).pipe(
+    Match.when('files', () => {
+      return declinedByFiles(lane);
+    }),
+    Match.when('npm', Function.constant(Option.none())),
+    Match.when('pages', () => {
+      return declinedByPages(lane);
+    }),
+    Match.exhaustive,
+  );
 };
 
 /**

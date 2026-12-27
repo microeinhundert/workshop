@@ -1,7 +1,7 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { moduleDirectories, modulePlace } from '../../shared/lib/component-files.ts';
+import { moduleDirectories, modulePlace } from '../../shared/lib/module-place.ts';
 import { pluginFactories, type PluginFactory } from '../../shared/lib/vite-plugin-factories.ts';
 
 /**

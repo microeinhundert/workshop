@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { ruleOptions } from '../../shared/lib/rule-options.ts';
-import { isLayerOpener, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isLayerOpener, vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * The package whose test drivers decide a test file's kind.

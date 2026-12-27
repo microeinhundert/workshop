@@ -4,7 +4,7 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect } from 'effect';
 
 import { checkedContexts } from '#src/features/workspace/lib/workspace-link-contexts.ts';
-import { workspaceLinksSettings } from '#src/features/workspace/model/workspace-links.ts';
+import { workspaceLinksSettings } from '#src/features/workspace/model/workspace-links-options.ts';
 
 layer(NodeServices.layer)('The contexts of a checkout', (it) => {
   it.effect('say why the check could not finish when a workspace glob reaches outside the checkout', () => {

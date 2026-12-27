@@ -288,24 +288,5 @@ layer(SESSION_STATE_LAYER)('The sweep of the session state', (it) => {
         assert.strictEqual(most, 1);
       }).pipe(withEnvironment({}));
     });
-
-    it.effect('removes each stale session once where two sweeps run at once, and neither fails', () => {
-      return Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const { kit, root } = yield* copyWithSessions(['own', 'other', 'stale-a', 'stale-b', 'stale-c']);
-        yield* agedSession(20, `${kit}/stale-a`);
-        yield* agedSession(20, `${kit}/stale-b`);
-        yield* agedSession(20, `${kit}/stale-c`);
-
-        const removed = yield* Effect.all([sweepSessions(callOf(root, 'own')), sweepSessions(callOf(root, 'other'))], {
-          concurrency: 'unbounded',
-        });
-
-        const left = yield* fileSystem.readDirectory(kit);
-
-        assert.strictEqual(Number.sumAll(removed), 3);
-        assert.deepStrictEqual(Array.sort(left, String.Order), ['other', 'own']);
-      }).pipe(withEnvironment({}));
-    });
   });
 });

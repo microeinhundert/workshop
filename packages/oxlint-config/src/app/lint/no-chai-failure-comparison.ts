@@ -1,8 +1,8 @@
 import { Array, HashMap, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { failureReferences } from '../../shared/lib/failure-constructions.ts';
-import { holdsFailure } from '../../shared/lib/held-failures.ts';
+import { failureReferences } from '../../shared/lib/effect/failure-constructions.ts';
+import { holdsFailure } from '../../shared/lib/effect/held-failures.ts';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

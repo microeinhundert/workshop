@@ -5,7 +5,7 @@ import type { ConstructedEntry } from '#src/features/config/model/policy-constru
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { stopCheck } from '#src/features/session/lib/stop-check.ts';
 import { judgeWorkSaved } from '#src/features/work-saved/lib/work-saved.ts';
-import type { WorkSavedOptions } from '#src/features/work-saved/model/work-saved.ts';
+import type { WorkSavedOptions } from '#src/features/work-saved/model/work-saved-options.ts';
 
 /**
  * The work-saved Policy's rule (`work-saved-constructor.ts`), leaving the `GitReads` it asks to its context: a stop

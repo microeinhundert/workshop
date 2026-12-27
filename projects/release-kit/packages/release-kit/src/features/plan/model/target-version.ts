@@ -1,7 +1,8 @@
-import { Option, Struct } from 'effect';
+import { Array, Option, Struct } from 'effect';
 
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
+import { deploymentOf } from '#src/features/observe/model/deployments.ts';
 import type { ObservedNpmTarget, ObservedState, ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 
 /**
@@ -20,6 +21,19 @@ export interface TargetVersion {
   readonly state: ObservedState;
   readonly target: ObservedNpmTarget;
 }
+
+/**
+ * An observed version of a target with its Deployment in a lane's environment, whichever lane the newest one is in.
+ */
+export const deployedIn = ({ target }: TargetVersion, observed: ObservedVersion, environment: string): ObservedVersion => {
+  const inThisLane = Array.filter([...Option.toArray(observed.deployment), ...target.deployments], (deployment) => {
+    return deployment.environment === environment;
+  });
+
+  return Struct.assign(observed, {
+    deployment: deploymentOf(inThisLane, target.workspace, observed.version),
+  });
+};
 
 /**
  * An observed version of a target as the plan counts it: rejected where its rejection is recorded, and also where the

@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 
+#include "Algo/Count.h"
 #include "Screens/ScreenLight.h"
 #include "Screens/ScreenMoment.h"
 #include "Svg/SvgBuild.h"
@@ -1069,16 +1070,77 @@ void FScreenDrawingSpec::Define()
 			TestNearlyEqual(TEXT("a cut texel stays cut"), At(Hard, 16, 32).G, 0.5f, 0.05f);
 			const TArray<FLinearColor> Steps =
 				PictureOf(With(LayerOf(TEXT("<linearGradient id=\"g\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" width=\"64\" height=\"64\"/>")), {.Kind = EScreenEffect::Posterise, .Count = 3}));
-			TSet<int32> Levels;
+			// The texels of each light: one on an edge between two steps has a light of its own.
+			TMap<int32, int32> Levels;
 
 			for (int32 Across = 2; Across < Texels - 2; ++Across)
 			{
-				Levels.Add(FMath::RoundToInt32(1000.0f * At(Steps, Across, 32).G));
+				++Levels.FindOrAdd(FMath::RoundToInt32(1000.0f * At(Steps, Across, 32).G));
 			}
 
-			TestTrue(FString::Printf(TEXT("a gradient in %d steps"), Levels.Num()), Levels.Num() >= 2 && Levels.Num() <= 4);
+			const int32 Wide = static_cast<int32>(Algo::CountIf(Levels, [](const TPair<int32, int32>& Level) {
+				return Level.Value > 1;
+			}));
+			TestTrue(FString::Printf(TEXT("a gradient in %d steps"), Wide), Wide >= 2 && Wide <= 4);
 			const TArray<FLinearColor> Inverted = PictureOf(With(LayerOf(TEXT("<rect fill=\"#fff\" width=\"32\" height=\"64\"/>")), {.Kind = EScreenEffect::Invert}));
 			TestTrue(TEXT("dark for light"), At(Inverted, 16, 32).G < 0.05f && At(Inverted, 48, 32).G > 0.9f);
+		});
+
+		It(TEXT("cuts a drawing's paint and its glow into steps in Posterise whose edges are a texel wide, and no edge of its own"), [this]() {
+			constexpr float Steps = 4.0f;
+			const FScreenEffect Posterise{.Kind = EScreenEffect::Posterise, .Count = static_cast<int32>(Steps)};
+			FScreenLayer Glowing = LayerOf(TEXT("<circle fill=\"#fff\" cx=\"32\" cy=\"32\" r=\"8\"/>"));
+			Glowing.Glow = 1.0;
+			const TPair<const TCHAR*, FScreenLayer> Soft[] = {
+				{TEXT("paint"), LayerOf(TEXT("<linearGradient id=\"g\" x2=\"1\" y2=\".4\"><stop/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect fill=\"url(#g)\" x=\"-8\" y=\"-8\" width=\"80\" height=\"80\"/>"))}, {TEXT("glow"), Glowing}};
+
+			for (const auto& [What, Layer] : Soft)
+			{
+				const TArray<FLinearColor> Smooth = PictureOf(Layer);
+				const TArray<FLinearColor> Stepped = PictureOf(With(Layer, Posterise));
+				int32 Beside = 0;
+				int32 Between = 0;
+				int32 Astray = 0;
+
+				for (int32 Texel = 0; Texel < Texels * Texels; ++Texel)
+				{
+					const int32 Across = Texel % Texels;
+					const int32 Down = Texel / Texels;
+
+					// The rim of the disc has light of its own beneath the glow's.
+					if (Across < 1 || Down < 1 || Across > Texels - 2 || Down > Texels - 2 || FMath::Abs(FVector2D::Distance(FVector2D(Across + 0.5, Down + 0.5), FVector2D(32.0, 32.0)) - 8.0) < 3.0)
+					{
+						continue;
+					}
+
+					const float Light = Steps * Smooth[Texel].G;
+					const float Shown = Steps * Stepped[Texel].G;
+					const float Nearest = FMath::FloorToFloat(Light + 0.5f);
+					const float Steepest = Steps * FMath::Max(FMath::Abs(Smooth[Texel + 1].G - Smooth[Texel - 1].G), FMath::Abs(Smooth[Texel + Texels].G - Smooth[Texel - Texels].G));
+					const float FromEdge = FMath::Abs(Light - FMath::FloorToFloat(Light) - 0.5f);
+					const bool bIsOnStep = FMath::IsNearlyEqual(Shown, Nearest, 0.01f);
+					Beside += FromEdge < 0.1f * Steepest ? 1 : 0;
+					Between += !bIsOnStep && FromEdge < Steepest ? 1 : 0;
+					Astray += !bIsOnStep && FromEdge >= Steepest ? 1 : 0;
+				}
+
+				TestTrue(FString::Printf(TEXT("%s: %d texels on an edge show some of both steps, of %d in its middle"), What, Between, Beside), Beside > 0 && Between >= Beside);
+				TestEqual(FString::Printf(TEXT("%s: texels between two edges off their step"), What), Astray, 0);
+			}
+
+			// Three fifths of white lies near the edge between two steps, and where the drawing ends its light does not fall.
+			const FScreenLayer Flat = LayerOf(TEXT("<rect fill=\"#cbcbcb\" x=\"16.5\" y=\"16.5\" width=\"32\" height=\"32\"/>"));
+			const TArray<FLinearColor> Stepped = PictureOf(With(Flat, Posterise));
+			const TArray<FLinearColor> Smooth = PictureOf(Flat);
+			double Uneven = 0.0;
+
+			for (int32 Texel = 0; Texel < Texels * Texels; ++Texel)
+			{
+				Uneven = FMath::Max(Uneven, FMath::Abs(static_cast<double>(Stepped[Texel].G) * At(Smooth, 32, 32).G - static_cast<double>(Smooth[Texel].G) * At(Stepped, 32, 32).G));
+			}
+
+			TestNearlyEqual(TEXT("the plain drawing's light"), At(Stepped, 32, 32).G, 0.5f, 0.001f);
+			TestTrue(FString::Printf(TEXT("a plain drawing keeps one light to its rim, but for %.4f"), Uneven), Uneven < 1e-3);
 		});
 
 		It(TEXT("changes the colour of what shines through, not how much it covers"), [this]() {

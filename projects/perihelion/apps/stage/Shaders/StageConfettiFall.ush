@@ -443,14 +443,9 @@ FStageConfettiPiece StageConfettiLanded(float3 Before, float3 Next, float Ground
 
 	const bool bIsAside = Before.y < GroundNext - 0.05;
 	const float Ground = bIsAside ? GroundBefore : GroundNext;
-	Piece.Place = bIsAside ? float3(Before.x, Next.y, Before.z) : Next;
-
-	if (Piece.Place.y <= Ground)
-	{
-		Piece.Place.y = Ground;
-		Piece.Landed = Step;
-	}
-
+	Piece.Landed = Next.y <= Ground ? Step : 0;
+	const float Up = max(Next.y, Ground);
+	Piece.Place = bIsAside ? float3(Before.x, Up, Before.z) : float3(Next.x, Up, Next.z);
 	return Piece;
 }
 

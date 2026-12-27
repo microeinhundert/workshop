@@ -2,9 +2,9 @@ import { Array, Function, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { holdsNode } from '../../shared/lib/child-nodes.ts';
-import { fileSystemCallee } from '../../shared/lib/file-system-calls.ts';
+import { fileSystemCallee } from '../../shared/lib/effect/file-system-calls.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
+import { isIdentifierNamed } from '../../shared/lib/identifier-name.ts';
 import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';

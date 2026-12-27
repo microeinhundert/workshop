@@ -6,8 +6,8 @@ import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
-import { testClockTestBody } from '../../shared/lib/vitest-scoped-tests.ts';
-import { vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { testClockTestBody } from '../../shared/lib/vitest/vitest-scoped-tests.ts';
+import { vitestReferences } from '../../shared/lib/vitest/vitest-testers.ts';
 
 /**
  * `TestClock.withLive`, imported from `effect/testing` or read from it.

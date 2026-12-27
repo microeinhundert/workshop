@@ -1,8 +1,9 @@
 import { Array, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { returnedExpression, takesOneParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
+import { takesOneParameter } from '../../shared/lib/sole-parameters.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**

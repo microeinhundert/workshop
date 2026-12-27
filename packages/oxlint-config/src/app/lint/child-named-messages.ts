@@ -1,8 +1,8 @@
 import { Array, Effect, Function, HashSet, Match, Option, pipe, Schema, String } from 'effect';
 import { type Context, defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { isEmitMap } from '../../shared/lib/emit-handler-maps.ts';
-import { messageTags, returnedTags } from '../../shared/lib/message-tags.ts';
+import { isEmitMap } from '../../shared/lib/effect-ui/emit-handler-maps.ts';
+import { messageTags, returnedTags } from '../../shared/lib/effect-ui/message-tags.ts';
 import { ruleOptions } from '../../shared/lib/rule-options.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 

@@ -19,7 +19,7 @@ The constructor `format-on-edit` (P10, its rule `format-on-edit-rule.ts`, listed
 
 With `shellWrites: true` (default `false`) the Policy also runs for `Bash`, on `PreToolUse` and `PostToolUse` (its rule `format-on-edit-rule.ts`; the other tools' `PreToolUse` calls are ignored).
 
-- **The mark** (`takeMark`, `src/features/format/api/shell-writes.ts`): before the call, the time and each file `git status --porcelain -z --untracked-files=all` lists (ignored files are not listed) with its modification time, stored as an entry of `shell-marks/` in the session state (ADR 0012, `SessionState`).
+- **The mark** (`takeMark`, `src/features/format/api/shell-mark-store.ts`): before the call, the time and each file `git status --porcelain -z --untracked-files=all` lists (ignored files are not listed) with its modification time, stored as an entry of `shell-marks/` in the session state (ADR 0012, `SessionState`).
   - **Whose mark it is** names the entry (`markName`): the Policy's id, the folder it works in and the `tool_use_id` Claude Code sends with the call's `PreToolUse` and `PostToolUse` (its hooks reference documents the field, read in December 2026). So `Bash` calls of one session that overlap, parallel tool calls or a subagent beside the main agent, each keep their own mark, and an entry limited to folders by `stack` or `whenFile`, which runs once in each folder a call writes in, keeps one for each.
   - Calls of a Claude Code that sends no id share the entry of their Policy and folder, the later `PreToolUse` replacing the earlier mark.
   - **Which checkout**: the one the call ran in (`callCheckout`), where the payload's `cwd` lies in a working copy of the session's repository: an agent in a linked worktree of a session that started in the main checkout is judged by its worktree, never by what other sessions change in the main checkout. A `cwd` in another repository or in none leaves the checkout of the folder the Policy works in. The mark keeps the checkout's root, so the survey after the call reads the same one wherever a `cd` left the shell, and nothing once the call removed it.
@@ -53,9 +53,10 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | Symbol                  | File                                                    |
 | ----------------------- | ------------------------------------------------------- |
 | `BUILT_IN_CONSTRUCTORS` | `src/features/format/lib/format-on-edit-constructor.ts` |
-| —                       | `src/features/format/model/formatter.ts`                |
+| its options             | `src/features/format/model/format-on-edit-options.ts`   |
+| the presets             | `src/features/format/model/formatter-presets.ts`        |
 | `findProgram`           | `src/features/format/api/formatter-program.ts`          |
-| `takeMark`              | `src/features/format/api/shell-writes.ts`               |
+| `takeMark`              | `src/features/format/api/shell-mark-store.ts`           |
 | `markWorkingCopy`       | `src/features/format/lib/shell-marks.ts`                |
 | `callCheckout`          | `src/features/project/lib/call-checkout.ts`             |
 | `folderForFile`         | `src/features/project/lib/call-checkout.ts`             |

@@ -2,7 +2,7 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Effect, Stdio } from 'effect';
 
-import { runPackageLint } from '../shared/lib/package-lint.ts';
+import { runPackageLint } from '../features/lint-runs/lib/package-lint.ts';
 
 /**
  * `house-lint [oxlint arguments]`, every package's `lint` script: lints the package in the working directory and

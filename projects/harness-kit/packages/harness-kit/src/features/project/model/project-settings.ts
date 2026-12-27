@@ -1,6 +1,7 @@
 import { Data, Duration, Function, Match, Option, pipe, Predicate, Schema } from 'effect';
 
-import { DEFAULT_STACKS, type Stacks } from '#src/features/project/model/stacks.ts';
+import { DEFAULT_STACKS } from '#src/features/project/model/default-stacks.ts';
+import type { Stacks } from '#src/features/project/model/stacks.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 
 /**

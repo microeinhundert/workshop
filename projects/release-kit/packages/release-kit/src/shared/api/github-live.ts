@@ -1,6 +1,7 @@
 import type { FileSystem } from 'effect';
 
 import { createDeployment, deleteRelease, deploymentStatusWriterOf, dispatchWorkflow, publishRelease, runWorkflow } from '#src/shared/api/github-approval.ts';
+import { deleteAsset, uploadAsset } from '#src/shared/api/github-assets.ts';
 import type { GitHubConnection } from '#src/shared/api/github-connection.ts';
 import { addRefPolicy, deleteEnvironment, environmentsOf, putEnvironment, refPoliciesOf, removeRefPolicy } from '#src/shared/api/github-environments.ts';
 import { downloadAsset, pagesSourceOf, pagesUrlOf } from '#src/shared/api/github-pages.ts';
@@ -8,7 +9,7 @@ import { closePullRequest, createPullRequest, openPullRequests, updatePullReques
 import { defaultBranch, deploymentsOf, releasesOn, tagNamed } from '#src/shared/api/github-reads.ts';
 import { repositorySlugOf } from '#src/shared/api/github-rest.ts';
 import { enableImmutableReleases, immutableReleasesOf, secretNamesOf, viewerOf, visibilityOf } from '#src/shared/api/github-settings.ts';
-import { createRelease, createTag, uploadAsset } from '#src/shared/api/github-writes.ts';
+import { createRelease, createTag } from '#src/shared/api/github-writes.ts';
 import type { GitHubPort } from '#src/shared/api/github.ts';
 
 /**
@@ -46,6 +47,7 @@ export const gitHubOverRest = (connection: GitHubConnection, fileSystem: FileSys
     createRelease: createRelease(connection),
     createTag: createTag(connection),
     defaultBranch: defaultBranch(connection),
+    deleteAsset: deleteAsset(connection),
     deleteRelease: deleteRelease(connection),
     deployments: deploymentsOf(connection),
     dispatchWorkflow: dispatchWorkflow(connection),

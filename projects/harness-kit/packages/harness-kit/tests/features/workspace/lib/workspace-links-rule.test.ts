@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
-import type { WorkspaceLinksOptions } from '#src/features/workspace/model/workspace-links.ts';
+import type { WorkspaceLinksOptions } from '#src/features/workspace/model/workspace-links-options.ts';
 import { linkIntoPnpmStore, managerCheckout, writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';

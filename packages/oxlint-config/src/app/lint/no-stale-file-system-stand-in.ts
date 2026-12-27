@@ -1,7 +1,7 @@
 import { Array, HashMap, HashSet, Option } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isFileSystemService } from '../../shared/lib/file-system-calls.ts';
+import { isFileSystemService } from '../../shared/lib/effect/file-system-calls.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';

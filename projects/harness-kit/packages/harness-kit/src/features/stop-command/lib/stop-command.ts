@@ -9,8 +9,8 @@ import { stateName } from '#src/features/session/model/state-name.ts';
 import { changedSince, diffBaseCommit, repositoryHead } from '#src/features/stop-command/api/change-scope.ts';
 import { type CheckResult, runCheckCommand } from '#src/features/stop-command/api/check-command.ts';
 import { type CheckRun, failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
-import { sessionStartTime, START_LINES } from '#src/features/stop-command/model/session-start.ts';
 import { DEFAULT_DIFF_BASES, DIFF_BASE_PLACEHOLDER, outputBounds, type StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
+import { sessionStartTime, START_LINES } from '#src/features/stop-command/model/transcript-start-time.ts';
 
 /**
  * When the stop's session started, from the first lines of its transcript, streamed so that a long transcript is not

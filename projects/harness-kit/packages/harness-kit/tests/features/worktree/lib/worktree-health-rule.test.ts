@@ -7,7 +7,7 @@ import { TestClock } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
-import type { WrittenWorktreeHealthOptions } from '#src/features/worktree/model/worktree-health.ts';
+import type { WrittenWorktreeHealthOptions } from '#src/features/worktree/model/worktree-health-options.ts';
 import { installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';

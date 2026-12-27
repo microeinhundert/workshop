@@ -44,6 +44,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `PolicyRoot`                    | `src/features/project/model/policy-root.ts`      |
 | `placePolicy`                   | `src/features/project/lib/placed-policy.ts`      |
 | —                               | `src/features/project/lib/file-placement.ts`     |
+| —                               | `src/features/hook/model/combined-decision.ts`   |
 | `makeProjectResolver(settings)` | `src/features/project/model/project-resolver.ts` |
 | `ProjectSourceFailed`           | `src/features/project/model/project-failures.ts` |
 | `repositoryRoot`                | `src/features/project/api/repository-root.ts`    |

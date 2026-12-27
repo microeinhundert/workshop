@@ -1,8 +1,8 @@
 import { Array, Match, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { modulePlace } from '../../shared/lib/component-files.ts';
-import { FAILURES_SUFFIX, isFailureClass } from '../../shared/lib/failure-classes.ts';
+import { FAILURES_SUFFIX, isFailureClass } from '../../shared/lib/effect/failure-classes.ts';
+import { modulePlace } from '../../shared/lib/module-place.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**

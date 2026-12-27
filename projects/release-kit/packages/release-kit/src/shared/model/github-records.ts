@@ -1,4 +1,4 @@
-import { Schema, String } from 'effect';
+import { Array, Option, Schema, String } from 'effect';
 
 /**
  * A git tag of the repository as GitHub holds it: its name and the commit it points at.
@@ -14,18 +14,33 @@ const TagRefSchema = Schema.Struct({
 export type TagRef = typeof TagRefSchema.Type;
 
 /**
- * A file attached to a GitHub Release, by the name GitHub shows it under, with the content digest GitHub recorded at
- * its upload (`sha256:<hex>`), none for an asset uploaded before GitHub recorded digests.
+ * A file attached to a GitHub Release, by the name GitHub shows it under, whether whole or not ({@link isUploaded}):
+ * its size in bytes, the content digest GitHub recorded at its upload (`sha256:<hex>`), none for an asset uploaded
+ * before GitHub recorded digests, when it was uploaded, and the login of who uploaded it, none where the account is
+ * gone.
  */
 const ReleaseAssetSchema = Schema.Struct({
+  createdAt: Schema.DateTimeUtc,
   digest: Schema.Option(Schema.NonEmptyString),
+  id: Schema.Int,
   name: Schema.NonEmptyString,
+  size: Schema.Int,
+  state: Schema.NonEmptyString,
+  uploader: Schema.Option(Schema.NonEmptyString),
 });
 
 /**
  * A release asset.
  */
 export type ReleaseAsset = typeof ReleaseAssetSchema.Type;
+
+/**
+ * Whether GitHub holds an asset whole. An upload that broke off may leave the asset's name without its bytes, in the
+ * state `starter`; GitHub's schema also knows `open`. Only `uploaded` counts, so a state GitHub adds later does not.
+ */
+export const isUploaded = (asset: ReleaseAsset) => {
+  return asset.state === 'uploaded';
+};
 
 /**
  * A GitHub Release, drafts included: the tag it is on, its title and body, whether it is still a draft or a
@@ -45,6 +60,22 @@ export const GitHubReleaseSchema = Schema.Struct({
  * A GitHub Release.
  */
 export type GitHubRelease = typeof GitHubReleaseSchema.Type;
+
+/**
+ * The file of a name a release carries whole; none where it has none of that name, or only a half-uploaded one.
+ */
+export const wholeAsset = (release: GitHubRelease, name: string) => {
+  return Array.findFirst(release.assets, (asset) => {
+    return asset.name === name && isUploaded(asset);
+  });
+};
+
+/**
+ * Whether a release carries a file of a name whole ({@link wholeAsset}).
+ */
+export const carriesAsset = (release: GitHubRelease, name: string) => {
+  return Option.isSome(wholeAsset(release, name));
+};
 
 /**
  * What creating a GitHub Release sends: the tag and the commit it targets, its title and body, and its flags.
@@ -68,6 +99,14 @@ export interface ReleaseDraft {
 export interface AssetUpload {
   readonly file: string;
   readonly name: string;
+}
+
+/**
+ * How far an upload is, in bytes: those handed to the connection so far, of the file's size.
+ */
+export interface UploadProgress {
+  readonly sent: number;
+  readonly size: number;
 }
 
 /**
@@ -102,12 +141,30 @@ export const DeploymentStatusSchema = Schema.Struct({
 export type DeploymentStatus = typeof DeploymentStatusSchema.Type;
 
 /**
+ * A release file a version was released with, as its Deployment records it: its name at the version, and whether the
+ * workflow or a person builds it.
+ */
+export const RecordedFileSchema = Schema.Struct({
+  builder: Schema.Literals(['person', 'workflow']),
+  name: Schema.NonEmptyString,
+});
+
+/**
+ * A recorded release file.
+ */
+export type RecordedFile = typeof RecordedFileSchema.Type;
+
+/**
  * What a Deployment's payload records: the target (its workspace's package name) and version deployed, the id of the
  * workflow run that made the Deployment, and the platform handle captured at publishing (on npm `<name>@<version>`),
- * which a rollback deploys.
+ * which a rollback deploys. The Deployment of a `files` target also has its `kind`, which keeps it apart from those of
+ * another target of the workspace, and its `files`, so that a later change of the configuration never changes which
+ * files the version is made of.
  */
 export const DeploymentPayloadSchema = Schema.Struct({
+  files: Schema.Array(RecordedFileSchema).pipe(Schema.optionalKey),
   handle: Schema.NonEmptyString,
+  kind: Schema.Literal('files').pipe(Schema.optionalKey),
   run: Schema.NonEmptyString,
   target: Schema.NonEmptyString,
   version: Schema.NonEmptyString,

@@ -18,7 +18,7 @@ export const SOCIAL_CARD_SVG = unindent`
     <rect x="0" y="614" width="1200" height="16" fill="#f8b458"/>
     <text x="96" y="190" font-family="Inter, DejaVu Sans, sans-serif" font-size="104" font-weight="700" fill="#f8b458">${PROFILE.title}</text>
     <text x="96" y="280" font-family="Inter, DejaVu Sans, sans-serif" font-size="52" font-weight="600" fill="#f6efe6">Releases from GitHub Actions, into lanes</text>
-    <text x="96" y="342" font-family="Inter, DejaVu Sans, sans-serif" font-size="32" fill="#c7b9a8">npm packages and Pages sites, versioned by Changesets,</text>
+    <text x="96" y="342" font-family="Inter, DejaVu Sans, sans-serif" font-size="32" fill="#c7b9a8">npm packages, Pages sites and files, versioned by Changesets,</text>
     <text x="96" y="386" font-family="Inter, DejaVu Sans, sans-serif" font-size="32" fill="#c7b9a8">approved by a person where a lane asks for it.</text>
     <line x1="96" y1="470" x2="1104" y2="470" stroke="#4a3a28" stroke-width="4" stroke-dasharray="18 14"/>
     <line x1="96" y1="550" x2="1104" y2="550" stroke="#4a3a28" stroke-width="4" stroke-dasharray="18 14"/>

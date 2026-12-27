@@ -1,4 +1,5 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
+import { eachObjectRows } from '../each-object-rows.ts';
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
 import { noChaiFailureComparison } from '../no-chai-failure-comparison.ts';
 import { noEffectInPlainTest } from '../no-effect-in-plain-test.ts';
@@ -23,6 +24,11 @@ import { vitestEnvironmentFirst } from '../vitest-environment-first.ts';
  * Rules on test files and the test tooling.
  */
 export const testsRules: RuleTable = {
+  'each-object-rows': {
+    level: 'off',
+    note: 'Enabled for tests below, where the case tables are.',
+    rule: eachObjectRows,
+  },
   'effect-ui-test-file-kind': {
     level: 'error',
     rule: effectUiTestFileKind,

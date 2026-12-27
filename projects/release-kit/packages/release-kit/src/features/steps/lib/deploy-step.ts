@@ -6,6 +6,7 @@ import { newestState, npmHandle } from '#src/features/observe/model/deployments.
 import { recordsRejection } from '#src/features/observe/model/rejection.ts';
 import { onceCurrent, rejectedIn } from '#src/features/plan/model/lane-history.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
+import { closeFilesDeployments } from '#src/features/steps/lib/file-rejection.ts';
 import { advance, historyOf, laneDeployments, markRejected, openOrNewAmong, publishDrafts, versionDeployment } from '#src/features/steps/lib/lane-deployment.ts';
 import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
@@ -16,6 +17,7 @@ import type { Deployment, DeploymentStatus } from '#src/shared/model/github-reco
  */
 const DESCRIPTIONS = {
   inProgress: 'Approved on npm; publishing the GitHub Release.',
+  inProgressBesideFiles: 'Approved on npm; the GitHub Release is published once it has every release file.',
   pending: 'Awaiting approval on npm.',
   success: 'Approved on npm and released.',
 };
@@ -55,14 +57,15 @@ export const awaitApproval = Effect.fn('awaitApproval')(function* (config: Relea
 /**
  * The `Deploy` step of a version approved on the registry: its Deployment `in_progress`, its draft GitHub Release
  * published (`make_latest` true only where the Project claims it and the release is no prerelease,
- * {@link claimsLatest}), then the Deployment `success`, so a release it publishes always has a Deployment that
- * succeeded. Probe: the version's Deployments in the lane. Done where one succeeded; nothing is published where one
- * records a rejection, whose draft the plan sweeps. Else the open one is gone on with (one awaiting approval, or an
- * `in_progress` a cut-off run left), and a new one is made where the version has none or only closed ones (superseded
- * or failed before the approval was finished), which keep their status. The decision and the Deployment gone on with
- * or made come from one read of the lane ({@link openOrNewAmong}): the deploy job runs inside its target × lane's
- * concurrency group, so no other run's step writes the lane's Deployments between that read and the writes; a
- * maintainer's `reject` runs in no group, but it refuses a version the registry holds, as an approved one is.
+ * {@link claimsLatest}; a draft that files are released with is left to their gate, and npm's Deployment succeeds
+ * without it), then the Deployment `success`, so a release it publishes always has a Deployment that succeeded. Probe:
+ * the version's Deployments in the lane. Done where one succeeded; nothing is published where one records a rejection,
+ * whose draft the plan sweeps. Else the open one is gone on with (one awaiting approval, or an `in_progress` a cut-off
+ * run left), and a new one is made where the version has none or only closed ones (superseded or failed before the
+ * approval was finished), which keep their status. The decision and the Deployment gone on with or made come from one
+ * read of the lane ({@link openOrNewAmong}): the deploy job runs inside its target × lane's concurrency group, so no
+ * other run's step writes the lane's Deployments between that read and the writes; a maintainer's `reject` runs in no
+ * group, but it refuses a version the registry holds, as an approved one is.
  */
 export const finishApproval = Effect.fn('finishApproval')(function* (config: ReleaseConfig, release: LaneRelease) {
   const deployments = yield* laneDeployments(config, release);
@@ -73,7 +76,7 @@ export const finishApproval = Effect.fn('finishApproval')(function* (config: Rel
   }
 
   const deployment = yield* openOrNewAmong(deployments)(config, release, npmHandle(release.workspace, release.version));
-  const publishing = yield* advance(deployment, 'in_progress', DESCRIPTIONS.inProgress);
+  const publishing = yield* advance(deployment, 'in_progress', release.withFiles === true ? DESCRIPTIONS.inProgressBesideFiles : DESCRIPTIONS.inProgress);
   yield* publishDrafts(release, claimsLatest(config, release));
   yield* advance(publishing, 'success', DESCRIPTIONS.success);
 });
@@ -108,9 +111,11 @@ const closedRefusal = (deployment: Deployment, { lane, version, workspace }: Lan
 };
 
 /**
- * Records a release's rejection: the marker on its Deployment ({@link markRejected}), made where there is none.
- * Refused where the Deployment takes none and records none ({@link closedRefusal}): the version was released or
- * superseded there, or its Deployment ended in an error.
+ * Records a release's rejection: the marker on its Deployment ({@link markRejected}), made where there is none, then on
+ * those of the files released with it ({@link closeFilesDeployments}). Refused where the Deployment takes none and
+ * records none ({@link closedRefusal}): the version was released or superseded there, or its Deployment ended in an
+ * error. The npm Deployment alone rejects the files as well, so a command cut off between the two leaves only an open
+ * Deployment, which the next deploy job closes.
  */
 export const recordRejection = Effect.fn('recordRejection')(function* (config: ReleaseConfig, release: LaneRelease) {
   const deployment = yield* approvalDeployment(config, release);
@@ -119,4 +124,6 @@ export const recordRejection = Effect.fn('recordRejection')(function* (config: R
   if (!recordsRejection([marked], release.workspace, release.version)) {
     return yield* closedRefusal(marked, release);
   }
+
+  yield* closeFilesDeployments(config, release);
 });

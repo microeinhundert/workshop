@@ -2,11 +2,11 @@ import { Array, Function, HashSet, Match, Option, pipe, Predicate, Record, Strin
 import type { CallExpression, Expression, MemberExpression } from 'oxc-parser';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { EFFECT_FN_CONSTRUCTORS } from '../../shared/lib/effect-fn-body.ts';
-import { definitionsOf, type Scope, scopeOf } from '../../shared/lib/effect-source-scope.ts';
+import { EFFECT_FN_CONSTRUCTORS } from '../../shared/lib/effect/effect-fn-body.ts';
 import { localModule } from '../../shared/lib/local-module.ts';
 import { importedName } from '../../shared/lib/module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { definitionsOf, type Scope, scopeOf } from '../../shared/lib/parsed-module.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

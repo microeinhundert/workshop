@@ -1,7 +1,7 @@
 import { Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
+import { isEffectFnCall } from '../../shared/lib/effect/effect-fn-body.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**

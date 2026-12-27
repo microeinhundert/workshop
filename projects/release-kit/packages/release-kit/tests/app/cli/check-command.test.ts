@@ -8,7 +8,8 @@ import { releaseKitCommand } from '#src/app/cli/release-kit-command.ts';
 import { Changesets } from '#src/shared/api/changesets.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
-import { BASE_COMMIT, checkedPullRequest, patchChangeset, type PullRequestCheckout } from '#tests/helpers/checked-repository.ts';
+import { BASE_COMMIT, checkedFiles, checkedPullRequest, patchChangeset, pullRequest, type PullRequestCheckout } from '#tests/helpers/checked-repository.ts';
+import { PERSON_CONFIG } from '#tests/helpers/person-files.ts';
 import { emptyReport, recordedRunner } from '#tests/helpers/recorded-runner.ts';
 import { withWorldPlatforms } from '#tests/helpers/world-services.ts';
 
@@ -54,6 +55,22 @@ layer(NodeServices.layer, {
       assert.strictEqual(run.exit._tag, 'Success');
       assert.deepStrictEqual(run.lines, ['release-kit check passed: 2 Projects, 2 targets.']);
       assert.strictEqual(run.report.summary, '## release-kit check\n\nPassed: 2 Projects, 2 targets.\n');
+    });
+  });
+
+  it.effect('names the files a person attaches to every release, with the command run from the repository’s root', () => {
+    return Effect.gen(function* () {
+      const base = yield* checkedFiles({}, PERSON_CONFIG);
+
+      const pull = yield* pullRequest(base, {
+        'README.md': 'The repository.\n',
+      });
+
+      const run = yield* runCheck(pull);
+
+      const line = '- Every release of `@acme/widgets` waits for a person to build and attach `widgets-{version}.tar.gz`: in a checkout of its tag, with `npx release-kit attach @acme/widgets@<version> --config packages/widgets/release.config.ts`.';
+      assert.deepStrictEqual(run.lines, [`release-kit check passed: 2 Projects, 2 targets.\n${line}`]);
+      assert.strictEqual(run.report.summary, `## release-kit check\n\nPassed: 2 Projects, 2 targets.\n\n### Files a person attaches\n\n${line}\n`);
     });
   });
 

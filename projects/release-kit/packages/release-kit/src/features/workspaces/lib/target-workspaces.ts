@@ -1,10 +1,10 @@
 import type { Workspace } from '@microeinhundert/workspaces';
-import { Array, Effect, Option, Path, String } from 'effect';
+import { Array, Effect, Function, Option, Path, pipe, Record, Result, String } from 'effect';
 
 import type { ReleaseConfig, Target } from '#src/features/config/model/release-config.ts';
 import { repositoryWorkspaces } from '#src/features/workspaces/api/workspace-manifests.ts';
 import { repositorySlug, repositoryUrl } from '#src/features/workspaces/model/repository-slug.ts';
-import { RepositoryMismatch, RepositoryUnnamed, WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
+import { BuildScriptMissing, RepositoryMismatch, RepositoryUnnamed, WorkspaceNotFound } from '#src/features/workspaces/model/workspace-failures.ts';
 
 /**
  * A target with the workspace it ships.
@@ -15,9 +15,49 @@ export interface TargetWorkspace {
 }
 
 /**
- * Resolves the target and checks that every workspace it bundles is present before checking or planning a release.
+ * The scripts a target's release files are built with, each once; none for a target of another kind.
  */
-export const workspaceOf = (workspaces: readonly Workspace[], target: Target) => {
+const buildScriptsOf = (target: Target): readonly string[] => {
+  if (target.kind !== 'files') {
+    return [];
+  }
+
+  return pipe(
+    target.files,
+    Array.filterMap(({ buildScript }) => {
+      return Result.fromNullishOr(buildScript, Function.constUndefined);
+    }),
+    Array.dedupe,
+  );
+};
+
+/**
+ * Checks that a workspace's manifest has every script the target's release files are built with, so that a missing one
+ * is refused in the pull request that names it, not once the release builds.
+ */
+const checkBuildScripts = (workspace: Workspace, target: Target) => {
+  const missing = Array.filter(buildScriptsOf(target), (script) => {
+    return !Record.has(workspace.manifest.scripts ?? {}, script);
+  });
+
+  return Array.match(missing, {
+    onEmpty: Function.constant(Effect.void),
+    onNonEmpty: (scripts) => {
+      return Effect.fail(
+        BuildScriptMissing.make({
+          fix: `Add the script to \`scripts\` in ${workspace.folder}/package.json, or correct \`buildScript\` in the configuration.`,
+          message: `The files target ${target.workspace} builds release files with \`npm run ${Array.join(scripts, '` and `npm run ')}\`, which its manifest does not have.`,
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * Resolves the target and checks that every workspace it bundles is present, and every script its release files are
+ * built with, before checking or planning a release.
+ */
+export const workspaceOf = Effect.fn('workspaceOf')(function* (workspaces: readonly Workspace[], target: Target) {
   const names = Array.map(workspaces, (workspace) => {
     return workspace.name;
   });
@@ -25,25 +65,27 @@ export const workspaceOf = (workspaces: readonly Workspace[], target: Target) =>
   const missing = Array.difference(target.bundles ?? [], names);
 
   if (Array.isReadonlyArrayNonEmpty(missing)) {
-    return Effect.fail(
-      WorkspaceNotFound.make({
-        fix: "Correct the package names in `bundles` or add the missing workspaces to the root manifest's `workspaces`.",
-        message: `The target \`${target.workspace}\` bundles workspaces the repository does not have: ${Array.join(missing, ', ')}.`,
-      }),
-    );
+    return yield* WorkspaceNotFound.make({
+      fix: "Correct the package names in `bundles` or add the missing workspaces to the root manifest's `workspaces`.",
+      message: `The target \`${target.workspace}\` bundles workspaces the repository does not have: ${Array.join(missing, ', ')}.`,
+    });
   }
 
   const found = Array.findFirst(workspaces, (workspace) => {
     return workspace.name === target.workspace;
   });
 
-  return Effect.fromOption(found, () => {
+  const workspace = yield* Effect.fromOption(found, () => {
     return WorkspaceNotFound.make({
       fix: "Name a workspace of the repository in the target's `workspace`, by its package name, or add the workspace to the root manifest's `workspaces`.",
       message: `The ${target.kind} target names the workspace \`${target.workspace}\`, which the repository does not have; its workspaces are ${Array.join(names, ', ')}.`,
     });
   });
-};
+
+  yield* checkBuildScripts(workspace, target);
+
+  return workspace;
+});
 
 /**
  * Checks that an npm target's manifest names the repository release-kit releases from as its `repository.url`, which
