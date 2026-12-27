@@ -35,6 +35,8 @@ A rollback is a deployment of an older version: run either of the above with the
 
 A deployment changes no GitHub Release, latest badge or npm deprecation.
 
+[Files](/docs/targets/files) are not deployed or rolled back: a published file keeps its address, and a deployment that names a `files` target alone is refused. To correct a file, release a new version.
+
 ## When a deployment is refused
 
 The run fails before it moves anything, naming the reason, when:

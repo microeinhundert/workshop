@@ -18,7 +18,7 @@ on:
         type: string
         default: ''
       reject:
-        description: A version rejected on npmjs.com, as <package>@<version>.
+        description: A version rejected on npmjs.com, or of release files given up, as <package>@<version>.
         type: string
         default: ''
       dry-run:

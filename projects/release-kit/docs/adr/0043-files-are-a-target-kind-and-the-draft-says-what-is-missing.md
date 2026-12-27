@@ -124,10 +124,10 @@ $ release-kit attach @acme/studio@1.4.0 --config packages/studio/release.config.
 acme/studio, studio@1.4.0 at 3f9c2ab, draft; 1 of 3 files is missing.
 Packing studio-1.4.0-macos-arm64.tar.gz from dist/Studio.app
 Packed 2.9 GiB into 1.2 GiB (limit 2 GiB)
-Uploading studio-1.4.0-macos-arm64.tar.gz: 10 % (123 MiB of 1.2 GiB, 11 MiB/s, 1 min 40 s left)
+Uploading studio-1.4.0-macos-arm64.tar.gz: 10 % (123 MiB of 1.2 GiB, 11 MiB/s, 1m 40s left)
 …
-Attached studio-1.4.0-macos-arm64.tar.gz, sha256:5d41…c592, as GitHub recorded it.
-Every file is attached. Started release.yml on main, which publishes the release.
+Attached studio-1.4.0-macos-arm64.tar.gz with sha256:5d41…c592, as GitHub recorded it.
+Every file is attached. Started .github/workflows/release.yml on main, which publishes the release.
 ```
 
 After that the person has nothing to do. Where GitHub refuses the start, the files stay attached, and the command names the workflow to run by hand; any later run publishes too.
@@ -188,7 +188,7 @@ The build brought it in as a second model beside `ReleaseSteps.tla`, which keeps
 
 ## What is built so far
 
-A `files` target is released with every builder: the build job, a runner of its own, and a person with `release-kit attach`; alone in its workspace, beside an npm target, or beside a Pages target, there with files of the workflow. The pages that document it for users are still to come.
+A `files` target is released with every builder: the build job, a runner of its own, and a person with `release-kit attach`; alone in its workspace, beside an npm target, or beside a Pages target, there with files of the workflow. The docs describe it for users on the page "Files" (`/release-kit/docs/targets/files`).
 
 ## What the first version builds, and what it leaves room for
 

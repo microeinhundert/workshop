@@ -1,4 +1,4 @@
 {
   "title": "Targets",
-  "pages": ["npm", "pages"]
+  "pages": ["npm", "pages", "files"]
 }

@@ -58,35 +58,36 @@ npx release-kit workflow
 
 It writes `.github/workflows/release-kit.yml` and needs no token; `release-kit setup`, in a later step, writes it too. Each job compares that copy with the workflow the installed release-kit ships and fails at once when they differ, so after updating release-kit, run `npx release-kit workflow`, which writes the new copy and needs no token, and commit it with the update. `release-kit check` reports a stale copy on the pull request.
 
-The jobs run on GitHub-hosted runners. To run them on a runner of your own, pass its labels as JSON in the call's `runs-on` input, such as `runs-on: '["self-hosted", "linux"]'`. The publish and deploy jobs stay on a GitHub-hosted runner either way, since npm's trusted publishing and provenance work on no other. A runner of your own needs git, bash, `tar` and the GitHub CLI (`gh`) besides what Node.js needs.
+The jobs run on GitHub-hosted runners. To run them on a runner of your own, pass its labels as JSON in the call's `runs-on` input, such as `runs-on: '["self-hosted", "linux"]'`. The publish and deploy jobs stay on a GitHub-hosted runner either way, since npm's trusted publishing and provenance work on no other, and a [release file](/docs/targets/files) that names a runner is built on that one. A runner of your own needs git, bash, `tar` and the GitHub CLI (`gh`) besides what Node.js needs.
 
 The `permissions` block is the most any job gets; each job of the reusable workflow asks only for what it needs:
 
-| Job        | Permissions it asks for                                                         | What for                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| plan       | `contents: write`, `deployments: read`, `pages: read`                           | Reads the repository, its tags, Deployments and GitHub Pages settings. `contents: write` is needed only to list draft releases. |
-| release-pr | `contents: write`, `pull-requests: write`                                       | Pushes the release pull request's branch and opens or updates the pull request.                                                 |
-| verify     | `actions: write`, `contents: write`                                             | Starts and reads the verify workflow's run, on a temporary tag it makes and deletes.                                            |
-| build      | `contents: read`, `deployments: read`, `pages: read`                            | Builds the tarball or site; writes nothing.                                                                                     |
-| publish    | `contents: read`, `deployments: read`, `id-token: write`, `attestations: write` | Trusted publishing to npm, and attestations of the artifacts it staged.                                                         |
-| release    | `contents: write`, `deployments: read`                                          | Tags each release and drafts its GitHub Release.                                                                                |
-| deploy     | `contents: write`, `deployments: write`, `id-token: write`                      | Records the lanes' Deployments, publishes approved drafts and moves dist-tags.                                                  |
-| pages      | `contents: read`, `deployments: write`, `id-token: write`, `pages: write`       | Deploys a Pages target's site to GitHub Pages.                                                                                  |
+| Job        | Permissions it asks for                                                         | What for                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| plan       | `contents: write`, `deployments: read`, `pages: read`                           | Reads the repository, its tags, Deployments and GitHub Pages settings. `contents: write` is needed only to list draft releases.        |
+| release-pr | `contents: write`, `pull-requests: write`                                       | Pushes the release pull request's branch and opens or updates the pull request.                                                        |
+| verify     | `actions: write`, `contents: write`                                             | Starts and reads the verify workflow's run, on a temporary tag it makes and deletes.                                                   |
+| build      | `contents: read`, `deployments: read`, `pages: read`                            | Builds the tarball, the site and the release files that name no runner; writes nothing.                                                |
+| files      | `contents: read`, `deployments: read`                                           | Builds the release files that name a runner of their own, one job per target and runner; writes nothing. Skipped where there are none. |
+| publish    | `contents: read`, `deployments: read`, `id-token: write`, `attestations: write` | Trusted publishing to npm, and attestations of the artifacts it staged.                                                                |
+| release    | `contents: write`, `deployments: read`                                          | Tags each release, drafts its GitHub Release and attaches its files; publishes the release of a Pages site.                            |
+| deploy     | `contents: write`, `deployments: write`, `id-token: write`                      | Records the lanes' Deployments, publishes the drafts that are approved and have every release file, and moves dist-tags.               |
+| pages      | `contents: read`, `deployments: write`, `id-token: write`, `pages: write`       | Deploys a Pages target's site to GitHub Pages.                                                                                         |
 
-Only the publish, release and deploy jobs read the npm secret.
+Each job runs the release-kit command of its stage, such as `release-kit job files` in the files job. You never run these by hand. Only the publish, release and deploy jobs read the npm secret.
 
 The call takes these inputs, and the secret `NPM_TOKEN` (or the secret a target's `secrets.npmToken` names, passed by `secrets: inherit`):
 
-| Input                       | Meaning                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `config`                    | The Project's `release.config.ts`, relative to the repository root. Required.                          |
-| `setup`                     | A command run after `npm ci` and before release-kit, such as the build of a release-kit workspace.     |
-| `build-setup`               | A command run in the build job alone, after `setup`, such as the install of a browser the build needs. |
-| `build-timeout`             | The minutes the build job may take; 60 where left out. A build that runs out of them says so.          |
-| `runs-on`                   | The runner of every job but publish and deploy, as JSON; `"ubuntu-latest"` where left out.             |
-| `target`, `version`, `lane` | A manual run's [deployment](/docs/operate/deploy-and-roll-back); they go together.                     |
-| `reject`                    | A manual run's [rejection made on npmjs.com](/docs/operate/approve-and-reject); it stands alone.       |
-| `dry-run`                   | Plan, verify, build and rehearse the publish, writing nothing.                                         |
+| Input                       | Meaning                                                                                                                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config`                    | The Project's `release.config.ts`, relative to the repository root. Required.                                                                                                     |
+| `setup`                     | A command run after `npm ci` and before release-kit, such as the build of a release-kit workspace.                                                                                |
+| `build-setup`               | A command run after `setup`, only in the jobs that build (build, and each files job), such as the install of a browser the build needs.                                           |
+| `build-timeout`             | The whole minutes each job that builds may take, its steps before the build included; 60 where left out. A build that runs out of them says so.                                   |
+| `runs-on`                   | The runner of every job but publish, deploy and files, as JSON; `"ubuntu-latest"` where left out.                                                                                 |
+| `target`, `version`, `lane` | A manual run's [deployment](/docs/operate/deploy-and-roll-back); they go together.                                                                                                |
+| `reject`                    | A manual run's [rejection made on npmjs.com](/docs/operate/approve-and-reject), or a version of [release files](/docs/targets/files#give-up-a-version) given up; it stands alone. |
+| `dry-run`                   | Plan, verify, build and rehearse the publish, writing nothing.                                                                                                                    |
 
 </Step>
 <Step>
