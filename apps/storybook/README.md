@@ -49,7 +49,6 @@ import { STORIES_EXEMPTIONS, storiesProject } from '@microeinhundert/storybook/v
 
 ```json
 "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --no-version-updates",
-"storybook:build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build --output-dir dist/storybook",
 "storybook:tools": "STORYBOOK_DISABLE_TELEMETRY=1 storybook tools",
 "test": "STORYBOOK_DISABLE_TELEMETRY=1 vp test"
 ```

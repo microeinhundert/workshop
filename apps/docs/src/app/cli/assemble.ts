@@ -1,8 +1,9 @@
 import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
-import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, rootLlms, rootSitemap, SITEMAP_FILE } from '#src/app/cli/root-files.ts';
+import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, type RootFiles, rootLlms, rootSitemap, SITEMAP_FILE } from '#src/app/cli/root-files.ts';
 import { FONTS_FOLDER, rootStylesheet } from '#src/app/cli/root-style.ts';
+import { type ReadySitePart, siteParts } from '#src/app/cli/site-parts.ts';
 import { docsBasePath, projectOf } from '#src/app/vite/site-location.ts';
 import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
@@ -103,14 +104,15 @@ const writeRootFile = Effect.fn('writeRootFile')(function* (out: string, name: s
 });
 
 /**
- * Writes the files beside the sub-sites: the page that lists the projects, the index for agents, the sitemap index and
- * the page for a path with no file.
+ * Writes the files beside the sub-sites: the page that lists the projects and the other parts, the index for agents,
+ * the sitemap index and the page for a path with no file.
  */
-const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, projects: readonly ProjectMetadata[], basePath: string) {
+const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, files: RootFiles) {
+  const { basePath, projects } = files;
   const stylesheet = yield* rootStylesheet(basePath);
 
-  yield* writeRootFile(out, LANDING_FILE, landingPage(projects, basePath, stylesheet));
-  yield* writeRootFile(out, LLMS_FILE, rootLlms(projects, basePath));
+  yield* writeRootFile(out, LANDING_FILE, landingPage(files, stylesheet));
+  yield* writeRootFile(out, LLMS_FILE, rootLlms(files));
   yield* writeRootFile(out, SITEMAP_FILE, rootSitemap(projects, basePath));
   yield* writeRootFile(out, NOT_FOUND_FILE, notFoundPage(basePath, stylesheet));
 });
@@ -127,9 +129,38 @@ const copyFonts = Effect.fn('copyFonts')(function* (out: string) {
 });
 
 /**
- * Copies each project's built sub-site to `<out>/<project>/`, into an empty `out`.
+ * A folder of the deployment and the built pages that are served in it.
  */
-const copySubSites = Effect.fn('copySubSites')(function* (out: string, projects: readonly DocumentedProject[]) {
+interface ServedFolder {
+  readonly folder: string;
+  readonly pages: string;
+}
+
+/**
+ * What the deployment serves in a folder each: the projects' sub-sites and the other parts of the site.
+ */
+const servedFolders = (projects: readonly DocumentedProject[], parts: readonly ReadySitePart[]): readonly ServedFolder[] => {
+  const subSites = Array.map(projects, ({ metadata, pages }) => {
+    return {
+      folder: metadata.project,
+      pages,
+    };
+  });
+
+  const others = Array.map(parts, ({ pages, part }) => {
+    return {
+      folder: part.path,
+      pages,
+    };
+  });
+
+  return Array.appendAll(subSites, others);
+};
+
+/**
+ * Copies the built pages of each folder to that folder of an empty `out`.
+ */
+const copyFolders = Effect.fn('copyFolders')(function* (out: string, served: readonly ServedFolder[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -142,9 +173,9 @@ const copySubSites = Effect.fn('copySubSites')(function* (out: string, projects:
   });
 
   yield* Effect.forEach(
-    projects,
-    (project) => {
-      return fileSystem.copy(project.pages, path.join(out, project.metadata.project));
+    served,
+    ({ folder, pages }) => {
+      return fileSystem.copy(pages, path.join(out, folder));
     },
     {
       concurrency: 1,
@@ -154,10 +185,11 @@ const copySubSites = Effect.fn('copySubSites')(function* (out: string, projects:
 });
 
 /**
- * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, the page that lists
- * the projects at `/`, the root `llms.txt` that indexes them, a sitemap index of their sitemaps, the page for a path
- * with no file and the typeface those pages are set in. `basePath` is the path the deployment is served under, with a
- * slash at each end. It fails when no project has built docs, and returns the names of the projects it assembled.
+ * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, each shared app that
+ * is a part of the site to its path ({@link siteParts}), the page that lists them at `/`, the root `llms.txt` that
+ * indexes them, a sitemap index of the projects' sitemaps, the page for a path with no file and the typeface those
+ * pages are set in. `basePath` is the path the deployment is served under, with a slash at each end. It fails when no
+ * project has built docs or a part is not ready, and returns the path of everything it assembled.
  */
 export const assemble = Effect.fn('assemble')(function* (root: string, out: string, basePath: string) {
   const projects = yield* documentedProjects(root);
@@ -168,16 +200,23 @@ export const assemble = Effect.fn('assemble')(function* (root: string, out: stri
     });
   }
 
-  const metadata = Array.map(projects, (project) => {
-    return project.metadata;
+  const parts = yield* siteParts(root);
+  const served = servedFolders(projects, parts);
+
+  yield* copyFolders(out, served);
+  yield* copyFonts(out);
+  yield* writeRootFiles(out, {
+    basePath,
+    parts: Array.map(parts, ({ part }) => {
+      return part;
+    }),
+    projects: Array.map(projects, ({ metadata }) => {
+      return metadata;
+    }),
   });
 
-  yield* copySubSites(out, projects);
-  yield* copyFonts(out);
-  yield* writeRootFiles(out, metadata, basePath);
-
-  return Array.map(metadata, (entry) => {
-    return entry.project;
+  return Array.map(served, ({ folder }) => {
+    return folder;
   });
 });
 

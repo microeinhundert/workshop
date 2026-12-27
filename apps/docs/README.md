@@ -1,6 +1,6 @@
 # @microeinhundert/docs
 
-The docs shell: [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index. It holds what is the same for every project's docs (routing, layout, search, page metadata, the files for search engines and coding agents, and the checks of a built site) and the assembler that serves the projects' sub-sites together on GitHub Pages. It is private and names no project: a project contributes its docs from `projects/<project>/apps/docs/`, and the shell finds them by that folder.
+The docs shell: [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index. It holds what is the same for every project's docs (routing, layout, search, page metadata, the files for search engines and coding agents, and the checks of a built site) and the assembler that serves the projects' sub-sites, and the other parts of the site, together on GitHub Pages. It is private and names no project: a project contributes its docs from `projects/<project>/apps/docs/`, and the shell finds them by that folder.
 
 ## Usage
 
@@ -74,7 +74,17 @@ GitHub Pages serves a repository's site below its name, so every URL starts with
 npm run -s assemble --prefix apps/docs -- <out>
 ```
 
-assembles the deployment into `<out>` (an absolute path, or relative to this folder; replaced if it exists). It copies each built sub-site to `<out>/<project>/`, skipping a project without a docs app or without built pages, and writes the page at `/` that lists the documented projects, the root `llms.txt`, a sitemap index and `404.html`. It fails when no project has built docs.
+assembles the deployment into `<out>` (an absolute path, or relative to this folder; replaced if it exists). It copies each built sub-site to `<out>/<project>/`, skipping a project without a docs app or without built pages, and each other part of the site to its path, and writes the page at `/` that lists them, the root `llms.txt`, a sitemap index of the projects and `404.html`. It fails when no project has built docs, and when a part is not ready.
+
+### Another part of the site
+
+A shared app (`apps/<app>`) whose pages belong to every project becomes a part of the site with a `site-part.json` in its folder:
+
+```json
+{ "path": "catalogue", "title": "Catalogue", "description": "What the first page says of it." }
+```
+
+Its `build` script writes the pages to `dist/pages/`, with relative links, since it is not told the base path, and `dist/sources.json` beside them: `folders`, the folders it was built from by their path from the repository's root, and `hashes`, what `hashSources` of `@microeinhundert/effect-kit` says of them. The assembler serves the pages at `<base><path>/` and lists them under "Across the projects". It stops where they are missing, where a file they were built from has changed since, and where the path is taken: by a project of that name, with docs or without, or by another part. So a project cannot take the name of a part.
 
 ### Entries
 
