@@ -1,0 +1,118 @@
+- main:
+  - heading "Colour" [level=1]
+  - paragraph: Each colour has one job. The light in the name brings all the others.
+  - separator
+  - heading "What is read" [level=2]
+  - paragraph: The ground, what is read on it first, and what only explains.
+  - list:
+    - listitem:
+      - code: "--color-ground"
+      - code: "#0a0a0b"
+      - paragraph: "17.9 : 1, needs 4.5. For a surface under words in the colour of paper."
+    - listitem:
+      - code: "--color-paper"
+      - code: "#f6f3ee"
+      - paragraph: "17.9 : 1, needs 4.5. For words on the ground."
+    - listitem:
+      - code: "--color-quiet"
+      - code: "#bdb8b0"
+      - paragraph: "10.0 : 1, needs 4.5. For words on the ground."
+  - heading "Under the pointer" [level=2]
+  - paragraph: The one main step while the pointer is over it and while it is pressed, and any surface of the ground.
+  - list:
+    - listitem:
+      - code: "--color-paper-hover"
+      - code: "#ffffff"
+      - paragraph: "19.8 : 1, needs 4.5. For a surface under words in the colour of the ground."
+    - listitem:
+      - code: "--color-paper-pressed"
+      - code: "#c4bfb7"
+      - paragraph: "10.8 : 1, needs 4.5. For a surface under words in the colour of the ground."
+    - listitem:
+      - code: "--color-ground-hover"
+      - code: "#2c2c30"
+      - paragraph: "12.6 : 1, needs 4.5. For a surface under words in the colour of paper."
+    - listitem:
+      - code: "--color-ground-pressed"
+      - code: "#45454a"
+      - paragraph: "8.6 : 1, needs 4.5. For a surface under words in the colour of paper."
+  - heading "The name" [level=2]
+  - paragraph: Its letters without light, and their bare outline.
+  - list:
+    - listitem:
+      - code: "--color-unlit"
+      - code: "#2c2c30"
+      - paragraph: "1.4 : 1. For decoration, which nothing depends on."
+    - listitem:
+      - code: "--color-outline"
+      - code: "#6b6862"
+      - paragraph: "3.6 : 1, needs 3. For a line or an outline that has to be seen."
+  - heading "Lines" [level=2]
+  - paragraph: Between two parts of a page, the frame of a button, the line under quiet words, and what is still to come of a timeline.
+  - list:
+    - listitem:
+      - code: "--color-rule"
+      - code: "#39393d"
+      - paragraph: "1.7 : 1. For decoration, which nothing depends on."
+    - listitem:
+      - code: "--color-frame"
+      - code: "#8a867f"
+      - paragraph: "5.5 : 1, needs 3. For a line or an outline that has to be seen."
+    - listitem:
+      - code: "--color-underline"
+      - code: "#bdb8b066"
+      - paragraph: "2.4 : 1. For decoration, which nothing depends on."
+    - listitem:
+      - code: "--color-ahead"
+      - code: "#8f8c92"
+      - paragraph: "6.0 : 1, needs 3. For a line or an outline that has to be seen."
+  - heading "The warning" [level=2]
+  - paragraph: That a Show flashes, and nothing else.
+  - list:
+    - listitem:
+      - code: "--color-warning"
+      - code: "#ffd21f"
+      - paragraph: "13.7 : 1, needs 4.5. For words on the ground."
+  - heading "The light" [level=2]
+  - paragraph: The colours of the picture in the name from its left to its right, which a figure takes on where the light is.
+  - list:
+    - listitem:
+      - code: "--colors-light"
+      - code: "#52c7f2, #5cb0ff 18%, #8c9bff 30%, #ff74b8 40%, #ff7088 55%, #ff8d6b 68%, #ff9f55"
+      - paragraph: "7.5 : 1, needs 4.5. For words on the ground."
+  - heading "Dimmed letters" [level=2]
+  - paragraph: How much of the ground lies over a name at rest, over one that starts or closes, where the closing begins, and over what is still to come of the Show.
+  - list:
+    - listitem:
+      - code: "--dim-rest"
+      - code: "0.55"
+    - listitem:
+      - code: "--dim-pass"
+      - code: "0.45"
+    - listitem:
+      - code: "--dim-start"
+      - code: "0.93"
+    - listitem:
+      - code: "--dim-close-from"
+      - code: "0.6"
+    - listitem:
+      - code: "--dim-close"
+      - code: "0.8"
+    - listitem:
+      - code: "--dim-ahead"
+      - code: "0.68"
+  - heading "Below a page" [level=2]
+  - paragraph: How much of it lies over a name in full light there, where it must not pull the eye from what is read.
+  - list:
+    - listitem:
+      - code: "--dim-page"
+      - code: "0.5"
+  - heading "What is left" [level=2]
+  - paragraph: Of a button that takes no press just now, and of words that may be out of date.
+  - list:
+    - listitem:
+      - code: "--dim-busy"
+      - code: "0.45"
+    - listitem:
+      - code: "--dim-outdated"
+      - code: "0.76"

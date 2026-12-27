@@ -33,6 +33,7 @@
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/git": "*",
     "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/site-look": "*",
     "@microeinhundert/workspaces": "*",
     "@react-router/dev": "8.5.4",
     "@tailwindcss/vite": "4.3.5",

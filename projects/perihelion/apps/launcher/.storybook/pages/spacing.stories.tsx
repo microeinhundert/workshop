@@ -112,6 +112,16 @@ const Comparison = ({ token }: ComparisonProps): ReactElement => {
  */
 const meta = preview.meta({
   globals: OPENING_WINDOW.globals,
+  parameters: {
+    undecided: [
+      {
+        // axe counts the clipped rest of an enlarged window as lying over the words round it.
+        reason: 'The same words on the same ground are measured on the page Gestalt, whose windows are not enlarged.',
+        rule: 'color-contrast',
+        target: '.sheet *',
+      },
+    ],
+  },
   tags: ['!autodocs'],
   title: 'Foundations/Spacing',
 });

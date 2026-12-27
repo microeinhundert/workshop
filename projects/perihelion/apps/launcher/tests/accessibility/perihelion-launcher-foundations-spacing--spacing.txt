@@ -1,0 +1,77 @@
+- main:
+  - heading "Spacing" [level=1]
+  - paragraph: A distance says what belongs together. Text never stands squeezed between two things.
+  - separator
+  - heading "Inside a group, one below the other" [level=2]
+  - paragraph: From a label to its facts.
+  - paragraph: "The spaces one below the other grow with the height of the window, and are never what gives way where that is short: the name is."
+  - list:
+    - listitem:
+      - code: "--space-within"
+      - code: 2.95vh
+      - paragraph: 21.2 px in this window
+      - figure "Right. The label is nearer to its facts than to the rule above it."
+      - figure "Wrong. As far from its facts as from the rule, it belongs to neither."
+  - heading "Between two groups, one below the other" [level=2]
+  - paragraph: From a title to its rule, from the rule to the facts, from the facts to the buttons, and on a poster from the words to the title. About twice the space inside a group, so that a glance tells the two apart.
+  - list:
+    - listitem:
+      - code: "--space-between"
+      - code: 5.5vh
+      - paragraph: 39.6 px in this window
+      - figure "Right. The title, the facts and the buttons are three groups at a glance."
+      - figure "Wrong. As near as a label to its facts, they run into one another."
+  - heading "From the header to what is read" [level=2]
+  - paragraph: The header belongs to the window and not to the screen, so it stands clearly further away than any group.
+  - list:
+    - listitem:
+      - code: "--space-edge"
+      - code: 6.9vh
+      - paragraph: 49.7 px in this window
+      - figure "Right. The title has air above it, and the header stays in the background."
+      - figure "Wrong. The header sits on the title, and reads like its first line."
+  - heading "From the last group of a page to the name" [level=2]
+  - paragraph: The name is no part of what is read, and stands apart more than anything else.
+  - list:
+    - listitem:
+      - code: "--space-name"
+      - code: 9.4vh
+      - paragraph: 67.7 px in this window
+      - figure "Right. The name is the ground the page stands on, and no part of it."
+      - figure "Wrong. The brightest thing in the window pushes against the buttons."
+  - heading "In the header" [level=2]
+  - paragraph: From what goes on to the button that takes it on. The header does not grow, and neither does this.
+  - list:
+    - listitem:
+      - code: "--space-header"
+      - code: 1rem
+      - paragraph: 16.0 px in this window
+      - figure "Right. The button follows from what the words say."
+      - figure "Wrong. The words are pressed against the frame."
+  - heading "Between a word and what belongs to it" [level=2]
+  - paragraph: Its figure, or the line that marks a message.
+  - list:
+    - listitem:
+      - code: "--space-word"
+      - code: calc(8 * var(--unit))
+      - paragraph: 8.0 px in this window
+      - figure "Right. The figure is the next word of the sentence."
+      - figure "Wrong. The words and the figure run together."
+  - heading "Between two buttons" [level=2]
+  - paragraph: Those of one choice. Words without a frame get it twice, since they lack the room a frame would take.
+  - list:
+    - listitem:
+      - code: "--space-buttons"
+      - code: calc(16 * var(--unit))
+      - paragraph: 16.0 px in this window
+      - 'figure "Right. Two answers to one question: near each other, and clearly two."'
+      - figure "Wrong. They look like one button with two halves, and are easily missed."
+  - heading "Between two columns" [level=2]
+  - paragraph: Where one text ends and the next begins, and from the buttons to their note.
+  - list:
+    - listitem:
+      - code: "--space-columns"
+      - code: calc(32 * var(--unit))
+      - paragraph: 32.0 px in this window
+      - figure "Right. The note explains the buttons, and is read by itself."
+      - figure "Wrong. It touches the button, as if it were a part of its label."

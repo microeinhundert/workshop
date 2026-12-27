@@ -5,6 +5,10 @@ import type { ReactElement } from 'react';
  */
 interface NoteProps {
   /**
+   * Whether the note is kept from the page.
+   */
+  readonly isHidden: boolean;
+  /**
    * What the note says.
    */
   readonly text: string;
@@ -13,6 +17,6 @@ interface NoteProps {
 /**
  * A line of text, drawn by its contributor's stylesheet alone.
  */
-export const Note = ({ text }: NoteProps): ReactElement => {
-  return <p>{text}</p>;
+export const Note = ({ isHidden, text }: NoteProps): ReactElement => {
+  return <p hidden={isHidden}>{text}</p>;
 };

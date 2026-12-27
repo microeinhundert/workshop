@@ -27,4 +27,4 @@ There is no `build` script, so `turbo run build` never asks for the engine.
 
 - CI proves the command lines and the C++ layout, never that the C++ compiles; `npm run unreal:build` and `npm run unreal:test` on a Mac prove that, and a pull request that changes `Source/` says it ran them.
 - The command line's tests script every process, so they say what each `unreal:*` command runs, not what the engine does with it.
-- CI proves no shader either: clang-format lays the HLSL (`Shaders/*.ush`, `*.usf`) out by reading it as C++, and the workspace's own check holds its names and forms ([HLSL](../../CONVENTIONS.md#hlsl)), but only an engine run compiles it (#2739).
+- CI proves no shader either: clang-format lays the HLSL (`Shaders/*.ush`, `*.usf`) out by reading it as C++, and the workspace's own check holds its names and forms ([HLSL](../conventions/hlsl.md)), but only an engine run compiles it (#2739).
