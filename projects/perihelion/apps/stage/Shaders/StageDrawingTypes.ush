@@ -596,33 +596,27 @@ struct FStageDrawingLook
 	float2 RevealWay;
 
 	/**
-	 * Whether the layer changes any part, 1 or 0.
+	 * The place of the first part's change among all, -1 where the layer changes no part.
 	 */
-	int HasChanges;
+	int FirstChange;
 
 	/**
-	 * How many of the pictures that an echo lays over the drawing have a place of their own.
+	 * How many looks follow the present one: those of the pictures before that an echo lays over the drawing.
 	 */
 	int EarlierCount;
-};
 
-/**
- * Where a layer's drawing was at an earlier picture that an echo lays over it, as `FStageScreenLayer` has it.
- */
-struct FStageDrawingEarlier
-{
 	/**
-	 * Where its centre lay.
+	 * Where the layer's centre lies, as `FStageScreenLayer` has it.
 	 */
 	float2 Position;
 
 	/**
-	 * How wide and high it was, 1 as drawn.
+	 * How wide and high it is, 1 as drawn.
 	 */
 	float2 Size;
 
 	/**
-	 * How far it was turned, radians, counter-clockwise.
+	 * How far it is turned, radians, counter-clockwise.
 	 */
 	float Rotation;
 

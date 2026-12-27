@@ -660,6 +660,12 @@ namespace Perihelion
 		FScreenDrawingLook DrawingLook;
 
 		/**
+		 * Its drawing at each picture before that its `Echo` lays over it, the latest first. Left empty, an echo repeats
+		 * only what runs along the lines.
+		 */
+		TArray<FScreenDrawingMoment> DrawingBefore;
+
+		/**
 		 * How it goes over what lies beneath.
 		 */
 		EScreenBlend Blend = EScreenBlend::Add;

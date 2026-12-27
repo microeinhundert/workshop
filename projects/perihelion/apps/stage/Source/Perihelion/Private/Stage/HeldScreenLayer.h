@@ -75,15 +75,20 @@ namespace Perihelion
 		bool DoesCycleShow() const;
 
 		/**
-		 * Where it is, how large and how far turned at a beat.
+		 * What it changes on single elements of its drawing at a moment, where so much of the drawing's lines is drawn.
 		 */
-		FScreenLayerPlace PlaceAt(double Beat) const;
+		TArray<FScreenDrawingElement> ElementsAt(const FDeskMoment& Moment, double Drawn) const;
 
 		/**
-		 * Where it was at each picture that an echo lays over it at a beat, as its effects are there. Empty where it
-		 * does not move.
+		 * Its drawing at a moment: where it is and how it shows.
 		 */
-		TArray<FScreenLayerPlace> PlacesBefore(double Beat, TConstArrayView<FScreenEffect> EffectsNow) const;
+		FScreenDrawingMoment DrawingAt(const FDeskMoment& Moment) const;
+
+		/**
+		 * Its drawing at each picture before that an echo lays over it at a moment, as its effects are there. Empty
+		 * where nothing of the drawing moves.
+		 */
+		TArray<FScreenDrawingMoment> DrawingBefore(const FDeskMoment& Moment, TConstArrayView<FScreenEffect> EffectsNow) const;
 
 		/**
 		 * The layer with what runs through no phaser.

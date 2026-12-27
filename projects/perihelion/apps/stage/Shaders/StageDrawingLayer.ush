@@ -78,6 +78,7 @@ FStageDrawingPoint StageDrawingPointOf(FStagePicturePoint Point, FStageScreenLay
 	const float2 Up = float2(0.0, Point.Footprint);
 	Asked.Place = Middle.Place;
 	Asked.MostSamples = StageDrawingSamples;
+	Asked.Look = 0;
 
 	for (int Index = 0; Index < StageLayerEffects; ++Index)
 	{
@@ -154,21 +155,15 @@ FStageDrawingLight StageDrawingTinted(FStageDrawingLight Light, FStageEffect Eff
 }
 
 /**
- * A layer as it was at one of the pictures that its echo lays over it, 0 for the present one.
+ * A layer where it is by a look.
  */
-FStageScreenLayer StageDrawingEchoed(FStageScreenLayer Drawn, int Echo)
+FStageScreenLayer StageDrawingPlaced(FStageScreenLayer Drawn, FStageDrawingLook Look)
 {
-	FStageScreenLayer Echoed = Drawn;
-
-	if (Echo > 0 && Echo <= StageDrawingLooks[0].EarlierCount)
-	{
-		const FStageDrawingEarlier Earlier = StageDrawingEarliers[Echo - 1];
-		Echoed.Position = Earlier.Position;
-		Echoed.Size = Earlier.Size;
-		Echoed.Rotation = Earlier.Rotation;
-	}
-
-	return Echoed;
+	FStageScreenLayer Placed = Drawn;
+	Placed.Position = Look.Position;
+	Placed.Size = Look.Size;
+	Placed.Rotation = Look.Rotation;
+	return Placed;
 }
 
 /**
@@ -200,7 +195,10 @@ FStageDrawingLight StageDrawingLightAt(FStagePicturePoint Point, FStageScreenLay
 	{
 		const int Echo = Index / Asks.Count;
 		const int Ask = Index - Echo * Asks.Count;
-		const FStageDrawingPoint Asked = StageDrawingPointOf(StageAskPoint(Point, Asks, Ask), StageDrawingEchoed(Drawn, Echo), StageAskSide(Asks, Ask));
+		// Each picture has the look of its own moment, where the layer has more than the present one.
+		const int Look = Echo <= StageDrawingLooks[0].EarlierCount ? Echo : 0;
+		FStageDrawingPoint Asked = StageDrawingPointOf(StageAskPoint(Point, Asks, Ask), StageDrawingPlaced(Drawn, StageDrawingLooks[Look]), StageAskSide(Asks, Ask));
+		Asked.Look = Look;
 
 		// Where two colours are at one place, what the first was given does for both.
 		if (Ask == 0 || Asked.Place.x != Before.x || Asked.Place.y != Before.y)

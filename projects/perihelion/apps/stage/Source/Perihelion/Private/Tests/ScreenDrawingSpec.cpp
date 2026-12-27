@@ -1002,7 +1002,7 @@ void FScreenDrawingSpec::Define()
 			FScreenLayer Layer = LayerOf(TEXT("<rect fill=\"#fff\" x=\"44\" y=\"24\" width=\"8\" height=\"16\"/>"));
 			Layer.Effects = {{.Kind = EScreenEffect::Echo, .Amount = 0.5, .Size = 0.1, .Count = 3}};
 			TestEqual(TEXT("at rest it is the drawing"), At(PictureOf(Layer), 32, 32).G, 0.0f);
-			Layer.DrawingLook.Earlier = {{.Position = FVector2D(-0.5, 0.0)}, {.Position = FVector2D(-1.0, 0.0)}};
+			Layer.DrawingBefore = {{.Place = {.Position = FVector2D(-0.5, 0.0)}, .Look = Layer.DrawingLook}, {.Place = {.Position = FVector2D(-1.0, 0.0)}, .Look = Layer.DrawingLook}};
 			const TArray<FLinearColor> Picture = PictureOf(Layer);
 			TestNearlyEqual(TEXT("now"), At(Picture, 48, 32).G, 1.0f, 0.01f);
 			TestNearlyEqual(TEXT("once before"), At(Picture, 32, 32).G, 0.5f, 0.01f);

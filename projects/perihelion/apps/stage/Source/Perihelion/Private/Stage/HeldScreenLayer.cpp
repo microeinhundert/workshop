@@ -69,14 +69,15 @@ namespace Perihelion
 		}
 
 		/**
-		 * The first of the channels in the table below that say where a layer is.
+		 * The first of the channels in the table below that a picture of an echo has as they were at its own moment: where
+		 * the layer is and, past its level, how it shows its drawing.
 		 */
-		constexpr int32 FirstOfPlace = 10;
+		constexpr int32 FirstOfDrawing = 10;
 
 		/**
-		 * The first after those.
+		 * The channel among them of the layer's level, which every picture has as it is now.
 		 */
-		constexpr int32 AfterPlace = 15;
+		constexpr int32 LevelChannel = 15;
 
 		/**
 		 * The channel in it of how long the lit part of a drawing's lines is.
@@ -278,40 +279,60 @@ namespace Perihelion
 		return Plain.Beats > 0.0 && !bIsWhole;
 	}
 
-	FScreenLayerPlace FHeldScreenLayer::PlaceAt(const double Beat) const
+	TArray<FScreenDrawingElement> FHeldScreenLayer::ElementsAt(const FDeskMoment& Moment, const double Drawn) const
 	{
-		FScreenLayer Layer;
+		TArray<FScreenDrawingElement> Shown;
 
-		for (int32 Place = FirstOfPlace; Place < AfterPlace; ++Place)
+		for (const FHeldDrawingElement& Element : Elements)
 		{
-			double& Field = Channels[Place].FieldIn(Layer);
-			Field = Numbers[Place].Over(Field, Beat, Ranges()[Place]);
+			Shown.Add(Element.At(Moment, Drawn));
 		}
 
-		return {.Position = Layer.Position, .Scale = Layer.Scale, .Stretch = Layer.Stretch, .Rotation = Layer.Rotation};
+		return Shown;
 	}
 
-	TArray<FScreenLayerPlace> FHeldScreenLayer::PlacesBefore(const double Beat, const TConstArrayView<FScreenEffect> EffectsNow) const
+	FScreenDrawingMoment FHeldScreenLayer::DrawingAt(const FDeskMoment& Moment) const
+	{
+		FScreenLayer Layer;
+		Layer.Position = Plain.Position;
+		Layer.Scale = Plain.Scale;
+		Layer.Stretch = Plain.Stretch;
+		Layer.Rotation = Plain.Rotation;
+		Layer.DrawingLook = Plain.DrawingLook;
+
+		for (int32 Place = FirstOfDrawing; Place < NumberCount; ++Place)
+		{
+			double& Field = Channels[Place].FieldIn(Layer);
+			Field = Numbers[Place].Over(Field, Moment.Beat, Ranges()[Place]);
+		}
+
+		Layer.DrawingLook.Elements = ElementsAt(Moment, Layer.DrawingLook.Draw);
+
+		return {.Place = {.Position = Layer.Position, .Scale = Layer.Scale, .Stretch = Layer.Stretch, .Rotation = Layer.Rotation}, .Look = MoveTemp(Layer.DrawingLook)};
+	}
+
+	TArray<FScreenDrawingMoment> FHeldScreenLayer::DrawingBefore(const FDeskMoment& Moment, const TConstArrayView<FScreenEffect> EffectsNow) const
 	{
 		// Of two echoes the later is drawn.
 		const int32 Echo = EffectsNow.FindLastByPredicate([](const FScreenEffect& Effect) {
 			return Effect.Kind == EScreenEffect::Echo;
 		});
-		bool bDoesMove = false;
+		bool bDoesMove = Algo::AnyOf(Elements, &FHeldDrawingElement::IsRunning);
 
-		for (int32 Place = FirstOfPlace; Place < AfterPlace; ++Place)
+		for (int32 Place = FirstOfDrawing; Place < NumberCount; ++Place)
 		{
-			bDoesMove |= Numbers[Place].IsRunning();
+			bDoesMove |= Place != LevelChannel && Numbers[Place].IsRunning();
 		}
 
-		TArray<FScreenLayerPlace> Places;
+		TArray<FScreenDrawingMoment> Moments;
 
 		for (int32 Before = 1; bDoesMove && Echo != INDEX_NONE && Before < EffectsNow[Echo].Count; ++Before)
 		{
-			Places.Add(PlaceAt(Beat - Before * EffectsNow[Echo].Size * Plain.Beats));
+			// The colours are today's: what a preset is recoloured to holds for every picture at once.
+			Moments.Add(DrawingAt({.Presets = Moment.Presets, .Palette = Moment.Palette, .Beat = Moment.Beat - Before * EffectsNow[Echo].Size * Plain.Beats}));
 		}
 
-		return Places;
+		return Moments;
 	}
 
 	FScreenLayer FHeldScreenLayer::At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors, const FScreenDrawings& Drawings) const
@@ -346,12 +367,8 @@ namespace Perihelion
 		if (Layer.Generator == EScreenGenerator::Drawing)
 		{
 			Layer.Drawing = Drawings.Find(Drawing);
-			Layer.DrawingLook.Earlier = PlacesBefore(Moment.Beat, Layer.Effects);
-
-			for (const FHeldDrawingElement& Element : Elements)
-			{
-				Layer.DrawingLook.Elements.Add(Element.At(Moment, Layer.DrawingLook.Draw));
-			}
+			Layer.DrawingLook.Elements = ElementsAt(Moment, Layer.DrawingLook.Draw);
+			Layer.DrawingBefore = DrawingBefore(Moment, Layer.Effects);
 		}
 
 		return Layer;

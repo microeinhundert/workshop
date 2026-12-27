@@ -33,7 +33,6 @@ namespace
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageDrawingFieldTexel>, StageDrawingField)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageDrawingLook>, StageDrawingLooks)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageDrawingChange>, StageDrawingChanges)
-		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FStageDrawingEarlier>, StageDrawingEarliers)
 		SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D<float4>, Stack)
 		END_SHADER_PARAMETER_STRUCT()
 	};
@@ -84,9 +83,8 @@ namespace Perihelion
 		Parameters->StageDrawingStops = Read(Drawing.Stops);
 		Parameters->StageDrawingGroups = Read(Drawing.Groups);
 		Parameters->StageDrawingField = Read(Drawing.Field);
-		Parameters->StageDrawingLooks = GraphBuilder.CreateSRV(Handed(GraphBuilder, TEXT("Perihelion.Screens.Drawing.Look"), MakeConstArrayView(&Layer.Look, 1)));
+		Parameters->StageDrawingLooks = GraphBuilder.CreateSRV(Handed(GraphBuilder, TEXT("Perihelion.Screens.Drawing.Look"), MakeConstArrayView(Layer.Looks)));
 		Parameters->StageDrawingChanges = GraphBuilder.CreateSRV(Handed(GraphBuilder, TEXT("Perihelion.Screens.Drawing.Changes"), MakeConstArrayView(Layer.Changes)));
-		Parameters->StageDrawingEarliers = GraphBuilder.CreateSRV(Handed(GraphBuilder, TEXT("Perihelion.Screens.Drawing.Earlier"), MakeConstArrayView(Layer.Earlier)));
 		Parameters->Stack = GraphBuilder.CreateUAV(&Stack);
 		FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Drawing of %d parts", Layer.Drawing->Parts.Num()), TShaderMapRef<FScreenDrawingCS>(GetGlobalShaderMap(Level)), Parameters, Places.Groups);
 	}

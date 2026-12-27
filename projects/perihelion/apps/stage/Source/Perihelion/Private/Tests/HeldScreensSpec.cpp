@@ -1,7 +1,11 @@
 #include "Misc/AutomationTest.h"
 
 #include "Score.h"
+#include "Screens/ScreenLight.h"
+#include "Screens/ScreenMoment.h"
 #include "Stage/HeldScreens.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -104,6 +108,36 @@ static FPerihelionNumbers Between(const double First, const double Second)
 	Moving.Phaser.Steps[1].Value = Second;
 
 	return Moving;
+}
+
+/**
+ * How many places across and up a face are looked at.
+ */
+static constexpr int32 Places = 24;
+
+/**
+ * The colours the first layer of the picture on top gives at a beat, place by place.
+ */
+TArray<FLinearColor> ColorsAt(const double Beat) const
+{
+	using namespace Perihelion;
+
+	ScreenText::FStageFaceMap Face{};
+	Face.Right = ScreenText::float2(1.0, 0.0);
+	Face.Up = ScreenText::float2(0.0, 1.0);
+	Face.Footprint = 2.0f / Places;
+	Face.Aspect = 1.0f;
+	Face.PanelCount = 1;
+	const TArray<FScreenLayerDrawing> Drawn = {ScreenMoment::LayerAt(At(Beat).Last().Layers[0], Beat)};
+	TArray<FLinearColor> Given;
+
+	for (int32 Place = 0; Place < Places * Places; ++Place)
+	{
+		const FIntPoint Cell(Place % Places, Place / Places);
+		Given.Add(ScreenLight::ColorAt(Drawn, Face, 2.0 * (FVector2D(Cell) + 0.5) / Places - FVector2D::UnitVector));
+	}
+
+	return Given;
 }
 
 /**
@@ -253,22 +287,117 @@ void FHeldScreensSpec::Define()
 			Echo.Count = FPerihelionCounts::Hard(3);
 			Echo.Size = FPerihelionNumbers::Hard(0.125);
 			Show(Layer);
-			TestTrue(TEXT("It stands"), At(1.0)[0].Layers[0].DrawingLook.Earlier.IsEmpty());
+			TestTrue(TEXT("It stands"), At(1.0)[0].Layers[0].DrawingBefore.IsEmpty());
 
 			Layer.PositionAcross = Between(-0.5, 0.5);
 			Show(Layer);
-			const TArray<FScreenLayerPlace> Earlier = At(1.25)[0].Layers[0].DrawingLook.Earlier;
+			const TArray<FScreenDrawingMoment> Earlier = At(1.25)[0].Layers[0].DrawingBefore;
 
 			if (TestEqual(TEXT("The pictures before"), Earlier.Num(), 2))
 			{
-				TestEqual(TEXT("Half a beat before"), Earlier[0].Position.X, At(0.75)[0].Layers[0].Position.X, 1e-9);
-				TestEqual(TEXT("A beat before"), Earlier[1].Position.X, At(0.25)[0].Layers[0].Position.X, 1e-9);
-				TestNotEqual(TEXT("Which is another place"), Earlier[1].Position.X, At(1.25)[0].Layers[0].Position.X);
+				TestEqual(TEXT("Half a beat before"), Earlier[0].Place.Position.X, At(0.75)[0].Layers[0].Position.X, 1e-9);
+				TestEqual(TEXT("A beat before"), Earlier[1].Place.Position.X, At(0.25)[0].Layers[0].Position.X, 1e-9);
+				TestNotEqual(TEXT("Which is another place"), Earlier[1].Place.Position.X, At(1.25)[0].Layers[0].Position.X);
 			}
+
+			Layer.PositionAcross = {};
+			Layer.Level = Between(0.2, 1.0);
+			Show(Layer);
+			TestTrue(TEXT("Its level alone moves, which every picture has as it is now"), At(1.25)[0].Layers[0].DrawingBefore.IsEmpty());
 
 			Layer.Effects.Reset();
 			Show(Layer);
-			TestTrue(TEXT("No echo"), At(1.25)[0].Layers[0].DrawingLook.Earlier.IsEmpty());
+			TestTrue(TEXT("No echo"), At(1.25)[0].Layers[0].DrawingBefore.IsEmpty());
+		});
+
+		It(TEXT("shows each picture of an echo with the layer's look of its own moment, whatever of it moves"), [this]() {
+			auto Picture = SvgReader::PictureOf(TEXT("<svg viewBox=\"0 0 24 24\"><rect id=\"box\" fill=\"red\" x=\"3\" y=\"3\" width=\"8\" height=\"18\"/><path id=\"line\" fill=\"none\" stroke=\"#0f0\" stroke-width=\"3\" d=\"M14 4V20H22\"/></svg>"));
+			Drawings.Store({TEXT("Logo"), MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue())});
+			FPerihelionScreenLayer Plain = LogoLayer();
+			Plain.Beats = 4.0;
+			Plain.Glow = FPerihelionNumbers::Hard(0.0);
+			using FAsked = FPerihelionScreenLayerParameters;
+			const TTuple<const TCHAR*, FPerihelionNumbers FAsked::*, FPerihelionNumbers> Moving[] = {
+				{TEXT("Draw"), &FAsked::Draw, Between(0.1, 0.9)},
+				{TEXT("Trace"), &FAsked::Trace, Between(0.1, 0.6)},
+				{TEXT("Outline"), &FAsked::Outline, Between(0.0, 4.0)},
+				{TEXT("Fill"), &FAsked::Fill, Between(0.0, 1.0)},
+				{TEXT("Reveal"), &FAsked::Reveal, Between(0.0, 1.0)},
+				{TEXT("RevealAngle"), &FAsked::RevealAngle, Between(0.0, 180.0)},
+				{TEXT("PositionAcross"), &FAsked::PositionAcross, Between(-0.5, 0.5)},
+			};
+			/**
+			 * Holds what an echo shows against the pictures of the moments it goes back to.
+			 */
+			const auto TestEchoes = [this](const FString& What, const FPerihelionScreenLayer& Layer) {
+				// Everything that moves is at its least here, so what an echo keeps of the moments before shows.
+				constexpr double Beat = 1.0;
+				Show(Layer);
+				TArray<FLinearColor> Expected = ColorsAt(Beat);
+				const TArray<FLinearColor> Now = Expected;
+
+				for (int32 Before = 1; Before < 3; ++Before)
+				{
+					const TArray<FLinearColor> Earlier = ColorsAt(Beat - 0.5 * Before);
+
+					for (int32 Place = 0; Place < Expected.Num(); ++Place)
+					{
+						const FLinearColor Kept = static_cast<float>(FMath::Pow(0.5, Before)) * Earlier[Place];
+						Expected[Place] = FLinearColor(FMath::Max(Expected[Place].R, Kept.R), FMath::Max(Expected[Place].G, Kept.G), FMath::Max(Expected[Place].B, Kept.B));
+					}
+				}
+
+				FPerihelionScreenLayer Echoing = Layer;
+				FPerihelionScreenEffect& Echo = Echoing.Effects.AddDefaulted_GetRef();
+				Echo.Kind = EPerihelionScreenEffectKind::Echo;
+				Echo.Count = FPerihelionCounts::Hard(3);
+				Echo.Size = FPerihelionNumbers::Hard(0.125);
+				Echo.Amount = FPerihelionNumbers::Hard(0.5);
+				Show(Echoing);
+				const TArray<FLinearColor> Shown = ColorsAt(Beat);
+				double Wrong = 0.0;
+				double Added = 0.0;
+
+				for (int32 Place = 0; Place < Shown.Num(); ++Place)
+				{
+					Wrong = FMath::Max(Wrong, static_cast<double>(FMath::Max(FMath::Abs(Shown[Place].R - Expected[Place].R), FMath::Abs(Shown[Place].G - Expected[Place].G))));
+					Added = FMath::Max(Added, static_cast<double>(FMath::Max(Expected[Place].R - Now[Place].R, Expected[Place].G - Now[Place].G)));
+				}
+
+				TestTrue(FString::Printf(TEXT("%s: the moments before add %.3f"), *What, Added), Added > 0.1);
+				TestTrue(FString::Printf(TEXT("%s: the echo differs from them by %.4f"), *What, Wrong), Wrong < 0.001);
+			};
+
+			for (const auto& [What, Channel, Numbers] : Moving)
+			{
+				FPerihelionScreenLayer Layer = Plain;
+				Layer.*Channel = Numbers;
+
+				if (Channel == &FAsked::Outline)
+				{
+					// Where the surface is full its outline adds nothing.
+					Layer.Fill = FPerihelionNumbers::Hard(0.2);
+				}
+
+				if (Channel == &FAsked::RevealAngle)
+				{
+					// Half is hidden, so the angle shows.
+					Layer.Reveal = FPerihelionNumbers::Hard(0.5);
+				}
+
+				TestEchoes(What, Layer);
+			}
+
+			FPerihelionScreenLayer Dimming = Plain;
+			FPerihelionScreenDrawingElement& Box = Dimming.Elements.AddDefaulted_GetRef();
+			Box.Id = TEXT("box");
+			Box.Level = Between(0.0, 1.0);
+			TestEchoes(TEXT("an element's Level"), Dimming);
+			FPerihelionScreenLayer Drawing = Plain;
+			FPerihelionScreenDrawingElement& Line = Drawing.Elements.AddDefaulted_GetRef();
+			Line.Id = TEXT("line");
+			Line.Draw = Between(0.1, 0.9);
+			TestEchoes(TEXT("an element's Draw"), Drawing);
 		});
 
 		It(TEXT("runs with the show's beat only where something of it moves"), [this]() {

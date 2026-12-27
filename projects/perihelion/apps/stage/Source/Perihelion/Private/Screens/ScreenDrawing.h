@@ -19,19 +19,14 @@ namespace Perihelion
 		TSharedPtr<const FSvgDrawing> Drawing;
 
 		/**
-		 * How it shows.
+		 * How it shows: now, then at each picture before that its echo lays over it, where it has changed.
 		 */
-		ScreenText::FStageDrawingLook Look{};
+		TArray<ScreenText::FStageDrawingLook> Looks;
 
 		/**
-		 * What the layer changes on each of its parts, empty where it changes none.
+		 * What the layer changes on each of its parts, look by look, empty where it changes none.
 		 */
 		TArray<ScreenText::FStageDrawingChange> Changes;
-
-		/**
-		 * Where the layer was at the pictures its echo lays over it, empty where it stood still.
-		 */
-		TArray<ScreenText::FStageDrawingEarlier> Earlier;
 	};
 
 	/**

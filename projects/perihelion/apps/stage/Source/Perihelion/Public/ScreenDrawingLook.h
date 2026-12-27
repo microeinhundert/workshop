@@ -178,14 +178,29 @@ namespace Perihelion
 		TArray<FScreenDrawingElement> Elements;
 
 		/**
-		 * Where the layer was at each picture that its `Echo` lays over it, the latest first. Left empty, an echo
-		 * repeats only what runs along the lines.
+		 * Whether two are the same, field for field.
 		 */
-		TArray<FScreenLayerPlace> Earlier;
+		bool operator==(const FScreenDrawingLook& Other) const = default;
+	};
+
+	/**
+	 * A layer's drawing as it was at a moment.
+	 */
+	struct FScreenDrawingMoment
+	{
+		/**
+		 * Where the layer was.
+		 */
+		FScreenLayerPlace Place;
+
+		/**
+		 * How it showed its drawing.
+		 */
+		FScreenDrawingLook Look;
 
 		/**
 		 * Whether two are the same, field for field.
 		 */
-		bool operator==(const FScreenDrawingLook& Other) const = default;
+		bool operator==(const FScreenDrawingMoment& Other) const = default;
 	};
 }

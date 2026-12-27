@@ -290,20 +290,28 @@ namespace
 	};
 
 	/**
-	 * What the drawing named Logo takes a desk while a light runs along its lines on every panel, in as many layers as
-	 * a stack may have of it: as the file has it, or with an outline and a glow. None where the panels do not show it.
+	 * A layer that shows the drawing named Logo with a light running along its lines: one that stands still would be
+	 * worked out once and never again.
 	 */
-	TOptional<FTimes> TimesOfLogo(const Perihelion::FScreenDrawings::FShared& Logo, const EPerihelionScreenFrame Frame, const bool bIsLit)
+	static FPerihelionScreenLayer RunningLogo()
 	{
-		using namespace Perihelion;
-
 		FPerihelionScreenLayer Layer;
 		Layer.Generator = EPerihelionScreenGenerator::Drawing;
 		Layer.Drawing = TEXT("Logo");
-		// One that stands still would be worked out once and never again.
 		Layer.Trace.Values = {0.5};
-		Layer.Outline.Values = {bIsLit ? 1.0 : 0.0};
-		Layer.Glow.Values = {bIsLit ? 1.0 : 0.0};
+		Layer.Glow.Values = {0.0};
+
+		return Layer;
+	}
+
+	/**
+	 * What the drawing named Logo takes a desk while a layer shows it on every panel, in as many copies as a stack may
+	 * have of it. None where the panels do not show it.
+	 */
+	TOptional<FTimes> TimesOfLogo(const Perihelion::FScreenDrawings::FShared& Logo, const EPerihelionScreenFrame Frame, FPerihelionScreenLayer Layer)
+	{
+		using namespace Perihelion;
+
 		FPerihelionScreenUse Use;
 		Use.Frame = Frame;
 		FDesk Desk;
@@ -1210,7 +1218,10 @@ void FDeskSpec::DefineScreens()
 			{
 				for (const bool bIsLit : {false, true})
 				{
-					const TOptional<FTimes> Times = TimesOfLogo(Logo, Frame, bIsLit);
+					FPerihelionScreenLayer Layer = RunningLogo();
+					Layer.Outline.Values = {bIsLit ? 1.0 : 0.0};
+					Layer.Glow.Values = {bIsLit ? 1.0 : 0.0};
+					const TOptional<FTimes> Times = TimesOfLogo(Logo, Frame, Layer);
 					const FString Way = FString::Printf(TEXT("%s, %s"), Frame == EPerihelionScreenFrame::Canvas ? TEXT("One picture for all") : TEXT("Panel by panel"), bIsLit ? TEXT("outlined and glowing") : TEXT("as the file has it"));
 
 					if (TestTrue(Way + TEXT(" is shown"), Times.IsSet()))
@@ -1219,6 +1230,47 @@ void FDeskSpec::DefineScreens()
 						TestTrue(FString::Printf(TEXT("%s: %.3f ms a step"), *Way, Times->Step), Times->Step < 3.0);
 					}
 				}
+			}
+		});
+
+		It(TEXT("costs the game thread little under the longest echoes of a drawing whose every element moves"), [this]() {
+			FString Groups;
+			FPerihelionScreenLayer Layer = RunningLogo();
+			FPerihelionNumbers Moving;
+			Moving.Phaser.Beats = 2.0;
+			Moving.Phaser.Steps.SetNum(2);
+			Moving.Phaser.Steps[0].Value = 1.0;
+			Moving.Phaser.Steps[1].Value = 0.0;
+			constexpr int32 PartsEach = SvgLimits::Shapes / ScreenLimits::MostElements;
+
+			for (int32 Element = 0; Element < ScreenLimits::MostElements; ++Element)
+			{
+				Groups += FString::Printf(TEXT("<g id='e%d'>"), Element);
+
+				for (int32 Part = 0; Part < PartsEach; ++Part)
+				{
+					Groups += FString::Printf(TEXT("<path fill='none' stroke='#fff' stroke-width='.2' d='M%d %dh.6'/>"), Element, Part);
+				}
+
+				Groups += TEXT("</g>");
+				FPerihelionScreenDrawingElement& Asked = Layer.Elements.AddDefaulted_GetRef();
+				Asked.Id = FString::Printf(TEXT("e%d"), Element);
+				Asked.Level = Moving;
+				Asked.Draw = Moving;
+			}
+
+			const auto Picture = SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox='0 -.5 32 8'>%s</svg>"), *Groups));
+			const FScreenDrawings::FShared Logo = MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue());
+			TestEqual(TEXT("Its parts"), Logo->Parts.Num(), SvgLimits::Shapes);
+			FPerihelionScreenEffect& Echo = Layer.Effects.AddDefaulted_GetRef();
+			Echo.Kind = EPerihelionScreenEffectKind::Echo;
+			Echo.Count.Values = {8};
+			const TOptional<FTimes> Times = TimesOfLogo(Logo, EPerihelionScreenFrame::Panel, Layer);
+
+			if (TestTrue(TEXT("It is shown"), Times.IsSet()))
+			{
+				AddInfo(FString::Printf(TEXT("Echoes of moving elements: %.3f ms a step, %.0f ms to look ahead"), Times->Step, Times->LookAhead));
+				TestTrue(FString::Printf(TEXT("%.3f ms a step"), Times->Step), Times->Step < 3.0);
 			}
 		});
 

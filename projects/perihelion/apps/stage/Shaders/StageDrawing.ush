@@ -57,19 +57,14 @@ StructuredBuffer<FStageDrawingGroup> StageDrawingGroups;
 StructuredBuffer<FStageDrawingFieldTexel> StageDrawingField;
 
 /**
- * How the layer shows it, in the first element.
+ * How the layer shows it: now, then at each picture before that an echo lays over it, where it has changed.
  */
 StructuredBuffer<FStageDrawingLook> StageDrawingLooks;
 
 /**
- * What the layer changes on each part, where it changes any.
+ * What the layer changes on each part, look by look, where it changes any.
  */
 StructuredBuffer<FStageDrawingChange> StageDrawingChanges;
-
-/**
- * Where the layer was at each picture an echo lays over it, where it has moved.
- */
-StructuredBuffer<FStageDrawingEarlier> StageDrawingEarliers;
 #endif
 
 /**
@@ -96,6 +91,11 @@ struct FStageDrawingPoint
 	 * How many samples across and as many up it is looked at with at most.
 	 */
 	int MostSamples;
+
+	/**
+	 * Which of the layer's looks the drawing has there, 0 for the present one.
+	 */
+	int Look;
 };
 
 /**
@@ -749,13 +749,13 @@ float4 StageDrawingPaintAt(FStageScreenLayer Drawn, FStageDrawingPart Part, FSta
 }
 
 /**
- * What the layer changes on a part: nothing, where it changes none.
+ * What a look of the layer changes on a part: nothing, where it changes none.
  */
-FStageDrawingChange StageDrawingChangeOf(int Part)
+FStageDrawingChange StageDrawingChangeOf(FStageDrawingLook Look, int Part)
 {
-	if (StageDrawingLooks[0].HasChanges == 1)
+	if (Look.FirstChange >= 0)
 	{
-		return StageDrawingChanges[Part];
+		return StageDrawingChanges[Look.FirstChange + Part];
 	}
 
 	FStageDrawingChange Change;
@@ -772,10 +772,9 @@ FStageDrawingChange StageDrawingChangeOf(int Part)
 /**
  * How far a part's lines are lit at a point of the layer's cycle.
  */
-FStageDrawingRun StageDrawingRunOf(FStageDrawingChange Change, float Cycle)
+FStageDrawingRun StageDrawingRunOf(FStageDrawingLook Look, FStageDrawingChange Change, float Cycle)
 {
 	FStageDrawingRun Run;
-	const FStageDrawingLook Look = StageDrawingLooks[0];
 	const bool bIsOwn = Change.Draw >= 0.0;
 	Run.Drawn = bIsOwn ? Change.Draw : Look.Draw;
 	Run.Head = Cycle;
@@ -874,7 +873,7 @@ float StageDrawingLineShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry
  */
 float StageDrawingSurfaceShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
 {
-	const FStageDrawingLook Look = StageDrawingLooks[0];
+	const FStageDrawingLook Look = StageDrawingLooks[Texel.Point.Look];
 	const float Fill = Look.Fill * Within;
 	float Share = Fill > 0.0 ? Fill * StageDrawingFillAt(Texel, Entry, Part) : 0.0;
 
@@ -977,9 +976,8 @@ float StageDrawingNearLightAt(FStageDrawingSegment Segment, FStageDrawingRun Run
 /**
  * How strongly the lines and edges of a part close by a place light it.
  */
-float StageDrawingNearGlowOf(FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float2 Place)
+float StageDrawingNearGlowOf(FStageDrawingLook Look, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float2 Place)
 {
-	const FStageDrawingLook Look = StageDrawingLooks[0];
 	const float Reach = StageDrawings[0].Reach;
 	const bool bIsStroke = Part.Kind == StageDrawingStroke;
 	const float Wide = bIsStroke ? Part.HalfWidth / sqrt(max(abs(StageDrawingLeft(Part.PenAcross, Part.PenUp)), 1e-12)) : 0.0;
@@ -1076,9 +1074,8 @@ FStageDrawingGlow StageDrawingGlowAt(float2 Place)
  * A light with the wide one added of every part up to one in their order. The parts' light adds up as sound does, so a
  * dark part takes none from a bright one beside it.
  */
-FStageDrawingGlow StageDrawingWidened(FStageScreenLayer Drawn, FStageDrawingGlow Beneath, int Last, float Cycle)
+FStageDrawingGlow StageDrawingWidened(FStageScreenLayer Drawn, FStageDrawingLook Look, FStageDrawingGlow Beneath, int Last, float Cycle)
 {
-	const FStageDrawingLook Look = StageDrawingLooks[0];
 	FStageDrawingGlow Glow = Beneath;
 
 	for (int Corner = 0; Corner < 4; ++Corner)
@@ -1093,8 +1090,8 @@ FStageDrawingGlow StageDrawingWidened(FStageScreenLayer Drawn, FStageDrawingGlow
 			}
 
 			const FStageDrawingPart Part = StageDrawingParts[Lit.Part];
-			const FStageDrawingChange Change = StageDrawingChangeOf(Lit.Part);
-			const float Bloom = StageDrawingBloom(StageDrawingRunOf(Change, Cycle));
+			const FStageDrawingChange Change = StageDrawingChangeOf(Look, Lit.Part);
+			const float Bloom = StageDrawingBloom(StageDrawingRunOf(Look, Change, Cycle));
 			const float Shown = Part.Kind == StageDrawingStroke ? Bloom : max(Look.Fill, saturate(Look.Outline) * Bloom);
 			float4 Own;
 			Own.x = float(Lit.Colour & 255) / 255.0;
@@ -1153,6 +1150,7 @@ float3 StageDrawingGlowOf(FStageDrawingGlow Glow)
  */
 FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel Texel, float Cycle, bool bHasGlow)
 {
+	const FStageDrawingLook Look = StageDrawingLooks[Texel.Point.Look];
 	FStageDrawingGlow Glow = StageDrawingGlowAt(Texel.Point.Place);
 	const int CellIndex = StageDrawingCellOf(Texel.Point.Place);
 
@@ -1163,7 +1161,7 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 
 		if (bHasGlow)
 		{
-			Empty.Glow = StageDrawingGlowOf(StageDrawingWidened(Drawn, Glow, StageDrawingAllParts, Cycle));
+			Empty.Glow = StageDrawingGlowOf(StageDrawingWidened(Drawn, Look, Glow, StageDrawingAllParts, Cycle));
 		}
 
 		return Empty;
@@ -1220,7 +1218,7 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 
 		if (bHasGlow)
 		{
-			Glow = StageDrawingWidened(Drawn, Glow, bIsLast ? StageDrawingAllParts : Entry.Part, Cycle);
+			Glow = StageDrawingWidened(Drawn, Look, Glow, bIsLast ? StageDrawingAllParts : Entry.Part, Cycle);
 		}
 
 		if (bIsLast)
@@ -1228,10 +1226,10 @@ FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel T
 			break;
 		}
 
-		const FStageDrawingChange Change = StageDrawingChangeOf(Entry.Part);
-		const FStageDrawingRun Run = StageDrawingRunOf(Change, Cycle);
+		const FStageDrawingChange Change = StageDrawingChangeOf(Look, Entry.Part);
+		const FStageDrawingRun Run = StageDrawingRunOf(Look, Change, Cycle);
 		const float Share = Change.Level > 0.0 ? Change.Level * StageDrawingShareAt(Texel, Entry, Part, Run, Within) : 0.0;
-		const float Lights = bHasGlow && Change.Level > 0.0 ? StageDrawingNearGlowOf(Entry, Part, Run, Texel.Point.Place) : 0.0;
+		const float Lights = bHasGlow && Change.Level > 0.0 ? StageDrawingNearGlowOf(Look, Entry, Part, Run, Texel.Point.Place) : 0.0;
 
 		if (Share <= 0.0 && Lights <= 0.0)
 		{
@@ -1278,10 +1276,8 @@ float StageDrawingRevealAt(FStageDrawingLook Look, float HalfWidth, float2 Place
  * How much of a drawing is uncovered at a place, 0 to 1, behind an edge as soft as the layer's edges are. The edge runs
  * from fully before the view box to fully past it, and the glow round the box goes with the nearest place of it.
  */
-float StageDrawingUncovered(FStageScreenLayer Drawn, float2 Place)
+float StageDrawingUncovered(FStageScreenLayer Drawn, FStageDrawingLook Look, float2 Place)
 {
-	const FStageDrawingLook Look = StageDrawingLooks[0];
-
 	if (Look.Reveal >= 1.0)
 	{
 		return 1.0;
@@ -1300,7 +1296,7 @@ float StageDrawingUncovered(FStageScreenLayer Drawn, float2 Place)
  */
 FStageDrawingInk StageDrawingAt(FStageScreenLayer Drawn, FStageDrawingPoint Point, float Cycle)
 {
-	const float Uncovered = StageDrawingUncovered(Drawn, Point.Place);
+	const float Uncovered = StageDrawingUncovered(Drawn, StageDrawingLooks[Point.Look], Point.Place);
 
 	if (Uncovered <= 0.0)
 	{

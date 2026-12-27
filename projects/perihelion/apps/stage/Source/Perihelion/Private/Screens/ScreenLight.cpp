@@ -79,19 +79,14 @@ namespace Perihelion::ScreenText
 			TConstArrayView<FStageDrawingFieldTexel> StageDrawingField;
 
 			/**
-			 * How the layer shows it, in the first element.
+			 * How the layer shows it, now and at each picture before that an echo lays over it.
 			 */
 			TConstArrayView<FStageDrawingLook> StageDrawingLooks;
 
 			/**
-			 * What the layer changes on each part.
+			 * What the layer changes on each part, look by look.
 			 */
 			TConstArrayView<FStageDrawingChange> StageDrawingChanges;
-
-			/**
-			 * Where the layer was at each picture an echo lays over it.
-			 */
-			TConstArrayView<FStageDrawingEarlier> StageDrawingEarliers;
 
 #include "StageDrawing.ush"
 #include "StageDrawingGradient.ush"
@@ -122,9 +117,8 @@ namespace Perihelion::ScreenLight
 				.StageDrawingStops = Drawing.Stops,
 				.StageDrawingGroups = Drawing.Groups,
 				.StageDrawingField = Drawing.Field,
-				.StageDrawingLooks = MakeConstArrayView(&Layer.Look, 1),
-				.StageDrawingChanges = Layer.Changes,
-				.StageDrawingEarliers = Layer.Earlier};
+				.StageDrawingLooks = Layer.Looks,
+				.StageDrawingChanges = Layer.Changes};
 
 			return Text.StageDrawingBlended(Beneath, Point, Layer, Phase);
 		}
