@@ -22,11 +22,13 @@ name: 'Reusable: release-kit'
 # npm secret, and build and files read only. One concurrency group per Project x target x lane serialises the jobs that
 # write a lane (publish and deploy); plan and release-pr share one group per Project, and build and release one per
 # Project, so two runs never tag and draft at once. The files jobs are in no group: they write nothing outside their run,
-# and in a shared one all but one of them would wait, and GitHub would cancel all but the last one waiting.
+# and in a shared one they would build one after the other.
 #
-# GitHub keeps one pending job per concurrency group, and a newly queued job cancels the one waiting. A push run loses
-# nothing by it (the run that replaced it plans the same work from fresh state), but a manual run's deployment,
-# sign-off or rejection is planned by no other run: a manual run cancelled this way made nothing, and is run again.
+# Each group runs one job at a time and lets up to 100 wait (`queue: max`), first come, first served. By default GitHub
+# keeps only one waiting and cancels it when another comes, and what that job had to do no later run does for certain: a
+# version it had yet to stage, tag or record is unknown to a run of a newer one, and a manual run's deployment, sign-off
+# or rejection is planned by no other run. Jobs may still wait in another order than their runs began, so each settles
+# an older version after a newer one without moving the lane or the latest badge back.
 #
 # The jobs agree on what to do because each re-plans and each step probes before it writes:
 # - Plan, release and deploy see draft GitHub Releases (listing them needs `contents: write`), on which the versions
@@ -136,6 +138,7 @@ jobs:
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}
       cancel-in-progress: false
+      queue: max
     permissions:
       # The checkout, its tags and the GitHub Releases and Deployments the plan observes. Listing draft GitHub Releases
       # needs `contents: write`; the plan job writes nothing with it.
@@ -193,6 +196,7 @@ jobs:
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}
       cancel-in-progress: false
+      queue: max
     permissions:
       # Pushes changeset-release/<name> and opens or updates its pull request.
       contents: write
@@ -288,6 +292,7 @@ jobs:
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
       cancel-in-progress: false
+      queue: max
     permissions:
       # Builds from the checkout and observes the registry and GitHub; writes nothing. It sees no draft GitHub Release,
       # which only adds releases to its plan: it builds a spare artifact, never misses one.
@@ -396,6 +401,7 @@ jobs:
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
       cancel-in-progress: false
+      queue: max
     permissions:
       # Observes like build, seeing no draft GitHub Release, which only adds releases its probes find on the registry.
       contents: read
@@ -465,6 +471,7 @@ jobs:
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-release
       cancel-in-progress: false
+      queue: max
     permissions:
       # Tags each release, drafts its GitHub Release and attaches its files; reads the Deployments.
       contents: write
@@ -523,6 +530,7 @@ jobs:
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
       cancel-in-progress: false
+      queue: max
     permissions:
       # Publishes approved drafts and those whose release files are all attached, and deletes rejected ones; records the
       # lane Deployments; moves dist-tags with the OIDC token or npm secret, which the leg of a `files` target leaves
@@ -575,6 +583,7 @@ jobs:
     concurrency:
       group: release-kit-${{ github.repository }}-${{ inputs.config }}-${{ matrix.target }}-${{ matrix.lane }}
       cancel-in-progress: false
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deploy-pages.outputs.page_url }}

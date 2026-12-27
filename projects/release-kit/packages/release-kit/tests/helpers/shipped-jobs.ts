@@ -2,6 +2,7 @@ import { Array, Boolean, Effect, Function, Option, pipe, Predicate, Record, Sche
 import { Yaml } from 'effect/encoding';
 
 import { shippedWorkflow, shippedWorkflowFile } from '#src/shared/api/shipped-workflow.ts';
+import type { JobGroup } from '#tests/helpers/concurrency-groups.ts';
 
 /**
  * A step of a job, as far as a scenario reads it: the action it uses with its inputs, and the condition that runs it.
@@ -20,6 +21,7 @@ const ShippedStepSchema = Schema.Struct({
 const ShippedJobSchema = Schema.Struct({
   concurrency: Schema.Struct({
     group: Schema.String,
+    queue: Schema.optionalKey(Schema.Literals(['max', 'single'])),
   }).pipe(Schema.optionalKey),
   if: Schema.optionalKey(Schema.String),
   needs: Schema.Union([Schema.String, Schema.Array(Schema.String)]).pipe(Schema.optionalKey),
@@ -290,16 +292,21 @@ export const filledIn = Effect.fn('filledIn')(function* (what: string, written: 
 });
 
 /**
- * The concurrency group a job runs in, none for a job that names none: its `concurrency.group`, {@link filledIn}.
+ * The concurrency group a job runs in, none for a job that names none: its `concurrency.group`, {@link filledIn}, and
+ * whether every job waits there, which GitHub Actions does only where the job says `queue: max`.
  */
 export const groupOf = Effect.fn('groupOf')(function* (job: ShippedJob, values: GroupValues) {
-  const group = job.concurrency?.group;
-
-  if (Predicate.isUndefined(group)) {
-    return Option.none<string>();
+  if (Predicate.isUndefined(job.concurrency)) {
+    return Option.none<JobGroup>();
   }
 
-  const named = yield* filledIn('concurrency group', group, values);
+  const { group, queue = 'single' } = job.concurrency;
+  const name = yield* filledIn('concurrency group', group, values);
+
+  const named: JobGroup = {
+    name,
+    queue,
+  };
 
   return Option.some(named);
 });
