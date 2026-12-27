@@ -17,11 +17,18 @@ namespace Perihelion
 		return nullptr;
 	}
 
+	const FString* FSvgNode::Id() const
+	{
+		const FString* const Given = Find(TEXT("id"));
+
+		return Given && !Given->IsEmpty() ? Given : nullptr;
+	}
+
 	FSvgRefusal FSvgNode::Refused(FString Reason) const
 	{
-		const FString* const Id = Find(TEXT("id"));
+		const FString* const Own = Id();
 
-		return {.Element = Name, .Id = Id ? *Id : FString(), .Line = Line, .Reason = MoveTemp(Reason)};
+		return {.Element = Name, .Id = Own ? *Own : FString(), .Line = Line, .Reason = MoveTemp(Reason)};
 	}
 }
 

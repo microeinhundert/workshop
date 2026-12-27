@@ -58,6 +58,11 @@ namespace Perihelion
 		const FString* Find(const TCHAR* Attribute) const;
 
 		/**
+		 * Its `id`, null where it has none or an empty one, which names nothing.
+		 */
+		const FString* Id() const;
+
+		/**
 		 * A refusal that names it.
 		 */
 		FSvgRefusal Refused(FString Reason) const;

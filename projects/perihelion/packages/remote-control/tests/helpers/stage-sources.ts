@@ -90,6 +90,11 @@ export const STATE_PUSH_FILE = 'Private/Stage/StatePush.cpp';
 export const statePushSource = readModule(STATE_PUSH_FILE);
 
 /**
+ * The text of the list of ids of a drawing's elements by which the stage's own Spec tells which the state names.
+ */
+export const elementIdsSource = readModule('Private', 'Tests', 'ElementIds.json');
+
+/**
  * The text of the header of the Desk's channels.
  */
 export const channelSource = readModule('Public', CHANNEL_HEADER);

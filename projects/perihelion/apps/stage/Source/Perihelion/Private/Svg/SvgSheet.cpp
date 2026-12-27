@@ -235,7 +235,7 @@ namespace Perihelion::SvgSheet
 
 		if (Rule.Rank == 3)
 		{
-			const FString* const Id = Node.Find(TEXT("id"));
+			const FString* const Id = Node.Id();
 
 			return Id && Rule.Name.Equals(*Id);
 		}

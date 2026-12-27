@@ -1,0 +1,15 @@
+[
+  { "Id": "wave", "IsNamed": true },
+  { "Id": "Wave 2", "IsNamed": true },
+  { "Id": " ", "IsNamed": true },
+  { "Id": "a\tb\nc", "IsNamed": true },
+  { "Id": "Größe-ß", "IsNamed": true },
+  { "Id": "a & b < \"c\" > 'd'", "IsNamed": true },
+  { "Id": "\u00a0", "IsNamed": true },
+  { "Id": "🎤", "IsNamed": true },
+  { "Id": "🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤", "IsNamed": true },
+  { "Id": "🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤🎤", "IsNamed": false },
+  { "Id": "", "IsNamed": false },
+  { "Id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii", "IsNamed": true },
+  { "Id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii", "IsNamed": false }
+]

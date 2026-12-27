@@ -586,11 +586,11 @@ namespace Perihelion::SvgReader
 			{
 				for (int32 Index = 0; Index < Nodes.Num(); ++Index)
 				{
-					const FString* const Id = States[Index].Kind == EKind::Note ? nullptr : Nodes[Index].Find(TEXT("id"));
+					const FString* const Id = States[Index].Kind == EKind::Note ? nullptr : Nodes[Index].Id();
 
 					for (int32 Other = 0; Id && Other < Index; ++Other)
 					{
-						const FString* const Theirs = States[Other].Kind == EKind::Note ? nullptr : Nodes[Other].Find(TEXT("id"));
+						const FString* const Theirs = States[Other].Kind == EKind::Note ? nullptr : Nodes[Other].Id();
 
 						if (Theirs && Theirs->Equals(*Id))
 						{
@@ -775,7 +775,7 @@ namespace Perihelion::SvgReader
 				}
 
 				const bool bIsSeen = State.bIsPainted && (State.Kind == EKind::Root || State.Kind == EKind::Group || State.Kind == EKind::Shape);
-				const FString* const Id = Node.Find(TEXT("id"));
+				const FString* const Id = Node.Id();
 
 				if (Id && bIsSeen)
 				{
@@ -1110,7 +1110,7 @@ namespace Perihelion::SvgReader
 			{
 				for (int32 Index = 0; Index < Nodes.Num(); ++Index)
 				{
-					const FString* const Id = States[Index].Kind == EKind::Gradient ? Nodes[Index].Find(TEXT("id")) : nullptr;
+					const FString* const Id = States[Index].Kind == EKind::Gradient ? Nodes[Index].Id() : nullptr;
 
 					if (Id && Name.Equals(*Id))
 					{

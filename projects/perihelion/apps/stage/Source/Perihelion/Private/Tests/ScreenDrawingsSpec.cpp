@@ -1,6 +1,13 @@
 #include "Misc/AutomationTest.h"
 
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonSerializer.h"
+
 #include "Stage/ScreenDrawings.h"
+#include "Svg/SvgBuild.h"
+#include "Svg/SvgReader.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -18,6 +25,40 @@ static Perihelion::FScreenDrawings::FShared Of(const TCHAR* const Id)
 	Drawing.Names.Add({.Id = Id});
 
 	return MakeShared<const Perihelion::FSvgDrawing>(MoveTemp(Drawing));
+}
+
+/**
+ * A text as an attribute of an SVG holds it.
+ */
+static FString Quoted(const FString& Text)
+{
+	FString Written = Text.Replace(TEXT("&"), TEXT("&amp;"));
+	Written.ReplaceInline(TEXT("<"), TEXT("&lt;"));
+	Written.ReplaceInline(TEXT("\""), TEXT("&quot;"));
+
+	return Written;
+}
+
+/**
+ * The names the state gives for a drawing of two shapes, one with an `id` and one with an empty one.
+ */
+TArray<FString> NamesWith(const FString& Id)
+{
+	using namespace Perihelion;
+
+	const auto Picture = SvgReader::PictureOf(FString::Printf(TEXT("<svg viewBox=\"0 0 9 9\" id=\"\"><path id=\"%s\" d=\"M1 1h3v3z\"/><path id=\"\" d=\"M5 5h3v3z\"/></svg>"), *Quoted(Id)));
+
+	if (Picture.HasError())
+	{
+		AddError(FString::Printf(TEXT("\"%s\": %s"), *Id, *Picture.GetError().Message()));
+
+		return {};
+	}
+
+	FScreenDrawings Drawings;
+	Drawings.Store({TEXT("Logo"), MakeShared<const FSvgDrawing>(SvgBuild::DrawingOf(Picture.GetValue()).StealValue())});
+
+	return Drawings.States()[0].Elements;
 }
 
 END_DEFINE_SPEC(FScreenDrawingsSpec)
@@ -79,6 +120,30 @@ void FScreenDrawingsSpec::Define()
 		TestTrue(TEXT("stored"), Drawings.IsStored(TEXT("Logo")));
 		TestEqual(TEXT("once"), Drawings.Num(), 1);
 		TestFalse(TEXT("nothing is kept beside it"), Drawings.Keeps());
+	});
+
+	It(TEXT("names every element by an id that a client can send back, and leaves out any other"), [this]() {
+		// The client's own test holds what it takes to the same list.
+		const FString Path = FPaths::Combine(FPaths::ProjectDir(), TEXT("Source/Perihelion/Private/Tests/ElementIds.json"));
+		FString Text;
+		TArray<TSharedPtr<FJsonValue>> Rows;
+
+		if (!TestTrue(TEXT("the list is there"), FFileHelper::LoadFileToString(Text, *Path) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Rows)))
+		{
+			return;
+		}
+
+		TestTrue(TEXT("the list has rows"), Rows.Num() > 5);
+
+		for (const TSharedPtr<FJsonValue>& Row : Rows)
+		{
+			const FString Id = Row->AsObject()->GetStringField(TEXT("Id"));
+			const TArray<FString> Expected = Row->AsObject()->GetBoolField(TEXT("IsNamed")) ? TArray<FString>{Id} : TArray<FString>();
+			const TArray<FString> Named = NamesWith(Id);
+			// Compared character by character: an array compares its strings without regard to case.
+			const bool bIsAsExpected = Named.Num() == Expected.Num() && (Named.IsEmpty() || Named[0].Equals(Expected[0], ESearchCase::CaseSensitive));
+			TestTrue(FString::Printf(TEXT("the names with the id \"%s\" are \"%s\""), *Id, *FString::Join(Named, TEXT("\", \""))), bIsAsExpected);
+		}
 	});
 }
 
