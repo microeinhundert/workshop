@@ -2,9 +2,10 @@ import { Clock, Context, type Duration, Effect, FiberSet, Function, Layer, Mutab
 
 import type { DynamicSamplingContext } from '#src/shared/lib/dynamic-sampling-context.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
+import { clientAttributesOf } from '#src/shared/lib/own-words.ts';
 import { breadcrumbsIn, CurrentIsolationBreadcrumbs, makeBreadcrumbBuffer, recordBreadcrumb, type SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
 import { guardCallbacks, logCallbackThrew } from '#src/shared/lib/sentry-callbacks.ts';
-import { captureLog, clientAttributesOf, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
+import { captureLog, flushLogs, flushLogsPeriodically } from '#src/shared/lib/sentry-client-logs.ts';
 import { annotationTagsOf, type AnyFiber, type ClientState, LONG_ID_DIGITS, newEventId, nowSeconds, sentAt, spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { parseSentryDsn, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
 import { SentryEnvelopeItem } from '#src/shared/lib/sentry-envelope.ts';
@@ -124,6 +125,7 @@ const captureEvent = (state: ClientState) => {
         release: state.options.release,
         sdk: state.options.sdk,
         serverName: state.options.serverName,
+        tags: state.options.tags,
         timestamp: nowSeconds(state),
       },
       {
@@ -171,6 +173,7 @@ const sendTransaction = (state: ClientState, root: TransactionSpan) => {
       release: state.options.release,
       sdk: state.options.sdk,
       serverName: state.options.serverName,
+      tags: state.options.tags,
     }),
   );
 

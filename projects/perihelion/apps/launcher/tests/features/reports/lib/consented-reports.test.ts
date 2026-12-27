@@ -22,6 +22,7 @@ const reportedIn = Effect.fnUntraced(function* <Value, Failure>(folder: string, 
     sentryReportServiceLayer({
       address,
       environment: 'production',
+      names: thisMachine,
       version: '0.1.0',
     }),
   );

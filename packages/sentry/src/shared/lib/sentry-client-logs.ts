@@ -5,7 +5,6 @@ import { annotationsOf, type AnyFiber, type ClientState, nowSeconds, sentAt, spa
 import { SentryEnvelopeItem } from '#src/shared/lib/sentry-envelope.ts';
 import { SentrySpanIdSchema, SentryTraceIdSchema } from '#src/shared/lib/sentry-ids.ts';
 import { logAttribute, type SentryLog, type SentryLogLevel, SEVERITY_NUMBERS } from '#src/shared/lib/sentry-log.ts';
-import type { ResolvedSentryOptions } from '#src/shared/lib/sentry-options.ts';
 
 /**
  * The most logs a batch holds; one more sends the batch at once.
@@ -98,18 +97,6 @@ export const captureLog = (state: ClientState) => {
     if (MutableRef.get(state.logs).length >= MAX_LOG_BATCH) {
       flushLogs(state);
     }
-  };
-};
-
-/**
- * The attributes every log of a client carries.
- */
-export const clientAttributesOf = (options: ResolvedSentryOptions) => {
-  return {
-    ...optionalField('sentry.environment', options.environment),
-    ...optionalField('sentry.release', options.release),
-    'sentry.sdk.name': options.sdk.name,
-    'sentry.sdk.version': options.sdk.version,
   };
 };
 

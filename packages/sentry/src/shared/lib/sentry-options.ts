@@ -1,5 +1,6 @@
 import { type Cause, Duration, Function, type LogLevel, Option, pipe, Predicate, type Redacted } from 'effect';
 
+import type { OwnWords } from '#src/shared/lib/own-words.ts';
 import type { SentryBreadcrumb, SentryEvent } from '#src/shared/lib/sentry-event.ts';
 import type { SentryLog } from '#src/shared/lib/sentry-log.ts';
 import type { SentryScrub } from '#src/shared/lib/sentry-scrub.ts';
@@ -42,6 +43,7 @@ export interface SentryOptions {
   readonly sdk?: SentrySdk;
   readonly serverName?: string;
   readonly shutdownTimeout?: Duration.Duration;
+  readonly tags?: OwnWords;
   readonly tracePropagationTargets?: readonly (RegExp | string)[];
   readonly tracesSampler?: (context: SentrySamplingContext) => number;
   readonly tracesSampleRate?: number;
@@ -64,6 +66,7 @@ export interface ResolvedSentryOptions {
   readonly sdk: SentrySdk;
   readonly serverName: Option.Option<string>;
   readonly shutdownTimeout: Duration.Duration;
+  readonly tags: OwnWords;
   readonly tracePropagationTargets: Option.Option<readonly (RegExp | string)[]>;
   readonly tracesSampler: (context: SentrySamplingContext) => number;
 }
@@ -108,6 +111,7 @@ export const resolveSentryOptions = (options: SentryOptions): ResolvedSentryOpti
     sdk: options.sdk ?? SENTRY_SDK,
     serverName: Option.fromUndefinedOr(options.serverName),
     shutdownTimeout: options.shutdownTimeout ?? DEFAULT_SHUTDOWN_TIMEOUT,
+    tags: pipe(Option.fromUndefinedOr(options.tags), Option.getOrElse(Function.constant<OwnWords>({}))),
     tracePropagationTargets: Option.fromUndefinedOr(options.tracePropagationTargets),
     tracesSampler: tracesSamplerOf(options),
   };

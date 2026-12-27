@@ -4,6 +4,7 @@ import { Effect, Function } from 'effect';
 import { dataCategoryOf, encodeEnvelope, SentryEnvelopeItem } from '#src/shared/lib/sentry-envelope.ts';
 import type { SentryEvent } from '#src/shared/lib/sentry-event.ts';
 import { SentryEventIdSchema, SentrySpanIdSchema, SentryTraceIdSchema } from '#src/shared/lib/sentry-ids.ts';
+import type { SentryScrubber } from '#src/shared/lib/sentry-scrub.ts';
 import { SENTRY_SDK } from '#src/shared/lib/sentry-sdk.ts';
 import { linesOf } from '#tests/helpers/envelope-lines.ts';
 
@@ -103,6 +104,14 @@ const LOGS_ITEM = SentryEnvelopeItem.Logs({
   ],
 });
 
+/**
+ * What replaces nothing.
+ */
+const KEEPING: SentryScrubber = {
+  ownWords: {},
+  scrub: Function.identity,
+};
+
 describe('Sentry envelope', () => {
   it.effect('writes the header, then a header and a payload line per item, in the key names Sentry reads', () => {
     return Effect.gen(function* () {
@@ -116,7 +125,7 @@ describe('Sentry envelope', () => {
           },
           items: [EVENT_ITEM, LOGS_ITEM],
         },
-        Function.identity,
+        KEEPING,
       );
 
       const lines = yield* linesOf(envelope);
@@ -235,7 +244,7 @@ describe('Sentry envelope', () => {
             }),
           ],
         },
-        Function.identity,
+        KEEPING,
       );
 
       const lines = yield* linesOf(envelope);

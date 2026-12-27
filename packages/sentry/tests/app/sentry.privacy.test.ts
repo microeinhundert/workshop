@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, String } from 'effect';
+import { Effect, Option, String } from 'effect';
 
 import { addBreadcrumb, captureEvent, captureException, captureMessage, type SentryOptions, withContext, withExtra, withTags } from '#src/app/sentry.ts';
 import { withInternalLogs } from '#tests/helpers/recorded-logs.ts';
@@ -10,8 +10,6 @@ import { countOf, runWithSentry, sentText } from '#tests/helpers/recording-sentr
  */
 const SCRUBBED: Omit<SentryOptions, 'dsn'> = {
   enableLogs: true,
-  environment: 'secret-stage',
-  release: 'secret@1',
   scrub: String.replaceAll('secret', '[gone]'),
   serverName: 'secret-host',
   tracesSampleRate: 1,
@@ -74,6 +72,28 @@ const reportSecrets = Effect.gen(function* () {
   );
 });
 
+/**
+ * What a program says of itself, in words that are the names of an account too.
+ */
+const SELF: Omit<SentryOptions, 'dsn'> = {
+  enableLogs: true,
+  environment: 'app-stage',
+  release: 'shop-app@1',
+  scrub: String.replaceAll(/app|sentry|shop/gu, '[gone]'),
+  tags: {
+    app: 'shop',
+  },
+  tracesSampleRate: 1,
+};
+
+/**
+ * An error in a trace, and a log.
+ */
+const reportOnce = Effect.gen(function* () {
+  yield* captureMessage('shop closed').pipe(Effect.withSpan('checkout'));
+  yield* Effect.logInfo('cart_opened');
+});
+
 describe('what leaves the program', () => {
   it.effect('holds no text that scrub replaces, in events, breadcrumbs, logs, transactions and headers', () => {
     return Effect.gen(function* () {
@@ -108,6 +128,57 @@ describe('what leaves the program', () => {
 
       assert.isTrue(sentText(sent, '"level":"info"'));
       assert.isTrue(sentText(sent, 'an [gone] for all'));
+    });
+  });
+
+  it.effect('keeps what the program says of itself, though scrub would replace it', () => {
+    return Effect.gen(function* () {
+      const { sent } = yield* runWithSentry(reportOnce, SELF);
+
+      assert.strictEqual(countOf(sent, '"tags":{"app":"shop"}'), 2);
+      assert.isTrue(sentText(sent, '"app":{"type":"string","value":"shop"}'));
+      assert.isTrue(sentText(sent, '"sentry.environment":{"type":"string","value":"app-stage"}'));
+      assert.isTrue(sentText(sent, '"sentry.release":{"type":"string","value":"shop-app@1"}'));
+      // The event, the transaction, and the trace in the header of each.
+      assert.strictEqual(countOf(sent, '"environment":"app-stage"'), 4);
+      assert.strictEqual(countOf(sent, '"release":"shop-app@1"'), 4);
+      assert.isTrue(sentText(sent, '"formatted":"[gone] closed"'));
+    });
+  });
+
+  it.effect('keeps a tag of the program that is called like another word it says of itself', () => {
+    return Effect.gen(function* () {
+      const { sent } = yield* runWithSentry(reportOnce, {
+        ...SELF,
+        tags: {
+          environment: 'shop',
+        },
+      });
+
+      assert.strictEqual(countOf(sent, '"tags":{"environment":"shop"}'), 2);
+      assert.isTrue(sentText(sent, '"environment":{"type":"string","value":"shop"}'));
+      assert.strictEqual(countOf(sent, '"environment":"app-stage"'), 4);
+    });
+  });
+
+  it.effect('scrubs what else stands where the program speaks of itself', () => {
+    return Effect.gen(function* () {
+      const { sent } = yield* runWithSentry(reportOnce, {
+        ...SELF,
+        beforeSend: (event) => {
+          return Option.some({
+            ...event,
+            release: 'app of somebody',
+            tags: {
+              app: 'app of somebody',
+            },
+          });
+        },
+      });
+
+      assert.isFalse(sentText(sent, 'app of somebody'));
+      assert.isTrue(sentText(sent, '"release":"[gone] of somebody"'));
+      assert.isTrue(sentText(sent, '"[gone]":"[gone] of somebody"'));
     });
   });
 

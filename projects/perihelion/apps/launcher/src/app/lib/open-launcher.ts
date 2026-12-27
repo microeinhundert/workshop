@@ -10,6 +10,7 @@ import { WINDOW_OPTIONS } from '#src/app/lib/launcher-window.ts';
 import { sentryAddressOfLauncher } from '#src/app/lib/sentry-address-setting.ts';
 import { stageSourceOfLauncher } from '#src/app/lib/stage-source-setting.ts';
 import type { StageSource } from '#src/features/install/model/stage-source.ts';
+import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import type { Reports } from '#src/features/reports/model/reports.ts';
@@ -107,6 +108,7 @@ const launcherProgram = Effect.fn('launcherProgram')(function* ({ folder, servic
       sentryReportServiceLayer({
         address,
         environment: app.isPackaged ? 'production' : 'development',
+        names: thisMachine,
         version: manifest.version,
       }),
     ).pipe(Layer.provide(NodeHttpClient.layerUndici)),

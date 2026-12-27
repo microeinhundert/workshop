@@ -1,6 +1,7 @@
 import { Array, Match, MutableRef, Option, pipe } from 'effect';
 
-import { optionalField } from '#src/shared/lib/optional-field.ts';
+import { nonEmptyField, optionalField } from '#src/shared/lib/optional-field.ts';
+import type { OwnWords } from '#src/shared/lib/own-words.ts';
 import type { SentryEvent, SentrySpan } from '#src/shared/lib/sentry-event.ts';
 import type { SentryEventId } from '#src/shared/lib/sentry-ids.ts';
 import { eventSdkOf, type SentrySdk } from '#src/shared/lib/sentry-sdk.ts';
@@ -16,6 +17,7 @@ interface TransactionEventBase {
   readonly release: Option.Option<string>;
   readonly sdk: SentrySdk;
   readonly serverName: Option.Option<string>;
+  readonly tags: OwnWords;
 }
 
 /**
@@ -68,6 +70,7 @@ export const transactionEventOf = (root: TransactionSpan, base: TransactionEvent
     ...optionalField('environment', base.environment),
     ...optionalField('release', base.release),
     ...optionalField('serverName', base.serverName),
+    ...nonEmptyField('tags', base.tags),
     contexts: {
       trace: {
         ...traceContextOf(root),

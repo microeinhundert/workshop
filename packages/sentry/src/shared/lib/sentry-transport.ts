@@ -2,12 +2,13 @@ import { thrownError } from '@microeinhundert/effect-kit';
 import { Array, Clock, DateTime, Duration, Effect, type Fiber, FiberSet, Function, MutableRef, Option, Redacted } from 'effect';
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
+import { ownWordsOf } from '#src/shared/lib/own-words.ts';
 import { isRateLimited, NO_RATE_LIMITS, type RateLimits, updateRateLimits } from '#src/shared/lib/rate-limits.ts';
 import { sentryAuthHeader, type SentryDsn } from '#src/shared/lib/sentry-dsn.ts';
 import { dataCategoryOf, encodeEnvelope, SENTRY_ENVELOPE_CONTENT_TYPE, type SentryEnvelope } from '#src/shared/lib/sentry-envelope.ts';
 import { markInternal } from '#src/shared/lib/sentry-internal.ts';
 import type { ResolvedSentryOptions } from '#src/shared/lib/sentry-options.ts';
-import type { SentryScrub } from '#src/shared/lib/sentry-scrub.ts';
+import type { SentryScrubber } from '#src/shared/lib/sentry-scrub.ts';
 
 /**
  * The most envelopes in flight at once; a send beyond them is dropped, as the official SDK's buffer drops it.
@@ -39,7 +40,7 @@ interface TransportState {
   readonly pending: MutableRef.MutableRef<number>;
   readonly rateLimits: MutableRef.MutableRef<RateLimits>;
   readonly run: (effect: Effect.Effect<void>) => Fiber.Fiber<void>;
-  readonly scrub: SentryScrub;
+  readonly scrubber: SentryScrubber;
 }
 
 /**
@@ -109,7 +110,7 @@ const sendInBackground = Effect.fnUntraced(
         ...envelope,
         items,
       },
-      state.scrub,
+      state.scrubber,
     );
 
     const response = yield* state.httpClient.execute(requestOf(state, body));
@@ -180,7 +181,7 @@ const sendEnvelope = (state: TransportState, envelope: SentryEnvelope) => {
  * and nothing is sent after it. A send never fails its caller: a failed or refused one is logged as
  * `sentry_envelope_dropped`, with its reason and never the envelope.
  */
-export const makeSentryTransport = Effect.fnUntraced(function* (dsn: SentryDsn, options: Pick<ResolvedSentryOptions, 'scrub' | 'sdk'>) {
+export const makeSentryTransport = Effect.fnUntraced(function* (dsn: SentryDsn, options: ResolvedSentryOptions) {
   const fibers = yield* FiberSet.make<void>();
 
   const state: TransportState = {
@@ -191,7 +192,10 @@ export const makeSentryTransport = Effect.fnUntraced(function* (dsn: SentryDsn, 
     pending: MutableRef.make(0),
     rateLimits: MutableRef.make(NO_RATE_LIMITS),
     run: yield* FiberSet.runtime(fibers)(),
-    scrub: options.scrub,
+    scrubber: {
+      ownWords: ownWordsOf(options),
+      scrub: options.scrub,
+    },
   };
 
   const transport: SentryTransport = {

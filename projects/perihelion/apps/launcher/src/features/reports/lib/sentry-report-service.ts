@@ -1,10 +1,10 @@
-import { captureCause, captureEvent, layerSwitch, type SentryEvent, type SentryLog, type SentryOptions, SentrySwitch, stackFramesOf, traceHeaders } from '@microeinhundert/sentry';
-import { Effect, Function, Layer, Option, Redacted, Struct } from 'effect';
+import { captureCause, captureEvent, layerSwitch, type SentryOptions, SentrySwitch, stackFramesOf, traceHeaders } from '@microeinhundert/sentry';
+import { Effect, Function, Layer, Option, Redacted } from 'effect';
 import type { HttpClient } from 'effect/http';
 
-import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { textCleaner } from '#src/features/reports/lib/clean-text.ts';
 import type { PageFault } from '#src/features/reports/model/page-fault.ts';
+import type { PrivateNames } from '#src/features/reports/model/private-names.ts';
 import { type EnvironmentVariables, ReportService } from '#src/features/reports/model/report-service.ts';
 
 /**
@@ -14,35 +14,11 @@ import { type EnvironmentVariables, ReportService } from '#src/features/reports/
 const TRACED_SHARE = 1;
 
 /**
- * What a report says of the program it comes from, since the Stage reports to the same project in Sentry, as `stage`.
+ * What every report says of the program it comes from, since the Stage reports to the same project in Sentry, as
+ * `stage`.
  */
-const APP = 'launcher';
-
-/**
- * An error or a trace that says it is the Launcher's.
- */
-const ofLauncher = (event: SentryEvent) => {
-  return Option.some<SentryEvent>({
-    ...event,
-    tags: Struct.assign(event.tags ?? {}, {
-      app: APP,
-    }),
-  });
-};
-
-/**
- * A log that says it is the Launcher's: a log has attributes and no tags.
- */
-const logOfLauncher = (log: SentryLog) => {
-  return Option.some<SentryLog>({
-    ...log,
-    attributes: Struct.assign(log.attributes, {
-      app: {
-        type: 'string',
-        value: APP,
-      },
-    }),
-  });
+const TAGS = {
+  app: 'launcher',
 };
 
 /**
@@ -57,6 +33,10 @@ interface SentryReportOptions {
    * Whether this is the app people download or one a developer runs.
    */
   readonly environment: 'development' | 'production';
+  /**
+   * What says whose machine this is, which no report holds.
+   */
+  readonly names: Effect.Effect<PrivateNames>;
   /**
    * The version of the Launcher.
    */
@@ -78,20 +58,18 @@ const switchlessLayer = Layer.succeed(
  * Sends the Launcher's errors, logs and traces to the address while the switch is on, each text without whatever says
  * whose machine this is.
  */
-const switchLayer = ({ address, environment, version }: SentryReportOptions) => {
+const switchLayer = ({ address, environment, names, version }: SentryReportOptions) => {
   return Option.match(address, {
     onNone: Function.constant(switchlessLayer),
     onSome: (dsn) => {
-      const options = Effect.map(thisMachine, (names): SentryOptions => {
+      const options = Effect.map(names, (privateNames): SentryOptions => {
         return {
-          beforeSend: ofLauncher,
-          beforeSendLog: logOfLauncher,
-          beforeSendTransaction: ofLauncher,
           dsn,
           enableLogs: true,
           environment,
           release: `perihelion-launcher@${version}`,
-          scrub: textCleaner(names),
+          scrub: textCleaner(privateNames),
+          tags: TAGS,
           tracesSampleRate: TRACED_SHARE,
         };
       });

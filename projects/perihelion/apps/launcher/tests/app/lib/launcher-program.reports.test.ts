@@ -5,6 +5,7 @@ import { Array, Effect, FileSystem, Function, Layer } from 'effect';
 
 import { runLauncher } from '#src/app/lib/launcher-program.ts';
 import { InstallState } from '#src/features/install/model/install-state.ts';
+import { thisMachine } from '#src/features/reports/api/this-machine.ts';
 import { consentedReportsLayer } from '#src/features/reports/lib/consented-reports.ts';
 import { sentryReportServiceLayer } from '#src/features/reports/lib/sentry-report-service.ts';
 import { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
@@ -35,6 +36,7 @@ const reportsOf = Effect.fnUntraced(function* (areSent: boolean, happen: (electr
       sentryReportServiceLayer({
         address: SENTRY_ADDRESS,
         environment: 'development',
+        names: thisMachine,
         version: '0.1.0',
       }),
     ).pipe(Layer.provide(clientLayer)),

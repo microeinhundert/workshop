@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, Struct, type Tracer } from 'effect';
 
 import { nonEmptyField, optionalField } from '#src/shared/lib/optional-field.ts';
+import type { OwnWords } from '#src/shared/lib/own-words.ts';
 import type { SentryBreadcrumb, SentryEvent, SentryLevel } from '#src/shared/lib/sentry-event.ts';
 import type { SentryEventId } from '#src/shared/lib/sentry-ids.ts';
 import type { SentryScope } from '#src/shared/lib/sentry-scope.ts';
@@ -23,6 +24,7 @@ interface SentryEventBase {
   readonly release: Option.Option<string>;
   readonly sdk: SentrySdk;
   readonly serverName: Option.Option<string>;
+  readonly tags: OwnWords;
   readonly timestamp: number;
 }
 
@@ -56,8 +58,8 @@ const breadcrumbsOf = (breadcrumbs: readonly SentryBreadcrumb[]) => {
 
 /**
  * An error or message event: the draft with the client's fields, the string log annotations and the scope's tags as
- * tags (the scope's winning), the scope's extra data, contexts, user, level and fingerprint, the breadcrumbs, and the
- * trace context of the span it was captured in.
+ * tags (the scope's winning over them, and the client's over both), the scope's extra data, contexts, user, level and
+ * fingerprint, the breadcrumbs, and the trace context of the span it was captured in.
  */
 export const buildEvent = (draft: SentryEventDraft, base: SentryEventBase, surroundings: SentryEventSurroundings): SentryEvent => {
   const { scope } = surroundings;
@@ -71,7 +73,7 @@ export const buildEvent = (draft: SentryEventDraft, base: SentryEventBase, surro
     ...optionalField('serverName', base.serverName),
     ...optionalField('user', scope.user),
     ...optionalField('fingerprint', scope.fingerprint),
-    ...nonEmptyField('tags', Struct.assign(surroundings.tags, scope.tags)),
+    ...nonEmptyField('tags', pipe(surroundings.tags, Struct.assign(scope.tags), Struct.assign(base.tags))),
     ...nonEmptyField('extra', scope.extra),
     ...nonEmptyField('contexts', contexts),
     ...optionalField('breadcrumbs', breadcrumbsOf(surroundings.breadcrumbs)),

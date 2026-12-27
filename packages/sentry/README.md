@@ -51,6 +51,7 @@ A client exists only while the switch is on. Until `turnOn`, no event, breadcrum
 | `scrub`                                | keep                | Replaces what may not leave the program in a text ([Privacy](#privacy)).                           |
 | `shutdownTimeout`                      | 2 seconds           | How long closing the layer waits for the envelopes in flight.                                      |
 | `sdk`                                  | this package        | The SDK name and version events carry.                                                             |
+| `tags`                                 | none                | What the program says of itself: tags of every event and transaction, attributes of every log.     |
 
 ### Capturing
 
@@ -78,7 +79,7 @@ The layer replaces the program's `Tracer` with its own, and a root span that is 
 
 ### Privacy
 
-`scrub(text)` is given every text of every envelope as the last step before it is sent, whatever wrote it: messages, exceptions, frames, breadcrumbs, span names, attributes and logs, the environment and the release. It is given the keys too where the program names them (tags, extras, contexts, attributes and the data of breadcrumbs and spans). Only the words and ids Sentry reads an event by, such as its level, pass by it. It has the last word after `beforeSend` and the other callbacks. An envelope whose `scrub` throws is dropped.
+`scrub(text)` is given every text of every envelope as the last step before it is sent, whatever wrote it: messages, exceptions, frames, breadcrumbs, span names, attributes and logs. It is given the keys too where the program names them (tags, extras, contexts, attributes and the data of breadcrumbs and spans). Two things pass by it: the words and ids Sentry reads an event by, such as its level, and what the options say of the program itself, `environment`, `release` and `tags`, so that somebody whose name is one of those words does not make a report unreadable. A callback that writes something else into one of those fields has it scrubbed. `scrub` has the last word after `beforeSend` and the other callbacks. An envelope whose `scrub` throws is dropped.
 
 Unlike the official SDK's default, every event, transaction and log batch tells Sentry not to take the sender's IP address as the user's. A user has an address only where `withUser` gives one.
 

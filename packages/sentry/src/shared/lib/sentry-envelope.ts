@@ -4,7 +4,7 @@ import { DynamicSamplingContextSchema } from '#src/shared/lib/dynamic-sampling-c
 import { type SentryEvent, SentryEventSchema } from '#src/shared/lib/sentry-event.ts';
 import { SentryEventIdSchema } from '#src/shared/lib/sentry-ids.ts';
 import { type SentryLog, SentryLogSchema } from '#src/shared/lib/sentry-log.ts';
-import { scrubPayload, type SentryScrub } from '#src/shared/lib/sentry-scrub.ts';
+import { scrubPayload, type SentryScrubber } from '#src/shared/lib/sentry-scrub.ts';
 import { SentrySdkSchema } from '#src/shared/lib/sentry-sdk.ts';
 
 /**
@@ -151,25 +151,25 @@ const encodeLogs = Schema.encodeEffect(SentryLogBatchSchema);
 /**
  * The header of an envelope as a JSON line, scrubbed.
  */
-const headerLine = Effect.fnUntraced(function* (header: SentryEnvelopeHeader, scrub: SentryScrub) {
+const headerLine = Effect.fnUntraced(function* (header: SentryEnvelopeHeader, scrubber: SentryScrubber) {
   const encoded = yield* encodeHeader(header);
 
-  return yield* encodePayloadLine(scrubPayload(encoded, scrub));
+  return yield* encodePayloadLine(scrubPayload(encoded, scrubber));
 });
 
 /**
  * An event or transaction as a JSON line, scrubbed.
  */
-const eventLine = Effect.fnUntraced(function* (event: SentryEvent, scrub: SentryScrub) {
+const eventLine = Effect.fnUntraced(function* (event: SentryEvent, scrubber: SentryScrubber) {
   const encoded = yield* encodeEvent(event);
 
-  return yield* encodePayloadLine(scrubPayload(encoded, scrub));
+  return yield* encodePayloadLine(scrubPayload(encoded, scrubber));
 });
 
 /**
  * A batch of logs as a JSON line, scrubbed.
  */
-const logsLine = Effect.fnUntraced(function* (logs: readonly SentryLog[], scrub: SentryScrub) {
+const logsLine = Effect.fnUntraced(function* (logs: readonly SentryLog[], scrubber: SentryScrubber) {
   const encoded = yield* encodeLogs({
     ingestSettings: {
       inferIp: 'never',
@@ -179,19 +179,19 @@ const logsLine = Effect.fnUntraced(function* (logs: readonly SentryLog[], scrub:
     version: 2,
   });
 
-  return yield* encodePayloadLine(scrubPayload(encoded, scrub));
+  return yield* encodePayloadLine(scrubPayload(encoded, scrubber));
 });
 
 /**
  * The item header and the payload of an event or transaction, each as a JSON line.
  */
-const eventLines = (type: 'event' | 'transaction', event: SentryEvent, scrub: SentryScrub) => {
+const eventLines = (type: 'event' | 'transaction', event: SentryEvent, scrubber: SentryScrubber) => {
   return Effect.all(
     [
       encodeItemHeaderLine({
         type,
       }),
-      eventLine(event, scrub),
+      eventLine(event, scrubber),
     ],
     {
       concurrency: 1,
@@ -202,7 +202,7 @@ const eventLines = (type: 'event' | 'transaction', event: SentryEvent, scrub: Se
 /**
  * The item header and the payload of a batch of logs, each as a JSON line.
  */
-const logsLines = (logs: readonly SentryLog[], scrub: SentryScrub) => {
+const logsLines = (logs: readonly SentryLog[], scrubber: SentryScrubber) => {
   return Effect.all(
     [
       encodeItemHeaderLine({
@@ -210,7 +210,7 @@ const logsLines = (logs: readonly SentryLog[], scrub: SentryScrub) => {
         itemCount: logs.length,
         type: 'log',
       }),
-      logsLine(logs, scrub),
+      logsLine(logs, scrubber),
     ],
     {
       concurrency: 1,
@@ -221,32 +221,32 @@ const logsLines = (logs: readonly SentryLog[], scrub: SentryScrub) => {
 /**
  * The item header and the payload of one item, each as a JSON line.
  */
-const itemLines = (item: SentryEnvelopeItem, scrub: SentryScrub) => {
+const itemLines = (item: SentryEnvelopeItem, scrubber: SentryScrubber) => {
   return Match.valueTags(item, {
     Event: ({ event }) => {
-      return eventLines('event', event, scrub);
+      return eventLines('event', event, scrubber);
     },
     Logs: ({ logs }) => {
-      return logsLines(logs, scrub);
+      return logsLines(logs, scrubber);
     },
     Transaction: ({ event }) => {
-      return eventLines('transaction', event, scrub);
+      return eventLines('transaction', event, scrubber);
     },
   });
 };
 
 /**
  * The body of an envelope request: its header, then each item's header and payload, one JSON document a line. Every
- * text of the header and the payloads is scrubbed here, whatever put it there; the header of an item holds none of the
- * program's.
+ * text of the header and the payloads is scrubbed here, whatever put it there, but for what the program says of itself;
+ * the header of an item holds none of the program's.
  */
-export const encodeEnvelope = Effect.fnUntraced(function* (envelope: SentryEnvelope, scrub: SentryScrub) {
-  const header = yield* headerLine(envelope.header, scrub);
+export const encodeEnvelope = Effect.fnUntraced(function* (envelope: SentryEnvelope, scrubber: SentryScrubber) {
+  const header = yield* headerLine(envelope.header, scrubber);
 
   const items = yield* Effect.forEach(
     envelope.items,
     (item) => {
-      return itemLines(item, scrub);
+      return itemLines(item, scrubber);
     },
     {
       concurrency: 1,
