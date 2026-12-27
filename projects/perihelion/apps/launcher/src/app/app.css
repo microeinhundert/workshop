@@ -213,9 +213,10 @@
 
   /**
    * What the page shows may be out of date: said only where that lasts, since the page asks again after a second.
+   * Dimmer than this, the words would no longer be read with ease.
    */
   main[data-live='false'] .panel {
-    opacity: 0.6;
+    opacity: 0.7;
     transition-delay: 2s;
   }
 
