@@ -10,7 +10,7 @@
           "To": { "To": 40 },
           "Parameters": {
             "Level": { "Level": 0.2 },
-            "Color": { "Color": { "R": 0, "G": 0.4, "B": 1, "A": 1 } }
+            "Color": { "Color": { "R": 0, "G": 0.4, "B": 1 } }
           }
         }
       ]

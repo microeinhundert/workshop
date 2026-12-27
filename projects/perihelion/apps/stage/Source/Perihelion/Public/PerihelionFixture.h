@@ -4,6 +4,7 @@
 
 #include "PerihelionFixtureGroup.h"
 #include "PerihelionFixtureParameters.h"
+#include "PerihelionSelection.h"
 
 #include "PerihelionFixture.generated.h"
 
@@ -32,11 +33,18 @@ struct PERIHELION_API FPerihelionFixture
 	TOptional<EPerihelionFixtureGroup> Group;
 
 	/**
-	 * The head's index within its group, from 0 to the group's size less one; it comes with the group, and left out,
-	 * the entry names the whole group.
+	 * The head's index within its group, from 0 to the group's size less one, line after line from the audience's left
+	 * and within a line from the audience's left or from the floor up; it comes with the group, and left out, the entry
+	 * names the whole group.
 	 */
 	UPROPERTY()
 	TOptional<int32> Index;
+
+	/**
+	 * Which of the heads named it programs, and the place each has in a spread or a phaser.
+	 */
+	UPROPERTY()
+	FPerihelionSelection Selection;
 
 	/**
 	 * What to program on the heads named.

@@ -6,6 +6,7 @@
 
 #include "ShowFrame.h"
 #include "StagePart.h"
+#include "Venue/ScreenPicture.h"
 #include "VenueLayout.h"
 
 #include "VenuePart.generated.h"
@@ -27,8 +28,8 @@ class UPerihelionVenuePart : public UPerihelionStagePart
 public:
 	/**
 	 * Reads `Rails`, `Flown` and `Show.BafflesDown`; moves the cables only when a carrier moved and the baffles only
-	 * when they did, and has Lumen capture the screens' light again only when the frame changed their picture (the
-	 * clock, the screens' state or the palette).
+	 * when they did, and has Lumen capture the screens' light again only when the frame changed their picture
+	 * (`FScreenPicture`).
 	 */
 	void ShowFrame(const Perihelion::FShowFrame& Frame) override;
 
@@ -40,37 +41,6 @@ protected:
 	void Build() override;
 
 private:
-	/**
-	 * What the screens' picture depends on.
-	 */
-	struct FScreenPicture
-	{
-		/**
-		 * The show clock, which every screen's look runs on.
-		 */
-		double Seconds = 0.0;
-
-		/**
-		 * The screens' look, motif, levels and master level.
-		 */
-		Perihelion::FScreenState Screens;
-
-		/**
-		 * The act's key colour, which the looks are painted in.
-		 */
-		FLinearColor Primary;
-
-		/**
-		 * The act's accent colour, which the looks are painted in.
-		 */
-		FLinearColor Secondary;
-
-		/**
-		 * Whether two frames show the same picture.
-		 */
-		bool operator==(const FScreenPicture& Other) const;
-	};
-
 	/**
 	 * Keeps a screen's component, if it was built, for Lumen's recapture.
 	 */
@@ -85,7 +55,7 @@ private:
 	/**
 	 * The picture the screens last showed; none before the first frame.
 	 */
-	TOptional<FScreenPicture> PictureShown;
+	TOptional<Perihelion::FScreenPicture> PictureShown;
 
 	/**
 	 * The hoist cables, one instance per hoist in `VenueLayout::Hoists()` order.

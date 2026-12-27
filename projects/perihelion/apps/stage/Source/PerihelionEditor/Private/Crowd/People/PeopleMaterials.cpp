@@ -346,8 +346,8 @@ namespace Perihelion::PeopleMaterials
 					return float3(0.0, 0.0, 0.0);
 				}
 
-				// What the phone films: the stage, a glowing wall between dark sides with beams over it and a row of heads under it,
-				// in the act's colours, with the shutter's button below.
+				// What the phone films: the stage, a glowing wall in its own colour between dark sides, with beams in the act's
+				// accent over it and a row of heads under it, with the shutter's button below.
 				const float2 At = float2(Frame.y, 1.0 - Frame.x);
 				const float Wall = smoothstep(0.42, 0.10, length((At - float2(0.5, 0.42)) * float2(1.0, 1.35)));
 				const float Beams = pow(abs(sin(18.0 * atan2(At.x - 0.5, 0.75 - At.y))), 12.0) * smoothstep(0.75, 0.2, At.y) * 0.5;
@@ -359,7 +359,7 @@ namespace Perihelion::PeopleMaterials
 				return Nits * Level * (Above + Shutter);
 			)hlsl"),
 												{{TEXT("Part"), Part}, {TEXT("Glass"), Region(EPersonRegion::PhoneScreen)}, {TEXT("Level"), Look(EPerihelionCrowdLook::ScreenLevel)}, {TEXT("Nits"), Graph.Constant(static_cast<double>(ScreenNits))},
-													{TEXT("Frame"), Graph.TextureCoordinate(0)}, {TEXT("Primary"), Graph.ShowColour(ShowParameters::Primary)}, {TEXT("Secondary"), Graph.ShowColour(ShowParameters::Secondary)}},
+													{TEXT("Frame"), Graph.TextureCoordinate(0)}, {TEXT("Primary"), Graph.ShowColour(ShowParameters::ScreenPrimary)}, {TEXT("Secondary"), Graph.ShowColour(ShowParameters::Secondary)}},
 												{}));
 
 			return MakeValue();

@@ -1,0 +1,236 @@
+#include "Stage/ScreenStackAdvice.h"
+
+#include "Algo/Accumulate.h"
+
+#include "Stage/ScreenStackCost.h"
+
+namespace Perihelion::ScreenStackAdvice
+{
+	namespace
+	{
+		/**
+		 * What a layer and an override both have.
+		 */
+		using FParameters = FPerihelionScreenLayerParameters;
+
+		/**
+		 * What is taken out of a layer, and of the override over it.
+		 */
+		using FChange = TFunctionRef<void(FParameters&)>;
+
+		/**
+		 * Things to choose from, as a sentence lists them.
+		 */
+		FString OneOf(TArray<FString> Things)
+		{
+			const FString Last = Things.Pop();
+
+			return Things.IsEmpty() ? Last : FString::Join(Things, TEXT(", ")) + TEXT(" or ") + Last;
+		}
+
+		/**
+		 * A stack in a use, and what it would draw with something else in place of what it has.
+		 */
+		class FStack
+		{
+		public:
+			/**
+			 * The stack as it is.
+			 */
+			FStack(const TConstArrayView<FPerihelionScreenLayer> InLayers, const FPerihelionScreenUse& InUse, const FScreenDrawings& InDrawings) : Layers(InLayers), Use(InUse), Drawings(InDrawings), Pictures(PicturesOf(InLayers, InUse))
+			{
+			}
+
+			/**
+			 * Whether it draws less in another use.
+			 */
+			bool DrawsLessIn(const FPerihelionScreenUse& Other) const
+			{
+				return PicturesOf(Layers, Other) < Pictures;
+			}
+
+			/**
+			 * Whether it draws less with a change to one of its layers.
+			 */
+			bool DrawsLessWith(const int32 Layer, const FChange& Change) const
+			{
+				TArray<FPerihelionScreenLayer> Changed(Layers);
+				FPerihelionScreenUse Overriding = Use;
+				Change(Changed[Layer]);
+
+				for (FPerihelionScreenOverride& Override : Overriding.Overrides)
+				{
+					if (Override.Name.Equals(Changed[Layer].Name, ESearchCase::IgnoreCase))
+					{
+						Change(Override);
+					}
+				}
+
+				return PicturesOf(Changed, Overriding) < Pictures;
+			}
+
+		private:
+			/**
+			 * How many pictures a texel of some layers draws in a use.
+			 */
+			int32 PicturesOf(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Other) const
+			{
+				return Algo::Accumulate(ScreenStackCost::PicturesOf(Stack, Other, Drawings), 0);
+			}
+
+			/**
+			 * Its layers.
+			 */
+			TConstArrayView<FPerihelionScreenLayer> Layers;
+
+			/**
+			 * The use.
+			 */
+			const FPerihelionScreenUse& Use;
+
+			/**
+			 * The drawings its layers name.
+			 */
+			const FScreenDrawings& Drawings;
+
+			/**
+			 * How many pictures a texel of it draws.
+			 */
+			int32 Pictures;
+		};
+
+		/**
+		 * The effects to take out of a layer, by their names.
+		 */
+		TArray<FString> EffectsOf(const FStack& Stack, const int32 Layer)
+		{
+			TArray<FString> Ways;
+
+			/**
+			 * Whether it draws less without the effects of some kinds.
+			 */
+			const auto IsLessWithout = [&Stack, Layer](const TConstArrayView<EPerihelionScreenEffectKind> Kinds) {
+				return Stack.DrawsLessWith(Layer, [Kinds](FParameters& Parameters) {
+					Parameters.Effects.RemoveAll([Kinds](const FPerihelionScreenEffect& Effect) {
+						return Kinds.Contains(Effect.Kind);
+					});
+				});
+			};
+
+			const UEnum& Kinds = *StaticEnum<EPerihelionScreenEffectKind>();
+
+			for (int32 Place = 0; Place < Kinds.NumEnums() - 1; ++Place)
+			{
+				if (IsLessWithout({static_cast<EPerihelionScreenEffectKind>(Kinds.GetValueByIndex(Place))}))
+				{
+					Ways.Add(TEXT("the ") + Kinds.GetNameStringByIndex(Place));
+				}
+			}
+
+			constexpr EPerihelionScreenEffectKind Parting[] = {EPerihelionScreenEffectKind::Split, EPerihelionScreenEffectKind::Glitch};
+
+			// Each parts the colours that the other parts as well, so where a layer has both only the two together
+			// count.
+			if (IsLessWithout(Parting) && !IsLessWithout({Parting[0]}) && !IsLessWithout({Parting[1]}))
+			{
+				Ways.Add(TEXT("the Split and the Glitch"));
+			}
+
+			return Ways;
+		}
+
+		/**
+		 * What to take out of a layer, by the names of its fields.
+		 */
+		TArray<FString> WaysOf(const FStack& Stack, const int32 Layer)
+		{
+			TArray<FString> Ways = EffectsOf(Stack, Layer);
+
+			/**
+			 * Adds a way where the layer draws less with the change it makes.
+			 */
+			const auto Add = [&Stack, Layer, &Ways](const TCHAR* const Way, const FChange& Change) {
+				if (Stack.DrawsLessWith(Layer, Change))
+				{
+					Ways.Add(Way);
+				}
+			};
+
+			/**
+			 * A change that leaves a field out.
+			 */
+			const auto Without = [](const auto Field) {
+				return [Field](FParameters& Parameters) {
+					Parameters.*Field = {};
+				};
+			};
+
+			Add(TEXT("the Glow"), Without(&FParameters::Glow));
+			Add(TEXT("the Outline"), Without(&FParameters::Outline));
+			Add(TEXT("the Scale"), Without(&FParameters::Scale));
+			Add(TEXT("the Stretch"), Without(&FParameters::Stretch));
+			Add(TEXT("the RepeatAcross"), Without(&FParameters::RepeatAcross));
+			Add(TEXT("the RepeatUp"), Without(&FParameters::RepeatUp));
+			Add(TEXT("the Level of the elements"), [](FParameters& Parameters) {
+				for (FPerihelionScreenDrawingElement& Element : Parameters.Elements)
+				{
+					Element.Level = {};
+				}
+			});
+
+			return Ways;
+		}
+	}
+
+	FString WaysToLess(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use, const FScreenDrawings& Drawings)
+	{
+		const FStack Whole(Stack, Use, Drawings);
+		TArray<FString> Taken;
+		TArray<FString> Drawn;
+
+		for (int32 Layer = 0; Layer < Stack.Num(); ++Layer)
+		{
+			if (TArray<FString> Ways = WaysOf(Whole, Layer); !Ways.IsEmpty())
+			{
+				Taken.Add(OneOf(MoveTemp(Ways)) + TEXT(" of ") + Stack[Layer].Name);
+			}
+
+			if (Whole.DrawsLessWith(Layer, [](FParameters& Parameters) {
+				Parameters.Drawing.Reset();
+			}))
+			{
+				Drawn.Add(Stack[Layer].Name);
+			}
+		}
+
+		// A stack has at least one layer.
+		if (Stack.Num() > 1)
+		{
+			Taken.Add(TEXT("a layer"));
+		}
+
+		TArray<FString> Ways;
+
+		if (!Taken.IsEmpty())
+		{
+			Ways.Add(TEXT("take out ") + OneOf(MoveTemp(Taken)));
+		}
+
+		FPerihelionScreenUse OnCanvas = Use;
+		OnCanvas.Frame = EPerihelionScreenFrame::Canvas;
+
+		if (Whole.DrawsLessIn(OnCanvas))
+		{
+			Ways.Add(TEXT("lay the use out on the Canvas"));
+		}
+
+		if (!Drawn.IsEmpty())
+		{
+			Ways.Add(FString::Printf(TEXT("have %s show a simpler drawing"), *OneOf(MoveTemp(Drawn))));
+		}
+
+		const FString Advice = FString::Join(Ways, TEXT(", or "));
+
+		return Advice.Left(1).ToUpper() + Advice.Mid(1) + TEXT(".");
+	}
+}

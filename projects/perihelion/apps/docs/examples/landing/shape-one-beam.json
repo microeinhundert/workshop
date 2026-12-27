@@ -8,10 +8,10 @@
             "Group": { "Group": "RearTruss" },
             "Index": { "Index": 40 },
             "Parameters": {
-              "Tilt": { "Tilt": 15 },
-              "Dimmer": { "Dimmer": 1 },
-              "Zoom": { "Zoom": 14 },
-              "RotatingGobo": { "RotatingGobo": 3 }
+              "Tilt": { "Values": [15] },
+              "Dimmer": { "Values": [1] },
+              "Zoom": { "Values": [14] },
+              "RotatingGobo": { "Values": [3] }
             }
           }
         ]

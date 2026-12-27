@@ -21,15 +21,22 @@
 #include "Hall/WorkingLightPart.h"
 #include "Image/CameraLens.h"
 #include "Image/SensorNoise.h"
+#include "Light/RigLightsPart.h"
 #include "LightReach.h"
+#include "Screens/ScreenCanvas.h"
+#include "Screens/ScreenPictures.h"
 #include "ShowParameters.h"
 #include "Stage/Desk.h"
+#include "Stage/DrawingMessage.h"
+#include "Stage/DrawingQueue.h"
 #include "Stage/KeptSettings.h"
 #include "Stage/LaunchSwitches.h"
 #include "Stage/MaterialFallbacks.h"
+#include "Stage/RemoteControlGuard.h"
 #include "Stage/StageLog.h"
 #include "Stage/StagePartClasses.h"
 #include "Stage/StateSubscriptions.h"
+#include "Stage/StoredPresets.h"
 #include "StageAssets.h"
 #include "StagePart.h"
 #include "StageSpace.h"
@@ -100,6 +107,15 @@ namespace
 
 APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 {
+	Drawings = MakeShared<FDrawingQueue>([this](const TConstArrayView<FScreenDrawings::FBuilt> Built) -> FDrawingQueue::FOutcome {
+		if (TOptional<RemoteControlGuard::FRefusal> Refusal = RemoteControlGuard::RefusalOf(Built, StoredPresets()))
+		{
+			return MakeError(MoveTemp(*Refusal));
+		}
+
+		return MakeValue(FPerihelionAnswer{Desk->StoreScreenDrawings(Built)});
+	});
+
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
 
@@ -125,6 +141,7 @@ APerihelionStage::APerihelionStage() : Desk(MakeShared<FDesk>())
 	}
 
 	LightReach = CreateDefaultSubobject<UPerihelionLightReach>(TEXT("LightReach"));
+	ScreenCanvas = CreateDefaultSubobject<UPerihelionScreenCanvas>(TEXT("ScreenCanvas"));
 
 	for (UClass* const PartClass : StagePartClasses::Discover())
 	{
@@ -194,6 +211,9 @@ void APerihelionStage::BeginPlay()
 		return WeakStage.IsValid() ? WeakStage->GetState() : FPerihelionStageState();
 	});
 
+	DrawingMessage = MakeShared<FDrawingMessage>();
+	DrawingMessage->Start();
+
 	RenderedSizeLog = FRenderedSize::Start();
 
 	ShowFrame();
@@ -211,6 +231,15 @@ void APerihelionStage::EndPlay(const EEndPlayReason::Type Reason)
 		Subscriptions.Reset();
 	}
 
+	if (DrawingMessage)
+	{
+		DrawingMessage->Stop();
+		DrawingMessage.Reset();
+	}
+
+	// Answers whoever still waits, and ends once no drawing is being built.
+	Drawings.Reset();
+
 	if (Camera)
 	{
 		Camera->Destroy();
@@ -224,6 +253,7 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	LetDrawingsLand();
 	Desk->SetWorkingLight(UPerihelionWorkingLightPart::Share());
 	Desk->Advance(DeltaSeconds);
 	ShowFrame();
@@ -239,7 +269,9 @@ void APerihelionStage::Tick(const float DeltaSeconds)
 	// Counted in real time: the world's stands still while a capture holds its frame, and a command's change is still pushed then.
 	if (Subscriptions && Subscriptions->HasSubscribers())
 	{
-		Subscriptions->Publish(Desk->StateOf(Frame), FApp::GetDeltaTime());
+		Subscriptions->Publish([this]() {
+			return Reported(Desk->StateOf(Frame));
+		}, FApp::GetDeltaTime());
 	}
 }
 
@@ -333,6 +365,94 @@ FPerihelionAnswer APerihelionStage::SetPixelLines(const FPerihelionPixelLines& C
 	return {Desk->SetPixelLines(Command)};
 }
 
+FPerihelionAnswer APerihelionStage::SetColorPresets(const FPerihelionColorPresets& Command)
+{
+	return {Desk->SetColorPresets(Command)};
+}
+
+void APerihelionStage::RemoveColorPresets(const FPerihelionColorPresetRemoval& Command)
+{
+	Desk->RemoveColorPresets(Command);
+}
+
+FPerihelionAnswer APerihelionStage::SetScreens(const FPerihelionScreens& Command)
+{
+	return {Desk->SetScreens(Command)};
+}
+
+FPerihelionAnswer APerihelionStage::SetScreenPresets(const FPerihelionScreenPresets& Command)
+{
+	return {Desk->SetScreenPresets(Command)};
+}
+
+void APerihelionStage::RemoveScreenPresets(const FPerihelionScreenPresetRemoval& Command)
+{
+	Desk->RemoveScreenPresets(Command);
+}
+
+FPerihelionAnswer APerihelionStage::SetScreenDrawings(const FPerihelionScreenDrawings& Command)
+{
+	FPerihelionAnswer Answer{Desk->State().FlashForecast};
+
+	/**
+	 * Says why the drawings were not stored, which the answer has no field for.
+	 */
+	const auto Refuse = [](const RemoteControlGuard::FRefusal& Refusal) {
+		UE_LOGFMT(LogPerihelionStage, Warning, "The stage stored no drawing: {Refusal}", Refusal.Message);
+	};
+
+	if (!Drawings)
+	{
+		return Answer;
+	}
+
+	// It waits its turn behind what Remote Control sent before.
+	const TOptional<RemoteControlGuard::FRefusal> Refusal = Drawings->Take(Command, [&Answer, &Refuse](const FDrawingQueue::FOutcome& Outcome) {
+		if (Outcome.HasError())
+		{
+			Refuse(Outcome.GetError());
+		}
+		else
+		{
+			Answer = Outcome.GetValue();
+		}
+	});
+
+	if (Refusal)
+	{
+		Refuse(*Refusal);
+	}
+	else
+	{
+		Drawings->Wait();
+		LetDrawingsLand();
+	}
+
+	return Answer;
+}
+
+void APerihelionStage::RemoveScreenDrawings(const FPerihelionScreenDrawingRemoval& Command)
+{
+	if (Drawings)
+	{
+		Drawings->Remove(Command.Names);
+	}
+
+	Desk->RemoveScreenDrawings(Command);
+}
+
+void APerihelionStage::LetDrawingsLand()
+{
+	if (Drawings)
+	{
+		Drawings->LetLand([this](const TConstArrayView<FString> Names) {
+			FPerihelionScreenDrawingRemoval Removal;
+			Removal.Names = Names;
+			Desk->RemoveScreenDrawings(Removal);
+		});
+	}
+}
+
 void APerihelionStage::SetFlashes(const FPerihelionFlashes& Command)
 {
 	Desk->SetFlashes(Command);
@@ -373,13 +493,31 @@ void APerihelionStage::NextAct(const FPerihelionNextAct& /*Command*/)
 
 FPerihelionStageState APerihelionStage::GetState() const
 {
-	return Desk->State();
+	return Reported(Desk->State());
+}
+
+FPerihelionStageState APerihelionStage::Reported(FPerihelionStageState State) const
+{
+	const UPerihelionRigLightsPart* const Rig = FindComponentByClass<UPerihelionRigLightsPart>();
+	State.HeadsWithoutImage = Rig ? Rig->HeadsWithoutImage() : 0;
+
+	return State;
 }
 
 // NOLINTNEXTLINE(readability-convert-member-functions-to-static): Remote Control calls the stage actor's functions on its object, as it calls the others; a static function is the class's, not the actor's.
 FPerihelionApi APerihelionStage::GetApi() const
 {
-	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage}};
+	return {ApiVersion, {FStateSubscriptions::SubscribeMessage, FStateSubscriptions::UnsubscribeMessage, FDrawingMessage::Name}};
+}
+
+FStoredPresets APerihelionStage::StoredPresets() const
+{
+	return {.Colors = Desk->ColorPresets(), .Screens = Desk->ScreenPresets(), .ScreenUses = Desk->ScreenUses(), .Drawings = Desk->ScreenDrawings(), .DrawingsToCome = Drawings ? Drawings->NamesToCome() : TArray<FString>()};
+}
+
+FDrawingQueue* APerihelionStage::DrawingQueue() const
+{
+	return Drawings.Get();
 }
 
 void APerihelionStage::ShowAgain()
@@ -426,6 +564,7 @@ void APerihelionStage::ShowFrame()
 	}
 
 	LightReach->Trace();
+	ScreenCanvas->Show(ScreenPictures::DrawingOf(Frame));
 
 	const FPerihelionStageState State = Desk->StateOf(Frame);
 	Seconds = State.Seconds;

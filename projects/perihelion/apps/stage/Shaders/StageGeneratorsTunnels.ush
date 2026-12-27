@@ -1,0 +1,169 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * The generators of flight: a tunnel, a floor to a horizon and a corridor of panels. Each finds how far away the wall
+ * is that a point shows, as the reciprocal of how far the point lies from the vanishing point, and draws on that wall.
+ */
+
+/**
+ * Tunnel: flight down a tube whose hoops of light pass on the beat, each lighting the panels of the wall behind it,
+ * with the far end dark. `Count` is how many hoops there are, `Distortion` how far the tube bends ahead, and `First`
+ * how square it is, round at 0 to square at 1.
+ */
+FStageInk StageTunnel(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Swing = StageFullTurn * Layer.Cycle;
+	const float Bend = 0.3 * Layer.Distortion * exp(-1.6 * length(Point.Place));
+	const float Across = Point.Place.x - Bend * sin(Swing);
+	const float Up = Point.Place.y - 0.6 * Bend * cos(Swing);
+	const float Round = sqrt(Across * Across + Up * Up);
+	const float Boxed = max(abs(Across), abs(Up));
+	const float Radius = max(lerp(Round, Boxed, Layer.First), 1e-3);
+	const float Pace = 0.125 * float(Layer.Count);
+	const float Away = Pace / Radius + Layer.Cycle;
+	const float Hoop = floor(Away);
+	const float Behind = Away - Hoop;
+	const int Number = int(Hoop) + Layer.Turn;
+
+	// A step along the tube seen on the picture shrinks with the square of the radius.
+	const float Shown = Radius * Radius / Pace;
+	const float Strength = 0.3 + 0.7 * StageChance(Number, 0, Layer.Seed);
+	const float Nearest = floor(Away + 0.5);
+	const float RimStrength = 0.3 + 0.7 * StageChance(int(Nearest) + Layer.Turn, 0, Layer.Seed);
+	const float Rim = StageStroke((Away - Nearest) * Shown, 0.16 * Layer.Width * min(Shown, 0.6), Layer.Softness, Layer.Glow, Point.Footprint);
+
+	const float Bearing = atan2(Up, abs(Across) < 1e-6 ? 1e-6 : Across) / StageFullTurn + 0.5;
+	const float Sides = 16.0;
+	const float Around = frac(Bearing + 0.5 / Sides) * Sides;
+	const float Side = floor(Around);
+	const float SideShown = Radius * StageFullTurn / Sides;
+	const float SideGap = StageFill(0.06 * SideShown - (0.5 - abs(Around - Side - 0.5)) * SideShown, 0.03 * SideShown, Point.Footprint);
+	const float Lit = StageChance(Number, 1 + int(Side), Layer.Seed) < 0.75 * Layer.Density ? 1.0 : 0.0;
+	const float Panel = Lit * SideGap * exp(-3.5 * Behind) * smoothstep(0.0, 0.12, Behind) * (0.35 + 0.65 * StageChance(Number, 40 + int(Side), Layer.Seed));
+
+	const float Depth = smoothstep(0.1, 0.9, Radius) * smoothstep(1.0, 4.0, Shown / Point.Footprint);
+	const float Light = 1.5 * RimStrength * Rim + 1.1 * Strength * Panel;
+	return StageInkOf(min(Light * Depth, 2.0), saturate(0.2 + 0.3 * Strength * Panel + 0.8 * RimStrength * Rim) * lerp(0.35, 1.0, saturate(Radius)));
+}
+
+/**
+ * The height of a ridge over the horizon at a place across, 0 to 1, in straight faces between its corners: low over the
+ * middle, so the way ahead stays open, and high towards the sides.
+ */
+float StageRidgeHeight(float Across, float Pitch, int Seed)
+{
+	float Height = 0.0;
+
+	for (int Fineness = 1; Fineness < 4; ++Fineness)
+	{
+		const float Along = Across * float(Fineness) / Pitch + 0.4 * float(Fineness);
+		const float Corner = floor(Along);
+		const int Row = 70 + Fineness;
+		Height += lerp(StageChance(int(Corner), Row, Seed), StageChance(int(Corner) + 1, Row, Seed), Along - Corner) / float(Fineness);
+	}
+
+	return smoothstep(0.15, 2.0, abs(Across)) * Height / 1.84;
+}
+
+/**
+ * The light of a ridge of hills at a height over the horizon: a hot crest whose light runs out down its face. `Tall` is
+ * how high the highest crest stands.
+ */
+float StageRidgeLight(float Across, float Above, float Tall, float Pitch, int Seed, FStageLayer Layer, float Footprint)
+{
+	const float Height = Tall * StageRidgeHeight(Across, Pitch, Seed);
+	const float Slope = Tall * (StageRidgeHeight(Across + 0.01, Pitch, Seed) - StageRidgeHeight(Across - 0.01, Pitch, Seed)) / 0.02;
+	const float Under = (Height - Above) / sqrt(1.0 + Slope * Slope);
+	const float Crest = StageStroke(Under, 0.035 * Layer.Width, Layer.Softness, Layer.Glow, Footprint);
+	const float Face = StageFill(-Under, 0.0, Footprint) * (0.12 + 0.3 * saturate(0.5 + 0.7 * Slope)) * exp(-9.0 * max(Under, 0.0));
+	return smoothstep(0.02, 0.12, Height) * max(Crest, Face);
+}
+
+/**
+ * Floor grid: a lit grid that runs under the viewer from a glowing horizon, a wave of light rolling in along it on the
+ * beat, before a ridge of wire hills. `Count` is how many lines run away from the viewer to the picture's height,
+ * `First` how high the horizon stands, from the picture's lower quarter at 0 to its upper at 1, and `Second` how high
+ * the hills are, none at 0.
+ */
+FStageInk StageFloorGrid(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Horizon = lerp(-0.6, 0.5, Layer.First);
+	const float Below = max(Horizon - Point.Place.y, 1e-3);
+	const float Ground = step(Point.Place.y, Horizon);
+	const float Away = 1.0 / Below;
+	const float Pitch = 2.0 / float(Layer.Count);
+	const float HalfWidth = 0.16 * Layer.Width * Pitch;
+
+	const float Lane = Point.Place.x * Away / Pitch;
+	const float Lean = sqrt(1.0 + Point.Place.x * Point.Place.x * Away * Away);
+	const float LaneShown = Pitch * Below / Lean;
+	const float LaneLine = StageStroke((Lane - floor(Lane + 0.5)) * LaneShown, min(HalfWidth * (0.25 + Below), 0.3 * LaneShown), Layer.Softness, Layer.Glow, Point.Footprint);
+	const float LaneLight = LaneLine * smoothstep(3.0, 9.0, LaneShown / Point.Footprint);
+
+	const float Rung = 0.6 * Away / Pitch + 2.0 * Layer.Cycle;
+	const float RungNearest = floor(Rung + 0.5);
+	const float RungShown = Below * Below * Pitch / 0.6;
+	const float RungChance = StageChance(int(RungNearest) + 2 * Layer.Turn, 3, Layer.Seed);
+	const float RungLine = StageStroke((Rung - RungNearest) * RungShown, min(1.4 * HalfWidth * (0.15 + Below), 0.3 * RungShown), Layer.Softness, Layer.Glow, Point.Footprint);
+	const float RungLight = RungLine * smoothstep(3.0, 9.0, RungShown / Point.Footprint) * (0.35 + 0.65 * RungChance);
+
+	const float Rolled = Below - 2.2 * Layer.Cycle * Layer.Cycle;
+	const float Wave = exp(-(Rolled > 0.0 ? 9.0 : 2.5) * abs(Rolled)) * (1.0 - Layer.Cycle) * smoothstep(0.0, 0.1, Layer.Cycle);
+	const float Aside = 1.0 - 0.55 * smoothstep(0.6, 3.2, abs(Point.Place.x));
+	const float Floor = Ground * max(LaneLight, RungLight) * (0.4 + 1.2 * Wave) * smoothstep(0.02, 0.3, Below) * Aside;
+
+	const float Above = max(Point.Place.y - Horizon, 0.0);
+	const float FrontTall = 0.75 * Layer.Second;
+	const float InFront = StageFill(Above - FrontTall * StageRidgeHeight(Point.Place.x, 0.9, Layer.Seed), 0.0, Point.Footprint);
+	const float Front = StageRidgeLight(Point.Place.x, Above, FrontTall, 0.9, Layer.Seed, Layer, Point.Footprint);
+	const float Back = StageRidgeLight(Point.Place.x, Above, 1.25 * Layer.Second, 1.3, Layer.Seed + 9, Layer, Point.Footprint);
+	const float Hills = (1.0 - Ground) * (0.85 * Front + 0.35 * Back * (1.0 - InFront));
+
+	const float Beat = 0.7 + 0.3 * exp(-4.0 * Layer.Cycle) * smoothstep(0.0, 0.06, Layer.Cycle);
+	const float Middle = exp(-0.55 * Point.Place.x * Point.Place.x);
+	const float Reach = abs(Point.Place.y - Horizon);
+	const float Sun = Beat * (0.35 + 0.65 * Middle) * (1.1 * exp(-60.0 * Reach) + 0.9 * Layer.Glow * Middle * exp(-10.0 * Reach));
+	const float Light = Floor + Hills + Sun;
+	return StageInkOf(min(Light, 2.0), saturate((0.25 * Floor + 0.35 * Floor * Wave + 0.5 * Hills + 0.95 * Sun) / max(Light, 1e-4)));
+}
+
+/**
+ * Corridor: two walls of upright panels rushing past, some lit and most dark, each with a hot edge towards the viewer,
+ * while the centre stays black for the booth. `Count` is how many panels a wall shows, `Width` how much of its place a
+ * panel fills, `First` how wide the black centre is, from a sliver at 0 to the whole main wall at 1.
+ */
+FStageInk StageCorridor(FStagePicturePoint Point, FStageLayer Layer)
+{
+	const float Aside = max(abs(Point.Place.x), 1e-3);
+	const float Pace = 0.125 * float(Layer.Count);
+	const float Flown = Layer.Cycle + 0.09 * sin(StageFullTurn * Layer.Cycle);
+	const float Away = 2.0 * Pace / Aside + 2.0 * Flown;
+	const float Place = floor(Away);
+	const float Behind = Away - Place;
+	const int Panel = int(Place) + 2 * Layer.Turn;
+	const float Shown = Aside * Aside / (2.0 * Pace);
+
+	// Two panels of three answer each other across the centre; the third is lit on its own.
+	const int Wall = StageChance(Panel, 5, Layer.Seed) < 0.67 || Point.Place.x > 0.0 ? 0 : 1;
+	const float Chance = StageChance(Panel, Wall, Layer.Seed);
+	const float Strength = Chance < Layer.Density ? 0.35 + 0.65 * StageChance(Panel, 10 + Wall, Layer.Seed) : 0.0;
+
+	const float Fill = lerp(0.12, 0.92, Layer.Width);
+	const float Soft = 0.5 * Layer.Softness * Fill * Shown;
+	const float Edge = max(-Behind, Behind - Fill) * Shown;
+	const float Height = 0.62 * Aside * lerp(0.5, 1.0, StageChance(Panel, 20 + Wall, Layer.Seed));
+	const float Over = abs(Point.Place.y + 0.12) - Height;
+	const float Body = StageFill(max(Edge, Over), Soft, Point.Footprint);
+	const float Leading = StageStroke(Behind * Shown, 0.07 * Shown * Fill, Layer.Softness, Layer.Glow, Point.Footprint) * StageFill(Over, Soft, Point.Footprint);
+	const float Fall = exp(-2.6 * Behind / Fill) * lerp(1.0, 0.5, saturate(abs(Point.Place.y + 0.12) / Height));
+
+	const float Gap = lerp(0.08, 1.27, Layer.First);
+	const float Dark = smoothstep(Gap, 1.5 * Gap + 0.25, Aside);
+	const float Light = Dark * (1.3 * Strength * Body * Fall + (0.1 + 1.25 * Strength) * Leading);
+	return StageInkOf(min(Light, 2.0), saturate(0.1 + 0.5 * Fall * Strength + 0.6 * Strength * Leading));
+}

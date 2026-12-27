@@ -98,34 +98,84 @@ const BOUNDING_CHECKS = [
 ];
 
 /**
- * What a check of a number that keeps no representation gives: it could bound the number in a way the check cannot
- * read.
+ * Every kind of Effect's checks that bounds how many characters a text has, each read by its reviver.
  */
-const UNREPRESENTED: readonly Reading[] = [Result.fail('a check of a number with no representation')];
+const LENGTH_CHECKS = [
+  boundsBy(SchemaRepresentation.isBetweenLengthReviver, ({ maximum, minimum }) => {
+    return {
+      highest: endAt(maximum, false),
+      lowest: endAt(minimum, false),
+    };
+  }),
+  boundsBy(SchemaRepresentation.isMinLengthReviver, ({ minLength }) => {
+    return {
+      lowest: endAt(minLength, false),
+    };
+  }),
+  boundsBy(SchemaRepresentation.isMaxLengthReviver, ({ maxLength }) => {
+    return {
+      highest: endAt(maxLength, false),
+    };
+  }),
+];
 
 /**
- * What every check of a number gives, a group's checks each read in turn: a check whose representation is no bounding
- * check's (`isFinite`, `isInt`) gives nothing.
+ * What to read of the checks of a kind of value: the checks that bound it, and what is said of a check that keeps no
+ * representation, which could bound the value in a way not read.
  */
-const readingsOf = (check: SchemaAST.Check<unknown>): readonly Reading[] => {
-  return Match.value(check).pipe(
-    Match.tag('FilterGroup', (group) => {
-      return Array.flatMap(group.checks, readingsOf);
-    }),
-    Match.tag('Filter', (filter) => {
-      return Option.match(Option.fromNullishOr(filter.annotations?.representation), {
-        onNone: Function.constant(UNREPRESENTED),
-        onSome: (representation) => {
-          return Array.getSomes(
-            Array.map(BOUNDING_CHECKS, (read) => {
-              return read(representation);
-            }),
-          );
-        },
-      });
-    }),
-    Match.exhaustive,
-  );
+interface BoundedKind {
+  readonly bounding: typeof BOUNDING_CHECKS;
+  readonly unrepresented: string;
+}
+
+/**
+ * A number, bounded by its ends.
+ */
+const NUMBER: BoundedKind = {
+  bounding: BOUNDING_CHECKS,
+  unrepresented: 'a check of a number with no representation',
+};
+
+/**
+ * A text, bounded by how many characters it has.
+ */
+const TEXT: BoundedKind = {
+  bounding: LENGTH_CHECKS,
+  unrepresented: 'a check of a text with no representation',
+};
+
+/**
+ * What every check of a value of a kind gives, a group's checks each read in turn: a check whose representation is no
+ * bounding check's (`isFinite`, `isInt`, a text's pattern) gives nothing.
+ */
+const readingsOf = (checks: readonly SchemaAST.Check<unknown>[], { bounding, unrepresented }: BoundedKind): readonly Reading[] => {
+  /**
+   * What one check gives.
+   */
+  const readingsOfCheck = (check: SchemaAST.Check<unknown>): readonly Reading[] => {
+    return Match.value(check).pipe(
+      Match.tag('FilterGroup', (group) => {
+        return Array.flatMap(group.checks, readingsOfCheck);
+      }),
+      Match.tag('Filter', (filter) => {
+        return Option.match(Option.fromNullishOr(filter.annotations?.representation), {
+          onNone: () => {
+            return [Result.fail(unrepresented)];
+          },
+          onSome: (representation) => {
+            return Array.getSomes(
+              Array.map(bounding, (read) => {
+                return read(representation);
+              }),
+            );
+          },
+        });
+      }),
+      Match.exhaustive,
+    );
+  };
+
+  return Array.flatMap(checks, readingsOfCheck);
 };
 
 /**
@@ -241,12 +291,26 @@ const refusesFractions = (check: SchemaAST.Check<unknown>): boolean => {
 };
 
 /**
+ * What the checks of a text give: how many characters they take (`isBetweenLength`, `isMinLength`, `isMaxLength`), none
+ * where none bounds it, and what about any of them the check cannot read. A pattern bounds a text too, in a way that is
+ * not read here: a name's is compared by the tests of its schema.
+ */
+export const lengthRead = (checks: readonly SchemaAST.Check<unknown>[]) => {
+  const readings = readingsOf(checks, TEXT);
+
+  return {
+    length: rangeOf(Array.getSuccesses(readings)),
+    unread: Array.getFailures(readings),
+  };
+};
+
+/**
  * What the checks of a number give: the range they bound it within (`isBetween`, `isGreaterThan`,
  * `isGreaterThanOrEqualTo`, `isLessThan`, `isLessThanOrEqualTo`, each read by its reviver), none where none bounds it,
  * whether they take whole numbers alone, and what about any of them the check cannot read.
  */
 export const checksRead = (checks: readonly SchemaAST.Check<unknown>[]) => {
-  const readings = Array.flatMap(checks, readingsOf);
+  const readings = readingsOf(checks, NUMBER);
 
   return {
     isWhole: Array.some(checks, refusesFractions),

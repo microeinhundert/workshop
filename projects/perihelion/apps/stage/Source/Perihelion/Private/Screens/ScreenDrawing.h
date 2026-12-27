@@ -1,0 +1,79 @@
+#pragma once
+
+#include "Screens/ScreenHeldFace.h"
+#include "Screens/ScreenText.h"
+#include "Svg/SvgText.h"
+
+namespace Perihelion
+{
+	struct FSvgDrawing;
+
+	/**
+	 * A layer at one moment, with the SVG it shows where its generator is `StageGeneratorDrawing`.
+	 */
+	struct FScreenLayerDrawing : ScreenText::FStageScreenLayer
+	{
+		/**
+		 * The SVG, which every layer and moment that shows it shares.
+		 */
+		TSharedPtr<const FSvgDrawing> Drawing;
+
+		/**
+		 * How it shows: now, then at each picture before that its echo lays over it, where it has changed.
+		 */
+		TArray<ScreenText::FStageDrawingLook> Looks;
+
+		/**
+		 * What the layer changes on each of its parts, look by look, empty where it changes none.
+		 */
+		TArray<ScreenText::FStageDrawingChange> Changes;
+
+		/**
+		 * What fades as one, look by look, empty where the layer fades no element of several parts: such elements and
+		 * the SVG's own groups.
+		 */
+		TArray<ScreenText::FStageDrawingGroup> Fades;
+	};
+
+	/**
+	 * One picture on some of the LED faces at one moment, as the shaders draw it.
+	 */
+	struct FScreenUseDrawing
+	{
+		/**
+		 * How each face it covers shows it.
+		 */
+		TArray<ScreenText::FStageFaceMap> Faces;
+
+		/**
+		 * Its layers, the lowest first.
+		 */
+		TArray<FScreenLayerDrawing> Layers;
+
+		/**
+		 * How it comes in over the pictures before it, one of `StageScreenTypes.ush`'s ways.
+		 */
+		int32 Crossing = ScreenText::StageCrossingCut;
+
+		/**
+		 * How far it has come in, 0 to 1: at 1 nothing of the pictures before it is left on its faces.
+		 */
+		float Crossed = 1.0f;
+	};
+
+	/**
+	 * What every LED face shows at one moment.
+	 */
+	struct FScreenDrawing
+	{
+		/**
+		 * The pictures, each over the ones before it where they cover the same face.
+		 */
+		TArray<FScreenUseDrawing> Uses;
+
+		/**
+		 * The faces that are held to a share of their light.
+		 */
+		TArray<FScreenHeldFace> Held;
+	};
+}

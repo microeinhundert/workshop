@@ -54,6 +54,19 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'no-restricted-globals': 'off',
     },
   },
+  {
+    // What release-kit does is release from GitHub Actions to npm what Changesets versioned, and it knows no other
+    // forge, registry or versioning; its adapters still say whose they are.
+    files: ['src/**'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['changesets', 'github', 'npm'],
+        },
+      ],
+    },
+  },
 ];
 
 /**

@@ -1,0 +1,1406 @@
+#pragma once
+
+#ifndef __cplusplus
+#include "/Project/Perihelion/StageDrawingGradient.ush"
+#include "/Project/Perihelion/StageDrawingTypes.ush"
+#include "/Project/Perihelion/StageLayer.ush"
+#include "/Project/Perihelion/StageScreenLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+#endif
+
+/**
+ * An SVG at a point: which of its parts cover the texel there, how far, and in which colours. Every edge is a straight
+ * segment, and a texel reads those of its cell alone, so the picture is exact at every scale and angle. The C++
+ * compiles this same text inside a struct that holds the arrays the shader reads from the buffers below
+ * (`Perihelion::ScreenText::FDrawingText`).
+ */
+
+#ifndef __cplusplus
+/**
+ * The drawing, in the first element.
+ */
+StructuredBuffer<FStageDrawing> StageDrawings;
+
+/**
+ * The cells of its grid, row by row from the lowest.
+ */
+StructuredBuffer<FStageDrawingCell> StageDrawingCells;
+
+/**
+ * The parts in the cells.
+ */
+StructuredBuffer<FStageDrawingEntry> StageDrawingEntries;
+
+/**
+ * The segments of the cells' parts, by their places among all.
+ */
+StructuredBuffer<int> StageDrawingCellSegments;
+
+/**
+ * The segments.
+ */
+StructuredBuffer<FStageDrawingSegment> StageDrawingSegments;
+
+/**
+ * The parts, in the order they are painted.
+ */
+StructuredBuffer<FStageDrawingPart> StageDrawingParts;
+
+/**
+ * Its groups that fade as one.
+ */
+StructuredBuffer<FStageDrawingGroup> StageDrawingGroups;
+
+/**
+ * The field its glow is read from, row by row from the lowest.
+ */
+StructuredBuffer<FStageDrawingFieldTexel> StageDrawingField;
+
+/**
+ * How the layer shows it: now, then at each picture before that an echo lays over it, where it has changed.
+ */
+StructuredBuffer<FStageDrawingLook> StageDrawingLooks;
+
+/**
+ * What the layer changes on each part, look by look, where it changes any.
+ */
+StructuredBuffer<FStageDrawingChange> StageDrawingChanges;
+
+/**
+ * The groups that fade as one, look by look, where the layer fades any: the drawing's own and its elements.
+ */
+StructuredBuffer<FStageDrawingGroup> StageDrawingFades;
+#endif
+
+/**
+ * A point of a drawing and the texel round it, all in the drawing's space.
+ */
+struct FStageDrawingPoint
+{
+	/**
+	 * The texel's middle.
+	 */
+	float2 Place;
+
+	/**
+	 * The way from it to the next texel across.
+	 */
+	float2 Across;
+
+	/**
+	 * The way to the next one up.
+	 */
+	float2 Up;
+
+	/**
+	 * How many samples across and as many up it is looked at with at most.
+	 */
+	int MostSamples;
+
+	/**
+	 * Which of the layer's looks the drawing has there, 0 for the present one.
+	 */
+	int Look;
+};
+
+/**
+ * What a drawing gives a texel.
+ */
+struct FStageDrawingInk
+{
+	/**
+	 * Its light, linear, as it is on black.
+	 */
+	float3 Colour;
+
+	/**
+	 * How much of what lies beneath it hides, 0 to 1.
+	 */
+	float Cover;
+
+	/**
+	 * How much of the texel any part of it lies on, however faint.
+	 */
+	float Touched;
+
+	/**
+	 * The light round it, linear.
+	 */
+	float3 Glow;
+};
+
+/**
+ * The light that a drawing's parts throw on a texel, as far as they are painted: those of one group, or of none.
+ */
+struct FStageDrawingGlow
+{
+	/**
+	 * The narrow light of the lines and edges close by, linear.
+	 */
+	float3 Near;
+
+	/**
+	 * How bright the lines are that give it.
+	 */
+	float NearWhole;
+
+	/**
+	 * How much of a light shows on what is painted so far, 0 to 1.
+	 */
+	float Taken;
+
+	/**
+	 * The wide light at each of the four texels of the field round the place, squared.
+	 */
+	float3 Squares[4];
+};
+
+/**
+ * The four texels of the field round a place, and how far their parts are read.
+ */
+struct FStageDrawingCorners
+{
+	/**
+	 * How much each of them counts.
+	 */
+	float Shares[4];
+
+	/**
+	 * The next of its parts whose light is to be added.
+	 */
+	int Next[4];
+
+	/**
+	 * Where its parts end.
+	 */
+	int Last[4];
+};
+
+/**
+ * What a texel's shape makes of the drawing's space.
+ */
+struct FStageDrawingTexel
+{
+	/**
+	 * The point it stands at.
+	 */
+	FStageDrawingPoint Point;
+
+	/**
+	 * What a step across the drawing is in texels.
+	 */
+	float2 StepAcross;
+
+	/**
+	 * What a step up is.
+	 */
+	float2 StepUp;
+
+	/**
+	 * 1 where the drawing is seen the right way round, -1 where mirrored.
+	 */
+	float Handed;
+
+	/**
+	 * How many texels as large as this one a texel of the screens is wide.
+	 */
+	float Samples;
+};
+
+/**
+ * How far a line is lit, as much of it as is drawn and where the running light is.
+ */
+struct FStageDrawingRun
+{
+	/**
+	 * How much of it is drawn, 0 to 1.
+	 */
+	float Drawn;
+
+	/**
+	 * How far the front of its light has run, 0 to 1.
+	 */
+	float Head;
+
+	/**
+	 * How long the light is, 0 to 1.
+	 */
+	float Trace;
+
+	/**
+	 * Whether the line is one of a row that is drawn in turn.
+	 */
+	bool bIsInTurn;
+};
+
+/**
+ * How a point lies to a straight piece of a line.
+ */
+struct FStageDrawingPiece
+{
+	/**
+	 * How far it is from the line's middle.
+	 */
+	float Distance;
+
+	/**
+	 * How far past the piece's ends it is, below 0 between them.
+	 */
+	float Beyond;
+
+	/**
+	 * The way that leads straight away from the line, at unit length.
+	 */
+	float2 Away;
+
+	/**
+	 * The way the line runs.
+	 */
+	float2 Along;
+
+	/**
+	 * The share of the piece the point stands beside, 0 to 1.
+	 */
+	float Share;
+};
+
+/**
+ * No ink.
+ */
+FStageDrawingInk StageDrawingNone()
+{
+	FStageDrawingInk Ink;
+	Ink.Colour = float3(0.0, 0.0, 0.0);
+	Ink.Cover = 0.0;
+	Ink.Touched = 0.0;
+	Ink.Glow = float3(0.0, 0.0, 0.0);
+	return Ink;
+}
+
+/**
+ * How far a second way lies to the left of a first, times both lengths.
+ */
+float StageDrawingLeft(float2 First, float2 Second)
+{
+	return First.x * Second.y - First.y * Second.x;
+}
+
+/**
+ * A number of sRGB's own steps as light.
+ */
+float StageDrawingLight(float Step)
+{
+	return Step <= 0.04045 ? Step / 12.92 : pow((Step + 0.055) / 1.055, 2.4);
+}
+
+/**
+ * Light as a number of sRGB's own steps.
+ */
+float StageDrawingStep(float Light)
+{
+	return Light <= 0.0031308 ? 12.92 * Light : 1.055 * pow(Light, 1.0 / 2.4) - 0.055;
+}
+
+/**
+ * A colour as light.
+ */
+float3 StageDrawingLinear(float3 Colour)
+{
+	return float3(StageDrawingLight(Colour.x), StageDrawingLight(Colour.y), StageDrawingLight(Colour.z));
+}
+
+/**
+ * A colour's light in sRGB's own steps.
+ */
+float3 StageDrawingEncoded(float3 Colour)
+{
+	return float3(StageDrawingStep(Colour.x), StageDrawingStep(Colour.y), StageDrawingStep(Colour.z));
+}
+
+/**
+ * A texel of a number of times the screens' own resolution, with what its shape makes of the drawing's space.
+ */
+FStageDrawingTexel StageDrawingTexelAt(FStageDrawingPoint Point, float Samples)
+{
+	FStageDrawingTexel Texel;
+	Texel.Point = Point;
+	const float Area = StageDrawingLeft(Point.Across, Point.Up);
+	Texel.Handed = Area < 0.0 ? -1.0 : 1.0;
+	const float Shrunk = Texel.Handed / max(abs(Area), 1e-12);
+	Texel.StepAcross = float2(Shrunk * Point.Up.y, -Shrunk * Point.Across.y);
+	Texel.StepUp = float2(-Shrunk * Point.Up.x, Shrunk * Point.Across.x);
+	Texel.Samples = Samples;
+	return Texel;
+}
+
+/**
+ * Where a place of the drawing lies from a texel's middle, texels.
+ */
+float2 StageDrawingFrom(FStageDrawingTexel Texel, float2 Place)
+{
+	const float2 Away = Place - Texel.Point.Place;
+	return Away.x * Texel.StepAcross + Away.y * Texel.StepUp;
+}
+
+/**
+ * An end of a line's piece, seen from the point that is the origin.
+ */
+struct FStageDrawingEnd
+{
+	/**
+	 * 1 for the end of the piece, -1 for its start.
+	 */
+	float Outward;
+
+	/**
+	 * How far the point is past it, below 0 before it.
+	 */
+	float Past;
+
+	/**
+	 * How far the point is to the side of the line.
+	 */
+	float Off;
+
+	/**
+	 * The way the line runs.
+	 */
+	float2 Way;
+
+	/**
+	 * The way of the plane that parts the piece from its neighbour there.
+	 */
+	float2 Through;
+
+	/**
+	 * The point of the line the piece would end at if it were all there.
+	 */
+	float2 Corner;
+};
+
+/**
+ * A piece with an end in a half circle.
+ */
+FStageDrawingPiece StageDrawingRounded(FStageDrawingPiece Piece, FStageDrawingEnd End)
+{
+	if (End.Past <= 0.0)
+	{
+		return Piece;
+	}
+
+	FStageDrawingPiece Rounded = Piece;
+	const float2 Out = End.Off * float2(-End.Way.y, End.Way.x) + (End.Outward * End.Past) * End.Way;
+	// The neighbour's own way, away from this end: what lies beside it is the neighbour's alone, since that may stop
+	// short of where the arc would reach.
+	const float2 Neighbour = End.Outward * (2.0 * dot(End.Way, End.Through) * End.Through - End.Way);
+	Rounded.Distance = dot(Out, Neighbour) > 0.0 ? 1e6 : length(Out);
+	Rounded.Away = (1.0 / max(length(Out), 1e-9)) * Out;
+	return Rounded;
+}
+
+/**
+ * A piece cut off square, with the point so far past the cut.
+ */
+FStageDrawingPiece StageDrawingCut(FStageDrawingPiece Piece, float Past)
+{
+	FStageDrawingPiece Cut = Piece;
+	Cut.Beyond = max(Piece.Beyond, Past);
+	return Cut;
+}
+
+/**
+ * A piece that ends along the plane between it and its neighbour: past its end the neighbour has what lies beyond the
+ * plane, at the same distance there.
+ */
+FStageDrawingPiece StageDrawingMitred(FStageDrawingPiece Piece, FStageDrawingEnd End)
+{
+	FStageDrawingPiece Mitred = Piece;
+	const float Forward = -End.Outward * dot(End.Corner, End.Through);
+	Mitred.Distance = End.Past > 0.0 && Forward > 0.0 ? 1e6 : Piece.Distance;
+	return Mitred;
+}
+
+/**
+ * The same with the point cut off, on the side the path turns away from: -1 where it turns left, 1 where right.
+ */
+FStageDrawingPiece StageDrawingBevelled(FStageDrawingPiece Piece, FStageDrawingEnd End, float Side, float HalfWidth)
+{
+	const float Outward = Side * StageDrawingLeft(End.Through, -1.0 * End.Corner);
+	return StageDrawingCut(StageDrawingMitred(Piece, End), Outward - HalfWidth * abs(dot(End.Through, End.Way)));
+}
+
+/**
+ * A piece with an end cut as a joint of `FStageDrawingSegment` says.
+ */
+FStageDrawingPiece StageDrawingEnded(FStageDrawingPiece Piece, FStageDrawingEnd End, int Joint, float HalfWidth)
+{
+	switch (Joint)
+	{
+		case StageDrawingJointRound:
+			return StageDrawingRounded(Piece, End);
+		case StageDrawingJointButt:
+			return StageDrawingCut(Piece, End.Past);
+		case StageDrawingJointSquare:
+			return StageDrawingCut(Piece, End.Past - HalfWidth);
+		case StageDrawingJointBevelLeft:
+			return StageDrawingBevelled(Piece, End, -1.0, HalfWidth);
+		case StageDrawingJointBevelRight:
+			return StageDrawingBevelled(Piece, End, 1.0, HalfWidth);
+		default:
+			return StageDrawingMitred(Piece, End);
+	}
+}
+
+/**
+ * How a point that is the origin lies to a line's piece between two points, of which the shares from `Start` to `End`
+ * are there. How its ends are cut is given as `FStageDrawingSegment` has it.
+ */
+FStageDrawingPiece StageDrawingPieceAt(float2 From, float2 To, float Start, float End, int StartJoint, int EndJoint, float2 StartWay, float2 EndWay, float HalfWidth)
+{
+	FStageDrawingPiece Piece;
+	const float2 Whole = To - From;
+	const float Length = length(Whole);
+	const float2 Way = Length > 1e-9 ? (1.0 / Length) * Whole : float2(1.0, 0.0);
+	const float Along = -dot(From, Way);
+	const float Off = Way.y * From.x - Way.x * From.y;
+	const float Side = Off < 0.0 ? -1.0 : 1.0;
+	const float First = Start * Length;
+	const float Last = End * Length;
+	Piece.Distance = abs(Off);
+	Piece.Away = float2(-Side * Way.y, Side * Way.x);
+	Piece.Along = Way;
+	Piece.Beyond = -1e6;
+	Piece.Share = clamp(Along / max(Length, 1e-9), Start, End);
+
+	FStageDrawingEnd Near;
+	Near.Outward = -1.0;
+	Near.Past = First - Along;
+	Near.Off = Off;
+	Near.Way = Way;
+	Near.Through = StartWay;
+	Near.Corner = From;
+	FStageDrawingEnd Far = Near;
+	Far.Outward = 1.0;
+	Far.Past = Along - Last;
+	Far.Through = EndWay;
+	Far.Corner = To;
+	return StageDrawingEnded(StageDrawingEnded(Piece, Near, StartJoint, HalfWidth), Far, EndJoint, HalfWidth);
+}
+
+/**
+ * How much of a texel a line's piece covers, 0 to 1: a line finer than a texel is drawn a texel wide and as much
+ * fainter, so it neither goes out nor flickers as it moves. A step to the next texel across and up is given in the
+ * space the piece is in.
+ */
+float StageDrawingCovered(FStageDrawingPiece Piece, float HalfWidth, float2 Across, float2 Up)
+{
+	const float Texel = max(length(float2(dot(Across, Piece.Away), dot(Up, Piece.Away))), 1e-9);
+	const float Wide = max(HalfWidth, 0.5 * Texel);
+	const float Beside = HalfWidth / Wide * saturate((Wide - Piece.Distance) / Texel + 0.5);
+	const float Lengthwise = max(length(float2(dot(Across, Piece.Along), dot(Up, Piece.Along))), 1e-9);
+	return Beside * saturate(0.5 - Piece.Beyond / Lengthwise);
+}
+
+/**
+ * How strongly a line is lit at a place along it: fully behind the head of its light, dying away toward its tail.
+ */
+float StageDrawingLit(FStageDrawingRun Run, float Along)
+{
+	if (Run.Trace >= 1.0)
+	{
+		return 1.0;
+	}
+
+	const float Behind = saturate(frac(Run.Head - Along) / max(Run.Trace, 1e-4));
+	const float Tail = pow(1.0 - Behind, 1.5);
+	return lerp(Tail, 1.0, smoothstep(0.75, 1.0, Run.Trace));
+}
+
+/**
+ * The part of a line that is lit, its first and its last place, from the light's head back or, for the second, from the
+ * line's end back where the light has run over it: the last lies before the first where there is none.
+ */
+float2 StageDrawingSpan(FStageDrawingRun Run, int Which)
+{
+	if (Run.Trace >= 1.0)
+	{
+		return Which == 0 ? float2(0.0, Run.Drawn) : float2(1.0, 0.0);
+	}
+
+	const float Tail = Run.Head - Run.Trace;
+	return Which == 0 ? float2(max(Tail, 0.0), min(Run.Head, Run.Drawn)) : float2(Tail + 1.0, Run.Drawn);
+}
+
+/**
+ * How much of a texel, which is at the origin, a segment's line covers and lights, 0 to 1, with the segment's ends
+ * given from there and a step to the next texel across and up in the same space.
+ */
+float StageDrawingLineAt(FStageDrawingSegment Segment, FStageDrawingRun Run, float2 From, float2 To, float2 Across, float2 Up, float HalfWidth, int Cap)
+{
+	// A dot has no length to be drawn along, so it is given a little of the line it ends.
+	const float First = min(Run.bIsInTurn ? Segment.WholeFrom : Segment.RunFrom, 0.999999);
+	const float Last = max(Run.bIsInTurn ? Segment.WholeTo : Segment.RunTo, First + 0.000001);
+	const float Long = max(Last - First, 1e-9);
+	const bool bIsSeamLit = Run.Drawn >= 1.0 && (Run.Trace >= 1.0 || Run.Head < Run.Trace);
+	float Most = 0.0;
+
+	for (int Which = 0; Which < 2; ++Which)
+	{
+		const float2 Span = StageDrawingSpan(Run, Which);
+
+		if (Span.y <= Span.x || Span.y <= First || Span.x >= Last)
+		{
+			continue;
+		}
+
+		const float Start = saturate((Span.x - First) / Long);
+		const float End = saturate((Span.y - First) / Long);
+		const bool bIsStartCut = Start > 0.0 || (!bIsSeamLit && Segment.Closing % 2 == 1);
+		const bool bIsEndCut = End < 1.0 || (!bIsSeamLit && Segment.Closing >= 2);
+		const FStageDrawingPiece Piece =
+			StageDrawingPieceAt(From, To, Start, End, bIsStartCut ? Cap : Segment.StartJoint, bIsEndCut ? Cap : Segment.EndJoint, bIsStartCut ? float2(0.0, 0.0) : Segment.StartWay, bIsEndCut ? float2(0.0, 0.0) : Segment.EndWay, HalfWidth);
+		Most = max(Most, StageDrawingCovered(Piece, HalfWidth, Across, Up) * StageDrawingLit(Run, First + Long * Piece.Share));
+	}
+
+	return Most;
+}
+
+/**
+ * How much of a texel a line covers and lights, 0 to 1.
+ */
+float StageDrawingStrokeAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run)
+{
+	const float2 Across = Texel.Point.Across.x * Part.PenAcross + Texel.Point.Across.y * Part.PenUp;
+	const float2 Up = Texel.Point.Up.x * Part.PenAcross + Texel.Point.Up.y * Part.PenUp;
+	float Most = 0.0;
+
+	for (int Index = 0; Index < Entry.NearCount; ++Index)
+	{
+		const FStageDrawingSegment Segment = StageDrawingSegments[StageDrawingCellSegments[Entry.FirstSegment + Index]];
+		const float2 First = Segment.From - Texel.Point.Place;
+		const float2 Second = Segment.To - Texel.Point.Place;
+		const float2 From = First.x * Part.PenAcross + First.y * Part.PenUp;
+		const float2 To = Second.x * Part.PenAcross + Second.y * Part.PenUp;
+		Most = max(Most, StageDrawingLineAt(Segment, Run, From, To, Across, Up, Part.HalfWidth, Part.Cap));
+	}
+
+	return Most;
+}
+
+/**
+ * How much of a texel the edge of a surface covers and lights where it is drawn as a line, 0 to 1.
+ */
+float StageDrawingOutlineAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingRun Run, float HalfWidth)
+{
+	float Most = 0.0;
+
+	for (int Index = 0; Index < Entry.ReachCount; ++Index)
+	{
+		FStageDrawingSegment Segment = StageDrawingSegments[StageDrawingCellSegments[Entry.FirstSegment + Index]];
+
+		if (Segment.Side != 0)
+		{
+			Segment.StartJoint = StageDrawingJointRound;
+			Segment.EndJoint = StageDrawingJointRound;
+			const float2 From = StageDrawingFrom(Texel, Segment.From);
+			const float2 To = StageDrawingFrom(Texel, Segment.To);
+			Most = max(Most, StageDrawingLineAt(Segment, Run, From, To, float2(1.0, 0.0), float2(0.0, 1.0), HalfWidth, StageDrawingJointRound));
+		}
+	}
+
+	return Most;
+}
+
+/**
+ * Whether a place lies on the left of an edge that runs a way from the place's own origin. One on a level edge counts
+ * as just above it, as it does where its row is held against the edge's ends.
+ */
+bool StageDrawingIsLeft(float2 Way, float2 Place)
+{
+	const float Left = StageDrawingLeft(Way, Place);
+	return Left > 0.0 || (Left == 0.0 && Way.x > 0.0);
+}
+
+/**
+ * By how much an edge changes the winding on the way from a place to another in the drawing's space: straight up or
+ * down first, then straight across. Whether the edge reaches over a stretch of that way is told by its ends' stored
+ * numbers alone, so two edges that share an end agree on it however the platform rounds. How each side of the edge is
+ * told may round, but the same answer at the bend serves both stretches, so an error there cancels.
+ */
+int StageDrawingTurnBy(FStageDrawingSegment Segment, float2 Start, float2 Place)
+{
+	const bool bIsOverColumn = (Segment.From.x <= Start.x) != (Segment.To.x <= Start.x);
+	const bool bIsOverRow = (Segment.From.y <= Place.y) != (Segment.To.y <= Place.y);
+
+	if (!bIsOverColumn && !bIsOverRow)
+	{
+		return 0;
+	}
+
+	const float2 Way = Segment.To - Segment.From;
+	const bool bIsBendLeft = StageDrawingIsLeft(Way, float2(Start.x, Place.y) - Segment.From);
+	int Turn = 0;
+
+	if (bIsOverColumn && bIsBendLeft != StageDrawingIsLeft(Way, Start - Segment.From))
+	{
+		Turn += bIsBendLeft ? 1 : -1;
+	}
+
+	const bool bIsLeft = StageDrawingIsLeft(Way, Place - Segment.From);
+
+	if (bIsOverRow && bIsLeft != bIsBendLeft)
+	{
+		Turn += bIsLeft ? 1 : -1;
+	}
+
+	return Turn;
+}
+
+/**
+ * How much of a texel a surface covers, 0 to 1: the share of a disc round the texel's middle that lies within its edge,
+ * exact for any shape the edge has there.
+ */
+float StageDrawingFillAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part)
+{
+	int Winding = Entry.Winding;
+	float Nearest = StageDrawingDisc;
+	float Share = 0.0;
+
+	for (int Index = 0; Index < Entry.NearCount; ++Index)
+	{
+		const FStageDrawingSegment Segment = StageDrawingSegments[StageDrawingCellSegments[Entry.FirstSegment + Index]];
+		Winding += StageDrawingTurnBy(Segment, Entry.Reference, Texel.Point.Place);
+
+		if (Segment.Side == 0)
+		{
+			continue;
+		}
+
+		const float2 From = StageDrawingFrom(Texel, Segment.From);
+		const float2 To = StageDrawingFrom(Texel, Segment.To);
+		const float2 Way = To - From;
+
+		const float Squared = max(dot(Way, Way), 1e-12);
+		const float Middle = -dot(From, Way) / Squared;
+		const float Distance = length(From + saturate(Middle) * Way);
+		Nearest = min(Nearest, Distance);
+
+		if (Distance >= StageDrawingDisc)
+		{
+			continue;
+		}
+
+		// What the piece within the disc parts off: the triangle over it less the sector.
+		const float Off = StageDrawingLeft(Way, From);
+		const float Half = sqrt(max(StageDrawingDisc * StageDrawingDisc - Off * Off / Squared, 0.0) / Squared);
+		const float2 Enters = From + saturate(Middle - Half) * Way;
+		const float2 Leaves = From + saturate(Middle + Half) * Way;
+		const float Twice = StageDrawingLeft(Enters, Leaves);
+		const float Angle = atan2(Twice, dot(Enters, Leaves) + 1e-20);
+		Share += float(Segment.Side) * (Twice / (StageFullTurn * StageDrawingDisc * StageDrawingDisc) - Angle / StageFullTurn);
+	}
+
+	const bool bIsInside = Part.Kind == StageDrawingFillEvenOdd ? (Winding % 2) != 0 : Winding != 0;
+
+	if (Nearest >= StageDrawingDisc)
+	{
+		return bIsInside ? 1.0 : 0.0;
+	}
+
+	// The share is right but for whole discs, and how far the nearest edge is tells how many.
+	const float Near = 0.5 * Nearest / StageDrawingDisc;
+	const float Expected = bIsInside ? 0.5 + Near : 0.5 - Near;
+	const float Covered = Texel.Handed * Share;
+	return saturate(Covered - floor(Covered - Expected + 0.5));
+}
+
+/**
+ * The light a part's own colour becomes by the layer's paint, linear.
+ */
+float3 StageDrawingPaintedBy(FStageScreenLayer Drawn, FStageDrawingPart Part, float3 Steps)
+{
+	switch (StageDrawingLooks[0].Paint)
+	{
+		case StageDrawingPaintPalette:
+			return StagePaletteAt(Drawn, Part.Order);
+		case StageDrawingPaintLuminance:
+			return StagePaletteAt(Drawn, StageLuminance(Steps));
+		default:
+			return StageDrawingLinear(Steps);
+	}
+}
+
+/**
+ * The light a part's own colour becomes as the layer shows it, linear, and how much it covers.
+ */
+float4 StageDrawingPaintOf(FStageScreenLayer Drawn, FStageDrawingPart Part, FStageDrawingChange Change, float4 Own)
+{
+	float3 Shown = float3(Change.Colour.x, Change.Colour.y, Change.Colour.z);
+
+	// A colour given to the element itself saves the work of the paint.
+	if (Change.Colour.w <= 0.5)
+	{
+		Shown = StageDrawingPaintedBy(Drawn, Part, float3(Own.x, Own.y, Own.z));
+	}
+
+	float4 Light;
+	Light.x = Shown.x;
+	Light.y = Shown.y;
+	Light.z = Shown.z;
+	Light.w = Own.w;
+	return Light;
+}
+
+/**
+ * A part's light at a place as the layer shows it, linear, and how much it covers.
+ */
+float4 StageDrawingPaintAt(FStageScreenLayer Drawn, FStageDrawingPart Part, FStageDrawingChange Change, float2 Place)
+{
+	return StageDrawingPaintOf(Drawn, Part, Change, StageDrawingColourAt(Part, Place));
+}
+
+/**
+ * What a look of the layer changes on a part: nothing, where it changes none.
+ */
+FStageDrawingChange StageDrawingChangeOf(FStageDrawingLook Look, int Part)
+{
+	if (Look.FirstChange >= 0)
+	{
+		return StageDrawingChanges[Look.FirstChange + Part];
+	}
+
+	FStageDrawingChange Change;
+	Change.Colour.x = 0.0;
+	Change.Colour.y = 0.0;
+	Change.Colour.z = 0.0;
+	Change.Colour.w = 0.0;
+	Change.Level = 1.0;
+	Change.Draw = -1.0;
+	Change.Group = StageDrawingParts[Part].Group;
+	Change.Filler = 0.0;
+	return Change;
+}
+
+/**
+ * A group that fades as one, by its place among those of a look.
+ */
+FStageDrawingGroup StageDrawingGroupOf(FStageDrawingLook Look, int Group)
+{
+	if (Look.FirstGroup >= 0)
+	{
+		return StageDrawingFades[Look.FirstGroup + Group];
+	}
+
+	return StageDrawingGroups[Group];
+}
+
+/**
+ * How far a part's lines are lit at a point of the layer's cycle.
+ */
+FStageDrawingRun StageDrawingRunOf(FStageDrawingLook Look, FStageDrawingChange Change, float Cycle)
+{
+	FStageDrawingRun Run;
+	const bool bIsOwn = Change.Draw >= 0.0;
+	Run.Drawn = bIsOwn ? Change.Draw : Look.Draw;
+	Run.Head = Cycle;
+	Run.Trace = Look.Trace;
+	Run.bIsInTurn = Look.IsDrawnInTurn == 1 && !bIsOwn;
+	return Run;
+}
+
+/**
+ * Ink with a colour laid over it that covers a share of the texel: an SVG mixes in sRGB's own steps, while the texels
+ * at an edge mix light.
+ */
+FStageDrawingInk StageDrawingOver(FStageDrawingInk Beneath, float3 Steps, float Cover, float Share)
+{
+	FStageDrawingInk Ink = Beneath;
+	const float3 Mixed = Steps + (1.0 - Cover) * StageDrawingEncoded(Beneath.Colour);
+	Ink.Colour = lerp(Beneath.Colour, StageDrawingLinear(Mixed), Share);
+	Ink.Cover = lerp(Beneath.Cover, Cover + (1.0 - Cover) * Beneath.Cover, Share);
+	Ink.Touched = lerp(Beneath.Touched, 1.0, Share);
+	return Ink;
+}
+
+/**
+ * Ink with a part's light laid over it, of which the fourth number is how much it covers, on a share of the texel.
+ */
+FStageDrawingInk StageDrawingPainted(FStageDrawingInk Beneath, float4 Light, float Share)
+{
+	const float3 Colour = float3(Light.x, Light.y, Light.z);
+
+	if (Light.w >= 1.0)
+	{
+		FStageDrawingInk Ink = Beneath;
+		Ink.Colour = lerp(Beneath.Colour, Colour, Share);
+		Ink.Cover = lerp(Beneath.Cover, 1.0, Share);
+		Ink.Touched = lerp(Beneath.Touched, 1.0, Share);
+		return Ink;
+	}
+
+	return StageDrawingOver(Beneath, Light.w * StageDrawingEncoded(Colour), Light.w, Share);
+}
+
+/**
+ * Ink with a group's own laid over it, faded as one.
+ */
+FStageDrawingInk StageDrawingGrouped(FStageDrawingInk Beneath, FStageDrawingInk Own, FStageDrawingGroup Group)
+{
+	if (Own.Touched <= 0.0)
+	{
+		return Beneath;
+	}
+
+	const float Whole = 1.0 / Own.Touched;
+	return StageDrawingOver(Beneath, Group.Opacity * StageDrawingEncoded(Whole * Own.Colour), Group.Opacity * Whole * Own.Cover, Group.Level * Own.Touched);
+}
+
+/**
+ * The cell a place lies in, -1 for one off the grid.
+ */
+int StageDrawingCellOf(float2 Place)
+{
+	const FStageDrawing Drawing = StageDrawings[0];
+	const float Across = floor((Place.x - Drawing.GridCorner.x) / Drawing.CellSize);
+	const float Up = floor((Place.y - Drawing.GridCorner.y) / Drawing.CellSize);
+
+	if (Across < 0.0 || Up < 0.0 || Across >= float(Drawing.CellsAcross) || Up >= float(Drawing.CellsUp))
+	{
+		return -1;
+	}
+
+	return int(Up) * Drawing.CellsAcross + int(Across);
+}
+
+/**
+ * How much of a texel lies within the drawing's view box, or within a number of texels of it: nothing is painted past
+ * it.
+ */
+float StageDrawingWithin(FStageDrawingTexel Texel, float Past)
+{
+	const FStageDrawing Drawing = StageDrawings[0];
+	const float2 Place = Texel.Point.Place;
+	const float Wide = max(length(float2(Texel.Point.Across.x, Texel.Point.Up.x)), 1e-9);
+	const float High = max(length(float2(Texel.Point.Across.y, Texel.Point.Up.y)), 1e-9);
+	return saturate((Drawing.HalfWidth - abs(Place.x)) / Wide + 0.5 + Past) * saturate((1.0 - abs(Place.y)) / High + 0.5 + Past);
+}
+
+/**
+ * How much of a texel a line covers and lights, 0 to 1.
+ */
+float StageDrawingLineShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
+{
+	return Within > 0.0 ? Within * StageDrawingStrokeAt(Texel, Entry, Part, Run) : 0.0;
+}
+
+/**
+ * How much of a texel a surface and its outline cover and light, 0 to 1.
+ */
+float StageDrawingSurfaceShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
+{
+	const FStageDrawingLook Look = StageDrawingLooks[Texel.Point.Look];
+	const float Fill = Look.Fill * Within;
+	float Share = Fill > 0.0 ? Fill * StageDrawingFillAt(Texel, Entry, Part) : 0.0;
+
+	if (Look.Outline > 0.0)
+	{
+		const float Coarse = max(length(Texel.Point.Across), length(Texel.Point.Up));
+		const float Half = min(0.5 * Look.Outline * Texel.Samples / StageDrawingLedsPerTexel, StageDrawings[0].Reach / Coarse - 1.0);
+
+		if (Entry.Distance < (max(Half, 0.5) + 1.0) * Coarse && Half > 0.0)
+		{
+			Share = max(Share, StageDrawingWithin(Texel, Half) * StageDrawingOutlineAt(Texel, Entry, Run, Half));
+		}
+	}
+
+	return Share;
+}
+
+/**
+ * How much of a texel a part covers and lights, 0 to 1.
+ */
+float StageDrawingShareAt(FStageDrawingTexel Texel, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float Within)
+{
+	switch (Part.Kind)
+	{
+		case StageDrawingStroke:
+			return StageDrawingLineShareAt(Texel, Entry, Part, Run, Within);
+		default:
+			return StageDrawingSurfaceShareAt(Texel, Entry, Part, Run, Within);
+	}
+}
+
+/**
+ * How much of the wide faint light a part's lines give: all of it once they are drawn and lit whole. A light that runs
+ * along a line has only the narrow one, since the field knows nothing of where on a line it is.
+ */
+float StageDrawingBloom(FStageDrawingRun Run)
+{
+	return smoothstep(0.75, 1.0, Run.Drawn) * smoothstep(0.75, 1.0, Run.Trace);
+}
+
+/**
+ * How much of a line's narrow light the stretch from one end to so far along it gives, where Rest is how much of the
+ * light's reach is left beside the line: what lies along the line, summed.
+ */
+float StageDrawingLightTo(float Along, float Rest)
+{
+	const float Most = sqrt(Rest);
+	const float Kept = clamp(Along, -Most, Most);
+	const float Square = Kept * Kept;
+	return Kept * (Rest * Rest - 2.0 / 3.0 * Rest * Square + 0.2 * Square * Square);
+}
+
+/**
+ * How strongly a segment lights a place, which is at the origin, close by it. Each bit of a line gives its share, so
+ * the light is the same however the line is cut into segments, and that of two lines runs into each other without a
+ * seam. Beside a long line it is 0.4 at the edge and gone a cell's reach away.
+ */
+float StageDrawingNearLightAt(FStageDrawingSegment Segment, FStageDrawingRun Run, float2 From, float2 To, float Wide, float Reach)
+{
+	const float First = min(Run.bIsInTurn ? Segment.WholeFrom : Segment.RunFrom, 0.999999);
+	const float Last = max(Run.bIsInTurn ? Segment.WholeTo : Segment.RunTo, First + 0.000001);
+	const float2 Way = To - From;
+	const float Far = Wide + Reach;
+	const float Long = length(Way) / Far;
+	const bool bIsDot = Long < 0.0001;
+	const float2 Heading = bIsDot ? float2(1.0, 0.0) : (1.0 / (Long * Far)) * Way;
+	const float Before = dot(From, Heading) / Far;
+	const float Beside = StageDrawingLeft(Heading, From) / Far;
+	const float Rest = 1.0 - Beside * Beside;
+
+	if (Rest <= 0.0)
+	{
+		return 0.0;
+	}
+
+	const float Edge = Reach * (Wide + Far) / (Far * Far);
+	// A dot has no length of its own, so it lights as a line as long as it is wide.
+	const float Round = bIsDot ? Wide / Far : 0.0;
+	float Sum = 0.0;
+
+	for (int Which = 0; Which < 2; ++Which)
+	{
+		const float2 Span = StageDrawingSpan(Run, Which);
+
+		if (Span.y <= Span.x || Span.y <= First || Span.x >= Last)
+		{
+			continue;
+		}
+
+		const float Start = saturate((Span.x - First) / (Last - First));
+		const float End = saturate((Span.y - First) / (Last - First));
+		const float Nearest = clamp(-Before / max(Long, 0.0001), Start, End);
+		const float Light = StageDrawingLightTo(Before + End * Long + Round, Rest) - StageDrawingLightTo(Before + Start * Long - Round, Rest);
+		Sum = Sum + Light * StageDrawingLit(Run, lerp(First, Last, Nearest));
+	}
+
+	return 0.4 * Sum / (16.0 / 15.0 * Edge * Edge * sqrt(Edge));
+}
+
+/**
+ * How strongly the lines and edges of a part close by a place light it.
+ */
+float StageDrawingNearGlowOf(FStageDrawingLook Look, FStageDrawingEntry Entry, FStageDrawingPart Part, FStageDrawingRun Run, float2 Place)
+{
+	const float Reach = StageDrawings[0].Reach;
+	const bool bIsStroke = Part.Kind == StageDrawingStroke;
+	const float Wide = bIsStroke ? Part.HalfWidth / sqrt(max(abs(StageDrawingLeft(Part.PenAcross, Part.PenUp)), 1e-12)) : 0.0;
+	const float Lined = bIsStroke ? 1.0 : saturate(Look.Outline);
+	const float Filled = bIsStroke ? 0.0 : Look.Fill;
+	FStageDrawingRun Still = Run;
+	Still.Drawn = 1.0;
+	Still.Trace = 1.0;
+	float LinedSum = 0.0;
+	float FilledSum = 0.0;
+
+	for (int Near = 0; Near < Entry.ReachCount; ++Near)
+	{
+		const FStageDrawingSegment Segment = StageDrawingSegments[StageDrawingCellSegments[Entry.FirstSegment + Near]];
+
+		if (!bIsStroke && Segment.Side == 0)
+		{
+			continue;
+		}
+
+		const float2 From = Segment.From - Place;
+		const float2 To = Segment.To - Place;
+
+		if (Lined > 0.0)
+		{
+			LinedSum = LinedSum + StageDrawingNearLightAt(Segment, Run, From, To, Wide, Reach);
+		}
+
+		if (Filled > 0.0)
+		{
+			FilledSum = FilledSum + StageDrawingNearLightAt(Segment, Still, From, To, Wide, Reach);
+		}
+	}
+
+	return max(Lined * LinedSum, Filled * FilledSum);
+}
+
+/**
+ * How much of a light shows on a colour: all of it on black, and the less the brighter the colour is to the eye, so
+ * the light of one part leaves another's colours clean.
+ */
+float StageDrawingTakenBy(float3 Colour)
+{
+	const float Dark = 1.0 - StageDrawingStep(saturate(max(Colour.x, max(Colour.y, Colour.z))));
+	return Dark * Dark * Dark;
+}
+
+/**
+ * A light that lies nowhere yet, on what takes so much of it.
+ */
+FStageDrawingGlow StageDrawingNoGlow(float Taken)
+{
+	FStageDrawingGlow Glow;
+	Glow.Near = float3(0.0, 0.0, 0.0);
+	Glow.NearWhole = 0.0;
+	Glow.Taken = Taken;
+
+	for (int Corner = 0; Corner < 4; ++Corner)
+	{
+		Glow.Squares[Corner] = float3(0.0, 0.0, 0.0);
+	}
+
+	return Glow;
+}
+
+/**
+ * The texels of the field round a place, none of their parts read. Outside the field they have none.
+ */
+FStageDrawingCorners StageDrawingCornersAt(float2 Place)
+{
+	const FStageDrawing Drawing = StageDrawings[0];
+	const float Across = (Place.x - Drawing.FieldCorner.x) / Drawing.FieldTexel - 0.5;
+	const float Up = (Place.y - Drawing.FieldCorner.y) / Drawing.FieldTexel - 0.5;
+	const bool bIsWithin = Across >= 0.0 && Up >= 0.0 && Across < float(Drawing.FieldAcross - 1) && Up < float(Drawing.FieldUp - 1);
+	FStageDrawingCorners Corners;
+
+	for (int Corner = 0; Corner < 4; ++Corner)
+	{
+		const int Right = Corner % 2;
+		const int Above = Corner / 2;
+		const int Texel = bIsWithin ? (int(Up) + Above) * Drawing.FieldAcross + int(Across) + Right : 0;
+		Corners.Shares[Corner] = abs(1.0 - float(Right) - frac(Across)) * abs(1.0 - float(Above) - frac(Up));
+		Corners.Next[Corner] = StageDrawingGlowParts * Texel;
+		Corners.Last[Corner] = StageDrawingGlowParts * (bIsWithin ? Texel + 1 : 0);
+	}
+
+	return Corners;
+}
+
+/**
+ * The wide light a part gives a texel of the field, linear, before the groups round it fade it.
+ */
+float3 StageDrawingWideLightOf(FStageScreenLayer Drawn, FStageDrawingLook Look, FStageDrawingFieldTexel Lit, FStageDrawingChange Change, float Cycle)
+{
+	const FStageDrawingPart Part = StageDrawingParts[Lit.Part];
+	const float Bloom = StageDrawingBloom(StageDrawingRunOf(Look, Change, Cycle));
+	const float Shown = Part.Kind == StageDrawingStroke ? Bloom : max(Look.Fill, saturate(Look.Outline) * Bloom);
+	float4 Own;
+	Own.x = float(Lit.Colour & 255) / 255.0;
+	Own.y = float((Lit.Colour >> 8) & 255) / 255.0;
+	Own.z = float((Lit.Colour >> 16) & 255) / 255.0;
+	Own.w = float((Lit.Colour >> 24) & 255) / 255.0;
+	const float4 Paint = StageDrawingPaintOf(Drawn, Part, Change, Own);
+	return Shown * Lit.Strength * Change.Level * Paint.w * float3(Paint.x, Paint.y, Paint.z);
+}
+
+/**
+ * A light with a colour laid over it that covers a share of it.
+ */
+FStageDrawingGlow StageDrawingCoveredGlow(FStageDrawingGlow Beneath, float3 Colour, float Share)
+{
+	FStageDrawingGlow Glow = Beneath;
+	const float Through = 1.0 - Share;
+	Glow.Taken = lerp(Beneath.Taken, StageDrawingTakenBy(Colour), Share);
+	Glow.Near = Through * Beneath.Near;
+	Glow.NearWhole = Through * Beneath.NearWhole;
+
+	for (int Corner = 0; Corner < 4; ++Corner)
+	{
+		Glow.Squares[Corner] = Through * Through * Beneath.Squares[Corner];
+	}
+
+	return Glow;
+}
+
+/**
+ * A light with a group's own ink and light laid over it, faded as one.
+ */
+FStageDrawingGlow StageDrawingGroupedGlow(FStageDrawingGlow Beneath, FStageDrawingGlow Own, FStageDrawingInk Ink, FStageDrawingGroup Group)
+{
+	const float Shows = Group.Opacity * Group.Level;
+	FStageDrawingGlow Glow = StageDrawingCoveredGlow(Beneath, 1.0 / max(Ink.Cover, 1e-6) * Ink.Colour, Shows * Ink.Cover);
+	Glow.Near = Glow.Near + Shows * Own.Near;
+	Glow.NearWhole = Glow.NearWhole + Shows * Own.NearWhole;
+
+	for (int Corner = 0; Corner < 4; ++Corner)
+	{
+		Glow.Squares[Corner] = Glow.Squares[Corner] + Shows * Shows * Own.Squares[Corner];
+	}
+
+	return Glow;
+}
+
+/**
+ * What a light is in all, linear.
+ */
+float3 StageDrawingGlowOf(FStageDrawingGlow Glow, FStageDrawingCorners Corners)
+{
+	// Where many lines meet their light fills up and does not grow without end.
+	float3 Whole = 1.0 / (1.0 + 0.5 * Glow.NearWhole) * Glow.Near;
+
+	for (int Corner = 0; Corner < 4; ++Corner)
+	{
+		const float3 Squares = Glow.Squares[Corner];
+		Whole = Whole + Corners.Shares[Corner] * float3(sqrt(Squares.x), sqrt(Squares.y), sqrt(Squares.z));
+	}
+
+	return Whole;
+}
+
+/**
+ * What the parts of a drawing give one texel, laid over each other in their order. Where asked for the glow too, each
+ * part's light lies on what is painted beneath it, and is covered by the part and by those above it.
+ */
+FStageDrawingInk StageDrawingInkAt(FStageScreenLayer Drawn, FStageDrawingTexel Texel, float Cycle, bool bHasGlow)
+{
+	const FStageDrawingLook Look = StageDrawingLooks[Texel.Point.Look];
+	const int CellIndex = StageDrawingCellOf(Texel.Point.Place);
+	int FirstEntry = 0;
+	int EntryCount = 0;
+
+	if (CellIndex >= 0)
+	{
+		FirstEntry = StageDrawingCells[CellIndex].FirstEntry;
+		EntryCount = StageDrawingCells[CellIndex].EntryCount;
+	}
+
+	// Where nothing is painted near by, the light of what is further off still comes.
+	if (EntryCount == 0 && !bHasGlow)
+	{
+		return StageDrawingNone();
+	}
+
+	const float Within = StageDrawingWithin(Texel, 0.0);
+	FStageDrawingCorners Corners = StageDrawingCornersAt(Texel.Point.Place);
+	FStageDrawingInk Inks[StageDrawingGroupDepth + 1];
+	FStageDrawingGlow Glows[StageDrawingGroupDepth + 1];
+	int Open[StageDrawingGroupDepth + 1];
+	int Depth = 0;
+	Inks[0] = StageDrawingNone();
+	Glows[0] = StageDrawingNoGlow(1.0);
+	Open[0] = -1;
+
+	for (int Index = 0; Index <= EntryCount; ++Index)
+	{
+		// Past the last part every group is closed.
+		const bool bIsLast = Index == EntryCount;
+		int Path[StageDrawingGroupDepth + 1];
+		int Wanted = 0;
+		int Group = -1;
+		int LastLit = StageDrawingAllParts;
+
+		if (!bIsLast)
+		{
+			LastLit = StageDrawingEntries[FirstEntry + Index].Part;
+			Group = StageDrawingChangeOf(Look, LastLit).Group;
+		}
+
+		if (Group >= 0)
+		{
+			Wanted = StageDrawingGroupOf(Look, Group).Depth + 1;
+		}
+
+		for (int Level = Wanted; Level > 0; --Level)
+		{
+			Path[Level] = Group;
+			Group = StageDrawingGroupOf(Look, Group).Parent;
+		}
+
+		int Shared = 0;
+
+		while (Shared < Depth && Shared < Wanted && Open[Shared + 1] == Path[Shared + 1])
+		{
+			++Shared;
+		}
+
+		while (Depth > Shared)
+		{
+			const FStageDrawingGroup Closed = StageDrawingGroupOf(Look, Open[Depth]);
+
+			if (bHasGlow)
+			{
+				Glows[Depth - 1] = StageDrawingGroupedGlow(Glows[Depth - 1], Glows[Depth], Inks[Depth], Closed);
+			}
+
+			Inks[Depth - 1] = StageDrawingGrouped(Inks[Depth - 1], Inks[Depth], Closed);
+			--Depth;
+		}
+
+		while (Depth < Wanted)
+		{
+			++Depth;
+			Open[Depth] = Path[Depth];
+			Inks[Depth] = StageDrawingNone();
+			Glows[Depth] = StageDrawingNoGlow(Glows[Depth - 1].Taken);
+		}
+
+		// The wide light of every part up to this one. It adds up as sound does, so a dark part takes none from a
+		// bright one beside it.
+		for (int Corner = 0; Corner < 4 && bHasGlow; ++Corner)
+		{
+			while (Corners.Next[Corner] < Corners.Last[Corner])
+			{
+				const FStageDrawingFieldTexel Lit = StageDrawingField[Corners.Next[Corner]];
+
+				if (Lit.Part < 0 || Lit.Part > LastLit)
+				{
+					break;
+				}
+
+				const FStageDrawingChange Lighting = StageDrawingChangeOf(Look, Lit.Part);
+				float Shows = 1.0;
+				int Into = 0;
+				int Outer = Lighting.Group;
+
+				// It joins the innermost group round its part that is open, faded by those within that.
+				while (Outer >= 0 && Into == 0)
+				{
+					const FStageDrawingGroup Round = StageDrawingGroupOf(Look, Outer);
+					const bool bIsOpen = Open[Round.Depth < Depth ? Round.Depth + 1 : 0] == Outer;
+					Into = bIsOpen ? Round.Depth + 1 : 0;
+					Shows = bIsOpen ? Shows : Shows * Round.Opacity * Round.Level;
+					Outer = Round.Parent;
+				}
+
+				const float3 Light = Glows[Into].Taken * Shows * StageDrawingWideLightOf(Drawn, Look, Lit, Lighting, Cycle);
+				Glows[Into].Squares[Corner] = Glows[Into].Squares[Corner] + float3(Light.x * Light.x, Light.y * Light.y, Light.z * Light.z);
+				Corners.Next[Corner] = Corners.Next[Corner] + 1;
+			}
+		}
+
+		if (bIsLast)
+		{
+			break;
+		}
+
+		const FStageDrawingEntry Entry = StageDrawingEntries[FirstEntry + Index];
+		const FStageDrawingPart Part = StageDrawingParts[Entry.Part];
+		const FStageDrawingChange Change = StageDrawingChangeOf(Look, Entry.Part);
+		const FStageDrawingRun Run = StageDrawingRunOf(Look, Change, Cycle);
+		const float Share = Change.Level > 0.0 ? Change.Level * StageDrawingShareAt(Texel, Entry, Part, Run, Within) : 0.0;
+		const float Lights = bHasGlow && Change.Level > 0.0 ? StageDrawingNearGlowOf(Look, Entry, Part, Run, Texel.Point.Place) : 0.0;
+
+		if (Share <= 0.0 && Lights <= 0.0)
+		{
+			continue;
+		}
+
+		const float4 Paint = StageDrawingPaintAt(Drawn, Part, Change, Texel.Point.Place);
+		Inks[Depth] = StageDrawingPainted(Inks[Depth], Paint, Share);
+
+		if (bHasGlow)
+		{
+			const float Strength = Glows[Depth].Taken * Lights * Change.Level * Paint.w;
+			const float3 Colour = float3(Paint.x, Paint.y, Paint.z);
+			Glows[Depth].Near = Glows[Depth].Near + Strength * Colour;
+			Glows[Depth].NearWhole = Glows[Depth].NearWhole + Strength * max(Colour.x, max(Colour.y, Colour.z));
+			Glows[Depth] = StageDrawingCoveredGlow(Glows[Depth], Colour, Share * Paint.w);
+		}
+	}
+
+	if (bHasGlow)
+	{
+		Inks[0].Glow = StageDrawingGlowOf(Glows[0], Corners);
+	}
+
+	return Inks[0];
+}
+
+/**
+ * How far along the way a drawing is uncovered a place of its view box lies: 0 where it is uncovered first, 1 last.
+ */
+float StageDrawingRevealAt(FStageDrawingLook Look, float HalfWidth, float2 Place)
+{
+	switch (Look.RevealKind)
+	{
+		case StageDrawingRevealFromCentre:
+			return length(Place) / length(float2(HalfWidth, 1.0));
+		default:
+			return 0.5 + 0.5 * dot(Place, Look.RevealWay) / (abs(Look.RevealWay.x) * HalfWidth + abs(Look.RevealWay.y));
+	}
+}
+
+/**
+ * How much of a drawing is uncovered at a place, 0 to 1, behind an edge as soft as the layer's edges are. The edge runs
+ * from fully before the view box to fully past it, and the glow round the box goes with the nearest place of it.
+ */
+float StageDrawingUncovered(FStageScreenLayer Drawn, FStageDrawingLook Look, float2 Place)
+{
+	if (Look.Reveal >= 1.0)
+	{
+		return 1.0;
+	}
+
+	const float HalfWidth = StageDrawings[0].HalfWidth;
+	const float2 Nearest = float2(clamp(Place.x, -HalfWidth, HalfWidth), clamp(Place.y, -1.0, 1.0));
+	const float Along = StageDrawingRevealAt(Look, HalfWidth, Nearest);
+	const float Soft = max(0.5 * Drawn.Layer.Softness, 0.004);
+	const float Edge = Look.Reveal * (1.0 + Soft);
+	return 1.0 - smoothstep(Edge - Soft, Edge, Along);
+}
+
+/**
+ * What a drawing gives a texel of the screens at a point of the layer's cycle.
+ */
+FStageDrawingInk StageDrawingAt(FStageScreenLayer Drawn, FStageDrawingPoint Point, float Cycle)
+{
+	const float Uncovered = StageDrawingUncovered(Drawn, StageDrawingLooks[Point.Look], Point.Place);
+
+	if (Uncovered <= 0.0)
+	{
+		return StageDrawingNone();
+	}
+
+	// A cell holds what lies near it, so a texel that sees further looks in several places.
+	const float Coarse = StageDrawingDisc * max(length(Point.Across), length(Point.Up));
+	const int Samples = int(clamp(floor(Coarse / StageDrawings[0].Near) + 1.0, 1.0, float(Point.MostSamples)));
+	const float Part = 1.0 / float(Samples);
+	// Where they may not be enough to lie side by side, each still sees no further than a cell holds.
+	const float Spot = min(Part, StageDrawings[0].Near / max(Coarse, 1e-12));
+	const bool bHasGlow = Drawn.Layer.Glow > 0.0;
+	FStageDrawingInk Ink = StageDrawingNone();
+
+	for (int Index = 0; Index < Samples * Samples; ++Index)
+	{
+		const int Row = Index / Samples;
+		FStageDrawingPoint Sampled = Point;
+		Sampled.Across = Spot * Point.Across;
+		Sampled.Up = Spot * Point.Up;
+		const float Right = Part * (float(Index - Row * Samples) + 0.5) - 0.5;
+		const float Above = Part * (float(Row) + 0.5) - 0.5;
+		Sampled.Place = Point.Place + Right * Point.Across + Above * Point.Up;
+		const FStageDrawingInk One = StageDrawingInkAt(Drawn, StageDrawingTexelAt(Sampled, 1.0 / Spot), Cycle, bHasGlow && Samples == 1);
+		Ink.Colour = Ink.Colour + Part * Part * One.Colour;
+		Ink.Cover = Ink.Cover + Part * Part * One.Cover;
+		Ink.Touched = Ink.Touched + Part * Part * One.Touched;
+		Ink.Glow = One.Glow;
+	}
+
+	if (bHasGlow && Samples > 1)
+	{
+		// The light is soft, so one look is enough for it.
+		Ink.Glow = StageDrawingInkAt(Drawn, StageDrawingTexelAt(Point, 1.0), Cycle, true).Glow;
+	}
+
+	Ink.Glow = Uncovered * Drawn.Layer.Glow * Ink.Glow;
+	Ink.Colour = Uncovered * Ink.Colour;
+	Ink.Cover = Uncovered * Ink.Cover;
+	Ink.Touched = Uncovered * Ink.Touched;
+	return Ink;
+}

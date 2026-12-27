@@ -8,9 +8,9 @@
           "Group": { "Group": "Rails" },
           "Index": { "Index": 3 },
           "Parameters": {
-            "Pan": { "Pan": 30 },
-            "Tilt": { "Tilt": 45 },
-            "Dimmer": { "Dimmer": 1 }
+            "Pan": { "Values": [30] },
+            "Tilt": { "Values": [45] },
+            "Dimmer": { "Values": [1] }
           }
         }
       ]

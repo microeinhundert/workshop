@@ -4,6 +4,7 @@
 
 #include "EffectDevices.h"
 #include "PropsLayout.h"
+#include "ScreenAtlas.h"
 #include "StrobeField.h"
 #include "VenueLayout.h"
 
@@ -130,8 +131,9 @@ namespace Perihelion::SmokeAir
 		/**
 		 * Adds a screen's regions, so many across and up.
 		 */
-		void AddRegions(TArray<FSmokeRegion>& Regions, const VenueLayout::FPanel& Panel, const FIntPoint& Cells)
+		void AddRegions(TArray<FSmokeRegion>& Regions, const ScreenAtlas::FFace& Face, const FIntPoint& Cells)
 		{
+			const VenueLayout::FPanel& Panel = Face.Panel;
 			const double Wide = Panel.Width / Cells.X;
 			const double High = Panel.Height / Cells.Y;
 
@@ -140,7 +142,7 @@ namespace Perihelion::SmokeAir
 				for (int32 Up = 0; Up < Cells.Y; ++Up)
 				{
 					const FVector Offset((Across + 0.5) * Wide - Panel.Width / 2.0, (Up + 0.5) * High - Panel.Height / 2.0, 0.0);
-					Regions.Add({.Place = FVector3f(Panel.Centre + Offset), .Wide = static_cast<float>(Wide), .High = static_cast<float>(High)});
+					Regions.Add({.Place = FVector3f(Panel.Centre + Offset), .Wide = static_cast<float>(Wide), .High = static_cast<float>(High), .OnAtlas = FVector2f(ScreenAtlas::CoordinatesAt(Face, FVector2D(Offset)))});
 				}
 			}
 		}
@@ -234,9 +236,10 @@ namespace Perihelion::SmokeAir
 	{
 		static const TArray<FSmokeRegion> Regions = [] {
 			TArray<FSmokeRegion> Laid;
-			AddRegions(Laid, VenueLayout::LedWall(), FIntPoint(6, 4));
+			const TConstArrayView<ScreenAtlas::FFace> Faces = ScreenAtlas::Faces();
+			AddRegions(Laid, Faces[0], FIntPoint(6, 4));
 
-			for (const VenueLayout::FPanel& Wing : VenueLayout::Wings())
+			for (const ScreenAtlas::FFace& Wing : Faces.Slice(1, VenueLayout::Wings().Num()))
 			{
 				AddRegions(Laid, Wing, FIntPoint(1, 4));
 			}

@@ -571,11 +571,6 @@ namespace Perihelion
 		Expression.Code = ShowPrologue() + Body;
 		Expression.Inputs.Reset();
 
-		for (const TPair<FString, int32>& Define : ShowParameters::ShaderDefines())
-		{
-			Expression.AdditionalDefines.Add({Define.Key, FString::FromInt(Define.Value)});
-		}
-
 		for (const TPair<FName, FGraphValue>& Input : Inputs)
 		{
 			FCustomInput& CustomInput = Expression.Inputs.AddDefaulted_GetRef();

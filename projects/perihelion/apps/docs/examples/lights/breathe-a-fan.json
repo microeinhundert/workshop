@@ -1,0 +1,38 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": {
+    "Command": {
+      "Fixtures": [
+        {
+          "Group": {
+            "Group": "FlownFront"
+          },
+          "Parameters": {
+            "Dimmer": {
+              "Values": [1]
+            },
+            "Tilt": {
+              "Values": [20, 60],
+              "Swing": {
+                "Beats": 8,
+                "Steps": [
+                  {
+                    "Value": -10
+                  },
+                  {
+                    "Value": 10
+                  }
+                ]
+              }
+            }
+          },
+          "Selection": {
+            "Wings": 2
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

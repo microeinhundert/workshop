@@ -1,6 +1,6 @@
 #include "Misc/AutomationTest.h"
 
-#include "Stage/FlickerLimit.h"
+#include "Flash.h"
 #include "Warning/FlashCurve.h"
 #include "Warning/FlashWarning.h"
 

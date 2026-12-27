@@ -1,9 +1,8 @@
 #include "/Engine/Private/Common.ush"
 
 #include "/Project/Perihelion/ConfettiLayout.ush"
-#include "/Project/Perihelion/ShowState.ush"
 #include "/Project/Perihelion/StageConfettiLasers.ush"
-#include "/Project/Perihelion/StageLed.ush"
+#include "/Project/Perihelion/StageScreenAtlas.ush"
 #include "/Project/Perihelion/StageStrobe.ush"
 
 /**
@@ -37,6 +36,16 @@ struct FConfettiRegion
 	 * How wide it is, metres.
 	 */
 	float Wide;
+
+	/**
+	 * Where the middle of its picture lies in the screens' texture.
+	 */
+	float2 OnAtlas;
+
+	/**
+	 * Not used: keeps the layout's rows whole.
+	 */
+	float2 Unused;
 };
 
 /**
@@ -55,29 +64,14 @@ int RegionCount;
 RWStructuredBuffer<float4> RegionNits;
 
 /**
- * The screens' noise (`SurfaceTextures::Turbulence`).
+ * What the screens show in the frame (`ScreenAtlas`).
  */
-Texture2D Turbulence;
+Texture2D ScreenAtlas;
 
 /**
- * How it is read.
+ * How it is read: between its texels and its mips, and held at its edges.
  */
-SamplerState WrapSampler;
-
-/**
- * The show's scalars, in `ShowParameters::Scalars`' order, four to a vector.
- */
-float4 ShowScalars[5];
-
-/**
- * The act's key colour.
- */
-float4 ShowPrimary;
-
-/**
- * Its accent colour.
- */
-float4 ShowSecondary;
+SamplerState ScreenSampler;
 
 /**
  * A full white of the screens at their master level, nits.
@@ -85,8 +79,7 @@ float4 ShowSecondary;
 float WhiteNits;
 
 /**
- * Reads the picture the screens show in the frame, region by region: every screen is a window of one canvas, by where
- * it hangs across and up.
+ * Reads the picture the screens show in the frame, region by region.
  */
 [numthreads(64, 1, 1)]
 void Screens(uint Index : SV_DispatchThreadID)
@@ -98,7 +91,7 @@ void Screens(uint Index : SV_DispatchThreadID)
 
 	const FConfettiRegion Region = Regions[Index];
 	const float2 Size = float2(Region.Wide, Region.Area / Region.Wide);
-	RegionNits[Index] = float4(WhiteNits * saturate(StageLedContentWithin(Region.Place.xy, Size, Turbulence, WrapSampler, PerihelionShowOf(ShowScalars, ShowPrimary, ShowSecondary))), 0.0);
+	RegionNits[Index] = float4(WhiteNits * StageScreenRegion(ScreenAtlas, ScreenSampler, Region.OnAtlas, Size), 0.0);
 }
 
 /**

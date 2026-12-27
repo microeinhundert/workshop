@@ -47,12 +47,20 @@ type Reader = (place: Place) => Result.Result<readonly CppNumber[], CppUnreadabl
 const NO_NUMBERS: readonly CppNumber[] = [];
 
 /**
- * The bodies of the structs a text declares, by their names.
+ * The bodies of the structs a text declares, by their names, each after the body of the struct it derives from.
  */
 const structsOf = (text: string): Dictionary<string> => {
-  return Record.fromEntries(
-    Array.map(groupsOf(text, /struct PERIHELION_API (?<name>F\w+)\s*\{(?<body>[\s\S]*?)\n\};/gu), ({ body = '', name = '' }) => {
+  const declared = groupsOf(text, /struct PERIHELION_API (?<name>F\w+)(?: : public (?<base>F\w+))?\s*\{(?<body>[\s\S]*?)\n\};/gu);
+
+  const own: Dictionary<string> = Record.fromEntries(
+    Array.map(declared, ({ body = '', name = '' }) => {
       return [name, body];
+    }),
+  );
+
+  return Record.fromEntries(
+    Array.map(declared, ({ base = '', body = '', name = '' }) => {
+      return [name, String.concat(own[base] ?? '', body)];
     }),
   );
 };
@@ -81,7 +89,7 @@ const numberAt = (path: string, isWhole: boolean): CppNumber => {
 };
 
 /**
- * The numbers of a type that is a number, a colour of four channels, a yes or no or an enum, none where it is another.
+ * The numbers of a type that is a number, a yes or no, a text or an enum, none where it is another.
  */
 const plainNumbers = ({ path, type }: Place): Option.Option<readonly CppNumber[]> => {
   return Match.value(type).pipe(
@@ -91,12 +99,7 @@ const plainNumbers = ({ path, type }: Place): Option.Option<readonly CppNumber[]
     Match.when(Match.is('int32', 'uint8'), () => {
       return [numberAt(path, true)];
     }),
-    Match.when('FLinearColor', () => {
-      return Array.map(['R', 'G', 'B', 'A'], (channel) => {
-        return numberAt(`${path}.${channel}`, false);
-      });
-    }),
-    Match.whenOr('bool', String.startsWith('EPerihelion'), Function.constant(NO_NUMBERS)),
+    Match.whenOr('bool', 'FString', String.startsWith('EPerihelion'), Function.constant(NO_NUMBERS)),
     Match.option,
   );
 };
@@ -136,7 +139,7 @@ const requireStructNumbers = ({ path, type }: Place, structs: Dictionary<string>
       return cppUnreadable({
         file: COMMAND_STRUCTS_FILE,
         found: `the type ${type}`,
-        sought: `a number, a bool, a colour, an enum or a struct of the stage at ${path}`,
+        sought: `a number, a bool, a text, an enum or a struct of the stage at ${path}`,
       });
     }),
     Result.flatMap((body) => {

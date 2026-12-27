@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Function, Option, Schema, SchemaRepresentation } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { type WireField, wireFields } from '#tests/helpers/wire-fields.ts';
+import { wireFields } from '#tests/helpers/wire-fields.ts';
+import type { WireField } from '#tests/helpers/wire-leaves.ts';
 
 /**
  * A command of one field, as the drift check reads the client's.
@@ -22,6 +23,7 @@ const fieldsOf = (field: Schema.Top) => {
 const ANY_NUMBER: WireField = {
   isWhole: false,
   kind: 'number',
+  mayBeOff: false,
   path: 'Probe.Command.Value',
   range: Option.none(),
 };
@@ -40,6 +42,37 @@ describe('The client’s side of the drift check, where it cannot read a check',
         kind: 'unreadable',
         path: 'Probe.Command.Value',
         what: 'a check of a number with no representation',
+      },
+    ]);
+  });
+
+  it('names a check of a text that keeps no representation, beside the length the text’s other checks take', () => {
+    const unread = Schema.String.check(
+      Schema.isMaxLength(8),
+      Schema.makeFilter((value: string) => {
+        return value.length < 5;
+      }),
+    );
+
+    assert.deepStrictEqual(fieldsOf(unread), [
+      {
+        kind: 'text',
+        length: Option.some({
+          highest: {
+            exclusive: false,
+            value: 8,
+          },
+          lowest: {
+            exclusive: false,
+            value: Number.NEGATIVE_INFINITY,
+          },
+        }),
+        path: 'Probe.Command.Value',
+      },
+      {
+        kind: 'unreadable',
+        path: 'Probe.Command.Value',
+        what: 'a check of a text with no representation',
       },
     ]);
   });
@@ -87,6 +120,7 @@ describe('The client’s side of the drift check, where it cannot read a check',
           {
             isWhole: false,
             kind: 'number',
+            mayBeOff: false,
             path: 'Probe.Command.Value.Value',
             range: Option.none(),
           },
@@ -105,6 +139,7 @@ describe('The client’s side of the drift check, where it cannot read a check',
       {
         isWhole: true,
         kind: 'number',
+        mayBeOff: false,
         path: 'Probe.Command.Value',
         range: Option.some({
           highest: {

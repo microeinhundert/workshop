@@ -23,36 +23,13 @@ namespace Perihelion::ShowParameters
 	/** The kick's envelope, 0 to 1: up to 1 within a sixth of each beat, falling toward 0 until the next (`FShowClock::Pulse`). */
 	inline constexpr const TCHAR* Pulse = TEXT("Pulse");
 
-	/** The beats into the phrase, 0 to 16; the answer cue runs from beat 8 (`FShowClock::PhraseBeat`). */
-	inline constexpr const TCHAR* PhraseBeat = TEXT("PhraseBeat");
-
 	/** The act, 0 to 5, a whole number (`FShowClock::Act`). */
 	inline constexpr const TCHAR* Act = TEXT("Act");
-
-	/** How far the phrase's answer cue has taken over, 0 to 1 (`FCueState::Level`). */
-	inline constexpr const TCHAR* CueLevel = TEXT("CueLevel");
-
-	/** The LED wall's look for the act, 0 to 5, an `EScreenLook` (`FScreenState::Look`). */
-	inline constexpr const TCHAR* ScreenLook = TEXT("ScreenLook");
-
-	/**
-	 * The look the wall crosses into over an act's last bar, 0 to 5, an `EScreenLook` (`FScreenState::NextLook`).
-	 */
-	inline constexpr const TCHAR* NextScreenLook = TEXT("NextScreenLook");
 
 	/**
 	 * How far the pictures have crossed into the next act's, 0 to 1 over an act's last bar and 0 the rest of the time (`FScreenState::ActCross`).
 	 */
 	inline constexpr const TCHAR* ActCross = TEXT("ActCross");
-
-	/** The LED wall's graphic during the answer cue, 0 to 5, an `EScreenMotif` (`FScreenState::Motif`). */
-	inline constexpr const TCHAR* ScreenMotif = TEXT("ScreenMotif");
-
-	/** How strongly the motif shows, 0 to 1 (`FScreenState::MotifLevel`). */
-	inline constexpr const TCHAR* MotifLevel = TEXT("MotifLevel");
-
-	/** The level the look falls to under the motif, 0 to 1 (`FScreenState::BackdropLevel`); 1 when no cue runs. */
-	inline constexpr const TCHAR* BackdropLevel = TEXT("BackdropLevel");
 
 	/** The fireballs' brightness, 0 to 1 (`FEffectsState::FlameLevel`). */
 	inline constexpr const TCHAR* FlameLevel = TEXT("FlameLevel");
@@ -92,6 +69,11 @@ namespace Perihelion::ShowParameters
 	/** The act's accent colour, linear (`FShowPalette::Secondary`). */
 	inline constexpr const TCHAR* Secondary = TEXT("Secondary");
 
+	/**
+	 * The colour of the highlights of the LED wall's picture, linear (`FScreenState::Primary`).
+	 */
+	inline constexpr const TCHAR* ScreenPrimary = TEXT("ScreenPrimary");
+
 	/** The flame age while the flames do not burn: negative, so a material tests `FlameAge >= 0` (`PerihelionFlameAgeWhenOut` in `ShowState.ush`). */
 	inline constexpr double FlameAgeWhenOut = -1.0;
 
@@ -101,15 +83,8 @@ namespace Perihelion::ShowParameters
 		Time,
 		Beat,
 		Pulse,
-		PhraseBeat,
 		Act,
-		CueLevel,
-		ScreenLook,
-		NextScreenLook,
 		ActCross,
-		ScreenMotif,
-		MotifLevel,
-		BackdropLevel,
 		FlameLevel,
 		FlameAge,
 		/**
@@ -139,22 +114,15 @@ namespace Perihelion::ShowParameters
 	};
 
 	/**
-	 * The scalar fields, each at its enumerator's place: the backdrop starts at full, the flames out, the wall at its
-	 * indoor level, the mist and the haze as designed and the air without smoke.
+	 * The scalar fields, each at its enumerator's place: the flames start out, the wall at its indoor level, the mist
+	 * and the haze as designed and the air without smoke.
 	 */
 	inline constexpr FScalarField Scalars[] = {
 		{EShowScalar::Time, Time, 0.0f},
 		{EShowScalar::Beat, Beat, 0.0f},
 		{EShowScalar::Pulse, Pulse, 0.0f},
-		{EShowScalar::PhraseBeat, PhraseBeat, 0.0f},
 		{EShowScalar::Act, Act, 0.0f},
-		{EShowScalar::CueLevel, CueLevel, 0.0f},
-		{EShowScalar::ScreenLook, ScreenLook, 0.0f},
-		{EShowScalar::NextScreenLook, NextScreenLook, 0.0f},
 		{EShowScalar::ActCross, ActCross, 0.0f},
-		{EShowScalar::ScreenMotif, ScreenMotif, 0.0f},
-		{EShowScalar::MotifLevel, MotifLevel, 0.0f},
-		{EShowScalar::BackdropLevel, BackdropLevel, 1.0f},
 		{EShowScalar::FlameLevel, FlameLevel, 0.0f},
 		{EShowScalar::FlameAge, FlameAge, static_cast<float>(FlameAgeWhenOut)},
 		{EShowScalar::WallLevel, WallLevel, static_cast<float>(WallLevelIndoors)},
@@ -192,7 +160,7 @@ namespace Perihelion::ShowParameters
 	inline constexpr int32 HeldScalarCount = 4;
 
 	/** The vector fields, in the order the collection holds them. */
-	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary};
+	inline constexpr const TCHAR* Vectors[] = {Primary, Secondary, ScreenPrimary};
 
 	/**
 	 * The show's parameter collection, to find once and keep in a property; null, with an error naming the asset, where
@@ -227,17 +195,8 @@ namespace Perihelion::ShowParameters
 	PERIHELION_API void SetSmoke(UMaterialParameterCollectionInstance& Collection, bool bHasSmoke);
 
 	/**
-	 * A show state's scalars in the order of `Scalars`, for a pass of the stage's own that shows what the materials
-	 * show: the held ones that no state has stand at their defaults.
-	 */
-	PERIHELION_API TArray<float> ScalarsOf(const FShowState& State);
-
-	/**
 	 * Has Lumen capture a screen's light again, so the hall's bounce follows the content the frame moved rather than trailing it by seconds; a screen's part calls it for each of its components
 	 * with a frame that moved the show. Does nothing for a component off the scene, or while `r.Perihelion.Screens.LumenRecapture` is 0.
 	 */
 	PERIHELION_API void RecaptureLight(UPrimitiveComponent& Screen);
-
-	/** The shader names of the screens' looks and motifs (`EScreenLook`, `EScreenMotif`) with their values, which the materials' HLSL compares the show's fields with. */
-	PERIHELION_API TConstArrayView<TPair<FString, int32>> ShaderDefines();
 }

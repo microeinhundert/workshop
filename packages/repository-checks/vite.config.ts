@@ -14,6 +14,19 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'oxc/no-barrel-file': 'off',
     },
   },
+  {
+    // The Checks hold this one repository to its conventions, and it lives on GitHub: its workflows, its actions and
+    // the anchors of its documents are GitHub's.
+    files: ['src/**'],
+    rules: {
+      'house/vendor-module-name': [
+        'error',
+        {
+          subjects: ['github'],
+        },
+      ],
+    },
+  },
 ];
 
 export default defineConfig(

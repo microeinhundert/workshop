@@ -134,17 +134,6 @@ namespace Perihelion::SurfaceTextures
 		}
 
 		/**
-		 * The turbulence the screens' content moves with: four independent fields, kept apart and uncompressed so
-		 * raising them to high powers in the content does not band.
-		 */
-		FTexturePattern TurbulencePattern()
-		{
-			return {.Name = Turbulence, .Width = 512, .Height = 512, .Content = ETextureContent::Fields, .Supersampling = 1, .Value = [](const FVector2D Point) {
-				return FLinearColor(PeriodicNoise::Fractal(Point, {4, 4}, 5, 11), PeriodicNoise::Fractal(Point, {4, 4}, 5, 23), PeriodicNoise::Fractal(Point, {4, 4}, 5, 37), PeriodicNoise::Fractal(Point, {4, 4}, 5, 41));
-			}};
-		}
-
-		/**
 		 * The grain every surface varies by, over half a metre: a 1 cm albedo grain, a slow roughness variation, the
 		 * speckle of dust, and fine scratches in every direction.
 		 */
@@ -584,7 +573,6 @@ namespace Perihelion::SurfaceTextures
 	TArray<FTexturePattern> Patterns()
 	{
 		return {
-			TurbulencePattern(),
 			GrainPattern(),
 			SmudgePattern(),
 			BrushedReliefPattern(),

@@ -7,9 +7,9 @@
         {
           "Group": { "Group": "Rails" },
           "Parameters": {
-            "Dimmer": { "Dimmer": 1 },
-            "Zoom": { "Zoom": 10 },
-            "Color": { "Color": { "R": 1, "G": 0, "B": 0, "A": 1 } }
+            "Dimmer": { "Values": [1] },
+            "Zoom": { "Values": [10] },
+            "Color": { "Values": [{ "R": 1, "G": 0, "B": 0 }] }
           }
         }
       ]

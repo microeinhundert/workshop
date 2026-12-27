@@ -6,7 +6,7 @@ import { Effect } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { ProgrammerTargetUnnamed } from '#src/shared/model/stage-failures.ts';
-import { againstStage, FLICKER_LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
+import { againstStage, FLICKER_LIMITED, LIMITED, PLAYED_AS_ASKED } from '#tests/helpers/remote-stage.ts';
 
 // A test console per case, so each reads only what its own run printed.
 layer(NodeServices.layer, {
@@ -18,11 +18,11 @@ layer(NodeServices.layer, {
       const row = yield* againstStage(['set-strobes', '--row', '0', '--intensity', '1', '--mode', 'flash', '--rate', '2', '--flash-seconds', '0.04'], 200, PLAYED_AS_ASKED);
       const whole = yield* againstStage(['set-strobes', '--spread-along', '-1.5', '--segments', '65', '--color', '1,0,0'], 200, FLICKER_LIMITED);
 
-      const everyStrobe = yield* readJson('{"Command": {"Strobes": [{"Parameters": {"SpreadAlong": {"SpreadAlong": -1.5}, "Segments": {"Segments": 65}, "Color": {"Color": {"R": 1, "G": 0, "B": 0, "A": 1}}}}]}}');
+      const everyStrobe = yield* readJson('{"Command": {"Strobes": [{"Parameters": {"SpreadAlong": {"SpreadAlong": -1.5}, "Segments": {"Segments": 65}, "Color": {"Color": {"R": 1, "G": 0, "B": 0}}}}]}}');
 
       assert.deepStrictEqual(row.bodies, [stageCallOf('SetStrobes', session.setStrobes)]);
       assert.deepStrictEqual(whole.bodies, [stageCallOf('SetStrobes', everyStrobe)]);
-      assert.deepStrictEqual(whole.printed, ['programmed the strobes', 'programmed the strobes', 'the stage leaves out flashes of this, to keep to its limit on flicker (get-state prints it)']);
+      assert.deepStrictEqual(whole.printed, ['programmed the strobes', 'programmed the strobes', LIMITED]);
     });
   });
 

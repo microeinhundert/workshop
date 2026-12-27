@@ -8,14 +8,14 @@
           "Group": { "Group": "RearTruss" },
           "Index": { "Index": 40 },
           "Parameters": {
-            "Pan": { "Pan": 0 },
-            "Tilt": { "Tilt": 15 },
-            "Zoom": { "Zoom": 14 },
-            "FocusDistance": { "FocusDistance": 17 },
-            "Dimmer": { "Dimmer": 1 },
-            "Shutter": { "Shutter": 1 },
-            "RotatingGobo": { "RotatingGobo": 3 },
-            "RotatingGoboAngle": { "RotatingGoboAngle": 30 }
+            "Pan": { "Values": [0] },
+            "Tilt": { "Values": [15] },
+            "Zoom": { "Values": [14] },
+            "FocusDistance": { "Values": [17] },
+            "Dimmer": { "Values": [1] },
+            "Shutter": { "Values": [1] },
+            "RotatingGobo": { "Values": [3] },
+            "RotatingGoboAngle": { "Values": [30] }
           }
         }
       ]

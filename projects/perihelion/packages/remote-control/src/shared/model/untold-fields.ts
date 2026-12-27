@@ -1,5 +1,5 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Equivalence, type JsonSchema, Option, Predicate, SchemaAST, String } from 'effect';
+import { Array, Equivalence, type JsonSchema, Option, Predicate, Schema, SchemaAST, SchemaRepresentation, String } from 'effect';
 
 /**
  * The JSON type of the kinds of schema whose checks say something else for another type.
@@ -26,6 +26,29 @@ interface NamedAst {
 const isSameNode = Array.containsWith(Equivalence.strictEqual<SchemaAST.AST>());
 
 /**
+ * Whether the representation of a check is that of a text that is not empty and has a most characters
+ * (`Schema.isBetweenLength` from 1). Its document says the same two numbers and is marked as taking more, since JSON
+ * Schema counts code points and the check UTF-16 code units: the reference words them as characters. From 2 on the
+ * document halves the least, so that it says another number than the check.
+ */
+const isUpToLength = Schema.is(
+  Schema.Struct({
+    id: Schema.Literal(SchemaRepresentation.isBetweenLengthReviver.id),
+    payload: Schema.Struct({
+      maximum: Schema.Natural,
+      minimum: Schema.Literal(1),
+    }),
+  }),
+);
+
+/**
+ * Whether a check has schemas of its own (`Schema.isPropertyNames`).
+ */
+const hasSchemas = ({ annotations }: SchemaAST.Check<never>) => {
+  return Array.isReadonlyArrayNonEmpty(annotations?.representation?.schemas ?? []);
+};
+
+/**
  * Whether the JSON Schema document of a node says all of a check of it. A check says what it writes there in its
  * `toJsonSchema` annotation, with a mark (`[…, true]`) where that takes more than the check does; one without the
  * annotation (`Schema.makeFilter`) writes nothing, and a group without it writes what its checks do. One with schemas
@@ -33,8 +56,12 @@ const isSameNode = Array.containsWith(Equivalence.strictEqual<SchemaAST.AST>());
  * has them. An annotation that answers a bare `{}` says that the check constrains nothing, and is taken at its word.
  */
 const isWritten = (check: SchemaAST.Check<never>, type: JsonSchema.Type | undefined): boolean => {
-  if (Array.isReadonlyArrayNonEmpty(check.annotations?.representation?.schemas ?? [])) {
+  if (hasSchemas(check)) {
     return false;
+  }
+
+  if (isUpToLength(check.annotations?.representation)) {
+    return true;
   }
 
   const written = check.annotations?.toJsonSchema?.({
@@ -97,14 +124,77 @@ const isStruct = ({ indexSignatures, propertySignatures }: SchemaAST.Objects) =>
 };
 
 /**
+ * Whether a node of any kind is a struct.
+ */
+const isStructNode = (ast: SchemaAST.AST) => {
+  if (SchemaAST.isObjects(ast)) {
+    return isStruct(ast);
+  }
+
+  return false;
+};
+
+/**
+ * Whether the members of a union are a channel's: a single value, or the struct whose fields spread values or run a
+ * phaser.
+ */
+const isChannel = ({ types: [, programmed] }: SchemaAST.Union) => {
+  if (Predicate.isUndefined(programmed) || !SchemaAST.isObjects(programmed)) {
+    return false;
+  }
+
+  return (
+    isStruct(programmed) &&
+    Array.some(programmed.propertySignatures, ({ name }) => {
+      return name === 'values';
+    })
+  );
+};
+
+/**
+ * Whether a node is the 0 a number takes beside its range.
+ */
+const isOff = (ast: SchemaAST.AST) => {
+  return SchemaAST.isLiteral(ast) && ast.literal === 0;
+};
+
+/**
+ * Whether the members of a union are those of a number that may be off: 0, and a range.
+ */
+const isOffOrRanged = ({ types }: SchemaAST.Union) => {
+  if (!Predicate.isTupleOf(types, 2)) {
+    return false;
+  }
+
+  const [off, range] = types;
+
+  return isOff(off) && SchemaAST.isNumber(range);
+};
+
+/**
+ * Whether the members of a union are all words.
+ */
+const isWords = ({ types }: SchemaAST.Union) => {
+  return Array.every(types, isWord);
+};
+
+/**
+ * Whether the members of a union are structs of which a value is exactly one.
+ */
+const isChoice = ({ options, types }: SchemaAST.Union) => {
+  return options?.mode === 'oneOf' && Array.every(types, isStructNode);
+};
+
+/**
  * The kinds the reference prints whatever they hold: a number (one that may be `NaN` or infinite is written as a union,
  * which the reader of the document refuses), a yes or no, a text, and a suspended schema, which is what it stands for.
  */
 const PLAIN_KINDS = [SchemaAST.isNumber, SchemaAST.isBoolean, SchemaAST.isString, SchemaAST.isSuspend];
 
 /**
- * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list or a struct. A kind
- * not named here is not printed, one of a later version of Effect included.
+ * Whether a node is of a kind the reference prints: a plain kind, a word, a set of words, a list, a struct, a channel,
+ * a number that may be off or a union of structs that takes exactly one. A kind not named here is not printed, one of a
+ * later version of Effect included.
  */
 const isPrinted = (ast: SchemaAST.AST) => {
   const isPlain = Array.some(PLAIN_KINDS, (isKind) => {
@@ -116,7 +206,9 @@ const isPrinted = (ast: SchemaAST.AST) => {
   }
 
   if (SchemaAST.isUnion(ast)) {
-    return Array.every(ast.types, isWord);
+    return Array.some([isChannel, isOffOrRanged, isWords, isChoice], (isKind) => {
+      return isKind(ast);
+    });
   }
 
   if (SchemaAST.isArrays(ast)) {
@@ -167,10 +259,14 @@ const pathOf = (path: string, field: string) => {
 };
 
 /**
- * The fields of a struct, each named by its path.
+ * The fields a struct takes, each named by its path: one it names only to forbid it is none.
  */
 const fieldsOf = ({ propertySignatures }: SchemaAST.Objects, path: string): readonly NamedAst[] => {
-  return Array.map(propertySignatures, (field) => {
+  const taken = Array.filter(propertySignatures, ({ type }) => {
+    return !SchemaAST.isNever(type);
+  });
+
+  return Array.map(taken, (field) => {
     const held = pathOf(path, String.String(field.name));
 
     return {
@@ -182,8 +278,20 @@ const fieldsOf = ({ propertySignatures }: SchemaAST.Objects, path: string): read
 };
 
 /**
+ * The members of a union a value is told by: all of them, the range alone of a number that may be off.
+ */
+const membersOf = (ast: SchemaAST.Union) => {
+  if (isOffOrRanged(ast)) {
+    return Array.drop(ast.types, 1);
+  }
+
+  return ast.types;
+};
+
+/**
  * The nodes a told node holds: the elements of a list, the fields of a struct by their paths, the words of a set and
- * the node a suspended schema stands for, each but a field by the name of the node that holds it.
+ * members of a union of structs, the range of a number that may be off, and the node a suspended schema stands for,
+ * each but a field by the name of the node that holds it.
  */
 const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
   /**
@@ -212,7 +320,7 @@ const heldBy = ({ ast, name, path }: NamedAst): readonly NamedAst[] => {
   }
 
   if (SchemaAST.isUnion(ast)) {
-    return Array.map(ast.types, named);
+    return Array.map(membersOf(ast), named);
   }
 
   if (SchemaAST.isSuspend(ast)) {

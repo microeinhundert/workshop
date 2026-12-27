@@ -17,8 +17,10 @@ describe('The words of a field', () => {
         element: StageValue.Words({
           words,
         }),
+        least: Option.none(),
         most: Option.none(),
       }),
+      least: Option.none(),
       most: Option.none(),
     });
 

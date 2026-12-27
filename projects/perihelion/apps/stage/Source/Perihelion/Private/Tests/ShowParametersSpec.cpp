@@ -123,8 +123,7 @@ void FShowParametersSpec::Define()
 	});
 
 	Describe(TEXT("The scalars' defaults"), [this]() {
-		It(TEXT("start the backdrop at full and the flames out"), [this]() {
-			TestEqual(TEXT("Backdrop level"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::BackdropLevel).Default, 1.0f);
+		It(TEXT("start with the flames out and no kick"), [this]() {
 			TestEqual(TEXT("Flame age"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::FlameAge).Default, -1.0f);
 			TestEqual(TEXT("Pulse"), ShowParameters::ScalarOf(ShowParameters::EShowScalar::Pulse).Default, 0.0f);
 		});

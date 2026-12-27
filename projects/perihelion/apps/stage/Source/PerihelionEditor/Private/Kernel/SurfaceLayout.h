@@ -38,6 +38,12 @@ namespace Perihelion::SurfaceLayout
 	inline constexpr int32 Layers = 2;
 
 	/**
+	 * The layer in which the LED faces are laid out on the screens' atlas (`ScreenAtlas`), which the screens' meshes
+	 * alone carry beside the others.
+	 */
+	inline constexpr int32 AtlasLayer = Layers;
+
+	/**
 	 * Lays out a box of a size (centimetres) centred on the origin, its edges possibly rounded: each triangle on the
 	 * face of the box it faces most.
 	 */

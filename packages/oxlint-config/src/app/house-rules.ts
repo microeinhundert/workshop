@@ -15,6 +15,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'house/no-unchecked-dynamic-regexp': 'error',
       'house/require-process-grace-constant': 'error',
       'house/require-pubsub-shutdown': 'error',
+      'house/vendor-module-name': 'error',
     },
   },
   {

@@ -106,7 +106,7 @@ void FPixelLinesPartSpec::Define()
 
 		FPerihelionPixelLineParameters Blue;
 		Blue.Level = 1.0;
-		Blue.Color = FLinearColor::Blue;
+		Blue.Color = FPerihelionColor::Hard(FLinearColor::Blue);
 		Blue.Source = EPerihelionPixelLineSource::Plain;
 		Draw(Blue, 3);
 
@@ -142,8 +142,8 @@ void FPixelLinesPartSpec::Define()
 	It(TEXT("lights a runner's stretches alone"), [this]() {
 		FPerihelionPixelLineParameters Runner;
 		Runner.Level = 1.0;
-		Runner.Color = FLinearColor::White;
-		Runner.SecondColor = FLinearColor::Black;
+		Runner.Color = FPerihelionColor::Hard(FLinearColor::White);
+		Runner.SecondColor = FPerihelionColor::Hard(FLinearColor::Black);
 		Runner.Source = EPerihelionPixelLineSource::Runner;
 		Runner.Length = 4.0;
 		Runner.Spacing = 0.0;

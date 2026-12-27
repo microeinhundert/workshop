@@ -1,6 +1,6 @@
 #include "Misc/AutomationTest.h"
 
-#include "Confetti/HlslNames.h"
+#include "Stage/HlslNames.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 

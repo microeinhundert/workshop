@@ -25,6 +25,7 @@ const OPEN = Option.none();
 interface Range {
   readonly highest: Option.Option<RangeEnd>;
   readonly lowest: Option.Option<RangeEnd>;
+  readonly mayBeOff?: boolean;
   readonly step?: number;
   readonly text: string;
 }
@@ -79,18 +80,94 @@ const RANGES: readonly Range[] = [
     step: 0.5,
     text: '0 to 1, in steps of 0.5',
   },
+  {
+    highest: end(192, true),
+    lowest: end(0.25, true),
+    mayBeOff: true,
+    text: '0, or 0.25 to 192',
+  },
+];
+
+/**
+ * A text with its bounds and its pattern, and the words of its cell.
+ */
+interface TextCase {
+  readonly least: Option.Option<number>;
+  readonly most: Option.Option<number>;
+  readonly pattern: Option.Option<string>;
+  readonly text: string;
+}
+
+/**
+ * Every kind of text a schema's checks can give.
+ */
+const TEXTS: readonly TextCase[] = [
+  {
+    least: OPEN,
+    most: OPEN,
+    pattern: OPEN,
+    text: 'text',
+  },
+  {
+    least: OPEN,
+    most: OPEN,
+    pattern: Option.some('^[a-z]+$'),
+    text: 'text that matches `^[a-z]+$`',
+  },
+  {
+    least: Option.some(1),
+    most: Option.some(262_144),
+    pattern: OPEN,
+    text: 'text of 1 to 262,144 characters',
+  },
+  {
+    least: OPEN,
+    most: Option.some(64),
+    pattern: OPEN,
+    text: 'text of at most 64 characters',
+  },
+  {
+    least: Option.some(2),
+    most: OPEN,
+    pattern: Option.some('^[a-z]+$'),
+    text: 'text of at least 2 characters that matches `^[a-z]+$`',
+  },
 ];
 
 describe('takesText', () => {
-  it.each(RANGES)('says a number’s range as its checks have it: $text', ({ highest, lowest, step, text }) => {
+  it.each(RANGES)('says a number’s range as its checks have it: $text', ({ highest, lowest, mayBeOff = false, step, text }) => {
     const value = StageValue.Number({
       highest,
       isWhole: false,
       lowest,
+      mayBeOff,
       step: Option.fromUndefinedOr(step),
     });
 
     assert.strictEqual(takesText(value, 'Level'), text);
+  });
+
+  it('says what a colour takes, a preset only where one may be followed', () => {
+    const own = StageValue.Colour({
+      mayFollowPreset: false,
+    });
+
+    const following = StageValue.Colour({
+      mayFollowPreset: true,
+    });
+
+    assert.strictEqual(takesText(own, 'Color'), 'a colour: `R`, `G` and `B`, each 0 to 1 and 0 where left out');
+    assert.strictEqual(takesText(following, 'Color'), 'a colour: `R`, `G` and `B`, each 0 to 1 and 0 where left out, or `Preset` alone, the name of a [colour preset](/docs/lights/presets)');
+  });
+
+  it.each(TEXTS)('says of a text: $text', ({ least, most, pattern, text }) => {
+    const value = StageValue.Text({
+      least,
+      most,
+      pattern,
+    });
+
+    assert.strictEqual(takesText(value, 'Name'), text);
   });
 
   it('links a list of words to a table of them the page has', () => {
@@ -103,6 +180,7 @@ describe('takesText', () => {
           },
         ],
       }),
+      least: Option.none(),
       most: Option.none(),
     });
 

@@ -1,13 +1,12 @@
 #pragma once
 
 #include "/Project/Perihelion/PerihelionCommon.ush"
-#include "/Project/Perihelion/ShowState.ush"
-#include "/Project/Perihelion/StageLed.ush"
 #include "/Project/Perihelion/StagePixelLineLayout.ush"
+#include "/Project/Perihelion/StageScreenAtlas.ush"
 
 /**
  * The face of a pixel line under the roof: what the desk wrote for its pixels, seen through a frosted diffuser, or the
- * screens' picture laid over the whole hall. Places along a line are metres from its end over the stage.
+ * LED wall's picture laid over the whole hall. Places along a line are metres from its end over the stage.
  */
 
 /**
@@ -16,14 +15,20 @@
 static const float StagePixelLineWallSpacing = 4.3;
 
 /**
- * How high on the wall the picture over the stage's end lies, metres.
+ * How high above the wall's middle the picture over the stage's end lies, metres.
  */
-static const float StagePixelLineWallFoot = 10.4;
+static const float StagePixelLineWallFoot = 0.4;
 
 /**
  * How much of the wall's height the hall's length takes, metres: its upper half.
  */
 static const float StagePixelLineWallHeight = 7.6;
+
+/**
+ * The least of the wall a place on a line shows the mean of, metres, so a thin line of the picture that runs across the
+ * lines does not flicker in them.
+ */
+static const float StagePixelLineWallLeast = 0.1;
 
 /**
  * What the texture holds for one line at a place between two of its texels.
@@ -40,9 +45,9 @@ float4 StagePixelLineTexel(Texture2D Pixels, int Row, float Place, int Count)
 /**
  * The light of a line's face at a place along it, a share of full white by colour, as one sees it whose pixel spans
  * `Footprint` metres of it: near, each LED is a soft bead behind the diffuser, and from afar they are one line of
- * light.
+ * light. `WallMiddle` is where the middle of the wall's picture lies in the screens' texture.
  */
-float3 StagePixelLineLight(float Along, int Line, float Footprint, Texture2D Pixels, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+float3 StagePixelLineLight(float Along, int Line, float Footprint, Texture2D Pixels, Texture2D Screens, SamplerState ScreensSampler, float2 WallMiddle)
 {
 	const float Pitch = PixelLineMetres / PixelLinePixels;
 	const float Resolved = PerihelionResolved(Footprint / Pitch);
@@ -55,9 +60,10 @@ float3 StagePixelLineLight(float Along, int Line, float Footprint, Texture2D Pix
 	BRANCH
 	if (Held.a > 0.0)
 	{
-		const float2 WallPoint = float2(StagePixelLineWallSpacing * (Line - 0.5 * (PixelLineRows - 1)), StagePixelLineWallFoot + StagePixelLineWallHeight * Along / PixelLineMetres);
-		const float2 WallFootprint = float2(0.3, max(StagePixelLineWallHeight * Footprint / PixelLineMetres, 0.02));
-		Light += saturate(StageLedContentWithin(WallPoint, WallFootprint, Turbulence, TurbulenceSampler, Show)) * Held.a;
+		// The texture runs down where the wall runs up.
+		const float2 Away = float2(StagePixelLineWallSpacing * (Line - 0.5 * (PixelLineRows - 1)), -(StagePixelLineWallFoot + StagePixelLineWallHeight * Along / PixelLineMetres));
+		const float Mip = StageScreenMip(max(StagePixelLineWallHeight * Footprint / PixelLineMetres, StagePixelLineWallLeast));
+		Light += Screens.SampleLevel(ScreensSampler, WallMiddle + StageScreenStretch(Away), Mip).rgb * Held.a;
 	}
 
 	return Light;

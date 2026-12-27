@@ -505,7 +505,7 @@ void FLightReachSpec::Define()
 			{
 				FPerihelionFixture& Head = Dark.Fixtures.AddDefaulted_GetRef();
 				Head.Id = Index;
-				Head.Parameters.Dimmer = 0.0;
+				Head.Parameters.Dimmer = FPerihelionNumbers::Hard(0.0);
 			}
 
 			Stage->SetFixtures(Dark);

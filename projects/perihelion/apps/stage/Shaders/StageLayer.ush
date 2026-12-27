@@ -1,0 +1,172 @@
+#pragma once
+
+/**
+ * What every generator of the screens' content is given and gives back, and the few forms they share. A generator is a
+ * drawing without a memory: what it gives at a point follows from the point, the cycle and its layer's parameters
+ * alone. The C++ compiles this same text for the Specs (`Perihelion::ScreenText`), so it is written in what HLSL and
+ * C++ share: no swizzle but one component, no `out` parameter and no texture.
+ *
+ * Picture space has its origin at the centre of the picture's frame and runs from -1 to 1 up it, and across as far as
+ * the frame is wider than high.
+ */
+
+/**
+ * Half a turn, radians.
+ */
+static const float StageHalfTurn = 3.14159265;
+
+/**
+ * A full turn, radians.
+ */
+static const float StageFullTurn = 6.2831853;
+
+/**
+ * A point of a picture as a generator is asked for it, after the layer's place has moved, turned, scaled and folded it.
+ */
+struct FStagePicturePoint
+{
+	/**
+	 * The point in picture space.
+	 */
+	float2 Place;
+
+	/**
+	 * The point within its panel, across and up from its centre, each from -1 to 1.
+	 */
+	float2 Within;
+
+	/**
+	 * How far one texel of the canvas reaches in picture space: nothing is drawn finer than it.
+	 */
+	float Footprint;
+
+	/**
+	 * How many times as wide as high the frame is: the frame's side edges lie this far from the centre.
+	 */
+	float Aspect;
+
+	/**
+	 * Which panel the point lies on, counted from the left.
+	 */
+	int Panel;
+
+	/**
+	 * How many panels the picture runs over.
+	 */
+	int PanelCount;
+};
+
+/**
+ * What a generator gives at a point.
+ */
+struct FStageInk
+{
+	/**
+	 * How much light, 0 for none and 1 for the panels' full: more is a core that runs to white.
+	 */
+	float Light;
+
+	/**
+	 * Where along the palette its colour lies, 0 at the first stop and 1 at the last.
+	 */
+	float Tone;
+};
+
+/**
+ * Light of a tone.
+ */
+FStageInk StageInkOf(float Light, float Tone)
+{
+	FStageInk Ink;
+	Ink.Light = Light;
+	Ink.Tone = Tone;
+	return Ink;
+}
+
+/**
+ * Chance from three whole numbers, in [0, 1): the same on the graphics card and in the C++.
+ */
+float StageChance(int Across, int Up, int Seed)
+{
+	uint Mixed = uint(Across) * 2654435761 ^ uint(Up) * 2246822519 ^ uint(Seed) * 3266489917;
+	Mixed = (Mixed ^ (Mixed >> 15)) * 739982445;
+	Mixed = (Mixed ^ (Mixed >> 12)) * 695872825;
+	Mixed = Mixed ^ (Mixed >> 15);
+	return float(Mixed >> 8) / 16777216.0;
+}
+
+/**
+ * Smooth noise at a point of a plane, 0 to 1, a unit to its cell.
+ */
+float StageSmoothNoise(float2 Point, int Seed)
+{
+	const float Left = floor(Point.x);
+	const float Below = floor(Point.y);
+	const float Across = Point.x - Left;
+	const float Up = Point.y - Below;
+	const float EasedAcross = Across * Across * (3.0 - 2.0 * Across);
+	const float EasedUp = Up * Up * (3.0 - 2.0 * Up);
+	const int Column = int(Left);
+	const int Row = int(Below);
+	const float Lower = lerp(StageChance(Column, Row, Seed), StageChance(Column + 1, Row, Seed), EasedAcross);
+	const float Upper = lerp(StageChance(Column, Row + 1, Seed), StageChance(Column + 1, Row + 1, Seed), EasedAcross);
+	return lerp(Lower, Upper, EasedUp);
+}
+
+/**
+ * Noise of a number of octaves at a point, 0 to 1 and 0.5 on the mean, each octave half as strong and twice as fine.
+ */
+float StageFractalNoise(float2 Point, int Octaves, int Seed)
+{
+	float Sum = 0.0;
+	float Strength = 0.5;
+	float Whole = 0.0;
+	float2 Read = Point;
+
+	for (int Octave = 0; Octave < Octaves; ++Octave)
+	{
+		Sum += Strength * StageSmoothNoise(Read, Seed + Octave);
+		Whole += Strength;
+		Strength *= 0.5;
+		// Each octave is turned against the last, so their lattices never show as one.
+		Read = float2(1.6 * Read.x + 1.2 * Read.y, 1.6 * Read.y - 1.2 * Read.x);
+	}
+
+	return Sum / Whole;
+}
+
+/**
+ * A point turned about the centre by an angle, radians.
+ */
+float2 StageTurned(float2 Point, float Angle)
+{
+	const float Cosine = cos(Angle);
+	const float Sine = sin(Angle);
+	return float2(Point.x * Cosine - Point.y * Sine, Point.x * Sine + Point.y * Cosine);
+}
+
+/**
+ * The light of a form's edge at a signed distance outside it: 1 within, 0 beyond, eased over `Soft` and never over less
+ * than a texel.
+ */
+float StageFill(float Distance, float Soft, float Footprint)
+{
+	const float Reach = max(Soft, Footprint);
+	return 1.0 - smoothstep(-0.5 * Reach, 0.5 * Reach, Distance);
+}
+
+/**
+ * The light of a line at a distance from its middle: a core `HalfWidth` to each side, hottest in its middle, with a
+ * soft edge, and a dim glow round it that is gone some four widths out, so the ground between two lines stays black. A
+ * line finer than a texel keeps its light and spreads it.
+ */
+float StageStroke(float Distance, float HalfWidth, float Softness, float Glow, float Footprint)
+{
+	const float Core = max(HalfWidth, 0.5 * Footprint);
+	const float Kept = HalfWidth / Core;
+	const float Away = abs(Distance) / Core;
+	const float Line = StageFill((Away - 1.0) * Core, 2.0 * Core * Softness, Footprint);
+	const float Heat = 0.7 + 0.6 * exp(-3.0 * Away * Away);
+	const float Halo = 0.3 * exp(-1.4 * max(Away - 1.0, 0.0)) * smoothstep(5.0, 2.0, Away);
+	return Kept * (Line * Heat + Glow * (1.0 - Line) * Halo);
+}

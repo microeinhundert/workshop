@@ -388,7 +388,7 @@ void FEffectsSpec::Define()
 			FShowState State = Score::FrameAt(20.0).Show;
 			TestFalse(TEXT("the score fires no flame at 20 s"), State.Effects.Devices.FlameUnits[0].Shot.bHasFired);
 
-			Mirrors::LayOver(Held, State);
+			Mirrors::LayOver(Held, FColorPresets(), State);
 
 			for (const FFlameUnitState& Unit : State.Effects.Devices.FlameUnits)
 			{

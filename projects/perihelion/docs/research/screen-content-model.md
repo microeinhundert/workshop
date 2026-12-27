@@ -13,9 +13,9 @@ Research for the LED screens of Perihelion's stage (#2565, for #2564, #2566 to #
 - **#2569**: a typed graph sent as data, checked and flattened on the CPU, drawn by one fixed compute shader that interprets coarse operators. The library is written in the same language, but should be _compiled_ from it when the stage is generated, since an interpreter costs several times more.
 - **#2571 (SVG)**: the stage parses the text, flattens the paths and draws them from a grid of segments in the drawing's own space: exact at every scale, moving for free, and each element keeps its colour, stroke and id. It does not compile into the program's operators; it is one operator the program can call.
 
-## 0. The screens today, and what they fix
+## 0. The screens before the canvas, and what they fix
 
-Read in `projects/perihelion/apps/stage`: `Shaders/StageLed.ush`, `Source/PerihelionEditor/Private/Surfaces/ScreenMaterials.cpp`, `Source/Perihelion/Private/Venue/VenueLayout.cpp`, `Private/Tests/VenueLayoutSpec.cpp`, `Public/VenueLayout.h`, `Private/Stage/Views.cpp`, `docs/design-sheet.md`.
+What stood when this was researched: the content was a function in the LED material, `StageLedContent`, which the canvas has since replaced (`Shaders/StageScreenLayer.ush`, `Shaders/StageScreenAtlas.ush`). Read in `projects/perihelion/apps/stage`: `Shaders/StageLed.ush`, `Source/PerihelionEditor/Private/Surfaces/ScreenMaterials.cpp`, `Source/Perihelion/Private/Venue/VenueLayout.cpp`, `Private/Tests/VenueLayoutSpec.cpp`, `Public/VenueLayout.h`, `Private/Stage/Views.cpp`, `docs/design-sheet.md`.
 
 | Surface                                                                                        | Size              | LEDs at 22 per 0.5 m tile (22.7 mm pitch) |
 | ---------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------- |
@@ -372,6 +372,20 @@ Cost basis **[estimate]**: this Mac's M2 Max has 30 GPU cores (`system_profiler`
 - **Slate's text** makes multi-channel fields for _glyphs_ only (`SlateSdfGenerator.h`). `UCanvas` draws lines and triangles into a render target (`Canvas.h:544,635`); it has no paths and no fill rule. Niagara has nothing for paths.
 - **`FFastXml`** (module `XmlParser`, runtime) calls back per element and attribute with the **line number**, from a string: what a refusal needs.
 
+Neither parser holds against a text nobody vouches for, so the stage reads an SVG with its own (`Source/Perihelion/Private/Svg/`). Both were built from the engine 5.9's sources and run with AddressSanitizer on 26 December 2026:
+
+| Text                                                       | What the engine's parser does with it                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `<!-- a comment that names <defs -->`                      | nanosvg reads past the end of the text (`nsvg__parseDefs`, `nanosvg.h:493`)         |
+| `rgb(1`, 4,000 spaces, `2 3)`                              | nanosvg writes past a buffer on the stack (`nsvg__parseColorRGB`, `nanosvg.h:1353`) |
+| a gradient whose `href` names itself                       | nanosvg never ends                                                                  |
+| `</a>` with nothing open                                   | `FFastXml` follows a null pointer (`ProcessClose`, `FastXml.cpp:267`)               |
+| elements 3,000 deep, or an attribute without quotes        | `FFastXml` ends the program with a `check` (`FastXml.cpp:549` and `:194`)           |
+| a text cut off within an end tag                           | `FFastXml` reads past the end of the text (`FastXml.cpp:306`)                       |
+| a text cut off within a name, or a comment that never ends | `FFastXml` answers that all is well                                                 |
+
+What they read rightly is not all the standard asks for either. nanosvg strokes with one width where a transform stretches a line unevenly, takes `hsl()` and most names of colours for grey, cuts an `id` at 63 characters, keeps 8 dashes at most and fades each shape of a group by itself. `FFastXml` decodes no entities and miscounts the lines after an attribute that spans several.
+
 ### 6.2 The ways to draw it
 
 | Way                                                     | Sharp                                                                                                                                    | Cost                                                                    | Animates                                                                         | Parsed                                         |
@@ -384,12 +398,12 @@ Cost basis **[estimate]**: this Mac's M2 Max has 30 GPU cores (`system_profiler`
 
 Way 5 is published: Nehab and Hoppe split the drawing into "a coarse lattice in which each cell contains a variable-length encoding of the graphics primitives it overlaps", "interpreted at runtime within a pixel shader", with layers of filled and stroked shapes, gradients and antialiasing, and "the ability to map vector graphics onto arbitrary surfaces, or under arbitrary deformations" ([Random-access rendering][s-ravg]).
 
-**Recommendation: way 5, with a small single-channel field beside it for wide glow.**
+**Recommendation: way 5, with a small field beside it for wide glow.**
 
-- **Load once, on the CPU**: check, parse with nanosvg, flatten every curve to straight segments no further than a quarter LED from the true curve _at the largest scale allowed_. The pitch is coarse and the scale bounded, so this is exact to the eye, and one segment costs a fraction of a curve.
-- **Each segment** carries its two ends, its element and the **length along its path** at its start. **Each cell** lists its elements in painting order, their segments, and the winding number at its corner, so inside and outside follow from the few segments of the cell, under either fill rule.
+- **Load once, on the CPU**: check, parse with a reader of our own (6.1), flatten every curve to straight segments no further than a quarter LED from the true curve _at the largest scale allowed_. The pitch is coarse and the scale bounded, so this is exact to the eye, and one segment costs a fraction of a curve.
+- **Each segment** carries its two ends, its element and the **length along its path** at its start. **Each cell** lists its elements in painting order, their segments, and the winding number at a place clear of them, so inside and outside follow from the few segments of the cell, under either fill rule. Whether a segment lies on the way from that place to a texel is told by its ends' stored coordinates alone: a sign worked out for each segment by itself turns 6 in 10,000 texels inside out once its products are rounded at random, as a test on the processor did in place of a graphics card that fuses them now and then.
 - **The grid lies in the drawing's own space.** Moving, turning, scaling, mirroring or bending the layer only changes where a texel looks. Nothing is rebuilt while it moves.
-- Wide glow asks for distances beyond a cell; a 256-texel true-distance field, blurred by nature, answers that.
+- Wide glow asks for what lies beyond a cell. A field 128 texels high, worked out once, holds for each texel the six parts that light it most, each with its strength and its colour. A true-distance field was tried first and looks wrong: it knows only the nearest edge, so a dark edge took the light of a bright one behind it, and the glow of two letters met in a dark stripe. The light is laid on in painting order: each part lights what is beneath it, the darker that is the more, and only the parts above it cover the light. A drawing on a black square thus glows as it does without one.
 - A quick first version, if wanted: way 4 through the engine's `SVGDistanceField` for one-colour logos. It works only while the stage runs from the editor's binary.
 
 ### 6.3 What to accept and to refuse
@@ -403,9 +417,10 @@ Base it on two published profiles. SVG 2 defines a **secure static mode**: no sc
 | **Refuse by name**              | `script` and every `on…` attribute ([15.9][s-interact]); `image` ([12.3][s-embedded]); `foreignObject` ([12.4][s-embedded]); any `href` or `url()` that is not `#…`; `style` with `@import` or `@font-face`; DOCTYPE and entities                                                                                                                                                                      | secure static mode; SVG Native allows no DTD and no outside URL |
 | **Refuse by name, with advice** | `text`, `tspan`, `textPath` ([11.2][s-text]): "convert the lettering to outlines"; `filter`: "use the layer's glow or an effect"; `animate`, `animateTransform`, `animateMotion`, `set`: "use a phaser"; `mask`, `pattern`, `marker`, `symbol`, `switch`, nested `svg`, `mix-blend-mode`                                                                                                               | SVG Native drops all of these as well                           |
 
-- **Refuse, never skip.** SVG Native lets a renderer ignore what it does not know; nanosvg does. For an agent that cannot see the wall, silence is the worst answer: the stage's own pass over the XML names element, id and line before nanosvg sees the text.
-- `style` attributes and simple class rules: nanosvg reads them and design tools write them, so accept them although SVG Native does not.
-- **`pathLength`** ([9.6.1][s-paths]) is read past: `Draw` is a share of the true length, so it is not needed.
+- **Refuse, never skip.** SVG Native lets a renderer ignore what it does not know; nanosvg does. For an agent that cannot see the wall, silence is the worst answer: the stage's own reader names element, id and line.
+- **Bound the whole, never the part.** A limit for each style sheet, path or cell lets a text of a few kilobytes have many of them: 16 sheets within a limit of 256 rules each took 95 s, and 2,000 curves were cut into 685 MB of points before their number was looked at. The rules, the work on the styles, the points and the pairs of edges are counted over the drawing.
+- `style` attributes and simple class rules: design tools write them, so accept them although SVG Native does not.
+- **`pathLength`** ([9.6.1][s-paths]) scales the dashes; `Draw` is a share of the true length either way. Chrome 159 measures a circle .15% short, so 60 dashes that should stand 6 degrees apart drift by half a degree on the way round; the stage's stand within .03 degrees.
 
 **What the comparable tools take**: MadMapper turns an `.svg` into line surfaces, puts materials on them and syncs them to its clock, "allowing a pulse of light to perfectly trace the perimeter of your SVG design to the beat" ([SVG Import & Animation][m-svg]); it states no subset. TouchDesigner withdrew its SVG operator and now renders SVG in an embedded browser, 1 or 2 frames late ([SVG COMP][t-svg]). Resolume's manual pages read here name no vector format, and a forum thread asks for one. For Notch only a forum answer says SVG loads as a 3D object **[forum, not confirmed in the manual]**.
 
@@ -433,7 +448,7 @@ The drawing is a generator and takes the shared set; `Palette`, `Position`, `Sca
 
 - **Before parsing**: at most 256 KB of text, 32 levels deep, 512 elements, no DOCTYPE. The API's other rules hold: a refused drawing changes nothing.
 - **After parsing**: at most 256 painted elements and 16,384 segments; finite numbers only; a `viewBox` or a size is required.
-- **Cost**: the fullest cell decides the worst texel. At most 64 segments and 8 elements in one cell after refining the grid; beyond it the answer names the element that crowds it, with the advice to simplify. The cost goes into the same sum as a program's. All limits are **[judgement]**, to be set by the first measured drawing.
+- **Cost**: the fullest cell decides the worst texel. A texel takes 300 ns on one core of an M2 Max, and for each of its samples 80 ns a part, 12 ns an edge of a surface and 40 ns a segment of a line that its cell holds (fitted over 2,900 cells of six drawings), and 80 ns a group with an opacity (measured at 78 by itself, on four groups of two lines each); a picture of a generator takes 283 ns on the median and 960 ns at most. So one bound takes the place of the two counts: the fullest cell costs at most 8 of the 24 pictures of a stack where the drawing is as high as the picture (`SvgCost.h`). Beyond it, after refining the grid, the answer names the element that crowds the cell, with the advice to simplify. How the graphics card weighs the same steps is not measured.
 - **Where**: the stage checks and parses, since it answers with the 403 and must trust no client. The client runs the same list of names in its Schemas for an early answer.
 - **What the picture must pass**: strokes under 1 LED at the drawn scale are widened to 1 LED and dimmed in proportion, so a hairline neither vanishes nor crawls.
 - **Same drawing, parameters, clock, same picture**: yes by construction; no last frame anywhere.
@@ -471,7 +486,6 @@ The drawing is a generator and takes the shared set; `Palette`, `Position`, `Sca
 - **TouchDesigner** has no built-in notion of a stored variation that its pages here describe beyond custom parameters and the scene component.
 - **Shadertoy**: its help page refused reading; ISF stands for that family.
 - **Slope bounds for antialiasing** (5.5, point 8) and **per-element grids** (6.4) are designs without a prototype.
-- **nanosvg's robustness** against hostile text was not examined; the stage's own pass before it is the guard.
 - The WCAG page cites ITU-R BT.1702; the recommendation itself was not read here, only the stage's own note of it.
 
 [r-clips]: https://resolume.com/support/en/clips
