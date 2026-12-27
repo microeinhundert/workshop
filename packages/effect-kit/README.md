@@ -14,7 +14,7 @@ const Tone = LookupTable.make({ error: 'red', info: 'blue' });
 Tone.lookup('info'); // Option.some('blue')
 ```
 
-A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process and command-line helpers (`AnswerRecord`, `answering`, `failWithoutAnswer`, `NoVerdict`, `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `signalProcess`, `streamProcessLines`, `unfinishedReport`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
+A browser build resolves the `browser` condition of the `exports` map and gets an entry without the process and command-line helpers (`AnswerRecord`, `answering`, `failWithoutAnswer`, `NoVerdict`, `failClosedTeardown`, `ownProcessId`, `runBoundedProcess`, `runProcess`, `runProcessUntilExit`, `signalProcess`, `streamProcessLines`, `unfinishedReport`, `PROCESS_GRACE`, `WRITE_GRACE` and the process failures), since a child process needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). A module whose exports run only in Node.js starts with the line `// @node-only: <why>`, and the browser entry leaves its exports out; `tests/app/effect-kit-browser.test.ts` fails, naming the marker, when the two differ.
 
 ## Reference
 
@@ -94,9 +94,13 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 - `ProcessRun` is `{ exitCode, pid, stderr, stdout }`. `pid` is also the id of the process group the process leads (except on Windows), so `kill -- -<pid>` signals what it started. A stream the command does not pipe reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (such as `'SIGKILL'`) and carries what the process wrote, when a signal ended it.
-- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `runBoundedProcess`.
+- It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; run it with `runProcessUntilExit`, or bound the call with `runBoundedProcess`.
 - `house/no-raw-git-command` bans starting git or `gh` anywhere but through `@microeinhundert/git`.
 - `house/no-raw-child-process-spawn` bans `ChildProcessSpawner.spawn` and running a `ChildProcess.make` command elsewhere, and the service's own `exitCode`, whose failure does not say that a signal ended the process. Where only the output matters, use the service's helpers `string` and `lines`; a test uses `runProcess`, since those drop the standard error and the exit code that explain a failing command.
+
+### runProcessUntilExit
+
+`runProcess` that returns once the command itself has exited, for a command the caller did not choose (a project's linter or test command), which may leave a daemon or a background job holding its output open. The run holds what the command wrote; what the other program writes later is not read. The two differ in nothing else: a program left in the command's process group is stopped as either call ends, and one that made a group of its own runs on.
 
 ### runBoundedProcess
 

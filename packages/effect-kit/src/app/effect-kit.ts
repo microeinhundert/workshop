@@ -32,7 +32,7 @@ export { randomToken } from '#src/shared/lib/random-token.ts';
 
 export { PROCESS_GRACE, runBoundedProcess, WRITE_GRACE } from '#src/shared/lib/run-bounded-process.ts';
 
-export { type ProcessRun, runProcess } from '#src/shared/lib/run-process.ts';
+export { type ProcessRun, runProcess, runProcessUntilExit } from '#src/shared/lib/run-process.ts';
 
 export { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
 
