@@ -51,22 +51,11 @@ export const clickEntry = (page: Page, entry: string) => {
 };
 
 /**
- * The frame the stories and the docs pages are drawn in.
+ * The frame an element holds, once the element is there: the shell draws it only after the page has loaded.
  */
-export const previewOf = (page: Page) => {
-  return Effect.fromNullishOr(
-    page.frame({
-      name: 'storybook-preview-iframe',
-    }),
-  );
-};
-
-/**
- * The frame a story has on a docs page, once it is there.
- */
-export const storyFrameOf = Effect.fn('storyFrameOf')(function* (preview: Frame, story: string) {
+const frameOf = Effect.fn('frameOf')(function* (within: Frame | Page, selector: string) {
   const handle = yield* Effect.promise(() => {
-    return preview.locator(`#iframe--${story}`).elementHandle();
+    return within.locator(selector).elementHandle();
   });
 
   const element = yield* Effect.fromNullishOr(handle);
@@ -77,6 +66,20 @@ export const storyFrameOf = Effect.fn('storyFrameOf')(function* (preview: Frame,
 
   return yield* Effect.fromNullishOr(frame);
 });
+
+/**
+ * The frame the stories and the docs pages are drawn in.
+ */
+export const previewOf = (page: Page) => {
+  return frameOf(page, '#storybook-preview-iframe');
+};
+
+/**
+ * The frame a story has on a docs page, once it is there.
+ */
+export const storyFrameOf = (preview: Frame, story: string) => {
+  return frameOf(preview, `#iframe--${story}`);
+};
 
 /**
  * The addresses a page asked for that are not the served Storybook's.
