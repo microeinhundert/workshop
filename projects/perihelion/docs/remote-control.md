@@ -275,7 +275,7 @@ A WebSocket client of `127.0.0.1:30020` subscribes to the stage's state with `{"
 
 - **`Whole`**: `State` has every field `GetState` answers with. Each `stage.subscribe` is answered with one, also on a connection that is subscribed already.
 - **`Changes`**: `State` has only the fields that changed, each with its whole new value: put it in place of the one before. A field that is missing did not change, and a list that became empty is there as `[]`.
-- **Within a field** the values are written as `GetState` writes them, an optional value in an object under its own name (`"Beats": {"Beats": 16}`), but what says nothing is left out: an empty list, an empty name, an unset optional value, and a channel without values, phaser and swing. Everything else is always there.
+- **Within a field** the values are written as `GetState` writes them, an optional value in an object under its own name (`"Beats": {"Beats": 16}`), but what says nothing is left out: an empty list, an empty name, an unset optional value, a channel without values, phaser and swing, and a mask that gives nothing. Everything else is always there.
 
 The two routes take nothing else and change nothing on the stage; the stage pushes nothing to a client that did not subscribe, and a closed connection ends its subscription.
 
