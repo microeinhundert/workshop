@@ -48,7 +48,7 @@ When the user asks for a release:
 
 - The latest run of a Project: `gh api 'repos/{owner}/{repo}/actions/workflows/<workflow file>/runs?branch=main&per_page=1'`.
 - A failed run: its jobs (`.../actions/runs/<id>/jobs`) and each failed job's annotations (`gh api <check_run_url>/annotations`). Every release-kit failure is one annotation: what is wrong, then a `Fix:` line. Do the fix.
-- A fix that says to rerun (GitHub or npm did not answer, a run was cut off): `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`. Every step probes before it writes, so a rerun ends where an uncut run ends.
+- A fix that says to rerun (GitHub or npm did not answer, a run was cut off): `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`. Every step probes before it writes, so a rerun ends where an uncut run ends. GitHub refuses to rerun a run older than 30 days: propose a new version then.
 - `release-kit status --config <path>` shows, writing nothing, each lane's intended release, its current release, the versions awaiting approval, how each lane is approved and every setting that drifted from what `setup` makes. For a `files` target it shows, under "Files of `<package>`", the version released in each lane and every unfinished version with what it waits for (section 6). A drifted setting is the admin's: name it and the `release-kit setup --config <path>` that clears it. A setting listed under "release-kit could not check these settings" is neither drifted nor set up: it is unconfirmed (below).
 
 ## From a cloud session
@@ -98,6 +98,8 @@ A `files` target attaches files to its version's GitHub Release, which stays a d
   The person builds the file first, unless its entry names a `buildScript`, which `attach` runs. `--file <name>` attaches one file, where several machines build them. An agent runs `attach` itself only when the user asks for it and the machine can build the file. The last file attached starts the run that publishes the release.
 
 - **Its draft lacks files from the workflow.** A run is still going, or it failed: follow it (section 3). Where a file was deleted from the draft, rerun the whole run: `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun`.
+  Where that run is older than 30 days, GitHub refuses: propose a new version, and giving this one up where that is still possible.
+- **Its workspace has no target any more.** The draft is never published without its files: ask whether to put the target back until the version is released, or to give the version up as the notice says.
 - **It has every file and is published once npm approves it.** Hand off the approval (section 4). Attaching and approving work in either order.
 - **It has every file and a run publishes it, or it is published but not recorded as released.** Start a run where none is going (section 5, no inputs).
 - **It is tagged, but no GitHub Release of it is seen.** The token may not push to the repository, and GitHub shows drafts to no other: say that the state is unconfirmed, and have the maintainer run `status`.

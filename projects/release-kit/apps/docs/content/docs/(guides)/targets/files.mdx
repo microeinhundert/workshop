@@ -180,7 +180,9 @@ A dry run (the manual run's `dry-run` input) builds and packs the workflow's fil
 
 ## Limits
 
+- Files alone in their workspace with several such lanes need one named `prod`, where stable versions go. Beside an npm package, they go to the lane of the npm version.
 - Files are released into `release` lanes without `after`. There is nothing to promote or roll back: to correct a file, release a new version.
 - A lane with `approval: true` needs an npm target of the same workspace, whose approval on npm is the lane's. Files alone cannot be approved yet.
+- A `files` target removed while a version waits does not release that version without its files. Beside an npm package, the version is finished as before. With no target left in the workspace, it waits until you put the target back or give it up.
 - A `files` target added to a workspace that already has releases starts with the next version. That holds beside npm too: a version that was staged before can still be approved, but its GitHub Release stays a draft.
 - A version keeps the files it was released with. A later change to the configuration counts from the next version.
