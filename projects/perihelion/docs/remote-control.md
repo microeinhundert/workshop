@@ -638,7 +638,11 @@ The third and the last `GetState` come 1.5 s and 1 s after the warning was given
 
 ### A session with the screens, the spreads and the phasers
 
-Real requests and answers of a stage of version 8, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionWarned -PerihelionView=Floor -PerihelionTime=2.8 -AgentMode` (Unreal 5.9.0, 26 December 2026), in one run: every example of the documentation, a `Release` between them, the words of more than one word, and what is refused. One field was not in the recording: `HeadsWithoutImage`, the last of each whole state, came to version 8 after it. Its values are those `GetState` answers in a Spec, on a stage that draws no picture, at the same moments and after the same commands (`RigImagesSpec.cpp`). Version 8 gives a parameter of the heads and the lasers a list of values, a phaser and a swing, and adds the presets, the screens and `FlashForecast`. The state's palette starts with the Show's own two colours, which change with the moment, before the presets a client stores. An answer repeats its command with every field, so where a function's form was shown before, `"Command":…` stands for the rest of it; an answer longer than a line goes on in the lines below it:
+Real requests and answers of a stage of version 8, sent from Node to a game started with `-game -RCWebControlEnable -PerihelionWarned -PerihelionView=Floor -PerihelionTime=2.8 -AgentMode` (Unreal 5.9.0, 26 December 2026), in one run: every example of the documentation, a `Release` between them, the words of more than one word, and what is refused.
+
+One field was not in the recording: `HeadsWithoutImage`, the last of each whole state, came to version 8 after it. Its values are those `GetState` answers in a Spec, on a stage that draws no picture, at the same moments and after the same commands (`RigImagesSpec.cpp`).
+
+Version 8 gives a parameter of the heads and the lasers a list of values, a phaser and a swing, and adds the presets, the screens and `FlashForecast`. The state's palette starts with the Show's own two colours, which change with the moment, before the presets a client stores. An answer repeats its command with every field, so where a function's form was shown before, `"Command":…` stands for the rest of it; an answer longer than a line goes on in the lines below it:
 
 ```json
 GetApi {}
