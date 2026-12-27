@@ -127,6 +127,20 @@ const patiently = Effect.timeoutOrElse({
 });
 
 /**
+ * What the source whose list is at an address answers to a request for that address or another one. The client gets the
+ * address as text: it writes the query of a URL anew, and a signed one would no longer fit its signature.
+ */
+const answerAt = Effect.fnUntraced(function* (list: URL, { href }: URL, headers: Headers.Headers) {
+  const client = yield* sourceClient(list);
+
+  return yield* patiently(
+    client.get(href, {
+      headers,
+    }),
+  );
+});
+
+/**
  * The bytes of an answer, which fail where the next ones take longer than {@link PATIENCE}, however long all take.
  */
 const bytesOf = ({ stream }: HttpClientResponse.HttpClientResponse) => {
@@ -145,8 +159,7 @@ const bytesOf = ({ stream }: HttpClientResponse.HttpClientResponse) => {
  * The file at the address of the list. An answer that goes on past any list's size is no list.
  */
 const signedList = Effect.fnUntraced(function* (list: URL) {
-  const client = yield* sourceClient(list);
-  const response = yield* patiently(client.get(list));
+  const response = yield* answerAt(list, list, Headers.empty);
 
   const text = yield* bytesOf(response).pipe(
     Stream.limitBytes<ReleasesUntrusted | SourceUnreachable, never>(MOST_LIST_BYTES, () => {
@@ -238,15 +251,8 @@ const headersFor = (asked: number) => {
  * The bytes of a release's archive from a given one on, for as long as the scope is open.
  */
 export const archiveFrom = Effect.fn('archiveFrom')(function* ({ list }: StageSource, { archive }: StageRelease, asked: number) {
-  const client = yield* sourceClient(list);
   const address = yield* Effect.mapError(Effect.fromResult(Url.fromString(archive, list)), unreachable);
-
-  const response = yield* patiently(
-    client.get(address, {
-      headers: headersFor(asked),
-    }),
-  );
-
+  const response = yield* answerAt(list, address, headersFor(asked));
   const start = yield* startOf(response, asked);
 
   const rest: ArchiveRest = {
