@@ -35,11 +35,32 @@ const planManifestVersion = (config: ReleaseConfig, state: ObservedState, target
 };
 
 /**
+ * Whether npm holds a version of a workspace, staged or published, as far as the run sees: a job without an npm login
+ * sees no staged one.
+ */
+const isHeldOnNpm = ({ targets }: ObservedState, workspace: string, { npmPublished, version }: ObservedFilesVersion) => {
+  if (npmPublished === true) {
+    return true;
+  }
+
+  return Array.some(targets, (target) => {
+    if (target.workspace !== workspace) {
+      return false;
+    }
+
+    return Array.some([target, ...target.earlier], (observed) => {
+      return observed.version === version && Option.isSome(observed.registry);
+    });
+  });
+};
+
+/**
  * A `files` target as the plan of a run counts it: a version the run's `reject` input names is rejected already, so
  * that no job of the run builds or publishes it before its deploy job recorded the rejection. One whose GitHub Release
- * is published is planned as it is observed, since no rejection undoes it, and the deploy job refuses to record one.
+ * is published, or that npm still holds ({@link isHeldOnNpm}), is planned as it is observed, since the deploy job
+ * refuses to record its rejection.
  */
-const countingRejection = (target: ObservedFiles, rejection: Option.Option<VersionReference>): ObservedFiles => {
+const countingRejection = (state: ObservedState, target: ObservedFiles, rejection: Option.Option<VersionReference>): ObservedFiles => {
   /**
    * A version of the target as the plan counts it.
    */
@@ -48,7 +69,7 @@ const countingRejection = (target: ObservedFiles, rejection: Option.Option<Versi
       return workspace === target.workspace && version === observed.version;
     });
 
-    if (!isNamed || !Array.every(observed.releases, Struct.get('draft'))) {
+    if (!isNamed || !Array.every(observed.releases, Struct.get('draft')) || isHeldOnNpm(state, target.workspace, observed)) {
       return observed;
     }
 
@@ -105,14 +126,15 @@ export const planFiles = (config: ReleaseConfig, state: ObservedState, event: Re
   const rejection = rejectedReference(event);
 
   const plans = Array.map(state.files, (target) => {
-    return planTarget(config, state)(countingRejection(target, rejection));
+    return planTarget(config, state)(countingRejection(state, target, rejection));
   });
 
   return Array.reduce(plans, NO_FILES, combined);
 };
 
 /**
- * A plan with a file plan's releases, publications, waiting versions and notices added.
+ * A plan with a file plan's releases, publications, waiting versions and notices added. A notice the plan has already
+ * is not said twice: a version held back is held back for every target of its workspace, with the same words.
  */
 export const withFiles = <Plan extends FilePlan>(plan: Plan, files: FilePlan): Plan => {
   const added = combined(plan, files);
@@ -121,7 +143,7 @@ export const withFiles = <Plan extends FilePlan>(plan: Plan, files: FilePlan): P
     ...plan,
     filePublications: added.filePublications,
     fileReleases: added.fileReleases,
-    notices: added.notices,
+    notices: Array.appendAll(plan.notices, Array.difference(files.notices, plan.notices)),
     rejectedFiles: added.rejectedFiles,
     waitingFiles: added.waitingFiles,
   };

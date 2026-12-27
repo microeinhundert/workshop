@@ -23,6 +23,14 @@ layer(NodeServices.layer)('The model of files and their gate', (it) => {
       configuration: 'ReleaseFilesByWorkflow.cfg',
       title: 'where the workflow attaches every file, with two cuts and a deleted file',
     },
+    {
+      configuration: 'ReleaseFilesNpm.cfg',
+      title: 'beside an npm target, with two versions (promises alone)',
+    },
+    {
+      configuration: 'ReleaseFilesNpmCut.cfg',
+      title: 'beside an npm target, with one version, two cuts and a deleted file',
+    },
   ])(
     'every reachable state of the design keeps its promises, and every version settles, $title ($configuration)',
     ({ configuration }) => {
@@ -90,6 +98,36 @@ layer(NodeServices.layer)('The model of files and their gate', (it) => {
       exitCode: 12,
       report: 'Invariant NoneForgotten is violated',
       title: 'a deploy job that does not read an incomplete draft again leaves the last file attached meanwhile to nobody',
+    },
+    {
+      configuration: 'ReleaseFilesNpmUnasked.cfg',
+      exitCode: 12,
+      report: 'Invariant ReleasedOnlyOnNpm is violated',
+      title: 'a gate that does not ask npm publishes the release of a version that is only staged',
+    },
+    {
+      configuration: 'ReleaseFilesNpmPublishesDraft.cfg',
+      exitCode: 12,
+      report: 'Invariant PublishedWhole is violated',
+      title: 'an npm approval that publishes the draft itself publishes it without the file of a person',
+    },
+    {
+      configuration: 'ReleaseFilesNpmLeftOpen.cfg',
+      exitCode: 13,
+      report: 'Temporal property FilesConverge was violated',
+      title: 'an npm rejection that leaves the Deployment of the files open has them wait for ever',
+    },
+    {
+      configuration: 'ReleaseFilesNpmReopened.cfg',
+      exitCode: 13,
+      report: 'Temporal property FilesConverge was violated',
+      title: 'a rejection that a deploy job wrote over and no later one records again leaves the files waiting for ever',
+    },
+    {
+      configuration: 'ReleaseFilesNpmForgotten.cfg',
+      exitCode: 12,
+      report: 'Invariant NoneForgotten is violated',
+      title: 'beside npm, a deploy job that does not read again leaves a version approved and completed meanwhile to nobody',
     },
     {
       configuration: 'ReleaseFilesPublishGap.cfg',

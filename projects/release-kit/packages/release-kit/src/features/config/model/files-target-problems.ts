@@ -115,6 +115,30 @@ const personBesideSiteProblems = ({ index, target }: PlacedFiles, targets: reado
 };
 
 /**
+ * The problem of a `files` target beside both an npm and a Pages target of its workspace: the three would share one
+ * GitHub Release, which the site needs published in the run that makes it and npm's approval holds back.
+ */
+const npmBesideSiteProblems = ({ index, target }: PlacedFiles, targets: readonly Target[]): readonly string[] => {
+  /**
+   * Where the workspace's target of a kind is in the configuration, none where it has none.
+   */
+  const placeOf = (kind: Target['kind']) => {
+    return Array.findFirstIndex(targets, (other) => {
+      return other.kind === kind && ofWorkspace(target)(other);
+    });
+  };
+
+  return Option.match(Option.all([placeOf('npm'), placeOf('pages')]), {
+    onNone: Function.constant([]),
+    onSome: ([npm, site]) => {
+      return [
+        `\`targets[${index}]\` adds files to a GitHub Release that \`targets[${npm}]\` and \`targets[${site}]\` would share with it, but the site is deployed from the published release, which waits for the approval on npm: ship the files, or the site, from a workspace of their own`,
+      ];
+    },
+  });
+};
+
+/**
  * The problems of the files built on a Windows runner, on which release-kit does not run (`SUPPORTED_ENVIRONMENT`), so
  * the job could not even install it. A runner whose labels do not say its system is refused by the job itself.
  */
@@ -150,10 +174,10 @@ export const placedFiles = (config: ReleaseConfig): readonly PlacedFiles[] => {
 
 /**
  * The problems of the files of the `files` targets, target by target: a name two assets of a release would share, a
- * file a person builds beside a site, and one built on a Windows runner.
+ * file a person builds beside a site, files beside both an npm package and a site, and one built on a Windows runner.
  */
 export const releaseFileProblems = (config: ReleaseConfig): readonly string[] => {
   return Array.flatMap(placedFiles(config), (placed) => {
-    return [...repeatedNameProblems(placed), ...takenNameProblems(placed, config.targets), ...personBesideSiteProblems(placed, config.targets), ...windowsRunnerProblems(placed)];
+    return [...repeatedNameProblems(placed), ...takenNameProblems(placed, config.targets), ...personBesideSiteProblems(placed, config.targets), ...npmBesideSiteProblems(placed, config.targets), ...windowsRunnerProblems(placed)];
   });
 };

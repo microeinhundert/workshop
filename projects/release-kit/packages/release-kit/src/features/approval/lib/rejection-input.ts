@@ -6,6 +6,7 @@ import { ApprovalRefused } from '#src/features/approval/model/approval-failures.
 import type { VersionReference } from '#src/features/approval/model/version-reference.ts';
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { rejectedReference, type ReleaseEvent } from '#src/features/plan/model/release-event.ts';
+import { npmTargetOf } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { recordRejection } from '#src/features/steps/lib/deploy-step.ts';
 import { type FilesVersion, recordFilesRejection } from '#src/features/steps/lib/file-rejection.ts';
@@ -26,10 +27,17 @@ const isFilesVersion = (release: RejectedVersion): release is FilesVersion => {
 };
 
 /**
- * A referenced version as it was made in its release lane: one of a `files` target ({@link filesVersionOf}), else one
- * of an npm target ({@link laneReleaseOf}).
+ * A referenced version as it was made in its release lane: one of an npm target ({@link laneReleaseOf}), whose
+ * rejection gives up the files released with it as well, else one of a `files` target ({@link filesVersionOf}). A
+ * package the Project has neither target for is refused as one that names no npm target.
  */
 const rejectedVersion = Effect.fn('rejectedVersion')(function* (config: ReleaseConfig, reference: VersionReference) {
+  if (Option.isSome(npmTargetOf(config, reference.workspace))) {
+    const staged: RejectedVersion = yield* laneReleaseOf(config, reference);
+
+    return staged;
+  }
+
   const files = yield* filesVersionOf(config, reference);
 
   if (Option.isSome(files)) {

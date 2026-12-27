@@ -1,10 +1,12 @@
 import { Array, Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
 
+import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import type { PublishOutcome } from '#src/features/kinds/model/publish-outcome.ts';
 import { siteAssetName } from '#src/features/kinds/model/target-kind.ts';
 import type { Follower } from '#src/features/plan/model/follow-on.ts';
 import type { Drift, LaneDeploy } from '#src/features/plan/model/lane-moves.ts';
 import { awaitingLine, section, signOffLine } from '#src/features/plan/model/plan-summary.ts';
+import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease, PlannedRelease, ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 import type { SiteRelease } from '#src/features/plan/model/site-plan.ts';
 import { waitingLine } from '#src/features/plan/model/waiting-files.ts';
@@ -20,30 +22,41 @@ export interface ReleaseOutcome {
 }
 
 /**
- * The line of a release approved on the registry, whose GitHub Release the run published.
+ * The line of a release approved on the registry, whose GitHub Release the run published, or which is published once it
+ * has every release file where the workspace has a `files` target.
  */
-const approvedLine = (release: LaneRelease) => {
-  return `- ${release.workspace} ${release.version}: approved on npm; its GitHub Release is published and its Deployment to ${release.lane} succeeded.`;
+const approvedLine = (config: ReleaseConfig) => {
+  return (release: LaneRelease) => {
+    const label = `${release.workspace} ${release.version}`;
+
+    if (releasesFiles(config, release.workspace)) {
+      return `- ${label}: approved on npm and its Deployment to ${release.lane} succeeded; its GitHub Release is published once it has every release file.`;
+    }
+
+    return `- ${label}: approved on npm; its GitHub Release is published and its Deployment to ${release.lane} succeeded.`;
+  };
 };
 
 /**
  * One release's line of the run summary.
  */
-const outcomeLine = ({ publish, release }: ReleaseOutcome) => {
-  const label = `${release.workspace} ${release.version}`;
+const outcomeLine = (config: ReleaseConfig) => {
+  return ({ publish, release }: ReleaseOutcome) => {
+    const label = `${release.workspace} ${release.version}`;
 
-  return Match.value(publish).pipe(
-    Match.when('published', () => {
-      return approvedLine(release);
-    }),
-    Match.when('refused', () => {
-      return `- ${label}: rejected, so it is never staged again.`;
-    }),
-    Match.when('staged', () => {
-      return `- ${label}: staged on npm under \`${release.distTag}\`, tagged ${release.tag} with a draft GitHub Release; awaiting approval.`;
-    }),
-    Match.exhaustive,
-  );
+    return Match.value(publish).pipe(
+      Match.when('published', () => {
+        return approvedLine(config)(release);
+      }),
+      Match.when('refused', () => {
+        return `- ${label}: rejected, so it is never staged again.`;
+      }),
+      Match.when('staged', () => {
+        return `- ${label}: staged on npm under \`${release.distTag}\`, tagged ${release.tag} with a draft GitHub Release; awaiting approval.`;
+      }),
+      Match.exhaustive,
+    );
+  };
 };
 
 /**
@@ -63,9 +76,10 @@ export interface FollowerToCome {
 
 /**
  * What the release job did and found: each release's outcome, the Pages sites it released, the releases of files it
- * drafted, and the followers of the releases it found published.
+ * drafted, and the followers of the releases it found published, under the Project's configuration.
  */
 interface StageReport {
+  readonly config: ReleaseConfig;
   readonly files: readonly DraftedFiles[];
   readonly followers: readonly FollowerToCome[];
   readonly outcomes: readonly ReleaseOutcome[];
@@ -101,18 +115,29 @@ const deployedLine = (deploy: LaneDeploy) => {
 };
 
 /**
- * The line of a late approval the run recorded as superseded.
+ * The line of a late approval the run recorded as superseded, whose GitHub Release a `files` target beside it publishes
+ * once it has every release file.
  */
-const supersededLine = (release: LaneRelease) => {
-  return `- ${release.workspace} ${release.version}: approved on npm after a newer release became ${release.lane}'s intended one, so its Deployment is superseded and its GitHub Release published without the latest badge.`;
+const supersededLine = (config: ReleaseConfig) => {
+  return (release: LaneRelease) => {
+    const published = releasesFiles(config, release.workspace) ? 'is published without the latest badge once it has every release file' : 'published without the latest badge';
+
+    return `- ${release.workspace} ${release.version}: approved on npm after a newer release became ${release.lane}'s intended one, so its Deployment is superseded and its GitHub Release ${published}.`;
+  };
 };
 
 /**
  * What a deploy job did, a line each: each approval it finished or recorded as superseded, each rejected draft it
- * deleted and each lane deployment it made.
+ * deleted, once where both targets of a workspace shared it, and each lane deployment it made.
  */
-const settledLines = (plan: ReleasePlan) => {
-  return Array.flatten([Array.map(plan.approved, approvedLine), Array.map(plan.superseded, supersededLine), Array.map(plan.rejected, sweptLine), Array.map(plan.rejectedFiles, givenUpLine), Array.map(plan.deploys, deployedLine)]);
+const settledLines = (config: ReleaseConfig, plan: ReleasePlan) => {
+  const givenUp = Array.filter(plan.rejectedFiles, (rejection) => {
+    return !Array.some(plan.rejected, (release) => {
+      return release.tag === rejection.tag;
+    });
+  });
+
+  return Array.flatten([Array.map(plan.approved, approvedLine(config)), Array.map(plan.superseded, supersededLine(config)), Array.map(plan.rejected, sweptLine), Array.map(givenUp, givenUpLine), Array.map(plan.deploys, deployedLine)]);
 };
 
 /**
@@ -143,11 +168,11 @@ const followingSection = (followers: readonly FollowerToCome[]) => {
  * under the Project's configuration file), the followers of the releases it found published, then the plan's notices.
  * What the deploy jobs settle afterwards is in their own summaries ({@link deploySummary}).
  */
-export const runSummary = (configFile: string, plan: ReleasePlan, { files, followers, outcomes, sites }: StageReport) => {
+export const runSummary = (configFile: string, plan: ReleasePlan, { config, files, followers, outcomes, sites }: StageReport) => {
   const done = pipe(
-    Array.map(outcomes, outcomeLine),
+    Array.map(outcomes, outcomeLine(config)),
     Array.appendAll(Array.map(sites, siteReleasedLine)),
-    Array.appendAll(Array.map(files, draftedLine)),
+    Array.appendAll(Array.map(files, draftedLine(config))),
     Array.match({
       onEmpty: Function.constant('Nothing to release.'),
       onNonEmpty: (items) => {
@@ -199,6 +224,10 @@ export interface RejectionReport extends Pick<LaneRelease, 'lane' | 'version' | 
  */
 export interface DeployReport {
   /**
+   * The Project's configuration.
+   */
+  readonly config: ReleaseConfig;
+  /**
    * The versions of files the job published.
    */
   readonly files: readonly PublishedFiles[];
@@ -238,8 +267,8 @@ const rejectionLine = (release: RejectionReport) => {
  * published. None where the job had nothing of these to do, so a leg that only keeps a version awaiting approval writes
  * nothing. The plan's notices stay in the plan job's summary.
  */
-export const deploySummary = (configFile: string, plan: ReleasePlan, { files, followers, rejection }: DeployReport) => {
-  const done = pipe(Option.toArray(rejection), Array.map(rejectionLine), Array.appendAll(settledLines(plan)), Array.appendAll(Array.map(files, publishedLine)));
+export const deploySummary = (configFile: string, plan: ReleasePlan, { config, files, followers, rejection }: DeployReport) => {
+  const done = pipe(Option.toArray(rejection), Array.map(rejectionLine), Array.appendAll(settledLines(config, plan)), Array.appendAll(Array.map(files, publishedLine)));
   const awaiting = section('Awaiting sign-off', Array.map(plan.signOffs, signOffLine));
 
   const waiting = section(

@@ -28,12 +28,15 @@ export type FilePublication = typeof FilePublicationSchema.Type;
  * with the release files its draft still lacks, by their names at the version: those the workflow builds (`files`),
  * which the run attaches, and those a person attaches from their machine (`awaited`), for which the draft then waits.
  * `newer` is a publication's, for the deploy job that finds the last file attached while it settles the version.
+ * `npmPublished` is given beside an npm target of the workspace: whether npm has published the version, for which the
+ * draft waits as well.
  */
 export const FileReleaseSchema = Schema.Struct({
   ...FilePublicationSchema.fields,
   awaited: Schema.Array(Schema.NonEmptyString),
   commit: Schema.NonEmptyString,
   files: Schema.Array(Schema.NonEmptyString),
+  npmPublished: Schema.Boolean.pipe(Schema.optionalKey),
 });
 
 /**
@@ -42,7 +45,8 @@ export const FileReleaseSchema = Schema.Struct({
 export type FileRelease = typeof FileReleaseSchema.Type;
 
 /**
- * A rejected version of a `files` target whose draft GitHub Release is left, which the run deletes.
+ * A rejected version of a `files` target of which something is left that the run clears: its draft GitHub Release,
+ * which it deletes, or an open Deployment where npm's records the rejection, which it closes.
  */
 export const FileRejectionSchema = Schema.Struct(Struct.pick(FilePublicationSchema.fields, ['lane', 'prerelease', 'tag', 'version', 'workspace']));
 
@@ -53,11 +57,13 @@ export type FileRejection = typeof FileRejectionSchema.Type;
 
 /**
  * A version of a `files` target tagged on another commit than the run's, whose draft waits for files a person attaches:
- * their names (`files`).
+ * their names (`files`), and beside an npm target whether npm has published it (`npmPublished`), which says how it can
+ * still be given up.
  */
 export const WaitingFilesSchema = Schema.Struct({
   ...FileRejectionSchema.fields,
   files: Schema.Array(Schema.NonEmptyString),
+  npmPublished: Schema.Boolean.pipe(Schema.optionalKey),
 });
 
 /**
@@ -67,8 +73,8 @@ export type WaitingFiles = typeof WaitingFilesSchema.Type;
 
 /**
  * What a plan does about the Project's `files` targets: the versions it builds, tags, drafts and attaches files to, the
- * complete drafts it publishes, the drafts of rejected versions it deletes, the versions of other commits that wait for
- * a person's files, and the notices a person should read.
+ * complete drafts it publishes, the rejected versions it clears the rest of, the versions of other commits that wait
+ * for a person's files, and the notices a person should read.
  */
 export interface FilePlan {
   readonly filePublications: readonly FilePublication[];

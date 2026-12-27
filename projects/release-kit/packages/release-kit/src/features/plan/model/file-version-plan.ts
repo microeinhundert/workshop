@@ -1,14 +1,14 @@
 import { Array, Function, Option, Order, Predicate, Result, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
-import { laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
+import { isLeftOpen, laneEnvironment, releasedOnce } from '#src/features/observe/model/deployments.ts';
 import type { ObservedFiles, ObservedFilesVersion } from '#src/features/observe/model/observed-state.ts';
 import { combined, type FilePlan, type FilePublication, NO_FILES, onlyNoting } from '#src/features/plan/model/file-work.ts';
 import { requireVersionLane } from '#src/features/plan/model/files-lane.ts';
 import { lackedFiles, lackedFrom } from '#src/features/plan/model/lacked-files.ts';
 import { intendedFiles } from '#src/features/plan/model/lane-history.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
-import { opensGate } from '#src/features/plan/model/release-gate.ts';
+import { opensGate, waitsForNpm } from '#src/features/plan/model/release-gate.ts';
 import { heldNotice, trainNotice } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
 
@@ -90,6 +90,13 @@ const releaseFields = ({ lane, observed, target }: VersionInLane) => {
 };
 
 /**
+ * Whether npm has published a version, as its release and what it waits for name it; nothing without an npm target.
+ */
+const npmFact = ({ observed }: VersionInLane) => {
+  return Struct.pick(observed, ['npmPublished']);
+};
+
+/**
  * The plan that publishes a version, or finishes its publication.
  */
 const publishing = (version: VersionInLane): FilePlan => {
@@ -116,12 +123,25 @@ const severalReleases = (version: VersionInLane) => {
 };
 
 /**
- * The plan of a rejected version: a notice, and its draft deleted where one is left. A published GitHub Release stays.
+ * Whether a run still has something to clear of a rejected version: a draft on its tag, or an open Deployment of its
+ * files, which beside an npm target is not the one that records the rejection.
+ */
+const isLeftBehind = ({ deployment, npmPublished, releases }: ObservedFilesVersion) => {
+  if (Array.some(releases, Struct.get('draft'))) {
+    return true;
+  }
+
+  return Predicate.isNotUndefined(npmPublished) && Option.exists(deployment, isLeftOpen);
+};
+
+/**
+ * The plan of a rejected version: a notice, and what is left of it cleared ({@link isLeftBehind}). A published GitHub
+ * Release stays.
  */
 const planRejected = (version: VersionInLane): FilePlan => {
   const notes = onlyNoting(`${labelOf(version)} was rejected, so its files are never released.`);
 
-  if (!Array.some(version.observed.releases, Struct.get('draft'))) {
+  if (!isLeftBehind(version.observed)) {
     return notes;
   }
 
@@ -143,14 +163,35 @@ const knowsFiles = ({ commit, observed }: VersionInLane) => {
 };
 
 /**
+ * The plan of a version whose GitHub Release is published with every file: its publication finished, with a notice
+ * where nobody knows whether its commit declared more ({@link knowsFiles}). One a person published before npm had the
+ * version waits for npm.
+ */
+const planComplete = (version: VersionInLane): FilePlan => {
+  if (!opensGate(version.observed)) {
+    return onlyNoting(`The GitHub Release of ${labelOf(version)} was published by hand before npm published the version: approve it on npm, and the next run records the release.`);
+  }
+
+  if (!knowsFiles(version)) {
+    return combined(
+      onlyNoting(`${labelOf(version)} was published from another commit, before a Deployment said which files it was drafted for: it is recorded as released with those the configuration names today, though that commit may have named more.`),
+      publishing(version),
+    );
+  }
+
+  return publishing(version);
+};
+
+/**
  * The plan of a version whose GitHub Release is published but which no Deployment says is released: its publication is
- * finished where it has a Deployment, one still open or one that failed, which is tried again, or carries every file,
- * since a person may have published the draft of a run that was cut off. One with neither a Deployment nor any of the
- * files was published before its workspace had the target, and is left alone. One published without a file stays as it
- * is, since a published release never changes.
+ * finished ({@link planComplete}) where it has a Deployment, one still open or one that failed, which is tried again,
+ * or carries every file, since a person may have published the draft of a run that was cut off. One with neither a
+ * Deployment nor any of the files was published before its workspace had the target, and is left alone. One published
+ * without a file stays as it is, since a published release never changes.
  */
 const planPublished = (version: VersionInLane): FilePlan => {
   const { deployment, files, releases } = version.observed;
+  const lacked = lackedFiles(files);
 
   if (Option.isNone(deployment) && !Array.some(files, Struct.get('whole'))) {
     return NO_FILES;
@@ -160,18 +201,11 @@ const planPublished = (version: VersionInLane): FilePlan => {
     return severalReleases(version);
   }
 
-  if (!opensGate(version.observed)) {
-    return onlyNoting(`${labelOf(version)} is published without ${Array.join(lackedFiles(files), ', ')}, and nothing is attached to a published GitHub Release: release a new version, which carries every file.`);
+  if (Array.isReadonlyArrayNonEmpty(lacked)) {
+    return onlyNoting(`${labelOf(version)} is published without ${Array.join(lacked, ', ')}, and nothing is attached to a published GitHub Release: release a new version, which carries every file.`);
   }
 
-  if (!knowsFiles(version)) {
-    return combined(
-      onlyNoting(`${labelOf(version)} was published by hand from another commit, before a Deployment said which files it was drafted for: it is recorded as released with those the configuration names today, though that commit may have named more.`),
-      publishing(version),
-    );
-  }
-
-  return publishing(version);
+  return planComplete(version);
 };
 
 /**
@@ -269,6 +303,7 @@ const awaitingFiles = (version: VersionInLane): FilePlan => {
         waitingFiles: [
           {
             ...releaseFields(version),
+            ...npmFact(version),
             files: names,
           },
         ],
@@ -320,9 +355,28 @@ const isOfAnotherCommit = ({ commit, observed }: VersionInLane) => {
 };
 
 /**
+ * The release of a target's manifest version from the run's commit, with the files its draft lacks.
+ */
+const releasing = (version: VersionInLane): FilePlan => {
+  return {
+    ...NO_FILES,
+    fileReleases: [
+      {
+        ...newerReleased(version),
+        ...releaseFields(version),
+        ...npmFact(version),
+        awaited: lackedFrom('person', version.observed.files),
+        commit: version.commit,
+        files: lackedFrom('workflow', version.observed.files),
+      },
+    ],
+  };
+};
+
+/**
  * What the plan does about a target's manifest version in its lane: {@link planSettled}, else its release from the
- * run's commit with the files its draft lacks, unless it is another commit's to finish ({@link unfinished}) or it is
- * held back ({@link heldBack}).
+ * run's commit ({@link releasing}), unless it is another commit's to finish ({@link unfinished}), only npm's approval
+ * is left ({@link waitsForNpm}) or it is held back ({@link heldBack}).
  */
 export const planCurrent = (version: VersionInLane, bumped: readonly string[]): FilePlan => {
   return Option.getOrElse(planSettled(version), () => {
@@ -330,20 +384,13 @@ export const planCurrent = (version: VersionInLane, bumped: readonly string[]): 
       return unfinished(version);
     }
 
+    if (waitsForNpm(version.observed)) {
+      return NO_FILES;
+    }
+
     return Option.match(heldBack(version, bumped), {
-      onNone: (): FilePlan => {
-        return {
-          ...NO_FILES,
-          fileReleases: [
-            {
-              ...newerReleased(version),
-              ...releaseFields(version),
-              awaited: lackedFrom('person', version.observed.files),
-              commit: version.commit,
-              files: lackedFrom('workflow', version.observed.files),
-            },
-          ],
-        };
+      onNone: () => {
+        return releasing(version);
       },
       onSome: onlyNoting,
     });
@@ -353,10 +400,10 @@ export const planCurrent = (version: VersionInLane, bumped: readonly string[]): 
 /**
  * What the plan does about a version older than the manifest's that no Deployment says is released:
  * {@link planSettled}, or what keeps it from being published ({@link unfinished}). A rejected one of which
- * no draft is left is history, and nothing is said of it.
+ * nothing is left is history, and nothing is said of it.
  */
 export const planEarlier = (version: VersionInLane): FilePlan => {
-  if (version.observed.rejected && Array.isReadonlyArrayEmpty(version.observed.releases)) {
+  if (version.observed.rejected && Array.isReadonlyArrayEmpty(version.observed.releases) && !isLeftBehind(version.observed)) {
     return NO_FILES;
   }
 

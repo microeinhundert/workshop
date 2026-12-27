@@ -10,9 +10,26 @@ import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { type BuiltFiles, requireBuiltFiles } from '#src/features/steps/model/file-artifacts.ts';
 import type { DraftedFiles } from '#src/features/steps/model/file-summary.ts';
+import type { ReleaseOutcome } from '#src/features/steps/model/run-summary.ts';
 import { ReleaseConflict } from '#src/features/steps/model/step-failures.ts';
 import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
 import { GitHub } from '#src/shared/api/github.ts';
+
+/**
+ * The releases of files among some whose npm sibling was not freed on a rejection the plan did not know of: a version
+ * npm will never have is neither tagged nor drafted for its files, and never waits for them.
+ */
+export const withoutRefused = (files: readonly FileRelease[], outcomes: readonly ReleaseOutcome[]) => {
+  const refused = Array.filter(outcomes, ({ publish }) => {
+    return publish === 'refused';
+  });
+
+  return Array.filter(files, (candidate) => {
+    return !Array.some(refused, ({ release }) => {
+      return release.workspace === candidate.workspace && release.version === candidate.version;
+    });
+  });
+};
 
 /**
  * What the run's jobs made for the releases of files the plan makes, or the failure that names the first file none of

@@ -1,4 +1,4 @@
-import { Array, Console, Effect, Option } from 'effect';
+import { Array, Console, Effect, Option, Struct } from 'effect';
 
 import { type CheckedOutVersion, releasedVersion } from '#src/features/attach/lib/checked-out-version.ts';
 import { PublicationNotStarted } from '#src/features/attach/model/attach-failures.ts';
@@ -39,13 +39,15 @@ const startPublication = Effect.fnUntraced(function* (deployment: Deployment) {
 /**
  * What a version still waits for once a person's files are attached, one line per builder.
  */
-const missingLines = ({ configFile, workspace }: CheckedOutVersion, { files, tag, version }: ObservedFilesVersion) => {
+const missingLines = ({ configFile, workspace }: CheckedOutVersion, observed: ObservedFilesVersion) => {
+  const { files, tag, version } = observed;
   const byPerson = lackedFrom('person', files);
   const byWorkflow = lackedFrom('workflow', files);
 
   const lines = [
     Option.map(Option.liftPredicate(byPerson, Array.isReadonlyArrayNonEmpty), (names) => {
       return `The release still waits for ${waitingWords(names)}. ${attachHint(configFile, {
+        ...Struct.pick(observed, ['npmPublished']),
         tag: tag.name,
         version,
         workspace: workspace.name,
@@ -74,9 +76,24 @@ const publishComplete = ({ deployment, tag }: ObservedFilesVersion) => {
 };
 
 /**
+ * What is said of a complete draft whose version npm has not published: no run is started for it, since the one that
+ * follows the approval publishes the release. Without a Deployment
+ * of the files, a run on a later commit does not know the version, so the run that tagged it has to go on or be rerun.
+ */
+const awaitsApproval = ({ configFile, workspace }: CheckedOutVersion, { deployment, tag, version }: ObservedFilesVersion) => {
+  const waits = `Every file is attached. The release waits for npm to publish the version: approve it with \`npx release-kit approve --config ${configFile} ${workspace.name}@${version}\`, and the run that starts publishes the release. Where it is approved already, any later run of the release workflow publishes it.`;
+
+  if (Option.isSome(deployment)) {
+    return waits;
+  }
+
+  return `${waits} The run that tagged ${tag.name} has not recorded the Deployment of its files yet: where that run has ended, rerun it.`;
+};
+
+/**
  * Has a version published once its draft, read after the last upload, has every file: by the release workflow, started
- * as `approve` starts it. A draft that still lacks files stays, and what it lacks is said. A version a run published
- * meanwhile is done.
+ * as `approve` starts it. A draft that still lacks files stays, and what it lacks is said, and so does one whose
+ * version npm has not published ({@link awaitsApproval}). A version a run published meanwhile is done.
  */
 export const finishVersion = Effect.fn('finishVersion')(function* (checkedOut: CheckedOutVersion, names: readonly string[]) {
   const observed = yield* releasedVersion(checkedOut);
@@ -90,6 +107,10 @@ export const finishVersion = Effect.fn('finishVersion')(function* (checkedOut: C
 
   if (Array.isReadonlyArrayNonEmpty(missing)) {
     return yield* Console.log(Array.join(missing, '\n'));
+  }
+
+  if (observed.npmPublished === false) {
+    return yield* Console.log(awaitsApproval(checkedOut, observed));
   }
 
   return yield* publishComplete(observed);

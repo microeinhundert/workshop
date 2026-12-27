@@ -236,6 +236,13 @@ export const filesTargetOf = (config: ReleaseConfig, workspace: string) => {
 };
 
 /**
+ * Whether a workspace's releases carry the files of a `files` target, whose gate alone then publishes them.
+ */
+export const releasesFiles = (config: ReleaseConfig, workspace: string) => {
+  return Option.isSome(filesTargetOf(config, workspace));
+};
+
+/**
  * The lanes that may receive a version of a target without dist-tags first: for a prerelease, the `release` lane named
  * after its pre tag; for a stable version, its `release` lanes that start a chain; each one the target carries, by
  * name.

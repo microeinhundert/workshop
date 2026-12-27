@@ -4,6 +4,7 @@ import type { ReleaseConfig } from '#src/features/config/model/release-config.ts
 import { advances, deploymentOf, isFilesDeployment, laneEnvironment, rejects, withStatus } from '#src/features/observe/model/deployments.ts';
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { type LaneOfTarget, openDeployment } from '#src/features/plan/model/lane-history.ts';
+import { releasesFiles } from '#src/features/plan/model/release-lanes.ts';
 import type { LaneRelease } from '#src/features/plan/model/release-plan.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
@@ -186,6 +187,17 @@ export const markRejected = Effect.fn('markRejected')(function* (deployment: Dep
 });
 
 /**
+ * Closes a Deployment whose version is rejected on another one: the marker on one that takes it ({@link markRejected}),
+ * then on one still open, which carries it already under a status a job wrote over it ({@link advance}). Probe: the
+ * Deployment as it was read, so nothing is written on a closed one.
+ */
+export const closeRejected = Effect.fn('closeRejected')(function* (deployment: Deployment) {
+  const marked = yield* markRejected(deployment);
+
+  yield* advance(marked, 'failure', REJECTION_MARKER);
+});
+
+/**
  * The draft GitHub Releases on a tag.
  */
 export const draftsOn = Effect.fn('draftsOn')(function* (tag: string) {
@@ -196,10 +208,15 @@ export const draftsOn = Effect.fn('draftsOn')(function* (tag: string) {
 });
 
 /**
- * Publishes the draft GitHub Releases on a release's tag, with the latest badge or without it. Probe: the drafts on
- * the tag, so a second run publishes nothing.
+ * Publishes the draft GitHub Releases on a release's tag, with the latest badge or without it; none where the release
+ * has a `files` target beside it, whose gate alone publishes the draft both share. Probe: the drafts on the tag, so a
+ * second run publishes nothing.
  */
-export const publishDrafts = Effect.fn('publishDrafts')(function* (release: Pick<LaneRelease, 'prerelease' | 'tag'>, makeLatest: boolean) {
+export const publishDrafts = Effect.fn('publishDrafts')(function* (config: ReleaseConfig, release: LaneRelease, makeLatest: boolean) {
+  if (releasesFiles(config, release.workspace)) {
+    return;
+  }
+
   const gitHub = yield* GitHub;
   const drafts = yield* draftsOn(release.tag);
 

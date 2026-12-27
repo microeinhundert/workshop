@@ -52,9 +52,10 @@ const lacked = (files: readonly ObservedFile[]) => {
 
 /**
  * What a complete draft still waits for, as the plan decides it: its tag, or the run that tagged it where no Deployment
- * says which files it was drafted for, else any run; nothing is said where the Deployments were not read.
+ * says which files it was drafted for, npm where it has not published the version, else any run; nothing is said where
+ * the Deployments were not read.
  */
-const awaited = ({ deployment, tag }: ObservedFilesVersion, deploymentsRead: boolean) => {
+const awaited = ({ deployment, npmPublished, tag }: ObservedFilesVersion, deploymentsRead: boolean) => {
   if (Option.isNone(tag.commit)) {
     return `, but no tag ${tag.name}: put the tag on the commit its files are built from`;
   }
@@ -65,6 +66,10 @@ const awaited = ({ deployment, tag }: ObservedFilesVersion, deploymentsRead: boo
 
   if (Option.isNone(deployment)) {
     return `, but its run was cut off before it published it: rerun the run that tagged ${tag.name}`;
+  }
+
+  if (npmPublished === false) {
+    return ', and it is published once the version is approved on npm';
   }
 
   return ', and a run of the release workflow publishes it';
@@ -84,12 +89,15 @@ interface StatusSource {
  * What a person does about a draft that lacks files of theirs, none where it lacks none or has no tag to build them
  * from.
  */
-const personHint = (configFile: string, workspace: string, { files, tag, version }: ObservedFilesVersion) => {
+const personHint = (configFile: string, workspace: string, observed: ObservedFilesVersion) => {
+  const { files, tag, version } = observed;
+
   if (Option.isNone(tag.commit) || Array.isReadonlyArrayEmpty(lackedFrom('person', files))) {
     return '';
   }
 
   return ` ${attachHint(configFile, {
+    ...Struct.pick(observed, ['npmPublished']),
     tag: tag.name,
     version,
     workspace,

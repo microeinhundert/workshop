@@ -13,9 +13,33 @@ import { configModuleText } from '#tests/helpers/release-config-files.ts';
 const FILES_CHANGELOG = '# @acme/widgets\n\n## 1.4.0\n\n### Minor Changes\n\n- 2b3c4d5: Widgets roll.\n\n## 1.3.0\n\n### Minor Changes\n\n- 1a2b3c4: Widgets fold flat.\n';
 
 /**
+ * What the manifest of `@acme/widgets` says of its publication: the repository it is published from where a
+ * configuration releases it to npm, else that it is private.
+ */
+const publication = ({ targets }: ReleaseConfigInput) => {
+  const isOnNpm = Array.some(targets, ({ kind, workspace }) => {
+    return kind === 'npm' && workspace === '@acme/widgets';
+  });
+
+  if (!isOnNpm) {
+    return {
+      private: true,
+    };
+  }
+
+  return {
+    repository: {
+      type: 'git',
+      url: 'git+https://github.com/acme/widgets.git',
+    },
+  };
+};
+
+/**
  * A repository of workspaces under `packages/`, with `@acme/widgets` (manifest at the given version, with the scripts
- * its release files are built with, a changelog and its `schema.json`), the package `@acme/gadgets` at 2.0.0 and the
- * given release configuration at its root: the path of the configuration file.
+ * its release files are built with, a changelog and its `schema.json`; private unless the configuration releases it to
+ * npm), the package `@acme/gadgets` at 2.0.0 and the given release configuration at its root: the path of the
+ * configuration file.
  */
 export const filesRepository = Effect.fn('filesRepository')(function* (version: string, config: ReleaseConfigInput = FILES_CONFIG) {
   const path = yield* Path.Path;
@@ -33,8 +57,8 @@ export const filesRepository = Effect.fn('filesRepository')(function* (version: 
     },
     'packages/widgets/CHANGELOG.md': FILES_CHANGELOG,
     'packages/widgets/package.json': {
+      ...publication(config),
       name: '@acme/widgets',
-      private: true,
       scripts: {
         compile: 'widgets-compiler',
         manual: 'widgets-manual',

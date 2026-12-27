@@ -47,7 +47,7 @@ describe('File plan of a published version', () => {
       plan: {
         ...NO_FILES,
         filePublications: [publicationOf('1.3.0')],
-        notices: ['@acme/widgets 1.3.0 was published by hand from another commit, before a Deployment said which files it was drafted for: it is recorded as released with those the configuration names today, though that commit may have named more.'],
+        notices: ['@acme/widgets 1.3.0 was published from another commit, before a Deployment said which files it was drafted for: it is recorded as released with those the configuration names today, though that commit may have named more.'],
       },
       title: 'says what is not known of a version of another commit a person published before it had a Deployment',
     },
