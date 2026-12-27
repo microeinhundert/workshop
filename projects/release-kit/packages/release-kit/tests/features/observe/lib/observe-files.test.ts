@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Option, Record, Struct } from 'effect';
 
+import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
 import { observeProject } from '#src/features/observe/lib/observe-project.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import type { Deployment, GitHubRelease } from '#src/shared/model/github-records.ts';
@@ -18,10 +19,10 @@ type Held = Pick<World, 'deployments' | 'releases'>;
 
 /**
  * The files target of `@acme/widgets` as observed at 1.3.0, in a world whose GitHub holds the given releases, each with
- * its tag, and Deployments.
+ * its tag, and Deployments, declared by the widgets Project where no other configuration is given.
  */
-const observedIn = Effect.fnUntraced(function* (held: Held) {
-  const config = yield* decodedConfig(FILES_CONFIG);
+const observedIn = Effect.fnUntraced(function* (held: Held, input: ReleaseConfigInput = FILES_CONFIG) {
+  const config = yield* decodedConfig(input);
 
   const world = yield* makeWorld((empty) => {
     return {
@@ -96,6 +97,42 @@ layer(SCENARIO_SERVICES)('Observe: files targets', (it) => {
           ],
           version: '1.3.0',
           workspace: '@acme/widgets',
+        },
+      ]);
+    });
+  });
+
+  it.effect('names a person as the builder of a file the configuration says a person builds', () => {
+    return Effect.gen(function* () {
+      const { files } = yield* observedIn(
+        {
+          deployments: [],
+          releases: [],
+        },
+        {
+          ...FILES_CONFIG,
+          targets: [
+            {
+              files: [
+                {
+                  builder: 'person',
+                  file: 'dist/widgets.dmg',
+                  name: 'widgets-{version}.dmg',
+                },
+              ],
+              kind: 'files',
+              tag: 'widgets@{version}',
+              workspace: '@acme/widgets',
+            },
+          ],
+        },
+      );
+
+      assert.deepStrictEqual(Array.flatMap(files, Struct.get('files')), [
+        {
+          builder: 'person',
+          name: 'widgets-1.3.0.dmg',
+          whole: false,
         },
       ]);
     });

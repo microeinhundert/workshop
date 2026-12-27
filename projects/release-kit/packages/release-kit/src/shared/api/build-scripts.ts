@@ -7,7 +7,8 @@ import { BuildScriptFailed } from '#src/shared/model/build-script-failures.ts';
 
 /**
  * How long a script may take before it is stopped: a native build takes minutes, and the build job is cancelled without
- * a word after 20 (`workflow/release-kit.yml`), so that a hanging script still ends with its fix.
+ * a word after 20 (`workflow/release-kit.yml`), so a hanging script ends with its fix only where the rest of the job
+ * leaves it the time.
  */
 const SCRIPT_TIMEOUT = Duration.minutes(15);
 

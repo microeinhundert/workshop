@@ -206,7 +206,8 @@ const unfinished = (version: VersionInLane) => {
 /**
  * Whether a version is another commit's to finish: it is tagged there, or it has files without a tag, which are of a
  * commit nobody knows, since a run tags a version before it attaches anything. The build job reads tags as every job
- * does, but no drafts, so the tag also keeps it from building again what a draft already carries.
+ * does, but no drafts, so the tag also keeps it from building again what a draft already carries; the files of a draft
+ * without a tag it builds for nothing.
  */
 const isOfAnotherCommit = ({ observed }: VersionInLane, commit: string) => {
   return Option.match(observed.tag.commit, {
