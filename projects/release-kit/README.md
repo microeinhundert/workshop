@@ -1,6 +1,6 @@
 # release-kit
 
-`@microeinhundert/release-kit` releases a Project's targets (npm packages, GitHub Pages sites) into its lanes from GitHub Actions, driven by one `release.config.ts` per Project. It plans every run from durable state (changesets, manifests, tags, registries, GitHub Releases and Deployments), acts through steps that check before they write, and stores no state of its own.
+`@microeinhundert/release-kit` releases a Project's targets (npm packages, GitHub Pages sites, files on a GitHub Release) into its lanes from GitHub Actions, driven by one `release.config.ts` per Project. It plans every run from durable state (changesets, manifests, tags, registries, GitHub Releases and Deployments), acts through steps that check before they write, and stores no state of its own.
 
 ## Workspaces
 
