@@ -1,10 +1,10 @@
 {
   "ReturnValue": {
-    "Seconds": 2.9000000052154062,
+    "Seconds": 2.8666666701436041,
     "bIsPlaying": true,
     "Rate": 1,
     "Tempo": 128,
-    "Beat": 6.1866666777928669,
+    "Beat": 6.1155555629730225,
     "Act": 0,
     "View": "Floor",
     "Yaw": 0,
@@ -35,6 +35,7 @@
       }
     ],
     "ScreenPresets": [],
+    "ScreenDrawings": [],
     "Screens": [],
     "bAreScreensHeldBack": false,
     "HeadsWithoutImage": 0

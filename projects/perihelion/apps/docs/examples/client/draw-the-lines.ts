@@ -1,7 +1,7 @@
 import { DrawingName, LayerName, Level, PassBeats, StageRemote } from '@microeinhundert/perihelion-remote-control';
 
 /**
- * The lamp drawn line by line in four beats and taken back in the next four.
+ * The lamp taken back line by line in four beats and drawn again in the next four.
  */
 export const drawTheLines = StageRemote.use((stageRemote) => {
   return stageRemote.setScreens({

@@ -12,6 +12,9 @@ import HEAD_OPEN from '#src/shared/assets/captures/head-open.webp';
 import HEAD_PRISM_CIRCULAR from '#src/shared/assets/captures/head-prism-circular.webp';
 import HEAD_ROTATING_LEAVES from '#src/shared/assets/captures/head-rotating-leaves.webp';
 import HEAD_STATIC_DOTS from '#src/shared/assets/captures/head-static-dots.webp';
+import LAMP_DRAWING from '#src/shared/assets/captures/lamp-drawing.webp';
+import LAMP_GLOWING from '#src/shared/assets/captures/lamp-glowing.webp';
+import LAMP_POOL_LIT from '#src/shared/assets/captures/lamp-pool-lit.webp';
 import LASER_FAN from '#src/shared/assets/captures/laser-fan.webp';
 import LASER_SHEET from '#src/shared/assets/captures/laser-sheet.webp';
 import LEAVES_ON_THE_DECK from '#src/shared/assets/captures/leaves-on-the-deck.webp';
@@ -108,6 +111,18 @@ export const CAPTURES = {
   'head-static-dots': {
     alt: 'A grid of round dots of light on the deck.',
     source: HEAD_STATIC_DOTS,
+  },
+  'lamp-drawing': {
+    alt: 'The Stage from the floor between two green laser tunnels. On the LED wall stand the lamp’s left line in violet and the upper third of its right line in icy blue. The rest of the wall is dark.',
+    source: LAMP_DRAWING,
+  },
+  'lamp-glowing': {
+    alt: 'The Stage from the floor between two green laser tunnels. On the LED wall stands a large lamp in thick lines, a violet and an icy blue one that meet at the top and an icy blue oval round the booth, each with a soft glow in its colour.',
+    source: LAMP_GLOWING,
+  },
+  'lamp-pool-lit': {
+    alt: 'The same lamp without its glow: the two lines of the beam are a dim violet and blue, and the oval round the booth shines in gold.',
+    source: LAMP_POOL_LIT,
   },
   'laser-fan': {
     alt: 'Two laser projectors beside the booth, each a fan of five thin beams: red on the left, green on the right.',

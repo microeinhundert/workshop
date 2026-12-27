@@ -80,6 +80,8 @@ npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "dra
 </Tab>
 </Tabs>
 
+<Capture name="lamp-glowing">The lamp on the wall behind the booth, with its glow.</Capture>
+
 The drawing is as tall as the picture's frame. `Scale`, `Rotation`, `PositionAcross` and `PositionUp` place it as they place [any other layer](/docs/visuals/pictures#lay-one-layer-over-another), and `Glow` lights what lies round it.
 
 ### Choose its colours
@@ -96,7 +98,7 @@ Store another SVG under the same name, and every layer that shows it changes wit
 
 ## Draw it line by line
 
-`Draw` is how much of each line you see: none of it at 0, all of it at 1. A [phaser](/docs/lights/phasers) on it draws the lamp in four beats and takes it back in the next four. With `DrawOrder` `InTurn`, a line starts when the one before it is done:
+`Draw` is how much of each line you see: none of it at 0, all of it at 1. A [phaser](/docs/lights/phasers) on it takes the lamp back in four beats and draws it again in the next four, so it is whole on every eighth beat. With `DrawOrder` `InTurn`, a line starts when the one before it is done:
 
 <Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
 <Tab value="JSON">
@@ -117,6 +119,8 @@ npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "dra
 
 </Tab>
 </Tabs>
+
+<Capture name="lamp-drawing">A third of the lamp's lines: the whole of the first, the start of the second and nothing of the pool.</Capture>
 
 A drawing made of filled shapes has no lines to draw. Give their edges a width with `Outline`, in LEDs, and set `Fill` to 0 to hide the surfaces.
 
@@ -148,6 +152,8 @@ npm run unreal:remote -- set-screens --layer '{"name": "Logo", "generator": "dra
 
 </Tab>
 </Tabs>
+
+<Capture name="lamp-pool-lit">The beam at 0.3 and the pool in orange, which looks golden on a wall this bright.</Capture>
 
 A change to a group reaches everything within it. `Level` and `Draw` take phasers here too, so one part can pulse while the rest stands still. `ScreenDrawings` of [the state](/docs/remote-control/state) lists the `id` of every part you can name.
 

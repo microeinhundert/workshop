@@ -48,24 +48,16 @@ const recordedForms = ({ file, json, text }: JsonExample) => {
 };
 
 /**
- * The examples whose requests no running stage was sent yet: those of the drawings, which came with version 9. Once
- * the session records one, the check of the requests fails until it is out of this list.
- */
-const AWAITING_A_STAGE: readonly string[] = ['requests/remove-screen-drawings.json', 'requests/set-screen-drawings.json', 'visuals/draw-the-lines.json', 'visuals/light-the-pool.json', 'visuals/show-a-drawing.json'];
-
-/**
- * The requests of an example the session does not record, each with the example's file; of one that waits for a running
- * stage, the requests it does record.
+ * The requests of an example the session does not record, each with the example's file.
  */
 const unrecordedForms = Effect.fnUntraced(function* (session: string, example: JsonExample) {
   const forms = yield* recordedForms(example);
-  const isAwaiting = Array.contains(AWAITING_A_STAGE, example.file);
 
-  const wrong = Array.filter(forms, (form) => {
-    return pipe(session, String.includes(form)) === isAwaiting;
+  const unrecorded = Array.filter(forms, (form) => {
+    return !pipe(session, String.includes(form));
   });
 
-  return Array.map(wrong, (form) => {
+  return Array.map(unrecorded, (form) => {
     return `${example.file}: ${form}`;
   });
 });
@@ -182,7 +174,7 @@ layer(NodeServices.layer)('The examples the pages show', (it) => {
     });
   });
 
-  it.effect('show only requests a running stage was sent, value for value, but for those that wait for one', () => {
+  it.effect('show only requests a running stage was sent, value for value', () => {
     return Effect.gen(function* () {
       const session = yield* recordedSession;
       const examples = yield* jsonExamples('');
