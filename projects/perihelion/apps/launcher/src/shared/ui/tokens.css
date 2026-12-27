@@ -236,9 +236,11 @@
   --name-low-shown: calc(var(--name-low-part) * var(--name-low-cap));
 
   /**
-   * Round the name: how far its dark reaches beyond the letters, how far the edge of its light stands out below them,
-   * and the room below them that belongs to a timeline, with its rail that far from the end.
+   * Round the name: how far a round letter reaches over and under a straight one, in the size of the letters; how far
+   * the dark over it reaches beyond them; how far the edge of its light stands out below them; and the room below them
+   * that belongs to a timeline, with its rail that far from the end.
    */
+  --name-overhang: 0.02em;
   --name-reach: 0.5rem;
   --name-edge-end: 0.75rem;
   --timeline-room: 1.25rem;

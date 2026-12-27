@@ -99,6 +99,7 @@ layer(fixtureStorybookLayer, {
       });
 
       assert.deepStrictEqual(titles, {
+        'fixture-clipped-foundations-colour--colour': 'Fixture/Clipped/Foundations/Colour',
         'fixture-clipped-note--docs': 'Fixture/Clipped/note',
         'fixture-clipped-note--main': 'Fixture/Clipped/note',
         'plain-note--docs': 'Plain/note',

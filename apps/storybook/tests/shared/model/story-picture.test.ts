@@ -4,20 +4,35 @@ import { Option } from 'effect';
 import { storyPicture } from '#src/shared/model/story-picture.ts';
 
 describe('storyPicture', () => {
-  it('names the picture of a story after its id', () => {
-    assert.deepStrictEqual(
-      storyPicture({
-        storyId: 'ui-button--main',
-      }),
-      Option.some('ui-button--main'),
-    );
-  });
-
-  it('keeps none for a test of a story, nor for a test that is no story', () => {
-    const ofTest = storyPicture({
-      storyId: 'ui-button--main:tells-of-a-press',
+  it.each([
+    {
+      expected: Option.some('ui-button--main'),
+      id: 'ui-button--main',
+      tags: ['autodocs', 'picture'],
+      title: 'names the picture of a story that keeps one after its id',
+    },
+    {
+      expected: Option.none(),
+      id: 'ui-button--main',
+      tags: ['autodocs'],
+      title: 'keeps none for a story without the tag',
+    },
+    {
+      expected: Option.none(),
+      id: 'ui-button--main:tells-of-a-press',
+      tags: ['picture'],
+      title: 'keeps none for a test of a story that has one',
+    },
+  ])('$title', ({ expected, id, tags }) => {
+    const picture = storyPicture({
+      storyId: id,
+      tags,
     });
 
-    assert.deepStrictEqual([ofTest, storyPicture({})], [Option.none(), Option.none()]);
+    assert.deepStrictEqual(picture, expected);
+  });
+
+  it('keeps none for a test that is no story', () => {
+    assert.deepStrictEqual(storyPicture({}), Option.none());
   });
 });

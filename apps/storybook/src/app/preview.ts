@@ -2,7 +2,6 @@ import addonA11y from '@storybook/addon-a11y';
 import addonDocs from '@storybook/addon-docs';
 import { type Decorator, definePreview as defineStorybookPreview } from '@storybook/react-vite';
 import { Effect, Option, Record } from 'effect';
-import { useEffect } from 'storybook/preview-api';
 
 import { emulateInStylesheets } from '#src/shared/lib/media-emulation.ts';
 import { mountedStyles } from '#src/shared/lib/mounted-styles.ts';
@@ -103,18 +102,17 @@ const viewportOf = ({ height, name, width }: WindowSize) => {
 };
 
 /**
- * Shows a story to a reader under the media features its globals name, once it is drawn and whenever they change.
+ * Shows a story to a reader under the media features its globals name, whenever it is drawn: its stylesheets read so
+ * before the story does, so one that reads what a token is worth reads the right one.
  */
 const withMediaFeatures: Decorator = (story, { globals }) => {
   const features = Option.getOrElse(featuresOf(globals), () => {
     return SYSTEM_FEATURES;
   });
 
-  useEffect(() => {
-    if (!inTestBrowser()) {
-      emulateInStylesheets(document, features);
-    }
-  }, [features.contrast, features.motion]);
+  if (!inTestBrowser()) {
+    emulateInStylesheets(document, features);
+  }
 
   return story();
 };
@@ -180,6 +178,8 @@ export const definePreview = (contributor: ContributorPreview) => {
       a11y: {
         test: 'error',
       },
+      // Without Storybook's own margin, which would stand round a contributor's window too.
+      layout: 'fullscreen',
     },
     tags: [...contributor.tags],
   });

@@ -152,6 +152,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
     },
   },
   {
+    // The router of a story and its steps take promises, outside any runtime.
+    files: ['.storybook/held-launcher.tsx', '.storybook/screens.tsx'],
+    rules: {
+      'house/no-detached-effect-run': 'off',
+    },
+  },
+  {
     // A part of the design system brings its own styles, which have nothing to name: whoever renders it has them, on a
     // page and alone.
     files: ['src/shared/ui/*.tsx'],

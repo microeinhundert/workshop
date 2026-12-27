@@ -21,6 +21,11 @@ describe('The settings of a Storybook', () => {
     assert.deepStrictEqual(core, SILENT);
     assert.deepStrictEqual(stories, [
       {
+        directory: '../.storybook/pages',
+        files: '**/*.stories.tsx',
+        titlePrefix: 'Plain',
+      },
+      {
         directory: '../src',
         files: '**/*.stories.tsx',
         titlePrefix: 'Plain',
@@ -36,6 +41,11 @@ describe('The settings of a Storybook', () => {
 
       assert.deepStrictEqual(core, SILENT);
       assert.deepStrictEqual(stories, [
+        {
+          directory: '../../../projects/fixture/apps/clipped/.storybook/pages',
+          files: '**/*.stories.tsx',
+          titlePrefix: 'Fixture/Clipped',
+        },
         {
           directory: '../../../projects/fixture/apps/clipped/src',
           files: '**/*.stories.tsx',

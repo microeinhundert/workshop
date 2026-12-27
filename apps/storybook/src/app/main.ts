@@ -38,6 +38,12 @@ const SHARED_MAIN: Omit<StorybookConfig, 'stories'> = {
       },
     },
   },
+  // By name at every level, so that a design system reads from its foundations over its parts to its screens.
+  storySorts: [
+    {
+      method: 'alphabetical',
+    },
+  ],
   typescript: {
     // TypeScript 7.0, which checks the workspace, has no API to read a part's props with; 7.1 has.
     docgenSpecifier: '@typescript/native',
@@ -57,7 +63,7 @@ export const defineMain = (configuration: string): StorybookConfig => {
     // A story runs as a test in the workspace it belongs to, so only there does the button that runs them lead
     // anywhere.
     addons: [...SHARED_ADDONS, '@storybook/addon-vitest'],
-    stories: [contributorStories(contributor, '../src')],
+    stories: [...contributorStories(contributor, '..')],
   });
 };
 
@@ -72,8 +78,8 @@ export const defineHostMain = (root: string, configuration: string): Promise<Sto
 
     return defineStorybookMain({
       ...SHARED_MAIN,
-      stories: Array.map(contributors, (contributor) => {
-        return contributorStories(contributor, path.relative(configuration, path.join(contributor, 'src')));
+      stories: Array.flatMap(contributors, (contributor) => {
+        return contributorStories(contributor, path.relative(configuration, contributor));
       }),
     });
   }).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);

@@ -10,7 +10,7 @@ interface ContributorStories {
 }
 
 /**
- * Every story beside a part.
+ * Every story below a folder.
  */
 const STORY_FILES = '**/*.stories.tsx';
 
@@ -38,13 +38,20 @@ const titlePrefixOf = (folder: string): string => {
 };
 
 /**
- * The stories of the contributor in a folder; `source` is the way from the configuration of the Storybook to its
- * `src/`.
+ * The folders of a contributor that hold stories: the pages about its design system, which lie with its configuration
+ * since they are no part of the app, and the parts and screens in its source.
  */
-export const contributorStories = (folder: string, source: string): ContributorStories => {
-  return {
-    directory: source,
-    files: STORY_FILES,
-    titlePrefix: titlePrefixOf(folder),
-  };
+const STORY_FOLDERS = ['.storybook/pages', 'src'];
+
+/**
+ * The stories of the contributor in a folder; `way` is the way to that folder from the configuration of the Storybook.
+ */
+export const contributorStories = (folder: string, way: string): readonly ContributorStories[] => {
+  return Array.map(STORY_FOLDERS, (stories) => {
+    return {
+      directory: `${way}/${stories}`,
+      files: STORY_FILES,
+      titlePrefix: titlePrefixOf(folder),
+    };
+  });
 };

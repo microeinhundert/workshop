@@ -53,19 +53,20 @@ const STORY_BROWSER: ProjectTest['browser'] = {
  */
 export const STORIES_EXEMPTIONS: Exemptions = [
   {
-    // Storybook finds its configuration in this folder alone, takes it as the default export, and a preview draws the
-    // contributor's stylesheet by importing it.
-    files: ['.storybook/*.ts'],
+    // Storybook finds its configuration in this folder alone, takes it as the default export, and a preview or a page
+    // draws a stylesheet by importing it. What shows the app's own pages stands outside of the app, as its tests do.
+    files: ['.storybook/**/*.{ts,tsx}'],
     rules: {
       'house/package-layout': 'off',
+      'house/page-placement': 'off',
       'import/no-default-export': 'off',
       'import/no-unassigned-import': 'off',
     },
   },
   {
     // A story is no part of the app: it is a test beside what it shows, whose steps Storybook awaits as promises and
-    // which reads from the page how its part is drawn.
-    files: ['src/**/*.stories.tsx'],
+    // which reads from the page how its part is drawn. So is what its stories share.
+    files: ['.storybook/**/*.tsx', 'src/**/*.stories.tsx'],
     rules: {
       'effecttsgo/async-function': 'off',
       'house/declared-dependencies': 'off',
@@ -76,7 +77,8 @@ export const STORIES_EXEMPTIONS: Exemptions = [
 
 /**
  * The Vitest project that runs every story of a contributor as a test, beside the project of its other tests: the story
- * renders, its `play` and its `.test()`s pass, axe finds nothing, and on a Mac its picture is the one kept.
+ * renders, its `play` and its `.test()`s pass, axe finds nothing, and on a Mac its picture, where it has one, is the
+ * one kept.
  */
 export const storiesProject = (directory: string): TestProjectInlineConfiguration => {
   return {

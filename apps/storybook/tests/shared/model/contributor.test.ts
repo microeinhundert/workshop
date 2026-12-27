@@ -15,14 +15,23 @@ describe('A contributor', () => {
       title: 'names a shared workspace after itself',
     },
   ])('$title', ({ expected, folder }) => {
-    assert.strictEqual(contributorStories(folder, '../src').titlePrefix, expected);
+    assert.strictEqual(contributorStories(folder, '..')[0]?.titlePrefix, expected);
   });
 
-  it('has its stories in its source, wherever the configuration that shows them is', () => {
-    assert.deepStrictEqual(contributorStories('/repository/packages/buttons', '../../../packages/buttons/src'), {
-      directory: '../../../packages/buttons/src',
-      files: '**/*.stories.tsx',
-      titlePrefix: 'Buttons',
-    });
+  it('has its stories in its source and beside its configuration, wherever the one that shows them is', () => {
+    const way = '../../../packages/buttons';
+
+    assert.deepStrictEqual(contributorStories('/repository/packages/buttons', way), [
+      {
+        directory: `${way}/.storybook/pages`,
+        files: '**/*.stories.tsx',
+        titlePrefix: 'Buttons',
+      },
+      {
+        directory: `${way}/src`,
+        files: '**/*.stories.tsx',
+        titlePrefix: 'Buttons',
+      },
+    ]);
   });
 });
