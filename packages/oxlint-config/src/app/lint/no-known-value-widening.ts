@@ -1,9 +1,9 @@
 import { Array, HashSet, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isKnownEvidenceExpression } from '../../shared/lib/expression-evidence.ts';
+import { stableConstInitializer } from '../../shared/lib/const-initializers.ts';
 import { enclosingFunctionName, functionName, sourceKeyName } from '../../shared/lib/function-names.ts';
-import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
+import { isKnownEvidenceExpression } from '../../shared/lib/known-value-expressions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { expressionBody, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, referencePath } from '../../shared/lib/references.ts';

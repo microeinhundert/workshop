@@ -2,11 +2,11 @@ import { Array, Data, Function, HashMap, HashSet, Match, Option, Predicate } fro
 import { defineRule, type ESTree, type Fix, type Fixer } from 'vite-plus/lint/plugins';
 
 import { writtenValue } from '../../shared/lib/called-definition.ts';
-import { mayHoldOption } from '../../shared/lib/child-process-options.ts';
-import { isEffectful, isSurelyEffect, isUsedAsEffect } from '../../shared/lib/effect-values.ts';
-import { ARRAY_BY_LOCAL_EVIDENCE, isArrayAnnotation, isKnownArray } from '../../shared/lib/known-array.ts';
+import { mayHoldOption } from '../../shared/lib/effect/child-process-options.ts';
+import { isEffectful, isSurelyEffect, isUsedAsEffect } from '../../shared/lib/effect/effect-values.ts';
+import { ARRAY_BY_LOCAL_EVIDENCE, isArrayAnnotation, isKnownArray } from '../../shared/lib/effect/known-array.ts';
+import { previousStep } from '../../shared/lib/effect/pipe-calls.ts';
 import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
-import { previousStep } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**

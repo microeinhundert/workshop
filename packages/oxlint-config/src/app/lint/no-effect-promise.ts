@@ -2,7 +2,7 @@ import { Array, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { type BannedMembers, bannedReads } from '../../shared/lib/banned-members.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName } from '../../shared/lib/static-name.ts';
 

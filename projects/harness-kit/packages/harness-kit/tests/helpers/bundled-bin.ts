@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
 import { PROCESS_GRACE, runProcess } from '@microeinhundert/effect-kit';
-import { BigInt, Config, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
+import { Config, Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
@@ -9,17 +9,6 @@ import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts
  * A Node option that loads, before the bin, a module that makes reading `process.stdin` throw.
  */
 const BROKEN_STDIN = `--import=data:text/javascript,Object.defineProperty(process,'stdin',{get(){throw new Error('stdin unavailable')}})`;
-
-/**
- * The variable that names the file {@link CPU_REPORT} writes to.
- */
-const CPU_FILE_VARIABLE = 'HARNESS_KIT_TEST_CPU_FILE';
-
-/**
- * A Node option that loads, before the bin, a module that writes the CPU time the process has used, user and system
- * together in microseconds (`process.cpuUsage()`), to the file {@link CPU_FILE_VARIABLE} names when the process exits.
- */
-const CPU_REPORT = `--import=data:text/javascript,import{writeFileSync}from'node:fs';process.on('exit',()=>{const u=process.cpuUsage();writeFileSync(process.env.${CPU_FILE_VARIABLE},String(u.user+u.system))})`;
 
 /**
  * The variable that names the file {@link RUN_TIME_REPORT} writes to.
@@ -64,7 +53,7 @@ export const freshBundledBin = Effect.gen(function* () {
  * environment it gets beside the test's own (a variable given as `undefined` is left out), its Node options, and the
  * project Claude Code runs the hook in, if any.
  */
-interface BinRun {
+export interface BinRun {
   readonly bin: Option.Option<string>;
   readonly env: { readonly [Name in string]: string | undefined };
   readonly nodeOptions: readonly string[];
@@ -116,7 +105,7 @@ const projectOptions = (run: BinRun) => {
  * (`HOOK_NODE_OPTIONS`), on the given arguments with the given text on its standard input; returns its exit code and
  * what it wrote. Build the package first (`npm run build`; turbo builds it before the tests).
  */
-const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly string[], input: Effect.Effect<string>) {
+export const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly string[], input: Effect.Effect<string>) {
   const bin = yield* Option.match(run.bin, {
     onNone: Function.constant(freshBundledBin),
     onSome: Effect.succeed,
@@ -261,19 +250,27 @@ export const runBundledBinOn = (environment: SimulatedEnvironment) => {
 };
 
 /**
- * Runs the bundled bin as {@link runBundledBinIn} does, with the programs of the given folder in front of every other
- * on `PATH`, so a stand-in there answers in place of the program it is named after.
+ * The environment in which the programs of the given folder stand in front of every other on `PATH`, so a stand-in
+ * there answers in place of the program it is named after.
+ */
+export const programsFirst = Effect.fnUntraced(function* (folder: string) {
+  const programs = yield* Config.String('PATH');
+
+  return {
+    PATH: `${folder}:${programs}`,
+  };
+});
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does, with the programs of the given folder first
+ * ({@link programsFirst}).
  */
 export const runBundledBinWithPrograms = (folder: string) => {
   return Effect.fnUntraced(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
-    const programs = yield* Config.String('PATH');
-
     return yield* runNode(
       {
         bin: Option.none(),
-        env: {
-          PATH: `${folder}:${programs}`,
-        },
+        env: yield* programsFirst(folder),
         nodeOptions: [],
         project: Option.some(project),
       },
@@ -300,70 +297,6 @@ export const runBundledBinDebugIn = (project: string, args: readonly string[], i
     input,
   );
 };
-
-/**
- * Runs the given bin, the bundled one if none, in the given project as {@link runBundledBinIn} does and returns, beside
- * its run, the CPU time the process used, user and system together, as it reported it when it exited.
- */
-const runCpuIn = Effect.fn('runCpuIn')(function* (bin: Option.Option<string>, project: string, command: { readonly args: readonly string[]; readonly input: Effect.Effect<string> }) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const cpuFile = path.join(project, '.cpu-usage');
-
-  const run = yield* runNode(
-    {
-      bin,
-      env: {
-        [CPU_FILE_VARIABLE]: cpuFile,
-      },
-      nodeOptions: [CPU_REPORT],
-      project: Option.some(project),
-    },
-    command.args,
-    command.input,
-  );
-
-  const text = yield* fileSystem.readFileString(cpuFile);
-  const micros = yield* Effect.fromOption(BigInt.fromString(text));
-
-  return {
-    cpu: Duration.micros(micros),
-    run,
-  };
-});
-
-/**
- * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, the CPU time the process used, user
- * and system together, as it reported it when it exited: unlike the time the run took, it hardly grows when other work
- * loads the machine.
- */
-export const runBundledBinCpuIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
-  return runCpuIn(Option.none(), project, {
-    args,
-    input,
-  });
-};
-
-/**
- * The script {@link runReferenceCpuIn} runs, a plain Node module in the place for spawned scripts
- * (`tests/fixtures/spawned/`), from this file's folder.
- */
-const REFERENCE_SCRIPT = ['..', 'fixtures', 'spawned', 'reference-work.mjs'];
-
-/**
- * Runs a fixed piece of work that uses no code of the kit ({@link REFERENCE_SCRIPT}) in the given project, started as
- * the bin is, and returns, beside its run, the CPU time it used. Measured next to the bin, it shows how much the
- * machine inflates CPU time at that moment, which a change of the kit cannot move.
- */
-export const runReferenceCpuIn = Effect.fn('runReferenceCpuIn')(function* (project: string) {
-  const path = yield* Path.Path;
-  const script = path.join(import.meta.dirname, ...REFERENCE_SCRIPT);
-
-  return yield* runCpuIn(Option.some(script), project, {
-    args: [],
-    input: Effect.succeed(''),
-  });
-});
 
 /**
  * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, how long the bin ran as it reported

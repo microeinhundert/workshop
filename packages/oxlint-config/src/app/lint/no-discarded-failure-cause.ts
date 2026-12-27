@@ -2,18 +2,17 @@ import { Array, Match, Option, pipe, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { calledDefinition, writtenValue } from '../../shared/lib/called-definition.ts';
-import { droppedThrow } from '../../shared/lib/dropped-throws.ts';
-import { catchesEmptyFailure, isEmptyFailureKey, mapsMissingValue } from '../../shared/lib/empty-failures.ts';
-import { isConstruction, isShownNoFailure } from '../../shared/lib/failure-constructions.ts';
-import { alternativesOf } from '../../shared/lib/held-values.ts';
-import { isFunctionLike } from '../../shared/lib/local-definitions.ts';
-import { lostCauses } from '../../shared/lib/lost-causes.ts';
-import { isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
-import { constructedObject } from '../../shared/lib/object-constructions.ts';
+import { BROAD_EFFECT_CATCH_METHODS } from '../../shared/lib/effect/broad-catch-handlers.ts';
+import { droppedThrow } from '../../shared/lib/effect/dropped-throws.ts';
+import { catchesEmptyFailure, isEmptyFailureKey, mapsMissingValue } from '../../shared/lib/effect/empty-failures.ts';
+import { isConstruction, isShownNoFailure } from '../../shared/lib/effect/failure-constructions.ts';
+import { alternativesOf } from '../../shared/lib/effect/held-values.ts';
+import { lostCauses } from '../../shared/lib/effect/lost-causes.ts';
+import { constructedObject } from '../../shared/lib/effect/object-constructions.ts';
+import { isFunctionLike, isNodeOfType, listContainsNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
-import { returnedExpressions } from '../../shared/lib/result-functions.ts';
+import { returnedExpressions } from '../../shared/lib/returned-expressions.ts';
 import { type Keyed, staticKeyName } from '../../shared/lib/static-name.ts';
-import { BROAD_EFFECT_CATCH_METHODS } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 import { readsNoParameter } from '../../shared/lib/unread-parameters.ts';
 

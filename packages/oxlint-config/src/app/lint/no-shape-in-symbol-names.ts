@@ -116,7 +116,8 @@ const containsForbiddenSymbolName = (name: string): boolean => {
 };
 
 /**
- * Bans the case-insensitive substring "shape" in every JavaScript and TypeScript symbol name.
+ * Bans the case-insensitive substring "shape" in every JavaScript and TypeScript symbol name. The constant is not the
+ * rule's name in camel case, as every other rule's is, since that name holds the term the rule bans.
  */
 export const noForbiddenTermInSymbolNames = defineRule({
   create: (context) => {

@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { buildsComponent, EFFECT_UI, isComponentConstruction } from '../../shared/lib/effect-ui-components.ts';
+import { buildsComponent, EFFECT_UI, isComponentConstruction } from '../../shared/lib/effect-ui/component-constructions.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { packageReferences, type References } from '../../shared/lib/references.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';

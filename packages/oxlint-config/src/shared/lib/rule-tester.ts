@@ -5,8 +5,8 @@ import { Array, Option, pipe, Predicate, Record, String } from 'effect';
 import { RuleTester } from 'vite-plus/lint/plugins-dev';
 import { assert } from 'vite-plus/test';
 
-import { missingEffectImports, undeclaredEffectNames } from './case-imports.ts';
-import { unknownEffectMembers } from './effect-member-names.ts';
+import { missingEffectImports, undeclaredEffectNames } from './effect/case-imports.ts';
+import { unknownEffectMembers } from './effect/effect-member-names.ts';
 
 /**
  * The arguments of `RuleTester.run`.

@@ -1,9 +1,8 @@
 import { Function, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { CAPITAL_CASE, isViewFunction } from '../../shared/lib/view-functions.ts';
+import { CAPITAL_CASE, isViewFunction } from '../../shared/lib/effect-ui/view-functions.ts';
+import { type FunctionLike, isNodeOfType } from '../../shared/lib/node-types.ts';
 
 /**
  * Whether a value is an arrow function or a function expression.

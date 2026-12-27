@@ -210,8 +210,8 @@ ruleTester.run('house/package-layout', packageLayout, {
       source: 'src/lint-run.ts',
     }),
     {
-      ...unmirrored('tests/shared/lib/effect-helper-names.test.ts', 'src/shared/lib/effect-helper-names.ts'),
-      filename: join(OTHER_ROOT, 'tests/shared/lib/effect-helper-names.test.ts'),
+      ...unmirrored('tests/shared/lib/effect/effect-helper-names.test.ts', 'src/shared/lib/effect/effect-helper-names.ts'),
+      filename: join(OTHER_ROOT, 'tests/shared/lib/effect/effect-helper-names.test.ts'),
     },
     // Not kebab-case.
     notKebabCase('src/shared/lib/formatDate.ts', 'formatDate.ts'),
@@ -257,7 +257,7 @@ ruleTester.run('house/package-layout', packageLayout, {
     // tests/ mirrors the source: a test file names an existing module, and its aspect suites sit beside it.
     accepted('tests/app/lint/package-layout.test.ts'),
     accepted('tests/app/lint/package-layout.aspect.test.ts'),
-    accepted('tests/shared/lib/effect-helper-names.test.ts'),
+    accepted('tests/shared/lib/effect/effect-helper-names.test.ts'),
     accepted('tests/shared/lib/temporary-files.test.ts', OTHER_ROOT),
     // `tests/files/` holds the tests of files that are no module (a stylesheet, a document): no module to mirror.
     accepted('tests/files/no-such-module.test.ts'),

@@ -7,7 +7,9 @@ import { COMPONENT_BLOCKS_CONSTRUCTOR } from '#src/features/docs/lib/component-b
 import { LONG_LINES_CONSTRUCTOR } from '#src/features/docs/lib/long-lines-constructor.ts';
 import { SECTION_CITATIONS_CONSTRUCTOR } from '#src/features/docs/lib/section-citations-constructor.ts';
 import { SPACED_YIELDS_CONSTRUCTOR } from '#src/features/docs/lib/spaced-yields-constructor.ts';
-import { CI_COVERS_CHECK_CONSTRUCTOR, PINNED_ACTIONS_CONSTRUCTOR, SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/workflow-check-constructors.ts';
+import { CI_COVERS_CHECK_CONSTRUCTOR } from '#src/features/workflows/lib/ci-covers-check-constructor.ts';
+import { PINNED_ACTIONS_CONSTRUCTOR } from '#src/features/workflows/lib/pinned-actions-constructor.ts';
+import { SAVED_CACHE_KEYS_CONSTRUCTOR } from '#src/features/workflows/lib/saved-cache-keys-constructor.ts';
 import { COVERAGE_SCRIPTS_CONSTRUCTOR } from '#src/features/workspace/lib/coverage-scripts-constructor.ts';
 import { ES_MODULES_CONSTRUCTOR } from '#src/features/workspace/lib/es-modules-constructor.ts';
 import { EXPORT_TARGETS_CONSTRUCTOR } from '#src/features/workspace/lib/export-targets-constructor.ts';

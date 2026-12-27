@@ -2,8 +2,8 @@ import { Array, Option, pipe, type Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { returnedExpression } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { returnedExpression } from '../../shared/lib/returned-expressions.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**

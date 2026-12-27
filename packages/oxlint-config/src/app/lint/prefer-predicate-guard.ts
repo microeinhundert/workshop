@@ -1,8 +1,8 @@
 import { Function, Match, Option, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { binaryGuard, ERROR_GUARD } from '../../shared/lib/predicate-guards.ts';
-import { isPairHalf, pairedGuard } from '../../shared/lib/predicate-pairs.ts';
+import { binaryGuard, ERROR_GUARD } from '../../shared/lib/effect/predicate-guards.ts';
+import { isPairHalf, pairedGuard } from '../../shared/lib/effect/predicate-pairs.ts';
 
 /**
  * The guard as it is written at the call: with the value, except where it already carries its arguments.

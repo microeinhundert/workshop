@@ -3,8 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { workspaceRoot } from '#src/features/lint-runs/lib/workspace-root.ts';
 import { strayCommentLines } from '#src/shared/lib/stylesheet-comments.ts';
-import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
 import { toolRun } from '#tests/helpers/tool-run.ts';
 
 /**

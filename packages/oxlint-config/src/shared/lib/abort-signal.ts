@@ -1,13 +1,13 @@
 import { Array, Function, Match, Option, pipe, type Predicate } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from './identifier-named.ts';
+import { constInitializer } from './const-initializers.ts';
+import { isIdentifierNamed } from './identifier-name.ts';
 import { isMemberNamed } from './member-name.ts';
 import type { IdentifierNode } from './node-types.ts';
 import { globalReferences, isReferenceTo } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
-import { constInitializer } from './variable-bindings.ts';
 
 /**
  * How many `const` aliases an abort signal is followed through (`const stop = controller.signal`).

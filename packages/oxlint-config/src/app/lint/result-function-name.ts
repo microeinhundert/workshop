@@ -1,11 +1,12 @@
 import { Function, Match, Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
-import { identifierName } from '../../shared/lib/effect-source-scope.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { isEffectFnCall } from '../../shared/lib/effect/effect-fn-body.ts';
+import { pipeCall } from '../../shared/lib/effect/pipe-calls.ts';
+import { createScope, isForeignType, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/effect/result-functions.ts';
+import { annotatedReturnType } from '../../shared/lib/function-signatures.ts';
+import { identifierName } from '../../shared/lib/identifier-name.ts';
 import { isReferenceTo } from '../../shared/lib/references.ts';
-import { annotatedReturnType, createScope, isForeignType, isResultType, REQUIRE_NAME, returnsResult, type Scope } from '../../shared/lib/result-functions.ts';
 
 /**
  * Whether an expression is an `Effect.gen(…)` call, or a `.pipe(…)` or `pipe(…)` of one: a constant effect, not a

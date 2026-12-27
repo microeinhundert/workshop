@@ -2,8 +2,8 @@ import { Array, Effect, FileSystem, HashSet, Number, Option, Path, pipe, Record,
 import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
-import { type Overload, overloadsOfName } from '#src/shared/lib/effect-overloads.ts';
-import { type ModuleFile, type Resolve, scopeOf } from '#src/shared/lib/effect-source-scope.ts';
+import { type Overload, overloadsOfName } from '#src/features/helper-tables/lib/effect-overloads.ts';
+import { type ModuleFile, type Resolve, scopeOf } from '#src/shared/lib/parsed-module.ts';
 import { toolRun } from '#tests/helpers/tool-run.ts';
 import { LINT_SHUTDOWN_GRACE, writeFixtures } from '#tests/helpers/wrapper-lint.ts';
 

@@ -1,7 +1,7 @@
 import { defineRule } from 'vite-plus/lint/plugins';
 
-import { isEffectFnCall } from '../../shared/lib/effect-fn-body.ts';
-import { isPipeMethod } from '../../shared/lib/pipe-calls.ts';
+import { isEffectFnCall } from '../../shared/lib/effect/effect-fn-body.ts';
+import { isPipeMethod } from '../../shared/lib/effect/pipe-calls.ts';
 import { packageAndGlobalReferences } from '../../shared/lib/references.ts';
 
 /**

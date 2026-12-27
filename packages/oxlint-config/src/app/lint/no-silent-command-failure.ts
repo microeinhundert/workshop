@@ -1,8 +1,8 @@
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { EFFECT_UI } from '../../shared/lib/effect-ui/component-constructions.ts';
+import { isInHandlerOfCommand, isInsideCommand } from '../../shared/lib/effect-ui/ui-commands.ts';
 import { isRead, isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
-import { isInHandlerOfCommand, isInsideCommand } from '../../shared/lib/ui-commands.ts';
 
 /**
  * The combinators that drop a failure: `Effect.ignore`, called with or without its options, or passed as it is.

@@ -1,5 +1,4 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
-import { commandInIssuerFile } from '../command-in-issuer-file.ts';
 import { consistentServiceDefinition } from '../consistent-service-definition.ts';
 import { effectFnSpanName } from '../effect-fn-span-name.ts';
 import { failureModuleName } from '../failure-module-name.ts';
@@ -23,10 +22,6 @@ import { taggedErrorReasonUnion } from '../tagged-error-reason-union.ts';
  * Rules on Effect idioms: services, failures, logging, secrets and child processes.
  */
 export const effectRules: RuleTable = {
-  'command-in-issuer-file': {
-    level: 'error',
-    rule: commandInIssuerFile,
-  },
   'consistent-service-definition': {
     level: 'error',
     rule: consistentServiceDefinition,

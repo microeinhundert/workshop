@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { unwrapTypeParentheses } from '../../shared/lib/parentheses.ts';
+import { unwrapTypeParentheses } from '../../shared/lib/type-parentheses.ts';
 
 /**
  * The suffixes of the Schemas a component defines: `<Component>Props`, `<Component>Model`, `<Component>Message` and
