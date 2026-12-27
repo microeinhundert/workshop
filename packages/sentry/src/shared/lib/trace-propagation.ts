@@ -2,6 +2,7 @@ import { Array, Context, Effect, type Fiber, Function, Option, pipe, Predicate, 
 import { Headers, HttpClient, HttpClientRequest } from 'effect/http';
 
 import { baggageOf, dynamicSamplingContextOfBaggage } from '#src/shared/lib/dynamic-sampling-context.ts';
+import { spanOf } from '#src/shared/lib/sentry-client-state.ts';
 import { currentClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 import { IncomingSampled, IncomingSamplingContext } from '#src/shared/lib/sentry-span.ts';
 import { BAGGAGE_HEADER, parseSentryTrace, SENTRY_TRACE_HEADER, sentryTraceOf } from '#src/shared/lib/sentry-trace-header.ts';
@@ -53,7 +54,7 @@ export const continueTrace = (headers: Headers.Headers) => {
  * The headers that carry a fiber's span's trace to the next service: `none` outside any span.
  */
 const traceHeadersOf = (client: SentryClientPort, fiber: Fiber.Fiber<unknown, unknown>) => {
-  return Option.map(Context.getOption(fiber.context, Tracer.ParentSpan), (span): SentryTraceHeaders => {
+  return Option.map(spanOf(fiber), (span): SentryTraceHeaders => {
     return {
       baggage: Option.liftPredicate(baggageOf(client.samplingContextOf(span)), String.isNonEmpty),
       sentryTrace: sentryTraceOf(span),

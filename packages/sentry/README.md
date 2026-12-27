@@ -73,7 +73,7 @@ A client exists only while the switch is on. Until `turnOn`, no event, breadcrum
 The layer replaces the program's `Tracer` with its own, and a root span that is sampled is sent as a transaction when it ends. That transaction carries every child span that ended before it, up to 1,000; one that ends later is dropped. A span's `sentry.op` attribute (`SENTRY_OP_ATTRIBUTE`) sets its `op`. Its exit sets its status: `ok`, `cancelled` for an interruption, or `internal_error`.
 
 - `continueTrace(headers)(effect)` runs an effect in the trace that a request's `sentry-trace` and `baggage` headers carry in, and keeps the caller's sampling decision.
-- `traceHeaders` answers those two headers for the current span, or `none` without a client or outside any span, so they can be sent on.
+- `traceHeaders` answers those two headers for the current span, or `none` without a client or outside any span, so they can be sent on. Work under `Effect.withTracerEnabled(false)` counts to the span around it, here and for its events and logs.
 - `withTracePropagation(client)` adds them to every request whose URL is one of the `tracePropagationTargets`.
 
 ### Privacy
