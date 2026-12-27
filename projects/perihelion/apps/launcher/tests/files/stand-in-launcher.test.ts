@@ -8,7 +8,7 @@ import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { LauncherSnapshot } from '#src/pages/launcher-page/launcher-snapshot.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { foldersInElectron, reachInPage, seekInPage } from '#tests/helpers/in-electron.ts';
+import { foldersInElectron, knobFromLight, outOfWindow, reachInPage, seekInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
 import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 
 /**
@@ -25,6 +25,11 @@ const RUN_TIMEOUT = Duration.toMillis(Duration.minutes(2));
  * The moment the playing Show is moved to, in seconds.
  */
 const SOUGHT = 60;
+
+/**
+ * How high the strip with the window's own buttons is, in pixels.
+ */
+const WINDOW_BUTTONS = 48;
 
 /**
  * Writes the state the stand-in is held in.
@@ -84,6 +89,10 @@ layer(NodeServices.layer, {
         yield* fileSystem.writeFileString(finishFile, '');
         yield* screenShown(page, 'The Stage is ready');
 
+        const topOfReady = yield* titleTop(page);
+
+        assert.strictEqual(topOfReady, topOfDownload, 'the title moved from one screen to the next');
+
         const reach = yield* Effect.promise(() => {
           return page.evaluate(reachInPage);
         });
@@ -97,11 +106,6 @@ layer(NodeServices.layer, {
 
         yield* pressed(page, 'Start the Stage');
         yield* screenShown(page, 'This Show has flashing lights');
-
-        const topOfWarning = yield* titleTop(page);
-
-        assert.strictEqual(topOfWarning, topOfDownload, 'the title moved from one screen to the next');
-
         yield* pressed(page, 'Play with softened flashes');
         yield* screenShown(page, 'The Show is playing');
 
@@ -111,6 +115,13 @@ layer(NodeServices.layer, {
 
         yield* pressed(page, 'Pause');
         yield* screenShown(page, 'The Show is paused');
+
+        const apart = yield* Effect.promise(() => {
+          return timelineOf(page).evaluate(knobFromLight);
+        });
+
+        assert.isAtMost(apart, 0.5, 'the knob left the edge of the light');
+
         yield* soughtToEnd(page);
 
         const exitCode = yield* quit(application);
@@ -122,7 +133,7 @@ layer(NodeServices.layer, {
   );
 
   it.effect.skipIf(Option.isNone(electronPath()))(
-    'keeps the warning in sight where the Stage refuses its answer',
+    'keeps the warning in sight in the smallest window where the Stage refuses its answer',
     () => {
       return Effect.gen(function* () {
         yield* buildLauncher(STAND_IN);
@@ -131,11 +142,14 @@ layer(NodeServices.layer, {
         const folder = yield* fileSystem.makeTempDirectoryScoped();
         const state = yield* encodeSnapshot(WARNING);
 
-        const { page } = yield* openedLauncher(STAND_IN, {
+        const { application, page } = yield* openedLauncher(STAND_IN, {
           STAND_IN_FOLDER: folder,
           STAND_IN_STATE: state,
         });
 
+        yield* Effect.promise(() => {
+          return application.evaluate(shrinkInElectron);
+        });
         yield* pressed(page, 'Play with softened flashes');
 
         yield* Effect.promise(() => {
@@ -146,7 +160,12 @@ layer(NodeServices.layer, {
           return page.getByText('photosensitive epilepsy').isVisible();
         });
 
+        const outside = yield* Effect.promise(() => {
+          return page.evaluate(outOfWindow, WINDOW_BUTTONS);
+        });
+
         assert.isTrue(isWarned);
+        assert.deepStrictEqual(outside, []);
       });
     },
     RUN_TIMEOUT,
