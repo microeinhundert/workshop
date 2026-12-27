@@ -15,8 +15,8 @@ namespace Perihelion::ScreenStackCost
 	 * at a `Wet` of 0 too, since a channel can bring it in at any moment. What a phaser or a swing moves counts where
 	 * it costs the most.
 	 *
-	 * The graphics card has the colours beside a texel at hand, so a posterised layer costs three times as much only for
-	 * the desk, which takes the light of the panels at every step.
+	 * The graphics card has the colours beside a texel at hand, so a posterised layer costs three times as much only
+	 * for the desk, which takes the light of the panels at every step.
 	 *
 	 * A drawing is counted by the panels the use covers: one that each of them shows whole costs more a texel the
 	 * coarser they are, and counts by the mean over their texels. One the desk does not hold counts as one picture.
