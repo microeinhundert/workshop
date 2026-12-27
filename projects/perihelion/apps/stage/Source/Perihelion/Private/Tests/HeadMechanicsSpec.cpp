@@ -259,8 +259,8 @@ void FHeadMechanicsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Rest;
-			Rest.Pan = -120.0;
-			Rest.Tilt = 60.0;
+			Rest.Pan = FPerihelionNumbers::Hard(-120.0);
+			Rest.Tilt = FPerihelionNumbers::Hard(60.0);
 			Desk.SetFixtures(Programming(ApronHead, Rest));
 			Play(Desk, 5.0, 1.0 / 60.0);
 
@@ -268,7 +268,7 @@ void FHeadMechanicsSpec::Define()
 
 			// 60° is reached only one way: its other turns, -300° and 420°, lie past the head's 270°.
 			FPerihelionFixtureParameters Swing;
-			Swing.Pan = 60.0;
+			Swing.Pan = FPerihelionNumbers::Hard(60.0);
 			Desk.SetFixtures(Programming(ApronHead, Swing));
 			Play(Desk, 1.25, 1.0 / 60.0);
 			TestTrue(FString::Printf(TEXT("Halfway at half its time, at %.1f degrees"), Desk.Frame().Fixtures[ApronHead].Pan), FMath::Abs(Desk.Frame().Fixtures[ApronHead].Pan + 30.0) < 5.0);
@@ -285,7 +285,7 @@ void FHeadMechanicsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Away;
-			Away.Pan = -120.0;
+			Away.Pan = FPerihelionNumbers::Hard(-120.0);
 			Desk.SetFixtures(Programming(ApronHead, Away));
 			Play(Desk, 6.0, 1.0 / 60.0);
 
@@ -304,7 +304,7 @@ void FHeadMechanicsSpec::Define()
 				}
 			};
 			FPerihelionFixtureParameters Across;
-			Across.Pan = 60.0;
+			Across.Pan = FPerihelionNumbers::Hard(60.0);
 			Desk.SetFixtures(Programming(ApronHead, Across));
 			Watch(263);
 			Desk.SetFixtures(Programming(ApronHead, Away));
@@ -326,14 +326,14 @@ void FHeadMechanicsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Rest;
-			Rest.Pan = 0.0;
+			Rest.Pan = FPerihelionNumbers::Hard(0.0);
 			Desk.SetFixtures(Programming(ApronHead, Rest));
 			Play(Desk, 5.0, 1.0 / 60.0);
 
 			// 150° is nearer than its other turn, -210°.
 			FPerihelionFixtureParameters Swing;
-			Swing.Pan = 150.0;
-			Swing.MoveSpeed = 0.1;
+			Swing.Pan = FPerihelionNumbers::Hard(150.0);
+			Swing.MoveSpeed = FPerihelionNumbers::Hard(0.1);
 			Desk.SetFixtures(Programming(ApronHead, Swing));
 			Play(Desk, 1.0, 1.0 / 60.0);
 			const double Before = Desk.Frame().Fixtures[ApronHead].Pan;
@@ -350,7 +350,7 @@ void FHeadMechanicsSpec::Define()
 			for (const double Asked : {170.0, 190.0, 170.0, -170.0, 190.0, 0.0, 190.0, -170.0})
 			{
 				FPerihelionFixtureParameters Parameters;
-				Parameters.Pan = Asked;
+				Parameters.Pan = FPerihelionNumbers::Hard(Asked);
 				Desk.SetFixtures(Programming(ApronHead, Parameters));
 				Play(Desk, 5.0, 1.0 / 60.0);
 
@@ -362,7 +362,7 @@ void FHeadMechanicsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Over;
-			Over.Tilt = 170.0;
+			Over.Tilt = FPerihelionNumbers::Hard(170.0);
 			Desk.SetFixtures(Programming(ApronHead, Over));
 			Play(Desk, 5.0, 1.0 / 60.0);
 
@@ -373,14 +373,14 @@ void FHeadMechanicsSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(TransportAt(1.0, false));
 			FPerihelionFixtureParameters Open;
-			Open.ColorWheel = 0.0;
-			Open.Dimmer = 1.0;
+			Open.ColorWheel = FPerihelionNumbers::Hard(0.0);
+			Open.Dimmer = FPerihelionNumbers::Hard(1.0);
 			Desk.SetFixtures(Programming(ApronHead, Open));
 			Play(Desk, 5.0, 1.0 / 60.0);
 
 			FPerihelionFixtureParameters Fifth;
-			Fifth.ColorWheel = 5.0;
-			Fifth.Shutter = 0.0;
+			Fifth.ColorWheel = FPerihelionNumbers::Hard(5.0);
+			Fifth.Shutter = FPerihelionNumbers::Hard(0.0);
 			Desk.SetFixtures(Programming(ApronHead, Fifth));
 			Desk.Advance(FDesk::MechanicsStepSeconds);
 
@@ -404,8 +404,8 @@ void FHeadMechanicsSpec::Define()
 			Desk.SetTransport(TransportAt(1.0, false));
 			const double Speed = Speeds.AnimationRotation.Speed / 2.0;
 			FPerihelionFixtureParameters Spinning;
-			Spinning.AnimationWheel = 1.0;
-			Spinning.AnimationWheelSpeed = Speed;
+			Spinning.AnimationWheel = FPerihelionNumbers::Hard(1.0);
+			Spinning.AnimationWheelSpeed = FPerihelionNumbers::Hard(Speed);
 			Desk.SetFixtures(Programming(ApronHead, Spinning));
 			Play(Desk, 5.0, 1.0 / 60.0);
 
@@ -452,7 +452,7 @@ void FHeadMechanicsSpec::Define()
 			Desk.SetTransport(TransportAt(10.0, false));
 			FPerihelionFixtureParameters Strobing;
 			Strobing.ShutterMode = EPerihelionShutterMode::Strobe;
-			Strobing.StrobeRate = 10.0;
+			Strobing.StrobeRate = FPerihelionNumbers::Hard(10.0);
 			Desk.SetFixtures(Programming(ApronHead, Strobing));
 
 			const uint64 Before = Desk.Revision();
@@ -477,13 +477,13 @@ void FHeadMechanicsSpec::Define()
 			// wheel.
 			FPerihelionFixtureParameters Spinning;
 			Spinning.ShutterMode = EPerihelionShutterMode::Strobe;
-			Spinning.StrobeRate = 7.0;
-			Spinning.RotatingGobo = 2;
-			Spinning.RotatingGoboSpeed = 200.0;
+			Spinning.StrobeRate = FPerihelionNumbers::Hard(7.0);
+			Spinning.RotatingGobo = FPerihelionCounts::Hard(2);
+			Spinning.RotatingGoboSpeed = FPerihelionNumbers::Hard(200.0);
 			Spinning.Prism = EPerihelionPrism::Circular;
-			Spinning.PrismSpeed = -150.0;
-			Spinning.AnimationWheel = 1.0;
-			Spinning.AnimationWheelSpeed = 90.0;
+			Spinning.PrismSpeed = FPerihelionNumbers::Hard(-150.0);
+			Spinning.AnimationWheel = FPerihelionNumbers::Hard(1.0);
+			Spinning.AnimationWheelSpeed = FPerihelionNumbers::Hard(90.0);
 
 			FPerihelionFixtures Everyone;
 
@@ -548,7 +548,7 @@ void FHeadMechanicsSpec::Define()
 			Desk.Freeze();
 			FPerihelionFixtureParameters Strobing;
 			Strobing.ShutterMode = EPerihelionShutterMode::Strobe;
-			Strobing.StrobeRate = 10.0;
+			Strobing.StrobeRate = FPerihelionNumbers::Hard(10.0);
 			Desk.SetFixtures(Programming(ApronHead, Strobing));
 			Play(Desk, 1.5, 1.0 / 60.0);
 

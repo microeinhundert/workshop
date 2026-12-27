@@ -110,6 +110,8 @@ const WireScreens = ScreenState.mapFields(
     look: Function.constant(deskOptional('Look', WireScreenLook)),
     motif: Function.constant(deskOptional('Motif', WireScreenMotif)),
     motifLevel: Function.constant(deskOptional('MotifLevel', Level)),
+    primary: Function.constant(deskOptional('Primary', WireColour)),
+    secondary: Function.constant(deskOptional('Secondary', WireColour)),
     wallLevel: Function.constant(deskOptional('WallLevel', Level)),
   }),
 ).pipe(
@@ -118,6 +120,8 @@ const WireScreens = ScreenState.mapFields(
     look: 'Look',
     motif: 'Motif',
     motifLevel: 'MotifLevel',
+    primary: 'Primary',
+    secondary: 'Secondary',
     wallLevel: 'WallLevel',
   }),
 );

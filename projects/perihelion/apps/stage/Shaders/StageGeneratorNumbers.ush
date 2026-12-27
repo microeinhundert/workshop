@@ -1,0 +1,196 @@
+#pragma once
+
+/**
+ * The generators of the screens' content by their numbers, which the C++ reads too (`Perihelion::ScreenText`). Each is
+ * described where it is drawn, in `StageGenerators….ush`.
+ */
+
+/**
+ * Parallel lines that sweep across or out from the centre.
+ */
+static const int StageGeneratorLines = 0;
+
+/**
+ * Arrowheads that run across.
+ */
+static const int StageGeneratorChevrons = 1;
+
+/**
+ * Rings that pulse out from the centre.
+ */
+static const int StageGeneratorRings = 2;
+
+/**
+ * Nested frames that grow past.
+ */
+static const int StageGeneratorFrames = 3;
+
+/**
+ * One bold outline that breathes and turns.
+ */
+static const int StageGeneratorPolygon = 4;
+
+/**
+ * A grid whose wires light in runs.
+ */
+static const int StageGeneratorWires = 5;
+
+/**
+ * A slow ramp through the palette.
+ */
+static const int StageGeneratorGradient = 6;
+
+/**
+ * Overlapping waves, cut to a few bands.
+ */
+static const int StageGeneratorPlasma = 7;
+
+/**
+ * Hanging curtains of light.
+ */
+static const int StageGeneratorAurora = 8;
+
+/**
+ * One beam with a hot edge and a long tail.
+ */
+static const int StageGeneratorSweep = 9;
+
+/**
+ * Rolling clouds, lit from one side.
+ */
+static const int StageGeneratorSmoke = 10;
+
+/**
+ * Oily folds.
+ */
+static const int StageGeneratorLiquid = 11;
+
+/**
+ * Bright veins that branch and drift.
+ */
+static const int StageGeneratorFilaments = 12;
+
+/**
+ * A dark disc in a ragged burning rim.
+ */
+static const int StageGeneratorCorona = 13;
+
+/**
+ * Living cells or cracked plates.
+ */
+static const int StageGeneratorCells = 14;
+
+/**
+ * Stars that fly out of a point.
+ */
+static const int StageGeneratorStarfield = 15;
+
+/**
+ * Glowing motes that rise and waver.
+ */
+static const int StageGeneratorEmbers = 16;
+
+/**
+ * Streaks that fall in columns.
+ */
+static const int StageGeneratorRain = 17;
+
+/**
+ * Points thrown out at the cycle's start.
+ */
+static const int StageGeneratorBurst = 18;
+
+/**
+ * Flight through a tube.
+ */
+static const int StageGeneratorTunnel = 19;
+
+/**
+ * A lit grid to a horizon.
+ */
+static const int StageGeneratorFloorGrid = 20;
+
+/**
+ * Side panels that rush past.
+ */
+static const int StageGeneratorCorridor = 21;
+
+/**
+ * Bars of changing height.
+ */
+static const int StageGeneratorColumns = 22;
+
+/**
+ * Blocks dealt new levels each cycle.
+ */
+static const int StageGeneratorPatchwork = 23;
+
+/**
+ * Dense bars over a patchwork, with a sweep.
+ */
+static const int StageGeneratorStripes = 24;
+
+/**
+ * A maze of arcs that turns tile by tile.
+ */
+static const int StageGeneratorTruchet = 25;
+
+/**
+ * A field of dots whose sizes carry a wave.
+ */
+static const int StageGeneratorDots = 26;
+
+/**
+ * Spiral arms that wind in.
+ */
+static const int StageGeneratorVortex = 27;
+
+/**
+ * A thick bar that passes with an afterglow.
+ */
+static const int StageGeneratorScanner = 28;
+
+/**
+ * Bars of random widths that jump in steps.
+ */
+static const int StageGeneratorBarcode = 29;
+
+/**
+ * Coarse blocks of a broken signal.
+ */
+static const int StageGeneratorStatic = 30;
+
+/**
+ * The whole frame lit, dying away.
+ */
+static const int StageGeneratorFlash = 31;
+
+/**
+ * Panels that flash in turn.
+ */
+static const int StageGeneratorPanelChase = 32;
+
+/**
+ * A few large lamps in rows, slow to die.
+ */
+static const int StageGeneratorBlinders = 33;
+
+/**
+ * Bright traces across the frame.
+ */
+static const int StageGeneratorWaveform = 34;
+
+/**
+ * Rays that fan out from a point.
+ */
+static const int StageGeneratorBeams = 35;
+
+/**
+ * One dim band of wisps on black.
+ */
+static const int StageGeneratorHorizon = 36;
+
+/**
+ * How many there are.
+ */
+static const int StageGeneratorCount = 37;

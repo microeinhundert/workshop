@@ -5,7 +5,7 @@
     "Command": {
       "Clock": { "Act": { "Act": 4 } },
       "Palette": {
-        "Primary": { "Primary": { "R": 1, "G": 0.1, "B": 0.05, "A": 1 } }
+        "Primary": { "Primary": { "R": 1, "G": 0.1, "B": 0.05 } }
       }
     }
   },

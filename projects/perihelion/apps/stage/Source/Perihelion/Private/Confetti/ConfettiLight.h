@@ -35,6 +35,16 @@ namespace Perihelion::ConfettiLight
 		 * How wide it is.
 		 */
 		float Wide = 1.0f;
+
+		/**
+		 * Where its middle lies on the screens' atlas (`ScreenAtlas`), texture coordinates.
+		 */
+		FVector2f OnAtlas = FVector2f::ZeroVector;
+
+		/**
+		 * Keeps the layout's rows whole.
+		 */
+		FVector2f Unused = FVector2f::ZeroVector;
 	};
 
 	/**

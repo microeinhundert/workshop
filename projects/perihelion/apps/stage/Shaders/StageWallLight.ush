@@ -1,32 +1,32 @@
 #pragma once
 
-#include "/Project/Perihelion/ShowState.ush"
-#include "/Project/Perihelion/StageLed.ush"
+#include "/Project/Perihelion/StageScreenAtlas.ush"
 
 /**
- * The light the LED wall throws on a place in the hall, from the picture its screens show in this very frame: the
- * picture's own content (`StageLed.ush`), read at a few points of each screen as coarse as they stand apart.
+ * The light the LED wall throws on a place in the hall, from the picture its screens show in this very frame, read
+ * region by region of each screen (`StageScreenAtlas.ush`).
  */
 
 /**
  * The light of one screen at `Point` as an average over all directions, relative to the light of a full white. The
- * screen hangs upright from `Low` to `High`, across from the centre line and up, at `Depth` on the plan, all in the
- * plan's metres, and is read at `Reads` points across and up.
+ * screen hangs upright about `Centre`, so many metres wide and high, on the plan; its picture's middle lies at
+ * `OnAtlas` in the texture's coordinates, and it is read in `Regions` across and up.
  */
-float3 StageScreenLight(float3 Point, float2 Low, float2 High, float Depth, int2 Reads, Texture2D Turbulence, SamplerState TurbulenceSampler, FPerihelionShow Show)
+float3 StageScreenLight(float3 Point, float3 Centre, float2 Size, float2 OnAtlas, int2 Regions, Texture2D Atlas, SamplerState AtlasSampler)
 {
-	const float2 Cell = (High - Low) / Reads;
+	const float2 Region = Size / float2(Regions);
 	float3 Sum = 0.0;
 
-	for (int Across = 0; Across < Reads.x; ++Across)
+	for (int Across = 0; Across < Regions.x; ++Across)
 	{
-		for (int Up = 0; Up < Reads.y; ++Up)
+		for (int Up = 0; Up < Regions.y; ++Up)
 		{
-			const float2 Read = Low + (float2(Across, Up) + 0.5) * Cell;
-			const float3 Way = float3(Read, Depth) - Point;
+			const float2 Away = (float2(Across, Up) + 0.5) * Region - 0.5 * Size;
+			const float3 Way = Centre + float3(Away, 0.0) - Point;
 			const float Squared = dot(Way, Way);
-			const float Directions = Cell.x * Cell.y * abs(Way.z) / (4.0 * PI * Squared * sqrt(Squared));
-			Sum += saturate(StageLedContentWithin(Read, Cell, Turbulence, TurbulenceSampler, Show)) * Directions;
+			const float Directions = Region.x * Region.y * abs(Way.z) / (4.0 * PI * Squared * sqrt(Squared));
+			// The texture runs down where the plan runs up.
+			Sum += StageScreenRegion(Atlas, AtlasSampler, OnAtlas + StageScreenStretch(float2(Away.x, -Away.y)), Region) * Directions;
 		}
 	}
 

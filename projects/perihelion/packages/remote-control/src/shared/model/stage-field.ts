@@ -1,4 +1,4 @@
-import { Array, Data, Function, Option, type Schema, String } from 'effect';
+import { Array, Data, Function, Option, Record, type Schema, String, Struct } from 'effect';
 
 /**
  * An end of a number's range: its number, and whether the range takes that number itself.
@@ -17,27 +17,43 @@ export interface StageWord {
 }
 
 /**
- * What a field takes: a colour of four channels; a group of fields; a list of values, at most so many where it is
- * bounded; a number with the ends of its range, each none where it is open, and the steps it goes in, none where it
- * takes any number between them; a yes or no; a text; or one of a few words.
+ * What a field takes: a channel, by a single value or by the fields that spread values or run a phaser; a colour, by
+ * its channels alone or also by the preset it follows; a choice of forms, each a group of fields of which exactly one
+ * is given; a group of fields; a list of values, at least and at most so many where it is bounded; a number with the
+ * ends of its range, each none where it is open, the steps it goes in, none where it takes any number between them,
+ * and whether it also takes 0, outside its range, to turn off what it sets; a yes or no; a text, with the pattern it
+ * matches where it has one; or one of a few words.
  */
 export type StageValue = Data.TaggedEnum<{
-  readonly Colour: { readonly [Key in never]: never };
+  readonly Channel: {
+    readonly fields: readonly StageField[];
+    readonly single: StageValue;
+  };
+  readonly Choice: {
+    readonly forms: readonly (readonly StageField[])[];
+  };
+  readonly Colour: {
+    readonly mayFollowPreset: boolean;
+  };
   readonly Group: {
     readonly fields: readonly StageField[];
   };
   readonly List: {
     readonly element: StageValue;
+    readonly least: Option.Option<number>;
     readonly most: Option.Option<number>;
   };
   readonly Number: {
     readonly highest: Option.Option<RangeEnd>;
     readonly isWhole: boolean;
     readonly lowest: Option.Option<RangeEnd>;
+    readonly mayBeOff: boolean;
     readonly step: Option.Option<number>;
   };
   readonly Switch: { readonly [Key in never]: never };
-  readonly Text: { readonly [Key in never]: never };
+  readonly Text: {
+    readonly pattern: Option.Option<string>;
+  };
   readonly Words: {
     readonly words: readonly StageWord[];
   };
@@ -61,7 +77,7 @@ export interface StageField {
    */
   readonly fallback: Option.Option<Schema.Json>;
   /**
-   * Whether Remote Control takes it as an object that repeats its name, `{"Pan": {"Pan": 30}}`.
+   * Whether Remote Control takes it as an object that repeats its name, `{"Travel": {"Travel": 1}}`.
    */
   readonly isRepeated: boolean;
   /**
@@ -92,19 +108,91 @@ interface HeldFields {
 }
 
 /**
- * The fields a value holds, none for one that is no group and no list of groups.
+ * The words a value may be, those of a list's elements included, none for one that takes no words.
+ */
+export const wordsOf = (value: StageValue): readonly StageWord[] => {
+  const hasNone = Function.constant(Array.empty<StageWord>());
+
+  return StageValue.$match(value, {
+    Channel: ({ single }) => {
+      return wordsOf(single);
+    },
+    Choice: hasNone,
+    Colour: hasNone,
+    Group: hasNone,
+    List: ({ element }) => {
+      return wordsOf(element);
+    },
+    Number: hasNone,
+    Switch: hasNone,
+    Text: hasNone,
+    Words: ({ words }) => {
+      return words;
+    },
+  });
+};
+
+/**
+ * A field that several forms of a choice have, as one: with the words of all of them where it takes words, and as the
+ * first form has it otherwise.
+ */
+const sharedField = (fields: readonly [StageField, ...StageField[]]): StageField => {
+  const first = Array.headNonEmpty(fields);
+
+  if (!StageValue.$is('Words')(first.value)) {
+    return first;
+  }
+
+  const words = Array.flatMap(fields, ({ value }) => {
+    return wordsOf(value);
+  });
+
+  return Struct.assign(first, {
+    value: StageValue.Words({
+      words: Array.dedupeWith(words, (one, other) => {
+        return one.name === other.name;
+      }),
+    }),
+  });
+};
+
+/**
+ * The fields of all the forms of a choice, each once.
+ */
+const fieldsOfForms = (forms: readonly (readonly StageField[])[]) => {
+  const byName = Array.groupBy(Array.flatten(forms), ({ wireName }) => {
+    return wireName;
+  });
+
+  return Array.map(Record.values(byName), sharedField);
+};
+
+/**
+ * Fields a value holds under its own path.
+ */
+const holds = ({ fields }: Pick<HeldFields, 'fields'>) => {
+  return Option.some({
+    fields,
+    suffix: '',
+  });
+};
+
+/**
+ * The fields a value holds, none for one that is no group, no choice of groups and no list of either. A choice holds
+ * the fields of all its forms, each once.
  */
 export const heldFields = (value: StageValue): Option.Option<HeldFields> => {
   const holdsNone = Function.constant(Option.none<HeldFields>());
 
   return StageValue.$match(value, {
-    Colour: holdsNone,
-    Group: ({ fields }) => {
-      return Option.some({
-        fields,
-        suffix: '',
+    Channel: holds,
+    Choice: ({ forms }) => {
+      return holds({
+        fields: fieldsOfForms(forms),
       });
     },
+    Colour: holdsNone,
+    Group: holds,
     List: ({ element }) => {
       return Option.map(heldFields(element), ({ fields, suffix }) => {
         return {
@@ -117,27 +205,6 @@ export const heldFields = (value: StageValue): Option.Option<HeldFields> => {
     Switch: holdsNone,
     Text: holdsNone,
     Words: holdsNone,
-  });
-};
-
-/**
- * The words a value may be, those of a list's elements included, none for one that takes no words.
- */
-export const wordsOf = (value: StageValue): readonly StageWord[] => {
-  const hasNone = Function.constant(Array.empty<StageWord>());
-
-  return StageValue.$match(value, {
-    Colour: hasNone,
-    Group: hasNone,
-    List: ({ element }) => {
-      return wordsOf(element);
-    },
-    Number: hasNone,
-    Switch: hasNone,
-    Text: hasNone,
-    Words: ({ words }) => {
-      return words;
-    },
   });
 };
 

@@ -7,7 +7,6 @@
 #include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionVertexInterpolator.h"
 
-#include "Backdrop.h"
 #include "Co2Plume.h"
 #include "EffectDevices.h"
 #include "Effects/PlumeExpressions.h"
@@ -15,6 +14,7 @@
 #include "FixturePersonality.h"
 #include "JetFog.h"
 #include "JetLights.h"
+#include "ScreenAtlas.h"
 #include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "VenueLayout.h"
@@ -85,30 +85,30 @@ namespace Perihelion::JetFogMaterial
 		}
 
 		/**
-		 * One screen's light on the jet as HLSL that adds it to `Sum`: a screen of a width and height whose foot stands
-		 * on the deck, its middle so far across from the centre line, read at points across and up.
+		 * One screen's light on the jet as HLSL that adds it to `Sum`, read region by region, so many across and up.
 		 */
-		FString AddScreen(const double Across, const double Width, const double Height, const double Depth, const FIntPoint& Reads)
+		FString AddScreen(const ScreenAtlas::FFace& Screen, const FIntPoint& Regions)
 		{
-			return FString::Printf(TEXT("Sum += StageScreenLight(Middle, float2(%f, %f), float2(%f, %f), %f, int2(%d, %d), Turbulence, TurbulenceSampler, Show);\n"), Across - Width / 2.0, VenueLayout::DeckTop, Across + Width / 2.0,
-				VenueLayout::DeckTop + Height, Depth, Reads.X, Reads.Y);
+			const VenueLayout::FPanel& Panel = Screen.Panel;
+			const FVector2D OnAtlas = ScreenAtlas::Coordinates(Screen).GetCenter();
+
+			return FString::Printf(TEXT("Sum += StageScreenLight(Middle, float3(%f, %f, %f), float2(%f, %f), float2(%f, %f), int2(%d, %d), Screens, ScreensSampler);\n"), Panel.Centre.X, Panel.Centre.Y, Panel.Centre.Z, Panel.Width, Panel.Height, OnAtlas.X,
+				OnAtlas.Y, Regions.X, Regions.Y);
 		}
 
 		/**
 		 * The light of the LED wall and its wings on the jet's middle, nits, from the picture they show in the frame.
 		 * One value holds for the whole jet, so the box's corners work it out and no pixel does.
 		 */
-		FGraphValue WallLight(FMaterialGraph& Graph, const FGraphValue& Outlet, UTexture& Turbulence)
+		FGraphValue WallLight(FMaterialGraph& Graph, const FGraphValue& Outlet, UTexture& Screens)
 		{
+			const TConstArrayView<ScreenAtlas::FFace> Faces = ScreenAtlas::Faces();
 			FString Body = FString::Printf(TEXT("const float3 Middle = Outlet.xyz + float3(0.0, %f, 0.0);\nfloat3 Sum = 0.0;\n"), EffectDevices::Co2Jet.PlumeHeightMetres / 2.0);
-			Body += AddScreen(0.0, Backdrop::WallWidth, Backdrop::WallHeight, Backdrop::WallZ, FIntPoint(6, 4));
+			Body += AddScreen(Faces[0], FIntPoint(6, 4));
 
-			for (int32 Out = 0; Out < Backdrop::WingsPerSide; ++Out)
+			for (const ScreenAtlas::FFace& Wing : Faces.Slice(1, VenueLayout::Wings().Num()))
 			{
-				for (const double Side : {-1.0, 1.0})
-				{
-					Body += AddScreen(Side * Backdrop::WingOffset(Out), Backdrop::WingWidth, Backdrop::WingHeight(Out), Backdrop::WingZ(Out), FIntPoint(1, 4));
-				}
+				Body += AddScreen(Wing, FIntPoint(1, 4));
 			}
 
 			Body += TEXT("return Sum * Level * Nits;");
@@ -116,7 +116,7 @@ namespace Perihelion::JetFogMaterial
 				{TEXT("Outlet"), Outlet},
 				{TEXT("Level"), Graph.ShowScalar(ShowParameters::WallLevel)},
 				{TEXT("Nits"), Graph.Constant(ScreenLuminance::LedWall)},
-				{TEXT("Turbulence"), Graph.TextureObject(Turbulence)},
+				{TEXT("Screens"), Graph.TextureObject(Screens)},
 			};
 			const FGraphValue Light = Graph.Custom(TEXT("WallLight"), CMOT_Float3, Body, Inputs, {TEXT("StageWallLight.ush")});
 			UMaterialExpression* const Corners = UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), UMaterialExpressionVertexInterpolator::StaticClass());
@@ -131,7 +131,7 @@ namespace Perihelion::JetFogMaterial
 		return {.Domain = MD_Surface, .Blend = BLEND_AlphaComposite, .ShadingModel = MSM_Unlit};
 	}
 
-	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Turbulence, UTexture& Blank, const SmokeExpressions::FTargets& Smoke)
+	TValueOrError<void, FString> Build(FMaterialGraph& Graph, UMaterialParameterCollection& Plumes, UTexture& Screens, UTexture& Blank, const SmokeExpressions::FTargets& Smoke)
 	{
 		UMaterial& Material = Graph.GetMaterial();
 		// The march stops at the scene's first surface, so what stands before the box's faces must not hide it whole.
@@ -152,7 +152,7 @@ namespace Perihelion::JetFogMaterial
 			{TEXT("Plume"), Graph.Scalar(JetFog::PlumeParameter, 0.0f)},
 			{TEXT("Outlet"), Outlet},
 			{TEXT("Hall"), Vector(Graph, JetFog::HallParameter)},
-			{TEXT("Wall"), WallLight(Graph, Outlet, Turbulence)},
+			{TEXT("Wall"), WallLight(Graph, Outlet, Screens)},
 			{TEXT("ExitSpeed"), Graph.Constant(ExitSpeed)},
 			{TEXT("Drag"), Graph.Constant(EffectDevices::Co2Jet.Drag)},
 			{TEXT("Images"), FGraphValue{.Graph = &Graph, .Expression = Images}},

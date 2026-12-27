@@ -103,6 +103,21 @@ static TArray<Perihelion::FPixelTubeState> AllIn(const Perihelion::FPixelTubeSta
 	return Tubes;
 }
 
+/**
+ * A frame whose every tube is in one state.
+ */
+static Perihelion::FShowFrame AllLit(const Perihelion::FPixelTubeState& State)
+{
+	Perihelion::FShowFrame Frame;
+
+	for (Perihelion::FPixelTubeState& Tube : Frame.PixelTubes)
+	{
+		Tube = State;
+	}
+
+	return Frame;
+}
+
 END_DEFINE_SPEC(FPixelLinesSpec)
 
 void FPixelLinesSpec::Define()
@@ -311,13 +326,7 @@ void FPixelLinesSpec::Define()
 
 	Describe(TEXT("The light"), [this]() {
 		It(TEXT("gives 181,000 lm with every line at full white, 375 lm and 125 cd a metre"), [this]() {
-			FShowFrame Frame;
-
-			for (FPixelTubeState& Tube : Frame.PixelTubes)
-			{
-				Tube.Level = 1.0;
-			}
-
+			const FShowFrame Frame = AllLit({.Level = 1.0});
 			TestEqual(TEXT("Lumens"), static_cast<double>(FluxOf(Frame).GetLuminance()), 180750.0, 100.0);
 
 			double Candelas = 0.0;
@@ -330,17 +339,35 @@ void FPixelLinesSpec::Define()
 			TestEqual(TEXT("Candela straight down"), Candelas, 60250.0, 50.0);
 		});
 
+		It(TEXT("throws the light of the wall's picture where the lines show the screens, whatever the other panels show"), [this]() {
+			FShowFrame Frame = AllLit({.Level = 1.0, .Source = EPixelLineSource::Screens});
+			// A red wall that is a quarter of the panels, beside green battens that are the rest.
+			Frame.Picture.Groups[FPanelsLight::PlaceOf(EPerihelionScreenSurfaces::Wall)] = FLinearColor(0.25f, 0.0f, 0.0f, 0.25f);
+			Frame.Picture.Groups[FPanelsLight::PlaceOf(EPerihelionScreenSurfaces::Battens)] = FLinearColor(0.0f, 0.75f, 0.0f, 0.75f);
+			FLinearColor Candelas = FLinearColor::Black;
+
+			for (const PixelLines::FStretch& Stretch : Stretches())
+			{
+				Candelas += CandelasOf(Stretch, Frame);
+			}
+
+			TestEqual(TEXT("Red lumens"), FluxOf(Frame).R, 180750.0f, 100.0f);
+			TestEqual(TEXT("Green lumens"), FluxOf(Frame).G, 0.0f);
+			TestEqual(TEXT("Red candela"), Candelas.R, 60250.0f, 50.0f);
+			TestEqual(TEXT("Green candela"), Candelas.G, 0.0f);
+		});
+
 		It(TEXT("counts for the limit on flicker by the share of the lines a line is"), [this]() {
-			const TArray<FPixelTubeState> Tubes = AllIn({.Level = 1.0});
+			const FShowFrame Frame = AllLit({.Level = 1.0});
 			double Sum = 0.0;
 
 			for (int32 Line = 0; Line < PixelLineCount; ++Line)
 			{
-				Sum += ShareOf(Tubes, Line, {});
+				Sum += ShareOf(Frame, Line);
 			}
 
 			TestEqual(TEXT("All of them"), Sum, 1.0, 0.001);
-			TestTrue(TEXT("A line with more tubes left out counts for less"), ShareOf(Tubes, 1, {}) < ShareOf(Tubes, 0, {}));
+			TestTrue(TEXT("A line with more tubes left out counts for less"), ShareOf(Frame, 1) < ShareOf(Frame, 0));
 		});
 	});
 }

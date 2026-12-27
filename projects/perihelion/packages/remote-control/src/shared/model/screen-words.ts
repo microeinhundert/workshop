@@ -1,0 +1,130 @@
+import { Schema } from 'effect';
+
+/**
+ * What draws a layer of a picture on the screens.
+ */
+export const ScreenGenerator = Schema.Literals([
+  'lines',
+  'chevrons',
+  'rings',
+  'frames',
+  'polygon',
+  'wires',
+  'gradient',
+  'plasma',
+  'aurora',
+  'sweep',
+  'smoke',
+  'liquid',
+  'filaments',
+  'corona',
+  'cells',
+  'starfield',
+  'embers',
+  'rain',
+  'burst',
+  'tunnel',
+  'floor-grid',
+  'corridor',
+  'columns',
+  'patchwork',
+  'stripes',
+  'truchet',
+  'dots',
+  'vortex',
+  'scanner',
+  'barcode',
+  'static',
+  'flash',
+  'panel-chase',
+  'blinders',
+  'waveform',
+  'beams',
+  'horizon',
+]);
+
+/**
+ * What draws a layer.
+ */
+export type ScreenGenerator = typeof ScreenGenerator.Type;
+
+/**
+ * How a layer's light goes over what lies beneath it: added to it, in its place, the brighter of the two, taken from
+ * it, as a filter before it, added and held below full, or as a window through which it shows.
+ */
+export const ScreenBlend = Schema.Literals(['add', 'normal', 'max', 'subtract', 'multiply', 'screen', 'mask']);
+
+/**
+ * How a layer's light goes over what lies beneath it.
+ */
+export type ScreenBlend = typeof ScreenBlend.Type;
+
+/**
+ * Which way a layer's cycle runs: from its start to its end, back, or there in one cycle and back in the next.
+ */
+export const ScreenDirection = Schema.Literals(['forward', 'backward', 'alternate']);
+
+/**
+ * Which way a layer's cycle runs.
+ */
+export type ScreenDirection = typeof ScreenDirection.Type;
+
+/**
+ * How a layer's cycle runs through: evenly, slow at both ends, fast from its start, or past its end and back.
+ */
+export const ScreenCurve = Schema.Literals(['linear', 'sine', 'snap', 'swing']);
+
+/**
+ * How a layer's cycle runs through.
+ */
+export type ScreenCurve = typeof ScreenCurve.Type;
+
+/**
+ * A group of LED panels.
+ */
+export const ScreenSurfaces = Schema.Literals(['all', 'wall', 'wings', 'booth', 'rails', 'battens']);
+
+/**
+ * A group of LED panels.
+ */
+export type ScreenSurfaces = typeof ScreenSurfaces.Type;
+
+/**
+ * What a picture is laid out in: one frame for all the panels, or one for each.
+ */
+export const ScreenFrame = Schema.Literals(['canvas', 'panel']);
+
+/**
+ * What a picture is laid out in.
+ */
+export type ScreenFrame = typeof ScreenFrame.Type;
+
+/**
+ * How a picture stands in its frame.
+ */
+export const ScreenFit = Schema.Literals(['fill', 'fit', 'stretch', 'repeat', 'mirror']);
+
+/**
+ * How a picture stands in its frame.
+ */
+export type ScreenFit = typeof ScreenFit.Type;
+
+/**
+ * How a picture comes in over the one before it.
+ */
+export const ScreenCrossingKind = Schema.Literals(['cut', 'cross', 'dip', 'wipe', 'iris']);
+
+/**
+ * How a picture comes in over the one before it.
+ */
+export type ScreenCrossingKind = typeof ScreenCrossingKind.Type;
+
+/**
+ * When a crossing begins, on the show's clock: with the command, or on the next beat, bar or phrase.
+ */
+export const ScreenCrossingStart = Schema.Literals(['now', 'beat', 'bar', 'phrase']);
+
+/**
+ * When a crossing begins.
+ */
+export type ScreenCrossingStart = typeof ScreenCrossingStart.Type;

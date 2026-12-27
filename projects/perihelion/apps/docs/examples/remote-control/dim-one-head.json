@@ -6,7 +6,7 @@
       "Fixtures": [
         {
           "Id": { "Id": 27 },
-          "Parameters": { "Dimmer": { "Dimmer": 0.5 } }
+          "Parameters": { "Dimmer": { "Values": [0.5] } }
         }
       ]
     }

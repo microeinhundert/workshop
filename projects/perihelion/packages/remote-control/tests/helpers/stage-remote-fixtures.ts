@@ -2,6 +2,7 @@ import { provideBuilt } from '@microeinhundert/effect-kit';
 import { Array, Effect, Layer, Option, Predicate, Schema } from 'effect';
 
 import { StageRemote } from '#src/shared/api/stage-remote.ts';
+import type { WireFlashForecast } from '#src/shared/api/stage-wire.ts';
 import type { RemoteRequest, RemoteResponse } from '#src/shared/model/remote-control.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
 import { answered, scriptedRemoteControl } from '#tests/helpers/scripted-remote-control.ts';
@@ -86,13 +87,13 @@ export const accepted = () => {
 };
 
 /**
- * Every request answered as a command that programs lights: whether the limit on flicker leaves out a flash of it.
+ * Every request answered as a command that programs lights: with what the stage expects of the limit on flicker.
  */
-export const programmed = (isFlickerLimited: boolean) => {
+export const programmed = (forecast: typeof WireFlashForecast.Encoded) => {
   return () => {
     return answered(200, {
       ReturnValue: {
-        bIsFlickerLimited: isFlickerLimited,
+        FlashForecast: forecast,
       },
     });
   };

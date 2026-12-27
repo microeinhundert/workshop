@@ -3,7 +3,7 @@ title: The screens
 description: Choose what the LED wall and the screens show, put a graphic over it and set how bright they are.
 ---
 
-Every LED surface on the Stage shows one picture: the wall, its wings, the front of the booth and the screens on the trusses. You choose it with the `Screens` group of `SetShow`.
+In the Show every LED surface on the Stage shows one look: the wall, its wings, the front of the booth and the screens on the trusses. You choose it with the `Screens` group of `SetShow`. To draw something of your own, [make your own pictures](/docs/visuals/pictures): they cover the look on the panels you name.
 
 ## Choose a look and a graphic
 
@@ -28,7 +28,23 @@ npm run unreal:remote -- set-show --look rings --motif ripple --motif-level 0.8 
 - `Motif` is the graphic over it, and `MotifLevel` how strongly it shows.
 - `BackdropLevel` is what is left of the look under the graphic.
 
-The screens take their colours from the palette, so [change the palette](/docs/lights/show#play-another-act-in-another-colour) to change theirs. [The reference](/docs/reference/set-show#values-of-look) says what each look and graphic draws.
+[The reference](/docs/reference/set-show#values-of-look) says what each look and graphic draws.
+
+## Give the wall its own colours
+
+The screens take their colours from the palette, so [change the palette](/docs/lights/show#play-another-act-in-another-colour) and theirs change too. To colour the LED wall apart from the lights, program `Primary` for its highlights and `Secondary` for its depths in the `Screens` group:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --screen-primary 0,0.6,1 --screen-secondary Accent
+```
+
+Each takes channels or a [colour preset](/docs/lights/presets). `Key` and `Accent` are the palette's two colours, so this swaps them on the wall alone:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-show --screen-primary Accent --screen-secondary Key
+```
+
+The ribbons and the LED strips stay on the palette.
 
 ## Set the brightness
 
@@ -42,10 +58,10 @@ npm run unreal:remote -- set-show --wall-level 0
 
 ## Give the screens back
 
-The screens belong to the `Show` channel. Releasing it also releases the clock, the palette, the Cue and the effects you programmed.
+The look, its colours and the brightness belong to the `Show` channel. Releasing it also releases the clock, the palette, the Cue and the effects you programmed. Pictures of your own have a channel to themselves, `Screens`.
 
 ## Related
 
+- [Make your own pictures](/docs/visuals/pictures)
 - [SetShow in the API reference](/docs/reference/set-show#screens)
 - [Program the whole Stage](/docs/lights/show)
-- [Screen content](/docs/visuals/screen-content), pictures of your own, is not built yet

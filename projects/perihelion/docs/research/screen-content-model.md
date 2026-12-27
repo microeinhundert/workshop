@@ -13,9 +13,9 @@ Research for the LED screens of Perihelion's stage (#2565, for #2564, #2566 to #
 - **#2569**: a typed graph sent as data, checked and flattened on the CPU, drawn by one fixed compute shader that interprets coarse operators. The library is written in the same language, but should be _compiled_ from it when the stage is generated, since an interpreter costs several times more.
 - **#2571 (SVG)**: the stage parses the text, flattens the paths and draws them from a grid of segments in the drawing's own space: exact at every scale, moving for free, and each element keeps its colour, stroke and id. It does not compile into the program's operators; it is one operator the program can call.
 
-## 0. The screens today, and what they fix
+## 0. The screens before the canvas, and what they fix
 
-Read in `projects/perihelion/apps/stage`: `Shaders/StageLed.ush`, `Source/PerihelionEditor/Private/Surfaces/ScreenMaterials.cpp`, `Source/Perihelion/Private/Venue/VenueLayout.cpp`, `Private/Tests/VenueLayoutSpec.cpp`, `Public/VenueLayout.h`, `Private/Stage/Views.cpp`, `docs/design-sheet.md`.
+What stood when this was researched: the content was a function in the LED material, `StageLedContent`, which the canvas has since replaced (`Shaders/StageScreenLayer.ush`, `Shaders/StageScreenAtlas.ush`). Read in `projects/perihelion/apps/stage`: `Shaders/StageLed.ush`, `Source/PerihelionEditor/Private/Surfaces/ScreenMaterials.cpp`, `Source/Perihelion/Private/Venue/VenueLayout.cpp`, `Private/Tests/VenueLayoutSpec.cpp`, `Public/VenueLayout.h`, `Private/Stage/Views.cpp`, `docs/design-sheet.md`.
 
 | Surface                                                                                        | Size              | LEDs at 22 per 0.5 m tile (22.7 mm pitch) |
 | ---------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------- |

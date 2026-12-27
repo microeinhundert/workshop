@@ -31,6 +31,12 @@ namespace Perihelion::FixtureOptics
 		constexpr double HalfMaximumWidths = 2.3548;
 
 		/**
+		 * How far apart the field radii of frosted images are, each this many times the next smaller: a tile gives up
+		 * less than a tenth of its texels to the margin.
+		 */
+		constexpr double FrostedFieldStep = 1.09;
+
+		/**
 		 * The normals of the four framing blades before the module turns: top, right, bottom and left, clockwise as the
 		 * head looks down its beam.
 		 */
@@ -301,7 +307,10 @@ namespace Perihelion::FixtureOptics
 		// How far the image reaches: the iris's disc, moved out by the prism, spread by the frosts.
 		const double PrismReach = PrismReachOf(Image.Prism);
 		const double FrostReach = Image.FrostShare > 0.0 ? 2.5 * Image.FrostBlur : 0.0;
-		Image.FieldRadius = Image.IrisRadius + PrismReach + FrostReach + 0.02;
+		const double Reach = Image.IrisRadius + PrismReach + FrostReach + 0.02;
+		// A frost's spread in gate radii goes with the zoom, so its field widens by steps: the margin past the light is
+		// dark, and heads zoomed a little apart then throw one image.
+		Image.FieldRadius = Image.FrostShare > 0.0 ? FMath::Pow(FrostedFieldStep, FMath::CeilToDouble(FMath::LogX(FrostedFieldStep, Reach))) : Reach;
 
 		const bool bIsAnimated = Image.AnimationCentre < AnimationCentreOut - 1e-3;
 		Image.bIsShaped = Image.ColorShare > 0.0 || Image.RotatingGobo > 0 || Image.StaticGobo > 0 || Image.StaticGoboShare > 0.0 || bIsAnimated || Image.PrismShare > 0.0 || bIsFramed;
@@ -452,5 +461,10 @@ namespace Perihelion::FixtureOptics
 		constexpr float LikeShare = 1.0f / 16.0f;
 
 		return IsLikeSpread(Defocus, Other.Defocus) && IsLikeSpread(FrostSpread, Other.FrostSpread) && FMath::Abs(FrostShare - Other.FrostShare) <= LikeShare;
+	}
+
+	float FPoolBlur::Apart(const FPoolBlur& Other) const
+	{
+		return FMath::Abs(Defocus - Other.Defocus) + FMath::Abs(FrostShare * FrostSpread - Other.FrostShare * Other.FrostSpread);
 	}
 }

@@ -3,7 +3,9 @@
 #include "Engine/Texture2D.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionFloor.h"
 #include "Materials/MaterialExpressionLocalPosition.h"
+#include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureSampleParameter2D.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
@@ -14,7 +16,9 @@
 #include "Kernel/DynamicMeshAssetWriter.h"
 #include "Kernel/MaterialAssetWriter.h"
 #include "Kernel/MeshAssetWriter.h"
+#include "Kernel/SurfaceLayout.h"
 #include "Props/PropsMeshes.h"
+#include "ScreenAtlas.h"
 #include "StageAssets.h"
 #include "Surfaces/SurfaceTextures.h"
 #include "Venue/VenueMeshes.h"
@@ -118,15 +122,13 @@ struct FExpectedTexture
 };
 
 /**
- * Every texture the surfaces sample: reliefs as normal maps, one mask as a single linear channel, shared masks in BC7,
- * the screens' turbulence uncompressed so its fields do not band.
+ * Every texture the surfaces sample: reliefs as normal maps, one mask as a single linear channel, shared masks in BC7.
  */
 static TArray<FExpectedTexture> ExpectedTextures()
 {
 	using namespace Perihelion::SurfaceTextures;
 
 	return {
-		{Turbulence, {512, 512}, TC_VectorDisplacementmap},
 		{Grain, {512, 512}, TC_BC7},
 		{Smudge, {512, 512}, TC_BC7},
 		{BrushedRelief, {512, 512}, TC_Normalmap},
@@ -507,7 +509,7 @@ void FSurfaceMaterialsSpec::Define()
 		}
 	});
 
-	It(TEXT("lays the wall's diodes 22 to a 0.5 m tile on the face's metres, and samples the picture where each diode sits in the plan, so the canvas runs on across every panel"), [this]() {
+	It(TEXT("lays the wall's diodes 22 to a 0.5 m tile on the face's metres, and samples the panel's own picture where each diode sits, at the mip the pixel holds"), [this]() {
 		const UMaterialInterface* const Led = Load(Perihelion::StageAssets::LedMaterial);
 		const UMaterial* const Material = Led ? Led->GetMaterial() : nullptr;
 
@@ -521,21 +523,20 @@ void FSurfaceMaterialsSpec::Define()
 		TestNearlyEqual(TEXT("The diode pitch, metres: 22 diodes a 0.5 m tile, so every tile edge falls between two diodes"), static_cast<double>(Pitch), 0.5 / 22.0, 1.0e-5);
 
 		const UMaterialExpressionCustom* const Diodes = FindCustom(*Material, TEXT("Diodes"));
-		const UMaterialExpressionCustom* const Content = FindCustom(*Material, TEXT("LedContent"));
+		const UMaterialExpressionTextureSampleParameter2D* const Content = FindSample(*Material, TEXT("Screens"));
 
 		if (!TestNotNull(TEXT("The diodes"), Diodes) || !TestNotNull(TEXT("The content"), Content))
 		{
 			return;
 		}
 
+		TestEqual(TEXT("What the content is read from"), GetNameSafe(Content->Texture), FString(Perihelion::ScreenAtlas::Texture));
+
 		const FCustomInput* const Cell = Diodes->Inputs.FindByPredicate([](const FCustomInput& Input) {
 			return Input.InputName == TEXT("Cell");
 		});
-		const FCustomInput* const Point = Content->Inputs.FindByPredicate([](const FCustomInput& Input) {
-			return Input.InputName == TEXT("Point");
-		});
 
-		if (!TestNotNull(TEXT("The diodes' cell"), Cell) || !TestNotNull(TEXT("The content's point"), Point))
+		if (!TestNotNull(TEXT("The diodes' cell"), Cell))
 		{
 			return;
 		}
@@ -547,11 +548,44 @@ void FSurfaceMaterialsSpec::Define()
 		TestFalse(TEXT("The diodes are not laid on the mesh's origin"), AnyOf<UMaterialExpressionLocalPosition>(CellInputs));
 		TestFalse(TEXT("The diodes are not laid on the world"), AnyOf<UMaterialExpressionWorldPosition>(CellInputs));
 
-		// A panel's place on the canvas is where its cell is in the world, never its own coordinates, which would
-		// repeat or mirror the picture on every panel: the pixel's world position, moved to the diode under it (by less
-		// than a pitch, which is all the face's own coordinates add).
-		const TSet<UMaterialExpression*> PointInputs = Upstream(Point->Input);
-		TestTrue(TEXT("The picture is sampled where the cell is in the world"), AnyOf<UMaterialExpressionWorldPosition>(PointInputs));
+		/**
+		 * Whether any of the expressions is a layer of the mesh's texture coordinates.
+		 */
+		const auto ReadsCoordinates = [](const TSet<UMaterialExpression*>& Expressions, const int32 Layer) {
+			return Algo::AnyOf(Expressions, [Layer](const UMaterialExpression* const Expression) {
+				const UMaterialExpressionTextureCoordinate* const Coordinate = Cast<UMaterialExpressionTextureCoordinate>(Expression);
+
+				return Coordinate && Coordinate->CoordinateIndex == Layer;
+			});
+		};
+
+		/**
+		 * Whether any of them is a float of the piece's own data.
+		 */
+		const auto ReadsData = [](const TSet<UMaterialExpression*>& Expressions, const int32 Index) {
+			return Algo::AnyOf(Expressions, [Index](const UMaterialExpression* const Expression) {
+				const UMaterialExpressionScalarParameter* const Parameter = Cast<UMaterialExpressionScalarParameter>(Expression);
+
+				return Parameter && Parameter->bUseCustomPrimitiveData && Parameter->PrimitiveDataIndex == Index;
+			});
+		};
+
+		// A panel's picture is its own rectangle of the texture, by the coordinates its mesh holds for it and the
+		// offset of its carrier.
+		const TSet<UMaterialExpression*> Place = Upstream(Content->Coordinates);
+		TestTrue(TEXT("The picture is read in the panel's own rectangle"), ReadsCoordinates(Place, Perihelion::SurfaceLayout::AtlasLayer));
+		TestTrue(TEXT("moved by its carrier's offset"), ReadsData(Place, Perihelion::ScreenAtlas::CarrierOffsetData) && ReadsData(Place, Perihelion::ScreenAtlas::CarrierOffsetData + 1));
+		TestTrue(TEXT("to the middle of the diode"), AnyOf<UMaterialExpressionFloor>(Place));
+
+		// The diode's middle steps from one to the next, and a mip picked by it would jump to the finest at each step.
+		TestEqual(TEXT("How the mip is picked"), Content->MipValueMode.GetValue(), TMVM_Derivative);
+
+		for (const FExpressionInput* const Derivative : {&Content->CoordinatesDX, &Content->CoordinatesDY})
+		{
+			const TSet<UMaterialExpression*> Change = Upstream(*Derivative);
+			TestTrue(TEXT("The mip follows the panel's coordinates"), ReadsCoordinates(Change, Perihelion::SurfaceLayout::AtlasLayer));
+			TestFalse(TEXT("and not the diode's middle"), AnyOf<UMaterialExpressionFloor>(Change));
+		}
 	});
 }
 

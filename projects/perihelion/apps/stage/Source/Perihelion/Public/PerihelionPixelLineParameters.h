@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include "PerihelionColor.h"
 #include "PerihelionPixelLineSource.h"
 
 #include "PerihelionPixelLineParameters.generated.h"
@@ -23,16 +24,16 @@ struct PERIHELION_API FPerihelionPixelLineParameters
 	TOptional<double> Level;
 
 	/**
-	 * Its colour, linear, each channel 0 to 1 of what the pixels give.
+	 * Its colour, each channel 0 to 1 of what the pixels give.
 	 */
 	UPROPERTY()
-	TOptional<FLinearColor> Color;
+	TOptional<FPerihelionColor> Color;
 
 	/**
-	 * The colour of a wave's troughs and of what lies between two runners, linear, each channel 0 to 1.
+	 * The colour of a wave's troughs and of what lies between two runners.
 	 */
 	UPROPERTY()
-	TOptional<FLinearColor> SecondColor;
+	TOptional<FPerihelionColor> SecondColor;
 
 	/**
 	 * What it draws. A command that sets the source starts its movement at the moment it arrives, also where the source

@@ -1,6 +1,7 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
-import { Array, Effect, Function, Option, Predicate, Schema, SchemaIssue } from 'effect';
-import { CliError, Flag, Primitive } from 'effect/cli';
+import { NO_SUCH_FIELD } from '@microeinhundert/perihelion-remote-control/stage-terms';
+import { Array, Effect, Function, Match, Option, pipe, Predicate, Schema, type SchemaAST, SchemaIssue } from 'effect';
+import { CliError, type Command, Flag, Primitive } from 'effect/cli';
 import type { StandardSchemaV1 } from 'effect/StandardSchema';
 
 /**
@@ -12,12 +13,23 @@ const KIND_EXPECTED = LookupTable.make({
 });
 
 /**
- * The refusals of an issue, each as its sentence and the part of the value it is about, in Effect's own words: the
- * `message` a check states, else `Expected <what>` by the `expected` annotation it states (`Expected 0 to 1`,
- * `Expected a name of letters, digits, _, . and - alone`), which every check a flag decodes with states, a text form
- * its own (`refusedAsForm`). It reports at least one refusal, each at a path of the value's keys.
+ * What a person is asked for by an issue without parts: a field left out and one the value does not take as the help
+ * speaks of them, any other in Effect's own words.
  */
-const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1();
+const leafSentence: SchemaIssue.LeafHook = (issue) => {
+  return Match.value(issue).pipe(Match.tag('MissingKey', Function.constant('Expected a value')), Match.tag('UnexpectedKey', Function.constant(NO_SUCH_FIELD)), Match.orElse(SchemaIssue.defaultLeafHook));
+};
+
+/**
+ * The refusals of an issue, each as its sentence and the part of the value it is about, in Effect's own words but for a
+ * leaf's ({@link leafSentence}): the `message` a check states, else `Expected <what>` by the `expected` annotation it
+ * states (`Expected 0 to 1`, `Expected a name of letters, digits, _, . and - alone`), which every check a flag decodes
+ * with states, a text form its own (`refusedAsForm`). It reports at least one refusal, each at a path of the value's
+ * keys.
+ */
+const formatRefusals = SchemaIssue.makeFormatterStandardSchemaV1({
+  leafHook: leafSentence,
+});
 
 /**
  * One refusal as a person reads it: its sentence, with the part of the value it is about named in words after it
@@ -36,14 +48,33 @@ const sentenceOf = ({ message, path = [] }: StandardSchemaV1.Issue) => {
 };
 
 /**
- * The sentences of the refusals of an issue, which the refusal's `InvalidValue` carries as `expected`: one, as a
- * flag's decoding stops at the first. The command line prints it after the flag and its text unchanged where it starts
- * with `Expected `, and with `Expected: ` before it otherwise: Effect's `Expected <what>` of a check that states
- * `expected` reads so, as every check of the flags does, while a check that states only a `message` is printed after
- * `Expected: `. The printed-line tests of `schema-flag.test.ts` and `schema-flag.sentence.test.ts` pin each kind.
+ * The refusals a person reads of an issue. Decoding stops at the first, so there are several only where a value fits
+ * no member of a union, such as a colour: a member that has none of the value's fields then refuses a field another
+ * member takes, which says nothing while any other refusal does.
  */
-const refusalOf = (issue: SchemaIssue.Issue) => {
-  return Array.join(Array.map(formatRefusals(issue).issues, sentenceOf), '; ');
+const tellingRefusals = (issue: SchemaIssue.Issue) => {
+  const refusals = formatRefusals(issue).issues;
+
+  const telling = Array.filter(refusals, ({ message }) => {
+    return message !== NO_SUCH_FIELD;
+  });
+
+  if (Array.isReadonlyArrayEmpty(telling)) {
+    return refusals;
+  }
+
+  return telling;
+};
+
+/**
+ * The sentences of the refusals of an issue, each once also where several members of a union refuse the same, which the
+ * refusal's `InvalidValue` carries as `expected`. The command line prints it after the flag and its text unchanged
+ * where it starts with `Expected `, and with `Expected: ` before it otherwise: a check that states `expected` reads the
+ * first way, one that states only a `message`, such as a channel with nothing in it, the second. The printed-line tests
+ * of `schema-flag.test.ts` and `schema-flag.sentence.test.ts` pin each kind.
+ */
+export const refusalOf = (issue: SchemaIssue.Issue) => {
+  return pipe(tellingRefusals(issue), Array.map(sentenceOf), Array.dedupe, Array.join('; '));
 };
 
 /**
@@ -72,31 +103,46 @@ const refused = (name: string, raw: string, expected: string) => {
 };
 
 /**
- * The flag of the given name whose text the primitive reads (`Primitive.Finite`, `'dimmer'`), decoded with the schema.
- * A value it refuses fails as every refused flag does, with `InvalidValue` naming the flag and the text as typed, and
- * reads to a person as one sentence for every kind of check: `Invalid value for flag --dimmer: "2.0". Expected 0 to
- * 1`, `… Expected a number`, `… Expected 0 to 1 for red`.
+ * Reads a text with the primitive and decodes it with the schema, by the parser's options where it needs any, failing
+ * with the sentence a person reads.
  */
-export const schemaFlag = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>, name: string, schema: Schema.Codec<Value, Parsed>) => {
+export const textReader = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>, schema: Schema.Codec<Value, Parsed>, options?: SchemaAST.ParseOptions) => {
   const typeName = Primitive.getTypeName(primitive);
-  const decode = Schema.decodeEffect(schema);
+  const decode = Schema.decodeEffect(schema, options);
 
+  return Effect.fnUntraced(function* (text: string) {
+    const parsed = yield* primitive.parse(text).pipe(
+      Effect.mapError((problem) => {
+        return kindRefusal(typeName, problem);
+      }),
+    );
+
+    return yield* decode(parsed).pipe(
+      Effect.mapError((error) => {
+        return refusalOf(error.issue);
+      }),
+    );
+  });
+};
+
+/**
+ * The flag of the given name whose text a reader reads. A text it refuses fails as every refused flag does, with
+ * `InvalidValue` naming the flag and the text as typed, and reads to a person as one sentence for every kind of check:
+ * `Invalid value for flag --dimmer: "2.0". Expected 0 to 1`, `… Expected a number`, `… Expected 0 to 1 for red`.
+ */
+export const readFlag = <Value>(name: string, read: (text: string) => Effect.Effect<Value, string, Command.Environment>) => {
   return Flag.String(name).pipe(
-    Flag.withMetavar(typeName),
     Flag.mapEffect((raw) => {
-      return Effect.gen(function* () {
-        const parsed = yield* primitive.parse(raw).pipe(
-          Effect.mapError((problem) => {
-            return refused(name, raw, kindRefusal(typeName, problem));
-          }),
-        );
-
-        return yield* decode(parsed).pipe(
-          Effect.mapError((error) => {
-            return refused(name, raw, refusalOf(error.issue));
-          }),
-        );
+      return Effect.mapError(read(raw), (expected) => {
+        return refused(name, raw, expected);
       });
     }),
   );
+};
+
+/**
+ * The flag of the given name whose text the primitive reads (`Primitive.Finite`, `'dimmer'`), decoded with the schema.
+ */
+export const schemaFlag = <Value, Parsed>(primitive: Primitive.Primitive<Parsed>, name: string, schema: Schema.Codec<Value, Parsed>) => {
+  return readFlag(name, textReader(primitive, schema)).pipe(Flag.withMetavar(Primitive.getTypeName(primitive)));
 };

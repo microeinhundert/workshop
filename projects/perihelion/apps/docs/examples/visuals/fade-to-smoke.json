@@ -1,0 +1,15 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [{ "Name": "Clouds", "Generator": "Smoke" }],
+          "Crossing": { "Kind": "Cross", "Beats": 8, "Start": "Bar" }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

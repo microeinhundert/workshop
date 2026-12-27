@@ -10,7 +10,11 @@
         "$TURBO_ROOT$/projects/perihelion/GLOSSARY.md",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Config/DefaultRemoteControl.ini",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Screens/ScreenPanels.h",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/RemoteControlGuard.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/ScreenDefaults.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/ScreenEffectFields.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/ScreenLimits.h",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"
       ]
     },
@@ -20,7 +24,11 @@
         "$TURBO_ROOT$/projects/perihelion/GLOSSARY.md",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Config/DefaultRemoteControl.ini",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/CommandRanges.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Screens/ScreenPanels.h",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/RemoteControlGuard.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/ScreenDefaults.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/ScreenEffectFields.cpp",
+        "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Private/Stage/ScreenLimits.h",
         "$TURBO_ROOT$/projects/perihelion/apps/stage/Source/Perihelion/Public/*.h"
       ]
     }

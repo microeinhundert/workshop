@@ -70,24 +70,10 @@ namespace Perihelion::ShowParameters
 					return State.Clock.Beat;
 				case EShowScalar::Pulse:
 					return State.Clock.Pulse;
-				case EShowScalar::PhraseBeat:
-					return State.Clock.PhraseBeat;
 				case EShowScalar::Act:
 					return static_cast<double>(State.Clock.Act);
-				case EShowScalar::CueLevel:
-					return State.Cue.Level;
-				case EShowScalar::ScreenLook:
-					return static_cast<double>(State.Screens.Look);
-				case EShowScalar::NextScreenLook:
-					return static_cast<double>(State.Screens.NextLook);
 				case EShowScalar::ActCross:
 					return State.Screens.ActCross;
-				case EShowScalar::ScreenMotif:
-					return static_cast<double>(State.Screens.Motif);
-				case EShowScalar::MotifLevel:
-					return State.Screens.MotifLevel;
-				case EShowScalar::BackdropLevel:
-					return State.Screens.BackdropLevel;
 				case EShowScalar::FlameLevel:
 					return State.Effects.FlameLevel;
 				case EShowScalar::FlameAge:
@@ -103,39 +89,17 @@ namespace Perihelion::ShowParameters
 			return 0.0;
 		}
 
-		/** The shader name of each look and motif. */
-		TArray<TPair<FString, int32>> BuildShaderDefines()
+		/**
+		 * How many vector fields there are.
+		 */
+		constexpr int32 VectorCount = UE_ARRAY_COUNT(Vectors);
+
+		/**
+		 * A show state's colours in the order of `Vectors`.
+		 */
+		TStaticArray<FLinearColor, VectorCount> VectorsOf(const FShowState& State)
 		{
-			const TPair<const TCHAR*, EScreenLook> Looks[] = {
-				{TEXT("LOOK_CORONA"), EScreenLook::Corona},
-				{TEXT("LOOK_HORIZON"), EScreenLook::Horizon},
-				{TEXT("LOOK_RINGS"), EScreenLook::Rings},
-				{TEXT("LOOK_CHEVRON"), EScreenLook::Chevron},
-				{TEXT("LOOK_AMBER_STRIPES"), EScreenLook::AmberStripes},
-				{TEXT("LOOK_MAGENTA_STRIPES"), EScreenLook::MagentaStripes},
-			};
-			const TPair<const TCHAR*, EScreenMotif> Motifs[] = {
-				{TEXT("MOTIF_WIPE"), EScreenMotif::Wipe},
-				{TEXT("MOTIF_DIAMOND"), EScreenMotif::Diamond},
-				{TEXT("MOTIF_RIPPLE"), EScreenMotif::Ripple},
-				{TEXT("MOTIF_WAVE"), EScreenMotif::Wave},
-				{TEXT("MOTIF_DIAGONALS"), EScreenMotif::Diagonals},
-				{TEXT("MOTIF_BOX"), EScreenMotif::Box},
-			};
-
-			TArray<TPair<FString, int32>> Defines;
-
-			for (const TPair<const TCHAR*, EScreenLook>& Look : Looks)
-			{
-				Defines.Emplace(FString::Printf(TEXT("PERIHELION_%s"), Look.Key), static_cast<int32>(Look.Value));
-			}
-
-			for (const TPair<const TCHAR*, EScreenMotif>& Motif : Motifs)
-			{
-				Defines.Emplace(FString::Printf(TEXT("PERIHELION_%s"), Motif.Key), static_cast<int32>(Motif.Value));
-			}
-
-			return Defines;
+			return {State.Palette.Primary, State.Palette.Secondary, State.Screens.Primary};
 		}
 	}
 
@@ -155,18 +119,16 @@ namespace Perihelion::ShowParameters
 	void Push(UMaterialParameterCollectionInstance& Collection, const FShowState& State)
 	{
 		static const TStaticArray<FName, StateScalarCount> ScalarNames = NamesOf<StateScalarCount>(Scalars);
-		static const TStaticArray<FName, UE_ARRAY_COUNT(Vectors)> VectorNames = NamesOf<UE_ARRAY_COUNT(Vectors)>(Vectors);
+		static const TStaticArray<FName, VectorCount> VectorNames = NamesOf<VectorCount>(Vectors);
 
 		for (int32 Field = 0; Field < StateScalarCount; ++Field)
 		{
 			Collection.SetScalarParameterValue(ScalarNames[Field], static_cast<float>(ValueOf(Scalars[Field].Field, State)));
 		}
 
-		// In the order of `Vectors`.
-		const FLinearColor Colors[] = {State.Palette.Primary, State.Palette.Secondary};
-		static_assert(UE_ARRAY_COUNT(Colors) == UE_ARRAY_COUNT(Vectors), "Every vector field is written.");
+		const TStaticArray<FLinearColor, VectorCount> Colors = VectorsOf(State);
 
-		for (int32 Field = 0; Field < UE_ARRAY_COUNT(Colors); ++Field)
+		for (int32 Field = 0; Field < VectorCount; ++Field)
 		{
 			Collection.SetVectorParameterValue(VectorNames[Field], Colors[Field]);
 		}
@@ -200,18 +162,6 @@ namespace Perihelion::ShowParameters
 		Collection.SetScalarParameterValue(Name, bHasSmoke ? 1.0f : 0.0f);
 	}
 
-	TArray<float> ScalarsOf(const FShowState& State)
-	{
-		TArray<float> Values;
-
-		for (const FScalarField& Field : Scalars)
-		{
-			Values.Add(static_cast<float>(ValueOf(Field.Field, State)));
-		}
-
-		return Values;
-	}
-
 	void RecaptureLight(UPrimitiveComponent& Screen)
 	{
 		// A part the stage rebuilt leaves its old components unregistered, without a scene to tell.
@@ -219,12 +169,5 @@ namespace Perihelion::ShowParameters
 		{
 			Screen.InvalidateLumenSurfaceCache();
 		}
-	}
-
-	TConstArrayView<TPair<FString, int32>> ShaderDefines()
-	{
-		static const TArray<TPair<FString, int32>> Defines = BuildShaderDefines();
-
-		return Defines;
 	}
 }

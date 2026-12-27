@@ -1,12 +1,128 @@
 ---
-title: Selection rules
-description: Every second head, blocks and mirrored halves of a group in one entry. Not built yet.
+title: Spread values over a group
+description: Lay a gradient over a group, let heads take turns and mirror the two halves of the Stage, in one entry.
 ---
 
-<NotBuilt issue="2553">An entry takes one head or a whole group.</NotBuilt>
+A channel takes more than one value. Give it two, and the Stage spreads them over the heads the entry names: the first head takes the first value, the last head the last, and those between blend from one to the other. A `Selection` says which of the heads take part and in which places. Both work in `SetFixtures` and in `SetLasers`.
 
-You will pick every second head of a group, blocks of them or halves mirrored from the centre without naming a head, and lay a gradient of values across what you picked.
+## Lay a gradient
 
-## Until then
+This colours the seven Rails from red on the audience's left to blue on its right:
 
-Write one entry per head. They all change in the same frame, so a request with 25 entries lights a pattern at once: see [Program several groups at once](/docs/lights/heads#program-several-groups-at-once).
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/lay-a-gradient.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="lay-a-gradient.ts"'>../../../../examples/client/lay-a-gradient.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group rails --dimmer 1 --color 1,0,0/0,0.2,1 --order lines
+```
+
+</Tab>
+</Tabs>
+
+`Order` says what the Stage counts:
+
+| `Order` | Counts                       | On the Rails                                         |
+| ------- | ---------------------------- | ---------------------------------------------------- |
+| `Heads` | Each head by itself          | The gradient runs through all 49 heads, Rail by Rail |
+| `Lines` | The lines the heads stand in | Each Rail has one colour                             |
+| `Cells` | The places within a line     | Each Rail runs through the whole gradient by itself  |
+
+A line is a Rail, a Flown batten, one side ladder or one Gap column. The other groups are one line each. The Stage counts lines from the audience's left, and the heads of a line from its left or from the floor up.
+
+A spread has up to 32 values. Three make a gradient with a middle.
+
+## Let the heads take turns
+
+`Groups` starts the places again after so many. With 2, the first head takes the first value, the second the second, the third the first again:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/alternate-two-colours.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="alternate-two-colours.ts"'>../../../../examples/client/alternate-two-colours.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group rear-truss --dimmer 1 --color 1,0,0/0,0.2,1 --groups 2
+```
+
+</Tab>
+</Tabs>
+
+To give each value a stretch of its own, set `bIsStepped` on the channel: two values then cut the truss into a red and a blue half.
+
+## Mirror the two halves
+
+`Wings` cuts the places into parts, and every second part runs backwards. With 2, the first value is at both ends and the last in the middle. `bIsPanMirrored` also turns the pan of the second half the other way, so both halves aim out:
+
+<Tabs groupId="call" items={['JSON', 'Client', 'Shell']} persist>
+<Tab value="JSON">
+
+<include meta='title="PUT /remote/object/call"'>../../../../examples/lights/open-two-wings.json</include>
+
+</Tab>
+<Tab value="Client">
+
+<include meta='title="open-two-wings.ts"'>../../../../examples/client/open-two-wings.ts</include>
+
+</Tab>
+<Tab value="Shell">
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group flown-front --dimmer 1 --pan=-60/0 --tilt 40 --wings 2 --mirror-pan
+```
+
+</Tab>
+</Tabs>
+
+## Pick some of them
+
+`Every` picks every so many heads and `Offset` says where to begin. The others keep what they have:
+
+```sh title="In projects/perihelion/apps/stage"
+npm run unreal:remote -- set-fixtures --group apron --every 2 --offset 1 --dimmer 0
+```
+
+## How the rules work together
+
+The Stage applies the rules in one order, each to what the one before it left: `Offset` and `Every`, then `Blocks`, `Wings` and `Groups`. The places ten heads in a row get:
+
+| Rules                                           | Places                | Values are spread over |
+| ----------------------------------------------- | --------------------- | ---------------------- |
+| None                                            | `0 1 2 3 4 5 6 7 8 9` | 10 places              |
+| `Every` 2                                       | `0 - 1 - 2 - 3 - 4 -` | 5 places               |
+| `Every` 2, `Offset` 1                           | `- 0 - 1 - 2 - 3 - 4` | 5 places               |
+| `Blocks` 3                                      | `0 0 0 1 1 1 2 2 2 3` | 4 places               |
+| `Wings` 2                                       | `0 1 2 3 4 4 3 2 1 0` | 5 places               |
+| `Groups` 2                                      | `0 1 0 1 0 1 0 1 0 1` | 2 places               |
+| `Blocks` 2, `Wings` 2                           | `0 0 1 1 2 2 1 1 0 0` | 3 places               |
+| `Every` 2, `Blocks` 2, `Wings` 2 and `Groups` 2 | `0 - 0 - 1 - 1 - 0 -` | 2 places               |
+
+Heads with the same place get the same value. In an odd row under two wings the head in the middle has the last place to itself.
+
+## What goes wrong
+
+- **The request answers 403 and names `Selection.Offset`.** The entry names fewer heads than the offset passes over, so none is left.
+- **Every head has the first value.** They all have one place. An entry with an `Id` or an `Index` names one head: name the group.
+- **A colour between two others looks grey.** The Stage blends red, green and blue each by itself. Put a third colour between the two.
+
+## Related
+
+- [Chases and waves](/docs/lights/phasers), which run along the same places
+- [SetFixtures in the API reference](/docs/reference/set-fixtures#channels), with all a channel takes

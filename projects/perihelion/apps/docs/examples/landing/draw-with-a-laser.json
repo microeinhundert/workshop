@@ -8,11 +8,11 @@
             "Index": 1,
             "Parameters": {
               "Pattern": { "Pattern": "Line" },
-              "Beams": { "Beams": 5 },
-              "Width": { "Width": 30 },
-              "Tilt": { "Tilt": -8 },
-              "Color": { "Color": { "R": 0, "G": 1, "B": 0, "A": 1 } },
-              "Level": { "Level": 1 }
+              "Beams": { "Values": [5] },
+              "Width": { "Values": [30] },
+              "Tilt": { "Values": [-8] },
+              "Color": { "Values": [{ "R": 0, "G": 1, "B": 0 }] },
+              "Level": { "Values": [1] }
             }
           }
         ]

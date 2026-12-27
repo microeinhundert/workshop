@@ -4,6 +4,7 @@
 
 #include "PerihelionLaserBank.h"
 #include "PerihelionLaserParameters.h"
+#include "PerihelionSelection.h"
 
 #include "PerihelionLaser.generated.h"
 
@@ -38,6 +39,12 @@ struct PERIHELION_API FPerihelionLaser
 	 */
 	UPROPERTY()
 	TOptional<int32> Gap;
+
+	/**
+	 * Which of the projectors named it programs, and the place each has in a spread or a phaser.
+	 */
+	UPROPERTY()
+	FPerihelionSelection Selection;
 
 	/**
 	 * What to program on the projectors named.

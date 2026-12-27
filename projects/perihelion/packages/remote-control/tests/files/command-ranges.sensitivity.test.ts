@@ -13,16 +13,29 @@ const COLOURS = [
   'SetShow.Command.Palette.Primary',
   'SetShow.Command.Palette.Secondary',
   'SetShow.Command.Cue.Cue.Gel',
-  'SetFixtures.Command.Fixtures[].Parameters.Color',
-  'SetLasers.Command.Lasers[].Parameters.Color',
+  'SetShow.Command.Screens.Primary',
+  'SetShow.Command.Screens.Secondary',
+  'SetFixtures.Command.Fixtures[].Parameters.Color.Values[]',
+  'SetFixtures.Command.Fixtures[].Parameters.Color.Phaser.Steps[].Value',
+  'SetLasers.Command.Lasers[].Parameters.Color.Values[]',
+  'SetLasers.Command.Lasers[].Parameters.Color.Phaser.Steps[].Value',
   'SetStrobes.Command.Strobes[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.Color',
   'SetPixelLines.Command.Lines[].Parameters.SecondColor',
+  'SetScreens.Command.Uses[].Layers[].Palette[]',
+  'SetScreens.Command.Uses[].Overrides[].Palette[]',
+  'SetScreenPresets.Command.Presets[].Layers[].Palette[]',
+  'SetColorPresets.Command.Presets[].Color',
 ];
 
 /**
+ * Where a command holds the parameters of a layer of the screens, by their paths.
+ */
+const LAYER_PLACES = ['SetScreens.Command.Uses[].Layers[]', 'SetScreens.Command.Uses[].Overrides[]', 'SetScreenPresets.Command.Presets[].Layers[]'];
+
+/**
  * Changes of the guard's ranges as a change of the stage would make them: a constant, the moving head's personality, a
- * new field, a range taken away and every colour's channels widened.
+ * new field, a range taken away, every colour's channels widened and the 0 beside a range taken away.
  */
 const RANGE_CHANGES: readonly Change[] = [
   { file: 'commandRanges', from: 'FastestTempo = 300.0', to: 'FastestTempo = 400.0' },
@@ -34,6 +47,11 @@ const RANGE_CHANGES: readonly Change[] = [
   },
   { file: 'commandRanges', from: 'Ranged(TEXT("SetShow.Command.Screens.WallLevel"), 0.0, 1.0)', to: 'Wrapped(TEXT("SetShow.Command.Screens.WallLevel"))' },
   { file: 'commandRanges', from: 'Table.Add(Ranged(Path + Channel, 0.0, 1.0));', to: 'Table.Add(Ranged(Path + Channel, 0.0, 2.0));' },
+  {
+    file: 'commandRanges',
+    from: 'RangedOrOff(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
+    to: 'Ranged(Path + TEXT(".Effects[].Beats"), ShortestCycle, LongestCycle)',
+  },
 ];
 
 /**
@@ -41,8 +59,8 @@ const RANGE_CHANGES: readonly Change[] = [
  * renamed.
  */
 const TYPE_CHANGES: readonly Change[] = [
-  { file: 'commandStructs', from: 'TOptional<int32> Beams;', to: 'TOptional<double> Beams;' },
-  { file: 'commandStructs', from: 'TOptional<double> Cto;', to: 'TOptional<int32> Cto;' },
+  { file: 'commandStructs', from: 'TOptional<int32> Segments;', to: 'TOptional<double> Segments;' },
+  { file: 'commandStructs', from: 'TOptional<double> Plates;', to: 'TOptional<int32> Plates;' },
   { file: 'commandStructs', from: 'TOptional<double> PhraseBeat;', to: 'TOptional<double> BeatOfPhrase;' },
 ];
 
@@ -74,11 +92,18 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
 
       assert.deepStrictEqual(differences, [
         ['SetShow.Command.Clock.Tempo: the stage takes 0 to 400, the client 0 to 300'],
-        ['SetFixtures.Command.Fixtures[].Parameters.FramingRotation: the stage takes -50 to 50, the client -60 to 60'],
+        [
+          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Values[]: the stage takes -50 to 50, the client -60 to 60',
+          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Phaser.Steps[].Value: the stage takes -50 to 50, the client -60 to 60',
+          'SetFixtures.Command.Fixtures[].Parameters.FramingRotation.Swing.Steps[].Value: the stage takes -100 to 100, the client -120 to 120',
+        ],
         ['SetShow.Command.Clock.Swing: the stage takes 0 to 1, the client no field'],
         ['SetShow.Command.Screens.WallLevel: the stage takes any number, the client 0 to 1'],
         Array.cartesianWith(COLOURS, ['R', 'G', 'B'], (colour, channel) => {
           return `${colour}.${channel}: the stage takes 0 to 2, the client 0 to 1`;
+        }),
+        Array.map(LAYER_PLACES, (place) => {
+          return `${place}.Effects[].Beats: the stage takes 0.25 to 192, the client 0, or 0.25 to 192`;
         }),
       ]);
     });
@@ -110,8 +135,8 @@ layer(NodeServices.layer)('The drift check against a changed stage', (it) => {
       );
 
       assert.deepStrictEqual(differences, [
-        ['SetLasers.Command.Lasers[].Parameters.Beams: the stage takes fractions too, the client whole numbers alone'],
-        ['SetFixtures.Command.Fixtures[].Parameters.Cto: the stage takes whole numbers alone, the client fractions too'],
+        ['SetStrobes.Command.Strobes[].Parameters.Segments: the stage takes fractions too, the client whole numbers alone'],
+        ['SetStrobes.Command.Strobes[].Parameters.Plates: the stage takes whole numbers alone, the client fractions too'],
         ['SetShow.Command.Clock.PhraseBeat: the stage takes no number, the client fractions too'],
       ]);
     });

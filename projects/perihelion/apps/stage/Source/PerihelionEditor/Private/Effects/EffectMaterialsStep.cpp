@@ -12,9 +12,9 @@
 #include "Kernel/MaterialAssetWriter.h"
 #include "Light/SmokeExpressions.h"
 #include "PlumeBlock.h"
+#include "ScreenAtlas.h"
 #include "Surfaces/PeriodicNoise.h"
 #include "Surfaces/SurfaceGraph.h"
-#include "Surfaces/SurfaceTextures.h"
 #include "Surfaces/TextureBaker.h"
 
 namespace Perihelion::EffectMaterials
@@ -280,7 +280,7 @@ namespace
 	 * The effects' textures and materials (the CO2 fog, the flames, their shimmer and the sparks), and the collection
 	 * of the plumes that stand in the air, which the jets' fog reads.
 	 */
-	PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, SmokeTargets, Textures)
+	PERIHELION_GENERATOR_STEP(EffectMaterials, Perihelion::StepOrder::Materials, ShowCollection, FixtureOptics, ScreenAtlas, SmokeTargets, Textures)
 	{
 		using namespace Perihelion;
 
@@ -307,7 +307,7 @@ namespace
 			}
 		}
 
-		const TCHAR* const PictureNames[] = {SurfaceTextures::Turbulence, FixtureOptics::BlankImages};
+		const TCHAR* const PictureNames[] = {ScreenAtlas::Texture, FixtureOptics::BlankImages};
 		const TValueOrError<TArray<UTexture*>, FString> Pictures = SurfaceGraph::FindTextures(Context, PictureNames);
 
 		if (Pictures.HasError())

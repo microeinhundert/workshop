@@ -18,6 +18,24 @@ export const between = (minimum: number, maximum: number) => {
 };
 
 /**
+ * A number that takes `minimum` to `maximum`, both ends included, or 0, which turns off what it sets. A refusal words
+ * it as `Expected 0, or 2 to 24`.
+ */
+export const betweenOrOff = (measure: typeof Schema.Finite | typeof Schema.Int, minimum: number, maximum: number) => {
+  const inRange = Schema.isBetween(
+    {
+      maximum,
+      minimum,
+    },
+    {
+      expected: `0, or ${minimum} to ${maximum}`,
+    },
+  );
+
+  return Schema.Union([Schema.Literal(0), measure.check(inRange)]);
+};
+
+/**
  * The check of a measure that takes `minimum` or more, with no end above (a tempo, a head's index within its group,
  * which the entry's group bounds). A refusal words it as `Expected 0 or more`.
  */

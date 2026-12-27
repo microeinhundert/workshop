@@ -124,6 +124,7 @@ namespace Perihelion::MeshAssetWriter
 		FMeshBuildSettings& BuildSettings = Mesh.GetSourceModel(0).BuildSettings;
 		BuildSettings.bGenerateLightmapUVs = false;
 		BuildSettings.bRecomputeNormals = false;
+		BuildSettings.bUseFullPrecisionUVs = Settings.bKeepsCoordinatesWhole;
 
 		UStaticMesh::FBuildMeshDescriptionsParams Parameters;
 		Parameters.bUseHashAsGuid = true;

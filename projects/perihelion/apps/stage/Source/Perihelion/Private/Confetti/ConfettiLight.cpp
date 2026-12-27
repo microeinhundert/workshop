@@ -3,6 +3,7 @@
 #include "ConfettiFall.h"
 #include "LightReach.h"
 #include "RigLayout.h"
+#include "ScreenAtlas.h"
 #include "Smoke/SmokeFrame.h"
 #include "StageSpace.h"
 #include "VenueLayout.h"
@@ -19,14 +20,19 @@ namespace Perihelion::ConfettiLight
 		/**
 		 * Adds a flown screen, held by its carrier.
 		 */
-		void AddFlown(TArray<FRegion>& Regions, const VenueLayout::FPanel& Panel, const FTransform& Carrier)
+		void AddFlown(TArray<FRegion>& Regions, const ScreenAtlas::FFace& Face, const FTransform& Carrier)
 		{
+			const VenueLayout::FPanel& Panel = Face.Panel;
 			const double Wide = Panel.Width / FlownRegions;
 
 			for (int32 Across = 0; Across < FlownRegions; ++Across)
 			{
-				const FVector Middle = Panel.Centre + FVector((Across + 0.5) * Wide - Panel.Width / 2.0, 0.0, 0.0);
-				Regions.Add({.Place = FVector3f(Carrier.TransformPosition(Middle)), .Area = static_cast<float>(Wide * Panel.Height), .Normal = FVector3f(Carrier.TransformVectorNoScale(FVector::ZAxisVector)), .Wide = static_cast<float>(Wide)});
+				const FVector Offset((Across + 0.5) * Wide - Panel.Width / 2.0, 0.0, 0.0);
+				Regions.Add({.Place = FVector3f(Carrier.TransformPosition(Panel.Centre + Offset)),
+					.Area = static_cast<float>(Wide * Panel.Height),
+					.Normal = FVector3f(Carrier.TransformVectorNoScale(FVector::ZAxisVector)),
+					.Wide = static_cast<float>(Wide),
+					.OnAtlas = FVector2f(ScreenAtlas::CoordinatesAt(Face, FVector2D(Offset)))});
 			}
 		}
 	}
@@ -39,17 +45,16 @@ namespace Perihelion::ConfettiLight
 
 		for (const SmokeAir::FSmokeRegion& Region : Standing)
 		{
-			Regions.Add({.Place = Region.Place, .Area = Region.Wide * Region.High, .Normal = FVector3f(FVector::ZAxisVector), .Wide = Region.Wide});
+			Regions.Add({.Place = Region.Place, .Area = Region.Wide * Region.High, .Normal = FVector3f(FVector::ZAxisVector), .Wide = Region.Wide, .OnAtlas = Region.OnAtlas});
 		}
 
-		for (int32 Rail = 0; Rail < RailCount; ++Rail)
+		for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
 		{
-			AddFlown(Regions, VenueLayout::RailScreen(), RigLayout::CarrierTransform(ECarrier::Rail, Rail, Frame.Rails[Rail]));
-		}
-
-		for (int32 Batten = 0; Batten < FlownBattenCount; ++Batten)
-		{
-			AddFlown(Regions, VenueLayout::BattenScreen(), RigLayout::CarrierTransform(ECarrier::FlownBatten, Batten, Frame.Flown[Batten]));
+			if (Face.Carrier != ECarrier::Fixed && !Face.bIsBack)
+			{
+				const FTrussState& Hung = Face.Carrier == ECarrier::Rail ? Frame.Rails[Face.CarrierIndex] : Frame.Flown[Face.CarrierIndex];
+				AddFlown(Regions, Face, RigLayout::CarrierTransform(Face.Carrier, Face.CarrierIndex, Hung));
+			}
 		}
 
 		return Regions;

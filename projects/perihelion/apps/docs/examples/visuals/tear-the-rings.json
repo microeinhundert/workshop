@@ -1,0 +1,20 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [
+            {
+              "Name": "Rings",
+              "Generator": "Rings",
+              "Effects": [{ "Kind": "Glitch", "Beats": { "Beats": 2 }, "Angle": { "Values": [45] } }]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

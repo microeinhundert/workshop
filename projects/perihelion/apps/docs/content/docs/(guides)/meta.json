@@ -9,16 +9,20 @@
     "lights/the-rig",
     "lights/playback-and-programmer",
     "lights/heads",
+    "lights/selection-rules",
+    "lights/phasers",
     "lights/trusses",
     "lights/lasers",
     "lights/strobes",
     "lights/pixel-lines",
+    "lights/presets",
     "lights/flicker-limit",
     "lights/flash-warning",
     "lights/show",
     "lights/transport-and-views",
     "---Program the visuals---",
     "visuals/screens",
+    "visuals/pictures",
     "---Remote Control---",
     "remote-control/requests",
     "remote-control/refusals",
@@ -29,11 +33,6 @@
     "clients/client",
     "clients/shell",
     "---Help---",
-    "troubleshooting",
-    "---Not built yet---",
-    "lights/presets",
-    "lights/selection-rules",
-    "lights/phasers",
-    "visuals/screen-content"
+    "troubleshooting"
   ]
 }

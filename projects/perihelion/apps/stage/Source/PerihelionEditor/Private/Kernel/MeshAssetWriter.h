@@ -42,6 +42,11 @@ namespace Perihelion
 		inline constexpr FMeshAssetSettings NotNanite{.bIsNanite = false};
 
 		/**
+		 * An LED screen's mesh: not Nanite either, and exact on the screens' atlas (`ScreenAtlas`).
+		 */
+		inline constexpr FMeshAssetSettings Screen{.bIsNanite = false, .bKeepsCoordinatesWhole = true};
+
+		/**
 		 * Every finish's slot, by material id (`FinishMaterialId`): each `MaterialSlot` of its material instance.
 		 */
 		TArray<FMeshSlot> FinishSlots();

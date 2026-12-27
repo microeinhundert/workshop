@@ -1,5 +1,5 @@
 import { thrownText } from '@microeinhundert/effect-kit';
-import { Array, Effect, Predicate, Result, Schema, SchemaAST } from 'effect';
+import { Array, Effect, Predicate, Record, Result, Schema, SchemaAST } from 'effect';
 
 import { StageFieldUnread } from '#src/shared/model/stage-field-failures.ts';
 import { untoldFields } from '#src/shared/model/untold-fields.ts';
@@ -15,12 +15,23 @@ const Words = Schema.String.pipe(Schema.Array, Schema.withDecodingDefaultKey(Eff
 const Properties = Schema.Record(Schema.String, Schema.JsonObject).pipe(Schema.withDecodingDefaultKey(Effect.succeed({})));
 
 /**
+ * The nodes of the members of a union, none where a node is none.
+ */
+const Members = Schema.Array(Schema.JsonObject).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
+
+/**
+ * The type of a node, `union` for one that names none and gives its members' instead.
+ */
+const NodeType = Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed('union')));
+
+/**
  * The keywords of a node of the client's schema, which are those its reference tells, beside the two every object has
  * (`additionalProperties`, which says of a record what its fields take, and is then not read, and `required`). A node
- * with any other is not read: an end of a range or a union passed over would be printed as if it were not there.
+ * with any other is not read: an end of a range passed over would be printed as if it were not there.
  */
 const ClientNodeSchema = Schema.Struct({
   additionalProperties: Schema.optionalKey(Schema.Boolean),
+  anyOf: Members,
   default: Schema.optionalKey(Schema.Json),
   description: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(''))),
   enum: Words,
@@ -30,10 +41,13 @@ const ClientNodeSchema = Schema.Struct({
   maximum: Schema.optionalKey(Schema.Finite),
   maxItems: Schema.optionalKey(Schema.Finite),
   minimum: Schema.optionalKey(Schema.Finite),
+  minItems: Schema.optionalKey(Schema.Finite),
   multipleOf: Schema.optionalKey(Schema.Finite),
+  oneOf: Members,
+  pattern: Schema.optionalKey(Schema.String),
   properties: Properties,
   required: Schema.optionalKey(Schema.Json),
-  type: Schema.String,
+  type: NodeType,
 });
 
 /**
@@ -41,13 +55,15 @@ const ClientNodeSchema = Schema.Struct({
  * to say, so the others are left alone.
  */
 const WireNodeSchema = Schema.Struct({
+  anyOf: Members,
   enum: Words,
   items: Schema.optionalKey(Schema.JsonObject),
+  oneOf: Members,
   properties: Properties,
   propertyNames: Schema.Struct({
     enum: Words,
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  type: Schema.String,
+  type: NodeType,
 });
 
 /**
@@ -99,6 +115,22 @@ const decodeWireObject = Schema.decodeUnknownResult(
     type: ObjectType,
   }),
 );
+
+/**
+ * Whether a node takes no value at all, as a field one form of a choice forbids does.
+ */
+const isForbidden = Schema.is(
+  Schema.Struct({
+    not: Schema.Record(Schema.String, Schema.Never),
+  }),
+);
+
+/**
+ * The nodes of the fields an object takes, by their names: a field it names only to forbid it is none.
+ */
+export const takenProperties = ({ properties }: ClientNode) => {
+  return Record.filter(properties, Predicate.not(isForbidden));
+};
 
 /**
  * The failure of a node that is not read, by the field it is of and the schema it is in.

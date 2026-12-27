@@ -6,40 +6,40 @@
       "Lasers": [
         {
           "Bank": { "Bank": "Low" },
-          "Parameters": { "Level": { "Level": 0 } }
+          "Parameters": { "Level": { "Values": [0] } }
         },
         {
           "Bank": { "Bank": "Wing" },
-          "Parameters": { "Level": { "Level": 0 } }
+          "Parameters": { "Level": { "Values": [0] } }
         },
         {
           "Bank": { "Bank": "Upper" },
-          "Parameters": { "Level": { "Level": 0 } }
+          "Parameters": { "Level": { "Values": [0] } }
         },
         {
           "Bank": { "Bank": "Gaps" },
-          "Parameters": { "Level": { "Level": 0 } }
+          "Parameters": { "Level": { "Values": [0] } }
         },
         {
           "Index": 0,
           "Parameters": {
             "Pattern": { "Pattern": "Line" },
-            "Width": { "Width": 30 },
-            "Tilt": { "Tilt": -8 },
-            "Level": { "Level": 1 },
-            "Beams": { "Beams": 5 },
-            "Color": { "Color": { "R": 1, "G": 0, "B": 0, "A": 1 } }
+            "Width": { "Values": [30] },
+            "Tilt": { "Values": [-8] },
+            "Level": { "Values": [1] },
+            "Beams": { "Values": [5] },
+            "Color": { "Values": [{ "R": 1, "G": 0, "B": 0 }] }
           }
         },
         {
           "Index": 1,
           "Parameters": {
             "Pattern": { "Pattern": "Line" },
-            "Width": { "Width": 30 },
-            "Tilt": { "Tilt": -8 },
-            "Level": { "Level": 1 },
-            "Beams": { "Beams": 5 },
-            "Color": { "Color": { "R": 0, "G": 1, "B": 0, "A": 1 } }
+            "Width": { "Values": [30] },
+            "Tilt": { "Values": [-8] },
+            "Level": { "Values": [1] },
+            "Beams": { "Values": [5] },
+            "Color": { "Values": [{ "R": 0, "G": 1, "B": 0 }] }
           }
         }
       ]

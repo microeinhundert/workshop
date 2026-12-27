@@ -11,9 +11,10 @@ import type { SourceToken } from '#src/shared/model/source-tokens.ts';
 const GUARD = /^#\s*pragma\s+once\b/u;
 
 /**
- * The directives above the description of a file.
+ * The directives above the description of a file: its guard, its includes, and the condition round includes that the
+ * C++, which reads the shader too, passes over.
  */
-const PREAMBLE = /^#\s*(?:pragma\s+once|include)\b/u;
+const PREAMBLE = /^#\s*(?:pragma\s+once|include|ifndef\s+__cplusplus|endif)\b/u;
 
 /**
  * Tokens in the order they are written in.

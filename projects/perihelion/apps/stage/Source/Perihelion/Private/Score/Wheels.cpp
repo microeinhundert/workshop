@@ -3,6 +3,7 @@
 #include "Score.h"
 #include "Score/Envelope.h"
 #include "Score/JetLight.h"
+#include "Score/KeyLight.h"
 
 namespace Perihelion::Score
 {
@@ -127,11 +128,20 @@ namespace Perihelion::Score
 		}
 
 		/**
+		 * A head's place among those that turn against their neighbours: its carrier's among the rails or in its
+		 * flown bank, whose heads turn together, and its own from the middle of a fixed row.
+		 */
+		int32 NeighbourOf(const FRigFixture& Fixture)
+		{
+			return Fixture.Carrier == ECarrier::Fixed ? FMath::RoundToInt32(FMath::Abs(Fixture.Cell)) : Fixture.CarrierIndex;
+		}
+
+		/**
 		 * A breakup, turning.
 		 */
-		FWheels Breakup(const int32 Gobo, const double Beat, const int32 Neighbour)
+		FWheels Breakup(const int32 Gobo, const double Beat, const FRigFixture& Fixture)
 		{
-			return FWheels{.Gobo = Gobo, .GoboAngle = TurnOf(Beat, GoboTurn, Neighbour), .Gain = BreakupGain, .LeastZoom = BreakupZoom};
+			return FWheels{.Gobo = Gobo, .GoboAngle = TurnOf(Beat, GoboTurn, NeighbourOf(Fixture)), .Gain = BreakupGain, .LeastZoom = BreakupZoom};
 		}
 
 		/**
@@ -161,7 +171,7 @@ namespace Perihelion::Score
 
 			const bool bIsCentrePair = Bank >= 2 && FMath::Abs(Fixture.Cell) < 1.0;
 
-			return bIsCentrePair ? FWheels{.Frost = 1.0} : Breakup(Bank % 2 == 0 ? Leaves : Shards, Beat, Fixture.CarrierIndex);
+			return bIsCentrePair ? FWheels{.Frost = 1.0} : Breakup(Bank % 2 == 0 ? Leaves : Shards, Beat, Fixture);
 		}
 
 		/**
@@ -170,22 +180,25 @@ namespace Perihelion::Score
 		 */
 		FWheels RearTrussWheels(const double Beat, const FRigFixture& Fixture)
 		{
-			const int32 Neighbour = FMath::RoundToInt32(FMath::Abs(Fixture.Cell));
-
 			if (Beat >= PrismIn && Beat < PrismOut)
 			{
-				return FWheels{.Prism = EPrism::Circular, .PrismAngle = TurnOf(Beat, PrismTurn, Neighbour), .Gain = PrismGain};
+				return FWheels{.Prism = EPrism::Circular, .PrismAngle = TurnOf(Beat, PrismTurn, NeighbourOf(Fixture)), .Gain = PrismGain};
 			}
 
 			const bool bIsBreakdown = Beat >= TrussIn && Beat < TrussOut;
 			const bool bIsFinale = Beat >= PrismOut && Beat < TrussFinaleOut && !LightsAJet(Fixture);
 
-			return bIsBreakdown || bIsFinale ? Breakup(Slashes, Beat, Neighbour) : FWheels();
+			return bIsBreakdown || bIsFinale ? Breakup(Slashes, Beat, Fixture) : FWheels();
 		}
 	}
 
 	FWheels WheelsAt(const double Beat, const FRigFixture& Fixture)
 	{
+		if (LightsThePerformer(Fixture))
+		{
+			return FWheels();
+		}
+
 		if (const TOptional<int32> Bank = RigLayout::FlownBank(Fixture.Group))
 		{
 			return FlownWheels(Beat, Fixture, *Bank);
@@ -199,16 +212,31 @@ namespace Perihelion::Score
 					return FWheels{.Frost = WashFrost(Beat)};
 				}
 
-				return Beat >= BreakdownIn && Beat < RailsOut ? Breakup(Tangle, Beat, Fixture.CarrierIndex) : FWheels();
+				return Beat >= BreakdownIn && Beat < RailsOut ? Breakup(Tangle, Beat, Fixture) : FWheels();
 
 			case EFixtureGroup::RearTruss:
 				return RearTrussWheels(Beat, Fixture);
 
 			case EFixtureGroup::Apron:
-				return Beat >= ApronIn && Beat < ApronOut ? Breakup(Slashes, Beat, FMath::RoundToInt32(FMath::Abs(Fixture.Cell))) : FWheels();
+				return Beat >= ApronIn && Beat < ApronOut ? Breakup(Slashes, Beat, Fixture) : FWheels();
 
 			default:
 				return FWheels();
 		}
+	}
+
+	FWheels WheelsAt(const double Beat, const FRigFixture& Fixture, const TOptional<int32> WaitingGobo)
+	{
+		const FWheels Scored = WheelsAt(Beat, Fixture);
+
+		if (!WaitingGobo || *WaitingGobo == Scored.Gobo)
+		{
+			return Scored;
+		}
+
+		FWheels Waiting = *WaitingGobo > 0 ? Breakup(*WaitingGobo, Beat, Fixture) : FWheels();
+		Waiting.Frost = Scored.Frost;
+
+		return Waiting;
 	}
 }

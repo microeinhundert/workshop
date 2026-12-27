@@ -33,7 +33,7 @@ A command answers 200 with the `Command` as the Stage took it:
 
 A field you left out comes back empty, like `Travel` here. `GetState` and `GetApi` answer with `ReturnValue` instead.
 
-`SetShow`, `SetFixtures`, `SetStrobes` and `SetPixelLines` answer with both: their `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit) leaves out a flash of what you asked for.
+A command that can make the hall flash, such as `SetStrobes` or `SetScreens`, answers with both: its `ReturnValue` says whether [the limit on flicker](/docs/lights/flicker-limit#see-what-it-left-out) will leave out a flash.
 
 Any other status means nothing was changed. [What the Stage refuses](/docs/remote-control/refusals) explains the answers.
 
@@ -43,13 +43,16 @@ In `SetShow`, `SetFixtures`, `SetTrusses`, `SetLasers`, `SetStrobes` and `SetPix
 
 <include meta='title="Dim one head"'>../../../../examples/remote-control/dim-one-head.json</include>
 
-A bare `"Dimmer": 1` is refused, so a slip never goes unnoticed. Three things are written plain:
+A bare `"Index": 3` is refused, so a slip never goes unnoticed. These are written plain:
 
+- a channel of a moving head or a laser, which holds its value in a list: `"Dimmer": {"Values": [1]}`, so that it can take [several](/docs/lights/selection-rules) or [a phaser](/docs/lights/phasers);
 - a group of fields, such as `Clock` or `Parameters`;
 - a list, such as `Fixtures` or `Framing`;
 - the `Index` of `SetTrusses` and `SetLasers`.
 
 `SetTransport`, `SetView` and `Release` have only plain fields. The [API reference](/docs/reference/set-fixtures) marks every plain field that stands among repeated ones.
+
+In `SetScreens` and `SetScreenPresets` only the values of a layer and its effects repeat their name, such as `Blend` and `Beats`; the rest is plain. There, empty means left out: an empty list, an empty name and an empty object count as if you had not written them, and so does a number or a truth value that is the field's own default. That is why you can [send a picture back](/docs/remote-control/state#what-the-state-leaves-out) as the state gives it.
 
 ## Call it from a web page
 

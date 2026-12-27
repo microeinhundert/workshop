@@ -5,6 +5,7 @@
 #include "Score/Phrasing.h"
 #include "Score/ScoreColors.h"
 #include "Score/ScoreSteps.h"
+#include "Screens/ScreenUses.h"
 
 namespace Perihelion::Score
 {
@@ -245,6 +246,8 @@ namespace Perihelion::Score
 
 		State.Palette.Primary = ColorOf(ScoreColors::Primary, Change);
 		State.Palette.Secondary = ColorOf(ScoreColors::Secondary, Change);
+		State.Screens.Primary = State.Palette.Primary;
+		State.Screens.Secondary = State.Palette.Secondary;
 		State.Screens.Look = static_cast<EScreenLook>(Clock.Act);
 		State.Screens.NextLook = static_cast<EScreenLook>(Change.Entering);
 		State.Screens.ActCross = Change.Entering == Clock.Act ? 0.0 : Change.Light;
@@ -262,7 +265,7 @@ namespace Perihelion::Score
 		return State;
 	}
 
-	FShowFrame FrameFrom(const FShowState& State)
+	FShowFrame RigFrom(const FShowState& State)
 	{
 		const double Beat = State.Clock.Beat;
 		FShowFrame Frame;
@@ -312,6 +315,14 @@ namespace Perihelion::Score
 		{
 			Frame.PixelTubes[Place] = PixelTubeAt(State, Place / PixelTubesPerLine, Place % PixelTubesPerLine);
 		}
+
+		return Frame;
+	}
+
+	FShowFrame FrameFrom(const FShowState& State)
+	{
+		FShowFrame Frame = RigFrom(State);
+		Frame.Picture = ScreenUses::LightOver(State, {}, State.Clock.Beat);
 
 		return Frame;
 	}

@@ -21,6 +21,7 @@ describe('requireStageFields on the checks of a field', () => {
           isIncluded: false,
           value: 0,
         }),
+        mayBeOff: false,
         step: Option.none(),
       }),
     ]);
@@ -34,6 +35,7 @@ describe('requireStageFields on the checks of a field', () => {
         highest: Option.none(),
         isWhole: false,
         lowest: Option.none(),
+        mayBeOff: false,
         step: Option.some(0.5),
       }),
     ]);
@@ -49,8 +51,27 @@ describe('requireStageFields on the checks of a field', () => {
       what: 'one of two kinds of value',
     },
     {
-      schema: Schema.Array(Schema.Finite).check(Schema.isMinLength(1)),
-      what: 'a list with a least length',
+      schema: Schema.Union([
+        Schema.Struct({
+          beat: Schema.Finite,
+        }),
+        Schema.Struct({
+          bar: Schema.Finite,
+        }),
+      ]),
+      what: 'any of two objects',
+    },
+    {
+      schema: Schema.Union([Schema.Literal(0), Schema.Finite, Schema.String]),
+      what: 'a number, 0 or a text',
+    },
+    {
+      schema: Schema.Union([Schema.Literal(1), Schema.Finite.check(Schema.isGreaterThan(2))]),
+      what: 'a number beside a range that is not 0',
+    },
+    {
+      schema: Schema.Array(Schema.Finite).check(Schema.isUnique()),
+      what: 'a list whose elements must differ',
     },
     {
       schema: Schema.String.check(Schema.isMaxLength(8)),
@@ -137,7 +158,7 @@ describe('requireStageFields on the checks of a field', () => {
   });
 
   it('fails with the failure of the read, where a field’s schema has a keyword no reference tells', () => {
-    const failure = pipe(requireLevel(Schema.Array(Schema.Finite).check(Schema.isMinLength(1))), Result.getFailure, Option.getOrThrow);
+    const failure = pipe(requireLevel(Schema.Array(Schema.Finite).check(Schema.isUnique())), Result.getFailure, Option.getOrThrow);
 
     assertTrue(Predicate.isTagged(failure, 'StageFieldUnread'));
     assertTrue(Schema.isSchemaError(failure.cause));

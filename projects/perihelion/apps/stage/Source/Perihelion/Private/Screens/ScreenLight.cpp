@@ -1,0 +1,78 @@
+#include "Screens/ScreenLight.h"
+
+namespace Perihelion::ScreenText
+{
+// The numbers of the text are HLSL's floats, which C++ reads as doubles.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wimplicit-float-conversion"
+#pragma clang diagnostic ignored "-Wshorten-64-to-32"
+#include "StagePictureFrame.ush"
+// The crossings' text stands on the frame's.
+#include "StageCrossing.ush"
+#include "StageLayer.ush"
+// The layers' text stands on every generator's, and those on the layer's.
+#include "StageGeneratorsBars.ush"
+#include "StageGeneratorsFlashes.ush"
+#include "StageGeneratorsGlitches.ush"
+#include "StageGeneratorsGradients.ush"
+#include "StageGeneratorsLines.ush"
+#include "StageGeneratorsOrganic.ush"
+#include "StageGeneratorsParticles.ush"
+#include "StageGeneratorsPatterns.ush"
+#include "StageGeneratorsTunnels.ush"
+#include "StageGeneratorsWaves.ush"
+#include "StageScreenGenerators.ush"
+#include "StageScreenLayer.ush"
+#pragma clang diagnostic pop
+}
+
+namespace Perihelion::ScreenLight
+{
+	using namespace ScreenText;
+
+	FLinearColor ColorAt(const TConstArrayView<FStageScreenLayer> Layers, const FStageFaceMap& Face, const FVector2D& Within)
+	{
+		const FStagePicturePoint Point = StageFacePoint(Face, float2(Within.X, Within.Y));
+		float3 Color;
+
+		for (const FStageScreenLayer& Layer : Layers)
+		{
+			if (Layer.Level > 0.0f)
+			{
+				Color = StageBlended(Color, StageLayerColour(Point, Layer, Face.Phase), Layer.Blend, Layer.Level);
+			}
+		}
+
+		return FLinearColor(Color.x, Color.y, Color.z);
+	}
+
+	FLinearColor ComposedOver(const FLinearColor& Beneath, const FScreenUseDrawing& Use, const FStageFaceMap& Face, const FVector2D& Within)
+	{
+		if (Use.Crossed <= 0.0f)
+		{
+			return Beneath;
+		}
+
+		const FLinearColor Picture = ColorAt(Use.Layers, Face, Within);
+		const float3 Composed = StageComposed(float3(Beneath.R, Beneath.G, Beneath.B), float3(Picture.R, Picture.G, Picture.B), Face, float2(Within.X, Within.Y), Use.Crossing, Use.Crossed);
+
+		return FLinearColor(Composed.x, Composed.y, Composed.z);
+	}
+
+	FLinearColor HeldToWhite(const FLinearColor& Color)
+	{
+		return FLinearColor(FMath::Clamp(Color.R, 0.0f, 1.0f), FMath::Clamp(Color.G, 0.0f, 1.0f), FMath::Clamp(Color.B, 0.0f, 1.0f));
+	}
+
+	FLinearColor ColorAt(const TConstArrayView<FScreenUseDrawing> Uses, const FStageFaceMap& Face, const FVector2D& Within)
+	{
+		FLinearColor Color = FLinearColor::Black;
+
+		for (const FScreenUseDrawing& Use : Uses)
+		{
+			Color = ComposedOver(Color, Use, Face, Within);
+		}
+
+		return HeldToWhite(Color);
+	}
+}

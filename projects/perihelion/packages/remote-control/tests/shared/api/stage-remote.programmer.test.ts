@@ -28,22 +28,22 @@ describe('Stage remote programmer commands', () => {
         return Effect.all([stageRemote.setFixtures(strobing), stageRemote.setShow({})], {
           concurrency: 1,
         });
-      }, programmed(true));
+      }, programmed('SomeHeldBack'));
 
       const whole = yield* againstRemote((stageRemote) => {
         return stageRemote.setFixtures(strobing);
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       assert.deepStrictEqual(limited.result, [
         {
-          isFlickerLimited: true,
+          flashForecast: 'some-held-back',
         },
         {
-          isFlickerLimited: true,
+          flashForecast: 'some-held-back',
         },
       ]);
       assert.deepStrictEqual(whole.result, {
-        isFlickerLimited: false,
+        flashForecast: 'none-held-back',
       });
     });
   });
@@ -116,17 +116,17 @@ describe('Stage remote programmer commands', () => {
 
       const { requests } = yield* againstRemote((stageRemote) => {
         return stageRemote.setFixtures(command);
-      }, programmed(false));
+      }, programmed('NoneHeldBack'));
 
       const expected = yield* readJson(`{"Command": {"Fixtures": [{"Group": {"Group": "GapColumns"}, "Index": {"Index": 113}, "Parameters": {
-        "Pan": {"Pan": -270}, "Tilt": {"Tilt": 135}, "MoveSpeed": {"MoveSpeed": 0.5}, "Dimmer": {"Dimmer": 1}, "Shutter": {"Shutter": 1},
-        "ShutterMode": {"ShutterMode": "RandomStrobe"}, "StrobeRate": {"StrobeRate": 20}, "Cyan": {"Cyan": 0.25}, "Magenta": {"Magenta": 0.5},
-        "Yellow": {"Yellow": 0.75}, "Cto": {"Cto": 0.1}, "ColorWheel": {"ColorWheel": 2.5}, "Zoom": {"Zoom": 55}, "FocusDistance": {"FocusDistance": 100},
-        "Iris": {"Iris": 0.5}, "LightFrost": {"LightFrost": 0.2}, "HeavyFrost": {"HeavyFrost": 0}, "RotatingGobo": {"RotatingGobo": 6},
-        "RotatingGoboAngle": {"RotatingGoboAngle": 720}, "RotatingGoboSpeed": {"RotatingGoboSpeed": -600}, "StaticGobo": {"StaticGobo": 3.5},
-        "StaticGoboSpeed": {"StaticGoboSpeed": 10}, "AnimationWheel": {"AnimationWheel": 1}, "AnimationWheelSpeed": {"AnimationWheelSpeed": -360},
-        "Prism": {"Prism": "Linear"}, "PrismAngle": {"PrismAngle": -45}, "PrismSpeed": {"PrismSpeed": 600},
-        "Framing": [{"Insertion": {"Insertion": 0.5}, "Angle": {"Angle": -30}}, {}, {"Angle": {"Angle": 30}}], "FramingRotation": {"FramingRotation": 60}
+        "Pan": {"Values": [-270]}, "Tilt": {"Values": [135]}, "MoveSpeed": {"Values": [0.5]}, "Dimmer": {"Values": [1]}, "Shutter": {"Values": [1]},
+        "ShutterMode": {"ShutterMode": "RandomStrobe"}, "StrobeRate": {"Values": [20]}, "Cyan": {"Values": [0.25]}, "Magenta": {"Values": [0.5]},
+        "Yellow": {"Values": [0.75]}, "Cto": {"Values": [0.1]}, "ColorWheel": {"Values": [2.5]}, "Zoom": {"Values": [55]}, "FocusDistance": {"Values": [100]},
+        "Iris": {"Values": [0.5]}, "LightFrost": {"Values": [0.2]}, "HeavyFrost": {"Values": [0]}, "RotatingGobo": {"Values": [6]},
+        "RotatingGoboAngle": {"Values": [720]}, "RotatingGoboSpeed": {"Values": [-600]}, "StaticGobo": {"Values": [3.5]},
+        "StaticGoboSpeed": {"Values": [10]}, "AnimationWheel": {"Values": [1]}, "AnimationWheelSpeed": {"Values": [-360]},
+        "Prism": {"Prism": "Linear"}, "PrismAngle": {"Values": [-45]}, "PrismSpeed": {"Values": [600]},
+        "Framing": [{"Insertion": {"Values": [0.5]}, "Angle": {"Values": [-30]}}, {}, {"Angle": {"Values": [30]}}], "FramingRotation": {"Values": [60]}
       }}]}}`);
 
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('SetFixtures', expected)]);

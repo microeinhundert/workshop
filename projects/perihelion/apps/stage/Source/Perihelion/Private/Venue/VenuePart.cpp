@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Containers/Map.h"
 
+#include "ScreenAtlas.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
@@ -78,7 +79,15 @@ void UPerihelionVenuePart::Build()
 		USceneComponent& Holder = Carrier(Truss.Carrier, Truss.CarrierIndex);
 		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Truss")), Holder, StageAssets::TrussMesh(Truss.Type), TrussTransform(Truss));
 		NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Frame")), Holder, bIsRail ? StageAssets::RailStripMesh : StageAssets::BattenMesh);
-		AddScreen(NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Screen")), Holder, bIsRail ? StageAssets::RailScreenMesh : StageAssets::BattenScreenMesh));
+		UStaticMeshComponent* const Screen = NewMeshPiece(CarrierPieceName(Truss.Carrier, Truss.CarrierIndex, TEXT("Screen")), Holder, bIsRail ? StageAssets::RailScreenMesh : StageAssets::BattenScreenMesh);
+		AddScreen(Screen);
+
+		if (Screen)
+		{
+			// The carriers of a kind share a mesh, so each screen says where on the atlas its own picture lies.
+			const FVector2D Offset = ScreenAtlas::CarrierOffset(Truss.Carrier, Truss.CarrierIndex);
+			Screen->SetCustomPrimitiveDataVector2(ScreenAtlas::CarrierOffsetData, Offset);
+		}
 	}
 
 	for (const TPair<FString, TArray<FTransform>>& Kind : HallTrusses)
@@ -160,11 +169,11 @@ void UPerihelionVenuePart::ShowFrame(const FShowFrame& Frame)
 
 	// The screens' light follows their picture into the hall: Lumen captures it again whenever the frame changed what
 	// they show.
-	const FScreenPicture Picture{Frame.Show.Clock.Seconds, Frame.Show.Screens, Frame.Show.Palette.Primary, Frame.Show.Palette.Secondary};
+	FScreenPicture Picture = FScreenPicture::Of(Frame);
 
-	if (!PictureShown.IsSet() || !(*PictureShown == Picture))
+	if (!PictureShown.IsSet() || *PictureShown != Picture)
 	{
-		PictureShown = Picture;
+		PictureShown = MoveTemp(Picture);
 
 		for (UStaticMeshComponent* const Screen : Screens)
 		{
@@ -179,13 +188,4 @@ void UPerihelionVenuePart::AddScreen(UStaticMeshComponent* const Screen)
 	{
 		Screens.Add(Screen);
 	}
-}
-
-bool UPerihelionVenuePart::FScreenPicture::operator==(const FScreenPicture& Other) const
-{
-	const FScreenState& A = Screens;
-	const FScreenState& B = Other.Screens;
-
-	return Seconds == Other.Seconds && A.Look == B.Look && A.NextLook == B.NextLook && A.ActCross == B.ActCross && A.Motif == B.Motif && A.MotifLevel == B.MotifLevel && A.BackdropLevel == B.BackdropLevel && A.WallLevel == B.WallLevel &&
-		   Primary == Other.Primary && Secondary == Other.Secondary;
 }

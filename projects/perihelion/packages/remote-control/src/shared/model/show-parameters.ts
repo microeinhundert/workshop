@@ -1,8 +1,8 @@
 import { Schema } from 'effect';
 
 import { ConfettiPieces, JetMask, Level } from '#src/shared/model/desk-measures.ts';
-import { LightColour } from '#src/shared/model/light-colour.ts';
 import { ActIndex, BarIndex, Beat, ClockTempo, CueBeat, PhraseBeat, PhraseIndex, Seconds, ShowSeconds } from '#src/shared/model/show-measures.ts';
+import { StageColour } from '#src/shared/model/stage-colour.ts';
 
 /**
  * How an answer Cue refocuses the stage's heads.
@@ -80,11 +80,11 @@ export const ShowClock = Schema.Struct({
  * The Act's two colours, which the Fixtures, the screens and the lasers share.
  */
 export const ShowPalette = Schema.Struct({
-  primary: LightColour.annotate({
-    description: 'The key colour: the apron, the Rails and the screens’ highlights.',
+  primary: StageColour.annotate({
+    description: 'The key colour: the apron, the Rails and the screens’ highlights. A colour follows it by the preset `Key`.',
   }).pipe(Schema.optionalKey),
-  secondary: LightColour.annotate({
-    description: 'The accent colour: the rear truss, the ladders, the back row and the screens’ depths.',
+  secondary: StageColour.annotate({
+    description: 'The accent colour: the rear truss, the ladders, the back row and the screens’ depths. A colour follows it by the preset `Accent`.',
   }).pipe(Schema.optionalKey),
 });
 
@@ -98,7 +98,7 @@ export const AnswerCue = Schema.Struct({
   focus: CueFocus.annotate({
     description: 'Where the Cue’s heads aim.',
   }).pipe(Schema.optionalKey),
-  gel: LightColour.annotate({
+  gel: StageColour.annotate({
     description: 'The colour the Cue’s heads take on.',
   }).pipe(Schema.optionalKey),
   laser: LaserCue.annotate({
@@ -139,6 +139,12 @@ export const ScreenState = Schema.Struct({
   }).pipe(Schema.optionalKey),
   motifLevel: Level.annotate({
     description: 'How strongly the graphic shows: 0 is not at all, 1 is full.',
+  }).pipe(Schema.optionalKey),
+  primary: StageColour.annotate({
+    description: 'The colour of the look’s highlights on the LED wall. Left out, it is the palette’s key colour.',
+  }).pipe(Schema.optionalKey),
+  secondary: StageColour.annotate({
+    description: 'The colour of the look’s depths on the LED wall. Left out, it is the palette’s accent colour.',
   }).pipe(Schema.optionalKey),
   wallLevel: Level.annotate({
     description: 'The master level of every LED surface, a share of the panels’ full white. The Show runs at 0.12, which leaves the beams visible in front of the wall.',

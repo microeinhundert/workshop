@@ -1,0 +1,349 @@
+#include "Stage/HeldScreens.h"
+
+#include "Algo/AnyOf.h"
+#include "Algo/Transform.h"
+
+#include "Score.h"
+#include "Stage/RigOrder.h"
+#include "Stage/Selections.h"
+
+namespace Perihelion
+{
+	namespace
+	{
+		/**
+		 * The beats of the whole show, after which it begins again.
+		 */
+		constexpr double LoopBeats = ActCount * Score::BeatsPerAct;
+
+		/**
+		 * How far before its command a moment still counts as the command's, beats: the desk samples the show in steps,
+		 * and the one a command falls in may start before it.
+		 */
+		constexpr double CommandSlack = 0.25;
+
+		/**
+		 * What two beats that are the same differ by at most, once they are worked out in two ways.
+		 */
+		constexpr double SameBeat = 1e-6;
+
+		/**
+		 * The most uses on their way over one another on one panel: past it the oldest is there at once.
+		 */
+		constexpr int32 MostOnTheirWay = 4;
+
+		/**
+		 * The beats from one place a crossing may begin at to the next, 0 for any.
+		 */
+		double SpacingOf(const EPerihelionScreenCrossingStart Start)
+		{
+			switch (Start)
+			{
+				case EPerihelionScreenCrossingStart::Now:
+					return 0.0;
+				case EPerihelionScreenCrossingStart::Beat:
+					return 1.0;
+				case EPerihelionScreenCrossingStart::Bar:
+					return 4.0;
+				case EPerihelionScreenCrossingStart::Phrase:
+					return 16.0;
+			}
+
+			checkNoEntry();
+
+			return 0.0;
+		}
+
+		/**
+		 * How long after a beat of the show a crossing begins, beats: none where it may begin there.
+		 */
+		double WaitFrom(const double Beat, const EPerihelionScreenCrossingStart Start)
+		{
+			const double Spacing = SpacingOf(Start);
+
+			return Spacing > 0.0 ? FMath::Max(FMath::CeilToDouble((Beat - SameBeat) / Spacing) * Spacing - Beat, 0.0) : 0.0;
+		}
+	}
+
+	double FHeldScreens::FPicture::CrossedAt(const double Beat) const
+	{
+		if (bHasComeIn)
+		{
+			return 1.0;
+		}
+
+		// The show begins again after its last beat, so a moment before the command is one a whole show later, by when
+		// the use has come in.
+		double Since = FMath::Fmod(Beat - AskedAt + LoopBeats, LoopBeats);
+		Since = Since > LoopBeats - CommandSlack ? 0.0 : Since;
+		const double Gone = Since - WaitFrom(AskedAt, Asked.Crossing.Start);
+
+		if (Asked.Crossing.Kind == EPerihelionScreenCrossingKind::Cut || Asked.Crossing.Beats <= 0.0)
+		{
+			return Gone >= -SameBeat ? 1.0 : 0.0;
+		}
+
+		return FMath::Clamp(Gone / Asked.Crossing.Beats, 0.0, 1.0);
+	}
+
+	bool FHeldScreens::FPicture::Covers(const int32 Panel) const
+	{
+		return Algo::AnyOf(Panels, [Panel](const FScreenUsePanel& Own) {
+			return Own.Panel == Panel;
+		});
+	}
+
+	void FHeldScreens::Hold(const FPerihelionScreens& Command, const FScreenPresets& Presets, const double Beat)
+	{
+		for (const FPerihelionScreenUse& Use : Command.Uses)
+		{
+			Settle(Beat);
+			Hold(Use, Presets, Beat);
+		}
+
+		Settle(Beat);
+	}
+
+	void FHeldScreens::Hold(const FPerihelionScreenUse& Use, const FScreenPresets& Presets, const double Beat)
+	{
+		const FPerihelionScreenPreset* const Preset = Use.Preset.IsEmpty() ? nullptr : Presets.Find(Use.Preset);
+
+		// The guard takes no name the desk does not hold.
+		if (!Use.Preset.IsEmpty() && !ensure(Preset))
+		{
+			return;
+		}
+
+		FPicture Picture{.Asked = Use, .Layers = LayersOf(Preset ? Preset->Layers : Use.Layers, Use), .AskedAt = Beat};
+
+		for (const FSelectedPlace& Pick : Selections::Of(RigOrder::PanelsOf(Use.Surfaces), Use.Selection))
+		{
+			Picture.Panels.Add({.Panel = Pick.Id, .Place = Picture.LaidOn.Num(), .Behind = Pick.Place.DelayOver({0.0, Use.PhaseAcross})});
+			Picture.LaidOn.Add(Pick.Id);
+		}
+
+		if (Picture.Panels.IsEmpty())
+		{
+			return;
+		}
+
+		const int32 Before = Pictures.FindLastByPredicate([First = Picture.LaidOn[0]](const FPicture& Other) {
+			return Other.Covers(First);
+		});
+
+		if (Before != INDEX_NONE && !Use.bIsResynced && Pictures[Before].Asked.Preset.Equals(Use.Preset, ESearchCase::IgnoreCase))
+		{
+			for (FHeldScreenLayer& Layer : Picture.Layers)
+			{
+				Layer.CarryOnFrom(Pictures[Before].Layers, Beat);
+			}
+		}
+
+		for (FPicture& Beneath : Pictures)
+		{
+			// One that has not begun gives way at once.
+			if (Beneath.CrossedAt(Beat) <= 0.0)
+			{
+				Beneath.Panels.RemoveAll([&Picture](const FScreenUsePanel& Own) {
+					return Picture.Covers(Own.Panel);
+				});
+			}
+		}
+
+		Pictures.Add(MoveTemp(Picture));
+
+		for (const int32 Panel : Pictures.Last().LaidOn)
+		{
+			int32 OnTheirWay = 0;
+
+			for (int32 Place = Pictures.Num() - 1; Place >= 0; --Place)
+			{
+				if (Pictures[Place].Covers(Panel) && ++OnTheirWay == MostOnTheirWay)
+				{
+					Pictures[Place].bHasComeIn = true;
+				}
+			}
+		}
+	}
+
+	void FHeldScreens::Follow(const FPerihelionScreenPreset& Stored, const double Beat)
+	{
+		for (FPicture& Picture : Pictures)
+		{
+			if (Stored == FStringView(Picture.Asked.Preset))
+			{
+				TArray<FHeldScreenLayer> Layers = LayersOf(Stored.Layers, Picture.Asked);
+
+				for (FHeldScreenLayer& Layer : Layers)
+				{
+					Layer.CarryOnFrom(Picture.Layers, Beat);
+				}
+
+				Picture.Layers = MoveTemp(Layers);
+			}
+		}
+	}
+
+	void FHeldScreens::Harden(const FPerihelionScreenPreset& Removed)
+	{
+		for (FPicture& Picture : Pictures)
+		{
+			if (Removed == FStringView(Picture.Asked.Preset))
+			{
+				Picture.Asked.Preset.Reset();
+				Picture.Asked.Layers = Removed.Layers;
+			}
+		}
+	}
+
+	void FHeldScreens::Harden(const FPerihelionColorPreset& Removed)
+	{
+		for (FPicture& Picture : Pictures)
+		{
+			for (FHeldScreenLayer& Layer : Picture.Layers)
+			{
+				Layer.Harden(Removed);
+			}
+
+			for (FPerihelionScreenLayer& Layer : Picture.Asked.Layers)
+			{
+				FColorPresets::Harden(Layer.Palette, Removed);
+			}
+
+			for (FPerihelionScreenOverride& Override : Picture.Asked.Overrides)
+			{
+				FColorPresets::Harden(Override.Palette, Removed);
+			}
+		}
+	}
+
+	void FHeldScreens::Settle(const double Beat)
+	{
+		TArray<FPicture> Settled;
+
+		for (FShowing& Showing : ShowingAt(Beat))
+		{
+			FPicture& Picture = Settled.Add_GetRef(*Showing.Picture);
+			Picture.Panels = MoveTemp(Showing.Panels);
+			Picture.bHasComeIn = Showing.Crossed >= 1.0;
+		}
+
+		Pictures = MoveTemp(Settled);
+	}
+
+	bool FHeldScreens::IsHeld() const
+	{
+		return !Pictures.IsEmpty();
+	}
+
+	TArray<FPerihelionScreenUse> FHeldScreens::Uses() const
+	{
+		TArray<FPerihelionScreenUse> Uses;
+		Algo::Transform(Pictures, Uses, &FPicture::Asked);
+
+		return Uses;
+	}
+
+	TSet<int32> FHeldScreens::PanelsChangingFrom(const double Beat) const
+	{
+		TSet<int32> Panels;
+
+		for (const FShowing& Showing : ShowingAt(Beat))
+		{
+			if (Showing.Crossed < 1.0 || Algo::AnyOf(Showing.Picture->Layers, &FHeldScreenLayer::IsRunning))
+			{
+				Algo::Transform(Showing.Panels, Panels, &FScreenUsePanel::Panel);
+			}
+		}
+
+		return Panels;
+	}
+
+	TArray<FPerihelionScreenUseState> FHeldScreens::StatesAt(const double Beat) const
+	{
+		TArray<FPerihelionScreenUseState> States;
+
+		for (const FShowing& Showing : ShowingAt(Beat))
+		{
+			FPerihelionScreenUseState& State = States.AddDefaulted_GetRef();
+			State.Use = Showing.Picture->Asked;
+			State.Crossed = Showing.Crossed;
+		}
+
+		return States;
+	}
+
+	TArray<FScreenUse> FHeldScreens::At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors) const
+	{
+		TArray<FScreenUse> Uses;
+
+		for (FShowing& Showing : ShowingAt(Moment.Beat))
+		{
+			if (Showing.Crossed <= 0.0)
+			{
+				continue;
+			}
+
+			const FPicture& Picture = *Showing.Picture;
+			FScreenUse& Use = Uses.Add_GetRef({
+				.Panels = MoveTemp(Showing.Panels),
+				.LaidOn = Picture.LaidOn,
+				.Frame = static_cast<EScreenFrame>(Picture.Asked.Frame),
+				.Fit = static_cast<EScreenFit>(Picture.Asked.Fit),
+				.bIsBackFlipped = Picture.Asked.bIsBackFlipped,
+				.Crossing = static_cast<EScreenCrossing>(Picture.Asked.Crossing.Kind),
+				.Crossed = Showing.Crossed,
+			});
+
+			for (const FHeldScreenLayer& Layer : Picture.Layers)
+			{
+				Use.Layers.Add(Layer.At(Moment, ScreenColors));
+			}
+		}
+
+		return Uses;
+	}
+
+	TArray<FHeldScreens::FShowing> FHeldScreens::ShowingAt(const double Beat) const
+	{
+		TArray<FShowing> Showings;
+		TSet<int32> Covered;
+
+		for (int32 Place = Pictures.Num() - 1; Place >= 0; --Place)
+		{
+			FShowing Showing{.Picture = &Pictures[Place], .Panels = Pictures[Place].Panels, .Crossed = Pictures[Place].CrossedAt(Beat)};
+			Showing.Panels.RemoveAll([&Covered](const FScreenUsePanel& Own) {
+				return Covered.Contains(Own.Panel);
+			});
+
+			if (Showing.Panels.IsEmpty())
+			{
+				continue;
+			}
+
+			if (Showing.Crossed >= 1.0)
+			{
+				for (const FScreenUsePanel& Own : Showing.Panels)
+				{
+					Covered.Add(Own.Panel);
+				}
+			}
+
+			Showings.Insert(MoveTemp(Showing), 0);
+		}
+
+		return Showings;
+	}
+
+	TArray<FHeldScreenLayer> FHeldScreens::LayersOf(const TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use)
+	{
+		TArray<FHeldScreenLayer> Layers;
+
+		for (const FPerihelionScreenLayer& Layer : Stack)
+		{
+			Layers.Emplace(Layer, Use.Overrides);
+		}
+
+		return Layers;
+	}
+}

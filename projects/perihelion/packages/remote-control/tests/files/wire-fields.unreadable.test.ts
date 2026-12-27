@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Function, Option, Schema, SchemaRepresentation } from 'effect';
 
 import { deskOptional } from '#src/shared/api/desk-optional.ts';
-import { type WireField, wireFields } from '#tests/helpers/wire-fields.ts';
+import { wireFields } from '#tests/helpers/wire-fields.ts';
+import type { WireField } from '#tests/helpers/wire-leaves.ts';
 
 /**
  * A command of one field, as the drift check reads the client's.
@@ -22,6 +23,7 @@ const fieldsOf = (field: Schema.Top) => {
 const ANY_NUMBER: WireField = {
   isWhole: false,
   kind: 'number',
+  mayBeOff: false,
   path: 'Probe.Command.Value',
   range: Option.none(),
 };
@@ -87,6 +89,7 @@ describe('The client’s side of the drift check, where it cannot read a check',
           {
             isWhole: false,
             kind: 'number',
+            mayBeOff: false,
             path: 'Probe.Command.Value.Value',
             range: Option.none(),
           },
@@ -105,6 +108,7 @@ describe('The client’s side of the drift check, where it cannot read a check',
       {
         isWhole: true,
         kind: 'number',
+        mayBeOff: false,
         path: 'Probe.Command.Value',
         range: Option.some({
           highest: {

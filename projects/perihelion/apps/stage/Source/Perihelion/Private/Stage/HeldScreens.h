@@ -1,0 +1,163 @@
+#pragma once
+
+#include "PerihelionScreenPreset.h"
+#include "PerihelionScreenUseState.h"
+#include "PerihelionScreens.h"
+#include "ScreenUse.h"
+#include "Stage/DeskMoment.h"
+#include "Stage/HeldScreenLayer.h"
+#include "Stage/ScreenPresets.h"
+
+namespace Perihelion
+{
+	/**
+	 * What the programmer holds on the LED panels: pictures, each over the ones before it, with every panel in as many
+	 * as are still on their way over one another there. What they show at a beat of the show follows from that beat and
+	 * the commands alone, so a jump to a moment and a run to it give one picture.
+	 */
+	class FHeldScreens
+	{
+	public:
+		/**
+		 * Holds the uses of a command, given at a beat of the show, over what is held.
+		 */
+		void Hold(const FPerihelionScreens& Command, const FScreenPresets& Presets, double Beat);
+
+		/**
+		 * Has the uses that show a preset show it as it is now stored, their cycles carrying on from where they are at
+		 * a beat of the show.
+		 */
+		void Follow(const FPerihelionScreenPreset& Stored, double Beat);
+
+		/**
+		 * Gives the uses that show a removed preset the layers it had last, as their own.
+		 */
+		void Harden(const FPerihelionScreenPreset& Removed);
+
+		/**
+		 * Gives the colours that follow a removed colour preset the colour it had last, as their own.
+		 */
+		void Harden(const FPerihelionColorPreset& Removed);
+
+		/**
+		 * Lets go of what nothing shows any more at a beat of the show: the pictures beneath one that has come in
+		 * whole, which from now on stays so.
+		 */
+		void Settle(double Beat);
+
+		/**
+		 * Whether any panel is held.
+		 */
+		bool IsHeld() const;
+
+		/**
+		 * Every use held, as it was asked for, in their order.
+		 */
+		TArray<FPerihelionScreenUse> Uses() const;
+
+		/**
+		 * The panels, by their places in `ScreenPanels::All()`, whose picture changes from a beat of the show on: under
+		 * a use that runs with it, is on its way in or waits to come.
+		 */
+		TSet<int32> PanelsChangingFrom(double Beat) const;
+
+		/**
+		 * The uses that show at a beat of the show, or wait to, as the stage reports them, in their order.
+		 */
+		TArray<FPerihelionScreenUseState> StatesAt(double Beat) const;
+
+		/**
+		 * The pictures at a moment, in their order, where the screens' own colours are the palette of a layer that has
+		 * none.
+		 */
+		TArray<FScreenUse> At(const FDeskMoment& Moment, const TArray<FLinearColor>& ScreenColors) const;
+
+	private:
+		/**
+		 * One use held.
+		 */
+		struct FPicture
+		{
+			/**
+			 * The use as it was asked for.
+			 */
+			FPerihelionScreenUse Asked;
+
+			/**
+			 * Its layers with its overrides on them, the lowest first.
+			 */
+			TArray<FHeldScreenLayer> Layers;
+
+			/**
+			 * The panels it still has.
+			 */
+			TArray<FScreenUsePanel> Panels;
+
+			/**
+			 * The panels it was laid on, by their places in `ScreenPanels::All()`.
+			 */
+			TArray<int32> LaidOn;
+
+			/**
+			 * The beat of the show its command came at.
+			 */
+			double AskedAt = 0.0;
+
+			/**
+			 * Whether it has come in whole.
+			 */
+			bool bHasComeIn = false;
+
+			/**
+			 * How far it has come in at a beat of the show, 0 to 1.
+			 */
+			double CrossedAt(double Beat) const;
+
+			/**
+			 * Whether it has a panel.
+			 */
+			bool Covers(int32 Panel) const;
+		};
+
+		/**
+		 * A use and the panels on which it still shows, or waits to.
+		 */
+		struct FShowing
+		{
+			/**
+			 * The use.
+			 */
+			const FPicture* Picture = nullptr;
+
+			/**
+			 * Those panels.
+			 */
+			TArray<FScreenUsePanel> Panels;
+
+			/**
+			 * How far it has come in, 0 to 1.
+			 */
+			double Crossed = 0.0;
+		};
+
+		/**
+		 * The uses that show at a beat of the show, or wait to: a panel is in none beneath one that has come in whole.
+		 */
+		TArray<FShowing> ShowingAt(double Beat) const;
+
+		/**
+		 * Holds one use.
+		 */
+		void Hold(const FPerihelionScreenUse& Use, const FScreenPresets& Presets, double Beat);
+
+		/**
+		 * The layers of a stack with a use's overrides on them.
+		 */
+		static TArray<FHeldScreenLayer> LayersOf(TConstArrayView<FPerihelionScreenLayer> Stack, const FPerihelionScreenUse& Use);
+
+		/**
+		 * The uses, in the order they were asked for.
+		 */
+		TArray<FPicture> Pictures;
+	};
+}

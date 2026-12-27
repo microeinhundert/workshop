@@ -2,10 +2,12 @@
 
 #include "FixtureAim.h"
 #include "FixtureColor.h"
+#include "PixelLines.h"
 #include "RigLayout.h"
 #include "RigLights.h"
 #include "Score.h"
 #include "Score/ScoreSteps.h"
+#include "Screens/ScreenPictures.h"
 #include "Stage/Desk.h"
 #include "StrobeField.h"
 
@@ -28,6 +30,38 @@ namespace
 		Transport.bIsPlaying = false;
 
 		return Transport;
+	}
+
+	/**
+	 * A transport that plays from a moment at a rate.
+	 */
+	FPerihelionTransport PlayingAt(const double Seconds, const double Rate = 1.0)
+	{
+		FPerihelionTransport Transport;
+		Transport.Seconds = Seconds;
+		Transport.Rate = Rate;
+
+		return Transport;
+	}
+
+	/**
+	 * The command that has every LED panel snap from white to black and back once in so many beats.
+	 */
+	FPerihelionScreens Flashing(const double Beats)
+	{
+		FPerihelionScreenUse Use;
+		FPerihelionScreenLayer& Flash = Use.Layers.AddDefaulted_GetRef();
+		Flash.Name = TEXT("Flash");
+		Flash.Generator = EPerihelionScreenGenerator::Gradient;
+		Flash.Beats = 0.0;
+		Flash.Palette = {FPerihelionColor::Hard(FLinearColor::White)};
+		Flash.Level.Phaser.Beats = Beats;
+		Flash.Level.Phaser.Steps.SetNum(2);
+		Flash.Level.Phaser.Steps[0].Value = 1.0;
+		Flash.Level.Phaser.Steps[0].Transition = 0.0;
+		Flash.Level.Phaser.Steps[1].Transition = 0.0;
+
+		return {{Use}};
 	}
 
 	/**
@@ -64,12 +98,71 @@ namespace
 	}
 
 	/**
+	 * The command that stores one colour under a name.
+	 */
+	FPerihelionColorPresets Stored(const FString& Name, const FLinearColor& Color)
+	{
+		FPerihelionColorPreset Preset;
+		Preset.Name = Name;
+		Preset.Color.Take(Color);
+
+		return {{Preset}};
+	}
+
+	/**
+	 * Whether a head's flags are what makes a colour.
+	 */
+	bool HasFlagsOf(const Perihelion::FFixtureState& Fixture, const FLinearColor& Color)
+	{
+		const Perihelion::FixtureColor::FFilters Flags = Perihelion::FixtureColor::FiltersFor(Color, Perihelion::Personalities::Profile);
+
+		return Fixture.Cyan == Flags.Cyan && Fixture.Magenta == Flags.Magenta && Fixture.Yellow == Flags.Yellow;
+	}
+
+	/**
+	 * Programs head 1, the first laser projector, the first strobe, the first stretch of pixel lines and the wall's
+	 * highlights to follow a preset.
+	 */
+	void PointAt(Perihelion::FDesk& Desk, const FString& Preset)
+	{
+		const FPerihelionColor Color = FPerihelionColor::Following(Preset);
+		FPerihelionFixtureParameters Head;
+		Head.Color = FPerihelionColors::Hard(Color);
+		Desk.SetFixtures({{FixtureById(1, Head)}});
+		FPerihelionLaser Laser;
+		Laser.Index = 0;
+		Laser.Parameters.Color = FPerihelionColors::Hard(Color);
+		Desk.SetLasers({{Laser}});
+		FPerihelionStrobe Strobe;
+		Strobe.Index = 0;
+		Strobe.Parameters.Color = Color;
+		Desk.SetStrobes({{Strobe}});
+		FPerihelionPixelLine Line;
+		Line.Parameters.Color = Color;
+		Desk.SetPixelLines({{Line}});
+		FPerihelionShowParameters Show;
+		Show.Screens.Primary = Color;
+		Desk.SetShow(Show);
+	}
+
+	/**
+	 * Whether all that `PointAt` programs shows a colour in the desk's next frame.
+	 */
+	bool AllShow(const Perihelion::FDesk& Desk, const FLinearColor& Color)
+	{
+		const Perihelion::FShowFrame Frame = Desk.Targets();
+		const int32 Tube = Perihelion::PixelLines::PlaceIn(0, Perihelion::PixelTubesPerLine / 2);
+
+		return HasFlagsOf(Frame.Fixtures[1], Color) && Frame.Lasers[0].Color.Equals(Color) && Frame.Strobes[0].Color.Equals(Color) && Frame.PixelTubes[Tube].Color.Equals(Color) && Frame.Show.Screens.Primary.Equals(Color);
+	}
+
+	/**
 	 * Parameters that program only a dimmer level.
 	 */
 	FPerihelionFixtureParameters Dimmed(const double Dimmer)
 	{
 		FPerihelionFixtureParameters Parameters;
-		Parameters.Dimmer = Dimmer;
+		Parameters.Dimmer = FPerihelionNumbers::Hard(Dimmer);
 
 		return Parameters;
 	}
@@ -97,6 +190,105 @@ namespace
 	}
 
 	/**
+	 * The command that stores a screen preset named Dark, whose one layer gives no light.
+	 */
+	FPerihelionScreenPresets DarkLook()
+	{
+		FPerihelionScreenLayer Layer;
+		Layer.Name = TEXT("Rings");
+		Layer.Generator = EPerihelionScreenGenerator::Rings;
+		Layer.Level = FPerihelionNumbers::Hard(0.0);
+		FPerihelionScreenPreset Preset;
+		Preset.Name = TEXT("Dark");
+		Preset.Layers = {Layer};
+
+		return {{Preset}};
+	}
+
+	/**
+	 * The command that shows a screen preset on every LED panel.
+	 */
+	FPerihelionScreens OnEveryPanel(const FString& Preset)
+	{
+		FPerihelionScreenUse Use;
+		Use.Preset = Preset;
+
+		return {{Use}};
+	}
+
+	/**
+	 * A layer without effects as a command asks for it, every parameter given.
+	 */
+	FPerihelionScreenLayer AskedFor(const Perihelion::FScreenLayer& Layer)
+	{
+		FPerihelionScreenLayer Asked;
+		Asked.Name = TEXT("Asked");
+		Asked.Generator = static_cast<EPerihelionScreenGenerator>(Layer.Generator);
+
+		for (const FLinearColor& Color : Layer.Palette)
+		{
+			Asked.Palette.Add(FPerihelionColor::Hard(Color));
+		}
+
+		Asked.PaletteShift = FPerihelionNumbers::Hard(Layer.PaletteShift);
+		Asked.Beats = Layer.Beats;
+		Asked.Phase = FPerihelionNumbers::Hard(Layer.Phase);
+		Asked.Direction = static_cast<EPerihelionScreenDirection>(Layer.Direction);
+		Asked.Curve = static_cast<EPerihelionScreenCurve>(Layer.Curve);
+		Asked.Count = FPerihelionCounts::Hard(Layer.Count);
+		Asked.Detail = FPerihelionCounts::Hard(Layer.Detail);
+		Asked.Seed = Layer.Seed;
+		Asked.Density = FPerihelionNumbers::Hard(Layer.Density);
+		Asked.Width = FPerihelionNumbers::Hard(Layer.Width);
+		Asked.Softness = FPerihelionNumbers::Hard(Layer.Softness);
+		Asked.Glow = FPerihelionNumbers::Hard(Layer.Glow);
+		Asked.Distortion = FPerihelionNumbers::Hard(Layer.Distortion);
+		Asked.First = FPerihelionNumbers::Hard(Layer.First);
+		Asked.Second = FPerihelionNumbers::Hard(Layer.Second);
+		Asked.Contrast = FPerihelionNumbers::Hard(Layer.Contrast);
+		Asked.PositionAcross = FPerihelionNumbers::Hard(Layer.Position.X);
+		Asked.PositionUp = FPerihelionNumbers::Hard(Layer.Position.Y);
+		Asked.Scale = FPerihelionNumbers::Hard(Layer.Scale);
+		Asked.Stretch = FPerihelionNumbers::Hard(Layer.Stretch);
+		Asked.Rotation = FPerihelionNumbers::Hard(Layer.Rotation);
+		Asked.bIsMirroredAcross = Layer.bIsMirroredAcross;
+		Asked.bIsMirroredUp = Layer.bIsMirroredUp;
+		Asked.RepeatAcross = FPerihelionCounts::Hard(Layer.RepeatAcross);
+		Asked.RepeatUp = FPerihelionCounts::Hard(Layer.RepeatUp);
+		Asked.Segments = FPerihelionCounts::Hard(Layer.Segments);
+		Asked.Blend = static_cast<EPerihelionScreenBlend>(Layer.Blend);
+		Asked.Level = FPerihelionNumbers::Hard(Layer.Level);
+
+		return Asked;
+	}
+
+	/**
+	 * Has a desk hold a picture on every second LED panel that swells once in two beats, from a colour preset named
+	 * House to the palette's key.
+	 */
+	void ShowHouse(Perihelion::FDesk& Desk)
+	{
+		FPerihelionScreens Command = Flashing(2.0);
+		FPerihelionScreenUse& Use = Command.Uses[0];
+		Use.Selection.Every = 2;
+		Use.Layers[0].Palette = {FPerihelionColor::Following(TEXT("House")), FPerihelionColor::Following(TEXT("Key"))};
+		Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.25f, 0.5f)));
+		Desk.SetScreens(Command);
+	}
+
+	/**
+	 * Whether two desks show the same light, to the bit: the panels', the exposures that ride on it, the heads' and
+	 * what the limit on flicker left out.
+	 */
+	bool IsLitAlike(const Perihelion::FDesk& Left, const Perihelion::FDesk& Right)
+	{
+		const Perihelion::FShowFrame One = Left.Frame();
+		const Perihelion::FShowFrame Other = Right.Frame();
+
+		return One.Picture == Other.Picture && One.OpenStops == Other.OpenStops && One.Fixtures == Other.Fixtures && Left.State().FlashesHeldBack == Right.State().FlashesHeldBack && Left.State().bAreScreensHeldBack == Right.State().bAreScreensHeldBack;
+	}
+
+	/**
 	 * The moment most cases hold the transport at: 1.25 s into the second act, beat 34.67.
 	 */
 	constexpr double Moment = 16.25;
@@ -107,11 +299,25 @@ namespace
  * and the View. The heads' and hoists' own movement has its specs (`HeadMechanicsSpec`, `HoistMechanicsSpec`).
  */
 BEGIN_DEFINE_SPEC(FDeskSpec, "Perihelion.Desk", EAutomationTestFlags::ProductFilter | EAutomationTestFlags_ApplicationContextMask)
+
+private:
+/**
+ * The cases of what the LED panels are programmed to show.
+ */
+void DefineScreens();
+
+/**
+ * The cases of the trusses, the lasers, a release and the View.
+ */
+void DefineRigAndView();
 END_DEFINE_SPEC(FDeskSpec)
 
 void FDeskSpec::Define()
 {
 	using namespace Perihelion;
+
+	DefineScreens();
+	DefineRigAndView();
 
 	Describe(TEXT("transport"), [this]() {
 		It(TEXT("opens 2.8 s in, playing at 128 BPM"), [this]() {
@@ -317,10 +523,10 @@ void FDeskSpec::Define()
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionShowParameters First;
 			First.Clock.Act = 5;
-			First.Palette.Primary = FLinearColor(1.0f, 0.5f, 0.0f, 0.2f);
+			First.Palette.Primary = FPerihelionColor::Hard(FLinearColor(1.0f, 0.5f, 0.0f, 0.2f));
 			Desk.SetShow(First);
 			FPerihelionShowParameters Second;
-			Second.Palette.Secondary = FLinearColor(0.0f, 0.0f, 1.0f, 1.0f);
+			Second.Palette.Secondary = FPerihelionColor::Hard(FLinearColor::Blue);
 			Desk.SetShow(Second);
 
 			const FShowFrame Frame = Desk.Targets();
@@ -449,7 +655,7 @@ void FDeskSpec::Define()
 			FDesk Desk;
 			Desk.SetTransport(HeldAt(Moment));
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Color = FLinearColor(0.2f, 0.4f, 1.0f, 1.0f);
+			Parameters.Color = FPerihelionColors::Hard(FPerihelionColor::Hard(FLinearColor(0.2f, 0.4f, 1.0f)));
 			Desk.SetFixtures({{FixtureById(7, Parameters)}});
 			Desk.SetFixtures({{FixtureById(7, Dimmed(0.25))}});
 
@@ -502,37 +708,37 @@ void FDeskSpec::Define()
 		It(TEXT("sets every channel as programmed"), [this]() {
 			FDesk Desk;
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Pan = -250.0;
-			Parameters.Tilt = 35.0;
-			Parameters.MoveSpeed = 0.4;
-			Parameters.Dimmer = 0.75;
-			Parameters.Shutter = 0.25;
+			Parameters.Pan = FPerihelionNumbers::Hard(-250.0);
+			Parameters.Tilt = FPerihelionNumbers::Hard(35.0);
+			Parameters.MoveSpeed = FPerihelionNumbers::Hard(0.4);
+			Parameters.Dimmer = FPerihelionNumbers::Hard(0.75);
+			Parameters.Shutter = FPerihelionNumbers::Hard(0.25);
 			Parameters.ShutterMode = EPerihelionShutterMode::PulseOpen;
-			Parameters.StrobeRate = 7.5;
-			Parameters.Cyan = 0.1;
-			Parameters.Magenta = 0.2;
-			Parameters.Yellow = 0.3;
-			Parameters.Cto = 0.4;
-			Parameters.ColorWheel = 2.5;
-			Parameters.Zoom = 12.0;
-			Parameters.FocusDistance = 14.0;
-			Parameters.Iris = 0.6;
-			Parameters.LightFrost = 0.7;
-			Parameters.HeavyFrost = 0.8;
-			Parameters.RotatingGobo = 4;
-			Parameters.RotatingGoboAngle = 45.0;
-			Parameters.RotatingGoboSpeed = -90.0;
-			Parameters.StaticGobo = 3.5;
-			Parameters.StaticGoboSpeed = 0.5;
-			Parameters.AnimationWheel = 0.9;
-			Parameters.AnimationWheelSpeed = 30.0;
+			Parameters.StrobeRate = FPerihelionNumbers::Hard(7.5);
+			Parameters.Cyan = FPerihelionNumbers::Hard(0.1);
+			Parameters.Magenta = FPerihelionNumbers::Hard(0.2);
+			Parameters.Yellow = FPerihelionNumbers::Hard(0.3);
+			Parameters.Cto = FPerihelionNumbers::Hard(0.4);
+			Parameters.ColorWheel = FPerihelionNumbers::Hard(2.5);
+			Parameters.Zoom = FPerihelionNumbers::Hard(12.0);
+			Parameters.FocusDistance = FPerihelionNumbers::Hard(14.0);
+			Parameters.Iris = FPerihelionNumbers::Hard(0.6);
+			Parameters.LightFrost = FPerihelionNumbers::Hard(0.7);
+			Parameters.HeavyFrost = FPerihelionNumbers::Hard(0.8);
+			Parameters.RotatingGobo = FPerihelionCounts::Hard(4);
+			Parameters.RotatingGoboAngle = FPerihelionNumbers::Hard(45.0);
+			Parameters.RotatingGoboSpeed = FPerihelionNumbers::Hard(-90.0);
+			Parameters.StaticGobo = FPerihelionNumbers::Hard(3.5);
+			Parameters.StaticGoboSpeed = FPerihelionNumbers::Hard(0.5);
+			Parameters.AnimationWheel = FPerihelionNumbers::Hard(0.9);
+			Parameters.AnimationWheelSpeed = FPerihelionNumbers::Hard(30.0);
 			Parameters.Prism = EPerihelionPrism::Linear;
-			Parameters.PrismAngle = 15.0;
-			Parameters.PrismSpeed = 20.0;
+			Parameters.PrismAngle = FPerihelionNumbers::Hard(15.0);
+			Parameters.PrismSpeed = FPerihelionNumbers::Hard(20.0);
 			Parameters.Framing.SetNum(3);
-			Parameters.Framing[0].Insertion = 0.3;
-			Parameters.Framing[2].Angle = -20.0;
-			Parameters.FramingRotation = 40.0;
+			Parameters.Framing[0].Insertion = FPerihelionNumbers::Hard(0.3);
+			Parameters.Framing[2].Angle = FPerihelionNumbers::Hard(-20.0);
+			Parameters.FramingRotation = FPerihelionNumbers::Hard(40.0);
 			Desk.SetFixtures({{FixtureById(1, Parameters)}});
 
 			const FFixtureState Fixture = Desk.Targets().Fixtures[1];
@@ -572,11 +778,94 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("FramingRotation"), Fixture.FramingRotation, 40.0);
 		});
 
+		It(TEXT("lays a selection and a spread over a group as one entry per head would"), [this]() {
+			FDesk Ruled;
+			Ruled.SetTransport(HeldAt(Moment));
+			FDesk Named;
+			Named.SetTransport(HeldAt(Moment));
+			const FPerihelionColor Red = FPerihelionColor::Hard(FLinearColor::Red);
+			const FPerihelionColor Blue = FPerihelionColor::Hard(FLinearColor::Blue);
+
+			// The rear truss, its colours taking turns; a pan across the rails, one place a rail; and the front bank of
+			// battens, whose dimmers rise from both ends to the middle.
+			FPerihelionFixture Truss;
+			Truss.Group = EPerihelionFixtureGroup::RearTruss;
+			Truss.Selection.Groups = 2;
+			Truss.Parameters.Color.Values = {Red, Blue};
+			FPerihelionFixture Rails;
+			Rails.Group = EPerihelionFixtureGroup::Rails;
+			Rails.Selection.Order = EPerihelionSelectionOrder::Lines;
+			Rails.Parameters.Pan.Values = {-60.0, 60.0};
+			FPerihelionFixture Bank;
+			Bank.Group = EPerihelionFixtureGroup::FlownFront;
+			Bank.Selection.Wings = 2;
+			Bank.Parameters.Dimmer.Values = {0.0, 1.0};
+			Ruled.SetFixtures({{Truss, Rails, Bank}});
+
+			TArray<FPerihelionFixture> Heads;
+
+			for (int32 Index = 0; Index < 65; ++Index)
+			{
+				FPerihelionFixtureParameters Colour;
+				Colour.Color = FPerihelionColors::Hard(Index % 2 == 0 ? Red : Blue);
+				Heads.Add(FixtureById(55 + Index, Colour));
+			}
+
+			for (int32 Index = 0; Index < 49; ++Index)
+			{
+				FPerihelionFixtureParameters Turned;
+				const int32 Rail = Index / 7;
+				Turned.Pan = FPerihelionNumbers::Hard(-60.0 + 20.0 * Rail);
+				Heads.Add(FixtureById(120 + Index, Turned));
+			}
+
+			for (int32 Index = 0; Index < 48; ++Index)
+			{
+				FPerihelionFixture Head;
+				Head.Group = EPerihelionFixtureGroup::FlownFront;
+				Head.Index = Index;
+				Head.Parameters = Dimmed(FMath::Min(Index, 47 - Index) / 23.0);
+				Heads.Add(Head);
+			}
+
+			Named.SetFixtures({Heads});
+			const FShowFrame Left = Ruled.Targets();
+			const FShowFrame Right = Named.Targets();
+
+			for (int32 Id = 0; Id < FixtureCount; ++Id)
+			{
+				TestTrue(FString::Printf(TEXT("Head %d"), Id), IsSame(Left.Fixtures[Id], Right.Fixtures[Id]));
+			}
+		});
+
+		It(TEXT("counts a bank of flown battens from the audience's left"), [this]() {
+			FDesk Desk;
+			FPerihelionFixture First;
+			First.Group = EPerihelionFixtureGroup::FlownFront;
+			First.Index = 0;
+			First.Parameters = Dimmed(0.123);
+			Desk.SetFixtures({{First}});
+			const FShowFrame Frame = Desk.Targets();
+			double Leftmost = 0.0;
+			int32 Id = INDEX_NONE;
+
+			for (int32 Head = 224; Head < 272; ++Head)
+			{
+				if (RigLayout::Fixtures()[Head].PlanPosition.X < Leftmost)
+				{
+					Leftmost = RigLayout::Fixtures()[Head].PlanPosition.X;
+					Id = Head;
+				}
+			}
+
+			TestEqual(TEXT("The leftmost head"), Frame.Fixtures[Id].Dimmer, 0.123);
+		});
+
 		It(TEXT("holds a colour as the flags that make it, under any flag the same command sets"), [this]() {
 			FDesk Desk;
 			FPerihelionFixtureParameters Parameters;
-			Parameters.Color = FLinearColor(1.0f, 0.5f, 0.25f);
-			Parameters.Yellow = 0.0;
+			Parameters.Color = FPerihelionColors::Hard(FPerihelionColor::Hard(FLinearColor(1.0f, 0.5f, 0.25f)));
+			Parameters.Yellow = FPerihelionNumbers::Hard(0.0);
 			Desk.SetFixtures({{FixtureById(1, Parameters)}});
 
 			const FFixtureState Fixture = Desk.Targets().Fixtures[1];
@@ -587,6 +876,375 @@ void FDeskSpec::Define()
 			TestEqual(TEXT("Yellow as set"), Fixture.Yellow, 0.0);
 		});
 	});
+
+	Describe(TEXT("colour presets"), [this]() {
+		It(TEXT("are followed by a head, a laser, a strobe, a pixel line and the wall, which show a preset's new colour without their command"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.25f, 0.5f)));
+			PointAt(Desk, TEXT("House"));
+
+			TestTrue(TEXT("The colour stored"), AllShow(Desk, FLinearColor(1.0f, 0.25f, 0.5f)));
+
+			Desk.SetColorPresets(Stored(TEXT("house"), FLinearColor(0.25f, 1.0f, 0.5f)));
+
+			TestTrue(TEXT("The new colour, its name in other capitals"), AllShow(Desk, FLinearColor(0.25f, 1.0f, 0.5f)));
+			TestEqual(TEXT("Presets stored"), Desk.ColorPresets().Num(), 1);
+		});
+
+		It(TEXT("leave the colour they had last where they are removed, for a later one of the name to leave alone"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.25f, 0.5f)));
+			PointAt(Desk, TEXT("House"));
+			Desk.RemoveColorPresets({{TEXT("House")}});
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Green));
+
+			TestTrue(TEXT("The colour removed"), AllShow(Desk, FLinearColor(1.0f, 0.25f, 0.5f)));
+		});
+
+		It(TEXT("outlive a release, which gives what followed them back to playback"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Green));
+			PointAt(Desk, TEXT("House"));
+			Desk.Release({});
+
+			TestTrue(TEXT("Still stored"), Desk.ColorPresets().IsStored(TEXT("House")));
+			TestTrue(TEXT("The head is playback's"), IsSame(Desk.Targets().Fixtures[1], Score::FrameAt(Moment).Fixtures[1]));
+			TestTrue(TEXT("The source is playback"), Desk.State().ControlSource == EPerihelionControlSource::Playback);
+		});
+
+		It(TEXT("hold the act's key and accent, which a head follows from act to act and under a programmed palette"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			PointAt(Desk, TEXT("Accent"));
+
+			TestTrue(TEXT("The second act's accent"), AllShow(Desk, Score::StateAt(Moment).Palette.Secondary));
+
+			Desk.SetTransport(HeldAt(Moment + 15.0));
+
+			TestTrue(TEXT("The third act's accent"), AllShow(Desk, Score::StateAt(Moment + 15.0).Palette.Secondary));
+
+			FPerihelionShowParameters Show;
+			Show.Palette.Secondary = FPerihelionColor::Hard(FLinearColor::Green);
+			Desk.SetShow(Show);
+
+			TestTrue(TEXT("The accent programmed"), AllShow(Desk, FLinearColor::Green));
+		});
+
+		It(TEXT("swap the palette's two where each names the other"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			FPerihelionShowParameters Show;
+			Show.Palette.Primary = FPerihelionColor::Following(TEXT("Accent"));
+			Show.Palette.Secondary = FPerihelionColor::Following(TEXT("Key"));
+			Desk.SetShow(Show);
+
+			const FShowPalette Playback = Score::StateAt(Moment).Palette;
+			const FShowPalette Shown = Desk.Targets().Show.Palette;
+
+			TestTrue(TEXT("The key is playback's accent"), Shown.Primary.Equals(Playback.Secondary));
+			TestTrue(TEXT("The accent is playback's key"), Shown.Secondary.Equals(Playback.Primary));
+		});
+
+		It(TEXT("are told with the state, the palette's two first"), [this]() {
+			FDesk Desk;
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Green));
+			Desk.SetColorPresets(Stored(TEXT("Aisle"), FLinearColor::Red));
+			TArray<FString> Names;
+
+			for (const FPerihelionColorPreset& Preset : Desk.State().ColorPresets)
+			{
+				Names.Add(Preset.Name);
+			}
+
+			TestEqual(TEXT("Names"), FString::Join(Names, TEXT(", ")), FString(TEXT("Key, Accent, House, Aisle")));
+			TestTrue(TEXT("The colour of one"), Desk.State().ColorPresets[2].Color.Linear().Equals(FLinearColor::Green));
+		});
+
+		It(TEXT("take the place of a flag set before them, under one set after"), [this]() {
+			FDesk Desk;
+			Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor(1.0f, 0.5f, 0.25f)));
+			FPerihelionFixtureParameters Yellow;
+			Yellow.Yellow = FPerihelionNumbers::Hard(0.0);
+			FPerihelionFixtureParameters House;
+			House.Color = FPerihelionColors::Hard(FPerihelionColor::Following(TEXT("House")));
+			Desk.SetFixtures({{FixtureById(1, Yellow)}});
+			Desk.SetFixtures({{FixtureById(1, House)}});
+
+			TestTrue(TEXT("All three flags are the preset's"), HasFlagsOf(Desk.Targets().Fixtures[1], FLinearColor(1.0f, 0.5f, 0.25f)));
+
+			Desk.SetFixtures({{FixtureById(1, Yellow)}});
+
+			TestEqual(TEXT("The flag set after"), Desk.Targets().Fixtures[1].Yellow, 0.0);
+		});
+	});
+}
+
+void FDeskSpec::DefineScreens()
+{
+	using namespace Perihelion;
+
+	Describe(TEXT("screens"), [this]() {
+		It(TEXT("shows a stored preset over the show's picture and gives the panels back on a release, which leaves the preset stored"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			const FLinearColor Before = Desk.Targets().Picture.Mean();
+			Desk.SetScreenPresets(DarkLook());
+			Desk.SetScreens(OnEveryPanel(TEXT("Dark")));
+
+			TestEqual(TEXT("On the panels"), Desk.Targets().ScreenUses.Num(), 1);
+			TestTrue(TEXT("Their light is the preset's"), Desk.Targets().Picture.Mean().IsAlmostBlack());
+			TestEqual(TEXT("Told"), Desk.State().Screens.Num(), 1);
+			TestTrue(TEXT("As the programmer's"), Desk.State().ScreensSource == EPerihelionControlSource::Programmer);
+
+			Desk.Release({{EPerihelionChannel::Screens}});
+
+			TestEqual(TEXT("None left"), Desk.Targets().ScreenUses.Num(), 0);
+			TestTrue(TEXT("The show's light"), Desk.Targets().Picture.Mean().Equals(Before));
+			TestEqual(TEXT("Still stored"), Desk.State().ScreenPresets.Num(), 1);
+		});
+
+		It(TEXT("leaves the light as it is where a use shows what the show does there"), [this]() {
+			FDesk Desk;
+			// The first act, with no cue's graphic and no crossing.
+			Desk.SetTransport(HeldAt(2.0));
+			const FShowFrame Before = Desk.Frame();
+			const FScreenState& Screens = Before.Show.Screens;
+			FPerihelionScreenUse Use;
+
+			for (const FScreenLayer& Layer : ScreenPictures::LookOf(Screens.Look, Screens, 1.0))
+			{
+				TestTrue(TEXT("No effects to ask for"), Layer.Effects.IsEmpty());
+				Use.Layers.Add(AskedFor(Layer));
+			}
+
+			TestTrue(TEXT("The show gives light"), Before.Picture.Mean().GetLuminance() > 0.0f);
+
+			for (const EPerihelionScreenSurfaces Surfaces : {EPerihelionScreenSurfaces::Rails, EPerihelionScreenSurfaces::Wall, EPerihelionScreenSurfaces::All})
+			{
+				Use.Surfaces = Surfaces;
+				Desk.SetScreens({{Use}});
+				TestTrue(FString::Printf(TEXT("Surfaces %d"), static_cast<int32>(Surfaces)), Desk.Frame().Picture.Mean().Equals(Before.Picture.Mean(), 1e-5f));
+				TestEqual(TEXT("The walls' level"), Desk.Frame().Show.Screens.WallLevel, Screens.WallLevel, 1e-9);
+			}
+
+			Desk.Release({{EPerihelionChannel::Screens}});
+			TestTrue(TEXT("Released"), Desk.Frame().Picture.Mean().Equals(Before.Picture.Mean(), 1e-5f));
+		});
+
+		It(TEXT("leaves a use its layers as its own where its preset is removed"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(HeldAt(Moment));
+			Desk.SetScreenPresets(DarkLook());
+			Desk.SetScreens(OnEveryPanel(TEXT("Dark")));
+			Desk.RemoveScreenPresets({{TEXT("dark")}});
+
+			TestEqual(TEXT("None stored"), Desk.State().ScreenPresets.Num(), 0);
+			TestTrue(TEXT("The light stays"), Desk.Targets().Picture.Mean().IsAlmostBlack());
+
+			if (TestEqual(TEXT("The use stays"), Desk.State().Screens.Num(), 1))
+			{
+				TestTrue(TEXT("It names none"), Desk.State().Screens[0].Use.Preset.IsEmpty());
+				TestEqual(TEXT("Its layers"), Desk.State().Screens[0].Use.Layers.Num(), 1);
+			}
+		});
+
+		It(TEXT("answers at once that it is looking ahead at a picture that moves, and then tells whether its flashes will be held back, as they are"), [this]() {
+			for (const double Beats : {0.25, 1.0, 8.0})
+			{
+				FDesk Desk;
+				Desk.SetTransport(PlayingAt(Moment));
+
+				TestTrue(TEXT("Looking"), Desk.SetScreens(Flashing(Beats)) == EPerihelionFlashForecast::Looking);
+				Desk.AwaitForecast();
+				const EPerihelionFlashForecast Forecast = Desk.State().FlashForecast;
+
+				for (int32 Step = 0; Step < 440; ++Step)
+				{
+					Desk.Advance(1.0 / 88.0);
+				}
+
+				TestTrue(FString::Printf(TEXT("Every %.2f beats"), Beats), Forecast == (Desk.State().FlashesHeldBack > 0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+				TestEqual(FString::Printf(TEXT("Held back every %.2f beats"), Beats), Desk.State().FlashesHeldBack > 0, Beats < 2.0);
+			}
+		});
+
+		It(TEXT("forecasts what a command makes of a picture that runs on as a desk that was asked for both at once does"), [this]() {
+			FPerihelionFixtureParameters Lit;
+			Lit.Dimmer = FPerihelionNumbers::Hard(0.5);
+			const FPerihelionFixtures Heads{{FixtureById(1, Lit)}};
+
+			for (const double Beats : {0.25, 8.0})
+			{
+				FDesk Overtaken;
+				FDesk Fresh;
+
+				for (FDesk* const Desk : {&Overtaken, &Fresh})
+				{
+					Desk->SetTransport(PlayingAt(Moment));
+					Desk->SetScreens(Flashing(Beats));
+				}
+
+				// A command every step: each look overtakes the one before it and goes on with what that one drew.
+				for (int32 Step = 0; Step < 30; ++Step)
+				{
+					Overtaken.Advance(FDesk::MechanicsStepSeconds);
+					Fresh.Advance(FDesk::MechanicsStepSeconds);
+					TestTrue(TEXT("Looking"), Overtaken.SetFixtures(Heads) == EPerihelionFlashForecast::Looking);
+				}
+
+				Fresh.SetFixtures(Heads);
+				Overtaken.AwaitForecast();
+				Fresh.AwaitForecast();
+
+				TestTrue(FString::Printf(TEXT("Every %.2f beats"), Beats), Overtaken.State().FlashForecast == Fresh.State().FlashForecast);
+				TestTrue(FString::Printf(TEXT("Every %.2f beats, as it should"), Beats), Fresh.State().FlashForecast == (Beats < 2.0 ? EPerihelionFlashForecast::SomeHeldBack : EPerihelionFlashForecast::NoneHeldBack));
+			}
+		});
+
+		It(TEXT("keeps its forecast through a command that changes no light, and forecasts anew after a release, a jump, another rate and the softening"), [this]() {
+			FDesk Desk;
+			Desk.SetTransport(PlayingAt(Moment));
+			Desk.SetScreens(Flashing(0.25));
+			Desk.AwaitForecast();
+			FPerihelionTruss Rail;
+			Rail.Parameters.Height = 12.0;
+			Desk.SetTrusses({{Rail}, {}});
+			Desk.SetView({});
+			TestTrue(TEXT("The trusses and the View"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+
+			Desk.SetTransport(PlayingAt(Moment, 0.01));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("So slow that it cannot flash"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+			Desk.SetTransport(PlayingAt(Moment));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("At its own pace again"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+			Desk.SetFlashes(Warned(false));
+			TestTrue(TEXT("Standing until the viewer is warned"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+			Desk.SetFlashes(Warned(true));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Playing on"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+			Desk.Release({{EPerihelionChannel::Screens}});
+			TestTrue(TEXT("The show's own"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+
+			// The picture comes in with the next phrase, at beat 48, further on than one look reaches.
+			FPerihelionScreens Later = Flashing(0.25);
+			Later.Uses[0].Crossing.Start = EPerihelionScreenCrossingStart::Phrase;
+			Desk.SetScreens(Later);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Not yet in"), Desk.State().FlashForecast == EPerihelionFlashForecast::NoneHeldBack);
+			Desk.SetTransport(PlayingAt(Moment + 8.0));
+			Desk.AwaitForecast();
+			TestTrue(TEXT("In, after a jump"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+		});
+
+		It(TEXT("warns of a picture that flashes too fast, holds its light back and says so"), [this]() {
+			FPerihelionScreens Command = Flashing(0.25);
+			FDesk Desk;
+			Desk.SetTransport(PlayingAt(Moment));
+
+			TestFalse(TEXT("Not before"), Desk.State().bAreScreensHeldBack);
+			Desk.SetScreens(Command);
+			Desk.AwaitForecast();
+			TestTrue(TEXT("Warned"), Desk.State().FlashForecast == EPerihelionFlashForecast::SomeHeldBack);
+
+			bool bIsHeldBack = false;
+
+			for (int32 Step = 0; Step < 100; ++Step)
+			{
+				Desk.Advance(0.01);
+				bIsHeldBack |= Desk.State().bAreScreensHeldBack;
+			}
+
+			TestTrue(TEXT("Held back"), bIsHeldBack);
+			Command.Uses[0].Layers[0].Level = FPerihelionNumbers::Hard(1.0);
+			TestTrue(TEXT("No warning of one that stands, at once"), Desk.SetScreens(Command) == EPerihelionFlashForecast::NoneHeldBack);
+		});
+
+		It(TEXT("shows one picture for a moment, whether the show ran to it or jumped"), [this]() {
+			FPerihelionScreens Command = OnEveryPanel(TEXT("Dark"));
+			Command.Uses[0].Crossing.Kind = EPerihelionScreenCrossingKind::Cross;
+			Command.Uses[0].Crossing.Beats = 8.0;
+			FDesk Running;
+			FDesk Jumping;
+
+			for (FDesk* const Desk : {&Running, &Jumping})
+			{
+				Desk->SetTransport(HeldAt(Moment));
+				Desk->SetScreenPresets(DarkLook());
+				Desk->SetScreens(Command);
+			}
+
+			FPerihelionTransport Play;
+			Play.Seconds = Moment;
+			Running.SetTransport(Play);
+
+			for (int32 Step = 0; Step < 100; ++Step)
+			{
+				Running.Advance(0.01);
+			}
+
+			Jumping.SetTransport(HeldAt(Running.State().Seconds));
+
+			TestTrue(TEXT("On its way"), Running.State().Screens[0].Crossed > 0.1 && Running.State().Screens[0].Crossed < 0.9);
+			TestEqual(TEXT("As far"), Jumping.State().Screens[0].Crossed, Running.State().Screens[0].Crossed, 1e-6);
+			TestTrue(TEXT("The same light"), Jumping.Targets().Picture.Mean().Equals(Running.Targets().Picture.Mean(), 1e-4f));
+		});
+
+		It(TEXT("lights a frozen moment after a change as a desk that never lit it before"), [this]() {
+			/**
+			 * Tests it for one change, by its name.
+			 */
+			const auto TestAfter = [this](const FString& Name, const TFunctionRef<void(FDesk&)>& Change) {
+				FDesk Lit;
+				FDesk New;
+
+				for (FDesk* const Desk : {&Lit, &New})
+				{
+					Desk->SetTransport(HeldAt(Moment));
+					ShowHouse(*Desk);
+				}
+
+				Lit.Freeze();
+				const FShowFrame Before = Lit.Frame();
+				Change(Lit);
+				Lit.Freeze();
+				Change(New);
+				New.Freeze();
+
+				TestTrue(TEXT("After ") + Name, IsLitAlike(Lit, New));
+				TestTrue(TEXT("Changed by ") + Name, Lit.Frame().Picture != Before.Picture || Lit.Frame().Fixtures != Before.Fixtures);
+			};
+
+			TestAfter(TEXT("another moment"), [](FDesk& Desk) {
+				Desk.SetTransport(HeldAt(Moment + 0.7));
+			});
+			TestAfter(TEXT("another colour of a preset"), [](FDesk& Desk) {
+				Desk.SetColorPresets(Stored(TEXT("House"), FLinearColor::Blue));
+			});
+			TestAfter(TEXT("another key"), [](FDesk& Desk) {
+				FPerihelionShowParameters Show;
+				Show.Palette.Primary = FPerihelionColor::Hard(FLinearColor::Red);
+				Desk.SetShow(Show);
+			});
+			TestAfter(TEXT("other colours of the show's own picture"), [](FDesk& Desk) {
+				FPerihelionShowParameters Show;
+				Show.Screens.Primary = FPerihelionColor::Hard(FLinearColor::Green);
+				Show.Screens.Secondary = FPerihelionColor::Hard(FLinearColor::Green);
+				Desk.SetShow(Show);
+			});
+			TestAfter(TEXT("a light, and the pictures as they were"), [](FDesk& Desk) {
+				Desk.SetFixtures({{FixtureById(1, Dimmed(1.0))}});
+			});
+		});
+	});
+}
+
+void FDeskSpec::DefineRigAndView()
+{
+	using namespace Perihelion;
 
 	Describe(TEXT("trusses"), [this]() {
 		It(TEXT("flies a programmed rail and hangs its heads from it as held"), [this]() {
@@ -631,19 +1289,19 @@ void FDeskSpec::Define()
 			FPerihelionLaser Laser;
 			Laser.Index = 1;
 			Laser.Parameters.Pattern = EPerihelionLaserPattern::Circle;
-			Laser.Parameters.Beams = 12;
-			Laser.Parameters.Pan = -4.0;
-			Laser.Parameters.Tilt = 7.0;
-			Laser.Parameters.Width = 20.0;
-			Laser.Parameters.Height = 15.0;
-			Laser.Parameters.Roll = 30.0;
-			Laser.Parameters.Fill = 0.5;
-			Laser.Parameters.Phase = 45.0;
-			Laser.Parameters.Color = FLinearColor(0.0f, 1.0f, 0.25f, 1.0f);
-			Laser.Parameters.Level = 0.6;
+			Laser.Parameters.Beams = FPerihelionCounts::Hard(12);
+			Laser.Parameters.Pan = FPerihelionNumbers::Hard(-4.0);
+			Laser.Parameters.Tilt = FPerihelionNumbers::Hard(7.0);
+			Laser.Parameters.Width = FPerihelionNumbers::Hard(20.0);
+			Laser.Parameters.Height = FPerihelionNumbers::Hard(15.0);
+			Laser.Parameters.Roll = FPerihelionNumbers::Hard(30.0);
+			Laser.Parameters.Fill = FPerihelionNumbers::Hard(0.5);
+			Laser.Parameters.Phase = FPerihelionNumbers::Hard(45.0);
+			Laser.Parameters.Color = FPerihelionColors::Hard(FPerihelionColor::Hard(FLinearColor(0.0f, 1.0f, 0.25f)));
+			Laser.Parameters.Level = FPerihelionNumbers::Hard(0.6);
 			FPerihelionLaser Outside;
 			Outside.Index = LaserProjectorCount;
-			Outside.Parameters.Level = 0.0;
+			Outside.Parameters.Level = FPerihelionNumbers::Hard(0.0);
 			Desk.SetLasers({{Laser, Outside}});
 
 			const FShowFrame Frame = Desk.Targets();
@@ -679,7 +1337,7 @@ void FDeskSpec::Define()
 			};
 			FPerihelionLaser Laser;
 			Laser.Index = 7;
-			Laser.Parameters.Level = 0.25;
+			Laser.Parameters.Level = FPerihelionNumbers::Hard(0.25);
 
 			TestEqual(TEXT("The index"), Programmed(Laser), TArray<int32>{7});
 
@@ -709,7 +1367,7 @@ void FDeskSpec::Define()
 			Desk.SetShow(Show);
 			Desk.SetFixtures({{FixtureById(3, Dimmed(1.0))}});
 			FPerihelionLaser Laser;
-			Laser.Parameters.Level = 1.0;
+			Laser.Parameters.Level = FPerihelionNumbers::Hard(1.0);
 			Desk.SetLasers({{Laser}});
 			Desk.Release({{EPerihelionChannel::Fixtures}});
 

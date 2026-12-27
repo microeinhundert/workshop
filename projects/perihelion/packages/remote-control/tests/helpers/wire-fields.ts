@@ -1,38 +1,6 @@
 import { Array, Function, Match, Option, Predicate, Result, type Schema, SchemaAST, SchemaRepresentation } from 'effect';
 
-import { checksRead, endAt, type Range } from '#tests/helpers/wire-ranges.ts';
-
-/**
- * A field of a command as the client writes it, by its path from the function's name, an optional field's repeated
- * name taken once (`SetFixtures.Command.Fixtures[].Parameters.Pan`): a number with the range its checks give, none
- * where it takes any finite number, and whether it takes whole numbers alone, one of a set of names, or a node that
- * could hold a number the check cannot read.
- */
-export type WireField =
-  | {
-      readonly isWhole: boolean;
-      readonly kind: 'number';
-      readonly path: string;
-      readonly range: Option.Option<Range>;
-    }
-  | {
-      readonly kind: 'literals';
-      readonly literals: readonly string[];
-      readonly path: string;
-    }
-  | {
-      readonly kind: 'unreadable';
-      readonly path: string;
-      readonly what: string;
-    };
-
-/**
- * Where a field sits: its path, and the name it is written under (an optional field's wrapper repeats it).
- */
-interface Place {
-  readonly name: string;
-  readonly path: string;
-}
+import { literalField, mayBeOff, numberField, offFields, type Place, textField, unreadableAt, type WireField } from '#tests/helpers/wire-leaves.ts';
 
 /**
  * The fields of a node that holds no number.
@@ -43,19 +11,6 @@ const NO_FIELDS: readonly WireField[] = [];
  * Reads the fields under a node of an encoded schema at a place.
  */
 type Walk = (ast: SchemaAST.AST, place: Place) => readonly WireField[];
-
-/**
- * A node at a place that could hold a number the check cannot read.
- */
-const unreadableAt = (place: Place, what: string): readonly WireField[] => {
-  return [
-    {
-      kind: 'unreadable',
-      path: place.path,
-      what,
-    },
-  ];
-};
 
 /**
  * Whether a check refuses every key of an object but one name, as `Schema.isPropertyNames(Schema.Literal(name))` does,
@@ -129,49 +84,6 @@ const arrayFields = (ast: SchemaAST.Arrays, place: Place, fieldsAt: Walk): reado
 };
 
 /**
- * A literal as a field: a number the one value it takes, any other literal no number.
- */
-const literalField = (ast: SchemaAST.Literal, place: Place): readonly WireField[] => {
-  if (!Predicate.isNumber(ast.literal)) {
-    return [];
-  }
-
-  const end = endAt(ast.literal, false);
-
-  return [
-    {
-      isWhole: Number.isInteger(ast.literal),
-      kind: 'number',
-      path: place.path,
-      range: Option.some({
-        highest: end,
-        lowest: end,
-      }),
-    },
-  ];
-};
-
-/**
- * A number as a field, with the range its checks bound it within and whether they take whole numbers alone, and each of
- * its checks the check cannot read.
- */
-const numberField = (ast: SchemaAST.Number, place: Place): readonly WireField[] => {
-  const { isWhole, range, unread } = checksRead(ast.checks ?? []);
-
-  return [
-    {
-      isWhole,
-      kind: 'number',
-      path: place.path,
-      range,
-    },
-    ...Array.flatMap(unread, (what) => {
-      return unreadableAt(place, what);
-    }),
-  ];
-};
-
-/**
  * The fields of a union: its names as one set of names, and every other member's fields (a number literal the one
  * value it takes).
  */
@@ -221,13 +133,20 @@ const fieldsAt: Walk = (ast, place) => {
     Match.tag('Objects', (objects) => {
       return objectFields(objects, place, fieldsAt);
     }),
+    Match.tag('String', () => {
+      return textField(place);
+    }),
     Match.tag('Union', (union) => {
+      if (mayBeOff(union)) {
+        return offFields(union, place);
+      }
+
       return unionFields(union, place, fieldsAt);
     }),
     Match.tag('Any', 'Declaration', 'Enum', 'ObjectKeyword', 'Suspend', 'Unknown', (node) => {
       return unreadableAt(place, node._tag);
     }),
-    Match.tag('BigInt', 'Boolean', 'Never', 'Null', 'String', 'Symbol', 'TemplateLiteral', 'Undefined', 'UniqueSymbol', 'Void', Function.constant(NO_FIELDS)),
+    Match.tag('BigInt', 'Boolean', 'Never', 'Null', 'Symbol', 'TemplateLiteral', 'Undefined', 'UniqueSymbol', 'Void', Function.constant(NO_FIELDS)),
     Match.exhaustive,
   );
 };
@@ -244,6 +163,9 @@ export const wireNumbers = (fields: readonly WireField[]) => {
             return Option.none();
           },
           number: Option.some,
+          text: () => {
+            return Option.none();
+          },
           unreadable: () => {
             return Option.none();
           },
@@ -264,6 +186,15 @@ export const wireUnreadable = (fields: readonly WireField[]) => {
 };
 
 /**
+ * Whether the field at a path takes a text of no set of names.
+ */
+export const isWireText = (fields: readonly WireField[], path: string) => {
+  return Array.some(fields, (field) => {
+    return field.kind === 'text' && field.path === path;
+  });
+};
+
+/**
  * The names the field at a path takes, none where it is no set of names.
  */
 export const wireNames = (fields: readonly WireField[], path: string) => {
@@ -278,6 +209,7 @@ export const wireNames = (fields: readonly WireField[], path: string) => {
           return literals;
         },
         number: Function.constant([]),
+        text: Function.constant([]),
         unreadable: Function.constant([]),
       }),
       Match.exhaustive,

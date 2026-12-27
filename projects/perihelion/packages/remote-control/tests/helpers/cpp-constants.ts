@@ -5,11 +5,12 @@ import { type CppUnreadable, cppUnreadable } from '#tests/helpers/cpp-failures.t
 import { type Dictionary, groupsOf, partsOf, requireBody } from '#tests/helpers/cpp-text.ts';
 
 /**
- * The texts of the stage's C++ the check reads: the guard's ranges, the headers whose constants they name and the
- * commands' structs.
+ * The texts of the stage's C++ the check reads: the guard's ranges, the headers whose constants they name, the
+ * commands' structs, and the tables of what the screens' generators and effects take.
  */
 export interface StageSources {
   readonly backdrop: string;
+  readonly colourPresets: string;
   readonly commandRanges: string;
   /**
    * The headers of the stage actor and of its commands' structs, as one text.
@@ -18,9 +19,17 @@ export interface StageSources {
   readonly flash: string;
   readonly laserBeams: string;
   readonly laserPersonality: string;
+  readonly names: string;
   readonly personality: string;
   readonly score: string;
+  readonly screenContent: string;
+  readonly screenDefaults: string;
+  readonly screenEffectFields: string;
+  readonly screenLimits: string;
+  readonly screenPanels: string;
+  readonly screenPresets: string;
   readonly showFrame: string;
+  readonly spreadLimits: string;
   readonly stageActor: string;
 }
 
@@ -40,10 +49,12 @@ const PERSONALITY_FILE = 'FixturePersonality.h';
 const LASER_PERSONALITY_FILE = 'LaserPersonality.h';
 
 /**
- * A file of the stage's C++ the check reads its constants from, by its name and the source that holds its text.
+ * A file of the stage's C++ the check reads its constants from, by its name and the source that holds its text, and the
+ * class its constants belong to where another file has constants of the same names.
  */
 interface SourceFile {
   readonly file: string;
+  readonly owner?: `F${string}::`;
   readonly source: keyof StageSources;
 }
 
@@ -57,6 +68,12 @@ const SOURCE_FILES: readonly SourceFile[] = [
   { file: 'Flash.h', source: 'flash' },
   { file: 'PerihelionStage.h', source: 'stageActor' },
   { file: 'LaserBeams.h', source: 'laserBeams' },
+  { file: 'ScreenLimits.h', source: 'screenLimits' },
+  { file: 'ScreenPanels.h', source: 'screenPanels' },
+  { file: 'Names.h', source: 'names' },
+  { file: 'SpreadLimits.h', source: 'spreadLimits' },
+  { file: 'ColorPresets.h', owner: 'FColorPresets::', source: 'colourPresets' },
+  { file: 'ScreenPresets.h', owner: 'FScreenPresets::', source: 'screenPresets' },
   {
     file: LASER_PERSONALITY_FILE,
     source: 'laserPersonality',
@@ -105,11 +122,13 @@ export interface Definitions {
 }
 
 /**
- * Constants the check does not compute, each with its value: a lambda over a `constexpr` function of `Backdrop.h`.
+ * Constants the check does not compute, each with its value: lambdas that do more than add an array up.
  */
 const PINNED = {
   // A loop over `Backdrop::ColumnPlaces`, the places of each gap column's shelves.
   ColumnHeadCount: '114',
+  // The largest of `FixtureGroupSizes`, which is the gap columns'.
+  LargestGroup: '114',
 };
 
 /**
@@ -231,8 +250,15 @@ export const requireDefinitions = (sources: StageSources) => {
   );
 
   return Result.map(Result.all([requireHead(sources.personality, arrays), requireLaser(sources.laserPersonality)]), ([head, laser]): Definitions => {
-    const defined = Array.map(SOURCE_FILES, ({ file, source }) => {
-      return heldIn(file, Struct.assign(scalarsOf(sources[source]), sumsOf(sources[source], arrays)));
+    const defined = Array.map(SOURCE_FILES, ({ file, owner = '', source }) => {
+      const texts = Struct.assign(scalarsOf(sources[source]), sumsOf(sources[source], arrays));
+
+      return heldIn(
+        file,
+        Record.mapKeys(texts, (name) => {
+          return String.concat(owner, name);
+        }),
+      );
     });
 
     return {
