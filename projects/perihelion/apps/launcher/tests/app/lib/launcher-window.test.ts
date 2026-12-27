@@ -102,6 +102,14 @@ describe('the window of the Launcher', () => {
     assert.strictEqual(trafficLightPosition.x + inset.x, trafficLightPosition.y + inset.y);
   });
 
+  it('opens between its smallest and its largest size, and never fills the screen', () => {
+    const { fullscreenable, height, maxHeight, maxWidth, minHeight, minWidth, width } = WINDOW_OPTIONS;
+
+    assert.deepStrictEqual([minWidth, width, maxWidth], [960, 1152, 1440]);
+    assert.deepStrictEqual([minHeight, height, maxHeight], [600, 720, 900]);
+    assert.isFalse(fullscreenable);
+  });
+
   it('keeps its page away from Node and from Electron', () => {
     assert.nestedPropertyVal(WINDOW_OPTIONS, 'webPreferences.contextIsolation', true);
     assert.nestedPropertyVal(WINDOW_OPTIONS, 'webPreferences.nodeIntegration', false);

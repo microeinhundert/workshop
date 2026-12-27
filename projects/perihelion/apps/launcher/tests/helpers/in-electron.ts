@@ -1,4 +1,4 @@
-import type { App, BrowserWindow } from 'electron';
+import type { App, BrowserWindow, Screen } from 'electron';
 
 /**
  * What a script of the page can reach beyond the page: Node, another window, and a file outside the page's build. It
@@ -185,6 +185,36 @@ export const shrinkInElectron = (electron: { readonly BrowserWindow: typeof Brow
   const [window] = electron.BrowserWindow.getAllWindows();
 
   window?.setSize(1, 1);
+};
+
+/**
+ * The width and height the window takes where it is asked to be far too large, far too small, and then zoomed, and what
+ * the screen has room for. It runs in Electron's main process.
+ */
+export const sizesInElectron = (electron: { readonly BrowserWindow: typeof BrowserWindow; readonly screen: Screen }) => {
+  const { height, width } = electron.screen.getPrimaryDisplay().workAreaSize;
+
+  return electron.BrowserWindow.getAllWindows().map((window) => {
+    window.setSize(5000, 5000);
+
+    const largest = window.getSize();
+
+    window.setSize(1, 1);
+
+    const smallest = window.getSize();
+
+    window.maximize();
+
+    return {
+      largest,
+      room: {
+        height,
+        width,
+      },
+      smallest,
+      zoomed: window.getSize(),
+    };
+  });
 };
 
 /**

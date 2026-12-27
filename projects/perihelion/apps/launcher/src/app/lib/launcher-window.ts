@@ -11,9 +11,13 @@ import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
 export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
   autoHideMenuBar: true,
   backgroundColor: '#0a0a0b',
+  fullscreenable: false,
   height: 720,
-  minHeight: 560,
-  minWidth: 760,
+  // The poster is made for the sizes between these, and for no other.
+  maxHeight: 900,
+  maxWidth: 1440,
+  minHeight: 600,
+  minWidth: 960,
   show: false,
   title: 'Perihelion',
   titleBarOverlay: {

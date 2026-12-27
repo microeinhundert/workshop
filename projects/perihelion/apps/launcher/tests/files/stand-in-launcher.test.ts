@@ -7,7 +7,7 @@ import { InstallState } from '#src/features/install/model/install-state.ts';
 import { StageVersion } from '#src/features/install/model/stage-release.ts';
 import { StageRun } from '#src/features/playback/model/stage-run.ts';
 import { electronPath } from '#tests/helpers/electron.ts';
-import { foldersInElectron, knobFromLight, outOfWindow, reachInPage, seekInPage, shrinkInElectron } from '#tests/helpers/in-electron.ts';
+import { foldersInElectron, knobFromLight, outOfWindow, reachInPage, seekInPage, shrinkInElectron, sizesInElectron } from '#tests/helpers/in-electron.ts';
 import { buildLauncher, openedLauncher, pressed, quit, screenShown, soughtToEnd, timelineOf, titleTop } from '#tests/helpers/opened-launcher.ts';
 import { HeldState } from '#tests/stand-in/stand-in-services.ts';
 
@@ -164,6 +164,32 @@ layer(NodeServices.layer, {
 
         assert.isTrue(isWarned);
         assert.deepStrictEqual(outside, []);
+      });
+    },
+    RUN_TIMEOUT,
+  );
+
+  it.effect.skipIf(Option.isNone(electronPath()))(
+    'keeps its window between its smallest and its largest size, where it is zoomed too',
+    () => {
+      return Effect.gen(function* () {
+        const build = yield* buildLauncher(STAND_IN);
+        const { application, page } = yield* openedLauncher(build, {});
+
+        yield* screenShown(page, 'The Stage is ready');
+
+        const [sizes] = yield* Effect.promise(() => {
+          return application.evaluate(sizesInElectron);
+        });
+
+        assert.isDefined(sizes);
+
+        // A small screen holds the window below its largest size.
+        const largest = [Number.min(1440, sizes.room.width), Number.min(900, sizes.room.height)];
+
+        assert.deepStrictEqual(sizes.smallest, [960, 600]);
+        assert.deepStrictEqual(sizes.largest, largest);
+        assert.deepStrictEqual(sizes.zoomed, largest);
       });
     },
     RUN_TIMEOUT,
