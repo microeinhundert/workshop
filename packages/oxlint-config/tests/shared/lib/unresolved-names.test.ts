@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { unindented } from '#src/shared/lib/rule-scaffold.ts';
+import { unindented } from '#src/shared/lib/unindented.ts';
 import { unresolvedNames, unresolvedNamesNotice } from '#src/shared/lib/unresolved-names.ts';
 
 /**

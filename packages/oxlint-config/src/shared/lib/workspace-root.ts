@@ -33,38 +33,31 @@ const ancestors = (from: string, path: Path.Path): readonly string[] => {
 };
 
 /**
- * Whether a folder holds a `package.json`.
- */
-const holdsManifest = Effect.fn('holdsManifest')(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  return yield* fileSystem.exists(path.join(folder, 'package.json'));
-});
-
-/**
  * Whether a folder holds a `package.json` that declares workspaces.
  */
 const declaresWorkspaces = Effect.fn('declaresWorkspaces')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const exists = yield* holdsManifest(folder);
+  const manifest = path.join(folder, 'package.json');
+  const exists = yield* fileSystem.exists(manifest);
 
   if (!exists) {
     return false;
   }
 
-  const text = yield* fileSystem.readFileString(path.join(folder, 'package.json'));
+  const text = yield* fileSystem.readFileString(manifest);
 
   return Option.isSome(decodeWorkspacesManifest(text));
 });
 
 /**
- * The nearest folder at or above `from` that a test accepts, failing when none does.
+ * The repository root: the nearest folder at or above `from` whose `package.json` declares the workspaces. Code that
+ * reads files of the repository starts from it, never from a count of `..` segments, so a package can move without its
+ * paths breaking.
  */
-const nearest = Effect.fn('nearest')(function* <Failure, Requirement>(from: string, accepts: (folder: string) => Effect.Effect<boolean, Failure, Requirement>) {
+export const workspaceRoot = Effect.fn('workspaceRoot')(function* (from: string) {
   const path = yield* Path.Path;
-  const found = yield* Effect.findFirst(ancestors(path.resolve(from), path), accepts);
+  const found = yield* Effect.findFirst(ancestors(path.resolve(from), path), declaresWorkspaces);
 
   if (Option.isNone(found)) {
     return yield* ManifestFolderMissing.make({
@@ -75,19 +68,3 @@ const nearest = Effect.fn('nearest')(function* <Failure, Requirement>(from: stri
 
   return found.value;
 });
-
-/**
- * The repository root: the nearest folder at or above `from` whose `package.json` declares the workspaces. Code that
- * reads files of the repository starts from it, never from a count of `..` segments, so a package can move without its
- * paths breaking.
- */
-export const workspaceRoot = (from: string) => {
-  return nearest(from, declaresWorkspaces);
-};
-
-/**
- * The root of the package a module belongs to: the nearest folder at or above `from` that holds a `package.json`.
- */
-export const packageRoot = (from: string) => {
-  return nearest(from, holdsManifest);
-};

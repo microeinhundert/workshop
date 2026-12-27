@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, String } from 'effect';
 
-import { isRuleName, type NewRule, registerRule, registryHasRoom, registryParts, RuleArea, ruleModule, ruleSuite, unindented } from '#src/shared/lib/rule-scaffold.ts';
+import { type NewRule, registerRule, registryHasRoom, registryParts, RuleArea } from '#src/features/rule-scaffold/lib/rule-registry.ts';
+import { unindented } from '#src/shared/lib/unindented.ts';
 
 /**
  * A registry of two rules, in the shape of the area modules of `src/app/lint/registry/`.
@@ -33,12 +34,12 @@ const padding = (lines: number): string => {
   return String.concat('// a comment\n\n', Array.join(Array.replicate('const filler = 0;\n', lines), ''));
 };
 
-describe('the rule scaffold', () => {
+describe('the rule registry', () => {
   it('names the areas of the registry', () => {
     assert.deepStrictEqual(RuleArea.literals, ['effect', 'effect-ban', 'effect-prefer', 'project', 'style', 'tests', 'types', 'ui']);
   });
 
-  it('files the effect-ban area in its api and form parts and every other area in its registry and a part for more', () => {
+  it('files the effect-ban area in its api and form parts and every other area in the registry named after it', () => {
     assert.deepStrictEqual(registryParts('effect-ban'), ['effect-ban-api', 'effect-ban-form']);
 
     Array.forEach(
@@ -46,13 +47,13 @@ describe('the rule scaffold', () => {
         return literal !== 'effect-ban';
       }),
       (area) => {
-        assert.deepStrictEqual(registryParts(area), [area, `${area}-more`]);
+        assert.deepStrictEqual(registryParts(area), [area]);
       },
     );
   });
 
-  it('registers a rule in a part whose table is still empty', () => {
-    const registered = registerRule("import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\n\nexport const testMoreRules: RuleTable = {};\n", {
+  it('registers a rule in a new registry whose table is still empty', () => {
+    const registered = registerRule("import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\n\nexport const testRules: RuleTable = {};\n", {
       level: 'error',
       name: 'beta-rule',
       note: Option.none(),
@@ -60,7 +61,7 @@ describe('the rule scaffold', () => {
 
     assert.strictEqual(
       registered,
-      "import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\nimport { betaRule } from '../beta-rule.ts';\n\nexport const testMoreRules: RuleTable = {\n  'beta-rule': {\n    level: 'error',\n    rule: betaRule,\n  },\n};\n",
+      "import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';\nimport { betaRule } from '../beta-rule.ts';\n\nexport const testRules: RuleTable = {\n  'beta-rule': {\n    level: 'error',\n    rule: betaRule,\n  },\n};\n",
     );
   });
 
@@ -73,15 +74,6 @@ describe('the rule scaffold', () => {
 
     assert.isTrue(registryHasRoom(String.concat(REGISTRY, padding(100)), rule));
     assert.isFalse(registryHasRoom(String.concat(REGISTRY, padding(250)), rule));
-  });
-
-  it('accepts a kebab-case rule name and refuses any other', () => {
-    assert.isTrue(isRuleName('no-bare-ignore'));
-    assert.isTrue(isRuleName('prefer-x2'));
-    assert.isFalse(isRuleName('NoBareIgnore'));
-    assert.isFalse(isRuleName('house/no-bare-ignore'));
-    assert.isFalse(isRuleName('-leading'));
-    assert.isFalse(isRuleName(''));
   });
 
   it('registers a rule between its neighbours, its import among theirs', () => {
@@ -135,20 +127,5 @@ describe('the rule scaffold', () => {
     });
 
     assert.include(registered, "    note: 'Enabled by the site\\'s package, not C:\\\\dir.',\n");
-  });
-
-  it('writes a rule module that exports the rule under its camel-case name', () => {
-    const source = ruleModule('beta-rule');
-
-    assert.include(source, 'export const betaRule = defineRule({');
-    assert.include(source, "from 'vite-plus/lint/plugins'");
-  });
-
-  it('writes a suite named after the rule that fails until the rule reports', () => {
-    const source = ruleSuite('beta-rule');
-
-    assert.include(source, "import { betaRule } from '#src/app/lint/beta-rule.ts';");
-    assert.include(source, "ruleTester.run('house/beta-rule', betaRule, {");
-    assert.include(source, 'errors: [ERROR]');
   });
 });

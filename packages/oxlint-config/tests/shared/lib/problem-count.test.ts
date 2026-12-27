@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { problemCount } from '#src/shared/lib/problem-count.ts';
-import { unindented } from '#src/shared/lib/rule-scaffold.ts';
+import { unindented } from '#src/shared/lib/unindented.ts';
 
 /**
  * The escape that starts a colour of a terminal report.

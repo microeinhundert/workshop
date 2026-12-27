@@ -1,10 +1,10 @@
 import type { RuleTable } from '../../../shared/lib/rule-plugin.ts';
 import { childNamedMessages } from '../child-named-messages.ts';
+import { commandInIssuerFile } from '../command-in-issuer-file.ts';
 import { componentFileKind } from '../component-file-kind.ts';
 import { componentNamePrefix } from '../component-name-prefix.ts';
 import { componentPropsDoc } from '../component-props-doc.ts';
 import { controlledValueNeedsInput } from '../controlled-value-needs-input.ts';
-import { eachObjectRows } from '../each-object-rows.ts';
 import { noChangedAfterLoaded } from '../no-changed-after-loaded.ts';
 import { noClassnamesInClass } from '../no-classnames-in-class.ts';
 import { noDomOutsidePrimitives } from '../no-dom-outside-primitives.ts';
@@ -32,6 +32,10 @@ export const uiRules: RuleTable = {
     level: 'error',
     rule: childNamedMessages,
   },
+  'command-in-issuer-file': {
+    level: 'error',
+    rule: commandInIssuerFile,
+  },
   'component-file-kind': {
     level: 'error',
     rule: componentFileKind,
@@ -47,11 +51,6 @@ export const uiRules: RuleTable = {
   'controlled-value-needs-input': {
     level: 'error',
     rule: controlledValueNeedsInput,
-  },
-  'each-object-rows': {
-    level: 'off',
-    note: 'Enabled for tests below, where the case tables are.',
-    rule: eachObjectRows,
   },
   'no-changed-after-loaded': {
     level: 'error',

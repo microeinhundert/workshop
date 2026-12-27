@@ -1,5 +1,7 @@
 import { Array, Function, Number, Option, Order, pipe, Schema, String } from 'effect';
 
+import { constantName } from './rule-name.ts';
+
 /**
  * One area of the registry (`src/app/lint/registry/<area>-rules.ts`) a new rule is filed under.
  */
@@ -22,18 +24,18 @@ export interface NewRule {
 
 /**
  * The registries an area's rules are filed in, in the order a new rule takes the first with room for it. An area that
- * outgrew the line limit of one module is split by concern, one part for each; every other area is its registry named
- * after it and an empty part (`<area>-more`) that takes the rules once the registry is full.
+ * outgrew the line limit of one module is split by concern, one part for each; every other area is the one registry
+ * named after it.
  */
 const AREA_PARTS: { readonly [Area in typeof RuleArea.Type]: readonly string[] } = {
-  effect: ['effect', 'effect-more'],
+  effect: ['effect'],
   'effect-ban': ['effect-ban-api', 'effect-ban-form'],
-  'effect-prefer': ['effect-prefer', 'effect-prefer-more'],
-  project: ['project', 'project-more'],
-  style: ['style', 'style-more'],
-  tests: ['tests', 'tests-more'],
-  types: ['types', 'types-more'],
-  ui: ['ui', 'ui-more'],
+  'effect-prefer': ['effect-prefer'],
+  project: ['project'],
+  style: ['style'],
+  tests: ['tests'],
+  types: ['types'],
+  ui: ['ui'],
 };
 
 /**
@@ -68,11 +70,6 @@ const countedLines = (source: string): number => {
 };
 
 /**
- * A rule's name: kebab-case words, as every rule of the table is named.
- */
-const RULE_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
-
-/**
  * A line that imports a rule module of `src/app/lint/` from a registry (`import { noThrow } from '../no-throw.ts';`),
  * with the module's path.
  */
@@ -84,23 +81,9 @@ const RULE_IMPORT = /^import \{ \w+ \} from '(?<key>\.\.\/[^/']+\.ts)';$/u;
 const TABLE_ENTRY = /^ {2}'(?<key>[^']+)': \{$/u;
 
 /**
- * The table of a part that holds no rule yet, as the part is written (`= {};`).
+ * The table of a new registry that holds no rule yet (`= {};`).
  */
 const EMPTY_TABLE = /[=] \{\};$/mu;
-
-/**
- * Whether a name is a rule's name.
- */
-export const isRuleName = (name: string): boolean => {
-  return RULE_NAME.test(name);
-};
-
-/**
- * The name the rule's constant takes: its name in camel case.
- */
-const constantName = (name: string): string => {
-  return String.camelCase(name);
-};
 
 /**
  * The path a registry imports a rule module by.
@@ -219,70 +202,4 @@ export const registerRule = (source: string, rule: NewRule): string => {
  */
 export const registryHasRoom = (source: string, rule: NewRule): boolean => {
   return countedLines(registerRule(source, rule)) <= MAX_LINES;
-};
-
-/**
- * A source text written in a template literal indented by six spaces, without that indentation and the blank lines
- * around it, ending in one line break. The form `house/require-unindent` names for this package, which cannot import
- * `unindent` (`@microeinhundert/effect-kit` lints with it), where the indentation of the lines is part of the output.
- */
-export const unindented = (text: string): string => {
-  return pipe(text, String.replaceAll(/^ {6}/gmu, ''), String.trim, String.concat('\n'));
-};
-
-/**
- * The module of a new rule: a rule that reports nothing yet, whose description and message wait for the rule's text.
- */
-export const ruleModule = (name: string): string => {
-  return unindented(`
-      import { Function } from 'effect';
-      import { defineRule } from 'vite-plus/lint/plugins';
-
-      /**
-       * Describe what \`house/${name}\` requires, and why.
-       */
-      export const ${constantName(name)} = defineRule({
-        create: Function.constant({}),
-        meta: {
-          docs: {
-            description: 'Describe what the rule requires.',
-          },
-          messages: {
-            finding: 'Say what to do instead.',
-          },
-          type: 'suggestion',
-        },
-      });
-  `);
-};
-
-/**
- * The suite of a new rule: one rejected case the rule does not report yet, so the suite fails until the rule is
- * written.
- */
-export const ruleSuite = (name: string): string => {
-  return unindented(`
-      import { ${constantName(name)} } from '#src/app/lint/${name}.ts';
-      import { ruleTester } from '#src/shared/lib/rule-tester.ts';
-
-      /**
-       * The diagnostic each rejected case reports.
-       */
-      const ERROR = {
-        messageId: 'finding',
-      };
-
-      // Write each case and each error as an object with one key per line (house/require-multiline-objects), and a table
-      // of cases as the rows of an it.each, each row an object (house/each-object-rows).
-      ruleTester.run('house/${name}', ${constantName(name)}, {
-        invalid: [
-          {
-            code: 'const value = 1;',
-            errors: [ERROR],
-            name: 'the form the rule rejects',
-          },
-        ],
-        valid: ['const other = 2;'],
-      });
-  `);
 };

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Path } from 'effect';
 
-import { packageRoot, workspaceRoot } from '#src/shared/lib/workspace-root.ts';
+import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
 import { fileTree } from '#tests/helpers/file-tree.ts';
 
 layer(NodeServices.layer)('workspaceRoot', (it) => {
@@ -23,27 +23,6 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
 
       const value = yield* workspaceRoot(path.join(root, 'packages', 'kit', 'src'));
       assert.strictEqual(value, root);
-    });
-  });
-
-  it.effect('finds the root of the package a module belongs to', () => {
-    return Effect.gen(function* () {
-      const path = yield* Path.Path;
-
-      const root = yield* fileTree({
-        'package.json': {
-          name: 'repository',
-          workspaces: ['packages/*'],
-        },
-        'packages/kit/package.json': {
-          name: '@microeinhundert/kit',
-        },
-        'packages/kit/src/kit.ts': '',
-      });
-
-      const found = yield* packageRoot(path.join(root, 'packages', 'kit', 'src'));
-
-      assert.strictEqual(found, path.join(root, 'packages', 'kit'));
     });
   });
 

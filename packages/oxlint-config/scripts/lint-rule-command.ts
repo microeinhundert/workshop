@@ -6,7 +6,7 @@ import { lintRunMessage, readHits } from '../src/shared/lib/lint-report.ts';
 import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
 import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
 import { roughElapsed } from '../src/shared/lib/rough-elapsed.ts';
-import { RuleNotNamed } from './lint-request-failures.ts';
+import { RuleNotNamed } from './lint-rule-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
 /**

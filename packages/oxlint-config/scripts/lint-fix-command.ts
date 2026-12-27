@@ -5,8 +5,7 @@ import { fixesUnsettled, type FixState, settledPasses } from '../src/shared/lib/
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
 import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
 import { refuseUnparsable } from '../src/shared/lib/package-lint.ts';
-import { ProblemsLeft } from './lint-fix-failures.ts';
-import { PackageNotNamed } from './lint-request-failures.ts';
+import { PackageNotNamed, ProblemsLeft } from './lint-fix-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
 /**
