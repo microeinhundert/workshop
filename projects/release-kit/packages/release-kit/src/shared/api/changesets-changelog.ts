@@ -1,6 +1,6 @@
 import { Effect, FileSystem, Path } from 'effect';
 
-import { withBlankLinesEmptied } from '#src/shared/model/changelog-entry.ts';
+import { withBlankLinesEmptied } from '#src/shared/model/changelog.ts';
 import { ChangesetsFailed } from '#src/shared/model/changesets-failures.ts';
 
 /**

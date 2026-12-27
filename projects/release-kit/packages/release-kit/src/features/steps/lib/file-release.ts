@@ -12,7 +12,7 @@ import { type BuiltFiles, requireBuiltFiles } from '#src/features/steps/model/fi
 import type { DraftedFiles } from '#src/features/steps/model/file-summary.ts';
 import type { ReleaseOutcome } from '#src/features/steps/model/run-summary.ts';
 import { ReleaseConflict } from '#src/features/steps/model/step-failures.ts';
-import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
+import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 
 /**
@@ -53,7 +53,7 @@ export const builtFiles = (artifacts: readonly BuiltArtifact[], releases: readon
  */
 const openDraft = Effect.fn('openDraft')(function* (root: string, workspace: Workspace, release: FileRelease) {
   const path = yield* Path.Path;
-  const body = yield* changelogEntry(path.join(root, workspace.folder), release.version);
+  const body = yield* releaseBody(path.join(root, workspace.folder), release.version);
 
   yield* tagStep(release);
 

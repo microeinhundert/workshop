@@ -15,7 +15,7 @@ import { sweepRejected } from '#src/features/steps/lib/rejection-sweep.ts';
 import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import type { Artifact } from '#src/features/steps/model/artifact.ts';
 import type { FollowerToCome } from '#src/features/steps/model/run-summary.ts';
-import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
+import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import type { TargetWorkspace } from '#src/features/workspaces/lib/target-workspaces.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 
@@ -91,7 +91,7 @@ export interface ReleasedProject {
  */
 export const tagAndDraft = Effect.fn('tagAndDraft')(function* ({ root, targets }: ReleasedProject, release: PlannedRelease, artifact: Artifact) {
   const folder = yield* releaseFolder(root, targets, release);
-  const body = yield* changelogEntry(folder, release.version);
+  const body = yield* releaseBody(folder, release.version);
 
   const path = yield* Path.Path;
 

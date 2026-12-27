@@ -15,7 +15,7 @@ import { tagStep } from '#src/features/steps/lib/tag-step.ts';
 import { type BuiltArtifact, requireBuiltArtifact, type SiteArtifact } from '#src/features/steps/model/artifact.ts';
 import { claimsLatest } from '#src/features/steps/model/latest-badge.ts';
 import { SiteAssetMissing } from '#src/features/steps/model/step-failures.ts';
-import { changelogEntry } from '#src/features/workspaces/api/changelog-entry.ts';
+import { releaseBody } from '#src/features/workspaces/api/release-body.ts';
 import { currentRun } from '#src/shared/api/current-run.ts';
 import { GitHub } from '#src/shared/api/github.ts';
 import { Site } from '#src/shared/api/site.ts';
@@ -120,7 +120,7 @@ export const releaseSite = Effect.fn('releaseSite')(function* ({ config, folder 
   }
 
   const built = yield* Effect.fromResult(requireBuiltArtifact(artifacts, 'pages', release));
-  const body = yield* changelogEntry(folder, release.version);
+  const body = yield* releaseBody(folder, release.version);
 
   const made = yield* githubReleaseStep(
     release,

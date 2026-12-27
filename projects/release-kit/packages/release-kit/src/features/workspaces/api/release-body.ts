@@ -1,13 +1,20 @@
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { changelogSection, missingEntryBody } from '#src/features/workspaces/model/changelog.ts';
 import { ChangelogUnreadable } from '#src/features/workspaces/model/workspace-failures.ts';
+import { changelogSection } from '#src/shared/model/changelog.ts';
 
 /**
- * A workspace's changelog entry for a version, the body of its GitHub Release: the version's section of the
- * `CHANGELOG.md` in the workspace's folder, or a line saying there is none where the file or the section is missing.
+ * The body of a GitHub Release whose changelog has no entry for its version.
  */
-export const changelogEntry = Effect.fn('changelogEntry')(
+const missingEntryBody = (version: string) => {
+  return `No changelog entry for ${version}.`;
+};
+
+/**
+ * The body of a version's GitHub Release: the version's section of the `CHANGELOG.md` in its workspace's folder, or a
+ * line saying there is none where the file or the section is missing.
+ */
+export const releaseBody = Effect.fn('releaseBody')(
   function* (folder: string, version: string) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
