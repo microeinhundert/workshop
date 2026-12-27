@@ -144,7 +144,7 @@ const publishFiles = Effect.fn('publishFiles')(function* (config: ReleaseConfig,
  */
 const publicationOf = (release: FileRelease, files: readonly RecordedFile[]): FilePublication => {
   return {
-    ...Struct.omit(release, ['awaited', 'commit', 'npmPublished']),
+    ...Struct.omit(release, ['awaited', 'commit', 'drafted', 'npmPublished']),
     files,
   };
 };

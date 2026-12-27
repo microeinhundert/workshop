@@ -1,6 +1,7 @@
 import { Array, Function, Option, Order, pipe, Predicate, Schema, Struct } from 'effect';
 
 import type { NpmTokenSecrets } from '#src/features/config/model/release-config.ts';
+import { isToBeMade } from '#src/features/plan/model/file-work.ts';
 import type { ReleasePlan } from '#src/features/plan/model/release-plan.ts';
 
 /**
@@ -32,7 +33,9 @@ export const encodeMatrix = Schema.encodeEffect(Schema.fromJsonString(Schema.Arr
  * (the plan's releases), those the deploy jobs run for (the releases, the versions made before, the files released,
  * published or given up, and the lane moves, a Pages site awaiting its sign-off included, and the version a manual
  * run's `reject` input names, whose rejection the deploy job records), and whether the run releases anything, npm
- * package, Pages site or files, which starts the build and release jobs. An empty matrix skips its job.
+ * package, Pages site or files, which starts the verify, build and release jobs. A version of files whose draft lacks
+ * nothing the run makes ({@link isToBeMade}) starts none of them, so that no failure there keeps its deploy leg from
+ * what it settles. An empty matrix skips its job.
  */
 export interface JobMatrices {
   readonly deploy: readonly MatrixEntry[];
@@ -117,7 +120,7 @@ export const jobMatrices = (plan: ReleasePlan, secrets: NpmTokenSecrets, rejecti
     deploy: entriesOf([plan.releases, plan.awaitingApproval, plan.approved, plan.superseded, plan.rejected, plan.deploys, plan.signOffs, plan.drift, siteSignOffs, ...files, Option.toArray(rejection)], secrets),
     pages: entriesOf([siteDeploys], secrets),
     publish,
-    releases: Array.some([plan.releases, plan.siteReleases, plan.fileReleases], Array.isReadonlyArrayNonEmpty),
+    releases: Array.some([plan.releases, plan.siteReleases, Array.filter(plan.fileReleases, isToBeMade)], Array.isReadonlyArrayNonEmpty),
     releaseSecret: pipe(
       publish,
       Array.findFirst(({ secret }) => {

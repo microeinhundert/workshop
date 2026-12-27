@@ -1,4 +1,4 @@
-import { Array, Schema, Struct } from 'effect';
+import { Array, type Predicate, Schema, Struct } from 'effect';
 
 import { LaneNameSchema } from '#src/features/config/model/release-config.ts';
 import { RecordedFileSchema } from '#src/shared/model/github-records.ts';
@@ -27,14 +27,16 @@ export type FilePublication = typeof FilePublicationSchema.Type;
  * The release of a `files` target's manifest version a run makes: tagged and drafted from the run's commit in its lane,
  * with the release files its draft still lacks, by their names at the version: those the workflow builds (`files`),
  * which the run attaches, and those a person attaches from their machine (`awaited`), for which the draft then waits.
- * `newer` is a publication's, for the deploy job that finds the last file attached while it settles the version.
- * `npmPublished` is given beside an npm target of the workspace: whether npm has published the version, for which the
- * draft waits as well.
+ * `drafted` is whether the version has its tag and its draft already, as far as the job sees: one that only reads
+ * contents sees no draft. `newer` is a publication's, for the deploy job that finds the last file attached while it
+ * settles the version. `npmPublished` is given beside an npm target of the workspace: whether npm has published the
+ * version, for which the draft waits as well.
  */
 export const FileReleaseSchema = Schema.Struct({
   ...FilePublicationSchema.fields,
   awaited: Schema.Array(Schema.NonEmptyString),
   commit: Schema.NonEmptyString,
+  drafted: Schema.Boolean,
   files: Schema.Array(Schema.NonEmptyString),
   npmPublished: Schema.Boolean.pipe(Schema.optionalKey),
 });
@@ -43,6 +45,14 @@ export const FileReleaseSchema = Schema.Struct({
  * A file release.
  */
 export type FileRelease = typeof FileReleaseSchema.Type;
+
+/**
+ * Whether a run has something to tag, draft or attach for a release of files. One without such work only waits, for a
+ * person or for npm, and its deploy leg settles it alone.
+ */
+export const isToBeMade: Predicate.Predicate<FileRelease> = ({ drafted, files }) => {
+  return !drafted || Array.isReadonlyArrayNonEmpty(files);
+};
 
 /**
  * A rejected version of a `files` target of which something is left that the run clears: its draft GitHub Release,

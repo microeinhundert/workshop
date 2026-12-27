@@ -55,6 +55,7 @@ describe('File plan: files a person builds', () => {
           {
             ...FILE_RELEASE,
             awaited: ['widgets-1.3.0.tar.gz'],
+            drafted: true,
             files: [],
           },
         ],

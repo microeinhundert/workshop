@@ -46,6 +46,7 @@ describe('File plan', () => {
         fileReleases: [
           {
             ...FILE_RELEASE,
+            drafted: true,
             files: ['widgets-1.3.0.tar.gz'],
           },
         ],
