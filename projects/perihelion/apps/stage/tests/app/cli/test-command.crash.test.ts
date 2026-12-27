@@ -8,7 +8,7 @@ import { Effect, pipe, Runtime, String } from 'effect';
 import { AutomationReportUnreadable, AutomationTestsCrashed } from '#src/shared/model/stage-failures.ts';
 import { runFilesStem, withRunLog } from '#tests/helpers/agent-runs.ts';
 import { ASSERTION_CRASH_LOG, BAD_ACCESS_CRASH_LOG, LOADING_CRASH_LOG, SHADER_CRASH_LOG } from '#tests/helpers/crash-logs.ts';
-import { CRASHED } from '#tests/helpers/crash-reports.ts';
+import { CRASHED } from '#tests/helpers/crash-results.ts';
 import { passingTools } from '#tests/helpers/stage-fixtures.ts';
 import { lastLine, passingReport, runStage } from '#tests/helpers/stage-runs.ts';
 

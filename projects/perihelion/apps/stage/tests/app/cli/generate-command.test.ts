@@ -2,13 +2,15 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertSuccess, deepStrictEqual } from '@effect/vitest/utils';
 import { missingAt, printedBy } from '@microeinhundert/test-kit';
-import { Array, Effect, Path, Predicate, String } from 'effect';
+import { Array, Effect, Function, Path, Predicate, String } from 'effect';
 
 import { ContentNotReproducible, ContentNotSaved } from '#src/shared/model/content-failures.ts';
-import { EngineResultUnreadable, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
+import { EngineResultUnreadable, EngineRunFailed, EngineRunUnclean } from '#src/shared/model/stage-failures.ts';
 import { CLEAN_RESULT_TEXT, runFilesStem, UNCLEAN_RESULT_TEXT, withEngineResult } from '#tests/helpers/agent-runs.ts';
+import { CRASHED } from '#tests/helpers/crash-results.ts';
 import { GENERATOR_SWITCH, REMOVED } from '#tests/helpers/generated-content.ts';
 import { generatingCleanly } from '#tests/helpers/generator-sources.ts';
+import { passingTools } from '#tests/helpers/stage-fixtures.ts';
 import { flagRefused, lastLine, runStage } from '#tests/helpers/stage-runs.ts';
 
 /**
@@ -38,6 +40,32 @@ layer(NodeServices.layer)('Generate command', (it) => {
       assertSuccess(result, undefined);
       assert.include(lastLine(lines), 'UnrealEditor-Cmd');
       assert.include(lastLine(lines), GENERATOR_SWITCH);
+    });
+  });
+
+  it.effect('generate names the log of a run that crashed on standard error, and ends with the engine’s code', () => {
+    return Effect.gen(function* () {
+      const { errorText, value } = yield* printedBy(
+        runStage(['generate'], Function.identity, (line) => {
+          if (isGeneratorRun(line)) {
+            return CRASHED;
+          }
+
+          return passingTools();
+        }),
+      );
+
+      const failure = yield* Effect.flip(Effect.fromResult(value.result));
+      const stem = yield* runFilesStem(value.project, 'generator');
+
+      assert.strictEqual(errorText, `The run’s log: ${stem}.log`);
+      deepStrictEqual(
+        failure,
+        EngineRunFailed.make({
+          exitCode: 3,
+          message: 'The Generator ended with exit code 3',
+        }),
+      );
     });
   });
 

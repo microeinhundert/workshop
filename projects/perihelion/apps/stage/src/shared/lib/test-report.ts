@@ -1,24 +1,25 @@
-import { Clock, Console, Effect, Function, Option, pipe } from 'effect';
+import { Console, Effect, Function, Option, pipe } from 'effect';
 
 import { readAutomationReport } from '#src/shared/api/automation-report.ts';
-import { crashReportOf } from '#src/shared/api/crash-reports.ts';
 import { readRunLog } from '#src/shared/api/engine-log.ts';
 import { clearEngineOutput } from '#src/shared/api/engine-output.ts';
 import { runEngine } from '#src/shared/api/engine-process.ts';
+import { crashResultOf } from '#src/shared/api/engine-result.ts';
 import { dropMarkers, runFilesOf, writingInto } from '#src/shared/api/run-files.ts';
 import { crashOf } from '#src/shared/model/automation-crash.ts';
-import { type BadEnd, lateEnd, unreportedEnd } from '#src/shared/model/automation-end.ts';
+import { lateEnd, unreportedEnd } from '#src/shared/model/automation-end.ts';
+import type { BadEnd } from '#src/shared/model/bad-end.ts';
 import type { EngineRun } from '#src/shared/model/engine-run.ts';
 import type { AutomationReportUnreadable } from '#src/shared/model/stage-failures.ts';
 import type { StageLayout } from '#src/shared/model/stage-layout.ts';
 
 /**
- * How a run of the tests ended: where its log is, how it ended where it did not exit with 0, and the report of its
- * crash where the engine left one.
+ * How a run of the tests ended: where its log is, how it ended where it did not exit with 0, and its result file
+ * where that says that the engine crashed.
  */
 interface RunEnd {
   readonly badEnd: Option.Option<BadEnd>;
-  readonly crashReport: Option.Option<string>;
+  readonly crashResult: Option.Option<string>;
   readonly log: string;
 }
 
@@ -26,15 +27,14 @@ interface RunEnd {
  * The run of the tests to its end, with a log and a result file of its own, whatever the engine ends it with. A run
  * that may still go on (`EngineRunUnfinished`) fails.
  */
-const endOf = Effect.fnUntraced(function* (run: EngineRun, crashReports: string) {
+const endOf = Effect.fnUntraced(function* (run: EngineRun) {
   const files = yield* runFilesOf(run);
-  const startedAt = yield* Clock.currentTimeMillis;
 
   const badEnd = yield* runEngine(writingInto(run, files)).pipe(Effect.andThen(dropMarkers(files.result)), Effect.as(Option.none<BadEnd>()), Effect.catchTag(['EngineRunFailed', 'EngineRunSignalled', 'EngineRunTimedOut'], Effect.succeedSome));
 
   const end: RunEnd = {
     badEnd,
-    crashReport: yield* crashReportOf(files.result, crashReports, startedAt),
+    crashResult: yield* crashResultOf(files.result),
     log: files.log,
   };
 
@@ -45,7 +45,7 @@ const endOf = Effect.fnUntraced(function* (run: EngineRun, crashReports: string)
  * Why a run left no report of its tests: the crash its log tells of, naming the Spec that ran, or else how the run
  * ended, or else, where it ended with 0, that the report cannot be read.
  */
-const failureWithout = Effect.fnUntraced(function* (unreadable: AutomationReportUnreadable, { badEnd, crashReport, log }: RunEnd) {
+const failureWithout = Effect.fnUntraced(function* (unreadable: AutomationReportUnreadable, { badEnd, crashResult, log }: RunEnd) {
   const text = yield* Effect.option(readRunLog(log));
 
   const crash = Option.flatMap(text, (written) => {
@@ -54,7 +54,7 @@ const failureWithout = Effect.fnUntraced(function* (unreadable: AutomationReport
 
   const unreported = Option.map(badEnd, (end) => {
     return unreportedEnd(end, {
-      crashReport,
+      crashResult,
       log,
       unreadable,
     });
@@ -71,10 +71,10 @@ const failureWithout = Effect.fnUntraced(function* (unreadable: AutomationReport
  * naming the Spec that ran and what went wrong, where the run's log tells of a crash, with `AutomationTestsUnreported`
  * where the run ended badly otherwise, and with `AutomationReportUnreadable` where it ended with 0.
  */
-export const reportOfTests = Effect.fn('reportOfTests')(function* (run: EngineRun, { automationReport, crashReports }: StageLayout) {
+export const reportOfTests = Effect.fn('reportOfTests')(function* (run: EngineRun, { automationReport }: StageLayout) {
   yield* clearEngineOutput(automationReport);
 
-  const end = yield* endOf(run, crashReports);
+  const end = yield* endOf(run);
 
   const report = yield* readAutomationReport(automationReport).pipe(
     Effect.catchTag('AutomationReportUnreadable', (unreadable) => {
@@ -83,7 +83,7 @@ export const reportOfTests = Effect.fn('reportOfTests')(function* (run: EngineRu
   );
 
   if (Option.isSome(end.badEnd)) {
-    yield* Console.error(lateEnd(end.badEnd.value, end.crashReport));
+    yield* Console.error(lateEnd(end.badEnd.value, end.crashResult));
   }
 
   return report;
