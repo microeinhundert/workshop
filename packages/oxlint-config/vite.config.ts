@@ -55,7 +55,7 @@ const MESSAGE_ID_EXEMPTIONS: Exemptions[number] = {
  * wire.
  */
 const FAILURE_CAUSE_EXEMPTIONS: Exemptions[number] = {
-  files: ['src/shared/lib/lint-run-failures.ts', 'src/shared/lib/package-resolution-failures.ts'],
+  files: ['src/features/helper-tables/lib/package-resolution-failures.ts', 'src/shared/lib/lint-run-failures.ts'],
   rules: {
     'house/no-encoded-failure-cause': 'off',
   },
@@ -187,8 +187,8 @@ const WIDENED_LOOKUP_EXEMPTIONS: Exemptions[number] = {
     'src/app/lint/prefer-nullish-predicate.ts',
     'src/app/lint/prefer-number-step.ts',
     'src/app/lint/no-array-filter-map.ts',
-    'src/shared/lib/effect-signatures.ts',
-    'tests/shared/lib/effect-signatures.test.ts',
+    'src/features/helper-tables/lib/effect-signatures.ts',
+    'tests/features/helper-tables/lib/effect-signatures.test.ts',
   ],
   rules: {
     'house/no-known-value-widening': 'off',

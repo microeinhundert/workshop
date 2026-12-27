@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, FileSystem, HashSet, Layer, Option, Path, pipe, Record, String } from 'effect';
 
-import { renderHelperNames } from '#src/shared/lib/effect-helper-names-render.ts';
-import { splitName } from '#src/shared/lib/effect-installed-helpers.ts';
+import { renderHelperNames } from '#src/features/helper-tables/lib/effect-helper-names-render.ts';
+import { splitName } from '#src/features/helper-tables/lib/effect-installed-helpers.ts';
 import { NOT_MEMBERS, QUOTED_NAME } from '#src/shared/lib/effect-member-names.ts';
 import { type ClassificationsByName, HelperClassifications } from '#tests/helpers/helper-classifications.ts';
 

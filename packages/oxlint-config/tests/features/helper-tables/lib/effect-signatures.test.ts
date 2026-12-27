@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option, Predicate, Record } from 'effect';
 
-import { type Classification, helpersOf } from '#src/shared/lib/effect-signatures.ts';
+import { type Classification, helpersOf } from '#src/features/helper-tables/lib/effect-signatures.ts';
 import type { ModuleFile } from '#src/shared/lib/parsed-module.ts';
 
 /**

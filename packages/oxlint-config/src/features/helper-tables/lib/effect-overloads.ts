@@ -1,10 +1,10 @@
 import { Array, Function, Match, Number, Option, pipe, Predicate, Record, Tuple } from 'effect';
 import type { ParamPattern, TSCallSignatureDeclaration, TSFunctionType, TSType, TSTypeParameter } from 'oxc-parser';
 
+import { identifierName } from '../../../shared/lib/identifier-name.ts';
+import { type Definition, isDeclaredSignature, isFunctionDeclaration, type WrittenFunction } from '../../../shared/lib/parsed-definitions.ts';
+import type { Resolve, Scope } from '../../../shared/lib/parsed-module.ts';
 import { chainOf, type Located } from './effect-alias-chain.ts';
-import { identifierName } from './identifier-name.ts';
-import { type Definition, isDeclaredSignature, isFunctionDeclaration, type WrittenFunction } from './parsed-definitions.ts';
-import type { Resolve, Scope } from './parsed-module.ts';
 
 /**
  * One parameter of an overload.

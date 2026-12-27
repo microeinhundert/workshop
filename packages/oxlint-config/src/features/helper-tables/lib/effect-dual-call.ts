@@ -1,11 +1,11 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { Argument, CallExpression } from 'oxc-parser';
 
+import { identifierName } from '../../../shared/lib/identifier-name.ts';
+import type { Definition } from '../../../shared/lib/parsed-definitions.ts';
+import type { Resolve, Scope } from '../../../shared/lib/parsed-module.ts';
 import { chainOf, chainOfCallee } from './effect-alias-chain.ts';
 import { type DualProof, leadingReturn, NO_PROOF, proofOfPredicate } from './effect-dual-predicate.ts';
-import { identifierName } from './identifier-name.ts';
-import type { Definition } from './parsed-definitions.ts';
-import type { Resolve, Scope } from './parsed-module.ts';
 
 /**
  * What the first argument of a `dual(…)` call proves: the arity it names, or what its predicate says.

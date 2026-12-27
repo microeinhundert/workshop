@@ -1,8 +1,8 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Console, Effect, FileSystem, Path } from 'effect';
 
-import { renderHelperNames } from '../src/shared/lib/effect-helper-names-render.ts';
-import { installedHelpers } from '../src/shared/lib/effect-installed-helpers.ts';
+import { renderHelperNames } from '../src/features/helper-tables/lib/effect-helper-names-render.ts';
+import { installedHelpers } from '../src/features/helper-tables/lib/effect-installed-helpers.ts';
 
 /**
  * Reads the helpers of the installed Effect sources and writes the tables `house/prefer-pipe` reads to

@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { Argument, CallExpression, PrivateIdentifier } from 'oxc-parser';
 
-import { identifierName, isIdentifierNamed } from './identifier-name.ts';
-import type { WrittenFunction } from './parsed-definitions.ts';
+import { identifierName, isIdentifierNamed } from '../../../shared/lib/identifier-name.ts';
+import type { WrittenFunction } from '../../../shared/lib/parsed-definitions.ts';
 
 /**
  * What the body of a `dual` predicate proves about a data-first call, read from its syntax tree. A predicate of another

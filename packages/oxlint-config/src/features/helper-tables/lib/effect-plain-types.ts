@@ -1,9 +1,9 @@
 import { Array, Function, Match, Option, Record } from 'effect';
 import type { TSType } from 'oxc-parser';
 
+import { identifierName } from '../../../shared/lib/identifier-name.ts';
 import { MAX_ALIAS_DEPTH } from './effect-alias-chain.ts';
 import type { Overload } from './effect-overloads.ts';
-import { identifierName } from './identifier-name.ts';
 
 /**
  * The kinds of type a data-last overload takes first that no data of a helper is: a primitive that holds no data, a

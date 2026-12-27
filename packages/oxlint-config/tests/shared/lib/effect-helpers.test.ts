@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Filter, Function, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
 
+import type { Classification } from '#src/features/helper-tables/lib/effect-signatures.ts';
 import { CONFIGURED_DUALS, DUAL_THRESHOLDS, FIRST_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
-import type { Classification } from '#src/shared/lib/effect-signatures.ts';
 import { countedDuals, type Numbered, returnsConfiguredDual, returnsFunction, runtimeExport, runtimeModules } from '#tests/helpers/effect-runtime-probe.ts';
 import { type ClassificationsByName, HelperClassifications } from '#tests/helpers/helper-classifications.ts';
 
