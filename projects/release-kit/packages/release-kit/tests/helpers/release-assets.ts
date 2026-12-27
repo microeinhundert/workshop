@@ -1,0 +1,41 @@
+import { Array, Option, Struct } from 'effect';
+
+import type { GitHubRelease, ReleaseAsset } from '#src/shared/model/github-records.ts';
+
+/**
+ * The file a release carries first, whole, as the fake GitHub records it: no digest, uploaded by the workflow. The
+ * asset's id is its release's times a hundred, as the scripted GitHub numbers assets.
+ */
+export const attachedAsset = (release: number, name: string): ReleaseAsset => {
+  return {
+    digest: Option.none(),
+    id: release * 100,
+    name,
+    size: 1024,
+    state: 'uploaded',
+    uploader: Option.some('github-actions[bot]'),
+  };
+};
+
+/**
+ * What GitHub leaves of a file whose upload broke off: the asset's name, without its bytes.
+ */
+export const halfUploadedAsset = (release: number, name: string): ReleaseAsset => {
+  return Struct.assign(attachedAsset(release, name), {
+    size: 0,
+    state: 'starter',
+  });
+};
+
+/**
+ * Releases whose every asset was only half uploaded.
+ */
+export const halfUploaded = (releases: readonly GitHubRelease[]) => {
+  return Array.map(releases, (release) => {
+    return Struct.assign(release, {
+      assets: Array.map(release.assets, (asset) => {
+        return halfUploadedAsset(release.id, asset.name);
+      }),
+    });
+  });
+};

@@ -12,6 +12,7 @@ import type { ReleaseEvent } from '#src/features/plan/model/release-event.ts';
 import { pagesTargetOf, releasesVersions, siteReleaseLanes } from '#src/features/plan/model/release-lanes.ts';
 import { heldNotice } from '#src/features/plan/model/version-decision.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
+import { carriesAsset } from '#src/shared/model/github-records.ts';
 
 /**
  * The release of a Pages target's manifest version a run makes: its site built from the run's commit, tagged, and
@@ -51,19 +52,13 @@ export const NO_SITES: SitePlan = {
 };
 
 /**
- * Whether a published GitHub Release on a site's tag carries its site build, so that the release is finished.
+ * Whether a published GitHub Release on a site's tag carries its site build whole, so that the release is finished.
  */
 const releaseFinished = (site: ObservedSite) => {
   const asset = siteAssetName(site.workspace, site.version);
 
   return Array.some(site.releases, (release) => {
-    if (release.draft) {
-      return false;
-    }
-
-    return Array.some(release.assets, (candidate) => {
-      return candidate.name === asset;
-    });
+    return !release.draft && carriesAsset(release, asset);
   });
 };
 

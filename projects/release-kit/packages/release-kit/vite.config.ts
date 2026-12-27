@@ -47,6 +47,13 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       ],
     },
   },
+  {
+    // What an upload holds in memory is read from Node, which no Effect service tells.
+    files: ['tests/helpers/held-memory.ts'],
+    rules: {
+      'no-restricted-globals': 'off',
+    },
+  },
 ];
 
 /**

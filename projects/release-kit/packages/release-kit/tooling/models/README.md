@@ -84,6 +84,7 @@ A mutation of the spec itself, which its first draft had: a `supersede` that set
 - The lane group is always taken; no configuration switches it off.
 - One target, one lane: no promotion along an `after` chain, no rollback, no snapshot lanes, lane instances or teardown, no Pages kind, no follow-on releases, no prerelease trains, no release pull request or verification.
 - The late-approval restore that `release-kit approve` does right after approving: the model leaves the dist-tag to the next run's drift correction.
+- The file attached to a GitHub Release and an upload of it that broke off: the step reads the release's assets, deletes a half-uploaded one and uploads the file again, all inside the group that serializes the release job.
 - Transient failures retried inside a step, permissions, and the registry's eventual consistency (a stale dist-tag read).
 
 Bounds: two runs, two versions, two crashes.

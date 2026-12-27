@@ -5,6 +5,7 @@ import { isOpen } from '#src/features/observe/model/deployments.ts';
 import type { ObservedVersion } from '#src/features/observe/model/observed-state.ts';
 import { preTagOf } from '#src/features/plan/model/prerelease-train.ts';
 import { VersionOrder } from '#src/features/plan/model/version-order.ts';
+import { carriesAsset } from '#src/shared/model/github-records.ts';
 import { type RegistryVersion, tarballName } from '#src/shared/model/npm-records.ts';
 
 /**
@@ -76,15 +77,13 @@ const labelOf = ({ observed, workspace }: DecidedVersion) => {
 };
 
 /**
- * Whether the GitHub Releases on a version's tag carry its tarball.
+ * Whether the GitHub Releases on a version's tag carry its tarball whole.
  */
 const tarballAttached = ({ observed, workspace }: DecidedVersion) => {
   const asset = tarballName(workspace, observed.version);
 
   return Array.some(observed.releases, (release) => {
-    return Array.some(release.assets, (candidate) => {
-      return candidate.name === asset;
-    });
+    return carriesAsset(release, asset);
   });
 };
 

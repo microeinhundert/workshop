@@ -1,7 +1,7 @@
-import { Array, Option, Schema } from 'effect';
+import { Array, Option, Schema, Struct } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { DeploymentPayloadSchema, DeploymentStatusSchema, type GitHubRelease } from '#src/shared/model/github-records.ts';
+import { DeploymentPayloadSchema, DeploymentStatusSchema, type GitHubRelease, type ReleaseAsset } from '#src/shared/model/github-records.ts';
 
 /**
  * The repository as GitHub describes it, of which release-kit reads the default branch.
@@ -31,16 +31,27 @@ const TagObjectBodySchema = Schema.Struct({
 });
 
 /**
+ * A release asset as the REST API answers it, its state any text: GitHub documents `uploaded` and `open` and names
+ * `starter` for an upload that broke off.
+ */
+const AssetBodySchema = Schema.Struct({
+  digest: Schema.NullOr(Schema.NonEmptyString).pipe(Schema.optionalKey),
+  id: Schema.Int,
+  name: Schema.NonEmptyString,
+  size: Schema.Int,
+  state: Schema.NonEmptyString,
+  uploader: Schema.NullOr(
+    Schema.Struct({
+      login: Schema.NonEmptyString,
+    }),
+  ).pipe(Schema.optionalKey),
+});
+
+/**
  * A GitHub Release as the REST API answers it.
  */
 const ReleaseBodySchema = Schema.Struct({
-  assets: Schema.Array(
-    Schema.Struct({
-      digest: Schema.NullOr(Schema.NonEmptyString).pipe(Schema.optionalKey),
-      id: Schema.Int,
-      name: Schema.NonEmptyString,
-    }),
-  ),
+  assets: Schema.Array(AssetBodySchema),
   body: Schema.NullOr(Schema.String),
   draft: Schema.Boolean,
   id: Schema.Int,
@@ -76,14 +87,6 @@ export type DeploymentBody = typeof DeploymentBodySchema.Type;
 const StatusBodySchema = Schema.Struct({
   description: Schema.NullOr(Schema.String),
   state: DeploymentStatusSchema.fields.state,
-});
-
-/**
- * An uploaded release asset as the REST API answers it.
- */
-const AssetBodySchema = Schema.Struct({
-  digest: Schema.NullOr(Schema.NonEmptyString).pipe(Schema.optionalKey),
-  name: Schema.NonEmptyString,
 });
 
 /**
@@ -183,16 +186,25 @@ export const encodeCreateRelease = HttpClientRequest.schemaBodyJson(CreateReleas
 export const encodeCreateRef = HttpClientRequest.schemaBodyJson(CreateRefBodySchema);
 
 /**
+ * A release asset of the REST API as release-kit's record.
+ */
+export const assetOf = (body: typeof AssetBodySchema.Type): ReleaseAsset => {
+  return {
+    digest: Option.fromNullishOr(body.digest),
+    id: body.id,
+    name: body.name,
+    size: body.size,
+    state: body.state,
+    uploader: Option.map(Option.fromNullishOr(body.uploader), Struct.get('login')),
+  };
+};
+
+/**
  * A release of the REST API as release-kit's record.
  */
 export const releaseOf = (body: ReleaseBody): GitHubRelease => {
   return {
-    assets: Array.map(body.assets, (asset) => {
-      return {
-        digest: Option.fromNullishOr(asset.digest),
-        name: asset.name,
-      };
-    }),
+    assets: Array.map(body.assets, assetOf),
     body: body.body ?? '',
     draft: body.draft,
     id: body.id,

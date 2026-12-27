@@ -1,9 +1,9 @@
-import { Array, Effect, Function, Option, Predicate } from 'effect';
+import { Array, Effect, Option, Predicate } from 'effect';
 
 import type { PlannedRelease } from '#src/features/plan/model/release-plan.ts';
 import { ReleaseConflict } from '#src/features/steps/model/step-failures.ts';
 import { GitHub } from '#src/shared/api/github.ts';
-import type { AssetUpload, GitHubRelease } from '#src/shared/model/github-records.ts';
+import { type AssetUpload, carriesAsset, type GitHubRelease } from '#src/shared/model/github-records.ts';
 
 /**
  * What the `GitHubRelease` step reads of a release: its target, version, commit, tag and prerelease flag.
@@ -52,22 +52,73 @@ const onlyRelease = (release: ReleasedVersion, found: readonly GitHubRelease[]) 
 };
 
 /**
- * The release's built file attached to its GitHub Release. Probe: an asset of the file's name, done when there (a
- * rebuild's file may differ in its digest, so the name is what is compared). Action: upload it; an asset uploaded
- * meanwhile counts as done.
+ * Attaches a file to a GitHub Release as it was read. Probe: a whole asset of the file's name, done when there (a
+ * rebuild's file may differ in its digest, so the name is what is compared). Action: delete what an upload that broke
+ * off left under the name, then upload the file.
  */
-const attachAsset = Effect.fn('attachAsset')(function* (found: GitHubRelease, upload: AssetUpload) {
-  const gitHub = yield* GitHub;
-
-  const attached = Array.some(found.assets, (asset) => {
-    return asset.name === upload.name;
-  });
-
-  if (attached) {
+const attachOnce = Effect.fnUntraced(function* (found: GitHubRelease, upload: AssetUpload) {
+  if (carriesAsset(found, upload.name)) {
     return;
   }
 
-  yield* gitHub.uploadAsset(found.id, upload).pipe(Effect.catchTag('AssetAlreadyExists', Function.constant(Effect.void)));
+  const gitHub = yield* GitHub;
+
+  const leftBehind = Array.filter(found.assets, (asset) => {
+    return asset.name === upload.name;
+  });
+
+  yield* Effect.forEach(
+    leftBehind,
+    (asset) => {
+      return gitHub.deleteAsset(asset.id);
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+
+  yield* gitHub.uploadAsset(found.id, upload);
+});
+
+/**
+ * A GitHub Release as GitHub holds it now, failing where it was deleted since it was read.
+ */
+const readAgain = Effect.fnUntraced(function* (found: GitHubRelease, upload: AssetUpload) {
+  const gitHub = yield* GitHub;
+  const releases = yield* gitHub.releases(found.tag);
+
+  const current = Array.findFirst(releases, (candidate) => {
+    return candidate.id === found.id;
+  });
+
+  return yield* Effect.fromOption(current, () => {
+    return ReleaseConflict.make({
+      fix: 'Rerun the job, which drafts the GitHub Release again; check who deleted it.',
+      message: `The GitHub Release of ${found.tag} was deleted while ${upload.name} was attached to it.`,
+    });
+  });
+});
+
+/**
+ * The release's built file attached to its GitHub Release ({@link attachOnce}). Where GitHub refuses the upload because
+ * an asset took the name meanwhile, the release is read again and the file attached to what it shows: a whole asset
+ * counts as done, a half-uploaded one is replaced. A second such refusal fails.
+ */
+const attachAsset = Effect.fn('attachAsset')(function* (found: GitHubRelease, upload: AssetUpload) {
+  yield* attachOnce(found, upload).pipe(
+    Effect.catchTag('AssetAlreadyExists', () => {
+      return Effect.flatMap(readAgain(found, upload), (current) => {
+        return attachOnce(current, upload);
+      });
+    }),
+    Effect.catchTag('AssetAlreadyExists', ({ asset }) => {
+      return ReleaseConflict.make({
+        fix: `Check the assets of the GitHub Release of ${found.tag} and who else uploads to it, delete ${asset} there if it is not whole, and rerun.`,
+        message: `GitHub refused ${asset} on the GitHub Release of ${found.tag} twice because a file of that name exists, but does not show it whole.`,
+      });
+    }),
+  );
 });
 
 /**
