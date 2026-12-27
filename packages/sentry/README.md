@@ -54,7 +54,7 @@ A client exists only while the switch is on. Until `turnOn`, no event, breadcrum
 
 ### Capturing
 
-- `captureCause(cause)` sends the cause's first failure, or else its first defect, as an error event, with the errors that failure links to through `cause`. A cause that holds only interruptions sends nothing. A failure whose class sets `[ErrorReporter.severity]` is sent at that level (`Warn` becomes `warning`).
+- `captureCause(cause)` sends the cause's first failure, or else its first defect, as an error event, with the errors that failure links to through `cause`. A cause that holds only interruptions sends nothing. A failure whose class sets `[ErrorReporter.severity]` is sent at that level (`Warn` becomes `warning`), any other at `error`.
 - `captureException(value)` captures any value, the way the official SDK does.
 - `captureMessage(message, level?)` sends a message event, at `info` unless a level is given.
 - `captureEvent({ exception?, message?, level? })` sends an event built elsewhere, such as a failure a browser reported, with its exceptions and frames as given, at `error` unless it names a level. `stackFramesOf(stack)` reads the frames of a V8, Gecko or WebKit stack for it, the oldest first.

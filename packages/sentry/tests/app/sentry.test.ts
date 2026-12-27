@@ -72,6 +72,14 @@ describe('sentry', () => {
       });
     });
 
+    it.effect('sends a crash that asks for no severity at the level of an error', () => {
+      return Effect.gen(function* () {
+        const { sent } = yield* runWithSentry(captureCause(Cause.die(new TypeError('x is undefined'))));
+
+        assert.isTrue(sentText(sent, '"level":"error"'));
+      });
+    });
+
     it.effect('sends nothing for a cause of interruptions only', () => {
       return Effect.gen(function* () {
         const { sent, value } = yield* runWithSentry(Cause.interrupt().pipe(captureCause));
@@ -204,6 +212,15 @@ describe('sentry', () => {
 
         assert.isTrue(sentText(sent, '"type":"PaymentDeclined"'));
         assert.isTrue(sentText(sent, '"handled":false'));
+        assert.isTrue(sentText(sent, '"level":"error"'));
+      });
+    });
+
+    it.effect('sends a reported error at the level its severity asks for', () => {
+      return Effect.gen(function* () {
+        const { sent } = yield* runWithSentry(QuotaReached.make({}).pipe(Effect.withErrorReporting, Effect.ignore));
+
+        assert.isTrue(sentText(sent, '"level":"warning"'));
       });
     });
 

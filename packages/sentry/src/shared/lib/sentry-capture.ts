@@ -1,5 +1,6 @@
 import { Array, Cause, type Duration, Effect, ErrorReporter, Function, Option, pipe, Predicate } from 'effect';
 
+import { askedSeverity } from '#src/shared/lib/asked-severity.ts';
 import type { SentryBreadcrumbInput } from '#src/shared/lib/sentry-breadcrumbs.ts';
 import { currentClient, type SentryClientPort } from '#src/shared/lib/sentry-client.ts';
 import type { SentryEventDraft } from '#src/shared/lib/sentry-event-builder.ts';
@@ -51,7 +52,11 @@ const hintOfCause = (cause: Cause.Cause<unknown>): SentryEventHint => {
   return {
     cause: Option.some(cause),
     error: cause.pipe(Cause.prettyErrors, Array.head),
-    severity: Option.map(Option.liftPredicate(squashed, Predicate.isObject), ErrorReporter.getSeverity),
+    severity: Option.liftPredicate(squashed, Predicate.isObject).pipe(
+      Option.flatMap((error) => {
+        return askedSeverity(cause, ErrorReporter.getSeverity(error));
+      }),
+    ),
   };
 };
 

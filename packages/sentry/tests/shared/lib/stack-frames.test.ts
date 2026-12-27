@@ -82,6 +82,23 @@ describe('Stack frames', () => {
     ]);
   });
 
+  it('reads the frames Effect adds to a V8 stack for where a function was defined', () => {
+    const stack = unindent`
+      Error: a lamp burst
+          at glow (definition) (file:///app/src/lamp.js:10:5)
+    `;
+
+    assert.deepStrictEqual(stackFramesOf(stack), [
+      {
+        colno: 5,
+        filename: 'file:///app/src/lamp.js',
+        function: 'glow (definition)',
+        inApp: true,
+        lineno: 10,
+      },
+    ]);
+  });
+
   it('reads no frames from text that is no stack', () => {
     assert.deepStrictEqual(stackFramesOf('Error: nothing here'), []);
   });
