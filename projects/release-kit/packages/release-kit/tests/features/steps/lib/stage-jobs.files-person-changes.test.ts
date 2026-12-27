@@ -5,6 +5,7 @@ import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { failureTag, refusalText } from '#tests/helpers/approval-scenario.ts';
 import { attach, handmadeProject, startedRuns, waitingProject } from '#tests/helpers/attach-scenario.ts';
+import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import type { World } from '#tests/helpers/fake-world.ts';
 import { changedAfterPlanning, changeFiles, checkoutFirst, checkoutNext, deleteSchema, deployAlone, descriptionsOf, shownFiles } from '#tests/helpers/files-run.ts';
 import { ONLY_PERSON_CONFIG, waitingFiles } from '#tests/helpers/person-files.ts';
@@ -43,6 +44,38 @@ layer(SCENARIO_SERVICES)('A version waiting for a person, changed meanwhile', (i
       });
 
       const exit = yield* deployAlone(world, configFile, changed);
+
+      const shown = yield* shownFiles(world);
+      assert.isTrue(Exit.isSuccess(exit));
+      assert.deepStrictEqual(shown, {
+        deployments: ['1.3.0: success < in_progress'],
+        latest: 'widgets@1.3.0',
+        releases: {
+          'widgets@1.3.0': 'published with schema.json, widgets-1.3.0.tar.gz',
+        },
+      });
+    });
+  });
+
+  it.effect('is published by the deploy job itself where the last file is attached right before that job records the version, when attach finds no Deployment to start a run from', () => {
+    return Effect.gen(function* () {
+      const { configFile, world } = yield* handmadeProject();
+      yield* cutOffAfter(world, DRAFTED);
+      yield* workflowRun(world, configFile, 'run-1');
+      yield* uncut(world);
+      const { createDeployment } = fakeGitHub(world);
+
+      const attached = changeFiles(world, (assets) => {
+        return [...assets, attachedAsset(2, 'widgets-1.3.0.tar.gz')];
+      });
+
+      const exit = yield* deployAlone(world, configFile, {
+        github: {
+          createDeployment: (deployment) => {
+            return Effect.andThen(attached, createDeployment(deployment));
+          },
+        },
+      });
 
       const shown = yield* shownFiles(world);
       assert.isTrue(Exit.isSuccess(exit));
