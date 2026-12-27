@@ -1,7 +1,8 @@
-import { absentWhenUnreadable, existsWhenReadable } from '@microeinhundert/effect-kit';
+import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, String } from 'effect';
 
 import type { DetectRule, PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
+import { folderHolds } from '#src/shared/api/folder-files.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
@@ -68,11 +69,9 @@ const subfolders = Effect.fnUntraced(function* (folder: string) {
  * holds nothing.
  */
 const holds = Effect.fnUntraced(function* (folder: string, rule: DetectRule): Effect.fn.Return<boolean, never, FileSystem.FileSystem | Path.Path> {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const depth = rule.depth ?? 0;
 
-  if (yield* existsWhenReadable(fileSystem.exists(path.join(folder, rule.file)))) {
+  if (yield* folderHolds(folder, rule.file)) {
     return true;
   }
 

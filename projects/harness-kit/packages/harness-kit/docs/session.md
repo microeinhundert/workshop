@@ -72,12 +72,13 @@ Git runs through the working-copy reads of `@microeinhundert/git` (`gitRun`, `gi
 
 Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 
-| What                                   | Where                        |
-| -------------------------------------- | ---------------------------- |
-| Session state, Touches and stop checks | `src/features/session/`      |
-| `stop-command`                         | `src/features/stop-command/` |
-| `work-saved`                           | `src/features/work-saved/`   |
-| The tests                              | `tests/features/session/`    |
+| What                                                                | Where                        |
+| ------------------------------------------------------------------- | ---------------------------- |
+| Session state, Touches and stop checks                              | `src/features/session/`      |
+| A stop check's diff base, changed files, output limits and kept log | `src/features/scoped-check/` |
+| `stop-command`                                                      | `src/features/stop-command/` |
+| `work-saved`                                                        | `src/features/work-saved/`   |
+| The tests                                                           | `tests/features/session/`    |
 
 ### Files named on this page
 
@@ -97,7 +98,7 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `whenChanged`         | `src/shared/model/glob-match.ts`                  |
 | `scopedStopCheck`     | `src/features/session/lib/stop-check.ts`          |
 | `StopWhenSchema`      | `src/features/session/model/stop-when.ts`         |
-| `statusFiles`         | `src/features/stop-command/api/change-scope.ts`   |
+| `statusFiles`         | `src/features/scoped-check/api/change-scope.ts`   |
 | `boundOutput`         | `src/features/stop-command/model/output-bound.ts` |
 | `work-saved`          | `src/features/work-saved/`                        |
 | `sharedBranches`      | `src/features/git/lib/git-facts.ts`               |

@@ -1,12 +1,12 @@
-import { matchesAnyGlob } from '@microeinhundert/effect-kit';
-import { Array, Effect, Predicate } from 'effect';
+import { Effect } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
+import { statusFiles } from '#src/features/scoped-check/api/change-scope.ts';
 import { scopedStopCheck } from '#src/features/session/lib/stop-check.ts';
-import { statusFiles } from '#src/features/stop-command/api/change-scope.ts';
 import { judgeStopCommand } from '#src/features/stop-command/lib/stop-command.ts';
+import { coversAny } from '#src/features/stop-command/model/covered-files.ts';
 import type { StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
 
 /**
@@ -16,9 +16,8 @@ import type { StopCommandOptions } from '#src/features/stop-command/model/stop-c
 const coveredStatus = Effect.fnUntraced(function* (options: StopCommandOptions) {
   const { root } = yield* PolicyRoot;
   const files = yield* statusFiles(root);
-  const covered = Predicate.isUndefined(options.whenChanged) ? files : Array.filter(files, matchesAnyGlob(options.whenChanged));
 
-  return Array.isReadonlyArrayNonEmpty(covered);
+  return coversAny(options, files);
 });
 
 /**

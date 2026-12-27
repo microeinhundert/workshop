@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { git } from '@microeinhundert/git/testing';
 import { Effect, Option } from 'effect';
 
-import { diffBaseCommit } from '#src/features/stop-command/api/change-scope.ts';
+import { diffBaseCommit } from '#src/features/scoped-check/api/change-scope.ts';
 import { clonedRepository, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 
 layer(NodeServices.layer)('diffBaseCommit', (it) => {
