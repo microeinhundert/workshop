@@ -1,58 +1,52 @@
-import { absentWhenUnreadable } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
+import { type Deadline, type ProcessLost, type ProcessNotStarted, timeLeft } from '@microeinhundert/effect-kit';
+import { Array, type Duration, Effect, Equivalence, Function, Option, PlatformError, String } from 'effect';
 
+import type { FailMode } from '#src/features/hook/model/policy.ts';
 import { runLinter } from '#src/features/lint/api/linter-program.ts';
-import { brokenProblem, failedProblem, type LinterEnd, type LinterRun, type LintProblem, missingProblem } from '#src/features/lint/model/lint-problem.ts';
+import type { LinterOwner } from '#src/features/lint/lib/linter-records.ts';
+import { brokenProblem, failedProblem, type LinterEnd, type LinterRun, type LintProblem, missingProblem, uncheckedProblem, unfinishedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { fillLinter, type LintedFiles, type Linter, linterRuns } from '#src/features/lint/model/linter.ts';
+import { uncheckedFiles } from '#src/features/lint/model/unchecked-files.ts';
 import { readyCommand } from '#src/features/project-tool/lib/tool-command.ts';
+import type { ToolCommand } from '#src/features/project-tool/model/project-tool.ts';
 import type { OutputLimits } from '#src/features/scoped-check/model/output-limit.ts';
-import { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
- * How many of a run's files are read at once to tell their state.
- */
-const FILE_READS_CONCURRENCY = 8;
-
-/**
- * A linter with the changed files it takes.
+ * A linter with the changed files it takes, and those its result hangs on: the files its globs and its `rerunOn` take,
+ * a deleted one too, in one order whatever git lists first.
  */
 export interface PlannedLinter {
   readonly files: LintedFiles;
   readonly linter: Linter;
+  readonly watched: readonly string[];
 }
 
 /**
- * Where the linters of a stop run, and how much of their output the agent is shown.
+ * A stop whose linters run: whose they are and where, and how much of their output the agent is shown.
  */
-export interface LintPlace {
+export interface LintStop extends LinterOwner {
   /**
    * The commit the changes are counted from, which `{diff_base}` stands for.
    */
   readonly commit: string;
+  /**
+   * When the linters' time is up, which they share.
+   */
+  readonly deadline: Deadline;
+  /**
+   * What a linter that had no time to end does to the turn: it holds it where the Policy fails `closed`.
+   */
+  readonly failMode: FailMode;
   readonly limits: OutputLimits;
-  readonly root: string;
 }
 
 /**
- * What tells a changed file from every other state of it: its name and the fingerprint of what it holds, or its name
- * alone for one that is gone or cannot be read.
+ * A linter that runs, with the time it had left when it began.
  */
-const fileState = (root: string) => {
-  return Effect.fnUntraced(function* (file: string) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const sessionState = yield* SessionState;
-    const bytes = yield* absentWhenUnreadable(fileSystem.readFile(path.join(root, file)));
-
-    if (Option.isNone(bytes)) {
-      return file;
-    }
-
-    const fingerprint = yield* sessionState.fingerprint(bytes.value);
-
-    return `${file} ${fingerprint}`;
-  });
-};
+interface RunningLinter {
+  readonly had: Duration.Duration;
+  readonly linter: Linter;
+}
 
 /**
  * What a run of a linter objects to, once the run is known.
@@ -60,16 +54,22 @@ const fileState = (root: string) => {
 type RunObjection = (run: LinterRun) => LintProblem;
 
 /**
- * What a linter that ended objects to: nothing after exit code 0.
+ * What a linter that ended objects to: nothing after exit code 0, unless it says that it left files unchecked.
  */
-const endedObjection = (end: LinterEnd) => {
-  if (end.exitCode === 0) {
-    return Option.none<RunObjection>();
-  }
+const endedObjection = (linter: Linter) => {
+  return (end: LinterEnd): Option.Option<RunObjection> => {
+    if (end.exitCode !== 0) {
+      return Option.some((run) => {
+        return failedProblem(run, end);
+      });
+    }
 
-  return Option.some<RunObjection>((run) => {
-    return failedProblem(run, end);
-  });
+    return Option.map(uncheckedFiles(linter.findings, end.output), (why): RunObjection => {
+      return (run) => {
+        return uncheckedProblem(run, why, end.output);
+      };
+    });
+  };
 };
 
 /**
@@ -82,68 +82,105 @@ const brokenObjection = (ending: string, output: string) => {
 };
 
 /**
- * Runs a linter once on the given files and answers what it objects to: nothing when it passes. The state of its files
- * is read only for a run that does not pass, and after it: a linter that also corrects what it can leaves its files as
- * it wants them, which is the state the next stop finds unless the agent changes them. Fails with `ToolProgramMissing`
- * when its program is not installed.
+ * What a linter that had no time to end objects to, or none left to start in.
  */
-const lintOnce = Effect.fnUntraced(function* (place: LintPlace, { files, linter }: PlannedLinter) {
-  const { command, program } = yield* readyCommand(linter, place.root, fillLinter(files, place.commit));
+const unfinishedObjection = (had: Duration.Duration): Option.Option<RunObjection> => {
+  return Option.some((run) => {
+    return unfinishedProblem(run, had);
+  });
+};
 
-  const objection = yield* runLinter(place.root, command).pipe(
-    Effect.map(endedObjection),
+/**
+ * What a linter that could not be started, or not watched to its end, objects to. It names the platform's reason alone:
+ * the message of its error repeats the whole command, as long as its list of files is.
+ */
+const notRunObjection = ({ cause }: ProcessLost | ProcessNotStarted) => {
+  if (!PlatformError.isPlatformError(cause)) {
+    return brokenObjection('could not be run', '');
+  }
+
+  return brokenObjection(`could not be run (${cause.reason._tag})`, '');
+};
+
+/**
+ * Runs a linter's command in the time left until the deadline and answers what it objects to: nothing when it passes.
+ */
+const runToEnd = ({ deadline, root }: LintStop, { had, linter }: RunningLinter, command: ToolCommand) => {
+  return runLinter(root, command, deadline).pipe(
+    Effect.map(
+      Option.match({
+        onNone: Function.constant(unfinishedObjection(had)),
+        onSome: endedObjection(linter),
+      }),
+    ),
     Effect.catchTags({
-      // The reason alone: the error's message repeats the whole command, as long as its list of files is.
-      PlatformError: ({ reason }) => {
-        return brokenObjection(`could not be run (${reason._tag})`, '');
-      },
+      ProcessLost: notRunObjection,
+      ProcessNotStarted: notRunObjection,
       ProcessSignalled: ({ signal, stderr, stdout }) => {
         return brokenObjection(`was ended by ${signal}`, String.concat(stdout, stderr));
       },
     }),
   );
+};
 
-  if (Option.isNone(objection)) {
-    return Option.none<LintProblem>();
-  }
+/**
+ * Runs a linter once on the given files and answers what it objects to: nothing when it passes. Fails with
+ * `ToolProgramMissing` when its program is not installed.
+ */
+const lintOnce = Effect.fnUntraced(function* (stop: LintStop, running: RunningLinter, files: LintedFiles) {
+  const { commit, limits, root } = stop;
+  const { linter } = running;
+  const { command, program } = yield* readyCommand(linter, root, fillLinter(files, commit));
+  const objection = yield* runToEnd(stop, running, command);
 
-  const states = yield* Effect.forEach(files, fileState(place.root), {
-    concurrency: FILE_READS_CONCURRENCY,
-  });
-
-  return Option.some(
-    objection.value({
+  return Option.map(objection, (problemOf) => {
+    return problemOf({
       command: [program, ...Array.drop(command, 1)],
-      files: states,
-      limits: place.limits,
+      limits,
       linter,
-      root: place.root,
-    }),
-  );
+    });
+  });
 });
 
 /**
- * Runs a linter on the changed files it takes, a list too long for one command line in several runs, one after another
- * and all of them, and answers what they object to. A linter whose program is not installed objects to that alone.
+ * Whether two problems of a linter are one: the same problem, or two runs that had no time to end.
  */
-export const lintWith = (place: LintPlace) => {
-  return ({ files, linter }: PlannedLinter) => {
-    return Effect.forEach(
+const sameProblem = Equivalence.make<LintProblem>((one, other) => {
+  return one.step === 'finish' && other.step === 'finish';
+});
+
+/**
+ * The problems of a linter's runs, of which those that had no time to end are one.
+ */
+const problemsOf = (runs: readonly Option.Option<LintProblem>[]) => {
+  return Array.dedupeWith(Array.getSomes(runs), sameProblem);
+};
+
+/**
+ * Runs a linter on the changed files it takes, a list too long for one command line in several runs, one after another
+ * and all of them while there is time, and answers what they object to. A linter whose program is not installed objects
+ * to that alone.
+ */
+export const lintWith = Effect.fnUntraced(
+  function* (stop: LintStop, { files, linter }: PlannedLinter) {
+    const running: RunningLinter = {
+      had: yield* timeLeft(stop.deadline),
+      linter,
+    };
+
+    const runs = yield* Effect.forEach(
       linterRuns(linter, files),
       (batch) => {
-        return lintOnce(place, {
-          files: batch,
-          linter,
-        });
+        return lintOnce(stop, running, batch);
       },
       {
         concurrency: 1,
       },
-    ).pipe(
-      Effect.map(Array.getSomes),
-      Effect.catchTag('ToolProgramMissing', (missing) => {
-        return Effect.succeed([missingProblem(linter, place.root, missing)]);
-      }),
     );
-  };
-};
+
+    return problemsOf(runs);
+  },
+  Effect.catchTag('ToolProgramMissing', (missing) => {
+    return Effect.succeed([missingProblem(missing)]);
+  }),
+);

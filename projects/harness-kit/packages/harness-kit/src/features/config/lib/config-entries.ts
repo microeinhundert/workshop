@@ -233,13 +233,16 @@ const entryOverride = (entry: PolicyEntry) => {
 };
 
 /**
- * The entry a constructor builds its rule for, with the folder of the configuration file that names it when known.
+ * The entry a constructor builds its rule for, with its fail mode and timeout, its own or the constructor's, and the
+ * folder of the configuration file that names it when known.
  */
-const ruleEntryOf = (file: EntriesConfigFile, entry: PolicyEntry): RuleEntry => {
+const ruleEntryOf = (file: EntriesConfigFile, constructor: PolicyConstructor, entry: PolicyEntry): RuleEntry => {
+  const settled = Struct.assign(entry, entrySettings(constructor, entry));
+
   return Option.match(Record.get(file.entryFolders, entry.id), {
-    onNone: Function.constant(entry),
+    onNone: Function.constant(settled),
     onSome: (configFolder) => {
-      return Struct.assign(entry, {
+      return Struct.assign(settled, {
         configFolder,
       });
     },
@@ -258,7 +261,7 @@ const entryRule = Effect.fnUntraced(function* (file: EntriesConfigFile, construc
     return yield* invalidConfig(HARNESS_KIT_TOOL, file, `the hint of ${entry.id} names ${bracedPlaceholders(unknown)}, which ${entry.use} does not fill (it fills ${bracedPlaceholders(known)})`);
   }
 
-  const written = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, entry))).pipe(
+  const written = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, constructor, entry))).pipe(
     Effect.mapError((error) => {
       return invalidConfig(HARNESS_KIT_TOOL, file, optionsProblem(entry, error));
     }),

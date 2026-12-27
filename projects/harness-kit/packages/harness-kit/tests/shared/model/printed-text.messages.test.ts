@@ -3,8 +3,9 @@ import { Array, Function, Option, Result } from 'effect';
 
 import { ownPlace } from '#src/features/config/model/config-place.ts';
 import { refusalNotes } from '#src/features/format/model/format-refusal.ts';
+import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { linterOf } from '#src/features/lint/model/configured-linter.ts';
-import { lintObjection } from '#src/features/lint/model/lint-objection.ts';
+import { lintAnswer } from '#src/features/lint/model/lint-answer.ts';
 import { failedProblem } from '#src/features/lint/model/lint-problem.ts';
 import { requirePackageManager } from '#src/features/package-manager/model/package-manager.ts';
 import { driftMessage } from '#src/features/settings/lib/settings-sync.ts';
@@ -18,6 +19,7 @@ import { SprintIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { callFailureFields } from '#src/shared/model/protocol-failures.ts';
 import { issueOf, pullRequestOf } from '#tests/helpers/hand-off-checks.ts';
 import { assertNameShown, HOSTILE_FOLDER, HOSTILE_NAME } from '#tests/helpers/hostile-name.ts';
+import { blockText } from '#tests/helpers/stop-answers.ts';
 
 /**
  * A run of a stop command in the hostile folder.
@@ -68,21 +70,24 @@ const MISSING_FILE = missingFileObjection(RUN, {
 });
 
 /**
- * What a linter objects to that ran in the hostile folder on a file of the hostile name.
+ * A linter of the hostile folder.
+ */
+const LINTER = linterOf({
+  glob: '**/*',
+  run: ['tidy', '{files}'],
+});
+
+/**
+ * What the linter objects to that ran on a file of the hostile name.
  */
 const LINT_PROBLEM = failedProblem(
   {
     command: ['tidy', HOSTILE_NAME],
-    files: [HOSTILE_NAME],
     limits: {
       maxLineChars: 80,
       maxLines: 5,
     },
-    linter: linterOf({
-      glob: '**/*',
-      run: ['tidy', '{files}'],
-    }),
-    root: HOSTILE_FOLDER,
+    linter: LINTER,
   },
   {
     exitCode: 1,
@@ -115,8 +120,23 @@ describe('the messages of the kit that name a path, a branch or an issue', () =>
       what: 'failedObjection',
     },
     {
-      says: lintObjection(HOSTILE_FOLDER, [LINT_PROBLEM], `${HOSTILE_FOLDER}/lint.log`).fix,
-      what: 'the fix of lintObjection',
+      says: blockText(
+        lintAnswer(
+          {
+            id: PolicyIdSchema.make('lint'),
+            log: `${HOSTILE_FOLDER}/lint.log`,
+            root: HOSTILE_FOLDER,
+          },
+          [
+            {
+              answer: 'blocks',
+              linter: LINTER,
+              problems: [LINT_PROBLEM],
+            },
+          ],
+        ),
+      ),
+      what: 'lintAnswer',
     },
     {
       says: LINT_PROBLEM.report,

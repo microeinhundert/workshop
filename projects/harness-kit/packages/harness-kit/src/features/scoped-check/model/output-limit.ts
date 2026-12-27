@@ -1,5 +1,6 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
+import { countedNoun } from '#src/shared/model/counted-noun.ts';
 import { shownName } from '#src/shared/model/printed-text.ts';
 
 /**
@@ -61,7 +62,7 @@ export const showAll: FoldLines = Array.map((line) => {
  */
 const shownText = (maxLineChars: number) => {
   return ({ line, mark }: ShownLine) => {
-    const cut = line.length <= maxLineChars ? line : `${pipe(line, String.slice(0, maxLineChars))}... [${line.length - maxLineChars} more characters cut]`;
+    const cut = line.length <= maxLineChars ? line : `${pipe(line, String.slice(0, maxLineChars))}... [${countedNoun(line.length - maxLineChars, 'more character')} cut]`;
 
     return Option.match(mark, {
       onNone: Function.constant(cut),

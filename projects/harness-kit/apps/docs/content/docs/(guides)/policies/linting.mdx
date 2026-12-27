@@ -45,7 +45,7 @@ Each linter's output is cut to 120 lines of 300 characters, which `output` chang
 Some tools print one problem many times. The presets `tsc` and `clang-tidy` show each problem once. For a linter you write out, tell the kit how the tool prints with `findings`:
 
 - `findings: 'tsc'` lists a message of the TypeScript compiler at its first place, with how many more there are: `[+16 more locations, same message]`.
-- `findings: 'clang-tidy'` lists a problem in a header once, with its notes, when several source files that include it report it.
+- `findings: 'clang-tidy'` lists a problem in a header once, with its notes, when several source files that include it report it. It also holds the turn when clang-tidy [skips a source](/docs/recipes/lint-cpp#if-it-does-not-work), which clang-tidy itself counts as a pass.
 
 Without `findings` the agent reads every line, repeated or not. The [presets reference](/docs/reference/presets#finding-shapes) lists every name it takes.
 
@@ -55,7 +55,15 @@ A linter whose program is missing holds the turn too, so a check you rely on is 
 node_modules/.bin/eslint is missing, so the changed files it takes were not linted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-The agent is held up once for the same files. It is held up again once one of them changes and still fails, and after 3 times in a row it may stop, with a note that the linters still fail. [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks) explains the rules every stop check follows.
+A linter holds the agent up once for the same files, and again once one of them changes and still fails.
+
+After 3 times in a row that linter no longer holds the turn, until it has passed once. The other linters still do. A note names the linter that was let through:
+
+```text title="What the agent reads"
+The stop check lint blocked the stop 3 times in a row for `node_modules/.bin/tsc --noEmit --pretty false`, which still fails, so it no longer holds the turn for that linter. It holds it again once the linter has passed; until then CI is where it runs.
+```
+
+[Sessions and stop checks](/docs/concepts/sessions-and-stop-checks) explains the rules every stop check follows.
 
 ## Name a linter the kit knows
 
@@ -104,14 +112,15 @@ Leave `{files}` out for a tool that checks the whole project, such as a type che
 
 `{diff_base}` in any argument is the commit the changes are counted from, for a linter that finds the changed files itself: `['golangci-lint', 'run', '--new-from-rev={diff_base}']`.
 
-| Option        | What it does                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------- |
-| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes     |
-| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it |
-| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one         |
-| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                  |
-| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command  |
-| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once        |
+| Option        | What it does                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `glob`        | one glob or a list, relative to the Policy's folder, of the changed files the linter takes            |
+| `run`         | the program and its arguments, run without a shell: `&&`, `$VAR` and `*` have no meaning in it        |
+| `whenFile`    | a file the folder must hold for the linter to run, or a list of which it must hold one                |
+| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file                         |
+| `missingHint` | what to do when the program is missing; `{install}` is your package manager's install command         |
+| `findings`    | how the linter prints, `'tsc'` or `'clang-tidy'`, so a problem it repeats is shown once               |
+| `rerunOn`     | other changed files that run a linter again after it [passed](#a-linter-that-passed-is-not-run-again) |
 
 The linter passes when it exits with 0. Some linters exit with 0 on warnings: pass the option that makes them fail, such as `--max-warnings=0` for ESLint, `--deny-warnings` for Oxlint and `--error-on-warnings` for Biome.
 
@@ -121,11 +130,32 @@ For a command that needs a shell, or a task runner that finds what changed itsel
 
 By default they run only in a session that edited or committed something (it holds a [Touch](/docs/concepts/sessions-and-stop-checks)). Set `when: 'changed'` to run them also when `git status` shows a changed file a linter takes, as when files changed through the shell alone, or `when: 'always'` to look for changed files at every stop.
 
-They have 5 minutes in all, which the entry's `timeoutMillis` changes. Linters still running then hold the turn, as does anything else that keeps them from running.
+### A linter that passed is not run again
+
+A linter that passed runs again in the same session once its command or one of the changed files its `glob` takes is different. Until then its pass stands, so a slow linter costs its time once and not at every end of a turn. A linter that failed runs at every stop.
+
+For a linter without `{files}`, `glob` must name every file that can change its result, or an old pass stands though a new run would fail: the type check of the [example above](#write-a-linter-out) takes `tsconfig.json` too. For a linter with `{files}`, name in `rerunOn` the files it reads without being given them, such as its configuration or headers, as the ESLint of that example does.
+
+The presets name these files themselves; the [presets reference](/docs/reference/presets#linter-presets) lists them. A change that git does not see, such as a new version of a tool or a file git ignores, runs no linter again.
+
+To have a linter run at every end of a turn, give its command to [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command) instead, which remembers no pass.
+
+### When the time is up
+
+The linters of a stop share 5 minutes, which the entry's `timeoutMillis` changes. Shortly before that, the kit stops the linter that still runs and answers. The agent reads what the finished linters found, and the name of each linter that did not finish or never started:
+
+```text title="What the agent reads"
+`node_modules/.bin/tsc --noEmit` did not finish in the 3m 12s it had, so the changed files it takes were not all linted.
+Fix: Run by hand the linters that did not finish in /work/repository, then end the turn again, which lints the changed files again.
+```
+
+That holds the turn once for the same files, as a failed linter does, and counts as one of the 3 blocks in a row. At the next stop the linter that ran out of time runs after the others.
+
+If it happens often, raise `timeoutMillis` and run `npx harness-kit settings sync`, or give the linter fewer files.
 
 ## Turn it off
 
-Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end when the linters run out of time; a linter that fails or is missing still holds it.
+Remove the entry, or remove one linter from `linters`. With `failMode: 'open'` the turn may end though a linter ran out of time, with a note that names it; a linter that fails or is missing still holds the turn.
 
 ## Related
 

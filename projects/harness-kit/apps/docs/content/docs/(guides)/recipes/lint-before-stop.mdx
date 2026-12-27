@@ -63,7 +63,7 @@ Replace `eslint` with the preset of your linter, or list several. All of them ru
 
 - **The agent is held up because `node_modules/.bin/eslint` is missing.** Run `npm ci`, or ask the agent to. The stop is held on purpose, so that a missing linter is never taken for a clean one.
 - **The agent reads that ESLint found no `eslint.config.*` file.** The linter runs in the folder that holds `harness.config.ts`. Put ESLint's configuration there. To skip ESLint where there is none, write `whenFile: 'eslint.config.js'` beside `preset`.
-- **The agent is blocked again and again.** It is held up once for the same files, and again once one of them changes and still fails; after 3 times in a row it may stop. See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
+- **The agent is blocked again and again.** A linter holds it up once for the same files, and again once one of them changes and still fails; after 3 times in a row that linter lets it stop. See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
 
 <Accordions>
 <Accordion title="Fail on warnings too">

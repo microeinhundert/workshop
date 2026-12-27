@@ -84,7 +84,7 @@ Each was the current release on that day by its GitHub release, its Git tag or, 
 - **How it is found.** Without `-p`, `compile_commands.json` is searched for "through all parent paths of the first input file" (same documentation). So one database serves the whole invocation, found from the first file, and a build folder beside the sources is not found. In a layout with the database in `build/`, `clang-tidy src/first.cpp` ran without one, and `-p build` found it (measured). A `compile_flags.txt` in a parent folder serves as well (measured).
 - **A file the database does not list** gets the command of the closest file, adjusted ([`InterpolatingCompilationDatabase.cpp`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.8/clang/lib/Tooling/InterpolatingCompilationDatabase.cpp)). A new source is therefore checked before the build system knows it (measured).
 - **No database.** clang-tidy says so on stderr and goes on "without flags". A source that needs an include path then fails with `file not found`; one that needs none is checked as usual. The exit code alone does not tell a missing database from a finding.
-- **An empty database** (`[]`) passes unchecked: `Skipping <file>. Compile command not found.` on stderr and exit 0 (measured, and in [`Tooling.cpp`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.8/clang/lib/Tooling/Tooling.cpp)).
+- **An empty database** (`[]`) passes unchecked: `Skipping <file>. Compile command not found.` on stderr and exit 0 (measured, and in [`Tooling.cpp`](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.8/clang/lib/Tooling/Tooling.cpp)). No option turns that into a failure: neither `--help` nor `--help-hidden` of 23.1.7 has one. So the finding shape `clang-tidy` reads the line. A database with a single entry skips nothing, since the entry serves every source, and one that cannot be read counts as none (both measured).
 
 ### Why one invocation repeats only some findings
 
@@ -266,6 +266,15 @@ Running without flags.
 Error while processing <root>/src/first.cpp.
 [2/2] Processing file <root>/src/second.cpp.
 Error while processing <root>/src/second.cpp.
+```
+
+### An empty compile database
+
+The same files with a `compile_commands.json` of `[]`. `clang-tidy --quiet --use-color=false --warnings-as-errors=* src/first.cpp src/second.cpp` exits with 0. stdout is empty; on stderr:
+
+```text
+Skipping <root>/src/first.cpp. Compile command not found.
+Skipping <root>/src/second.cpp. Compile command not found.
 ```
 
 ### A header reached by two relative paths

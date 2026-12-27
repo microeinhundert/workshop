@@ -36,8 +36,10 @@ layer(SESSION_STATE_LAYER)('pull-request rule on injected git reads', (it) => {
 
       const rule = pullRequestRuleWith(options, {
         configFolder: Option.none(),
+        failMode: PULL_REQUEST_CONSTRUCTOR.failMode,
         id: PolicyIdSchema.make('pull-request'),
         override: Option.none(),
+        timeout: PULL_REQUEST_CONSTRUCTOR.timeoutFor({}),
       });
 
       const failure = yield* rule(stop).pipe(Effect.provideService(GitReads, SILENT_GIT), placedAt(root), Effect.flip);

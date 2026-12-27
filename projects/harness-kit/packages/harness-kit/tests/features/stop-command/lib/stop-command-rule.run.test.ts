@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { GitFailed } from '@microeinhundert/git';
-import { temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
-import { Array, Effect, Schema } from 'effect';
+import { inRealTime, temporaryDirectory, withEnvironment, writeFiles } from '@microeinhundert/test-kit';
+import { Array, Duration, Effect, Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
@@ -100,6 +100,21 @@ layer(SESSION_STATE_LAYER)('stop-command run', (it) => {
       });
 
       assert.include(blockText(decision), 'mode=strict');
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('the command is judged when it exits, though a program it started still holds its output open', () => {
+    return Effect.gen(function* () {
+      const { root, tools } = yield* touchedClone('');
+      yield* writeFiles(root, {
+        'apps/web/form.ts': 'export {};',
+      });
+
+      const decision = yield* checkAnswer(root, tools, {
+        run: "set -m; sleep 25 & echo 'a failing test'; exit 1",
+      }).pipe(inRealTime('the stop', Duration.seconds(15)));
+
+      assert.include(blockText(decision), 'failed (exit 1). Fix these issues:\n\na failing test\n');
     }).pipe(withEnvironment({}));
   });
 

@@ -48,6 +48,8 @@ By default it runs only for a session that holds a [Touch](/docs/concepts/sessio
 
 <Callout title="API reference">Every option of [`stop-command`](/docs/reference/policies/stop-command), with its type and default.</Callout>
 
+A command that still runs when the time is up is stopped, and the agent reads which one and how long it had: ``The stop check `npm test` did not finish in the 4m 55s it had, so nothing was measured.`` Give it more time with the entry's `timeoutMillis`, then run `npx harness-kit settings sync`.
+
 **Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed. A check that has blocked 3 times in a row since it last passed lets the next state through, with the note [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks#a-stop-check-gives-up) quotes.
 
 ## `work-saved`

@@ -73,7 +73,7 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
-  it.effect('shows a linter preset with its files, its command, what that runs behind, the files of which it needs one, its finding shape and its hint', () => {
+  it.effect('shows a linter preset with its files, its command, what that runs behind, the files of which it needs one, its finding shape and its hint, and below them the files that run it again', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
 
@@ -81,6 +81,9 @@ describe('referencePages of a reference written by hand', () => {
         '| Linter | Files | Command | Runs behind | Only with | Finding shape | When missing |',
         '| `xlint` | `**/*.x` | `xlint {files}` | — | — | `xlint` | install xlint |',
         '| `ylint` | `**/*.y` | `ylint` | `y run` with a `y.lock` | `.ylint` or `ylint.json` | — | — |',
+        '| Linter | Also runs again on |',
+        '| `xlint` | `x.json`, `**/*.xh` |',
+        '| `ylint` | — |',
       ];
 
       assert.includeMembers(String.split(text, '\n'), rows);

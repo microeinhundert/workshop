@@ -244,4 +244,25 @@ layer(SESSION_STATE_LAYER)('how a linter runs at a stop', (it) => {
     },
     GIT_SCENARIO_TIMEOUT,
   );
+
+  it.effect(
+    'a command one word too long to show says so of one argument',
+    () => {
+      return Effect.gen(function* () {
+        const project = yield* lintProject(
+          lintConfig({
+            linters: [linting('first', ...Array.makeBy(20, String.String))],
+          }),
+        );
+
+        yield* writeProgram(project, 'first', '#!/bin/sh\nexit 1\n');
+        yield* writeFiles(project.root, CHANGED);
+
+        const { blocked } = yield* lintStop(project);
+
+        assert.include(blocked, '`first 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18` [1 more argument cut] failed (exit 1) and wrote nothing.');
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
 });

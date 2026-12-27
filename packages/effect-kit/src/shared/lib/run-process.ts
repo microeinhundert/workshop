@@ -1,6 +1,6 @@
 // @node-only: runs or signals a child process, which only Node can.
 
-import { Duration, Effect, Predicate, Ref, Stream, String } from 'effect';
+import { Duration, Effect, Predicate, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessLost, ProcessNotStarted, ProcessSignalled } from '#src/shared/lib/process-failures.ts';
@@ -20,89 +20,62 @@ export interface ProcessRun {
 }
 
 /**
- * Everything a stream of process output carried, as text.
+ * One of a started process's outputs.
  */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
+type ProcessOutput = ChildProcessSpawner.ChildProcessHandle['stdout'];
 
 /**
- * How long the output of a process is read on after it exited where a child it left still holds a pipe: long enough for
- * what the process itself wrote, which waits in the pipe, and short enough to be no wait.
- */
-const DRAIN_LIMIT = Duration.millis(250);
-
-/**
- * Both outputs of a started process, to their end.
- */
-const outputsUntilClosed = (handle: ChildProcessSpawner.ChildProcessHandle) => {
-  return Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-    concurrency: 'unbounded',
-  });
-};
-
-/**
- * Appends everything a stream of process output carries to the given text, as it comes.
- */
-const appendText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout'], text: Ref.Ref<string>) => {
-  return stream.pipe(
-    Stream.decodeText,
-    Stream.runForEach((chunk) => {
-      return Ref.update(text, String.concat(chunk));
-    }),
-  );
-};
-
-/**
- * Both outputs of a started process as far as they were written when it exited: to their end where they close, else
- * what {@link DRAIN_LIMIT} after the exit gives, since a child the process left may hold a pipe for as long as it runs.
- */
-const outputsUntilExit = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle) {
-  const stdout = yield* Ref.make('');
-  const stderr = yield* Ref.make('');
-
-  const reading = Effect.all([appendText(handle.stdout, stdout), appendText(handle.stderr, stderr)], {
-    concurrency: 'unbounded',
-    discard: true,
-  });
-
-  // The first to end decides, a failed read too: the process could else fill the pipe nobody reads and never exit.
-  yield* Effect.raceFirst(reading, Effect.andThen(handle.exitStatus, Effect.sleep(DRAIN_LIMIT)));
-
-  return yield* Effect.all([Ref.get(stdout), Ref.get(stderr)], {
-    concurrency: 1,
-  });
-});
-
-/**
- * How far the output of a process is read: until both pipes have `closed`, or until its `exit`, whatever a child it
- * left behind still holds.
+ * How far the outputs of a process are read: until both pipes have `closed`, or until its `exit`, whatever a program
+ * it left behind still holds.
  */
 type ReadUntil = 'closed' | 'exit';
 
 /**
- * How a bounded run reads its process.
+ * How a bounded run reads its process: until both pipes have closed where it does not say.
  */
 export interface ProcessReading {
   readonly readUntil?: ReadUntil;
 }
 
 /**
- * Both outputs of a started process, read as far as the caller asks.
+ * How long the outputs of a process that has exited are still read where something else holds them open. What the
+ * process itself wrote is in the pipe then and takes a turn or two of the event loop to arrive; it is several short
+ * waits and not one, since the timer of one wait may fire before the pipe is read where the loop was held up.
  */
-const outputsOf = (handle: ChildProcessSpawner.ChildProcessHandle, readUntil: ReadUntil) => {
+const LAST_OUTPUT = Effect.sleep(Duration.millis(50)).pipe(
+  Effect.repeat({
+    times: 4,
+  }),
+);
+
+/**
+ * An output of the given process as far as the caller reads it: to its end, or until the process has exited, whichever
+ * comes first. The bytes are cut and not the text, so what a character cut in two reads as does not depend on what
+ * holds the output open.
+ */
+const readOutput = (handle: ChildProcessSpawner.ChildProcessHandle, stream: ProcessOutput, readUntil: ReadUntil) => {
   if (readUntil !== 'exit') {
-    return outputsUntilClosed(handle);
+    return stream;
   }
 
-  return outputsUntilExit(handle);
+  return Stream.interruptWhen(stream, Effect.andThen(handle.exitStatus, LAST_OUTPUT));
 };
 
 /**
- * What a started process left: both outputs, read as far as the caller asks, then its exit status.
+ * Everything a stream of process output carried, as text.
+ */
+const collectText = (stream: ProcessOutput) => {
+  return stream.pipe(Stream.decodeText, Stream.mkString);
+};
+
+/**
+ * What a started process left: both outputs, read at once and as far as the caller asks, then its exit status.
  */
 const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildProcessHandle, readUntil: ReadUntil) {
-  const [stdout, stderr] = yield* outputsOf(handle, readUntil);
+  const [stdout, stderr] = yield* Effect.all([collectText(readOutput(handle, handle.stdout, readUntil)), collectText(readOutput(handle, handle.stderr, readUntil))], {
+    concurrency: 'unbounded',
+  });
+
   const status = yield* handle.exitStatus;
 
   if (Predicate.isTagged(status, 'Signaled')) {
@@ -138,8 +111,8 @@ const finish = Effect.fnUntraced(function* (handle: ChildProcessSpawner.ChildPro
  *
  * It returns when both pipes have closed, then reads the exit status, which says whether the process exited with a code
  * or a signal ended it. A tool that exits and leaves a descendant holding one of its pipes keeps the call waiting, as
- * it does a raw read; bound the call with `runBoundedProcess` for a tool that may do that. The service's own `exitCode`
- * helper returns on exit, and discards the output.
+ * it does a raw read: run a command of someone else's choosing with `runBoundedProcess` and `readUntil: 'exit'`. The
+ * service's own `exitCode` helper returns on exit, and discards the output.
  */
 export const runProcess = Effect.fn('runProcess')(function* (command: ChildProcess.Command) {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
