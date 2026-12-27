@@ -1,8 +1,8 @@
 import { answering } from '@microeinhundert/effect-kit';
+import { workspaceRoot } from '@microeinhundert/workspaces';
 import { Array, Effect, Function, Option, pipe, Stdio, Stream, String } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { checkoutRoot } from '#src/features/commits/lib/checkout-root.ts';
 import { checkSubject } from '#src/features/commits/lib/subject-check.ts';
 
 /**
@@ -27,7 +27,7 @@ export const commitSubjectCommand = Command.make(
     isTitle: Flag.Boolean('title').pipe(Flag.withDefault(false), Flag.withDescription("Check a pull request's title, which refuses the forms git writes itself (a merge, a revert, a fixup)")),
   },
   Effect.fn('commitSubjectCommand')(function* ({ isTitle }) {
-    const root = yield* checkoutRoot('.');
+    const root = yield* workspaceRoot('.');
     const subject = yield* subjectInput;
 
     yield* checkSubject(subject, {
