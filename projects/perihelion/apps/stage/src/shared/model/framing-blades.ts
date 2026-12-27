@@ -1,4 +1,4 @@
-import type { BladeAngle, FramingBlade, Level } from '@microeinhundert/perihelion-remote-control';
+import type { FramingBlade } from '@microeinhundert/perihelion-remote-control';
 import { Array, Function, Option, Struct } from 'effect';
 
 /**
@@ -6,8 +6,8 @@ import { Array, Function, Option, Struct } from 'effect';
  * angle against its edge of the gate.
  */
 export interface BladeParts {
-  readonly angle: Option.Option<BladeAngle>;
-  readonly insertion: Option.Option<Level>;
+  readonly angle: Option.Option<NonNullable<FramingBlade['angle']>>;
+  readonly insertion: Option.Option<NonNullable<FramingBlade['insertion']>>;
 }
 
 /**

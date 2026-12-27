@@ -10,6 +10,30 @@ const STRAY =
   'stray-doc: this doc comment documents no declaration: a definition of what a header declares, a type declared ahead and a friend carry none, a comment that stands apart belongs right above what it documents, and a reason among statements is written in `//`.';
 
 describe('Doc comments that document nothing', () => {
+  it('leaves the description of a shader below includes that the C++, which reads it too, passes over', () => {
+    const found = reports(
+      'StageTwo.ush',
+      unindent`
+        #pragma once
+
+        #ifndef __cplusplus
+        #include "/Project/Perihelion/StageBar.ush"
+        #endif
+
+        /**
+         * Two bars.
+         */
+
+        /**
+         * How wide both are.
+         */
+        static const float StageTwo = StageBarWidth;
+      `,
+    );
+
+    assert.deepStrictEqual(found, []);
+  });
+
   it('reports one above the definition of what a header declares, and leaves the one above a name the file alone knows', () => {
     const found = reports(
       'Plume.cpp',

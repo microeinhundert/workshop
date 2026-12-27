@@ -411,8 +411,8 @@ namespace Perihelion
 
 		/**
 		 * A custom expression: HLSL that the graph cannot say (generated screen content). It includes the shared shader
-		 * files and its own, sees the show's enumerations as defines, gets the named inputs and every field of the
-		 * show, gathered into `Show` before the body runs, and returns a value of the output type.
+		 * files and its own, gets the named inputs and every field of the show, gathered into `Show` before the body
+		 * runs, and returns a value of the output type.
 		 */
 		FGraphValue Custom(const FString& Description, ECustomMaterialOutputType OutputType, const FString& Body, TConstArrayView<TPair<FName, FGraphValue>> Inputs, TConstArrayView<FString> Include);
 

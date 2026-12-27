@@ -11,9 +11,10 @@ import type { SourceToken } from '#src/shared/model/source-tokens.ts';
 const GUARD = /^#\s*pragma\s+once\b/u;
 
 /**
- * The directives above the description of a file.
+ * The directives above the description of a file: its guard, its includes, and the condition round includes that the
+ * C++, which reads the shader too, passes over.
  */
-const PREAMBLE = /^#\s*(?:pragma\s+once|include)\b/u;
+const PREAMBLE = /^#\s*(?:pragma\s+once|include|ifndef\s+__cplusplus|endif)\b/u;
 
 /**
  * Tokens in the order they are written in.
@@ -116,9 +117,18 @@ const macroConstant = ({ conditions }: ShaderSet) => {
 };
 
 /**
+ * The first word of a buffer's type. A buffer can be no constant, and the pass that binds it sets it.
+ */
+const BUFFER = /^(?:RW)?(?:StructuredBuffer|ByteAddressBuffer|Buffer)$/u;
+
+/**
  * A constant that is not declared as one.
  */
-const looseConstant = ({ qualifiers, role, token }: DeclaredName): Option.Option<ShaderFault> => {
+const looseConstant = ({ qualifiers, role, token, type }: DeclaredName): Option.Option<ShaderFault> => {
+  if (BUFFER.test(type)) {
+    return Option.none();
+  }
+
   const isLoose = pipe(
     ['static', 'const'],
     Array.every((word) => {

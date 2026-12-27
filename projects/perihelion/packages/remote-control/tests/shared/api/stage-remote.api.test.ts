@@ -5,7 +5,7 @@ import { Effect, String } from 'effect';
 
 import { RemoteAnswerUnreadable } from '#src/shared/model/remote-control-failures.ts';
 import { STAGE_API_VERSION } from '#src/shared/model/stage-api.ts';
-import { SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE } from '#src/shared/model/stage-object.ts';
+import { STORE_DRAWINGS_MESSAGE, SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE } from '#src/shared/model/stage-object.ts';
 import { answered, bodiesOf } from '#tests/helpers/scripted-remote-control.ts';
 import { sessionQuotes, stageCallOf } from '#tests/helpers/session-quotes.ts';
 import { againstAnyStage } from '#tests/helpers/stage-remote-fixtures.ts';
@@ -27,7 +27,7 @@ describe('Stage remote API', () => {
       assert.deepStrictEqual(bodiesOf(requests), [stageCallOf('GetApi', {})]);
       assert.deepStrictEqual(result, {
         version: STAGE_API_VERSION,
-        webSocketMessages: [SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE],
+        webSocketMessages: [SUBSCRIBE_MESSAGE, UNSUBSCRIBE_MESSAGE, STORE_DRAWINGS_MESSAGE],
       });
     });
   });

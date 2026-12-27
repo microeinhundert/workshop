@@ -1,0 +1,23 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [
+            {
+              "Name": "Curtains",
+              "Generator": "Aurora",
+              "Palette": [
+                { "R": 0.1, "G": 0, "B": 0.6 },
+                { "R": 0, "G": 1, "B": 0.4 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

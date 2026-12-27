@@ -25,12 +25,6 @@ namespace Perihelion
 		FGraphValue PlanPoint(FMaterialGraph& Graph);
 
 		/**
-		 * The plan's across and up, float2: a point of a screen that faces the audience, as the LED wall and its wings
-		 * do.
-		 */
-		FGraphValue PlanFacingAudience(FMaterialGraph& Graph);
-
-		/**
 		 * The texture the Textures step baked under a name; fails, saying why, where the run has not baked it.
 		 */
 		TValueOrError<UTexture*, FString> FindTexture(FGeneratorContext& Context, const TCHAR* Name);

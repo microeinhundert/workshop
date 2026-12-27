@@ -1,0 +1,45 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetFixtures",
+  "parameters": {
+    "Command": {
+      "Fixtures": [
+        {
+          "Group": {
+            "Group": "RearTruss"
+          },
+          "Parameters": {
+            "Dimmer": {
+              "Values": [1]
+            },
+            "Color": {
+              "Phaser": {
+                "Beats": 4,
+                "Phases": [0, 360],
+                "Steps": [
+                  {
+                    "Value": {
+                      "R": 1,
+                      "G": 0,
+                      "B": 0
+                    },
+                    "Transition": 0
+                  },
+                  {
+                    "Value": {
+                      "R": 0,
+                      "G": 0.2,
+                      "B": 1
+                    },
+                    "Transition": 0
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

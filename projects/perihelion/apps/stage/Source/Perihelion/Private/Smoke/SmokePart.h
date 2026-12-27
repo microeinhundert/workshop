@@ -105,10 +105,10 @@ private:
 	TObjectPtr<UVolumeTexture> Air;
 
 	/**
-	 * The screens' noise.
+	 * What the screens show, whose light falls on the smoke.
 	 */
 	UPROPERTY(Transient)
-	TObjectPtr<UTexture2D> Turbulence;
+	TObjectPtr<UTextureRenderTarget2D> Screens;
 
 	/**
 	 * What the smoke lets through of every light's rays.

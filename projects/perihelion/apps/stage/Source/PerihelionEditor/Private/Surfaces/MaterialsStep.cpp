@@ -7,7 +7,7 @@
  * screens, written and then compiled together for the stage's shader platform, every static switch's permutation
  * included, so a material that does not compile fails the run.
  */
-PERIHELION_GENERATOR_STEP(Materials, Perihelion::StepOrder::Materials, ShowCollection, Textures)
+PERIHELION_GENERATOR_STEP(Materials, Perihelion::StepOrder::Materials, ShowCollection, ScreenAtlas, Textures)
 {
 	using namespace Perihelion;
 

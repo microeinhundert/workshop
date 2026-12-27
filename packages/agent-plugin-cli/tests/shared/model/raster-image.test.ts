@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Function, Result } from 'effect';
 
-import type { ImageFormat } from '#src/shared/model/image-sides.ts';
+import type { ImageFormat } from '#src/shared/model/image-info.ts';
 import { requireRasterImage } from '#src/shared/model/raster-image.ts';
 import { pngBytes } from '#tests/helpers/image-bytes.ts';
 import { gifBytes, jpegBytes, jpegBytesAfter, problemOf, webpExtendedBytes, webpLosslessBytes, webpLossyBytes, webpUnknownBytes } from '#tests/helpers/raster-bytes.ts';
@@ -111,11 +111,25 @@ describe('requireRasterImage', () => {
     );
   });
 
-  it('checks the sides of every format', () => {
-    assert.strictEqual(codeOf(jpegBytes(64, 48), 'jpeg'), 'raster_image_not_square');
-    assert.strictEqual(codeOf(webpLossyBytes(32, 32), 'webp'), 'raster_image_dimensions_too_small');
-    assert.strictEqual(codeOf(webpLosslessBytes(5000, 5000), 'webp'), 'raster_image_dimensions_too_large');
-    assert.strictEqual(codeOf(webpExtendedBytes(64, 80), 'webp'), 'raster_image_not_square');
+  it('reads an image of any size, square or not', () => {
+    assert.strictEqual(codeOf(webpLossyBytes(32, 32), 'webp'), '');
+    assert.strictEqual(codeOf(webpLosslessBytes(5000, 5000), 'webp'), '');
+    assert.deepStrictEqual(
+      requireRasterImage(jpegBytes(64, 48), 'jpeg'),
+      Result.succeed({
+        format: 'jpeg',
+        height: 48,
+        width: 64,
+      }),
+    );
+    assert.deepStrictEqual(
+      requireRasterImage(webpExtendedBytes(64, 80), 'webp'),
+      Result.succeed({
+        format: 'webp',
+        height: 80,
+        width: 64,
+      }),
+    );
   });
 
   it('refuses content of another format than the extension names', () => {

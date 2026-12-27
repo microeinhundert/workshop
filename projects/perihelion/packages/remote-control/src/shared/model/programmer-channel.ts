@@ -2,10 +2,10 @@ import { Schema } from 'effect';
 
 /**
  * A part of the Show the programmer holds values on and releases on its own: the show's state beside the Rig
- * (`setShow`), the Fixtures, the trusses (the Rails and Flown battens), the lasers, the strobes and the pixel lines
- * under the roof.
+ * (`setShow`), the Fixtures, the trusses (the Rails and Flown battens), the lasers, the strobes, the pixel lines under
+ * the roof and what the LED panels show (`setScreens`).
  */
-export const ProgrammerChannel = Schema.Literals(['show', 'fixtures', 'trusses', 'lasers', 'strobes', 'pixel-lines']);
+export const ProgrammerChannel = Schema.Literals(['show', 'fixtures', 'trusses', 'lasers', 'strobes', 'pixel-lines', 'screens']);
 
 /**
  * A part of the Show the programmer holds values on.

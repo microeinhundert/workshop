@@ -6,6 +6,7 @@ import { noRedundantConfigExemption } from '../no-redundant-config-exemption.ts'
 import { noWorkerEnvironmentImport } from '../no-worker-environment-import.ts';
 import { packageLayout } from '../package-layout.ts';
 import { pagePlacement } from '../page-placement.ts';
+import { vendorModuleName } from '../vendor-module-name.ts';
 import { vitePluginNaming } from '../vite-plugin-naming.ts';
 
 /**
@@ -40,6 +41,11 @@ export const projectRules: RuleTable = {
   'page-placement': {
     level: 'error',
     rule: pagePlacement,
+  },
+  'vendor-module-name': {
+    level: 'off',
+    note: "Enabled for source below; a module of a suite, a script or a tool's configuration names what it drives.",
+    rule: vendorModuleName,
   },
   'vite-plugin-naming': {
     level: 'error',

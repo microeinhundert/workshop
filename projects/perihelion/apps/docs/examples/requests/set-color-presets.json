@@ -1,0 +1,6 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetColorPresets",
+  "parameters": { "Command": { "Presets": [{ "Name": "House red", "Color": { "R": 1, "G": 0.1, "B": 0.05 } }] } },
+  "generateTransaction": false
+}

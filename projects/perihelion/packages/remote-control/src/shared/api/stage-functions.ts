@@ -2,15 +2,22 @@ import { Option } from 'effect';
 
 import { WirePixelLines } from '#src/shared/api/pixel-lines-wire.ts';
 import { WireFixtures, WireLasers, WireTrusses } from '#src/shared/api/programmer-wire.ts';
+import { WireScreenDrawingRemoval, WireScreenDrawings } from '#src/shared/api/screen-drawings-wire.ts';
+import { WireScreenPresetRemoval, WireScreenPresets, WireScreens } from '#src/shared/api/screens-wire.ts';
 import { WireShow } from '#src/shared/api/show-wire.ts';
 import type { StageRemote } from '#src/shared/api/stage-remote.ts';
-import { WireFlashes, WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireStageState, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
+import { WireStageState } from '#src/shared/api/stage-state-wire.ts';
+import { WireColourPresetRemoval, WireColourPresets, WireFlashes, WireNextAct, WireRelease, WireStageAnswer, WireStageApi, WireTransport, WireViewCommand } from '#src/shared/api/stage-wire.ts';
 import { WireStrobes } from '#src/shared/api/strobes-wire.ts';
+import { ColourPresetRemoval, ColourPresetsCommand } from '#src/shared/model/colour-preset.ts';
 import { FixturesCommand } from '#src/shared/model/fixtures-command.ts';
 import { FlashesCommand } from '#src/shared/model/flashes-command.ts';
 import { LasersCommand } from '#src/shared/model/lasers-command.ts';
 import { PixelLinesCommand } from '#src/shared/model/pixel-lines-command.ts';
 import { ReleaseCommand } from '#src/shared/model/programmer-channel.ts';
+import { ScreenDrawingRemoval, ScreenDrawingsCommand } from '#src/shared/model/screen-drawing.ts';
+import { ScreenPresetRemoval, ScreenPresetsCommand } from '#src/shared/model/screen-preset.ts';
+import { ScreensCommand } from '#src/shared/model/screens-command.ts';
 import { ShowParameters } from '#src/shared/model/show-parameters.ts';
 import { StageAnswer } from '#src/shared/model/stage-answer.ts';
 import { StageApi } from '#src/shared/model/stage-api.ts';
@@ -34,6 +41,11 @@ export interface StageFunctionReference {
    * What it does, as a sentence.
    */
   readonly description: string;
+  /**
+   * Whether a command answers with its `ReturnValue` alone, without the command it read, as one that carries files
+   * does.
+   */
+  readonly isAnswerAlone?: boolean;
   /**
    * Its name on the stage actor, which a request calls it by.
    */
@@ -148,6 +160,77 @@ export const STAGE_FUNCTIONS: readonly StageFunctionReference[] = [
     takes: Option.some({
       client: PixelLinesCommand,
       wire: WirePixelLines,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Stores colours under names. A colour of any command may follow one by its name, and changes with it.',
+    name: 'SetColorPresets',
+    operation: 'setColourPresets',
+    takes: Option.some({
+      client: ColourPresetsCommand,
+      wire: WireColourPresets,
+    }),
+  },
+  {
+    answers: Option.none(),
+    description: 'Removes stored colours by their names. What followed one keeps the colour it had last.',
+    name: 'RemoveColorPresets',
+    operation: 'removeColourPresets',
+    takes: Option.some({
+      client: ColourPresetRemoval,
+      wire: WireColourPresetRemoval,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Shows pictures on the LED panels: each a screen preset or up to four layers, on some of the panels or on all of them.',
+    name: 'SetScreens',
+    operation: 'setScreens',
+    takes: Option.some({
+      client: ScreensCommand,
+      wire: WireScreens,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Stores pictures for the LED panels under names. What shows one changes with it.',
+    name: 'SetScreenPresets',
+    operation: 'setScreenPresets',
+    takes: Option.some({
+      client: ScreenPresetsCommand,
+      wire: WireScreenPresets,
+    }),
+  },
+  {
+    answers: Option.none(),
+    description: 'Removes stored pictures by their names. What showed one keeps the layers it had last.',
+    name: 'RemoveScreenPresets',
+    operation: 'removeScreenPresets',
+    takes: Option.some({
+      client: ScreenPresetRemoval,
+      wire: WireScreenPresetRemoval,
+    }),
+  },
+  {
+    answers: LIGHTS_ANSWER,
+    description: 'Stores SVG drawings for the LED panels under names, and answers once they are stored. What shows one changes with it.',
+    isAnswerAlone: true,
+    name: 'SetScreenDrawings',
+    operation: 'setScreenDrawings',
+    takes: Option.some({
+      client: ScreenDrawingsCommand,
+      wire: WireScreenDrawings,
+    }),
+  },
+  {
+    answers: Option.none(),
+    description: 'Removes stored drawings by their names. What shows one goes on showing it.',
+    name: 'RemoveScreenDrawings',
+    operation: 'removeScreenDrawings',
+    takes: Option.some({
+      client: ScreenDrawingRemoval,
+      wire: WireScreenDrawingRemoval,
     }),
   },
   {

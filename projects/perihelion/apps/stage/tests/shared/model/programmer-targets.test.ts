@@ -58,10 +58,17 @@ const TUBELESS_STRETCH: PixelLineTarget = {
   to: Option.some(LineMetres.make(11.4)),
 };
 
+/**
+ * What an entry programs where it programs no channel.
+ */
+const NO_PARAMETERS = {
+  parameters: {},
+};
+
 describe('Programmer targets', () => {
   it('requireFixtureEntry fails with ProgrammerTargetUnnamed where the flags name no Fixture', () => {
     assertFailure(
-      requireFixtureEntry(NO_FIXTURE, {}),
+      requireFixtureEntry(NO_FIXTURE, NO_PARAMETERS),
       ProgrammerTargetUnnamed.make({
         message: 'Name the Fixtures to program: --id <0 to 497> for one, or --group <group> for a whole group, with --index <n> for one of it',
       }),
@@ -95,7 +102,7 @@ describe('Programmer targets', () => {
           ...NO_LASER,
           index: Option.some(LaserIndex.make(25)),
         },
-        {},
+        NO_PARAMETERS,
       ),
       {
         index: LaserIndex.make(25),
@@ -109,7 +116,7 @@ describe('Programmer targets', () => {
           bank: Option.some('gaps'),
           gap: Option.some(GapColumn.make(9)),
         },
-        {},
+        NO_PARAMETERS,
       ),
       {
         bank: 'gaps',
@@ -123,7 +130,7 @@ describe('Programmer targets', () => {
     const message = 'Name the lasers to program: --index <0 to 25> for one projector, or --bank <bank> for a bank, --gap <0 to 9> for a gap column’s two, or both';
 
     assertFailure(
-      requireLaserEntry(NO_LASER, {}),
+      requireLaserEntry(NO_LASER, NO_PARAMETERS),
       ProgrammerTargetUnnamed.make({
         message,
       }),
@@ -135,7 +142,7 @@ describe('Programmer targets', () => {
           bank: Option.some('low'),
           index: Option.some(LaserIndex.make(0)),
         },
-        {},
+        NO_PARAMETERS,
       ),
       ProgrammerTargetUnnamed.make({
         message,
@@ -151,7 +158,7 @@ describe('Programmer targets', () => {
           bank: Option.some('upper'),
           gap: Option.some(GapColumn.make(3)),
         },
-        {},
+        NO_PARAMETERS,
       ),
       GapColumnMisplaced.make({
         message: 'The gap columns’ projectors are in the bank gaps: give --gap 3 alone or with --bank gaps, not with --bank upper',
@@ -160,8 +167,8 @@ describe('Programmer targets', () => {
   });
 
   it('each requirement builds a failure of its own for every call, so no failure carries the annotations of an earlier one', () => {
-    const fixtures = requireFixtureEntry(NO_FIXTURE, {}).pipe(Result.flip, Result.getOrThrow);
-    const fixturesAgain = requireFixtureEntry(NO_FIXTURE, {}).pipe(Result.flip, Result.getOrThrow);
+    const fixtures = requireFixtureEntry(NO_FIXTURE, NO_PARAMETERS).pipe(Result.flip, Result.getOrThrow);
+    const fixturesAgain = requireFixtureEntry(NO_FIXTURE, NO_PARAMETERS).pipe(Result.flip, Result.getOrThrow);
     const truss = requireTrussesCommand(NO_TRUSS, {}).pipe(Result.flip, Result.getOrThrow);
     const trussAgain = requireTrussesCommand(NO_TRUSS, {}).pipe(Result.flip, Result.getOrThrow);
 
@@ -173,8 +180,8 @@ describe('Programmer targets', () => {
       travel: Level.make(1),
     }).pipe(Result.flip, Result.getOrThrow);
 
-    const laser = requireLaserEntry(NO_LASER, {}).pipe(Result.flip, Result.getOrThrow);
-    const laserAgain = requireLaserEntry(NO_LASER, {}).pipe(Result.flip, Result.getOrThrow);
+    const laser = requireLaserEntry(NO_LASER, NO_PARAMETERS).pipe(Result.flip, Result.getOrThrow);
+    const laserAgain = requireLaserEntry(NO_LASER, NO_PARAMETERS).pipe(Result.flip, Result.getOrThrow);
     const strobe = requireStrobeEntry(TWICE_NAMED_STROBE, {}).pipe(Result.flip, Result.getOrThrow);
     const strobeAgain = requireStrobeEntry(TWICE_NAMED_STROBE, {}).pipe(Result.flip, Result.getOrThrow);
     const stretch = requirePixelLineEntry(TUBELESS_STRETCH, {}).pipe(Result.flip, Result.getOrThrow);

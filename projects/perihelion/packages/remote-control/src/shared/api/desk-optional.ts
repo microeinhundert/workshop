@@ -42,7 +42,7 @@ const writtenUnder = <Value, Encoded>(name: string, schema: Schema.Codec<Value, 
 
 /**
  * A `TOptional` field of the stage's commands as Remote Control reads it, an object that repeats the field's name
- * (`{"Dimmer": {"Dimmer": 1}}`), decoded to a plain optional field: a value left out is written as no field at all,
+ * (`{"Travel": {"Travel": 1}}`), decoded to a plain optional field: a value left out is written as no field at all,
  * and an echo's empty object (`{"Dimmer": {}}`) is read as a value left out. A bare value (`{"Dimmer": 1}`) and an
  * object with a key but the field's name, which the stage reads as nothing, are never written and are refused when
  * read.

@@ -25,7 +25,6 @@
 #include "FixturePersonality.h"
 #include "LaserBeams.h"
 #include "RigLights.h"
-#include "ShowParameters.h"
 #include "Stage/StagePassShader.h"
 #include "StageSpace.h"
 
@@ -85,11 +84,6 @@ namespace Perihelion
 		 */
 		constexpr uint32 CountNumbers = 6;
 
-		/**
-		 * How many vectors hold the show's scalars.
-		 */
-		constexpr int32 ScalarVectors = 5;
-		static_assert(UE_ARRAY_COUNT(ShowParameters::Scalars) <= 4 * ScalarVectors, "The show's scalars fit the shader's vectors.");
 		static_assert(RigLights::BeamDataFloats == 4 * ConfettiBeamRows, "A beam's numbers fill the shader's rows.");
 		static_assert(FixtureCount <= 32 * ConfettiBeamWords, "Every head has its bit.");
 
@@ -167,11 +161,8 @@ namespace Perihelion
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<FConfettiRegion>, Regions)
 			SHADER_PARAMETER(int32, RegionCount)
 			SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<float4>, RegionNits)
-			SHADER_PARAMETER_TEXTURE(Texture2D, Turbulence)
-			SHADER_PARAMETER_SAMPLER(SamplerState, WrapSampler)
-			SHADER_PARAMETER_ARRAY(FVector4f, ShowScalars, [ScalarVectors])
-			SHADER_PARAMETER(FVector4f, ShowPrimary)
-			SHADER_PARAMETER(FVector4f, ShowSecondary)
+			SHADER_PARAMETER_TEXTURE(Texture2D, ScreenAtlas)
+			SHADER_PARAMETER_SAMPLER(SamplerState, ScreenSampler)
 			SHADER_PARAMETER(float, WhiteNits)
 			END_SHADER_PARAMETER_STRUCT()
 		};
@@ -220,6 +211,7 @@ namespace Perihelion
 		};
 
 		// The light there is as the pieces are lit by it.
+		// NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.UninitializedObject): the engine's macro writes a constructor that sets nothing, and whoever makes one sets every field.
 		BEGIN_SHADER_PARAMETER_STRUCT(FConfettiLit, )
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Beams)
 		SHADER_PARAMETER(int32, BeamCount)
@@ -449,16 +441,8 @@ namespace Perihelion
 				Parameters->Regions = Regions;
 				Parameters->RegionCount = Frame.Regions.Num();
 				Parameters->RegionNits = GraphBuilder.CreateUAV(Shown);
-				Parameters->Turbulence = Frame.Turbulence.IsValid() ? static_cast<FRHITexture*>(Frame.Turbulence.GetReference()) : GBlackTexture->TextureRHI.GetReference();
-				Parameters->WrapSampler = TStaticSamplerState<SF_Trilinear, AM_Wrap, AM_Wrap, AM_Wrap>::GetRHI();
-
-				for (int32 Scalar = 0; Scalar < 4 * ScalarVectors; ++Scalar)
-				{
-					Parameters->ShowScalars[Scalar / 4][Scalar % 4] = Frame.ShowScalars.IsValidIndex(Scalar) ? Frame.ShowScalars[Scalar] : 0.0f;
-				}
-
-				Parameters->ShowPrimary = FVector4f(Frame.Primary);
-				Parameters->ShowSecondary = FVector4f(Frame.Secondary);
+				Parameters->ScreenAtlas = Frame.ScreenAtlas ? Frame.ScreenAtlas->GetRenderTargetTexture().GetReference() : GBlackTexture->TextureRHI.GetReference();
+				Parameters->ScreenSampler = TStaticSamplerState<SF_Trilinear, AM_Clamp, AM_Clamp>::GetRHI();
 				Parameters->WhiteNits = Frame.WhiteNits;
 				FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("Screens"), TShaderMapRef<FConfettiScreensCS>(Shaders), Parameters, GroupsFor(Frame.Regions.Num()));
 			}

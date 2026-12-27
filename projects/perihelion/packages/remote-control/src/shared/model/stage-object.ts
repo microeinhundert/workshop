@@ -19,7 +19,27 @@ export const COMMAND_PARAMETER = 'Command';
 /**
  * The functions of the stage actor that Remote Control calls, by their C++ names.
  */
-export type StageFunction = 'GetApi' | 'GetState' | 'NextAct' | 'Release' | 'SetFixtures' | 'SetFlashes' | 'SetLasers' | 'SetPixelLines' | 'SetShow' | 'SetStrobes' | 'SetTransport' | 'SetTrusses' | 'SetView';
+export type StageFunction =
+  | 'GetApi'
+  | 'GetState'
+  | 'NextAct'
+  | 'Release'
+  | 'RemoveColorPresets'
+  | 'RemoveScreenDrawings'
+  | 'RemoveScreenPresets'
+  | 'SetColorPresets'
+  | 'SetFixtures'
+  | 'SetFlashes'
+  | 'SetLasers'
+  | 'SetPixelLines'
+  | 'SetScreenDrawings'
+  | 'SetScreenPresets'
+  | 'SetScreens'
+  | 'SetShow'
+  | 'SetStrobes'
+  | 'SetTransport'
+  | 'SetTrusses'
+  | 'SetView';
 
 /**
  * The properties of the stage actor Remote Control reads, by their C++ names: the stage's state, which its guard lets
@@ -43,6 +63,14 @@ export const SUBSCRIBE_MESSAGE = 'stage.subscribe';
 export const UNSUBSCRIBE_MESSAGE = 'stage.unsubscribe';
 
 /**
- * The `Type` of the message the stage pushes its state in: `{"Type": "StageStateChanged", "State": {…}}`.
+ * The WebSocket message of the stage's own route that carries a call of `SetScreenDrawings`, with the parameters of an
+ * `http` message. Remote Control answers an `http` message at once, and the stage has the drawings to build first, so
+ * it refuses the call in one.
+ */
+export const STORE_DRAWINGS_MESSAGE = 'stage.setScreenDrawings';
+
+/**
+ * The `Type` of the message the stage pushes its state in: `{"Type": "StageStateChanged", "Extent": "Whole", "State":
+ * {…}}`.
  */
 export const STATE_PUSH_TYPE = 'StageStateChanged';

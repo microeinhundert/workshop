@@ -6,6 +6,8 @@
 
 #include "HallLayout.h"
 #include "Kernel/DynamicMeshAssetWriter.h"
+#include "Kernel/SurfaceLayout.h"
+#include "ScreenAtlas.h"
 #include "StageAssets.h"
 #include "StageSpace.h"
 #include "Tests/MeshFacts.h"
@@ -188,6 +190,46 @@ void FVenueMeshesSpec::Define()
 			}
 
 			TestEqual(TEXT("Triangles of a rectangle to a sign"), Triangles, 2 * HallLayout::ExitSigns().Num());
+		});
+	});
+
+	Describe(TEXT("LED faces"), [this]() {
+		It(TEXT("are laid out each on its own rectangle of the atlas, a texel to two LEDs, the right way round"), [this]() {
+			double Texels = 0.0;
+
+			for (const FPlanModel& Model : {VenueModels::Screens(), VenueModels::RailScreen(), VenueModels::BattenScreen()})
+			{
+				const UE::Geometry::FDynamicMesh3& Mesh = Model.Mesh();
+				const UE::Geometry::FDynamicMeshUVOverlay& Atlas = *Mesh.Attributes()->GetUVLayer(SurfaceLayout::AtlasLayer);
+
+				for (const int32 Triangle : Mesh.TriangleIndicesItr())
+				{
+					if (!Atlas.IsSetTriangle(Triangle))
+					{
+						continue;
+					}
+
+					FVector2f A;
+					FVector2f B;
+					FVector2f C;
+					Atlas.GetTriElements(Triangle, A, B, C);
+					const FVector2D Size(ScreenAtlas::Size);
+					const double Covered = 0.5 * FMath::Abs(FVector2D::CrossProduct(FVector2D(B - A) * Size, FVector2D(C - A) * Size));
+					const double Metres = Mesh.GetTriArea(Triangle) / FMath::Square(StageSpace::CentimetresPerMetre);
+					TestEqual(TEXT("texels a square metre"), Covered / Metres, 484.0, 0.5);
+					TestFalse(TEXT("mirrored"), SurfaceLayout::IsMirrored(Mesh, SurfaceLayout::AtlasLayer, Triangle));
+					Texels += Covered;
+				}
+			}
+
+			double Expected = 0.0;
+
+			for (const ScreenAtlas::FFace& Face : ScreenAtlas::Faces())
+			{
+				Expected += Face.CarrierIndex == 0 ? Face.Texels.X * Face.Texels.Y : 0.0;
+			}
+
+			TestEqual(TEXT("texels in all"), Texels, Expected, 1.0);
 		});
 	});
 

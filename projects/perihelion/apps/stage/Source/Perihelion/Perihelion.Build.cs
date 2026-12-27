@@ -10,7 +10,7 @@ public class Perihelion : ModuleRules
 	public Perihelion(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PrivateDependencyModuleNames.AddRange(new string[] { "CinematicCamera", "HTTPServer", "InputCore", "Json", "JsonUtilities", "Niagara", "RemoteControlCommon", "RenderCore", "Renderer", "RHI", "Slate", "SlateCore", "WebRemoteControl" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "CinematicCamera", "HTTPServer", "InputCore", "Json", "JsonUtilities", "Niagara", "RemoteControlCommon", "RenderCore", "Renderer", "RHI", "Serialization", "Slate", "SlateCore", "WebRemoteControl" });
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
 		// The layout the shaders and the C++ share (`LightReachLayout.ush`).
 		PublicIncludePaths.Add(Path.Combine(ModuleDirectory, "..", "..", "Shaders"));

@@ -2,7 +2,9 @@
 
 #include "CoreMinimal.h"
 
-#include "Flash.h"
+#include "Containers/StaticArray.h"
+
+#include "Stage/FlashCount.h"
 
 namespace Perihelion
 {
@@ -11,18 +13,30 @@ namespace Perihelion
 	 * flash a large part of the picture, and leaves out a flash that would come too soon (`FlashLimits`).
 	 *
 	 * It counts what the room does and not what a light does. A flash is a rise of the room's light, all sources
-	 * together, by a tenth of what one of its systems gives at full, within the shortest time two flashes may stand
-	 * apart, and it is over once the light has fallen by as much. So a chase, a sparkle and a slow fade pass, two
-	 * halves of the room flashing in turn count as one room, and it makes no difference who asked for which flash.
+	 * together, by a tenth of what one of its systems gives at full (`FFlashCount`). So a chase, a sparkle and a slow
+	 * fade pass, two halves of the room flashing in turn count as one room, and it makes no difference who asked for
+	 * which flash.
+	 *
+	 * Sources that fill a part of the picture of their own are a group, and the light of the groups is counted beside
+	 * the room's: that of each group, and that of any of them together. A group that flashes against the rest of the
+	 * room leaves the room's light as it is, and flashes all the same for whoever looks at it. It is measured by the
+	 * room's scale, so a group too small to brighten the room by a flash is never held for itself, and two such groups
+	 * that flash together are held as the larger part of the picture they are.
 	 *
 	 * A flash that comes too soon is left out whole and never delayed, so those that are left stay on the beat. A light
-	 * that is switched on rather than flashed waits as it was until the room may brighten again.
+	 * that is switched on rather than flashed waits as it was until its groups and the room may brighten again. Only
+	 * what brightens a light that may not is held, the fewest groups that flash before more of them.
 	 *
 	 * What it plays is a function of what it was asked, step by step.
 	 */
 	class FFlickerLimit
 	{
 	public:
+		/**
+		 * The most groups the sources may be in.
+		 */
+		static constexpr int32 GroupCount = 5;
+
 		/**
 		 * One light as it is asked for over a step.
 		 */
@@ -37,12 +51,12 @@ namespace Perihelion
 			 * When the flash it is in began, seconds on the devices' clock; none where it burns steadily.
 			 */
 			TOptional<double> BeganAt;
-		};
 
-		/**
-		 * How far the room's light rises and falls in a flash, as a share of a system's full light.
-		 */
-		static constexpr double Swing = 0.1;
+			/**
+			 * The group it is in, the same at every step; none where it counts for the room alone.
+			 */
+			TOptional<int32> Group;
+		};
 
 		/**
 		 * How far the clocks run in a step.
@@ -114,20 +128,51 @@ namespace Perihelion
 		};
 
 		/**
-		 * The room's light at a moment.
+		 * What is counted for itself: the room, or some of the groups together.
 		 */
-		struct FMoment
+		struct FCounted
 		{
 			/**
-			 * The moment, seconds the limit has run.
+			 * The groups, a bit each; none for the whole room.
 			 */
-			double Seconds = 0.0;
+			uint32 Groups = 0;
 
 			/**
-			 * The light.
+			 * Its flashes.
 			 */
-			double Light = 0.0;
+			FFlashCount Flashes;
+
+			/**
+			 * Whether a source of a group, or of none, is in it.
+			 */
+			bool Holds(const TOptional<int32>& Group) const;
 		};
+
+		/**
+		 * The lights of a step, summed up as they are counted.
+		 */
+		struct FSums
+		{
+			/**
+			 * The room's.
+			 */
+			FFlashCount::FMoment Room;
+
+			/**
+			 * Each group's.
+			 */
+			TStaticArray<FFlashCount::FMoment, GroupCount> Groups;
+
+			/**
+			 * The sum of what is counted.
+			 */
+			FFlashCount::FMoment SumOf(const FCounted& Of) const;
+		};
+
+		/**
+		 * Every combination of the groups, those of the fewest first, and then the room.
+		 */
+		static TStaticArray<FCounted, 1 << GroupCount> Combinations();
 
 		/**
 		 * What a source would play now: nothing of a flash that is left out, no more than it waits at, and otherwise
@@ -136,25 +181,15 @@ namespace Perihelion
 		static double LightOf(FPlayed& Source, const FSource& Asked);
 
 		/**
-		 * Whether a flash may begin at a moment, by those before it.
+		 * The sums of the lights as `Lights` has them.
 		 */
-		bool MayBeginAt(double Beginning) const;
+		FSums Sum(const FStep& Step, TConstArrayView<FSource> Asked) const;
 
 		/**
-		 * When the flash that a step's rise makes began, seconds the limit has run: with the first of the flashes that
-		 * brighten the room in it, and with the step itself where none does.
+		 * Holds back every source of what is counted that would brighten in this step. Says whether any did not wait
+		 * already.
 		 */
-		double BeginningOf(const FStep& Step, TConstArrayView<FSource> Asked) const;
-
-		/**
-		 * Holds back every source that would brighten in this step.
-		 */
-		void HoldBack(TConstArrayView<FSource> Asked);
-
-		/**
-		 * The room's light, all sources together, as `Lights` has them.
-		 */
-		double Room() const;
+		bool HoldBack(const FCounted& Of, TConstArrayView<FSource> Asked);
 
 		/**
 		 * What it does with each source.
@@ -172,29 +207,9 @@ namespace Perihelion
 		double Seconds = 0.0;
 
 		/**
-		 * When the last flashes began, the latest last: as many as may fall into five seconds.
+		 * What is counted.
 		 */
-		TArray<double> Begun;
-
-		/**
-		 * The room's light since the last flash was over, as far back as a rise counts.
-		 */
-		TArray<FMoment> Recent;
-
-		/**
-		 * The most light of the flash the room is in; none between two.
-		 */
-		TOptional<double> Peak;
-
-		/**
-		 * The room's light in the last step.
-		 */
-		double LastLight = 0.0;
-
-		/**
-		 * Whether the room brightened by a flash's worth within the last step alone.
-		 */
-		bool bJumped = false;
+		TStaticArray<FCounted, 1 << GroupCount> Counted = Combinations();
 
 		/**
 		 * The count `HeldBack` reports.

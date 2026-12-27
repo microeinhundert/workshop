@@ -1,0 +1,54 @@
+#include "/Engine/Public/Platform.ush"
+
+#include "/Project/Perihelion/StageScreenLayer.ush"
+#include "/Project/Perihelion/StageScreenTypes.ush"
+
+/**
+ * Draws one layer of a use's picture over the layers beneath it, on every face the use covers. Each group is a tile of
+ * one face's rectangle in the atlas; a generator has a shader of its own, compiled without the others.
+ */
+
+/**
+ * The layer, in the first element.
+ */
+StructuredBuffer<FStageScreenLayer> Layers;
+
+/**
+ * How each face shows the use's picture.
+ */
+StructuredBuffer<FStageFaceMap> Faces;
+
+/**
+ * What each group draws: the face, and the tile's first texel from the face's top left, down in the high half.
+ */
+StructuredBuffer<uint2> Tiles;
+
+/**
+ * The stack so far.
+ */
+RWTexture2D<float4> Stack;
+
+/**
+ * Draws a tile of a face.
+ */
+[numthreads(SCREEN_TILE, SCREEN_TILE, 1)]
+void Draw(uint3 Group : SV_GroupID, uint3 Thread : SV_GroupThreadID)
+{
+	const uint2 Tile = Tiles[Group.x];
+	const FStageFaceMap Map = Faces[Tile.x];
+	const int2 Texel = int2(Tile.y & 0xffff, Tile.y >> 16) - SCREEN_GUTTER + int2(Thread.xy);
+
+	if (Texel.x >= Map.TexelsAcross + SCREEN_GUTTER || Texel.y >= Map.TexelsDown + SCREEN_GUTTER)
+	{
+		return;
+	}
+
+	FStageScreenLayer Drawn = Layers[0];
+	// The one generator this shader is for: the others leave it as it is compiled.
+	Drawn.Generator = SCREEN_GENERATOR;
+
+	const float2 Within = float2(2.0 * (Texel.x + 0.5) / Map.TexelsAcross - 1.0, 1.0 - 2.0 * (Texel.y + 0.5) / Map.TexelsDown);
+	const int2 Written = int2(Map.CornerAcross, Map.CornerDown) + Texel;
+	const float3 Colour = StageLayerColour(StageFacePoint(Map, Within), Drawn, Map.Phase);
+	Stack[Written] = float4(StageBlended(Stack[Written].rgb, Colour, Drawn.Blend, Drawn.Level), 1.0);
+}

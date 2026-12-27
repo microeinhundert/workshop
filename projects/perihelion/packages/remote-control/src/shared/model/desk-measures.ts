@@ -57,3 +57,8 @@ export const ConfettiPieces = Schema.Int.check(between(0, 1_000_000)).pipe(Schem
  * A number of flashes of the room, 0 or more.
  */
 export const FlashCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('FlashCount'));
+
+/**
+ * A number of the rig's moving heads, 0 or more.
+ */
+export const HeadCount = Schema.Int.check(atLeast(0)).pipe(Schema.brand('HeadCount'));

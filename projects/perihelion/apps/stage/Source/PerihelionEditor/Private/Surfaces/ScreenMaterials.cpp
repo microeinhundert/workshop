@@ -6,7 +6,9 @@
 
 #include "Kernel/GeneratorContext.h"
 #include "Kernel/MaterialAssetWriter.h"
+#include "Kernel/SurfaceLayout.h"
 #include "PixelLines.h"
+#include "ScreenAtlas.h"
 #include "ScreenLuminance.h"
 #include "ShowParameters.h"
 #include "StageAssets.h"
@@ -125,20 +127,18 @@ namespace Perihelion::ScreenMaterials
 		}
 
 		/**
-		 * The LED wall: every LED wall surface of the stage is a window of one canvas, as a media server maps one image
-		 * over every panel of a show. Each diode shows the picture at its place in the plan seen from the audience
-		 * (across and up, metres: its position along the audience's axis left out), so the picture carries on from the
-		 * wall onto the wings, the booth's front and a truss's panels, and a panel that rises, falls or tilts moves its
-		 * window with it; the stage supplies nothing but the panel's transform. The diodes and the tiles' seams are
-		 * laid on the mesh's own frame, so they ride with it. Up close each diode is a hot die in its lens with a flare
-		 * around it and its colours a little apart, on the dark carrier; with distance the dots merge to the picture
-		 * and their peaks bloom in the camera. The light falls off and shifts colour off the panel's axis, each tile is
-		 * calibrated a little apart, and the desk's master sets the level of the whole wall
-		 * (`ShowParameters::WallLevel`).
+		 * The LED wall: every LED wall surface of the stage shows its own rectangle of the texture the screens' content
+		 * is drawn into (`ScreenAtlas`), which its mesh's third texture coordinates lay on it; the screens of a kind of
+		 * carrier share a mesh, so each adds how far its own rectangle lies from the first's. Each diode shows the
+		 * picture at its middle. The diodes and the tiles' seams are laid on the mesh's own frame, so they ride with
+		 * it. Up close each diode is a hot die in its lens with a flare around it and its colours a little apart, on
+		 * the dark carrier; with distance the dots merge to the picture and their peaks bloom in the camera. The light
+		 * falls off and shifts colour off the panel's axis, each tile is calibrated a little apart, and the desk's
+		 * master sets the level of the whole wall (`ShowParameters::WallLevel`).
 		 */
 		TValueOrError<void, FString> BuildLed(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
-			const TCHAR* const Names[] = {SurfaceTextures::Turbulence, SurfaceTextures::LedModule};
+			const TCHAR* const Names[] = {ScreenAtlas::Texture, SurfaceTextures::LedModule};
 			TValueOrError<TArray<UTexture*>, FString> Found = SurfaceGraph::FindTextures(Context, Names);
 
 			if (Found.HasError())
@@ -151,8 +151,7 @@ namespace Perihelion::ScreenMaterials
 			const FGraphValue LensRadius = Graph.Scalar(TEXT("LensRadius"), WallPanel::LensRadius);
 
 			// The face of the panel in metres, across and down from its top left corner (the meshes lay an LED face out
-			// so), so a wall starts and ends on a whole tile; the face stands as the plan's screens do, across along
-			// the mesh's y and up along its z, which the diode's shift below follows.
+			// so), so a wall starts and ends on a whole tile.
 			const FGraphValue Face = Graph.TextureCoordinate(SurfaceGraph::MetresChannel);
 			const FGraphValue Cell = Face / Pitch;
 			const FGraphValue Footprint = CyclesPerPixel(Graph, Cell);
@@ -161,12 +160,15 @@ namespace Perihelion::ScreenMaterials
 			// Where the diode under the pixel sits, or the pixel itself once the diodes are finer than it, so the
 			// picture never steps finer than the pixel can hold.
 			const FGraphValue DiodeCentre = (Graph.Floor(Cell) + 0.5) * Pitch;
-			const FGraphValue Shift = (Graph.Lerp(DiodeCentre, Face, Unresolved) - Face) * 100.0;
-			const FGraphValue SampleWorld = Graph.WorldPosition() + Graph.InstanceToWorld(Graph.Append(Graph.Constant(0.0), Graph.Append(Shift.X(), -Shift.Y())));
-			const FGraphValue Point = Graph.Mask(SampleWorld, false, true, true) * 0.01;
+			const FGraphValue Shift = Graph.Lerp(DiodeCentre, Face, Unresolved) - Face;
+			const FVector2D Stretch = FVector2D(ScreenAtlasLayout::ScreenAtlasTexelsPerMetre) / FVector2D(ScreenAtlas::Size);
 
-			const TPair<FName, FGraphValue> Inputs[] = {{TEXT("Point"), Point}, {TEXT("PixelPoint"), SurfaceGraph::PlanFacingAudience(Graph)}, {TEXT("Turbulence"), Graph.TextureObject(*Textures[0])}};
-			const FGraphValue Content = Graph.Custom(TEXT("LedContent"), CMOT_Float3, TEXT("return StageLedContent(Point, PixelPoint, Turbulence, TurbulenceSampler, Show);"), Inputs, {TEXT("StageLed.ush")});
+			// The place under the pixel, whose change across the pixel picks the mip: the diode's middle steps from one
+			// to the next, which would read as an endlessly fine picture at every edge between two.
+			const FGraphValue Window = Graph.Append(Graph.CustomData(ScreenAtlas::CarrierOffsetData), Graph.CustomData(ScreenAtlas::CarrierOffsetData + 1));
+			const FGraphValue Place = Graph.TextureCoordinate(SurfaceLayout::AtlasLayer) + Window;
+			const FTextureDerivatives Derivatives{.AlongX = Graph.Ddx(Place), .AlongY = Graph.Ddy(Place)};
+			const FGraphValue Content = Graph.Texture(TEXT("Screens"), *Textures[0], SAMPLERTYPE_LinearColor, Place + Shift * Graph.Append(Graph.Constant(Stretch.X), Graph.Constant(Stretch.Y)), Derivatives);
 
 			// The processor clips each channel at the wall's full white; the desk's master scales it.
 			const FGraphValue Signal = Graph.Saturate(Content) * Graph.ShowScalar(ShowParameters::WallLevel) * Graph.Scalar(TEXT("Nits"), ScreenLuminance::LedWall);
@@ -303,16 +305,16 @@ namespace Perihelion::ScreenMaterials
 		/**
 		 * The diffuser of a pixel line's tubes: opal, so that a pixel is a soft bead of light from near and a line of
 		 * light from afar. The pixels are the desk's, which the lines' part writes into a texture; where a tube carries
-		 * the screens' picture the material draws it, at the tube's place under the roof.
+		 * the screens' picture the material reads the LED wall's rectangle of `ScreenAtlas`, at the tube's place under
+		 * the roof.
 		 */
 		TValueOrError<void, FString> BuildPixelTubeFace(FGeneratorContext& Context, FMaterialGraph& Graph)
 		{
-			const TCHAR* const Names[] = {SurfaceTextures::Turbulence};
-			TValueOrError<TArray<UTexture*>, FString> Found = SurfaceGraph::FindTextures(Context, Names);
+			TValueOrError<UTexture*, FString> Screens = SurfaceGraph::FindTexture(Context, ScreenAtlas::Texture);
 
-			if (Found.HasError())
+			if (Screens.HasError())
 			{
-				return MakeError(Found.StealError());
+				return MakeError(Screens.StealError());
 			}
 
 			UMaterialExpressionTextureObjectParameter& Pixels = *CastChecked<UMaterialExpressionTextureObjectParameter>(UMaterialEditingLibrary::CreateMaterialExpression(&Graph.GetMaterial(), UMaterialExpressionTextureObjectParameter::StaticClass()));
@@ -322,14 +324,16 @@ namespace Perihelion::ScreenMaterials
 
 			const FGraphValue Point = SurfaceGraph::PlanPoint(Graph);
 			const FGraphValue Along = Point.Z() - PixelLines::FirstZ;
+			const FVector2D WallMiddle = ScreenAtlas::Coordinates(ScreenAtlas::Faces()[0]).GetCenter();
 			const TPair<FName, FGraphValue> Inputs[] = {
 				{TEXT("Along"), Along},
 				{TEXT("Line"), Point.X() / PixelLines::LineSpacing + (PixelLineCount - 1) / 2.0},
 				{TEXT("Footprint"), CyclesPerPixel(Graph, Along)},
 				{TEXT("Pixels"), FGraphValue{.Graph = &Graph, .Expression = &Pixels}},
-				{TEXT("Turbulence"), Graph.TextureObject(*Found.GetValue()[0])},
+				{TEXT("Screens"), Graph.TextureObject(*Screens.GetValue())},
+				{TEXT("WallMiddle"), Graph.Append(Graph.Constant(WallMiddle.X), Graph.Constant(WallMiddle.Y))},
 			};
-			const FGraphValue Light = Graph.Custom(TEXT("PixelLineLight"), CMOT_Float3, TEXT("return StagePixelLineLight(Along, int(round(Line)), Footprint, Pixels, Turbulence, TurbulenceSampler, Show);"), Inputs, {TEXT("StagePixelLine.ush")});
+			const FGraphValue Light = Graph.Custom(TEXT("PixelLineLight"), CMOT_Float3, TEXT("return StagePixelLineLight(Along, int(round(Line)), Footprint, Pixels, Screens, ScreensSampler, WallMiddle);"), Inputs, {TEXT("StagePixelLine.ush")});
 
 			Graph.Connect(MP_BaseColor, Graph.Colour(TEXT("BaseColor"), FLinearColor(0.42f, 0.42f, 0.42f)));
 			Graph.Connect(MP_Metallic, Graph.Scalar(TEXT("Metallic"), 0.0f));

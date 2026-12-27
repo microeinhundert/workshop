@@ -30,7 +30,7 @@ layer(NodeServices.layer)('The glossary’s Desk against the stage’s channels'
     return Effect.gen(function* () {
       const glossary = yield* glossaryText;
       const channels = yield* stageChannels;
-      const shortened = String.replace(glossary, ', the **Strobes** and the **Pixel lines**.', ' and the **Strobes**.');
+      const shortened = String.replace(glossary, ', the **Pixel lines** and the **Screens**.', ' and the **Screens**.');
       const reworded = String.replace(glossary, 'Its channels are', 'It has as channels');
 
       assert.deepStrictEqual(

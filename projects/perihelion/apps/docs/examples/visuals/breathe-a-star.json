@@ -1,0 +1,20 @@
+{
+  "objectPath": "/Game/Maps/Stage.Stage:PersistentLevel.PerihelionStage",
+  "functionName": "SetScreens",
+  "parameters": {
+    "Command": {
+      "Uses": [
+        {
+          "Layers": [
+            {
+              "Name": "Star",
+              "Generator": "Polygon",
+              "Scale": { "Values": [1], "Swing": { "Beats": 8, "Steps": [{ "Value": -0.3 }, { "Value": 0.3 }] } }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "generateTransaction": false
+}

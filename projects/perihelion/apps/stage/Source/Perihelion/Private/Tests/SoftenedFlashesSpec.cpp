@@ -95,11 +95,25 @@ static FPerihelionFixtures AllHeads(const double Dimmer, const EPerihelionShutte
 	{
 		FPerihelionFixture& Head = Command.Fixtures.AddDefaulted_GetRef();
 		Head.Id = Id;
-		Head.Parameters.Dimmer = Dimmer;
-		Head.Parameters.Shutter = 1.0;
+		Head.Parameters.Dimmer = FPerihelionNumbers::Hard(Dimmer);
+		Head.Parameters.Shutter = FPerihelionNumbers::Hard(1.0);
 		Head.Parameters.ShutterMode = Mode;
-		Head.Parameters.StrobeRate = Rate;
+		Head.Parameters.StrobeRate = FPerihelionNumbers::Hard(Rate);
 	}
+
+	return Command;
+}
+
+/**
+ * A command that shows one colour at a level on every pixel line.
+ */
+static FPerihelionPixelLines AllLines(const FLinearColor& Color, const double Level)
+{
+	FPerihelionPixelLines Command;
+	FPerihelionPixelLine& Entry = Command.Lines.AddDefaulted_GetRef();
+	Entry.Parameters.Source = EPerihelionPixelLineSource::Plain;
+	Entry.Parameters.Color = FPerihelionColor::Hard(Color);
+	Entry.Parameters.Level = Level;
 
 	return Command;
 }
@@ -140,7 +154,7 @@ static double LightOf(const Perihelion::FFixtureState& Head)
  */
 static double LightAt(const Perihelion::FShowFrame& Shown, const int32 Place)
 {
-	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Place - Perihelion::FixtureCount, Shown.Show);
+	return Place < Perihelion::FixtureCount ? LightOf(Shown.Fixtures[Place]) : Perihelion::PixelLines::ShareOf(Shown, Place - Perihelion::FixtureCount);
 }
 
 /**
@@ -177,7 +191,7 @@ static double RoomOf(const Perihelion::FShowFrame& Shown)
 
 	for (int32 Line = 0; Line < Perihelion::PixelLineCount; ++Line)
 	{
-		Light += Perihelion::PixelLines::ShareOf(Shown.PixelTubes, Line, Shown.Show);
+		Light += Perihelion::PixelLines::ShareOf(Shown, Line);
 	}
 
 	return Light;
@@ -317,7 +331,7 @@ void FSoftenedFlashesSpec::Define()
 			const double Soft = LargestRise(true);
 
 			TestTrue(FString::Printf(TEXT("%.3f with the flashes"), Flashing), Flashing >= 0.85);
-			TestTrue(FString::Printf(TEXT("%.3f with them softened"), Soft), Soft < FFlickerLimit::Swing);
+			TestTrue(FString::Printf(TEXT("%.3f with them softened"), Soft), Soft < FFlashCount::Swing);
 		});
 
 		It(TEXT("plays everything else as the show that flashes does, and every head but the struck ones at the same light"), [this]() {
@@ -393,7 +407,7 @@ void FSoftenedFlashesSpec::Define()
 				FDesk Desk;
 				Desk.SetFlashes(Softened());
 				Desk.SetTransport(At(QuietSeconds, false));
-				TestFalse(TEXT("The limit leaves nothing out"), Desk.SetStrobes(Strobing(Mode, Rate)));
+				TestTrue(TEXT("The limit leaves nothing out"), Desk.SetStrobes(Strobing(Mode, Rate)) == EPerihelionFlashForecast::NoneHeldBack);
 				const double Most = MostOver(Desk, 5.0, BrightestStrobe);
 				TestTrue(FString::Printf(TEXT("Mode %d: %.4f of full at most"), static_cast<int32>(Mode), Most), Most <= MostLight + Close && Most >= 0.8 * MostLight);
 				TestEqual(TEXT("Nothing left out"), Desk.State().FlashesHeldBack, 0);
@@ -419,7 +433,7 @@ void FSoftenedFlashesSpec::Define()
 				FDesk Desk;
 				Desk.SetFlashes(Softened());
 				Desk.SetTransport(At(QuietSeconds, false));
-				TestFalse(TEXT("The limit leaves nothing out"), Desk.SetFixtures(AllHeads(1.0, Mode, 20.0)));
+				TestTrue(TEXT("The limit leaves nothing out"), Desk.SetFixtures(AllHeads(1.0, Mode, 20.0)) == EPerihelionFlashForecast::NoneHeldBack);
 				MostOver(Desk, 3.0, BrightestHead);
 				const double Most = MostOver(Desk, 2.0, BrightestHead);
 				TestEqual(FString::Printf(TEXT("Mode %d"), static_cast<int32>(Mode)), Most, MostLight, Close);
@@ -439,6 +453,42 @@ void FSoftenedFlashesSpec::Define()
 			Desk.SetFixtures(AllHeads(0.0));
 			Desk.Advance(0.05);
 			TestEqual(TEXT("Switched off"), BrightestHead(Desk.Frame()), 0.0);
+		});
+
+		It(TEXT("that switches the pixel lines on in a dim colour sees the light of a bright one dimmed as far, a faint one at once and a stronger one as it swells"), [this]() {
+			for (const double Dim : {0.05, 0.5})
+			{
+				FDesk ByColour;
+				FDesk ByLevel;
+
+				for (FDesk* const Desk : {&ByColour, &ByLevel})
+				{
+					Desk->SetFlashes(Softened());
+					Desk->SetTransport(At(QuietSeconds, false));
+					Desk->SetPixelLines(AllLines(FLinearColor::White, 0.0));
+					Desk->Advance(0.5);
+				}
+
+				ByColour.SetPixelLines(AllLines(FLinearColor::White * static_cast<float>(Dim), 1.0));
+				ByLevel.SetPixelLines(AllLines(FLinearColor::White, Dim));
+
+				for (int32 Step = 0; Step < 180; ++Step)
+				{
+					ByColour.Advance(Frame);
+					ByLevel.Advance(Frame);
+
+					if (!FMath::IsNearlyEqual(PixelLines::ShareOf(ByColour.Frame(), 0), PixelLines::ShareOf(ByLevel.Frame(), 0), Close))
+					{
+						AddError(FString::Printf(TEXT("Frame %d of a line at %.2f: %f by its colour, %f by its level"), Step, Dim, PixelLines::ShareOf(ByColour.Frame(), 0), PixelLines::ShareOf(ByLevel.Frame(), 0)));
+						break;
+					}
+
+					if (Step == 1)
+					{
+						TestEqual(FString::Printf(TEXT("Whether a line at %.2f is all there at once"), Dim), ByColour.Frame().PixelTubes[0].Passed >= 1.0 - Close, Dim < 0.1);
+					}
+				}
+			}
 		});
 
 		It(TEXT("that softens the flashes in the middle of one sees it held to the glow at once, and flashes again once it lets them"), [this]() {

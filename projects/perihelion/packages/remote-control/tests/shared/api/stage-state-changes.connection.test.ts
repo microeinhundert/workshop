@@ -9,6 +9,7 @@ import type { StageState } from '#src/shared/model/stage-state.ts';
 import { sessionQuotes } from '#tests/helpers/session-quotes.ts';
 import { stageStandIn } from '#tests/helpers/stand-in-stage.ts';
 import { webSocketServicesIn, webSocketServicesTo } from '#tests/helpers/stand-in-web-socket.ts';
+import { wholePush } from '#tests/helpers/state-pushes.ts';
 
 /**
  * How long a run may take to settle before the test calls it hung.
@@ -21,7 +22,6 @@ const SETTLING = Duration.seconds(3);
 const decodePush = Schema.decodeUnknownEffect(
   Schema.Struct({
     State: Schema.JsonObject,
-    Type: Schema.String,
   }),
 );
 
@@ -32,13 +32,11 @@ const pushFrom = Effect.fnUntraced(function* (view: string) {
   const session = yield* sessionQuotes;
   const push = yield* Effect.orDie(decodePush(session.statePush));
 
-  return {
-    ...push,
-    State: {
-      ...push.State,
+  return wholePush(
+    Struct.assign(push.State, {
       View: view,
-    },
-  };
+    }),
+  );
 });
 
 /**
