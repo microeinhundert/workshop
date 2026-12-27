@@ -1,81 +1,86 @@
 @import 'tailwindcss' source('..');
 
+/**
+ * What stands in for the poster's face where the Mac's own is missing: the narrowest heavy face of the system, scaled
+ * so that every line is as long as in the Mac's face, and so stays inside the window. The lines are lower then, not
+ * longer.
+ */
+@font-face {
+  font-family: 'Poster Impact';
+  font-weight: 700;
+  size-adjust: 51%;
+  src: local('Impact');
+}
+
+@font-face {
+  font-family: 'Poster Narrow';
+  font-weight: 700;
+  size-adjust: 46%;
+  src: local('Liberation Sans Narrow Bold'), local('Arial Narrow Bold');
+}
+
+@font-face {
+  font-family: 'Poster Plain';
+  font-weight: 700;
+  size-adjust: 37.5%;
+  src: local('Liberation Sans Bold'), local('Arial Bold');
+}
+
+@font-face {
+  font-family: 'Poster Wide';
+  font-weight: 700;
+  size-adjust: 34%;
+  src: local('DejaVu Sans Bold');
+}
+
 @theme {
   --font-sans: system-ui, sans-serif;
 
   /**
-   * The sizes of the Launcher's words: what explains, what counts, and the state itself, which is read from across the
-   * room and is smaller in a small window.
+   * The Mac's own face, which alone has the width and the weight of a poster. `system-ui` would be the wide face of
+   * another system there, before its narrow one was asked for.
    */
-  --text-*: initial;
-  --text-base: 1rem;
-  --text-base--line-height: 1.5rem;
-  --text-xl: 1.25rem;
-  --text-xl--line-height: 1.75rem;
-  --text-3xl: 2rem;
-  --text-3xl--line-height: 2.5rem;
-  --text-5xl: 2.75rem;
-  --text-5xl--line-height: 3.25rem;
+  --font-poster: BlinkMacSystemFont, 'Poster Impact', 'Poster Narrow', 'Poster Plain', 'Poster Wide', sans-serif;
 
   /**
-   * The dark of the Hall and the light of the Stage, as the picture has them.
+   * The black of the poster, its warm white, and that white turned down for what only explains.
    */
-  --color-hall: oklch(14% 0.012 350);
-  --color-light: oklch(98% 0.004 350);
-  --color-quiet: oklch(82% 0.014 350);
-  --color-glow: oklch(82% 0.135 355);
+  --color-ground: #0a0a0b;
+  --color-paper: #f6f3ee;
+  --color-quiet: #c4bfb7;
 
   /**
-   * What waits for a decision, and what went wrong.
+   * The letters while there is no light in them.
    */
-  --color-warning: oklch(84% 0.15 80);
-  --color-trouble: oklch(74% 0.16 32);
+  --color-blank: #2c2c30;
+
+  /**
+   * The flash warning, and nothing else.
+   */
+  --color-warning: #ffd21f;
 
   --ease-lights: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /**
- * Registered, so the lights ease from one amount to the next.
+ * Registered, so the light moves from one amount to the next.
  */
 @property --lit {
   inherits: false;
-  initial-value: 0;
+  initial-value: 1;
   syntax: '<number>';
-}
-
-/**
- * Registered, so the timeline takes on its colour as the Show plays and loses it as it pauses.
- */
-@property --played {
-  inherits: true;
-  initial-value: transparent;
-  syntax: '<color>';
 }
 
 @layer base {
   html {
     color-scheme: dark;
-    @apply bg-hall text-light font-sans font-medium antialiased;
-  }
-
-  /**
-   * A window as large as a screen is looked at from further away.
-   */
-  @media (width >= 100rem) and (height >= 56rem) {
-    html {
-      font-size: 125%;
-    }
+    @apply bg-ground text-paper font-sans antialiased;
   }
 
   body {
     cursor: default;
-    overflow: hidden;
+    overflow: clip;
     user-select: none;
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-light);
-    outline-offset: 3px;
   }
 
   /**
@@ -88,119 +93,203 @@
 
 @layer components {
   /**
-   * Where things stand, measured from the window's lower edge, so that the line, the words above it and the buttons
-   * below it keep their places on every screen.
+   * The measures of the poster. `--size` is the length everything in the poster's face is made from: the width between
+   * the margins, or less where the window is too low for that. The name is always as wide as the margins let it, by the
+   * width of its letters: they are at their narrowest until the window is wider than the poster is high, and widen
+   * from there.
+   *
+   * What stands beside the title begins below the left edge of a letter of the name (`--at-*`, in parts of its width).
    */
   main {
-    @apply relative isolate h-dvh;
-    --side: 2.5rem;
-    --foot: 2rem;
-    --controls: 3.5rem;
-    --line-room: 2.75rem;
-    --shade: 15.5rem;
-  }
-
-  @media (width >= 60rem) and (height >= 40rem) {
-    main {
-      --side: 4rem;
-      --foot: 2.5rem;
-      --shade: 17.5rem;
-    }
-  }
-
-  .window-name {
     -webkit-app-region: drag;
-    @apply absolute inset-x-0 top-0 flex items-center justify-center font-semibold;
-    block-size: env(titlebar-area-height, 3rem);
-  }
-
-  .stage {
-    @apply absolute inset-0 -z-10 overflow-hidden;
+    /* Clipped and not hidden: the focus on a title would scroll the poster by what stands out of it. */
+    @apply relative isolate h-dvh overflow-clip;
+    --side: clamp(1.5rem, 2.78vw, 4.5rem);
+    --head: 3.25rem;
+    --gap: 1.5rem;
+    --text-room: 3.5rem;
+    --measure: calc(100vw - 2 * var(--side));
+    --size: min(var(--measure), (100vh - var(--head) - var(--gap) - var(--side) - var(--text-room)) / 0.5387);
+    --cap: calc(0.3011 * var(--size));
+    --title: calc(0.1561 * var(--size));
+    --line: calc(0.1276 * var(--size));
+    --block: calc(0.2376 * var(--size));
+    --at-h: 39.5%;
+    --at-l: 61.1%;
+    --at-o: 76.3%;
+    --words: 1rem;
+    --words-line: 1.4rem;
   }
 
   /**
-   * The picture is raised, so that the whole Stage stands above the words: what it lacks below is the dark of the
-   * crowd, which the shade covers.
+   * Where the window is wide and high enough, the words stand beside the title and not below it.
    */
-  .stage-dark,
-  .stage-lit {
-    @apply absolute inset-x-0 size-full object-cover;
-    inset-block-start: -8%;
-    object-position: 50% 40%;
-    transition: opacity 1400ms ease-in-out;
+  @media (width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4) {
+    main {
+      --head: clamp(3.5rem, 8.3vh, 6rem);
+      --gap: clamp(1.625rem, 4vh, 4rem);
+      --text-room: 0rem;
+      --words: clamp(1rem, 1.54vw, 2.25rem);
+      --words-line: 1.38em;
+    }
   }
 
-  .stage-dark {
-    filter: grayscale(0.75) brightness(0.42);
+  .name {
+    @apply font-poster absolute font-bold uppercase;
+    block-size: var(--cap);
+    inset-block-start: var(--head);
+    inset-inline: var(--side);
   }
 
-  .stage[data-light='out'] .stage-dark {
+  /**
+   * The letters. Their own size leaves a hair of room beside the first and the last one, which the margins take back,
+   * so the stems stand on the margin. `--wide` is how wide the word has to be, in its own size, and `font-stretch`
+   * the width of the face that makes it so, measured from the face at 30, 50, 60, 75 and 100 %.
+   */
+  .name-word {
+    --font: calc(var(--cap) / 0.7045);
+    --wide: calc(var(--measure) / var(--font) + 0.0216);
+    --lit: attr(data-lit type(<number>), 1);
+    --reach: calc(0.0108em + var(--lit) * (100% - 0.0216em));
+    --rest: var(--color-blank);
+    @apply absolute whitespace-nowrap text-transparent;
+    background-clip: text;
+    background-image: linear-gradient(90deg, transparent var(--reach), var(--rest) var(--reach)), url('#src/shared/ui/stage-light.webp');
+    background-position:
+      0 0,
+      50% 46%;
+    background-size:
+      100% 100%,
+      cover;
+    font-size: var(--font);
+    font-stretch: calc(30% + clamp(0, (var(--wide) - 2.3398) / 0.0657, 20) * 1% + clamp(0, (var(--wide) - 3.6534) / 0.0634, 10) * 1% + clamp(0, (var(--wide) - 4.2877) / 0.0346, 15) * 1% + clamp(0, (var(--wide) - 4.8063) / 0.0347, 25) * 1%);
+    inset-block-start: -0.02em;
+    inset-inline-start: -0.0108em;
+    line-height: 1;
+    padding-block: 0.02em;
+    text-box: trim-both cap alphabetic;
+    transition:
+      --lit 900ms var(--ease-lights),
+      filter 900ms ease-in-out,
+      opacity 900ms ease-in-out;
+  }
+
+  /**
+   * The edge of the light, between two hairs of black, so that it stands out from the brightest picture.
+   */
+  .name-edge {
+    --lit: attr(data-lit type(<number>), 1);
+    @apply bg-paper absolute w-1 opacity-0;
+    box-shadow: 0 0 0 0.1875rem var(--color-ground);
+    inset-block: 0 -0.75rem;
+    inset-inline-start: calc(var(--lit) * 100% - 0.125rem);
+    transition:
+      --lit 900ms var(--ease-lights),
+      opacity 600ms ease-out;
+  }
+
+  .name[data-light='arriving'] > .name-edge {
+    opacity: 1;
+  }
+
+  /**
+   * The dark over the name, in the black of the ground, so that it shows on the letters alone.
+   */
+  .name-shade {
+    @apply pointer-events-none absolute -inset-x-2 -inset-y-2 overflow-hidden;
+
+    &::before {
+      @apply absolute inset-0 opacity-0;
+      background: var(--color-ground);
+      content: '';
+      transition: opacity 1200ms ease-in-out;
+    }
+  }
+
+  .name[data-light='low'] > .name-shade::before {
+    opacity: 0.55;
+  }
+
+  .name[data-light='absent'] > .name-word {
+    --lit: 0;
+  }
+
+  .name[data-light='packed'] > .name-word {
+    filter: grayscale(1) contrast(0.9) brightness(0.8);
+  }
+
+  /**
+   * Work of unknown length: a dim light that passes slowly along the letters. Only the dark round it moves, so nothing
+   * is ever brighter than the letters are by themselves.
+   */
+  .name[data-light='absent'] > .name-shade::before,
+  .name[data-light='packed'] > .name-shade::before {
+    animation: pass 9s linear infinite;
+    background: linear-gradient(90deg, var(--color-ground) 40%, transparent 50%, var(--color-ground) 60%);
+    inset-inline: -100%;
     opacity: 0.45;
   }
 
   /**
-   * Lit from the middle out to both wings, with a soft edge that has left the window once all of it is lit.
+   * A Stage that starts: its light opens from the middle, slowly, as long as a start usually takes.
    */
-  .stage-lit {
-    --edge: 14%;
-    --lit: attr(data-lit type(<number>), 0);
-    --reach: calc(var(--lit) * (50% + var(--edge)));
-    --full: max(0%, var(--reach) - var(--edge));
-    mask-image: linear-gradient(90deg, transparent calc(50% - var(--reach)), black calc(50% - var(--full)), black calc(50% + var(--full)), transparent calc(50% + var(--reach)));
-    transition:
-      --lit 2400ms cubic-bezier(0.45, 0, 0.15, 1),
-      opacity 1400ms ease-in-out;
+  .name[data-light='rising'] > .name-shade::before {
+    animation: rise 90s cubic-bezier(0.3, 0.3, 0.6, 1) both;
+    background: radial-gradient(closest-side, transparent 15%, var(--color-ground) 100%);
+    /* The dark beyond the opening, however narrow that is. */
+    box-shadow: 0 0 0 100vw var(--color-ground);
+    inset: -60% -150%;
+    opacity: 0.93;
   }
 
   /**
-   * A download moves on every moment, and its light follows at once.
+   * A Stage that is asked to close: its light goes down before it is gone.
    */
-  .stage[data-light='growing'] .stage-lit {
-    transition-duration: 900ms, 1400ms;
-    transition-timing-function: var(--ease-lights), ease-in-out;
-  }
-
-  .stage[data-light='low'] .stage-lit {
-    opacity: 0.2;
-  }
-
-  .stage[data-light='out'] .stage-lit {
-    opacity: 0;
+  main:has([data-closing='true']) .name-shade::before {
+    opacity: 0.78;
   }
 
   /**
-   * The words stand on the dark of the crowd, which this deepens without an edge, and so does the window's name on the
-   * dark of the roof. `--shade` is as high as the words are. A notice stands above them, so the dark rises with it.
+   * Something failed: the light is out, and the letters are the bare outline of a sign.
    */
-  .stage-shade {
-    @apply absolute inset-0;
-    background:
-      linear-gradient(to bottom, oklch(14% 0.012 350 / 0.94) 3.25rem, oklch(14% 0.012 350 / 0) 8rem),
-      linear-gradient(to top, var(--color-hall) calc(var(--shade) - 5rem), oklch(14% 0.012 350 / 0.8) var(--shade), oklch(14% 0.012 350 / 0) calc(var(--shade) * 1.65));
+  .name[data-light='out'] > .name-word {
+    -webkit-text-fill-color: var(--color-ground);
+    -webkit-text-stroke: max(0.3125rem, 0.0046 * var(--measure)) #8a867f;
+    background: none;
+    paint-order: stroke fill;
+  }
 
-    &::after {
-      @apply absolute inset-0;
-      background: linear-gradient(to top, var(--color-hall) var(--shade), oklch(14% 0.012 350 / 0.84) calc(var(--shade) + 4rem), oklch(14% 0.012 350 / 0) calc(var(--shade) + 13rem));
-      content: '';
-      opacity: 0;
-      transition: opacity 320ms ease-out;
+  /**
+   * The warning takes the poster, and the name steps aside.
+   */
+  .name[data-light='aside'] {
+    block-size: auto;
+    inset-block-start: 1.0625rem;
+    /* Beside the window's own buttons, which another system draws on the right. */
+    inset-inline: auto calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--side));
+
+    & > .name-word {
+      @apply text-paper static;
+      background: none;
+      font-size: 1.3rem;
+      font-stretch: 30%;
+      letter-spacing: 0.03em;
+      padding: 0;
+    }
+
+    & > .name-shade {
+      display: none;
     }
   }
 
-  main:has(.panel-notice > p) .stage-shade::after {
-    opacity: 1;
-  }
-
-  .panel,
-  .line {
-    @apply absolute inset-x-0 mx-auto;
-    inline-size: calc(min(100%, 72rem) - 2 * var(--side));
-  }
-
+  /**
+   * Everything below the name, and over it what moves the Show. It ends where the poster ends.
+   */
   .panel {
-    @apply flex flex-col;
-    animation: arrive 360ms 100ms ease-out backwards;
-    inset-block-end: var(--foot);
+    @apply absolute;
+    inset-block: var(--head) var(--side);
+    inset-inline: var(--side);
+    animation: arrive 420ms 120ms ease-out backwards;
     transition: opacity 320ms ease-out;
   }
 
@@ -220,242 +309,296 @@
     transition-delay: 2s;
   }
 
-  .panel-sign {
-    @apply mb-3 flex;
-
-    & > .icon {
-      @apply -ml-0.5 size-11;
-    }
-
-    &[data-sign='trouble'] {
-      @apply text-trouble;
-    }
-
-    &[data-sign='warning'] {
-      @apply text-warning;
-    }
-  }
-
+  /**
+   * The title: two lines, in one size on every screen, at one place.
+   */
   .panel-head {
-    @apply flex items-baseline justify-between gap-6 text-3xl font-semibold tracking-[-0.02em];
-  }
+    @apply font-poster absolute font-bold whitespace-nowrap uppercase;
+    font-size: var(--title);
+    font-stretch: 30%;
+    inset-block-end: var(--text-room);
+    inset-inline-start: -0.004em;
+    line-height: var(--line);
+    text-box: trim-both cap alphabetic;
 
-  .panel-figure {
-    @apply tabular-nums;
-  }
-
-  @media (width >= 60rem) and (height >= 40rem) {
-    .panel-head {
-      @apply text-5xl;
+    & > h1 {
+      display: inline;
     }
+  }
+
+  .panel-line:first-child {
+    display: block;
   }
 
   /**
-   * As high as the longest text needs, so every title keeps its place.
+   * The figure has the colour the light has at its edge: the colours of the picture from its left to its right, spread
+   * so far that a figure stands in one of them.
+   */
+  .panel-figure {
+    @apply inline text-transparent tabular-nums;
+    background-clip: text;
+    background-image: linear-gradient(90deg, #52c7f2, #5cb0ff 18%, #8c9bff 30%, #ff74b8 40%, #ff7088 55%, #ff8d6b 68%, #ff9f55);
+    background-position: calc(attr(data-part type(<number>), 0) * 100%) 0;
+    background-size: 5000% 100%;
+    margin-inline-start: 0.2em;
+  }
+
+  /**
+   * What explains stands below the title in a small window, across its whole width.
    */
   .panel-text {
-    @apply text-quiet mt-1 min-h-18 max-w-[44rem] text-balance;
-  }
-
-  /**
-   * A warning is to be read before anything is pressed, so none of it steps back.
-   */
-  .panel-sign[data-sign='warning'] ~ .panel-text {
-    @apply text-light;
-  }
-
-  /**
-   * What went wrong with a command, above everything the screen says.
-   */
-  .panel-notice {
-    @apply absolute inset-x-0 bottom-full;
-
-    & > p {
-      @apply mb-5 flex gap-2.5;
-      animation: arrive 320ms ease-out;
-    }
-
-    & .icon {
-      @apply text-trouble mt-0.5;
-    }
-  }
-
-  /**
-   * The room of the line, all of which takes the hand that moves the Show.
-   */
-  .panel-line {
-    @apply flex items-center;
-    block-size: var(--line-room);
-  }
-
-  .panel-controls {
-    @apply flex items-center gap-3;
-    block-size: var(--controls);
+    @apply text-quiet absolute inset-x-0 text-balance;
+    font-size: var(--words);
+    inset-block-start: calc(100% - var(--text-room) + 0.7rem);
+    line-height: var(--words-line);
   }
 
   .panel-amount {
-    @apply text-quiet text-xl tabular-nums;
+    @apply font-poster absolute right-0 font-bold uppercase tabular-nums;
+    font-size: calc(var(--title) * 0.4);
+    font-stretch: 30%;
+    inset-block-end: var(--text-room);
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
 
-    & > span {
-      @apply text-light;
+  .panel-controls {
+    @apply absolute flex items-stretch gap-2;
+    block-size: var(--block);
+    inset-block-end: var(--text-room);
+    inset-inline: var(--at-o) 0;
+  }
+
+  @media (width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4) {
+    .panel-text {
+      inset-block-start: calc(100% - var(--block) - 0.28em);
+      inset-inline: var(--at-o) 0;
+    }
+
+    .panel-controls {
+      block-size: calc(0.11 * var(--size));
     }
   }
 
-  .icon {
-    @apply size-5 shrink-0;
+  .panel-notice {
+    @apply pointer-events-none absolute;
+    inset-block-end: calc(100% - var(--cap));
+    inset-inline: var(--at-l) 0;
+
+    & > p {
+      @apply bg-paper text-ground px-4 py-3 text-base font-medium text-balance;
+      animation: arrive 320ms ease-out;
+    }
   }
 
+  /**
+   * A button is a slab of the poster: its main step is a block of white, any other one a frame.
+   */
   .action {
-    @apply flex h-12 min-w-28 items-center justify-center rounded-full px-6 whitespace-nowrap;
+    -webkit-app-region: no-drag;
+    @apply font-poster flex min-w-0 flex-1 items-center justify-center text-center font-bold uppercase;
+    font-size: calc(0.053 * var(--size));
+    font-stretch: 30%;
+    letter-spacing: 0.01em;
+    line-height: 0.86;
+    padding-inline: 0.12em;
+    text-wrap: balance;
     transition:
-      background-color 160ms ease-out,
-      color 160ms ease-out,
-      opacity 160ms ease-out,
-      scale 160ms var(--ease-lights);
+      background-color 180ms ease-out,
+      color 180ms ease-out,
+      opacity 180ms ease-out;
 
-    &:active:not([aria-disabled='true']) {
-      scale: 0.97;
+    & > span {
+      text-box: trim-both cap alphabetic;
+      transition: scale 260ms var(--ease-lights);
+    }
+
+    &:hover:not([aria-disabled='true']) > span {
+      scale: 1.06 1;
+    }
+
+    &:active:not([aria-disabled='true']) > span {
+      scale: 0.97 1;
+    }
+
+    &:focus-visible {
+      outline: 0.25rem solid var(--color-paper);
+      outline-offset: 0.25rem;
     }
 
     &[aria-disabled='true'] {
-      opacity: 0.55;
+      opacity: 0.45;
     }
   }
 
-  .action-main,
-  .action-play {
-    @apply bg-light text-hall;
+  a.action {
+    font-size: calc(0.048 * var(--size));
+  }
+
+  .action-main {
+    @apply bg-paper text-ground;
 
     &:hover:not([aria-disabled='true']) {
-      background-color: oklch(90% 0.02 350);
+      background-color: #ffffff;
     }
-  }
 
-  .action-play {
-    @apply mr-2 size-14 min-w-0 px-0;
-
-    & > .icon {
-      @apply size-6;
+    &:active:not([aria-disabled='true']) {
+      background-color: var(--color-quiet);
     }
   }
 
   .action-other {
-    background-color: oklch(98% 0.004 350 / 0.16);
+    @apply text-paper;
+    box-shadow: inset 0 0 0 0.1875rem currentcolor;
 
     &:hover:not([aria-disabled='true']) {
-      background-color: oklch(98% 0.004 350 / 0.26);
+      background-color: #2c2c30;
+    }
+
+    &:active:not([aria-disabled='true']) {
+      background-color: #45454a;
     }
   }
 
   /**
-   * The way out: at the far end of the line, where no hand that goes on finds it by accident.
+   * The ready Stage: the one thing to do is as large as what is said, and stands on the same stems.
    */
-  .action-out {
-    @apply text-quiet ml-auto;
-    background-color: oklch(98% 0.004 350 / 0.08);
+  .panel[data-screen='ready'] {
+    & > .panel-controls {
+      inset-inline-start: var(--at-h);
+    }
 
-    &:hover:not([aria-disabled='true']) {
-      @apply text-light;
-      background-color: oklch(98% 0.004 350 / 0.18);
+    & > .panel-controls > .action {
+      @apply whitespace-nowrap;
+      font-size: var(--title);
+      letter-spacing: 0;
+      padding-inline: 0;
+    }
+
+    & > .panel-controls > .action:hover > span {
+      scale: 1.04 1;
+    }
+  }
+
+  @media (width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4) {
+    .panel[data-screen='ready'] {
+      & > .panel-text {
+        inset-inline-start: var(--at-h);
+      }
+
+      & > .panel-controls {
+        block-size: calc(var(--block) - var(--words) * 1.38 - 0.6rem);
+      }
+    }
+  }
+
+  .panel[data-screen='running'] {
+    & > .panel-controls,
+    & > .panel-text {
+      inset-inline-start: var(--at-l);
+    }
+
+    & > .panel-controls > .action-main {
+      flex-grow: 1.22;
+      font-size: calc(0.092 * var(--size));
+    }
+  }
+
+  @media not ((width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4)) {
+    .panel[data-screen='running'] > .panel-text {
+      inset-inline-start: 0;
+    }
+
+    .panel-notice {
+      inset-inline-start: var(--at-h);
     }
   }
 
   /**
-   * The line itself. At rest it is a hair, which only parts the words from the buttons.
+   * The warning: a poster of its own, in the one colour that no other screen has.
    */
-  .line {
-    @apply overflow-hidden rounded-full;
-    background-color: oklch(98% 0.004 350 / 0.365);
-    block-size: 0.25rem;
-    inset-block-end: calc(var(--foot) + var(--controls) + var(--line-room) / 2 - 0.125rem);
-    transition:
-      background-color 600ms ease-out,
-      scale 600ms ease-out;
-  }
+  .panel[data-screen='flash-warning'] {
+    @apply flex flex-col;
+    --big: min(0.289 * var(--measure), 0.887 * (100vh - 20.5rem));
 
-  .line:not([data-line]),
-  .line[data-line='None'] {
-    background-color: oklch(98% 0.004 350 / 0.2);
-    scale: 1 0.25;
-    transform-origin: top;
-  }
+    & > .panel-head {
+      @apply text-warning static;
+      font-size: var(--title);
+    }
 
-  .line-fill,
-  .line-light {
-    @apply absolute inset-0 opacity-0;
-    transition: opacity 600ms ease-out;
-  }
+    & .panel-line + .panel-line {
+      display: block;
+      font-size: var(--big);
+      line-height: 0.82;
+    }
 
-  .line-fill {
-    @apply bg-glow origin-left;
-    scale: attr(data-part type(<number>), 0) 1;
-    transition:
-      opacity 600ms ease-out,
-      scale 900ms var(--ease-lights);
-  }
+    & > .panel-text {
+      @apply text-paper static;
+      font-size: clamp(1.125rem, min(2.3vw, 3.7vh), 3.5rem);
+      line-height: 1.36;
+      margin-block-start: 1.1em;
+    }
 
-  .line[data-line='Done'] > .line-fill,
-  .line[data-line='Download'] > .line-fill {
-    opacity: 1;
-  }
+    & > .panel-controls {
+      @apply static mt-auto shrink-0;
+      block-size: calc(0.066 * var(--size));
+    }
 
-  /**
-   * Work of unknown length: a light that wanders along the line, slowly enough to be calm.
-   */
-  .line-light {
-    animation: wander 2600ms ease-in-out infinite alternate;
-    background-image: linear-gradient(90deg, transparent, var(--color-glow), transparent);
-    inline-size: 40%;
-  }
+    & > .panel-controls > .action {
+      flex: 1 1 auto;
+      font-size: calc(0.0385 * var(--size));
+    }
 
-  .line[data-line='Work'] > .line-light {
-    opacity: 1;
-  }
-
-  .line:not([data-line='Work']) > .line-light {
-    animation-play-state: paused;
+    /* Beside the first line of the title, where the poster is empty. */
+    & > .panel-notice {
+      inset-block: 0 auto;
+      inset-inline: 54% 0;
+    }
   }
 
   progress {
     @apply sr-only;
   }
 
+  /**
+   * The timeline lies over the name and the room below it, where its line is. It is wider than the name by the half of
+   * its knob on both sides, so the knob's middle is where the light ends.
+   */
   .timeline {
-    @apply m-0 block size-full appearance-none bg-transparent;
+    @apply absolute inset-x-0 top-0;
+    block-size: calc(var(--cap) + 1.25rem);
+
+    & > input {
+      -webkit-app-region: no-drag;
+      @apply absolute inset-y-0 m-0 h-full appearance-none bg-transparent outline-none;
+      --part: calc(attr(data-part type(<number>), 0) * 100%);
+      inline-size: calc(100% + 0.25rem);
+      inset-inline-start: -0.125rem;
+    }
+
+    & > input::-webkit-slider-runnable-track {
+      block-size: 100%;
+      background: linear-gradient(90deg, var(--color-paper) var(--part), #77747a var(--part)) 0 calc(100% - 0.375rem) / 100% 0.1875rem no-repeat;
+    }
+
+    & > input::-webkit-slider-thumb {
+      @apply bg-paper h-full w-1 appearance-none;
+      box-shadow: 0 0 0 0.1875rem var(--color-ground);
+    }
+
+    & > input:focus-visible::-webkit-slider-thumb {
+      outline: 0.1875rem solid var(--color-paper);
+      outline-offset: 0.1875rem;
+    }
+  }
+
+  .timeline-shade {
     --part: calc(attr(data-part type(<number>), 0) * 100%);
-    --played: var(--color-quiet);
-    transition: --played 600ms ease-out;
-
-    &[data-playing='true'] {
-      --played: var(--color-glow);
-    }
-
-    &::-webkit-slider-runnable-track {
-      @apply h-1 rounded-full;
-      background: linear-gradient(90deg, var(--played) var(--part), transparent var(--part));
-    }
-
-    &::-webkit-slider-thumb {
-      @apply bg-light -mt-1.5 size-4 appearance-none rounded-full;
-      transition: scale 160ms var(--ease-lights);
-    }
-
-    &:hover::-webkit-slider-thumb,
-    &:active::-webkit-slider-thumb {
-      scale: 1.25;
-    }
-
-    /**
-     * The knob is what the keys move, so it carries the focus.
-     */
-    &:focus-visible {
-      outline: none;
-
-      &::-webkit-slider-thumb {
-        outline: 2px solid var(--color-light);
-        outline-offset: 3px;
-      }
-    }
+    @apply absolute -top-2 -right-2;
+    background: var(--color-ground);
+    block-size: calc(var(--cap) + 1rem);
+    inset-inline-start: var(--part);
+    opacity: 0.68;
   }
 }
 
@@ -472,22 +615,157 @@
   }
 }
 
-@keyframes wander {
+@keyframes pass {
   from {
-    translate: 0 0;
+    translate: -34% 0;
   }
 
   to {
-    translate: 150% 0;
+    translate: 34% 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    scale: 0.16 1;
   }
 }
 
 /**
- * Nothing travels: the lights fade up and down where they are, and what changes is simply there.
+ * A tall window: what is said is as wide as the name, and what can be done stands below it.
+ */
+@media (aspect-ratio < 1.1) and (height >= 50rem) {
+  @layer components {
+    main {
+      --text-room: calc(0.15 * var(--size) + 6.5rem);
+      --size: min(var(--measure), (100vh - var(--head) - var(--gap) - var(--side) - 6.5rem) / 0.7753);
+      --title: calc(0.21 * var(--size));
+      --line: calc(0.1717 * var(--size));
+      --words: 1.125rem;
+      --words-line: 1.5rem;
+    }
+
+    .panel-text {
+      inset-block-start: calc(100% - var(--text-room) + 1.25rem);
+    }
+
+    .panel-controls,
+    .panel[data-screen] > .panel-controls {
+      block-size: calc(0.15 * var(--size));
+      inset-block-end: 0;
+      inset-inline: 0;
+    }
+
+    .panel[data-screen='ready'] > .panel-controls > .action {
+      font-size: calc(0.13 * var(--size));
+    }
+
+    .panel[data-screen='flash-warning'] {
+      & > .panel-text {
+        font-size: clamp(1.25rem, 3vw, 2.5rem);
+      }
+
+      & > .panel-controls {
+        block-size: calc(0.09 * var(--size));
+      }
+    }
+  }
+}
+
+/**
+ * More contrast: nothing is quiet, and what is blank or out is plain to see.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --color-blank: #55555b;
+    --color-quiet: var(--color-paper);
+  }
+
+  .name[data-light='out'] > .name-word {
+    -webkit-text-stroke-color: var(--color-paper);
+  }
+
+  .action-other {
+    box-shadow: inset 0 0 0 0.25rem currentcolor;
+  }
+
+  .timeline-shade {
+    opacity: 0.85;
+  }
+}
+
+/**
+ * Colours of the person's own: the name is a plain word, a line shows how far it is, and buttons and knob are drawn in
+ * the system's colours.
+ */
+@media (forced-colors: active) {
+  .name > .name-word,
+  .panel-head > .panel-figure {
+    -webkit-text-fill-color: CanvasText;
+    -webkit-text-stroke: 0;
+    background: none;
+    filter: none;
+  }
+
+  .name > .name-shade,
+  .timeline > .timeline-shade {
+    display: none;
+  }
+
+  .name > .name-edge {
+    forced-color-adjust: none;
+    background: Highlight;
+    box-shadow: 0 0 0 0.1875rem Canvas;
+  }
+
+  .action {
+    border: 0.1875rem solid ButtonText;
+  }
+
+  /* Without the plate the system lays behind a text, which would cover the frame. */
+  .action > span {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+
+  .action[aria-disabled='true'] {
+    border-color: GrayText;
+    opacity: 1;
+
+    & > span {
+      color: GrayText;
+    }
+  }
+
+  .panel-notice > p {
+    border: 0.1875rem solid CanvasText;
+  }
+
+  .timeline > input {
+    forced-color-adjust: none;
+
+    &::-webkit-slider-runnable-track {
+      background-image: linear-gradient(90deg, Highlight var(--part), CanvasText var(--part));
+    }
+
+    &::-webkit-slider-thumb {
+      background: Highlight;
+      box-shadow: 0 0 0 0.1875rem Canvas;
+    }
+
+    &:focus-visible::-webkit-slider-thumb {
+      outline-color: CanvasText;
+    }
+  }
+}
+
+/**
+ * Nothing travels: the light is simply where it is, and what changes is simply there.
  */
 @media (prefers-reduced-motion: reduce) {
   .panel,
-  .panel-notice > p {
+  .panel-notice > p,
+  .name[data-light] > .name-shade::before {
     animation: none;
   }
 
@@ -495,30 +773,16 @@
     display: none;
   }
 
-  .stage-lit,
-  .stage[data-light='growing'] .stage-lit {
-    transition: opacity 1400ms ease-in-out;
-  }
-
-  .line-fill {
-    transition: opacity 600ms ease-out;
-  }
-
+  .name-word,
+  .name-edge,
+  .name-shade::before,
   .action,
-  .timeline::-webkit-slider-thumb {
+  .action > span {
     transition: none;
   }
 
-  /**
-   * A line at rest, half bright, still says that work goes on.
-   */
-  .line-light {
-    @apply bg-glow bg-none;
-    animation: none;
-    inline-size: 100%;
-  }
-
-  .line[data-line='Work'] > .line-light {
-    opacity: 0.6;
+  .action:hover > span,
+  .action:active > span {
+    scale: none;
   }
 }

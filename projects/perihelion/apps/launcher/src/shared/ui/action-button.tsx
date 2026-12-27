@@ -1,33 +1,27 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 /**
- * How much a button asks to be pressed: the main step of its screen, another step, the way out, or what plays and
- * pauses the Show, which is an icon alone.
+ * How much a button asks to be pressed: the main step of its screen, or another one.
  */
-export type ActionLook = 'main' | 'other' | 'out' | 'play';
+export type ActionLook = 'main' | 'other';
 
 /**
- * Props of {@link ActionButton}: what it says, what it does, whether what it began is still under way, and its look.
+ * Props of {@link ActionButton}: what it says, what it does, whether a command is under way, and its look.
  */
 interface ActionButtonProps {
-  readonly children: ReactNode;
   readonly isBusy: boolean;
-  /**
-   * What a screen reader says, where the button shows an icon alone.
-   */
-  readonly label?: string;
+  readonly label: string;
   readonly look: ActionLook;
   readonly onPress: () => void;
 }
 
 /**
- * A button of a screen. While what it began is under way it keeps its place and the focus, and takes no second press.
+ * A button of a screen. While a command is under way it keeps its place and the focus, and takes no press.
  */
-export const ActionButton = ({ children, isBusy, label, look, onPress }: ActionButtonProps): ReactElement => {
+export const ActionButton = ({ isBusy, label, look, onPress }: ActionButtonProps): ReactElement => {
   return (
     <button
       aria-disabled={isBusy}
-      aria-label={label}
       className={`action action-${look}`}
       onClick={() => {
         if (!isBusy) {
@@ -36,7 +30,7 @@ export const ActionButton = ({ children, isBusy, label, look, onPress }: ActionB
       }}
       type="button"
     >
-      {children}
+      <span>{label}</span>
     </button>
   );
 };

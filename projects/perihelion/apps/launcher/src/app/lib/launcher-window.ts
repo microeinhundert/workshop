@@ -10,7 +10,7 @@ import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
  */
 export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
   autoHideMenuBar: true,
-  backgroundColor: '#0c080a',
+  backgroundColor: '#0a0a0b',
   height: 720,
   minHeight: 560,
   minWidth: 760,
@@ -18,7 +18,7 @@ export const WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
   title: 'Perihelion',
   titleBarOverlay: {
     color: '#00000000',
-    // The page centres the window's name in this height, beside the window's own buttons.
+    // The page leaves this height to the window's own buttons, and begins below it.
     height: 48,
     symbolColor: '#ffffff',
   },

@@ -2,7 +2,7 @@ import { Function } from 'effect';
 import type { ReactElement } from 'react';
 
 import { PanelControls, PanelWords, ShowPlayer } from '#src/pages/launcher-page/panel-parts.tsx';
-import { type LauncherScreen, ScreenLine } from '#src/pages/launcher-page/screen-parts.ts';
+import { type LauncherScreen, ScreenProgress } from '#src/pages/launcher-page/screen-parts.ts';
 
 /**
  * Props of {@link LeavingPanel}: the screen that has ended.
@@ -16,13 +16,12 @@ interface LeavingPanelProps {
  * read out any more.
  */
 export const LeavingPanel = ({ screen }: LeavingPanelProps): ReactElement => {
-  const { line } = screen;
+  const { key, progress } = screen;
 
   return (
-    <div aria-hidden="true" className="panel panel-leaving" inert>
-      <PanelWords screen={screen} />
-      <div className="panel-line" />
-      <PanelControls isBusy={false} onCommand={Function.constVoid} player={ScreenLine.guards.Show(line) && <ShowPlayer isPlaying={line.isPlaying} onTurn={Function.constVoid} seconds={line.seconds} />} screen={screen} />
+    <div aria-hidden="true" className="panel panel-leaving" data-screen={key} inert>
+      <PanelWords screen={screen} seconds={ScreenProgress.guards.Show(progress) ? progress.seconds : undefined} />
+      <PanelControls isBusy={false} onCommand={Function.constVoid} player={ScreenProgress.guards.Show(progress) && <ShowPlayer isPlaying={progress.isPlaying} onTurn={Function.constVoid} />} screen={screen} />
     </div>
   );
 };

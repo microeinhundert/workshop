@@ -1,17 +1,20 @@
-import { Array, Function, Match } from 'effect';
+import { Array, Function } from 'effect';
 import { type ReactElement, type ReactNode, type Ref, useId } from 'react';
 
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
-import { type LauncherScreen, type ScreenAction, type ScreenCommand, ScreenLine, type ScreenSign } from '#src/pages/launcher-page/screen-parts.ts';
+import { type LauncherScreen, type ScreenCommand, ScreenProgress } from '#src/pages/launcher-page/screen-parts.ts';
 import { SHOW_SECONDS, showTime } from '#src/pages/launcher-page/show-time.ts';
-import { ActionButton, type ActionLook } from '#src/shared/ui/action-button.tsx';
-import { PauseIcon, PlayIcon, TroubleIcon, WarningIcon } from '#src/shared/ui/icons.tsx';
+import { ActionButton } from '#src/shared/ui/action-button.tsx';
 
 /**
- * Props of {@link PanelWords}: the screen, and what is done with its title once it is there.
+ * Props of {@link PanelWords}: the screen, where the Show is, and what is done with the title once it is there.
  */
 interface PanelWordsProps {
   readonly screen: LauncherScreen;
+  /**
+   * The moment the timeline shows, in seconds, on a screen that has one.
+   */
+  readonly seconds: number | undefined;
   readonly titleRef?: Ref<HTMLHeadingElement>;
 }
 
@@ -22,118 +25,92 @@ interface PanelWordsProps {
 interface PanelControlsProps {
   readonly isBusy: boolean;
   readonly onCommand: (command: ScreenCommand) => void;
-  readonly player: ReactNode;
+  readonly player?: ReactNode;
   readonly screen: LauncherScreen;
 }
 
 /**
- * Props of {@link ShowPlayer}: whether the Show plays, where it is, and what plays and pauses it.
+ * Props of {@link ShowPlayer}: whether the Show plays, and what plays and pauses it.
  */
-interface ShowPlayerProps extends Transport {
+interface ShowPlayerProps extends Pick<Transport, 'isPlaying'> {
   readonly onTurn: () => void;
 }
 
 /**
- * The sign above a title, whose words say the same.
+ * The figure that ends a title: how much of a download has arrived, or where the Show is, which the timeline says to a
+ * screen reader.
  */
-const PanelSign = ({ sign }: { readonly sign: ScreenSign }) => {
-  return Match.value(sign).pipe(
-    Match.when('none', Function.constNull),
-    Match.when('trouble', () => {
+const PanelFigure = ({ screen, seconds = 0 }: Pick<PanelWordsProps, 'screen' | 'seconds'>) => {
+  return ScreenProgress.match(screen.progress, {
+    Download: ({ part, percent }) => {
       return (
-        <div className="panel-sign" data-sign="trouble">
-          <TroubleIcon />
-        </div>
+        <p className="panel-figure" data-part={part}>
+          {percent}
+        </p>
       );
-    }),
-    Match.when('warning', () => {
+    },
+    None: Function.constNull,
+    Show: () => {
       return (
-        <div className="panel-sign" data-sign="warning">
-          <WarningIcon />
-        </div>
+        <p aria-hidden="true" className="panel-figure" data-part={seconds / SHOW_SECONDS}>
+          {showTime(seconds)}
+        </p>
       );
-    }),
-    Match.exhaustive,
-  );
+    },
+    Work: Function.constNull,
+  });
 };
 
 /**
- * What a screen says: its sign, its title, how far a download is, and what that means for the person. A screen reader
+ * What a screen says: its title, how far a download or the Show is, and what that means for the person. A screen reader
  * that follows the focus to the title reads the rest with it.
  */
-export const PanelWords = ({ screen, titleRef }: PanelWordsProps): ReactElement => {
+export const PanelWords = ({ screen, seconds, titleRef }: PanelWordsProps): ReactElement => {
   const textId = useId();
-  const { line, sign, text, title } = screen;
+  const { progress, text, title } = screen;
+  const [first, second] = title;
 
   return (
     <>
-      <PanelSign sign={sign} />
       <div className="panel-head">
         <h1 aria-describedby={textId} ref={titleRef} tabIndex={-1}>
-          {title}
+          <span className="panel-line">{first}</span> <span className="panel-line">{second}</span>
         </h1>
-        {ScreenLine.guards.Download(line) && <p className="panel-figure">{line.percent}</p>}
+        <PanelFigure screen={screen} seconds={seconds} />
       </div>
       <p className="panel-text" id={textId}>
         {text}
       </p>
+      {ScreenProgress.guards.Download(progress) && <p className="panel-amount">{progress.amount}</p>}
     </>
   );
 };
 
 /**
- * What plays and pauses the Show, and beside it where the Show is.
+ * What plays and pauses the Show.
  */
-export const ShowPlayer = ({ isPlaying, onTurn, seconds }: ShowPlayerProps): ReactElement => {
-  return (
-    <>
-      <ActionButton isBusy={false} label={isPlaying ? 'Pause' : 'Play'} look="play" onPress={onTurn}>
-        {isPlaying ? <PauseIcon /> : <PlayIcon />}
-      </ActionButton>
-      <p aria-hidden="true" className="panel-amount">
-        <span>{showTime(seconds)}</span> / {showTime(SHOW_SECONDS)}
-      </p>
-    </>
-  );
+export const ShowPlayer = ({ isPlaying, onTurn }: ShowPlayerProps): ReactElement => {
+  return <ActionButton isBusy={false} label={isPlaying ? 'Pause' : 'Play'} look="main" onPress={onTurn} />;
 };
 
 /**
- * How much a button asks to be pressed: what closes the Stage stands apart from what goes on.
- */
-const lookOf = ({ command, isMain }: ScreenAction): ActionLook => {
-  if (isMain) {
-    return 'main';
-  }
-
-  if (command !== 'stop') {
-    return 'other';
-  }
-
-  return 'out';
-};
-
-/**
- * What a person can do on a screen, below its line: the steps on from the left, and the way out on the right.
+ * What a person can do on a screen: the main step first.
  */
 export const PanelControls = ({ isBusy, onCommand, player, screen }: PanelControlsProps): ReactElement => {
-  const { actions, line } = screen;
-
   return (
     <div className="panel-controls">
       {player}
-      {ScreenLine.guards.Download(line) && <p className="panel-amount">{line.amount}</p>}
-      {Array.map(actions, (action) => {
+      {Array.map(screen.actions, ({ command, isMain, label }) => {
         return (
           <ActionButton
             isBusy={isBusy}
-            key={action.command}
-            look={lookOf(action)}
+            key={command}
+            label={label}
+            look={isMain ? 'main' : 'other'}
             onPress={() => {
-              onCommand(action.command);
+              onCommand(command);
             }}
-          >
-            {action.label}
-          </ActionButton>
+          />
         );
       })}
     </div>

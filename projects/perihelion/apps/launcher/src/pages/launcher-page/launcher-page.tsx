@@ -9,9 +9,7 @@ import { currentSnapshot, LauncherSnapshot } from '#src/pages/launcher-page/laun
 import { LeavingPanel } from '#src/pages/launcher-page/leaving-panel.tsx';
 import { ScreenPanel } from '#src/pages/launcher-page/screen-panel.tsx';
 import { useLeavingScreen } from '#src/pages/launcher-page/use-leaving-screen.ts';
-import { WindowLine } from '#src/pages/launcher-page/window-line.tsx';
-import { StagePicture } from '#src/shared/ui/stage-picture.tsx';
-import { WindowName } from '#src/shared/ui/window-name.tsx';
+import { StageName } from '#src/shared/ui/stage-name.tsx';
 
 /**
  * Reads what the page was rendered with.
@@ -26,7 +24,7 @@ export const loader = routes.handler(() => {
 });
 
 /**
- * The Launcher's one page: the Stage across the window, and below it what is going on and what can be done.
+ * The Launcher's one page, a poster: the name with the Stage in it, and below it what is going on and what can be done.
  */
 const LauncherPage = (): ReactElement => {
   const loaded = useLoaderData<typeof loader>();
@@ -45,9 +43,7 @@ const LauncherPage = (): ReactElement => {
 
   return (
     <main data-live={isLive}>
-      <StagePicture light={screen.light} lit={screen.lit} />
-      <WindowName />
-      <WindowLine line={screen.line} lit={screen.lit} />
+      <StageName light={screen.light} lit={screen.lit} />
       {Option.isSome(leaving) && <LeavingPanel key={leaving.value.key} screen={leaving.value} />}
       <ScreenPanel key={`shown-${screen.key}`} screen={screen} />
     </main>

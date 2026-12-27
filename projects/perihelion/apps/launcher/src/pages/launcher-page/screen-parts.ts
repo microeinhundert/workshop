@@ -1,6 +1,6 @@
-import { ByteSize, Schema } from 'effect';
+import { Array, ByteSize, Schema } from 'effect';
 
-import type { StageLight } from '#src/shared/ui/stage-picture.tsx';
+import type { StageLight } from '#src/shared/ui/stage-name.tsx';
 
 /**
  * What a button of a screen does: begins the installation again, starts the Stage, closes it, or answers the warning
@@ -21,17 +21,9 @@ export interface ScreenAction {
 }
 
 /**
- * What a screen asks to be noticed for, by a sign above its title: nothing, trouble that stopped the Launcher, or a
- * warning that waits for the person's decision.
+ * What goes on while a screen is shown: nothing, work of unknown length, a download, or the Show's 90 seconds.
  */
-export type ScreenSign = 'none' | 'trouble' | 'warning';
-
-/**
- * The line between a screen's words and its buttons: at rest, work of unknown length, a download, a download that is
- * done, or the Show's 90 seconds.
- */
-export const ScreenLine = Schema.TaggedUnion({
-  Done: {},
+export const ScreenProgress = Schema.TaggedUnion({
   Download: {
     amount: Schema.String,
     /**
@@ -49,9 +41,9 @@ export const ScreenLine = Schema.TaggedUnion({
 });
 
 /**
- * The line between a screen's words and its buttons.
+ * What goes on while a screen is shown.
  */
-export type ScreenLine = typeof ScreenLine.Type;
+export type ScreenProgress = typeof ScreenProgress.Type;
 
 /**
  * One screen of the Launcher: what is going on, what that means for the person, and what they can do next.
@@ -63,33 +55,33 @@ export interface LauncherScreen {
    */
   readonly key: string;
   readonly light: StageLight;
-  readonly line: ScreenLine;
   /**
-   * How much of the picture of the Stage is lit, from 0, dark, to 1, its whole width.
+   * How much of the Stage has arrived in the name, from 0 to 1, its whole width.
    */
   readonly lit: number;
-  readonly sign: ScreenSign;
+  readonly progress: ScreenProgress;
   readonly text: string;
-  readonly title: string;
+  /**
+   * The title in its two lines. Every title has two, so all of them are set in one size.
+   */
+  readonly title: readonly [string, string];
 }
 
 /**
- * What a screen is unless it says otherwise: dark, with its line at rest, without a sign and without a button.
+ * What a screen is unless it says otherwise: the light is out, nothing goes on and there is nothing to press.
  */
-export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'light' | 'line' | 'lit' | 'sign'> = {
+export const DARK_SCREEN: Pick<LauncherScreen, 'actions' | 'light' | 'lit' | 'progress'> = {
   actions: [],
   light: 'out',
-  line: ScreenLine.cases.None.make({}),
-  lit: 0,
-  sign: 'none',
+  lit: 1,
+  progress: ScreenProgress.cases.None.make({}),
 };
 
 /**
- * What every screen of trouble is: dark, with the sign of it.
+ * The title of a screen as one sentence.
  */
-export const TROUBLE_SCREEN: typeof DARK_SCREEN = {
-  ...DARK_SCREEN,
-  sign: 'trouble',
+export const titleOf = ({ title }: Pick<LauncherScreen, 'title'>): string => {
+  return Array.join(title, ' ');
 };
 
 /**

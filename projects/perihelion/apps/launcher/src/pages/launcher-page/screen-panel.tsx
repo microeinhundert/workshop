@@ -4,11 +4,10 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Transport } from '#src/features/playback/model/stage-control.ts';
 import { commandForm, transportForm } from '#src/pages/launcher-page/launcher-commands.ts';
 import { PanelControls, PanelWords, ShowPlayer } from '#src/pages/launcher-page/panel-parts.tsx';
-import { type LauncherScreen, ScreenLine } from '#src/pages/launcher-page/screen-parts.ts';
+import { type LauncherScreen, ScreenProgress, titleOf } from '#src/pages/launcher-page/screen-parts.ts';
 import { ShowTimeline } from '#src/pages/launcher-page/show-timeline.tsx';
 import { type CommandSender, useCommand } from '#src/pages/launcher-page/use-command.ts';
 import { useShowPosition } from '#src/pages/launcher-page/use-show-position.ts';
-import { TroubleIcon } from '#src/shared/ui/icons.tsx';
 
 /**
  * Props of {@link ScreenPanel}: the screen it shows.
@@ -18,13 +17,14 @@ interface ScreenPanelProps {
 }
 
 /**
- * Props of {@link PanelFrame}: the screen, what sends its commands, what stands on its line, and what stands before
- * its buttons.
+ * Props of {@link PanelFrame}: the screen, what sends its commands, what says how far it is, what stands before its
+ * buttons, and where the Show is.
  */
 interface PanelFrameProps extends ScreenPanelProps {
   readonly commands: CommandSender;
-  readonly line: ReactNode;
-  readonly player: ReactNode;
+  readonly player?: ReactNode;
+  readonly progress: ReactNode;
+  readonly seconds?: number;
 }
 
 /**
@@ -43,32 +43,25 @@ const focusTitle = (title: HTMLHeadingElement | null) => {
 };
 
 /**
- * What became of a refused command, until the next one is sent. It stands above everything the screen says, so it hides
- * none of it, a warning least of all, and moves none of it from its place.
+ * What became of a refused command, until the next one is sent. It is pasted over the poster where nothing is written,
+ * so it hides none of what the screen says, a warning least of all, and moves none of it from its place.
  */
 const RefusalNotice = ({ refusal }: Pick<CommandSender, 'refusal'>) => {
   return (
     <div className="panel-notice" role="status">
-      {Option.isSome(refusal) && (
-        <p>
-          <TroubleIcon />
-          {refusal.value}
-        </p>
-      )}
+      {Option.isSome(refusal) && <p>{refusal.value}</p>}
     </div>
   );
 };
 
 /**
- * What every screen shares: its words, its line and its buttons, each of which keeps its place from one screen to the
- * next.
+ * What every screen shares: its words and its buttons, each of which keeps its place from one screen to the next.
  */
-const PanelFrame = ({ commands, line, player, screen }: PanelFrameProps) => {
+const PanelFrame = ({ commands, player, progress, screen, seconds }: PanelFrameProps) => {
   return (
-    <div className="panel">
-      <RefusalNotice refusal={commands.refusal} />
-      <PanelWords screen={screen} titleRef={focusTitle} />
-      <div className="panel-line">{line}</div>
+    <div className="panel" data-closing={commands.isClosing} data-screen={screen.key}>
+      <PanelWords screen={screen} seconds={seconds} titleRef={focusTitle} />
+      {progress}
       <PanelControls
         isBusy={commands.isBusy}
         onCommand={(command) => {
@@ -77,6 +70,7 @@ const PanelFrame = ({ commands, line, player, screen }: PanelFrameProps) => {
         player={player}
         screen={screen}
       />
+      <RefusalNotice refusal={commands.refusal} />
     </div>
   );
 };
@@ -86,7 +80,6 @@ const PanelFrame = ({ commands, line, player, screen }: PanelFrameProps) => {
  */
 const ShowPanel = ({ screen, transport }: ShowPanelProps) => {
   const commands = useCommand();
-  const { isPlaying } = transport;
 
   const { hold, release, seconds, turn } = useShowPosition(transport, {
     isRefused: Option.isSome(commands.refusal),
@@ -95,22 +88,21 @@ const ShowPanel = ({ screen, transport }: ShowPanelProps) => {
     },
   });
 
-  return <PanelFrame commands={commands} line={<ShowTimeline isPlaying={isPlaying} onHold={hold} onRelease={release} seconds={seconds} />} player={<ShowPlayer isPlaying={isPlaying} onTurn={turn} seconds={seconds} />} screen={screen} />;
+  return <PanelFrame commands={commands} player={<ShowPlayer isPlaying={transport.isPlaying} onTurn={turn} />} progress={<ShowTimeline onHold={hold} onRelease={release} seconds={seconds} />} screen={screen} seconds={seconds} />;
 };
 
 /**
- * What a screen reader reads of the work the window's line shows.
+ * What a screen reader reads of the work the name's light shows.
  */
 const WorkProgress = ({ screen }: ScreenPanelProps) => {
-  return ScreenLine.match(screen.line, {
-    Done: Function.constNull,
+  return ScreenProgress.match(screen.progress, {
     Download: ({ part }) => {
-      return <progress aria-label={screen.title} max={1} value={part} />;
+      return <progress aria-label={titleOf(screen)} max={1} value={part} />;
     },
     None: Function.constNull,
     Show: Function.constNull,
     Work: () => {
-      return <progress aria-label={screen.title} />;
+      return <progress aria-label={titleOf(screen)} />;
     },
   });
 };
@@ -121,17 +113,17 @@ const WorkProgress = ({ screen }: ScreenPanelProps) => {
 const WorkPanel = ({ screen }: ScreenPanelProps) => {
   const commands = useCommand();
 
-  return <PanelFrame commands={commands} line={<WorkProgress screen={screen} />} player={null} screen={screen} />;
+  return <PanelFrame commands={commands} progress={<WorkProgress screen={screen} />} screen={screen} />;
 };
 
 /**
- * What a screen says and what the person can do there, below the picture.
+ * What a screen says and what the person can do there, below the name.
  */
 export const ScreenPanel = ({ screen }: ScreenPanelProps): ReactElement => {
-  const { line } = screen;
+  const { progress } = screen;
 
-  if (ScreenLine.guards.Show(line)) {
-    return <ShowPanel screen={screen} transport={line} />;
+  if (ScreenProgress.guards.Show(progress)) {
+    return <ShowPanel screen={screen} transport={progress} />;
   }
 
   return <WorkPanel screen={screen} />;
