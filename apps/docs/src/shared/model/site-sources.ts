@@ -16,6 +16,16 @@ export const SHELL_SOURCES = 'apps/docs/src';
 export const TYPINGS_FOLDER = '+types';
 
 /**
+ * The folder the build lays the site out in, below the docs app, as GitHub Pages serves it below the base path.
+ */
+export const BUILT_SITE = 'dist/pages';
+
+/**
+ * The file of a folder that Pages serves at the folder's path.
+ */
+export const INDEX_FILE = 'index.html';
+
+/**
  * The file below a docs app's `dist/`, beside `pages/`, in which the build records what it was built from: the hash of
  * every file of {@link SITE_SOURCES} and {@link SHELL_SOURCES}, one line each. A build the Turborepo cache restores
  * brings it along.

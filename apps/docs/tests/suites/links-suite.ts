@@ -5,7 +5,8 @@ import { SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { brokenLinks, type BuiltPage } from '#src/shared/model/site-links.ts';
-import { BUILT_SITE, builtSite } from '#tests/helpers/built-site.ts';
+import { BUILT_SITE } from '#src/shared/model/site-sources.ts';
+import { builtSite } from '#tests/helpers/built-site.ts';
 
 /**
  * A link to an outside AI tool, which a page would hand itself to as a prompt (fumadocs' "Open in…" menu links Scira,

@@ -1,5 +1,5 @@
 import { changedSource, filesBelow, type HashSource, hashSources, provideBuilt } from '@microeinhundert/effect-kit';
-import { Array, Effect, FileSystem, Option, Path, pipe } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { SHELL_SOURCES, SITE_SOURCES, TYPINGS_FOLDER } from '#src/shared/model/site-sources.ts';
@@ -74,17 +74,11 @@ export const siteHashes = Effect.fn('siteHashes')(function* (directory: string) 
 });
 
 /**
- * Whether the hashes a build of the docs app at the given folder recorded are those of its current sources: the first
- * file that differs, none when they agree.
+ * Whether the hashes a build of the docs app at the given folder recorded in the given file are those of its current
+ * sources: the first file that differs, none when they agree.
  */
 export const changedSinceBuild = Effect.fn('changedSinceBuild')(function* (recordFile: string, directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const recorded = yield* fileSystem.exists(recordFile);
-
-  if (!recorded) {
-    return Option.some(recordFile);
-  }
-
   const built = yield* fileSystem.readFileString(recordFile);
   const current = yield* siteHashes(directory);
 
