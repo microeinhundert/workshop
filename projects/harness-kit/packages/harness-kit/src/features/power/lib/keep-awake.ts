@@ -5,19 +5,8 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
-import {
-  commandLineOf,
-  decodeKeepAwakeRecord,
-  DEFAULT_KEEP_AWAKE_COMMANDS,
-  encodeKeepAwakeRecord,
-  isRecordedProcess,
-  KEEP_AWAKE_EVENTS,
-  KEEP_AWAKE_TIMEOUT,
-  type KeepAwakeCommand,
-  type KeepAwakeOptions,
-  type KeepAwakeRecord,
-  keepAwakeStep,
-} from '#src/features/power/model/keep-awake.ts';
+import { DEFAULT_KEEP_AWAKE_COMMANDS, KEEP_AWAKE_EVENTS, KEEP_AWAKE_TIMEOUT, type KeepAwakeCommand, type KeepAwakeOptions } from '#src/features/power/model/keep-awake-options.ts';
+import { commandLineOf, decodeKeepAwakeRecord, encodeKeepAwakeRecord, isRecordedProcess, type KeepAwakeRecord, keepAwakeStep } from '#src/features/power/model/keep-awake.ts';
 import type { KeepAwakeFailed } from '#src/features/power/model/power-failures.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';

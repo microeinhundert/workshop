@@ -3,8 +3,10 @@ import { Duration, Effect, Exit, Function, Option, Path, Result, Schema } from '
 import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
 import { syncClearingStaleLock } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { type CodeGraphCheckout, installedIn, pendingBuild } from '#src/features/codegraph/lib/codegraph-index.ts';
-import { type CodeGraphSettings, type ExploreRefusal, lockedIndexContext, otherCheckoutRefusal, staleIndexContext, staleLockIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
+import { lockedIndexContext, staleIndexContext, staleLockIndexContext } from '#src/features/codegraph/model/codegraph-context.ts';
 import { LockLookSchema } from '#src/features/codegraph/model/codegraph-lock.ts';
+import type { CodeGraphSettings } from '#src/features/codegraph/model/codegraph-options.ts';
+import { type ExploreRefusal, otherCheckoutRefusal, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-refusals.ts';
 import type { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';

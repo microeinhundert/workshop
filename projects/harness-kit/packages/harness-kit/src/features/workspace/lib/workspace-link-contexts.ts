@@ -4,7 +4,8 @@ import { projectPackageManager } from '#src/features/package-manager/lib/project
 import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { resolvedPackageDirectory } from '#src/features/workspace/api/package-resolution.ts';
 import { type WorkspacePackage, workspacePackages } from '#src/features/workspace/api/workspace-packages.ts';
-import { misresolvedContext, type MisresolvedPackage, uncheckedContext, type WorkspaceLinksSettings } from '#src/features/workspace/model/workspace-links.ts';
+import type { WorkspaceLinksSettings } from '#src/features/workspace/model/workspace-links-options.ts';
+import { misresolvedContext, type MisresolvedPackage, uncheckedContext } from '#src/features/workspace/model/workspace-links.ts';
 
 /**
  * How the check resolves the checkout's packages: in the package manager's module folders (pnpm links a workspace

@@ -5,7 +5,8 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Effect, Exit, FileSystem, Option, Path, PlatformError } from 'effect';
 
 import { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';
-import { DEFAULT_STACKS, fileScope, type Stacks } from '#src/features/project/model/stacks.ts';
+import { DEFAULT_STACKS } from '#src/features/project/model/default-stacks.ts';
+import { fileScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
 /**
  * Stacks a configuration declares in its own order: a `deno.json` before a `package.json`.

@@ -1,0 +1,810 @@
+@import 'tailwindcss' source('..');
+
+/**
+ * What stands in for the poster's face where the Mac's own is missing: the narrowest heavy face of the system, scaled
+ * so that every line is as long as in the Mac's face, and so stays inside the window. The lines are lower then, not
+ * longer.
+ */
+@font-face {
+  font-family: 'Poster Impact';
+  font-weight: 700;
+  size-adjust: 51%;
+  src: local('Impact');
+}
+
+@font-face {
+  font-family: 'Poster Narrow';
+  font-weight: 700;
+  size-adjust: 46%;
+  src: local('Liberation Sans Narrow Bold'), local('Arial Narrow Bold');
+}
+
+@font-face {
+  font-family: 'Poster Plain';
+  font-weight: 700;
+  size-adjust: 37.5%;
+  src: local('Liberation Sans Bold'), local('Arial Bold');
+}
+
+@font-face {
+  font-family: 'Poster Wide';
+  font-weight: 700;
+  size-adjust: 34%;
+  src: local('DejaVu Sans Bold');
+}
+
+@theme {
+  --font-sans: system-ui, sans-serif;
+
+  /**
+   * The Mac's own face, which alone has the width and the weight of a poster. `system-ui` would be the wide face of
+   * another system there, before its narrow one was asked for.
+   */
+  --font-poster: BlinkMacSystemFont, 'Poster Impact', 'Poster Narrow', 'Poster Plain', 'Poster Wide', sans-serif;
+
+  /**
+   * The black of the poster, its warm white, and that white turned down for what only explains.
+   */
+  --color-ground: #0a0a0b;
+  --color-paper: #f6f3ee;
+  --color-quiet: #c4bfb7;
+
+  /**
+   * The letters while there is no light in them.
+   */
+  --color-blank: #2c2c30;
+
+  /**
+   * The flash warning, and nothing else.
+   */
+  --color-warning: #ffd21f;
+
+  --ease-lights: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/**
+ * Registered, so the light moves from one amount to the next.
+ */
+@property --lit {
+  inherits: false;
+  initial-value: 1;
+  syntax: '<number>';
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    @apply bg-ground text-paper font-sans antialiased;
+  }
+
+  body {
+    cursor: default;
+    overflow: clip;
+    user-select: none;
+  }
+
+  /**
+   * The title takes the focus so that a screen reader reads it, not to be worked.
+   */
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /**
+   * The measures of the poster. `--size` is the length everything in the poster's face is made from: the width between
+   * the margins, or less where the window is too low for that. The name is always as wide as the margins let it, by the
+   * width of its letters: they are at their narrowest until the window is wider than the poster is high, and widen
+   * from there.
+   *
+   * What stands beside the title begins below the left edge of a letter of the name (`--at-*`, in parts of its width).
+   */
+  main {
+    -webkit-app-region: drag;
+    /**
+     * Clipped and not hidden: the focus on a title would scroll the poster by what stands out of it.
+     */
+    @apply relative isolate h-dvh overflow-clip;
+    --side: clamp(1.5rem, 2.78vw, 4.5rem);
+    --head: 3.25rem;
+    --gap: 1.5rem;
+    --text-room: 3.5rem;
+    --measure: calc(100vw - 2 * var(--side));
+    --size: min(var(--measure), (100vh - var(--head) - var(--gap) - var(--side) - var(--text-room)) / 0.5387);
+    --cap: calc(0.3011 * var(--size));
+    --title: calc(0.1561 * var(--size));
+    --line: calc(0.1276 * var(--size));
+    --block: calc(0.2376 * var(--size));
+    --answers: calc(0.066 * var(--size));
+    --at-h: 39.5%;
+    --at-l: 61.1%;
+    --at-o: 76.3%;
+    --words: 1rem;
+    --words-line: 1.4rem;
+  }
+
+  /**
+   * Where the window is wide and high enough, the words stand beside the title and not below it.
+   */
+  @media (width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4) {
+    main {
+      --head: clamp(3.5rem, 8.3vh, 6rem);
+      --gap: clamp(1.625rem, 4vh, 4rem);
+      --text-room: 0rem;
+      --words: clamp(1rem, 1.54vw, 2.25rem);
+      --words-line: 1.38em;
+    }
+  }
+
+  .name {
+    @apply font-poster absolute font-bold uppercase;
+    block-size: var(--cap);
+    inset-block-start: var(--head);
+    inset-inline: var(--side);
+  }
+
+  /**
+   * The letters. Their own size leaves a hair of room beside the first and the last one, which the margins take back,
+   * so the stems stand on the margin. `--wide` is how wide the word has to be, in its own size, and `font-stretch`
+   * the width of the face that makes it so, measured from the face at 30, 50, 60, 75 and 100 %.
+   */
+  .name-word {
+    --font: calc(var(--cap) / 0.7045);
+    --wide: calc(var(--measure) / var(--font) + 0.0216);
+    --lit: attr(data-lit type(<number>), 1);
+    --reach: calc(0.0108em + var(--lit) * (100% - 0.0216em));
+    --rest: var(--color-blank);
+    @apply absolute whitespace-nowrap text-transparent;
+    background-clip: text;
+    background-image: linear-gradient(90deg, transparent var(--reach), var(--rest) var(--reach)), url('#src/shared/ui/stage-light.webp');
+    background-position:
+      0 0,
+      50% 46%;
+    background-size:
+      100% 100%,
+      cover;
+    font-size: var(--font);
+    font-stretch: calc(30% + clamp(0, (var(--wide) - 2.3398) / 0.0657, 20) * 1% + clamp(0, (var(--wide) - 3.6534) / 0.0634, 10) * 1% + clamp(0, (var(--wide) - 4.2877) / 0.0346, 15) * 1% + clamp(0, (var(--wide) - 4.8063) / 0.0347, 25) * 1%);
+    inset-block-start: -0.02em;
+    inset-inline-start: -0.0108em;
+    line-height: 1;
+    padding-block: 0.02em;
+    text-box: trim-both cap alphabetic;
+    transition:
+      --lit 900ms var(--ease-lights),
+      filter 900ms ease-in-out,
+      opacity 900ms ease-in-out;
+  }
+
+  /**
+   * The edge of the light, between two hairs of black, so that it stands out from the brightest picture.
+   */
+  .name-edge {
+    --lit: attr(data-lit type(<number>), 1);
+    @apply bg-paper absolute w-1 opacity-0;
+    box-shadow: 0 0 0 0.1875rem var(--color-ground);
+    inset-block: 0 -0.75rem;
+    inset-inline-start: calc(var(--lit) * 100% - 0.125rem);
+    transition:
+      --lit 900ms var(--ease-lights),
+      opacity 600ms ease-out;
+  }
+
+  .name[data-light='arriving'] > .name-edge {
+    opacity: 1;
+  }
+
+  /**
+   * The dark over the name, in the black of the ground, so that it shows on the letters alone.
+   */
+  .name-shade {
+    @apply pointer-events-none absolute -inset-x-2 -inset-y-2 overflow-hidden;
+
+    &::before {
+      @apply absolute inset-0 opacity-0;
+      background: var(--color-ground);
+      content: '';
+      transition: opacity 1200ms ease-in-out;
+    }
+  }
+
+  .name[data-light='low'] > .name-shade::before {
+    opacity: 0.55;
+  }
+
+  .name[data-light='absent'] > .name-word {
+    --lit: 0;
+  }
+
+  .name[data-light='packed'] > .name-word {
+    filter: grayscale(1) contrast(0.9) brightness(0.8);
+  }
+
+  /**
+   * Work of unknown length: a dim light that passes slowly along the letters. Only the dark round it moves, so nothing
+   * is ever brighter than the letters are by themselves.
+   */
+  .name[data-light='absent'] > .name-shade::before,
+  .name[data-light='packed'] > .name-shade::before {
+    animation: pass 9s linear infinite;
+    background: linear-gradient(90deg, var(--color-ground) 40%, transparent 50%, var(--color-ground) 60%);
+    inset-inline: -100%;
+    opacity: 0.45;
+  }
+
+  /**
+   * A Stage that starts: its light opens from the middle, slowly, as long as a start usually takes.
+   */
+  .name[data-light='rising'] > .name-shade::before {
+    animation: rise 90s cubic-bezier(0.3, 0.3, 0.6, 1) both;
+    background: radial-gradient(closest-side, transparent 15%, var(--color-ground) 100%);
+    /**
+     * The dark beyond the opening, however narrow that is.
+     */
+    box-shadow: 0 0 0 100vw var(--color-ground);
+    inset: -60% -150%;
+    opacity: 0.93;
+  }
+
+  /**
+   * A Stage that is asked to close: its light goes down before it is gone. It begins about as dark as the part of the
+   * Show that was still to come, so no letter is brighter on the way than it was.
+   */
+  .name[data-light='falling'] > .name-shade::before {
+    animation: fall 1600ms ease-out;
+    opacity: 0.8;
+  }
+
+  /**
+   * Something failed: the light is out, and the letters are the bare outline of a sign.
+   */
+  .name[data-light='out'] > .name-word {
+    -webkit-text-fill-color: var(--color-ground);
+    -webkit-text-stroke: max(0.3125rem, 0.0046 * var(--measure)) #8a867f;
+    background: none;
+    paint-order: stroke fill;
+  }
+
+  /**
+   * The warning takes the poster, and the name steps aside.
+   */
+  .name[data-light='aside'] {
+    block-size: auto;
+    inset-block-start: 1.0625rem;
+    /**
+     * Beside the window's own buttons, which another system draws on the right.
+     */
+    inset-inline: auto calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--side));
+
+    & > .name-word {
+      @apply text-paper static;
+      background: none;
+      font-size: 1.3rem;
+      font-stretch: 30%;
+      letter-spacing: 0.03em;
+      padding: 0;
+    }
+
+    & > .name-shade {
+      display: none;
+    }
+  }
+
+  /**
+   * Everything below the name, and over it what moves the Show. It ends where the poster ends.
+   */
+  .panel {
+    @apply absolute;
+    inset-block: var(--head) var(--side);
+    inset-inline: var(--side);
+    animation: arrive 420ms 120ms ease-out backwards;
+    transition: opacity 320ms ease-out;
+  }
+
+  /**
+   * What stood there before is gone before the next words are there, so the two are never read through each other.
+   */
+  .panel-leaving {
+    animation: leave 160ms ease-out forwards;
+  }
+
+  /**
+   * What the page shows may be out of date: said only where that lasts, since the page asks again after a second.
+   * Dimmer than this, the words would no longer be read with ease. The flash warning is true whatever the Stage does,
+   * and stays as it is.
+   */
+  main[data-live='false'] > .panel:not([data-screen='flash-warning']) {
+    opacity: 0.76;
+    transition-delay: 2s;
+  }
+
+  /**
+   * The title: two lines, in one size on every screen, at one place.
+   */
+  .panel-head {
+    @apply font-poster absolute font-bold whitespace-nowrap uppercase;
+    font-size: var(--title);
+    font-stretch: 30%;
+    inset-block-end: var(--text-room);
+    inset-inline-start: -0.004em;
+    line-height: var(--line);
+    text-box: trim-both cap alphabetic;
+
+    & > h1 {
+      display: inline;
+    }
+  }
+
+  .panel-line:first-child {
+    display: block;
+  }
+
+  /**
+   * The figure has the colour the light has at its edge: the colours of the picture from its left to its right, spread
+   * so far that a figure stands in one of them.
+   */
+  .panel-figure {
+    @apply inline text-transparent tabular-nums;
+    background-clip: text;
+    background-image: linear-gradient(90deg, #52c7f2, #5cb0ff 18%, #8c9bff 30%, #ff74b8 40%, #ff7088 55%, #ff8d6b 68%, #ff9f55);
+    background-position: calc(attr(data-part type(<number>), 0) * 100%) 0;
+    background-size: 5000% 100%;
+    margin-inline-start: 0.2em;
+  }
+
+  /**
+   * What explains stands below the title in a small window, across its whole width.
+   */
+  .panel-text {
+    @apply text-quiet absolute inset-x-0 text-balance;
+    font-size: var(--words);
+    inset-block-start: calc(100% - var(--text-room) + 0.7rem);
+    line-height: var(--words-line);
+  }
+
+  .panel-amount {
+    @apply font-poster absolute right-0 font-bold uppercase tabular-nums;
+    font-size: calc(var(--title) * 0.4);
+    font-stretch: 30%;
+    inset-block-end: var(--text-room);
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .panel-controls {
+    @apply absolute flex items-stretch gap-2;
+    block-size: var(--block);
+    inset-block-end: var(--text-room);
+    inset-inline: var(--at-o) 0;
+  }
+
+  @media (width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4) {
+    .panel-text {
+      inset-block-start: calc(100% - var(--block) - 0.28em);
+      inset-inline: var(--at-o) 0;
+    }
+
+    .panel-controls {
+      block-size: calc(0.11 * var(--size));
+    }
+  }
+
+  /**
+   * What became of a refused command lies over the panel, and takes the place of the words that explain the screen.
+   */
+  .panel-refusal {
+    @apply pointer-events-none;
+    animation: none;
+
+    & > .panel-text {
+      @apply text-paper font-semibold;
+      animation: arrive 320ms ease-out;
+    }
+  }
+
+  main:has(> .panel-refusal > .panel-text) > .panel:not(.panel-refusal, [data-screen='flash-warning']) > .panel-text {
+    visibility: hidden;
+  }
+
+  /**
+   * A button is a slab of the poster: its main step is a block of white, any other one a frame.
+   */
+  .action {
+    -webkit-app-region: no-drag;
+    @apply font-poster flex min-w-0 flex-1 items-center justify-center text-center font-bold uppercase;
+    font-size: calc(0.053 * var(--size));
+    font-stretch: 30%;
+    letter-spacing: 0.01em;
+    line-height: 0.86;
+    padding-inline: 0.12em;
+    text-wrap: balance;
+    transition:
+      background-color 180ms ease-out,
+      color 180ms ease-out,
+      opacity 180ms ease-out;
+
+    & > span {
+      text-box: trim-both cap alphabetic;
+      transition: scale 260ms var(--ease-lights);
+    }
+
+    &:hover:not([aria-disabled='true']) > span {
+      scale: 1.06 1;
+    }
+
+    &:active:not([aria-disabled='true']) > span {
+      scale: 0.97 1;
+    }
+
+    &:focus-visible {
+      outline: 0.25rem solid var(--color-paper);
+      outline-offset: 0.25rem;
+    }
+
+    &[aria-disabled='true'] {
+      opacity: 0.45;
+    }
+  }
+
+  a.action {
+    font-size: calc(0.048 * var(--size));
+  }
+
+  .action-main {
+    @apply bg-paper text-ground;
+
+    &:hover:not([aria-disabled='true']) {
+      background-color: #ffffff;
+    }
+
+    &:active:not([aria-disabled='true']) {
+      background-color: var(--color-quiet);
+    }
+  }
+
+  .action-other {
+    @apply text-paper;
+    box-shadow: inset 0 0 0 0.1875rem currentcolor;
+
+    &:hover:not([aria-disabled='true']) {
+      background-color: #2c2c30;
+    }
+
+    &:active:not([aria-disabled='true']) {
+      background-color: #45454a;
+    }
+  }
+
+  /**
+   * The ready Stage: the one thing to do is as large as what is said, and stands on the same stems.
+   */
+  .panel[data-screen='ready'] {
+    & > .panel-controls {
+      inset-inline-start: var(--at-h);
+    }
+
+    & > .panel-controls > .action {
+      @apply whitespace-nowrap;
+      font-size: var(--title);
+      letter-spacing: 0;
+      padding-inline: 0;
+    }
+
+    & > .panel-controls > .action:hover > span {
+      scale: 1.04 1;
+    }
+  }
+
+  @media (width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4) {
+    .panel[data-screen='ready'] {
+      & > .panel-text {
+        inset-inline-start: var(--at-h);
+      }
+
+      & > .panel-controls {
+        block-size: calc(var(--block) - var(--words) * 1.38 - 0.6rem);
+      }
+    }
+  }
+
+  .panel[data-screen='running'] {
+    & > .panel-controls,
+    & > .panel-text {
+      inset-inline-start: var(--at-l);
+    }
+
+    & > .panel-controls > .action-main {
+      flex-grow: 1.22;
+      font-size: calc(0.092 * var(--size));
+    }
+  }
+
+  @media not ((width >= 66rem) and (height >= 41rem) and (aspect-ratio >= 1.4)) {
+    .panel[data-screen='running'] > .panel-text {
+      inset-inline-start: 0;
+    }
+  }
+
+  /**
+   * The warning: a poster of its own, in the one colour that no other screen has.
+   */
+  .panel[data-screen='flash-warning'] {
+    @apply flex flex-col;
+    --big: min(0.289 * var(--measure), 0.887 * (100vh - 20.5rem));
+
+    & > .panel-head {
+      @apply text-warning static;
+      font-size: var(--title);
+    }
+
+    & .panel-line + .panel-line {
+      display: block;
+      font-size: var(--big);
+      line-height: 0.82;
+    }
+
+    & > .panel-text {
+      @apply text-paper static;
+      font-size: clamp(1.125rem, min(2.3vw, 3.4vh), 3.5rem);
+      line-height: 1.36;
+      margin-block-start: 1.1em;
+    }
+
+    & > .panel-controls {
+      @apply static mt-auto shrink-0;
+      block-size: var(--answers);
+    }
+
+    & > .panel-controls > .action {
+      flex: 1 1 auto;
+      font-size: calc(0.0385 * var(--size));
+    }
+  }
+
+  /**
+   * A refused answer: one line in the room that is always there between the warning and its buttons.
+   */
+  .panel-refusal[data-screen='flash-warning'] > .panel-text {
+    @apply absolute m-0;
+    font-size: var(--words);
+    inset-block: auto calc(var(--answers) + 0.625rem);
+    inset-inline: 0;
+    line-height: 1.15;
+  }
+
+  progress {
+    @apply sr-only;
+  }
+
+  /**
+   * The timeline lies over the name and the room below it, where its line is. It is wider than the name by the half of
+   * its knob on both sides, so the knob's middle is where the light ends.
+   */
+  .timeline {
+    @apply absolute inset-x-0 top-0;
+    block-size: calc(var(--cap) + 1.25rem);
+
+    & > input {
+      -webkit-app-region: no-drag;
+      @apply absolute inset-y-0 m-0 h-full appearance-none bg-transparent outline-none;
+      --part: calc(attr(data-part type(<number>), 0) * 100%);
+      inline-size: calc(100% + 0.25rem);
+      inset-inline-start: -0.125rem;
+    }
+
+    & > input::-webkit-slider-runnable-track {
+      block-size: 100%;
+      background: linear-gradient(90deg, var(--color-paper) var(--part), #8f8c92 var(--part)) 0 calc(100% - 0.375rem) / 100% 0.1875rem no-repeat;
+    }
+
+    & > input::-webkit-slider-thumb {
+      @apply bg-paper h-full w-1 appearance-none;
+      box-shadow: 0 0 0 0.1875rem var(--color-ground);
+    }
+
+    & > input:focus-visible::-webkit-slider-thumb {
+      outline: 0.1875rem solid var(--color-paper);
+      outline-offset: 0.1875rem;
+    }
+  }
+
+  .timeline-shade {
+    --part: calc(attr(data-part type(<number>), 0) * 100%);
+    @apply absolute -top-2 -right-2;
+    background: var(--color-ground);
+    block-size: calc(var(--cap) + 1rem);
+    inset-inline-start: var(--part);
+    opacity: 0.68;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes pass {
+  from {
+    translate: -34% 0;
+  }
+
+  to {
+    translate: 34% 0;
+  }
+}
+
+@keyframes fall {
+  from {
+    opacity: 0.6;
+  }
+}
+
+@keyframes rise {
+  from {
+    scale: 0.16 1;
+  }
+}
+
+/**
+ * A tall window: what is said is as wide as the name, and what can be done stands below it.
+ */
+@media (aspect-ratio < 1.1) and (height >= 50rem) {
+  @layer components {
+    main {
+      --text-room: calc(0.15 * var(--size) + 6.5rem);
+      --size: min(var(--measure), (100vh - var(--head) - var(--gap) - var(--side) - 6.5rem) / 0.7753);
+      --answers: calc(0.09 * var(--size));
+      --title: calc(0.21 * var(--size));
+      --line: calc(0.1717 * var(--size));
+      --words: 1.125rem;
+      --words-line: 1.5rem;
+    }
+
+    .panel-text {
+      inset-block-start: calc(100% - var(--text-room) + 1.25rem);
+    }
+
+    .panel-controls,
+    .panel[data-screen] > .panel-controls {
+      block-size: calc(0.15 * var(--size));
+      inset-block-end: 0;
+      inset-inline: 0;
+    }
+
+    .panel[data-screen='ready'] > .panel-controls > .action {
+      font-size: calc(0.13 * var(--size));
+    }
+
+    .panel[data-screen='flash-warning'] {
+      & > .panel-text {
+        font-size: clamp(1.25rem, 3vw, 2.5rem);
+      }
+
+      & > .panel-controls {
+        block-size: var(--answers);
+      }
+    }
+  }
+}
+
+/**
+ * More contrast: nothing is quiet, and what is blank or out is plain to see.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --color-blank: #55555b;
+    --color-quiet: var(--color-paper);
+  }
+
+  .name[data-light='out'] > .name-word {
+    -webkit-text-stroke-color: var(--color-paper);
+  }
+
+  .action-other {
+    box-shadow: inset 0 0 0 0.25rem currentcolor;
+  }
+
+  .timeline-shade {
+    opacity: 0.85;
+  }
+}
+
+/**
+ * Colours of the person's own: the name is a plain word, a line shows how far it is, and buttons and knob are drawn in
+ * the system's colours.
+ */
+@media (forced-colors: active) {
+  .name > .name-word,
+  .panel-head > .panel-figure {
+    -webkit-text-fill-color: CanvasText;
+    -webkit-text-stroke: 0;
+    background: none;
+    filter: none;
+  }
+
+  .name > .name-shade,
+  .timeline > .timeline-shade {
+    display: none;
+  }
+
+  .name > .name-edge {
+    forced-color-adjust: none;
+    background: Highlight;
+    box-shadow: 0 0 0 0.1875rem Canvas;
+  }
+
+  .action {
+    border: 0.1875rem solid ButtonText;
+  }
+
+  /**
+   * Without the plate the system lays behind a text, which would cover the frame.
+   */
+  .action > span {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+
+  .action[aria-disabled='true'] {
+    border-color: GrayText;
+    opacity: 1;
+
+    & > span {
+      color: GrayText;
+    }
+  }
+
+  .timeline > input {
+    forced-color-adjust: none;
+
+    &::-webkit-slider-runnable-track {
+      background-image: linear-gradient(90deg, Highlight var(--part), CanvasText var(--part));
+    }
+
+    &::-webkit-slider-thumb {
+      background: Highlight;
+      box-shadow: 0 0 0 0.1875rem Canvas;
+    }
+
+    &:focus-visible::-webkit-slider-thumb {
+      outline-color: CanvasText;
+    }
+  }
+}
+
+/**
+ * Nothing travels: the light is simply where it is, and what changes is simply there.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel-refusal > .panel-text,
+  .name[data-light] > .name-shade::before {
+    animation: none;
+  }
+
+  .panel-leaving {
+    display: none;
+  }
+
+  .name-word,
+  .name-edge,
+  .name-shade::before,
+  .action,
+  .action > span {
+    transition: none;
+  }
+
+  .action:hover > span,
+  .action:active > span {
+    scale: none;
+  }
+}

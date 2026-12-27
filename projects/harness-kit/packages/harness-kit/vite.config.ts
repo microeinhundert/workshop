@@ -150,22 +150,6 @@ const PACKAGE_EXEMPTIONS: Exemptions = [
       'house/vendor-module-name': 'off',
     },
   },
-  {
-    // Written for GitHub or for npm without saying so in their names; they wait for their splits and renames (#3021).
-    files: [
-      'src/features/pull-request/model/pull-request-body.ts',
-      'src/features/pull-request/model/pull-request-currency.ts',
-      'src/features/pull-request/model/pull-request-options.ts',
-      'src/features/pull-request/model/request-push.ts',
-      'src/features/references/lib/references-check.ts',
-      'src/features/session/model/claimed-commands.ts',
-      'src/features/settings/model/install-record.ts',
-      'src/features/worktree/api/locked-packages.ts',
-    ],
-    rules: {
-      'house/vendor-module-name': 'off',
-    },
-  },
 ];
 
 /**

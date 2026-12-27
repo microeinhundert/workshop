@@ -2,8 +2,7 @@
 
 import { Duration, Function, Option, Schema } from 'effect';
 
-import type { GitHubIssuesConfig } from '#src/features/github/api/github-issue-reads.ts';
-import type { GitHubForgeConfig } from '#src/features/github/api/github-pull-requests.ts';
+import type { GitHubForgeConfig, GitHubIssuesConfig } from '#src/features/github/model/github-config.ts';
 import { GitHubIssueStateSchema } from '#src/features/github/model/github-issue-status.ts';
 import { StatusCategorySchema } from '#src/features/tracker/model/tracker-records.ts';
 

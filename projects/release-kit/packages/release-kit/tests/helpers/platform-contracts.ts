@@ -1,6 +1,6 @@
 import { assert } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { Array, Effect, Option, Record, String } from 'effect';
+import { Array, DateTime, Effect, Option, Record, String } from 'effect';
 
 import { Git } from '#src/shared/api/git.ts';
 import { Npm } from '#src/shared/api/npm.ts';
@@ -98,10 +98,14 @@ export const npmReadContract = (facts: NpmFacts): readonly NpmCase[] => {
 /**
  * What a checkout is known to hold, the same in every implementation: a released commit holding `CHANGELOG.md` as
  * {@link RELEASED_CHANGELOG}, tagged `widgets@1.0.0`, and the commit checked out on top of it, tagged `widgets@1.0.1`,
- * which rewrote `CHANGELOG.md` and added `src/index.ts`; and a folder outside every checkout. Only the folders and the
- * commits' ids differ.
+ * which rewrote `CHANGELOG.md` and added `src/index.ts`; the files of {@link LEFT_CHANGES} changed since, beside an
+ * ignored one; and a folder outside every checkout. Only the folders, the commits' ids and their time differ.
  */
 export interface GitFacts {
+  /**
+   * When the commit checked out was committed, in seconds since the epoch.
+   */
+  readonly committedAt: string;
   readonly head: string;
   /**
    * A folder that is no git checkout.
@@ -127,6 +131,19 @@ export const CHANGED_CHANGELOG = '# @acme/widgets\n\n## 1.0.1\n\n## 1.0.0\n';
 export const CHANGED_SOURCE = 'export const widget = 2;\n';
 
 /**
+ * A time as git prints it for `%ct`: the seconds since the epoch.
+ */
+export const secondsOf = (time: DateTime.Utc) => {
+  return `${DateTime.toEpochMillis(time) / 1000}`;
+};
+
+/**
+ * What differs from the commit checked out: the changelog under another name, which counts as both, and an untracked
+ * file whose name git quotes where it prints it for people.
+ */
+export const LEFT_CHANGES = ['CHANGELOG.md', 'HISTORY.md', 'notes/a "first" draft.txt'];
+
+/**
  * A case of the git reads contract: its title and the check it runs against a checkout of the given facts.
  */
 export interface GitCase {
@@ -145,6 +162,31 @@ const MISSING_REVISION = 'origin/missing';
  * failing.
  */
 export const GIT_READ_CONTRACT: readonly GitCase[] = [
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const { changed, commit, committedAt } = yield* git.workingTree(facts.root);
+      const outside = yield* git.workingTree(facts.outside).pipe(Effect.flip, Effect.orDie);
+
+      assert.deepStrictEqual(Array.sort(changed, String.Order), LEFT_CHANGES);
+      assert.deepStrictEqual([commit, secondsOf(committedAt)], [facts.head, facts.committedAt]);
+      assert.strictEqual(outside._tag, 'GitCommandFailed');
+      assert.notInclude(outside.fix, 'actions/checkout');
+    }),
+    title: 'reads the commit checked out with its time and every file that differs from it but the ignored ones',
+  },
+  {
+    check: Effect.fnUntraced(function* (facts: GitFacts) {
+      const git = yield* Git;
+      const unchanged = yield* git.unchangedFiles(facts.root);
+      const outside = yield* git.unchangedFiles(facts.outside).pipe(Effect.flip, Effect.orDie);
+
+      assert.deepStrictEqual(unchanged, ['src/index.ts']);
+      assert.strictEqual(outside._tag, 'GitCommandFailed');
+      assert.notInclude(outside.fix, 'actions/checkout');
+    }),
+    title: 'lists the tracked files that are as the commit checked out has them',
+  },
   {
     check: Effect.fnUntraced(function* (facts: GitFacts) {
       const git = yield* Git;

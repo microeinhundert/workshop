@@ -90,6 +90,17 @@ export class GitHubFileFailed extends Schema.TaggedError<
 >()('GitHubFileFailed', {}) {}
 
 /**
+ * What GitHub recorded of an upload is not what release-kit sent: another digest, another size or an asset that is not
+ * whole.
+ */
+export class GitHubUploadAltered extends Schema.TaggedError<
+  GitHubUploadAltered,
+  {
+    readonly brand: unique symbol;
+  }
+>()('GitHubUploadAltered', {}) {}
+
+/**
  * A request to GitHub's REST API failed: the network, a permission the workflow token lacks, or an answer release-kit
  * cannot read; its `reason` says which.
  */
@@ -101,7 +112,7 @@ export class GitHubRequestFailed extends Schema.TaggedError<
 >()('GitHubRequestFailed', {
   fix: Schema.NonEmptyString,
   message: Schema.NonEmptyString,
-  reason: Schema.Union([GitHubBrokenOff, GitHubFileFailed, GitHubNotAsExpected, GitHubRefused, GitHubRejected, GitHubRepositoryUnknown, GitHubUnanswered, GitHubUnreadable]),
+  reason: Schema.Union([GitHubBrokenOff, GitHubFileFailed, GitHubNotAsExpected, GitHubRefused, GitHubRejected, GitHubRepositoryUnknown, GitHubUnanswered, GitHubUnreadable, GitHubUploadAltered]),
 }) {
   /**
    * What the command line prints: what failed, then the fix.

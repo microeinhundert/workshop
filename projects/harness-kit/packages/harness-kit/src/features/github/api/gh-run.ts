@@ -4,6 +4,7 @@ import { Array, Duration, Effect, Function, Match, Option, pipe, Schema, String,
 import { ChildProcessSpawner } from 'effect/process';
 
 import { type GhFailureKind, ghFailureKind } from '#src/features/github/model/gh-failure-kind.ts';
+import type { GitHubConnection } from '#src/features/github/model/github-config.ts';
 import { processSetupFailed } from '#src/shared/api/process-setup-failed.ts';
 import { callFailureFields, type ExternalFailure, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
@@ -16,16 +17,6 @@ const GH = 'gh';
  * GitHub's own host, where a connection without a host of its own works.
  */
 export const GITHUB_HOST = 'github.com';
-
-/**
- * Where a GitHub adapter works: the host (a GitHub Enterprise Server's, or none for `gh`'s default, `github.com` unless
- * `GH_HOST` says otherwise), the repository (`owner/name`) and how long one `gh` call may take before it is stopped.
- */
-export interface GitHubConnection {
-  readonly host: Option.Option<string>;
-  readonly repository: string;
-  readonly timeout: Duration.Duration;
-}
 
 /**
  * One `gh` call: its arguments, the folder it runs in (none: the process's own), and the JSON body it reads on standard

@@ -10,7 +10,8 @@ import { worktreeList } from '#src/features/worktree/api/worktree-list.ts';
 import { realPathOf } from '#src/features/worktree/lib/main-checkout-places.ts';
 import { lineDecision } from '#src/features/worktree/lib/main-checkout-readings.ts';
 import { readingMeter } from '#src/features/worktree/lib/reading-meter.ts';
-import type { Checkouts, MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { MainCheckoutCommandsOptions } from '#src/features/worktree/model/main-checkout-commands-options.ts';
+import type { Checkouts } from '#src/features/worktree/model/main-checkout-commands.ts';
 import { GIT_READ_DEADLINE } from '#src/shared/model/git-deadlines.ts';
 import { screenedReadings } from '#src/shared/model/screened-commands.ts';
 

@@ -2,6 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Cause, Effect, Exit, Option, Record, Ref, Struct } from 'effect';
 
 import { makeWorld, RELEASED_COMMIT, type World } from '#tests/helpers/fake-world.ts';
+import { attachedAsset } from '#tests/helpers/release-assets.ts';
 import { cutOffAfter, factsOf, summaryOf, uncut, workflowRun, writesOf } from '#tests/helpers/release-scenario.ts';
 import { builtPage, checkoutSite, deploySite, SITE_CONFIG, SITE_DRY_RUN, siteRepository } from '#tests/helpers/site-scenario.ts';
 import { SCENARIO_SERVICES, workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
@@ -53,18 +54,7 @@ layer(SCENARIO_SERVICES)('A Pages target released by the reusable workflow', (it
         Array.map(state.releases, (release) => {
           return [release.tag, release.draft, release.assets];
         }),
-        [
-          [
-            'site@1.3.0',
-            false,
-            [
-              {
-                digest: Option.none(),
-                name: 'acme-site-1.3.0-site.tar.gz',
-              },
-            ],
-          ],
-        ],
+        [['site@1.3.0', false, [attachedAsset(1, 'acme-site-1.3.0-site.tar.gz')]]],
       );
       assert.deepStrictEqual(servedPage(state), Option.some(builtPage('1.3.0', RELEASED_COMMIT)));
       assert.deepStrictEqual(succeededVersions(state), ['1.3.0']);

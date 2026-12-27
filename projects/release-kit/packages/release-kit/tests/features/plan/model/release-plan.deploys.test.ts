@@ -6,6 +6,7 @@ import { eventProblems } from '#src/features/plan/model/deploy-request.ts';
 import { type ReleaseEvent, ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { CHAINED, deployRun, inProd, inStaging, type PlanRow, plansRow, PROD_AT_130, released } from '#tests/helpers/lane-plan-rows.ts';
+import { FILES_CONFIG } from '#tests/helpers/observed-files.ts';
 import { planOf, stateWith } from '#tests/helpers/observed-widgets.ts';
 import { decodedConfig } from '#tests/helpers/release-config-files.ts';
 import { WIDGETS_CONFIG } from '#tests/helpers/release-scenario.ts';
@@ -94,6 +95,12 @@ describe('Release plan: manual deployments', () => {
       event: deployRun('prod', '1.2.0', '@acme/gadgets'),
       problems: ['`target` names `@acme/gadgets`, which is no npm target of widgets carrying the `prod` lane'],
       title: 'refuses a deployment of a package the Project does not ship',
+    },
+    {
+      config: FILES_CONFIG,
+      event: deployRun('prod', '1.2.0'),
+      problems: ['`target` names `@acme/widgets`, a files target of widgets, whose versions are released by the run that finds every file attached and are never rolled back: release a new version instead'],
+      title: 'refuses a deployment of a files target, whose releases no manual run repeats or undoes',
     },
     {
       config: WIDGETS_CONFIG,

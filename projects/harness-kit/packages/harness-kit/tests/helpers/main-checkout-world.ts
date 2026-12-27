@@ -4,7 +4,7 @@ import { Effect, Option, Path } from 'effect';
 
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { MAIN_CHECKOUT_COMMANDS_CONSTRUCTOR } from '#src/features/worktree/lib/main-checkout-commands-constructor.ts';
-import type { MainCheckoutCommandsOptionsSchema } from '#src/features/worktree/model/main-checkout-commands.ts';
+import type { MainCheckoutCommandsOptionsSchema } from '#src/features/worktree/model/main-checkout-commands-options.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { bashIn } from '#tests/helpers/protected-project.ts';

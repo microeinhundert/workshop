@@ -10,7 +10,7 @@ import { type FieldHints, gapFixes, type IssueGaps } from '#src/features/tracker
 import { CHECKED_FIELDS, decodeRequiredFields, issueGaps, mergedFields } from '#src/features/tracker-fields/model/required-fields.ts';
 import { OverrideFileUnreadable } from '#src/features/tracker-fields/model/tracker-fields-failures.ts';
 import type { RequiredFields, TrackerFieldsOptions } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
-import { type FinishedCall, mcpInputIssue, writtenKeys } from '#src/features/tracker-fields/model/tracker-writes.ts';
+import { type FinishedCall, mcpInputIssue, writtenKeys } from '#src/features/tracker-fields/model/written-issues.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';

@@ -3,9 +3,9 @@ import { git } from '@microeinhundert/git/testing';
 import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit';
 import { Effect, Option, Struct } from 'effect';
 
-import { A_CHANGED, editsProject, type Files, firstSentence, worktreeOf } from '#tests/helpers/edits-project.ts';
 import { bashAfter, bashBefore, formatOutcome, type FormatProject } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { A_CHANGED, editsProject, type Files, firstSentence, worktreeOf } from '#tests/helpers/shell-edits-project.ts';
 
 /**
  * A new text for the tracked `README.md`.

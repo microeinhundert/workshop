@@ -3,16 +3,18 @@ import { Array, type Duration, Effect, FileSystem, Option, Path, pipe, String } 
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry, ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
-import { writtenSince } from '#src/features/format/api/shell-writes.ts';
+import { writtenSince } from '#src/features/format/api/shell-mark-store.ts';
 import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/formatter-run.ts';
 import { markWorkingCopy, toolUseOf } from '#src/features/format/lib/shell-marks.ts';
-import { formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/formatter.ts';
+import { formatterOf } from '#src/features/format/model/configured-formatter.ts';
+import { formatDeadline, type FormatOnEditOptions, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/format-on-edit-options.ts';
+import type { Formatter } from '#src/features/format/model/formatter.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
-import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { folderForFile } from '#src/features/project/lib/call-checkout.ts';
 import { PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
+import { relativeWithin } from '#src/shared/model/path-containment.ts';
 
 /**
  * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
@@ -50,6 +52,7 @@ const realPath = (file: string) => {
  */
 const fileInRoot = Effect.fnUntraced(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
 
   const regular = yield* absentWhenUnreadable(fileSystem.stat(file)).pipe(
     Effect.map((info) => {
@@ -66,7 +69,7 @@ const fileInRoot = Effect.fnUntraced(function* (root: string, file: string) {
     return Option.none<string>();
   }
 
-  return yield* rootRelative(realRoot.value, realFile.value);
+  return relativeWithin(path, realFile.value, realRoot.value);
 });
 
 /**

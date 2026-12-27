@@ -7,9 +7,10 @@ import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
 import { shippedWorkflow } from '#src/shared/api/shipped-workflow.ts';
 import type { Deployment } from '#src/shared/model/github-records.ts';
 import { pointedDistTag } from '#tests/helpers/fake-npm.ts';
-import { type FakeWorld, type RegistryEntry, type World, worldFacts } from '#tests/helpers/fake-world.ts';
+import type { FakeWorld, RegistryEntry, World } from '#tests/helpers/fake-world.ts';
 import { configModuleText } from '#tests/helpers/release-config-files.ts';
 import { workflowRunOn } from '#tests/helpers/workflow-jobs.ts';
+import { worldFacts } from '#tests/helpers/world-facts.ts';
 import { inWorld, type PortOverrides } from '#tests/helpers/world-services.ts';
 
 /**

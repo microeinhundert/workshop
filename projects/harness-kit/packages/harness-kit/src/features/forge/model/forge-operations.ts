@@ -2,8 +2,9 @@
 
 import { Schema } from 'effect';
 
-import { ChangedFileSchema, ComparisonSchema, ForgeCommitSchema, ForgeRepositorySchema } from '#src/features/forge/model/forge-comparison-records.ts';
+import { ChangedFileSchema, ComparisonSchema, ForgeCommitSchema } from '#src/features/forge/model/forge-change-records.ts';
 import { PullRequestSchema, PullRequestSummaryCodec, ReviewThreadSchema } from '#src/features/forge/model/forge-records.ts';
+import { ForgeRepositorySchema } from '#src/features/forge/model/forge-repository-records.ts';
 import { PersonSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 

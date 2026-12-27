@@ -2,9 +2,10 @@ import { Array, Effect, Layer, Struct } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
-import { type ForgeConnection, getPullRequest, type GitHubForgeConfig, listPullRequests, pullRequestThreads } from '#src/features/github/api/github-pull-requests.ts';
+import { type ForgeConnection, getPullRequest, listPullRequests, pullRequestThreads } from '#src/features/github/api/github-pull-requests.ts';
 import { repositoryResolver } from '#src/features/github/api/github-repository.ts';
 import { compareRefs, getRepository, pullRequestCommits, pullRequestFiles, signedInAccount } from '#src/features/github/api/github-rest-reads.ts';
+import type { GitHubForgeConfig } from '#src/features/github/model/github-config.ts';
 import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 

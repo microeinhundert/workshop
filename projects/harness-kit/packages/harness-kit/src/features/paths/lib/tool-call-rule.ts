@@ -1,4 +1,4 @@
-import { Effect, Option, Path } from 'effect';
+import { Effect, Option } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
@@ -6,7 +6,6 @@ import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import type { ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
-import { relativeWithin } from '#src/shared/model/path-containment.ts';
 
 /**
  * The `run` of a Policy that decides `PreToolUse` calls, of the tools its constructor's matchers name; every other call
@@ -22,13 +21,3 @@ export const toolCallRule = (decide: (call: ToolCall) => Effect.Effect<Decision,
     });
   };
 };
-
-/**
- * A file's path relative to the folder the Policy works in (`PolicyRoot`), segments joined by `/`; none for a file
- * outside it.
- */
-export const rootRelative = Effect.fnUntraced(function* (root: string, file: string) {
-  const path = yield* Path.Path;
-
-  return relativeWithin(path, file, root);
-});

@@ -1,0 +1,210 @@
+import type { NodeServices } from '@effect/platform-node';
+import { provideBuilt } from '@microeinhundert/effect-kit';
+import { Cause, Deferred, Duration, Effect, Exit, Fiber, Function, Layer } from 'effect';
+import { Etag, HttpPlatform } from 'effect/http';
+import type { App, BrowserWindow, Event, Protocol } from 'electron';
+
+import { LAUNCHER_SCHEME } from '#src/app/lib/launcher-address.ts';
+import { launcherAnswers, type LauncherSources } from '#src/app/lib/launcher-answers.ts';
+import { launcherLogLayer } from '#src/app/lib/launcher-log.ts';
+import { launcherWindow, showWindow } from '#src/app/lib/launcher-window.ts';
+import type { LauncherServices } from '#src/pages/launcher-page/launcher-routes.ts';
+import { crashOnRejection } from '#src/shared/lib/crash-on-rejection.ts';
+import type { LauncherFolder } from '#src/shared/model/launcher-folder.ts';
+
+/**
+ * What reads the files of the page's build.
+ */
+const FILES_LAYER = HttpPlatform.layer.pipe(Layer.provide(Etag.layer));
+
+/**
+ * How long the Launcher may take to close. The Stage and an unpacking get five seconds each to end before they are
+ * killed, one after the other at worst; what takes longer than this hangs, as a process the system cannot end does, and
+ * must not keep the Launcher from quitting.
+ */
+const CLOSING_LIMIT = Duration.seconds(20);
+
+/**
+ * What the Launcher uses of Electron.
+ */
+export interface LauncherShell {
+  readonly app: Pick<App, 'off' | 'on' | 'quit' | 'requestSingleInstanceLock' | 'whenReady'>;
+  readonly openWindow: () => BrowserWindow;
+  readonly protocol: Pick<Protocol, 'handle' | 'unhandle'>;
+}
+
+/**
+ * What the Launcher needs of the machine.
+ */
+export type LauncherPlatform = LauncherFolder | NodeServices.NodeServices;
+
+/**
+ * What a Launcher is made of: where its answers come from, and the layer of the services its routes run with.
+ */
+interface LauncherParts extends LauncherSources {
+  readonly services: Layer.Layer<LauncherServices, never, LauncherPlatform>;
+}
+
+/**
+ * Answers the page's requests over the Launcher's own scheme, inside the app and with no port, for the scope.
+ */
+const servedByScheme = Effect.fn('servedByScheme')(function* ({ protocol }: LauncherShell, sources: LauncherSources) {
+  const answer = yield* launcherAnswers(sources);
+
+  yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      protocol.handle(LAUNCHER_SCHEME, answer);
+    }),
+    () => {
+      return Effect.sync(() => {
+        protocol.unhandle(LAUNCHER_SCHEME);
+      });
+    },
+  );
+});
+
+/**
+ * Shows the window for the scope, and brings it to the front whenever the Launcher is opened again.
+ */
+const windowShown = Effect.fn('windowShown')(function* ({ app, openWindow }: LauncherShell) {
+  const window = yield* launcherWindow(openWindow);
+
+  /**
+   * Brings the one window to the front.
+   */
+  const show = () => {
+    showWindow(window);
+  };
+
+  yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      app.on('second-instance', show);
+    }),
+    () => {
+      return Effect.sync(() => {
+        app.off('second-instance', show);
+      });
+    },
+  );
+});
+
+/**
+ * Logs what brought the Launcher down.
+ */
+const logCrash = (cause: Cause.Cause<unknown>) => {
+  return Effect.logError('launcher_crashed').pipe(Effect.annotateLogs('cause', Cause.pretty(cause)));
+};
+
+/**
+ * The Launcher from its page to its services, which runs until it is interrupted. What was opened last closes first:
+ * the window, then the routes, then the services.
+ */
+const launcher = (shell: LauncherShell, { services, ...sources }: LauncherParts) => {
+  /**
+   * Opens the page once Electron is ready, and keeps it open.
+   */
+  const opened = Effect.gen(function* () {
+    yield* crashOnRejection(() => {
+      return shell.app.whenReady();
+    });
+    yield* servedByScheme(shell, sources);
+    yield* windowShown(shell);
+
+    return yield* Effect.never;
+  });
+
+  const running = opened.pipe(Effect.scoped, provideBuilt(Layer.merge(services, FILES_LAYER)));
+
+  return Effect.onErrorIf(running, Cause.hasDies, logCrash);
+};
+
+/**
+ * Holds the app back for the scope each time it is about to quit, so what runs can close first, and completes the given
+ * deferred as the person asks for it.
+ */
+const holdQuit = Effect.fn('holdQuit')(function* (app: LauncherShell['app'], asked: Deferred.Deferred<void>) {
+  const services = yield* Effect.context();
+
+  /**
+   * Keeps the app from quitting, and says that the person asked for it.
+   */
+  const holdBack = (event: Event) => {
+    event.preventDefault();
+    Effect.runSyncWith(services)(Deferred.succeed(asked, undefined));
+  };
+
+  /**
+   * Quits with the window: a Launcher without one is of no use.
+   */
+  const quit = () => {
+    app.quit();
+  };
+
+  yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      app.on('before-quit', holdBack);
+      app.on('window-all-closed', quit);
+    }),
+    () => {
+      return Effect.sync(() => {
+        app.off('before-quit', holdBack);
+        app.off('window-all-closed', quit);
+      });
+    },
+  );
+});
+
+/**
+ * Says that the Launcher quits before everything of its own has closed.
+ */
+const logUnclosed = Effect.logError('launcher_quit_unfinished').pipe(Effect.as(Exit.void));
+
+/**
+ * Closes the Launcher and waits for that, but no longer than {@link CLOSING_LIMIT}. It fails as the Launcher did where
+ * that went wrong: an interruption is how a quit ends it, and a crash on the way out is one of the Launcher's.
+ */
+const closeInTime = Effect.fnUntraced(function* <Failure>(running: Fiber.Fiber<void, Failure>) {
+  const ended = yield* Fiber.interrupt(running).pipe(
+    Effect.andThen(Fiber.await(running)),
+    Effect.timeoutOrElse({
+      duration: CLOSING_LIMIT,
+      orElse: Function.constant(logUnclosed),
+    }),
+  );
+
+  if (Exit.isFailure(ended) && !Cause.hasInterruptsOnly(ended.cause)) {
+    return yield* Effect.failCause(ended.cause);
+  }
+});
+
+/**
+ * Runs an effect until it ends or the deferred is completed, and ends once it has closed.
+ */
+const runUntil = <Failure, Requirements>(running: Effect.Effect<void, Failure, Requirements>, quitAsked: Deferred.Deferred<void>) => {
+  // Apart from this fiber, which would otherwise wait for it however long it takes to close.
+  return Effect.acquireUseRelease(
+    Effect.forkDetach(running),
+    (fiber) => {
+      return Effect.raceFirst(Fiber.await(fiber), Deferred.await(quitAsked));
+    },
+    closeInTime,
+  );
+};
+
+/**
+ * Runs the Launcher until the person quits it, and ends once its window, its routes and its services have closed. It
+ * ends at once where a Launcher runs already, which comes to the front instead.
+ */
+export const runLauncher = Effect.fn('runLauncher')(function* (shell: LauncherShell, parts: LauncherParts) {
+  // Before the log is opened, which would take the place of that of the Launcher that runs.
+  if (!shell.app.requestSingleInstanceLock()) {
+    return;
+  }
+
+  const quitAsked = yield* Deferred.make<void>();
+
+  // Around the log, whose last lines are written as it closes.
+  yield* holdQuit(shell.app, quitAsked);
+  // The log is around the Launcher, so it also has what goes wrong as the services open and close.
+  yield* runUntil(launcher(shell, parts), quitAsked).pipe(provideBuilt(launcherLogLayer));
+}, Effect.scoped);

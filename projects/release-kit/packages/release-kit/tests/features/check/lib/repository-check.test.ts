@@ -25,6 +25,7 @@ layer(NodeServices.layer)('Repository check', (it) => {
       assert.deepStrictEqual(
         exit,
         Exit.succeed({
+          personFiles: [],
           projects: 2,
           targets: 2,
         }),
@@ -256,6 +257,7 @@ layer(NodeServices.layer)('Repository check', (it) => {
       assert.deepStrictEqual(
         exit,
         Exit.succeed({
+          personFiles: [],
           projects: 0,
           targets: 0,
         }),
