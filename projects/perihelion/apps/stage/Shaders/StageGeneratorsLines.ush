@@ -296,8 +296,11 @@ FStageInk StageWires(FStagePicturePoint Point, FStageLayer Layer)
 	const float Up = Point.Place.y / Spacing + Bend + 0.5;
 	const float HalfWidth = max(0.5 * Spacing * Layer.Width, StageLeastHalfWidth);
 	const float Rest = 0.045 * max(0.0, 0.3 + 0.7 * cos(StageFullTurn * (0.22 * Point.Place.x + 0.13 * Point.Place.y - Layer.Cycle)));
+	const float NearestColumn = floor(Across + 0.5);
+	const float NearestRow = floor(Up + 0.5);
 	float Light = 0.0;
 	float Heat = 0.0;
+	float Passing = 0.0;
 
 	for (int Side = 0; Side < 2; ++Side)
 	{
@@ -309,10 +312,11 @@ FStageInk StageWires(FStagePicturePoint Point, FStageLayer Layer)
 		const float Rail = (Rest + Level) * StageStroke((Up - Row) * Spacing, HalfWidth, Layer.Softness, Layer.Glow, Point.Footprint);
 		Light += Pole + Rail;
 		Heat += Pole * Upright + Rail * Level;
+		// The nearest wire of either way is one of the two, and lights the node with what runs along it.
+		Passing = max(Passing, max(Upright * float(Column == NearestColumn), Level * float(Row == NearestRow)));
 	}
 
-	const float2 Crossing = float2(Across - floor(Across + 0.5), Up - floor(Up + 0.5));
-	const float Passing = max(StageWireRun(Up, int(floor(Across + 0.5)), 1, Layer), StageWireRun(Across, int(floor(Up + 0.5)), 0, Layer));
+	const float2 Crossing = float2(Across - NearestColumn, Up - NearestRow);
 	const float Node = Passing * StageStroke(length(Crossing) * Spacing, min(2.2 * HalfWidth, 0.45 * Spacing), 0.8, Layer.Glow, Point.Footprint);
 	return StageInkOf(min(Light + 0.7 * Node, 2.0), saturate(0.1 + 0.95 * Heat / max(Light, 1e-4) + 0.3 * Node));
 }
