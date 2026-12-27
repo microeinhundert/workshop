@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Cause, Effect, Exit, Function, Option } from 'effect';
 
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
-import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { deployJob } from '#src/features/steps/lib/deploy-job.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { RunnerWriteFailed } from '#src/shared/model/runner-failures.ts';

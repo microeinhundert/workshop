@@ -1,5 +1,6 @@
 ---- MODULE ReleaseSteps ----
-\* Models: src/features/steps/lib/stage-jobs.ts, src/features/steps/lib/npm-approval-step.ts,
+\* Models: src/features/steps/lib/publish-job.ts, src/features/steps/lib/release-job.ts,
+\*   src/features/steps/lib/deploy-job.ts, src/features/steps/lib/npm-approval-step.ts,
 \*   src/features/steps/lib/lane-deployment.ts, src/features/steps/lib/npm-lane-step.ts,
 \*   src/features/steps/lib/npm-rejection-sweep.ts, src/features/steps/lib/release-drafts.ts,
 \*   src/features/steps/lib/github-release-step.ts, src/features/steps/lib/tag-step.ts,

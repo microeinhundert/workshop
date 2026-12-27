@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Ref, Struct } from 'effect';
 
-import { releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { releaseJob } from '#src/features/steps/lib/release-job.ts';
 import { failureTag, refusalText } from '#tests/helpers/approval-scenario.ts';
 import { changedAfterPlanning, changeFiles, changeRelease, checkoutNext, cutOffProject, deleteSchema, deployAlone, descriptionsOf, FILES_ATTACHED, filesProject, shownFiles } from '#tests/helpers/files-run.ts';
 import { factsOf, PUSH_TO_MAIN, summaryOf, workflowRun } from '#tests/helpers/release-scenario.ts';

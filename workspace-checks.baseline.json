@@ -164,7 +164,7 @@
     "projects/release-kit/packages/release-kit/src/features/release-pull-request/model/release-pull-request.ts: test-only export HAND_WRITTEN",
     "projects/release-kit/packages/release-kit/src/features/settings/model/intended-environments.ts: test-only export customRefs",
     "projects/release-kit/packages/release-kit/src/features/settings/model/settings-drift.ts: test-only export ObservedSettings",
-    "projects/release-kit/packages/release-kit/src/features/steps/lib/job-runs.ts: test-only export plannedMatrices",
+    "projects/release-kit/packages/release-kit/src/features/steps/lib/plan-job.ts: test-only export plannedMatrices",
     "projects/release-kit/packages/release-kit/src/features/steps/model/job-matrices.ts: test-only export MatrixEntry",
     "projects/release-kit/packages/release-kit/src/shared/api/github-identity.ts: test-only export repositoryOn",
     "projects/release-kit/packages/release-kit/src/shared/api/npm-dist-tags.ts: test-only export DIST_TAG_FIX",

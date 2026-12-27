@@ -2,7 +2,7 @@
 
 Two TLA+ models: `ReleaseSteps.tla`, how release-kit's runs release an npm target, and `ReleaseFiles.tla`, how they release a `files` target ([below](#the-model-of-files-and-their-gate)). They share no state: of an npm target beside the files, `ReleaseFiles.tla` has only what the gate asks of it, and `ReleaseSteps.tla` knows no files.
 
-`ReleaseSteps.tla` is a TLA+ model of how release-kit's runs release an npm target through check-then-act steps. Its header names the source files it models (`Models:`); a change to how those probe, write, retry or take a concurrency group changes the model with it. `npm run test:models` in the package checks every configuration below with [everystate](../../../../../../.agents/skills/formal-verification/SKILL.md) and asserts each one's result (`tests/features/steps/lib/stage-jobs.model.test.ts`); CI runs it as the turbo task `test:models`.
+`ReleaseSteps.tla` is a TLA+ model of how release-kit's runs release an npm target through check-then-act steps. Its header names the source files it models (`Models:`); a change to how those probe, write, retry or take a concurrency group changes the model with it. `npm run test:models` in the package checks every configuration below with [everystate](../../../../../../.agents/skills/formal-verification/SKILL.md) and asserts each one's result (`tests/features/steps/lib/npm-approval-step.model.test.ts`); CI runs it as the turbo task `test:models`.
 
 Run one configuration by hand from the repository root:
 

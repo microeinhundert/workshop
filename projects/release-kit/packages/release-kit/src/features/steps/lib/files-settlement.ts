@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Predicate, Struct } from 'effect';
+import { Array, Effect, Option, Predicate, Struct } from 'effect';
 
 import type { ReleaseConfig } from '#src/features/config/model/release-config.ts';
 import { declaredFiles, heldBy } from '#src/features/observe/lib/observe-files.ts';
@@ -226,7 +226,7 @@ const attemptEach = <Version, Value, Failure, Requirements>(versions: readonly V
  * may be open by now: the newest version is published last and ends with the latest badge. No version waits for
  * another: each is tried though one before it failed, and it never fails itself. Answers with the rejected versions it
  * cleared, the versions it published, those that wait for a person's files and every failure, for the job to report
- * before it ends with one ({@link failWithFirst}).
+ * before it ends with one.
  */
 export const settleFiles = Effect.fn('settleFiles')(function* (config: ReleaseConfig, scoped: Pick<ReleasePlan, 'filePublications' | 'fileReleases' | 'rejectedFiles'>) {
   const [cleared, uncleared] = yield* attemptEach(scoped.rejectedFiles, (rejection) => {
@@ -257,38 +257,3 @@ export const settleFiles = Effect.fn('settleFiles')(function* (config: ReleaseCo
     waiting: Array.flatMap(settled, Struct.get('waiting')),
   };
 });
-
-/**
- * What a log names a failure by.
- */
-interface Tagged {
-  readonly _tag: string;
-}
-
-/**
- * Ends a job with the first of the failures it went on after, none where there is none; the kinds of the others are
- * logged, since a job ends with one, and its rerun meets them again.
- */
-export const failWithFirst = <Failure extends Tagged>(failures: readonly Failure[]) => {
-  return Array.match(failures, {
-    onEmpty: Function.constant(Effect.void),
-    onNonEmpty: ([first, ...others]) => {
-      const logged = Effect.forEach(
-        others,
-        ({ _tag }) => {
-          return Effect.logWarning('files_unsettled').pipe(
-            Effect.annotateLogs({
-              failure: _tag,
-            }),
-          );
-        },
-        {
-          concurrency: 1,
-          discard: true,
-        },
-      );
-
-      return Effect.andThen(logged, Effect.fail(first));
-    },
-  });
-};

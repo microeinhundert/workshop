@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Option, Ref, Struct } from 'effect';
 
-import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { deployJob } from '#src/features/steps/lib/deploy-job.ts';
 import { Runner } from '#src/shared/api/runner.ts';
 import { GitHubRefused, GitHubRequestFailed } from '#src/shared/model/github-failures.ts';
 import { RunnerWriteFailed } from '#src/shared/model/runner-failures.ts';

@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Record } from 'effect';
 
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
-import { releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { releaseJob } from '#src/features/steps/lib/release-job.ts';
 import { failureTag, refusalText } from '#tests/helpers/approval-scenario.ts';
 import { fakeGitHub } from '#tests/helpers/fake-github.ts';
 import { REJECTING } from '#tests/helpers/files-plan-rows.ts';

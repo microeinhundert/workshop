@@ -3,7 +3,7 @@ import { Array, Effect, Exit, Option, Record, Struct } from 'effect';
 
 import { REJECTION_MARKER } from '#src/features/observe/model/rejection.ts';
 import { ReleaseEventSchema } from '#src/features/plan/model/release-event.ts';
-import { deployJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { deployJob } from '#src/features/steps/lib/deploy-job.ts';
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';
 import { cutOffProject, descriptionsOf, FILES_ATTACHED, filesProject, RELEASE_WRITES, shownFiles, writesDuring } from '#tests/helpers/files-run.ts';

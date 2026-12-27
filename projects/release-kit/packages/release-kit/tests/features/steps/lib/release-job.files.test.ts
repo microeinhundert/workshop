@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Exit, Option, Ref, Struct } from 'effect';
 
 import type { ReleaseConfigInput } from '#src/features/config/model/release-config.ts';
-import { releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { releaseJob } from '#src/features/steps/lib/release-job.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { failureTag } from '#tests/helpers/approval-scenario.ts';
 import { makeWorld, RELEASED_COMMIT } from '#tests/helpers/fake-world.ts';

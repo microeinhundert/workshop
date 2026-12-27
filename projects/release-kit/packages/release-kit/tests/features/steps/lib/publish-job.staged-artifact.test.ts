@@ -3,22 +3,12 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, Exit, Option, Ref, Struct } from 'effect';
 
 import { readArtifacts } from '#src/features/steps/api/artifact-files.ts';
-import { buildJob } from '#src/features/steps/lib/job-runs.ts';
-import { publishJob } from '#src/features/steps/lib/stage-jobs.ts';
+import { buildJob } from '#src/features/steps/lib/build-jobs.ts';
+import { publishJob } from '#src/features/steps/lib/publish-job.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { makeWorld, type World } from '#tests/helpers/fake-world.ts';
-import { factsOf, PUSH_TO_MAIN, widgetsRepository } from '#tests/helpers/release-scenario.ts';
+import { factsOf, pushRun, widgetsRepository } from '#tests/helpers/release-scenario.ts';
 import { EVERY_TARGET, inJob, SCENARIO_SERVICES } from '#tests/helpers/workflow-jobs.ts';
-
-/**
- * The run every job of these cases starts from: a push to `main` of the given configuration.
- */
-const pushRun = (configFlag: string) => {
-  return {
-    configFlag,
-    event: PUSH_TO_MAIN,
-  };
-};
 
 /**
  * An artifact as the build job would have made it from another commit than the one the run releases.

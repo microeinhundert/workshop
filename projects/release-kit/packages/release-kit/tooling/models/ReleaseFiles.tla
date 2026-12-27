@@ -1,5 +1,6 @@
 ---- MODULE ReleaseFiles ----
-\* Models: src/features/steps/lib/stage-jobs.ts, src/features/steps/lib/files-release.ts,
+\* Models: src/features/steps/lib/release-job.ts, src/features/steps/lib/deploy-job.ts,
+\*   src/features/steps/lib/files-release.ts,
 \*   src/features/steps/lib/files-settlement.ts, src/features/steps/lib/files-rejection.ts,
 \*   src/features/steps/lib/github-release-step.ts, src/features/steps/lib/lane-deployment.ts,
 \*   src/features/steps/lib/release-drafts.ts, src/features/observe/lib/observe-files.ts,

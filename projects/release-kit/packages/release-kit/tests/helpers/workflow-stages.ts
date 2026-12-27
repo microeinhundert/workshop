@@ -2,9 +2,12 @@ import { temporaryDirectory } from '@microeinhundert/test-kit';
 import { Array, Effect, FileSystem, Option, Path, Ref, Struct } from 'effect';
 
 import { planSummary } from '#src/features/plan/model/plan-summary.ts';
-import { buildJob, filesJob, plannedMatrices } from '#src/features/steps/lib/job-runs.ts';
+import { buildJob, filesJob } from '#src/features/steps/lib/build-jobs.ts';
+import { deployJob } from '#src/features/steps/lib/deploy-job.ts';
+import { plannedMatrices } from '#src/features/steps/lib/plan-job.ts';
+import { publishJob } from '#src/features/steps/lib/publish-job.ts';
+import { releaseJob } from '#src/features/steps/lib/release-job.ts';
 import { siteDeployedJob, siteFailedJob, siteJob } from '#src/features/steps/lib/site-jobs.ts';
-import { deployJob, publishJob, releaseJob } from '#src/features/steps/lib/stage-jobs.ts';
 import type { BuiltArtifact } from '#src/features/steps/model/artifact.ts';
 import { encodeFileLegs, type FileLeg } from '#src/features/steps/model/files-legs.ts';
 import { encodeMatrix, type JobMatrices, type MatrixEntry } from '#src/features/steps/model/job-matrices.ts';
