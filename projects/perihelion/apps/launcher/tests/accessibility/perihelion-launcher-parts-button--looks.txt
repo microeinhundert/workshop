@@ -1,0 +1,5 @@
+- main:
+  - button "Start"
+  - button "Start the Stage"
+  - button "Try again"
+  - button "Close the Stage"

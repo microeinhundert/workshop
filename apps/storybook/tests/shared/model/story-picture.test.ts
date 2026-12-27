@@ -24,15 +24,17 @@ describe('storyPicture', () => {
       title: 'keeps none for a test of a story that has one',
     },
   ])('$title', ({ expected, id, tags }) => {
-    const picture = storyPicture({
-      storyId: id,
+    const picture = storyPicture(
+      {
+        storyId: id,
+      },
       tags,
-    });
+    );
 
     assert.deepStrictEqual(picture, expected);
   });
 
   it('keeps none for a test that is no story', () => {
-    assert.deepStrictEqual(storyPicture({}), Option.none());
+    assert.deepStrictEqual(storyPicture({}, ['picture']), Option.none());
   });
 });

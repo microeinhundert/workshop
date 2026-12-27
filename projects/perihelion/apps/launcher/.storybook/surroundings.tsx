@@ -57,7 +57,8 @@ export const LARGEST_WINDOW = {
 };
 
 /**
- * The reader's own palette, which only the tests can show.
+ * The reader's own palette, which only the tests can show. A test in it is tagged `!dev`, or the Storybook shows it to
+ * a reader as failed.
  */
 export const FORCED_COLORS = {
   globals: {

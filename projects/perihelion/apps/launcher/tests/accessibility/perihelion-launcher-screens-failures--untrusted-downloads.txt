@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - heading "The download can’t be trusted" [level=1]
+  - paragraph: The list of downloads doesn’t carry the signature this Launcher trusts, so nothing was downloaded.
+  - separator
+  - list:
+    - listitem: Try again on another network.
+  - button "Try again"
+  - status

@@ -104,6 +104,7 @@ layer(fixtureStorybookLayer, {
         'fixture-clipped-note--main': 'Fixture/Clipped/note',
         'plain-note--docs': 'Plain/note',
         'plain-note--main': 'Plain/note',
+        'plain-note--windowed': 'Plain/note',
       });
     });
   });

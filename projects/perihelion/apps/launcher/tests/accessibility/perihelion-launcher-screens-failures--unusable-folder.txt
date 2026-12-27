@@ -1,0 +1,9 @@
+- main:
+  - button "Reports are on"
+  - heading "The Launcher can’t use its folder" [level=1]
+  - paragraph: The Launcher keeps the Stage in its own folder, but couldn’t read or write there.
+  - separator
+  - list:
+    - listitem: Restart the computer, then try again.
+  - button "Try again"
+  - status

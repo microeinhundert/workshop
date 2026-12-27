@@ -1,3 +1,4 @@
+import { pressKeys } from '@microeinhundert/storybook/keys';
 import { Function, Option } from 'effect';
 import { expect, fn } from 'storybook/test';
 
@@ -70,14 +71,20 @@ export const Whole = meta.story({
   tags: ['picture'],
 });
 
-Whole.test('tells of Escape from a button inside it', async ({ args, canvas, userEvent }) => {
-  await userEvent.click(
-    canvas.getByRole('button', {
+Whole.test('tells of Escape from a button inside it', async ({ args, canvas, step, userEvent }) => {
+  await step('a press leaves the focus on the button', async () => {
+    const button = canvas.getByRole('button', {
       name: 'Try again',
-    }),
-  );
-  await userEvent.keyboard('{Escape}');
-  await expect(args.onEscape).toHaveBeenCalledOnce();
+    });
+
+    await userEvent.click(button);
+    await expect(button).toHaveFocus();
+  });
+
+  await step('Escape is told', async () => {
+    await pressKeys('{Escape}');
+    await expect(args.onEscape).toHaveBeenCalledOnce();
+  });
 });
 
 /**

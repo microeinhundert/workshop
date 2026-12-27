@@ -1,0 +1,10 @@
+- main:
+  - button "Reports are on"
+  - paragraph: Perihelion
+  - slider "Moment of the Show": "80"
+  - paragraph: Watch it in the Stage’s window.
+  - paragraph: When it ends, it starts over.
+  - status
+  - heading "The Show is playing" [level=1]
+  - button "Close the Stage"
+  - button "Pause"
