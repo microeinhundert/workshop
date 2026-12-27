@@ -247,6 +247,21 @@ float3 StageMoteOfLaser(float4 Texels[6], float3 Point, float3 Toward, float2 Be
 }
 
 /**
+ * The light of one row of the lights' texture on a mote, as `StageMoteOfHead` gives a moving head's: the last texel's
+ * fourth number is below 0 for a laser's stretch. Each reads the reaches and a head its image too, so only the one that
+ * is there is worked out.
+ */
+float3 StageMoteOfLight(float4 Texels[6], float3 Point, float3 Toward, float LensRadius, float2 LaserBeam, float2 Chance, Texture2D Images, SamplerState ImagesSampler, Texture2D Reaches, float BeamExtinction)
+{
+	if (Texels[5].w < 0.0)
+	{
+		return StageMoteOfLaser(Texels, Point, Toward, LaserBeam, Reaches, BeamExtinction);
+	}
+
+	return StageMoteOfHead(Texels, Point, Toward, LensRadius, Chance, Images, ImagesSampler, Reaches, BeamExtinction);
+}
+
+/**
  * The luminance of a mote's image, nits: the light of every beam it hangs in, thrown toward the camera by its face and
  * spread over the image. `Lights` holds a light in each of its first `Count` rows (`MoteLightTexels`).
  */
@@ -272,14 +287,7 @@ float3 StageMoteLight(FStageMote Mote, FStageMoteImage Image, FStageMoteLens Len
 			Texels[Texel] = Lights.Load(int3(Texel, Light, 0));
 		}
 
-		if (Texels[5].w < 0.0)
-		{
-			Sum += StageMoteOfLaser(Texels, Point, Toward, LaserBeam, Reaches, BeamExtinction);
-		}
-		else
-		{
-			Sum += StageMoteOfHead(Texels, Point, Toward, LensRadius, Mote.Chance, Images, ImagesSampler, Reaches, BeamExtinction);
-		}
+		Sum += StageMoteOfLight(Texels, Point, Toward, LensRadius, LaserBeam, Mote.Chance, Images, ImagesSampler, Reaches, BeamExtinction);
 	}
 
 	const float Face = 0.25 * PI * Mote.Diameter * Mote.Diameter;

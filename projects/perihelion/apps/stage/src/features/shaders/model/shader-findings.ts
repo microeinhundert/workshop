@@ -7,7 +7,7 @@ import { misnamedSamplers, passedParameters, plainBooleans, shortenedNames, unpr
 import type { ShaderFault, ShaderFinding } from '#src/features/shaders/model/shader-finding.ts';
 import { shaderReading, type ShaderReading, type ShaderSet, shaderSet } from '#src/features/shaders/model/shader-reading.ts';
 import { crowdedBlocks } from '#src/features/shaders/model/spacing-rule.ts';
-import { bracelessBodies, nestedConditionals, sharedDeclarations } from '#src/features/shaders/model/statement-rules.ts';
+import { bracelessBodies, nestedConditionals, otherwises, sharedDeclarations } from '#src/features/shaders/model/statement-rules.ts';
 import { lateSteps, numberCasts, oddNumbers, otherWords, rawTexts } from '#src/features/shaders/model/token-rules.ts';
 import { type HlslText, lineIn } from '#src/shared/model/hlsl-texts.ts';
 
@@ -24,7 +24,7 @@ const FILE_RULES: readonly Rule[] = [misplacedGuard, oddIncludes, unevenIncludes
 /**
  * The rules of every HLSL text, in the order the findings of one line are listed.
  */
-const TEXT_RULES: readonly Rule[] = [rawTexts, crowdedBlocks, shortenedNames, plainBooleans, sharedDeclarations, writableLocals, bracelessBodies, nestedConditionals, oddNumbers, numberCasts, lateSteps, otherWords];
+const TEXT_RULES: readonly Rule[] = [rawTexts, crowdedBlocks, shortenedNames, plainBooleans, sharedDeclarations, writableLocals, otherwises, bracelessBodies, nestedConditionals, oddNumbers, numberCasts, lateSteps, otherWords];
 
 /**
  * A finding with its place among those of its text, which are found rule by rule.
